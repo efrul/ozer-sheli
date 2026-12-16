@@ -41,7 +41,7 @@ hit two or three rows; do every part in the same branch, because the PR checklis
 | The change… | Also update | Tests and gates |
 |---|---|---|
 | Anything a user can see or feel | `CHANGELOG.md` → `## [Unreleased]`, in Hebrew | – |
-| Adds, moves or deletes a directory or Gradle module | `docs/PROJECT_MAP.md` (tree, mermaid, "where is…" table) and a `README.md` in the new directory | `python3 tools/docs-check/check_docs.py` |
+| Adds, moves or deletes a directory or Gradle module | `docs/PROJECT_MAP.md` (tree, mermaid, "where is…" table) and a `README.md` in the new directory; for a module or a new top-level area also the layout tables in `AGENTS.md` and in §1 of this skill | `python3 tools/docs-check/check_docs.py` |
 | Architectural decision, significant dependency, rejected alternative | New ADR in `docs/adr/NNNN-title.md` from `0000-template.md`, plus the index in `docs/adr/README.md` | – |
 | A format: `ozer-pack`, `ozer-sentences`, `ozer-plan`, `ozer-model`, `update.json` | The spec in `docs/`, the schema in `schemas/`, a migration note, an ADR if breaking, and the copies in `.claude/skills/ozer-pack-author/references/` | Schema tests, `ozer validate skills/` |
 | New builtin | Row in `docs/skills-system/builtins.md`, KDoc, permissions in its spec | Unit test (pure) or Robolectric test (platform) |
