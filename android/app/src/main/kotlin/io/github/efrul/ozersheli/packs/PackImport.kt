@@ -7,6 +7,7 @@ import com.charleskorn.kaml.YamlNode
 import com.charleskorn.kaml.YamlNull
 import com.charleskorn.kaml.YamlScalar
 import com.charleskorn.kaml.YamlTaggedNode
+import io.github.efrul.ozersheli.skills.PackValidator
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -50,7 +51,15 @@ class PackCandidate(
     val signature: ByteArray?,
     val status: SignatureStatus,
 ) {
-    val installable: Boolean get() = status != SignatureStatus.INVALID
+    /**
+     * Uses a reserved `core.*` id without a signature this build verified. Those ids belong to the project's own packs
+     * (pack-format.md §2), so an import may use one only as a signed update of a built-in pack.
+     */
+    val claimsReservedId: Boolean
+        get() = PackValidator.isReservedId(summary.id) && status != SignatureStatus.VERIFIED
+
+    /** False for a signature that does not match, and for [claimsReservedId]: neither is ever installed. */
+    val installable: Boolean get() = status != SignatureStatus.INVALID && !claimsReservedId
 }
 
 class PackImportException(val reason: Reason, message: String) : IOException(message) {

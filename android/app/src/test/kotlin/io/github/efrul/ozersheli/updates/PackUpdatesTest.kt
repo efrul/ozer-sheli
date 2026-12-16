@@ -124,8 +124,11 @@ class PackUpdatesTest {
         assertEquals(setOf(ReviewReason.NEW_PERMISSIONS), (permission as PackPreparation.Ready).review)
         val override = prepare(ozpack(overrides = listOf("core.web.search")))
         assertEquals(setOf(ReviewReason.NEW_OVERRIDES), (override as PackPreparation.Ready).review)
-        val unsigned = prepare(ozpack(signer = null), signed = false)
-        assertEquals(setOf(ReviewReason.NOT_VERIFIED), (unsigned as PackPreparation.Ready).review)
+        assertEquals(
+            "a core pack is updated only with the project's signature",
+            PackRejection.SIGNATURE,
+            rejection(prepare(ozpack(signer = null), signed = false)),
+        )
 
         assertEquals(
             "the catalog promised a signature",
@@ -150,6 +153,16 @@ class PackUpdatesTest {
         val missing = PackUpdates.prepare(PackUpdate(entryFor(ozpack()), installed), downloader, reader, folder.root)
         assertEquals(PackRejection.DOWNLOAD, rejection(missing))
         assertTrue(folder.root.listFiles().orEmpty().none { it.isFile })
+    }
+
+    @Test
+    fun `an unsigned update of another pack waits for a review`() {
+        val pack = ozpack(id = "my.notes", signer = null)
+        http.serve(URL, pack)
+        val installed = InstalledPackVersion("my.notes", "0.1.0", listOf("android.permission.POST_NOTIFICATIONS"))
+        val entry = entryFor(pack, signed = false).copy(id = "my.notes")
+        val ready = PackUpdates.prepare(PackUpdate(entry, installed), downloader, reader, folder.root)
+        assertEquals(setOf(ReviewReason.NOT_VERIFIED), (ready as PackPreparation.Ready).review)
     }
 
     @Test
@@ -238,12 +251,13 @@ class PackUpdatesTest {
 
     private fun ozpack(
         version: String = "0.2.0",
+        id: String = "core.notes",
         permissions: List<String> = listOf("android.permission.POST_NOTIFICATIONS"),
         overrides: List<String> = emptyList(),
         signer: KeyPair? = keys,
     ): ByteArray {
         val manifest = """
-            {"format":"ozer-pack/1","id":"core.notes","version":"$version","engine":">=0.1.0",
+            {"format":"ozer-pack/1","id":"$id","version":"$version","engine":">=0.1.0",
              "name":{"he":"פתקים"},"permissions":${json(permissions)},"overrides":${json(overrides)},
              "tools":[{"id":"notes.create","run":{"builtin":"notes.create"}}]}
         """.trimIndent().toByteArray()

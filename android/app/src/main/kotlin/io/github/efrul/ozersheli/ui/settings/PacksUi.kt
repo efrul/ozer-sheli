@@ -207,12 +207,16 @@ private fun ReviewFact(title: String, body: String) {
 @Composable
 fun SignatureNotice(candidate: PackCandidate, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    val (container, content) = when (candidate.status) {
-        SignatureStatus.VERIFIED -> colors.primaryContainer to colors.onPrimaryContainer
-        SignatureStatus.UNSIGNED, SignatureStatus.NO_KEY -> colors.tertiaryContainer to colors.onTertiaryContainer
-        SignatureStatus.INVALID -> colors.errorContainer to colors.onErrorContainer
+    val (container, content) = when {
+        !candidate.installable -> colors.errorContainer to colors.onErrorContainer
+        candidate.status == SignatureStatus.VERIFIED -> colors.primaryContainer to colors.onPrimaryContainer
+        else -> colors.tertiaryContainer to colors.onTertiaryContainer
     }
-    val notice = signatureText(candidate.status)
+    val notice = if (candidate.claimsReservedId) {
+        SignatureText(OzerIcons.Report, R.string.pack_sig_reserved, R.string.pack_sig_reserved_body)
+    } else {
+        signatureText(candidate.status)
+    }
     Surface(
         shape = OzerTheme.shapes.card,
         color = container,

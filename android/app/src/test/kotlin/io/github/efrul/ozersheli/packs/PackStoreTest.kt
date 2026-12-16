@@ -85,7 +85,7 @@ class PackStoreTest {
     }
 
     @Test
-    fun `never installs a pack with an invalid signature`() {
+    fun `never installs a pack with an invalid signature, or an unsigned core pack`() {
         val store = PackStore(folder.root)
         val json = manifest("1.0.0")
         val invalid = candidate("1.0.0", signed = false).let {
@@ -98,6 +98,12 @@ class PackStoreTest {
             )
         }
         assertThrows(IllegalStateException::class.java) { store.install(invalid, now = 1L) }
+        val core = candidate("1.0.0", signed = false).let {
+            PackCandidate(it.summary.copy(id = "core.pack"), it.format, json, null, SignatureStatus.UNSIGNED)
+        }
+        assertThrows("a core id without the project's signature", IllegalStateException::class.java) {
+            store.install(core, now = 1L)
+        }
         assertTrue(store.installed().isEmpty())
     }
 }

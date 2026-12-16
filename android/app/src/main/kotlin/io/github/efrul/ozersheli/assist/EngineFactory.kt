@@ -19,12 +19,15 @@ import io.github.efrul.ozersheli.nlu.lexicon.LexiconYaml
 import io.github.efrul.ozersheli.nlu.slots.HebrewNumbers
 import io.github.efrul.ozersheli.packs.BuiltinPacks
 import io.github.efrul.ozersheli.packs.PackStore
+import io.github.efrul.ozersheli.packs.PackTrust
 import io.github.efrul.ozersheli.skills.CategoriesLoader
 import io.github.efrul.ozersheli.skills.CategoryTree
 import io.github.efrul.ozersheli.skills.InstalledPack
 import io.github.efrul.ozersheli.skills.PackLoader
 import io.github.efrul.ozersheli.skills.PackSource
+import io.github.efrul.ozersheli.skills.PackValidator
 import io.github.efrul.ozersheli.skills.SkillRegistry
+import io.github.efrul.ozersheli.updates.copyInUse
 import java.io.File
 import java.io.IOException
 import java.time.Clock
@@ -33,7 +36,8 @@ import java.time.Clock
  * Builds the assistant (docs/architecture.md §3) from what ships in the APK and what the user imported:
  * - the packs in `assets/packs/<id>/pack.yaml` and the category tree `assets/packs/categories.yaml`, and the Hebrew
  *   lexicon in `assets/nlu/he/` (all copied from the repository by the copyOzerAssets task);
- * - the imported packs of [packStore] (checked when they were imported);
+ * - the imported packs of [packStore] (checked when they were imported): official when signed with the project's
+ *   key, imported otherwise. One with a built-in pack's id is its update, and the copy in use ([inUse]) loads;
  * - the stage-1 rules recognizer, the pure builtins of core:builtins and the app's platform builtins.
  *
  * A pack or template that cannot be read is left out and logged ([Loaded.problems]); it never stops the assistant.
@@ -54,8 +58,10 @@ class EngineFactory(
             readPack(path, problems) { assets.open(path).use { it.readBytes().decodeToString() } }
                 ?.let { packs += InstalledPack(it, PackSource.BUNDLED) }
         }
-        for (file in packStore.manifests()) {
-            readPack(file.path, problems) { file.readText() }?.let { packs += InstalledPack(it, PackSource.IMPORTED) }
+        for (record in packStore.installed()) {
+            val file = packStore.manifest(record.id) ?: continue
+            val source = if (record.trust == PackTrust.OFFICIAL) PackSource.OFFICIAL else PackSource.IMPORTED
+            readPack(file.path, problems) { file.readText() }?.let { packs += InstalledPack(it, source) }
         }
         val categories = asset("$PACKS/$CATEGORIES")?.let { text ->
             val parsed = CategoriesLoader.parse(text, CATEGORIES)
@@ -63,7 +69,7 @@ class EngineFactory(
             parsed.tree
         } ?: CategoryTree.EMPTY
         val registry = SkillRegistry.build(
-            packs = packs,
+            packs = inUse(packs),
             categories = categories,
             globalLexicon = lexicon(problems),
             builtins = PureBuiltins.catalog,
@@ -130,10 +136,28 @@ class EngineFactory(
         null
     }
 
-    private companion object {
-        const val TAG = "OzerEngine"
-        const val PACKS = "packs"
-        const val CATEGORIES = "categories.yaml"
-        const val LEXICON = "nlu/he"
+    internal companion object {
+        private const val TAG = "OzerEngine"
+        private const val PACKS = "packs"
+        private const val CATEGORIES = "categories.yaml"
+        private const val LEXICON = "nlu/he"
+
+        /**
+         * One copy of each pack id: the one [copyInUse] picks, as on the updates screen. A copy the registry refuses
+         * (an imported `core.*` id without the project's signature) never takes a built-in pack's place: it goes on
+         * to the registry as it is, which leaves it out and says so.
+         */
+        fun inUse(packs: List<InstalledPack>): List<InstalledPack> =
+            packs.groupBy { it.pack.id }.values.flatMap { copies ->
+                val (refused, loadable) = copies.partition { it.refusedByRegistry() }
+                val chosen = loadable.takeIf { it.isNotEmpty() }?.let { list ->
+                    copyInUse(list, { it.pack.version }, { it.source == PackSource.BUNDLED })
+                }
+                listOfNotNull(chosen) + refused
+            }
+
+        /** What [SkillRegistry.build] leaves out: an imported pack with a reserved `core.*` id. */
+        private fun InstalledPack.refusedByRegistry() =
+            source == PackSource.IMPORTED && PackValidator.isReservedId(pack.id)
     }
 }

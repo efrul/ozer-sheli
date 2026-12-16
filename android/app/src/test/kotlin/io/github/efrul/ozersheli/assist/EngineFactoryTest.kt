@@ -13,6 +13,8 @@ import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.ResolvedIntent
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.packs.PackStore
+import io.github.efrul.ozersheli.skills.InstalledPack
+import io.github.efrul.ozersheli.skills.PackSource
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -124,5 +126,67 @@ class EngineFactoryTest {
         val engine = factory(PackStore(root)).create(emptyList(), Launcher(), AllCapabilities, clock)
         val done = engine.handle(Request("תגיד שלום לבדיקה", now = now)) as Response.Done
         assertEquals("שלום! 4", done.say)
+    }
+
+    @Test
+    fun `an update of a built-in pack loads in its place`() {
+        val root = File(folder.root, "imported")
+
+        /** The core.calc that loads when the store holds [version] installed with [trust], and the problems. */
+        fun calc(version: String, trust: String): Pair<InstalledPack, List<String>> {
+            importCalc(root, version, trust)
+            val loaded = factory(PackStore(root)).loadRegistry()
+            return loaded.registry.packs.single { it.pack.id == "core.calc" } to loaded.problems
+        }
+
+        val (newer, problems) = calc("0.2.0", "OFFICIAL")
+        assertEquals("0.2.0", newer.pack.version)
+        assertEquals(PackSource.OFFICIAL, newer.source)
+        assertEquals("the whole pack is replaced", listOf("calc.hello"), newer.pack.tools.map { it.id })
+        assertEquals(emptyList<String>(), problems)
+
+        val (same, _) = calc("0.1.0", "OFFICIAL")
+        assertEquals("on the same version the import, as the updates screen shows", PackSource.OFFICIAL, same.source)
+
+        val (older, _) = calc("0.0.9", "OFFICIAL")
+        assertEquals(PackSource.BUNDLED, older.source)
+        assertTrue("calc.percent" in older.pack.tools.map { it.id })
+
+        val (unsigned, refused) = calc("9.0.0", "IMPORTED")
+        assertEquals("an unsigned core id never takes a built-in pack's place", PackSource.BUNDLED, unsigned.source)
+        assertTrue(refused.toString(), refused.any { "reserved id" in it })
+    }
+
+    /** Writes core.calc [version] into the store at [root] as if it was installed with [trust]. */
+    private fun importCalc(root: File, version: String, trust: String) {
+        val dir = File(root, "core.calc").apply { mkdirs() }
+        File(dir, "pack.yaml").writeText(
+            """
+            format: ozer-pack/1
+            id: core.calc
+            version: $version
+            name: { he: "מחשבון" }
+            engine: ">=0.1.0"
+            category: info/calc
+            tools:
+              - id: calc.hello
+                kind: query
+                name: { he: "שלום" }
+                params: {}
+                run:
+                  builtin: calc.evaluate
+                  args: { expression: "2 ועוד 2" }
+                say:
+                  he: "{result.text}"
+                sentences:
+                  he:
+                    - "תגיד שלום למחשבון"
+            """.trimIndent(),
+        )
+        val signature = if (trust == "OFFICIAL") "VERIFIED" else "UNSIGNED"
+        File(dir, "install.json").writeText(
+            """{"id":"core.calc","version":"$version","name":"מחשבון","trust":"$trust","signature":"$signature",""" +
+                """"tools":1,"installedAt":1,"manifest":"pack.yaml"}""",
+        )
     }
 }

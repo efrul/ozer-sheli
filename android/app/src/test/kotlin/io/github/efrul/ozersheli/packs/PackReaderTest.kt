@@ -84,6 +84,18 @@ class PackReaderTest {
     }
 
     @Test
+    fun `a core pack id needs a verified signature`() {
+        val core = manifest.toString(Charsets.UTF_8).replace("test.weather", "core.weather").toByteArray()
+        val signed = zip("pack.json" to core, "SIGNATURE" to TestKeys.sign(keys, core))
+        assertTrue(withKey.read(signed).installable)
+        for (candidate in listOf(withKey.read(core), withKey.read(zip("pack.json" to core)), withoutKey.read(signed))) {
+            assertTrue(candidate.status.name, candidate.claimsReservedId)
+            assertFalse(candidate.status.name, candidate.installable)
+        }
+        assertFalse("other ids need none", withKey.read(manifest).claimsReservedId)
+    }
+
+    @Test
     fun `an ozpack made from a folder and one without a signature are read too`() {
         val nested = withKey.read(
             zip(

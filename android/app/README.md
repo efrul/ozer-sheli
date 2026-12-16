@@ -26,7 +26,9 @@
 כל המסכים, חלון העוזר והווידג'טים מקבלים את המנוע מ-`AppGraph.engine`. `AppGraph.createEngine()` הוא המקום היחיד שבונה
 אותו, בעזרת `EngineFactory`:
 
-- החבילות שב-`assets/packs/` והחבילות המיובאות מ-`packStore.manifests()`, עץ הקטגוריות, והלקסיקון מ-`assets/nlu/he/`.
+- החבילות שב-`assets/packs/` והחבילות המיובאות מ-`PackStore` (חתומה במפתח הפרויקט נטענת כרשמית), עץ הקטגוריות,
+  והלקסיקון מ-`assets/nlu/he/`. חבילה מיובאת עם מזהה של חבילה מובנית היא העדכון שלה, ונטענת רק אחת מהשתיים: הגרסה
+  הגבוהה, ובגרסה זהה המיובאת (`copyInUse`, כמו במסך העדכונים).
 - מזהה הכללים (`RuleRecognizer`, שלב 1). תבנית שלא מתקמפלת או חבילה שלא נקראת נשארות בחוץ ונרשמות ביומן (`OzerEngine`),
   והעוזר ממשיך לעבוד בלעדיהן.
 - ה-builtins הטהורים מ-`:core:builtins` (מחשבון, לוח עברי, זמנים לפי ירושלים כל עוד אין עיר בהגדרות) יחד עם
@@ -121,15 +123,15 @@
 ./gradlew :android:app:verifyRoborazziDebug      # השוואה למסכי הייחוס
 ```
 
-- בדיקות יחידה: `AssistantController`, המנוע האמיתי מתוך נכסי ה-APK (`EngineFactoryTest`: בקשות מקצה לקצה, וחבילה
-  מיובאת), `DeferredAssistantEngine`, builtins (Robolectric עם מסד בזיכרון), `AndroidIntentLauncher`, תאריכים עבריים,
-  Ed25519 (וקטורי הבדיקה של RFC 8032), קריאת חבילות ואחסונן, והעדכונים: SemVer וטווחים, קריאת `update.json`
-  ו-`catalog.json` (הדוגמה שב-updates.md ופלט אמיתי של `make_update_json.py` ב-`src/test/resources/updates/`),
-  `UpdateManager` מול שרת מזויף, ועדכוני חבילות. מפתחות לבדיקה נוצרים בזמן הריצה.
+- בדיקות יחידה: `AssistantController`, המנוע האמיתי מתוך נכסי ה-APK (`EngineFactoryTest`: בקשות מקצה לקצה, חבילה מיובאת,
+  ועדכון של חבילה מובנית), `DeferredAssistantEngine`, builtins (Robolectric עם מסד בזיכרון), `AndroidIntentLauncher`,
+  תאריכים עבריים, Ed25519 (וקטורי הבדיקה של RFC 8032), קריאת חבילות ואחסונן, והעדכונים: SemVer וטווחים, קריאת
+  `update.json` ו-`catalog.json` (הדוגמה שב-updates.md ופלט אמיתי של `make_update_json.py`
+  ב-`src/test/resources/updates/`), `UpdateManager` מול שרת מזויף, ועדכוני חבילות. מפתחות לבדיקה נוצרים בזמן הריצה.
 - צילומי מסך: Robolectric ו-Roborazzi, בעברית ו-RTL, בגודל טלפון, עם נתונים ושעון קבועים ובלי צבעי טפט. תמונות הייחוס
-  נמצאות ב-`src/test/screenshots/` ונכנסות למאגר; הפלט של ההשוואה נשאר תחת `build/` (‏`outputs`, `reports` ו-`test-results`
-  של `roborazzi`). יש מסכים לבית (בהיר, כהה, אקספרסיבי, רגוע, ניגודיות גבוהה), לחלון העוזר (האזנה, תוצאה, "התכוונתם ל…?"),
-  לפתקים, לרשימות, למסך המראה ולמסך העדכונים (גרסה זמינה, מאגר פרטי, ו-Obtainium בכהה).
+  נמצאות ב-`src/test/screenshots/` ונכנסות למאגר; הפלט של ההשוואה נשאר תחת `build/` (‏`outputs`, `reports`
+  ו-`test-results` של `roborazzi`). יש מסכים לבית (בהיר, כהה, אקספרסיבי, רגוע, ניגודיות גבוהה), לחלון העוזר (האזנה,
+  תוצאה, "התכוונתם ל…?"), לפתקים, לרשימות, למסך המראה ולמסך העדכונים (גרסה זמינה, מאגר פרטי, ו-Obtainium בכהה).
 
 ## חריגות מהמסמכים בגרסה 0.1
 

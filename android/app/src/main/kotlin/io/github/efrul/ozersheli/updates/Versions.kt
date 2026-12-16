@@ -57,6 +57,14 @@ data class SemVer(val major: Int, val minor: Int, val patch: Int, val preRelease
 }
 
 /**
+ * Which copy of a pack is in use when the APK carries one and another was imported (docs/platform/updates.md §10):
+ * the higher version, and on the same version the imported one. A version that does not read counts as the lowest.
+ * The engine (`EngineFactory`) and the updates screen ([AndroidInstalledPacks]) both go by this.
+ */
+fun <T> copyInUse(copies: List<T>, version: (T) -> String, builtin: (T) -> Boolean): T =
+    copies.maxWith(compareBy<T> { SemVer.parse(version(it)) }.thenBy { !builtin(it) })
+
+/**
  * A pack's `engine` range (pack-format.md §7), such as `>=0.1.0` or `>=0.2.0 <1.0.0`: comparators separated by spaces
  * must all hold, and `||` separates alternatives. `^1.2.3`, `~1.2.3` and `*` are understood too. Anything else does
  * not parse, and a pack whose range does not parse is never offered (fail closed).

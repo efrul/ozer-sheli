@@ -250,6 +250,8 @@
     <string name="pack_sig_no_key_body">החבילה חתומה, אבל בגרסה הזו של האפליקציה אין מפתח לאימות חבילות. כדאי להתקין רק חבילה ממקור מוכר.</string>
     <string name="pack_sig_invalid">החתימה לא תקינה</string>
     <string name="pack_sig_invalid_body">החבילה שונתה אחרי שנחתמה, או שנחתמה במפתח אחר. לכן אי אפשר להתקין אותה.</string>
+    <string name="pack_sig_reserved">מזהה של חבילת ליבה</string>
+    <string name="pack_sig_reserved_body">מזהים שמתחילים ב-core שמורים לחבילות של עוזר שלי, ומותקנים רק עם חתימה מאומתת של הפרויקט. לכן אי אפשר להתקין את החבילה הזו.</string>
     <string name="pack_install">התקנה</string>
     <string name="pack_install_anyway">התקנה בכל זאת</string>
     <string name="pack_installed">התקנתי את „%1$s”</string>

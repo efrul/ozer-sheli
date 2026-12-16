@@ -37,9 +37,9 @@ data class InstalledPack(
  * failed install leaves the previous version in place (docs/platform/updates.md §6). The version it replaced moves to
  * `<root>/.previous/<id>/`, one level deep, for "חזרה לגרסה קודמת" ([rollback]).
  *
- * The engine loads [manifests] next to the built-in packs from the APK (see `AppGraph.createEngine`), and is built
- * again when [revision] changes. An imported pack with the id of a built-in one is its update: the newer of the two
- * versions is the one to load (`EngineFactory`).
+ * The engine loads these packs next to the built-in ones from the APK (`EngineFactory`), and is built again when
+ * [revision] changes. An imported pack with the id of a built-in one is its update: the newer of the two versions is
+ * the one in use, and on the same version the imported one (`copyInUse`).
  */
 class PackStore(private val root: File) {
     private val json = Json { ignoreUnknownKeys = true }
@@ -74,7 +74,9 @@ class PackStore(private val root: File) {
 
     @Throws(IOException::class)
     fun install(candidate: PackCandidate, now: Long): InstalledPack {
-        check(candidate.installable) { "a pack with an invalid signature is never installed" }
+        check(candidate.installable) {
+            "a pack with an invalid signature, or with a reserved id and no verified signature, is never installed"
+        }
         val summary = candidate.summary
         require(PackReader.ID_PATTERN.matches(summary.id)) { "unsafe pack id ${summary.id}" }
         root.mkdirs()

@@ -7,7 +7,9 @@ import io.github.efrul.ozersheli.packs.PackFormat
 import io.github.efrul.ozersheli.packs.PackImportException
 import io.github.efrul.ozersheli.packs.PackReader
 import io.github.efrul.ozersheli.packs.PackStore
+import io.github.efrul.ozersheli.packs.PackTrust
 import io.github.efrul.ozersheli.packs.SignatureStatus
+import io.github.efrul.ozersheli.skills.PackValidator
 import java.io.File
 import java.io.IOException
 
@@ -35,7 +37,9 @@ class AndroidInstalledPacks(
         val builtin = BuiltinPacks.summaries(assets, reader).map {
             InstalledPackVersion(it.id, it.version, it.permissions, it.overrides, builtin = true)
         }
-        val imported = store.installed().mapNotNull { pack ->
+        // An unsigned import with a core.* id is never installed, and the engine would not load one: not in use.
+        val usable = store.installed().filter { it.trust == PackTrust.OFFICIAL || !PackValidator.isReservedId(it.id) }
+        val imported = usable.mapNotNull { pack ->
             val summary = store.manifest(pack.id)?.let { file ->
                 runCatching { reader.read(file.readBytes()).summary }.getOrNull()
             } ?: return@mapNotNull null
@@ -45,11 +49,10 @@ class AndroidInstalledPacks(
     }
 
     companion object {
-        /** One entry per id: the highest version (an import of the built-in version counts as the import). */
-        fun newest(copies: List<InstalledPackVersion>): List<InstalledPackVersion> {
-            val order = compareBy<InstalledPackVersion> { SemVer.parse(it.version) }.thenBy { !it.builtin }
-            return copies.groupBy { it.id }.map { (_, same) -> same.maxWith(order) }.sortedBy { it.id }
-        }
+        /** One entry per id, the copy in use ([copyInUse]): an import of the built-in version counts as the import. */
+        fun newest(copies: List<InstalledPackVersion>): List<InstalledPackVersion> = copies.groupBy { it.id }
+            .map { (_, same) -> copyInUse(same, { it.version }, { it.builtin }) }
+            .sortedBy { it.id }
     }
 }
 
