@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hebrew is the default locale (ADR-0011): gender-neutral, plural address. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="iw">
+    <string name="widget_command_bar_label">סרגל פקודה</string>
+    <string name="widget_command_bar_description">הקשה פותחת את העוזר, והמיקרופון מתחיל להאזין מיד.</string>
+    <string name="widget_command_placeholder">מה לעשות?</string>
+    <string name="widget_mic">דיבור</string>
+    <string name="widget_type">הקלדה</string>
+    <string name="widget_plus">יצירה מהירה</string>
+    <string name="widget_assistant">עוזר שלי</string>
+
+    <string name="widget_list_label">רשימה</string>
+    <string name="widget_list_description">סימון פריטים ישירות מהמסך הראשי.</string>
+    <string name="widget_list_empty">הרשימה ריקה. אפשר להוסיף פריט ב-+</string>
+    <string name="widget_list_none">אין עדיין רשימות</string>
+    <string name="widget_list_create">יצירת רשימה</string>
+    <string name="widget_list_add">הוספת פריט</string>
+    <string name="widget_list_open">פתיחת הרשימה</string>
+    <string name="widget_list_progress">%1$d מתוך %2$d</string>
+
+    <string name="widget_config_title">בחירת רשימה</string>
+    <string name="widget_config_subtitle">איזו רשימה להציג בווידג׳ט?</string>
+    <string name="widget_config_auto">אוטומטית</string>
+    <string name="widget_config_auto_body">הרשימה המוצמדת הראשונה, או הראשונה ברשימות</string>
+    <string name="widget_config_items">%1$d פריטים</string>
+    <string name="widget_config_cancel">ביטול</string>
+</resources>

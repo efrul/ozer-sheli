@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Before Android 12 there is no system widget radius; this matches the common launcher value. -->
+    <dimen name="widget_radius">24dp</dimen>
+</resources>
