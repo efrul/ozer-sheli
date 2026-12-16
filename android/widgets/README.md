@@ -1,1 +1,3 @@
-# android:widgets\n\nSee docs/PROJECT_MAP.md.\n
+# android:widgets
+
+See [docs/PROJECT_MAP.md](../../docs/PROJECT_MAP.md).
