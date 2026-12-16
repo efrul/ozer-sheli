@@ -13,6 +13,8 @@ import io.github.efrul.ozersheli.skills.ParamValues
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.YearMonth
 import java.time.ZoneId
 
 /** Arms and cancels alarms; an interface so reminder builtins can be tested without AlarmManager. */
@@ -52,8 +54,10 @@ private fun repeatOf(value: String?): ReminderRepeat? = when (value?.trim()?.low
 /**
  * `reminders.create`: `text`, `when` (ISO-8601 date-time, `HH:mm`, or epoch millis), and how it repeats: `repeat`
  * (`none`, `daily`, `weekdays`, `weekly`, `monthly`) or `days` (weekday numbers 1–7, Sunday = 1, as a `weekdays`
- * param holds them) → `id`, `text`, `epochMillis`, `time`, `date` of the first reminder ([reminderSchedule]). Fails for
- * a time more than a minute in the past. Undo deletes the reminders and their alarms.
+ * param holds them). `day` (1–31) moves the first reminder to that day of the month, at the time of `when`
+ * ([onDayOfMonth]): with `repeat: monthly`, "ב-10 בכל חודש". → `id`, `text`, `epochMillis`, `time`, `date` of the
+ * first reminder ([reminderSchedule]). Fails for a time more than a minute in the past, or a bad `day`. Undo deletes
+ * the reminders and their alarms.
  */
 class RemindersCreate(
     private val reminders: RemindersRepository,
@@ -65,7 +69,12 @@ class RemindersCreate(
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
         val text = Args.string(args, "text") ?: return BuiltinResult.fail("missing text")
         val zone = zone()
-        val at = Args.instant(args, "when", context.now, zone) ?: return BuiltinResult.fail("missing or bad time")
+        var at = Args.instant(args, "when", context.now, zone) ?: return BuiltinResult.fail("missing or bad time")
+        if (args["day"] != null) {
+            val day = Args.int(args, "day")?.takeIf { it in 1..31 } ?: return BuiltinResult.fail("bad day")
+            val time = LocalDateTime.ofInstant(at, zone).toLocalTime()
+            at = onDayOfMonth(day, time, context.now).atZone(zone).toInstant()
+        }
         val now = context.now.atZone(zone).toInstant()
         if (at.isBefore(now.minusSeconds(60))) return BuiltinResult.fail("time is in the past")
         val schedule = reminderSchedule(args, LocalDateTime.ofInstant(at, zone))
@@ -107,6 +116,19 @@ internal fun reminderSchedule(args: Map<String, Any?>, at: LocalDateTime): List<
         days.size == 7 -> listOf(at to ReminderRepeat.DAILY)
         days == WORK_WEEK -> listOf(nextOn(at, WORK_WEEK) to ReminderRepeat.WEEKDAYS)
         else -> days.map { nextOn(at, setOf(it)) to ReminderRepeat.WEEKLY }.sortedBy { it.first }
+    }
+}
+
+/**
+ * The first [time] on day [day] of a month, from [now]: this month's when it is still ahead, otherwise next month's.
+ * A month too short for [day] gets its last day ("ב-31" in February is the 28th or 29th).
+ */
+internal fun onDayOfMonth(day: Int, time: LocalTime, now: LocalDateTime): LocalDateTime {
+    var month = YearMonth.from(now)
+    while (true) {
+        val at = month.atDay(minOf(day, month.lengthOfMonth())).atTime(time)
+        if (!at.isBefore(now)) return at
+        month = month.plusMonths(1)
     }
 }
 

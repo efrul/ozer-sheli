@@ -24,6 +24,7 @@ import org.robolectric.annotation.Config
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
 
 @RunWith(AndroidJUnit4::class)
@@ -158,6 +159,42 @@ class BuiltinsTest {
         assertEquals(5, alarms.cancelled.size)
         val bad = create.invoke(mapOf("text" to "x", "when" to "08:00", "days" to listOf(8)), context)
         assertFalse(bad.ok)
+    }
+
+    @Test
+    fun `reminders create starts a monthly reminder on the day of the month`() = runTest {
+        val reminders = RemindersRepository(db.reminders(), clock)
+        val create = RemindersCreate(reminders, FakeAlarms()) { zone }
+
+        suspend fun first(day: Any, `when`: String = "08:00"): String {
+            val args = mapOf("text" to "לשלם ועד בית", "when" to `when`, "day" to day, "repeat" to "monthly")
+            val result = create.invoke(args, context)
+            assertTrue(result.error, result.ok)
+            val saved = reminders.pending.first().single()
+            assertEquals(ReminderRepeat.MONTHLY, saved.repeat)
+            result.undo!!.invoke()
+            return local(saved.triggerAt)
+        }
+
+        // Wednesday 2026-12-16 at 12:00.
+        assertEquals("2026-12-20T08:00", first(20))
+        assertEquals("the 10th has passed", "2027-01-10T08:00", first("10"))
+        assertEquals("today at 08:00 has passed", "2027-01-16T08:00", first(16))
+        assertEquals("today at 20:00 is still ahead", "2026-12-16T20:00", first(16, `when` = "20:00"))
+        assertEquals("2026-12-31T09:30", first(31.0, `when` = "09:30"))
+        for (bad in listOf(0, 32, "עשירי")) {
+            assertFalse("$bad", create.invoke(mapOf("text" to "x", "when" to "08:00", "day" to bad), context).ok)
+        }
+        assertTrue(reminders.pending.first().isEmpty())
+    }
+
+    @Test
+    fun `a day past the end of a short month is its last day`() {
+        val february = LocalDateTime.of(2027, 2, 3, 10, 0)
+        assertEquals("2027-02-28T08:00", onDayOfMonth(31, LocalTime.of(8, 0), february).toString())
+        assertEquals("2027-03-01T08:00", onDayOfMonth(1, LocalTime.of(8, 0), february).toString())
+        val leap = LocalDateTime.of(2028, 2, 1, 9, 0)
+        assertEquals("2028-02-29T08:00", onDayOfMonth(30, LocalTime.of(8, 0), leap).toString())
     }
 
     private val context get() = BuiltinContext(now)
