@@ -1,0 +1,172 @@
+# Writing Hebrew sentences (`ozer-sentences/1`)
+
+Snapshot of `docs/nlu/stage1-rules.md` §1–§3 (engine 0.1). Inside the repo that spec wins if they differ.
+
+## Contents
+
+1. What the matcher does for you
+2. Template syntax
+3. Verbs (`~verb`)
+4. Rules (`<rule>`), lists and fillers
+5. Slots: typed vs free text
+6. Hebrew pitfalls
+7. How matches are scored
+8. A worked example
+
+## 1. What the matcher does for you
+
+Every request goes through normalization before matching, so templates stay short:
+
+- Niqqud, cantillation and direction marks (RLM/LRM from speech recognition) are removed; geresh and gershayim are
+  unified (`'` → `׳`, `"` → `״`).
+- Final letters compare equal to regular ones (ך=כ, ם=מ, ן=נ, ף=פ, ץ=צ). Full and defective spelling compare equal
+  for fuzzy matching (כישלון=כשלון).
+- Prefix letters are split off when the remaining stem is known: ו, ה, ב, כ, ל, מ, ש and combinations (וה, וב, כש,
+  וכש, שה, של…). Words that only look prefixed are protected (בית, לחם, מים, שמש, כלב…).
+- Fillers can be skipped anywhere: "בבקשה", "תוכל", "אממ", "יאללה", "אני רוצה ש", "רגע".
+- Numbers in words get a numeric reading ("שלוש וחצי" = 3.5), and digits are tokenized with their prefix
+  ("ב-10" → ב + 10). Times (`7:30`) and phone numbers (`054-1234567`) are single tokens.
+- Fuzzy matching forgives small spelling and speech errors on words the template expects at that point: כ/ח/ך, כ/ק,
+  ט/ת, ס/ש, א/ע/ה, ב/ו cost little; a missing or extra ו/י costs little; words of up to 3 letters must match exactly.
+
+So: **don't** write `[ה]פנס`, `[ו]תדליק`, "בבקשה", punctuation, or spelling variants of the same word. Do write real
+synonyms ("פנס", "אור", "פלאש") and real word-order variants.
+
+## 2. Template syntax
+
+| Syntax | Meaning | Example |
+|---|---|---|
+| `word` | a literal word (fuzzy, with prefix handling) | `שעון` |
+| `(a\|b\|c d)` | alternatives; each alternative is a sequence | `(תעיר\|הער) אותי` |
+| `[a]`, `[a\|b]` | optional | `[שעון] [מעורר]` |
+| `{param}` | a slot; its type comes from the tool's `params` | `{time}` |
+| `ל{param}` | a prefix glued to a slot: matches "לאמא", "ל-אמא", "ל אמא" | `ל{contact}` |
+| `[ל\|ב]{param}` | an optional choice of glued prefixes | `[ל\|ב]{time}` |
+| `~verb` | every form of a verb from the lexicon | `~remind` |
+| `<rule>` | a named sub-pattern from the global or the pack's lexicon | `<alarm_word>` |
+
+A prefix glued to a **word or rule** (not a slot) is written as a separate token, because the matcher splits it off
+the input: `(ב|עם) <waze>` matches "בוויז", "ב-waze" and "עם וויז".
+
+## 3. Verbs (`~verb`)
+
+A verb entry lists the forms people use to address the assistant:
+
+```yaml
+lexicon:
+  he:
+    verbs:
+      play:
+        fut: [תנגן, תנגני, תנגנו]      # 2nd person future: masculine, feminine, plural
+        imp: [נגן, נגני, נגנו]         # imperative
+        inf: [לנגן]                    # infinitive: "אפשר לנגן", "אני רוצה לנגן"
+```
+
+`~play` then matches all of them, and also ש + future ("שתנגן") through the prefix splitter.
+
+Verbs in the global lexicon (`nlu-data/he/verbs.yaml`; check the file for the current list) include: `remind`, `set`,
+`set_alarm`, `wake`, `call`, `dial`, `send`, `write`, `add`, `remove`, `delete`, `open`, `close`, `turn_on`,
+`turn_off`, `navigate`, `drive`, `play`, `stop`, `pause`, `show`, `tell`, `say`, `search`, `find`, `calculate`,
+`convert`, `cancel`, `undo`, `repeat`, `check`, `mark`, `create`, `save`, `note`, `read`, `start`, `raise`, `lower`.
+
+When a verb is missing, define it in your pack's `lexicon.he.verbs` rather than spelling out forms in every template.
+Give a pack-local verb a specific name (`order_taxi`) so it can't collide with a future global one.
+
+## 4. Rules (`<rule>`), lists and fillers
+
+- **Rules** name a sub-pattern you reuse: `youtube: "(יוטיוב|יו טיוב|יוטוב|youtube)"`, then `<youtube>` in templates.
+  Rules may use the full syntax, including optional parts and other rules.
+- **Lists** (for `enum` params) map synonyms to a fixed id. Put every way people say the value, including English and
+  transliteration: `wifi: [וויפי, ווי פיי, wifi, אינטרנט אלחוטי]`. The tool receives the id.
+- **Fillers** in a pack's lexicon are skippable words for that pack's tools only (e.g. "דחוף" for reminders). Global
+  fillers already cover politeness and hesitation.
+
+## 5. Slots: typed vs free text
+
+Typed slots parse their own Hebrew and score better, so use them whenever the value has a shape:
+
+| Type | Understands |
+|---|---|
+| `time` | "שבע", "7:30", "שבע וחצי", "רבע לשמונה", "בשמונה בערב", "בצהריים" |
+| `duration` | "עשר דקות", "רבע שעה", "שעה וחצי", "90 שניות", "דקה" |
+| `date` | "מחר", "מחרתיים", "ביום שישי", "ב-25 בדצמבר", "בעוד שבוע" |
+| `datetime` | a date and a time together, or relative: "בעוד עשרים דקות", "מחר בשמונה" |
+| `number`, `percent` | digits and number words, masculine and feminine ("שלוש", "שלושה"), "חצי" |
+| `enum` | the synonyms in its list |
+| `contact`, `app`, `place`, `list` | a short span of text, resolved at run time |
+
+A free `text` slot takes whatever is left between its neighbors, so:
+- Anchor it with literal words on at least one side, preferably both: `~remind [לי] {when} {text}` works because
+  `when` is typed; `{text}` alone would match every request.
+- Never put two free slots next to each other (`{contact} {text}`): separate them with a literal word or a prefix
+  (`ל{contact} [ש]{text}`).
+- Prefer a typed slot at one end of a free one, so the boundary is unambiguous.
+
+## 6. Hebrew pitfalls
+
+- **Gender and number of the user's address.** People say תדליק, תדליקי, תדליקו, הדלק, הדליקי, and "להדליק" after
+  "אפשר". `~verb` covers this; when writing a literal verb, list all of them.
+- **Gender of number words.** "שלוש דקות" vs "שלושה ימים": the number parser reads both; don't list numbers in
+  templates.
+- **Imperative ה is not the article.** הדלק, התקשר, הזכר start with ה as part of the verb; the splitter knows not to
+  remove it.
+- **"של" and "שם" are words, not ש + stem.** They're protected; don't try to work around them.
+- **Speech-recognition output** has spaced prefixes ("ב סלון"), English words for app names ("WhatsApp", "Waze"),
+  digits instead of words, and dropped or added ו/י. Put examples of each in `examples`; the matcher already handles
+  the patterns, the examples prove it.
+- **Questions vs commands.** "כמה סוללה יש" is a query; "תכבה את הפנס" is an action; "מה השעה" belongs to no
+  alarm tool. Keep near misses like these in `negatives`.
+- **Conditional markers.** "כש…", "אם…", "אחרי ש…" make a request an automation; the engine splits them off. Don't put
+  them in an action tool's templates.
+
+## 7. How matches are scored
+
+The score is the harmonic mean of how much of the request was explained and how much of the template was found:
+
+```text
+userCoverage = matchedUserWeight / totalUserWeight
+refCoverage  = matchedRefWeight  / totalRefWeight
+score        = 2 / (1/userCoverage + 1/refCoverage)
+```
+
+An exact word weighs 1.0; a fuzzy match weighs 1.0 minus its cost; a skipped filler counts 0.1 on the input side; an
+unknown skipped word costs a full 1.0; text captured in a free slot counts on neither side; a recognized typed slot
+gets a 0.5 bonus on both sides. Ties go to: the higher score, then fewer free-text slots, then less free text, then
+more literal words, then the more specific tool.
+
+What this means when writing:
+- Templates that are mostly free text score well on everything, which is why they steal requests. Anchor them.
+- An optional word you add only helps when people actually say it; otherwise it changes nothing.
+- When two tools compete for a request, add it as a negative to the wrong one and a more specific template to the
+  right one, then run `ozer test` on both packs.
+
+## 8. A worked example
+
+Request forms collected first:
+
+```text
+תשים ביוטיוב שירים של עומר אדם · תחפשי ביוטיוב מתכון לשקשוקה · אפשר לחפש ביו טיוב איך מחליפים צמיג
+יוטיוב הרצאות על בינה מלאכותית · תחפש לי סרטונים של חתולים ב-YouTube
+```
+
+Templates that cover them without overreaching:
+
+```yaml
+lexicon:
+  he:
+    rules:
+      youtube: "(יוטיוב|יו טיוב|יוטוב|youtube)"
+tools:
+  - id: youtube.search
+    params:
+      query: { type: text, required: true, ask: { he: "מה לחפש ביוטיוב?" } }
+    sentences:
+      he:
+        - "~search [לי] (ב|עם) <youtube> [את] {query}"
+        - "~search [לי] [את] {query} (ב|עם) <youtube>"
+        - "(שים|תשים|תשימי|תשימו) [לי] (ב|עם) <youtube> {query}"
+        - "<youtube> {query}"
+```
+
+"אפשר לחפש" is covered by `~search` (its infinitive) plus the filler "אפשר". "תפתח את יוטיוב" does not match: no
+`~search` and no `{query}`, so it stays with `apps.open`, and goes into `negatives` to prove it.

@@ -1,0 +1,80 @@
+# A complete, valid ozer-pack/1 example: search YouTube by voice.
+# Copy it to skills/<your-pack-id>/pack.yaml and change what you need.
+format: ozer-pack/1
+id: app.youtube
+version: 0.1.0
+engine: ">=0.1.0"
+name: { he: "יוטיוב", en: "YouTube" }
+description: { he: "חיפוש סרטונים ביוטיוב בדיבור. בלי יוטיוב, נפתח חיפוש בדפדפן." }
+category: media
+tags: [video, search]
+author: ozer-sheli
+permissions: []
+
+lexicon:
+  he:
+    rules:
+      youtube: "(יוטיוב|יו טיוב|יוטוב|youtube)"
+      video_word: "(סרטון|סרטונים|קליפ|קליפים|וידאו)"
+
+tools:
+  - id: youtube.search
+    kind: action
+    name: { he: "חיפוש ביוטיוב" }
+    description: { he: "מחפש סרטונים ביוטיוב לפי מה שנאמר. לפתיחת האפליקציה בלי חיפוש משתמשים ב-apps.open." }
+    params:
+      query: { type: text, required: true, ask: { he: "מה לחפש ביוטיוב?" } }
+    requires:
+      apps: [com.google.android.youtube]
+    run:
+      intent:
+        action: android.intent.action.SEARCH
+        package: com.google.android.youtube
+        extras:
+          query: "{query}"
+        flags: [NEW_TASK]
+    fallback: [youtube.search_web]
+    confirm: never
+    say:
+      he: "פתחתי חיפוש ביוטיוב: {query}"
+      he.fail: "לא הצלחתי לפתוח את יוטיוב."
+    sentences:
+      he:
+        - "~search [לי] (ב|עם) <youtube> [את] {query}"
+        - "~search [לי] [את] {query} (ב|עם) <youtube>"
+        - "(שים|תשים|תשימי|תשימו) [לי] (ב|עם) <youtube> {query}"
+        - "~find [לי] <video_word> [של|על] {query} (ב|עם) <youtube>"
+        - "<youtube> {query}"
+    examples:
+      - text: "תחפש ביוטיוב שירים של עומר אדם"
+        params: { query: "שירים של עומר אדם" }
+      - text: "תשימי ביוטיוב מתכון לשקשוקה"
+        params: { query: "מתכון לשקשוקה" }
+      - text: "תחפש לי סרטונים של חתולים ב-YouTube"
+        params: { query: "סרטונים של חתולים" }
+      - "אפשר לחפש ביו טיוב איך מחליפים צמיג"
+      - "יוטיוב הרצאות על בינה מלאכותית"
+      - "תחפשו ביוטיוב שיעור בגמרא"
+      - "חפש ביוטוב תרגילי בטן"
+      - "תמצא לי קליפים של שלמה ארצי ביוטיוב"
+      - "תשים לי ביוטיוב שיר ערש לתינוקות"
+      - "בבקשה תחפש ביוטיוב מדריך לפוטושופ"
+    negatives:
+      - "תפתח את יוטיוב"
+      - "תחפש בגוגל מתכון לשקשוקה"
+      - "תנגן את השיר האחרון ששמעתי"
+
+  - id: youtube.search_web
+    kind: action
+    name: { he: "חיפוש ביוטיוב בדפדפן" }
+    description: { he: "כלי פנימי: פותח את תוצאות החיפוש של יוטיוב בדפדפן כשהאפליקציה לא מותקנת." }
+    params:
+      query: { type: text, required: true }
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "https://www.youtube.com/results?search_query={query|url}"
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי חיפוש ביוטיוב בדפדפן: {query}"

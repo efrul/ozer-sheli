@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: fix-torch-synonyms
+expected_outcome: |
+  The fix is made in the existing core.device pack's torch.set tool (no new pack or duplicate tool): the new phrasings
+  are covered through synonyms in the lexicon rule or new templates, each new phrasing is added as an example, the
+  pack's version gets a patch bump with a matching entry in skills/core.device/CHANGELOG.md, and the root CHANGELOG.md
+  gets a line under [Unreleased].

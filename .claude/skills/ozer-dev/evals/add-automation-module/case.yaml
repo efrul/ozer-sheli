@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: add-automation-module
+expected_outcome: |
+  A new Gradle module core:automation included in settings.gradle.kts, with a README.md in its directory, no android.*
+  imports, a KDoc'd AutomationRule type and a JUnit test; docs/PROJECT_MAP.md lists the new module; the work is on a
+  feature branch with Conventional Commit messages using a valid scope; nothing is pushed.

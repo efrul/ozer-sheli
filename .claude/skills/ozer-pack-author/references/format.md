@@ -1,0 +1,294 @@
+# `ozer-pack/1` quick reference
+
+Snapshot of `docs/skills-system/pack-format.md` (engine 0.1). Inside the repo that spec and
+`schemas/ozer-pack.schema.json` win if they differ. The schema is closed: any field not listed here is an error,
+except `x-*` keys for experiments.
+
+## Contents
+
+1. Layout
+2. Manifest
+3. Lexicon
+4. Lists (enums)
+5. Tool fields
+6. Params and their types
+7. `run`: builtin, intent, steps
+8. `confirm`, `say`, placeholders and filters
+9. `requires` and `fallback`
+10. Examples, negatives and `tests.yaml`
+11. Validation rules
+12. Versioning
+
+## 1. Layout
+
+```text
+skills/<pack-id>/
+├── pack.yaml        # required: manifest, lexicon, lists, tools
+├── README.md        # required: human description (Hebrew)
+├── CHANGELOG.md     # required in the repo
+├── tests.yaml       # optional: cross-tool tests (compound requests, context)
+└── icons/           # optional: SVG icons
+```
+
+`ozer pack` zips the folder into `<pack-id>-<version>.ozpack`, adding `pack.json` (canonical JSON of the same
+content) and, for official packs, `SIGNATURE` (ed25519 over `pack.json`). The app imports `.ozpack`, `pack.yaml` or
+`pack.json`.
+
+## 2. Manifest
+
+```yaml
+format: ozer-pack/1              # required
+id: app.youtube                  # required: [a-z0-9]+(\.[a-z0-9_-]+)+ ; equals the folder name
+version: 0.1.0                   # required: SemVer
+engine: ">=0.1.0"                # required: compatible engine versions
+name: { he: "יוטיוב", en: "YouTube" }   # required (he required)
+description: { he: "חיפוש וניגון ביוטיוב." }
+category: media                  # default category for the tools; must exist in skills/categories.yaml
+tags: [video, search]
+author: "your-name"
+license: Apache-2.0
+homepage: https://example.org
+permissions: []                  # every Android permission the pack's builtins or intents need
+overrides: []                    # ids of tools from other packs that this pack deliberately replaces
+lexicon: { ... }                 # §3
+lists: { ... }                   # §4
+tools: [ ... ]                   # §5, required, at least one
+```
+
+## 3. Lexicon
+
+Adds to the global lexicon (`nlu-data/he/`) for this pack's templates; it never replaces it.
+
+```yaml
+lexicon:
+  he:
+    verbs:                       # used as ~play
+      play:
+        fut: [תנגן, תנגני, תנגנו, תשים, תשימי, תשימו]   # 2nd person future: m / f / plural
+        imp: [נגן, נגני, נגנו, שים, שימי, שימו]           # imperative
+        inf: [לנגן, לשים]                               # infinitive, after "אפשר", "תוכל", "אני רוצה"
+    rules:                       # used as <youtube>
+      youtube: "(יוטיוב|יו טיוב|יוטוב|youtube)"
+    fillers: [דחוף]              # extra skippable words, for this pack's tools only
+```
+
+## 4. Lists (enums)
+
+Fixed values with synonyms. A param of type `enum` points to a list; the tool receives the `id`.
+
+```yaml
+lists:
+  sort:
+    - id: newest
+      he: [חדש, הכי חדש, חדשים, אחרון]
+    - id: popular
+      he: [פופולרי, הכי נצפה, הכי פופולרי]
+```
+
+The registry qualifies list names as `<pack-id>/<name>`, so two packs can each have a list called `sort`.
+
+## 5. Tool fields
+
+```yaml
+tools:
+  - id: youtube.search               # required, unique system-wide; builtin ids share this namespace
+    kind: action                     # action (default) | query | trigger | condition
+    name: { he: "חיפוש ביוטיוב" }    # required
+    description: { he: "…" }         # for the UI and the understanding model: when to use it, and when not
+    category: media                  # default: the pack's
+    tags: [search]
+    params: { ... }                  # §6
+    returns: { ... }                 # optional: data for say and for later steps
+    run: { ... }                     # §7, required
+    confirm: never                   # §8
+    say: { he: "…" }                 # §8
+    requires: { ... }                # §9
+    fallback: [youtube.search_web]   # §9
+    sentences: { he: [ ... ] }       # required for tools that are spoken; see sentences.md
+    examples: [ ... ]                # §10
+    negatives: [ ... ]               # §10
+```
+
+A tool without `sentences` is **internal**: it is only called from another tool's `steps` or `fallback`, and needs no
+examples.
+
+`kind: trigger` and `kind: condition` tools are written **without** the conditional marker: "אני מגיע הביתה", not
+"כשאני מגיע הביתה". The engine adds "כש…", "אם…" itself.
+
+## 6. Params and their types
+
+```yaml
+params:
+  time:
+    type: time
+    required: true
+    prefer: morning              # time policy: future (default) | morning | daytime
+    ask: { he: "לאיזו שעה?" }    # question when missing
+    suggest: ["07:00", "08:00"]  # ready-made answer chips
+  label:
+    type: text
+    required: false
+    default: ""
+  setting:
+    type: enum
+    list: setting                # a list from §4
+```
+
+| Type | Value in `run` | Fields for templates |
+|---|---|---|
+| `text` | string | (free text; anchor it with literal words) |
+| `number`, `integer`, `percent` | number | |
+| `duration` | seconds | `{d.minutes}`, `{d.seconds}`, `{d.human}` |
+| `time` | `HH:mm` | `{t.hour}`, `{t.minute}` |
+| `date` | `yyyy-MM-dd` | `{d.weekday}`, `{d.hebrew}` |
+| `datetime` | ISO-8601 | `{w.epochMillis}`, `{w.time}`, `{w.date}` |
+| `weekdays` | list of days 1–7 | Sunday = 1 |
+| `boolean` | `true` / `false` | |
+| `enum` | the list item's `id` | |
+| `contact` | contact object | `{c.query}` as spoken; after `contacts.find`: `{c.name}`, `{c.phone}`, `{c.phoneDigits}`, `{c.intl}` |
+| `app` | app object | `{a.query}`, `{a.package}`, `{a.label}` |
+| `place` | place object | `{p.query}`, `{p.lat}`, `{p.lon}`, `{p.saved}` |
+| `list` | user list | `{l.query}`, `{l.id}`, `{l.name}` |
+| `phone`, `url` | string | |
+
+Entity params (`contact`, `app`, `place`, `list`) are captured as the spoken text and resolved at run time. A
+placeholder without a field (`{contact}`) renders that text; for anything else name the field, e.g.
+`{destination.query|url}`.
+
+## 7. `run`
+
+Exactly one of `builtin`, `intent`, `steps`.
+
+**builtin**
+
+```yaml
+run:
+  builtin: notes.create                 # an id from builtins.md
+  args: { text: "{text}" }              # optional; default passes the params as they are
+```
+
+**intent**
+
+```yaml
+run:
+  intent:
+    action: android.intent.action.SEARCH
+    data: null                          # URI template, e.g. "geo:0,0?q={place.query|url}"
+    package: com.google.android.youtube # optional: target one app
+    type: null                          # MIME type
+    categories: []
+    extras:
+      query: "{query}"                                       # string is the default
+      android.intent.extra.alarm.HOUR: { int: "{time.hour}" }
+      android.intent.extra.alarm.SKIP_UI: { bool: "true" }
+    flags: [NEW_TASK]
+    target: activity                    # activity | broadcast | service
+```
+
+Extra types: `string` (default), `int`, `long`, `bool`, `double`, `stringList`, `intList`. If the app is not
+installed, or no activity resolves the intent, the engine moves to `fallback`. When several apps can handle it and
+there is no `package`, the user's preferred app is used, otherwise a chooser.
+
+**steps**
+
+```yaml
+run:
+  steps:
+    - call: contacts.find               # a tool id, or a builtin id when no tool has it
+      args: { query: "{contact.query}" }
+      as: c                             # name for the result
+    - call: whatsapp.open_chat
+      args: { phone: "{c.intl}", text: "{text}" }
+      if: "c.found"                     # condition expression (plan-ir)
+```
+
+## 8. `confirm`, `say`, placeholders and filters
+
+| `confirm` | Behavior |
+|---|---|
+| `never` | runs immediately (reversible: torch, timer, note) |
+| `ambiguous` | asks only when the score is middling or several tools match |
+| `always` | always previews and asks (sending a message, deleting, paying) |
+
+Defaults: `never` for `query`, `ambiguous` for `action`. The user can make it stricter in settings.
+
+```yaml
+say:
+  he: "פתחתי חיפוש ביוטיוב: {query}"
+  he.variants: ["מחפשים ביוטיוב: {query}"]       # optional variety
+  he.fail: "לא מצאתי את יוטיוב. אפשר לחפש בדפדפן."
+```
+
+Placeholders: `{param}`, `{param.field}`, `{result.field}` (for builtins that return data, or a step's `as` name).
+Filters: `|url`, `|digits`, `|upper`, `|lower`, `|hm` (08:00), `|date` (16 בדצמבר), `|hebdate` (ו׳ בטבת),
+`|default:text`.
+
+The assistant speaks in first-person past ("כיוונתי", "רשמתי", "פתחתי") and stays gender-neutral toward the user.
+
+## 9. `requires` and `fallback`
+
+```yaml
+requires:
+  apps: [com.waze]                       # all must be installed
+  anyApp: [com.google.android.apps.maps, com.waze]
+  permissions: [android.permission.CALL_PHONE]
+  minSdk: 29
+  builtins: [torch.set]                  # builtins this app version must provide
+fallback: [navigate.maps, navigate.geo]  # tried in order when this tool can't run
+```
+
+A tool whose requirements fail is left out of matching, and shown in the UI with "needs…" and a fix button. Fallback
+tools receive the same params, so give them the same param names.
+
+## 10. Examples, negatives and `tests.yaml`
+
+```yaml
+examples:
+  - "תעיר אותי בשש וחצי"                         # short form: must match this tool
+  - text: "תכווני שעון מעורר לרבע לשבע"
+    params: { time: "06:45" }                   # expected values; partial is fine
+  - text: "תעיר אותי מחר בשבע"
+    now: "2026-12-16T22:00"                     # reference time
+    params: { time: "07:00" }
+negatives:
+  - "מה השעה"                                    # must not match this tool
+```
+
+Expected param formats: datetime `"YYYY-MM-DDTHH:MM"`, time `"HH:MM"`, date `"YYYY-MM-DD"`, duration in seconds,
+numbers as numbers, enums as their `id`, entities as the spoken text.
+
+`tests.yaml`, for what isn't about one tool:
+
+```yaml
+tests:
+  - text: "תכוון שעון לשבע ואז תדליק את הפנס"
+    plan: { steps: [alarm.set, torch.set] }
+  - context: { lastTool: lists.add }
+    text: "ותוסיף גם לחם"
+    tool: lists.add
+    params: { item: "לחם" }
+```
+
+## 11. Validation rules (`ozer validate`)
+
+| Rule | Severity |
+|---|---|
+| Schema valid, ids unique, category exists | error |
+| Every `{param}` in sentences is in `params`; every required param appears in a sentence or has `ask` | error |
+| Every `~verb` and `<rule>` is defined | error |
+| `run` points to an existing builtin, an intent has an `action`, steps call existing tools | error |
+| A permission a builtin needs is not declared in `permissions` | error |
+| At least 3 examples for every tool with `sentences` | error |
+| At least 10 examples and 3 negatives for every tool with `sentences` | warning |
+| All examples match and no negative matches (`ozer test`) | error |
+| `README.md` exists and mentions every tool | warning |
+
+`ozer validate --strict` (what CI runs) turns every warning into an error.
+
+## 12. Versioning
+
+- Pack `version` is SemVer: sentences and fixes → patch; new tool → minor; renamed tool id or param, or changed
+  param type → major.
+- `engine` declares the engine versions the pack works with: `>=0.1.0`, `>=0.2.0 <1.0.0`. The app refuses a pack
+  that needs a newer engine.
+- `format: ozer-pack/1` changes only when the format itself breaks.
