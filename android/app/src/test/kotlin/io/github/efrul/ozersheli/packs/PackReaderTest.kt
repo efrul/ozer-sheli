@@ -144,7 +144,7 @@ class PackReaderTest {
 
         assertEquals(PackImportException.Reason.NOT_A_PACK, reason("just: [unclosed".toByteArray()))
         assertEquals(PackImportException.Reason.NOT_A_PACK, reason("[1, 2]".toByteArray()))
-        assertEquals(PackImportException.Reason.BAD_MANIFEST, reason(zip("README.md" to "no manifest".toByteArray())))
+        assertEquals(PackImportException.Reason.NOT_A_PACK, reason(zip("README.md" to "no manifest".toByteArray())))
         assertEquals(
             PackImportException.Reason.BAD_MANIFEST,
             reason("""{"format":"ozer-model/1","id":"a.b"}""".toByteArray()),
@@ -155,5 +155,22 @@ class PackReaderTest {
         val noTools = """{"format":"ozer-pack/1","id":"test.empty","version":"1.0.0","tools":[]}""".toByteArray()
         assertEquals(PackImportException.Reason.BAD_MANIFEST, reason(noTools))
         assertEquals(PackImportException.Reason.TOO_LARGE, reason(ByteArray(PackReader.MAX_FILE_BYTES + 1)))
+    }
+
+    @Test
+    fun `tells what an opened or shared file is from its content, not its name`() {
+        fun reason(bytes: ByteArray) = assertThrows(PackImportException::class.java) { withKey.read(bytes) }.reason
+
+        // "Open with" and "share" hand over a content:// stream, often named "file" or "download" without extension.
+        assertEquals(PackFormat.OZPACK, withKey.read(zip("weather/pack.json" to manifest)).format)
+        assertEquals(PackFormat.JSON, withKey.read(manifest).format)
+        val model = zip("manifest.json" to """{"format":"ozer-model/1"}""".toByteArray(), "model.onnx" to ByteArray(8))
+        assertEquals(PackImportException.Reason.MODEL, reason(model))
+        assertEquals(PackImportException.Reason.MODEL, reason(zip("he-small/manifest.json" to "{}".toByteArray())))
+        assertEquals(PackImportException.Reason.NOT_A_PACK, reason(zip("photos/1.jpg" to ByteArray(16))))
+        assertEquals(PackImportException.Reason.NOT_A_PACK, reason("%PDF-1.7\n%âãÏÓ".toByteArray()))
+        // A pack and a model in one zip: the pack wins.
+        val both = zip("manifest.json" to "{}".toByteArray(), "pack.json" to manifest)
+        assertEquals(PackFormat.OZPACK, withKey.read(both).format)
     }
 }

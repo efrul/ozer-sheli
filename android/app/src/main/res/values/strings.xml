@@ -263,6 +263,7 @@
     <string name="pack_remove_title">להסיר את „%1$s”?</string>
     <string name="pack_remove_body">הכלים של החבילה לא יהיו זמינים יותר. אפשר לייבא אותה שוב בכל זמן.</string>
     <string name="pack_remove_body_builtin">הגרסה שמגיעה עם האפליקציה (%1$s) תחזור לפעול במקומה.</string>
+    <string name="pack_error_model">זה קובץ של מודל הבנה, לא חבילת כישורים. ייבוא מודלים עוד לא קיים בגרסה הזו.</string>
     <string name="pack_rollback">חזרה לגרסה קודמת</string>
     <string name="pack_rollback_named">חזרה לגרסה הקודמת של „%1$s”</string>
     <string name="pack_rollback_title">לחזור לגרסה %1$s של „%2$s”?</string>

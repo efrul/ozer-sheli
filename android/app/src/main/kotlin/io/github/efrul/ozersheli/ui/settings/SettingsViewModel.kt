@@ -30,8 +30,8 @@ import java.io.IOException
 import java.io.InputStream
 
 /**
- * The import review flow (docs/platform/updates.md §8): reading → review (or an error) → installed. A file picked in
- * settings and a pack update that needs a review both go through it.
+ * The import review flow (docs/platform/updates.md §8): reading → review (or an error) → installed. A file from
+ * settings, "open with" or "share", and a pack update that needs a review, all go through it.
  */
 sealed interface PackImportUi {
     data object Reading : PackImportUi
@@ -126,6 +126,7 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
                             PackImportException.Reason.TOO_LARGE -> R.string.pack_error_too_large
                             PackImportException.Reason.NOT_A_PACK -> R.string.pack_error_not_a_pack
                             PackImportException.Reason.BAD_MANIFEST -> R.string.pack_error_manifest
+                            PackImportException.Reason.MODEL -> R.string.pack_error_model
                         },
                     )
                 } catch (_: IOException) {

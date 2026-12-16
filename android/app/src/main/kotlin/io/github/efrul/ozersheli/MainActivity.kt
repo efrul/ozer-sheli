@@ -1,8 +1,11 @@
 package io.github.efrul.ozersheli
 
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -31,11 +34,13 @@ import io.github.efrul.ozersheli.widgets.WidgetIntents
 
 /**
  * The app: the dashboard and its screens (docs/design/screens.md). Edge to edge, RTL, predictive back
- * (`enableOnBackInvokedCallback`). Deep links come from widgets, notifications and the assistant ("פתח").
+ * (`enableOnBackInvokedCallback`). Deep links come from widgets, notifications and the assistant ("פתח"); a pack file
+ * opened with the app or shared to it goes to the import review in settings (docs/platform/updates.md §8).
  */
 class MainActivity : ComponentActivity() {
     private val assistant: AssistantViewModel by viewModels()
     private var deepLink by mutableStateOf<Any?>(null)
+    private var pendingImport by mutableStateOf<Uri?>(null)
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(HebrewLocale.wrap(newBase))
@@ -45,7 +50,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val graph = (application as OzerApp).graph
-        if (savedInstanceState == null) deepLink = routeFor(intent)
+        if (savedInstanceState == null) {
+            deepLink = routeFor(intent)
+            pendingImport = importUriFor(intent)
+        }
         setContent {
             val appearance by graph.settings.appearance.collectAsStateWithLifecycle(AppearanceSettings())
             val dark = when (appearance.darkMode) {
@@ -66,6 +74,8 @@ class MainActivity : ComponentActivity() {
                     assistant = assistant.controller,
                     deepLink = deepLink,
                     onDeepLinkHandled = { deepLink = null },
+                    pendingImport = pendingImport,
+                    onImportHandled = { pendingImport = null },
                 )
             }
         }
@@ -74,6 +84,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         routeFor(intent)?.let { deepLink = it }
+        importUriFor(intent)?.let { pendingImport = it }
     }
 
     companion object {
@@ -103,6 +114,8 @@ class MainActivity : ComponentActivity() {
 
             ACTION_INSTALL_UPDATE -> UpdatesRoute(install = true)
 
+            Intent.ACTION_VIEW, Intent.ACTION_SEND -> if (importUriFor(intent) != null) SettingsRoute else null
+
             WidgetIntents.ACTION_OPEN_LIST -> {
                 val id = intent.getLongExtra(WidgetIntents.EXTRA_LIST_ID, -1)
                 val focusAdd = intent.getBooleanExtra(WidgetIntents.EXTRA_FOCUS_ADD, false)
@@ -110,6 +123,27 @@ class MainActivity : ComponentActivity() {
             }
 
             else -> null
+        }
+
+        /**
+         * The file of an "open with" (`ACTION_VIEW`) or "share" (`ACTION_SEND`) intent, or null. Only `content://`:
+         * a `file://` path from another app could not be read anyway. What the file is, the import review decides
+         * from its bytes.
+         */
+        fun importUriFor(intent: Intent?): Uri? {
+            val uri = when (intent?.action) {
+                Intent.ACTION_VIEW -> intent.data
+                Intent.ACTION_SEND -> intent.stream() ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
+                else -> null
+            }
+            return uri?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }
+        }
+
+        private fun Intent.stream(): Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            getParcelableExtra(Intent.EXTRA_STREAM)
         }
     }
 }

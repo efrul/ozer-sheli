@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.ui.navigation
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -73,9 +74,19 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 
-/** The app's screens. [deepLink] (a route object) is opened on top of the dashboard, then [onDeepLinkHandled]. */
+/**
+ * The app's screens. [deepLink] (a route object) is opened on top of the dashboard, then [onDeepLinkHandled].
+ * [pendingImport], a file opened with the app or shared to it, goes to the import review in settings.
+ */
 @Composable
-fun OzerNavHost(graph: AppGraph, assistant: AssistantController, deepLink: Any?, onDeepLinkHandled: () -> Unit) {
+fun OzerNavHost(
+    graph: AppGraph,
+    assistant: AssistantController,
+    deepLink: Any?,
+    onDeepLinkHandled: () -> Unit,
+    pendingImport: Uri? = null,
+    onImportHandled: () -> Unit = {},
+) {
     val nav = rememberNavController()
     LaunchedEffect(deepLink) {
         val route = deepLink ?: return@LaunchedEffect
@@ -139,7 +150,7 @@ fun OzerNavHost(graph: AppGraph, assistant: AssistantController, deepLink: Any?,
             )
         }
         composable<CustomizeRoute> { CustomizeDestination(graph, nav) }
-        composable<SettingsRoute> { SettingsDestination(graph, nav) }
+        composable<SettingsRoute> { SettingsDestination(graph, nav, pendingImport, onImportHandled) }
         composable<UpdatesRoute> { entry -> UpdatesDestination(graph, entry.toRoute<UpdatesRoute>().install, nav) }
     }
 }
@@ -352,11 +363,16 @@ private fun CustomizeDestination(graph: AppGraph, nav: NavController) {
 }
 
 @Composable
-private fun SettingsDestination(graph: AppGraph, nav: NavController) {
+private fun SettingsDestination(graph: AppGraph, nav: NavController, pendingImport: Uri?, onImportHandled: () -> Unit) {
     val context = LocalContext.current
     val vm = viewModel { SettingsViewModel(graph) }
     val state by vm.state.collectAsStateWithLifecycle()
     val packImport by vm.packImport.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingImport) {
+        val uri = pendingImport ?: return@LaunchedEffect
+        vm.importPack(uri)
+        onImportHandled()
+    }
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refresh() }
     // Content is told apart by its bytes (zip, JSON or YAML), so the picker shows every file.
     val picker =

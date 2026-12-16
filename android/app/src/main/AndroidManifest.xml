@@ -111,6 +111,23 @@
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_LIST" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+            <!--
+              Packs by "open with" and "share" (docs/platform/updates.md §8). Files often arrive without an extension
+              or a precise type, so the import review tells a pack from anything else by its content.
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
         </activity>
 
         <!--

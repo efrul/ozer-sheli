@@ -10,7 +10,7 @@
 | חבילה | מה יש בה |
 |---|---|
 | `AppGraph`, `OzerApp` | DI ידני (ADR-0008): מסד הנתונים, ההגדרות, הדיבור, החבילות, העדכונים. `createEngine()` הוא המקום היחיד שיוצר מנוע |
-| `MainActivity` | edge-to-edge, חזרה חזויה, עברית ו-RTL; קישורים מהווידג'טים, מההתראות ומהאריח |
+| `MainActivity` | edge-to-edge, חזרה חזויה, עברית ו-RTL; קישורים מהווידג'טים, מההתראות ומהאריח; חבילות ב"פתיחה באמצעות" ובשיתוף |
 | `ui/` | בית, פתקים, תזכורות, רשימות, מראה, הגדרות ועדכונים. ניווט type-safe ב-`ui/navigation` |
 | `assist/` | `AssistantService` (VIS), `AssistantSessionService` ו-`AssistantSession` (חלון הסשן), `AssistActivity`, `AssistantController` (זרימה של בקשה אחת), כרטיסי התוצאה, ובניית המנוע (`EngineFactory`, `DeferredAssistantEngine`) |
 | `stt/` | `SpeechInput` (‏`SpeechRecognizer`), `RecognitionProxyService`, שגיאות דיבור ([speech.md](../../docs/platform/speech.md)) |
@@ -73,10 +73,11 @@
 
 ## חבילות כישורים: ייבוא וחתימה
 
-- **ייבוא:** הגדרות ← חבילות כישורים ← ייבוא מקובץ. מקבל `.ozpack` (zip עם `pack.json` ו-`SIGNATURE`), וגם `pack.json`
-  או `pack.yaml` בודדים, עד 8MB. לפני ההתקנה מוצגים הכלים, ה-builtins, ה-intents, ההרשאות, הכלים שהחבילה דורסת, ומצב
-  החתימה. החבילות נשמרות ב-`files/packs/imported/<id>/`, והתקנה מחדש מחליפה את הגרסה הקודמת בבת אחת ושומרת אותה
-  ב-`.previous/<id>/`, ל"חזרה לגרסה קודמת".
+- **ייבוא:** הגדרות ← חבילות כישורים ← ייבוא מקובץ, "פתיחה באמצעות" של קובץ, או שיתוף שלו לאפליקציה. מקבל
+  `.ozpack` (zip עם `pack.json` ו-`SIGNATURE`), וגם `pack.json` או `pack.yaml` בודדים, עד 8MB. מה הקובץ, נקבע לפי התוכן
+  ולא לפי השם. לפני ההתקנה מוצגים הכלים, ה-builtins, ה-intents, ההרשאות, הכלים שהחבילה דורסת, ומצב החתימה. החבילות
+  נשמרות ב-`files/packs/imported/<id>/`, והתקנה מחדש מחליפה את הגרסה הקודמת בבת אחת ושומרת אותה ב-`.previous/<id>/`,
+  ל"חזרה לגרסה קודמת".
 - **חתימה:** `SIGNATURE` הוא חתימת Ed25519 על הבתים של `pack.json` (64 בתים, או base64). המפתח הציבורי נקרא מ-
   `assets/keys/packs.pub` (PEM, ‏SubjectPublicKeyInfo), שהבעלים יוצר עם `tools/release/make-keys.sh`. אנדרואיד לא מספקת
   Ed25519 לפני API 33, ולכן האימות הוא מימוש של RFC 8032 ב-`packs/Ed25519.kt`, בלי ספרייה חיצונית.
@@ -125,9 +126,10 @@
 
 - בדיקות יחידה: `AssistantController`, המנוע האמיתי מתוך נכסי ה-APK (`EngineFactoryTest`: בקשות מקצה לקצה, חבילה מיובאת,
   ועדכון של חבילה מובנית), `DeferredAssistantEngine`, builtins (Robolectric עם מסד בזיכרון), `AndroidIntentLauncher`,
-  תאריכים עבריים, Ed25519 (וקטורי הבדיקה של RFC 8032), קריאת חבילות ואחסונן, והעדכונים: SemVer וטווחים, קריאת
-  `update.json` ו-`catalog.json` (הדוגמה שב-updates.md ופלט אמיתי של `make_update_json.py`
-  ב-`src/test/resources/updates/`), `UpdateManager` מול שרת מזויף, ועדכוני חבילות. מפתחות לבדיקה נוצרים בזמן הריצה.
+  תאריכים עבריים, Ed25519 (וקטורי הבדיקה של RFC 8032), קריאת חבילות ואחסונן, ה-Intents של "פתיחה באמצעות" ושיתוף,
+  והעדכונים: SemVer וטווחים, קריאת `update.json` ו-`catalog.json` (הדוגמה שב-updates.md ופלט אמיתי של
+  `make_update_json.py` ב-`src/test/resources/updates/`), `UpdateManager` מול שרת מזויף, ועדכוני חבילות. מפתחות לבדיקה
+  נוצרים בזמן הריצה.
 - צילומי מסך: Robolectric ו-Roborazzi, בעברית ו-RTL, בגודל טלפון, עם נתונים ושעון קבועים ובלי צבעי טפט. תמונות הייחוס
   נמצאות ב-`src/test/screenshots/` ונכנסות למאגר; הפלט של ההשוואה נשאר תחת `build/` (‏`outputs`, `reports`
   ו-`test-results` של `roborazzi`). יש מסכים לבית (בהיר, כהה, אקספרסיבי, רגוע, ניגודיות גבוהה), לחלון העוזר (האזנה,
@@ -140,8 +142,7 @@
 - **האריח** פותח תמיד את `AssistActivity`, ולא את הסשן דרך ה-VIS.
 - **עוד לא קיימים:** `ProcessTextActivity` ("שאל את העוזר" בבחירת טקסט ושיתוף טקסט לעוזר), קיצורי הדרך של
   `shortcuts.xml` וההתראה הקבועה עם שורת הקלדה.
-- **ייבוא חבילות** רק מתוך ההגדרות; עוד אין "פתיחה באמצעות" או שיתוף לאפליקציה.
 - **זמני היום** מחושבים לירושלים, או לעיר שנאמרה בבקשה: עוד אין בחירת עיר בהגדרות.
 - **העדכונים:** הגרסה הקודמת של חבילה נשמרת ב-`.previous/<id>/` ולא בתיקייה לכל גרסה; אין עדיין מודלים; "הורדה רק
-  ב-Wi-Fi" חל רק על ה-APK. הפירוט: [updates.md §10](../../docs/platform/updates.md#חריגות-מהתכנון).
+  ב-Wi-Fi" חל רק על ה-APK; שיתוף מקבל קובץ אחד. הפירוט: [updates.md §10](../../docs/platform/updates.md#חריגות-מהתכנון).
 - **הווידג'טים** בצבעי המערכת (Glance), לא בסגנון שנבחר באפליקציה.

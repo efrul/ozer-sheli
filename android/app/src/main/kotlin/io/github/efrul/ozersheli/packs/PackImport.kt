@@ -63,12 +63,21 @@ class PackCandidate(
 }
 
 class PackImportException(val reason: Reason, message: String) : IOException(message) {
-    enum class Reason { TOO_LARGE, NOT_A_PACK, BAD_MANIFEST }
+    enum class Reason {
+        TOO_LARGE,
+        NOT_A_PACK,
+        BAD_MANIFEST,
+
+        /** An `.ozmodel` (a zip with `manifest.json`): a model, which this version cannot import yet. */
+        MODEL,
+    }
 }
 
 /**
- * Reads a file the user picked: `.ozpack` (zip with `pack.json` and, for official packs, `SIGNATURE`), `pack.json`
- * or `pack.yaml`. The kind is told from the content, not the name, because `content://` names may have no extension.
+ * Reads a file the user picked, opened with the app, or shared to it: `.ozpack` (zip with `pack.json` and, for official
+ * packs, `SIGNATURE`), `pack.json` or `pack.yaml`. The kind is told from the content, not the name, because
+ * `content://` names may have no extension (docs/platform/updates.md §8). The pack updater reads `.ozpack` downloads
+ * the same way.
  * Only the manifest is read here; full validation (schema, engine range, conflicts) is core:skills' job when the
  * engine loads the pack.
  */
@@ -96,6 +105,7 @@ class PackReader(private val verifier: PackVerifier) {
 
     private fun readZip(bytes: ByteArray): PackCandidate {
         val entries = mutableMapOf<String, ByteArray>()
+        var modelManifest = false
         try {
             ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
                 var count = 0
@@ -108,6 +118,7 @@ class PackReader(private val verifier: PackVerifier) {
                     if (!entry.isDirectory && depth <= 1 && base in WANTED) {
                         entries.putIfAbsent(name, zip.readCapped())
                     }
+                    if (!entry.isDirectory && depth <= 1 && base == MODEL_MANIFEST) modelManifest = true
                 }
             }
         } catch (e: PackImportException) {
@@ -117,9 +128,14 @@ class PackReader(private val verifier: PackVerifier) {
         } catch (e: IllegalArgumentException) {
             throw notAPack("unreadable zip: ${e.message}") // e.g. malformed entry names
         }
-        // pack.json at the root, or inside the one folder the zip was made from.
+        // pack.json at the root, or inside the one folder the zip was made from. Any zip can be opened with the app
+        // or shared to it, so a zip without one is "not a pack" rather than a broken pack.
         val manifestPath = entries.keys.filter { it.substringAfterLast('/') == "pack.json" }.minByOrNull { it.length }
-            ?: throw PackImportException(PackImportException.Reason.BAD_MANIFEST, "no pack.json in the .ozpack")
+            ?: throw if (modelManifest) {
+                PackImportException(PackImportException.Reason.MODEL, "an .ozmodel, not a pack")
+            } else {
+                notAPack("no pack.json in the zip")
+            }
         val folder = manifestPath.substringBeforeLast('/', missingDelimiterValue = "")
         val signaturePath = if (folder.isEmpty()) "SIGNATURE" else "$folder/SIGNATURE"
         val manifest = entries.getValue(manifestPath)
@@ -149,6 +165,9 @@ class PackReader(private val verifier: PackVerifier) {
         private const val MAX_ENTRY_BYTES = 4 * 1024 * 1024
         private const val MAX_ENTRIES = 2_000
         private val WANTED = setOf("pack.json", "SIGNATURE")
+
+        /** The manifest of an `.ozmodel` (docs/nlu/stage2-model.md §5), told apart so the user hears what it is. */
+        private const val MODEL_MANIFEST = "manifest.json"
 
         /** Pack ids are also folder names in the store, so this pattern (pack-format.md §2) keeps them path-safe. */
         val ID_PATTERN = Regex("""[a-z0-9]+(\.[a-z0-9_-]+)+""")
