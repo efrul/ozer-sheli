@@ -3,11 +3,11 @@ package io.github.efrul.ozersheli.widgets
 import android.content.Context
 import android.util.Log
 import androidx.glance.appwidget.updateAll
-import io.github.efrul.ozersheli.data.repo.ListsRepository
-import io.github.efrul.ozersheli.widgets.list.ListWidget
+import io.github.efrul.ozersheli.widgets.config.WidgetKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
@@ -15,21 +15,35 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 /**
- * Refreshes the widgets after data changes: every change to lists or items schedules one `updateAll`, debounced by
- * [DEBOUNCE_MS] so a burst of edits ("add milk, eggs and bread") redraws once (docs/design/widgets.md).
+ * Refreshes the widgets after data changes: every change schedules one `updateAll` of the widgets that show it,
+ * debounced by [DEBOUNCE_MS] so a burst of edits ("add milk, eggs and bread") redraws once
+ * (docs/design/widgets.md). A change of the app's style redraws every widget, for those in the "app style".
  */
-class WidgetUpdater(private val context: Context, private val lists: ListsRepository) {
-    @OptIn(FlowPreview::class)
+class WidgetUpdater(private val context: Context, private val deps: WidgetDependencies) {
     fun start(scope: CoroutineScope): Job = scope.launch {
-        combine(lists.summaries, lists.itemChanges) { summaries, digest -> summaries to digest }
-            .drop(1)
-            .debounce(DEBOUNCE_MS)
-            .collectLatest { refreshLists() }
+        launch {
+            refreshOn(
+                combine(deps.lists.summaries, deps.lists.itemChanges) { summaries, digest ->
+                    summaries to digest
+                },
+            ) {
+                refresh(WidgetKind.LIST)
+            }
+        }
+        launch { refreshOn(deps.settings.appearance) { refresh(*WidgetKind.entries.toTypedArray()) } }
     }
 
-    suspend fun refreshLists() {
-        runCatching { ListWidget().updateAll(context) }
-            .onFailure { Log.w(TAG, "List widget update failed", it) }
+    /** Runs [action] after each change of [source], skipping the value it starts with. */
+    @OptIn(FlowPreview::class)
+    private suspend fun <T> refreshOn(source: Flow<T>, action: suspend () -> Unit) {
+        source.drop(1).debounce(DEBOUNCE_MS).collectLatest { action() }
+    }
+
+    suspend fun refresh(vararg kinds: WidgetKind) {
+        for (kind in kinds) {
+            runCatching { kind.widget().updateAll(context) }
+                .onFailure { Log.w(TAG, "Updating ${kind.name} failed", it) }
+        }
     }
 
     companion object {

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- M3E Arch from MaterialShapes.Arch. White, so the widget tints it with its style's color (docs/design/widgets.md). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp"
+    android:height="100dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M14.64,14.64C23.69,5.60 36.19,0.00 50.00,0.00C77.61,0.00 100.00,22.39 100.00,50.00C100.00,61.95 100.00,73.91 100.00,85.86C100.00,93.67 93.67,100.00 85.86,100.00C61.95,100.00 38.05,100.00 14.14,100.00C6.33,100.00 0.00,93.67 0.00,85.86C0.00,73.91 0.00,61.95 0.00,50.00C0.00,36.19 5.60,23.69 14.64,14.64Z" />
+</vector>

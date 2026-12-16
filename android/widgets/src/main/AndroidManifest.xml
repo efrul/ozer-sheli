@@ -28,12 +28,13 @@
                 android:resource="@xml/widget_list_info" />
         </receiver>
 
+        <!-- One configuration screen for every widget: content, style, opacity and shape, with a live preview. -->
         <activity
-            android:name=".list.ListWidgetConfigActivity"
+            android:name=".config.WidgetConfigActivity"
             android:exported="true"
             android:excludeFromRecents="true"
             android:label="@string/widget_config_title"
-            android:theme="@android:style/Theme.Material.Light.NoActionBar">
+            android:theme="@style/Theme.OzerWidgets.Config">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>

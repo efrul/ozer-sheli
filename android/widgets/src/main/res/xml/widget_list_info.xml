@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  List checklist: 4x2 by default, 2x2 to 4x4. The list is chosen in the configuration activity; it is optional
-  (the first pinned list is shown) and can be changed later (reconfigurable).
+  List checklist: 4x2 by default, 2x2 to 4x4. The list and the style are chosen in the shared configuration screen;
+  it is optional (the first pinned list is shown) and can be changed later (reconfigurable).
 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:configure="io.github.efrul.ozersheli.widgets.list.ListWidgetConfigActivity"
+    android:configure="io.github.efrul.ozersheli.widgets.config.WidgetConfigActivity"
     android:description="@string/widget_list_description"
     android:initialLayout="@layout/glance_default_loading_layout"
     android:minWidth="110dp"

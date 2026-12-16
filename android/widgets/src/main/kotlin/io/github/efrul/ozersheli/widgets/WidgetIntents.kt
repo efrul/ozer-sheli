@@ -19,6 +19,9 @@ object WidgetIntents {
     const val EXTRA_LIST_ID = "io.github.efrul.ozersheli.extra.LIST_ID"
     const val EXTRA_FOCUS_ADD = "io.github.efrul.ozersheli.extra.FOCUS_ADD"
 
+    /** The assistant's usual opening (it listens if the settings say so). */
+    const val MODE_OPEN = "open"
+
     /** Start listening right away. */
     const val MODE_LISTEN = "listen"
 

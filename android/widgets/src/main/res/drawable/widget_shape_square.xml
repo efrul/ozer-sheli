@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rounded-square widget shape. White, so the widget tints it with its style's color (docs/design/widgets.md). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp"
+    android:height="100dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M30,0H70A30,30 0,0 1,100,30V70A30,30 0,0 1,70,100H30A30,30 0,0 1,0,70V30A30,30 0,0 1,30,0Z" />
+</vector>

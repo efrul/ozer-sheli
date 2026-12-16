@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Hebrew is the default locale (ADR-0011): gender-neutral, plural address. -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="iw">
+    <!-- The app's mark in the command bar (the first letter of "עוזר"). -->
+    <string name="widget_mark" translatable="false">ע</string>
+
     <string name="widget_command_bar_label">סרגל פקודה</string>
     <string name="widget_command_bar_description">הקשה פותחת את העוזר, והמיקרופון מתחיל להאזין מיד.</string>
     <string name="widget_command_placeholder">מה לעשות?</string>
@@ -13,15 +16,50 @@
     <string name="widget_list_description">סימון פריטים ישירות מהמסך הראשי.</string>
     <string name="widget_list_empty">הרשימה ריקה. אפשר להוסיף פריט ב-+</string>
     <string name="widget_list_none">אין עדיין רשימות</string>
-    <string name="widget_list_create">יצירת רשימה</string>
+    <string name="widget_list_create">הקשה ליצירת רשימה</string>
     <string name="widget_list_add">הוספת פריט</string>
     <string name="widget_list_open">פתיחת הרשימה</string>
     <string name="widget_list_progress">%1$d מתוך %2$d</string>
 
-    <string name="widget_config_title">בחירת רשימה</string>
-    <string name="widget_config_subtitle">איזו רשימה להציג בווידג׳ט?</string>
+    <!-- The shared configuration screen (docs/design/widgets.md, "הגדרת ווידג'ט"). -->
+    <string name="widget_config_title">התאמת ווידג׳ט</string>
+    <string name="widget_config_preview">תצוגה מקדימה של הווידג׳ט</string>
+    <string name="widget_config_list">איזו רשימה להציג?</string>
     <string name="widget_config_auto">אוטומטית</string>
     <string name="widget_config_auto_body">הרשימה המוצמדת הראשונה, או הראשונה ברשימות</string>
     <string name="widget_config_items">%1$d פריטים</string>
+    <string name="widget_config_style">סגנון</string>
+    <string name="widget_config_opacity">שקיפות</string>
+    <string name="widget_config_opacity_value">%1$d%% · סף הניגודיות %2$d%%</string>
+    <string name="widget_config_shape">צורה</string>
+    <string name="widget_config_save">שמירה</string>
     <string name="widget_config_cancel">ביטול</string>
+
+    <string name="widget_style_system">מערכת</string>
+    <string name="widget_style_tonal">טונאלי</string>
+    <string name="widget_style_vivid">חי</string>
+    <string name="widget_style_transparent">שקוף</string>
+    <string name="widget_style_outline">מתאר</string>
+    <string name="widget_style_app">כמו באפליקציה</string>
+    <string name="widget_style_system_hint">צבעי הטפט, כמו שאר המסך</string>
+    <string name="widget_style_tonal_hint">גוון רך שבולט קצת</string>
+    <string name="widget_style_vivid_hint">צבע מלא, לווידג׳ט אחד בולט</string>
+    <string name="widget_style_transparent_hint">הטפט נראה דרכו. השקיפות נעצרת בסף שבו הטקסט עוד קריא</string>
+    <string name="widget_style_outline_hint">בלי רקע, רק קו מתאר. צבע הטקסט נקבע לפי הטפט</string>
+    <string name="widget_style_app_hint">הסגנון והמצב הכהה שנבחרו באפליקציה</string>
+
+    <string name="widget_shape_rounded">ריבוע מעוגל</string>
+    <string name="widget_shape_circle">עיגול</string>
+    <string name="widget_shape_cookie">עוגייה</string>
+    <string name="widget_shape_arch">קשת</string>
+
+    <!-- Sample content of the generated picker previews (Android 15+), from the sketches. -->
+    <string name="widget_sample_list">קניות</string>
+    <string-array name="widget_sample_list_items">
+        <item>חלב 3%</item>
+        <item>לחם אחיד</item>
+        <item>עגבניות</item>
+        <item>ביצים L</item>
+        <item>גבינה לבנה</item>
+    </string-array>
 </resources>

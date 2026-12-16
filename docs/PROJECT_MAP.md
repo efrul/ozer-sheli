@@ -64,7 +64,7 @@ ozer-sheli/
 ├── android/                  האפליקציה
 │   ├── designsystem/         :android:designsystem  ערכת נושא M3 Expressive, סגנונות מוכנים, גופנים, רכיבים
 │   ├── data/                 :android:data          Room ו-DataStore: פתקים, תזכורות, רשימות, היסטוריה
-│   ├── widgets/              :android:widgets       ווידג'טים ב-Glance
+│   ├── widgets/              :android:widgets       ווידג'טים ב-Glance, סגנון לכל מופע ומסך הגדרה משותף
 │   └── app/                  :android:app           מסכים, חלון העוזר (VIS), דיבור, מבצעים, חבילות, עדכונים
 │       └── src/main/kotlin/…/updates/   בודק העדכונים: update.json, catalog.json, הורדה, אימות, PackageInstaller
 │

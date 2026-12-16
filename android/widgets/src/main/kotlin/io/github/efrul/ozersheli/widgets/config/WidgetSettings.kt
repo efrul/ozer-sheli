@@ -1,0 +1,101 @@
+package io.github.efrul.ozersheli.widgets.config
+
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.mutablePreferencesOf
+import androidx.datastore.preferences.core.stringPreferencesKey
+
+/** Per-instance widget styles (docs/design/widgets.md, "סגנונות לכל מופע"). */
+enum class WidgetStyle {
+    /** Wallpaper colors: `widgetBackground` and `onSurface`. The default. */
+    SYSTEM,
+
+    /** `primaryContainer` and `onPrimaryContainer`: stands out, but calm. */
+    TONAL,
+
+    /** `primary` and `onPrimary`: one bold widget. */
+    VIVID,
+
+    /** `surface` at an adjustable opacity that never drops below the contrast floor. */
+    TRANSPARENT,
+
+    /** No fill, only an outline; text light or dark by the wallpaper. */
+    OUTLINE,
+
+    /** The style chosen in the app (preset, seed color, light or dark), with the system style's roles. */
+    APP,
+}
+
+/** Shapes for the 1×1 and 2×2 layouts that the doc calls for (quick capture, Hebrew date). */
+enum class WidgetShape { ROUNDED, CIRCLE, COOKIE, ARCH }
+
+/** What the quick capture widget's single button does at 1×1. */
+enum class CaptureAction { CREATE, NOTE, REMINDER, VOICE }
+
+/** Which notes the notes widget shows. */
+enum class NotesSource { PINNED, RECENT }
+
+/**
+ * The settings of one widget instance: its look and its content. They live in the instance's Glance state, so they
+ * are stored per `appWidgetId`, and are edited in [WidgetConfigActivity]. Every field is optional in storage: a
+ * widget added without configuration uses the defaults.
+ *
+ * @property opacity opacity of the transparent style, 0..100. It is drawn no lower than the contrast floor.
+ * @property shape the shape of 1×1 and 2×2 layouts; null means the widget's default ([WidgetKind.defaultShape]).
+ * @property listId the list widget's list; null means automatic (the first pinned list, or the first list).
+ * @property noteId the note widget's note; null means automatic (the latest pinned note, or the latest note).
+ */
+data class WidgetSettings(
+    val style: WidgetStyle = WidgetStyle.SYSTEM,
+    val opacity: Int = DEFAULT_OPACITY,
+    val shape: WidgetShape? = null,
+    val listId: Long? = null,
+    val noteId: Long? = null,
+    val notesSource: NotesSource = NotesSource.PINNED,
+    val captureAction: CaptureAction = CaptureAction.CREATE,
+) {
+    fun writeTo(prefs: MutablePreferences) {
+        prefs[StyleKey] = style.name
+        prefs[OpacityKey] = opacity.coerceIn(0, 100)
+        prefs.putOrRemove(ShapeKey, shape?.name)
+        if (listId == null) prefs.remove(ListIdKey) else prefs[ListIdKey] = listId
+        if (noteId == null) prefs.remove(NoteIdKey) else prefs[NoteIdKey] = noteId
+        prefs[NotesSourceKey] = notesSource.name
+        prefs[CaptureActionKey] = captureAction.name
+    }
+
+    fun toPreferences(): Preferences = mutablePreferencesOf().also(::writeTo)
+
+    companion object {
+        const val DEFAULT_OPACITY = 72
+
+        private val StyleKey = stringPreferencesKey("look.style")
+        private val OpacityKey = intPreferencesKey("look.opacity")
+        private val ShapeKey = stringPreferencesKey("look.shape")
+
+        /** The key of the first release, when only the list widget had a setting, so old instances keep their list. */
+        private val ListIdKey = longPreferencesKey("list_id")
+        private val NoteIdKey = longPreferencesKey("note_id")
+        private val NotesSourceKey = stringPreferencesKey("notes.source")
+        private val CaptureActionKey = stringPreferencesKey("capture.action")
+
+        fun from(prefs: Preferences): WidgetSettings = WidgetSettings(
+            style = enumOf(prefs[StyleKey]) ?: WidgetStyle.SYSTEM,
+            opacity = prefs[OpacityKey]?.coerceIn(0, 100) ?: DEFAULT_OPACITY,
+            shape = enumOf<WidgetShape>(prefs[ShapeKey]),
+            listId = prefs[ListIdKey],
+            noteId = prefs[NoteIdKey],
+            notesSource = enumOf(prefs[NotesSourceKey]) ?: NotesSource.PINNED,
+            captureAction = enumOf(prefs[CaptureActionKey]) ?: CaptureAction.CREATE,
+        )
+
+        private inline fun <reified E : Enum<E>> enumOf(name: String?): E? =
+            enumValues<E>().firstOrNull { it.name == name }
+
+        private fun MutablePreferences.putOrRemove(key: Preferences.Key<String>, value: String?) {
+            if (value == null) remove(key) else this[key] = value
+        }
+    }
+}

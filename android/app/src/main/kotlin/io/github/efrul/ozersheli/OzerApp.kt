@@ -5,6 +5,7 @@ import io.github.efrul.ozersheli.reminders.Notifications
 import io.github.efrul.ozersheli.updates.AndroidUpdateNotifier
 import io.github.efrul.ozersheli.widgets.WidgetDependencies
 import io.github.efrul.ozersheli.widgets.WidgetDependenciesProvider
+import io.github.efrul.ozersheli.widgets.WidgetPreviews
 import io.github.efrul.ozersheli.widgets.WidgetUpdater
 import kotlinx.coroutines.launch
 
@@ -26,7 +27,8 @@ class OzerApp :
         graph.appScope.launch {
             graph.settings.assistant.collect { graph.speechEngines.preferred = it.speechEngine }
         }
-        WidgetUpdater(this, graph.lists).start(graph.appScope)
+        WidgetUpdater(this, graph).start(graph.appScope)
+        graph.appScope.launch { WidgetPreviews.publishOnce(this@OzerApp) }
         // The daily update check (WorkManager) follows the "עדכונים" setting; "off" cancels it.
         graph.updates.start()
     }

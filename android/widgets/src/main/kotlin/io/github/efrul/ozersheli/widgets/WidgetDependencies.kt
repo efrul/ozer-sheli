@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.widgets
 
 import android.content.Context
+import io.github.efrul.ozersheli.data.prefs.SettingsRepository
 import io.github.efrul.ozersheli.data.repo.ListsRepository
 
 /**
@@ -9,6 +10,9 @@ import io.github.efrul.ozersheli.data.repo.ListsRepository
  */
 interface WidgetDependencies {
     val lists: ListsRepository
+
+    /** The app's settings; widgets in the "app style" read the appearance from here. */
+    val settings: SettingsRepository
 }
 
 interface WidgetDependenciesProvider {

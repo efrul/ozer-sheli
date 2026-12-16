@@ -63,7 +63,7 @@ open class AppGraph(
     val reminders: RemindersRepository by lazy { RemindersRepository(database.reminders(), clock) }
     override val lists: ListsRepository by lazy { ListsRepository(database, clock) }
     val history: HistoryRepository by lazy { HistoryRepository(database.history(), clock) }
-    val settings: SettingsRepository by lazy { SettingsRepository(context.settingsDataStore) }
+    override val settings: SettingsRepository by lazy { SettingsRepository(context.settingsDataStore) }
 
     val reminderScheduler: ReminderScheduler by lazy { ReminderScheduler(context, clock) }
     val appIndex: AppIndex by lazy { AppIndex(context) }

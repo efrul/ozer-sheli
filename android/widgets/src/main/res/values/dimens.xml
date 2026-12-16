@@ -2,4 +2,7 @@
 <resources>
     <!-- Before Android 12 there is no system widget radius; this matches the common launcher value. -->
     <dimen name="widget_radius">24dp</dimen>
+    <!-- Rows inside widgets form a segmented list: large outer corners, small inner ones (M3 Expressive). -->
+    <dimen name="widget_item_outer_radius">16dp</dimen>
+    <dimen name="widget_item_inner_radius">4dp</dimen>
 </resources>
