@@ -126,7 +126,7 @@ params:
   time:
     type: time
     required: true
-    prefer: morning              # time policy: future (default) | morning | daytime
+    prefer: morning              # time policy: future (default) | morning | daytime ("בערב" alone is 19:00)
     ask: { he: "לאיזו שעה?" }    # question when missing
     suggest: ["07:00", "08:00"]  # ready-made answer chips
   label:
@@ -146,7 +146,7 @@ params:
 | `time` | `HH:mm` | `{t.hour}`, `{t.minute}` |
 | `date` | `yyyy-MM-dd` | `{d.weekday}`, `{d.hebrew}` |
 | `datetime` | ISO-8601 | `{w.epochMillis}`, `{w.time}`, `{w.date}` |
-| `weekdays` | list of days 1–7 | Sunday = 1 |
+| `weekdays` | list of days 1–7 | Sunday = 1. Days that repeat: "כל יום ראשון", "בימי חול", "כל"; one day alone ("ביום חמישי") is a date |
 | `boolean` | `true` / `false` | |
 | `enum` | the list item's `id` | |
 | `contact` | contact object | `{c.query}` as spoken; after `contacts.find`: `{c.name}`, `{c.phone}`, `{c.phoneDigits}`, `{c.intl}` |

@@ -117,7 +117,7 @@ params:
   time:
     type: time                 # ראו טבלת הסוגים
     required: true
-    prefer: morning            # מדיניות זמן: future | morning | daytime
+    prefer: morning            # מדיניות זמן: future | morning | daytime (שם גם "בערב" לבדו הוא 19:00)
     ask: { he: "לאיזו שעה?" }  # שאלה כשחסר
     suggest: ["07:00", "08:00"] # שבבים מוכנים לתשובה
   label:
@@ -137,7 +137,7 @@ params:
 | `time` | `HH:mm` | `{t.hour}`, `{t.minute}` |
 | `date` | `yyyy-MM-dd` | `{d.weekday}`, `{d.hebrew}` |
 | `datetime` | ISO-8601 | `{w.epochMillis}`, `{w.time}`, `{w.date}` |
-| `weekdays` | רשימת ימים 1–7 | ראשון = 1 |
+| `weekdays` | רשימת ימים 1–7 | ראשון = 1. ימים שחוזרים: "כל יום ראשון", "בימי חול", "כל"; יום אחד לבדו ("ביום חמישי") הוא תאריך |
 | `boolean` | `true` / `false` | |
 | `enum` | `id` מהרשימה | |
 | `contact` | אובייקט איש קשר | `{c.query}` (כפי שנאמר); אחרי `contacts.find`: `{c.name}`, `{c.phone}`, `{c.phoneDigits}`, `{c.intl}` |

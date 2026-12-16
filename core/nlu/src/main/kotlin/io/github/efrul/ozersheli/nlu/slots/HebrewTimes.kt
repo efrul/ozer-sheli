@@ -80,7 +80,19 @@ object HebrewTimes {
      * Returns null unless all of [text] is a time.
      */
     fun parse(text: String, now: LocalDateTime, prefer: TimePreference = TimePreference.FUTURE): LocalTime? =
-        parseClock(text)?.let { resolve(it, prefer, now) }
+        parseWords(SlotWords.words(text), now, prefer)
+
+    /**
+     * Parses all of [words] as a time of day placed by [prefer]. With [TimePreference.DAYTIME] a part of day said
+     * alone reads as its usual hour ("בערב" → 19:00, as a `datetime` does); with the others it is not a time, so an
+     * alarm for "בבוקר" asks for the hour.
+     */
+    fun parseWords(words: List<String>, now: LocalDateTime, prefer: TimePreference): LocalTime? {
+        parseClock(words, 0, words.size)?.let { return resolve(it, prefer, now) }
+        if (prefer != TimePreference.DAYTIME) return null
+        val (period, next) = periodAt(words, 0) ?: return null
+        return if (next == words.size) LocalTime.of(period.defaultHour, 0) else null
+    }
 
     /** Parses [text] as a clock time without deciding AM/PM. */
     fun parseClock(text: String): ClockTime? {
@@ -195,7 +207,8 @@ object HebrewTimes {
         val core = clockCore(words, p, to) ?: return null
         var (hour, minute, fixed) = core.clock
         p = core.end
-        if (p < to && SlotWords.key(words[p]) in minuteWords) p++
+        // "שמונה ועשרים דקות", but not "עשר דקות" (a duration, as in "כל עשר דקות").
+        if (p < to && SlotWords.key(words[p]) in minuteWords && minute > 0) p++
         if (p < to) {
             val trailing = periodAt(words, p) ?: return null
             if (trailing.second > to) return null

@@ -61,9 +61,12 @@ internal class MatchContext(
     private val entityCache = HashMap<Long, Boolean>()
 
     /**
-     * Whether the span can fill a free slot of [type]. No capture ends with a dangling function word ("האפליקציה של").
-     * An entity does not start with one either ("של הבנק", "את השער"), holds no command verb ("ותכוון"), and a
-     * contact, app or list is not just a number ("מאה ואחת", "0541234567"); a contact holds no digits at all.
+     * Whether the span can fill a free slot of [type]. No capture ends with a dangling function word ("האפליקציה של")
+     * or with "כל יום" (a repeat said after the text), nor starts with a unit of time right after a number (in "כל
+     * שלוש שעות לקחת כדור" the number is a duration, not an hour, so "שעות לקחת כדור" is no text). An entity does not
+     * start with a function word either ("של הבנק", "את השער"),
+     * holds no command verb ("ותכוון"), and a contact, app or list is not just a number ("מאה ואחת", "0541234567");
+     * a contact holds no digits at all.
      */
     fun plausibleCapture(type: SlotType, start: Int, end: Int): Boolean {
         val key = (type.ordinal.toLong() shl 40) or (start.toLong() shl 20) or end.toLong()
@@ -74,6 +77,9 @@ internal class MatchContext(
         val words = lattice.spanWords(start, end)
         if (words.isEmpty()) return false
         if (HebrewNormalizer.key(words.last()) in STOP_LAST) return false
+        if (HebrewNormalizer.key(words.first()) in UNITS_OF_TIME && afterNumber(start)) return false
+        val every = words.size >= 2 && HebrewNormalizer.key(words[words.size - 2]) in EVERY
+        if (every && HebrewNormalizer.key(words.last()) == DAY) return false
         if (!type.isEntity) return true
         if (HebrewNormalizer.key(words.first()) in ENTITY_STOP_FIRST) return false
         for (w in words) {
@@ -88,6 +94,15 @@ internal class MatchContext(
         if (type == SlotType.CONTACT && (first until last).any { tokens[it].type in numeric }) return false
         if ((first until last).all { tokens[it].type in numeric || tokens[it].type == TokenType.PUNCT }) return false
         return HebrewNumbers.parseWords(words) == null
+    }
+
+    /** Whether the word before [node] is a number ("שלוש", "10"). */
+    private fun afterNumber(node: Int): Boolean {
+        var k = lattice.tokenOf(node) - 1
+        while (k >= 0 && lattice.tokens[k].type == TokenType.PUNCT) k--
+        if (k < 0) return false
+        val before = lattice.tokens[k]
+        return before.type == TokenType.NUMBER || HebrewNumbers.parseWords(listOf(before.text)) != null
     }
 
     /** Fuzzy penalty of reading input key [input] as template key [expected], or null. */
@@ -110,9 +125,17 @@ internal class MatchContext(
             "לכם", "להם", "יש", "אין", "לא", "הזה", "הזאת",
         ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
 
-        /** Words no capture ends with ("השער של"). */
-        val STOP_LAST: Set<String> = setOf("את", "של", "על", "עם", "אל", "גם", "או", "אם", "כי")
+        /** Words no capture ends with ("השער של", "לשים את הפח כל"). */
+        val STOP_LAST: Set<String> = setOf("את", "של", "על", "עם", "אל", "גם", "או", "אם", "כי", "כל")
             .mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+        /** Words no capture starts with after a number: what is left of a duration whose number went to a time slot. */
+        val UNITS_OF_TIME: Set<String> = setOf("דקות", "דקה", "שניות", "שעות", "שעה", "ימים", "שבועות")
+            .mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+        /** "כל יום" and "בכל יום" end no capture: the request repeats, as in "לשים את הפח כל יום ראשון". */
+        val EVERY: Set<String> = setOf("כל", "בכל").mapTo(HashSet()) { HebrewNormalizer.key(it) }
+        val DAY: String = HebrewNormalizer.key("יום")
     }
 }
 

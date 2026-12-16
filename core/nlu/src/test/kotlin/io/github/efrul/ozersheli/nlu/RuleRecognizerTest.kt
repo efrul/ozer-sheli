@@ -65,6 +65,17 @@ class RuleRecognizerTest {
     }
 
     @Test
+    fun `free text does not end with a repeat or start with what is left of a duration`() {
+        val repeat = recognizer.recognize("תזכיר לי לשים את הפח כל יום ראשון", context).first()
+        assertEquals("reminders.create", repeat.toolId)
+        assertTrue(!render(repeat.params.getValue("text")).endsWith("כל יום"), "${repeat.params}")
+        val duration = recognizer.recognize("תזכיר לי עשר דקות לשתות מים", context).first()
+        assertTrue(duration.params["text"]?.let(::render)?.startsWith("דקות") != true, "${duration.params}")
+        val hours = recognizer.recognize("תזכיר לי שעות פתיחה של הדואר מחר", context).first()
+        assertEquals("שעות פתיחה של הדואר", render(hours.params.getValue("text")), "a unit not after a number")
+    }
+
+    @Test
     fun `free text keeps what was said and entities are normalized`() {
         val top = recognizer.recognize("תוסיף חָלָב לרשימת הַקְּנִיּוֹת", context).first()
         assertEquals("lists.add", top.toolId)

@@ -97,6 +97,9 @@ class HebrewTimesTest {
             "בצהריים|FUTURE|12:00",
             "שתיים בלילה|FUTURE|02:00",
             "חמש ורבע|MORNING|05:15",
+            "בערב|DAYTIME|19:00",
+            "בוקר|DAYTIME|08:00",
+            "לילה|DAYTIME|22:00",
         ],
     )
     fun `parses and places times`(text: String, prefer: TimePreference, expected: String) {
@@ -106,6 +109,12 @@ class HebrewTimesTest {
     @Test
     fun `rejects non-times`() {
         for (t in listOf("שלום", "25:00", "מחר")) assertNull(HebrewTimes.parse(t, NOW), t)
+        for (prefer in listOf(TimePreference.MORNING, TimePreference.FUTURE)) {
+            assertNull(HebrewTimes.parse("בבוקר", NOW, prefer), "a part of day alone is not a time for $prefer")
+        }
+        assertNull(HebrewTimes.parse("ערב טוב", NOW, TimePreference.DAYTIME))
+        assertNull(HebrewTimes.parse("עשר דקות", NOW), "a duration, as in כל עשר דקות")
+        assertEquals("08:20", HebrewTimes.parse("שמונה ועשרים דקות", NOW, TimePreference.MORNING).toString())
     }
 }
 
@@ -170,13 +179,28 @@ class HebrewWeekdaysTest {
             HebrewWeekdays.parse("בימי חול"),
         )
         assertEquals(setOf(DayOfWeek.SUNDAY, DayOfWeek.TUESDAY), HebrewWeekdays.parse("כל יום ראשון ושלישי"))
-        assertEquals(setOf(DayOfWeek.FRIDAY, DayOfWeek.SATURDAY), HebrewWeekdays.parse("בסופ״ש"))
+        assertEquals(setOf(DayOfWeek.FRIDAY, DayOfWeek.SATURDAY), HebrewWeekdays.parse("בסופי שבוע"))
+        assertEquals(setOf(DayOfWeek.FRIDAY, DayOfWeek.SATURDAY), HebrewWeekdays.parse("כל סופ״ש"))
+        assertEquals(setOf(DayOfWeek.SUNDAY), HebrewWeekdays.parse("כל ראשון"))
+        assertEquals(setOf(DayOfWeek.SATURDAY), HebrewWeekdays.parse("בשבתות"))
+        assertEquals(setOf(DayOfWeek.THURSDAY), HebrewWeekdays.parse("כל שבוע ביום חמישי"))
+        assertEquals(DayOfWeek.entries.toSet(), HebrewWeekdays.parse("כל"), "כל ערב בתשע: כל + ערב בתשע")
         assertEquals(
             setOf(DayOfWeek.SUNDAY, DayOfWeek.MONDAY, DayOfWeek.TUESDAY),
             HebrewWeekdays.parse("מראשון עד שלישי"),
         )
         assertEquals(setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY), HebrewWeekdays.parse("ב׳ וד׳"))
         assertNull(HebrewWeekdays.parse("שלום"))
+    }
+
+    @Test
+    fun `one day without a word that repeats it is a date, not a set`() {
+        assertNull(HebrewWeekdays.parse("ביום חמישי"))
+        assertNull(HebrewWeekdays.parse("שלישי"))
+        assertNull(HebrewWeekdays.parse("בסופ״ש"))
+        assertNull(HebrewWeekdays.parse("באמצע השבוע"))
+        assertNull(HebrewWeekdays.parse("כל שבוע"))
+        assertEquals(setOf(DayOfWeek.SUNDAY, DayOfWeek.TUESDAY), HebrewWeekdays.parse("ביום ראשון ושלישי"))
     }
 }
 
