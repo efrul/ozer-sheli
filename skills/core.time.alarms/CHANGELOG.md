@@ -10,5 +10,6 @@
 - `alarm.dismiss`: ביטול השעון המעורר הקרוב.
 - `alarm.dismiss_at`: ביטול שעון מעורר לפי שעה.
 - `timer.set`: טיימר.
+- `timer.dismiss`: עצירת טיימר שמצלצל.
 - `alarms.show`: השעונים שלי.
 - `timers.show`: הטיימרים.
