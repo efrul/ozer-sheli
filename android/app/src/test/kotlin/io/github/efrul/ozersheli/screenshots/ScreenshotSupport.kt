@@ -6,7 +6,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import io.github.efrul.ozersheli.data.model.HistoryEntry
 import io.github.efrul.ozersheli.data.model.ListItem
 import io.github.efrul.ozersheli.data.model.ListSummary
@@ -49,11 +51,10 @@ internal object Shots {
 }
 
 /**
- * Sets [content] inside [OzerTheme] without wallpaper colors (the dynamic preset uses its fixed seed) and captures
- * the whole window as [name]. [fontScale] stands in for the system font size setting.
+ * Sets [content] inside [OzerTheme] without wallpaper colors (the dynamic preset uses its fixed seed). [fontScale]
+ * stands in for the system font size setting.
  */
-internal fun ComposeContentTestRule.capture(
-    name: String,
+internal fun ComposeContentTestRule.setThemed(
     preset: StylePreset = StylePresets.Expressive,
     dark: Boolean = false,
     shapes: ShapeFamily = preset.shapes,
@@ -66,8 +67,27 @@ internal fun ComposeContentTestRule.capture(
             OzerTheme(preset = preset, shapeFamily = shapes, darkTheme = dark, dynamicColor = false) { content() }
         }
     }
+}
+
+/** Sets [content] as [setThemed] does and captures the whole window as [name]. */
+internal fun ComposeContentTestRule.capture(
+    name: String,
+    preset: StylePreset = StylePresets.Expressive,
+    dark: Boolean = false,
+    shapes: ShapeFamily = preset.shapes,
+    fontScale: Float = 1f,
+    content: @Composable () -> Unit,
+) {
+    setThemed(preset, dark, shapes, fontScale, content)
     onRoot().captureRoboImage(Shots.path(name))
 }
+
+/**
+ * Captures every window as [name]: a dialog together with the screen under it. A dialog is a window of its own, so
+ * [capture], which takes the one Compose root, cannot.
+ */
+@OptIn(ExperimentalRoborazziApi::class)
+internal fun captureScreen(name: String) = captureScreenRoboImage(Shots.path(name))
 
 /** The data the screens show: one morning in December, in Israel. */
 internal object SampleData {

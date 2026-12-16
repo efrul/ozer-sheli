@@ -140,7 +140,7 @@ private fun ReviewDialog(review: PackImportUi.Review, onInstall: () -> Unit, onD
                 SignatureNotice(candidate)
                 ReviewFact(
                     stringResource(R.string.pack_review_tools, summary.tools.size),
-                    summary.tools.joinToString("، ") { it.name ?: it.id },
+                    summary.tools.joinToString(", ") { it.name ?: it.id },
                 )
                 if (summary.builtins.isNotEmpty()) {
                     ReviewFact(stringResource(R.string.pack_review_builtins), summary.builtins.joinToString(", "))
