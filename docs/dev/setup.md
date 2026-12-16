@@ -7,7 +7,7 @@
 | מה | גרסה | הערות |
 |---|---|---|
 | JDK | 21 | Temurin או כל הפצה אחרת. Gradle עצמו נטען דרך ה-wrapper |
-| Android SDK | platform 36, build-tools 36.1.0 | גם platform 37 אם בודקים targetSdk 37 |
+| Android SDK | platform 37.1, build-tools 36.1.0 | ה-compileSdk הוא 37.1, כי הספריות בקטלוג דורשות אותו (AGP מתקין אותו אם חסר). ה-targetSdk נשאר 36 |
 | Android Studio | 2026.x (אופציונלי) | הפרויקט נבנה גם בלי, משורת הפקודה |
 | Python | 3.11+ | בדיקת התיעוד (`tools/docs-check`), כלי השחרור (`tools/release`) ו-`tools/nlu-eval` |
 | Node.js | 20+ (אופציונלי) | רק לבניית סקיצות העיצוב ב-`design/tools` |

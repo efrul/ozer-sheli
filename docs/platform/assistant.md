@@ -24,9 +24,9 @@
 | סשן | `assist.AssistantSession` | חלון העוזר המוקטן (Compose), תוכן המסך, צילום מסך |
 | מנוע זיהוי | `stt.RecognitionProxyService` | `RecognitionService` שמעביר למנוע שנבחר (Google / Klomos / אחר) |
 | Activity עוזר | `assist.AssistActivity` | `ASSIST`, `VOICE_COMMAND`; גיבוי לזיכרון נמוך, מקשי אוזניות, מסך נעול |
-| Activity הקלדה | `assist.TypeActivity` | הקלדת בקשה במסך מלא (מקלדת בתוך חלון הסשן לא אמינה) |
+| Activity הקלדה | `assist.TypeActivity` | הקלדת בקשה במסך מלא (מקלדת בתוך חלון הסשן לא אמינה). בגרסה 0.1 ההקלדה קורית ב-`AssistActivity`, בלי Activity נפרדת |
 | אריח הגדרות מהירות | `surfaces.AssistTileService` | פתיחת העוזר מהאריח |
-| קבלת טקסט | `surfaces.ProcessTextActivity` | "שאל את העוזר" בתפריט בחירת טקסט, ושיתוף טקסט לעוזר |
+| קבלת טקסט | `surfaces.ProcessTextActivity` | "שאל את העוזר" בתפריט בחירת טקסט, ושיתוף טקסט לעוזר. עוד לא קיים בגרסה 0.1 |
 
 ## 3. מחזור החיים של החלון המוקטן
 
@@ -68,7 +68,7 @@ sequenceDiagram
 
 | הרשאה | בשביל | מתי מבקשים |
 |---|---|---|
-| `RECORD_AUDIO` | הקלטה ישירה (מילת הפעלה, מנוע מקומי) | בהפעלת מילת הפעלה |
+| `RECORD_AUDIO` | זיהוי דיבור (שירות הזיהוי בודק שההרשאה אצלנו), הקלטה ישירה (מילת הפעלה, מנוע מקומי) | בלחיצה הראשונה על המיקרופון |
 | `POST_NOTIFICATIONS` | תזכורות, תוצאות אוטומציות | בתזכורת הראשונה |
 | `READ_CONTACTS` | "התקשר לאמא" | בבקשה הראשונה שצריכה איש קשר |
 | `CALL_PHONE` | התקשרות ישירה (בלי מסך חייגן) | כשהמשתמש מבקש "בלי אישור" |
@@ -81,8 +81,9 @@ sequenceDiagram
 
 ### 4.3 תמיד מוצהרות, בלי שאלה
 
-`USE_EXACT_ALARM` (תזכורות מדויקות), `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE_*`, `QUERY_ALL_PACKAGES`
-(אינדקס אפליקציות), `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, `INTERNET` (בודק עדכונים בלבד), `REQUEST_INSTALL_PACKAGES`
+`USE_EXACT_ALARM` (תזכורות מדויקות; עד אנדרואיד 12L, שבו הוא עוד לא קיים, `SCHEDULE_EXACT_ALARM`),
+`RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE_*`, `QUERY_ALL_PACKAGES` (אינדקס אפליקציות),
+`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, `INTERNET` (בודק עדכונים בלבד), `REQUEST_INSTALL_PACKAGES`
 ו-`UPDATE_PACKAGES_WITHOUT_USER_ACTION` (עדכון עצמי), `com.android.alarm.permission.SET_ALARM`.
 
 ### 4.4 הגדרות מוגבלות (אנדרואיד 13+, ו-ECM באנדרואיד 15+)
@@ -108,9 +109,9 @@ sequenceDiagram
 
 | משטח | מה עושה |
 |---|---|
-| אריח בהגדרות מהירות | פותח את העוזר (`showSession` דרך ה-VIS) |
+| אריח בהגדרות מהירות | פותח את העוזר (`showSession` דרך ה-VIS). בגרסה 0.1 האריח פותח את `AssistActivity` |
 | ווידג'טים | ראו [design/widgets.md](../design/widgets.md) |
-| קיצורי דרך (`shortcuts.xml`) | "פתק חדש", "תזכורת", "רשימת קניות", והצמדת אוטומציות למסך הבית |
+| קיצורי דרך (`shortcuts.xml`) | "פתק חדש", "תזכורת", "רשימת קניות", והצמדת אוטומציות למסך הבית. עוד לא קיימים בגרסה 0.1 |
 | התראה קבועה (אופציונלית) | שורת "הקלד בקשה" עם `RemoteInput`, כשמנוע האוטומציות רץ |
 | `ACTION_PROCESS_TEXT` / `ACTION_SEND` | שליחת טקסט מסומן לעוזר: "שמור כפתק", "הוסף לרשימה", "תזכיר לי על זה" |
 

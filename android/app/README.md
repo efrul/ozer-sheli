@@ -1,3 +1,111 @@
 # android:app
 
-See [docs/PROJECT_MAP.md](../../docs/PROJECT_MAP.md).
+האפליקציה עצמה: המסכים, חלון העוזר (VIS), הדיבור, ה-builtins של הפלטפורמה, התזכורות, וייבוא חבילות כישורים.
+מדבר עם הליבה רק דרך `AssistantEngine` (מתוך `:core:engine`). רקע: [ארכיטקטורה](../../docs/architecture.md),
+[העוזר במערכת](../../docs/platform/assistant.md), [מסכים](../../docs/design/screens.md).
+
+## מבנה
+
+| חבילה | מה יש בה |
+|---|---|
+| `AppGraph`, `OzerApp` | DI ידני (ADR-0008): מסד הנתונים, ההגדרות, הדיבור, החבילות. `createEngine()` הוא המקום היחיד שיוצר מנוע |
+| `MainActivity` | edge-to-edge, חזרה חזויה, עברית ו-RTL; קישורים מהווידג'טים, מההתראות ומהאריח |
+| `ui/` | בית, פתקים, תזכורות, רשימות, מראה והגדרות. ניווט type-safe ב-`ui/navigation` |
+| `assist/` | `AssistantService` (VIS), `AssistantSessionService` ו-`AssistantSession` (חלון הסשן), `AssistActivity`, `AssistantController` (זרימה של בקשה אחת), כרטיסי התוצאה |
+| `stt/` | `SpeechInput` (‏`SpeechRecognizer`), `RecognitionProxyService`, שגיאות דיבור ([speech.md](../../docs/platform/speech.md)) |
+| `executors/` | ה-builtins של הפלטפורמה. `platformBuiltins(graph)` מחזיר את כולם |
+| `platform/` | `AndroidIntentLauncher`, `CapabilityChecker`, אינדקס אפליקציות, אנשי קשר, תאריכים עבריים, מסכי הגדרות המערכת |
+| `reminders/` | `AlarmManager`, התראות, ותזמון מחדש אחרי אתחול או שינוי שעה |
+| `packs/` | ייבוא חבילות, אימות חתימת Ed25519, ואחסון החבילות המיובאות |
+| `surfaces/` | אריח בהגדרות המהירות |
+| `stub/` | `StubAssistantEngine`: מנוע זמני עם כמה תבניות קבועות, עד שהמנוע האמיתי מחובר |
+
+## חיבור המנוע
+
+כל המסכים, חלון העוזר והווידג'טים מקבלים את המנוע מ-`AppGraph.engine`, ש-`AppGraph.createEngine()` יוצר פעם אחת.
+כדי לחבר את המנוע האמיתי מחליפים רק את גוף הפונקציה (ה-KDoc שלה מראה את הצורה): החבילות מ-`assets/packs/`, החבילות
+המיובאות מ-`packStore.manifests()`, הלקסיקון מ-`assets/nlu/he/`, ה-builtins הטהורים מ-`:core:builtins` יחד עם
+`platformBuiltins(this)`, ו-`AndroidIntentLauncher` ו-`CapabilityChecker` לביצוע intents ולבדיקת הרשאות.
+
+המשימה `copyOzerAssets` מעתיקה בכל בנייה את `skills/<id>/pack.yaml` ואת `skills/categories.yaml` אל `assets/packs/`, ואת
+`nlu-data/he/` אל `assets/nlu/he/`. תיקייה חסרה לא מפילה את הבנייה.
+
+## builtins של הפלטפורמה
+
+הקטלוג המלא: [builtins.md](../../docs/skills-system/builtins.md). כל builtin תומך ב-`dryRun` (תצוגה מקדימה בלי לבצע),
+וכל מה שמשנה משהו מחזיר `undo`.
+
+| מזהה | פרמטרים | מחזיר | הערות |
+|---|---|---|---|
+| `notes.create` | `text` (או `title` + `body`), `color`, `pinned` | `id`, `title`, `text` | undo מוחק |
+| `notes.append` | `text`, ו-`id` או `note` (כותרת או מילים מתוכו); בלעדיהם הפתק האחרון | `id`, `title`, `text` | undo מחזיר את הטקסט הקודם |
+| `notes.search` | `query` | `count`, `items`, `summary` | |
+| `reminders.create` | `text`, `when` (ISO-8601, ‏`HH:mm` או מילישניות), `repeat` (`none`, `daily`, `weekdays`, `weekly`, `monthly`) | `id`, `text`, `epochMillis`, `time`, `date` | נכשל לזמן שעבר. undo מוחק גם את ההתראה |
+| `reminders.list` | `range` (`today`, `tomorrow`, `week`, `all`) | `count`, `items`, `summary` | |
+| `reminders.complete` | `id` או `text` | `id`, `text` | תזכורת חוזרת עוברת למועד הבא |
+| `reminders.snooze` | `id` או `text`, `minutes` (ברירת מחדל 10) | `id`, `text`, `time` | |
+| `lists.add` | `list` (נוצרת אם חסרה), `items` או `item` (רשימה, או טקסט כמו "חלב, ביצים ולחם") | `list`, `listId`, `items`, `count`, `created` | undo מסיר את מה שנוסף |
+| `lists.remove` | `list`, `item` או `items` | `list`, `removed`, `count` | |
+| `lists.show` | `list` | `list`, `listId`, `count`, `total`, `items`, `done`, `summary` | |
+| `lists.create` | `name` (או `list`) | `list`, `listId`, `created` | |
+| `lists.clear_done` | `list` | `list`, `count` | |
+| `torch.set` | `state` (`on`, `off`, `toggle`) | `state` | נכשל כשהמצלמה בשימוש |
+| `volume.set` | `level` (0–100), `stream` (`media`, `ring`, `alarm`, `notification`) | `level` | |
+| `volume.adjust` | `direction` (`up`, `down`, `mute`, `unmute`), `steps`, `stream` | `level` | |
+| `battery.status` | – | `percent`, `charging`, `summary` | |
+| `settings.open` | `panel` (`wifi`, `bluetooth`, `nfc`, `internet`, `volume`, `display`, `battery`, `location`, `notifications`, `apps`, `sound`, `airplane`, `date`) | `panel` | וויפי, NFC, אינטרנט ועוצמה נפתחים כלוח באנדרואיד 10 ומעלה |
+| `media.control` | `command` (`play`, `pause`, `toggle`, `next`, `previous`, `stop`) | `command` | |
+| `apps.open` | `app` (אובייקט עם `package`, שם חבילה או שם מדובר) | `package`, `label` | |
+| `apps.find` | `query`, `limit` | `count`, `apps`, `best` | |
+| `phone.dial` | `number`, `direct` | `number` | `ACTION_DIAL` בלי הרשאה; `direct` עם `CALL_PHONE` מחייג מיד |
+| `contacts.find` | `query` (שם, כינוי, "אמא"), `limit` | `found`, `name`, `phone`, `count`, `matches` | `READ_CONTACTS` |
+
+## חבילות כישורים: ייבוא וחתימה
+
+- **ייבוא:** הגדרות ← חבילות כישורים ← ייבוא מקובץ. מקבל `.ozpack` (zip עם `pack.json` ו-`SIGNATURE`), וגם `pack.json`
+  או `pack.yaml` בודדים, עד 8MB. לפני ההתקנה מוצגים הכלים, ה-builtins, ה-intents, ההרשאות, הכלים שהחבילה דורסת, ומצב
+  החתימה. החבילות נשמרות ב-`files/packs/imported/<id>/`, והתקנה מחדש מחליפה את הגרסה הקודמת בבת אחת.
+- **חתימה:** `SIGNATURE` הוא חתימת Ed25519 על הבתים של `pack.json` (64 בתים, או base64). המפתח הציבורי נקרא מ-
+  `assets/keys/packs.pub` (PEM, ‏SubjectPublicKeyInfo), שהבעלים יוצר עם `tools/release/make-keys.sh`. אנדרואיד לא מספקת
+  Ed25519 לפני API 33, ולכן האימות הוא מימוש של RFC 8032 ב-`packs/Ed25519.kt`, בלי ספרייה חיצונית.
+- **בלי המפתח:** החבילות שבתוך ה-APK נטענות כרגיל (הן לא עוברות בדיקת חתימה). ייבוא של חבילה חתומה מציג "אי אפשר לאמת את
+  החתימה" ומאפשר התקנה רק באישור מפורש. חתימה שגויה חוסמת התקנה. חבילה בלי חתימה מקבלת אזהרה.
+
+## בנייה, גרסה וחתימה
+
+| מה | איך |
+|---|---|
+| `versionName` | הקובץ `VERSION`, ועוד `-PversionSuffix` אופציונלי (`alpha.N`, `beta.N`, `rc.N`) |
+| `versionCode` | `MAJOR·1,000,000 + MINOR·10,000 + PATCH·100 +` (‏alpha N, beta 30+N, rc 60+N, סופית 99). סיומת לא חוקית עוצרת את הבנייה |
+| חתימת `release` | כשכל ארבעת המאפיינים `ozer.signing.storeFile`, `ozer.signing.storePassword`, `ozer.signing.keyAlias`, `ozer.signing.keyPassword` קיימים. בלי אף אחד מהם ה-APK לא חתום; חלק מהם עוצר את הבנייה |
+| פלט | APK אחד בדיוק לכל סוג בנייה (בלי פיצול לפי ABI או צפיפות) |
+
+```bash
+./gradlew :android:app:assembleDebug
+./gradlew :android:app:assembleRelease -PversionSuffix=alpha.1
+```
+
+## בדיקות
+
+```bash
+./gradlew :android:app:testDebugUnitTest         # בדיקות יחידה ו-Robolectric
+./gradlew :android:app:recordRoborazziDebug      # צילום מחדש של מסכי הייחוס
+./gradlew :android:app:verifyRoborazziDebug      # השוואה למסכי הייחוס
+```
+
+- בדיקות יחידה: `AssistantController`, `StubAssistantEngine`, builtins (Robolectric עם מסד בזיכרון), `AndroidIntentLauncher`,
+  תאריכים עבריים, Ed25519 (וקטורי הבדיקה של RFC 8032), קריאת חבילות ואחסונן. מפתחות לבדיקה נוצרים בזמן הריצה.
+- צילומי מסך: Robolectric ו-Roborazzi, בעברית ו-RTL, בגודל טלפון, עם נתונים ושעון קבועים ובלי צבעי טפט. תמונות הייחוס
+  נמצאות ב-`src/test/screenshots/` ונכנסות למאגר; הפלט של ההשוואה נשאר תחת `build/` (‏`outputs`, `reports` ו-`test-results`
+  של `roborazzi`). יש מסכים לבית (בהיר, כהה, אקספרסיבי, רגוע, ניגודיות גבוהה), לחלון העוזר (האזנה, תוצאה, "התכוונתם ל…?"),
+  לפתקים, לרשימות ולמסך המראה.
+
+## חריגות מהמסמכים בגרסה 0.1
+
+- **compileSdk 37.1** (ב-ADR-0002 כתוב 36): הספריות שבקטלוג דורשות אותו. ה-targetSdk נשאר 36.
+- **אין `TypeActivity`:** ההקלדה קורית ב-`AssistActivity`, עם המקלדת בתוך החלון שלה.
+- **האריח** פותח תמיד את `AssistActivity`, ולא את הסשן דרך ה-VIS.
+- **עוד לא קיימים:** `ProcessTextActivity` ("שאל את העוזר" בבחירת טקסט ושיתוף טקסט לעוזר), קיצורי הדרך של
+  `shortcuts.xml` וההתראה הקבועה עם שורת הקלדה.
+- **ייבוא חבילות** רק מתוך ההגדרות; עוד אין "פתיחה באמצעות" או שיתוף לאפליקציה. המנוע הזמני לא מריץ חבילות מיובאות.
+- **הווידג'טים** בצבעי המערכת (Glance), לא בסגנון שנבחר באפליקציה.
