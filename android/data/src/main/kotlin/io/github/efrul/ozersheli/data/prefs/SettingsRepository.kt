@@ -75,6 +75,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val updateWifiOnly = booleanPreferencesKey("updates.wifi_only")
         val updateSource = stringPreferencesKey("updates.source")
         val pinnedSuggestions = stringPreferencesKey("suggestions.pinned")
+        val zmanimCity = stringPreferencesKey("zmanim.city")
     }
 
     val appearance: Flow<AppearanceSettings> = store.data.map { p ->
@@ -114,6 +115,12 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         p[Keys.pinnedSuggestions]?.split('\n')?.filter { it.isNotBlank() }.orEmpty()
     }.distinctUntilChanged()
 
+    /**
+     * The city for zmanim when a request names none: candle lighting, havdalah and the Hebrew date. An id of
+     * `ZmanimPlaces` in `:core:builtins` ("tel_aviv"); null for the default (Jerusalem).
+     */
+    val zmanimCity: Flow<String?> = store.data.map { p -> p[Keys.zmanimCity] }.distinctUntilChanged()
+
     /** Choosing a preset resets the shape override, so the preset shows as designed. */
     suspend fun setPreset(presetId: String) = store.edit {
         it[Keys.preset] = presetId
@@ -148,6 +155,10 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     suspend fun setUpdateSource(url: String?) = store.edit {
         val trimmed = url?.trim()
         if (trimmed.isNullOrEmpty()) it.remove(Keys.updateSource) else it[Keys.updateSource] = trimmed
+    }
+
+    suspend fun setZmanimCity(id: String?) = store.edit {
+        if (id.isNullOrBlank()) it.remove(Keys.zmanimCity) else it[Keys.zmanimCity] = id
     }
 
     /** Pins or unpins a suggested action. A new pin goes last. Ids never contain a line break. */

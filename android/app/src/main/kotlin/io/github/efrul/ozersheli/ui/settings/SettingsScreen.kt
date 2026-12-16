@@ -8,9 +8,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -38,8 +41,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.builtins.ZmanimPlace
+import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.data.prefs.UpdateChannel
 import io.github.efrul.ozersheli.data.prefs.UpdateMode
 import io.github.efrul.ozersheli.designsystem.component.IconContainer
@@ -71,6 +78,8 @@ data class SettingsUiState(
     val previousVersions: Map<String, String> = emptyMap(),
     /** Built-in pack id → its version: removing an import with such an id brings the built-in version back. */
     val builtinVersions: Map<String, String> = emptyMap(),
+    /** Where zmanim are calculated when a request names no city (candle lighting, havdalah, the Hebrew date). */
+    val zmanimCity: ZmanimPlace = ZmanimPlaces.JERUSALEM,
 )
 
 @Immutable
@@ -88,11 +97,12 @@ data class SettingsActions(
     val onRollbackPack: (String) -> Unit = {},
     val onInstallPack: () -> Unit = {},
     val onDismissImport: () -> Unit = {},
+    val onZmanimCity: (String) -> Unit = {},
 )
 
 /**
- * Settings (docs/design/screens.md §12): assistant role, speech, appearance, skill packs (import with review,
- * docs/platform/updates.md §8), privacy, updates and about.
+ * Settings (docs/design/screens.md §12): assistant role, speech, appearance, the city for zmanim, skill packs (import
+ * with review, docs/platform/updates.md §8), privacy, updates and about.
  */
 @Composable
 fun SettingsScreen(
@@ -103,6 +113,7 @@ fun SettingsScreen(
     packImport: PackImportUi? = null,
 ) {
     var pickEngine by remember { mutableStateOf(false) }
+    var pickCity by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     var confirmRemove by remember { mutableStateOf<InstalledPack?>(null) }
     var confirmRollback by remember { mutableStateOf<InstalledPack?>(null) }
@@ -152,6 +163,14 @@ fun SettingsScreen(
                     title = stringResource(R.string.customize_title),
                     body = stringResource(R.string.settings_appearance_body),
                     onClick = actions.onCustomize,
+                )
+            }
+            item("zmanim-title") { SectionTitle(stringResource(R.string.settings_zmanim)) }
+            item("zmanim-city") {
+                SettingRow(
+                    title = stringResource(R.string.settings_zmanim_city),
+                    body = stringResource(R.string.settings_zmanim_city_body, state.zmanimCity.name),
+                    onClick = { pickCity = true },
                 )
             }
             item("packs-title") { SectionTitle(stringResource(R.string.settings_packs)) }
@@ -249,6 +268,16 @@ fun SettingsScreen(
                 actions.onEngine(it)
             },
             onDismiss = { pickEngine = false },
+        )
+    }
+    if (pickCity) {
+        CityDialog(
+            selected = state.zmanimCity.id,
+            onPick = {
+                pickCity = false
+                actions.onZmanimCity(it)
+            },
+            onDismiss = { pickCity = false },
         )
     }
     confirmRemove?.let { pack ->
@@ -404,9 +433,9 @@ private fun EngineDialog(
         title = { Text(stringResource(R.string.settings_engine)) },
         text = {
             Column {
-                EngineOption(stringResource(R.string.settings_engine_default), selected == null) { onPick(null) }
+                RadioRow(stringResource(R.string.settings_engine_default), selected == null) { onPick(null) }
                 engines.forEach { engine ->
-                    EngineOption(engine.label, selected == engine.flattened) { onPick(engine.flattened) }
+                    RadioRow(engine.label, selected == engine.flattened) { onPick(engine.flattened) }
                 }
                 if (engines.isEmpty()) {
                     Text(
@@ -421,8 +450,41 @@ private fun EngineDialog(
     )
 }
 
+/** The places of `:core:builtins`, in Israel and then abroad, scrolled to the chosen one. */
 @Composable
-private fun EngineOption(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun CityDialog(selected: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
+    val groups = ZmanimPlaces.ALL.partition { it.inIsrael }
+    val rows: List<ZmanimPlace?> = listOf(null) + groups.first + listOf(null) + groups.second
+    val start = rows.indexOfFirst { it?.id == selected }.coerceAtLeast(0)
+    val list = rememberLazyListState(initialFirstVisibleItemIndex = (start - 2).coerceAtLeast(0))
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_zmanim_city)) },
+        text = {
+            LazyColumn(state = list, modifier = Modifier.heightIn(max = 420.dp)) {
+                itemsIndexed(rows, key = { index, place -> place?.id ?: "group-$index" }) { index, place ->
+                    if (place == null) {
+                        val group = if (index == 0) R.string.settings_zmanim_israel else R.string.settings_zmanim_abroad
+                        Text(
+                            stringResource(group),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .padding(top = if (index == 0) 0.dp else 12.dp, bottom = 4.dp)
+                                .semantics { heading() },
+                        )
+                    } else {
+                        RadioRow(place.name, place.id == selected) { onPick(place.id) }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
+    )
+}
+
+@Composable
+private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier

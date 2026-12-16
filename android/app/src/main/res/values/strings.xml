@@ -191,6 +191,11 @@
     <string name="settings_mic_body">בלי מיקרופון אפשר רק להקליד</string>
     <string name="settings_appearance">מראה</string>
     <string name="settings_appearance_body">סגנון, צבעים, צורות ומצב כהה</string>
+    <string name="settings_zmanim">לוח עברי וזמנים</string>
+    <string name="settings_zmanim_city">עיר לזמני היום</string>
+    <string name="settings_zmanim_city_body">%1$s · להדלקת נרות, לצאת השבת ולתאריך העברי</string>
+    <string name="settings_zmanim_israel">בישראל</string>
+    <string name="settings_zmanim_abroad">בחו״ל</string>
     <string name="settings_packs">חבילות כישורים</string>
     <string name="settings_packs_builtin">חבילות מובנות</string>
     <string name="settings_packs_builtin_body">חבילות שמגיעות עם האפליקציה: %1$d</string>

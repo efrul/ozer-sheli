@@ -22,7 +22,8 @@ import kotlinx.coroutines.launch
 /**
  * Refreshes the widgets after data changes: every change schedules one `updateAll` of the widgets that show it,
  * debounced by [DEBOUNCE_MS] so a burst of edits ("add milk, eggs and bread") redraws once
- * (docs/design/widgets.md). A change of the app's style redraws every widget, for those in the "app style".
+ * (docs/design/widgets.md). A change of the app's style redraws every widget, for those in the "app style", and a
+ * change of the city for zmanim redraws the Hebrew date.
  * Time itself (the date, the next alarm) is handled by the widgets' own receivers and update period; the suggested
  * actions are also ranked again every [SUGGESTIONS_PERIOD_MS] while the app runs, and redrawn when what they show
  * changes (a request was made, an action pinned, the charger plugged in).
@@ -48,6 +49,7 @@ class WidgetUpdater(private val context: Context, private val deps: WidgetDepend
             refreshOn(shown) { refresh(WidgetKind.SUGGESTIONS) }
         }
         launch { refreshOn(deps.settings.appearance) { refresh(*WidgetKind.entries.toTypedArray()) } }
+        launch { refreshOn(deps.settings.zmanimCity) { refresh(WidgetKind.HEBREW_DATE) } }
     }
 
     /** Runs [action] after each change of [source], skipping the value it starts with. */

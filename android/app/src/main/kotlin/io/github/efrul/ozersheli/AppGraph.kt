@@ -47,6 +47,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.io.File
 import java.time.Clock
@@ -80,10 +81,11 @@ open class AppGraph(
     val intentLauncher: IntentLauncher by lazy { AndroidIntentLauncher(context) }
 
     /**
-     * Where zmanim are calculated when a request names no city: the Hebrew date widget, candle lighting in the
-     * suggested actions and `zmanim.get`. Jerusalem until there is a city setting.
+     * Where zmanim are calculated when a request names no city: the city chosen in settings, Jerusalem by default. Read
+     * from the settings on each use, by `zmanim.get` and for candle lighting in the suggested actions; the dashboard
+     * and the Hebrew date widget follow the setting's flow.
      */
-    val zmanimPlace: () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM }
+    val zmanimPlace: suspend () -> ZmanimPlace = { zmanimPlaceOf(settings.zmanimCity.first()) }
 
     /** Charger, headphones, the next alarm and reminder, and candle lighting, for the suggested actions. */
     val suggestionSignals: SuggestionSignalsSource by lazy {
@@ -101,10 +103,11 @@ open class AppGraph(
     }
 
     /**
-     * The Hebrew date widget's day: the Hebrew date from ICU, and the parsha, the holiday, candle lighting and the next
-     * zman from `:core:builtins` (KosherJava) at [zmanimPlace] (docs/design/widgets.md).
+     * The Hebrew date widget's and the dashboard's day: the Hebrew date from ICU, and the parsha, the holiday, candle
+     * lighting and the next zman from `:core:builtins` (KosherJava) at [city] (docs/design/widgets.md).
      */
-    override fun hebrewDay(now: LocalDateTime): HebrewDayInfo = HebrewDates.dayInfo(now, clock.zone, zmanimPlace())
+    override fun hebrewDay(now: LocalDateTime, city: String?): HebrewDayInfo =
+        HebrewDates.dayInfo(now, clock.zone, zmanimPlaceOf(city))
 
     override fun nextAlarm(): Instant? = runCatching { deviceInfo.nextAlarm() }.getOrNull()?.let(Instant::ofEpochMilli)
 
@@ -174,3 +177,6 @@ open class AppGraph(
     open fun createEngine(): AssistantEngine =
         EngineFactory(context.assets, packStore).create(builtins, intentLauncher, capabilities, clock, zmanimPlace)
 }
+
+/** The zmanim place with the id chosen in settings, or Jerusalem for none or an id this version does not know. */
+fun zmanimPlaceOf(id: String?): ZmanimPlace = id?.let(ZmanimPlaces::find) ?: ZmanimPlaces.JERUSALEM

@@ -3,7 +3,9 @@ package io.github.efrul.ozersheli.platform
 import android.app.Application
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.widgets.hebrewdate.Zman
+import io.github.efrul.ozersheli.zmanimPlaceOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -57,6 +59,16 @@ class HebrewDatesTest {
         val hanukkah = HebrewDates.dayInfo(LocalDateTime.of(2026, 12, 7, 12, 0), zone)
         assertEquals("ג׳ חנוכה", hanukkah.holiday)
         assertEquals("כ״ז בכסלו תשפ״ז · ג׳ חנוכה", HebrewDates.hebrewHeader(hanukkah))
+    }
+
+    @Test
+    fun `zmanim follow the city chosen in settings`() {
+        val noon = LocalDateTime.of(2026, 12, 18, 12, 0)
+        // Tel Aviv lights 18 minutes before sunset, Jerusalem 40.
+        val telAviv = HebrewDates.dayInfo(noon, zone, zmanimPlaceOf("tel_aviv"))
+        assertEquals(LocalDateTime.of(2026, 12, 18, 16, 21), telAviv.candleLighting)
+        assertEquals(ZmanimPlaces.JERUSALEM, zmanimPlaceOf(null))
+        assertEquals(ZmanimPlaces.JERUSALEM, zmanimPlaceOf("atlantis"))
     }
 
     @Test

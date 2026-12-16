@@ -401,6 +401,7 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, pendingImpo
             onRollbackPack = vm::rollbackPack,
             onInstallPack = vm::installPack,
             onDismissImport = vm::dismissImport,
+            onZmanimCity = vm::setZmanimCity,
         ),
         onBack = { nav.navigateUp() },
         packImport = packImport,

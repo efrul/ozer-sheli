@@ -15,6 +15,7 @@ import io.github.efrul.ozersheli.packs.PackCandidate
 import io.github.efrul.ozersheli.packs.PackImportException
 import io.github.efrul.ozersheli.packs.PackReader
 import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
+import io.github.efrul.ozersheli.zmanimPlaceOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -59,8 +60,9 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     val state: StateFlow<SettingsUiState> = combine(
         graph.settings.assistant,
         graph.settings.updates,
+        graph.settings.zmanimCity,
         refreshes,
-    ) { assistant, updates, _ ->
+    ) { assistant, updates, city, _ ->
         val imported = graph.packStore.installed()
         val builtin = BuiltinPacks.summaries(graph.context.assets, PackReader(graph.packVerifier))
         SettingsUiState(
@@ -80,6 +82,7 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
                 graph.packStore.previous(pack.id)?.let { pack.id to it.version }
             }.toMap(),
             builtinVersions = builtin.associate { it.id to it.version },
+            zmanimCity = zmanimPlaceOf(city),
         )
     }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
@@ -94,6 +97,10 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
 
     fun setAutoListen(enabled: Boolean) {
         viewModelScope.launch { graph.settings.setAutoListen(enabled) }
+    }
+
+    fun setZmanimCity(id: String) {
+        viewModelScope.launch { graph.settings.setZmanimCity(id) }
     }
 
     fun setHistory(enabled: Boolean) {

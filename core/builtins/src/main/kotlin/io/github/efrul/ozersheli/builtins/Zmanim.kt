@@ -146,7 +146,7 @@ object ZmanimPlaces {
  * tzeit and havdalah are at 8.5° below the horizon. Times are rounded to the safe side: candle lighting and sunset
  * down, havdalah, tzeit and sunrise up.
  */
-class ZmanimGet(private val place: () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM }) : Builtin {
+class ZmanimGet(private val place: suspend () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM }) : Builtin {
     override val id: String = "zmanim.get"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {

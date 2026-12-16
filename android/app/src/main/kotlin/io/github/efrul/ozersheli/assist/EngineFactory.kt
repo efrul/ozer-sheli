@@ -88,7 +88,7 @@ class EngineFactory(
         launcher: IntentLauncher,
         capabilities: CapabilityChecker,
         clock: Clock,
-        place: () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM },
+        place: suspend () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM },
     ): AssistantEngine {
         val loaded = loadRegistry()
         val registry = loaded.registry

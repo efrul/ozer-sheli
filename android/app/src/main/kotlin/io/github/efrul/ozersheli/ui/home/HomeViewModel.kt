@@ -38,13 +38,16 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         .observe(ticks = merge(SuggestionFeed.minuteTicks(graph.clock), refreshes))
         .catch { emit(emptyList()) }
 
+    /** The minute, with the city for zmanim, so the Hebrew line follows both. */
+    private val moment = combine(clock, graph.settings.zmanimCity) { now, city -> now to city }
+
     private val dashboard = combine(
-        clock,
+        moment,
         graph.reminders.pending,
         graph.lists.summaries,
         graph.notes.notes,
         device,
-    ) { now, reminders, lists, notes, snapshot ->
+    ) { (now, city), reminders, lists, notes, snapshot ->
         HomeUiState.build(
             now = now,
             zone = graph.clock.zone,
@@ -53,7 +56,7 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
             lists = lists,
             notes = notes,
             device = snapshot,
-            hebrewDate = HebrewDates.hebrewHeader(graph.hebrewDay(now)),
+            hebrewDate = HebrewDates.hebrewHeader(graph.hebrewDay(now, city)),
         )
     }
 

@@ -51,6 +51,12 @@ class SettingsRepositoryTest {
         assertEquals("com.example/.Stt", repo.assistant.first().speechEngine)
         repo.setUpdateChannel(UpdateChannel.BETA)
         assertEquals(UpdateChannel.BETA, repo.updateChannel.first())
+
+        assertNull("Jerusalem by default", repo.zmanimCity.first())
+        repo.setZmanimCity("tel_aviv")
+        assertEquals("tel_aviv", repo.zmanimCity.first())
+        repo.setZmanimCity(null)
+        assertNull(repo.zmanimCity.first())
     }
 
     @Test

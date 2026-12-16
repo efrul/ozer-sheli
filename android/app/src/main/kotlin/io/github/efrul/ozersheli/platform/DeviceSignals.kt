@@ -21,7 +21,7 @@ class DeviceSignals(
     private val context: Context,
     private val deviceInfo: DeviceInfo,
     private val reminders: RemindersRepository,
-    private val place: () -> ZmanimPlace,
+    private val place: suspend () -> ZmanimPlace,
 ) : SuggestionSignalsSource {
     override suspend fun read(now: Instant): SuggestionSignals {
         val next = runCatching {

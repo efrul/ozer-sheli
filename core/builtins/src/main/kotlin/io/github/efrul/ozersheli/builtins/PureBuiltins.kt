@@ -33,7 +33,7 @@ object PureBuiltins {
      */
     fun all(
         numbers: (String) -> Double? = { null },
-        place: () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM },
+        place: suspend () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM },
     ): List<Builtin> = listOf(
         CalcEvaluate(numbers),
         CalcPercent(numbers),

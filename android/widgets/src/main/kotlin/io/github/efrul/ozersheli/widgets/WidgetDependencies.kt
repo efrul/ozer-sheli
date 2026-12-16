@@ -31,8 +31,11 @@ interface WidgetDependencies {
     /** "Now" for the widgets: the app's clock, so tests can fix it. */
     val clock: Clock
 
-    /** The day of [now] as the Hebrew date widget shows it, with the candle lighting and zmanim still ahead. */
-    fun hebrewDay(now: LocalDateTime): HebrewDayInfo
+    /**
+     * The day of [now] as the Hebrew date widget shows it, with the candle lighting and zmanim still ahead, at [city]
+     * (the id chosen in settings, `SettingsRepository.zmanimCity`; null for the default).
+     */
+    fun hebrewDay(now: LocalDateTime, city: String?): HebrewDayInfo
 
     /** The next alarm of the clock app, or null when none is set (AlarmManager, no permission needed). */
     fun nextAlarm(): Instant?

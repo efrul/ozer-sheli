@@ -27,7 +27,7 @@ class DeviceSignalsTest {
 
     private fun at(now: LocalDateTime): Instant = now.atZone(zone).toInstant()
 
-    private fun signals(place: () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM }) = DeviceSignals(
+    private fun signals(place: suspend () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM }) = DeviceSignals(
         context,
         DeviceInfo(context),
         RemindersRepository(db.reminders(), Clock.systemUTC()),
