@@ -10,8 +10,12 @@ import org.junit.jupiter.api.Test
 class DecisionTest {
     private val config = NluConfig()
 
-    private fun reading(tool: String, score: Double, specificity: Specificity? = null) =
-        Interpretation(tool, emptyMap(), score, specificity = specificity)
+    private fun reading(
+        tool: String,
+        score: Double,
+        specificity: Specificity? = null,
+        missing: List<String> = emptyList(),
+    ) = Interpretation(tool, emptyMap(), score, missing = missing, specificity = specificity)
 
     @Test
     fun `a clear margin runs, a small one asks`() {
@@ -32,6 +36,22 @@ class DecisionTest {
         assertFalse(config.isClearWinner(reading("a", 1.0), reading("b", 0.98)))
         // Below the execute threshold nothing runs.
         assertFalse(config.isClearWinner(reading("a", 0.84, specific), reading("b", 0.80, generic)))
+    }
+
+    @Test
+    fun `a complete reading wins a near tie against one that lacks a value`() {
+        // "מה התאריך העברי": today's date, or a conversion that still needs its date.
+        val words = Specificity(typedSlots = 0, freeWords = 0, literalWords = 4)
+        val today = reading("hebcal.today", 0.98, words)
+        val convert = reading("hebcal.convert", 0.91, words, missing = listOf("date"))
+        assertTrue(config.isClearWinner(today, convert))
+        // Not the other way round, not when both lack a value, and not when the complete one accounts for fewer words.
+        assertFalse(config.isClearWinner(convert.copy(score = 0.98), today.copy(score = 0.91)))
+        assertFalse(config.isClearWinner(today.copy(missing = listOf("x")), convert))
+        assertFalse(config.isClearWinner(today.copy(specificity = Specificity(0, 1, 3)), convert))
+        // Nor below the runner-up's score, or without specificity.
+        assertFalse(config.isClearWinner(today.copy(score = 0.90), convert))
+        assertFalse(config.isClearWinner(today.copy(specificity = null), convert))
     }
 
     @Test

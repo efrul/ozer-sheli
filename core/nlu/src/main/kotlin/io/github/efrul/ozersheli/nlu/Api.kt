@@ -201,9 +201,12 @@ data class Specificity(val typedSlots: Int = 0, val freeWords: Int = 0, val lite
      * ("מה התאריך העברי היום": the word "היום" written in the template beats a date slot that happens to read it).
      */
     fun dominates(other: Specificity): Boolean {
-        if (freeWords > other.freeWords || anchored < other.anchored) return false
+        if (!covers(other)) return false
         return freeWords < other.freeWords || anchored > other.anchored || literalWords > other.literalWords
     }
+
+    /** True when this reading leaves no more words to free text than [other] and accounts for at least as many. */
+    fun covers(other: Specificity): Boolean = freeWords <= other.freeWords && anchored >= other.anchored
 }
 
 data class RecognitionContext(
@@ -243,16 +246,20 @@ data class NluConfig(
      * True when [top] can run without asking "did you mean" (docs/nlu/stage1-rules.md §3.2). It must score at least
      * [executeThreshold], and either lead [runnerUp] (the best reading of another tool) by [marginThreshold], or score
      * at least as high and be more specific ([Specificity.dominates]): a generic tool that swallows the same words as
-     * free text ("תפתח את {app}" for "תפתח את יומן השיחות") does not make a specific match ambiguous.
+     * free text ("תפתח את {app}" for "תפתח את יומן השיחות") does not make a specific match ambiguous. A complete
+     * reading also beats one that lacks a required value, when it accounts for the same words ([Specificity.covers]):
+     * "מה התאריך העברי" is today's date, not a conversion still waiting for its date.
      */
     fun isClearWinner(top: Interpretation, runnerUp: Interpretation?): Boolean {
         if (top.score < executeThreshold) return false
         if (runnerUp == null) return true
         val margin = top.score - runnerUp.score
         if (margin >= marginThreshold) return true
+        if (margin < 0.0) return false
         val mine = top.specificity ?: return false
         val theirs = runnerUp.specificity ?: return false
-        return margin >= 0.0 && mine.dominates(theirs)
+        if (mine.dominates(theirs)) return true
+        return top.missing.isEmpty() && runnerUp.missing.isNotEmpty() && mine.covers(theirs)
     }
 }
 
