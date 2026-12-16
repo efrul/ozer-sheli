@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: המדריך לכתיבת חבילות כישורים
+    url: https://github.com/efrul/ozer-sheli/blob/main/docs/skills-system/authoring.md
+    about: איך מוסיפים לעוזר פקודה חדשה בעצמכם, בלי לחכות לגרסה.
+  - name: התיעוד
+    url: https://github.com/efrul/ozer-sheli/blob/main/docs/README.md
+    about: החזון, הארכיטקטורה, מפת הדרכים ומדריכי הפיתוח.

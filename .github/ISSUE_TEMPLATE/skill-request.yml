@@ -1,0 +1,44 @@
+name: בקשת כישור
+description: פקודה חדשה שהעוזר יבין ויבצע (skill request)
+title: "כישור: "
+labels: ["type:feat", "area:skills"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        כישורים הם חבילות נתונים (pack.yaml), ולכן הרבה פעמים אפשר להוסיף אותם בלי לחכות לגרסה חדשה של האפליקציה.
+        אפשר גם לכתוב חבילה לבד, או בעזרת כלי AI עם הסקיל ozer-pack-author:
+        [המדריך לכתיבת חבילות](https://github.com/efrul/ozer-sheli/blob/main/docs/skills-system/authoring.md).
+
+  - type: textarea
+    id: action
+    attributes:
+      label: מה העוזר צריך לעשות?
+      placeholder: לפתוח את מוביט עם מסלול הביתה
+    validations:
+      required: true
+
+  - type: textarea
+    id: sentences
+    attributes:
+      label: איך מבקשים את זה?
+      description: לפחות שלושה משפטים שונים, כמו שאומרים אותם באמת.
+      placeholder: |
+        איך מגיעים הביתה
+        תפתח מוביט הביתה
+        מסלול באוטובוס הביתה
+    validations:
+      required: true
+
+  - type: input
+    id: app
+    attributes:
+      label: אפליקציה מעורבת
+      description: השם שלה, ואם ידוע גם שם החבילה (package) שלה.
+      placeholder: Moovit (com.tranzmate)
+
+  - type: textarea
+    id: details
+    attributes:
+      label: פרטים נוספים
+      description: מה צריך לקרות כשמשהו חסר, האם לבקש אישור לפני הביצוע, הרשאות, ודברים שהכישור לא צריך לעשות.

@@ -1,0 +1,72 @@
+name: לא הבין אותי
+description: העוזר לא הבין בקשה, או הבין אותה לא נכון (NLU miss)
+title: "לא הבין: "
+labels: ["nlu-miss", "area:nlu"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        כל דיווח כזה הופך לבדיקה במבחן ההבנה, כדי שהעוזר יבין את הבקשה מעכשיו והלאה.
+        **פרטיות:** הדיווח גלוי לכל מי שרואה את המאגר. אם יש בבקשה שם, מספר טלפון, כתובת או פרט אישי אחר,
+        החליפו אותו בדוגמה (למשל "דנה" או "050-0000000"), ושמרו על שאר המשפט בדיוק כמו שהוא.
+
+  - type: textarea
+    id: utterance
+    attributes:
+      label: מה אמרתם או הקלדתם?
+      description: מילה במילה, כולל מילים כמו "אממ" או "בבקשה".
+      placeholder: תזכיר לי מחר בשמונה לקנות חלב
+    validations:
+      required: true
+
+  - type: textarea
+    id: heard
+    attributes:
+      label: מה העוזר שמע?
+      description: התמליל שהופיע במסך, אם הוא שונה ממה שנאמר. כך אפשר להבחין בין טעות בזיהוי הדיבור לטעות בהבנה.
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: מה היה צריך לקרות?
+      placeholder: תזכורת למחר ב-8:00, "לקנות חלב"
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: מה קרה בפועל?
+      placeholder: נפתח שעון מעורר ל-8:00
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: גרסת האפליקציה
+      placeholder: 0.1.0-alpha.2
+    validations:
+      required: true
+
+  - type: dropdown
+    id: speech-engine
+    attributes:
+      label: איך נמסרה הבקשה, ובאיזה מנוע דיבור?
+      options:
+        - בהקלדה, בלי דיבור
+        - בדיבור, עם Klomos
+        - בדיבור, עם זיהוי הדיבור של Google
+        - בדיבור, עם מנוע של המערכת או של יצרן המכשיר
+        - בדיבור, עם מנוע אחר
+        - בדיבור, ולא ידוע באיזה מנוע
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: שימוש בבקשה
+      options:
+        - label: אפשר להוסיף את הבקשה, אחרי החלפת פרטים אישיים, למבחן ההבנה של הפרויקט (nlu-data/benchmark).
+          required: true

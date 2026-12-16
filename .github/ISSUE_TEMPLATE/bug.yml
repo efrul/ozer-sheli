@@ -1,0 +1,56 @@
+name: באג
+description: משהו לא עובד כמו שצריך (bug report)
+title: "באג: "
+labels: ["type:fix"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        תודה על הדיווח! אם העוזר פשוט לא הבין בקשה, הטופס "לא הבין אותי" מתאים יותר.
+        הדיווח גלוי לכל מי שרואה את המאגר: בלי שמות, מספרי טלפון, כתובות או תוכן הודעות.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: מה קרה?
+      description: מה עשיתם, ומה קרה בפועל.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: מה היה צריך לקרות?
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: איך משחזרים?
+      placeholder: |
+        1. פותחים את …
+        2. לוחצים על …
+        3. רואים ש…
+
+  - type: input
+    id: version
+    attributes:
+      label: גרסת האפליקציה
+      placeholder: 0.1.0-alpha.2
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: מכשיר וגרסת Android
+      placeholder: Pixel 8, Android 16
+    validations:
+      required: true
+
+  - type: textarea
+    id: attachments
+    attributes:
+      label: צילומי מסך או יומן (logcat)
+      description: אפשר לגרור לכאן תמונות וקבצים.
