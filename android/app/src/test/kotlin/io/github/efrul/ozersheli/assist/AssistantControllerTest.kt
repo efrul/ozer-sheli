@@ -1,0 +1,188 @@
+package io.github.efrul.ozersheli.assist
+
+import io.github.efrul.ozersheli.designsystem.component.ResultTone
+import io.github.efrul.ozersheli.engine.AssistantEngine
+import io.github.efrul.ozersheli.engine.InputSource
+import io.github.efrul.ozersheli.engine.Request
+import io.github.efrul.ozersheli.engine.Response
+import io.github.efrul.ozersheli.engine.Suggestion
+import io.github.efrul.ozersheli.stt.SpeechError
+import io.github.efrul.ozersheli.stt.SpeechEvent
+import io.github.efrul.ozersheli.stt.SpeechPort
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
+
+class AssistantControllerTest {
+    private val clock = Clock.fixed(Instant.parse("2026-12-16T10:00:00Z"), ZoneId.of("Asia/Jerusalem"))
+
+    private class FakeEngine : AssistantEngine {
+        val requests = mutableListOf<Request>()
+        val confirmed = mutableListOf<String>()
+        var undos = 0
+        var next: Response = Response.Done("רשמתי: לקנות חלב", undoable = true)
+
+        override suspend fun handle(request: Request): Response {
+            requests += request
+            return next
+        }
+
+        override suspend fun confirm(token: String): Response {
+            confirmed += token
+            return Response.Done("שלחתי.")
+        }
+
+        override suspend fun undo(): Response {
+            undos++
+            return Response.Done("ביטלתי.")
+        }
+    }
+
+    private class FakeSpeech : SpeechPort {
+        var onEvent: ((SpeechEvent) -> Unit)? = null
+        var biasing: List<String> = emptyList()
+        var stops = 0
+
+        override fun start(biasing: List<String>, onEvent: (SpeechEvent) -> Unit) {
+            this.biasing = biasing
+            this.onEvent = onEvent
+        }
+
+        override fun stop() {
+            stops++
+        }
+
+        override fun cancel() = Unit
+
+        override fun release() = Unit
+    }
+
+    private fun TestScope.controller(
+        engine: AssistantEngine,
+        speech: SpeechPort? = null,
+        handled: MutableList<Pair<Request, Response>> = mutableListOf(),
+    ) = AssistantController(
+        engine = engine,
+        scope = this,
+        speech = speech,
+        clock = clock,
+        otherLabel = "אחר…",
+        biasing = { listOf("קניות") },
+        onHandled = { request, response -> handled += request to response },
+    )
+
+    @Test
+    fun `a typed request goes through thinking to a result, and is recorded`() = runTest {
+        val engine = FakeEngine()
+        val handled = mutableListOf<Pair<Request, Response>>()
+        val c = controller(engine, handled = handled)
+        c.startTyping("פתק: ")
+        assertEquals(AssistantPhase.TYPING, c.state.value.phase)
+        c.onTextChange("פתק: לקנות חלב")
+        c.submitTyped()
+        assertEquals(AssistantPhase.THINKING, c.state.value.phase)
+        advanceUntilIdle()
+
+        val state = c.state.value
+        assertEquals(AssistantPhase.RESULT, state.phase)
+        assertEquals(ResultTone.SUCCESS, state.result?.tone)
+        assertTrue(ResultAction.UNDO in state.result!!.actions)
+        assertTrue(state.result!!.autoClose)
+        assertEquals("פתק: לקנות חלב", engine.requests.single().text)
+        assertEquals(InputSource.TYPED, engine.requests.single().source)
+        assertEquals(1, handled.size)
+
+        assertTrue(c.onAction(ResultAction.UNDO))
+        advanceUntilIdle()
+        assertEquals(1, engine.undos)
+    }
+
+    @Test
+    fun `speech partials show in the bar and the final hypotheses become one voice request`() = runTest {
+        val engine = FakeEngine()
+        val speech = FakeSpeech()
+        val c = controller(engine, speech)
+        c.onMic()
+        advanceUntilIdle()
+        assertEquals(AssistantPhase.LISTENING, c.state.value.phase)
+        assertEquals(listOf("קניות"), speech.biasing)
+
+        speech.onEvent!!(SpeechEvent.Level(0.6f))
+        speech.onEvent!!(SpeechEvent.Partial("תוסיף חלב"))
+        assertEquals(0.6f, c.level.value)
+        assertEquals("תוסיף חלב", c.state.value.text)
+
+        c.onMic() // second tap: stop listening and let the engine deliver the final result
+        assertEquals(1, speech.stops)
+        speech.onEvent!!(SpeechEvent.Final(listOf("תוסיף חלב לקניות", "תוסיף חלה לקניות"), emptyList()))
+        advanceUntilIdle()
+
+        val request = engine.requests.single()
+        assertEquals("תוסיף חלב לקניות", request.text)
+        assertEquals(listOf("תוסיף חלה לקניות"), request.alternatives)
+        assertEquals(InputSource.VOICE, request.source)
+        assertEquals(AssistantPhase.RESULT, c.state.value.phase)
+        assertEquals(0f, c.level.value)
+    }
+
+    @Test
+    fun `questions, choices and confirmations stay in the flow`() = runTest {
+        val engine = FakeEngine()
+        val c = controller(engine)
+
+        engine.next = Response.NeedsInput("מתי להזכיר?", "when", listOf("בעוד שעה", "מחר בבוקר"))
+        c.submitText("תזכיר לי לקנות חלב")
+        advanceUntilIdle()
+        val question = c.state.value.result!!
+        assertEquals(ResultTone.QUESTION, question.tone)
+        assertTrue(question.awaitingAnswer)
+        assertEquals(listOf("בעוד שעה", "מחר בבוקר", "אחר…"), question.chips.map { it.label })
+
+        engine.next = Response.DidYouMean(listOf(Suggestion("להציג את הרשימה", "lists.show", "מה ברשימת הקניות")))
+        c.onChip(question.chips.first())
+        advanceUntilIdle()
+        assertEquals("בעוד שעה", engine.requests.last().text)
+        val choices = c.state.value.result!!
+        c.onOption(choices.options.single())
+        advanceUntilIdle()
+        assertEquals("מה ברשימת הקניות", engine.requests.last().text)
+
+        engine.next = Response.NeedsConfirmation("לשלוח לאמא: אני בדרך", card = null, token = "t-1")
+        c.submitText("תשלח לאמא שאני בדרך")
+        advanceUntilIdle()
+        assertEquals(listOf(ResultAction.CANCEL, ResultAction.CONFIRM), c.state.value.result!!.actions)
+        c.onAction(ResultAction.CONFIRM)
+        advanceUntilIdle()
+        assertEquals(listOf("t-1"), engine.confirmed)
+    }
+
+    @Test
+    fun `engine failures and missing speech become result cards, and the host handles open`() = runTest {
+        val failing = object : AssistantEngine {
+            override suspend fun handle(request: Request): Response = error("boom")
+            override suspend fun confirm(token: String): Response = error("boom")
+            override suspend fun undo(): Response = error("boom")
+        }
+        val c = controller(failing)
+        c.submitText("משהו")
+        advanceUntilIdle()
+        assertEquals(ResultTone.PROBLEM, c.state.value.result?.tone)
+        assertEquals(AssistantController.FAILED_SAY, c.state.value.result?.title)
+
+        c.startListening() // no speech port in this controller
+        assertEquals(SpeechError.NO_ENGINE.toResultUi(), c.state.value.result)
+        assertFalse(c.onAction(ResultAction.OPEN))
+
+        c.reset()
+        assertEquals(AssistantUiState(), c.state.value)
+        assertNull(c.state.value.result)
+    }
+}

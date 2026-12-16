@@ -1,0 +1,70 @@
+package io.github.efrul.ozersheli.platform
+
+import android.app.Application
+import android.content.Intent
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.engine.ExtraValue
+import io.github.efrul.ozersheli.engine.IntentTarget
+import io.github.efrul.ozersheli.engine.ResolvedIntent
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [36], application = Application::class)
+class AndroidIntentLauncherTest {
+    @Test
+    fun `builds an activity intent with data, extras and flags`() {
+        val intent = AndroidIntentLauncher.toAndroidIntent(
+            ResolvedIntent(
+                action = "android.intent.action.SET_ALARM",
+                packageName = "com.google.android.deskclock",
+                categories = listOf(Intent.CATEGORY_DEFAULT),
+                extras = mapOf(
+                    "android.intent.extra.alarm.HOUR" to ExtraValue.IntV(7),
+                    "android.intent.extra.alarm.MESSAGE" to ExtraValue.Str("השכמה"),
+                    "android.intent.extra.alarm.SKIP_UI" to ExtraValue.Bool(true),
+                    "android.intent.extra.alarm.DAYS" to ExtraValue.IntList(listOf(1, 2, 3)),
+                ),
+                flags = listOf("CLEAR_TOP"),
+            ),
+        )
+        assertEquals("android.intent.action.SET_ALARM", intent.action)
+        assertEquals("com.google.android.deskclock", intent.`package`)
+        assertTrue(intent.hasCategory(Intent.CATEGORY_DEFAULT))
+        assertEquals(7, intent.getIntExtra("android.intent.extra.alarm.HOUR", 0))
+        assertEquals("השכמה", intent.getStringExtra("android.intent.extra.alarm.MESSAGE"))
+        assertTrue(intent.getBooleanExtra("android.intent.extra.alarm.SKIP_UI", false))
+        assertEquals(arrayListOf(1, 2, 3), intent.getIntegerArrayListExtra("android.intent.extra.alarm.DAYS"))
+        // Activities always start in a new task: the assistant window and services have none of their own.
+        assertTrue(intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
+        assertTrue(intent.flags and Intent.FLAG_ACTIVITY_CLEAR_TOP != 0)
+    }
+
+    @Test
+    fun `sets data and type together, and leaves broadcasts without task flags`() {
+        val intent = AndroidIntentLauncher.toAndroidIntent(
+            ResolvedIntent(
+                action = Intent.ACTION_VIEW,
+                data = "geo:0,0?q=תל אביב",
+                type = "text/plain",
+                target = IntentTarget.BROADCAST,
+            ),
+        )
+        assertEquals("geo:0,0?q=תל אביב", intent.dataString)
+        assertEquals("text/plain", intent.type)
+        assertEquals(0, intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
+    @Test
+    fun `refuses unknown flags`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            AndroidIntentLauncher.toAndroidIntent(
+                ResolvedIntent(action = Intent.ACTION_VIEW, flags = listOf("NOT_A_FLAG")),
+            )
+        }
+    }
+}

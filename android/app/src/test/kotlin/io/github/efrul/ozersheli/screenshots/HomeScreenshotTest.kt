@@ -1,0 +1,95 @@
+package io.github.efrul.ozersheli.screenshots
+
+import android.app.Application
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.assist.AssistantUiState
+import io.github.efrul.ozersheli.assist.defaultSuggestions
+import io.github.efrul.ozersheli.designsystem.theme.StylePreset
+import io.github.efrul.ozersheli.designsystem.theme.StylePresets
+import io.github.efrul.ozersheli.platform.BatteryStatus
+import io.github.efrul.ozersheli.ui.home.DeviceSnapshot
+import io.github.efrul.ozersheli.ui.home.HomeActions
+import io.github.efrul.ozersheli.ui.home.HomeScreen
+import io.github.efrul.ozersheli.ui.home.HomeUiState
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** The dashboard (docs/design/screens.md §1) in light and dark, and in the presets that differ most. */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = Application::class)
+class HomeScreenshotTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val state = HomeUiState.build(
+        now = SampleData.now,
+        zone = SampleData.zone,
+        tomorrowWord = "מחר",
+        reminders = SampleData.reminders,
+        lists = SampleData.lists,
+        notes = SampleData.notes,
+        device = DeviceSnapshot(
+            battery = BatteryStatus(percent = 78, charging = false),
+            storageUsedPercent = 62,
+            nextAlarm = "06:45",
+            isDefaultAssistant = true,
+        ),
+    )
+
+    private fun home(
+        name: String,
+        preset: StylePreset,
+        dark: Boolean,
+        state: HomeUiState = this.state,
+        fontScale: Float = 1f,
+    ) = compose.capture(name, preset = preset, dark = dark, fontScale = fontScale) {
+        HomeScreen(
+            state = state,
+            assistant = AssistantUiState(),
+            level = { 0f },
+            suggestions = defaultSuggestions(LocalContext.current),
+            actions = HomeActions(),
+            onAssistantEvent = {},
+        )
+    }
+
+    @Test
+    fun dynamicLight() = home("home_dynamic_light", StylePresets.Dynamic, dark = false)
+
+    @Test
+    fun expressiveLight() = home("home_expressive_light", StylePresets.Expressive, dark = false)
+
+    @Test
+    fun expressiveDark() = home("home_expressive_dark", StylePresets.Expressive, dark = true)
+
+    @Test
+    fun calmLight() = home("home_calm_light", StylePresets.Calm, dark = false)
+
+    @Test
+    fun highContrastLight() = home("home_high_contrast_light", StylePresets.HighContrast, dark = false)
+
+    @Test
+    fun highContrastDark() = home("home_high_contrast_dark", StylePresets.HighContrast, dark = true)
+
+    @Test
+    fun largeFont() = home("home_font_130", StylePresets.Expressive, dark = false, fontScale = 1.3f)
+
+    @Test
+    @Config(qualifiers = Shots.SMALL_PHONE)
+    fun smallPhone() = home("home_small_phone", StylePresets.Expressive, dark = false)
+
+    /** Before the app is the default assistant, the dashboard asks for it first. */
+    @Test
+    fun notDefaultAssistant() = home(
+        "home_not_default_assistant",
+        StylePresets.Calm,
+        dark = true,
+        state = state.copy(device = state.device.copy(isDefaultAssistant = false)),
+    )
+}
