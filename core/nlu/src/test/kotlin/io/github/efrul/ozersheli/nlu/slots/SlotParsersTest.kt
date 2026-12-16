@@ -1,0 +1,235 @@
+package io.github.efrul.ozersheli.nlu.slots
+
+import io.github.efrul.ozersheli.nlu.ListEntry
+import io.github.efrul.ozersheli.nlu.TimePreference
+import io.github.efrul.ozersheli.nlu.match.HebrewFuzzy
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+/** Wednesday 2026-12-16, 14:00. */
+private val NOW: LocalDateTime = LocalDateTime.of(2026, 12, 16, 14, 0)
+
+class HebrewNumbersTest {
+    @ParameterizedTest(name = "{0} = {1}")
+    @CsvSource(
+        delimiter = '|',
+        value = [
+            "אחת|1", "שתיים|2", "שניים|2", "שלוש|3", "שלושה|3", "עשר|10", "אחת עשרה|11", "חמישה עשר|15",
+            "עשרים|20", "עשרים ואחת|21", "שלושים וחמש|35", "מאה|100", "מאתיים|200", "שלוש מאות|300",
+            "שלוש מאות ועשרים|320", "אלף|1000", "אלפיים|2000", "שלושת אלפים|3000", "מיליון|1000000",
+            "שלוש וחצי|3.5", "חצי|0.5", "רבע|0.25", "15|15", "3.5|3.5", "1,000|1000", "אפס|0",
+        ],
+    )
+    fun `parses numbers`(text: String, value: Double) {
+        assertEquals(value, HebrewNumbers.parse(text)!!, 1e-9)
+    }
+
+    @ParameterizedTest(name = "{0} = {1}%")
+    @CsvSource(delimiter = '|', value = ["20 אחוז|20", "עשרים אחוזים|20", "15%|15", "חמישים אחוז|50"])
+    fun `parses percents`(text: String, value: Double) {
+        assertEquals(value, HebrewNumbers.parsePercent(text)!!, 1e-9)
+    }
+
+    @Test
+    fun `rejects what is not a number`() {
+        for (t in listOf("שלום", "עשרים שלום", "", "אחת אחת")) assertNull(HebrewNumbers.parse(t), t)
+    }
+}
+
+class HebrewDurationsTest {
+    @ParameterizedTest(name = "{0} = {1}s")
+    @CsvSource(
+        delimiter = '|',
+        value = [
+            "דקה|60", "שתי דקות|120", "עשר דקות|600", "10 דקות|600", "רבע שעה|900", "חצי שעה|1800", "שעה|3600",
+            "שעתיים|7200", "שעה וחצי|5400", "שעה ועשר דקות|4200", "חצי דקה|30", "שלושים שניות|30", "דקה וחצי|90",
+            "שלוש דקות וחצי|210", "יומיים|172800", "שבוע|604800",
+        ],
+    )
+    fun `parses durations`(text: String, seconds: Long) {
+        assertEquals(seconds, HebrewDurations.parse(text))
+    }
+
+    @Test
+    fun `rejects bare numbers and other words`() {
+        for (t in listOf("עשר", "שלום", "")) assertNull(HebrewDurations.parse(t), t)
+    }
+}
+
+class HebrewTimesTest {
+    @ParameterizedTest(name = "{0} ({1}) → {2}")
+    @CsvSource(
+        delimiter = '|',
+        value = [
+            "בשמונה|FUTURE|20:00", // 14:00 now: the next eight o'clock is tonight
+            "שמונה בבוקר|FUTURE|08:00",
+            "שמונה וחצי|FUTURE|20:30",
+            "רבע לשמונה|FUTURE|19:45",
+            "עשרים לתשע|FUTURE|20:40",
+            "שלוש ועשרים|FUTURE|15:20",
+            "7:30|FUTURE|19:30", // an hour without a leading zero can be either
+            "07:30|FUTURE|07:30",
+            "19:30|FUTURE|19:30",
+            "בשבע בערב|FUTURE|19:00",
+            "בשש|MORNING|06:00",
+            "בשש בערב|MORNING|18:00",
+            "בשלוש|DAYTIME|15:00",
+            "בתשע|DAYTIME|09:00",
+            "בצהריים|FUTURE|12:00",
+            "שתיים בלילה|FUTURE|02:00",
+            "חמש ורבע|MORNING|05:15",
+        ],
+    )
+    fun `parses and places times`(text: String, prefer: TimePreference, expected: String) {
+        assertEquals(expected, HebrewTimes.parse(text, NOW, prefer).toString())
+    }
+
+    @Test
+    fun `rejects non-times`() {
+        for (t in listOf("שלום", "25:00", "מחר")) assertNull(HebrewTimes.parse(t, NOW), t)
+    }
+}
+
+class HebrewDatesTest {
+    private val today: LocalDate = NOW.toLocalDate()
+
+    @ParameterizedTest(name = "{0} → {1}")
+    @CsvSource(
+        delimiter = '|',
+        value = [
+            "היום|2026-12-16", "מחר|2026-12-17", "מחרתיים|2026-12-18", "אתמול|2026-12-15",
+            "ביום שלישי|2026-12-22", "שלישי הבא|2026-12-22", "ביום רביעי|2026-12-16", "רביעי הבא|2026-12-23",
+            "ביום שישי|2026-12-18",
+            "בשבת|2026-12-19", "ב-15 בינואר|2027-01-15", "15/1|2027-01-15", "1.5.2027|2027-05-01",
+            "20 בדצמבר|2026-12-20", "בעוד שבוע|2026-12-23", "בעוד יומיים|2026-12-18",
+        ],
+    )
+    fun `parses dates`(text: String, expected: String) {
+        assertEquals(expected, HebrewDates.parse(text, today).toString())
+    }
+
+    @Test
+    fun `rejects non-dates`() {
+        for (t in listOf("שלום", "בשמונה")) assertNull(HebrewDates.parse(t, today), t)
+    }
+}
+
+class HebrewDateTimesTest {
+    @ParameterizedTest(name = "{0} → {1}")
+    @CsvSource(
+        delimiter = '|',
+        value = [
+            "מחר בשמונה|2026-12-17T08:00",
+            "מחר בשמונה בערב|2026-12-17T20:00",
+            "בשמונה|2026-12-16T20:00",
+            "בעוד שעתיים|2026-12-16T16:00",
+            "בעוד חצי שעה|2026-12-16T14:30",
+            "הערב|2026-12-16T19:00",
+            "ביום שישי בצהריים|2026-12-18T12:00",
+            "ביום שישי בעשר|2026-12-18T10:00",
+            "מחר|2026-12-17T09:00",
+            "מחרתיים בשמונה|2026-12-18T08:00",
+            "ב-15 בינואר בשבע וחצי|2027-01-15T07:30",
+        ],
+    )
+    fun `parses date and time together`(text: String, expected: String) {
+        assertEquals(expected, HebrewDateTimes.parse(text, NOW).toString())
+    }
+
+    @Test
+    fun `rejects non-datetimes`() {
+        assertNull(HebrewDateTimes.parse("לקנות חלב", NOW))
+    }
+}
+
+class HebrewWeekdaysTest {
+    @Test
+    fun `parses day sets`() {
+        assertEquals(DayOfWeek.entries.toSet(), HebrewWeekdays.parse("כל יום"))
+        assertEquals(
+            setOf(DayOfWeek.SUNDAY, DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY),
+            HebrewWeekdays.parse("בימי חול"),
+        )
+        assertEquals(setOf(DayOfWeek.SUNDAY, DayOfWeek.TUESDAY), HebrewWeekdays.parse("כל יום ראשון ושלישי"))
+        assertEquals(setOf(DayOfWeek.FRIDAY, DayOfWeek.SATURDAY), HebrewWeekdays.parse("בסופ״ש"))
+        assertEquals(
+            setOf(DayOfWeek.SUNDAY, DayOfWeek.MONDAY, DayOfWeek.TUESDAY),
+            HebrewWeekdays.parse("מראשון עד שלישי"),
+        )
+        assertEquals(setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY), HebrewWeekdays.parse("ב׳ וד׳"))
+        assertNull(HebrewWeekdays.parse("שלום"))
+    }
+}
+
+class SimpleSlotsTest {
+    @Test
+    fun `parses on and off words`() {
+        assertEquals(true, HebrewBooleans.parse("תדליק"))
+        assertEquals(true, HebrewBooleans.parse("ותפעילי"))
+        assertEquals(false, HebrewBooleans.parse("תכבי"))
+        assertEquals(false, HebrewBooleans.parse("לא פעיל"))
+        assertEquals(true, HebrewBooleans.parse("תבעיר", extraOn = setOf("תבעיר")))
+        assertNull(HebrewBooleans.parse("אולי"))
+    }
+
+    @ParameterizedTest(name = "{0} → {1}")
+    @CsvSource(
+        delimiter = '|',
+        value = [
+            "054-1234567|0541234567", "0541234567|0541234567", "+972541234567|+972541234567", "03-1234567|031234567",
+            "*2700|*2700", "101|101", "1-800-222-333|1800222333",
+            "אפס חמש ארבע שש שבע שמונה תשע אפס אחת שתיים|0546789012", "מאה ואחת|101",
+        ],
+    )
+    fun `parses phone numbers`(text: String, expected: String) {
+        assertEquals(expected, PhoneNumbers.parse(text))
+    }
+
+    @Test
+    fun `rejects what is not a phone number`() {
+        for (t in listOf("12", "שלום", "054", "05412345678901", "שש")) assertNull(PhoneNumbers.parse(t), t)
+    }
+
+    @Test
+    fun `parses urls`() {
+        assertEquals("www.ynet.co.il", Urls.parse("www.ynet.co.il"))
+        assertEquals("https://example.com/a", Urls.parse("https://example.com/a"))
+        assertNull(Urls.parse("שלום עולם"))
+    }
+}
+
+class EnumMatcherTest {
+    private val matcher = EnumMatcher(
+        listOf(
+            ListEntry("wifi", listOf("וויפי", "ווי פיי", "אינטרנט אלחוטי")),
+            ListEntry("bluetooth", listOf("בלוטות׳", "בלוטוס")),
+            ListEntry("location", listOf("מיקום", "ג׳י פי אס")),
+        ),
+        HebrewFuzzy(mapOf("טת" to 0.3, "ו" to 0.25)),
+    )
+
+    @Test
+    fun `matches synonyms, articles, joined words and typos`() {
+        assertEquals("wifi", matcher.match(listOf("וויפי"))?.id)
+        assertEquals("wifi", matcher.match(listOf("הוויפי"))?.id)
+        assertEquals("wifi", matcher.match(listOf("ווי", "פיי"))?.id)
+        assertEquals("wifi", matcher.match(listOf("וויי", "פיי"))?.id)
+        assertEquals("wifi", matcher.match(listOf("האינטרנט", "האלחוטי"))?.id)
+        assertEquals("bluetooth", matcher.match(listOf("בלוטוט"))?.id)
+        assertEquals("location", matcher.match(listOf("location"))?.id)
+        val exact = matcher.match(listOf("מיקום"))
+        assertNotNull(exact)
+        assertEquals(0.0, exact!!.penalty)
+        assertTrue(matcher.match(listOf("בלוטוט"))!!.penalty > 0.0)
+        assertNull(matcher.match(listOf("פנס")))
+        assertTrue("מיקומ" in matcher.vocabulary)
+    }
+}

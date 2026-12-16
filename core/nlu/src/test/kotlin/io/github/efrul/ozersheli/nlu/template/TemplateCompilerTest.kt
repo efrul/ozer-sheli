@@ -1,0 +1,144 @@
+package io.github.efrul.ozersheli.nlu.template
+
+import io.github.efrul.ozersheli.nlu.IntentSpec
+import io.github.efrul.ozersheli.nlu.Lexicon
+import io.github.efrul.ozersheli.nlu.SlotSpec
+import io.github.efrul.ozersheli.nlu.SlotType
+import io.github.efrul.ozersheli.nlu.VerbForms
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
+
+class TemplateCompilerTest {
+    private val lexicon = Lexicon(
+        verbs = mapOf(
+            "remind" to VerbForms(fut = listOf("תזכיר", "תזכירי"), imp = listOf("הזכר"), inf = listOf("להזכיר")),
+        ),
+        rules = mapOf(
+            "me" to "(לי|לנו)",
+            "loop" to "<loop2>",
+            "loop2" to "(א|<loop>)",
+            "broken" to "(א|ב",
+            "torch_word" to "(פנס|הפנס)",
+        ),
+    )
+    private val intent = IntentSpec(
+        "test.tool",
+        sentences = emptyList(),
+        slots = mapOf(
+            "text" to SlotSpec(SlotType.TEXT),
+            "time" to SlotSpec(SlotType.TIME),
+            "contact" to SlotSpec(SlotType.CONTACT),
+            "state" to SlotSpec(SlotType.BOOLEAN),
+        ),
+    )
+    private val compiler = TemplateCompiler(lexicon) { spec ->
+        if (spec.type == SlotType.BOOLEAN) setOf("תדליק", "תכבה") else emptySet()
+    }
+
+    private fun compile(t: String) = compiler.compile(t, intent)
+
+    private fun kinds(t: String) = compile(t).nodes.map { it.toString() }
+
+    @Test
+    fun `compiles words, groups, optionals, slots, verbs and rules`() {
+        val t = compile("~remind [<me>] {time} [ש]{text}")
+        assertEquals(NodeKind.START, t.start.kind)
+        assertEquals(NodeKind.END, t.nodes[t.endId].kind)
+        assertTrue(t.literalKeys.containsAll(listOf("תזכיר", "תזכירי", "הזכר", "להזכיר", "לי", "לנו")))
+        assertTrue(t.nodes.any { it.kind == NodeKind.SLOT && it.slotName == "time" })
+        val proclitic = t.nodes.single { it.kind == NodeKind.PROCLITIC }
+        assertEquals("ש", proclitic.stack)
+        assertTrue(proclitic.beforeSlot)
+        assertEquals(setOf("תזכיר", "תזכירי", "הזכר", "להזכיר"), t.anchors - setOf("לי", "לנו"))
+        assertFalse(t.alwaysCandidate)
+    }
+
+    @Test
+    fun `a proclitic glued to a slot or written alone becomes a proclitic node`() {
+        assertTrue("ל+" in kinds("~remind ל{contact}"))
+        assertTrue("ל+" in kinds("~remind ל {contact}"))
+        assertTrue("ב+" in kinds("~remind ב-{time}"))
+    }
+
+    @Test
+    fun `alternatives of single words become one node`() {
+        val words = compile("(תדליק|תפעיל|הדלק) <torch_word>").nodes.filter { it.kind == NodeKind.WORDS }
+        assertEquals(2, words.size)
+        assertEquals(setOf("תדליק", "תפעיל", "הדלק"), words[0].keys)
+    }
+
+    @Test
+    fun `a word glued to a group is concatenated as in hassil`() {
+        val keys = compile("תזכור(ת|ות) {text}").literalKeys
+        assertTrue("תזכורת" in keys && "תזכורות" in keys, "$keys")
+        assertEquals(setOf("שעונ", "שעונימ"), compile("שעון[ים] {text}").literalKeys)
+    }
+
+    @Test
+    fun `templates of typed slots only are anchored by slot words or always tried`() {
+        val state = compile("{state} [את] [<torch_word>]")
+        assertTrue("תדליק" in state.anchors, "${state.anchors}")
+        assertFalse(state.alwaysCandidate)
+        assertEquals(setOf("פנס", "הפנס"), compile("{state} [את] <torch_word>").anchors)
+        assertTrue(compile("{time}").alwaysCandidate)
+    }
+
+    @Test
+    fun `function words do not anchor when other words exist`() {
+        val t = compile("~remind [לי] את {text}")
+        assertFalse("את" in t.anchors)
+        assertTrue("את" in compile("את {text}").anchors)
+    }
+
+    @ParameterizedTest(name = "{0}: {1}")
+    @CsvSource(
+        delimiterString = " => ",
+        quoteCharacter = '"',
+        value = [
+            "תפתח (את|הזה => '(' is never closed",
+            "תפתח [את => '[' is never closed",
+            "תפתח את) => unexpected ')'",
+            "תפתח () => empty group",
+            "תפתח {app => '{' is never closed",
+            "תפתח {} => empty slot name",
+            "תפתח {a b} => invalid slot name",
+            "~ פנס => '~' must be followed by a verb name",
+            "תפתח (את] => expected ')' but found ']'",
+        ],
+    )
+    fun `reports syntax errors with their position`(template: String, reason: String) {
+        val e = assertThrows<TemplateSyntaxException> { compile(template) }
+        assertTrue(e.reason.contains(reason), "\"${e.reason}\" should contain \"$reason\"")
+        assertEquals(template, e.template)
+        assertTrue(e.position >= 0, "position ${e.position}")
+    }
+
+    @ParameterizedTest(name = "{0}: {1}")
+    @CsvSource(
+        delimiter = '|',
+        quoteCharacter = '"',
+        value = [
+            "תפתח {app}|unknown slot {app}",
+            "~unknown {text}|unknown verb ~unknown",
+            "<nope> {text}|unknown rule <nope>",
+            "<loop> {text}|refers to itself",
+            "<broken> {text}|rule <broken> is invalid",
+        ],
+    )
+    fun `reports semantic errors with the tool id`(template: String, reason: String) {
+        val e = assertThrows<TemplateSyntaxException> { compile(template) }
+        assertTrue(e.reason.contains(reason), "\"${e.reason}\" should contain \"$reason\"")
+        assertEquals("test.tool", e.toolId)
+        assertTrue(e.message!!.contains(template))
+    }
+
+    @Test
+    fun `an empty template is an error`() {
+        assertEquals("template has no words or slots", assertThrows<TemplateSyntaxException> { compile("  ") }.reason)
+    }
+}
