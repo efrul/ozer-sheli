@@ -71,7 +71,7 @@ tools:
       he:
         - "~call ל{number}"
         - "~dial [ל]{number}"
-        - "~dial [את] [ה]מספר {number}"
+        - "~dial [את] מספר {number}"
         - "~call ל[מספר] {number}"
     examples:
       - text: "תתקשר ל-0541234567"

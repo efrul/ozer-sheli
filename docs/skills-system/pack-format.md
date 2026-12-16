@@ -163,7 +163,7 @@ run:
 run:
   intent:
     action: android.intent.action.VIEW
-    data: "https://waze.com/ul?q={destination|url}&navigate=yes"
+    data: "https://waze.com/ul?q={destination.query|url}&navigate=yes"
     package: com.waze                  # אופציונלי
     type: null                         # MIME
     categories: []
@@ -265,9 +265,9 @@ negatives:
 tests:
   - text: "תכוון שעון לשבע ואז תדליק את הפנס"
     plan: { steps: [alarm.set, torch.set] }
-  - context: { lastTool: list.add }
+  - context: { lastTool: lists.add }
     text: "ותוסיף גם לחם"
-    tool: list.add
+    tool: lists.add
     params: { item: "לחם" }
 ```
 

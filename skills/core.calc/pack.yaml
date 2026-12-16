@@ -30,7 +30,7 @@ tools:
       he:
         - "כמה (זה|יוצא|יהיה|הם|זה יוצא) {expression}"
         - "~calculate [לי] [את] {expression}"
-        - "(מה|מהי) [ה]תוצאה של {expression}"
+        - "(מה|מהי) תוצאה של {expression}"
     examples:
       - text: "כמה זה 15 כפול 4"
         params: { expression: "15 כפול 4" }

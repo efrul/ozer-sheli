@@ -79,10 +79,10 @@ sequenceDiagram
   S->>SP: start(he-IL)
   SP-->>S: טקסט חלקי (חי) ← טקסט סופי
   S->>N: recognize("תזכיר לי מחר בשמונה לקנות חלב")
-  N-->>S: Interpretation(tool=reminder.create, params, score=0.94)
+  N-->>S: Interpretation(tool=reminders.create, params, score=0.94)
   S->>E: plan(interpretation) + resolve(params)
   E->>E: חסר פרמטר? דו-משמעות? צריך אישור?
-  E->>X: execute(reminder.create)
+  E->>X: execute(reminders.create)
   X-->>E: ToolResult(ok, data, undo)
   E-->>S: RunReport + say("אזכיר לך מחר ב-08:00")
   S-->>U: כרטיס תוצאה: [בטל] [ערוך]

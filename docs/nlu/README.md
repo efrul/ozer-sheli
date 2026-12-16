@@ -9,7 +9,7 @@
 
 ```text
 "אממ תוכל בבקשה להזכיר לי מחר בשמונה לקנות חלב"
-  → reminder.create { when: 2026-12-17T08:00, text: "לקנות חלב" }   score 0.94   (rules)
+  → reminders.create { when: 2026-12-17T08:00, text: "לקנות חלב" }   score 0.94   (rules)
 
 "כשאני מגיע הביתה תדליק וויפי ותזכיר לי לקחת כביסה"
   → automation { trigger: location.arrive(home),

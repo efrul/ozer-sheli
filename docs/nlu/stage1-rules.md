@@ -183,7 +183,7 @@ score        = 2 / (1/userCoverage + 1/refCoverage)      # ממוצע הרמונ
 
 ```kotlin
 data class Interpretation(
-  val toolId: String,                 // "reminder.create"
+  val toolId: String,                 // "reminders.create"
   val params: Map<String, SlotValue>, // when=DateTime(..), text=Text("לקנות חלב")
   val score: Double,                  // 0..1
   val source: Source,                 // RULES | MODEL | PLANNER
