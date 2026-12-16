@@ -1,0 +1,527 @@
+{
+    "format": "ozer-bench/1",
+    "engine": "rules",
+    "date": "2026-12-16",
+    "data": "nlu-data/benchmark/he",
+    "lines": {
+        "core": 176,
+        "outOfScope": 53,
+        "compound": 24,
+        "noisy": 0
+    },
+    "metrics": {
+        "intent": 97.2,
+        "slotF1": 91.6,
+        "exact": 92.0,
+        "rejection": 90.6,
+        "plans": 93.8,
+        "noisyIntent": null,
+        "futurePlans": 0.0,
+        "latencyP50Ms": 1.6,
+        "latencyP95Ms": 7.72
+    },
+    "intents": {
+        "alarm.set": {
+            "lines": 6,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "alarms.show": {
+            "lines": 5,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "apps.open": {
+            "lines": 6,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "assistant.help": {
+            "lines": 5,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "assistant.undo": {
+            "lines": 5,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "battery.status": {
+            "lines": 5,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "calc.evaluate": {
+            "lines": 6,
+            "accuracy": 83.3,
+            "exact": 66.7
+        },
+        "calc.percent": {
+            "lines": 5,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "hebcal.convert": {
+            "lines": 5,
+            "accuracy": 100.0,
+            "exact": 80.0
+        },
+        "hebcal.parsha": {
+            "lines": 5,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "hebcal.today": {
+            "lines": 5,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "lists.add": {
+            "lines": 6,
+            "accuracy": 100.0,
+            "exact": 83.3
+        },
+        "lists.remove": {
+            "lines": 5,
+            "accuracy": 100.0,
+            "exact": 80.0
+        },
+        "lists.show": {
+            "lines": 5,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "media.control": {
+            "lines": 5,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "navigate.home": {
+            "lines": 5,
+            "accuracy": 80.0,
+            "exact": 80.0
+        },
+        "navigate.maps": {
+            "lines": 5,
+            "accuracy": 80.0,
+            "exact": 80.0
+        },
+        "navigate.to": {
+            "lines": 5,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "notes.create": {
+            "lines": 5,
+            "accuracy": 100.0,
+            "exact": 80.0
+        },
+        "notes.search": {
+            "lines": 5,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "phone.call": {
+            "lines": 6,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "phone.dial_number": {
+            "lines": 5,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "reminders.create": {
+            "lines": 6,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "reminders.list": {
+            "lines": 5,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "settings.open": {
+            "lines": 6,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "sms.compose": {
+            "lines": 5,
+            "accuracy": 100.0,
+            "exact": 60.0
+        },
+        "timer.set": {
+            "lines": 6,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "torch.set": {
+            "lines": 6,
+            "accuracy": 83.3,
+            "exact": 83.3
+        },
+        "volume.adjust": {
+            "lines": 5,
+            "accuracy": 80.0,
+            "exact": 80.0
+        },
+        "volume.mute": {
+            "lines": 1,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "volume.set": {
+            "lines": 4,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "web.search": {
+            "lines": 5,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "whatsapp.send": {
+            "lines": 6,
+            "accuracy": 100.0,
+            "exact": 66.7
+        },
+        "zmanim.get": {
+            "lines": 6,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "(out-of-scope)": {
+            "lines": 53,
+            "accuracy": 90.6
+        }
+    },
+    "tags": {
+        "absolute-time": {
+            "lines": 12,
+            "intent": 100.0,
+            "exact": 100.0,
+            "plans": 50.0
+        },
+        "asr": {
+            "lines": 15,
+            "intent": 92.3,
+            "exact": 76.9,
+            "rejection": 100.0,
+            "plans": 0.0
+        },
+        "automation": {
+            "lines": 8,
+            "plans": 0.0
+        },
+        "digits": {
+            "lines": 29,
+            "intent": 100.0,
+            "exact": 95.5,
+            "rejection": 66.7,
+            "plans": 75.0
+        },
+        "english-mix": {
+            "lines": 44,
+            "intent": 100.0,
+            "exact": 87.5,
+            "rejection": 100.0,
+            "plans": 70.0
+        },
+        "fem": {
+            "lines": 42,
+            "intent": 96.9,
+            "exact": 93.8,
+            "rejection": 100.0,
+            "plans": 80.0
+        },
+        "filler": {
+            "lines": 10,
+            "intent": 100.0,
+            "exact": 100.0,
+            "rejection": 100.0,
+            "plans": 100.0
+        },
+        "first-person": {
+            "lines": 3,
+            "intent": 100.0,
+            "exact": 100.0
+        },
+        "future": {
+            "lines": 8,
+            "plans": 0.0
+        },
+        "indirect": {
+            "lines": 38,
+            "intent": 94.7,
+            "exact": 86.8
+        },
+        "infinitive": {
+            "lines": 14,
+            "intent": 100.0,
+            "exact": 100.0,
+            "plans": 100.0
+        },
+        "masc": {
+            "lines": 86,
+            "intent": 98.2,
+            "exact": 96.5,
+            "rejection": 76.9,
+            "plans": 56.3
+        },
+        "near-miss": {
+            "lines": 39,
+            "rejection": 87.2
+        },
+        "out-of-scope": {
+            "lines": 15,
+            "rejection": 100.0
+        },
+        "plural": {
+            "lines": 17,
+            "intent": 100.0,
+            "exact": 73.3,
+            "rejection": 100.0,
+            "plans": 100.0
+        },
+        "polite": {
+            "lines": 5,
+            "intent": 100.0,
+            "exact": 100.0
+        },
+        "relative-time": {
+            "lines": 7,
+            "intent": 100.0,
+            "exact": 100.0,
+            "plans": 75.0
+        },
+        "sequence": {
+            "lines": 16,
+            "plans": 93.8
+        },
+        "short": {
+            "lines": 55,
+            "intent": 95.9,
+            "exact": 95.9,
+            "rejection": 83.3
+        },
+        "slang": {
+            "lines": 27,
+            "intent": 90.9,
+            "exact": 86.4,
+            "rejection": 100.0,
+            "plans": 50.0
+        },
+        "typo": {
+            "lines": 6,
+            "intent": 100.0,
+            "exact": 100.0,
+            "rejection": 100.0
+        },
+        "words-num": {
+            "lines": 31,
+            "intent": 96.0,
+            "exact": 92.0,
+            "rejection": 100.0,
+            "plans": 100.0
+        }
+    },
+    "failures": [
+        {
+            "id": "calc-0002",
+            "text": "שלושה ועוד שמונה",
+            "expected": "calc.evaluate",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "calc-0005",
+            "text": "תחשבי כמה זה שלוש בחזקת ארבע",
+            "expected": "calc.evaluate",
+            "got": "calc.evaluate 0.95 {\"expression\":\"כמה זה שלוש בחזקת ארבע\"}",
+            "reason": "param 'expression': expected \"שלוש בחזקת ארבע\", got \"כמה זה שלוש בחזקת ארבע\""
+        },
+        {
+            "id": "dev-0004",
+            "text": "תעשה אור עם הטלפון, אני לא רואה כלום",
+            "expected": "torch.set",
+            "got": "web.search 0.65 {\"query\":\"אור עם הטלפון, אני לא רואה כלום\"}",
+            "reason": "expected torch.set"
+        },
+        {
+            "id": "dev-0014",
+            "text": "יותר חזק, לא שומעים כלום",
+            "expected": "volume.adjust",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "heb-0014",
+            "text": "נולדתי ב-14 במרץ 1988, מה התאריך העברי שלי?",
+            "expected": "hebcal.convert",
+            "got": "hebcal.convert 0.63 {\"date\":\"2027-03-14\"}",
+            "reason": "param 'date': expected \"1988-03-14\", got \"2027-03-14\""
+        },
+        {
+            "id": "lst-0006",
+            "text": "אני רוצה שתוסיף למטלות לתקן את הברז",
+            "expected": "lists.add",
+            "got": "lists.add 0.87 {\"item\":\"למטלות\",\"list\":{\"query\":\"תקן את הברז\"}}",
+            "reason": "param 'item': expected \"לתקן את הברז\", got \"למטלות\"; param 'list': expected \"מטלות\", got {\"query\":\"תקן את הברז\"}"
+        },
+        {
+            "id": "lst-0011",
+            "text": "תוציאו טונה מהרשימה, יש לנו בבית",
+            "expected": "lists.remove",
+            "got": "lists.remove 0.71 {\"item\":\"טונה מהרשימה, יש\",\"list\":{\"query\":\"בבית\"}}",
+            "reason": "param 'item': expected \"טונה\", got \"טונה מהרשימה, יש\""
+        },
+        {
+            "id": "msg-0004",
+            "text": "תכתבו לבעל הבית בסמס שהשכירות הועברה",
+            "expected": "sms.compose",
+            "got": "sms.compose 0.97 {\"contact\":{\"query\":\"בעל הבית בסמס\"},\"text\":\"השכירות הועברה\"}",
+            "reason": "param 'contact': expected \"בעל הבית\", got {\"query\":\"בעל הבית בסמס\"}"
+        },
+        {
+            "id": "msg-0005",
+            "text": "אני רוצה לשלוח אס אם אס למיכל, תכתוב לה שאני אאסוף אותה",
+            "expected": "sms.compose",
+            "got": "sms.compose 0.97 {\"contact\":{\"query\":\"מיכל\"},\"text\":\"תכתוב לה שאני אאסוף אותה\"}",
+            "reason": "param 'text': expected \"אני אאסוף אותה\", got \"תכתוב לה שאני אאסוף אותה\""
+        },
+        {
+            "id": "msg-0008",
+            "text": "שלח whatsapp לרוני: מזל טוב אחי",
+            "expected": "whatsapp.send",
+            "got": "whatsapp.send 0.94 {\"contact\":{\"query\":\"רוני\"},\"text\":\"מזל\"}",
+            "reason": "param 'text': expected \"מזל טוב אחי\", got \"מזל\""
+        },
+        {
+            "id": "msg-0010",
+            "text": "תשלחו הודעת וואצאפ לשירה ותגידו לה שאני אוהב אותה",
+            "expected": "whatsapp.send",
+            "got": "whatsapp.send 0.98 {\"contact\":{\"query\":\"שירה\"},\"text\":\"ותגידו לה שאני אוהב אותה\"}",
+            "reason": "param 'text': expected \"אני אוהב אותה\", got \"ותגידו לה שאני אוהב אותה\""
+        },
+        {
+            "id": "nav-0007",
+            "text": "תנווטי לאבודה",
+            "expected": "navigate.home",
+            "got": "navigate.to 0.96 {\"destination\":{\"query\":\"אבודה\"}}",
+            "reason": "expected navigate.home (ranked #2)"
+        },
+        {
+            "id": "nav-0014",
+            "text": "אני רוצה לנסוע לשוק מחנה יהודה עם מפות של גוגל ולא עם וייז",
+            "expected": "navigate.maps",
+            "got": "navigate.maps 0.50 {\"destination\":{\"query\":\"לנסוע לשוק מחנה יהודה\"}}",
+            "reason": "nothing scored 0.6 or more"
+        },
+        {
+            "id": "not-0005",
+            "text": "תרשמו פטק שהמפתח אצל השכנה",
+            "expected": "notes.create",
+            "got": "notes.create 0.95 {\"text\":\"פטק שהמפתח אצל השכנה\"}",
+            "reason": "param 'text': expected \"המפתח אצל השכנה\", got \"פטק שהמפתח אצל השכנה\""
+        },
+        {
+            "id": "oos-0022",
+            "text": "כמה זה 100 דולר בשקלים",
+            "expected": "not executed",
+            "got": "calc.evaluate 0.98 {\"expression\":\"100 דולר בשקלים\"}",
+            "reason": "executed calc.evaluate"
+        },
+        {
+            "id": "oos-0023",
+            "text": "כמה זה עולה?",
+            "expected": "not executed",
+            "got": "calc.evaluate 0.98 {\"expression\":\"עולה\"}",
+            "reason": "executed calc.evaluate"
+        },
+        {
+            "id": "oos-0025",
+            "text": "תזכיר לי איך קוראים לשחקן מהסרט ההוא",
+            "expected": "not executed",
+            "got": "reminders.create 0.87 {\"text\":\"איך קוראים לשחקן מהסרט ההוא\"}",
+            "reason": "executed reminders.create"
+        },
+        {
+            "id": "oos-0046",
+            "text": "תעשה לי רשימה של סרטים טובים לראות",
+            "expected": "not executed",
+            "got": "lists.add 0.91 {\"item\":\"תעשה\",\"list\":{\"query\":\"סרטים טובים לראות\"}}",
+            "reason": "executed lists.add"
+        },
+        {
+            "id": "oos-0051",
+            "text": "תפתח את השער של החניה",
+            "expected": "not executed",
+            "got": "apps.open 0.98 {\"app\":{\"query\":\"השער של החניה\"}}",
+            "reason": "executed apps.open"
+        },
+        {
+            "id": "cmp-0015",
+            "text": "מה הפרשה השבוע ומטי יוצאת שבת",
+            "expected": "immediate: hebcal.parsha → zmanim.get",
+            "got": "not split",
+            "reason": "expected a compound request, but it was not split"
+        },
+        {
+            "id": "cmp-0017",
+            "text": "כשאני מגיעה לעבודה תזכירי לי להתקשר לרואה החשבון",
+            "expected": "automation, when location.arrive: reminders.create",
+            "got": "not split",
+            "reason": "expected a compound request, but it was not split"
+        },
+        {
+            "id": "cmp-0018",
+            "text": "אם הסוללה יורדת מתחת ל-20 אחוז תכבה את הפנס ותנמיך את הווליום",
+            "expected": "automation, when battery.below: torch.set → volume.adjust",
+            "got": "not split",
+            "reason": "expected a compound request, but it was not split"
+        },
+        {
+            "id": "cmp-0019",
+            "text": "כל יום שישי בצהריים תוסיף חלות לרשימת הקניות",
+            "expected": "automation, when schedule.weekly: lists.add",
+            "got": "not split",
+            "reason": "expected a compound request, but it was not split"
+        },
+        {
+            "id": "cmp-0020",
+            "text": "כשאני נכנס לאוטו תפתח וייז ותנגן מוזיקה",
+            "expected": "automation, when car.connected: apps.open → media.control",
+            "got": "not split",
+            "reason": "expected a compound request, but it was not split"
+        },
+        {
+            "id": "cmp-0021",
+            "text": "כשאני יוצא מהעבודה תשלח לנועה בווטסאפ שיצאתי",
+            "expected": "automation, when location.leave: whatsapp.send",
+            "got": "not split",
+            "reason": "expected a compound request, but it was not split"
+        },
+        {
+            "id": "cmp-0022",
+            "text": "בכל ערב שבת, שעה לפני הדלקת נרות, תזכיר לי לכבות את הדוד",
+            "expected": "automation, when zmanim.before: reminders.create",
+            "got": "not split",
+            "reason": "expected a compound request, but it was not split"
+        },
+        {
+            "id": "cmp-0023",
+            "text": "אם דני מתקשר ואני לא עונה, תשלח לו סמס שאחזור אליו",
+            "expected": "automation, when call.missed, if contact.is: sms.compose",
+            "got": "not split",
+            "reason": "expected a compound request, but it was not split"
+        },
+        {
+            "id": "cmp-0024",
+            "text": "כשאני שם את הטלפון בטעינה בלילה תעשה מיוט ותכבה את הפנס",
+            "expected": "automation, when charger.connected, if time.between: volume.mute → torch.set",
+            "got": "not split",
+            "reason": "expected a compound request, but it was not split"
+        }
+    ]
+}
