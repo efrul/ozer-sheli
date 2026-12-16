@@ -178,31 +178,38 @@ object OzerIcons {
     @DrawableRes val Agenda = R.drawable.ic_view_agenda
 
     /**
-     * Icon for a name used by result cards and suggestions (`ResultCard.icon`, tool categories).
+     * Icon for a name used by result cards and suggestions: a tool id ("reminders.create": the part before the dot), a
+     * category icon from skills/categories.yaml (a Material Symbols name such as "calendar_month") or a short name.
      * Unknown names fall back to the assistant sparkle.
      */
     @DrawableRes
     fun byName(name: String?): Int = when (name?.substringBefore('.')) {
-        "note", "notes" -> Note
-        "reminder", "reminders", "alarm" -> Alarm
-        "timer" -> Timer
-        "list", "lists" -> Checklist
-        "torch" -> Torch
+        "note", "notes", "sticky_note_2" -> Note
+        "reminder", "reminders", "alarm", "alarms" -> Alarm
+        "notifications" -> Notifications
+        "timer", "timers" -> Timer
+        "schedule", "time" -> Schedule
+        "list", "lists", "checklist" -> Checklist
+        "torch", "flashlight_on" -> Torch
         "battery" -> Battery
         "storage" -> Storage
         "volume" -> Volume
-        "media", "music" -> Music
-        "settings" -> Settings
+        "media", "music", "play_circle" -> Music
+        "settings", "smartphone" -> Settings
         "apps", "app" -> Apps
-        "phone", "call" -> Call
+        "phone", "call", "calls" -> Call
+        "sms", "whatsapp", "messages", "chat", "forum" -> Send
         "contacts", "contact", "person" -> Person
         "navigate", "navigation" -> Navigation
         "calc", "calculate", "convert" -> Calculate
-        "hebcal", "zmanim", "date", "calendar" -> Today
-        "search" -> Search
+        "zmanim" -> Candle
+        "hebcal", "date", "calendar", "calendar_month" -> Today
+        "search", "web", "travel_explore" -> Search
         "help" -> Help
+        "info" -> Info
+        "lightbulb" -> Lightbulb
         "error", "fail" -> Report
-        "done" -> Done
+        "done", "task_alt" -> Done
         "wifi" -> Wifi
         "bluetooth" -> Bluetooth
         else -> Sparkle

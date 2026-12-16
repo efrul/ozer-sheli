@@ -8,6 +8,7 @@ import io.github.efrul.ozersheli.designsystem.component.ChipItem
 import io.github.efrul.ozersheli.designsystem.component.ResultTone
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.engine.Response
+import io.github.efrul.ozersheli.engine.ResultCard
 import io.github.efrul.ozersheli.engine.Suggestion
 import io.github.efrul.ozersheli.stt.SpeechError
 
@@ -66,7 +67,7 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
         val card = card
         ResultUi(
             tone = ResultTone.SUCCESS,
-            icon = OzerIcons.byName(card?.icon ?: card?.toolId),
+            icon = card.iconRes(),
             title = say,
             body = card?.body?.takeUnless { say.contains(it) },
             interpretation = card?.title,
@@ -81,7 +82,7 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
 
     is Response.NeedsConfirmation -> ResultUi(
         tone = ResultTone.QUESTION,
-        icon = OzerIcons.byName(card?.icon ?: card?.toolId),
+        icon = card.iconRes(),
         title = summary,
         body = card?.body?.takeUnless { summary.contains(it) },
         interpretation = card?.title,
@@ -122,6 +123,13 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
         title = say,
         actions = listOf(ResultAction.RETRY),
     )
+}
+
+/** The tool's own icon ("zmanim.get": a candle) when it has one, else its category's ("calendar_month"). */
+@DrawableRes
+internal fun ResultCard?.iconRes(): Int {
+    val byTool = OzerIcons.byName(this?.toolId)
+    return if (byTool != OzerIcons.Sparkle) byTool else OzerIcons.byName(this?.icon)
 }
 
 /** A card for a speech error (docs/platform/speech.md §4). */
