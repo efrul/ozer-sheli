@@ -1,0 +1,213 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/efrul/ozer-sheli/schemas/ozer-model.schema.json",
+  "title": "Ozer Sheli model manifest (ozer-model/1)",
+  "description": "manifest.json inside a .ozmodel package: an importable NLU model (stage 2 encoder or stage 3 planner). Spec: docs/nlu/stage2-model.md §5.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "id", "version", "role", "runtime", "files", "license"],
+  "patternProperties": { "^x-": {} },
+  "properties": {
+    "format": { "const": "ozer-model/1" },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{2,80}$",
+      "description": "Stable model id, e.g. embeddinggemma2-text-270m-int4."
+    },
+    "version": { "$ref": "#/$defs/semver" },
+    "role": {
+      "enum": ["encoder", "planner"],
+      "description": "encoder: sentence embeddings for kNN + linear head (stage 2). planner: small LLM that emits ozer-plan/1 JSON (stage 3, experimental)."
+    },
+    "name": { "$ref": "#/$defs/localized" },
+    "description": { "$ref": "#/$defs/localized" },
+    "runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["engine"],
+      "properties": {
+        "engine": { "enum": ["onnxruntime", "litert", "litert-lm", "llama.cpp"] },
+        "minVersion": { "$ref": "#/$defs/semverLoose" },
+        "backends": {
+          "type": "array",
+          "items": { "enum": ["cpu", "gpu", "npu", "nnapi", "xnnpack"] },
+          "uniqueItems": true
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "sha256", "bytes"],
+        "properties": {
+          "path": { "type": "string", "pattern": "^[A-Za-z0-9._/-]+$" },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "bytes": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "tokenizer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "enum": ["embedded", "huggingface", "sentencepiece"] },
+        "path": { "type": "string" },
+        "maxTokens": { "type": "integer", "minimum": 8, "maximum": 8192 }
+      }
+    },
+    "io": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "inputs": { "type": "array", "items": { "$ref": "#/$defs/tensor" } },
+        "outputs": { "type": "array", "items": { "$ref": "#/$defs/tensor" } }
+      }
+    },
+    "preprocess": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "template": {
+          "type": "string",
+          "description": "Text template applied before tokenization; {text} is the user request, e.g. \"query: {text}\"."
+        },
+        "normalize": {
+          "type": "array",
+          "items": { "enum": ["nfc", "nfkc", "strip_niqqud", "lowercase", "finals"] },
+          "uniqueItems": true
+        }
+      }
+    },
+    "postprocess": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pooling": { "enum": ["mean", "cls", "last", "none"] },
+        "l2Normalize": { "type": "boolean" },
+        "truncateDim": { "type": "integer", "minimum": 16 }
+      }
+    },
+    "embeddingSpaceId": {
+      "type": "string",
+      "description": "Changes whenever the vectors change (model, preprocess or truncateDim); cached example embeddings are rebuilt when it does."
+    },
+    "calibration": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "temperature": { "type": "number", "exclusiveMinimum": 0 },
+        "accept": { "type": "number", "minimum": 0, "maximum": 1 },
+        "margin": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "head": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional pre-trained linear head for the bundled packs (head.json).",
+      "properties": {
+        "path": { "type": "string" },
+        "packs": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "planner": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Only for role=planner.",
+      "properties": {
+        "chatTemplate": { "type": "string" },
+        "toolFormat": { "enum": ["hermes", "gemma", "functiongemma"] },
+        "grammar": { "type": "string", "description": "Path of an optional GBNF grammar file." },
+        "contextTokens": { "type": "integer", "minimum": 512 }
+      }
+    },
+    "eval": {
+      "type": "object",
+      "description": "Summary of the benchmark run (full results in eval.json).",
+      "additionalProperties": true
+    },
+    "selfTest": {
+      "type": "array",
+      "description": "Sentences and expected tool ids checked on device after import.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text", "tool"],
+        "properties": {
+          "text": { "type": "string" },
+          "tool": { "type": "string" }
+        }
+      }
+    },
+    "license": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["spdx"],
+      "properties": {
+        "spdx": { "type": "string" },
+        "source": { "type": "string", "format": "uri" },
+        "nonCommercial": { "type": "boolean" }
+      }
+    },
+    "languages": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z]{2,3}$" },
+      "uniqueItems": true
+    },
+    "requirements": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ramMb": { "type": "integer", "minimum": 1 },
+        "diskMb": { "type": "integer", "minimum": 1 },
+        "minSdk": { "type": "integer", "minimum": 26 },
+        "engine": { "type": "string", "description": "Supported app engine range, e.g. \">=0.5.0\"." }
+      }
+    },
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "keyId", "sig"],
+      "properties": {
+        "alg": { "const": "ed25519" },
+        "keyId": { "type": "string" },
+        "sig": { "type": "string", "contentEncoding": "base64" }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "role": { "const": "planner" } } },
+      "then": { "required": ["planner"] }
+    }
+  ],
+  "$defs": {
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?$"
+    },
+    "semverLoose": {
+      "type": "string",
+      "pattern": "^\\d+(\\.\\d+){0,2}([-.][0-9A-Za-z.-]+)?$"
+    },
+    "localized": {
+      "type": "object",
+      "required": ["he"],
+      "additionalProperties": { "type": "string" },
+      "propertyNames": { "pattern": "^[a-z]{2,3}$" }
+    },
+    "tensor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "dtype"],
+      "properties": {
+        "name": { "type": "string" },
+        "dtype": { "enum": ["float32", "float16", "int64", "int32", "int8", "uint8"] },
+        "shape": { "type": "array", "items": { "type": "integer" } }
+      }
+    }
+  }
+}
