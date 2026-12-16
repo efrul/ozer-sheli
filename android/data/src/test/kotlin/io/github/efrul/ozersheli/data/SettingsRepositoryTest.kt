@@ -84,4 +84,24 @@ class SettingsRepositoryTest {
         repo.setUpdateSource(" ")
         assertNull("a blank source means the default", repo.updates.first().sourceUrl)
     }
+
+    @Test
+    fun pinnedSuggestionsKeepTheirOrder() = runTest(UnconfinedTestDispatcher()) {
+        val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
+            tmp.newFile("pins.preferences_pb")
+        }
+        val repo = SettingsRepository(store)
+        assertEquals(emptyList<String>(), repo.pinnedSuggestions.first())
+
+        repo.setSuggestionPinned("battery", true)
+        repo.setSuggestionPinned("say:תתקשר לאמא", true)
+        repo.setSuggestionPinned("battery", true)
+        assertEquals(listOf("say:תתקשר לאמא", "battery"), repo.pinnedSuggestions.first())
+
+        repo.setSuggestionPinned("say:תתקשר לאמא", false)
+        assertEquals(listOf("battery"), repo.pinnedSuggestions.first())
+        repo.setSuggestionPinned("battery", false)
+        assertEquals(emptyList<String>(), repo.pinnedSuggestions.first())
+    }
 }

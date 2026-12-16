@@ -74,6 +74,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val updateMode = stringPreferencesKey("updates.mode")
         val updateWifiOnly = booleanPreferencesKey("updates.wifi_only")
         val updateSource = stringPreferencesKey("updates.source")
+        val pinnedSuggestions = stringPreferencesKey("suggestions.pinned")
     }
 
     val appearance: Flow<AppearanceSettings> = store.data.map { p ->
@@ -106,6 +107,11 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             wifiOnly = p[Keys.updateWifiOnly] ?: true,
             sourceUrl = p[Keys.updateSource]?.takeIf { it.isNotBlank() },
         )
+    }.distinctUntilChanged()
+
+    /** Ids of suggested actions the user pinned, in the order they were pinned (docs/design/screens.md §1). */
+    val pinnedSuggestions: Flow<List<String>> = store.data.map { p ->
+        p[Keys.pinnedSuggestions]?.split('\n')?.filter { it.isNotBlank() }.orEmpty()
     }.distinctUntilChanged()
 
     /** Choosing a preset resets the shape override, so the preset shows as designed. */
@@ -142,5 +148,17 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     suspend fun setUpdateSource(url: String?) = store.edit {
         val trimmed = url?.trim()
         if (trimmed.isNullOrEmpty()) it.remove(Keys.updateSource) else it[Keys.updateSource] = trimmed
+    }
+
+    /** Pins or unpins a suggested action. A new pin goes last. Ids never contain a line break. */
+    suspend fun setSuggestionPinned(id: String, pinned: Boolean) = store.edit { p ->
+        val current = p[Keys.pinnedSuggestions]?.split('\n')?.filter { it.isNotBlank() }.orEmpty()
+        val updated = if (pinned) (current - id) + id else current - id
+        if (updated.isEmpty()) {
+            p.remove(Keys.pinnedSuggestions)
+        } else {
+            p[Keys.pinnedSuggestions] =
+                updated.joinToString("\n")
+        }
     }
 }
