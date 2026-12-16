@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli
 
 import android.app.Application
 import io.github.efrul.ozersheli.reminders.Notifications
+import io.github.efrul.ozersheli.updates.AndroidUpdateNotifier
 import io.github.efrul.ozersheli.widgets.WidgetDependencies
 import io.github.efrul.ozersheli.widgets.WidgetDependenciesProvider
 import io.github.efrul.ozersheli.widgets.WidgetUpdater
@@ -21,9 +22,12 @@ class OzerApp :
         graph = AppGraph(this)
         graph.startEngine()
         Notifications.createChannels(this)
+        AndroidUpdateNotifier.createChannel(this)
         graph.appScope.launch {
             graph.settings.assistant.collect { graph.speechEngines.preferred = it.speechEngine }
         }
         WidgetUpdater(this, graph.lists).start(graph.appScope)
+        // The daily update check (WorkManager) follows the "עדכונים" setting; "off" cancels it.
+        graph.updates.start()
     }
 }

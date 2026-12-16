@@ -25,6 +25,14 @@
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <!-- Alarm and timer intents of the clock packs (AlarmClock.ACTION_SET_ALARM / ACTION_SET_TIMER). -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+    <!--
+      The updater (docs/platform/updates.md), the only network access (AGENTS.md rule 7): update.json, the APK and
+      packs from GitHub Releases; metered or not for "Wi-Fi only"; installing the new version, silently when allowed.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
     <uses-feature
         android:name="android.hardware.microphone"
@@ -182,6 +190,11 @@
 
         <receiver
             android:name=".reminders.ReminderReceiver"
+            android:exported="false" />
+
+        <!-- Results of the updater's install sessions (docs/platform/updates.md §5). -->
+        <receiver
+            android:name=".updates.InstallStatusReceiver"
             android:exported="false" />
 
         <!-- Re-arms reminders after boot, app update and clock changes. -->

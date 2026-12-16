@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.packs
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -49,12 +50,38 @@ class PackStoreTest {
         assertEquals("1.1.0", store.find("test.pack")?.version)
         assertEquals(1, store.installed().size)
         assertFalse(File(store.manifests().single().parentFile, "SIGNATURE").exists())
-        // No staging or backup folders are left behind.
-        assertEquals(listOf("test.pack"), File(folder.root, "packs/imported").list()!!.toList())
+        // No staging or backup folders are left behind; the replaced version is kept for a rollback.
+        assertEquals(setOf("test.pack", ".previous"), File(folder.root, "packs/imported").list()!!.toSet())
+        assertEquals("1.0.0", store.previous("test.pack")?.version)
 
         assertTrue(store.remove("test.pack"))
         assertTrue(store.installed().isEmpty())
+        assertNull("removing a pack also drops the version kept for it", store.previous("test.pack"))
         assertFalse(store.remove("../outside"))
+    }
+
+    @Test
+    fun `keeps one previous version and rolls back to it`() {
+        val store = PackStore(File(folder.root, "packs/imported"))
+        assertNull(store.rollback("test.pack", now = 1L))
+        store.install(candidate("1.0.0", signed = true), now = 1L)
+        assertNull("a first install replaces nothing", store.previous("test.pack"))
+
+        store.install(candidate("1.1.0", signed = true), now = 2L)
+        store.install(candidate("1.1.0", signed = false), now = 3L)
+        assertEquals("reinstalling the same version keeps the older one", "1.0.0", store.previous("test.pack")?.version)
+        store.install(candidate("1.2.0", signed = true), now = 4L)
+        assertEquals("1.1.0", store.previous("test.pack")?.version)
+        assertEquals("1.2.0", store.find("test.pack")?.version)
+        assertEquals("pack.json", store.manifest("test.pack")?.name)
+
+        assertEquals("1.1.0", store.rollback("test.pack", now = 5L)?.version)
+        assertEquals("1.1.0", store.find("test.pack")?.version)
+        assertNull("one level only", store.previous("test.pack"))
+        assertNull(store.rollback("test.pack", now = 6L))
+        assertEquals(setOf("test.pack", ".previous"), File(folder.root, "packs/imported").list()!!.toSet())
+        assertTrue(File(folder.root, "packs/imported/.previous").list()!!.isEmpty())
+        assertNull(store.previous("../outside"))
     }
 
     @Test

@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.ui.navigation
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.BackHandler
@@ -18,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -59,10 +61,14 @@ import io.github.efrul.ozersheli.ui.reminders.ReminderDraft
 import io.github.efrul.ozersheli.ui.reminders.ReminderEditorDialog
 import io.github.efrul.ozersheli.ui.reminders.RemindersScreen
 import io.github.efrul.ozersheli.ui.reminders.RemindersViewModel
+import io.github.efrul.ozersheli.ui.settings.PackImportDialog
 import io.github.efrul.ozersheli.ui.settings.SettingsActions
 import io.github.efrul.ozersheli.ui.settings.SettingsScreen
 import io.github.efrul.ozersheli.ui.settings.SettingsViewModel
 import io.github.efrul.ozersheli.ui.shapeFamilyOr
+import io.github.efrul.ozersheli.ui.updates.UpdatesActions
+import io.github.efrul.ozersheli.ui.updates.UpdatesScreen
+import io.github.efrul.ozersheli.ui.updates.UpdatesViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
@@ -134,6 +140,7 @@ fun OzerNavHost(graph: AppGraph, assistant: AssistantController, deepLink: Any?,
         }
         composable<CustomizeRoute> { CustomizeDestination(graph, nav) }
         composable<SettingsRoute> { SettingsDestination(graph, nav) }
+        composable<UpdatesRoute> { entry -> UpdatesDestination(graph, entry.toRoute<UpdatesRoute>().install, nav) }
     }
 }
 
@@ -367,14 +374,47 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController) {
             onGrantMic = { micPermission.launch(Manifest.permission.RECORD_AUDIO) },
             onHistory = vm::setHistory,
             onClearHistory = vm::clearHistory,
-            onChannel = vm::setChannel,
+            onUpdates = { nav.navigate(UpdatesRoute()) },
             onCustomize = { nav.navigate(CustomizeRoute) },
             onImportPack = { picker.launch(arrayOf("*/*")) },
             onRemovePack = vm::removePack,
+            onRollbackPack = vm::rollbackPack,
             onInstallPack = vm::installPack,
             onDismissImport = vm::dismissImport,
         ),
         onBack = { nav.navigateUp() },
         packImport = packImport,
     )
+}
+
+@Composable
+private fun UpdatesDestination(graph: AppGraph, install: Boolean, nav: NavController) {
+    val context = LocalContext.current
+    val vm = viewModel { UpdatesViewModel(graph) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    val review by vm.review.collectAsStateWithLifecycle()
+    var installHandled by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(install) {
+        if (install && !installHandled) {
+            installHandled = true
+            vm.installApp()
+        }
+    }
+    UpdatesScreen(
+        state = state,
+        actions = UpdatesActions(
+            onCheckNow = vm::checkNow,
+            onDownload = vm::download,
+            onInstall = vm::installApp,
+            // The release notes open in the browser: the user's choice, not a request of the app.
+            onNotes = { url -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) } },
+            onUpdatePack = vm::updatePack,
+            onMode = vm::setMode,
+            onChannel = vm::setChannel,
+            onWifiOnly = vm::setWifiOnly,
+            onSource = vm::setSource,
+        ),
+        onBack = { nav.navigateUp() },
+    )
+    review?.let { PackImportDialog(it, onInstall = vm::installReviewed, onDismiss = vm::dismissReview) }
 }

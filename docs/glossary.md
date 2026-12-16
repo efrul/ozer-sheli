@@ -76,6 +76,10 @@
 | Glance | ספריית Jetpack לבניית ווידג'טים בסגנון Compose |
 | M3 Expressive | עדכון 2025 של Material 3: תנועה קפיצית, צורות, טיפוגרפיה מודגשת |
 | `RecognitionService` | שירות זיהוי דיבור של אנדרואיד |
+| `PackageInstaller` | ה-API של אנדרואיד להתקנת APK מתוך אפליקציה. העדכון העצמי עובר דרכו |
+| עדכון שקט | עדכון עצמי בלי חלון אישור (`UPDATE_PACKAGES_WITHOUT_USER_ACTION`, אנדרואיד 12+). התנאים: [updates.md §5](platform/updates.md#5-התקנת-האפליקציה) |
+| Obtainium | אפליקציה שמתקינה ומעדכנת APK ישירות מ-GitHub Releases. כשהיא המתקינה, העדכונים נשארים אצלה |
+| `WorkManager` | ספריית Jetpack לעבודה ברקע בתנאים (רשת, Wi-Fi). מריצה את בדיקת העדכונים היומית |
 
 ## פיתוח
 
@@ -85,6 +89,7 @@
 | Conventional Commits | פורמט הודעות commit: `feat(nlu): …` |
 | SemVer | גרסאות `MAJOR.MINOR.PATCH[-pre]` |
 | versionCode | מספר הגרסה של אנדרואיד. נגזר מה-SemVer, ראו [release.md](dev/release.md) |
+| ערוץ עדכונים | יציב או בטא: מאיזה `update.json` הבודק קורא ([updates.md §2](platform/updates.md#2-ערוצים)) |
 | `ozer` | כלי שורת הפקודה של הפרויקט (`tools/cli`) |
 | `.ozpack` / `.ozmodel` | קובץ חבילה / קובץ מודל (zip עם מניפסט וחתימה) |
 | Roborazzi | צילומי מסך של Compose בבדיקות JVM (Robolectric) |

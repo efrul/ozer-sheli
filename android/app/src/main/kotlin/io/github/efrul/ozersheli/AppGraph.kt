@@ -15,6 +15,7 @@ import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.IntentLauncher
 import io.github.efrul.ozersheli.executors.platformBuiltins
 import io.github.efrul.ozersheli.packs.PackKeys
+import io.github.efrul.ozersheli.packs.PackReader
 import io.github.efrul.ozersheli.packs.PackStore
 import io.github.efrul.ozersheli.packs.PackVerifier
 import io.github.efrul.ozersheli.platform.AndroidIntentLauncher
@@ -23,6 +24,16 @@ import io.github.efrul.ozersheli.platform.CapabilityChecker
 import io.github.efrul.ozersheli.platform.DeviceInfo
 import io.github.efrul.ozersheli.reminders.ReminderScheduler
 import io.github.efrul.ozersheli.stt.SpeechEngines
+import io.github.efrul.ozersheli.updates.AndroidApkInspector
+import io.github.efrul.ozersheli.updates.AndroidInstalledApp
+import io.github.efrul.ozersheli.updates.AndroidInstalledPacks
+import io.github.efrul.ozersheli.updates.AndroidNetworkStatus
+import io.github.efrul.ozersheli.updates.AndroidUpdateNotifier
+import io.github.efrul.ozersheli.updates.PackageInstallerBackend
+import io.github.efrul.ozersheli.updates.UpdateManager
+import io.github.efrul.ozersheli.updates.UpdateStore
+import io.github.efrul.ozersheli.updates.UrlConnectionHttpClient
+import io.github.efrul.ozersheli.updates.WorkUpdateScheduler
 import io.github.efrul.ozersheli.widgets.WidgetDependencies
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -66,6 +77,33 @@ open class AppGraph(
 
     /** Packs imported from files, after review (docs/platform/updates.md §8). */
     val packStore: PackStore by lazy { PackStore(File(context.filesDir, "packs/imported")) }
+
+    /** The updater's notifications ("עדכונים" channel). */
+    val updateNotifier: AndroidUpdateNotifier by lazy { AndroidUpdateNotifier(context) }
+
+    /**
+     * The update checker for the app and the packs (docs/platform/updates.md): the app's only network access
+     * (AGENTS.md rule 7). Its state is a cache in `noBackupFilesDir`, so a backup never carries it to another device.
+     */
+    val updates: UpdateManager by lazy {
+        val reader = PackReader(packVerifier)
+        UpdateManager(
+            settings = settings.updates,
+            store = UpdateStore(File(context.noBackupFilesDir, "updates")),
+            http = UrlConnectionHttpClient(),
+            app = AndroidInstalledApp(context),
+            packs = AndroidInstalledPacks(context.assets, packStore, reader),
+            packReader = reader,
+            packStore = packStore,
+            apkInspector = AndroidApkInspector(context),
+            installer = PackageInstallerBackend(context),
+            network = AndroidNetworkStatus(context),
+            notifier = updateNotifier,
+            scheduler = WorkUpdateScheduler(context),
+            clock = clock,
+            scope = appScope,
+        )
+    }
 
     /** Platform builtins (docs/skills-system/builtins.md): notes, reminders, lists, device, apps, phone. */
     val builtins: List<Builtin> by lazy { platformBuiltins(this) }

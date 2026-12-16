@@ -1,22 +1,24 @@
 # android:app
 
-האפליקציה עצמה: המסכים, חלון העוזר (VIS), הדיבור, ה-builtins של הפלטפורמה, התזכורות, וייבוא חבילות כישורים.
+האפליקציה עצמה: המסכים, חלון העוזר (VIS), הדיבור, ה-builtins של הפלטפורמה, התזכורות, ייבוא חבילות כישורים, והעדכונים.
 מדבר עם הליבה רק דרך `AssistantEngine` (מתוך `:core:engine`). רקע: [ארכיטקטורה](../../docs/architecture.md),
-[העוזר במערכת](../../docs/platform/assistant.md), [מסכים](../../docs/design/screens.md).
+[העוזר במערכת](../../docs/platform/assistant.md), [מסכים](../../docs/design/screens.md),
+[עדכונים](../../docs/platform/updates.md).
 
 ## מבנה
 
 | חבילה | מה יש בה |
 |---|---|
-| `AppGraph`, `OzerApp` | DI ידני (ADR-0008): מסד הנתונים, ההגדרות, הדיבור, החבילות. `createEngine()` הוא המקום היחיד שיוצר מנוע |
+| `AppGraph`, `OzerApp` | DI ידני (ADR-0008): מסד הנתונים, ההגדרות, הדיבור, החבילות, העדכונים. `createEngine()` הוא המקום היחיד שיוצר מנוע |
 | `MainActivity` | edge-to-edge, חזרה חזויה, עברית ו-RTL; קישורים מהווידג'טים, מההתראות ומהאריח |
-| `ui/` | בית, פתקים, תזכורות, רשימות, מראה והגדרות. ניווט type-safe ב-`ui/navigation` |
+| `ui/` | בית, פתקים, תזכורות, רשימות, מראה, הגדרות ועדכונים. ניווט type-safe ב-`ui/navigation` |
 | `assist/` | `AssistantService` (VIS), `AssistantSessionService` ו-`AssistantSession` (חלון הסשן), `AssistActivity`, `AssistantController` (זרימה של בקשה אחת), כרטיסי התוצאה, ובניית המנוע (`EngineFactory`, `DeferredAssistantEngine`) |
 | `stt/` | `SpeechInput` (‏`SpeechRecognizer`), `RecognitionProxyService`, שגיאות דיבור ([speech.md](../../docs/platform/speech.md)) |
 | `executors/` | ה-builtins של הפלטפורמה. `platformBuiltins(graph)` מחזיר את כולם |
 | `platform/` | `AndroidIntentLauncher`, `CapabilityChecker`, אינדקס אפליקציות, אנשי קשר, תאריכים עבריים, מסכי הגדרות המערכת |
 | `reminders/` | `AlarmManager`, התראות, ותזמון מחדש אחרי אתחול או שינוי שעה |
-| `packs/` | ייבוא חבילות, אימות חתימת Ed25519, ואחסון החבילות המיובאות |
+| `packs/` | ייבוא חבילות, אימות חתימת Ed25519, ואחסון החבילות המיובאות עם הגרסה הקודמת של כל אחת |
+| `updates/` | בודק העדכונים: `update.json` ו-`catalog.json`, הורדה ואימות, `PackageInstaller`, התראות ו-`WorkManager` |
 | `surfaces/` | אריח בהגדרות המהירות |
 
 ## חיבור המנוע
@@ -71,12 +73,31 @@
 
 - **ייבוא:** הגדרות ← חבילות כישורים ← ייבוא מקובץ. מקבל `.ozpack` (zip עם `pack.json` ו-`SIGNATURE`), וגם `pack.json`
   או `pack.yaml` בודדים, עד 8MB. לפני ההתקנה מוצגים הכלים, ה-builtins, ה-intents, ההרשאות, הכלים שהחבילה דורסת, ומצב
-  החתימה. החבילות נשמרות ב-`files/packs/imported/<id>/`, והתקנה מחדש מחליפה את הגרסה הקודמת בבת אחת.
+  החתימה. החבילות נשמרות ב-`files/packs/imported/<id>/`, והתקנה מחדש מחליפה את הגרסה הקודמת בבת אחת ושומרת אותה
+  ב-`.previous/<id>/`, ל"חזרה לגרסה קודמת".
 - **חתימה:** `SIGNATURE` הוא חתימת Ed25519 על הבתים של `pack.json` (64 בתים, או base64). המפתח הציבורי נקרא מ-
   `assets/keys/packs.pub` (PEM, ‏SubjectPublicKeyInfo), שהבעלים יוצר עם `tools/release/make-keys.sh`. אנדרואיד לא מספקת
   Ed25519 לפני API 33, ולכן האימות הוא מימוש של RFC 8032 ב-`packs/Ed25519.kt`, בלי ספרייה חיצונית.
 - **בלי המפתח:** החבילות שבתוך ה-APK נטענות כרגיל (הן לא עוברות בדיקת חתימה). ייבוא של חבילה חתומה מציג "אי אפשר לאמת את
   החתימה" ומאפשר התקנה רק באישור מפורש. חתימה שגויה חוסמת התקנה. חבילה בלי חתימה מקבלת אזהרה.
+
+## עדכונים
+
+המפרט: [updates.md](../../docs/platform/updates.md). מה שמומש ממנו, ובמה זה שונה:
+[§10](../../docs/platform/updates.md#10-מה-מומש).
+
+| קובץ | מה |
+|---|---|
+| `UpdateManager` | הבדיקה (`If-None-Match`), ההורדה, האימות וההתקנה של האפליקציה ושל החבילות, והמצב של מסך "עדכונים" |
+| `UpdateFeed`, `Versions`, `UpdateSources` | קריאת `ozer-update/1` ו-`ozer-catalog/1`, ‏SemVer וטווחי `engine`, כתובות הערוצים |
+| `AppUpdates`, `PackUpdates` | הכללים: מי המתקין (Obtainium, חנות), עדכון שקט, בדיקת ה-APK, אילו חבילות מוצעות ומה דורש סקירה |
+| `Http`, `Downloader`, `UpdateStore` | `HttpURLConnection` עם `User-Agent` בלבד, הורדה עם בדיקת גודל ו-sha256, ומצב שמור ב-`noBackupFilesDir/updates/` |
+| `AndroidUpdates`, `InstallStatusReceiver` | `PackageManager`, ‏`PackageInstaller` ותוצאות ההתקנה, ומצב הרשת |
+| `AndroidUpdateNotifier`, `UpdateWork` | ערוץ ההתראות "עדכונים", והבדיקה היומית וההורדה שמחכה ל-Wi-Fi ב-`WorkManager` |
+
+כל מה שנוגע באנדרואיד מאחורי ממשק, ולכן `UpdateManager` נבדק ב-JVM עם זיופים
+(`src/test/.../updates/UpdateFakes.kt`). מצב "כבוי" לא פונה לרשת ומבטל את העבודה ברקע. ההרשאות: `INTERNET`,
+`ACCESS_NETWORK_STATE`, `REQUEST_INSTALL_PACKAGES` ו-`UPDATE_PACKAGES_WITHOUT_USER_ACTION`.
 
 ## בנייה, גרסה וחתימה
 
@@ -102,11 +123,13 @@
 
 - בדיקות יחידה: `AssistantController`, המנוע האמיתי מתוך נכסי ה-APK (`EngineFactoryTest`: בקשות מקצה לקצה, וחבילה
   מיובאת), `DeferredAssistantEngine`, builtins (Robolectric עם מסד בזיכרון), `AndroidIntentLauncher`, תאריכים עבריים,
-  Ed25519 (וקטורי הבדיקה של RFC 8032), קריאת חבילות ואחסונן. מפתחות לבדיקה נוצרים בזמן הריצה.
+  Ed25519 (וקטורי הבדיקה של RFC 8032), קריאת חבילות ואחסונן, והעדכונים: SemVer וטווחים, קריאת `update.json`
+  ו-`catalog.json` (הדוגמה שב-updates.md ופלט אמיתי של `make_update_json.py` ב-`src/test/resources/updates/`),
+  `UpdateManager` מול שרת מזויף, ועדכוני חבילות. מפתחות לבדיקה נוצרים בזמן הריצה.
 - צילומי מסך: Robolectric ו-Roborazzi, בעברית ו-RTL, בגודל טלפון, עם נתונים ושעון קבועים ובלי צבעי טפט. תמונות הייחוס
   נמצאות ב-`src/test/screenshots/` ונכנסות למאגר; הפלט של ההשוואה נשאר תחת `build/` (‏`outputs`, `reports` ו-`test-results`
   של `roborazzi`). יש מסכים לבית (בהיר, כהה, אקספרסיבי, רגוע, ניגודיות גבוהה), לחלון העוזר (האזנה, תוצאה, "התכוונתם ל…?"),
-  לפתקים, לרשימות ולמסך המראה.
+  לפתקים, לרשימות, למסך המראה ולמסך העדכונים (גרסה זמינה, מאגר פרטי, ו-Obtainium בכהה).
 
 ## חריגות מהמסמכים בגרסה 0.1
 
@@ -117,4 +140,6 @@
   `shortcuts.xml` וההתראה הקבועה עם שורת הקלדה.
 - **ייבוא חבילות** רק מתוך ההגדרות; עוד אין "פתיחה באמצעות" או שיתוף לאפליקציה.
 - **זמני היום** מחושבים לירושלים, או לעיר שנאמרה בבקשה: עוד אין בחירת עיר בהגדרות.
+- **העדכונים:** הגרסה הקודמת של חבילה נשמרת ב-`.previous/<id>/` ולא בתיקייה לכל גרסה; אין עדיין מודלים; "הורדה רק
+  ב-Wi-Fi" חל רק על ה-APK. הפירוט: [updates.md §10](../../docs/platform/updates.md#חריגות-מהתכנון).
 - **הווידג'טים** בצבעי המערכת (Glance), לא בסגנון שנבחר באפליקציה.

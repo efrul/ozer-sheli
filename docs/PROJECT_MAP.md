@@ -65,7 +65,8 @@ ozer-sheli/
 │   ├── designsystem/         :android:designsystem  ערכת נושא M3 Expressive, סגנונות מוכנים, גופנים, רכיבים
 │   ├── data/                 :android:data          Room ו-DataStore: פתקים, תזכורות, רשימות, היסטוריה
 │   ├── widgets/              :android:widgets       ווידג'טים ב-Glance
-│   └── app/                  :android:app           מסכים, חלון העוזר (VIS), דיבור, מבצעים, עדכונים
+│   └── app/                  :android:app           מסכים, חלון העוזר (VIS), דיבור, מבצעים, חבילות, עדכונים
+│       └── src/main/kotlin/…/updates/   בודק העדכונים: update.json, catalog.json, הורדה, אימות, PackageInstaller
 │
 ├── skills/                   חבילות הכישורים (נתונים). categories.yaml = עץ הקטגוריות
 │   └── <pack-id>/            pack.yaml · README.md · CHANGELOG.md · tests.yaml
@@ -105,6 +106,7 @@ ozer-sheli/
 | לשנות צבע, צורה או גופן | `android/designsystem` + [שפת העיצוב](design/README.md) |
 | לשנות מסך | `android/app/.../ui/<screen>` + [screens.md](design/screens.md) + צילומי הייחוס ב-`android/app/src/test/screenshots/` |
 | להוסיף ווידג'ט | `android/widgets` + [widgets.md](design/widgets.md) |
+| לשנות את בודק העדכונים | `android/app/.../updates` + המסך ב-`android/app/.../ui/updates` + [updates.md](platform/updates.md) |
 | לשנות תהליך שחרור | `.github/workflows/release.yml` + `tools/release` + [release.md](dev/release.md) |
 | לשנות את בדיקות ה-CI | `.github/workflows/ci.yml` + `tools/docs-check` + [testing.md](dev/testing.md) |
 | להבין למה משהו בנוי ככה | [ADRs](adr/README.md) |

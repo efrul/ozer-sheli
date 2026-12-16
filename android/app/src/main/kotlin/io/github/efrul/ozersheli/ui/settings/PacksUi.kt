@@ -41,9 +41,10 @@ import io.github.efrul.ozersheli.packs.InstalledPack
 import io.github.efrul.ozersheli.packs.PackCandidate
 import io.github.efrul.ozersheli.packs.PackTrust
 import io.github.efrul.ozersheli.packs.SignatureStatus
+import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
 
 @Composable
-internal fun InstalledPackRow(pack: InstalledPack, onRemove: () -> Unit) {
+internal fun InstalledPackRow(pack: InstalledPack, onRemove: () -> Unit, onRollback: (() -> Unit)? = null) {
     val trust = stringResource(
         if (pack.trust ==
             PackTrust.OFFICIAL
@@ -54,13 +55,23 @@ internal fun InstalledPackRow(pack: InstalledPack, onRemove: () -> Unit) {
         },
     )
     ListItem(
-        supportingContent = { Text(stringResource(R.string.pack_row_body, pack.version, trust)) },
+        supportingContent = { Text(stringResource(R.string.pack_row_body, ltr(pack.version), trust)) },
         trailingContent = {
-            IconButton(onClick = onRemove) {
-                Icon(
-                    painterResource(OzerIcons.Delete),
-                    contentDescription = stringResource(R.string.pack_remove_named, pack.name),
-                )
+            Row {
+                if (onRollback != null) {
+                    IconButton(onClick = onRollback) {
+                        Icon(
+                            painterResource(OzerIcons.History),
+                            contentDescription = stringResource(R.string.pack_rollback_named, pack.name),
+                        )
+                    }
+                }
+                IconButton(onClick = onRemove) {
+                    Icon(
+                        painterResource(OzerIcons.Delete),
+                        contentDescription = stringResource(R.string.pack_remove_named, pack.name),
+                    )
+                }
             }
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -92,6 +103,14 @@ fun PackImportDialog(state: PackImportUi, onInstall: () -> Unit, onDismiss: () -
             val message = stringResource(R.string.pack_installed, state.name)
             LaunchedEffect(state) {
                 Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                onDismiss()
+            }
+        }
+
+        is PackImportUi.Done -> {
+            val context = LocalContext.current
+            LaunchedEffect(state) {
+                Toast.makeText(context, state.message, Toast.LENGTH_SHORT).show()
                 onDismiss()
             }
         }
@@ -141,9 +160,9 @@ private fun ReviewDialog(review: PackImportUi.Review, onInstall: () -> Unit, onD
                 if (summary.overrides.isNotEmpty()) {
                     ReviewFact(stringResource(R.string.pack_review_overrides), summary.overrides.joinToString(", "))
                 }
-                review.replaces?.let {
+                review.replacesVersion?.let {
                     Text(
-                        stringResource(R.string.pack_review_replaces, it.version),
+                        stringResource(R.string.pack_review_replaces, ltr(it)),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }

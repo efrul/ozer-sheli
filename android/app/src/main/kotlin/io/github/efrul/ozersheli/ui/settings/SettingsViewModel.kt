@@ -9,12 +9,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
-import io.github.efrul.ozersheli.data.prefs.UpdateChannel
 import io.github.efrul.ozersheli.packs.BuiltinPacks
 import io.github.efrul.ozersheli.packs.InstalledPack
 import io.github.efrul.ozersheli.packs.PackCandidate
 import io.github.efrul.ozersheli.packs.PackImportException
 import io.github.efrul.ozersheli.packs.PackReader
+import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -29,15 +29,26 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.io.InputStream
 
-/** The import review flow (docs/platform/updates.md §8): reading → review (or an error) → installed. */
+/**
+ * The import review flow (docs/platform/updates.md §8): reading → review (or an error) → installed. A file picked in
+ * settings and a pack update that needs a review both go through it.
+ */
 sealed interface PackImportUi {
     data object Reading : PackImportUi
 
-    data class Review(val candidate: PackCandidate, val replaces: InstalledPack?) : PackImportUi
+    /** [replacesVersion]: the version in use that this one replaces, imported or built in; null for a new pack. */
+    data class Review(
+        val candidate: PackCandidate,
+        val replaces: InstalledPack?,
+        val replacesVersion: String? = replaces?.version,
+    ) : PackImportUi
 
     data class Failed(@StringRes val message: Int) : PackImportUi
 
     data class Installed(val name: String) : PackImportUi
+
+    /** A toast, then the dialog closes: "חזרתי לגרסה 1.0.0 של „…”". */
+    data class Done(val message: String) : PackImportUi
 }
 
 class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
@@ -47,9 +58,11 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
 
     val state: StateFlow<SettingsUiState> = combine(
         graph.settings.assistant,
-        graph.settings.updateChannel,
+        graph.settings.updates,
         refreshes,
-    ) { assistant, channel, _ ->
+    ) { assistant, updates, _ ->
+        val imported = graph.packStore.installed()
+        val builtin = BuiltinPacks.summaries(graph.context.assets, PackReader(graph.packVerifier))
         SettingsUiState(
             isDefaultAssistant = graph.capabilities.isDefaultAssistant(),
             engines = graph.speechEngines.installed(),
@@ -57,11 +70,16 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
             autoListen = assistant.autoListen,
             micGranted = graph.capabilities.canRecordAudio(),
             historyEnabled = assistant.historyEnabled,
-            updateChannel = channel,
+            updateChannel = updates.channel,
+            updateMode = updates.mode,
             version = versionName(graph.context),
-            builtinPacks = BuiltinPacks.ids(graph.context.assets).size,
-            importedPacks = graph.packStore.installed(),
+            builtinPacks = builtin.size,
+            importedPacks = imported,
             packKey = graph.packVerifier.hasKey,
+            previousVersions = imported.mapNotNull { pack ->
+                graph.packStore.previous(pack.id)?.let { pack.id to it.version }
+            }.toMap(),
+            builtinVersions = builtin.associate { it.id to it.version },
         )
     }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
@@ -86,10 +104,6 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         viewModelScope.launch { graph.history.clear() }
     }
 
-    fun setChannel(channel: UpdateChannel) {
-        viewModelScope.launch { graph.settings.setUpdateChannel(channel) }
-    }
-
     fun importPack(uri: Uri) {
         mutableImport.value = PackImportUi.Reading
         viewModelScope.launch {
@@ -101,7 +115,11 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
                         }
                             ?: return@withContext PackImportUi.Failed(R.string.pack_error_read)
                     val candidate = PackReader(graph.packVerifier).read(bytes)
-                    PackImportUi.Review(candidate, graph.packStore.find(candidate.summary.id))
+                    val id = candidate.summary.id
+                    val replaces = graph.packStore.find(id)
+                    val builtin = BuiltinPacks.summaries(graph.context.assets, PackReader(graph.packVerifier))
+                        .firstOrNull { it.id == id }
+                    PackImportUi.Review(candidate, replaces, replaces?.version ?: builtin?.version)
                 } catch (e: PackImportException) {
                     PackImportUi.Failed(
                         when (e.reason) {
@@ -141,7 +159,34 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
 
     fun removePack(id: String) {
         viewModelScope.launch {
-            withContext(Dispatchers.IO) { graph.packStore.remove(id) }
+            val removed = withContext(Dispatchers.IO) {
+                graph.packStore.find(id)?.takeIf { graph.packStore.remove(id) }
+            }
+            // Removing the update of a built-in pack goes back to the built-in version: keep it that way.
+            removed?.let { graph.updates.declinePack(id, it.version) }
+            refresh()
+        }
+    }
+
+    /**
+     * "חזרה לגרסה קודמת" (docs/platform/updates.md §6): restores the version the last update of [id] replaced, and
+     * keeps automatic updates from installing the newer one again.
+     */
+    fun rollbackPack(id: String) {
+        viewModelScope.launch {
+            mutableImport.value = withContext(Dispatchers.IO) {
+                try {
+                    val from = graph.packStore.find(id)?.version
+                    graph.packStore.rollback(id, graph.clock.millis())?.let { restored ->
+                        from?.let { graph.updates.declinePack(id, it) }
+                        PackImportUi.Done(
+                            graph.context.getString(R.string.pack_rolled_back, ltr(restored.version), restored.name),
+                        )
+                    }
+                } catch (_: IOException) {
+                    PackImportUi.Failed(R.string.pack_error_install)
+                }
+            }
             refresh()
         }
     }

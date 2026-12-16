@@ -6,7 +6,7 @@
 
 | רכיב | גרסה | רישיון | הערות |
 |---|---|---|---|
-| AndroidX: Compose (UI, Material 3), Activity, Core, Lifecycle, Navigation, Room, DataStore, Glance, Graphics Shapes | לפי `gradle/libs.versions.toml` | Apache-2.0 | Google / AOSP |
+| AndroidX: Compose (UI, Material 3), Activity, Core, Lifecycle, Navigation, Room, DataStore, Glance, Graphics Shapes, WorkManager | לפי `gradle/libs.versions.toml` | Apache-2.0 | Google / AOSP |
 | Kotlin Standard Library, kotlinx.coroutines, kotlinx.serialization | 2.5.0 / 1.11.0 / 1.13.0 | Apache-2.0 | JetBrains |
 | kaml | 0.104.0 | Apache-2.0 | קריאת YAML של חבילות כישורים |
 | KosherJava Zmanim | 3.1.0 | **LGPL-2.1** | לוח עברי וזמני היום. משמש כספרייה בלי שינויים. קוד המקור: github.com/KosherJava/zmanim |

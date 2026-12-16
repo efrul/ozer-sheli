@@ -21,4 +21,10 @@ object HebrewLocale {
         }
         return base.createConfigurationContext(config)
     }
+
+    /**
+     * [text] as a left-to-right island inside Hebrew text (the Unicode isolates LRI…PDI), so that a version such as
+     * "0.2.0-beta.1" is not reordered into "beta.1-0.2.0".
+     */
+    fun ltr(text: String): String = "\u2066$text\u2069"
 }

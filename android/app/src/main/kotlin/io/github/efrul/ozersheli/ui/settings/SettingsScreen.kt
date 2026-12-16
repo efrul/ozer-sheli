@@ -41,12 +41,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.prefs.UpdateChannel
+import io.github.efrul.ozersheli.data.prefs.UpdateMode
 import io.github.efrul.ozersheli.designsystem.component.IconContainer
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.packs.InstalledPack
+import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
 import io.github.efrul.ozersheli.stt.SpeechEngine
-import io.github.efrul.ozersheli.ui.common.ConnectedChoice
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import io.github.efrul.ozersheli.ui.common.SectionTitle
 
@@ -59,12 +60,17 @@ data class SettingsUiState(
     val micGranted: Boolean = false,
     val historyEnabled: Boolean = true,
     val updateChannel: UpdateChannel = UpdateChannel.STABLE,
+    val updateMode: UpdateMode = UpdateMode.AUTOMATIC,
     val version: String = "",
     /** Packs inside the APK; they load without a signature check. */
     val builtinPacks: Int = 0,
     val importedPacks: List<InstalledPack> = emptyList(),
     /** Whether this build has the packs' public key (assets/keys/packs.pub). */
     val packKey: Boolean = true,
+    /** Imported pack id → the version its last update replaced, for "חזרה לגרסה קודמת". */
+    val previousVersions: Map<String, String> = emptyMap(),
+    /** Built-in pack id → its version: removing an import with such an id brings the built-in version back. */
+    val builtinVersions: Map<String, String> = emptyMap(),
 )
 
 @Immutable
@@ -75,10 +81,11 @@ data class SettingsActions(
     val onGrantMic: () -> Unit = {},
     val onHistory: (Boolean) -> Unit = {},
     val onClearHistory: () -> Unit = {},
-    val onChannel: (UpdateChannel) -> Unit = {},
+    val onUpdates: () -> Unit = {},
     val onCustomize: () -> Unit = {},
     val onImportPack: () -> Unit = {},
     val onRemovePack: (String) -> Unit = {},
+    val onRollbackPack: (String) -> Unit = {},
     val onInstallPack: () -> Unit = {},
     val onDismissImport: () -> Unit = {},
 )
@@ -98,6 +105,7 @@ fun SettingsScreen(
     var pickEngine by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     var confirmRemove by remember { mutableStateOf<InstalledPack?>(null) }
+    var confirmRollback by remember { mutableStateOf<InstalledPack?>(null) }
     Scaffold(
         modifier = modifier,
         topBar = { OzerTopBar(title = stringResource(R.string.settings_title), onBack = onBack) },
@@ -155,7 +163,11 @@ fun SettingsScreen(
                 )
             }
             items(state.importedPacks, key = { "pack-" + it.id }) { pack ->
-                InstalledPackRow(pack, onRemove = { confirmRemove = pack })
+                InstalledPackRow(
+                    pack = pack,
+                    onRemove = { confirmRemove = pack },
+                    onRollback = if (pack.id in state.previousVersions) ({ confirmRollback = pack }) else null,
+                )
             }
             item("packs-import") {
                 SettingRow(
@@ -183,23 +195,32 @@ fun SettingsScreen(
                 )
             }
             item("updates-title") { SectionTitle(stringResource(R.string.settings_updates)) }
-            item("channel") {
-                ConnectedChoice(
-                    options = UpdateChannel.entries,
-                    selected = state.updateChannel,
-                    label = {
-                        stringResource(
-                            if (it ==
-                                UpdateChannel.STABLE
-                            ) {
-                                R.string.settings_channel_stable
-                            } else {
-                                R.string.settings_channel_beta
-                            },
+            item("updates") {
+                val channel = stringResource(
+                    if (state.updateChannel == UpdateChannel.STABLE) {
+                        R.string.settings_channel_stable
+                    } else {
+                        R.string.settings_channel_beta
+                    },
+                )
+                SettingRow(
+                    title = stringResource(R.string.settings_updates_row),
+                    body = when (state.updateMode) {
+                        UpdateMode.OFF -> stringResource(R.string.settings_updates_off)
+
+                        UpdateMode.AUTOMATIC -> stringResource(
+                            R.string.settings_updates_body,
+                            channel,
+                            stringResource(R.string.settings_updates_automatic),
+                        )
+
+                        UpdateMode.ASK -> stringResource(
+                            R.string.settings_updates_body,
+                            channel,
+                            stringResource(R.string.settings_updates_ask),
                         )
                     },
-                    onSelect = actions.onChannel,
-                    modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
+                    onClick = actions.onUpdates,
                 )
             }
             item("about-title") { SectionTitle(stringResource(R.string.settings_about)) }
@@ -234,7 +255,16 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { confirmRemove = null },
             title = { Text(stringResource(R.string.pack_remove_title, pack.name)) },
-            text = { Text(stringResource(R.string.pack_remove_body)) },
+            text = {
+                val builtin = state.builtinVersions[pack.id]
+                Text(
+                    if (builtin == null) {
+                        stringResource(R.string.pack_remove_body)
+                    } else {
+                        stringResource(R.string.pack_remove_body_builtin, ltr(builtin))
+                    },
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     confirmRemove = null
@@ -243,6 +273,23 @@ fun SettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { confirmRemove = null }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
+    confirmRollback?.let { pack ->
+        val previous = state.previousVersions[pack.id].orEmpty()
+        AlertDialog(
+            onDismissRequest = { confirmRollback = null },
+            title = { Text(stringResource(R.string.pack_rollback_title, ltr(previous), pack.name)) },
+            text = { Text(stringResource(R.string.pack_rollback_body, ltr(pack.version))) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmRollback = null
+                    actions.onRollbackPack(pack.id)
+                }) { Text(stringResource(R.string.pack_rollback)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmRollback = null }) { Text(stringResource(R.string.action_cancel)) }
             },
         )
     }
@@ -323,7 +370,7 @@ internal fun SettingRow(title: String, body: String?, onClick: (() -> Unit)?) {
 }
 
 @Composable
-private fun SwitchRow(title: String, body: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(title: String, body: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     ListItem(
         checked = checked,
         onCheckedChange = onChange,

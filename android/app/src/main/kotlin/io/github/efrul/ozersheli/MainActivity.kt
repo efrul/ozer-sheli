@@ -26,6 +26,7 @@ import io.github.efrul.ozersheli.ui.navigation.NotesRoute
 import io.github.efrul.ozersheli.ui.navigation.OzerNavHost
 import io.github.efrul.ozersheli.ui.navigation.RemindersRoute
 import io.github.efrul.ozersheli.ui.navigation.SettingsRoute
+import io.github.efrul.ozersheli.ui.navigation.UpdatesRoute
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 
 /**
@@ -80,6 +81,10 @@ class MainActivity : ComponentActivity() {
         const val ACTION_OPEN_REMINDERS = "io.github.efrul.ozersheli.action.OPEN_REMINDERS"
         const val ACTION_OPEN_LISTS = "io.github.efrul.ozersheli.action.OPEN_LISTS"
         const val ACTION_OPEN_SETTINGS = "io.github.efrul.ozersheli.action.OPEN_SETTINGS"
+        const val ACTION_OPEN_UPDATES = "io.github.efrul.ozersheli.action.OPEN_UPDATES"
+
+        /** From the "הקישו להתקנה" notification: install the downloaded version, with the system's confirmation. */
+        const val ACTION_INSTALL_UPDATE = "io.github.efrul.ozersheli.action.INSTALL_UPDATE"
 
         private val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
         private val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
@@ -93,6 +98,10 @@ class MainActivity : ComponentActivity() {
             ACTION_OPEN_LISTS -> ListsRoute()
 
             ACTION_OPEN_SETTINGS -> SettingsRoute
+
+            ACTION_OPEN_UPDATES -> UpdatesRoute()
+
+            ACTION_INSTALL_UPDATE -> UpdatesRoute(install = true)
 
             WidgetIntents.ACTION_OPEN_LIST -> {
                 val id = intent.getLongExtra(WidgetIntents.EXTRA_LIST_ID, -1)

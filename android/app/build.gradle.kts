@@ -208,6 +208,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kaml) // reads a pack.yaml for the import review; core:skills uses the same version
+    implementation(libs.androidx.work.runtime.ktx) // the updater's daily check (docs/platform/updates.md §4)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
