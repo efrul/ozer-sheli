@@ -78,8 +78,18 @@ object HebrewNumbers {
     private val digitsRe = Regex("^\\d+(\\.\\d+)?$")
     private val percentWords = SlotWords.keys("אחוז", "אחוזים", "אחוזי", "%")
 
+    /**
+     * Words that are a whole percentage on their own: "ווליום מקסימום" is 100%, "תעביר לחצי" is 50%. Only a percent slot
+     * reads them, and only as the whole capture; as a number "חצי" is still 0.5.
+     */
+    private val percentAliases: Map<String, Double> = buildMap {
+        for (k in SlotWords.keys("מקסימום", "מקסימלי", "מקסימלית", "מקס", "max", "מלא", "מלאה")) put(k, 100.0)
+        for (k in SlotWords.keys("חצי")) put(k, 50.0)
+    }
+
     /** Keys of every number word (for the lattice's "known stem" check). */
-    val vocabulary: Set<String> = table.keys + percentWords + SlotWords.keys("וחצי", "ורבע", "ושליש")
+    val vocabulary: Set<String> =
+        table.keys + percentWords + percentAliases.keys + SlotWords.keys("וחצי", "ורבע", "ושליש")
 
     /** Parses [text] when all of it is one number; null otherwise. */
     fun parse(text: String): Double? = parseWords(SlotWords.words(text))
@@ -95,6 +105,7 @@ object HebrewNumbers {
 
     internal fun parsePercentWords(words: List<String>): Double? {
         if (words.isEmpty()) return null
+        if (words.size == 1) percentAliases[SlotWords.key(words[0])]?.let { return it }
         val m = parsePrefix(words, 0) ?: return null
         if (m.isFraction) return null
         var end = m.end

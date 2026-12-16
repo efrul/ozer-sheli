@@ -33,9 +33,20 @@ class HebrewNumbersTest {
     }
 
     @ParameterizedTest(name = "{0} = {1}%")
-    @CsvSource(delimiter = '|', value = ["20 אחוז|20", "עשרים אחוזים|20", "15%|15", "חמישים אחוז|50"])
+    @CsvSource(
+        delimiter = '|',
+        value = [
+            "20 אחוז|20", "עשרים אחוזים|20", "15%|15", "חמישים אחוז|50", "מקסימום|100", "מקסימלית|100", "חצי|50",
+        ],
+    )
     fun `parses percents`(text: String, value: Double) {
         assertEquals(value, HebrewNumbers.parsePercent(text)!!, 1e-9)
+    }
+
+    @Test
+    fun `percent words are not numbers`() {
+        for (t in listOf("מקסימום", "מלא")) assertNull(HebrewNumbers.parse(t), t)
+        assertEquals(0.5, HebrewNumbers.parse("חצי")!!, 1e-9)
     }
 
     @Test
