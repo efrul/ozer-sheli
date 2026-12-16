@@ -1,0 +1,53 @@
+{"id": "oos-0001", "text": "מה דעתך על הסרט החדש של נטפליקס", "tool": null, "tags": ["out-of-scope"]}
+{"id": "oos-0002", "text": "תזמיני לי מונית לשדה התעופה", "tool": null, "tags": ["out-of-scope", "fem"]}
+{"id": "oos-0003", "text": "מה מזג האויר מחר בתל אביב", "tool": null, "tags": ["out-of-scope", "typo"]}
+{"id": "oos-0004", "text": "ספר לי בדיחה", "tool": null, "tags": ["out-of-scope", "masc", "short"]}
+{"id": "oos-0005", "text": "את ממש חמודה, ידעת?", "tool": null, "tags": ["out-of-scope", "fem"]}
+{"id": "oos-0006", "text": "כמה עולה ביטקוין עכשיו", "tool": null, "tags": ["out-of-scope"]}
+{"id": "oos-0007", "text": "מה התוצאה במשחק של מכבי", "tool": null, "tags": ["out-of-scope"]}
+{"id": "oos-0008", "text": "תשירי לי שיר ערש", "tool": null, "tags": ["out-of-scope", "fem"]}
+{"id": "oos-0009", "text": "תתרגם לאנגלית אני אוהב אותך", "tool": null, "tags": ["out-of-scope", "masc"]}
+{"id": "oos-0010", "text": "אתה רובוט או בן אדם?", "tool": null, "tags": ["out-of-scope", "masc"]}
+{"id": "oos-0011", "text": "תודה רבה, אחלה", "tool": null, "tags": ["out-of-scope", "slang"]}
+{"id": "oos-0012", "text": "בוקר טוב", "tool": null, "tags": ["out-of-scope", "short"]}
+{"id": "oos-0013", "text": "תקבע לי תור לרופא שיניים", "tool": null, "tags": ["out-of-scope", "masc"]}
+{"id": "oos-0014", "text": "תצלם אותי", "tool": null, "tags": ["out-of-scope", "masc", "short"]}
+{"id": "oos-0015", "text": "תזמינו לנו שולחן לשמונה בערב במסעדה", "tool": null, "tags": ["out-of-scope", "near-miss", "plural"]}
+{"id": "oos-0016", "text": "כמה זמן לוקח לנסוע לחיפה", "tool": null, "tags": ["near-miss"]}
+{"id": "oos-0017", "text": "איזה שעון כדאי לקנות", "tool": null, "tags": ["near-miss"]}
+{"id": "oos-0018", "text": "הפנס של האופניים נשבר", "tool": null, "tags": ["near-miss"]}
+{"id": "oos-0019", "text": "מה השעה עכשיו", "tool": null, "tags": ["near-miss", "short"]}
+{"id": "oos-0020", "text": "איך מכוונים שעונ במיקרוגל", "tool": null, "tags": ["near-miss", "typo"]}
+{"id": "oos-0021", "text": "הטיימר של התנור לא עובד", "tool": null, "tags": ["near-miss"]}
+{"id": "oos-0022", "text": "כמה זה 100 דולר בשקלים", "tool": null, "tags": ["near-miss", "digits"]}
+{"id": "oos-0023", "text": "כמה זה עולה?", "tool": null, "tags": ["near-miss", "short"]}
+{"id": "oos-0024", "text": "כמה אחוז אלכוהול יש בבירה", "tool": null, "tags": ["near-miss"]}
+{"id": "oos-0025", "text": "תזכיר לי איך קוראים לשחקן מהסרט ההוא", "tool": null, "tags": ["near-miss", "masc"]}
+{"id": "oos-0026", "text": "אמא שלי התקשרה אליי אתמול", "tool": null, "tags": ["near-miss"]}
+{"id": "oos-0027", "text": "דני התקשר?", "tool": null, "tags": ["near-miss", "short"]}
+{"id": "oos-0028", "text": "מה המספר של דני", "tool": null, "tags": ["near-miss"]}
+{"id": "oos-0029", "text": "מי שלח לי וואטסאפ?", "tool": null, "tags": ["near-miss", "english-mix"]}
+{"id": "oos-0030", "text": "השיר הבא שלי יהיה על אהבה", "tool": null, "tags": ["near-miss"]}
+{"id": "oos-0031", "text": "מי שר את השיר הזה", "tool": null, "tags": ["near-miss"]}
+{"id": "oos-0032", "text": "הגבר הזה נראה לי מוכר", "tool": null, "tags": ["near-miss"]}
+{"id": "oos-0033", "text": "הווליום ברדיו של האוטו תקוע", "tool": null, "tags": ["near-miss", "english-mix"]}
+{"id": "oos-0034", "text": "תדליק את המזגן על 24", "tool": null, "tags": ["near-miss", "masc", "digits"]}
+{"id": "oos-0035", "text": "תכבה את האור ב סלון", "tool": null, "tags": ["near-miss", "masc", "asr"]}
+{"id": "oos-0036", "text": "תכבי את המחשב", "tool": null, "tags": ["near-miss", "fem"]}
+{"id": "oos-0037", "text": "תוריד את האפליקציה של הבנק", "tool": null, "tags": ["near-miss", "masc"]}
+{"id": "oos-0038", "text": "תעלי תמונה לאינסטגרם", "tool": null, "tags": ["near-miss", "fem"]}
+{"id": "oos-0039", "text": "מה הבטריה הכי טובה לאוטו", "tool": null, "tags": ["near-miss", "slang"]}
+{"id": "oos-0040", "text": "אני בדרך הביתה", "tool": null, "tags": ["near-miss"]}
+{"id": "oos-0041", "text": "בא לי ללכת הביתה כבר", "tool": null, "tags": ["near-miss", "slang"]}
+{"id": "oos-0042", "text": "מה ההבדל בין וויז לגוגל מפות", "tool": null, "tags": ["near-miss"]}
+{"id": "oos-0043", "text": "מתי יוצאת הרכבת לחיפה", "tool": null, "tags": ["near-miss"]}
+{"id": "oos-0044", "text": "החנות פתוחה בשבת?", "tool": null, "tags": ["near-miss"]}
+{"id": "oos-0045", "text": "הגענו לפרשת דרכים", "tool": null, "tags": ["near-miss"]}
+{"id": "oos-0046", "text": "תעשה לי רשימה של סרטים טובים לראות", "tool": null, "tags": ["near-miss", "masc"]}
+{"id": "oos-0047", "text": "החשבון של החשמל יצא 700 שקל", "tool": null, "tags": ["near-miss", "digits"]}
+{"id": "oos-0048", "text": "יש לי פגישה מחר בשמונה", "tool": null, "tags": ["near-miss", "words-num"]}
+{"id": "oos-0049", "text": "אממ, תחזור על מה שאמרת", "tool": null, "tags": ["near-miss", "masc", "filler"]}
+{"id": "oos-0050", "text": "תעביר מאתיים שקל לנועה בביט", "tool": null, "tags": ["near-miss", "masc", "words-num"]}
+{"id": "oos-0051", "text": "תפתח את השער של החניה", "tool": null, "tags": ["near-miss", "masc"]}
+{"id": "oos-0052", "text": "עזרה ראשונה לכוויה", "tool": null, "tags": ["near-miss"]}
+{"id": "oos-0053", "text": "רשמתי את הילדים לחוג שחייה", "tool": null, "tags": ["near-miss"]}

@@ -46,7 +46,7 @@
 {"id": "dev-0008", "text": "תעשה מיוט", "tool": "volume.set", "params": {"level": 0}, "tags": ["masc", "short", "english-mix", "slang"]}
 {"id": "dev-0009", "text": "תורידי את הווליום לעשרים", "tool": "volume.set", "params": {"level": 20}, "tags": ["fem", "words-num", "english-mix"]}
 {"id": "dev-0010", "text": "עוצמת שמע מקסימום", "tool": "volume.set", "params": {"level": 100}, "tags": ["short"]}
-{"id": "dev-0011", "text": "אני רוצה שהווליום יהיה על 70 אחוז", "tool": "volume.set", "params": {"level": 70}, "tags": ["indirect", "future", "digits", "english-mix"]}
+{"id": "dev-0011", "text": "אני רוצה שהווליום יהיה על 70 אחוז", "tool": "volume.set", "params": {"level": 70}, "tags": ["indirect", "first-person", "digits", "english-mix"]}
 {"id": "dev-0012", "text": "תגביר", "tool": "volume.adjust", "params": {"direction": "up"}, "tags": ["masc", "short"]}
 {"id": "dev-0013", "text": "תנמיכי קצת", "tool": "volume.adjust", "params": {"direction": "down"}, "tags": ["fem", "short"]}
 {"id": "dev-0014", "text": "יותר חזק, לא שומעים כלום", "tool": "volume.adjust", "params": {"direction": "up"}, "tags": ["indirect", "slang"]}
@@ -61,7 +61,7 @@
 {"id": "dev-0023", "text": "תפתחי הגדרות בלוטוס", "tool": "settings.open", "params": {"setting": "bluetooth"}, "tags": ["fem", "english-mix"]}
 {"id": "dev-0024", "text": "תכבה את המיקום", "tool": "settings.open", "params": {"setting": "location"}, "tags": ["masc"]}
 {"id": "dev-0025", "text": "הגדרות התראות", "tool": "settings.open", "params": {"setting": "notifications"}, "tags": ["short"]}
-{"id": "dev-0026", "text": "תדליקו את ה NFC", "tool": "settings.open", "params": {"setting": "nfc"}, "tags": ["plural", "english-mix", "typo"]}
+{"id": "dev-0026", "text": "תדליקו את ה NFC", "tool": "settings.open", "params": {"setting": "nfc"}, "tags": ["plural", "english-mix", "asr"]}
 {"id": "dev-0027", "text": "אני רוצה להפעיל חיסכון בסוללה", "tool": "settings.open", "params": {"setting": "battery"}, "tags": ["indirect", "infinitive"]}
 {"id": "dev-0028", "text": "תעצור את השיר", "tool": "media.control", "params": {"command": "pause"}, "tags": ["masc"]}
 {"id": "dev-0029", "text": "שיר הבא", "tool": "media.control", "params": {"command": "next"}, "tags": ["short"]}
@@ -79,9 +79,9 @@
 {"id": "heb-0009", "text": "פרשת שבוע", "tool": "hebcal.parsha", "tags": ["short"]}
 {"id": "heb-0010", "text": "אפשר לדעת מה קוראים בתורה בשבת הקרובה?", "tool": "hebcal.parsha", "tags": ["indirect", "infinitive"]}
 {"id": "heb-0011", "text": "מה התאריך העברי של 25 בדצמבר", "tool": "hebcal.convert", "params": {"date": "2026-12-25"}, "tags": ["digits"], "now": "2026-12-16T18:00"}
-{"id": "heb-0012", "text": "1.5.2027 בלוח העברי", "tool": "hebcal.convert", "params": {"date": "2027-05-01"}, "tags": ["short", "digits"]}
-{"id": "heb-0013", "text": "תהפוך לי 3.2.27 לתאריך עברי", "tool": "hebcal.convert", "params": {"date": "2027-02-03"}, "tags": ["masc", "slang", "digits"]}
-{"id": "heb-0014", "text": "נולדתי ב-14 במרץ 1988, מה התאריך העברי שלי?", "tool": "hebcal.convert", "params": {"date": "1988-03-14"}, "tags": ["indirect", "digits"]}
+{"id": "heb-0012", "text": "1.5.2027 בלוח העברי", "tool": "hebcal.convert", "params": {"date": "2027-05-01"}, "tags": ["short", "digits"], "now": "2026-12-16T18:00"}
+{"id": "heb-0013", "text": "תהפוך לי 3.2.27 לתאריך עברי", "tool": "hebcal.convert", "params": {"date": "2027-02-03"}, "tags": ["masc", "slang", "digits"], "now": "2026-12-16T18:00"}
+{"id": "heb-0014", "text": "נולדתי ב-14 במרץ 1988, מה התאריך העברי שלי?", "tool": "hebcal.convert", "params": {"date": "1988-03-14"}, "tags": ["indirect", "digits"], "now": "2026-12-16T18:00"}
 {"id": "heb-0015", "text": "עשרים ושמונה בפברואר זה איזה תאריך בעברית?", "tool": "hebcal.convert", "params": {"date": "2027-02-28"}, "tags": ["words-num"], "now": "2026-12-16T18:00"}
 {"id": "heb-0016", "text": "מתי נכנסת שבת", "tool": "zmanim.get", "params": {"which": "candle_lighting"}, "tags": ["short"]}
 {"id": "heb-0017", "text": "תבדקי באיזה שעה יוצאת שבת", "tool": "zmanim.get", "params": {"which": "havdalah"}, "tags": ["fem", "slang"]}
@@ -102,7 +102,7 @@
 {"id": "lst-0011", "text": "תוציאו טונה מהרשימה, יש לנו בבית", "tool": "lists.remove", "params": {"item": "טונה"}, "tags": ["plural"]}
 {"id": "lst-0012", "text": "יש משהו ברשימת הקניות?", "tool": "lists.show", "tags": ["indirect"]}
 {"id": "lst-0013", "text": "תקריא לי מה יש במטלות", "tool": "lists.show", "params": {"list": "מטלות"}, "tags": ["masc"]}
-{"id": "lst-0014", "text": "תראי לי את הרשימה", "tool": "lists.show", "tags": ["fem", "short"]}
+{"id": "lst-0014", "text": "תראי לי את הרשימה", "tool": "lists.show", "tags": ["fem"]}
 {"id": "lst-0015", "text": "מה צריך לקנות בסופר?", "tool": "lists.show", "tags": ["indirect"]}
 {"id": "lst-0016", "text": "רשימת קניות", "tool": "lists.show", "params": {"list": "קניות"}, "tags": ["short"]}
 {"id": "msg-0001", "text": "תשלח אסמס לאמא שאני בדרך", "tool": "sms.compose", "params": {"contact": "אמא", "text": "אני בדרך"}, "tags": ["masc", "english-mix"]}
@@ -124,10 +124,53 @@
 {"id": "nav-0006", "text": "תעשה לי ניווט הביתה", "tool": "navigate.home", "params": {"place": "home"}, "tags": ["masc", "slang"]}
 {"id": "nav-0007", "text": "תנווטי לאבודה", "tool": "navigate.home", "params": {"place": "work"}, "tags": ["fem", "short", "asr"]}
 {"id": "nav-0008", "text": "הביתה", "tool": "navigate.home", "params": {"place": "home"}, "tags": ["short"]}
-{"id": "nav-0009", "text": "יאללה, בוא נחזור הביתה", "tool": "navigate.home", "params": {"place": "home"}, "tags": ["filler", "future", "slang"]}
+{"id": "nav-0009", "text": "יאללה, בוא נחזור הביתה", "tool": "navigate.home", "params": {"place": "home"}, "tags": ["filler", "first-person", "slang"]}
 {"id": "nav-0010", "text": "איך אני מגיע מפה לעבודה הכי מהר", "tool": "navigate.home", "params": {"place": "work"}, "tags": ["indirect"]}
 {"id": "nav-0011", "text": "תנווט לפארק הירקון בגוגל מפות", "tool": "navigate.maps", "params": {"destination": "פארק הירקון"}, "tags": ["masc"]}
 {"id": "nav-0012", "text": "פתחי בגוגל מאפס את הדרך לאילת", "tool": "navigate.maps", "params": {"destination": "אילת"}, "tags": ["fem", "english-mix"]}
 {"id": "nav-0013", "text": "google maps לטכניון", "tool": "navigate.maps", "params": {"destination": "טכניון"}, "tags": ["short", "english-mix"]}
 {"id": "nav-0014", "text": "אני רוצה לנסוע לשוק מחנה יהודה עם מפות של גוגל ולא עם וייז", "tool": "navigate.maps", "params": {"destination": "שוק מחנה יהודה"}, "tags": ["indirect"]}
 {"id": "nav-0015", "text": "בגוגלמפות תראה לי איך להגיע לקריון", "tool": "navigate.maps", "params": {"destination": "קריון"}, "tags": ["masc", "typo"]}
+{"id": "not-0001", "text": "תרשום שהקוד של האינטרקום הוא 4590", "tool": "notes.create", "params": {"text": "הקוד של האינטרקום הוא 4590"}, "tags": ["masc", "digits"]}
+{"id": "not-0002", "text": "פתק: לבדוק ביטוח לרכב", "tool": "notes.create", "params": {"text": "לבדוק ביטוח לרכב"}, "tags": ["short"]}
+{"id": "not-0003", "text": "תכתבי לי פתק שהחניה בקומה מינוס שתיים", "tool": "notes.create", "params": {"text": "החניה בקומה מינוס שתיים"}, "tags": ["fem", "words-num"]}
+{"id": "not-0004", "text": "רשום: מספר הזמנה 77812", "tool": "notes.create", "params": {"text": "מספר הזמנה 77812"}, "tags": ["masc", "short", "digits"]}
+{"id": "not-0005", "text": "תרשמו פטק שהמפתח אצל השכנה", "tool": "notes.create", "params": {"text": "המפתח אצל השכנה"}, "tags": ["plural", "asr"]}
+{"id": "not-0006", "text": "מה רשמתי על המזגן?", "tool": "notes.search", "params": {"query": "המזגן"}, "tags": ["indirect"]}
+{"id": "not-0007", "text": "תחפש בפתקים קוד אינטרקום", "tool": "notes.search", "params": {"query": "קוד אינטרקום"}, "tags": ["masc"]}
+{"id": "not-0008", "text": "איפה כתבתי את מספר ההזמנה", "tool": "notes.search", "tags": ["indirect"]}
+{"id": "not-0009", "text": "תמצאי לי את הפתק על הביטוח", "tool": "notes.search", "tags": ["fem"]}
+{"id": "not-0010", "text": "חפשו בהערות שלי מתכון", "tool": "notes.search", "params": {"query": "מתכון"}, "tags": ["plural"]}
+{"id": "rem-0001", "text": "תזכיר לי מחר בשמונה בבוקר להתקשר לבנק", "tool": "reminders.create", "params": {"text": "להתקשר לבנק", "when": "2026-12-17T08:00"}, "tags": ["masc", "absolute-time", "words-num"], "now": "2026-12-16T18:00"}
+{"id": "rem-0002", "text": "להזכיר לי עוד עשרים דקות להוציא כביסה", "tool": "reminders.create", "params": {"text": "להוציא כביסה", "when": "2026-12-16T18:20"}, "tags": ["infinitive", "relative-time", "words-num"], "now": "2026-12-16T18:00"}
+{"id": "rem-0003", "text": "אני צריכה שתזכירי לי ביום שישי בעשר לקחת את האוטו למוסך", "tool": "reminders.create", "params": {"text": "לקחת את האוטו למוסך", "when": "2026-12-18T10:00"}, "tags": ["fem", "indirect", "absolute-time", "words-num"], "now": "2026-12-16T18:00"}
+{"id": "rem-0004", "text": "תעשה לי רימיינדר לשבע לשים את הדג בתנור", "tool": "reminders.create", "params": {"text": "לשים את הדג בתנור", "when": "2026-12-16T19:00"}, "tags": ["masc", "english-mix", "slang", "absolute-time", "words-num"], "now": "2026-12-16T18:00"}
+{"id": "rem-0005", "text": "תזקיר לי מחרתיים לשלם חשבון חשמל", "tool": "reminders.create", "tags": ["masc", "asr", "relative-time"]}
+{"id": "rem-0006", "text": "תזכירו לי ב-21:00 לסגור את הגז", "tool": "reminders.create", "params": {"text": "לסגור את הגז", "when": "2026-12-16T21:00"}, "tags": ["plural", "absolute-time", "digits"], "now": "2026-12-16T18:00"}
+{"id": "rem-0007", "text": "מה יש לי ברשימת התזכורות", "tool": "reminders.list", "tags": ["indirect"]}
+{"id": "rem-0008", "text": "תראה לי את התזכורות", "tool": "reminders.list", "tags": ["masc"]}
+{"id": "rem-0009", "text": "על מה ביקשתי שתזכירי לי?", "tool": "reminders.list", "tags": ["fem", "indirect"]}
+{"id": "rem-0010", "text": "יש לי תזכורות להיום?", "tool": "reminders.list", "tags": ["indirect"]}
+{"id": "rem-0011", "text": "רציתי לבדוק מה התזכורות שקבעתי", "tool": "reminders.list", "tags": ["indirect", "infinitive"]}
+{"id": "alm-0001", "text": "תעיר אותי ברבע לשש", "tool": "alarm.set", "params": {"time": "05:45"}, "tags": ["masc", "absolute-time", "words-num"], "now": "2026-12-16T18:00"}
+{"id": "alm-0002", "text": "תכווני שעון לשש וחצי בבוקר", "tool": "alarm.set", "params": {"time": "06:30"}, "tags": ["fem", "absolute-time", "words-num"], "now": "2026-12-16T18:00"}
+{"id": "alm-0003", "text": "שעון מעורר ל-4:30", "tool": "alarm.set", "params": {"time": "04:30"}, "tags": ["short", "absolute-time", "digits"], "now": "2026-12-16T18:00"}
+{"id": "alm-0004", "text": "אני צריך לקום מחר בשבע וחמישה", "tool": "alarm.set", "params": {"time": "07:05"}, "tags": ["indirect", "absolute-time", "words-num"], "now": "2026-12-16T18:00"}
+{"id": "alm-0005", "text": "תשים אלרם לחמש בבוקר עם השם טיסה", "tool": "alarm.set", "params": {"time": "05:00", "label": "טיסה"}, "tags": ["masc", "english-mix", "absolute-time", "words-num"], "now": "2026-12-16T18:00"}
+{"id": "alm-0006", "text": "תחוונו שעון לשמונה בבוקר", "tool": "alarm.set", "params": {"time": "08:00"}, "tags": ["plural", "asr", "absolute-time", "words-num"], "now": "2026-12-16T18:00"}
+{"id": "alm-0007", "text": "תראה לי את השעונים המעוררים", "tool": "alarms.show", "tags": ["masc"]}
+{"id": "alm-0008", "text": "אילו שעונים מכוונים לי", "tool": "alarms.show", "tags": ["indirect"]}
+{"id": "alm-0009", "text": "תפתחי את המעוררים", "tool": "alarms.show", "tags": ["fem", "short"]}
+{"id": "alm-0010", "text": "על כמה כיוונתי שעון למחר?", "tool": "alarms.show", "tags": ["indirect"]}
+{"id": "alm-0011", "text": "אלארמים", "tool": "alarms.show", "tags": ["short", "english-mix"]}
+{"id": "tmr-0001", "text": "טיימר 5 דקות", "tool": "timer.set", "params": {"duration": 300}, "tags": ["short", "digits"]}
+{"id": "tmr-0002", "text": "תפעילי טיימר לשלוש דקות בשם ביצים", "tool": "timer.set", "params": {"duration": 180, "label": "ביצים"}, "tags": ["fem", "words-num"]}
+{"id": "tmr-0003", "text": "תשים טיימר לעשרים וחמש דקות", "tool": "timer.set", "params": {"duration": 1500}, "tags": ["masc", "words-num"]}
+{"id": "tmr-0004", "text": "תיימר לרבע שעה", "tool": "timer.set", "params": {"duration": 900}, "tags": ["short", "asr", "words-num"]}
+{"id": "tmr-0005", "text": "תספור לי שעה וחצי", "tool": "timer.set", "params": {"duration": 5400}, "tags": ["masc", "slang", "words-num"]}
+{"id": "tmr-0006", "text": "בוא נשים טיימר של דקה וחצי", "tool": "timer.set", "params": {"duration": 90}, "tags": ["first-person", "words-num"]}
+{"id": "web-0001", "text": "תחפש בגוגל מתכון לשקשוקה", "tool": "web.search", "params": {"query": "מתכון לשקשוקה"}, "tags": ["masc", "english-mix"]}
+{"id": "web-0002", "text": "תגגלי מי זכה באירוויזיון 2026", "tool": "web.search", "params": {"query": "מי זכה באירוויזיון 2026"}, "tags": ["fem", "slang", "digits"]}
+{"id": "web-0003", "text": "חפשו ברשת ביקורות על גלקסי S25", "tool": "web.search", "params": {"query": "ביקורות על גלקסי S25"}, "tags": ["plural", "english-mix"]}
+{"id": "web-0004", "text": "אני רוצה לחפש באינטרנט איך מנקים מזגן", "tool": "web.search", "params": {"query": "איך מנקים מזגן"}, "tags": ["indirect", "infinitive"]}
+{"id": "web-0005", "text": "תעשה סרץ' על שירים של עומר אדמ", "tool": "web.search", "tags": ["masc", "slang", "english-mix", "typo"]}

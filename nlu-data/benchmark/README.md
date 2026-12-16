@@ -25,8 +25,16 @@
 - `params` חלקי מותר: בודקים רק את מה שכתוב.
 - פורמט ערכים כמו בדוגמאות של החבילות: `datetime` כ-`YYYY-MM-DDTHH:MM` יחסית ל-`now`, `time` כ-`HH:MM`, `date` כ-`YYYY-MM-DD`,
   `duration` בשניות, `enum` לפי ה-`id`, וישויות (איש קשר, אפליקציה, מקום) כטקסט שנאמר.
-- `tags` מתוך רשימה סגורה (`masc`, `fem`, `plural`, `infinitive`, `asr`, `typo`, `relative-time`…), כדי ש-`ozer bench`
-  יוכל להראות בדיוק איזה סוג ניסוח נשבר.
+- `tags` מתוך רשימה סגורה, כדי ש-`ozer bench` יוכל להראות בדיוק איזה סוג ניסוח נשבר:
+
+  | קבוצה | תגים |
+  |---|---|
+  | פנייה | `masc`, `fem`, `plural`, `infinitive`, `first-person` ("בוא נ…", "אני רוצה ש…") |
+  | ניסוח | `short`, `indirect`, `polite`, `slang`, `filler`, `english-mix` |
+  | רעש | `asr` (שגיאת זיהוי דיבור), `typo` |
+  | מספרים וזמן | `digits`, `words-num`, `relative-time`, `absolute-time` |
+  | מחוץ לתחום | `out-of-scope`, `near-miss` (קרוב לכלי קיים אבל לא שלו) |
+  | מורכב | `sequence`, `automation`, `future` (צריך טריגר או תנאי שעוד לא קיימים: מדווח בנפרד ולא נספר ביעד) |
 
 ## הרצה
 

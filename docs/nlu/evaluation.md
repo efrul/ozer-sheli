@@ -22,7 +22,7 @@
 {"id": "rem-0007", "text": "תזכירי לי בעוד רבע שעה להוציא את העוגה", "tool": "reminders.create",
  "params": {"when": "2026-12-16T18:15", "text": "להוציא את העוגה"}, "tags": ["fem", "relative-time"], "now": "2026-12-16T18:00"}
 {"id": "neg-0003", "text": "מה דעתך על הבחירות", "tool": null, "tags": ["out-of-scope"]}
-{"id": "cmp-0002", "text": "כשאני מגיע הביתה תדליק וויפי", "plan": {"trigger": "location.arrive", "steps": ["wifi.set"]}}
+{"id": "cmp-0017", "text": "כשאני מגיעה לעבודה תזכירי לי להתקשר לרואה החשבון", "plan": {"kind": "automation", "trigger": "location.arrive", "conditions": [], "steps": ["reminders.create"]}, "tags": ["automation", "future", "fem"]}
 ```
 
 | קובץ | תוכן | יעד גודל ל-1.0 |
@@ -50,7 +50,7 @@
 | F1 משבצות | גבולות וערכים של משבצות | ≥ 90% |
 | התאמה מלאה | כלי וכל המשבצות נכונים | ≥ 85% |
 | דחייה נכונה | `oos` לא מבוצע | ≥ 95% |
-| תוכניות | מבנה התוכנית נכון ב-`compound` | ≥ 80% |
+| תוכניות | מבנה התוכנית נכון ב-`compound` (בלי שורות `future`, שמדווחות בנפרד) | ≥ 80% |
 | זמן | p50/p95 לבקשה | ≤ 30/80ms (כללים) |
 
 `ozer bench` מדפיס טבלה לפי תגית (`fem`, `relative-time`, `asr`…), כדי לראות בדיוק מה נשבר.
