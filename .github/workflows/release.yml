@@ -1,0 +1,378 @@
+# Release: a pushed tag v* (v0.1.0-alpha.2, v0.1.0) becomes a GitHub Release. Process: docs/dev/release.md.
+#
+#   version   checks the tag against VERSION and that it is on main (or release/*); versionCode via version.py
+#   ci        ci.yml on the tag
+#   apk-test  apk-test.yml on the tag: the debug APK on an emulator
+#   build     signed APK, packs, catalog.json, update.json, CLI and ozer-pack-author zips, notes, SHA256SUMS
+#   publish   the GitHub Release (pre-release for -alpha/-beta/-rc tags, else latest); a pre-release also refreshes
+#             the rolling release channel-beta, the beta update feed (docs/platform/updates.md §2)
+#
+# Contract with :android:app (also in tools/release/README.md):
+#   - Gradle properties ozer.signing.storeFile, ozer.signing.storePassword, ozer.signing.keyAlias and
+#     ozer.signing.keyPassword sign the release build type. Without them assembleRelease still builds.
+#   - -PversionSuffix=alpha.2 makes versionName the full version and versionCode follow docs/dev/release.md §1.
+#     The build job reads both back from the APK (aapt2) and fails on a versionCode mismatch.
+#   - The release APK is the only file in android/app/build/outputs/apk/release/.
+#
+# Secrets (tools/release/make-keys.sh creates the keys and prints the commands that set them):
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD: the app's release key.
+#     None of them: a pre-release is signed with a throwaway test key and its notes say so; a final release fails.
+#   OZER_PACK_SIGNING_KEY: base64 of the Ed25519 private key (PEM) for `ozer pack --sign-key`. Must match
+#     android/app/src/main/assets/keys/packs.pub. A final release with packs fails without it.
+# Keys are decoded to $RUNNER_TEMP only, passed to Gradle on the command line (masked in the log) and deleted at the end.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      suffix: ${{ steps.version.outputs.suffix }}
+      code: ${{ steps.version.outputs.versionCode }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+      previous: ${{ steps.version.outputs.previousTag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # all branches and tags
+          persist-credentials: false
+
+      - name: Check the tag against VERSION
+        id: version
+        run: git tag --list 'v*' | python3 tools/release/version.py "$GITHUB_REF_NAME" --tags-file - | tee -a "$GITHUB_OUTPUT"
+
+      - name: Check that the tag is on main or a release branch
+        run: |
+          if ! git branch --remotes --contains "$GITHUB_SHA" --format='%(refname:short)' | grep -E '^origin/(main|release/.+)$' > /dev/null; then
+            echo "::error::$GITHUB_REF_NAME is not on main or on a release/* branch (docs/dev/release.md §2)"
+            exit 1
+          fi
+
+  ci:
+    name: CI
+    needs: version
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+      pull-requests: read
+
+  apk-test:
+    name: APK test
+    needs: version
+    uses: ./.github/workflows/apk-test.yml
+    permissions:
+      contents: read
+
+  build:
+    name: Build and sign
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      SUFFIX: ${{ needs.version.outputs.suffix }}
+      VERSION_CODE: ${{ needs.version.outputs.code }}
+      PRERELEASE: ${{ needs.version.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-build
+        with:
+          android: true
+
+      - name: Signing keys
+        id: keys
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          PACK_KEY: ${{ secrets.OZER_PACK_SIGNING_KEY }}
+        run: |
+          umask 077
+          KEYS="$RUNNER_TEMP/keys"
+          echo "KEYS=$KEYS" >> "$GITHUB_ENV"
+          mkdir -p "$KEYS"
+
+          # The app's release key
+          count=0
+          for value in "$KEYSTORE_BASE64" "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD"; do
+            if [ -n "$value" ]; then count=$((count + 1)); fi
+          done
+          if [ "$count" -eq 4 ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYS/release.keystore"
+            if ! keytool -list -keystore "$KEYS/release.keystore" -storepass:env KEYSTORE_PASSWORD -alias "$KEY_ALIAS" > /dev/null; then
+              echo "::error::ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS do not open a key"
+              exit 1
+            fi
+            echo "mode=release" >> "$GITHUB_OUTPUT"
+          elif [ "$count" -gt 0 ]; then
+            echo "::error::Only $count of the 4 ANDROID_* signing secrets are set: set all of them, or none"
+            exit 1
+          elif [ "$PRERELEASE" = true ]; then
+            echo "::warning::No ANDROID_* signing secrets: this pre-release is signed with a throwaway test key (for testing only)"
+            echo "mode=debug" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::No ANDROID_* signing secrets: a final release must be signed with the release key (docs/dev/release.md §4)"
+            exit 1
+          fi
+
+          # The packs' key
+          shopt -s nullglob
+          packs=(skills/*/pack.yaml)
+          if [ -n "$PACK_KEY" ]; then
+            pem="$KEYS/packs.pem"
+            if [[ "$PACK_KEY" == -----BEGIN* ]]; then
+              printf '%s\n' "$PACK_KEY" > "$pem"
+            else
+              printf '%s' "$PACK_KEY" | base64 --decode > "$pem"
+            fi
+            if ! openssl pkey -in "$pem" -noout 2> /dev/null; then
+              echo "::error::OZER_PACK_SIGNING_KEY is not a private key: expected the base64 of a PEM file (tools/release/README.md)"
+              exit 1
+            fi
+            pub=android/app/src/main/assets/keys/packs.pub
+            if [ ! -f "$pub" ]; then
+              echo "::warning::$pub does not exist: the app cannot check the packs' signatures"
+            elif [ "$(openssl pkey -in "$pem" -pubout -outform DER | sha256sum)" != "$(openssl pkey -pubin -in "$pub" -outform DER | sha256sum)" ]; then
+              echo "::error::OZER_PACK_SIGNING_KEY does not match $pub: the app would reject the packs"
+              exit 1
+            fi
+            echo "pack-key=$pem" >> "$GITHUB_OUTPUT"
+          elif [ ${#packs[@]} -gt 0 ]; then
+            if [ "$PRERELEASE" != true ]; then
+              echo "::error::No OZER_PACK_SIGNING_KEY: the packs of a final release must be signed (docs/dev/release.md §4)"
+              exit 1
+            fi
+            echo "::warning::No OZER_PACK_SIGNING_KEY: the packs of this pre-release are not signed"
+            echo "unsigned-packs=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build the APK and the CLI
+        env:
+          MODE: ${{ steps.keys.outputs.mode }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          # No configuration cache: it would store the signing properties on disk.
+          args=(--no-configuration-cache :android:app:assembleRelease :tools:cli:distZip :tools:cli:installDist)
+          if [ -n "$SUFFIX" ]; then args+=("-PversionSuffix=$SUFFIX"); fi
+          if [ "$MODE" = release ]; then
+            args+=(
+              "-Pozer.signing.storeFile=$KEYS/release.keystore"
+              "-Pozer.signing.storePassword=$KEYSTORE_PASSWORD"
+              "-Pozer.signing.keyAlias=$KEY_ALIAS"
+              "-Pozer.signing.keyPassword=$KEY_PASSWORD"
+            )
+          fi
+          ./gradlew "${args[@]}"
+
+      - name: Sign and check the APK
+        id: apk
+        env:
+          MODE: ${{ steps.keys.outputs.mode }}
+        run: |
+          shopt -s nullglob
+          apks=(android/app/build/outputs/apk/release/*.apk)
+          if [ ${#apks[@]} -ne 1 ]; then
+            echo "::error::Expected one release APK, found ${#apks[@]}: ${apks[*]}"
+            exit 1
+          fi
+          mkdir -p dist build/release
+          apk="dist/ozer-sheli-$VERSION.apk"
+          if [ "$MODE" = debug ] && ! apksigner verify "${apks[0]}" > /dev/null 2>&1; then
+            # A key made for this build only. A release signed with the real key cannot update an APK signed with it.
+            keytool -genkeypair -noprompt -keystore "$KEYS/test.keystore" -storetype PKCS12 \
+              -storepass android -keypass android -alias test -keyalg RSA -keysize 2048 -validity 365 \
+              -dname "CN=Ozer Sheli test build, O=Ozer Sheli"
+            zipalign -f -P 16 4 "${apks[0]}" "$RUNNER_TEMP/aligned.apk"
+            apksigner sign --ks "$KEYS/test.keystore" --ks-pass pass:android --ks-key-alias test \
+              --v4-signing-enabled false --out "$apk" "$RUNNER_TEMP/aligned.apk"
+          else
+            cp "${apks[0]}" "$apk"
+          fi
+
+          if ! apksigner verify --print-certs "$apk" > build/release/apksigner.txt; then
+            cat build/release/apksigner.txt
+            echo "::error::The APK is not signed. Does :android:app sign release builds with the ozer.signing.* properties?"
+            exit 1
+          fi
+          signer=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' build/release/apksigner.txt)
+
+          badging=$(aapt2 dump badging "$apk")
+          code=$(sed -n "s/^package: .* versionCode='\([0-9]*\)'.*/\1/p" <<< "$badging")
+          name=$(sed -n "s/^package: .* versionName='\([^']*\)'.*/\1/p" <<< "$badging")
+          min_sdk=$(sed -n "s/^minSdkVersion:'\([0-9]*\)'.*/\1/p; s/^sdkVersion:'\([0-9]*\)'.*/\1/p" <<< "$badging" | head -n 1)
+          echo "versionCode=$code versionName=$name minSdk=$min_sdk signer=$signer"
+          if [ "$code" != "$VERSION_CODE" ]; then
+            echo "::error::The APK's versionCode is $code, expected $VERSION_CODE for $VERSION. Does :android:app apply -PversionSuffix?"
+            exit 1
+          fi
+          if [ "$name" != "$VERSION" ]; then
+            echo "::warning::The APK's versionName is '$name', expected '$VERSION'"
+          fi
+          if [ -z "$signer" ] || [ -z "$min_sdk" ]; then
+            echo "::error::Could not read the signer or minSdkVersion of the APK"
+            exit 1
+          fi
+          echo "signer=$signer" >> "$GITHUB_OUTPUT"
+          echo "min-sdk=$min_sdk" >> "$GITHUB_OUTPUT"
+
+      - name: CLI distribution
+        run: |
+          shopt -s nullglob
+          zips=(tools/cli/build/distributions/*.zip)
+          if [ ${#zips[@]} -ne 1 ]; then
+            echo "::error::Expected one CLI zip, found ${#zips[@]}: ${zips[*]}"
+            exit 1
+          fi
+          cp "${zips[0]}" "dist/ozer-cli-$VERSION.zip"
+
+      - name: Skill packs
+        env:
+          PACK_KEY: ${{ steps.keys.outputs.pack-key }}
+        run: |
+          shopt -s nullglob
+          mkdir -p dist/packs
+          packs=(skills/*/pack.yaml)
+          if [ ${#packs[@]} -eq 0 ]; then
+            echo "::warning::No skill packs under skills/: catalog.json lists none"
+          fi
+          sign=()
+          if [ -n "$PACK_KEY" ]; then sign=(--sign-key "$PACK_KEY"); fi
+          for pack in "${packs[@]}"; do
+            tools/cli/build/install/ozer/bin/ozer pack "$(dirname "$pack")" -o dist/packs/ "${sign[@]}"
+          done
+          ls -l dist/packs
+
+      - name: The ozer-pack-author skill
+        run: |
+          if [ -d .claude/skills/ozer-pack-author ]; then
+            (cd .claude/skills && zip -q -r -X "$GITHUB_WORKSPACE/dist/ozer-pack-author-$VERSION.zip" ozer-pack-author)
+          else
+            echo "::warning::.claude/skills/ozer-pack-author/ does not exist: no ozer-pack-author zip in this release"
+          fi
+
+      - name: catalog.json and update.json
+        env:
+          SIGNER: ${{ steps.apk.outputs.signer }}
+          MIN_SDK: ${{ steps.apk.outputs.min-sdk }}
+        run: |
+          python3 tools/release/make_update_json.py \
+            --version "$VERSION" --version-code "$VERSION_CODE" --tag "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --apk "dist/ozer-sheli-$VERSION.apk" --signer "$SIGNER" --min-sdk "$MIN_SDK" \
+            --packs-dir dist/packs --out-dir dist
+          cat dist/update.json
+
+      - name: Release notes
+        env:
+          MODE: ${{ steps.keys.outputs.mode }}
+          UNSIGNED_PACKS: ${{ steps.keys.outputs.unsigned-packs }}
+        run: |
+          args=("$VERSION")
+          # A final release needs its CHANGELOG.md section (docs/dev/release.md §3); a pre-release may go without.
+          if [ "$PRERELEASE" = true ]; then args+=(--allow-missing); fi
+          section=$(python3 tools/release/changelog_section.py "${args[@]}")
+          {
+            if [ "$MODE" = debug ]; then
+              echo '> **אזהרה: לבדיקה בלבד.** ה-APK חתום במפתח בדיקה זמני, ולא במפתח השחרור. אי אפשר להתקין עליו גרסה רשמית כעדכון: קודם מסירים אותו.'
+              echo
+            fi
+            if [ "$UNSIGNED_PACKS" = true ]; then
+              echo '> **אזהרה:** חבילות הכישורים בגרסה הזאת לא חתומות.'
+              echo
+            fi
+            echo "## מה חדש בגרסה $VERSION"
+            echo
+            if [ -n "$section" ]; then echo "$section"; else echo "אין לגרסה הזאת סעיף ב-CHANGELOG.md."; fi
+          } > build/release/notes.md
+          cat build/release/notes.md
+
+      - name: SHA256SUMS
+        working-directory: dist
+        run: |
+          shopt -s nullglob
+          for file in *.apk *.zip catalog.json update.json packs/*.ozpack; do
+            (cd "$(dirname "$file")" && sha256sum "$(basename "$file")")
+          done > SHA256SUMS
+          cat SHA256SUMS
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-dist
+          path: |
+            dist/
+            build/release/notes.md
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Delete the keys
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys" "$RUNNER_TEMP/aligned.apk"
+
+  publish:
+    name: Publish
+    needs: [version, ci, apk-test, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write # create the release and upload its assets
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+      PRERELEASE: ${{ needs.version.outputs.prerelease }}
+      PREVIOUS_TAG: ${{ needs.version.outputs.previous }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-dist
+
+      - name: Create the release
+        run: |
+          shopt -s nullglob
+          # Release assets are flat: the packs' URLs in catalog.json point next to the APK.
+          assets=(dist/*.apk dist/*.zip dist/catalog.json dist/update.json dist/packs/*.ozpack dist/SHA256SUMS)
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            # A re-run after a failure further down: replace the assets, keep the notes.
+            echo "::notice::The release $TAG exists: uploading its assets again"
+            gh release upload "$TAG" "${assets[@]}" --clobber
+            exit 0
+          fi
+          # The notes: the warnings and the CHANGELOG.md section, then GitHub's notes from PR labels (.github/release.yml).
+          args=(--verify-tag --title "$TAG" --notes-file build/release/notes.md --generate-notes)
+          if [ -n "$PREVIOUS_TAG" ]; then args+=(--notes-start-tag "$PREVIOUS_TAG"); fi
+          if [ "$PRERELEASE" = true ]; then args+=(--prerelease --latest=false); else args+=(--latest); fi
+          gh release create "$TAG" "${args[@]}" "${assets[@]}"
+
+      - name: Update the beta channel
+        if: needs.version.outputs.prerelease == 'true'
+        run: |
+          # The beta feed is .../releases/download/channel-beta/update.json (docs/platform/updates.md §2).
+          notes="ערוץ הבטא: הקובץ update.json כאן מצביע על ה-pre-release האחרון, [$TAG](https://github.com/$GH_REPO/releases/tag/$TAG)."
+          if ! gh release view channel-beta > /dev/null 2>&1; then
+            gh release create channel-beta --prerelease --latest=false --target "$GITHUB_SHA" \
+              --title "ערוץ בטא" --notes "$notes"
+          fi
+          gh release upload channel-beta dist/update.json --clobber
+          gh release edit channel-beta --notes "$notes"

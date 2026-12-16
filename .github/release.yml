@@ -1,0 +1,16 @@
+# Categories of GitHub's generated release notes, by PR label (docs/dev/github.md §3). release.yml puts the version's
+# CHANGELOG.md section above them (docs/dev/release.md §3). A PR goes to the first category that matches.
+changelog:
+  categories:
+    - title: שינויים שוברים
+      labels: [breaking]
+    - title: יכולות חדשות
+      labels: ["type:feat"]
+    - title: תיקונים
+      labels: ["type:fix"]
+    - title: תיעוד
+      labels: ["type:docs"]
+    - title: תחזוקה, בדיקות ושינויי מבנה
+      labels: ["type:chore", "type:refactor", "type:test"]
+    - title: שונות
+      labels: ["*"]

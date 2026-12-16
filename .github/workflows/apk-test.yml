@@ -1,0 +1,135 @@
+# Real-device test: builds the debug APK and runs it on an Android emulator with APK-Runner's reusable workflow
+# (https://github.com/nochem-fm/APK-Runner-tool): install, launch, explore, screenshots and a screen recording.
+# Runs by hand (Actions > APK test > Run workflow), on a PR with the label run:emulator (and on every push to it while
+# the label is on), and from release.yml before publishing. Docs: docs/dev/testing.md §4.
+#
+# Where the results are:
+#   - The run's summary page: the emulator's report (pass / fail / warn per check).
+#   - Artifact "apkrun-emulator": report.json, the screenshots (screens/*.png), logcat and video.mp4 (a real screen
+#     recording). Artifacts are kept for 14 days.
+#   - The job log of "Emulator", step "Screenshots in the log": the same screenshots as base64 lines, for readers that
+#     cannot download artifacts (e.g. an AI session): python3 apk-runner/py/log_screens.py fetch OWNER/REPO RUN_ID DIR
+#     in a checkout of APK-Runner-tool writes them back as PNG files.
+#   - Artifact "apk-under-test": the APK that was tested.
+name: APK test
+
+on:
+  workflow_dispatch:
+    inputs:
+      emulator-api:
+        description: Android API level of the emulator
+        type: choice
+        options: ["36", "34", "30"]
+        default: "36"
+      backend:
+        description: emulator (a real Android), robolectric (JVM, fast), both, or auto (Robolectric, then the emulator when needed)
+        type: choice
+        options: [emulator, both, auto, robolectric]
+        default: emulator
+      scenarios:
+        description: Optional scenario JSON file in this repository
+        type: string
+        default: ""
+      video:
+        description: Record the emulator's screen
+        type: boolean
+        default: true
+      animations:
+        description: Keep the emulator's animations on (real transitions in the video, slower taps)
+        type: boolean
+        default: false
+  pull_request:
+    types: [opened, labeled, synchronize, reopened]
+  workflow_call:
+    inputs:
+      emulator-api:
+        description: Android API level of the emulator; empty = the repository variable APK_TEST_EMULATOR_API, else 36
+        type: string
+        default: ""
+      backend:
+        type: string
+        default: emulator
+      scenarios:
+        type: string
+        default: ""
+      video:
+        type: boolean
+        default: true
+      animations:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  # One run per PR; a new push cancels the old run. Adding any other label gets a group of its own, so it never
+  # cancels a running test (that run's jobs are skipped anyway).
+  group: >-
+    apk-test-${{ github.event.pull_request.number || github.ref }}${{
+    github.event.action == 'labeled' && github.event.label.name != 'run:emulator' && format('-{0}', github.run_id) || '' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build the debug APK
+    # On PRs: only when run:emulator was just added, or is already on the PR for a new push.
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.action == 'labeled' && github.event.label.name == 'run:emulator') ||
+      (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'run:emulator'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-build
+        with:
+          android: true
+
+      - run: ./gradlew :android:app:assembleDebug
+
+      - name: Collect the APK
+        run: |
+          shopt -s nullglob
+          apks=(android/app/build/outputs/apk/debug/*.apk)
+          if [ ${#apks[@]} -ne 1 ]; then
+            echo "::error::Expected one debug APK, found ${#apks[@]}: ${apks[*]}"
+            exit 1
+          fi
+          mkdir -p build/apk-test
+          cp "${apks[0]}" build/apk-test/app-debug.apk
+
+      # Its own artifact name, so it does not clash with ci.yml's app-debug when release.yml runs both.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apk-under-test
+          path: build/apk-test/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  emulator:
+    name: Emulator
+    needs: build
+    permissions:
+      contents: read
+    # Pinned to a branch because that is how APK-Runner is published; pin a commit SHA for a reproducible run.
+    uses: nochem-fm/APK-Runner-tool/.github/workflows/apk-test.yml@main
+    with:
+      apk-artifact: apk-under-test
+      apk: app-debug.apk # its path inside the artifact
+      backend: ${{ inputs.backend || 'emulator' }}
+      scenarios: ${{ inputs.scenarios || '' }}
+      locale: he-IL
+      # APK-Runner documents API 30 and 34. If 36 does not boot there, set the repository variable
+      # APK_TEST_EMULATOR_API (e.g. 34) for PRs and releases, or choose another level when running by hand.
+      emulator-api: ${{ fromJSON(inputs.emulator-api || vars.APK_TEST_EMULATOR_API || '36') }}
+      # PR events have no inputs: video on, animations off.
+      video: ${{ inputs.video == null || inputs.video }}
+      animations: ${{ inputs.animations == true }}
