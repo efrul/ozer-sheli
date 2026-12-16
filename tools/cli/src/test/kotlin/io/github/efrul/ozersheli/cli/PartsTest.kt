@@ -53,7 +53,7 @@ class PartsTest {
 
     @Test
     fun `the global lexicon is read from its files`() {
-        val lexicon = LexiconFiles.load(Fixtures.repo(dir).resolve("nlu-data/he"))
+        val lexicon = NluWiring.DEFAULT.lexicons(Fixtures.repo(dir).resolve("nlu-data/he"))
         assertEquals(
             VerbForms(listOf("תחשב", "תחשבי", "תחשבו"), listOf("חשב", "חשבי", "חשבו"), listOf("לחשב")),
             lexicon.verbs["compute"],
@@ -66,11 +66,12 @@ class PartsTest {
         assertEquals(listOf("כל פעם ש"), lexicon.repeatMarkers)
         assertEquals(mapOf("כח" to 0.3, "ו" to 0.25), lexicon.confusions)
 
-        val lists = LexiconFiles.parse("lists:\n  color:\n    - id: red\n      he: [אדום, אדומה]\n    - blue\n")
+        val colors = "lists:\n  color:\n    - id: red\n      he: [אדום, אדומה]\n    - blue\n"
+        val lists = NluWiring.DEFAULT.packLexicons(colors)
         assertEquals(listOf("red", "blue"), lists.lists.getValue("color").map { it.id })
         val bad = dir.resolve("bad").also { it.toFile().mkdirs() }
         bad.resolve("verbs.yaml").writeText("verbs:\n  x: [a, b]\n")
-        val error = assertThrows(IllegalArgumentException::class.java) { LexiconFiles.load(bad) }
+        val error = assertThrows(IllegalArgumentException::class.java) { NluWiring.DEFAULT.lexicons(bad) }
         assertTrue(error.message!!.contains("verbs.yaml: verb 'x' must have fut/imp/inf lists"), error.message)
     }
 
