@@ -5,6 +5,9 @@ import io.github.efrul.ozersheli.nlu.IntentSpec
 import io.github.efrul.ozersheli.nlu.Lexicon
 import io.github.efrul.ozersheli.nlu.NluConfig
 import io.github.efrul.ozersheli.nlu.Recognizer
+import io.github.efrul.ozersheli.nlu.RuleRecognizer
+import io.github.efrul.ozersheli.nlu.lexicon.LexiconYaml
+import io.github.efrul.ozersheli.nlu.slots.HebrewNumbers
 import io.github.efrul.ozersheli.skills.LexiconParser
 import io.github.efrul.ozersheli.skills.MinimalLexiconParser
 import java.nio.file.Path
@@ -23,14 +26,9 @@ fun interface RecognizerFactory {
 class RecognizerUnavailableException(message: String) : Exception(message)
 
 /**
- * The parts of the CLI that come from core:nlu, kept in one place so that wiring in the rules engine changes only
- * [DEFAULT]:
- *
- * ```kotlin
- * recognizers = RecognizerFactory { intents, lexicon, config -> RuleRecognizer(intents, lexicon, config) },
- * lexicons = { dir -> LexiconYaml.loadDir(dir) },
- * numbers = HebrewNumbers::parse,
- * ```
+ * The parts of the CLI that come from core:nlu, kept in one place. [DEFAULT] uses the stage-1 rules engine
+ * ([RuleRecognizer]), core:nlu's lexicon reader for both the global and the pack lexicons, and its number parser;
+ * tests can pass another wiring.
  *
  * @property recognizers builds the recognizer (`test`, `run`, `bench`).
  * @property lexicons reads the global lexicon directory (`nlu-data/he`).
@@ -51,9 +49,12 @@ class NluWiring(
                 "validate and pack work without it; test, run and bench need it " +
                 "(tools/cli/src/main/kotlin/io/github/efrul/ozersheli/cli/Wiring.kt)."
 
-        /** What the `ozer` command uses. */
+        /** What the `ozer` command uses: the stage-1 rules engine. Invalid templates throw (`validate` reports them). */
         val DEFAULT: NluWiring = NluWiring(
-            recognizers = RecognizerFactory { _, _, _ -> throw RecognizerUnavailableException(NOT_WIRED) },
+            recognizers = RecognizerFactory { intents, lexicon, config -> RuleRecognizer(intents, lexicon, config) },
+            lexicons = { dir -> LexiconYaml.loadDir(dir) },
+            packLexicons = LexiconYaml::parse,
+            numbers = HebrewNumbers::parse,
         )
     }
 }
