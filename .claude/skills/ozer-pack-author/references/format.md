@@ -206,6 +206,18 @@ run:
       if: "c.found"                     # condition expression (plan-ir)
 ```
 
+`if` is a small safe expression over earlier steps' results and the tool's params: `c.found`, `!c.found` or
+`not(c.found)`, `c.percent < 20`, `destination.saved && now.hour >= 22`, `c.kind in ["mobile", "home"]`. Operators:
+`== != < <= > >= && || !`, `not()`, `in [..]`, quoted strings, numbers, `true`/`false`. A step whose `if` is false
+is skipped. For an if/else, give two steps opposite conditions:
+
+```yaml
+    - call: moovit.route_to_coordinates   # needs coordinates: saved places only
+      if: "destination.saved"
+    - call: moovit.route_in_maps          # anything else, by name
+      if: "!destination.saved"
+```
+
 ## 8. `confirm`, `say`, placeholders and filters
 
 | `confirm` | Behavior |
