@@ -5,8 +5,10 @@
  *   node screenshots.cjs                      # default theme set → ../screenshots/<theme>/<frame>.png
  *   node screenshots.cjs --themes=calm-light  # some themes only
  *   node screenshots.cjs --only=home,list     # some frames only
- *   node screenshots.cjs --audit              # contrast audit of all 6 presets × light/dark, no images
- *   node screenshots.cjs --raw                # keep the unquantized PNGs (no palette compression)
+ *   node screenshots.cjs --audit              # rendered-text contrast audit, every preset × mode
+ *                                             # (11 combinations: OLED is dark-only), no images
+ *   node screenshots.cjs --keep               # also keep the unquantized originals in ../screenshots/_tmp
+ *                                             # (git-ignored; --raw is an alias)
  *
  * Needs Playwright (require('playwright'); installed globally here) and sharp (devDependency) for
  * palette PNGs (libimagequant), which keeps the whole set within the size budget.
