@@ -203,14 +203,22 @@ private fun ReviewFact(title: String, body: String) {
     }
 }
 
-/** Signature status, always shown: a clear warning when the app cannot vouch for the pack. */
+/**
+ * Signature status, always shown: a clear warning when the app cannot vouch for the pack, in the error container when
+ * the pack will not be installed at all.
+ */
 @Composable
 fun SignatureNotice(candidate: PackCandidate, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    val (container, content) = when {
-        !candidate.installable -> colors.errorContainer to colors.onErrorContainer
-        candidate.status == SignatureStatus.VERIFIED -> colors.primaryContainer to colors.onPrimaryContainer
-        else -> colors.tertiaryContainer to colors.onTertiaryContainer
+    val (container, content, iconTint) = when {
+        !candidate.installable -> Triple(colors.errorContainer, colors.onErrorContainer, colors.onErrorContainer)
+
+        candidate.status == SignatureStatus.VERIFIED ->
+            Triple(colors.primaryContainer, colors.onPrimaryContainer, colors.onPrimaryContainer)
+
+        // Not tertiary: its hue changes with the preset, and in some (Expressive) it is green, which reads as "safe".
+        // The caution is the error color on the icon, over a neutral surface.
+        else -> Triple(colors.surfaceContainerHighest, colors.onSurface, colors.error)
     }
     val notice = if (candidate.claimsReservedId) {
         SignatureText(OzerIcons.Report, R.string.pack_sig_reserved, R.string.pack_sig_reserved_body)
@@ -228,7 +236,7 @@ fun SignatureNotice(candidate: PackCandidate, modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Top,
         ) {
-            Icon(painterResource(notice.icon), contentDescription = null, modifier = Modifier.size(24.dp))
+            Icon(painterResource(notice.icon), contentDescription = null, Modifier.size(24.dp), tint = iconTint)
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(stringResource(notice.title), style = MaterialTheme.typography.titleSmall)
                 Text(stringResource(notice.body), style = MaterialTheme.typography.bodyMedium)

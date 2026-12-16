@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.designsystem.theme.StylePreset
+import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.packs.PackReader
 import io.github.efrul.ozersheli.packs.PackVerifier
 import io.github.efrul.ozersheli.ui.settings.PackImportUi
@@ -41,8 +43,22 @@ class PackReviewScreenshotTest {
 
     @Test
     fun packReview() {
+        review()
+        // The tools are listed with a plain comma, as the review's other lists are: "،" is the Arabic comma.
+        compose.onNodeWithText("טיימר לבישול, המרת כמויות, חסר במטבח").assertExists()
+        captureScreen("pack_review")
+    }
+
+    /** Dark, in another preset: the caution must read as one whatever the preset's hues. */
+    @Test
+    fun packReviewDark() {
+        review(StylePresets.Calm, dark = true)
+        captureScreen("pack_review_dark")
+    }
+
+    private fun review(preset: StylePreset = StylePresets.Expressive, dark: Boolean = false) {
         val candidate = PackReader(PackVerifier(null)).read(manifest)
-        compose.setThemed {
+        compose.setThemed(preset, dark) {
             SettingsScreen(
                 state = SettingsUiState(isDefaultAssistant = true, micGranted = true, version = "0.1.0"),
                 actions = SettingsActions(),
@@ -50,8 +66,5 @@ class PackReviewScreenshotTest {
                 packImport = PackImportUi.Review(candidate, replaces = null),
             )
         }
-        // The tools are listed with a plain comma, as the review's other lists are: "،" is the Arabic comma.
-        compose.onNodeWithText("טיימר לבישול, המרת כמויות, חסר במטבח").assertExists()
-        captureScreen("pack_review")
     }
 }
