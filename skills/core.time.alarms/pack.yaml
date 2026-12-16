@@ -3,7 +3,7 @@ id: core.time.alarms
 version: 0.1.0
 engine: ">=0.1.0"
 name: { he: "שעונים מעוררים וטיימרים", en: "Alarms & timers" }
-description: { he: "כיוון שעון מעורר וטיימר באפליקציית השעון, ומעבר לרשימת השעונים." }
+description: { he: "כיוון וביטול של שעון מעורר וכיוון טיימר באפליקציית השעון, ומעבר לרשימת השעונים." }
 category: time/alarms
 tags: [alarm, timer]
 author: ozer-sheli
@@ -74,6 +74,98 @@ tools:
       - "תזכיר לי מחר בשבע להתקשר לאמא"
       - "מה השעה"
       - "תראה לי את השעונים"
+      - "תבטל את השעון של שבע"
+      - "לא צריך להעיר אותי מחר בשש"
+
+  - id: alarm.dismiss
+    kind: action
+    name: { he: "ביטול השעון המעורר הקרוב" }
+    description:
+      he: "מבטל באפליקציית השעון את השעון המעורר הקרוב, או את זה שמצלצל עכשיו. שעון שחוזר מדלג רק על הפעם הקרובה. עם שעה, זה ביטול שעון לפי שעה."
+    tags: [wake]
+    params: {}
+    run:
+      intent:
+        action: android.intent.action.DISMISS_ALARM
+        extras:
+          android.intent.extra.alarm.SEARCH_MODE: "android.next"
+        flags: [NEW_TASK]
+    confirm: ambiguous
+    say:
+      he: "ביטלתי את השעון המעורר הקרוב."
+      he.fail: "לא הצלחתי לבטל את השעון. אפשר לבטל אותו באפליקציית השעון."
+    sentences:
+      he:
+        - "(~cancel|~turn_off|~stop|~delete) [את] <alarm_word> [הבא|הקרוב|שלי] [של|ל] [מחר|הבוקר]"
+        - "(אין צורך|לא צריך) [ב]<alarm_word> [מחר|הבוקר]"
+        - "(אין צורך|לא צריך) [ל]~wake [אותי|אותנו] [מחר|הבוקר]"
+    examples:
+      - "תבטל את השעון המעורר"
+      - "תכבי את השעון המעורר"
+      - "תבטלי את ההשכמה של מחר"
+      - "בטל את האלרם"
+      - "תכבה את השעון"
+      - "תפסיק את השעון המעורר"
+      - "לא צריך להעיר אותי מחר"
+      - "אין צורך בשעון מעורר מחר"
+      - "תבטלו את השעון המעורר הבא"
+      - "תמחק את ההשכמה"
+      - "אפשר לבטל את השעון המעורר שלי"
+    negatives:
+      - "תכוון שעון לשבע"
+      - "תבטל את התזכורת"
+      - "תראה לי את השעונים"
+      - "תבטל את השעון של שבע"
+
+  - id: alarm.dismiss_at
+    kind: action
+    name: { he: "ביטול שעון מעורר לפי שעה" }
+    description:
+      he: "מבטל באפליקציית השעון את השעון המעורר של שעה מסוימת. כשיש שעון גם בבוקר וגם בערב באותה שעה, אפליקציית השעון שואלת איזה. בלי שעה, זה ביטול השעון הקרוב."
+    tags: [wake]
+    params:
+      time:
+        type: time
+        required: true
+        prefer: morning
+        ask: { he: "של איזו שעה?" }
+    run:
+      intent:
+        action: android.intent.action.DISMISS_ALARM
+        extras:
+          android.intent.extra.alarm.SEARCH_MODE: "android.time"
+          android.intent.extra.alarm.HOUR: { int: "{time.hour}" }
+          android.intent.extra.alarm.MINUTES: { int: "{time.minute}" }
+        flags: [NEW_TASK]
+    confirm: ambiguous
+    say:
+      he: "ביטלתי את השעון המעורר של {time}"
+      he.fail: "לא הצלחתי לבטל את השעון. אפשר לבטל אותו באפליקציית השעון."
+    sentences:
+      he:
+        - "(~cancel|~turn_off|~stop|~delete) [את] <alarm_word> [של|ל] [מחר|הבוקר] [ב|ל]{time}"
+        - "(אין צורך|לא צריך) [ב]<alarm_word> [של] [מחר] [ב]{time}"
+        - "(אין צורך|לא צריך) [ל]~wake [אותי|אותנו] [מחר] [ב]{time}"
+    examples:
+      - text: "תבטל את השעון של שבע"
+        params: { time: "07:00" }
+      - text: "תבטלי את השעון המעורר של מחר בשש"
+        params: { time: "06:00" }
+      - text: "תכבה את ההשכמה של שש וחצי"
+        params: { time: "06:30" }
+      - text: "לא צריך להעיר אותי מחר בשבע"
+        params: { time: "07:00" }
+      - "בטל את השעון לשמונה"
+      - "תמחק את האלרם של חמש"
+      - "תבטלו את השעון המעורר ב-6:40"
+      - "תבטל בבקשה את השעון של רבע לשבע"
+      - "אין צורך בשעון של שש"
+      - "תבטלי את השעון של עשרים לשבע"
+    negatives:
+      - "תכוון שעון לשבע"
+      - "תבטל את השעון המעורר"
+      - "תבטל את התזכורת של שבע"
+      - "תעיר אותי מחר בשבע"
 
   - id: timer.set
     kind: action

@@ -7,6 +7,8 @@
 ### נוסף
 
 - `alarm.set`: כיוון שעון מעורר.
+- `alarm.dismiss`: ביטול השעון המעורר הקרוב.
+- `alarm.dismiss_at`: ביטול שעון מעורר לפי שעה.
 - `timer.set`: טיימר.
 - `alarms.show`: השעונים שלי.
 - `timers.show`: הטיימרים.
