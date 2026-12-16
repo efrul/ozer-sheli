@@ -40,6 +40,11 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | `notes.create`, `notes.append`, `notes.search`, `notes.open`, `notes.delete` | 0.1 |
 | `reminders.create`, `reminders.list`, `reminders.complete`, `reminders.snooze`, `reminder.notify` | 0.1 |
 
+`reminders.create` מקבל `text` ו-`when` (תאריך ושעה, או `HH:mm` לפעם הבאה של השעה). תזכורת חוזרת: `days` (ימים 1–7,
+ראשון = 1, כמו בפרמטר `weekdays`) או `repeat` (`daily`, `weekdays`, `weekly`, `monthly`). עם `days`, כל השבוע היא תזכורת
+יומית, ראשון עד חמישי תזכורת של ימי חול, וכל קבוצה אחרת היא תזכורת שבועית לכל יום, שמתחילה ביום הקרוב שלו. ביטול
+(`assistant.undo`) מוחק את כולן.
+
 `reminders.complete` ו-`reminders.snooze` מקבלים `id` או `text` (חלק מהתזכורת). בלי אף אחד מהם הם פועלים על התזכורת
 הקרובה. תזכורת חוזרת שמסמנים עוברת לפעם הבאה שלה.
 

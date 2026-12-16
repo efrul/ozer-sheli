@@ -9,6 +9,8 @@ import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.reminders.ReminderScheduler
+import io.github.efrul.ozersheli.skills.ParamValues
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -48,9 +50,10 @@ private fun repeatOf(value: String?): ReminderRepeat? = when (value?.trim()?.low
 }
 
 /**
- * `reminders.create`: `text`, `when` (ISO-8601 date-time, `HH:mm`, or epoch millis), optional `repeat`
- * (`none`, `daily`, `weekdays`, `weekly`, `monthly`) → `id`, `text`, `epochMillis`, `time`, `date`. Fails for a
- * time more than a minute in the past. Undo deletes the reminder and its alarm.
+ * `reminders.create`: `text`, `when` (ISO-8601 date-time, `HH:mm`, or epoch millis), and how it repeats: `repeat`
+ * (`none`, `daily`, `weekdays`, `weekly`, `monthly`) or `days` (weekday numbers 1–7, Sunday = 1, as a `weekdays`
+ * param holds them) → `id`, `text`, `epochMillis`, `time`, `date` of the first reminder ([reminderSchedule]). Fails for
+ * a time more than a minute in the past. Undo deletes the reminders and their alarms.
  */
 class RemindersCreate(
     private val reminders: RemindersRepository,
@@ -65,22 +68,77 @@ class RemindersCreate(
         val at = Args.instant(args, "when", context.now, zone) ?: return BuiltinResult.fail("missing or bad time")
         val now = context.now.atZone(zone).toInstant()
         if (at.isBefore(now.minusSeconds(60))) return BuiltinResult.fail("time is in the past")
-        val repeat = repeatOf(Args.string(args, "repeat")) ?: return BuiltinResult.fail("bad repeat")
+        val schedule = reminderSchedule(args, LocalDateTime.ofInstant(at, zone))
+            ?: return BuiltinResult.fail("bad repeat or days")
         if (context.dryRun) {
-            val preview = Reminder(text = text, triggerAt = at.toEpochMilli(), repeat = repeat, createdAt = 0)
+            val (first, repeat) = schedule.first()
+            val preview = Reminder(text = text, triggerAt = first.millis(zone), repeat = repeat, createdAt = 0)
             return BuiltinResult(data = preview.toData(zone))
         }
-        val reminder = reminders.create(text, at, repeat)
-        alarms.schedule(reminder)
+        val created = schedule.map { (first, repeat) ->
+            reminders.create(text, Instant.ofEpochMilli(first.millis(zone)), repeat).also { alarms.schedule(it) }
+        }
         return BuiltinResult(
-            data = reminder.toData(zone),
+            data = created.first().toData(zone),
             undo = {
-                alarms.cancel(reminder.id)
-                reminders.delete(reminder.id)
+                for (reminder in created) {
+                    alarms.cancel(reminder.id)
+                    reminders.delete(reminder.id)
+                }
             },
         )
     }
 }
+
+/**
+ * The reminders that [args] ask for, from [at] (the first time asked): when each first rings and how it repeats,
+ * soonest first; null when `repeat` or `days` does not read. With `days`, all seven repeat daily, Sunday to Thursday
+ * repeat on weekdays (the Israeli work week), and any other set makes one weekly reminder per day. Each starts on its
+ * first day at or after [at].
+ */
+internal fun reminderSchedule(args: Map<String, Any?>, at: LocalDateTime): List<Pair<LocalDateTime, ReminderRepeat>>? {
+    val days = weekdays(args["days"]) ?: return null
+    if (days.isEmpty()) {
+        val repeat = repeatOf(Args.string(args, "repeat")) ?: return null
+        val first = if (repeat == ReminderRepeat.WEEKDAYS) nextOn(at, WORK_WEEK) else at
+        return listOf(first to repeat)
+    }
+    return when {
+        days.size == 7 -> listOf(at to ReminderRepeat.DAILY)
+        days == WORK_WEEK -> listOf(nextOn(at, WORK_WEEK) to ReminderRepeat.WEEKDAYS)
+        else -> days.map { nextOn(at, setOf(it)) to ReminderRepeat.WEEKLY }.sortedBy { it.first }
+    }
+}
+
+private val WORK_WEEK = setOf(
+    DayOfWeek.SUNDAY,
+    DayOfWeek.MONDAY,
+    DayOfWeek.TUESDAY,
+    DayOfWeek.WEDNESDAY,
+    DayOfWeek.THURSDAY,
+)
+
+/** Weekday numbers 1–7 (Sunday = 1), as a list or a comma-separated text: empty for none, null when one is bad. */
+private fun weekdays(value: Any?): Set<DayOfWeek>? {
+    val items = when (value) {
+        null -> return emptySet()
+        is Collection<*> -> value.toList()
+        else -> value.toString().split(',', ' ').filter { it.isNotBlank() }
+    }
+    return items.map { item ->
+        val number = (item as? Number)?.toInt() ?: item.toString().trim().toIntOrNull() ?: return null
+        if (number !in 1..7) return null
+        ParamValues.weekdayOf(number)
+    }.toSet()
+}
+
+private fun nextOn(at: LocalDateTime, days: Set<DayOfWeek>): LocalDateTime {
+    var day = at
+    while (day.dayOfWeek !in days) day = day.plusDays(1)
+    return day
+}
+
+private fun LocalDateTime.millis(zone: ZoneId): Long = atZone(zone).toInstant().toEpochMilli()
 
 /**
  * `reminders.list`: optional `range` (`today`, `tomorrow`, `week`, `all`; default `week`) → `count`, `items`, and

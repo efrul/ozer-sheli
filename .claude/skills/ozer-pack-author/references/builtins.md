@@ -37,7 +37,7 @@ Times use the saved location or the city chosen in settings (Jerusalem when none
 |---|---|---|---|---|
 | `notes.create` | `text` | `id` | yes | 0.1 |
 | `notes.search` | `query` | `items[]`, `summary` | – | 0.1 |
-| `reminders.create` | `text`, `when` (datetime) | `id` | yes | 0.1 |
+| `reminders.create` | `text`, `when` (datetime, or `HH:mm` for its next occurrence); to repeat, `days` (a `weekdays` value: all seven daily, Sunday–Thursday on weekdays, any other set weekly per day) or `repeat` (`daily`, `weekdays`, `weekly`, `monthly`) | `id` | yes | 0.1 |
 | `reminders.list` | – | `items[]`, `summary` | – | 0.1 |
 | `reminders.complete` | `id` or `text` (part of the reminder); neither: the next one due | `id`, `text` | yes | 0.1 |
 | `lists.add` | `list` (default "קניות"), `items` ("חלב, לחם וביצים" is split into items) | `added[]` | yes | 0.1 |

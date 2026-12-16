@@ -257,7 +257,12 @@ object BuiltinCatalog {
         spec(
             "reminders.create",
             "תזכורת חדשה",
-            mapOf(TEXT to p(ParamType.TEXT, true), "when" to p(ParamType.DATETIME, true)),
+            mapOf(
+                TEXT to p(ParamType.TEXT, true),
+                "when" to p(ParamType.DATETIME, true),
+                "repeat" to p(ParamType.TEXT),
+                "days" to p(ParamType.WEEKDAYS),
+            ),
             r("id" to ValueType.TEXT),
             undoable = true,
         ),

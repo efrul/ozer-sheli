@@ -128,4 +128,39 @@ class BuiltinsTest {
         assertFalse(past.ok)
         assertTrue(alarms.scheduled.size == 1)
     }
+
+    @Test
+    fun `reminders create repeats on the days that were said`() = runTest {
+        val reminders = RemindersRepository(db.reminders(), clock)
+        val alarms = FakeAlarms()
+        val create = RemindersCreate(reminders, alarms) { zone }
+
+        suspend fun created(days: Any?, `when`: String = "08:00"): List<Pair<String, ReminderRepeat>> {
+            val result = create.invoke(mapOf("text" to "לשים את הפח", "when" to `when`, "days" to days), context)
+            assertTrue(result.error, result.ok)
+            val saved = reminders.pending.first().sortedBy { it.triggerAt }
+            assertEquals("the soonest is the result", saved.first().id, result.data["id"])
+            result.undo!!.invoke()
+            assertTrue("undo removes them all", reminders.pending.first().isEmpty())
+            return saved.map { local(it.triggerAt) to it.repeat }
+        }
+
+        // Wednesday 12:00: 08:00 has passed, so the first time is Thursday 08:00 or the next day asked for.
+        val weekly = ReminderRepeat.WEEKLY
+        assertEquals(listOf("2026-12-20T08:00" to weekly, "2026-12-22T08:00" to weekly), created(listOf(1L, 3L)))
+        assertEquals(listOf("2026-12-17T08:00" to ReminderRepeat.DAILY), created((1L..7L).toList()))
+        assertEquals(
+            "Sunday to Thursday from a Friday starts on Sunday",
+            listOf("2026-12-20T08:00" to ReminderRepeat.WEEKDAYS),
+            created("1,2,3,4,5", `when` = "2026-12-18T08:00"),
+        )
+        assertEquals(listOf("2026-12-19T08:00" to weekly), created(listOf(7)))
+        assertEquals(5, alarms.cancelled.size)
+        val bad = create.invoke(mapOf("text" to "x", "when" to "08:00", "days" to listOf(8)), context)
+        assertFalse(bad.ok)
+    }
+
+    private val context get() = BuiltinContext(now)
+
+    private fun local(millis: Long) = LocalDateTime.ofInstant(Instant.ofEpochMilli(millis), zone).toString()
 }
