@@ -1,0 +1,128 @@
+package io.github.efrul.ozersheli.engine
+
+import java.time.LocalDateTime
+
+/*
+ * Contracts between the core and the platform. Spec: docs/skills-system/builtins.md, docs/skills-system/plan-ir.md.
+ * - core:builtins implements pure [Builtin]s; android:app implements platform ones (notes, torch, contacts…).
+ * - android:app implements [IntentLauncher] for `run.intent` tools.
+ * - The app talks to the core only through [AssistantEngine].
+ * Additive changes are fine; breaking changes need an ADR.
+ */
+
+/** A capability implemented in code and called by id from packs (`run.builtin`) or plan steps. */
+interface Builtin {
+    val id: String
+
+    /** Android permissions the builtin needs; packs must declare them in `permissions`. */
+    val permissions: Set<String> get() = emptySet()
+
+    /**
+     * Runs the builtin. [args] values are plain Kotlin values: String, Long, Double, Boolean, List, Map, or null.
+     * Throwing is allowed; the runner turns exceptions into a failed step.
+     */
+    suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult
+}
+
+data class BuiltinContext(
+    val now: LocalDateTime,
+    /** Dry runs (CLI, tests, previews) must not change anything outside the process. */
+    val dryRun: Boolean = false,
+)
+
+data class BuiltinResult(
+    val ok: Boolean = true,
+    /** Fields available to `say` templates and later steps as `{result.x}` / `{<step>.x}`. */
+    val data: Map<String, Any?> = emptyMap(),
+    /** Error text for logs; user-facing text comes from the tool's `say.he.fail`. */
+    val error: String? = null,
+    /** Reverts the action ("בטל"), when possible. */
+    val undo: (suspend () -> Unit)? = null,
+) {
+    companion object {
+        fun fail(error: String): BuiltinResult = BuiltinResult(ok = false, error = error)
+    }
+}
+
+/** A typed intent extra (`run.intent.extras`). */
+sealed interface ExtraValue {
+    data class Str(val value: String) : ExtraValue
+    data class IntV(val value: Int) : ExtraValue
+    data class LongV(val value: Long) : ExtraValue
+    data class Bool(val value: Boolean) : ExtraValue
+    data class DoubleV(val value: Double) : ExtraValue
+    data class StrList(val value: List<String>) : ExtraValue
+    data class IntList(val value: List<Int>) : ExtraValue
+}
+
+enum class IntentTarget { ACTIVITY, BROADCAST, SERVICE }
+
+/** An intent after all `{placeholders}` were rendered. */
+data class ResolvedIntent(
+    val action: String,
+    val data: String? = null,
+    val packageName: String? = null,
+    val type: String? = null,
+    val categories: List<String> = emptyList(),
+    val extras: Map<String, ExtraValue> = emptyMap(),
+    val flags: List<String> = emptyList(),
+    val target: IntentTarget = IntentTarget.ACTIVITY,
+)
+
+sealed interface LaunchResult {
+    data object Launched : LaunchResult
+
+    /** No installed app handles the intent: the runner tries the tool's `fallback`. */
+    data object NoHandler : LaunchResult
+
+    data class Failed(val reason: String) : LaunchResult
+}
+
+interface IntentLauncher {
+    suspend fun launch(intent: ResolvedIntent): LaunchResult
+}
+
+/** How a request arrived. Voice requests may carry n-best alternatives. */
+enum class InputSource { TYPED, VOICE, WIDGET, SHORTCUT, AUTOMATION }
+
+data class Request(
+    val text: String,
+    /** Other speech hypotheses, best first (docs/platform/speech.md §5). */
+    val alternatives: List<String> = emptyList(),
+    val source: InputSource = InputSource.TYPED,
+    val now: LocalDateTime? = null,
+)
+
+/** A result card shown in the overlay or the home screen (ADR-0010: cards, not chat bubbles). */
+data class ResultCard(
+    val title: String,
+    val body: String? = null,
+    val toolId: String? = null,
+    val icon: String? = null,
+    val actions: List<String> = emptyList(),
+)
+
+data class Suggestion(val label: String, val toolId: String, val text: String)
+
+sealed interface Response {
+    data class Done(val say: String, val card: ResultCard? = null, val undoable: Boolean = false) : Response
+
+    /** Show a preview; call [AssistantEngine.confirm] with [token] to run it. */
+    data class NeedsConfirmation(val summary: String, val card: ResultCard?, val token: String) : Response
+
+    /** A required parameter is missing; the next request answers [question]. */
+    data class NeedsInput(val question: String, val param: String, val suggestions: List<String> = emptyList()) : Response
+
+    data class DidYouMean(val options: List<Suggestion>) : Response
+    data class NotUnderstood(val say: String) : Response
+    data class Failed(val say: String, val reason: String? = null) : Response
+}
+
+interface AssistantEngine {
+    suspend fun handle(request: Request): Response
+
+    suspend fun confirm(token: String): Response
+
+    /** Undo the last undoable action, if any. */
+    suspend fun undo(): Response
+}
