@@ -1,0 +1,39 @@
+package io.github.efrul.ozersheli.executors
+
+import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.engine.Builtin
+import io.github.efrul.ozersheli.platform.ContactsDirectory
+
+/**
+ * All platform builtins (docs/skills-system/builtins.md). The engine gets these together with the pure builtins
+ * from `core:builtins`; ids must not repeat.
+ */
+fun platformBuiltins(graph: AppGraph): List<Builtin> {
+    val alarms = SchedulerAlarms(graph.reminderScheduler)
+    val zone = { graph.clock.zone }
+    val context = graph.context
+    return listOf(
+        NotesCreate(graph.notes),
+        NotesAppend(graph.notes),
+        NotesSearch(graph.notes),
+        RemindersCreate(graph.reminders, alarms, zone),
+        RemindersList(graph.reminders, zone),
+        RemindersComplete(graph.reminders, alarms, zone),
+        RemindersSnooze(graph.reminders, alarms, zone),
+        ListsAdd(graph.lists),
+        ListsRemove(graph.lists),
+        ListsShow(graph.lists),
+        ListsCreate(graph.lists),
+        ListsClearDone(graph.lists),
+        TorchSet(TorchController(context)),
+        VolumeSet(context),
+        VolumeAdjust(context),
+        BatteryStatusBuiltin(graph.deviceInfo),
+        SettingsOpen(context),
+        MediaControl(context),
+        AppsOpen(context, graph.appIndex),
+        AppsFind(graph.appIndex),
+        PhoneDial(context),
+        ContactsFind(ContactsDirectory(context)),
+    )
+}
