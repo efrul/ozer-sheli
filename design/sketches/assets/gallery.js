@@ -681,9 +681,9 @@
       <div><h3>צבעי הדגשה</h3><div class="tok-grid">${accents}</div></div>
       <div><h3>משטחים, קווים וווידג'טים</h3><div class="tok-grid">${surf}</div></div>
       <div><h3>12 גווני הפתקים</h3><div class="tok-grid">${notes}</div></div>
-      <div><h3>סולם הטקסט (${state.font === 'system' ? 'Noto Sans Hebrew' : state.font})</h3><div class="type-list">${type}</div></div>
+      <div><h3>סולם הטקסט (<span class="ltr">${{ heebo: 'Heebo', rubik: 'Rubik', assistant: 'Assistant', system: 'Noto Sans Hebrew' }[state.font]}</span>)</h3><div class="type-list">${type}</div></div>
       <div><h3>פינות וצורות</h3><div class="shape-scale">${radii}</div><div class="shape-scale" style="margin-top:16px">${shapes}</div></div>
-      <div><h3>קפיצים (${state.motion === 'reduced' ? 'מופחתת: מעברי שקיפות של 150ms' : state.motion === 'expressive' ? 'MotionScheme.expressive()' : 'MotionScheme.standard()'})</h3>
+      <div><h3>קפיצים (${state.motion === 'reduced' ? 'תנועה מופחתת: מעברי שקיפות של <span class="ltr">150ms</span>' : `<span class="ltr">MotionScheme.${state.motion === 'expressive' ? 'expressive' : 'standard'}()</span>`})</h3>
         <table class="motion-table"><thead><tr><th>טוקן</th><th>ריסון</th><th>קשיחות</th><th>זמן התייצבות</th></tr></thead><tbody>${motion}</tbody></table>
         <div class="motion-demo">
           <button class="btn tonal sl" id="motion-go">הדגמה</button>
@@ -748,6 +748,15 @@
     const vw = document.documentElement.clientWidth;
     const z = Math.min(1, (vw - 32) / 380);
     root.style.setProperty('--frame-zoom', SHOT ? 1 : z.toFixed(4));
+    // the five style panes stay on one row on wide screens (scaled), and stack on narrow ones
+    const board = document.getElementById('style-board');
+    if (board) {
+      const avail = board.parentElement.clientWidth;
+      const row = 5 * 296 + 4 * 16 + 2 * 20;
+      const wide = avail >= 960;
+      board.style.width = wide ? 'max-content' : '';
+      board.style.zoom = SHOT ? 1 : (wide ? Math.min(1, avail / row) : Math.min(1, avail / (296 + 40))).toFixed(4);
+    }
   }
 
   /* ---------------------------------------------------------------- boot */

@@ -674,7 +674,7 @@ m-shape.loading > svg path { animation: sh-load 4.2s linear infinite, sh-spin 4.
 /* ---------- Overlay (assistant gesture) ---------- */
 .ov-layer { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
 .ov-layer > * { pointer-events: auto; }
-.ov-fade { position: absolute; inset: auto 0 0 0; height: 46%; pointer-events: none; background: linear-gradient(to top, color-mix(in srgb, var(--md-scrim) 38%, transparent), color-mix(in srgb, var(--md-scrim) 0%, transparent)); }
+.ov-fade { position: absolute; inset: auto 0 0 0; height: 46%; pointer-events: none; background: linear-gradient(to top, color-mix(in srgb, var(--md-surface-dim) 92%, transparent) 8%, color-mix(in srgb, var(--md-surface-dim) 62%, transparent) 42%, color-mix(in srgb, var(--md-surface-dim) 0%, transparent)); }
 .ov-scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--md-scrim) 32%, transparent); }
 .ov-dock { position: absolute; inset-inline: 0; bottom: 0; padding: 0 16px calc(var(--nav-h) + 12px); display: flex; flex-direction: column; gap: 10px; }
 .ov-dock .chip-row { margin-inline: -16px; }

@@ -204,14 +204,24 @@ export function computeTheme(p) {
   // Note tints (12). Text tone is pushed until it clears 4.5:1 (7:1 at high contrast).
   const hiC = (Number(p.contrast) || 0) >= 0.5;
   const minRatio = hiC ? 7 : 4.5;
+  // Theme-tied notes come from the scheme's own palettes at the same tones as the fixed hues,
+  // so the grid stays even in dark mode (the 2025 spec lifts some dark containers to tone ~85).
+  const bgTone = p.dark ? (p.oled ? 22 : 28) : 90;
+  const tint = (palette) => {
+    const bg = palette.tone(bgTone);
+    let fgTone = p.dark ? 90 : 20;
+    while (contrastRatio(palette.tone(fgTone), bg) < minRatio && fgTone > 0 && fgTone < 100) {
+      fgTone += p.dark ? 2 : -2;
+    }
+    return { bg: toHex(bg), fg: toHex(palette.tone(fgTone)) };
+  };
   const notes = [
-    { id: 'primary', label: 'ראשי', bg: roles.primaryContainer, fg: roles.onPrimaryContainer },
-    { id: 'secondary', label: 'משני', bg: roles.secondaryContainer, fg: roles.onSecondaryContainer },
-    { id: 'tertiary', label: 'שלישוני', bg: roles.tertiaryContainer, fg: roles.onTertiaryContainer },
+    { id: 'primary', label: 'ראשי', ...tint(s.primaryPalette) },
+    { id: 'secondary', label: 'משני', ...tint(s.secondaryPalette) },
+    { id: 'tertiary', label: 'שלישוני', ...tint(s.tertiaryPalette) },
   ];
   const maxChroma = NOTE_CHROMA[p.variant] ?? 36;
   const sourceArgb = argbFromHex(p.seed);
-  const bgTone = p.dark ? (p.oled ? 22 : 28) : 90;
   for (const h of NOTE_FIXED_HUES) {
     const harmonized = Blend.harmonize(argbFromHex(h.hex), sourceArgb);
     const hct = Hct.fromInt(harmonized);
