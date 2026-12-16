@@ -9,6 +9,7 @@ import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.engine.Values
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
@@ -168,12 +169,10 @@ class ZmanimGet(private val place: () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM 
 
             else -> given ?: today
         }
-        val time = time(zman, where, date, dates)
+        val time = ZmanimTimes.time(zman, where, date, dates)
             ?: throw ArgumentException("${zman.id} does not happen on $date in ${where.name}")
         val name = when (zman) {
-            // "צאת החג" only after a holiday on which work is forbidden: a Shabbat of Hanukkah is a Shabbat.
-            Zman.HAVDALAH -> if (dates.calendar(date).isYomTovAssurBemelacha) "צאת החג" else "צאת השבת"
-            Zman.CANDLE_LIGHTING -> "הדלקת נרות"
+            Zman.HAVDALAH -> ZmanimTimes.havdalahName(date, dates)
             else -> zman.label
         }
         val label = when {
@@ -196,23 +195,32 @@ class ZmanimGet(private val place: () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM 
         generateSequence(from) { it.plusDays(1) }.take(MAX_DAYS).firstOrNull(test)
             ?: throw ArgumentException("nothing within $MAX_DAYS days")
 
-    private fun time(zman: Zman, where: ZmanimPlace, date: LocalDate, dates: HebrewDates): LocalTime? {
+    private companion object {
+        const val MAX_DAYS = 60
+    }
+}
+
+/** The times of [Zman]s at a place: shared by `zmanim.get` and [DayZmanim]. */
+internal object ZmanimTimes {
+    /**
+     * "צאת החג" when [date] is a holiday on which work is forbidden, else "צאת השבת", also on a Shabbat of Hanukkah,
+     * Rosh Chodesh or Chol HaMoed.
+     */
+    fun havdalahName(date: LocalDate, dates: HebrewDates): String =
+        if (dates.calendar(date).isYomTovAssurBemelacha) "צאת החג" else "צאת השבת"
+
+    fun time(zman: Zman, where: ZmanimPlace, date: LocalDate, dates: HebrewDates): LocalTime? {
         val location = GeoLocation(where.name, where.latitude, where.longitude, where.elevation, where.zone)
         val calendar = ZmanimCalendar(location).apply {
             localDate = date
             candleLightingOffset = where.candleLightingMinutes.toDouble()
         }
         val instant: Instant? = when (zman) {
-            // Candle lighting on a Shabbat or holiday night (a holiday right after Shabbat) is after nightfall.
-            Zman.CANDLE_LIGHTING ->
-                if (dates.calendar(
-                        date,
-                    ).isAssurBemelacha
-                ) {
-                    calendar.tzaisGeonim8Point5Degrees
-                } else {
-                    calendar.candleLighting
-                }
+            Zman.CANDLE_LIGHTING -> {
+                // Candle lighting on a Shabbat or holiday night (a holiday right after Shabbat) is after nightfall.
+                val holy = dates.calendar(date).isAssurBemelacha
+                if (holy) calendar.tzaisGeonim8Point5Degrees else calendar.candleLighting
+            }
 
             Zman.HAVDALAH, Zman.TZEIT -> calendar.tzaisGeonim8Point5Degrees
 
@@ -226,31 +234,77 @@ class ZmanimGet(private val place: () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM 
         return when (zman.rounding) {
             Rounding.DOWN -> local.truncatedTo(ChronoUnit.MINUTES)
 
-            Rounding.UP ->
-                if (local.second == 0 &&
-                    local.nano == 0
-                ) {
-                    local
-                } else {
-                    local.truncatedTo(ChronoUnit.MINUTES).plusMinutes(1)
-                }
+            Rounding.UP -> {
+                val whole = local.second == 0 && local.nano == 0
+                if (whole) local else local.truncatedTo(ChronoUnit.MINUTES).plusMinutes(1)
+            }
 
             Rounding.NEAREST -> local.plusSeconds(30).truncatedTo(ChronoUnit.MINUTES)
         }
     }
+}
 
-    private enum class Rounding { DOWN, UP, NEAREST }
+internal enum class Rounding { DOWN, UP, NEAREST }
 
-    private enum class Zman(val id: String, val label: String, val rounding: Rounding) {
-        CANDLE_LIGHTING("candle_lighting", "הדלקת נרות", Rounding.DOWN),
-        HAVDALAH("havdalah", "צאת השבת", Rounding.UP),
-        SUNRISE("sunrise", "זריחה", Rounding.UP),
-        SUNSET("sunset", "שקיעה", Rounding.DOWN),
-        TZEIT("tzeit", "צאת הכוכבים", Rounding.UP),
-        CHATZOT("chatzot", "חצות היום", Rounding.NEAREST),
+internal enum class Zman(val id: String, val label: String, val rounding: Rounding) {
+    CANDLE_LIGHTING("candle_lighting", "הדלקת נרות", Rounding.DOWN),
+    HAVDALAH("havdalah", "צאת השבת", Rounding.UP),
+    SUNRISE("sunrise", "זריחה", Rounding.UP),
+    SUNSET("sunset", "שקיעה", Rounding.DOWN),
+    TZEIT("tzeit", "צאת הכוכבים", Rounding.UP),
+    CHATZOT("chatzot", "חצות היום", Rounding.NEAREST),
+}
+
+/** A time by its Hebrew name: "שקיעה" at 16:37, "צאת השבת" at 17:19. */
+data class NamedTime(val name: String, val at: LocalDateTime)
+
+/**
+ * The zmanim the app shows on its own surfaces (the Hebrew date widget, suggested actions), with the same calculation
+ * and rounding as `zmanim.get`. Every time, given or returned, is in the place's time zone.
+ */
+object DayZmanim {
+    /** Candle lighting on [date] at [place], or null when the day has none (not a Friday or the eve of a holiday). */
+    fun candleLighting(date: LocalDate, place: ZmanimPlace = ZmanimPlaces.JERUSALEM): LocalTime? {
+        val dates = HebrewDates(place.inIsrael)
+        if (!dates.calendar(date).hasCandleLighting()) return null
+        return ZmanimTimes.time(Zman.CANDLE_LIGHTING, place, date, dates)
     }
 
-    private companion object {
-        const val MAX_DAYS = 60
+    /** The first candle lighting after [now] in the coming [days] days, or null. */
+    fun nextCandleLighting(
+        now: LocalDateTime,
+        place: ZmanimPlace = ZmanimPlaces.JERUSALEM,
+        days: Long = WEEK,
+    ): LocalDateTime? = (0..days).asSequence()
+        .map { now.toLocalDate().plusDays(it) }
+        .mapNotNull { date -> candleLighting(date, place)?.let(date::atTime) }
+        .firstOrNull { it.isAfter(now) }
+
+    /**
+     * The end of the Shabbat or holiday that [now] falls in, from candle lighting on its eve until havdalah: "צאת השבת"
+     * or "צאת החג", on the last of the days in a row on which work is forbidden. Null at any other time.
+     */
+    fun havdalah(now: LocalDateTime, place: ZmanimPlace = ZmanimPlaces.JERUSALEM): NamedTime? {
+        val dates = HebrewDates(place.inIsrael)
+        val today = now.toLocalDate()
+        val holy = dates.calendar(today).isAssurBemelacha
+        val lit = candleLighting(today, place)?.let { !now.toLocalTime().isBefore(it) } ?: false
+        if (!holy && !lit) return null
+        var last = if (holy) today else today.plusDays(1)
+        while (dates.calendar(last.plusDays(1)).isAssurBemelacha) last = last.plusDays(1)
+        val at = ZmanimTimes.time(Zman.HAVDALAH, place, last, dates)?.let(last::atTime) ?: return null
+        return NamedTime(ZmanimTimes.havdalahName(last, dates), at).takeIf { at.isAfter(now) }
     }
+
+    /** The next of the day's sunrise, midday, sunset and nightfall after [now] at [place]; null after nightfall. */
+    fun next(now: LocalDateTime, place: ZmanimPlace = ZmanimPlaces.JERUSALEM): NamedTime? {
+        val dates = HebrewDates(place.inIsrael)
+        val day = now.toLocalDate()
+        return DAY.asSequence().mapNotNull { zman ->
+            ZmanimTimes.time(zman, place, day, dates)?.let { NamedTime(zman.label, day.atTime(it)) }
+        }.firstOrNull { it.at.isAfter(now) }
+    }
+
+    private const val WEEK = 7L
+    private val DAY = listOf(Zman.SUNRISE, Zman.CHATZOT, Zman.SUNSET, Zman.TZEIT)
 }

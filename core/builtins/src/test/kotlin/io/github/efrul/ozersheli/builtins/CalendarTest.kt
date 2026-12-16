@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 
 /**
  * Expected values were checked against KosherJava directly (JewishCalendar, HebrewDateFormatter, YomiCalculator and
@@ -116,6 +117,38 @@ class CalendarTest {
         assertEquals("זריחה מחר", zman("sunrise", "date" to "2026-12-17").data["label"])
         assertEquals("שקיעה", zman("sunset").data["label"])
         assertFalse(zman("midnight").ok)
+    }
+
+    @Test
+    fun `one day's zmanim for the app's surfaces`() {
+        val friday = LocalDate.of(2026, 12, 18)
+        assertEquals(LocalTime.of(15, 57), DayZmanim.candleLighting(friday))
+        assertNull(DayZmanim.candleLighting(friday.minusDays(2)), "no candles on a Wednesday")
+        assertEquals(NamedTime("זריחה", friday.atTime(6, 34)), DayZmanim.next(friday.atTime(5, 0)))
+        assertEquals(NamedTime("שקיעה", friday.atTime(16, 37)), DayZmanim.next(friday.atTime(14, 0)))
+        assertNull(DayZmanim.next(friday.atTime(23, 0)), "nothing left after nightfall")
+    }
+
+    @Test
+    fun `the next candle lighting and the end of Shabbat`() {
+        val friday = LocalDate.of(2026, 12, 18)
+        val saturday = friday.plusDays(1)
+        val havdalah = NamedTime("צאת השבת", saturday.atTime(17, 19))
+        assertEquals(friday.atTime(15, 57), DayZmanim.nextCandleLighting(friday.minusDays(2).atTime(8, 30)))
+        assertEquals(friday.atTime(15, 57), DayZmanim.nextCandleLighting(friday.atTime(15, 0)))
+        assertEquals(friday.plusWeeks(1), DayZmanim.nextCandleLighting(friday.atTime(16, 0))?.toLocalDate())
+        assertNull(DayZmanim.nextCandleLighting(friday.atTime(16, 0), days = 3), "none in the next three days")
+        // Shabbat starts at candle lighting and ends at havdalah.
+        assertNull(DayZmanim.havdalah(friday.atTime(15, 0)))
+        assertEquals(havdalah, DayZmanim.havdalah(friday.atTime(16, 0)))
+        assertEquals(havdalah, DayZmanim.havdalah(saturday.atTime(12, 0)))
+        assertNull(DayZmanim.havdalah(saturday.atTime(17, 30)))
+        assertNull(DayZmanim.havdalah(friday.minusDays(2).atTime(20, 0)))
+        // Rosh Hashana 5787 on Saturday and Sunday: from Friday's candles to the end of the second day.
+        val roshHashana = DayZmanim.havdalah(LocalDate.of(2026, 9, 11).atTime(19, 0))
+        assertEquals("צאת החג", roshHashana?.name)
+        assertEquals(LocalDate.of(2026, 9, 13), roshHashana?.at?.toLocalDate())
+        assertEquals(roshHashana, DayZmanim.havdalah(LocalDate.of(2026, 9, 12).atTime(19, 0)))
     }
 
     @Test
