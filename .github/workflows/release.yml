@@ -268,7 +268,20 @@ jobs:
       - name: The ozer-pack-author skill
         run: |
           if [ -d .claude/skills/ozer-pack-author ]; then
-            (cd .claude/skills && zip -q -r -X "$GITHUB_WORKSPACE/dist/ozer-pack-author-$VERSION.zip" ozer-pack-author)
+            # The skill as people install it: without evals/, and with copies of the pack schema and the category
+            # tree, so that scripts/check_pack.py can check a pack outside the repo.
+            stage="$RUNNER_TEMP/skill"
+            rm -rf "$stage" && mkdir -p "$stage"
+            cp -R .claude/skills/ozer-pack-author "$stage/"
+            rm -rf "$stage/ozer-pack-author/evals"
+            for file in schemas/ozer-pack.schema.json skills/categories.yaml; do
+              if [ -f "$file" ]; then
+                cp "$file" "$stage/ozer-pack-author/references/"
+              else
+                echo "::warning::$file is missing, so the ozer-pack-author zip has no copy of it"
+              fi
+            done
+            (cd "$stage" && zip -q -r -X "$GITHUB_WORKSPACE/dist/ozer-pack-author-$VERSION.zip" ozer-pack-author)
           else
             echo "::warning::.claude/skills/ozer-pack-author/ does not exist: no ozer-pack-author zip in this release"
           fi
