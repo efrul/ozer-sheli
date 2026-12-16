@@ -1,0 +1,52 @@
+package io.github.efrul.ozersheli.data
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import io.github.efrul.ozersheli.data.prefs.DarkMode
+import io.github.efrul.ozersheli.data.prefs.SettingsRepository
+import io.github.efrul.ozersheli.data.prefs.UpdateChannel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SettingsRepositoryTest {
+    @get:Rule
+    val tmp = TemporaryFolder()
+
+    @Test
+    fun defaultsAndUpdates() = runTest(UnconfinedTestDispatcher()) {
+        val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
+            tmp.newFile("settings.preferences_pb")
+        }
+        val repo = SettingsRepository(store)
+
+        val defaults = repo.appearance.first()
+        assertEquals("DYNAMIC", defaults.presetId)
+        assertNull(defaults.shapeFamily)
+        assertEquals(DarkMode.SYSTEM, defaults.darkMode)
+        assertEquals(UpdateChannel.STABLE, repo.updateChannel.first())
+
+        repo.setShapeFamily("SHARP")
+        repo.setDarkMode(DarkMode.DARK)
+        assertEquals("SHARP", repo.appearance.first().shapeFamily)
+
+        repo.setPreset("CALM")
+        val afterPreset = repo.appearance.first()
+        assertEquals("CALM", afterPreset.presetId)
+        assertNull("choosing a preset resets the shape override", afterPreset.shapeFamily)
+        assertEquals(DarkMode.DARK, afterPreset.darkMode)
+
+        repo.setSpeechEngine("com.example/.Stt")
+        assertEquals("com.example/.Stt", repo.assistant.first().speechEngine)
+        repo.setUpdateChannel(UpdateChannel.BETA)
+        assertEquals(UpdateChannel.BETA, repo.updateChannel.first())
+    }
+}
