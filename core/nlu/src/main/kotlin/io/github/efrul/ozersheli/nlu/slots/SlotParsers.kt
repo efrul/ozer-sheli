@@ -32,6 +32,7 @@ internal class SlotParsers(private val lexicon: Lexicon, private val fuzzy: Hebr
         out += HebrewDateTimes.vocabulary
         out += HebrewWeekdays.vocabulary
         out += HebrewBooleans.vocabulary
+        out += HebrewExpressions.vocabulary
         out += onWords
         out += offWords
         for (name in lexicon.lists.keys) enumMatcher(name)?.let { out += it.vocabulary }
@@ -84,6 +85,9 @@ internal class SlotParsers(private val lexicon: Lexicon, private val fuzzy: Hebr
 
             SlotType.URL -> Urls.parseWords(words)?.let { ParsedSlot(SlotValue.Text(it, raw)) }
 
+            SlotType.EXPRESSION -> HebrewExpressions.parse(raw, fuzzy)
+                ?.let { ParsedSlot(SlotValue.Text(it.text, raw), it.penalty) }
+
             SlotType.TEXT, SlotType.CONTACT, SlotType.APP, SlotType.PLACE, SlotType.LIST -> null
         }
     }
@@ -102,7 +106,11 @@ internal class SlotParsers(private val lexicon: Lexicon, private val fuzzy: Hebr
             else -> 3
         }
 
-        /** Most words a typed slot may span (a phone number said digit by digit is long). */
-        fun maxTypedWords(type: SlotType): Int = if (type == SlotType.PHONE) 14 else 8
+        /** Most words a typed slot may span (a phone number said digit by digit is long, and so is arithmetic). */
+        fun maxTypedWords(type: SlotType): Int = when (type) {
+            SlotType.PHONE -> 14
+            SlotType.EXPRESSION -> 16
+            else -> 8
+        }
     }
 }

@@ -11,7 +11,7 @@ dry-run stubs.
 
 | Id | Args | Returns | Since |
 |---|---|---|---|
-| `calc.evaluate` | `expression`: digits or Hebrew words (ועוד, פחות, כפול, חלקי, בחזקת, שורש) | `value`, `text` | 0.1 |
+| `calc.evaluate` | `expression`: digits or Hebrew words (ועוד, פחות, כפול, חלקי, בחזקת, שורש); give the tool's param the type `expression` | `value`, `text` | 0.1 |
 | `calc.percent` | `percent`, `of` | `value`, `text` | 0.1 |
 | `text.match` | `query`, `items[]`, `limit`: fuzzy Hebrew matching | `matches[]` | 0.1 |
 | `date.diff` | `from`, `to` | `days`, `text` ("עוד 12 ימים") | 0.1 |

@@ -31,6 +31,9 @@ enum class SlotType {
     LIST,
     PHONE,
     URL,
+
+    /** Spoken arithmetic: numbers joined by operators ("15 כפול 4", "שורש של 81"), captured as said. */
+    EXPRESSION,
     ;
 
     /** Entity slots are captured as text and resolved at execution time (contacts, apps, places, user lists). */

@@ -190,6 +190,9 @@ enum class ParamType(val slotType: SlotType) {
 
     @SerialName("url")
     URL(SlotType.URL),
+
+    @SerialName("expression")
+    EXPRESSION(SlotType.EXPRESSION),
     ;
 
     val key: String get() = name.lowercase()

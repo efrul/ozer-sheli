@@ -32,7 +32,7 @@ TOOL_KEYS = {'id', 'kind', 'name', 'description', 'category', 'tags', 'params', 
              'requires', 'fallback', 'sentences', 'examples', 'negatives'}
 PARAM_KEYS = {'type', 'required', 'prefer', 'ask', 'suggest', 'default', 'list'}
 PARAM_TYPES = {'text', 'number', 'integer', 'percent', 'duration', 'time', 'date', 'datetime', 'weekdays', 'boolean',
-               'enum', 'contact', 'app', 'place', 'list', 'phone', 'url'}
+               'enum', 'contact', 'app', 'place', 'list', 'phone', 'url', 'expression'}
 # Types whose slot takes any words: they need literal anchors and URL-encoding.
 FREE_TYPES = {'text', 'contact', 'app', 'place', 'list'}
 # Fields that carry spoken or display text (the bare placeholder renders the spoken text). Numeric and boolean fields

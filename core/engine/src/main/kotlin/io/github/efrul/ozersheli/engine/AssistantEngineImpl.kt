@@ -453,7 +453,7 @@ class SimpleAnswerParser(private val numbers: (String) -> Double? = { null }) : 
         if (t.isEmpty()) return null
         val type = spec.type.slotType
         return when (type) {
-            SlotType.TEXT, SlotType.URL -> SlotValue.Text(t)
+            SlotType.TEXT, SlotType.URL, SlotType.EXPRESSION -> SlotValue.Text(t)
 
             SlotType.PHONE -> t.takeIf { it.count(Char::isDigit) >= 3 }?.let { SlotValue.Text(it) }
 
@@ -593,6 +593,7 @@ internal object Texts {
         SlotType.WEEKDAYS -> "באילו ימים?"
         SlotType.URL -> "איזו כתובת?"
         SlotType.TEXT -> "מה התוכן?"
+        SlotType.EXPRESSION -> "מה לחשב?"
     }
 
     fun missing(missing: MissingCapability?): String? = when (missing?.kind) {

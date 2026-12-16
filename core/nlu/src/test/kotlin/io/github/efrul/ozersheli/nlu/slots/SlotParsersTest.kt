@@ -268,3 +268,56 @@ class EnumMatcherTest {
         assertTrue("מיקומ" in matcher.vocabulary)
     }
 }
+
+class HebrewExpressionsTest {
+    private val fuzzy = HebrewFuzzy()
+
+    private fun parse(text: String) = HebrewExpressions.parse(text, fuzzy)
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(
+        delimiter = '|',
+        value = [
+            "15 כפול 4", "שלושה ועוד שמונה", "1250 חלקי 5", "שורש של 144", "שורש 144", "השורש הריבועי של 81",
+            "7 בריבוע", "2 בחזקת 10", "שלוש וחצי כפול 2", "מאה לחלק לשמונה", "100 לחלק ל-8", "מינוס 5 ועוד 3",
+            "15*4", "10-4", "10 - 4", "(3+4)*2", "8 ÷ 2", "√81", "3x4", "עשר פעמים שלוש", "20 מחולק ב-4",
+        ],
+    )
+    fun `reads arithmetic as said`(text: String) {
+        val match = parse(text)
+        assertNotNull(match, text)
+        assertEquals(text, match!!.text)
+        assertEquals(0.0, match.penalty)
+    }
+
+    @Test
+    fun `writes a misheard operator as it should be, with a penalty`() {
+        val match = parse("עשרים וחמש קפול שתיים")!!
+        assertEquals("עשרים וחמש כפול שתיים", match.text)
+        assertTrue(match.penalty > 0.0)
+    }
+
+    @Test
+    fun `closes the parenthesis that a slot span leaves out`() {
+        assertEquals("(3+4)*2", parse("3+4)*2")?.text)
+        assertEquals("2*(3+4)", parse("2*(3+4")?.text)
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(
+        delimiter = '|',
+        value = [
+            "עולה", "100 דולר בשקלים", "15", "שלוש", "15 כפול", "כפול 4", "שלוש ארבע", "15 אחוז מ-240", "ועוד 5",
+            "שורש", "תחשב 5 ועוד 3",
+        ],
+    )
+    fun `rejects what is not arithmetic`(text: String) {
+        assertNull(parse(text), text)
+    }
+
+    @Test
+    fun `operator words are known to the lattice`() {
+        assertTrue(SlotWords.key("כפול") in HebrewExpressions.vocabulary)
+        assertTrue(SlotWords.key("בחזקת") in HebrewExpressions.vocabulary)
+    }
+}

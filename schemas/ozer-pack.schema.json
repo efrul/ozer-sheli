@@ -166,7 +166,7 @@
       "patternProperties": { "^x-": true },
       "properties": {
         "type": {
-          "enum": ["text", "number", "integer", "percent", "duration", "time", "date", "datetime", "weekdays", "boolean", "enum", "contact", "app", "place", "list", "phone", "url"]
+          "enum": ["text", "number", "integer", "percent", "duration", "time", "date", "datetime", "weekdays", "boolean", "enum", "contact", "app", "place", "list", "phone", "url", "expression"]
         },
         "required": { "type": "boolean", "description": "A missing required value is asked for (ask)." },
         "prefer": { "enum": ["future", "morning", "daytime"], "description": "How a bare time is placed in the day (time and datetime params)." },

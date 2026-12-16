@@ -650,7 +650,7 @@ object ValueChecks {
             ParamType.CONTACT, ParamType.APP, ParamType.PLACE, ParamType.LIST ->
                 expect(primitive ?: value as? JsonObject, "text or an object")
 
-            ParamType.TEXT, ParamType.PHONE, ParamType.URL -> expect(primitive, "text")
+            ParamType.TEXT, ParamType.PHONE, ParamType.URL, ParamType.EXPRESSION -> expect(primitive, "text")
         }
     }
 

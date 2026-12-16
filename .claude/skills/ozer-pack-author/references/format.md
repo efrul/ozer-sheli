@@ -154,6 +154,7 @@ params:
 | `place` | place object | `{p.query}`, `{p.lat}`, `{p.lon}`, `{p.saved}` |
 | `list` | user list | `{l.query}`, `{l.id}`, `{l.name}` |
 | `phone`, `url` | string | |
+| `expression` | string | Arithmetic: numbers joined by operators ("15 כפול 4", "שורש של 81"). Only arithmetic fills it, so it may stand alone in a template; percentages are not included |
 
 Entity params (`contact`, `app`, `place`, `list`) are captured as the spoken text and resolved at run time. A
 placeholder without a field (`{contact}`) renders that text; for anything else name the field, e.g.
