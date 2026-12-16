@@ -12,10 +12,18 @@
 | kaml | 0.104.0 | Apache-2.0 | קריאת YAML של חבילות כישורים |
 | KosherJava Zmanim | 3.1.0 | **LGPL-2.1** | לוח עברי וזמני היום. משמש כספרייה בלי שינויים. קוד המקור: github.com/KosherJava/zmanim |
 | Heebo (גופן) | – | SIL OFL 1.1 | מוטמע באפליקציה ובסקיצות |
-| Material Symbols (אייקונים) | – | Apache-2.0 | בסקיצות; באפליקציה דרך Material Icons |
+| Material Icons | לפי ה-BOM | Apache-2.0 | |
 
 **LGPL-2.1:** הספרייה נכללת כמו שהיא, בלי שינויים, והקוד שלנו רק קורא לה. מי שרוצה להחליף אותה בגרסה אחרת יכול לבנות
 את האפליקציה מהמקור עם הגרסה שלו (`gradle/libs.versions.toml`). אם נשנה את הספרייה עצמה, השינוי יפורסם באותו רישיון.
+
+## סקיצות העיצוב (`design/`)
+
+| רכיב | רישיון | הערות |
+|---|---|---|
+| Heebo, Assistant, Rubik, Noto Sans Hebrew (גופנים) | SIL OFL 1.1 | `design/sketches/assets/fonts/`, עם קובצי הרישיון |
+| Material Symbols (אייקונים) | Apache-2.0 | |
+| material-color-utilities | Apache-2.0 | ארוז בתוך `design/sketches/assets/theme-engine.js` |
 
 ## בבנייה ובבדיקות בלבד (לא מופץ)
 

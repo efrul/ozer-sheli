@@ -11,6 +11,6 @@ gradlew text eol=lf
 *.zip binary
 
 # Vendored and generated files (excluded from language stats and diffs)
-design/sketches/assets/vendor/** linguist-vendored
+design/sketches/assets/theme-engine.js linguist-generated
 design/sketches/assets/fonts/** linguist-vendored
 **/src/test/screenshots/** linguist-generated

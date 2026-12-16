@@ -1,0 +1,20 @@
+{
+  "name": "ozer-sheli-design-tools",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Build tools for the Ozer Sheli HTML design sketches (color bundle, icons, fonts, screenshots)",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "icons": "node fetch-icons.mjs",
+    "fonts": "node fetch-fonts.mjs",
+    "contrast": "node contrast-check.mjs",
+    "screenshots": "node screenshots.cjs",
+    "audit": "node screenshots.cjs --audit"
+  },
+  "devDependencies": {
+    "@material/material-color-utilities": "^0.4.0",
+    "esbuild": "^0.28.2",
+    "sharp": "^0.35.6"
+  }
+}
