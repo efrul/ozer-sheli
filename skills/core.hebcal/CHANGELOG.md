@@ -10,4 +10,5 @@
 - `hebcal.parsha`: פרשת השבוע.
 - `hebcal.convert`: המרת תאריך.
 - `zmanim.get`: זמני היום.
+- `zmanim.shabbat`: זמני שבת (הדלקת נרות וצאת השבת יחד).
 - `hebcal.next`: מתי החג הבא.
