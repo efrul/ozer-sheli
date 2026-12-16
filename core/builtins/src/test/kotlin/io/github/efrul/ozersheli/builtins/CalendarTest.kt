@@ -36,6 +36,7 @@ class CalendarTest {
     fun `hebcal today`() = runTest {
         val data = HebcalToday().invoke(emptyMap(), wednesday).data
         assertEquals("ו׳ בטבת תשפ״ז", data["hebrew"])
+        assertEquals("ו׳ בטבת תשפ״ז", data["text"])
         assertEquals("ויגש", data["parsha"])
         assertNull(data["holiday"])
         assertNull(data["omer"])
@@ -44,6 +45,9 @@ class CalendarTest {
         assertEquals(6L, data["day"])
         assertEquals(5787L, data["year"])
         assertEquals("טבת", data["month"])
+        // On a holiday the text names it.
+        val purim = HebcalConvert().invoke(mapOf("date" to "2027-03-23"), wednesday).data
+        assertEquals("י״ד באדר ב׳ תשפ״ז, פורים", purim["text"]) // 5787 is a leap year
     }
 
     @Test

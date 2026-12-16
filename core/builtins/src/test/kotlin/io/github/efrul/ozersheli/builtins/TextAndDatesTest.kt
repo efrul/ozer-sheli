@@ -37,6 +37,18 @@ class TextAndDatesTest {
     }
 
     @Test
+    fun `the time and date of the request`() = runTest {
+        val now = TimeNow().invoke(emptyMap(), BuiltinContext(LocalDateTime.of(2026, 12, 16, 8, 5))).data
+        assertEquals("08:05", now["time"])
+        assertEquals("2026-12-16", now["date"])
+        assertEquals("2026-12-16T08:05", now["datetime"])
+        assertEquals("רביעי", now["weekday"])
+        assertEquals("יום רביעי, 16 בדצמבר", now["text"])
+        val shabbat = TimeNow().invoke(emptyMap(), BuiltinContext(LocalDateTime.of(2026, 12, 19, 21, 30))).data
+        assertEquals("יום שבת, 19 בדצמבר", shabbat["text"])
+    }
+
+    @Test
     fun `date difference and addition`() = runTest {
         val diff = DateDiff().invoke(mapOf("to" to "2026-12-28"), context).data
         assertEquals(12L, diff["days"])

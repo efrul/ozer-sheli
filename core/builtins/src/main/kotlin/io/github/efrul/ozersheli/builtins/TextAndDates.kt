@@ -118,6 +118,28 @@ class DateDiff : Builtin {
 }
 
 /**
+ * `time.now {}` → `time` (`HH:mm`), `date` (`yyyy-MM-dd`), `datetime`, `weekday` ("רביעי") and `text` ("יום רביעי, 16
+ * בדצמבר"). It is the request's own time ([BuiltinContext.now]), so a reply, a test and a dry run agree.
+ */
+class TimeNow : Builtin {
+    override val id: String = "time.now"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val date = context.now.toLocalDate()
+        val weekday = HebrewText.weekday(date)
+        return BuiltinResult(
+            data = mapOf(
+                "time" to Values.hm(context.now.toLocalTime()),
+                "date" to date.toString(),
+                "datetime" to ParamValues.formatDateTime(context.now),
+                "weekday" to weekday,
+                "text" to "יום $weekday, ${HebrewText.date(date)}",
+            ),
+        )
+    }
+}
+
+/**
  * `date.add { date, duration }` → `date` (`yyyy-MM-dd`), and `datetime` when [date] has a time. `duration` is in
  * seconds, or ISO-8601 (`P3D`, `PT2H`, `-P1W`); `date` defaults to now.
  */

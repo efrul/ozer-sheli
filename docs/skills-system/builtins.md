@@ -20,12 +20,13 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | `list.filter` | `items[]`, `where` (ביטוי) | `items[]` | 0.2 |
 | `date.diff` | `from`, `to` | `days`, `text` ("עוד 12 ימים") | 0.1 |
 | `date.add` | `date`, `duration` | `date` | 0.1 |
+| `time.now` | – | `time` ("08:00"), `date`, `datetime`, `weekday` ("רביעי"), `text` ("יום רביעי, 16 בדצמבר") | 0.1 |
 
 ## לוח עברי וזמנים (טהורים, KosherJava)
 
 | מזהה | פרמטרים | מחזיר | גרסה |
 |---|---|---|---|
-| `hebcal.today` | – | `hebrew` ("ו׳ בטבת תשפ״ז"), `parsha`, `holiday`, `omer`, `dafYomi` | 0.1 |
+| `hebcal.today` | – | `hebrew` ("ו׳ בטבת תשפ״ז"), `text` (עם החג: "כ״ה בכסלו תשפ״ז, חנוכה"), `weekday`, `date`, `parsha`, `holiday`, `omer`, `dafYomi` | 0.1 |
 | `hebcal.convert` | `date` | `hebrew` | 0.1 |
 | `hebcal.next` | `event` (שבת, ראש חודש, חג לפי מזהה או שם; בלי: החג הקרוב) | `date`, `daysLeft`, `text`, `name`, `hebrew` | 0.1 |
 | `zmanim.get` | `which` (`candle_lighting`, `havdalah`, `sunrise`, `sunset`, `tzeit`, `chatzot`), `date` (רשות), `city` (רשות) | `time`, `label`, `date`, `city` | 0.1 |

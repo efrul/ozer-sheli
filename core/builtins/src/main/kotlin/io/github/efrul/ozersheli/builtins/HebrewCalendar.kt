@@ -76,8 +76,11 @@ class HebrewDates(private val inIsrael: Boolean = true) : HebrewDateFormatter {
     /** Every field of `hebcal.today` and `hebcal.convert` for [date]. */
     fun describe(date: LocalDate): Map<String, Any?> {
         val calendar = calendar(date)
+        val hebrew = format(date, withYear = true)
+        val holiday = holiday(date)
         return linkedMapOf(
-            "hebrew" to format(date, withYear = true),
+            "hebrew" to hebrew,
+            "text" to listOfNotNull(hebrew, holiday).joinToString(", "),
             "short" to format(date, withYear = false),
             "day" to calendar.jewishDayOfMonth.toLong(),
             "dayHebrew" to number(calendar.jewishDayOfMonth),
@@ -87,7 +90,7 @@ class HebrewDates(private val inIsrael: Boolean = true) : HebrewDateFormatter {
             "weekday" to HebrewText.weekday(date),
             "date" to date.toString(),
             "parsha" to parsha(date),
-            "holiday" to holiday(date),
+            "holiday" to holiday,
             "omer" to omer(date)?.toLong(),
             "dafYomi" to dafYomi(date),
         )
@@ -98,7 +101,10 @@ class HebrewDates(private val inIsrael: Boolean = true) : HebrewDateFormatter {
     }
 }
 
-/** `hebcal.today {}` → `hebrew` ("ו׳ בטבת תשפ״ז"), `parsha`, `holiday`, `omer`, `dafYomi` and the date parts. */
+/**
+ * `hebcal.today {}` → `hebrew` ("ו׳ בטבת תשפ״ז"), `text` (with the day's holiday or Rosh Chodesh: "כ״ה בכסלו תשפ״ז,
+ * חנוכה"), `parsha`, `holiday`, `omer`, `dafYomi`, `weekday` and the date parts.
+ */
 class HebcalToday(private val dates: HebrewDates = HebrewDates()) : Builtin {
     override val id: String = "hebcal.today"
 
