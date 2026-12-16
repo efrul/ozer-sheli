@@ -247,6 +247,67 @@ def walk_strings(v):
             yield from walk_strings(x)
 
 
+def normalize(pack, r):
+    """Report fields with the wrong shape and replace them with empty ones, so that the checks below can't crash."""
+    def want(obj, key, typ, where, shape):
+        v = obj.get(key)
+        if v is not None and not isinstance(v, typ):
+            r.error(where, f'{key} must be {shape}, not a {type(v).__name__}')
+            obj[key] = typ()
+
+    def text_map(obj, key, where):
+        if isinstance(obj.get(key), str):
+            r.error(where, f'{key} must be a mapping like {{ he: "…" }}, not plain text')
+            obj[key] = {'he': obj[key]}
+
+    want(pack, 'lexicon', dict, 'pack', 'a mapping like { he: { verbs: …, rules: … } }')
+    want(pack, 'lists', dict, 'pack', 'a mapping from list names to items')
+    want(pack, 'tools', list, 'pack', 'a list of tools')
+    want(pack, 'permissions', list, 'pack', 'a list')
+    want(pack, 'overrides', list, 'pack', 'a list')
+    text_map(pack, 'name', 'pack')
+    text_map(pack, 'description', 'pack')
+    lex = pack.get('lexicon') or {}
+    want(lex, 'he', dict, 'lexicon', 'a mapping with verbs, rules and fillers')
+    he_lex = lex.get('he') or {}
+    want(he_lex, 'verbs', dict, 'lexicon.he', 'a mapping from verb names to forms')
+    want(he_lex, 'rules', dict, 'lexicon.he', 'a mapping from rule names to patterns')
+    want(he_lex, 'fillers', list, 'lexicon.he', 'a list')
+    for t in pack.get('tools') or []:
+        if not isinstance(t, dict):
+            continue
+        tw = f'tool {t.get("id", "?")}'
+        text_map(t, 'name', tw)
+        text_map(t, 'description', tw)
+        text_map(t, 'say', tw)
+        if isinstance(t.get('sentences'), list):
+            # Keep checking the templates as if they had been written under he:.
+            r.error(tw, 'sentences must be a mapping like { he: [ … ] }, not a list')
+            t['sentences'] = {'he': t['sentences']}
+        for key, typ, shape in (('params', dict, 'a mapping from param names to specs'),
+                                ('run', dict, 'a mapping with builtin, intent or steps'),
+                                ('say', dict, 'a mapping like { he: "…" }'),
+                                ('sentences', dict, 'a mapping like { he: [ … ] }'),
+                                ('examples', list, 'a list'), ('negatives', list, 'a list'),
+                                ('requires', dict, 'a mapping'), ('fallback', list, 'a list of tool ids')):
+            want(t, key, typ, tw, shape)
+        sentences = t.get('sentences') or {}
+        want(sentences, 'he', list, f'{tw} sentences', 'a list of templates')
+        bad = [x for x in sentences.get('he') or [] if not isinstance(x, str)]
+        if bad:
+            r.error(f'{tw} sentences', 'every template must be a string')
+            sentences['he'] = [x for x in sentences['he'] if isinstance(x, str)]
+        run = t.get('run') or {}
+        want(run, 'intent', dict, f'{tw} run', 'a mapping with an action')
+        want(run, 'steps', list, f'{tw} run', 'a list of steps')
+        want(run, 'args', dict, f'{tw} run', 'a mapping')
+        if isinstance(run.get('intent'), dict):
+            want(run['intent'], 'extras', dict, f'{tw} intent', 'a mapping')
+        for e in t.get('examples') or []:
+            if isinstance(e, dict):
+                want(e, 'params', dict, f'{tw} example', 'a mapping')
+
+
 def check(pack, path, strict):
     r = Report()
     pack_dir = os.path.dirname(os.path.abspath(path))
@@ -256,6 +317,7 @@ def check(pack, path, strict):
         return r
 
     schema_errors(pack, pack_dir, r)
+    normalize(pack, r)
 
     # Manifest
     for k in pack:
