@@ -22,6 +22,8 @@ import io.github.efrul.ozersheli.widgets.note.NoteWidget
 import io.github.efrul.ozersheli.widgets.note.NoteWidgetReceiver
 import io.github.efrul.ozersheli.widgets.note.NotesWidget
 import io.github.efrul.ozersheli.widgets.note.NotesWidgetReceiver
+import io.github.efrul.ozersheli.widgets.suggest.SuggestionsWidget
+import io.github.efrul.ozersheli.widgets.suggest.SuggestionsWidgetReceiver
 import kotlin.reflect.KClass
 
 /**
@@ -85,6 +87,14 @@ enum class WidgetKind(
         defaultShape = WidgetShape.CIRCLE,
         categories = HOME_AND_LOCK_SCREEN,
         create = ::HebrewDateWidget,
+    ),
+
+    // Home screen only: its actions run requests, which should not start from the lock screen.
+    SUGGESTIONS(
+        receiver = SuggestionsWidgetReceiver::class,
+        label = R.string.widget_suggestions_label,
+        previewSize = DpSize(300.dp, 96.dp),
+        create = ::SuggestionsWidget,
     ),
     ;
 

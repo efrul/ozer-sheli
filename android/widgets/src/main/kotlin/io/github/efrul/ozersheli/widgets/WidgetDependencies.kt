@@ -5,6 +5,7 @@ import io.github.efrul.ozersheli.data.prefs.SettingsRepository
 import io.github.efrul.ozersheli.data.repo.ListsRepository
 import io.github.efrul.ozersheli.data.repo.NotesRepository
 import io.github.efrul.ozersheli.data.repo.RemindersRepository
+import io.github.efrul.ozersheli.data.suggest.SuggestionFeed
 import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
 import java.time.Clock
 import java.time.Instant
@@ -23,6 +24,9 @@ interface WidgetDependencies {
     val notes: NotesRepository
 
     val reminders: RemindersRepository
+
+    /** The suggested actions, ranked as on the dashboard and in the assistant window. */
+    val suggestions: SuggestionFeed
 
     /** "Now" for the widgets: the app's clock, so tests can fix it. */
     val clock: Clock

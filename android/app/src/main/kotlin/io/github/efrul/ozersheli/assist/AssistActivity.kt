@@ -35,7 +35,8 @@ import kotlinx.coroutines.launch
 /**
  * The assistant as a translucent activity (docs/platform/assistant.md): `ACTION_ASSIST`, `VOICE_COMMAND`, widgets,
  * the quick-settings tile, and typing from the assistant window (`startAssistantActivity`), which cannot show a
- * keyboard reliably. Shows over the lock screen. Repeated launches within 100 ms are ignored.
+ * keyboard reliably. Shows over the lock screen. Repeated launches within 100 ms are ignored. The suggested actions
+ * widget sends only an action's id ([WidgetIntents.MODE_RUN]), which [runSuggestion] looks up in the ranking.
  */
 class AssistActivity : ComponentActivity() {
     private val viewModel: AssistantViewModel by viewModels()
@@ -108,6 +109,14 @@ class AssistActivity : ComponentActivity() {
             WidgetIntents.MODE_CREATE -> {
                 controller.reset()
                 showCreate = true
+            }
+
+            // An id that is no longer suggested leaves the window open with today's suggestions.
+            WidgetIntents.MODE_RUN -> {
+                controller.reset()
+                val id = intent?.getStringExtra(WidgetIntents.EXTRA_SUGGESTION_ID)
+                val graph = (application as OzerApp).graph
+                lifecycleScope.launch { controller.runSuggestion(graph.suggestions, id) }
             }
 
             else -> {

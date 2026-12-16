@@ -2,20 +2,30 @@ package io.github.efrul.ozersheli.widgets
 
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.model.Reminder
+import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
+import io.github.efrul.ozersheli.data.suggest.SuggestedAction
+import io.github.efrul.ozersheli.data.suggest.SuggestionCatalog
+import io.github.efrul.ozersheli.data.suggest.SuggestionRanker
+import io.github.efrul.ozersheli.data.suggest.SuggestionRun
+import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.widgets.config.NotesSource
 import io.github.efrul.ozersheli.widgets.nextup.NextUpItem
 import io.github.efrul.ozersheli.widgets.nextup.nextUpItems
 import io.github.efrul.ozersheli.widgets.note.chosen
 import io.github.efrul.ozersheli.widgets.note.from
+import io.github.efrul.ozersheli.widgets.suggest.SuggestionsWidget
+import io.github.efrul.ozersheli.widgets.suggest.description
+import io.github.efrul.ozersheli.widgets.suggest.forWidget
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 
-/** What the note, notes and next up widgets choose to show, and how they write days. */
+/** What the note, notes, next up and suggested actions widgets choose to show, and how they write days. */
 class WidgetContentTest {
     private val zone = ZoneId.of("Asia/Jerusalem")
     private val today = LocalDate.of(2026, 12, 16) // a Wednesday
@@ -97,5 +107,34 @@ class WidgetContentTest {
         )
         assertEquals(listOf(1L, 4L, 2L, 3L), notes.from(NotesSource.PINNED).map { it.id })
         assertEquals(listOf(2L, 3L, 1L, 4L), notes.from(NotesSource.RECENT).map { it.id })
+    }
+
+    @Test
+    fun theSuggestionsWidgetShowsTheRankingsBestEightWithTheirReasons() {
+        val ranked = SuggestionRanker().rank(at(today, 8, 30), zone, history = emptyList())
+
+        val tiles = ranked.forWidget()
+
+        assertEquals(SuggestionsWidget.MAX_ACTIONS, tiles.size)
+        assertEquals(ranked.take(SuggestionsWidget.MAX_ACTIONS).map { it.id }, tiles.map { it.id })
+        val agenda = tiles.single { it.id == SuggestionCatalog.AGENDA }
+        assertEquals(OzerIcons.Agenda, agenda.icon)
+        assertTrue(agenda.why, "שעות הבוקר" in agenda.why)
+        // TalkBack reads why after the label: the launcher keeps long press for itself.
+        assertEquals("סדר היום. ${agenda.why}", agenda.description())
+    }
+
+    @Test
+    fun theSuggestionsWidgetShowsEachRequestOnce() {
+        val torch = SuggestionRun.Say("להדליק את הפנס")
+        val ranked = listOf(
+            RankedSuggestion(SuggestedAction("torch", "פנס", "torch", torch), score = 2.0, reasons = emptyList()),
+            RankedSuggestion(SuggestedAction("say:להדליק את הפנס", "הפנס", "torch.set", torch), 1.0, emptyList()),
+        )
+
+        val tiles = ranked.forWidget()
+
+        assertEquals(listOf("torch"), tiles.map { it.id })
+        assertEquals("פנס", tiles.single().description())
     }
 }

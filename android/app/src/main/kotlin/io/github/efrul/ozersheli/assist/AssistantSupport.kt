@@ -6,9 +6,11 @@ import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.MainActivity
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
+import io.github.efrul.ozersheli.data.suggest.SuggestionFeed
 import io.github.efrul.ozersheli.data.suggest.SuggestionRun
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
+import io.github.efrul.ozersheli.engine.InputSource
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.stt.SpeechInput
@@ -60,6 +62,20 @@ fun RankedSuggestion.toChip(): ChipItem = ChipItem(
     },
     hint = explanation,
 )
+
+/**
+ * Runs the suggested action [id] that a widget asked for, as its chip would: only an action the ranking offers now,
+ * so an intent can never make the assistant run text of its own. Returns false, and does nothing, when [id] is no
+ * longer suggested (the widget was drawn before the ranking changed).
+ */
+suspend fun AssistantController.runSuggestion(feed: SuggestionFeed, id: String?): Boolean {
+    val suggestion = id?.let { feed.find(it) } ?: return false
+    when (val run = suggestion.action.run) {
+        is SuggestionRun.Say -> submitText(run.text, InputSource.WIDGET)
+        is SuggestionRun.Type -> startTyping(run.prefill)
+    }
+    return true
+}
 
 /** The first [limit] suggestions as chips, without two chips that do the same. */
 fun List<RankedSuggestion>.toChips(limit: Int = SUGGESTION_CHIPS): List<ChipItem> =

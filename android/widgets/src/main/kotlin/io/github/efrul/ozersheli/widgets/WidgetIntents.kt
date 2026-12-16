@@ -30,6 +30,9 @@ object WidgetIntents {
     const val EXTRA_NOTE_ID = "io.github.efrul.ozersheli.extra.NOTE_ID"
     const val EXTRA_CREATE = "io.github.efrul.ozersheli.extra.CREATE"
 
+    /** The id of a suggested action to run ([MODE_RUN]); never request text, which only the app's ranking holds. */
+    const val EXTRA_SUGGESTION_ID = "io.github.efrul.ozersheli.extra.SUGGESTION_ID"
+
     /** The assistant's usual opening (it listens if the settings say so). */
     const val MODE_OPEN = "open"
 
@@ -42,6 +45,9 @@ object WidgetIntents {
     /** Open with the quick-create choices (note, reminder, list item). */
     const val MODE_CREATE = "create"
 
+    /** Run the suggested action [EXTRA_SUGGESTION_ID], if the ranking still offers it. */
+    const val MODE_RUN = "run"
+
     const val SOURCE_WIDGET = "widget"
     const val SOURCE_TILE = "tile"
 
@@ -52,6 +58,18 @@ object WidgetIntents {
             .putExtra(EXTRA_SOURCE, source)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             .explicit(context)
+
+    /**
+     * Opens the assistant to run the suggested action [id]. The app looks the id up in its ranking, so this intent
+     * cannot make the assistant run text of its own.
+     */
+    fun runSuggestion(context: Context, id: String): Intent = Intent(ACTION_OPEN_ASSISTANT)
+        .setPackage(context.packageName)
+        .putExtra(EXTRA_MODE, MODE_RUN)
+        .putExtra(EXTRA_SUGGESTION_ID, id)
+        .putExtra(EXTRA_SOURCE, SOURCE_WIDGET)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        .explicit(context)
 
     fun openList(context: Context, listId: Long?, focusAdd: Boolean = false): Intent = Intent(ACTION_OPEN_LIST)
         .setPackage(context.packageName)

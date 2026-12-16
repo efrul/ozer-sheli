@@ -46,6 +46,7 @@ import io.github.efrul.ozersheli.widgets.list.ListWidget
 import io.github.efrul.ozersheli.widgets.nextup.NextUpWidget
 import io.github.efrul.ozersheli.widgets.note.NoteWidget
 import io.github.efrul.ozersheli.widgets.note.NotesWidget
+import io.github.efrul.ozersheli.widgets.suggest.SuggestionsWidget
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
@@ -89,7 +90,7 @@ internal object WidgetShots {
 
     /**
      * The data of the sketches: a pinned shopping list with one item in the cart, the screens' notes and reminders,
-     * and an alarm for tomorrow at 06:30 in the clock app.
+     * the requests of the last weeks (for the suggested actions), and an alarm for tomorrow at 06:30 in the clock app.
      */
     fun seed(graph: AppGraph) = runBlocking {
         val lists = graph.lists
@@ -100,6 +101,7 @@ internal object WidgetShots {
         lists.createList("מטלות")
         SampleData.notes.forEach { graph.notes.restore(it) }
         SampleData.reminders.forEach { graph.reminders.restore(it) }
+        SampleData.history.forEach { graph.database.history().insert(it) }
         val alarm = ZonedDateTime.of(2026, 12, 17, 6, 30, 0, 0, zone).toInstant().toEpochMilli()
         val show = PendingIntent.getActivity(graph.context, 0, Intent(), PendingIntent.FLAG_IMMUTABLE)
         graph.context.getSystemService(AlarmManager::class.java).setAlarmClock(AlarmClockInfo(alarm, show), show)
@@ -252,6 +254,20 @@ class WidgetScreenshotTest {
         )
     }
 
+    /**
+     * The dashboard's ranking at 08:30 (the habits of the last weeks, the morning, the 09:00 reminder): 4×1 in four
+     * styles, and eight actions at 4×2.
+     */
+    @Test
+    fun suggestions() = board(
+        "widget_suggestions",
+        listOf(cell(SuggestionsWidget(), 380, 96)),
+        listOf(cell(SuggestionsWidget(), 380, 180, WidgetStyle.TONAL)),
+        listOf(cell(SuggestionsWidget(), 380, 96, WidgetStyle.VIVID)),
+        listOf(cell(SuggestionsWidget(), 380, 96, WidgetStyle.TRANSPARENT)),
+        listOf(cell(SuggestionsWidget(), 380, 96, WidgetStyle.OUTLINE)),
+    )
+
     /** The new widgets in dark mode, in the system and app styles. */
     @Test
     fun catalogDark() {
@@ -261,6 +277,7 @@ class WidgetScreenshotTest {
             listOf(cell(NextUpWidget(), 380, 240)),
             listOf(cell(NoteWidget(), 184, 184), cell(HebrewDateWidget(), 184, 184, WidgetStyle.APP)),
             listOf(cell(QuickCaptureWidget(), 184, 90), cell(NextUpWidget(), 184, 90, WidgetStyle.APP)),
+            listOf(cell(SuggestionsWidget(), 380, 96)),
         )
     }
 

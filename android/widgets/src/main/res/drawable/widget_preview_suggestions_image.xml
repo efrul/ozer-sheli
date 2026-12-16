@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Picker preview before Android 12: four actions in their containers. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="280dp"
+    android:height="64dp"
+    android:viewportWidth="280"
+    android:viewportHeight="64">
+    <path
+        android:fillColor="@color/widget_preview_surface"
+        android:pathData="M24,0h232a24,24 0 0 1 24,24v16a24,24 0 0 1 -24,24h-232a24,24 0 0 1 -24,-24v-16a24,24 0 0 1 24,-24z" />
+    <path
+        android:fillColor="@color/widget_preview_container"
+        android:pathData="M245,32m-22,0a22,22 0 1 1 44,0a22,22 0 1 1 -44,0 M175,32m-22,0a22,22 0 1 1 44,0a22,22 0 1 1 -44,0 M105,32m-22,0a22,22 0 1 1 44,0a22,22 0 1 1 -44,0 M35,32m-22,0a22,22 0 1 1 44,0a22,22 0 1 1 -44,0" />
+    <path
+        android:fillColor="@color/widget_preview_on_surface"
+        android:pathData="M245,32m-7,0a7,7 0 1 1 14,0a7,7 0 1 1 -14,0 M175,32m-7,0a7,7 0 1 1 14,0a7,7 0 1 1 -14,0 M105,32m-7,0a7,7 0 1 1 14,0a7,7 0 1 1 -14,0 M35,32m-7,0a7,7 0 1 1 14,0a7,7 0 1 1 -14,0" />
+</vector>

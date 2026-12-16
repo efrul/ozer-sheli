@@ -1,5 +1,8 @@
 package io.github.efrul.ozersheli.assist
 
+import io.github.efrul.ozersheli.data.suggest.SuggestionCatalog
+import io.github.efrul.ozersheli.data.suggest.SuggestionFeed
+import io.github.efrul.ozersheli.data.suggest.SuggestionSignals
 import io.github.efrul.ozersheli.designsystem.component.ResultTone
 import io.github.efrul.ozersheli.engine.AssistantEngine
 import io.github.efrul.ozersheli.engine.InputSource
@@ -9,6 +12,7 @@ import io.github.efrul.ozersheli.engine.Suggestion
 import io.github.efrul.ozersheli.stt.SpeechError
 import io.github.efrul.ozersheli.stt.SpeechEvent
 import io.github.efrul.ozersheli.stt.SpeechPort
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -78,6 +82,32 @@ class AssistantControllerTest {
         biasing = { listOf("קניות") },
         onHandled = { request, response -> handled += request to response },
     )
+
+    @Test
+    fun `a widget's suggested action runs by its id, and an id no longer suggested runs nothing`() = runTest {
+        val engine = FakeEngine()
+        val c = controller(engine)
+        val feed = SuggestionFeed(
+            history = flowOf(emptyList()),
+            pinned = flowOf(emptyList()),
+            signals = { SuggestionSignals() },
+            clock = clock,
+        )
+
+        assertTrue(c.runSuggestion(feed, SuggestionCatalog.AGENDA))
+        advanceUntilIdle()
+        assertEquals("מה יש לי לעשות היום?", engine.requests.single().text)
+        assertEquals(InputSource.WIDGET, engine.requests.single().source)
+
+        assertTrue(c.runSuggestion(feed, SuggestionCatalog.TIMER))
+        assertEquals(AssistantPhase.TYPING, c.state.value.phase)
+        assertEquals("טיימר ל", c.state.value.text)
+
+        assertFalse(c.runSuggestion(feed, "say:תתקשר לאמא"))
+        assertFalse(c.runSuggestion(feed, null))
+        advanceUntilIdle()
+        assertEquals(1, engine.requests.size)
+    }
 
     @Test
     fun `a typed request goes through thinking to a result, and is recorded`() = runTest {

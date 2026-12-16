@@ -229,7 +229,7 @@ private fun LazyListScope.contentSection(
             }
         }
 
-        WidgetKind.COMMAND_BAR, WidgetKind.NEXT_UP, WidgetKind.HEBREW_DATE -> Unit
+        WidgetKind.COMMAND_BAR, WidgetKind.NEXT_UP, WidgetKind.HEBREW_DATE, WidgetKind.SUGGESTIONS -> Unit
     }
 }
 

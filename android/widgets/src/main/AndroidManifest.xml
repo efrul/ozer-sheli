@@ -103,6 +103,19 @@
                 android:resource="@xml/widget_hebrew_date_info" />
         </receiver>
 
+        <!-- Suggested actions 4x1 / 4x2: the dashboard's ranking; a tap runs the action in the assistant. -->
+        <receiver
+            android:name=".suggest.SuggestionsWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_suggestions_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_suggestions_info" />
+        </receiver>
+
         <!-- One configuration screen for every widget: content, style, opacity and shape, with a live preview. -->
         <activity
             android:name=".config.WidgetConfigActivity"

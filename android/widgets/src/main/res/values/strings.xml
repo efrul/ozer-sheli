@@ -64,6 +64,11 @@
     <string name="widget_hebrew_candles_today">הדלקת נרות</string>
     <string name="widget_hebrew_candles_on">נרות ב%1$s</string>
 
+    <string name="widget_suggestions_label">פעולות מומלצות</string>
+    <string name="widget_suggestions_description">פעולות לפי השעה, ההרגלים וההקשר, מחושבות במכשיר. הקשה מבצעת.</string>
+    <string name="widget_suggestions_none">אין עכשיו פעולות להציע</string>
+    <string name="widget_suggestions_open">הקשה פותחת את העוזר</string>
+
     <!-- The shared configuration screen (docs/design/widgets.md, "הגדרת ווידג'ט"). -->
     <string name="widget_config_title">התאמת ווידג׳ט</string>
     <string name="widget_config_preview">תצוגה מקדימה של הווידג׳ט</string>
@@ -123,5 +128,15 @@
     <string-array name="widget_sample_reminders">
         <item>להוציא את הכביסה</item>
         <item>להתקשר לסבתא</item>
+    </string-array>
+    <string-array name="widget_sample_suggestions">
+        <item>טיימר</item>
+        <item>לאמא</item>
+        <item>לעבודה</item>
+        <item>פנס</item>
+        <item>פתק</item>
+        <item>קניות</item>
+        <item>סדר היום</item>
+        <item>שעון מעורר</item>
     </string-array>
 </resources>

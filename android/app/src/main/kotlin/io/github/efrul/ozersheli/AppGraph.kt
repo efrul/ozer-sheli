@@ -81,7 +81,7 @@ open class AppGraph(
     val suggestionSignals: SuggestionSignalsSource by lazy { DeviceSignals(context, deviceInfo, reminders) }
 
     /** Suggested actions for the dashboard, the assistant window and the widget (docs/design/screens.md §1). */
-    val suggestions: SuggestionFeed by lazy {
+    override val suggestions: SuggestionFeed by lazy {
         SuggestionFeed(
             history = history.recent(SuggestionFeed.HISTORY_LIMIT),
             pinned = settings.pinnedSuggestions,
