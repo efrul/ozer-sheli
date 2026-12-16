@@ -1,0 +1,424 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/efrul/ozer-sheli/schemas/ozer-pack.schema.json",
+  "title": "Ozer Sheli skill pack (ozer-pack/1)",
+  "description": "A skill pack manifest (pack.yaml or pack.json). Spec: docs/skills-system/pack-format.md. The schema is closed: keys that are not listed are errors, except keys that start with x- (experimental extensions). $defs.testsFile describes tests.yaml and $defs.categoriesFile describes skills/categories.yaml.",
+  "$ref": "#/$defs/pack",
+  "$defs": {
+    "pack": {
+      "type": "object",
+      "description": "Pack manifest.",
+      "required": ["format", "id", "version", "engine", "name", "tools"],
+      "additionalProperties": false,
+      "patternProperties": { "^x-": true },
+      "properties": {
+        "format": { "const": "ozer-pack/1", "description": "Format version. Changes only on a breaking change of the format." },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(\\.[a-z0-9_-]+)+$",
+          "description": "Unique pack id, such as core.time.alarms. The pack folder should have the same name."
+        },
+        "version": { "type": "string", "minLength": 1, "description": "Pack version (SemVer). A breaking change of params or ids is a major version." },
+        "engine": { "type": "string", "minLength": 1, "description": "Compatible engine versions, such as \">=0.1.0\" or \">=0.2.0 <1.0.0\"." },
+        "name": { "$ref": "#/$defs/localizedText", "description": "Display name (he is required)." },
+        "description": { "$ref": "#/$defs/localizedText", "description": "Short description for people." },
+        "category": { "$ref": "#/$defs/category", "description": "Default category of the pack's tools; must be in skills/categories.yaml." },
+        "tags": { "type": "array", "items": { "$ref": "#/$defs/tag" }, "description": "Free tags for search." },
+        "author": { "type": "string" },
+        "license": { "type": "string", "description": "SPDX license id." },
+        "homepage": { "type": "string" },
+        "permissions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/permission" },
+          "description": "Every Android permission that the pack's builtins and intents need."
+        },
+        "overrides": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/toolId" },
+          "description": "Tool ids of other packs that this pack replaces on purpose."
+        },
+        "lexicon": { "$ref": "#/$defs/lexicon" },
+        "lists": {
+          "type": "object",
+          "description": "Enum lists: values with synonyms. An enum param refers to a list by name.",
+          "propertyNames": { "$ref": "#/$defs/name" },
+          "additionalProperties": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/listItem" } }
+        },
+        "tools": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/tool" },
+          "description": "The pack's tools. At least one, except in a language pack that only adds a lexicon or lists."
+        }
+      }
+    },
+    "localizedText": {
+      "type": "object",
+      "description": "Text in Hebrew (required) and English.",
+      "required": ["he"],
+      "additionalProperties": false,
+      "patternProperties": { "^x-": true },
+      "properties": {
+        "he": { "type": "string", "minLength": 1 },
+        "en": { "type": "string" }
+      }
+    },
+    "lexicon": {
+      "type": "object",
+      "description": "Language extensions added to the global lexicon (nlu-data/he).",
+      "additionalProperties": false,
+      "patternProperties": { "^x-": true },
+      "properties": { "he": { "$ref": "#/$defs/lexiconSection" } }
+    },
+    "lexiconSection": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": { "^x-": true },
+      "properties": {
+        "verbs": {
+          "type": "object",
+          "description": "Verbs referenced as ~name in sentences.",
+          "propertyNames": { "$ref": "#/$defs/name" },
+          "additionalProperties": { "$ref": "#/$defs/verbForms" }
+        },
+        "rules": {
+          "type": "object",
+          "description": "Named sentence fragments referenced as <name>.",
+          "propertyNames": { "$ref": "#/$defs/name" },
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        },
+        "fillers": { "$ref": "#/$defs/textList", "description": "Words that may be skipped." }
+      }
+    },
+    "verbForms": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": { "^x-": true },
+      "properties": {
+        "fut": { "$ref": "#/$defs/textList", "description": "Future, 2nd person m/f/pl: תזכיר, תזכירי, תזכירו." },
+        "imp": { "$ref": "#/$defs/textList", "description": "Imperative: הזכר, הזכירי, הזכירו." },
+        "inf": { "$ref": "#/$defs/textList", "description": "Infinitive: להזכיר." }
+      }
+    },
+    "listItem": {
+      "type": "object",
+      "required": ["id", "he"],
+      "additionalProperties": false,
+      "patternProperties": { "^x-": true },
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+$", "description": "The value an enum param gets." },
+        "he": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 }, "description": "Hebrew synonyms." },
+        "en": { "$ref": "#/$defs/textList" }
+      }
+    },
+    "tool": {
+      "type": "object",
+      "description": "A tool: something the assistant can do or check.",
+      "required": ["id", "name", "run"],
+      "additionalProperties": false,
+      "patternProperties": { "^x-": true },
+      "properties": {
+        "id": { "$ref": "#/$defs/toolId", "description": "Unique in the whole system. A tool with a builtin id must run that builtin." },
+        "kind": { "enum": ["action", "query", "trigger", "condition"], "description": "Default: action." },
+        "name": { "$ref": "#/$defs/localizedText" },
+        "description": { "$ref": "#/$defs/localizedText" },
+        "category": { "$ref": "#/$defs/category", "description": "Default: the pack's category." },
+        "tags": { "type": "array", "items": { "$ref": "#/$defs/tag" } },
+        "params": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/name" },
+          "additionalProperties": { "$ref": "#/$defs/param" }
+        },
+        "returns": {
+          "type": "object",
+          "description": "Fields the tool returns, for say templates and later steps.",
+          "propertyNames": { "$ref": "#/$defs/name" },
+          "additionalProperties": { "$ref": "#/$defs/returnField" }
+        },
+        "run": { "$ref": "#/$defs/run" },
+        "confirm": {
+          "enum": ["never", "ambiguous", "always"],
+          "description": "Default: never for query, ambiguous for action. Sending, calling and deleting should use always."
+        },
+        "say": { "$ref": "#/$defs/say" },
+        "requires": { "$ref": "#/$defs/requires" },
+        "fallback": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/toolId" },
+          "description": "Tools tried in order when this one cannot run (no app handles the intent)."
+        },
+        "sentences": { "$ref": "#/$defs/sentences" },
+        "examples": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/example" },
+          "description": "Requests that must match the tool. At least 3 (10 recommended) for a tool with sentences."
+        },
+        "negatives": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/negative" },
+          "description": "Requests that must not match the tool. 3 or more recommended."
+        }
+      }
+    },
+    "param": {
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "patternProperties": { "^x-": true },
+      "properties": {
+        "type": {
+          "enum": ["text", "number", "integer", "percent", "duration", "time", "date", "datetime", "weekdays", "boolean", "enum", "contact", "app", "place", "list", "phone", "url"]
+        },
+        "required": { "type": "boolean", "description": "A missing required value is asked for (ask)." },
+        "prefer": { "enum": ["future", "morning", "daytime"], "description": "How a bare time is placed in the day (time and datetime params)." },
+        "ask": { "$ref": "#/$defs/localizedText", "description": "The question asked when the value is missing." },
+        "suggest": { "type": "array", "items": { "type": "string" }, "description": "Ready answers shown as chips." },
+        "default": { "description": "Value used when the param is missing." },
+        "list": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)?$", "description": "For enum params: a list of the pack or of the global lexicon." }
+      }
+    },
+    "returnField": {
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "patternProperties": { "^x-": true },
+      "properties": {
+        "type": {
+          "enum": ["text", "number", "integer", "percent", "duration", "time", "date", "datetime", "weekdays", "boolean", "enum", "contact", "app", "place", "list", "phone", "url", "object", "array"]
+        }
+      }
+    },
+    "run": {
+      "type": "object",
+      "description": "How the tool runs: exactly one of builtin, intent and steps.",
+      "additionalProperties": false,
+      "patternProperties": { "^x-": true },
+      "properties": {
+        "builtin": { "$ref": "#/$defs/toolId", "description": "A builtin id (docs/skills-system/builtins.md)." },
+        "args": {
+          "type": "object",
+          "description": "Builtin arguments (templates). Default: the params as they are.",
+          "propertyNames": { "$ref": "#/$defs/name" }
+        },
+        "intent": { "$ref": "#/$defs/intent" },
+        "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/step" } }
+      },
+      "oneOf": [
+        { "required": ["builtin"] },
+        { "required": ["intent"] },
+        { "required": ["steps"] }
+      ],
+      "dependentSchemas": { "args": { "required": ["builtin"] } }
+    },
+    "intent": {
+      "type": "object",
+      "description": "An Android intent. Every string may contain {templates}.",
+      "required": ["action"],
+      "additionalProperties": false,
+      "patternProperties": { "^x-": true },
+      "properties": {
+        "action": { "type": "string", "minLength": 1 },
+        "data": { "type": ["string", "null"], "description": "Data URI." },
+        "package": { "type": ["string", "null"] },
+        "type": { "type": ["string", "null"], "description": "MIME type." },
+        "categories": { "$ref": "#/$defs/textList" },
+        "extras": {
+          "type": "object",
+          "description": "A string, or a one-key object with the type: { int: \"{time.hour}\" }.",
+          "additionalProperties": {
+            "anyOf": [
+              { "type": ["string", "number", "boolean"] },
+              { "$ref": "#/$defs/extraObject" }
+            ]
+          }
+        },
+        "flags": { "$ref": "#/$defs/textList", "description": "Intent flags without the FLAG_ACTIVITY_ prefix, such as NEW_TASK." },
+        "target": { "enum": ["activity", "broadcast", "service"], "description": "Default: activity." }
+      }
+    },
+    "extraObject": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "maxProperties": 1,
+      "properties": {
+        "string": { "$ref": "#/$defs/scalarValue" },
+        "int": { "$ref": "#/$defs/scalarValue" },
+        "long": { "$ref": "#/$defs/scalarValue" },
+        "bool": { "$ref": "#/$defs/scalarValue" },
+        "double": { "$ref": "#/$defs/scalarValue" },
+        "stringList": { "anyOf": [{ "$ref": "#/$defs/scalarValue" }, { "type": "array", "items": { "$ref": "#/$defs/scalarValue" } }] },
+        "intList": { "anyOf": [{ "$ref": "#/$defs/scalarValue" }, { "type": "array", "items": { "$ref": "#/$defs/scalarValue" } }] }
+      }
+    },
+    "scalarValue": { "type": ["string", "number", "boolean"], "description": "A literal or a template." },
+    "step": {
+      "type": "object",
+      "required": ["call"],
+      "additionalProperties": false,
+      "patternProperties": { "^x-": true },
+      "properties": {
+        "id": { "$ref": "#/$defs/name" },
+        "call": { "$ref": "#/$defs/toolId", "description": "A tool id; when no tool has the id, a builtin id." },
+        "args": {
+          "type": "object",
+          "description": "Arguments (templates).",
+          "propertyNames": { "$ref": "#/$defs/name" }
+        },
+        "as": { "$ref": "#/$defs/name", "description": "Name of the step's result for later steps." },
+        "if": { "type": "string", "minLength": 1, "description": "Condition expression (docs/skills-system/plan-ir.md §4)." },
+        "onError": { "enum": ["stop", "continue"], "description": "Default: stop." }
+      }
+    },
+    "say": {
+      "type": "object",
+      "description": "The response. Templates: {param}, {param.field}, {result.field}, filters such as |hm and |hebdate.",
+      "additionalProperties": false,
+      "patternProperties": { "^x-": true },
+      "properties": {
+        "he": { "type": "string", "minLength": 1 },
+        "he.variants": { "$ref": "#/$defs/textList", "description": "Alternatives, used in rotation with he." },
+        "he.fail": { "type": "string", "minLength": 1, "description": "Said when the tool fails." },
+        "en": { "type": "string", "minLength": 1 },
+        "en.variants": { "$ref": "#/$defs/textList" },
+        "en.fail": { "type": "string", "minLength": 1 }
+      }
+    },
+    "requires": {
+      "type": "object",
+      "description": "A tool whose requirements are not met is left out of recognition.",
+      "additionalProperties": false,
+      "patternProperties": { "^x-": true },
+      "properties": {
+        "apps": { "type": "array", "items": { "$ref": "#/$defs/packageName" }, "description": "All must be installed." },
+        "anyApp": { "type": "array", "items": { "$ref": "#/$defs/packageName" }, "description": "At least one must be installed." },
+        "permissions": { "type": "array", "items": { "$ref": "#/$defs/permission" } },
+        "minSdk": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "builtins": { "type": "array", "items": { "$ref": "#/$defs/toolId" }, "description": "Builtins the app must provide." }
+      }
+    },
+    "sentences": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": { "^x-": true },
+      "properties": {
+        "he": { "$ref": "#/$defs/textList", "description": "Templates in ozer-sentences/1 syntax (docs/nlu/stage1-rules.md §2)." }
+      }
+    },
+    "example": {
+      "anyOf": [
+        { "type": "string", "minLength": 1 },
+        { "$ref": "#/$defs/exampleObject" }
+      ]
+    },
+    "exampleObject": {
+      "type": "object",
+      "required": ["text"],
+      "additionalProperties": false,
+      "patternProperties": { "^x-": true },
+      "properties": {
+        "text": { "type": "string", "minLength": 1 },
+        "params": {
+          "type": "object",
+          "description": "Expected values (partial). Times HH:mm, dates yyyy-MM-dd, durations in seconds or ISO, relative +PT15M.",
+          "propertyNames": { "$ref": "#/$defs/name" }
+        },
+        "now": { "type": "string", "minLength": 1, "description": "Reference time, ISO local date-time." }
+      }
+    },
+    "negative": {
+      "anyOf": [
+        { "type": "string", "minLength": 1 },
+        { "$ref": "#/$defs/negativeObject" }
+      ]
+    },
+    "negativeObject": {
+      "type": "object",
+      "required": ["text"],
+      "additionalProperties": false,
+      "patternProperties": { "^x-": true },
+      "properties": {
+        "text": { "type": "string", "minLength": 1 },
+        "now": { "type": "string", "minLength": 1 }
+      }
+    },
+    "testsFile": {
+      "type": "object",
+      "description": "tests.yaml: tests that do not belong to one tool.",
+      "required": ["tests"],
+      "additionalProperties": false,
+      "patternProperties": { "^x-": true },
+      "properties": {
+        "tests": { "type": "array", "items": { "$ref": "#/$defs/testCase" } }
+      }
+    },
+    "testCase": {
+      "type": "object",
+      "required": ["text"],
+      "additionalProperties": false,
+      "patternProperties": { "^x-": true },
+      "properties": {
+        "id": { "type": "string" },
+        "text": { "type": "string", "minLength": 1 },
+        "now": { "type": "string", "minLength": 1 },
+        "context": { "$ref": "#/$defs/testContext" },
+        "tool": { "$ref": "#/$defs/toolId", "description": "The expected tool." },
+        "params": { "type": "object", "propertyNames": { "$ref": "#/$defs/name" } },
+        "plan": { "$ref": "#/$defs/planExpectation" }
+      },
+      "anyOf": [
+        { "required": ["tool"] },
+        { "required": ["plan"] }
+      ]
+    },
+    "testContext": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": { "^x-": true },
+      "properties": {
+        "lastTool": { "$ref": "#/$defs/toolId", "description": "Tool of the previous request." },
+        "lastToolId": { "$ref": "#/$defs/toolId", "description": "Same as lastTool." }
+      }
+    },
+    "planExpectation": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": { "^x-": true },
+      "properties": {
+        "kind": { "enum": ["immediate", "automation"] },
+        "trigger": { "$ref": "#/$defs/toolId" },
+        "conditions": { "type": "array", "items": { "$ref": "#/$defs/toolId" } },
+        "steps": { "type": "array", "items": { "$ref": "#/$defs/toolId" }, "description": "Tools of the steps, in order." }
+      }
+    },
+    "categoriesFile": {
+      "type": "object",
+      "description": "skills/categories.yaml. Order of the list is the display order; a parent is implied by the / prefix.",
+      "required": ["format", "categories"],
+      "additionalProperties": false,
+      "patternProperties": { "^x-": true },
+      "properties": {
+        "format": { "const": "ozer-categories/1" },
+        "categories": { "type": "array", "items": { "$ref": "#/$defs/categoryEntry" } }
+      }
+    },
+    "categoryEntry": {
+      "type": "object",
+      "required": ["id", "he"],
+      "additionalProperties": false,
+      "patternProperties": { "^x-": true },
+      "properties": {
+        "id": { "$ref": "#/$defs/category" },
+        "he": { "type": "string", "minLength": 1 },
+        "en": { "type": "string" },
+        "icon": { "type": "string", "pattern": "^[a-z0-9_]+$", "description": "Material Symbols name." }
+      }
+    },
+    "toolId": { "type": "string", "pattern": "^[a-z0-9_]+(\\.[a-z0-9_-]+)+$" },
+    "category": { "type": "string", "pattern": "^[a-z0-9_-]+(/[a-z0-9_-]+)*$" },
+    "name": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+    "tag": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$" },
+    "permission": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$" },
+    "packageName": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$" },
+    "textList": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+  }
+}
