@@ -33,15 +33,27 @@ class Template private constructor(val text: String, private val parts: List<Par
     /** True when the template is a single placeholder with nothing around it. */
     val isWholeValue: Boolean get() = parts.size == 1 && parts[0] is Placeholder
 
-    /** The text with every placeholder replaced by its value as text. */
-    fun render(scope: Scope, filters: TemplateFilters = TemplateFilters.STANDARD): String = buildString {
-        for (part in parts) {
-            when (part) {
-                is Literal -> append(part.text)
-                is Placeholder -> append(Values.text(value(part, scope, filters)))
+    /**
+     * The text with every placeholder replaced by its value as text. In [prose] (replies), a prefix letter written with
+     * a maqaf before a placeholder keeps the maqaf only before digits and other non-Hebrew text, as Hebrew is written:
+     * "ל-{duration}" renders "ל-10 דקות" and "לרבע שעה".
+     */
+    fun render(scope: Scope, filters: TemplateFilters = TemplateFilters.STANDARD, prose: Boolean = false): String =
+        buildString {
+            for (part in parts) {
+                when (part) {
+                    is Literal -> append(part.text)
+
+                    is Placeholder -> {
+                        val text = Values.text(value(part, scope, filters))
+                        if (prose && text.firstOrNull()?.let(::isHebrewLetter) == true && endsWithPrefixMaqaf()) {
+                            setLength(length - 1)
+                        }
+                        append(text)
+                    }
+                }
             }
         }
-    }
 
     /** The typed value of a whole-value template ([isWholeValue]); otherwise the rendered text. */
     fun evaluate(scope: Scope, filters: TemplateFilters = TemplateFilters.STANDARD): Any? {
@@ -250,4 +262,17 @@ class TemplateFilters(private val filters: Map<String, TemplateFilter>) {
             }
         }
     }
+}
+
+private const val PREFIX_LETTERS = "בכלמהוש"
+
+private fun isHebrewLetter(c: Char): Boolean = c in '\u05D0'..'\u05EA'
+
+/** True when the text ends with one to three prefix letters as a word of their own and a maqaf: "ל-", "וב-". */
+private fun StringBuilder.endsWithPrefixMaqaf(): Boolean {
+    if (isEmpty() || this[length - 1] !in "-\u05BE") return false
+    var i = length - 2
+    while (i >= 0 && this[i] in PREFIX_LETTERS) i--
+    val letters = length - 2 - i
+    return letters in 1..3 && (i < 0 || !this[i].isLetter())
 }

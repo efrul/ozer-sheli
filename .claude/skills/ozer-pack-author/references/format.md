@@ -239,6 +239,9 @@ Placeholders: `{param}`, `{param.field}`, `{result.field}` (for builtins that re
 Filters: `|url`, `|digits`, `|upper`, `|lower`, `|hm` (08:00), `|date` (16 בדצמבר), `|relative` (מחר ב-08:00,
 ביום שישי), `|hebdate` (ו׳ בטבת), `|default:text`.
 
+Write a prefix letter before a placeholder with a maqaf: `ל-{duration}`. In replies the engine keeps the maqaf only
+before digits and non-Hebrew text, as Hebrew is written: "ל-10 דקות", but "לרבע שעה".
+
 The assistant speaks in first-person past ("כיוונתי", "רשמתי", "פתחתי") and stays gender-neutral toward the user.
 
 ## 9. `requires` and `fallback`

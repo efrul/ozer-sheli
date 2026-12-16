@@ -162,7 +162,7 @@ class SayRenderer(private val filters: TemplateFilters = TemplateFilters.STANDAR
     /** Renders [text] as a template; text that does not parse is returned as it is. */
     fun render(text: String, scope: Scope): String {
         val template = cache.getOrPut(text) { runCatching { Template.parse(text) }.getOrNull() } ?: return text
-        return template.render(scope, filters).trim()
+        return template.render(scope, filters, prose = true).trim()
     }
 }
 

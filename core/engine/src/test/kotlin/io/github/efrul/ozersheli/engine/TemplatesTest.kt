@@ -42,6 +42,20 @@ class TemplatesTest {
     }
 
     @Test
+    fun `in replies a maqaf after a prefix letter stays only before digits`() {
+        fun prose(text: String, vararg values: Pair<String, Any?>) =
+            Template.parse(text).render(Scope.of(mapOf(*values), EngineFixtures.NOW), prose = true)
+        assertEquals("הפעלתי טיימר לרבע שעה", prose("הפעלתי טיימר ל-{d}", "d" to "רבע שעה"))
+        assertEquals("הפעלתי טיימר ל-10 דקות", prose("הפעלתי טיימר ל-{d}", "d" to "10 דקות"))
+        val mixed = prose("וב-{a}, ב-{b}, ל-{c}", "a" to "רבע שעה", "b" to "08:00", "c" to "WiFi")
+        assertEquals("וברבע שעה, ב-08:00, ל-WiFi", mixed)
+        // Only a prefix written as a word of its own: a hyphen inside a word or a range stays.
+        assertEquals("קו-רבע, 5-שש", prose("קו-{a}, 5-{b}", "a" to "רבע", "b" to "שש"))
+        // Not outside replies (intent data, URIs).
+        assertEquals("ל-רבע", Template.parse("ל-{d}").render(Scope(mapOf("d" to "רבע"))))
+    }
+
+    @Test
     fun `whole-value templates keep their type, but entities are text`() {
         assertEquals(600L, value("{duration}"))
         assertEquals(3L, value("{result.count}"))
