@@ -35,6 +35,9 @@ PARAM_TYPES = {'text', 'number', 'integer', 'percent', 'duration', 'time', 'date
                'enum', 'contact', 'app', 'place', 'list', 'phone', 'url'}
 # Types whose slot takes any words: they need literal anchors and URL-encoding.
 FREE_TYPES = {'text', 'contact', 'app', 'place', 'list'}
+# Fields that carry spoken or display text (the bare placeholder renders the spoken text). Numeric and boolean fields
+# such as .lat, .lon, .hour or .saved need no encoding.
+TEXT_FIELDS = {'', '.query', '.name', '.label', '.text', '.summary'}
 KINDS = {'action', 'query', 'trigger', 'condition'}
 CONFIRM = {'never', 'ambiguous', 'always'}
 EXTRA_TYPES = {'string', 'int', 'long', 'bool', 'double', 'stringList', 'intList'}
@@ -390,9 +393,10 @@ def check(pack, path, strict):
                                 f'e.g. {{ int: "{{x}}" }}')
             data = str(it.get('data') or '')
             for name, fields, flt in placeholders(data):
-                free = (params.get(name) or {}).get('type') in FREE_TYPES
-                if (free or name not in params) and not re.search(r'\|(url|digits)', flt) and ':' in data:
-                    r.hint(TW, f'{{{name}{fields}}} goes into a URI; add |url (or |digits for numbers)')
+                texty = fields in TEXT_FIELDS and ((params.get(name) or {}).get('type') in FREE_TYPES
+                                                   or name not in params)
+                if texty and not re.search(r'\|(url|digits)', flt) and ':' in data:
+                    r.hint(TW, f'{{{name}{fields}}} puts text into a URI; add |url')
             if it.get('package') and not (t.get('requires') or {}).get('apps') and not t.get('fallback'):
                 r.hint(TW, f'the intent targets {it["package"]}: add requires.apps and a fallback for phones '
                            f'without it')
