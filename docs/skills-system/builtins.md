@@ -14,8 +14,8 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | מזהה | פרמטרים | מחזיר | גרסה |
 |---|---|---|---|
 | `calc.evaluate` | `expression` (עם מילים: ועוד, פחות, כפול, חלקי, בחזקת, שורש, אחוז) | `value`, `text` | 0.1 |
-| `calc.percent` | `percent`, `of` | `value` | 0.1 |
-| `convert.unit` | `value`, `from`, `to` (אורך, משקל, נפח כולל כוס/כף/כפית, טמפרטורה, זמן) | `value`, `text` | 0.2 |
+| `calc.percent` | `percent`, `of` | `value`, `text` | 0.1 |
+| `convert.unit` | `value`, `from`, `to` (אורך, משקל, נפח כולל כוס/כף/כפית, טמפרטורה, זמן) | `value`, `text` | 0.1 |
 | `text.match` | `query`, `items[]`, `limit` (התאמה עמומה בעברית) | `matches[]` | 0.1 |
 | `list.filter` | `items[]`, `where` (ביטוי) | `items[]` | 0.2 |
 | `date.diff` | `from`, `to` | `days`, `text` ("עוד 12 ימים") | 0.1 |
@@ -83,6 +83,19 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | `trigger.notification` | `NotificationListenerService` (הגדרה מוגבלת) | 0.6 |
 | `trigger.sms.received` | `SMS_RECEIVED` | 0.6 |
 | `condition.time.between`, `condition.weekday`, `condition.battery.below`, `condition.charging`, `condition.wifi.connected`, `condition.is_shabbat` | בדיקה ישירה | 0.4 |
+
+## המימוש של הטהורים (`core/builtins`)
+
+- `PureBuiltins.all()` מחזיר את כל הטהורים. `PureBuiltins.catalog` הוא הקטלוג ש-`ozer validate` בודק מולו: הטהורים,
+  ועוד builtins הפלטפורמה של 0.1 עם ההרשאות שלהם. builtins שעוד לא מומשו (כמו `list.filter` ו-`sms.send`) לא בקטלוג,
+  ולכן חבילה שקוראת להם נכשלת בבדיקה.
+- `text.match` מחזיר גם `best` ו-`found`. `date.diff` מחשב מהיום כשאין `from`. `date.add` מחזיר גם `datetime` כשיש שעה.
+- `hebcal.next` כבר ממומש: `event` הוא `shabbat`, `rosh_chodesh`, `holiday` (החג הקרוב מכל סוג), או חג לפי מזהה או שם
+  ("פסח", "ל״ג בעומר"). הוא מחזיר גם `text` ("עוד 12 ימים"), `name` ו-`hebrew`. היום נחשב: בחנוכה, החנוכה הבא הוא היום.
+- `zmanim.get` מקבל גם `city` (עיר בישראל או קהילה בחו"ל, בשם עברי או במזהה) ומחזיר גם `date` ו-`city`. בלי `date`,
+  הדלקת נרות וצאת שבת הן של השבת או החג הקרובים. זריחה ושקיעה בגובה פני הים, כמו בלוחות בישראל. הדלקת נרות: 40 דקות
+  לפני השקיעה בירושלים, 30 בחיפה, 18 בשאר המקומות. צאת שבת וצאת הכוכבים: 8.5° מתחת לאופק. הזמנים מעוגלים לצד
+  המחמיר: הדלקת נרות ושקיעה כלפי מטה, צאת שבת, צאת הכוכבים וזריחה כלפי מעלה.
 
 ## כללים להוספת builtin
 
