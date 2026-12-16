@@ -29,6 +29,6 @@
 
 ## סגנון
 
-- Kotlin: ktlint (`./gradlew ktlintFormat`) ו-detekt. ההגדרות ב-`.editorconfig` וב-`config/detekt/`.
+- Kotlin: ktlint (`./gradlew ktlintFormat`, ובדיקה ב-`./gradlew ktlintCheck`). ההגדרות ב-`.editorconfig`.
 - טקסט בממשק: עברית בלשון ניטרלית. העוזר מדבר בגוף ראשון עבר ("כיוונתי"), ופונה למשתמש ברבים.
 - שמות, קוד והערות בקוד: אנגלית.
