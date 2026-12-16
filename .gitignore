@@ -1,0 +1,61 @@
+# ---- Gradle / Kotlin / Android ----
+.gradle/
+build/
+!**/src/**/build/
+.kotlin/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+output-metadata.json
+
+# ---- IDEs ----
+.idea/
+*.iml
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# ---- Signing & secrets (never commit) ----
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+.env
+.env.*
+google-services.json
+
+# ---- Large model / data binaries (distributed via Releases / Hugging Face) ----
+*.onnx
+*.onnx_data
+*.tflite
+*.litertlm
+*.task
+*.gguf
+*.safetensors
+*.bin
+models/**/weights/
+
+# ---- Build outputs of skill packs & models ----
+dist/
+*.ozpack
+*.ozmodel
+
+# ---- Python ----
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# ---- Node ----
+node_modules/
+
+# ---- Local tool outputs ----
+apkrun-report/
+design/screenshots/_tmp/
