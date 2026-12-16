@@ -72,7 +72,7 @@ ozer-sheli/
 ├── schemas/                  סכמות JSON: ozer-pack, ozer-plan, ozer-model, ozer-update, ozer-catalog
 ├── nlu-data/
 │   ├── he/                   פעלים, מילות מילוי, מחברים, שמות אפליקציות, בלבולי זיהוי, מלכודות
-│   └── benchmark/he/         מבחן ההבנה (JSONL) ו-baseline.json
+│   └── benchmark/            מבחן ההבנה: he/*.jsonl, baseline.json ו-results/
 │
 ├── tools/
 │   ├── cli/                  :tools:cli  הכלי ozer: validate, test, run, pack, bench
