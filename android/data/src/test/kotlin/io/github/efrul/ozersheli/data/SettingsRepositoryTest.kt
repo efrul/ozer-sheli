@@ -4,6 +4,8 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.data.prefs.SettingsRepository
 import io.github.efrul.ozersheli.data.prefs.UpdateChannel
+import io.github.efrul.ozersheli.data.prefs.UpdateMode
+import io.github.efrul.ozersheli.data.prefs.UpdateSettings
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -11,6 +13,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -48,5 +51,37 @@ class SettingsRepositoryTest {
         assertEquals("com.example/.Stt", repo.assistant.first().speechEngine)
         repo.setUpdateChannel(UpdateChannel.BETA)
         assertEquals(UpdateChannel.BETA, repo.updateChannel.first())
+    }
+
+    @Test
+    fun updateSettings() = runTest(UnconfinedTestDispatcher()) {
+        val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
+            tmp.newFile("settings.preferences_pb")
+        }
+        val repo = SettingsRepository(store)
+
+        // Checked daily and installed when possible, stable channel, big downloads on Wi-Fi only, GitHub Releases.
+        assertEquals(UpdateSettings(), repo.updates.first())
+        assertEquals(UpdateMode.AUTOMATIC, repo.updates.first().mode)
+        assertTrue(repo.updates.first().wifiOnly)
+
+        repo.setUpdateMode(UpdateMode.OFF)
+        repo.setUpdateChannel(UpdateChannel.BETA)
+        repo.setUpdateWifiOnly(false)
+        repo.setUpdateSource("  https://mirror.example.org/ozer/{channel}/update.json ")
+        assertEquals(
+            UpdateSettings(
+                mode = UpdateMode.OFF,
+                channel = UpdateChannel.BETA,
+                wifiOnly = false,
+                sourceUrl = "https://mirror.example.org/ozer/{channel}/update.json",
+            ),
+            repo.updates.first(),
+        )
+        assertEquals(UpdateChannel.BETA, repo.updateChannel.first())
+
+        repo.setUpdateSource(" ")
+        assertNull("a blank source means the default", repo.updates.first().sourceUrl)
     }
 }

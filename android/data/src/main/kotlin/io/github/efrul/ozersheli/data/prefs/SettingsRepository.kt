@@ -15,8 +15,30 @@ import kotlinx.coroutines.flow.map
 /** Light/dark preference (docs/design/screens.md §10). */
 enum class DarkMode { SYSTEM, LIGHT, DARK }
 
-/** Update channel (docs/platform/updates.md). */
+/** Update channel (docs/platform/updates.md §2). */
 enum class UpdateChannel { STABLE, BETA }
+
+/** What the update checker may do (docs/platform/updates.md §5, "אוטומטי / לשאול / כבוי"). */
+enum class UpdateMode {
+    /** Check daily and install without asking when the system allows it; otherwise a "tap to install" notification. */
+    AUTOMATIC,
+
+    /** Check daily and notify; nothing is downloaded or installed until the user asks. */
+    ASK,
+
+    /** No checks at all: the app never touches the network. */
+    OFF,
+}
+
+/** The update checker's settings (docs/platform/updates.md §2-§5). */
+data class UpdateSettings(
+    val mode: UpdateMode = UpdateMode.AUTOMATIC,
+    val channel: UpdateChannel = UpdateChannel.STABLE,
+    /** Download new app versions on unmetered networks (Wi-Fi) only. */
+    val wifiOnly: Boolean = true,
+    /** A custom `update.json` URL (a mirror or a fork); null means the project's GitHub Releases. */
+    val sourceUrl: String? = null,
+)
 
 /**
  * Appearance. [presetId] and [shapeFamily] are design-system enum names, stored as strings so this module does not
@@ -49,6 +71,9 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val autoListen = booleanPreferencesKey("assistant.auto_listen")
         val history = booleanPreferencesKey("assistant.history")
         val updateChannel = stringPreferencesKey("updates.channel")
+        val updateMode = stringPreferencesKey("updates.mode")
+        val updateWifiOnly = booleanPreferencesKey("updates.wifi_only")
+        val updateSource = stringPreferencesKey("updates.source")
     }
 
     val appearance: Flow<AppearanceSettings> = store.data.map { p ->
@@ -70,6 +95,17 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     val updateChannel: Flow<UpdateChannel> = store.data.map { p ->
         p[Keys.updateChannel]?.let { v -> UpdateChannel.entries.firstOrNull { it.name == v } } ?: UpdateChannel.STABLE
+    }.distinctUntilChanged()
+
+    val updates: Flow<UpdateSettings> = store.data.map { p ->
+        UpdateSettings(
+            mode = p[Keys.updateMode]?.let { v -> UpdateMode.entries.firstOrNull { it.name == v } }
+                ?: UpdateMode.AUTOMATIC,
+            channel = p[Keys.updateChannel]?.let { v -> UpdateChannel.entries.firstOrNull { it.name == v } }
+                ?: UpdateChannel.STABLE,
+            wifiOnly = p[Keys.updateWifiOnly] ?: true,
+            sourceUrl = p[Keys.updateSource]?.takeIf { it.isNotBlank() },
+        )
     }.distinctUntilChanged()
 
     /** Choosing a preset resets the shape override, so the preset shows as designed. */
@@ -97,4 +133,14 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     suspend fun setHistoryEnabled(enabled: Boolean) = store.edit { it[Keys.history] = enabled }
 
     suspend fun setUpdateChannel(channel: UpdateChannel) = store.edit { it[Keys.updateChannel] = channel.name }
+
+    suspend fun setUpdateMode(mode: UpdateMode) = store.edit { it[Keys.updateMode] = mode.name }
+
+    suspend fun setUpdateWifiOnly(wifiOnly: Boolean) = store.edit { it[Keys.updateWifiOnly] = wifiOnly }
+
+    /** A custom `update.json` URL, or null (or blank) for the project's GitHub Releases. Checked by the app. */
+    suspend fun setUpdateSource(url: String?) = store.edit {
+        val trimmed = url?.trim()
+        if (trimmed.isNullOrEmpty()) it.remove(Keys.updateSource) else it[Keys.updateSource] = trimmed
+    }
 }
