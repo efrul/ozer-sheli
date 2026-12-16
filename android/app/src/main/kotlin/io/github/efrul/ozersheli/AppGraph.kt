@@ -80,13 +80,15 @@ open class AppGraph(
     val intentLauncher: IntentLauncher by lazy { AndroidIntentLauncher(context) }
 
     /**
-     * Where zmanim are calculated when a request names no city: the Hebrew date widget and `zmanim.get`. Jerusalem
-     * until there is a city setting.
+     * Where zmanim are calculated when a request names no city: the Hebrew date widget, candle lighting in the
+     * suggested actions and `zmanim.get`. Jerusalem until there is a city setting.
      */
     val zmanimPlace: () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM }
 
-    /** Charger, headphones, the next alarm and reminder, for the suggested actions. */
-    val suggestionSignals: SuggestionSignalsSource by lazy { DeviceSignals(context, deviceInfo, reminders) }
+    /** Charger, headphones, the next alarm and reminder, and candle lighting, for the suggested actions. */
+    val suggestionSignals: SuggestionSignalsSource by lazy {
+        DeviceSignals(context, deviceInfo, reminders, zmanimPlace)
+    }
 
     /** Suggested actions for the dashboard, the assistant window and the widget (docs/design/screens.md §1). */
     override val suggestions: SuggestionFeed by lazy {

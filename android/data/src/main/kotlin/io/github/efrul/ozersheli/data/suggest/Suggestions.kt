@@ -69,7 +69,7 @@ data class SuggestionSignals(
     /** The next alarm of the system clock app, or null when none is set. */
     val nextAlarm: Instant? = null,
     val nextReminder: UpcomingReminder? = null,
-    /** Candle lighting before Shabbat or a holiday, when known. Null until zmanim are available on the device. */
+    /** The next candle lighting before Shabbat or a holiday in the coming week, at the app's zmanim place. */
     val candleLighting: Instant? = null,
 )
 
