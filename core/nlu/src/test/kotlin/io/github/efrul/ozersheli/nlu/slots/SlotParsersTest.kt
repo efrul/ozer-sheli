@@ -140,6 +140,27 @@ class HebrewDatesTest {
     fun `rejects non-dates`() {
         for (t in listOf("שלום", "בשמונה")) assertNull(HebrewDates.parse(t, today), t)
     }
+
+    @ParameterizedTest(name = "{0} → {1}")
+    @CsvSource(
+        delimiter = '|',
+        value = [
+            "ב-20 לחודש|2026-12-20", "ב-10 לחודש|2027-01-10", "בראשון לחודש|2027-01-01", "בעשירי לחודש|2027-01-10",
+            "הראשון לחודש|2027-01-01", "עד העשירי לחודש|2027-01-10", "בשלישי בחודש|2027-01-03",
+            "בעשרים לחודש|2026-12-20", "הראשון בינואר|2027-01-01", "בשביעי באוקטובר|2027-10-07",
+            "האחד עשר בינואר|2027-01-11",
+        ],
+    )
+    fun `reads a day of the month said as a number or an ordinal`(text: String, expected: String) {
+        assertEquals(expected, HebrewDates.parse(text, today).toString())
+    }
+
+    @Test
+    fun `an ordinal without the month is still a weekday`() {
+        assertEquals("2026-12-20", HebrewDates.parse("בראשון", today).toString())
+        assertEquals("2026-12-20", HebrewDates.parse("ראשון הבא", today).toString())
+        assertNull(HebrewDates.parse("עשירי", today), "an ordinal past שישי is no weekday")
+    }
 }
 
 class HebrewDateTimesTest {
@@ -158,6 +179,8 @@ class HebrewDateTimesTest {
             "מחר|2026-12-17T09:00",
             "מחרתיים בשמונה|2026-12-18T08:00",
             "ב-15 בינואר בשבע וחצי|2027-01-15T07:30",
+            "בראשון לחודש בתשע|2027-01-01T09:00",
+            "בעשירי לחודש בשמונה|2027-01-10T08:00",
         ],
     )
     fun `parses date and time together`(text: String, expected: String) {

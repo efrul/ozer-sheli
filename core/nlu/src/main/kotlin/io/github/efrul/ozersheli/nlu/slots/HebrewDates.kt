@@ -15,10 +15,13 @@ internal data class DateMatch(
  * Hebrew dates relative to today (docs/nlu/stage1-rules.md §4). The week starts on Sunday.
  *
  * Examples: "היום", "מחר", "מחרתיים", "ביום שלישי", "שלישי הבא", "בשבת הקרובה", "יום ג׳", "בעוד שלושה ימים", "בעוד שבוע",
- * "15 בינואר", "ה-15 בינואר", "בחמישה עשר בינואר", "15/1", "15.1.2027", "ב-20 לחודש", "בסופ״ש", "בשבוע הבא".
+ * "15 בינואר", "ה-15 בינואר", "בחמישה עשר בינואר", "15/1", "15.1.2027", "ב-20 לחודש", "בעשירי לחודש", "הראשון בינואר",
+ * "בסופ״ש", "בשבוע הבא".
  *
  * Policy: a bare weekday or "הקרוב" is the nearest one (today counts); "הבא" skips today; "בשבוע הבא" is that day in
- * the next Sunday-based week. A day and month without a year is the next time that date comes.
+ * the next Sunday-based week. A day and month without a year is the next time that date comes, and a day of the month
+ * ("ב-20 לחודש") the next time that day comes. An ordinal followed by "לחודש" or a month is a day of the month, even
+ * when it names a weekday too: "בראשון לחודש" is the 1st, "בראשון" alone is Sunday.
  */
 object HebrewDates {
     private val relativeDays: Map<String, Long> = mapOf(
@@ -39,6 +42,12 @@ object HebrewDates {
         "שישי" to DayOfWeek.FRIDAY,
         "ששי" to DayOfWeek.FRIDAY,
         "שבת" to DayOfWeek.SATURDAY,
+    ).mapKeys { SlotWords.key(it.key) }
+
+    /** Days of the month said as ordinals. From the 11th on, Hebrew says the number ("האחד עשר", "ה-15"). */
+    private val ordinalDays: Map<String, Int> = mapOf(
+        "ראשון" to 1, "שני" to 2, "שלישי" to 3, "רביעי" to 4, "חמישי" to 5, "שישי" to 6, "ששי" to 6,
+        "שביעי" to 7, "שמיני" to 8, "תשיעי" to 9, "עשירי" to 10,
     ).mapKeys { SlotWords.key(it.key) }
 
     /** Weekday letters, valid only after "יום": "יום ג׳". */
@@ -78,8 +87,8 @@ object HebrewDates {
     private val dmyRe = Regex("^(\\d{1,2})[/.](\\d{1,2})([/.](\\d{2,4}))?$")
 
     /** Keys of every date word (for the lattice's "known stem" check). */
-    val vocabulary: Set<String> = relativeDays.keys + weekdays.keys + months.keys + nextWords + nearestWords + dayWord +
-        weekWord + inWords + ofMonth + weekendPhrases.flatten()
+    val vocabulary: Set<String> = relativeDays.keys + weekdays.keys + ordinalDays.keys + months.keys + nextWords +
+        nearestWords + dayWord + weekWord + inWords + ofMonth + weekendPhrases.flatten()
 
     /** Parses [text] as a date relative to [today]; null unless all of [text] is a date. */
     fun parse(text: String, today: LocalDate): LocalDate? = parseWords(SlotWords.words(text), today)?.date
@@ -112,6 +121,9 @@ object HebrewDates {
         }
         // "בעוד שלושה ימים", "בעוד שבוע".
         if (k in inWords) return relative(words, p + 1, today)
+        // A day of the month said as an ordinal: "בראשון לחודש", "העשירי בינואר". Before the weekday, which shares the
+        // words ראשון…שישי: followed by "לחודש" or a month, "ראשון" is the 1st and not Sunday.
+        ordinalDay(words[p])?.let { day -> dayOf(day, words, p + 1, today)?.let { return it } }
         // Weekday.
         weekday(words, p, today)?.let { return it }
         // Numeric "15/1", "15.1.2027".
@@ -124,8 +136,17 @@ object HebrewDates {
         // "15 בינואר [2027]", "ב-20 לחודש".
         val num = HebrewNumbers.parsePrefix(words, p, allowProclitic = true) ?: return null
         if (num.isFraction || num.value != Math.floor(num.value) || num.value !in 1.0..31.0) return null
-        val day = num.value.toInt()
-        var q = num.end
+        return dayOf(num.value.toInt(), words, num.end, today)
+    }
+
+    /** "ראשון" → 1 … "עשירי" → 10, also with ב, ל, ה or מ before it ("בעשירי", "מהראשון"). */
+    private fun ordinalDay(word: String): Int? = ordinalDays[SlotWords.key(word)]
+        ?: SlotWords.strippedReadings(word, "בלהמ", 2).firstNotNullOfOrNull { ordinalDays[it] }
+
+    /** The date of [day] from the words after it, at [start]: "לחודש", or a month and an optional year. */
+    private fun dayOf(day: Int, words: List<String>, start: Int, today: LocalDate): DateMatch? {
+        val n = words.size
+        var q = start
         if (q >= n) return null
         if (SlotWords.key(words[q]) in ofMonth && q + 1 == n) {
             var d = today.withDayOfMonth(1).plusDays((day - 1).toLong())
