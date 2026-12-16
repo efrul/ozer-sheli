@@ -1,0 +1,139 @@
+package io.github.efrul.ozersheli.assist
+
+import android.content.res.AssetManager
+import android.util.Log
+import io.github.efrul.ozersheli.builtins.PureBuiltins
+import io.github.efrul.ozersheli.builtins.ZmanimPlace
+import io.github.efrul.ozersheli.builtins.ZmanimPlaces
+import io.github.efrul.ozersheli.engine.AssistantEngine
+import io.github.efrul.ozersheli.engine.Builtin
+import io.github.efrul.ozersheli.engine.CapabilityChecker
+import io.github.efrul.ozersheli.engine.DefaultAssistantEngine
+import io.github.efrul.ozersheli.engine.EngineOptions
+import io.github.efrul.ozersheli.engine.IntentLauncher
+import io.github.efrul.ozersheli.engine.ValueFields
+import io.github.efrul.ozersheli.nlu.Lexicon
+import io.github.efrul.ozersheli.nlu.NluConfig
+import io.github.efrul.ozersheli.nlu.RuleRecognizer
+import io.github.efrul.ozersheli.nlu.lexicon.LexiconYaml
+import io.github.efrul.ozersheli.nlu.slots.HebrewNumbers
+import io.github.efrul.ozersheli.packs.BuiltinPacks
+import io.github.efrul.ozersheli.packs.PackStore
+import io.github.efrul.ozersheli.skills.CategoriesLoader
+import io.github.efrul.ozersheli.skills.CategoryTree
+import io.github.efrul.ozersheli.skills.InstalledPack
+import io.github.efrul.ozersheli.skills.PackLoader
+import io.github.efrul.ozersheli.skills.PackSource
+import io.github.efrul.ozersheli.skills.SkillRegistry
+import java.io.File
+import java.io.IOException
+import java.time.Clock
+
+/**
+ * Builds the assistant (docs/architecture.md §3) from what ships in the APK and what the user imported:
+ * - the packs in `assets/packs/<id>/pack.yaml` and the category tree `assets/packs/categories.yaml`, and the Hebrew
+ *   lexicon in `assets/nlu/he/` (all copied from the repository by the copyOzerAssets task);
+ * - the imported packs of [packStore] (checked when they were imported);
+ * - the stage-1 rules recognizer, the pure builtins of core:builtins and the app's platform builtins.
+ *
+ * A pack or template that cannot be read is left out and logged ([Loaded.problems]); it never stops the assistant.
+ */
+class EngineFactory(
+    private val assets: AssetManager,
+    private val packStore: PackStore,
+    private val config: NluConfig = NluConfig(),
+) {
+    /** The registry, and what was left out of it: unreadable packs, tool conflicts, templates that did not compile. */
+    class Loaded(val registry: SkillRegistry, val problems: List<String>)
+
+    fun loadRegistry(): Loaded {
+        val problems = ArrayList<String>()
+        val packs = ArrayList<InstalledPack>()
+        for (id in BuiltinPacks.ids(assets)) {
+            val path = "$PACKS/$id/${PackLoader.PACK_YAML}"
+            readPack(path, problems) { assets.open(path).use { it.readBytes().decodeToString() } }
+                ?.let { packs += InstalledPack(it, PackSource.BUNDLED) }
+        }
+        for (file in packStore.manifests()) {
+            readPack(file.path, problems) { file.readText() }?.let { packs += InstalledPack(it, PackSource.IMPORTED) }
+        }
+        val categories = asset("$PACKS/$CATEGORIES")?.let { text ->
+            val parsed = CategoriesLoader.parse(text, CATEGORIES)
+            parsed.issues.forEach { problems += "$CATEGORIES: ${it.message}" }
+            parsed.tree
+        } ?: CategoryTree.EMPTY
+        val registry = SkillRegistry.build(
+            packs = packs,
+            categories = categories,
+            globalLexicon = lexicon(problems),
+            builtins = PureBuiltins.catalog,
+            lexiconParser = LexiconYaml::parse,
+        )
+        registry.issues.forEach { problems += it.message }
+        return Loaded(registry, problems)
+    }
+
+    /**
+     * The engine for [Loaded.registry]. [platformBuiltins] are the app's (notes, reminders, lists, device, apps,
+     * phone); [place] is where zmanim are calculated when a request names no city.
+     */
+    fun create(
+        platformBuiltins: List<Builtin>,
+        launcher: IntentLauncher,
+        capabilities: CapabilityChecker,
+        clock: Clock,
+        place: () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM },
+    ): AssistantEngine {
+        val loaded = loadRegistry()
+        val registry = loaded.registry
+        val recognizer = RuleRecognizer(registry.intentSpecs(), registry.globalLexicon, config, strict = false)
+        val problems = loaded.problems + recognizer.compileErrors.map { "${it.toolId}: ${it.message}" }
+        problems.forEach { Log.w(TAG, it) }
+        return DefaultAssistantEngine(
+            recognizer = recognizer,
+            registry = registry,
+            builtins = PureBuiltins.all(numbers = HebrewNumbers::parse, place = place) + platformBuiltins,
+            launcher = launcher,
+            capabilities = capabilities,
+            clock = clock,
+            config = config,
+            options = PureBuiltins.engineOptions(EngineOptions(fields = ValueFields(zone = clock.zone))),
+        )
+    }
+
+    private fun readPack(location: String, problems: MutableList<String>, read: () -> String) = try {
+        val parsed = PackLoader.parsePack(read(), File(location).name)
+        if (parsed.pack == null) problems += "$location: ${parsed.issues.joinToString("; ") { it.message }}"
+        parsed.pack
+    } catch (e: IOException) {
+        problems += "$location: ${e.message}"
+        null
+    }
+
+    /** `nlu-data/he` as the APK has it: the files [LexiconYaml.loadDir] reads, merged in the same order. */
+    private fun lexicon(problems: MutableList<String>): Lexicon {
+        var lexicon = Lexicon()
+        for (name in LexiconYaml.FILES) {
+            val text = asset("$LEXICON/$name") ?: continue
+            try {
+                lexicon = lexicon.merge(LexiconYaml.parse(text))
+            } catch (e: IllegalArgumentException) {
+                problems += "$LEXICON/$name: ${e.message}"
+            }
+        }
+        return lexicon
+    }
+
+    private fun asset(path: String): String? = try {
+        assets.open(path).use { it.readBytes().decodeToString() }
+    } catch (_: IOException) {
+        null
+    }
+
+    private companion object {
+        const val TAG = "OzerEngine"
+        const val PACKS = "packs"
+        const val CATEGORIES = "categories.yaml"
+        const val LEXICON = "nlu/he"
+    }
+}

@@ -11,21 +11,28 @@
 | `AppGraph`, `OzerApp` | DI ידני (ADR-0008): מסד הנתונים, ההגדרות, הדיבור, החבילות. `createEngine()` הוא המקום היחיד שיוצר מנוע |
 | `MainActivity` | edge-to-edge, חזרה חזויה, עברית ו-RTL; קישורים מהווידג'טים, מההתראות ומהאריח |
 | `ui/` | בית, פתקים, תזכורות, רשימות, מראה והגדרות. ניווט type-safe ב-`ui/navigation` |
-| `assist/` | `AssistantService` (VIS), `AssistantSessionService` ו-`AssistantSession` (חלון הסשן), `AssistActivity`, `AssistantController` (זרימה של בקשה אחת), כרטיסי התוצאה |
+| `assist/` | `AssistantService` (VIS), `AssistantSessionService` ו-`AssistantSession` (חלון הסשן), `AssistActivity`, `AssistantController` (זרימה של בקשה אחת), כרטיסי התוצאה, ובניית המנוע (`EngineFactory`, `DeferredAssistantEngine`) |
 | `stt/` | `SpeechInput` (‏`SpeechRecognizer`), `RecognitionProxyService`, שגיאות דיבור ([speech.md](../../docs/platform/speech.md)) |
 | `executors/` | ה-builtins של הפלטפורמה. `platformBuiltins(graph)` מחזיר את כולם |
 | `platform/` | `AndroidIntentLauncher`, `CapabilityChecker`, אינדקס אפליקציות, אנשי קשר, תאריכים עבריים, מסכי הגדרות המערכת |
 | `reminders/` | `AlarmManager`, התראות, ותזמון מחדש אחרי אתחול או שינוי שעה |
 | `packs/` | ייבוא חבילות, אימות חתימת Ed25519, ואחסון החבילות המיובאות |
 | `surfaces/` | אריח בהגדרות המהירות |
-| `stub/` | `StubAssistantEngine`: מנוע זמני עם כמה תבניות קבועות, עד שהמנוע האמיתי מחובר |
 
 ## חיבור המנוע
 
-כל המסכים, חלון העוזר והווידג'טים מקבלים את המנוע מ-`AppGraph.engine`, ש-`AppGraph.createEngine()` יוצר פעם אחת.
-כדי לחבר את המנוע האמיתי מחליפים רק את גוף הפונקציה (ה-KDoc שלה מראה את הצורה): החבילות מ-`assets/packs/`, החבילות
-המיובאות מ-`packStore.manifests()`, הלקסיקון מ-`assets/nlu/he/`, ה-builtins הטהורים מ-`:core:builtins` יחד עם
-`platformBuiltins(this)`, ו-`AndroidIntentLauncher` ו-`CapabilityChecker` לביצוע intents ולבדיקת הרשאות.
+כל המסכים, חלון העוזר והווידג'טים מקבלים את המנוע מ-`AppGraph.engine`. `AppGraph.createEngine()` הוא המקום היחיד שבונה
+אותו, בעזרת `EngineFactory`:
+
+- החבילות שב-`assets/packs/` והחבילות המיובאות מ-`packStore.manifests()`, עץ הקטגוריות, והלקסיקון מ-`assets/nlu/he/`.
+- מזהה הכללים (`RuleRecognizer`, שלב 1). תבנית שלא מתקמפלת או חבילה שלא נקראת נשארות בחוץ ונרשמות ביומן (`OzerEngine`),
+  והעוזר ממשיך לעבוד בלעדיהן.
+- ה-builtins הטהורים מ-`:core:builtins` (מחשבון, לוח עברי, זמנים לפי ירושלים כל עוד אין עיר בהגדרות) יחד עם
+  `platformBuiltins(this)`, ו-`AndroidIntentLauncher` ו-`CapabilityChecker` לביצוע intents ולבדיקת אפליקציות והרשאות.
+
+קריאת החבילות והקומפילציה של התבניות לוקחות זמן, ולכן `AppGraph.engine` הוא `DeferredAssistantEngine`: `OzerApp` מתחיל
+לבנות את המנוע ברקע כשהאפליקציה עולה, ובקשה שמגיעה לפני שהוא מוכן מחכה לו. אחרי התקנה או הסרה של חבילה
+(`PackStore.revision`) המנוע נבנה מחדש, והחבילה פועלת מיד.
 
 המשימה `copyOzerAssets` מעתיקה בכל בנייה את `skills/<id>/pack.yaml` ואת `skills/categories.yaml` אל `assets/packs/`, ואת
 `nlu-data/he/` אל `assets/nlu/he/`. תיקייה חסרה לא מפילה את הבנייה.
@@ -93,8 +100,9 @@
 ./gradlew :android:app:verifyRoborazziDebug      # השוואה למסכי הייחוס
 ```
 
-- בדיקות יחידה: `AssistantController`, `StubAssistantEngine`, builtins (Robolectric עם מסד בזיכרון), `AndroidIntentLauncher`,
-  תאריכים עבריים, Ed25519 (וקטורי הבדיקה של RFC 8032), קריאת חבילות ואחסונן. מפתחות לבדיקה נוצרים בזמן הריצה.
+- בדיקות יחידה: `AssistantController`, המנוע האמיתי מתוך נכסי ה-APK (`EngineFactoryTest`: בקשות מקצה לקצה, וחבילה
+  מיובאת), `DeferredAssistantEngine`, builtins (Robolectric עם מסד בזיכרון), `AndroidIntentLauncher`, תאריכים עבריים,
+  Ed25519 (וקטורי הבדיקה של RFC 8032), קריאת חבילות ואחסונן. מפתחות לבדיקה נוצרים בזמן הריצה.
 - צילומי מסך: Robolectric ו-Roborazzi, בעברית ו-RTL, בגודל טלפון, עם נתונים ושעון קבועים ובלי צבעי טפט. תמונות הייחוס
   נמצאות ב-`src/test/screenshots/` ונכנסות למאגר; הפלט של ההשוואה נשאר תחת `build/` (‏`outputs`, `reports` ו-`test-results`
   של `roborazzi`). יש מסכים לבית (בהיר, כהה, אקספרסיבי, רגוע, ניגודיות גבוהה), לחלון העוזר (האזנה, תוצאה, "התכוונתם ל…?"),
@@ -107,5 +115,6 @@
 - **האריח** פותח תמיד את `AssistActivity`, ולא את הסשן דרך ה-VIS.
 - **עוד לא קיימים:** `ProcessTextActivity` ("שאל את העוזר" בבחירת טקסט ושיתוף טקסט לעוזר), קיצורי הדרך של
   `shortcuts.xml` וההתראה הקבועה עם שורת הקלדה.
-- **ייבוא חבילות** רק מתוך ההגדרות; עוד אין "פתיחה באמצעות" או שיתוף לאפליקציה. המנוע הזמני לא מריץ חבילות מיובאות.
+- **ייבוא חבילות** רק מתוך ההגדרות; עוד אין "פתיחה באמצעות" או שיתוף לאפליקציה.
+- **זמני היום** מחושבים לירושלים, או לעיר שנאמרה בבקשה: עוד אין בחירת עיר בהגדרות.
 - **הווידג'טים** בצבעי המערכת (Glance), לא בסגנון שנבחר באפליקציה.

@@ -194,7 +194,7 @@ androidComponents {
 }
 
 dependencies {
-    implementation(project(":core:engine"))
+    implementation(project(":core:builtins")) // pure builtins; brings core:engine, core:skills and core:nlu
     implementation(project(":android:designsystem"))
     implementation(project(":android:data"))
     implementation(project(":android:widgets"))

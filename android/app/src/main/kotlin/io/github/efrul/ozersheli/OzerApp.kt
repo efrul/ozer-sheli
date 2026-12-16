@@ -19,6 +19,7 @@ class OzerApp :
     override fun onCreate() {
         super.onCreate()
         graph = AppGraph(this)
+        graph.startEngine()
         Notifications.createChannels(this)
         graph.appScope.launch {
             graph.settings.assistant.collect { graph.speechEngines.preferred = it.speechEngine }

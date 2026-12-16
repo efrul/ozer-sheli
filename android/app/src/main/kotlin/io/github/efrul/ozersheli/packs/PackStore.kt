@@ -1,6 +1,10 @@
 package io.github.efrul.ozersheli.packs
 
 import android.content.res.AssetManager
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -32,10 +36,15 @@ data class InstalledPack(
  * `SIGNATURE` when there was one, and `install.json`. Installing writes a new folder and then swaps it in, so a
  * failed install leaves the previous version in place (docs/platform/updates.md §6).
  *
- * The engine loads [manifests] next to the built-in packs from the APK (see `AppGraph.createEngine`).
+ * The engine loads [manifests] next to the built-in packs from the APK (see `AppGraph.createEngine`), and is built
+ * again when [revision] changes.
  */
 class PackStore(private val root: File) {
     private val json = Json { ignoreUnknownKeys = true }
+    private val changes = MutableStateFlow(0)
+
+    /** Goes up after every install and removal. */
+    val revision: StateFlow<Int> = changes.asStateFlow()
 
     fun installed(): List<InstalledPack> = root.listFiles { file -> file.isDirectory && !file.name.startsWith(".") }
         .orEmpty()
@@ -87,12 +96,15 @@ class PackStore(private val root: File) {
         } finally {
             staging.deleteRecursively()
         }
+        changes.update { it + 1 }
         return record
     }
 
     fun remove(id: String): Boolean {
         if (!PackReader.ID_PATTERN.matches(id)) return false
-        return File(root, id).deleteRecursively()
+        val removed = File(root, id).deleteRecursively()
+        if (removed) changes.update { it + 1 }
+        return removed
     }
 
     private companion object {
@@ -104,6 +116,9 @@ class PackStore(private val root: File) {
 /** The packs inside the APK (`assets/packs/<id>/pack.yaml`, copied by the copyOzerAssets task). No signature needed. */
 object BuiltinPacks {
     fun ids(assets: AssetManager): List<String> = runCatching { assets.list("packs") }.getOrNull().orEmpty()
+        // A device lists the folders ("core.calc"); Robolectric lists every file below them ("core.calc/pack.yaml").
+        .map { it.substringBefore('/') }
+        .distinct()
         .filter { name -> runCatching { assets.open("packs/$name/pack.yaml").close() }.isSuccess }
         .sorted()
 }

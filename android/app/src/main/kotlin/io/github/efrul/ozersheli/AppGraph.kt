@@ -1,6 +1,8 @@
 package io.github.efrul.ozersheli
 
 import android.content.Context
+import io.github.efrul.ozersheli.assist.DeferredAssistantEngine
+import io.github.efrul.ozersheli.assist.EngineFactory
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.prefs.SettingsRepository
 import io.github.efrul.ozersheli.data.prefs.settingsDataStore
@@ -21,11 +23,12 @@ import io.github.efrul.ozersheli.platform.CapabilityChecker
 import io.github.efrul.ozersheli.platform.DeviceInfo
 import io.github.efrul.ozersheli.reminders.ReminderScheduler
 import io.github.efrul.ozersheli.stt.SpeechEngines
-import io.github.efrul.ozersheli.stub.StubAssistantEngine
 import io.github.efrul.ozersheli.widgets.WidgetDependencies
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import java.io.File
 import java.time.Clock
 
@@ -67,23 +70,24 @@ open class AppGraph(
     /** Platform builtins (docs/skills-system/builtins.md): notes, reminders, lists, device, apps, phone. */
     val builtins: List<Builtin> by lazy { platformBuiltins(this) }
 
-    /** The only object the UI talks to (docs/architecture.md §3). */
-    val engine: AssistantEngine by lazy { createEngine() }
+    private val deferredEngine: DeferredAssistantEngine by lazy { DeferredAssistantEngine(appScope) { createEngine() } }
 
     /**
-     * The single place where the engine is built. v0.1 ships a stub until core:engine's `DefaultAssistantEngine`
-     * lands; the integrator replaces the body with something like:
-     *
-     * ```
-     * DefaultAssistantEngine(
-     *     packs = PackAssets.load(context.assets)           // built in: assets/packs/… (copyOzerAssets task)
-     *         + packStore.manifests().map(PackLoader::load), // imported: pack.json / pack.yaml, checked at import
-     *     lexicon = LexiconAssets.load(context.assets),     // assets/nlu/he/…
-     *     builtins = pureBuiltins() + builtins,             // core:builtins + platform builtins
-     *     intentLauncher = intentLauncher,
-     *     clock = clock,
-     * )
-     * ```
+     * The only object the UI talks to (docs/architecture.md §3). It is ready at once: the real engine is built off the
+     * main thread ([createEngine]), and a request that comes earlier waits for it.
      */
-    open fun createEngine(): AssistantEngine = StubAssistantEngine(builtins, clock)
+    val engine: AssistantEngine get() = deferredEngine
+
+    /** Starts building the engine, and builds it again whenever imported packs change. [OzerApp] calls it once. */
+    fun startEngine() {
+        deferredEngine.warmUp()
+        appScope.launch { packStore.revision.drop(1).collect { deferredEngine.reload() } }
+    }
+
+    /**
+     * The single place where the engine is built, on a background thread: the packs in the APK and the imported ones,
+     * the Hebrew lexicon, the rules recognizer, and the pure and platform builtins ([EngineFactory]).
+     */
+    open fun createEngine(): AssistantEngine =
+        EngineFactory(context.assets, packStore).create(builtins, intentLauncher, capabilities, clock)
 }

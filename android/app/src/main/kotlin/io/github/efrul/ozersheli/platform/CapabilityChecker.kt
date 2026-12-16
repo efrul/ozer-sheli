@@ -16,14 +16,32 @@ import androidx.core.content.ContextCompat
  * What this device and these grants allow (docs/platform/assistant.md §4). Tools check here before running, and
  * screens use it to show what is missing ("הגדרה כעוזר דיפולטי", microphone, notifications).
  */
-class CapabilityChecker(private val context: Context) {
+class CapabilityChecker(private val context: Context) : io.github.efrul.ozersheli.engine.CapabilityChecker {
     private val pm: PackageManager get() = context.packageManager
 
-    fun hasPermission(permission: String): Boolean =
+    /** True for install-time permissions the app declares, and for runtime permissions the user granted. */
+    override fun hasPermission(permission: String): Boolean = isImplicitlyGranted(permission) ||
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
-    fun missingPermissions(permissions: Collection<String>): List<String> =
-        permissions.filterNot { isImplicitlyGranted(it) || hasPermission(it) }
+    /**
+     * Whether [packageName] is installed (a pack's `requires.apps`). Apps with a launcher activity are visible through
+     * the manifest's `<queries>`; others read as not installed on Android 11 and later.
+     */
+    override fun isInstalled(packageName: String): Boolean = try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getPackageInfo(packageName, 0)
+        }
+        true
+    } catch (_: PackageManager.NameNotFoundException) {
+        false
+    }
+
+    override val sdkInt: Int get() = Build.VERSION.SDK_INT
+
+    fun missingPermissions(permissions: Collection<String>): List<String> = permissions.filterNot { hasPermission(it) }
 
     val hasTorch: Boolean get() = pm.hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH)
     val hasTelephony: Boolean get() = pm.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)
