@@ -677,7 +677,10 @@ m-shape.loading > svg path { animation: sh-load 4.2s linear infinite, sh-spin 4.
 .ov-fade { position: absolute; inset: auto 0 0 0; height: 46%; pointer-events: none; background: linear-gradient(to top, color-mix(in srgb, var(--md-surface-dim) 92%, transparent) 8%, color-mix(in srgb, var(--md-surface-dim) 62%, transparent) 42%, color-mix(in srgb, var(--md-surface-dim) 0%, transparent)); }
 .ov-scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--md-scrim) 32%, transparent); }
 .ov-dock { position: absolute; inset-inline: 0; bottom: 0; padding: 0 16px calc(var(--nav-h) + 12px); display: flex; flex-direction: column; gap: 10px; }
-.ov-dock .chip-row { margin-inline: -16px; }
+.ov-dock .chip-row { margin-inline: -16px; padding-block: 4px; margin-block: -4px; }
+/* Over arbitrary app content the tonal container alone can vanish (NEUTRAL schemes): add level-1
+   elevation, i.e. ElevatedAssistChip with a secondaryContainer container in Compose. */
+.ov-dock .chip-row .chip { box-shadow: var(--elev-1); }
 .ov-dock .cmdbar { background: var(--md-surface-container); }
 .ov-grab { width: 40px; height: 4px; border-radius: 2px; margin: 0 auto -2px; background: #fff; opacity: 0.8; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); }
 .ov .sheet { transform: none; position: relative; inset: auto; border-radius: var(--r-sheet); box-shadow: var(--elev-2); padding: 0 16px 16px; max-height: none; background: var(--md-surface-container-low); }
