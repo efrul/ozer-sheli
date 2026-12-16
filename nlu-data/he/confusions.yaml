@@ -1,0 +1,33 @@
+# Edit costs for Hebrew fuzzy matching (docs/nlu/stage1-rules.md §3.1). Other edits cost 1.
+# A two-letter key is a substitution in either direction; a one-letter key is inserting or deleting that letter.
+# Final letters are folded before comparing, so ך/כ, ם/מ, ן/נ, ף/פ, ץ/צ cost 0.
+# Thresholds: words of up to 3 letters match only exactly; 4–6 letters up to cost 1; 7+ up to cost 2.
+
+confusions:
+  # Letters that sound the same in modern Hebrew (speech recognition and spelling errors)
+  כח: 0.3
+  כק: 0.35
+  טת: 0.3
+  סש: 0.35
+  סצ: 0.6
+  אע: 0.3
+  אה: 0.3
+  עה: 0.35
+  בו: 0.4
+  בפ: 0.6
+  כפ: 0.6
+  גק: 0.7
+  זצ: 0.7
+  יא: 0.6
+  # Adjacent keys on the Hebrew keyboard (SI-1452) that are often mistyped
+  דג: 0.6
+  כע: 0.6
+  חל: 0.6
+  רא: 0.6
+  # Matres lectionis: ktiv male / ktiv haser
+  ו: 0.25
+  י: 0.25
+  # Silent letters that are often added or dropped
+  א: 0.5
+  ה: 0.5
+  ע: 0.6
