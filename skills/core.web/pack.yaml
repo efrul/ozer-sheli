@@ -32,6 +32,7 @@ tools:
     confirm: never
     say:
       he: "פתחתי חיפוש: {query}"
+      he.fail: "לא הצלחתי לפתוח חיפוש. אולי אין דפדפן מותקן?"
     sentences:
       he:
         - "~search <web_place> [על|את] {query}"

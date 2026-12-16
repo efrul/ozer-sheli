@@ -171,7 +171,7 @@ tools:
       he:
         - "{direction} [את] <volume_word>"
         - "<volume_word> {direction}"
-        - "{direction} [בבקשה]"
+        - "{direction}"
     examples:
       - text: "תגביר את הווליום"
         params: { direction: up }

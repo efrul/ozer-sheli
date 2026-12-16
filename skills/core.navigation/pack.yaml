@@ -41,7 +41,7 @@ tools:
     fallback: [navigate.maps, navigate.geo]
     confirm: never
     say:
-      he: "מתחילים ניווט ל{destination}."
+      he: "פתחתי ניווט ל{destination}."
       he.fail: "לא מצאתי אפליקציית ניווט."
     sentences:
       he:
@@ -86,7 +86,7 @@ tools:
         flags: [NEW_TASK]
     confirm: never
     say:
-      he: "מתחילים ניווט."
+      he: "פתחתי ניווט."
       he.fail: "כדי לנווט הביתה או לעבודה צריך Waze עם כתובת שמורה. אפשר לומר את הכתובת עצמה."
     sentences:
       he:
@@ -129,7 +129,8 @@ tools:
     fallback: [navigate.geo]
     confirm: never
     say:
-      he: "מתחילים ניווט ל{destination} ב-Google Maps."
+      he: "פתחתי ניווט ל{destination} בגוגל מפות."
+      he.fail: "לא הצלחתי לפתוח את גוגל מפות. אפשר לבקש ניווט בוויז."
     sentences:
       he:
         - "~navigate [אותי|אותנו] ל{destination} (ב|עם) <gmaps>"
@@ -140,7 +141,7 @@ tools:
         params: { destination: "חיפה" }
       - text: "גוגל מפות לתל אביב"
         params: { destination: "תל אביב" }
-      - "נווט הביתה בגוגל מפות"
+      - "נווט למשרד בגוגל מפות"
       - "תנווט אותנו לים עם גוגל מפות"
       - "גוגל מאפס לנתניה"
       - "תנווטו לקניון בגוגל מפות"
