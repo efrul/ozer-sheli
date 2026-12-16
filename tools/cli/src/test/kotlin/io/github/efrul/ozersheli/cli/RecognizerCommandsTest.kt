@@ -40,10 +40,13 @@ class RecognizerCommandsTest {
     )
 
     @Test
-    fun `test, run and bench say clearly that the recognizer is not wired in`() {
+    fun `test, run and bench say clearly when no recognizer is available`() {
         val repo = Fixtures.repo(dir)
+        val unwired = NluWiring(
+            recognizers = RecognizerFactory { _, _, _ -> throw RecognizerUnavailableException(NluWiring.NOT_WIRED) },
+        )
         for (command in listOf(arrayOf("test"), arrayOf("run", "כמה זה 2 ועוד 3"), arrayOf("bench"))) {
-            val run = runCli(repo, *command)
+            val run = runCli(repo, *command, wiring = unwired)
             assertEquals(ExitCode.FAILURE, run.code, run.toString())
             assertTrue(run.err.contains("not wired into this build of ozer"), run.err)
         }
