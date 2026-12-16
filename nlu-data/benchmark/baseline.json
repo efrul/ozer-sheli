@@ -4,21 +4,21 @@
     "date": "2026-12-16",
     "data": "nlu-data/benchmark/he",
     "lines": {
-        "core": 176,
-        "outOfScope": 53,
+        "core": 177,
+        "outOfScope": 52,
         "compound": 24,
         "noisy": 0
     },
     "metrics": {
         "intent": 97.2,
         "slotF1": 91.6,
-        "exact": 92.0,
-        "rejection": 90.6,
+        "exact": 92.1,
+        "rejection": 90.4,
         "plans": 93.8,
         "noisyIntent": null,
         "futurePlans": 0.0,
-        "latencyP50Ms": 1.6,
-        "latencyP95Ms": 7.72
+        "latencyP50Ms": 2.11,
+        "latencyP95Ms": 11.05
     },
     "intents": {
         "alarm.set": {
@@ -151,6 +151,11 @@
             "accuracy": 100.0,
             "exact": 60.0
         },
+        "time.now": {
+            "lines": 1,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
         "timer.set": {
             "lines": 6,
             "accuracy": 100.0,
@@ -192,8 +197,8 @@
             "exact": 100.0
         },
         "(out-of-scope)": {
-            "lines": 53,
-            "accuracy": 90.6
+            "lines": 52,
+            "accuracy": 90.4
         }
     },
     "tags": {
@@ -270,8 +275,8 @@
             "plans": 56.3
         },
         "near-miss": {
-            "lines": 39,
-            "rejection": 87.2
+            "lines": 38,
+            "rejection": 86.8
         },
         "out-of-scope": {
             "lines": 15,
@@ -301,9 +306,9 @@
         },
         "short": {
             "lines": 55,
-            "intent": 95.9,
-            "exact": 95.9,
-            "rejection": 83.3
+            "intent": 96.0,
+            "exact": 96.0,
+            "rejection": 80.0
         },
         "slang": {
             "lines": 27,

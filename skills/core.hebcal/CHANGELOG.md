@@ -6,6 +6,8 @@
 
 ### נוסף
 
+- `time.now`: מה השעה.
+- `date.today`: התאריך היום, לועזי ועברי.
 - `hebcal.today`: התאריך העברי.
 - `hebcal.parsha`: פרשת השבוע.
 - `hebcal.convert`: המרת תאריך.

@@ -174,3 +174,4 @@
 {"id": "web-0003", "text": "חפשו ברשת ביקורות על גלקסי S25", "tool": "web.search", "params": {"query": "ביקורות על גלקסי S25"}, "tags": ["plural", "english-mix"]}
 {"id": "web-0004", "text": "אני רוצה לחפש באינטרנט איך מנקים מזגן", "tool": "web.search", "params": {"query": "איך מנקים מזגן"}, "tags": ["indirect", "infinitive"]}
 {"id": "web-0005", "text": "תעשה סרץ' על שירים של עומר אדמ", "tool": "web.search", "tags": ["masc", "slang", "english-mix", "typo"]}
+{"id": "time-0001", "text": "מה השעה עכשיו", "tool": "time.now", "tags": ["short"]}

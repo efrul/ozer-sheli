@@ -16,7 +16,6 @@
 {"id": "oos-0016", "text": "כמה זמן לוקח לנסוע לחיפה", "tool": null, "tags": ["near-miss"]}
 {"id": "oos-0017", "text": "איזה שעון כדאי לקנות", "tool": null, "tags": ["near-miss"]}
 {"id": "oos-0018", "text": "הפנס של האופניים נשבר", "tool": null, "tags": ["near-miss"]}
-{"id": "oos-0019", "text": "מה השעה עכשיו", "tool": null, "tags": ["near-miss", "short"]}
 {"id": "oos-0020", "text": "איך מכוונים שעונ במיקרוגל", "tool": null, "tags": ["near-miss", "typo"]}
 {"id": "oos-0021", "text": "הטיימר של התנור לא עובד", "tool": null, "tags": ["near-miss"]}
 {"id": "oos-0022", "text": "כמה זה 100 דולר בשקלים", "tool": null, "tags": ["near-miss", "digits"]}
