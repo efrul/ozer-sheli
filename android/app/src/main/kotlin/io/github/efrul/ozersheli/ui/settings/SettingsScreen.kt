@@ -369,14 +369,26 @@ internal fun SettingRow(title: String, body: String?, onClick: (() -> Unit)?) {
     }
 }
 
+/**
+ * A setting turned on and off by the whole row. The switch shows the state, so a row that is on keeps the colors of one
+ * that is off instead of the highlighted container a selected list item gets.
+ */
 @Composable
 internal fun SwitchRow(title: String, body: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    val colors = ListItemDefaults.colors(containerColor = Color.Transparent)
     ListItem(
         checked = checked,
         onCheckedChange = onChange,
         supportingContent = { Text(body) },
         trailingContent = { Switch(checked = checked, onCheckedChange = null) },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        colors = colors.copy(
+            selectedContainerColor = colors.containerColor,
+            selectedContentColor = colors.contentColor,
+            selectedLeadingContentColor = colors.leadingContentColor,
+            selectedTrailingContentColor = colors.trailingContentColor,
+            selectedOverlineContentColor = colors.overlineContentColor,
+            selectedSupportingContentColor = colors.supportingContentColor,
+        ),
     ) { Text(title) }
 }
 
