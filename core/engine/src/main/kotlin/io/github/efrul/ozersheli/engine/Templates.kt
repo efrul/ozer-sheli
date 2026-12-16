@@ -177,6 +177,7 @@ class TemplateFilters(private val filters: Map<String, TemplateFilter>) {
                 "date" to TemplateFilter { value, _, scope ->
                     dateOf(value)?.let { HebrewText.date(it, today(scope)) } ?: Values.text(value)
                 },
+                "relative" to TemplateFilter { value, _, scope -> relative(value, scope) },
                 "human" to TemplateFilter { value, _, _ ->
                     Values.toNumber(value)?.let { HebrewText.duration(it.toLong()) } ?: Values.text(value)
                 },
@@ -219,6 +220,20 @@ class TemplateFilters(private val filters: Map<String, TemplateFilter>) {
 
         private fun today(scope: Scope): LocalDate? =
             (scope.lookup(listOf("now")) as? NowValue)?.dateTime?.toLocalDate()
+
+        /** `מחר ב-08:00` for a date-time, `מחר` or `ביום שישי` for a date, relative to `now` (else like `date`). */
+        private fun relative(value: Any?, scope: Scope): String {
+            val now = (scope.lookup(listOf("now")) as? NowValue)?.dateTime
+            val dateTime = when (value) {
+                is NowValue -> value.dateTime
+                is LocalDateTime -> value
+                is LocalDate, null -> null
+                else -> Values.parseDateTime(Values.text(value))
+            }
+            if (now != null && dateTime != null) return HebrewText.dateTime(dateTime, now)
+            val date = dateOf(value) ?: return Values.text(value)
+            return if (now != null) HebrewText.relativeDay(date, now.toLocalDate()) else HebrewText.date(date)
+        }
 
         internal fun dateOf(value: Any?): LocalDate? = when (value) {
             is NowValue -> value.dateTime.toLocalDate()

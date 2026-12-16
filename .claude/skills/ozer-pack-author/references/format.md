@@ -236,8 +236,8 @@ say:
 ```
 
 Placeholders: `{param}`, `{param.field}`, `{result.field}` (for builtins that return data, or a step's `as` name).
-Filters: `|url`, `|digits`, `|upper`, `|lower`, `|hm` (08:00), `|date` (16 בדצמבר), `|hebdate` (ו׳ בטבת),
-`|default:text`.
+Filters: `|url`, `|digits`, `|upper`, `|lower`, `|hm` (08:00), `|date` (16 בדצמבר), `|relative` (מחר ב-08:00,
+ביום שישי), `|hebdate` (ו׳ בטבת), `|default:text`.
 
 The assistant speaks in first-person past ("כיוונתי", "רשמתי", "פתחתי") and stays gender-neutral toward the user.
 

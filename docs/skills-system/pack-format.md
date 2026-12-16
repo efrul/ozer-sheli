@@ -225,7 +225,8 @@ say:
 ```
 
 **מצייני מקום:** `{param}`, `{param.field}`, `{result.field}`, ומסננים: `|url`, `|digits`, `|upper`, `|lower`,
-`|hm` (שעה 08:00), `|date` (16 בדצמבר), `|hebdate` (ו׳ בטבת), `|default:טקסט`.
+`|hm` (שעה 08:00), `|date` (16 בדצמבר), `|relative` (מחר ב-08:00, ביום שישי), `|hebdate` (ו׳ בטבת),
+`|default:טקסט`.
 
 ### 5.6 דרישות
 
