@@ -130,7 +130,7 @@ class BenchCommand(private val env: CommandEnv) {
 
     private companion object {
         val PRETTY = Json { prettyPrint = true }
-        const val METRIC_WIDTH = 24
+        const val METRIC_WIDTH = 26
         const val INTENT_WIDTH = 28
         const val FULL = 100.0
     }
