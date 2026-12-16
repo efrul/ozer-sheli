@@ -1,0 +1,107 @@
+# מפת הפרויקט
+
+> מה נמצא איפה. **חובה לעדכן** כשמוסיפים, מעבירים או מוחקים תיקייה או מודול ([חובת תיעוד](dev/documentation.md)).
+> ה-CI בודק שכל תיקייה ברמה העליונה וכל מודול Gradle מופיעים כאן. עודכן: 2026-12-16
+
+## מבט על
+
+```mermaid
+flowchart TB
+  subgraph data [נתונים, לא קוד]
+    SK[skills/<br/>חבילות כישורים]
+    NL[nlu-data/<br/>לקסיקון ומבחן]
+    SC[schemas/<br/>סכמות JSON]
+  end
+  subgraph core [core: Kotlin טהור]
+    NLU[core:nlu] --> SKL[core:skills] --> ENG[core:engine] --> BI[core:builtins]
+  end
+  subgraph android [android: אפליקציה]
+    DS[android:designsystem]
+    DA[android:data]
+    WG[android:widgets]
+    APP[android:app]
+  end
+  CLI[tools:cli<br/>ozer]
+  SK --> SKL
+  NL --> NLU
+  SC --> SKL
+  core --> CLI
+  core --> APP
+  DS --> WG --> APP
+  DA --> WG
+  DA --> APP
+  DS --> APP
+```
+
+## התיקיות
+
+```text
+ozer-sheli/
+├── README.md                 הצגת הפרויקט (עברית)
+├── AGENTS.md                 הוראות לכלי AI שעובדים במאגר (אנגלית)
+├── CLAUDE.md                 נקודת כניסה ל-Claude Code (מפנה ל-AGENTS.md)
+├── CONTRIBUTING.md           איך תורמים: ענפים, commits, PRs, בדיקות, תיעוד
+├── CHANGELOG.md              יומן שינויים (Keep a Changelog)
+├── VERSION                   הגרסה הבאה, בלי סיומת (0.1.0)
+├── THIRD_PARTY_NOTICES.md    רישיונות של תלויות, גופנים ומודלים
+│
+├── docs/                     כל התיעוד. אינדקס: docs/README.md
+│   ├── vision.md · architecture.md · roadmap.md · glossary.md · PROJECT_MAP.md
+│   ├── design/               שפת העיצוב, מסכים, ווידג'טים
+│   ├── nlu/                  הבנת שפה: כללים, מודל, מבחן
+│   ├── skills-system/        פורמט החבילות, Plan IR, builtins, Intents, אבטחה, מדריך כתיבה
+│   ├── platform/             עוזר דיפולטי, דיבור, אוטומציות, עדכונים
+│   ├── dev/                  סביבה, בדיקות, שחרור, חובת תיעוד, GitHub
+│   ├── adr/                  החלטות ארכיטקטורה
+│   └── research/             דוחות המחקר (אנגלית)
+│
+├── core/                     ליבה ב-Kotlin/JVM, בלי Android (ADR-0003)
+│   ├── nlu/                  :core:nlu       נרמול עברית, תבניות, התאמה עמומה, משבצות, פיצול בקשות
+│   ├── skills/               :core:skills    מודל החבילה, טעינה, אימות, רישום כלים
+│   ├── engine/               :core:engine    Plan IR, PlanRunner, תבניות טקסט, ביטויים בטוחים
+│   └── builtins/             :core:builtins  מחשבון, אחוזים, תאריכים, לוח עברי (KosherJava)
+│
+├── android/                  האפליקציה
+│   ├── designsystem/         :android:designsystem  ערכת נושא M3 Expressive, סגנונות מוכנים, גופנים, רכיבים
+│   ├── data/                 :android:data          Room ו-DataStore: פתקים, תזכורות, רשימות, היסטוריה
+│   ├── widgets/              :android:widgets       ווידג'טים ב-Glance
+│   └── app/                  :android:app           מסכים, חלון העוזר (VIS), דיבור, מבצעים, עדכונים
+│
+├── skills/                   חבילות הכישורים (נתונים). categories.yaml = עץ הקטגוריות
+│   └── <pack-id>/            pack.yaml · README.md · CHANGELOG.md · tests.yaml
+├── schemas/                  סכמות JSON: ozer-pack, ozer-plan, ozer-model, ozer-update, ozer-catalog
+├── nlu-data/
+│   ├── he/                   פעלים, מילות מילוי, מחברים, שמות אפליקציות, בלבולי זיהוי, מלכודות
+│   └── benchmark/he/         מבחן ההבנה (JSONL) ו-baseline.json
+│
+├── tools/
+│   ├── cli/                  :tools:cli  הכלי ozer: validate, test, run, pack, bench
+│   ├── nlu-eval/             סקריפטי Python להערכת מודלים
+│   ├── docs-check/           בדיקת התיעוד ב-CI (קישורים, מפת פרויקט, CHANGELOG)
+│   ├── release/              יצירת מפתחות, update.json ו-catalog.json
+│   └── github/               יצירת תוויות ו-Milestones
+│
+├── design/                   סקיצות HTML: גלריה, מסכים, ווידג'טים, צילומי מסך, כלי בנייה
+│
+├── gradle/                   libs.versions.toml (כל הגרסאות) ו-Gradle wrapper
+├── build.gradle.kts · settings.gradle.kts · gradle.properties · gradlew
+│
+├── .github/                  workflows (ci, release, apk-test), תבניות issue ו-PR, dependabot, labeler, CODEOWNERS
+└── .claude/skills/           סקילים לכלי AI
+    ├── ozer-dev/             כללי הפיתוח של המאגר (תיעוד, commits, PRs, בדיקות, שחרור)
+    └── ozer-pack-author/     איך כותבים חבילת כישורים (נייד, לכל כלי AI)
+```
+
+## "איפה…?"
+
+| רוצים… | הולכים ל… |
+|---|---|
+| להוסיף משפט או מילה נרדפת לפקודה קיימת | `skills/<pack>/pack.yaml` → `sentences` / `lexicon` |
+| להוסיף פקודה שמפעילה אפליקציה | `skills/<pack>/pack.yaml` → כלי עם `run.intent` ([מדריך](skills-system/authoring.md)) |
+| להוסיף יכולת Android חדשה | builtin ב-`android/app/.../executors` + [builtins.md](skills-system/builtins.md) |
+| לשפר את ההבנה העברית | `core/nlu` + `nlu-data/he` + מבחן ב-`nlu-data/benchmark` |
+| לשנות צבע, צורה או גופן | `android/designsystem` + [שפת העיצוב](design/README.md) |
+| לשנות מסך | `android/app/.../ui/<screen>` + [screens.md](design/screens.md) |
+| להוסיף ווידג'ט | `android/widgets` + [widgets.md](design/widgets.md) |
+| לשנות תהליך שחרור | `.github/workflows/release.yml` + [release.md](dev/release.md) |
+| להבין למה משהו בנוי ככה | [ADRs](adr/README.md) |
