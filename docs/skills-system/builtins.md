@@ -93,6 +93,7 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 - `PureBuiltins.all()` מחזיר את כל הטהורים. `PureBuiltins.catalog` הוא הקטלוג ש-`ozer validate` בודק מולו: הטהורים,
   ועוד builtins הפלטפורמה של 0.1 עם ההרשאות שלהם. builtins שעוד לא מומשו (כמו `list.filter` ו-`sms.send`) לא בקטלוג,
   ולכן חבילה שקוראת להם נכשלת בבדיקה.
+- התאריך העברי של `hebcal.today` ו-`hebcal.convert` מתחלף בחצות, ולא בשקיעה (מגבלה של 0.1).
 - `text.match` מחזיר גם `best` ו-`found`. `date.diff` מחשב מהיום כשאין `from`. `date.add` מחזיר גם `datetime` כשיש שעה.
 - `hebcal.next`: `event` הוא `shabbat`, `rosh_chodesh`, `holiday` (החג הקרוב מכל סוג), או חג לפי מזהה או שם ("פסח",
   "ל״ג בעומר"). הרשימה `event` בחבילה `core.hebcal` משתמשת באותם מזהים. הוא מחזיר גם `text` ("עוד 12 ימים"), `name` ו-`hebrew`. היום נחשב: בחנוכה, החנוכה הבא הוא היום.
