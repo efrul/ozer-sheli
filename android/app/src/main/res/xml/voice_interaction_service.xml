@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Class names must be fully qualified (VoiceInteractionServiceInfo resolves them as ComponentName(pkg, name)). -->
+<voice-interaction-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:recognitionService="io.github.efrul.ozersheli.stt.RecognitionProxyService"
+    android:sessionService="io.github.efrul.ozersheli.assist.AssistantSessionService"
+    android:settingsActivity="io.github.efrul.ozersheli.MainActivity"
+    android:supportsAssist="true"
+    android:supportsLaunchVoiceAssistFromKeyguard="true"
+    android:supportsLocalInteraction="false" />

@@ -1,0 +1,380 @@
+package io.github.efrul.ozersheli.ui.navigation
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.assist.AssistActivity
+import io.github.efrul.ozersheli.assist.AssistantController
+import io.github.efrul.ozersheli.assist.AssistantEvent
+import io.github.efrul.ozersheli.assist.AssistantPhase
+import io.github.efrul.ozersheli.assist.ResultAction
+import io.github.efrul.ozersheli.assist.createSuggestions
+import io.github.efrul.ozersheli.assist.defaultSuggestions
+import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
+import io.github.efrul.ozersheli.data.prefs.DarkMode
+import io.github.efrul.ozersheli.designsystem.theme.StylePresets
+import io.github.efrul.ozersheli.platform.SystemSettings
+import io.github.efrul.ozersheli.stt.SpeechError
+import io.github.efrul.ozersheli.ui.customize.CustomizeScreen
+import io.github.efrul.ozersheli.ui.customize.CustomizeUiState
+import io.github.efrul.ozersheli.ui.customize.CustomizeViewModel
+import io.github.efrul.ozersheli.ui.home.HomeActions
+import io.github.efrul.ozersheli.ui.home.HomeScreen
+import io.github.efrul.ozersheli.ui.home.HomeViewModel
+import io.github.efrul.ozersheli.ui.home.SuggestedAction
+import io.github.efrul.ozersheli.ui.lists.ListDetailScreen
+import io.github.efrul.ozersheli.ui.lists.ListDetailViewModel
+import io.github.efrul.ozersheli.ui.lists.ListsScreen
+import io.github.efrul.ozersheli.ui.lists.ListsViewModel
+import io.github.efrul.ozersheli.ui.notes.NoteEditorScreen
+import io.github.efrul.ozersheli.ui.notes.NoteEditorViewModel
+import io.github.efrul.ozersheli.ui.notes.NotesScreen
+import io.github.efrul.ozersheli.ui.notes.NotesViewModel
+import io.github.efrul.ozersheli.ui.reminders.ReminderDraft
+import io.github.efrul.ozersheli.ui.reminders.ReminderEditorDialog
+import io.github.efrul.ozersheli.ui.reminders.RemindersScreen
+import io.github.efrul.ozersheli.ui.reminders.RemindersViewModel
+import io.github.efrul.ozersheli.ui.settings.SettingsActions
+import io.github.efrul.ozersheli.ui.settings.SettingsScreen
+import io.github.efrul.ozersheli.ui.settings.SettingsViewModel
+import io.github.efrul.ozersheli.ui.shapeFamilyOr
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.time.LocalDateTime
+
+/** The app's screens. [deepLink] (a route object) is opened on top of the dashboard, then [onDeepLinkHandled]. */
+@Composable
+fun OzerNavHost(graph: AppGraph, assistant: AssistantController, deepLink: Any?, onDeepLinkHandled: () -> Unit) {
+    val nav = rememberNavController()
+    LaunchedEffect(deepLink) {
+        val route = deepLink ?: return@LaunchedEffect
+        nav.navigate(route) {
+            popUpTo<HomeRoute>()
+            launchSingleTop = true
+        }
+        onDeepLinkHandled()
+    }
+    NavHost(navController = nav, startDestination = HomeRoute) {
+        composable<HomeRoute> { HomeDestination(graph, assistant, nav) }
+        composable<NotesRoute> {
+            val vm = viewModel { NotesViewModel(graph) }
+            val state by vm.state.collectAsStateWithLifecycle()
+            NotesScreen(
+                state = state,
+                onQueryChange = vm::setQuery,
+                onOpen = { nav.navigate(NoteRoute(it.id)) },
+                onNew = { nav.navigate(NoteRoute()) },
+                onBack = { nav.navigateUp() },
+            )
+        }
+        composable<NoteRoute> { entry ->
+            val id = entry.toRoute<NoteRoute>().id
+            val vm = viewModel { NoteEditorViewModel(graph, id) }
+            val draft by vm.draft.collectAsStateWithLifecycle()
+            NoteEditorScreen(
+                draft = draft,
+                onChange = vm::update,
+                onDelete = { vm.delete { nav.navigateUp() } },
+                onBack = { nav.navigateUp() },
+            )
+        }
+        composable<RemindersRoute> { entry -> RemindersDestination(graph, entry.toRoute<RemindersRoute>().create, nav) }
+        composable<ListsRoute> { entry ->
+            val vm = viewModel { ListsViewModel(graph) }
+            val state by vm.state.collectAsStateWithLifecycle()
+            ListsScreen(
+                state = state,
+                onOpen = { nav.navigate(ListRoute(it)) },
+                onCreate = { name -> vm.create(name) { id -> nav.navigate(ListRoute(id, focusAdd = true)) } },
+                onBack = { nav.navigateUp() },
+                startCreating = entry.toRoute<ListsRoute>().create,
+            )
+        }
+        composable<ListRoute> { entry ->
+            val route = entry.toRoute<ListRoute>()
+            val vm = viewModel { ListDetailViewModel(graph, route.id) }
+            val state by vm.state.collectAsStateWithLifecycle()
+            ListDetailScreen(
+                state = state,
+                onAdd = vm::add,
+                onToggle = vm::toggle,
+                onRemove = vm::remove,
+                onClearDone = vm::clearDone,
+                onRename = vm::rename,
+                onPin = vm::setPinned,
+                onDelete = { vm.delete { nav.navigateUp() } },
+                onBack = { nav.navigateUp() },
+                focusAdd = route.focusAdd,
+            )
+        }
+        composable<CustomizeRoute> { CustomizeDestination(graph, nav) }
+        composable<SettingsRoute> { SettingsDestination(graph, nav) }
+    }
+}
+
+@Composable
+private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav: NavController) {
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
+    val vm = viewModel { HomeViewModel(graph) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    val assistantState by assistant.state.collectAsStateWithLifecycle()
+    val level by assistant.level.collectAsStateWithLifecycle()
+    var showCreate by rememberSaveable { mutableStateOf(false) }
+    val suggestions =
+        remember(showCreate) { if (showCreate) createSuggestions(context) else defaultSuggestions(context) }
+    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) assistant.startListening() else assistant.showSpeechError(SpeechError.PERMISSION)
+    }
+    fun hasMic() = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+        PackageManager.PERMISSION_GRANTED
+
+    LifecycleResumeEffect(Unit) {
+        vm.refreshDevice()
+        onPauseOrDispose { }
+    }
+    LaunchedEffect(assistantState.result) {
+        if (assistantState.result?.autoClose == true) {
+            delay(AssistActivity.AUTO_CLOSE_MS)
+            assistant.reset()
+        }
+    }
+    BackHandler(enabled = assistantState.phase != AssistantPhase.IDLE || showCreate) {
+        showCreate = false
+        assistant.reset()
+    }
+
+    fun openResult(toolId: String?) {
+        when (toolId?.substringBefore('.')) {
+            "notes" -> nav.navigate(NotesRoute)
+            "reminders", "reminder" -> nav.navigate(RemindersRoute())
+            "lists", "list" -> nav.navigate(ListsRoute())
+        }
+        assistant.reset()
+    }
+
+    HomeScreen(
+        state = state,
+        assistant = assistantState,
+        level = { level },
+        suggestions = suggestions,
+        actions = HomeActions(
+            onSettings = { nav.navigate(SettingsRoute) },
+            onCustomize = { nav.navigate(CustomizeRoute) },
+            onSetDefaultAssistant = { SystemSettings.openDefaultAssistant(context) },
+            onSuggestion = { action ->
+                when (action) {
+                    SuggestedAction.TIMER -> assistant.startTyping(resources.getString(R.string.suggest_timer_prefill))
+
+                    SuggestedAction.NOTE -> nav.navigate(NoteRoute())
+
+                    SuggestedAction.REMINDER -> nav.navigate(RemindersRoute(create = true))
+
+                    SuggestedAction.SHOPPING -> scope.launch {
+                        val (list, _) = graph.lists.findOrCreate(resources.getString(R.string.shopping_list_name))
+                        nav.navigate(ListRoute(list.id, focusAdd = true))
+                    }
+
+                    SuggestedAction.TORCH -> assistant.submitText(resources.getString(R.string.suggest_torch_text))
+                }
+            },
+            onOpenReminders = { nav.navigate(RemindersRoute()) },
+            onCompleteReminder = vm::completeReminder,
+            onNewReminder = { nav.navigate(RemindersRoute(create = true)) },
+            onOpenLists = { nav.navigate(ListsRoute()) },
+            onOpenList = { nav.navigate(ListRoute(it)) },
+            onNewList = { nav.navigate(ListsRoute(create = true)) },
+            onOpenNotes = { nav.navigate(NotesRoute) },
+            onOpenNote = { nav.navigate(NoteRoute(it)) },
+            onNewNote = { nav.navigate(NoteRoute()) },
+        ),
+        onAssistantEvent = { event ->
+            when (event) {
+                is AssistantEvent.TextChange -> assistant.onTextChange(event.text)
+
+                AssistantEvent.Submit -> assistant.submitTyped()
+
+                AssistantEvent.FieldClick -> assistant.startTyping()
+
+                AssistantEvent.Plus -> showCreate = !showCreate
+
+                AssistantEvent.Mic -> if (assistantState.phase == AssistantPhase.LISTENING || hasMic()) {
+                    assistant.onMic()
+                } else {
+                    micPermission.launch(Manifest.permission.RECORD_AUDIO)
+                }
+
+                is AssistantEvent.Chip -> {
+                    showCreate = false
+                    assistant.onChip(event.chip)
+                }
+
+                is AssistantEvent.Option -> assistant.onOption(event.option)
+
+                is AssistantEvent.Action -> if (!assistant.onAction(event.action)) {
+                    when (event.action) {
+                        ResultAction.OPEN -> openResult(assistantState.result?.toolId)
+
+                        ResultAction.SPEECH_SETTINGS -> {
+                            assistant.reset()
+                            nav.navigate(SettingsRoute)
+                        }
+
+                        ResultAction.GRANT_MIC -> micPermission.launch(Manifest.permission.RECORD_AUDIO)
+
+                        else -> Unit
+                    }
+                }
+
+                AssistantEvent.Dismiss -> {
+                    showCreate = false
+                    assistant.reset()
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun RemindersDestination(graph: AppGraph, create: Boolean, nav: NavController) {
+    val context = LocalContext.current
+    val vm = viewModel { RemindersViewModel(graph) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    var editing by remember { mutableStateOf<ReminderDraft?>(null) }
+    var createHandled by rememberSaveable { mutableStateOf(false) }
+    val notifications =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshPermissions() }
+    LaunchedEffect(create) {
+        if (create && !createHandled) {
+            createHandled = true
+            editing = ReminderDraft.new(LocalDateTime.now(graph.clock))
+        }
+    }
+    LifecycleResumeEffect(Unit) {
+        vm.refreshPermissions()
+        onPauseOrDispose { }
+    }
+    RemindersScreen(
+        state = state,
+        onTab = vm::selectTab,
+        onToggle = vm::toggleDone,
+        onEdit = { row ->
+            editing = ReminderDraft(
+                id = row.id,
+                text = row.text,
+                date = row.at.toLocalDate(),
+                time = row.at.toLocalTime(),
+                repeat = row.repeat,
+            )
+        },
+        onDelete = { vm.delete(it.id) },
+        onNew = { editing = ReminderDraft.new(LocalDateTime.now(graph.clock)) },
+        onAllowNotifications = {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                SystemSettings.openAppNotifications(context)
+            }
+        },
+        onBack = { nav.navigateUp() },
+    )
+    editing?.let { draft ->
+        ReminderEditorDialog(
+            initial = draft,
+            now = LocalDateTime.now(graph.clock),
+            onSave = { saved ->
+                vm.save(saved.id, saved.text, saved.at, saved.repeat)
+                editing = null
+            },
+            onDismiss = { editing = null },
+        )
+    }
+}
+
+@Composable
+private fun CustomizeDestination(graph: AppGraph, nav: NavController) {
+    val vm = viewModel { CustomizeViewModel(graph.settings) }
+    val appearance by graph.settings.appearance.collectAsStateWithLifecycle(AppearanceSettings())
+    val preset = StylePresets.byName(appearance.presetId)
+    val dark = when (appearance.darkMode) {
+        DarkMode.SYSTEM -> isSystemInDarkTheme()
+        DarkMode.LIGHT -> false
+        DarkMode.DARK -> true
+    }
+    CustomizeScreen(
+        state = CustomizeUiState(
+            preset = preset.id,
+            shapes = appearance.shapeFamilyOr(preset),
+            darkMode = appearance.darkMode,
+            dark = dark,
+        ),
+        onPreset = vm::setPreset,
+        onShapes = vm::setShapes,
+        onDarkMode = vm::setDarkMode,
+        onBack = { nav.navigateUp() },
+    )
+}
+
+@Composable
+private fun SettingsDestination(graph: AppGraph, nav: NavController) {
+    val context = LocalContext.current
+    val vm = viewModel { SettingsViewModel(graph) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    val packImport by vm.packImport.collectAsStateWithLifecycle()
+    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refresh() }
+    // Content is told apart by its bytes (zip, JSON or YAML), so the picker shows every file.
+    val picker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::importPack) }
+    LifecycleResumeEffect(Unit) {
+        vm.refresh()
+        onPauseOrDispose { }
+    }
+    SettingsScreen(
+        state = state,
+        actions = SettingsActions(
+            onSetDefaultAssistant = { SystemSettings.openDefaultAssistant(context) },
+            onEngine = vm::setEngine,
+            onAutoListen = vm::setAutoListen,
+            onGrantMic = { micPermission.launch(Manifest.permission.RECORD_AUDIO) },
+            onHistory = vm::setHistory,
+            onClearHistory = vm::clearHistory,
+            onChannel = vm::setChannel,
+            onCustomize = { nav.navigate(CustomizeRoute) },
+            onImportPack = { picker.launch(arrayOf("*/*")) },
+            onRemovePack = vm::removePack,
+            onInstallPack = vm::installPack,
+            onDismissImport = vm::dismissImport,
+        ),
+        onBack = { nav.navigateUp() },
+        packImport = packImport,
+    )
+}

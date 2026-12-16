@@ -1,0 +1,43 @@
+package io.github.efrul.ozersheli.platform
+
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+
+/** System settings screens the app sends the user to. Each has fallbacks, because OEMs hide or rename screens. */
+object SystemSettings {
+    /**
+     * Where the user picks the default digital assistant (docs/platform/assistant.md §2). The assistant role cannot be
+     * requested with `RoleManager.createRequestRoleIntent`, so this opens settings: voice input, then default apps.
+     */
+    fun openDefaultAssistant(context: Context): Boolean = open(
+        context,
+        Intent(Settings.ACTION_VOICE_INPUT_SETTINGS),
+        Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS),
+        Intent(Settings.ACTION_SETTINGS),
+    )
+
+    fun openAppNotifications(context: Context): Boolean = open(
+        context,
+        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+    )
+
+    private fun open(context: Context, vararg intents: Intent): Boolean {
+        for (intent in intents) {
+            if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            try {
+                context.startActivity(intent)
+                return true
+            } catch (_: ActivityNotFoundException) {
+                // Try the next screen.
+            } catch (_: SecurityException) {
+                // Some OEM builds protect these screens; try the next one.
+            }
+        }
+        return false
+    }
+}

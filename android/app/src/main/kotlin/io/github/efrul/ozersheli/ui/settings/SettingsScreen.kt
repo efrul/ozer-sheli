@@ -1,0 +1,377 @@
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+
+package io.github.efrul.ozersheli.ui.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.data.prefs.UpdateChannel
+import io.github.efrul.ozersheli.designsystem.component.IconContainer
+import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
+import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
+import io.github.efrul.ozersheli.packs.InstalledPack
+import io.github.efrul.ozersheli.stt.SpeechEngine
+import io.github.efrul.ozersheli.ui.common.ConnectedChoice
+import io.github.efrul.ozersheli.ui.common.OzerTopBar
+import io.github.efrul.ozersheli.ui.common.SectionTitle
+
+@Immutable
+data class SettingsUiState(
+    val isDefaultAssistant: Boolean = false,
+    val engines: List<SpeechEngine> = emptyList(),
+    val engine: String? = null,
+    val autoListen: Boolean = true,
+    val micGranted: Boolean = false,
+    val historyEnabled: Boolean = true,
+    val updateChannel: UpdateChannel = UpdateChannel.STABLE,
+    val version: String = "",
+    /** Packs inside the APK; they load without a signature check. */
+    val builtinPacks: Int = 0,
+    val importedPacks: List<InstalledPack> = emptyList(),
+    /** Whether this build has the packs' public key (assets/keys/packs.pub). */
+    val packKey: Boolean = true,
+)
+
+@Immutable
+data class SettingsActions(
+    val onSetDefaultAssistant: () -> Unit = {},
+    val onEngine: (String?) -> Unit = {},
+    val onAutoListen: (Boolean) -> Unit = {},
+    val onGrantMic: () -> Unit = {},
+    val onHistory: (Boolean) -> Unit = {},
+    val onClearHistory: () -> Unit = {},
+    val onChannel: (UpdateChannel) -> Unit = {},
+    val onCustomize: () -> Unit = {},
+    val onImportPack: () -> Unit = {},
+    val onRemovePack: (String) -> Unit = {},
+    val onInstallPack: () -> Unit = {},
+    val onDismissImport: () -> Unit = {},
+)
+
+/**
+ * Settings (docs/design/screens.md §12): assistant role, speech, appearance, skill packs (import with review,
+ * docs/platform/updates.md §8), privacy, updates and about.
+ */
+@Composable
+fun SettingsScreen(
+    state: SettingsUiState,
+    actions: SettingsActions,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    packImport: PackImportUi? = null,
+) {
+    var pickEngine by remember { mutableStateOf(false) }
+    var confirmClear by remember { mutableStateOf(false) }
+    var confirmRemove by remember { mutableStateOf<InstalledPack?>(null) }
+    Scaffold(
+        modifier = modifier,
+        topBar = { OzerTopBar(title = stringResource(R.string.settings_title), onBack = onBack) },
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            contentPadding = PaddingValues(bottom = 32.dp),
+        ) {
+            item("assistant") {
+                DefaultAssistantCard(state.isDefaultAssistant, actions.onSetDefaultAssistant)
+            }
+            item("speech-title") { SectionTitle(stringResource(R.string.settings_speech)) }
+            item("engine") {
+                val label = state.engines.firstOrNull { it.flattened == state.engine }?.label
+                    ?: stringResource(R.string.settings_engine_default)
+                SettingRow(
+                    title = stringResource(R.string.settings_engine),
+                    body = label,
+                    onClick = { pickEngine = true },
+                )
+            }
+            item("auto-listen") {
+                SwitchRow(
+                    title = stringResource(R.string.settings_auto_listen),
+                    body = stringResource(R.string.settings_auto_listen_body),
+                    checked = state.autoListen,
+                    onChange = actions.onAutoListen,
+                )
+            }
+            if (!state.micGranted) {
+                item("mic") {
+                    SettingRow(
+                        title = stringResource(R.string.settings_mic),
+                        body = stringResource(R.string.settings_mic_body),
+                        onClick = actions.onGrantMic,
+                    )
+                }
+            }
+            item("look-title") { SectionTitle(stringResource(R.string.settings_appearance)) }
+            item("customize") {
+                SettingRow(
+                    title = stringResource(R.string.customize_title),
+                    body = stringResource(R.string.settings_appearance_body),
+                    onClick = actions.onCustomize,
+                )
+            }
+            item("packs-title") { SectionTitle(stringResource(R.string.settings_packs)) }
+            item("packs-builtin") {
+                SettingRow(
+                    title = stringResource(R.string.settings_packs_builtin),
+                    body = stringResource(R.string.settings_packs_builtin_body, state.builtinPacks),
+                    onClick = null,
+                )
+            }
+            items(state.importedPacks, key = { "pack-" + it.id }) { pack ->
+                InstalledPackRow(pack, onRemove = { confirmRemove = pack })
+            }
+            item("packs-import") {
+                SettingRow(
+                    title = stringResource(R.string.settings_packs_import),
+                    body = stringResource(
+                        if (state.packKey) R.string.settings_packs_import_body else R.string.settings_packs_no_key,
+                    ),
+                    onClick = actions.onImportPack,
+                )
+            }
+            item("privacy-title") { SectionTitle(stringResource(R.string.settings_privacy)) }
+            item("history") {
+                SwitchRow(
+                    title = stringResource(R.string.settings_history),
+                    body = stringResource(R.string.settings_history_body),
+                    checked = state.historyEnabled,
+                    onChange = actions.onHistory,
+                )
+            }
+            item("clear-history") {
+                SettingRow(
+                    title = stringResource(R.string.settings_clear_history),
+                    body = null,
+                    onClick = { confirmClear = true },
+                )
+            }
+            item("updates-title") { SectionTitle(stringResource(R.string.settings_updates)) }
+            item("channel") {
+                ConnectedChoice(
+                    options = UpdateChannel.entries,
+                    selected = state.updateChannel,
+                    label = {
+                        stringResource(
+                            if (it ==
+                                UpdateChannel.STABLE
+                            ) {
+                                R.string.settings_channel_stable
+                            } else {
+                                R.string.settings_channel_beta
+                            },
+                        )
+                    },
+                    onSelect = actions.onChannel,
+                    modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
+                )
+            }
+            item("about-title") { SectionTitle(stringResource(R.string.settings_about)) }
+            item("version") {
+                SettingRow(
+                    title = stringResource(R.string.settings_version),
+                    body = state.version,
+                    onClick = null,
+                )
+            }
+            item("offline") {
+                SettingRow(
+                    title = stringResource(R.string.settings_offline),
+                    body = stringResource(R.string.settings_offline_body),
+                    onClick = null,
+                )
+            }
+        }
+    }
+    if (pickEngine) {
+        EngineDialog(
+            engines = state.engines,
+            selected = state.engine,
+            onPick = {
+                pickEngine = false
+                actions.onEngine(it)
+            },
+            onDismiss = { pickEngine = false },
+        )
+    }
+    confirmRemove?.let { pack ->
+        AlertDialog(
+            onDismissRequest = { confirmRemove = null },
+            title = { Text(stringResource(R.string.pack_remove_title, pack.name)) },
+            text = { Text(stringResource(R.string.pack_remove_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmRemove = null
+                    actions.onRemovePack(pack.id)
+                }) { Text(stringResource(R.string.pack_remove)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmRemove = null }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
+    packImport?.let { PackImportDialog(it, onInstall = actions.onInstallPack, onDismiss = actions.onDismissImport) }
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            title = { Text(stringResource(R.string.settings_clear_history)) },
+            text = { Text(stringResource(R.string.settings_clear_history_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmClear = false
+                    actions.onClearHistory()
+                }) { Text(stringResource(R.string.action_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun DefaultAssistantCard(isDefault: Boolean, onSetDefault: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        shape = OzerTheme.shapes.cardLarge,
+        color = if (isDefault) colors.surfaceContainerLow else colors.primaryContainer,
+        contentColor = if (isDefault) colors.onSurface else colors.onPrimaryContainer,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = OzerTheme.spacing.screen, vertical = 8.dp),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                IconContainer(
+                    icon = if (isDefault) OzerIcons.CheckCircle else OzerIcons.Sparkle,
+                    size = 40.dp,
+                    containerColor = if (isDefault) colors.primaryContainer else colors.primary,
+                    contentColor = if (isDefault) colors.onPrimaryContainer else colors.onPrimary,
+                )
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.settings_default_title), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(if (isDefault) R.string.settings_default_yes else R.string.settings_default_no),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+            if (!isDefault) {
+                Text(stringResource(R.string.settings_default_body), style = MaterialTheme.typography.bodyMedium)
+            }
+            Button(onClick = onSetDefault, modifier = Modifier.align(Alignment.End)) {
+                Text(
+                    stringResource(
+                        if (isDefault) R.string.settings_default_change else R.string.settings_default_action,
+                    ),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SettingRow(title: String, body: String?, onClick: (() -> Unit)?) {
+    val colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+    val supporting: (@Composable () -> Unit)? = body?.let { { Text(it) } }
+    if (onClick != null) {
+        ListItem(
+            onClick = onClick,
+            supportingContent = supporting,
+            trailingContent = { Icon(painterResource(OzerIcons.Forward), contentDescription = null) },
+            colors = colors,
+        ) { Text(title) }
+    } else {
+        ListItem(supportingContent = supporting, colors = colors) { Text(title) }
+    }
+}
+
+@Composable
+private fun SwitchRow(title: String, body: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    ListItem(
+        checked = checked,
+        onCheckedChange = onChange,
+        supportingContent = { Text(body) },
+        trailingContent = { Switch(checked = checked, onCheckedChange = null) },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    ) { Text(title) }
+}
+
+@Composable
+private fun EngineDialog(
+    engines: List<SpeechEngine>,
+    selected: String?,
+    onPick: (String?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_engine)) },
+        text = {
+            Column {
+                EngineOption(stringResource(R.string.settings_engine_default), selected == null) { onPick(null) }
+                engines.forEach { engine ->
+                    EngineOption(engine.label, selected == engine.flattened) { onPick(engine.flattened) }
+                }
+                if (engines.isEmpty()) {
+                    Text(
+                        stringResource(R.string.settings_engine_none),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
+    )
+}
+
+@Composable
+private fun EngineOption(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(vertical = 4.dp),
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 8.dp))
+    }
+}

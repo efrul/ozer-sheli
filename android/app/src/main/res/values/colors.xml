@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Window background before Compose draws (M3 baseline neutral 98 / 6). -->
+    <color name="window_background">#FFF9F9FF</color>
+    <!-- Launcher icon: seed blue of the default preset. -->
+    <color name="launcher_background">#FF2F6FDE</color>
+</resources>
