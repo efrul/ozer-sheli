@@ -41,7 +41,6 @@ import io.github.efrul.ozersheli.widgets.config.WidgetSettings
 import io.github.efrul.ozersheli.widgets.config.WidgetShape
 import io.github.efrul.ozersheli.widgets.config.WidgetStyle
 import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDateWidget
-import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
 import io.github.efrul.ozersheli.widgets.list.ListWidget
 import io.github.efrul.ozersheli.widgets.nextup.NextUpWidget
 import io.github.efrul.ozersheli.widgets.note.NoteWidget
@@ -58,24 +57,22 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Clock
-import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
 /**
- * An application whose widgets read an in-memory database with fixed data and a fixed clock. [hebrewDay] stands in
- * for what `:core:builtins` will add to the Hebrew date (parsha, candle lighting), to show those layouts too.
+ * An application whose widgets read an in-memory database with fixed data and a fixed clock. A test may move [clock]
+ * before it draws, to show another moment (the Hebrew date widget on Friday and on Shabbat).
  */
 class WidgetShotsApp :
     Application(),
     WidgetDependenciesProvider {
-    var hebrewDay: ((LocalDate) -> HebrewDayInfo)? = null
+    var clock: Clock = WidgetShots.clock
 
     val graph: AppGraph by lazy {
         object : AppGraph(this, WidgetShots.clock, OzerDatabase::inMemory) {
-            override fun hebrewDay(date: LocalDate): HebrewDayInfo =
-                this@WidgetShotsApp.hebrewDay?.invoke(date) ?: super.hebrewDay(date)
+            override val clock: Clock get() = this@WidgetShotsApp.clock
         }
     }
 
@@ -86,7 +83,9 @@ internal object WidgetShots {
     val zone: ZoneId = ZoneId.of("Asia/Jerusalem")
 
     /** Wednesday 16 December 2026, 08:30, as in the sketches. */
-    val clock: Clock = Clock.fixed(ZonedDateTime.of(2026, 12, 16, 8, 30, 0, 0, zone).toInstant(), zone)
+    val clock: Clock = clockAt(LocalDateTime.of(2026, 12, 16, 8, 30))
+
+    fun clockAt(now: LocalDateTime): Clock = Clock.fixed(now.atZone(zone).toInstant(), zone)
 
     /**
      * The data of the sketches: a pinned shopping list with one item in the cart, the screens' notes and reminders,
@@ -106,16 +105,6 @@ internal object WidgetShots {
         val show = PendingIntent.getActivity(graph.context, 0, Intent(), PendingIntent.FLAG_IMMUTABLE)
         graph.context.getSystemService(AlarmManager::class.java).setAlarmClock(AlarmClockInfo(alarm, show), show)
     }
-
-    /** Friday's candle lighting and the parsha, as `:core:builtins` will give them for Jerusalem. */
-    fun fullDay(date: LocalDate) = HebrewDayInfo(
-        date = date,
-        day = "ו׳",
-        month = "טבת",
-        year = "תשפ״ז",
-        parsha = "ויגש",
-        candleLighting = LocalDateTime.of(2026, 12, 18, 16, 5),
-    )
 }
 
 /**
@@ -228,7 +217,10 @@ class WidgetScreenshotTest {
         listOf(cell(NextUpWidget(), 184, 100, WidgetStyle.OUTLINE), cell(NextUpWidget(), 184, 100, WidgetStyle.VIVID)),
     )
 
-    /** The Hebrew date as the app gives it today (ICU): 4×1, 2×1 and 2×2 in two shapes. */
+    /**
+     * The Hebrew date on Wednesday morning, with the parsha and the day's next zman (Jerusalem): 4×1, 2×1 and 2×2 in two
+     * shapes.
+     */
     @Test
     fun hebrewDate() = board(
         "widget_hebrew_date",
@@ -243,14 +235,19 @@ class WidgetScreenshotTest {
         ),
     )
 
-    /** With the parsha and candle lighting, once `:core:builtins` provides them. */
+    /** Candle lighting on Friday morning, and the end of Shabbat on Saturday afternoon (Jerusalem). */
     @Test
     fun hebrewDateWithZmanim() {
-        app.hebrewDay = WidgetShots::fullDay
+        app.clock = WidgetShots.clockAt(LocalDateTime.of(2026, 12, 18, 9, 0))
         board(
             "widget_hebrew_date_zmanim",
             listOf(cell(HebrewDateWidget(), 380, 84)),
             listOf(cell(HebrewDateWidget(), 184, 84, WidgetStyle.TONAL), cell(HebrewDateWidget(), 184, 184)),
+        )
+        app.clock = WidgetShots.clockAt(LocalDateTime.of(2026, 12, 19, 13, 0))
+        board(
+            "widget_hebrew_date_shabbat",
+            listOf(cell(HebrewDateWidget(), 380, 84, WidgetStyle.VIVID)),
         )
     }
 

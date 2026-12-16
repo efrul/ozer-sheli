@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.platform
 import android.app.Application
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.widgets.hebrewdate.Zman
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -24,18 +25,45 @@ class HebrewDatesTest {
     }
 
     @Test
-    fun `gives the widget the Hebrew date in parts, without what needs KosherJava`() {
-        val day = HebrewDates.dayInfo(LocalDate.of(2026, 12, 16), zone)
+    fun `gives the widget the Hebrew date in parts, the parsha, candle lighting and the next zman`() {
+        val wednesday = LocalDateTime.of(2026, 12, 16, 8, 30)
+        val day = HebrewDates.dayInfo(wednesday, zone)
         assertEquals("ו׳", day.day)
         assertEquals("טבת", day.month)
         assertEquals("תשפ״ז", day.year)
         assertEquals("ו׳ בטבת תשפ״ז", day.full)
         assertEquals(HebrewDates.hebrewDate(LocalDate.of(2026, 12, 16), zone), day.full)
-        assertNull(day.parsha)
-        assertNull(day.candleLighting)
-        assertNull(day.nextZman)
+        assertEquals("ויגש", day.parsha)
+        assertNull(day.holiday)
+        assertEquals(LocalDateTime.of(2026, 12, 18, 15, 57), day.candleLighting)
+        assertEquals("חצות היום", day.nextZman?.name)
+        assertEquals("ו׳ בטבת תשפ״ז · פרשת ויגש", HebrewDates.hebrewHeader(day))
         // A leap year's second Adar keeps its number.
-        assertEquals("אדר ב׳", HebrewDates.dayInfo(LocalDate.of(2027, 3, 20), zone).month)
+        assertEquals("אדר ב׳", HebrewDates.dayInfo(LocalDateTime.of(2027, 3, 20, 12, 0), zone).month)
+    }
+
+    @Test
+    fun `from candle lighting to havdalah the next zman is the end of Shabbat`() {
+        val friday = HebrewDates.dayInfo(LocalDateTime.of(2026, 12, 18, 16, 0), zone)
+        assertEquals(Zman("צאת השבת", LocalDateTime.of(2026, 12, 19, 17, 19)), friday.nextZman)
+        assertEquals(LocalDate.of(2026, 12, 25), friday.candleLighting?.toLocalDate())
+        assertEquals("ויגש", HebrewDates.dayInfo(LocalDateTime.of(2026, 12, 19, 12, 0), zone).parsha)
+        // Once Shabbat is out, next week's parsha.
+        assertEquals("ויחי", HebrewDates.dayInfo(LocalDateTime.of(2026, 12, 19, 18, 0), zone).parsha)
+    }
+
+    @Test
+    fun `a holiday takes the parsha's place on the dashboard`() {
+        val hanukkah = HebrewDates.dayInfo(LocalDateTime.of(2026, 12, 7, 12, 0), zone)
+        assertEquals("ג׳ חנוכה", hanukkah.holiday)
+        assertEquals("כ״ז בכסלו תשפ״ז · ג׳ חנוכה", HebrewDates.hebrewHeader(hanukkah))
+    }
+
+    @Test
+    fun `times follow the device's time zone`() {
+        // Noon in London is 14:00 in Jerusalem, where candles are lit at 15:57: 13:57 in London.
+        val london = HebrewDates.dayInfo(LocalDateTime.of(2026, 12, 18, 12, 0), ZoneId.of("Europe/London"))
+        assertEquals(LocalDateTime.of(2026, 12, 18, 13, 57), london.candleLighting)
     }
 
     @Test

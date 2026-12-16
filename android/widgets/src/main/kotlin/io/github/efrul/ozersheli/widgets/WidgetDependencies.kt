@@ -9,7 +9,7 @@ import io.github.efrul.ozersheli.data.suggest.SuggestionFeed
 import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
 import java.time.Clock
 import java.time.Instant
-import java.time.LocalDate
+import java.time.LocalDateTime
 
 /**
  * What the widgets need from the app. The app's dependency graph implements it, and the `Application` implements
@@ -31,8 +31,8 @@ interface WidgetDependencies {
     /** "Now" for the widgets: the app's clock, so tests can fix it. */
     val clock: Clock
 
-    /** [date] as the Hebrew date widget shows it. */
-    fun hebrewDay(date: LocalDate): HebrewDayInfo
+    /** The day of [now] as the Hebrew date widget shows it, with the candle lighting and zmanim still ahead. */
+    fun hebrewDay(now: LocalDateTime): HebrewDayInfo
 
     /** The next alarm of the clock app, or null when none is set (AlarmManager, no permission needed). */
     fun nextAlarm(): Instant?

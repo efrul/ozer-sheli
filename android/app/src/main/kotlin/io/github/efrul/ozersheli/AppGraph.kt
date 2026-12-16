@@ -3,6 +3,8 @@ package io.github.efrul.ozersheli
 import android.content.Context
 import io.github.efrul.ozersheli.assist.DeferredAssistantEngine
 import io.github.efrul.ozersheli.assist.EngineFactory
+import io.github.efrul.ozersheli.builtins.ZmanimPlace
+import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.prefs.SettingsRepository
 import io.github.efrul.ozersheli.data.prefs.settingsDataStore
@@ -49,7 +51,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.time.Clock
 import java.time.Instant
-import java.time.LocalDate
+import java.time.LocalDateTime
 
 /**
  * Manual dependency graph (ADR-0008). Created once in [OzerApp]; system components reach it through
@@ -77,6 +79,12 @@ open class AppGraph(
     val speechEngines: SpeechEngines by lazy { SpeechEngines(context) }
     val intentLauncher: IntentLauncher by lazy { AndroidIntentLauncher(context) }
 
+    /**
+     * Where zmanim are calculated when a request names no city: the Hebrew date widget and `zmanim.get`. Jerusalem
+     * until there is a city setting.
+     */
+    val zmanimPlace: () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM }
+
     /** Charger, headphones, the next alarm and reminder, for the suggested actions. */
     val suggestionSignals: SuggestionSignalsSource by lazy { DeviceSignals(context, deviceInfo, reminders) }
 
@@ -91,11 +99,10 @@ open class AppGraph(
     }
 
     /**
-     * The Hebrew date widget's day: the Hebrew date from ICU. The parsha, holidays, candle lighting and zmanim need
-     * `:core:builtins` (KosherJava) and a saved location, which the app does not wire yet, so they stay null and the
-     * widget leaves them out (docs/design/widgets.md).
+     * The Hebrew date widget's day: the Hebrew date from ICU, and the parsha, the holiday, candle lighting and the next
+     * zman from `:core:builtins` (KosherJava) at [zmanimPlace] (docs/design/widgets.md).
      */
-    override fun hebrewDay(date: LocalDate): HebrewDayInfo = HebrewDates.dayInfo(date, clock.zone)
+    override fun hebrewDay(now: LocalDateTime): HebrewDayInfo = HebrewDates.dayInfo(now, clock.zone, zmanimPlace())
 
     override fun nextAlarm(): Instant? = runCatching { deviceInfo.nextAlarm() }.getOrNull()?.let(Instant::ofEpochMilli)
 
@@ -163,5 +170,5 @@ open class AppGraph(
      * the Hebrew lexicon, the rules recognizer, and the pure and platform builtins ([EngineFactory]).
      */
     open fun createEngine(): AssistantEngine =
-        EngineFactory(context.assets, packStore).create(builtins, intentLauncher, capabilities, clock)
+        EngineFactory(context.assets, packStore).create(builtins, intentLauncher, capabilities, clock, zmanimPlace)
 }

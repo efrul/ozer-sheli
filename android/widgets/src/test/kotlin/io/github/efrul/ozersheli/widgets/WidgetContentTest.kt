@@ -9,6 +9,9 @@ import io.github.efrul.ozersheli.data.suggest.SuggestionRanker
 import io.github.efrul.ozersheli.data.suggest.SuggestionRun
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.widgets.config.NotesSource
+import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
+import io.github.efrul.ozersheli.widgets.hebrewdate.SideTime
+import io.github.efrul.ozersheli.widgets.hebrewdate.Zman
 import io.github.efrul.ozersheli.widgets.nextup.NextUpItem
 import io.github.efrul.ozersheli.widgets.nextup.nextUpItems
 import io.github.efrul.ozersheli.widgets.note.chosen
@@ -22,10 +25,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 
-/** What the note, notes, next up and suggested actions widgets choose to show, and how they write days. */
+/**
+ * What the note, notes, next up, Hebrew date and suggested actions widgets choose to show, and how they write days.
+ */
 class WidgetContentTest {
     private val zone = ZoneId.of("Asia/Jerusalem")
     private val today = LocalDate.of(2026, 12, 16) // a Wednesday
@@ -136,5 +142,19 @@ class WidgetContentTest {
 
         assertEquals(listOf("torch"), tiles.map { it.id })
         assertEquals("פנס", tiles.single().description())
+    }
+
+    @Test
+    fun `the Hebrew date shows candle lighting when it is near, else the next zman`() {
+        val candles = LocalDateTime.of(2026, 12, 18, 15, 57) // Friday
+        val midday = Zman("חצות היום", today.atTime(11, 38))
+        val day = HebrewDayInfo(today, "ו׳", "טבת", "תשפ״ז", candleLighting = candles, nextZman = midday)
+        assertEquals(SideTime.Next("חצות היום", today.atTime(11, 38)), SideTime.of(day, today))
+        // On Thursday and Friday, candle lighting.
+        assertEquals(SideTime.Candles(candles), SideTime.of(day, today.plusDays(1)))
+        assertEquals(SideTime.Candles(candles), SideTime.of(day, today.plusDays(2)))
+        // After nightfall nothing is left of the day: the coming candle lighting.
+        assertEquals(SideTime.Candles(candles), SideTime.of(day.copy(nextZman = null), today))
+        assertNull(SideTime.of(day.copy(nextZman = null, candleLighting = null), today))
     }
 }

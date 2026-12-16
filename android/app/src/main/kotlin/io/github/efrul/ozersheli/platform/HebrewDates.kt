@@ -5,17 +5,24 @@ import android.icu.text.SimpleDateFormat
 import android.icu.util.ULocale
 import androidx.annotation.StringRes
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.builtins.DayZmanim
+import io.github.efrul.ozersheli.builtins.ZmanimPlace
+import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
+import io.github.efrul.ozersheli.widgets.hebrewdate.Zman
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Date
+import io.github.efrul.ozersheli.builtins.HebrewDates as KosherDates
 
 /**
- * Dates as the dashboard shows them (docs/design/screens.md §1): "יום רביעי, 16 בדצמבר" and "ו׳ בטבת תשפ״ז".
- * The Hebrew date comes from ICU here; `core:builtins` (KosherJava) adds the parsha and holidays later.
+ * Dates as the dashboard shows them (docs/design/screens.md §1): "יום רביעי, 16 בדצמבר" and "ו׳ בטבת תשפ״ז · פרשת
+ * ויגש". The Hebrew date comes from ICU; the parsha, holidays and zmanim from `core:builtins` (KosherJava), at a place
+ * (Jerusalem until there is a city setting).
  */
 object HebrewDates {
     private val locale = HebrewLocale.locale
@@ -49,20 +56,42 @@ object HebrewDates {
     private val YEAR_THOUSANDS = Regex("ה׳(?=[\u05D0-\u05EA])")
 
     /**
-     * [date] for the Hebrew date widget: the day, month and year of the Hebrew calendar ("ו׳", "טבת", "תשפ״ז").
-     * The parsha, holidays, candle lighting and zmanim stay null until `core:builtins` (KosherJava) is wired.
+     * The day of [now] for the Hebrew date widget and the dashboard: the Hebrew date in parts from ICU ("ו׳", "טבת",
+     * "תשפ״ז"), and from `core:builtins` at [place] this week's parsha (next week's once Shabbat is out), the day's
+     * holiday, the next candle lighting in the coming week, and the next zman: the end of Shabbat or a holiday while in
+     * it, else the day's next sunrise, midday, sunset or nightfall. [now] and the times are in [zone], the device's.
      */
     @SuppressLint("SimpleDateFormat")
-    fun dayInfo(date: LocalDate, zone: ZoneId = ZoneId.systemDefault()): HebrewDayInfo {
+    fun dayInfo(
+        now: LocalDateTime,
+        zone: ZoneId = ZoneId.systemDefault(),
+        place: ZmanimPlace = ZmanimPlaces.JERUSALEM,
+    ): HebrewDayInfo {
+        val date = now.toLocalDate()
         val instant = Date.from(date.atTime(12, 0).atZone(zone).toInstant())
         fun part(pattern: String) = SimpleDateFormat(pattern, HEBREW_CALENDAR).format(instant)
+        // KosherJava works in the place's time zone; the widget shows the device's.
+        val there = now.atZone(zone).withZoneSameInstant(place.zone).toLocalDateTime()
+        fun here(at: LocalDateTime) = at.atZone(place.zone).withZoneSameInstant(zone).toLocalDateTime()
+        val calendar = KosherDates(place.inIsrael)
+        val havdalah = DayZmanim.havdalah(there, place)
+        val shabbatOut = date.dayOfWeek == DayOfWeek.SATURDAY && havdalah == null
+        val zman = havdalah ?: DayZmanim.next(there, place)
         return HebrewDayInfo(
             date = date,
             day = part("d"),
             month = part("MMMM"),
             year = part("y").replace(YEAR_THOUSANDS, ""),
+            parsha = calendar.parsha(if (shabbatOut) date.plusDays(1) else date),
+            holiday = calendar.holiday(date),
+            candleLighting = DayZmanim.nextCandleLighting(there, place)?.let(::here),
+            nextZman = zman?.let { Zman(it.name, here(it.at)) },
         )
     }
+
+    /** The dashboard's Hebrew line: "ו׳ בטבת תשפ״ז · פרשת ויגש", with the holiday in place of the parsha on one. */
+    fun hebrewHeader(day: HebrewDayInfo): String =
+        listOfNotNull(day.full, day.holiday ?: day.parsha?.let { "פרשת $it" }).joinToString(" · ")
 
     private val HEBREW_CALENDAR = ULocale("he_IL@calendar=hebrew;numbers=hebr")
 

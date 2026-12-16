@@ -1,8 +1,11 @@
 package io.github.efrul.ozersheli.widgets.hebrewdate
 
+import android.app.AlarmManager
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -50,9 +53,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.temporal.ChronoUnit
 
 /**
  * One day as the Hebrew date widget shows it. The app fills the Hebrew date (ICU). The optional fields come from
@@ -63,9 +68,10 @@ import java.time.LocalTime
  * @property month the Hebrew month: "טבת", "אדר ב׳".
  * @property year the year without the thousands: "תשפ״ז".
  * @property parsha this week's Torah portion: "ויגש".
- * @property holiday a holiday or a special day: "חנוכה".
+ * @property holiday a holiday or a special day: "ג׳ חנוכה", "ראש חודש טבת".
  * @property candleLighting the next candle lighting (Friday or a holiday eve) in the coming week.
- * @property nextZman the next halachic time today ("שקיעה" at 16:38).
+ * @property nextZman the end of the Shabbat or holiday while in it ("צאת השבת", which may be tomorrow), else the day's
+ *   next sunrise, midday, sunset or nightfall ("שקיעה" at 16:37).
  */
 data class HebrewDayInfo(
     val date: LocalDate,
@@ -84,13 +90,38 @@ data class HebrewDayInfo(
     val full: String get() = "$dayAndMonth $year"
 }
 
-/** A halachic time of the day: its Hebrew name ("שקיעה") and when. */
-data class Zman(val name: String, val at: LocalTime)
+/** A halachic time: its Hebrew name ("שקיעה") and when. */
+data class Zman(val name: String, val at: LocalDateTime)
+
+/**
+ * What the wide layout shows at its end: candle lighting when it is today or tomorrow; otherwise the next zman (the end
+ * of Shabbat while in it); after nightfall, the coming candle lighting. [at] is when it passes, to redraw then.
+ */
+internal sealed interface SideTime {
+    val at: LocalDateTime
+
+    data class Candles(override val at: LocalDateTime) : SideTime
+
+    data class Next(val name: String, override val at: LocalDateTime) : SideTime
+
+    companion object {
+        fun of(day: HebrewDayInfo, today: LocalDate): SideTime? {
+            val candles = day.candleLighting
+            val zman = day.nextZman
+            val soon = candles != null && !candles.toLocalDate().isAfter(today.plusDays(1))
+            return when {
+                candles != null && (soon || zman == null) -> Candles(candles)
+                zman != null -> Next(zman.name, zman.at)
+                else -> null
+            }
+        }
+    }
+}
 
 /**
  * The Hebrew date widget (2×1, 4×1, and 2×2 in a shape; docs/design/widgets.md): the Hebrew and the Gregorian date,
- * and the parsha, a holiday, candle lighting or the next zman when the app provides them. It redraws every half
- * hour and when the clock or the time zone changes, so the date turns soon after midnight.
+ * a holiday or the parsha, and candle lighting or the next zman. It redraws every half hour, when the clock or the time
+ * zone changes, and when the time it shows passes, so the date turns soon after midnight.
  */
 class HebrewDateWidget : GlanceAppWidget() {
     override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
@@ -102,16 +133,20 @@ class HebrewDateWidget : GlanceAppWidget() {
         provideContent {
             val settings = WidgetSettings.from(currentState())
             val appearance by deps.settings.appearance.collectAsState(initialLook)
-            // Read on every redraw (each update recomposes), so the date follows the clock.
-            val today = LocalDate.now(deps.clock)
-            val day = remember(today) { deps.hebrewDay(today) }
-            WidgetTheme(settings, appearance) { HebrewDateContent(day, settings.shape, today) }
+            // Read on every redraw (each update recomposes), so the date and the next zman follow the clock.
+            val now = LocalDateTime.now(deps.clock)
+            val day = remember(now.truncatedTo(ChronoUnit.MINUTES)) { deps.hebrewDay(now) }
+            val side = SideTime.of(day, now.toLocalDate())
+            LaunchedEffect(side?.at) {
+                side?.let { HebrewDateWidgetReceiver.redrawAt(context, it.at.atZone(deps.clock.zone).toInstant()) }
+            }
+            WidgetTheme(settings, appearance) { HebrewDateContent(day, side, settings.shape, now.toLocalDate()) }
         }
     }
 
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
         provideContent {
-            WidgetTheme(WidgetSettings(), AppearanceSettings()) { HebrewDateContent(SAMPLE, null, SAMPLE.date) }
+            WidgetTheme(WidgetSettings(), AppearanceSettings()) { HebrewDateContent(SAMPLE, null, null, SAMPLE.date) }
         }
     }
 
@@ -125,12 +160,15 @@ class HebrewDateWidget : GlanceAppWidget() {
     }
 }
 
-/** Also redraws when the clock or the time zone changes (broadcasts that still reach manifest receivers). */
+/**
+ * Also redraws when the clock or the time zone changes (broadcasts that still reach manifest receivers), and when the
+ * time the widget shows passes ([redrawAt]).
+ */
 class HebrewDateWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = HebrewDateWidget()
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_TIME_CHANGED || intent.action == Intent.ACTION_TIMEZONE_CHANGED) {
+        if (intent.action in REDRAW_ACTIONS) {
             val pending = goAsync()
             scope.launch {
                 try {
@@ -144,13 +182,29 @@ class HebrewDateWidgetReceiver : GlanceAppWidgetReceiver() {
         super.onReceive(context, intent)
     }
 
-    private companion object {
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    companion object {
+        private const val ACTION_REDRAW = "io.github.efrul.ozersheli.widgets.action.REDRAW_HEBREW_DATE"
+        private val REDRAW_ACTIONS = setOf(Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED, ACTION_REDRAW)
+        private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+        /**
+         * Redraws every Hebrew date widget soon after [at], when the candle lighting or zman it shows has passed. The
+         * alarm is inexact and does not wake the device (no permission needed); a later call replaces it.
+         */
+        fun redrawAt(context: Context, at: Instant) {
+            val alarms = context.getSystemService(AlarmManager::class.java) ?: return
+            val intent = Intent(context, HebrewDateWidgetReceiver::class.java).setAction(ACTION_REDRAW)
+            val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            val operation = PendingIntent.getBroadcast(context, 0, intent, flags)
+            alarms.set(AlarmManager.RTC, at.plusSeconds(REDRAW_DELAY_S).toEpochMilli(), operation)
+        }
+
+        private const val REDRAW_DELAY_S = 5L
     }
 }
 
 @Composable
-private fun HebrewDateContent(day: HebrewDayInfo, shape: WidgetShape?, today: LocalDate) {
+private fun HebrewDateContent(day: HebrewDayInfo, side: SideTime?, shape: WidgetShape?, today: LocalDate) {
     val size = LocalSize.current
     val open = actionStartActivity(WidgetIntents.openApp(LocalContext.current))
     val description = LocalContext.current.getString(R.string.widget_hebrew_date_label)
@@ -164,7 +218,7 @@ private fun HebrewDateContent(day: HebrewDayInfo, shape: WidgetShape?, today: Lo
         size.width >= HebrewDateWidget.WIDE.width -> WidgetFrame(
             modifier = GlanceModifier.tapTarget(open, description).padding(horizontal = 12.dp),
             contentAlignment = Alignment.CenterStart,
-        ) { WideDate(day, today) }
+        ) { WideDate(day, side, today) }
 
         else -> WidgetFrame(
             modifier = GlanceModifier.tapTarget(open, description).padding(horizontal = 14.dp, vertical = 4.dp),
@@ -173,41 +227,48 @@ private fun HebrewDateContent(day: HebrewDayInfo, shape: WidgetShape?, today: Lo
     }
 }
 
-/** "ו׳ בטבת" over "רביעי, 16.12 · ויגש". */
+/** "ו׳ בטבת" over "רביעי, 16.12 · ויגש" (or the holiday on a holiday). */
 @Composable
 private fun NarrowDate(day: HebrewDayInfo) {
     val palette = widgetPalette
     Column(verticalAlignment = Alignment.CenterVertically) {
         Text(text = day.dayAndMonth, style = WidgetText.display(palette.content, 20.sp), maxLines = 1)
         Text(
-            text = listOfNotNull(gregorianShort(day.date), day.parsha ?: day.holiday).joinToString(" · "),
+            text = listOfNotNull(gregorianShort(day.date), day.holiday ?: day.parsha).joinToString(" · "),
             style = WidgetText.label(palette.contentVariant),
             maxLines = 1,
         )
     }
 }
 
-/** An icon, the full Hebrew date over the Gregorian one, and at the end candle lighting or the next zman. */
+/** An icon, the full Hebrew date over the Gregorian one, and at the end candle lighting or the next zman ([SideTime]). */
 @Composable
-private fun WideDate(day: HebrewDayInfo, today: LocalDate) {
+private fun WideDate(day: HebrewDayInfo, time: SideTime?, today: LocalDate) {
     val context = LocalContext.current
     val palette = widgetPalette
-    val side: Pair<String, LocalTime>? = day.candleLighting?.let { candles ->
-        val label = if (candles.toLocalDate() == today) {
-            context.getString(R.string.widget_hebrew_candles_today)
-        } else {
-            context.getString(R.string.widget_hebrew_candles_on, WidgetDates.shortWeekday(candles.toLocalDate()))
+    val side: Pair<String, LocalTime>? = when (time) {
+        is SideTime.Candles -> {
+            val date = time.at.toLocalDate()
+            val label = if (date == today) {
+                context.getString(R.string.widget_hebrew_candles_today)
+            } else {
+                context.getString(R.string.widget_hebrew_candles_on, WidgetDates.shortWeekday(date))
+            }
+            label to time.at.toLocalTime()
         }
-        label to candles.toLocalTime()
-    } ?: day.nextZman?.let { it.name to it.at }
-    val icon = if (day.candleLighting != null) OzerIcons.Candle else OzerIcons.Today
+
+        is SideTime.Next -> time.name to time.at.toLocalTime()
+
+        null -> null
+    }
+    val icon = if (time is SideTime.Candles) OzerIcons.Candle else OzerIcons.Today
     Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
         ShapedIcon(icon = icon, index = 0, size = 44.dp)
         Spacer(GlanceModifier.width(12.dp))
         Column(GlanceModifier.defaultWeight()) {
             Text(text = day.full, style = WidgetText.title(palette.content, 17.sp), maxLines = 1)
             val extras =
-                listOfNotNull(day.parsha?.let { context.getString(R.string.widget_hebrew_parsha, it) }, day.holiday)
+                listOfNotNull(day.holiday, day.parsha?.let { context.getString(R.string.widget_hebrew_parsha, it) })
             Text(
                 text = if (extras.isEmpty()) {
                     "${WidgetDates.weekday(day.date)}, ${WidgetDates.dayMonth(day.date)}"
@@ -228,7 +289,7 @@ private fun WideDate(day: HebrewDayInfo, today: LocalDate) {
     }
 }
 
-/** A calendar page in a shape: "רביעי 16.12", a large "ו׳", the month, and the parsha when known. */
+/** A calendar page in a shape: "רביעי 16.12", a large "ו׳", the month, and the holiday or the parsha. */
 @Composable
 private fun SquareDate(day: HebrewDayInfo) {
     val palette = widgetPalette
@@ -240,7 +301,7 @@ private fun SquareDate(day: HebrewDayInfo) {
         )
         Text(text = day.day, style = WidgetText.display(palette.content, 34.sp), maxLines = 1)
         Text(text = day.month, style = WidgetText.title(palette.content, 16.sp), maxLines = 1)
-        (day.parsha ?: day.holiday)?.let {
+        (day.holiday ?: day.parsha)?.let {
             Text(text = it, style = WidgetText.label(palette.contentVariant), maxLines = 1)
         }
     }
