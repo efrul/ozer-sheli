@@ -6,13 +6,13 @@
 
 | רכיב | גרסה | רישיון | הערות |
 |---|---|---|---|
-| AndroidX: Compose (UI, Material 3, Material Icons), Activity, Core, Core Splashscreen, Lifecycle, Navigation, Room, WorkManager, DataStore, Glance, Graphics Shapes | לפי `gradle/libs.versions.toml` | Apache-2.0 | Google / AOSP |
-| Material Components for Android | 1.14.0 | Apache-2.0 | ערכת הנושא של חלונות שאינם Compose |
+| AndroidX: Compose (UI, Material 3), Activity, Core, Lifecycle, Navigation, Room, DataStore, Glance, Graphics Shapes | לפי `gradle/libs.versions.toml` | Apache-2.0 | Google / AOSP |
 | Kotlin Standard Library, kotlinx.coroutines, kotlinx.serialization | 2.5.0 / 1.11.0 / 1.13.0 | Apache-2.0 | JetBrains |
 | kaml | 0.104.0 | Apache-2.0 | קריאת YAML של חבילות כישורים |
 | KosherJava Zmanim | 3.1.0 | **LGPL-2.1** | לוח עברי וזמני היום. משמש כספרייה בלי שינויים. קוד המקור: github.com/KosherJava/zmanim |
-| Heebo (גופן) | – | SIL OFL 1.1 | מוטמע באפליקציה ובסקיצות |
-| Material Icons | לפי ה-BOM | Apache-2.0 | |
+| MaterialKolor (`material-color-utilities`) | 6.1.0 | MIT, וחלקים מ-Material Color Utilities של Google ב-Apache-2.0 | ערכות צבע מזרע ומהטפט |
+| Heebo, Rubik, Assistant (גופנים) | – | SIL OFL 1.1 | `android/designsystem/src/main/res/font/`, והרישיונות ב-[`android/designsystem/licenses/`](android/designsystem/licenses/) |
+| Material Symbols (אייקונים) | – | Apache-2.0 | כ-100 אייקונים כ-vector drawables ב-`android/designsystem`, והרישיון באותה תיקייה |
 
 **LGPL-2.1:** הספרייה נכללת כמו שהיא, בלי שינויים, והקוד שלנו רק קורא לה. מי שרוצה להחליף אותה בגרסה אחרת יכול לבנות
 את האפליקציה מהמקור עם הגרסה שלו (`gradle/libs.versions.toml`). אם נשנה את הספרייה עצמה, השינוי יפורסם באותו רישיון.
