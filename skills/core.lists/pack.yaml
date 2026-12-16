@@ -36,6 +36,7 @@ tools:
         - "~add [את] {item} ל <list_word> {list}"
         - "~add [את] {item} ל{list}"
         - "~add [את] {item} (לרשימה|לרשימת הקניות|לקניות)"
+        - "~add (לרשימה|לרשימת הקניות|לקניות) [את] {item}"
         - "~add ל <list_word> {list} [את] {item}"
         - "~write [את] {item} ב <list_word> {list}"
         - "~put [את] {item} ב <list_word> {list}"
@@ -59,6 +60,12 @@ tools:
       - "הוסף מברשת שיניים לרשימת סופר"
       - text: "תרשום ברשימת הסופר עגבניות"
         params: { item: "עגבניות", list: "הסופר" }
+      - text: "תוסיף לרשימה לחם"
+        params: { item: "לחם" }
+      - text: "תוסיפי לרשימה חלב ולחם"
+        params: { item: "חלב ולחם" }
+      - text: "תוסיפו לקניות שקיות זבל"
+        params: { item: "שקיות זבל" }
     negatives:
       - "מה ברשימת הקניות"
       - "תמחק חלב מהרשימה"
