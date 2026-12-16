@@ -1,0 +1,9 @@
+tests:
+  - id: follow-up
+    context: { lastTool: test.notes.create }
+    text: "ותרשום גם לקנות לחם"
+    tool: test.notes.create
+    params: { text: "לקנות לחם" }
+  - id: sequence
+    text: "תרשום פתק לקנות חלב ואז תגיד כמה פתקים יש"
+    plan: { steps: [test.notes.create, test.notes.count] }

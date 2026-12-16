@@ -1,0 +1,13 @@
+# A language pack: a lexicon and no tools.
+# expect: none
+format: ozer-pack/1
+id: test.v
+version: 1.0.0
+engine: ">=0.1.0"
+name: { he: "בדיקה" }
+category: tools
+lexicon:
+  he:
+    verbs:
+      greet: { fut: [תברך, תברכי] }
+tools: []

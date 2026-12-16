@@ -1,0 +1,18 @@
+# expect: error:lexicon
+format: ozer-pack/1
+id: test.v
+version: 1.0.0
+engine: ">=0.1.0"
+name: { he: "בדיקה" }
+category: tools
+lexicon:
+  he:
+    rules:
+      greeting: "(שלום|היי) {name}"
+tools:
+  - id: test.v.say
+    name: { he: "אמירה" }
+    params: { text: { type: text, required: true } }
+    run: { builtin: test.echo }
+    sentences: { he: ["תגיד {text}"] }
+    examples: ["תגיד שלום", "תגיד מה נשמע", "תגיד בוקר טוב"]
