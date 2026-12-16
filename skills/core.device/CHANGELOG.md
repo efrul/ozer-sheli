@@ -8,6 +8,7 @@
 
 - `torch.set`: פנס.
 - `volume.set`: עוצמת קול.
+- `volume.mute`: השתקה.
 - `volume.adjust`: הגברה והנמכה.
 - `battery.status`: מצב הסוללה.
 - `settings.open`: הגדרות.
