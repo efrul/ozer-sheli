@@ -119,6 +119,17 @@ class CalendarTest {
     }
 
     @Test
+    fun `a Shabbat of Hanukkah or Rosh Chodesh still ends as a Shabbat`() = runTest {
+        // Saturday 5.12.2026 is the first day of Hanukkah 5787.
+        val thursday = BuiltinContext(now = LocalDateTime.of(2026, 12, 3, 12, 0))
+        val havdalah = ZmanimGet().invoke(mapOf("which" to "havdalah"), thursday).data
+        assertEquals("2026-12-05", havdalah["date"])
+        assertEquals("צאת השבת", havdalah["label"])
+        val sukkot = BuiltinContext(now = LocalDateTime.of(2026, 9, 24, 12, 0))
+        assertEquals("צאת החג", ZmanimGet().invoke(mapOf("which" to "havdalah"), sukkot).data["label"])
+    }
+
+    @Test
     fun `zmanim in other cities`() = runTest {
         suspend fun zman(which: String, city: String) =
             ZmanimGet().invoke(mapOf("which" to which, "city" to city), wednesday).data

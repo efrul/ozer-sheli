@@ -170,9 +170,9 @@ class ZmanimGet(private val place: () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM 
         }
         val time = time(zman, where, date, dates)
             ?: throw ArgumentException("${zman.id} does not happen on $date in ${where.name}")
-        val shabbat = date.dayOfWeek.value == 6
         val name = when (zman) {
-            Zman.HAVDALAH -> if (shabbat && dates.holiday(date) == null) "צאת השבת" else "צאת החג"
+            // "צאת החג" only after a holiday on which work is forbidden: a Shabbat of Hanukkah is a Shabbat.
+            Zman.HAVDALAH -> if (dates.calendar(date).isYomTovAssurBemelacha) "צאת החג" else "צאת השבת"
             Zman.CANDLE_LIGHTING -> "הדלקת נרות"
             else -> zman.label
         }
