@@ -3,7 +3,6 @@
 package io.github.efrul.ozersheli.ui.home
 
 import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,9 +60,12 @@ import io.github.efrul.ozersheli.assist.AssistantPanel
 import io.github.efrul.ozersheli.assist.AssistantUiState
 import io.github.efrul.ozersheli.data.model.ListSummary
 import io.github.efrul.ozersheli.data.model.Note
+import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
 import io.github.efrul.ozersheli.designsystem.component.IconContainer
 import io.github.efrul.ozersheli.designsystem.component.SectionCard
+import io.github.efrul.ozersheli.designsystem.component.TooltipAction
+import io.github.efrul.ozersheli.designsystem.component.WhySuggestedTooltip
 import io.github.efrul.ozersheli.designsystem.component.segmentShape
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
@@ -71,22 +73,14 @@ import io.github.efrul.ozersheli.ui.common.ActionIcon
 import io.github.efrul.ozersheli.ui.common.NoticeCard
 import io.github.efrul.ozersheli.ui.notes.NoteCard
 
-/** A dashboard shortcut ("פעולות מומלצות"). v0.1 has a fixed set; smart ranking comes later (screens.md §1). */
-enum class SuggestedAction(@StringRes val label: Int, @DrawableRes val icon: Int) {
-    TIMER(R.string.action_tile_timer, OzerIcons.Timer),
-    NOTE(R.string.action_tile_note, OzerIcons.Note),
-    REMINDER(R.string.action_tile_reminder, OzerIcons.Alarm),
-    SHOPPING(R.string.action_tile_shopping, OzerIcons.Cart),
-    TORCH(R.string.action_tile_torch, OzerIcons.Torch),
-}
-
 /** Dashboard callbacks. */
 @Immutable
 data class HomeActions(
     val onSettings: () -> Unit = {},
     val onCustomize: () -> Unit = {},
     val onSetDefaultAssistant: () -> Unit = {},
-    val onSuggestion: (SuggestedAction) -> Unit = {},
+    val onSuggestion: (RankedSuggestion) -> Unit = {},
+    val onTogglePin: (RankedSuggestion) -> Unit = {},
     val onOpenReminders: () -> Unit = {},
     val onCompleteReminder: (Long) -> Unit = {},
     val onNewReminder: () -> Unit = {},
@@ -152,8 +146,12 @@ private fun HomeContent(
                     )
                 }
             }
-            item("suggested") {
-                SectionCard(title = stringResource(R.string.home_suggested)) { SuggestedRow(actions.onSuggestion) }
+            if (state.suggested.isNotEmpty()) {
+                item("suggested") {
+                    SectionCard(title = stringResource(R.string.home_suggested)) {
+                        SuggestedRow(state.suggested, actions)
+                    }
+                }
             }
             item("upcoming") {
                 SectionCard(title = stringResource(R.string.home_upcoming), onAction = actions.onOpenReminders) {
@@ -281,42 +279,66 @@ private fun StatusChip(@DrawableRes icon: Int, text: String, description: String
     }
 }
 
+/**
+ * "פעולות מומלצות": tiles ranked on the device. A long press explains the choice ("למה זה מוצע?") and pins or
+ * unpins the action (docs/design/screens.md §1).
+ */
 @Composable
-private fun SuggestedRow(onClick: (SuggestedAction) -> Unit) {
+private fun SuggestedRow(suggested: List<RankedSuggestion>, actions: HomeActions) {
     val colors = MaterialTheme.colorScheme
     val containers = listOf(
         colors.primaryContainer to colors.onPrimaryContainer,
         colors.secondaryContainer to colors.onSecondaryContainer,
         colors.tertiaryContainer to colors.onTertiaryContainer,
     )
+    val pin = stringResource(R.string.suggest_pin)
+    val unpin = stringResource(R.string.suggest_unpin)
     LazyRow(
         contentPadding = PaddingValues(horizontal = OzerTheme.spacing.screen),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        itemsIndexed(SuggestedAction.entries, key = { _, a -> a.name }) { index, action ->
+        itemsIndexed(suggested, key = { _, s -> s.id }) { index, suggestion ->
             val (container, content) = containers[index % containers.size]
-            Surface(
-                onClick = { onClick(action) },
-                shape = OzerTheme.shapes.tile,
-                color = colors.surfaceContainerLow,
-                modifier = Modifier.width(112.dp),
+            WhySuggestedTooltip(
+                explanation = suggestion.explanation,
+                action = TooltipAction(if (suggestion.pinned) unpin else pin) { actions.onTogglePin(suggestion) },
             ) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    IconContainer(
-                        icon = action.icon,
-                        index = index,
-                        size = 48.dp,
-                        iconSize = 24.dp,
-                        containerColor = container,
-                        contentColor = content,
-                    )
-                    Text(
-                        text = stringResource(action.label),
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 2,
-                        minLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                Surface(
+                    onClick = { actions.onSuggestion(suggestion) },
+                    shape = OzerTheme.shapes.tile,
+                    color = colors.surfaceContainerLow,
+                    modifier = Modifier.width(112.dp),
+                ) {
+                    Box {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            IconContainer(
+                                icon = OzerIcons.byName(suggestion.action.icon),
+                                index = index,
+                                size = 48.dp,
+                                iconSize = 24.dp,
+                                containerColor = container,
+                                contentColor = content,
+                            )
+                            Text(
+                                text = suggestion.action.label,
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 2,
+                                minLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (suggestion.pinned) {
+                            Icon(
+                                painter = painterResource(OzerIcons.PinFilled),
+                                contentDescription = stringResource(R.string.suggest_pinned),
+                                tint = colors.primary,
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(10.dp)
+                                    .size(16.dp),
+                            )
+                        }
+                    }
                 }
             }
         }

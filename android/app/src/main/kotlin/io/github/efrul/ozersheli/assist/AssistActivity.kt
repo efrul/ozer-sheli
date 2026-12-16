@@ -64,9 +64,9 @@ class AssistActivity : ComponentActivity() {
             OzerAppTheme(appearance) {
                 val state by controller.state.collectAsStateWithLifecycle()
                 val level by controller.level.collectAsStateWithLifecycle()
-                val suggestions = remember(showCreate) {
-                    if (showCreate) createSuggestions(this@AssistActivity) else defaultSuggestions(this@AssistActivity)
-                }
+                val ranked by remember { graph.suggestions.observe() }.collectAsStateWithLifecycle(emptyList())
+                val create = remember { createSuggestions(this@AssistActivity) }
+                val suggestions = if (showCreate) create else ranked.toChips()
                 AssistantOverlay(
                     state = state,
                     level = { level },

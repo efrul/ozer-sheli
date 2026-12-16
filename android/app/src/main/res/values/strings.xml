@@ -29,17 +29,8 @@
     <!-- Request flow -->
     <string name="chip_other">אחר…</string>
     <string name="result_did_you_mean">התכוונתם ל…?</string>
-    <string name="suggest_note">פתק</string>
     <string name="suggest_note_prefill">"פתק: "</string>
-    <string name="suggest_reminder">תזכורת</string>
     <string name="suggest_reminder_prefill">"תזכורת "</string>
-    <string name="suggest_shopping">קניות</string>
-    <string name="suggest_shopping_text">מה ברשימת הקניות?</string>
-    <string name="suggest_torch">פנס</string>
-    <string name="suggest_torch_text">להדליק את הפנס</string>
-    <string name="suggest_battery">סוללה</string>
-    <string name="suggest_battery_text">כמה סוללה נשארה?</string>
-    <string name="suggest_timer_prefill">"טיימר ל"</string>
     <string name="create_note">פתק חדש</string>
     <string name="create_reminder">תזכורת חדשה</string>
     <string name="create_list_item">פריט לרשימה</string>
@@ -69,6 +60,9 @@
     <string name="home_default_body">כך אפשר לפתוח אותי בלחיצה ארוכה על הבית או בתנועת העוזר, מכל מקום.</string>
     <string name="home_default_action">הגדרה כעוזר דיפולטי</string>
     <string name="home_suggested">פעולות מומלצות</string>
+    <string name="suggest_pin">הצמדה</string>
+    <string name="suggest_unpin">ביטול הצמדה</string>
+    <string name="suggest_pinned">מוצמד</string>
     <string name="home_upcoming">הבא בתור</string>
     <string name="home_upcoming_empty">אין תזכורות קרובות.</string>
     <string name="home_new_reminder">תזכורת חדשה</string>
@@ -82,11 +76,6 @@
     <string name="stat_storage">אחסון בשימוש</string>
     <string name="stat_notes">פתקים</string>
     <string name="stat_reminders">תזכורות פתוחות</string>
-    <string name="action_tile_timer">טיימר</string>
-    <string name="action_tile_note">פתק</string>
-    <string name="action_tile_reminder">תזכורת</string>
-    <string name="action_tile_shopping">קניות</string>
-    <string name="action_tile_torch">פנס</string>
     <string name="time_tomorrow">מחר</string>
 
     <!-- Notes (screens.md §4) -->

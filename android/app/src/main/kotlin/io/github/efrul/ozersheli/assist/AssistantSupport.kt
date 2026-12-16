@@ -5,6 +5,8 @@ import android.content.Intent
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.MainActivity
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
+import io.github.efrul.ozersheli.data.suggest.SuggestionRun
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.engine.Request
@@ -42,34 +44,26 @@ suspend fun AppGraph.recordHistory(request: Request, response: Response) {
     )
 }
 
-/** Suggestions above an idle command bar. Some send a request, others open the keyboard with a start. */
-fun defaultSuggestions(context: Context): List<ChipItem> = listOf(
-    ChipItem(
-        context.getString(R.string.suggest_note),
-        OzerIcons.Note,
-        ChipKeys.type(context.getString(R.string.suggest_note_prefill)),
-    ),
-    ChipItem(
-        context.getString(R.string.suggest_reminder),
-        OzerIcons.Alarm,
-        ChipKeys.type(context.getString(R.string.suggest_reminder_prefill)),
-    ),
-    ChipItem(
-        context.getString(R.string.suggest_shopping),
-        OzerIcons.Cart,
-        ChipKeys.say(context.getString(R.string.suggest_shopping_text)),
-    ),
-    ChipItem(
-        context.getString(R.string.suggest_torch),
-        OzerIcons.Torch,
-        ChipKeys.say(context.getString(R.string.suggest_torch_text)),
-    ),
-    ChipItem(
-        context.getString(R.string.suggest_battery),
-        OzerIcons.Battery,
-        ChipKeys.say(context.getString(R.string.suggest_battery_text)),
-    ),
+/** How many suggested actions the command bar shows as chips (docs/design/screens.md §3). */
+const val SUGGESTION_CHIPS = 5
+
+/**
+ * A ranked suggestion as a chip above the command bar: it sends its words or opens the keyboard with them, and
+ * explains itself on long press ("למה זה מוצע?").
+ */
+fun RankedSuggestion.toChip(): ChipItem = ChipItem(
+    label = action.label,
+    icon = OzerIcons.byName(action.icon),
+    key = when (val run = action.run) {
+        is SuggestionRun.Say -> ChipKeys.say(run.text)
+        is SuggestionRun.Type -> ChipKeys.type(run.prefill)
+    },
+    hint = explanation,
 )
+
+/** The first [limit] suggestions as chips, without two chips that do the same. */
+fun List<RankedSuggestion>.toChips(limit: Int = SUGGESTION_CHIPS): List<ChipItem> =
+    map { it.toChip() }.distinctBy { it.key }.take(limit)
 
 /** Quick-create choices behind "+" (docs/design/screens.md §1). */
 fun createSuggestions(context: Context): List<ChipItem> = listOf(

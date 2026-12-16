@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.captureRoboImage
+import io.github.efrul.ozersheli.data.model.HistoryEntry
 import io.github.efrul.ozersheli.data.model.ListItem
 import io.github.efrul.ozersheli.data.model.ListSummary
 import io.github.efrul.ozersheli.data.model.Note
@@ -14,6 +15,11 @@ import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.data.model.TaskList
 import io.github.efrul.ozersheli.data.model.TaskListWithItems
+import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
+import io.github.efrul.ozersheli.data.suggest.SuggestionCatalog
+import io.github.efrul.ozersheli.data.suggest.SuggestionRanker
+import io.github.efrul.ozersheli.data.suggest.SuggestionSignals
+import io.github.efrul.ozersheli.data.suggest.UpcomingReminder
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.designsystem.theme.ShapeFamily
 import io.github.efrul.ozersheli.designsystem.theme.StylePreset
@@ -140,6 +146,33 @@ internal object SampleData {
             color = "blue",
             createdAt = created,
             updatedAt = created,
+        ),
+    )
+
+    /** Requests of the last weeks, as the history table keeps them, for the suggested actions. */
+    val history: List<HistoryEntry> = buildList {
+        var id = 1L
+        fun add(text: String, tool: String, daysAgo: Long, hour: Int, minute: Int = 0) {
+            val at = millis(now.minusDays(daysAgo).withHour(hour).withMinute(minute))
+            add(HistoryEntry(id = id++, text = text, source = "voice", outcome = "done", toolId = tool, createdAt = at))
+        }
+        listOf(1L, 2L, 7L).forEach { add("טיימר לעשר דקות", "timer.set", it, 8, 20) }
+        listOf(1L, 2L, 3L, 5L).forEach { add("נווט הביתה", "navigate.home", it, 17, 30) }
+        listOf(1L, 3L, 4L).forEach { add("תתקשר לאמא", "phone.call", it, 18) }
+        listOf(2L, 6L).forEach { add("להדליק את הפנס", "torch.set", it, 22) }
+    }
+
+    /** The ranked suggestions for [now]: a pinned note, the morning, habits, and the 09:00 reminder coming up. */
+    val suggestions: List<RankedSuggestion> = SuggestionRanker().rank(
+        now = now.atZone(zone).toInstant(),
+        zone = zone,
+        history = history,
+        pinned = listOf(SuggestionCatalog.NOTE),
+        signals = SuggestionSignals(
+            nextReminder = UpcomingReminder(
+                text = "לקחת את הכביסה מהמייבש",
+                at = now.withHour(9).withMinute(0).atZone(zone).toInstant(),
+            ),
         ),
     )
 

@@ -4,13 +4,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
+import io.github.efrul.ozersheli.data.suggest.SuggestionFeed
 import io.github.efrul.ozersheli.platform.HebrewDates
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -18,6 +23,7 @@ import java.time.LocalDateTime
 
 class HomeViewModel(private val graph: AppGraph) : ViewModel() {
     private val device = MutableStateFlow(DeviceSnapshot())
+    private val refreshes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     /** Minute ticks, so the greeting and "הבא בתור" stay current. */
     private val clock = flow {
@@ -27,7 +33,12 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         }
     }
 
-    val state: StateFlow<HomeUiState> = combine(
+    /** Ranked again every minute, on every change, and on resume (the charger or headphones may have changed). */
+    private val suggested = graph.suggestions
+        .observe(ticks = merge(SuggestionFeed.minuteTicks(graph.clock), refreshes))
+        .catch { emit(emptyList()) }
+
+    private val dashboard = combine(
         clock,
         graph.reminders.pending,
         graph.lists.summaries,
@@ -43,6 +54,10 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
             notes = notes,
             device = snapshot,
         )
+    }
+
+    val state: StateFlow<HomeUiState> = combine(dashboard, suggested) { home, ranked ->
+        home.copy(suggested = ranked.take(HomeUiState.SUGGESTED_LIMIT))
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     /** Battery, storage, next alarm and the assistant role change outside the app: read them on resume. */
@@ -56,6 +71,12 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
             },
             isDefaultAssistant = graph.capabilities.isDefaultAssistant(),
         )
+        refreshes.tryEmit(Unit)
+    }
+
+    /** Pins a suggested action to the front, or unpins it ("למה זה מוצע?" → הצמדה). */
+    fun togglePin(suggestion: RankedSuggestion) {
+        viewModelScope.launch { graph.settings.setSuggestionPinned(suggestion.id, !suggestion.pinned) }
     }
 
     fun completeReminder(id: Long) {

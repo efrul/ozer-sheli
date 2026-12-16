@@ -6,6 +6,7 @@ import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.model.ListSummary
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.model.Reminder
+import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
 import io.github.efrul.ozersheli.platform.BatteryStatus
 import io.github.efrul.ozersheli.platform.HebrewDates
 import java.time.Instant
@@ -38,11 +39,14 @@ data class HomeUiState(
     val notesCount: Int = 0,
     val pendingReminders: Int = 0,
     val openListItems: Int = 0,
+    /** "פעולות מומלצות", ranked on the device (docs/design/screens.md §1). */
+    val suggested: List<RankedSuggestion> = emptyList(),
     val loading: Boolean = true,
 ) {
     companion object {
         const val UPCOMING_LIMIT = 3
         const val NOTES_LIMIT = 4
+        const val SUGGESTED_LIMIT = 8
 
         fun build(
             now: LocalDateTime,

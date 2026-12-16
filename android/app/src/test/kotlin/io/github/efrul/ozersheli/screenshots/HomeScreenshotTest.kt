@@ -1,11 +1,10 @@
 package io.github.efrul.ozersheli.screenshots
 
 import android.app.Application
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.assist.AssistantUiState
-import io.github.efrul.ozersheli.assist.defaultSuggestions
+import io.github.efrul.ozersheli.assist.toChips
 import io.github.efrul.ozersheli.designsystem.theme.StylePreset
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.platform.BatteryStatus
@@ -40,7 +39,7 @@ class HomeScreenshotTest {
             nextAlarm = "06:45",
             isDefaultAssistant = true,
         ),
-    )
+    ).copy(suggested = SampleData.suggestions.take(HomeUiState.SUGGESTED_LIMIT))
 
     private fun home(
         name: String,
@@ -53,7 +52,7 @@ class HomeScreenshotTest {
             state = state,
             assistant = AssistantUiState(),
             level = { 0f },
-            suggestions = defaultSuggestions(LocalContext.current),
+            suggestions = state.suggested.toChips(),
             actions = HomeActions(),
             onAssistantEvent = {},
         )

@@ -10,6 +10,8 @@ import io.github.efrul.ozersheli.data.repo.HistoryRepository
 import io.github.efrul.ozersheli.data.repo.ListsRepository
 import io.github.efrul.ozersheli.data.repo.NotesRepository
 import io.github.efrul.ozersheli.data.repo.RemindersRepository
+import io.github.efrul.ozersheli.data.suggest.SuggestionFeed
+import io.github.efrul.ozersheli.data.suggest.SuggestionSignalsSource
 import io.github.efrul.ozersheli.engine.AssistantEngine
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.IntentLauncher
@@ -22,6 +24,7 @@ import io.github.efrul.ozersheli.platform.AndroidIntentLauncher
 import io.github.efrul.ozersheli.platform.AppIndex
 import io.github.efrul.ozersheli.platform.CapabilityChecker
 import io.github.efrul.ozersheli.platform.DeviceInfo
+import io.github.efrul.ozersheli.platform.DeviceSignals
 import io.github.efrul.ozersheli.reminders.ReminderScheduler
 import io.github.efrul.ozersheli.stt.SpeechEngines
 import io.github.efrul.ozersheli.updates.AndroidApkInspector
@@ -68,6 +71,19 @@ open class AppGraph(
     val deviceInfo: DeviceInfo by lazy { DeviceInfo(context) }
     val speechEngines: SpeechEngines by lazy { SpeechEngines(context) }
     val intentLauncher: IntentLauncher by lazy { AndroidIntentLauncher(context) }
+
+    /** Charger, headphones, the next alarm and reminder, for the suggested actions. */
+    val suggestionSignals: SuggestionSignalsSource by lazy { DeviceSignals(context, deviceInfo, reminders) }
+
+    /** Suggested actions for the dashboard, the assistant window and the widget (docs/design/screens.md §1). */
+    val suggestions: SuggestionFeed by lazy {
+        SuggestionFeed(
+            history = history.recent(SuggestionFeed.HISTORY_LIMIT),
+            pinned = settings.pinnedSuggestions,
+            signals = suggestionSignals,
+            clock = clock,
+        )
+    }
 
     /**
      * Official packs are signed with the project's key (docs/skills-system/security.md). Without

@@ -15,7 +15,7 @@
 | `assist/` | `AssistantService` (VIS), `AssistantSessionService` ו-`AssistantSession` (חלון הסשן), `AssistActivity`, `AssistantController` (זרימה של בקשה אחת), כרטיסי התוצאה, ובניית המנוע (`EngineFactory`, `DeferredAssistantEngine`) |
 | `stt/` | `SpeechInput` (‏`SpeechRecognizer`), `RecognitionProxyService`, שגיאות דיבור ([speech.md](../../docs/platform/speech.md)) |
 | `executors/` | ה-builtins של הפלטפורמה. `platformBuiltins(graph)` מחזיר את כולם |
-| `platform/` | `AndroidIntentLauncher`, `CapabilityChecker`, אינדקס אפליקציות, אנשי קשר, תאריכים עבריים, מסכי הגדרות המערכת |
+| `platform/` | `AndroidIntentLauncher`, `CapabilityChecker`, אינדקס אפליקציות, אנשי קשר, תאריכים עבריים, מסכי הגדרות המערכת, `DeviceSignals` (מטען, אוזניות, שעון מעורר ותזכורת קרובה, להצעות החכמות) |
 | `reminders/` | `AlarmManager`, התראות, ותזמון מחדש אחרי אתחול או שינוי שעה |
 | `packs/` | ייבוא חבילות, אימות חתימת Ed25519, ואחסון החבילות המיובאות עם הגרסה הקודמת של כל אחת |
 | `updates/` | בודק העדכונים: `update.json` ו-`catalog.json`, הורדה ואימות, `PackageInstaller`, התראות ו-`WorkManager` |
@@ -127,13 +127,14 @@
 - בדיקות יחידה: `AssistantController`, המנוע האמיתי מתוך נכסי ה-APK (`EngineFactoryTest`: בקשות מקצה לקצה, חבילה מיובאת,
   ועדכון של חבילה מובנית), `DeferredAssistantEngine`, builtins (Robolectric עם מסד בזיכרון), `AndroidIntentLauncher`,
   תאריכים עבריים, Ed25519 (וקטורי הבדיקה של RFC 8032), קריאת חבילות ואחסונן, ה-Intents של "פתיחה באמצעות" ושיתוף,
-  והעדכונים: SemVer וטווחים, קריאת `update.json` ו-`catalog.json` (הדוגמה שב-updates.md ופלט אמיתי של
-  `make_update_json.py` ב-`src/test/resources/updates/`), `UpdateManager` מול שרת מזויף, ועדכוני חבילות. מפתחות לבדיקה
-  נוצרים בזמן הריצה.
+  "פעולות מומלצות" בלוח (הקשה מריצה, לחיצה ארוכה מסבירה ומצמידה), והעדכונים: SemVer וטווחים, קריאת `update.json`
+  ו-`catalog.json` (הדוגמה שב-updates.md ופלט אמיתי של `make_update_json.py` ב-`src/test/resources/updates/`),
+  `UpdateManager` מול שרת מזויף, ועדכוני חבילות. מפתחות לבדיקה נוצרים בזמן הריצה.
 - צילומי מסך: Robolectric ו-Roborazzi, בעברית ו-RTL, בגודל טלפון, עם נתונים ושעון קבועים ובלי צבעי טפט. תמונות הייחוס
   נמצאות ב-`src/test/screenshots/` ונכנסות למאגר; הפלט של ההשוואה נשאר תחת `build/` (‏`outputs`, `reports`
-  ו-`test-results` של `roborazzi`). יש מסכים לבית (בהיר, כהה, אקספרסיבי, רגוע, ניגודיות גבוהה), לחלון העוזר (האזנה,
-  תוצאה, "התכוונתם ל…?"), לפתקים, לרשימות, למסך המראה ולמסך העדכונים (גרסה זמינה, מאגר פרטי, ו-Obtainium בכהה).
+  ו-`test-results` של `roborazzi`). יש מסכים לבית (בהיר, כהה, אקספרסיבי, רגוע, ניגודיות גבוהה), לחלון העוזר (פתיחה עם
+  הצעות, האזנה, תוצאה, "התכוונתם ל…?"), לפתקים, לרשימות, למסך המראה ולמסך העדכונים (גרסה זמינה, מאגר פרטי, ו-Obtainium
+  בכהה).
 
 ## חריגות מהמסמכים בגרסה 0.1
 
@@ -145,4 +146,6 @@
 - **זמני היום** מחושבים לירושלים, או לעיר שנאמרה בבקשה: עוד אין בחירת עיר בהגדרות.
 - **העדכונים:** הגרסה הקודמת של חבילה נשמרת ב-`.previous/<id>/` ולא בתיקייה לכל גרסה; אין עדיין מודלים; "הורדה רק
   ב-Wi-Fi" חל רק על ה-APK; שיתוף מקבל קובץ אחד. הפירוט: [updates.md §10](../../docs/platform/updates.md#חריגות-מהתכנון).
+- **הצעות חכמות** בלי אירועי יומן (אין הרשאת יומן) ובלי הדלקת נרות: `DeviceSignals` מחזיר `null` לזמן הזה עד שזמני
+  היום מ-`core:builtins` יחוברו ([מסכים §1](../../docs/design/screens.md#1-לוח-הבית-במקום-צאט)).
 - **הווידג'טים** בצבעי המערכת (Glance), לא בסגנון שנבחר באפליקציה.

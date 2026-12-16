@@ -24,4 +24,5 @@
     <string name="ds_section_all">הכל</string>
     <string name="ds_thinking">עיבוד הבקשה</string>
     <string name="ds_listening_indicator">מחוון עוצמת קול</string>
+    <string name="ds_why_suggested">למה זה מוצע?</string>
 </resources>

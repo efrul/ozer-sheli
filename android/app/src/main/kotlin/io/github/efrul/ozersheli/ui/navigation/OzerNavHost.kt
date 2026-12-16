@@ -37,9 +37,11 @@ import io.github.efrul.ozersheli.assist.AssistantEvent
 import io.github.efrul.ozersheli.assist.AssistantPhase
 import io.github.efrul.ozersheli.assist.ResultAction
 import io.github.efrul.ozersheli.assist.createSuggestions
-import io.github.efrul.ozersheli.assist.defaultSuggestions
+import io.github.efrul.ozersheli.assist.toChips
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.DarkMode
+import io.github.efrul.ozersheli.data.suggest.SuggestionRun
+import io.github.efrul.ozersheli.data.suggest.SuggestionScreen
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.platform.SystemSettings
 import io.github.efrul.ozersheli.stt.SpeechError
@@ -49,7 +51,6 @@ import io.github.efrul.ozersheli.ui.customize.CustomizeViewModel
 import io.github.efrul.ozersheli.ui.home.HomeActions
 import io.github.efrul.ozersheli.ui.home.HomeScreen
 import io.github.efrul.ozersheli.ui.home.HomeViewModel
-import io.github.efrul.ozersheli.ui.home.SuggestedAction
 import io.github.efrul.ozersheli.ui.lists.ListDetailScreen
 import io.github.efrul.ozersheli.ui.lists.ListDetailViewModel
 import io.github.efrul.ozersheli.ui.lists.ListsScreen
@@ -165,8 +166,8 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
     val assistantState by assistant.state.collectAsStateWithLifecycle()
     val level by assistant.level.collectAsStateWithLifecycle()
     var showCreate by rememberSaveable { mutableStateOf(false) }
-    val suggestions =
-        remember(showCreate) { if (showCreate) createSuggestions(context) else defaultSuggestions(context) }
+    val create = remember { createSuggestions(context) }
+    val suggestions = if (showCreate) create else state.suggested.toChips()
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) assistant.startListening() else assistant.showSpeechError(SpeechError.PERMISSION)
     }
@@ -206,22 +207,25 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
             onSettings = { nav.navigate(SettingsRoute) },
             onCustomize = { nav.navigate(CustomizeRoute) },
             onSetDefaultAssistant = { SystemSettings.openDefaultAssistant(context) },
-            onSuggestion = { action ->
-                when (action) {
-                    SuggestedAction.TIMER -> assistant.startTyping(resources.getString(R.string.suggest_timer_prefill))
+            onSuggestion = { suggestion ->
+                // On the dashboard a full editor is one tap away, so actions that have a screen open it.
+                when (suggestion.action.screen) {
+                    SuggestionScreen.NEW_NOTE -> nav.navigate(NoteRoute())
 
-                    SuggestedAction.NOTE -> nav.navigate(NoteRoute())
+                    SuggestionScreen.NEW_REMINDER -> nav.navigate(RemindersRoute(create = true))
 
-                    SuggestedAction.REMINDER -> nav.navigate(RemindersRoute(create = true))
-
-                    SuggestedAction.SHOPPING -> scope.launch {
+                    SuggestionScreen.SHOPPING_LIST -> scope.launch {
                         val (list, _) = graph.lists.findOrCreate(resources.getString(R.string.shopping_list_name))
                         nav.navigate(ListRoute(list.id, focusAdd = true))
                     }
 
-                    SuggestedAction.TORCH -> assistant.submitText(resources.getString(R.string.suggest_torch_text))
+                    null -> when (val run = suggestion.action.run) {
+                        is SuggestionRun.Say -> assistant.submitText(run.text)
+                        is SuggestionRun.Type -> assistant.startTyping(run.prefill)
+                    }
                 }
             },
+            onTogglePin = vm::togglePin,
             onOpenReminders = { nav.navigate(RemindersRoute()) },
             onCompleteReminder = vm::completeReminder,
             onNewReminder = { nav.navigate(RemindersRoute(create = true)) },

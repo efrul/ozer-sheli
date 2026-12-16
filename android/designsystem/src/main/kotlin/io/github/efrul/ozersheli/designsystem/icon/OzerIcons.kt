@@ -190,6 +190,9 @@ object OzerIcons {
         "timer", "timers" -> Timer
         "schedule", "time" -> Schedule
         "list", "lists", "checklist" -> Checklist
+        "cart", "shopping" -> Cart
+        "candle", "shabbat" -> Candle
+        "agenda" -> Agenda
         "torch", "flashlight_on" -> Torch
         "battery" -> Battery
         "storage" -> Storage

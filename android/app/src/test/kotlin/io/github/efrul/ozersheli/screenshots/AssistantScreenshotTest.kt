@@ -11,7 +11,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.assist.AssistantOverlay
 import io.github.efrul.ozersheli.assist.AssistantPhase
 import io.github.efrul.ozersheli.assist.AssistantUiState
+import io.github.efrul.ozersheli.assist.toChips
 import io.github.efrul.ozersheli.assist.toResultUi
+import io.github.efrul.ozersheli.designsystem.component.ChipItem
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.ResultCard
@@ -22,7 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The assistant window (docs/design/screens.md §2–3) over an app: listening, a result, and "did you mean". */
+/** The assistant window (docs/design/screens.md §2–3) over an app: opening, listening, a result, "did you mean". */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = Application::class)
@@ -30,17 +32,25 @@ class AssistantScreenshotTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun overlay(name: String, state: AssistantUiState, dark: Boolean = false) =
-        compose.capture(name, preset = StylePresets.Expressive, dark = dark) {
-            // Stands in for the app below the translucent assistant window.
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-            ) {
-                AssistantOverlay(state = state, level = { 0.55f }, suggestions = emptyList(), onEvent = {})
-            }
+    private fun overlay(
+        name: String,
+        state: AssistantUiState,
+        dark: Boolean = false,
+        suggestions: List<ChipItem> = emptyList(),
+    ) = compose.capture(name, preset = StylePresets.Expressive, dark = dark) {
+        // Stands in for the app below the translucent assistant window.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+        ) {
+            AssistantOverlay(state = state, level = { 0.55f }, suggestions = suggestions, onEvent = {})
         }
+    }
+
+    /** Opened by tap: the pill with the suggested actions above it, ranked on the device (screens.md §3). */
+    @Test
+    fun idle() = overlay("assistant_idle", AssistantUiState(), suggestions = SampleData.suggestions.toChips())
 
     @Test
     fun listening() = overlay(

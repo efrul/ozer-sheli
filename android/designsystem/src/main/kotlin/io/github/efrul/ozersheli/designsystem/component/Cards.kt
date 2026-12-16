@@ -47,9 +47,17 @@ import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.DoneShape
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 
-/** A chip in a [SuggestionChipsRow]. [key] identifies it to the caller. */
+/**
+ * A chip in a [SuggestionChipsRow]. [key] identifies it to the caller. [hint], when set, explains why the chip is
+ * suggested, on long press ("למה זה מוצע?").
+ */
 @Immutable
-data class ChipItem(val label: String, @DrawableRes val icon: Int? = null, val key: String = label)
+data class ChipItem(
+    val label: String,
+    @DrawableRes val icon: Int? = null,
+    val key: String = label,
+    val hint: String? = null,
+)
 
 /**
  * A horizontal row of suggestion chips (above the command bar, follow-ups under a result).
@@ -63,36 +71,46 @@ fun SuggestionChipsRow(
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp),
     tonal: Boolean = false,
 ) {
-    val colors = MaterialTheme.colorScheme
     LazyRow(
         modifier = modifier,
         contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(items, key = { it.key }) { item ->
-            SuggestionChip(
-                onClick = { onClick(item) },
-                label = { Text(item.label, style = MaterialTheme.typography.labelLarge) },
-                icon = item.icon?.let { res ->
-                    {
-                        Icon(
-                            painter = painterResource(res),
-                            contentDescription = null,
-                            modifier = Modifier.size(SuggestionChipDefaults.IconSize),
-                        )
-                    }
-                },
-                shape = OzerTheme.shapes.chip,
-                colors = SuggestionChipDefaults.suggestionChipColors(
-                    containerColor = if (tonal) colors.secondaryContainer else colors.surfaceContainerLow,
-                    labelColor = if (tonal) colors.onSecondaryContainer else colors.onSurface,
-                    iconContentColor = if (tonal) colors.onSecondaryContainer else colors.primary,
-                ),
-                border = null,
-                elevation = if (tonal) null else SuggestionChipDefaults.elevatedSuggestionChipElevation(),
-            )
+            val hint = item.hint
+            if (hint == null) {
+                OzerSuggestionChip(item, onClick, tonal)
+            } else {
+                WhySuggestedTooltip(explanation = hint) { OzerSuggestionChip(item, onClick, tonal) }
+            }
         }
     }
+}
+
+@Composable
+private fun OzerSuggestionChip(item: ChipItem, onClick: (ChipItem) -> Unit, tonal: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    SuggestionChip(
+        onClick = { onClick(item) },
+        label = { Text(item.label, style = MaterialTheme.typography.labelLarge) },
+        icon = item.icon?.let { res ->
+            {
+                Icon(
+                    painter = painterResource(res),
+                    contentDescription = null,
+                    modifier = Modifier.size(SuggestionChipDefaults.IconSize),
+                )
+            }
+        },
+        shape = OzerTheme.shapes.chip,
+        colors = SuggestionChipDefaults.suggestionChipColors(
+            containerColor = if (tonal) colors.secondaryContainer else colors.surfaceContainerLow,
+            labelColor = if (tonal) colors.onSecondaryContainer else colors.onSurface,
+            iconContentColor = if (tonal) colors.onSecondaryContainer else colors.primary,
+        ),
+        border = null,
+        elevation = if (tonal) null else SuggestionChipDefaults.elevatedSuggestionChipElevation(),
+    )
 }
 
 /** An icon in a tonal container whose shape follows the shape family (circle, M3E polygon, rounded square). */

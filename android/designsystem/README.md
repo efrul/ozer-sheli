@@ -13,7 +13,8 @@ Expressive, עברית ו-RTL כברירת מחדל.
 | `theme/Shapes.kt` | ארבע משפחות צורות (מעוגל, אקספרסיבי, רך, חד) ומיכלי אייקון מ-`MaterialShapes` |
 | `theme/Type.kt` | Heebo, ‏Rubik ו-Assistant, עם הסגנונות המודגשים של M3 Expressive |
 | `component/CommandBar.kt` | שורת הפקודה: הקלדה, האזנה עם רמת קול, חשיבה |
-| `component/Cards.kt` | `ResultCard` (כרטיס תוצאה: פרשנות, אייקון, כותרת, פעולות), `SectionCard`, `IconContainer`, `segmentShape` |
+| `component/Cards.kt` | `ResultCard` (כרטיס תוצאה: פרשנות, אייקון, כותרת, פעולות), `SectionCard`, `IconContainer`, `segmentShape`, `SuggestionChipsRow` (שבב עם `hint` מסביר את עצמו בלחיצה ארוכה) |
+| `component/WhyTooltip.kt` | `WhySuggestedTooltip`: "למה זה מוצע?" בלחיצה ארוכה, עם כפתור אופציונלי (הצמדה) |
 | `component/Indicators.kt` | `ListeningIndicator`, `ThinkingIndicator`, `ListeningGlow` |
 | `icon/OzerIcons.kt` | כ-100 אייקונים של Material Symbols כ-vector drawables, ו-`byName()` לאייקון לפי שם כלי |
 
