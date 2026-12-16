@@ -14,7 +14,7 @@
 | כל דבר שהמשתמש רואה או מרגיש | `CHANGELOG.md` (סעיף `[Unreleased]`) |
 | תיקייה או מודול חדשים, או העברה | `docs/PROJECT_MAP.md`, ו-`README.md` בתוך התיקייה |
 | החלטה ארכיטקטונית, תלות משמעותית, ויתור על חלופה | ADR חדש ב-`docs/adr/` |
-| פורמט (`ozer-pack`, `ozer-plan`, `ozer-model`, `update.json`) | המפרט ב-`docs/`, הסכמה ב-`schemas/`, הערת הגירה, ו-ADR אם השינוי שובר |
+| פורמט (`ozer-pack`, `ozer-sentences`, `ozer-plan`, `ozer-model`, `update.json`, `catalog.json`) | המפרט ב-`docs/`, הסכמה ב-`schemas/` (לכל פורמט מלבד תחביר המשפטים, שנבדק בקוד ולא בסכמה), הערת הגירה, ו-ADR אם השינוי שובר |
 | פורמט החבילה, תחביר המשפטים או builtin שחבילות קוראות לו | גם העותקים ב-`.claude/skills/ozer-pack-author/references/`, ו-`scripts/check_pack.py` כשכללי האימות משתנים |
 | builtin חדש | שורה ב-[builtins.md](../skills-system/builtins.md), KDoc, ובדיקה |
 | חבילת כישורים | `skills/<id>/README.md` ו-`skills/<id>/CHANGELOG.md` |

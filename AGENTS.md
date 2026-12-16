@@ -54,8 +54,9 @@ python3 tools/docs-check/check_docs.py           # documentation checks (also in
 6. **Skills are data.** Add capabilities as packs (`run.intent` or `run.steps`) first. Add a Kotlin builtin only when
    no intent/steps solution exists, and document it in `docs/skills-system/builtins.md`. (ADR-0004)
 7. **Offline.** No network in any understanding or execution path. `INTERNET` is used only by the updater.
-8. **Formats are contracts.** Changing `ozer-pack`, `ozer-plan`, `ozer-model` or `update.json` requires updating the
-   spec in `docs/`, the schema in `schemas/`, a migration note, and an ADR if breaking.
+8. **Formats are contracts.** Changing `ozer-pack`, `ozer-sentences`, `ozer-plan`, `ozer-model`, `update.json` or
+   `catalog.json` requires updating the spec in `docs/`, the schema in `schemas/` (every format but the sentence
+   syntax has one), a migration note, and an ADR if breaking.
 9. **Secrets.** Never commit keystores, keys, tokens or `.env` files. Signing keys live only in GitHub secrets.
 10. **Dependencies** go in `gradle/libs.versions.toml` only, with license noted in `THIRD_PARTY_NOTICES.md`.
 
