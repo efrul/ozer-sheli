@@ -63,8 +63,10 @@ internal class MatchContext(
     /**
      * Whether the span can fill a free slot of [type]. No capture ends with a dangling function word ("האפליקציה של")
      * or with "כל יום" (a repeat said after the text), nor starts with a unit of time right after a number (in "כל
-     * שלוש שעות לקחת כדור" the number is a duration, not an hour, so "שעות לקחת כדור" is no text). An entity does not
-     * start with a function word either ("של הבנק", "את השער"),
+     * שלוש שעות לקחת כדור" the number is a duration, not an hour, so "שעות לקחת כדור" is no text). Nor does one start
+     * with a unit of time, a number, "ראש" or "פעם" right after "כל": "כל שבוע", "כל שעתיים", "כל 10 דקות", "כל ראש
+     * חודש" and "כל פעם ש…" say how often something repeats, so "שעתיים לשתות מים" is no reminder's text, and "כל" is
+     * no set of weekdays there. An entity does not start with a function word either ("של הבנק", "את השער"),
      * holds no command verb ("ותכוון"), and a contact, app or list is not just a number ("מאה ואחת", "0541234567");
      * a contact holds no digits at all.
      */
@@ -78,6 +80,7 @@ internal class MatchContext(
         if (words.isEmpty()) return false
         if (HebrewNormalizer.key(words.last()) in STOP_LAST) return false
         if (HebrewNormalizer.key(words.first()) in UNITS_OF_TIME && afterNumber(start)) return false
+        if (afterEvery(start) && repeatsHowOften(words.first(), start)) return false
         val every = words.size >= 2 && HebrewNormalizer.key(words[words.size - 2]) in EVERY
         if (every && HebrewNormalizer.key(words.last()) == DAY) return false
         if (!type.isEntity) return true
@@ -103,6 +106,20 @@ internal class MatchContext(
         if (k < 0) return false
         val before = lattice.tokens[k]
         return before.type == TokenType.NUMBER || HebrewNumbers.parseWords(listOf(before.text)) != null
+    }
+
+    /** Whether the word before [node] is "כל" or "בכל". */
+    private fun afterEvery(node: Int): Boolean {
+        var k = lattice.tokenOf(node) - 1
+        while (k >= 0 && lattice.tokens[k].type == TokenType.PUNCT) k--
+        return k >= 0 && HebrewNormalizer.key(lattice.tokens[k].text) in EVERY
+    }
+
+    /** Whether [word], at [node], says how often after "כל": a unit of time, a number, "ראש" (חודש) or "פעם". */
+    private fun repeatsHowOften(word: String, node: Int): Boolean {
+        if (HebrewNormalizer.key(word) in REPEAT_UNITS) return true
+        if (lattice.tokens[lattice.tokenOf(node)].type == TokenType.NUMBER) return true
+        return HebrewNumbers.parseWords(listOf(word)) != null
     }
 
     /** Fuzzy penalty of reading input key [input] as template key [expected], or null. */
@@ -132,6 +149,12 @@ internal class MatchContext(
         /** Words no capture starts with after a number: what is left of a duration whose number went to a time slot. */
         val UNITS_OF_TIME: Set<String> = setOf("דקות", "דקה", "שניות", "שעות", "שעה", "ימים", "שבועות")
             .mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+        /** What follows "כל" when it says how often: "כל שבוע", "כל שעתיים", "כל ראש חודש", "כל פעם ש…". */
+        val REPEAT_UNITS: Set<String> = setOf(
+            "שנייה", "שניות", "דקה", "דקות", "רבע", "חצי", "שעה", "שעות", "שעתיים", "יום", "ימים", "יומיים", "שבוע",
+            "שבועות", "שבועיים", "חודש", "חודשים", "חודשיים", "שנה", "שנים", "שנתיים", "ראש", "פעם", "פעמיים",
+        ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
 
         /** "כל יום" and "בכל יום" end no capture: the request repeats, as in "לשים את הפח כל יום ראשון". */
         val EVERY: Set<String> = setOf("כל", "בכל").mapTo(HashSet()) { HebrewNormalizer.key(it) }

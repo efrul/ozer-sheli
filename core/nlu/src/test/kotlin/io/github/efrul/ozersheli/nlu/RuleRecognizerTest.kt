@@ -76,6 +76,40 @@ class RuleRecognizerTest {
     }
 
     @Test
+    fun `free text does not start with how often a request repeats`() {
+        fun spec(type: SlotType, prefer: TimePreference = TimePreference.FUTURE) = SlotSpec(type, true, null, prefer)
+        val repeat = IntentSpec(
+            "reminders.repeat",
+            sentences = listOf("~remind [<me>] {days} {at} [ש]{text}", "~remind [<me>] {days} [ש]{text} {at}"),
+            slots = mapOf(
+                "days" to spec(SlotType.WEEKDAYS),
+                "at" to spec(SlotType.TIME, TimePreference.DAYTIME),
+                "text" to spec(SlotType.TEXT),
+            ),
+        )
+        val withRepeat = RuleRecognizer(Fixtures.intents + repeat, Fixtures.global)
+        for (text in listOf(
+            "תזכיר לי כל שעתיים לשתות מים",
+            "תזכיר לי כל שבוע בשמונה לשים את הפח",
+            "תזכירי לי בכל 10 דקות לזוז",
+            "תזכיר לי כל חצי שעה לבדוק את התנור",
+            "תזכיר לי כל ראש חודש לקנות פרחים",
+            "תזכיר לי כל פעם שאני יוצא לנעול את הדלת",
+        )) {
+            val words = text.split(" ")
+            val howOften = words[words.indexOfFirst { it == "כל" || it == "בכל" } + 1]
+            for (reading in withRepeat.recognize(text, context)) {
+                val captured = reading.params["text"]?.let(::render) ?: continue
+                assertTrue(!captured.startsWith(howOften), "\"$text\" → ${reading.toolId} ${reading.params}")
+            }
+        }
+        val evening = withRepeat.recognize("תזכיר לי כל ערב בתשע לנעול את הדלת", context).first()
+        assertEquals("reminders.repeat", evening.toolId, "a part of day after כל is still the time")
+        assertEquals("21:00", render(evening.params.getValue("at")))
+        assertEquals("לנעול את הדלת", render(evening.params.getValue("text")))
+    }
+
+    @Test
     fun `free text keeps what was said and entities are normalized`() {
         val top = recognizer.recognize("תוסיף חָלָב לרשימת הַקְּנִיּוֹת", context).first()
         assertEquals("lists.add", top.toolId)
