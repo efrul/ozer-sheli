@@ -24,7 +24,7 @@ dry-run stubs.
 
 | Id | Args | Returns | Since |
 |---|---|---|---|
-| `hebcal.today` | – | `hebrew` ("ו׳ בטבת תשפ״ז"), `text` (עם החג: "כ״ה בכסלו תשפ״ז, חנוכה"), `weekday`, `date`, `parsha`, `holiday`, `omer`, `dafYomi` | 0.1 |
+| `hebcal.today` | – | `hebrew` ("ו׳ בטבת תשפ״ז"), `text` (with the holiday: "כ״ה בכסלו תשפ״ז, חנוכה"; after sunset, the day that began: "ו׳ בטבת תשפ״ז, ומהשקיעה כבר ז׳ בטבת"), `weekday`, `date`, `parsha`, `holiday`, `omer`, `dafYomi`, `evening`, `tonight`, `tonightHoliday` | 0.1 |
 | `hebcal.convert` | `date` | `hebrew` | 0.1 |
 | `zmanim.get` | `which` (`candle_lighting`, `havdalah`, `sunrise`, `sunset`, `tzeit`, `chatzot`), `date` (optional), `city` (optional: Israeli city or community abroad, Hebrew name or id) | `time`, `label`, `date`, `city` | 0.1 |
 | `hebcal.next` | `event`: `shabbat`, `rosh_chodesh`, `holiday` (the next one of any kind, the default) or a holiday id or name (`pesach`, "ל״ג בעומר") | `date`, `daysLeft`, `text` ("עוד 12 ימים"), `name`, `hebrew` | 0.1 |

@@ -26,7 +26,7 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 
 | מזהה | פרמטרים | מחזיר | גרסה |
 |---|---|---|---|
-| `hebcal.today` | – | `hebrew` ("ו׳ בטבת תשפ״ז"), `text` (עם החג: "כ״ה בכסלו תשפ״ז, חנוכה"), `weekday`, `date`, `parsha`, `holiday`, `omer`, `dafYomi` | 0.1 |
+| `hebcal.today` | – | `hebrew` ("ו׳ בטבת תשפ״ז"), `text` (עם החג: "כ״ה בכסלו תשפ״ז, חנוכה"; אחרי השקיעה: "ו׳ בטבת תשפ״ז, ומהשקיעה כבר ז׳ בטבת"), `weekday`, `date`, `parsha`, `holiday`, `omer`, `dafYomi`, `evening`, `tonight`, `tonightHoliday` | 0.1 |
 | `hebcal.convert` | `date` | `hebrew` | 0.1 |
 | `hebcal.next` | `event` (שבת, ראש חודש, חג לפי מזהה או שם; בלי: החג הקרוב) | `date`, `daysLeft`, `text`, `name`, `hebrew` | 0.1 |
 | `zmanim.get` | `which` (`candle_lighting`, `havdalah`, `sunrise`, `sunset`, `tzeit`, `chatzot`), `date` (רשות), `city` (רשות) | `time`, `label`, `date`, `city` | 0.1 |
@@ -99,7 +99,11 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 - `PureBuiltins.all()` מחזיר את כל הטהורים. `PureBuiltins.catalog` הוא הקטלוג ש-`ozer validate` בודק מולו: הטהורים,
   ועוד builtins הפלטפורמה של 0.1 עם ההרשאות שלהם. builtins שעוד לא מומשו (כמו `list.filter` ו-`sms.send`) לא בקטלוג,
   ולכן חבילה שקוראת להם נכשלת בבדיקה.
-- התאריך העברי של `hebcal.today` ו-`hebcal.convert` מתחלף בחצות, ולא בשקיעה (מגבלה של 0.1).
+- `hebcal.today`: היום העברי מתחיל בשקיעה בעיר שבהגדרות (ירושלים כשלא נבחרה, וב-`ozer` תמיד), באותה שקיעה של
+  `zmanim.get`. השדות נשארים של התאריך של היום; אחרי השקיעה `evening` הוא `true`, `tonight` ו-`tonightHoliday` הם התאריך
+  והחג של היום העברי שהתחיל, ו-`text` אומר את שניהם (בשנה החדשה גם את השנה). אחרי צאת השבת `parsha` היא של השבוע הבא,
+  כמו בווידג'ט. החגים והפרשה לפי לוח ארץ ישראל, ובעיר בחו״ל לפי חו״ל. `hebcal.convert` ממיר תאריך לועזי ליום העברי שלו,
+  בלי שעה, ולכן לפי היום.
 - `text.match` מחזיר גם `best` ו-`found`. `date.diff` מחשב מהיום כשאין `from`. `date.add` מחזיר גם `datetime` כשיש שעה.
 - `hebcal.next`: `event` הוא `shabbat`, `rosh_chodesh`, `holiday` (החג הקרוב מכל סוג), או חג לפי מזהה או שם ("פסח",
   "ל״ג בעומר"). הרשימה `event` בחבילה `core.hebcal` משתמשת באותם מזהים. הוא מחזיר גם `text` ("עוד 12 ימים"), `name` ו-`hebrew`. היום נחשב: בחנוכה, החנוכה הבא הוא היום.

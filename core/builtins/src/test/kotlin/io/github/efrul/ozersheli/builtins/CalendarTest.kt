@@ -52,6 +52,59 @@ class CalendarTest {
     }
 
     @Test
+    fun `the Hebrew day begins at sunset`() = runTest {
+        val wednesday = LocalDate.of(2026, 12, 16)
+        // Sunset in Jerusalem, rounded down as zmanim.get gives it.
+        val sunset = LocalTime.of(16, 37)
+        val given = ZmanimGet().invoke(mapOf("which" to "sunset"), BuiltinContext(wednesday.atTime(8, 0))).data
+        assertEquals("16:37", given["time"])
+        assertEquals(wednesday, DayZmanim.hebrewDay(wednesday.atTime(sunset.minusMinutes(1))))
+        assertEquals(wednesday.plusDays(1), DayZmanim.hebrewDay(wednesday.atTime(sunset)))
+        assertEquals(wednesday.atTime(sunset), DayZmanim.nextSunset(wednesday.atTime(8, 30)))
+        assertEquals(wednesday.plusDays(1), DayZmanim.nextSunset(wednesday.atTime(sunset))?.toLocalDate())
+
+        suspend fun today(at: LocalDateTime, place: ZmanimPlace = ZmanimPlaces.JERUSALEM) =
+            HebcalToday { place }.invoke(emptyMap(), BuiltinContext(at)).data
+        val day = today(wednesday.atTime(14, 0))
+        assertEquals(false, day["evening"])
+        assertNull(day["tonight"])
+        val evening = today(wednesday.atTime(20, 0))
+        assertEquals(true, evening["evening"])
+        assertEquals("ו׳ בטבת תשפ״ז", evening["hebrew"], "the fields stay those of the day's date")
+        assertEquals("ז׳ בטבת תשפ״ז", evening["tonight"])
+        assertNull(evening["tonightHoliday"])
+        assertEquals("ו׳ בטבת תשפ״ז, ומהשקיעה כבר ז׳ בטבת", evening["text"])
+        // Hanukkah 5787 begins on Friday evening, 4.12.2026.
+        val hanukkah = today(LocalDateTime.of(2026, 12, 4, 18, 0))
+        assertEquals("כ״ד בכסלו תשפ״ז, ומהשקיעה כבר כ״ה בכסלו, א׳ חנוכה", hanukkah["text"])
+        assertEquals("א׳ חנוכה", hanukkah["tonightHoliday"])
+        // Rosh Hashana 5787 begins on Friday evening, 11.9.2026: the new year is named.
+        val roshHashana = today(LocalDateTime.of(2026, 9, 11, 20, 0))
+        assertEquals(
+            "כ״ט באלול תשפ״ו, ערב ראש השנה, ומהשקיעה כבר א׳ בתשרי תשפ״ז, ראש השנה",
+            roshHashana["text"],
+        )
+        // Sunset is the chosen city's, at its own time: 16:35 is after it in New York and before it in Jerusalem.
+        assertEquals(true, today(wednesday.atTime(16, 35), ZmanimPlaces.find("ניו יורק")!!)["evening"])
+        assertEquals(false, today(wednesday.atTime(16, 35))["evening"])
+    }
+
+    @Test
+    fun `hebcal today follows the city's calendar and the end of Shabbat`() = runTest {
+        suspend fun today(at: LocalDateTime, place: ZmanimPlace = ZmanimPlaces.JERUSALEM) =
+            HebcalToday { place }.invoke(emptyMap(), BuiltinContext(at)).data
+        // Vayigash is read on 19.12.2026, and Shabbat ends at 17:19 in Jerusalem.
+        assertEquals("ויגש", today(LocalDateTime.of(2026, 12, 19, 12, 0))["parsha"])
+        assertEquals("ויגש", today(LocalDateTime.of(2026, 12, 19, 17, 0))["parsha"], "after sunset, before havdalah")
+        assertEquals("ויחי", today(LocalDateTime.of(2026, 12, 19, 17, 30))["parsha"])
+        // The eighth day of Pesach 5787 is kept only abroad.
+        val newYork = ZmanimPlaces.find("ניו יורק")!!
+        val eighthDay = LocalDateTime.of(2027, 4, 29, 12, 0)
+        assertEquals("פסח", today(eighthDay, newYork)["holiday"])
+        assertEquals("אסרו חג", today(eighthDay)["holiday"])
+    }
+
+    @Test
     fun `holidays, omer and rosh chodesh`() {
         assertEquals("פורים", dates.holiday(LocalDate.of(2027, 3, 23)))
         assertEquals("ל״ג בעומר", dates.holiday(LocalDate.of(2027, 5, 25)))

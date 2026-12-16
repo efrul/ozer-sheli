@@ -29,7 +29,8 @@ object PureBuiltins {
 
     /**
      * The pure builtins. [numbers] reads Hebrew number words (core:nlu's `HebrewNumbers::parse`); [HebrewNumberWords]
-     * is the fallback. [place] is where zmanim are calculated when a request names no city.
+     * is the fallback. [place] is where zmanim are calculated when a request names no city, and where `hebcal.today`
+     * starts the Hebrew day at sunset.
      */
     fun all(
         numbers: (String) -> Double? = { null },
@@ -42,7 +43,7 @@ object PureBuiltins {
         DateDiff(),
         DateAdd(),
         TimeNow(),
-        HebcalToday(hebrewDates),
+        HebcalToday(place),
         HebcalConvert(hebrewDates),
         HebcalNext(hebrewDates),
         ZmanimGet(place),

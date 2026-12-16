@@ -103,13 +103,37 @@ class HebrewDates(private val inIsrael: Boolean = true) : HebrewDateFormatter {
 
 /**
  * `hebcal.today {}` → `hebrew` ("ו׳ בטבת תשפ״ז"), `text` (with the day's holiday or Rosh Chodesh: "כ״ה בכסלו תשפ״ז,
- * חנוכה"), `parsha`, `holiday`, `omer`, `dafYomi`, `weekday` and the date parts.
+ * חנוכה"), `parsha`, `holiday`, `omer`, `dafYomi`, `weekday` and the date parts, all of today's date.
+ *
+ * From sunset at [place] (the city chosen in settings; Jerusalem by default) the next Hebrew day has begun: `evening`
+ * is true, `tonight` and `tonightHoliday` describe it, and `text` says it ("ו׳ בטבת תשפ״ז, ומהשקיעה כבר ז׳ בטבת").
+ * Once Shabbat is out, `parsha` is the coming week's, as on the Hebrew date widget. Holidays and the parsha follow the
+ * place's calendar, in Israel or abroad.
  */
-class HebcalToday(private val dates: HebrewDates = HebrewDates()) : Builtin {
+class HebcalToday(private val place: suspend () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM }) : Builtin {
     override val id: String = "hebcal.today"
 
-    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult =
-        BuiltinResult(data = dates.describe(context.now.toLocalDate()))
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val where = place()
+        val dates = HebrewDates(where.inIsrael)
+        val now = context.now
+        val today = now.toLocalDate()
+        val data = dates.describe(today).toMutableMap()
+        if (today.dayOfWeek == DayOfWeek.SATURDAY && DayZmanim.havdalah(now, where) == null) {
+            data["parsha"] = dates.parsha(today.plusDays(1))
+        }
+        val tonight = DayZmanim.hebrewDay(now, where)
+        data["evening"] = tonight != today
+        if (tonight != today) {
+            val newYear = dates.calendar(tonight).jewishYear != dates.calendar(today).jewishYear
+            val holiday = dates.holiday(tonight)
+            data["tonight"] = dates.format(tonight, withYear = true)
+            data["tonightHoliday"] = holiday
+            val next = listOfNotNull(dates.format(tonight, withYear = newYear), holiday).joinToString(", ")
+            data["text"] = "${data["text"]}, ומהשקיעה כבר $next"
+        }
+        return BuiltinResult(data = data)
+    }
 }
 
 /** `hebcal.convert { date }` → `hebrew` and the other fields of `hebcal.today` for that date. */

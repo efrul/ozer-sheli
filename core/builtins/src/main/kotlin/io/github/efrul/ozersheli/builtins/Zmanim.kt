@@ -296,6 +296,26 @@ object DayZmanim {
         return NamedTime(ZmanimTimes.havdalahName(last, dates), at).takeIf { at.isAfter(now) }
     }
 
+    /**
+     * The date whose Hebrew day [now] falls in at [place]: from sunset on, the next one, since the Hebrew day begins in
+     * the evening. Sunset is the one `zmanim.get` gives (at sea level, rounded down to the minute).
+     */
+    fun hebrewDay(now: LocalDateTime, place: ZmanimPlace = ZmanimPlaces.JERUSALEM): LocalDate {
+        val today = now.toLocalDate()
+        val sunset = sunset(today, place) ?: return today
+        return if (now.toLocalTime().isBefore(sunset)) today else today.plusDays(1)
+    }
+
+    /** When the Hebrew date next turns after [now] at [place]: today's sunset, or tomorrow's once it has passed. */
+    fun nextSunset(now: LocalDateTime, place: ZmanimPlace = ZmanimPlaces.JERUSALEM): LocalDateTime? =
+        (0L..1L).asSequence()
+            .map { now.toLocalDate().plusDays(it) }
+            .mapNotNull { date -> sunset(date, place)?.let(date::atTime) }
+            .firstOrNull { it.isAfter(now) }
+
+    private fun sunset(date: LocalDate, place: ZmanimPlace): LocalTime? =
+        ZmanimTimes.time(Zman.SUNSET, place, date, HebrewDates(place.inIsrael))
+
     /** The next of the day's sunrise, midday, sunset and nightfall after [now] at [place]; null after nightfall. */
     fun next(now: LocalDateTime, place: ZmanimPlace = ZmanimPlaces.JERUSALEM): NamedTime? {
         val dates = HebrewDates(place.inIsrael)
