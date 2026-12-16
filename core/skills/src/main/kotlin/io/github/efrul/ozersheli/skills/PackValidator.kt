@@ -31,7 +31,10 @@ class PackCheckContext(private val tools: Map<String, Pair<Pack?, Tool>>, val bu
  * @param builtins the builtin catalog (pure and platform builtins) that `run.builtin` may refer to.
  * @param categories the category tree; null skips category existence checks.
  * @param globalLexicon verb, rule and list names of the global lexicon (`nlu-data/he/`).
- * @param lexiconAvailable false when the global lexicon could not be read: unknown `~verb`/`<rule>` are then warnings.
+ * @param lexiconAvailable false when the global lexicon could not be read: `~verb`, `<rule>` and enum lists that the
+ *   pack does not define itself are then not checked.
+ * @param allowReservedIds true for the project's own packs (`skills/` of this repository), which may use the reserved
+ *   `core.*` ids.
  * @param checks extra checks, such as core:engine's template and expression checks.
  */
 class PackValidator(
@@ -41,6 +44,7 @@ class PackValidator(
     private val lexiconAvailable: Boolean = true,
     private val engineVersion: SemVer = EngineVersion.semVer,
     private val checks: List<PackCheck> = emptyList(),
+    private val allowReservedIds: Boolean = false,
 ) {
     /**
      * Validates [targets] and returns all their issues, load issues included. [context] are all packs that are
@@ -110,13 +114,9 @@ class PackValidator(
             out += ValidationIssue(Severity.WARNING, rule, message, path.value, toolId = toolId)
         }
 
-        /** An undefined `~verb` or `<rule>`: an error, or a warning when the global lexicon is unknown. */
+        /** An undefined `~verb` or `<rule>`: an error, unless the global lexicon is unknown and so not checked. */
         fun undefinedName(path: JsonPath, message: String, toolId: String?) {
-            if (lexiconAvailable) {
-                error("sentence-ref", path, message, toolId)
-            } else {
-                warning("sentence-ref", path, message, toolId)
-            }
+            if (lexiconAvailable) error("sentence-ref", path, message, toolId)
         }
 
         fun isVerb(name: String): Boolean = name in packVerbs || name in globalLexicon.verbs
@@ -173,8 +173,12 @@ class PackValidator(
             }
             val folder = loaded.origin.folderName
             if (folder != null && folder != pack.id) {
-                val message = "the pack folder '$folder' should be named after the pack id '${pack.id}'"
-                warning("folder-name", root.key("id"), message)
+                val message = "the pack folder '$folder' must be named after the pack id '${pack.id}'"
+                error("folder-name", root.key("id"), message)
+            }
+            if (!allowReservedIds && isReservedId(pack.id)) {
+                val message = "pack ids that start with '$RESERVED_PREFIX' are reserved for the project's own packs"
+                error("pack-id", root.key("id"), message)
             }
             pack.category?.let { checkCategory(it, root.key("category"), null) }
             if (pack.tools.isEmpty() && pack.lexicon == null && pack.lists.isEmpty()) {
@@ -462,7 +466,6 @@ class PackValidator(
                 list == null -> error("param", at, "enum param '$name' needs `list`")
                 p.hasList(list) -> Unit
                 lexiconAvailable -> error("enum-list", at.key("list"), "unknown list '$list'")
-                else -> warning("enum-list", at.key("list"), "list '$list' is not in the pack's `lists`")
             }
         }
 
@@ -594,7 +597,13 @@ class PackValidator(
         const val RECOMMENDED_NEGATIVES = 3
 
         /** Builtins that send, call or delete (docs/skills-system/security.md). */
-        val SENSITIVE_BUILTINS = setOf("sms.send", "phone.call")
+        val SENSITIVE_BUILTINS = setOf("sms.send")
+
+        /** Pack ids under this prefix belong to the project (docs/skills-system/authoring.md). */
+        const val RESERVED_PREFIX = "core."
+
+        /** True for ids in the reserved `core.*` namespace. */
+        fun isReservedId(packId: String): Boolean = packId.startsWith(RESERVED_PREFIX)
 
         private val TRIGGER_MARKERS = listOf("כש", "כאשר", "ברגע ש", "בכל פעם ש", "כל פעם ש", "אם ")
 

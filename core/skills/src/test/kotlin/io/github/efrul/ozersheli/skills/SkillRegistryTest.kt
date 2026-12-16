@@ -5,10 +5,14 @@ import io.github.efrul.ozersheli.nlu.Lexicon
 import io.github.efrul.ozersheli.nlu.ListEntry
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.VerbForms
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -38,7 +42,7 @@ class SkillRegistryTest {
     )
 
     @Test
-    fun `intent specs qualify pack lists`() {
+    fun `intent specs carry the pack lexicon`() {
         val registry = SkillRegistry.build(
             listOf(InstalledPack(notes)),
             TestEnv.categories,
@@ -50,26 +54,67 @@ class SkillRegistryTest {
         assertEquals(IntentKind.ACTION, create.kind)
         assertEquals(2, create.priority)
         assertEquals(SlotType.ENUM, create.slots.getValue("color").type)
-        assertEquals("test.notes/color", create.slots.getValue("color").list)
+        assertEquals("color", create.slots.getValue("color").list)
         assertTrue(create.slots.getValue("text").required)
         assertEquals(IntentKind.QUERY, specs.getValue("test.notes.count").kind)
+        // One instance per pack, so the recognizer can scope fillers to the pack's tools.
+        assertSame(create.lexicon, specs.getValue("test.notes.count").lexicon)
+        assertSame(registry.packLexicon("test.notes"), create.lexicon)
     }
 
     @Test
-    fun `merged lexicon has pack verbs, rules, fillers and lists`() {
+    fun `pack lexicons apply only to their own pack`() {
         val global =
             Lexicon(verbs = mapOf("write" to VerbForms(fut = listOf("תכתוב"))), rules = mapOf("please" to "[בבקשה]"))
         val registry = SkillRegistry.build(listOf(InstalledPack(notes)), globalLexicon = global)
-        val lexicon = registry.lexicon()
-        assertEquals(listOf("תכתוב", "תרשום", "תרשמי", "תרשמו"), lexicon.verbs.getValue("write").fut)
-        assertEquals("(פתק|הערה)", lexicon.rules["note_word"])
-        assertEquals("[בבקשה]", lexicon.rules["please"])
-        assertTrue("בבקשה" in lexicon.fillers)
-        assertEquals(
-            listOf(ListEntry("red", listOf("אדום", "אדומה")), ListEntry("blue", listOf("כחול", "כחולה"))),
-            lexicon.lists["test.notes/color"],
+        assertEquals(global, registry.globalLexicon)
+
+        val own = registry.packLexicon("test.notes")
+        assertEquals(listOf("תרשום", "תרשמי", "תרשמו"), own.verbs.getValue("write").fut)
+        assertEquals("(פתק|הערה)", own.rules["note_word"])
+        assertTrue("בבקשה" in own.fillers)
+        val colors = listOf(ListEntry("red", listOf("אדום", "אדומה")), ListEntry("blue", listOf("כחול", "כחולה")))
+        assertEquals(colors, own.lists["color"])
+
+        val seen = registry.lexiconFor("test.notes")
+        assertEquals(listOf("תכתוב", "תרשום", "תרשמי", "תרשמו"), seen.verbs.getValue("write").fut)
+        assertEquals("[בבקשה]", seen.rules["please"])
+        assertEquals(seen, registry.lexiconForTool("test.notes.count"))
+        assertEquals(colors, registry.listEntries("test.notes.create", "color"))
+        assertEquals(global, registry.lexiconForTool("test.echo"))
+    }
+
+    @Test
+    fun `two packs may define the same rule, and a pack rule extends a global one`() {
+        fun withRule(id: String, body: String): Pack {
+            val lexicon = buildJsonObject {
+                putJsonObject("he") { putJsonObject("rules") { put("thing", body) } }
+            }
+            return pack(id, "$id.say").copy(lexicon = lexicon)
+        }
+        val global = Lexicon(rules = mapOf("thing" to "(חפץ|דבר)"))
+        val registry = SkillRegistry.build(
+            listOf(InstalledPack(withRule("test.a", "כוס")), InstalledPack(withRule("test.b", "(צלחת|קערה)"))),
+            globalLexicon = global,
         )
-        assertEquals(lexicon.lists["test.notes/color"], registry.listEntries("test.notes.create", "color"))
+        assertTrue(registry.issues.isEmpty())
+        assertEquals("כוס", registry.packLexicon("test.a").rules["thing"])
+        assertEquals("(צלחת|קערה)", registry.packLexicon("test.b").rules["thing"])
+        assertEquals("((חפץ|דבר)|כוס)", registry.lexiconFor("test.a").rules["thing"])
+        assertEquals("((חפץ|דבר)|(צלחת|קערה))", registry.lexiconForTool("test.b.say").rules["thing"])
+        assertEquals("(חפץ|דבר)", registry.globalLexicon.rules["thing"])
+    }
+
+    @Test
+    fun `imported packs cannot use reserved ids`() {
+        val core = pack("core.fake", "core.fake.say")
+        val registry = SkillRegistry.build(
+            listOf(InstalledPack(core, PackSource.IMPORTED), InstalledPack(pack("test.a", "test.a.say"))),
+        )
+        assertNull(registry.tool("core.fake.say"))
+        assertNull(registry.pack("core.fake"))
+        assertEquals(listOf("pack-id"), registry.issues.map { it.rule })
+        assertNotNull(SkillRegistry.build(listOf(InstalledPack(core))).tool("core.fake.say"))
     }
 
     @Test

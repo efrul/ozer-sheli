@@ -62,9 +62,6 @@ data class LexiconNames(
 
 /** Lexicon helpers for packs. */
 object PackLexicons {
-    /** Key of a pack enum list in the merged lexicon: `<packId>/<name>`. */
-    fun listKey(packId: String, name: String): String = "$packId/$name"
-
     /** Canonical JSON of the `lexicon.<lang>` section, or null when the pack has none. */
     fun sectionJson(pack: Pack, language: String = "he"): String? =
         (pack.lexicon?.get(language) as? JsonObject)?.let { CanonicalJson.encode(it) }
@@ -81,23 +78,18 @@ object PackLexicons {
             ?.mapValues { (_, v) -> (v as? JsonPrimitive)?.content.orEmpty() }
             .orEmpty()
 
-    /** The pack's lexicon section through [parser], plus its enum lists under qualified keys. */
+    /**
+     * The pack's own lexicon, as [IntentSpec.lexicon][io.github.efrul.ozersheli.nlu.IntentSpec.lexicon]: its
+     * `lexicon.he` section through [parser], plus its `lists` under the names written in the pack.
+     */
     fun lexiconOf(pack: Pack, parser: LexiconParser = MinimalLexiconParser): Lexicon {
-        val base = sectionJson(pack)?.let(parser) ?: Lexicon()
-        val lists = pack.lists.map { (name, items) ->
-            listKey(pack.id, name) to items.map { ListEntry(it.id, it.he) }
-        }.toMap()
-        return base.merge(Lexicon(lists = lists))
+        val section = sectionJson(pack)?.let(parser) ?: Lexicon()
+        val lists = pack.lists.mapValues { (_, items) -> items.map { ListEntry(it.id, it.he) } }
+        return section.copy(lists = section.lists + lists)
     }
 
-    /** Names defined by a pack (verbs, rules and its qualified lists). */
-    fun names(pack: Pack): LexiconNames = LexiconNames(
-        verbNames(pack),
-        ruleNames(pack),
-        pack.lists.keys.map {
-            listKey(pack.id, it)
-        }.toSet(),
-    )
+    /** Names defined by a pack (verbs, rules and lists). */
+    fun names(pack: Pack): LexiconNames = LexiconNames(verbNames(pack), ruleNames(pack), pack.lists.keys)
 
     private fun sectionKeys(pack: Pack, language: String, key: String): Set<String> =
         ((pack.lexicon?.get(language) as? JsonObject)?.get(key) as? JsonObject)?.keys.orEmpty()

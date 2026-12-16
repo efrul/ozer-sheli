@@ -138,12 +138,24 @@ class PackValidatorTest {
     }
 
     @Test
-    fun `unknown lexicon names are warnings when the global lexicon is missing`() {
-        val loaded = PackLoader.load(TestEnv.resource("validator/sentence-ref.yaml"))
+    fun `lexicon names are not checked when the global lexicon is missing`() {
         val lenient = PackValidator(TestEnv.builtins, TestEnv.categories, LexiconNames.EMPTY, lexiconAvailable = false)
-        val report = lenient.validate(loaded)
-        assertTrue(report.isValid, report.issues.joinToString("\n") { it.format() })
-        assertTrue(report.warnings.any { it.rule == "sentence-ref" })
+        for (name in listOf("sentence-ref", "enum-list")) {
+            val report = lenient.validate(PackLoader.load(TestEnv.resource("validator/$name.yaml")))
+            assertEquals(emptyList<ValidationIssue>(), report.errors, report.issues.joinToString("\n") { it.format() })
+            assertTrue(report.warnings.none { it.rule == name })
+        }
+    }
+
+    @Test
+    fun `core ids are reserved for the project's packs`() {
+        val core = TestEnv.parse(packWithTool("core.fake", "core.fake.say"))
+        val issue = TestEnv.validator().validate(core).errors.single()
+        assertEquals("pack-id", issue.rule)
+        assertEquals("$.id", issue.path)
+        val project =
+            PackValidator(TestEnv.builtins, TestEnv.categories, TestEnv.globalLexicon, allowReservedIds = true)
+        assertEquals(emptyList<ValidationIssue>(), project.validate(core).errors)
     }
 
     @Test

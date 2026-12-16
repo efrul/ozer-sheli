@@ -38,16 +38,23 @@ data class RegisteredTool(val tool: Tool, val pack: Pack?, val source: PackSourc
 }
 
 /**
- * All tools of the installed packs plus the builtins, with categories and the merged lexicon. Immutable; build a new
- * one when packs change.
+ * All tools of the installed packs plus the builtins, with categories and lexicons. Immutable; build a new one when
+ * packs change.
+ *
+ * Lexicon scope (docs/skills-system/pack-format.md §3): a pack's `lexicon:` and `lists:` apply only to that pack's own
+ * sentences. Each [IntentSpec] carries its pack's lexicon ([IntentSpec.lexicon]), which the recognizer overlays on the
+ * global lexicon ([Lexicon.overlay]); pack lexicons are never merged into the global one, so two packs may define the
+ * same rule or list name.
  */
 class SkillRegistry private constructor(
     val tools: List<RegisteredTool>,
     val packs: List<InstalledPack>,
     val categories: CategoryTree,
-    private val mergedLexicon: Lexicon,
+    /** The global lexicon (`nlu-data/he`), as given to [build]. Pack lexicons are not in it. */
+    val globalLexicon: Lexicon,
+    private val packLexicons: Map<String, Lexicon>,
     val builtins: Map<String, BuiltinSpec>,
-    /** Conflicts found while building (duplicate tool ids, conflicting rules). */
+    /** Conflicts found while building (duplicate tool ids, imported packs with reserved ids). */
     val issues: List<ValidationIssue>,
 ) {
     private val byId = tools.associateBy { it.id }
@@ -67,7 +74,10 @@ class SkillRegistry private constructor(
 
     fun toolsWithTag(tag: String): List<RegisteredTool> = tools.filter { tag in it.tool.tags }
 
-    /** Pack tools with Hebrew sentences, as the recognizer sees them. Enum lists are qualified (`<packId>/<name>`). */
+    /**
+     * Pack tools with Hebrew sentences, as the recognizer sees them. Every tool of a pack gets the same [Lexicon]
+     * instance of that pack ([packLexicon]); enum lists keep the names written in the pack.
+     */
     fun intentSpecs(): List<IntentSpec> = tools
         .filter { !it.isImplicitBuiltin && it.tool.hebrewSentences.isNotEmpty() }
         .map { registered ->
@@ -76,38 +86,41 @@ class SkillRegistry private constructor(
                 toolId = tool.id,
                 kind = tool.kind.intentKind,
                 sentences = tool.hebrewSentences,
-                slots =
-                tool.params.mapValues { (_, p) ->
+                slots = tool.params.mapValues { (_, p) ->
                     SlotSpec(
                         type = p.type.slotType,
                         required = p.required,
-                        list = p.list?.let { listKey(registered.pack, it) },
+                        list = p.list,
                         prefer = p.prefer?.preference ?: TimePreference.FUTURE,
                     )
                 },
                 priority = registered.priority,
+                lexicon = packLexicon(registered.pack!!.id),
             )
         }
 
-    /** The global lexicon merged with every pack's `lexicon:` section and enum lists. */
-    fun lexicon(): Lexicon = mergedLexicon
+    /** The pack's own lexicon: its `lexicon.he` section and its `lists`, or an empty lexicon. */
+    fun packLexicon(packId: String): Lexicon = packLexicons[packId] ?: EMPTY_LEXICON
 
-    /** Lexicon key of an enum list referenced from [pack]: qualified when the pack defines it, else as written. */
-    fun listKey(pack: Pack?, name: String): String =
-        if (pack != null && name in pack.lists) PackLexicons.listKey(pack.id, name) else name
+    /** The lexicon that the sentences of pack [packId] are matched with: the global one overlaid with the pack's. */
+    fun lexiconFor(packId: String): Lexicon = globalLexicon.overlay(packLexicon(packId))
 
-    /** Entries of the enum list of [param] of [toolId], when it is an enum param. */
+    /** [lexiconFor] the pack of [toolId]; the global lexicon for implicit builtins and unknown ids. */
+    fun lexiconForTool(toolId: String): Lexicon = tool(toolId)?.pack?.let { lexiconFor(it.id) } ?: globalLexicon
+
+    /** Entries of the enum list of [param] of [toolId], as the tool's pack sees them. */
     fun listEntries(toolId: String, param: String): List<ListEntry>? {
-        val registered = tool(toolId) ?: return null
-        val name = registered.tool.params[param]?.list ?: return null
-        return mergedLexicon.lists[listKey(registered.pack, name)]
+        val name = tool(toolId)?.tool?.params?.get(param)?.list ?: return null
+        return lexiconForTool(toolId).lists[name]
     }
 
     companion object {
         /**
          * Builds a registry. Tools with the same id: a pack that lists the id in `overrides` wins; otherwise the
-         * higher [PackSource] wins (the first on a tie) and the conflict is reported in [issues].
+         * higher [PackSource] wins (the first on a tie) and the conflict is reported in [issues]. Imported packs with
+         * reserved ids (`core.*`) are left out.
          *
+         * @param globalLexicon the lexicon of `nlu-data/he`.
          * @param lexiconParser reads each pack's `lexicon.he` section (core:nlu's parser, or [MinimalLexiconParser]).
          */
         fun build(
@@ -118,8 +131,16 @@ class SkillRegistry private constructor(
             lexiconParser: LexiconParser = MinimalLexiconParser,
         ): SkillRegistry {
             val issues = mutableListOf<ValidationIssue>()
+            val kept = packs.filter { installed ->
+                val reserved = installed.source == PackSource.IMPORTED && PackValidator.isReservedId(installed.pack.id)
+                if (reserved) {
+                    val message = "imported pack '${installed.pack.id}' uses a reserved id; it was not loaded"
+                    issues += ValidationIssue(Severity.ERROR, "pack-id", message, packId = installed.pack.id)
+                }
+                !reserved
+            }
             val candidates = LinkedHashMap<String, MutableList<RegisteredTool>>()
-            for (installed in packs) {
+            for (installed in kept) {
                 for (tool in installed.pack.tools) {
                     val builtin = tool.run.builtin?.let { builtins[it] }
                     candidates.getOrPut(tool.id) { mutableListOf() } +=
@@ -153,28 +174,8 @@ class SkillRegistry private constructor(
             for ((id, spec) in builtins) {
                 if (candidates[id] == null) chosen += RegisteredTool(spec.asTool(), null, null, spec)
             }
-            var lexicon = globalLexicon
-            val ruleOwners = HashMap<String, String>()
-            for (installed in packs) {
-                val pack = installed.pack
-                val packLexicon = PackLexicons.lexiconOf(pack, lexiconParser)
-                for ((rule, body) in packLexicon.rules) {
-                    val existing = lexicon.rules[rule]
-                    if (existing != null && existing != body) {
-                        val owner = ruleOwners[rule] ?: "the global lexicon"
-                        issues +=
-                            ValidationIssue(
-                                Severity.WARNING,
-                                "lexicon",
-                                "rule <$rule> of ${pack.id} replaces a different definition from $owner",
-                                packId = pack.id,
-                            )
-                    }
-                    ruleOwners[rule] = pack.id
-                }
-                lexicon = lexicon.merge(packLexicon)
-            }
-            return SkillRegistry(chosen, packs, categories, lexicon, builtins, issues)
+            val packLexicons = kept.associate { it.pack.id to PackLexicons.lexiconOf(it.pack, lexiconParser) }
+            return SkillRegistry(chosen, kept, categories, globalLexicon, packLexicons, builtins, issues)
         }
 
         /**
@@ -203,6 +204,8 @@ class SkillRegistry private constructor(
         }
     }
 }
+
+private val EMPTY_LEXICON = Lexicon()
 
 /** A registry built from a directory, with the loaded packs and their load problems. */
 data class RegistryLoad(val registry: SkillRegistry, val packs: List<LoadedPack>, val issues: List<ValidationIssue>)
