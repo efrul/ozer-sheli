@@ -96,7 +96,7 @@
 | `sketches/assets/theme-engine.js` | נוצר ב-`npm run build`, ואין לערוך אותו ידנית. מנוע הצבע, זמין בעמוד כ-`OzerTheme` |
 | `sketches/assets/LICENSE-Apache-2.0.txt` | נוצר ב-`npm run build`: רישיון Material Symbols ו-material-color-utilities |
 | `sketches/assets/fonts/` | Heebo, Rubik, Assistant ו-Noto Sans Hebrew (woff2, עברית ולטינית), `fonts.css` ורישיונות OFL |
-| `tools/src/theme-engine.js` | המקור של מנוע הצבע: וריאנטים, תפקידים, סגנונות מוכנים, צבעי פתקים, תפקידי ווידג'ט וניגודיות |
+| `tools/src/theme-engine.js` | המקור של מנוע הצבע: וריאנטים, תפקידים, סגנונות מוכנים, צבעי פתקים, תפקידי ווידג'ט, ניגודיות וחילוץ צבע זרע מטפט |
 | `tools/build.mjs` | בונה את `theme-engine.js` עם esbuild, ואת קובץ הרישיון |
 | `tools/fetch-fonts.mjs` | מוריד את הגופנים ואת רישיונות OFL (צריך רשת) |
 | `tools/fetch-icons.mjs` | מוריד את האייקונים ומעדכן את ה-sprite. כאן גם רשימת האייקונים הכיווניים שמתהפכים ב-RTL |
@@ -189,4 +189,8 @@ npm run icons        # צריך רשת: מוריד את האייקונים ומ�
 - **Safari:** הצורות האקספרסיביות מצוירות דרך מאפיין ה-CSS `d`, ו-Safari לא תומך בו. שם המיכלים שלהן לא מוצגים.
 - **הצורות מקורבות.** הן נוצרות בקוד מנוסחה קוטבית, ולא מהגדרות `RoundedPolygon` של `androidx.graphics.shapes`. הן קרובות
   אבל לא זהות. במימוש משתמשים ב-`MaterialShapes` עצמן.
+- **צבע הזרע מהטפט.** הגרסה של `material-color-utilities` ל-JavaScript מגרילה את נקודת ההתחלה של הכימות ב-`Math.random`,
+  ולכן אותו טפט נתן צבע זרע אחר בכל טעינה. המנוע מחליף אותה בזמן החילוץ במחולל עם זרע קבוע, כמו גרסת Java
+  (`Random(0x42688)`). התוצאה קבועה, אבל לא בהכרח זהה למה ש-Android יחלץ מאותה תמונה, כי המחולל שונה ו-Android
+  מקטין את התמונה בדרך משלו.
 - **מסכים רחבים.** הפריסה של 600dp ומעלה (שתי חלוניות ו-`WideNavigationRail`) עדיין לא שורטטה.

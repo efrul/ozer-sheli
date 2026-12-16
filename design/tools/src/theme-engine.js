@@ -143,9 +143,32 @@ export function contrastRatio(a, b) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-/** Seed color from RGBA pixels (canvas ImageData.data) via QuantizerCelebi + Score. */
+/** mulberry32: a small seeded PRNG. */
+function seededRandom(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Seed color from RGBA pixels (canvas ImageData.data) via QuantizerCelebi + Score. The TypeScript QuantizerWsmeans draws its initial cluster assignment from
+ * Math.random, so the same wallpaper can give a different seed on every page load (and, near a hue boundary of
+ * the 2025 rules, a visibly different scheme). The Java version used on Android seeds its Random with 0x42688;
+ * do the same here so a wallpaper always gives one seed.
+ */
 export function seedFromPixels(rgba) {
-  return toHex(sourceColorFromImageBytes(rgba));
+  const random = Math.random;
+  Math.random = seededRandom(0x42688);
+  try {
+    return toHex(sourceColorFromImageBytes(rgba));
+  } finally {
+    Math.random = random;
+  }
 }
 
 function buildScheme({ seed, variant, dark, contrast, spec }) {
