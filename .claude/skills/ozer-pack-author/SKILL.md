@@ -18,7 +18,7 @@ for the optional understanding model, so their quality matters as much as the te
 This skill works in two settings:
 - **Inside the ozer-sheli repo** (you can run `ozer`): follow the workflow below and finish with a PR.
 - **Elsewhere** (a chat with an AI tool, the user uploaded this skill as a zip): produce `pack.yaml`, `README.md` and
-  `CHANGELOG.md` and validate against `references/ozer-pack.schema.json` if it is included. The user imports the
+  `CHANGELOG.md` in a folder named after the pack id, and check it with `scripts/check_pack.py`. The user imports the
   result on the phone (Skills → Import) or sends it as a PR.
 
 References, read when you reach the step that needs them:
@@ -30,6 +30,7 @@ References, read when you reach the step that needs them:
 | `references/builtins.md` | Deciding whether a builtin already does the job, and what args it takes |
 | `references/android-intents.md` | Driving another app: finding its intents and deep links, a catalog of known ones |
 | `references/example-pack.yaml` | You want a complete, valid pack to start from |
+| `scripts/check_pack.py` | Checking a pack without the `ozer` CLI (step 8). Run it rather than reading it |
 
 Inside the repo, the specs under `docs/skills-system/` and `docs/nlu/stage1-rules.md` are authoritative; the
 references are snapshots of them for use outside the repo.
@@ -166,9 +167,16 @@ missing negative elsewhere or an over-broad template; a right tool with wrong pa
 literal word next to it. Fix the templates, not the examples, unless the example was unrealistic. `ozer bench` must not
 drop more than 1 point on any other intent.
 
-Outside the repo, validate the YAML against `references/ozer-pack.schema.json` with any JSON Schema validator (convert
-YAML to JSON first), then read each example against the templates by hand and say in your answer that `ozer test` has
-not been run.
+Without the CLI (outside the repo, or before `ozer` is built), run the bundled checker from this skill's folder:
+
+```bash
+python3 scripts/check_pack.py path/to/<pack-id> --strict   # needs PyYAML; jsonschema adds the schema check
+```
+
+It reports what `ozer validate` would (ERROR, WARNING; `--strict` fails on warnings as CI does) plus hints about
+common mistakes: fillers in templates, unanchored free slots, URIs without `|url`, missing `he.fail`. Fix the errors
+and warnings and weigh the hints. It cannot run the matcher, so then read each example against the templates by hand
+and say in your answer that `ozer test` has not been run.
 
 ### 9. Document and version
 

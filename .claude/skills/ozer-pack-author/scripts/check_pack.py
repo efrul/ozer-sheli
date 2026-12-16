@@ -1,0 +1,533 @@
+#!/usr/bin/env python3
+"""Check an Ozer Sheli skill pack (ozer-pack/1) without the `ozer` CLI.
+
+    python3 check_pack.py skills/app.youtube            # a pack folder (pack.yaml inside)
+    python3 check_pack.py path/to/pack.yaml --strict    # warnings count as errors, as in CI
+
+Three levels:
+  ERROR    what `ozer validate` rejects: schema, references between parts, permissions, fewer than 3 examples
+  WARNING  what `ozer validate` warns about (fewer than 10 examples or 3 negatives, README); --strict fails on them
+  hint     common authoring mistakes the validator doesn't check; they never fail the run
+
+It does NOT run the matcher, so it can't prove that examples match and negatives don't: only `ozer test` can.
+
+Inside the ozer-sheli repo it reads schemas/ozer-pack.schema.json, skills/categories.yaml, the other packs,
+nlu-data/he/ and docs/skills-system/builtins.md; elsewhere it uses the copies in this skill's references/ (the release
+zip includes the schema and categories.yaml). Needs Python 3.8+, and PyYAML (pip install pyyaml) for pack.yaml. With
+jsonschema installed (pip install jsonschema) it also validates against the JSON Schema.
+"""
+import argparse
+import glob
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REFS = os.path.normpath(os.path.join(HERE, '..', 'references'))
+
+PACK_KEYS = {'format', 'id', 'version', 'engine', 'name', 'description', 'category', 'tags', 'author', 'license',
+             'homepage', 'permissions', 'overrides', 'lexicon', 'lists', 'tools'}
+TOOL_KEYS = {'id', 'kind', 'name', 'description', 'category', 'tags', 'params', 'returns', 'run', 'confirm', 'say',
+             'requires', 'fallback', 'sentences', 'examples', 'negatives'}
+PARAM_KEYS = {'type', 'required', 'prefer', 'ask', 'suggest', 'default', 'list'}
+PARAM_TYPES = {'text', 'number', 'integer', 'percent', 'duration', 'time', 'date', 'datetime', 'weekdays', 'boolean',
+               'enum', 'contact', 'app', 'place', 'list', 'phone', 'url'}
+# Types whose slot takes any words: they need literal anchors and URL-encoding.
+FREE_TYPES = {'text', 'contact', 'app', 'place', 'list'}
+KINDS = {'action', 'query', 'trigger', 'condition'}
+CONFIRM = {'never', 'ambiguous', 'always'}
+EXTRA_TYPES = {'string', 'int', 'long', 'bool', 'double', 'stringList', 'intList'}
+FILTERS = {'url', 'digits', 'upper', 'lower', 'hm', 'date', 'hebdate', 'default'}
+ID_RE = re.compile(r'^[a-z0-9]+(\.[a-z0-9_-]+)+$')
+SEMVER_RE = re.compile(r'^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$')
+NOW_RE = re.compile(r'^\d{4}-\d\d-\d\dT\d\d:\d\d')
+FILLER_WORDS = {'בבקשה', 'יאללה', 'אממ', 'תוכל', 'תוכלי', 'תוכלו', 'אפשר'}
+# Permissions that builtins and well-known intents need (references/builtins.md, android-intents.md).
+BUILTIN_PERMISSIONS = {'contacts.find': 'android.permission.READ_CONTACTS'}
+INTENT_PERMISSIONS = {'android.intent.action.SET_ALARM': 'com.android.alarm.permission.SET_ALARM',
+                      'android.intent.action.SET_TIMER': 'com.android.alarm.permission.SET_ALARM',
+                      'android.intent.action.CALL': 'android.permission.CALL_PHONE'}
+# Global verbs (references/sentences.md §3), used when nlu-data/he isn't around.
+FALLBACK_VERBS = set('''remind set set_alarm wake call dial send write add put remove delete open close turn_on
+turn_off navigate drive play stop pause show tell say search find calculate convert count cancel undo repeat check
+mark create save note remember read start raise lower'''.split())
+
+
+class Report:
+    def __init__(self):
+        self.errors, self.warnings, self.hints, self.notes = [], [], [], []
+
+    def error(self, where, msg):
+        self.errors.append(f'{where}: {msg}')
+
+    def warn(self, where, msg):
+        self.warnings.append(f'{where}: {msg}')
+
+    def hint(self, where, msg):
+        self.hints.append(f'{where}: {msg}')
+
+    def note(self, msg):
+        self.notes.append(msg)
+
+
+def he(v):
+    return v.get('he') if isinstance(v, dict) else v
+
+
+def read_yaml(path):
+    import yaml
+    with open(path, encoding='utf-8') as f:
+        return yaml.safe_load(f)
+
+
+def load_pack(path):
+    if os.path.isdir(path):
+        for name in ('pack.yaml', 'pack.yml', 'pack.json'):
+            if os.path.exists(os.path.join(path, name)):
+                path = os.path.join(path, name)
+                break
+        else:
+            sys.exit(f'no pack.yaml or pack.json in {path}')
+    if path.endswith('.json'):
+        with open(path, encoding='utf-8') as f:
+            return json.load(f), path
+    try:
+        return read_yaml(path), path
+    except ImportError:
+        sys.exit('PyYAML is needed for pack.yaml: pip install pyyaml')
+
+
+def find_up(start, rel):
+    d = os.path.abspath(start)
+    for _ in range(6):
+        p = os.path.join(d, rel)
+        if os.path.exists(p):
+            return p
+        d = os.path.dirname(d)
+    return None
+
+
+def safe_yaml(path):
+    try:
+        return read_yaml(path) or {}
+    except Exception:
+        return {}
+
+
+def known_builtins(pack_dir):
+    """Builtin ids from the repo's builtins.md, else this skill's snapshot. Returns (ids, source)."""
+    for p in (find_up(pack_dir, 'docs/skills-system/builtins.md'), os.path.join(REFS, 'builtins.md')):
+        if p and os.path.exists(p):
+            ids = set()
+            with open(p, encoding='utf-8') as f:
+                for line in f:
+                    if line.startswith('| `'):
+                        ids.update(re.findall(r'`([a-z_]+(?:\.[a-z_]+)+)`', line.split('|')[1]))
+            return ids, p
+    return set(), None
+
+
+def known_categories(pack_dir):
+    p = (find_up(pack_dir, 'skills/categories.yaml') or find_up(pack_dir, 'categories.yaml')
+         or os.path.join(REFS, 'categories.yaml'))
+    if not os.path.exists(p):
+        return None, None
+    data = safe_yaml(p)
+    return {c['id'] for c in data.get('categories', []) if isinstance(c, dict) and 'id' in c}, p
+
+
+def schema_errors(pack, pack_dir, r):
+    """Validate against ozer-pack.schema.json when both the schema and jsonschema are available."""
+    p = find_up(pack_dir, 'schemas/ozer-pack.schema.json') or os.path.join(REFS, 'ozer-pack.schema.json')
+    if not os.path.exists(p):
+        r.note('ozer-pack.schema.json not found, so the JSON Schema was not checked (the checks below still run)')
+        return
+    try:
+        import jsonschema
+    except ImportError:
+        r.note('pip install jsonschema to also validate against ozer-pack.schema.json')
+        return
+    with open(p, encoding='utf-8') as f:
+        schema = json.load(f)
+    # Round-trip through JSON so YAML dates and the like are compared as the app sees them.
+    data = json.loads(json.dumps(pack, default=str))
+    validator = jsonschema.validators.validator_for(schema)(schema)
+    for e in sorted(validator.iter_errors(data), key=lambda e: list(e.absolute_path)):
+        where = '/'.join(str(x) for x in e.absolute_path) or '(root)'
+        r.error(f'schema {where}', e.message)
+
+
+def other_packs(pack_dir, pack_id):
+    """Tool ids of the other packs next to this one (inside the repo's skills/). Returns (ids, found)."""
+    parent = os.path.dirname(os.path.abspath(pack_dir))
+    if os.path.basename(parent) != 'skills':
+        return {}, False
+    ids = {}
+    for p in glob.glob(os.path.join(parent, '*', 'pack.yaml')):
+        data = safe_yaml(p)
+        if isinstance(data, dict) and data.get('id') != pack_id:
+            for t in data.get('tools') or []:
+                if isinstance(t, dict) and t.get('id'):
+                    ids[t['id']] = data.get('id')
+    return ids, True
+
+
+def global_lexicon(pack_dir):
+    """Verbs and rules from nlu-data/he when inside the repo, else the documented verb list."""
+    base = find_up(pack_dir, 'nlu-data/he')
+    verbs, rules = set(), set()
+    if base:
+        for p in glob.glob(os.path.join(base, '*.yaml')):
+            data = safe_yaml(p)
+            if isinstance(data, dict):
+                if isinstance(data.get('verbs'), dict):
+                    verbs.update(data['verbs'])
+                if isinstance(data.get('rules'), dict):
+                    rules.update(data['rules'])
+    if verbs:
+        return verbs, rules, base, True
+    return set(FALLBACK_VERBS), rules, 'references/sentences.md', bool(rules)
+
+
+def check_brackets(where, t, r):
+    depth = {'(': 0, '[': 0}
+    for ch in t:
+        if ch in '([':
+            depth[ch] += 1
+        elif ch == ')':
+            depth['('] -= 1
+        elif ch == ']':
+            depth['['] -= 1
+        if depth['('] < 0 or depth['['] < 0:
+            break
+    if depth['('] or depth['[']:
+        r.error(where, f'unbalanced brackets in "{t}"')
+
+
+def template_tokens(t):
+    return re.findall(r'\{([a-zA-Z_][a-zA-Z0-9_]*)\}|~([a-zA-Z_][a-zA-Z0-9_]*)|<([a-zA-Z_][a-zA-Z0-9_]*)>', t)
+
+
+def lint_template(where, t, params, r):
+    if '[ה]' in t or '[ו]' in t:
+        r.hint(where, f'"{t}": drop [ה]/[ו]; the matcher strips those prefixes itself')
+    fillers = set(re.findall(r'[\u0590-\u05FF]+', t)) & FILLER_WORDS
+    if fillers:
+        r.hint(where, f'"{t}": {", ".join(sorted(fillers))} is a filler and gets skipped in the input, so '
+                      f'leave it out of templates')
+    slots = re.findall(r'\{([a-zA-Z_][a-zA-Z0-9_]*)\}', t)
+    free = [s for s in slots if (params.get(s) or {}).get('type') in FREE_TYPES]
+    literal = re.sub(r'\{[^}]+\}', '', t).strip(' []()|')
+    if free and not literal:
+        r.hint(where, f'"{t}": a free slot with no literal words matches almost anything; anchor it')
+    for a, b in zip(slots, slots[1:]):
+        if a in free and b in free:
+            between = t[t.index('{' + a + '}') + len(a) + 2:t.index('{' + b + '}')]
+            if not re.sub(r'[\[\]\s]', '', between):
+                r.hint(where, f'"{t}": {{{a}}} and {{{b}}} are free slots side by side; separate them with a word')
+
+
+def placeholders(s):
+    """{name}, {name.field}, {name|filter}, {name.field|filter:arg} in run and say templates."""
+    return re.findall(r'\{([a-zA-Z_][a-zA-Z0-9_]*)((?:\.[a-zA-Z_][a-zA-Z0-9_]*)*)((?:\|[a-zA-Z]+(?::[^}|]*)?)*)\}', s)
+
+
+def walk_strings(v):
+    if isinstance(v, str):
+        yield v
+    elif isinstance(v, dict):
+        for x in v.values():
+            yield from walk_strings(x)
+    elif isinstance(v, list):
+        for x in v:
+            yield from walk_strings(x)
+
+
+def check(pack, path, strict):
+    r = Report()
+    pack_dir = os.path.dirname(os.path.abspath(path))
+    W = 'pack'
+    if not isinstance(pack, dict):
+        r.error(W, 'the file is not a mapping')
+        return r
+
+    schema_errors(pack, pack_dir, r)
+
+    # Manifest
+    for k in pack:
+        if k not in PACK_KEYS and not str(k).startswith('x-'):
+            r.error(W, f'unknown field "{k}" (the schema is closed; experiments go in x-* fields)')
+    if pack.get('format') != 'ozer-pack/1':
+        r.error(W, 'format must be "ozer-pack/1"')
+    pid = str(pack.get('id', ''))
+    if not ID_RE.match(pid):
+        r.error(W, f'id "{pid}" must be lowercase and dotted, e.g. app.youtube')
+    folder = os.path.basename(pack_dir)
+    if folder != pid:
+        in_repo = os.path.basename(os.path.dirname(pack_dir)) == 'skills'
+        (r.error if in_repo else r.hint)(W, f'the folder is "{folder}" but the id is "{pid}"; they must be equal '
+                                            f'under skills/')
+    if pid.startswith('core.') and not find_up(pack_dir, 'docs/skills-system'):
+        r.error(W, 'core.* ids are reserved for the project; use app.<name> or <your-name>.<name>')
+    if not SEMVER_RE.match(str(pack.get('version', ''))):
+        r.error(W, 'version must be SemVer, e.g. 0.1.0')
+    if not pack.get('engine'):
+        r.error(W, 'engine is required, e.g. ">=0.1.0"')
+    if not he(pack.get('name')):
+        r.error(W, 'name.he is required')
+    cats, cat_src = known_categories(pack_dir)
+    if cats is None:
+        r.note('categories.yaml not found, so categories were not checked')
+    elif pack.get('category') and pack['category'] not in cats:
+        r.error(W, f'category "{pack["category"]}" is not in {cat_src}')
+
+    # Lexicon and lists
+    lists = pack.get('lists') or {}
+    lex = (pack.get('lexicon') or {}).get('he') or {}
+    pack_verbs = set((lex.get('verbs') or {}).keys())
+    pack_rules = set((lex.get('rules') or {}).keys())
+    gverbs, grules, verb_src, lexicon_complete = global_lexicon(pack_dir)
+    if not lexicon_complete:
+        r.note(f'global rules not available here: <rule> references are checked against the pack only; verbs '
+               f'against {verb_src}')
+    for name, val in (lex.get('rules') or {}).items():
+        check_brackets(f'lexicon rule {name}', str(val), r)
+    for name, forms in (lex.get('verbs') or {}).items():
+        if not isinstance(forms, dict) or not any(forms.get(k) for k in ('fut', 'imp', 'inf')):
+            r.error(f'lexicon verb {name}', 'needs fut, imp and/or inf lists of forms')
+    for name in sorted((pack_verbs & gverbs) | (pack_rules & grules)):
+        r.hint(W, f'lexicon entry "{name}" has the name of a global one, so it extends it inside this pack. If you '
+                  f'meant a new entry, give it a pack-specific name (order_taxi, moovit)')
+    for lname, items in lists.items():
+        if not isinstance(items, list) or not all(isinstance(i, dict) and i.get('id') for i in items):
+            r.error(f'list {lname}', 'must be a list of items with an id and he synonyms')
+
+    # Tools
+    tools = [t for t in (pack.get('tools') or []) if isinstance(t, dict)]
+    if not tools:
+        r.error(W, 'at least one tool is required')
+    tool_ids = [t.get('id') for t in tools]
+    for tid in sorted({t for t in tool_ids if tool_ids.count(t) > 1}):
+        r.error(W, f'tool id "{tid}" is defined twice')
+    others, have_others = other_packs(pack_dir, pid)
+    for tid in tool_ids:
+        if tid in others and tid not in (pack.get('overrides') or []):
+            r.error(W, f'tool id "{tid}" already exists in pack {others[tid]}; list it in overrides only if this '
+                       f'pack deliberately replaces it')
+    builtins, builtin_src = known_builtins(pack_dir)
+    if not builtin_src:
+        r.note('builtins list not found, so builtin ids were not checked')
+    callable_ids = set(tool_ids) | builtins | set(others)
+    declared = set(pack.get('permissions') or [])
+    readme_path = os.path.join(pack_dir, 'README.md')
+    readme = open(readme_path, encoding='utf-8').read() if os.path.exists(readme_path) else ''
+    if not readme:
+        r.warn(W, 'README.md is missing')
+    if not os.path.exists(os.path.join(pack_dir, 'CHANGELOG.md')):
+        r.hint(W, 'CHANGELOG.md is missing')
+    by_id = {t.get('id'): t for t in tools}
+
+    for t in tools:
+        tid = t.get('id', '?')
+        TW = f'tool {tid}'
+        for k in t:
+            if k not in TOOL_KEYS and not str(k).startswith('x-'):
+                r.error(TW, f'unknown field "{k}"')
+        if not ID_RE.match(str(tid)):
+            r.error(TW, 'the id must be lowercase and dotted, e.g. youtube.search')
+        run = t.get('run') or {}
+        if tid in builtins and run.get('builtin') != tid:
+            r.error(TW, f'"{tid}" is a builtin id; a tool may only reuse it to wrap that builtin')
+        if t.get('kind', 'action') not in KINDS:
+            r.error(TW, f'kind must be one of {", ".join(sorted(KINDS))}')
+        if not he(t.get('name')):
+            r.error(TW, 'name.he is required')
+        if t.get('confirm') is not None and t.get('confirm') not in CONFIRM:
+            r.error(TW, f'confirm must be one of {", ".join(sorted(CONFIRM))}')
+        if t.get('category') and cats is not None and t['category'] not in cats:
+            r.error(TW, f'category "{t["category"]}" is not in {cat_src}')
+        sentences = (t.get('sentences') or {}).get('he') or []
+        spoken = bool(sentences)
+        if spoken and not he(t.get('description')):
+            r.hint(TW, 'add description.he: the UI and the understanding model use it')
+
+        params = t.get('params') or {}
+        for pname, spec in params.items():
+            PW = f'{TW} param {pname}'
+            if not isinstance(spec, dict):
+                r.error(PW, 'must be a mapping with a type')
+                continue
+            for k in spec:
+                if k not in PARAM_KEYS:
+                    r.error(PW, f'unknown field "{k}"')
+            if spec.get('type') not in PARAM_TYPES:
+                r.error(PW, f'type "{spec.get("type")}" is not one of {", ".join(sorted(PARAM_TYPES))}')
+            if spec.get('type') == 'enum' and spec.get('list') not in lists:
+                r.error(PW, f'an enum needs "list" naming a list of this pack (got "{spec.get("list")}")')
+
+        # run
+        kinds = [k for k in ('builtin', 'intent', 'steps') if k in run]
+        if len(kinds) != 1:
+            r.error(TW, 'run needs exactly one of builtin, intent, steps')
+        step_names = set()
+        if 'builtin' in run:
+            b = run['builtin']
+            if builtins and b not in builtins:
+                r.error(TW, f'builtin "{b}" is not in {builtin_src}')
+            if b in BUILTIN_PERMISSIONS and BUILTIN_PERMISSIONS[b] not in declared:
+                r.error(TW, f'builtin {b} needs {BUILTIN_PERMISSIONS[b]} in the pack\'s permissions')
+        if 'intent' in run:
+            it = run['intent'] or {}
+            if not it.get('action'):
+                r.error(TW, 'an intent needs an action')
+            need = INTENT_PERMISSIONS.get(it.get('action'))
+            if need and need not in declared:
+                r.error(TW, f'{it.get("action")} needs {need} in the pack\'s permissions')
+            for k, v in (it.get('extras') or {}).items():
+                if isinstance(v, dict) and (len(v) != 1 or next(iter(v)) not in EXTRA_TYPES):
+                    r.error(TW, f'extra {k}: use one typed key out of {", ".join(sorted(EXTRA_TYPES))}, '
+                                f'e.g. {{ int: "{{x}}" }}')
+            data = str(it.get('data') or '')
+            for name, fields, flt in placeholders(data):
+                free = (params.get(name) or {}).get('type') in FREE_TYPES
+                if (free or name not in params) and not re.search(r'\|(url|digits)', flt) and ':' in data:
+                    r.hint(TW, f'{{{name}{fields}}} goes into a URI; add |url (or |digits for numbers)')
+            if it.get('package') and not (t.get('requires') or {}).get('apps') and not t.get('fallback'):
+                r.hint(TW, f'the intent targets {it["package"]}: add requires.apps and a fallback for phones '
+                           f'without it')
+        if 'steps' in run:
+            for i, st in enumerate(run.get('steps') or [], 1):
+                st = st or {}
+                call = st.get('call')
+                if not call:
+                    r.error(TW, f'step {i} has no call')
+                elif call not in callable_ids:
+                    (r.error if have_others or not builtin_src else r.warn)(
+                        TW, f'step {i} calls "{call}", which is not a tool or a known builtin')
+                if call in BUILTIN_PERMISSIONS and BUILTIN_PERMISSIONS[call] not in declared:
+                    r.error(TW, f'step {call} needs {BUILTIN_PERMISSIONS[call]} in the pack\'s permissions')
+                cond = st.get('if')
+                if cond:
+                    root = re.match(r'\s*!?\s*([a-zA-Z_][a-zA-Z0-9_]*)', str(cond))
+                    if root and root.group(1) not in step_names | set(params):
+                        r.error(TW, f'step {i}: if "{cond}" refers to "{root.group(1)}", which is not an earlier '
+                                    f'step\'s "as" or a param')
+                if st.get('as'):
+                    step_names.add(st['as'])
+        for f in t.get('fallback') or []:
+            if f not in callable_ids:
+                (r.error if have_others else r.warn)(TW, f'fallback "{f}" is not a known tool')
+            elif f in by_id:
+                missing = set((by_id[f].get('params') or {})) - set(params)
+                if missing:
+                    r.hint(TW, f'fallback {f} has params {", ".join(sorted(missing))} that this tool doesn\'t '
+                               f'pass; fallbacks receive the same params')
+
+        # Placeholders in run and say must resolve.
+        for s in list(walk_strings(run)) + list(walk_strings(t.get('say') or {})):
+            for name, fields, flt in placeholders(s):
+                if name not in params and name not in step_names and name != 'result':
+                    r.error(TW, f'{{{name}{fields}}} is not a param, an earlier step\'s "as" or result')
+                for f in re.findall(r'\|([a-zA-Z]+)', flt):
+                    if f not in FILTERS:
+                        r.error(TW, f'unknown filter |{f} (known: {", ".join(sorted(FILTERS))})')
+        say = t.get('say') or {}
+        if spoken and not say.get('he'):
+            r.hint(TW, 'add say.he, in first-person past ("פתחתי…", "כיוונתי…")')
+        if spoken and ('intent' in run or 'steps' in run) and 'he.fail' not in say:
+            r.hint(TW, 'add say.he.fail: what went wrong and what the user can do')
+
+        # Sentences
+        used = set()
+        for s in sentences:
+            SW = f'{TW} sentence'
+            check_brackets(SW, s, r)
+            for slot, verb, rule in template_tokens(s):
+                if slot:
+                    used.add(slot)
+                    if slot not in params:
+                        r.error(SW, f'{{{slot}}} in "{s}" is not in params')
+                if verb and verb not in pack_verbs and verb not in gverbs:
+                    r.error(SW, f'~{verb} is not in the pack\'s lexicon or the global verbs ({verb_src})')
+                if rule and rule not in pack_rules and rule not in grules:
+                    (r.error if lexicon_complete else r.warn)(
+                        SW, f'<{rule}> is not in the pack\'s lexicon' + ('' if lexicon_complete else
+                                                                          ' (global rules not available here)'))
+            lint_template(SW, s, params, r)
+        for pname, spec in params.items():
+            if isinstance(spec, dict) and spec.get('required') and spoken and pname not in used and not spec.get('ask'):
+                r.error(TW, f'required param "{pname}" is in no sentence and has no ask')
+
+        # Examples and negatives
+        ex = t.get('examples') or []
+        neg = t.get('negatives') or []
+        if spoken:
+            if len(ex) < 3:
+                r.error(TW, f'{len(ex)} examples; at least 3 are required')
+            elif len(ex) < 10:
+                r.warn(TW, f'{len(ex)} examples; 10 or more are expected')
+            if len(neg) < 3:
+                r.warn(TW, f'{len(neg)} negatives; 3 or more near misses are expected')
+            if readme and tid not in readme:
+                r.warn(TW, 'README.md doesn\'t mention this tool')
+            if params and sum(1 for e in ex if isinstance(e, dict) and e.get('params')) < 2:
+                r.hint(TW, 'give expected params on at least two examples, so slot boundaries are tested')
+        elif ex or neg:
+            r.note(f'{tid} has no sentences (an internal tool), so its examples are not needed')
+        texts = set()
+        for e in ex:
+            text = e if isinstance(e, str) else (e or {}).get('text')
+            if not text:
+                r.error(TW, 'an example has no text')
+                continue
+            if text in texts:
+                r.error(TW, f'example "{text}" appears twice')
+            texts.add(text)
+            if isinstance(e, dict):
+                for k, v in (e.get('params') or {}).items():
+                    spec = params.get(k)
+                    if spec is None:
+                        r.error(TW, f'example "{text}" expects param "{k}", which the tool doesn\'t have')
+                    elif spec.get('type') == 'enum' and spec.get('list') in lists:
+                        ids = {i.get('id') for i in lists[spec['list']] if isinstance(i, dict)}
+                        if v not in ids:
+                            r.error(TW, f'example "{text}": "{v}" is not an id in list {spec["list"]}')
+                if e.get('now') and not NOW_RE.match(str(e['now'])):
+                    r.error(TW, f'example "{text}": now must look like 2026-12-16T14:00')
+        for n in neg:
+            text = n if isinstance(n, str) else (n or {}).get('text')
+            if text in texts:
+                r.error(TW, f'"{text}" is both an example and a negative')
+
+    if strict:
+        r.errors += [f'{w} (--strict)' for w in r.warnings]
+        r.warnings = []
+    return r
+
+
+def main():
+    ap = argparse.ArgumentParser(description='Check an Ozer Sheli skill pack (ozer-pack/1) without the ozer CLI.')
+    ap.add_argument('path', help='a pack folder, pack.yaml or pack.json')
+    ap.add_argument('--strict', action='store_true', help='treat warnings as errors, as CI does')
+    ap.add_argument('--no-hints', action='store_true', help='print errors and warnings only')
+    args = ap.parse_args()
+    pack, path = load_pack(args.path)
+    r = check(pack, path, args.strict)
+    for e in r.errors:
+        print(f'ERROR   {e}')
+    for w in r.warnings:
+        print(f'WARNING {w}')
+    if not args.no_hints:
+        for h in r.hints:
+            print(f'hint    {h}')
+        for n in r.notes:
+            print(f'note    {n}')
+    tools = len((pack or {}).get('tools') or []) if isinstance(pack, dict) else 0
+    print(f'\n{path}: {tools} tools, {len(r.errors)} errors, {len(r.warnings)} warnings, {len(r.hints)} hints. '
+          f'Matching was not checked: run `ozer test` to prove that examples match and negatives don\'t.')
+    sys.exit(1 if r.errors else 0)
+
+
+if __name__ == '__main__':
+    main()
