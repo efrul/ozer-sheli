@@ -29,7 +29,7 @@ tools:
       args: { text: "{text}", when: "{when}" }
     confirm: never
     say:
-      he: "כיוונתי תזכורת ל{when|date} ב-{when|hm}: {text}"
+      he: "כיוונתי תזכורת {when|relative}: {text}"
       he.fail: "לא הצלחתי לכוון את התזכורת."
     sentences:
       he:
