@@ -19,8 +19,8 @@
 קבצי JSONL, שורה לכל משפט:
 
 ```json
-{"id": "rem-0007", "text": "תזכירי לי בעוד רבע שעה להוציא את העוגה", "tool": "reminder.create",
- "params": {"when": "+PT15M", "text": "להוציא את העוגה"}, "tags": ["fem", "relative-time"], "now": "2026-12-16T18:00"}
+{"id": "rem-0007", "text": "תזכירי לי בעוד רבע שעה להוציא את העוגה", "tool": "reminders.create",
+ "params": {"when": "2026-12-16T18:15", "text": "להוציא את העוגה"}, "tags": ["fem", "relative-time"], "now": "2026-12-16T18:00"}
 {"id": "neg-0003", "text": "מה דעתך על הבחירות", "tool": null, "tags": ["out-of-scope"]}
 {"id": "cmp-0002", "text": "כשאני מגיע הביתה תדליק וויפי", "plan": {"trigger": "location.arrive", "steps": ["wifi.set"]}}
 ```
