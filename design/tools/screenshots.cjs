@@ -7,8 +7,11 @@
  *   node screenshots.cjs --only=home,list     # some frames only
  *   node screenshots.cjs --audit              # rendered-text contrast audit, every preset × mode
  *                                             # (11 combinations: OLED is dark-only), no images
- *   node screenshots.cjs --keep               # also keep the unquantized originals in ../screenshots/_tmp
- *                                             # (git-ignored; --raw is an alias)
+ *   node screenshots.cjs --keep               # also keep the raw renders in ../screenshots/_tmp (git-ignored)
+ *   node screenshots.cjs --raw                # write unquantized PNGs (no palette compression; large)
+ *
+ * Rendering is deterministic (the theme engine seeds its quantizer), so re-running rewrites only the PNGs of
+ * frames that really changed; the others come out byte-identical.
  *
  * Needs Playwright (require('playwright'); installed globally here) and sharp (devDependency) for
  * palette PNGs (libimagequant), which keeps the whole set within the size budget.

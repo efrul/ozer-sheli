@@ -124,7 +124,9 @@ npm run icons        # צריך רשת: מוריד את האייקונים ומ�
 - `audit` ו-`screenshots` צריכים Playwright עם Chromium. אפשר להתקין אותו מקומית
   (`npm install --no-save playwright && npx playwright install chromium`), או להשתמש בהתקנה גלובלית:
   `NODE_PATH="$(npm root -g)" npm run screenshots`.
-- הדגל `--keep` של צילומי המסך שומר גם את המקורות לפני הדחיסה, ב-`screenshots/_tmp`.
+- הצילום דטרמיניסטי: הרצה חוזרת בלי שינוי בעמוד מייצרת קבצים זהים עד הבייט, ולכן גיט רואה רק מסגרות שהשתנו באמת.
+- הדגל `--keep` של צילומי המסך שומר גם את המקורות לפני הדחיסה, ב-`screenshots/_tmp`. הדגל `--raw` כותב PNG בלי דחיסת
+  פלטה (קבצים גדולים).
 - כדי להוסיף אייקון, מוסיפים את שמו ל-`ICONS` ב-`fetch-icons.mjs` ומריצים `npm run icons`. אייקון כיווני מוסיפים גם
   ל-`AUTO_MIRROR`. שעונים, מדיה, חיפוש וסימני וי לא מתהפכים.
 - אחרי שינוי ב-`tools/src/theme-engine.js` מריצים `build`, `contrast`, `audit` ו-`screenshots`, בסדר הזה.
