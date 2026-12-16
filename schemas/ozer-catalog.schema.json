@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/efrul/ozer-sheli/schemas/ozer-catalog.schema.json",
+  "title": "ozer-catalog/1: skill pack catalog (catalog.json)",
+  "description": "The skill packs a release offers for download. Attached to every GitHub Release next to the .ozpack files; update.json points to it (packs.url, packs.sha256). Pack ids are unique within a catalog. Spec: docs/platform/updates.md §3 and docs/skills-system/README.md §7. Written by tools/release/make_update_json.py from the pack.json inside each .ozpack.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "published", "packs"],
+  "properties": {
+    "format": {
+      "description": "Format name and major version. Only a breaking change raises the number (ADR-0012).",
+      "const": "ozer-catalog/1"
+    },
+    "published": {
+      "description": "When the release was built, in UTC.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "packs": {
+      "description": "One entry per .ozpack, sorted by id; may be empty.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/pack"
+      }
+    }
+  },
+  "$defs": {
+    "pack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version", "engine", "title", "url", "sha256", "size", "signed"],
+      "properties": {
+        "id": {
+          "description": "Pack id, as in pack.yaml (docs/skills-system/pack-format.md §2).",
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]*$"
+        },
+        "version": {
+          "description": "Pack version (SemVer, independent of the app version).",
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?(\\+[0-9A-Za-z.-]+)?$"
+        },
+        "engine": {
+          "description": "Engine versions the pack works with, e.g. \">=0.1.0\" or \">=0.2.0 <1.0.0\" (pack-format.md §7). The app skips packs that need a newer engine.",
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "description": "Display name: the pack's name.he.",
+          "type": "string",
+          "minLength": 1
+        },
+        "category": {
+          "description": "The pack's default category, from skills/categories.yaml. Absent when the pack sets none.",
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "description": "Download URL of the .ozpack (a release asset named <id>-<version>.ozpack).",
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "sha256": {
+          "description": "SHA-256 of the .ozpack file.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "size": {
+          "description": "Size of the .ozpack file in bytes.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "signed": {
+          "description": "true when the .ozpack carries a SIGNATURE: ed25519 over the canonical pack.json, made with the project key (docs/skills-system/security.md). Unsigned packs install only after the user's review.",
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}
