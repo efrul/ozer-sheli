@@ -1,0 +1,72 @@
+format: ozer-pack/1
+id: core.web
+version: 0.1.0
+engine: ">=0.1.0"
+name: { he: "חיפוש ברשת", en: "Web search" }
+description: { he: "פותח חיפוש ברשת בדפדפן או באפליקציית החיפוש. העוזר עצמו לא ניגש לרשת." }
+category: web
+tags: [web, search]
+author: ozer-sheli
+homepage: https://github.com/efrul/ozer-sheli
+permissions: []
+
+lexicon:
+  he:
+    rules:
+      web_place: "(בגוגל|ברשת|באינטרנט|בגוגל כרום|בדפדפן)"
+
+tools:
+  - id: web.search
+    kind: action
+    name: { he: "חיפוש ברשת" }
+    description: { he: "פותח חיפוש של המילים שנאמרו באפליקציית החיפוש או בדפדפן." }
+    params:
+      query: { type: text, required: true, ask: { he: "מה לחפש?" } }
+    run:
+      intent:
+        action: android.intent.action.WEB_SEARCH
+        extras:
+          query: "{query}"
+        flags: [NEW_TASK]
+    fallback: [web.open_search]
+    confirm: never
+    say:
+      he: "פתחתי חיפוש: {query}"
+    sentences:
+      he:
+        - "~search <web_place> [על|את] {query}"
+        - "~search [לי] [את] {query} <web_place>"
+        - "(תגגל|תגגלי|גגל|גגלי|לגגל) [לי] [את] {query}"
+        - "~search ב(גוגל|יוטיוב) {query}"
+    examples:
+      - text: "תחפש בגוגל מתכון לעוגת גבינה"
+        params: { query: "מתכון לעוגת גבינה" }
+      - text: "תגגל שעות פתיחה של הדואר"
+        params: { query: "שעות פתיחה של הדואר" }
+      - "חפש ברשת מזג אוויר בחיפה"
+      - "תחפשי לי בגוגל את המספר של מכבי"
+      - "תחפש באינטרנט איך מנקים מזגן"
+      - "גגל מה זה פוטוסינתזה"
+      - "תחפשו בגוגל תוצאות המשחק"
+      - "תחפש לי מסעדות בגוגל"
+      - "תגגלי חנויות פתוחות עכשיו"
+      - "חפש בגוגל תרגום של המילה serendipity"
+    negatives:
+      - "חפש בפתקים מתכון"
+      - "תנווט למסעדה"
+      - "תפתח את כרום"
+
+  - id: web.open_search
+    kind: action
+    name: { he: "חיפוש בדפדפן" }
+    description: { he: "כלי פנימי: פותח את דף החיפוש בדפדפן, כשאין אפליקציית חיפוש." }
+    params:
+      query: { type: text, required: true }
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "https://www.google.com/search?q={query|url}"
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי חיפוש בדפדפן: {query}"

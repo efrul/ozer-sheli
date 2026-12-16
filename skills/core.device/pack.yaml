@@ -1,0 +1,275 @@
+format: ozer-pack/1
+id: core.device
+version: 0.1.0
+engine: ">=0.1.0"
+name: { he: "מכשיר", en: "Device" }
+description: { he: "פנס, עוצמת קול, סוללה, מדיה ומעבר מהיר להגדרות." }
+category: device/settings
+tags: [device]
+author: ozer-sheli
+homepage: https://github.com/efrul/ozer-sheli
+permissions: []
+
+lexicon:
+  he:
+    rules:
+      torch_word: "(פנס|הפנס|פלאש|אור הפנס)"
+      volume_word: "(עוצמה|עוצמת [ה]קול|ווליום|הווליום|קול)"
+      battery_word: "(סוללה|בטריה|הסוללה|הבטריה)"
+      media_word: "(שיר|השיר|מוזיקה|המוזיקה|נגינה|הנגינה|מדיה)"
+
+lists:
+  power:
+    - id: "on"
+      he: [תדליק, תדליקי, תדליקו, הדלק, הדליקי, להדליק, תפעיל, תפעילי, הפעל, הפעילי, להפעיל, דלוק]
+    - id: "off"
+      he: [תכבה, תכבי, תכבו, כבה, כבי, לכבות, תסגור, תסגרי, סגור, סגרי, כבוי]
+  direction:
+    - id: up
+      he: [תגביר, תגבירי, הגבר, הגבירי, להגביר, תעלה, תעלי, העלה, העלי, יותר חזק, חזק יותר]
+    - id: down
+      he: [תנמיך, תנמיכי, הנמך, הנמיכי, להנמיך, תוריד, תורידי, הורד, הורידי, יותר חלש, חלש יותר, יותר בשקט]
+  media_command:
+    - id: play
+      he: [נגן, תנגן, תנגני, המשך לנגן, תמשיך לנגן, תמשיכי לנגן, פליי, תפעיל מוזיקה]
+    - id: pause
+      he: [עצור, תעצור, תעצרי, השהה, תשהה, תשהי, פאוז, תפסיק, תפסיקי]
+    - id: next
+      he: [הבא, השיר הבא, שיר הבא, דלג, תדלג, תדלגי, הלאה]
+    - id: previous
+      he: [הקודם, השיר הקודם, שיר קודם, אחורה, תחזור לשיר הקודם]
+  setting:
+    - id: wifi
+      he: [וויפי, ווי פיי, וויי פיי, wifi, אינטרנט אלחוטי, רשת אלחוטית]
+    - id: bluetooth
+      he: [בלוטות׳, בלוטוס, בלוטוט, bluetooth]
+    - id: nfc
+      he: [nfc, אן אף סי]
+    - id: internet
+      he: [אינטרנט, נתונים, גלישה, נתונים סלולריים]
+    - id: volume
+      he: [צלילים, צליל, עוצמות]
+    - id: display
+      he: [תצוגה, מסך, בהירות]
+    - id: battery
+      he: [סוללה, חיסכון בסוללה, חסכון בסוללה]
+    - id: location
+      he: [מיקום, gps, ג׳י פי אס]
+    - id: notifications
+      he: [התראות]
+    - id: apps
+      he: [אפליקציות, יישומים]
+
+tools:
+  - id: torch.set
+    kind: action
+    name: { he: "פנס" }
+    description: { he: "מדליק או מכבה את הפנס." }
+    params:
+      state: { type: enum, list: power, required: false, default: "on" }
+    run:
+      builtin: torch.set
+      args: { state: "{state}" }
+    confirm: never
+    say:
+      he: "בוצע."
+      he.fail: "לא הצלחתי להפעיל את הפנס. אולי המצלמה בשימוש?"
+    sentences:
+      he:
+        - "{state} [את] <torch_word>"
+        - "<torch_word> {state}"
+        - "(אני צריך|צריך|אני צריכה) (פנס|אור)"
+    examples:
+      - text: "תדליק את הפנס"
+        params: { state: "on" }
+      - text: "תכבי את הפנס"
+        params: { state: "off" }
+      - text: "פנס כבוי"
+        params: { state: "off" }
+      - "הדלק פנס"
+      - "תדליקו את הפנס בבקשה"
+      - "תפעיל את הפלאש"
+      - "כבה את הפנס"
+      - "אני צריך פנס"
+      - "תכבה פנס"
+      - "תדליקי פנס"
+    negatives:
+      - "תדליק את הוויפי"
+      - "תכבה את השעון"
+      - "תגביר את הווליום"
+
+  - id: volume.set
+    kind: action
+    name: { he: "עוצמת קול" }
+    description: { he: "קובע את עוצמת המדיה באחוזים." }
+    params:
+      level: { type: percent, required: true, ask: { he: "לאיזו עוצמה?" } }
+    run:
+      builtin: volume.set
+      args: { level: "{level}" }
+    confirm: never
+    say:
+      he: "העוצמה עכשיו {level}%."
+    sentences:
+      he:
+        - "~set [את] <volume_word> (ל|על){level} [אחוז]"
+        - "(תעביר|תעבירי|העבר) [את] <volume_word> (ל|על){level} [אחוז]"
+        - "<volume_word> (ל|על){level} [אחוז]"
+    examples:
+      - text: "תעביר את הווליום לחמישים אחוז"
+        params: { level: 50 }
+      - text: "עוצמה על 30"
+        params: { level: 30 }
+      - "תכוון את העוצמה לשמונים"
+      - "ווליום על עשרים אחוז"
+      - "תשים את עוצמת הקול על 40"
+      - "תעבירי את הקול לשבעים אחוז"
+      - "עוצמת הקול לעשר"
+      - "תקבע את הווליום על מאה"
+      - "ווליום לשישים"
+      - "תכווני עוצמה ל-25 אחוז"
+    negatives:
+      - "תגביר את הווליום"
+      - "תכוון שעון לשמונה"
+      - "כמה סוללה יש לי"
+
+  - id: volume.adjust
+    kind: action
+    name: { he: "הגברה והנמכה" }
+    description: { he: "מגביר או מנמיך את עוצמת המדיה בצעד אחד." }
+    params:
+      direction: { type: enum, list: direction, required: true, ask: { he: "להגביר או להנמיך?" } }
+    run:
+      builtin: volume.adjust
+      args: { direction: "{direction}" }
+    confirm: never
+    say:
+      he: "בוצע."
+    sentences:
+      he:
+        - "{direction} [את] <volume_word>"
+        - "<volume_word> {direction}"
+        - "{direction} [בבקשה]"
+    examples:
+      - text: "תגביר את הווליום"
+        params: { direction: up }
+      - text: "תנמיכי את הקול"
+        params: { direction: down }
+      - "יותר חזק"
+      - "תוריד את העוצמה"
+      - "הגבר ווליום"
+      - "יותר בשקט"
+      - "תעלה את הקול"
+      - "הנמך את העוצמה"
+      - "ווליום יותר חזק"
+      - "תורידו את הווליום"
+    negatives:
+      - "תעביר את הווליום לחמישים"
+      - "תוריד את החלב מהרשימה"
+      - "תדליק את הפנס"
+
+  - id: battery.status
+    kind: query
+    name: { he: "מצב הסוללה" }
+    description: { he: "אומר כמה סוללה נשארה והאם המכשיר בטעינה." }
+    params: {}
+    returns:
+      percent: { type: integer }
+      charging: { type: boolean }
+    run:
+      builtin: battery.status
+    say:
+      he: "הסוללה ב-{result.percent}%."
+    sentences:
+      he:
+        - "כמה <battery_word> (יש|נשאר|נשארה|נשארו) [לי|לטלפון]"
+        - "(מה|איך) (מצב|אחוז|אחוזי) [ה](סוללה|בטריה)"
+        - "כמה אחוז (סוללה|בטריה) [יש|נשאר] [לי]"
+        - "<battery_word> [של הטלפון]"
+    examples:
+      - "כמה סוללה יש לי"
+      - "מה מצב הסוללה"
+      - "כמה בטריה נשארה"
+      - "כמה אחוז סוללה יש"
+      - "מה אחוז הסוללה"
+      - "הסוללה"
+      - "כמה סוללה נשאר לטלפון"
+      - "איך מצב הבטריה"
+      - "כמה אחוז בטריה נשאר לי"
+      - "מה אחוזי הסוללה"
+    negatives:
+      - "תפתח הגדרות סוללה"
+      - "תדליק חיסכון בסוללה"
+      - "כמה זה 20 אחוז מ-80"
+
+  - id: settings.open
+    kind: action
+    name: { he: "הגדרות" }
+    description: { he: "פותח לוח הגדרות (וויפי, בלוטות', מיקום…). אנדרואיד לא מאפשר להדליק וויפי או בלוטות' ישירות, ולכן נפתח הלוח." }
+    params:
+      setting: { type: enum, list: setting, required: true, ask: { he: "איזו הגדרה לפתוח?" } }
+    run:
+      builtin: settings.open
+      args: { panel: "{setting}" }
+    confirm: never
+    say:
+      he: "פתחתי את ההגדרות."
+    sentences:
+      he:
+        - "~open [את] [ה]הגדרות [של] [ה]{setting}"
+        - "הגדרות [ה]{setting}"
+        - "~turn_on [את] [ה]{setting}"
+        - "~turn_off [את] [ה]{setting}"
+    examples:
+      - text: "תדליק את הוויפי"
+        params: { setting: wifi }
+      - text: "תפתח הגדרות בלוטות׳"
+        params: { setting: bluetooth }
+      - text: "תכבה את המיקום"
+        params: { setting: location }
+      - "תפתחי את ההגדרות של הוויפי"
+      - "הגדרות מסך"
+      - "תדליק בלוטוס"
+      - "תכבי את הוויפי"
+      - "תפתח הגדרות התראות"
+      - "תפעיל חיסכון בסוללה"
+      - "תפתחו את ההגדרות של האינטרנט"
+    negatives:
+      - "תדליק את הפנס"
+      - "כמה סוללה יש לי"
+      - "תפתח את וואטסאפ"
+
+  - id: media.control
+    kind: action
+    name: { he: "שליטה במדיה" }
+    description: { he: "נגינה, עצירה, הבא והקודם בנגן שפועל." }
+    params:
+      command: { type: enum, list: media_command, required: true }
+    run:
+      builtin: media.control
+      args: { command: "{command}" }
+    confirm: never
+    say:
+      he: "בוצע."
+    sentences:
+      he:
+        - "{command} [את] <media_word>"
+        - "<media_word> {command}"
+        - "{command}"
+    examples:
+      - text: "השיר הבא"
+        params: { command: next }
+      - text: "תעצור את המוזיקה"
+        params: { command: pause }
+      - "תמשיך לנגן"
+      - "דלג"
+      - "שיר קודם"
+      - "תשהה את השיר"
+      - "תנגני מוזיקה"
+      - "תפסיק את המוזיקה"
+      - "הבא"
+      - "תדלגי על השיר"
+    negatives:
+      - "תעצור את הטיימר"
+      - "תנגן את השיר האחרון של עומר אדם"
+      - "תוסיף שיר לרשימה"

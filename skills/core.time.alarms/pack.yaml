@@ -1,0 +1,151 @@
+format: ozer-pack/1
+id: core.time.alarms
+version: 0.1.0
+engine: ">=0.1.0"
+name: { he: "שעונים מעוררים וטיימרים", en: "Alarms & timers" }
+description: { he: "כיוון שעון מעורר וטיימר באפליקציית השעון, ומעבר לרשימת השעונים." }
+category: time/alarms
+tags: [alarm, timer]
+author: ozer-sheli
+homepage: https://github.com/efrul/ozer-sheli
+permissions: [com.android.alarm.permission.SET_ALARM]
+
+lexicon:
+  he:
+    rules:
+      alarm_word: "(שעון [מעורר]|השכמה|אזעקה)"
+      timer_word: "(טיימר|שעון עצר|סטופר)"
+
+tools:
+  - id: alarm.set
+    kind: action
+    name: { he: "כיוון שעון מעורר" }
+    description: { he: "מכוון שעון מעורר לשעה מסוימת, אופציונלית עם תווית." }
+    tags: [wake]
+    params:
+      time:
+        type: time
+        required: true
+        prefer: morning
+        ask: { he: "לאיזו שעה?" }
+        suggest: ["06:30", "07:00", "08:00"]
+      label: { type: text, required: false, default: "" }
+    run:
+      intent:
+        action: android.intent.action.SET_ALARM
+        extras:
+          android.intent.extra.alarm.HOUR: { int: "{time.hour}" }
+          android.intent.extra.alarm.MINUTES: { int: "{time.minute}" }
+          android.intent.extra.alarm.MESSAGE: "{label}"
+          android.intent.extra.alarm.SKIP_UI: { bool: "true" }
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "כיוונתי שעון מעורר ל-{time}"
+      he.variants: ["השעון מכוון ל-{time}"]
+      he.fail: "לא הצלחתי לכוון שעון. אולי אין אפליקציית שעון?"
+    sentences:
+      he:
+        - "~set [לי|לנו] <alarm_word> [ל|ב]{time}"
+        - "~set [לי|לנו] <alarm_word> [ל|ב]{time} [עם] [ה]כותרת {label}"
+        - "~wake [אותי|אותנו] [מחר] [ב]{time}"
+        - "<alarm_word> [ל|ב]{time}"
+        - "<alarm_word> [מחר] [ב]{time}"
+    examples:
+      - text: "תעיר אותי בשש וחצי"
+        params: { time: "06:30" }
+      - text: "תכווני שעון מעורר לרבע לשבע"
+        params: { time: "06:45" }
+      - text: "תעיר אותי מחר בשבע"
+        now: "2026-12-16T22:00"
+        params: { time: "07:00" }
+      - "תכוון שעון לשמונה"
+      - "שעון מעורר לחמש וחצי"
+      - "תקבע לי השכמה בשש"
+      - "תעירי אותנו בשבע ורבע"
+      - "תכוון לי שעון מעורר ל-6:40"
+      - "בבקשה תעיר אותי בעשרים לשבע"
+      - "תכוונו שעון מעורר לתשע"
+      - "השכמה מחר בחמש"
+    negatives:
+      - "תכוון טיימר לעשר דקות"
+      - "תזכיר לי מחר בשבע להתקשר לאמא"
+      - "מה השעה"
+      - "תראה לי את השעונים"
+
+  - id: timer.set
+    kind: action
+    name: { he: "טיימר" }
+    description: { he: "מפעיל טיימר לפרק זמן (דקות, שניות, שעות)." }
+    params:
+      duration: { type: duration, required: true, ask: { he: "לכמה זמן?" }, suggest: ["5 דקות", "10 דקות", "חצי שעה"] }
+      label: { type: text, required: false, default: "" }
+    run:
+      intent:
+        action: android.intent.action.SET_TIMER
+        extras:
+          android.intent.extra.alarm.LENGTH: { int: "{duration}" }
+          android.intent.extra.alarm.MESSAGE: "{label}"
+          android.intent.extra.alarm.SKIP_UI: { bool: "true" }
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "הפעלתי טיימר ל-{duration.human}"
+      he.fail: "לא הצלחתי להפעיל טיימר."
+    sentences:
+      he:
+        - "~set [לי|לנו] <timer_word> [ל|של]{duration}"
+        - "~start [לי|לנו] <timer_word> [ל|של]{duration}"
+        - "<timer_word> [ל|של]{duration}"
+        - "~count [לי] {duration}"
+    examples:
+      - text: "תכוון טיימר לעשר דקות"
+        params: { duration: 600 }
+      - text: "טיימר לחצי שעה"
+        params: { duration: 1800 }
+      - text: "תפעילי טיימר של שלוש דקות"
+        params: { duration: 180 }
+      - "טיימר לרבע שעה"
+      - "תכוון לי טיימר לשעה וחצי"
+      - "תפעיל שעון עצר לחמש דקות"
+      - "טיימר לדקה"
+      - "תספור עשרים שניות"
+      - "תכוונו טיימר של 45 דקות"
+      - "בבקשה טיימר לשתי דקות"
+    negatives:
+      - "תעיר אותי בשש"
+      - "תזכיר לי בעוד עשר דקות להוציא את העוגה"
+      - "כמה זמן נשאר בטיימר"
+
+  - id: alarms.show
+    kind: action
+    name: { he: "השעונים שלי" }
+    description: { he: "פותח את רשימת השעונים המעוררים והטיימרים באפליקציית השעון." }
+    params: {}
+    run:
+      intent:
+        action: android.intent.action.SHOW_ALARMS
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי את השעונים."
+    sentences:
+      he:
+        - "~show [לי] [את] [כל] [ה](שעונים|שעונים המעוררים|השכמות|טיימרים)"
+        - "~open [את] [ה](שעונים|שעונים המעוררים|השעון)"
+        - "(אילו|איזה) (שעונים|השכמות) (מכוונים|יש לי)"
+    examples:
+      - "תראה לי את השעונים"
+      - "תפתח את השעונים המעוררים"
+      - "אילו שעונים מכוונים"
+      - "תראי לי את כל השעונים"
+      - "תפתח את השעון"
+      - "איזה שעונים יש לי"
+      - "תראה לי את הטיימרים"
+      - "אילו השכמות מכוונות"
+      - "תראו לי את השעונים המעוררים"
+      - "תפתחי את השעונים"
+    negatives:
+      - "תכוון שעון לשבע"
+      - "מה השעה"
+      - "תפתח את וייז"

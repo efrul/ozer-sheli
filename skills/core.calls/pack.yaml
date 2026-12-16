@@ -1,0 +1,91 @@
+format: ozer-pack/1
+id: core.calls
+version: 0.1.0
+engine: ">=0.1.0"
+name: { he: "שיחות", en: "Calls" }
+description: { he: "חיוג לאנשי קשר ולמספרים. נפתח מסך החייגן, וההתקשרות עצמה בלחיצה." }
+category: communication/calls
+tags: [calls, needs-contact]
+author: ozer-sheli
+homepage: https://github.com/efrul/ozer-sheli
+permissions: [android.permission.READ_CONTACTS]
+
+tools:
+  - id: phone.call
+    kind: action
+    name: { he: "התקשרות לאיש קשר" }
+    description: { he: "מוצא איש קשר לפי שם או כינוי (אמא, דני) ופותח חיוג אליו." }
+    params:
+      contact: { type: contact, required: true, ask: { he: "למי להתקשר?" } }
+    run:
+      steps:
+        - call: contacts.find
+          args: { query: "{contact.query}" }
+          as: c
+        - call: phone.dial
+          args: { number: "{c.phone}" }
+          if: "c.found"
+    confirm: never
+    say:
+      he: "פתחתי חיוג ל{contact}."
+      he.fail: "לא מצאתי את {contact} באנשי הקשר."
+    sentences:
+      he:
+        - "~call ל{contact}"
+        - "~call אל {contact}"
+        - "~dial ל{contact}"
+        - "(תוציא|תוציאי|הוצא) שיחה ל{contact}"
+        - "(שיחה|צלצול) ל{contact}"
+        - "~call [ל]{contact} [בטלפון|בסלולרי]"
+    examples:
+      - text: "תתקשר לאמא"
+        params: { contact: "אמא" }
+      - text: "תתקשרי לדני כהן"
+        params: { contact: "דני כהן" }
+      - "התקשר לאבא"
+      - "תחייג לסבתא"
+      - "תוציא שיחה לרופא"
+      - "שיחה לעבודה"
+      - "תתקשרו לשירה"
+      - "בבקשה תתקשר ליוסי"
+      - "חייג לאחי"
+      - "אפשר להתקשר לאמא"
+    negatives:
+      - "תתקשר ל-0541234567"
+      - "תשלח הודעה לאמא"
+      - "מי התקשר אליי"
+
+  - id: phone.dial_number
+    kind: action
+    name: { he: "חיוג למספר" }
+    description: { he: "פותח חיוג למספר טלפון שנאמר." }
+    params:
+      number: { type: phone, required: true, ask: { he: "לאיזה מספר?" } }
+    run:
+      builtin: phone.dial
+      args: { number: "{number}" }
+    confirm: never
+    say:
+      he: "פתחתי חיוג ל-{number}."
+    sentences:
+      he:
+        - "~call ל{number}"
+        - "~dial [ל]{number}"
+        - "~dial [את] [ה]מספר {number}"
+        - "~call ל[מספר] {number}"
+    examples:
+      - text: "תתקשר ל-0541234567"
+        params: { number: "0541234567" }
+      - "חייג 03-5551234"
+      - "תחייגי למספר 0521112233"
+      - "תתקשר למספר 054-9876543"
+      - "תחייג את המספר 0501234567"
+      - "התקשר ל-*2700"
+      - "תחייגו ל 0779998877"
+      - "תתקשרי ל-0523456789"
+      - "חייג למספר 08-6543210"
+      - "תחייג 1-800-222-333"
+    negatives:
+      - "תתקשר לאמא"
+      - "תרשום את המספר 0541234567"
+      - "תשלח הודעה ל-0541234567"

@@ -1,0 +1,87 @@
+format: ozer-pack/1
+id: core.calc
+version: 0.1.0
+engine: ">=0.1.0"
+name: { he: "חישובים", en: "Calculations" }
+description: { he: "מחשבון בדיבור: ארבע פעולות, חזקות, שורשים ואחוזים." }
+category: info/calc
+tags: [calc, offline]
+author: ozer-sheli
+homepage: https://github.com/efrul/ozer-sheli
+permissions: []
+
+tools:
+  - id: calc.evaluate
+    kind: query
+    name: { he: "מחשבון" }
+    description: { he: "מחשב ביטוי חשבוני שנאמר במילים או בספרות (ועוד, פחות, כפול, חלקי, בחזקת, שורש)." }
+    params:
+      expression: { type: text, required: true, ask: { he: "מה לחשב?" } }
+    returns:
+      value: { type: number }
+      text: { type: text }
+    run:
+      builtin: calc.evaluate
+      args: { expression: "{expression}" }
+    say:
+      he: "{expression} = {result.text}"
+      he.fail: "לא הצלחתי לחשב את זה."
+    sentences:
+      he:
+        - "כמה (זה|יוצא|יהיה|הם|זה יוצא) {expression}"
+        - "~calculate [לי] [את] {expression}"
+        - "(מה|מהי) [ה]תוצאה של {expression}"
+    examples:
+      - text: "כמה זה 15 כפול 4"
+        params: { expression: "15 כפול 4" }
+      - text: "כמה זה שלוש ועוד ארבע"
+        params: { expression: "שלוש ועוד ארבע" }
+      - "תחשב 120 חלקי 8"
+      - "כמה יוצא 7 כפול 8"
+      - "כמה זה 2 בחזקת 10"
+      - "תחשבי לי 1250 פחות 375"
+      - "מה התוצאה של 45 ועוד 17"
+      - "כמה זה שורש של 144"
+      - "כמה יהיה 3.5 כפול 12"
+      - "תחשב את 99 חלקי 3"
+    negatives:
+      - "כמה זה 15 אחוז מ-240"
+      - "כמה סוללה יש לי"
+      - "כמה זמן נשאר לשבת"
+
+  - id: calc.percent
+    kind: query
+    name: { he: "אחוזים" }
+    description: { he: "מחשב כמה זה X אחוז מ-Y." }
+    params:
+      percent: { type: number, required: true, ask: { he: "כמה אחוזים?" } }
+      of: { type: number, required: true, ask: { he: "מאיזה מספר?" } }
+    returns:
+      value: { type: number }
+    run:
+      builtin: calc.percent
+      args: { percent: "{percent}", of: "{of}" }
+    say:
+      he: "{percent}% מ-{of} זה {result.text}"
+    sentences:
+      he:
+        - "כמה (זה|הם|יוצא) {percent} (אחוז|אחוזים|%) (מ|מתוך ){of}"
+        - "{percent} (אחוז|אחוזים|%) (מ|מתוך ){of}"
+        - "~calculate [לי] {percent} (אחוז|אחוזים|%) (מ|מתוך ){of}"
+    examples:
+      - text: "כמה זה 15 אחוז מ-240"
+        params: { percent: 15, of: 240 }
+      - text: "עשרים אחוז מתוך שמונים"
+        params: { percent: 20, of: 80 }
+      - "כמה זה 17 אחוז מ-1200"
+      - "תחשב 10 אחוזים מ-350"
+      - "כמה הם חמישה אחוז מאלף"
+      - "כמה יוצא 12% מ-500"
+      - "שלושים אחוז מ-90"
+      - "כמה זה חצי אחוז מ-10000"
+      - "תחשבי לי 25 אחוז מתוך 60"
+      - "כמה זה 7.5 אחוז מ-200"
+    negatives:
+      - "כמה זה 15 כפול 4"
+      - "כמה אחוז סוללה יש"
+      - "תעביר את הווליום לחמישים אחוז"

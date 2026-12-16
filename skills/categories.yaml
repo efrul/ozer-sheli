@@ -1,0 +1,28 @@
+# Category tree of tools (docs/skills-system/README.md §3). Flat list; the parent is implied by the "/" prefix.
+# Order here = display order. icon = Material Symbols (Rounded) name.
+format: ozer-categories/1
+categories:
+  - { id: assistant, he: "העוזר", en: "Assistant", icon: assistant }
+  - { id: communication, he: "תקשורת", en: "Communication", icon: forum }
+  - { id: communication/calls, he: "שיחות", en: "Calls", icon: call }
+  - { id: communication/messages, he: "הודעות", en: "Messages", icon: chat }
+  - { id: communication/contacts, he: "אנשי קשר", en: "Contacts", icon: contacts }
+  - { id: navigation, he: "ניווט", en: "Navigation", icon: navigation }
+  - { id: time, he: "זמן", en: "Time", icon: schedule }
+  - { id: time/alarms, he: "שעונים", en: "Alarms & timers", icon: alarm }
+  - { id: time/calendar, he: "יומן ולוח עברי", en: "Calendar & Hebrew dates", icon: calendar_month }
+  - { id: productivity, he: "ארגון", en: "Productivity", icon: task_alt }
+  - { id: productivity/notes, he: "פתקים", en: "Notes", icon: sticky_note_2 }
+  - { id: productivity/reminders, he: "תזכורות", en: "Reminders", icon: notifications }
+  - { id: productivity/lists, he: "רשימות", en: "Lists", icon: checklist }
+  - { id: device, he: "מכשיר", en: "Device", icon: smartphone }
+  - { id: device/settings, he: "הגדרות", en: "Settings", icon: settings }
+  - { id: device/info, he: "מידע מכשיר", en: "Device info", icon: info }
+  - { id: device/apps, he: "אפליקציות", en: "Apps", icon: apps }
+  - { id: media, he: "מדיה", en: "Media", icon: play_circle }
+  - { id: info, he: "מידע", en: "Information", icon: lightbulb }
+  - { id: info/calc, he: "חישובים", en: "Calculations", icon: calculate }
+  - { id: web, he: "רשת", en: "Web", icon: travel_explore }
+  - { id: automation, he: "אוטומציות", en: "Automations", icon: bolt }
+  - { id: automation/triggers, he: "טריגרים", en: "Triggers", icon: sensors }
+  - { id: automation/conditions, he: "תנאים", en: "Conditions", icon: rule }

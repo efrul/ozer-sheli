@@ -1,0 +1,91 @@
+format: ozer-pack/1
+id: core.notes
+version: 0.1.0
+engine: ">=0.1.0"
+name: { he: "פתקים", en: "Notes" }
+description: { he: "רישום פתקים מהירים וחיפוש בפתקים." }
+category: productivity/notes
+tags: [notes, capture]
+author: ozer-sheli
+homepage: https://github.com/efrul/ozer-sheli
+permissions: []
+
+tools:
+  - id: notes.create
+    kind: action
+    name: { he: "פתק חדש" }
+    description: { he: "רושם פתק חדש עם הטקסט שנאמר. לבקשות כמו 'תרשום ש…', 'פתק: …' (בלי זמן; עם זמן זו תזכורת)." }
+    tags: [capture, hands-free]
+    params:
+      text: { type: text, required: true, ask: { he: "מה לרשום?" } }
+    run:
+      builtin: notes.create
+      args: { text: "{text}" }
+    confirm: never
+    say:
+      he: "רשמתי: {text}"
+      he.variants: ["שמרתי פתק: {text}", "נרשם: {text}"]
+      he.fail: "לא הצלחתי לשמור את הפתק."
+    sentences:
+      he:
+        - "~write [לי] [פתק|הערה] [ש]{text}"
+        - "~write [לי] [ב]פתקים [ש]{text}"
+        - "(פתק|פתקית|הערה) [חדש|חדשה] [ש]{text}"
+        - "~create [לי] (פתק|פתקית) [חדש|חדשה] [ש]{text}"
+        - "~save [לי] [ב]פתק [ש]{text}"
+        - "~remember [ש]{text}"
+    examples:
+      - text: "תרשום לי שהקוד של הדלת הוא 4521"
+        params: { text: "הקוד של הדלת הוא 4521" }
+      - text: "פתק חדש: לבדוק מחירים של מקררים"
+        params: { text: "לבדוק מחירים של מקררים" }
+      - "תרשמי פתק שהחניה בקומה מינוס 2"
+      - "פתק לקנות מתנה ליום הולדת של דנה"
+      - "תכתוב לי פתק שצריך להחליף פילטר במזגן"
+      - "תשמור בפתק שמספר הלקוח שלי 778812"
+      - "תזכור שהמפתח הרזרבי אצל השכנים"
+      - "רשום הערה להתקשר לחשמלאי"
+      - "תיצור פתק חדש רעיונות למתנה"
+      - "תרשמו לי שהרופא אמר לשתות יותר מים"
+      - "בבקשה תרשום שהפגישה עברה ליום חמישי"
+    negatives:
+      - "תזכיר לי מחר בשמונה לקנות חלב"
+      - "תוסיף חלב לרשימת קניות"
+      - "חפש בפתקים מתכון"
+      - "תקרא לי את הפתקים"
+
+  - id: notes.search
+    kind: query
+    name: { he: "חיפוש בפתקים" }
+    description: { he: "מחפש פתקים שמכילים מילה או נושא." }
+    params:
+      query: { type: text, required: true, ask: { he: "מה לחפש בפתקים?" } }
+    run:
+      builtin: notes.search
+      args: { query: "{query}" }
+    say:
+      he: "{result.summary|default:לא מצאתי פתקים על זה.}"
+      he.fail: "לא הצלחתי לחפש בפתקים."
+    sentences:
+      he:
+        - "~search [לי] (ב|בתוך ה)פתקים [את|על] {query}"
+        - "~search [לי] [את] {query} [ב]פתקים"
+        - "~find [לי] (פתק|פתקים) (על|של|עם) {query}"
+        - "(מה|איפה) (רשמתי|כתבתי) (על|לגבי) {query}"
+        - "יש לי פתק (על|עם|של) {query}"
+    examples:
+      - text: "חפש בפתקים מתכון"
+        params: { query: "מתכון" }
+      - "תחפש לי בפתקים את הקוד של הדלת"
+      - "תמצא לי פתק על המזגן"
+      - "מה רשמתי על הפגישה עם הבנק"
+      - "איפה כתבתי על מספר הלקוח"
+      - "יש לי פתק על מתנות"
+      - "תחפשי בפתקים חניה"
+      - "תמצאי פתקים עם מחירים"
+      - "חפש את הסיסמה של הוויפי בפתקים"
+      - "מה רשמתי לגבי הרופא"
+    negatives:
+      - "תרשום לי פתק לקנות חלב"
+      - "תחפש בגוגל מתכון לעוגה"
+      - "מה ברשימת הקניות"
