@@ -12,6 +12,7 @@ import io.github.efrul.ozersheli.skills.PackLoader
 import io.github.efrul.ozersheli.skills.PackSource
 import io.github.efrul.ozersheli.skills.ParsedCategories
 import io.github.efrul.ozersheli.skills.SkillRegistry
+import java.nio.file.InvalidPathException
 import java.nio.file.Path
 import kotlin.io.path.exists
 import kotlin.io.path.isDirectory
@@ -23,8 +24,12 @@ import kotlin.io.path.readText
  * ozer-sheli repository (found by walking up to its `settings.gradle.kts`).
  */
 class Workspace(val workingDir: Path, val root: Path?) {
-    /** A path given on the command line: relative to the working directory. */
-    fun path(arg: String): Path = workingDir.resolve(arg).toAbsolutePath().normalize()
+    /** A path given on the command line, relative to the working directory. Throws [UsageException] for a bad one. */
+    fun path(arg: String): Path = try {
+        workingDir.resolve(arg).toAbsolutePath().normalize()
+    } catch (e: InvalidPathException) {
+        throw UsageException("not a valid path: $arg (${e.reason})")
+    }
 
     /** A default location: relative to the repository root, or to the working directory outside the repository. */
     fun defaultPath(relative: String): Path = (root ?: workingDir).resolve(relative).toAbsolutePath().normalize()

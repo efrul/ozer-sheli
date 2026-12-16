@@ -44,6 +44,14 @@ class PartsTest {
     }
 
     @Test
+    fun `paths are relative to the working directory, and a bad one is a usage error`() {
+        val workspace = Workspace(dir, root = null)
+        assertEquals(dir.resolve("skills/core.x"), workspace.path("skills/./core.x"))
+        assertEquals("skills/core.x", workspace.display(workspace.path("skills/core.x")))
+        assertThrows(UsageException::class.java) { workspace.path("bad\u0000path") }
+    }
+
+    @Test
     fun `the global lexicon is read from its files`() {
         val lexicon = LexiconFiles.load(Fixtures.repo(dir).resolve("nlu-data/he"))
         assertEquals(
