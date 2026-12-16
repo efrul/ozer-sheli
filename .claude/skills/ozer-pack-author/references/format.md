@@ -237,7 +237,7 @@ say:
 
 Placeholders: `{param}`, `{param.field}`, `{result.field}` (for builtins that return data, or a step's `as` name).
 Filters: `|url`, `|digits`, `|upper`, `|lower`, `|hm` (08:00), `|date` (16 בדצמבר), `|relative` (מחר ב-08:00,
-ביום שישי), `|hebdate` (ו׳ בטבת), `|default:text`.
+ביום שישי), `|hebdate` (ו׳ בטבת), `|days` (a `weekdays` value as said: "כל יום ראשון", "בימי חול"), `|default:text`.
 
 Write a prefix letter before a placeholder with a maqaf: `ל-{duration}`. In replies the engine keeps the maqaf only
 before digits and non-Hebrew text, as Hebrew is written: "ל-10 דקות", but "לרבע שעה".

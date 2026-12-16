@@ -193,6 +193,11 @@ class TemplateFilters(private val filters: Map<String, TemplateFilter>) {
                 "human" to TemplateFilter { value, _, _ ->
                     Values.toNumber(value)?.let { HebrewText.duration(it.toLong()) } ?: Values.text(value)
                 },
+                "days" to TemplateFilter { value, _, _ ->
+                    (value as? Collection<*>)?.mapNotNull { Values.toNumber(it)?.toInt() }
+                        ?.let { HebrewText.everyDays(it.toSet()) }
+                        ?: Values.text(value)
+                },
                 "default" to TemplateFilter { value, arg, _ -> if (isEmpty(value)) arg.orEmpty() else value },
             ),
         )

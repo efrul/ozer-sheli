@@ -88,6 +88,20 @@ class TemplatesTest {
     }
 
     @Test
+    fun `days says when a weekdays value repeats`() {
+        fun days(vararg numbers: Long) = Template.parse("{d|days}").render(Scope(mapOf("d" to numbers.toList())))
+        assertEquals("כל יום", days(1, 2, 3, 4, 5, 6, 7))
+        assertEquals("בימי חול", days(1, 2, 3, 4, 5))
+        assertEquals("בסופי שבוע", days(6, 7))
+        assertEquals("כל יום ראשון", days(1))
+        assertEquals("כל שבת", days(7))
+        assertEquals("בימי ראשון ושלישי", days(3, 1))
+        assertEquals("בימי שני, רביעי ושבת", days(2, 4, 7))
+        assertEquals("", days())
+        assertEquals("מחר", Template.parse("{d|days}").render(Scope(mapOf("d" to "מחר"))))
+    }
+
+    @Test
     fun `hebdate comes from the Hebrew date formatter`() {
         val filters = TemplateFilters.STANDARD.withHebrewDates { date, withYear ->
             if (withYear) "ז׳ בטבת תשפ״ז" else "ז׳ בטבת ($date)"

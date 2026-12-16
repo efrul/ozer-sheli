@@ -284,6 +284,24 @@ object HebrewText {
 
     fun weekday(date: LocalDate): String = WEEKDAYS[ParamValues.weekdayNumber(date.dayOfWeek) - 1]
 
+    /**
+     * When something repeats on [days] (numbers 1–7, Sunday = 1, as a `weekdays` param holds them): `כל יום`,
+     * `בימי חול` (Sunday to Thursday), `בסופי שבוע`, `כל יום ראשון`, `כל שבת`, `בימי ראשון ושלישי`.
+     */
+    fun everyDays(days: Set<Int>): String {
+        val sorted = days.filter { it in 1..7 }.sorted()
+        val names = sorted.map { WEEKDAYS[it - 1] }
+        return when {
+            sorted.isEmpty() -> ""
+            sorted.size == 7 -> "כל יום"
+            sorted == listOf(1, 2, 3, 4, 5) -> "בימי חול"
+            sorted == listOf(6, 7) -> "בסופי שבוע"
+            sorted == listOf(7) -> "כל שבת"
+            sorted.size == 1 -> "כל יום ${names[0]}"
+            else -> "בימי " + names.dropLast(1).joinToString(", ") + " ו" + names.last()
+        }
+    }
+
     /** `16 בדצמבר`, with the year when it is not [today]'s year. */
     fun date(date: LocalDate, today: LocalDate? = null): String {
         val base = "${date.dayOfMonth} ב${MONTHS[date.monthValue - 1]}"
