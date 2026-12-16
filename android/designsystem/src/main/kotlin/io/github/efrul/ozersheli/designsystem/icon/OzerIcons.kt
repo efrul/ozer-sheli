@@ -1,0 +1,210 @@
+package io.github.efrul.ozersheli.designsystem.icon
+
+import androidx.annotation.DrawableRes
+import io.github.efrul.ozersheli.designsystem.R
+
+/**
+ * Material Symbols Rounded (Apache-2.0) as vector drawables. Directional icons are auto-mirrored in RTL;
+ * clocks, media, search and check marks are not (docs/design/README.md §1).
+ */
+object OzerIcons {
+    @DrawableRes val Add = R.drawable.ic_add
+
+    @DrawableRes val Close = R.drawable.ic_close
+
+    @DrawableRes val Check = R.drawable.ic_check
+
+    @DrawableRes val Mic = R.drawable.ic_mic
+
+    @DrawableRes val MicFilled = R.drawable.ic_mic_fill
+
+    @DrawableRes val MicOff = R.drawable.ic_mic_off
+
+    @DrawableRes val Keyboard = R.drawable.ic_keyboard
+
+    @DrawableRes val Send = R.drawable.ic_send_fill
+
+    @DrawableRes val Stop = R.drawable.ic_stop_fill
+
+    @DrawableRes val Settings = R.drawable.ic_settings
+
+    @DrawableRes val Search = R.drawable.ic_search
+
+    @DrawableRes val Edit = R.drawable.ic_edit
+
+    @DrawableRes val Delete = R.drawable.ic_delete
+
+    @DrawableRes val Undo = R.drawable.ic_undo
+
+    @DrawableRes val Pin = R.drawable.ic_push_pin
+
+    @DrawableRes val PinFilled = R.drawable.ic_push_pin_fill
+
+    @DrawableRes val Palette = R.drawable.ic_palette
+
+    @DrawableRes val Note = R.drawable.ic_sticky_note_2
+
+    @DrawableRes val NoteFilled = R.drawable.ic_sticky_note_2_fill
+
+    @DrawableRes val Checklist = R.drawable.ic_checklist
+
+    @DrawableRes val Notifications = R.drawable.ic_notifications
+
+    @DrawableRes val Alarm = R.drawable.ic_alarm
+
+    @DrawableRes val Schedule = R.drawable.ic_schedule
+
+    @DrawableRes val Today = R.drawable.ic_today
+
+    @DrawableRes val Event = R.drawable.ic_event
+
+    @DrawableRes val Timer = R.drawable.ic_timer
+
+    @DrawableRes val Torch = R.drawable.ic_flashlight_on
+
+    @DrawableRes val Battery = R.drawable.ic_battery_5_bar
+
+    @DrawableRes val Storage = R.drawable.ic_hard_drive
+
+    @DrawableRes val Apps = R.drawable.ic_apps
+
+    @DrawableRes val Call = R.drawable.ic_call
+
+    @DrawableRes val Person = R.drawable.ic_person
+
+    @DrawableRes val Volume = R.drawable.ic_volume_up
+
+    @DrawableRes val Play = R.drawable.ic_play_arrow_fill
+
+    @DrawableRes val Pause = R.drawable.ic_pause_fill
+
+    @DrawableRes val SkipNext = R.drawable.ic_skip_next
+
+    @DrawableRes val Wifi = R.drawable.ic_wifi
+
+    @DrawableRes val Bluetooth = R.drawable.ic_bluetooth
+
+    @DrawableRes val Home = R.drawable.ic_home
+
+    @DrawableRes val Work = R.drawable.ic_work
+
+    @DrawableRes val Navigation = R.drawable.ic_navigation
+
+    @DrawableRes val Back = R.drawable.ic_arrow_back
+
+    @DrawableRes val ChevronStart = R.drawable.ic_chevron_left
+
+    /** "Forward" in reading order: points left in RTL. */
+    @DrawableRes val Forward = R.drawable.ic_chevron_right
+
+    @DrawableRes val ArrowForward = R.drawable.ic_arrow_forward
+
+    @DrawableRes val ExpandMore = R.drawable.ic_expand_more
+
+    @DrawableRes val More = R.drawable.ic_more_vert
+
+    @DrawableRes val Share = R.drawable.ic_share
+
+    @DrawableRes val LightMode = R.drawable.ic_light_mode
+
+    @DrawableRes val DarkMode = R.drawable.ic_dark_mode
+
+    @DrawableRes val Contrast = R.drawable.ic_contrast
+
+    @DrawableRes val Sparkle = R.drawable.ic_auto_awesome
+
+    @DrawableRes val SparkleFilled = R.drawable.ic_auto_awesome_fill
+
+    @DrawableRes val Lightbulb = R.drawable.ic_lightbulb
+
+    @DrawableRes val Help = R.drawable.ic_help
+
+    @DrawableRes val Report = R.drawable.ic_report
+
+    @DrawableRes val Info = R.drawable.ic_info
+
+    @DrawableRes val Done = R.drawable.ic_task_alt
+
+    @DrawableRes val CheckCircle = R.drawable.ic_check_circle_fill
+
+    @DrawableRes val History = R.drawable.ic_history
+
+    @DrawableRes val Cart = R.drawable.ic_shopping_cart
+
+    @DrawableRes val List = R.drawable.ic_format_list_bulleted
+
+    @DrawableRes val PlaylistAdd = R.drawable.ic_playlist_add
+
+    @DrawableRes val Listening = R.drawable.ic_graphic_eq
+
+    @DrawableRes val Snooze = R.drawable.ic_snooze
+
+    @DrawableRes val OpenInNew = R.drawable.ic_open_in_new
+
+    @DrawableRes val Shapes = R.drawable.ic_interests
+
+    @DrawableRes val FontSize = R.drawable.ic_format_size
+
+    @DrawableRes val Voice = R.drawable.ic_record_voice_over
+
+    @DrawableRes val Widgets = R.drawable.ic_widgets
+
+    @DrawableRes val ClearDone = R.drawable.ic_remove_done
+
+    @DrawableRes val Calculate = R.drawable.ic_calculate
+
+    @DrawableRes val Candle = R.drawable.ic_candle
+
+    @DrawableRes val Music = R.drawable.ic_music_note
+
+    @DrawableRes val Translate = R.drawable.ic_translate
+
+    @DrawableRes val CheckBox = R.drawable.ic_check_box_fill
+
+    @DrawableRes val CheckBoxBlank = R.drawable.ic_check_box_outline_blank
+
+    @DrawableRes val Unchecked = R.drawable.ic_radio_button_unchecked
+
+    @DrawableRes val Restart = R.drawable.ic_restart_alt
+
+    @DrawableRes val Update = R.drawable.ic_update
+
+    @DrawableRes val Shield = R.drawable.ic_shield
+
+    @DrawableRes val Label = R.drawable.ic_label
+
+    @DrawableRes val Grid = R.drawable.ic_grid_view
+
+    @DrawableRes val Agenda = R.drawable.ic_view_agenda
+
+    /**
+     * Icon for a name used by result cards and suggestions (`ResultCard.icon`, tool categories).
+     * Unknown names fall back to the assistant sparkle.
+     */
+    @DrawableRes
+    fun byName(name: String?): Int = when (name?.substringBefore('.')) {
+        "note", "notes" -> Note
+        "reminder", "reminders", "alarm" -> Alarm
+        "timer" -> Timer
+        "list", "lists" -> Checklist
+        "torch" -> Torch
+        "battery" -> Battery
+        "storage" -> Storage
+        "volume" -> Volume
+        "media", "music" -> Music
+        "settings" -> Settings
+        "apps", "app" -> Apps
+        "phone", "call" -> Call
+        "contacts", "contact", "person" -> Person
+        "navigate", "navigation" -> Navigation
+        "calc", "calculate", "convert" -> Calculate
+        "hebcal", "zmanim", "date", "calendar" -> Today
+        "search" -> Search
+        "help" -> Help
+        "error", "fail" -> Report
+        "done" -> Done
+        "wifi" -> Wifi
+        "bluetooth" -> Bluetooth
+        else -> Sparkle
+    }
+}
