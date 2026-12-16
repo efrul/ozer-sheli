@@ -334,13 +334,19 @@ class RuleRecognizer @JvmOverloads constructor(
         fun keysOf(text: String): List<String> =
             Tokenizer.tokenize(text).filter { it.type != TokenType.PUNCT }.map { it.key }
 
-        /** Better match first: score, then typed slots, fewer free-text words, more literal words. */
+        /**
+         * Higher score first; at the same score, the more specific reading, as [Specificity.dominates] judges it: fewer
+         * words left to free text, then more anchored words (typed values and template words), then more of them the
+         * template's own ("היום" written in the template before a date slot that reads it).
+         */
         fun compareMatches(a: TemplateMatch, b: TemplateMatch): Int {
             val d = a.score - b.score
             if (d > EPS) return -1
             if (d < -EPS) return 1
-            if (a.typedSlots != b.typedSlots) return b.typedSlots.compareTo(a.typedSlots)
             if (a.freeWords != b.freeWords) return a.freeWords.compareTo(b.freeWords)
+            val anchoredA = a.typedSlots + a.literalWords
+            val anchoredB = b.typedSlots + b.literalWords
+            if (anchoredA != anchoredB) return anchoredB.compareTo(anchoredA)
             return b.literalWords.compareTo(a.literalWords)
         }
 
