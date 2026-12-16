@@ -75,9 +75,14 @@ fun interface EntityResolver {
 
 /** Watches what a run does: for dry runs (`ozer run`), logs and tests. */
 interface InvocationListener {
+    /** A builtin is about to run with [args]. */
     fun onBuiltin(id: String, args: Map<String, Any?>) {}
 
+    /** [toolId] launches [intent]. */
     fun onIntent(toolId: String, intent: ResolvedIntent) {}
+
+    /** [DefaultAssistantEngine] built [plan] for a request, before running, confirming or saving it. */
+    fun onPlan(plan: Plan) {}
 }
 
 /** The result of calling one tool. */

@@ -252,6 +252,7 @@ class DefaultAssistantEngine(
             return ask(tool, missing, retry = false)
         }
         val plan = PlanBuilder.single(interpretation, utterance)
+        options.listener?.onPlan(plan)
         if (!confirmed && tool.effectiveConfirm == ConfirmPolicy.ALWAYS) {
             val summary = texts.interpretation(interpretation, now)
             val token = remember(Action.Run(plan), now)
@@ -304,6 +305,7 @@ class DefaultAssistantEngine(
         now: LocalDateTime,
     ): Response {
         val plan = PlanBuilder.compound(compound, utterance)
+        options.listener?.onPlan(plan)
         val incomplete = PlanValidator(registry, options.filters).validate(plan).isNotEmpty()
         if (incomplete) return Response.NotUnderstood(Texts.PARTS_MISSING)
         if (compound.kind == CompoundKind.AUTOMATION) {

@@ -112,8 +112,16 @@ class EngineTest {
 
     @Test
     fun `a confident request runs and says what was done`() = runTest {
-        val response = engine().handle(request("תרשום פתק לקנות חלב"))
+        val plans = mutableListOf<Plan>()
+        val listener = object : InvocationListener {
+            override fun onPlan(plan: Plan) {
+                plans += plan
+            }
+        }
+        val response = engine(EngineOptions(listener = listener)).handle(request("תרשום פתק לקנות חלב"))
         val done = assertInstanceOf(Response.Done::class.java, response)
+        assertEquals(listOf("notes.create"), plans.single().steps.map { it.call })
+        assertEquals("תרשום פתק לקנות חלב", plans.single().source?.utterance)
         assertEquals("רשמתי: לקנות חלב", done.say)
         assertEquals(mapOf("text" to "לקנות חלב"), notes.calls.single())
         assertEquals("פתק חדש", done.card?.title)
