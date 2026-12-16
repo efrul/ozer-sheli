@@ -43,7 +43,7 @@
 {"id": "dev-0005", "text": "אפשר לסגור את הפלאש?", "tool": "torch.set", "params": {"state": "off"}, "tags": ["indirect", "infinitive", "english-mix"]}
 {"id": "dev-0006", "text": "תדליקו פנס בבקשה", "tool": "torch.set", "params": {"state": "on"}, "tags": ["plural", "polite"]}
 {"id": "dev-0007", "text": "תשים ווליום על 50", "tool": "volume.set", "params": {"level": 50}, "tags": ["masc", "digits", "english-mix"]}
-{"id": "dev-0008", "text": "תעשה מיוט", "tool": "volume.set", "params": {"level": 0}, "tags": ["masc", "short", "english-mix", "slang"]}
+{"id": "dev-0008", "text": "תעשה מיוט", "tool": "volume.mute", "tags": ["masc", "short", "english-mix", "slang"]}
 {"id": "dev-0009", "text": "תורידי את הווליום לעשרים", "tool": "volume.set", "params": {"level": 20}, "tags": ["fem", "words-num", "english-mix"]}
 {"id": "dev-0010", "text": "עוצמת שמע מקסימום", "tool": "volume.set", "params": {"level": 100}, "tags": ["short"]}
 {"id": "dev-0011", "text": "אני רוצה שהווליום יהיה על 70 אחוז", "tool": "volume.set", "params": {"level": 70}, "tags": ["indirect", "first-person", "digits", "english-mix"]}
