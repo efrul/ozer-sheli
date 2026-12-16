@@ -1,0 +1,92 @@
+# יכולות מובנות (builtins)
+
+> קטלוג. עודכן: 2026-12-16
+> קשור: [פורמט החבילה](pack-format.md#53-ביצוע-run) · [Intents](android-intents.md) · [פלטפורמה](../platform/assistant.md)
+
+Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילות מפעילות אותה לפי מזהה. יש שני סוגים:
+- **טהורים** (`core/builtins`): בלי Android. נבדקים ב-JVM, ורצים גם ב-`ozer` בשורת הפקודה.
+- **פלטפורמה** (`android/app/.../executors`): משתמשים ב-API של Android או במסד הנתונים שלנו.
+
+כל builtin מצהיר על פרמטרים, ערכי החזרה, הרשאות ויכולת undo. החבילה חייבת להצהיר על ההרשאות ב-`permissions`.
+
+## חישוב, סינון והתאמה (טהורים)
+
+| מזהה | פרמטרים | מחזיר | גרסה |
+|---|---|---|---|
+| `calc.evaluate` | `expression` (עם מילים: ועוד, פחות, כפול, חלקי, בחזקת, שורש, אחוז) | `value`, `text` | 0.1 |
+| `calc.percent` | `percent`, `of` | `value` | 0.1 |
+| `convert.unit` | `value`, `from`, `to` (אורך, משקל, נפח כולל כוס/כף/כפית, טמפרטורה, זמן) | `value`, `text` | 0.2 |
+| `text.match` | `query`, `items[]`, `limit` (התאמה עמומה בעברית) | `matches[]` | 0.1 |
+| `list.filter` | `items[]`, `where` (ביטוי) | `items[]` | 0.2 |
+| `date.diff` | `from`, `to` | `days`, `text` ("עוד 12 ימים") | 0.1 |
+| `date.add` | `date`, `duration` | `date` | 0.1 |
+
+## לוח עברי וזמנים (טהורים, KosherJava)
+
+| מזהה | פרמטרים | מחזיר | גרסה |
+|---|---|---|---|
+| `hebcal.today` | – | `hebrew` ("ו׳ בטבת תשפ״ז"), `parsha`, `holiday`, `omer`, `dafYomi` | 0.1 |
+| `hebcal.convert` | `date` או `hebrewDate` | התאריך בלוח השני | 0.1 |
+| `hebcal.next` | `event` (חג, ראש חודש, שבת) | `date`, `daysLeft` | 0.2 |
+| `zmanim.get` | `which` (הדלקת נרות, צאת שבת, זריחה, שקיעה…), `date`, `place` | `time` | 0.2 |
+
+ברירת המחדל לזמנים: המיקום השמור האחרון, או עיר שנבחרה בהגדרות. זה עובד בלי רשת. ברירת המחדל לחגים היא לוח ארץ ישראל (`setInIsrael`).
+
+## נתונים של העוזר (פלטפורמה, Room)
+
+| מזהה | גרסה |
+|---|---|
+| `notes.create`, `notes.append`, `notes.search`, `notes.open`, `notes.delete` | 0.1 |
+| `reminders.create`, `reminders.list`, `reminders.complete`, `reminders.snooze`, `reminder.notify` | 0.1 |
+| `lists.add`, `lists.remove`, `lists.show`, `lists.create`, `lists.clear_done` | 0.1 |
+| `history.last`, `assistant.undo`, `assistant.help` | 0.1 |
+| `automations.create`, `automations.enable`, `automations.list` | 0.4 |
+
+## מכשיר (פלטפורמה)
+
+| מזהה | API | מגבלות | גרסה |
+|---|---|---|---|
+| `torch.set` | `CameraManager.setTorchMode` | נכשל אם המצלמה בשימוש | 0.1 |
+| `volume.set` / `volume.adjust` | `AudioManager` | אנדרואיד 17: לא ברקע בלי שירות חזית | 0.1 |
+| `ringer.set` / `dnd.set` | `AudioManager.setRingerMode`, `AutomaticZenRule` | דורש גישת "נא לא להפריע" | 0.2 |
+| `brightness.set` | `Settings.System` | דורש `WRITE_SETTINGS` | 0.2 |
+| `settings.open` | `Settings.Panel.*`, `ACTION_*_SETTINGS` | וויפי, NFC ובלוטות' נפתחים כלוח בלבד (מגבלה של אנדרואיד 10+) | 0.1 |
+| `battery.status` | `BatteryManager` | – | 0.1 |
+| `storage.status` | `StorageStatsManager` | – | 0.1 |
+| `apps.open` | `PackageManager.getLaunchIntentForPackage` | – | 0.1 |
+| `apps.find` | אינדקס האפליקציות | – | 0.1 |
+| `media.control` | `AudioManager.dispatchMediaKeyEvent` | נגינה, עצירה, הבא, הקודם | 0.1 |
+| `screen.context` | `AssistStructure` מהחלון | רק כשהמשתמש אישר "שימוש בטקסט שעל המסך" | 0.3 |
+
+## תקשורת (פלטפורמה)
+
+| מזהה | API | הרשאה | גרסה |
+|---|---|---|---|
+| `contacts.find` | `ContactsContract`, עם התאמה עמומה וכינויים ("אמא") | `READ_CONTACTS` | 0.1 |
+| `phone.dial` | `ACTION_DIAL` (בלי הרשאה) או `ACTION_CALL` | `CALL_PHONE` לחיוג ישיר | 0.1 |
+| `sms.send` | `SmsManager` | `SEND_SMS` (מוענקת אוטומטית לעוזר הדיפולטי) | 0.3 |
+| `calllog.last` | `CallLog` | `READ_CALL_LOG` (מוענקת אוטומטית לעוזר הדיפולטי) | 0.3 |
+| `calendar.events` | `CalendarContract` | `READ_CALENDAR` | 0.3 |
+
+## טריגרים ותנאים (פלטפורמה)
+
+ראו [platform/automation.md](../platform/automation.md) לפירוט של כל מנגנון.
+
+| מזהה | מנגנון | גרסה |
+|---|---|---|
+| `trigger.time.at` | `AlarmManager.setExactAndAllowWhileIdle` | 0.4 |
+| `trigger.location.arrive` / `leave` | `LocationManager.addProximityAlert` (בלי Google Play) | 0.4 |
+| `trigger.battery.below` / `trigger.charging` | Receiver דינמי בשירות המנוע | 0.4 |
+| `trigger.bluetooth.connected` | `ACTION_ACL_CONNECTED` | 0.4 |
+| `trigger.wifi.connected` | `NetworkCallback` + מיקום | 0.4 |
+| `trigger.zmanim` | `AlarmManager` לפי זמני KosherJava | 0.4 |
+| `trigger.notification` | `NotificationListenerService` (הגדרה מוגבלת) | 0.6 |
+| `trigger.sms.received` | `SMS_RECEIVED` | 0.6 |
+| `condition.time.between`, `condition.weekday`, `condition.battery.below`, `condition.charging`, `condition.wifi.connected`, `condition.is_shabbat` | בדיקה ישירה | 0.4 |
+
+## כללים להוספת builtin
+
+1. רק כשאין דרך לעשות זאת ב-`intent` או ב-`steps`.
+2. מזהה בפורמט `תחום.פעולה`, פרמטרים וערכי החזרה מתועדים כאן, והרשאות מוצהרות ב-`BuiltinSpec`.
+3. בדיקת יחידה (טהור), או בדיקת Robolectric (פלטפורמה).
+4. עדכון הטבלה כאן ושורה ב-`CHANGELOG.md`.
