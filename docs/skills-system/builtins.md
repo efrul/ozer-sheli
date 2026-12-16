@@ -27,8 +27,8 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 |---|---|---|---|
 | `hebcal.today` | – | `hebrew` ("ו׳ בטבת תשפ״ז"), `parsha`, `holiday`, `omer`, `dafYomi` | 0.1 |
 | `hebcal.convert` | `date` | `hebrew` | 0.1 |
-| `hebcal.next` | `event` (חג, ראש חודש, שבת) | `date`, `daysLeft` | 0.2 |
-| `zmanim.get` | `which` (`candle_lighting`, `havdalah`, `sunrise`, `sunset`, `tzeit`, `chatzot`), `date` (רשות) | `time`, `label` | 0.1 |
+| `hebcal.next` | `event` (שבת, ראש חודש, חג לפי מזהה או שם; בלי: החג הקרוב) | `date`, `daysLeft`, `text`, `name`, `hebrew` | 0.1 |
+| `zmanim.get` | `which` (`candle_lighting`, `havdalah`, `sunrise`, `sunset`, `tzeit`, `chatzot`), `date` (רשות), `city` (רשות) | `time`, `label`, `date`, `city` | 0.1 |
 
 ברירת המחדל לזמנים: המיקום השמור האחרון, או עיר שנבחרה בהגדרות, ובלי אף אחד מהם ירושלים. זה עובד בלי רשת. ברירת המחדל לחגים היא לוח ארץ ישראל (`setInIsrael`).
 
@@ -38,6 +38,10 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 |---|---|
 | `notes.create`, `notes.append`, `notes.search`, `notes.open`, `notes.delete` | 0.1 |
 | `reminders.create`, `reminders.list`, `reminders.complete`, `reminders.snooze`, `reminder.notify` | 0.1 |
+
+`reminders.complete` ו-`reminders.snooze` מקבלים `id` או `text` (חלק מהתזכורת). בלי אף אחד מהם הם פועלים על התזכורת
+הקרובה. תזכורת חוזרת שמסמנים עוברת לפעם הבאה שלה.
+
 | `lists.add`, `lists.remove`, `lists.show`, `lists.create`, `lists.clear_done` | 0.1 |
 | `history.last`, `assistant.undo`, `assistant.help` | 0.1 |
 | `automations.create`, `automations.enable`, `automations.list` | 0.4 |
@@ -90,8 +94,8 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
   ועוד builtins הפלטפורמה של 0.1 עם ההרשאות שלהם. builtins שעוד לא מומשו (כמו `list.filter` ו-`sms.send`) לא בקטלוג,
   ולכן חבילה שקוראת להם נכשלת בבדיקה.
 - `text.match` מחזיר גם `best` ו-`found`. `date.diff` מחשב מהיום כשאין `from`. `date.add` מחזיר גם `datetime` כשיש שעה.
-- `hebcal.next` כבר ממומש: `event` הוא `shabbat`, `rosh_chodesh`, `holiday` (החג הקרוב מכל סוג), או חג לפי מזהה או שם
-  ("פסח", "ל״ג בעומר"). הוא מחזיר גם `text` ("עוד 12 ימים"), `name` ו-`hebrew`. היום נחשב: בחנוכה, החנוכה הבא הוא היום.
+- `hebcal.next`: `event` הוא `shabbat`, `rosh_chodesh`, `holiday` (החג הקרוב מכל סוג), או חג לפי מזהה או שם ("פסח",
+  "ל״ג בעומר"). הרשימה `event` בחבילה `core.hebcal` משתמשת באותם מזהים. הוא מחזיר גם `text` ("עוד 12 ימים"), `name` ו-`hebrew`. היום נחשב: בחנוכה, החנוכה הבא הוא היום.
 - `zmanim.get` מקבל גם `city` (עיר בישראל או קהילה בחו"ל, בשם עברי או במזהה) ומחזיר גם `date` ו-`city`. בלי `date`,
   הדלקת נרות וצאת שבת הן של השבת או החג הקרובים. זריחה ושקיעה בגובה פני הים, כמו בלוחות בישראל. הדלקת נרות: 40 דקות
   לפני השקיעה בירושלים, 30 בחיפה, 18 בשאר המקומות. צאת שבת וצאת הכוכבים: 8.5° מתחת לאופק. הזמנים מעוגלים לצד

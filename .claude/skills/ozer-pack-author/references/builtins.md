@@ -16,7 +16,7 @@ dry-run stubs.
 | `text.match` | `query`, `items[]`, `limit`: fuzzy Hebrew matching | `matches[]` | 0.1 |
 | `date.diff` | `from`, `to` | `days`, `text` ("עוד 12 ימים") | 0.1 |
 | `date.add` | `date`, `duration` | `date` | 0.1 |
-| `convert.unit` | `value`, `from`, `to` | `value`, `text` | 0.2 |
+| `convert.unit` | `value`, `from`, `to`: length, weight, volume (cups and spoons too), temperature, time | `value`, `text` | 0.1 |
 | `list.filter` | `items[]`, `where` | `items[]` | 0.2 |
 
 ## Hebrew calendar and zmanim (pure, KosherJava)
@@ -25,8 +25,8 @@ dry-run stubs.
 |---|---|---|---|
 | `hebcal.today` | – | `hebrew` ("ו׳ בטבת תשפ״ז"), `parsha`, `holiday`, `omer`, `dafYomi` | 0.1 |
 | `hebcal.convert` | `date` | `hebrew` | 0.1 |
-| `zmanim.get` | `which` (`candle_lighting`, `havdalah`, `sunrise`, `sunset`, `tzeit`, `chatzot`), `date` (optional) | `time`, `label` | 0.1 |
-| `hebcal.next` | `event` (holiday, rosh chodesh, shabbat) | `date`, `daysLeft` | 0.2 |
+| `zmanim.get` | `which` (`candle_lighting`, `havdalah`, `sunrise`, `sunset`, `tzeit`, `chatzot`), `date` (optional), `city` (optional: Israeli city or community abroad, Hebrew name or id) | `time`, `label`, `date`, `city` | 0.1 |
+| `hebcal.next` | `event`: `shabbat`, `rosh_chodesh`, `holiday` (the next one of any kind, the default) or a holiday id or name (`pesach`, "ל״ג בעומר") | `date`, `daysLeft`, `text` ("עוד 12 ימים"), `name`, `hebrew` | 0.1 |
 
 Times use the saved location or the city chosen in settings (Jerusalem when none), and the Land of Israel calendar.
 
@@ -38,6 +38,7 @@ Times use the saved location or the city chosen in settings (Jerusalem when none
 | `notes.search` | `query` | `items[]`, `summary` | – | 0.1 |
 | `reminders.create` | `text`, `when` (datetime) | `id` | yes | 0.1 |
 | `reminders.list` | – | `items[]`, `summary` | – | 0.1 |
+| `reminders.complete` | `id` or `text` (part of the reminder); neither: the next one due | `id`, `text` | yes | 0.1 |
 | `lists.add` | `list` (default "קניות"), `items` ("חלב, לחם וביצים" is split into items) | `added[]` | yes | 0.1 |
 | `lists.remove` | `list`, `item` | `removed` | yes | 0.1 |
 | `lists.show` | `list` | `items[]`, `summary` | – | 0.1 |

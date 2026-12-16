@@ -29,6 +29,45 @@ lists:
       he: [צאת הכוכבים, צאת כוכבים, חשכה]
     - id: chatzot
       he: [חצות, חצות היום]
+  event:
+    - id: shabbat
+      he: [שבת, השבת הבאה, שבת הבאה, השבת הקרובה, שבת הקרובה]
+    - id: rosh_chodesh
+      he: [ראש חודש, ר״ח, ראש החודש]
+    - id: holiday
+      he: [חג, החג הבא, חג הבא, החג הקרוב, חג הקרוב, חגים]
+    - id: rosh_hashana
+      he: [ראש השנה, ראש השנה הבא]
+    - id: yom_kippur
+      he: [יום כיפור, יום הכיפורים, כיפור]
+    - id: sukkot
+      he: [סוכות, חג הסוכות]
+    - id: simchat_torah
+      he: [שמחת תורה]
+    - id: chanukah
+      he: [חנוכה, חג החנוכה]
+    - id: tu_bishvat
+      he: [ט״ו בשבט, טו בשבט]
+    - id: purim
+      he: [פורים]
+    - id: pesach
+      he: [פסח, חג הפסח]
+    - id: yom_hashoah
+      he: [יום השואה]
+    - id: yom_hazikaron
+      he: [יום הזיכרון, יום הזכרון]
+    - id: yom_haatzmaut
+      he: [יום העצמאות]
+    - id: lag_baomer
+      he: [ל״ג בעומר, לג בעומר]
+    - id: yom_yerushalayim
+      he: [יום ירושלים]
+    - id: shavuot
+      he: [שבועות, חג השבועות]
+    - id: tisha_beav
+      he: [תשעה באב, ט׳ באב]
+    - id: tu_beav
+      he: [ט״ו באב, טו באב]
 
 tools:
   - id: hebcal.today
@@ -184,3 +223,58 @@ tools:
       - "מה הפרשה השבוע"
       - "מה התאריך העברי"
       - "תזכיר לי לפני כניסת שבת לכבות את המזגן"
+
+  - id: hebcal.next
+    kind: query
+    name: { he: "מתי החג הבא" }
+    description: { he: "כמה זמן נשאר לשבת, לראש חודש או לחג (פסח, חנוכה, יום העצמאות…), ובאיזה תאריך עברי." }
+    tags: [shabbat, holidays]
+    params:
+      event: { type: enum, list: event, required: false, default: holiday }
+    returns:
+      date: { type: date }
+      daysLeft: { type: integer }
+      text: { type: text }
+      name: { type: text }
+      hebrew: { type: text }
+    run:
+      builtin: hebcal.next
+      args: { event: "{event}" }
+    say:
+      he: "{result.name}: {result.text} ({result.hebrew})."
+      he.fail: "לא מצאתי מתי זה."
+    sentences:
+      he:
+        - "כמה (זמן|ימים|שבועות) (נשאר|נשארו|יש|עוד) (ל|עד ){event}"
+        - "עוד כמה (זמן|ימים|שבועות) (ל|עד ){event}"
+        - "(מתי|באיזה תאריך|באיזה יום) [יוצא|יוצאת|חל|חלה|יהיה|תהיה|זה] {event} [השנה|הבא|הבאה|הקרוב|הקרובה]"
+        - "(מה|איזה) (החג הבא|חג הבא|החג הקרוב|חג הקרוב)"
+    examples:
+      - text: "כמה זמן נשאר לשבת"
+        params: { event: shabbat }
+      - text: "מתי פסח"
+        params: { event: pesach }
+      - text: "מתי חנוכה השנה"
+        params: { event: chanukah }
+      - text: "עוד כמה ימים לפורים"
+        params: { event: purim }
+      - text: "מתי ראש חודש"
+        params: { event: rosh_chodesh }
+      - text: "באיזה יום יוצא יום העצמאות"
+        params: { event: yom_haatzmaut }
+      - text: "כמה ימים נשארו עד ראש השנה"
+        params: { event: rosh_hashana }
+      - text: "מתי יום כיפור"
+        params: { event: yom_kippur }
+      - text: "מתי החג הבא"
+        params: { event: holiday }
+      - text: "מתי ל״ג בעומר"
+        params: { event: lag_baomer }
+      - "מה החג הבא"
+      - text: "כמה שבועות נשארו לפסח"
+        params: { event: pesach }
+    negatives:
+      - "מתי נכנסת שבת"
+      - "מה הפרשה השבוע"
+      - "איזה תאריך עברי היום"
+      - "כמה זמן נשאר לטיימר"

@@ -8,3 +8,4 @@
 
 - `phone.call`: התקשרות לאיש קשר.
 - `phone.dial_number`: חיוג למספר.
+- `calls.log`: יומן שיחות.

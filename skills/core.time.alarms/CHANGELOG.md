@@ -9,3 +9,4 @@
 - `alarm.set`: כיוון שעון מעורר.
 - `timer.set`: טיימר.
 - `alarms.show`: השעונים שלי.
+- `timers.show`: הטיימרים.

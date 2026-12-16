@@ -8,3 +8,4 @@
 
 - `reminders.create`: תזכורת חדשה.
 - `reminders.list`: התזכורות שלי.
+- `reminders.cancel`: ביטול תזכורת.
