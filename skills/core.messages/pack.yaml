@@ -14,7 +14,7 @@ lexicon:
   he:
     rules:
       whatsapp: "(וואטסאפ|ווטסאפ|וואצאפ|ווצאפ|whatsapp)"
-      sms_word: "(הודעה|הודעת סמס|סמס|אס אם אס|מסרון|sms)"
+      sms_word: "(הודעה|הודעת סמס|סמס|אסמס|אס אם אס|מסרון|sms)"
 
 tools:
   - id: sms.compose
@@ -42,6 +42,7 @@ tools:
         - "~send <sms_word> ל{contact} [ש]{text}"
         - "~write ל{contact} [<sms_word>] [ש]{text}"
         - "<sms_word> ל{contact} [ש]{text}"
+        - "~write <sms_word> ל{contact} [ש]{text}"
     examples:
       - text: "תשלח לאמא הודעה שאני בדרך"
         params: { contact: "אמא", text: "אני בדרך" }
@@ -55,6 +56,8 @@ tools:
       - "תכתבי לדנה הודעה שהכל בסדר"
       - "תשלח מסרון לבוס שאני חולה היום"
       - "הודעת סמס לרון שאני כבר יוצא"
+      - text: "תכתבי סמס לרונית שאני כבר יוצאת"
+        params: { contact: "רונית", text: "אני כבר יוצאת" }
     negatives:
       - "תשלח לאמא בוואטסאפ שאני בדרך"
       - "תתקשר לאמא"
@@ -84,10 +87,11 @@ tools:
     sentences:
       he:
         - "~send ל{contact} [הודעה] (ב|דרך|ב-) <whatsapp> [ש]{text}"
-        - "~send [הודעה] (ב|דרך) <whatsapp> ל{contact} [ש]{text}"
+        - "~send [הודעה|הודעת] [ב|דרך] <whatsapp> ל{contact} [ש]{text}"
         - "~send <whatsapp> ל{contact} [ש]{text}"
         - "<whatsapp> ל{contact} [ש]{text}"
         - "~write ל{contact} (ב|דרך) <whatsapp> [ש]{text}"
+        - "~tell ל{contact} (ב|דרך) <whatsapp> [ש]{text}"
     examples:
       - text: "תשלח לאמא בוואטסאפ שאני בדרך"
         params: { contact: "אמא", text: "אני בדרך" }
@@ -101,6 +105,8 @@ tools:
       - "תשלח הודעה בוואטסאפ לבוס שאני חולה"
       - "ווטסאפ לרון שאני יוצא"
       - "תכתבי לדנה דרך וואטסאפ שהכל בסדר"
+      - text: "תגידי לנועה בווטסאפ שהגעתי"
+        params: { contact: "נועה", text: "הגעתי" }
     negatives:
       - "תשלח לאמא הודעה שאני בדרך"
       - "תפתח את וואטסאפ"
