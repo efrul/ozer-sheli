@@ -1,0 +1,18 @@
+# החלטות ארכיטקטורה (ADR)
+
+כל החלטה משמעותית נכתבת כאן. איך ומתי: [ADR-0001](0001-record-architecture-decisions.md) · [תבנית](0000-template.md).
+
+| # | החלטה | סטטוס |
+|---|---|---|
+| [0001](0001-record-architecture-decisions.md) | מתעדים החלטות ארכיטקטורה ב-ADR | התקבלה |
+| [0002](0002-kotlin-compose-material3-expressive.md) | Kotlin, Jetpack Compose ו-Material 3 Expressive | התקבלה |
+| [0003](0003-pure-kotlin-core.md) | ליבה ב-Kotlin טהור, בלי Android | התקבלה |
+| [0004](0004-skills-as-data-packs.md) | כישורים הם חבילות נתונים, לא קוד | התקבלה |
+| [0005](0005-staged-nlu-rules-first.md) | הבנה בשלבים: קודם כללים, אחר כך מודל מיובא | התקבלה |
+| [0006](0006-plan-ir.md) | כל הבנה מייצרת תוכנית (Plan IR) לפני ביצוע | התקבלה |
+| [0007](0007-distribution-via-github-releases.md) | הפצה דרך GitHub Releases, עם עדכון מתוך האפליקציה | התקבלה |
+| [0008](0008-manual-di-first.md) | הרכבת תלויות ידנית (AppGraph) בשלב הראשון | התקבלה |
+| [0009](0009-system-speech-recognition.md) | זיהוי דיבור דרך מנוע המערכת (ו-Klomos) | התקבלה |
+| [0010](0010-dashboard-not-chat.md) | לוח פעולות ונתונים במקום מסך צ'אט | התקבלה |
+| [0011](0011-language-policy.md) | מדיניות שפה: עברית למסמכים, אנגלית לקוד | התקבלה |
+| [0012](0012-versioning.md) | גרסאות: SemVer, תגיות, ו-versionCode נגזר | התקבלה |
