@@ -129,11 +129,14 @@ params:
 | `weekdays` | רשימת ימים 1–7 | ראשון = 1 |
 | `boolean` | `true` / `false` | |
 | `enum` | `id` מהרשימה | |
-| `contact` | אובייקט איש קשר | `{c.name}`, `{c.phone}`, `{c.phoneDigits}`, `{c.intl}` |
-| `app` | אובייקט אפליקציה | `{a.package}`, `{a.label}` |
+| `contact` | אובייקט איש קשר | `{c.query}` (כפי שנאמר); אחרי `contacts.find`: `{c.name}`, `{c.phone}`, `{c.phoneDigits}`, `{c.intl}` |
+| `app` | אובייקט אפליקציה | `{a.query}`, `{a.package}`, `{a.label}` |
 | `place` | אובייקט מקום | `{p.query}`, `{p.lat}`, `{p.lon}`, `{p.saved}` |
-| `list` | רשימת משתמש | `{l.id}`, `{l.name}` |
+| `list` | רשימת משתמש | `{l.query}`, `{l.id}`, `{l.name}` |
 | `phone`, `url` | מחרוזת | |
+
+משבצות של ישויות (`contact`, `app`, `place`, `list`) נלכדות כטקסט שנאמר, ומזוהות רק בזמן הביצוע. מציין מקום בלי
+שדה (`{contact}`) מוחלף בטקסט הזה; לשדות אחרים צריך שדה מפורש (`{destination.query|url}`).
 
 ### 5.2 ערכי החזרה
 

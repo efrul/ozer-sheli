@@ -26,11 +26,11 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | מזהה | פרמטרים | מחזיר | גרסה |
 |---|---|---|---|
 | `hebcal.today` | – | `hebrew` ("ו׳ בטבת תשפ״ז"), `parsha`, `holiday`, `omer`, `dafYomi` | 0.1 |
-| `hebcal.convert` | `date` או `hebrewDate` | התאריך בלוח השני | 0.1 |
+| `hebcal.convert` | `date` | `hebrew` | 0.1 |
 | `hebcal.next` | `event` (חג, ראש חודש, שבת) | `date`, `daysLeft` | 0.2 |
-| `zmanim.get` | `which` (הדלקת נרות, צאת שבת, זריחה, שקיעה…), `date`, `place` | `time` | 0.2 |
+| `zmanim.get` | `which` (`candle_lighting`, `havdalah`, `sunrise`, `sunset`, `tzeit`, `chatzot`), `date` (רשות) | `time`, `label` | 0.1 |
 
-ברירת המחדל לזמנים: המיקום השמור האחרון, או עיר שנבחרה בהגדרות. זה עובד בלי רשת. ברירת המחדל לחגים היא לוח ארץ ישראל (`setInIsrael`).
+ברירת המחדל לזמנים: המיקום השמור האחרון, או עיר שנבחרה בהגדרות, ובלי אף אחד מהם ירושלים. זה עובד בלי רשת. ברירת המחדל לחגים היא לוח ארץ ישראל (`setInIsrael`).
 
 ## נתונים של העוזר (פלטפורמה, Room)
 
