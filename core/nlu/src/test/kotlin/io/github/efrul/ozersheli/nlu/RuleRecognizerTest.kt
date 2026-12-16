@@ -103,6 +103,18 @@ class RuleRecognizerTest {
                 assertTrue(!captured.startsWith(howOften), "\"$text\" → ${reading.toolId} ${reading.params}")
             }
         }
+        val monthly = IntentSpec(
+            "reminders.monthly",
+            sentences = listOf("~remind [<me>] (כל|בכל) חודש [ש]{text}"),
+            slots = mapOf("text" to spec(SlotType.TEXT)),
+        )
+        val withMonthly = RuleRecognizer(Fixtures.intents + monthly, Fixtures.global)
+        val rent = withMonthly.recognize("תזכיר לי כל חודש לשלם ארנונה", context).first()
+        assertEquals("reminders.monthly", rent.toolId)
+        val roshChodesh = withMonthly.recognize("תזכיר לי כל ראש חודש לקנות פרחים", context)
+        val threshold = NluConfig().executeThreshold
+        val confident = roshChodesh.filter { it.toolId == "reminders.monthly" && it.score >= threshold }
+        assertTrue(confident.isEmpty(), "the word after כל is not skipped: $confident")
         val evening = withRepeat.recognize("תזכיר לי כל ערב בתשע לנעול את הדלת", context).first()
         assertEquals("reminders.repeat", evening.toolId, "a part of day after כל is still the time")
         assertEquals("21:00", render(evening.params.getValue("at")))

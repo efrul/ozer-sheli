@@ -108,12 +108,19 @@ internal class MatchContext(
         return before.type == TokenType.NUMBER || HebrewNumbers.parseWords(listOf(before.text)) != null
     }
 
-    /** Whether the word before [node] is "כל" or "בכל". */
-    private fun afterEvery(node: Int): Boolean {
-        var k = lattice.tokenOf(node) - 1
-        while (k >= 0 && lattice.tokens[k].type == TokenType.PUNCT) k--
-        return k >= 0 && HebrewNormalizer.key(lattice.tokens[k].text) in EVERY
+    private val afterEveryNodes: BooleanArray by lazy {
+        BooleanArray(lattice.size) { node ->
+            var k = lattice.tokenOf(node) - 1
+            while (k >= 0 && lattice.tokens[k].type == TokenType.PUNCT) k--
+            k >= 0 && HebrewNormalizer.key(lattice.tokens[k].text) in EVERY
+        }
     }
+
+    /**
+     * Whether the word before [node] is "כל" or "בכל". The word after it says what repeats, so it is never skipped
+     * ("כל ראש חודש" is not "כל חודש"), and a capture does not start with how often ([plausibleCapture]).
+     */
+    fun afterEvery(node: Int): Boolean = afterEveryNodes[node]
 
     /** Whether [word], at [node], says how often after "כל": a unit of time, a number, "ראש" (חודש) or "פעם". */
     private fun repeatsHowOften(word: String, node: Int): Boolean {
@@ -461,7 +468,7 @@ internal class Matcher(private val ctx: MatchContext) {
             }
         }
 
-        UnitKind.WORD -> if (u.join) -1.0 else WORD_WEIGHT
+        UnitKind.WORD -> if (u.join || ctx.afterEvery(u.from)) -1.0 else WORD_WEIGHT
     }
 
     /** [better] of [best] and [rest] extended by one step; skips the allocation when the step clearly loses. */
