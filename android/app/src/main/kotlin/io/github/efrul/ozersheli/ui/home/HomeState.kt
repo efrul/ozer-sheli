@@ -56,7 +56,7 @@ data class HomeUiState(
             lists: List<ListSummary>,
             notes: List<Note>,
             device: DeviceSnapshot,
-            hebrewDate: String = HebrewDates.hebrewDate(now.toLocalDate(), zone),
+            hebrewDate: String = HebrewDates.hebrewHeader(HebrewDates.dayInfo(now, zone)),
         ): HomeUiState = HomeUiState(
             greeting = HebrewDates.greeting(now.toLocalTime()),
             dateLine = HebrewDates.gregorianHeader(now.toLocalDate()),

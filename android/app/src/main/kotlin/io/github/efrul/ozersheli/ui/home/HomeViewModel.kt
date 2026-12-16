@@ -53,6 +53,7 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
             lists = lists,
             notes = notes,
             device = snapshot,
+            hebrewDate = HebrewDates.hebrewHeader(graph.hebrewDay(now)),
         )
     }
 

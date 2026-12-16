@@ -45,7 +45,7 @@
 
 | אזור | רכיבים | התנהגות |
 |---|---|---|
-| כותרת | `Text` Headline, שבבי `AssistChip` קטנים | מתעדכנת כל דקה. תאריך עברי ופרשה מ-`core:builtins` (KosherJava). זמן הדלקת נרות לפי מיקום שמור |
+| כותרת | `Text` Headline, שבבי `AssistChip` קטנים | מתעדכנת כל דקה. תאריך עברי, ופרשה או חג, מ-`core:builtins` (KosherJava). זמן הדלקת נרות לפי מיקום שמור (עכשיו ירושלים) |
 | פעולות מומלצות | `HorizontalMultiBrowseCarousel` או `LazyRow` של אריחים, מיכלי אייקון ב-`MaterialShapes` | ראו "הצעות חכמות" בהמשך |
 | הבא בתור | `SegmentedListItem` (פינות 16 בחוץ, 4 בפנים, רווח 2dp) | החלקה לצד: "בוצע" / "דחה" |
 | רשימות | כרטיסים עם `LinearWavyProgressIndicator` ושדה הוספה מהירה | הקשה פותחת את הרשימה |
