@@ -1,0 +1,6 @@
+# Global verbs of the fixture lexicon.
+verbs:
+  compute:
+    fut: [תחשב, תחשבי, תחשבו]
+    imp: [חשב, חשבי, חשבו]
+    inf: [לחשב]

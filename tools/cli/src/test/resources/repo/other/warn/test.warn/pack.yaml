@@ -1,0 +1,22 @@
+format: ozer-pack/1
+id: test.warn
+version: 1.0.0
+engine: ">=0.1.0"
+name: { he: "אזהרות" }
+category: tools
+tools:
+  - id: warn.calc
+    kind: query
+    name: { he: "חישוב קצר" }
+    params:
+      expression: { type: text, required: true }
+    run:
+      builtin: calc.evaluate
+      args: { expression: "{expression}" }
+    say:
+      he: "{result.text}"
+    sentences:
+      he:
+        - "תחשב מהר {expression}"
+    examples: ["תחשב מהר 1 ועוד 1", "תחשב מהר 2 ועוד 2", "תחשב מהר 3 ועוד 3"]
+    negatives: ["מה השעה", "תדליק את הפנס", "תרשום פתק"]

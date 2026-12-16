@@ -1,0 +1,6 @@
+format: ozer-categories/1
+categories:
+  - { id: tools, he: "כלים", en: "Tools", icon: build }
+  - { id: tools/calc, he: "מחשבון", en: "Calculator", icon: calculate }
+  - { id: productivity, he: "פרודוקטיביות", en: "Productivity", icon: task_alt }
+  - { id: productivity/notes, he: "פתקים", en: "Notes", icon: sticky_note_2 }

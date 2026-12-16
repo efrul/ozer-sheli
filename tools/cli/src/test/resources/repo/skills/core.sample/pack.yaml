@@ -1,0 +1,84 @@
+format: ozer-pack/1
+id: core.sample
+version: 1.0.0
+engine: ">=0.1.0"
+name: { he: "חבילת דוגמה", en: "Sample" }
+description: { he: "חבילה לבדיקות של ozer." }
+category: tools/calc
+
+lexicon:
+  he:
+    verbs:
+      jot:
+        fut: [תרשום, תרשמי, תרשמו]
+        imp: [רשום, רשמי, רשמו]
+        inf: [לרשום]
+
+tools:
+  - id: sample.calc
+    kind: query
+    name: { he: "חישוב" }
+    params:
+      expression:
+        type: text
+        required: true
+        ask: { he: "מה לחשב?" }
+    run:
+      builtin: calc.evaluate
+      args: { expression: "{expression}" }
+    say:
+      he: "{expression} = {result.text}"
+      he.fail: "לא הצלחתי לחשב."
+    sentences:
+      he:
+        - "~compute [<me>] {expression}"
+        - "כמה זה {expression}"
+    examples:
+      - text: "כמה זה 2 ועוד 3"
+        params: { expression: "2 ועוד 3" }
+      - "כמה זה שבע כפול שש"
+      - "תחשב לי 12 חלקי 4"
+      - "תחשבי 5 פחות 1"
+      - "תחשבו לנו 100 ועוד 1"
+      - "חשב 3 בחזקת 2"
+      - "חשבי לי שורש 81"
+      - "לחשב 15 אחוז מ-200"
+      - "כמה זה 9 כפול 9"
+      - "כמה זה מאה חלקי ארבע"
+    negatives:
+      - "מה השעה"
+      - "תרשום פתק לקנות חלב"
+      - "תדליק את הפנס"
+
+  - id: sample.note
+    name: { he: "פתק" }
+    params:
+      text:
+        type: text
+        required: true
+        ask: { he: "מה לרשום?" }
+    run:
+      builtin: notes.create
+      args: { text: "{text}" }
+    say:
+      he: "רשמתי: {text}"
+      he.fail: "לא הצלחתי לרשום."
+    sentences:
+      he:
+        - "~jot [<me>] פתק {text}"
+    examples:
+      - text: "תרשום פתק לקנות חלב"
+        params: { text: "לקנות חלב" }
+      - "תרשמי לי פתק להתקשר לסבתא"
+      - "תרשמו פתק לשלם ארנונה"
+      - "רשום פתק לבדוק את הצמיגים"
+      - "רשמי פתק לקנות מתנה"
+      - "רשמו לנו פתק להזמין שולחן"
+      - "לרשום פתק להחזיר ספר"
+      - "תרשום לי פתק לקבוע תור"
+      - "תרשמי פתק לאסוף את הילדים"
+      - "רשום לי פתק לצלצל לאמא"
+    negatives:
+      - "מה השעה"
+      - "כמה זה 2 ועוד 2"
+      - "תמחק הכל"

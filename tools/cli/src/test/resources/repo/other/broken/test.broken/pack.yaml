@@ -1,0 +1,18 @@
+format: ozer-pack/1
+id: test.broken
+version: 1.0.0
+engine: ">=0.1.0"
+name: { he: "שבורה" }
+category: tools
+tools:
+  - id: broken.tool
+    name: { he: "כלי שבור" }
+    run:
+      builtin: no.such.builtin
+    say:
+      he: "עשיתי {nothing}"
+    sentences:
+      he:
+        - "תעשה משהו"
+    examples: ["תעשה משהו", "תעשי משהו", "תעשו משהו"]
+    negatives: ["מה השעה", "תדליק את הפנס", "תרשום פתק"]

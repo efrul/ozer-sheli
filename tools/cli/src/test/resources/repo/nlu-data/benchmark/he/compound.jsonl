@@ -1,0 +1,2 @@
+{"id": "cmp-1", "text": "כמה זה 2 ועוד 3 ואז תרשום פתק לקנות חלב", "plan": {"kind": "immediate", "steps": ["sample.calc", "sample.note"]}, "tags": ["sequence"]}
+{"id": "cmp-2", "text": "כשאני מגיע הביתה תרשום פתק", "plan": {"kind": "automation", "trigger": "location.arrive", "conditions": [], "steps": ["sample.note"]}, "tags": ["automation", "future", "masc"]}

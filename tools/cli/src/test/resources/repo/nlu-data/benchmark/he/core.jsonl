@@ -1,0 +1,5 @@
+{"id": "calc-1", "text": "כמה זה 2 ועוד 3", "tool": "sample.calc", "params": {"expression": "2 ועוד 3"}, "tags": ["digits", "short"]}
+{"id": "calc-2", "text": "תחשב לי 4 כפול 5", "tool": "sample.calc", "params": {"expression": "4 כפול 5"}, "tags": ["masc", "digits"]}
+{"id": "note-1", "text": "תרשום פתק לקנות חלב", "tool": "sample.note", "params": {"text": "לקנות חלב"}, "tags": ["masc"], "now": "2026-12-16T18:00"}
+
+{"id": "note-2", "text": "רשמי לי פתק להתקשר לסבתא", "tool": "sample.note", "params": {"text": "להתקשר לסבתא"}, "tags": ["fem"]}
