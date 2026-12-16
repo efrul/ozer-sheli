@@ -1,0 +1,325 @@
+package io.github.efrul.ozersheli.builtins
+
+import io.github.efrul.ozersheli.engine.Builtin
+import io.github.efrul.ozersheli.engine.EngineOptions
+import io.github.efrul.ozersheli.engine.TemplateFilters
+import io.github.efrul.ozersheli.engine.ValueFields
+import io.github.efrul.ozersheli.skills.BuiltinSpec
+import io.github.efrul.ozersheli.skills.LocalizedText
+import io.github.efrul.ozersheli.skills.ParamSpec
+import io.github.efrul.ozersheli.skills.ParamType
+import io.github.efrul.ozersheli.skills.ReturnSpec
+import io.github.efrul.ozersheli.skills.ToolKind
+import io.github.efrul.ozersheli.skills.ValueType
+import java.time.ZoneId
+
+/**
+ * The pure builtins of docs/skills-system/builtins.md and the catalog the validator checks packs against.
+ *
+ * ```kotlin
+ * val engine = DefaultAssistantEngine(
+ *     recognizer, registry, PureBuiltins.all(numbers = HebrewNumbers::parse) + platformBuiltins, launcher,
+ *     options = PureBuiltins.engineOptions(),
+ * )
+ * ```
+ */
+object PureBuiltins {
+    /** Hebrew calendar dates for the `hebdate` filter and `{d.hebrew}` fields (Land of Israel calendar). */
+    val hebrewDates: HebrewDates = HebrewDates()
+
+    /**
+     * The pure builtins. [numbers] reads Hebrew number words (core:nlu's `HebrewNumbers::parse`); [HebrewNumberWords]
+     * is the fallback. [place] is where zmanim are calculated when a request names no city.
+     */
+    fun all(
+        numbers: (String) -> Double? = { null },
+        place: () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM },
+    ): List<Builtin> = listOf(
+        CalcEvaluate(numbers),
+        CalcPercent(numbers),
+        ConvertUnit(numbers),
+        TextMatch(),
+        DateDiff(),
+        DateAdd(),
+        HebcalToday(hebrewDates),
+        HebcalConvert(hebrewDates),
+        HebcalNext(hebrewDates),
+        ZmanimGet(place),
+    )
+
+    /** The standard template filters plus `hebdate`. */
+    fun filters(base: TemplateFilters = TemplateFilters.STANDARD): TemplateFilters = base.withHebrewDates(hebrewDates)
+
+    /** Value fields with Hebrew dates (`{d.hebrew}`, `{d.hebdate}`). */
+    fun fields(zone: ZoneId = ZoneId.systemDefault()): ValueFields = ValueFields(hebrewDates, zone)
+
+    /** [base] with the `hebdate` filter and Hebrew date fields. */
+    fun engineOptions(base: EngineOptions = EngineOptions()): EngineOptions =
+        base.copy(filters = filters(base.filters), fields = ValueFields(hebrewDates, base.fields.zone))
+
+    /** Specs of the pure builtins. */
+    val specs: List<BuiltinSpec> = BuiltinCatalog.PURE
+
+    /**
+     * Every builtin of this engine version, pure and platform, by id: what `run.builtin` and `steps[].call` may name,
+     * with params, returns and the permissions a pack must declare. Planned builtins are not in it.
+     */
+    val catalog: Map<String, BuiltinSpec> = (BuiltinCatalog.PURE + BuiltinCatalog.PLATFORM).associateBy { it.id }
+}
+
+/** Builtin specs (docs/skills-system/builtins.md). */
+object BuiltinCatalog {
+    private fun p(type: ParamType, required: Boolean = false) = ParamSpec(type, required = required)
+
+    private fun r(vararg names: Pair<String, ValueType>): Map<String, ReturnSpec> =
+        names.associate { (name, type) -> name to ReturnSpec(type) }
+
+    private fun spec(
+        id: String,
+        he: String,
+        params: Map<String, ParamSpec>?,
+        returns: Map<String, ReturnSpec> = emptyMap(),
+        kind: ToolKind = ToolKind.ACTION,
+        permissions: Set<String> = emptySet(),
+        undoable: Boolean = false,
+        pure: Boolean = false,
+        description: String = "",
+    ) = BuiltinSpec(
+        id = id,
+        kind = kind,
+        name = LocalizedText(he = he),
+        description = description,
+        params = params,
+        returns = returns,
+        permissions = permissions,
+        undoable = undoable,
+        pure = pure,
+    )
+
+    private const val TEXT = "text"
+
+    val PURE: List<BuiltinSpec> = listOf(
+        spec(
+            "calc.evaluate",
+            "מחשבון",
+            mapOf("expression" to p(ParamType.TEXT, true)),
+            r("value" to ValueType.NUMBER, TEXT to ValueType.TEXT),
+            ToolKind.QUERY,
+            pure = true,
+            description = "Evaluates digits and Hebrew words: ועוד, פחות, כפול, חלקי, בחזקת, שורש, אחוז.",
+        ),
+        spec(
+            "calc.percent",
+            "אחוזים",
+            mapOf("percent" to p(ParamType.NUMBER, true), "of" to p(ParamType.NUMBER, true)),
+            r("value" to ValueType.NUMBER, TEXT to ValueType.TEXT),
+            ToolKind.QUERY,
+            pure = true,
+        ),
+        spec(
+            "convert.unit",
+            "המרת יחידות",
+            mapOf(
+                "value" to p(ParamType.NUMBER, true),
+                "from" to p(ParamType.TEXT, true),
+                "to" to p(ParamType.TEXT, true),
+            ),
+            r("value" to ValueType.NUMBER, TEXT to ValueType.TEXT, "unit" to ValueType.TEXT),
+            ToolKind.QUERY,
+            pure = true,
+            description = "Length, weight, volume (cup 240 ml, tablespoon 15, teaspoon 5), temperature and time.",
+        ),
+        spec(
+            "text.match",
+            "התאמת טקסט",
+            mapOf(
+                "query" to p(ParamType.TEXT, true),
+                "items" to p(ParamType.TEXT, true),
+                "limit" to p(ParamType.INTEGER),
+            ),
+            r(
+                "matches" to ValueType.LIST,
+                "scores" to ValueType.LIST,
+                "best" to ValueType.TEXT,
+                "found" to ValueType.BOOLEAN,
+            ),
+            ToolKind.QUERY,
+            pure = true,
+        ),
+        spec(
+            "date.diff",
+            "הפרש תאריכים",
+            mapOf("from" to p(ParamType.DATE), "to" to p(ParamType.DATE, true)),
+            r(
+                "days" to ValueType.INTEGER,
+                "weeks" to ValueType.INTEGER,
+                TEXT to ValueType.TEXT,
+                "date" to ValueType.DATE,
+            ),
+            ToolKind.QUERY,
+            pure = true,
+        ),
+        spec(
+            "date.add",
+            "חישוב תאריך",
+            mapOf("date" to p(ParamType.DATETIME), "duration" to p(ParamType.DURATION, true)),
+            r("date" to ValueType.DATE, "datetime" to ValueType.DATETIME, TEXT to ValueType.TEXT),
+            ToolKind.QUERY,
+            pure = true,
+        ),
+        spec(
+            "hebcal.today",
+            "התאריך העברי",
+            emptyMap(),
+            r(
+                "hebrew" to ValueType.TEXT,
+                "parsha" to ValueType.TEXT,
+                "holiday" to ValueType.TEXT,
+                "omer" to ValueType.INTEGER,
+                "dafYomi" to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            pure = true,
+        ),
+        spec(
+            "hebcal.convert",
+            "המרת תאריך",
+            mapOf("date" to p(ParamType.DATE, true)),
+            r("hebrew" to ValueType.TEXT, "parsha" to ValueType.TEXT, "holiday" to ValueType.TEXT),
+            ToolKind.QUERY,
+            pure = true,
+        ),
+        spec(
+            "hebcal.next",
+            "החג הבא",
+            mapOf("event" to p(ParamType.TEXT, true)),
+            r(
+                "date" to ValueType.DATE,
+                "daysLeft" to ValueType.INTEGER,
+                TEXT to ValueType.TEXT,
+                "name" to ValueType.TEXT,
+                "hebrew" to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            pure = true,
+            description = "event: shabbat, rosh_chodesh, holiday, or a holiday by id or Hebrew name.",
+        ),
+        spec(
+            "zmanim.get",
+            "זמני היום",
+            mapOf("which" to p(ParamType.TEXT, true), "date" to p(ParamType.DATE), "city" to p(ParamType.TEXT)),
+            r("time" to ValueType.TIME, "label" to ValueType.TEXT, "date" to ValueType.DATE, "city" to ValueType.TEXT),
+            ToolKind.QUERY,
+            pure = true,
+            description = "which: candle_lighting, havdalah, sunrise, sunset, tzeit, chatzot. Jerusalem by default.",
+        ),
+    )
+
+    private const val READ_CONTACTS = "android.permission.READ_CONTACTS"
+
+    /** Platform builtins of engine 0.1, implemented by the app (`android/app/.../executors`). */
+    val PLATFORM: List<BuiltinSpec> = listOf(
+        spec(
+            "notes.create",
+            "פתק חדש",
+            mapOf(TEXT to p(ParamType.TEXT, true)),
+            r("id" to ValueType.TEXT),
+            undoable = true,
+        ),
+        spec("notes.append", "הוספה לפתק", null, undoable = true),
+        spec(
+            "notes.search",
+            "חיפוש בפתקים",
+            mapOf("query" to p(ParamType.TEXT, true)),
+            r("items" to ValueType.LIST, "summary" to ValueType.TEXT),
+            ToolKind.QUERY,
+        ),
+        spec("notes.open", "פתיחת פתק", null),
+        spec("notes.delete", "מחיקת פתק", null, undoable = true),
+        spec(
+            "reminders.create",
+            "תזכורת חדשה",
+            mapOf(TEXT to p(ParamType.TEXT, true), "when" to p(ParamType.DATETIME, true)),
+            r("id" to ValueType.TEXT),
+            undoable = true,
+        ),
+        spec(
+            "reminders.list",
+            "תזכורות",
+            emptyMap(),
+            r("items" to ValueType.LIST, "summary" to ValueType.TEXT),
+            ToolKind.QUERY,
+        ),
+        spec("reminders.complete", "סימון תזכורת", null, undoable = true),
+        spec("reminders.snooze", "דחיית תזכורת", null, undoable = true),
+        spec("reminder.notify", "התראה", null),
+        spec(
+            "lists.add",
+            "הוספה לרשימה",
+            mapOf("list" to p(ParamType.LIST), "items" to p(ParamType.TEXT, true)),
+            r("added" to ValueType.LIST),
+            undoable = true,
+        ),
+        spec(
+            "lists.remove",
+            "הסרה מרשימה",
+            mapOf("list" to p(ParamType.LIST), "item" to p(ParamType.TEXT, true)),
+            r("removed" to ValueType.TEXT),
+            undoable = true,
+        ),
+        spec(
+            "lists.show",
+            "הצגת רשימה",
+            mapOf("list" to p(ParamType.LIST)),
+            r("items" to ValueType.LIST, "summary" to ValueType.TEXT),
+            ToolKind.QUERY,
+        ),
+        spec("lists.create", "רשימה חדשה", null, undoable = true),
+        spec("lists.clear_done", "ניקוי רשימה", null, undoable = true),
+        spec("history.last", "הפעולה האחרונה", null, kind = ToolKind.QUERY),
+        spec("assistant.undo", "ביטול", emptyMap()),
+        spec(
+            "assistant.help",
+            "עזרה",
+            emptyMap(),
+            r("examples" to ValueType.LIST, "summary" to ValueType.TEXT),
+            ToolKind.QUERY,
+        ),
+        spec("torch.set", "פנס", mapOf("state" to p(ParamType.TEXT)), undoable = true),
+        spec("volume.set", "עוצמת קול", mapOf("level" to p(ParamType.PERCENT, true)), undoable = true),
+        spec("volume.adjust", "שינוי עוצמה", mapOf("direction" to p(ParamType.TEXT, true)), undoable = true),
+        spec(
+            "battery.status",
+            "סוללה",
+            emptyMap(),
+            r("percent" to ValueType.INTEGER, "charging" to ValueType.BOOLEAN),
+            ToolKind.QUERY,
+        ),
+        spec("storage.status", "אחסון", emptyMap(), kind = ToolKind.QUERY),
+        spec("settings.open", "הגדרות", mapOf("panel" to p(ParamType.TEXT, true))),
+        spec("media.control", "שליטה במדיה", mapOf("command" to p(ParamType.TEXT, true))),
+        spec("apps.open", "פתיחת אפליקציה", mapOf("app" to p(ParamType.APP, true)), r("package" to ValueType.TEXT)),
+        spec(
+            "apps.find",
+            "חיפוש אפליקציה",
+            mapOf("query" to p(ParamType.TEXT, true)),
+            r("found" to ValueType.BOOLEAN, "package" to ValueType.TEXT, "label" to ValueType.TEXT),
+            ToolKind.QUERY,
+        ),
+        spec(
+            "contacts.find",
+            "חיפוש איש קשר",
+            mapOf("query" to p(ParamType.TEXT, true)),
+            r(
+                "found" to ValueType.BOOLEAN,
+                "name" to ValueType.TEXT,
+                "phone" to ValueType.TEXT,
+                "phoneDigits" to ValueType.TEXT,
+                "intl" to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            permissions = setOf(READ_CONTACTS),
+        ),
+        spec("phone.dial", "חיוג", mapOf("number" to p(ParamType.PHONE, true))),
+    )
+}
