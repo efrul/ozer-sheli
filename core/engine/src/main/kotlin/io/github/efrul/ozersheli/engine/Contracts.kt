@@ -111,7 +111,8 @@ sealed interface Response {
     data class NeedsConfirmation(val summary: String, val card: ResultCard?, val token: String) : Response
 
     /** A required parameter is missing; the next request answers [question]. */
-    data class NeedsInput(val question: String, val param: String, val suggestions: List<String> = emptyList()) : Response
+    data class NeedsInput(val question: String, val param: String, val suggestions: List<String> = emptyList()) :
+        Response
 
     data class DidYouMean(val options: List<Suggestion>) : Response
     data class NotUnderstood(val say: String) : Response
