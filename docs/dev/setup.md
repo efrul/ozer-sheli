@@ -40,11 +40,24 @@ echo "sdk.dir=$ANDROID_HOME" > local.properties
 
 ```bash
 alias ozer="$PWD/tools/cli/build/install/ozer/bin/ozer"
-ozer validate skills/                 # כל החבילות
-ozer test skills/notes                # הבדיקות של חבילה אחת
-ozer run "תזכיר לי מחר בשמונה לקנות חלב"
-ozer pack skills/notes -o dist/       # אריזה ל-.ozpack
+ozer validate --strict skills/        # כל החבילות; --strict הופך אזהרות לשגיאות, כמו ב-CI
+ozer test skills/core.notes           # הדוגמאות, השליליות ו-tests.yaml של חבילה אחת (-v: כל המקרים)
+ozer run "תזכיר לי מחר בשמונה לקנות חלב" --now 2026-12-16T09:00
+ozer pack skills/core.notes -o dist/ --sign-key ~/keys/packs.pem   # dist/core.notes-<גרסה>.ozpack
+ozer bench --report bench.md          # מבחן ההבנה, ראו docs/nlu/evaluation.md
+ozer help run                         # האפשרויות של פקודה
 ```
+
+- נתיבים בשורת הפקודה יחסיים לתיקייה הנוכחית. ברירות המחדל (`skills/`, `nlu-data/he`, `nlu-data/benchmark/he`) יחסיות
+  לשורש המאגר, ולכן `ozer` עובד מכל תיקייה בתוכו. מחוץ למאגר משתמשים ב-`--packs`, `--lexicon` ו-`--categories`.
+- `run` היא הרצה יבשה: היא מדפיסה מה הובן, את התוכנית (`ozer-plan/1`), אילו builtins נקראו ואת התגובה. builtins טהורים
+  רצים באמת; builtins של הפלטפורמה לא רצים ומחזירים ערך לדוגמה. `--now` קובע את השעה, `--alt` מוסיף חלופה של זיהוי
+  הדיבור, ו-`--json` מדפיס הכול כ-JSON.
+- `test` בודק כל חבילה יחד עם שאר החבילות ב-`skills/`, כמו במכשיר. דוגמה שהעוזר היה עונה עליה ב"התכוונתם ל…?" נספרת
+  כחלשה, לא ככישלון.
+- `--sign-key` מקבל מפתח פרטי Ed25519 בפורמט PEM. המפתח לא נשמר במאגר: ב-CI הוא מגיע מ-GitHub secrets.
+- קוד יציאה: `0` תקין, `1` כשלונות (ב-`bench`: ירידה מול הבסיס), `2` שגיאת שימוש.
+- סקריפט ההפעלה עובר ל-`C.UTF-8` כשהלוקאל הוא `C` או `POSIX` (קונטיינרים, cron), אחרת בקשות בעברית מגיעות משובשות.
 
 ## הרצה על מכשיר או אמולטור
 
