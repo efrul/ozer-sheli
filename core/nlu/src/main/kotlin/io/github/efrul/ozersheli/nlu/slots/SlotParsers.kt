@@ -57,8 +57,11 @@ internal class SlotParsers(private val lexicon: Lexicon, private val fuzzy: Hebr
         return when (spec.type) {
             SlotType.NUMBER -> HebrewNumbers.parseWords(words)?.let { ParsedSlot(SlotValue.Number(it, raw)) }
 
-            SlotType.INTEGER -> HebrewNumbers.parseWords(words)?.takeIf { it == floor(it) }
-                ?.let { ParsedSlot(SlotValue.Number(it, raw)) }
+            // An integer can be a position said as an ordinal: "בעשירי לחודש" → 10.
+            SlotType.INTEGER -> (
+                HebrewNumbers.parseWords(words)?.takeIf { it == floor(it) }
+                    ?: words.singleOrNull()?.let(HebrewNumbers::ordinal)?.toDouble()
+                )?.let { ParsedSlot(SlotValue.Number(it, raw)) }
 
             SlotType.PERCENT -> HebrewNumbers.parsePercentWords(words)?.let { ParsedSlot(SlotValue.Number(it, raw)) }
 

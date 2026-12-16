@@ -53,6 +53,14 @@ class HebrewNumbersTest {
     fun `rejects what is not a number`() {
         for (t in listOf("שלום", "עשרים שלום", "", "אחת אחת")) assertNull(HebrewNumbers.parse(t), t)
     }
+
+    @Test
+    fun `reads ordinals only when asked for one`() {
+        val ordinals = mapOf("ראשון" to 1, "בשלישי" to 3, "הששי" to 6, "לשביעי" to 7, "העשירי" to 10, "מהראשון" to 1)
+        for ((word, position) in ordinals) assertEquals(position, HebrewNumbers.ordinal(word), word)
+        for (word in listOf("עשר", "אחד", "ראש", "שבת")) assertNull(HebrewNumbers.ordinal(word), word)
+        assertNull(HebrewNumbers.parse("עשירי"), "an ordinal is no number")
+    }
 }
 
 class HebrewDurationsTest {

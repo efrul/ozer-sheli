@@ -110,6 +110,30 @@ class RuleRecognizerTest {
     }
 
     @Test
+    fun `an integer slot reads a number or an ordinal`() {
+        val monthly = IntentSpec(
+            "reminders.monthly",
+            sentences = listOf("~remind [<me>] (כל|בכל) {day} (לחודש|בחודש) [ש]{text}"),
+            slots = mapOf(
+                "day" to SlotSpec(SlotType.INTEGER, true, null, TimePreference.FUTURE),
+                "text" to SlotSpec(SlotType.TEXT, true, null, TimePreference.FUTURE),
+            ),
+        )
+        val withMonthly = RuleRecognizer(Fixtures.intents + monthly, Fixtures.global)
+        val days = mapOf(
+            "תזכיר לי כל 10 לחודש לשלם ועד בית" to "10",
+            "תזכיר לי בכל עשירי לחודש לשלם ועד בית" to "10",
+            "תזכירי לי כל ראשון לחודש לשלם שכירות" to "1",
+            "תזכיר לי בכל העשרים בחודש להעביר משכורת" to "20",
+        )
+        for ((text, day) in days) {
+            val top = withMonthly.recognize(text, context).first()
+            assertEquals("reminders.monthly", top.toolId, text)
+            assertEquals(day, render(top.params.getValue("day")), text)
+        }
+    }
+
+    @Test
     fun `free text keeps what was said and entities are normalized`() {
         val top = recognizer.recognize("תוסיף חָלָב לרשימת הַקְּנִיּוֹת", context).first()
         assertEquals("lists.add", top.toolId)

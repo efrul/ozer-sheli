@@ -87,9 +87,23 @@ object HebrewNumbers {
         for (k in SlotWords.keys("חצי")) put(k, 50.0)
     }
 
+    /** Positions said as ordinals. From the 11th on, Hebrew says the number ("האחד עשר", "ה-15"). */
+    private val ordinals: Map<String, Int> = mapOf(
+        "ראשון" to 1, "שני" to 2, "שלישי" to 3, "רביעי" to 4, "חמישי" to 5, "שישי" to 6, "ששי" to 6,
+        "שביעי" to 7, "שמיני" to 8, "תשיעי" to 9, "עשירי" to 10,
+    ).mapKeys { SlotWords.key(it.key) }
+
     /** Keys of every number word (for the lattice's "known stem" check). */
     val vocabulary: Set<String> =
-        table.keys + percentWords + percentAliases.keys + SlotWords.keys("וחצי", "ורבע", "ושליש")
+        table.keys + percentWords + percentAliases.keys + ordinals.keys + SlotWords.keys("וחצי", "ורבע", "ושליש")
+
+    /**
+     * The position an ordinal names, "ראשון" → 1 … "עשירי" → 10, also after ב, ל, ה or מ ("בעשירי", "מהראשון");
+     * null for any other word. Not part of [parse]: "שלישי" is Tuesday as often as it is third, so only a day of the
+     * month ([HebrewDates]) and an `integer` slot read ordinals.
+     */
+    fun ordinal(word: String): Int? = ordinals[SlotWords.key(word)]
+        ?: SlotWords.strippedReadings(word, "בלהמ", 2).firstNotNullOfOrNull { ordinals[it] }
 
     /** Parses [text] when all of it is one number; null otherwise. */
     fun parse(text: String): Double? = parseWords(SlotWords.words(text))
