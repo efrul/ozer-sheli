@@ -1,0 +1,348 @@
+package io.github.efrul.ozersheli.nlu
+
+import io.github.efrul.ozersheli.nlu.compound.CompoundRecognizer
+import io.github.efrul.ozersheli.nlu.lattice.FillerPhrase
+import io.github.efrul.ozersheli.nlu.lattice.Lattice
+import io.github.efrul.ozersheli.nlu.lattice.LatticeBuilder
+import io.github.efrul.ozersheli.nlu.lattice.UnitKind
+import io.github.efrul.ozersheli.nlu.lattice.Vocabulary
+import io.github.efrul.ozersheli.nlu.match.HebrewFuzzy
+import io.github.efrul.ozersheli.nlu.match.MatchContext
+import io.github.efrul.ozersheli.nlu.match.Matcher
+import io.github.efrul.ozersheli.nlu.match.TemplateMatch
+import io.github.efrul.ozersheli.nlu.slots.HebrewBooleans
+import io.github.efrul.ozersheli.nlu.slots.SlotParsers
+import io.github.efrul.ozersheli.nlu.template.CompiledTemplate
+import io.github.efrul.ozersheli.nlu.template.NodeKind
+import io.github.efrul.ozersheli.nlu.template.TemplateCompiler
+import io.github.efrul.ozersheli.nlu.template.TemplateSyntaxException
+import io.github.efrul.ozersheli.nlu.text.HebrewNormalizer
+import io.github.efrul.ozersheli.nlu.text.KeyboardLayout
+import io.github.efrul.ozersheli.nlu.text.TokenType
+import io.github.efrul.ozersheli.nlu.text.Tokenizer
+import java.util.BitSet
+
+/**
+ * Stage-1 recognizer: Hebrew sentence templates matched with rules (docs/nlu/stage1-rules.md).
+ *
+ * The pipeline per request: normalization → tokenization → lattice (proclitic splits, fillers, joins) → prefilter by
+ * anchor words → DP matching of every candidate template with Dicio-style scoring → slot parsing → ranking.
+ * [recognizeCompound] splits multi-part requests (sequences, "אם", "כש") and recognizes each part.
+ *
+ * Construction compiles every template once (keep the instance; it is immutable and thread-safe).
+ *
+ * @param intents every tool the recognizer knows. Each tool's [IntentSpec.lexicon] (its pack's lexicon) is overlaid on
+ *   [lexicon] for that tool's templates only ([Lexicon.overlay]).
+ * @param lexicon the global lexicon (`nlu-data/he`, see [io.github.efrul.ozersheli.nlu.lexicon.LexiconYaml.loadDir]).
+ * @param strict when true (the default) an invalid template throws [TemplateSyntaxException]; when false it is
+ *   skipped and listed in [compileErrors].
+ */
+class RuleRecognizer @JvmOverloads constructor(
+    intents: List<IntentSpec>,
+    private val lexicon: Lexicon,
+    private val config: NluConfig = NluConfig(),
+    strict: Boolean = true,
+) : Recognizer {
+    private val intents: List<IntentSpec> = intents.toList()
+    private val fuzzy = HebrewFuzzy(lexicon.confusions)
+
+    /** One lexicon scope per distinct pack lexicon (scope 0: the global lexicon alone). */
+    private val scopeLexicons: List<Lexicon>
+    private val intentScope: IntArray
+    private val parsers: List<SlotParsers>
+    private val templates: List<CompiledTemplate>
+    private val vocabulary: Vocabulary
+    private val latticeBuilder: LatticeBuilder
+    private val anchorIndex: Map<String, IntArray>
+    private val skeletonIndex: Map<String, IntArray>
+    private val anchorsByLength: Map<Int, List<String>>
+    private val alwaysCandidates: IntArray
+    private val compound: CompoundRecognizer
+    private val commandForms: Set<String>
+
+    private val kinds: Map<String, IntentKind> = this.intents.associate { it.toolId to it.kind }
+
+    /** Templates that failed to compile (only when not strict). */
+    val compileErrors: List<TemplateSyntaxException>
+
+    /** Number of compiled templates. */
+    val templateCount: Int get() = templates.size
+
+    init {
+        val scopeIds = LinkedHashMap<Lexicon, Int>()
+        scopeIds[Lexicon()] = 0
+        val lexicons = arrayListOf(lexicon)
+        intentScope = IntArray(this.intents.size) { i ->
+            val pack = this.intents[i].lexicon
+            scopeIds.getOrPut(pack) {
+                lexicons += lexicon.overlay(pack)
+                lexicons.size - 1
+            }
+        }
+        scopeLexicons = lexicons
+        parsers = scopeLexicons.map { SlotParsers(it, fuzzy) }
+
+        val errors = ArrayList<TemplateSyntaxException>()
+        val compiled = ArrayList<CompiledTemplate>()
+        val compilers = scopeLexicons.mapIndexed { s, lex ->
+            TemplateCompiler(lex) { spec -> slotWords(s, spec) }
+        }
+        for ((i, intent) in this.intents.withIndex()) {
+            val s = intentScope[i]
+            for (sentence in intent.sentences) {
+                try {
+                    val t = compilers[s].compile(sentence, intent, i, s)
+                    checkLists(t, s, intent)
+                    compiled += t
+                } catch (e: TemplateSyntaxException) {
+                    val error = if (e.toolId == null) e.withTool(intent.toolId) else e
+                    if (strict) throw error
+                    errors += error
+                }
+            }
+        }
+        templates = compiled
+        compileErrors = errors
+
+        // Vocabulary: every word any scope knows.
+        val words = HashSet<String>()
+        val verbForms = HashSet<String>()
+        val commandForms = HashSet<String>()
+        for (t in templates) words += t.literalKeys
+        for ((s, lex) in scopeLexicons.withIndex()) {
+            for (forms in lex.verbs.values) {
+                for (f in forms.all) verbForms += keysOf(f)
+                for (f in forms.fut + forms.imp) commandForms += keysOf(f)
+            }
+            for (f in lex.fillers) words += keysOf(f)
+            words += parsers[s].vocabulary
+        }
+        val markers =
+            lexicon.sequenceConnectors + lexicon.triggerMarkers + lexicon.conditionMarkers + lexicon.repeatMarkers
+        for (m in markers) words += keysOf(m)
+        val traps = lexicon.traps.mapTo(HashSet()) { HebrewNormalizer.key(it) }
+        words += traps
+        vocabulary = Vocabulary(words, verbForms, traps)
+        this.commandForms = commandForms
+        latticeBuilder = LatticeBuilder(vocabulary, fillerPhrases())
+
+        // Prefilter indexes.
+        val index = HashMap<String, MutableList<Int>>()
+        val skeletons = HashMap<String, MutableList<Int>>()
+        val always = ArrayList<Int>()
+        for ((ti, t) in templates.withIndex()) {
+            if (t.alwaysCandidate) {
+                always += ti
+                continue
+            }
+            for (a in t.anchors) {
+                index.getOrPut(a) { ArrayList() } += ti
+                if (a.length >=
+                    MIN_SKELETON_ANCHOR
+                ) {
+                    skeletons.getOrPut(HebrewNormalizer.skeleton(a)) { ArrayList() } += ti
+                }
+            }
+        }
+        anchorIndex = index.mapValues { it.value.distinct().toIntArray() }
+        skeletonIndex = skeletons.mapValues { it.value.distinct().toIntArray() }
+        anchorsByLength = anchorIndex.keys.filter { it.length >= MIN_FUZZY_ANCHOR }.groupBy { it.length }
+        alwaysCandidates = always.toIntArray()
+
+        val startWords = HashSet<String>()
+        for (t in templates) startWords += firstWords(t)
+        compound = CompoundRecognizer(
+            lexicon = lexicon,
+            config = config,
+            commandForms = commandForms,
+            infinitives = verbForms - commandForms,
+            startWords = startWords,
+            kindOf = { toolId -> kinds[toolId] ?: IntentKind.ACTION },
+            recognizeSpan = { text, context -> recognizeRanked(text, context) },
+        )
+    }
+
+    override fun recognize(text: String, context: RecognitionContext): List<Interpretation> =
+        recognizeRanked(text, context)
+
+    override fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation? {
+        if (text.isBlank()) return null
+        val single = recognizeRanked(text, context)
+        return compound.recognize(text, context, single.firstOrNull())
+    }
+
+    /** Ranked interpretations of [text] (keyboard-layout fallback included). */
+    private fun recognizeRanked(text: String, context: RecognitionContext): List<Interpretation> {
+        if (text.isBlank()) return emptyList()
+        val ranked = matchAll(text, context)
+        val all = if (KeyboardLayout.looksMistyped(text, vocabulary.latinWords)) {
+            val converted = matchAll(KeyboardLayout.latinToHebrew(text), context)
+            (ranked + converted).groupBy {
+                it.interpretation.toolId
+            }.values.map { group -> group.sortedWith(ORDER).first() }
+        } else {
+            ranked
+        }
+        return all.sortedWith(rankOrder(context))
+            .filter { it.interpretation.score >= config.minScore }
+            .take(context.maxResults.coerceAtLeast(1))
+            .map { it.interpretation }
+    }
+
+    /** One interpretation with the facts used for tie-breaking. */
+    private class Ranked(val interpretation: Interpretation, val match: TemplateMatch, val intent: IntentSpec)
+
+    private fun matchAll(text: String, context: RecognitionContext): List<Ranked> {
+        val lattice = latticeBuilder.build(text)
+        if (lattice.tokens.none { it.type != TokenType.PUNCT }) return emptyList()
+        val ctx = MatchContext(lattice, context.now, parsers, fuzzy, commandForms)
+        val matcher = Matcher(ctx)
+        val bestByIntent = HashMap<Int, TemplateMatch>()
+        val candidates = candidates(lattice)
+        var ti = candidates.nextSetBit(0)
+        while (ti >= 0) {
+            val t = templates[ti]
+            val intent = intents[t.intentIndex]
+            if (context.kinds == null || intent.kind in context.kinds) {
+                val m = matcher.match(t)
+                if (m != null) {
+                    val prev = bestByIntent[t.intentIndex]
+                    if (prev == null || compareMatches(m, prev) < 0) bestByIntent[t.intentIndex] = m
+                }
+            }
+            ti = candidates.nextSetBit(ti + 1)
+        }
+        return bestByIntent.map { (i, m) -> Ranked(toInterpretation(intents[i], m), m, intents[i]) }
+    }
+
+    private fun toInterpretation(intent: IntentSpec, m: TemplateMatch): Interpretation {
+        val params = LinkedHashMap<String, SlotValue>()
+        for (c in m.captures) params[c.name] = c.value
+        val missing = intent.slots.filter { (name, spec) -> spec.required && name !in params }.keys.toList()
+        return Interpretation(
+            toolId = intent.toolId,
+            params = params,
+            score = m.score,
+            source = Source.RULES,
+            matchedSentence = m.template.source,
+            missing = missing,
+        )
+    }
+
+    /** Templates worth matching: those with an anchor word in the input (exactly, by skeleton or fuzzily). */
+    private fun candidates(lattice: Lattice): BitSet {
+        val set = BitSet(templates.size)
+        for (i in alwaysCandidates) set.set(i)
+        val seen = HashSet<String>()
+        for (units in lattice.unitsFrom) {
+            for (u in units) {
+                if (u.kind != UnitKind.WORD && u.kind != UnitKind.PROCLITIC) continue
+                if (!seen.add(u.key)) continue
+                anchorIndex[u.key]?.forEach { set.set(it) }
+                if (u.key.length >= MIN_SKELETON_ANCHOR) skeletonIndex[u.skeleton]?.forEach { set.set(it) }
+                if (u.fuzzyEligible && u.key.length >= MIN_FUZZY_ANCHOR) {
+                    for (len in u.key.length - 2..u.key.length + 2) {
+                        for (a in anchorsByLength[len].orEmpty()) {
+                            if (fuzzy.penalty(u.key, a) != null) anchorIndex[a]?.forEach { set.set(it) }
+                        }
+                    }
+                }
+            }
+        }
+        return set
+    }
+
+    private fun rankOrder(context: RecognitionContext): Comparator<Ranked> = Comparator { a, b ->
+        val c = compareMatches(a.match, b.match)
+        if (c != 0) return@Comparator c
+        if (a.intent.priority != b.intent.priority) return@Comparator b.intent.priority.compareTo(a.intent.priority)
+        val al = a.intent.toolId == context.lastToolId
+        val bl = b.intent.toolId == context.lastToolId
+        if (al != bl) return@Comparator if (al) -1 else 1
+        a.intent.toolId.compareTo(b.intent.toolId)
+    }
+
+    private fun slotWords(scope: Int, spec: SlotSpec): Set<String> = when (spec.type) {
+        SlotType.ENUM -> parsers[scope].enumMatcher(spec.list)?.vocabulary ?: emptySet()
+        SlotType.BOOLEAN -> HebrewBooleans.vocabulary + parsers[scope].booleanWords
+        else -> emptySet()
+    }
+
+    private fun checkLists(t: CompiledTemplate, scope: Int, intent: IntentSpec) {
+        for (node in t.nodes) {
+            val spec = node.slot ?: continue
+            if (spec.type == SlotType.ENUM && parsers[scope].enumMatcher(spec.list) == null) {
+                throw TemplateSyntaxException(
+                    t.source,
+                    -1,
+                    "slot {${node.slotName}} uses unknown list '${spec.list}'",
+                    intent.toolId,
+                )
+            }
+        }
+    }
+
+    private fun fillerPhrases(): List<FillerPhrase> {
+        val owners = LinkedHashMap<List<String>, Pair<Boolean, MutableSet<Int>>>()
+        val proclitic = HashMap<List<String>, Boolean>()
+        fun add(filler: String, scope: Int?) {
+            val tokens = Tokenizer.tokenize(filler).filter { it.type != TokenType.PUNCT }
+            if (tokens.isEmpty() || (tokens.size == 1 && tokens[0].type == TokenType.PROCLITIC)) return
+            val keys = tokens.map { it.key }
+            proclitic[keys] = tokens.size > 1 && tokens.last().type == TokenType.PROCLITIC
+            val prev = owners[keys]
+            if (scope == null) {
+                owners[keys] = true to (prev?.second ?: HashSet())
+            } else {
+                val entry = prev ?: (false to HashSet<Int>())
+                entry.second += scope
+                owners[keys] = entry
+            }
+        }
+        for (f in lexicon.fillers) add(f, null)
+        for (s in 1 until scopeLexicons.size) for (f in scopeLexicons[s].fillers - lexicon.fillers) add(f, s)
+        return owners.map { (keys, o) -> FillerPhrase(keys, proclitic[keys] == true, o.first, o.second.toIntArray()) }
+    }
+
+    /** Keys a template can start with (first literal or enum words after optional parts), for compound boundaries. */
+    private fun firstWords(t: CompiledTemplate): Set<String> {
+        val out = HashSet<String>()
+        val visited = BooleanArray(t.nodes.size)
+        fun visit(id: Int, depth: Int) {
+            if (visited[id] || depth > 3) return
+            visited[id] = true
+            val node = t.nodes[id]
+            when (node.kind) {
+                NodeKind.WORDS -> out += node.keys
+                NodeKind.SLOT -> out += slotWords(t.scope, node.slot!!).filter { it.length >= 2 }
+                else -> Unit
+            }
+            if (node.kind == NodeKind.START || node.kind == NodeKind.PROCLITIC) {
+                for (n in node.next) visit(n, depth + 1)
+            }
+        }
+        visit(0, 0)
+        return out
+    }
+
+    private companion object {
+        const val MIN_SKELETON_ANCHOR = 4
+        const val MIN_FUZZY_ANCHOR = 4
+        const val EPS = 1e-9
+
+        fun keysOf(text: String): List<String> =
+            Tokenizer.tokenize(text).filter { it.type != TokenType.PUNCT }.map { it.key }
+
+        /** Better match first: score, then typed slots, fewer free-text words, more literal words. */
+        fun compareMatches(a: TemplateMatch, b: TemplateMatch): Int {
+            val d = a.score - b.score
+            if (d > EPS) return -1
+            if (d < -EPS) return 1
+            if (a.typedSlots != b.typedSlots) return b.typedSlots.compareTo(a.typedSlots)
+            if (a.freeWords != b.freeWords) return a.freeWords.compareTo(b.freeWords)
+            return b.literalWords.compareTo(a.literalWords)
+        }
+
+        val ORDER: Comparator<Ranked> = Comparator { a, b -> compareMatches(a.match, b.match) }
+    }
+}

@@ -14,8 +14,23 @@ import java.time.LocalTime
 enum class IntentKind { ACTION, QUERY, TRIGGER, CONDITION }
 
 enum class SlotType {
-    TEXT, NUMBER, INTEGER, PERCENT, DURATION, TIME, DATE, DATETIME, WEEKDAYS, BOOLEAN, ENUM,
-    CONTACT, APP, PLACE, LIST, PHONE, URL,
+    TEXT,
+    NUMBER,
+    INTEGER,
+    PERCENT,
+    DURATION,
+    TIME,
+    DATE,
+    DATETIME,
+    WEEKDAYS,
+    BOOLEAN,
+    ENUM,
+    CONTACT,
+    APP,
+    PLACE,
+    LIST,
+    PHONE,
+    URL,
     ;
 
     /** Entity slots are captured as text and resolved at execution time (contacts, apps, places, user lists). */
@@ -46,6 +61,11 @@ data class IntentSpec(
     val slots: Map<String, SlotSpec> = emptyMap(),
     /** Tie-break between equal scores: bundled/official packs get a higher priority than imported ones. */
     val priority: Int = 0,
+    /**
+     * The tool's own pack lexicon (the pack's `lexicon:` section). It is an overlay used only for this tool's templates
+     * ([Lexicon.overlay]): other packs never see its verbs, rules, fillers or lists. Tools of one pack share it.
+     */
+    val lexicon: Lexicon = Lexicon(),
 )
 
 data class VerbForms(
@@ -78,9 +98,41 @@ data class Lexicon(
     val conditionMarkers: List<String> = emptyList(),
     /** Words that are never split into proclitic + stem ("בית", "לחם", "מים"). */
     val traps: Set<String> = emptySet(),
-    /** Fuzzy substitution costs, keyed by the two letters in any order ("כח" to 0.3). */
+    /**
+     * Fuzzy edit costs. A two-letter key is a substitution cost for that pair in any order ("כח" to 0.3);
+     * a one-letter key is the insertion/deletion cost of that letter ("ו" to 0.25). Other edits cost 1.
+     */
     val confusions: Map<String, Double> = emptyMap(),
+    /** Markers that make a trigger or condition repeat (`Repeat.ALWAYS`): "בכל פעם ש", "כל פעם ש", "תמיד". */
+    val repeatMarkers: List<String> = emptyList(),
 ) {
+    /**
+     * The lexicon one pack's templates see: this (global) lexicon plus [pack]'s entries. A pack adds and never replaces:
+     * verb forms with the same name are unioned, a rule with the same name becomes an alternative of the global one
+     * (`(global|pack)`), fillers are unioned, and a list with the same name gets the pack's extra entries.
+     * Connectors, markers, traps and confusions stay global. See docs/nlu/stage1-rules.md §2.2.
+     */
+    fun overlay(pack: Lexicon): Lexicon {
+        if (pack.verbs.isEmpty() && pack.rules.isEmpty() && pack.fillers.isEmpty() && pack.lists.isEmpty()) return this
+        return copy(
+            verbs = (verbs.keys + pack.verbs.keys).associateWith { key ->
+                val a = verbs[key] ?: VerbForms()
+                val b = pack.verbs[key] ?: VerbForms()
+                VerbForms((a.fut + b.fut).distinct(), (a.imp + b.imp).distinct(), (a.inf + b.inf).distinct())
+            },
+            rules = rules + pack.rules.mapValues { (name, body) ->
+                val global = rules[name]
+                if (global == null || global == body) body else "($global|$body)"
+            },
+            fillers = fillers + pack.fillers,
+            lists = lists + pack.lists.mapValues { (name, entries) ->
+                val global = lists[name] ?: return@mapValues entries
+                val ids = global.mapTo(HashSet()) { it.id }
+                global + entries.filter { it.id !in ids }
+            },
+        )
+    }
+
     /** Union of both lexicons; on conflicting rules/lists the [other] one wins, verb forms are unioned. */
     fun merge(other: Lexicon): Lexicon = Lexicon(
         verbs = (verbs.keys + other.verbs.keys).associateWith { key ->
@@ -96,6 +148,7 @@ data class Lexicon(
         conditionMarkers = (conditionMarkers + other.conditionMarkers).distinct(),
         traps = traps + other.traps,
         confusions = confusions + other.confusions,
+        repeatMarkers = (repeatMarkers + other.repeatMarkers).distinct(),
     )
 }
 
@@ -161,6 +214,8 @@ data class NluConfig(
     val suggestThreshold: Double = 0.60,
     val maxSegments: Int = 3,
     val splitPenalty: Double = 0.05,
+    /** [Recognizer.recognize] drops interpretations that score below this. */
+    val minScore: Double = 0.5,
 )
 
 interface Recognizer {
