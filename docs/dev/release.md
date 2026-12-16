@@ -45,7 +45,7 @@ git tag -a v0.1.0-alpha.1 -m "v0.1.0-alpha.1" && git push origin v0.1.0-alpha.1
 |---|---|
 | `ozer-sheli-<version>.apk` | האפליקציה, חתומה |
 | `update.json` | לבודק העדכונים ([פורמט](../platform/updates.md#3-updatejson)) |
-| `catalog.json` + `packs/*.ozpack` | חבילות הכישורים, חתומות |
+| `catalog.json` + `<id>-<version>.ozpack` | חבילות הכישורים, חתומות. כל הקבצים שטוחים באותו Release, וה-URLs ב-`catalog.json` מצביעים לידם |
 | `ozer-cli-<version>.zip` | כלי שורת הפקודה לכותבי חבילות |
 | `ozer-pack-author-<version>.zip` | הסקיל שמלמד כלי AI לכתוב חבילות |
 | `SHA256SUMS` | גיבובים לכל הקבצים |

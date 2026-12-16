@@ -77,16 +77,18 @@ ozer-sheli/
 ├── tools/
 │   ├── cli/                  :tools:cli  הכלי ozer: validate, test, run, pack, bench
 │   ├── nlu-eval/             סקריפטי Python להערכת מודלים
-│   ├── docs-check/           בדיקת התיעוד ב-CI (קישורים, מפת פרויקט, CHANGELOG)
-│   ├── release/              יצירת מפתחות, update.json ו-catalog.json
-│   └── github/               יצירת תוויות ו-Milestones
+│   ├── docs-check/           בדיקת התיעוד ב-CI (קישורים, עוגנים, מפת פרויקט, CHANGELOG)
+│   ├── release/              גרסה ו-versionCode, הערות שחרור, update.json ו-catalog.json, יצירת מפתחות
+│   └── github/               bootstrap.sh (תוויות ו-Milestones), junit_summary.py (סיכום בדיקות ב-CI)
 │
 ├── design/                   סקיצות HTML: גלריה, מסכים, ווידג'טים, צילומי מסך, כלי בנייה
 │
 ├── gradle/                   libs.versions.toml (כל הגרסאות) ו-Gradle wrapper
 ├── build.gradle.kts · settings.gradle.kts · gradle.properties · gradlew
 │
-├── .github/                  workflows (ci, release, apk-test), תבניות issue ו-PR, dependabot, labeler, CODEOWNERS
+├── .github/                  workflows (ci, release, apk-test, labeler), תבניות issue ו-PR, dependabot, CODEOWNERS
+│   ├── actions/setup-build/  צעד משותף: JDK 21, Gradle עם מטמון, Android SDK 36
+│   └── release.yml           קטגוריות הערות השחרור לפי תוויות ה-PR
 └── .claude/skills/           סקילים לכלי AI
     ├── ozer-dev/             כללי הפיתוח של המאגר (תיעוד, commits, PRs, בדיקות, שחרור)
     └── ozer-pack-author/     איך כותבים חבילת כישורים (נייד, לכל כלי AI)
@@ -103,5 +105,6 @@ ozer-sheli/
 | לשנות צבע, צורה או גופן | `android/designsystem` + [שפת העיצוב](design/README.md) |
 | לשנות מסך | `android/app/.../ui/<screen>` + [screens.md](design/screens.md) |
 | להוסיף ווידג'ט | `android/widgets` + [widgets.md](design/widgets.md) |
-| לשנות תהליך שחרור | `.github/workflows/release.yml` + [release.md](dev/release.md) |
+| לשנות תהליך שחרור | `.github/workflows/release.yml` + `tools/release` + [release.md](dev/release.md) |
+| לשנות את בדיקות ה-CI | `.github/workflows/ci.yml` + `tools/docs-check` + [testing.md](dev/testing.md) |
 | להבין למה משהו בנוי ככה | [ADRs](adr/README.md) |

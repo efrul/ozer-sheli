@@ -9,7 +9,7 @@
 | JDK | 21 | Temurin או כל הפצה אחרת. Gradle עצמו נטען דרך ה-wrapper |
 | Android SDK | platform 36, build-tools 36.1.0 | גם platform 37 אם בודקים targetSdk 37 |
 | Android Studio | 2026.x (אופציונלי) | הפרויקט נבנה גם בלי, משורת הפקודה |
-| Python | 3.11+ (אופציונלי) | רק לכלי מבחן ההבנה ב-`tools/nlu-eval` |
+| Python | 3.11+ | בדיקת התיעוד (`tools/docs-check`), כלי השחרור (`tools/release`) ו-`tools/nlu-eval` |
 | Node.js | 20+ (אופציונלי) | רק לבניית סקיצות העיצוב ב-`design/tools` |
 
 ### התקנת ה-SDK משורת הפקודה

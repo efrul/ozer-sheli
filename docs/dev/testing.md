@@ -40,7 +40,8 @@ jobs:
   apk-test:
     uses: nochem-fm/APK-Runner-tool/.github/workflows/apk-test.yml@main
     with:
-      apk-artifact: app-debug      # ה-artifact שה-CI בנה
+      apk-artifact: apk-under-test # ה-artifact שה-job הקודם העלה
+      apk: app-debug.apk           # הנתיב של ה-APK בתוך ה-artifact
       backend: emulator            # auto / robolectric / emulator / both
       locale: he-IL
       emulator-api: 36
