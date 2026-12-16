@@ -226,6 +226,7 @@ class RuleRecognizer @JvmOverloads constructor(
             source = Source.RULES,
             matchedSentence = m.template.source,
             missing = missing,
+            specificity = Specificity(m.typedSlots, m.freeWords, m.literalWords),
         )
     }
 

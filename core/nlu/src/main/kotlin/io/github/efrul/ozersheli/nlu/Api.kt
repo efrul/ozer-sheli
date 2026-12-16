@@ -182,7 +182,29 @@ data class Interpretation(
     val matchedSentence: String? = null,
     /** Required slots that were not found. */
     val missing: List<String> = emptyList(),
+    /** How specific the reading is, when the recognizer knows (the rules engine does). */
+    val specificity: Specificity? = null,
 )
+
+/**
+ * How specific a reading is (docs/nlu/stage1-rules.md §3.2): [typedSlots] values read as times, numbers, list entries
+ * and so on, [freeWords] input words left to free-text or entity slots, and [literalWords] template words and
+ * proclitics matched.
+ */
+data class Specificity(val typedSlots: Int = 0, val freeWords: Int = 0, val literalWords: Int = 0) {
+    /** Words the template accounts for itself: as template words or as typed values. */
+    val anchored: Int get() = typedSlots + literalWords
+
+    /**
+     * True when this reading is more specific than [other]: it leaves no more words to free text, accounts for at
+     * least as many itself, and is ahead on one of these, or else matches more of them as the template's own words
+     * ("מה התאריך העברי היום": the word "היום" written in the template beats a date slot that happens to read it).
+     */
+    fun dominates(other: Specificity): Boolean {
+        if (freeWords > other.freeWords || anchored < other.anchored) return false
+        return freeWords < other.freeWords || anchored > other.anchored || literalWords > other.literalWords
+    }
+}
 
 data class RecognitionContext(
     /** Reference time for relative dates and times. */
@@ -216,7 +238,23 @@ data class NluConfig(
     val splitPenalty: Double = 0.05,
     /** [Recognizer.recognize] drops interpretations that score below this. */
     val minScore: Double = 0.5,
-)
+) {
+    /**
+     * True when [top] can run without asking "did you mean" (docs/nlu/stage1-rules.md §3.2). It must score at least
+     * [executeThreshold], and either lead [runnerUp] (the best reading of another tool) by [marginThreshold], or score
+     * at least as high and be more specific ([Specificity.dominates]): a generic tool that swallows the same words as
+     * free text ("תפתח את {app}" for "תפתח את יומן השיחות") does not make a specific match ambiguous.
+     */
+    fun isClearWinner(top: Interpretation, runnerUp: Interpretation?): Boolean {
+        if (top.score < executeThreshold) return false
+        if (runnerUp == null) return true
+        val margin = top.score - runnerUp.score
+        if (margin >= marginThreshold) return true
+        val mine = top.specificity ?: return false
+        val theirs = runnerUp.specificity ?: return false
+        return margin >= 0.0 && mine.dominates(theirs)
+    }
+}
 
 interface Recognizer {
     /** Ranked single-tool interpretations (best first), at most [RecognitionContext.maxResults]. */

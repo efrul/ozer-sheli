@@ -72,7 +72,7 @@ data class CaseResult(
     /** The tool the assistant would pick (score ≥ suggest threshold), or null. */
     val predicted: String? = null,
     val score: Double? = null,
-    /** Would run without asking (score ≥ execute threshold and a clear margin). */
+    /** Would run without asking ([io.github.efrul.ozersheli.nlu.NluConfig.isClearWinner]). */
     val executed: Boolean = false,
     /** CORE and NOISY: the right tool. COMPOUND: the right plan. OUT_OF_SCOPE: not executed. */
     val correct: Boolean = false,
@@ -287,8 +287,7 @@ class BenchRunner(
         val top = results.firstOrNull()
         val predicted = top?.takeIf { it.score >= config.suggestThreshold }
         val runnerUp = results.drop(1).firstOrNull { it.toolId != top?.toolId }
-        val margin = (top?.score ?: 0.0) - (runnerUp?.score ?: 0.0)
-        val executed = top != null && top.score >= config.executeThreshold && margin >= config.marginThreshold
+        val executed = top != null && config.isClearWinner(top, runnerUp)
         val base = CaseResult(
             case,
             predicted = predicted?.toolId,

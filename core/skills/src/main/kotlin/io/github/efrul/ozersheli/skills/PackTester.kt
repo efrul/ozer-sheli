@@ -201,11 +201,9 @@ class PackTester(
         }
         val mismatches = paramMismatches(tool, expected, top, now)
         if (mismatches.isNotEmpty()) return base.copy(message = mismatches.joinToString("; "), actual = describe(top))
-        val second = candidates.getOrNull(1)
+        val second = candidates.drop(1).firstOrNull { it.toolId != top.toolId }
         val margin = top.score - (second?.score ?: 0.0)
-        val weak =
-            top.score < config.executeThreshold ||
-                (second != null && second.toolId != top.toolId && margin < config.marginThreshold)
+        val weak = !config.isClearWinner(top, second)
         return base.copy(
             passed = true,
             weak = weak,

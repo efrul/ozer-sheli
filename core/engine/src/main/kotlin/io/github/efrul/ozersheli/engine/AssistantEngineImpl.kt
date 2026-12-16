@@ -65,9 +65,9 @@ data class EngineOptions(
  *
  * - The best reading among [Request.text] and its speech [Request.alternatives] wins; the hypotheses are ranked by
  *   0.8 × NLU score + 0.2 × rank weight (1.0, 0.8, 0.6…). The thresholds of [config] apply to the NLU score.
- * - Score ≥ execute with a margin ≥ marginThreshold over the next tool: run. Between suggest and execute, or a small
- *   margin: one candidate is confirmed (`NeedsConfirmation`), several become `DidYouMean`. Below suggest:
- *   `NotUnderstood`.
+ * - Score ≥ execute with a margin ≥ marginThreshold over the next tool, or a smaller lead by a more specific reading
+ *   ([NluConfig.isClearWinner]): run. Between suggest and execute, or a small margin: one candidate is confirmed
+ *   (`NeedsConfirmation`), several become `DidYouMean`. Below suggest: `NotUnderstood`.
  * - A missing required value gives `NeedsInput` with the param's `ask` and `suggest`; the next request answers it
  *   within [EngineOptions.dialogTimeout]. "בטל" or "עזוב" drops the question.
  * - `confirm: always` tools and automations give `NeedsConfirmation`; [confirm] runs or saves them.
@@ -201,10 +201,7 @@ class DefaultAssistantEngine(
         }
         if (top == null || top.score < config.suggestThreshold) return Response.NotUnderstood(Texts.NOT_UNDERSTOOD)
         val runnerUp = best.results.drop(1).firstOrNull { it.toolId != top.toolId }
-        val margin = top.score - (runnerUp?.score ?: 0.0)
-        if (top.score >= config.executeThreshold && margin >= config.marginThreshold) {
-            return proceed(top, best.text, now, confirmed = false)
-        }
+        if (config.isClearWinner(top, runnerUp)) return proceed(top, best.text, now, confirmed = false)
         return clarify(best.results, best.text, now)
     }
 
