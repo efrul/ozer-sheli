@@ -1,0 +1,166 @@
+package io.github.efrul.ozersheli.assist
+
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Immutable
+import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.designsystem.component.ChipItem
+import io.github.efrul.ozersheli.designsystem.component.ResultTone
+import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
+import io.github.efrul.ozersheli.engine.Response
+import io.github.efrul.ozersheli.engine.Suggestion
+import io.github.efrul.ozersheli.stt.SpeechError
+
+/** Buttons on a result card. The host handles the ones that leave the card (open, settings, microphone). */
+enum class ResultAction(@StringRes val label: Int, val primary: Boolean = false) {
+    UNDO(R.string.action_undo),
+    OPEN(R.string.action_open),
+    CANCEL(R.string.action_cancel),
+    CONFIRM(R.string.action_confirm, primary = true),
+    RETRY(R.string.action_retry),
+    TYPE_INSTEAD(R.string.action_type_instead),
+    LISTEN_AGAIN(R.string.action_listen_again, primary = true),
+    SPEECH_SETTINGS(R.string.action_speech_settings),
+    GRANT_MIC(R.string.action_grant_mic, primary = true),
+    HELP(R.string.action_help),
+}
+
+/** A result card as the overlay and the dashboard draw it (ADR-0010: cards, not chat bubbles). */
+@Immutable
+data class ResultUi(
+    val tone: ResultTone,
+    @DrawableRes val icon: Int,
+    val title: String? = null,
+    @StringRes val titleRes: Int? = null,
+    val body: String? = null,
+    /** "How it was understood": the card title from the engine ("תזכורת · מחר 08:00"). */
+    val interpretation: String? = null,
+    /** "Did you mean" choices. */
+    val options: List<Suggestion> = emptyList(),
+    /** Ready answers for a question ("07:00", "08:00", "אחר…"). */
+    val chips: List<ChipItem> = emptyList(),
+    val actions: List<ResultAction> = emptyList(),
+    /** Confirmation token for [ResultAction.CONFIRM]. */
+    val token: String? = null,
+    val toolId: String? = null,
+    /** Simple actions close the overlay by themselves after a few seconds (docs/design/screens.md §3). */
+    val autoClose: Boolean = false,
+    /** The engine asked a question; the next request answers it. */
+    val awaitingAnswer: Boolean = false,
+)
+
+/** Chip keys: "say:<text>" sends the text, "type:<text>" opens the keyboard with it, "other" opens the keyboard. */
+object ChipKeys {
+    const val SAY = "say:"
+    const val TYPE = "type:"
+    const val OTHER = "other"
+
+    fun say(text: String) = SAY + text
+
+    fun type(prefill: String) = TYPE + prefill
+}
+
+/** Maps an engine response to a card. [otherLabel] is the "אחר…" chip for questions. */
+fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
+    is Response.Done -> {
+        val card = card
+        ResultUi(
+            tone = ResultTone.SUCCESS,
+            icon = OzerIcons.byName(card?.icon ?: card?.toolId),
+            title = say,
+            body = card?.body?.takeUnless { say.contains(it) },
+            interpretation = card?.title,
+            actions = buildList {
+                if (undoable) add(ResultAction.UNDO)
+                if (card?.actions?.contains("open") == true) add(ResultAction.OPEN)
+            },
+            toolId = card?.toolId,
+            autoClose = true,
+        )
+    }
+
+    is Response.NeedsConfirmation -> ResultUi(
+        tone = ResultTone.QUESTION,
+        icon = OzerIcons.byName(card?.icon ?: card?.toolId),
+        title = summary,
+        body = card?.body?.takeUnless { summary.contains(it) },
+        interpretation = card?.title,
+        actions = listOf(ResultAction.CANCEL, ResultAction.CONFIRM),
+        token = token,
+        toolId = card?.toolId,
+    )
+
+    is Response.NeedsInput -> ResultUi(
+        tone = ResultTone.QUESTION,
+        icon = OzerIcons.Help,
+        title = question,
+        chips = buildList {
+            suggestions.forEach { add(ChipItem(label = it, key = ChipKeys.say(it))) }
+            add(ChipItem(otherLabel, key = ChipKeys.OTHER))
+        },
+        awaitingAnswer = true,
+    )
+
+    is Response.DidYouMean -> ResultUi(
+        tone = ResultTone.QUESTION,
+        icon = OzerIcons.Help,
+        titleRes = R.string.result_did_you_mean,
+        options = options,
+        actions = listOf(ResultAction.TYPE_INSTEAD),
+    )
+
+    is Response.NotUnderstood -> ResultUi(
+        tone = ResultTone.INFO,
+        icon = OzerIcons.Lightbulb,
+        title = say,
+        actions = listOf(ResultAction.HELP),
+    )
+
+    is Response.Failed -> ResultUi(
+        tone = ResultTone.PROBLEM,
+        icon = OzerIcons.Report,
+        title = say,
+        actions = listOf(ResultAction.RETRY),
+    )
+}
+
+/** A card for a speech error (docs/platform/speech.md §4). */
+fun SpeechError.toResultUi(): ResultUi = ResultUi(
+    tone = if (this == SpeechError.NO_MATCH) ResultTone.INFO else ResultTone.PROBLEM,
+    icon = OzerIcons.MicOff,
+    titleRes = message,
+    actions = buildList {
+        if (this@toResultUi == SpeechError.PERMISSION) add(ResultAction.GRANT_MIC)
+        if (offerSettings) add(ResultAction.SPEECH_SETTINGS)
+        if (offerTyping) add(ResultAction.TYPE_INSTEAD)
+        if (this@toResultUi != SpeechError.PERMISSION && this@toResultUi != SpeechError.NO_ENGINE) {
+            add(ResultAction.LISTEN_AGAIN)
+        }
+    },
+)
+
+/** The outcome word stored in history. */
+fun Response.outcome(): String = when (this) {
+    is Response.Done -> "done"
+    is Response.NeedsConfirmation -> "confirm"
+    is Response.NeedsInput -> "needs_input"
+    is Response.DidYouMean -> "did_you_mean"
+    is Response.NotUnderstood -> "not_understood"
+    is Response.Failed -> "failed"
+}
+
+fun Response.sayText(): String? = when (this) {
+    is Response.Done -> say
+    is Response.NeedsConfirmation -> summary
+    is Response.NeedsInput -> question
+    is Response.DidYouMean -> options.joinToString(" / ") { it.label }
+    is Response.NotUnderstood -> say
+    is Response.Failed -> say
+}
+
+fun Response.toolId(): String? = when (this) {
+    is Response.Done -> card?.toolId
+    is Response.NeedsConfirmation -> card?.toolId
+    is Response.DidYouMean -> options.firstOrNull()?.toolId
+    else -> null
+}

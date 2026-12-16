@@ -1,0 +1,236 @@
+package io.github.efrul.ozersheli.assist
+
+import io.github.efrul.ozersheli.designsystem.component.ChipItem
+import io.github.efrul.ozersheli.engine.AssistantEngine
+import io.github.efrul.ozersheli.engine.InputSource
+import io.github.efrul.ozersheli.engine.Request
+import io.github.efrul.ozersheli.engine.Response
+import io.github.efrul.ozersheli.engine.Suggestion
+import io.github.efrul.ozersheli.stt.SpeechError
+import io.github.efrul.ozersheli.stt.SpeechEvent
+import io.github.efrul.ozersheli.stt.SpeechPort
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.Clock
+import java.time.LocalDateTime
+
+enum class AssistantPhase { IDLE, TYPING, LISTENING, THINKING, RESULT }
+
+/** What the command bar and the result card show. The input level is a separate flow, so it does not recompose all. */
+data class AssistantUiState(
+    val phase: AssistantPhase = AssistantPhase.IDLE,
+    /** Typed text, the live transcript, or the request being handled. */
+    val text: String = "",
+    val result: ResultUi? = null,
+)
+
+/**
+ * One request flow (docs/design/screens.md §2–3): typing or listening → thinking → a result card. Shared by the
+ * assistant window, the assistant activity and the dashboard. Talks to the core only through [AssistantEngine].
+ */
+class AssistantController(
+    private val engine: AssistantEngine,
+    private val scope: CoroutineScope,
+    private val speech: SpeechPort?,
+    private val clock: Clock,
+    private val otherLabel: String,
+    private val biasing: suspend () -> List<String> = { emptyList() },
+    private val onHandled: suspend (Request, Response) -> Unit = { _, _ -> },
+) {
+    private val mutableState = MutableStateFlow(AssistantUiState())
+    val state: StateFlow<AssistantUiState> = mutableState.asStateFlow()
+
+    private val mutableLevel = MutableStateFlow(0f)
+    val level: StateFlow<Float> = mutableLevel.asStateFlow()
+
+    private var job: Job? = null
+    private var lastRequest: Request? = null
+
+    fun startTyping(prefill: String? = null) {
+        speech?.cancel()
+        mutableLevel.value = 0f
+        mutableState.update { s ->
+            s.copy(
+                phase = AssistantPhase.TYPING,
+                text = prefill ?: if (s.phase == AssistantPhase.TYPING) s.text else "",
+                result = s.result?.takeIf { it.awaitingAnswer },
+            )
+        }
+    }
+
+    fun onTextChange(text: String) {
+        mutableState.update { s ->
+            val phase = if (s.phase == AssistantPhase.IDLE ||
+                s.phase == AssistantPhase.RESULT
+            ) {
+                AssistantPhase.TYPING
+            } else {
+                s.phase
+            }
+            s.copy(text = text, phase = phase)
+        }
+    }
+
+    fun submitTyped() {
+        val text = state.value.text.trim()
+        if (text.isNotEmpty()) submit(request(text, InputSource.TYPED))
+    }
+
+    fun submitText(text: String, source: InputSource = InputSource.TYPED) {
+        if (text.isNotBlank()) submit(request(text.trim(), source))
+    }
+
+    /** The mic button: start listening, stop listening, or send typed text. */
+    fun onMic() {
+        val s = state.value
+        when {
+            s.phase == AssistantPhase.LISTENING -> speech?.stop()
+            s.phase == AssistantPhase.TYPING && s.text.isNotBlank() -> submitTyped()
+            else -> startListening()
+        }
+    }
+
+    fun startListening() {
+        val mic = speech
+        if (mic == null) {
+            showSpeechError(SpeechError.NO_ENGINE)
+            return
+        }
+        job?.cancel()
+        mutableLevel.value = 0f
+        mutableState.update { s ->
+            s.copy(phase = AssistantPhase.LISTENING, text = "", result = s.result?.takeIf { it.awaitingAnswer })
+        }
+        scope.launch {
+            val words = try {
+                biasing()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                emptyList()
+            }
+            if (state.value.phase == AssistantPhase.LISTENING) mic.start(words, ::onSpeech)
+        }
+    }
+
+    fun showSpeechError(error: SpeechError) {
+        mutableLevel.value = 0f
+        mutableState.update { it.copy(phase = AssistantPhase.RESULT, result = error.toResultUi()) }
+    }
+
+    /** Back to the start: nothing typed, no result, not listening. */
+    fun reset() {
+        speech?.cancel()
+        job?.cancel()
+        mutableLevel.value = 0f
+        mutableState.value = AssistantUiState()
+    }
+
+    fun release() {
+        reset()
+        speech?.release()
+    }
+
+    fun onChip(chip: ChipItem) {
+        when {
+            chip.key.startsWith(ChipKeys.SAY) -> submitText(chip.key.removePrefix(ChipKeys.SAY))
+            chip.key.startsWith(ChipKeys.TYPE) -> startTyping(chip.key.removePrefix(ChipKeys.TYPE))
+            chip.key == ChipKeys.OTHER -> startTyping("")
+            else -> submitText(chip.label)
+        }
+    }
+
+    fun onOption(option: Suggestion) = submitText(option.text)
+
+    /** Card buttons that stay in the flow. Returns false for the ones the host handles (open, settings, mic). */
+    fun onAction(action: ResultAction): Boolean {
+        when (action) {
+            ResultAction.UNDO -> runEngine(lastRequest) { engine.undo() }
+
+            ResultAction.CONFIRM -> {
+                val token = state.value.result?.token ?: return true
+                runEngine(lastRequest) { engine.confirm(token) }
+            }
+
+            ResultAction.CANCEL -> reset()
+
+            ResultAction.RETRY -> lastRequest?.let { submit(it) } ?: startListening()
+
+            ResultAction.TYPE_INSTEAD -> startTyping("")
+
+            ResultAction.LISTEN_AGAIN -> startListening()
+
+            ResultAction.HELP -> submitText(HELP_REQUEST)
+
+            ResultAction.OPEN, ResultAction.SPEECH_SETTINGS, ResultAction.GRANT_MIC -> return false
+        }
+        return true
+    }
+
+    private fun onSpeech(event: SpeechEvent) {
+        when (event) {
+            SpeechEvent.Ready, SpeechEvent.Speaking -> Unit
+
+            is SpeechEvent.Level -> mutableLevel.value = event.value
+
+            is SpeechEvent.Partial -> mutableState.update { it.copy(text = event.text) }
+
+            is SpeechEvent.Final -> {
+                mutableLevel.value = 0f
+                submit(
+                    request(event.hypotheses.first(), InputSource.VOICE).copy(alternatives = event.hypotheses.drop(1)),
+                )
+            }
+
+            is SpeechEvent.Error -> showSpeechError(event.error)
+        }
+    }
+
+    private fun request(text: String, source: InputSource) =
+        Request(text = text, source = source, now = LocalDateTime.now(clock))
+
+    private fun submit(request: Request) {
+        lastRequest = request
+        runEngine(request) { engine.handle(request) }
+    }
+
+    private fun runEngine(request: Request?, call: suspend () -> Response) {
+        job?.cancel()
+        speech?.cancel()
+        mutableLevel.value = 0f
+        mutableState.update { it.copy(phase = AssistantPhase.THINKING, text = request?.text ?: it.text) }
+        job = scope.launch {
+            val response = try {
+                call()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Response.Failed(FAILED_SAY, e.message)
+            }
+            mutableState.value = AssistantUiState(
+                phase = AssistantPhase.RESULT,
+                text = "",
+                result = response.toResultUi(otherLabel),
+            )
+            if (request != null) {
+                try {
+                    onHandled(request, response)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                }
+            }
+        }
+    }
+
+    companion object {
+        const val FAILED_SAY = "משהו השתבש. נסו שוב."
+        const val HELP_REQUEST = "עזרה"
+    }
+}
