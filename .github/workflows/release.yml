@@ -217,7 +217,8 @@ jobs:
             echo "::error::The APK is not signed. Does :android:app sign release builds with the ozer.signing.* properties?"
             exit 1
           fi
-          signer=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' build/release/apksigner.txt)
+          # build-tools 36 prints "Signer #1 certificate SHA-256 digest: …", 37 prints "V2 Signer: certificate SHA-256 digest: …".
+          signer=$(sed -n -E 's/^(Signer #1|V[0-9.]+ Signer):? certificate SHA-256 digest: //p' build/release/apksigner.txt | head -n 1)
 
           badging=$(aapt2 dump badging "$apk")
           code=$(sed -n "s/^package: .* versionCode='\([0-9]*\)'.*/\1/p" <<< "$badging")
