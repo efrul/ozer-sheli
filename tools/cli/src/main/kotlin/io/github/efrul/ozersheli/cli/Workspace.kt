@@ -1,0 +1,149 @@
+package io.github.efrul.ozersheli.cli
+
+import io.github.efrul.ozersheli.builtins.PureBuiltins
+import io.github.efrul.ozersheli.nlu.Lexicon
+import io.github.efrul.ozersheli.nlu.NluConfig
+import io.github.efrul.ozersheli.nlu.Recognizer
+import io.github.efrul.ozersheli.skills.CategoriesLoader
+import io.github.efrul.ozersheli.skills.CategoryTree
+import io.github.efrul.ozersheli.skills.InstalledPack
+import io.github.efrul.ozersheli.skills.LoadedPack
+import io.github.efrul.ozersheli.skills.PackLoader
+import io.github.efrul.ozersheli.skills.PackSource
+import io.github.efrul.ozersheli.skills.ParsedCategories
+import io.github.efrul.ozersheli.skills.SkillRegistry
+import java.nio.file.Path
+import kotlin.io.path.exists
+import kotlin.io.path.isDirectory
+import kotlin.io.path.isRegularFile
+import kotlin.io.path.readText
+
+/**
+ * Where the CLI runs: the working directory, and the repository root when the working directory is inside the
+ * ozer-sheli repository (found by walking up to its `settings.gradle.kts`).
+ */
+class Workspace(val workingDir: Path, val root: Path?) {
+    /** A path given on the command line: relative to the working directory. */
+    fun path(arg: String): Path = workingDir.resolve(arg).toAbsolutePath().normalize()
+
+    /** A default location: relative to the repository root, or to the working directory outside the repository. */
+    fun defaultPath(relative: String): Path = (root ?: workingDir).resolve(relative).toAbsolutePath().normalize()
+
+    /** The repository's own packs (`skills/`). */
+    val skillsDir: Path get() = defaultPath(SKILLS)
+
+    /** True for packs under the repository's `skills/`, which may use the reserved `core.*` ids. */
+    fun isOwnPack(location: Path): Boolean =
+        root != null && location.toAbsolutePath().normalize().startsWith(defaultPath(SKILLS))
+
+    /** [path] relative to the working directory when it is inside it, for messages. */
+    fun display(path: Path): String {
+        val absolute = path.toAbsolutePath().normalize()
+        return if (absolute.startsWith(workingDir)) {
+            workingDir.relativize(absolute).toString().ifEmpty {
+                "."
+            }
+        } else {
+            "$absolute"
+        }
+    }
+
+    /** A file name from a loader or validator message, shortened like [display]. */
+    fun display(file: String?): String? = file?.let { runCatching { display(Path.of(it)) }.getOrDefault(it) }
+
+    companion object {
+        const val SKILLS = "skills"
+        const val CATEGORIES = "skills/categories.yaml"
+        const val LEXICON = "nlu-data/he"
+        const val BENCHMARK = "nlu-data/benchmark/he"
+        const val BASELINE = "nlu-data/benchmark/baseline.json"
+
+        fun find(workingDir: Path): Workspace {
+            val start = workingDir.toAbsolutePath().normalize()
+            val root = generateSequence(start) { it.parent }.firstOrNull(::isRepositoryRoot)
+            return Workspace(start, root)
+        }
+
+        private fun isRepositoryRoot(dir: Path): Boolean {
+            val settings = dir.resolve("settings.gradle.kts")
+            return settings.isRegularFile() &&
+                runCatching { settings.readText().contains("rootProject.name = \"ozer-sheli\"") }.getOrDefault(false)
+        }
+    }
+}
+
+/**
+ * Loads what the commands share, the same way for each: packs, the category tree, the global lexicon, the skill
+ * registry and the recognizer. Options: `--packs DIR` (the installed packs: context for `validate` and `test`, all
+ * tools for `run` and `bench`), `--categories FILE`, `--lexicon DIR`.
+ */
+class Project(private val workspace: Workspace, private val wiring: NluWiring, private val args: Arguments) {
+    /** `--packs`, or the repository's `skills/`. */
+    val packsDir: Path = args.value("packs")?.let(workspace::path) ?: workspace.skillsDir
+
+    /** `--categories`, or `skills/categories.yaml` when it exists. */
+    val categoriesFile: Path? = args.value("categories")?.let(workspace::path)
+        ?: workspace.defaultPath(Workspace.CATEGORIES).takeIf { it.isRegularFile() }
+
+    /** `--lexicon`, or `nlu-data/he` when it exists. */
+    val lexiconDir: Path? = args.value("lexicon")?.let(workspace::path)
+        ?: workspace.defaultPath(Workspace.LEXICON).takeIf { it.isDirectory() }
+
+    /** Loads the packs at [paths] (pack directories, `pack.yaml`/`pack.json` files, `.ozpack`s or folders of them). */
+    fun loadPacks(paths: List<Path>): List<LoadedPack> = paths.flatMap { path ->
+        if (!path.exists()) throw CliFailure("${workspace.display(path)}: no such file or directory")
+        val found = PackLoader.discover(path)
+        if (found.isEmpty()) throw CliFailure("${workspace.display(path)}: no packs found")
+        found.map { PackLoader.load(it) }
+    }
+
+    /** The installed packs ([packsDir]); none when it does not exist. */
+    fun installedPacks(): List<LoadedPack> =
+        if (packsDir.exists()) PackLoader.discover(packsDir).map { PackLoader.load(it) } else emptyList()
+
+    /** [targets] plus the installed packs they do not replace (by pack id). */
+    fun withInstalled(targets: List<LoadedPack>): List<LoadedPack> {
+        val ids = targets.mapNotNull { it.id }.toSet()
+        val targetFiles = targets.map { it.origin.location }.toSet()
+        return targets + installedPacks().filter { it.id !in ids && it.origin.location !in targetFiles }
+    }
+
+    /** The category tree and its issues; null when there is no category file. */
+    fun categories(): ParsedCategories? {
+        val file = categoriesFile ?: return null
+        if (!file.isRegularFile()) throw CliFailure("${workspace.display(file)}: no such file")
+        return CategoriesLoader.load(file)
+    }
+
+    /** The global lexicon; null when there is no lexicon directory. */
+    fun lexicon(): Lexicon? {
+        val dir = lexiconDir ?: return null
+        if (!dir.isDirectory()) throw CliFailure("${workspace.display(dir)}: no such directory")
+        return try {
+            wiring.lexicons(dir)
+        } catch (e: IllegalArgumentException) {
+            throw CliFailure("cannot read the lexicon: ${e.message}")
+        }
+    }
+
+    /** A registry of [packs] (those that loaded), with the builtin catalog and pack lexicons beside the global one. */
+    fun registry(packs: List<LoadedPack>, categories: CategoryTree?, lexicon: Lexicon?): SkillRegistry =
+        SkillRegistry.build(
+            packs = packs.mapNotNull { loaded ->
+                val pack = loaded.pack ?: return@mapNotNull null
+                val own = workspace.isOwnPack(Path.of(loaded.origin.location))
+                InstalledPack(pack, if (own) PackSource.BUNDLED else PackSource.IMPORTED)
+            },
+            categories = categories ?: CategoryTree.EMPTY,
+            globalLexicon = lexicon ?: Lexicon(),
+            builtins = PureBuiltins.catalog,
+            lexiconParser = wiring.packLexicons,
+        )
+
+    /** The recognizer for [registry]'s tools. Throws [CliFailure] when none is available. */
+    fun recognizer(registry: SkillRegistry, config: NluConfig): Recognizer = try {
+        wiring.recognizers.create(registry.intentSpecs(), registry.globalLexicon, config)
+    } catch (e: RecognizerUnavailableException) {
+        throw CliFailure(e.message ?: "no recognizer")
+    }
+}

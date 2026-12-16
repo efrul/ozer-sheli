@@ -14,3 +14,8 @@ application {
     mainClass.set("io.github.efrul.ozersheli.cli.MainKt")
     applicationName = "ozer"
 }
+
+// `ozer --version` reads it.
+tasks.jar {
+    manifest { attributes("Implementation-Title" to "ozer", "Implementation-Version" to project.version) }
+}
