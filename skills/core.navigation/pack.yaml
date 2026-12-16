@@ -27,7 +27,7 @@ tools:
   - id: navigate.to
     kind: action
     name: { he: "ניווט ליעד" }
-    description: { he: "מתחיל ניווט ליעד (כתובת, מקום, 'הביתה', 'לעבודה')." }
+    description: { he: "מתחיל ניווט ליעד: כתובת, מקום או עסק." }
     params:
       destination: { type: place, required: true, ask: { he: "לאן לנווט?" } }
     requires:
