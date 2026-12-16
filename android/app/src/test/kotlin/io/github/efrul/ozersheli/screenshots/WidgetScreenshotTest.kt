@@ -252,6 +252,20 @@ class WidgetScreenshotTest {
     }
 
     /**
+     * Wednesday at 20:00, after sunset: the Hebrew date is already the next day's, and the weekday says it is the
+     * evening (4×1, 2×1 and 2×2).
+     */
+    @Test
+    fun hebrewDateEvening() {
+        app.clock = WidgetShots.clockAt(LocalDateTime.of(2026, 12, 16, 20, 0))
+        board(
+            "widget_hebrew_date_evening",
+            listOf(cell(HebrewDateWidget(), 380, 84)),
+            listOf(cell(HebrewDateWidget(), 184, 84, WidgetStyle.TONAL), cell(HebrewDateWidget(), 184, 184)),
+        )
+    }
+
+    /**
      * The dashboard's ranking at 08:30 (the habits of the last weeks, the morning, the 09:00 reminder): 4×1 in four
      * styles, and eight actions at 4×2.
      */

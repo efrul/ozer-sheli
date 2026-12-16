@@ -27,7 +27,8 @@
   או `run`, `OPEN_LIST`, `OPEN_NOTE`, `OPEN_NOTES` ו-`OPEN_REMINDERS`), שהאפליקציה מטפלת בהם. `run` נושא רק את מזהה
   הפעולה המומלצת (`EXTRA_SUGGESTION_ID`), אף פעם לא טקסט של בקשה.
 - **זמן:** "הבא בתור", "תאריך עברי" ו"פעולות מומלצות" מתעדכנים כל חצי שעה. ה-receivers של שני הראשונים מרעננים
-  כשהשעון המעורר הבא, השעה או אזור הזמן משתנים.
+  כשהשעון המעורר הבא, השעה או אזור הזמן משתנים. "תאריך עברי" מצטייר מחדש גם כשהזמן שהוא מציג עובר ובשקיעה, שבה מתחלף
+  התאריך העברי (`HebrewDayInfo.evening`, `turnsAt`).
 - **רקעים וצורות:** drawables לבנים ב-`res/drawable/widget_*` שנצבעים בצבע הסגנון. הצורות (Cookie, Arch, Sunny,
   Clover) נוצרו מ-`MaterialShapes` של M3 Expressive.
 - **בדיקות:** `WidgetSettingsTest`, `ContrastTest`, `WidgetContentTest` (סדר "הבא בתור", בחירת הפתקים, הפעולות

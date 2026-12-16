@@ -7,7 +7,9 @@ import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.widgets.hebrewdate.Zman
 import io.github.efrul.ozersheli.zmanimPlaceOf
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -52,6 +54,23 @@ class HebrewDatesTest {
         assertEquals("ויגש", HebrewDates.dayInfo(LocalDateTime.of(2026, 12, 19, 12, 0), zone).parsha)
         // Once Shabbat is out, next week's parsha.
         assertEquals("ויחי", HebrewDates.dayInfo(LocalDateTime.of(2026, 12, 19, 18, 0), zone).parsha)
+    }
+
+    @Test
+    fun `the Hebrew date turns at sunset`() {
+        // Sunset in Jerusalem on 16.12.2026 is at 16:37.
+        val before = HebrewDates.dayInfo(LocalDateTime.of(2026, 12, 16, 16, 36), zone)
+        assertFalse(before.evening)
+        assertEquals("ו׳ בטבת תשפ״ז", before.full)
+        assertEquals(LocalDateTime.of(2026, 12, 16, 16, 37), before.turnsAt)
+        val evening = HebrewDates.dayInfo(LocalDateTime.of(2026, 12, 16, 20, 0), zone)
+        assertTrue(evening.evening)
+        assertEquals(LocalDate.of(2026, 12, 16), evening.date)
+        assertEquals("ז׳ בטבת תשפ״ז", evening.full)
+        assertEquals("ליל ז׳ בטבת תשפ״ז · פרשת ויגש", HebrewDates.hebrewHeader(evening))
+        assertEquals(LocalDate.of(2026, 12, 17), evening.turnsAt?.toLocalDate())
+        // Hanukkah begins on Friday evening, 4.12.2026.
+        assertEquals("א׳ חנוכה", HebrewDates.dayInfo(LocalDateTime.of(2026, 12, 4, 18, 0), zone).holiday)
     }
 
     @Test

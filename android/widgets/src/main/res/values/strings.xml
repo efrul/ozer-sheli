@@ -61,6 +61,8 @@
     <string name="widget_hebrew_date_label">תאריך עברי</string>
     <string name="widget_hebrew_date_description">התאריך העברי והלועזי, ופרשת השבוע וזמני השבת כשהם ידועים.</string>
     <string name="widget_hebrew_parsha">פרשת %1$s</string>
+    <!-- After sunset, when the Hebrew date already shows the next day: "רביעי בערב". -->
+    <string name="widget_hebrew_evening">%1$s בערב</string>
     <string name="widget_hebrew_candles_today">הדלקת נרות</string>
     <string name="widget_hebrew_candles_on">נרות ב%1$s</string>
 

@@ -64,6 +64,7 @@ import java.time.temporal.ChronoUnit
  * `:core:builtins` (KosherJava: the Jewish calendar, and zmanim for a saved location); the widget shows each one
  * only when it is present.
  *
+ * @property date the Gregorian date of the moment.
  * @property day the day of the Hebrew month, in Hebrew numerals: "ו׳".
  * @property month the Hebrew month: "טבת", "אדר ב׳".
  * @property year the year without the thousands: "תשפ״ז".
@@ -72,6 +73,9 @@ import java.time.temporal.ChronoUnit
  * @property candleLighting the next candle lighting (Friday or a holiday eve) in the coming week.
  * @property nextZman the end of the Shabbat or holiday while in it ("צאת השבת", which may be tomorrow), else the day's
  *   next sunrise, midday, sunset or nightfall ("שקיעה" at 16:37).
+ * @property evening the Hebrew day begins at sunset: from then until midnight [day], [month], [year] and [holiday] are
+ *   those of the day after [date].
+ * @property turnsAt the next sunset, when the Hebrew date turns.
  */
 data class HebrewDayInfo(
     val date: LocalDate,
@@ -82,6 +86,8 @@ data class HebrewDayInfo(
     val holiday: String? = null,
     val candleLighting: LocalDateTime? = null,
     val nextZman: Zman? = null,
+    val evening: Boolean = false,
+    val turnsAt: LocalDateTime? = null,
 ) {
     /** "ו׳ בטבת". */
     val dayAndMonth: String get() = "$day ב$month"
@@ -121,7 +127,7 @@ internal sealed interface SideTime {
 /**
  * The Hebrew date widget (2×1, 4×1, and 2×2 in a shape; docs/design/widgets.md): the Hebrew and the Gregorian date,
  * a holiday or the parsha, and candle lighting or the next zman. It redraws every half hour, when the clock or the time
- * zone changes, and when the time it shows passes, so the date turns soon after midnight.
+ * zone changes, when the time it shows passes, and at sunset, when the Hebrew date turns.
  */
 class HebrewDateWidget : GlanceAppWidget() {
     override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
@@ -139,8 +145,9 @@ class HebrewDateWidget : GlanceAppWidget() {
             val now = LocalDateTime.now(deps.clock)
             val day = remember(now.truncatedTo(ChronoUnit.MINUTES), city) { deps.hebrewDay(now, city) }
             val side = SideTime.of(day, now.toLocalDate())
-            LaunchedEffect(side?.at) {
-                side?.let { HebrewDateWidgetReceiver.redrawAt(context, it.at.atZone(deps.clock.zone).toInstant()) }
+            val redraw = listOfNotNull(side?.at, day.turnsAt).minOrNull()
+            LaunchedEffect(redraw) {
+                redraw?.let { HebrewDateWidgetReceiver.redrawAt(context, it.atZone(deps.clock.zone).toInstant()) }
             }
             WidgetTheme(settings, appearance) { HebrewDateContent(day, side, settings.shape, now.toLocalDate()) }
         }
@@ -229,14 +236,16 @@ private fun HebrewDateContent(day: HebrewDayInfo, side: SideTime?, shape: Widget
     }
 }
 
-/** "ו׳ בטבת" over "רביעי, 16.12 · ויגש" (or the holiday on a holiday). */
+/** "ו׳ בטבת" over "רביעי, 16.12 · ויגש" (or the holiday on a holiday), and after sunset "רביעי בערב · ויגש". */
 @Composable
 private fun NarrowDate(day: HebrewDayInfo) {
+    val context = LocalContext.current
     val palette = widgetPalette
+    val civil = if (day.evening) weekday(context, day, WidgetDates.shortWeekday(day.date)) else gregorianShort(day.date)
     Column(verticalAlignment = Alignment.CenterVertically) {
         Text(text = day.dayAndMonth, style = WidgetText.display(palette.content, 20.sp), maxLines = 1)
         Text(
-            text = listOfNotNull(gregorianShort(day.date), day.holiday ?: day.parsha).joinToString(" · "),
+            text = listOfNotNull(civil, day.holiday ?: day.parsha).joinToString(" · "),
             style = WidgetText.label(palette.contentVariant),
             maxLines = 1,
         )
@@ -273,9 +282,10 @@ private fun WideDate(day: HebrewDayInfo, time: SideTime?, today: LocalDate) {
                 listOfNotNull(day.holiday, day.parsha?.let { context.getString(R.string.widget_hebrew_parsha, it) })
             Text(
                 text = if (extras.isEmpty()) {
-                    "${WidgetDates.weekday(day.date)}, ${WidgetDates.dayMonth(day.date)}"
+                    "${weekday(context, day, WidgetDates.weekday(day.date))}, ${WidgetDates.dayMonth(day.date)}"
                 } else {
-                    (listOf(gregorianShort(day.date)) + extras).joinToString(" · ")
+                    val short = weekday(context, day, WidgetDates.shortWeekday(day.date))
+                    (listOf("$short, ${WidgetDates.numeric(day.date)}") + extras).joinToString(" · ")
                 },
                 style = WidgetText.body(palette.contentVariant, 13.sp),
                 maxLines = 1,
@@ -291,13 +301,18 @@ private fun WideDate(day: HebrewDayInfo, time: SideTime?, today: LocalDate) {
     }
 }
 
-/** A calendar page in a shape: "רביעי 16.12", a large "ו׳", the month, and the holiday or the parsha. */
+/**
+ * A calendar page in a shape: "רביעי 16.12" ("רביעי בערב" after sunset), a large "ו׳", the month, and the holiday or the
+ * parsha.
+ */
 @Composable
 private fun SquareDate(day: HebrewDayInfo) {
+    val context = LocalContext.current
     val palette = widgetPalette
+    val name = WidgetDates.shortWeekday(day.date)
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text = "${WidgetDates.shortWeekday(day.date)} ${WidgetDates.numeric(day.date)}",
+            text = if (day.evening) weekday(context, day, name) else "$name ${WidgetDates.numeric(day.date)}",
             style = WidgetText.label(palette.contentVariant),
             maxLines = 1,
         )
@@ -311,3 +326,10 @@ private fun SquareDate(day: HebrewDayInfo) {
 
 /** "רביעי, 16.12". */
 private fun gregorianShort(date: LocalDate): String = "${WidgetDates.shortWeekday(date)}, ${WidgetDates.numeric(date)}"
+
+/**
+ * [name] ("רביעי", "יום רביעי"), or "רביעי בערב" after sunset: the Hebrew date already shows the next day, and the
+ * weekday says why without lengthening it.
+ */
+private fun weekday(context: Context, day: HebrewDayInfo, name: String): String =
+    if (day.evening) context.getString(R.string.widget_hebrew_evening, name) else name
