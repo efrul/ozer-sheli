@@ -10,15 +10,15 @@
         "noisy": 0
     },
     "metrics": {
-        "intent": 97.2,
-        "slotF1": 91.6,
-        "exact": 92.1,
-        "rejection": 90.4,
+        "intent": 97.7,
+        "slotF1": 92.7,
+        "exact": 93.2,
+        "rejection": 94.2,
         "plans": 93.8,
         "noisyIntent": null,
         "futurePlans": 0.0,
-        "latencyP50Ms": 2.11,
-        "latencyP95Ms": 11.05
+        "latencyP50Ms": 2.09,
+        "latencyP95Ms": 7.9
     },
     "intents": {
         "alarm.set": {
@@ -53,8 +53,8 @@
         },
         "calc.evaluate": {
             "lines": 6,
-            "accuracy": 83.3,
-            "exact": 66.7
+            "accuracy": 100.0,
+            "exact": 100.0
         },
         "calc.percent": {
             "lines": 5,
@@ -198,7 +198,7 @@
         },
         "(out-of-scope)": {
             "lines": 52,
-            "accuracy": 90.4
+            "accuracy": 94.2
         }
     },
     "tags": {
@@ -223,7 +223,7 @@
             "lines": 29,
             "intent": 100.0,
             "exact": 95.5,
-            "rejection": 66.7,
+            "rejection": 100.0,
             "plans": 75.0
         },
         "english-mix": {
@@ -236,7 +236,7 @@
         "fem": {
             "lines": 42,
             "intent": 96.9,
-            "exact": 93.8,
+            "exact": 96.9,
             "rejection": 100.0,
             "plans": 80.0
         },
@@ -276,7 +276,7 @@
         },
         "near-miss": {
             "lines": 38,
-            "rejection": 86.8
+            "rejection": 92.1
         },
         "out-of-scope": {
             "lines": 15,
@@ -306,9 +306,9 @@
         },
         "short": {
             "lines": 55,
-            "intent": 96.0,
-            "exact": 96.0,
-            "rejection": 80.0
+            "intent": 98.0,
+            "exact": 98.0,
+            "rejection": 100.0
         },
         "slang": {
             "lines": 27,
@@ -325,27 +325,13 @@
         },
         "words-num": {
             "lines": 31,
-            "intent": 96.0,
-            "exact": 92.0,
+            "intent": 100.0,
+            "exact": 100.0,
             "rejection": 100.0,
             "plans": 100.0
         }
     },
     "failures": [
-        {
-            "id": "calc-0002",
-            "text": "שלושה ועוד שמונה",
-            "expected": "calc.evaluate",
-            "got": "nothing",
-            "reason": "nothing was recognized"
-        },
-        {
-            "id": "calc-0005",
-            "text": "תחשבי כמה זה שלוש בחזקת ארבע",
-            "expected": "calc.evaluate",
-            "got": "calc.evaluate 0.95 {\"expression\":\"כמה זה שלוש בחזקת ארבע\"}",
-            "reason": "param 'expression': expected \"שלוש בחזקת ארבע\", got \"כמה זה שלוש בחזקת ארבע\""
-        },
         {
             "id": "dev-0004",
             "text": "תעשה אור עם הטלפון, אני לא רואה כלום",
@@ -429,20 +415,6 @@
             "expected": "notes.create",
             "got": "notes.create 0.95 {\"text\":\"פטק שהמפתח אצל השכנה\"}",
             "reason": "param 'text': expected \"המפתח אצל השכנה\", got \"פטק שהמפתח אצל השכנה\""
-        },
-        {
-            "id": "oos-0022",
-            "text": "כמה זה 100 דולר בשקלים",
-            "expected": "not executed",
-            "got": "calc.evaluate 0.98 {\"expression\":\"100 דולר בשקלים\"}",
-            "reason": "executed calc.evaluate"
-        },
-        {
-            "id": "oos-0023",
-            "text": "כמה זה עולה?",
-            "expected": "not executed",
-            "got": "calc.evaluate 0.98 {\"expression\":\"עולה\"}",
-            "reason": "executed calc.evaluate"
         },
         {
             "id": "oos-0025",

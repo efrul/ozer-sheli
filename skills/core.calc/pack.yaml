@@ -14,9 +14,9 @@ tools:
   - id: calc.evaluate
     kind: query
     name: { he: "מחשבון" }
-    description: { he: "מחשב ביטוי חשבוני שנאמר במילים או בספרות (ועוד, פחות, כפול, חלקי, בחזקת, שורש)." }
+    description: { he: "מחשב ביטוי חשבוני שנאמר במילים או בספרות (ועוד, פחות, כפול, חלקי, בחזקת, שורש). רק חשבון: \"כמה זה עולה\" או המרת מטבע הם לא בשבילו." }
     params:
-      expression: { type: text, required: true, ask: { he: "מה לחשב?" } }
+      expression: { type: expression, required: true, ask: { he: "מה לחשב?" } }
     returns:
       value: { type: number }
       text: { type: text }
@@ -28,8 +28,11 @@ tools:
       he.fail: "לא הצלחתי לחשב את זה."
     sentences:
       he:
+        - "{expression}"
         - "כמה (זה|יוצא|יהיה|הם|זה יוצא) {expression}"
+        - "{expression} [זה|יוצא|שווה] כמה"
         - "~calculate [לי] [את] {expression}"
+        - "~calculate [לי] (כמה|מה) (זה|יוצא|יהיה) {expression}"
         - "(מה|מהי) תוצאה של {expression}"
     examples:
       - text: "כמה זה 15 כפול 4"
@@ -44,10 +47,19 @@ tools:
       - "כמה זה שורש של 144"
       - "כמה יהיה 3.5 כפול 12"
       - "תחשב את 99 חלקי 3"
+      - "שש כפול תשע"
+      - text: "12 חלקי 4 זה כמה"
+        params: { expression: "12 חלקי 4" }
+      - "תחשבי לי מה יוצא 30 פחות 12"
+      - "9 בריבוע"
+      - text: "כמה זה שמונה קפול שלוש"
+        params: { expression: "שמונה כפול שלוש" }
     negatives:
       - "כמה זה 15 אחוז מ-240"
       - "כמה סוללה יש לי"
       - "כמה זמן נשאר לשבת"
+      - "כמה עולה כרטיס לאוטובוס"
+      - "כמה זה 20 יורו בדולרים"
 
   - id: calc.percent
     kind: query
