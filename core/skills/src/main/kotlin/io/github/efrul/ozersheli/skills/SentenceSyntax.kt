@@ -1,0 +1,220 @@
+package io.github.efrul.ozersheli.skills
+
+/**
+ * Static checks of ozer-sentences/1 templates (docs/nlu/stage1-rules.md §2) without compiling them: balanced
+ * `( )` and `[ ]`, slot names, and the `~verb`, `<rule>` and `{slot}` references. Matching is core:nlu's job.
+ */
+object SentenceSyntax {
+    /**
+     * @property slots slot names in order of appearance.
+     * @property minimalPathSlots when some way through the template needs no literal word, verb or rule: the slots on
+     *   that way (empty when the template can match empty input); null otherwise.
+     */
+    class Analysis(
+        val slots: List<String>,
+        val verbs: List<String>,
+        val rules: List<String>,
+        val errors: List<String>,
+        val warnings: List<String>,
+        val minimalPathSlots: List<String>?,
+    )
+
+    private sealed interface Node
+
+    private class Seq(val items: List<Node>) : Node
+
+    private class Alt(val options: List<Seq>, val optional: Boolean) : Node
+
+    private class Word(val text: String) : Node
+
+    private class Slot(val name: String) : Node
+
+    private class Verb(val name: String) : Node
+
+    private class Rule(val name: String) : Node
+
+    private const val SPECIAL = "()[]{}|<>~"
+
+    fun analyze(template: String): Analysis {
+        val parser = Parser(template)
+        val root = parser.parseTop()
+        val slots = mutableListOf<String>()
+        val verbs = mutableListOf<String>()
+        val rules = mutableListOf<String>()
+        collect(root, slots, verbs, rules)
+        val (literals, pathSlots) = minimal(root)
+        return Analysis(slots, verbs, rules, parser.errors, parser.warnings, if (literals == 0) pathSlots else null)
+    }
+
+    private fun collect(
+        node: Node,
+        slots: MutableList<String>,
+        verbs: MutableList<String>,
+        rules: MutableList<String>,
+    ) {
+        when (node) {
+            is Seq -> node.items.forEach { collect(it, slots, verbs, rules) }
+            is Alt -> node.options.forEach { collect(it, slots, verbs, rules) }
+            is Slot -> slots += node.name
+            is Verb -> verbs += node.name
+            is Rule -> rules += node.name
+            is Word -> Unit
+        }
+    }
+
+    /** Fewest literal tokens (words, verbs, rules) on any way through [node], with the slots on that way. */
+    private fun minimal(node: Node): Pair<Int, List<String>> = when (node) {
+        is Word, is Verb, is Rule -> 1 to emptyList()
+
+        is Slot -> 0 to listOf(node.name)
+
+        is Seq ->
+            node.items.map { minimal(it) }.fold(0 to emptyList()) { acc, (n, s) ->
+                (acc.first + n) to
+                    (acc.second + s)
+            }
+
+        is Alt -> {
+            val options = node.options.map { minimal(it) }
+            val best = options.minWithOrNull(compareBy({ it.first }, { -it.second.size })) ?: (0 to emptyList())
+            if (node.optional) 0 to emptyList() else best
+        }
+    }
+
+    private class Parser(private val text: String) {
+        private var pos = 0
+        val errors = mutableListOf<String>()
+        val warnings = mutableListOf<String>()
+
+        fun parseTop(): Node {
+            val options = mutableListOf(parseSeq())
+            var topLevelBar = false
+            while (pos < text.length && text[pos] == '|') {
+                topLevelBar = true
+                pos++
+                options += parseSeq()
+            }
+            while (pos < text.length) {
+                // An unexpected closer stopped the sequence.
+                errors += "unexpected '${text[pos]}' at position ${pos + 1}"
+                pos++
+                options += parseSeq()
+            }
+            if (topLevelBar) warnings += "'|' outside a group: put alternatives inside ( ) or [ ]"
+            return if (options.size == 1) options[0] else Alt(options, optional = false)
+        }
+
+        private fun parseSeq(): Seq {
+            val items = mutableListOf<Node>()
+            while (pos < text.length) {
+                val c = text[pos]
+                when {
+                    // The caller decides whether the closer is the expected one.
+                    c == '|' || c == ')' || c == ']' -> return Seq(items)
+
+                    c.isWhitespace() -> pos++
+
+                    c == '(' || c == '[' -> items += parseGroup(c)
+
+                    c == '{' -> parseSlot()?.let { items += it }
+
+                    c == '~' -> parseVerb()?.let { items += it }
+
+                    c == '<' -> parseRule()?.let { items += it }
+
+                    c == '}' || c == '>' -> {
+                        errors += "unexpected '$c' at position ${pos + 1}"
+                        pos++
+                    }
+
+                    else -> items += parseWord()
+                }
+            }
+            return Seq(items)
+        }
+
+        private fun parseGroup(open: Char): Node {
+            val start = pos
+            val close = if (open == '(') ')' else ']'
+            pos++
+            val options = mutableListOf(parseSeq())
+            while (pos < text.length && text[pos] == '|') {
+                pos++
+                options += parseSeq()
+            }
+            when {
+                pos >= text.length -> errors += "'$open' at position ${start + 1} is not closed"
+
+                text[pos] != close -> {
+                    errors += "'$open' at position ${start + 1} is closed by '${text[pos]}'"
+                    pos++
+                }
+
+                else -> pos++
+            }
+            if (options.all { it.items.isEmpty() }) {
+                warnings += "empty group '$open$close' at position ${start + 1}"
+            } else if (open == '(' && options.any { it.items.isEmpty() }) {
+                warnings += "empty alternative in '(...)' at position ${start + 1}; use [...] for optional words"
+            }
+            return Alt(options, optional = open == '[')
+        }
+
+        private fun parseSlot(): Node? {
+            val start = pos
+            val end = text.indexOf('}', start + 1)
+            if (end < 0) {
+                errors += "'{' at position ${start + 1} is not closed"
+                pos = text.length
+                return null
+            }
+            val name = text.substring(start + 1, end).trim()
+            pos = end + 1
+            if (name.isEmpty() || !PackPatterns.NAME.matches(name)) {
+                errors += "invalid slot name '{$name}' at position ${start + 1}"
+                return null
+            }
+            return Slot(name)
+        }
+
+        private fun parseVerb(): Node? {
+            val start = pos
+            pos++
+            val name = readName()
+            if (name.isEmpty()) {
+                errors += "'~' at position ${start + 1} must be followed by a verb name"
+                return null
+            }
+            return Verb(name)
+        }
+
+        private fun parseRule(): Node? {
+            val start = pos
+            val end = text.indexOf('>', start + 1)
+            if (end < 0) {
+                errors += "'<' at position ${start + 1} is not closed"
+                pos = text.length
+                return null
+            }
+            val name = text.substring(start + 1, end).trim()
+            pos = end + 1
+            if (name.isEmpty() || !PackPatterns.NAME.matches(name)) {
+                errors += "invalid rule reference '<$name>' at position ${start + 1}"
+                return null
+            }
+            return Rule(name)
+        }
+
+        private fun readName(): String {
+            val start = pos
+            while (pos < text.length && (text[pos].isLetterOrDigit() || text[pos] == '_') && text[pos].code < 128) pos++
+            return text.substring(start, pos)
+        }
+
+        private fun parseWord(): Node {
+            val start = pos
+            while (pos < text.length && !text[pos].isWhitespace() && text[pos] !in SPECIAL) pos++
+            return Word(text.substring(start, pos))
+        }
+    }
+}
