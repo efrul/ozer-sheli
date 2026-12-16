@@ -106,9 +106,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- From widgets and shortcuts: open a list / a screen. -->
+            <!-- From widgets and shortcuts: open a list, a note or a screen (WidgetIntents). -->
             <intent-filter>
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_LIST" />
+                <action android:name="io.github.efrul.ozersheli.action.OPEN_NOTE" />
+                <action android:name="io.github.efrul.ozersheli.action.OPEN_NOTES" />
+                <action android:name="io.github.efrul.ozersheli.action.OPEN_REMINDERS" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
             <!--

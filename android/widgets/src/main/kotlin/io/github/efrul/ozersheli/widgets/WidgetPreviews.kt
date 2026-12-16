@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.widgets
 import android.content.Context
 import android.os.Build
 import android.util.Log
+import androidx.collection.intSetOf
 import androidx.core.content.edit
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.glance.appwidget.GlanceAppWidgetManager
@@ -23,7 +24,7 @@ object WidgetPreviews {
         if (prefs.getLong(KEY_VERSION, -1L) == version) return
         val manager = GlanceAppWidgetManager(context)
         val results = WidgetKind.entries.map { kind ->
-            runCatching { manager.setWidgetPreviews(kind.receiver) }
+            runCatching { manager.setWidgetPreviews(kind.receiver, intSetOf(kind.categories)) }
                 .onFailure { Log.w(TAG, "Preview of ${kind.name} failed", it) }
                 .getOrNull() == GlanceAppWidgetManager.SET_WIDGET_PREVIEWS_RESULT_SUCCESS
         }

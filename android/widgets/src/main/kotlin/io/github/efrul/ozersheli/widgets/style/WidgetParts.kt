@@ -18,12 +18,20 @@ import androidx.glance.appwidget.cornerRadius
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
+import androidx.glance.layout.Column
 import androidx.glance.layout.ContentScale
+import androidx.glance.layout.Row
+import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
+import androidx.glance.layout.padding
 import androidx.glance.layout.size
+import androidx.glance.layout.width
 import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
 import androidx.glance.text.FontWeight
+import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextDecoration
 import androidx.glance.text.TextStyle
@@ -199,6 +207,63 @@ internal fun PlainIconButton(
         backgroundColor = null,
         contentColor = color,
     )
+}
+
+/**
+ * A widget's title row: its icon and name, opening [onClick]; [trailing] sits at the end ("+", a date).
+ */
+@Composable
+internal fun WidgetHeader(
+    @DrawableRes icon: Int,
+    title: String,
+    onClick: Action,
+    modifier: GlanceModifier = GlanceModifier,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val palette = widgetPalette
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = GlanceModifier.defaultWeight().tapTarget(onClick, title),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Image(
+                provider = ImageProvider(icon),
+                contentDescription = null,
+                modifier = GlanceModifier.size(22.dp),
+                colorFilter = ColorFilter.tint(palette.content),
+            )
+            Spacer(GlanceModifier.width(8.dp))
+            Text(text = title, style = WidgetText.title(palette.content, 17.sp), maxLines = 1)
+        }
+        trailing?.invoke()
+    }
+}
+
+/** What a widget shows when it has nothing to show: an icon, a line and a hint; the whole area opens [onClick]. */
+@Composable
+internal fun EmptyState(
+    @DrawableRes icon: Int,
+    title: String,
+    hint: String,
+    onClick: Action,
+    modifier: GlanceModifier = GlanceModifier,
+) {
+    val palette = widgetPalette
+    Column(
+        modifier = modifier.fillMaxSize().padding(12.dp).tapTarget(onClick, hint),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(
+            provider = ImageProvider(icon),
+            contentDescription = null,
+            modifier = GlanceModifier.size(28.dp),
+            colorFilter = ColorFilter.tint(palette.content),
+        )
+        Spacer(GlanceModifier.height(6.dp))
+        Text(text = title, style = WidgetText.body(palette.content).copy(textAlign = TextAlign.Center))
+        Text(text = hint, style = WidgetText.label(palette.contentVariant).copy(textAlign = TextAlign.Center))
+    }
 }
 
 /** Makes [this] a tap target described by [description] (TalkBack). */

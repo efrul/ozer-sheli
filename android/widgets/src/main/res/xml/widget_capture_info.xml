@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Quick capture: 2x2 by default, down to 1x1 (one icon in an M3E shape) and 2x1 (docs/design/widgets.md).
+  The 1x1 action, the style and the shape are chosen in the shared configuration screen.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="io.github.efrul.ozersheli.widgets.config.WidgetConfigActivity"
+    android:description="@string/widget_capture_description"
+    android:initialLayout="@layout/glance_default_loading_layout"
+    android:minWidth="110dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="40dp"
+    android:minResizeHeight="40dp"
+    android:previewImage="@drawable/widget_preview_capture_image"
+    android:previewLayout="@layout/widget_capture_preview"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable|configuration_optional" />

@@ -132,7 +132,7 @@ internal sealed interface ListWidgetState {
 }
 
 /** The list a widget shows: the chosen one, else the first pinned one, else the first. */
-private fun List<ListSummary>.target(chosen: Long?): ListSummary? =
+internal fun List<ListSummary>.target(chosen: Long?): ListSummary? =
     firstOrNull { it.id == chosen } ?: firstOrNull { it.pinned } ?: firstOrNull()
 
 @OptIn(ExperimentalCoroutinesApi::class)

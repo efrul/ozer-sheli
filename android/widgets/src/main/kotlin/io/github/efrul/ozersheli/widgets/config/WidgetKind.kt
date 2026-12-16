@@ -8,10 +8,20 @@ import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import io.github.efrul.ozersheli.widgets.R
+import io.github.efrul.ozersheli.widgets.capture.QuickCaptureWidget
+import io.github.efrul.ozersheli.widgets.capture.QuickCaptureWidgetReceiver
 import io.github.efrul.ozersheli.widgets.commandbar.CommandBarWidget
 import io.github.efrul.ozersheli.widgets.commandbar.CommandBarWidgetReceiver
+import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDateWidget
+import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDateWidgetReceiver
 import io.github.efrul.ozersheli.widgets.list.ListWidget
 import io.github.efrul.ozersheli.widgets.list.ListWidgetReceiver
+import io.github.efrul.ozersheli.widgets.nextup.NextUpWidget
+import io.github.efrul.ozersheli.widgets.nextup.NextUpWidgetReceiver
+import io.github.efrul.ozersheli.widgets.note.NoteWidget
+import io.github.efrul.ozersheli.widgets.note.NoteWidgetReceiver
+import io.github.efrul.ozersheli.widgets.note.NotesWidget
+import io.github.efrul.ozersheli.widgets.note.NotesWidgetReceiver
 import kotlin.reflect.KClass
 
 /**
@@ -36,11 +46,45 @@ enum class WidgetKind(
         previewSize = DpSize(300.dp, 72.dp),
         create = ::CommandBarWidget,
     ),
+    QUICK_CAPTURE(
+        receiver = QuickCaptureWidgetReceiver::class,
+        label = R.string.widget_capture_label,
+        previewSize = DpSize(170.dp, 170.dp),
+        defaultShape = WidgetShape.COOKIE,
+        create = ::QuickCaptureWidget,
+    ),
     LIST(
         receiver = ListWidgetReceiver::class,
         label = R.string.widget_list_label,
         previewSize = DpSize(300.dp, 210.dp),
         create = ::ListWidget,
+    ),
+    NOTE(
+        receiver = NoteWidgetReceiver::class,
+        label = R.string.widget_note_label,
+        previewSize = DpSize(170.dp, 170.dp),
+        create = ::NoteWidget,
+    ),
+    NOTES(
+        receiver = NotesWidgetReceiver::class,
+        label = R.string.widget_notes_label,
+        previewSize = DpSize(300.dp, 210.dp),
+        create = ::NotesWidget,
+    ),
+    NEXT_UP(
+        receiver = NextUpWidgetReceiver::class,
+        label = R.string.widget_next_up_label,
+        previewSize = DpSize(300.dp, 210.dp),
+        categories = HOME_AND_LOCK_SCREEN,
+        create = ::NextUpWidget,
+    ),
+    HEBREW_DATE(
+        receiver = HebrewDateWidgetReceiver::class,
+        label = R.string.widget_hebrew_date_label,
+        previewSize = DpSize(300.dp, 80.dp),
+        defaultShape = WidgetShape.CIRCLE,
+        categories = HOME_AND_LOCK_SCREEN,
+        create = ::HebrewDateWidget,
     ),
     ;
 
@@ -52,3 +96,6 @@ enum class WidgetKind(
             entries.firstOrNull { it.receiver.java.name == provider?.className }
     }
 }
+
+private const val HOME_AND_LOCK_SCREEN =
+    AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN or AppWidgetProviderInfo.WIDGET_CATEGORY_KEYGUARD

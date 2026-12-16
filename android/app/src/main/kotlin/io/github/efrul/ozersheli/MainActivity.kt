@@ -25,6 +25,7 @@ import io.github.efrul.ozersheli.platform.HebrewLocale
 import io.github.efrul.ozersheli.ui.OzerAppTheme
 import io.github.efrul.ozersheli.ui.navigation.ListRoute
 import io.github.efrul.ozersheli.ui.navigation.ListsRoute
+import io.github.efrul.ozersheli.ui.navigation.NoteRoute
 import io.github.efrul.ozersheli.ui.navigation.NotesRoute
 import io.github.efrul.ozersheli.ui.navigation.OzerNavHost
 import io.github.efrul.ozersheli.ui.navigation.RemindersRoute
@@ -88,8 +89,8 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
-        const val ACTION_OPEN_NOTES = "io.github.efrul.ozersheli.action.OPEN_NOTES"
-        const val ACTION_OPEN_REMINDERS = "io.github.efrul.ozersheli.action.OPEN_REMINDERS"
+        const val ACTION_OPEN_NOTES = WidgetIntents.ACTION_OPEN_NOTES
+        const val ACTION_OPEN_REMINDERS = WidgetIntents.ACTION_OPEN_REMINDERS
         const val ACTION_OPEN_LISTS = "io.github.efrul.ozersheli.action.OPEN_LISTS"
         const val ACTION_OPEN_SETTINGS = "io.github.efrul.ozersheli.action.OPEN_SETTINGS"
         const val ACTION_OPEN_UPDATES = "io.github.efrul.ozersheli.action.OPEN_UPDATES"
@@ -104,7 +105,13 @@ class MainActivity : ComponentActivity() {
         fun routeFor(intent: Intent?): Any? = when (intent?.action) {
             ACTION_OPEN_NOTES -> NotesRoute
 
-            ACTION_OPEN_REMINDERS -> RemindersRoute()
+            ACTION_OPEN_REMINDERS -> RemindersRoute(create = intent.getBooleanExtra(WidgetIntents.EXTRA_CREATE, false))
+
+            // A note from a widget; without an id, a new note.
+            WidgetIntents.ACTION_OPEN_NOTE -> {
+                val id = intent.getLongExtra(WidgetIntents.EXTRA_NOTE_ID, 0L)
+                NoteRoute(id.coerceAtLeast(0L))
+            }
 
             ACTION_OPEN_LISTS -> ListsRoute()
 

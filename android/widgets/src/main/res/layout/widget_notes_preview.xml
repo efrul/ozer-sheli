@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Picker preview (Android 12+): the header and two notes. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_preview_background"
+    android:layoutDirection="rtl"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <TextView
+        style="@style/WidgetPreviewTitle"
+        android:text="@string/widget_notes_label" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="8dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+
+        <TextView
+            style="@style/WidgetPreviewButton"
+            android:gravity="top|start"
+            android:padding="10dp"
+            android:text="@string/widget_notes_pinned" />
+
+        <TextView
+            style="@style/WidgetPreviewButton"
+            android:layout_marginStart="6dp"
+            android:gravity="top|start"
+            android:padding="10dp"
+            android:text="@string/widget_notes_recent" />
+    </LinearLayout>
+</LinearLayout>

@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <queries>
+        <!-- "Next up" opens the clock app's alarms when one shows them, else the app. -->
+        <intent>
+            <action android:name="android.intent.action.SHOW_ALARMS" />
+        </intent>
+    </queries>
+
     <application>
         <!-- Command bar 4x1 (docs/design/widgets.md): tap opens the assistant, the mic starts listening. -->
         <receiver
@@ -15,6 +22,19 @@
                 android:resource="@xml/widget_command_bar_info" />
         </receiver>
 
+        <!-- Quick capture 1x1 to 2x2: note, reminder, add to a list, speak. -->
+        <receiver
+            android:name=".capture.QuickCaptureWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_capture_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_capture_info" />
+        </receiver>
+
         <!-- List checklist 4x2: check items in place, "+" adds. -->
         <receiver
             android:name=".list.ListWidgetReceiver"
@@ -26,6 +46,61 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_list_info" />
+        </receiver>
+
+        <!-- Note 2x1 to 4x2: one note in its color, or two. -->
+        <receiver
+            android:name=".note.NoteWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_note_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_note_info" />
+        </receiver>
+
+        <!-- Notes 4x2 to 4x4: a grid of pinned or recent notes. -->
+        <receiver
+            android:name=".note.NotesWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_notes_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_notes_info" />
+        </receiver>
+
+        <!-- Next up 2x1 to 4x2: reminders with "done", and the next alarm (it redraws when the alarm changes). -->
+        <receiver
+            android:name=".nextup.NextUpWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_next_up_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.app.action.NEXT_ALARM_CLOCK_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_next_up_info" />
+        </receiver>
+
+        <!-- Hebrew date 2x1 to 4x1, 2x2 in a shape (it redraws when the clock or the time zone changes). -->
+        <receiver
+            android:name=".hebrewdate.HebrewDateWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_hebrew_date_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_hebrew_date_info" />
         </receiver>
 
         <!-- One configuration screen for every widget: content, style, opacity and shape, with a live preview. -->

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Picker preview before Android 12: the Hebrew date beside its icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="280dp"
+    android:height="64dp"
+    android:viewportWidth="280"
+    android:viewportHeight="64">
+    <path
+        android:fillColor="@color/widget_preview_surface"
+        android:pathData="M24,0h232a24,24 0 0 1 24,24v16a24,24 0 0 1 -24,24h-232a24,24 0 0 1 -24,-24v-16a24,24 0 0 1 24,-24z" />
+    <path
+        android:fillColor="@color/widget_preview_primary"
+        android:pathData="M244,32m-20,0a20,20 0 1 1 40,0a20,20 0 1 1 -40,0" />
+    <path
+        android:fillColor="@color/widget_preview_on_surface"
+        android:pathData="M113,20h98a3,3 0 0 1 0,6h-98a3,3 0 0 1 0,-6z" />
+    <path
+        android:fillColor="@color/widget_preview_variant"
+        android:pathData="M143,38h68a3,3 0 0 1 0,6h-68a3,3 0 0 1 0,-6z" />
+</vector>

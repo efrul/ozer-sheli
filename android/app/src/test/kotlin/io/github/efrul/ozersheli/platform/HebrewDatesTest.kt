@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.R
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -20,6 +21,21 @@ class HebrewDatesTest {
     @Test
     fun `formats the Hebrew calendar date with Hebrew numerals`() {
         assertEquals("ו׳ בטבת תשפ״ז", HebrewDates.hebrewDate(LocalDate.of(2026, 12, 16), zone))
+    }
+
+    @Test
+    fun `gives the widget the Hebrew date in parts, without what needs KosherJava`() {
+        val day = HebrewDates.dayInfo(LocalDate.of(2026, 12, 16), zone)
+        assertEquals("ו׳", day.day)
+        assertEquals("טבת", day.month)
+        assertEquals("תשפ״ז", day.year)
+        assertEquals("ו׳ בטבת תשפ״ז", day.full)
+        assertEquals(HebrewDates.hebrewDate(LocalDate.of(2026, 12, 16), zone), day.full)
+        assertNull(day.parsha)
+        assertNull(day.candleLighting)
+        assertNull(day.nextZman)
+        // A leap year's second Adar keeps its number.
+        assertEquals("אדר ב׳", HebrewDates.dayInfo(LocalDate.of(2027, 3, 20), zone).month)
     }
 
     @Test

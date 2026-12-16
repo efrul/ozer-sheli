@@ -1,7 +1,11 @@
 package io.github.efrul.ozersheli.screenshots
 
+import android.app.AlarmManager
+import android.app.AlarmManager.AlarmClockInfo
 import android.app.Application
+import android.app.PendingIntent
 import android.appwidget.AppWidgetHostView
+import android.content.Intent
 import android.graphics.drawable.GradientDrawable
 import android.view.ViewGroup
 import android.widget.LinearLayout
@@ -26,13 +30,22 @@ import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.widgets.WidgetDependencies
 import io.github.efrul.ozersheli.widgets.WidgetDependenciesProvider
+import io.github.efrul.ozersheli.widgets.capture.QuickCaptureWidget
 import io.github.efrul.ozersheli.widgets.commandbar.CommandBarWidget
+import io.github.efrul.ozersheli.widgets.config.CaptureAction
 import io.github.efrul.ozersheli.widgets.config.ContentChoices
+import io.github.efrul.ozersheli.widgets.config.NotesSource
 import io.github.efrul.ozersheli.widgets.config.WidgetConfigScreen
 import io.github.efrul.ozersheli.widgets.config.WidgetKind
 import io.github.efrul.ozersheli.widgets.config.WidgetSettings
+import io.github.efrul.ozersheli.widgets.config.WidgetShape
 import io.github.efrul.ozersheli.widgets.config.WidgetStyle
+import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDateWidget
+import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
 import io.github.efrul.ozersheli.widgets.list.ListWidget
+import io.github.efrul.ozersheli.widgets.nextup.NextUpWidget
+import io.github.efrul.ozersheli.widgets.note.NoteWidget
+import io.github.efrul.ozersheli.widgets.note.NotesWidget
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
@@ -44,14 +57,26 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Clock
+import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
-/** An application whose widgets read an in-memory database with fixed data and a fixed clock. */
+/**
+ * An application whose widgets read an in-memory database with fixed data and a fixed clock. [hebrewDay] stands in
+ * for what `:core:builtins` will add to the Hebrew date (parsha, candle lighting), to show those layouts too.
+ */
 class WidgetShotsApp :
     Application(),
     WidgetDependenciesProvider {
-    val graph: AppGraph by lazy { AppGraph(this, WidgetShots.clock, OzerDatabase::inMemory) }
+    var hebrewDay: ((LocalDate) -> HebrewDayInfo)? = null
+
+    val graph: AppGraph by lazy {
+        object : AppGraph(this, WidgetShots.clock, OzerDatabase::inMemory) {
+            override fun hebrewDay(date: LocalDate): HebrewDayInfo =
+                this@WidgetShotsApp.hebrewDay?.invoke(date) ?: super.hebrewDay(date)
+        }
+    }
 
     override val widgetDependencies: WidgetDependencies get() = graph
 }
@@ -62,7 +87,10 @@ internal object WidgetShots {
     /** Wednesday 16 December 2026, 08:30, as in the sketches. */
     val clock: Clock = Clock.fixed(ZonedDateTime.of(2026, 12, 16, 8, 30, 0, 0, zone).toInstant(), zone)
 
-    /** The data of the sketches: a pinned shopping list with one item in the cart. */
+    /**
+     * The data of the sketches: a pinned shopping list with one item in the cart, the screens' notes and reminders,
+     * and an alarm for tomorrow at 06:30 in the clock app.
+     */
     fun seed(graph: AppGraph) = runBlocking {
         val lists = graph.lists
         val shopping = lists.createList("קניות", icon = "cart")
@@ -70,8 +98,22 @@ internal object WidgetShots {
         lists.setDone(items[3].id, true)
         lists.setPinned(shopping.id, true)
         lists.createList("מטלות")
-        Unit
+        SampleData.notes.forEach { graph.notes.restore(it) }
+        SampleData.reminders.forEach { graph.reminders.restore(it) }
+        val alarm = ZonedDateTime.of(2026, 12, 17, 6, 30, 0, 0, zone).toInstant().toEpochMilli()
+        val show = PendingIntent.getActivity(graph.context, 0, Intent(), PendingIntent.FLAG_IMMUTABLE)
+        graph.context.getSystemService(AlarmManager::class.java).setAlarmClock(AlarmClockInfo(alarm, show), show)
     }
+
+    /** Friday's candle lighting and the parsha, as `:core:builtins` will give them for Jerusalem. */
+    fun fullDay(date: LocalDate) = HebrewDayInfo(
+        date = date,
+        day = "ו׳",
+        month = "טבת",
+        year = "תשפ״ז",
+        parsha = "ויגש",
+        candleLighting = LocalDateTime.of(2026, 12, 18, 16, 5),
+    )
 }
 
 /**
@@ -119,6 +161,109 @@ class WidgetScreenshotTest {
         )
     }
 
+    /** 1×1 in each shape and action, 2×1, the 2×2 grid and the tall column of pills. */
+    @Test
+    fun quickCapture() = board(
+        "widget_quick_capture",
+        listOf(
+            cell(QuickCaptureWidget(), 84, 84),
+            cell(
+                QuickCaptureWidget(),
+                84,
+                84,
+                settings = capture(WidgetStyle.TONAL, WidgetShape.CIRCLE, CaptureAction.VOICE),
+            ),
+            cell(
+                QuickCaptureWidget(),
+                84,
+                84,
+                settings = capture(WidgetStyle.VIVID, WidgetShape.ARCH, CaptureAction.NOTE),
+            ),
+            cell(
+                QuickCaptureWidget(),
+                84,
+                84,
+                settings = capture(WidgetStyle.OUTLINE, WidgetShape.ROUNDED, CaptureAction.REMINDER),
+            ),
+        ),
+        listOf(cell(QuickCaptureWidget(), 184, 90), cell(QuickCaptureWidget(), 184, 90, WidgetStyle.TONAL)),
+        listOf(cell(QuickCaptureWidget(), 184, 170), cell(QuickCaptureWidget(), 184, 230, WidgetStyle.VIVID)),
+    )
+
+    /** The pinned note in its color, a chosen note, other styles, and two notes at 4×2. */
+    @Test
+    fun note() = board(
+        "widget_note",
+        listOf(cell(NoteWidget(), 184, 184), cell(NoteWidget(), 184, 184, WidgetStyle.TRANSPARENT)),
+        listOf(
+            cell(NoteWidget(), 184, 84, settings = WidgetSettings(noteId = 5)),
+            cell(NoteWidget(), 184, 84, WidgetStyle.OUTLINE),
+        ),
+        listOf(cell(NoteWidget(), 380, 170)),
+    )
+
+    /** The notes grid: pinned first (one is), and by the last edit at 4×4 in the tonal style. */
+    @Test
+    fun notesGrid() = board(
+        "widget_notes",
+        listOf(cell(NotesWidget(), 380, 170)),
+        listOf(
+            cell(
+                NotesWidget(),
+                380,
+                360,
+                settings = WidgetSettings(WidgetStyle.TONAL, notesSource = NotesSource.RECENT),
+            ),
+        ),
+    )
+
+    /** Reminders and tomorrow's alarm at 4×2, the first one at 4×1 and 2×1. */
+    @Test
+    fun nextUp() = board(
+        "widget_next_up",
+        listOf(cell(NextUpWidget(), 380, 240)),
+        listOf(cell(NextUpWidget(), 380, 84, WidgetStyle.TONAL)),
+        listOf(cell(NextUpWidget(), 184, 100, WidgetStyle.OUTLINE), cell(NextUpWidget(), 184, 100, WidgetStyle.VIVID)),
+    )
+
+    /** The Hebrew date as the app gives it today (ICU): 4×1, 2×1 and 2×2 in two shapes. */
+    @Test
+    fun hebrewDate() = board(
+        "widget_hebrew_date",
+        listOf(cell(HebrewDateWidget(), 380, 84)),
+        listOf(
+            cell(HebrewDateWidget(), 184, 84, WidgetStyle.TONAL),
+            cell(HebrewDateWidget(), 184, 84, WidgetStyle.OUTLINE),
+        ),
+        listOf(
+            cell(HebrewDateWidget(), 184, 184, WidgetStyle.VIVID),
+            cell(HebrewDateWidget(), 184, 184, settings = WidgetSettings(shape = WidgetShape.COOKIE)),
+        ),
+    )
+
+    /** With the parsha and candle lighting, once `:core:builtins` provides them. */
+    @Test
+    fun hebrewDateWithZmanim() {
+        app.hebrewDay = WidgetShots::fullDay
+        board(
+            "widget_hebrew_date_zmanim",
+            listOf(cell(HebrewDateWidget(), 380, 84)),
+            listOf(cell(HebrewDateWidget(), 184, 84, WidgetStyle.TONAL), cell(HebrewDateWidget(), 184, 184)),
+        )
+    }
+
+    /** The new widgets in dark mode, in the system and app styles. */
+    @Test
+    fun catalogDark() {
+        RuntimeEnvironment.setQualifiers("+night")
+        board(
+            "widget_catalog_dark",
+            listOf(cell(NextUpWidget(), 380, 240)),
+            listOf(cell(NoteWidget(), 184, 184), cell(HebrewDateWidget(), 184, 184, WidgetStyle.APP)),
+            listOf(cell(QuickCaptureWidget(), 184, 90), cell(NextUpWidget(), 184, 90, WidgetStyle.APP)),
+        )
+    }
+
     /** The six styles side by side, like design/screenshots/…/widget-styles.png. */
     @Test
     fun styles() = board(
@@ -131,6 +276,9 @@ class WidgetScreenshotTest {
 
 /** One widget on the board: [widget] at [width]×[height] dp with [settings]. */
 internal class WidgetCell(val widget: GlanceAppWidget, val size: DpSize, val settings: WidgetSettings)
+
+private fun capture(style: WidgetStyle, shape: WidgetShape, action: CaptureAction) =
+    WidgetSettings(style = style, shape = shape, captureAction = action)
 
 internal fun cell(
     widget: GlanceAppWidget,
@@ -199,20 +347,44 @@ class WidgetConfigScreenshotTest {
     @Test
     fun transparentList() {
         WidgetShots.seed(app.graph)
-        val settings = WidgetSettings(style = WidgetStyle.TRANSPARENT, opacity = 72)
-        val size = DpSize(300.dp, 210.dp)
-        val views = runBlocking { ListWidget().compose(app, size = size, state = settings.toPreferences()) }
         val lists = runBlocking { app.graph.lists.summaries.first() }
-        compose.capture("widget_config", preset = StylePresets.Dynamic) {
+        configShot(
+            name = "widget_config",
+            kind = WidgetKind.LIST,
+            settings = WidgetSettings(style = WidgetStyle.TRANSPARENT, opacity = 72),
+            size = DpSize(300.dp, 210.dp),
+            choices = ContentChoices(lists = lists),
+        )
+    }
+
+    /** A widget with a shaped 2×2 layout: the shape section, here with the vivid style. */
+    @Test
+    fun hebrewDateShape() = configShot(
+        name = "widget_config_shape",
+        kind = WidgetKind.HEBREW_DATE,
+        settings = WidgetSettings(style = WidgetStyle.VIVID, shape = WidgetShape.CIRCLE),
+        size = DpSize(170.dp, 170.dp),
+        choices = ContentChoices(),
+    )
+
+    private fun configShot(
+        name: String,
+        kind: WidgetKind,
+        settings: WidgetSettings,
+        size: DpSize,
+        choices: ContentChoices,
+    ) {
+        val views = runBlocking { kind.widget().compose(app, size = size, state = settings.toPreferences()) }
+        compose.capture(name, preset = StylePresets.Dynamic) {
             Box(
                 Modifier.background(
                     Brush.verticalGradient(listOf(Color(0xFF3E8290), Color(0xFF22596A), Color(0xFF103845))),
                 ),
             ) {
                 WidgetConfigScreen(
-                    kind = WidgetKind.LIST,
+                    kind = kind,
                     settings = settings,
-                    choices = ContentChoices(lists = lists),
+                    choices = choices,
                     opacityFloor = 64,
                     onChange = {},
                     onSave = {},

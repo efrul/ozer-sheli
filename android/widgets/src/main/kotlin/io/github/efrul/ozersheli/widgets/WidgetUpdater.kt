@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
  * Refreshes the widgets after data changes: every change schedules one `updateAll` of the widgets that show it,
  * debounced by [DEBOUNCE_MS] so a burst of edits ("add milk, eggs and bread") redraws once
  * (docs/design/widgets.md). A change of the app's style redraws every widget, for those in the "app style".
+ * Time itself (the date, the next alarm) is handled by the widgets' own receivers and update period.
  */
 class WidgetUpdater(private val context: Context, private val deps: WidgetDependencies) {
     fun start(scope: CoroutineScope): Job = scope.launch {
@@ -27,9 +28,12 @@ class WidgetUpdater(private val context: Context, private val deps: WidgetDepend
                     summaries to digest
                 },
             ) {
-                refresh(WidgetKind.LIST)
+                // Quick capture's "add to a list" leads to the main list.
+                refresh(WidgetKind.LIST, WidgetKind.QUICK_CAPTURE)
             }
         }
+        launch { refreshOn(deps.notes.notes) { refresh(WidgetKind.NOTE, WidgetKind.NOTES) } }
+        launch { refreshOn(deps.reminders.pending) { refresh(WidgetKind.NEXT_UP) } }
         launch { refreshOn(deps.settings.appearance) { refresh(*WidgetKind.entries.toTypedArray()) } }
     }
 

@@ -185,7 +185,51 @@ private fun LazyListScope.contentSection(
             }
         }
 
-        WidgetKind.COMMAND_BAR -> Unit
+        WidgetKind.NOTE -> {
+            sectionTitle("content", R.string.widget_config_note)
+            item(key = "note-auto") {
+                Choice(
+                    title = stringResource(R.string.widget_config_auto),
+                    supporting = stringResource(R.string.widget_config_note_auto_body),
+                    selected = settings.noteId == null,
+                    onClick = { onChange(settings.copy(noteId = null)) },
+                )
+            }
+            items(choices.notes, key = { "note-${it.id}" }) { note ->
+                Choice(
+                    title = note.title.ifBlank { note.body.lineSequence().firstOrNull().orEmpty() },
+                    supporting = note.body.takeIf { note.title.isNotBlank() }?.lineSequence()?.firstOrNull(),
+                    selected = settings.noteId == note.id,
+                    onClick = { onChange(settings.copy(noteId = note.id)) },
+                )
+            }
+        }
+
+        WidgetKind.NOTES -> {
+            sectionTitle("content", R.string.widget_config_notes)
+            items(NotesSource.entries, key = { "notes-${it.name}" }) { source ->
+                Choice(
+                    title = stringResource(source.label),
+                    supporting = stringResource(source.hint),
+                    selected = settings.notesSource == source,
+                    onClick = { onChange(settings.copy(notesSource = source)) },
+                )
+            }
+        }
+
+        WidgetKind.QUICK_CAPTURE -> {
+            sectionTitle("content", R.string.widget_config_capture)
+            items(CaptureAction.entries, key = { "capture-${it.name}" }) { action ->
+                Choice(
+                    title = stringResource(action.label),
+                    supporting = stringResource(action.hint),
+                    selected = settings.captureAction == action,
+                    onClick = { onChange(settings.copy(captureAction = action)) },
+                )
+            }
+        }
+
+        WidgetKind.COMMAND_BAR, WidgetKind.NEXT_UP, WidgetKind.HEBREW_DATE -> Unit
     }
 }
 
@@ -276,6 +320,38 @@ private val WidgetStyle.hint: Int
         WidgetStyle.TRANSPARENT -> R.string.widget_style_transparent_hint
         WidgetStyle.OUTLINE -> R.string.widget_style_outline_hint
         WidgetStyle.APP -> R.string.widget_style_app_hint
+    }
+
+@get:StringRes
+private val NotesSource.label: Int
+    get() = when (this) {
+        NotesSource.PINNED -> R.string.widget_notes_pinned
+        NotesSource.RECENT -> R.string.widget_notes_recent
+    }
+
+@get:StringRes
+private val NotesSource.hint: Int
+    get() = when (this) {
+        NotesSource.PINNED -> R.string.widget_notes_pinned_hint
+        NotesSource.RECENT -> R.string.widget_notes_recent_hint
+    }
+
+@get:StringRes
+private val CaptureAction.label: Int
+    get() = when (this) {
+        CaptureAction.CREATE -> R.string.widget_plus
+        CaptureAction.NOTE -> R.string.widget_capture_note
+        CaptureAction.REMINDER -> R.string.widget_capture_reminder
+        CaptureAction.VOICE -> R.string.widget_capture_voice
+    }
+
+@get:StringRes
+private val CaptureAction.hint: Int
+    get() = when (this) {
+        CaptureAction.CREATE -> R.string.widget_capture_create_hint
+        CaptureAction.NOTE -> R.string.widget_capture_note_hint
+        CaptureAction.REMINDER -> R.string.widget_capture_reminder_hint
+        CaptureAction.VOICE -> R.string.widget_capture_voice_hint
     }
 
 @get:StringRes

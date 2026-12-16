@@ -5,6 +5,7 @@ import android.icu.text.SimpleDateFormat
 import android.icu.util.ULocale
 import androidx.annotation.StringRes
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -39,13 +40,31 @@ object HebrewDates {
     // A fixed Hebrew-calendar pattern with an explicit ICU locale, not a device date format.
     @SuppressLint("SimpleDateFormat")
     fun hebrewDate(date: LocalDate, zone: ZoneId = ZoneId.systemDefault()): String {
-        val format = SimpleDateFormat("d בMMMM y", ULocale("he_IL@calendar=hebrew;numbers=hebr"))
+        val format = SimpleDateFormat("d בMMMM y", HEBREW_CALENDAR)
         val instant = date.atTime(12, 0).atZone(zone).toInstant()
         // ICU writes the year with its thousands ("ה׳תשפ״ז"); everyday use drops them. A day "ה׳" has a space after it.
         return format.format(Date.from(instant)).replace(YEAR_THOUSANDS, "")
     }
 
     private val YEAR_THOUSANDS = Regex("ה׳(?=[\u05D0-\u05EA])")
+
+    /**
+     * [date] for the Hebrew date widget: the day, month and year of the Hebrew calendar ("ו׳", "טבת", "תשפ״ז").
+     * The parsha, holidays, candle lighting and zmanim stay null until `core:builtins` (KosherJava) is wired.
+     */
+    @SuppressLint("SimpleDateFormat")
+    fun dayInfo(date: LocalDate, zone: ZoneId = ZoneId.systemDefault()): HebrewDayInfo {
+        val instant = Date.from(date.atTime(12, 0).atZone(zone).toInstant())
+        fun part(pattern: String) = SimpleDateFormat(pattern, HEBREW_CALENDAR).format(instant)
+        return HebrewDayInfo(
+            date = date,
+            day = part("d"),
+            month = part("MMMM"),
+            year = part("y").replace(YEAR_THOUSANDS, ""),
+        )
+    }
+
+    private val HEBREW_CALENDAR = ULocale("he_IL@calendar=hebrew;numbers=hebr")
 
     /**
      * A short relative time for lists of reminders: "20:00" today, "מחר 06:30", "יום שישי 09:00" this week,

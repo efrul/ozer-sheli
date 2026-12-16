@@ -25,6 +25,8 @@ import io.github.efrul.ozersheli.platform.AppIndex
 import io.github.efrul.ozersheli.platform.CapabilityChecker
 import io.github.efrul.ozersheli.platform.DeviceInfo
 import io.github.efrul.ozersheli.platform.DeviceSignals
+import io.github.efrul.ozersheli.platform.HebrewDates
+import io.github.efrul.ozersheli.reminders.Notifications
 import io.github.efrul.ozersheli.reminders.ReminderScheduler
 import io.github.efrul.ozersheli.stt.SpeechEngines
 import io.github.efrul.ozersheli.updates.AndroidApkInspector
@@ -38,6 +40,7 @@ import io.github.efrul.ozersheli.updates.UpdateStore
 import io.github.efrul.ozersheli.updates.UrlConnectionHttpClient
 import io.github.efrul.ozersheli.updates.WorkUpdateScheduler
 import io.github.efrul.ozersheli.widgets.WidgetDependencies
+import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -45,6 +48,8 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import java.io.File
 import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
 
 /**
  * Manual dependency graph (ADR-0008). Created once in [OzerApp]; system components reach it through
@@ -52,15 +57,15 @@ import java.time.Clock
  */
 open class AppGraph(
     val context: Context,
-    val clock: Clock = Clock.systemDefaultZone(),
+    override val clock: Clock = Clock.systemDefaultZone(),
     databaseFactory: (Context) -> OzerDatabase = OzerDatabase::create,
 ) : WidgetDependencies {
     /** Lives as long as the process: reminders re-arming, widget refreshes, history writes. */
     val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val database: OzerDatabase by lazy { databaseFactory(context) }
-    val notes: NotesRepository by lazy { NotesRepository(database.notes(), clock) }
-    val reminders: RemindersRepository by lazy { RemindersRepository(database.reminders(), clock) }
+    override val notes: NotesRepository by lazy { NotesRepository(database.notes(), clock) }
+    override val reminders: RemindersRepository by lazy { RemindersRepository(database.reminders(), clock) }
     override val lists: ListsRepository by lazy { ListsRepository(database, clock) }
     val history: HistoryRepository by lazy { HistoryRepository(database.history(), clock) }
     override val settings: SettingsRepository by lazy { SettingsRepository(context.settingsDataStore) }
@@ -83,6 +88,21 @@ open class AppGraph(
             signals = suggestionSignals,
             clock = clock,
         )
+    }
+
+    /**
+     * The Hebrew date widget's day: the Hebrew date from ICU. The parsha, holidays, candle lighting and zmanim need
+     * `:core:builtins` (KosherJava) and a saved location, which the app does not wire yet, so they stay null and the
+     * widget leaves them out (docs/design/widgets.md).
+     */
+    override fun hebrewDay(date: LocalDate): HebrewDayInfo = HebrewDates.dayInfo(date, clock.zone)
+
+    override fun nextAlarm(): Instant? = runCatching { deviceInfo.nextAlarm() }.getOrNull()?.let(Instant::ofEpochMilli)
+
+    override suspend fun completeReminder(id: Long) {
+        val updated = reminders.complete(id) ?: return
+        if (updated.done) reminderScheduler.cancel(id) else reminderScheduler.schedule(updated)
+        Notifications.cancelReminder(context, id)
     }
 
     /**

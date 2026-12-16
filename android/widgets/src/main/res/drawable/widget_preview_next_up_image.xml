@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Picker preview before Android 12: the header, a reminder and the alarm. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="280dp"
+    android:height="140dp"
+    android:viewportWidth="280"
+    android:viewportHeight="140">
+    <path
+        android:fillColor="@color/widget_preview_surface"
+        android:pathData="M24,0h232a24,24 0 0 1 24,24v92a24,24 0 0 1 -24,24h-232a24,24 0 0 1 -24,-24v-92a24,24 0 0 1 24,-24z" />
+    <path
+        android:fillColor="@color/widget_preview_on_surface"
+        android:pathData="M173,18h86a3,3 0 0 1 0,6h-86a3,3 0 0 1 0,-6z" />
+    <path
+        android:fillColor="@color/widget_preview_container"
+        android:pathData="M28,40h224a16,16 0 0 1 16,16v8a16,16 0 0 1 -16,16h-224a16,16 0 0 1 -16,-16v-8a16,16 0 0 1 16,-16z M28,86h224a16,16 0 0 1 16,16v8a16,16 0 0 1 -16,16h-224a16,16 0 0 1 -16,-16v-8a16,16 0 0 1 16,-16z" />
+    <path
+        android:fillColor="@color/widget_preview_variant"
+        android:pathData="M133,57h94a3,3 0 0 1 0,6h-94a3,3 0 0 1 0,-6z M153,103h74a3,3 0 0 1 0,6h-74a3,3 0 0 1 0,-6z" />
+    <path
+        android:fillColor="@color/widget_preview_primary"
+        android:pathData="M34,60m-12,0a12,12 0 1 1 24,0a12,12 0 1 1 -24,0 M34,106m-12,0a12,12 0 1 1 24,0a12,12 0 1 1 -24,0" />
+</vector>

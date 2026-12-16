@@ -34,7 +34,7 @@ enum class WidgetShape { ROUNDED, CIRCLE, COOKIE, ARCH }
 /** What the quick capture widget's single button does at 1×1. */
 enum class CaptureAction { CREATE, NOTE, REMINDER, VOICE }
 
-/** Which notes the notes widget shows. */
+/** The order of the notes widget: pinned notes first (as in the app), or only by the last edit. */
 enum class NotesSource { PINNED, RECENT }
 
 /**

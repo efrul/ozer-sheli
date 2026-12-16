@@ -3,6 +3,12 @@ package io.github.efrul.ozersheli.widgets
 import android.content.Context
 import io.github.efrul.ozersheli.data.prefs.SettingsRepository
 import io.github.efrul.ozersheli.data.repo.ListsRepository
+import io.github.efrul.ozersheli.data.repo.NotesRepository
+import io.github.efrul.ozersheli.data.repo.RemindersRepository
+import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
 
 /**
  * What the widgets need from the app. The app's dependency graph implements it, and the `Application` implements
@@ -13,6 +19,25 @@ interface WidgetDependencies {
 
     /** The app's settings; widgets in the "app style" read the appearance from here. */
     val settings: SettingsRepository
+
+    val notes: NotesRepository
+
+    val reminders: RemindersRepository
+
+    /** "Now" for the widgets: the app's clock, so tests can fix it. */
+    val clock: Clock
+
+    /** [date] as the Hebrew date widget shows it. */
+    fun hebrewDay(date: LocalDate): HebrewDayInfo
+
+    /** The next alarm of the clock app, or null when none is set (AlarmManager, no permission needed). */
+    fun nextAlarm(): Instant?
+
+    /**
+     * Marks a reminder done from a widget, as the reminders screen does: a repeating reminder moves to its next time
+     * and is armed again, any other one is disarmed, and its notification is cleared.
+     */
+    suspend fun completeReminder(id: Long)
 }
 
 interface WidgetDependenciesProvider {

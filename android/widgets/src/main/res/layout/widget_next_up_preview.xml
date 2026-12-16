@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Picker preview (Android 12+): the header, a reminder and the alarm. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_preview_background"
+    android:layoutDirection="rtl"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <TextView
+        style="@style/WidgetPreviewTitle"
+        android:text="@string/widget_next_up_label" />
+
+    <TextView
+        style="@style/WidgetPreviewRow"
+        android:text="@string/widget_next_up_reminder" />
+
+    <TextView
+        style="@style/WidgetPreviewRow"
+        android:text="@string/widget_next_up_alarm" />
+</LinearLayout>
