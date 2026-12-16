@@ -114,7 +114,9 @@ sentences:
 ```
 
 - `~verb` expands to every person, gender and form of a verb from the lexicon (תחפש, תחפשי, תחפשו, חפש, לחפש, שתחפש).
-  Use it instead of listing forms by hand. If the verb you need is missing, define it in the pack's `lexicon`.
+  Use it instead of listing forms by hand. If the verb you need is missing, define it in the pack's `lexicon` under a
+  specific name (`order_taxi`, not `order`): a pack's lexicon is visible only to its own templates, and a name that
+  exists globally extends that entry rather than creating a new one.
 - `(a|b)` alternatives, `[a]` optional, `{param}` a slot, `ל{param}` a prefix glued to a slot, `<rule>` a named
   pattern from the lexicon. A prefix glued to a word or rule is written as its own token: `(ב|עם) <youtube>` matches
   both "ביוטיוב" and "עם יוטיוב".

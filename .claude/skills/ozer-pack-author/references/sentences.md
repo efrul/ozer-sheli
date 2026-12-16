@@ -65,12 +65,14 @@ lexicon:
 `~play` then matches all of them, and also ש + future ("שתנגן") through the prefix splitter.
 
 Verbs in the global lexicon (`nlu-data/he/verbs.yaml`; check the file for the current list) include: `remind`, `set`,
-`set_alarm`, `wake`, `call`, `dial`, `send`, `write`, `add`, `remove`, `delete`, `open`, `close`, `turn_on`,
+`set_alarm`, `wake`, `call`, `dial`, `send`, `write`, `add`, `put`, `remove`, `delete`, `open`, `close`, `turn_on`,
 `turn_off`, `navigate`, `drive`, `play`, `stop`, `pause`, `show`, `tell`, `say`, `search`, `find`, `calculate`,
-`convert`, `cancel`, `undo`, `repeat`, `check`, `mark`, `create`, `save`, `note`, `read`, `start`, `raise`, `lower`.
+`convert`, `count`, `cancel`, `undo`, `repeat`, `check`, `mark`, `create`, `save`, `note`, `remember`, `read`, `start`,
+`raise`, `lower`.
 
 When a verb is missing, define it in your pack's `lexicon.he.verbs` rather than spelling out forms in every template.
-Give a pack-local verb a specific name (`order_taxi`) so it can't collide with a future global one.
+A pack's lexicon is visible only to its own templates, and an entry named like a global one extends that one instead
+of defining a new one. So give pack-local verbs and rules specific names (`order_taxi`, `moovit`).
 
 ## 4. Rules (`<rule>`), lists and fillers
 

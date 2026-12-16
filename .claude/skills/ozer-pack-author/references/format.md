@@ -57,7 +57,11 @@ tools: [ ... ]                   # §5, required, at least one
 
 ## 3. Lexicon
 
-Adds to the global lexicon (`nlu-data/he/`) for this pack's templates; it never replaces it.
+Scoped to this pack: its verbs, rules and fillers overlay the global lexicon (`nlu-data/he/`) only while this pack's
+tools are compiled and matched. Other packs never see them, so two packs can each define `<app_word>`. An entry with
+the name of a global one extends it inside this pack (verb forms are added; a rule becomes another alternative), and
+nothing global is removed. Give pack-local verbs and rules specific names (`order_taxi`, `moovit`) so it is clear
+which one a template uses.
 
 ```yaml
 lexicon:
