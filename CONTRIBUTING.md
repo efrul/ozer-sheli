@@ -1,0 +1,34 @@
+# תרומה לפרויקט
+
+תודה שאתם כאן. המסמך הזה קצר בכוונה; הפרטים נמצאים ב-`docs/dev/`.
+
+## לפני שמתחילים
+
+- קוראים את [החזון](docs/vision.md), את [מפת הפרויקט](docs/PROJECT_MAP.md) ואת [חובת התיעוד](docs/dev/documentation.md).
+- מכינים סביבה לפי [setup.md](docs/dev/setup.md).
+- לשינוי גדול: פותחים issue קודם, ואם זו החלטה ארכיטקטונית, מציעים [ADR](docs/adr/0000-template.md).
+
+## איך תורמים
+
+1. ענף חדש מ-`main`: `feat/…`, `fix/…`, `docs/…` או `chore/…`.
+2. commits קטנים ב-[Conventional Commits](docs/dev/github.md#conventional-commits), באנגלית: `feat(nlu): parse hebrew durations`.
+3. בדיקות: `./gradlew check`, ואם נגעתם בכישורים או בהבנה, גם `ozer test skills/` ו-`ozer bench`. ראו [testing.md](docs/dev/testing.md).
+4. תיעוד באותו PR: `CHANGELOG.md`, המסמך הרלוונטי, ו-`docs/PROJECT_MAP.md` אם המבנה השתנה.
+5. PR עם כותרת בפורמט Conventional Commits, ותבנית ה-PR ממולאת.
+
+## להוסיף כישור (בלי לגעת בקוד)
+
+[איך מוסיפים יכולת](docs/skills-system/authoring.md). אפשר גם לבקש מכלי AI, עם הסקיל
+[`ozer-pack-author`](.claude/skills/ozer-pack-author/SKILL.md).
+
+## לדווח על בעיה
+
+- **באג:** תבנית "באג", עם גרסה, מכשיר, וצעדים לשחזור.
+- **"לא הבין אותי":** תבנית "לא הבין אותי", עם המשפט המדויק ומה ציפיתם שיקרה. אלה הופכים לבדיקות במבחן ההבנה.
+- **בקשת יכולת או כישור:** התבניות המתאימות.
+
+## סגנון
+
+- Kotlin: ktlint (`./gradlew ktlintFormat`) ו-detekt. ההגדרות ב-`.editorconfig` וב-`config/detekt/`.
+- טקסט בממשק: עברית בלשון ניטרלית. העוזר מדבר בגוף ראשון עבר ("כיוונתי"), ופונה למשתמש ברבים.
+- שמות, קוד והערות בקוד: אנגלית.

@@ -1,0 +1,16 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+gradlew text eol=lf
+
+*.png binary
+*.webp binary
+*.jpg binary
+*.woff2 binary
+*.ttf binary
+*.jar binary
+*.zip binary
+
+# Vendored and generated files (excluded from language stats and diffs)
+design/sketches/assets/vendor/** linguist-vendored
+design/sketches/assets/fonts/** linguist-vendored
+**/src/test/screenshots/** linguist-generated
