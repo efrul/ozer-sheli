@@ -4,8 +4,8 @@
 #   ci        ci.yml on the tag
 #   apk-test  apk-test.yml on the tag: the debug APK on an emulator
 #   build     signed APK, packs, catalog.json, update.json, CLI and ozer-pack-author zips, notes, SHA256SUMS
-#   publish   the GitHub Release (pre-release for -alpha/-beta/-rc tags, else latest); a pre-release also refreshes
-#             the rolling release channel-beta, the beta update feed (docs/platform/updates.md §2)
+#   publish   the GitHub Release (pre-release for -alpha/-beta/-rc tags, else latest); every release newer than what
+#             it holds also refreshes the rolling release channel-beta, the beta update feed (docs/platform/updates.md §2)
 #
 # Contract with :android:app (also in tools/release/README.md):
 #   - Gradle properties ozer.signing.storeFile, ozer.signing.storePassword, ozer.signing.keyAlias and
@@ -366,13 +366,33 @@ jobs:
           gh release create "$TAG" "${args[@]}" "${assets[@]}"
 
       - name: Update the beta channel
-        if: needs.version.outputs.prerelease == 'true'
         run: |
           # The beta feed is .../releases/download/channel-beta/update.json (docs/platform/updates.md §2).
-          notes="ערוץ הבטא: הקובץ update.json כאן מצביע על ה-pre-release האחרון, [$TAG](https://github.com/$GH_REPO/releases/tag/$TAG)."
+          # Beta users follow every release, final ones included, so a final release moves them off its
+          # last rc. A release older than what the channel holds (a hotfix during a newer pre-release) is skipped.
+          mkdir -p build/release/beta-current build/release/beta
+          new_code=$(python3 -c 'import json; print(json.load(open("dist/update.json", encoding="utf-8"))["app"]["versionCode"])')
+          if gh release download channel-beta --pattern update.json --dir build/release/beta-current 2> /dev/null; then
+            current_code=$(python3 -c 'import json; print(json.load(open("build/release/beta-current/update.json", encoding="utf-8"))["app"]["versionCode"])')
+            if [ "$current_code" -ge "$new_code" ]; then
+              echo "channel-beta already offers versionCode $current_code (this release: $new_code); leaving it."
+              exit 0
+            fi
+          fi
+          # The same feed, marked as the beta channel.
+          python3 - << 'PY'
+          import json
+          with open("dist/update.json", encoding="utf-8") as f:
+              update = json.load(f)
+          update["channel"] = "beta"
+          with open("build/release/beta/update.json", "w", encoding="utf-8") as f:
+              json.dump(update, f, ensure_ascii=False, indent=2)
+              f.write("\n")
+          PY
+          notes="ערוץ הבטא: הקובץ update.json כאן מצביע על הגרסה האחרונה, כולל pre-releases: [$TAG](https://github.com/$GH_REPO/releases/tag/$TAG)."
           if ! gh release view channel-beta > /dev/null 2>&1; then
             gh release create channel-beta --prerelease --latest=false --target "$GITHUB_SHA" \
               --title "ערוץ בטא" --notes "$notes"
           fi
-          gh release upload channel-beta dist/update.json --clobber
+          gh release upload channel-beta build/release/beta/update.json --clobber
           gh release edit channel-beta --notes "$notes"

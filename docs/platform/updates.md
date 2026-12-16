@@ -20,7 +20,7 @@
 | ערוץ | תגיות | מקור |
 |---|---|---|
 | יציב | `v0.2.0` | `https://github.com/efrul/ozer-sheli/releases/latest/download/update.json` |
-| בטא | `v0.2.0-beta.1`, `-rc.1`, `-alpha.N` | Release מתגלגל בשם `channel-beta`, שה-CI מעדכן עם כל pre-release |
+| בטא | `v0.2.0-beta.1`, `-rc.1`, `-alpha.N`, וגם הגרסאות הסופיות | Release מתגלגל בשם `channel-beta`. ה-CI מעדכן אותו בכל שחרור שחדש ממה שכבר בו, כך שמשתמשי בטא עוברים מה-rc לגרסה הסופית |
 
 כתובת המקור ניתנת לשינוי בהגדרות (למשל למראה או למזלג).
 
