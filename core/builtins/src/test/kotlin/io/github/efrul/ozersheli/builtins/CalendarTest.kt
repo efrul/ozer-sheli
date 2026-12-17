@@ -173,6 +173,81 @@ class CalendarTest {
     }
 
     @Test
+    fun `every zman, and both opinions for shma and tefila`() = runTest {
+        // Before dawn, so that every zman is still ahead today.
+        val early = BuiltinContext(LocalDateTime.of(2026, 12, 16, 4, 0))
+        suspend fun zman(which: String) = ZmanimGet().invoke(mapOf("which" to which), early).data
+
+        // Wednesday 16.12.2026 in Jerusalem, checked against ComprehensiveZmanimCalendar directly.
+        assertEquals("05:15", zman("alot")["time"]) // 16.1°: 05:14:14, rounded up
+        assertEquals("05:38", zman("misheyakir")["time"]) // 11.5°: 05:37:09
+        val shma = zman("sof_shma")
+        assertEquals("08:24", shma["mga"]) // dawn to 16.1° in the evening: 08:24:25, rounded down
+        assertEquals("09:03", shma["gra"]) // sunrise to sunset: 09:03:18
+        assertEquals("08:24", shma["time"])
+        assertEquals("סוף זמן קריאת שמע לפי המג״א: 08:24, ולפי הגר״א: 09:03", shma["text"])
+        val tefila = zman("sof_tefila")
+        assertEquals("09:27", tefila["mga"]) // 09:27:48
+        assertEquals("09:53", tefila["gra"]) // 09:53:44
+        // Half an hour after midday (11:34:37), later than 6.5 hours of the Gra (11:59:49) in winter.
+        assertEquals("12:05", zman("mincha_gedola")["time"])
+        assertEquals("14:32", zman("mincha_ketana")["time"]) // 14:31:06, rounded up
+        assertEquals("15:34", zman("plag")["time"]) // 15:34:08, rounded to the nearest minute
+        assertEquals("17:50", zman("tzeit_rt")["time"]) // 72 minutes after sunset (16:37:11)
+        assertEquals("23:35", zman("chatzot_layla")["time"]) // 23:34:52
+        assertEquals("שקיעה ב-16:37", zman("sunset")["text"])
+        assertEquals("משיכיר ב-05:38", zman("misheyakir")["text"])
+    }
+
+    @Test
+    fun `without a date, a zman that has passed is tomorrow's`() = runTest {
+        suspend fun zman(which: String, at: LocalDateTime) =
+            ZmanimGet().invoke(mapOf("which" to which), BuiltinContext(at)).data
+
+        // Asked at 23:00, the latest Shema is tomorrow morning's; asked at 08:00 it is today's.
+        val night = zman("sof_shma", LocalDateTime.of(2026, 12, 16, 23, 0))
+        assertEquals("2026-12-17", night["date"])
+        assertEquals("סוף זמן קריאת שמע מחר", night["label"])
+        assertEquals("2026-12-16", zman("sof_shma", LocalDateTime.of(2026, 12, 16, 8, 0))["date"])
+        // Between the two opinions the day's times stand: the Gra's is still ahead.
+        assertEquals("2026-12-16", zman("sof_shma", LocalDateTime.of(2026, 12, 16, 8, 40))["date"])
+        // A date that was said is kept, even when its time has passed.
+        val said = ZmanimGet().invoke(
+            mapOf("which" to "sunset", "date" to "2026-12-16"),
+            BuiltinContext(LocalDateTime.of(2026, 12, 16, 23, 0)),
+        ).data
+        assertEquals("2026-12-16", said["date"])
+    }
+
+    @Test
+    fun `fast days start and end`() = runTest {
+        suspend fun zman(which: String, at: LocalDate) =
+            ZmanimGet().invoke(mapOf("which" to which), BuiltinContext(at.atTime(10, 0))).data
+
+        // Asara B'Tevet, Sunday 20.12.2026: from dawn (05:16:28, down) until 6.45° (17:08:06, up).
+        val start = zman("fast_start", LocalDate.of(2026, 12, 16))
+        assertEquals("05:16", start["time"])
+        assertEquals("2026-12-20", start["date"])
+        assertEquals("תחילת צום עשרה בטבת ביום ראשון", start["label"])
+        val end = zman("fast_end", LocalDate.of(2026, 12, 20))
+        assertEquals("17:09", end["time"])
+        assertEquals("סוף צום עשרה בטבת ב-17:09", end["text"])
+        // Tisha B'Av, Thursday 12.8.2027: from sunset the evening before (19:27:08).
+        val av = zman("fast_start", LocalDate.of(2027, 8, 1))
+        assertEquals("19:27", av["time"])
+        assertEquals("2027-08-11", av["date"])
+        assertEquals("19:55", zman("fast_end", LocalDate.of(2027, 8, 12))["time"]) // 19:54:17
+        // Yom Kippur, Monday 11.10.2027: candle lighting in Jerusalem (40 minutes) until havdalah (8.5°).
+        val kippur = zman("fast_start", LocalDate.of(2027, 10, 5))
+        assertEquals("17:33", kippur["time"])
+        assertEquals("2027-10-10", kippur["date"])
+        assertEquals("כניסת יום כיפור ביום ראשון", kippur["label"])
+        val kippurEnd = zman("fast_end", LocalDate.of(2027, 10, 11))
+        assertEquals("18:49", kippurEnd["time"])
+        assertEquals("צאת יום כיפור", kippurEnd["label"])
+    }
+
+    @Test
     fun `one day's zmanim for the app's surfaces`() {
         val friday = LocalDate.of(2026, 12, 18)
         assertEquals(LocalTime.of(15, 57), DayZmanim.candleLighting(friday))

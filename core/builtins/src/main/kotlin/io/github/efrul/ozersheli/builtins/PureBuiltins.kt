@@ -229,12 +229,26 @@ object BuiltinCatalog {
             "zmanim.get",
             "זמני היום",
             mapOf("which" to p(ParamType.TEXT, true), "date" to p(ParamType.DATE), "city" to p(ParamType.TEXT)),
-            r("time" to ValueType.TIME, "label" to ValueType.TEXT, "date" to ValueType.DATE, "city" to ValueType.TEXT),
+            r(
+                "time" to ValueType.TIME,
+                TEXT to ValueType.TEXT,
+                "label" to ValueType.TEXT,
+                "name" to ValueType.TEXT,
+                "date" to ValueType.DATE,
+                "city" to ValueType.TEXT,
+                "mga" to ValueType.TIME,
+                "gra" to ValueType.TIME,
+            ),
             ToolKind.QUERY,
             pure = true,
-            description = "which: candle_lighting, havdalah, sunrise, sunset, tzeit, chatzot. Jerusalem by default.",
+            description = ZMANIM_DESCRIPTION,
         ),
     )
+
+    private const val ZMANIM_DESCRIPTION =
+        "which: a Zman id (candle_lighting, havdalah, sunrise, sunset, tzeit, chatzot; since 0.3 also alot, " +
+            "misheyakir, sof_shma, sof_tefila, mincha_gedola, mincha_ketana, plag, tzeit_rt, chatzot_layla, " +
+            "fast_start, fast_end). Jerusalem by default."
 
     private const val READ_CONTACTS = "android.permission.READ_CONTACTS"
 

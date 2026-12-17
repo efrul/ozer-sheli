@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.builtins
 
-import com.kosherjava.zmanim.ZmanimCalendar
+import com.kosherjava.zmanim.ComprehensiveZmanimCalendar
+import com.kosherjava.zmanim.hebrewcalendar.JewishCalendar
 import com.kosherjava.zmanim.util.GeoLocation
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.BuiltinContext
@@ -137,14 +138,20 @@ object ZmanimPlaces {
 }
 
 /**
- * `zmanim.get { which, date, city }` → `time` (`HH:mm`), `label` ("הדלקת נרות ביום שישי"), `date`, `city`.
- * [which]: `candle_lighting`, `havdalah`, `sunrise`, `sunset`, `tzeit`, `chatzot`. Without a date, candle lighting and
- * havdalah are the next ones (this Friday, this Shabbat or holiday); other times are today's. The place is [city], else
+ * `zmanim.get { which, date, city }` → `time` (`HH:mm`), `text` ("סוף זמן קריאת שמע לפי המג״א: 08:27, ולפי הגר״א:
+ * 09:02"), `label` ("הדלקת נרות ביום שישי"), `name`, `date`, `city`, and for [Zman.twoOpinions] also `mga` and `gra`.
+ * [which] is a [Zman] id. Without a date, candle lighting and havdalah are the next ones (this Friday, this Shabbat or
+ * holiday), the fast times are the next fast's (or today's), and other times are today's, or tomorrow's once today's
+ * has passed. The place is [city], else
  * [place] (the saved location or the city chosen in settings; Jerusalem by default).
  *
  * Sunrise and sunset are at sea level, as on Israeli calendars; candle lighting is sunset minus the place's custom;
- * tzeit and havdalah are at 8.5° below the horizon. Times are rounded to the safe side: candle lighting and sunset
- * down, havdalah, tzeit and sunrise up.
+ * tzeit and havdalah are at 8.5° below the horizon. The other zmanim follow common Israeli calendars
+ * (docs/skills-system/builtins.md): dawn at 16.1°, misheyakir at 11.5°, the Magen Avraham's day from dawn to 16.1° in
+ * the evening and the Gra's from sunrise to sunset, mincha and plag by the Gra, Rabbeinu Tam 72 minutes after sunset,
+ * and fasts from dawn (Tisha B'Av from the sunset before, Yom Kippur from candle lighting) until 6.45° (Yom Kippur:
+ * havdalah). Times are rounded to the safe side: a time before which something may not be done up, a time by which
+ * it must be done down.
  */
 class ZmanimGet(private val place: suspend () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM }) : Builtin {
     override val id: String = "zmanim.get"
@@ -160,34 +167,61 @@ class ZmanimGet(private val place: suspend () -> ZmanimPlace = { ZmanimPlaces.JE
         val today = context.now.toLocalDate()
         val given = Args.date(args, "date", context.now)
         val dates = HebrewDates(where.inIsrael)
-        val date = when (zman) {
-            Zman.CANDLE_LIGHTING -> nextDay(given ?: today) { dates.calendar(it).hasCandleLighting() }
-
-            Zman.HAVDALAH -> nextDay(given ?: today) {
-                dates.calendar(it).isAssurBemelacha && !dates.calendar(it.plusDays(1)).isAssurBemelacha
+        val date: LocalDate
+        val opinions: List<Opinion>
+        val name: String
+        when (zman) {
+            Zman.FAST_START, Zman.FAST_END -> {
+                val fast = nextDay(given ?: today) { dates.calendar(it).isTaanis }
+                val time = ZmanimTimes.fast(zman, where, fast, dates)
+                    ?: throw ArgumentException("${zman.id} does not happen on $fast in ${where.name}")
+                date = time.first
+                opinions = listOf(Opinion(null, time.second))
+                name = ZmanimTimes.fastName(zman, fast, dates)
             }
 
-            else -> given ?: today
-        }
-        val time = ZmanimTimes.time(zman, where, date, dates)
-            ?: throw ArgumentException("${zman.id} does not happen on $date in ${where.name}")
-        val name = when (zman) {
-            Zman.HAVDALAH -> ZmanimTimes.havdalahName(date, dates)
-            else -> zman.label
+            else -> {
+                val day = when (zman) {
+                    Zman.CANDLE_LIGHTING -> nextDay(given ?: today) { dates.calendar(it).hasCandleLighting() }
+
+                    Zman.HAVDALAH -> nextDay(given ?: today) {
+                        dates.calendar(it).isAssurBemelacha && !dates.calendar(it.plusDays(1)).isAssurBemelacha
+                    }
+
+                    else -> given ?: today
+                }
+                val times = ZmanimTimes.opinions(zman, where, day, dates)
+                // Without a date, a time that has passed is the next one: "סוף זמן קריאת שמע" asked at night is the
+                // morning's, and "מתי השקיעה" after sunset is tomorrow's.
+                val passed = given == null && zman != Zman.CANDLE_LIGHTING && zman != Zman.HAVDALAH &&
+                    times.isNotEmpty() && times.all { it.time.isBefore(context.now.toLocalTime()) }
+                date = if (passed) day.plusDays(1) else day
+                opinions = if (passed) ZmanimTimes.opinions(zman, where, date, dates) else times
+                if (opinions.isEmpty()) throw ArgumentException("${zman.id} does not happen on $date in ${where.name}")
+                name = when (zman) {
+                    Zman.HAVDALAH -> ZmanimTimes.havdalahName(date, dates)
+                    else -> zman.label
+                }
+            }
         }
         val label = when {
             date == today -> name
             zman == Zman.HAVDALAH && ChronoUnit.DAYS.between(today, date) in 0..6 -> name
             else -> "$name ${HebrewText.relativeDay(date, today)}"
         }
+        val single = opinions.singleOrNull()?.takeIf { it.by == null }
+        val text = single?.let { "$label ב-${Values.hm(it.time)}" }
+            ?: "$label " + opinions.joinToString(", ו") { "לפי ${it.by}: ${Values.hm(it.time)}" }
         BuiltinResult(
-            data = mapOf(
-                "time" to Values.hm(time),
-                "label" to label,
-                "name" to name,
-                "date" to date.toString(),
-                "city" to where.name,
-            ),
+            data = buildMap {
+                put("time", Values.hm(opinions.first().time))
+                put("text", text)
+                put("label", label)
+                put("name", name)
+                put("date", date.toString())
+                put("city", where.name)
+                for (o in opinions) o.key?.let { put(it, Values.hm(o.time)) }
+            },
         )
     }
 
@@ -200,6 +234,9 @@ class ZmanimGet(private val place: suspend () -> ZmanimPlace = { ZmanimPlaces.JE
     }
 }
 
+/** One opinion's time of a [Zman]: [by] is "המג״א" or "הגר״א" ([key] `mga`, `gra`), or null when there is one time. */
+internal data class Opinion(val by: String?, val time: LocalTime, val key: String? = null)
+
 /** The times of [Zman]s at a place: shared by `zmanim.get` and [DayZmanim]. */
 internal object ZmanimTimes {
     /**
@@ -209,13 +246,13 @@ internal object ZmanimTimes {
     fun havdalahName(date: LocalDate, dates: HebrewDates): String =
         if (dates.calendar(date).isYomTovAssurBemelacha) "צאת החג" else "צאת השבת"
 
-    fun time(zman: Zman, where: ZmanimPlace, date: LocalDate, dates: HebrewDates): LocalTime? {
-        val location = GeoLocation(where.name, where.latitude, where.longitude, where.elevation, where.zone)
-        val calendar = ZmanimCalendar(location).apply {
-            localDate = date
-            candleLightingOffset = where.candleLightingMinutes.toDouble()
-        }
-        val instant: Instant? = when (zman) {
+    fun time(zman: Zman, where: ZmanimPlace, date: LocalDate, dates: HebrewDates): LocalTime? =
+        opinions(zman, where, date, dates).firstOrNull()?.time
+
+    /** [zman] on [date]: one time, or the Magen Avraham's and the Gra's for [Zman.twoOpinions]; empty when none. */
+    fun opinions(zman: Zman, where: ZmanimPlace, date: LocalDate, dates: HebrewDates): List<Opinion> {
+        val calendar = calendar(where, date)
+        val single: Instant? = when (zman) {
             Zman.CANDLE_LIGHTING -> {
                 // Candle lighting on a Shabbat or holiday night (a holiday right after Shabbat) is after nightfall.
                 val holy = dates.calendar(date).isAssurBemelacha
@@ -229,9 +266,81 @@ internal object ZmanimTimes {
             Zman.SUNSET -> calendar.seaLevelSunset
 
             Zman.CHATZOT -> calendar.chatzosHayom
+
+            Zman.ALOT -> calendar.alos16Point1Degrees
+
+            Zman.MISHEYAKIR -> calendar.misheyakir11Point5Degrees
+
+            Zman.MINCHA_GEDOLA -> calendar.minchaGedolaGRAGreaterThan30
+
+            Zman.MINCHA_KETANA -> calendar.minchaKetanaGRA
+
+            Zman.PLAG -> calendar.plagHaminchaGRA
+
+            Zman.TZEIT_RT -> calendar.tzais72Minutes
+
+            Zman.CHATZOT_LAYLA -> calendar.chatzosHalayla
+
+            Zman.SOF_SHMA, Zman.SOF_TEFILA, Zman.FAST_START, Zman.FAST_END -> null
         }
+        if (single != null) return listOfNotNull(local(single, where, zman.rounding)?.let { Opinion(null, it) })
+        val (mga, gra) = when (zman) {
+            Zman.SOF_SHMA -> calendar.sofZmanShmaMGA16Point1Degrees to calendar.sofZmanShmaGRA
+            Zman.SOF_TEFILA -> calendar.sofZmanTfilaMGA16Point1Degrees to calendar.sofZmanTfilaGRA
+            else -> return emptyList()
+        }
+        return listOfNotNull(
+            local(mga, where, zman.rounding)?.let { Opinion(MGA, it, "mga") },
+            local(gra, where, zman.rounding)?.let { Opinion(GRA, it, "gra") },
+        )
+    }
+
+    /**
+     * When the fast on [fastDay] starts or ends ([zman] is [Zman.FAST_START] or [Zman.FAST_END]), as the date and time
+     * it falls on: a minor fast from dawn, Tisha B'Av from the sunset before it, Yom Kippur from candle lighting on its
+     * eve; all until 6.45° below the horizon (Rabbi Tucazinsky's Luach Eretz Yisrael), Yom Kippur until havdalah.
+     */
+    fun fast(zman: Zman, where: ZmanimPlace, fastDay: LocalDate, dates: HebrewDates): Pair<LocalDate, LocalTime>? {
+        val kind = dates.calendar(fastDay).yomTovIndex
+        val (date, instant) = when (zman) {
+            Zman.FAST_START -> when (kind) {
+                JewishCalendar.TISHA_BEAV -> fastDay.minusDays(1).let { it to calendar(where, it).seaLevelSunset }
+                JewishCalendar.YOM_KIPPUR -> fastDay.minusDays(1).let { it to calendar(where, it).candleLighting }
+                else -> fastDay to calendar(where, fastDay).alos16Point1Degrees
+            }
+
+            Zman.FAST_END -> fastDay to if (kind == JewishCalendar.YOM_KIPPUR) {
+                calendar(where, fastDay).tzaisGeonim8Point5Degrees
+            } else {
+                calendar(where, fastDay).tzaisGeonim6Point45Degrees
+            }
+
+            else -> return null
+        }
+        return local(instant ?: return null, where, zman.rounding)?.let { date to it }
+    }
+
+    /** "תחילת צום עשרה בטבת", "סוף צום גדליה", "כניסת יום כיפור". */
+    fun fastName(zman: Zman, fastDay: LocalDate, dates: HebrewDates): String {
+        val fast = dates.holiday(fastDay)?.substringBefore(", ") ?: return zman.label
+        if (dates.calendar(fastDay).yomTovIndex == JewishCalendar.YOM_KIPPUR) {
+            return if (zman == Zman.FAST_START) "כניסת $fast" else "צאת $fast"
+        }
+        val word = if (zman == Zman.FAST_START) "תחילת" else "סוף"
+        return if (fast.startsWith("צום") || fast.startsWith("תענית")) "$word $fast" else "$word צום $fast"
+    }
+
+    private fun calendar(where: ZmanimPlace, date: LocalDate): ComprehensiveZmanimCalendar {
+        val location = GeoLocation(where.name, where.latitude, where.longitude, where.elevation, where.zone)
+        return ComprehensiveZmanimCalendar(location).apply {
+            localDate = date
+            candleLightingOffset = where.candleLightingMinutes.toDouble()
+        }
+    }
+
+    private fun local(instant: Instant?, where: ZmanimPlace, rounding: Rounding): LocalTime? {
         val local = instant?.atZone(where.zone)?.toLocalTime() ?: return null
-        return when (zman.rounding) {
+        return when (rounding) {
             Rounding.DOWN -> local.truncatedTo(ChronoUnit.MINUTES)
 
             Rounding.UP -> {
@@ -242,17 +351,43 @@ internal object ZmanimTimes {
             Rounding.NEAREST -> local.plusSeconds(30).truncatedTo(ChronoUnit.MINUTES)
         }
     }
+
+    private const val MGA = "המג״א"
+    private const val GRA = "הגר״א"
 }
 
 internal enum class Rounding { DOWN, UP, NEAREST }
 
-internal enum class Zman(val id: String, val label: String, val rounding: Rounding) {
+/**
+ * The zmanim `zmanim.get` knows, by their `which` ids. [since] is the first app version (MAJOR.MINOR) that knows the
+ * id: a pack whose `zman` list offers it declares an `engine` from that version (ZmanimPackTest). [rounding] goes to
+ * the safe side: up for a time from which something may be done, down for one by which it must be done.
+ */
+internal enum class Zman(
+    val id: String,
+    val label: String,
+    val rounding: Rounding,
+    val since: String = "0.1",
+    /** Given by both the Magen Avraham and the Gra ("לפי המג״א: 08:27, ולפי הגר״א: 09:02"). */
+    val twoOpinions: Boolean = false,
+) {
     CANDLE_LIGHTING("candle_lighting", "הדלקת נרות", Rounding.DOWN),
     HAVDALAH("havdalah", "צאת השבת", Rounding.UP),
     SUNRISE("sunrise", "זריחה", Rounding.UP),
     SUNSET("sunset", "שקיעה", Rounding.DOWN),
     TZEIT("tzeit", "צאת הכוכבים", Rounding.UP),
     CHATZOT("chatzot", "חצות היום", Rounding.NEAREST),
+    ALOT("alot", "עלות השחר", Rounding.UP, "0.3"),
+    MISHEYAKIR("misheyakir", "משיכיר", Rounding.UP, "0.3"),
+    SOF_SHMA("sof_shma", "סוף זמן קריאת שמע", Rounding.DOWN, "0.3", twoOpinions = true),
+    SOF_TEFILA("sof_tefila", "סוף זמן תפילה", Rounding.DOWN, "0.3", twoOpinions = true),
+    MINCHA_GEDOLA("mincha_gedola", "מנחה גדולה", Rounding.UP, "0.3"),
+    MINCHA_KETANA("mincha_ketana", "מנחה קטנה", Rounding.UP, "0.3"),
+    PLAG("plag", "פלג המנחה", Rounding.NEAREST, "0.3"),
+    TZEIT_RT("tzeit_rt", "צאת הכוכבים לרבנו תם", Rounding.UP, "0.3"),
+    CHATZOT_LAYLA("chatzot_layla", "חצות הלילה", Rounding.NEAREST, "0.3"),
+    FAST_START("fast_start", "תחילת הצום", Rounding.DOWN, "0.3"),
+    FAST_END("fast_end", "סוף הצום", Rounding.UP, "0.3"),
 }
 
 /** A time by its Hebrew name: "שקיעה" at 16:37, "צאת השבת" at 17:19. */
