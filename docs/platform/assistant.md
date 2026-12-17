@@ -73,8 +73,8 @@ sequenceDiagram
 | `READ_CONTACTS` | "התקשר לאמא" | בבקשה הראשונה שצריכה איש קשר |
 | `CALL_PHONE` | התקשרות ישירה (בלי מסך חייגן) | כשהמשתמש מבקש "בלי אישור" |
 | `READ_CALENDAR` / `WRITE_CALENDAR` | "מה יש לי מחר" | בבקשת יומן ראשונה |
-| `ACCESS_NOTIFICATION_POLICY` | מצב שקט ונא לא להפריע | בבקשה הראשונה |
-| `WRITE_SETTINGS` | בהירות, זמן כיבוי מסך | בבקשה הראשונה |
+| `ACCESS_NOTIFICATION_POLICY` | מצב שקט ונא לא להפריע | בבקשה הראשונה, במסך הגישה של המערכת |
+| `WRITE_SETTINGS` | בהירות, זמן כיבוי מסך | בבקשה הראשונה, במסך "שינוי הגדרות מערכת" |
 | `BLUETOOTH_CONNECT` | טריגרים של בלוטות' | ביצירת אוטומציה כזו |
 | `ACCESS_FINE_LOCATION` + `ACCESS_BACKGROUND_LOCATION` | "כשאני מגיע הביתה" | ביצירת אוטומציה כזו |
 | `PACKAGE_USAGE_STATS` | טריגר "כשנפתחת אפליקציה" | ביצירת אוטומציה כזו |

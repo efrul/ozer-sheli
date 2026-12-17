@@ -61,8 +61,9 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 |---|---|---|---|
 | `torch.set` | `CameraManager.setTorchMode` | נכשל אם המצלמה בשימוש | 0.1 |
 | `volume.set` / `volume.adjust` | `AudioManager` | אנדרואיד 17: לא ברקע בלי שירות חזית | 0.1 |
-| `ringer.set` / `dnd.set` | `AudioManager.setRingerMode`, `AutomaticZenRule` | דורש גישת "נא לא להפריע" | 0.2 |
-| `brightness.set` | `Settings.System` | דורש `WRITE_SETTINGS` | 0.2 |
+| `ringer.set` | `AudioManager.setRingerMode`: `mode` (`silent`, `vibrate`, `normal`) → `mode`, `text` | שקט, ויציאה משקט, דורשים גישת "נא לא להפריע"; רטט לא | 0.1 |
+| `dnd.set` | `NotificationManager.setInterruptionFilter`: `state` (`on`, `off`, `toggle`) → `state`, `text`. "מופעל" הוא הכללים שהמשתמש הגדיר (`PRIORITY`) | דורש גישת "נא לא להפריע" | 0.1 |
+| `brightness.set` | `Settings.System`: `level` (0–100, מיקום המחוון) או `direction` (`up`, `down`, `auto`) → `level`, `auto`, `text` | דורש `WRITE_SETTINGS` | 0.1 |
 | `settings.open` | `Settings.Panel.*`, `ACTION_*_SETTINGS` | וויפי, NFC ובלוטות' נפתחים כלוח בלבד (מגבלה של אנדרואיד 10+) | 0.1 |
 | `battery.status` | `BatteryManager` | – | 0.1 |
 | `storage.status` | `StorageStatsManager` | – | 0.1 |
@@ -70,6 +71,11 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | `apps.find` | אינדקס האפליקציות | – | 0.1 |
 | `media.control` | `AudioManager.dispatchMediaKeyEvent` | נגינה, עצירה, הבא, הקודם | 0.1 |
 | `screen.context` | `AssistStructure` מהחלון | רק כשהמשתמש אישר "שימוש בטקסט שעל המסך" | 0.3 |
+
+גישת "נא לא להפריע" ו"שינוי הגדרות מערכת" הן גישות מיוחדות שהמשתמש מאשר במסך הגדרות, ולא בחלון הרשאה. כשהגישה
+חסרה, `ringer.set`, `dnd.set` ו-`brightness.set` פותחים את המסך הזה ונכשלים עם `no access`, וה-`he.fail` של הכלי
+מסביר מה לאשר. הבהירות נמדדת כמו המחוון של המערכת (עקומת גאמה מאנדרואיד 9), כך ש"בהירות 50" שם את המחוון באמצע.
+ביטול מחזיר את המצב הקודם, כולל בהירות אוטומטית.
 
 ## תקשורת (פלטפורמה)
 

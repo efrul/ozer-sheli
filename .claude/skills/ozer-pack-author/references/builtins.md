@@ -53,12 +53,17 @@ Times use the saved location or the city chosen in settings (Jerusalem when none
 | `torch.set` | `state`: `on` \| `off` | – | – | 0.1 |
 | `volume.set` | `level`: 0–100 | – | – | 0.1 |
 | `volume.adjust` | `direction`: `up` \| `down` | – | – | 0.1 |
+| `ringer.set` | `mode`: `silent` \| `vibrate` \| `normal` | `mode`, `text` | `android.permission.ACCESS_NOTIFICATION_POLICY` | 0.1 |
+| `dnd.set` | `state`: `on` \| `off` \| `toggle` | `state`, `text` | `android.permission.ACCESS_NOTIFICATION_POLICY` | 0.1 |
+| `brightness.set` | `level`: 0–100, or `direction`: `up` \| `down` \| `auto` | `level`, `auto`, `text` | `android.permission.WRITE_SETTINGS` | 0.1 |
 | `battery.status` | – | `percent`, `charging` | – | 0.1 |
 | `settings.open` | `panel`: `wifi`, `bluetooth`, `nfc`, `internet`, `volume`, `display`, `battery`, `location`, `notifications`, `apps` | – | – | 0.1 |
 | `media.control` | `command`: `play`, `pause`, `next`, `previous` | – | – | 0.1 |
 | `apps.open` | `app`: name or nickname as spoken | `package` | – | 0.1 |
 
 Android 10+ doesn't let apps switch Wi-Fi, NFC or Bluetooth directly; `settings.open` shows the panel instead.
+`ringer.set` (silent), `dnd.set` and `brightness.set` need a special access the user grants in a settings screen; on
+first use they open it and fail, so give the tool a `he.fail` that says what to approve.
 
 ## Communication (platform)
 
@@ -71,6 +76,6 @@ Declare every permission a builtin needs in the pack's `permissions`, or validat
 
 ## Planned (don't use yet)
 
-Ringer and do-not-disturb, brightness, SMS sending, call log, calendar events (0.2–0.3); triggers and conditions for
+SMS sending, call log, calendar events (0.2–0.3); triggers and conditions for
 automations (`trigger.time.at`, `trigger.location.arrive`, `trigger.battery.below`, `condition.is_shabbat`, …) from
 0.4. A pack that needs one of these should wait, or use an intent that opens the relevant app instead.
