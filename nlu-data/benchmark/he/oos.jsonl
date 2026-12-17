@@ -11,7 +11,6 @@
 {"id": "oos-0011", "text": "תודה רבה, אחלה", "tool": null, "tags": ["out-of-scope", "slang"]}
 {"id": "oos-0012", "text": "בוקר טוב", "tool": null, "tags": ["out-of-scope", "short"]}
 {"id": "oos-0013", "text": "תקבע לי תור לרופא שיניים", "tool": null, "tags": ["out-of-scope", "masc"]}
-{"id": "oos-0014", "text": "תצלם אותי", "tool": null, "tags": ["out-of-scope", "masc", "short"]}
 {"id": "oos-0015", "text": "תזמינו לנו שולחן לשמונה בערב במסעדה", "tool": null, "tags": ["out-of-scope", "near-miss", "plural"]}
 {"id": "oos-0016", "text": "כמה זמן לוקח לנסוע לחיפה", "tool": null, "tags": ["near-miss"]}
 {"id": "oos-0017", "text": "איזה שעון כדאי לקנות", "tool": null, "tags": ["near-miss"]}
