@@ -22,6 +22,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -163,7 +164,10 @@ fun <T> ConnectedChoice(
     }
 }
 
-/** A tonal banner for something missing (a permission, the default-assistant role) with one action. */
+/**
+ * A tonal banner for something missing (a permission, the default-assistant role) with one action, and optionally a
+ * text button to put it off ("אחר כך").
+ */
 @Composable
 fun NoticeCard(
     @DrawableRes icon: Int,
@@ -172,6 +176,8 @@ fun NoticeCard(
     actionLabel: String,
     onAction: () -> Unit,
     modifier: Modifier = Modifier,
+    dismissLabel: String? = null,
+    onDismiss: () -> Unit = {},
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -189,12 +195,16 @@ fun NoticeCard(
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(body, style = MaterialTheme.typography.bodyMedium)
                 // A filled button: a tonal one would have the card's own color. At the end, as in M3 banners.
-                Button(
-                    onClick = onAction,
+                Row(
                     modifier = Modifier
                         .align(Alignment.End)
                         .padding(top = 4.dp),
-                ) { Text(actionLabel) }
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (dismissLabel != null) TextButton(onClick = onDismiss) { Text(dismissLabel) }
+                    Button(onClick = onAction) { Text(actionLabel) }
+                }
             }
         }
     }

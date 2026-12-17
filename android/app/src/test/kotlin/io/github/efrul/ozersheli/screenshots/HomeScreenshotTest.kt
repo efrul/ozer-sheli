@@ -77,6 +77,9 @@ class HomeScreenshotTest {
     fun highContrastDark() = home("home_high_contrast_dark", StylePresets.HighContrast, dark = true)
 
     @Test
+    fun welcome() = home("home_welcome", StylePresets.Dynamic, dark = false, state = state.copy(showWelcome = true))
+
+    @Test
     fun largeFont() = home("home_font_130", StylePresets.Expressive, dark = false, fontScale = 1.3f)
 
     @Test

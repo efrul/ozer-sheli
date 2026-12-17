@@ -41,6 +41,8 @@ data class HomeUiState(
     val openListItems: Int = 0,
     /** "פעולות מומלצות", ranked on the device (docs/design/screens.md §1). */
     val suggested: List<RankedSuggestion> = emptyList(),
+    /** The welcome card, until the onboarding is finished or put off (docs/design/screens.md §11). */
+    val showWelcome: Boolean = false,
     val loading: Boolean = true,
 ) {
     companion object {
