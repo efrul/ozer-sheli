@@ -1,14 +1,63 @@
 format: ozer-pack/1
 id: core.calc
-version: 0.1.0
+version: 0.2.0
 engine: ">=0.1.0"
 name: { he: "חישובים", en: "Calculations" }
-description: { he: "מחשבון בדיבור: ארבע פעולות, חזקות, שורשים ואחוזים." }
+description: { he: "מחשבון בדיבור: ארבע פעולות, חזקות, שורשים, אחוזים והמרת יחידות." }
 category: info/calc
 tags: [calc, offline]
 author: ozer-sheli
 homepage: https://github.com/efrul/ozer-sheli
 permissions: []
+
+lists:
+  unit:
+    - id: mm
+      he: [מילימטר, מילימטרים, מ"מ]
+    - id: cm
+      he: [סנטימטר, סנטימטרים, ס"מ, סנטי]
+    - id: m
+      he: [מטר, מטרים]
+    - id: km
+      he: [קילומטר, קילומטרים, ק"מ]
+    - id: in
+      he: [אינץ, אינץ', אינצים, אינצ'ים]
+    - id: ft
+      he: [רגל, רגליים, פיט]
+    - id: yd
+      he: [יארד, יארדים]
+    - id: mi
+      he: [מייל, מיילים, מיל]
+    - id: mg
+      he: [מיליגרם, מיליגרמים, מ"ג]
+    - id: g
+      he: [גרם, גרמים]
+    - id: kg
+      he: [קילו, קילוגרם, קילוגרמים, ק"ג]
+    - id: t
+      he: [טון, טונות]
+    - id: lb
+      he: [פאונד, ליברה, ליברות]
+    - id: oz
+      he: [אונקיה, אונקיות, אונקייה]
+    - id: ml
+      he: [מיליליטר, מיליליטרים, מ"ל]
+    - id: l
+      he: [ליטר, ליטרים]
+    - id: cup
+      he: [כוס, כוסות]
+    - id: tbsp
+      he: [כף, כפות]
+    - id: tsp
+      he: [כפית, כפיות]
+    - id: gal
+      he: [גלון, גלונים]
+    - id: c
+      he: [צלזיוס, מעלות צלזיוס]
+    - id: f
+      he: [פרנהייט, פרנהיט, מעלות פרנהייט]
+    - id: k
+      he: [קלווין, קלוין]
 
 tools:
   - id: calc.evaluate
@@ -103,3 +152,54 @@ tools:
       - "כמה זה 15 כפול 4"
       - "כמה אחוז סוללה יש"
       - "תעביר את הווליום לחמישים אחוז"
+
+  - id: convert.unit
+    kind: query
+    name: { he: "המרת יחידות" }
+    description: { he: "ממיר כמות מיחידה ליחידה: אורך, משקל, נפח (גם כוסות, כפות וכפיות), טמפרטורה. לא מטבעות." }
+    params:
+      value: { type: number, required: false, default: 1 }
+      from: { type: enum, list: unit, required: true, ask: { he: "מאיזו יחידה?" } }
+      to: { type: enum, list: unit, required: true, ask: { he: "לאיזו יחידה?" } }
+    returns:
+      value: { type: number }
+      text: { type: text }
+    run:
+      builtin: convert.unit
+      args: { value: "{value}", from: "{from}", to: "{to}" }
+    say:
+      he: "{result.text}"
+      he.fail: "את היחידות האלה אי אפשר להמיר זו לזו. אפשר לומר למשל: כמה זה 5 מייל בקילומטרים."
+    sentences:
+      he:
+        - "[כמה] [זה|הם|יוצא|יוצאים|יהיה] {value} {from} (ב|ל){to}"
+        - "{value} {from} (ב|ל){to} [זה] [כמה]"
+        - "~convert [לי] [את] {value} {from} (ל|ב){to}"
+        - "כמה {to} (זה|הם|יש ב|יש|יוצא) {value} {from}"
+        - "כמה {to} (ב|יש ב){value} {from}"
+        - "{value} {from} זה כמה {to}"
+        - "(מה זה|מה הם) {value} {from} (ב|ל){to}"
+        - "כמה {to} (יש|זה|הם|נכנסים) (ב|ל){from} [אחד|אחת]"
+    examples:
+      - text: "כמה זה 5 מייל בקילומטרים"
+        params: { value: 5, from: mi, to: km }
+      - text: "כמה מיליליטר זה שלוש כוסות"
+        params: { value: 3, from: cup, to: ml }
+      - text: "תמיר 100 פרנהייט לצלזיוס"
+        params: { value: 100, from: f, to: c }
+      - "כמה זה 2 כוסות במיליליטר"
+      - "תמירי לי 10 קילו לפאונד"
+      - "כמה כפיות יש בכף"
+      - "כמה סנטימטר זה 12 אינץ"
+      - "חצי ליטר זה כמה כוסות"
+      - "כמה זה 30 מעלות צלזיוס בפרנהייט"
+      - "כמה אונקיות הם 200 גרם"
+      - "תמיר שישה רגל למטרים"
+      - text: "3 כפות במיליליטרים"
+        params: { value: 3, from: tbsp, to: ml }
+    negatives:
+      - "כמה זה 15 כפול 4"
+      - "כמה זה 15 אחוז מ-240"
+      - "כמה זמן נשאר לשבת"
+      - "תוסיף שתי כוסות סוכר לרשימת קניות"
+      - "כמה קילומטר עד אילת"
