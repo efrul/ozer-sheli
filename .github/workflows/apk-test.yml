@@ -1,4 +1,5 @@
-# Real-device test: builds the debug APK and runs it on an Android emulator with APK-Runner's reusable workflow
+# Real-device test: builds the release APK (shrunk by R8, as users get it, signed with a key made for the run) and runs
+# it on an Android emulator with APK-Runner's reusable workflow
 # (https://github.com/nochem-fm/APK-Runner-tool): install, launch, explore, screenshots and a screen recording, and the
 # scenarios in .github/apk-test/typed-requests.json: Hebrew requests typed into the command bar, each with its answer
 # checked (and the new list on the dashboard).
@@ -78,7 +79,7 @@ defaults:
 
 jobs:
   build:
-    name: Build the debug APK
+    name: Build the release APK
     # On PRs: only when run:emulator was just added, or is already on the PR for a new push.
     if: >-
       github.event_name != 'pull_request' ||
@@ -95,24 +96,34 @@ jobs:
         with:
           android: true
 
-      - run: ./gradlew :android:app:assembleDebug
+      - run: ./gradlew :android:app:assembleRelease
 
-      - name: Collect the APK
+      # The release build is what users get: R8 shrinks it (docs/adr/0013-r8-without-obfuscation.md), and a class it
+      # removed by mistake shows up only when the APK runs. Without the release key it is unsigned, so it is signed
+      # here with a key made for this run; the emulator is new each time, so nothing signed otherwise is on it.
+      - name: Sign the APK with a throwaway key
         run: |
           shopt -s nullglob
-          apks=(android/app/build/outputs/apk/debug/*.apk)
+          apks=(android/app/build/outputs/apk/release/*.apk)
           if [ ${#apks[@]} -ne 1 ]; then
-            echo "::error::Expected one debug APK, found ${#apks[@]}: ${apks[*]}"
+            echo "::error::Expected one release APK, found ${#apks[@]}: ${apks[*]}"
             exit 1
           fi
           mkdir -p build/apk-test
-          cp "${apks[0]}" build/apk-test/app-debug.apk
+          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/test.keystore" -storetype PKCS12 \
+            -storepass android -keypass android -alias test -keyalg RSA -keysize 2048 -validity 30 \
+            -dname "CN=Ozer Sheli APK test"
+          zipalign -f -P 16 4 "${apks[0]}" "$RUNNER_TEMP/aligned.apk"
+          apksigner sign --ks "$RUNNER_TEMP/test.keystore" --ks-pass pass:android --ks-key-alias test \
+            --out build/apk-test/app-release.apk "$RUNNER_TEMP/aligned.apk"
+          apksigner verify build/apk-test/app-release.apk
+          rm -f "$RUNNER_TEMP/test.keystore" "$RUNNER_TEMP/aligned.apk"
 
       # Its own artifact name, so it does not clash with ci.yml's app-debug when release.yml runs both.
       - uses: actions/upload-artifact@v7
         with:
           name: apk-under-test
-          path: build/apk-test/app-debug.apk
+          path: build/apk-test/app-release.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -125,7 +136,7 @@ jobs:
     uses: nochem-fm/APK-Runner-tool/.github/workflows/apk-test.yml@main
     with:
       apk-artifact: apk-under-test
-      apk: app-debug.apk # its path inside the artifact
+      apk: app-release.apk # its path inside the artifact
       backend: ${{ inputs.backend || 'emulator' }}
       scenarios: ${{ inputs.scenarios || '.github/apk-test/typed-requests.json' }}
       locale: he-IL

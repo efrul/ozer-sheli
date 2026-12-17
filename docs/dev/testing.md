@@ -41,7 +41,7 @@ jobs:
     uses: nochem-fm/APK-Runner-tool/.github/workflows/apk-test.yml@main
     with:
       apk-artifact: apk-under-test # ה-artifact שה-job הקודם העלה
-      apk: app-debug.apk           # הנתיב של ה-APK בתוך ה-artifact
+      apk: app-release.apk         # הנתיב של ה-APK בתוך ה-artifact
       backend: emulator            # auto / robolectric / emulator / both
       locale: he-IL
       emulator-api: 36
@@ -49,6 +49,8 @@ jobs:
 ```
 
 - רץ ידנית (`workflow_dispatch`), על PR עם התווית `run:emulator`, ולפני כל Release.
+- ה-APK שנבדק הוא גרסת השחרור, אחרי R8, כמו שמשתמשים מקבלים אותה, וחתום במפתח זמני שנוצר להרצה. כך מחלקה ש-R8 הסיר
+  בטעות מתגלה כאן ([ADR-0013](../adr/0013-r8-without-obfuscation.md)).
 - צילומי המסך מודפסים ביומן העבודה (base64) ונשמרים כ-artifact.
 - מה רץ: התקנה, פתיחה, סיור אוטומטי בשמונה רכיבים, וידאו של המסך, והתרחישים שב-
   [`.github/apk-test/typed-requests.json`](../../.github/apk-test/typed-requests.json): חמש בקשות שמוקלדות בסרגל הפקודה
@@ -57,7 +59,7 @@ jobs:
 - הרצה מקומית ב-Robolectric, בלי אמולטור, מהתיקייה `apk-runner` שבעותק של APK-Runner-tool:
 
   ```bash
-  python3 apkrun run path/to/app-debug.apk path/to/ozer-sheli/.github/apk-test/typed-requests.json --screens
+  python3 apkrun run path/to/app-release.apk path/to/ozer-sheli/.github/apk-test/typed-requests.json --screens
   ```
 
   מגבלות הסימולציה: אין בה אפליקציית שעון, ולכן תרחיש השעון המעורר נכשל בה ועובר רק באמולטור. לוח הבית מתעדכן בה רק
@@ -78,8 +80,8 @@ ozer bench --report build/bench.md       # דוח Markdown (ה-CI מצרף או�
 
 | Workflow | מתי | מה |
 |---|---|---|
-| `ci.yml` | כל PR ודחיפה ל-`main` | תיעוד (קישורים, מפת פרויקט), ליבה, חבילות, מבחן, אנדרואיד, צילומי מסך, APK כ-artifact |
-| `apk-test.yml` | ידני / תווית / לפני Release | APK-Runner באמולטור: סיור, ובקשות בהקלדה עם בדיקת התשובות |
+| `ci.yml` | כל PR ודחיפה ל-`main` | תיעוד (קישורים, מפת פרויקט), ליבה, חבילות, מבחן, אנדרואיד, צילומי מסך, APK כ-artifact, ובניית גרסת השחרור (R8) |
+| `apk-test.yml` | ידני / תווית / לפני Release | APK-Runner באמולטור על גרסת השחרור: סיור, ובקשות בהקלדה עם בדיקת התשובות |
 | `release.yml` | תגית `v*` | בנייה חתומה, `update.json`, `catalog.json`, חבילות, Release |
 
 תוצאות JUnit מוצגות בסיכום העבודה (Job Summary), ודוחות Roborazzi ומבחן ההבנה עולים כ-artifacts.
