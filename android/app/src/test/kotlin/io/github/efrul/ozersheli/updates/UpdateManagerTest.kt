@@ -245,6 +245,59 @@ class UpdateManagerTest {
     }
 
     @Test
+    fun `an alpha installed from a file is offered the beta and installs it after the user confirms`() = runBlocking {
+        // 0.1.0-alpha.2 as a phone has it: side-loaded from the browser, so the system's package installer is the
+        // installer of record, and the first update needs the user (docs/platform/updates.md §5).
+        val alpha = FakeApp(
+            versionName = "0.1.0-alpha.2",
+            versionCode = 10002,
+            installerInfo = InstallerInfo("com.google.android.packageinstaller", "מתקין החבילות", systemApp = true),
+        )
+        serveReleaseWithPackForApp02()
+        val updates = manager(alpha)
+        assertEquals(CheckResult.Checked(null), updates.check())
+        assertEquals(mapOf("User-Agent" to "OzerSheli/0.1.0-alpha.2"), http.requests.first().headers)
+        val state = updates.state.value
+        assertEquals(UpdateOwner.InApp(ownInstaller = false), state.owner)
+        assertEquals("0.2.0-beta.1", state.app?.version)
+        assertEquals(AppUpdateStatus.Available, state.app?.status)
+        assertEquals("not core.notes 0.2.0, which needs app 0.2", listOf("core.time.alarms"), state.packs.map { it.id })
+
+        // The daily run downloads and checks the APK, then asks: "הקישו להתקנה".
+        assertTrue(updates.runScheduled())
+        assertTrue(installer.calls.isEmpty())
+        assertEquals(AppUpdateStatus.Ready, updates.state.value.app?.status)
+        assertEquals(listOf("ready 0.2.0-beta.1"), notifier.posted)
+        assertTrue(updates.installApp(interactive = true, allowSilent = false))
+        val call = installer.calls.single()
+        assertEquals(20031L, call.versionCode)
+        assertFalse(call.silent)
+        assertTrue(call.interactive)
+
+        // The beta itself counts as app 0.2.0, so the pack for app 0.2 is offered to it (when it has an older one).
+        val beta = manager(FakeApp(versionName = "0.2.0-beta.1", versionCode = 20031))
+        beta.check()
+        assertNull(beta.state.value.app)
+        assertEquals(listOf("core.notes", "core.time.alarms"), beta.state.value.packs.map { it.id })
+    }
+
+    /** The fixture release, but its core.notes 0.2.0 needs app 0.2 (`>=0.2.0`), as core.device 0.2.0 does. */
+    private fun serveReleaseWithPackForApp02() {
+        val original = Fixtures.catalogJson.decodeToString()
+        val catalog = original.replace(
+            "\"version\": \"0.2.0\",\n      \"engine\": \">=0.1.0\"",
+            "\"version\": \"0.2.0\",\n      \"engine\": \">=0.2.0\"",
+        )
+        check(catalog != original) { "the fixture's core.notes entry changed" }
+        val digest = { text: String -> Digests.hex(Fixtures.sha256(text.toByteArray())) }
+        val feed = Fixtures.updateJson.decodeToString().replace(digest(original), digest(catalog))
+        check(feed != Fixtures.updateJson.decodeToString()) { "the fixture feed no longer names the catalog's digest" }
+        http.serve(UpdateSources.BETA_URL, feed.toByteArray(), etag = etagOf(feed.toByteArray()))
+        http.serve(Fixtures.CATALOG_URL, catalog.toByteArray())
+        http.serve(Fixtures.APK_URL, Fixtures.apk)
+    }
+
+    @Test
     fun `a download that does not match update json is deleted and reported`() = runBlocking {
         serveRelease()
         val updates = manager()
