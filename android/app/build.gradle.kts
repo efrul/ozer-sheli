@@ -103,7 +103,8 @@ android {
         release {
             // Unsigned without the ozer.signing.* properties; release.yml signs such a pre-release with a test key.
             signingConfig = if (releaseSigning != null) signingConfigs.getByName("release") else null
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
