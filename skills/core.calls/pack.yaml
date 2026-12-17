@@ -1,0 +1,136 @@
+format: ozer-pack/1
+id: core.calls
+version: 0.1.0
+engine: ">=0.1.0"
+name: { he: "שיחות", en: "Calls" }
+description: { he: "חיוג לאנשי קשר ולמספרים. נפתח מסך החייגן, וההתקשרות עצמה בלחיצה." }
+category: communication/calls
+tags: [calls, needs-contact]
+author: ozer-sheli
+homepage: https://github.com/efrul/ozer-sheli
+permissions: [android.permission.READ_CONTACTS]
+
+tools:
+  - id: phone.call
+    kind: action
+    name: { he: "התקשרות לאיש קשר" }
+    description: { he: "מוצא איש קשר לפי שם או כינוי (אמא, דני) ופותח חיוג אליו." }
+    params:
+      contact: { type: contact, required: true, ask: { he: "למי להתקשר?" } }
+    run:
+      steps:
+        - call: contacts.find
+          args: { query: "{contact.query}" }
+          as: c
+        - call: phone.dial
+          args: { number: "{c.phone}" }
+          if: "c.found"
+    confirm: never
+    say:
+      he: "פתחתי חיוג ל{contact}."
+      he.fail: "לא מצאתי את {contact} באנשי הקשר."
+    sentences:
+      he:
+        - "~call ל{contact}"
+        - "~call אל {contact}"
+        - "~dial ל{contact}"
+        - "(תוציא|תוציאי|הוצא) שיחה ל{contact}"
+        - "(שיחה|צלצול) ל{contact}"
+        - "~call [ל]{contact} [בטלפון|בסלולרי]"
+        - "(לדבר|לשוחח) [בטלפון] עם {contact}"
+        - "~do [לי] (טלפון|שיחה|צלצול) ל{contact}"
+    examples:
+      - text: "תתקשר לאמא"
+        params: { contact: "אמא" }
+      - text: "תתקשרי לדני כהן"
+        params: { contact: "דני כהן" }
+      - "התקשר לאבא"
+      - "תחייג לסבתא"
+      - "תוציא שיחה לרופא"
+      - "שיחה לעבודה"
+      - "תתקשרו לשירה"
+      - "בבקשה תתקשר ליוסי"
+      - "חייג לאחי"
+      - "אפשר להתקשר לאמא"
+      - text: "אני רוצה לדבר עם אמא"
+        params: { contact: "אמא" }
+      - text: "תעשי טלפון לדני"
+        params: { contact: "דני" }
+    negatives:
+      - "תתקשר ל-0541234567"
+      - "תשלח הודעה לאמא"
+      - "מי התקשר אליי"
+
+  - id: phone.dial_number
+    kind: action
+    name: { he: "חיוג למספר" }
+    description: { he: "פותח חיוג למספר טלפון שנאמר." }
+    params:
+      number: { type: phone, required: true, ask: { he: "לאיזה מספר?" } }
+    run:
+      builtin: phone.dial
+      args: { number: "{number}" }
+    confirm: never
+    say:
+      he: "פתחתי חיוג ל-{number}."
+    sentences:
+      he:
+        - "~call ל{number}"
+        - "~dial [ל]{number}"
+        - "~dial [את] מספר {number}"
+        - "~call ל[מספר] {number}"
+    examples:
+      - text: "תתקשר ל-0541234567"
+        params: { number: "0541234567" }
+      - "חייג 03-5551234"
+      - "תחייגי למספר 0521112233"
+      - "תתקשר למספר 054-9876543"
+      - text: "תחייג את המספר 0501234567"
+        params: { number: "0501234567" }
+      - "התקשר ל-*2700"
+      - "תחייגו ל 0779998877"
+      - text: "תתקשרי ל-0523456789"
+        params: { number: "0523456789" }
+      - "חייג למספר 08-6543210"
+      - "תחייג 1-800-222-333"
+    negatives:
+      - "תתקשר לאמא"
+      - "תרשום את המספר 0541234567"
+      - "תשלח הודעה ל-0541234567"
+
+  - id: calls.log
+    kind: action
+    name: { he: "יומן שיחות" }
+    description: { he: "פותח את יומן השיחות: מי התקשר, שיחות אחרונות ושיחות שלא נענו." }
+    params: {}
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        type: vnd.android.cursor.dir/calls
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי את יומן השיחות."
+      he.fail: "לא הצלחתי לפתוח את יומן השיחות."
+    sentences:
+      he:
+        - "(מי|מי זה|מי זאת) (התקשר|התקשרה|צלצל|צלצלה|חיפש|חיפשה) [אליי|אלי|לי|אלינו|לנו|אותי|אותנו] [בטלפון] [עכשיו|קודם|היום|לפני רגע]"
+        - "(~show|~open) [לי|לנו] [את] (יומן השיחות|רשימת השיחות|השיחות האחרונות|שיחות אחרונות|השיחות שלא נענו|שיחות שלא נענו|השיחות שפספסתי)"
+        - "(יומן שיחות|יומן השיחות|שיחות אחרונות|שיחות שלא נענו)"
+        - "(היו|היה|יש) [לי|לנו] (שיחות|שיחה) שלא (נענו|נענתה|עניתי)"
+    examples:
+      - "מי התקשר אליי"
+      - "מי צלצל לי קודם"
+      - "תפתח את יומן השיחות"
+      - "תראי לי את השיחות האחרונות"
+      - "שיחות שלא נענו"
+      - "היו לי שיחות שלא נענו?"
+      - "מי התקשרה אליי עכשיו"
+      - "תראה לי את השיחות שפספסתי"
+      - "יומן שיחות"
+      - "מי חיפש אותי בטלפון"
+      - "תפתחי את רשימת השיחות"
+    negatives:
+      - "תתקשר לאמא"
+      - "תתקשרי לדני בבקשה"
+      - "תשלח הודעה לדני"

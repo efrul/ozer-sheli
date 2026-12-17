@@ -1,0 +1,156 @@
+package io.github.efrul.ozersheli
+
+import android.content.ContentResolver
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.efrul.ozersheli.assist.AssistantViewModel
+import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
+import io.github.efrul.ozersheli.data.prefs.DarkMode
+import io.github.efrul.ozersheli.platform.HebrewLocale
+import io.github.efrul.ozersheli.ui.OzerAppTheme
+import io.github.efrul.ozersheli.ui.navigation.ListRoute
+import io.github.efrul.ozersheli.ui.navigation.ListsRoute
+import io.github.efrul.ozersheli.ui.navigation.NoteRoute
+import io.github.efrul.ozersheli.ui.navigation.NotesRoute
+import io.github.efrul.ozersheli.ui.navigation.OzerNavHost
+import io.github.efrul.ozersheli.ui.navigation.RemindersRoute
+import io.github.efrul.ozersheli.ui.navigation.SettingsRoute
+import io.github.efrul.ozersheli.ui.navigation.UpdatesRoute
+import io.github.efrul.ozersheli.widgets.WidgetIntents
+
+/**
+ * The app: the dashboard and its screens (docs/design/screens.md). Edge to edge, RTL, predictive back
+ * (`enableOnBackInvokedCallback`). Deep links come from widgets, notifications and the assistant ("פתח"); a pack file
+ * opened with the app or shared to it goes to the import review in settings (docs/platform/updates.md §8).
+ */
+class MainActivity : ComponentActivity() {
+    private val assistant: AssistantViewModel by viewModels()
+    private var deepLink by mutableStateOf<Any?>(null)
+    private var pendingImport by mutableStateOf<Uri?>(null)
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(HebrewLocale.wrap(newBase))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        val graph = (application as OzerApp).graph
+        if (savedInstanceState == null) {
+            deepLink = routeFor(intent)
+            pendingImport = importUriFor(intent)
+        }
+        setContent {
+            val appearance by graph.settings.appearance.collectAsStateWithLifecycle(AppearanceSettings())
+            val dark = when (appearance.darkMode) {
+                DarkMode.SYSTEM -> isSystemInDarkTheme()
+                DarkMode.LIGHT -> false
+                DarkMode.DARK -> true
+            }
+            DisposableEffect(dark) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
+                    navigationBarStyle = SystemBarStyle.auto(LIGHT_SCRIM, DARK_SCRIM) { dark },
+                )
+                onDispose {}
+            }
+            OzerAppTheme(appearance) {
+                OzerNavHost(
+                    graph = graph,
+                    assistant = assistant.controller,
+                    deepLink = deepLink,
+                    onDeepLinkHandled = { deepLink = null },
+                    pendingImport = pendingImport,
+                    onImportHandled = { pendingImport = null },
+                )
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        routeFor(intent)?.let { deepLink = it }
+        importUriFor(intent)?.let { pendingImport = it }
+    }
+
+    companion object {
+        const val ACTION_OPEN_NOTES = WidgetIntents.ACTION_OPEN_NOTES
+        const val ACTION_OPEN_REMINDERS = WidgetIntents.ACTION_OPEN_REMINDERS
+        const val ACTION_OPEN_LISTS = "io.github.efrul.ozersheli.action.OPEN_LISTS"
+        const val ACTION_OPEN_SETTINGS = "io.github.efrul.ozersheli.action.OPEN_SETTINGS"
+        const val ACTION_OPEN_UPDATES = "io.github.efrul.ozersheli.action.OPEN_UPDATES"
+
+        /** From the "הקישו להתקנה" notification: install the downloaded version, with the system's confirmation. */
+        const val ACTION_INSTALL_UPDATE = "io.github.efrul.ozersheli.action.INSTALL_UPDATE"
+
+        private val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
+        private val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
+
+        /** The screen an intent asks for, or null for the dashboard. */
+        fun routeFor(intent: Intent?): Any? = when (intent?.action) {
+            ACTION_OPEN_NOTES -> NotesRoute
+
+            ACTION_OPEN_REMINDERS -> RemindersRoute(create = intent.getBooleanExtra(WidgetIntents.EXTRA_CREATE, false))
+
+            // A note from a widget; without an id, a new note.
+            WidgetIntents.ACTION_OPEN_NOTE -> {
+                val id = intent.getLongExtra(WidgetIntents.EXTRA_NOTE_ID, 0L)
+                NoteRoute(id.coerceAtLeast(0L))
+            }
+
+            ACTION_OPEN_LISTS -> ListsRoute()
+
+            ACTION_OPEN_SETTINGS -> SettingsRoute
+
+            ACTION_OPEN_UPDATES -> UpdatesRoute()
+
+            ACTION_INSTALL_UPDATE -> UpdatesRoute(install = true)
+
+            Intent.ACTION_VIEW, Intent.ACTION_SEND -> if (importUriFor(intent) != null) SettingsRoute else null
+
+            WidgetIntents.ACTION_OPEN_LIST -> {
+                val id = intent.getLongExtra(WidgetIntents.EXTRA_LIST_ID, -1)
+                val focusAdd = intent.getBooleanExtra(WidgetIntents.EXTRA_FOCUS_ADD, false)
+                if (id > 0) ListRoute(id, focusAdd) else ListsRoute(create = focusAdd)
+            }
+
+            else -> null
+        }
+
+        /**
+         * The file of an "open with" (`ACTION_VIEW`) or "share" (`ACTION_SEND`) intent, or null. Only `content://`:
+         * a `file://` path from another app could not be read anyway. What the file is, the import review decides
+         * from its bytes.
+         */
+        fun importUriFor(intent: Intent?): Uri? {
+            val uri = when (intent?.action) {
+                Intent.ACTION_VIEW -> intent.data
+                Intent.ACTION_SEND -> intent.stream() ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
+                else -> null
+            }
+            return uri?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }
+        }
+
+        private fun Intent.stream(): Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            getParcelableExtra(Intent.EXTRA_STREAM)
+        }
+    }
+}

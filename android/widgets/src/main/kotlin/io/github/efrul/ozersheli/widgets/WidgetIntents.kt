@@ -1,0 +1,115 @@
+package io.github.efrul.ozersheli.widgets
+
+import android.content.Context
+import android.content.Intent
+
+/**
+ * The contract between surfaces (widgets, tile, shortcuts) and the app's activities. Intents carry an action and
+ * the app's package, and are made explicit before they go into a PendingIntent.
+ */
+object WidgetIntents {
+    /** Opens the assistant overlay (`AssistActivity`). */
+    const val ACTION_OPEN_ASSISTANT = "io.github.efrul.ozersheli.action.OPEN_ASSISTANT"
+
+    /** Opens a list in the app (`MainActivity`). */
+    const val ACTION_OPEN_LIST = "io.github.efrul.ozersheli.action.OPEN_LIST"
+
+    /** Opens a note in the app, or a new note when there is no [EXTRA_NOTE_ID] (`MainActivity`). */
+    const val ACTION_OPEN_NOTE = "io.github.efrul.ozersheli.action.OPEN_NOTE"
+
+    /** Opens the notes screen (`MainActivity`). */
+    const val ACTION_OPEN_NOTES = "io.github.efrul.ozersheli.action.OPEN_NOTES"
+
+    /** Opens the reminders screen; with [EXTRA_CREATE], its new-reminder sheet (`MainActivity`). */
+    const val ACTION_OPEN_REMINDERS = "io.github.efrul.ozersheli.action.OPEN_REMINDERS"
+
+    const val EXTRA_MODE = "io.github.efrul.ozersheli.extra.MODE"
+    const val EXTRA_SOURCE = "io.github.efrul.ozersheli.extra.SOURCE"
+    const val EXTRA_LIST_ID = "io.github.efrul.ozersheli.extra.LIST_ID"
+    const val EXTRA_FOCUS_ADD = "io.github.efrul.ozersheli.extra.FOCUS_ADD"
+    const val EXTRA_NOTE_ID = "io.github.efrul.ozersheli.extra.NOTE_ID"
+    const val EXTRA_CREATE = "io.github.efrul.ozersheli.extra.CREATE"
+
+    /** The id of a suggested action to run ([MODE_RUN]); never request text, which only the app's ranking holds. */
+    const val EXTRA_SUGGESTION_ID = "io.github.efrul.ozersheli.extra.SUGGESTION_ID"
+
+    /** The assistant's usual opening (it listens if the settings say so). */
+    const val MODE_OPEN = "open"
+
+    /** Start listening right away. */
+    const val MODE_LISTEN = "listen"
+
+    /** Open with the keyboard. */
+    const val MODE_TYPE = "type"
+
+    /** Open with the quick-create choices (note, reminder, list item). */
+    const val MODE_CREATE = "create"
+
+    /** Run the suggested action [EXTRA_SUGGESTION_ID], if the ranking still offers it. */
+    const val MODE_RUN = "run"
+
+    const val SOURCE_WIDGET = "widget"
+    const val SOURCE_TILE = "tile"
+
+    fun openAssistant(context: Context, mode: String, source: String = SOURCE_WIDGET): Intent =
+        Intent(ACTION_OPEN_ASSISTANT)
+            .setPackage(context.packageName)
+            .putExtra(EXTRA_MODE, mode)
+            .putExtra(EXTRA_SOURCE, source)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .explicit(context)
+
+    /**
+     * Opens the assistant to run the suggested action [id]. The app looks the id up in its ranking, so this intent
+     * cannot make the assistant run text of its own.
+     */
+    fun runSuggestion(context: Context, id: String): Intent = Intent(ACTION_OPEN_ASSISTANT)
+        .setPackage(context.packageName)
+        .putExtra(EXTRA_MODE, MODE_RUN)
+        .putExtra(EXTRA_SUGGESTION_ID, id)
+        .putExtra(EXTRA_SOURCE, SOURCE_WIDGET)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        .explicit(context)
+
+    fun openList(context: Context, listId: Long?, focusAdd: Boolean = false): Intent = Intent(ACTION_OPEN_LIST)
+        .setPackage(context.packageName)
+        .apply { if (listId != null) putExtra(EXTRA_LIST_ID, listId) }
+        .putExtra(EXTRA_FOCUS_ADD, focusAdd)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        .explicit(context)
+
+    /** Opens a note, or a new note when [noteId] is null. */
+    fun openNote(context: Context, noteId: Long?): Intent = Intent(ACTION_OPEN_NOTE)
+        .setPackage(context.packageName)
+        .apply { if (noteId != null) putExtra(EXTRA_NOTE_ID, noteId) }
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        .explicit(context)
+
+    fun openNotes(context: Context): Intent = Intent(ACTION_OPEN_NOTES)
+        .setPackage(context.packageName)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        .explicit(context)
+
+    /** Opens the reminders screen; [create] opens its new-reminder sheet. */
+    fun openReminders(context: Context, create: Boolean = false): Intent = Intent(ACTION_OPEN_REMINDERS)
+        .setPackage(context.packageName)
+        .putExtra(EXTRA_CREATE, create)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        .explicit(context)
+
+    /** The app's dashboard, as the launcher opens it. */
+    fun openApp(context: Context): Intent {
+        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            ?: Intent(Intent.ACTION_MAIN).setPackage(context.packageName)
+        return launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
+    /**
+     * Sets the component that handles [intent] in our package. Glance adds a unique data URI to every intent, which
+     * would no longer match an intent filter, so the intent must name its activity.
+     */
+    private fun Intent.explicit(context: Context): Intent {
+        val info = context.packageManager.resolveActivity(this, 0)?.activityInfo ?: return this
+        return setClassName(info.packageName, info.name)
+    }
+}

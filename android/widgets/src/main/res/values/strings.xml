@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hebrew is the default locale (ADR-0011): gender-neutral, plural address. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="iw">
+    <!-- The app's mark in the command bar (the first letter of "עוזר"). -->
+    <string name="widget_mark" translatable="false">ע</string>
+
+    <string name="widget_command_bar_label">סרגל פקודה</string>
+    <string name="widget_command_bar_description">הקשה פותחת את העוזר, והמיקרופון מתחיל להאזין מיד.</string>
+    <string name="widget_command_placeholder">מה לעשות?</string>
+    <string name="widget_mic">דיבור</string>
+    <string name="widget_type">הקלדה</string>
+    <string name="widget_plus">יצירה מהירה</string>
+    <string name="widget_assistant">עוזר שלי</string>
+
+    <string name="widget_list_label">רשימה</string>
+    <string name="widget_list_description">סימון פריטים ישירות מהמסך הראשי.</string>
+    <string name="widget_list_empty">הרשימה ריקה. אפשר להוסיף פריט ב-+</string>
+    <string name="widget_list_none">אין עדיין רשימות</string>
+    <string name="widget_list_create">הקשה ליצירת רשימה</string>
+    <string name="widget_list_add">הוספת פריט</string>
+    <string name="widget_list_open">פתיחת הרשימה</string>
+    <string name="widget_list_progress">%1$d מתוך %2$d</string>
+
+    <string name="widget_capture_label">לכידה מהירה</string>
+    <string name="widget_capture_description">פתק, תזכורת, פריט לרשימה או דיבור, בהקשה אחת.</string>
+    <string name="widget_capture_note">פתק</string>
+    <string name="widget_capture_reminder">תזכורת</string>
+    <string name="widget_capture_list">לרשימה</string>
+    <string name="widget_capture_voice">דיבור</string>
+    <string name="widget_capture_create_hint">בחירה בין פתק, תזכורת ופריט לרשימה</string>
+    <string name="widget_capture_note_hint">פתק חדש</string>
+    <string name="widget_capture_reminder_hint">תזכורת חדשה</string>
+    <string name="widget_capture_voice_hint">העוזר מתחיל להאזין</string>
+
+    <string name="widget_note_label">פתק</string>
+    <string name="widget_note_description">פתק מוצמד בצבע שלו. בגודל רחב, שני פתקים.</string>
+    <string name="widget_note_none">אין עדיין פתקים</string>
+    <string name="widget_note_create">הקשה ליצירת פתק</string>
+    <string name="widget_note_new">פתק חדש</string>
+    <string name="widget_note_pinned">מוצמד</string>
+
+    <string name="widget_notes_label">פתקים</string>
+    <string name="widget_notes_description">רשת של הפתקים המוצמדים או האחרונים.</string>
+    <string name="widget_notes_pinned">מוצמדים קודם</string>
+    <string name="widget_notes_pinned_hint">ואחריהם האחרונים שנערכו, כמו באפליקציה</string>
+    <string name="widget_notes_recent">אחרונים</string>
+    <string name="widget_notes_recent_hint">לפי העריכה האחרונה</string>
+
+    <string name="widget_next_up_label">הבא בתור</string>
+    <string name="widget_next_up_description">התזכורות והשעון המעורר הבא. אפשר לסמן תזכורת כבוצעה.</string>
+    <string name="widget_next_up_none">אין משהו קרוב</string>
+    <string name="widget_next_up_create">הקשה ליצירת תזכורת</string>
+    <string name="widget_next_up_new">תזכורת חדשה</string>
+    <string name="widget_next_up_done">סימון כבוצע</string>
+    <string name="widget_next_up_alarm">שעון מעורר</string>
+    <string name="widget_next_up_reminder">תזכורת</string>
+    <string name="widget_today">היום</string>
+    <string name="widget_tomorrow">מחר</string>
+    <string name="widget_yesterday">אתמול</string>
+
+    <string name="widget_hebrew_date_label">תאריך עברי</string>
+    <string name="widget_hebrew_date_description">התאריך העברי והלועזי, ופרשת השבוע וזמני השבת כשהם ידועים.</string>
+    <string name="widget_hebrew_parsha">פרשת %1$s</string>
+    <!-- After sunset, when the Hebrew date already shows the next day: "רביעי בערב". -->
+    <string name="widget_hebrew_evening">%1$s בערב</string>
+    <string name="widget_hebrew_candles_today">הדלקת נרות</string>
+    <string name="widget_hebrew_candles_on">נרות ב%1$s</string>
+
+    <string name="widget_suggestions_label">פעולות מומלצות</string>
+    <string name="widget_suggestions_description">פעולות לפי השעה, ההרגלים וההקשר, מחושבות במכשיר. הקשה מבצעת.</string>
+    <string name="widget_suggestions_none">אין עכשיו פעולות להציע</string>
+    <string name="widget_suggestions_open">הקשה פותחת את העוזר</string>
+
+    <!-- The shared configuration screen (docs/design/widgets.md, "הגדרת ווידג'ט"). -->
+    <string name="widget_config_title">התאמת ווידג׳ט</string>
+    <string name="widget_config_preview">תצוגה מקדימה של הווידג׳ט</string>
+    <string name="widget_config_list">איזו רשימה להציג?</string>
+    <string name="widget_config_auto">אוטומטית</string>
+    <string name="widget_config_auto_body">הרשימה המוצמדת הראשונה, או הראשונה ברשימות</string>
+    <string name="widget_config_note">איזה פתק להציג?</string>
+    <string name="widget_config_note_auto_body">הפתק המוצמד האחרון, או האחרון שנערך</string>
+    <string name="widget_config_notes">באיזה סדר להציג את הפתקים?</string>
+    <string name="widget_config_capture">מה עושה הכפתור בגודל 1×1?</string>
+    <string name="widget_config_items">%1$d פריטים</string>
+    <string name="widget_config_style">סגנון</string>
+    <string name="widget_config_opacity">שקיפות</string>
+    <string name="widget_config_opacity_value">%1$d%% · סף הניגודיות %2$d%%</string>
+    <string name="widget_config_shape">צורה</string>
+    <string name="widget_config_save">שמירה</string>
+    <string name="widget_config_cancel">ביטול</string>
+
+    <string name="widget_style_system">מערכת</string>
+    <string name="widget_style_tonal">טונאלי</string>
+    <string name="widget_style_vivid">חי</string>
+    <string name="widget_style_transparent">שקוף</string>
+    <string name="widget_style_outline">מתאר</string>
+    <string name="widget_style_app">כמו באפליקציה</string>
+    <string name="widget_style_system_hint">צבעי הטפט, כמו שאר המסך</string>
+    <string name="widget_style_tonal_hint">גוון רך שבולט קצת</string>
+    <string name="widget_style_vivid_hint">צבע מלא, לווידג׳ט אחד בולט</string>
+    <string name="widget_style_transparent_hint">הטפט נראה דרכו. השקיפות נעצרת בסף שבו הטקסט עוד קריא</string>
+    <string name="widget_style_outline_hint">בלי רקע, רק קו מתאר. צבע הטקסט נקבע לפי הטפט</string>
+    <string name="widget_style_app_hint">הסגנון והמצב הכהה שנבחרו באפליקציה</string>
+
+    <string name="widget_shape_rounded">ריבוע מעוגל</string>
+    <string name="widget_shape_circle">עיגול</string>
+    <string name="widget_shape_cookie">עוגייה</string>
+    <string name="widget_shape_arch">קשת</string>
+
+    <!-- Sample content of the generated picker previews (Android 15+), from the sketches. -->
+    <string name="widget_sample_list">קניות</string>
+    <string-array name="widget_sample_list_items">
+        <item>חלב 3%</item>
+        <item>לחם אחיד</item>
+        <item>עגבניות</item>
+        <item>ביצים L</item>
+        <item>גבינה לבנה</item>
+    </string-array>
+    <!-- Title and body, in pairs. -->
+    <string-array name="widget_sample_notes">
+        <item>קוד לשער</item>
+        <item>4512, ואחר כך המפתח הקטן</item>
+        <item>מתנה לאבא</item>
+        <item>ספר צילום מהגליל</item>
+        <item>ביטוח רכב</item>
+        <item>לחדש עד 31.12</item>
+        <item>חניה</item>
+        <item>קומה 2, ליד המעלית</item>
+    </string-array>
+    <string-array name="widget_sample_reminders">
+        <item>להוציא את הכביסה</item>
+        <item>להתקשר לסבתא</item>
+    </string-array>
+    <string-array name="widget_sample_suggestions">
+        <item>טיימר</item>
+        <item>לאמא</item>
+        <item>לעבודה</item>
+        <item>פנס</item>
+        <item>פתק</item>
+        <item>קניות</item>
+        <item>סדר היום</item>
+        <item>שעון מעורר</item>
+    </string-array>
+</resources>

@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/efrul/ozer-sheli/schemas/ozer-update.schema.json",
+  "title": "ozer-update/1: update feed (update.json)",
+  "description": "The file the app's update checker reads once a day. Attached to every GitHub Release; the stable channel is read from releases/latest/download/update.json and the beta channel from the rolling 'channel-beta' release. Spec: docs/platform/updates.md §2-3. Written by tools/release/make_update_json.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "channel", "published", "app", "packs", "models"],
+  "properties": {
+    "format": {
+      "description": "Format name and major version. Only a breaking change raises the number (ADR-0012).",
+      "const": "ozer-update/1"
+    },
+    "channel": {
+      "description": "The channel this feed serves: 'stable' for final releases (vX.Y.Z), 'beta' for pre-releases (-alpha.N, -beta.N, -rc.N).",
+      "enum": ["stable", "beta"]
+    },
+    "published": {
+      "description": "When the release was built, in UTC.",
+      "$ref": "#/$defs/timestamp"
+    },
+    "app": {
+      "description": "The app release. The checker offers it when versionCode is higher than the installed one, and installs it only when sha256 and the signing certificate match.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "versionCode", "minSdk", "url", "sha256", "size", "signer", "notes"],
+      "properties": {
+        "version": {
+          "description": "App version (SemVer, docs/dev/release.md §1), e.g. 0.2.0 or 0.2.0-beta.1.",
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-(alpha|beta|rc)\\.[1-9][0-9]*)?$"
+        },
+        "versionCode": {
+          "description": "Android versionCode: MAJOR*1000000 + MINOR*10000 + PATCH*100 + (alpha N | beta 30+N | rc 60+N | final 99).",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2100000000
+        },
+        "minSdk": {
+          "description": "The APK's minSdkVersion; devices below it are not offered the update.",
+          "type": "integer",
+          "minimum": 21
+        },
+        "url": {
+          "description": "Download URL of the signed APK (a release asset named ozer-sheli-<version>.apk).",
+          "$ref": "#/$defs/httpsUrl"
+        },
+        "sha256": {
+          "description": "SHA-256 of the APK file.",
+          "$ref": "#/$defs/sha256"
+        },
+        "size": {
+          "description": "Size of the APK in bytes.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "signer": {
+          "description": "SHA-256 of the APK's signing certificate (lowercase hex, as apksigner prints it). An update signed by another certificate is rejected.",
+          "$ref": "#/$defs/sha256"
+        },
+        "notes": {
+          "description": "The release page with the release notes.",
+          "$ref": "#/$defs/httpsUrl"
+        }
+      }
+    },
+    "packs": {
+      "description": "The skill pack catalog of this release (schemas/ozer-catalog.schema.json).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "sha256"],
+      "properties": {
+        "url": {
+          "description": "Download URL of catalog.json.",
+          "$ref": "#/$defs/httpsUrl"
+        },
+        "sha256": {
+          "description": "SHA-256 of catalog.json.",
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "models": {
+      "description": "Understanding models (.ozmodel, docs/nlu/stage2-model.md §5) offered with this release; may be empty.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "version", "url", "sha256", "size", "engine"],
+        "properties": {
+          "id": {
+            "description": "Model id, as in its manifest.json.",
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]*$"
+          },
+          "version": {
+            "description": "Model version (SemVer, independent of the app version).",
+            "$ref": "#/$defs/semver"
+          },
+          "url": {
+            "description": "Download URL of the .ozmodel file (a release asset or Hugging Face).",
+            "$ref": "#/$defs/httpsUrl"
+          },
+          "sha256": {
+            "description": "SHA-256 of the .ozmodel file.",
+            "$ref": "#/$defs/sha256"
+          },
+          "size": {
+            "description": "Size of the .ozmodel file in bytes.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "engine": {
+            "description": "Engine versions the model works with, e.g. \">=0.3.0\".",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "httpsUrl": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://"
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?(\\+[0-9A-Za-z.-]+)?$"
+    }
+  }
+}

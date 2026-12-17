@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The configuration screen shows the wallpaper, so the live preview sits on the real background. -->
+    <style name="Theme.OzerWidgets.Config" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowShowWallpaper">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:colorBackgroundCacheHint">@null</item>
+    </style>
+
+    <!-- Buttons and rows of the static picker previews (layout/widget_*_preview.xml). -->
+    <style name="WidgetPreviewButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/widget_preview_item</item>
+        <item name="android:drawablePadding">2dp</item>
+        <item name="android:drawableTint">@color/widget_preview_on_surface</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">@color/widget_preview_on_surface</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <style name="WidgetPreviewButton.Accent">
+        <item name="android:background">@drawable/widget_preview_accent_item</item>
+        <item name="android:drawableTint">@color/widget_preview_on_primary</item>
+        <item name="android:textColor">@color/widget_preview_on_primary</item>
+    </style>
+
+    <style name="WidgetPreviewTitle">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/widget_preview_on_surface</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="WidgetPreviewRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginTop">6dp</item>
+        <item name="android:background">@drawable/widget_preview_item</item>
+        <item name="android:gravity">center_vertical|start</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:textColor">@color/widget_preview_on_surface</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+</resources>

@@ -1,0 +1,578 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
+package io.github.efrul.ozersheli.ui.home
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.assist.AssistantEvent
+import io.github.efrul.ozersheli.assist.AssistantPanel
+import io.github.efrul.ozersheli.assist.AssistantUiState
+import io.github.efrul.ozersheli.data.model.ListSummary
+import io.github.efrul.ozersheli.data.model.Note
+import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
+import io.github.efrul.ozersheli.designsystem.component.ChipItem
+import io.github.efrul.ozersheli.designsystem.component.IconContainer
+import io.github.efrul.ozersheli.designsystem.component.SectionCard
+import io.github.efrul.ozersheli.designsystem.component.TooltipAction
+import io.github.efrul.ozersheli.designsystem.component.WavyProgress
+import io.github.efrul.ozersheli.designsystem.component.WhySuggestedTooltip
+import io.github.efrul.ozersheli.designsystem.component.segmentShape
+import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
+import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
+import io.github.efrul.ozersheli.ui.common.ActionIcon
+import io.github.efrul.ozersheli.ui.common.NoticeCard
+import io.github.efrul.ozersheli.ui.notes.NoteCard
+
+/** Dashboard callbacks. */
+@Immutable
+data class HomeActions(
+    val onSettings: () -> Unit = {},
+    val onCustomize: () -> Unit = {},
+    val onSetDefaultAssistant: () -> Unit = {},
+    val onSuggestion: (RankedSuggestion) -> Unit = {},
+    val onTogglePin: (RankedSuggestion) -> Unit = {},
+    val onOpenReminders: () -> Unit = {},
+    val onCompleteReminder: (Long) -> Unit = {},
+    val onNewReminder: () -> Unit = {},
+    val onOpenLists: () -> Unit = {},
+    val onOpenList: (Long) -> Unit = {},
+    val onNewList: () -> Unit = {},
+    val onOpenNotes: () -> Unit = {},
+    val onOpenNote: (Long) -> Unit = {},
+    val onNewNote: () -> Unit = {},
+)
+
+/**
+ * The dashboard (docs/design/screens.md §1): a glanceable header, suggested actions, "הבא בתור", lists, notes and
+ * local stats, with the floating command bar docked at the bottom. A starting point for doing, not a chat log.
+ */
+@Composable
+fun HomeScreen(
+    state: HomeUiState,
+    assistant: AssistantUiState,
+    level: () -> Float,
+    suggestions: List<ChipItem>,
+    actions: HomeActions,
+    onAssistantEvent: (AssistantEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // A Surface rather than a background, so icons and text without their own color get onSurface in dark themes too.
+    Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+        HomeContent(state, assistant, level, suggestions, actions, onAssistantEvent)
+    }
+}
+
+@Composable
+private fun HomeContent(
+    state: HomeUiState,
+    assistant: AssistantUiState,
+    level: () -> Float,
+    suggestions: List<ChipItem>,
+    actions: HomeActions,
+    onAssistantEvent: (AssistantEvent) -> Unit,
+) {
+    val density = LocalDensity.current
+    var dockHeight by remember { mutableIntStateOf(0) }
+    val spacing = OzerTheme.spacing
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp,
+                bottom = with(density) { dockHeight.toDp() } + 16.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(spacing.section),
+        ) {
+            item("header") { Header(state, actions) }
+            if (!state.device.isDefaultAssistant) {
+                item("default-assistant") {
+                    NoticeCard(
+                        icon = OzerIcons.Sparkle,
+                        title = stringResource(R.string.home_default_title),
+                        body = stringResource(R.string.home_default_body),
+                        actionLabel = stringResource(R.string.home_default_action),
+                        onAction = actions.onSetDefaultAssistant,
+                        modifier = Modifier.padding(horizontal = spacing.screen),
+                    )
+                }
+            }
+            if (state.suggested.isNotEmpty()) {
+                item("suggested") {
+                    SectionCard(title = stringResource(R.string.home_suggested)) {
+                        SuggestedRow(state.suggested, actions)
+                    }
+                }
+            }
+            item("upcoming") {
+                SectionCard(title = stringResource(R.string.home_upcoming), onAction = actions.onOpenReminders) {
+                    UpcomingList(state.upcoming, actions)
+                }
+            }
+            item("lists") {
+                SectionCard(title = stringResource(R.string.home_lists), onAction = actions.onOpenLists) {
+                    ListsRow(state.lists, actions)
+                }
+            }
+            item("notes") {
+                SectionCard(title = stringResource(R.string.home_notes), onAction = actions.onOpenNotes) {
+                    NotesGrid(state.notes, actions)
+                }
+            }
+            item("stats") {
+                SectionCard(title = stringResource(R.string.home_stats)) { StatsRow(state) }
+            }
+        }
+        val surface = MaterialTheme.colorScheme.surface
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .onSizeChanged { dockHeight = it.height }
+                .background(
+                    // Opaque enough behind the chips that the list below does not show through them.
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.16f to surface.copy(alpha = 0.92f),
+                        0.4f to surface,
+                    ),
+                )
+                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            AssistantPanel(
+                state = assistant,
+                level = level,
+                suggestions = suggestions,
+                onEvent = onAssistantEvent,
+                modifier = Modifier
+                    .padding(start = 16.dp, end = 16.dp, top = 28.dp, bottom = 12.dp)
+                    .widthIn(max = 640.dp)
+                    .fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Header(state: HomeUiState, actions: HomeActions) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = OzerTheme.spacing.screen),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(state.greeting),
+                style = MaterialTheme.typography.headlineLargeEmphasized,
+                color = colors.onSurface,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
+            )
+            ActionIcon(OzerIcons.Palette, stringResource(R.string.home_customize), actions.onCustomize)
+            ActionIcon(OzerIcons.Settings, stringResource(R.string.home_settings), actions.onSettings)
+        }
+        if (state.dateLine.isNotEmpty()) {
+            Text(state.dateLine, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+        }
+        if (state.hebrewDate.isNotEmpty()) {
+            Text(state.hebrewDate, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
+        }
+        val battery = state.device.battery
+        val alarm = state.device.nextAlarm
+        if (battery != null || alarm != null) {
+            Row(
+                modifier = Modifier.padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (battery != null) {
+                    StatusChip(
+                        icon = OzerIcons.Battery,
+                        text = "${battery.percent}%",
+                        description = stringResource(R.string.home_battery_chip, battery.percent),
+                    )
+                }
+                if (alarm != null) {
+                    StatusChip(
+                        icon = OzerIcons.Alarm,
+                        text = alarm,
+                        description = stringResource(R.string.home_alarm_chip, alarm),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatusChip(@DrawableRes icon: Int, text: String, description: String) {
+    Surface(
+        shape = OzerTheme.shapes.chip,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 10.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = description,
+                modifier = Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Text(text, style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+/**
+ * "פעולות מומלצות": tiles ranked on the device. A long press explains the choice ("למה זה מוצע?") and pins or
+ * unpins the action (docs/design/screens.md §1).
+ */
+@Composable
+private fun SuggestedRow(suggested: List<RankedSuggestion>, actions: HomeActions) {
+    val colors = MaterialTheme.colorScheme
+    val containers = listOf(
+        colors.primaryContainer to colors.onPrimaryContainer,
+        colors.secondaryContainer to colors.onSecondaryContainer,
+        colors.tertiaryContainer to colors.onTertiaryContainer,
+    )
+    val pin = stringResource(R.string.suggest_pin)
+    val unpin = stringResource(R.string.suggest_unpin)
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = OzerTheme.spacing.screen),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        itemsIndexed(suggested, key = { _, s -> s.id }) { index, suggestion ->
+            val (container, content) = containers[index % containers.size]
+            WhySuggestedTooltip(
+                explanation = suggestion.explanation,
+                action = TooltipAction(if (suggestion.pinned) unpin else pin) { actions.onTogglePin(suggestion) },
+            ) {
+                Surface(
+                    onClick = { actions.onSuggestion(suggestion) },
+                    shape = OzerTheme.shapes.tile,
+                    color = colors.surfaceContainerLow,
+                    modifier = Modifier.width(112.dp),
+                ) {
+                    Box {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            IconContainer(
+                                icon = OzerIcons.byName(suggestion.action.icon),
+                                index = index,
+                                size = 48.dp,
+                                iconSize = 24.dp,
+                                containerColor = container,
+                                contentColor = content,
+                            )
+                            Text(
+                                text = suggestion.action.label,
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 2,
+                                minLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (suggestion.pinned) {
+                            Icon(
+                                painter = painterResource(OzerIcons.PinFilled),
+                                contentDescription = stringResource(R.string.suggest_pinned),
+                                tint = colors.primary,
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(10.dp)
+                                    .size(16.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpcomingList(items: List<UpcomingItem>, actions: HomeActions) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        if (items.isEmpty()) {
+            Surface(
+                shape = segmentShape(0, 1),
+                color = colors.surfaceContainerLow,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(painterResource(OzerIcons.Today), contentDescription = null, tint = colors.onSurfaceVariant)
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        stringResource(R.string.home_upcoming_empty),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = actions.onNewReminder) { Text(stringResource(R.string.home_new_reminder)) }
+                }
+            }
+        }
+        items.forEachIndexed { index, item ->
+            Surface(
+                onClick = actions.onOpenReminders,
+                shape = segmentShape(index, items.size),
+                color = colors.surfaceContainerLow,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp),
+            ) {
+                Row(
+                    modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = item.time,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (item.overdue) colors.error else colors.primary,
+                        modifier = Modifier.widthIn(min = 72.dp),
+                    )
+                    Text(
+                        text = item.text,
+                        style = MaterialTheme.typography.bodyLarge,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 8.dp),
+                    )
+                    IconButton(onClick = { actions.onCompleteReminder(item.id) }) {
+                        Icon(
+                            painter = painterResource(OzerIcons.CheckCircle),
+                            contentDescription = stringResource(R.string.reminder_mark_done, item.text),
+                            tint = colors.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ListsRow(lists: List<ListSummary>, actions: HomeActions) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = OzerTheme.spacing.screen),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        items(lists, key = { it.id }) { list ->
+            ListSummaryCard(list, onClick = { actions.onOpenList(list.id) }, modifier = Modifier.width(184.dp))
+        }
+        item("new-list") {
+            Surface(
+                onClick = actions.onNewList,
+                shape = OzerTheme.shapes.card,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier.width(if (lists.isEmpty()) 184.dp else 120.dp),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    IconContainer(icon = OzerIcons.Add, size = 36.dp, iconSize = 18.dp)
+                    Text(stringResource(R.string.home_new_list), style = MaterialTheme.typography.titleSmall)
+                }
+            }
+        }
+    }
+}
+
+/** A list card with its progress (dashboard and lists overview). */
+@Composable
+fun ListSummaryCard(list: ListSummary, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Surface(onClick = onClick, shape = OzerTheme.shapes.card, color = colors.surfaceContainerLow, modifier = modifier) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconContainer(
+                    icon = listIcon(list.icon),
+                    size = 36.dp,
+                    iconSize = 18.dp,
+                    index = 2,
+                    containerColor = colors.tertiaryContainer,
+                    contentColor = colors.onTertiaryContainer,
+                )
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = stringResource(R.string.list_progress, list.doneCount, list.total),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+            Text(
+                list.name,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            WavyProgress(progress = { list.progress }, modifier = Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@DrawableRes
+fun listIcon(name: String?): Int = when (name) {
+    "cart", "shopping" -> OzerIcons.Cart
+    "work" -> OzerIcons.Work
+    "home" -> OzerIcons.Home
+    else -> OzerIcons.Checklist
+}
+
+@Composable
+private fun NotesGrid(notes: List<Note>, actions: HomeActions) {
+    if (notes.isEmpty()) {
+        Surface(
+            shape = OzerTheme.shapes.card,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = OzerTheme.spacing.screen),
+        ) {
+            Row(
+                Modifier.padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(R.string.home_notes_empty),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = actions.onNewNote) { Text(stringResource(R.string.home_new_note)) }
+            }
+        }
+        return
+    }
+    Row(
+        modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        for (column in 0..1) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                notes.filterIndexed { index, _ -> index % 2 == column }.forEach { note ->
+                    NoteCard(note, onClick = { actions.onOpenNote(note.id) }, maxLines = 6)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatsRow(state: HomeUiState) {
+    Row(
+        modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        StatTile(
+            OzerIcons.Battery,
+            state.device.battery?.let { "${it.percent}%" } ?: "–",
+            stringResource(R.string.stat_battery),
+            Modifier.weight(1f),
+        )
+        StatTile(
+            OzerIcons.Storage,
+            state.device.storageUsedPercent?.let { "$it%" } ?: "–",
+            stringResource(R.string.stat_storage),
+            Modifier.weight(1f),
+        )
+        StatTile(OzerIcons.Note, state.notesCount.toString(), stringResource(R.string.stat_notes), Modifier.weight(1f))
+        StatTile(
+            OzerIcons.Alarm,
+            state.pendingReminders.toString(),
+            stringResource(R.string.stat_reminders),
+            Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun StatTile(@DrawableRes icon: Int, value: String, label: String, modifier: Modifier = Modifier) {
+    Surface(
+        shape = OzerTheme.shapes.tile,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = modifier.semantics(mergeDescendants = true) {},
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(value, style = MaterialTheme.typography.titleLargeEmphasized, maxLines = 1)
+            Text(
+                label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}

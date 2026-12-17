@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Picker preview before Android 12: four capture buttons, the first in the accent. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="140dp"
+    android:height="140dp"
+    android:viewportWidth="140"
+    android:viewportHeight="140">
+    <path
+        android:fillColor="@color/widget_preview_surface"
+        android:pathData="M24,0h92a24,24 0 0 1 24,24v92a24,24 0 0 1 -24,24h-92a24,24 0 0 1 -24,-24v-92a24,24 0 0 1 24,-24z" />
+    <path
+        android:fillColor="@color/widget_preview_primary"
+        android:pathData="M90,8h26a16,16 0 0 1 16,16v26a16,16 0 0 1 -16,16h-26a16,16 0 0 1 -16,-16v-26a16,16 0 0 1 16,-16z" />
+    <path
+        android:fillColor="@color/widget_preview_container"
+        android:pathData="M24,8h26a16,16 0 0 1 16,16v26a16,16 0 0 1 -16,16h-26a16,16 0 0 1 -16,-16v-26a16,16 0 0 1 16,-16z M90,74h26a16,16 0 0 1 16,16v26a16,16 0 0 1 -16,16h-26a16,16 0 0 1 -16,-16v-26a16,16 0 0 1 16,-16z M24,74h26a16,16 0 0 1 16,16v26a16,16 0 0 1 -16,16h-26a16,16 0 0 1 -16,-16v-26a16,16 0 0 1 16,-16z" />
+</vector>

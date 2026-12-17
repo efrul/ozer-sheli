@@ -1,0 +1,60 @@
+{
+  "format": "ozer-catalog/1",
+  "published": "2026-12-20T12:00:00Z",
+  "packs": [
+    {
+      "id": "community.weather",
+      "version": "1.0.0",
+      "engine": ">=0.1.0",
+      "title": "מזג אוויר",
+      "url": "https://github.com/efrul/ozer-sheli/releases/download/v0.2.0-beta.1/community.weather-1.0.0.ozpack",
+      "sha256": "1c700a7839966d185dd1bf35f5e68f57d20b8c3443723ca89d8d3a2b0accfd80",
+      "size": 533,
+      "signed": true
+    },
+    {
+      "id": "core.calc",
+      "version": "0.1.0",
+      "engine": ">=0.1.0",
+      "title": "מחשבון",
+      "category": "info/calc",
+      "url": "https://github.com/efrul/ozer-sheli/releases/download/v0.2.0-beta.1/core.calc-0.1.0.ozpack",
+      "sha256": "03c199faea59da4e10a3192b699557e45aa872325c27ee35ff30bbe0815a9b9a",
+      "size": 543,
+      "signed": true
+    },
+    {
+      "id": "core.notes",
+      "version": "0.2.0",
+      "engine": ">=0.1.0",
+      "title": "פתקים",
+      "category": "productivity/notes",
+      "url": "https://github.com/efrul/ozer-sheli/releases/download/v0.2.0-beta.1/core.notes-0.2.0.ozpack",
+      "sha256": "2ca0a642c0a99b53a7639e30d7bb46b37068c48bdc3778cdfa3ab7929a59b0ba",
+      "size": 564,
+      "signed": true
+    },
+    {
+      "id": "core.time.alarms",
+      "version": "0.1.1",
+      "engine": ">=0.1.0 <1.0.0",
+      "title": "שעונים מעוררים וטיימרים",
+      "category": "time/alarms",
+      "url": "https://github.com/efrul/ozer-sheli/releases/download/v0.2.0-beta.1/core.time.alarms-0.1.1.ozpack",
+      "sha256": "efbcb31387d0960c6feac094674a88b8de4c95e7ada2087e38c8f2be33cd754d",
+      "size": 433,
+      "signed": false
+    },
+    {
+      "id": "core.web",
+      "version": "0.3.0",
+      "engine": ">=0.9.0",
+      "title": "חיפוש באינטרנט",
+      "category": "info/web",
+      "url": "https://github.com/efrul/ozer-sheli/releases/download/v0.2.0-beta.1/core.web-0.3.0.ozpack",
+      "sha256": "21d8d8eaf2baefba1bb23c21ae5af09b0a37dd0149daf667e3604e4220bf8f95",
+      "size": 556,
+      "signed": true
+    }
+  ]
+}

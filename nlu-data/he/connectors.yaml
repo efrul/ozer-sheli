@@ -1,0 +1,47 @@
+# Words that join or condition the parts of a compound request (docs/nlu/stage1-rules.md §5).
+# A marker that ends with a proclitic ("ברגע ש", "כש") is glued to the next word: "ברגע שאני", "כשאני".
+# A leading ו is accepted everywhere ("וכשאני", "ואם").
+# "ו" + a future or imperative verb ("ותדליק") and punctuation are cut points too; they are not listed here.
+
+# Sequence: do one thing, then the next.
+sequence:
+  - ואז
+  - ואז גם
+  - ואחר כך
+  - אחר כך
+  - ואחרי זה
+  - אחרי זה
+  - ולאחר מכן
+  - לאחר מכן
+  - ואחרי כן
+  - ומיד אחר כך
+  - ומיד אחרי זה
+  - וגם
+  - ובנוסף
+  - ובסוף
+  - ולבסוף
+
+# Trigger: the steps run when something happens (an automation).
+trigger:
+  - כש
+  - כאשר
+  - ברגע ש
+  - בכל פעם ש
+  - כל פעם ש
+  - אחרי ש
+
+# Immediate condition: checked once, now ("אם … (אז) …"). With a repeat marker it becomes an automation.
+condition:
+  - אם
+  - במקרה ש
+  - במידה ו
+  - במידה ש
+  - בתנאי ש
+
+# Repeat: the trigger or condition fires every time (Repeat.ALWAYS).
+repeat:
+  - בכל פעם ש
+  - כל פעם ש
+  - בכל פעם
+  - כל פעם
+  - תמיד

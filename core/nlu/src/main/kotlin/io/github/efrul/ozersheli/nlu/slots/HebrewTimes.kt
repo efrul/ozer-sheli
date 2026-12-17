@@ -1,0 +1,312 @@
+package io.github.efrul.ozersheli.nlu.slots
+
+import io.github.efrul.ozersheli.nlu.TimePreference
+import java.time.Duration
+import java.time.LocalDateTime
+import java.time.LocalTime
+
+/** A part of the day said with a time ("בערב") or instead of one ("מחר בבוקר"). [defaultHour] is used when no hour is said. */
+enum class PartOfDay(val defaultHour: Int) {
+    EARLY_MORNING(5),
+    MORNING(8),
+    NOON(12),
+    AFTERNOON(16),
+    EVENING(19),
+    NIGHT(22),
+    MIDNIGHT(0),
+}
+
+/**
+ * A clock time as said, before AM/PM is decided.
+ *
+ * @property hour 0–23 as said ("שמונה" → 8, "20:00" → 20).
+ * @property fixed true when the hour cannot be AM/PM-ambiguous (13–23, 0, "08:00", or a [period] was said).
+ */
+data class ClockTime(val hour: Int, val minute: Int, val period: PartOfDay? = null, val fixed: Boolean = false) {
+    /** Hour 1–12 with no part of day: AM or PM is up to the [TimePreference]. */
+    val ambiguous: Boolean get() = !fixed && period == null && hour in 1..12
+}
+
+/**
+ * Hebrew clock times (docs/nlu/stage1-rules.md §4).
+ *
+ * Examples: "שמונה וחצי", "רבע לשמונה" (7:45), "עשרים לתשע" (8:40), "תשע ועשרה", "תשע עשרים וחמש", "שמונה פחות רבע",
+ * "7:30", "בשבע בערב" (19:00), "שלוש אחה״צ" (15:00), "בצהריים" (12:00), "בחצות" (0:00), "שמונה עשרה" (18:00).
+ */
+object HebrewTimes {
+    private val periods: List<Pair<List<String>, PartOfDay>> = listOf(
+        listOf("לפנות", "בוקר") to PartOfDay.EARLY_MORNING,
+        listOf("לפנות", "הבוקר") to PartOfDay.EARLY_MORNING,
+        listOf("אחר", "הצהריים") to PartOfDay.AFTERNOON,
+        listOf("אחרי", "הצהריים") to PartOfDay.AFTERNOON,
+        listOf("אחר", "צהריים") to PartOfDay.AFTERNOON,
+        listOf("אחרי", "צהריים") to PartOfDay.AFTERNOON,
+        listOf("אחר", "הצהרים") to PartOfDay.AFTERNOON,
+        listOf("אחרי", "הצהרים") to PartOfDay.AFTERNOON,
+        listOf("בחצות", "הלילה") to PartOfDay.MIDNIGHT,
+        listOf("חצות", "הלילה") to PartOfDay.MIDNIGHT,
+        listOf("אחה״צ") to PartOfDay.AFTERNOON,
+        listOf("בבוקר") to PartOfDay.MORNING,
+        listOf("בוקר") to PartOfDay.MORNING,
+        listOf("הבוקר") to PartOfDay.MORNING,
+        listOf("בצהריים") to PartOfDay.NOON,
+        listOf("צהריים") to PartOfDay.NOON,
+        listOf("בצהרים") to PartOfDay.NOON,
+        listOf("צהרים") to PartOfDay.NOON,
+        listOf("הצהריים") to PartOfDay.NOON,
+        listOf("בערב") to PartOfDay.EVENING,
+        listOf("ערב") to PartOfDay.EVENING,
+        listOf("הערב") to PartOfDay.EVENING,
+        listOf("בלילה") to PartOfDay.NIGHT,
+        listOf("לילה") to PartOfDay.NIGHT,
+        listOf("הלילה") to PartOfDay.NIGHT,
+        listOf("בחצות") to PartOfDay.MIDNIGHT,
+        listOf("חצות") to PartOfDay.MIDNIGHT,
+    ).map { (ws, p) -> ws.map { SlotWords.key(it) } to p }
+
+    private val leading = SlotWords.keys("בשעה", "שעה", "השעה", "ב", "ל", "עד", "בסביבות", "סביבות", "בערך", "על")
+    private val exactly = SlotWords.key("בדיוק")
+    private val minus = SlotWords.key("פחות")
+    private val minuteWords = SlotWords.keys("דקות", "דקה")
+    private val zero = SlotWords.key("אפס")
+    private val clockRe = Regex("^(\\d{1,2})[:.](\\d{2})$")
+
+    /** Keys of every time word (for the lattice's "known stem" check). */
+    val vocabulary: Set<String> =
+        periods.flatMap { it.first }.toSet() + leading + minuteWords + setOf(exactly, minus, zero)
+
+    /**
+     * Parses [text] as a time of day and places it by [prefer] relative to [now] (see [resolve]).
+     * Returns null unless all of [text] is a time.
+     */
+    fun parse(text: String, now: LocalDateTime, prefer: TimePreference = TimePreference.FUTURE): LocalTime? =
+        parseWords(SlotWords.words(text), now, prefer)
+
+    /**
+     * Parses all of [words] as a time of day placed by [prefer]. With [TimePreference.DAYTIME] a part of day said
+     * alone reads as its usual hour ("בערב" → 19:00, as a `datetime` does); with the others it is not a time, so an
+     * alarm for "בבוקר" asks for the hour.
+     */
+    fun parseWords(words: List<String>, now: LocalDateTime, prefer: TimePreference): LocalTime? {
+        parseClock(words, 0, words.size)?.let { return resolve(it, prefer, now) }
+        if (prefer != TimePreference.DAYTIME) return null
+        val (period, next) = periodAt(words, 0) ?: return null
+        return if (next == words.size) LocalTime.of(period.defaultHour, 0) else null
+    }
+
+    /** Parses [text] as a clock time without deciding AM/PM. */
+    fun parseClock(text: String): ClockTime? {
+        val words = SlotWords.words(text)
+        return parseClock(words, 0, words.size)
+    }
+
+    /**
+     * Places a clock time in the day:
+     * - fixed hours (13–23, 0, a part of day) are used as they are;
+     * - [TimePreference.FUTURE]: the next occurrence after [now] ("בשמונה" at 14:00 → 20:00);
+     * - [TimePreference.MORNING]: 1–11 is in the morning (alarms);
+     * - [TimePreference.DAYTIME]: the reading between 07:00 and 20:59 (1–6 → afternoon).
+     */
+    fun resolve(clock: ClockTime, prefer: TimePreference, now: LocalDateTime): LocalTime {
+        if (!clock.ambiguous) return LocalTime.of(to24(clock), clock.minute)
+        return when (prefer) {
+            TimePreference.MORNING -> LocalTime.of(clock.hour % 12 + if (clock.hour == 12) 12 else 0, clock.minute)
+
+            TimePreference.DAYTIME -> LocalTime.of(daytimeHour(clock.hour), clock.minute)
+
+            TimePreference.FUTURE -> {
+                val nowTime = now.toLocalTime()
+                candidates(clock).minByOrNull { untilNext(nowTime, it) }!!
+            }
+        }
+    }
+
+    /** Both readings of an ambiguous clock time: 8 → 08:00 and 20:00; 12 → 12:00 and 00:00. */
+    internal fun candidates(clock: ClockTime): List<LocalTime> {
+        val am = if (clock.hour == 12) 0 else clock.hour
+        return listOf(LocalTime.of(am, clock.minute), LocalTime.of(am + 12, clock.minute))
+    }
+
+    /** 7–11 → morning, 12 → noon, 1–6 → afternoon. */
+    internal fun daytimeHour(hour: Int): Int = when (hour) {
+        in 1..6 -> hour + 12
+        else -> hour
+    }
+
+    private fun untilNext(now: LocalTime, t: LocalTime): Long {
+        val d = Duration.between(now, t).toMinutes()
+        return if (d <= 0) d + 24 * 60 else d
+    }
+
+    /** The 24-hour value of a fixed clock time. */
+    internal fun to24(clock: ClockTime): Int {
+        val h = clock.hour
+        if (h >= 13 || clock.period == null) return h % 24
+        return when (clock.period) {
+            PartOfDay.EARLY_MORNING -> h % 12
+
+            PartOfDay.MORNING -> h
+
+            PartOfDay.NOON -> if (h in 1..5) h + 12 else h
+
+            PartOfDay.AFTERNOON -> if (h in 1..11) h + 12 else h
+
+            PartOfDay.EVENING -> if (h in 1..11) {
+                h + 12
+            } else if (h == 12) {
+                0
+            } else {
+                h
+            }
+
+            PartOfDay.NIGHT -> if (h in 6..11) {
+                h + 12
+            } else if (h == 12) {
+                0
+            } else {
+                h
+            }
+
+            PartOfDay.MIDNIGHT -> if (h == 12) 0 else h
+        }
+    }
+
+    /** A part of day at [i] ("בערב", "אחר הצהריים"): the period and the index after it. */
+    internal fun periodAt(words: List<String>, i: Int): Pair<PartOfDay, Int>? {
+        for ((ws, p) in periods) {
+            if (i + ws.size > words.size) continue
+            var ok = true
+            for (k in ws.indices) {
+                if (SlotWords.key(words[i + k]) != ws[k]) {
+                    ok = false
+                    break
+                }
+            }
+            if (ok) return p to i + ws.size
+        }
+        return null
+    }
+
+    /** Parses words[from, to) as a clock time; all of it must be used. */
+    internal fun parseClock(words: List<String>, from: Int, to: Int): ClockTime? {
+        if (from >= to) return null
+        var p = from
+        var period: PartOfDay? = null
+        periodAt(words, p)?.takeIf { it.second <= to }?.let { (pd, next) ->
+            period = pd
+            p = next
+        }
+        while (p < to && SlotWords.key(words[p]) in leading && p + 1 < to) p++
+        if (p >= to) {
+            return when (period) {
+                PartOfDay.NOON -> ClockTime(12, 0, PartOfDay.NOON, fixed = true)
+                PartOfDay.MIDNIGHT -> ClockTime(0, 0, PartOfDay.MIDNIGHT, fixed = true)
+                else -> null
+            }
+        }
+        val core = clockCore(words, p, to) ?: return null
+        var (hour, minute, fixed) = core.clock
+        p = core.end
+        // "שמונה ועשרים דקות", but not "עשר דקות" (a duration, as in "כל עשר דקות").
+        if (p < to && SlotWords.key(words[p]) in minuteWords && minute > 0) p++
+        if (p < to) {
+            val trailing = periodAt(words, p) ?: return null
+            if (trailing.second > to) return null
+            period = trailing.first
+            p = trailing.second
+        }
+        if (p != to) return null
+        if (period == PartOfDay.MIDNIGHT && hour != 12 && hour != 0) return null
+        if (hour >= 13 || hour == 0) fixed = true
+        return ClockTime(hour, minute, period, fixed)
+    }
+
+    private data class Core(val clock: Triple<Int, Int, Boolean>, val end: Int)
+
+    private fun clockCore(words: List<String>, p: Int, to: Int): Core? {
+        // "7:30", "19:30", "8.30".
+        clockRe.matchEntire(words[p])?.let { m ->
+            val h = m.groupValues[1].toInt()
+            val min = m.groupValues[2].toInt()
+            if (h > 24 || min > 59) return null
+            val fixed = h >= 13 || h == 0 || (m.groupValues[1].length == 2 && m.groupValues[1][0] == '0')
+            return Core(Triple(h % 24, min, fixed), p + 1)
+        }
+        minutesBefore(words, p, to)?.let { return it }
+        // "<hour> [ו<minutes> | <minutes> | וחצי | ורבע | פחות <minutes> | בדיוק]".
+        val hourMatch = HebrewNumbers.parsePrefix(words.subList(0, to), p, allowProclitic = true) ?: return null
+        if (hourMatch.isFraction) return null
+        val whole = hourMatch.value.toInt()
+        if (whole !in 0..24) return null
+        var minute = ((hourMatch.value - whole) * 60).toInt()
+        var hour = whole
+        var q = hourMatch.end
+        if (minute == 0 && q < to) {
+            val k = SlotWords.key(words[q])
+            when {
+                k == exactly -> q++
+
+                k == minus && q + 1 < to -> {
+                    val m =
+                        HebrewNumbers.parsePrefix(words.subList(0, to), q + 1, allowProclitic = false) ?: return null
+                    val before = if (m.isFraction) (m.value * 60).toInt() else m.value.toInt()
+                    if (before !in 1..30) return null
+                    hour = if (hour <= 1) 12 + hour - 1 else hour - 1
+                    minute = 60 - before
+                    q = m.end
+                }
+
+                k == zero && q + 1 < to -> {
+                    val m =
+                        HebrewNumbers.parsePrefix(words.subList(0, to), q + 1, allowProclitic = false) ?: return null
+                    if (m.value !in 0.0..9.0 || m.isFraction) return null
+                    minute = m.value.toInt()
+                    q = m.end
+                }
+
+                else -> {
+                    val anded = k.startsWith("ו")
+                    val m = HebrewNumbers.parsePrefix(words.subList(0, to), q, allowProclitic = false, andFirst = anded)
+                    if (m != null && !m.isFraction && m.value in 1.0..59.0 && m.value == Math.floor(m.value)) {
+                        minute = m.value.toInt()
+                        q = m.end
+                    }
+                }
+            }
+        }
+        return Core(Triple(hour, minute, false), q)
+    }
+
+    /** "רבע לשמונה" (7:45), "עשרים לתשע" (8:40), "חמש ל-8" (7:55). */
+    private fun minutesBefore(words: List<String>, p: Int, to: Int): Core? {
+        val m = HebrewNumbers.parsePrefix(words.subList(0, to), p, allowProclitic = true) ?: return null
+        val before = when {
+            m.isFraction && m.value == 0.25 -> 15
+            m.isFraction -> return null
+            m.value in 1.0..30.0 && m.value == Math.floor(m.value) -> m.value.toInt()
+            else -> return null
+        }
+        var q = m.end
+        if (q >= to) return null
+        val k = SlotWords.key(words[q])
+        val hour = when {
+            k == "ל" -> {
+                val h = HebrewNumbers.parsePrefix(words.subList(0, to), q + 1, allowProclitic = false) ?: return null
+                q = h.end
+                h.value
+            }
+
+            k.length > 1 && k[0] == 'ל' -> {
+                val h = HebrewNumbers.parsePrefix(words.subList(0, to), q, allowProclitic = true) ?: return null
+                q = h.end
+                h.value
+            }
+
+            else -> return null
+        }
+        if (hour != Math.floor(hour) || hour !in 1.0..24.0) return null
+        val h = hour.toInt()
+        val prev = if (h == 1) 12 else h - 1
+        return Core(Triple(prev, 60 - before, prev >= 13), q)
+    }
+}

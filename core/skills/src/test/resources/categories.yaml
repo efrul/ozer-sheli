@@ -1,0 +1,8 @@
+format: ozer-categories/1
+categories:
+  - { id: tools, he: "כלים", en: "Tools", icon: build }
+  - { id: time, he: "זמן", en: "Time", icon: schedule }
+  - { id: time/alarms, he: "שעונים מעוררים", en: "Alarms", icon: alarm }
+  - { id: communication, he: "תקשורת", en: "Communication", icon: forum }
+  - { id: productivity, he: "פרודוקטיביות", en: "Productivity", icon: task_alt }
+  - { id: productivity/notes, he: "פתקים", en: "Notes", icon: sticky_note_2 }

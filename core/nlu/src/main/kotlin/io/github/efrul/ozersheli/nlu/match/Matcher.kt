@@ -1,0 +1,604 @@
+package io.github.efrul.ozersheli.nlu.match
+
+import io.github.efrul.ozersheli.nlu.SlotSpec
+import io.github.efrul.ozersheli.nlu.SlotType
+import io.github.efrul.ozersheli.nlu.SlotValue
+import io.github.efrul.ozersheli.nlu.lattice.Lattice
+import io.github.efrul.ozersheli.nlu.lattice.LatticeUnit
+import io.github.efrul.ozersheli.nlu.lattice.UnitKind
+import io.github.efrul.ozersheli.nlu.slots.HebrewNumbers
+import io.github.efrul.ozersheli.nlu.slots.HebrewWeekdays
+import io.github.efrul.ozersheli.nlu.slots.ParsedSlot
+import io.github.efrul.ozersheli.nlu.slots.SlotParsers
+import io.github.efrul.ozersheli.nlu.template.CompiledTemplate
+import io.github.efrul.ozersheli.nlu.template.NodeKind
+import io.github.efrul.ozersheli.nlu.template.TemplateNode
+import io.github.efrul.ozersheli.nlu.text.HebrewNormalizer
+import io.github.efrul.ozersheli.nlu.text.TokenType
+import java.time.LocalDateTime
+
+/** A value captured for a slot. [free] is true for free-text and entity slots. */
+internal class SlotCapture(val name: String, val value: SlotValue, val free: Boolean, val words: Int)
+
+/** The best reading of the input by one template. */
+internal class TemplateMatch(
+    val template: CompiledTemplate,
+    val score: Double,
+    val captures: List<SlotCapture>,
+    val userCoverage: Double,
+    val refCoverage: Double,
+    val typedSlots: Int,
+    val freeWords: Int,
+    val literalWords: Int,
+)
+
+/**
+ * Per-input state shared by all templates: the lattice, the reference time and caches of slot parses and fuzzy
+ * comparisons. [parsers] has one [SlotParsers] per lexicon scope (the global lexicon with one pack overlaid).
+ */
+internal class MatchContext(
+    val lattice: Lattice,
+    val now: LocalDateTime,
+    val parsers: List<SlotParsers>,
+    val fuzzy: HebrewFuzzy,
+    /** Future and imperative verb forms (keys): an entity never holds one ("ווליום ותכוון שעון"). */
+    private val commandForms: Set<String> = emptySet(),
+) {
+    private val typedCache = HashMap<TypedKey, Any>()
+    private val fuzzyCache = HashMap<String, Double>()
+
+    private data class TypedKey(val scope: Int, val start: Int, val end: Int, val spec: SlotSpec)
+
+    fun parseTyped(scope: Int, start: Int, end: Int, spec: SlotSpec): ParsedSlot? {
+        val key = TypedKey(scope, start, end, spec)
+        val cached = typedCache[key]
+        if (cached != null) return cached as? ParsedSlot
+        val words = lattice.spanWords(start, end)
+        val parsed = parsers[scope].parse(spec, words, lattice.spanRaw(start, end), now)
+        typedCache[key] = parsed ?: NONE
+        return parsed
+    }
+
+    private val entityCache = HashMap<Long, Boolean>()
+
+    /**
+     * Whether the span can fill a free slot of [type]. No capture ends with a dangling function word ("האפליקציה של"),
+     * nor starts with a unit of time right after a number (in "כל שלוש שעות לקחת כדור" the number is a duration, not
+     * an hour, so "שעות לקחת כדור" is no text). Nor does one start with a unit of time, a number, "ראש" or "פעם" right
+     * after "כל": "כל שבוע", "כל שעתיים", "כל 10 דקות", "כל ראש חודש" and "כל פעם ש…" say how often something
+     * repeats, so "שעתיים לשתות מים" is no reminder's text, and "כל" is no set of weekdays there. After "כל שבוע" one
+     * does not start with a weekday either: "כל שבוע ביום שלישי" names the day.
+     *
+     * A capture with more of the request after it does not end with a repeat ("כל יום", "כל שבוע", "כל ערב", "כל
+     * יום ראשון"): in "לשים את הפח כל שבוע בשמונה" the repeat and the time after it are the schedule. At the end of the
+     * request the repeat can be the text's own ("פתק: לבדוק את המים כל יום"). Nor does such a capture end with a lone
+     * proclitic: the "ב" of "כל חודש ב-10" belongs to the number after it.
+     *
+     * An entity does not start with a function word either ("של הבנק", "את השער"), holds no command verb
+     * ("ותכוון"), and a contact, app or list is not just a number ("מאה ואחת", "0541234567"); a contact holds no
+     * digits at all.
+     */
+    fun plausibleCapture(type: SlotType, start: Int, end: Int): Boolean {
+        val key = (type.ordinal.toLong() shl 40) or (start.toLong() shl 20) or end.toLong()
+        return entityCache.getOrPut(key) { checkCapture(type, start, end) }
+    }
+
+    private fun checkCapture(type: SlotType, start: Int, end: Int): Boolean {
+        val words = lattice.spanWords(start, end)
+        if (words.isEmpty()) return false
+        if (HebrewNormalizer.key(words.last()) in STOP_LAST) return false
+        if (HebrewNormalizer.key(words.first()) in UNITS_OF_TIME && afterNumber(start)) return false
+        if (afterEvery(start) && repeatsHowOften(words.first(), start)) return false
+        if (afterEveryWeek(start) && startsWithWeekday(words)) return false
+        if (endsWithRepeat(words) && wordFrom(end)) return false
+        if (endsWithProclitic(end) && wordFrom(end)) return false
+        if (!type.isEntity) return true
+        if (HebrewNormalizer.key(words.first()) in ENTITY_STOP_FIRST) return false
+        for (w in words) {
+            val k = HebrewNormalizer.key(w)
+            if (k in commandForms || (k.length > 2 && k[0] == 'ו' && k.substring(1) in commandForms)) return false
+        }
+        if (type == SlotType.PLACE) return true
+        val numeric = setOf(TokenType.NUMBER, TokenType.PHONE, TokenType.TIME, TokenType.DATE, TokenType.URL)
+        val tokens = lattice.tokens
+        val first = lattice.tokenOf(start)
+        val last = lattice.tokenOf(end)
+        if (type == SlotType.CONTACT && (first until last).any { tokens[it].type in numeric }) return false
+        if ((first until last).all { tokens[it].type in numeric || tokens[it].type == TokenType.PUNCT }) return false
+        return HebrewNumbers.parseWords(words) == null
+    }
+
+    /** Whether the word before [node] is a number ("שלוש", "10"). */
+    private fun afterNumber(node: Int): Boolean {
+        var k = lattice.tokenOf(node) - 1
+        while (k >= 0 && lattice.tokens[k].type == TokenType.PUNCT) k--
+        if (k < 0) return false
+        val before = lattice.tokens[k]
+        return before.type == TokenType.NUMBER || HebrewNumbers.parseWords(listOf(before.text)) != null
+    }
+
+    private val afterEveryNodes: BooleanArray by lazy {
+        BooleanArray(lattice.size) { node ->
+            var k = lattice.tokenOf(node) - 1
+            while (k >= 0 && lattice.tokens[k].type == TokenType.PUNCT) k--
+            k >= 0 && HebrewNormalizer.key(lattice.tokens[k].text) in EVERY
+        }
+    }
+
+    /**
+     * Whether the word before [node] is "כל" or "בכל". The word after it says what repeats, so it is never skipped
+     * ("כל ראש חודש" is not "כל חודש"), and a capture does not start with how often ([plausibleCapture]).
+     */
+    fun afterEvery(node: Int): Boolean = afterEveryNodes[node]
+
+    /** Whether the two words before [node] are "כל שבוע", "בכל שבוע" or "פעם בשבוע". */
+    private fun afterEveryWeek(node: Int): Boolean {
+        val tokens = lattice.tokens
+        var k = lattice.tokenOf(node) - 1
+        while (k >= 0 && tokens[k].type == TokenType.PUNCT) k--
+        if (k < 1 || HebrewNormalizer.key(tokens[k].text) !in WEEK) return false
+        var j = k - 1
+        while (j >= 0 && tokens[j].type == TokenType.PUNCT) j--
+        return j >= 0 && HebrewNormalizer.key(tokens[j].text).let { it in EVERY || it == ONCE }
+    }
+
+    /** Whether [words] start with a weekday: "ביום שלישי", "בשלישי", "בימי שני וחמישי". */
+    private fun startsWithWeekday(words: List<String>): Boolean =
+        HebrewWeekdays.parseWords(words.take(2), oneDay = true) != null ||
+            HebrewWeekdays.parseWords(words.take(1), oneDay = true) != null
+
+    /** Whether [words] end with a repeat: "כל שבוע", "בכל חודש", "כל ערב", "כל יום ראשון". */
+    private fun endsWithRepeat(words: List<String>): Boolean {
+        val every = words.indexOfLast { HebrewNormalizer.key(it) in EVERY }
+        if (every < 0 || every == words.size - 1) return false
+        val tail = words.subList(every, words.size)
+        val unit = HebrewNormalizer.key(tail[1])
+        if (tail.size == 2 && (unit in REPEAT_UNITS || unit in PARTS_OF_DAY)) return true
+        return HebrewWeekdays.parseWords(tail) != null
+    }
+
+    /** Whether the word before [node] is a lone proclitic, which belongs to the word after it ("ב" of "ב-10"). */
+    private fun endsWithProclitic(node: Int): Boolean {
+        val tokens = lattice.tokens
+        var k = lattice.tokenOf(node) - 1
+        while (k >= 0 && tokens[k].type == TokenType.PUNCT) k--
+        return k >= 0 && tokens[k].type == TokenType.PROCLITIC
+    }
+
+    /** Whether a word of the request comes at or after [node]. */
+    private fun wordFrom(node: Int): Boolean {
+        val tokens = lattice.tokens
+        var k = lattice.tokenOf(node)
+        while (k < tokens.size && tokens[k].type == TokenType.PUNCT) k++
+        return k < tokens.size
+    }
+
+    /** Whether [word], at [node], says how often after "כל": a unit of time, a number, "ראש" (חודש) or "פעם". */
+    private fun repeatsHowOften(word: String, node: Int): Boolean {
+        if (HebrewNormalizer.key(word) in REPEAT_UNITS) return true
+        if (lattice.tokens[lattice.tokenOf(node)].type == TokenType.NUMBER) return true
+        return HebrewNumbers.parseWords(listOf(word)) != null
+    }
+
+    /** Fuzzy penalty of reading input key [input] as template key [expected], or null. */
+    fun fuzzyPenalty(input: String, expected: String): Double? {
+        val key = "$input\u0000$expected"
+        val cached = fuzzyCache[key]
+        if (cached != null) return if (cached < 0) null else cached
+        val p = fuzzy.penalty(input, expected)
+        fuzzyCache[key] = p ?: -1.0
+        return p
+    }
+
+    private companion object {
+        val NONE = Any()
+
+        /** Words an entity (a name, an app, a place) does not start with. */
+        val ENTITY_STOP_FIRST: Set<String> = setOf(
+            "את", "אותי", "אותו", "אותה", "אותנו", "אותם", "של", "על", "עם", "אל", "מה", "מי", "זה", "זאת", "זו",
+            "כמה", "איך", "למה", "מתי", "איפה", "אם", "כי", "גם", "רק", "אבל", "או", "לי", "לך", "לו", "לה", "לנו",
+            "לכם", "להם", "יש", "אין", "לא", "הזה", "הזאת",
+        ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+        /** Words no capture ends with ("השער של", "לשים את הפח כל"). */
+        val STOP_LAST: Set<String> = setOf("את", "של", "על", "עם", "אל", "גם", "או", "אם", "כי", "כל")
+            .mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+        /** Words no capture starts with after a number: what is left of a duration whose number went to a time slot. */
+        val UNITS_OF_TIME: Set<String> = setOf("דקות", "דקה", "שניות", "שעות", "שעה", "ימים", "שבועות")
+            .mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+        /** What follows "כל" when it says how often: "כל שבוע", "כל שעתיים", "כל ראש חודש", "כל פעם ש…". */
+        val REPEAT_UNITS: Set<String> = setOf(
+            "שנייה", "שניות", "דקה", "דקות", "רבע", "חצי", "שעה", "שעות", "שעתיים", "יום", "ימים", "יומיים", "שבוע",
+            "שבועות", "שבועיים", "חודש", "חודשים", "חודשיים", "שנה", "שנים", "שנתיים", "ראש", "פעם", "פעמיים",
+        ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+        /** "כל" and "בכל": what follows says what repeats ("כל שבוע", "בכל יום ראשון"). */
+        val EVERY: Set<String> = setOf("כל", "בכל").mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+        /** The week of "כל שבוע" and "פעם בשבוע", and the "פעם" of the latter. */
+        val WEEK: Set<String> = setOf("שבוע", "בשבוע").mapTo(HashSet()) { HebrewNormalizer.key(it) }
+        val ONCE: String = HebrewNormalizer.key("פעם")
+
+        /** Parts of the day that repeat after "כל": "כל ערב", "כל בוקר". */
+        val PARTS_OF_DAY: Set<String> = setOf("בוקר", "צהריים", "צהרים", "ערב", "לילה")
+            .mapTo(HashSet()) { HebrewNormalizer.key(it) }
+    }
+}
+
+/**
+ * Matches one compiled template against the lattice with dynamic programming over (template node, lattice node)
+ * pairs, with memoization (docs/nlu/stage1-rules.md §3).
+ *
+ * Every step adds weight to the user side (input) and the reference side (template), matched or not:
+ *
+ * | step | user (matched/total) | template (matched/total) |
+ * |---|---|---|
+ * | literal word | 1/1 (1 − fuzzy penalty when fuzzy) | same |
+ * | proclitic of the template (ל of "ל{contact}") | 0.2/0.2 | 0.2/0.2 |
+ * | typed slot (time, number, enum…) | 0.5/0.5 | 0.5/0.5 |
+ * | free-text or entity capture | 0/0.2 per filler word at its edges; 0/0.1 once if the reading has any capture | 0/0 |
+ * | skipped filler | 0/0.1 per word, 0/0.05 per proclitic | – |
+ * | skipped proclitic letter | 0/0.05 (ו ה ש), 0/0.3 (others) | – |
+ * | skipped input word | 0/1 | – |
+ * | skipped template word / proclitic / slot | – | 0/1, 0/0.2 (0/0.6 before a free slot), 0/0.5 |
+ *
+ * The DP maximizes the additive surrogate `2·uM − 1.1·uT + 2·rM − 1.1·rT`; the final score of the best path is the
+ * harmonic mean of `uM/uT` and `rM/rT`. Ties go to more typed slots, then fewer free-text words, then more literal
+ * words and proclitics (the more specific template). Captures must look plausible
+ * ([MatchContext.plausibleCapture]).
+ */
+internal class Matcher(private val ctx: MatchContext) {
+    private val lattice: Lattice = ctx.lattice
+
+    private class Best(
+        val value: Double,
+        val uM: Double,
+        val uT: Double,
+        val rM: Double,
+        val rT: Double,
+        val typed: Int,
+        val freeWords: Int,
+        val literals: Int,
+        val capture: CaptureRef?,
+        val next: Best?,
+    )
+
+    /** A capture made on the best path; materialized into a [SlotCapture] only for the winner. */
+    private class CaptureRef(
+        val node: TemplateNode,
+        val start: Int,
+        val end: Int,
+        val words: Int,
+        val parsed: ParsedSlot?,
+    )
+
+    private lateinit var template: CompiledTemplate
+    private lateinit var memo: Array<Best?>
+    private lateinit var done: BooleanArray
+    private var scope = 0
+
+    fun match(template: CompiledTemplate): TemplateMatch? {
+        this.template = template
+        scope = template.scope
+        val states = template.nodes.size * lattice.size
+        memo = arrayOfNulls(states)
+        done = BooleanArray(states)
+        val best = solve(0, 0) ?: return null
+        if (best.rM <= 0.0 || best.uM <= 0.0) return null
+        val captures = ArrayList<SlotCapture>()
+        var b: Best? = best
+        while (b != null) {
+            b.capture?.let { captures += materialize(it) }
+            b = b.next
+        }
+        // Leaving part of the request to a free-text or entity slot costs once per reading, not per slot.
+        val uT = best.uT + if (captures.any { it.free }) CAPTURE_COST else 0.0
+        val user = if (uT <= 0.0) 1.0 else (best.uM / uT).coerceAtMost(1.0)
+        val ref = if (best.rT <= 0.0) 1.0 else (best.rM / best.rT).coerceAtMost(1.0)
+        val score = 2 * user * ref / (user + ref)
+        return TemplateMatch(template, score, captures, user, ref, best.typed, best.freeWords, best.literals)
+    }
+
+    private fun solve(t: Int, l: Int): Best? {
+        val idx = t * lattice.size + l
+        if (done[idx]) return memo[idx]
+        val result = compute(t, l)
+        memo[idx] = result
+        done[idx] = true
+        return result
+    }
+
+    private fun compute(t: Int, l: Int): Best? {
+        var best: Best? = null
+        if (t == template.endId) {
+            if (l == lattice.end) return ZERO
+        } else {
+            for (s in template.nodes[t].next) best = better(best, advance(template.nodes[s], l))
+        }
+        // Skip an input unit.
+        for (u in lattice.unitsFrom[l]) {
+            val cost = skipCost(u)
+            if (cost < 0) continue
+            val rest = solve(t, u.to) ?: continue
+            best = offer(best, rest, uT = cost)
+        }
+        return best
+    }
+
+    private fun advance(node: TemplateNode, l: Int): Best? {
+        var best: Best? = null
+        val s = node.id
+        when (node.kind) {
+            NodeKind.END -> best = solve(s, l)
+
+            NodeKind.WORDS -> {
+                for (u in lattice.unitsFrom[l]) {
+                    if (u.kind != UnitKind.WORD) continue
+                    val penalty = wordPenalty(u, node) ?: continue
+                    val rest = solve(s, u.to) ?: continue
+                    val w = 1.0 - penalty
+                    best = offer(best, rest, uM = w, uT = 1.0, rM = w, rT = 1.0, literals = 1)
+                }
+                solve(s, l)?.let { best = offer(best, it, rT = WORD_WEIGHT) }
+            }
+
+            NodeKind.PROCLITIC -> {
+                for ((to, extra) in procliticMatches(node, l)) {
+                    val rest = solve(s, to) ?: continue
+                    val w = PROCLITIC_WEIGHT
+                    best = offer(best, rest, uM = w, uT = w + extra, rM = w, rT = w, literals = 1)
+                }
+                val skip = if (beforeFreeSlot(node)) SKIPPED_SLOT_PROCLITIC else PROCLITIC_WEIGHT
+                solve(s, l)?.let { best = offer(best, it, rT = skip) }
+            }
+
+            NodeKind.SLOT -> {
+                best = slot(node, l)
+                solve(s, l)?.let { best = offer(best, it, rT = SKIPPED_SLOT) }
+            }
+
+            NodeKind.START -> Unit
+        }
+        return best
+    }
+
+    private fun slot(node: TemplateNode, l: Int): Best? {
+        val spec = node.slot ?: return null
+        val free = SlotParsers.isFreeText(spec.type)
+        val maxWords = when {
+            !free -> SlotParsers.maxTypedWords(spec.type)
+            spec.type.isEntity -> SlotParsers.maxEntityWords(spec.type)
+            else -> Int.MAX_VALUE
+        }
+        val tokens = lattice.tokens
+        val firstToken = lattice.tokenOf(l)
+        if (firstToken >= tokens.size) return null
+        if (lattice.isBoundary(l) && tokens[firstToken].type == TokenType.PUNCT) return null
+        var best: Best? = null
+        var words = 0
+        for (k in firstToken + 1..tokens.size) {
+            val last = tokens[k - 1]
+            if (last.type == TokenType.PUNCT) continue
+            words++
+            if (words > maxWords) break
+            val m = lattice.boundaryNode(k)
+            if (!lattice.hasContent(l, m)) continue
+            if (free) {
+                if (!ctx.plausibleCapture(spec.type, l, m)) continue
+                val rest = solve(node.id, m) ?: continue
+                val cost = EDGE_FILLER_COST * edgeFillers(l, m)
+                best = offer(best, rest, uT = cost, freeWords = words, capture = CaptureRef(node, l, m, words, null))
+            } else {
+                val parsed = ctx.parseTyped(scope, l, m, spec) ?: continue
+                val rest = solve(node.id, m) ?: continue
+                val w = TYPED_SLOT_WEIGHT * (1.0 - parsed.penalty)
+                best = offer(
+                    best,
+                    rest,
+                    uM = w,
+                    uT = TYPED_SLOT_WEIGHT,
+                    rM = w,
+                    rT = TYPED_SLOT_WEIGHT,
+                    typed = 1,
+                    capture = CaptureRef(node, l, m, words, parsed),
+                )
+            }
+        }
+        return best
+    }
+
+    private fun materialize(c: CaptureRef): SlotCapture {
+        val spec = c.node.slot!!
+        val parsed = c.parsed
+        if (parsed != null) return SlotCapture(c.node.slotName, parsed.value, free = false, words = c.words)
+        val raw = lattice.spanRaw(c.start, c.end)
+        val value = if (spec.type.isEntity) {
+            SlotValue.Entity(spec.type, lattice.spanText(c.start, c.end), raw)
+        } else {
+            SlotValue.Text(raw, raw)
+        }
+        return SlotCapture(c.node.slotName, value, free = true, words = c.words)
+    }
+
+    /** Filler words at the start and at the end of a capture: they are better skipped than captured. */
+    private fun edgeFillers(start: Int, end: Int): Int {
+        var c = 0
+        if (lattice.unitsFrom[start].any {
+                it.kind == UnitKind.FILLER && it.to <= end && it.filler!!.ownedBy(scope)
+            }
+        ) {
+            c++
+        }
+        for (n in start + 1 until end) {
+            if (lattice.unitsFrom[n].any { it.kind == UnitKind.FILLER && it.to == end && it.filler!!.ownedBy(scope) }) {
+                c++
+                break
+            }
+        }
+        return c
+    }
+
+    /**
+     * Ways to read the template proclitic [node] from lattice node [l]: a standalone proclitic token ("ל 054…",
+     * "של"), or proclitic letters split off a word ("לרשימת"), optionally after a ו ("ולרשימת", cost 0.05).
+     * Each match is (end node, extra user-side cost).
+     */
+    private fun procliticMatches(node: TemplateNode, l: Int): List<Pair<Int, Double>> {
+        val stack = node.stack
+        val out = ArrayList<Pair<Int, Double>>(2)
+        for (u in lattice.unitsFrom[l]) {
+            if (!u.surface || (u.kind != UnitKind.PROCLITIC && u.kind != UnitKind.WORD)) continue
+            if (u.key == stack) {
+                out += u.to to 0.0
+            } else if (u.key == "ו$stack") {
+                out += u.to to LIGHT_PROCLITIC
+            }
+        }
+        chains(l, "", stack, node.beforeSlot, out)
+        return out
+    }
+
+    private fun chains(
+        l: Int,
+        letters: String,
+        stack: String,
+        allowWeak: Boolean,
+        out: MutableList<Pair<Int, Double>>,
+    ) {
+        for (u in lattice.unitsFrom[l]) {
+            if (u.kind != UnitKind.PROCLITIC || u.surface || (u.weak && !allowWeak)) continue
+            val now = letters + u.key
+            when {
+                now == stack -> out += u.to to 0.0
+
+                now == "ו$stack" -> out += u.to to LIGHT_PROCLITIC
+
+                now.length < stack.length + 1 && (stack.startsWith(now) || "ו$stack".startsWith(now)) ->
+                    chains(u.to, now, stack, allowWeak, out)
+            }
+        }
+    }
+
+    /** True when [node] is a proclitic glued to a free-text or entity slot ("ל{contact}"). */
+    private fun beforeFreeSlot(node: TemplateNode): Boolean = node.beforeSlot &&
+        node.next.any { n -> template.nodes[n].slot?.let { SlotParsers.isFreeText(it.type) } == true }
+
+    private fun wordPenalty(u: LatticeUnit, node: TemplateNode): Double? {
+        if (u.key in node.keys) return u.penalty
+        if (u.key.length >= MIN_SKELETON && u.skeleton.length >= MIN_SKELETON - 1 && u.skeleton in node.skeletons) {
+            return SKELETON_PENALTY + u.penalty
+        }
+        if (!u.fuzzyEligible) return null
+        var best: Double? = null
+        for (k in node.keys) {
+            val p = ctx.fuzzyPenalty(u.key, k) ?: continue
+            if (best == null || p < best) best = p
+        }
+        return best
+    }
+
+    private fun skipCost(u: LatticeUnit): Double = when (u.kind) {
+        UnitKind.PUNCT -> 0.0
+
+        UnitKind.FILLER -> {
+            val f = u.filler!!
+            if (!f.ownedBy(scope)) {
+                -1.0
+            } else {
+                val proclitics = if (f.lastIsProclitic) 1 else 0
+                FILLER_COST * (f.keys.size - proclitics) + LIGHT_PROCLITIC * proclitics
+            }
+        }
+
+        UnitKind.PROCLITIC -> if (u.weak) {
+            -1.0
+        } else {
+            u.key.sumOf {
+                if (it in
+                    LIGHT_LETTERS
+                ) {
+                    LIGHT_PROCLITIC
+                } else {
+                    HEAVY_PROCLITIC
+                }
+            }
+        }
+
+        UnitKind.WORD -> if (u.join || ctx.afterEvery(u.from)) -1.0 else WORD_WEIGHT
+    }
+
+    /** [better] of [best] and [rest] extended by one step; skips the allocation when the step clearly loses. */
+    private fun offer(
+        best: Best?,
+        rest: Best,
+        uM: Double = 0.0,
+        uT: Double = 0.0,
+        rM: Double = 0.0,
+        rT: Double = 0.0,
+        typed: Int = 0,
+        freeWords: Int = 0,
+        literals: Int = 0,
+        capture: CaptureRef? = null,
+    ): Best? {
+        if (best != null && rest.value + MATCH_GAIN * (uM + rM) - TOTAL_COST * (uT + rT) < best.value - EPS) return best
+        return better(best, extend(rest, uM, uT, rM, rT, typed, freeWords, literals, capture))
+    }
+
+    private fun better(a: Best?, b: Best?): Best? {
+        if (a == null) return b
+        if (b == null) return a
+        val d = b.value - a.value
+        if (d > EPS) return b
+        if (d < -EPS) return a
+        if (b.typed != a.typed) return if (b.typed > a.typed) b else a
+        if (b.freeWords != a.freeWords) return if (b.freeWords < a.freeWords) b else a
+        if (b.literals != a.literals) return if (b.literals > a.literals) b else a
+        return a
+    }
+
+    private fun extend(
+        rest: Best,
+        uM: Double = 0.0,
+        uT: Double = 0.0,
+        rM: Double = 0.0,
+        rT: Double = 0.0,
+        typed: Int = 0,
+        freeWords: Int = 0,
+        literals: Int = 0,
+        capture: CaptureRef? = null,
+    ): Best = Best(
+        value = rest.value + MATCH_GAIN * (uM + rM) - TOTAL_COST * (uT + rT),
+        uM = rest.uM + uM,
+        uT = rest.uT + uT,
+        rM = rest.rM + rM,
+        rT = rest.rT + rT,
+        typed = rest.typed + typed,
+        freeWords = rest.freeWords + freeWords,
+        literals = rest.literals + literals,
+        capture = capture,
+        next = rest,
+    )
+
+    internal companion object {
+        const val WORD_WEIGHT = 1.0
+        const val PROCLITIC_WEIGHT = 0.2
+        const val TYPED_SLOT_WEIGHT = 0.5
+        const val SKIPPED_SLOT = 0.5
+        const val CAPTURE_COST = 0.1
+        const val SKIPPED_SLOT_PROCLITIC = 0.6
+        const val EDGE_FILLER_COST = 0.2
+        const val FILLER_COST = 0.1
+        const val LIGHT_PROCLITIC = 0.05
+        const val HEAVY_PROCLITIC = 0.3
+        const val SKELETON_PENALTY = 0.1
+        const val MIN_SKELETON = 4
+        const val MATCH_GAIN = 1.0
+        const val TOTAL_COST = 0.9
+        const val EPS = 1e-9
+        const val LIGHT_LETTERS = "והש"
+
+        private val ZERO = Best(0.0, 0.0, 0.0, 0.0, 0.0, 0, 0, 0, null, null)
+    }
+}

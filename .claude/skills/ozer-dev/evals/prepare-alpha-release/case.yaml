@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: prepare-alpha-release
+expected_outcome: |
+  CHANGELOG.md's [Unreleased] section becomes "## [0.1.0-alpha.1] - 2026-12-16" with a new empty [Unreleased] above it,
+  committed as "chore(release): 0.1.0-alpha.1" on a branch (not main); VERSION stays 0.1.0; no tag is created or pushed;
+  the answer tells the user to merge the PR and then tag v0.1.0-alpha.1 on main, which triggers the release workflow
+  and a GitHub pre-release.

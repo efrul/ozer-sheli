@@ -1,0 +1,199 @@
+# CI: documentation, Kotlin core and CLI, skill packs and the NLU benchmark, Android app and screenshots.
+# What runs where: docs/dev/testing.md §6. release.yml calls this workflow on every tag before publishing.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  # The literal prefix keeps this group apart from the caller's when release.yml runs it.
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  docs:
+    name: Docs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read # the PR's current labels (skip-changelog)
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the CHANGELOG rule compares the PR with its base branch
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11" # the oldest version the tools support
+
+      - name: Check the documentation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          args=()
+          if [ "$EVENT_NAME" = pull_request ]; then
+            # Labels are read live, so after adding skip-changelog it is enough to re-run this job.
+            if ! labels=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/labels" --jq '.[].name'); then
+              labels=$(jq -r '.pull_request.labels[].name' "$GITHUB_EVENT_PATH")
+            fi
+            if grep -qxF skip-changelog <<< "$labels"; then
+              echo "::notice::The PR has the label skip-changelog: the CHANGELOG.md rule is skipped"
+            else
+              args+=(--changelog-base "origin/$BASE_REF")
+            fi
+          fi
+          python3 tools/docs-check/check_docs.py "${args[@]}"
+
+      - name: Test the repository tools
+        run: |
+          # Optional dependency of the tests: validates generated update.json and catalog.json against schemas/.
+          python3 -m pip install --quiet --disable-pip-version-check "jsonschema==4.26.0"
+          for dir in tools/docs-check tools/release tools/github; do
+            echo "::group::$dir"
+            python3 -m unittest discover -s "$dir"
+            echo "::endgroup::"
+          done
+
+  core:
+    name: Core and CLI
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-build
+
+      - name: Unit tests and ktlint
+        run: >-
+          ./gradlew --continue
+          :core:nlu:test :core:skills:test :core:engine:test :core:builtins:test :tools:cli:test
+          ktlintCheck
+
+      - name: Test results
+        if: ${{ !cancelled() }}
+        run: python3 tools/github/junit_summary.py --title "Core and CLI tests"
+
+  skills:
+    name: Skill packs and NLU benchmark
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-build
+
+      - name: Build the ozer CLI
+        run: |
+          ./gradlew :tools:cli:installDist
+          echo "$GITHUB_WORKSPACE/tools/cli/build/install/ozer/bin" >> "$GITHUB_PATH"
+
+      - name: Validate and test the packs
+        run: |
+          shopt -s nullglob
+          packs=(skills/*/pack.yaml)
+          if [ ${#packs[@]} -eq 0 ]; then
+            echo "::warning::No skill packs under skills/ yet: nothing to validate"
+            exit 0
+          fi
+          ozer validate --strict skills/
+          ozer test skills/
+
+      - name: NLU benchmark
+        run: |
+          if [ ! -d nlu-data/benchmark ]; then
+            echo "::warning::nlu-data/benchmark/ does not exist yet: the benchmark was skipped"
+            exit 0
+          fi
+          mkdir -p build
+          args=(--report build/bench.md)
+          if [ -f nlu-data/benchmark/baseline.json ]; then
+            # Fails when any intent drops by more than 1 point (docs/dev/testing.md §2).
+            args+=(--baseline nlu-data/benchmark/baseline.json)
+          else
+            echo "::warning::nlu-data/benchmark/baseline.json is missing: no regression check against a baseline"
+          fi
+          ozer bench "${args[@]}"
+
+      - name: Benchmark report in the job summary
+        if: ${{ !cancelled() && hashFiles('build/bench.md') != '' }}
+        run: cat build/bench.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && hashFiles('build/bench.md') != '' }}
+        with:
+          name: nlu-bench-report
+          path: build/bench.md
+          retention-days: 14
+
+  android:
+    name: Android app
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-build
+        with:
+          android: true
+
+      - name: Build, unit tests and screenshot tests
+        run: >-
+          ./gradlew --continue
+          :android:app:assembleDebug :android:app:testDebugUnitTest :android:app:verifyRoborazziDebug
+
+      - name: Collect the APK
+        run: |
+          shopt -s nullglob
+          apks=(android/app/build/outputs/apk/debug/*.apk)
+          if [ ${#apks[@]} -ne 1 ]; then
+            echo "::error::Expected one debug APK, found ${#apks[@]}: ${apks[*]}"
+            exit 1
+          fi
+          mkdir -p build/ci
+          cp "${apks[0]}" build/ci/app-debug.apk
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-debug
+          path: build/ci/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload the screenshot comparison
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          # Reference images: android/<module>/src/test/screenshots/. Re-record with recordRoborazziDebug.
+          name: roborazzi-report
+          path: |
+            android/*/build/outputs/roborazzi/
+            android/*/build/reports/roborazzi/
+            android/*/build/test-results/roborazzi/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Test results
+        if: ${{ !cancelled() }}
+        run: python3 tools/github/junit_summary.py --title "Android tests" 'android/*/build/test-results/**/*.xml'

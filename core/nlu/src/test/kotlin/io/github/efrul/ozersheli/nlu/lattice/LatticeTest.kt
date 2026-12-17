@@ -1,0 +1,94 @@
+package io.github.efrul.ozersheli.nlu.lattice
+
+import io.github.efrul.ozersheli.nlu.text.HebrewNormalizer
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+class LatticeTest {
+    private fun keys(vararg w: String) = w.mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+    private val vocabulary = Vocabulary(
+        words = keys("רשימת", "לרשימת", "קניות", "פנס", "את", "וויז", "בבקשה", "תאריך"),
+        verbForms = keys("תדליק", "הדלק", "התקשר", "תתקשר"),
+        traps = keys("בית", "מספר"),
+    )
+    private val fillers = listOf(
+        FillerPhrase(listOf("בבקשה"), lastIsProclitic = false, global = true, scopes = IntArray(0)),
+        FillerPhrase(listOf("אני", "רוצה", "ש"), lastIsProclitic = true, global = true, scopes = IntArray(0)),
+        FillerPhrase(listOf("נו", "כבר"), lastIsProclitic = false, global = false, scopes = intArrayOf(2)),
+    )
+    private val builder = LatticeBuilder(vocabulary, fillers)
+
+    private fun units(text: String) = builder.build(text).unitsFrom.flatMap { it }
+
+    private fun words(text: String) = units(text).filter { it.kind == UnitKind.WORD }.map { it.text }
+
+    @Test
+    fun `splits proclitics when the stem is known`() {
+        val u = units("ולרשימת")
+        assertTrue(u.any { it.kind == UnitKind.WORD && it.text == "רשימת" && !it.surface })
+        assertTrue(u.any { it.kind == UnitKind.PROCLITIC && it.text == "ו" && !it.weak })
+        assertTrue(u.any { it.kind == UnitKind.PROCLITIC && it.text == "ל" && !it.weak })
+        assertTrue("פנס" in words("הפנס"))
+        assertTrue("וויז" in words("בוויז"))
+    }
+
+    @Test
+    fun `unknown stems get weak proclitics only`() {
+        val u = units("לאמא")
+        assertFalse(u.any { it.kind == UnitKind.WORD && it.text == "אמא" })
+        assertTrue(u.any { it.kind == UnitKind.PROCLITIC && it.text == "ל" && it.weak })
+    }
+
+    @Test
+    fun `never splits traps and verb forms`() {
+        assertEquals(listOf("בית"), words("בית"))
+        assertEquals(listOf("מספר"), words("מספר"))
+        assertTrue(units("הדלק").none { it.kind == UnitKind.PROCLITIC })
+        assertTrue(units("התקשר").none { it.kind == UnitKind.PROCLITIC })
+    }
+
+    @Test
+    fun `joins a proclitic said apart with the next word`() {
+        val joined = units("ל רשימת").filter { it.join }
+        assertEquals(listOf("לרשימת"), joined.map { it.text })
+    }
+
+    @Test
+    fun `reads two words written together`() {
+        val u = units("אתהפנס")
+        val first = u.single { it.kind == UnitKind.WORD && it.text == "את" }
+        assertTrue(first.penalty > 0.0)
+        assertTrue(u.any { it.kind == UnitKind.WORD && it.text == "פנס" })
+    }
+
+    @Test
+    fun `marks fillers, phrase fillers and repeated words`() {
+        val please = units("תדליק בבקשה").single { it.kind == UnitKind.FILLER }
+        assertTrue(please.filler!!.ownedBy(5))
+        val phrase = units("אני רוצה שתדליק").single { it.kind == UnitKind.FILLER }
+        assertEquals("אני רוצה ש", phrase.text)
+        assertEquals("תדליק", words("אני רוצה שתדליק").last())
+        val packOnly = units("נו כבר תדליק").single { it.kind == UnitKind.FILLER }
+        assertTrue(packOnly.filler!!.ownedBy(2))
+        assertFalse(packOnly.filler!!.ownedBy(1))
+        val twice = builder.build("תדליק, תדליק")
+        val repeat = twice.unitsFrom.flatMap { it }.filter { it.kind == UnitKind.FILLER }
+        assertEquals(1, repeat.size, "only the second word is a repeat")
+        assertEquals(twice.boundaryNode(2), repeat[0].from)
+    }
+
+    @Test
+    fun `node ids grow from left to right and spans give the original text`() {
+        val lattice = builder.build("תוסיף חָלָב לרשימת קניות")
+        for (units in lattice.unitsFrom) for (u in units) assertTrue(u.to > u.from, "$u")
+        val start = lattice.boundaryNode(1)
+        val end = lattice.boundaryNode(2)
+        assertEquals("חָלָב", lattice.spanRaw(start, end))
+        assertEquals("חלב", lattice.spanText(start, end))
+        assertEquals(listOf("חלב", "לרשימת"), lattice.spanWords(start, lattice.boundaryNode(3)))
+        assertEquals(lattice.size - 1, lattice.end)
+    }
+}

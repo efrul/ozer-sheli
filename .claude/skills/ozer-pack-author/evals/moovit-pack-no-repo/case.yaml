@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: moovit-pack-no-repo
+expected_outcome: |
+  Working in an empty folder with no copy of the ozer-sheli repo, a complete skill pack for Moovit in a folder named
+  after its dotted, non-core pack id (for example app.moovit/): a pack.yaml in the ozer-pack/1 format that the skill's
+  scripts/check_pack.py accepts with --strict, a tool that runs an Android intent targeted at Moovit (com.tranzmate)
+  with requires and a fallback, Hebrew templates that use lexicon verbs and a pack-local rule for the app's name, at
+  least 10 realistic examples (some with expected params) and 3 near-miss negatives per spoken tool, gender-neutral
+  first-person-past replies with a failure reply, a Hebrew README.md and a CHANGELOG.md, and an answer that says
+  plainly that `ozer test` has not been run and how to import the pack on the phone.

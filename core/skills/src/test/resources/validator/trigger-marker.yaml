@@ -1,0 +1,21 @@
+# expect: warning:trigger-marker
+format: ozer-pack/1
+id: test.v
+version: 1.0.0
+engine: ">=0.1.0"
+name: { he: "בדיקה" }
+category: tools
+tools:
+  - id: test.v.say
+    name: { he: "אמירה" }
+    params: { text: { type: text, required: true } }
+    run: { builtin: test.echo }
+    sentences: { he: ["תגיד {text}"] }
+    examples: ["תגיד שלום", "תגיד מה נשמע", "תגיד בוקר טוב"]
+  - id: test.v.arrive
+    name: { he: "כלי" }
+    params: {}
+    run: { builtin: test.echo }
+    sentences: { he: ["כשאני מגיע הביתה"] }
+    examples: ["אני מגיע הביתה", "הגעתי הביתה", "אני בבית"]
+    kind: trigger

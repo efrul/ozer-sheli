@@ -1,0 +1,278 @@
+package io.github.efrul.ozersheli.executors
+
+import io.github.efrul.ozersheli.data.model.Reminder
+import io.github.efrul.ozersheli.data.model.ReminderRepeat
+import io.github.efrul.ozersheli.data.repo.HebrewText
+import io.github.efrul.ozersheli.data.repo.RemindersRepository
+import io.github.efrul.ozersheli.engine.Builtin
+import io.github.efrul.ozersheli.engine.BuiltinContext
+import io.github.efrul.ozersheli.engine.BuiltinResult
+import io.github.efrul.ozersheli.platform.HebrewDates
+import io.github.efrul.ozersheli.reminders.ReminderScheduler
+import io.github.efrul.ozersheli.skills.ParamValues
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.YearMonth
+import java.time.ZoneId
+
+/** Arms and cancels alarms; an interface so reminder builtins can be tested without AlarmManager. */
+interface ReminderAlarms {
+    fun schedule(reminder: Reminder)
+
+    fun cancel(id: Long)
+}
+
+class SchedulerAlarms(private val scheduler: ReminderScheduler) : ReminderAlarms {
+    override fun schedule(reminder: Reminder) = scheduler.schedule(reminder)
+
+    override fun cancel(id: Long) = scheduler.cancel(id)
+}
+
+private fun Reminder.toData(zone: ZoneId): Map<String, Any?> {
+    val at = LocalDateTime.ofInstant(Instant.ofEpochMilli(triggerAt), zone)
+    return mapOf(
+        "id" to id,
+        "text" to text,
+        "epochMillis" to triggerAt,
+        "time" to HebrewDates.time(at.toLocalTime()),
+        "date" to at.toLocalDate().toString(),
+        "repeat" to repeat.name.lowercase(),
+    )
+}
+
+private fun repeatOf(value: String?): ReminderRepeat? = when (value?.trim()?.lowercase()) {
+    null, "", "none", "once" -> ReminderRepeat.NONE
+    "daily", "day", "every_day" -> ReminderRepeat.DAILY
+    "weekdays", "workdays" -> ReminderRepeat.WEEKDAYS
+    "weekly", "week" -> ReminderRepeat.WEEKLY
+    "monthly", "month" -> ReminderRepeat.MONTHLY
+    else -> null
+}
+
+/**
+ * `reminders.create`: `text`, `when` (ISO-8601 date-time, `HH:mm`, or epoch millis), and how it repeats: `repeat`
+ * (`none`, `daily`, `weekdays`, `weekly`, `monthly`) or `days` (weekday numbers 1–7, Sunday = 1, as a `weekdays`
+ * param holds them). `day` (1–31) moves the first reminder to that day of the month, at the time of `when`
+ * ([onDayOfMonth]): with `repeat: monthly`, "ב-10 בכל חודש". → `id`, `text`, `epochMillis`, `time`, `date` of the
+ * first reminder ([reminderSchedule]). Fails for a time more than a minute in the past, or a bad `day`. Undo deletes
+ * the reminders and their alarms.
+ */
+class RemindersCreate(
+    private val reminders: RemindersRepository,
+    private val alarms: ReminderAlarms,
+    private val zone: () -> ZoneId,
+) : Builtin {
+    override val id = "reminders.create"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val text = Args.string(args, "text") ?: return BuiltinResult.fail("missing text")
+        val zone = zone()
+        var at = Args.instant(args, "when", context.now, zone) ?: return BuiltinResult.fail("missing or bad time")
+        val day = if (args["day"] != null) {
+            Args.int(args, "day")?.takeIf { it in 1..31 } ?: return BuiltinResult.fail("bad day")
+        } else {
+            null
+        }
+        if (day != null) {
+            val time = LocalDateTime.ofInstant(at, zone).toLocalTime()
+            at = onDayOfMonth(day, time, context.now).atZone(zone).toInstant()
+        }
+        val now = context.now.atZone(zone).toInstant()
+        if (at.isBefore(now.minusSeconds(60))) return BuiltinResult.fail("time is in the past")
+        val schedule = reminderSchedule(args, LocalDateTime.ofInstant(at, zone))
+            ?: return BuiltinResult.fail("bad repeat or days")
+        if (context.dryRun) {
+            val (first, repeat) = schedule.first()
+            val preview = Reminder(text = text, triggerAt = first.millis(zone), repeat = repeat, createdAt = 0)
+            return BuiltinResult(data = preview.toData(zone))
+        }
+        val created = schedule.map { (first, repeat) ->
+            reminders.create(text, Instant.ofEpochMilli(first.millis(zone)), repeat, dayOfMonth = day)
+                .also { alarms.schedule(it) }
+        }
+        return BuiltinResult(
+            data = created.first().toData(zone),
+            undo = {
+                for (reminder in created) {
+                    alarms.cancel(reminder.id)
+                    reminders.delete(reminder.id)
+                }
+            },
+        )
+    }
+}
+
+/**
+ * The reminders that [args] ask for, from [at] (the first time asked): when each first rings and how it repeats,
+ * soonest first; null when `repeat` or `days` does not read. With `days`, all seven repeat daily, Sunday to Thursday
+ * repeat on weekdays (the Israeli work week), and any other set makes one weekly reminder per day. Each starts on its
+ * first day at or after [at].
+ */
+internal fun reminderSchedule(args: Map<String, Any?>, at: LocalDateTime): List<Pair<LocalDateTime, ReminderRepeat>>? {
+    val days = weekdays(args["days"]) ?: return null
+    if (days.isEmpty()) {
+        val repeat = repeatOf(Args.string(args, "repeat")) ?: return null
+        val first = if (repeat == ReminderRepeat.WEEKDAYS) nextOn(at, WORK_WEEK) else at
+        return listOf(first to repeat)
+    }
+    return when {
+        days.size == 7 -> listOf(at to ReminderRepeat.DAILY)
+        days == WORK_WEEK -> listOf(nextOn(at, WORK_WEEK) to ReminderRepeat.WEEKDAYS)
+        else -> days.map { nextOn(at, setOf(it)) to ReminderRepeat.WEEKLY }.sortedBy { it.first }
+    }
+}
+
+/**
+ * The first [time] on day [day] of a month, from [now]: this month's when it is still ahead, otherwise next month's.
+ * A month too short for [day] gets its last day ("ב-31" in February is the 28th or 29th).
+ */
+internal fun onDayOfMonth(day: Int, time: LocalTime, now: LocalDateTime): LocalDateTime {
+    var month = YearMonth.from(now)
+    while (true) {
+        val at = month.atDay(minOf(day, month.lengthOfMonth())).atTime(time)
+        if (!at.isBefore(now)) return at
+        month = month.plusMonths(1)
+    }
+}
+
+private val WORK_WEEK = setOf(
+    DayOfWeek.SUNDAY,
+    DayOfWeek.MONDAY,
+    DayOfWeek.TUESDAY,
+    DayOfWeek.WEDNESDAY,
+    DayOfWeek.THURSDAY,
+)
+
+/** Weekday numbers 1–7 (Sunday = 1), as a list or a comma-separated text: empty for none, null when one is bad. */
+private fun weekdays(value: Any?): Set<DayOfWeek>? {
+    val items = when (value) {
+        null -> return emptySet()
+        is Collection<*> -> value.toList()
+        else -> value.toString().split(',', ' ').filter { it.isNotBlank() }
+    }
+    return items.map { item ->
+        val number = (item as? Number)?.toInt() ?: item.toString().trim().toIntOrNull() ?: return null
+        if (number !in 1..7) return null
+        ParamValues.weekdayOf(number)
+    }.toSet()
+}
+
+private fun nextOn(at: LocalDateTime, days: Set<DayOfWeek>): LocalDateTime {
+    var day = at
+    while (day.dayOfWeek !in days) day = day.plusDays(1)
+    return day
+}
+
+private fun LocalDateTime.millis(zone: ZoneId): Long = atZone(zone).toInstant().toEpochMilli()
+
+/**
+ * `reminders.list`: optional `range` (`today`, `tomorrow`, `week`, `all`; default `week`) → `count`, `items`, and
+ * `summary` when there are any ("יש 2 תזכורות: היום 20:00 להוציא כביסה, מחר 09:00 פגישה").
+ */
+class RemindersList(private val reminders: RemindersRepository, private val zone: () -> ZoneId) : Builtin {
+    override val id = "reminders.list"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val zone = zone()
+        val today = context.now.toLocalDate()
+        val (from, to) = when (Args.string(args, "range")?.lowercase()) {
+            "today" -> today.atStartOfDay() to today.plusDays(1).atStartOfDay()
+            "tomorrow" -> today.plusDays(1).atStartOfDay() to today.plusDays(2).atStartOfDay()
+            "all" -> LocalDateTime.MIN.plusYears(1) to LocalDateTime.MAX.minusYears(1)
+            else -> today.atStartOfDay() to today.plusDays(8).atStartOfDay()
+        }
+        val items = reminders.pendingNow().filter { r ->
+            val at = LocalDateTime.ofInstant(Instant.ofEpochMilli(r.triggerAt), zone)
+            !at.isBefore(from) && at.isBefore(to)
+        }
+        val data = mutableMapOf<String, Any?>("count" to items.size, "items" to items.map { it.toData(zone) })
+        if (items.isNotEmpty()) {
+            val lines = items.take(5).map { r ->
+                val at = LocalDateTime.ofInstant(Instant.ofEpochMilli(r.triggerAt), zone)
+                val day = when (at.toLocalDate()) {
+                    today -> "היום"
+                    today.plusDays(1) -> "מחר"
+                    else -> HebrewDates.weekday(at.toLocalDate())
+                }
+                "$day ${HebrewDates.time(at.toLocalTime())} ${r.text}"
+            }
+            data["summary"] = if (items.size == 1) {
+                "יש תזכורת אחת: ${lines.first()}"
+            } else {
+                "יש ${items.size} תזכורות: ${lines.joinToString(", ")}"
+            }
+        }
+        return BuiltinResult(data = data)
+    }
+}
+
+/** Finds a pending reminder by `id`, or by words of its `text`; without either, the next one due. */
+private suspend fun RemindersRepository.findPending(args: Map<String, Any?>): Reminder? {
+    Args.long(args, "id")?.let { id -> return get(id)?.takeIf { !it.done } }
+    val pending = pendingNow()
+    val text = Args.string(args, "text") ?: return pending.firstOrNull()
+    val key = HebrewText.normalize(text)
+    return pending.firstOrNull { HebrewText.normalize(it.text) == key }
+        ?: pending.firstOrNull {
+            HebrewText.normalize(it.text).contains(key) ||
+                key.contains(HebrewText.normalize(it.text))
+        }
+}
+
+/**
+ * `reminders.complete`: `id` or `text` → `id`, `text`. A repeating reminder moves to its next time. Undo puts the
+ * reminder back as it was.
+ */
+class RemindersComplete(
+    private val reminders: RemindersRepository,
+    private val alarms: ReminderAlarms,
+    private val zone: () -> ZoneId,
+) : Builtin {
+    override val id = "reminders.complete"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val target = reminders.findPending(args) ?: return BuiltinResult.fail("reminder not found")
+        if (context.dryRun) return BuiltinResult(data = target.toData(zone()))
+        val updated = reminders.complete(target.id) ?: return BuiltinResult.fail("reminder not found")
+        if (updated.done) alarms.cancel(updated.id) else alarms.schedule(updated)
+        return BuiltinResult(
+            data = target.toData(zone()),
+            undo = {
+                reminders.restore(target)
+                alarms.schedule(target)
+            },
+        )
+    }
+}
+
+/** `reminders.snooze`: `id` or `text`, optional `minutes` (default 10) → `id`, `text`, `time`. Undo restores it. */
+class RemindersSnooze(
+    private val reminders: RemindersRepository,
+    private val alarms: ReminderAlarms,
+    private val zone: () -> ZoneId,
+) : Builtin {
+    override val id = "reminders.snooze"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val target = reminders.findPending(args) ?: return BuiltinResult.fail("reminder not found")
+        val minutes = Args.long(args, "minutes")?.takeIf { it > 0 } ?: 10L
+        if (context.dryRun) return BuiltinResult(data = target.toData(zone()))
+        val changed = reminders.snooze(target.id, minutes)
+        val snoozed = changed.firstOrNull() ?: return BuiltinResult.fail("reminder not found")
+        changed.forEach(alarms::schedule)
+        return BuiltinResult(
+            data = snoozed.toData(zone()),
+            undo = {
+                // A repeating reminder was snoozed as a one-time copy: take the copy away too.
+                if (snoozed.id != target.id) {
+                    alarms.cancel(snoozed.id)
+                    reminders.delete(snoozed.id)
+                }
+                reminders.restore(target)
+                alarms.schedule(target)
+            },
+        )
+    }
+}

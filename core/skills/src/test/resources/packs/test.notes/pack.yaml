@@ -1,0 +1,89 @@
+format: ozer-pack/1
+id: test.notes
+version: 1.2.0
+engine: ">=0.1.0"
+name: { he: "פתקים לבדיקה", en: "Test notes" }
+description: { he: "חבילת בדיקה: פתקים." }
+category: productivity/notes
+tags: [notes]
+author: "ozer-sheli"
+license: Apache-2.0
+x-origin: "fixture"            # extension keys are kept in pack.json
+
+lexicon:
+  he:
+    verbs:
+      write:
+        fut: [תרשום, תרשמי, תרשמו]
+        imp: [רשום, רשמי]
+        inf: [לרשום]
+    rules:
+      note_word: "(פתק|הערה)"
+    fillers: [בבקשה]
+
+lists:
+  color:
+    - id: red
+      he: [אדום, אדומה]
+    - id: blue
+      he: [כחול, כחולה]
+
+tools:
+  - id: test.notes.create
+    name: { he: "פתק חדש" }
+    params:
+      text:
+        type: text
+        required: true
+        ask: { he: "מה לרשום?" }
+      color:
+        type: enum
+        list: color
+        default: blue
+    run:
+      builtin: notes.create
+      args: { title: "{text}", body: "{text}", color: "{color}" }
+    confirm: never
+    say:
+      he: "רשמתי: {text}"
+      he.fail: "לא הצלחתי לרשום את הפתק."
+    sentences:
+      he:
+        - "~write [לי] <note_word> {text}"
+        - "~write [לי] <note_word> (ב|על) צבע {color} {text}"
+    examples:
+      - "תרשום פתק לקנות חלב"
+      - text: "תרשמי לי פתק להתקשר לסבתא"
+        params: { text: "להתקשר לסבתא" }
+      - "רשום הערה לבדוק את הצמיגים"
+      - "תרשמו פתק לשלם ארנונה"
+      - "לרשום פתק לקנות מתנה"
+      - "רשמי לי פתק להחזיר ספר"
+      - "תרשום לי הערה לקבוע תור"
+      - text: "תרשום פתק בצבע אדום לקנות פרחים"
+        params: { color: red, text: "לקנות פרחים" }
+      - "תרשום פתק מה שאמרתי"
+      - "תרשום הערה על הפגישה"
+    negatives:
+      - "תקרא לי את הפתקים"
+      - "כמה פתקים יש לי"
+      - text: "תמחק את הפתק"
+
+  - id: test.notes.count
+    kind: query
+    name: { he: "כמה פתקים" }
+    returns:
+      count: { type: integer }
+    run: { builtin: test.echo }
+    say: { he: "יש {result.count} פתקים", he.variants: ["מצאתי {result.count} פתקים"] }
+    sentences:
+      he:
+        - "כמה (פתקים|הערות) [יש] [לי]"
+    examples:
+      - "כמה פתקים יש לי"
+      - "כמה פתקים יש"
+      - "כמה הערות יש לי"
+    negatives:
+      - "תרשום פתק"
+      - "מה השעה"
+      - "כמה זה שתיים ועוד שתיים"

@@ -1,0 +1,225 @@
+import javax.inject.Inject
+
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.roborazzi)
+}
+
+/*
+ * Version (docs/dev/release.md §1, tools/release/version.py): versionName is VERSION plus the optional
+ * -PversionSuffix (alpha.N, beta.N or rc.N; a leading "-" is accepted), and
+ * versionCode = MAJOR×1,000,000 + MINOR×10,000 + PATCH×100 + (alpha N | beta 30+N | rc 60+N | final 99).
+ * A build without a suffix is the final release's build, so it gets …99: release.yml builds the final APK
+ * exactly that way and compares the APK's versionCode with version.py.
+ */
+val baseVersion = providers.fileContents(rootProject.layout.projectDirectory.file("VERSION")).asText.get().trim()
+val versionSuffix = providers.gradleProperty("versionSuffix").orNull
+    ?.trim()
+    ?.removePrefix("-")
+    ?.takeIf { it.isNotEmpty() }
+val fullVersion = if (versionSuffix == null) baseVersion else "$baseVersion-$versionSuffix"
+
+fun computeVersionCode(base: String, suffix: String?): Int {
+    val match = Regex("""(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)""").matchEntire(base)
+        ?: throw GradleException("VERSION must be MAJOR.MINOR.PATCH, found '$base'")
+    val (major, minor, patch) = match.destructured.toList().map { it.toInt() }
+    if (major > 2099 || minor > 99 || patch > 99) {
+        throw GradleException("VERSION '$base': MINOR and PATCH must be 0-99 and MAJOR at most 2099")
+    }
+    val build = if (suffix == null) {
+        99
+    } else {
+        val pre = Regex("""(alpha|beta|rc)\.([1-9]\d*)""").matchEntire(suffix)
+            ?: throw GradleException("versionSuffix '$suffix' must be alpha.N, beta.N or rc.N")
+        val (kind, number) = pre.destructured
+        val n = number.toInt()
+        val (offset, max) = when (kind) {
+            "alpha" -> 0 to 29
+            "beta" -> 30 to 29
+            else -> 60 to 38
+        }
+        if (n > max) throw GradleException("versionSuffix '$suffix': $kind.N must be 1-$max")
+        offset + n
+    }
+    return major * 1_000_000 + minor * 10_000 + patch * 100 + build
+}
+
+/*
+ * Release signing (docs/dev/release.md §4, tools/release/README.md): the release build type is signed when all four
+ * ozer.signing.* Gradle properties are set (release.yml passes them on the command line, with the configuration
+ * cache off). With none of them, assembleRelease builds an unsigned APK. Keys never live in the repository.
+ */
+val signingPropertyNames = listOf(
+    "ozer.signing.storeFile",
+    "ozer.signing.storePassword",
+    "ozer.signing.keyAlias",
+    "ozer.signing.keyPassword",
+)
+val signingProperties = signingPropertyNames.associateWith { name ->
+    providers.gradleProperty(name).orNull?.takeIf { it.isNotBlank() }
+}
+val releaseSigning: Map<String, String>? = when {
+    signingProperties.values.all { it == null } -> null
+
+    signingProperties.values.all { it != null } -> signingProperties.mapValues { it.value!! }
+
+    else -> throw GradleException(
+        "Release signing needs all of $signingPropertyNames; missing: " +
+            signingProperties.filterValues { it == null }.keys.joinToString(),
+    )
+}
+
+android {
+    namespace = "io.github.efrul.ozersheli"
+    // The Compose 1.13 / AndroidX libraries in the catalog need compileSdk 37.1 (their AAR metadata says so).
+    // targetSdk, and so runtime behavior, stays at 36.
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
+
+    defaultConfig {
+        applicationId = "io.github.efrul.ozersheli"
+        minSdk = 26
+        targetSdk = 36
+        versionName = fullVersion
+        versionCode = computeVersionCode(baseVersion, versionSuffix)
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (releaseSigning != null) {
+            create("release") {
+                storeFile = rootProject.file(releaseSigning.getValue("ozer.signing.storeFile"))
+                storePassword = releaseSigning.getValue("ozer.signing.storePassword")
+                keyAlias = releaseSigning.getValue("ozer.signing.keyAlias")
+                keyPassword = releaseSigning.getValue("ozer.signing.keyPassword")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            // Unsigned without the ozer.signing.* properties; release.yml signs such a pre-release with a test key.
+            signingConfig = if (releaseSigning != null) signingConfigs.getByName("release") else null
+            isMinifyEnabled = false
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    buildFeatures {
+        compose = true
+    }
+    androidResources {
+        // Hebrew is the only UI language (default locale, ADR-0011).
+        localeFilters += listOf("iw", "he")
+    }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                it.maxHeapSize = "2g"
+                it.systemProperty("user.timezone", "Asia/Jerusalem")
+                it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+                it.jvmArgs("-Duser.timezone=Asia/Jerusalem", "-Dfile.encoding=UTF-8")
+            }
+        }
+    }
+    lint {
+        // Lint runs in CI through `check`; keep the build green on warnings, fail on errors.
+        abortOnError = true
+        checkDependencies = false
+    }
+}
+
+/*
+ * Reference images are committed under src/test/screenshots/ (re-record with recordRoborazziDebug). What a run
+ * produces stays under build/ (Roborazzi's defaults): comparison images in outputs/roborazzi, the report in
+ * reports/roborazzi and the results in test-results/roborazzi, which ci.yml uploads.
+ */
+roborazzi {
+    outputDir.set(file("src/test/screenshots"))
+}
+
+/*
+ * Bundled skill packs and the Hebrew lexicon as APK assets (docs/architecture.md §5):
+ *   skills/<id>/pack.yaml, skills/categories.yaml → assets/packs/…
+ *   nlu-data/he/…                                → assets/nlu/he/…
+ * Missing source folders are fine (they produce nothing), so the app builds before the packs exist.
+ */
+abstract class CopyOzerAssetsTask : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val skillsDir: DirectoryProperty
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val lexiconDir: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @get:Inject
+    abstract val fs: FileSystemOperations
+
+    @TaskAction
+    fun copy() {
+        fs.sync {
+            from(skillsDir) {
+                include("categories.yaml", "*/pack.yaml")
+                into("packs")
+            }
+            from(lexiconDir) {
+                include("**/*.yaml", "**/*.json")
+                into("nlu/he")
+            }
+            into(outputDir)
+        }
+    }
+}
+
+val copyOzerAssets = tasks.register<CopyOzerAssetsTask>("copyOzerAssets") {
+    skillsDir.set(rootProject.layout.projectDirectory.dir("skills"))
+    lexiconDir.set(rootProject.layout.projectDirectory.dir("nlu-data/he"))
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(copyOzerAssets, CopyOzerAssetsTask::outputDir)
+    }
+}
+
+dependencies {
+    implementation(project(":core:builtins")) // pure builtins; brings core:engine, core:skills and core:nlu
+    implementation(project(":android:designsystem"))
+    implementation(project(":android:data"))
+    implementation(project(":android:widgets"))
+
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.service)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kaml) // reads a pack.yaml for the import review; core:skills uses the same version
+    implementation(libs.androidx.work.runtime.ktx) // the updater's daily check (docs/platform/updates.md §4)
+    debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+
+    testImplementation(libs.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.test.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.junit.rule)
+    testImplementation(libs.androidx.glance.appwidget)
+}

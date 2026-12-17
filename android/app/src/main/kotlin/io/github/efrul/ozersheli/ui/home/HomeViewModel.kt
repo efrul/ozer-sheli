@@ -1,0 +1,96 @@
+package io.github.efrul.ozersheli.ui.home
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
+import io.github.efrul.ozersheli.data.suggest.SuggestionFeed
+import io.github.efrul.ozersheli.platform.HebrewDates
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.LocalDateTime
+
+class HomeViewModel(private val graph: AppGraph) : ViewModel() {
+    private val device = MutableStateFlow(DeviceSnapshot())
+    private val refreshes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** Minute ticks, so the greeting and "הבא בתור" stay current. */
+    private val clock = flow {
+        while (true) {
+            emit(LocalDateTime.now(graph.clock))
+            delay(MINUTE_MS - System.currentTimeMillis() % MINUTE_MS)
+        }
+    }
+
+    /** Ranked again every minute, on every change, and on resume (the charger or headphones may have changed). */
+    private val suggested = graph.suggestions
+        .observe(ticks = merge(SuggestionFeed.minuteTicks(graph.clock), refreshes))
+        .catch { emit(emptyList()) }
+
+    /** The minute, with the city for zmanim, so the Hebrew line follows both. */
+    private val moment = combine(clock, graph.settings.zmanimCity) { now, city -> now to city }
+
+    private val dashboard = combine(
+        moment,
+        graph.reminders.pending,
+        graph.lists.summaries,
+        graph.notes.notes,
+        device,
+    ) { (now, city), reminders, lists, notes, snapshot ->
+        HomeUiState.build(
+            now = now,
+            zone = graph.clock.zone,
+            tomorrowWord = graph.context.getString(R.string.time_tomorrow),
+            reminders = reminders,
+            lists = lists,
+            notes = notes,
+            device = snapshot,
+            hebrewDate = HebrewDates.hebrewHeader(graph.hebrewDay(now, city)),
+        )
+    }
+
+    val state: StateFlow<HomeUiState> = combine(dashboard, suggested) { home, ranked ->
+        home.copy(suggested = ranked.take(HomeUiState.SUGGESTED_LIMIT))
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+
+    /** Battery, storage, next alarm and the assistant role change outside the app: read them on resume. */
+    fun refreshDevice() {
+        val info = graph.deviceInfo
+        device.value = DeviceSnapshot(
+            battery = runCatching { info.battery() }.getOrNull(),
+            storageUsedPercent = runCatching { info.storage().usedPercent }.getOrNull(),
+            nextAlarm = info.nextAlarm()?.let {
+                HebrewDates.time(LocalDateTime.ofInstant(Instant.ofEpochMilli(it), graph.clock.zone).toLocalTime())
+            },
+            isDefaultAssistant = graph.capabilities.isDefaultAssistant(),
+        )
+        refreshes.tryEmit(Unit)
+    }
+
+    /** Pins a suggested action to the front, or unpins it ("למה זה מוצע?" → הצמדה). */
+    fun togglePin(suggestion: RankedSuggestion) {
+        viewModelScope.launch { graph.settings.setSuggestionPinned(suggestion.id, !suggestion.pinned) }
+    }
+
+    fun completeReminder(id: Long) {
+        viewModelScope.launch {
+            val updated = graph.reminders.complete(id) ?: return@launch
+            if (updated.done) graph.reminderScheduler.cancel(id) else graph.reminderScheduler.schedule(updated)
+        }
+    }
+
+    private companion object {
+        const val MINUTE_MS = 60_000L
+    }
+}

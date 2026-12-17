@@ -1,0 +1,160 @@
+format: ozer-pack/1
+id: core.lists
+version: 0.1.0
+engine: ">=0.1.0"
+name: { he: "רשימות", en: "Lists" }
+description: { he: "רשימות קניות ומטלות: הוספה, הסרה והקראה." }
+category: productivity/lists
+tags: [lists, shopping]
+author: ozer-sheli
+homepage: https://github.com/efrul/ozer-sheli
+permissions: []
+
+lexicon:
+  he:
+    rules:
+      list_word: "(רשימת|רשימה של|הרשימה של)"
+
+tools:
+  - id: lists.add
+    kind: action
+    name: { he: "הוספה לרשימה" }
+    description: { he: "מוסיף פריט אחד או כמה פריטים לרשימה (ברירת מחדל: קניות)." }
+    tags: [shopping, hands-free]
+    params:
+      item: { type: text, required: true, ask: { he: "מה להוסיף?" } }
+      list: { type: list, required: false, default: "קניות" }
+    run:
+      builtin: lists.add
+      args: { list: "{list}", items: "{item}" }
+    confirm: never
+    say:
+      he: "הוספתי לרשימת {list}: {item}"
+      he.fail: "לא הצלחתי להוסיף לרשימה."
+    sentences:
+      he:
+        - "~add [את] {item} ל <list_word> {list}"
+        - "~add [את] {item} ל{list}"
+        - "~add [את] {item} (לרשימה|לרשימת הקניות|לקניות)"
+        - "~add (לרשימה|לרשימת הקניות|לקניות) [את] {item}"
+        - "~add ל <list_word> {list} [את] {item}"
+        - "~write [את] {item} ב <list_word> {list}"
+        - "~put [את] {item} ב <list_word> {list}"
+        - "{item} ל <list_word> {list}"
+        - "צריך לקנות {item}"
+        - "(~write|~put) ב <list_word> {list} [את] {item}"
+    examples:
+      - text: "תוסיף חלב לרשימת קניות"
+        params: { item: "חלב", list: "קניות" }
+      - text: "תוסיפי חלב וביצים לרשימת הקניות"
+        params: { item: "חלב וביצים" }
+      - text: "תוסיף לתקן את הברז לרשימת המטלות"
+        params: { item: "לתקן את הברז" }
+      - "תכניס לחם לרשימה"
+      - "תרשום עגבניות ברשימת הקניות"
+      - "שים שמן זית ברשימה של הקניות"
+      - "תוסיפו נייר טואלט לקניות"
+      - "קוטג׳ לרשימת קניות"
+      - "צריך לקנות סבון כלים"
+      - "תוסיף בבקשה קפה ותה לרשימת הקניות"
+      - "הוסף מברשת שיניים לרשימת סופר"
+      - text: "תרשום ברשימת הסופר עגבניות"
+        params: { item: "עגבניות", list: "הסופר" }
+      - text: "תוסיף לרשימה לחם"
+        params: { item: "לחם" }
+      - text: "תוסיפי לרשימה חלב ולחם"
+        params: { item: "חלב ולחם" }
+      - text: "תוסיפו לקניות שקיות זבל"
+        params: { item: "שקיות זבל" }
+    negatives:
+      - "מה ברשימת הקניות"
+      - "תמחק חלב מהרשימה"
+      - "תרשום פתק לבדוק את הביטוח"
+      - "תזכיר לי לקנות חלב מחר"
+
+  - id: lists.remove
+    kind: action
+    name: { he: "הסרה מרשימה" }
+    description: { he: "מוחק פריט מרשימה, או מסמן אותו כבוצע." }
+    params:
+      item: { type: text, required: true, ask: { he: "מה להוריד מהרשימה?" } }
+      list: { type: list, required: false, default: "קניות" }
+    run:
+      builtin: lists.remove
+      args: { list: "{list}", item: "{item}" }
+    confirm: never
+    say:
+      he: "הורדתי מהרשימה: {item}"
+      he.fail: "לא מצאתי את {item} ברשימה."
+    sentences:
+      he:
+        - "~remove [את] {item} מ <list_word> {list}"
+        - "~remove [את] {item} מ{list}"
+        - "~remove [את] {item} מהרשימה"
+        - "~delete [את] {item} מ <list_word> {list}"
+        - "~delete [את] {item} מהרשימה"
+        - "~mark [את] {item} (כבוצע|כנקנה|שנקנה)"
+        - "(קניתי|קנינו|כבר קניתי) [את] {item}"
+        - "(קניתי|קנינו) כבר [את] {item}"
+        - "(סמן|סמני|סמנו|תסמן|תסמני|תסמנו) וי (על|ליד) {item} [ב <list_word> {list}]"
+    examples:
+      - text: "תמחק חלב מהרשימה"
+        params: { item: "חלב" }
+      - "תוריד את הלחם מרשימת הקניות"
+      - text: "תמחקי ביצים מהרשימה"
+        params: { item: "ביצים" }
+      - "תסמן את הקפה כנקנה"
+      - "קניתי כבר את העגבניות"
+      - "הורד שמן מרשימת קניות"
+      - "תוציא את הסבון מהרשימה"
+      - "מחק את הגבינה מהרשימה של הקניות"
+      - "קנינו את החלב"
+      - "תורידו את הלחם מהרשימה"
+      - text: "תסמן וי על החלב"
+        params: { item: "החלב" }
+    negatives:
+      - "תוסיף חלב לרשימה"
+      - "מה ברשימה"
+      - "תמחק את התזכורת"
+
+  - id: lists.show
+    kind: query
+    name: { he: "הקראת רשימה" }
+    description: { he: "מציג או מקריא את הפריטים ברשימה." }
+    params:
+      list: { type: list, required: false, default: "קניות" }
+    run:
+      builtin: lists.show
+      args: { list: "{list}" }
+    say:
+      he: "{result.summary|default:הרשימה ריקה.}"
+    sentences:
+      he:
+        - "(מה|מה יש|מה כתוב|יש משהו) ב <list_word> {list}"
+        - "(מה|מה יש|מה כתוב) ב{list}"
+        - "(מה|מה יש|מה כתוב|יש משהו) ברשימה"
+        - "~show [לי] [את] <list_word> {list}"
+        - "~read [לי] [את] <list_word> {list}"
+        - "~show [לי] [את] הרשימה"
+        - "~read [לי] [את] הרשימה"
+        - "מה (צריך|עוד צריך|נשאר) לקנות"
+        - "<list_word> {list}"
+    examples:
+      - text: "מה ברשימת הקניות"
+        params: { list: "הקניות" }
+      - "מה יש ברשימה"
+      - "תקרא לי את רשימת הקניות"
+      - "תראה לי את הרשימה של המטלות"
+      - "מה צריך לקנות"
+      - text: "מה כתוב ברשימת הסופר"
+        params: { list: "הסופר" }
+      - "תקריאי לי את הרשימה"
+      - "מה עוד צריך לקנות"
+      - "תראו לי את רשימת הקניות"
+      - "מה נשאר לקנות"
+      - text: "יש משהו ברשימה של הבית?"
+        params: { list: "הבית" }
+    negatives:
+      - "תוסיף חלב לרשימה"
+      - "מה התזכורות שלי"
+      - "מה רשמתי על המזגן"

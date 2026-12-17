@@ -1,0 +1,55 @@
+package io.github.efrul.ozersheli.widgets
+
+import android.content.Context
+import io.github.efrul.ozersheli.data.prefs.SettingsRepository
+import io.github.efrul.ozersheli.data.repo.ListsRepository
+import io.github.efrul.ozersheli.data.repo.NotesRepository
+import io.github.efrul.ozersheli.data.repo.RemindersRepository
+import io.github.efrul.ozersheli.data.suggest.SuggestionFeed
+import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDateTime
+
+/**
+ * What the widgets need from the app. The app's dependency graph implements it, and the `Application` implements
+ * [WidgetDependenciesProvider], so this module never depends on `:android:app`.
+ */
+interface WidgetDependencies {
+    val lists: ListsRepository
+
+    /** The app's settings; widgets in the "app style" read the appearance from here. */
+    val settings: SettingsRepository
+
+    val notes: NotesRepository
+
+    val reminders: RemindersRepository
+
+    /** The suggested actions, ranked as on the dashboard and in the assistant window. */
+    val suggestions: SuggestionFeed
+
+    /** "Now" for the widgets: the app's clock, so tests can fix it. */
+    val clock: Clock
+
+    /**
+     * The day of [now] as the Hebrew date widget shows it, with the candle lighting and zmanim still ahead, at [city]
+     * (the id chosen in settings, `SettingsRepository.zmanimCity`; null for the default).
+     */
+    fun hebrewDay(now: LocalDateTime, city: String?): HebrewDayInfo
+
+    /** The next alarm of the clock app, or null when none is set (AlarmManager, no permission needed). */
+    fun nextAlarm(): Instant?
+
+    /**
+     * Marks a reminder done from a widget, as the reminders screen does: a repeating reminder moves to its next time
+     * and is armed again, any other one is disarmed, and its notification is cleared.
+     */
+    suspend fun completeReminder(id: Long)
+}
+
+interface WidgetDependenciesProvider {
+    val widgetDependencies: WidgetDependencies
+}
+
+internal fun Context.widgetDependencies(): WidgetDependencies =
+    (applicationContext as WidgetDependenciesProvider).widgetDependencies

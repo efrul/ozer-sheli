@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Outline-style widget background. White, so the widget tints it with its style's color. The transparent fill is
+  needed: a shape without one is filled when a color filter (the tint) is set.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@android:color/transparent" />
+    <stroke
+        android:width="2dp"
+        android:color="#FFFFFFFF" />
+    <corners android:radius="@dimen/widget_radius" />
+</shape>

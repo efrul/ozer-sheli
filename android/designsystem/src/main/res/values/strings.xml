@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hebrew is the default (and only) UI language. Copy rules: docs/design/README.md §8. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="iw">
+    <string name="ds_preset_dynamic">דינמי</string>
+    <string name="ds_preset_expressive">אקספרסיבי</string>
+    <string name="ds_preset_calm">רגוע</string>
+    <string name="ds_preset_classic">קלאסי</string>
+    <string name="ds_preset_high_contrast">ניגודיות גבוהה</string>
+    <string name="ds_preset_oled">לילה (OLED)</string>
+
+    <string name="ds_shape_rounded">מעוגל</string>
+    <string name="ds_shape_expressive">אקספרסיבי</string>
+    <string name="ds_shape_soft">רך</string>
+    <string name="ds_shape_sharp">חד</string>
+
+    <string name="ds_command_placeholder">מה לעשות?</string>
+    <string name="ds_command_listening">האזנה…</string>
+    <string name="ds_command_thinking">רגע…</string>
+    <string name="ds_command_plus">יצירה מהירה</string>
+    <string name="ds_command_mic">דיבור</string>
+    <string name="ds_command_stop">עצירת ההאזנה</string>
+    <string name="ds_command_send">שליחה</string>
+    <string name="ds_command_field">הקלדת בקשה</string>
+    <string name="ds_section_all">הכל</string>
+    <string name="ds_thinking">עיבוד הבקשה</string>
+    <string name="ds_listening_indicator">מחוון עוצמת קול</string>
+    <string name="ds_why_suggested">למה זה מוצע?</string>
+</resources>

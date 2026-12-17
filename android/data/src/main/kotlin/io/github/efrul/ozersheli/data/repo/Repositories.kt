@@ -1,0 +1,354 @@
+package io.github.efrul.ozersheli.data.repo
+
+import androidx.room.withTransaction
+import io.github.efrul.ozersheli.data.db.HistoryDao
+import io.github.efrul.ozersheli.data.db.ListDao
+import io.github.efrul.ozersheli.data.db.NoteDao
+import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.data.db.ReminderDao
+import io.github.efrul.ozersheli.data.model.HistoryEntry
+import io.github.efrul.ozersheli.data.model.ListItem
+import io.github.efrul.ozersheli.data.model.ListSummary
+import io.github.efrul.ozersheli.data.model.Note
+import io.github.efrul.ozersheli.data.model.Reminder
+import io.github.efrul.ozersheli.data.model.ReminderRepeat
+import io.github.efrul.ozersheli.data.model.TaskList
+import io.github.efrul.ozersheli.data.model.TaskListWithItems
+import kotlinx.coroutines.flow.Flow
+import java.time.Clock
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZonedDateTime
+
+class NotesRepository(private val dao: NoteDao, private val clock: Clock) {
+    val notes: Flow<List<Note>> = dao.observeAll()
+
+    fun observe(id: Long): Flow<Note?> = dao.observe(id)
+
+    suspend fun get(id: Long): Note? = dao.get(id)
+
+    suspend fun create(title: String, body: String, color: String? = null, pinned: Boolean = false): Note {
+        val now = clock.millis()
+        val note = Note(
+            title = title.trim(),
+            body = body.trim(),
+            color = color,
+            pinned = pinned,
+            createdAt = now,
+            updatedAt = now,
+        )
+        return note.copy(id = dao.insert(note))
+    }
+
+    suspend fun update(note: Note): Note {
+        val updated = note.copy(updatedAt = clock.millis())
+        dao.update(updated)
+        return updated
+    }
+
+    /** Appends a line to the note body; returns the updated note, or null if it does not exist. */
+    suspend fun append(id: Long, text: String): Note? {
+        val note = dao.get(id) ?: return null
+        val body = if (note.body.isBlank()) text.trim() else note.body.trimEnd() + "\n" + text.trim()
+        return update(note.copy(body = body))
+    }
+
+    suspend fun delete(id: Long) = dao.delete(id)
+
+    /** Puts a deleted note back with its id (undo). */
+    suspend fun restore(note: Note) {
+        if (dao.get(note.id) == null) dao.insert(note) else dao.update(note)
+    }
+
+    suspend fun search(query: String): List<Note> {
+        val q = query.trim()
+        if (q.isEmpty()) return dao.all()
+        val direct = dao.search(q)
+        if (direct.isNotEmpty()) return direct
+        val key = HebrewText.normalize(q)
+        return dao.all().filter { HebrewText.normalize(it.title + " " + it.body).contains(key) }
+    }
+
+    /** The note whose title best matches [query] ("הפתק של המתכון" → "מתכון"). */
+    suspend fun findByTitle(query: String): Note? {
+        val key = HebrewText.stripArticle(HebrewText.normalize(query).removePrefix("פתק ").removePrefix("הפתק "))
+        if (key.isEmpty()) return null
+        val all = dao.all()
+        return all.firstOrNull { HebrewText.stripArticle(HebrewText.normalize(it.title)) == key }
+            ?: all.firstOrNull { HebrewText.normalize(it.title).contains(key) }
+            ?: all.firstOrNull { HebrewText.normalize(it.body).contains(key) }
+    }
+}
+
+class RemindersRepository(private val dao: ReminderDao, private val clock: Clock) {
+    /** Pending reminders, soonest first. */
+    val pending: Flow<List<Reminder>> = dao.observePending()
+    val done: Flow<List<Reminder>> = dao.observeDone()
+
+    suspend fun get(id: Long): Reminder? = dao.get(id)
+
+    suspend fun pendingNow(): List<Reminder> = dao.pending()
+
+    suspend fun between(from: Instant, to: Instant): List<Reminder> =
+        dao.pendingBetween(from.toEpochMilli(), to.toEpochMilli())
+
+    /**
+     * Adds a reminder due at [at]. A monthly one repeats on [dayOfMonth], or on the day of [at] when that is null;
+     * [at] is its first time either way.
+     */
+    suspend fun create(
+        text: String,
+        at: Instant,
+        repeat: ReminderRepeat = ReminderRepeat.NONE,
+        dayOfMonth: Int? = null,
+    ): Reminder {
+        val reminder = Reminder(
+            text = text.trim(),
+            triggerAt = at.toEpochMilli(),
+            repeat = repeat,
+            createdAt = clock.millis(),
+            dayOfMonth = if (repeat == ReminderRepeat.MONTHLY) dayOfMonth ?: localDate(at).dayOfMonth else null,
+        )
+        return reminder.copy(id = dao.insert(reminder))
+    }
+
+    suspend fun update(reminder: Reminder) = dao.update(reminder)
+
+    /**
+     * Sets a reminder's text, time and repeat, as the editor does, and makes it pending again. A monthly reminder then
+     * repeats on the day of [at], unless [at] is on the date it was already due, which keeps its day: the editor shows
+     * "ב-31" as February 28th, and saving another change must not make it the 28th. Returns null if [id] does not
+     * exist.
+     */
+    suspend fun edit(id: Long, text: String, at: Instant, repeat: ReminderRepeat): Reminder? {
+        val current = dao.get(id) ?: return null
+        val sameDate = localDate(at) == localDate(Instant.ofEpochMilli(current.triggerAt))
+        val day = when {
+            repeat != ReminderRepeat.MONTHLY -> null
+            sameDate && current.repeat == ReminderRepeat.MONTHLY -> current.dayOfMonth
+            else -> localDate(at).dayOfMonth
+        }
+        val updated = current.copy(
+            text = text.trim(),
+            triggerAt = at.toEpochMilli(),
+            repeat = repeat,
+            done = false,
+            doneAt = null,
+            dayOfMonth = day,
+        )
+        dao.update(updated)
+        return updated
+    }
+
+    /**
+     * Marks a reminder done. A repeating reminder moves to its next occurrence instead.
+     * Returns the stored reminder (still pending when it repeats), or null if it does not exist.
+     */
+    suspend fun complete(id: Long): Reminder? {
+        val reminder = dao.get(id) ?: return null
+        val updated = if (reminder.repeat == ReminderRepeat.NONE) {
+            reminder.copy(done = true, doneAt = clock.millis())
+        } else {
+            reminder.copy(triggerAt = nextOccurrence(reminder, clock.instant()).toEpochMilli())
+        }
+        dao.update(updated)
+        return updated
+    }
+
+    suspend fun reopen(id: Long): Reminder? {
+        val reminder = dao.get(id) ?: return null
+        val updated = reminder.copy(done = false, doneAt = null)
+        dao.update(updated)
+        return updated
+    }
+
+    /**
+     * Reminds about [id] again at [at] (snooze, "tomorrow"). A one-time reminder moves to [at]. A repeating one gets a
+     * one-time copy at [at] and keeps its own times, so snoozing a daily 08:00 reminder does not make it 08:10 from
+     * then on; if the repeating one is due by [at], that time is skipped, since the copy stands for it.
+     *
+     * Returns the reminders that changed, the one due at [at] first, so the caller can arm their alarms; empty if [id]
+     * does not exist.
+     */
+    suspend fun remindAgain(id: Long, at: Instant): List<Reminder> {
+        val reminder = dao.get(id) ?: return emptyList()
+        if (reminder.repeat == ReminderRepeat.NONE) {
+            val moved = reminder.copy(triggerAt = at.toEpochMilli(), done = false, doneAt = null)
+            dao.update(moved)
+            return listOf(moved)
+        }
+        val copy = Reminder(text = reminder.text, triggerAt = at.toEpochMilli(), createdAt = clock.millis())
+        val changed = mutableListOf(copy.copy(id = dao.insert(copy)))
+        if (reminder.triggerAt <= at.toEpochMilli()) {
+            val series = reminder.copy(triggerAt = nextOccurrence(reminder, at).toEpochMilli())
+            dao.update(series)
+            changed += series
+        }
+        return changed
+    }
+
+    /** [remindAgain] in [minutes] from now. */
+    suspend fun snooze(id: Long, minutes: Long): List<Reminder> =
+        remindAgain(id, clock.instant().plusSeconds(minutes * 60))
+
+    suspend fun delete(id: Long) = dao.delete(id)
+
+    suspend fun restore(reminder: Reminder) {
+        if (dao.get(reminder.id) == null) dao.insert(reminder) else dao.update(reminder)
+    }
+
+    /** The first occurrence of a repeating [reminder] strictly after [after]. */
+    fun nextOccurrence(reminder: Reminder, after: Instant): Instant {
+        var t = ZonedDateTime.ofInstant(Instant.ofEpochMilli(reminder.triggerAt), clock.zone)
+        val limit = ZonedDateTime.ofInstant(after, clock.zone)
+        do {
+            t = when (reminder.repeat) {
+                ReminderRepeat.NONE -> return Instant.ofEpochMilli(reminder.triggerAt)
+
+                ReminderRepeat.DAILY -> t.plusDays(1)
+
+                ReminderRepeat.WEEKLY -> t.plusWeeks(1)
+
+                ReminderRepeat.MONTHLY -> {
+                    // On its day, or the month's last day when the month is shorter: 31 → Feb 28 → Mar 31.
+                    val month = YearMonth.from(t).plusMonths(1)
+                    t.with(month.atDay(minOf(reminder.dayOfMonth ?: t.dayOfMonth, month.lengthOfMonth())))
+                }
+
+                ReminderRepeat.WEEKDAYS -> {
+                    var n = t.plusDays(1)
+                    // Israeli work week: Sunday to Thursday.
+                    while (n.dayOfWeek == DayOfWeek.FRIDAY || n.dayOfWeek == DayOfWeek.SATURDAY) n = n.plusDays(1)
+                    n
+                }
+            }
+        } while (!t.isAfter(limit))
+        return t.toInstant()
+    }
+
+    private fun localDate(at: Instant): LocalDate = at.atZone(clock.zone).toLocalDate()
+}
+
+class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {
+    private val dao: ListDao = db.lists()
+
+    val summaries: Flow<List<ListSummary>> = dao.observeSummaries()
+
+    /** Emits on every change to list items; used to refresh widgets. */
+    val itemChanges: Flow<Long> = dao.observeItemsDigest()
+
+    fun observe(id: Long): Flow<TaskListWithItems?> = dao.observeWithItems(id)
+
+    suspend fun get(id: Long): TaskListWithItems? = dao.getWithItems(id)
+
+    suspend fun allLists(): List<TaskList> = dao.allLists()
+
+    suspend fun createList(name: String, icon: String? = null): TaskList {
+        val list = TaskList(
+            name = name.trim(),
+            icon = icon,
+            position = dao.maxListPosition() + 1,
+            createdAt = clock.millis(),
+        )
+        return list.copy(id = dao.insertList(list))
+    }
+
+    suspend fun renameList(id: Long, name: String) {
+        val list = dao.getList(id) ?: return
+        dao.updateList(list.copy(name = name.trim()))
+    }
+
+    suspend fun setPinned(id: Long, pinned: Boolean) {
+        val list = dao.getList(id) ?: return
+        dao.updateList(list.copy(pinned = pinned))
+    }
+
+    suspend fun deleteList(id: Long) = dao.deleteList(id)
+
+    /**
+     * Finds a list by a spoken name: "רשימת הקניות", "הקניות" and "קניות" all find "קניות".
+     * Returns null when nothing matches.
+     */
+    suspend fun findList(name: String): TaskList? {
+        val key = HebrewText.listKey(name)
+        if (key.isEmpty()) return null
+        val lists = dao.allLists()
+        return lists.firstOrNull { HebrewText.listKey(it.name) == key }
+            ?: lists.firstOrNull {
+                HebrewText.listKey(it.name).startsWith(key) ||
+                    key.startsWith(HebrewText.listKey(it.name))
+            }
+    }
+
+    suspend fun findOrCreate(name: String): Pair<TaskList, Boolean> {
+        findList(name)?.let { return it to false }
+        val clean = HebrewText.listDisplayName(name)
+        return createList(clean) to true
+    }
+
+    /** Adds items at the end of the list, skipping blank ones; returns what was added. */
+    suspend fun addItems(listId: Long, texts: List<String>): List<ListItem> = db.withTransaction {
+        val start = dao.maxPosition(listId) + 1
+        val now = clock.millis()
+        val items = texts.map { it.trim() }.filter { it.isNotEmpty() }.mapIndexed { i, text ->
+            ListItem(listId = listId, text = text, position = start + i, createdAt = now)
+        }
+        val ids = dao.insertItems(items)
+        items.zip(ids) { item, id -> item.copy(id = id) }
+    }
+
+    suspend fun setDone(itemId: Long, done: Boolean) = dao.setDone(itemId, done)
+
+    suspend fun toggle(itemId: Long): ListItem? {
+        val item = dao.getItem(itemId) ?: return null
+        dao.setDone(itemId, !item.done)
+        return item.copy(done = !item.done)
+    }
+
+    suspend fun updateItem(item: ListItem) = dao.updateItem(item)
+
+    suspend fun removeItems(items: List<ListItem>) = dao.deleteItems(items)
+
+    /** Items of [listId] whose text matches [text] (exact first, then contains). */
+    suspend fun findItems(listId: Long, text: String): List<ListItem> {
+        val key = HebrewText.normalize(text)
+        val items = dao.items(listId)
+        val exact = items.filter { HebrewText.normalize(it.text) == key }
+        return exact.ifEmpty { items.filter { HebrewText.normalize(it.text).contains(key) } }
+    }
+
+    suspend fun clearDone(listId: Long): List<ListItem> = db.withTransaction {
+        val done = dao.items(listId).filter { it.done }
+        dao.clearDone(listId)
+        done
+    }
+
+    suspend fun restoreItems(items: List<ListItem>) {
+        if (items.isNotEmpty()) dao.insertItems(items)
+    }
+}
+
+class HistoryRepository(private val dao: HistoryDao, private val clock: Clock) {
+    fun recent(limit: Int = 50): Flow<List<HistoryEntry>> = dao.observeRecent(limit)
+
+    suspend fun last(): HistoryEntry? = dao.last()
+
+    suspend fun record(text: String, source: String, outcome: String, toolId: String? = null, say: String? = null) {
+        dao.insert(
+            HistoryEntry(
+                text = text,
+                source = source,
+                outcome = outcome,
+                toolId = toolId,
+                say = say,
+                createdAt = clock.millis(),
+            ),
+        )
+    }
+
+    suspend fun deleteOlderThan(days: Long): Int = dao.deleteOlderThan(clock.millis() - days * 86_400_000)
+
+    suspend fun clear() = dao.clear()
+}

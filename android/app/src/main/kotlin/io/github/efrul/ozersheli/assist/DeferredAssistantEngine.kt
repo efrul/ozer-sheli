@@ -1,0 +1,62 @@
+package io.github.efrul.ozersheli.assist
+
+import io.github.efrul.ozersheli.engine.AssistantEngine
+import io.github.efrul.ozersheli.engine.Request
+import io.github.efrul.ozersheli.engine.Response
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import java.util.concurrent.atomic.AtomicReference
+
+/**
+ * The engine the app hands out right away, while the real one is built in the background: reading the packs and
+ * compiling their templates takes too long for the main thread, where the assistant window and the screens are
+ * created. A request that comes before the engine is ready waits for it.
+ *
+ * [reload] builds a new engine after packs are installed or removed; requests use it once it is ready, and the
+ * dialog state of the old one (a pending question, the undo stack) is dropped with it.
+ */
+class DeferredAssistantEngine(
+    private val scope: CoroutineScope,
+    private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val create: () -> AssistantEngine,
+) : AssistantEngine {
+    private val current = AtomicReference(build())
+
+    /** Starts building now, so the first request does not wait. */
+    fun warmUp() {
+        current.get().start()
+    }
+
+    /** Builds a new engine with the packs as they are now. */
+    fun reload() {
+        val next = build()
+        current.set(next)
+        next.start()
+    }
+
+    override suspend fun handle(request: Request): Response = engine().handle(request)
+
+    override suspend fun confirm(token: String): Response = engine().confirm(token)
+
+    override suspend fun undo(): Response = engine().undo()
+
+    private suspend fun engine(): AssistantEngine {
+        val deferred = current.get()
+        return try {
+            deferred.await()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // The build failed: try once more for this request, so one bad moment is not permanent.
+            current.compareAndSet(deferred, build())
+            current.get().await()
+        }
+    }
+
+    private fun build(): Deferred<AssistantEngine> = scope.async(dispatcher, start = CoroutineStart.LAZY) { create() }
+}

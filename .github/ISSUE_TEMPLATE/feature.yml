@@ -1,0 +1,31 @@
+name: בקשת יכולת
+description: רעיון לשיפור או ליכולת חדשה באפליקציה (feature request)
+title: "בקשה: "
+labels: ["type:feat"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        פקודה חדשה שהעוזר יבצע (למשל לפתוח אפליקציה או לכוון משהו) מתאימה יותר לטופס "בקשת כישור".
+
+  - type: textarea
+    id: need
+    attributes:
+      label: מה חסר?
+      description: הבעיה או הצורך, ובאיזה מצב הם עולים.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: מה היה עוזר?
+      description: איך זה יכול לעבוד. אפשר לצרף סקיצה או צילום מסך.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: חלופות
+      description: דרכים אחרות לפתור את זה, או איך מסתדרים היום.

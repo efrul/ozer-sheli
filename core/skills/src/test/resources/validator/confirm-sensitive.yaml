@@ -1,0 +1,22 @@
+# expect: warning:confirm-sensitive
+format: ozer-pack/1
+id: test.v
+version: 1.0.0
+engine: ">=0.1.0"
+name: { he: "בדיקה" }
+category: tools
+permissions: [android.permission.SEND_SMS]
+tools:
+  - id: test.v.say
+    name: { he: "אמירה" }
+    params: { text: { type: text, required: true } }
+    run: { builtin: test.echo }
+    sentences: { he: ["תגיד {text}"] }
+    examples: ["תגיד שלום", "תגיד מה נשמע", "תגיד בוקר טוב"]
+  - id: test.v.other
+    name: { he: "כלי" }
+    params: { text: { type: text, required: true } }
+    run: { builtin: sms.send }
+    sentences: { he: ["תאמר {text}"] }
+    examples: ["תאמר שלום", "תאמר מה נשמע", "תאמר בוקר טוב"]
+    confirm: ambiguous

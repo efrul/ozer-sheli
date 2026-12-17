@@ -1,0 +1,226 @@
+package io.github.efrul.ozersheli.executors
+
+import android.app.Application
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.data.model.Reminder
+import io.github.efrul.ozersheli.data.model.ReminderRepeat
+import io.github.efrul.ozersheli.data.repo.ListsRepository
+import io.github.efrul.ozersheli.data.repo.NotesRepository
+import io.github.efrul.ozersheli.data.repo.RemindersRepository
+import io.github.efrul.ozersheli.engine.BuiltinContext
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [36], application = Application::class)
+class BuiltinsTest {
+    private val zone = ZoneId.of("Asia/Jerusalem")
+
+    // Wednesday 2026-12-16 12:00 in Israel.
+    private val clock = Clock.fixed(Instant.parse("2026-12-16T10:00:00Z"), zone)
+    private val now = LocalDateTime.now(clock)
+    private lateinit var db: OzerDatabase
+
+    private class FakeAlarms : ReminderAlarms {
+        val scheduled = mutableListOf<Reminder>()
+        val cancelled = mutableListOf<Long>()
+
+        override fun schedule(reminder: Reminder) {
+            scheduled += reminder
+        }
+
+        override fun cancel(id: Long) {
+            cancelled += id
+        }
+    }
+
+    @Before
+    fun setUp() {
+        db = OzerDatabase.inMemory(ApplicationProvider.getApplicationContext())
+    }
+
+    @After
+    fun tearDown() {
+        db.close()
+    }
+
+    @Test
+    fun `notes create saves the text and undo deletes it`() = runTest {
+        val notes = NotesRepository(db.notes(), clock)
+        val result = NotesCreate(notes).invoke(mapOf("text" to "לקנות פרחים לשבת"), BuiltinContext(now))
+        assertTrue(result.ok)
+        assertEquals("לקנות פרחים לשבת", notes.notes.first().single().body)
+        result.undo!!.invoke()
+        assertTrue(notes.notes.first().isEmpty())
+
+        assertFalse(NotesCreate(notes).invoke(emptyMap(), BuiltinContext(now)).ok)
+    }
+
+    @Test
+    fun `lists add splits items, creates the list, and undo removes what it made`() = runTest {
+        val lists = ListsRepository(db, clock)
+        val add = ListsAdd(lists)
+        val first = add.invoke(mapOf("list" to "רשימת הקניות", "items" to "חלב, ביצים ולחם"), BuiltinContext(now))
+        assertTrue(first.ok)
+        assertEquals(true, first.data["created"])
+        assertEquals(listOf("חלב", "ביצים", "לחם"), first.data["items"])
+        val list = lists.findList("קניות")
+        assertNotNull(list)
+
+        val second = add.invoke(mapOf("list" to "קניות", "items" to "קפה"), BuiltinContext(now))
+        assertEquals(false, second.data["created"])
+        assertEquals(4, lists.get(list!!.id)!!.items.size)
+        second.undo!!.invoke()
+        assertEquals(3, lists.get(list.id)!!.items.size)
+
+        val shown = ListsShow(lists).invoke(mapOf("list" to "קניות"), BuiltinContext(now))
+        assertEquals("ברשימת קניות: חלב, ביצים ולחם", shown.data["summary"])
+        first.undo!!.invoke()
+        assertEquals(null, lists.findList("קניות"))
+    }
+
+    @Test
+    fun `a dry run changes nothing`() = runTest {
+        val lists = ListsRepository(db, clock)
+        val notes = NotesRepository(db.notes(), clock)
+        val dry = BuiltinContext(now, dryRun = true)
+        assertTrue(ListsAdd(lists).invoke(mapOf("items" to "חלב"), dry).ok)
+        assertTrue(NotesCreate(notes).invoke(mapOf("text" to "בדיקה"), dry).ok)
+        assertTrue(lists.allLists().isEmpty())
+        assertTrue(notes.notes.first().isEmpty())
+    }
+
+    @Test
+    fun `reminders create schedules an alarm and refuses times in the past`() = runTest {
+        val reminders = RemindersRepository(db.reminders(), clock)
+        val alarms = FakeAlarms()
+        val create = RemindersCreate(reminders, alarms) { zone }
+        val result = create.invoke(
+            mapOf("text" to "לקנות חלב", "when" to "2026-12-17T08:00:00", "repeat" to "weekdays"),
+            BuiltinContext(now),
+        )
+        assertTrue(result.error, result.ok)
+        val saved = reminders.pending.first().single()
+        assertEquals(ReminderRepeat.WEEKDAYS, saved.repeat)
+        assertEquals(Instant.parse("2026-12-17T06:00:00Z").toEpochMilli(), saved.triggerAt)
+        assertEquals(listOf(saved.id), alarms.scheduled.map { it.id })
+
+        result.undo!!.invoke()
+        assertEquals(listOf(saved.id), alarms.cancelled)
+        assertTrue(reminders.pending.first().isEmpty())
+
+        val past = create.invoke(mapOf("text" to "מאוחר", "when" to "2026-12-16T09:00:00"), BuiltinContext(now))
+        assertFalse(past.ok)
+        assertTrue(alarms.scheduled.size == 1)
+    }
+
+    @Test
+    fun `reminders create repeats on the days that were said`() = runTest {
+        val reminders = RemindersRepository(db.reminders(), clock)
+        val alarms = FakeAlarms()
+        val create = RemindersCreate(reminders, alarms) { zone }
+
+        suspend fun created(days: Any?, `when`: String = "08:00"): List<Pair<String, ReminderRepeat>> {
+            val result = create.invoke(mapOf("text" to "לשים את הפח", "when" to `when`, "days" to days), context)
+            assertTrue(result.error, result.ok)
+            val saved = reminders.pending.first().sortedBy { it.triggerAt }
+            assertEquals("the soonest is the result", saved.first().id, result.data["id"])
+            result.undo!!.invoke()
+            assertTrue("undo removes them all", reminders.pending.first().isEmpty())
+            return saved.map { local(it.triggerAt) to it.repeat }
+        }
+
+        // Wednesday 12:00: 08:00 has passed, so the first time is Thursday 08:00 or the next day asked for.
+        val weekly = ReminderRepeat.WEEKLY
+        assertEquals(listOf("2026-12-20T08:00" to weekly, "2026-12-22T08:00" to weekly), created(listOf(1L, 3L)))
+        assertEquals(listOf("2026-12-17T08:00" to ReminderRepeat.DAILY), created((1L..7L).toList()))
+        assertEquals(
+            "Sunday to Thursday from a Friday starts on Sunday",
+            listOf("2026-12-20T08:00" to ReminderRepeat.WEEKDAYS),
+            created("1,2,3,4,5", `when` = "2026-12-18T08:00"),
+        )
+        assertEquals(listOf("2026-12-19T08:00" to weekly), created(listOf(7)))
+        assertEquals(5, alarms.cancelled.size)
+        val bad = create.invoke(mapOf("text" to "x", "when" to "08:00", "days" to listOf(8)), context)
+        assertFalse(bad.ok)
+    }
+
+    @Test
+    fun `reminders create starts a monthly reminder on the day of the month`() = runTest {
+        val reminders = RemindersRepository(db.reminders(), clock)
+        val create = RemindersCreate(reminders, FakeAlarms()) { zone }
+
+        suspend fun first(day: Any, `when`: String = "08:00"): String {
+            val args = mapOf("text" to "לשלם ועד בית", "when" to `when`, "day" to day, "repeat" to "monthly")
+            val result = create.invoke(args, context)
+            assertTrue(result.error, result.ok)
+            val saved = reminders.pending.first().single()
+            assertEquals(ReminderRepeat.MONTHLY, saved.repeat)
+            assertEquals("it keeps the day it was set for", day.toString().toDouble().toInt(), saved.dayOfMonth)
+            result.undo!!.invoke()
+            return local(saved.triggerAt)
+        }
+
+        // Wednesday 2026-12-16 at 12:00.
+        assertEquals("2026-12-20T08:00", first(20))
+        assertEquals("the 10th has passed", "2027-01-10T08:00", first("10"))
+        assertEquals("today at 08:00 has passed", "2027-01-16T08:00", first(16))
+        assertEquals("today at 20:00 is still ahead", "2026-12-16T20:00", first(16, `when` = "20:00"))
+        assertEquals("2026-12-31T09:30", first(31.0, `when` = "09:30"))
+        for (bad in listOf(0, 32, "עשירי")) {
+            assertFalse("$bad", create.invoke(mapOf("text" to "x", "when" to "08:00", "day" to bad), context).ok)
+        }
+        assertTrue(reminders.pending.first().isEmpty())
+    }
+
+    @Test
+    fun `reminders snooze keeps a repeating reminder on its time, and undo takes the copy away`() = runTest {
+        val reminders = RemindersRepository(db.reminders(), clock)
+        val alarms = FakeAlarms()
+        val snooze = RemindersSnooze(reminders, alarms) { zone }
+        val daily = reminders.create("לקחת כדור", Instant.parse("2026-12-17T06:00:00Z"), ReminderRepeat.DAILY)
+
+        val result = snooze.invoke(mapOf("text" to "כדור", "minutes" to 10), context)
+        assertTrue(result.error, result.ok)
+        assertEquals("12:10", result.data["time"])
+        val (copy, series) = reminders.pending.first()
+        assertEquals("2026-12-16T12:10", local(copy.triggerAt))
+        assertEquals("2026-12-17T08:00", local(series.triggerAt))
+        assertEquals(ReminderRepeat.NONE, copy.repeat)
+        assertEquals(daily, series)
+        assertEquals(listOf(copy.id), alarms.scheduled.map { it.id })
+
+        result.undo!!.invoke()
+        assertEquals(listOf(daily), reminders.pending.first())
+        assertEquals(listOf(copy.id), alarms.cancelled)
+    }
+
+    @Test
+    fun `a day past the end of a short month is its last day`() {
+        val february = LocalDateTime.of(2027, 2, 3, 10, 0)
+        assertEquals("2027-02-28T08:00", onDayOfMonth(31, LocalTime.of(8, 0), february).toString())
+        assertEquals("2027-03-01T08:00", onDayOfMonth(1, LocalTime.of(8, 0), february).toString())
+        val leap = LocalDateTime.of(2028, 2, 1, 9, 0)
+        assertEquals("2028-02-29T08:00", onDayOfMonth(30, LocalTime.of(8, 0), leap).toString())
+    }
+
+    private val context get() = BuiltinContext(now)
+
+    private fun local(millis: Long) = LocalDateTime.ofInstant(Instant.ofEpochMilli(millis), zone).toString()
+}

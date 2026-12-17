@@ -1,0 +1,6 @@
+tests:
+  - text: "תגיד שלום"
+    tool: test.badtests.say
+    params: { txt: "שלום" }
+  - text: "תעשה משהו"
+    tool: missing.tool

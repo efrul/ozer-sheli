@@ -1,0 +1,20 @@
+{
+  "format": "ozer-update/1",
+  "channel": "beta",
+  "published": "2026-12-20T12:00:00Z",
+  "app": {
+    "version": "0.2.0-beta.1",
+    "versionCode": 20031,
+    "minSdk": 26,
+    "url": "https://github.com/efrul/ozer-sheli/releases/download/v0.2.0-beta.1/ozer-sheli-0.2.0-beta.1.apk",
+    "sha256": "7d36494c56633d31de3b426c94079e247b71f891372a80fc7f6170469992475d",
+    "size": 32,
+    "signer": "abcd0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+    "notes": "https://github.com/efrul/ozer-sheli/releases/tag/v0.2.0-beta.1"
+  },
+  "packs": {
+    "url": "https://github.com/efrul/ozer-sheli/releases/download/v0.2.0-beta.1/catalog.json",
+    "sha256": "f033ba74901df5965dfcbb174aa514b4daa0a7f6241279a15cf37eb0f829a65a"
+  },
+  "models": []
+}

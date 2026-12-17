@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Command bar: 4x1, resizable to 5x1 and down to 3x1 (docs/design/widgets.md). The style is chosen in the shared
+  configuration screen; it is optional and can be changed later (reconfigurable).
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="io.github.efrul.ozersheli.widgets.config.WidgetConfigActivity"
+    android:description="@string/widget_command_bar_description"
+    android:initialLayout="@layout/glance_default_loading_layout"
+    android:minWidth="250dp"
+    android:minHeight="40dp"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="40dp"
+    android:maxResizeHeight="110dp"
+    android:previewImage="@drawable/widget_preview_command_bar_image"
+    android:previewLayout="@layout/widget_command_bar_preview"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable|configuration_optional" />

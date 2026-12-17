@@ -1,0 +1,52 @@
+# Shared build setup for ci.yml, apk-test.yml and release.yml, used after actions/checkout:
+# JDK 21, Gradle (wrapper validation, dependency cache) and, with `android: true`, the Android SDK packages the app
+# compiles against. Docs: docs/dev/setup.md (versions), docs/dev/testing.md §6 (CI).
+name: Set up the build
+description: JDK 21 (Temurin), Gradle with its cache, and optionally Android SDK platform 36 and build-tools 36.1.0.
+
+inputs:
+  android:
+    description: "'true' to make sure Android SDK platform 36, build-tools 36.1.0 and platform-tools are installed."
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: "21"
+
+    - uses: gradle/actions/setup-gradle@v6
+      with:
+        # 'basic' is the open-source (MIT) provider over the GitHub Actions cache, free for private repositories.
+        # The default 'enhanced' provider is proprietary and only a free preview for private repositories.
+        # The cache is saved on main only; other refs (PRs, tags) read it.
+        cache-provider: basic
+
+    - name: Android SDK packages
+      if: inputs.android == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+        if [ -z "$sdk" ] || [ ! -d "$sdk" ]; then
+          echo "::error::No Android SDK on this runner (ANDROID_HOME is not set)"
+          exit 1
+        fi
+        missing=()
+        for package in "platforms;android-36" "build-tools;36.1.0" "platform-tools"; do
+          [ -d "$sdk/${package//;//}" ] || missing+=("$package")
+        done
+        if [ ${#missing[@]} -gt 0 ]; then
+          echo "Installing ${missing[*]}"
+          sdkmanager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          run=()
+          # The runner image's SDK directory is not always writable by the runner user.
+          [ -w "$sdk" ] || run=(sudo --preserve-env=JAVA_HOME)
+          yes | "${run[@]}" "$sdkmanager" --licenses > /dev/null || true
+          "${run[@]}" "$sdkmanager" --install "${missing[@]}"
+        fi
+        # apksigner, zipalign and aapt2 for release.yml
+        echo "$sdk/build-tools/36.1.0" >> "$GITHUB_PATH"

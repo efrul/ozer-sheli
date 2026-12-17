@@ -1,0 +1,182 @@
+package io.github.efrul.ozersheli
+
+import android.content.Context
+import io.github.efrul.ozersheli.assist.DeferredAssistantEngine
+import io.github.efrul.ozersheli.assist.EngineFactory
+import io.github.efrul.ozersheli.builtins.ZmanimPlace
+import io.github.efrul.ozersheli.builtins.ZmanimPlaces
+import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.data.prefs.SettingsRepository
+import io.github.efrul.ozersheli.data.prefs.settingsDataStore
+import io.github.efrul.ozersheli.data.repo.HistoryRepository
+import io.github.efrul.ozersheli.data.repo.ListsRepository
+import io.github.efrul.ozersheli.data.repo.NotesRepository
+import io.github.efrul.ozersheli.data.repo.RemindersRepository
+import io.github.efrul.ozersheli.data.suggest.SuggestionFeed
+import io.github.efrul.ozersheli.data.suggest.SuggestionSignalsSource
+import io.github.efrul.ozersheli.engine.AssistantEngine
+import io.github.efrul.ozersheli.engine.Builtin
+import io.github.efrul.ozersheli.engine.IntentLauncher
+import io.github.efrul.ozersheli.executors.platformBuiltins
+import io.github.efrul.ozersheli.packs.PackKeys
+import io.github.efrul.ozersheli.packs.PackReader
+import io.github.efrul.ozersheli.packs.PackStore
+import io.github.efrul.ozersheli.packs.PackVerifier
+import io.github.efrul.ozersheli.platform.AndroidIntentLauncher
+import io.github.efrul.ozersheli.platform.AppIndex
+import io.github.efrul.ozersheli.platform.CapabilityChecker
+import io.github.efrul.ozersheli.platform.DeviceInfo
+import io.github.efrul.ozersheli.platform.DeviceSignals
+import io.github.efrul.ozersheli.platform.HebrewDates
+import io.github.efrul.ozersheli.reminders.Notifications
+import io.github.efrul.ozersheli.reminders.ReminderScheduler
+import io.github.efrul.ozersheli.stt.SpeechEngines
+import io.github.efrul.ozersheli.updates.AndroidApkInspector
+import io.github.efrul.ozersheli.updates.AndroidInstalledApp
+import io.github.efrul.ozersheli.updates.AndroidInstalledPacks
+import io.github.efrul.ozersheli.updates.AndroidNetworkStatus
+import io.github.efrul.ozersheli.updates.AndroidUpdateNotifier
+import io.github.efrul.ozersheli.updates.PackageInstallerBackend
+import io.github.efrul.ozersheli.updates.UpdateManager
+import io.github.efrul.ozersheli.updates.UpdateStore
+import io.github.efrul.ozersheli.updates.UrlConnectionHttpClient
+import io.github.efrul.ozersheli.updates.WorkUpdateScheduler
+import io.github.efrul.ozersheli.widgets.WidgetDependencies
+import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import java.io.File
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDateTime
+
+/**
+ * Manual dependency graph (ADR-0008). Created once in [OzerApp]; system components reach it through
+ * `(applicationContext as OzerApp).graph`. Tests build one with an in-memory database and a fixed clock.
+ */
+open class AppGraph(
+    val context: Context,
+    override val clock: Clock = Clock.systemDefaultZone(),
+    databaseFactory: (Context) -> OzerDatabase = OzerDatabase::create,
+) : WidgetDependencies {
+    /** Lives as long as the process: reminders re-arming, widget refreshes, history writes. */
+    val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    val database: OzerDatabase by lazy { databaseFactory(context) }
+    override val notes: NotesRepository by lazy { NotesRepository(database.notes(), clock) }
+    override val reminders: RemindersRepository by lazy { RemindersRepository(database.reminders(), clock) }
+    override val lists: ListsRepository by lazy { ListsRepository(database, clock) }
+    val history: HistoryRepository by lazy { HistoryRepository(database.history(), clock) }
+    override val settings: SettingsRepository by lazy { SettingsRepository(context.settingsDataStore) }
+
+    val reminderScheduler: ReminderScheduler by lazy { ReminderScheduler(context, clock) }
+    val appIndex: AppIndex by lazy { AppIndex(context) }
+    val capabilities: CapabilityChecker by lazy { CapabilityChecker(context) }
+    val deviceInfo: DeviceInfo by lazy { DeviceInfo(context) }
+    val speechEngines: SpeechEngines by lazy { SpeechEngines(context) }
+    val intentLauncher: IntentLauncher by lazy { AndroidIntentLauncher(context) }
+
+    /**
+     * Where zmanim are calculated when a request names no city: the city chosen in settings, Jerusalem by default. Read
+     * from the settings on each use, by `zmanim.get` and for candle lighting in the suggested actions; the dashboard
+     * and the Hebrew date widget follow the setting's flow.
+     */
+    val zmanimPlace: suspend () -> ZmanimPlace = { zmanimPlaceOf(settings.zmanimCity.first()) }
+
+    /** Charger, headphones, the next alarm and reminder, and candle lighting, for the suggested actions. */
+    val suggestionSignals: SuggestionSignalsSource by lazy {
+        DeviceSignals(context, deviceInfo, reminders, zmanimPlace)
+    }
+
+    /** Suggested actions for the dashboard, the assistant window and the widget (docs/design/screens.md §1). */
+    override val suggestions: SuggestionFeed by lazy {
+        SuggestionFeed(
+            history = history.recent(SuggestionFeed.HISTORY_LIMIT),
+            pinned = settings.pinnedSuggestions,
+            signals = suggestionSignals,
+            clock = clock,
+        )
+    }
+
+    /**
+     * The Hebrew date widget's and the dashboard's day: the Hebrew date from ICU, and the parsha, the holiday, candle
+     * lighting and the next zman from `:core:builtins` (KosherJava) at [city] (docs/design/widgets.md).
+     */
+    override fun hebrewDay(now: LocalDateTime, city: String?): HebrewDayInfo =
+        HebrewDates.dayInfo(now, clock.zone, zmanimPlaceOf(city))
+
+    override fun nextAlarm(): Instant? = runCatching { deviceInfo.nextAlarm() }.getOrNull()?.let(Instant::ofEpochMilli)
+
+    override suspend fun completeReminder(id: Long) {
+        val updated = reminders.complete(id) ?: return
+        if (updated.done) reminderScheduler.cancel(id) else reminderScheduler.schedule(updated)
+        Notifications.cancelReminder(context, id)
+    }
+
+    /**
+     * Official packs are signed with the project's key (docs/skills-system/security.md). Without
+     * `assets/keys/packs.pub` imports still work, but are shown as "cannot verify the signature".
+     */
+    val packVerifier: PackVerifier by lazy { PackVerifier(PackKeys.load(context.assets)) }
+
+    /** Packs imported from files, after review (docs/platform/updates.md §8). */
+    val packStore: PackStore by lazy { PackStore(File(context.filesDir, "packs/imported")) }
+
+    /** The updater's notifications ("עדכונים" channel). */
+    val updateNotifier: AndroidUpdateNotifier by lazy { AndroidUpdateNotifier(context) }
+
+    /**
+     * The update checker for the app and the packs (docs/platform/updates.md): the app's only network access
+     * (AGENTS.md rule 7). Its state is a cache in `noBackupFilesDir`, so a backup never carries it to another device.
+     */
+    val updates: UpdateManager by lazy {
+        val reader = PackReader(packVerifier)
+        UpdateManager(
+            settings = settings.updates,
+            store = UpdateStore(File(context.noBackupFilesDir, "updates")),
+            http = UrlConnectionHttpClient(),
+            app = AndroidInstalledApp(context),
+            packs = AndroidInstalledPacks(context.assets, packStore, reader),
+            packReader = reader,
+            packStore = packStore,
+            apkInspector = AndroidApkInspector(context),
+            installer = PackageInstallerBackend(context),
+            network = AndroidNetworkStatus(context),
+            notifier = updateNotifier,
+            scheduler = WorkUpdateScheduler(context),
+            clock = clock,
+            scope = appScope,
+        )
+    }
+
+    /** Platform builtins (docs/skills-system/builtins.md): notes, reminders, lists, device, apps, phone. */
+    val builtins: List<Builtin> by lazy { platformBuiltins(this) }
+
+    private val deferredEngine: DeferredAssistantEngine by lazy { DeferredAssistantEngine(appScope) { createEngine() } }
+
+    /**
+     * The only object the UI talks to (docs/architecture.md §3). It is ready at once: the real engine is built off the
+     * main thread ([createEngine]), and a request that comes earlier waits for it.
+     */
+    val engine: AssistantEngine get() = deferredEngine
+
+    /** Starts building the engine, and builds it again whenever imported packs change. [OzerApp] calls it once. */
+    fun startEngine() {
+        deferredEngine.warmUp()
+        appScope.launch { packStore.revision.drop(1).collect { deferredEngine.reload() } }
+    }
+
+    /**
+     * The single place where the engine is built, on a background thread: the packs in the APK and the imported ones,
+     * the Hebrew lexicon, the rules recognizer, and the pure and platform builtins ([EngineFactory]).
+     */
+    open fun createEngine(): AssistantEngine =
+        EngineFactory(context.assets, packStore).create(builtins, intentLauncher, capabilities, clock, zmanimPlace)
+}
+
+/** The zmanim place with the id chosen in settings, or Jerusalem for none or an id this version does not know. */
+fun zmanimPlaceOf(id: String?): ZmanimPlace = id?.let(ZmanimPlaces::find) ?: ZmanimPlaces.JERUSALEM

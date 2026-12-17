@@ -1,0 +1,73 @@
+package io.github.efrul.ozersheli.ui
+
+import android.app.Application
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.assist.AssistantUiState
+import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
+import io.github.efrul.ozersheli.data.suggest.SuggestionRanker
+import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
+import io.github.efrul.ozersheli.designsystem.theme.StylePresets
+import io.github.efrul.ozersheli.ui.home.HomeActions
+import io.github.efrul.ozersheli.ui.home.HomeScreen
+import io.github.efrul.ozersheli.ui.home.HomeUiState
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import java.time.ZoneId
+import java.time.ZonedDateTime
+
+/** "פעולות מומלצות" on the dashboard: a tap runs the action, a long press explains it and pins it. */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [36], qualifiers = "he-rIL-ldrtl-w411dp-h891dp-xhdpi", application = Application::class)
+class SuggestedActionsTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val zone = ZoneId.of("Asia/Jerusalem")
+    private val suggested = SuggestionRanker().rank(
+        now = ZonedDateTime.of(2026, 12, 16, 8, 30, 0, 0, zone).toInstant(),
+        zone = zone,
+        history = emptyList(),
+    )
+
+    private fun show(onRun: (RankedSuggestion) -> Unit = {}, onPin: (RankedSuggestion) -> Unit = {}) =
+        compose.setContent {
+            OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
+                HomeScreen(
+                    state = HomeUiState(suggested = suggested, loading = false),
+                    assistant = AssistantUiState(),
+                    level = { 0f },
+                    suggestions = emptyList(),
+                    actions = HomeActions(onSuggestion = onRun, onTogglePin = onPin),
+                    onAssistantEvent = {},
+                )
+            }
+        }
+
+    @Test
+    fun tapRunsTheAction() {
+        var ran: RankedSuggestion? = null
+        show(onRun = { ran = it })
+        compose.onNodeWithText("סדר היום").performClick()
+        assertEquals("agenda", ran?.id)
+    }
+
+    @Test
+    fun longPressExplainsAndPins() {
+        var pinned: RankedSuggestion? = null
+        show(onPin = { pinned = it })
+        compose.onNodeWithText("סדר היום").performTouchInput { longClick() }
+        compose.onNodeWithText("למה זה מוצע?").assertIsDisplayed()
+        compose.onNodeWithText("שעות הבוקר").assertIsDisplayed()
+        compose.onNodeWithText("הצמדה").performClick()
+        assertEquals("agenda", pinned?.id)
+    }
+}

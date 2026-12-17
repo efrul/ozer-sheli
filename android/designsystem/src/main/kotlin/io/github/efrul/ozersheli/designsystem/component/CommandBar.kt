@@ -1,0 +1,217 @@
+package io.github.efrul.ozersheli.designsystem.component
+
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import io.github.efrul.ozersheli.designsystem.R
+import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
+import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
+
+/** What the command bar shows. */
+enum class CommandBarState { IDLE, LISTENING, TYPING, THINKING }
+
+/**
+ * The floating command pill: [+] "מה לעשות?" [mic] (docs/design/screens.md §1, §3). 56dp high, elevation level 3,
+ * reused by the home dashboard, the assistant overlay and (as a picture) the widget.
+ *
+ * - IDLE: placeholder; tapping it calls [onFieldClick].
+ * - TYPING: a text field of up to 4 lines; the mic turns into "send" once there is text.
+ * - LISTENING: the live transcript ([text]) and a wave that follows [level]; the mic turns into "stop".
+ * - THINKING: the request text and the expressive loading indicator.
+ */
+@Composable
+fun CommandBar(
+    state: CommandBarState,
+    text: String,
+    onTextChange: (String) -> Unit,
+    onSubmit: () -> Unit,
+    onFieldClick: () -> Unit,
+    onPlusClick: () -> Unit,
+    onMicClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String = stringResource(R.string.ds_command_placeholder),
+    level: () -> Float = { 0f },
+    elevated: Boolean = true,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+) {
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(state) {
+        if (state == CommandBarState.TYPING) {
+            try {
+                focusRequester.requestFocus()
+            } catch (_: IllegalStateException) {
+                // The field is not attached yet; the user can still tap it.
+            }
+        }
+    }
+    val colors = MaterialTheme.colorScheme
+    val textStyle = MaterialTheme.typography.bodyLarge
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp),
+        shape = OzerTheme.shapes.bar,
+        color = containerColor,
+        shadowElevation = if (elevated) 6.dp else 0.dp,
+    ) {
+        Row(
+            modifier = Modifier
+                .padding(horizontal = 4.dp, vertical = 4.dp)
+                .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            IconButton(onClick = onPlusClick) {
+                Icon(
+                    painter = painterResource(OzerIcons.Add),
+                    contentDescription = stringResource(R.string.ds_command_plus),
+                    tint = colors.onSurface,
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                when (state) {
+                    CommandBarState.IDLE -> {
+                        val fieldLabel = stringResource(R.string.ds_command_field)
+                        Text(
+                            text = placeholder,
+                            style = textStyle,
+                            color = colors.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(onClickLabel = fieldLabel, role = Role.Button, onClick = onFieldClick)
+                                .padding(horizontal = 4.dp, vertical = 12.dp),
+                        )
+                    }
+
+                    CommandBarState.TYPING -> {
+                        val fieldLabel = stringResource(R.string.ds_command_field)
+                        // The value/onValueChange overload keeps the text hoisted in the request flow's state holder,
+                        // which also drives the transcript while listening.
+                        @Suppress("DEPRECATION")
+                        BasicTextField(
+                            value = text,
+                            onValueChange = onTextChange,
+                            textStyle = textStyle.copy(color = colors.onSurface, textDirection = TextDirection.Content),
+                            cursorBrush = SolidColor(colors.primary),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                            keyboardActions = KeyboardActions(onSend = { if (text.isNotBlank()) onSubmit() }),
+                            maxLines = 4,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .focusRequester(focusRequester)
+                                .semantics { contentDescription = fieldLabel }
+                                .padding(horizontal = 4.dp, vertical = 12.dp),
+                            decorationBox = { inner ->
+                                Box {
+                                    if (text.isEmpty()) {
+                                        Text(placeholder, style = textStyle, color = colors.onSurfaceVariant)
+                                    }
+                                    inner()
+                                }
+                            },
+                        )
+                    }
+
+                    CommandBarState.LISTENING -> Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    ) {
+                        Text(
+                            text = text.ifEmpty { stringResource(R.string.ds_command_listening) },
+                            style = textStyle.copy(textDirection = TextDirection.Content),
+                            color = if (text.isEmpty()) colors.onSurfaceVariant else colors.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        ListeningIndicator(level = level)
+                    }
+
+                    CommandBarState.THINKING -> Text(
+                        text = text.ifEmpty { stringResource(R.string.ds_command_thinking) },
+                        style = textStyle.copy(textDirection = TextDirection.Content),
+                        color = colors.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                }
+            }
+            when {
+                state == CommandBarState.THINKING -> ThinkingIndicator(Modifier.size(48.dp))
+
+                state == CommandBarState.TYPING && text.isNotBlank() -> MicButton(
+                    icon = OzerIcons.Send,
+                    description = stringResource(R.string.ds_command_send),
+                    onClick = onSubmit,
+                )
+
+                state == CommandBarState.LISTENING -> MicButton(
+                    icon = OzerIcons.Stop,
+                    description = stringResource(R.string.ds_command_stop),
+                    onClick = onMicClick,
+                )
+
+                else -> MicButton(
+                    icon = OzerIcons.MicFilled,
+                    description = stringResource(R.string.ds_command_mic),
+                    onClick = onMicClick,
+                )
+            }
+        }
+    }
+}
+
+/** The 48dp primary button at the end of the bar; it squares up while pressed (M3E shape morph). */
+@Composable
+private fun MicButton(icon: Int, description: String, onClick: () -> Unit) {
+    FilledIconButton(
+        onClick = onClick,
+        shapes = IconButtonDefaults.shapes(),
+        modifier = Modifier.size(48.dp),
+    ) {
+        Icon(painter = painterResource(icon), contentDescription = description)
+    }
+}

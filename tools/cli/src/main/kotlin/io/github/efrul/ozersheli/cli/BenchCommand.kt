@@ -1,0 +1,246 @@
+package io.github.efrul.ozersheli.cli
+
+import io.github.efrul.ozersheli.nlu.NluConfig
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import java.nio.file.Files
+import java.nio.file.Path
+import java.time.LocalDate
+import kotlin.io.path.isRegularFile
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
+
+/**
+ * `ozer bench`: the NLU benchmark (docs/nlu/evaluation.md) against all installed packs. Exit code 1 when a metric or
+ * an intent dropped by more than one point against the baseline; without a baseline it only reports.
+ */
+class BenchCommand(private val env: CommandEnv) {
+    private val console = env.console
+    private val workspace = env.workspace
+
+    fun run(): Int {
+        val dataDir = env.args.value("data")?.let(workspace::path) ?: workspace.defaultPath(Workspace.BENCHMARK)
+        val baselineFile = env.args.value("baseline")?.let(workspace::path)
+            ?: workspace.defaultPath(Workspace.BASELINE).takeIf { it.isRegularFile() }
+        val baseline = baselineFile?.let(::readBaseline)
+        var cases = BenchData.load(dataDir)
+        val unknownTags = cases.flatMap { it.tags }.filter { it !in BenchData.TAGS }.distinct()
+        if (unknownTags.isNotEmpty()) {
+            console.err.println(
+                "warning: tags outside the closed list: ${unknownTags.joinToString()}",
+            )
+        }
+
+        val project = env.project
+        val config = NluConfig()
+        val registry = project.registry(project.installedPacks(), project.categories()?.tree, project.lexicon())
+        val packId = env.args.value("pack")
+        if (packId != null) {
+            if (registry.packs.none { it.pack.id == packId }) throw UsageException("no installed pack '$packId'")
+            fun inPack(toolId: String?) = toolId != null && registry.tool(toolId)?.pack?.id == packId
+            cases = cases.filter { case ->
+                when (case.group) {
+                    BenchGroup.OUT_OF_SCOPE -> true
+
+                    BenchGroup.COMPOUND -> case.plan!!.let {
+                        (it.steps + it.conditions + listOfNotNull(it.trigger)).any(::inPack)
+                    }
+
+                    else -> inPack(case.tool)
+                }
+            }
+        }
+        if (env.args.flag("noise")) {
+            cases =
+                cases + cases.filter { it.group == BenchGroup.CORE }.mapNotNull(Noise::apply)
+        }
+        val recognizer = project.recognizer(registry, config)
+        val results = BenchRunner(recognizer, registry, config).run(cases)
+        val summary = BenchResults.of(results, env.wiring.engineName, LocalDate.now(), workspace.display(dataDir))
+        val regressions = baseline?.let { summary.regressions(it, metrics = packId == null) }.orEmpty()
+
+        printSummary(summary, baseline, baselineFile, regressions)
+        env.args.value("report")?.let {
+            write(workspace.path(it), BenchMarkdown.render(summary, baseline, regressions))
+        }
+        env.args.value("out")?.let {
+            write(
+                workspace.path(it),
+                PRETTY.encodeToString(JsonObject.serializer(), summary.toJson()) + "\n",
+            )
+        }
+        return if (regressions.isEmpty()) ExitCode.OK else ExitCode.FAILURE
+    }
+
+    private fun readBaseline(file: Path): BenchResults {
+        if (!file.isRegularFile()) throw CliFailure("${workspace.display(file)}: no such baseline file")
+        return try {
+            BenchResults.parse(file.readText())
+        } catch (e: IllegalArgumentException) {
+            throw CliFailure("${workspace.display(file)}: not a benchmark result: ${e.message}")
+        }
+    }
+
+    private fun write(file: Path, text: String) {
+        file.parent?.let(Files::createDirectories)
+        file.writeText(text)
+        console.out.println("Wrote ${workspace.display(file)}")
+    }
+
+    private fun printSummary(
+        summary: BenchResults,
+        baseline: BenchResults?,
+        baselineFile: Path?,
+        regressions: List<Regression>,
+    ) {
+        val out = console.out
+        val counts = BenchGroup.entries.filter { (summary.lines[it] ?: 0) > 0 }
+            .joinToString { "${BenchMarkdown.groupName(it)} ${summary.lines[it]}" }
+        out.println("NLU benchmark (${summary.engine}): ${summary.lines.values.sum()} lines: $counts")
+        for (row in BenchMarkdown.metricRows(summary.metrics, baseline?.metrics)) {
+            val before = row.baseline?.let { "  (baseline $it)" }.orEmpty()
+            out.println("  ${row.name.padEnd(METRIC_WIDTH)} ${row.value}$before")
+        }
+        val weak = summary.intents.filterValues { it.accuracy < FULL }.entries.sortedBy { it.value.accuracy }
+        if (weak.isNotEmpty()) {
+            out.println("Intents below 100%:")
+            weak.forEach { (name, score) ->
+                out.println("  ${name.padEnd(INTENT_WIDTH)} ${percent(score.accuracy)} of ${score.lines}")
+            }
+        }
+        if (summary.failures.isNotEmpty()) {
+            if (env.args.flag("verbose")) {
+                out.println("Failed lines:")
+                summary.failures.forEach { out.println("  ${BenchMarkdown.describe(it)}") }
+            } else {
+                out.println("${summary.failures.size} lines failed (-v lists them, --report writes them all)")
+            }
+        }
+        when {
+            baselineFile == null -> out.println("No baseline: nothing to compare with")
+
+            regressions.isEmpty() -> out.println("No regression against ${workspace.display(baselineFile)}")
+
+            else -> {
+                out.println("Regressions against ${workspace.display(baselineFile)} (more than one point):")
+                regressions.forEach { out.println("  ${it.format()}") }
+            }
+        }
+    }
+
+    private companion object {
+        val PRETTY = Json { prettyPrint = true }
+        const val METRIC_WIDTH = 26
+        const val INTENT_WIDTH = 28
+        const val FULL = 100.0
+    }
+}
+
+/** The Markdown report of `ozer bench --report` (the CI adds it to the job summary). */
+object BenchMarkdown {
+    /** One line of the metrics table. */
+    data class MetricRow(val name: String, val value: String, val baseline: String?, val target: String)
+
+    private const val MAX_FAILURES = 300
+
+    fun groupName(group: BenchGroup): String = when (group) {
+        BenchGroup.CORE -> "core"
+        BenchGroup.OUT_OF_SCOPE -> "out of scope"
+        BenchGroup.COMPOUND -> "compound"
+        BenchGroup.NOISY -> "noisy"
+    }
+
+    fun metricRows(metrics: BenchMetrics, baseline: BenchMetrics?): List<MetricRow> {
+        fun row(name: String, value: Double?, old: Double?, target: String) =
+            MetricRow(name, percent(value), old?.let(::percent), target).takeIf { value != null }
+        val latency = metrics.latencyP50Ms?.let {
+            "%.2f / %.2f ms".format(java.util.Locale.ROOT, it, metrics.latencyP95Ms)
+        }
+        return listOfNotNull(
+            row("Intent accuracy", metrics.intent, baseline?.intent, "≥ 95%"),
+            row("Slot F1", metrics.slotF1, baseline?.slotF1, "≥ 90%"),
+            row("Exact match", metrics.exact, baseline?.exact, "≥ 85%"),
+            row("Correct rejection", metrics.rejection, baseline?.rejection, "≥ 95%"),
+            row("Plans", metrics.plans, baseline?.plans, "≥ 80%"),
+            row("Future plans (not scored)", metrics.futurePlans, baseline?.futurePlans, "–"),
+            row("Noisy intent accuracy", metrics.noisyIntent, baseline?.noisyIntent, "≥ 90%"),
+            latency?.let { MetricRow("Latency p50 / p95", it, null, "≤ 30 / 80 ms") },
+        )
+    }
+
+    fun describe(result: CaseResult): String = buildString {
+        append(result.case.id).append(" \"").append(result.case.text).append("\": expected ")
+        append(BenchResults.expected(result.case))
+        append(", got ").append(result.actual ?: "nothing")
+        result.reason?.let { append(" (").append(it).append(')') }
+    }
+
+    fun render(summary: BenchResults, baseline: BenchResults?, regressions: List<Regression>): String = buildString {
+        appendLine("# NLU benchmark")
+        appendLine()
+        val counts = BenchGroup.entries.filter { (summary.lines[it] ?: 0) > 0 }
+            .joinToString(", ") { "${groupName(it)} ${summary.lines[it]}" }
+        appendLine(
+            "Engine `${summary.engine}`, data `${summary.data}`, ${summary.date}: " +
+                "${summary.lines.values.sum()} lines ($counts).",
+        )
+        appendLine()
+        appendLine("| Metric | Result | Baseline | Target 1.0 |")
+        appendLine("|---|---|---|---|")
+        metricRows(summary.metrics, baseline?.metrics).forEach {
+            appendLine("| ${it.name} | ${it.value} | ${it.baseline ?: "–"} | ${it.target} |")
+        }
+        appendLine()
+        when {
+            baseline == null -> appendLine("No baseline: nothing was compared.")
+
+            regressions.isEmpty() -> appendLine("No regression against the baseline.")
+
+            else -> {
+                appendLine("## Regressions (more than one point)")
+                appendLine()
+                regressions.forEach { appendLine("- ${cell(it.format())}") }
+            }
+        }
+        appendLine()
+        appendLine("## By intent")
+        appendLine()
+        appendLine("| Intent | Lines | Accuracy | Exact | Baseline |")
+        appendLine("|---|---|---|---|---|")
+        summary.intents.forEach { (name, score) ->
+            val old = baseline?.intents?.get(name)?.accuracy
+            appendLine(
+                "| `$name` | ${score.lines} | ${percent(score.accuracy)} | ${percent(score.exact)} | ${percent(old)} |",
+            )
+        }
+        appendLine()
+        appendLine("## By tag")
+        appendLine()
+        appendLine("| Tag | Lines | Intent | Exact | Rejection | Plans |")
+        appendLine("|---|---|---|---|---|---|")
+        summary.tags.forEach { (tag, score) ->
+            appendLine(
+                "| `$tag` | ${score.lines} | ${percent(score.intent)} | ${percent(score.exact)} | " +
+                    "${percent(score.rejection)} | ${percent(score.plans)} |",
+            )
+        }
+        if (summary.failures.isNotEmpty()) {
+            appendLine()
+            appendLine("## Failed lines (${summary.failures.size})")
+            appendLine()
+            appendLine("| Id | Text | Expected | Got | Why |")
+            appendLine("|---|---|---|---|---|")
+            summary.failures.take(MAX_FAILURES).forEach { result ->
+                appendLine(
+                    "| `${result.case.id}` | ${cell(
+                        result.case.text,
+                    )} | ${cell(BenchResults.expected(result.case))} | " +
+                        "${cell(result.actual ?: "nothing")} | ${cell(result.reason.orEmpty())} |",
+                )
+            }
+            if (summary.failures.size > MAX_FAILURES) appendLine("\n…and ${summary.failures.size - MAX_FAILURES} more.")
+        }
+    }
+
+    private fun cell(text: String): String = text.replace("|", "\\|").replace('\n', ' ')
+}

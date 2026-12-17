@@ -1,0 +1,210 @@
+package io.github.efrul.ozersheli.skills
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.DynamicTest
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestFactory
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.io.path.extension
+import kotlin.io.path.isDirectory
+import kotlin.io.path.name
+import kotlin.io.path.nameWithoutExtension
+
+/**
+ * One fixture per rule: `src/test/resources/validator/<rule>.yaml` (single manifests) and
+ * `validator-dirs/<pack>/` (rules about pack directories). Each fixture lists the issues it must produce in
+ * `# expect: <severity>:<rule>` lines; any other error fails the test.
+ */
+class PackValidatorTest {
+    private val validator = TestEnv.validator()
+
+    private fun expectations(text: String): Set<Pair<Severity, String>> = text
+        .lines()
+        .filter { it.startsWith("# expect:") }
+        .map { it.removePrefix("# expect:").trim() }
+        .filter { it != "none" }
+        .map { entry ->
+            val (severity, rule) = entry.split(':', limit = 2)
+            Severity.valueOf(severity.uppercase()) to rule
+        }.toSet()
+
+    private fun check(name: String, loaded: LoadedPack, expected: Set<Pair<Severity, String>>) {
+        val report = validator.validate(loaded)
+        val found = report.issues.map { it.severity to it.rule }.toSet()
+        val describe = report.issues.joinToString("\n") { it.format() }
+        for (e in expected) assertTrue(e in found, "$name: expected ${e.first} ${e.second}, got:\n$describe")
+        val unexpected = report.errors.filter { (it.severity to it.rule) !in expected }
+        assertTrue(unexpected.isEmpty(), "$name: unexpected errors:\n${unexpected.joinToString("\n") { it.format() }}")
+    }
+
+    @TestFactory
+    fun `manifest rules`(): List<DynamicTest> {
+        val dir = TestEnv.resource("validator")
+        val files = Files.list(dir).use { s -> s.filter { it.extension == "yaml" }.sorted().toList() }
+        assertTrue(files.size >= 40, "fixtures: ${files.size}")
+        return files.map { file ->
+            DynamicTest.dynamicTest(file.nameWithoutExtension) {
+                val text = Files.readString(file)
+                check(file.name, PackLoader.load(file), expectations(text))
+            }
+        }
+    }
+
+    @TestFactory
+    fun `directory rules`(): List<DynamicTest> {
+        val dir = TestEnv.resource("validator-dirs")
+        val dirs = Files.list(dir).use { s -> s.filter { it.isDirectory() }.sorted().toList() }
+        return dirs.map { packDir: Path ->
+            DynamicTest.dynamicTest(packDir.name) {
+                check(
+                    packDir.name,
+                    PackLoader.load(packDir),
+                    expectations(Files.readString(packDir.resolve("expect.txt"))),
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `the fixture pack is valid`() {
+        val report = validator.validate(TestEnv.notesPack())
+        assertEquals(emptyList<ValidationIssue>(), report.errors)
+        // Only the recommendation for test.notes.count (3 examples).
+        assertEquals(listOf("examples-recommended"), report.warnings.map { it.rule })
+    }
+
+    @Test
+    fun `issues carry file, line, pack and tool`() {
+        val file = TestEnv.resource("validator/sentence-slot.yaml")
+        val issue = validator.validate(PackLoader.load(file)).errors.single()
+        assertEquals("sentence-slot", issue.rule)
+        assertEquals("test.v", issue.packId)
+        assertEquals("test.v.say", issue.toolId)
+        assertEquals("$.tools[0].sentences.he[1]", issue.path)
+        assertEquals(file.toString(), issue.file)
+        assertEquals(13, issue.line)
+        assertTrue(
+            issue.format().startsWith("$file:13: error [sentence-slot] $.tools[0].sentences.he[1] (tool test.v.say): "),
+            issue.format(),
+        )
+    }
+
+    @Test
+    fun `strict turns warnings into errors`() {
+        val loaded = PackLoader.load(TestEnv.resource("validator/valid.yaml"))
+        assertTrue(validator.validate(loaded).isValid)
+        val strict = validator.validate(loaded, strict = true)
+        assertFalse(strict.isValid)
+        assertEquals(setOf("examples-recommended", "negatives-recommended"), strict.errors.map { it.rule }.toSet())
+    }
+
+    @Test
+    fun `tool ids are unique across packs unless overridden`() {
+        val a = TestEnv.parse(packWithTool("test.a", "test.shared.say"))
+        val b = TestEnv.parse(packWithTool("test.b", "test.shared.say"))
+        val report = validator.validate(listOf(a, b))
+        assertEquals(
+            2,
+            report.errors.count {
+                it.rule == "duplicate-tool"
+            },
+            report.issues.joinToString("\n") { it.format() },
+        )
+
+        val overriding = TestEnv.parse(packWithTool("test.b", "test.shared.say", overrides = "test.shared.say"))
+        val ok = validator.validate(listOf(a, overriding))
+        assertTrue(ok.errors.none { it.rule == "duplicate-tool" }, ok.issues.joinToString("\n") { it.format() })
+        assertTrue(ok.warnings.none { it.rule == "override-unused" })
+    }
+
+    @Test
+    fun `context packs resolve steps and fallbacks without being reported`() {
+        val target =
+            TestEnv.parse(
+                packWithTool(
+                    "test.a",
+                    "test.a.call",
+                    run = "{ steps: [ { call: test.b.lookup, as: c }, { call: test.echo } ] }",
+                ) +
+                    "    fallback: [test.b.lookup]\n",
+            )
+        val context = TestEnv.parse(packWithTool("test.b", "test.b.lookup", category = "nowhere"))
+        val report = validator.validate(listOf(target), context = listOf(context))
+        assertEquals(emptyList<ValidationIssue>(), report.errors, report.issues.joinToString("\n") { it.format() })
+        assertTrue(validator.validate(listOf(target)).errors.any { it.rule == "steps" })
+    }
+
+    @Test
+    fun `lexicon names are not checked when the global lexicon is missing`() {
+        val lenient = PackValidator(TestEnv.builtins, TestEnv.categories, LexiconNames.EMPTY, lexiconAvailable = false)
+        for (name in listOf("sentence-ref", "enum-list")) {
+            val report = lenient.validate(PackLoader.load(TestEnv.resource("validator/$name.yaml")))
+            assertEquals(emptyList<ValidationIssue>(), report.errors, report.issues.joinToString("\n") { it.format() })
+            assertTrue(report.warnings.none { it.rule == name })
+        }
+    }
+
+    @Test
+    fun `core ids are reserved for the project's packs`() {
+        val core = TestEnv.parse(packWithTool("core.fake", "core.fake.say"))
+        val issue = TestEnv.validator().validate(core).errors.single()
+        assertEquals("pack-id", issue.rule)
+        assertEquals("$.id", issue.path)
+        val project =
+            PackValidator(TestEnv.builtins, TestEnv.categories, TestEnv.globalLexicon, allowReservedIds = true)
+        assertEquals(emptyList<ValidationIssue>(), project.validate(core).errors)
+    }
+
+    @Test
+    fun `categories are skipped without a category file`() {
+        val loaded = PackLoader.load(TestEnv.resource("validator/category.yaml"))
+        val report = PackValidator(
+            TestEnv.builtins,
+            categories = null,
+            globalLexicon = TestEnv.globalLexicon,
+        ).validate(loaded)
+        assertTrue(report.errors.none { it.rule == "category" })
+    }
+
+    @Test
+    fun `pack checks are plugged in`() {
+        val check =
+            PackCheck { loaded, context ->
+                listOf(
+                    ValidationIssue(
+                        Severity.ERROR,
+                        "custom",
+                        "seen ${loaded.pack!!.tools.size} tools; echo=${context.exists("test.echo")}",
+                    ),
+                )
+            }
+        val report = PackValidator(
+            TestEnv.builtins,
+            TestEnv.categories,
+            TestEnv.globalLexicon,
+            checks = listOf(check),
+        ).validate(TestEnv.notesPack())
+        val issue = report.errors.single()
+        assertEquals("seen 2 tools; echo=true", issue.message)
+        assertEquals("test.notes", issue.packId)
+    }
+
+    private fun packWithTool(
+        packId: String,
+        toolId: String,
+        run: String = "{ builtin: test.echo }",
+        overrides: String? = null,
+        category: String = "tools",
+    ): String = buildString {
+        append("format: ozer-pack/1\n")
+        append("id: $packId\nversion: 1.0.0\nengine: \">=0.1.0\"\nname: { he: \"א\" }\ncategory: $category\n")
+        if (overrides != null) append("overrides: [$overrides]\n")
+        append("tools:\n")
+        append("  - id: $toolId\n")
+        append("    name: { he: \"כלי\" }\n")
+        append("    run: $run\n")
+    }
+}

@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/efrul/ozer-sheli/schemas/ozer-plan.schema.json",
+  "title": "ozer-plan/1",
+  "description": "An execution plan: what the NLU (rules, model or planner) produced, as data that can be shown, confirmed, stored as an automation, validated against the tools and run. Spec: docs/skills-system/plan-ir.md. The format is closed: unknown keys are errors.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ir", "steps"],
+  "properties": {
+    "ir": {
+      "const": "ozer-plan/1",
+      "description": "Format version."
+    },
+    "kind": {
+      "enum": ["immediate", "automation"],
+      "default": "immediate",
+      "description": "immediate: runs now. automation: saved, and runs when its trigger fires."
+    },
+    "trigger": {
+      "description": "One call of a trigger tool. Required in an automation; an immediate plan has none.",
+      "oneOf": [{ "$ref": "#/$defs/call" }, { "type": "null" }]
+    },
+    "conditions": {
+      "description": "A tree of conditions (all, any, not, or a call of a condition tool), checked on every run before the steps.",
+      "oneOf": [{ "$ref": "#/$defs/condition" }, { "type": "null" }]
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Steps, run in order. A failed step stops the run unless its onError is continue.",
+      "items": { "$ref": "#/$defs/step" }
+    },
+    "options": { "$ref": "#/$defs/options" },
+    "source": { "$ref": "#/$defs/source" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "kind": { "const": "automation" } }, "required": ["kind"] },
+      "then": { "required": ["trigger"], "properties": { "trigger": { "$ref": "#/$defs/call" } } },
+      "else": { "properties": { "trigger": { "type": "null" } } }
+    }
+  ],
+  "$defs": {
+    "toolId": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+(\\.[a-z0-9_-]+)+$",
+      "description": "A tool id; when no tool has the id, a builtin id."
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+    },
+    "args": {
+      "type": "object",
+      "description": "Arguments by param name: literal JSON values, or strings with {templates}. A string that is one whole template keeps the value's type. Entity params (contact, app, place, list) take {\"query\": \"spoken text\"} or a plain string.",
+      "propertyNames": { "$ref": "#/$defs/name" }
+    },
+    "call": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["call"],
+      "properties": {
+        "call": { "$ref": "#/$defs/toolId" },
+        "args": { "$ref": "#/$defs/args" }
+      }
+    },
+    "condition": {
+      "description": "A condition tree node.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["all"],
+          "properties": {
+            "all": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/condition" }, "description": "True when every item is true." }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["any"],
+          "properties": {
+            "any": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/condition" }, "description": "True when any item is true." }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["not"],
+          "properties": {
+            "not": { "$ref": "#/$defs/condition", "description": "True when the item is false." }
+          }
+        },
+        {
+          "$ref": "#/$defs/call",
+          "description": "A call of a condition tool: true when it succeeds and its `value` field, if any, is truthy."
+        }
+      ]
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "call"],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/name",
+          "not": { "enum": ["now", "trigger", "result"] },
+          "description": "Unique in the plan. Later templates and conditions read the step's result as {id.field}."
+        },
+        "call": { "$ref": "#/$defs/toolId" },
+        "args": { "$ref": "#/$defs/args" },
+        "if": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Condition expression (plan-ir.md §4) over earlier steps, trigger and now; when false the step is skipped."
+        },
+        "as": {
+          "$ref": "#/$defs/name",
+          "not": { "enum": ["now", "trigger", "result"] },
+          "description": "Another name for the step's result."
+        },
+        "onError": {
+          "enum": ["stop", "continue"],
+          "default": "stop",
+          "description": "continue: a failure of this step does not stop the run; later steps can read {id.ok} and {id.error}."
+        }
+      }
+    },
+    "options": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "confirm": {
+          "enum": ["auto", "always", "never"],
+          "default": "auto",
+          "description": "auto: as the tools' confirm policies say. never: only for automations the user approved."
+        },
+        "repeat": {
+          "default": "once",
+          "description": "once: runs once and is then disabled; always; or a number of times.",
+          "oneOf": [
+            { "enum": ["once", "always"] },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["times"],
+              "properties": { "times": { "type": "integer", "minimum": 1 } }
+            }
+          ]
+        },
+        "cooldown": {
+          "type": "string",
+          "pattern": "^P(?=\\d|T\\d)(\\d+D)?(T(?=\\d)(\\d+H)?(\\d+M)?(\\d+(\\.\\d+)?S)?)?$",
+          "description": "Minimum time between two runs, ISO-8601 (PT10M)."
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Where the plan came from, for transparency, debugging and improving the NLU.",
+      "properties": {
+        "utterance": { "type": "string" },
+        "engine": { "type": "string", "description": "The engine and its version, such as rules@0.1.0." },
+        "score": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    }
+  }
+}

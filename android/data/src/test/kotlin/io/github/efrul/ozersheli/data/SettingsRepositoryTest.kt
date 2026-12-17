@@ -1,0 +1,113 @@
+package io.github.efrul.ozersheli.data
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import io.github.efrul.ozersheli.data.prefs.DarkMode
+import io.github.efrul.ozersheli.data.prefs.SettingsRepository
+import io.github.efrul.ozersheli.data.prefs.UpdateChannel
+import io.github.efrul.ozersheli.data.prefs.UpdateMode
+import io.github.efrul.ozersheli.data.prefs.UpdateSettings
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SettingsRepositoryTest {
+    @get:Rule
+    val tmp = TemporaryFolder()
+
+    @Test
+    fun defaultsAndUpdates() = runTest(UnconfinedTestDispatcher()) {
+        val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
+            tmp.newFile("settings.preferences_pb")
+        }
+        val repo = SettingsRepository(store)
+
+        val defaults = repo.appearance.first()
+        assertEquals("DYNAMIC", defaults.presetId)
+        assertNull(defaults.shapeFamily)
+        assertEquals(DarkMode.SYSTEM, defaults.darkMode)
+        assertEquals(UpdateChannel.STABLE, repo.updateChannel.first())
+
+        repo.setShapeFamily("SHARP")
+        repo.setDarkMode(DarkMode.DARK)
+        assertEquals("SHARP", repo.appearance.first().shapeFamily)
+
+        repo.setPreset("CALM")
+        val afterPreset = repo.appearance.first()
+        assertEquals("CALM", afterPreset.presetId)
+        assertNull("choosing a preset resets the shape override", afterPreset.shapeFamily)
+        assertEquals(DarkMode.DARK, afterPreset.darkMode)
+
+        repo.setSpeechEngine("com.example/.Stt")
+        assertEquals("com.example/.Stt", repo.assistant.first().speechEngine)
+        repo.setUpdateChannel(UpdateChannel.BETA)
+        assertEquals(UpdateChannel.BETA, repo.updateChannel.first())
+
+        assertNull("Jerusalem by default", repo.zmanimCity.first())
+        repo.setZmanimCity("tel_aviv")
+        assertEquals("tel_aviv", repo.zmanimCity.first())
+        repo.setZmanimCity(null)
+        assertNull(repo.zmanimCity.first())
+    }
+
+    @Test
+    fun updateSettings() = runTest(UnconfinedTestDispatcher()) {
+        val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
+            tmp.newFile("settings.preferences_pb")
+        }
+        val repo = SettingsRepository(store)
+
+        // Checked daily and installed when possible, stable channel, big downloads on Wi-Fi only, GitHub Releases.
+        assertEquals(UpdateSettings(), repo.updates.first())
+        assertEquals(UpdateMode.AUTOMATIC, repo.updates.first().mode)
+        assertTrue(repo.updates.first().wifiOnly)
+
+        repo.setUpdateMode(UpdateMode.OFF)
+        repo.setUpdateChannel(UpdateChannel.BETA)
+        repo.setUpdateWifiOnly(false)
+        repo.setUpdateSource("  https://mirror.example.org/ozer/{channel}/update.json ")
+        assertEquals(
+            UpdateSettings(
+                mode = UpdateMode.OFF,
+                channel = UpdateChannel.BETA,
+                wifiOnly = false,
+                sourceUrl = "https://mirror.example.org/ozer/{channel}/update.json",
+            ),
+            repo.updates.first(),
+        )
+        assertEquals(UpdateChannel.BETA, repo.updateChannel.first())
+
+        repo.setUpdateSource(" ")
+        assertNull("a blank source means the default", repo.updates.first().sourceUrl)
+    }
+
+    @Test
+    fun pinnedSuggestionsKeepTheirOrder() = runTest(UnconfinedTestDispatcher()) {
+        val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
+            tmp.newFile("pins.preferences_pb")
+        }
+        val repo = SettingsRepository(store)
+        assertEquals(emptyList<String>(), repo.pinnedSuggestions.first())
+
+        repo.setSuggestionPinned("battery", true)
+        repo.setSuggestionPinned("say:תתקשר לאמא", true)
+        repo.setSuggestionPinned("battery", true)
+        assertEquals(listOf("say:תתקשר לאמא", "battery"), repo.pinnedSuggestions.first())
+
+        repo.setSuggestionPinned("say:תתקשר לאמא", false)
+        assertEquals(listOf("battery"), repo.pinnedSuggestions.first())
+        repo.setSuggestionPinned("battery", false)
+        assertEquals(emptyList<String>(), repo.pinnedSuggestions.first())
+    }
+}

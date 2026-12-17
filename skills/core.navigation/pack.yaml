@@ -1,0 +1,188 @@
+format: ozer-pack/1
+id: core.navigation
+version: 0.1.0
+engine: ">=0.1.0"
+name: { he: "ניווט", en: "Navigation" }
+description: { he: "ניווט ליעד ב-Waze, ואם אינו מותקן ב-Google Maps או באפליקציית מפות אחרת." }
+category: navigation
+tags: [navigation, car]
+author: ozer-sheli
+homepage: https://github.com/efrul/ozer-sheli
+permissions: []
+
+lexicon:
+  he:
+    rules:
+      waze: "(וייז|ווייז|וויז|waze)"
+      gmaps: "(גוגל מפות|גוגל מאפס|מפות גוגל|google maps)"
+
+lists:
+  saved_place:
+    - id: home
+      he: [הביתה, לבית, הבית, לבית שלי]
+    - id: work
+      he: [לעבודה, העבודה, למשרד, המשרד, לעבודה שלי]
+
+tools:
+  - id: navigate.to
+    kind: action
+    name: { he: "ניווט ליעד" }
+    description: { he: "מתחיל ניווט ליעד: כתובת, מקום או עסק." }
+    params:
+      destination: { type: place, required: true, ask: { he: "לאן לנווט?" } }
+    requires:
+      anyApp: [com.waze, com.google.android.apps.maps]
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "https://waze.com/ul?q={destination.query|url}&navigate=yes"
+        package: com.waze
+        flags: [NEW_TASK]
+    fallback: [navigate.maps, navigate.geo]
+    confirm: never
+    say:
+      he: "פתחתי ניווט ל{destination}."
+      he.fail: "לא מצאתי אפליקציית ניווט."
+    sentences:
+      he:
+        - "~navigate [אותי|אותנו] ל{destination}"
+        - "~navigate [אותי|אותנו] אל {destination}"
+        - "~navigate [אותי|אותנו] ל{destination} (ב|עם) <waze>"
+        - "(דרך|מסלול|הוראות נסיעה|ניווט) ל{destination}"
+        - "איך (מגיעים|להגיע|אני מגיע|אני מגיעה|נוסעים) ל{destination}"
+        - "~drive [אותי] ל{destination}"
+        - "<waze> (ל|אל ){destination}"
+        - "~do [לי] (ניווט|מסלול) (ל|אל ){destination}"
+    examples:
+      - text: "נווט לקניון עזריאלי"
+        params: { destination: "קניון עזריאלי" }
+      - text: "תנווטי אותי לדיזנגוף סנטר"
+        params: { destination: "דיזנגוף סנטר" }
+      - "תנווט לבית של סבתא"
+      - "ניווט לנמל התעופה"
+      - "איך מגיעים לבית החולים איכילוב"
+      - "תנווט אותי לרחוב הרצל 10 ראשון לציון"
+      - "תנווט לתחנה המרכזית בוויז"
+      - "דרך לקניון עזריאלי"
+      - "תנווטו אותנו לים"
+      - "בבקשה תנווט לסבתא"
+      - text: "ווייז לרמת גן"
+        params: { destination: "רמת גן" }
+    negatives:
+      - "תפתח את וייז"
+      - "כמה זמן לוקח להגיע לעבודה"
+      - "תזכיר לי כשאני מגיע לעבודה"
+      - "תנווט הביתה"
+
+  - id: navigate.home
+    kind: action
+    name: { he: "ניווט הביתה או לעבודה" }
+    description: { he: "ניווט לכתובת הבית או העבודה ששמורה ב-Waze." }
+    params:
+      place: { type: enum, list: saved_place, required: true, ask: { he: "הביתה או לעבודה?" } }
+    requires:
+      apps: [com.waze]
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "https://waze.com/ul?favorite={place}&navigate=yes"
+        package: com.waze
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי ניווט."
+      he.fail: "כדי לנווט הביתה או לעבודה צריך Waze עם כתובת שמורה. אפשר לומר את הכתובת עצמה."
+    sentences:
+      he:
+        - "~navigate [אותי|אותנו] {place}"
+        - "~drive [אותי|אותנו] {place}"
+        - "(דרך|מסלול|ניווט) {place}"
+        - "~navigate [אותי|אותנו] {place} (ב|עם) <waze>"
+        - "{place}"
+        - "<waze> {place}"
+        - "~do [לי] (ניווט|מסלול) {place}"
+        - "(נחזור|ניסע|נלך|נסע|לחזור|לנסוע|ללכת) {place}"
+        - "איך (מגיעים|להגיע|אני מגיע|אני מגיעה|נוסעים|אגיע) [מפה|מכאן] {place} [הכי מהר|בדרך הכי מהירה]"
+    examples:
+      - text: "תנווט הביתה"
+        params: { place: home }
+      - text: "נווט לעבודה"
+        params: { place: work }
+      - "תנווטי אותי הביתה"
+      - "ניווט הביתה"
+      - "תנווט אותנו הביתה בוויז"
+      - "סע הביתה"
+      - "תנווט למשרד"
+      - "מסלול הביתה"
+      - "תנווטו לעבודה"
+      - "בבקשה תנווט הביתה"
+      - text: "לעבודה"
+        params: { place: work }
+      - text: "בואו ניסע הביתה"
+        params: { place: home }
+      - text: "איך מגיעים מכאן למשרד הכי מהר"
+        params: { place: work }
+    negatives:
+      - "תנווט לדיזנגוף סנטר"
+      - "תזכיר לי כשאני מגיע הביתה"
+      - "מתי אני צריך לצאת לעבודה"
+
+  - id: navigate.maps
+    kind: action
+    name: { he: "ניווט ב-Google Maps" }
+    description: { he: "מתחיל ניווט ב-Google Maps. משמש גם כגיבוי כש-Waze אינו מותקן." }
+    params:
+      destination: { type: place, required: true, ask: { he: "לאן לנווט?" } }
+    requires:
+      apps: [com.google.android.apps.maps]
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "google.navigation:q={destination.query|url}"
+        package: com.google.android.apps.maps
+        flags: [NEW_TASK]
+    fallback: [navigate.geo]
+    confirm: never
+    say:
+      he: "פתחתי ניווט ל{destination} בגוגל מפות."
+      he.fail: "לא הצלחתי לפתוח את גוגל מפות. אפשר לבקש ניווט בוויז."
+    sentences:
+      he:
+        - "~navigate [אותי|אותנו] ל{destination} (ב|עם) <gmaps>"
+        - "<gmaps> ל{destination}"
+        - "(~open|~show) [לי] (ב|עם) <gmaps> [את] (הדרך|דרך|מסלול|ניווט|איך להגיע) ל{destination}"
+        - "(ב|עם) <gmaps> ~show [לי] [את] (הדרך|דרך|איך להגיע) ל{destination}"
+    examples:
+      - "תנווט לעבודה בגוגל מפות"
+      - text: "תנווטי אותי לחיפה עם גוגל מאפס"
+        params: { destination: "חיפה" }
+      - text: "גוגל מפות לתל אביב"
+        params: { destination: "תל אביב" }
+      - "נווט למשרד בגוגל מפות"
+      - "תנווט אותנו לים עם גוגל מפות"
+      - "גוגל מאפס לנתניה"
+      - "תנווטו לקניון בגוגל מפות"
+      - "נווט לירושלים במפות גוגל"
+      - "תנווט לבית של סבתא בגוגל מאפס"
+      - "גוגל מפות לאילת"
+      - text: "תפתחי בגוגל מפות את הדרך לנתניה"
+        params: { destination: "נתניה" }
+    negatives:
+      - "תנווט לעבודה בוויז"
+      - "תפתח את גוגל מפות"
+      - "תחפש בגוגל מסעדות"
+
+  - id: navigate.geo
+    kind: action
+    name: { he: "פתיחה במפות" }
+    description: { he: "כלי פנימי: פותח את היעד בכל אפליקציית מפות שמותקנת." }
+    params:
+      destination: { type: place, required: true }
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "geo:0,0?q={destination.query|url}"
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי את {destination} במפות."

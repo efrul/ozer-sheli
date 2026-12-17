@@ -1,0 +1,33 @@
+package io.github.efrul.ozersheli.ui.navigation
+
+import kotlinx.serialization.Serializable
+
+/** Type-safe destinations (navigation-compose). Deep links from widgets and notifications map onto these. */
+@Serializable
+data object HomeRoute
+
+@Serializable
+data object NotesRoute
+
+/** A note in the editor; id 0 is a new note. */
+@Serializable
+data class NoteRoute(val id: Long = 0L)
+
+@Serializable
+data class RemindersRoute(val create: Boolean = false)
+
+@Serializable
+data class ListsRoute(val create: Boolean = false)
+
+@Serializable
+data class ListRoute(val id: Long, val focusAdd: Boolean = false)
+
+@Serializable
+data object CustomizeRoute
+
+@Serializable
+data object SettingsRoute
+
+/** The updates screen (docs/platform/updates.md). [install]: from "הקישו להתקנה", install the downloaded version. */
+@Serializable
+data class UpdatesRoute(val install: Boolean = false)

@@ -1,0 +1,126 @@
+# יכולות מובנות (builtins)
+
+> קטלוג. עודכן: 2026-12-16
+> קשור: [פורמט החבילה](pack-format.md#53-ביצוע-run) · [Intents](android-intents.md) · [פלטפורמה](../platform/assistant.md)
+
+Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילות מפעילות אותה לפי מזהה. יש שני סוגים:
+- **טהורים** (`core/builtins`): בלי Android. נבדקים ב-JVM, ורצים גם ב-`ozer` בשורת הפקודה.
+- **פלטפורמה** (`android/app/.../executors`): משתמשים ב-API של Android או במסד הנתונים שלנו.
+
+כל builtin מצהיר על פרמטרים, ערכי החזרה, הרשאות ויכולת undo. החבילה חייבת להצהיר על ההרשאות ב-`permissions`.
+
+## חישוב, סינון והתאמה (טהורים)
+
+| מזהה | פרמטרים | מחזיר | גרסה |
+|---|---|---|---|
+| `calc.evaluate` | `expression` (עם מילים: ועוד, פחות, כפול, חלקי, בחזקת, שורש, אחוז) | `value`, `text` | 0.1 |
+| `calc.percent` | `percent`, `of` | `value`, `text` | 0.1 |
+| `convert.unit` | `value`, `from`, `to` (אורך, משקל, נפח כולל כוס/כף/כפית, טמפרטורה, זמן) | `value`, `text` | 0.1 |
+| `text.match` | `query`, `items[]`, `limit` (התאמה עמומה בעברית) | `matches[]` | 0.1 |
+| `list.filter` | `items[]`, `where` (ביטוי) | `items[]` | 0.2 |
+| `date.diff` | `from`, `to` | `days`, `text` ("עוד 12 ימים") | 0.1 |
+| `date.add` | `date`, `duration` | `date` | 0.1 |
+| `time.now` | – | `time` ("08:00"), `date`, `datetime`, `weekday` ("רביעי"), `text` ("יום רביעי, 16 בדצמבר") | 0.1 |
+
+## לוח עברי וזמנים (טהורים, KosherJava)
+
+| מזהה | פרמטרים | מחזיר | גרסה |
+|---|---|---|---|
+| `hebcal.today` | – | `hebrew` ("ו׳ בטבת תשפ״ז"), `text` (עם החג: "כ״ה בכסלו תשפ״ז, חנוכה"; אחרי השקיעה: "ו׳ בטבת תשפ״ז, ומהשקיעה כבר ז׳ בטבת"), `weekday`, `date`, `parsha`, `holiday`, `omer`, `dafYomi`, `evening`, `tonight`, `tonightHoliday` | 0.1 |
+| `hebcal.convert` | `date` | `hebrew` | 0.1 |
+| `hebcal.next` | `event` (שבת, ראש חודש, חג לפי מזהה או שם; בלי: החג הקרוב) | `date`, `daysLeft`, `text`, `name`, `hebrew` | 0.1 |
+| `zmanim.get` | `which` (`candle_lighting`, `havdalah`, `sunrise`, `sunset`, `tzeit`, `chatzot`), `date` (רשות), `city` (רשות) | `time`, `label`, `date`, `city` | 0.1 |
+
+ברירת המחדל לזמנים: המיקום השמור האחרון, או עיר שנבחרה בהגדרות, ובלי אף אחד מהם ירושלים. זה עובד בלי רשת. ברירת המחדל לחגים היא לוח ארץ ישראל (`setInIsrael`).
+
+## נתונים של העוזר (פלטפורמה, Room)
+
+| מזהה | גרסה |
+|---|---|
+| `notes.create`, `notes.append`, `notes.search`, `notes.open`, `notes.delete` | 0.1 |
+| `reminders.create`, `reminders.list`, `reminders.complete`, `reminders.snooze`, `reminder.notify` | 0.1 |
+
+`reminders.create` מקבל `text` ו-`when` (תאריך ושעה, או `HH:mm` לפעם הבאה של השעה). תזכורת חוזרת: `days` (ימים 1–7,
+ראשון = 1, כמו בפרמטר `weekdays`) או `repeat` (`daily`, `weekdays`, `weekly`, `monthly`). עם `days`, כל השבוע היא תזכורת
+יומית, ראשון עד חמישי תזכורת של ימי חול, וכל קבוצה אחרת היא תזכורת שבועית לכל יום, שמתחילה ביום הקרוב שלו. `day`
+(1–31) מעביר את התזכורת הראשונה ליום הזה בחודש, בשעה של `when`: החודש אם עוד לא עבר, אחרת בחודש הבא, ובחודש קצר יותר
+ביום האחרון שלו. עם `repeat: monthly` זו תזכורת חודשית ("ב-10 בכל חודש"), שזוכרת את היום: "ב-31" מגיעה ב-28 בפברואר
+וב-31 במרץ. ביטול (`assistant.undo`) מוחק את כולן.
+
+`reminders.complete` ו-`reminders.snooze` מקבלים `id` או `text` (חלק מהתזכורת). בלי אף אחד מהם הם פועלים על התזכורת
+הקרובה. תזכורת חוזרת שמסמנים עוברת לפעם הבאה שלה. דחייה של תזכורת חוזרת מוסיפה תזכורת חד-פעמית בזמן החדש, והחוזרת
+נשארת בשעה שלה (אם היא אמורה להגיע לפני הזמן החדש, הפעם הזאת שלה מדולגת). ביטול הדחייה מוחק את החד-פעמית.
+
+| `lists.add`, `lists.remove`, `lists.show`, `lists.create`, `lists.clear_done` | 0.1 |
+| `history.last`, `assistant.undo`, `assistant.help` | 0.1 |
+| `automations.create`, `automations.enable`, `automations.list` | 0.4 |
+
+## מכשיר (פלטפורמה)
+
+| מזהה | API | מגבלות | גרסה |
+|---|---|---|---|
+| `torch.set` | `CameraManager.setTorchMode` | נכשל אם המצלמה בשימוש | 0.1 |
+| `volume.set` / `volume.adjust` | `AudioManager` | אנדרואיד 17: לא ברקע בלי שירות חזית | 0.1 |
+| `ringer.set` / `dnd.set` | `AudioManager.setRingerMode`, `AutomaticZenRule` | דורש גישת "נא לא להפריע" | 0.2 |
+| `brightness.set` | `Settings.System` | דורש `WRITE_SETTINGS` | 0.2 |
+| `settings.open` | `Settings.Panel.*`, `ACTION_*_SETTINGS` | וויפי, NFC ובלוטות' נפתחים כלוח בלבד (מגבלה של אנדרואיד 10+) | 0.1 |
+| `battery.status` | `BatteryManager` | – | 0.1 |
+| `storage.status` | `StorageStatsManager` | – | 0.1 |
+| `apps.open` | `PackageManager.getLaunchIntentForPackage` | – | 0.1 |
+| `apps.find` | אינדקס האפליקציות | – | 0.1 |
+| `media.control` | `AudioManager.dispatchMediaKeyEvent` | נגינה, עצירה, הבא, הקודם | 0.1 |
+| `screen.context` | `AssistStructure` מהחלון | רק כשהמשתמש אישר "שימוש בטקסט שעל המסך" | 0.3 |
+
+## תקשורת (פלטפורמה)
+
+| מזהה | API | הרשאה | גרסה |
+|---|---|---|---|
+| `contacts.find` | `ContactsContract`, עם התאמה עמומה וכינויים ("אמא") | `READ_CONTACTS` | 0.1 |
+| `phone.dial` | `ACTION_DIAL` (בלי הרשאה) או `ACTION_CALL` | `CALL_PHONE` לחיוג ישיר | 0.1 |
+| `sms.send` | `SmsManager` | `SEND_SMS` (מוענקת אוטומטית לעוזר הדיפולטי) | 0.3 |
+| `calllog.last` | `CallLog` | `READ_CALL_LOG` (מוענקת אוטומטית לעוזר הדיפולטי) | 0.3 |
+| `calendar.events` | `CalendarContract` | `READ_CALENDAR` | 0.3 |
+
+## טריגרים ותנאים (פלטפורמה)
+
+ראו [platform/automation.md](../platform/automation.md) לפירוט של כל מנגנון.
+
+| מזהה | מנגנון | גרסה |
+|---|---|---|
+| `trigger.time.at` | `AlarmManager.setExactAndAllowWhileIdle` | 0.4 |
+| `trigger.location.arrive` / `leave` | `LocationManager.addProximityAlert` (בלי Google Play) | 0.4 |
+| `trigger.battery.below` / `trigger.charging` | Receiver דינמי בשירות המנוע | 0.4 |
+| `trigger.bluetooth.connected` | `ACTION_ACL_CONNECTED` | 0.4 |
+| `trigger.wifi.connected` | `NetworkCallback` + מיקום | 0.4 |
+| `trigger.zmanim` | `AlarmManager` לפי זמני KosherJava | 0.4 |
+| `trigger.notification` | `NotificationListenerService` (הגדרה מוגבלת) | 0.6 |
+| `trigger.sms.received` | `SMS_RECEIVED` | 0.6 |
+| `condition.time.between`, `condition.weekday`, `condition.battery.below`, `condition.charging`, `condition.wifi.connected`, `condition.is_shabbat` | בדיקה ישירה | 0.4 |
+
+## המימוש של הטהורים (`core/builtins`)
+
+- `PureBuiltins.all()` מחזיר את כל הטהורים. `PureBuiltins.catalog` הוא הקטלוג ש-`ozer validate` בודק מולו: הטהורים,
+  ועוד builtins הפלטפורמה של 0.1 עם ההרשאות שלהם. builtins שעוד לא מומשו (כמו `list.filter` ו-`sms.send`) לא בקטלוג,
+  ולכן חבילה שקוראת להם נכשלת בבדיקה.
+- `hebcal.today`: היום העברי מתחיל בשקיעה בעיר שבהגדרות (ירושלים כשלא נבחרה, וב-`ozer` תמיד), באותה שקיעה של
+  `zmanim.get`. השדות נשארים של התאריך של היום; אחרי השקיעה `evening` הוא `true`, `tonight` ו-`tonightHoliday` הם התאריך
+  והחג של היום העברי שהתחיל, ו-`text` אומר את שניהם (בשנה החדשה גם את השנה). אחרי צאת השבת `parsha` היא של השבוע הבא,
+  כמו בווידג'ט. החגים והפרשה לפי לוח ארץ ישראל, ובעיר בחו״ל לפי חו״ל. `hebcal.convert` ממיר תאריך לועזי ליום העברי שלו,
+  בלי שעה, ולכן לפי היום.
+- `text.match` מחזיר גם `best` ו-`found`. `date.diff` מחשב מהיום כשאין `from`. `date.add` מחזיר גם `datetime` כשיש שעה.
+- `hebcal.next`: `event` הוא `shabbat`, `rosh_chodesh`, `holiday` (החג הקרוב מכל סוג), או חג לפי מזהה או שם ("פסח",
+  "ל״ג בעומר"). הרשימה `event` בחבילה `core.hebcal` משתמשת באותם מזהים. הוא מחזיר גם `text` ("עוד 12 ימים"), `name` ו-`hebrew`. היום נחשב: בחנוכה, החנוכה הבא הוא היום.
+- `zmanim.get` מקבל גם `city` (עיר בישראל או קהילה בחו"ל, בשם עברי או במזהה) ומחזיר גם `date` ו-`city`. בלי `city`, העיר
+  שנבחרה בהגדרות האפליקציה, וירושלים כשלא נבחרה (וב-`ozer` תמיד): עוד אין מיקום שמור. בלי `date`, הדלקת נרות וצאת שבת הן
+  של השבת או החג הקרובים. זריחה ושקיעה בגובה פני הים, כמו בלוחות בישראל. הדלקת נרות: 40 דקות לפני השקיעה בירושלים, 30
+  בחיפה, 18 בשאר המקומות. צאת שבת וצאת הכוכבים: 8.5° מתחת לאופק. הזמנים מעוגלים לצד המחמיר: הדלקת נרות ושקיעה כלפי מטה,
+  צאת שבת, צאת הכוכבים וזריחה כלפי מעלה. `label` של צאת שבת הוא "צאת החג" כשהיום האחרון הוא יום טוב, ו"צאת השבת" בכל שבת
+  אחרת, גם בחנוכה, בראש חודש ובחול המועד. האפליקציה מציגה את אותם זמנים, באותו חישוב (`DayZmanim`), בתאריך העברי שבלוח
+  ובווידג'ט ובהדלקת הנרות שבהצעות.
+
+## כללים להוספת builtin
+
+1. רק כשאין דרך לעשות זאת ב-`intent` או ב-`steps`.
+2. מזהה בפורמט `תחום.פעולה`, פרמטרים וערכי החזרה מתועדים כאן, והרשאות מוצהרות ב-`BuiltinSpec`.
+3. בדיקת יחידה (טהור), או בדיקת Robolectric (פלטפורמה).
+4. עדכון הטבלה כאן ושורה ב-`CHANGELOG.md`.

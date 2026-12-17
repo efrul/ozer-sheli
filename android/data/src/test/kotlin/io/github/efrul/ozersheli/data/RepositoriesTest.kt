@@ -1,0 +1,220 @@
+package io.github.efrul.ozersheli.data
+
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.data.model.ReminderRepeat
+import io.github.efrul.ozersheli.data.repo.HebrewText
+import io.github.efrul.ozersheli.data.repo.HistoryRepository
+import io.github.efrul.ozersheli.data.repo.ListsRepository
+import io.github.efrul.ozersheli.data.repo.NotesRepository
+import io.github.efrul.ozersheli.data.repo.RemindersRepository
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import java.time.Clock
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZonedDateTime
+
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [36])
+class RepositoriesTest {
+    private val zone = ZoneId.of("Asia/Jerusalem")
+
+    // Wednesday 2026-12-16 12:00 in Israel.
+    private val clock = Clock.fixed(Instant.parse("2026-12-16T10:00:00Z"), zone)
+    private lateinit var db: OzerDatabase
+
+    @Before
+    fun setUp() {
+        db = OzerDatabase.inMemory(ApplicationProvider.getApplicationContext())
+    }
+
+    @After
+    fun tearDown() = db.close()
+
+    @Test
+    fun notes_createAppendSearchAndRestore() = runTest {
+        val repo = NotesRepository(db.notes(), clock)
+        val note = repo.create("מתכון", "קמח, ביצים")
+        repo.create("ביטוח רכב", "לבדוק עד סוף החודש", pinned = true)
+
+        val appended = repo.append(note.id, "סוכר")
+        assertEquals("קמח, ביצים\nסוכר", appended?.body)
+
+        val notes = repo.notes.first()
+        assertEquals("pinned note comes first", "ביטוח רכב", notes.first().title)
+        assertEquals(listOf("ביטוח רכב"), repo.search("ביטוח").map { it.title })
+        assertEquals("מתכון", repo.findByTitle("הפתק של המתכון".removePrefix("הפתק של "))?.title)
+
+        repo.delete(note.id)
+        assertNull(repo.get(note.id))
+        repo.restore(appended!!)
+        assertEquals("סוכר", repo.get(note.id)?.body?.lines()?.last())
+    }
+
+    @Test
+    fun lists_findOrCreateAddToggleAndClear() = runTest {
+        val repo = ListsRepository(db, clock)
+        val (list, created) = repo.findOrCreate("רשימת הקניות")
+        assertTrue(created)
+        assertEquals("קניות", list.name)
+        assertEquals(list.id, repo.findList("הקניות")?.id)
+        assertEquals(list.id, repo.findOrCreate("קניות").first.id)
+
+        val added = repo.addItems(list.id, listOf("חלב", " ", "לחם", "ביצים"))
+        assertEquals(listOf("חלב", "לחם", "ביצים"), added.map { it.text })
+        repo.toggle(added[0].id)
+        repo.setDone(added[1].id, true)
+
+        val summary = repo.summaries.first().single()
+        assertEquals(3, summary.total)
+        assertEquals(2, summary.doneCount)
+
+        val sorted = repo.get(list.id)!!.sortedItems
+        assertEquals("open items first", "ביצים", sorted.first().text)
+
+        assertEquals(listOf("לחם"), repo.findItems(list.id, "לחם").map { it.text })
+        val cleared = repo.clearDone(list.id)
+        assertEquals(2, cleared.size)
+        assertEquals(listOf("ביצים"), repo.get(list.id)!!.items.map { it.text })
+
+        repo.restoreItems(cleared)
+        assertEquals(3, repo.get(list.id)!!.items.size)
+
+        repo.deleteList(list.id)
+        assertTrue("items are deleted with their list", repo.summaries.first().isEmpty())
+    }
+
+    @Test
+    fun reminders_completeRepeatAndSnooze() = runTest {
+        val repo = RemindersRepository(db.reminders(), clock)
+        val tomorrow8 = ZonedDateTime.of(2026, 12, 17, 8, 0, 0, 0, zone).toInstant()
+        val once = repo.create("לקנות חלב", tomorrow8)
+        val daily = repo.create("תרופה", tomorrow8, ReminderRepeat.DAILY)
+
+        assertEquals(listOf(once.id, daily.id), repo.pending.first().map { it.id })
+
+        val done = repo.complete(once.id)!!
+        assertTrue(done.done)
+        assertEquals(clock.millis(), done.doneAt)
+
+        val moved = repo.complete(daily.id)!!
+        assertFalse("a repeating reminder stays pending", moved.done)
+        assertEquals(ZonedDateTime.of(2026, 12, 18, 8, 0, 0, 0, zone).toInstant().toEpochMilli(), moved.triggerAt)
+
+        val snoozed = repo.snooze(once.id, 10).single()
+        assertEquals("a one-time reminder moves", once.id, snoozed.id)
+        assertFalse(snoozed.done)
+        assertEquals(clock.millis() + 600_000, snoozed.triggerAt)
+    }
+
+    @Test
+    fun reminders_snoozeKeepsARepeatingReminderOnItsTime() = runTest {
+        val repo = RemindersRepository(db.reminders(), clock)
+        // A daily 08:00 reminder that fired this morning and moved on to tomorrow.
+        val tomorrow8 = at(2026, 12, 17, 8, 0)
+        val daily = repo.create("תרופה", tomorrow8, ReminderRepeat.DAILY)
+
+        val snoozed = repo.snooze(daily.id, 10).single()
+        assertTrue("snoozing adds a one-time copy", snoozed.id != daily.id)
+        assertEquals(ReminderRepeat.NONE, snoozed.repeat)
+        assertEquals("תרופה", snoozed.text)
+        assertEquals(clock.millis() + 600_000, snoozed.triggerAt)
+        assertEquals("the daily one keeps its time", tomorrow8.toEpochMilli(), repo.get(daily.id)!!.triggerAt)
+
+        // "Tomorrow" at the reminder's own time: the copy stands for tomorrow's time, which is skipped.
+        val (copy, series) = repo.remindAgain(daily.id, tomorrow8)
+        assertEquals(tomorrow8.toEpochMilli(), copy.triggerAt)
+        assertEquals(ReminderRepeat.NONE, copy.repeat)
+        assertEquals(daily.id, series.id)
+        assertEquals(at(2026, 12, 18, 8, 0).toEpochMilli(), series.triggerAt)
+        assertEquals(series, repo.get(daily.id))
+
+        // Snoozed before it is due: this week's time is skipped, the copy is due instead.
+        val weekly = repo.create("פח", at(2026, 12, 16, 12, 5), ReminderRepeat.WEEKLY)
+        val changed = repo.snooze(weekly.id, 10).map { it.triggerAt }
+        assertEquals(listOf(clock.millis() + 600_000, at(2026, 12, 23, 12, 5).toEpochMilli()), changed)
+        assertTrue(repo.remindAgain(-1, tomorrow8).isEmpty())
+    }
+
+    @Test
+    fun reminders_monthlyKeepsItsDayAfterAShortMonth() = runTest {
+        val repo = RemindersRepository(db.reminders(), clock)
+        val rent = repo.create("שכירות", at(2027, 1, 31, 9, 0), ReminderRepeat.MONTHLY)
+        assertEquals(31, rent.dayOfMonth)
+        assertEquals(at(2027, 2, 28, 9, 0).toEpochMilli(), repo.complete(rent.id)!!.triggerAt)
+        assertEquals("back to the 31st", at(2027, 3, 31, 9, 0).toEpochMilli(), repo.complete(rent.id)!!.triggerAt)
+        assertEquals(at(2027, 4, 30, 9, 0).toEpochMilli(), repo.complete(rent.id)!!.triggerAt)
+
+        // First due on a short month's last day, for the 30th.
+        val fee = repo.create("ועד בית", at(2028, 2, 29, 8, 0), ReminderRepeat.MONTHLY, dayOfMonth = 30)
+        assertEquals(at(2028, 3, 30, 8, 0).toEpochMilli(), repo.complete(fee.id)!!.triggerAt)
+
+        assertNull("only a monthly reminder has a day", repo.create("חלב", at(2027, 1, 31, 9, 0)).dayOfMonth)
+        val old = rent.copy(id = 0, dayOfMonth = null, triggerAt = at(2027, 2, 28, 9, 0).toEpochMilli())
+        val next = repo.nextOccurrence(old, at(2027, 2, 28, 9, 0))
+        assertEquals("a reminder made before version 2 keeps its date's day", at(2027, 3, 28, 9, 0), next)
+    }
+
+    @Test
+    fun reminders_editKeepsAMonthlyDayOnTheSameDate() = runTest {
+        val repo = RemindersRepository(db.reminders(), clock)
+        val rent = repo.create("שכירות", at(2027, 2, 28, 9, 0), ReminderRepeat.MONTHLY, dayOfMonth = 31)
+
+        val renamed = repo.edit(rent.id, "שכירות לבעל הבית", at(2027, 2, 28, 10, 0), ReminderRepeat.MONTHLY)!!
+        assertEquals("שכירות לבעל הבית", renamed.text)
+        assertEquals(at(2027, 2, 28, 10, 0).toEpochMilli(), renamed.triggerAt)
+        assertEquals("the same date keeps the day", 31, renamed.dayOfMonth)
+
+        val moved = repo.edit(rent.id, "שכירות", at(2027, 3, 15, 9, 0), ReminderRepeat.MONTHLY)!!
+        assertEquals(15, moved.dayOfMonth)
+        assertNull(repo.edit(rent.id, "שכירות", at(2027, 3, 15, 9, 0), ReminderRepeat.DAILY)!!.dayOfMonth)
+        assertEquals(moved.copy(repeat = ReminderRepeat.DAILY, dayOfMonth = null), repo.get(rent.id))
+        assertNull(repo.edit(-1, "x", at(2027, 3, 15, 9, 0), ReminderRepeat.NONE))
+    }
+
+    @Test
+    fun reminders_weekdaysSkipFridayAndSaturday() = runTest {
+        val repo = RemindersRepository(db.reminders(), clock)
+        val thursday = ZonedDateTime.of(2026, 12, 17, 7, 0, 0, 0, zone).toInstant()
+        val reminder = repo.create("אימון", thursday, ReminderRepeat.WEEKDAYS)
+        val afterThursday = ZonedDateTime.of(2026, 12, 17, 9, 0, 0, 0, zone).toInstant()
+        val next = ZonedDateTime.ofInstant(repo.nextOccurrence(reminder, afterThursday), zone)
+        assertEquals(DayOfWeek.SUNDAY, next.dayOfWeek)
+        assertEquals(20, next.dayOfMonth)
+    }
+
+    private fun at(year: Int, month: Int, day: Int, hour: Int, minute: Int): Instant =
+        ZonedDateTime.of(year, month, day, hour, minute, 0, 0, zone).toInstant()
+
+    @Test
+    fun history_recordsAndReadsBack() = runTest {
+        val repo = HistoryRepository(db.history(), clock)
+        repo.record("פנס", "VOICE", "DONE", toolId = "torch.set", say = "הדלקתי את הפנס")
+        val last = repo.last()
+        assertNotNull(last)
+        assertEquals("torch.set", last!!.toolId)
+        assertEquals(1, repo.recent().first().size)
+    }
+
+    @Test
+    fun hebrewText_listKeys() {
+        assertEquals("קניות", HebrewText.listKey("רשימת הקניות"))
+        assertEquals("קניות", HebrewText.listKey("רשימת קניות"))
+        assertEquals("קניות", HebrewText.listKey("הקניות"))
+        assertEquals("קניות", HebrewText.listDisplayName("רשימת הקניות"))
+        assertEquals("שלום עולם", HebrewText.normalize("  שָׁלוֹם,   עולם! "))
+    }
+}

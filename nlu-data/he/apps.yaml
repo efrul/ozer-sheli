@@ -1,0 +1,170 @@
+# Spoken names of common Android apps → package names. Used by the Android app index next to the labels of the
+# installed apps to resolve an `app` slot ("וייז" → com.waze). The recognizer itself captures app names as text.
+# packages: the usual package first, then vendor variants (Samsung, Google). Packages that are not installed are ignored.
+# Loader: io.github.efrul.ozersheli.nlu.lexicon.AppAliases.
+
+apps:
+  - id: whatsapp
+    packages: [com.whatsapp, com.whatsapp.w4b]
+    he: [וואטסאפ, ווטסאפ, וואצאפ, ווצאפ, ואטסאפ, וואטסאפ ביזנס]
+    en: [whatsapp]
+  - id: waze
+    packages: [com.waze]
+    he: [וייז, ווייז, וויז, ויז]
+    en: [waze]
+  - id: google_maps
+    packages: [com.google.android.apps.maps]
+    he: [גוגל מפות, מפות גוגל, מפות, גוגל מאפס]
+    en: [google maps, maps]
+  - id: moovit
+    packages: [com.tranzmate]
+    he: [מוביט, מוב איט, מוביט תחבורה ציבורית]
+    en: [moovit]
+  - id: gett
+    packages: [com.gettaxi.android]
+    he: [גט, גט טקסי]
+    en: [gett]
+  - id: spotify
+    packages: [com.spotify.music]
+    he: [ספוטיפיי, ספוטיפי, ספוטיפאי]
+    en: [spotify]
+  - id: youtube
+    packages: [com.google.android.youtube]
+    he: [יוטיוב, יו טיוב]
+    en: [youtube]
+  - id: youtube_music
+    packages: [com.google.android.apps.youtube.music]
+    he: [יוטיוב מיוזיק, יוטיוב מוזיקה]
+    en: [youtube music]
+  - id: instagram
+    packages: [com.instagram.android]
+    he: [אינסטגרם, אינסטה]
+    en: [instagram, insta]
+  - id: facebook
+    packages: [com.facebook.katana]
+    he: [פייסבוק, פייס]
+    en: [facebook]
+  - id: messenger
+    packages: [com.facebook.orca]
+    he: [מסנג׳ר, מסנגר, פייסבוק מסנג׳ר]
+    en: [messenger]
+  - id: telegram
+    packages: [org.telegram.messenger]
+    he: [טלגרם]
+    en: [telegram]
+  - id: signal
+    packages: [org.thoughtcrime.securesms]
+    he: [סיגנל]
+    en: [signal]
+  - id: tiktok
+    packages: [com.zhiliaoapp.musically]
+    he: [טיקטוק, טיק טוק]
+    en: [tiktok]
+  - id: x
+    packages: [com.twitter.android]
+    he: [טוויטר, איקס]
+    en: [twitter, x]
+  - id: gmail
+    packages: [com.google.android.gm]
+    he: [ג׳ימייל, גימייל, ג׳י מייל, מייל, דואר]
+    en: [gmail]
+  - id: outlook
+    packages: [com.microsoft.office.outlook]
+    he: [אאוטלוק, אוטלוק]
+    en: [outlook]
+  - id: chrome
+    packages: [com.android.chrome, com.sec.android.app.sbrowser]
+    he: [כרום, גוגל כרום, דפדפן, אינטרנט]
+    en: [chrome, browser]
+  - id: google
+    packages: [com.google.android.googlequicksearchbox]
+    he: [גוגל]
+    en: [google]
+  - id: camera
+    packages: [com.google.android.GoogleCamera, com.sec.android.app.camera, com.android.camera, com.android.camera2]
+    he: [מצלמה, המצלמה, צילום]
+    en: [camera]
+  - id: gallery
+    packages: [com.google.android.apps.photos, com.sec.android.gallery3d]
+    he: [גלריה, תמונות, גוגל תמונות, הגלריה]
+    en: [gallery, photos, google photos]
+  - id: calculator
+    packages: [com.google.android.calculator, com.sec.android.app.popupcalculator]
+    he: [מחשבון, המחשבון]
+    en: [calculator]
+  - id: calendar
+    packages: [com.google.android.calendar, com.samsung.android.calendar]
+    he: [יומן, לוח שנה, היומן, גוגל קלנדר]
+    en: [calendar]
+  - id: clock
+    packages: [com.google.android.deskclock, com.sec.android.app.clockpackage]
+    he: [שעון, שעונים, השעון, אפליקציית שעון]
+    en: [clock]
+  - id: contacts
+    packages: [com.google.android.contacts, com.samsung.android.app.contacts]
+    he: [אנשי קשר, אנשי הקשר, ספר טלפונים]
+    en: [contacts]
+  - id: phone
+    packages: [com.google.android.dialer, com.samsung.android.dialer]
+    he: [טלפון, חייגן, שיחות]
+    en: [phone, dialer]
+  - id: messages
+    packages: [com.google.android.apps.messaging, com.samsung.android.messaging]
+    he: [הודעות, סמס, אסמס, מסרונים]
+    en: [messages, sms]
+  - id: settings
+    packages: [com.android.settings]
+    he: [הגדרות, ההגדרות]
+    en: [settings]
+  - id: files
+    packages: [com.google.android.apps.nbu.files, com.sec.android.app.myfiles]
+    he: [קבצים, הקבצים שלי, מנהל קבצים]
+    en: [files, my files]
+  - id: play_store
+    packages: [com.android.vending]
+    he: [פליי סטור, חנות, גוגל פליי, חנות האפליקציות]
+    en: [play store, google play]
+  - id: netflix
+    packages: [com.netflix.mediaclient]
+    he: [נטפליקס]
+    en: [netflix]
+  - id: zoom
+    packages: [us.zoom.videomeetings]
+    he: [זום]
+    en: [zoom]
+  - id: teams
+    packages: [com.microsoft.teams]
+    he: [טימס, מיקרוסופט טימס]
+    en: [teams]
+  - id: drive
+    packages: [com.google.android.apps.docs]
+    he: [גוגל דרייב, דרייב]
+    en: [google drive, drive]
+  - id: keep
+    packages: [com.google.android.keep]
+    he: [גוגל קיפ, קיפ, פתקים של גוגל]
+    en: [google keep, keep]
+  - id: translate
+    packages: [com.google.android.apps.translate]
+    he: [גוגל טרנסלייט, תרגום, מתרגם]
+    en: [google translate, translate]
+  - id: wolt
+    packages: [com.wolt.android]
+    he: [וולט]
+    en: [wolt]
+  - id: shazam
+    packages: [com.shazam.android]
+    he: [שאזאם, שזאם]
+    en: [shazam]
+  - id: fitness
+    packages: [com.google.android.apps.fitness, com.sec.android.app.shealth]
+    he: [גוגל פיט, סמסונג הלת׳, כושר]
+    en: [google fit, samsung health]
+  - id: waze_carpool
+    packages: [com.waze.carpool]
+    he: [וייז קארפול]
+    en: [waze carpool]
+  - id: linkedin
+    packages: [com.linkedin.android]
+    he: [לינקדאין, לינקדין]
+    en: [linkedin]

@@ -1,0 +1,111 @@
+package io.github.efrul.ozersheli.widgets.config
+
+import android.appwidget.AppWidgetProviderInfo
+import android.content.ComponentName
+import androidx.annotation.StringRes
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import io.github.efrul.ozersheli.widgets.R
+import io.github.efrul.ozersheli.widgets.capture.QuickCaptureWidget
+import io.github.efrul.ozersheli.widgets.capture.QuickCaptureWidgetReceiver
+import io.github.efrul.ozersheli.widgets.commandbar.CommandBarWidget
+import io.github.efrul.ozersheli.widgets.commandbar.CommandBarWidgetReceiver
+import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDateWidget
+import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDateWidgetReceiver
+import io.github.efrul.ozersheli.widgets.list.ListWidget
+import io.github.efrul.ozersheli.widgets.list.ListWidgetReceiver
+import io.github.efrul.ozersheli.widgets.nextup.NextUpWidget
+import io.github.efrul.ozersheli.widgets.nextup.NextUpWidgetReceiver
+import io.github.efrul.ozersheli.widgets.note.NoteWidget
+import io.github.efrul.ozersheli.widgets.note.NoteWidgetReceiver
+import io.github.efrul.ozersheli.widgets.note.NotesWidget
+import io.github.efrul.ozersheli.widgets.note.NotesWidgetReceiver
+import io.github.efrul.ozersheli.widgets.suggest.SuggestionsWidget
+import io.github.efrul.ozersheli.widgets.suggest.SuggestionsWidgetReceiver
+import kotlin.reflect.KClass
+
+/**
+ * The widget catalog (docs/design/widgets.md): each widget's receiver, its name, what its configuration offers and
+ * the size of its live preview.
+ *
+ * @property previewSize the preview's size in the configuration screen when the instance has none yet.
+ * @property defaultShape the shape of its 1×1 / 2×2 layout, or null when it has no shaped layout.
+ * @property categories where it can be placed (home screen, and the lock screen on Android 16 QPR1+).
+ */
+enum class WidgetKind(
+    val receiver: KClass<out GlanceAppWidgetReceiver>,
+    @StringRes val label: Int,
+    val previewSize: DpSize,
+    val defaultShape: WidgetShape? = null,
+    val categories: Int = AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN,
+    private val create: () -> GlanceAppWidget,
+) {
+    COMMAND_BAR(
+        receiver = CommandBarWidgetReceiver::class,
+        label = R.string.widget_command_bar_label,
+        previewSize = DpSize(300.dp, 72.dp),
+        create = ::CommandBarWidget,
+    ),
+    QUICK_CAPTURE(
+        receiver = QuickCaptureWidgetReceiver::class,
+        label = R.string.widget_capture_label,
+        previewSize = DpSize(170.dp, 170.dp),
+        defaultShape = WidgetShape.COOKIE,
+        create = ::QuickCaptureWidget,
+    ),
+    LIST(
+        receiver = ListWidgetReceiver::class,
+        label = R.string.widget_list_label,
+        previewSize = DpSize(300.dp, 210.dp),
+        create = ::ListWidget,
+    ),
+    NOTE(
+        receiver = NoteWidgetReceiver::class,
+        label = R.string.widget_note_label,
+        previewSize = DpSize(170.dp, 170.dp),
+        create = ::NoteWidget,
+    ),
+    NOTES(
+        receiver = NotesWidgetReceiver::class,
+        label = R.string.widget_notes_label,
+        previewSize = DpSize(300.dp, 210.dp),
+        create = ::NotesWidget,
+    ),
+    NEXT_UP(
+        receiver = NextUpWidgetReceiver::class,
+        label = R.string.widget_next_up_label,
+        previewSize = DpSize(300.dp, 210.dp),
+        categories = HOME_AND_LOCK_SCREEN,
+        create = ::NextUpWidget,
+    ),
+    HEBREW_DATE(
+        receiver = HebrewDateWidgetReceiver::class,
+        label = R.string.widget_hebrew_date_label,
+        previewSize = DpSize(300.dp, 80.dp),
+        defaultShape = WidgetShape.CIRCLE,
+        categories = HOME_AND_LOCK_SCREEN,
+        create = ::HebrewDateWidget,
+    ),
+
+    // Home screen only: its actions run requests, which should not start from the lock screen.
+    SUGGESTIONS(
+        receiver = SuggestionsWidgetReceiver::class,
+        label = R.string.widget_suggestions_label,
+        previewSize = DpSize(300.dp, 96.dp),
+        create = ::SuggestionsWidget,
+    ),
+    ;
+
+    /** A new instance of the widget, to update or render it. */
+    fun widget(): GlanceAppWidget = create()
+
+    companion object {
+        fun of(provider: ComponentName?): WidgetKind? =
+            entries.firstOrNull { it.receiver.java.name == provider?.className }
+    }
+}
+
+private const val HOME_AND_LOCK_SCREEN =
+    AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN or AppWidgetProviderInfo.WIDGET_CATEGORY_KEYGUARD

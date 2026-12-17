@@ -1,0 +1,152 @@
+---
+name: ozer-dev
+description: How to make any change in the ozer-sheli repository (Ozer Sheli, an offline Hebrew-first Android assistant) so that it is actually done — where each kind of code lives, the mandatory documentation matrix (CHANGELOG, PROJECT_MAP, ADRs, specs and schemas), Conventional Commits, branch and PR flow, which tests and gates each change needs (ozer test, ozer bench, Roborazzi screenshots), and the release process. Use it before editing code, docs, Gradle modules, CI workflows, schemas or skill packs in this repo, before committing or opening a pull request here, and when cutting a release or pre-release, even for a one-line fix, because the documentation and changelog rules apply to every change.
+---
+
+# Working in ozer-sheli
+
+Ozer Sheli ("my assistant") is an offline, Hebrew-first personal assistant for Android. It has a dashboard UI (not a
+chat), understands Hebrew with a rules engine (stage 1) and an optional imported model (stage 2), and executes tools
+that are defined as data packs in YAML, not in app code.
+
+This skill is the working agreement for the repo. The rules exist because the project is built by several people and
+several AI agents at once: the docs are the only shared memory, and the gates (tests, benchmark, screenshots) are what
+keeps one change from silently breaking another. A change that skips them pushes the cost onto the next person.
+
+## 1. Orient first
+
+Read `docs/PROJECT_MAP.md` before touching anything; it says where every concern lives and is kept current.
+The short version:
+
+| Path | What | Hard rule |
+|---|---|---|
+| `core/{nlu,skills,engine,builtins}` | Pure Kotlin/JVM core | No `android.*` imports (ADR-0003). No network. |
+| `tools/cli` | The `ozer` CLI: `validate`, `test`, `run`, `pack`, `bench` | Runs the same core code as the app |
+| `android/{designsystem,data,widgets,app}` | Compose M3 Expressive app, Room, Glance widgets | `INTERNET` only for the updater |
+| `skills/<pack-id>/` | Skill packs (`pack.yaml`) and `categories.yaml` | Capabilities are data first (ADR-0004) |
+| `schemas/` | JSON Schemas for every format | Formats are contracts |
+| `nlu-data/` | Hebrew lexicon (`he/`) and the NLU benchmark (`benchmark/he/`) | Benchmark is written blind to the templates |
+| `docs/` | All documentation, in Hebrew, plus ADRs | Updated in the same PR as the change |
+| `design/` | HTML design sketches and screenshots | |
+
+When the task is a new capability ("make the assistant do X"), first ask whether it can be a pack: an existing builtin,
+an Android intent, or `steps` that chain existing tools. Only when none of those works does it become a Kotlin builtin,
+documented in `docs/skills-system/builtins.md`. For writing the pack itself, use the `ozer-pack-author` skill.
+
+## 2. Classify the change, then do all of its parts
+
+Before editing, decide which rows of this table the change hits. Each row lists what "done" means for it. Most changes
+hit two or three rows; do every part in the same branch, because the PR checklist and `docs-check` in CI enforce it.
+
+| The change… | Also update | Tests and gates |
+|---|---|---|
+| Anything a user can see or feel | `CHANGELOG.md` → `## [Unreleased]`, in Hebrew | – |
+| Adds, moves or deletes a directory or Gradle module | `docs/PROJECT_MAP.md` (tree, mermaid, "where is…" table) and a `README.md` in the new directory; for a module or a new top-level area also the layout tables in `AGENTS.md` and in §1 of this skill | `python3 tools/docs-check/check_docs.py` |
+| Architectural decision, significant dependency, rejected alternative | New ADR in `docs/adr/NNNN-title.md` from `0000-template.md`, plus the index in `docs/adr/README.md` | – |
+| A format: `ozer-pack`, `ozer-sentences`, `ozer-plan`, `ozer-model`, `update.json`, `catalog.json` | The spec in `docs/`, the schema in `schemas/`, a migration note, an ADR if breaking, and the copies in `.claude/skills/ozer-pack-author/references/` (and its `scripts/check_pack.py` when validation rules change) | Schema tests, `ozer validate skills/` |
+| New builtin | Row in `docs/skills-system/builtins.md`, KDoc, permissions in its spec | Unit test (pure) or Robolectric test (platform) |
+| Skill pack | `skills/<id>/README.md`, `skills/<id>/CHANGELOG.md`, bump `version` | `ozer validate --strict`, `ozer test`, `ozer bench` |
+| NLU (normalizer, matcher, lexicon, slot parsers) | `docs/nlu/` if behavior changed | `./gradlew :core:nlu:test`, `ozer bench`: more than 1 point drop on any intent blocks the PR |
+| New Android permission | Permissions table in `docs/platform/assistant.md` §4, with the reason | – |
+| Screen, component or widget | `docs/design/` | Re-record Roborazzi: `./gradlew :android:app:recordRoborazziDebug`, attach before/after to the PR |
+| New term | `docs/glossary.md` | – |
+| New dependency | `gradle/libs.versions.toml` only, and its license in `THIRD_PARTY_NOTICES.md` | – |
+| Build, test or release step | `docs/dev/` | – |
+| Bug fix | – | A regression test that fails before the fix |
+
+The full policy is `docs/dev/documentation.md`; read it if a case is not covered here.
+
+## 3. Write it the project's way
+
+**Language** (ADR-0011). Code, identifiers, comments, KDoc, commit messages, PR titles, `AGENTS.md`, `CLAUDE.md` and
+skills are in English. Docs, UI strings, `CHANGELOG.md` and release notes are in Hebrew. Hebrew Markdown files do not
+use `<div dir="rtl">` (GitHub detects direction per paragraph); the root `README.md` is the only exception.
+
+**UI copy is gender-neutral.** The assistant speaks in first-person past ("כיוונתי שעון ל-7:00", "רשמתי") and
+addresses the user in plural ("אפשר לומר…", "תרצו…") rather than choosing a gender.
+
+**Code.** ktlint with the `intellij_idea` style (`./gradlew ktlintFormat` fixes most of it). Public APIs in `core:*`
+get KDoc saying what they return and throw. Comments explain *why*, pointing to an ADR or spec section when the
+reason is not obvious. A `TODO` carries an issue number: `// TODO(#42): …`.
+
+**Dependencies** are declared only in `gradle/libs.versions.toml`. Manual DI through `AppGraph` (ADR-0008); don't add a
+DI framework without an ADR.
+
+**Never commit** keystores, keys, tokens, `.env` files or `local.properties`. Signing keys live only in GitHub secrets.
+
+## 4. Verify before you commit
+
+```bash
+./gradlew check                                  # all JVM/Android tests + ktlint
+./gradlew :core:nlu:test                         # a single module, while iterating
+./gradlew :tools:cli:installDist                 # builds tools/cli/build/install/ozer/bin/ozer
+ozer validate --strict skills/ && ozer test skills/
+ozer bench                                       # when NLU or packs changed; compare with nlu-data/benchmark/baseline.json
+ozer run "תזכיר לי מחר בשמונה לקנות חלב"          # see what the NLU produces for one sentence
+python3 tools/docs-check/check_docs.py           # links, anchors, PROJECT_MAP coverage, pack READMEs
+```
+
+If a command can't run in your environment (no Android SDK, no emulator), say so in the PR description rather than
+claiming it passed. An improvement in `ozer bench` updates `nlu-data/benchmark/baseline.json` in the same PR.
+
+## 5. Commit
+
+Conventional Commits, one logical change per commit, subject in English, imperative, lower case, no period:
+
+```text
+<type>(<scope>): <what changed>
+
+<why, when it isn't obvious>
+
+Refs #12
+```
+
+- **types:** `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`.
+- **scopes:** `nlu skills engine builtins cli app ui widgets assist speech automation updates data design docs release
+  ci build`.
+- **Breaking change:** `feat(skills)!: …` and a `BREAKING CHANGE:` line in the body.
+
+Good: `feat(nlu): parse Hebrew ordinal dates`, `fix(skills): accept "תדליקי" in torch.set`,
+`docs(adr): record choice of ONNX Runtime for stage 2`.
+Bad: `update stuff`, `Fixed bug.`, `feat: nlu + widgets + docs` (three changes in one commit).
+
+Docs that belong to a change go in the same commit as the change, or in a commit right next to it in the same PR.
+
+## 6. Pull request
+
+- Branch per topic: `feat/…`, `fix/…`, `docs/…`, `chore/…`. Never push to `main`; never force-push a shared branch.
+- Small and focused: if the description needs "and also", it is probably two PRs.
+- Title in Conventional Commits form (it becomes the squash commit). Description may be in Hebrew.
+- Fill in `.github/pull_request_template.md`: what and why, how it was tested, the documentation checklist, screenshots
+  for UI changes, `ozer bench` numbers for NLU changes.
+- Labels: area labels are added from paths by `.github/labeler.yml`; add `breaking`, `skip-changelog` (only for changes
+  no user can notice) or `run:emulator` (runs the APK on an emulator via APK-Runner) when they apply.
+- Squash merge by default. A large PR with deliberately organized commits may be rebase-merged.
+
+## 7. Releases
+
+Versions follow SemVer from `0.1.0`. The `VERSION` file holds the base version; tags add a suffix:
+`v0.1.0-alpha.1` → GitHub pre-release and the beta update channel; `v0.1.0` → latest release and the stable channel.
+`versionCode = MAJOR·1,000,000 + MINOR·10,000 + PATCH·100 + (alpha N | beta 30+N | rc 60+N | final 99)` (ADR-0012).
+
+1. CI green on `main` and no benchmark drop.
+2. In `CHANGELOG.md`, turn `[Unreleased]` into `## [0.1.0-alpha.1] - YYYY-MM-DD` and open a new `[Unreleased]`.
+3. PR `chore(release): 0.1.0-alpha.1`; after merge, tag `v0.1.0-alpha.1` on `main` and push the tag.
+4. `release.yml` builds, signs, tests and publishes the APK, `update.json`, signed packs with `catalog.json`, the CLI,
+   the `ozer-pack-author` zip and `SHA256SUMS`.
+5. After a final release, bump `VERSION` to the next version in a PR.
+
+Details, signing and the pre-release checklist: `docs/dev/release.md`.
+
+## 8. Mistakes that keep recurring
+
+- Code change without a `CHANGELOG.md` line: CI fails unless the PR has `skip-changelog`.
+- New directory without a `PROJECT_MAP.md` entry: `docs-check` fails.
+- `import android.…` in `core/*`, or any network call outside the updater: rejected in review, because the core must run
+  in the CLI and offline.
+- A capability added as a Kotlin builtin when an intent or `steps` would do: it can no longer be updated without an
+  app release, which is exactly what packs are for.
+- Hebrew identifiers in code, or English UI strings: see §3.
+- Gendered UI copy ("תרצה", "בחר"): use plural or neutral forms.
+- Editing a spec without its schema (or the reverse), or without the copy under `ozer-pack-author/references/`.
+- Claiming a check passed when it was not run.

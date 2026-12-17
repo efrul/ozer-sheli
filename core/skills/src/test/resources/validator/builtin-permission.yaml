@@ -1,0 +1,21 @@
+# expect: error:builtin-permission
+# expect: warning:confirm-sensitive
+format: ozer-pack/1
+id: test.v
+version: 1.0.0
+engine: ">=0.1.0"
+name: { he: "בדיקה" }
+category: tools
+tools:
+  - id: test.v.say
+    name: { he: "אמירה" }
+    params: { text: { type: text, required: true } }
+    run: { builtin: test.echo }
+    sentences: { he: ["תגיד {text}"] }
+    examples: ["תגיד שלום", "תגיד מה נשמע", "תגיד בוקר טוב"]
+  - id: test.v.other
+    name: { he: "כלי" }
+    params: { number: { type: phone, required: true } }
+    run: { builtin: phone.call }
+    sentences: { he: ["תתקשר ל{number}"] }
+    examples: ["תתקשר ל0501234567", "תתקשר ל0521111111", "תתקשר ל035555555"]

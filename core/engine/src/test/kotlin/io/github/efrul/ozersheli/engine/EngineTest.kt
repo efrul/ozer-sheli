@@ -1,0 +1,417 @@
+package io.github.efrul.ozersheli.engine
+
+import io.github.efrul.ozersheli.engine.EngineFixtures.NOW
+import io.github.efrul.ozersheli.engine.EngineFixtures.interpretation
+import io.github.efrul.ozersheli.nlu.CompoundInterpretation
+import io.github.efrul.ozersheli.nlu.CompoundKind
+import io.github.efrul.ozersheli.nlu.Interpretation
+import io.github.efrul.ozersheli.nlu.Recognizer
+import io.github.efrul.ozersheli.nlu.SlotType
+import io.github.efrul.ozersheli.nlu.SlotValue
+import io.github.efrul.ozersheli.skills.LocalizedText
+import io.github.efrul.ozersheli.skills.ParamSpec
+import io.github.efrul.ozersheli.skills.ParamType
+import io.github.efrul.ozersheli.skills.TimePrefer
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import java.time.Clock
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+
+class EngineTest {
+    private val zone = ZoneId.of("Asia/Jerusalem")
+    private val clock = Clock.fixed(NOW.atZone(zone).toInstant(), zone)
+    private val notes = FakeBuiltin("notes.create")
+    private val reminders = FakeBuiltin("reminders.create") { BuiltinResult(undo = {}) }
+    private var torchState = "off"
+    private val torch = FakeBuiltin("torch.set") { args ->
+        val before = torchState
+        torchState = args["state"].toString()
+        BuiltinResult(undo = { torchState = before })
+    }
+    private val sms = FakeBuiltin("sms.send")
+    private val launcher = RecordingLauncher()
+
+    private val on = SlotValue.Enum("on", "תדליק")
+    private val milk = SlotValue.Text("לקנות חלב")
+    private val tomorrowAtEight = SlotValue.DateTime(LocalDateTime.of(2026, 12, 17, 8, 0), "מחר בשמונה")
+
+    private val single = mapOf(
+        "תרשום פתק לקנות חלב" to listOf(interpretation("notes.create", "text" to milk)),
+        "תזכיר לי לקנות חלב" to listOf(
+            Interpretation("reminders.create", mapOf("text" to milk), 0.92, missing = listOf("when")),
+        ),
+        "תזכיר לי לקנות חלב מחר בשמונה" to listOf(
+            interpretation("reminders.create", "text" to milk, "when" to tomorrowAtEight),
+        ),
+        "תכוון שעון מעורר" to listOf(Interpretation("alarm.set", emptyMap(), 0.93, missing = listOf("time"))),
+        "תדליק את הפנס" to listOf(interpretation("torch.set", "state" to on)),
+        "תדליק" to listOf(
+            interpretation("torch.set", "state" to on, score = 0.75),
+            interpretation("notes.create", "text" to SlotValue.Text("תדליק"), score = 0.7),
+        ),
+        "פנס" to listOf(interpretation("torch.set", score = 0.7)),
+        "קרוב" to listOf(
+            interpretation("torch.set", "state" to on, score = 0.9),
+            interpretation("notes.create", "text" to SlotValue.Text("קרוב"), score = 0.86),
+        ),
+        "חלש" to listOf(interpretation("notes.create", "text" to SlotValue.Text("חלש"), score = 0.4)),
+        "תשלח לאבא שלום" to listOf(
+            interpretation("sms.send", "number" to SlotValue.Text("0521234567"), "text" to SlotValue.Text("שלום")),
+        ),
+        "בטל את הפעולה" to listOf(interpretation("assistant.undo")),
+        "תנווט לדיזנגוף" to listOf(
+            interpretation("navigate.to", "destination" to SlotValue.Entity(SlotType.PLACE, "דיזנגוף")),
+        ),
+    )
+
+    private val sequence = CompoundInterpretation(
+        kind = CompoundKind.IMMEDIATE,
+        steps = listOf(
+            interpretation("torch.set", "state" to on),
+            interpretation("notes.create", "text" to milk),
+        ),
+        score = 0.9,
+    )
+
+    private val automation = CompoundInterpretation(
+        kind = CompoundKind.AUTOMATION,
+        trigger = interpretation(
+            "trigger.location.arrive",
+            "place" to SlotValue.Entity(SlotType.PLACE, "הבית"),
+        ),
+        steps = listOf(interpretation("torch.set", "state" to on)),
+        score = 0.9,
+    )
+
+    private val recognizer = TableRecognizer(
+        single,
+        mapOf(
+            "תדליק את הפנס ואז תרשום פתק לקנות חלב" to sequence,
+            "כשאגיע הביתה תדליק את הפנס" to automation,
+        ),
+    )
+
+    private fun engine(
+        options: EngineOptions = EngineOptions(),
+        recognizer: Recognizer = this.recognizer,
+        launcher: IntentLauncher = this.launcher,
+    ) = DefaultAssistantEngine(
+        recognizer,
+        EngineFixtures.registry(),
+        listOf(notes, reminders, torch, sms, contactsFinder()),
+        launcher,
+        clock = clock,
+        options = options,
+    )
+
+    private fun request(text: String, vararg alternatives: String, now: LocalDateTime = NOW) =
+        Request(text, alternatives.toList(), now = now)
+
+    @Test
+    fun `a confident request runs and says what was done`() = runTest {
+        val plans = mutableListOf<Plan>()
+        val listener = object : InvocationListener {
+            override fun onPlan(plan: Plan) {
+                plans += plan
+            }
+        }
+        val response = engine(EngineOptions(listener = listener)).handle(request("תרשום פתק לקנות חלב"))
+        val done = assertInstanceOf(Response.Done::class.java, response)
+        assertEquals(listOf("notes.create"), plans.single().steps.map { it.call })
+        assertEquals("תרשום פתק לקנות חלב", plans.single().source?.utterance)
+        assertEquals("רשמתי: לקנות חלב", done.say)
+        assertEquals(mapOf("text" to "לקנות חלב"), notes.calls.single())
+        assertEquals("פתק חדש", done.card?.title)
+        assertEquals("notes.create", done.card?.toolId)
+        assertFalse(done.undoable)
+    }
+
+    @Test
+    fun `a missing value is asked for, and the answer completes the request`() = runTest {
+        val engine = engine()
+        val asked = assertInstanceOf(Response.NeedsInput::class.java, engine.handle(request("תזכיר לי לקנות חלב")))
+        assertEquals("מתי להזכיר?", asked.question)
+        assertEquals("when", asked.param)
+        assertEquals(listOf("בעוד שעה", "מחר בבוקר"), asked.suggestions)
+        assertTrue(reminders.calls.isEmpty())
+
+        // The reply is recognized together with the request ("תזכיר לי לקנות חלב מחר בשמונה").
+        val done = assertInstanceOf(Response.Done::class.java, engine.handle(request("מחר בשמונה")))
+        assertEquals("כיוונתי תזכורת ל17 בדצמבר ב-08:00: לקנות חלב", done.say)
+        assertEquals(mapOf("text" to "לקנות חלב", "when" to "2026-12-17T08:00"), reminders.calls.single())
+        assertTrue(done.undoable)
+    }
+
+    @Test
+    fun `replies the NLU does not understand go to the answer parser`() = runTest {
+        val engine = engine()
+        val asked = assertInstanceOf(Response.NeedsInput::class.java, engine.handle(request("תכוון שעון מעורר")))
+        assertEquals("לאיזו שעה?", asked.question)
+
+        val retry = assertInstanceOf(Response.NeedsInput::class.java, engine.handle(request("מתי שבא לך")))
+        assertEquals("לא הבנתי. לאיזו שעה?", retry.question)
+
+        val done = assertInstanceOf(Response.Done::class.java, engine.handle(request("7:30")))
+        assertEquals("כיוונתי שעון מעורר ל-07:30", done.say)
+        val intent = launcher.launched.single()
+        assertEquals(ExtraValue.IntV(7), intent.extras["android.intent.extra.alarm.HOUR"])
+        assertEquals(ExtraValue.IntV(30), intent.extras["android.intent.extra.alarm.MINUTES"])
+
+        // Hebrew words are read as in a request: at 14:00, "בשבע וחצי" is the next 7:30.
+        engine.handle(request("תכוון שעון מעורר"))
+        val words = assertInstanceOf(Response.Done::class.java, engine.handle(request("בשבע וחצי")))
+        assertEquals("כיוונתי שעון מעורר ל-19:30", words.say)
+    }
+
+    @Test
+    fun `a question can be cancelled, replaced by a new request, or expire`() = runTest {
+        val engine = engine()
+        engine.handle(request("תזכיר לי לקנות חלב"))
+        assertEquals(Response.Done("בסדר, ביטלתי."), engine.handle(request("עזבו")))
+
+        engine.handle(request("תזכיר לי לקנות חלב"))
+        val other = assertInstanceOf(Response.Done::class.java, engine.handle(request("תרשום פתק לקנות חלב")))
+        assertEquals("רשמתי: לקנות חלב", other.say)
+        assertTrue(reminders.calls.isEmpty())
+
+        engine.handle(request("תזכיר לי לקנות חלב"))
+        val late = engine.handle(request("מחר בשמונה", now = NOW.plusSeconds(61)))
+        assertInstanceOf(Response.NotUnderstood::class.java, late)
+        assertTrue(reminders.calls.isEmpty())
+    }
+
+    @Test
+    fun `several medium candidates become did you mean, and an ordinal picks one`() = runTest {
+        val engine = engine()
+        val options = assertInstanceOf(Response.DidYouMean::class.java, engine.handle(request("תדליק"))).options
+        assertEquals(listOf("פנס: תדליק", "פתק חדש: תדליק"), options.map { it.label })
+        assertEquals(listOf("torch.set", "notes.create"), options.map { it.toolId })
+
+        val done = assertInstanceOf(Response.Done::class.java, engine.handle(request("הראשון")))
+        assertEquals("הפנס on.", done.say)
+        assertEquals("on", torchState)
+        assertTrue(notes.calls.isEmpty())
+    }
+
+    @Test
+    fun `a high score with a small margin is not run without asking`() = runTest {
+        val engine = engine()
+        val options = assertInstanceOf(Response.DidYouMean::class.java, engine.handle(request("קרוב"))).options
+        assertEquals(listOf("torch.set", "notes.create"), options.map { it.toolId })
+        assertInstanceOf(Response.Done::class.java, engine.handle(request("פתק חדש: קרוב")))
+        assertEquals(mapOf("text" to "קרוב"), notes.calls.single())
+    }
+
+    @Test
+    fun `a single medium candidate is confirmed first`() = runTest {
+        val engine = engine()
+        val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request("פנס")))
+        assertEquals("התכוונתם לזה: פנס?", asked.summary)
+        assertEquals("off", torchState)
+        assertInstanceOf(Response.Done::class.java, engine.handle(request("כן")))
+        assertEquals("on", torchState)
+
+        val again = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request("פנס")))
+        assertEquals(Response.Done("בסדר, לא עשיתי כלום."), engine.handle(request("לא")))
+        assertEquals(
+            Response.Failed("הבקשה כבר לא בתוקף. אפשר לבקש שוב.", "unknown token"),
+            engine.confirm(again.token),
+        )
+    }
+
+    @Test
+    fun `confirm always tools wait for confirm`() = runTest {
+        val engine = engine()
+        val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request("תשלח לאבא שלום")))
+        assertEquals("שליחת SMS: 0521234567, שלום. לבצע?", asked.summary)
+        assertTrue(sms.calls.isEmpty())
+        val plan = engine.pendingPlan(asked.token)!!
+        assertEquals(listOf("sms.send"), plan.toolIds)
+
+        val done = assertInstanceOf(Response.Done::class.java, engine.confirm(asked.token))
+        assertEquals("שלחתי.", done.say)
+        assertEquals(mapOf("number" to "0521234567", "text" to "שלום"), sms.calls.single())
+        assertInstanceOf(Response.Failed::class.java, engine.confirm(asked.token))
+    }
+
+    @Test
+    fun `undo reverts the last action, from the api and from the undo tool`() = runTest {
+        val engine = engine()
+        val done = assertInstanceOf(Response.Done::class.java, engine.handle(request("תדליק את הפנס")))
+        assertTrue(done.undoable)
+        assertEquals(listOf("ביטול"), done.card?.actions)
+        assertEquals("on", torchState)
+        assertEquals(Response.Done("ביטלתי את הפעולה האחרונה."), engine.undo())
+        assertEquals("off", torchState)
+        assertEquals(Response.Failed("אין פעולה שאפשר לבטל.", "nothing to undo"), engine.undo())
+
+        engine.handle(request("תדליק את הפנס"))
+        val undone = assertInstanceOf(Response.Done::class.java, engine.handle(request("בטל את הפעולה")))
+        assertEquals("ביטלתי.", undone.say)
+        assertEquals("off", torchState)
+        val nothing = assertInstanceOf(Response.Failed::class.java, engine.handle(request("בטל את הפעולה")))
+        assertEquals("אין פעולה שאפשר לבטל.", nothing.say)
+    }
+
+    @Test
+    fun `requests that are not understood get a Hebrew answer`() = runTest {
+        val engine = engine()
+        val expected = "לא הבנתי את הבקשה. אפשר לנסח אותה אחרת, או לבקש \"עזרה\"."
+        assertEquals(Response.NotUnderstood(expected), engine.handle(request("בלה בלה")))
+        assertEquals(Response.NotUnderstood(expected), engine.handle(request("חלש")))
+        assertEquals(Response.NotUnderstood("לא שמעתי בקשה."), engine.handle(request("  ")))
+        assertTrue(notes.calls.isEmpty())
+    }
+
+    @Test
+    fun `the best speech hypothesis wins`() = runTest {
+        val engine = engine()
+        val response = engine.handle(request("פנס", "תדליק את הפנס"))
+        assertInstanceOf(Response.Done::class.java, response)
+        assertEquals("on", torchState)
+    }
+
+    @Test
+    fun `sequences run in order and automations are saved after confirmation`() = runTest {
+        val saved = mutableListOf<Plan>()
+        val engine = engine(EngineOptions(automations = { plan -> saved.add(plan) }))
+        val done = assertInstanceOf(
+            Response.Done::class.java,
+            engine.handle(request("תדליק את הפנס ואז תרשום פתק לקנות חלב")),
+        )
+        assertEquals("הפנס on. רשמתי: לקנות חלב", done.say)
+        assertEquals("on", torchState)
+
+        val asked = assertInstanceOf(
+            Response.NeedsConfirmation::class.java,
+            engine.handle(request("כשאגיע הביתה תדליק את הפנס")),
+        )
+        assertEquals("לשמור אוטומציה? כאשר הגעה למקום: הבית: פנס: תדליק", asked.summary)
+        assertEquals(Response.Done("שמרתי את האוטומציה."), engine.confirm(asked.token))
+        val plan = saved.single()
+        assertEquals(PlanKind.AUTOMATION, plan.kind)
+        assertEquals("trigger.location.arrive", plan.trigger?.call)
+        assertEquals(listOf("torch.set"), plan.toolIds.drop(1))
+
+        val noSink = engine()
+        val token = (noSink.handle(request("כשאגיע הביתה תדליק את הפנס")) as Response.NeedsConfirmation).token
+        assertEquals("עוד אי אפשר לשמור אוטומציות בגרסה הזו.", (noSink.confirm(token) as Response.Failed).say)
+    }
+
+    @Test
+    fun `the last tool is a follow-up context for 60 seconds`() = runTest {
+        val engine = engine()
+        engine.handle(request("תרשום פתק לקנות חלב"))
+        engine.handle(request("בלה", now = NOW.plusSeconds(30)))
+        engine.handle(request("בלה", now = NOW.plusSeconds(120)))
+        assertEquals(listOf(null, "notes.create", null), recognizer.contexts.map { it.lastToolId })
+    }
+
+    @Test
+    fun `a failed run says the tool's failure text`() = runTest {
+        val none = object : IntentLauncher {
+            override suspend fun launch(intent: ResolvedIntent): LaunchResult = LaunchResult.NoHandler
+        }
+        val failed = assertInstanceOf(
+            Response.Failed::class.java,
+            engine(launcher = none).handle(request("תנווט לדיזנגוף")),
+        )
+        assertEquals("לא מצאתי אפליקציית ניווט.", failed.say)
+        assertEquals(ToolInvoker.NO_HANDLER, failed.reason)
+    }
+
+    @Test
+    fun `the answer parser reads simple replies`() {
+        val parser = SimpleAnswerParser { if (it == "שלוש") 3.0 else null }
+        val pack = EngineFixtures.pack
+        fun spec(tool: String, param: String) = pack.tool(tool)!!.params.getValue(param)
+        // No `prefer`: the next 7 o'clock after 14:00, as the NLU reads "ב-7".
+        assertEquals(
+            SlotValue.Time(LocalTime.of(19, 0), "ב-7"),
+            parser.parse("ב-7", spec("alarm.set", "time"), emptyList(), NOW),
+        )
+        assertEquals(
+            LocalTime.of(19, 15),
+            (parser.parse("19:15", spec("alarm.set", "time"), emptyList(), NOW) as SlotValue.Time).time,
+        )
+        assertNull(parser.parse("מחר", spec("alarm.set", "time"), emptyList(), NOW))
+        val power = EngineFixtures.registry().listEntries("torch.set", "state")!!
+        assertEquals("off", (parser.parse("תכבה", spec("torch.set", "state"), power, NOW) as SlotValue.Enum).id)
+        assertEquals("on", (parser.parse("on", spec("torch.set", "state"), power, NOW) as SlotValue.Enum).id)
+        val place = parser.parse("ל-תל אביב", spec("navigate.to", "destination"), emptyList(), NOW) as SlotValue.Entity
+        assertEquals("תל אביב", place.query)
+        assertEquals(
+            3.0,
+            (
+                parser.parse(
+                    "שלוש",
+                    spec("condition.battery.below", "percent"),
+                    emptyList(),
+                    NOW,
+                ) as SlotValue.Number
+                ).value,
+        )
+        assertEquals(SlotValue.Text("שלום"), parser.parse("שלום.", spec("notes.create", "text"), emptyList(), NOW))
+    }
+
+    @Test
+    fun `answers are read like the same words in a request`() {
+        val parser = SimpleAnswerParser()
+        fun parse(text: String, type: ParamType, prefer: TimePrefer? = null) =
+            parser.parse(text, ParamSpec(type = type, required = true, prefer = prefer), emptyList(), NOW)
+        fun time(text: String, prefer: TimePrefer? = null) =
+            (parse(text, ParamType.TIME, prefer) as SlotValue.Time).time
+        fun number(text: String, type: ParamType) = (parse(text, type) as SlotValue.Number).value
+
+        assertEquals(LocalTime.of(10, 0), time("בעשר", TimePrefer.DAYTIME))
+        assertEquals(LocalTime.of(7, 0), time("בשבע", TimePrefer.MORNING))
+        assertEquals(LocalTime.of(19, 45), time("רבע לשמונה"))
+        assertEquals(LocalTime.of(16, 0), time("בארבע אחרי הצהריים", TimePrefer.MORNING))
+        assertNull(parse("בשבוע הבא", ParamType.TIME))
+
+        assertEquals(10.0, number("ב-10", ParamType.INTEGER))
+        assertEquals(10.0, number("בעשירי", ParamType.INTEGER))
+        assertEquals(10.0, number("עשרה", ParamType.INTEGER))
+        assertEquals(21.0, number("עשרים ואחת", ParamType.NUMBER))
+        assertEquals(20.0, number("עשרים אחוז", ParamType.PERCENT))
+        assertNull(parse("2.5", ParamType.INTEGER))
+        assertNull(parse("בבית", ParamType.INTEGER))
+
+        // Words that repeat the question are left out, when the reply is not a value with them.
+        val day = ParamSpec(type = ParamType.INTEGER, required = true, ask = LocalizedText(he = "באיזה יום בחודש?"))
+        assertEquals(10.0, (parser.parse("בעשירי לחודש", day, emptyList(), NOW) as SlotValue.Number).value)
+        assertEquals(10.0, (parser.parse("ביום העשירי בחודש", day, emptyList(), NOW) as SlotValue.Number).value)
+        assertEquals(15.0, (parser.parse("ה-15 בחודש", day, emptyList(), NOW) as SlotValue.Number).value)
+        assertNull(parser.parse("בחודש הבא", day, emptyList(), NOW))
+
+        assertEquals(900L, (parse("רבע שעה", ParamType.DURATION) as SlotValue.Duration).seconds)
+        assertEquals(600L, (parse("עשר", ParamType.DURATION) as SlotValue.Duration).seconds)
+        assertEquals(LocalDate.of(2026, 12, 22), (parse("ביום שלישי", ParamType.DATE) as SlotValue.Date).date)
+        assertEquals(
+            LocalDateTime.of(2026, 12, 17, 8, 0),
+            (parse("מחר בשמונה", ParamType.DATETIME) as SlotValue.DateTime).dateTime,
+        )
+    }
+
+    @Test
+    fun `an answer to which days can be one day`() {
+        val parser = SimpleAnswerParser()
+        val days = ParamSpec(type = ParamType.WEEKDAYS, required = true)
+        assertEquals(
+            SlotValue.Weekdays(setOf(DayOfWeek.TUESDAY), "ביום שלישי"),
+            parser.parse("ביום שלישי.", days, emptyList(), NOW),
+        )
+        val workDays = parser.parse("בימי חול", days, emptyList(), NOW) as SlotValue.Weekdays
+        assertEquals(5, workDays.days.size)
+        assertNull(parser.parse("בשמונה", days, emptyList(), NOW))
+    }
+}

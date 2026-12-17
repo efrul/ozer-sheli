@@ -1,0 +1,248 @@
+package io.github.efrul.ozersheli.builtins
+
+import com.kosherjava.zmanim.hebrewcalendar.JewishCalendar
+import com.kosherjava.zmanim.hebrewcalendar.YomiCalculator
+import io.github.efrul.ozersheli.engine.Builtin
+import io.github.efrul.ozersheli.engine.BuiltinContext
+import io.github.efrul.ozersheli.engine.BuiltinResult
+import io.github.efrul.ozersheli.engine.HebrewDateFormatter
+import io.github.efrul.ozersheli.engine.HebrewText
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+import com.kosherjava.zmanim.hebrewcalendar.HebrewDateFormatter as KosherFormatter
+
+/**
+ * Hebrew dates with KosherJava, in Hebrew letters with geresh and gershayim: `ו׳ בטבת תשפ״ז`. Holidays follow the
+ * Land of Israel calendar unless [inIsrael] is false.
+ */
+class HebrewDates(private val inIsrael: Boolean = true) : HebrewDateFormatter {
+    private val formatter = KosherFormatter().apply {
+        isHebrewFormat = true
+        isUseGershGershayim = true
+    }
+
+    /** `ו׳ בטבת`, or `ו׳ בטבת תשפ״ז` [withYear]. */
+    override fun format(date: LocalDate, withYear: Boolean): String {
+        val calendar = calendar(date)
+        val day = formatter.formatHebrewNumber(calendar.jewishDayOfMonth)
+        val month = formatter.formatMonth(calendar)
+        val base = "$day ב$month"
+        return if (withYear) "$base ${year(calendar.jewishYear)}" else base
+    }
+
+    /** `תשפ״ז` for 5787. */
+    fun year(year: Int): String = formatter.formatHebrewNumber(year)
+
+    fun number(n: Int): String = formatter.formatHebrewNumber(n)
+
+    fun calendar(date: LocalDate): JewishCalendar = JewishCalendar(date).also { it.setInIsrael(inIsrael) }
+
+    /**
+     * The Torah portion of the week: the one read on the Shabbat on or after [date] (`ויגש`). When that Shabbat is a
+     * holiday with its own reading, the next regular portion.
+     */
+    fun parsha(date: LocalDate): String? {
+        var shabbat = date.plusDays((6L - date.dayOfWeek.value % 7 + 7) % 7)
+        repeat(MAX_WEEKS) {
+            val parshah = calendar(shabbat).parshah
+            if (parshah != JewishCalendar.Parshah.NONE) return formatter.formatParshah(parshah)
+            shabbat = shabbat.plusWeeks(1)
+        }
+        return null
+    }
+
+    /** The holiday, fast day or Rosh Chodesh of [date] (`חנוכה`, `ראש חודש טבת`), or null. */
+    fun holiday(date: LocalDate): String? {
+        val calendar = calendar(date)
+        val yomTov = formatter.formatYomTov(calendar).takeIf { it.isNotBlank() }
+        val roshChodesh = if (calendar.isRoshChodesh) {
+            formatter.formatRoshChodesh(calendar).takeIf {
+                it.isNotBlank()
+            }
+        } else {
+            null
+        }
+        return listOfNotNull(yomTov, roshChodesh).distinct().joinToString(", ").ifEmpty { null }
+    }
+
+    /** The day of the Omer (1–49), or null outside the Omer. */
+    fun omer(date: LocalDate): Int? = calendar(date).dayOfOmer.takeIf { it > 0 }
+
+    /** The Daf Yomi (Bavli) of [date]: `ערכין כ״ט`. */
+    fun dafYomi(date: LocalDate): String? =
+        runCatching { formatter.formatDafYomiBavli(YomiCalculator.getDafYomiBavli(calendar(date))) }.getOrNull()
+
+    /** Every field of `hebcal.today` and `hebcal.convert` for [date]. */
+    fun describe(date: LocalDate): Map<String, Any?> {
+        val calendar = calendar(date)
+        val hebrew = format(date, withYear = true)
+        val holiday = holiday(date)
+        return linkedMapOf(
+            "hebrew" to hebrew,
+            "text" to listOfNotNull(hebrew, holiday).joinToString(", "),
+            "short" to format(date, withYear = false),
+            "day" to calendar.jewishDayOfMonth.toLong(),
+            "dayHebrew" to number(calendar.jewishDayOfMonth),
+            "month" to formatter.formatMonth(calendar),
+            "year" to calendar.jewishYear.toLong(),
+            "yearHebrew" to year(calendar.jewishYear),
+            "weekday" to HebrewText.weekday(date),
+            "date" to date.toString(),
+            "parsha" to parsha(date),
+            "holiday" to holiday,
+            "omer" to omer(date)?.toLong(),
+            "dafYomi" to dafYomi(date),
+        )
+    }
+
+    private companion object {
+        const val MAX_WEEKS = 4
+    }
+}
+
+/**
+ * `hebcal.today {}` → `hebrew` ("ו׳ בטבת תשפ״ז"), `text` (with the day's holiday or Rosh Chodesh: "כ״ה בכסלו תשפ״ז,
+ * חנוכה"), `parsha`, `holiday`, `omer`, `dafYomi`, `weekday` and the date parts, all of today's date.
+ *
+ * From sunset at [place] (the city chosen in settings; Jerusalem by default) the next Hebrew day has begun: `evening`
+ * is true, `tonight` and `tonightHoliday` describe it, and `text` says it ("ו׳ בטבת תשפ״ז, ומהשקיעה כבר ז׳ בטבת").
+ * Once Shabbat is out, `parsha` is the coming week's, as on the Hebrew date widget. Holidays and the parsha follow the
+ * place's calendar, in Israel or abroad.
+ */
+class HebcalToday(private val place: suspend () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM }) : Builtin {
+    override val id: String = "hebcal.today"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val where = place()
+        val dates = HebrewDates(where.inIsrael)
+        val now = context.now
+        val today = now.toLocalDate()
+        val data = dates.describe(today).toMutableMap()
+        if (today.dayOfWeek == DayOfWeek.SATURDAY && DayZmanim.havdalah(now, where) == null) {
+            data["parsha"] = dates.parsha(today.plusDays(1))
+        }
+        val tonight = DayZmanim.hebrewDay(now, where)
+        data["evening"] = tonight != today
+        if (tonight != today) {
+            val newYear = dates.calendar(tonight).jewishYear != dates.calendar(today).jewishYear
+            val holiday = dates.holiday(tonight)
+            data["tonight"] = dates.format(tonight, withYear = true)
+            data["tonightHoliday"] = holiday
+            val next = listOfNotNull(dates.format(tonight, withYear = newYear), holiday).joinToString(", ")
+            data["text"] = "${data["text"]}, ומהשקיעה כבר $next"
+        }
+        return BuiltinResult(data = data)
+    }
+}
+
+/** `hebcal.convert { date }` → `hebrew` and the other fields of `hebcal.today` for that date. */
+class HebcalConvert(private val dates: HebrewDates = HebrewDates()) : Builtin {
+    override val id: String = "hebcal.convert"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
+        val date = Args.date(args, "date", context.now) ?: context.now.toLocalDate()
+        BuiltinResult(data = dates.describe(date))
+    }
+}
+
+/**
+ * `hebcal.next { event }` → `date`, `daysLeft`, `text` ("עוד 12 ימים"), `name`, `hebrew`. [event] is `shabbat`,
+ * `rosh_chodesh`, `holiday` (the next holiday of any kind), or a holiday by id or Hebrew name (`chanukah`, "פסח").
+ * Today counts: during Chanukah, the next Chanukah is today.
+ */
+class HebcalNext(private val dates: HebrewDates = HebrewDates()) : Builtin {
+    override val id: String = "hebcal.next"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
+        val event = Args.requireText(args, "event")
+        val test = Events.find(event) ?: throw ArgumentException("unknown event '$event'")
+        val today = context.now.toLocalDate()
+        val date = generateSequence(today) { it.plusDays(1) }
+            .take(MAX_DAYS)
+            .firstOrNull { test(it, dates.calendar(it)) }
+            ?: throw ArgumentException("no '$event' within a year")
+        val days = ChronoUnit.DAYS.between(today, date)
+        BuiltinResult(
+            data = mapOf(
+                "date" to date.toString(),
+                "daysLeft" to days,
+                "text" to DayCounts.text(days),
+                // "The next holiday" names the day it found; a named event keeps its own name.
+                "name" to (dates.holiday(date)?.takeIf { Events.isGeneric(event) } ?: Events.label(event)),
+                "hebrew" to dates.format(date, withYear = true),
+                "weekday" to HebrewText.weekday(date),
+            ),
+        )
+    }
+
+    private companion object {
+        const val MAX_DAYS = 400
+    }
+}
+
+/** Calendar events that `hebcal.next` can look for. */
+internal object Events {
+    private typealias Test = (LocalDate, JewishCalendar) -> Boolean
+
+    private fun yomTov(vararg indexes: Int): Test = { _, c -> c.yomTovIndex in indexes }
+
+    private val shabbat: Test = { date, _ -> date.dayOfWeek == DayOfWeek.SATURDAY }
+    private val roshChodesh: Test = { _, c -> c.isRoshChodesh }
+
+    /** "The next holiday": the festivals people call חג, not fasts, eves or minor days. */
+    private val holiday: Test = yomTov(
+        JewishCalendar.ROSH_HASHANA, JewishCalendar.YOM_KIPPUR, JewishCalendar.SUCCOS,
+        JewishCalendar.SHEMINI_ATZERES, JewishCalendar.SIMCHAS_TORAH, JewishCalendar.CHANUKAH, JewishCalendar.PURIM,
+        JewishCalendar.PESACH, JewishCalendar.YOM_HAATZMAUT, JewishCalendar.SHAVUOS,
+    )
+
+    private val BY_ID: Map<String, Pair<Test, String>> = linkedMapOf(
+        "shabbat" to (shabbat to "שבת"),
+        "rosh_chodesh" to (roshChodesh to "ראש חודש"),
+        "holiday" to (holiday to "חג"),
+        "rosh_hashana" to (yomTov(JewishCalendar.ROSH_HASHANA) to "ראש השנה"),
+        "yom_kippur" to (yomTov(JewishCalendar.YOM_KIPPUR) to "יום כיפור"),
+        "sukkot" to (yomTov(JewishCalendar.SUCCOS) to "סוכות"),
+        "simchat_torah" to (yomTov(JewishCalendar.SIMCHAS_TORAH, JewishCalendar.SHEMINI_ATZERES) to "שמחת תורה"),
+        "chanukah" to (yomTov(JewishCalendar.CHANUKAH) to "חנוכה"),
+        "tu_bishvat" to (yomTov(JewishCalendar.TU_BESHVAT) to "ט״ו בשבט"),
+        "purim" to (yomTov(JewishCalendar.PURIM) to "פורים"),
+        "pesach" to (yomTov(JewishCalendar.PESACH) to "פסח"),
+        "yom_hashoah" to (yomTov(JewishCalendar.YOM_HASHOAH) to "יום השואה"),
+        "yom_hazikaron" to (yomTov(JewishCalendar.YOM_HAZIKARON) to "יום הזיכרון"),
+        "yom_haatzmaut" to (yomTov(JewishCalendar.YOM_HAATZMAUT) to "יום העצמאות"),
+        "lag_baomer" to (yomTov(JewishCalendar.LAG_BAOMER) to "ל״ג בעומר"),
+        "yom_yerushalayim" to (yomTov(JewishCalendar.YOM_YERUSHALAYIM) to "יום ירושלים"),
+        "shavuot" to (yomTov(JewishCalendar.SHAVUOS) to "שבועות"),
+        "tisha_beav" to (yomTov(JewishCalendar.TISHA_BEAV) to "תשעה באב"),
+        "tu_beav" to (yomTov(JewishCalendar.TU_BEAV) to "ט״ו באב"),
+    )
+
+    private val NAMES: Map<String, String> = mapOf(
+        "שבת" to "shabbat", "ראש חודש" to "rosh_chodesh", "חג" to "holiday", "חגים" to "holiday",
+        "ראש השנה" to "rosh_hashana", "יום כיפור" to "yom_kippur", "יום הכיפורים" to "yom_kippur",
+        "כיפור" to "yom_kippur", "סוכות" to "sukkot", "שמחת תורה" to "simchat_torah", "חנוכה" to "chanukah",
+        "טו בשבט" to "tu_bishvat", "פורים" to "purim", "פסח" to "pesach", "יום השואה" to "yom_hashoah",
+        "יום הזיכרון" to "yom_hazikaron", "יום הזכרון" to "yom_hazikaron", "יום העצמאות" to "yom_haatzmaut",
+        "לג בעומר" to "lag_baomer", "יום ירושלים" to "yom_yerushalayim", "שבועות" to "shavuot",
+        "תשעה באב" to "tisha_beav", "טו באב" to "tu_beav",
+    ).mapKeys { (name, _) -> HebrewKeys.key(name) }
+
+    /** The test for [event] (an id or a Hebrew name), or null when it is unknown. */
+    fun find(event: String): Test? = idOf(event)?.let { BY_ID.getValue(it).first }
+
+    /** The Hebrew name of [event]. */
+    fun label(event: String): String = idOf(event)?.let { BY_ID.getValue(it).second } ?: event
+
+    /** True for events that stand for several days with names of their own (any holiday, Rosh Chodesh). */
+    fun isGeneric(event: String): Boolean = idOf(event) in GENERIC
+
+    private val GENERIC = setOf("holiday", "rosh_chodesh")
+
+    private fun idOf(event: String): String? {
+        val id = event.trim().lowercase()
+        if (id in BY_ID) return id
+        return NAMES[HebrewKeys.key(event)]
+    }
+}

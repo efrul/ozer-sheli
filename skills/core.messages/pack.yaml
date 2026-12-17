@@ -1,0 +1,146 @@
+format: ozer-pack/1
+id: core.messages
+version: 0.1.0
+engine: ">=0.1.0"
+name: { he: "הודעות", en: "Messages" }
+description: { he: "פתיחת הודעת SMS או וואטסאפ מוכנה לאיש קשר. ההודעה לא נשלחת בלי לחיצה שלכם." }
+category: communication/messages
+tags: [messages, needs-contact]
+author: ozer-sheli
+homepage: https://github.com/efrul/ozer-sheli
+permissions: [android.permission.READ_CONTACTS]
+
+lexicon:
+  he:
+    rules:
+      whatsapp: "(וואטסאפ|ווטסאפ|וואצאפ|ווצאפ|whatsapp)"
+      sms_word: "(הודעה|הודעת סמס|סמס|אסמס|אס אם אס|מסרון|sms)"
+
+tools:
+  - id: sms.compose
+    kind: action
+    name: { he: "הודעת SMS" }
+    description: { he: "פותח הודעת SMS לאיש קשר עם הטקסט שנאמר, לשליחה בלחיצה." }
+    params:
+      contact: { type: contact, required: true, ask: { he: "למי לשלוח?" } }
+      text: { type: text, required: true, ask: { he: "מה לכתוב?" } }
+    run:
+      steps:
+        - call: contacts.find
+          args: { query: "{contact.query}" }
+          as: c
+        - call: sms.open
+          args: { number: "{c.phone}", text: "{text}" }
+          if: "c.found"
+    confirm: never
+    say:
+      he: "פתחתי הודעה ל{contact}: {text}"
+      he.fail: "לא מצאתי את {contact} באנשי הקשר."
+    sentences:
+      he:
+        - "~send ל{contact} <sms_word> [ש]{text}"
+        - "~send <sms_word> ל{contact} [ש]{text}"
+        - "~write ל{contact} [<sms_word>] [ש]{text}"
+        - "<sms_word> ל{contact} [ש]{text}"
+        - "~write <sms_word> ל{contact} [ש]{text}"
+    examples:
+      - text: "תשלח לאמא הודעה שאני בדרך"
+        params: { contact: "אמא", text: "אני בדרך" }
+      - text: "תשלחי הודעה לדני שאני מאחר"
+        params: { contact: "דני", text: "אני מאחר" }
+      - "תכתוב לאבא שאני אגיע בשמונה"
+      - "הודעה לשרה שהפגישה בוטלה"
+      - "תשלח סמס ליוסי שאני בחניה"
+      - "שלח הודעה לאחותי שתתקשר אליי"
+      - "תשלחו הודעה לסבתא שאנחנו מגיעים"
+      - "תכתבי לדנה הודעה שהכל בסדר"
+      - "תשלח מסרון לבוס שאני חולה היום"
+      - "הודעת סמס לרון שאני כבר יוצא"
+      - text: "תכתבי סמס לרונית שאני כבר יוצאת"
+        params: { contact: "רונית", text: "אני כבר יוצאת" }
+    negatives:
+      - "תשלח לאמא בוואטסאפ שאני בדרך"
+      - "תתקשר לאמא"
+      - "תקרא לי את ההודעות"
+
+  - id: whatsapp.send
+    kind: action
+    name: { he: "הודעת וואטסאפ" }
+    description: { he: "פותח צ'אט וואטסאפ עם איש קשר והודעה מוכנה, לשליחה בלחיצה." }
+    requires:
+      apps: [com.whatsapp]
+    params:
+      contact: { type: contact, required: true, ask: { he: "למי לשלוח?" } }
+      text: { type: text, required: true, ask: { he: "מה לכתוב?" } }
+    run:
+      steps:
+        - call: contacts.find
+          args: { query: "{contact.query}" }
+          as: c
+        - call: whatsapp.open_chat
+          args: { phone: "{c.intl}", text: "{text}" }
+          if: "c.found"
+    confirm: never
+    say:
+      he: "פתחתי וואטסאפ ל{contact}: {text}"
+      he.fail: "לא מצאתי את {contact} באנשי הקשר."
+    sentences:
+      he:
+        - "~send ל{contact} [הודעה] (ב|דרך|ב-) <whatsapp> [ש]{text}"
+        - "~send [הודעה|הודעת] [ב|דרך] <whatsapp> ל{contact} [ש]{text}"
+        - "~send <whatsapp> ל{contact} [ש]{text}"
+        - "<whatsapp> ל{contact} [ש]{text}"
+        - "~write ל{contact} (ב|דרך) <whatsapp> [ש]{text}"
+        - "~tell ל{contact} (ב|דרך) <whatsapp> [ש]{text}"
+    examples:
+      - text: "תשלח לאמא בוואטסאפ שאני בדרך"
+        params: { contact: "אמא", text: "אני בדרך" }
+      - text: "תשלחי לדני הודעה בווטסאפ שאני מאחר"
+        params: { contact: "דני", text: "אני מאחר" }
+      - "וואטסאפ לשרה שהפגישה בוטלה"
+      - "תשלח וואטסאפ ליוסי שאני בחניה"
+      - "תכתוב לאבא בוואטסאפ שאני אגיע בשמונה"
+      - "שלח בוואטסאפ לאחותי שתתקשר אליי"
+      - "תשלחו לסבתא בווצאפ שאנחנו מגיעים"
+      - "תשלח הודעה בוואטסאפ לבוס שאני חולה"
+      - "ווטסאפ לרון שאני יוצא"
+      - "תכתבי לדנה דרך וואטסאפ שהכל בסדר"
+      - text: "תגידי לנועה בווטסאפ שהגעתי"
+        params: { contact: "נועה", text: "הגעתי" }
+    negatives:
+      - "תשלח לאמא הודעה שאני בדרך"
+      - "תפתח את וואטסאפ"
+      - "תתקשר לאמא בוואטסאפ"
+
+  - id: sms.open
+    kind: action
+    name: { he: "פתיחת מסך הודעה" }
+    description: { he: "כלי פנימי: פותח את אפליקציית ההודעות עם מספר וטקסט." }
+    params:
+      number: { type: phone, required: true }
+      text: { type: text, required: false, default: "" }
+    run:
+      intent:
+        action: android.intent.action.SENDTO
+        data: "smsto:{number|digits}"
+        extras:
+          sms_body: "{text}"
+        flags: [NEW_TASK]
+    confirm: never
+
+  - id: whatsapp.open_chat
+    kind: action
+    name: { he: "פתיחת צ'אט וואטסאפ" }
+    description: { he: "כלי פנימי: פותח צ'אט וואטסאפ למספר בינלאומי עם טקסט מוכן." }
+    requires:
+      apps: [com.whatsapp]
+    params:
+      phone: { type: phone, required: true }
+      text: { type: text, required: false, default: "" }
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "https://wa.me/{phone|digits}?text={text|url}"
+        package: com.whatsapp
+        flags: [NEW_TASK]
+    confirm: never

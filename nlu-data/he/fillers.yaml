@@ -1,0 +1,105 @@
+# Words and phrases that can be skipped anywhere in a request (docs/nlu/stage1-rules.md §1.3, §3).
+# Skipping a filler costs 0.1 per word on the user side instead of 1.0 for an unknown word.
+# A literal word in a template still wins over the filler reading ("בבקשה" in "{direction} [בבקשה]").
+# A phrase may end with a proclitic glued to the next word: "אני רוצה ש" + "תזכיר".
+# Packs may add fillers in their own lexicon; those are skipped only for that pack's tools.
+
+fillers:
+  # Politeness
+  - בבקשה
+  - בבקשה בבקשה
+  - אם אפשר
+  - תודה
+  - תודה רבה
+  - נא
+  - אנא
+  - בטובך
+  - תעשה לי טובה
+  - תעשי לי טובה
+  # Hesitation and discourse
+  - אממ
+  - אמ
+  - אמממ
+  - אה
+  - אהה
+  - אהמ
+  - הממ
+  - אוקיי
+  - אוקי
+  - טוב
+  - טוב אז
+  - אז ככה
+  - יאללה
+  - נו
+  - בעצם
+  - פשוט
+  - סתם
+  - ממש
+  - רגע
+  - רק
+  - כבר
+  - עכשיו
+  - מהר
+  - דחוף
+  - אופס
+  - אוי
+  - וואו
+  - יו
+  - יא
+  # Calling the assistant
+  - היי
+  - הי
+  - הלו
+  - שלום
+  - עוזר
+  - עוזרת
+  - עוזר שלי
+  - העוזר שלי
+  - שמע
+  - שמעי
+  - תשמע
+  - תשמעי
+  - אחי
+  - חבר
+  - מותק
+  # Indirect requests
+  - אפשר
+  - אפשר בבקשה
+  - תוכל
+  - תוכלי
+  - תוכלו
+  - אתה יכול
+  - את יכולה
+  - אתם יכולים
+  - תוכל בבקשה
+  - תוכלי בבקשה
+  - אולי
+  - אולי תוכל
+  - אולי תוכלי
+  - בוא
+  - בואי
+  - בואו
+  - האם
+  - תגיד
+  - תגידי
+  - תגידו
+  - אכפת לך
+  - אני רוצה
+  - אני צריך
+  - אני צריכה
+  - אני רוצה ש
+  - אני צריך ש
+  - אני צריכה ש
+  - אני מבקש
+  - אני מבקשת
+  - אני מבקש ש
+  - אני מבקשת ש
+  - הייתי רוצה
+  - הייתי רוצה ש
+  - הייתי שמח אם
+  - הייתי שמחה אם
+  # Dative of interest ("תפתח לי את…")
+  - לי
+  - לנו
+  - בשבילי
+  - בשבילנו

@@ -1,0 +1,257 @@
+package io.github.efrul.ozersheli.nlu.slots
+
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.MonthDay
+
+/** A parsed date, with how it was said (needed when a time is added to it). */
+internal data class DateMatch(
+    val date: LocalDate,
+    /** A weekday said without "הבא" that falls on today: a time already past today moves it a week ahead. */
+    val weekdayToday: Boolean = false,
+)
+
+/**
+ * Hebrew dates relative to today (docs/nlu/stage1-rules.md §4). The week starts on Sunday.
+ *
+ * Examples: "היום", "מחר", "מחרתיים", "ביום שלישי", "שלישי הבא", "בשבת הקרובה", "יום ג׳", "בעוד שלושה ימים", "בעוד שבוע",
+ * "15 בינואר", "ה-15 בינואר", "בחמישה עשר בינואר", "15/1", "15.1.2027", "ב-20 לחודש", "בעשירי לחודש", "הראשון בינואר",
+ * "בסופ״ש", "בשבוע הבא".
+ *
+ * Policy: a bare weekday or "הקרוב" is the nearest one (today counts); "הבא" skips today; "בשבוע הבא" is that day in
+ * the next Sunday-based week. A day and month without a year is the next time that date comes, and a day of the month
+ * ("ב-20 לחודש") the next time that day comes. An ordinal followed by "לחודש" or a month is a day of the month, even
+ * when it names a weekday too: "בראשון לחודש" is the 1st, "בראשון" alone is Sunday.
+ */
+object HebrewDates {
+    private val relativeDays: Map<String, Long> = mapOf(
+        "היום" to 0L,
+        "מחר" to 1L,
+        "מחרתיים" to 2L,
+        "מחרתים" to 2L,
+        "אתמול" to -1L,
+        "שלשום" to -2L,
+    ).mapKeys { SlotWords.key(it.key) }
+
+    private val weekdays: Map<String, DayOfWeek> = mapOf(
+        "ראשון" to DayOfWeek.SUNDAY,
+        "שני" to DayOfWeek.MONDAY,
+        "שלישי" to DayOfWeek.TUESDAY,
+        "רביעי" to DayOfWeek.WEDNESDAY,
+        "חמישי" to DayOfWeek.THURSDAY,
+        "שישי" to DayOfWeek.FRIDAY,
+        "ששי" to DayOfWeek.FRIDAY,
+        "שבת" to DayOfWeek.SATURDAY,
+    ).mapKeys { SlotWords.key(it.key) }
+
+    /** Weekday letters, valid only after "יום": "יום ג׳". */
+    private val weekdayLetters: Map<String, DayOfWeek> = mapOf(
+        "א" to DayOfWeek.SUNDAY,
+        "ב" to DayOfWeek.MONDAY,
+        "ג" to DayOfWeek.TUESDAY,
+        "ד" to DayOfWeek.WEDNESDAY,
+        "ה" to DayOfWeek.THURSDAY,
+        "ו" to DayOfWeek.FRIDAY,
+    )
+
+    private val months: Map<String, Int> = mapOf(
+        "ינואר" to 1, "פברואר" to 2, "מרץ" to 3, "מרס" to 3, "אפריל" to 4, "מאי" to 5, "יוני" to 6,
+        "יולי" to 7, "אוגוסט" to 8, "ספטמבר" to 9, "אוקטובר" to 10, "נובמבר" to 11, "דצמבר" to 12,
+    ).mapKeys { SlotWords.key(it.key) }
+
+    private enum class Modifier { NEAREST, NEXT, NEXT_WEEK }
+
+    private val nextWords = SlotWords.keys("הבא", "הבאה", "שאחרי", "שלאחר")
+    private val nearestWords = SlotWords.keys("הקרוב", "הקרובה", "הזה", "הזאת", "הזו", "הקרב")
+    private val dayWord = SlotWords.keys("יום", "ביום", "ליום", "מיום")
+    private val weekWord = SlotWords.keys("שבוע", "בשבוע", "השבוע", "לשבוע")
+    private val inWords = SlotWords.keys("בעוד", "עוד", "תוך", "בתוך", "אחרי", "לעוד")
+    private val ofMonth = SlotWords.keys("לחודש", "בחודש", "החודש")
+    private val leading = SlotWords.keys("ב", "ל", "עד", "מ", "של", "ה", "על", "בתאריך", "תאריך")
+    private val weekendPhrases: List<List<String>> = listOf(
+        listOf("סופ״ש"),
+        listOf("בסופ״ש"),
+        listOf("לסופ״ש"),
+        listOf("סוף", "השבוע"),
+        listOf("בסוף", "השבוע"),
+        listOf("סוף", "שבוע"),
+        listOf("בסוף", "שבוע"),
+        listOf("לסוף", "השבוע"),
+    ).map { ws -> ws.map { SlotWords.key(it) } }
+    private val dmyRe = Regex("^(\\d{1,2})[/.](\\d{1,2})([/.](\\d{2,4}))?$")
+
+    /** Keys of every date word (for the lattice's "known stem" check). */
+    val vocabulary: Set<String> = relativeDays.keys + weekdays.keys + months.keys + nextWords + nearestWords + dayWord +
+        weekWord + inWords + ofMonth + weekendPhrases.flatten()
+
+    /** Parses [text] as a date relative to [today]; null unless all of [text] is a date. */
+    fun parse(text: String, today: LocalDate): LocalDate? = parseWords(SlotWords.words(text), today)?.date
+
+    internal fun parseWords(words: List<String>, today: LocalDate): DateMatch? {
+        if (words.isEmpty()) return null
+        var p = 0
+        while (p < words.size - 1 && SlotWords.key(words[p]) in leading) p++
+        return parseFrom(words, p, today)
+    }
+
+    private fun parseFrom(words: List<String>, p: Int, today: LocalDate): DateMatch? {
+        val n = words.size
+        val k = SlotWords.key(words[p])
+        // היום, מחר, מחרתיים (also "למחר", "עד מחר").
+        relativeOf(words[p])?.let { days -> return if (p + 1 == n) DateMatch(today.plusDays(days)) else null }
+        // Weekend.
+        for (phrase in weekendPhrases) {
+            if (p + phrase.size == n && phrase.indices.all { SlotWords.key(words[p + it]) == phrase[it] }) {
+                val delta = (DayOfWeek.FRIDAY.sunday0() - today.dayOfWeek.sunday0() + 7) % 7
+                val fridayOrToday = if (today.dayOfWeek == DayOfWeek.SATURDAY) today else today.plusDays(delta.toLong())
+                return DateMatch(fridayOrToday)
+            }
+        }
+        // "בשבוע הבא", "שבוע הבא".
+        if (k in weekWord && p + 2 == n &&
+            SlotWords.key(words[p + 1]) in nextWords
+        ) {
+            return DateMatch(today.plusWeeks(1))
+        }
+        // "בעוד שלושה ימים", "בעוד שבוע".
+        if (k in inWords) return relative(words, p + 1, today)
+        // A day of the month said as an ordinal: "בראשון לחודש", "העשירי בינואר". Before the weekday, which shares the
+        // words ראשון…שישי: followed by "לחודש" or a month, "ראשון" is the 1st and not Sunday.
+        HebrewNumbers.ordinal(words[p])?.let { day -> dayOf(day, words, p + 1, today)?.let { return it } }
+        // Weekday.
+        weekday(words, p, today)?.let { return it }
+        // Numeric "15/1", "15.1.2027".
+        if (p + 1 == n) {
+            dmyRe.matchEntire(words[p])?.let { m ->
+                val year = m.groupValues[4].takeIf { it.isNotEmpty() }?.toInt()?.let { if (it < 100) 2000 + it else it }
+                return dayMonth(m.groupValues[1].toInt(), m.groupValues[2].toInt(), year, today)
+            }
+        }
+        // "15 בינואר [2027]", "ב-20 לחודש".
+        val num = HebrewNumbers.parsePrefix(words, p, allowProclitic = true) ?: return null
+        if (num.isFraction || num.value != Math.floor(num.value) || num.value !in 1.0..31.0) return null
+        return dayOf(num.value.toInt(), words, num.end, today)
+    }
+
+    /** The date of [day] from the words after it, at [start]: "לחודש", or a month and an optional year. */
+    private fun dayOf(day: Int, words: List<String>, start: Int, today: LocalDate): DateMatch? {
+        val n = words.size
+        var q = start
+        if (q >= n) return null
+        if (SlotWords.key(words[q]) in ofMonth && q + 1 == n) {
+            var d = today.withDayOfMonth(1).plusDays((day - 1).toLong())
+            if (d.monthValue != today.monthValue) return null
+            if (d.isBefore(today)) {
+                d =
+                    today.plusMonths(1).withDayOfMonth(minOf(day, today.plusMonths(1).lengthOfMonth()))
+            }
+            return DateMatch(d)
+        }
+        var mk = SlotWords.key(words[q])
+        if ((mk == "ב" || mk == "ל") && q + 1 < n) {
+            q++
+            mk = SlotWords.key(words[q])
+        }
+        val month =
+            months[mk] ?: (if (mk.length > 1 && (mk[0] == 'ב' || mk[0] == 'ל')) months[mk.substring(1)] else null)
+                ?: return null
+        q++
+        var year: Int? = null
+        if (q < n) {
+            var yk = words[q]
+            if (SlotWords.key(yk) in leading && q + 1 < n) yk = words[++q]
+            year = yk.toIntOrNull()?.takeIf { it in 2000..2100 } ?: return null
+            q++
+        }
+        if (q != n) return null
+        return dayMonth(day, month, year, today)
+    }
+
+    private fun relativeOf(word: String): Long? {
+        val k = SlotWords.key(word)
+        relativeDays[k]?.let { return it }
+        for (stem in SlotWords.strippedReadings(word, "לבעו", 1)) relativeDays[stem]?.let { return it }
+        return null
+    }
+
+    private fun dayMonth(day: Int, month: Int, year: Int?, today: LocalDate): DateMatch? {
+        if (month !in 1..12 || day !in 1..31) return null
+        if (year != null) return runCatching { DateMatch(LocalDate.of(year, month, day)) }.getOrNull()
+        val md = runCatching { MonthDay.of(month, day) }.getOrNull() ?: return null
+        var d = md.atYear(today.year)
+        if (d.isBefore(today)) d = md.atYear(today.year + 1)
+        return DateMatch(d)
+    }
+
+    private fun weekday(words: List<String>, start: Int, today: LocalDate): DateMatch? {
+        val n = words.size
+        var p = start
+        var dayFound: DayOfWeek? = null
+        val first = SlotWords.key(words[p])
+        if (first in dayWord && p + 1 < n) {
+            val k = SlotWords.key(words[p + 1])
+            dayFound = weekdays[k] ?: weekdayLetters[k]
+            if (dayFound != null) p += 2
+        }
+        if (dayFound == null) {
+            dayFound = weekdays[first]
+                ?: SlotWords.strippedReadings(words[p], "בלו", 1).firstNotNullOfOrNull { weekdays[it] }
+                ?: return null
+            p++
+        }
+        var modifier = Modifier.NEAREST
+        if (p < n) {
+            val k = SlotWords.key(words[p])
+            when {
+                k in nextWords -> {
+                    modifier = Modifier.NEXT
+                    p++
+                }
+
+                k in nearestWords -> p++
+
+                k in weekWord && p + 1 < n && SlotWords.key(words[p + 1]) in nextWords -> {
+                    modifier = Modifier.NEXT_WEEK
+                    p += 2
+                }
+
+                (k == "של" || k == "ב") && p + 2 < n && SlotWords.key(words[p + 1]) in weekWord &&
+                    SlotWords.key(words[p + 2]) in nextWords -> {
+                    modifier = Modifier.NEXT_WEEK
+                    p += 3
+                }
+            }
+        }
+        if (p != n) return null
+        val target = dayFound.sunday0()
+        val todayIdx = today.dayOfWeek.sunday0()
+        val delta = (target - todayIdx + 7) % 7
+        return when (modifier) {
+            Modifier.NEAREST -> DateMatch(today.plusDays(delta.toLong()), weekdayToday = delta == 0)
+            Modifier.NEXT -> DateMatch(today.plusDays(if (delta == 0) 7L else delta.toLong()))
+            Modifier.NEXT_WEEK -> DateMatch(today.plusDays((7 - todayIdx + target).toLong()))
+        }
+    }
+
+    /** "שלושה ימים", "שבוע", "יומיים", "חודש", "שנתיים" after "בעוד". */
+    private fun relative(words: List<String>, p: Int, today: LocalDate): DateMatch? {
+        if (p >= words.size) return null
+        val d = HebrewDurations.parsePrefix(words, p) ?: return null
+        if (d.end != words.size || d.largestUnit < HebrewDurations.DAY) return null
+        val s = d.seconds
+        return DateMatch(
+            when {
+                d.largestUnit == HebrewDurations.YEAR && s % HebrewDurations.YEAR == 0L ->
+                    today.plusYears(s / HebrewDurations.YEAR)
+
+                d.largestUnit == HebrewDurations.MONTH && s % HebrewDurations.MONTH == 0L ->
+                    today.plusMonths(s / HebrewDurations.MONTH)
+
+                else -> today.plusDays(s / HebrewDurations.DAY)
+            },
+        )
+    }
+
+    /** Day index with Sunday = 0 … Saturday = 6. */
+    private fun DayOfWeek.sunday0(): Int = value % 7
+}

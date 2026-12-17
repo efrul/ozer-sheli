@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Colors of the static widget previews (the picker before Android 15). Android 12+ uses system colors. -->
+<resources>
+    <color name="widget_preview_surface">#FFF1F3FB</color>
+    <color name="widget_preview_on_surface">#FF191C22</color>
+    <color name="widget_preview_variant">#FF44474F</color>
+    <color name="widget_preview_primary">#FF2F6FDE</color>
+    <color name="widget_preview_on_primary">#FFFFFFFF</color>
+    <color name="widget_preview_container">#FFDAE2FF</color>
+</resources>

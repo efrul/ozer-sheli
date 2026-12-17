@@ -1,0 +1,117 @@
+package io.github.efrul.ozersheli.platform
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import io.github.efrul.ozersheli.engine.ExtraValue
+import io.github.efrul.ozersheli.engine.IntentLauncher
+import io.github.efrul.ozersheli.engine.IntentTarget
+import io.github.efrul.ozersheli.engine.LaunchResult
+import io.github.efrul.ozersheli.engine.ResolvedIntent
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * Runs `run.intent` tools (docs/skills-system/android-intents.md): builds an [Intent] with typed extras and named
+ * flags, checks that something handles it, and starts it. No handler → [LaunchResult.NoHandler], so the engine can
+ * try the tool's `fallback`.
+ */
+class AndroidIntentLauncher(private val context: Context) : IntentLauncher {
+    override suspend fun launch(intent: ResolvedIntent): LaunchResult = withContext(Dispatchers.Main.immediate) {
+        val android = runCatching { toAndroidIntent(intent) }.getOrElse {
+            return@withContext LaunchResult.Failed("bad intent: ${it.message}")
+        }
+        try {
+            when (intent.target) {
+                IntentTarget.ACTIVITY -> {
+                    if (!canHandle(android)) return@withContext LaunchResult.NoHandler
+                    context.startActivity(android)
+                }
+
+                IntentTarget.BROADCAST -> context.sendBroadcast(android)
+
+                IntentTarget.SERVICE -> {
+                    if (context.packageManager.resolveService(android, 0) == null) {
+                        return@withContext LaunchResult.NoHandler
+                    }
+                    context.startService(android)
+                }
+            }
+            LaunchResult.Launched
+        } catch (e: ActivityNotFoundException) {
+            LaunchResult.NoHandler
+        } catch (e: SecurityException) {
+            LaunchResult.Failed("permission: ${e.message}")
+        } catch (e: IllegalStateException) {
+            LaunchResult.Failed(e.message ?: "illegal state")
+        }
+    }
+
+    private fun canHandle(intent: Intent): Boolean =
+        context.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY) != null ||
+            intent.resolveActivity(context.packageManager) != null
+
+    companion object {
+        /** Flag names that packs may use, short ("NEW_TASK") or full ("FLAG_ACTIVITY_NEW_TASK"). */
+        private val FLAGS: Map<String, Int> = mapOf(
+            "NEW_TASK" to Intent.FLAG_ACTIVITY_NEW_TASK,
+            "CLEAR_TOP" to Intent.FLAG_ACTIVITY_CLEAR_TOP,
+            "SINGLE_TOP" to Intent.FLAG_ACTIVITY_SINGLE_TOP,
+            "NO_HISTORY" to Intent.FLAG_ACTIVITY_NO_HISTORY,
+            "CLEAR_TASK" to Intent.FLAG_ACTIVITY_CLEAR_TASK,
+            "EXCLUDE_FROM_RECENTS" to Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS,
+            "MULTIPLE_TASK" to Intent.FLAG_ACTIVITY_MULTIPLE_TASK,
+            "NEW_DOCUMENT" to Intent.FLAG_ACTIVITY_NEW_DOCUMENT,
+            "REORDER_TO_FRONT" to Intent.FLAG_ACTIVITY_REORDER_TO_FRONT,
+            "NO_ANIMATION" to Intent.FLAG_ACTIVITY_NO_ANIMATION,
+            "GRANT_READ_URI_PERMISSION" to Intent.FLAG_GRANT_READ_URI_PERMISSION,
+            "GRANT_WRITE_URI_PERMISSION" to Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+            "INCLUDE_STOPPED_PACKAGES" to Intent.FLAG_INCLUDE_STOPPED_PACKAGES,
+            "RECEIVER_FOREGROUND" to Intent.FLAG_RECEIVER_FOREGROUND,
+        )
+
+        fun flagValue(name: String): Int? {
+            val key = name.trim().uppercase()
+            return FLAGS[key]
+                ?: FLAGS[key.removePrefix("FLAG_ACTIVITY_")]
+                ?: FLAGS[key.removePrefix("FLAG_")]
+        }
+
+        /** Converts a rendered pack intent into an Android [Intent]. Unknown flag names are an error. */
+        fun toAndroidIntent(spec: ResolvedIntent): Intent {
+            val intent = Intent(spec.action)
+            val data = spec.data?.takeIf { it.isNotBlank() }?.let(Uri::parse)
+            val type = spec.type?.takeIf { it.isNotBlank() }
+            when {
+                data != null && type != null -> intent.setDataAndType(data, type)
+                data != null -> intent.data = data
+                type != null -> intent.type = type
+            }
+            spec.packageName?.takeIf { it.isNotBlank() }?.let { intent.setPackage(it) }
+            spec.categories.forEach { intent.addCategory(it) }
+            spec.extras.forEach { (key, value) ->
+                when (value) {
+                    is ExtraValue.Str -> intent.putExtra(key, value.value)
+                    is ExtraValue.IntV -> intent.putExtra(key, value.value)
+                    is ExtraValue.LongV -> intent.putExtra(key, value.value)
+                    is ExtraValue.Bool -> intent.putExtra(key, value.value)
+                    is ExtraValue.DoubleV -> intent.putExtra(key, value.value)
+                    is ExtraValue.StrList -> intent.putStringArrayListExtra(key, ArrayList(value.value))
+                    is ExtraValue.IntList -> intent.putIntegerArrayListExtra(key, ArrayList(value.value))
+                }
+            }
+            var flags = 0
+            spec.flags.forEach { name ->
+                flags = flags or (flagValue(name) ?: throw IllegalArgumentException("unknown flag $name"))
+            }
+            if (spec.target == IntentTarget.ACTIVITY) {
+                // Started from the assistant window or a service: always a new task.
+                flags = flags or Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+            intent.addFlags(flags)
+            return intent
+        }
+    }
+}

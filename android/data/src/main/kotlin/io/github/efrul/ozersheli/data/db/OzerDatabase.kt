@@ -1,0 +1,60 @@
+package io.github.efrul.ozersheli.data.db
+
+import android.content.Context
+import androidx.room.AutoMigration
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.room.TypeConverter
+import androidx.room.TypeConverters
+import io.github.efrul.ozersheli.data.model.HistoryEntry
+import io.github.efrul.ozersheli.data.model.ListItem
+import io.github.efrul.ozersheli.data.model.Note
+import io.github.efrul.ozersheli.data.model.Reminder
+import io.github.efrul.ozersheli.data.model.ReminderRepeat
+import io.github.efrul.ozersheli.data.model.TaskList
+
+/**
+ * The app database (docs/architecture.md §5). Schemas are exported to `android/data/schemas/`; every version bump
+ * needs a migration and a migration test (`MigrationTest`).
+ *
+ * Versions: 1, the first; 2 adds `reminders.dayOfMonth` (an automatic migration: a new nullable column).
+ */
+@Database(
+    entities = [Note::class, Reminder::class, TaskList::class, ListItem::class, HistoryEntry::class],
+    version = 2,
+    exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
+@TypeConverters(Converters::class)
+abstract class OzerDatabase : RoomDatabase() {
+    abstract fun notes(): NoteDao
+
+    abstract fun reminders(): ReminderDao
+
+    abstract fun lists(): ListDao
+
+    abstract fun history(): HistoryDao
+
+    companion object {
+        const val NAME = "ozer.db"
+
+        fun create(context: Context): OzerDatabase =
+            Room.databaseBuilder(context.applicationContext, OzerDatabase::class.java, NAME).build()
+
+        /** For tests and previews. */
+        fun inMemory(context: Context): OzerDatabase =
+            Room.inMemoryDatabaseBuilder(context.applicationContext, OzerDatabase::class.java)
+                .allowMainThreadQueries()
+                .build()
+    }
+}
+
+class Converters {
+    @TypeConverter
+    fun repeatToString(value: ReminderRepeat): String = value.name
+
+    @TypeConverter
+    fun stringToRepeat(value: String): ReminderRepeat =
+        ReminderRepeat.entries.firstOrNull { it.name == value } ?: ReminderRepeat.NONE
+}

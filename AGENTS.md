@@ -1,0 +1,75 @@
+# AGENTS.md
+
+Instructions for AI coding agents (Claude Code, Codex, Gemini, Cursor, …) working in this repository.
+Humans: see [CONTRIBUTING.md](CONTRIBUTING.md). Both follow the same rules.
+
+## What this is
+
+**Ozer Sheli** ("my assistant") is an **offline, Hebrew-first personal assistant for Android**. It can be the system
+default assistant, has a dashboard UI (not a chat), understands Hebrew requests with a rules engine (stage 1) and an
+optional imported embedding model (stage 2), and executes **tools defined in data packs** (YAML), not in app code.
+
+Start with [docs/README.md](docs/README.md) and [docs/PROJECT_MAP.md](docs/PROJECT_MAP.md).
+
+## Repository layout (short)
+
+| Path | What |
+|---|---|
+| `core/{nlu,skills,engine,builtins}` | Pure Kotlin/JVM core. **No `android.*` imports.** (ADR-0003) |
+| `tools/cli` | `ozer` CLI: `validate`, `test`, `run`, `pack`, `bench` |
+| `android/{designsystem,data,widgets,app}` | Android app (Compose, M3 Expressive, Glance, Room) |
+| `skills/` | Skill packs (`pack.yaml`), `categories.yaml` |
+| `schemas/` | JSON Schemas for all formats |
+| `nlu-data/` | Hebrew lexicon data and the NLU benchmark |
+| `docs/` | All documentation (Hebrew), ADRs, research |
+| `design/` | HTML design sketches and screenshots |
+
+## Commands
+
+```bash
+./gradlew check                                  # all tests + lint
+./gradlew :core:nlu:test                         # one module
+./gradlew :android:app:assembleDebug             # build the APK
+./gradlew :android:app:verifyRoborazziDebug      # screenshot tests
+./gradlew :tools:cli:installDist                 # build ozer → tools/cli/build/install/ozer/bin/ozer
+ozer validate skills/ && ozer test skills/       # validate and test all packs
+ozer run "תזכיר לי מחר בשמונה לקנות חלב"          # see what the NLU produces
+python3 tools/docs-check/check_docs.py           # documentation checks (also in CI)
+```
+
+## Rules
+
+1. **Documentation is mandatory.** A change is not done until its docs are updated in the same PR. See the table in
+   [docs/dev/documentation.md](docs/dev/documentation.md). At minimum: `CHANGELOG.md` `[Unreleased]` for anything
+   user-visible, `docs/PROJECT_MAP.md` for new/moved directories or modules, an ADR for architectural decisions.
+2. **Language.** Code, identifiers, comments, commit messages and PR titles in English. Docs, UI strings, CHANGELOG
+   and release notes in Hebrew. UI copy is gender-neutral: the assistant speaks in first-person past ("כיוונתי"), and
+   addresses the user in plural by default. (ADR-0011)
+3. **Commits:** Conventional Commits, `type(scope): summary`. Scopes: `nlu skills engine builtins cli app ui widgets
+   assist speech automation updates data design docs release ci build`. One logical change per commit.
+4. **PRs:** small and focused, title in Conventional Commits form, fill in the PR template checklist. Never push to
+   `main` directly; never force-push shared branches.
+5. **Tests are required.** Bug fix → regression test. New tool → ≥10 `examples` + ≥3 `negatives`. NLU change → run
+   `ozer bench`; a drop of more than 1 point on any intent blocks the PR. UI change → re-record Roborazzi screenshots.
+6. **Skills are data.** Add capabilities as packs (`run.intent` or `run.steps`) first. Add a Kotlin builtin only when
+   no intent/steps solution exists, and document it in `docs/skills-system/builtins.md`. (ADR-0004)
+7. **Offline.** No network in any understanding or execution path. `INTERNET` is used only by the updater.
+8. **Formats are contracts.** Changing `ozer-pack`, `ozer-sentences`, `ozer-plan`, `ozer-model`, `update.json` or
+   `catalog.json` requires updating the spec in `docs/`, the schema in `schemas/` (every format but the sentence
+   syntax has one), a migration note, and an ADR if breaking.
+9. **Secrets.** Never commit keystores, keys, tokens or `.env` files. Signing keys live only in GitHub secrets.
+10. **Dependencies** go in `gradle/libs.versions.toml` only, with license noted in `THIRD_PARTY_NOTICES.md`.
+
+## Definition of done
+
+- [ ] Builds and `./gradlew check` passes
+- [ ] Tests added/updated (and `ozer test` / `ozer bench` when skills or NLU changed)
+- [ ] Docs updated per the documentation table, including `CHANGELOG.md` and `docs/PROJECT_MAP.md` when relevant
+- [ ] Screenshots re-recorded for UI changes
+- [ ] Conventional Commit messages; PR template filled
+
+## Skills for agents
+
+- [`.claude/skills/ozer-dev`](.claude/skills/ozer-dev/SKILL.md): how to work in this repo (docs, commits, PRs, tests, releases).
+- [`.claude/skills/ozer-pack-author`](.claude/skills/ozer-pack-author/SKILL.md): how to author a skill pack (tools,
+  sentences, intents, tests). Portable: works for any AI tool that can read Markdown.

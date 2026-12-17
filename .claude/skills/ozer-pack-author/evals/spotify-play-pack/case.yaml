@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: spotify-play-pack
+expected_outcome: |
+  A new skill pack for Spotify in skills/ whose folder name equals its dotted pack id (for example skills/app.spotify/),
+  with a tool that runs an Android intent (MEDIA_PLAY_FROM_SEARCH or a Spotify URI) targeted at com.spotify.music,
+  requires the app, has a fallback, at least 10 realistic Hebrew examples with some expected params and at least 3
+  near-miss negatives, gender-neutral first-person-past replies, and a README.md and CHANGELOG.md. No invented builtin.
