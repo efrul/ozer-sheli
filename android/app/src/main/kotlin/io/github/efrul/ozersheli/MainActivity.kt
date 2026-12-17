@@ -65,7 +65,7 @@ class MainActivity : ComponentActivity() {
             DisposableEffect(dark) {
                 enableEdgeToEdge(
                     statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
-                    navigationBarStyle = SystemBarStyle.auto(LIGHT_SCRIM, DARK_SCRIM) { dark },
+                    navigationBarStyle = navigationBarStyle(dark),
                 )
                 onDispose {}
             }
@@ -100,6 +100,20 @@ class MainActivity : ComponentActivity() {
 
         private val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
         private val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
+
+        /**
+         * The navigation bar: a scrim behind the three buttons, none behind the gesture handle, and icons for the app's
+         * own light or dark theme. With `auto` the window asks the system to keep the bar readable and the system draws
+         * the scrim; on the Android 16 emulator, whose 3-button bar comes from the launcher's taskbar, the buttons then
+         * stayed white on a white scrim. From Android 15 the activity library draws the scrim inside the app instead,
+         * only where the bar can be tapped, so an explicit light or dark style keeps the same look without asking the
+         * system for contrast. Before 15 an explicit scrim would also fill the gesture area, so `auto` stays there.
+         */
+        internal fun navigationBarStyle(dark: Boolean, sdk: Int = Build.VERSION.SDK_INT): SystemBarStyle = when {
+            sdk < Build.VERSION_CODES.VANILLA_ICE_CREAM -> SystemBarStyle.auto(LIGHT_SCRIM, DARK_SCRIM) { dark }
+            dark -> SystemBarStyle.dark(DARK_SCRIM)
+            else -> SystemBarStyle.light(LIGHT_SCRIM, DARK_SCRIM)
+        }
 
         /** The screen an intent asks for, or null for the dashboard. */
         fun routeFor(intent: Intent?): Any? = when (intent?.action) {
