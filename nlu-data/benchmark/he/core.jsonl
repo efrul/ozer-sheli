@@ -299,6 +299,8 @@
 {"id": "ast-0013", "text": "תסביר לי מה אתה יכול לעשות", "tool": "assistant.help", "tags": ["masc"]}
 {"id": "ast-0014", "text": "רגע רגע, תחזיר את זה אחורה", "tool": "assistant.undo", "tags": ["masc", "filler", "slang"]}
 {"id": "ast-0015", "text": "לא, טעות, תבטלו", "tool": "assistant.undo", "tags": ["plural", "short"]}
+{"id": "ast-0016", "text": "בוקר טוב", "tool": "assistant.morning", "tags": ["short"]}
+{"id": "ast-0017", "text": "אממ, תחזור על מה שאמרת", "tool": "assistant.repeat", "tags": ["masc", "filler"]}
 {"id": "calc-0012", "text": "כמה זה 37 ועוד 48", "tool": "calc.evaluate", "params": {"expression": "37 ועוד 48"}, "tags": ["digits"]}
 {"id": "calc-0013", "text": "תחשבי שבע מאות חלקי שלוש", "tool": "calc.evaluate", "params": {"expression": "שבע מאות חלקי שלוש"}, "tags": ["fem", "words-num"]}
 {"id": "calc-0014", "text": "כמה יוצא 12 כפול 12 פחות 4", "tool": "calc.evaluate", "params": {"expression": "12 כפול 12 פחות 4"}, "tags": ["digits"]}
@@ -310,6 +312,7 @@
 {"id": "call-0021", "text": "call לאבי", "tool": "phone.call", "params": {"contact": "אבי"}, "tags": ["short", "english-mix"]}
 {"id": "call-0022", "text": "תחייג לי 050-765-4321", "tool": "phone.dial_number", "params": {"number": "0507654321"}, "tags": ["masc", "digits"]}
 {"id": "call-0023", "text": "תתקשרי למספר אפס שלוש שש אחד שתיים שלוש ארבע חמש שש", "tool": "phone.dial_number", "params": {"number": "036123456"}, "tags": ["fem", "words-num"]}
+{"id": "call-0024", "text": "מה המספר של דני", "tool": "contacts.number", "params": {"contact": "דני"}, "tags": ["short"]}
 {"id": "dev-0064", "text": "flashlight", "tool": "torch.set", "tags": ["short", "english-mix"]}
 {"id": "dev-0065", "text": "פנס כבה", "tool": "torch.set", "params": {"state": "off"}, "tags": ["short"]}
 {"id": "dev-0066", "text": "תדליק את הפנס של הטלפון בבקשה", "tool": "torch.set", "params": {"state": "on"}, "tags": ["masc", "polite"]}

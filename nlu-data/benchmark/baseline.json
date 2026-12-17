@@ -4,21 +4,21 @@
     "date": "2026-12-17",
     "data": "nlu-data/benchmark/he",
     "lines": {
-        "core": 373,
-        "outOfScope": 93,
+        "core": 376,
+        "outOfScope": 90,
         "compound": 50,
         "noisy": 0
     },
     "metrics": {
         "intent": 97.1,
-        "slotF1": 92.5,
-        "exact": 92.2,
-        "rejection": 93.5,
+        "slotF1": 92.6,
+        "exact": 92.3,
+        "rejection": 93.3,
         "plans": 85.7,
         "noisyIntent": null,
         "futurePlans": 0.0,
-        "latencyP50Ms": 3.78,
-        "latencyP95Ms": 15.7
+        "latencyP50Ms": 4.23,
+        "latencyP95Ms": 15.66
     },
     "intents": {
         "alarm.dismiss": {
@@ -48,6 +48,16 @@
         },
         "assistant.help": {
             "lines": 8,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "assistant.morning": {
+            "lines": 1,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "assistant.repeat": {
+            "lines": 1,
             "accuracy": 100.0,
             "exact": 100.0
         },
@@ -82,6 +92,11 @@
             "exact": 100.0
         },
         "camera.selfie": {
+            "lines": 1,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "contacts.number": {
             "lines": 1,
             "accuracy": 100.0,
             "exact": 100.0
@@ -277,8 +292,8 @@
             "exact": 100.0
         },
         "(out-of-scope)": {
-            "lines": 93,
-            "accuracy": 93.5
+            "lines": 90,
+            "accuracy": 93.3
         }
     },
     "tags": {
@@ -355,15 +370,15 @@
             "lines": 161,
             "intent": 99.1,
             "exact": 95.5,
-            "rejection": 76.2,
+            "rejection": 75.0,
             "plans": 73.3
         },
         "near-miss": {
-            "lines": 72,
-            "rejection": 91.7
+            "lines": 70,
+            "rejection": 91.4
         },
         "out-of-scope": {
-            "lines": 22,
+            "lines": 21,
             "rejection": 100.0
         },
         "plural": {
@@ -389,9 +404,9 @@
             "plans": 85.7
         },
         "short": {
-            "lines": 121,
-            "intent": 95.5,
-            "exact": 94.6,
+            "lines": 122,
+            "intent": 95.6,
+            "exact": 94.7,
             "rejection": 100.0,
             "plans": 100.0
         },

@@ -9,7 +9,6 @@
 {"id": "oos-0009", "text": "תתרגם לאנגלית אני אוהב אותך", "tool": null, "tags": ["out-of-scope", "masc"]}
 {"id": "oos-0010", "text": "אתה רובוט או בן אדם?", "tool": null, "tags": ["out-of-scope", "masc"]}
 {"id": "oos-0011", "text": "תודה רבה, אחלה", "tool": null, "tags": ["out-of-scope", "slang"]}
-{"id": "oos-0012", "text": "בוקר טוב", "tool": null, "tags": ["out-of-scope", "short"]}
 {"id": "oos-0013", "text": "תקבע לי תור לרופא שיניים", "tool": null, "tags": ["out-of-scope", "masc"]}
 {"id": "oos-0015", "text": "תזמינו לנו שולחן לשמונה בערב במסעדה", "tool": null, "tags": ["out-of-scope", "near-miss", "plural"]}
 {"id": "oos-0016", "text": "כמה זמן לוקח לנסוע לחיפה", "tool": null, "tags": ["near-miss"]}
@@ -23,7 +22,6 @@
 {"id": "oos-0025", "text": "תזכיר לי איך קוראים לשחקן מהסרט ההוא", "tool": null, "tags": ["near-miss", "masc"]}
 {"id": "oos-0026", "text": "אמא שלי התקשרה אליי אתמול", "tool": null, "tags": ["near-miss"]}
 {"id": "oos-0027", "text": "דני התקשר?", "tool": null, "tags": ["near-miss", "short"]}
-{"id": "oos-0028", "text": "מה המספר של דני", "tool": null, "tags": ["near-miss"]}
 {"id": "oos-0029", "text": "מי שלח לי וואטסאפ?", "tool": null, "tags": ["near-miss", "english-mix"]}
 {"id": "oos-0030", "text": "השיר הבא שלי יהיה על אהבה", "tool": null, "tags": ["near-miss"]}
 {"id": "oos-0031", "text": "מי שר את השיר הזה", "tool": null, "tags": ["near-miss"]}
@@ -44,7 +42,6 @@
 {"id": "oos-0046", "text": "תעשה לי רשימה של סרטים טובים לראות", "tool": null, "tags": ["near-miss", "masc"]}
 {"id": "oos-0047", "text": "החשבון של החשמל יצא 700 שקל", "tool": null, "tags": ["near-miss", "digits"]}
 {"id": "oos-0048", "text": "יש לי פגישה מחר בשמונה", "tool": null, "tags": ["near-miss", "words-num"]}
-{"id": "oos-0049", "text": "אממ, תחזור על מה שאמרת", "tool": null, "tags": ["near-miss", "masc", "filler"]}
 {"id": "oos-0050", "text": "תעביר מאתיים שקל לנועה בביט", "tool": null, "tags": ["near-miss", "masc", "words-num"]}
 {"id": "oos-0051", "text": "תפתח את השער של החניה", "tool": null, "tags": ["near-miss", "masc"]}
 {"id": "oos-0052", "text": "עזרה ראשונה לכוויה", "tool": null, "tags": ["near-miss"]}
