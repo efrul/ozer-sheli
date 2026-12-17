@@ -20,6 +20,10 @@ apps:
     packages: [com.tranzmate]
     he: [מוביט, מוב איט, מוביט תחבורה ציבורית]
     en: [moovit]
+  - id: moovidos
+    packages: [ari.moovidos.com]
+    he: [מובידוס, מובי דוס]
+    en: [moovidos]
   - id: gett
     packages: [com.gettaxi.android]
     he: [גט, גט טקסי]
