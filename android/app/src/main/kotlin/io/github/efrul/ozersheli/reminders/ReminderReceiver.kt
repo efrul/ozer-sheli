@@ -50,9 +50,10 @@ class ReminderReceiver : BroadcastReceiver() {
                 }
             }
 
+            // A repeating reminder keeps its own times: snooze and "tomorrow" add a one-time copy (remindAgain).
             ACTION_SNOOZE -> {
                 Notifications.cancelReminder(context, id)
-                reminders.snooze(id, SNOOZE_MINUTES)?.let(scheduler::schedule)
+                reminders.snooze(id, SNOOZE_MINUTES).forEach(scheduler::schedule)
             }
 
             ACTION_TOMORROW -> {
@@ -68,13 +69,7 @@ class ReminderReceiver : BroadcastReceiver() {
                     original.toLocalTime()
                 }
                 val tomorrow = ZonedDateTime.now(graph.clock).toLocalDate().plusDays(1).atTime(time).atZone(zone)
-                val updated = reminder.copy(
-                    triggerAt = tomorrow.toInstant().toEpochMilli(),
-                    done = false,
-                    doneAt = null,
-                )
-                reminders.update(updated)
-                scheduler.schedule(updated)
+                reminders.remindAgain(id, tomorrow.toInstant()).forEach(scheduler::schedule)
             }
         }
     }

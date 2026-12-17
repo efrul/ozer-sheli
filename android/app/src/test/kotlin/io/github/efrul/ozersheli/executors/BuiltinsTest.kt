@@ -190,6 +190,28 @@ class BuiltinsTest {
     }
 
     @Test
+    fun `reminders snooze keeps a repeating reminder on its time, and undo takes the copy away`() = runTest {
+        val reminders = RemindersRepository(db.reminders(), clock)
+        val alarms = FakeAlarms()
+        val snooze = RemindersSnooze(reminders, alarms) { zone }
+        val daily = reminders.create("לקחת כדור", Instant.parse("2026-12-17T06:00:00Z"), ReminderRepeat.DAILY)
+
+        val result = snooze.invoke(mapOf("text" to "כדור", "minutes" to 10), context)
+        assertTrue(result.error, result.ok)
+        assertEquals("12:10", result.data["time"])
+        val (copy, series) = reminders.pending.first()
+        assertEquals("2026-12-16T12:10", local(copy.triggerAt))
+        assertEquals("2026-12-17T08:00", local(series.triggerAt))
+        assertEquals(ReminderRepeat.NONE, copy.repeat)
+        assertEquals(daily, series)
+        assertEquals(listOf(copy.id), alarms.scheduled.map { it.id })
+
+        result.undo!!.invoke()
+        assertEquals(listOf(daily), reminders.pending.first())
+        assertEquals(listOf(copy.id), alarms.cancelled)
+    }
+
+    @Test
     fun `a day past the end of a short month is its last day`() {
         val february = LocalDateTime.of(2027, 2, 3, 10, 0)
         assertEquals("2027-02-28T08:00", onDayOfMonth(31, LocalTime.of(8, 0), february).toString())

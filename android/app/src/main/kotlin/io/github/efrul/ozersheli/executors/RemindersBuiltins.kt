@@ -259,11 +259,17 @@ class RemindersSnooze(
         val target = reminders.findPending(args) ?: return BuiltinResult.fail("reminder not found")
         val minutes = Args.long(args, "minutes")?.takeIf { it > 0 } ?: 10L
         if (context.dryRun) return BuiltinResult(data = target.toData(zone()))
-        val updated = reminders.snooze(target.id, minutes) ?: return BuiltinResult.fail("reminder not found")
-        alarms.schedule(updated)
+        val changed = reminders.snooze(target.id, minutes)
+        val snoozed = changed.firstOrNull() ?: return BuiltinResult.fail("reminder not found")
+        changed.forEach(alarms::schedule)
         return BuiltinResult(
-            data = updated.toData(zone()),
+            data = snoozed.toData(zone()),
             undo = {
+                // A repeating reminder was snoozed as a one-time copy: take the copy away too.
+                if (snoozed.id != target.id) {
+                    alarms.cancel(snoozed.id)
+                    reminders.delete(snoozed.id)
+                }
                 reminders.restore(target)
                 alarms.schedule(target)
             },

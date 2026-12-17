@@ -114,9 +114,39 @@ class RepositoriesTest {
         assertFalse("a repeating reminder stays pending", moved.done)
         assertEquals(ZonedDateTime.of(2026, 12, 18, 8, 0, 0, 0, zone).toInstant().toEpochMilli(), moved.triggerAt)
 
-        val snoozed = repo.snooze(once.id, 10)!!
+        val snoozed = repo.snooze(once.id, 10).single()
+        assertEquals("a one-time reminder moves", once.id, snoozed.id)
         assertFalse(snoozed.done)
         assertEquals(clock.millis() + 600_000, snoozed.triggerAt)
+    }
+
+    @Test
+    fun reminders_snoozeKeepsARepeatingReminderOnItsTime() = runTest {
+        val repo = RemindersRepository(db.reminders(), clock)
+        // A daily 08:00 reminder that fired this morning and moved on to tomorrow.
+        val tomorrow8 = at(2026, 12, 17, 8, 0)
+        val daily = repo.create("תרופה", tomorrow8, ReminderRepeat.DAILY)
+
+        val snoozed = repo.snooze(daily.id, 10).single()
+        assertTrue("snoozing adds a one-time copy", snoozed.id != daily.id)
+        assertEquals(ReminderRepeat.NONE, snoozed.repeat)
+        assertEquals("תרופה", snoozed.text)
+        assertEquals(clock.millis() + 600_000, snoozed.triggerAt)
+        assertEquals("the daily one keeps its time", tomorrow8.toEpochMilli(), repo.get(daily.id)!!.triggerAt)
+
+        // "Tomorrow" at the reminder's own time: the copy stands for tomorrow's time, which is skipped.
+        val (copy, series) = repo.remindAgain(daily.id, tomorrow8)
+        assertEquals(tomorrow8.toEpochMilli(), copy.triggerAt)
+        assertEquals(ReminderRepeat.NONE, copy.repeat)
+        assertEquals(daily.id, series.id)
+        assertEquals(at(2026, 12, 18, 8, 0).toEpochMilli(), series.triggerAt)
+        assertEquals(series, repo.get(daily.id))
+
+        // Snoozed before it is due: this week's time is skipped, the copy is due instead.
+        val weekly = repo.create("פח", at(2026, 12, 16, 12, 5), ReminderRepeat.WEEKLY)
+        val changed = repo.snooze(weekly.id, 10).map { it.triggerAt }
+        assertEquals(listOf(clock.millis() + 600_000, at(2026, 12, 23, 12, 5).toEpochMilli()), changed)
+        assertTrue(repo.remindAgain(-1, tomorrow8).isEmpty())
     }
 
     @Test
