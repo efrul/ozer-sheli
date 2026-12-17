@@ -160,6 +160,13 @@ Entity params (`contact`, `app`, `place`, `list`) are captured as the spoken tex
 placeholder without a field (`{contact}`) renders that text; for anything else name the field, e.g.
 `{destination.query|url}`.
 
+**Answers to `ask`.** When a required param is missing, the assistant asks its `ask` question and shows the `suggest`
+chips. The reply is first understood together with the request ("תזכיר לי לקנות חלב", then "מחר בשמונה"); when that
+gives no value, the reply alone is read as a value of the param's type, with the same parsers as slots: "בעשר" is a time
+placed by `prefer`, "ב-10" or "בעשירי" an integer, "רבע שעה" a duration. Words that repeat the question are ignored
+("באיזה יום בחודש?", then "בעשירי לחודש"). A reply that is clearly another request runs as one, and "עזוב" drops the
+question.
+
 ## 7. `run`
 
 Exactly one of `builtin`, `intent`, `steps`.

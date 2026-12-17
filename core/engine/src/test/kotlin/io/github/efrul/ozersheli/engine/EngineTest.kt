@@ -8,8 +8,10 @@ import io.github.efrul.ozersheli.nlu.Interpretation
 import io.github.efrul.ozersheli.nlu.Recognizer
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
+import io.github.efrul.ozersheli.skills.LocalizedText
 import io.github.efrul.ozersheli.skills.ParamSpec
 import io.github.efrul.ozersheli.skills.ParamType
+import io.github.efrul.ozersheli.skills.TimePrefer
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -19,6 +21,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.Clock
 import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
@@ -162,6 +165,11 @@ class EngineTest {
         val intent = launcher.launched.single()
         assertEquals(ExtraValue.IntV(7), intent.extras["android.intent.extra.alarm.HOUR"])
         assertEquals(ExtraValue.IntV(30), intent.extras["android.intent.extra.alarm.MINUTES"])
+
+        // Hebrew words are read as in a request: at 14:00, "בשבע וחצי" is the next 7:30.
+        engine.handle(request("תכוון שעון מעורר"))
+        val words = assertInstanceOf(Response.Done::class.java, engine.handle(request("בשבע וחצי")))
+        assertEquals("כיוונתי שעון מעורר ל-19:30", words.say)
     }
 
     @Test
@@ -326,8 +334,9 @@ class EngineTest {
         val parser = SimpleAnswerParser { if (it == "שלוש") 3.0 else null }
         val pack = EngineFixtures.pack
         fun spec(tool: String, param: String) = pack.tool(tool)!!.params.getValue(param)
+        // No `prefer`: the next 7 o'clock after 14:00, as the NLU reads "ב-7".
         assertEquals(
-            SlotValue.Time(LocalTime.of(7, 0), "ב-7"),
+            SlotValue.Time(LocalTime.of(19, 0), "ב-7"),
             parser.parse("ב-7", spec("alarm.set", "time"), emptyList(), NOW),
         )
         assertEquals(
@@ -352,6 +361,45 @@ class EngineTest {
                 ).value,
         )
         assertEquals(SlotValue.Text("שלום"), parser.parse("שלום.", spec("notes.create", "text"), emptyList(), NOW))
+    }
+
+    @Test
+    fun `answers are read like the same words in a request`() {
+        val parser = SimpleAnswerParser()
+        fun parse(text: String, type: ParamType, prefer: TimePrefer? = null) =
+            parser.parse(text, ParamSpec(type = type, required = true, prefer = prefer), emptyList(), NOW)
+        fun time(text: String, prefer: TimePrefer? = null) =
+            (parse(text, ParamType.TIME, prefer) as SlotValue.Time).time
+        fun number(text: String, type: ParamType) = (parse(text, type) as SlotValue.Number).value
+
+        assertEquals(LocalTime.of(10, 0), time("בעשר", TimePrefer.DAYTIME))
+        assertEquals(LocalTime.of(7, 0), time("בשבע", TimePrefer.MORNING))
+        assertEquals(LocalTime.of(19, 45), time("רבע לשמונה"))
+        assertEquals(LocalTime.of(16, 0), time("בארבע אחרי הצהריים", TimePrefer.MORNING))
+        assertNull(parse("בשבוע הבא", ParamType.TIME))
+
+        assertEquals(10.0, number("ב-10", ParamType.INTEGER))
+        assertEquals(10.0, number("בעשירי", ParamType.INTEGER))
+        assertEquals(10.0, number("עשרה", ParamType.INTEGER))
+        assertEquals(21.0, number("עשרים ואחת", ParamType.NUMBER))
+        assertEquals(20.0, number("עשרים אחוז", ParamType.PERCENT))
+        assertNull(parse("2.5", ParamType.INTEGER))
+        assertNull(parse("בבית", ParamType.INTEGER))
+
+        // Words that repeat the question are left out, when the reply is not a value with them.
+        val day = ParamSpec(type = ParamType.INTEGER, required = true, ask = LocalizedText(he = "באיזה יום בחודש?"))
+        assertEquals(10.0, (parser.parse("בעשירי לחודש", day, emptyList(), NOW) as SlotValue.Number).value)
+        assertEquals(10.0, (parser.parse("ביום העשירי בחודש", day, emptyList(), NOW) as SlotValue.Number).value)
+        assertEquals(15.0, (parser.parse("ה-15 בחודש", day, emptyList(), NOW) as SlotValue.Number).value)
+        assertNull(parser.parse("בחודש הבא", day, emptyList(), NOW))
+
+        assertEquals(900L, (parse("רבע שעה", ParamType.DURATION) as SlotValue.Duration).seconds)
+        assertEquals(600L, (parse("עשר", ParamType.DURATION) as SlotValue.Duration).seconds)
+        assertEquals(LocalDate.of(2026, 12, 22), (parse("ביום שלישי", ParamType.DATE) as SlotValue.Date).date)
+        assertEquals(
+            LocalDateTime.of(2026, 12, 17, 8, 0),
+            (parse("מחר בשמונה", ParamType.DATETIME) as SlotValue.DateTime).dateTime,
+        )
     }
 
     @Test

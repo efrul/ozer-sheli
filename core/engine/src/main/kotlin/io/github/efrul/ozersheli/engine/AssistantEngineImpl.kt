@@ -9,6 +9,12 @@ import io.github.efrul.ozersheli.nlu.RecognitionContext
 import io.github.efrul.ozersheli.nlu.Recognizer
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
+import io.github.efrul.ozersheli.nlu.TimePreference
+import io.github.efrul.ozersheli.nlu.slots.HebrewDateTimes
+import io.github.efrul.ozersheli.nlu.slots.HebrewDates
+import io.github.efrul.ozersheli.nlu.slots.HebrewDurations
+import io.github.efrul.ozersheli.nlu.slots.HebrewNumbers
+import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
 import io.github.efrul.ozersheli.nlu.slots.HebrewWeekdays
 import io.github.efrul.ozersheli.skills.ConfirmPolicy
 import io.github.efrul.ozersheli.skills.ParamSpec
@@ -21,7 +27,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Clock
 import java.time.Duration
+import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.util.UUID
 
 /** Turns the reply to a pending question ("לאיזו שעה?") into a slot value when the NLU cannot. */
@@ -447,11 +455,41 @@ private class HelpBuiltin(private val registry: SkillRegistry) : Builtin {
     }
 }
 
-/** Default [AnswerParser]: plain text, digits, simple times and dates, list synonyms, yes and no. */
+/**
+ * Default [AnswerParser]: plain text, list synonyms, yes and no, and typed values read by the same Hebrew parsers as
+ * the NLU's slots (docs/nlu/stage1-rules.md §4), so "בעשר" answers "באיזו שעה?" as it would in the request. A time
+ * is placed by the param's `prefer`; a number may follow ב, ל or ה ("ב-10"), and a whole number may be an ordinal
+ * ("בעשירי"). A reply that is not a value as it is may be one without the words it repeats from the question
+ * ("באיזה יום בחודש?" → "בעשירי לחודש"). [numbers] reads the numbers the Hebrew parser does not.
+ */
 class SimpleAnswerParser(private val numbers: (String) -> Double? = { null }) : AnswerParser {
     override fun parse(text: String, spec: ParamSpec, list: List<ListEntry>, now: LocalDateTime): SlotValue? {
         val t = text.trim().trimEnd('.', '?', '!', ',').trim()
         if (t.isEmpty()) return null
+        return value(t, spec, list, now)
+            ?: withoutEcho(t, spec.ask?.he)?.let { value(it, spec, list, now) }
+    }
+
+    /** [text] without the words it repeats from [question] ("לחודש" after "בחודש?"); null when none are left out. */
+    private fun withoutEcho(text: String, question: String?): String? {
+        val asked = question?.let(::words).orEmpty().flatMap(::readings).toSet()
+        val words = words(text)
+        val kept = words.filter { word -> readings(word).none { it in asked } }
+        return kept.takeIf { it.isNotEmpty() && it.size < words.size }?.joinToString(" ")
+    }
+
+    private fun words(text: String): List<String> =
+        ParamValues.normalizeText(text).split(' ').filter { it.isNotEmpty() }
+
+    /** [word] and its readings without one or two of the prefixes ו, ב, ל and ה ("לחודש" → "חודש"). */
+    private fun readings(word: String): List<String> {
+        val bare = word.trim('?', '.', ',', '!')
+        val one = bare.takeIf { it.length > 2 && it[0] in ECHO_PREFIXES }?.drop(1)
+        val two = one?.takeIf { it.length > 2 && it[0] in ECHO_PREFIXES }?.drop(1)
+        return listOfNotNull(bare, one, two)
+    }
+
+    private fun value(t: String, spec: ParamSpec, list: List<ListEntry>, now: LocalDateTime): SlotValue? {
         val type = spec.type.slotType
         return when (type) {
             SlotType.TEXT, SlotType.URL, SlotType.EXPRESSION -> SlotValue.Text(t)
@@ -461,18 +499,21 @@ class SimpleAnswerParser(private val numbers: (String) -> Double? = { null }) : 
             SlotType.CONTACT, SlotType.APP, SlotType.PLACE, SlotType.LIST ->
                 SlotValue.Entity(type, t.removePrefix("ל-").trim(), t)
 
-            SlotType.NUMBER, SlotType.PERCENT -> number(t.removeSuffix("%").removeSuffix("אחוז").trim())
+            SlotType.NUMBER -> number(t)?.let { SlotValue.Number(it, t) }
+
+            SlotType.PERCENT -> (HebrewNumbers.parsePercent(t) ?: number(t.removeSuffix("%").trim()))
                 ?.let { SlotValue.Number(it, t) }
 
-            SlotType.INTEGER -> number(t)?.takeIf { it == Math.rint(it) }?.let { SlotValue.Number(it, t) }
+            SlotType.INTEGER -> integer(t)?.let { SlotValue.Number(it, t) }
 
             SlotType.DURATION -> duration(t)?.let { SlotValue.Duration(it, t) }
 
-            SlotType.TIME -> time(t)?.let { SlotValue.Time(it, t) }
+            SlotType.TIME -> time(t, now, prefer(spec))?.let { SlotValue.Time(it, t) }
 
             SlotType.DATE -> date(t, now)?.let { SlotValue.Date(it, t) }
 
-            SlotType.DATETIME -> ParamValues.parseDateTime(t, now)?.let { SlotValue.DateTime(it, t) }
+            SlotType.DATETIME -> (HebrewDateTimes.parse(t, now, prefer(spec)) ?: ParamValues.parseDateTime(t, now))
+                ?.let { SlotValue.DateTime(it, t) }
 
             SlotType.BOOLEAN -> when {
                 Words.isYes(t) -> SlotValue.Bool(true, t)
@@ -487,22 +528,32 @@ class SimpleAnswerParser(private val numbers: (String) -> Double? = { null }) : 
         }
     }
 
-    private fun number(text: String): Double? = text.replace(",", "").toDoubleOrNull() ?: numbers(text)
+    private fun prefer(spec: ParamSpec): TimePreference = spec.prefer?.preference ?: TimePreference.FUTURE
 
-    private fun time(text: String): java.time.LocalTime? {
-        ParamValues.parseTime(text)?.let { return it }
-        val hour = number(text.removePrefix("ב").removePrefix("-").trim())?.toInt() ?: return null
-        return if (hour in 0..23) java.time.LocalTime.of(hour, 0) else null
-    }
+    private fun number(text: String): Double? =
+        text.replace(",", "").toDoubleOrNull() ?: HebrewNumbers.parse(text) ?: numbers(text)
 
-    private fun date(text: String, now: LocalDateTime): java.time.LocalDate? = when (ParamValues.normalizeText(text)) {
+    /** A whole number, also after ב, ל or ה ("ב-10", "בעשרה"), or a position said as an ordinal ("בעשירי"). */
+    private fun integer(text: String): Double? =
+        (number(text) ?: withoutPrefix(text)?.let(::number) ?: HebrewNumbers.ordinal(text)?.toDouble())
+            ?.takeIf { it == Math.rint(it) }
+
+    /** [text] without a leading ב, ל or ה, and the maqaf after it; null when it does not start with one. */
+    private fun withoutPrefix(text: String): String? =
+        text.takeIf { it.length > 1 && it[0] in PREFIXES }?.drop(1)?.removePrefix("-")?.trim()?.ifEmpty { null }
+
+    private fun time(text: String, now: LocalDateTime, prefer: TimePreference): LocalTime? =
+        ParamValues.parseTime(text) ?: HebrewTimes.parse(text, now, prefer)
+
+    private fun date(text: String, now: LocalDateTime): LocalDate? = when (ParamValues.normalizeText(text)) {
         "היום" -> now.toLocalDate()
         "מחר" -> now.toLocalDate().plusDays(1)
         "מחרתיים" -> now.toLocalDate().plusDays(2)
-        else -> ParamValues.parseDate(text, now)
+        else -> HebrewDates.parse(text, now.toLocalDate()) ?: ParamValues.parseDate(text, now)
     }
 
     private fun duration(text: String): Long? {
+        HebrewDurations.parse(text)?.let { return it }
         val words = text.split(' ').filter { it.isNotBlank() }
         val unit = words.lastOrNull()?.let { word -> UNITS.entries.firstOrNull { word.startsWith(it.key) }?.value }
         val amount = if (unit != null && words.size > 1) number(words.dropLast(1).joinToString(" ")) else null
@@ -527,6 +578,12 @@ class SimpleAnswerParser(private val numbers: (String) -> Double? = { null }) : 
     private companion object {
         /** Seconds per unit word; a bare number is minutes. */
         val UNITS = linkedMapOf("שני" to 1L, "דק" to 60L, "שע" to 3600L, "יו" to 86_400L, "ימ" to 86_400L)
+
+        /** Prefixes a number can follow in a reply ("ב-10", "ל-5", "ה-3"). */
+        const val PREFIXES = "בלה"
+
+        /** Prefixes left out when a word of the reply is compared with the question's. */
+        const val ECHO_PREFIXES = "ובלה"
     }
 }
 
