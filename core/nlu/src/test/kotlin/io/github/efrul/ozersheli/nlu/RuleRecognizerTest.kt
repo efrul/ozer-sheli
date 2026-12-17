@@ -67,6 +67,32 @@ class RuleRecognizerTest {
     }
 
     @Test
+    fun `a place named like a command is a destination`() {
+        // "פתח" is also "open": the place used to be skipped and the request asked "did you mean".
+        for (city in listOf("פתח תקווה", "פתח תקוה")) {
+            val top = recognizer.recognize("תנווט ל$city", context).first()
+            assertEquals("navigate.to", top.toolId)
+            assertEquals(city, render(top.params.getValue("destination")))
+            assertTrue(top.score >= NluConfig().executeThreshold, "score ${top.score}")
+        }
+    }
+
+    @Test
+    fun `a bare weekday after a construct noun is both the end of the text and the date`() {
+        // "ארוחת שישי": the dinner of Friday, on Friday (2026-12-18).
+        val dinner = recognizer.recognize("תזכיר לי ארוחת שישי בשבע", context).first()
+        assertEquals("reminders.create", dinner.toolId)
+        assertEquals("ארוחת שישי", render(dinner.params.getValue("text")))
+        val friday = dinner.params.getValue("when") as SlotValue.DateTime
+        assertEquals(java.time.LocalDate.of(2026, 12, 18), friday.dateTime.toLocalDate())
+        // Not after other words, and not when the day is said with "ב".
+        val milk = recognizer.recognize("תזכיר לי לקנות חלב שישי בשבע", context).first()
+        assertEquals("לקנות חלב", render(milk.params.getValue("text")))
+        val prefixed = recognizer.recognize("תזכיר לי ארוחת בשישי בשבע", context).first()
+        assertEquals("ארוחת", render(prefixed.params.getValue("text")))
+    }
+
+    @Test
     fun `free text does not end with a repeat or start with what is left of a duration`() {
         val repeat = recognizer.recognize("תזכיר לי לשים את הפח כל יום ראשון", context).first()
         assertEquals("reminders.create", repeat.toolId)

@@ -94,9 +94,10 @@ internal class MatchContext(
         if (endsWithProclitic(end) && wordFrom(end)) return false
         if (!type.isEntity) return true
         if (HebrewNormalizer.key(words.first()) in ENTITY_STOP_FIRST) return false
-        for (w in words) {
-            val k = HebrewNormalizer.key(w)
-            if (k in commandForms || (k.length > 2 && k[0] == 'ו' && k.substring(1) in commandForms)) return false
+        val keys = words.map { HebrewNormalizer.key(it) }
+        for ((i, k) in keys.withIndex()) {
+            val command = k in commandForms || (k.length > 2 && k[0] == 'ו' && k.substring(1) in commandForms)
+            if (command && !(type == SlotType.PLACE && startsPlaceName(keys, i))) return false
         }
         if (type == SlotType.PLACE) return true
         val numeric = setOf(TokenType.NUMBER, TokenType.PHONE, TokenType.TIME, TokenType.DATE, TokenType.URL)
@@ -107,6 +108,10 @@ internal class MatchContext(
         if ((first until last).all { tokens[it].type in numeric || tokens[it].type == TokenType.PUNCT }) return false
         return HebrewNumbers.parseWords(words) == null
     }
+
+    /** Whether [keys] has, from [i], a place whose name starts with a command word ("פתח תקווה"). */
+    private fun startsPlaceName(keys: List<String>, i: Int): Boolean =
+        i + 1 < keys.size && (keys[i] + " " + keys[i + 1]) in PLACES_LIKE_COMMANDS
 
     /** Whether the word before [node] is a number ("שלוש", "10"). */
     private fun afterNumber(node: Int): Boolean {
@@ -200,6 +205,13 @@ internal class MatchContext(
             "לכם", "להם", "יש", "אין", "לא", "הזה", "הזאת",
         ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
 
+        /**
+         * Places whose name starts with a word that is also a command ("פתח" is "open"): a place may hold them, though
+         * an entity holds no command verb otherwise.
+         */
+        val PLACES_LIKE_COMMANDS: Set<String> = setOf("פתח תקווה", "פתח תקוה")
+            .mapTo(HashSet()) { name -> name.split(' ').joinToString(" ") { HebrewNormalizer.key(it) } }
+
         /** Words no capture ends with ("השער של", "לשים את הפח כל"). */
         val STOP_LAST: Set<String> = setOf("את", "של", "על", "עם", "אל", "גם", "או", "אם", "כי", "כל")
             .mapTo(HashSet()) { HebrewNormalizer.key(it) }
@@ -287,11 +299,16 @@ internal class Matcher(private val ctx: MatchContext) {
         done = BooleanArray(states)
         val best = solve(0, 0) ?: return null
         if (best.rM <= 0.0 || best.uM <= 0.0) return null
-        val captures = ArrayList<SlotCapture>()
+        val refs = ArrayList<CaptureRef>()
         var b: Best? = best
         while (b != null) {
-            b.capture?.let { captures += materialize(it) }
+            b.capture?.let { refs += it }
             b = b.next
+        }
+        val captures = ArrayList<SlotCapture>(refs.size)
+        for ((i, ref) in refs.withIndex()) {
+            val capture = materialize(ref)
+            captures += refs.getOrNull(i + 1)?.let { withWeekdayComplement(capture, ref, it) } ?: capture
         }
         // Leaving part of the request to a free-text or entity slot costs once per reading, not per slot.
         val uT = best.uT + if (captures.any { it.free }) CAPTURE_COST else 0.0
@@ -420,6 +437,30 @@ internal class Matcher(private val ctx: MatchContext) {
             SlotValue.Text(raw, raw)
         }
         return SlotCapture(c.node.slotName, value, free = true, words = c.words)
+    }
+
+    /**
+     * "ארוחת שישי בשבע": the weekday is both the end of the text ("ארוחת שישי", a noun in construct state needs the
+     * word after it) and the start of the date ("שישי בשבע", Friday at 7). The date keeps it, and the text before it
+     * gets a copy when the text ends with one of [CONSTRUCT_NOUNS] and the weekday is said bare, without "ב" or "יום".
+     */
+    private fun withWeekdayComplement(capture: SlotCapture, ref: CaptureRef, next: CaptureRef): SlotCapture? {
+        val text = capture.value as? SlotValue.Text ?: return null
+        if (!capture.free || next.parsed == null) return null
+        if (next.node.slot?.type != SlotType.DATE && next.node.slot?.type != SlotType.DATETIME) return null
+        val tokens = lattice.tokens
+        val first = lattice.tokenOf(next.start)
+        if (lattice.tokenOf(ref.end) != first || first >= tokens.size) return null
+        val last = lattice.spanWords(ref.start, ref.end).lastOrNull() ?: return null
+        if (HebrewNormalizer.key(last) !in CONSTRUCT_NOUNS) return null
+        val weekday = tokens[first].text
+        if (HebrewNormalizer.key(weekday) !in BARE_WEEKDAYS) return null
+        return SlotCapture(
+            capture.name,
+            SlotValue.Text("${text.value} $weekday", "${text.raw} $weekday"),
+            free = true,
+            words = capture.words + 1,
+        )
     }
 
     /** Filler words at the start and at the end of a capture: they are better skipped than captured. */
@@ -600,5 +641,17 @@ internal class Matcher(private val ctx: MatchContext) {
         const val LIGHT_LETTERS = "והש"
 
         private val ZERO = Best(0.0, 0.0, 0.0, 0.0, 0.0, 0, 0, 0, null, null)
+
+        /**
+         * Event nouns in construct state whose next word, when it is a weekday, is the day of the event: "ארוחת
+         * שישי", "סעודת שבת", "ישיבת שני". Not "קבלת", "ליל" or "ערב": "קבלת שבת" is on Friday.
+         */
+        private val CONSTRUCT_NOUNS: Set<String> = setOf(
+            "ארוחת", "סעודת", "מסיבת", "ישיבת", "חתונת", "תפילת", "אסיפת", "פגישת", "הרצאת", "מוצאי",
+        ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+        /** Weekday names said bare, without "ב" or "יום". */
+        private val BARE_WEEKDAYS: Set<String> = setOf("ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת")
+            .mapTo(HashSet()) { HebrewNormalizer.key(it) }
     }
 }
