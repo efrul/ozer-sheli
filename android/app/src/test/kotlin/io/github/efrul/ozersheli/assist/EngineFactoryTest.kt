@@ -139,20 +139,23 @@ class EngineFactoryTest {
             return loaded.registry.packs.single { it.pack.id == "core.calc" } to loaded.problems
         }
 
-        val (newer, problems) = calc("0.2.0", "OFFICIAL")
-        assertEquals("0.2.0", newer.pack.version)
+        // The bundled version changes with every release of the pack, so the test reads it rather than naming it.
+        val bundled = factory(PackStore(File(folder.root, "empty"))).loadRegistry().registry.packs
+            .single { it.pack.id == "core.calc" }.pack.version
+        val (newer, problems) = calc("99.0.0", "OFFICIAL")
+        assertEquals("99.0.0", newer.pack.version)
         assertEquals(PackSource.OFFICIAL, newer.source)
         assertEquals("the whole pack is replaced", listOf("calc.hello"), newer.pack.tools.map { it.id })
         assertEquals(emptyList<String>(), problems)
 
-        val (same, _) = calc("0.1.0", "OFFICIAL")
+        val (same, _) = calc(bundled, "OFFICIAL")
         assertEquals("on the same version the import, as the updates screen shows", PackSource.OFFICIAL, same.source)
 
         val (older, _) = calc("0.0.9", "OFFICIAL")
         assertEquals(PackSource.BUNDLED, older.source)
         assertTrue("calc.percent" in older.pack.tools.map { it.id })
 
-        val (unsigned, refused) = calc("9.0.0", "IMPORTED")
+        val (unsigned, refused) = calc("999.0.0", "IMPORTED")
         assertEquals("an unsigned core id never takes a built-in pack's place", PackSource.BUNDLED, unsigned.source)
         assertTrue(refused.toString(), refused.any { "reserved id" in it })
     }
