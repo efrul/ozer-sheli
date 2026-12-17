@@ -187,6 +187,8 @@
     <string name="settings_engine_none">לא מצאתי במכשיר מנועי זיהוי דיבור.</string>
     <string name="settings_auto_listen">האזנה אוטומטית</string>
     <string name="settings_auto_listen_body">להתחיל להקשיב מיד כשהעוזר נפתח</string>
+    <string name="settings_speak_replies">תשובה קולית</string>
+    <string name="settings_speak_replies_body">לקרוא את התשובה בקול כשהבקשה נאמרה בדיבור</string>
     <string name="settings_mic">הרשאת מיקרופון</string>
     <string name="settings_mic_body">בלי מיקרופון אפשר רק להקליד</string>
     <string name="settings_appearance">מראה</string>

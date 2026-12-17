@@ -391,6 +391,7 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, pendingImpo
             onSetDefaultAssistant = { SystemSettings.openDefaultAssistant(context) },
             onEngine = vm::setEngine,
             onAutoListen = vm::setAutoListen,
+            onSpeakReplies = vm::setSpeakReplies,
             onGrantMic = { micPermission.launch(Manifest.permission.RECORD_AUDIO) },
             onHistory = vm::setHistory,
             onClearHistory = vm::clearHistory,

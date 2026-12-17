@@ -56,6 +56,8 @@ data class AssistantSettings(
     val speechEngine: String? = null,
     /** Start listening when the assistant opens by voice gesture. */
     val autoListen: Boolean = true,
+    /** Read the answer aloud when the request was spoken (docs/platform/speech.md §8). */
+    val speakReplies: Boolean = true,
     val historyEnabled: Boolean = true,
 )
 
@@ -70,6 +72,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val speechEngine = stringPreferencesKey("speech.engine")
         val autoListen = booleanPreferencesKey("assistant.auto_listen")
         val history = booleanPreferencesKey("assistant.history")
+        val speakReplies = booleanPreferencesKey("assistant.speak_replies")
         val updateChannel = stringPreferencesKey("updates.channel")
         val updateMode = stringPreferencesKey("updates.mode")
         val updateWifiOnly = booleanPreferencesKey("updates.wifi_only")
@@ -91,6 +94,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         AssistantSettings(
             speechEngine = p[Keys.speechEngine],
             autoListen = p[Keys.autoListen] ?: true,
+            speakReplies = p[Keys.speakReplies] ?: true,
             historyEnabled = p[Keys.history] ?: true,
         )
     }.distinctUntilChanged()
@@ -142,6 +146,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     }
 
     suspend fun setAutoListen(enabled: Boolean) = store.edit { it[Keys.autoListen] = enabled }
+
+    suspend fun setSpeakReplies(enabled: Boolean) = store.edit { it[Keys.speakReplies] = enabled }
 
     suspend fun setHistoryEnabled(enabled: Boolean) = store.edit { it[Keys.history] = enabled }
 

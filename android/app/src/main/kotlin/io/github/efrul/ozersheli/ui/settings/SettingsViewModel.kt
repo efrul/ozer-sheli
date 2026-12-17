@@ -70,6 +70,7 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
             engines = graph.speechEngines.installed(),
             engine = assistant.speechEngine,
             autoListen = assistant.autoListen,
+            speakReplies = assistant.speakReplies,
             micGranted = graph.capabilities.canRecordAudio(),
             historyEnabled = assistant.historyEnabled,
             updateChannel = updates.channel,
@@ -97,6 +98,10 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
 
     fun setAutoListen(enabled: Boolean) {
         viewModelScope.launch { graph.settings.setAutoListen(enabled) }
+    }
+
+    fun setSpeakReplies(enabled: Boolean) {
+        viewModelScope.launch { graph.settings.setSpeakReplies(enabled) }
     }
 
     fun setZmanimCity(id: String) {
