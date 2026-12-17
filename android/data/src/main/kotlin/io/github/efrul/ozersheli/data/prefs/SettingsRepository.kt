@@ -63,7 +63,14 @@ data class AssistantSettings(
 
 val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
-class SettingsRepository(private val store: DataStore<Preferences>) {
+/**
+ * Settings in a Preferences DataStore. [defaultUpdateChannel] is the update channel until the user picks one: the app
+ * passes beta for a pre-release build (docs/platform/updates.md §2).
+ */
+class SettingsRepository(
+    private val store: DataStore<Preferences>,
+    private val defaultUpdateChannel: UpdateChannel = UpdateChannel.STABLE,
+) {
     private object Keys {
         val preset = stringPreferencesKey("appearance.preset")
         val shapes = stringPreferencesKey("appearance.shapes")
@@ -101,7 +108,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     }.distinctUntilChanged()
 
     val updateChannel: Flow<UpdateChannel> = store.data.map { p ->
-        p[Keys.updateChannel]?.let { v -> UpdateChannel.entries.firstOrNull { it.name == v } } ?: UpdateChannel.STABLE
+        p[Keys.updateChannel]?.let { v -> UpdateChannel.entries.firstOrNull { it.name == v } } ?: defaultUpdateChannel
     }.distinctUntilChanged()
 
     val updates: Flow<UpdateSettings> = store.data.map { p ->
@@ -109,7 +116,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             mode = p[Keys.updateMode]?.let { v -> UpdateMode.entries.firstOrNull { it.name == v } }
                 ?: UpdateMode.AUTOMATIC,
             channel = p[Keys.updateChannel]?.let { v -> UpdateChannel.entries.firstOrNull { it.name == v } }
-                ?: UpdateChannel.STABLE,
+                ?: defaultUpdateChannel,
             wifiOnly = p[Keys.updateWifiOnly] ?: true,
             sourceUrl = p[Keys.updateSource]?.takeIf { it.isNotBlank() },
         )
