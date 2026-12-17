@@ -1,0 +1,152 @@
+format: ozer-pack/1
+id: core.camera
+version: 0.1.0
+engine: ">=0.1.0"
+name: { he: "מצלמה", en: "Camera" }
+description: { he: "פותח את אפליקציית המצלמה של הטלפון מוכנה לצילום: תמונה, סלפי או וידאו. בלי אינטרנט." }
+category: media
+tags: [camera, offline]
+author: ozer-sheli
+homepage: https://github.com/efrul/ozer-sheli
+permissions: []
+
+lexicon:
+  he:
+    rules:
+      camera_word: "(מצלמה|המצלמה|מצלמת|קמרה|camera)"
+      selfie_word: "(סלפי|סלפיי|selfie)"
+      video_word: "(וידאו|וידיאו|ווידאו|ווידיאו|סרטון|סרטונים|קליפ|video)"
+      photo_word: "(תמונה|תמונות|צילום|פוטו|photo)"
+      front_word: "(הקדמית|קדמית|הפנימית|של הסלפי)"
+
+tools:
+  - id: camera.photo
+    kind: action
+    name: { he: "צילום תמונה" }
+    description: { he: "פותח את המצלמה במצב תמונה. לסלפי יש את צילום סלפי, ולסרטון את צילום וידאו. צילום מסך הוא לא המצלמה." }
+    params: {}
+    run:
+      intent:
+        action: android.media.action.STILL_IMAGE_CAMERA
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי את המצלמה."
+      he.fail: "לא מצאתי אפליקציית מצלמה."
+    sentences:
+      he:
+        # The bare verb is spelled out: the imperatives "צלמו" and "צלמי" read like "צילום" to the fuzzy matcher, and
+        # "צילום מסך" (a screenshot) must not open the camera.
+        - "(צלם|תצלם|תצלמי|תצלמו|לצלם)"
+        - "~take_photo [לי|לנו] <photo_word>"
+        - "~do [לי|לנו] <photo_word>"
+        - "(~open|~turn_on|~start) [את] <camera_word> (ל|ב)<photo_word>"
+        - "<camera_word> (ל|ב)<photo_word>"
+    examples:
+      - "תצלם תמונה"
+      - "צלמי תמונה"
+      - "תצלמו תמונה בבקשה"
+      - "אפשר לצלם תמונה?"
+      - "תפתח את המצלמה לצילום"
+      - "אני רוצה לצלם"
+      - "תעשה לי צילום"
+      - "צלם"
+      - "תצלמי לי תמונה"
+      - "תפתחי מצלמה לתמונות"
+      - "מצלמה לצילום"
+    negatives:
+      - "תפתח את המצלמה"
+      - "צילום מסך"
+      - "תצלם את המסך"
+      - "תצלם וידאו"
+      - "תעשה סלפי"
+      - "תפתח את הגלריה"
+
+  - id: camera.selfie
+    kind: action
+    name: { he: "צילום סלפי" }
+    description: { he: "פותח את המצלמה לסלפי, ומבקש מאפליקציית המצלמה לעבור למצלמה הקדמית." }
+    params: {}
+    run:
+      intent:
+        action: android.media.action.STILL_IMAGE_CAMERA
+        extras:
+          # Not part of the Android API: camera apps that know one of these open the front camera, the rest ignore
+          # them (skills/core.camera/README.md).
+          android.intent.extras.CAMERA_FACING: { int: "1" }
+          android.intent.extras.LENS_FACING_FRONT: { int: "1" }
+          android.intent.extra.USE_FRONT_CAMERA: { bool: "true" }
+          com.google.assistant.extra.USE_FRONT_CAMERA: { bool: "true" }
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי את המצלמה לסלפי."
+      he.fail: "לא מצאתי אפליקציית מצלמה."
+    sentences:
+      he:
+        - "<selfie_word>"
+        - "~do [לי|לנו] <selfie_word>"
+        - "~take_photo [לי|לנו] <selfie_word>"
+        - "~take_photo (אותי|אותנו|את עצמי)"
+        - "(<photo_word>|תמונת) <selfie_word>"
+        - "(~open|~turn_on|~start) [את] <camera_word> (<front_word>|ל<selfie_word>)"
+        - "<camera_word> (<front_word>|ל<selfie_word>)"
+    examples:
+      - "סלפי"
+      - "תעשה סלפי"
+      - "תעשי לי סלפי"
+      - "תצלם אותי"
+      - "תצלמי אותנו"
+      - "תפתח את המצלמה הקדמית"
+      - "מצלמה קדמית"
+      - "אפשר סלפי?"
+      - "תצלמו סלפי"
+      - "selfie"
+      - "תמונת סלפי"
+      - "תפתחי מצלמה לסלפי"
+    negatives:
+      - "תצלם תמונה"
+      - "תצלם וידאו"
+      - "תפתח את המצלמה"
+      - "תראה לי את התמונות שלי"
+
+  - id: camera.video
+    kind: action
+    name: { he: "צילום וידאו" }
+    description: { he: "פותח את המצלמה במצב וידאו. הקלטת קול בלבד היא לא המצלמה." }
+    params: {}
+    run:
+      intent:
+        action: android.media.action.VIDEO_CAMERA
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי את המצלמה לווידאו."
+      he.fail: "לא מצאתי אפליקציית מצלמה שמצלמת וידאו."
+    sentences:
+      he:
+        - "~take_photo [לי|לנו] <video_word>"
+        - "~record [לי|לנו] <video_word>"
+        - "~do [לי|לנו] <video_word>"
+        - "(~open|~turn_on|~start) [את] <camera_word> (ל|ב|של )<video_word>"
+        - "(~open|~turn_on|~start) [את] <camera_word> (במצב|למצב) <video_word>"
+        - "<camera_word> (ל|ב|של )<video_word>"
+        - "~start (לצלם|להקליט|צילום|הקלטת) <video_word>"
+    examples:
+      - "תצלם וידאו"
+      - "תצלמי סרטון"
+      - "תקליט וידאו"
+      - "להקליט סרטון"
+      - "תפתח את המצלמה לווידאו"
+      - "מצלמת וידאו"
+      - "תתחיל לצלם וידאו"
+      - "אני רוצה לצלם סרטון"
+      - "תצלמו קליפ"
+      - "צלם וידיאו"
+      - "תפתחי את המצלמה במצב וידאו"
+    negatives:
+      - "תצלם תמונה"
+      - "סלפי"
+      - "תקליט אותי"
+      - "תחפש ביוטיוב סרטון על חתולים"
+      - "תפתח את המצלמה"
