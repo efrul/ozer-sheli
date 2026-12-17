@@ -64,6 +64,7 @@ data class SettingsUiState(
     val engines: List<SpeechEngine> = emptyList(),
     val engine: String? = null,
     val autoListen: Boolean = true,
+    val speakReplies: Boolean = true,
     val micGranted: Boolean = false,
     val historyEnabled: Boolean = true,
     val updateChannel: UpdateChannel = UpdateChannel.STABLE,
@@ -87,6 +88,8 @@ data class SettingsActions(
     val onSetDefaultAssistant: () -> Unit = {},
     val onEngine: (String?) -> Unit = {},
     val onAutoListen: (Boolean) -> Unit = {},
+    val onSpeakReplies: (Boolean) -> Unit = {},
+    val onOnboarding: () -> Unit = {},
     val onGrantMic: () -> Unit = {},
     val onHistory: (Boolean) -> Unit = {},
     val onClearHistory: () -> Unit = {},
@@ -148,6 +151,14 @@ fun SettingsScreen(
                     onChange = actions.onAutoListen,
                 )
             }
+            item("speak-replies") {
+                SwitchRow(
+                    title = stringResource(R.string.settings_speak_replies),
+                    body = stringResource(R.string.settings_speak_replies_body),
+                    checked = state.speakReplies,
+                    onChange = actions.onSpeakReplies,
+                )
+            }
             if (!state.micGranted) {
                 item("mic") {
                     SettingRow(
@@ -163,6 +174,13 @@ fun SettingsScreen(
                     title = stringResource(R.string.customize_title),
                     body = stringResource(R.string.settings_appearance_body),
                     onClick = actions.onCustomize,
+                )
+            }
+            item("onboarding") {
+                SettingRow(
+                    title = stringResource(R.string.settings_onboarding),
+                    body = stringResource(R.string.settings_onboarding_body),
+                    onClick = actions.onOnboarding,
                 )
             }
             item("zmanim-title") { SectionTitle(stringResource(R.string.settings_zmanim)) }

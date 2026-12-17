@@ -18,6 +18,7 @@ import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
 import io.github.efrul.ozersheli.nlu.slots.HebrewWeekdays
 import io.github.efrul.ozersheli.skills.ConfirmPolicy
 import io.github.efrul.ozersheli.skills.ParamSpec
+import io.github.efrul.ozersheli.skills.ParamType
 import io.github.efrul.ozersheli.skills.ParamValues
 import io.github.efrul.ozersheli.skills.SkillRegistry
 import io.github.efrul.ozersheli.skills.Tool
@@ -81,6 +82,9 @@ data class EngineOptions(
  *   within [EngineOptions.dialogTimeout]. "בטל" or "עזוב" drops the question.
  * - `confirm: always` tools and automations give `NeedsConfirmation`; [confirm] runs or saves them.
  * - Undo: every undoable run is pushed on a stack; [undo] and the `assistant.undo` builtin pop it.
+ * - Within [EngineOptions.dialogTimeout] of a single action, a correction ("לא, בתשע") undoes it and runs it again
+ *   with the value changed, and a continuation ("ותוסיף גם לחם", "וגם ביצים") runs the same tool again with the
+ *   values it does not say taken from the last run ([DialogWords]).
  *
  * Calls are serialized; the engine can be shared.
  *
@@ -106,6 +110,8 @@ class DefaultAssistantEngine(
     private var question: Question? = null
     private var choice: Choice? = null
     private var lastTool: Pair<String, LocalDateTime>? = null
+    private var lastRun: LastRun? = null
+    private var lastUndo: UndoEntry? = null
 
     init {
         val all = LinkedHashMap<String, Builtin>()
@@ -138,7 +144,7 @@ class DefaultAssistantEngine(
                 Response.Done(Texts.CANCELLED)
             }
 
-            else -> pendingReply(text, now) ?: understand(request, text, now)
+            else -> pendingReply(text, now) ?: followUp(request, text, now) ?: understand(request, text, now)
         }
     }
 
@@ -167,6 +173,7 @@ class DefaultAssistantEngine(
         if (question?.let { it.at.plus(options.dialogTimeout) < now } == true) question = null
         if (choice?.let { it.at.plus(options.dialogTimeout) < now } == true) choice = null
         if (lastTool?.let { it.second.plus(options.dialogTimeout) < now } == true) lastTool = null
+        if (lastRun?.let { it.at.plus(options.dialogTimeout) < now } == true) lastRun = null
         confirmations.entries.removeIf { it.value.at.plus(options.confirmationTimeout) < now }
     }
 
@@ -191,6 +198,7 @@ class DefaultAssistantEngine(
     private suspend fun understand(request: Request, text: String, now: LocalDateTime): Response {
         question = null
         choice = null
+        lastRun = null
         val context = RecognitionContext(now, lastToolId = lastTool?.first, maxResults = MAX_RESULTS)
         val hypotheses = (listOf(text) + request.alternatives.map { it.trim() })
             .filter { it.isNotEmpty() }
@@ -264,7 +272,138 @@ class DefaultAssistantEngine(
             val token = remember(Action.Run(plan), now)
             return Response.NeedsConfirmation(Texts.confirm(summary), texts.card(tool.id, summary), token)
         }
-        return execute(plan, now)
+        val response = execute(plan, now)
+        lastRun = if (response is Response.Done) LastRun(interpretation, utterance, now, lastUndo) else null
+        return response
+    }
+
+    /** A correction or a continuation of the last single action; null when [text] is neither, or nothing is open. */
+    private suspend fun followUp(request: Request, text: String, now: LocalDateTime): Response? {
+        val last = lastRun ?: return null
+        val tool = registry.tool(last.interpretation.toolId)?.tool ?: return null
+        if (Words.isNo(text) || Words.isYes(text)) return null
+        DialogWords.correction(text)?.let { rest -> return correct(request, last, tool, rest, now) }
+        val continued = DialogWords.continuation(text) ?: return null
+        return carryOn(last, tool, continued, now)
+    }
+
+    /**
+     * "לא, בתשע": the first param of the last tool that [rest] is a new value for, typed params before free text.
+     * The last action is undone and run again with that value. A whole new request after "לא" is handled as one.
+     */
+    private suspend fun correct(
+        request: Request,
+        last: LastRun,
+        tool: Tool,
+        rest: String,
+        now: LocalDateTime,
+    ): Response {
+        val context = RecognitionContext(now, lastToolId = tool.id, maxResults = MAX_RESULTS)
+        val fresh = recognize(rest, context).firstOrNull()
+        if (fresh != null && fresh.score >= config.executeThreshold) {
+            if (fresh.toolId != tool.id) return understand(request.copy(text = rest), rest, now)
+            return redo(last, tool, fresh.copy(params = last.interpretation.params + fresh.params), now)
+        }
+        val known = last.interpretation.params
+        // "לא, מ-300" corrects the param the templates glue מ to ("(מ|מתוך ){of}"): those params go first, the one
+        // most templates glue it to before the others.
+        val prefix = DialogWords.leadingPrefix(rest)
+        val glued = tool.params.keys.associateWith { name ->
+            prefix?.let { DialogWords.gluedCount(tool, name, it) } ?: 0
+        }
+        val typed = tool.params.entries.filter { (_, spec) -> !spec.type.slotType.isFreeForCorrection }
+            .sortedByDescending { (name, _) -> glued.getValue(name) }
+        val free = tool.params.entries.filter { (_, spec) -> spec.type.slotType.isFreeForCorrection }
+        val change = typed.firstNotNullOfOrNull { (name, spec) ->
+            val value =
+                (
+                    if (glued.getValue(name) >
+                        0
+                    ) {
+                        corrected(tool, spec, DialogWords.withoutPrefix(rest), known[name], now)
+                    } else {
+                        null
+                    }
+                    )
+                    ?: corrected(tool, spec, rest, known[name], now)
+            value?.takeIf { it != known[name] }?.let { name to it }
+        } ?: free.singleOrNull()?.let { (name, spec) ->
+            options.answers.parse(rest, spec, listEntries(tool, spec), now)?.let { name to it }
+        } ?: return Response.NotUnderstood(Texts.CORRECTION_UNCLEAR)
+        return redo(last, tool, last.interpretation.copy(params = known + change, missing = emptyList()), now)
+    }
+
+    /**
+     * [rest] as a new value for [spec]. A time alone keeps the day of the date and time it corrects ("לא, בתשע"), and
+     * a day alone keeps its time ("בעצם ביום ראשון"). A number may be said as a percent ("לא, 20 אחוז").
+     */
+    private fun corrected(tool: Tool, spec: ParamSpec, rest: String, old: SlotValue?, now: LocalDateTime): SlotValue? {
+        val list = listEntries(tool, spec)
+        fun parse(type: ParamType) = options.answers.parse(rest, spec.copy(type = type), list, now)
+        if (old is SlotValue.DateTime) {
+            val time = parse(ParamType.TIME) as? SlotValue.Time
+            val date = if (DialogWords.mentionsDate(rest)) parse(ParamType.DATE) as? SlotValue.Date else null
+            when {
+                time != null && date == null && !DialogWords.mentionsDate(rest) -> {
+                    val at = DialogWords.nearest(time.time, old.dateTime.toLocalTime(), rest)
+                    return SlotValue.DateTime(old.dateTime.toLocalDate().atTime(at), rest)
+                }
+
+                date != null && time == null -> return SlotValue.DateTime(
+                    date.date.atTime(old.dateTime.toLocalTime()),
+                    rest,
+                )
+            }
+        }
+        if (spec.type.slotType == SlotType.NUMBER &&
+            DialogWords.isPercent(rest)
+        ) {
+            parse(ParamType.PERCENT)?.let { return it }
+        }
+        return options.answers.parse(rest, spec, list, now)
+    }
+
+    /** Undoes the last action and runs [corrected] in its place; an action that cannot be undone is not run twice. */
+    private suspend fun redo(last: LastRun, tool: Tool, corrected: Interpretation, now: LocalDateTime): Response {
+        lastRun = null
+        val undo = last.undo
+        if (undo != null && undoStack.remove(undo)) {
+            try {
+                undo.undo()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                return Response.Failed(Texts.UNDO_FAILED, e.message)
+            }
+        } else if (tool.kind != ToolKind.QUERY) {
+            return Response.Failed(Texts.CANNOT_CORRECT, "the last action cannot be undone")
+        }
+        val response = proceed(corrected, last.utterance, now, confirmed = true)
+        return if (response is Response.Done) response.copy(say = Texts.CORRECTED + response.say) else response
+    }
+
+    /**
+     * "ותוסיף גם לחם" after adding to a list: the same tool again, with the values [text] does not say taken from the
+     * last run (the list). "וגם ביצים", with no verb, is a new value for the tool's only free param.
+     */
+    private suspend fun carryOn(last: LastRun, tool: Tool, text: String, now: LocalDateTime): Response? {
+        val context = RecognitionContext(now, lastToolId = tool.id, maxResults = MAX_RESULTS)
+        val same = recognize(text, context).firstOrNull()?.takeIf {
+            it.toolId == tool.id &&
+                it.score >= config.suggestThreshold
+        }
+        val next = if (same != null) {
+            val params = last.interpretation.params.filterKeys { it !in same.params } + same.params
+            same.copy(params = params, missing = same.missing.filter { it !in params })
+        } else {
+            val (name, spec) = tool.params.entries.filter { (_, spec) -> spec.type.slotType == SlotType.TEXT }
+                .singleOrNull()?.toPair() ?: return null
+            val value = options.answers.parse(text, spec, listEntries(tool, spec), now) ?: return null
+            last.interpretation.copy(params = last.interpretation.params + (name to value), missing = emptyList())
+        }
+        question = null
+        choice = null
+        return proceed(next, text, now, confirmed = false)
     }
 
     private fun ask(tool: Tool, param: String, retry: Boolean): Response.NeedsInput {
@@ -350,8 +489,9 @@ class DefaultAssistantEngine(
         val last = plan.steps.lastOrNull()?.call
         if (last != null && last != UNDO) lastTool = last to now
         val undo = report.undo
+        lastUndo = null
         if (report.ok && undo != null) {
-            undoStack.addLast(UndoEntry(undo))
+            undoStack.addLast(UndoEntry(undo).also { lastUndo = it })
             while (undoStack.size > options.maxUndo) undoStack.removeFirst()
         }
         if (!report.conditionsMet) return Response.Done(Texts.CONDITION_NOT_MET)
@@ -429,6 +569,14 @@ class DefaultAssistantEngine(
     private class Pending(val action: Action, val at: LocalDateTime)
 
     private class UndoEntry(val undo: suspend () -> Unit)
+
+    /** The last single action that ran, for a correction or a continuation; [undo] is its entry on the undo stack. */
+    private class LastRun(
+        val interpretation: Interpretation,
+        val utterance: String,
+        val at: LocalDateTime,
+        val undo: UndoEntry?,
+    )
 
     private companion object {
         const val UNDO = "assistant.undo"
@@ -625,6 +773,9 @@ internal object Texts {
     const val UNDONE = "ביטלתי את הפעולה האחרונה."
     const val NOTHING_TO_UNDO = "אין פעולה שאפשר לבטל."
     const val UNDO_FAILED = "לא הצלחתי לבטל את הפעולה."
+    const val CORRECTED = "תיקנתי. "
+    const val CORRECTION_UNCLEAR = "לא הבנתי מה לתקן. אפשר לומר למשל \"לא, בתשע\", או לבקש מחדש."
+    const val CANNOT_CORRECT = "את הפעולה הזו אי אפשר לתקן. אפשר לבקש מחדש."
     const val CONDITION_NOT_MET = "התנאי לא התקיים, ולכן לא עשיתי כלום."
     const val AUTOMATION_TITLE = "אוטומציה חדשה"
     const val SEQUENCE_TITLE = "כמה פעולות"
@@ -736,3 +887,8 @@ internal class Summaries(private val registry: SkillRegistry) {
         val DETAIL_KEYS = listOf("summary", "text", "hebrew", "time")
     }
 }
+
+/** Free values take any words, so a correction tries them last, and only when the tool has one. */
+private val SlotType.isFreeForCorrection: Boolean
+    get() = this == SlotType.TEXT || this == SlotType.EXPRESSION || this == SlotType.URL || this == SlotType.CONTACT ||
+        this == SlotType.APP || this == SlotType.PLACE || this == SlotType.LIST

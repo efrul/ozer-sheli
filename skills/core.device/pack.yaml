@@ -1,14 +1,16 @@
 format: ozer-pack/1
 id: core.device
-version: 0.1.0
+version: 0.2.0
 engine: ">=0.1.0"
 name: { he: "מכשיר", en: "Device" }
-description: { he: "פנס, עוצמת קול, סוללה, מדיה ומעבר מהיר להגדרות." }
+description: { he: "פנס, עוצמת קול, מצב שקט ונא לא להפריע, בהירות, סוללה, מדיה ומעבר מהיר להגדרות." }
 category: device/settings
 tags: [device]
 author: ozer-sheli
 homepage: https://github.com/efrul/ozer-sheli
-permissions: []
+permissions:
+  - android.permission.ACCESS_NOTIFICATION_POLICY
+  - android.permission.WRITE_SETTINGS
 
 lexicon:
   he:
@@ -18,22 +20,39 @@ lexicon:
         imp: [עשה, עשי, עשו]
         inf: [לעשות]
     rules:
-      torch_word: "(פנס|הפנס|פלאש|פלאשלייט|פלאש לייט|אור הפנס)"
+      torch_word: "(פנס|הפנס|פלאש|פלאשלייט|פלאש לייט|אור הפנס|flashlight)"
       volume_word: "(עוצמה|עוצמת קול|עוצמת שמע|ווליום|וולום|קול|סאונד)"
-      battery_word: "(סוללה|בטריה|הסוללה|הבטריה)"
+      battery_word: "(סוללה|בטריה|הסוללה|הבטריה|באטרי|באטריה)"
       media_word: "(שיר|השיר|מוזיקה|המוזיקה|נגינה|הנגינה|מדיה)"
+      phone_word: "(טלפון|הטלפון|פלאפון|נייד|מכשיר|סלולרי)"
+      dnd_word: "(נא לא להפריע|לא להפריע|אל תפריע|נלל|dnd|דו נוט דיסטרב|do not disturb)"
+      brightness_word: "(בהירות|הבהירות|בהירות מסך|בהירות המסך|תאורת מסך|תאורת המסך|brightness)"
 
 lists:
   power:
     - id: "on"
       he: [תדליק, תדליקי, תדליקו, הדלק, הדליקי, להדליק, תפעיל, תפעילי, הפעל, הפעילי, להפעיל, דלוק]
     - id: "off"
-      he: [תכבה, תכבי, תכבו, כבה, כבי, לכבות, תסגור, תסגרי, סגור, סגרי, כבוי]
+      he: [תכבה, תכבי, תכבו, כבה, כבי, לכבות, תסגור, תסגרי, סגור, סגרי, כבוי, תבטל, תבטלי, תבטלו, לבטל, תוציא, תוציאי, תוציאו, להוציא]
   direction:
     - id: up
       he: [תגביר, תגבירי, הגבר, הגבירי, להגביר, תעלה, תעלי, העלה, העלי, יותר חזק, חזק יותר]
     - id: down
       he: [תנמיך, תנמיכי, הנמך, הנמיכי, להנמיך, תוריד, תורידי, הורד, הורידי, יותר חלש, חלש יותר, יותר בשקט]
+  ringer_mode:
+    - id: silent
+      he: [שקט, מצב שקט, השתקה, סיילנט, silent, תשתיק, תשתיקי, תשתיקו, להשתיק]
+    - id: vibrate
+      he: [רטט, מצב רטט, ויברציה, ויבריישן, vibrate]
+    - id: normal
+      he: [צלצול, מצב צלצול, רגיל, מצב רגיל, צליל, קול, רינגטון, הרינגטון, הצלצול]
+  brightness_direction:
+    - id: up
+      he: [תגביר, תגבירי, הגבר, הגבירי, להגביר, תעלה, תעלי, העלה, העלי, להעלות, יותר חזק, חזקה יותר, יותר, למעלה, חשוך, כהה]
+    - id: down
+      he: [תנמיך, תנמיכי, הנמך, הנמיכי, להנמיך, תוריד, תורידי, הורד, הורידי, להוריד, יותר חלש, חלשה יותר, פחות, למטה, בהיר, מסנוור, תכהה, תכהי, תכהו, להכהות, כהה יותר]
+    - id: auto
+      he: [אוטומטית, אוטומטי, אדפטיבית, מותאמת, אוטו]
   media_command:
     - id: play
       he: [נגן, תנגן, תנגני, המשך לנגן, תמשיך לנגן, תמשיכי לנגן, פליי, play, תפעיל מוזיקה]
@@ -179,6 +198,7 @@ tools:
         - "~mute [את] [<volume_word>|<media_word>|הטלפון]"
         - "~do (מיוט|השתקה)"
         - "(מיוט|השתקה)"
+        - "בלי (סאונד|קול|צלילים)"
     examples:
       - "תשתיק"
       - "השתק את המוזיקה"
@@ -255,6 +275,7 @@ tools:
         - "~check [את] [מצב] <battery_word>"
         - "כמה (אחוז|אחוזים) (יש|נשאר|נשארו) [לי|לטלפון|בטלפון]"
         - "טלפון (בטעינה|נטען|מחובר לחשמל|מחובר למטען)"
+        - "<battery_word> כמה"
     examples:
       - "כמה סוללה יש לי"
       - "מה מצב הסוללה"
@@ -353,3 +374,146 @@ tools:
       - "תעצור את הטיימר"
       - "תנגן את השיר האחרון של עומר אדם"
       - "תוסיף שיר לרשימה"
+
+  - id: ringer.set
+    kind: action
+    name: { he: "מצב שקט, רטט וצלצול" }
+    description: { he: "מעביר את הצלצול של הטלפון לשקט, לרטט או חזרה לצלצול. לא המדיה: \"תשתיק את המוזיקה\" היא השתקה." }
+    params:
+      mode: { type: enum, list: ringer_mode, required: true, ask: { he: "שקט, רטט או צלצול?" } }
+    run:
+      builtin: ringer.set
+      args: { mode: "{mode}" }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "כדי לשנות את מצב הצלצול צריך לאשר לעוזר גישה לנא לא להפריע. פתחתי את המסך הזה, ואחרי האישור אפשר לבקש שוב."
+    sentences:
+      he:
+        - "~set [את] <phone_word> (על|ל){mode}"
+        - "(תעביר|תעבירי|תעבירו|העבר|העבירי|להעביר) [את] [<phone_word>] (ל|על){mode}"
+        - "(תשים|תשימי|תשימו|שים|שימי|לשים) [את] [<phone_word>] (על|ב){mode}"
+        - "~turn_on [את] [מצב] {mode}"
+        - "(מצב|תצב) {mode}"
+        - "<phone_word> (על|ב){mode}"
+        - "(תחזיר|תחזירי|תחזירו|החזר|להחזיר) [את] [<phone_word>] ל{mode}"
+        - "(תחזיר|תחזירי|תחזירו|החזר|להחזיר) [את] {mode}"
+        - "{mode} [את] (הצלצול|הצלצולים|הרינגטון) [של <phone_word>]"
+    examples:
+      - text: "תעביר לשקט"
+        params: { mode: silent }
+      - text: "תשימי את הטלפון על רטט"
+        params: { mode: vibrate }
+      - text: "תחזיר את הטלפון לצלצול"
+        params: { mode: normal }
+      - "מצב שקט"
+      - "תפעיל מצב שקט"
+      - "תעבירי את הפלאפון למצב רטט"
+      - "טלפון על שקט"
+      - "תשים על ויברציה"
+      - "תעביר את הטלפון לרגיל"
+      - "מצב רטט בבקשה"
+      - "תעבירו למצב צלצול"
+      - text: "שימי את הנייד בשקט"
+        params: { mode: silent }
+    negatives:
+      - "תשתיק את המוזיקה"
+      - "יותר בשקט"
+      - "תפעיל נא לא להפריע"
+      - "תעביר את הווליום לחמישים"
+      - "תעביר לעשר"
+
+  - id: dnd.set
+    kind: action
+    name: { he: "נא לא להפריע" }
+    description: { he: "מפעיל או מכבה את נא לא להפריע, לפי הכללים שהוגדרו בטלפון. לשקט או לרטט בלבד יש את מצב שקט." }
+    params:
+      state: { type: enum, list: power, required: false, default: "on" }
+    run:
+      builtin: dnd.set
+      args: { state: "{state}" }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "כדי להפעיל את נא לא להפריע צריך לאשר לעוזר גישה אליו. פתחתי את המסך הזה, ואחרי האישור אפשר לבקש שוב."
+    sentences:
+      he:
+        - "{state} [את] [מצב] <dnd_word>"
+        - "[מצב] <dnd_word> {state}"
+        - "[מצב] <dnd_word>"
+        - "~set [את] <phone_word> (על|ל|ב)[מצב] <dnd_word>"
+        - "(תעביר|תעבירי|תעבירו|העבר|להעביר) [את] [<phone_word>] (ל|על) [מצב] <dnd_word>"
+        - "{state} [אותי] [מ] [מצב] <dnd_word>"
+    examples:
+      - text: "תפעיל נא לא להפריע"
+        params: { state: "on" }
+      - text: "תכבי את נא לא להפריע"
+        params: { state: "off" }
+      - "נא לא להפריע"
+      - "מצב נא לא להפריע"
+      - "תדליקי נא לא להפריע"
+      - "תעביר את הטלפון לנא לא להפריע"
+      - "להפעיל מצב לא להפריע"
+      - text: "נא לא להפריע כבוי"
+        params: { state: "off" }
+      - "תפעילו את נא לא להפריע"
+      - "הפעל dnd"
+      - text: "תכבה מצב לא להפריע"
+        params: { state: "off" }
+    negatives:
+      - "תעביר לשקט"
+      - "תשים את הטלפון על רטט"
+      - "תכבה את הפנס"
+      - "תכבה את ההתראות"
+
+  - id: brightness.set
+    kind: action
+    name: { he: "בהירות" }
+    description: { he: "קובע את בהירות המסך באחוזים, מעלה או מוריד אותה, או מפעיל בהירות אוטומטית." }
+    params:
+      level: { type: percent, required: false }
+      direction: { type: enum, list: brightness_direction, required: false }
+    run:
+      builtin: brightness.set
+      args: { level: "{level}", direction: "{direction}" }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "כדי לשנות את הבהירות צריך לאשר לעוזר לשנות הגדרות מערכת. פתחתי את המסך הזה, ואחרי האישור אפשר לבקש שוב."
+    sentences:
+      he:
+        - "~set [את] <brightness_word> (ל|על){level} [אחוז]"
+        - "(תעביר|תעבירי|העבר|להעביר) [את] <brightness_word> (ל|על){level} [אחוז]"
+        - "<brightness_word> (ל|על){level} [אחוז]"
+        - "<brightness_word> {level} [אחוז]"
+        - "{direction} [קצת|טיפה|עוד] [את] <brightness_word>"
+        - "<brightness_word> {direction}"
+        - "~set [את] <brightness_word> (ל|על){direction}"
+        - "~turn_on [את] <brightness_word> {direction}"
+        - "(המסך|מסך) {direction} (מדי|מידי|מדיי)"
+        - "{direction} [קצת|טיפה|עוד] [את] <brightness_word> (של המסך|במסך)"
+        - "{direction} [קצת|טיפה|עוד] [את] (המסך|מסך)"
+        - "<brightness_word> (על|ל){level} [אחוז]"
+    examples:
+      - text: "בהירות 50"
+        params: { level: 50 }
+      - text: "תעלה את הבהירות"
+        params: { direction: up }
+      - text: "תורידי קצת את הבהירות"
+        params: { direction: down }
+      - text: "בהירות אוטומטית"
+        params: { direction: auto }
+      - "תכוון את הבהירות לשמונים אחוז"
+      - "בהירות מקסימום"
+      - "תעביר את בהירות המסך ל-30"
+      - "בהירות על חצי"
+      - "תגבירי את הבהירות"
+      - "הבהירות למטה"
+      - "תפעיל בהירות אוטומטית"
+      - text: "המסך חשוך מדי"
+        params: { direction: up }
+    negatives:
+      - "תגביר את הווליום"
+      - "תפתח הגדרות מסך"
+      - "תדליק את הפנס"
+      - "תעביר את הווליום לחמישים"

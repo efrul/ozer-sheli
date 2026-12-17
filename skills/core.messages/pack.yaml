@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.messages
-version: 0.1.0
+version: 0.1.1
 engine: ">=0.1.0"
 name: { he: "הודעות", en: "Messages" }
 description: { he: "פתיחת הודעת SMS או וואטסאפ מוכנה לאיש קשר. ההודעה לא נשלחת בלי לחיצה שלכם." }
@@ -43,6 +43,7 @@ tools:
         - "~write ל{contact} [<sms_word>] [ש]{text}"
         - "<sms_word> ל{contact} [ש]{text}"
         - "~write <sms_word> ל{contact} [ש]{text}"
+        - "~write ב <sms_word> ל{contact} [ש]{text}"
     examples:
       - text: "תשלח לאמא הודעה שאני בדרך"
         params: { contact: "אמא", text: "אני בדרך" }

@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| גרסה | 0.1.0 |
+| גרסה | 0.1.1 |
 | מנוע | `>=0.1.0` |
 | קטגוריה | `time/alarms` |
 | הרשאות | `com.android.alarm.permission.SET_ALARM` |

@@ -9,6 +9,8 @@ import io.github.efrul.ozersheli.engine.Suggestion
 import io.github.efrul.ozersheli.stt.SpeechError
 import io.github.efrul.ozersheli.stt.SpeechEvent
 import io.github.efrul.ozersheli.stt.SpeechPort
+import io.github.efrul.ozersheli.tts.SpeakerPort
+import io.github.efrul.ozersheli.tts.SpokenText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -33,6 +35,10 @@ data class AssistantUiState(
 /**
  * One request flow (docs/design/screens.md §2–3): typing or listening → thinking → a result card. Shared by the
  * assistant window, the assistant activity and the dashboard. Talks to the core only through [AssistantEngine].
+ *
+ * Answers are read aloud by [speaker] while the conversation is spoken (docs/platform/speech.md §8): from a request
+ * that came by voice until the user starts typing or the flow is reset, so a chip or "אישור" tapped in the middle
+ * keeps the voice on.
  */
 class AssistantController(
     private val engine: AssistantEngine,
@@ -42,6 +48,8 @@ class AssistantController(
     private val otherLabel: String,
     private val biasing: suspend () -> List<String> = { emptyList() },
     private val onHandled: suspend (Request, Response) -> Unit = { _, _ -> },
+    private val speaker: SpeakerPort? = null,
+    private val speakReplies: suspend () -> Boolean = { true },
 ) {
     private val mutableState = MutableStateFlow(AssistantUiState())
     val state: StateFlow<AssistantUiState> = mutableState.asStateFlow()
@@ -51,9 +59,12 @@ class AssistantController(
 
     private var job: Job? = null
     private var lastRequest: Request? = null
+    private var handsFree = false
 
     fun startTyping(prefill: String? = null) {
         speech?.cancel()
+        speaker?.stop()
+        handsFree = false
         mutableLevel.value = 0f
         mutableState.update { s ->
             s.copy(
@@ -103,6 +114,7 @@ class AssistantController(
             return
         }
         job?.cancel()
+        speaker?.stop()
         mutableLevel.value = 0f
         mutableState.update { s ->
             s.copy(phase = AssistantPhase.LISTENING, text = "", result = s.result?.takeIf { it.awaitingAnswer })
@@ -127,6 +139,8 @@ class AssistantController(
     /** Back to the start: nothing typed, no result, not listening. */
     fun reset() {
         speech?.cancel()
+        speaker?.stop()
+        handsFree = false
         job?.cancel()
         mutableLevel.value = 0f
         mutableState.value = AssistantUiState()
@@ -135,6 +149,7 @@ class AssistantController(
     fun release() {
         reset()
         speech?.release()
+        speaker?.release()
     }
 
     fun onChip(chip: ChipItem) {
@@ -197,6 +212,7 @@ class AssistantController(
 
     private fun submit(request: Request) {
         lastRequest = request
+        if (request.source == InputSource.VOICE) handsFree = true
         runEngine(request) { engine.handle(request) }
     }
 
@@ -218,6 +234,7 @@ class AssistantController(
                 text = "",
                 result = response.toResultUi(otherLabel),
             )
+            speak(response)
             if (request != null) {
                 try {
                     onHandled(request, response)
@@ -227,6 +244,19 @@ class AssistantController(
                 }
             }
         }
+    }
+
+    private suspend fun speak(response: Response) {
+        val speaker = speaker ?: return
+        if (!handsFree) return
+        val enabled = try {
+            speakReplies()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
+        if (enabled) SpokenText.of(response.sayText()).takeIf { it.isNotEmpty() }?.let(speaker::speak)
     }
 
     companion object {

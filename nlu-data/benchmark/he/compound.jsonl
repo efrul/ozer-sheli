@@ -22,3 +22,29 @@
 {"id": "cmp-0022", "text": "בכל ערב שבת, שעה לפני הדלקת נרות, תזכיר לי לכבות את הדוד", "plan": {"kind": "automation", "trigger": "zmanim.before", "conditions": [], "steps": ["reminders.create"]}, "tags": ["automation", "future", "masc", "relative-time"]}
 {"id": "cmp-0023", "text": "אם דני מתקשר ואני לא עונה, תשלח לו סמס שאחזור אליו", "plan": {"kind": "automation", "trigger": "call.missed", "conditions": ["contact.is"], "steps": ["sms.compose"]}, "tags": ["automation", "future", "masc", "english-mix"]}
 {"id": "cmp-0024", "text": "כשאני שם את הטלפון בטעינה בלילה תעשה מיוט ותכבה את הפנס", "plan": {"kind": "automation", "trigger": "charger.connected", "conditions": ["time.between"], "steps": ["volume.mute", "torch.set"]}, "tags": ["automation", "future", "masc", "slang", "english-mix"]}
+{"id": "cmp-0025", "text": "תעביר את הטלפון לרטט ותדליק נא לא להפריע", "plan": {"kind": "immediate", "steps": ["ringer.set", "dnd.set"]}, "tags": ["sequence", "masc"]}
+{"id": "cmp-0026", "text": "תורידי בהירות ותשתיקי את המוזיקה", "plan": {"kind": "immediate", "steps": ["brightness.set", "volume.mute"]}, "tags": ["sequence", "fem"]}
+{"id": "cmp-0027", "text": "מה השעה ומה התאריך היום", "plan": {"kind": "immediate", "steps": ["time.now", "date.today"]}, "tags": ["sequence", "short"]}
+{"id": "cmp-0028", "text": "כמה סוללה נשארה? ואז תוריד את הבהירות", "plan": {"kind": "immediate", "steps": ["battery.status", "brightness.set"]}, "tags": ["sequence", "masc"]}
+{"id": "cmp-0029", "text": "תבטל את השעון של שש ותכוון חדש לשש וחצי", "plan": {"kind": "immediate", "steps": ["alarm.dismiss_at", "alarm.set"]}, "tags": ["sequence", "masc", "absolute-time", "words-num"]}
+{"id": "cmp-0030", "text": "תעצרי את הטיימר ותפעילי עוד אחד לחמש דקות", "plan": {"kind": "immediate", "steps": ["timer.dismiss", "timer.set"]}, "tags": ["sequence", "fem", "words-num"]}
+{"id": "cmp-0031", "text": "תוסיף לקניות קמח וסוכר ואז תראה לי את הרשימה", "plan": {"kind": "immediate", "steps": ["lists.add", "lists.show"]}, "tags": ["sequence", "masc"]}
+{"id": "cmp-0032", "text": "תמחקי את החלב מהרשימה ותוסיפי לבן", "plan": {"kind": "immediate", "steps": ["lists.remove", "lists.add"]}, "tags": ["sequence", "fem"]}
+{"id": "cmp-0033", "text": "תתקשר לאמא ואחרי זה תשלח לאבא וואטסאפ שאני בדרך", "plan": {"kind": "immediate", "steps": ["phone.call", "whatsapp.send"]}, "tags": ["sequence", "masc", "english-mix"]}
+{"id": "cmp-0034", "text": "מתי נכנסת שבת וכמה זמן נשאר לפסח", "plan": {"kind": "immediate", "steps": ["zmanim.get", "hebcal.next"]}, "tags": ["sequence"]}
+{"id": "cmp-0035", "text": "מה הפרשה ומה זמני השבת", "plan": {"kind": "immediate", "steps": ["hebcal.parsha", "zmanim.shabbat"]}, "tags": ["sequence", "short"]}
+{"id": "cmp-0036", "text": "תרשום פתק שהאוטו בחניה של הקניון ותנווט לעבודה", "plan": {"kind": "immediate", "steps": ["notes.create", "navigate.home"]}, "tags": ["sequence", "masc"]}
+{"id": "cmp-0037", "text": "תבטל את התזכורת על הכביסה ותזכיר לי בשמונה לתלות אותה", "plan": {"kind": "immediate", "steps": ["reminders.cancel", "reminders.create"]}, "tags": ["sequence", "masc", "absolute-time", "words-num"]}
+{"id": "cmp-0038", "text": "כמה זה 3 כוסות במיליליטר ותשים טיימר לחצי שעה", "plan": {"kind": "immediate", "steps": ["convert.unit", "timer.set"]}, "tags": ["sequence", "masc", "digits", "words-num"]}
+{"id": "cmp-0039", "text": "תשתיקו את הטלפון, תדליקו נא לא להפריע ותכוונו שעון לשבע", "plan": {"kind": "immediate", "steps": ["ringer.set", "dnd.set", "alarm.set"]}, "tags": ["sequence", "plural", "absolute-time", "words-num"]}
+{"id": "cmp-0040", "text": "תפתח את יומן השיחות ותחייג ל-0541112233", "plan": {"kind": "immediate", "steps": ["calls.log", "phone.dial_number"]}, "tags": ["sequence", "masc", "digits"]}
+{"id": "cmp-0041", "text": "תחפשי בפתקים את הקוד של השער ואז תשלחי אותו לנועה בסמס", "plan": {"kind": "immediate", "steps": ["notes.search", "sms.compose"]}, "tags": ["sequence", "fem", "english-mix"]}
+{"id": "cmp-0042", "text": "שים ווליום על 30 ותנגן", "plan": {"kind": "immediate", "steps": ["volume.set", "media.control"]}, "tags": ["sequence", "masc", "short", "digits", "english-mix"]}
+{"id": "cmp-0043", "text": "תכבי את השעון המעורר ותגידי מה השעה", "plan": {"kind": "immediate", "steps": ["alarm.dismiss", "time.now"]}, "tags": ["sequence", "fem"]}
+{"id": "cmp-0044", "text": "תראה לי את הטיימרים ואחרי זה את השעונים", "plan": {"kind": "immediate", "steps": ["timers.show", "alarms.show"]}, "tags": ["sequence", "masc"]}
+{"id": "cmp-0045", "text": "תוריד ווליום, תעלה בהירות ותפתח את יוטיוב", "plan": {"kind": "immediate", "steps": ["volume.adjust", "brightness.set", "apps.open"]}, "tags": ["sequence", "masc", "english-mix"]}
+{"id": "cmp-0046", "text": "תזכירי לי כל יום בשמונה לקחת ויטמין ותרשמי פתק שהתחלתי ב-17 בדצמבר", "plan": {"kind": "immediate", "steps": ["reminders.repeat", "notes.create"]}, "tags": ["sequence", "fem", "absolute-time", "words-num", "digits"]}
+{"id": "cmp-0047", "text": "אני רוצה לדעת כמה זה 20 אחוז מ-450 ואז לחלק את זה בשלוש", "plan": {"kind": "immediate", "steps": ["calc.percent", "calc.evaluate"]}, "tags": ["sequence", "first-person", "indirect", "digits", "words-num"]}
+{"id": "cmp-0048", "text": "נווט לסבתא ברמת גן, רחוב ביאליק 5, ותשלח לה סמס שאני מגיע", "plan": {"kind": "immediate", "steps": ["navigate.to", "sms.compose"]}, "tags": ["sequence", "masc", "digits", "english-mix"]}
+{"id": "cmp-0049", "text": "תחזיר את הצלצול ותכבה את נא לא להפריע", "plan": {"kind": "immediate", "steps": ["ringer.set", "dnd.set"]}, "tags": ["sequence", "masc"]}
+{"id": "cmp-0050", "text": "מה התאריך העברי היום ומה החג הבא", "plan": {"kind": "immediate", "steps": ["hebcal.today", "hebcal.next"]}, "tags": ["sequence"]}

@@ -14,6 +14,7 @@ import io.github.efrul.ozersheli.engine.InputSource
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.stt.SpeechInput
+import io.github.efrul.ozersheli.tts.AndroidSpeaker
 import kotlinx.coroutines.flow.first
 
 /** Builds the request flow for a window or screen of the app. */
@@ -29,6 +30,8 @@ fun AppGraph.newAssistantController(
     otherLabel = context.getString(R.string.chip_other),
     biasing = ::speechBiasing,
     onHandled = ::recordHistory,
+    speaker = if (withSpeech) AndroidSpeaker(context) else null,
+    speakReplies = { settings.assistant.first().speakReplies },
 )
 
 /** Words that help the speech engine (docs/platform/speech.md §3): list names now; contacts and apps later. */

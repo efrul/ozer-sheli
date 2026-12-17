@@ -79,6 +79,8 @@ data class HomeActions(
     val onSettings: () -> Unit = {},
     val onCustomize: () -> Unit = {},
     val onSetDefaultAssistant: () -> Unit = {},
+    val onWelcome: () -> Unit = {},
+    val onWelcomeLater: () -> Unit = {},
     val onSuggestion: (RankedSuggestion) -> Unit = {},
     val onTogglePin: (RankedSuggestion) -> Unit = {},
     val onOpenReminders: () -> Unit = {},
@@ -134,7 +136,20 @@ private fun HomeContent(
             verticalArrangement = Arrangement.spacedBy(spacing.section),
         ) {
             item("header") { Header(state, actions) }
-            if (!state.device.isDefaultAssistant) {
+            if (state.showWelcome) {
+                item("welcome") {
+                    NoticeCard(
+                        icon = OzerIcons.Sparkle,
+                        title = stringResource(R.string.welcome_title),
+                        body = stringResource(R.string.welcome_body),
+                        actionLabel = stringResource(R.string.welcome_action),
+                        onAction = actions.onWelcome,
+                        dismissLabel = stringResource(R.string.welcome_later),
+                        onDismiss = actions.onWelcomeLater,
+                        modifier = Modifier.padding(horizontal = spacing.screen),
+                    )
+                }
+            } else if (!state.device.isDefaultAssistant) {
                 item("default-assistant") {
                     NoticeCard(
                         icon = OzerIcons.Sparkle,

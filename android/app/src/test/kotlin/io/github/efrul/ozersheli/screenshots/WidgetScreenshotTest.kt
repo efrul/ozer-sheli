@@ -292,6 +292,74 @@ class WidgetScreenshotTest {
         )
     }
 
+    /**
+     * Every widget at its smallest size, its default size and a large one (docs/design/widgets.md, the 0.2 acceptance
+     * criterion), in the system style.
+     */
+    @Test
+    fun commandBarSizes() = board(
+        "widget_sizes_command_bar",
+        listOf(cell(CommandBarWidget(), 184, 72)),
+        listOf(cell(CommandBarWidget(), 380, 72)),
+        listOf(cell(CommandBarWidget(), 380, 110)),
+    )
+
+    @Test
+    fun quickCaptureSizes() = board(
+        "widget_sizes_quick_capture",
+        listOf(cell(QuickCaptureWidget(), 84, 84)),
+        listOf(cell(QuickCaptureWidget(), 184, 184)),
+        listOf(cell(QuickCaptureWidget(), 380, 184)),
+    )
+
+    @Test
+    fun hebrewDateSizes() = board(
+        "widget_sizes_hebrew_date",
+        listOf(cell(HebrewDateWidget(), 184, 84)),
+        listOf(cell(HebrewDateWidget(), 380, 84)),
+        listOf(cell(HebrewDateWidget(), 380, 184)),
+    )
+
+    @Test
+    fun listSizes() = board(
+        "widget_sizes_list",
+        listOf(cell(ListWidget(), 184, 184)),
+        listOf(cell(ListWidget(), 380, 230)),
+        listOf(cell(ListWidget(), 380, 360)),
+    )
+
+    @Test
+    fun nextUpSizes() = board(
+        "widget_sizes_next_up",
+        listOf(cell(NextUpWidget(), 184, 84)),
+        listOf(cell(NextUpWidget(), 380, 184)),
+        listOf(cell(NextUpWidget(), 380, 360)),
+    )
+
+    @Test
+    fun noteSizes() = board(
+        "widget_sizes_note",
+        listOf(cell(NoteWidget(), 184, 84)),
+        listOf(cell(NoteWidget(), 184, 184)),
+        listOf(cell(NoteWidget(), 380, 360)),
+    )
+
+    @Test
+    fun notesSizes() = board(
+        "widget_sizes_notes",
+        listOf(cell(NotesWidget(), 380, 184)),
+        listOf(cell(NotesWidget(), 380, 270)),
+        listOf(cell(NotesWidget(), 380, 360)),
+    )
+
+    @Test
+    fun suggestionsSizes() = board(
+        "widget_sizes_suggestions",
+        listOf(cell(SuggestionsWidget(), 380, 84)),
+        listOf(cell(SuggestionsWidget(), 380, 184)),
+        listOf(cell(SuggestionsWidget(), 560, 184)),
+    )
+
     /** The six styles side by side, like design/screenshots/…/widget-styles.png. */
     @Test
     fun styles() = board(

@@ -12,6 +12,7 @@ import io.github.efrul.ozersheli.engine.Suggestion
 import io.github.efrul.ozersheli.stt.SpeechError
 import io.github.efrul.ozersheli.stt.SpeechEvent
 import io.github.efrul.ozersheli.stt.SpeechPort
+import io.github.efrul.ozersheli.tts.SpeakerPort
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -69,10 +70,30 @@ class AssistantControllerTest {
         override fun release() = Unit
     }
 
+    private class FakeSpeaker : SpeakerPort {
+        val said = mutableListOf<String>()
+        var stops = 0
+        var released = false
+
+        override fun speak(text: String) {
+            said += text
+        }
+
+        override fun stop() {
+            stops++
+        }
+
+        override fun release() {
+            released = true
+        }
+    }
+
     private fun TestScope.controller(
         engine: AssistantEngine,
         speech: SpeechPort? = null,
         handled: MutableList<Pair<Request, Response>> = mutableListOf(),
+        speaker: SpeakerPort? = null,
+        speakReplies: () -> Boolean = { true },
     ) = AssistantController(
         engine = engine,
         scope = this,
@@ -81,7 +102,54 @@ class AssistantControllerTest {
         otherLabel = "אחר…",
         biasing = { listOf("קניות") },
         onHandled = { request, response -> handled += request to response },
+        speaker = speaker,
+        speakReplies = speakReplies,
     )
+
+    private fun FakeSpeech.say(text: String) = onEvent!!(SpeechEvent.Final(listOf(text), emptyList()))
+
+    @Test
+    fun `a spoken conversation is answered aloud, a typed one is not`() = runTest {
+        val engine = FakeEngine()
+        val speech = FakeSpeech()
+        val speaker = FakeSpeaker()
+        var enabled = true
+        val c = controller(engine, speech, speaker = speaker, speakReplies = { enabled })
+
+        c.submitText("תוסיף חלב")
+        advanceUntilIdle()
+        assertEquals("typed: no voice", emptyList<String>(), speaker.said)
+
+        engine.next = Response.NeedsInput("מתי להזכיר?", "when", listOf("בעוד שעה"))
+        c.startListening()
+        advanceUntilIdle()
+        speech.say("תזכיר לי לקנות חלב")
+        advanceUntilIdle()
+        assertEquals(listOf("מתי להזכיר?"), speaker.said)
+
+        engine.next = Response.Done("כיוונתי תזכורת ב-08:00 🔔")
+        c.onChip(c.state.value.result!!.chips.first())
+        advanceUntilIdle()
+        assertEquals("a chip in a spoken conversation keeps the voice", "כיוונתי תזכורת ב08:00", speaker.said.last())
+
+        c.startTyping()
+        assertTrue("typing silences the answer", speaker.stops > 0)
+        c.submitTyped()
+        c.onTextChange("עוד משהו")
+        c.submitTyped()
+        advanceUntilIdle()
+        assertEquals(2, speaker.said.size)
+
+        enabled = false
+        c.startListening()
+        advanceUntilIdle()
+        speech.say("מה השעה")
+        advanceUntilIdle()
+        assertEquals("the setting turns it off", 2, speaker.said.size)
+
+        c.release()
+        assertTrue(speaker.released)
+    }
 
     @Test
     fun `a widget's suggested action runs by its id, and an id no longer suggested runs nothing`() = runTest {

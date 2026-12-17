@@ -28,6 +28,10 @@ data object CustomizeRoute
 @Serializable
 data object SettingsRoute
 
+/** The onboarding (docs/design/screens.md §11). */
+@Serializable
+data object OnboardingRoute
+
 /** The updates screen (docs/platform/updates.md). [install]: from "הקישו להתקנה", install the downloaded version. */
 @Serializable
 data class UpdatesRoute(val install: Boolean = false)

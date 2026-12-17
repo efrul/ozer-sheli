@@ -175,3 +175,198 @@
 {"id": "web-0004", "text": "אני רוצה לחפש באינטרנט איך מנקים מזגן", "tool": "web.search", "params": {"query": "איך מנקים מזגן"}, "tags": ["indirect", "infinitive"]}
 {"id": "web-0005", "text": "תעשה סרץ' על שירים של עומר אדמ", "tool": "web.search", "tags": ["masc", "slang", "english-mix", "typo"]}
 {"id": "time-0001", "text": "מה השעה עכשיו", "tool": "time.now", "tags": ["short"]}
+{"id": "conv-0001", "text": "כמה סנטימטר זה אינץ'", "tool": "convert.unit", "params": {"from": "in", "to": "cm"}, "tags": ["short"]}
+{"id": "conv-0002", "text": "תמיר לי 5 קילומטר למיילים", "tool": "convert.unit", "params": {"value": 5, "from": "km", "to": "mi"}, "tags": ["masc", "digits"]}
+{"id": "conv-0003", "text": "כמה מיליליטר זה שלוש כפות", "tool": "convert.unit", "params": {"value": 3, "from": "tbsp", "to": "ml"}, "tags": ["words-num"]}
+{"id": "conv-0004", "text": "שלושים וחמש מעלות צלזיוס זה כמה פרנהייט?", "tool": "convert.unit", "params": {"value": 35, "from": "c", "to": "f"}, "tags": ["words-num"]}
+{"id": "conv-0005", "text": "המירי 2.5 lbs לקילו", "tool": "convert.unit", "params": {"value": 2.5, "from": "lb", "to": "kg"}, "tags": ["fem", "digits", "english-mix"]}
+{"id": "conv-0006", "text": "כמה כוסות זה חצי ליטר", "tool": "convert.unit", "params": {"value": 0.5, "from": "l", "to": "cup"}, "tags": ["words-num"]}
+{"id": "conv-0007", "text": "אפשר להמיר 180 פרנהייט לצלזיוס?", "tool": "convert.unit", "params": {"value": 180, "from": "f", "to": "c"}, "tags": ["indirect", "infinitive", "digits"]}
+{"id": "call-0012", "text": "מי התקשר אליי?", "tool": "calls.log", "tags": ["indirect", "short"]}
+{"id": "call-0013", "text": "תפתח את היומן שיחות", "tool": "calls.log", "tags": ["masc"]}
+{"id": "call-0014", "text": "תראי לי שיחות שלא נענו", "tool": "calls.log", "tags": ["fem"]}
+{"id": "call-0015", "text": "שיחות אחרונות", "tool": "calls.log", "tags": ["short"]}
+{"id": "call-0016", "text": "היו לי שיחות שפספסתי?", "tool": "calls.log", "tags": ["indirect"]}
+{"id": "call-0017", "text": "תכניסו אותי להיסטוריית השיחות", "tool": "calls.log", "tags": ["plural", "slang"]}
+{"id": "call-0018", "text": "פספסתי מישהו? תבדוק לי ביומן שחות", "tool": "calls.log", "tags": ["masc", "filler", "typo"]}
+{"id": "dev-0033", "text": "תעביר לשקט", "tool": "ringer.set", "params": {"mode": "silent"}, "tags": ["masc", "short"]}
+{"id": "dev-0034", "text": "תשים את הטלפון על רטט", "tool": "ringer.set", "params": {"mode": "vibrate"}, "tags": ["masc"]}
+{"id": "dev-0035", "text": "תחזירי את הצלצול", "tool": "ringer.set", "params": {"mode": "normal"}, "tags": ["fem", "short"]}
+{"id": "dev-0036", "text": "טלפון על שקט בבקשה, אני בהצגה", "tool": "ringer.set", "params": {"mode": "silent"}, "tags": ["polite"]}
+{"id": "dev-0037", "text": "מצב רטט", "tool": "ringer.set", "params": {"mode": "vibrate"}, "tags": ["short"]}
+{"id": "dev-0038", "text": "אפשר להחזיר את הרינגטון?", "tool": "ringer.set", "params": {"mode": "normal"}, "tags": ["indirect", "infinitive", "english-mix"]}
+{"id": "dev-0039", "text": "תשתיקו את הצלצולים של הטלפון", "tool": "ringer.set", "params": {"mode": "silent"}, "tags": ["plural"]}
+{"id": "dev-0040", "text": "תעביר לויברציה", "tool": "ringer.set", "params": {"mode": "vibrate"}, "tags": ["masc", "slang"]}
+{"id": "dev-0041", "text": "תפעיל נא לא להפריע", "tool": "dnd.set", "params": {"state": "on"}, "tags": ["masc"]}
+{"id": "dev-0042", "text": "תכבי את הנא לא להפריע", "tool": "dnd.set", "params": {"state": "off"}, "tags": ["fem"]}
+{"id": "dev-0043", "text": "אני רוצה שהטלפון לא יפריע לי עכשיו, תפעיל מצב אל תפריע", "tool": "dnd.set", "params": {"state": "on"}, "tags": ["first-person", "masc"]}
+{"id": "dev-0044", "text": "דו נוט דיסטרב", "tool": "dnd.set", "tags": ["short", "english-mix", "asr"]}
+{"id": "dev-0045", "text": "תבטלו את מצב אל תפריע", "tool": "dnd.set", "params": {"state": "off"}, "tags": ["plural"]}
+{"id": "dev-0046", "text": "לשים את הטלפון במצב נא לא להפריע", "tool": "dnd.set", "params": {"state": "on"}, "tags": ["infinitive"]}
+{"id": "dev-0047", "text": "תוציא אותי מ-DND", "tool": "dnd.set", "params": {"state": "off"}, "tags": ["masc", "english-mix", "slang"]}
+{"id": "dev-0048", "text": "תעלה בהירות", "tool": "brightness.set", "params": {"direction": "up"}, "tags": ["masc", "short"]}
+{"id": "dev-0049", "text": "המסך חשוך מדי, תגבירי את התאורה", "tool": "brightness.set", "params": {"direction": "up"}, "tags": ["fem", "indirect"]}
+{"id": "dev-0050", "text": "בהירות 30 אחוז", "tool": "brightness.set", "params": {"level": 30}, "tags": ["short", "digits"]}
+{"id": "dev-0051", "text": "תוריד את הבהירוט של המסך", "tool": "brightness.set", "params": {"direction": "down"}, "tags": ["masc", "typo"]}
+{"id": "dev-0052", "text": "תשימו בהירות אוטומטית", "tool": "brightness.set", "params": {"direction": "auto"}, "tags": ["plural"]}
+{"id": "dev-0053", "text": "אפשר לשים את המסך על מקסימום בהירות?", "tool": "brightness.set", "params": {"level": 100}, "tags": ["indirect", "infinitive"]}
+{"id": "dev-0054", "text": "תכהה קצת את המסך", "tool": "brightness.set", "params": {"direction": "down"}, "tags": ["masc"]}
+{"id": "dev-0055", "text": "brightness על חמישים", "tool": "brightness.set", "params": {"level": 50}, "tags": ["short", "english-mix", "words-num"]}
+{"id": "dev-0056", "text": "תשתיקי את השיר", "tool": "volume.mute", "tags": ["fem", "short"]}
+{"id": "dev-0057", "text": "בלי סאונד", "tool": "volume.mute", "tags": ["short", "slang"]}
+{"id": "dev-0058", "text": "השתק", "tool": "volume.mute", "tags": ["masc", "short"]}
+{"id": "dev-0059", "text": "שקט! תשתיקו את המדיה", "tool": "volume.mute", "tags": ["plural"]}
+{"id": "dev-0060", "text": "אפשר להשתיק את הסרטון?", "tool": "volume.mute", "tags": ["indirect", "infinitive"]}
+{"id": "dev-0061", "text": "ווליום שלושים", "tool": "volume.set", "params": {"level": 30}, "tags": ["short", "words-num", "english-mix"]}
+{"id": "dev-0062", "text": "תכווני את העוצמה ל-60%", "tool": "volume.set", "params": {"level": 60}, "tags": ["fem", "digits"]}
+{"id": "dev-0063", "text": "תשים את הסאונד על חצי", "tool": "volume.set", "params": {"level": 50}, "tags": ["masc", "slang"]}
+{"id": "time-0002", "text": "כמה השעה?", "tool": "time.now", "tags": ["short", "slang"]}
+{"id": "time-0003", "text": "תגידי לי מה השעה", "tool": "time.now", "tags": ["fem"]}
+{"id": "time-0004", "text": "מה השעה בבקשה", "tool": "time.now", "tags": ["polite", "short"]}
+{"id": "time-0005", "text": "אפשר לדעת מה השעה?", "tool": "time.now", "tags": ["indirect", "infinitive"]}
+{"id": "time-0006", "text": "מהשעה", "tool": "time.now", "tags": ["short", "typo"]}
+{"id": "time-0007", "text": "איזה שעה עכשיו", "tool": "time.now", "tags": ["short", "slang"]}
+{"id": "time-0008", "text": "איזה יום היום?", "tool": "date.today", "tags": ["short"]}
+{"id": "time-0009", "text": "מה התאריך היום", "tool": "date.today", "tags": ["short"]}
+{"id": "time-0010", "text": "תגיד לי איזה תאריך יש היום", "tool": "date.today", "tags": ["masc"]}
+{"id": "time-0011", "text": "היום רביעי או חמישי?", "tool": "date.today", "tags": ["indirect"]}
+{"id": "time-0012", "text": "כמה בחודש היום?", "tool": "date.today", "tags": ["short", "slang"]}
+{"id": "time-0013", "text": "תזכירו לי מה התאריך היום", "tool": "date.today", "tags": ["plural"]}
+{"id": "heb-0022", "text": "מתי שבת נכנסת ויוצאת השבוע", "tool": "zmanim.shabbat", "tags": ["indirect"]}
+{"id": "heb-0023", "text": "זמני שבת", "tool": "zmanim.shabbat", "tags": ["short"]}
+{"id": "heb-0024", "text": "תגידי לי את זמני השבת הקרובה", "tool": "zmanim.shabbat", "tags": ["fem"]}
+{"id": "heb-0025", "text": "מה הזמנים של השבת הזאת, כניסה ויציאה", "tool": "zmanim.shabbat", "tags": ["indirect"]}
+{"id": "heb-0026", "text": "באיזה שעות שבת השבוע?", "tool": "zmanim.shabbat", "tags": ["short", "slang"]}
+{"id": "heb-0027", "text": "תבדקו זמני כניסת ויציאת שבת", "tool": "zmanim.shabbat", "tags": ["plural"]}
+{"id": "heb-0028", "text": "כמה זמן נשאר לפסח", "tool": "hebcal.next", "params": {"event": "pesach"}, "tags": ["indirect"]}
+{"id": "heb-0029", "text": "מתי חנוכה?", "tool": "hebcal.next", "params": {"event": "chanukah"}, "tags": ["short"]}
+{"id": "heb-0030", "text": "עוד כמה ימים שבת", "tool": "hebcal.next", "params": {"event": "shabbat"}, "tags": ["slang"]}
+{"id": "heb-0031", "text": "מתי ראש חודש הבא", "tool": "hebcal.next", "params": {"event": "rosh_chodesh"}, "tags": ["short"]}
+{"id": "heb-0032", "text": "מה החג הבא?", "tool": "hebcal.next", "params": {"event": "holiday"}, "tags": ["short"]}
+{"id": "heb-0033", "text": "תגיד לי כמה זמן עד יום העצמאות", "tool": "hebcal.next", "params": {"event": "yom_haatzmaut"}, "tags": ["masc"]}
+{"id": "heb-0034", "text": "מתיי פורים", "tool": "hebcal.next", "params": {"event": "purim"}, "tags": ["short", "typo"]}
+{"id": "heb-0035", "text": "אפשר לדעת מתי יוצא ל\"ג בעומר?", "tool": "hebcal.next", "params": {"event": "lag_baomer"}, "tags": ["indirect", "infinitive"]}
+{"id": "rem-0012", "text": "תזכיר לי כל יום ראשון בשמונה בבוקר לשים את הפח בחוץ", "tool": "reminders.repeat", "params": {"text": "לשים את הפח בחוץ", "at": "08:00"}, "tags": ["masc", "absolute-time", "words-num"], "now": "2026-12-16T18:00"}
+{"id": "rem-0013", "text": "תזכירי לי כל ערב בעשר לקחת כדור", "tool": "reminders.repeat", "params": {"text": "לקחת כדור", "at": "22:00"}, "tags": ["fem", "absolute-time", "words-num"], "now": "2026-12-16T18:00"}
+{"id": "rem-0014", "text": "כל יום בשבע וחצי בבוקר תזכיר לי לשתות מים", "tool": "reminders.repeat", "params": {"text": "לשתות מים", "at": "07:30"}, "tags": ["masc", "absolute-time", "words-num"], "now": "2026-12-16T18:00"}
+{"id": "rem-0015", "text": "אני צריך תזכורת קבועה בימי שני וחמישי ב-17:00 לאסוף את הילדים מהחוג", "tool": "reminders.repeat", "params": {"text": "לאסוף את הילדים מהחוג", "at": "17:00"}, "tags": ["indirect", "first-person", "absolute-time", "digits"], "now": "2026-12-16T18:00"}
+{"id": "rem-0016", "text": "תעשו לי רימיינדר שבועי ביום שישי בצהריים לקנות פרחים", "tool": "reminders.repeat", "params": {"text": "לקנות פרחים"}, "tags": ["plural", "slang", "english-mix"]}
+{"id": "rem-0017", "text": "בימי חול בשש וחצי להזכיר לי להעיר את נועם", "tool": "reminders.repeat", "params": {"text": "להעיר את נועם", "at": "06:30"}, "tags": ["infinitive", "absolute-time", "words-num"], "now": "2026-12-16T18:00"}
+{"id": "rem-0018", "text": "תזכיר לי כל שבוע ביום שלישי ב-9 להגיש דוח שעות", "tool": "reminders.repeat", "params": {"text": "להגיש דוח שעות", "at": "09:00"}, "tags": ["masc", "absolute-time", "digits"], "now": "2026-12-16T18:00"}
+{"id": "rem-0019", "text": "תזכיר לי כל חודש ב-10 לשלם ועד בית", "tool": "reminders.monthly", "params": {"text": "לשלם ועד בית", "day": 10}, "tags": ["masc", "digits"]}
+{"id": "rem-0020", "text": "בכל ראשון לחודש בתשע בבוקר תזכירי לי לשלם שכר דירה", "tool": "reminders.monthly", "params": {"text": "לשלם שכר דירה", "day": 1, "at": "09:00"}, "tags": ["fem", "absolute-time", "words-num"], "now": "2026-12-16T18:00"}
+{"id": "rem-0021", "text": "תזכורת חודשית ב-15 לחודש בשמונה בערב: לבדוק את חשבון הבנק", "tool": "reminders.monthly", "params": {"text": "לבדוק את חשבון הבנק", "day": 15, "at": "20:00"}, "tags": ["short", "digits", "words-num", "absolute-time"], "now": "2026-12-16T18:00"}
+{"id": "rem-0022", "text": "אני רוצה שתזכיר לי בעשרים לכל חודש להעביר כסף לחיסכון", "tool": "reminders.monthly", "params": {"text": "להעביר כסף לחיסכון", "day": 20}, "tags": ["indirect", "first-person", "words-num"]}
+{"id": "rem-0023", "text": "כל חודש בחמישה לחודש תזכירו לי לשלוח חשבונית לרואה החשבון", "tool": "reminders.monthly", "params": {"text": "לשלוח חשבונית לרואה החשבון", "day": 5}, "tags": ["plural", "words-num"]}
+{"id": "rem-0024", "text": "תזקיר לי בכל אחד לחודש לטעון את הרב קו", "tool": "reminders.monthly", "params": {"text": "לטעון את הרב קו", "day": 1}, "tags": ["masc", "asr", "words-num"]}
+{"id": "rem-0025", "text": "תבטל את התזכורת על הכביסה", "tool": "reminders.cancel", "params": {"text": "הכביסה"}, "tags": ["masc"]}
+{"id": "rem-0026", "text": "תמחקי את התזכורת של הרופא", "tool": "reminders.cancel", "params": {"text": "הרופא"}, "tags": ["fem"]}
+{"id": "rem-0027", "text": "לא צריך יותר את התזכורת לסגור את הגז", "tool": "reminders.cancel", "params": {"text": "לסגור את הגז"}, "tags": ["indirect"]}
+{"id": "rem-0028", "text": "בטל תזכורת", "tool": "reminders.cancel", "tags": ["masc", "short"]}
+{"id": "rem-0029", "text": "תורידו את התזכורת הקרובה", "tool": "reminders.cancel", "tags": ["plural"]}
+{"id": "rem-0030", "text": "עזוב, אל תזכיר לי להתקשר לבנק", "tool": "reminders.cancel", "params": {"text": "להתקשר לבנק"}, "tags": ["masc", "slang", "filler"]}
+{"id": "alm-0012", "text": "תכבה את השעון המעורר", "tool": "alarm.dismiss", "tags": ["masc"]}
+{"id": "alm-0013", "text": "די, תשתיקי את המעורר", "tool": "alarm.dismiss", "tags": ["fem", "filler"]}
+{"id": "alm-0014", "text": "תבטל את השעון של מחר בבוקר", "tool": "alarm.dismiss", "tags": ["masc", "relative-time"]}
+{"id": "alm-0015", "text": "אני כבר ער, תבטל את האלרם", "tool": "alarm.dismiss", "tags": ["masc", "first-person", "english-mix"]}
+{"id": "alm-0016", "text": "סטופ אלארם", "tool": "alarm.dismiss", "tags": ["short", "english-mix", "slang"]}
+{"id": "alm-0017", "text": "תבטלו את המעורר הקרוב", "tool": "alarm.dismiss", "tags": ["plural"]}
+{"id": "alm-0018", "text": "לא צריך להעיר אותי מחר", "tool": "alarm.dismiss", "tags": ["indirect", "relative-time"]}
+{"id": "alm-0019", "text": "תבטל את השעון של שש וחצי", "tool": "alarm.dismiss_at", "params": {"time": "06:30"}, "tags": ["masc", "absolute-time", "words-num"], "now": "2026-12-16T18:00"}
+{"id": "alm-0020", "text": "תמחקי את המעורר של 7:15", "tool": "alarm.dismiss_at", "params": {"time": "07:15"}, "tags": ["fem", "absolute-time", "digits"], "now": "2026-12-16T18:00"}
+{"id": "alm-0021", "text": "לבטל את האלרם של חמש בבוקר", "tool": "alarm.dismiss_at", "params": {"time": "05:00"}, "tags": ["infinitive", "english-mix", "absolute-time", "words-num"], "now": "2026-12-16T18:00"}
+{"id": "alm-0022", "text": "אין צורך בשעון של שמונה בבוקר, תוריד אותו", "tool": "alarm.dismiss_at", "params": {"time": "08:00"}, "tags": ["masc", "indirect", "absolute-time", "words-num"], "now": "2026-12-16T18:00"}
+{"id": "alm-0023", "text": "תבטלו את המעורר ל-6:00", "tool": "alarm.dismiss_at", "params": {"time": "06:00"}, "tags": ["plural", "absolute-time", "digits"], "now": "2026-12-16T18:00"}
+{"id": "alm-0024", "text": "תכבה את השעון של רבע לשבע", "tool": "alarm.dismiss_at", "params": {"time": "06:45"}, "tags": ["masc", "absolute-time", "words-num"], "now": "2026-12-16T18:00"}
+{"id": "tmr-0007", "text": "תעצור את הטיימר", "tool": "timer.dismiss", "tags": ["masc", "short"]}
+{"id": "tmr-0008", "text": "די עם הצלצול של הטיימר", "tool": "timer.dismiss", "tags": ["slang", "filler"]}
+{"id": "tmr-0009", "text": "תשתיקי את הטיימר", "tool": "timer.dismiss", "tags": ["fem", "short"]}
+{"id": "tmr-0010", "text": "הטיימר מצלצל, תכבה אותו", "tool": "timer.dismiss", "tags": ["masc"]}
+{"id": "tmr-0011", "text": "סטופ טיימר", "tool": "timer.dismiss", "tags": ["short", "english-mix"]}
+{"id": "tmr-0012", "text": "תפסיקו את הטיימר", "tool": "timer.dismiss", "tags": ["plural", "short"]}
+{"id": "tmr-0013", "text": "כמה זמן נשאר בטיימר?", "tool": "timers.show", "tags": ["indirect"]}
+{"id": "tmr-0014", "text": "תראה לי את הטיימרים", "tool": "timers.show", "tags": ["masc"]}
+{"id": "tmr-0015", "text": "תפתחי את מסך הטיימר", "tool": "timers.show", "tags": ["fem"]}
+{"id": "tmr-0016", "text": "עוד כמה דקות נשארו לטיימר של הפסטה", "tool": "timers.show", "tags": ["indirect", "slang"]}
+{"id": "tmr-0017", "text": "טיימרים", "tool": "timers.show", "tags": ["short"]}
+{"id": "tmr-0018", "text": "אפשר לראות את הטיימר שרץ?", "tool": "timers.show", "tags": ["indirect", "infinitive"]}
+{"id": "app-0007", "text": "תפתח כרום", "tool": "apps.open", "params": {"app": "כרום"}, "tags": ["masc", "short"]}
+{"id": "app-0008", "text": "אפשר את היוטיוב בבקשה", "tool": "apps.open", "tags": ["indirect", "polite"]}
+{"id": "app-0009", "text": "open waze", "tool": "apps.open", "params": {"app": "waze"}, "tags": ["short", "english-mix"]}
+{"id": "app-0010", "text": "תכנסי לי לגלריה", "tool": "apps.open", "params": {"app": "גלריה"}, "tags": ["fem", "slang"]}
+{"id": "ast-0011", "text": "מה הפקודות שאפשר להגיד לך", "tool": "assistant.help", "tags": ["indirect"]}
+{"id": "ast-0012", "text": "help", "tool": "assistant.help", "tags": ["short", "english-mix"]}
+{"id": "ast-0013", "text": "תסביר לי מה אתה יכול לעשות", "tool": "assistant.help", "tags": ["masc"]}
+{"id": "ast-0014", "text": "רגע רגע, תחזיר את זה אחורה", "tool": "assistant.undo", "tags": ["masc", "filler", "slang"]}
+{"id": "ast-0015", "text": "לא, טעות, תבטלו", "tool": "assistant.undo", "tags": ["plural", "short"]}
+{"id": "calc-0012", "text": "כמה זה 37 ועוד 48", "tool": "calc.evaluate", "params": {"expression": "37 ועוד 48"}, "tags": ["digits"]}
+{"id": "calc-0013", "text": "תחשבי שבע מאות חלקי שלוש", "tool": "calc.evaluate", "params": {"expression": "שבע מאות חלקי שלוש"}, "tags": ["fem", "words-num"]}
+{"id": "calc-0014", "text": "כמה יוצא 12 כפול 12 פחות 4", "tool": "calc.evaluate", "params": {"expression": "12 כפול 12 פחות 4"}, "tags": ["digits"]}
+{"id": "calc-0015", "text": "מה זה 2 בחזקת 10", "tool": "calc.evaluate", "params": {"expression": "2 בחזקת 10"}, "tags": ["short", "digits"]}
+{"id": "calc-0016", "text": "כמה זה שלושים אחוז מ-250", "tool": "calc.percent", "params": {"percent": 30, "of": 250}, "tags": ["words-num", "digits"]}
+{"id": "calc-0017", "text": "תחשבו 8 אחוז מ-1200", "tool": "calc.percent", "params": {"percent": 8, "of": 1200}, "tags": ["plural", "digits"]}
+{"id": "call-0019", "text": "תתקשרי לאשתי", "tool": "phone.call", "params": {"contact": "אשתי"}, "tags": ["fem", "short"]}
+{"id": "call-0020", "text": "אפשר להתקשר לרופא המשפחה?", "tool": "phone.call", "params": {"contact": "רופא המשפחה"}, "tags": ["indirect", "infinitive"]}
+{"id": "call-0021", "text": "call לאבי", "tool": "phone.call", "params": {"contact": "אבי"}, "tags": ["short", "english-mix"]}
+{"id": "call-0022", "text": "תחייג לי 050-765-4321", "tool": "phone.dial_number", "params": {"number": "0507654321"}, "tags": ["masc", "digits"]}
+{"id": "call-0023", "text": "תתקשרי למספר אפס שלוש שש אחד שתיים שלוש ארבע חמש שש", "tool": "phone.dial_number", "params": {"number": "036123456"}, "tags": ["fem", "words-num"]}
+{"id": "dev-0064", "text": "flashlight", "tool": "torch.set", "tags": ["short", "english-mix"]}
+{"id": "dev-0065", "text": "פנס כבה", "tool": "torch.set", "params": {"state": "off"}, "tags": ["short"]}
+{"id": "dev-0066", "text": "תדליק את הפנס של הטלפון בבקשה", "tool": "torch.set", "params": {"state": "on"}, "tags": ["masc", "polite"]}
+{"id": "dev-0067", "text": "יותר בשקט", "tool": "volume.adjust", "params": {"direction": "down"}, "tags": ["short", "slang"]}
+{"id": "dev-0068", "text": "תעלו את העוצמה", "tool": "volume.adjust", "params": {"direction": "up"}, "tags": ["plural"]}
+{"id": "dev-0069", "text": "כמה סוללה נשארה", "tool": "battery.status", "tags": ["indirect", "short"]}
+{"id": "dev-0070", "text": "הטלפון נטען?", "tool": "battery.status", "tags": ["short"]}
+{"id": "dev-0071", "text": "באטרי כמה?", "tool": "battery.status", "tags": ["short", "english-mix", "slang"]}
+{"id": "dev-0072", "text": "תפתח את ההגדרות של האפליקציות", "tool": "settings.open", "params": {"setting": "apps"}, "tags": ["masc"]}
+{"id": "dev-0073", "text": "תדליקי בלוטות'", "tool": "settings.open", "params": {"setting": "bluetooth"}, "tags": ["fem", "short"]}
+{"id": "dev-0074", "text": "הגדרות תצוגה", "tool": "settings.open", "params": {"setting": "display"}, "tags": ["short"]}
+{"id": "dev-0075", "text": "פאוז", "tool": "media.control", "params": {"command": "pause"}, "tags": ["short", "english-mix"]}
+{"id": "dev-0076", "text": "תחזור שיר אחורה", "tool": "media.control", "params": {"command": "previous"}, "tags": ["masc", "slang"]}
+{"id": "dev-0077", "text": "תנגני את המוזיקה", "tool": "media.control", "params": {"command": "play"}, "tags": ["fem"]}
+{"id": "heb-0036", "text": "איזה תאריך עברי יש היום?", "tool": "hebcal.today", "tags": ["short"]}
+{"id": "heb-0037", "text": "תגידו, מה התאריך היום לפי הלוח העברי", "tool": "hebcal.today", "tags": ["plural", "filler"]}
+{"id": "heb-0038", "text": "איזו פרשה קוראים השבת", "tool": "hebcal.parsha", "tags": ["short"]}
+{"id": "heb-0039", "text": "מה הפרשה של השבוע הזה, תזכיר לי", "tool": "hebcal.parsha", "tags": ["masc"]}
+{"id": "heb-0040", "text": "מה התאריך העברי ב-10 בינואר", "tool": "hebcal.convert", "params": {"date": "2027-01-10"}, "tags": ["digits"], "now": "2026-12-16T18:00"}
+{"id": "heb-0041", "text": "תמירי לי את 7.10.2023 לעברי", "tool": "hebcal.convert", "params": {"date": "2023-10-07"}, "tags": ["fem", "digits"], "now": "2026-12-16T18:00"}
+{"id": "heb-0042", "text": "מתי הדלקת נרות ביום שישי", "tool": "zmanim.get", "params": {"which": "candle_lighting", "date": "2026-12-18"}, "tags": ["short", "absolute-time"], "now": "2026-12-16T18:00"}
+{"id": "heb-0043", "text": "מתי השמש שוקעת היום", "tool": "zmanim.get", "params": {"which": "sunset"}, "tags": ["indirect"]}
+{"id": "heb-0044", "text": "שעת זריחה", "tool": "zmanim.get", "params": {"which": "sunrise"}, "tags": ["short"]}
+{"id": "lst-0017", "text": "תכניס לרשימה מלפפונים ועגבניות", "tool": "lists.add", "tags": ["masc"]}
+{"id": "lst-0018", "text": "צריך לקנות שמן זית", "tool": "lists.add", "params": {"item": "שמן זית"}, "tags": ["indirect"]}
+{"id": "lst-0019", "text": "add חומוס לקניות", "tool": "lists.add", "params": {"item": "חומוס", "list": "קניות"}, "tags": ["short", "english-mix"]}
+{"id": "lst-0020", "text": "את הלחם כבר קניתי, תמחק", "tool": "lists.remove", "tags": ["masc", "indirect"]}
+{"id": "lst-0021", "text": "תמחקי חלב מהרשימה", "tool": "lists.remove", "params": {"item": "חלב"}, "tags": ["fem"]}
+{"id": "lst-0022", "text": "מה יש לי ברשימת המטלות?", "tool": "lists.show", "params": {"list": "מטלות"}, "tags": ["indirect"]}
+{"id": "lst-0023", "text": "תקריאו את רשימת הקניות", "tool": "lists.show", "params": {"list": "קניות"}, "tags": ["plural"]}
+{"id": "msg-0012", "text": "תשלח הודעה לרונית בסמס: הגעתי", "tool": "sms.compose", "params": {"contact": "רונית", "text": "הגעתי"}, "tags": ["masc", "english-mix"]}
+{"id": "msg-0013", "text": "תכתבי במסרון לאבא שאני בסדר", "tool": "sms.compose", "params": {"contact": "אבא", "text": "אני בסדר"}, "tags": ["fem"]}
+{"id": "msg-0014", "text": "תווטסאפי לדנה שאני למטה", "tool": "whatsapp.send", "params": {"contact": "דנה", "text": "אני למטה"}, "tags": ["fem", "slang", "english-mix"]}
+{"id": "msg-0015", "text": "שלחו לגיא בוואטסאפ: נתראה בערב", "tool": "whatsapp.send", "params": {"contact": "גיא", "text": "נתראה בערב"}, "tags": ["plural", "english-mix"]}
+{"id": "nav-0016", "text": "תנווט לבית חולים איכילוב", "tool": "navigate.to", "params": {"destination": "בית חולים איכילוב"}, "tags": ["masc"]}
+{"id": "nav-0017", "text": "סעי לי לדיזנגוף סנטר", "tool": "navigate.to", "params": {"destination": "דיזנגוף סנטר"}, "tags": ["fem", "slang"]}
+{"id": "nav-0018", "text": "אני צריך להגיע לשדה התעופה", "tool": "navigate.to", "params": {"destination": "שדה התעופה"}, "tags": ["indirect", "first-person"]}
+{"id": "nav-0019", "text": "נווט לאלנבי 40 תל אביב", "tool": "navigate.to", "params": {"destination": "אלנבי 40 תל אביב"}, "tags": ["masc", "digits"]}
+{"id": "nav-0020", "text": "קח אותי הבייתה", "tool": "navigate.home", "params": {"place": "home"}, "tags": ["masc", "typo"]}
+{"id": "nav-0021", "text": "ניווט לעבודה", "tool": "navigate.home", "params": {"place": "work"}, "tags": ["short"]}
+{"id": "nav-0022", "text": "תפתחו מפות של גוגל לכנרת", "tool": "navigate.maps", "params": {"destination": "כנרת"}, "tags": ["plural"]}
+{"id": "nav-0023", "text": "נווט עם גוגל מאפס לים המלח", "tool": "navigate.maps", "params": {"destination": "ים המלח"}, "tags": ["masc", "english-mix"]}
+{"id": "not-0011", "text": "תרשמי שהסיסמה של הוויפי היא shaked2024", "tool": "notes.create", "params": {"text": "הסיסמה של הוויפי היא shaked2024"}, "tags": ["fem", "english-mix", "digits"]}
+{"id": "not-0012", "text": "תכתוב פתק: מידה של נעליים לנועם 32", "tool": "notes.create", "params": {"text": "מידה של נעליים לנועם 32"}, "tags": ["masc", "digits"]}
+{"id": "not-0013", "text": "יש לי פתק על הסיסמה של הוויפי?", "tool": "notes.search", "params": {"query": "הסיסמה של הוויפי"}, "tags": ["indirect"]}
+{"id": "not-0014", "text": "תחפשי בפתקים שלי ביטוח", "tool": "notes.search", "params": {"query": "ביטוח"}, "tags": ["fem"]}
+{"id": "rem-0031", "text": "תזכיר לי בעוד שעה לכבות את הדוד", "tool": "reminders.create", "params": {"text": "לכבות את הדוד", "when": "2026-12-16T19:00"}, "tags": ["masc", "relative-time", "words-num"], "now": "2026-12-16T18:00"}
+{"id": "rem-0032", "text": "ביום ראשון ב-9 תזכירי לי לקבוע תור לרופא", "tool": "reminders.create", "params": {"text": "לקבוע תור לרופא", "when": "2026-12-20T09:00"}, "tags": ["fem", "absolute-time", "digits"], "now": "2026-12-16T18:00"}
+{"id": "rem-0033", "text": "תזכורת להערב בשמונה: להתקשר לסבתא", "tool": "reminders.create", "params": {"text": "להתקשר לסבתא", "when": "2026-12-16T20:00"}, "tags": ["short", "absolute-time", "words-num"], "now": "2026-12-16T18:00"}
+{"id": "rem-0034", "text": "remind me בעוד חמש דקות לבדוק את האורז", "tool": "reminders.create", "params": {"text": "לבדוק את האורז", "when": "2026-12-16T18:05"}, "tags": ["english-mix", "relative-time", "words-num"], "now": "2026-12-16T18:00"}
+{"id": "rem-0035", "text": "איזה תזכורות יש לי מחר", "tool": "reminders.list", "tags": ["indirect", "relative-time"]}
+{"id": "rem-0036", "text": "תקריאי לי את התזכורות", "tool": "reminders.list", "tags": ["fem"]}
+{"id": "alm-0025", "text": "תעיר אותי בעוד שעתיים", "tool": "alarm.set", "params": {"time": "20:00"}, "tags": ["masc", "relative-time", "words-num"], "now": "2026-12-16T18:00"}
+{"id": "alm-0026", "text": "תכוונו לי שעון ל-6:10", "tool": "alarm.set", "params": {"time": "06:10"}, "tags": ["plural", "absolute-time", "digits"], "now": "2026-12-16T18:00"}
+{"id": "alm-0027", "text": "יש לי שעון מכוון למחר?", "tool": "alarms.show", "tags": ["indirect", "relative-time"]}
+{"id": "alm-0028", "text": "תראי לי את רשימת השעונים", "tool": "alarms.show", "tags": ["fem"]}
+{"id": "tmr-0019", "text": "טיימר ל-45 שניות", "tool": "timer.set", "params": {"duration": 45}, "tags": ["short", "digits"]}
+{"id": "tmr-0020", "text": "תשימי טיימר עשר דקות לפסטה", "tool": "timer.set", "params": {"duration": 600, "label": "פסטה"}, "tags": ["fem", "words-num"]}
+{"id": "web-0006", "text": "תחפש לי באינטרנט שעות פתיחה של רמי לוי", "tool": "web.search", "params": {"query": "שעות פתיחה של רמי לוי"}, "tags": ["masc"]}
+{"id": "web-0007", "text": "google מתכון לחלה", "tool": "web.search", "params": {"query": "מתכון לחלה"}, "tags": ["short", "english-mix"]}

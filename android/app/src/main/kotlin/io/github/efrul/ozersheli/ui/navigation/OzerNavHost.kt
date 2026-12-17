@@ -59,6 +59,10 @@ import io.github.efrul.ozersheli.ui.notes.NoteEditorScreen
 import io.github.efrul.ozersheli.ui.notes.NoteEditorViewModel
 import io.github.efrul.ozersheli.ui.notes.NotesScreen
 import io.github.efrul.ozersheli.ui.notes.NotesViewModel
+import io.github.efrul.ozersheli.ui.onboarding.OnboardingActions
+import io.github.efrul.ozersheli.ui.onboarding.OnboardingGrants
+import io.github.efrul.ozersheli.ui.onboarding.OnboardingScreen
+import io.github.efrul.ozersheli.ui.onboarding.OnboardingStep
 import io.github.efrul.ozersheli.ui.reminders.ReminderDraft
 import io.github.efrul.ozersheli.ui.reminders.ReminderEditorDialog
 import io.github.efrul.ozersheli.ui.reminders.RemindersScreen
@@ -151,6 +155,7 @@ fun OzerNavHost(
             )
         }
         composable<CustomizeRoute> { CustomizeDestination(graph, nav) }
+        composable<OnboardingRoute> { OnboardingDestination(graph, nav) }
         composable<SettingsRoute> { SettingsDestination(graph, nav, pendingImport, onImportHandled) }
         composable<UpdatesRoute> { entry -> UpdatesDestination(graph, entry.toRoute<UpdatesRoute>().install, nav) }
     }
@@ -207,6 +212,8 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
             onSettings = { nav.navigate(SettingsRoute) },
             onCustomize = { nav.navigate(CustomizeRoute) },
             onSetDefaultAssistant = { SystemSettings.openDefaultAssistant(context) },
+            onWelcome = { nav.navigate(OnboardingRoute) },
+            onWelcomeLater = vm::dismissWelcome,
             onSuggestion = { suggestion ->
                 // On the dashboard a full editor is one tap away, so actions that have a screen open it.
                 when (suggestion.action.screen) {
@@ -367,6 +374,54 @@ private fun CustomizeDestination(graph: AppGraph, nav: NavController) {
 }
 
 @Composable
+private fun OnboardingDestination(graph: AppGraph, nav: NavController) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val customize = viewModel { CustomizeViewModel(graph.settings) }
+    val appearance by graph.settings.appearance.collectAsStateWithLifecycle(AppearanceSettings())
+    val dark = when (appearance.darkMode) {
+        DarkMode.SYSTEM -> isSystemInDarkTheme()
+        DarkMode.LIGHT -> false
+        DarkMode.DARK -> true
+    }
+    var step by rememberSaveable { mutableStateOf(OnboardingStep.WELCOME) }
+    var grants by remember { mutableStateOf(OnboardingGrants.read(graph)) }
+    val refresh = { grants = OnboardingGrants.read(graph) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh() }
+    LifecycleResumeEffect(Unit) {
+        refresh()
+        onPauseOrDispose { }
+    }
+    fun finish() {
+        scope.launch {
+            graph.settings.setOnboardingDone(true)
+            if (!nav.popBackStack()) nav.navigate(HomeRoute)
+        }
+    }
+    BackHandler { step.previous()?.let { step = it } ?: finish() }
+    OnboardingScreen(
+        step = step,
+        state = grants.toUiState(StylePresets.byName(appearance.presetId).id, dark),
+        actions = OnboardingActions(
+            onSetDefaultAssistant = { SystemSettings.openDefaultAssistant(context) },
+            onGrantMic = { permission.launch(Manifest.permission.RECORD_AUDIO) },
+            onGrantNotifications = {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    SystemSettings.openAppNotifications(context)
+                }
+            },
+            onGrantContacts = { permission.launch(Manifest.permission.READ_CONTACTS) },
+            onBattery = { SystemSettings.openBatteryOptimization(context) },
+            onPreset = customize::setPreset,
+            onStep = { step = it },
+            onFinish = ::finish,
+        ),
+    )
+}
+
+@Composable
 private fun SettingsDestination(graph: AppGraph, nav: NavController, pendingImport: Uri?, onImportHandled: () -> Unit) {
     val context = LocalContext.current
     val vm = viewModel { SettingsViewModel(graph) }
@@ -391,6 +446,8 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, pendingImpo
             onSetDefaultAssistant = { SystemSettings.openDefaultAssistant(context) },
             onEngine = vm::setEngine,
             onAutoListen = vm::setAutoListen,
+            onSpeakReplies = vm::setSpeakReplies,
+            onOnboarding = { nav.navigate(OnboardingRoute) },
             onGrantMic = { micPermission.launch(Manifest.permission.RECORD_AUDIO) },
             onHistory = vm::setHistory,
             onClearHistory = vm::clearHistory,

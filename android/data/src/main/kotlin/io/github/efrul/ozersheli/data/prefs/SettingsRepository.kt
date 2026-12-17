@@ -56,6 +56,8 @@ data class AssistantSettings(
     val speechEngine: String? = null,
     /** Start listening when the assistant opens by voice gesture. */
     val autoListen: Boolean = true,
+    /** Read the answer aloud when the request was spoken (docs/platform/speech.md §8). */
+    val speakReplies: Boolean = true,
     val historyEnabled: Boolean = true,
 )
 
@@ -70,12 +72,14 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val speechEngine = stringPreferencesKey("speech.engine")
         val autoListen = booleanPreferencesKey("assistant.auto_listen")
         val history = booleanPreferencesKey("assistant.history")
+        val speakReplies = booleanPreferencesKey("assistant.speak_replies")
         val updateChannel = stringPreferencesKey("updates.channel")
         val updateMode = stringPreferencesKey("updates.mode")
         val updateWifiOnly = booleanPreferencesKey("updates.wifi_only")
         val updateSource = stringPreferencesKey("updates.source")
         val pinnedSuggestions = stringPreferencesKey("suggestions.pinned")
         val zmanimCity = stringPreferencesKey("zmanim.city")
+        val onboardingDone = booleanPreferencesKey("onboarding.done")
     }
 
     val appearance: Flow<AppearanceSettings> = store.data.map { p ->
@@ -91,6 +95,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         AssistantSettings(
             speechEngine = p[Keys.speechEngine],
             autoListen = p[Keys.autoListen] ?: true,
+            speakReplies = p[Keys.speakReplies] ?: true,
             historyEnabled = p[Keys.history] ?: true,
         )
     }.distinctUntilChanged()
@@ -121,6 +126,11 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
      */
     val zmanimCity: Flow<String?> = store.data.map { p -> p[Keys.zmanimCity] }.distinctUntilChanged()
 
+    /** Whether the user finished or dismissed the onboarding (docs/design/screens.md §11). */
+    val onboardingDone: Flow<Boolean> = store.data.map { p -> p[Keys.onboardingDone] ?: false }.distinctUntilChanged()
+
+    suspend fun setOnboardingDone(done: Boolean) = store.edit { it[Keys.onboardingDone] = done }
+
     /** Choosing a preset resets the shape override, so the preset shows as designed. */
     suspend fun setPreset(presetId: String) = store.edit {
         it[Keys.preset] = presetId
@@ -142,6 +152,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     }
 
     suspend fun setAutoListen(enabled: Boolean) = store.edit { it[Keys.autoListen] = enabled }
+
+    suspend fun setSpeakReplies(enabled: Boolean) = store.edit { it[Keys.speakReplies] = enabled }
 
     suspend fun setHistoryEnabled(enabled: Boolean) = store.edit { it[Keys.history] = enabled }
 

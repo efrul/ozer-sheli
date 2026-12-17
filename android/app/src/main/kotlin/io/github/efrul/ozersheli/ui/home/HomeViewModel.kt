@@ -60,8 +60,10 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         )
     }
 
-    val state: StateFlow<HomeUiState> = combine(dashboard, suggested) { home, ranked ->
-        home.copy(suggested = ranked.take(HomeUiState.SUGGESTED_LIMIT))
+    private val onboardingDone = graph.settings.onboardingDone
+
+    val state: StateFlow<HomeUiState> = combine(dashboard, suggested, onboardingDone) { home, ranked, done ->
+        home.copy(suggested = ranked.take(HomeUiState.SUGGESTED_LIMIT), showWelcome = !done)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     /** Battery, storage, next alarm and the assistant role change outside the app: read them on resume. */
@@ -76,6 +78,11 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
             isDefaultAssistant = graph.capabilities.isDefaultAssistant(),
         )
         refreshes.tryEmit(Unit)
+    }
+
+    /** "אחר כך" on the welcome card: the onboarding stays a tap away in settings. */
+    fun dismissWelcome() {
+        viewModelScope.launch { graph.settings.setOnboardingDone(true) }
     }
 
     /** Pins a suggested action to the front, or unpins it ("למה זה מוצע?" → הצמדה). */

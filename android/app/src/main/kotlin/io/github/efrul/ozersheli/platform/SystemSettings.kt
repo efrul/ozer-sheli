@@ -26,6 +26,13 @@ object SystemSettings {
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
     )
 
+    /** The list of apps and their battery optimization, where the user can exempt this app (reminders on time). */
+    fun openBatteryOptimization(context: Context): Boolean = open(
+        context,
+        Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+    )
+
     private fun open(context: Context, vararg intents: Intent): Boolean {
         for (intent in intents) {
             if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
