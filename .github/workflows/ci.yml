@@ -157,10 +157,12 @@ jobs:
         with:
           android: true
 
+      # assembleRelease runs R8 (android/app/proguard-rules.pro), so a shrinking problem shows up here, not at release.
       - name: Build, unit tests and screenshot tests
         run: >-
           ./gradlew --continue
           :android:app:assembleDebug :android:app:testDebugUnitTest :android:app:verifyRoborazziDebug
+          :android:app:assembleRelease
 
       - name: Collect the APK
         run: |

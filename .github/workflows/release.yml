@@ -2,7 +2,7 @@
 #
 #   version   checks the tag against VERSION and that it is on main (or release/*); versionCode via version.py
 #   ci        ci.yml on the tag
-#   apk-test  apk-test.yml on the tag: the debug APK on an emulator. It blocks a final release; a pre-release is
+#   apk-test  apk-test.yml on the tag: the release APK (R8) on an emulator. It blocks a final release; a pre-release is
 #             published when it fails, with a warning in its notes (docs/dev/release.md §3)
 #   build     signed APK, packs, catalog.json, update.json, CLI and ozer-pack-author zips, notes, SHA256SUMS
 #   publish   the GitHub Release (pre-release for -alpha/-beta/-rc tags, else latest); every release newer than what
