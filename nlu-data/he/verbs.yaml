@@ -324,3 +324,5 @@ verbs:
     fut: [תתזמן, תתזמני, תתזמנו]
     imp: [תזמן, תזמני, תזמנו]
     inf: [לתזמן]
+  sing:                                  # no tool sings; known so that "תשירי" is not read as "תשימי" (put on).
+    fut: [תשיר, תשירי, תשירו]            # No infinitive: "לשיר" is also "ל" + "שיר" ("תעבירו לשיר הבא").
