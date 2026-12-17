@@ -889,9 +889,11 @@ internal class Summaries(private val registry: SkillRegistry) {
     fun card(toolId: String, body: String?): ResultCard = ResultCard(toolName(toolId), body, toolId, icon(toolId))
 
     fun resultCard(plan: Plan, report: RunReport, say: String): ResultCard {
-        val last = report.steps.lastOrNull { it.status == StepStatus.OK }
-        val detail = last?.data?.let { data -> DETAIL_KEYS.firstNotNullOfOrNull { data[it]?.toString() } }
         val toolId = plan.steps.last().call
+        // A tool that runs steps says what they found together; its last step alone ("הסוללה ב-80%") is not a detail.
+        val composed = registry.tool(toolId)?.tool?.run?.steps != null
+        val last = report.steps.lastOrNull { it.status == StepStatus.OK }.takeUnless { composed }
+        val detail = last?.data?.let { data -> DETAIL_KEYS.firstNotNullOfOrNull { data[it]?.toString() } }
         val actions = if (report.undoable) listOf("ביטול") else emptyList()
         return ResultCard(toolName(toolId), detail?.takeIf { it != say } ?: say, toolId, icon(toolId), actions)
     }

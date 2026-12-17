@@ -194,6 +194,14 @@ object EngineFixtures {
             run: { builtin: assistant.undo }
             confirm: never
             say: { he: "ביטלתי.", he.fail: "אין פעולה שאפשר לבטל." }
+          - id: assistant.morning
+            kind: query
+            name: { he: "בוקר טוב" }
+            run:
+              steps:
+                - call: battery.status
+                  as: b
+            say: { he: "בוקר טוב! הסוללה ב-{b.percent}%." }
           - id: assistant.repeat
             kind: query
             name: { he: "חזרה על התשובה" }
@@ -223,6 +231,7 @@ object EngineFixtures {
     val specs: Map<String, BuiltinSpec> = listOf(
         BuiltinSpec("contacts.find", params = mapOf("query" to ParamSpec(ParamType.TEXT, required = true))),
         BuiltinSpec("phone.dial", params = mapOf("number" to ParamSpec(ParamType.PHONE, required = true))),
+        BuiltinSpec("battery.status", params = emptyMap()),
     ).associateBy { it.id }
 
     fun registry(): SkillRegistry = SkillRegistry.build(listOf(InstalledPack(pack)), builtins = specs)

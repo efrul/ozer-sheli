@@ -287,6 +287,24 @@ class EngineTest {
     }
 
     @Test
+    fun `a tool that runs steps shows its own answer on the card`() = runTest {
+        // Found on the emulator: "בוקר טוב" showed "הסוללה ב-100%, בטעינה" under the whole summary.
+        val battery = FakeBuiltin("battery.status") {
+            BuiltinResult(data = mapOf("percent" to 80, "text" to "הסוללה ב-80%, בטעינה"))
+        }
+        val engine = DefaultAssistantEngine(
+            TableRecognizer(mapOf("בוקר טוב" to listOf(interpretation("assistant.morning")))),
+            EngineFixtures.registry(),
+            listOf(battery),
+            launcher,
+            clock = clock,
+        )
+        val done = assertInstanceOf(Response.Done::class.java, engine.handle(request("בוקר טוב")))
+        assertEquals("בוקר טוב! הסוללה ב-80%.", done.say)
+        assertEquals(done.say, done.card?.body)
+    }
+
+    @Test
     fun `requests that are not understood get a Hebrew answer`() = runTest {
         val engine = engine()
         val expected = "לא הבנתי את הבקשה. אפשר לנסח אותה אחרת, או לבקש \"עזרה\"."
