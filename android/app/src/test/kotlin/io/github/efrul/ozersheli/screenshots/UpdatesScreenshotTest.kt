@@ -71,7 +71,7 @@ class UpdatesScreenshotTest {
     }
 
     @Test
-    fun privateRepository() = compose.capture("updates_private_repo") {
+    fun noFeedInChannel() = compose.capture("updates_no_feed") {
         UpdatesScreen(
             state = UpdatesUiState(
                 version = "0.1.0",

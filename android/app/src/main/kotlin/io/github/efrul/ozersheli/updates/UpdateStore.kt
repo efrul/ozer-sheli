@@ -15,7 +15,11 @@ enum class CheckErrorKind {
     /** No connection, a timeout, or the server dropped the connection. */
     NETWORK,
 
-    /** github.com answered 401, 403 or 404: most likely the repository is still private (updates.md §2). */
+    /**
+     * github.com answered 401, 403 or 404: the channel has no feed yet (the stable channel has none before the first
+     * final release, updates.md §2), or the repository is private. GitHub answers the same for both. The name is
+     * from when the repository was private; it stays, because `state.json` stores it.
+     */
     PRIVATE_REPOSITORY,
 
     /** A custom source answered 404. */

@@ -258,7 +258,8 @@ private fun lastCheck(at: Long?, zone: ZoneId): String {
 @Composable
 private fun ErrorNotice(error: CheckError) {
     val colors = MaterialTheme.colorScheme
-    // A private repository is expected for now (docs/platform/updates.md §2): information, not an alarm.
+    // A channel with nothing in it yet is expected (stable before the first final release, docs/platform/updates.md
+    // §2): information, not an alarm.
     val expected = error.kind == CheckErrorKind.PRIVATE_REPOSITORY
     Notice(
         icon = if (expected) OzerIcons.Info else OzerIcons.Report,
@@ -271,7 +272,7 @@ private fun ErrorNotice(error: CheckError) {
 @Composable
 private fun errorText(error: CheckError): String = when (error.kind) {
     CheckErrorKind.NETWORK -> stringResource(R.string.updates_error_network)
-    CheckErrorKind.PRIVATE_REPOSITORY -> stringResource(R.string.updates_error_private)
+    CheckErrorKind.PRIVATE_REPOSITORY -> stringResource(R.string.updates_error_no_feed)
     CheckErrorKind.NOT_FOUND -> stringResource(R.string.updates_error_not_found)
     CheckErrorKind.HTTP -> stringResource(R.string.updates_error_http, error.code ?: 0)
     CheckErrorKind.BAD_FEED -> stringResource(R.string.updates_error_feed)
