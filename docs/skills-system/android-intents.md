@@ -1,6 +1,6 @@
 # Intents, אפליקציות מותקנות ופרמטרים
 
-> מסמך תכנון. עודכן: 2026-12-16
+> מסמך תכנון. עודכן: 2026-12-17
 > קשור: [פורמט החבילה](pack-format.md#53-ביצוע-run) · [מחקר: פלטפורמה](../research/android-platform.md#4-discovering-other-apps-capabilities)
 
 ## 1. שלושה מקורות לפעולות באפליקציות אחרות
@@ -57,6 +57,7 @@ run:
 | Waze | `https://waze.com/ul?q=<urlenc>&navigate=yes`, `ll=lat,lon`, `favorite=home\|work` | חבילה `com.waze` |
 | Google Maps | `google.navigation:q=<urlenc>&mode=d\|w\|b\|l`, `geo:0,0?q=<urlenc>` | חבילה `com.google.android.apps.maps` |
 | Moovit | `moovit://directions?dest_lat=&dest_lon=&dest_name=&auto_run=true` | צריך קואורדינטות |
+| מובידוס | `moovidos://route?to=<urlenc>` (ועוד `from=`, `time=HH:MM`, `date=yyyyMMdd`, `arrive_by=1`), `moovidos://stop/<קוד>`, `moovidos://line/<מספר>`, `moovidos://search?q=<urlenc>`; `geo:0,0?q=<urlenc>` לתחנות ליד מקום | חבילה `ari.moovidos.com`. מקום כטקסט בעברית, בלי קואורדינטות ובלי אינטרנט. החבילה `app.moovidos` |
 | וואטסאפ | `https://wa.me/<intl>?text=<urlenc>` (מספר בינלאומי בלי `+` ובלי 0) | `wa.me/?text=` לבחירת איש קשר |
 | טלגרם | `tg://resolve?domain=<user>`, `https://t.me/<user>?text=` | |
 | נגינה | `MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH` + `EXTRA_MEDIA_FOCUS` + `SearchManager.QUERY` | אמינות לא אחידה בין אפליקציות |

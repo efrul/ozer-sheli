@@ -65,6 +65,7 @@ intent does nothing still passes `ozer test`, because matching and launching are
 | Waze | `VIEW https://waze.com/ul?q={place.query|url}&navigate=yes`; `ll=lat,lon`; `favorite=home\|work` | package `com.waze` |
 | Google Maps | `VIEW google.navigation:q={place.query|url}&mode=d\|w\|b\|l`; `VIEW geo:0,0?q={place.query|url}` | package `com.google.android.apps.maps`; `geo:` works with any maps app |
 | Moovit | `VIEW moovit://directions?dest_lat=…&dest_lon=…&dest_name=…&auto_run=true` | needs coordinates (saved places only) |
+| Moovidos (offline transit) | `VIEW moovidos://route?to={place.query|url}` (also `from=`, `time=HH:MM`, `date=yyyyMMdd`, `arrive_by=1`), `moovidos://stop/{code}`, `moovidos://line/{line}`, `moovidos://search?q={query|url}`; `geo:0,0?q={place.query|url}` for stops near a place | package `ari.moovidos.com`; places as Hebrew text, no coordinates or network needed |
 | WhatsApp | `VIEW https://wa.me/{c.intl}?text={text|url}`; `https://wa.me/?text=…` lets the user pick | package `com.whatsapp`; international number without `+` |
 | Telegram | `VIEW tg://resolve?domain={user}`; `https://t.me/{user}` | |
 | Play from search | `android.media.action.MEDIA_PLAY_FROM_SEARCH` + extras `query`, `android.intent.extra.focus` (`vnd.android.cursor.item/*`) | support varies between apps |
