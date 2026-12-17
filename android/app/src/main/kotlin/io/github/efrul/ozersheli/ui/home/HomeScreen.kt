@@ -31,7 +31,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -65,6 +64,7 @@ import io.github.efrul.ozersheli.designsystem.component.ChipItem
 import io.github.efrul.ozersheli.designsystem.component.IconContainer
 import io.github.efrul.ozersheli.designsystem.component.SectionCard
 import io.github.efrul.ozersheli.designsystem.component.TooltipAction
+import io.github.efrul.ozersheli.designsystem.component.WavyProgress
 import io.github.efrul.ozersheli.designsystem.component.WhySuggestedTooltip
 import io.github.efrul.ozersheli.designsystem.component.segmentShape
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
@@ -471,7 +471,7 @@ fun ListSummaryCard(list: ListSummary, onClick: () -> Unit, modifier: Modifier =
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            LinearWavyProgressIndicator(progress = { list.progress }, modifier = Modifier.fillMaxWidth())
+            WavyProgress(progress = { list.progress }, modifier = Modifier.fillMaxWidth())
         }
     }
 }

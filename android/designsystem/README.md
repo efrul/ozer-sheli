@@ -15,7 +15,7 @@ Expressive, עברית ו-RTL כברירת מחדל.
 | `component/CommandBar.kt` | שורת הפקודה: הקלדה, האזנה עם רמת קול, חשיבה |
 | `component/Cards.kt` | `ResultCard` (כרטיס תוצאה: פרשנות, אייקון, כותרת, פעולות), `SectionCard`, `IconContainer`, `segmentShape`, `SuggestionChipsRow` (שבב עם `hint` מסביר את עצמו בלחיצה ארוכה) |
 | `component/WhyTooltip.kt` | `WhySuggestedTooltip`: "למה זה מוצע?" בלחיצה ארוכה, עם כפתור אופציונלי (הצמדה) |
-| `component/Indicators.kt` | `ListeningIndicator`, `ThinkingIndicator`, `ListeningGlow` |
+| `component/Indicators.kt` | `ListeningIndicator`, `ThinkingIndicator`, `ListeningGlow`, ו-`WavyProgress` (פס התקדמות גלי שהגל בו נע רק בזמן עבודה שרצה) |
 | `icon/OzerIcons.kt` | כ-100 אייקונים של Material Symbols כ-vector drawables, ו-`byName()` לאייקון לפי שם כלי |
 
 גופנים ב-`src/main/res/font/`, והרישיונות שלהם ב-[licenses/](licenses/) (‏OFL-1.1; ‏Material Symbols ב-Apache-2.0).

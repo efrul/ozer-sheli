@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -41,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.designsystem.component.IconContainer
+import io.github.efrul.ozersheli.designsystem.component.WavyProgress
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.ColorSource
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
@@ -254,7 +254,7 @@ private fun MiniDashboard(modifier: Modifier = Modifier, large: Boolean) {
                     style = if (large) MaterialTheme.typography.titleSmall else MaterialTheme.typography.labelMedium,
                     maxLines = 1,
                 )
-                LinearWavyProgressIndicator(progress = { 0.4f }, modifier = Modifier.fillMaxWidth())
+                WavyProgress(progress = { 0.4f }, modifier = Modifier.fillMaxWidth())
             }
         }
         if (large) {

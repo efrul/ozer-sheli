@@ -10,8 +10,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -25,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.designsystem.R
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
@@ -93,6 +96,33 @@ fun ThinkingIndicator(modifier: Modifier = Modifier, contained: Boolean = true) 
         else -> LoadingIndicator(modifier = semantics)
     }
 }
+
+/**
+ * Determinate progress as the M3E wavy line. The wave keeps its shape but travels only for [moving] work, and never
+ * when motion is reduced (the high-contrast style, or the system's "remove animations"). Once it travels, the
+ * indicator redraws every frame for as long as it is on screen, even while the line is flat at 0%, so the screen never
+ * settles: that spends battery on a value that does not change, and UI automation that waits for an idle screen never
+ * gets its turn. A stored value, such as a list's done items or a style preview, therefore keeps a still wave.
+ *
+ * @param moving true only while the work it shows is running, such as a download.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun WavyProgress(progress: () -> Float, modifier: Modifier = Modifier, moving: Boolean = false) {
+    LinearWavyProgressIndicator(
+        progress = progress,
+        modifier = modifier,
+        waveSpeed = waveSpeed(moving = moving, reducedMotion = OzerTheme.reducedMotion),
+    )
+}
+
+/**
+ * The speed of the wave in [WavyProgress]: the library's default (one wavelength a second), or zero, with which the
+ * indicator starts no animation at all.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+internal fun waveSpeed(moving: Boolean, reducedMotion: Boolean): Dp =
+    if (moving && !reducedMotion) WavyProgressIndicatorDefaults.LinearDeterminateWavelength else 0.dp
 
 /**
  * Soft glow along the bottom screen edge while listening, in primary and tertiary (Gemini-style).
