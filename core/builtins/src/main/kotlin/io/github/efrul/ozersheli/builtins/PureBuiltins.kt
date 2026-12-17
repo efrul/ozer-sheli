@@ -314,6 +314,27 @@ object BuiltinCatalog {
         spec("volume.set", "עוצמת קול", mapOf("level" to p(ParamType.PERCENT, true)), undoable = true),
         spec("volume.adjust", "שינוי עוצמה", mapOf("direction" to p(ParamType.TEXT, true)), undoable = true),
         spec(
+            "ringer.set",
+            "מצב צלצול",
+            mapOf("mode" to p(ParamType.TEXT, true)),
+            r("mode" to ValueType.TEXT, "text" to ValueType.TEXT),
+            undoable = true,
+        ),
+        spec(
+            "dnd.set",
+            "נא לא להפריע",
+            mapOf("state" to p(ParamType.TEXT)),
+            r("state" to ValueType.TEXT, "text" to ValueType.TEXT),
+            undoable = true,
+        ),
+        spec(
+            "brightness.set",
+            "בהירות",
+            mapOf("level" to p(ParamType.PERCENT), "direction" to p(ParamType.TEXT)),
+            r("level" to ValueType.INTEGER, "auto" to ValueType.BOOLEAN, "text" to ValueType.TEXT),
+            undoable = true,
+        ),
+        spec(
             "battery.status",
             "סוללה",
             emptyMap(),
