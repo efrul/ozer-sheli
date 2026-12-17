@@ -174,7 +174,9 @@ class CalendarTest {
 
     @Test
     fun `every zman, and both opinions for shma and tefila`() = runTest {
-        suspend fun zman(which: String) = ZmanimGet().invoke(mapOf("which" to which), wednesday).data
+        // Before dawn, so that every zman is still ahead today.
+        val early = BuiltinContext(LocalDateTime.of(2026, 12, 16, 4, 0))
+        suspend fun zman(which: String) = ZmanimGet().invoke(mapOf("which" to which), early).data
 
         // Wednesday 16.12.2026 in Jerusalem, checked against ComprehensiveZmanimCalendar directly.
         assertEquals("05:15", zman("alot")["time"]) // 16.1°: 05:14:14, rounded up
@@ -195,6 +197,26 @@ class CalendarTest {
         assertEquals("23:35", zman("chatzot_layla")["time"]) // 23:34:52
         assertEquals("שקיעה ב-16:37", zman("sunset")["text"])
         assertEquals("משיכיר ב-05:38", zman("misheyakir")["text"])
+    }
+
+    @Test
+    fun `without a date, a zman that has passed is tomorrow's`() = runTest {
+        suspend fun zman(which: String, at: LocalDateTime) =
+            ZmanimGet().invoke(mapOf("which" to which), BuiltinContext(at)).data
+
+        // Asked at 23:00, the latest Shema is tomorrow morning's; asked at 08:00 it is today's.
+        val night = zman("sof_shma", LocalDateTime.of(2026, 12, 16, 23, 0))
+        assertEquals("2026-12-17", night["date"])
+        assertEquals("סוף זמן קריאת שמע מחר", night["label"])
+        assertEquals("2026-12-16", zman("sof_shma", LocalDateTime.of(2026, 12, 16, 8, 0))["date"])
+        // Between the two opinions the day's times stand: the Gra's is still ahead.
+        assertEquals("2026-12-16", zman("sof_shma", LocalDateTime.of(2026, 12, 16, 8, 40))["date"])
+        // A date that was said is kept, even when its time has passed.
+        val said = ZmanimGet().invoke(
+            mapOf("which" to "sunset", "date" to "2026-12-16"),
+            BuiltinContext(LocalDateTime.of(2026, 12, 16, 23, 0)),
+        ).data
+        assertEquals("2026-12-16", said["date"])
     }
 
     @Test

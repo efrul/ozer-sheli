@@ -141,7 +141,8 @@ object ZmanimPlaces {
  * `zmanim.get { which, date, city }` → `time` (`HH:mm`), `text` ("סוף זמן קריאת שמע לפי המג״א: 08:27, ולפי הגר״א:
  * 09:02"), `label` ("הדלקת נרות ביום שישי"), `name`, `date`, `city`, and for [Zman.twoOpinions] also `mga` and `gra`.
  * [which] is a [Zman] id. Without a date, candle lighting and havdalah are the next ones (this Friday, this Shabbat or
- * holiday), the fast times are the next fast's (or today's), and other times are today's. The place is [city], else
+ * holiday), the fast times are the next fast's (or today's), and other times are today's, or tomorrow's once today's
+ * has passed. The place is [city], else
  * [place] (the saved location or the city chosen in settings; Jerusalem by default).
  *
  * Sunrise and sunset are at sea level, as on Israeli calendars; candle lighting is sunset minus the place's custom;
@@ -180,7 +181,7 @@ class ZmanimGet(private val place: suspend () -> ZmanimPlace = { ZmanimPlaces.JE
             }
 
             else -> {
-                date = when (zman) {
+                val day = when (zman) {
                     Zman.CANDLE_LIGHTING -> nextDay(given ?: today) { dates.calendar(it).hasCandleLighting() }
 
                     Zman.HAVDALAH -> nextDay(given ?: today) {
@@ -189,7 +190,13 @@ class ZmanimGet(private val place: suspend () -> ZmanimPlace = { ZmanimPlaces.JE
 
                     else -> given ?: today
                 }
-                opinions = ZmanimTimes.opinions(zman, where, date, dates)
+                val times = ZmanimTimes.opinions(zman, where, day, dates)
+                // Without a date, a time that has passed is the next one: "סוף זמן קריאת שמע" asked at night is the
+                // morning's, and "מתי השקיעה" after sunset is tomorrow's.
+                val passed = given == null && zman != Zman.CANDLE_LIGHTING && zman != Zman.HAVDALAH &&
+                    times.isNotEmpty() && times.all { it.time.isBefore(context.now.toLocalTime()) }
+                date = if (passed) day.plusDays(1) else day
+                opinions = if (passed) ZmanimTimes.opinions(zman, where, date, dates) else times
                 if (opinions.isEmpty()) throw ArgumentException("${zman.id} does not happen on $date in ${where.name}")
                 name = when (zman) {
                     Zman.HAVDALAH -> ZmanimTimes.havdalahName(date, dates)
