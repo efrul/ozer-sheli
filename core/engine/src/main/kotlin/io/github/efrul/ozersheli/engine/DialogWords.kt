@@ -1,0 +1,135 @@
+package io.github.efrul.ozersheli.engine
+
+import io.github.efrul.ozersheli.skills.ParamValues
+import io.github.efrul.ozersheli.skills.Tool
+import java.time.Duration
+import java.time.LocalTime
+
+/**
+ * The words that tie a request to the one before it (docs/nlu/README.md, "הקשר ודיאלוג"): a correction ("לא,
+ * בתשע", "בעצם מחר") changes a value of the last action, and a continuation ("ותוסיף גם לחם", "וגם ביצים") does the
+ * same action again with the values it does not say.
+ */
+internal object DialogWords {
+    /** Openings of a correction, longest first. "לא" alone is an answer, not a correction. */
+    private val CORRECTION = listOf(
+        listOf("לא", "התכוונתי"),
+        listOf("לא", "סליחה"),
+        listOf("סליחה", "התכוונתי"),
+        listOf("התכוונתי"),
+        listOf("בעצם"),
+        listOf("לא"),
+        listOf("סליחה"),
+        listOf("תתקן"),
+        listOf("תתקני"),
+        listOf("תתקנו"),
+    )
+
+    /** Words that mark a continuation; they are dropped before the request is read. */
+    private val ALSO = setOf("גם", "וגם", "ועוד")
+
+    /** Date words, so a corrected time keeps the date it had unless the correction names one. */
+    private val DATE_WORDS = setOf(
+        "היום", "מחר", "מחרתיים", "הערב", "יום", "ביום", "שבוע", "בשבוע", "חודש", "לחודש", "בחודש", "ראשון", "שני",
+        "שלישי", "רביעי", "חמישי", "שישי", "שבת", "בשבת", "ראשון", "בראשון", "בשני", "בשלישי", "ברביעי", "בחמישי",
+        "בשישי", "שבוע הבא", "בעוד",
+    )
+
+    private fun words(text: String): List<String> =
+        ParamValues.normalizeText(text).replace(',', ' ').split(' ').filter { it.isNotBlank() }
+
+    /** What [text] corrects the last action to ("לא, בתשע" → "בתשע"), or null when it is not a correction. */
+    fun correction(text: String): String? {
+        val words = words(text)
+        val opening = CORRECTION.firstOrNull { words.size > it.size && words.take(it.size) == it } ?: return null
+        val rest = words.drop(opening.size).dropWhile { it == "ל" || it == "את" || it == "זה" }
+        return rest.joinToString(" ").trimEnd('.', '!', '?').ifBlank { null }
+    }
+
+    /**
+     * [text] without the marks of a continuation ("ותוסיף גם לחם" → "תוסיף לחם", "וגם ביצים" → "ביצים"), or null when
+     * it does not continue the last request. A continuation starts with "גם", "וגם", "ועוד", or a ו before a word.
+     */
+    fun continuation(text: String): String? {
+        val words = words(text)
+        val first = words.firstOrNull() ?: return null
+        val marked = first in ALSO || (first.length > 2 && first[0] == 'ו' && first[1] != 'ו')
+        if (!marked) return null
+        val stripped = words.mapIndexedNotNull { i, word ->
+            when {
+                word in ALSO -> null
+                i == 0 -> word.drop(1)
+                else -> word
+            }
+        }
+        return stripped.joinToString(" ").trimEnd('.', '!', '?').ifBlank { null }
+    }
+
+    /** Whether [text] names a day, so a corrected date and time is not only a time. */
+    fun mentionsDate(text: String): Boolean {
+        val normalized = ParamValues.normalizeText(text)
+        val words = words(text)
+        return words.any { it in DATE_WORDS } || DATE_WORDS.any { ' ' in it && normalized.contains(it) } ||
+            words.any { it.any(Char::isDigit) && ('.' in it || '/' in it) }
+    }
+
+    /** Words that say which half of the day a time is in, so it is not moved to the other half. */
+    private val PART_OF_DAY = setOf("בבוקר", "בצהריים", "בצהרים", "הצהריים", "בערב", "בלילה", "לפנות", "אחהצ")
+
+    /**
+     * [time] or the same time twelve hours away, whichever is nearer to [old]: "לא, בתשע" after a reminder at 08:00
+     * is 09:00, not 21:00. A time in 24-hour digits or with a part of the day ("בתשע בערב") stays as it is.
+     */
+    fun nearest(time: LocalTime, old: LocalTime, said: String): LocalTime {
+        val words = words(said)
+        if (words.any { it in PART_OF_DAY } || said.contains(Regex("""(1[3-9]|2[0-3]):\d\d"""))) return time
+        val other = time.plusHours(12)
+        fun distance(t: LocalTime): Long {
+            val minutes = Math.abs(Duration.between(old, t).toMinutes())
+            return minOf(minutes, 24 * 60 - minutes)
+        }
+        return if (distance(other) < distance(time)) other else time
+    }
+
+    /** "אחוז" or "%": a number said as a percent. */
+    fun isPercent(text: String): Boolean = '%' in text || words(text).any { it == "אחוז" || it == "אחוזים" }
+
+    /** The letter at the start of [text] that may be a prefix ("מ-300", "ל70", "במטרים"), or null. */
+    fun leadingPrefix(text: String): Char? {
+        val first = text.trim().split(' ').firstOrNull() ?: return null
+        val rest = first.drop(1).removePrefix("-")
+        return first.firstOrNull()?.takeIf {
+            it in PREFIXES &&
+                (rest.firstOrNull()?.isDigit() == true || rest.length > 1)
+        }
+    }
+
+    /** [text] without its [leadingPrefix] and the maqaf after it. */
+    fun withoutPrefix(text: String): String = text.trim().drop(1).removePrefix("-").trim()
+
+    /**
+     * How many of [tool]'s templates glue [prefix] to `{param}`: "ל{to}" glues ל, "(מ|מתוך ){of}" glues מ (an
+     * alternative that ends in a space is a separate word, not a prefix).
+     */
+    fun gluedCount(tool: Tool, param: String, prefix: Char): Int {
+        val slot = "{$param}"
+        var count = 0
+        for (sentence in tool.sentences?.he.orEmpty()) {
+            var at = sentence.indexOf(slot)
+            while (at > 0) {
+                val before = sentence.substring(0, at)
+                val glued = if (before.endsWith(")") || before.endsWith("]")) {
+                    val open = before.lastIndexOfAny(charArrayOf('(', '['))
+                    before.substring(open + 1, before.length - 1).split('|').any { it == prefix.toString() }
+                } else {
+                    before.lastOrNull() == prefix
+                }
+                if (glued) count++
+                at = sentence.indexOf(slot, at + 1)
+            }
+        }
+        return count
+    }
+
+    private const val PREFIXES = "מלבה"
+}
