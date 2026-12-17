@@ -115,6 +115,42 @@ class CalendarTest {
     }
 
     @Test
+    fun `the Omer count, from the evening`() = runTest {
+        suspend fun omer(at: LocalDateTime) = HebcalOmer().invoke(emptyMap(), BuiltinContext(at))
+
+        // 10.5.2027 is the 18th day; after sunset in Jerusalem the 19th is counted.
+        val day = omer(LocalDateTime.of(2027, 5, 10, 12, 0)).data
+        assertEquals(18L, day["day"])
+        assertEquals("היום 18 לעומר, שהם שני שבועות וארבעה ימים", day["text"])
+        assertEquals("י״ח בעומר", day["hebrew"])
+        assertEquals(false, day["evening"])
+        val evening = omer(LocalDateTime.of(2027, 5, 10, 20, 30)).data
+        assertEquals(19L, evening["day"])
+        assertEquals("הערב סופרים 19 לעומר, שהם שני שבועות וחמישה ימים", evening["text"])
+        assertEquals(true, evening["evening"])
+
+        // The count starts on the evening after the first day of Pesach (22.4.2027), and ends before Shavuot.
+        assertFalse(omer(LocalDateTime.of(2027, 4, 22, 12, 0)).ok)
+        assertEquals("הערב סופרים יום אחד לעומר", omer(LocalDateTime.of(2027, 4, 22, 20, 0)).data["text"])
+        assertEquals("היום 3 לעומר", omer(LocalDateTime.of(2027, 4, 25, 12, 0)).data["text"])
+        assertEquals("היום 14 לעומר, שהם שני שבועות", omer(LocalDateTime.of(2027, 5, 6, 12, 0)).data["text"])
+        assertEquals(49L, omer(LocalDateTime.of(2027, 6, 10, 12, 0)).data["day"])
+        assertFalse(omer(LocalDateTime.of(2027, 6, 10, 21, 0)).ok)
+        assertFalse(omer(LocalDateTime.of(2026, 12, 16, 12, 0)).ok)
+    }
+
+    @Test
+    fun `the daf yomi of any date`() = runTest {
+        suspend fun daf(date: String) = HebcalConvert().invoke(mapOf("date" to date), wednesday).data["dafYomi"]
+
+        // The 14th cycle began with Berachot 2 on 5.1.2020, and reached Arachin 2 on 19.11.2026.
+        assertEquals("ערכין ב׳", daf("2026-11-19"))
+        assertEquals("ערכין ל׳", daf("2026-12-17"))
+        assertEquals("ערכין ל״א", daf("2026-12-18"))
+        assertEquals("תמורה ה׳", daf("2026-12-25"))
+    }
+
+    @Test
     fun `hebcal convert and next`() = runTest {
         val converted = HebcalConvert().invoke(mapOf("date" to "2026-12-25"), wednesday).data
         assertEquals("ט״ו בטבת תשפ״ז", converted["hebrew"])

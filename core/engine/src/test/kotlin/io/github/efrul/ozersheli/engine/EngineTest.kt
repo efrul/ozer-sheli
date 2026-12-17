@@ -68,6 +68,7 @@ class EngineTest {
             interpretation("sms.send", "number" to SlotValue.Text("0521234567"), "text" to SlotValue.Text("שלום")),
         ),
         "בטל את הפעולה" to listOf(interpretation("assistant.undo")),
+        "מה אמרת" to listOf(interpretation("assistant.repeat")),
         "תנווט לדיזנגוף" to listOf(
             interpretation("navigate.to", "destination" to SlotValue.Entity(SlotType.PLACE, "דיזנגוף")),
         ),
@@ -260,6 +261,29 @@ class EngineTest {
         assertEquals("off", torchState)
         val nothing = assertInstanceOf(Response.Failed::class.java, engine.handle(request("בטל את הפעולה")))
         assertEquals("אין פעולה שאפשר לבטל.", nothing.say)
+    }
+
+    @Test
+    fun `repeat says the last answer again, and a question stays open`() = runTest {
+        val engine = engine()
+        val nothing = assertInstanceOf(Response.Failed::class.java, engine.handle(request("מה אמרת")))
+        assertEquals("עוד לא אמרתי כלום שאפשר לחזור עליו.", nothing.say)
+
+        val done = assertInstanceOf(Response.Done::class.java, engine.handle(request("תרשום פתק לקנות חלב")))
+        val again = assertInstanceOf(Response.Done::class.java, engine.handle(request("מה אמרת")))
+        assertEquals(done.say, again.say)
+        assertEquals(done.say, assertInstanceOf(Response.Done::class.java, engine.handle(request("מה אמרת"))).say)
+
+        // A question is asked again and can still be answered.
+        val asked = assertInstanceOf(Response.NeedsInput::class.java, engine.handle(request("תזכיר לי לקנות חלב")))
+        assertEquals(asked, engine.handle(request("מה אמרת")))
+        assertInstanceOf(Response.Done::class.java, engine.handle(request("מחר בשמונה")))
+        assertEquals(1, reminders.calls.size)
+
+        // So is a confirmation, with the same token.
+        val confirm = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request("תשלח לאבא שלום")))
+        assertEquals(confirm, engine.handle(request("מה אמרת")))
+        assertInstanceOf(Response.Done::class.java, engine.confirm(confirm.token))
     }
 
     @Test

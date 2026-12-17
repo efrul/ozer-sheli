@@ -194,6 +194,11 @@ object EngineFixtures {
             run: { builtin: assistant.undo }
             confirm: never
             say: { he: "ביטלתי.", he.fail: "אין פעולה שאפשר לבטל." }
+          - id: assistant.repeat
+            kind: query
+            name: { he: "חזרה על התשובה" }
+            run: { builtin: assistant.repeat }
+            say: { he: "{result.text}", he.fail: "עוד לא אמרתי כלום שאפשר לחזור עליו." }
           - id: trigger.location.arrive
             kind: trigger
             name: { he: "הגעה למקום" }

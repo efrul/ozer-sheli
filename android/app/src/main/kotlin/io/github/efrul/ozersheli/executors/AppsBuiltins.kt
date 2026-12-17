@@ -82,7 +82,8 @@ class PhoneDial(private val context: Context) : Builtin {
 
 /**
  * `contacts.find`: `query` (a name, nickname or family word such as "אמא"), optional `limit` → `found`, `name`,
- * `phone`, `phoneDigits`, `intl`, `count`, `matches`. Needs `READ_CONTACTS`.
+ * `phone`, `phoneDigits`, `intl`, `count`, `matches`. With `require: true` (since 0.3) no match is a failure, so a
+ * tool that only answers with the contact ("מה המספר של…") says its `he.fail`. Needs `READ_CONTACTS`.
  */
 class ContactsFind(private val contacts: ContactsDirectory) : Builtin {
     override val id = "contacts.find"
@@ -94,6 +95,7 @@ class ContactsFind(private val contacts: ContactsDirectory) : Builtin {
         if (!contacts.canRead()) return BuiltinResult.fail("permission READ_CONTACTS")
         val matches = contacts.find(query, Args.int(args, "limit")?.coerceIn(1, 20) ?: 5)
         val best = matches.firstOrNull()?.phone
+        if (best == null && Args.bool(args, "require") == true) return BuiltinResult.fail("no contact matches $query")
         return BuiltinResult(
             data = mapOf(
                 "found" to (best != null),

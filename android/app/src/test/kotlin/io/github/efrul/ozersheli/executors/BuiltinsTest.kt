@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.executors
 
+import android.Manifest
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -10,6 +11,7 @@ import io.github.efrul.ozersheli.data.repo.ListsRepository
 import io.github.efrul.ozersheli.data.repo.NotesRepository
 import io.github.efrul.ozersheli.data.repo.RemindersRepository
 import io.github.efrul.ozersheli.engine.BuiltinContext
+import io.github.efrul.ozersheli.platform.ContactsDirectory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -20,6 +22,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.time.Clock
 import java.time.Instant
@@ -128,6 +131,38 @@ class BuiltinsTest {
         val past = create.invoke(mapOf("text" to "מאוחר", "when" to "2026-12-16T09:00:00"), BuiltinContext(now))
         assertFalse(past.ok)
         assertTrue(alarms.scheduled.size == 1)
+    }
+
+    @Test
+    fun `reminders list keeps to the day that was asked`() = runTest {
+        val reminders = RemindersRepository(db.reminders(), clock)
+        val create = RemindersCreate(reminders, FakeAlarms()) { zone }
+        create.invoke(mapOf("text" to "לקנות חלב", "when" to "2026-12-16T18:00:00"), BuiltinContext(now))
+        create.invoke(mapOf("text" to "להתקשר לבנק", "when" to "2026-12-17T09:00:00"), BuiltinContext(now))
+        create.invoke(mapOf("text" to "לשלם ארנונה", "when" to "2026-12-21T10:00:00"), BuiltinContext(now))
+        val list = RemindersList(reminders) { zone }
+        suspend fun count(range: String?) =
+            list.invoke(listOfNotNull(range?.let { "range" to it }).toMap(), BuiltinContext(now)).data["count"]
+
+        assertEquals(1, count("today"))
+        assertEquals(1, count("tomorrow"))
+        assertEquals(3, count("week"))
+        assertEquals(3, count(null))
+        val today = list.invoke(mapOf("range" to "today"), BuiltinContext(now)).data
+        assertEquals("יש תזכורת אחת: היום 18:00 לקנות חלב", today["summary"])
+    }
+
+    @Test
+    fun `contacts find can require a match`() = runTest {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(app).grantPermissions(Manifest.permission.READ_CONTACTS)
+        val find = ContactsFind(ContactsDirectory(app))
+
+        // No contacts: a plain search answers "not found", and "מה המספר של…" (require) fails to say so.
+        val loose = find.invoke(mapOf("query" to "דני"), BuiltinContext(now))
+        assertTrue(loose.error, loose.ok)
+        assertEquals(false, loose.data["found"])
+        assertFalse(find.invoke(mapOf("query" to "דני", "require" to true), BuiltinContext(now)).ok)
     }
 
     @Test
