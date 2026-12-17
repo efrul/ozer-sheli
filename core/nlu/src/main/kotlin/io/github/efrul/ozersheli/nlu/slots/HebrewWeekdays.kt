@@ -60,10 +60,13 @@ object HebrewWeekdays {
     /** Keys of every weekday word (for the lattice's "known stem" check). */
     val vocabulary: Set<String> = names.keys + phrases.flatMap { it.first } + leading + until + repeating
 
-    /** Parses [text] as a set of weekdays, or null. */
-    fun parse(text: String): Set<DayOfWeek>? = parseWords(SlotWords.words(text))
+    /**
+     * Parses [text] as a set of weekdays, or null. With [oneDay], one day is a set too: [text] answers "באילו ימים?",
+     * which already says the request repeats, so "ביום שלישי" is every Tuesday.
+     */
+    fun parse(text: String, oneDay: Boolean = false): Set<DayOfWeek>? = parseWords(SlotWords.words(text), oneDay)
 
-    internal fun parseWords(words: List<String>): Set<DayOfWeek>? {
+    internal fun parseWords(words: List<String>, oneDay: Boolean = false): Set<DayOfWeek>? {
         if (words.isEmpty()) return null
         val keys = words.map { SlotWords.key(it) }
         for ((ws, days) in phrases) if (ws == keys) return days
@@ -95,7 +98,7 @@ object HebrewWeekdays {
             }
             i++
         }
-        val repeats = result.size > 1 || keys.any { it in repeating }
+        val repeats = oneDay || result.size > 1 || keys.any { it in repeating }
         return result.takeIf { it.isNotEmpty() && repeats }
     }
 

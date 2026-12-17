@@ -7,6 +7,7 @@ import io.github.efrul.ozersheli.nlu.lattice.Lattice
 import io.github.efrul.ozersheli.nlu.lattice.LatticeUnit
 import io.github.efrul.ozersheli.nlu.lattice.UnitKind
 import io.github.efrul.ozersheli.nlu.slots.HebrewNumbers
+import io.github.efrul.ozersheli.nlu.slots.HebrewWeekdays
 import io.github.efrul.ozersheli.nlu.slots.ParsedSlot
 import io.github.efrul.ozersheli.nlu.slots.SlotParsers
 import io.github.efrul.ozersheli.nlu.template.CompiledTemplate
@@ -61,14 +62,21 @@ internal class MatchContext(
     private val entityCache = HashMap<Long, Boolean>()
 
     /**
-     * Whether the span can fill a free slot of [type]. No capture ends with a dangling function word ("האפליקציה של")
-     * or with "כל יום" (a repeat said after the text), nor starts with a unit of time right after a number (in "כל
-     * שלוש שעות לקחת כדור" the number is a duration, not an hour, so "שעות לקחת כדור" is no text). Nor does one start
-     * with a unit of time, a number, "ראש" or "פעם" right after "כל": "כל שבוע", "כל שעתיים", "כל 10 דקות", "כל ראש
-     * חודש" and "כל פעם ש…" say how often something repeats, so "שעתיים לשתות מים" is no reminder's text, and "כל" is
-     * no set of weekdays there. An entity does not start with a function word either ("של הבנק", "את השער"),
-     * holds no command verb ("ותכוון"), and a contact, app or list is not just a number ("מאה ואחת", "0541234567");
-     * a contact holds no digits at all.
+     * Whether the span can fill a free slot of [type]. No capture ends with a dangling function word ("האפליקציה של"),
+     * nor starts with a unit of time right after a number (in "כל שלוש שעות לקחת כדור" the number is a duration, not
+     * an hour, so "שעות לקחת כדור" is no text). Nor does one start with a unit of time, a number, "ראש" or "פעם" right
+     * after "כל": "כל שבוע", "כל שעתיים", "כל 10 דקות", "כל ראש חודש" and "כל פעם ש…" say how often something
+     * repeats, so "שעתיים לשתות מים" is no reminder's text, and "כל" is no set of weekdays there. After "כל שבוע" one
+     * does not start with a weekday either: "כל שבוע ביום שלישי" names the day.
+     *
+     * A capture with more of the request after it does not end with a repeat ("כל יום", "כל שבוע", "כל ערב", "כל
+     * יום ראשון"): in "לשים את הפח כל שבוע בשמונה" the repeat and the time after it are the schedule. At the end of the
+     * request the repeat can be the text's own ("פתק: לבדוק את המים כל יום"). Nor does such a capture end with a lone
+     * proclitic: the "ב" of "כל חודש ב-10" belongs to the number after it.
+     *
+     * An entity does not start with a function word either ("של הבנק", "את השער"), holds no command verb
+     * ("ותכוון"), and a contact, app or list is not just a number ("מאה ואחת", "0541234567"); a contact holds no
+     * digits at all.
      */
     fun plausibleCapture(type: SlotType, start: Int, end: Int): Boolean {
         val key = (type.ordinal.toLong() shl 40) or (start.toLong() shl 20) or end.toLong()
@@ -81,8 +89,9 @@ internal class MatchContext(
         if (HebrewNormalizer.key(words.last()) in STOP_LAST) return false
         if (HebrewNormalizer.key(words.first()) in UNITS_OF_TIME && afterNumber(start)) return false
         if (afterEvery(start) && repeatsHowOften(words.first(), start)) return false
-        val every = words.size >= 2 && HebrewNormalizer.key(words[words.size - 2]) in EVERY
-        if (every && HebrewNormalizer.key(words.last()) == DAY) return false
+        if (afterEveryWeek(start) && startsWithWeekday(words)) return false
+        if (endsWithRepeat(words) && wordFrom(end)) return false
+        if (endsWithProclitic(end) && wordFrom(end)) return false
         if (!type.isEntity) return true
         if (HebrewNormalizer.key(words.first()) in ENTITY_STOP_FIRST) return false
         for (w in words) {
@@ -121,6 +130,48 @@ internal class MatchContext(
      * ("כל ראש חודש" is not "כל חודש"), and a capture does not start with how often ([plausibleCapture]).
      */
     fun afterEvery(node: Int): Boolean = afterEveryNodes[node]
+
+    /** Whether the two words before [node] are "כל שבוע", "בכל שבוע" or "פעם בשבוע". */
+    private fun afterEveryWeek(node: Int): Boolean {
+        val tokens = lattice.tokens
+        var k = lattice.tokenOf(node) - 1
+        while (k >= 0 && tokens[k].type == TokenType.PUNCT) k--
+        if (k < 1 || HebrewNormalizer.key(tokens[k].text) !in WEEK) return false
+        var j = k - 1
+        while (j >= 0 && tokens[j].type == TokenType.PUNCT) j--
+        return j >= 0 && HebrewNormalizer.key(tokens[j].text).let { it in EVERY || it == ONCE }
+    }
+
+    /** Whether [words] start with a weekday: "ביום שלישי", "בשלישי", "בימי שני וחמישי". */
+    private fun startsWithWeekday(words: List<String>): Boolean =
+        HebrewWeekdays.parseWords(words.take(2), oneDay = true) != null ||
+            HebrewWeekdays.parseWords(words.take(1), oneDay = true) != null
+
+    /** Whether [words] end with a repeat: "כל שבוע", "בכל חודש", "כל ערב", "כל יום ראשון". */
+    private fun endsWithRepeat(words: List<String>): Boolean {
+        val every = words.indexOfLast { HebrewNormalizer.key(it) in EVERY }
+        if (every < 0 || every == words.size - 1) return false
+        val tail = words.subList(every, words.size)
+        val unit = HebrewNormalizer.key(tail[1])
+        if (tail.size == 2 && (unit in REPEAT_UNITS || unit in PARTS_OF_DAY)) return true
+        return HebrewWeekdays.parseWords(tail) != null
+    }
+
+    /** Whether the word before [node] is a lone proclitic, which belongs to the word after it ("ב" of "ב-10"). */
+    private fun endsWithProclitic(node: Int): Boolean {
+        val tokens = lattice.tokens
+        var k = lattice.tokenOf(node) - 1
+        while (k >= 0 && tokens[k].type == TokenType.PUNCT) k--
+        return k >= 0 && tokens[k].type == TokenType.PROCLITIC
+    }
+
+    /** Whether a word of the request comes at or after [node]. */
+    private fun wordFrom(node: Int): Boolean {
+        val tokens = lattice.tokens
+        var k = lattice.tokenOf(node)
+        while (k < tokens.size && tokens[k].type == TokenType.PUNCT) k++
+        return k < tokens.size
+    }
 
     /** Whether [word], at [node], says how often after "כל": a unit of time, a number, "ראש" (חודש) or "פעם". */
     private fun repeatsHowOften(word: String, node: Int): Boolean {
@@ -163,9 +214,16 @@ internal class MatchContext(
             "שבועות", "שבועיים", "חודש", "חודשים", "חודשיים", "שנה", "שנים", "שנתיים", "ראש", "פעם", "פעמיים",
         ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
 
-        /** "כל יום" and "בכל יום" end no capture: the request repeats, as in "לשים את הפח כל יום ראשון". */
+        /** "כל" and "בכל": what follows says what repeats ("כל שבוע", "בכל יום ראשון"). */
         val EVERY: Set<String> = setOf("כל", "בכל").mapTo(HashSet()) { HebrewNormalizer.key(it) }
-        val DAY: String = HebrewNormalizer.key("יום")
+
+        /** The week of "כל שבוע" and "פעם בשבוע", and the "פעם" of the latter. */
+        val WEEK: Set<String> = setOf("שבוע", "בשבוע").mapTo(HashSet()) { HebrewNormalizer.key(it) }
+        val ONCE: String = HebrewNormalizer.key("פעם")
+
+        /** Parts of the day that repeat after "כל": "כל ערב", "כל בוקר". */
+        val PARTS_OF_DAY: Set<String> = setOf("בוקר", "צהריים", "צהרים", "ערב", "לילה")
+            .mapTo(HashSet()) { HebrewNormalizer.key(it) }
     }
 }
 

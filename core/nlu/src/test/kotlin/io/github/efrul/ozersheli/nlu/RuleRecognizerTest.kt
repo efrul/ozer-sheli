@@ -4,6 +4,7 @@ import io.github.efrul.ozersheli.nlu.Fixtures.context
 import io.github.efrul.ozersheli.nlu.Fixtures.recognizer
 import io.github.efrul.ozersheli.nlu.template.TemplateSyntaxException
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
+import java.time.DayOfWeek
 import java.util.stream.Stream
 
 /** End-to-end recognition against the fixture tools ([Fixtures]) and the real global lexicon. */
@@ -119,6 +121,60 @@ class RuleRecognizerTest {
         assertEquals("reminders.repeat", evening.toolId, "a part of day after כל is still the time")
         assertEquals("21:00", render(evening.params.getValue("at")))
         assertEquals("לנעול את הדלת", render(evening.params.getValue("text")))
+    }
+
+    @Test
+    fun `a repeat at the end of the text is the schedule when more follows`() {
+        fun spec(type: SlotType, prefer: TimePreference = TimePreference.FUTURE) = SlotSpec(type, true, null, prefer)
+        val repeat = IntentSpec(
+            "reminders.repeat",
+            sentences = listOf(
+                "~remind [<me>] {days} {at} [ש]{text}",
+                "~remind [<me>] [ש]{text} {days} {at}",
+                "~remind [<me>] (כל שבוע|בכל שבוע|פעם בשבוע) [{at}] [ש]{text}",
+                "~remind [<me>] [ש]{text} (כל שבוע|בכל שבוע|פעם בשבוע) [{at}]",
+            ),
+            slots = mapOf(
+                "days" to spec(SlotType.WEEKDAYS),
+                "at" to spec(SlotType.TIME, TimePreference.DAYTIME),
+                "text" to spec(SlotType.TEXT),
+            ),
+        )
+        val recognizer = RuleRecognizer(Fixtures.intents + repeat, Fixtures.global)
+        for (text in listOf(
+            "תזכיר לי לשים את הפח כל שבוע בשמונה",
+            "תזכיר לי לנעול את הדלת כל ערב בתשע",
+            "תזכיר לי לשים את הפח כל יום ראשון בשמונה",
+            "תזכיר לי להשקות את העציצים בכל יום בשש",
+        )) {
+            for (reading in recognizer.recognize(text, context)) {
+                val captured = reading.params["text"]?.let(::render) ?: continue
+                val repeatAtEnd = Regex("(^| )ב?כל [^ ]+( ראשון)?$")
+                assertFalse(repeatAtEnd.containsMatchIn(captured), "\"$text\" → ${reading.toolId} ${reading.params}")
+            }
+            assertEquals("reminders.repeat", recognizer.recognize(text, context).first().toolId, text)
+        }
+
+        // "כל שבוע ביום שלישי" names the day: it is not the start of the text.
+        val tuesday = recognizer.recognize("תזכיר לי כל שבוע ביום שלישי בשמונה לשים את הפח", context).first()
+        assertEquals(setOf(DayOfWeek.TUESDAY), (tuesday.params["days"] as SlotValue.Weekdays).days)
+        assertEquals("08:00", render(tuesday.params.getValue("at")))
+        assertEquals("לשים את הפח", render(tuesday.params.getValue("text")))
+
+        // At the end of the request, the repeat can be the text's own.
+        val note = recognizer.recognize("תרשום פתק לבדוק את המים כל יום", context).first()
+        assertEquals("notes.create", note.toolId)
+        assertEquals("לבדוק את המים כל יום", render(note.params.getValue("text")))
+    }
+
+    @Test
+    fun `free text before more of the request does not end with a lone proclitic`() {
+        for (reading in recognizer.recognize("תזכיר לי לשלם ועד בית כל חודש ב-10 בבוקר", context)) {
+            val captured = reading.params["text"]?.let(::render) ?: continue
+            assertFalse(captured.endsWith(" ב"), "${reading.toolId} ${reading.params}")
+        }
+        val vitamin = recognizer.recognize("תרשום פתק לקנות ויטמין ב", context).first()
+        assertEquals("לקנות ויטמין ב", render(vitamin.params.getValue("text")), "at the end it can be the text's own")
     }
 
     @Test

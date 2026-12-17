@@ -233,6 +233,17 @@ class HebrewWeekdaysTest {
         assertNull(HebrewWeekdays.parse("כל שבוע"))
         assertEquals(setOf(DayOfWeek.SUNDAY, DayOfWeek.TUESDAY), HebrewWeekdays.parse("ביום ראשון ושלישי"))
     }
+
+    @Test
+    fun `an answer to which days can be one day`() {
+        assertEquals(setOf(DayOfWeek.TUESDAY), HebrewWeekdays.parse("ביום שלישי", oneDay = true))
+        assertEquals(setOf(DayOfWeek.FRIDAY), HebrewWeekdays.parse("שישי", oneDay = true))
+        assertEquals(setOf(DayOfWeek.SATURDAY), HebrewWeekdays.parse("בשבת", oneDay = true))
+        assertEquals(setOf(DayOfWeek.MONDAY, DayOfWeek.THURSDAY), HebrewWeekdays.parse("שני וחמישי", oneDay = true))
+        assertEquals(DayOfWeek.entries.toSet(), HebrewWeekdays.parse("כל יום", oneDay = true))
+        assertNull(HebrewWeekdays.parse("בשמונה", oneDay = true))
+        assertNull(HebrewWeekdays.parse("כל שבוע", oneDay = true), "which day of the week is still open")
+    }
 }
 
 class SimpleSlotsTest {
