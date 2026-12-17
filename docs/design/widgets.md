@@ -55,7 +55,9 @@
 ## מה קיים עכשיו
 
 > מצב הקוד ב-[`android/widgets`](../../android/widgets/README.md).
-> צילומי המסך: `android/app/src/test/screenshots/widget_*.png`.
+> צילומי המסך: `android/app/src/test/screenshots/widget_*.png`. `widget_sizes_<kind>.png` מראה כל ווידג'ט בשלושה גדלים:
+> הקטן ביותר, ברירת המחדל וגדול (למשל `widget_sizes_list.png`: 2×2, 4×2 ו-4×4). ברשימות שגוללות ("הבא בתור", רשימה)
+> שורה חתוכה בתחתית היא הסימן שיש עוד.
 
 | ווידג'ט | נקודות שבירה (dp) | מה יש |
 |---|---|---|
