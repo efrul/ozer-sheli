@@ -1,0 +1,528 @@
+format: ozer-pack/1
+id: app.moovidos
+version: 0.1.0
+engine: ">=0.1.0"
+name: { he: "מובידוס", en: "Moovidos" }
+description:
+  he: "תחבורה ציבורית במובידוס, בלי אינטרנט: מסלול באוטובוס וברכבת, זמני יציאה בתחנה, קו וכיווניו, תחנות ליד מקום וחיפוש."
+category: navigation
+tags: [transit, bus, train, offline]
+author: ozer-sheli
+homepage: https://github.com/efrul/ozer-sheli
+permissions: []
+
+lexicon:
+  he:
+    verbs:
+      plan_trip:
+        fut: [תתכנן, תתכנני, תתכננו]
+        imp: [תכנן, תכנני, תכננו]
+        inf: [לתכנן]
+    rules:
+      moovidos: "(מובידוס|מובי דוס|מוביד וס|moovidos)"
+      in_moovidos: "(ב|עם) <moovidos>"
+      transit: "(אוטובוס|אוטובוסים|תחבורה ציבורית|רכבת|רכבות|רכבת קלה)"
+      by_transit: "(ב|עם) <transit>"
+      transit_or_app: "(<by_transit>|<in_moovidos>)"
+      get_there: "(מגיעים|להגיע|אגיע|נגיע|אני מגיע|אני מגיעה|נוסעים|לנסוע|אני נוסע|אני נוסעת)"
+      trip_word: "(מסלול|דרך|נסיעה)"
+      which_ride: "(איזה|איזו|אילו) (אוטובוס|אוטובוסים|קו|קווים|רכבת)"
+      ride_verb: "(מגיע|מגיעה|מגיעים|נוסע|נוסעת|נוסעים|לוקח|לקחת|לוקחים|לעלות|עולים|יביא|תביא|מביא|צריך לקחת|צריכה לקחת|צריך|צריכה)"
+      stop_word: "(תחנה|תחנת) [אוטובוס|רכבת]"
+      stops_word: "(תחנה|תחנת|תחנות) [אוטובוס|אוטובוסים|רכבת]"
+      bus_word: "(אוטובוס|אוטובוסים|קו|קווים)"
+      next_word: "(הבא|הבאים|הקרוב|הקרובים)"
+      close_word: "(הכי קרובה|הכי קרובות|קרובה|קרובות|הקרובה|הקרובות|סמוכה|סמוכות)"
+
+tools:
+  - id: moovidos.route
+    kind: action
+    name: { he: "מסלול בתחבורה ציבורית" }
+    description:
+      he: >-
+        פותח במובידוס תכנון מסלול באוטובוס או ברכבת מהמיקום הנוכחי אל יעד, בלי אינטרנט. צריך שיאמרו אוטובוס, רכבת,
+        תחבורה ציבורית או מובידוס; "איך מגיעים ל…" לבדו הוא ניווט ברכב (navigate.to). עם שעה: moovidos.route_at
+        או moovidos.route_by; עם נקודת מוצא: moovidos.route_from.
+    params:
+      destination: { type: place, required: true, ask: { he: "לאן?" } }
+    requires:
+      apps: [ari.moovidos.com]
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "moovidos://route?to={destination.query|url}"
+        package: ari.moovidos.com
+        flags: [NEW_TASK]
+    fallback: [moovidos.open_app]
+    confirm: never
+    say:
+      he: "פתחתי במובידוס מסלול ל{destination}."
+      he.fail: "לא הצלחתי לפתוח את מובידוס. כדאי לבדוק שהיא מותקנת ומעודכנת."
+    sentences:
+      he:
+        - "איך <get_there> ל{destination} <transit_or_app>"
+        - "איך <get_there> <transit_or_app> ל{destination}"
+        - "<trip_word> <transit_or_app> ל{destination}"
+        - "<trip_word> ל{destination} <transit_or_app>"
+        - "(~navigate|~plan_trip|~show|~find|~search) [לי|אותי|אותנו] [<trip_word>] ל{destination} <transit_or_app>"
+        - "(~navigate|~plan_trip|~show|~find|~search) [לי|אותי|אותנו] [<trip_word>] <transit_or_app> ל{destination}"
+        - "<moovidos> ל{destination}"
+        - "<which_ride> [<ride_verb>] [אותי|אותנו] ל{destination}"
+    examples:
+      - text: "איך מגיעים לגילה באוטובוס"
+        params: { destination: "גילה" }
+      - text: "איך מגיעים באוטובוס לקניון מלחה"
+        params: { destination: "קניון מלחה" }
+      - text: "איך אני מגיעה לבית ישראל בתחבורה ציבורית"
+        params: { destination: "בית ישראל" }
+      - text: "מובידוס לרמות"
+        params: { destination: "רמות" }
+      - text: "איזה אוטובוס מגיע לגילה"
+        params: { destination: "גילה" }
+      - "איך להגיע לשערי צדק ברכבת הקלה"
+      - "מסלול באוטובוס להר הצופים"
+      - "תתכנן לי מסלול לגבעת שאול בתחבורה ציבורית"
+      - "באיזה קו נוסעים להר הרצל"
+      - "תנווט אותי ליפו 97 במובידוס"
+      - "תמצאי לי דרך באוטובוס לבית החולים הדסה"
+      - "איך נוסעים לחיפה ברכבת"
+      - "איך מגיעים לכותל עם מובי דוס"
+      - "דרך לקריית יובל באוטובוסים"
+      - "אפשר מסלול בתחבורה ציבורית לתחנה המרכזית"
+    negatives:
+      - "תנווט לגילה"
+      - "איך מגיעים לגילה"
+      - "מתי יוצאת הרכבת לחיפה"
+      - "כמה עולה כרטיס לרכבת"
+      - "תפתח את מובידוס"
+
+  - id: moovidos.route_from
+    kind: action
+    name: { he: "מסלול בתחבורה ציבורית ממקום למקום" }
+    description:
+      he: "פותח במובידוס תכנון מסלול באוטובוס או ברכבת ממקום מוצא שנאמר אל יעד. בלי מוצא: moovidos.route."
+    params:
+      origin: { type: place, required: true, ask: { he: "מאיפה?" } }
+      destination: { type: place, required: true, ask: { he: "לאן?" } }
+    requires:
+      apps: [ari.moovidos.com]
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "moovidos://route?from={origin.query|url}&to={destination.query|url}"
+        package: ari.moovidos.com
+        flags: [NEW_TASK]
+    fallback: [moovidos.open_app]
+    confirm: never
+    say:
+      he: "פתחתי במובידוס מסלול מ{origin} ל{destination}."
+      he.fail: "לא הצלחתי לפתוח את מובידוס. כדאי לבדוק שהיא מותקנת ומעודכנת."
+    sentences:
+      he:
+        - "איך <get_there> מ{origin} ל{destination} <transit_or_app>"
+        - "איך <get_there> <transit_or_app> מ{origin} ל{destination}"
+        - "<trip_word> <transit_or_app> מ{origin} ל{destination}"
+        - "<trip_word> מ{origin} ל{destination} <transit_or_app>"
+        - "(~plan_trip|~show|~find|~search) [לי] [<trip_word>] מ{origin} ל{destination} <transit_or_app>"
+        - "(~plan_trip|~show|~find|~search) [לי] [<trip_word>] <transit_or_app> מ{origin} ל{destination}"
+        - "<moovidos> מ{origin} ל{destination}"
+        - "<which_ride> [<ride_verb>] [אותי|אותנו] מ{origin} ל{destination}"
+    examples:
+      - text: "איך מגיעים מתל אביב לחיפה ברכבת"
+        params: { origin: "תל אביב", destination: "חיפה" }
+      - text: "איך מגיעים מגילה לרמות באוטובוס"
+        params: { origin: "גילה", destination: "רמות" }
+      - text: "מובידוס מרמות לקניון מלחה"
+        params: { origin: "רמות", destination: "קניון מלחה" }
+      - text: "איזה אוטובוס נוסע מפסגת זאב למרכז העיר"
+        params: { origin: "פסגת זאב", destination: "מרכז העיר" }
+      - "מסלול באוטובוס מהתחנה המרכזית להר הצופים"
+      - "איך נוסעים מבני ברק לפתח תקווה בתחבורה ציבורית"
+      - "תתכנני מסלול מגבעת שאול לשערי צדק במובידוס"
+      - "איך להגיע ברכבת מבאר שבע לתל אביב"
+      - "דרך באוטובוס מקריית יובל לגבעת רם"
+      - "תמצא לי מסלול מתלפיות לעין כרם בתחבורה ציבורית"
+      - "איך אני מגיע מבית שמש לירושלים באוטובוס"
+    negatives:
+      - "איך מגיעים לחיפה ברכבת"
+      - "תנווט לחיפה"
+      - "כמה זמן נוסעים מתל אביב לחיפה"
+      - "נווט עם גוגל מאפס לים המלח"
+
+  - id: moovidos.route_at
+    kind: action
+    name: { he: "מסלול בתחבורה ציבורית ביציאה בשעה" }
+    description:
+      he: "פותח במובידוס מסלול באוטובוס או ברכבת אל יעד, ביציאה בשעה ובתאריך שנאמרו. להגעה עד שעה: moovidos.route_by."
+    params:
+      destination: { type: place, required: true, ask: { he: "לאן?" } }
+      when: { type: datetime, required: true, prefer: daytime, ask: { he: "מתי יוצאים?" } }
+    requires:
+      apps: [ari.moovidos.com]
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "moovidos://route?to={destination.query|url}&time={when.time}&date={when.date|digits}"
+        package: ari.moovidos.com
+        flags: [NEW_TASK]
+    fallback: [moovidos.open_app]
+    confirm: never
+    say:
+      he: "פתחתי במובידוס מסלול ל{destination}, ביציאה {when|relative}."
+      he.fail: "לא הצלחתי לפתוח את מובידוס. כדאי לבדוק שהיא מותקנת ומעודכנת."
+    sentences:
+      he:
+        - "איך <get_there> ל{destination} <transit_or_app> {when}"
+        - "איך <get_there> ל{destination} {when} <transit_or_app>"
+        - "איך <get_there> <transit_or_app> ל{destination} {when}"
+        - "<trip_word> <transit_or_app> ל{destination} {when}"
+        - "<trip_word> ל{destination} <transit_or_app> {when}"
+        - "<trip_word> ל{destination} {when} <transit_or_app>"
+        - "(~plan_trip|~show|~find|~search) [לי] [<trip_word>] ל{destination} <transit_or_app> {when}"
+        - "<moovidos> ל{destination} {when}"
+        - "<which_ride> [<ride_verb>] [אותי|אותנו] ל{destination} {when}"
+    examples:
+      - text: "איך מגיעים לגילה באוטובוס מחר בשמונה"
+        now: "2026-12-17T14:00"
+        params: { destination: "גילה", when: "2026-12-18T08:00" }
+      - text: "איך מגיעים לקניון מלחה באוטובוס בשש בערב"
+        now: "2026-12-17T14:00"
+        params: { destination: "קניון מלחה", when: "2026-12-17T18:00" }
+      - text: "איזה אוטובוס מגיע לגילה מחר בשמונה"
+        now: "2026-12-17T14:00"
+        params: { destination: "גילה", when: "2026-12-18T08:00" }
+      - "מסלול באוטובוס לבית ישראל ביום שישי בעשר"
+      - "איך להגיע לתחנה המרכזית ברכבת מחר בשבע וחצי"
+      - "איך אני מגיעה לשערי צדק מחר בתשע בתחבורה ציבורית"
+      - "תתכנן לי מסלול לרמות במובידוס מחר בשמונה בבוקר"
+      - "מובידוס להר הצופים מחר בעשר"
+      - "איך נוסעים לחיפה ברכבת ביום ראשון בשבע"
+      - "מסלול לקריית יובל באוטובוס בחמש"
+      - "באיזה קו נוסעים להר הרצל מחר ב-7:30"
+    negatives:
+      - "איך מגיעים לגילה באוטובוס"
+      - "תזכיר לי מחר בשמונה לנסוע לגילה"
+      - "תעיר אותי מחר בשבע"
+      - "איך מגיעים לגילה באוטובוס עד שמונה בבוקר"
+
+  - id: moovidos.route_by
+    kind: action
+    name: { he: "מסלול בתחבורה ציבורית להגעה עד שעה" }
+    description:
+      he: "פותח במובידוס מסלול באוטובוס או ברכבת שמגיע ליעד עד השעה שנאמרה (\"עד שמונה\", \"לפני תשע\")."
+    params:
+      destination: { type: place, required: true, ask: { he: "לאן?" } }
+      when: { type: datetime, required: true, prefer: daytime, ask: { he: "עד מתי צריך להגיע?" } }
+    requires:
+      apps: [ari.moovidos.com]
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "moovidos://route?to={destination.query|url}&time={when.time}&date={when.date|digits}&arrive_by=1"
+        package: ari.moovidos.com
+        flags: [NEW_TASK]
+    fallback: [moovidos.open_app]
+    confirm: never
+    say:
+      he: "פתחתי במובידוס מסלול ל{destination}, עם הגעה עד {when|relative}."
+      he.fail: "לא הצלחתי לפתוח את מובידוס. כדאי לבדוק שהיא מותקנת ומעודכנת."
+    sentences:
+      he:
+        - "איך <get_there> ל{destination} (עד|לפני) {when} <transit_or_app>"
+        - "איך <get_there> ל{destination} <transit_or_app> (עד|לפני) {when}"
+        - "איך <get_there> <transit_or_app> ל{destination} (עד|לפני) {when}"
+        - "<trip_word> <transit_or_app> [כדי] [להגיע] ל{destination} (עד|לפני) {when}"
+        - "<trip_word> [כדי] [להגיע] ל{destination} (עד|לפני) {when} <transit_or_app>"
+        - "<trip_word> [כדי] [להגיע] ל{destination} <transit_or_app> (עד|לפני) {when}"
+        - "(~plan_trip|~show|~find|~search) [לי] [<trip_word>] ל{destination} <transit_or_app> (עד|לפני) {when}"
+        - "<moovidos> ל{destination} (עד|לפני) {when}"
+        - "<which_ride> [<ride_verb>] [אותי|אותנו] ל{destination} (עד|לפני) {when}"
+    examples:
+      - text: "איך מגיעים לגילה באוטובוס עד שמונה בבוקר"
+        now: "2026-12-17T14:00"
+        params: { destination: "גילה", when: "2026-12-18T08:00" }
+      - text: "איזה אוטובוס יביא אותי להר הצופים עד תשע"
+        now: "2026-12-17T07:00"
+        params: { destination: "הר הצופים", when: "2026-12-17T09:00" }
+      - text: "מסלול באוטובוס לשערי צדק לפני ארבע"
+        now: "2026-12-17T10:00"
+        params: { destination: "שערי צדק", when: "2026-12-17T16:00" }
+      - "איך מגיעים לתחנה המרכזית ברכבת עד מחר בשבע"
+      - "אני צריכה להגיע לקניון מלחה עד חמש באוטובוס"
+      - "אני צריך להגיע לבית ישראל לפני שמונה בתחבורה ציבורית"
+      - "מובידוס לרמות עד שמונה וחצי"
+      - "איך נוסעים לחיפה ברכבת עד מחר בעשר"
+      - "דרך באוטובוס להגיע לגבעת שאול עד שלוש"
+      - "באיזה קו אני מגיע לקריית יובל עד ארבע"
+      - "תתכנני לי מסלול להר הרצל במובידוס עד מחר בתשע"
+    negatives:
+      - "איך מגיעים לגילה באוטובוס מחר בשמונה"
+      - "תזכיר לי עד שמונה להגיע לגילה"
+      - "איך מגיעים לגילה באוטובוס"
+      - "אני צריך להגיע לשדה התעופה"
+      - "אני צריך לקום מחר בשבע וחמישה"
+
+  - id: moovidos.stop
+    kind: action
+    name: { he: "זמני יציאה בתחנה" }
+    description:
+      he: >-
+        פותח במובידוס תחנה לפי המספר שעל השלט שלה, עם זמני היציאה הקרובים של כל הקווים בה. הזמנים לפי הלוח
+        המתוכנן, בלי זמן אמת.
+    params:
+      code: { type: integer, required: true, ask: { he: "מה מספר התחנה? הוא כתוב על השלט בתחנה." } }
+    requires:
+      apps: [ari.moovidos.com]
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "moovidos://stop/{code|digits}"
+        package: ari.moovidos.com
+        flags: [NEW_TASK]
+    fallback: [moovidos.open_app]
+    confirm: never
+    say:
+      he: "פתחתי במובידוס את תחנה {code}."
+      he.fail: "לא הצלחתי לפתוח את מובידוס. כדאי לבדוק שהיא מותקנת ומעודכנת."
+    sentences:
+      he:
+        - "<stop_word> [מספר] {code} [<in_moovidos>]"
+        - "(~open|~show|~check|~find) [לי] [את] [זמני היציאה של|הזמנים של|לוח הזמנים של] <stop_word> [מספר] {code} [<in_moovidos>]"
+        - "(~open|~show) [לי] <in_moovidos> [את] <stop_word> [מספר] {code}"
+        - "(מתי|באיזו שעה|בכמה) [יוצא|יוצאים|עובר|עוברים|מגיע|מגיעים|יש] [<bus_word>] [<next_word>] (ב|מ|ל) <stop_word> [מספר] {code}"
+        - "(זמני|זמנים|לוח זמנים|יציאות) [יציאה|של|ב|מ] <stop_word> [מספר] {code}"
+        - "מה (יוצא|עובר|יש|מגיע) [עכשיו] (ב|מ|ל) <stop_word> [מספר] {code}"
+        - "<which_ride> (עוברים|עוצרים|יוצאים|עובר|עוצר|יש) (ב|מ) <stop_word> [מספר] {code}"
+    examples:
+      - text: "מתי האוטובוס הבא בתחנה 2186"
+        params: { code: 2186 }
+      - text: "תפתח את תחנה 2186 במובידוס"
+        params: { code: 2186 }
+      - text: "זמני יציאה מתחנה 3519"
+        params: { code: 3519 }
+      - text: "תחנה אלפיים מאה שמונים ושש"
+        params: { code: 2186 }
+      - "מה יוצא מתחנה 2186"
+      - "תראי לי את תחנה מספר 12034"
+      - "מתי יש אוטובוס בתחנה 2186"
+      - "באיזו שעה עובר האוטובוס הבא בתחנה 3523"
+      - "אילו קווים עוצרים בתחנה 2186"
+      - "תבדקו מתי יוצא האוטובוס מתחנת אוטובוס 2186"
+      - "לוח זמנים של תחנה 2186"
+      - "תחנה 2186 במובי דוס"
+    negatives:
+      - "קו 71"
+      - "איזה תחנות יש ליד בית ישראל"
+      - "תנווט לתחנה המרכזית"
+      - "מתי יוצאת הרכבת לחיפה"
+
+  - id: moovidos.line
+    kind: action
+    name: { he: "קו וכיווניו" }
+    description:
+      he: "פותח במובידוס קו לפי המספר שלו, עם הכיוונים שלו. כשיש כמה קווים באותו מספר, מובידוס פותחת חיפוש. עם כיוון: moovidos.line_to."
+    params:
+      line: { type: integer, required: true, ask: { he: "איזה קו?" } }
+    requires:
+      apps: [ari.moovidos.com]
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "moovidos://line/{line|digits}"
+        package: ari.moovidos.com
+        flags: [NEW_TASK]
+    fallback: [moovidos.open_app]
+    confirm: never
+    say:
+      he: "פתחתי במובידוס את קו {line}."
+      he.fail: "לא הצלחתי לפתוח את מובידוס. כדאי לבדוק שהיא מותקנת ומעודכנת."
+    sentences:
+      he:
+        - "קו {line} [<in_moovidos>]"
+        - "(~open|~show|~check|~find) [לי] [את] קו {line} [<in_moovidos>]"
+        - "(~open|~show) [לי] <in_moovidos> [את] קו {line}"
+        - "(מסלול|תחנות|כיוונים|לוח זמנים|זמנים) [של] קו {line} [<in_moovidos>]"
+        - "(איפה|לאן|מאיפה) (עובר|נוסע|יוצא|מגיע) קו {line}"
+        - "(איפה|לאן|מאיפה) קו {line} (עובר|נוסע|יוצא|מגיע)"
+        - "(מתי|באיזו שעה) [יוצא|עובר|מגיע|יש] קו {line}"
+    examples:
+      - text: "קו 71"
+        params: { line: 71 }
+      - text: "תראה לי את קו 480 במובידוס"
+        params: { line: 480 }
+      - text: "קו שבעים ואחת"
+        params: { line: 71 }
+      - "תפתחי במובידוס את קו 18"
+      - "המסלול של קו 74"
+      - "תחנות של קו 1"
+      - "איפה עובר קו 32"
+      - "לאן נוסע קו 6"
+      - "מתי יוצא קו 71"
+      - "תבדוק לי את קו 405"
+      - "לוח זמנים של קו 947"
+    negatives:
+      - "קו 71 לגילה"
+      - "תחנה 2186"
+      - "איזה אוטובוס מגיע לגילה"
+      - "תתקשר לקו החם"
+
+  - id: moovidos.line_to
+    kind: action
+    name: { he: "קו לכיוון מסוים" }
+    description:
+      he: "מחפש במובידוס קו לכיוון מסוים (\"קו 71 לגילה\"). מובידוס מראה את הקו בכיוון הזה ואת התחנות שלו."
+    params:
+      line: { type: integer, required: true, ask: { he: "איזה קו?" } }
+      toward: { type: place, required: true, ask: { he: "לאיזה כיוון?" } }
+    requires:
+      apps: [ari.moovidos.com]
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "moovidos://search?q={line|digits}%20%D7%9C{toward.query|url}"
+        package: ari.moovidos.com
+        flags: [NEW_TASK]
+    fallback: [moovidos.open_app]
+    confirm: never
+    say:
+      he: "פתחתי במובידוס את קו {line} ל{toward}."
+      he.fail: "לא הצלחתי לפתוח את מובידוס. כדאי לבדוק שהיא מותקנת ומעודכנת."
+    sentences:
+      he:
+        - "קו {line} (ל|לכיוון |בכיוון ){toward} [<in_moovidos>]"
+        - "(~open|~show|~check|~find) [לי] [את] קו {line} (ל|לכיוון |בכיוון ){toward} [<in_moovidos>]"
+        - "(~open|~show) [לי] <in_moovidos> [את] קו {line} (ל|לכיוון |בכיוון ){toward}"
+        - "(מתי|באיזו שעה) [יוצא|עובר|מגיע|יש] קו {line} (ל|לכיוון |בכיוון ){toward}"
+        - "(מסלול|תחנות|לוח זמנים|זמנים) [של] קו {line} (ל|לכיוון |בכיוון ){toward}"
+    examples:
+      - text: "קו 71 לגילה"
+        params: { line: 71, toward: "גילה" }
+      - text: "תראי לי את קו 480 לתל אביב"
+        params: { line: 480, toward: "תל אביב" }
+      - text: "מתי יוצא קו 74 לרמות"
+        params: { line: 74, toward: "רמות" }
+      - "קו 18 לכיוון קריית היובל"
+      - "תפתח במובידוס את קו 1 לכותל"
+      - "תחנות של קו 32 להר הצופים"
+      - "קו 6 לקניון מלחה במובידוס"
+      - "לוח זמנים של קו 947 לחיפה"
+      - "מתי עובר קו 71 בכיוון גילה"
+      - "תבדקי את קו 405 לירושלים"
+    negatives:
+      - "קו 71"
+      - "איזה אוטובוס מגיע לגילה"
+      - "איך מגיעים לגילה באוטובוס"
+
+  - id: moovidos.nearby
+    kind: action
+    name: { he: "תחנות ליד מקום" }
+    description:
+      he: >-
+        פותח במובידוס את התחנות הקרובות למקום שנאמר (שכונה, רחוב, כתובת או מקום מוכר). מובידוס מחפשת את המקום
+        בנתונים שלה, ולכן שמות בעברית.
+    params:
+      place: { type: place, required: true, ask: { he: "ליד איזה מקום?" } }
+    requires:
+      apps: [ari.moovidos.com]
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "geo:0,0?q={place.query|url}"
+        package: ari.moovidos.com
+        flags: [NEW_TASK]
+    fallback: [moovidos.open_app]
+    confirm: never
+    say:
+      he: "פתחתי במובידוס את התחנות ליד {place}."
+      he.fail: "לא הצלחתי לפתוח את מובידוס. כדאי לבדוק שהיא מותקנת ומעודכנת."
+    sentences:
+      he:
+        - "<stops_word> [<close_word>] (ליד|באזור|בסביבת|בסביבה של) {place}"
+        - "<stops_word> <close_word> ל{place}"
+        - "(איפה|מה|איזה|אילו) [יש] <stops_word> [יש] [<close_word>] (ליד|באזור|בסביבת|בסביבה של) {place}"
+        - "(איפה|מה|איזה|אילו) [יש] <stops_word> <close_word> ל{place}"
+        - "(~show|~find|~search|~open) [לי] [את] <stops_word> [<close_word>] (ליד|באזור|בסביבת|בסביבה של) {place} [<in_moovidos>]"
+        - "(~show|~find|~search|~open) [לי] [את] <stops_word> <close_word> ל{place} [<in_moovidos>]"
+        - "(איזה|אילו) (אוטובוסים|קווים) (עוברים|יש|עוצרים) (ליד|באזור) {place}"
+    examples:
+      - text: "איזה תחנות יש ליד בית ישראל"
+        params: { place: "בית ישראל" }
+      - text: "תחנות קרובות לקניון מלחה"
+        params: { place: "קניון מלחה" }
+      - text: "מה התחנה הכי קרובה לכותל"
+        params: { place: "כותל" }
+      - "איפה יש תחנת אוטובוס ליד שערי צדק"
+      - "תראו לי תחנות באזור יפו 97"
+      - "תמצא לי את התחנה הקרובה לתיאטרון ירושלים"
+      - "תחנות אוטובוס בסביבת השוק"
+      - "אילו קווים עוברים ליד הר הצופים"
+      - "תחפשי תחנות ליד גן סאקר במובידוס"
+      - "איפה התחנה הכי קרובה לבית החולים הדסה"
+      - "תחנת רכבת ליד הקניון"
+    negatives:
+      - "תחנה 2186"
+      - "תנווט לתחנה המרכזית"
+      - "איך מגיעים לתחנה המרכזית באוטובוס"
+
+  - id: moovidos.search
+    kind: action
+    name: { he: "חיפוש במובידוס" }
+    description:
+      he: "פותח את שדה החיפוש של מובידוס עם מה שנאמר: קו, תחנה, רחוב או מקום. רק כשאומרים את השם מובידוס."
+    params:
+      query: { type: text, required: true, ask: { he: "מה לחפש במובידוס?" } }
+    requires:
+      apps: [ari.moovidos.com]
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "moovidos://search?q={query|url}"
+        package: ari.moovidos.com
+        flags: [NEW_TASK]
+    fallback: [moovidos.open_app]
+    confirm: never
+    say:
+      he: "פתחתי חיפוש במובידוס: {query}"
+      he.fail: "לא הצלחתי לפתוח את מובידוס. כדאי לבדוק שהיא מותקנת ומעודכנת."
+    sentences:
+      he:
+        - "(~search|~find) [לי] <in_moovidos> [את] {query}"
+        - "(~search|~find) [לי] [את] {query} <in_moovidos>"
+        - "<moovidos> {query}"
+    examples:
+      - text: "תחפש במובידוס 71 סילבר"
+        params: { query: "71 סילבר" }
+      - text: "תחפשי במובידוס רחוב יפו"
+        params: { query: "רחוב יפו" }
+      - text: "מובידוס מלון המלך דוד"
+        params: { query: "מלון המלך דוד" }
+      - "תחפשו את סופר פארם בקטמון במובידוס"
+      - "חפש במובידוס את בנייני האומה"
+      - "אפשר לחפש במובי דוס גבעת מרדכי"
+      - "תמצא לי במובידוס את כיכר ציון"
+      - "חפשי ב-moovidos שוק מחנה יהודה"
+      - "תחפש לי במובידוס את הרחוב בצלאל"
+      - "מובידוס קניון הדר"
+    negatives:
+      - "תפתח את מובידוס"
+      - "תחפש בגוגל מסעדות בירושלים"
+      - "תחפש ביוטיוב שירים"
+      - "מובידוס לרמות"
+
+  - id: moovidos.open_app
+    kind: action
+    name: { he: "פתיחת מובידוס" }
+    description:
+      he: "כלי פנימי: פותח את מובידוס במסך הראשי, כשהגרסה שמותקנת לא מכירה עדיין את הקישורים moovidos:// ו-geo:."
+    requires:
+      apps: [ari.moovidos.com]
+    run:
+      intent:
+        action: android.intent.action.MAIN
+        categories: [android.intent.category.LAUNCHER]
+        package: ari.moovidos.com
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי את מובידוס במסך הראשי. הגרסה שמותקנת לא מקבלת עדיין בקשות מהעוזר, ולכן כדאי לעדכן אותה."
+      he.fail: "לא הצלחתי לפתוח את מובידוס. כדאי לבדוק שהיא מותקנת."

@@ -61,6 +61,7 @@ run:
 | Organic Maps | `VIEW geo:0,0?q=<urlenc>` (חיפוש), `NAVIGATE geo:…`, `om://`, `https://omaps.app/…` | חבילה `app.organicmaps`. לא מטפלת ב-`google.navigation:`. מסלול בקישור צריך קואורדינטות, ולכן יעד בטקסט פותח חיפוש |
 | OsmAnd | `VIEW geo:0,0?q=<urlenc>` (חיפוש), `google.navigation:`, `osmand.api://` | חבילות `net.osmand.plus` ו-`net.osmand`. ממשק AIDL עם חיפוש, רק אחרי שמאשרים את האפליקציה ב"אפליקציות מחוברות" של OsmAnd |
 | Moovit | `moovit://directions?dest_lat=&dest_lon=&dest_name=&auto_run=true` | צריך קואורדינטות |
+| מובידוס | `moovidos://route?to=<urlenc>` (ועוד `from=`, `time=HH:MM`, `date=yyyyMMdd`, `arrive_by=1`), `moovidos://stop/<קוד>`, `moovidos://line/<מספר>`, `moovidos://search?q=<urlenc>`; `geo:0,0?q=<urlenc>` לתחנות ליד מקום | חבילה `ari.moovidos.com`. מקום כטקסט בעברית, בלי קואורדינטות ובלי אינטרנט. החבילה `app.moovidos` |
 | וואטסאפ | `https://wa.me/<intl>?text=<urlenc>` (מספר בינלאומי בלי `+` ובלי 0) | `wa.me/?text=` לבחירת איש קשר |
 | טלגרם | `tg://resolve?domain=<user>`, `https://t.me/<user>?text=` | |
 | נגינה | `MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH` + `EXTRA_MEDIA_FOCUS` + `SearchManager.QUERY` | אמינות לא אחידה: Samsung Music מנגנת, מוזיקולט טוענת ולא מנגנת, jetAudio רק פותחת רשימה ([מחקר §4](../research/app-integrations.md#4-מוזיקה-ומדיה)) |
