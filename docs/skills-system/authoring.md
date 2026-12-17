@@ -49,6 +49,7 @@ flowchart TD
 ozer validate skills/<pack-id>            # סכמה, הפניות, כללי איכות
 ozer test skills/<pack-id>                # examples ו-negatives
 ozer run "נווט לעבודה בוויז"              # מה ההבנה מחזירה (Plan JSON)
+ozer run "תזכיר לי לקנות חלב" --reply "מחר בשמונה"   # שאלה של ask והתשובה לה
 ozer bench --pack <pack-id>               # האם הכלי החדש פגע בכלים אחרים
 ```
 

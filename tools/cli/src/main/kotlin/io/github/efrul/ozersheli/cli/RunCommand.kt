@@ -37,6 +37,7 @@ import java.util.Locale
 /**
  * `ozer run`: what the recognizer understands, the plan, and what the
  * assistant would do and say, in a dry run ([DryRun]). A request that needs confirmation is shown, then confirmed.
+ * Each `--reply` is said next, in the same conversation: an answer to the assistant's question, or a new request.
  */
 class RunCommand(private val env: CommandEnv) {
     private val console = env.console
@@ -46,6 +47,8 @@ class RunCommand(private val env: CommandEnv) {
         if (text.isEmpty()) throw UsageException("run needs the text of a request")
         val now = env.args.value("now")?.let(::parseNow) ?: LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)
         val alternatives = env.args.values("alt")
+        val replies = env.args.values("reply").map { it.trim() }
+        if (replies.any { it.isEmpty() }) throw UsageException("--reply needs the text of a reply")
         val project = env.project
         val config = NluConfig()
         val registry = project.registry(project.installedPacks(), project.categories()?.tree, project.lexicon())
@@ -68,12 +71,17 @@ class RunCommand(private val env: CommandEnv) {
                 EngineOptions(dryRun = true, listener = recorder, automations = recorder, entities = DryRun.entities),
             ),
         )
-        val responses = runBlocking {
-            val first = engine.handle(Request(text, alternatives, now = now))
-            val confirmed = (first as? Response.NeedsConfirmation)?.let { engine.confirm(it.token) }
-            listOfNotNull(first, confirmed)
+        val turns = runBlocking {
+            suspend fun say(request: Request): List<Response> {
+                val response = engine.handle(request)
+                val confirmed = (response as? Response.NeedsConfirmation)?.let { engine.confirm(it.token) }
+                return listOfNotNull(response, confirmed)
+            }
+            val first = say(Request(text, alternatives, now = now))
+            val next = replies.map { reply -> Turn(reply, say(Request(reply, now = now))) }
+            listOf(Turn(text, first)) + next
         }
-        val run = Outcome(text, now, alternatives, interpretations, compound, recorder, responses)
+        val run = Outcome(text, now, alternatives, interpretations, compound, recorder, turns)
         if (env.args.flag("json")) {
             console.out.println(PRETTY.encodeToString(JsonElement.serializer(), run.toJson()))
         } else {
@@ -121,12 +129,23 @@ class RunCommand(private val env: CommandEnv) {
             run.recorder.intents.forEach { out.println("  intent  [${it.toolId}] ${describe(it.intent)}") }
             run.recorder.automations.forEach { out.println("  automation saved (not really): ${it.steps.size} steps") }
         }
-        run.responses.forEachIndexed { i, response ->
-            out.println()
-            out.println(if (i == 0) "Response:" else "After confirming:")
-            describe(response).forEach { out.println("  $it") }
+        run.turns.forEachIndexed { index, turn ->
+            turn.responses.forEachIndexed { i, response ->
+                out.println()
+                out.println(
+                    when {
+                        i > 0 -> "After confirming:"
+                        index == 0 -> "Response:"
+                        else -> "Reply: ${turn.text}"
+                    },
+                )
+                describe(response).forEach { out.println("  $it") }
+            }
         }
     }
+
+    /** What was said, and the assistant's responses to it. */
+    private class Turn(val text: String, val responses: List<Response>)
 
     /** One dry run, for printing. */
     private class Outcome(
@@ -136,7 +155,7 @@ class RunCommand(private val env: CommandEnv) {
         val interpretations: List<Interpretation>,
         val compound: CompoundInterpretation?,
         val recorder: DryRun.Recorder,
-        val responses: List<Response>,
+        val turns: List<Turn>,
     ) {
         fun toJson(): JsonObject = buildJsonObject {
             put("text", text)
@@ -159,7 +178,18 @@ class RunCommand(private val env: CommandEnv) {
             )
             put("intents", JsonArray(recorder.intents.map { intentJson(it.toolId, it.intent) }))
             put("automations", JsonArray(recorder.automations.map(PlanJson::toJson)))
-            put("responses", JsonArray(responses.map(::responseJson)))
+            put("responses", JsonArray(turns.first().responses.map(::responseJson)))
+            put(
+                "replies",
+                JsonArray(
+                    turns.drop(1).map { turn ->
+                        buildJsonObject {
+                            put("text", turn.text)
+                            put("responses", JsonArray(turn.responses.map(::responseJson)))
+                        }
+                    },
+                ),
+            )
         }
     }
 

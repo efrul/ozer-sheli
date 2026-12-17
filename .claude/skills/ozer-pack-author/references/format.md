@@ -165,7 +165,7 @@ chips. The reply is first understood together with the request ("תזכיר לי
 gives no value, the reply alone is read as a value of the param's type, with the same parsers as slots: "בעשר" is a time
 placed by `prefer`, "ב-10" or "בעשירי" an integer, "רבע שעה" a duration. Words that repeat the question are ignored
 ("באיזה יום בחודש?", then "בעשירי לחודש"). A reply that is clearly another request runs as one, and "עזוב" drops the
-question.
+question. Inside the repo, check a dialog with `ozer run "<request>" --reply "<answer>"`.
 
 ## 7. `run`
 

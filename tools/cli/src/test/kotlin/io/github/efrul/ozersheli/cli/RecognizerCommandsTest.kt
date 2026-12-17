@@ -127,6 +127,20 @@ class RecognizerCommandsTest {
         assertTrue(unsure.out.contains("After confirming:"), unsure.out)
         assertTrue(unsure.out.contains("needs input for 'text': מה לרשום?"), unsure.out)
 
+        // Each --reply is said next, in the same conversation: here it answers the question.
+        val replied = runCli(repo, "run", "פתק", "--reply", "לקנות חלב", "--json", wiring = recognizer.wiring())
+        assertEquals(ExitCode.OK, replied.code, replied.toString())
+        val dialog = Json.parseToJsonElement(replied.out) as JsonObject
+        assertEquals("needs_input", dialog["responses"]!!.jsonArray.last().jsonObject["type"]!!.jsonPrimitive.content)
+        val reply = dialog["replies"]!!.jsonArray.single().jsonObject
+        assertEquals("לקנות חלב", reply["text"]!!.jsonPrimitive.content)
+        val answered = reply["responses"]!!.jsonArray.single().jsonObject
+        assertEquals("רשמתי: לקנות חלב", answered["say"]!!.jsonPrimitive.content)
+        val printed = runCli(repo, "run", "פתק", "--reply", "לקנות חלב", wiring = recognizer.wiring())
+        assertTrue(printed.out.contains("Reply: לקנות חלב"), printed.out)
+        assertTrue(printed.out.contains("done: רשמתי: לקנות חלב"), printed.out)
+        assertEquals(ExitCode.USAGE, runCli(repo, "run", "פתק", "--reply", " ", wiring = recognizer.wiring()).code)
+
         assertEquals(ExitCode.USAGE, runCli(repo, "run", "x", "--now", "מחר", wiring = recognizer.wiring()).code)
         assertEquals(ExitCode.USAGE, runCli(repo, "run", wiring = recognizer.wiring()).code)
     }

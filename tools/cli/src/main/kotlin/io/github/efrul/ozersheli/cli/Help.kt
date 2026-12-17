@@ -7,7 +7,7 @@ object Help {
     private val OPTIONS = mapOf(
         "validate" to OptionSpec(flags = setOf("strict"), values = CONTEXT),
         "test" to OptionSpec(flags = setOf("verbose"), values = CONTEXT, aliases = mapOf("-v" to "verbose")),
-        "run" to OptionSpec(flags = setOf("json"), values = CONTEXT + "now", repeated = setOf("alt")),
+        "run" to OptionSpec(flags = setOf("json"), values = CONTEXT + "now", repeated = setOf("alt", "reply")),
         "pack" to OptionSpec(values = CONTEXT + setOf("out-dir", "sign-key"), aliases = mapOf("-o" to "out-dir")),
         "bench" to OptionSpec(
             flags = setOf("noise", "verbose"),
@@ -28,7 +28,7 @@ object Help {
         Commands:
           validate [paths...] [--strict]     check packs against the format and quality rules
           test [paths...]                    run the examples, negatives and tests.yaml of packs
-          run "<text>" [--now T] [--alt "<text>"]... [--json]
+          run "<text>" [--now T] [--alt "<text>"]... [--reply "<text>"]... [--json]
                                              show what the assistant understands and would do (dry run)
           pack <dir>... [-o DIR] [--sign-key FILE]
                                              build .ozpack archives
@@ -67,15 +67,17 @@ object Help {
             """.trimIndent(),
         "run" to
             """
-            Usage: ozer run "<text>" [--now T] [--alt "<text>"]... [--json]
+            Usage: ozer run "<text>" [--now T] [--alt "<text>"]... [--reply "<text>"]... [--json]
 
             Shows what the recognizer understands and what the assistant would do, without doing it: pure
             builtins (calc, dates, Hebrew calendar, zmanim) really run; platform builtins and intents are only
             printed. A request that needs confirmation is shown, then confirmed.
 
-              --now T      the time of the request (2026-12-16T08:00 or 2026-12-16; default: now)
-              --alt TEXT   another speech hypothesis (repeatable)
-              --json       print one JSON document
+              --now T        the time of the request (2026-12-16T08:00 or 2026-12-16; default: now)
+              --alt TEXT     another speech hypothesis (repeatable)
+              --reply TEXT   what is said next, in order (repeatable): an answer to the assistant's
+                             question ("באילו ימים?" → "ביום שלישי"), or a new request
+              --json         print one JSON document
             """.trimIndent(),
         "pack" to
             """

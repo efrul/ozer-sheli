@@ -159,6 +159,7 @@ Inside the repo:
 ozer validate --strict skills/<pack-id>          # schema, references, permissions, quality rules
 ozer test skills/<pack-id>                       # every example matches, every negative doesn't
 ozer run "תחפש ביוטיוב שירים של עומר אדם"          # the interpretation and plan for one sentence
+ozer run "תזכיר לי לקנות חלב" --reply "מחר בשמונה"  # an `ask` question and its answer, in one conversation
 ozer test skills/ && ozer bench                  # the new pack didn't break other tools
 ```
 
