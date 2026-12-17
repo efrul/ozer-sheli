@@ -75,6 +75,7 @@ intent does nothing still passes `ozer test`, because matching and launching are
 | Web search | `android.intent.action.WEB_SEARCH` + extra `query` | fallback: `VIEW https://www.google.com/search?q={query|url}` |
 | Camera | `android.media.action.STILL_IMAGE_CAMERA`, `android.media.action.VIDEO_CAMERA` | `IMAGE_CAPTURE` returns a photo to its caller: not for an assistant |
 | Selfie | `STILL_IMAGE_CAMERA` + `android.intent.extras.CAMERA_FACING` (int 1), `android.intent.extras.LENS_FACING_FRONT` (int 1), `android.intent.extra.USE_FRONT_CAMERA` (bool), `com.google.assistant.extra.USE_FRONT_CAMERA` (bool) | unofficial: camera apps know some, or none |
+| Voice recording | `MediaStore.Audio.Media.RECORD_SOUND_ACTION` (`android.provider.MediaStore.RECORD_SOUND`) | not every recorder app accepts it; the Android 9 AOSP image has no handler |
 | Settings panels | `android.settings.panel.action.WIFI`, `…INTERNET_CONNECTIVITY`, `…NFC`, `…VOLUME`; `android.settings.BLUETOOTH_SETTINGS`, `android.settings.LOCATION_SOURCE_SETTINGS` | the builtin `settings.open` already wraps these |
 
 ## 4. Passing complex params

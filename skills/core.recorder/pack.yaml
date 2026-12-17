@@ -1,0 +1,55 @@
+format: ozer-pack/1
+id: core.recorder
+version: 0.1.0
+engine: ">=0.1.0"
+name: { he: "הקלטה", en: "Recorder" }
+description: { he: "פותח את מקליט הקול של הטלפון, מוכן להקלטה. בלי אינטרנט." }
+category: media
+tags: [recorder, offline]
+author: ozer-sheli
+homepage: https://github.com/efrul/ozer-sheli
+permissions: []
+
+lexicon:
+  he:
+    rules:
+      recording_word: "(הקלטה|הקלטה קולית|הקלטת קול|הקלטת אודיו|הקלטה של קול)"
+      recorded_thing: "(קול|את הקול|הודעה|הקלטה|זיכרון קולי|תזכורת קולית|את ההרצאה|את השיעור|את הפגישה|את ההופעה|משהו|את זה)"
+
+tools:
+  - id: recorder.start
+    kind: action
+    name: { he: "הקלטה קולית" }
+    description: { he: "פותח את אפליקציית ההקלטה של הטלפון כדי להקליט קול. לא מקליט שיחות טלפון, ולא שולח הודעה קולית." }
+    params: {}
+    run:
+      intent:
+        action: android.provider.MediaStore.RECORD_SOUND
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי את מקליט הקול."
+      he.fail: "לא מצאתי אפליקציית הקלטה שאפשר להפעיל מהעוזר. אפשר לפתוח אותה בשם שלה, למשל \"תפתחו את מקליט הקול\"."
+    sentences:
+      he:
+        - "~record [לי|לנו] [<recorded_thing>]"
+        - "(~start|~do) [לי|לנו] <recording_word>"
+        - "<recording_word>"
+    examples:
+      - "תקליט"
+      - "תקליטי בבקשה"
+      - "תתחיל הקלטה"
+      - "תתחילי הקלטה קולית"
+      - "הקלטה קולית"
+      - "אני רוצה להקליט"
+      - "תקליט לי את ההרצאה"
+      - "תעשה הקלטה"
+      - "הקלט קול"
+      - "תקליטו את הפגישה"
+      - "להקליט זיכרון קולי"
+      - "תפעיל הקלטה"
+    negatives:
+      - "תשלח הודעה קולית לאמא"
+      - "תצלם וידאו"
+      - "תפתח את מקליט הקול"
+      - "תזכיר לי להקליט את השיעור מחר"
