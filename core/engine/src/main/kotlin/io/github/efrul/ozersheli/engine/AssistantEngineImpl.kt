@@ -9,6 +9,7 @@ import io.github.efrul.ozersheli.nlu.RecognitionContext
 import io.github.efrul.ozersheli.nlu.Recognizer
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
+import io.github.efrul.ozersheli.nlu.slots.HebrewWeekdays
 import io.github.efrul.ozersheli.skills.ConfirmPolicy
 import io.github.efrul.ozersheli.skills.ParamSpec
 import io.github.efrul.ozersheli.skills.ParamValues
@@ -481,7 +482,8 @@ class SimpleAnswerParser(private val numbers: (String) -> Double? = { null }) : 
 
             SlotType.ENUM -> enumValue(t, list)?.let { SlotValue.Enum(it, t) }
 
-            SlotType.WEEKDAYS -> null
+            // The question already says the request repeats: one day is every week on that day.
+            SlotType.WEEKDAYS -> HebrewWeekdays.parse(t, oneDay = true)?.let { SlotValue.Weekdays(it, t) }
         }
     }
 

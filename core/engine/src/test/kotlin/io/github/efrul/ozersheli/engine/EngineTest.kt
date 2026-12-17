@@ -8,6 +8,8 @@ import io.github.efrul.ozersheli.nlu.Interpretation
 import io.github.efrul.ozersheli.nlu.Recognizer
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
+import io.github.efrul.ozersheli.skills.ParamSpec
+import io.github.efrul.ozersheli.skills.ParamType
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -16,6 +18,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.Clock
+import java.time.DayOfWeek
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
@@ -349,5 +352,18 @@ class EngineTest {
                 ).value,
         )
         assertEquals(SlotValue.Text("שלום"), parser.parse("שלום.", spec("notes.create", "text"), emptyList(), NOW))
+    }
+
+    @Test
+    fun `an answer to which days can be one day`() {
+        val parser = SimpleAnswerParser()
+        val days = ParamSpec(type = ParamType.WEEKDAYS, required = true)
+        assertEquals(
+            SlotValue.Weekdays(setOf(DayOfWeek.TUESDAY), "ביום שלישי"),
+            parser.parse("ביום שלישי.", days, emptyList(), NOW),
+        )
+        val workDays = parser.parse("בימי חול", days, emptyList(), NOW) as SlotValue.Weekdays
+        assertEquals(5, workDays.days.size)
+        assertNull(parser.parse("בשמונה", days, emptyList(), NOW))
     }
 }
