@@ -42,7 +42,7 @@ ozer-sheli/
 ├── CLAUDE.md                 נקודת כניסה ל-Claude Code (מפנה ל-AGENTS.md)
 ├── CONTRIBUTING.md           איך תורמים: ענפים, commits, PRs, בדיקות, תיעוד
 ├── CHANGELOG.md              יומן שינויים (Keep a Changelog)
-├── VERSION                   הגרסה שבפיתוח, בלי סיומת (0.2.0)
+├── VERSION                   הגרסה שבפיתוח, בלי סיומת (0.3.0)
 ├── THIRD_PARTY_NOTICES.md    רישיונות של תלויות, גופנים ומודלים
 │
 ├── docs/                     כל התיעוד. אינדקס: docs/README.md

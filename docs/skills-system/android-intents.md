@@ -1,6 +1,6 @@
 # Intents, אפליקציות מותקנות ופרמטרים
 
-> מסמך תכנון. עודכן: 2026-12-16
+> מסמך תכנון. עודכן: 2026-12-17
 > קשור: [פורמט החבילה](pack-format.md#53-ביצוע-run) · [מחקר: פלטפורמה](../research/android-platform.md#4-discovering-other-apps-capabilities)
 
 ## 1. שלושה מקורות לפעולות באפליקציות אחרות
@@ -50,18 +50,22 @@ run:
 | שעון מעורר | `AlarmClock.ACTION_SET_ALARM` + `EXTRA_HOUR`, `EXTRA_MINUTES`, `EXTRA_MESSAGE`, `EXTRA_DAYS`, `EXTRA_SKIP_UI` | הרשאה `SET_ALARM` |
 | טיימר | `ACTION_SET_TIMER` + `EXTRA_LENGTH` (שניות), `EXTRA_SKIP_UI` | |
 | הצג שעונים | `ACTION_SHOW_ALARMS` | |
-| אירוע ביומן | `ACTION_INSERT` על `Events.CONTENT_URI` + `TITLE`, `EXTRA_EVENT_BEGIN_TIME` | |
+| אירוע ביומן | `ACTION_INSERT` על `Events.CONTENT_URI` (`content://com.android.calendar/events`), סוג `vnd.android.cursor.dir/event`, + `title`, `beginTime` (long, מילי-שניות) | נפתח עורך האירוע, והשמירה בלחיצה שם. בלי הרשאה. הסוג נכתב במפורש, כי אפליקציה רגילה לא תמיד רואה את ספק היומן כדי לפענח אותו |
 | חיוג | `ACTION_DIAL tel:` (בלי הרשאה), `ACTION_CALL` (`CALL_PHONE`) | |
 | SMS | `ACTION_SENDTO smsto:<num>` + `sms_body` | |
 | דוא"ל | `ACTION_SENDTO mailto:` | |
 | Waze | `https://waze.com/ul?q=<urlenc>&navigate=yes`, `ll=lat,lon`, `favorite=home\|work` | חבילה `com.waze` |
 | Google Maps | `google.navigation:q=<urlenc>&mode=d\|w\|b\|l`, `geo:0,0?q=<urlenc>` | חבילה `com.google.android.apps.maps` |
+| Google Maps, מסלול | `https://www.google.com/maps/dir/?api=1&origin=<urlenc>&destination=<urlenc>&travelmode=driving\|walking\|bicycling\|transit&dir_action=navigate` | בלי `origin`: מהמיקום הנוכחי. בלי אינטרנט רק ברכב, באזור שהורד ([Maps URLs](https://developers.google.com/maps/documentation/urls/get-started)) |
+| Organic Maps | `VIEW geo:0,0?q=<urlenc>` (חיפוש), `NAVIGATE geo:…`, `om://`, `https://omaps.app/…` | חבילה `app.organicmaps`. לא מטפלת ב-`google.navigation:`. מסלול בקישור צריך קואורדינטות, ולכן יעד בטקסט פותח חיפוש |
+| OsmAnd | `VIEW geo:0,0?q=<urlenc>` (חיפוש), `google.navigation:`, `osmand.api://` | חבילות `net.osmand.plus` ו-`net.osmand`. ממשק AIDL עם חיפוש, רק אחרי שמאשרים את האפליקציה ב"אפליקציות מחוברות" של OsmAnd |
 | Moovit | `moovit://directions?dest_lat=&dest_lon=&dest_name=&auto_run=true` | צריך קואורדינטות |
 | וואטסאפ | `https://wa.me/<intl>?text=<urlenc>` (מספר בינלאומי בלי `+` ובלי 0) | `wa.me/?text=` לבחירת איש קשר |
 | טלגרם | `tg://resolve?domain=<user>`, `https://t.me/<user>?text=` | |
 | נגינה | `MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH` + `EXTRA_MEDIA_FOCUS` + `SearchManager.QUERY` | אמינות לא אחידה בין אפליקציות |
 | חיפוש ברשת | `ACTION_WEB_SEARCH` + `SearchManager.QUERY` | |
-| מצלמה | `INTENT_ACTION_STILL_IMAGE_CAMERA`, `ACTION_IMAGE_CAPTURE` | |
+| מצלמה | `INTENT_ACTION_STILL_IMAGE_CAMERA`, `INTENT_ACTION_VIDEO_CAMERA` | `ACTION_IMAGE_CAPTURE` מחזיר תמונה למי שקרא לו, ולא מתאים לעוזר |
+| סלפי | `INTENT_ACTION_STILL_IMAGE_CAMERA` + `android.intent.extras.CAMERA_FACING` (int 1), `android.intent.extras.LENS_FACING_FRONT` (int 1), `android.intent.extra.USE_FRONT_CAMERA` (bool), `com.google.assistant.extra.USE_FRONT_CAMERA` (bool) | לא רשמי: כל אפליקציית מצלמה מכירה חלק מהם, או אף אחד |
 | הגדרות | `Settings.Panel.ACTION_WIFI`, `ACTION_INTERNET_CONNECTIVITY`, `ACTION_NFC`, `ACTION_VOLUME`, `ACTION_BLUETOOTH_SETTINGS`… | |
 
 ## 5. פרמטרים מורכבים

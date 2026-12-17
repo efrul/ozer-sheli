@@ -1,9 +1,9 @@
 format: ozer-pack/1
 id: core.navigation
-version: 0.1.0
+version: 0.2.0
 engine: ">=0.1.0"
 name: { he: "ניווט", en: "Navigation" }
-description: { he: "ניווט ליעד ב-Waze, ואם אינו מותקן ב-Google Maps או באפליקציית מפות אחרת." }
+description: { he: "ניווט ליעד ב-Waze, ואם אינו מותקן ב-Google Maps או באפליקציית מפות אחרת, גם בלי אינטרנט (Organic Maps, OsmAnd). ברגל, באופניים ובתחבורה ציבורית, וממקום למקום, ב-Google Maps." }
 category: navigation
 tags: [navigation, car]
 author: ozer-sheli
@@ -15,6 +15,9 @@ lexicon:
     rules:
       waze: "(וייז|ווייז|וויז|waze)"
       gmaps: "(גוגל מפות|גוגל מאפס|מפות גוגל|google maps)"
+      organic: "(אורגניק מאפס|אורגניק מפות|אורגניק|organic maps)"
+      osmand: "(אוסמאנד|אוסמנד|או אס אם אנד|osmand)"
+      here_word: "(המיקום שלי|המקום שלי|כאן|פה)"
 
 lists:
   saved_place:
@@ -22,6 +25,16 @@ lists:
       he: [הביתה, לבית, הבית, לבית שלי]
     - id: work
       he: [לעבודה, העבודה, למשרד, המשרד, לעבודה שלי]
+  # Google Maps travel modes (https://developers.google.com/maps/documentation/urls/get-started#directions-action).
+  travel_mode:
+    - id: walking
+      he: [ברגל, רגלית, בהליכה, הליכה, הולכים, ללכת]
+    - id: bicycling
+      he: [באופניים, אופניים, ברכיבה]
+    - id: transit
+      he: [בתחבורה ציבורית, בתחבורה הציבורית, תחבורה ציבורית, באוטובוס, באוטובוסים, ברכבת, בתחצ, בתח״צ]
+    - id: driving
+      he: [ברכב, באוטו, במכונית, ברכב פרטי]
 
 tools:
   - id: navigate.to
@@ -30,8 +43,7 @@ tools:
     description: { he: "מתחיל ניווט ליעד: כתובת, מקום או עסק." }
     params:
       destination: { type: place, required: true, ask: { he: "לאן לנווט?" } }
-    requires:
-      anyApp: [com.waze, com.google.android.apps.maps]
+    # No `requires`: without Waze and Google Maps, `navigate.geo` opens any maps app (Organic Maps, OsmAnd…).
     run:
       intent:
         action: android.intent.action.VIEW
@@ -47,6 +59,7 @@ tools:
       he:
         - "~navigate [אותי|אותנו] ל{destination}"
         - "~navigate [אותי|אותנו] אל {destination}"
+        - "~navigate [אותי|אותנו] מ<here_word> ל{destination}"
         - "~navigate [אותי|אותנו] ל{destination} (ב|עם) <waze>"
         - "(דרך|מסלול|הוראות נסיעה|ניווט) ל{destination}"
         - "איך (מגיעים|להגיע|אני מגיע|אני מגיעה|נוסעים) ל{destination}"
@@ -68,8 +81,13 @@ tools:
       - "בבקשה תנווט לסבתא"
       - text: "ווייז לרמת גן"
         params: { destination: "רמת גן" }
+      - text: "תנווט מהמיקום שלי לחיפה"
+        params: { destination: "חיפה" }
     negatives:
       - "תפתח את וייז"
+      - "תנווט לכותל ברגל"
+      - "תנווט מחיפה לתל אביב"
+      - "תנווט לחיפה באורגניק מאפס"
       - "כמה זמן לוקח להגיע לעבודה"
       - "תזכיר לי כשאני מגיע לעבודה"
       - "תנווט הביתה"
@@ -171,6 +189,7 @@ tools:
       - "תנווט לעבודה בוויז"
       - "תפתח את גוגל מפות"
       - "תחפש בגוגל מסעדות"
+      - "תנווט לכותל ברגל בגוגל מפות"
 
   - id: navigate.geo
     kind: action
@@ -186,3 +205,206 @@ tools:
     confirm: never
     say:
       he: "פתחתי את {destination} במפות."
+
+  - id: navigate.mode
+    kind: action
+    name: { he: "ניווט ברגל, באופניים או בתחבורה ציבורית" }
+    description: { he: "פותח ב-Google Maps מסלול ליעד ברגל, באופניים, בתחבורה ציבורית או ברכב. בלי אינטרנט רק ברכב, ורק באזור שהורד מראש." }
+    params:
+      destination: { type: place, required: true, ask: { he: "לאן?" } }
+      mode: { type: enum, list: travel_mode, required: true, ask: { he: "ברגל, באופניים, בתחבורה ציבורית או ברכב?" } }
+    requires:
+      apps: [com.google.android.apps.maps]
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "https://www.google.com/maps/dir/?api=1&destination={destination.query|url}&travelmode={mode}&dir_action=navigate"
+        package: com.google.android.apps.maps
+        flags: [NEW_TASK]
+    fallback: [navigate.geo]
+    confirm: never
+    say:
+      he: "פתחתי בגוגל מפות את הדרך ל{destination}."
+      he.fail: "לא הצלחתי לפתוח את גוגל מפות."
+    sentences:
+      he:
+        - "~navigate [אותי|אותנו] ל{destination} {mode} [(ב|עם) <gmaps>]"
+        - "~navigate [אותי|אותנו] {mode} ל{destination} [(ב|עם) <gmaps>]"
+        - "איך (מגיעים|להגיע|אני מגיע|אני מגיעה|נוסעים|לנסוע|אגיע) ל{destination} {mode}"
+        - "איך {mode} ל{destination}"
+        - "(ניווט|דרך|מסלול|הוראות) ל{destination} {mode} [(ב|עם) <gmaps>]"
+        - "~show [לי|לנו] [את] (הדרך|דרך|מסלול|המסלול) ל{destination} {mode}"
+    examples:
+      - text: "תנווט לכותל ברגל"
+        params: { destination: "כותל", mode: walking }
+      - text: "איך מגיעים לחיפה בתחבורה ציבורית"
+        params: { destination: "חיפה", mode: transit }
+      - text: "איך הולכים לבית הכנסת"
+        params: { destination: "בית הכנסת", mode: walking }
+      - text: "תנווטי אותי לפארק באופניים"
+        params: { destination: "פארק", mode: bicycling }
+      - "איך אני מגיע לתחנה המרכזית באוטובוס"
+      - "מסלול לים ברגל"
+      - "תראה לי את הדרך לקניון באוטובוס"
+      - "תנווטו אותנו ברגל לגן החיות"
+      - "איך מגיעים לירושלים ברכבת"
+      - "ניווט לעבודה באופניים בגוגל מפות"
+      - "איך להגיע לבית החולים בתחבורה הציבורית"
+    negatives:
+      - "תנווט לחיפה"
+      - "תנווט הביתה"
+      - "מתי האוטובוס הבא"
+      - "איך מגיעים מחיפה לתל אביב באוטובוס"
+
+  - id: navigate.route
+    kind: action
+    name: { he: "מסלול ממקום למקום" }
+    description: { he: "פותח ב-Google Maps מסלול מנקודת מוצא ליעד, ברכב או ברגל, באופניים או בתחבורה ציבורית. מהמיקום הנוכחי: ניווט ליעד." }
+    params:
+      origin: { type: place, required: true, ask: { he: "מאיפה?" } }
+      destination: { type: place, required: true, ask: { he: "לאן?" } }
+      mode: { type: enum, list: travel_mode, required: false, default: driving }
+    requires:
+      apps: [com.google.android.apps.maps]
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "https://www.google.com/maps/dir/?api=1&origin={origin.query|url}&destination={destination.query|url}&travelmode={mode}"
+        package: com.google.android.apps.maps
+        flags: [NEW_TASK]
+    fallback: [navigate.geo]
+    confirm: never
+    say:
+      he: "פתחתי בגוגל מפות את הדרך מ{origin} ל{destination}."
+      he.fail: "לא הצלחתי לפתוח את גוגל מפות."
+    sentences:
+      he:
+        - "~navigate [אותי|אותנו] מ{origin} ל{destination} [{mode}]"
+        - "~navigate [אותי|אותנו] {mode} מ{origin} ל{destination}"
+        - "איך (מגיעים|להגיע|אני מגיע|אני מגיעה|נוסעים|לנסוע|הולכים|אגיע) מ{origin} ל{destination} [{mode}]"
+        - "(דרך|מסלול|הוראות נסיעה|הוראות) מ{origin} ל{destination} [{mode}]"
+        - "~show [לי|לנו] [את] (הדרך|דרך|מסלול|המסלול) מ{origin} ל{destination} [{mode}]"
+    examples:
+      - text: "תנווט מחיפה לתל אביב"
+        params: { origin: "חיפה", destination: "תל אביב" }
+      - text: "איך מגיעים מחיפה לתל אביב באוטובוס"
+        params: { origin: "חיפה", destination: "תל אביב", mode: transit }
+      - text: "מסלול מהתחנה המרכזית לכותל ברגל"
+        params: { origin: "התחנה המרכזית", destination: "כותל", mode: walking }
+      - "תראי לי את הדרך מבני ברק לירושלים"
+      - "איך נוסעים מבאר שבע לאילת"
+      - "הוראות נסיעה מהבית של סבתא לים"
+      - "תנווטו מנתניה לחדרה ברכבת"
+      - "איך אני מגיעה מהשוק לנמל"
+      - "דרך מרמת גן לפתח תקווה באופניים"
+      - "תנווט אותי מהקניון לבית"
+    negatives:
+      - "תנווט לחיפה"
+      - "תנווט מהמיקום שלי לחיפה"
+      - "איך מגיעים לחיפה בתחבורה ציבורית"
+
+  - id: navigate.organic
+    kind: action
+    name: { he: "חיפוש ב-Organic Maps" }
+    description: { he: "פותח את היעד בחיפוש של Organic Maps, שעובדת בלי אינטרנט עם מפות שהורדו. מהתוצאה בוחרים מסלול." }
+    params:
+      destination: { type: place, required: true, ask: { he: "מה לחפש ב-Organic Maps?" } }
+    requires:
+      apps: [app.organicmaps]
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "geo:0,0?q={destination.query|url}"
+        package: app.organicmaps
+        flags: [NEW_TASK]
+    fallback: [navigate.geo]
+    confirm: never
+    say:
+      he: "פתחתי את {destination} ב-Organic Maps. כדי לנווט, בוחרים את המקום ולוחצים על מסלול."
+      he.fail: "לא הצלחתי לפתוח את Organic Maps."
+    sentences:
+      he:
+        - "~navigate [אותי|אותנו] ל{destination} (ב|עם) <organic>"
+        - "(ניווט|דרך|מסלול) ל{destination} (ב|עם) <organic>"
+        - "(~open|~search|~find|~show) [לי] [את] {destination} (ב|עם) <organic>"
+        - "(~open|~search|~find|~show) [לי] (ב|עם) <organic> [את] {destination}"
+        - "(ב|עם) <organic> ~navigate [אותי|אותנו] ל{destination}"
+        - "<organic> ל{destination}"
+    examples:
+      - text: "תנווט לחיפה באורגניק מאפס"
+        params: { destination: "חיפה" }
+      - text: "תחפשי את הכנרת באורגניק"
+        params: { destination: "הכנרת" }
+      - "תנווטו לצפת עם אורגניק מפות"
+      - "אורגניק מאפס לים המלח"
+      - "תראה לי את מצפה רמון ב-Organic Maps"
+      - "ניווט לחוף פלמחים באורגניק מאפס"
+      - "תפתח באורגניק את גן לאומי אשקלון"
+      - "תמצא לי באורגניק מאפס תחנת דלק"
+      - "נווט לעין גדי באורגניק"
+      - "באורגניק מאפס תנווט לבית שאן"
+    negatives:
+      - "תפתח את אורגניק מאפס"
+      - "תנווט לחיפה"
+      - "תנווט לחיפה באוסמאנד"
+
+  - id: navigate.osmand
+    kind: action
+    name: { he: "חיפוש ב-OsmAnd" }
+    description: { he: "פותח את היעד בחיפוש של OsmAnd, שעובדת בלי אינטרנט עם מפות שהורדו. מהתוצאה בוחרים ניווט." }
+    params:
+      destination: { type: place, required: true, ask: { he: "מה לחפש ב-OsmAnd?" } }
+    requires:
+      anyApp: [net.osmand.plus, net.osmand]
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "geo:0,0?q={destination.query|url}"
+        package: net.osmand.plus
+        flags: [NEW_TASK]
+    fallback: [navigate.osmand_free, navigate.geo]
+    confirm: never
+    say:
+      he: "פתחתי את {destination} ב-OsmAnd. כדי לנווט, בוחרים את המקום ולוחצים על ניווט."
+      he.fail: "לא הצלחתי לפתוח את OsmAnd."
+    sentences:
+      he:
+        - "~navigate [אותי|אותנו] ל{destination} (ב|עם) <osmand>"
+        - "(ניווט|דרך|מסלול) ל{destination} (ב|עם) <osmand>"
+        - "(~open|~search|~find|~show) [לי] [את] {destination} (ב|עם) <osmand>"
+        - "(~open|~search|~find|~show) [לי] (ב|עם) <osmand> [את] {destination}"
+        - "(ב|עם) <osmand> ~navigate [אותי|אותנו] ל{destination}"
+        - "<osmand> ל{destination}"
+    examples:
+      - text: "תנווט לאילת באוסמאנד"
+        params: { destination: "אילת" }
+      - text: "תחפשי את מכתש רמון ב-OsmAnd"
+        params: { destination: "מכתש רמון" }
+      - "תנווטו לטבריה עם אוסמנד"
+      - "אוסמאנד לחרמון"
+      - "תראה לי את עכו העתיקה באוסמאנד"
+      - "ניווט לנחל עמוד באוסמאנד"
+      - "תפתח באוסמאנד את מצדה"
+      - "תמצא לי באוסמאנד חניון"
+      - "נווט לקיסריה באוסמנד"
+      - "באוסמאנד תנווט לזכרון יעקב"
+    negatives:
+      - "תפתח את אוסמאנד"
+      - "תנווט לחיפה"
+      - "תנווט לחיפה באורגניק מאפס"
+
+  - id: navigate.osmand_free
+    kind: action
+    name: { he: "חיפוש ב-OsmAnd (החינמית)" }
+    description: { he: "כלי פנימי: פותח את היעד בגרסה החינמית של OsmAnd, כשהגרסה המלאה לא מותקנת." }
+    params:
+      destination: { type: place, required: true }
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "geo:0,0?q={destination.query|url}"
+        package: net.osmand
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי את {destination} ב-OsmAnd. כדי לנווט, בוחרים את המקום ולוחצים על ניווט."

@@ -16,6 +16,14 @@ apps:
     packages: [com.google.android.apps.maps]
     he: [גוגל מפות, מפות גוגל, מפות, גוגל מאפס]
     en: [google maps, maps]
+  - id: organic_maps
+    packages: [app.organicmaps]
+    he: [אורגניק מאפס, אורגניק מפות, אורגניק]
+    en: [organic maps]
+  - id: osmand
+    packages: [net.osmand.plus, net.osmand]
+    he: [אוסמאנד, אוסמנד]
+    en: [osmand]
   - id: moovit
     packages: [com.tranzmate]
     he: [מוביט, מוב איט, מוביט תחבורה ציבורית]

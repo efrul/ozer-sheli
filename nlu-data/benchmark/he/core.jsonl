@@ -370,3 +370,4 @@
 {"id": "tmr-0020", "text": "תשימי טיימר עשר דקות לפסטה", "tool": "timer.set", "params": {"duration": 600, "label": "פסטה"}, "tags": ["fem", "words-num"]}
 {"id": "web-0006", "text": "תחפש לי באינטרנט שעות פתיחה של רמי לוי", "tool": "web.search", "params": {"query": "שעות פתיחה של רמי לוי"}, "tags": ["masc"]}
 {"id": "web-0007", "text": "google מתכון לחלה", "tool": "web.search", "params": {"query": "מתכון לחלה"}, "tags": ["short", "english-mix"]}
+{"id": "cam-0001", "text": "תצלם אותי", "tool": "camera.selfie", "tags": ["masc", "short"]}
