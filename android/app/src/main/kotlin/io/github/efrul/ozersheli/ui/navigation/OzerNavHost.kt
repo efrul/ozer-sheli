@@ -31,11 +31,11 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
-import io.github.efrul.ozersheli.assist.AssistActivity
 import io.github.efrul.ozersheli.assist.AssistantController
 import io.github.efrul.ozersheli.assist.AssistantEvent
 import io.github.efrul.ozersheli.assist.AssistantPhase
 import io.github.efrul.ozersheli.assist.ResultAction
+import io.github.efrul.ozersheli.assist.autoCloseMillis
 import io.github.efrul.ozersheli.assist.createSuggestions
 import io.github.efrul.ozersheli.assist.toChips
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
@@ -184,8 +184,9 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
         onPauseOrDispose { }
     }
     LaunchedEffect(assistantState.result) {
-        if (assistantState.result?.autoClose == true) {
-            delay(AssistActivity.AUTO_CLOSE_MS)
+        val result = assistantState.result
+        if (result?.autoClose == true) {
+            delay(autoCloseMillis(context, result))
             assistant.reset()
         }
     }

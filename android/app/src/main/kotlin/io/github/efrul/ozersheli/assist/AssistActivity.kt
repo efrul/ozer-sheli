@@ -75,8 +75,9 @@ class AssistActivity : ComponentActivity() {
                     onEvent = ::onEvent,
                 )
                 LaunchedEffect(state.result) {
-                    if (state.result?.autoClose == true) {
-                        delay(AUTO_CLOSE_MS)
+                    val result = state.result
+                    if (result?.autoClose == true) {
+                        delay(autoCloseMillis(this@AssistActivity, result))
                         finish()
                     }
                 }
@@ -194,6 +195,5 @@ class AssistActivity : ComponentActivity() {
 
         /** Text to start typing with ("פתק: "). */
         const val EXTRA_PREFILL = "io.github.efrul.ozersheli.extra.PREFILL"
-        const val AUTO_CLOSE_MS = 4_000L
     }
 }
