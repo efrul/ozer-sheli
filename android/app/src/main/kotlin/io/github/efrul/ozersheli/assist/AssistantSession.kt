@@ -117,8 +117,9 @@ class AssistantSession(context: Context) :
                         },
                     )
                     LaunchedEffect(state.result) {
-                        if (state.result?.autoClose == true) {
-                            delay(AssistActivity.AUTO_CLOSE_MS)
+                        val result = state.result
+                        if (result?.autoClose == true) {
+                            delay(autoCloseMillis(context, result))
                             hide()
                         }
                     }

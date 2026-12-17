@@ -50,6 +50,21 @@ data class ResultUi(
     val awaitingAnswer: Boolean = false,
 )
 
+/**
+ * How long a card that closes by itself stays open (docs/design/screens.md §3): long enough to read it. A short answer
+ * ("השעה 23:18") stays [AUTO_CLOSE_MIN_MS], and a long one ("סוף זמן קריאת שמע לפי המג״א: 08:24, ולפי הגר״א: 09:03")
+ * gets a tenth of a second for each character, up to [AUTO_CLOSE_MAX_MS].
+ */
+fun ResultUi.readingMillis(): Long {
+    val chars = (title?.length ?: 0) + (body?.length ?: 0)
+    return (READING_BASE_MS + chars * READING_PER_CHAR_MS).coerceIn(AUTO_CLOSE_MIN_MS, AUTO_CLOSE_MAX_MS)
+}
+
+const val AUTO_CLOSE_MIN_MS = 4_000L
+const val AUTO_CLOSE_MAX_MS = 15_000L
+private const val READING_BASE_MS = 2_500L
+private const val READING_PER_CHAR_MS = 100L
+
 /** Chip keys: "say:<text>" sends the text, "type:<text>" opens the keyboard with it, "other" opens the keyboard. */
 object ChipKeys {
     const val SAY = "say:"
