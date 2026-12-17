@@ -86,6 +86,22 @@ class VersionsTest {
     }
 
     @Test
+    fun `the oldest release a range admits`() {
+        fun lowest(range: String) = VersionRange.parse(range)!!.lowestRelease()?.toString()
+        assertEquals("0.1.0", lowest(">=0.1.0"))
+        assertEquals("0.2.0", lowest(">=0.1.0 >=0.2.0 <1.0.0"))
+        assertEquals("0.0.0", lowest("*"))
+        assertEquals("0.0.0", lowest("<0.3.0"))
+        assertEquals("0.1.1", lowest(">0.1.0"))
+        assertEquals("1.2.3", lowest("1.2.3"))
+        // Apps count as their release version, so 0.2.0-beta.1 is an app 0.2.0.
+        assertEquals("0.2.0", lowest(">=0.2.0-beta.1"))
+        assertEquals("0.2.0", lowest(">0.2.0-beta.1"))
+        assertNull(lowest("=0.2.0-beta.1"), "no release is 0.2.0-beta.1")
+        assertNull(lowest(">=0.3.0 <0.2.0"), "an empty range")
+    }
+
+    @Test
     fun `pre-release engines satisfy their release`() {
         val alpha = SemVer.parse("0.1.0-alpha.1")!!
         assertTrue(EngineVersion.isCompatible(VersionRange.parse(">=0.1.0")!!, alpha))

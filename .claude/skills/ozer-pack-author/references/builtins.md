@@ -1,8 +1,13 @@
 # Builtins a pack can call
 
-Snapshot of `docs/skills-system/builtins.md` for engine 0.1. Inside the repo, that file and `ozer validate` are the
+Snapshot of `docs/skills-system/builtins.md` for engine 0.2. Inside the repo, that file and `ozer validate` are the
 truth: a `run.builtin` or `steps[].call` with an unknown id fails validation. A builtin's id can also be used directly
 as a tool id in `steps` when no tool wraps it.
+
+**Since** is the first app version that has the builtin. A pack that runs it (in `run.builtin` or a step) starts its
+`engine` range there: `ringer.set` is 0.2, so `engine: ">=0.2.0"`. Otherwise the updater offers the pack to older apps,
+where the tool fails, and `ozer validate` rejects it (`engine-builtin`). A tool that lists the builtin in
+`requires.builtins` is exempt, because older apps leave that tool out.
 
 Pure builtins run anywhere, including the `ozer` CLI. Platform builtins need the Android app; in the CLI they run as
 dry-run stubs.
@@ -53,9 +58,9 @@ Times use the saved location or the city chosen in settings (Jerusalem when none
 | `torch.set` | `state`: `on` \| `off` | – | – | 0.1 |
 | `volume.set` | `level`: 0–100 | – | – | 0.1 |
 | `volume.adjust` | `direction`: `up` \| `down` | – | – | 0.1 |
-| `ringer.set` | `mode`: `silent` \| `vibrate` \| `normal` | `mode`, `text` | `android.permission.ACCESS_NOTIFICATION_POLICY` | 0.1 |
-| `dnd.set` | `state`: `on` \| `off` \| `toggle` | `state`, `text` | `android.permission.ACCESS_NOTIFICATION_POLICY` | 0.1 |
-| `brightness.set` | `level`: 0–100, or `direction`: `up` \| `down` \| `auto` | `level`, `auto`, `text` | `android.permission.WRITE_SETTINGS` | 0.1 |
+| `ringer.set` | `mode`: `silent` \| `vibrate` \| `normal` | `mode`, `text` | `android.permission.ACCESS_NOTIFICATION_POLICY` | 0.2 |
+| `dnd.set` | `state`: `on` \| `off` \| `toggle` | `state`, `text` | `android.permission.ACCESS_NOTIFICATION_POLICY` | 0.2 |
+| `brightness.set` | `level`: 0–100, or `direction`: `up` \| `down` \| `auto` | `level`, `auto`, `text` | `android.permission.WRITE_SETTINGS` | 0.2 |
 | `battery.status` | – | `percent`, `charging` | – | 0.1 |
 | `settings.open` | `panel`: `wifi`, `bluetooth`, `nfc`, `internet`, `volume`, `display`, `battery`, `location`, `notifications`, `apps` | – | – | 0.1 |
 | `media.control` | `command`: `play`, `pause`, `next`, `previous` | – | – | 0.1 |

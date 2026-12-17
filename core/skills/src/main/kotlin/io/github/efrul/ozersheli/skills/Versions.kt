@@ -88,6 +88,31 @@ class VersionRange private constructor(val text: String, private val comparators
         }
     }
 
+    /**
+     * The oldest release (no pre-release part) the range admits, or null when it admits none. Apps are matched by
+     * their release version ([EngineVersion.isCompatible]), so this is the oldest app that loads a pack with this
+     * range, and that the updater offers it to.
+     */
+    fun lowestRelease(): SemVer? {
+        var lowest = SemVer(0, 0, 0)
+        for ((op, version) in comparators) {
+            val bound = when (op) {
+                // A release at or above 0.2.0-beta.1 is at or above 0.2.0.
+                ">=", "=" -> version.release
+
+                // Above 0.1.0 comes 0.1.1; above 0.2.0-beta.1 comes 0.2.0.
+                ">" -> when {
+                    version.preRelease.isEmpty() -> SemVer(version.major, version.minor, version.patch + 1)
+                    else -> version.release
+                }
+
+                else -> continue
+            }
+            if (bound > lowest) lowest = bound
+        }
+        return lowest.takeIf { it in this }
+    }
+
     override fun toString(): String = text
 
     companion object {

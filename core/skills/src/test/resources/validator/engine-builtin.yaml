@@ -1,0 +1,14 @@
+# expect: error:engine-builtin
+# test.quiet came in app 0.2 (TestEnv), so a range that admits app 0.1.0 is offered to apps without it.
+format: ozer-pack/1
+id: test.v
+version: 1.0.0
+engine: ">=0.1.0"
+name: { he: "בדיקה" }
+category: tools
+tools:
+  - id: test.v.quiet
+    name: { he: "שקט" }
+    run: { builtin: test.quiet }
+    sentences: { he: ["שקט"] }
+    examples: ["שקט", "שקט בבקשה", "בבקשה שקט"]

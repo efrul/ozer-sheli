@@ -86,6 +86,7 @@ object BuiltinCatalog {
         undoable: Boolean = false,
         pure: Boolean = false,
         description: String = "",
+        since: String = BuiltinSpec.FIRST_VERSION,
     ) = BuiltinSpec(
         id = id,
         kind = kind,
@@ -96,6 +97,7 @@ object BuiltinCatalog {
         permissions = permissions,
         undoable = undoable,
         pure = pure,
+        since = since,
     )
 
     private const val TEXT = "text"
@@ -319,6 +321,7 @@ object BuiltinCatalog {
             mapOf("mode" to p(ParamType.TEXT, true)),
             r("mode" to ValueType.TEXT, "text" to ValueType.TEXT),
             undoable = true,
+            since = "0.2",
         ),
         spec(
             "dnd.set",
@@ -326,6 +329,7 @@ object BuiltinCatalog {
             mapOf("state" to p(ParamType.TEXT)),
             r("state" to ValueType.TEXT, "text" to ValueType.TEXT),
             undoable = true,
+            since = "0.2",
         ),
         spec(
             "brightness.set",
@@ -333,6 +337,7 @@ object BuiltinCatalog {
             mapOf("level" to p(ParamType.PERCENT), "direction" to p(ParamType.TEXT)),
             r("level" to ValueType.INTEGER, "auto" to ValueType.BOOLEAN, "text" to ValueType.TEXT),
             undoable = true,
+            since = "0.2",
         ),
         spec(
             "battery.status",

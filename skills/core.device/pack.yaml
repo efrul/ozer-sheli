@@ -1,7 +1,7 @@
 format: ozer-pack/1
 id: core.device
 version: 0.2.0
-engine: ">=0.1.0"
+engine: ">=0.2.0"                         # ringer.set, dnd.set and brightness.set came in app 0.2
 name: { he: "מכשיר", en: "Device" }
 description: { he: "פנס, עוצמת קול, מצב שקט ונא לא להפריע, בהירות, סוללה, מדיה ומעבר מהיר להגדרות." }
 category: device/settings

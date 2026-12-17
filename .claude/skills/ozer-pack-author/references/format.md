@@ -305,6 +305,7 @@ tests:
 | Every `~verb` and `<rule>` is defined | error |
 | `run` points to an existing builtin, an intent has an `action`, steps call existing tools | error |
 | A permission a builtin needs is not declared in `permissions` | error |
+| `engine` starts at the app version that has every builtin the pack runs (`engine-builtin`) | error |
 | At least 3 examples for every tool with `sentences` | error |
 | At least 10 examples and 3 negatives for every tool with `sentences` | warning |
 | All examples match and no negative matches (`ozer test`) | error |
@@ -318,4 +319,7 @@ tests:
   param type → major.
 - `engine` declares the engine versions the pack works with: `>=0.1.0`, `>=0.2.0 <1.0.0`. The app refuses a pack
   that needs a newer engine.
+- Start `engine` at the app version that has every builtin the pack runs (the Since column of builtins.md): a pack
+  that runs `ringer.set` (0.2) needs `engine: ">=0.2.0"`, or the updater offers it to 0.1 apps, where that tool
+  fails. A builtin a tool lists in `requires.builtins` is exempt: older apps leave that tool out.
 - `format: ozer-pack/1` changes only when the format itself breaks.

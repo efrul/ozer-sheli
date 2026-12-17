@@ -1,6 +1,6 @@
 # יכולות מובנות (builtins)
 
-> קטלוג. עודכן: 2026-12-16
+> קטלוג. עודכן: 2026-12-17
 > קשור: [פורמט החבילה](pack-format.md#53-ביצוע-run) · [Intents](android-intents.md) · [פלטפורמה](../platform/assistant.md)
 
 Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילות מפעילות אותה לפי מזהה. יש שני סוגים:
@@ -8,6 +8,8 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 - **פלטפורמה** (`android/app/.../executors`): משתמשים ב-API של Android או במסד הנתונים שלנו.
 
 כל builtin מצהיר על פרמטרים, ערכי החזרה, הרשאות ויכולת undo. החבילה חייבת להצהיר על ההרשאות ב-`permissions`.
+העמודה "גרסה" היא גרסת האפליקציה הראשונה שיש בה את ה-builtin, ו-`engine` של חבילה שמפעילה אותו מתחיל בה
+([גרסאות](#גרסאות)).
 
 ## חישוב, סינון והתאמה (טהורים)
 
@@ -61,9 +63,9 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 |---|---|---|---|
 | `torch.set` | `CameraManager.setTorchMode` | נכשל אם המצלמה בשימוש | 0.1 |
 | `volume.set` / `volume.adjust` | `AudioManager` | אנדרואיד 17: לא ברקע בלי שירות חזית | 0.1 |
-| `ringer.set` | `AudioManager.setRingerMode`: `mode` (`silent`, `vibrate`, `normal`) → `mode`, `text` | שקט, ויציאה משקט, דורשים גישת "נא לא להפריע"; רטט לא | 0.1 |
-| `dnd.set` | `NotificationManager.setInterruptionFilter`: `state` (`on`, `off`, `toggle`) → `state`, `text`. "מופעל" הוא הכללים שהמשתמש הגדיר (`PRIORITY`) | דורש גישת "נא לא להפריע" | 0.1 |
-| `brightness.set` | `Settings.System`: `level` (0–100, מיקום המחוון) או `direction` (`up`, `down`, `auto`) → `level`, `auto`, `text` | דורש `WRITE_SETTINGS` | 0.1 |
+| `ringer.set` | `AudioManager.setRingerMode`: `mode` (`silent`, `vibrate`, `normal`) → `mode`, `text` | שקט, ויציאה משקט, דורשים גישת "נא לא להפריע"; רטט לא | 0.2 |
+| `dnd.set` | `NotificationManager.setInterruptionFilter`: `state` (`on`, `off`, `toggle`) → `state`, `text`. "מופעל" הוא הכללים שהמשתמש הגדיר (`PRIORITY`) | דורש גישת "נא לא להפריע" | 0.2 |
+| `brightness.set` | `Settings.System`: `level` (0–100, מיקום המחוון) או `direction` (`up`, `down`, `auto`) → `level`, `auto`, `text` | דורש `WRITE_SETTINGS` | 0.2 |
 | `settings.open` | `Settings.Panel.*`, `ACTION_*_SETTINGS` | וויפי, NFC ובלוטות' נפתחים כלוח בלבד (מגבלה של אנדרואיד 10+) | 0.1 |
 | `battery.status` | `BatteryManager` | – | 0.1 |
 | `storage.status` | `StorageStatsManager` | – | 0.1 |
@@ -102,6 +104,20 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | `trigger.notification` | `NotificationListenerService` (הגדרה מוגבלת) | 0.6 |
 | `trigger.sms.received` | `SMS_RECEIVED` | 0.6 |
 | `condition.time.between`, `condition.weekday`, `condition.battery.below`, `condition.charging`, `condition.wifi.connected`, `condition.is_shabbat` | בדיקה ישירה | 0.4 |
+
+## גרסאות
+
+העמודה "גרסה" בטבלאות היא `since` של ה-builtin בקטלוג (`BuiltinCatalog`): גרסת האפליקציה הראשונה שיש בה אותו, בצורה
+`MAJOR.MINOR`. היא קובעת מאיזו גרסה חבילה יכולה להפעיל אותו:
+
+- חבילה שמפעילה builtin, ב-`run.builtin` או בצעד (`steps[].call`), מצהירה על `engine` שמתחיל בגרסה שלו או אחריה. למשל
+  `ringer.set` נוסף ב-0.2, ולכן `core.device` 0.2.0 מצהירה על `engine: ">=0.2.0"`. אחרת בודק העדכונים מציע את החבילה גם
+  לאפליקציה ישנה יותר, שבה הכלי נכשל ([updates.md §10](../platform/updates.md#10-מה-מומש)).
+- כלי שרשום אצלו `requires.builtins` עם ה-builtin פטור: אפליקציה ישנה יותר משאירה אותו בחוץ
+  ([pack-format.md §5.6](pack-format.md#56-דרישות)), ושאר הכלים של החבילה עובדים בה.
+- `ozer validate` בודק את זה (הכלל `engine-builtin`): הגרסה הנמוכה ביותר שהטווח מקבל, בלי סיומת pre-release, צריכה להיות
+  לפחות ה-`since` של כל builtin שהחבילה מפעילה.
+- builtin חדש נכנס עם `since` של הגרסה שבפיתוח, כלומר `VERSION` ([release.md §1](../dev/release.md#1-מספרי-גרסה)).
 
 ## המימוש של הטהורים (`core/builtins`)
 

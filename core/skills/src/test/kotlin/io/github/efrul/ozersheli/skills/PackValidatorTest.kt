@@ -159,6 +159,27 @@ class PackValidatorTest {
     }
 
     @Test
+    fun `the engine range starts where the pack's builtins exist`() {
+        fun issues(engine: String, run: String, extra: String = "") = validator
+            .validate(TestEnv.parse(packWithTool("test.a", "test.a.go", run = run, engine = engine) + extra))
+            .errors.filter { it.rule == "engine-builtin" }
+
+        // test.quiet came in app 0.2 (TestEnv): a range that admits app 0.1 offers the pack to apps without it.
+        val quiet = "{ builtin: test.quiet }"
+        val issue = issues(">=0.1.0", quiet).single()
+        assertEquals("$.engine", issue.path)
+        assertTrue("'test.quiet' (0.2)" in issue.message && "\">=0.2.0\"" in issue.message, issue.message)
+        assertEquals(1, issues(">=0.1.0", "{ steps: [ { call: test.echo }, { call: test.quiet } ] }").size)
+        assertEquals(1, issues("*", quiet).size)
+        assertEquals(1, issues(">0.1.9", quiet).size, "0.1.10 is still an app without it")
+        assertTrue(issues(">=0.2.0", quiet).isEmpty())
+        assertTrue(issues(">=0.2.0-beta.1", quiet).isEmpty(), "0.2.0-beta.1 is app 0.2.0")
+        assertTrue(issues(">=0.1.0", "{ builtin: test.echo }").isEmpty(), "test.echo is a 0.1 builtin")
+        // An older app leaves out a tool whose requires.builtins it lacks (pack-format.md §5.6).
+        assertTrue(issues(">=0.1.0", quiet, "    requires: { builtins: [test.quiet] }\n").isEmpty())
+    }
+
+    @Test
     fun `categories are skipped without a category file`() {
         val loaded = PackLoader.load(TestEnv.resource("validator/category.yaml"))
         val report = PackValidator(
@@ -198,9 +219,10 @@ class PackValidatorTest {
         run: String = "{ builtin: test.echo }",
         overrides: String? = null,
         category: String = "tools",
+        engine: String = ">=0.1.0",
     ): String = buildString {
         append("format: ozer-pack/1\n")
-        append("id: $packId\nversion: 1.0.0\nengine: \">=0.1.0\"\nname: { he: \"א\" }\ncategory: $category\n")
+        append("id: $packId\nversion: 1.0.0\nengine: \"$engine\"\nname: { he: \"א\" }\ncategory: $category\n")
         if (overrides != null) append("overrides: [$overrides]\n")
         append("tools:\n")
         append("  - id: $toolId\n")
