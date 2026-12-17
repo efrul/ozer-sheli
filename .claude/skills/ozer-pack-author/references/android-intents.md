@@ -58,19 +58,23 @@ intent does nothing still passes `ozer test`, because matching and launching are
 | Alarm | `android.intent.action.SET_ALARM` + `android.intent.extra.alarm.HOUR` / `MINUTES` (int), `MESSAGE`, `DAYS`, `SKIP_UI` (bool) | permission `com.android.alarm.permission.SET_ALARM` |
 | Timer | `android.intent.action.SET_TIMER` + `android.intent.extra.alarm.LENGTH` (int seconds), `SKIP_UI` | same permission |
 | Show alarms | `android.intent.action.SHOW_ALARMS` | |
-| Calendar event | `android.intent.action.INSERT`, data `content://com.android.calendar/events`, extras `title`, `beginTime` (long ms) | opens the editor; no permission |
+| Calendar event | `android.intent.action.INSERT`, data `content://com.android.calendar/events`, type `vnd.android.cursor.dir/event`, extras `title`, `beginTime` (long ms) | opens the editor; no permission. Set the type: an app cannot always see the calendar provider to resolve it |
 | Dial | `android.intent.action.DIAL`, data `tel:{number|digits}` | no permission; `CALL` needs `CALL_PHONE` |
 | SMS | `android.intent.action.SENDTO`, data `smsto:{number|digits}`, extra `sms_body` | opens the composer |
 | Email | `android.intent.action.SENDTO`, data `mailto:{to}?subject={subject|url}&body={body|url}` | |
 | Waze | `VIEW https://waze.com/ul?q={place.query|url}&navigate=yes`; `ll=lat,lon`; `favorite=home\|work` | package `com.waze` |
 | Google Maps | `VIEW google.navigation:q={place.query|url}&mode=d\|w\|b\|l`; `VIEW geo:0,0?q={place.query|url}` | package `com.google.android.apps.maps`; `geo:` works with any maps app |
+| Google Maps route | `VIEW https://www.google.com/maps/dir/?api=1&origin={a.query|url}&destination={b.query|url}&travelmode=driving\|walking\|bicycling\|transit&dir_action=navigate` | without `origin`: from the current location; offline only by car, inside a downloaded area |
+| Organic Maps | `VIEW geo:0,0?q={place.query|url}` (search), `NAVIGATE geo:…`, `om://`, `https://omaps.app/…` | package `app.organicmaps`; no `google.navigation:`; a text destination opens search (routes need coordinates) |
+| OsmAnd | `VIEW geo:0,0?q={place.query|url}` (search), `google.navigation:`, `osmand.api://` | packages `net.osmand.plus`, `net.osmand` |
 | Moovit | `VIEW moovit://directions?dest_lat=…&dest_lon=…&dest_name=…&auto_run=true` | needs coordinates (saved places only) |
 | WhatsApp | `VIEW https://wa.me/{c.intl}?text={text|url}`; `https://wa.me/?text=…` lets the user pick | package `com.whatsapp`; international number without `+` |
 | Telegram | `VIEW tg://resolve?domain={user}`; `https://t.me/{user}` | |
 | Play from search | `android.media.action.MEDIA_PLAY_FROM_SEARCH` + extras `query`, `android.intent.extra.focus` (`vnd.android.cursor.item/*`) | support varies between apps |
 | Search in an app | `android.intent.action.SEARCH` + extra `query`, with `package` | e.g. YouTube `com.google.android.youtube` |
 | Web search | `android.intent.action.WEB_SEARCH` + extra `query` | fallback: `VIEW https://www.google.com/search?q={query|url}` |
-| Camera | `android.media.action.STILL_IMAGE_CAMERA`, `android.media.action.IMAGE_CAPTURE` | |
+| Camera | `android.media.action.STILL_IMAGE_CAMERA`, `android.media.action.VIDEO_CAMERA` | `IMAGE_CAPTURE` returns a photo to its caller: not for an assistant |
+| Selfie | `STILL_IMAGE_CAMERA` + `android.intent.extras.CAMERA_FACING` (int 1), `android.intent.extras.LENS_FACING_FRONT` (int 1), `android.intent.extra.USE_FRONT_CAMERA` (bool), `com.google.assistant.extra.USE_FRONT_CAMERA` (bool) | unofficial: camera apps know some, or none |
 | Settings panels | `android.settings.panel.action.WIFI`, `…INTERNET_CONNECTIVITY`, `…NFC`, `…VOLUME`; `android.settings.BLUETOOTH_SETTINGS`, `android.settings.LOCATION_SOURCE_SETTINGS` | the builtin `settings.open` already wraps these |
 
 ## 4. Passing complex params
