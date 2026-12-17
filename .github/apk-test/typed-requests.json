@@ -1,5 +1,4 @@
 {
-  "locale": "he",
   "scenarios": [
     {"name": "typed list items, and the new list on the dashboard", "steps": [
       {"op": "launch_main"},
