@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| גרסה | 0.1.0 |
+| גרסה | 0.1.1 |
 | מנוע | `>=0.1.0` |
 | קטגוריה | `communication/calls` |
 | הרשאות | `android.permission.READ_CONTACTS` |
