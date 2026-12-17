@@ -38,6 +38,7 @@ import io.github.efrul.ozersheli.updates.AndroidNetworkStatus
 import io.github.efrul.ozersheli.updates.AndroidUpdateNotifier
 import io.github.efrul.ozersheli.updates.PackageInstallerBackend
 import io.github.efrul.ozersheli.updates.UpdateManager
+import io.github.efrul.ozersheli.updates.UpdateSources
 import io.github.efrul.ozersheli.updates.UpdateStore
 import io.github.efrul.ozersheli.updates.UrlConnectionHttpClient
 import io.github.efrul.ozersheli.updates.WorkUpdateScheduler
@@ -71,7 +72,10 @@ open class AppGraph(
     override val reminders: RemindersRepository by lazy { RemindersRepository(database.reminders(), clock) }
     override val lists: ListsRepository by lazy { ListsRepository(database, clock) }
     val history: HistoryRepository by lazy { HistoryRepository(database.history(), clock) }
-    override val settings: SettingsRepository by lazy { SettingsRepository(context.settingsDataStore) }
+    override val settings: SettingsRepository by lazy {
+        val versionName = AndroidInstalledApp(context).versionName
+        SettingsRepository(context.settingsDataStore, defaultUpdateChannel = UpdateSources.defaultChannel(versionName))
+    }
 
     val reminderScheduler: ReminderScheduler by lazy { ReminderScheduler(context, clock) }
     val appIndex: AppIndex by lazy { AppIndex(context) }

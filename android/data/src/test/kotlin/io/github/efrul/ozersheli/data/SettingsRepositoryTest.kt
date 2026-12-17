@@ -24,6 +24,22 @@ class SettingsRepositoryTest {
     val tmp = TemporaryFolder()
 
     @Test
+    fun preReleaseBuildsFollowTheBetaChannelUntilOneIsChosen() = runTest(UnconfinedTestDispatcher()) {
+        val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
+            tmp.newFile("beta.preferences_pb")
+        }
+        // AppGraph passes beta for a pre-release build such as 0.2.0-beta.1 (docs/platform/updates.md §2).
+        val repo = SettingsRepository(store, defaultUpdateChannel = UpdateChannel.BETA)
+        assertEquals(UpdateChannel.BETA, repo.updateChannel.first())
+        assertEquals(UpdateChannel.BETA, repo.updates.first().channel)
+
+        repo.setUpdateChannel(UpdateChannel.STABLE)
+        assertEquals("a choice wins over the default", UpdateChannel.STABLE, repo.updateChannel.first())
+        assertEquals(UpdateChannel.STABLE, repo.updates.first().channel)
+    }
+
+    @Test
     fun defaultsAndUpdates() = runTest(UnconfinedTestDispatcher()) {
         val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
         val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {

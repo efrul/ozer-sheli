@@ -329,7 +329,7 @@
     <string name="updates_off_body">הבודק כבוי, ולכן האפליקציה לא פונה לרשת בכלל.</string>
     <string name="updates_check_now">בדיקה עכשיו</string>
     <string name="updates_error_network">לא הצלחתי להתחבר לשרת העדכונים. אפשר לנסות שוב כשיש חיבור.</string>
-    <string name="updates_error_private">לא מצאתי את קובץ העדכונים ב-GitHub. כנראה המאגר עוד פרטי, ואז אי אפשר להוריד ממנו בלי התחברות. בינתיים: התקנה ידנית מדף ה-Releases, וייבוא חבילות מקובץ.</string>
+    <string name="updates_error_no_feed">לא מצאתי קובץ עדכונים בערוץ הזה ב-GitHub. כנראה עוד לא פורסמה בו גרסה: בערוץ היציב יש רק גרסאות סופיות, וגרסאות ניסיון מגיעות בערוץ בטא.</string>
     <string name="updates_error_not_found">לא מצאתי קובץ עדכונים בכתובת שהוגדרה. כדאי לבדוק את מקור העדכונים.</string>
     <string name="updates_error_http">שרת העדכונים החזיר שגיאה (%1$d). אפשר לנסות שוב מאוחר יותר.</string>
     <string name="updates_error_feed">קובץ העדכונים לא תקין, ולכן התעלמתי ממנו.</string>

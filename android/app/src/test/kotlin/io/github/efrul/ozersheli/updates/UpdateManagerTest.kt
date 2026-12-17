@@ -137,16 +137,17 @@ class UpdateManagerTest {
     }
 
     @Test
-    fun `a 404 from GitHub explains that the repository is private`() = runBlocking {
+    fun `a 404 from GitHub explains that the channel has no feed yet`() = runBlocking {
+        // The stable channel before the first final release: GitHub has no "latest" release to serve.
         settings.value = UpdateSettings(channel = UpdateChannel.STABLE)
         val updates = manager()
-        val privateRepository = CheckError(CheckErrorKind.PRIVATE_REPOSITORY, 404)
-        assertEquals(CheckResult.Failed(privateRepository), updates.check())
+        val noFeed = CheckError(CheckErrorKind.PRIVATE_REPOSITORY, 404)
+        assertEquals(CheckResult.Failed(noFeed), updates.check())
         assertEquals(listOf(UpdateSources.STABLE_URL), http.urls)
-        assertEquals(privateRepository, updates.state.value.error)
+        assertEquals(noFeed, updates.state.value.error)
         assertEquals("the server answered", clock.millis(), updates.state.value.lastCheckAt)
 
-        // A mirror that answers 404 is a wrong address, not a private repository.
+        // A mirror that answers 404 is a wrong address, not an empty channel on GitHub.
         settings.value = settings.value.copy(sourceUrl = "https://mirror.example.org/ozer/{channel}/update.json")
         assertEquals(CheckResult.Failed(CheckError(CheckErrorKind.NOT_FOUND, 404)), updates.check())
         assertEquals("https://mirror.example.org/ozer/stable/update.json", http.urls.last())

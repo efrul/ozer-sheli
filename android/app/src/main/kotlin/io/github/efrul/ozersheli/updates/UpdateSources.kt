@@ -21,6 +21,14 @@ object UpdateSources {
     private const val GITHUB_API_HOST = "api.github.com"
     private const val GITHUB_HOST = "github.com"
 
+    /**
+     * The channel a build follows until the user picks one (docs/platform/updates.md §2): a pre-release such as
+     * `0.2.0-beta.1` follows beta, where the next pre-release comes; a final release, or a name that does not read,
+     * follows stable. Pre-releases are published to the beta channel only, so on stable a beta would find nothing.
+     */
+    fun defaultChannel(versionName: String): UpdateChannel =
+        if (SemVer.parse(versionName)?.preRelease.isNullOrEmpty()) UpdateChannel.STABLE else UpdateChannel.BETA
+
     /** The feed URL for [channel], or [customSource] (with [CHANNEL_PLACEHOLDER] filled in) when one is set. */
     fun feedUrl(channel: UpdateChannel, customSource: String?): String {
         val custom = customSource?.trim()?.takeIf { it.isNotEmpty() }
