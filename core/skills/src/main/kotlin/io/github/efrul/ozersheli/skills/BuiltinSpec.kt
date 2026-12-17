@@ -7,6 +7,9 @@ package io.github.efrul.ozersheli.skills
  * @property params declared params, or null when the builtin does not declare them (arguments are then not checked).
  * @property permissions Android permissions a pack must declare to use the builtin.
  * @property pure true for builtins in core:builtins (no Android); false for platform builtins in the app.
+ * @property since the app version that first has the builtin, as `MAJOR.MINOR` (`0.2`): the "גרסה" column of
+ *   builtins.md. A pack that runs it declares an `engine` range that starts there ([PackValidator], rule
+ *   `engine-builtin`), so the updater never offers the pack to an older app (docs/skills-system/builtins.md#גרסאות).
  */
 data class BuiltinSpec(
     val id: String,
@@ -20,9 +23,12 @@ data class BuiltinSpec(
     val pure: Boolean = false,
     /** Confirmation when the builtin is called directly from a plan; null = the default of [kind]. */
     val confirm: ConfirmPolicy? = null,
-    /** App version that introduced the builtin (`0.1`). */
-    val since: String = "0.1",
+    val since: String = FIRST_VERSION,
 ) {
+    /** [since] as a version: `0.2` is `0.2.0`. A value that does not read counts as [FIRST_VERSION]. */
+    val sinceVersion: SemVer
+        get() = SemVer.parse("$since.0") ?: SemVer.parse(since) ?: FIRST
+
     /** The builtin as a tool without sentences, so plans and steps can call it by id. */
     fun asTool(): Tool = Tool(
         id = id,
@@ -34,4 +40,11 @@ data class BuiltinSpec(
         run = RunSpec(builtin = id),
         confirm = confirm,
     )
+
+    companion object {
+        /** The first app version: every builtin it shipped with has this [since]. */
+        const val FIRST_VERSION = "0.1"
+
+        private val FIRST = SemVer(0, 1, 0)
+    }
 }

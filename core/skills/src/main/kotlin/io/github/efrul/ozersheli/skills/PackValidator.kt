@@ -155,8 +155,28 @@ class PackValidator(
                 }
                 ToolRules(this, tool, path).run()
             }
+            checkEngineFloor()
             checkReadme()
             checkTests()
+        }
+
+        /**
+         * The oldest app the `engine` range admits must have every builtin the pack runs ([BuiltinSpec.since]):
+         * otherwise the updater offers the pack to an app that cannot run it (docs/skills-system/builtins.md#גרסאות).
+         * A builtin the tool lists in `requires.builtins` is exempt: an older app leaves that tool out (§5.6).
+         */
+        private fun checkEngineFloor() {
+            val lowest = VersionRange.parse(pack.engine)?.lowestRelease() ?: return // engine-range or engine-compat
+            val newer = pack.tools.flatMap { tool ->
+                val run = listOfNotNull(tool.run.builtin) + tool.run.steps.orEmpty().map { it.call }
+                run.filterNot { it in tool.requires?.builtins.orEmpty() }
+            }.distinct().mapNotNull { builtins[it] }.filter { it.sinceVersion > lowest }
+            if (newer.isEmpty()) return
+            val since = newer.maxOf { it.sinceVersion }
+            val names = newer.map { "'${it.id}' (${it.since})" }.sorted().joinToString(", ")
+            val message = "engine '${pack.engine}' admits app $lowest, which does not have $names: " +
+                "start the range at \">=$since\", or list the builtin in the tool's requires.builtins"
+            error("engine-builtin", root.key("engine"), message)
         }
 
         private fun checkManifest() {

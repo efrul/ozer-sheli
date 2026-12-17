@@ -119,16 +119,49 @@ def safe_yaml(path):
 
 
 def known_builtins(pack_dir):
-    """Builtin ids from the repo's builtins.md, else this skill's snapshot. Returns (ids, source)."""
+    """Builtin ids from the repo's builtins.md, else this skill's snapshot, and the app version each came in (the
+    table's last column, Since or גרסה, as MAJOR.MINOR). Returns (ids, since, source)."""
     for p in (find_up(pack_dir, 'docs/skills-system/builtins.md'), os.path.join(REFS, 'builtins.md')):
         if p and os.path.exists(p):
-            ids = set()
+            ids, since = set(), {}
             with open(p, encoding='utf-8') as f:
                 for line in f:
                     if line.startswith('| `'):
-                        ids.update(re.findall(r'`([a-z_]+(?:\.[a-z_]+)+)`', line.split('|')[1]))
-            return ids, p
-    return set(), None
+                        found = re.findall(r'`([a-z_]+(?:\.[a-z_]+)+)`', line.split('|')[1])
+                        ids.update(found)
+                        last = line.strip().strip('|').split('|')[-1].strip()
+                        if re.fullmatch(r'\d+\.\d+', last):
+                            since.update((b, last) for b in found)
+            return ids, since, p
+    return set(), {}, None
+
+
+RANGE_PART_RE = re.compile(r'^(>=|<=|>|<|=)?(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$')
+
+
+def lowest_release(engine):
+    """The oldest app release an engine range admits, as (major, minor, patch), or None when the range doesn't read or
+    admits none. Apps count as their release version, so 0.2.0-beta.1 is app 0.2.0 (as in ozer validate)."""
+    text = re.sub(r'(>=|<=|>|<|=)\s+', r'\1', str(engine).strip())
+    if not text:
+        return None
+    comps = []
+    for part in ([] if text == '*' else text.split()):
+        m = RANGE_PART_RE.match(part)
+        if not m:
+            return None
+        comps.append((m.group(1) or '=', tuple(int(m.group(i)) for i in (2, 3, 4)), bool(m.group(5))))
+    low = (0, 0, 0)
+    for op, v, pre in comps:
+        if op in ('>=', '='):
+            low = max(low, v)  # a release at or above 0.2.0-beta.1 is at or above 0.2.0
+        elif op == '>':
+            low = max(low, v if pre else (v[0], v[1], v[2] + 1))
+    for op, v, pre in comps:
+        c = (low > v) - (low < v) if low != v else (1 if pre else 0)
+        if not {'>=': c >= 0, '>': c > 0, '<=': c <= 0, '<': c < 0, '=': c == 0}[op]:
+            return None
+    return low
 
 
 def known_categories(pack_dir):
@@ -380,7 +413,7 @@ def check(pack, path, strict):
         if tid in others and tid not in (pack.get('overrides') or []):
             r.error(W, f'tool id "{tid}" already exists in pack {others[tid]}; list it in overrides only if this '
                        f'pack deliberately replaces it')
-    builtins, builtin_src = known_builtins(pack_dir)
+    builtins, builtin_since, builtin_src = known_builtins(pack_dir)
     if not builtin_src:
         r.note('builtins list not found, so builtin ids were not checked')
     callable_ids = set(tool_ids) | builtins | set(others)
@@ -565,6 +598,24 @@ def check(pack, path, strict):
             text = n if isinstance(n, str) else (n or {}).get('text')
             if text in texts:
                 r.error(TW, f'"{text}" is both an example and a negative')
+
+    # engine starts at the app version that has every builtin the pack runs (ozer validate: engine-builtin), so the
+    # updater never offers the pack to an app without one. A builtin a tool requires (requires.builtins) is exempt.
+    floor = lowest_release(pack.get('engine') or '')
+    if floor is not None:
+        used = set()
+        for t in tools:
+            run = t.get('run') or {}
+            calls = [run.get('builtin')] + [(st or {}).get('call') for st in (run.get('steps') or [])]
+            optional = set((t.get('requires') or {}).get('builtins') or [])
+            used.update(c for c in calls if c and c not in optional)
+        newer = sorted(b for b in used if b in builtin_since
+                       and tuple(map(int, builtin_since[b].split('.'))) + (0,) > floor)
+        if newer:
+            need = max(tuple(map(int, builtin_since[b].split('.'))) for b in newer)
+            r.error(W, f'engine "{pack.get("engine")}" admits app {".".join(map(str, floor))}, which does not have '
+                       f'{", ".join(f"{b} ({builtin_since[b]})" for b in newer)}: start it at '
+                       f'">={need[0]}.{need[1]}.0", or list the builtin in the tool\'s requires.builtins')
 
     if strict:
         r.errors += [f'{w} (--strict)' for w in r.warnings]

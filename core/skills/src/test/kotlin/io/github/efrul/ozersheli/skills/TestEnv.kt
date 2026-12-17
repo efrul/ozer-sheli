@@ -16,6 +16,8 @@ object TestEnv {
     val builtins: Map<String, BuiltinSpec> =
         listOf(
             BuiltinSpec("test.echo", pure = true),
+            // A builtin of app 0.2: packs that run it start their engine range at 0.2.0 (rule engine-builtin).
+            BuiltinSpec("test.quiet", since = "0.2"),
             BuiltinSpec(
                 "notes.create",
                 params =

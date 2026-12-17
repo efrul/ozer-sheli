@@ -36,6 +36,22 @@ class UpdateFeedTest {
     }
 
     @Test
+    fun `reads the beta feed that release yml published for 0_1_0-alpha_2`() {
+        // channel-beta/update.json as GitHub served it on 2026-12-17: what a phone with the alpha reads.
+        val feed = FeedParser.parseUpdate(Fixtures.publishedAlphaFeed)
+        assertEquals("beta", feed.channel)
+        assertEquals("0.1.0-alpha.2", feed.app.version)
+        assertEquals(10002L, feed.app.versionCode)
+        assertEquals(26, feed.app.minSdk)
+        assertEquals(Fixtures.RELEASE_SIGNER, feed.app.signer)
+        assertEquals(
+            "https://github.com/efrul/ozer-sheli/releases/download/v0.1.0-alpha.2/ozer-sheli-0.1.0-alpha.2.apk",
+            feed.app.url,
+        )
+        assertEquals(emptyList<String>(), feed.problems())
+    }
+
+    @Test
     fun `reads catalog json as make_update_json writes it`() {
         val catalog = FeedParser.parseCatalog(Fixtures.catalogJson)
         assertEquals(
@@ -145,7 +161,13 @@ internal object Fixtures {
     /** The 32 bytes the fixture's APK digest and size were computed from. */
     val apk: ByteArray = "apk bytes for the update fixture".toByteArray()
 
+    /** SHA-256 of the certificate of the project's release key, as the 0.1.0-alpha.2 release reports it. */
+    const val RELEASE_SIGNER = "bec4c6b85212c11cdc3e09c014652f377ad501404620a79c869c5c7ea21b88b2"
+
     val updateJson: ByteArray by lazy { resource("updates/update.json") }
+
+    /** channel-beta/update.json as release.yml published it for 0.1.0-alpha.2 (unchanged download). */
+    val publishedAlphaFeed: ByteArray by lazy { resource("updates/channel-beta-0.1.0-alpha.2.json") }
     val catalogJson: ByteArray by lazy { resource("updates/catalog.json") }
 
     fun sha256(bytes: ByteArray): ByteArray = java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
