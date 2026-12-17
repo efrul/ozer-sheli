@@ -1,7 +1,7 @@
 # מפת הפרויקט
 
 > מה נמצא איפה. **חובה לעדכן** כשמוסיפים, מעבירים או מוחקים תיקייה או מודול ([חובת תיעוד](dev/documentation.md)).
-> ה-CI בודק שכל תיקייה ברמה העליונה וכל מודול Gradle מופיעים כאן. עודכן: 2026-12-16
+> ה-CI בודק שכל תיקייה ברמה העליונה וכל מודול Gradle מופיעים כאן. עודכן: 2026-12-17
 
 ## מבט על
 
@@ -89,6 +89,7 @@ ozer-sheli/
 │
 ├── .github/                  workflows (ci, release, apk-test, labeler), תבניות issue ו-PR, dependabot, CODEOWNERS
 │   ├── actions/setup-build/  צעד משותף: JDK 21, Gradle עם מטמון, Android SDK 36
+│   ├── apk-test/             תרחישי APK-Runner לבדיקה באמולטור: בקשות בהקלדה ובדיקת התשובות
 │   └── release.yml           קטגוריות הערות השחרור לפי תוויות ה-PR
 └── .claude/skills/           סקילים לכלי AI
     ├── ozer-dev/             כללי הפיתוח של המאגר (תיעוד, commits, PRs, בדיקות, שחרור)
@@ -109,4 +110,5 @@ ozer-sheli/
 | לשנות את בודק העדכונים | `android/app/.../updates` + המסך ב-`android/app/.../ui/updates` + [updates.md](platform/updates.md) |
 | לשנות תהליך שחרור | `.github/workflows/release.yml` + `tools/release` + [release.md](dev/release.md) |
 | לשנות את בדיקות ה-CI | `.github/workflows/ci.yml` + `tools/docs-check` + [testing.md](dev/testing.md) |
+| לשנות את הבדיקה באמולטור | `.github/apk-test/typed-requests.json` + `.github/workflows/apk-test.yml` + [testing.md §4](dev/testing.md#4-הרצה-אמיתית-apk-runner) |
 | להבין למה משהו בנוי ככה | [ADRs](adr/README.md) |

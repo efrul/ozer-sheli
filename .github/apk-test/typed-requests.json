@@ -1,0 +1,48 @@
+{
+  "locale": "he",
+  "scenarios": [
+    {"name": "typed list items, and the new list on the dashboard", "steps": [
+      {"op": "launch_main"},
+      {"op": "click", "text": "מה לעשות?"},
+      {"op": "set_text", "desc": "הקלדת בקשה", "value": "תוסיף חלב וביצים לרשימת קניות"},
+      {"op": "click", "desc": "שליחה"},
+      {"op": "assert_text", "contains": "הוספתי לרשימת קניות: חלב וביצים"},
+      {"op": "wait", "ms": 3000},
+      {"op": "screenshot", "name": "typed-list"},
+      {"op": "assert_text", "contains": "0 מתוך 2"}
+    ]},
+    {"name": "typed reminder", "steps": [
+      {"op": "launch_main"},
+      {"op": "click", "text": "מה לעשות?"},
+      {"op": "set_text", "desc": "הקלדת בקשה", "value": "תזכיר לי מחר בשמונה לקנות חלב"},
+      {"op": "click", "desc": "שליחה"},
+      {"op": "assert_text", "contains": "כיוונתי תזכורת מחר ב-08:00: לקנות חלב"},
+      {"op": "screenshot", "name": "typed-reminder"}
+    ]},
+    {"name": "typed note", "steps": [
+      {"op": "launch_main"},
+      {"op": "click", "text": "מה לעשות?"},
+      {"op": "set_text", "desc": "הקלדת בקשה", "value": "תרשום פתק לקנות במבה"},
+      {"op": "click", "desc": "שליחה"},
+      {"op": "assert_text", "contains": "רשמתי: לקנות במבה"},
+      {"op": "screenshot", "name": "typed-note"}
+    ]},
+    {"name": "typed calculation", "steps": [
+      {"op": "launch_main"},
+      {"op": "click", "text": "מה לעשות?"},
+      {"op": "set_text", "desc": "הקלדת בקשה", "value": "כמה זה 15 כפול 4"},
+      {"op": "click", "desc": "שליחה"},
+      {"op": "assert_text", "contains": "15 כפול 4 = 60"},
+      {"op": "screenshot", "name": "typed-calculation"}
+    ]},
+    {"name": "typed alarm (needs a clock app: emulator only)", "steps": [
+      {"op": "launch_main"},
+      {"op": "click", "text": "מה לעשות?"},
+      {"op": "set_text", "desc": "הקלדת בקשה", "value": "תכוון שעון מעורר לשש וחצי"},
+      {"op": "click", "desc": "שליחה"},
+      {"op": "assert_activity_started", "action": "android.intent.action.SET_ALARM"},
+      {"op": "assert_text", "contains": "כיוונתי שעון מעורר ל-06:30"},
+      {"op": "screenshot", "name": "typed-alarm"}
+    ]}
+  ]
+}

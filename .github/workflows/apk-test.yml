@@ -1,5 +1,7 @@
 # Real-device test: builds the debug APK and runs it on an Android emulator with APK-Runner's reusable workflow
-# (https://github.com/nochem-fm/APK-Runner-tool): install, launch, explore, screenshots and a screen recording.
+# (https://github.com/nochem-fm/APK-Runner-tool): install, launch, explore, screenshots and a screen recording, and the
+# scenarios in .github/apk-test/typed-requests.json: Hebrew requests typed into the command bar, each with its answer
+# checked (and the new list on the dashboard).
 # Runs by hand (Actions > APK test > Run workflow), on a PR with the label run:emulator (and on every push to it while
 # the label is on), and from release.yml before publishing. Docs: docs/dev/testing.md §4.
 #
@@ -27,7 +29,7 @@ on:
         options: [emulator, both, auto, robolectric]
         default: emulator
       scenarios:
-        description: Optional scenario JSON file in this repository
+        description: Scenario JSON file in this repository (empty = .github/apk-test/typed-requests.json)
         type: string
         default: ""
       video:
@@ -125,7 +127,7 @@ jobs:
       apk-artifact: apk-under-test
       apk: app-debug.apk # its path inside the artifact
       backend: ${{ inputs.backend || 'emulator' }}
-      scenarios: ${{ inputs.scenarios || '' }}
+      scenarios: ${{ inputs.scenarios || '.github/apk-test/typed-requests.json' }}
       locale: he-IL
       # APK-Runner documents API 30 and 34. If 36 does not boot there, set the repository variable
       # APK_TEST_EMULATOR_API (e.g. 34) for PRs and releases, or choose another level when running by hand.
