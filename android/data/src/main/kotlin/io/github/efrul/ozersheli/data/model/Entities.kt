@@ -22,7 +22,14 @@ data class Note(
 
 enum class ReminderRepeat { NONE, DAILY, WEEKDAYS, WEEKLY, MONTHLY }
 
-/** A reminder. Times are epoch milliseconds; the alarm is armed by the app (AlarmManager). */
+/**
+ * A reminder. Times are epoch milliseconds; the alarm is armed by the app (AlarmManager). A repeating reminder keeps
+ * one row whose [triggerAt] is its next time.
+ *
+ * [dayOfMonth] is the day a monthly reminder repeats on (1–31), kept apart from [triggerAt] because a short month
+ * moves that one time to its last day ("ב-31" is February 28th, then March 31st again). It is null for every other
+ * reminder, and for monthly ones made before schema version 2, which repeat on the day of [triggerAt].
+ */
 @Entity(tableName = "reminders", indices = [Index("triggerAt"), Index("done")])
 data class Reminder(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -32,6 +39,7 @@ data class Reminder(
     val done: Boolean = false,
     val doneAt: Long? = null,
     val createdAt: Long,
+    val dayOfMonth: Int? = null,
 )
 
 /** A user list ("קניות", "מטלות"). Named TaskList to avoid clashing with kotlin.collections.List. */

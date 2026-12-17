@@ -172,6 +172,7 @@ class BuiltinsTest {
             assertTrue(result.error, result.ok)
             val saved = reminders.pending.first().single()
             assertEquals(ReminderRepeat.MONTHLY, saved.repeat)
+            assertEquals("it keeps the day it was set for", day.toString().toDouble().toInt(), saved.dayOfMonth)
             result.undo!!.invoke()
             return local(saved.triggerAt)
         }

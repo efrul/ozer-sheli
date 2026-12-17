@@ -80,15 +80,7 @@ class RemindersViewModel(private val graph: AppGraph) : ViewModel() {
             val reminder = if (id == 0L) {
                 graph.reminders.create(text, instant, repeat)
             } else {
-                val current = graph.reminders.get(id) ?: return@launch
-                current.copy(
-                    text = text.trim(),
-                    triggerAt = instant.toEpochMilli(),
-                    repeat = repeat,
-                    done = false,
-                    doneAt = null,
-                )
-                    .also { graph.reminders.update(it) }
+                graph.reminders.edit(id, text, instant, repeat) ?: return@launch
             }
             graph.reminderScheduler.schedule(reminder)
         }

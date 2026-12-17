@@ -1,3 +1,5 @@
+import com.android.build.api.variant.HasUnitTest
+
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.ksp)
@@ -33,6 +35,13 @@ room {
     schemaDirectory("$projectDir/schemas")
 }
 
+// The Room plugin puts the schemas in the instrumented-test assets only; MigrationTest runs on Robolectric.
+androidComponents {
+    onVariants { variant ->
+        (variant as? HasUnitTest)?.unitTest?.sources?.assets?.addStaticSourceDirectory("schemas")
+    }
+}
+
 dependencies {
     api(libs.androidx.room.runtime)
     api(libs.androidx.datastore.preferences)
@@ -45,4 +54,6 @@ dependencies {
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.test.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    // MigrationTestHelper; the Room plugin adds schemas/ to the test assets.
+    testImplementation(libs.androidx.room.testing)
 }

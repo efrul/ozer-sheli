@@ -70,8 +70,12 @@ class RemindersCreate(
         val text = Args.string(args, "text") ?: return BuiltinResult.fail("missing text")
         val zone = zone()
         var at = Args.instant(args, "when", context.now, zone) ?: return BuiltinResult.fail("missing or bad time")
-        if (args["day"] != null) {
-            val day = Args.int(args, "day")?.takeIf { it in 1..31 } ?: return BuiltinResult.fail("bad day")
+        val day = if (args["day"] != null) {
+            Args.int(args, "day")?.takeIf { it in 1..31 } ?: return BuiltinResult.fail("bad day")
+        } else {
+            null
+        }
+        if (day != null) {
             val time = LocalDateTime.ofInstant(at, zone).toLocalTime()
             at = onDayOfMonth(day, time, context.now).atZone(zone).toInstant()
         }
@@ -85,7 +89,8 @@ class RemindersCreate(
             return BuiltinResult(data = preview.toData(zone))
         }
         val created = schedule.map { (first, repeat) ->
-            reminders.create(text, Instant.ofEpochMilli(first.millis(zone)), repeat).also { alarms.schedule(it) }
+            reminders.create(text, Instant.ofEpochMilli(first.millis(zone)), repeat, dayOfMonth = day)
+                .also { alarms.schedule(it) }
         }
         return BuiltinResult(
             data = created.first().toData(zone),

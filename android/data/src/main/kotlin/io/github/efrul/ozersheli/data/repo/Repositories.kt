@@ -18,6 +18,8 @@ import kotlinx.coroutines.flow.Flow
 import java.time.Clock
 import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZonedDateTime
 
 class NotesRepository(private val dao: NoteDao, private val clock: Clock) {
@@ -92,13 +94,53 @@ class RemindersRepository(private val dao: ReminderDao, private val clock: Clock
     suspend fun between(from: Instant, to: Instant): List<Reminder> =
         dao.pendingBetween(from.toEpochMilli(), to.toEpochMilli())
 
-    suspend fun create(text: String, at: Instant, repeat: ReminderRepeat = ReminderRepeat.NONE): Reminder {
-        val reminder =
-            Reminder(text = text.trim(), triggerAt = at.toEpochMilli(), repeat = repeat, createdAt = clock.millis())
+    /**
+     * Adds a reminder due at [at]. A monthly one repeats on [dayOfMonth], or on the day of [at] when that is null;
+     * [at] is its first time either way.
+     */
+    suspend fun create(
+        text: String,
+        at: Instant,
+        repeat: ReminderRepeat = ReminderRepeat.NONE,
+        dayOfMonth: Int? = null,
+    ): Reminder {
+        val reminder = Reminder(
+            text = text.trim(),
+            triggerAt = at.toEpochMilli(),
+            repeat = repeat,
+            createdAt = clock.millis(),
+            dayOfMonth = if (repeat == ReminderRepeat.MONTHLY) dayOfMonth ?: localDate(at).dayOfMonth else null,
+        )
         return reminder.copy(id = dao.insert(reminder))
     }
 
     suspend fun update(reminder: Reminder) = dao.update(reminder)
+
+    /**
+     * Sets a reminder's text, time and repeat, as the editor does, and makes it pending again. A monthly reminder then
+     * repeats on the day of [at], unless [at] is on the date it was already due, which keeps its day: the editor shows
+     * "ב-31" as February 28th, and saving another change must not make it the 28th. Returns null if [id] does not
+     * exist.
+     */
+    suspend fun edit(id: Long, text: String, at: Instant, repeat: ReminderRepeat): Reminder? {
+        val current = dao.get(id) ?: return null
+        val sameDate = localDate(at) == localDate(Instant.ofEpochMilli(current.triggerAt))
+        val day = when {
+            repeat != ReminderRepeat.MONTHLY -> null
+            sameDate && current.repeat == ReminderRepeat.MONTHLY -> current.dayOfMonth
+            else -> localDate(at).dayOfMonth
+        }
+        val updated = current.copy(
+            text = text.trim(),
+            triggerAt = at.toEpochMilli(),
+            repeat = repeat,
+            done = false,
+            doneAt = null,
+            dayOfMonth = day,
+        )
+        dao.update(updated)
+        return updated
+    }
 
     /**
      * Marks a reminder done. A repeating reminder moves to its next occurrence instead.
@@ -147,7 +189,11 @@ class RemindersRepository(private val dao: ReminderDao, private val clock: Clock
 
                 ReminderRepeat.WEEKLY -> t.plusWeeks(1)
 
-                ReminderRepeat.MONTHLY -> t.plusMonths(1)
+                ReminderRepeat.MONTHLY -> {
+                    // On its day, or the month's last day when the month is shorter: 31 → Feb 28 → Mar 31.
+                    val month = YearMonth.from(t).plusMonths(1)
+                    t.with(month.atDay(minOf(reminder.dayOfMonth ?: t.dayOfMonth, month.lengthOfMonth())))
+                }
 
                 ReminderRepeat.WEEKDAYS -> {
                     var n = t.plusDays(1)
@@ -159,6 +205,8 @@ class RemindersRepository(private val dao: ReminderDao, private val clock: Clock
         } while (!t.isAfter(limit))
         return t.toInstant()
     }
+
+    private fun localDate(at: Instant): LocalDate = at.atZone(clock.zone).toLocalDate()
 }
 
 class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {

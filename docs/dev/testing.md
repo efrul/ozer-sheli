@@ -9,7 +9,7 @@
 | ליבה | נרמול, תבניות, משבצות, ציון, תוכניות, builtins | JUnit 5 | `core/*/src/test` | שניות |
 | חבילות | כל `examples` ו-`negatives` של כל כלי, ו-`tests.yaml` | `ozer test` | `skills/*` | שניות |
 | מבחן ההבנה | דיוק מול `nlu-data/benchmark/he/` | `ozer bench` | CI | עשרות שניות |
-| אנדרואיד (לוגיקה) | Room, מבצעים, חימוש התראות | Robolectric | `android/*/src/test` | דקה |
+| אנדרואיד (לוגיקה) | Room ומיגרציות שלו (`MigrationTest`), מבצעים, חימוש התראות | Robolectric | `android/*/src/test` | דקה |
 | צילומי מסך | מסכים, חלון העוזר, ווידג'טים, בסגנונות שונים | Roborazzi | `android/*/src/test` | דקות |
 | הרצה אמיתית | התקנה, פתיחה, הגדרה כעוזר, לחיצות | APK-Runner / אמולטור | GitHub Actions | 10–20 דקות |
 

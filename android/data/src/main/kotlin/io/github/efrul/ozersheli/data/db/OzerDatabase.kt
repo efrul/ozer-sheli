@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.data.db
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -15,12 +16,15 @@ import io.github.efrul.ozersheli.data.model.TaskList
 
 /**
  * The app database (docs/architecture.md §5). Schemas are exported to `android/data/schemas/`; every version bump
- * needs a migration and a migration test.
+ * needs a migration and a migration test (`MigrationTest`).
+ *
+ * Versions: 1, the first; 2 adds `reminders.dayOfMonth` (an automatic migration: a new nullable column).
  */
 @Database(
     entities = [Note::class, Reminder::class, TaskList::class, ListItem::class, HistoryEntry::class],
-    version = 1,
+    version = 2,
     exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 @TypeConverters(Converters::class)
 abstract class OzerDatabase : RoomDatabase() {

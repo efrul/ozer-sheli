@@ -120,6 +120,42 @@ class RepositoriesTest {
     }
 
     @Test
+    fun reminders_monthlyKeepsItsDayAfterAShortMonth() = runTest {
+        val repo = RemindersRepository(db.reminders(), clock)
+        val rent = repo.create("שכירות", at(2027, 1, 31, 9, 0), ReminderRepeat.MONTHLY)
+        assertEquals(31, rent.dayOfMonth)
+        assertEquals(at(2027, 2, 28, 9, 0).toEpochMilli(), repo.complete(rent.id)!!.triggerAt)
+        assertEquals("back to the 31st", at(2027, 3, 31, 9, 0).toEpochMilli(), repo.complete(rent.id)!!.triggerAt)
+        assertEquals(at(2027, 4, 30, 9, 0).toEpochMilli(), repo.complete(rent.id)!!.triggerAt)
+
+        // First due on a short month's last day, for the 30th.
+        val fee = repo.create("ועד בית", at(2028, 2, 29, 8, 0), ReminderRepeat.MONTHLY, dayOfMonth = 30)
+        assertEquals(at(2028, 3, 30, 8, 0).toEpochMilli(), repo.complete(fee.id)!!.triggerAt)
+
+        assertNull("only a monthly reminder has a day", repo.create("חלב", at(2027, 1, 31, 9, 0)).dayOfMonth)
+        val old = rent.copy(id = 0, dayOfMonth = null, triggerAt = at(2027, 2, 28, 9, 0).toEpochMilli())
+        val next = repo.nextOccurrence(old, at(2027, 2, 28, 9, 0))
+        assertEquals("a reminder made before version 2 keeps its date's day", at(2027, 3, 28, 9, 0), next)
+    }
+
+    @Test
+    fun reminders_editKeepsAMonthlyDayOnTheSameDate() = runTest {
+        val repo = RemindersRepository(db.reminders(), clock)
+        val rent = repo.create("שכירות", at(2027, 2, 28, 9, 0), ReminderRepeat.MONTHLY, dayOfMonth = 31)
+
+        val renamed = repo.edit(rent.id, "שכירות לבעל הבית", at(2027, 2, 28, 10, 0), ReminderRepeat.MONTHLY)!!
+        assertEquals("שכירות לבעל הבית", renamed.text)
+        assertEquals(at(2027, 2, 28, 10, 0).toEpochMilli(), renamed.triggerAt)
+        assertEquals("the same date keeps the day", 31, renamed.dayOfMonth)
+
+        val moved = repo.edit(rent.id, "שכירות", at(2027, 3, 15, 9, 0), ReminderRepeat.MONTHLY)!!
+        assertEquals(15, moved.dayOfMonth)
+        assertNull(repo.edit(rent.id, "שכירות", at(2027, 3, 15, 9, 0), ReminderRepeat.DAILY)!!.dayOfMonth)
+        assertEquals(moved.copy(repeat = ReminderRepeat.DAILY, dayOfMonth = null), repo.get(rent.id))
+        assertNull(repo.edit(-1, "x", at(2027, 3, 15, 9, 0), ReminderRepeat.NONE))
+    }
+
+    @Test
     fun reminders_weekdaysSkipFridayAndSaturday() = runTest {
         val repo = RemindersRepository(db.reminders(), clock)
         val thursday = ZonedDateTime.of(2026, 12, 17, 7, 0, 0, 0, zone).toInstant()
@@ -129,6 +165,9 @@ class RepositoriesTest {
         assertEquals(DayOfWeek.SUNDAY, next.dayOfWeek)
         assertEquals(20, next.dayOfMonth)
     }
+
+    private fun at(year: Int, month: Int, day: Int, hour: Int, minute: Int): Instant =
+        ZonedDateTime.of(year, month, day, hour, minute, 0, 0, zone).toInstant()
 
     @Test
     fun history_recordsAndReadsBack() = runTest {
