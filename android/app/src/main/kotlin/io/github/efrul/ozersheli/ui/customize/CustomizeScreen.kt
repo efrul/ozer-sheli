@@ -157,7 +157,7 @@ fun darkModeLabel(mode: DarkMode): Int = when (mode) {
 }
 
 @Composable
-private fun PresetCard(
+internal fun PresetCard(
     preset: StylePreset,
     selected: Boolean,
     dark: Boolean,

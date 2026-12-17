@@ -89,6 +89,7 @@ data class SettingsActions(
     val onEngine: (String?) -> Unit = {},
     val onAutoListen: (Boolean) -> Unit = {},
     val onSpeakReplies: (Boolean) -> Unit = {},
+    val onOnboarding: () -> Unit = {},
     val onGrantMic: () -> Unit = {},
     val onHistory: (Boolean) -> Unit = {},
     val onClearHistory: () -> Unit = {},
@@ -173,6 +174,13 @@ fun SettingsScreen(
                     title = stringResource(R.string.customize_title),
                     body = stringResource(R.string.settings_appearance_body),
                     onClick = actions.onCustomize,
+                )
+            }
+            item("onboarding") {
+                SettingRow(
+                    title = stringResource(R.string.settings_onboarding),
+                    body = stringResource(R.string.settings_onboarding_body),
+                    onClick = actions.onOnboarding,
                 )
             }
             item("zmanim-title") { SectionTitle(stringResource(R.string.settings_zmanim)) }

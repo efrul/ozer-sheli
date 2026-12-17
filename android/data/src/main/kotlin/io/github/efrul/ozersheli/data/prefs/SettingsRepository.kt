@@ -79,6 +79,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val updateSource = stringPreferencesKey("updates.source")
         val pinnedSuggestions = stringPreferencesKey("suggestions.pinned")
         val zmanimCity = stringPreferencesKey("zmanim.city")
+        val onboardingDone = booleanPreferencesKey("onboarding.done")
     }
 
     val appearance: Flow<AppearanceSettings> = store.data.map { p ->
@@ -124,6 +125,11 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
      * `ZmanimPlaces` in `:core:builtins` ("tel_aviv"); null for the default (Jerusalem).
      */
     val zmanimCity: Flow<String?> = store.data.map { p -> p[Keys.zmanimCity] }.distinctUntilChanged()
+
+    /** Whether the user finished or dismissed the onboarding (docs/design/screens.md §11). */
+    val onboardingDone: Flow<Boolean> = store.data.map { p -> p[Keys.onboardingDone] ?: false }.distinctUntilChanged()
+
+    suspend fun setOnboardingDone(done: Boolean) = store.edit { it[Keys.onboardingDone] = done }
 
     /** Choosing a preset resets the shape override, so the preset shows as designed. */
     suspend fun setPreset(presetId: String) = store.edit {
