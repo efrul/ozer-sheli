@@ -64,6 +64,7 @@ data class SettingsUiState(
     val engines: List<SpeechEngine> = emptyList(),
     val engine: String? = null,
     val autoListen: Boolean = true,
+    val speakReplies: Boolean = true,
     val micGranted: Boolean = false,
     val historyEnabled: Boolean = true,
     val updateChannel: UpdateChannel = UpdateChannel.STABLE,
@@ -87,6 +88,7 @@ data class SettingsActions(
     val onSetDefaultAssistant: () -> Unit = {},
     val onEngine: (String?) -> Unit = {},
     val onAutoListen: (Boolean) -> Unit = {},
+    val onSpeakReplies: (Boolean) -> Unit = {},
     val onGrantMic: () -> Unit = {},
     val onHistory: (Boolean) -> Unit = {},
     val onClearHistory: () -> Unit = {},
@@ -146,6 +148,14 @@ fun SettingsScreen(
                     body = stringResource(R.string.settings_auto_listen_body),
                     checked = state.autoListen,
                     onChange = actions.onAutoListen,
+                )
+            }
+            item("speak-replies") {
+                SwitchRow(
+                    title = stringResource(R.string.settings_speak_replies),
+                    body = stringResource(R.string.settings_speak_replies_body),
+                    checked = state.speakReplies,
+                    onChange = actions.onSpeakReplies,
                 )
             }
             if (!state.micGranted) {
