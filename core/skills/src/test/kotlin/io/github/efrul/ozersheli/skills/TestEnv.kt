@@ -34,6 +34,8 @@ object TestEnv {
                 permissions = setOf("android.permission.CALL_PHONE"),
                 confirm = ConfirmPolicy.ALWAYS,
             ),
+            // Free arguments: everything but its own goes into the query (docs/skills-system/app-query.md).
+            BuiltinSpec("app.query", kind = ToolKind.QUERY),
         ).associateBy { it.id }
 
     val categories: CategoryTree by lazy { CategoriesLoader.load(resource("categories.yaml")).tree!! }

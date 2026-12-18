@@ -330,6 +330,8 @@ tests:
 | Every `~verb` and `<rule>` is defined | error |
 | `run` points to an existing builtin, an intent has an `action`, steps call existing tools | error |
 | A permission a builtin needs is not declared in `permissions` | error |
+| `app.query` asks an app written out in `app` and listed in the tool's `requires.apps` or `requires.anyApp` (`app-query`) | error |
+| A tool that sends, calls or deletes, or passes what `app.query` answered on to an intent, uses `confirm: always` (`confirm-sensitive`) | warning |
 | `engine` starts at the app version that has every builtin the pack runs (`engine-builtin`) | error |
 | At least 3 examples for every tool with `sentences` | error |
 | At least 10 examples and 3 negatives for every tool with `sentences` | warning |

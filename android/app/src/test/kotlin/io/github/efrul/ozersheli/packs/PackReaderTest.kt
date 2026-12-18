@@ -136,6 +136,34 @@ class PackReaderTest {
         assertEquals("שלום", candidate.summary.name)
         assertEquals(listOf("notes.create"), candidate.summary.builtins)
         assertEquals(listOf("android.permission.VIBRATE"), candidate.summary.permissions)
+        assertEquals(emptyList<String>(), candidate.summary.queriedApps)
+    }
+
+    @Test
+    fun `the review says which apps a pack reads data from`() {
+        val yaml = """
+            format: ozer-pack/1
+            id: test.data
+            version: 0.1.0
+            engine: ">=0.3.0"
+            name: { he: "נתונים" }
+            tools:
+              - id: data.info
+                name: { he: "מידע" }
+                requires: { apps: [com.example.data] }
+                run: { builtin: app.query, args: { app: com.example.data, type: info } }
+              - id: data.both
+                name: { he: "שניהם" }
+                requires: { apps: [com.example.data, com.example.more] }
+                run:
+                  steps:
+                    - { call: app.query, as: a, args: { app: com.example.more, type: info } }
+                    - { call: app.query, as: b, args: { app: com.example.data, type: info } }
+        """.trimIndent().toByteArray()
+        val summary = withKey.read(yaml).summary
+        assertEquals(listOf("com.example.data", "com.example.more"), summary.queriedApps)
+        assertEquals(listOf("com.example.data"), summary.tools.first().queries)
+        assertEquals(listOf("app.query"), summary.builtins)
     }
 
     @Test

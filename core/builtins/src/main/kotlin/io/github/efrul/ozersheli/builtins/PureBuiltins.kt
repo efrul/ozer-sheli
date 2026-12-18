@@ -613,6 +613,17 @@ object BuiltinCatalog {
             since = "0.3",
         ),
         spec(
+            "app.query",
+            "שאילתה לאפליקציה",
+            // Free arguments: every one but app, type, list, line, title and limit goes into the query.
+            null,
+            r("app" to ValueType.TEXT, "type" to ValueType.TEXT, "count" to ValueType.INTEGER, TEXT to ValueType.TEXT),
+            ToolKind.QUERY,
+            description = "Asks an app that implements the inter-app query contract (ozer-app-query/1) and returns " +
+                "its answer's data as fields, with an optional list read as lines (list, line, title, limit).",
+            since = "0.3",
+        ),
+        spec(
             "stopwatch.start",
             "הפעלת סטופר",
             emptyMap(),

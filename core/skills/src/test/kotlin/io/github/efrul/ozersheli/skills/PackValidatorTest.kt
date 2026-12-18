@@ -180,6 +180,64 @@ class PackValidatorTest {
     }
 
     @Test
+    fun `app query asks an app the tool requires`() {
+        fun issues(run: String, requires: String = "") = validator
+            .validate(TestEnv.parse(packWithTool("test.a", "test.a.ask", run = run) + requires))
+            .errors.filter { it.rule == "app-query" }
+
+        val ask = "{ builtin: app.query, args: { app: com.example.data, type: info } }"
+        assertTrue(issues(ask, "    requires: { apps: [com.example.data] }\n").isEmpty())
+        assertTrue(issues(ask, "    requires: { anyApp: [com.example.other, com.example.data] }\n").isEmpty())
+        val missing = issues(ask).single()
+        assertEquals("$.tools[0].run.args.app", missing.path)
+        assertTrue("'com.example.data'" in missing.message, missing.message)
+        assertEquals(1, issues(ask, "    requires: { apps: [com.example.other] }\n").size)
+        // The app is written out: a template would let the request choose which app is read from.
+        val chosen = "{ builtin: app.query, args: { app: \"{which}\", type: info } }"
+        assertEquals(1, issues(chosen, "    requires: { apps: [com.example.data] }\n").size)
+        assertEquals(1, issues("{ builtin: app.query, args: { type: info } }").size)
+        // A step that asks is held to the same rule.
+        val step = "{ steps: [ { call: app.query, args: { app: com.example.data, type: info } } ] }"
+        assertEquals("$.tools[0].run.steps[0].args.app", issues(step).single().path)
+        assertTrue(issues(step, "    requires: { apps: [com.example.data] }\n").isEmpty())
+    }
+
+    @Test
+    fun `what an app answered goes on to an intent only after confirmation`() {
+        fun warnings(confirm: String) = validator
+            .validate(
+                TestEnv.parse(
+                    """
+                    format: ozer-pack/1
+                    id: test.a
+                    version: 1.0.0
+                    engine: ">=0.1.0"
+                    name: { he: "א" }
+                    category: tools
+                    tools:
+                      - id: test.a.share
+                        name: { he: "שיתוף" }
+                        params: { text: { type: text } }
+                        run: { intent: { action: android.intent.action.SEND, type: text/plain } }
+                      - id: test.a.pass
+                        name: { he: "העברה" }
+                        requires: { apps: [com.example.data] }
+                        run:
+                          steps:
+                            - { call: app.query, as: q, args: { app: com.example.data, type: info } }
+                            - { call: test.a.share, args: { text: "{q.name}" } }
+                        confirm: $confirm
+                    """.trimIndent(),
+                ),
+            ).warnings.filter { it.rule == "confirm-sensitive" }
+
+        val issue = warnings("ambiguous").single()
+        assertEquals("$.tools[1].confirm", issue.path)
+        assertTrue("another app" in issue.message, issue.message)
+        assertTrue(warnings("always").isEmpty())
+    }
+
+    @Test
     fun `categories are skipped without a category file`() {
         val loaded = PackLoader.load(TestEnv.resource("validator/category.yaml"))
         val report = PackValidator(

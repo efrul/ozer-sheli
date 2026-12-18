@@ -24,6 +24,9 @@ class PackCheckContext(private val tools: Map<String, Pair<Pack?, Tool>>, val bu
     fun exists(id: String): Boolean = id in tools || id in builtins
 }
 
+/** The builtin that reads from other apps (docs/skills-system/app-query.md). */
+private const val APP_QUERY = "app.query"
+
 /**
  * Validates packs against docs/skills-system/pack-format.md §8. Every issue has a stable rule id, a JSONPath-like
  * location, and a severity; `strict` turns warnings into errors.
@@ -126,6 +129,9 @@ class PackValidator(
         fun hasList(name: String): Boolean = name in pack.lists || name in globalLexicon.lists
 
         fun toolExists(id: String): Boolean = context.exists(id)
+
+        /** Whether [id] is a tool that sends an intent: a way out of the assistant for the data it is given. */
+        fun runsIntent(id: String): Boolean = context.tool(id)?.run?.intent != null
 
         /** Packs other than this one that define [toolId]. */
         fun otherDefinitions(toolId: String): List<Pack> = definitions[toolId].orEmpty().filter { it !== pack }
@@ -372,9 +378,27 @@ class PackValidator(
                 val message = "builtin '$builtinId' needs permissions the pack does not declare: $list"
                 error("builtin-permission", runPath.key("builtin"), message)
             }
+            if (builtinId == APP_QUERY) checkQueriedApp(run.args.orEmpty(), runPath.key("args"))
             val declared = spec.params ?: return
             run.args?.keys?.filterNot { it in declared }?.forEach {
                 error("run", runPath.key("args").key(it), "builtin '$builtinId' has no param '$it'")
+            }
+        }
+
+        /**
+         * `app.query` asks the app named in `app`: it must be a package name written out, and in `requires.apps` or
+         * `requires.anyApp`, so the import review shows which apps the pack reads from and the tool is hidden without
+         * the app (docs/skills-system/app-query.md).
+         */
+        private fun checkQueriedApp(args: Map<String, JsonElement>, argsPath: JsonPath) {
+            val app = (args["app"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            if (app == null || '{' in app || !PackPatterns.PACKAGE_NAME.matches(app)) {
+                error("app-query", argsPath.key("app"), "app.query needs `app`: the queried app's package, written out")
+                return
+            }
+            val requires = tool.requires
+            if (requires == null || (app !in requires.apps && app !in requires.anyApp)) {
+                error("app-query", argsPath.key("app"), "'$app' is queried but not in requires.apps or requires.anyApp")
             }
         }
 
@@ -387,6 +411,7 @@ class PackValidator(
                 } else if (!p.toolExists(step.call)) {
                     error("steps", stepPath.key("call"), "unknown tool or builtin '${step.call}'")
                 }
+                if (step.call == APP_QUERY) checkQueriedApp(step.args, stepPath.key("args"))
                 for (name in listOfNotNull(step.id, step.alias)) {
                     if (!names.add(name)) error("steps", stepPath, "step name '$name' is used twice")
                     if (name in tool.params) error("steps", stepPath, "step name '$name' hides the param '$name'")
@@ -512,10 +537,20 @@ class PackValidator(
         }
 
         private fun checkConfirm() {
-            if (isSensitive() && tool.effectiveConfirm != ConfirmPolicy.ALWAYS) {
+            if (tool.effectiveConfirm == ConfirmPolicy.ALWAYS) return
+            if (isSensitive()) {
                 val message = "the tool sends, calls or deletes; use `confirm: always` (required for imported packs)"
                 warning("confirm-sensitive", path.key("confirm"), message)
+            } else if (passesOnAppData()) {
+                val message = "the tool passes what another app answered on to an intent; use `confirm: always`"
+                warning("confirm-sensitive", path.key("confirm"), message)
             }
+        }
+
+        /** Data read with `app.query` leaves the phone's assistant only after the user saw it (integrations.md §5). */
+        private fun passesOnAppData(): Boolean {
+            val steps = tool.run.steps.orEmpty()
+            return steps.any { it.call == APP_QUERY } && steps.any { p.runsIntent(it.call) }
         }
 
         private fun isSensitive(): Boolean {
