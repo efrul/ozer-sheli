@@ -3,7 +3,7 @@ id: core.automation.device
 version: 0.1.0
 engine: ">=0.4.0"
 name: { he: "אוטומציות: מה שקורה בטלפון", en: "Automations: phone events" }
-description: { he: "מתי אוטומציה מופעלת לפי מה שקורה בטלפון: כשהסוללה יורדת או מתמלאת, כשמחברים או מנתקים טעינה או אוזניות, כשהטלפון מתחבר לרכב, לרמקול או לשעון בבלוטות', וכשהוא מתחבר לוויפי או מתנתק ממנו. בלי אינטרנט." }
+description: { he: "מתי אוטומציה מופעלת לפי מה שקורה בטלפון: כשהסוללה יורדת או מתמלאת, כשמחברים או מנתקים טעינה או אוזניות, כשנכנסים לרכב או יוצאים ממנו, כשהטלפון מתחבר לרמקול או לשעון בבלוטות', וכשהוא מתחבר לוויפי או מתנתק ממנו. בלי אינטרנט." }
 category: automation
 tags: [automation, device, offline]
 author: ozer-sheli
@@ -18,6 +18,9 @@ permissions:
 
 lexicon:
   he:
+    # Who does it: "כשאני מחבר", "כשאנחנו נכנסים". Skipped rather than written in the templates, so that "אני" alone
+    # does not make "כשאני יוצא מהבית" a trigger of this pack.
+    fillers: [אני, אנחנו]
     rules:
       # Pack-local, so specific names.
       device_phone: "(טלפון|פלאפון|נייד|סלולרי|סלולר|מכשיר|סמארטפון)"
@@ -36,13 +39,14 @@ lexicon:
       device_full: "(מלאה|מלא|מתמלאת|מתמלא|התמלאה|התמלא|נטענה|טעונה|טעון) [(לגמרי|עד הסוף|במלואה|במלואו)]"
       device_charge_verb: "(טוען|טוענת|טוענים|טוענות|אטען|מטעין|מטעינה|מטעינים|אטעין|נטעין)"
       device_naming: "(בשם|שנקרא|שנקראת|שקוראים לו|שקוראים לה|ששמו|ששמה)"
+      device_car: "(רכב|אוטו|מכונית|מערכת הרכב|מערכת השמע של הרכב|מולטימדיה|מערכת המולטימדיה|דיבורית|אנדרואיד אוטו|android auto) [שלי]"
 
 lists:
   # Connecting and disconnecting the charger: what the person does, and what the phone does.
   charge_state:
     - id: connected
       he: [מחבר, מחברת, מחברים, מחברות, אחבר, נחבר, חיבר, חיברה, חיברו, חיברתי, חיברנו, מתחבר, מתחברת, מתחברים, התחבר,
-           התחברה, יתחבר, תתחבר, מחובר, מחוברת, חובר, חוברה, שם, שמה, שמים, שמות, אשים, נשים, שמתי, שמנו, מניח, מניחה,
+           התחברה, יתחבר, תתחבר, מחובר, מחוברת, חובר, חוברה, שם, שמה, שמים, שמות, שמתי, שמנו, מניח, מניחה,
            מניחים, הנחתי, אניח, מכניס, מכניסה, מכניסים, הכנסתי, אכניס, נכנס, נכנסת, נכנסים, מתחיל, מתחילה, מתחילים,
            התחיל, התחילה]
     - id: disconnected
@@ -50,28 +54,34 @@ lists:
            התנתקה, יתנתק, תתנתק, מנותק, מנותקת, נותק, נותקה, מוציא, מוציאה, מוציאים, מוציאות, הוצאתי, הוצאנו, אוציא,
            נוציא, מוריד, מורידה, מורידים, הורדתי, אוריד, נוריד, לוקח, לוקחת, לוקחים, לקחתי, אקח, ניקח, יוצא, יוצאת,
            יוצאים, יצא, יצאה, מפסיק, מפסיקה, מפסיקים, הפסיק, הפסיקה, נפסקת, נפסקה, נפסק, נעצרת, נעצרה]
-  # Connecting and disconnecting headphones, a Bluetooth device or Wi-Fi, and getting in and out of the car.
+  # Connecting and disconnecting headphones, a Bluetooth device or Wi-Fi, said of the device or of what the person
+  # does with it. Getting in and out of the car is car_state.
   link_state:
     - id: connected
       he: [מחבר, מחברת, מחברים, מחברות, אחבר, נחבר, חיבר, חיברה, חיברו, חיברתי, חיברנו, מתחבר, מתחברת, מתחברים,
            מתחברות, התחבר, התחברה, התחברו, יתחבר, תתחבר, יתחברו, מחובר, מחוברת, מחוברים, מחוברות, חובר, חוברה, חוברו,
-           שם, שמה, שמים, שמות, אשים, נשים, שמתי, שמנו, מכניס, מכניסה, מכניסים, הכנסתי, אכניס, נכנס, נכנסת, נכנסים,
-           נכנסות, נכנסתי, נכנסנו, אכנס, ניכנס, עולה, עולים, עולות, עלה, עלתה, עליתי, עלינו, אעלה, נעלה, נדלק, נדלקת,
-           נדלקים, נדלקות, מדליק, מדליקה, מדליקים, הדלקתי, אדליק, נדליק, מפעיל, מפעילה, מפעילים, הפעלתי, אפעיל, מצמיד,
-           מצמידה, מצמידים, הצמדתי, מתניע, מתניעה, מתניעים, התנעתי, אתניע, נוסע, נוסעת, נוסעים]
+           שם, שמה, שמים, שמות, שמתי, שמנו, מכניס, מכניסה, מכניסים, הכנסתי, אכניס, נדלק, נדלקת, נדלקים, נדלקות,
+           מדליק, מדליקה, מדליקים, הדלקתי, מפעיל, מפעילה, מפעילים, הפעלתי, מצמיד, מצמידה, מצמידים, הצמדתי]
     - id: disconnected
       he: [מנתק, מנתקת, מנתקים, מנתקות, אנתק, ננתק, ניתק, ניתקה, ניתקו, ניתקתי, ניתקנו, מתנתק, מתנתקת, מתנתקים,
            מתנתקות, התנתק, התנתקה, התנתקו, יתנתק, תתנתק, יתנתקו, מנותק, מנותקת, מנותקים, מנותקות, נותק, נותקה, נותקו,
-           מוציא, מוציאה, מוציאים, הוצאתי, אוציא, נוציא, מוריד, מורידה, מורידים, הורדתי, אוריד, נוריד, יוצא, יוצאת,
-           יוצאים, יוצאות, יצא, יצאה, יצאתי, יצאנו, אצא, נצא, יורד, יורדת, יורדים, ירדתי, ירדנו, ארד, נרד, נכבה,
-           נכבית, נכבים, נכבות, מכבה, מכבים, כיביתי, אכבה, עוזב, עוזבת, עוזבים, עזבתי, אעזוב, נעזוב, מחנה, מחנים,
-           חניתי]
-  # What kind of Bluetooth device, as trigger.bluetooth takes it. Headphones are trigger.headphones, which also hears
-  # wired ones.
+           מוציא, מוציאה, מוציאים, הוצאתי, אוציא, נוציא, מוריד, מורידה, מורידים, הורדתי, אוריד, נוריד, נכבה, נכבית,
+           נכבים, נכבות, מכבה, מכבים, כיביתי]
+  # Getting in and out of the car, starting it and turning it off, and its Bluetooth connecting: the car is known by
+  # its Bluetooth.
+  car_state:
+    - id: connected
+      he: [נכנס, נכנסת, נכנסים, נכנסות, נכנסתי, נכנסנו, אכנס, ניכנס, עולה, עולים, עולות, עלה, עלתה, עליתי, עלינו, אעלה,
+           נעלה, יושב, יושבת, יושבים, נוסע, נוסעת, נוסעים, מתניע, מתניעה, מתניעים, התנעתי, אתניע, נתניע, מדליק,
+           מדליקה, מדליקים, הדלקתי, נדלק, נדלקת, מתחבר, מתחברת, מתחברים, התחבר, התחברה, מחובר, מחוברת, מחבר, מחברת,
+           מחברים, חיברתי]
+    - id: disconnected
+      he: [יוצא, יוצאת, יוצאים, יוצאות, יצא, יצאה, יצאתי, יצאנו, אצא, נצא, יורד, יורדת, יורדים, ירדתי, ירדנו, ארד, נרד,
+           עוזב, עוזבת, עוזבים, עזבתי, אעזוב, נעזוב, מחנה, מחנים, חניתי, אחנה, מכבה, מכבים, כיביתי, אכבה, נכבה, נכבית,
+           מתנתק, מתנתקת, מתנתקים, התנתק, התנתקה, מנותק, מנותקת, מנתק, מנתקת, ניתקתי]
+  # What kind of Bluetooth device, as trigger.bluetooth takes it. The car is trigger.car; headphones are
+  # trigger.headphones, which also hears wired ones.
   bt_kind:
-    - id: car
-      he: [רכב, אוטו, מכונית, הרכב שלי, האוטו שלי, מערכת הרכב, מערכת השמע של הרכב, מולטימדיה, מערכת המולטימדיה,
-           דיבורית, דיבורית ברכב, דיבורית של הרכב, אנדרואיד אוטו, android auto, car]
     - id: speaker
       he: [רמקול, רמקולים, רמקול בלוטות׳, רמקול חכם, בידורית, סאונדבר, סאונד בר, מערכת שמע, מערכת סטריאו, סטריאו, speaker]
     - id: watch
@@ -189,17 +199,17 @@ tools:
       he: "{result.text}"
     sentences:
       he:
-        - "[(אני|אנחנו)] {state} [את] <device_phone> (ל|ב|על|אל|מ) <device_charger>"
-        - "[(אני|אנחנו)] {state} אותו (ל|ב|על|אל|מ) <device_charger>"
-        - "[(אני|אנחנו)] {state} (ל|ב|על|אל|מ) <device_charger>"
+        - "{state} [את] <device_phone> (ל|ב|על|אל|מ) <device_charger>"
+        - "{state} אותו (ל|ב|על|אל|מ) <device_charger>"
+        - "{state} (ל|ב|על|אל|מ) <device_charger>"
         - "<device_phone> {state} (ל|ב|על|אל|מ) <device_charger>"
-        - "[(אני|אנחנו)] {state} [את] <device_charger>"
+        - "{state} [את] <device_charger>"
         - "<device_charger> {state}"
         - "<device_phone> {state} (להיטען|לטעון|לקבל חשמל)"
         - "<device_phone> [(נמצא|מונח|יושב|נח|שוכב)] (ב|על) <device_charger>"
         - "<device_phone> (נטען|בטעינה)"
         - "<device_battery> (נטענת|בטעינה)"
-        - "[(אני|אנחנו)] <device_charge_verb> [את] <device_phone>"
+        - "<device_charge_verb> [את] <device_phone>"
     examples:
       - text: "מחברים את הטלפון לטעינה"
         params: { state: connected }
@@ -246,10 +256,10 @@ tools:
       he: "{result.text}"
     sentences:
       he:
-        - "[(אני|אנחנו)] {state} [את] <device_headphones> [(ל|אל|מ|ב) <device_phone>] [(ב|דרך|עם) <device_bt>]"
+        - "{state} [את] <device_headphones> [(ל|אל|מ|ב) <device_phone>] [(ב|דרך|עם) <device_bt>]"
         - "[יש] <device_headphones> {state} [(ל|אל|מ|ב) <device_phone>] [(ב|דרך|עם) <device_bt>]"
         - "<device_phone> {state} (ל|אל|מ) <device_headphones> [(ב|דרך|עם) <device_bt>]"
-        - "[(אני|אנחנו)] {state} [את] <device_headphones> <device_bt>"
+        - "{state} [את] <device_headphones> <device_bt>"
     examples:
       - text: "מחברים אוזניות"
         params: { state: connected }
@@ -276,12 +286,62 @@ tools:
       - "הטלפון מתחבר לוויפי"
       - "תשים מוזיקה באוזניות"
 
+  - id: trigger.car
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשנכנסים לרכב או יוצאים ממנו" }
+    description: { he: "מפעיל אוטומציה כשנכנסים לרכב או מתניעים אותו, וכשיוצאים ממנו או מכבים אותו: לפי הבלוטות' של הרכב, שמתחבר לטלפון ומתנתק ממנו. רכב בלי בלוטות' לא מזוהה. לרמקול, לשעון או למכשיר אחר בבלוטות' יש את trigger.bluetooth." }
+    tags: [car, bluetooth]
+    params:
+      state: { type: enum, list: car_state, required: false }
+    run: { builtin: trigger.bluetooth, args: { kind: car, state: "{state}" } }
+    say:
+      he: "{result.text}"
+    sentences:
+      he:
+        - "{state} (ל|אל|מ|ב) <device_car> [(ב|דרך|עם) <device_bt>]"
+        - "{state} את <device_car>"
+        - "<device_phone> {state} (ל|אל|מ|ב) <device_car> [(ב|דרך|עם) <device_bt>]"
+        - "<device_car> {state} [(ל|אל|מ) <device_phone>]"
+        - "[<device_phone>] {state} (ל|אל|מ|ב) <device_bt> (של|ב) <device_car>"
+        - "<device_bt> (של|ב) <device_car> {state}"
+    examples:
+      - text: "אני נכנס לאוטו"
+        params: { state: connected }
+      - text: "הטלפון מתחבר לרכב"
+        params: { state: connected }
+      - text: "אני יוצאת מהאוטו"
+        params: { state: disconnected }
+      - text: "הטלפון מתחבר לבלוטות׳ של הרכב"
+        params: { state: connected }
+      - text: "האוטו נדלק"
+        params: { state: connected }
+      - text: "אני יורד מהרכב"
+        params: { state: disconnected }
+      - text: "אני מכבה את האוטו"
+        params: { state: disconnected }
+      - text: "אנחנו נוסעים באוטו"
+        params: { state: connected }
+      - text: "הרכב מתנתק מהטלפון"
+        params: { state: disconnected }
+      - "אני עולה לאוטו"
+      - "מתניעים את הרכב"
+      - "הטלפון מתחבר לדיבורית"
+      - "אני מחנה את הרכב"
+      - "אני נכנסת למכונית שלי"
+    negatives:
+      - "אני יוצא מהבית"
+      - "אני יוצא מהעבודה"
+      - "אני מגיע הביתה"
+      - "הטלפון מתחבר לרמקול"
+      - "מחברים את הטלפון לטעינה"
+
   - id: trigger.bluetooth
     kind: trigger
     category: automation/triggers
     name: { he: "כשהטלפון מתחבר בבלוטות'" }
-    description: { he: "מפעיל אוטומציה כשהטלפון מתחבר בבלוטות' לרכב, לרמקול, לשעון או למכשיר בשם מסוים, או כשהוא מתנתק ממנו ('כשאני נכנס לאוטו', 'כשאני יוצא מהרכב'). לאוזניות יש את trigger.headphones." }
-    tags: [bluetooth, car]
+    description: { he: "מפעיל אוטומציה כשהטלפון מתחבר בבלוטות' לרמקול, לשעון, למכשיר בשם מסוים או לכל מכשיר, או כשהוא מתנתק ממנו. לרכב יש את trigger.car, ולאוזניות את trigger.headphones." }
+    tags: [bluetooth]
     params:
       state: { type: enum, list: link_state, required: false }
       kind: { type: enum, list: bt_kind, required: false }
@@ -291,52 +351,44 @@ tools:
       he: "{result.text}"
     sentences:
       he:
-        - "[(אני|אנחנו)] {state} [ל|מ|ב]{kind} [(ב|דרך|עם) <device_bt>]"
-        - "[(אני|אנחנו)] {state} את {kind} [(ב|דרך|עם) <device_bt>]"
-        - "<device_phone> {state} [ל|מ|ב]{kind} [(ב|דרך|עם) <device_bt>]"
+        - "{state} (ל|מ|ב){kind} [(ב|דרך|עם) <device_bt>]"
+        - "{state} את {kind} [(ב|דרך|עם) <device_bt>]"
+        - "<device_phone> {state} (ל|מ|ב){kind} [(ב|דרך|עם) <device_bt>]"
         - "{kind} {state} [(ל|אל|מ) <device_phone>]"
         - "<device_bt> [של] {kind} {state}"
-        - "<device_phone> {state} (ל|אל|מ|ב) <device_bt> [של {kind}]"
-        - "<device_phone> {state} (ל|אל|מ|ב) <device_bt> ב{kind}"
-        - "[(אני|אנחנו)] {state} (ל|אל|מ|ב) <device_bt> [של {kind}]"
+        - "[<device_phone>] {state} (ל|אל|מ|ב) <device_bt> [של {kind}]"
         - "<device_bt> {state}"
-        - "[(אני|אנחנו)] {state} [את] <device_bt>"
-        - "<device_phone> {state} (ל|אל|מ) [(מכשיר|התקן|<device_bt>)] <device_naming> {device}"
-        - "[(אני|אנחנו)] {state} (ל|אל|מ) [(מכשיר|התקן|<device_bt>)] <device_naming> {device}"
+        - "{state} [את] <device_bt>"
+        - "[<device_phone>] {state} (ל|אל|מ) [(מכשיר|התקן|<device_bt>)] <device_naming> {device}"
         - "<device_phone> {state} (ל|אל|מ) {device} (ב|דרך|עם) <device_bt>"
     examples:
-      - text: "אני נכנס לאוטו"
-        params: { state: connected, kind: car }
-      - text: "הטלפון מתחבר לרכב"
-        params: { state: connected, kind: car }
-      - text: "אני יוצאת מהאוטו"
-        params: { state: disconnected, kind: car }
-      - text: "הטלפון מתחבר לבלוטות׳ של הרכב"
-        params: { state: connected, kind: car }
       - text: "הטלפון מתנתק מהרמקול"
         params: { state: disconnected, kind: speaker }
       - text: "אני מחבר את הרמקול בבלוטות׳"
         params: { state: connected, kind: speaker }
       - text: "השעון מתחבר"
         params: { state: connected, kind: watch }
+      - text: "השעון החכם מתנתק מהטלפון"
+        params: { state: disconnected, kind: watch }
+      - text: "הטלפון מתחבר לבידורית"
+        params: { state: connected, kind: speaker }
+      - text: "מתחברים לבלוטות׳ של הרמקול"
+        params: { state: connected, kind: speaker }
       - text: "הבלוטוס מתנתק"
         params: { state: disconnected }
-      - text: "האוטו נדלק"
-        params: { state: connected, kind: car }
-      - text: "אני יורד מהרכב"
-        params: { state: disconnected, kind: car }
-      - text: "הטלפון מתחבר למכשיר בשם מאזדה"
-        params: { state: connected, device: "מאזדה" }
+      - text: "הטלפון מתחבר למכשיר שנקרא בוס סאונדלינק"
+        params: { state: connected, device: "בוס סאונדלינק" }
+      - text: "הטלפון מתחבר לבלוטות׳ בשם הסלון"
+        params: { device: "הסלון" }
       - "הטלפון מתחבר לבלוטות׳"
-      - "אני עולה לאוטו"
-      - "מתניעים את הרכב"
-      - "הטלפון מתחבר לדיבורית"
+      - "הטלפון מתחבר לצמיד הכושר"
+      - "אני מחברת את הסאונדבר"
     negatives:
       - "מחברים אוזניות"
       - "הטלפון מתחבר לוויפי"
       - "מחברים את הטלפון לטעינה"
-      - "אני יוצא מהבית"
-      - "תדליק את הבלוטות׳"
+      - "אני נכנס לאוטו"
+      - "הטלפון מתחבר לאוזניות"
 
   - id: trigger.wifi
     kind: trigger
@@ -347,18 +399,22 @@ tools:
     params:
       state: { type: enum, list: link_state, required: false }
       network: { type: text, required: false }
-    run: { builtin: trigger.wifi }
+      # "לוויפי של הבית": whose network, which is not its name. Not passed on: the trigger is then any network, as the
+      # save question says, rather than a network named "של הבית" that never comes.
+      owner: { type: text, required: false }
+    run: { builtin: trigger.wifi, args: { state: "{state}", network: "{network}" } }
     say:
       he: "{result.text}"
     sentences:
       he:
         - "<device_phone> {state} (ל|אל|מ|ב) <device_wifi>"
-        - "[(אני|אנחנו)] {state} (ל|אל|מ|ב) <device_wifi>"
-        - "[(אני|אנחנו)] {state} [את] <device_phone> (ל|אל|מ) <device_wifi>"
+        - "{state} (ל|אל|מ|ב) <device_wifi>"
+        - "{state} [את] <device_phone> (ל|אל|מ) <device_wifi>"
         - "<device_wifi> {state}"
-        - "[(אני|אנחנו)] {state} [את] <device_wifi>"
+        - "{state} [את] <device_wifi>"
         - "<device_phone> {state} (ל|אל|מ) <device_wifi> <device_naming> {network}"
-        - "[(אני|אנחנו)] {state} (ל|אל|מ) <device_wifi> <device_naming> {network}"
+        - "{state} (ל|אל|מ) <device_wifi> <device_naming> {network}"
+        - "[<device_phone>] {state} (ל|אל|מ|ב) <device_wifi> של {owner}"
     examples:
       - text: "הטלפון מתחבר לוויפי"
         params: { state: connected }
@@ -380,8 +436,10 @@ tools:
       - "הטלפון מתחבר ל-wifi"
       - "אני מחבר את הטלפון לוויפי"
       - "אני מתחבר לאינטרנט האלחוטי"
+      - text: "הטלפון מתחבר לוויפי של העבודה"
+        params: { state: connected, owner: "העבודה" }
     negatives:
       - "מחברים את הטלפון לטעינה"
       - "הטלפון מתחבר לבלוטות׳"
-      - "תדליק את הוויפי"
+      - "הטלפון מתחבר לרכב"
       - "מחברים אוזניות"

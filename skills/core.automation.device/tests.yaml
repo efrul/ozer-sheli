@@ -1,0 +1,57 @@
+# Whole requests that use this pack's triggers with other packs' actions (pack-format.md §6).
+tests:
+  # The battery: falling to a percentage, low without one, and full.
+  - text: "כשהסוללה יורדת ל-20 אחוז תכבה את הפנס"
+    plan: { kind: automation, trigger: trigger.battery.below, steps: [torch.set] }
+  - text: "כשהסוללה חלשה תוריד את הבהירות"
+    plan: { kind: automation, trigger: trigger.battery.below, steps: [brightness.set] }
+  - text: "אם הסוללה יורדת מתחת ל-10 אחוז תדליק חיסכון בסוללה"
+    plan: { kind: automation, trigger: trigger.battery.below, steps: [setting.switch] }
+  - text: "כשהסוללה מלאה תזכיר לי לנתק את המטען"
+    plan: { kind: automation, trigger: trigger.battery.full, steps: [reminders.create] }
+  - text: "כשהטעינה מסתיימת תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.battery.full, steps: [torch.set] }
+
+  # The charger, connected and disconnected.
+  - text: "כשאני מחבר את הטלפון לטעינה תשתיק את הטלפון"
+    plan: { kind: automation, trigger: trigger.charging, steps: [ringer.set] }
+  - text: "בכל פעם שאני שמה את הטלפון בטעינה תדליקי נא לא להפריע"
+    plan: { kind: automation, trigger: trigger.charging, steps: [dnd.set] }
+  - text: "כשמנתקים את הטלפון מהמטען תעביר למצב רגיל"
+    plan: { kind: automation, trigger: trigger.charging, steps: [ringer.set] }
+
+  # Headphones.
+  - text: "כשאני מחבר אוזניות תנגן מוזיקה"
+    plan: { kind: automation, trigger: trigger.headphones, steps: [media.control] }
+  - text: "בכל פעם שאני מנתק את האוזניות תעצור את המוזיקה"
+    plan: { kind: automation, trigger: trigger.headphones, steps: [media.control] }
+
+  # The car, and other Bluetooth devices.
+  - text: "כשאני נכנס לאוטו תפתח וייז ותנגן מוזיקה"
+    plan: { kind: automation, trigger: trigger.car, steps: [apps.open, media.control] }
+  - text: "כשאני יוצאת מהרכב תזכירי לי לקחת את המפתחות"
+    plan: { kind: automation, trigger: trigger.car, steps: [reminders.create] }
+  - text: "כשהטלפון מתחבר לרמקול תעלה את הווליום"
+    plan: { kind: automation, trigger: trigger.bluetooth, steps: [volume.adjust] }
+  - text: "כשהשעון מתנתק מהטלפון תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.bluetooth, steps: [torch.set] }
+
+  # Wi-Fi: any network, a named one, and whose network it is.
+  - text: "כשהטלפון מתנתק מהוויפי תזכיר לי לנעול את הדלת"
+    plan: { kind: automation, trigger: trigger.wifi, steps: [reminders.create] }
+  - text: "כשהטלפון מתחבר לרשת בשם Home תשתיק את הטלפון"
+    plan: { kind: automation, trigger: trigger.wifi, steps: [ringer.set] }
+  - text: "כשאני מתחבר לוויפי של העבודה תשתיק את הטלפון"
+    plan: { kind: automation, trigger: trigger.wifi, steps: [ringer.set] }
+
+  # With a condition, checked when the trigger fires.
+  - text: "כשאני שם את הטלפון בטעינה תכבה את הפנס אם זה לילה"
+    plan: { kind: automation, trigger: trigger.charging, conditions: [condition.time.between], steps: [torch.set] }
+  - text: "כשאני נכנס לאוטו תפתח את וייז אם זה לא שבת"
+    plan: { kind: automation, trigger: trigger.car, conditions: [not condition.is_shabbat], steps: [apps.open] }
+
+  # Commands that sound like these triggers stay commands: a command verb never starts a trigger without a marker.
+  - text: "תדליק את הבלוטות׳ ותפתח את וייז"
+    plan: { kind: immediate, steps: [setting.switch, apps.open] }
+  - text: "תנתק את הוויפי ותדליק את הפנס"
+    plan: { kind: immediate, steps: [setting.switch, torch.set] }
