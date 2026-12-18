@@ -59,6 +59,11 @@ python3 tools/docs-check/check_docs.py           # documentation checks (also in
    syntax has one), a migration note, and an ADR if breaking.
 9. **Secrets.** Never commit keystores, keys, tokens or `.env` files. Signing keys live only in GitHub secrets.
 10. **Dependencies** go in `gradle/libs.versions.toml` only, with license noted in `THIRD_PARTY_NOTICES.md`.
+11. **Progress is recorded in the same PR.** A PR that implements an item of [docs/roadmap.md](docs/roadmap.md), or
+    part of one, ticks it in that version's **מצב** block with the PR number (a partial item gets a line saying what
+    is in and what is left). A PR that implements a design-review decision (`D7`, …) adds a row to the review's "מה כבר
+    נכנס" table in `docs/design/review-*.md` and takes the decision out of its "עוד לא נכנס" list. Update the date line
+    of each document you touch. A release adds its line to the same **מצב** block.
 
 ## Definition of done
 
@@ -66,6 +71,7 @@ python3 tools/docs-check/check_docs.py           # documentation checks (also in
 - [ ] Tests added/updated (and `ozer test` / `ozer bench` when skills or NLU changed)
 - [ ] Docs updated per the documentation table, including `CHANGELOG.md` and `docs/PROJECT_MAP.md` when relevant
 - [ ] Screenshots re-recorded for UI changes
+- [ ] Progress recorded: the roadmap's **מצב** block, and the design review's "מה כבר נכנס" for review decisions
 - [ ] Conventional Commit messages; PR template filled
 
 ## Skills for agents
