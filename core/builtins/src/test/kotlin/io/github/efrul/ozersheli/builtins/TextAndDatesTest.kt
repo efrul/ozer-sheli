@@ -85,9 +85,6 @@ class TextAndDatesTest {
         assertEquals(implemented, PureBuiltins.specs.map { it.id }.toSet())
         assertTrue(PureBuiltins.specs.all { it.pure })
         assertTrue(implemented.all { it in PureBuiltins.catalog })
-        // Every pure spec has code, also those of a later version, which stay out of all() until it comes.
-        assertEquals(PureBuiltins.implemented().map { it.id }.toSet(), BuiltinCatalog.PURE.map { it.id }.toSet())
-        assertTrue(BuiltinCatalog.PURE.all { it.pure })
         assertEquals(
             setOf("android.permission.READ_CONTACTS"),
             PureBuiltins.catalog.getValue("contacts.find").permissions,

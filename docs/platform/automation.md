@@ -86,8 +86,7 @@ flowchart LR
 
 ## 8. מה מומש
 
-הליבה של 0.4, ב-JVM. הקוד נכנס מוסתר עד ש-`VERSION` מגיע ל-0.4.0
-([ADR-0014](../adr/0014-next-version-code-lands-hidden.md)).
+הליבה של 0.4, ב-JVM.
 
 - **טריגרים של זמן ותנאים טהורים** (`core/builtins`, `Triggers.kt` ו-`Conditions.kt`): `trigger.time.at`,
   `trigger.zmanim`, `condition.time.between`, `condition.weekday` ו-`condition.is_shabbat`, עם הפרמטרים והתשובות

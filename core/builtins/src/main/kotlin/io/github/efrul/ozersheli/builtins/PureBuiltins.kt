@@ -5,12 +5,10 @@ import io.github.efrul.ozersheli.engine.EngineOptions
 import io.github.efrul.ozersheli.engine.TemplateFilters
 import io.github.efrul.ozersheli.engine.ValueFields
 import io.github.efrul.ozersheli.skills.BuiltinSpec
-import io.github.efrul.ozersheli.skills.EngineVersion
 import io.github.efrul.ozersheli.skills.LocalizedText
 import io.github.efrul.ozersheli.skills.ParamSpec
 import io.github.efrul.ozersheli.skills.ParamType
 import io.github.efrul.ozersheli.skills.ReturnSpec
-import io.github.efrul.ozersheli.skills.SemVer
 import io.github.efrul.ozersheli.skills.ToolKind
 import io.github.efrul.ozersheli.skills.ValueType
 import java.time.ZoneId
@@ -30,18 +28,11 @@ object PureBuiltins {
     val hebrewDates: HebrewDates = HebrewDates()
 
     /**
-     * The pure builtins of this engine version ([catalog]). [numbers] reads Hebrew number words (core:nlu's
-     * `HebrewNumbers::parse`); [HebrewNumberWords] is the fallback. [place] is where zmanim are calculated when a
-     * request names no city, where `hebcal.today` starts the Hebrew day at sunset, and where zmanim triggers and the
-     * Shabbat condition are worked out.
+     * The pure builtins. [numbers] reads Hebrew number words (core:nlu's `HebrewNumbers::parse`); [HebrewNumberWords] is
+     * the fallback. [place] is where zmanim are calculated when a request names no city, where `hebcal.today` starts the
+     * Hebrew day at sunset, and where zmanim triggers and the Shabbat condition are worked out.
      */
     fun all(
-        numbers: (String) -> Double? = { null },
-        place: suspend () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM },
-    ): List<Builtin> = implemented(numbers, place).filter { it.id in catalog }
-
-    /** Every pure builtin there is code for, also those of a later version than this engine's. */
-    internal fun implemented(
         numbers: (String) -> Double? = { null },
         place: suspend () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM },
     ): List<Builtin> = listOf(
@@ -75,29 +66,18 @@ object PureBuiltins {
     fun engineOptions(base: EngineOptions = EngineOptions()): EngineOptions =
         base.copy(filters = filters(base.filters), fields = ValueFields(hebrewDates, base.fields.zone))
 
+    /** Specs of the pure builtins. */
+    val specs: List<BuiltinSpec> = BuiltinCatalog.PURE
+
     /**
      * Every builtin of this engine version, pure and platform, by id: what `run.builtin` and `steps[].call` may name,
-     * with params, returns and the permissions a pack must declare. Planned builtins are not in it, and neither is one
-     * whose `since` is a later version than [EngineVersion] ([BuiltinCatalog.isReleased]).
+     * with params, returns and the permissions a pack must declare. Planned builtins are not in it.
      */
-    val catalog: Map<String, BuiltinSpec> =
-        (BuiltinCatalog.PURE + BuiltinCatalog.PLATFORM).filter { BuiltinCatalog.isReleased(it) }.associateBy { it.id }
-
-    /** Specs of the pure builtins of this engine version. */
-    val specs: List<BuiltinSpec> = BuiltinCatalog.PURE.filter { it.id in catalog }
+    val catalog: Map<String, BuiltinSpec> = (BuiltinCatalog.PURE + BuiltinCatalog.PLATFORM).associateBy { it.id }
 }
 
 /** Builtin specs (docs/skills-system/builtins.md). */
 object BuiltinCatalog {
-    /**
-     * True when [spec] has come by [engine]: its `since` is that version or an earlier one. A builtin of a later
-     * version (the automation triggers of 0.4 while VERSION is 0.3.0) has its code and its spec, but stays out of
-     * [PureBuiltins.catalog] until the version it comes in is the one in development. Until then no pack can call
-     * it, so no app is offered a pack that needs something it does not run yet.
-     */
-    fun isReleased(spec: BuiltinSpec, engine: SemVer = EngineVersion.semVer.release): Boolean =
-        spec.sinceVersion <= engine
-
     private fun p(type: ParamType, required: Boolean = false) = ParamSpec(type, required = required)
 
     private fun r(vararg names: Pair<String, ValueType>): Map<String, ReturnSpec> =
