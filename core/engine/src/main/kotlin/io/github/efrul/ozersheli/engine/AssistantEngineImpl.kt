@@ -106,7 +106,7 @@ class DefaultAssistantEngine(
     private val registry: SkillRegistry,
     builtins: List<Builtin>,
     launcher: IntentLauncher,
-    capabilities: CapabilityChecker = AllCapabilities,
+    private val capabilities: CapabilityChecker = AllCapabilities,
     private val clock: Clock = Clock.systemDefaultZone(),
     private val config: NluConfig = NluConfig(),
     private val options: EngineOptions = EngineOptions(),
@@ -533,22 +533,43 @@ class DefaultAssistantEngine(
     /**
      * Asks to save an automation. It says when the automation fires as its trigger says it ("כל יום ב-07:00") and its
      * conditions as each says itself ("בלילה"), asking them as dry runs, as the app asks a trigger when to arm it. A
-     * trigger that does not fire again, such as a time that has passed, is not offered for saving.
+     * trigger that does not fire again, such as a time that has passed, is not offered for saving, and one that needs a
+     * permission to see its event (`permissions` in its answer) fails with "missing permissions: …" until it is granted,
+     * which the app turns into a button that asks for it. An automation whose trigger waits for an event (`watch`)
+     * repeats: "כשמחברים אוזניות" is a rule, not a single time.
      */
     private suspend fun askToSave(plan: Plan, compound: CompoundInterpretation, now: LocalDateTime): Response {
         val trigger = plan.trigger?.let { dryRun(it, now) }
         if (trigger != null && !trigger.ok) {
             return Response.Failed(Texts.missing(trigger.missing) ?: Texts.AUTOMATION_NEVER, trigger.error)
         }
+        val data = trigger?.data.orEmpty()
+        val denied = permissions(data).filterNot { capabilities.hasPermission(it) }
+        if (denied.isNotEmpty()) {
+            val missing = MissingCapability(MissingCapability.Kind.PERMISSIONS, denied)
+            return Response.Failed(Texts.missing(missing) ?: Texts.FAILED, missing.toString())
+        }
+        val event = data["at"] == null && data["watch"] != null
+        val saved = if (event && plan.options.repeat == RepeatOption.Once) {
+            plan.copy(options = plan.options.copy(repeat = RepeatOption.Always))
+        } else {
+            plan
+        }
         val conditions = compound.conditions.map { condition ->
             val outcome = dryRun(PlanCall(condition.toolId, PlanBuilder.args(condition)), now)
             outcome.data["text"]?.takeIf { outcome.ok }?.let { Values.text(it) }?.ifBlank { null }
         }
-        val data = trigger?.data.orEmpty()
-        val question = Texts.SAVE_AUTOMATION + texts.automation(plan, compound, now, data, conditions)
-        val title = texts.automation(plan, compound, now, data, conditions, next = false)
-        val token = remember(Action.Save(plan, title), now)
+        val question = Texts.SAVE_AUTOMATION + texts.automation(saved, compound, now, data, conditions)
+        val title = texts.automation(saved, compound, now, data, conditions, next = false)
+        val token = remember(Action.Save(saved, title), now)
         return Response.NeedsConfirmation(question, ResultCard(Texts.AUTOMATION_TITLE, question), token)
+    }
+
+    /** The permissions a trigger's answer says the app needs to see its event: a list, or names separated by commas. */
+    private fun permissions(data: Map<String, Any?>): List<String> = when (val value = data["permissions"]) {
+        null -> emptyList()
+        is List<*> -> value.mapNotNull { item -> item?.let { Values.text(it).trim() }?.ifEmpty { null } }
+        else -> Values.text(value).split(',').map { it.trim() }.filter { it.isNotEmpty() }
     }
 
     /** [call] as a dry run now, as a trigger is asked when it fires next. */
@@ -987,9 +1008,9 @@ internal class Summaries(private val registry: SkillRegistry) {
                 compound.trigger?.let { append("כאשר ").append(interpretation(it, now)) }
             }
 
-            repeats -> append(if (recurs(text)) text else "בכל פעם, $text")
+            repeats -> append(if (recurs(text)) text else every(text))
 
-            nextText == null || nextText == text -> append("פעם אחת, ").append(text)
+            nextText == null || nextText == text -> append(once(text))
 
             recurs(text) -> append("פעם אחת, ").append(nextText)
 
@@ -1009,6 +1030,14 @@ internal class Summaries(private val registry: SkillRegistry) {
 
     /** Whether a trigger's text already says that it comes again: "כל יום ב-07:00", "בימי חול ב-07:00". */
     private fun recurs(text: String): Boolean = RECURRING.any { text.startsWith(it) }
+
+    /** "בכל פעם שמחברים אוזניות" for an event's "כשמחברים אוזניות", "בכל פעם, ב-07:00" for a time. */
+    private fun every(text: String): String =
+        if (text.startsWith(WHEN)) "בכל פעם ש" + text.removePrefix(WHEN) else "בכל פעם, $text"
+
+    /** "בפעם הבאה שמחברים אוזניות" for an event, "פעם אחת, ב-07:00" for a time. */
+    private fun once(text: String): String =
+        if (text.startsWith(WHEN)) "בפעם הבאה ש" + text.removePrefix(WHEN) else "פעם אחת, $text"
 
     fun card(toolId: String, body: String?): ResultCard = ResultCard(toolName(toolId), body, toolId, icon(toolId))
 
@@ -1056,6 +1085,9 @@ internal class Summaries(private val registry: SkillRegistry) {
     private companion object {
         val DETAIL_KEYS = listOf("summary", "text", "hebrew", "time")
         val RECURRING = listOf("כל ", "בכל ", "בימי ", "בסופי ")
+
+        /** How a device trigger's text starts ("כשמחברים אוזניות"). */
+        const val WHEN = "כש"
     }
 }
 

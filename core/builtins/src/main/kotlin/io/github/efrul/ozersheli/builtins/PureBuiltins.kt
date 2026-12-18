@@ -52,6 +52,11 @@ object PureBuiltins {
         Gematria(),
         TriggerTimeAt(),
         TriggerZmanim(place),
+        TriggerBatteryBelow(),
+        TriggerCharging(),
+        TriggerHeadphones(),
+        TriggerBluetooth(),
+        TriggerWifi(),
         ConditionTimeBetween(),
         ConditionWeekday(),
         ConditionIsShabbat(place),
@@ -280,7 +285,10 @@ object BuiltinCatalog {
         ),
     ) + AUTOMATION
 
-    /** Time triggers and the pure conditions of automations (docs/platform/automation.md §3–4), from 0.4. */
+    /**
+     * Time and device triggers and the pure conditions of automations (docs/platform/automation.md §3–4), from 0.4. A
+     * device trigger is pure too: it only says what the app watches.
+     */
     private val AUTOMATION: List<BuiltinSpec>
         get() = listOf(
             spec(
@@ -319,6 +327,61 @@ object BuiltinCatalog {
                 description = "event: a zmanim.get id. offset in seconds or ISO-8601, negative is before; " +
                     "or before / after, a duration. Candle lighting on the eve of each Shabbat and holiday, " +
                     "havdalah at its end.",
+            ),
+            spec(
+                "trigger.battery.below",
+                "כשהסוללה יורדת",
+                mapOf("percent" to p(ParamType.PERCENT)),
+                DEVICE_RETURNS + r("percent" to ValueType.INTEGER),
+                ToolKind.TRIGGER,
+                pure = true,
+                since = AUTOMATIONS,
+                description = "When the battery falls to percent or below (1-99, 15 by default), once each time. " +
+                    "Answers what the app watches.",
+            ),
+            spec(
+                "trigger.charging",
+                "טעינה",
+                mapOf("state" to p(ParamType.TEXT)),
+                DEVICE_RETURNS + r("state" to ValueType.TEXT),
+                ToolKind.TRIGGER,
+                pure = true,
+                since = AUTOMATIONS,
+                description = "state: connected (default), disconnected, or full (the battery is full while charging).",
+            ),
+            spec(
+                "trigger.headphones",
+                "אוזניות",
+                mapOf("state" to p(ParamType.TEXT)),
+                DEVICE_RETURNS + r("state" to ValueType.TEXT),
+                ToolKind.TRIGGER,
+                pure = true,
+                since = AUTOMATIONS,
+                description = "state: connected (default) or disconnected. Wired, USB or Bluetooth.",
+            ),
+            spec(
+                "trigger.bluetooth",
+                "בלוטות'",
+                mapOf("state" to p(ParamType.TEXT), "kind" to p(ParamType.TEXT), "device" to p(ParamType.TEXT)),
+                DEVICE_RETURNS + r("state" to ValueType.TEXT, "kind" to ValueType.TEXT, "device" to ValueType.TEXT),
+                ToolKind.TRIGGER,
+                permissions = setOf(BLUETOOTH_CONNECT),
+                pure = true,
+                since = AUTOMATIONS,
+                description = "state: connected (default) or disconnected. kind: car, speaker, watch, headphones; " +
+                    "device: part of the device's name, which wins over kind.",
+            ),
+            spec(
+                "trigger.wifi",
+                "וויפי",
+                mapOf("state" to p(ParamType.TEXT), "network" to p(ParamType.TEXT)),
+                DEVICE_RETURNS + r("state" to ValueType.TEXT, "network" to ValueType.TEXT),
+                ToolKind.TRIGGER,
+                permissions = setOf(FINE_LOCATION, BACKGROUND_LOCATION),
+                pure = true,
+                since = AUTOMATIONS,
+                description = "state: connected (default) or disconnected. network: the network's name, which " +
+                    "Android gives only with location permission.",
             ),
             spec(
                 "condition.time.between",
@@ -367,6 +430,10 @@ object BuiltinCatalog {
 
     private val CONDITION_RETURNS get() = r("value" to ValueType.BOOLEAN, TEXT to ValueType.TEXT)
 
+    /** What a device trigger answers: what to watch, the card's text, and the permissions the app needs to see it. */
+    private val DEVICE_RETURNS
+        get() = r("watch" to ValueType.TEXT, TEXT to ValueType.TEXT, "permissions" to ValueType.LIST)
+
     private const val ZMANIM_DESCRIPTION =
         "which: a Zman id (candle_lighting, havdalah, sunrise, sunset, tzeit, chatzot; since 0.3 also alot, " +
             "misheyakir, sof_shma, sof_tefila, mincha_gedola, mincha_ketana, plag, tzeit_rt, chatzot_layla, " +
@@ -376,6 +443,9 @@ object BuiltinCatalog {
     private const val READ_CALENDAR = "android.permission.READ_CALENDAR"
     private const val READ_CALL_LOG = "android.permission.READ_CALL_LOG"
     private const val SEND_SMS = "android.permission.SEND_SMS"
+    private const val BLUETOOTH_CONNECT = DeviceEvents.BLUETOOTH_CONNECT
+    private const val FINE_LOCATION = DeviceEvents.FINE_LOCATION
+    private const val BACKGROUND_LOCATION = DeviceEvents.BACKGROUND_LOCATION
 
     /** Platform builtins of engine 0.1, implemented by the app (`android/app/.../executors`). */
     val PLATFORM: List<BuiltinSpec> = listOf(
