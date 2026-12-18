@@ -6,6 +6,7 @@ import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.model.ListSummary
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.model.Reminder
+import io.github.efrul.ozersheli.data.prefs.HomeSection
 import io.github.efrul.ozersheli.data.prefs.HomeZmanChip
 import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
 import io.github.efrul.ozersheli.platform.BatteryStatus
@@ -108,6 +109,8 @@ data class HomeUiState(
     val suggested: List<RankedSuggestion> = emptyList(),
     /** The welcome card, until the onboarding is finished or put off (docs/design/screens.md §11). */
     val showWelcome: Boolean = false,
+    /** The sections shown under the header, in the order set in "מראה" (docs/design/screens.md §10). */
+    val sections: List<HomeSection> = HomeSection.entries,
     val loading: Boolean = true,
 ) {
     companion object {

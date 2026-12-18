@@ -24,6 +24,7 @@ import io.github.efrul.ozersheli.designsystem.theme.ColorSource
 import io.github.efrul.ozersheli.designsystem.theme.NoteTint
 import io.github.efrul.ozersheli.designsystem.theme.OzerColors
 import io.github.efrul.ozersheli.designsystem.theme.PresetId
+import io.github.efrul.ozersheli.designsystem.theme.StylePreset
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.widgets.config.WidgetSettings
 import io.github.efrul.ozersheli.widgets.config.WidgetStyle
@@ -244,11 +245,15 @@ internal fun systemSchemes(context: Context): Pair<ColorScheme, ColorScheme> =
         fallbackSchemes
     }
 
+/** The app's preset with what the user changed on top of it (colors, contrast, shapes), as the app applies it. */
+internal fun AppearanceSettings.stylePreset(): StylePreset =
+    StylePresets.customized(presetId, shapeFamily, colorSource, seedColor, contrast, font, density, reducedMotion)
+
 /** The light and dark color schemes of the style chosen in the app, as `OzerTheme` builds them. */
 internal fun appSchemes(context: Context, appearance: AppearanceSettings): Pair<ColorScheme, ColorScheme> {
-    val preset = StylePresets.byName(appearance.presetId)
+    val preset = appearance.stylePreset()
     val dynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && preset.source == ColorSource.WALLPAPER
-    val seed = appearance.seedColor ?: wallpaperSeed(context).takeIf { dynamic } ?: preset.seed
+    val seed = wallpaperSeed(context).takeIf { dynamic } ?: preset.seed
     fun scheme(dark: Boolean): ColorScheme = if (dynamic && preset.id == PresetId.DYNAMIC) {
         if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     } else {
@@ -267,9 +272,9 @@ internal fun appColorProviders(context: Context, appearance: AppearanceSettings)
 
 /** The note tints of the app's style, light and dark, so a note looks the same on the home screen as in the app. */
 internal fun appNoteTints(context: Context, appearance: AppearanceSettings): Pair<List<NoteTint>, List<NoteTint>> {
-    val preset = StylePresets.byName(appearance.presetId)
+    val preset = appearance.stylePreset()
     val dynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && preset.source == ColorSource.WALLPAPER
-    val seed = appearance.seedColor ?: wallpaperSeed(context).takeIf { dynamic } ?: preset.seed
+    val seed = wallpaperSeed(context).takeIf { dynamic } ?: preset.seed
     val (light, dark) = appSchemes(context, appearance)
     fun tints(scheme: ColorScheme, isDark: Boolean) =
         OzerColors.noteTints(scheme, seed, preset.variant, isDark, preset.contrast, preset.oled)

@@ -15,8 +15,36 @@ import kotlinx.coroutines.flow.map
 /** Light/dark preference (docs/design/screens.md §10). */
 enum class DarkMode { SYSTEM, LIGHT, DARK }
 
+/** How the app addresses the user, "צורת פנייה" (docs/design/screens.md §10). The plural is the default (ADR-0011). */
+enum class AddressForm { PLURAL, MASCULINE, FEMININE }
+
 /** The zmanim chip in the dashboard's header (docs/design/screens.md §1): the day's next zman, candle lighting, or none. */
 enum class HomeZmanChip { NEXT, CANDLES, OFF }
+
+/** The dashboard's sections that can be moved or hidden (docs/design/screens.md §1 and §10), in their default order. */
+enum class HomeSection { SUGGESTED, UPCOMING, LISTS, NOTES, STATS }
+
+/** The order of the dashboard's sections and which of them are hidden ("סדר הלוח", docs/design/screens.md §10). */
+data class HomeLayout(val order: List<HomeSection> = HomeSection.entries, val hidden: Set<HomeSection> = emptySet()) {
+    /** The sections the dashboard shows, in order. */
+    val visible: List<HomeSection> get() = order.filter { it !in hidden }
+
+    companion object {
+        /** Reads the stored names: unknown ones are dropped, and sections added later go at the end, shown. */
+        fun parse(order: String?, hidden: String?): HomeLayout {
+            fun names(value: String?) = value.orEmpty().split(',').mapNotNull { name ->
+                HomeSection.entries.firstOrNull { it.name == name }
+            }
+            val stored = names(order).distinct()
+            return HomeLayout(
+                order = stored + HomeSection.entries.filter {
+                    it !in stored
+                },
+                hidden = names(hidden).toSet(),
+            )
+        }
+    }
+}
 
 /** Update channel (docs/platform/updates.md §2). */
 enum class UpdateChannel { STABLE, BETA }
@@ -44,14 +72,29 @@ data class UpdateSettings(
 )
 
 /**
- * Appearance. [presetId] and [shapeFamily] are design-system enum names, stored as strings so this module does not
- * depend on the design system; unknown values fall back to the defaults there.
+ * Appearance (docs/design/screens.md §10): a preset, and the parameters changed on top of it. [presetId],
+ * [shapeFamily], [colorSource], [contrast], [font] and [density] are design-system enum names, stored as strings so
+ * this module does not depend on the design system; unknown values fall back to the defaults there. Null keeps the
+ * preset's value.
  */
 data class AppearanceSettings(
     val presetId: String = "DYNAMIC",
     val shapeFamily: String? = null,
     val darkMode: DarkMode = DarkMode.SYSTEM,
+    /** `WALLPAPER` or `SEED`. */
+    val colorSource: String? = null,
+    /** The chosen seed color, ARGB. */
     val seedColor: Int? = null,
+    /** `STANDARD`, `MEDIUM` or `HIGH`; null follows the preset and the system contrast setting. */
+    val contrast: String? = null,
+    /** `HEEBO`, `RUBIK`, `ASSISTANT` or `SYSTEM`. */
+    val font: String? = null,
+    /** `COMPACT`, `DEFAULT` or `SPACIOUS`. */
+    val density: String? = null,
+    /** Reduced motion on or off; null keeps the preset's motion. */
+    val reducedMotion: Boolean? = null,
+    /** Not part of a style: a preset leaves it as it is. */
+    val addressForm: AddressForm = AddressForm.PLURAL,
 )
 
 data class AssistantSettings(
@@ -79,6 +122,12 @@ class SettingsRepository(
         val shapes = stringPreferencesKey("appearance.shapes")
         val darkMode = stringPreferencesKey("appearance.dark_mode")
         val seed = intPreferencesKey("appearance.seed")
+        val colorSource = stringPreferencesKey("appearance.color_source")
+        val contrast = stringPreferencesKey("appearance.contrast")
+        val font = stringPreferencesKey("appearance.font")
+        val density = stringPreferencesKey("appearance.density")
+        val reducedMotion = booleanPreferencesKey("appearance.reduced_motion")
+        val addressForm = stringPreferencesKey("appearance.address")
         val speechEngine = stringPreferencesKey("speech.engine")
         val autoListen = booleanPreferencesKey("assistant.auto_listen")
         val history = booleanPreferencesKey("assistant.history")
@@ -90,6 +139,8 @@ class SettingsRepository(
         val pinnedSuggestions = stringPreferencesKey("suggestions.pinned")
         val zmanimCity = stringPreferencesKey("zmanim.city")
         val homeZmanChip = stringPreferencesKey("home.zman_chip")
+        val homeOrder = stringPreferencesKey("home.sections")
+        val homeHidden = stringPreferencesKey("home.hidden")
         val onboardingDone = booleanPreferencesKey("onboarding.done")
         val notesAsList = booleanPreferencesKey("notes.as_list")
     }
@@ -99,7 +150,14 @@ class SettingsRepository(
             presetId = p[Keys.preset] ?: "DYNAMIC",
             shapeFamily = p[Keys.shapes],
             darkMode = p[Keys.darkMode]?.let { v -> DarkMode.entries.firstOrNull { it.name == v } } ?: DarkMode.SYSTEM,
+            colorSource = p[Keys.colorSource],
             seedColor = p[Keys.seed],
+            contrast = p[Keys.contrast],
+            font = p[Keys.font],
+            density = p[Keys.density],
+            reducedMotion = p[Keys.reducedMotion],
+            addressForm = p[Keys.addressForm]?.let { v -> AddressForm.entries.firstOrNull { it.name == v } }
+                ?: AddressForm.PLURAL,
         )
     }.distinctUntilChanged()
 
@@ -145,6 +203,21 @@ class SettingsRepository(
 
     suspend fun setHomeZmanChip(chip: HomeZmanChip) = store.edit { it[Keys.homeZmanChip] = chip.name }
 
+    /** The dashboard's sections in their order, and which are hidden. */
+    val homeLayout: Flow<HomeLayout> = store.data.map { p ->
+        HomeLayout.parse(p[Keys.homeOrder], p[Keys.homeHidden])
+    }.distinctUntilChanged()
+
+    suspend fun setHomeOrder(order: List<HomeSection>) = store.edit {
+        it[Keys.homeOrder] = order.joinToString(",") { section -> section.name }
+    }
+
+    suspend fun setHomeSectionShown(section: HomeSection, shown: Boolean) = store.edit { p ->
+        val hidden = HomeLayout.parse(null, p[Keys.homeHidden]).hidden
+        val next = if (shown) hidden - section else hidden + section
+        if (next.isEmpty()) p.remove(Keys.homeHidden) else p[Keys.homeHidden] = next.joinToString(",") { it.name }
+    }
+
     /** Notes shown as a list rather than a grid (the toggle in the notes screen's top bar, the design review, D30). */
     val notesAsList: Flow<Boolean> = store.data.map { p -> p[Keys.notesAsList] ?: false }.distinctUntilChanged()
 
@@ -155,10 +228,19 @@ class SettingsRepository(
 
     suspend fun setOnboardingDone(done: Boolean) = store.edit { it[Keys.onboardingDone] = done }
 
-    /** Choosing a preset resets the shape override, so the preset shows as designed. */
+    /**
+     * Choosing a preset drops every parameter changed on top of the previous one (shapes, colors, contrast, font,
+     * density, motion), so the preset shows as designed. Light or dark stays.
+     */
     suspend fun setPreset(presetId: String) = store.edit {
         it[Keys.preset] = presetId
         it.remove(Keys.shapes)
+        it.remove(Keys.colorSource)
+        it.remove(Keys.seed)
+        it.remove(Keys.contrast)
+        it.remove(Keys.font)
+        it.remove(Keys.density)
+        it.remove(Keys.reducedMotion)
     }
 
     suspend fun setShapeFamily(family: String?) = store.edit {
@@ -167,8 +249,28 @@ class SettingsRepository(
 
     suspend fun setDarkMode(mode: DarkMode) = store.edit { it[Keys.darkMode] = mode.name }
 
-    suspend fun setSeedColor(argb: Int?) = store.edit {
-        if (argb == null) it.remove(Keys.seed) else it[Keys.seed] = argb
+    /**
+     * Where the colors come from ([source], a design-system `ColorSource` name), and with a seed source the chosen
+     * [seed]. A null [seed] keeps the one chosen before, so going back from the wallpaper restores it.
+     */
+    suspend fun setColor(source: String, seed: Int? = null) = store.edit {
+        it[Keys.colorSource] = source
+        if (seed != null) it[Keys.seed] = seed
+    }
+
+    /** A design-system `FontChoice` name. */
+    suspend fun setFont(font: String) = store.edit { it[Keys.font] = font }
+
+    /** A design-system `SpacingDensity` name. */
+    suspend fun setDensity(density: String) = store.edit { it[Keys.density] = density }
+
+    suspend fun setReducedMotion(reduced: Boolean) = store.edit { it[Keys.reducedMotion] = reduced }
+
+    suspend fun setAddressForm(form: AddressForm) = store.edit { it[Keys.addressForm] = form.name }
+
+    /** A design-system `ContrastLevel` name; null follows the preset and the system setting again. */
+    suspend fun setContrast(level: String?) = store.edit {
+        if (level == null) it.remove(Keys.contrast) else it[Keys.contrast] = level
     }
 
     suspend fun setSpeechEngine(flattenedComponent: String?) = store.edit {

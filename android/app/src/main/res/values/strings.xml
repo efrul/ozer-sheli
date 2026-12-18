@@ -2,6 +2,8 @@
 <!--
   UI copy (Hebrew only, ADR-0011): gender-neutral. The assistant speaks in first-person past ("רשמתי"), the user is
   addressed in plural ("נסו שוב") or with neutral forms (nouns and infinitives on buttons: "שמירה", "להוסיף").
+  A string that addresses the user also has its masculine and feminine forms in strings_address.xml ("צורת פנייה"),
+  and is shown with addressedString(); AddressedStringsTest checks that none is missing.
 -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="iw">
     <string name="app_name">עוזר שלי</string>
@@ -11,6 +13,7 @@
 
     <!-- Common actions -->
     <string name="action_cancel">ביטול</string>
+    <string name="assistant_failed">משהו השתבש. נסו שוב.</string>
     <string name="action_close">סגירה</string>
     <string name="action_confirm">אישור</string>
     <string name="action_delete">מחיקה</string>
@@ -68,9 +71,9 @@
     <string name="home_open_alarms">פתיחת השעונים המעוררים</string>
     <string name="home_customize">מראה</string>
     <string name="home_settings">הגדרות</string>
-    <string name="home_default_title">עוד לא הוגדרתי כעוזר הדיפולטי</string>
+    <string name="home_default_title">עוד לא הוגדרתי כעוזר ברירת המחדל</string>
     <string name="home_default_body">כך אפשר לפתוח אותי בלחיצה ארוכה על הבית או בתנועת העוזר, מכל מקום.</string>
-    <string name="home_default_action">הגדרה כעוזר דיפולטי</string>
+    <string name="home_default_action">הגדרה כעוזר ברירת מחדל</string>
     <string name="home_suggested">פעולות מומלצות</string>
     <string name="suggest_pin">הצמדה</string>
     <string name="suggest_unpin">ביטול הצמדה</string>
@@ -206,6 +209,25 @@
     <string name="customize_title">מראה</string>
     <string name="customize_style">סגנון</string>
     <string name="customize_shapes">צורות</string>
+    <string name="customize_color">צבע</string>
+    <string name="customize_color_wallpaper">מהטפט</string>
+    <string name="customize_color_seed">צבע לבחירה</string>
+    <string name="customize_color_preset">צבע הסגנון</string>
+    <string name="customize_color_custom">גוון אחר</string>
+    <string name="customize_hue_title">בחירת גוון</string>
+    <string name="customize_hue">גוון</string>
+    <string name="customize_contrast">ניגודיות</string>
+    <string name="customize_font">גופן</string>
+    <string name="customize_font_sample">אבג 123</string>
+    <string name="customize_font_name">%1$s · %2$s</string>
+    <string name="customize_density_motion">צפיפות ותנועה</string>
+    <string name="customize_reduced_motion">הפחתת תנועה</string>
+    <string name="customize_reduced_motion_body">מעברי שקיפות קצרים במקום קפיצים</string>
+    <string name="customize_home_order">סדר הלוח</string>
+    <string name="customize_address">צורת פנייה</string>
+    <string name="customize_address_plural">רבים</string>
+    <string name="customize_address_masculine">זכר</string>
+    <string name="customize_address_feminine">נקבה</string>
     <string name="customize_dark">מצב כהה</string>
     <string name="customize_hint">השינויים נשמרים מיד, בכל האפליקציה ובחלון העוזר.</string>
     <string name="customize_sample_list">קניות</string>
@@ -217,11 +239,11 @@
 
     <!-- Settings (screens.md §12) -->
     <string name="settings_title">הגדרות</string>
-    <string name="settings_default_title">עוזר דיפולטי</string>
-    <string name="settings_default_yes">אני העוזר הדיפולטי במכשיר.</string>
-    <string name="settings_default_no">עוד לא: עוזר אחר מוגדר כדיפולטי.</string>
+    <string name="settings_default_title">עוזר ברירת מחדל</string>
+    <string name="settings_default_yes">אני עוזר ברירת המחדל במכשיר.</string>
+    <string name="settings_default_no">עוד לא: עוזר אחר מוגדר כברירת מחדל.</string>
     <string name="settings_default_body">כך אפשר לפתוח אותי בלחיצה ארוכה על הבית או בתנועת העוזר, מכל מקום. בהגדרות: „עוזר דיגיטלי”, ולבחור ב„עוזר שלי”.</string>
-    <string name="settings_default_action">הגדרה כעוזר דיפולטי</string>
+    <string name="settings_default_action">הגדרה כעוזר ברירת מחדל</string>
     <string name="settings_default_change">שינוי</string>
     <string name="settings_speech">דיבור</string>
     <string name="settings_engine">מנוע זיהוי דיבור</string>
@@ -230,9 +252,9 @@
     <string name="settings_auto_listen">האזנה אוטומטית</string>
     <string name="settings_auto_listen_body">להתחיל להקשיב מיד כשהעוזר נפתח</string>
     <string name="settings_onboarding">היכרות</string>
-    <string name="settings_onboarding_body">עוזר דיפולטי, הרשאות וסגנון, צעד אחר צעד</string>
+    <string name="settings_onboarding_body">עוזר ברירת מחדל, הרשאות וסגנון, צעד אחר צעד</string>
     <string name="welcome_title">ברוכים הבאים</string>
-    <string name="welcome_body">כמה צעדים קצרים, וכל אחד אפשר לדלג: עוזר דיפולטי, מיקרופון, התראות וסגנון.</string>
+    <string name="welcome_body">כמה צעדים קצרים, וכל אחד אפשר לדלג: עוזר ברירת מחדל, מיקרופון, התראות וסגנון.</string>
     <string name="welcome_action">בואו נתחיל</string>
     <string name="welcome_later">אחר כך</string>
     <string name="onboarding_step">שלב %1$d מתוך %2$d</string>
@@ -243,8 +265,8 @@
     <string name="onboarding_granted">מוכן</string>
     <string name="onboarding_welcome_title">ברוכים הבאים לעוזר שלי</string>
     <string name="onboarding_welcome_body">בקשות בעברית, בדיבור או בהקלדה, מתבצעות כאן במכשיר. בלי אינטרנט, והכל נשמר רק אצלכם.</string>
-    <string name="onboarding_assistant_title">עוזר דיפולטי</string>
-    <string name="onboarding_assistant_body">כשעוזר שלי הוא העוזר הדיפולטי, לחיצה ארוכה על כפתור הבית או החלקה מהפינה פותחת אותו מכל מקום. במסך שייפתח בחרו ב"עוזר שלי".</string>
+    <string name="onboarding_assistant_title">עוזר ברירת מחדל</string>
+    <string name="onboarding_assistant_body">כשעוזר שלי הוא עוזר ברירת המחדל, לחיצה ארוכה על כפתור הבית או החלקה מהפינה פותחת אותו מכל מקום. במסך שייפתח בחרו ב"עוזר שלי".</string>
     <string name="onboarding_assistant_action">בחירת עוזר</string>
     <string name="onboarding_access_title">מיקרופון והתראות</string>
     <string name="onboarding_access_body">המיקרופון בשביל בקשות בדיבור, וההתראות בשביל תזכורות. אפשר גם רק להקליד.</string>
@@ -349,7 +371,7 @@
     <string name="update_notification_available">גרסה %1$s זמינה</string>
     <string name="update_notification_available_text">אפשר להוריד ולהתקין אותה ממסך העדכונים.</string>
     <string name="update_notification_ready">גרסה %1$s מוכנה להתקנה</string>
-    <string name="update_notification_tap_to_install">הקישו להתקנה</string>
+    <string name="update_notification_tap_to_install">הקשה להתקנה</string>
     <string name="update_notification_rejected">מחקתי את ההורדה של גרסה %1$s</string>
     <string name="update_notification_rejected_text">הקובץ לא תאם את מה שפורסם או את החתימה של האפליקציה המותקנת, ולכן לא התקנתי אותו.</string>
     <string name="update_notification_failed">ההתקנה של גרסה %1$s לא הצליחה</string>

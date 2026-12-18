@@ -53,6 +53,7 @@ hit two or three rows; do every part in the same branch, because the PR checklis
 | New dependency | `gradle/libs.versions.toml` only, and its license in `THIRD_PARTY_NOTICES.md` | – |
 | Build, test or release step | `docs/dev/` | – |
 | Bug fix | – | A regression test that fails before the fix |
+| Implements an item of `docs/roadmap.md` (or part of one), or a design-review decision (`D7`, …) | `docs/roadmap.md`: tick the item in the current version's **מצב** block with the PR number, or say what is in and what is left. The review in `docs/design/review-*.md`: a row in "מה כבר נכנס", and take the decision out of "עוד לא נכנס". Update the date line of each | – |
 
 The full policy is `docs/dev/documentation.md`; read it if a case is not covered here.
 
@@ -63,7 +64,11 @@ skills are in English. Docs, UI strings, `CHANGELOG.md` and release notes are in
 use `<div dir="rtl">` (GitHub detects direction per paragraph); the root `README.md` is the only exception.
 
 **UI copy is gender-neutral.** The assistant speaks in first-person past ("כיוונתי שעון ל-7:00", "רשמתי") and
-addresses the user in plural ("אפשר לומר…", "תרצו…") rather than choosing a gender.
+addresses the user in plural ("אפשר לומר…", "תרצו…") rather than choosing a gender. Prefer neutral forms; when a string
+has to address the user, the user's form of address ("צורת פנייה" on the appearance screen) picks plural, masculine or
+feminine: write the plural in `strings.xml`, add `<name>_masculine` and `<name>_feminine` to `strings_address.xml` and
+to `AddressedStrings`, and show it with `addressedString(...)`. `AddressedStringsTest` fails on a plural string without
+its two forms.
 
 **Code.** ktlint with the `intellij_idea` style (`./gradlew ktlintFormat` fixes most of it). Public APIs in `core:*`
 get KDoc saying what they return and throw. Comments explain *why*, pointing to an ADR or spec section when the
@@ -119,6 +124,9 @@ Docs that belong to a change go in the same commit as the change, or in a commit
 - Title in Conventional Commits form (it becomes the squash commit). Description may be in Hebrew.
 - Fill in `.github/pull_request_template.md`: what and why, how it was tested, the documentation checklist, screenshots
   for UI changes, `ozer bench` numbers for NLU changes.
+- Record progress before opening it (§2): most feature PRs tick an item in the roadmap's **מצב** block, and many add a
+  row to the design review. The next session and the repo owner learn what is done from those two documents, not
+  from the PR list.
 - Labels: area labels are added from paths by `.github/labeler.yml`; add `breaking`, `skip-changelog` (only for changes
   no user can notice) or `run:emulator` (runs the APK on an emulator via APK-Runner) when they apply.
 - Squash merge by default. A large PR with deliberately organized commits may be rebase-merged.
@@ -130,7 +138,9 @@ Versions follow SemVer from `0.1.0`. The `VERSION` file holds the base version; 
 `versionCode = MAJOR·1,000,000 + MINOR·10,000 + PATCH·100 + (alpha N | beta 30+N | rc 60+N | final 99)` (ADR-0012).
 
 1. CI green on `main` and no benchmark drop.
-2. In `CHANGELOG.md`, turn `[Unreleased]` into `## [0.1.0-alpha.1] - YYYY-MM-DD` and open a new `[Unreleased]`.
+2. In `CHANGELOG.md`, turn `[Unreleased]` into `## [0.1.0-alpha.1] - YYYY-MM-DD` and open a new `[Unreleased]`. In the
+   same PR, add a `[x] 0.1.0-alpha.1 שוחררה (YYYY-MM-DD)` line to the version's **מצב** block in `docs/roadmap.md`, and
+   update the status line at the top of `README.md`.
 3. PR `chore(release): 0.1.0-alpha.1`; after merge, tag `v0.1.0-alpha.1` on `main` and push the tag.
 4. `release.yml` builds, signs, tests and publishes the APK, `update.json`, signed packs with `catalog.json`, the CLI,
    the `ozer-pack-author` zip and `SHA256SUMS`.
@@ -147,6 +157,10 @@ Details, signing and the pre-release checklist: `docs/dev/release.md`.
 - A capability added as a Kotlin builtin when an intent or `steps` would do: it can no longer be updated without an
   app release, which is exactly what packs are for.
 - Hebrew identifiers in code, or English UI strings: see §3.
-- Gendered UI copy ("תרצה", "בחר"): use plural or neutral forms.
+- Gendered UI copy ("תרצה", "בחר"): use plural or neutral forms, and give a string that addresses the user its
+  masculine and feminine forms (§3).
 - Editing a spec without its schema (or the reverse), or without the copy under `ozer-pack-author/references/`.
 - Claiming a check passed when it was not run.
+- Merging a feature without ticking it in the roadmap's **מצב** block, or a design decision without its row in the
+  review's "מה כבר נכנס": the plan then says nothing is done. In 0.3 the status block was first written only after
+  items 1–3 and most of the design work had been merged.

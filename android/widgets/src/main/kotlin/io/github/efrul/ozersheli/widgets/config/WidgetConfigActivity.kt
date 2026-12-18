@@ -29,6 +29,7 @@ import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.designsystem.theme.ShapeFamily
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.widgets.style.WallpaperTone
+import io.github.efrul.ozersheli.widgets.style.stylePreset
 import io.github.efrul.ozersheli.widgets.style.transparentFloor
 import io.github.efrul.ozersheli.widgets.widgetDependencies
 import kotlinx.coroutines.flow.first
@@ -112,20 +113,13 @@ class WidgetConfigActivity : ComponentActivity() {
     private fun resultIntent() = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
 }
 
-/** The app's look (preset, shapes, light or dark) for screens of this module. */
+/** The app's look (preset and what was changed on top of it, light or dark) for screens of this module. */
 @Composable
 internal fun AppStyleTheme(appearance: AppearanceSettings, content: @Composable () -> Unit) {
-    val preset = StylePresets.byName(appearance.presetId)
     val dark = when (appearance.darkMode) {
         DarkMode.SYSTEM -> isSystemInDarkTheme()
         DarkMode.LIGHT -> false
         DarkMode.DARK -> true
     }
-    OzerTheme(
-        preset = preset,
-        shapeFamily = ShapeFamily.entries.firstOrNull { it.name == appearance.shapeFamily } ?: preset.shapes,
-        darkTheme = dark,
-        seedColor = appearance.seedColor,
-        content = content,
-    )
+    OzerTheme(preset = appearance.stylePreset(), darkTheme = dark, content = content)
 }
