@@ -182,11 +182,11 @@
 {"id": "conv-0005", "text": "המירי 2.5 lbs לקילו", "tool": "convert.unit", "params": {"value": 2.5, "from": "lb", "to": "kg"}, "tags": ["fem", "digits", "english-mix"]}
 {"id": "conv-0006", "text": "כמה כוסות זה חצי ליטר", "tool": "convert.unit", "params": {"value": 0.5, "from": "l", "to": "cup"}, "tags": ["words-num"]}
 {"id": "conv-0007", "text": "אפשר להמיר 180 פרנהייט לצלזיוס?", "tool": "convert.unit", "params": {"value": 180, "from": "f", "to": "c"}, "tags": ["indirect", "infinitive", "digits"]}
-{"id": "call-0012", "text": "מי התקשר אליי?", "tool": "calls.log", "tags": ["indirect", "short"]}
+{"id": "call-0012", "text": "מי התקשר אליי?", "tool": "calls.last", "tags": ["indirect", "short"]}
 {"id": "call-0013", "text": "תפתח את היומן שיחות", "tool": "calls.log", "tags": ["masc"]}
 {"id": "call-0014", "text": "תראי לי שיחות שלא נענו", "tool": "calls.log", "tags": ["fem"]}
 {"id": "call-0015", "text": "שיחות אחרונות", "tool": "calls.log", "tags": ["short"]}
-{"id": "call-0016", "text": "היו לי שיחות שפספסתי?", "tool": "calls.log", "tags": ["indirect"]}
+{"id": "call-0016", "text": "היו לי שיחות שפספסתי?", "tool": "calls.last", "tags": ["indirect"]}
 {"id": "call-0017", "text": "תכניסו אותי להיסטוריית השיחות", "tool": "calls.log", "tags": ["plural", "slang"]}
 {"id": "call-0018", "text": "פספסתי מישהו? תבדוק לי ביומן שחות", "tool": "calls.log", "tags": ["masc", "filler", "typo"]}
 {"id": "dev-0033", "text": "תעביר לשקט", "tool": "ringer.set", "params": {"mode": "silent"}, "tags": ["masc", "short"]}
