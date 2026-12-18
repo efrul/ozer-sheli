@@ -81,6 +81,8 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
                 graph.context,
                 Manifest.permission.CALL_PHONE,
             ) == PackageManager.PERMISSION_GRANTED,
+            homeAddress = assistant.homeAddress,
+            workAddress = assistant.workAddress,
             updateChannel = updates.channel,
             updateMode = updates.mode,
             version = versionName(graph.context),
@@ -124,6 +126,11 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
 
     fun setDirectCalls(enabled: Boolean) {
         viewModelScope.launch { graph.settings.setDirectCalls(enabled) }
+    }
+
+    /** Saves the address of `home` or `work`; blank removes it. */
+    fun setPlaceAddress(place: String, address: String?) {
+        viewModelScope.launch { graph.settings.setPlaceAddress(place, address) }
     }
 
     fun setHistory(enabled: Boolean) {

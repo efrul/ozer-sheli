@@ -457,6 +457,21 @@ object BuiltinCatalog {
             since = "0.3",
         ),
         spec(
+            "places.saved",
+            "כתובת שמורה",
+            mapOf("place" to p(ParamType.TEXT, true)),
+            r(
+                "place" to ValueType.TEXT,
+                "address" to ValueType.TEXT,
+                "label" to ValueType.TEXT,
+                "to" to ValueType.TEXT,
+                "geo" to ValueType.URL,
+            ),
+            ToolKind.QUERY,
+            description = "The address saved in the settings for home or work; fails when none was saved.",
+            since = "0.3",
+        ),
+        spec(
             "alarm.next",
             "השעון המעורר הבא",
             emptyMap(),
@@ -471,7 +486,8 @@ object BuiltinCatalog {
                 TEXT to ValueType.TEXT,
             ),
             ToolKind.QUERY,
-            description = "When the next alarm clock rings, from AlarmManager, whichever app set it; none is not a failure.",
+            description = "When the next alarm clock rings, from AlarmManager, whichever app set it; " +
+                "none is not a failure.",
             since = "0.3",
         ),
         spec(

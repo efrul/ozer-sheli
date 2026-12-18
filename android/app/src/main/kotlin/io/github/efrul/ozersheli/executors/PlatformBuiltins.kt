@@ -58,5 +58,8 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         TransitDial(context, graph.transit, directCalls),
         AppQuery(graph.apps),
         ContentQuery(ResolverRows(context.contentResolver)),
+        PlacesSaved {
+            graph.settings.assistant.first().let { mapOf("home" to it.homeAddress, "work" to it.workAddress) }
+        },
     )
 }

@@ -619,6 +619,7 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, pendingImpo
                     vm.setDirectCalls(on)
                 }
             },
+            onPlaceAddress = vm::setPlaceAddress,
             onUpdates = { nav.navigate(UpdatesRoute()) },
             onCustomize = { nav.navigate(CustomizeRoute) },
             onImportPack = { picker.launch(arrayOf("*/*")) },

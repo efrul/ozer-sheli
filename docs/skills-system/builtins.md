@@ -57,6 +57,10 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 `reminders.list` מקבל `range`: `today`, `tomorrow`, `week` (ברירת המחדל: היום ושבעת הימים הבאים) או `all`. הוא מחזיר
 `count`, `items` ו-`summary` ("יש 2 תזכורות: היום 09:00 לקנות חלב, …"). בלי תזכורות, אין `summary`.
 
+`places.saved` מקבל `place` (`home` או `work`) ומחזיר את הכתובת שנשמרה בהגדרות, בקטע "מקומות": `address` (כמו שנכתבה),
+`label` ("הבית"), `to` ("הביתה") ו-`geo` (`geo:0,0?q=…`). בלי כתובת שמורה הוא נכשל (`places.saved: none`). כך "נווט הביתה"
+עובד גם בלי Waze (`navigate.saved` ב-`core.navigation`).
+
 `assistant.repeat` מחזיר `text`: מה שהעוזר אמר או שאל אחרון ("חזור על זה"). בחירה בין אפשרויות ("התכוונתם ל…?") לא
 נשמרת. בלי תשובה קודמת הוא נכשל.
 
@@ -67,6 +71,7 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | `lists.add`, `lists.remove`, `lists.show`, `lists.create`, `lists.clear_done` | 0.1 |
 | `history.last`, `assistant.undo`, `assistant.help` | 0.1 |
 | `assistant.repeat` | 0.3 |
+| `places.saved` | 0.3 |
 | `automations.create`, `automations.enable`, `automations.list` | 0.4 |
 
 ## מכשיר (פלטפורמה)

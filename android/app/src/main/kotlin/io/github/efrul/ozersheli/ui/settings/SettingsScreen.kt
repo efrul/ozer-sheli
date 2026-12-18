@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -71,6 +72,9 @@ data class SettingsUiState(
     val historyEnabled: Boolean = true,
     /** "חיוג ישיר": on only with the setting and `CALL_PHONE` both. */
     val directCalls: Boolean = false,
+    /** The saved addresses "נווט הביתה" and "נווט לעבודה" go to without Waze. */
+    val homeAddress: String? = null,
+    val workAddress: String? = null,
     val updateChannel: UpdateChannel = UpdateChannel.STABLE,
     val updateMode: UpdateMode = UpdateMode.AUTOMATIC,
     val version: String = "",
@@ -103,6 +107,8 @@ data class SettingsActions(
     val onClearHistory: () -> Unit = {},
     val onOpenHistory: () -> Unit = {},
     val onDirectCalls: (Boolean) -> Unit = {},
+    /** `home` or `work`, and the address; blank removes it. */
+    val onPlaceAddress: (String, String?) -> Unit = { _, _ -> },
     val onUpdates: () -> Unit = {},
     val onCustomize: () -> Unit = {},
     val onImportPack: () -> Unit = {},
@@ -129,6 +135,7 @@ fun SettingsScreen(
     var pickEngine by remember { mutableStateOf(false) }
     var pickCity by remember { mutableStateOf(false) }
     var pickChip by remember { mutableStateOf(false) }
+    var editPlace by remember { mutableStateOf<String?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
     var confirmRemove by remember { mutableStateOf<InstalledPack?>(null) }
     var confirmRollback by remember { mutableStateOf<InstalledPack?>(null) }
@@ -217,6 +224,21 @@ fun SettingsScreen(
                     body = stringResource(R.string.settings_direct_calls_body),
                     checked = state.directCalls,
                     onChange = actions.onDirectCalls,
+                )
+            }
+            item("places-title") { SectionTitle(stringResource(R.string.settings_places)) }
+            item("place-home") {
+                SettingRow(
+                    title = stringResource(R.string.settings_place_home),
+                    body = state.homeAddress ?: stringResource(R.string.settings_place_none),
+                    onClick = { editPlace = HOME },
+                )
+            }
+            item("place-work") {
+                SettingRow(
+                    title = stringResource(R.string.settings_place_work),
+                    body = state.workAddress ?: stringResource(R.string.settings_place_none),
+                    onClick = { editPlace = WORK },
                 )
             }
             item("packs-title") { SectionTitle(stringResource(R.string.settings_packs)) }
@@ -340,6 +362,17 @@ fun SettingsScreen(
             confirmButton = {
                 TextButton(onClick = { pickChip = false }) { Text(stringResource(R.string.action_close)) }
             },
+        )
+    }
+    editPlace?.let { place ->
+        PlaceDialog(
+            place = place,
+            current = if (place == WORK) state.workAddress else state.homeAddress,
+            onSave = { address ->
+                editPlace = null
+                actions.onPlaceAddress(place, address)
+            },
+            onDismiss = { editPlace = null },
         )
     }
     if (pickCity) {
@@ -572,6 +605,46 @@ private fun CityDialog(selected: String, onPick: (String) -> Unit, onDismiss: ()
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
+    )
+}
+
+private const val HOME = "home"
+private const val WORK = "work"
+
+/** The address of `home` or `work`, as free text: it goes to a map app's search as it is. */
+@Composable
+private fun PlaceDialog(place: String, current: String?, onSave: (String?) -> Unit, onDismiss: () -> Unit) {
+    var text by remember { mutableStateOf(current.orEmpty()) }
+    val title = if (place == WORK) R.string.settings_place_work_title else R.string.settings_place_home_title
+    val body = if (place == WORK) R.string.settings_place_work_body else R.string.settings_place_home_body
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(body), style = MaterialTheme.typography.bodyMedium)
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    singleLine = true,
+                    placeholder = { Text(stringResource(R.string.settings_place_hint)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                onSave(text.trim().ifEmpty { null })
+            }) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = {
+            Row {
+                if (current != null) {
+                    TextButton(onClick = { onSave(null) }) { Text(stringResource(R.string.action_delete)) }
+                }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+            }
+        },
     )
 }
 
