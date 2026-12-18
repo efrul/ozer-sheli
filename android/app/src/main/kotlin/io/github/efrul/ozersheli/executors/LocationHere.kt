@@ -13,7 +13,6 @@ import io.github.efrul.ozersheli.platform.NoFix
 import io.github.efrul.ozersheli.platform.PositionSource
 import java.util.Locale
 import kotlin.math.roundToInt
-import kotlin.math.sqrt
 
 /**
  * `location.here`: the position from GPS, and the locality it is in or nearest to, from the bundled list
@@ -48,25 +47,15 @@ internal object Whereabouts {
     /** A position older than this says so: it is where the phone was. */
     private const val OLD_MS = 10 * 60 * 1000L
 
-    /**
-     * How far from its center a place still counts as inside it: a village about a kilometer, Jerusalem about seven.
-     * GeoNames gives a point, not a boundary.
-     */
-    fun radiusKm(place: Locality): Double = 1.0 + 0.6 * sqrt(place.population / 10_000.0)
-
     fun of(fix: Fix, places: List<Locality>): Map<String, Any?> {
-        val measured = places.map {
-            it to Localities.distanceKm(fix.latitude, fix.longitude, it.latitude, it.longitude)
-        }
-        // Inside a place's radius, the place whose center is nearest relative to its size; else the nearest.
-        val inside = measured.filter { (place, km) -> km <= radiusKm(place) }
-            .minByOrNull { (place, km) -> km / radiusKm(place) }
-        val (place, km) = inside ?: measured.minByOrNull { it.second } ?: (null to 0.0)
+        val found = Localities.at(fix.latitude, fix.longitude, places)
+        val place = found?.locality
+        val km = found?.distanceKm ?: 0.0
         val lat = "%.5f".format(Locale.ROOT, fix.latitude)
         val lon = "%.5f".format(Locale.ROOT, fix.longitude)
         val where = when {
             place == null -> "המיקום נמצא, אבל אין ברשימה יישוב קרוב."
-            inside != null -> "המיקום: ${place.name}."
+            found?.inside == true -> "המיקום: ${place.name}."
             km < NEAR_KM -> "המיקום: ליד ${place.name}, בערך ${kilometers(km)} ממנו."
             else -> "המיקום: בערך ${kilometers(km)} ${hebrewPrefix("מ", place.name)}."
         }
@@ -80,7 +69,7 @@ internal object Whereabouts {
             "accuracy" to fix.accuracyMeters?.roundToInt(),
             "place" to place?.name,
             "distanceKm" to (km * 10).roundToInt() / 10.0,
-            "inside" to (inside != null),
+            "inside" to (found?.inside == true),
             "geo" to "geo:$lat,$lon?q=$lat,$lon",
             "lat" to lat,
             "lon" to lon,

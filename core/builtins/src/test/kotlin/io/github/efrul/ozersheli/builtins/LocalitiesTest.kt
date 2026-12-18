@@ -42,6 +42,24 @@ class LocalitiesTest {
     }
 
     @Test
+    fun `a point within a place's reach is in it, else the nearest place is named`() {
+        val places = listOf(
+            Locality("ירושלים", 31.76904, 35.21633, 971_800),
+            Locality("מבשרת ציון", 31.80000, 35.15000, 25_000),
+        )
+        // Ramot: about 4 km from Jerusalem's center, inside its reach, though nearer Mevaseret's edge.
+        val ramot = Localities.at(31.8050, 35.1950, places)!!
+        assertEquals("ירושלים", ramot.locality.name)
+        assertTrue(ramot.inside)
+        // West of Mevaseret, in neither's reach: the nearest, about 5 km away.
+        val west = Localities.at(31.8000, 35.1000, places)!!
+        assertEquals("מבשרת ציון", west.locality.name)
+        assertEquals(false, west.inside)
+        assertTrue(west.distanceKm in 4.0..5.5, "${west.distanceKm}")
+        assertTrue(Localities.radiusKm(places[0]) in 6.0..8.0)
+    }
+
+    @Test
     fun `parse skips comments and broken lines`() {
         val parsed = Localities.parse("# header\nא\t31.5\t35.1\t100\nשבור\nב\t31.6\t35.2\n")
         assertEquals(listOf(Locality("א", 31.5, 35.1, 100), Locality("ב", 31.6, 35.2, 0)), parsed)

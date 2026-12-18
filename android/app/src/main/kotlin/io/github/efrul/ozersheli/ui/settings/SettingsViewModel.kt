@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.data.prefs.HomeZmanChip
 import io.github.efrul.ozersheli.packs.BuiltinPacks
 import io.github.efrul.ozersheli.packs.InstalledPack
@@ -16,7 +17,6 @@ import io.github.efrul.ozersheli.packs.PackCandidate
 import io.github.efrul.ozersheli.packs.PackImportException
 import io.github.efrul.ozersheli.packs.PackReader
 import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
-import io.github.efrul.ozersheli.zmanimPlaceOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -85,7 +85,8 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
                 graph.packStore.previous(pack.id)?.let { pack.id to it.version }
             }.toMap(),
             builtinVersions = builtin.associate { it.id to it.version },
-            zmanimCity = zmanimPlaceOf(city),
+            zmanimCity = graph.zmanimPlaceFor(city),
+            zmanimHere = city == ZmanimPlaces.HERE,
             homeZmanChip = chip,
         )
     }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
