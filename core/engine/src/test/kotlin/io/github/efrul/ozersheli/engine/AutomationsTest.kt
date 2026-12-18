@@ -9,6 +9,7 @@ import io.github.efrul.ozersheli.skills.ToolKind
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -44,7 +45,10 @@ class AutomationsTest {
     private val batteryBelow = FakeBuiltin("condition.battery.below") { args ->
         BuiltinResult(data = mapOf("value" to (battery < (args["percent"] as Number).toInt())))
     }
-    private val arrive = FakeBuiltin("trigger.location.arrive")
+    private val arrive = FakeBuiltin("trigger.location.arrive") { args ->
+        BuiltinResult(data = mapOf("watch" to "place", "place" to args["place"], "text" to "כשמגיעים הביתה"))
+    }
+    private val silent = FakeBuiltin("trigger.silent")
     private val failing = FakeBuiltin("contacts.find") { BuiltinResult.fail("no permission") }
 
     private val runner: AutomationRunner = run {
@@ -57,7 +61,7 @@ class AutomationsTest {
             listOf(InstalledPack(EngineFixtures.pack)),
             builtins = EngineFixtures.specs + (time.id to time),
         )
-        val builtins = listOf(clock, notes, batteryBelow, arrive, failing).associateBy { it.id }
+        val builtins = listOf(clock, notes, batteryBelow, arrive, silent, failing).associateBy { it.id }
         val invoker = ToolInvoker(registry, builtins, RecordingLauncher())
         AutomationRunner(invoker, PlanRunner(invoker))
     }
@@ -105,8 +109,14 @@ class AutomationsTest {
     fun `a trigger without a time is an event, and some automations never fire`() = runTest {
         val place =
             automation(trigger = """{ "call": "trigger.location.arrive", "args": { "place": { "query": "הבית" } } }""")
-        assertEquals(NextFire.Event, runner.next(place, at("2026-12-16T08:00")))
+        val event = assertInstanceOf(NextFire.Event::class.java, runner.next(place, at("2026-12-16T08:00")))
+        assertEquals("place", event.watch)
+        assertEquals("כשמגיעים הביתה", event.text)
+        assertEquals(arrive.calls.single()["place"], event.data["place"])
         assertTrue(arrive.calls.single().isNotEmpty())
+        // A trigger that answers neither a time nor what to watch cannot be armed.
+        val silent = automation(trigger = """{ "call": "trigger.silent", "args": {} }""")
+        assertTrue(runner.next(silent, at("2026-12-16T08:00")) is NextFire.Never)
         val now = at("2026-12-16T08:00")
         assertEquals(NextFire.Never("off"), runner.next(automation().copy(enabled = false), now))
         assertEquals(NextFire.Never("done"), runner.next(automation("null").copy(runs = 1), now))

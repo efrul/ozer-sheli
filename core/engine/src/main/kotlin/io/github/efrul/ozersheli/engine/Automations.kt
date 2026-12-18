@@ -75,8 +75,12 @@ sealed interface NextFire {
      */
     data class At(val at: Instant, val text: String?, val data: Map<String, Any?>) : NextFire
 
-    /** A trigger the platform watches (battery, place, Bluetooth): its tool answered without a time. */
-    data object Event : NextFire
+    /**
+     * A trigger the platform watches (the battery, Bluetooth, Wi-Fi): its tool answered `watch`, what to listen for,
+     * instead of a time. [text] says when it fires ("כשהטלפון מתחבר לבלוטות' של הרכב"), and [data] is the tool's whole
+     * answer, with the values the app matches the event against (`level`, `state`, `device`, `network`).
+     */
+    data class Event(val watch: String, val text: String?, val data: Map<String, Any?>) : NextFire
 
     /** Nothing to arm: the automation is off or done, the trigger does not fire again, or its tool failed. */
     data class Never(val reason: String) : NextFire
@@ -87,7 +91,8 @@ sealed interface NextFire {
  *
  * - [next] asks the trigger's tool when it fires next. A time trigger (`trigger.time.at`, `trigger.zmanim`) answers
  *   `at`; the app arms an exact alarm there, and asks again after the alarm fires, after boot and after a change of
- *   clock or time zone.
+ *   clock or time zone. A device trigger (`trigger.bluetooth`, `trigger.battery.below`) answers `watch`, what the app
+ *   listens for, and the app runs the automation when that event comes.
  * - [fire] decides whether the automation runs: it must be on, not paused, under its `repeat` limit and out of its
  *   cooldown (`options.cooldown`, [DEFAULT_COOLDOWN] when the plan has none). Then the plan runs without asking for
  *   confirmation (the user confirmed the automation when it was saved), and a run whose conditions held counts:
@@ -108,14 +113,20 @@ class AutomationRunner(
         val context = BuiltinContext(now.toLocalDateTime(), dryRun = true, now.zone, now.offset)
         val outcome = invoker.invoke(trigger.call, args, context)
         if (!outcome.ok) return NextFire.Never(outcome.error ?: outcome.missing?.toString() ?: "the trigger failed")
-        val at = outcome.data["at"]?.let { Values.text(it) } ?: return NextFire.Event
+        val text = outcome.data["text"]?.let { Values.text(it) }
+        val at = outcome.data["at"]?.let { Values.text(it) }
+        if (at == null) {
+            val watch = outcome.data["watch"]?.let { Values.text(it) }?.ifBlank { null }
+                ?: return NextFire.Never("the trigger answered neither a time nor what to watch")
+            return NextFire.Event(watch, text, outcome.data)
+        }
         val instant =
             try {
                 OffsetDateTime.parse(at).toInstant()
             } catch (_: DateTimeParseException) {
                 return NextFire.Never("the trigger answered a time that does not read: '$at'")
             }
-        return NextFire.At(instant, outcome.data["text"]?.let { Values.text(it) }, outcome.data)
+        return NextFire.At(instant, text, outcome.data)
     }
 
     /**
