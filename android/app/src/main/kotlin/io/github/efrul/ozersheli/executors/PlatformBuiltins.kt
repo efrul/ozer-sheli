@@ -1,7 +1,9 @@
 package io.github.efrul.ozersheli.executors
 
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.builtins.DeviceConditions
 import io.github.efrul.ozersheli.engine.Builtin
+import io.github.efrul.ozersheli.platform.AndroidDeviceState
 import io.github.efrul.ozersheli.platform.AndroidSms
 import io.github.efrul.ozersheli.platform.AppActions
 import io.github.efrul.ozersheli.platform.CalendarReader
@@ -73,5 +75,5 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         PlacesSaved {
             graph.settings.assistant.first().let { mapOf("home" to it.homeAddress, "work" to it.workAddress) }
         },
-    )
+    ) + DeviceConditions.all(AndroidDeviceState(context, graph.capabilities))
 }

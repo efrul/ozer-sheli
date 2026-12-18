@@ -39,6 +39,18 @@
          as Android 12 and later require; with approximate location only, the network provider. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Automations whose trigger or condition names a Wi-Fi network ("כשהטלפון מתחבר לרשת Home"): Android tells the
+         network's name only with location, and in the background only with location all the time. Asked before such an
+         automation is saved (docs/platform/assistant.md §4.2). -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <!-- Bluetooth triggers and conditions ("כשאני נכנס לאוטו"): which devices are connected. BLUETOOTH_CONNECT is asked
+         before such an automation is saved; before Android 12 the install-time BLUETOOTH is enough. -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- Wi-Fi conditions: whether the phone is on Wi-Fi, and which network (with location). -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <!-- phone.dial with direct=true ("בלי אישור"), asked on first use. ACTION_DIAL needs nothing. -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <!--

@@ -23,6 +23,8 @@
     <string name="action_grant_call_log">גישה ליומן השיחות</string>
     <string name="action_grant_location">גישה למיקום</string>
     <string name="action_grant_phone">הרשאה לחייג</string>
+    <string name="action_grant_bluetooth">גישה לבלוטות׳</string>
+    <string name="action_grant_background_location">גישה למיקום גם ברקע</string>
     <string name="action_help">עזרה</string>
     <string name="action_listen_again">האזנה מחדש</string>
     <string name="action_ok">אישור</string>

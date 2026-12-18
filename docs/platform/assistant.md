@@ -85,16 +85,17 @@ sequenceDiagram
 | `ACCESS_FINE_LOCATION` + `ACCESS_COARSE_LOCATION` | "איפה אני" (`location.here`), "תפתחו את המיקום שלי במפה", וזמני היום "לפי המיקום" | בבקשת המיקום הראשונה, מכפתור "גישה למיקום" בכרטיס, או כשבוחרים "לפי המיקום" בעיר לזמני היום, בהגדרות. שתיהן מבוקשות יחד, כמו שאנדרואיד 12 דורש. מי שבוחר "מיקום משוער" מקבל את היישוב לפי מיקום הרשת, ובטלפון בלי ספק מיקום רשת ייתכן שלא יימצא מיקום. רק בזמן הבקשה, לא ברקע |
 | `ACCESS_NOTIFICATION_POLICY` | מצב שקט ונא לא להפריע | בבקשה הראשונה, במסך הגישה של המערכת |
 | `WRITE_SETTINGS` | בהירות, זמן כיבוי מסך | בבקשה הראשונה, במסך "שינוי הגדרות מערכת" |
-| `BLUETOOTH_CONNECT` | טריגרים של בלוטות' | ביצירת אוטומציה כזו |
-| `ACCESS_FINE_LOCATION` + `ACCESS_BACKGROUND_LOCATION` | "כשאני מגיע הביתה" | ביצירת אוטומציה כזו |
+| `BLUETOOTH_CONNECT` | טריגרים ותנאים של בלוטות' ("כשאני נכנס לאוטו", "אם הטלפון מחובר לרמקול"): אילו מכשירים מחוברים | לפני ששומרים אוטומציה כזו, מכפתור "גישה לבלוטות׳" בכרטיס. עד אנדרואיד 11 לא מבקשים: `BLUETOOTH` ניתנת בהתקנה (§4.3) |
+| `ACCESS_FINE_LOCATION` + `ACCESS_BACKGROUND_LOCATION` | שם של רשת וויפי בטריגר או בתנאי ("כשהטלפון מתחבר לרשת Home"), כי אנדרואיד אומר אותו רק עם מיקום, וברקע רק עם מיקום ברקע; ובהמשך "כשאני מגיע הביתה" | לפני ששומרים אוטומציה כזו: קודם "גישה למיקום", ואחריו "גישה למיקום גם ברקע". מאנדרואיד 11 הכפתור השני פותח את עמוד המיקום של האפליקציה בהגדרות, ושם בוחרים "לאפשר כל הזמן". עד אנדרואיד 9 המיקום הרגיל מספיק |
 | `PACKAGE_USAGE_STATS` | טריגר "כשנפתחת אפליקציה" | ביצירת אוטומציה כזו |
 
 ### 4.3 תמיד מוצהרות, בלי שאלה
 
 `USE_EXACT_ALARM` (תזכורות מדויקות; עד אנדרואיד 12L, שבו הוא עוד לא קיים, `SCHEDULE_EXACT_ALARM`),
 `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE_*`, `QUERY_ALL_PACKAGES` (אינדקס אפליקציות),
-`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, `INTERNET` (בודק עדכונים בלבד), `ACCESS_NETWORK_STATE` (‏"הורדה רק ב-Wi-Fi"
-ותנאי הרשת של `WorkManager`), `REQUEST_INSTALL_PACKAGES` ו-`UPDATE_PACKAGES_WITHOUT_USER_ACTION` (עדכון עצמי,
+`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, `INTERNET` (בודק עדכונים בלבד), `ACCESS_NETWORK_STATE` (‏"הורדה רק ב-Wi-Fi",
+תנאי הרשת של `WorkManager`, ותנאי הוויפי של אוטומציות), `ACCESS_WIFI_STATE` (לאיזו רשת וויפי הטלפון מחובר, עם הרשאת
+המיקום), `BLUETOOTH` (עד אנדרואיד 11, במקום `BLUETOOTH_CONNECT`: אילו מכשירי בלוטות' מחוברים), `REQUEST_INSTALL_PACKAGES` ו-`UPDATE_PACKAGES_WITHOUT_USER_ACTION` (עדכון עצמי,
 [updates.md §5](updates.md#5-התקנת-האפליקציה)), `com.android.alarm.permission.SET_ALARM`. ‏`WAKE_LOCK`
 ו-`FOREGROUND_SERVICE` מגיעות מהמניפסט של `WorkManager`, שמריץ את הבדיקה היומית ואת האוטומציות.
 
