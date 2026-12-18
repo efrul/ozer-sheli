@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.data.prefs.HomeZmanChip
 import io.github.efrul.ozersheli.packs.BuiltinPacks
 import io.github.efrul.ozersheli.packs.InstalledPack
 import io.github.efrul.ozersheli.packs.PackCandidate
@@ -61,8 +62,9 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         graph.settings.assistant,
         graph.settings.updates,
         graph.settings.zmanimCity,
+        graph.settings.homeZmanChip,
         refreshes,
-    ) { assistant, updates, city, _ ->
+    ) { assistant, updates, city, chip, _ ->
         val imported = graph.packStore.installed()
         val builtin = BuiltinPacks.summaries(graph.context.assets, PackReader(graph.packVerifier))
         SettingsUiState(
@@ -84,6 +86,7 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
             }.toMap(),
             builtinVersions = builtin.associate { it.id to it.version },
             zmanimCity = zmanimPlaceOf(city),
+            homeZmanChip = chip,
         )
     }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
@@ -106,6 +109,10 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
 
     fun setZmanimCity(id: String) {
         viewModelScope.launch { graph.settings.setZmanimCity(id) }
+    }
+
+    fun setHomeZmanChip(chip: HomeZmanChip) {
+        viewModelScope.launch { graph.settings.setHomeZmanChip(chip) }
     }
 
     fun setHistory(enabled: Boolean) {

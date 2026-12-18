@@ -54,6 +54,12 @@
     <string name="greeting_night">לילה טוב</string>
     <string name="home_battery_chip">סוללה: %1$d%%</string>
     <string name="home_alarm_chip">שעון מעורר: %1$s</string>
+    <string name="home_zman_chip">%1$s. הקשה מציגה את הזמנים</string>
+    <string name="home_candles_chip">הדלקת נרות: %1$s</string>
+    <string name="home_source_reminder">תזכורת</string>
+    <string name="home_source_repeating">תזכורת חוזרת</string>
+    <string name="home_source_alarm">שעון מעורר</string>
+    <string name="home_open_alarms">פתיחת השעונים המעוררים</string>
     <string name="home_customize">מראה</string>
     <string name="home_settings">הגדרות</string>
     <string name="home_default_title">עוד לא הוגדרתי כעוזר הדיפולטי</string>
@@ -77,6 +83,8 @@
     <string name="stat_notes">פתקים</string>
     <string name="stat_reminders">תזכורות פתוחות</string>
     <string name="time_tomorrow">מחר</string>
+    <string name="time_today">היום</string>
+    <string name="time_yesterday">אתמול</string>
 
     <!-- Notes (screens.md §4) -->
     <string name="notes_title">פתקים</string>
@@ -229,6 +237,10 @@
     <string name="settings_zmanim_city_body">%1$s · להדלקת נרות, לצאת השבת ולתאריך העברי</string>
     <string name="settings_zmanim_israel">בישראל</string>
     <string name="settings_zmanim_abroad">בחו״ל</string>
+    <string name="settings_home_chip">שבב בלוח הבית</string>
+    <string name="settings_home_chip_next">הזמן הבא של היום</string>
+    <string name="settings_home_chip_candles">הדלקת נרות</string>
+    <string name="settings_home_chip_off">בלי שבב</string>
     <string name="settings_packs">חבילות כישורים</string>
     <string name="settings_packs_builtin">חבילות מובנות</string>
     <string name="settings_packs_builtin_body">חבילות שמגיעות עם האפליקציה: %1$d</string>

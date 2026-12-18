@@ -243,6 +243,9 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
             onOpenNotes = { nav.navigate(NotesRoute) },
             onOpenNote = { nav.navigate(NoteRoute(it)) },
             onNewNote = { nav.navigate(NoteRoute()) },
+            onBatteryChip = { SystemSettings.openBattery(context) },
+            onAlarms = { SystemSettings.openAlarms(context) },
+            onAsk = { assistant.submitText(it) },
         ),
         onAssistantEvent = { event ->
             when (event) {
@@ -460,6 +463,7 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, pendingImpo
             onInstallPack = vm::installPack,
             onDismissImport = vm::dismissImport,
             onZmanimCity = vm::setZmanimCity,
+            onHomeZmanChip = vm::setHomeZmanChip,
         ),
         onBack = { nav.navigateUp() },
         packImport = packImport,

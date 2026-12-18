@@ -121,6 +121,24 @@ object HebrewDates {
         }
     }
 
+    /**
+     * The day of [date] as "הבא בתור" writes it under the time: "היום", "מחר", "אתמול", "יום שישי" this week, otherwise
+     * "18 בדצמבר".
+     */
+    fun dayWord(date: LocalDate, today: LocalDate, words: DayWords): String {
+        val days = java.time.temporal.ChronoUnit.DAYS.between(today, date)
+        return when {
+            days == 0L -> words.today
+            days == 1L -> words.tomorrow
+            days == -1L -> words.yesterday
+            days in 2..6 -> weekday(date)
+            else -> dayMonth(date)
+        }
+    }
+
+    /** The words of [dayWord], from the app's strings. */
+    data class DayWords(val today: String, val tomorrow: String, val yesterday: String)
+
     /** "בוקר טוב" … "לילה טוב" by the hour. */
     @StringRes
     fun greeting(time: LocalTime): Int = when (time.hour) {
