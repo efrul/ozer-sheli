@@ -130,8 +130,8 @@
 .w.w-qc2 .qb { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: var(--r-widget-inner, 16px); background: var(--wi); color: var(--wi-f); font-size: 12px; line-height: 16px; }
 .w.w-qc2 .qb.acc { background: var(--wa); color: var(--wa-on); }
 .w.w-qc2 .qb m-icon { width: 24px; height: 24px; }
-.w.w-qc4 { gap: 6px; justify-content: center; }
-.w.w-qc4 .qb { display: flex; align-items: center; gap: 8px; height: 42px; padding-inline: 12px; border-radius: 21px; background: var(--wi); color: var(--wi-f); font-size: 14px; line-height: 20px; }
+.w.w-qc4 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.w.w-qc4 .qb { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px; border-radius: var(--r-widget-inner, 16px); background: var(--wi); color: var(--wi-f); font-size: 12px; line-height: 16px; }
 .w.w-qc4 .qb.acc { background: var(--wa); color: var(--wa-on); font-weight: 700; }
 .w.w-qc4 .qb m-icon { width: 20px; height: 20px; }
 /* note 2×2 and 4×2 */
