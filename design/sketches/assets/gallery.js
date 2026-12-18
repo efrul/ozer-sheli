@@ -431,14 +431,14 @@
   const mark = '<m-shape s="cookie9" fixed class="mark" style="--sh-bg:var(--wa);--sh-fg:var(--wa-on)"><b>ע</b></m-shape>';
   const WIDGETS = {
     cmd: () => `${mark}<span class="ph">מה לעשות?</span><button class="wbtn ghost" aria-label="לכידה מהירה"><m-icon n="add"></m-icon></button><button class="wbtn" aria-label="דיבור"><m-icon n="mic" f></m-icon></button>`,
-    qc1: (el) => `<m-shape s="${el.dataset.shape || 'cookie9'}" fixed role="img" aria-label="${el.dataset.icon === 'mic' ? 'הקלטה' : 'פתק חדש'}"><m-icon n="${el.dataset.icon || 'add'}"></m-icon></m-shape>`,
+    qc1: (el) => `<m-shape s="${el.dataset.shape || 'cookie9'}" fixed role="img" aria-label="${el.dataset.icon === 'mic' ? 'דיבור' : 'פתק חדש'}"><m-icon n="${el.dataset.icon || 'add'}"></m-icon></m-shape>`,
     qc2: () => `<button class="qb acc"><m-icon n="sticky_note_2"></m-icon>פתק</button><button class="qb"><m-icon n="alarm_add"></m-icon>תזכורת</button>`,
-    qc4: () => `<button class="qb acc"><m-icon n="add"></m-icon>פתק</button><button class="qb"><m-icon n="alarm_add"></m-icon>תזכורת</button><button class="qb"><m-icon n="playlist_add"></m-icon>לרשימה</button><button class="qb"><m-icon n="mic"></m-icon>הקלטה</button>`,
+    qc4: () => `<button class="qb acc"><m-icon n="add"></m-icon>פתק</button><button class="qb"><m-icon n="alarm_add"></m-icon>תזכורת</button><button class="qb"><m-icon n="playlist_add"></m-icon>לרשימה</button><button class="qb"><m-icon n="mic"></m-icon>דיבור</button>`,
     list2: () => `<div class="wh"><m-icon class="hic" n="shopping_cart"></m-icon><span class="ttl">קניות</span><button class="wbtn" aria-label="הוספה לקניות"><m-icon n="add"></m-icon></button></div>
-      <div class="items"><button class="it"><span class="cbx"></span><span class="tx">חלב 3%</span></button><button class="it"><span class="cbx"></span><span class="tx">לחם אחיד</span></button><button class="it"><span class="cbx"></span><span class="tx">עגבניות</span></button></div><p class="more">ועוד 6</p>`,
+      <div class="items"><button class="it"><span class="cbx"></span><span class="tx">חלב 3%</span></button><button class="it"><span class="cbx"></span><span class="tx">לחם אחיד</span></button><button class="it"><span class="cbx"></span><span class="tx">עגבניות</span></button><button class="it"><span class="cbx"></span><span class="tx">קוטג׳</span></button></div>`,
     list4: () => `<div class="wh"><m-icon class="hic" n="shopping_cart"></m-icon><span class="ttl">קניות</span><span class="sub"><span class="ltr">3/12</span> בסל</span><button class="wbtn" aria-label="הוספה לקניות"><m-icon n="add"></m-icon></button></div>
       <div class="wprog" style="--v:.25"></div>
-      <div class="items"><button class="it"><span class="cbx"></span><span class="tx">חלב 3%</span><span class="ltr">×2</span></button><button class="it"><span class="cbx"></span><span class="tx">לחם אחיד פרוס</span></button><button class="it"><span class="cbx"></span><span class="tx">עגבניות</span><span>1 ק״ג</span></button><button class="it done"><span class="cbx"><m-icon n="check" class="s16"></m-icon></span><span class="tx">ביצים L</span></button></div>`,
+      <div class="items"><button class="it"><span class="cbx"></span><span class="tx">חלב 3%</span></button><button class="it"><span class="cbx"></span><span class="tx">לחם אחיד פרוס</span></button><button class="it"><span class="cbx"></span><span class="tx">עגבניות</span></button><button class="it done"><span class="cbx"><m-icon n="check" class="s16"></m-icon></span><span class="tx">ביצים L</span></button></div>`,
     note2: () => `<div class="nt">קוד לשער<m-icon n="push_pin" f></m-icon></div><p>הבניין של סבתא: <span class="ltr">4512#</span>, קומה 3, דירה 7</p>`,
     note1: () => `<div class="nt">ביטוח רכב<m-icon n="alarm"></m-icon></div><p>לחדש עד <span class="ltr">31.12</span></p>`,
     note1b: () => `<div class="nt">מתנה לאבא</div><p>ספר צילום מהגליל</p>`,
@@ -446,7 +446,7 @@
       <div class="items"><div class="it"><span class="tm">10:00</span><span class="tx">פגישה עם דנה<small>יומן · בעוד 19 דק׳</small></span></div><div class="it"><span class="tm">20:00</span><span class="tx">להוציא את הכביסה<small>תזכורת</small></span><button class="wbtn tint" aria-label="בוצע"><m-icon n="check"></m-icon></button></div><div class="it"><span class="tm">06:30</span><span class="tx">שעון מעורר<small>מחר</small></span><button class="wbtn tint" aria-label="ביטול השעון"><m-icon n="alarm_on"></m-icon></button></div></div>`,
     next1: () => `<div class="tx"><b>20:00</b><span>להוציא את הכביסה</span></div><button class="wbtn" aria-label="בוצע"><m-icon n="check"></m-icon></button>`,
     heb2: () => `<p class="hd">ו׳ בטבת</p><p class="hy">תשפ״ז · ויגש</p><p class="gd">רביעי, <span class="ltr">16.12</span></p>`,
-    heb4: () => `<m-shape s="cookie9" fixed><m-icon n="candle"></m-icon></m-shape><div class="mid"><b style="font-size:16px;line-height:22px">ו׳ בטבת תשפ״ז</b><span style="font-size:12px;line-height:16px">פרשת ויגש</span></div><div class="end"><span>נרות בשישי</span><b>16:05</b></div>`,
+    heb4: () => `<m-shape s="cookie9" fixed><m-icon n="calendar_month"></m-icon></m-shape><div class="mid"><b style="font-size:16px;line-height:22px">ו׳ בטבת תשפ״ז</b><span style="font-size:12px;line-height:16px">פרשת ויגש</span></div><div class="end"><span>חצות היום</span><b>11:35</b></div>`,
     smart: () => `<button class="sa"><m-shape s="cookie9" fixed><m-icon n="timer"></m-icon></m-shape>טיימר</button><button class="sa"><m-shape s="sunny" fixed><m-icon n="call"></m-icon></m-shape>לאמא</button><button class="sa"><m-shape s="arch" fixed><m-icon n="navigation"></m-icon></m-shape>לעבודה</button><button class="sa"><m-shape s="clover4" fixed><m-icon n="do_not_disturb_on"></m-icon></m-shape>שקט</button>`,
   };
   const WCLASS = {
@@ -616,10 +616,10 @@
     if (!box.children.length) {
       box.innerHTML = Object.entries(T.PRESETS).map(([id, p]) => `
         <button class="preset-card sl" role="radio" data-v="${id}" data-shape="${p.shape}">
-          <span class="check"><m-icon n="check"></m-icon></span>
           <span class="pv" aria-hidden="true">
-            <span class="pv-top"><span class="aa">אב</span><span class="dots"><i style="background:var(--md-primary)"></i><i style="background:var(--md-tertiary)"></i><i style="background:var(--md-secondary-container)"></i></span></span>
-            <span class="tiles"><i></i><i></i><i></i></span>
+            <span class="pv-hi">בוקר טוב</span>
+            <span class="icons"><i></i><i></i><i></i></span>
+            <span class="card"><b>קניות</b><i></i></span>
             <span class="bar"><i></i></span>
           </span>
           <span class="name">${p.label}</span>
