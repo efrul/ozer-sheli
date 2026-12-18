@@ -1,7 +1,9 @@
 package io.github.efrul.ozersheli.builtins
 
 import io.github.efrul.ozersheli.skills.EngineVersion
+import io.github.efrul.ozersheli.skills.SemVer
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
@@ -29,7 +31,7 @@ class BuiltinCatalogTest {
     @Test
     fun `the catalog and builtins md agree on when each builtin came`() {
         val documented = documentedVersions()
-        for (spec in PureBuiltins.catalog.values) {
+        for (spec in BuiltinCatalog.PURE + BuiltinCatalog.PLATFORM) {
             assertEquals(documented[spec.id], spec.since, "${spec.id}: since in BuiltinCatalog vs builtins.md")
         }
         for (id in listOf("ringer.set", "dnd.set", "brightness.set")) {
@@ -42,6 +44,27 @@ class BuiltinCatalogTest {
         val engine = EngineVersion.semVer.release
         for (spec in PureBuiltins.catalog.values) {
             assertTrue(spec.sinceVersion <= engine, "${spec.id} has since ${spec.since}, but VERSION is $engine")
+        }
+    }
+
+    @Test
+    fun `the automation builtins stay out of the catalog until their version`() {
+        val automation = setOf(
+            "trigger.time.at",
+            "trigger.zmanim",
+            "condition.time.between",
+            "condition.weekday",
+            "condition.is_shabbat",
+        )
+        val specs = BuiltinCatalog.PURE.filter { it.id in automation }
+        assertEquals(automation, specs.map { it.id }.toSet())
+        for (spec in specs) {
+            assertEquals("0.4", spec.since, spec.id)
+            assertFalse(BuiltinCatalog.isReleased(spec, SemVer(0, 3, 0)), spec.id)
+            assertTrue(BuiltinCatalog.isReleased(spec, SemVer(0, 4, 0)), spec.id)
+            // In the catalog, and so callable from packs, once VERSION is 0.4.0; the code is there before.
+            assertEquals(BuiltinCatalog.isReleased(spec), spec.id in PureBuiltins.catalog, spec.id)
+            assertEquals(spec.id in PureBuiltins.catalog, PureBuiltins.all().any { it.id == spec.id }, spec.id)
         }
     }
 }

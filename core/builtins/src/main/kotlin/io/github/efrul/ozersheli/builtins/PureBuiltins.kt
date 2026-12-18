@@ -5,10 +5,12 @@ import io.github.efrul.ozersheli.engine.EngineOptions
 import io.github.efrul.ozersheli.engine.TemplateFilters
 import io.github.efrul.ozersheli.engine.ValueFields
 import io.github.efrul.ozersheli.skills.BuiltinSpec
+import io.github.efrul.ozersheli.skills.EngineVersion
 import io.github.efrul.ozersheli.skills.LocalizedText
 import io.github.efrul.ozersheli.skills.ParamSpec
 import io.github.efrul.ozersheli.skills.ParamType
 import io.github.efrul.ozersheli.skills.ReturnSpec
+import io.github.efrul.ozersheli.skills.SemVer
 import io.github.efrul.ozersheli.skills.ToolKind
 import io.github.efrul.ozersheli.skills.ValueType
 import java.time.ZoneId
@@ -28,11 +30,18 @@ object PureBuiltins {
     val hebrewDates: HebrewDates = HebrewDates()
 
     /**
-     * The pure builtins. [numbers] reads Hebrew number words (core:nlu's `HebrewNumbers::parse`); [HebrewNumberWords]
-     * is the fallback. [place] is where zmanim are calculated when a request names no city, and where `hebcal.today`
-     * starts the Hebrew day at sunset.
+     * The pure builtins of this engine version ([catalog]). [numbers] reads Hebrew number words (core:nlu's
+     * `HebrewNumbers::parse`); [HebrewNumberWords] is the fallback. [place] is where zmanim are calculated when a
+     * request names no city, where `hebcal.today` starts the Hebrew day at sunset, and where zmanim triggers and the
+     * Shabbat condition are worked out.
      */
     fun all(
+        numbers: (String) -> Double? = { null },
+        place: suspend () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM },
+    ): List<Builtin> = implemented(numbers, place).filter { it.id in catalog }
+
+    /** Every pure builtin there is code for, also those of a later version than this engine's. */
+    internal fun implemented(
         numbers: (String) -> Double? = { null },
         place: suspend () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM },
     ): List<Builtin> = listOf(
@@ -49,6 +58,11 @@ object PureBuiltins {
         ZmanimGet(place),
         HebcalOmer(place),
         Gematria(),
+        TriggerTimeAt(),
+        TriggerZmanim(place),
+        ConditionTimeBetween(),
+        ConditionWeekday(),
+        ConditionIsShabbat(place),
     )
 
     /** The standard template filters plus `hebdate`. */
@@ -61,18 +75,29 @@ object PureBuiltins {
     fun engineOptions(base: EngineOptions = EngineOptions()): EngineOptions =
         base.copy(filters = filters(base.filters), fields = ValueFields(hebrewDates, base.fields.zone))
 
-    /** Specs of the pure builtins. */
-    val specs: List<BuiltinSpec> = BuiltinCatalog.PURE
-
     /**
      * Every builtin of this engine version, pure and platform, by id: what `run.builtin` and `steps[].call` may name,
-     * with params, returns and the permissions a pack must declare. Planned builtins are not in it.
+     * with params, returns and the permissions a pack must declare. Planned builtins are not in it, and neither is one
+     * whose `since` is a later version than [EngineVersion] ([BuiltinCatalog.isReleased]).
      */
-    val catalog: Map<String, BuiltinSpec> = (BuiltinCatalog.PURE + BuiltinCatalog.PLATFORM).associateBy { it.id }
+    val catalog: Map<String, BuiltinSpec> =
+        (BuiltinCatalog.PURE + BuiltinCatalog.PLATFORM).filter { BuiltinCatalog.isReleased(it) }.associateBy { it.id }
+
+    /** Specs of the pure builtins of this engine version. */
+    val specs: List<BuiltinSpec> = BuiltinCatalog.PURE.filter { it.id in catalog }
 }
 
 /** Builtin specs (docs/skills-system/builtins.md). */
 object BuiltinCatalog {
+    /**
+     * True when [spec] has come by [engine]: its `since` is that version or an earlier one. A builtin of a later
+     * version (the automation triggers of 0.4 while VERSION is 0.3.0) has its code and its spec, but stays out of
+     * [PureBuiltins.catalog] until the version it comes in is the one in development. Until then no pack can call
+     * it, so no app is offered a pack that needs something it does not run yet.
+     */
+    fun isReleased(spec: BuiltinSpec, engine: SemVer = EngineVersion.semVer.release): Boolean =
+        spec.sinceVersion <= engine
+
     private fun p(type: ParamType, required: Boolean = false) = ParamSpec(type, required = required)
 
     private fun r(vararg names: Pair<String, ValueType>): Map<String, ReturnSpec> =
@@ -270,7 +295,88 @@ object BuiltinCatalog {
             since = "0.3",
             description = "Standard gematria: final letters count as their plain forms.",
         ),
-    )
+    ) + AUTOMATION
+
+    /** Time triggers and the pure conditions of automations (docs/platform/automation.md §3–4), from 0.4. */
+    private val AUTOMATION: List<BuiltinSpec>
+        get() = listOf(
+            spec(
+                "trigger.time.at",
+                "בשעה קבועה",
+                mapOf("time" to p(ParamType.TIME, true), "days" to p(ParamType.WEEKDAYS), "date" to p(ParamType.DATE)),
+                TRIGGER_RETURNS,
+                ToolKind.TRIGGER,
+                pure = true,
+                since = AUTOMATIONS,
+                description = "Every day at time, on the weekdays of days (Sunday = 1), or once on date. " +
+                    "Answers when it fires next.",
+            ),
+            spec(
+                "trigger.zmanim",
+                "בזמן מזמני היום",
+                mapOf(
+                    "event" to p(ParamType.TEXT, true),
+                    "offset" to p(ParamType.DURATION),
+                    "days" to p(ParamType.WEEKDAYS),
+                    "city" to p(ParamType.TEXT),
+                    "opinion" to p(ParamType.TEXT),
+                ),
+                TRIGGER_RETURNS + r(
+                    "time" to ValueType.TIME,
+                    "date" to ValueType.DATE,
+                    "name" to ValueType.TEXT,
+                    "event" to ValueType.TEXT,
+                    "city" to ValueType.TEXT,
+                ),
+                ToolKind.TRIGGER,
+                pure = true,
+                since = AUTOMATIONS,
+                description = "event: a zmanim.get id. offset in seconds or ISO-8601, negative is before. " +
+                    "Candle lighting on the eve of each Shabbat and holiday, havdalah at its end.",
+            ),
+            spec(
+                "condition.time.between",
+                "בין השעות",
+                mapOf("from" to p(ParamType.TIME, true), "to" to p(ParamType.TIME, true)),
+                CONDITION_RETURNS,
+                ToolKind.CONDITION,
+                pure = true,
+                since = AUTOMATIONS,
+                description = "From from until to; a range that crosses midnight holds at night.",
+            ),
+            spec(
+                "condition.weekday",
+                "ביום בשבוע",
+                mapOf("days" to p(ParamType.WEEKDAYS, true)),
+                CONDITION_RETURNS,
+                ToolKind.CONDITION,
+                pure = true,
+                since = AUTOMATIONS,
+            ),
+            spec(
+                "condition.is_shabbat",
+                "בשבת או בחג",
+                mapOf("city" to p(ParamType.TEXT)),
+                CONDITION_RETURNS + r("until" to ValueType.DATETIME, "name" to ValueType.TEXT),
+                ToolKind.CONDITION,
+                pure = true,
+                since = AUTOMATIONS,
+                description = "From candle lighting on the eve of a Shabbat or holiday until havdalah.",
+            ),
+        )
+
+    /** The version automations come in. */
+    private const val AUTOMATIONS = "0.4"
+
+    private val TRIGGER_RETURNS
+        get() = r(
+            "at" to ValueType.TEXT,
+            "next" to ValueType.DATETIME,
+            TEXT to ValueType.TEXT,
+            "nextText" to ValueType.TEXT,
+        )
+
+    private val CONDITION_RETURNS get() = r("value" to ValueType.BOOLEAN, TEXT to ValueType.TEXT)
 
     private const val ZMANIM_DESCRIPTION =
         "which: a Zman id (candle_lighting, havdalah, sunrise, sunset, tzeit, chatzot; since 0.3 also alot, " +

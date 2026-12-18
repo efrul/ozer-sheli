@@ -1,6 +1,6 @@
 # שחרור גרסאות
 
-> עודכן: 2026-12-17 · קשור: [ADR-0007](../adr/0007-distribution-via-github-releases.md) · [ADR-0012](../adr/0012-versioning.md) · [עדכונים](../platform/updates.md)
+> עודכן: 2026-12-18 · קשור: [ADR-0007](../adr/0007-distribution-via-github-releases.md) · [ADR-0012](../adr/0012-versioning.md) · [עדכונים](../platform/updates.md)
 
 ## 1. מספרי גרסה
 
@@ -11,6 +11,8 @@
 - **מתי `VERSION` עולה:** עם השינוי הראשון של הגרסה הבאה ב-`main`, באותו PR או לפניו. builtin חדש נכנס עם `since` של
   הגרסה שבפיתוח, וחבילה שמשתמשת בו מצהירה עליה ב-`engine` ([builtins.md](../skills-system/builtins.md#גרסאות)). כך
   `ozer validate` לא מקבל חבילה שדורשת גרסה שעוד לא קיימת, ובודק העדכונים לא מציע אותה לגרסה ישנה מדי.
+- **קוד של הגרסה הבאה, לפני ש-`VERSION` עולה:** נכנס מוסתר. builtin נכנס עם ה-`since` של הגרסה שלו, ונשאר מחוץ
+  לקטלוג עד ש-`VERSION` מגיע אליה ([ADR-0014](../adr/0014-next-version-code-lands-hidden.md)).
 
 **versionCode** (מספר שלם שחייב לעלות בכל עדכון):
 
