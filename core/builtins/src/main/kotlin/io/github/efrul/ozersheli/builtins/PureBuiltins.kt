@@ -304,6 +304,16 @@ object BuiltinCatalog {
             ToolKind.QUERY,
         ),
         spec("notes.open", "פתיחת פתק", null),
+        spec(
+            "screen.read",
+            "הקראת המסך",
+            emptyMap(),
+            r("text" to ValueType.TEXT, "numbers" to ValueType.LIST),
+            ToolKind.QUERY,
+            description = "The text of the screen the assistant was opened over, from onHandleAssist when \"use text " +
+                "from screen\" is on, and the phone numbers in it. Kept in memory for the open window only.",
+            since = "0.3",
+        ),
         spec("notes.delete", "מחיקת פתק", null, undoable = true),
         spec(
             "reminders.create",

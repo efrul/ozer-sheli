@@ -51,6 +51,7 @@
 | `notes.create` | `text` (או `title` + `body`), `color`, `pinned` | `id`, `title`, `text` | undo מוחק |
 | `notes.append` | `text`, ו-`id` או `note` (כותרת או מילים מתוכו); בלעדיהם הפתק האחרון | `id`, `title`, `text` | undo מחזיר את הטקסט הקודם |
 | `notes.search` | `query` (בלי: כל הפתקים, האחרון קודם) | `count`, `items`, `summary` | |
+| `screen.read` | – | `text`, `numbers` | המסך שמעליו נפתח העוזר, מ-`onHandleAssist`; רק בזיכרון, עד שהחלון נסגר |
 | `reminders.create` | `text`, `when` (ISO-8601, ‏`HH:mm` או מילישניות), `repeat` (`none`, `daily`, `weekdays`, `weekly`, `monthly`) | `id`, `text`, `epochMillis`, `time`, `date` | נכשל לזמן שעבר. undo מוחק גם את ההתראה |
 | `reminders.list` | `range` (`today`, `tomorrow`, `week`, `all`) | `count`, `items`, `summary` | |
 | `reminders.complete` | `id` או `text` | `id`, `text` | תזכורת חוזרת עוברת למועד הבא |

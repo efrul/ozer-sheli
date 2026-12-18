@@ -61,6 +61,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         NotificationsRead(graph.notifications) { java.time.ZoneId.systemDefault() },
         NotificationsReply(graph.notifications),
         MediaSession(graph.notifications),
+        ScreenRead(graph.screen),
         DeviceToggle(
             root = graph.root,
             secure = graph.secureSettings,

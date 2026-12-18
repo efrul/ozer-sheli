@@ -61,6 +61,11 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 `reminders.list` מקבל `range`: `today`, `tomorrow`, `week` (ברירת המחדל: היום ושבעת הימים הבאים) או `all`. הוא מחזיר
 `count`, `items` ו-`summary` ("יש 2 תזכורות: היום 09:00 לקנות חלב, …"). בלי תזכורות, אין `summary`.
 
+`screen.read` (ניסיוני) מחזיר את הטקסט של המסך שמעליו נפתח העוזר: `text` (השורות לפי הסדר, כל שורה פעם אחת, עד 2,000
+תווים) ו-`numbers` (מספרי הטלפון הישראליים שבו, כספרות). אנדרואיד נותן את המסך ב-`onHandleAssist` רק לעוזר ברירת המחדל,
+ורק כשההגדרה "שימוש בטקסט מהמסך" מופעלת. הטקסט נשמר בזיכרון בלבד, עד שחלון העוזר נסגר. בלי מסך הוא נכשל
+(`no screen content`).
+
 `places.saved` מקבל `place` (`home` או `work`) ומחזיר את הכתובת שנשמרה בהגדרות, בקטע "מקומות": `address` (כמו שנכתבה),
 `label` ("הבית"), `to` ("הביתה") ו-`geo` (`geo:0,0?q=…`). בלי כתובת שמורה הוא נכשל (`places.saved: none`). כך "נווט הביתה"
 עובד גם בלי Waze (`navigate.saved` ב-`core.navigation`).
@@ -76,6 +81,7 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | `history.last`, `assistant.undo`, `assistant.help` | 0.1 |
 | `assistant.repeat` | 0.3 |
 | `places.saved` | 0.3 |
+| `screen.read` | 0.3 |
 | `automations.create`, `automations.enable`, `automations.list` | 0.4 |
 
 ## מכשיר (פלטפורמה)
