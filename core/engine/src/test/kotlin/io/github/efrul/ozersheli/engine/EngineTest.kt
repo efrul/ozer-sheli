@@ -4,6 +4,7 @@ import io.github.efrul.ozersheli.engine.EngineFixtures.NOW
 import io.github.efrul.ozersheli.engine.EngineFixtures.interpretation
 import io.github.efrul.ozersheli.nlu.CompoundInterpretation
 import io.github.efrul.ozersheli.nlu.CompoundKind
+import io.github.efrul.ozersheli.nlu.IntentKind
 import io.github.efrul.ozersheli.nlu.Interpretation
 import io.github.efrul.ozersheli.nlu.Recognizer
 import io.github.efrul.ozersheli.nlu.SlotType
@@ -415,6 +416,18 @@ class EngineTest {
         val noSink = engine()
         val token = (noSink.handle(request("כשאגיע הביתה תדליק את הפנס")) as Response.NeedsConfirmation).token
         assertEquals("עוד אי אפשר לשמור אוטומציות בגרסה הזו.", (noSink.confirm(token) as Response.Failed).say)
+    }
+
+    @Test
+    fun `a trigger alone is not a request`() = runTest {
+        val arrive = interpretation("trigger.location.arrive", "place" to SlotValue.Entity(SlotType.PLACE, "הבית"))
+        val recognizer = TableRecognizer(
+            single = mapOf("כשאגיע הביתה" to listOf(arrive)),
+            kinds = mapOf("trigger.location.arrive" to IntentKind.TRIGGER),
+        )
+        val response = engine(recognizer = recognizer).handle(request("כשאגיע הביתה"))
+        assertInstanceOf(Response.NotUnderstood::class.java, response)
+        assertTrue(recognizer.contexts.all { it.kinds == setOf(IntentKind.ACTION, IntentKind.QUERY) })
     }
 
     @Test

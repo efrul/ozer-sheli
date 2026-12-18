@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.engine
 
 import io.github.efrul.ozersheli.nlu.CompoundInterpretation
 import io.github.efrul.ozersheli.nlu.CompoundKind
+import io.github.efrul.ozersheli.nlu.IntentKind
 import io.github.efrul.ozersheli.nlu.Interpretation
 import io.github.efrul.ozersheli.nlu.ListEntry
 import io.github.efrul.ozersheli.nlu.NluConfig
@@ -255,8 +256,12 @@ class DefaultAssistantEngine(
         return clarify(best.results, best.text, now)
     }
 
+    /**
+     * Single-tool readings of [text]: actions and queries. A trigger or a condition is only ever part of a compound
+     * request ("כל יום בשבע תעביר לשקט"); "כל יום בשבע" on its own is not something to run.
+     */
     private fun recognize(text: String, context: RecognitionContext): List<Interpretation> = try {
-        recognizer.recognize(text, context).sortedByDescending { it.score }
+        recognizer.recognize(text, context.copy(kinds = SINGLE_KINDS)).sortedByDescending { it.score }
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
@@ -648,6 +653,9 @@ class DefaultAssistantEngine(
 
         /** Weight of each speech hypothesis by rank (docs/platform/speech.md §5). */
         val RANK_WEIGHTS = listOf(1.0, 0.8, 0.6, 0.4, 0.2)
+
+        /** What a request on its own can be. */
+        val SINGLE_KINDS = setOf(IntentKind.ACTION, IntentKind.QUERY)
     }
 }
 

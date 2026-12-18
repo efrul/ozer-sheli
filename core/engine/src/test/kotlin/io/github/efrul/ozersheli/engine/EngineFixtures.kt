@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.engine
 
 import io.github.efrul.ozersheli.nlu.CompoundInterpretation
+import io.github.efrul.ozersheli.nlu.IntentKind
 import io.github.efrul.ozersheli.nlu.Interpretation
 import io.github.efrul.ozersheli.nlu.RecognitionContext
 import io.github.efrul.ozersheli.nlu.Recognizer
@@ -291,16 +292,21 @@ class Apps(private val installed: Set<String>) : CapabilityChecker {
     override val sdkInt: Int = 36
 }
 
-/** A recognizer that answers from tables: exact text → interpretations, and compound readings. */
+/**
+ * A recognizer that answers from tables: exact text → interpretations, and compound readings. Like the real one, it
+ * leaves out interpretations whose kind ([kinds], `action` when absent) the context does not ask for.
+ */
 class TableRecognizer(
     private val single: Map<String, List<Interpretation>> = emptyMap(),
     private val compound: Map<String, CompoundInterpretation> = emptyMap(),
+    private val kinds: Map<String, IntentKind> = emptyMap(),
 ) : Recognizer {
     val contexts = mutableListOf<RecognitionContext>()
 
     override fun recognize(text: String, context: RecognitionContext): List<Interpretation> {
         contexts += context
-        return single[text].orEmpty()
+        val wanted = context.kinds ?: return single[text].orEmpty()
+        return single[text].orEmpty().filter { (kinds[it.toolId] ?: IntentKind.ACTION) in wanted }
     }
 
     override fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation? = compound[text]
