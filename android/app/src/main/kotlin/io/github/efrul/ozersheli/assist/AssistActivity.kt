@@ -16,9 +16,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -42,7 +40,6 @@ class AssistActivity : ComponentActivity() {
     private val viewModel: AssistantViewModel by viewModels()
     private val controller get() = viewModel.controller
     private var lastHandled = 0L
-    private var showCreate by mutableStateOf(false)
 
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) controller.startListening() else controller.showSpeechError(SpeechError.PERMISSION)
@@ -66,14 +63,13 @@ class AssistActivity : ComponentActivity() {
                 val state by controller.state.collectAsStateWithLifecycle()
                 val level by controller.level.collectAsStateWithLifecycle()
                 val ranked by remember { graph.suggestions.observe() }.collectAsStateWithLifecycle(emptyList())
-                val create = remember { createSuggestions(this@AssistActivity) }
-                val suggestions = if (showCreate) create else ranked.toChips()
+                val create = remember { createMenuItems(this@AssistActivity) }
                 AssistantOverlay(
                     state = state,
                     level = { level },
-                    suggestions = suggestions,
+                    suggestions = ranked.toChips(),
                     onEvent = ::onEvent,
-                    plusOpen = showCreate,
+                    createItems = create,
                 )
                 LaunchedEffect(state.result) {
                     val result = state.result
@@ -102,16 +98,12 @@ class AssistActivity : ComponentActivity() {
         val now = SystemClock.elapsedRealtime()
         if (now - lastHandled < DEBOUNCE_MS) return
         lastHandled = now
-        showCreate = false
         when (modeOf(intent)) {
             WidgetIntents.MODE_LISTEN -> listen()
 
             WidgetIntents.MODE_TYPE -> controller.startTyping(intent?.getStringExtra(EXTRA_PREFILL).orEmpty())
 
-            WidgetIntents.MODE_CREATE -> {
-                controller.reset()
-                showCreate = true
-            }
+            WidgetIntents.MODE_CREATE -> controller.openCreate()
 
             // An id that is no longer suggested leaves the window open with today's suggestions.
             WidgetIntents.MODE_RUN -> {
@@ -152,7 +144,7 @@ class AssistActivity : ComponentActivity() {
 
             AssistantEvent.FieldClick -> controller.startTyping()
 
-            AssistantEvent.Plus -> showCreate = !showCreate
+            AssistantEvent.Plus -> controller.onPlus()
 
             AssistantEvent.Mic -> if (controller.state.value.phase == AssistantPhase.LISTENING || hasMic()) {
                 controller.onMic()
@@ -160,8 +152,10 @@ class AssistActivity : ComponentActivity() {
                 listen()
             }
 
-            is AssistantEvent.Chip -> {
-                showCreate = false
+            is AssistantEvent.Chip -> if (event.chip.key == ChipKeys.NEW_LIST) {
+                startActivity(newListIntent(this))
+                finish()
+            } else {
                 controller.onChip(event.chip)
             }
 
@@ -170,6 +164,11 @@ class AssistActivity : ComponentActivity() {
             is AssistantEvent.Action -> if (!controller.onAction(event.action)) hostAction(event.action)
 
             AssistantEvent.Dismiss -> finish()
+
+            AssistantEvent.OpenApp -> {
+                startActivity(openIntentFor(this, controller.state.value.result?.toolId))
+                finish()
+            }
         }
     }
 

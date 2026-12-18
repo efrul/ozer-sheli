@@ -3,7 +3,11 @@
 package io.github.efrul.ozersheli.ui.home
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -117,15 +122,14 @@ fun HomeScreen(
     state: HomeUiState,
     assistant: AssistantUiState,
     level: () -> Float,
-    suggestions: List<ChipItem>,
     actions: HomeActions,
     onAssistantEvent: (AssistantEvent) -> Unit,
     modifier: Modifier = Modifier,
-    plusOpen: Boolean = false,
+    createItems: List<ChipItem> = emptyList(),
 ) {
     // A Surface rather than a background, so icons and text without their own color get onSurface in dark themes too.
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-        HomeContent(state, assistant, level, suggestions, actions, onAssistantEvent, plusOpen)
+        HomeContent(state, assistant, level, createItems, actions, onAssistantEvent)
     }
 }
 
@@ -134,10 +138,9 @@ private fun HomeContent(
     state: HomeUiState,
     assistant: AssistantUiState,
     level: () -> Float,
-    suggestions: List<ChipItem>,
+    createItems: List<ChipItem>,
     actions: HomeActions,
     onAssistantEvent: (AssistantEvent) -> Unit,
-    plusOpen: Boolean,
 ) {
     val density = LocalDensity.current
     var dockHeight by remember { mutableIntStateOf(0) }
@@ -211,6 +214,22 @@ private fun HomeContent(
                 }
             }
         }
+        // The "+" menu dims the dashboard, as in the sketch; a tap on the dim closes it.
+        AnimatedVisibility(
+            visible = assistant.createOpen,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.matchParentSize(),
+        ) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))
+                    .clickable(interactionSource = null, indication = null) {
+                        onAssistantEvent(AssistantEvent.Plus)
+                    },
+            )
+        }
         val surface = MaterialTheme.colorScheme.surface
         Box(
             modifier = Modifier
@@ -218,12 +237,17 @@ private fun HomeContent(
                 .fillMaxWidth()
                 .onSizeChanged { dockHeight = it.height }
                 .background(
-                    // Opaque enough behind the chips that the list below does not show through them.
-                    Brush.verticalGradient(
-                        0f to Color.Transparent,
-                        0.16f to surface.copy(alpha = 0.92f),
-                        0.4f to surface,
-                    ),
+                    // Opaque enough behind the bar that the list below does not show through it; under the "+" menu,
+                    // the dim covers it all.
+                    if (assistant.createOpen) {
+                        SolidColor(Color.Transparent)
+                    } else {
+                        Brush.verticalGradient(
+                            0f to Color.Transparent,
+                            0.16f to surface.copy(alpha = 0.92f),
+                            0.4f to surface,
+                        )
+                    },
                 )
                 .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)),
             contentAlignment = Alignment.BottomCenter,
@@ -231,9 +255,9 @@ private fun HomeContent(
             AssistantPanel(
                 state = assistant,
                 level = level,
-                suggestions = suggestions,
+                suggestions = emptyList(),
                 onEvent = onAssistantEvent,
-                plusOpen = plusOpen,
+                createItems = createItems,
                 modifier = Modifier
                     .padding(start = 16.dp, end = 16.dp, top = 28.dp, bottom = 12.dp)
                     .widthIn(max = 640.dp)

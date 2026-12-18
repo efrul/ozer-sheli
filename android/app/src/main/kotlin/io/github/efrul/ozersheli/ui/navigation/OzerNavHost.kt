@@ -35,9 +35,10 @@ import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.assist.AssistantController
 import io.github.efrul.ozersheli.assist.AssistantEvent
 import io.github.efrul.ozersheli.assist.AssistantPhase
+import io.github.efrul.ozersheli.assist.ChipKeys
 import io.github.efrul.ozersheli.assist.ResultAction
 import io.github.efrul.ozersheli.assist.autoCloseMillis
-import io.github.efrul.ozersheli.assist.createSuggestions
+import io.github.efrul.ozersheli.assist.createMenuItems
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.data.prefs.HomeLayout
@@ -221,11 +222,9 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
     val state by vm.state.collectAsStateWithLifecycle()
     val assistantState by assistant.state.collectAsStateWithLifecycle()
     val level by assistant.level.collectAsStateWithLifecycle()
-    var showCreate by rememberSaveable { mutableStateOf(false) }
-    val create = remember { createSuggestions(context) }
     // The suggested actions are the tiles above (docs/design/screens.md §1), so the dock shows no chips of its own;
-    // "+" opens the ways to create something.
-    val suggestions = if (showCreate) create else emptyList()
+    // "+" opens the menu of things to create.
+    val create = remember { createMenuItems(context) }
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) assistant.startListening() else assistant.showSpeechError(SpeechError.PERMISSION)
     }
@@ -243,8 +242,7 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
             assistant.reset()
         }
     }
-    BackHandler(enabled = assistantState.phase != AssistantPhase.IDLE || showCreate) {
-        showCreate = false
+    BackHandler(enabled = assistantState.phase != AssistantPhase.IDLE || assistantState.createOpen) {
         assistant.reset()
     }
 
@@ -261,8 +259,7 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
         state = state,
         assistant = assistantState,
         level = { level },
-        suggestions = suggestions,
-        plusOpen = showCreate,
+        createItems = create,
         actions = HomeActions(
             onSettings = { nav.navigate(SettingsRoute) },
             onCustomize = { nav.navigate(CustomizeRoute) },
@@ -310,7 +307,7 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
 
                 AssistantEvent.FieldClick -> assistant.startTyping()
 
-                AssistantEvent.Plus -> showCreate = !showCreate
+                AssistantEvent.Plus -> assistant.onPlus()
 
                 AssistantEvent.Mic -> if (assistantState.phase == AssistantPhase.LISTENING || hasMic()) {
                     assistant.onMic()
@@ -318,8 +315,10 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
                     micPermission.launch(Manifest.permission.RECORD_AUDIO)
                 }
 
-                is AssistantEvent.Chip -> {
-                    showCreate = false
+                is AssistantEvent.Chip -> if (event.chip.key == ChipKeys.NEW_LIST) {
+                    assistant.reset()
+                    nav.navigate(ListsRoute(create = true))
+                } else {
                     assistant.onChip(event.chip)
                 }
 
@@ -340,10 +339,10 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
                     }
                 }
 
-                AssistantEvent.Dismiss -> {
-                    showCreate = false
-                    assistant.reset()
-                }
+                AssistantEvent.Dismiss -> assistant.reset()
+
+                // The dashboard is the app: nothing to open.
+                AssistantEvent.OpenApp -> Unit
             }
         },
     )

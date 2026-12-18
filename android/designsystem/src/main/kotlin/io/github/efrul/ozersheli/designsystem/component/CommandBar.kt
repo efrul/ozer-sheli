@@ -1,6 +1,8 @@
 package io.github.efrul.ozersheli.designsystem.component
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
@@ -55,7 +58,8 @@ enum class CommandBarState { IDLE, LISTENING, TYPING, THINKING }
  * The floating command pill: [+] "מה לעשות?" [mic] (docs/design/screens.md §1, §3). 56dp high, elevation level 3,
  * reused by the home dashboard, the assistant overlay and (as a picture) the widget.
  *
- * - IDLE: placeholder; tapping it calls [onFieldClick]. [plusOpen] turns "+" into "×" while what it opened is shown.
+ * - IDLE: placeholder; tapping it calls [onFieldClick]. [plusOpen] fills "+" and turns it into "×" while the menu it
+ *   opened ([CreateMenu]) is shown.
  *   [plusLabel] names "+" for TalkBack where it does something else, such as adding a list item.
  * - TYPING: a text field of up to 4 lines; the mic turns into "send" once there is text.
  * - LISTENING: the live transcript ([text]), ending in a cursor, and bars that follow [level]; the mic turns into
@@ -117,13 +121,32 @@ fun CommandBar(
                     )
                 }
             } else {
-                IconButton(onClick = onPlusClick) {
+                // Open, it is filled with primary and its "+" turns into "×", as in the sketch's FAB menu.
+                val turn by animateFloatAsState(
+                    targetValue = if (plusOpen) 45f else 0f,
+                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                    label = "plus",
+                )
+                val container by animateColorAsState(
+                    if (plusOpen) colors.primary else Color.Transparent,
+                    MaterialTheme.motionScheme.fastEffectsSpec(),
+                    label = "plus container",
+                )
+                val content by animateColorAsState(
+                    if (plusOpen) colors.onPrimary else colors.onSurface,
+                    MaterialTheme.motionScheme.fastEffectsSpec(),
+                    label = "plus content",
+                )
+                IconButton(
+                    onClick = onPlusClick,
+                    colors = IconButtonDefaults.iconButtonColors(containerColor = container, contentColor = content),
+                ) {
                     Icon(
-                        painter = painterResource(if (plusOpen) OzerIcons.Close else OzerIcons.Add),
+                        painter = painterResource(OzerIcons.Add),
                         contentDescription = plusLabel ?: stringResource(
                             if (plusOpen) R.string.ds_command_plus_close else R.string.ds_command_plus,
                         ),
-                        tint = colors.onSurface,
+                        modifier = Modifier.rotate(turn),
                     )
                 }
             }

@@ -5,7 +5,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.assist.AssistantUiState
-import io.github.efrul.ozersheli.assist.createSuggestions
+import io.github.efrul.ozersheli.assist.createMenuItems
 import io.github.efrul.ozersheli.data.prefs.HomeZmanChip
 import io.github.efrul.ozersheli.designsystem.theme.StylePreset
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
@@ -64,15 +64,14 @@ class HomeScreenshotTest {
         fontScale: Float = 1f,
         plusOpen: Boolean = false,
     ) = compose.capture(name, preset = preset, dark = dark, fontScale = fontScale) {
-        // As in the app: no chips over the bar, since the suggested actions are the tiles; "+" opens the create chips.
+        // As in the app: no chips over the bar, since the suggested actions are the tiles; "+" opens the create menu.
         HomeScreen(
             state = state,
-            assistant = AssistantUiState(),
+            assistant = AssistantUiState(createOpen = plusOpen),
             level = { 0f },
-            suggestions = if (plusOpen) createSuggestions(LocalContext.current) else emptyList(),
             actions = HomeActions(),
             onAssistantEvent = {},
-            plusOpen = plusOpen,
+            createItems = createMenuItems(LocalContext.current),
         )
     }
 
@@ -94,7 +93,7 @@ class HomeScreenshotTest {
     @Test
     fun highContrastDark() = home("home_high_contrast_dark", StylePresets.HighContrast, dark = true)
 
-    /** "+" open: the create chips over the bar, and "×" in its place. */
+    /** "+" open: the create menu over the dimmed dashboard (the sketch's FAB menu), and "+" filled and turned to "×". */
     @Test
     fun plusOpen() = home("home_plus_open", StylePresets.Expressive, dark = false, plusOpen = true)
 

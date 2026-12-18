@@ -48,6 +48,7 @@ import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
 import io.github.efrul.ozersheli.designsystem.component.CommandBar
 import io.github.efrul.ozersheli.designsystem.component.CommandBarState
+import io.github.efrul.ozersheli.designsystem.component.CreateMenu
 import io.github.efrul.ozersheli.designsystem.component.DragHandle
 import io.github.efrul.ozersheli.designsystem.component.DragToDismiss
 import io.github.efrul.ozersheli.designsystem.component.ListeningGlow
@@ -79,6 +80,9 @@ sealed interface AssistantEvent {
     data class Action(val action: ResultAction) : AssistantEvent
 
     data object Dismiss : AssistantEvent
+
+    /** A drag up on the assistant window, or a tap on its handle: the app opens (docs/design/screens.md §3). */
+    data object OpenApp : AssistantEvent
 }
 
 fun AssistantPhase.toBarState(): CommandBarState = when (this) {
@@ -90,7 +94,9 @@ fun AssistantPhase.toBarState(): CommandBarState = when (this) {
 
 /**
  * The request panel: result card, chips and the command bar, stacked from the bottom (docs/design/screens.md §2–3).
- * Used by the assistant window, the assistant activity and the dashboard dock.
+ * Used by the assistant window, the assistant activity and the dashboard dock. While "+" is open ([AssistantUiState]
+ * `createOpen`), [createItems] stand above the bar as a menu instead of the chips. With [onExpand], a drag up on the
+ * result sheet opens the app (the assistant window).
  */
 @Composable
 fun AssistantPanel(
@@ -99,7 +105,8 @@ fun AssistantPanel(
     suggestions: List<ChipItem>,
     onEvent: (AssistantEvent) -> Unit,
     modifier: Modifier = Modifier,
-    plusOpen: Boolean = false,
+    createItems: List<ChipItem> = emptyList(),
+    onExpand: (() -> Unit)? = null,
 ) {
     val result = state.result
     val showResult = result != null && (state.phase == AssistantPhase.RESULT || result.awaitingAnswer)
@@ -116,11 +123,19 @@ fun AssistantPanel(
                     heard = state.heard,
                     heardByVoice = state.heardByVoice,
                     onDismiss = { onEvent(AssistantEvent.Dismiss) },
+                    onExpand = onExpand,
                 )
             }
         }
+        CreateMenu(
+            visible = state.createOpen && createItems.isNotEmpty(),
+            items = createItems,
+            title = stringResource(R.string.create_menu),
+            onClick = { onEvent(AssistantEvent.Chip(it)) },
+        )
         // A result's chips (answers to a question, follow-ups) are in its sheet; without one, the suggestions.
-        val chips = if (!showResult && state.phase == AssistantPhase.IDLE) suggestions else emptyList()
+        val idle = !showResult && state.phase == AssistantPhase.IDLE && !state.createOpen
+        val chips = if (idle) suggestions else emptyList()
         if (chips.isNotEmpty()) {
             SuggestionChipsRow(
                 items = chips,
@@ -146,7 +161,7 @@ fun AssistantPanel(
             onPlusClick = { onEvent(AssistantEvent.Plus) },
             onMicClick = { onEvent(AssistantEvent.Mic) },
             level = level,
-            plusOpen = plusOpen,
+            plusOpen = state.createOpen,
         )
     }
 }
@@ -163,6 +178,7 @@ fun AssistantResultCard(
     heard: String? = null,
     heardByVoice: Boolean = false,
     onDismiss: (() -> Unit)? = null,
+    onExpand: (() -> Unit)? = null,
 ) {
     val title = result.title ?: result.titleRes?.let { addressedString(it) }.orEmpty()
     val edit = { onEvent(AssistantEvent.Action(ResultAction.EDIT)) }
@@ -205,6 +221,7 @@ fun AssistantResultCard(
             { OptionList(result.options, onPick = { onEvent(AssistantEvent.Option(it)) }) }
         },
         onDismiss = onDismiss,
+        onExpand = onExpand,
         footer = if (result.chips.isEmpty()) {
             null
         } else {
@@ -255,8 +272,10 @@ private fun OptionList(options: List<Suggestion>, onPick: (Suggestion) -> Unit) 
 
 /**
  * The full-window assistant (docs/design/screens.md §3): the panel at the bottom (max width 640dp), the listening
- * glow, and an optional scrim that closes the window when tapped. [onPanelBounds] reports the panel's bounds, so the
- * assistant window can let touches outside it through to the app below.
+ * glow, and an optional scrim that closes the window when tapped, or first the "+" menu when it is open.
+ * [onPanelBounds] reports the panel's bounds, so the assistant window can let touches outside it through to the app
+ * below. A handle stands above the panel whenever no result sheet (which has its own) is shown: a drag down closes the
+ * window, and a drag up, or a tap on the handle, opens the app ([AssistantEvent.OpenApp]).
  */
 @Composable
 fun AssistantOverlay(
@@ -267,16 +286,19 @@ fun AssistantOverlay(
     modifier: Modifier = Modifier,
     scrim: Boolean = true,
     onPanelBounds: (Rect) -> Unit = {},
-    plusOpen: Boolean = false,
+    createItems: List<ChipItem> = emptyList(),
 ) {
     val dismiss = remember(onEvent) { { onEvent(AssistantEvent.Dismiss) } }
+    val openApp = remember(onEvent) { { onEvent(AssistantEvent.OpenApp) } }
     Box(modifier = modifier.fillMaxSize()) {
         if (scrim) {
             Box(
                 Modifier
                     .fillMaxSize()
                     .background(Color.Black.copy(alpha = 0.32f))
-                    .clickable(interactionSource = null, indication = null, onClick = dismiss),
+                    .clickable(interactionSource = null, indication = null) {
+                        if (state.createOpen) onEvent(AssistantEvent.Plus) else dismiss()
+                    },
             )
         }
         AnimatedVisibility(
@@ -287,11 +309,13 @@ fun AssistantOverlay(
         ) {
             ListeningGlow(Modifier.fillMaxSize())
         }
-        // While nothing is shown yet, a handle above the chips: a drag down closes the window (the design review, D25).
-        // A result is a sheet with its own handle.
-        val idle = state.phase == AssistantPhase.IDLE && state.result == null
+        // A handle above the panel, whatever it shows, except a result: that is a sheet with its own handle (the design
+        // review, D25). Down closes the window, up opens the app.
+        val result = state.result
+        val sheet = result != null && (state.phase == AssistantPhase.RESULT || result.awaitingAnswer)
         DragToDismiss(
-            onDismiss = dismiss.takeIf { idle },
+            onDismiss = dismiss.takeIf { !sheet },
+            onExpand = openApp.takeIf { !sheet },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
@@ -301,13 +325,16 @@ fun AssistantOverlay(
                 .onGloballyPositioned { onPanelBounds(it.boundsInWindow()) },
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                AnimatedVisibility(visible = idle, enter = fadeIn(), exit = fadeOut()) { DragHandle(dismiss) }
+                AnimatedVisibility(visible = !sheet, enter = fadeIn(), exit = fadeOut()) {
+                    DragHandle(onDismiss = dismiss, onExpand = openApp)
+                }
                 AssistantPanel(
                     state = state,
                     level = level,
                     suggestions = suggestions,
                     onEvent = onEvent,
-                    plusOpen = plusOpen,
+                    createItems = createItems,
+                    onExpand = openApp,
                 )
             }
         }
