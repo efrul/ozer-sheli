@@ -8,6 +8,7 @@ import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.engine.Values
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -252,12 +253,14 @@ internal object ZmanimTimes {
     /** [zman] on [date]: one time, or the Magen Avraham's and the Gra's for [Zman.twoOpinions]; empty when none. */
     fun opinions(zman: Zman, where: ZmanimPlace, date: LocalDate, dates: HebrewDates): List<Opinion> {
         val calendar = calendar(where, date)
+        // On a holy day, the candles of the night after it wait for nightfall (a holiday's second night, a holiday
+        // right after Shabbat), rounded up to be after it. Not on a Friday: Shabbat begins at sunset, so its candles
+        // are lit before sunset, as on any Friday, also when the Friday is a holiday.
+        val afterNightfall = zman == Zman.CANDLE_LIGHTING && dates.calendar(date).isAssurBemelacha &&
+            date.dayOfWeek != DayOfWeek.FRIDAY
         val single: Instant? = when (zman) {
-            Zman.CANDLE_LIGHTING -> {
-                // Candle lighting on a Shabbat or holiday night (a holiday right after Shabbat) is after nightfall.
-                val holy = dates.calendar(date).isAssurBemelacha
-                if (holy) calendar.tzaisGeonim8Point5Degrees else calendar.candleLighting
-            }
+            Zman.CANDLE_LIGHTING ->
+                if (afterNightfall) calendar.tzaisGeonim8Point5Degrees else calendar.candleLighting
 
             Zman.HAVDALAH, Zman.TZEIT -> calendar.tzaisGeonim8Point5Degrees
 
@@ -283,7 +286,10 @@ internal object ZmanimTimes {
 
             Zman.SOF_SHMA, Zman.SOF_TEFILA, Zman.FAST_START, Zman.FAST_END -> null
         }
-        if (single != null) return listOfNotNull(local(single, where, zman.rounding)?.let { Opinion(null, it) })
+        if (single != null) {
+            val rounding = if (afterNightfall) Rounding.UP else zman.rounding
+            return listOfNotNull(local(single, where, rounding)?.let { Opinion(null, it) })
+        }
         val (mga, gra) = when (zman) {
             Zman.SOF_SHMA -> calendar.sofZmanShmaMGA16Point1Degrees to calendar.sofZmanShmaGRA
             Zman.SOF_TEFILA -> calendar.sofZmanTfilaMGA16Point1Degrees to calendar.sofZmanTfilaGRA
