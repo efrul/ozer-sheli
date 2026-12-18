@@ -133,6 +133,7 @@ fun AssistantResultCard(result: ResultUi, onEvent: (AssistantEvent) -> Unit, mod
         title = title,
         modifier = modifier,
         body = result.body,
+        lines = result.lines,
         icon = result.icon,
         tone = result.tone,
         interpretation = result.interpretation,

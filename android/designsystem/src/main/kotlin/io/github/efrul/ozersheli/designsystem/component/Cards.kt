@@ -206,13 +206,15 @@ enum class ResultTone { SUCCESS, QUESTION, INFO, PROBLEM }
 
 /**
  * A result card (ADR-0010: cards, not chat bubbles): optional interpretation chip ("תזכורת · מחר 08:00 · לקנות
- * חלב"), icon, title, body, extra [content] (options, items) and [actions]. Announced politely to TalkBack.
+ * חלב"), icon, title, the other parts of a long answer as [lines] (one part a line, so it does not read as one block),
+ * body, extra [content] (options, items) and [actions]. Announced politely to TalkBack.
  */
 @Composable
 fun ResultCard(
     title: String,
     modifier: Modifier = Modifier,
     body: String? = null,
+    lines: List<String> = emptyList(),
     @DrawableRes icon: Int = OzerIcons.Sparkle,
     tone: ResultTone = ResultTone.SUCCESS,
     interpretation: String? = null,
@@ -257,7 +259,8 @@ fun ResultCard(
                 }
             }
             Row(
-                verticalAlignment = Alignment.CenterVertically,
+                // Beside a long answer the icon stays by its title, at the top.
+                verticalAlignment = if (lines.isEmpty()) Alignment.CenterVertically else Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 IconContainer(
@@ -274,6 +277,22 @@ fun ResultCard(
                         style = MaterialTheme.typography.titleLarge.copy(textDirection = TextDirection.Content),
                         color = colors.onSurface,
                     )
+                    if (lines.isNotEmpty()) {
+                        Column(
+                            modifier = Modifier.padding(top = 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            lines.forEach { line ->
+                                Text(
+                                    text = line,
+                                    style = MaterialTheme.typography.bodyLarge.copy(
+                                        textDirection = TextDirection.Content,
+                                    ),
+                                    color = colors.onSurface,
+                                )
+                            }
+                        }
+                    }
                     if (!body.isNullOrBlank()) {
                         Text(
                             text = body,
