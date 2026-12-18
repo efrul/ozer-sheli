@@ -229,6 +229,19 @@ object EngineFixtures {
             params:
               percent: { type: percent, required: true }
             run: { builtin: condition.battery.below }
+          - id: trigger.time.at
+            kind: trigger
+            name: { he: "שעה ביום" }
+            params:
+              time: { type: time, required: true }
+              days: { type: weekdays }
+            run: { builtin: trigger.time.at }
+          - id: condition.weekday
+            kind: condition
+            name: { he: "יום בשבוע" }
+            params:
+              days: { type: weekdays, required: true }
+            run: { builtin: condition.weekday }
         """.trimIndent()
 
     val pack: Pack by lazy {

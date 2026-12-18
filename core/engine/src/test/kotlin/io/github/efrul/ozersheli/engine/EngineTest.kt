@@ -7,6 +7,7 @@ import io.github.efrul.ozersheli.nlu.CompoundKind
 import io.github.efrul.ozersheli.nlu.IntentKind
 import io.github.efrul.ozersheli.nlu.Interpretation
 import io.github.efrul.ozersheli.nlu.Recognizer
+import io.github.efrul.ozersheli.nlu.Repeat
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
 import io.github.efrul.ozersheli.skills.LocalizedText
@@ -14,6 +15,7 @@ import io.github.efrul.ozersheli.skills.ParamSpec
 import io.github.efrul.ozersheli.skills.ParamType
 import io.github.efrul.ozersheli.skills.TimePrefer
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -40,6 +42,7 @@ class EngineTest {
         BuiltinResult(undo = { torchState = before })
     }
     private val sms = FakeBuiltin("sms.send")
+    private val arrive = FakeBuiltin("trigger.location.arrive")
     private val launcher = RecordingLauncher()
 
     private val on = SlotValue.Enum("on", "תדליק")
@@ -115,10 +118,11 @@ class EngineTest {
         options: EngineOptions = EngineOptions(),
         recognizer: Recognizer = this.recognizer,
         launcher: IntentLauncher = this.launcher,
+        builtins: List<Builtin> = emptyList(),
     ) = DefaultAssistantEngine(
         recognizer,
         EngineFixtures.registry(),
-        listOf(notes, reminders, torch, sms, contactsFinder()),
+        listOf(notes, reminders, torch, sms, contactsFinder(), arrive) + builtins,
         launcher,
         clock = clock,
         options = options,
@@ -416,6 +420,93 @@ class EngineTest {
         val noSink = engine()
         val token = (noSink.handle(request("כשאגיע הביתה תדליק את הפנס")) as Response.NeedsConfirmation).token
         assertEquals("עוד אי אפשר לשמור אוטומציות בגרסה הזו.", (noSink.confirm(token) as Response.Failed).say)
+    }
+
+    @Test
+    fun `an automation is offered as its trigger and conditions say themselves`() = runTest {
+        // As trigger.time.at answers: "ב-07:00" without days, which the automation's repeat makes once or every day.
+        val timeAt = FakeBuiltin("trigger.time.at") { args ->
+            if (args["time"] ==
+                "06:00"
+            ) {
+                return@FakeBuiltin BuiltinResult.fail("it does not fire after 2026-12-16T14:00")
+            }
+            val text = if (args["days"] == null) "ב-07:00" else "כל יום ב-07:00"
+            BuiltinResult(data = mapOf("at" to "2026-12-17T07:00+02:00", "text" to text, "nextText" to "מחר ב-07:00"))
+        }
+        val weekend = FakeBuiltin("condition.weekday") {
+            BuiltinResult(
+                data = mapOf(
+                    "value" to true,
+                    "text" to "בסופי שבוע",
+                ),
+            )
+        }
+        val battery = FakeBuiltin("condition.battery.below") { BuiltinResult(data = mapOf("value" to true)) }
+        fun at(hour: Int, vararg days: DayOfWeek) = interpretation(
+            "trigger.time.at",
+            *listOfNotNull(
+                "time" to SlotValue.Time(LocalTime.of(hour, 0), "ב-$hour"),
+                days.takeIf { it.isNotEmpty() }?.let { "days" to SlotValue.Weekdays(it.toSet(), "כל יום") },
+            ).toTypedArray(),
+        )
+        val torchOn = listOf(interpretation("torch.set", "state" to on))
+        val everyDay = DayOfWeek.entries.toTypedArray()
+        val weekendDays = SlotValue.Weekdays(setOf(DayOfWeek.FRIDAY, DayOfWeek.SATURDAY), "בסופי שבוע")
+        val buyMilk = Interpretation("reminders.create", mapOf("text" to milk), 0.92, missing = listOf("when"))
+        fun automation(
+            trigger: Interpretation,
+            repeat: Repeat,
+            steps: List<Interpretation> = torchOn,
+            vararg conditions: Interpretation,
+        ) = CompoundInterpretation(CompoundKind.AUTOMATION, trigger, conditions.toList(), steps, repeat, score = 0.9)
+        val recognizer = TableRecognizer(
+            single,
+            mapOf(
+                "כל יום בשבע תדליק את הפנס" to automation(at(7, *everyDay), Repeat.ALWAYS),
+                "בשבע תדליק את הפנס" to automation(at(7), Repeat.ONCE),
+                "בכל פעם שהשעה שבע תדליק את הפנס" to automation(at(7), Repeat.ALWAYS),
+                "כל יום בשבע תדליק את הפנס אם זה סוף שבוע והסוללה חלשה" to automation(
+                    at(7, *everyDay),
+                    Repeat.ALWAYS,
+                    torchOn,
+                    interpretation("condition.weekday", "days" to weekendDays),
+                    interpretation("condition.battery.below", "percent" to SlotValue.Number(20.0, "20")),
+                ),
+                "כל יום בשבע תזכיר לי לקנות חלב" to automation(at(7, *everyDay), Repeat.ALWAYS, listOf(buyMilk)),
+                "בשש תדליק את הפנס" to automation(at(6), Repeat.ONCE),
+            ),
+        )
+        val saved = mutableListOf<Plan>()
+        val engine = engine(
+            EngineOptions(automations = { plan -> saved.add(plan) }),
+            recognizer,
+            builtins = listOf(timeAt, weekend, battery),
+        )
+        suspend fun offered(text: String) =
+            assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request(text))).summary
+
+        assertEquals("לשמור אוטומציה? כל יום ב-07:00: פנס: תדליק", offered("כל יום בשבע תדליק את הפנס"))
+        assertEquals("לשמור אוטומציה? פעם אחת, ב-07:00 (מחר ב-07:00): פנס: תדליק", offered("בשבע תדליק את הפנס"))
+        assertEquals("לשמור אוטומציה? בכל פעם, ב-07:00: פנס: תדליק", offered("בכל פעם שהשעה שבע תדליק את הפנס"))
+        // A condition that says nothing of itself is said by its tool and values.
+        assertEquals(
+            "לשמור אוטומציה? כל יום ב-07:00, רק בסופי שבוע, אם סוללה נמוכה: 20: פנס: תדליק",
+            offered("כל יום בשבע תדליק את הפנס אם זה סוף שבוע והסוללה חלשה"),
+        )
+        // The trigger and the conditions were asked as dry runs; nothing ran.
+        assertEquals("off", torchState)
+        assertTrue(timeAt.calls.isNotEmpty() && weekend.calls.size == 1 && battery.calls.size == 1)
+
+        // A reminder without a time is set when the automation fires.
+        val reminder = engine.handle(request("כל יום בשבע תזכיר לי לקנות חלב")) as Response.NeedsConfirmation
+        assertEquals("לשמור אוטומציה? כל יום ב-07:00: תזכורת חדשה: לקנות חלב", reminder.summary)
+        engine.confirm(reminder.token)
+        assertEquals(JsonPrimitive("{now}"), saved.single().steps.single().args["when"])
+        assertTrue(reminders.calls.isEmpty())
+
+        val never = assertInstanceOf(Response.Failed::class.java, engine.handle(request("בשש תדליק את הפנס")))
+        assertEquals("לא מצאתי מתי האוטומציה תופעל: אולי הזמן שלה כבר עבר.", never.say)
     }
 
     @Test

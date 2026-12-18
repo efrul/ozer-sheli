@@ -27,6 +27,7 @@ import io.github.efrul.ozersheli.skills.ToolKind
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.JsonPrimitive
 import java.time.Clock
 import java.time.Duration
 import java.time.LocalDate
@@ -487,15 +488,12 @@ class DefaultAssistantEngine(
         utterance: String,
         now: LocalDateTime,
     ): Response {
-        val plan = PlanBuilder.compound(compound, utterance)
+        val automation = compound.kind == CompoundKind.AUTOMATION
+        val plan = PlanBuilder.compound(compound, utterance).let { if (automation) whenFired(it) else it }
         options.listener?.onPlan(plan)
         val incomplete = PlanValidator(registry, options.filters).validate(plan).isNotEmpty()
         if (incomplete) return Response.NotUnderstood(Texts.PARTS_MISSING)
-        if (compound.kind == CompoundKind.AUTOMATION) {
-            val summary = texts.automation(plan, compound, now)
-            val token = remember(Action.Save(plan), now)
-            return Response.NeedsConfirmation(summary, ResultCard(Texts.AUTOMATION_TITLE, summary), token)
-        }
+        if (automation) return askToSave(plan, compound, now)
         val needsConfirm = compound.score < config.executeThreshold ||
             plan.steps.any { registry.tool(it.call)?.tool?.effectiveConfirm == ConfirmPolicy.ALWAYS }
         if (needsConfirm) {
@@ -504,6 +502,46 @@ class DefaultAssistantEngine(
             return Response.NeedsConfirmation(Texts.confirm(summary), ResultCard(Texts.SEQUENCE_TITLE, summary), token)
         }
         return execute(plan, now)
+    }
+
+    /**
+     * An automation's step that needs a date and time it was not given ("כשנכנסת שבת תזכירו לי לכבות את הדוד") is done
+     * when the automation fires: `{now}` (docs/platform/automation.md §2).
+     */
+    private fun whenFired(plan: Plan): Plan = plan.copy(
+        steps = plan.steps.map { step ->
+            val params = registry.tool(step.call)?.tool?.params.orEmpty()
+            val unsaid = params.filter { (name, spec) ->
+                spec.required && spec.default == null && spec.type.slotType == SlotType.DATETIME && name !in step.args
+            }.keys
+            if (unsaid.isEmpty()) step else step.copy(args = step.args + unsaid.associateWith { JsonPrimitive(NOW) })
+        },
+    )
+
+    /**
+     * Asks to save an automation. It says when the automation fires as its trigger says it ("כל יום ב-07:00") and its
+     * conditions as each says itself ("בלילה"), asking them as dry runs, as the app asks a trigger when to arm it. A
+     * trigger that does not fire again, such as a time that has passed, is not offered for saving.
+     */
+    private suspend fun askToSave(plan: Plan, compound: CompoundInterpretation, now: LocalDateTime): Response {
+        val trigger = plan.trigger?.let { dryRun(it, now) }
+        if (trigger != null && !trigger.ok) {
+            return Response.Failed(Texts.missing(trigger.missing) ?: Texts.AUTOMATION_NEVER, trigger.error)
+        }
+        val conditions = compound.conditions.map { condition ->
+            val outcome = dryRun(PlanCall(condition.toolId, PlanBuilder.args(condition)), now)
+            outcome.data["text"]?.takeIf { outcome.ok }?.let { Values.text(it) }?.ifBlank { null }
+        }
+        val summary = texts.automation(plan, compound, now, trigger?.data.orEmpty(), conditions)
+        val token = remember(Action.Save(plan), now)
+        return Response.NeedsConfirmation(summary, ResultCard(Texts.AUTOMATION_TITLE, summary), token)
+    }
+
+    /** [call] as a dry run now, as a trigger is asked when it fires next. */
+    private suspend fun dryRun(call: PlanCall, now: LocalDateTime): ToolOutcome {
+        val scope = Scope.of(emptyMap(), now, options.fields)
+        val args = call.args.mapValues { (_, value) -> invoker.renderArg(value, scope) }
+        return invoker.invoke(call.call, args, BuiltinContext(now, dryRun = true, options.fields.zone))
     }
 
     private suspend fun runPending(pending: Pending, now: LocalDateTime): Response =
@@ -656,6 +694,9 @@ class DefaultAssistantEngine(
 
         /** What a request on its own can be. */
         val SINGLE_KINDS = setOf(IntentKind.ACTION, IntentKind.QUERY)
+
+        /** The time an automation fires, for a step's date and time that was not said. */
+        const val NOW = "{now}"
     }
 }
 
@@ -852,6 +893,7 @@ internal object Texts {
     const val AUTOMATION_SAVED = "שמרתי את האוטומציה."
     const val AUTOMATION_FAILED = "לא הצלחתי לשמור את האוטומציה."
     const val NO_AUTOMATIONS = "עוד אי אפשר לשמור אוטומציות בגרסה הזו."
+    const val AUTOMATION_NEVER = "לא מצאתי מתי האוטומציה תופעל: אולי הזמן שלה כבר עבר."
 
     fun didYouMean(summary: String): String = "התכוונתם לזה: $summary?"
 
@@ -903,15 +945,47 @@ internal class Summaries(private val registry: SkillRegistry) {
     fun sequence(compound: CompoundInterpretation, now: LocalDateTime): String =
         compound.steps.joinToString(", ואז ") { interpretation(it, now) }
 
-    fun automation(plan: Plan, compound: CompoundInterpretation, now: LocalDateTime): String = buildString {
+    /**
+     * `לשמור אוטומציה? כל יום ב-07:00, רק בסופי שבוע: פנס: תדליק`. [trigger] is the trigger's dry-run answer: its
+     * `text` says when it fires and `nextText` when it fires next. A trigger that runs once says that and when
+     * ("פעם אחת, בהדלקת הנרות (ביום שישי ב-15:57)"); one that repeats says "בכל פעם" unless its text already does
+     * ("כל יום ב-07:00"). [conditions] are what the conditions say of themselves, in order, null for one that says
+     * nothing. A trigger or condition without a text is said by its tool's name and values.
+     */
+    fun automation(
+        plan: Plan,
+        compound: CompoundInterpretation,
+        now: LocalDateTime,
+        trigger: Map<String, Any?> = emptyMap(),
+        conditions: List<String?> = emptyList(),
+    ): String = buildString {
         append("לשמור אוטומציה? ")
-        if (plan.options.repeat == RepeatOption.Always) append("בכל פעם, ")
-        compound.trigger?.let { append("כאשר ").append(interpretation(it, now)) }
-        if (compound.conditions.isNotEmpty()) {
-            append(", אם ").append(compound.conditions.joinToString(" וגם ") { interpretation(it, now) })
+        val text = trigger["text"]?.let { Values.text(it) }?.ifBlank { null }
+        val next = trigger["nextText"]?.let { Values.text(it) }?.ifBlank { null }
+        val repeats = plan.options.repeat != RepeatOption.Once
+        when {
+            text == null -> {
+                if (repeats) append("בכל פעם, ")
+                compound.trigger?.let { append("כאשר ").append(interpretation(it, now)) }
+            }
+
+            repeats -> append(if (recurs(text)) text else "בכל פעם, $text")
+
+            next == null || next == text -> append("פעם אחת, ").append(text)
+
+            recurs(text) -> append("פעם אחת, ").append(next)
+
+            else -> append("פעם אחת, ").append(text).append(" (").append(next).append(")")
         }
+        val said = conditions.filterNotNull()
+        if (said.isNotEmpty()) append(", רק ").append(said.joinToString(" וגם "))
+        val unsaid = compound.conditions.filterIndexed { i, _ -> conditions.getOrNull(i) == null }
+        if (unsaid.isNotEmpty()) append(", אם ").append(unsaid.joinToString(" וגם ") { interpretation(it, now) })
         append(": ").append(compound.steps.joinToString(", ואז ") { interpretation(it, now) })
     }
+
+    /** Whether a trigger's text already says that it comes again: "כל יום ב-07:00", "בימי חול ב-07:00". */
+    private fun recurs(text: String): Boolean = RECURRING.any { text.startsWith(it) }
 
     fun card(toolId: String, body: String?): ResultCard = ResultCard(toolName(toolId), body, toolId, icon(toolId))
 
@@ -958,6 +1032,7 @@ internal class Summaries(private val registry: SkillRegistry) {
 
     private companion object {
         val DETAIL_KEYS = listOf("summary", "text", "hebrew", "time")
+        val RECURRING = listOf("כל ", "בכל ", "בימי ", "בסופי ")
     }
 }
 
