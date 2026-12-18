@@ -108,7 +108,7 @@
 
 | כלי | הבעיה | ההצעה |
 |---|---|---|
-| `sms.compose`, `sms.open` | כשתפקיד ה-SMS אצל אפליקציה שאינה אפליקציית הודעות, `SENDTO smsto:` פותח מסך ריק | לבדוק מי מטפל ב-Intent. אם זו לא אפליקציית הודעות, לעבור ל-`sms.send` (0.3) או לומר את זה |
+| `sms.compose`, `sms.open` | כשתפקיד ה-SMS אצל אפליקציה שאינה אפליקציית הודעות, `SENDTO smsto:` פותח מסך ריק | נעשה ב-0.3: `sms.compose` שולח בעצמו דרך `sms.send` (`SmsManager`), תמיד אחרי אישור, ופותח את ההודעה באפליקציה רק בלי ההרשאה או כשהשליחה נכשלת |
 | `navigate.home` | דורש Waze | `fallback` למפות Google, עם הכתובת השמורה של הבית (`google.navigation:` או `geo:`) |
 | `media.control` | מגיע לנגן שניגן אחרון | עם מאזין: `media.session` ([§3.5](#35-מאזין-התראות-notificationsread-notificationsreply-ו-mediasession)) |
 | `music.play` (`core.music`) | נשלח בלי `package`. בטלפון הנבדק שלושה נגנים מטפלים בבקשה הזו באותה עדיפות, ולכן בלי בחירת "תמיד" נפתח בורר, ורק Samsung Music ניגנה בפועל ([מחקר §4](../research/app-integrations.md#4-מוזיקה-ומדיה)) | `package` לפי הנגן שבבקשה ("בסמסונג") או לפי הגדרה, ועדכון ההערה "לא נבדק בטלפון" ב-README של החבילה |

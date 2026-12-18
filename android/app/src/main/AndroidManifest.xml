@@ -27,6 +27,9 @@
     <!-- calllog.last ("מי התקשר אליי"). The assistant role grants it on Android 10 and later (AOSP roles.xml); before
          that, and when the app is not the assistant, the result card asks for it. -->
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <!-- sms.send ("תשלחו SMS לאמא: …", always confirmed). The assistant role grants it on Android 10 and later; without
+         it the message opens ready in the messaging app. -->
+    <uses-permission android:name="android.permission.SEND_SMS" />
     <!-- phone.dial with direct=true ("בלי אישור"), asked on first use. ACTION_DIAL needs nothing. -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <!--

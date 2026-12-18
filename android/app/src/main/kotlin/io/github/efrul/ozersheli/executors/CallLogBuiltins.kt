@@ -99,13 +99,10 @@ internal object CallLines {
         }
     }
 
-    /** "מאמא", "מ-050-123-4567": a Hebrew word takes the letter, anything else a hyphen. */
-    fun from(call: CallEntry): String = prefixed("מ", who(call))
+    /** "מאמא", "מ-050-123-4567". */
+    fun from(call: CallEntry): String = hebrewPrefix("מ", who(call))
 
-    fun to(call: CallEntry): String = prefixed("ל", who(call))
-
-    private fun prefixed(letter: String, word: String): String =
-        if (word.firstOrNull()?.let { it in 'א'..'ת' } == true) letter + word else "$letter-$word"
+    fun to(call: CallEntry): String = hebrewPrefix("ל", who(call))
 
     /** "היום ב-14:32", "אתמול ב-09:10", "ביום שלישי ב-20:05". */
     fun whenSaid(call: CallEntry, today: LocalDate): String =

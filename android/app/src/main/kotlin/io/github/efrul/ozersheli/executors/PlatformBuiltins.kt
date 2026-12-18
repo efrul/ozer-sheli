@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.executors
 
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.engine.Builtin
+import io.github.efrul.ozersheli.platform.AndroidSms
 import io.github.efrul.ozersheli.platform.CalendarReader
 import io.github.efrul.ozersheli.platform.CallLogReader
 import io.github.efrul.ozersheli.platform.ContactsDirectory
@@ -45,5 +46,6 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         StopwatchStart(graph.stopwatch),
         StopwatchStop(graph.stopwatch),
         StopwatchStatus(graph.stopwatch),
+        SmsSend(AndroidSms(context)),
     )
 }
