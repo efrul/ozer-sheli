@@ -81,6 +81,7 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
                 graph.context,
                 Manifest.permission.CALL_PHONE,
             ) == PackageManager.PERMISSION_GRANTED,
+            notificationAccess = graph.notifications.allowed(),
             homeAddress = assistant.homeAddress,
             workAddress = assistant.workAddress,
             updateChannel = updates.channel,

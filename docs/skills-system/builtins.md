@@ -2,9 +2,9 @@
 
 > קטלוג. עודכן: 2026-12-18
 > קשור: [פורמט החבילה](pack-format.md#53-ביצוע-run) · [Intents](android-intents.md) · [פלטפורמה](../platform/assistant.md)
-> הצעות ל-builtins חדשים לקריאה ולשליטה באפליקציות אחרות (`notifications.*`, `media.session`, מבצע רוט):
-> [חיבור לאפליקציות אחרות](integrations.md#3-שינויים-מוצעים-בעוזר). הן ייכנסו לקטלוג רק אחרי החלטה. `app.query` ו-`content.query`
-> ([אפליקציות אחרות](#אפליקציות-אחרות-פלטפורמה)), ו-`alarm.next` ([מכשיר](#מכשיר-פלטפורמה)), כבר נכנסו.
+> הצעות ל-builtins חדשים לקריאה ולשליטה באפליקציות אחרות (מבצע רוט): [חיבור לאפליקציות אחרות](integrations.md#3-שינויים-מוצעים-בעוזר).
+> הן ייכנסו לקטלוג רק אחרי החלטה. `app.query` ו-`content.query` ([אפליקציות אחרות](#אפליקציות-אחרות-פלטפורמה)), `alarm.next`
+> ו-`media.session` ([מכשיר](#מכשיר-פלטפורמה)), ו-`notifications.*` ([תקשורת](#תקשורת-פלטפורמה)) כבר נכנסו.
 
 Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילות מפעילות אותה לפי מזהה. יש שני סוגים:
 - **טהורים** (`core/builtins`): בלי Android. נבדקים ב-JVM, ורצים גם ב-`ozer` בשורת הפקודה.
@@ -89,6 +89,7 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | `apps.open` | `PackageManager.getLaunchIntentForPackage` | – | 0.1 |
 | `apps.find` | אינדקס האפליקציות | – | 0.1 |
 | `media.control` | `AudioManager.dispatchMediaKeyEvent` | נגינה, עצירה, הבא, הקודם | 0.1 |
+| `media.session` | `MediaSessionManager.getActiveSessions` דרך מאזין ההתראות: בלי `command`, מה מתנגן → `playing`, `title`, `artist`, `app`, `package`, `text` ("מתנגן עכשיו ב-Samsung Music: ירושלים של זהב, נעמי שמר.", או "אף נגן לא מנגן עכשיו."). עם `command` (`play`, `pause`, `next`, `previous`, `stop`) ו-`app` (חבילה, או חלק משם האפליקציה), הפקודה מגיעה לנגן הזה, ולא לנגן שניגן אחרון כמו ב-`media.control` → `done`, `app`. בלי גישה להתראות נכשל עם `permission android.permission.BIND_NOTIFICATION_LISTENER_SERVICE`, והכרטיס פותח את המסך שלה | גישה להתראות | 0.3 |
 | `screen.context` | `AssistStructure` מהחלון | רק כשהמשתמש אישר "שימוש בטקסט שעל המסך" | 0.3 |
 | `stopwatch.start` | הסטופר של העוזר: זמן ההתחלה נשמר בהעדפות, והתראה שקטה עם שעון רץ וכפתור "עצירה" → `started` (false כשהוא כבר רץ), `seconds`, `text`. ביטול עוצר אותו כאילו לא הופעל | ההתראה רק עם `POST_NOTIFICATIONS`; הסטופר עובד גם בלעדיה | 0.3 |
 | `stopwatch.stop` | עוצר ואומר כמה זמן רץ → `stopped`, `seconds`, `clock` ("05:12"), `text` ("עצרתי את הסטופר: 5 דקות ו-12 שניות."). ביטול מריץ אותו הלאה מההתחלה הקודמת | – | 0.3 |
@@ -128,6 +129,8 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | `sms.send` | `SmsManager.sendMultipartTextMessage`: `number`, `text`, `name` (לתשובה) → `sent`, `opened`, `text` ("שלחתי לאמא: אני בדרך"). מחכה עד 20 שניות לאישור שההודעה יצאה. בלי ההרשאה, או כשהשליחה נכשלת, פותח את ההודעה מוכנה באפליקציית ההודעות (`SENDTO smsto:`). בקטלוג `confirm: always` | `SEND_SMS` (תפקיד העוזר מעניק אותה מאנדרואיד 10, לפי `roles.xml` ב-AOSP) | 0.3 |
 | `calllog.last` | `CallLog.Calls`: `type` (`any`, ברירת המחדל, `missed`, `incoming`, `outgoing`) → `found`, `name` (איש הקשר, או המספר בקבוצות: "050-123-4567"), `number`, `callback`, `callTo` ("לאמא"; אין למספר חסוי), `kind`, `time`, `day`, `count`, `items`, `text`. ב-`missed` השיחות שלא נענו בשבוע האחרון, עד 3, שורה לכל אחת; אחרת השיחה האחרונה מהסוג הזה, עם משך השיחה. השם מהמטמון של החייגן, בלי הרשאה לאנשי הקשר | `READ_CALL_LOG` (תפקיד העוזר מעניק אותה מאנדרואיד 10, לפי `roles.xml` ב-AOSP; בלעדיו הכרטיס מבקש אותה) | 0.3 |
 | `calendar.events` | `CalendarContract.Instances` (לפי יום, כך שאירוע חוזר מופיע כמו ביומן; רק יומנים מוצגים, בלי הזמנות שנדחו): `date` (רשות; בלעדיו היום) → `count`, `items` (`title`, `time`, `end`, `allDay`, `location`), `date`, `day` ("מחר", "ביום שלישי"), `text` (משפט עם המספר ושורה לכל אירוע, של כל היום קודם, עד 8). בלי ההרשאה נכשל עם `permission android.permission.READ_CALENDAR` | `READ_CALENDAR` | 0.3 |
+| `notifications.read` | `NotificationListenerService.getActiveNotifications` (מאזין ההתראות של העוזר, אחרי שהמשתמש נתן לו גישה להתראות): `app` (חבילה, או חלק משם האפליקציה), `from` (מי שכתב: חלק מהכותרת או מהטקסט), `limit` (5, עד 10) → `count`, `items` (`app`, `title`, `text`, `time`), `first`, `text` ("יש 2 התראות:" ושורה לכל אחת, החדשה ראשונה: "וואטסאפ · אמא: אני בדרך"; בלי התראות "אין התראות."). התראות קבועות, סיכומי קבוצה וההתראות של העוזר לא נכנסות. שום דבר לא נשמר. בלי גישה נכשל עם `permission android.permission.BIND_NOTIFICATION_LISTENER_SERVICE`, והכרטיס פותח את המסך שלה | גישה להתראות | 0.3 |
+| `notifications.reply` | הפעולה עם `RemoteInput` שבהתראה: `from`, `text`, `app` → עונה להתראה החדשה ביותר מ-`from` שיש בה תשובה בכתב, והאפליקציה שלה שולחת → `to`, `app`, `text`. בקטלוג `confirm: always`. בלי התראה כזו נכשל עם `notifications.reply: not_found` | גישה להתראות | 0.3 |
 
 ## תחבורה ציבורית (פלטפורמה)
 

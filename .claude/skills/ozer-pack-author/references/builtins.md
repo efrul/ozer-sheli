@@ -83,6 +83,9 @@ first use they open it and fail, so give the tool a `he.fail` that says what to 
 | `calllog.last` | `type`: `any` (default), `missed`, `incoming`, `outgoing` | `found`, `name`, `number`, `callTo` ("לאמא"), `time`, `day`, `count`, `items`, `text` | `android.permission.READ_CALL_LOG` | 0.3 |
 | `calendar.events` | `date` (optional; today without it) | `count`, `items` (`title`, `time`, `end`, `allDay`, `location`), `day`, `text` | `android.permission.READ_CALENDAR` | 0.3 |
 
+| `notifications.read` | `app`, `from` (who wrote: part of the title or text), `limit` (5, at most 10) | `count`, `items` (`app`, `title`, `text`, `time`), `first`, `text` ("יש 2 התראות:" and a line each) | notification access (a special access the user gives in the system settings; nothing to declare) | 0.3 |
+| `notifications.reply` | `from`, `text`, `app` | `to`, `app`, `text`; `confirm: always` (it sends a message) | notification access | 0.3 |
+
 Declare every permission a builtin needs in the pack's `permissions`, or validation fails. A builtin that lacks a
 runtime permission fails with `permission <name>`, and the answer card offers a button that asks for it.
 
@@ -92,6 +95,7 @@ runtime permission fails with `permission <name>`, and the answer card offers a 
 |---|---|---|---|---|
 | `stopwatch.start`, `stopwatch.stop`, `stopwatch.status` | – | `seconds`, `clock` ("05:12"), `text`; `started`, `stopped`, `running` | none (the ongoing notification needs `POST_NOTIFICATIONS`) | 0.3 |
 | `places.saved` | `place`: `home` or `work` | `address` (as saved in the settings, "מקומות"), `label` ("הבית"), `to` ("הביתה"), `geo`; fails with `places.saved: none` without an address | none | 0.3 |
+| `media.session` | `command` (`play`, `pause`, `next`, `previous`, `stop`), `app` | without `command`: `playing`, `title`, `artist`, `app`, `text` ("מתנגן עכשיו ב-…"); with it: `done`, `app` | notification access | 0.3 |
 | `alarm.next` | – | `found`, `time`, `date`, `day` ("מחר"), `in` (within a day), `package`, `app`, `text` ("אין שעון מעורר מכוון." when none; not a failure) | none | 0.3 |
 | `location.here` | – | `place` (the nearest locality), `distanceKm`, `inside`, `lat`, `lon`, `geo` (`geo:` URI for a map chip), `text` | `android.permission.ACCESS_FINE_LOCATION` | 0.3 |
 
@@ -144,6 +148,6 @@ A tool that passes what it read from another app on to an intent needs `confirm:
 
 ## Planned (don't use yet)
 
-Notifications (`notifications.read`, `notifications.reply`); triggers and conditions for
+Triggers and conditions for
 automations (`trigger.time.at`, `trigger.location.arrive`, `trigger.battery.below`, `condition.is_shabbat`, …) from
 0.4. A pack that needs one of these should wait, or use an intent that opens the relevant app instead.

@@ -25,6 +25,7 @@ import io.github.efrul.ozersheli.packs.PackReader
 import io.github.efrul.ozersheli.packs.PackStore
 import io.github.efrul.ozersheli.packs.PackVerifier
 import io.github.efrul.ozersheli.platform.AndroidIntentLauncher
+import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.AppIndex
 import io.github.efrul.ozersheli.platform.AppQueries
 import io.github.efrul.ozersheli.platform.AppQueryChannel
@@ -34,6 +35,7 @@ import io.github.efrul.ozersheli.platform.DeviceSignals
 import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.platform.LocationReader
 import io.github.efrul.ozersheli.platform.MoovidosApi
+import io.github.efrul.ozersheli.platform.NotificationSource
 import io.github.efrul.ozersheli.platform.TransitApi
 import io.github.efrul.ozersheli.reminders.Notifications
 import io.github.efrul.ozersheli.reminders.ReminderScheduler
@@ -103,6 +105,9 @@ open class AppGraph(
 
     /** Public transport from Moovidos, through the same contract, offline (`transit.*`). */
     val transit: TransitApi by lazy { MoovidosApi(apps) }
+
+    /** The notifications and players of the phone, once the user gives notification access. */
+    val notifications: NotificationSource by lazy { AndroidNotifications(context) }
 
     /**
      * Where zmanim are calculated when a request names no city: the city chosen in settings, Jerusalem by default. Read

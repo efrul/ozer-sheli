@@ -23,6 +23,7 @@ import androidx.lifecycle.lifecycleScope
 import io.github.efrul.ozersheli.OzerApp
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.engine.Request
+import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.HebrewLocale
 import io.github.efrul.ozersheli.platform.SystemSettings
 import io.github.efrul.ozersheli.stt.SpeechError
@@ -218,6 +219,11 @@ class AssistActivity : ComponentActivity() {
             }
 
             ResultAction.GRANT_MIC -> micPermission.launch(Manifest.permission.RECORD_AUDIO)
+
+            ResultAction.NOTIFICATION_ACCESS -> {
+                startActivity(AndroidNotifications.accessIntent(this))
+                finish()
+            }
 
             else -> action.permission?.let { p -> accessPrompt.ask(p) { access.launch(ResultAction.request(it)) } }
         }

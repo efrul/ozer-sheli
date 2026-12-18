@@ -28,6 +28,7 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import io.github.efrul.ozersheli.OzerApp
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.AssistantSettings
+import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.stt.SpeechError
 import io.github.efrul.ozersheli.ui.OzerAppTheme
 import io.github.efrul.ozersheli.widgets.WidgetIntents
@@ -210,6 +211,7 @@ class AssistantSession(context: Context) :
             ResultAction.OPEN -> launch(openIntentFor(context, controller.state.value.result?.toolId))
             ResultAction.SPEECH_SETTINGS -> launch(speechSettingsIntent(context))
             ResultAction.GRANT_MIC -> openActivity(WidgetIntents.MODE_LISTEN)
+            ResultAction.NOTIFICATION_ACCESS -> launch(AndroidNotifications.accessIntent(context))
             else -> grant(action.permission)
         }
     }

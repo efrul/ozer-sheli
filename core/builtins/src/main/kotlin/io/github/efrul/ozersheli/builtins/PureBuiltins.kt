@@ -457,6 +457,51 @@ object BuiltinCatalog {
             since = "0.3",
         ),
         spec(
+            "notifications.read",
+            "ההתראות",
+            mapOf("app" to p(ParamType.TEXT), "from" to p(ParamType.TEXT), "limit" to p(ParamType.INTEGER)),
+            r(
+                "count" to ValueType.INTEGER,
+                "items" to ValueType.LIST,
+                "first" to ValueType.OBJECT,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            description = "The notifications on the phone, newest first, filtered by app or by who wrote; needs " +
+                "notification access, which the user gives in the system settings.",
+            since = "0.3",
+        ),
+        spec(
+            "notifications.reply",
+            "תשובה להתראה",
+            mapOf(
+                "from" to p(ParamType.TEXT, true),
+                "text" to p(ParamType.TEXT, true),
+                "app" to p(ParamType.TEXT),
+            ),
+            r("to" to ValueType.TEXT, "app" to ValueType.TEXT, TEXT to ValueType.TEXT),
+            confirm = ConfirmPolicy.ALWAYS,
+            description = "Replies through the reply action of the newest notification from someone; sends a message.",
+            since = "0.3",
+        ),
+        spec(
+            "media.session",
+            "מה מתנגן",
+            mapOf("command" to p(ParamType.TEXT), "app" to p(ParamType.TEXT)),
+            r(
+                "playing" to ValueType.BOOLEAN,
+                "title" to ValueType.TEXT,
+                "artist" to ValueType.TEXT,
+                "app" to ValueType.TEXT,
+                "done" to ValueType.BOOLEAN,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            description = "What a player plays, from the media sessions, or a command (play, pause, next, previous, " +
+                "stop) to a player by name; needs notification access.",
+            since = "0.3",
+        ),
+        spec(
             "places.saved",
             "כתובת שמורה",
             mapOf("place" to p(ParamType.TEXT, true)),

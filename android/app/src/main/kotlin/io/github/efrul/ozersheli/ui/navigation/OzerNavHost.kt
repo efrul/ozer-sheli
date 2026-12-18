@@ -53,6 +53,7 @@ import io.github.efrul.ozersheli.designsystem.theme.ColorSource
 import io.github.efrul.ozersheli.designsystem.theme.ContrastLevel
 import io.github.efrul.ozersheli.designsystem.theme.MotionStyle
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
+import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.SystemSettings
 import io.github.efrul.ozersheli.stt.SpeechError
 import io.github.efrul.ozersheli.stt.SpeechInput
@@ -383,6 +384,11 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
 
                         ResultAction.GRANT_MIC -> micPermission.launch(Manifest.permission.RECORD_AUDIO)
 
+                        ResultAction.NOTIFICATION_ACCESS -> {
+                            assistant.reset()
+                            context.startActivity(AndroidNotifications.accessIntent(context))
+                        }
+
                         else -> event.action.permission?.let { p ->
                             accessPrompt.ask(p) { access.launch(ResultAction.request(it)) }
                         }
@@ -620,6 +626,7 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, pendingImpo
                 }
             },
             onPlaceAddress = vm::setPlaceAddress,
+            onNotificationAccess = { context.startActivity(AndroidNotifications.accessIntent(context)) },
             onUpdates = { nav.navigate(UpdatesRoute()) },
             onCustomize = { nav.navigate(CustomizeRoute) },
             onImportPack = { picker.launch(arrayOf("*/*")) },

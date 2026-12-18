@@ -100,6 +100,10 @@
 - **במפת הדרכים:** 0.6: "יש לי הודעות חדשות?", "מה ההתראות שלי" ו"תענה לו ש…", ו-`trigger.notification` על אותו
   שירות ([מפת הדרכים](../roadmap.md#06-לומד-ממני)). `media.session` עוד לא שם.
 
+**נכנס ב-0.3:** השירות, `notifications.read`, `notifications.reply` ו-`media.session` ([builtins.md](builtins.md#תקשורת-פלטפורמה),
+[ADR-0016](../adr/0016-notification-listener.md)), החבילה `core.notifications`, "מה מתנגן" ב-`core.music`, כפתור "גישה
+להתראות" בכרטיס, ושורה בהגדרות עם ההסבר על "הגדרות מוגבלות". `trigger.notification` עוד מחכה לאוטומציות.
+
 ### 3.6 `screen.context` דרך `onHandleAssist`
 
 מתוכנן ל-0.3, כניסיוני: שבבים מתוכן המסך (סעיף 9 ב[מפת הדרכים](../roadmap.md#03-מבין-יותר); [builtins](builtins.md#מכשיר-פלטפורמה)). העוזר כבר מחזיק בתפקיד העוזר, ובטלפון הנבדק קריאת המסך פעילה
@@ -156,7 +160,7 @@
 
 | החלטה | מה צריך להחליט | איפה תירשם |
 |---|---|---|
-| קריאת מידע מאפליקציות אחרות | מאזין ההתראות: מה מותר לקרוא, מה מוצג בסקירה, ומתי צריך אישור לפני שליחה. ל-`app.query` זה הוחלט ב-[ADR-0014](../adr/0014-inter-app-query-contract.md), ול-`content.query` ב-[ADR-0015](../adr/0015-reading-content-providers.md) | ADR חדש, ו-[אבטחה](security.md) |
+| ~~קריאת מידע מאפליקציות אחרות~~ | הוחלט: `app.query` ב-[ADR-0014](../adr/0014-inter-app-query-contract.md), `content.query` ב-[ADR-0015](../adr/0015-reading-content-providers.md), ומאזין ההתראות ב-[ADR-0016](../adr/0016-notification-listener.md) | [אבטחה](security.md) |
 | מבצע רוט | אם בכלל, מה ברשימה, ואיך המשתמש מפעיל ורואה מה רץ | ADR חדש |
 | `WRITE_SECURE_SETTINGS` | אם לתמוך, ואיך מסבירים איך מעניקים | ADR (אפשר יחד עם הרוט) |
 | שדה `component` | הצורה של השדה | פורמט החבילה והסכמה (לא שובר) |

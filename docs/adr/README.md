@@ -19,3 +19,4 @@
 | [0013](0013-r8-without-obfuscation.md) | R8 בגרסת השחרור, בלי ערבול שמות | התקבלה |
 | [0014](0014-inter-app-query-contract.md) | חוזה שאילתות בין אפליקציות (`ozer-app-query/1`) ו-`app.query` | התקבלה |
 | [0015](0015-reading-content-providers.md) | קריאה מספקי תוכן של אפליקציות אחרות (`content.query`) | התקבלה |
+| [0016](0016-notification-listener.md) | מאזין התראות: קריאת התראות, תשובה ונגנים | התקבלה |

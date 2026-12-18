@@ -72,6 +72,8 @@ data class SettingsUiState(
     val historyEnabled: Boolean = true,
     /** "חיוג ישיר": on only with the setting and `CALL_PHONE` both. */
     val directCalls: Boolean = false,
+    /** Notification access, given in the system settings: notifications.read, notifications.reply, media.session. */
+    val notificationAccess: Boolean = false,
     /** The saved addresses "נווט הביתה" and "נווט לעבודה" go to without Waze. */
     val homeAddress: String? = null,
     val workAddress: String? = null,
@@ -107,6 +109,8 @@ data class SettingsActions(
     val onClearHistory: () -> Unit = {},
     val onOpenHistory: () -> Unit = {},
     val onDirectCalls: (Boolean) -> Unit = {},
+    /** Opens the system screen of notification access. */
+    val onNotificationAccess: () -> Unit = {},
     /** `home` or `work`, and the address; blank removes it. */
     val onPlaceAddress: (String, String?) -> Unit = { _, _ -> },
     val onUpdates: () -> Unit = {},
@@ -224,6 +228,19 @@ fun SettingsScreen(
                     body = stringResource(R.string.settings_direct_calls_body),
                     checked = state.directCalls,
                     onChange = actions.onDirectCalls,
+                )
+            }
+            item("notifications-title") { SectionTitle(stringResource(R.string.settings_notifications_title)) }
+            item("notification-access") {
+                val body = if (state.notificationAccess) {
+                    R.string.settings_notifications_on
+                } else {
+                    R.string.settings_notifications_off
+                }
+                SettingRow(
+                    title = stringResource(R.string.settings_notifications),
+                    body = stringResource(body),
+                    onClick = actions.onNotificationAccess,
                 )
             }
             item("places-title") { SectionTitle(stringResource(R.string.settings_places)) }

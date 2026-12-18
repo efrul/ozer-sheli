@@ -322,6 +322,12 @@
     <string name="settings_clear_history_body">כל הבקשות השמורות יימחקו מהמכשיר.</string>
     <string name="settings_calls">שיחות</string>
     <string name="settings_direct_calls">חיוג ישיר</string>
+    <string name="action_grant_notifications">גישה להתראות</string>
+    <string name="notification_listener_label">עוזר שלי: התראות ונגנים</string>
+    <string name="settings_notifications_title">התראות ונגנים</string>
+    <string name="settings_notifications">גישה להתראות</string>
+    <string name="settings_notifications_on">מופעלת: \"מה ההתראות שלי\", \"תענה ל…\" ו\"מה מתנגן\" עובדים. ההתראות נקראות רק כשמבקשים, ולא נשמרות</string>
+    <string name="settings_notifications_off">כבויה. הקשה פותחת את ההגדרות של אנדרואיד. כשהמתג שם אפור: פרטי האפליקציה ← ⋮ ← \"לאפשר הגדרות מוגבלות\", ואז שוב כאן</string>
     <string name="settings_places">מקומות</string>
     <string name="settings_place_home">הבית</string>
     <string name="settings_place_work">העבודה</string>

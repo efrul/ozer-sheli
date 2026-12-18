@@ -58,6 +58,9 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         TransitDial(context, graph.transit, directCalls),
         AppQuery(graph.apps),
         ContentQuery(ResolverRows(context.contentResolver)),
+        NotificationsRead(graph.notifications) { java.time.ZoneId.systemDefault() },
+        NotificationsReply(graph.notifications),
+        MediaSession(graph.notifications),
         PlacesSaved {
             graph.settings.assistant.first().let { mapOf("home" to it.homeAddress, "work" to it.workAddress) }
         },

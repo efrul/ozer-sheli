@@ -1,0 +1,135 @@
+format: ozer-pack/1
+id: core.notifications
+version: 0.1.0
+engine: ">=0.3.0"
+name: { he: "התראות", en: "Notifications" }
+description: { he: "מה ההתראות שבטלפון, מה כתב מישהו, ותשובה להודעה מתוך ההתראה, תמיד אחרי אישור. דורש גישה להתראות, שנותנים פעם אחת בהגדרות של אנדרואיד." }
+category: communication/messages
+tags: [notifications, messages]
+author: ozer-sheli
+homepage: https://github.com/efrul/ozer-sheli
+
+lexicon:
+  he:
+    rules:
+      notif_word: "(התראות|התראה|הודעות|הודעה|נוטיפיקציות)"
+      new_word: "(חדשות|חדשה|חדש|שלא קראתי|שלא נקראו)"
+      wrote: "(כתב|כתבה|כתבו|שלח|שלחה|שלחו|רצה|רצתה|רצו)"
+      read_aloud: "(~read|תקריא|תקריאי|תקריאו|להקריא)"
+
+tools:
+  - id: notifications.read
+    kind: query
+    name: { he: "ההתראות שלי" }
+    description: { he: "מקריא את ההתראות שבטלפון עכשיו, החדשה ראשונה: האפליקציה, מי ומה. בלי לפתוח אף אפליקציה. מה כתב אדם מסוים הוא notifications.from." }
+    params: {}
+    run:
+      builtin: notifications.read
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "כדי לקרוא את ההתראות צריך לתת לעוזר גישה להתראות."
+    sentences:
+      he:
+        - "(מה|אילו|איזה) <notif_word> [<new_word>] (יש לי|יש|הגיעו|קיבלתי) [עכשיו|היום]"
+        - "(מה|אילו|איזה) <notif_word> [<new_word>] [שלי]"
+        - "(יש לי|יש|הגיעו|קיבלתי) <notif_word> [<new_word>] [עכשיו|היום]"
+        - "<read_aloud> [לי] [את] <notif_word> [<new_word>] [שלי]"
+        - "~show [לי] [את] <notif_word> [<new_word>] [שלי]"
+    examples:
+      - "מה ההתראות שלי"
+      - "יש לי הודעות חדשות?"
+      - "תקריא לי את ההתראות"
+      - "אילו התראות יש לי"
+      - "יש התראות חדשות?"
+      - "מה ההודעות החדשות"
+      - "תקריאי לי את ההודעות שלא קראתי"
+      - "הגיעו הודעות?"
+      - "קיבלתי הודעות היום?"
+      - "תראו לי את ההתראות"
+      - "מה הנוטיפיקציות שלי"
+    negatives:
+      - "תשלח הודעה לאמא"
+      - "תקריא לי את רשימת הקניות"
+      - "מה יש לי ביומן מחר"
+      - "מי התקשר אליי"
+      - "תכבה את ההתראות"
+
+  - id: notifications.from
+    kind: query
+    name: { he: "מה כתב לי" }
+    description: { he: "מקריא את ההתראות מאדם מסוים או משיחה מסוימת: מה הוא כתב. כל ההתראות הן notifications.read." }
+    params:
+      from: { type: text, required: true, ask: { he: "ממי?" } }
+    run:
+      builtin: notifications.read
+      args: { from: "{from}" }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "כדי לקרוא את ההתראות צריך לתת לעוזר גישה להתראות."
+    sentences:
+      he:
+        - "מה <wrote> [לי|לנו] {from}"
+        - "מה {from} <wrote> [לי|לנו]"
+        - "(יש|יש לי|הגיעה|קיבלתי) (הודעה|הודעות|התראה) מ{from}"
+        - "<read_aloud> [לי] [את] (ההודעה|ההודעות|מה ש<wrote>) [האחרונה|האחרונות|החדשה|החדשות] (של|מ) {from}"
+    examples:
+      - text: "מה כתב לי אבא"
+        params: { from: "אבא" }
+      - text: "מה אמא שלחה לי"
+        params: { from: "אמא" }
+      - text: "יש הודעה מדני?"
+        params: { from: "דני" }
+      - "מה רצתה שרה"
+      - "תקריא לי את ההודעה של משה"
+      - "קיבלתי הודעה מהבנק?"
+      - "מה שלחו לי מהעבודה"
+      - "מה כתבה לי רחל"
+      - "תקריאי את ההודעות של סבתא"
+      - "הגיעה הודעה מהגן?"
+      - text: "תקראי לי את ההודעה האחרונה של יוסי"
+        params: { from: "יוסי" }
+    negatives:
+      - "תשלח הודעה לאבא"
+      - "מה ההתראות שלי"
+      - "תכתוב לאמא שאני בדרך"
+      - "מה המספר של אבא"
+
+  - id: notifications.reply
+    kind: action
+    name: { he: "תשובה להודעה" }
+    description: { he: "עונה להודעה האחרונה מאדם מסוים, מתוך ההתראה שלה, באותה אפליקציה (וואטסאפ, הודעות ועוד). תמיד אחרי אישור. הודעה חדשה, בלי התראה, היא sms.compose או whatsapp.send." }
+    params:
+      from: { type: text, required: true, ask: { he: "למי לענות?" } }
+      text: { type: text, required: true, ask: { he: "מה לענות?" } }
+    run:
+      builtin: notifications.reply
+      args: { from: "{from}", text: "{text}" }
+    confirm: always
+    say:
+      he: "עניתי ל{result.to} ב{result.app}: {text}"
+      he.fail: "לא מצאתי התראה מ{from} שאפשר לענות עליה מכאן."
+    sentences:
+      he:
+        - "(~answer|~reply|תשיב|תשיבי|תשיבו|להשיב) ל{from} ש{text}"
+        - "(~answer|~reply|תשיב|תשיבי|תשיבו|להשיב) ל{from} (בהודעה|בתשובה) ש{text}"
+        - "(~answer|~reply|תשיב|תשיבי|תשיבו|להשיב) ל{from}: {text}"
+    examples:
+      - text: "תענה לאמא שאני בדרך"
+        params: { from: "אמא", text: "אני בדרך" }
+      - text: "תעני לדני שאגיע בשמונה"
+        params: { from: "דני", text: "אגיע בשמונה" }
+      - "תשיב לאבא שהכל בסדר"
+      - "תענו לשרה שאני מתעכב"
+      - "לענות למשה שכן"
+      - "תגיב לרחל שתודה רבה"
+      - "תשיבי לסבתא בהודעה שנבוא בשבת"
+      - "תענה לבוס שאני חולה היום"
+      - "ענה לאמא שאני כבר יוצא"
+      - "תענה לקבוצה של המשפחה שאני מגיע"
+    negatives:
+      - "תשלח לאמא הודעה שאני בדרך"
+      - "תשלח לדני בוואטסאפ שאגיע בשמונה"
+      - "מה כתבה לי אמא"
+      - "תתקשר לאבא"
