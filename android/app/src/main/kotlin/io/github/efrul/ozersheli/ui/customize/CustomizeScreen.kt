@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -54,6 +56,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.role
@@ -70,16 +73,20 @@ import io.github.efrul.ozersheli.designsystem.component.WavyProgress
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.ColorSource
 import io.github.efrul.ozersheli.designsystem.theme.ContrastLevel
+import io.github.efrul.ozersheli.designsystem.theme.FontChoice
 import io.github.efrul.ozersheli.designsystem.theme.OzerColors
+import io.github.efrul.ozersheli.designsystem.theme.OzerFonts
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.designsystem.theme.PresetId
 import io.github.efrul.ozersheli.designsystem.theme.SeedColors
 import io.github.efrul.ozersheli.designsystem.theme.ShapeFamily
+import io.github.efrul.ozersheli.designsystem.theme.SpacingDensity
 import io.github.efrul.ozersheli.designsystem.theme.StylePreset
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.ui.common.ConnectedChoice
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import io.github.efrul.ozersheli.ui.common.SectionTitle
+import io.github.efrul.ozersheli.ui.settings.SwitchRow
 
 /** What the customization screen edits, resolved from the saved appearance. */
 data class CustomizeUiState(
@@ -100,6 +107,9 @@ data class CustomizeUiState(
     val wallpaperColors: Boolean = true,
     /** The contrast level the user picked; null follows the preset and the system, and the screen shows the level in use. */
     val contrast: ContrastLevel? = null,
+    val font: FontChoice = FontChoice.HEEBO,
+    val density: SpacingDensity = SpacingDensity.DEFAULT,
+    val reducedMotion: Boolean = false,
 )
 
 /** What the appearance screen can change. Each choice is saved, and shows, at once. */
@@ -108,15 +118,18 @@ data class CustomizeActions(
     val onColorSource: (ColorSource) -> Unit = {},
     val onSeed: (Int) -> Unit = {},
     val onContrast: (ContrastLevel) -> Unit = {},
+    val onFont: (FontChoice) -> Unit = {},
     val onShapes: (ShapeFamily) -> Unit = {},
+    val onDensity: (SpacingDensity) -> Unit = {},
+    val onReducedMotion: (Boolean) -> Unit = {},
     val onDarkMode: (DarkMode) -> Unit = {},
     val onBack: () -> Unit = {},
 )
 
 /**
  * Appearance (docs/design/screens.md §10): a live preview, the six style presets (each previewed in its own theme),
- * then the parameters changed on top of the preset: color, light or dark, contrast and shapes. Changes are saved and
- * applied at once.
+ * then the parameters changed on top of the preset: color, light or dark, contrast, font, shapes, density and motion.
+ * Changes are saved and applied at once.
  */
 @Composable
 fun CustomizeScreen(state: CustomizeUiState, actions: CustomizeActions, modifier: Modifier = Modifier) {
@@ -184,6 +197,8 @@ fun CustomizeScreen(state: CustomizeUiState, actions: CustomizeActions, modifier
                     modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
                 )
             }
+            item("font-title") { SectionTitle(stringResource(R.string.customize_font)) }
+            item("font") { FontChoices(selected = state.font, onSelect = actions.onFont) }
             item("shapes-title") { SectionTitle(stringResource(R.string.customize_shapes)) }
             item("shapes") {
                 ConnectedChoice(
@@ -192,6 +207,24 @@ fun CustomizeScreen(state: CustomizeUiState, actions: CustomizeActions, modifier
                     label = { stringResource(it.label) },
                     onSelect = actions.onShapes,
                     modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
+                )
+            }
+            item("density-title") { SectionTitle(stringResource(R.string.customize_density_motion)) }
+            item("density") {
+                ConnectedChoice(
+                    options = SpacingDensity.entries,
+                    selected = state.density,
+                    label = { stringResource(it.label) },
+                    onSelect = actions.onDensity,
+                    modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
+                )
+            }
+            item("motion") {
+                SwitchRow(
+                    title = stringResource(R.string.customize_reduced_motion),
+                    body = stringResource(R.string.customize_reduced_motion_body),
+                    checked = state.reducedMotion,
+                    onChange = actions.onReducedMotion,
                 )
             }
             item("hint") {
@@ -271,6 +304,66 @@ private fun ColorChoice(state: CustomizeUiState, actions: CustomizeActions) {
             },
             onDismiss = { picking = false },
         )
+    }
+}
+
+/** The four fonts, two by two: a sample in each font, and its name. */
+@Composable
+private fun FontChoices(selected: FontChoice, onSelect: (FontChoice) -> Unit) {
+    Column(
+        modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        FontChoice.entries.chunked(2).forEach { row ->
+            // Each font has its own line height: the row takes the taller card's, so the two match.
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
+                row.forEach { font ->
+                    FontCard(
+                        font = font,
+                        selected = font == selected,
+                        onClick = { onSelect(font) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FontCard(font: FontChoice, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    // Marked like a preset card: a thick border in the primary color, and the name in it.
+    Surface(
+        shape = OzerTheme.shapes.card,
+        color = colors.surfaceContainerLow,
+        border = if (selected) BorderStroke(3.dp, colors.primary) else BorderStroke(1.dp, colors.outlineVariant),
+        modifier = modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.customize_font_sample),
+                style = MaterialTheme.typography.headlineSmall.copy(fontFamily = OzerFonts.family(font)),
+                maxLines = 1,
+                modifier = Modifier.clearAndSetSemantics {},
+            )
+            Text(
+                text = stringResource(
+                    R.string.customize_font_name,
+                    stringResource(font.label),
+                    stringResource(font.note),
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = if (selected) colors.primary else colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

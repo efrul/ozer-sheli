@@ -7,6 +7,8 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -114,7 +116,8 @@ class ColorChoiceTest {
         compose.onNode(
             SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange),
         ).performScrollToKey("contrast")
-        compose.onNodeWithText("רגילה").assertIsOn()
+        // "רגילה" is also a density, further down: the first one is the contrast's.
+        compose.onAllNodesWithText("רגילה").onFirst().assertIsOn()
         compose.onNodeWithText("גבוהה").performClick()
         assertEquals(ContrastLevel.HIGH, level)
     }

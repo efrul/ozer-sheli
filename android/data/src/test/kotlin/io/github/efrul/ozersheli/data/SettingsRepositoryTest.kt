@@ -76,7 +76,7 @@ class SettingsRepositoryTest {
     }
 
     @Test
-    fun colorAndContrastLastUntilAnotherPresetIsChosen() = runTest(UnconfinedTestDispatcher()) {
+    fun changesOnTopOfAPresetLastUntilAnotherPresetIsChosen() = runTest(UnconfinedTestDispatcher()) {
         val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
         val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
             tmp.newFile("look.preferences_pb")
@@ -98,6 +98,15 @@ class SettingsRepositoryTest {
         repo.setColor("SEED")
         assertEquals("the color chosen before comes back", red, repo.appearance.first().seedColor)
 
+        repo.setFont("RUBIK")
+        repo.setDensity("COMPACT")
+        repo.setReducedMotion(true)
+        repo.appearance.first().let {
+            assertEquals("RUBIK", it.font)
+            assertEquals("COMPACT", it.density)
+            assertEquals(true, it.reducedMotion)
+        }
+
         repo.setDarkMode(DarkMode.DARK)
         repo.setPreset("CLASSIC")
         repo.appearance.first().let {
@@ -105,6 +114,9 @@ class SettingsRepositoryTest {
             assertNull("a preset brings its own colors", it.colorSource)
             assertNull(it.seedColor)
             assertNull("and its own contrast", it.contrast)
+            assertNull("font, density and motion", it.font)
+            assertNull(it.density)
+            assertNull(it.reducedMotion)
             assertEquals("light or dark stays", DarkMode.DARK, it.darkMode)
         }
     }

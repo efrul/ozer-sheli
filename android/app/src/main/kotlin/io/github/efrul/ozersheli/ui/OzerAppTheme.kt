@@ -21,4 +21,4 @@ fun OzerAppTheme(appearance: AppearanceSettings, content: @Composable () -> Unit
 
 /** The chosen preset with the user's changes on top of it ([StylePresets.customized]). */
 fun AppearanceSettings.toPreset(): StylePreset =
-    StylePresets.customized(presetId, shapeFamily, colorSource, seedColor, contrast)
+    StylePresets.customized(presetId, shapeFamily, colorSource, seedColor, contrast, font, density, reducedMotion)

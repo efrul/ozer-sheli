@@ -17,6 +17,19 @@
     <string name="ds_contrast_medium">בינונית</string>
     <string name="ds_contrast_high">גבוהה</string>
 
+    <string name="ds_font_heebo" translatable="false">Heebo</string>
+    <string name="ds_font_heebo_note">ברירת מחדל</string>
+    <string name="ds_font_rubik" translatable="false">Rubik</string>
+    <string name="ds_font_rubik_note">מעוגל</string>
+    <string name="ds_font_assistant" translatable="false">Assistant</string>
+    <string name="ds_font_assistant_note">קליל</string>
+    <string name="ds_font_system">מערכת</string>
+    <string name="ds_font_system_note">הגופן של הטלפון</string>
+
+    <string name="ds_density_compact">צפופה</string>
+    <string name="ds_density_default">רגילה</string>
+    <string name="ds_density_spacious">מרווחת</string>
+
     <string name="ds_color_blue">כחול</string>
     <string name="ds_color_sky">תכלת</string>
     <string name="ds_color_teal">טורקיז</string>

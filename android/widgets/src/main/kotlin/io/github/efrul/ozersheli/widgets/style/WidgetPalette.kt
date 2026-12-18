@@ -247,7 +247,7 @@ internal fun systemSchemes(context: Context): Pair<ColorScheme, ColorScheme> =
 
 /** The app's preset with what the user changed on top of it (colors, contrast, shapes), as the app applies it. */
 internal fun AppearanceSettings.stylePreset(): StylePreset =
-    StylePresets.customized(presetId, shapeFamily, colorSource, seedColor, contrast)
+    StylePresets.customized(presetId, shapeFamily, colorSource, seedColor, contrast, font, density, reducedMotion)
 
 /** The light and dark color schemes of the style chosen in the app, as `OzerTheme` builds them. */
 internal fun appSchemes(context: Context, appearance: AppearanceSettings): Pair<ColorScheme, ColorScheme> {
