@@ -9,6 +9,8 @@ import androidx.compose.ui.test.performScrollToKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.efrul.ozersheli.data.prefs.DarkMode
+import io.github.efrul.ozersheli.data.prefs.HomeLayout
+import io.github.efrul.ozersheli.data.prefs.HomeSection
 import io.github.efrul.ozersheli.designsystem.theme.ColorSource
 import io.github.efrul.ozersheli.designsystem.theme.ContrastLevel
 import io.github.efrul.ozersheli.designsystem.theme.FontChoice
@@ -112,5 +114,34 @@ class CustomizeScreenshotTest {
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
             .performScrollToKey("contrast-title")
         compose.onRoot().captureRoboImage(Shots.path("customize_type"))
+    }
+
+    /** "סדר הלוח": notes moved up, and the device stats hidden. */
+    @Test
+    fun homeOrder() {
+        compose.setThemed(StylePresets.Expressive) {
+            CustomizeScreen(
+                state = CustomizeUiState(
+                    preset = PresetId.EXPRESSIVE,
+                    shapes = StylePresets.Expressive.shapes,
+                    dynamicColor = false,
+                    presetSeed = StylePresets.Expressive.seed,
+                    homeLayout = HomeLayout(
+                        order = listOf(
+                            HomeSection.SUGGESTED,
+                            HomeSection.NOTES,
+                            HomeSection.UPCOMING,
+                            HomeSection.LISTS,
+                            HomeSection.STATS,
+                        ),
+                        hidden = setOf(HomeSection.STATS),
+                    ),
+                ),
+                actions = CustomizeActions(),
+            )
+        }
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+            .performScrollToKey("home-title")
+        compose.onRoot().captureRoboImage(Shots.path("customize_home_order"))
     }
 }

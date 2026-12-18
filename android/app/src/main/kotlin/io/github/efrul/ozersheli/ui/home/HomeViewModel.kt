@@ -79,8 +79,17 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
 
     private val onboardingDone = graph.settings.onboardingDone
 
-    val state: StateFlow<HomeUiState> = combine(dashboard, suggested, onboardingDone) { home, ranked, done ->
-        home.copy(suggested = ranked.take(HomeUiState.SUGGESTED_LIMIT), showWelcome = !done)
+    val state: StateFlow<HomeUiState> = combine(
+        dashboard,
+        suggested,
+        onboardingDone,
+        graph.settings.homeLayout,
+    ) { home, ranked, done, layout ->
+        home.copy(
+            suggested = ranked.take(HomeUiState.SUGGESTED_LIMIT),
+            showWelcome = !done,
+            sections = layout.visible,
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     /** Battery, storage, next alarm and the assistant role change outside the app: read them on resume. */
