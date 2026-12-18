@@ -1,0 +1,387 @@
+format: ozer-pack/1
+id: core.automation.device
+version: 0.1.0
+engine: ">=0.4.0"
+name: { he: "אוטומציות: מה שקורה בטלפון", en: "Automations: phone events" }
+description: { he: "מתי אוטומציה מופעלת לפי מה שקורה בטלפון: כשהסוללה יורדת או מתמלאת, כשמחברים או מנתקים טעינה או אוזניות, כשהטלפון מתחבר לרכב, לרמקול או לשעון בבלוטות', וכשהוא מתחבר לוויפי או מתנתק ממנו. בלי אינטרנט." }
+category: automation
+tags: [automation, device, offline]
+author: ozer-sheli
+homepage: https://github.com/efrul/ozer-sheli
+# Bluetooth: the name and kind of the device that connected (Android 12 and later). Location: the name of a Wi-Fi
+# network, which Android gives only with it, also in the background. The engine asks for each one only when an
+# automation needs it.
+permissions:
+  - android.permission.BLUETOOTH_CONNECT
+  - android.permission.ACCESS_FINE_LOCATION
+  - android.permission.ACCESS_BACKGROUND_LOCATION
+
+lexicon:
+  he:
+    rules:
+      # Pack-local, so specific names.
+      device_phone: "(טלפון|פלאפון|נייד|סלולרי|סלולר|מכשיר|סמארטפון)"
+      device_battery: "(סוללה|בטריה|בטרייה|באטרי|באטריה|טעינה|רמת הסוללה|רמת הטעינה|אחוזי הסוללה|מצב הסוללה)"
+      # Where the phone charges.
+      device_charger: "(טעינה|מטען|מטען אלחוטי|משטח טעינה|משטח הטעינה|כבל טעינה|כבל הטעינה|חשמל|שקע|שקע החשמל)"
+      # The charging itself, which ends when the battery is full. Not the charger: "כשהחשמל נגמר" is a power cut.
+      device_charging: "(טעינה|טעינת הטלפון|טעינת הסוללה|טעינת הבטריה)"
+      device_headphones: "(אוזניות|אוזניה|אוזנייה|אזניות|אזניה|אוזניות אלחוטיות|אוזניות חוטיות|אירפודס|איירפודס|airpods|באדס|buds|earbuds|headphones|הדסט|headset)"
+      device_bt: "(בלוטות׳|בלוטוס|בלוטוט|בלו טוס|bluetooth)"
+      device_wifi: "(וויפי|ווי פיי|וויי פיי|ויפי|wifi|wi fi|רשת|רשת אלחוטית|רשת הוויפי|רשת וויפי|אינטרנט אלחוטי)"
+      # The battery going down. Not "מגיעה ל": it may be going up ("כשהסוללה מגיעה ל-80").
+      device_falls: "(יורדת|יורד|ירדה|ירד|תרד|יורדים|ירדו|נופלת|נופל|נפלה|נפל|תיפול|צונחת|צנחה)"
+      device_low: "(חלשה|חלש|נמוכה|נמוך|נחלשת|נגמרת|נגמר|נגמרה|כמעט נגמרת|עומדת להיגמר|עומד להיגמר|מתחילה להיגמר|מתרוקנת|כמעט ריקה|ריקה|גמורה|קריטית|במצב קריטי|אוזלת)"
+      # Full. Not "נטענת": the battery is charging. Not "נגמרה": it ran out.
+      device_full: "(מלאה|מלא|מתמלאת|מתמלא|התמלאה|התמלא|נטענה|טעונה|טעון) [(לגמרי|עד הסוף|במלואה|במלואו)]"
+      device_charge_verb: "(טוען|טוענת|טוענים|טוענות|אטען|מטעין|מטעינה|מטעינים|אטעין|נטעין)"
+      device_naming: "(בשם|שנקרא|שנקראת|שקוראים לו|שקוראים לה|ששמו|ששמה)"
+
+lists:
+  # Connecting and disconnecting the charger: what the person does, and what the phone does.
+  charge_state:
+    - id: connected
+      he: [מחבר, מחברת, מחברים, מחברות, אחבר, נחבר, חיבר, חיברה, חיברו, חיברתי, חיברנו, מתחבר, מתחברת, מתחברים, התחבר,
+           התחברה, יתחבר, תתחבר, מחובר, מחוברת, חובר, חוברה, שם, שמה, שמים, שמות, אשים, נשים, שמתי, שמנו, מניח, מניחה,
+           מניחים, הנחתי, אניח, מכניס, מכניסה, מכניסים, הכנסתי, אכניס, נכנס, נכנסת, נכנסים, מתחיל, מתחילה, מתחילים,
+           התחיל, התחילה]
+    - id: disconnected
+      he: [מנתק, מנתקת, מנתקים, מנתקות, אנתק, ננתק, ניתק, ניתקה, ניתקו, ניתקתי, ניתקנו, מתנתק, מתנתקת, מתנתקים, התנתק,
+           התנתקה, יתנתק, תתנתק, מנותק, מנותקת, נותק, נותקה, מוציא, מוציאה, מוציאים, מוציאות, הוצאתי, הוצאנו, אוציא,
+           נוציא, מוריד, מורידה, מורידים, הורדתי, אוריד, נוריד, לוקח, לוקחת, לוקחים, לקחתי, אקח, ניקח, יוצא, יוצאת,
+           יוצאים, יצא, יצאה, מפסיק, מפסיקה, מפסיקים, הפסיק, הפסיקה, נפסקת, נפסקה, נפסק, נעצרת, נעצרה]
+  # Connecting and disconnecting headphones, a Bluetooth device or Wi-Fi, and getting in and out of the car.
+  link_state:
+    - id: connected
+      he: [מחבר, מחברת, מחברים, מחברות, אחבר, נחבר, חיבר, חיברה, חיברו, חיברתי, חיברנו, מתחבר, מתחברת, מתחברים,
+           מתחברות, התחבר, התחברה, התחברו, יתחבר, תתחבר, יתחברו, מחובר, מחוברת, מחוברים, מחוברות, חובר, חוברה, חוברו,
+           שם, שמה, שמים, שמות, אשים, נשים, שמתי, שמנו, מכניס, מכניסה, מכניסים, הכנסתי, אכניס, נכנס, נכנסת, נכנסים,
+           נכנסות, נכנסתי, נכנסנו, אכנס, ניכנס, עולה, עולים, עולות, עלה, עלתה, עליתי, עלינו, אעלה, נעלה, נדלק, נדלקת,
+           נדלקים, נדלקות, מדליק, מדליקה, מדליקים, הדלקתי, אדליק, נדליק, מפעיל, מפעילה, מפעילים, הפעלתי, אפעיל, מצמיד,
+           מצמידה, מצמידים, הצמדתי, מתניע, מתניעה, מתניעים, התנעתי, אתניע, נוסע, נוסעת, נוסעים]
+    - id: disconnected
+      he: [מנתק, מנתקת, מנתקים, מנתקות, אנתק, ננתק, ניתק, ניתקה, ניתקו, ניתקתי, ניתקנו, מתנתק, מתנתקת, מתנתקים,
+           מתנתקות, התנתק, התנתקה, התנתקו, יתנתק, תתנתק, יתנתקו, מנותק, מנותקת, מנותקים, מנותקות, נותק, נותקה, נותקו,
+           מוציא, מוציאה, מוציאים, הוצאתי, אוציא, נוציא, מוריד, מורידה, מורידים, הורדתי, אוריד, נוריד, יוצא, יוצאת,
+           יוצאים, יוצאות, יצא, יצאה, יצאתי, יצאנו, אצא, נצא, יורד, יורדת, יורדים, ירדתי, ירדנו, ארד, נרד, נכבה,
+           נכבית, נכבים, נכבות, מכבה, מכבים, כיביתי, אכבה, עוזב, עוזבת, עוזבים, עזבתי, אעזוב, נעזוב, מחנה, מחנים,
+           חניתי]
+  # What kind of Bluetooth device, as trigger.bluetooth takes it. Headphones are trigger.headphones, which also hears
+  # wired ones.
+  bt_kind:
+    - id: car
+      he: [רכב, אוטו, מכונית, הרכב שלי, האוטו שלי, מערכת הרכב, מערכת השמע של הרכב, מולטימדיה, מערכת המולטימדיה,
+           דיבורית, דיבורית ברכב, דיבורית של הרכב, אנדרואיד אוטו, android auto, car]
+    - id: speaker
+      he: [רמקול, רמקולים, רמקול בלוטות׳, רמקול חכם, בידורית, סאונדבר, סאונד בר, מערכת שמע, מערכת סטריאו, סטריאו, speaker]
+    - id: watch
+      he: [שעון, שעון חכם, שעון יד, צמיד, צמיד כושר, צמיד חכם, סמארטווטש, סמרטווטש, smartwatch, watch]
+
+tools:
+  - id: trigger.battery.below
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשהסוללה יורדת" }
+    description: { he: "מפעיל אוטומציה כשהסוללה יורדת לאחוז מסוים או מתחתיו ('כשהסוללה יורדת ל-20 אחוז'), פעם אחת בכל ירידה. בלי אחוז ('כשהסוללה חלשה') זה 15%. לסוללה שמתמלאת יש את trigger.battery.full." }
+    tags: [battery]
+    params:
+      percent: { type: percent, required: false }
+    run: { builtin: trigger.battery.below }
+    say:
+      he: "{result.text}"
+      he.fail: "אפשר לבחור אחוז שלם בין 1 ל-99."
+    sentences:
+      he:
+        - "<device_battery> <device_falls> [(עד|אל)] [מתחת] ל{percent}"
+        - "<device_battery> <device_falls>"
+        - "<device_battery> [(היא|תהיה|נמצאת)] מתחת ל{percent}"
+        - "<device_battery> (נמוכה|פחותה|פחות) מ{percent}"
+        - "<device_battery> [(היא|תהיה|נמצאת)] ב{percent}"
+        - "<device_battery> [(היא|תהיה|נמצאת)] על {percent}"
+        - "(נשאר|נשארו|נשארים|יש|ישארו|יישארו|יישאר|ישאר) [לי] {percent} [(ב|של)] <device_battery>"
+        - "(נשאר|נשארו|נשארים|יש|ישארו|יישארו|יישאר|ישאר) [לי] פחות מ{percent} [(ב|של)] [<device_battery>]"
+        - "(נשאר|נשארו|נשארים|יש|ישארו|יישארו|יישאר|ישאר) [לי] מתחת ל{percent} [(ב|של)] [<device_battery>]"
+        - "[(יש|תהיה|יהיה)] <device_battery> <device_low>"
+        - "<device_phone> (עומד להיכבות|עומד למות|עומד להיגמר|כמעט נכבה|כמעט מת)"
+    examples:
+      - text: "הסוללה יורדת ל-20 אחוז"
+        params: { percent: 20 }
+      - text: "הבטריה יורדת לעשרה אחוזים"
+        params: { percent: 10 }
+      - text: "הסוללה מתחת ל-30%"
+        params: { percent: 30 }
+      - text: "הסוללה תרד מתחת לחמישה עשר אחוז"
+        params: { percent: 15 }
+      - text: "נשארו לי 10 אחוז סוללה"
+        params: { percent: 10 }
+      - text: "יש פחות מעשרים אחוז בסוללה"
+        params: { percent: 20 }
+      - text: "רמת הסוללה נופלת ל-25 אחוז"
+        params: { percent: 25 }
+      - text: "הסוללה נמוכה מ-40 אחוז"
+        params: { percent: 40 }
+      - text: "הסוללה ב-5 אחוז"
+        params: { percent: 5 }
+      - "הסוללה חלשה"
+      - "הסוללה עומדת להיגמר"
+      - "יש סוללה חלשה"
+      - "הבאטרי נגמרת"
+      - "הטלפון עומד להיכבות"
+      - "הסוללה יורדת"
+    negatives:
+      - "הסוללה מלאה"
+      - "הסוללה מגיעה ל-80 אחוז"
+      - "מחברים את הטלפון לטעינה"
+      - "כמה סוללה נשארה"
+      - "תדליק חיסכון בסוללה"
+
+  - id: trigger.battery.full
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשהסוללה מתמלאת" }
+    description: { he: "מפעיל אוטומציה כשהסוללה מתמלאת בזמן טעינה ('כשהסוללה מלאה', 'כשהטעינה מסתיימת'). לחיבור הטלפון לטעינה ולניתוק ממנה יש את trigger.charging." }
+    tags: [battery, charging]
+    run: { builtin: trigger.charging, args: { state: full } }
+    say:
+      he: "{result.text}"
+    sentences:
+      he:
+        - "[(יש|תהיה|יהיה)] <device_battery> <device_full>"
+        - "<device_battery> (מגיעה|הגיעה|תגיע|מגיע|הגיע) (ל|אל) (מאה|100) [(אחוז|אחוזים)]"
+        - "<device_battery> [(היא|תהיה|נמצאת)] (על|ב) (מאה|100) [(אחוז|אחוזים)]"
+        - "[(יש|יהיו)] (מאה|100) (אחוז|אחוזים) [(ב|של)] <device_battery>"
+        - "<device_phone> (מגיע|הגיע|יגיע) (ל|אל) (מאה|100) [(אחוז|אחוזים)]"
+        - "<device_phone> (סיים|מסיים|גמר|גומר) להיטען"
+        - "<device_phone> (נטען|טעון|מלא|מתמלא) (לגמרי|עד הסוף|במלואו)"
+        - "<device_charging> (מסתיימת|הסתיימה|נגמרת|נגמרה|הושלמה|מושלמת|מלאה|נגמר|הסתיים)"
+        - "[(ב|עם)] (סוף|סיום|גמר) <device_charging>"
+    examples:
+      - "הסוללה מלאה"
+      - "הסוללה מתמלאת"
+      - "הבטריה מלאה לגמרי"
+      - "הסוללה טעונה במלואה"
+      - "הטעינה מסתיימת"
+      - "הטעינה הסתיימה"
+      - "בסוף הטעינה"
+      - "הטלפון סיים להיטען"
+      - "הטלפון טעון לגמרי"
+      - "הסוללה מגיעה ל-100 אחוז"
+      - "הסוללה מגיעה למאה"
+      - "יש מאה אחוז סוללה"
+      - "הבטרייה התמלאה"
+    negatives:
+      - "הסוללה נגמרת"
+      - "הסוללה יורדת ל-20 אחוז"
+      - "מחברים את הטלפון לטעינה"
+      - "הסוללה נטענת"
+      - "הטלפון מנותק מהמטען"
+
+  - id: trigger.charging
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשמחברים או מנתקים טעינה" }
+    description: { he: "מפעיל אוטומציה כשמחברים את הטלפון לטעינה, גם אלחוטית או למחשב, או כשמנתקים אותו ממנה. לסוללה שמתמלאת יש את trigger.battery.full." }
+    tags: [battery, charging]
+    params:
+      state: { type: enum, list: charge_state, required: false }
+    run: { builtin: trigger.charging }
+    say:
+      he: "{result.text}"
+    sentences:
+      he:
+        - "[(אני|אנחנו)] {state} [את] <device_phone> (ל|ב|על|אל|מ) <device_charger>"
+        - "[(אני|אנחנו)] {state} אותו (ל|ב|על|אל|מ) <device_charger>"
+        - "[(אני|אנחנו)] {state} (ל|ב|על|אל|מ) <device_charger>"
+        - "<device_phone> {state} (ל|ב|על|אל|מ) <device_charger>"
+        - "[(אני|אנחנו)] {state} [את] <device_charger>"
+        - "<device_charger> {state}"
+        - "<device_phone> {state} (להיטען|לטעון|לקבל חשמל)"
+        - "<device_phone> [(נמצא|מונח|יושב|נח|שוכב)] (ב|על) <device_charger>"
+        - "<device_phone> (נטען|בטעינה)"
+        - "<device_battery> (נטענת|בטעינה)"
+        - "[(אני|אנחנו)] <device_charge_verb> [את] <device_phone>"
+    examples:
+      - text: "מחברים את הטלפון לטעינה"
+        params: { state: connected }
+      - text: "אני שם את הטלפון בטעינה"
+        params: { state: connected }
+      - text: "אני מנתקת את הטלפון מהמטען"
+        params: { state: disconnected }
+      - text: "הטלפון מתחבר לחשמל"
+        params: { state: connected }
+      - text: "מוציאים את הטלפון מהטעינה"
+        params: { state: disconnected }
+      - text: "המטען מתנתק"
+        params: { state: disconnected }
+      - text: "הטלפון מתחיל להיטען"
+        params: { state: connected }
+      - text: "שמה את הטלפון על המטען האלחוטי"
+        params: { state: connected }
+      - text: "מורידים את הטלפון מהמטען"
+        params: { state: disconnected }
+      - text: "הטלפון מפסיק להיטען"
+        params: { state: disconnected }
+      - "הטלפון בטעינה"
+      - "אני מחבר את המטען"
+      - "מחבר אותו לטעינה"
+      - "אני טוען את הטלפון"
+      - "הסוללה נטענת"
+    negatives:
+      - "הסוללה מלאה"
+      - "הסוללה יורדת ל-20 אחוז"
+      - "מחברים אוזניות"
+      - "הטלפון מתחבר לבלוטות׳ של הרכב"
+      - "הטלפון מתחבר לוויפי"
+
+  - id: trigger.headphones
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשמחברים או מנתקים אוזניות" }
+    description: { he: "מפעיל אוטומציה כשמחברים אוזניות או מנתקים אותן: עם חוט, ב-USB או בבלוטות'. לרכב, לרמקול או לשעון בבלוטות' יש את trigger.bluetooth." }
+    tags: [headphones, audio]
+    params:
+      state: { type: enum, list: link_state, required: false }
+    run: { builtin: trigger.headphones }
+    say:
+      he: "{result.text}"
+    sentences:
+      he:
+        - "[(אני|אנחנו)] {state} [את] <device_headphones> [(ל|אל|מ|ב) <device_phone>] [(ב|דרך|עם) <device_bt>]"
+        - "[יש] <device_headphones> {state} [(ל|אל|מ|ב) <device_phone>] [(ב|דרך|עם) <device_bt>]"
+        - "<device_phone> {state} (ל|אל|מ) <device_headphones> [(ב|דרך|עם) <device_bt>]"
+        - "[(אני|אנחנו)] {state} [את] <device_headphones> <device_bt>"
+    examples:
+      - text: "מחברים אוזניות"
+        params: { state: connected }
+      - text: "אני מנתק את האוזניות"
+        params: { state: disconnected }
+      - text: "האוזניות מתחברות"
+        params: { state: connected }
+      - text: "שמה אוזניות"
+        params: { state: connected }
+      - text: "אני מוריד את האוזניות"
+        params: { state: disconnected }
+      - text: "האוזניות מתנתקות"
+        params: { state: disconnected }
+      - text: "אני מוציא את האוזניות מהטלפון"
+        params: { state: disconnected }
+      - "האוזניות מחוברות לטלפון"
+      - "הטלפון מתחבר לאוזניות"
+      - "אני מחבר את האירפודס"
+      - "מחברת אוזניות בלוטות׳"
+      - "האוזניה מתחברת"
+    negatives:
+      - "מחברים את הטלפון לטעינה"
+      - "הטלפון מתחבר לרכב"
+      - "הטלפון מתחבר לוויפי"
+      - "תשים מוזיקה באוזניות"
+
+  - id: trigger.bluetooth
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשהטלפון מתחבר בבלוטות'" }
+    description: { he: "מפעיל אוטומציה כשהטלפון מתחבר בבלוטות' לרכב, לרמקול, לשעון או למכשיר בשם מסוים, או כשהוא מתנתק ממנו ('כשאני נכנס לאוטו', 'כשאני יוצא מהרכב'). לאוזניות יש את trigger.headphones." }
+    tags: [bluetooth, car]
+    params:
+      state: { type: enum, list: link_state, required: false }
+      kind: { type: enum, list: bt_kind, required: false }
+      device: { type: text, required: false }
+    run: { builtin: trigger.bluetooth }
+    say:
+      he: "{result.text}"
+    sentences:
+      he:
+        - "[(אני|אנחנו)] {state} [ל|מ|ב]{kind} [(ב|דרך|עם) <device_bt>]"
+        - "[(אני|אנחנו)] {state} את {kind} [(ב|דרך|עם) <device_bt>]"
+        - "<device_phone> {state} [ל|מ|ב]{kind} [(ב|דרך|עם) <device_bt>]"
+        - "{kind} {state} [(ל|אל|מ) <device_phone>]"
+        - "<device_bt> [של] {kind} {state}"
+        - "<device_phone> {state} (ל|אל|מ|ב) <device_bt> [של {kind}]"
+        - "<device_phone> {state} (ל|אל|מ|ב) <device_bt> ב{kind}"
+        - "[(אני|אנחנו)] {state} (ל|אל|מ|ב) <device_bt> [של {kind}]"
+        - "<device_bt> {state}"
+        - "[(אני|אנחנו)] {state} [את] <device_bt>"
+        - "<device_phone> {state} (ל|אל|מ) [(מכשיר|התקן|<device_bt>)] <device_naming> {device}"
+        - "[(אני|אנחנו)] {state} (ל|אל|מ) [(מכשיר|התקן|<device_bt>)] <device_naming> {device}"
+        - "<device_phone> {state} (ל|אל|מ) {device} (ב|דרך|עם) <device_bt>"
+    examples:
+      - text: "אני נכנס לאוטו"
+        params: { state: connected, kind: car }
+      - text: "הטלפון מתחבר לרכב"
+        params: { state: connected, kind: car }
+      - text: "אני יוצאת מהאוטו"
+        params: { state: disconnected, kind: car }
+      - text: "הטלפון מתחבר לבלוטות׳ של הרכב"
+        params: { state: connected, kind: car }
+      - text: "הטלפון מתנתק מהרמקול"
+        params: { state: disconnected, kind: speaker }
+      - text: "אני מחבר את הרמקול בבלוטות׳"
+        params: { state: connected, kind: speaker }
+      - text: "השעון מתחבר"
+        params: { state: connected, kind: watch }
+      - text: "הבלוטוס מתנתק"
+        params: { state: disconnected }
+      - text: "האוטו נדלק"
+        params: { state: connected, kind: car }
+      - text: "אני יורד מהרכב"
+        params: { state: disconnected, kind: car }
+      - text: "הטלפון מתחבר למכשיר בשם מאזדה"
+        params: { state: connected, device: "מאזדה" }
+      - "הטלפון מתחבר לבלוטות׳"
+      - "אני עולה לאוטו"
+      - "מתניעים את הרכב"
+      - "הטלפון מתחבר לדיבורית"
+    negatives:
+      - "מחברים אוזניות"
+      - "הטלפון מתחבר לוויפי"
+      - "מחברים את הטלפון לטעינה"
+      - "אני יוצא מהבית"
+      - "תדליק את הבלוטות׳"
+
+  - id: trigger.wifi
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשהטלפון מתחבר לוויפי" }
+    description: { he: "מפעיל אוטומציה כשהטלפון מתחבר לוויפי או מתנתק ממנו, לכל רשת או לרשת בשם מסוים ('לרשת בשם Home'). שם הרשת דורש הרשאת מיקום, גם ברקע." }
+    tags: [wifi, network]
+    params:
+      state: { type: enum, list: link_state, required: false }
+      network: { type: text, required: false }
+    run: { builtin: trigger.wifi }
+    say:
+      he: "{result.text}"
+    sentences:
+      he:
+        - "<device_phone> {state} (ל|אל|מ|ב) <device_wifi>"
+        - "[(אני|אנחנו)] {state} (ל|אל|מ|ב) <device_wifi>"
+        - "[(אני|אנחנו)] {state} [את] <device_phone> (ל|אל|מ) <device_wifi>"
+        - "<device_wifi> {state}"
+        - "[(אני|אנחנו)] {state} [את] <device_wifi>"
+        - "<device_phone> {state} (ל|אל|מ) <device_wifi> <device_naming> {network}"
+        - "[(אני|אנחנו)] {state} (ל|אל|מ) <device_wifi> <device_naming> {network}"
+    examples:
+      - text: "הטלפון מתחבר לוויפי"
+        params: { state: connected }
+      - text: "הטלפון מתנתק מהוויפי"
+        params: { state: disconnected }
+      - text: "אני מתחבר לרשת האלחוטית"
+        params: { state: connected }
+      - text: "הוויפי מתנתק"
+        params: { state: disconnected }
+      - text: "מתנתקים מהרשת"
+        params: { state: disconnected }
+      - text: "הטלפון מתנתק מרשת הוויפי"
+        params: { state: disconnected }
+      - text: "הטלפון מתחבר לרשת בשם הבית של סבתא"
+        params: { state: connected, network: "הבית של סבתא" }
+      - text: "אני מתחברת לוויפי שנקרא מלון ים"
+        params: { network: "מלון ים" }
+      - "הוויפי מתחבר"
+      - "הטלפון מתחבר ל-wifi"
+      - "אני מחבר את הטלפון לוויפי"
+      - "אני מתחבר לאינטרנט האלחוטי"
+    negatives:
+      - "מחברים את הטלפון לטעינה"
+      - "הטלפון מתחבר לבלוטות׳"
+      - "תדליק את הוויפי"
+      - "מחברים אוזניות"
