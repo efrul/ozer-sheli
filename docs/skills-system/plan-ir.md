@@ -1,6 +1,6 @@
 # Plan IR: תוכנית ביצוע לבקשות פשוטות ומורכבות
 
-> מפרט. עודכן: 2026-12-16 · מימוש: `core/engine` · סכמה: [`schemas/ozer-plan.schema.json`](../../schemas/ozer-plan.schema.json)
+> מפרט. עודכן: 2026-12-18 · מימוש: `core/engine` · סכמה: [`schemas/ozer-plan.schema.json`](../../schemas/ozer-plan.schema.json)
 > קשור: [מערכת הכישורים](README.md) · [בקשות מורכבות בהבנה](../nlu/stage1-rules.md#5-בקשות-מורכבות) · [אוטומציות](../platform/automation.md)
 
 ## 1. למה צריך שכבת ביניים
@@ -38,8 +38,8 @@
 | `conditions` | עץ תנאים (`all` / `any` / `not` / צעד מסוג `condition`). נבדק בכל הפעלה, לפני הצעדים |
 | `steps` | צעדים לפי הסדר. `id` ייחודי, `call` = מזהה כלי, `args` = ערכים או תבניות, `if` = תנאי, `as` = שם חלופי לתוצאה |
 | `options.confirm` | `auto` (לפי הכלים), `always`, `never` (רק לאוטומציות שהמשתמש אישר) |
-| `options.repeat` | `once` (פעם אחת ואז כבוי), `always`, או `{ "times": 3 }` |
-| `options.cooldown` | זמן מינימלי בין הפעלות, למשל `PT10M`, כדי למנוע ריצה כפולה |
+| `options.repeat` | `once` (פעם אחת ואז כבוי), `always`, או `{ "times": 3 }`. נספרת רק הפעלה שהתנאים שלה התקיימו |
+| `options.cooldown` | זמן מינימלי בין הפעלות, למשל `PT10M`, כדי למנוע ריצה כפולה. בלי: דקה ([automation.md §6](../platform/automation.md#6-בטיחות)) |
 | `source` | מאיפה הגיעה התוכנית: לשקיפות, לדיבוג ולשיפור ההבנה |
 
 ## 3. משתנים ותבניות

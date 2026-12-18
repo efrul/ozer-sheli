@@ -137,7 +137,7 @@
         },
         "repeat": {
           "default": "once",
-          "description": "once: runs once and is then disabled; always; or a number of times.",
+          "description": "once: runs once and is then disabled; always; or a number of times. Only a run whose conditions held counts.",
           "oneOf": [
             { "enum": ["once", "always"] },
             {
@@ -151,7 +151,7 @@
         "cooldown": {
           "type": "string",
           "pattern": "^P(?=\\d|T\\d)(\\d+D)?(T(?=\\d)(\\d+H)?(\\d+M)?(\\d+(\\.\\d+)?S)?)?$",
-          "description": "Minimum time between two runs, ISO-8601 (PT10M)."
+          "description": "Minimum time between two runs, ISO-8601 (PT10M). Without it, one minute."
         }
       }
     },
