@@ -45,8 +45,9 @@ data class UpdateSettings(
 
 /**
  * Appearance (docs/design/screens.md §10): a preset, and the parameters changed on top of it. [presetId],
- * [shapeFamily], [colorSource] and [contrast] are design-system enum names, stored as strings so this module does not
- * depend on the design system; unknown values fall back to the defaults there. Null keeps the preset's value.
+ * [shapeFamily], [colorSource], [contrast], [font] and [density] are design-system enum names, stored as strings so
+ * this module does not depend on the design system; unknown values fall back to the defaults there. Null keeps the
+ * preset's value.
  */
 data class AppearanceSettings(
     val presetId: String = "DYNAMIC",
@@ -58,6 +59,12 @@ data class AppearanceSettings(
     val seedColor: Int? = null,
     /** `STANDARD`, `MEDIUM` or `HIGH`; null follows the preset and the system contrast setting. */
     val contrast: String? = null,
+    /** `HEEBO`, `RUBIK`, `ASSISTANT` or `SYSTEM`. */
+    val font: String? = null,
+    /** `COMPACT`, `DEFAULT` or `SPACIOUS`. */
+    val density: String? = null,
+    /** Reduced motion on or off; null keeps the preset's motion. */
+    val reducedMotion: Boolean? = null,
 )
 
 data class AssistantSettings(
@@ -87,6 +94,9 @@ class SettingsRepository(
         val seed = intPreferencesKey("appearance.seed")
         val colorSource = stringPreferencesKey("appearance.color_source")
         val contrast = stringPreferencesKey("appearance.contrast")
+        val font = stringPreferencesKey("appearance.font")
+        val density = stringPreferencesKey("appearance.density")
+        val reducedMotion = booleanPreferencesKey("appearance.reduced_motion")
         val speechEngine = stringPreferencesKey("speech.engine")
         val autoListen = booleanPreferencesKey("assistant.auto_listen")
         val history = booleanPreferencesKey("assistant.history")
@@ -110,6 +120,9 @@ class SettingsRepository(
             colorSource = p[Keys.colorSource],
             seedColor = p[Keys.seed],
             contrast = p[Keys.contrast],
+            font = p[Keys.font],
+            density = p[Keys.density],
+            reducedMotion = p[Keys.reducedMotion],
         )
     }.distinctUntilChanged()
 
@@ -166,8 +179,8 @@ class SettingsRepository(
     suspend fun setOnboardingDone(done: Boolean) = store.edit { it[Keys.onboardingDone] = done }
 
     /**
-     * Choosing a preset drops every parameter changed on top of the previous one (shapes, colors, contrast), so the
-     * preset shows as designed. Light or dark stays.
+     * Choosing a preset drops every parameter changed on top of the previous one (shapes, colors, contrast, font,
+     * density, motion), so the preset shows as designed. Light or dark stays.
      */
     suspend fun setPreset(presetId: String) = store.edit {
         it[Keys.preset] = presetId
@@ -175,6 +188,9 @@ class SettingsRepository(
         it.remove(Keys.colorSource)
         it.remove(Keys.seed)
         it.remove(Keys.contrast)
+        it.remove(Keys.font)
+        it.remove(Keys.density)
+        it.remove(Keys.reducedMotion)
     }
 
     suspend fun setShapeFamily(family: String?) = store.edit {
@@ -191,6 +207,14 @@ class SettingsRepository(
         it[Keys.colorSource] = source
         if (seed != null) it[Keys.seed] = seed
     }
+
+    /** A design-system `FontChoice` name. */
+    suspend fun setFont(font: String) = store.edit { it[Keys.font] = font }
+
+    /** A design-system `SpacingDensity` name. */
+    suspend fun setDensity(density: String) = store.edit { it[Keys.density] = density }
+
+    suspend fun setReducedMotion(reduced: Boolean) = store.edit { it[Keys.reducedMotion] = reduced }
 
     /** A design-system `ContrastLevel` name; null follows the preset and the system setting again. */
     suspend fun setContrast(level: String?) = store.edit {

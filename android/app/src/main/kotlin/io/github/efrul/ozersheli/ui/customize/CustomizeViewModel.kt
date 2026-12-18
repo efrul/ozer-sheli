@@ -6,8 +6,10 @@ import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.data.prefs.SettingsRepository
 import io.github.efrul.ozersheli.designsystem.theme.ColorSource
 import io.github.efrul.ozersheli.designsystem.theme.ContrastLevel
+import io.github.efrul.ozersheli.designsystem.theme.FontChoice
 import io.github.efrul.ozersheli.designsystem.theme.PresetId
 import io.github.efrul.ozersheli.designsystem.theme.ShapeFamily
+import io.github.efrul.ozersheli.designsystem.theme.SpacingDensity
 import kotlinx.coroutines.launch
 
 /** Saves appearance choices; the app theme follows the saved settings, so every change shows at once. */
@@ -29,6 +31,18 @@ class CustomizeViewModel(private val settings: SettingsRepository) : ViewModel()
 
     fun setContrast(level: ContrastLevel) {
         viewModelScope.launch { settings.setContrast(level.name) }
+    }
+
+    fun setFont(font: FontChoice) {
+        viewModelScope.launch { settings.setFont(font.name) }
+    }
+
+    fun setDensity(density: SpacingDensity) {
+        viewModelScope.launch { settings.setDensity(density.name) }
+    }
+
+    fun setReducedMotion(reduced: Boolean) {
+        viewModelScope.launch { settings.setReducedMotion(reduced) }
     }
 
     fun setShapes(family: ShapeFamily) {

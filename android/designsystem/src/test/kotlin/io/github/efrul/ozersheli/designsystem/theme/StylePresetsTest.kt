@@ -49,6 +49,25 @@ class StylePresetsTest {
     }
 
     @Test
+    fun fontDensityAndMotion() {
+        val look = StylePresets.customized("DYNAMIC", font = "RUBIK", density = "SPACIOUS", reducedMotion = true)
+        assertEquals(FontChoice.RUBIK, look.font)
+        assertEquals(SpacingDensity.SPACIOUS, look.spacing)
+        assertEquals(MotionStyle.REDUCED, look.motion)
+        assertEquals(
+            "turning reduced motion off keeps a preset's own springs",
+            MotionStyle.EXPRESSIVE,
+            StylePresets.customized("DYNAMIC", reducedMotion = false).motion,
+        )
+        assertEquals(
+            "and gives standard springs to a preset whose motion is reduced",
+            MotionStyle.STANDARD,
+            StylePresets.customized("HIGH_CONTRAST", reducedMotion = false).motion,
+        )
+        assertEquals(StylePresets.Classic, StylePresets.customized("CLASSIC", font = "?", density = "?"))
+    }
+
+    @Test
     fun contrastLevelsAndColorNames() {
         assertEquals(ContrastLevel.STANDARD, ContrastLevel.nearest(0.1))
         assertEquals(ContrastLevel.MEDIUM, ContrastLevel.nearest(0.45))

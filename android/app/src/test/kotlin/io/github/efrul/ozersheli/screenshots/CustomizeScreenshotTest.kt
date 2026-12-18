@@ -11,8 +11,10 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.designsystem.theme.ColorSource
 import io.github.efrul.ozersheli.designsystem.theme.ContrastLevel
+import io.github.efrul.ozersheli.designsystem.theme.FontChoice
 import io.github.efrul.ozersheli.designsystem.theme.PresetId
 import io.github.efrul.ozersheli.designsystem.theme.ShapeFamily
+import io.github.efrul.ozersheli.designsystem.theme.SpacingDensity
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.ui.customize.CustomizeActions
 import io.github.efrul.ozersheli.ui.customize.CustomizeScreen
@@ -23,7 +25,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Appearance (docs/design/screens.md §10): the live preview, the presets, color, light or dark, contrast and shapes. */
+/** Appearance (docs/design/screens.md §10): the live preview, the presets, and every parameter on top of them. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = Application::class)
@@ -87,5 +89,28 @@ class CustomizeScreenshotTest {
             SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange),
         ).performScrollToKey("presets-title")
         compose.onRoot().captureRoboImage(Shots.path("customize_color"))
+    }
+
+    /** Assistant instead of Rubik, spacious, and reduced motion: the font, density and motion sections in view. */
+    @Test
+    fun assistantSpaciousReducedMotion() {
+        val look = StylePresets.customized("EXPRESSIVE", font = "ASSISTANT", density = "SPACIOUS", reducedMotion = true)
+        compose.setThemed(look) {
+            CustomizeScreen(
+                state = CustomizeUiState(
+                    preset = PresetId.EXPRESSIVE,
+                    shapes = look.shapes,
+                    dynamicColor = false,
+                    presetSeed = StylePresets.Expressive.seed,
+                    font = FontChoice.ASSISTANT,
+                    density = SpacingDensity.SPACIOUS,
+                    reducedMotion = true,
+                ),
+                actions = CustomizeActions(),
+            )
+        }
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+            .performScrollToKey("contrast-title")
+        compose.onRoot().captureRoboImage(Shots.path("customize_type"))
     }
 }

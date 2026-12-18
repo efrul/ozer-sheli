@@ -45,6 +45,7 @@ import io.github.efrul.ozersheli.data.suggest.SuggestionScreen
 import io.github.efrul.ozersheli.designsystem.component.CommandBarState
 import io.github.efrul.ozersheli.designsystem.theme.ColorSource
 import io.github.efrul.ozersheli.designsystem.theme.ContrastLevel
+import io.github.efrul.ozersheli.designsystem.theme.MotionStyle
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.platform.SystemSettings
 import io.github.efrul.ozersheli.stt.SpeechError
@@ -428,13 +429,19 @@ private fun CustomizeDestination(graph: AppGraph, nav: NavController) {
             presetSeed = StylePresets.byId(look.id).seed,
             wallpaperColors = wallpaperColors,
             contrast = ContrastLevel.entries.firstOrNull { it.name == appearance.contrast },
+            font = look.font,
+            density = look.spacing,
+            reducedMotion = look.motion == MotionStyle.REDUCED,
         ),
         actions = CustomizeActions(
             onPreset = vm::setPreset,
             onColorSource = vm::setColorSource,
             onSeed = vm::setSeed,
             onContrast = vm::setContrast,
+            onFont = vm::setFont,
             onShapes = vm::setShapes,
+            onDensity = vm::setDensity,
+            onReducedMotion = vm::setReducedMotion,
             onDarkMode = vm::setDarkMode,
             onBack = { nav.navigateUp() },
         ),

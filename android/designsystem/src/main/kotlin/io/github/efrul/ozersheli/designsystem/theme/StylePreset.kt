@@ -11,8 +11,16 @@ enum class ColorSource { WALLPAPER, SEED }
 /** material-color-utilities scheme variants used by the presets. */
 enum class ColorVariant { TONAL_SPOT, VIBRANT, EXPRESSIVE, NEUTRAL, FIDELITY, MONOCHROME }
 
-/** Bundled UI fonts (docs/design/README.md §3). [SYSTEM] uses the platform font (Noto Sans Hebrew). */
-enum class FontChoice { HEEBO, RUBIK, ASSISTANT, SYSTEM }
+/**
+ * Bundled UI fonts (docs/design/README.md §3). [SYSTEM] uses the platform font (Noto Sans Hebrew, 400 and 700 only).
+ * [label] is the font's name and [note] a word about it, as the appearance screen shows them.
+ */
+enum class FontChoice(@StringRes val label: Int, @StringRes val note: Int) {
+    HEEBO(R.string.ds_font_heebo, R.string.ds_font_heebo_note),
+    RUBIK(R.string.ds_font_rubik, R.string.ds_font_rubik_note),
+    ASSISTANT(R.string.ds_font_assistant, R.string.ds_font_assistant_note),
+    SYSTEM(R.string.ds_font_system, R.string.ds_font_system_note),
+}
 
 /** Shape families (docs/design/README.md §4). */
 enum class ShapeFamily(@StringRes val label: Int) {
@@ -23,7 +31,11 @@ enum class ShapeFamily(@StringRes val label: Int) {
 }
 
 /** Spacing density: compact, default, spacious. */
-enum class SpacingDensity { COMPACT, DEFAULT, SPACIOUS }
+enum class SpacingDensity(@StringRes val label: Int) {
+    COMPACT(R.string.ds_density_compact),
+    DEFAULT(R.string.ds_density_default),
+    SPACIOUS(R.string.ds_density_spacious),
+}
 
 /** Motion: M3 expressive springs, standard springs, or reduced (short fades, no looping animation). */
 enum class MotionStyle { EXPRESSIVE, STANDARD, REDUCED }
@@ -154,6 +166,8 @@ object StylePresets {
      * null or unknown values keep the preset's own.
      *
      * @param seed the chosen seed. With the wallpaper as the source it is only the fallback for Android < 12.
+     * @param reducedMotion true for reduced motion; false turns it off, and a preset whose own motion is reduced then
+     *   gets standard springs.
      */
     fun customized(
         presetId: String?,
@@ -161,15 +175,26 @@ object StylePresets {
         colorSource: String? = null,
         seed: Int? = null,
         contrast: String? = null,
+        font: String? = null,
+        density: String? = null,
+        reducedMotion: Boolean? = null,
     ): StylePreset {
         val preset = byName(presetId)
         val level = ContrastLevel.entries.firstOrNull { it.name == contrast }
+        val motion = when (reducedMotion) {
+            null -> preset.motion
+            true -> MotionStyle.REDUCED
+            false -> preset.motion.takeIf { it != MotionStyle.REDUCED } ?: MotionStyle.STANDARD
+        }
         return preset.copy(
             source = ColorSource.entries.firstOrNull { it.name == colorSource } ?: preset.source,
             seed = seed ?: preset.seed,
             shapes = ShapeFamily.entries.firstOrNull { it.name == shapes } ?: preset.shapes,
             contrast = level?.value ?: preset.contrast,
             systemContrast = level == null && preset.systemContrast,
+            font = FontChoice.entries.firstOrNull { it.name == font } ?: preset.font,
+            spacing = SpacingDensity.entries.firstOrNull { it.name == density } ?: preset.spacing,
+            motion = motion,
         )
     }
 }
