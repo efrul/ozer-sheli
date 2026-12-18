@@ -68,6 +68,18 @@ class ExecutionTest {
     }
 
     @Test
+    fun `an optional param that was not said reaches the builtin as no value`() = runTest {
+        // A whole-value placeholder without a value used to reach the builtin as its own text, "{text}": "תמחק את
+        // התזכורת" then looked for a reminder with that text instead of taking the nearest one.
+        val complete = FakeBuiltin("reminders.complete")
+        val invoker = ToolInvoker(registry, mapOf(complete.id to complete), RecordingLauncher())
+        assertTrue(invoker.invoke("reminders.cancel", emptyMap(), context).ok)
+        assertEquals(mapOf("text" to null, "note" to "ביטול "), complete.calls.single())
+        invoker.invoke("reminders.cancel", mapOf("text" to "לקנות חלב"), context)
+        assertEquals(mapOf("text" to "לקנות חלב", "note" to "ביטול לקנות חלב"), complete.calls.last())
+    }
+
+    @Test
     fun `builtin exceptions become failed outcomes`() = runTest {
         val broken = FakeBuiltin("notes.create") { error("disk full") }
         val outcome = ToolInvoker(registry, mapOf(broken.id to broken), RecordingLauncher())

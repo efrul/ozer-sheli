@@ -1,6 +1,6 @@
 # `ozer-pack/1` quick reference
 
-Snapshot of `docs/skills-system/pack-format.md` (engine 0.3). Inside the repo that spec and
+Snapshot of `docs/skills-system/pack-format.md` (engine 0.4). Inside the repo that spec and
 `schemas/ozer-pack.schema.json` win if they differ. The schema is closed: any field not listed here is an error,
 except `x-*` keys for experiments.
 
@@ -179,6 +179,11 @@ run:
   builtin: notes.create                 # an id from builtins.md
   args: { text: "{text}" }              # optional; default passes the params as they are
 ```
+
+A value that is exactly one placeholder (`"{time}"`) reaches the builtin with its type: a number, a list, a map. An
+optional param that was not said and has no `default` reaches it as no value, and is empty inside text (`"ביטול {text}"`
+gives "ביטול "). Before engine 0.4 such a value arrived as the placeholder's own text, `{text}`: a pack that must also run
+on older engines writes `"{text|default:}"`.
 
 **intent**
 

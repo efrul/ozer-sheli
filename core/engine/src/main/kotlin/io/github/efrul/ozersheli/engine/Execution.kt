@@ -221,12 +221,16 @@ class ToolInvoker(
     suspend fun runSteps(steps: List<PlanStep>, scope: Scope, context: BuiltinContext): StepsResult =
         runSteps(steps, scope, context, depth = 0, visited = emptySet(), requireFinal = false)
 
-    /** Renders a JSON argument against [scope]: whole-value templates keep their type, other strings become text. */
+    /**
+     * Renders a JSON argument against [scope]: whole-value templates keep their type, other strings become text. A
+     * whole-value placeholder without a value (an optional param that was not said) is null, as it is empty inside
+     * text; a string that does not parse as a template stays as it is.
+     */
     fun renderArg(value: JsonElement, scope: Scope): Any? = when (value) {
         is JsonPrimitive ->
             if (value.isString) {
                 val template = runCatching { Template.parse(value.content) }.getOrNull()
-                template?.evaluate(scope, filters) ?: value.content
+                if (template == null) value.content else template.evaluate(scope, filters)
             } else {
                 Values.fromJson(value)
             }

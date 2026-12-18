@@ -242,6 +242,12 @@ object EngineFixtures {
             params:
               days: { type: weekdays, required: true }
             run: { builtin: condition.weekday }
+          - id: reminders.cancel
+            name: { he: "ביטול תזכורת" }
+            params:
+              text: { type: text }
+            run: { builtin: reminders.complete, args: { text: "{text}", note: "ביטול {text}" } }
+            confirm: never
         """.trimIndent()
 
     val pack: Pack by lazy {
