@@ -34,6 +34,8 @@ object OzerIcons {
 
     @DrawableRes val Delete = R.drawable.ic_delete
 
+    @DrawableRes val DragIndicator = R.drawable.ic_drag_indicator
+
     @DrawableRes val Undo = R.drawable.ic_undo
 
     @DrawableRes val Pin = R.drawable.ic_push_pin

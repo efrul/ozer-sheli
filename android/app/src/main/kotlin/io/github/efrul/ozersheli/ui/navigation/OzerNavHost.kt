@@ -173,6 +173,8 @@ fun OzerNavHost(
                 level = { add.level },
                 onToggle = vm::toggle,
                 onRemove = vm::remove,
+                onRestore = vm::restore,
+                onReorder = vm::reorder,
                 onClearDone = vm::clearDone,
                 onRename = vm::rename,
                 onPin = vm::setPinned,

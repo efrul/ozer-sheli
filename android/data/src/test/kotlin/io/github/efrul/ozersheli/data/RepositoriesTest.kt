@@ -65,6 +65,22 @@ class RepositoriesTest {
     }
 
     @Test
+    fun lists_reorderPutsItemsInTheDraggedOrder() = runTest {
+        // The list screen's drag (the design review, D9): the saved order is the order shown.
+        val repo = ListsRepository(db, clock)
+        val list = repo.createList("קניות")
+        val (milk, bread, eggs) = repo.addItems(list.id, listOf("חלב", "לחם", "ביצים"))
+        repo.reorder(list.id, listOf(eggs.id, milk.id, bread.id, 999L))
+        assertEquals(listOf("ביצים", "חלב", "לחם"), repo.get(list.id)!!.sortedItems.map { it.text })
+        // A removed item, as the screen showed it, comes back in its place ("ביטול" in the snackbar).
+        val shown = repo.get(list.id)!!.items.first { it.id == milk.id }
+        repo.removeItems(listOf(shown))
+        assertEquals(listOf("ביצים", "לחם"), repo.get(list.id)!!.sortedItems.map { it.text })
+        repo.restoreItems(listOf(shown))
+        assertEquals(listOf("ביצים", "חלב", "לחם"), repo.get(list.id)!!.sortedItems.map { it.text })
+    }
+
+    @Test
     fun lists_findOrCreateAddToggleAndClear() = runTest {
         val repo = ListsRepository(db, clock)
         val (list, created) = repo.findOrCreate("רשימת הקניות")

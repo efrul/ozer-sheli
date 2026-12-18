@@ -311,6 +311,17 @@ class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {
 
     suspend fun removeItems(items: List<ListItem>) = dao.deleteItems(items)
 
+    /**
+     * Puts the items of [listId] whose ids are in [ids] in that order, from position 0 (a drag in the list screen,
+     * the design review, D9). Other items keep their positions; unknown ids are ignored.
+     */
+    suspend fun reorder(listId: Long, ids: List<Long>) = db.withTransaction {
+        val byId = dao.items(listId).associateBy { it.id }
+        ids.mapNotNull { byId[it] }.forEachIndexed { index, item ->
+            if (item.position != index) dao.updateItem(item.copy(position = index))
+        }
+    }
+
     /** Items of [listId] whose text matches [text] (exact first, then contains). */
     suspend fun findItems(listId: Long, text: String): List<ListItem> {
         val key = HebrewText.normalize(text)
