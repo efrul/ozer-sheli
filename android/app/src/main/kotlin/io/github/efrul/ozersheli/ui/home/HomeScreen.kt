@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -92,6 +93,8 @@ data class HomeActions(
     val onNewReminder: () -> Unit = {},
     val onOpenLists: () -> Unit = {},
     val onOpenList: (Long) -> Unit = {},
+    /** "+" on a list card: the list, ready to add to (the design review, D18). */
+    val onAddToList: (Long) -> Unit = {},
     val onNewList: () -> Unit = {},
     val onOpenNotes: () -> Unit = {},
     val onOpenNote: (Long) -> Unit = {},
@@ -201,7 +204,7 @@ private fun HomeContent(
             }
             item("lists") {
                 SectionCard(title = stringResource(R.string.home_lists), onAction = actions.onOpenLists) {
-                    ListsRow(state.lists, actions)
+                    ListsRow(state.lists, state.listItems, actions)
                 }
             }
             item("notes") {
@@ -547,13 +550,19 @@ private fun UpcomingRow(item: UpcomingItem, index: Int, count: Int, actions: Hom
 }
 
 @Composable
-private fun ListsRow(lists: List<ListSummary>, actions: HomeActions) {
+private fun ListsRow(lists: List<ListSummary>, items: Map<Long, List<String>>, actions: HomeActions) {
     LazyRow(
         contentPadding = PaddingValues(horizontal = OzerTheme.spacing.screen),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         items(lists, key = { it.id }) { list ->
-            ListSummaryCard(list, onClick = { actions.onOpenList(list.id) }, modifier = Modifier.width(184.dp))
+            ListSummaryCard(
+                list,
+                onClick = { actions.onOpenList(list.id) },
+                modifier = Modifier.width(184.dp),
+                openItems = items[list.id].orEmpty(),
+                onAdd = { actions.onAddToList(list.id) },
+            )
         }
         item("new-list") {
             Surface(
@@ -576,10 +585,16 @@ private fun ListsRow(lists: List<ListSummary>, actions: HomeActions) {
 
 /** A list card with its progress (dashboard and lists overview). */
 @Composable
-fun ListSummaryCard(list: ListSummary, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun ListSummaryCard(
+    list: ListSummary,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    openItems: List<String> = emptyList(),
+    onAdd: (() -> Unit)? = null,
+) {
     val colors = MaterialTheme.colorScheme
     Surface(onClick = onClick, shape = OzerTheme.shapes.card, color = colors.surfaceContainerLow, modifier = modifier) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconContainer(
                     icon = listIcon(list.icon),
@@ -590,22 +605,55 @@ fun ListSummaryCard(list: ListSummary, onClick: () -> Unit, modifier: Modifier =
                     contentColor = colors.onTertiaryContainer,
                 )
                 Spacer(Modifier.weight(1f))
-                Text(
-                    text = stringResource(R.string.list_progress, list.doneCount, list.total),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = colors.onSurfaceVariant,
-                )
+                // Quick add (the design review, D18): opens the list with the keyboard on its add pill.
+                if (onAdd != null) {
+                    FilledTonalIconButton(onClick = onAdd, modifier = Modifier.size(36.dp)) {
+                        Icon(
+                            painter = painterResource(OzerIcons.Add),
+                            contentDescription = stringResource(R.string.list_card_add, list.name),
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
             }
             Text(
                 list.name,
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            Text(
+                text = stringResource(R.string.list_progress_description, list.doneCount, list.total),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.onSurfaceVariant,
             )
             WavyProgress(progress = { list.progress }, modifier = Modifier.fillMaxWidth())
+            // Two lines, so "ועוד 6" fits in a narrow card too.
+            itemsLine(openItems, list.total - list.doneCount)?.let { line ->
+                Text(
+                    text = line,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
+
+/** "חלב, לחם, עגבניות ועוד 6": the first open items, and how many more; null when nothing is open. */
+@Composable
+private fun itemsLine(openItems: List<String>, openCount: Int): String? {
+    if (openItems.isEmpty()) return null
+    val shown = openItems.take(CARD_ITEMS)
+    val more = openCount - shown.size
+    val names = shown.joinToString(", ")
+    return if (more > 0) stringResource(R.string.list_card_items_more, names, more) else names
+}
+
+private const val CARD_ITEMS = 3
 
 @DrawableRes
 fun listIcon(name: String?): Int = when (name) {

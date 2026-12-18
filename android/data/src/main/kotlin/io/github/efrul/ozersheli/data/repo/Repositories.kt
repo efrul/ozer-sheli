@@ -15,6 +15,7 @@ import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.data.model.TaskList
 import io.github.efrul.ozersheli.data.model.TaskListWithItems
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import java.time.Clock
 import java.time.DayOfWeek
 import java.time.Instant
@@ -235,6 +236,10 @@ class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {
     private val dao: ListDao = db.lists()
 
     val summaries: Flow<List<ListSummary>> = dao.observeSummaries()
+
+    /** The open items' texts by list id, in list order, for the items line of the list cards. */
+    val openItems: Flow<Map<Long, List<String>>> =
+        dao.observeOpenItems().map { rows -> rows.groupBy({ it.listId }, { it.text }) }
 
     /** Emits on every change to list items; used to refresh widgets. */
     val itemChanges: Flow<Long> = dao.observeItemsDigest()

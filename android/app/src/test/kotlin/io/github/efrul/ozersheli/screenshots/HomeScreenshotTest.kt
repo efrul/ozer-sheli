@@ -38,6 +38,7 @@ class HomeScreenshotTest {
         words = words,
         reminders = SampleData.reminders,
         lists = SampleData.lists,
+        listItems = SampleData.listItems,
         notes = SampleData.notes,
         device = DeviceSnapshot(
             battery = BatteryStatus(percent = 78, charging = false),

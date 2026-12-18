@@ -51,7 +51,7 @@ class NotesListsScreenshotTest {
     @Test
     fun lists() = compose.capture("lists") {
         ListsScreen(
-            state = ListsUiState(lists = SampleData.lists, loading = false),
+            state = ListsUiState(lists = SampleData.lists, loading = false, items = SampleData.listItems),
             onOpen = {},
             onCreate = {},
             onBack = {},

@@ -158,6 +158,8 @@
     <string name="list_progress">%1$d מתוך %2$d</string>
     <string name="list_progress_of">מתוך %1$d סומנו</string>
     <string name="list_progress_description">%1$d מתוך %2$d סומנו</string>
+    <string name="list_card_items_more">%1$s ועוד %2$d</string>
+    <string name="list_card_add">הוספה ל%1$s</string>
     <string name="list_share_header">%1$s:</string>
     <string name="list_share">שיתוף</string>
     <string name="list_clear_done">ניקוי המסומנים</string>

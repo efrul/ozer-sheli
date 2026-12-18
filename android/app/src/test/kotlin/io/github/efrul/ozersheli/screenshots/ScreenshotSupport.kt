@@ -127,6 +127,12 @@ internal object SampleData {
         ListSummary(id = 3, name = "מתנות לחנוכה", icon = null, pinned = false, total = 4, doneCount = 4),
     )
 
+    /** The open items of [lists], for the cards' items line (the same as [shopping] for "קניות"). */
+    val listItems = mapOf(
+        1L to listOf("חלב", "לחם מחמצת", "עגבניות", "גבינה צהובה", "קפה"),
+        2L to listOf("להחליף נורה במטבח", "לתקן את הברז", "לסדר את המחסן", "לנקות חלונות"),
+    )
+
     val notes = listOf(
         Note(
             id = 1,

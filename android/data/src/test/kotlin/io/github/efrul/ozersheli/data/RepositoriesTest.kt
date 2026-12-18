@@ -81,6 +81,21 @@ class RepositoriesTest {
     }
 
     @Test
+    fun lists_openItemsByListInOrder() = runTest {
+        // The items line of the list cards (the design review, D18): open items only, in each list's order.
+        val repo = ListsRepository(db, clock)
+        val shopping = repo.createList("קניות")
+        val home = repo.createList("בית")
+        val (milk, _, _) = repo.addItems(shopping.id, listOf("חלב", "לחם", "ביצים"))
+        repo.addItems(home.id, listOf("נורה"))
+        repo.setDone(milk.id, true)
+        assertEquals(
+            mapOf(shopping.id to listOf("לחם", "ביצים"), home.id to listOf("נורה")),
+            repo.openItems.first(),
+        )
+    }
+
+    @Test
     fun lists_findOrCreateAddToggleAndClear() = runTest {
         val repo = ListsRepository(db, clock)
         val (list, created) = repo.findOrCreate("רשימת הקניות")

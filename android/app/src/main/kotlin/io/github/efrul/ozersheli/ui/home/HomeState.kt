@@ -98,6 +98,8 @@ data class HomeUiState(
     val zmanChip: ZmanChip? = null,
     val upcoming: List<UpcomingItem> = emptyList(),
     val lists: List<ListSummary> = emptyList(),
+    /** The open items' texts by list id, for each card's items line (the design review, D18). */
+    val listItems: Map<Long, List<String>> = emptyMap(),
     val notes: List<Note> = emptyList(),
     val notesCount: Int = 0,
     val pendingReminders: Int = 0,
@@ -126,6 +128,7 @@ data class HomeUiState(
             device: DeviceSnapshot,
             hebrewDate: String = HebrewDates.hebrewHeader(HebrewDates.dayInfo(now, zone)),
             zmanChip: ZmanChip? = null,
+            listItems: Map<Long, List<String>> = emptyMap(),
         ): HomeUiState = HomeUiState(
             greeting = HebrewDates.greeting(now.toLocalTime()),
             dateLine = HebrewDates.gregorianHeader(now.toLocalDate()),
@@ -135,6 +138,7 @@ data class HomeUiState(
             upcoming = upcoming(now, zone, words, reminders, device.nextAlarmAt),
 
             lists = lists,
+            listItems = listItems,
             notes = notes.take(NOTES_LIMIT),
             notesCount = notes.size,
             pendingReminders = reminders.size,
