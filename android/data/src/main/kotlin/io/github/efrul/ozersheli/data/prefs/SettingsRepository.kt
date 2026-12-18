@@ -91,6 +91,7 @@ class SettingsRepository(
         val zmanimCity = stringPreferencesKey("zmanim.city")
         val homeZmanChip = stringPreferencesKey("home.zman_chip")
         val onboardingDone = booleanPreferencesKey("onboarding.done")
+        val notesAsList = booleanPreferencesKey("notes.as_list")
     }
 
     val appearance: Flow<AppearanceSettings> = store.data.map { p ->
@@ -143,6 +144,11 @@ class SettingsRepository(
     }.distinctUntilChanged()
 
     suspend fun setHomeZmanChip(chip: HomeZmanChip) = store.edit { it[Keys.homeZmanChip] = chip.name }
+
+    /** Notes shown as a list rather than a grid (the toggle in the notes screen's top bar, the design review, D30). */
+    val notesAsList: Flow<Boolean> = store.data.map { p -> p[Keys.notesAsList] ?: false }.distinctUntilChanged()
+
+    suspend fun setNotesAsList(asList: Boolean) = store.edit { it[Keys.notesAsList] = asList }
 
     /** Whether the user finished or dismissed the onboarding (docs/design/screens.md §11). */
     val onboardingDone: Flow<Boolean> = store.data.map { p -> p[Keys.onboardingDone] ?: false }.distinctUntilChanged()

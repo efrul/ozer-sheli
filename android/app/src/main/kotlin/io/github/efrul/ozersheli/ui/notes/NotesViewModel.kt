@@ -15,25 +15,101 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-data class NotesUiState(val notes: List<Note> = emptyList(), val query: String = "", val loading: Boolean = true)
+/** A filter chip of the notes screen (the design review, D10): all notes, the pinned ones, or one color. */
+sealed interface NotesFilter {
+    data object All : NotesFilter
 
-class NotesViewModel(graph: AppGraph) : ViewModel() {
-    private val query = MutableStateFlow("")
+    data object Pinned : NotesFilter
 
-    val state: StateFlow<NotesUiState> = combine(graph.notes.notes, query) { notes, q ->
-        val key = HebrewText.normalize(q)
-        val filtered = if (key.isEmpty()) {
-            notes
-        } else {
-            notes.filter {
-                HebrewText.normalize(it.title + " " + it.body).contains(key)
+    data class Color(val id: String) : NotesFilter
+}
+
+data class NotesUiState(
+    val notes: List<Note> = emptyList(),
+    val query: String = "",
+    val loading: Boolean = true,
+    val filter: NotesFilter = NotesFilter.All,
+    /** The colors that notes have, in the editor's order, for the filter chips. */
+    val colors: List<String> = emptyList(),
+    /** Whether any note is pinned: then there is a "מוצמדים" chip. */
+    val hasPinned: Boolean = false,
+    /** A list rather than a grid (the toggle in the top bar, D30). */
+    val asList: Boolean = false,
+) {
+    val pinned: List<Note> get() = notes.filter { it.pinned }
+    val others: List<Note> get() = notes.filterNot { it.pinned }
+
+    /** "מוצמדים" and "אחרים" headings, when both kinds are shown. */
+    val sections: Boolean get() = filter != NotesFilter.Pinned && pinned.isNotEmpty() && others.isNotEmpty()
+
+    companion object {
+        /** [notes] searched for [query] (the Hebrew normalized text of title and body) and filtered by [filter]. */
+        fun build(notes: List<Note>, query: String, filter: NotesFilter, asList: Boolean): NotesUiState {
+            val key = HebrewText.normalize(query)
+            val searched = if (key.isEmpty()) {
+                notes
+            } else {
+                notes.filter { HebrewText.normalize(it.title + " " + it.body).contains(key) }
             }
+            val colors = notes.mapNotNull { it.color }.distinct().sortedBy {
+                NOTE_COLORS.indexOf(it).let { i ->
+                    if (i <
+                        0
+                    ) {
+                        Int.MAX_VALUE
+                    } else {
+                        i
+                    }
+                }
+            }
+            // A filter on a color that no note has any more shows all notes.
+            val active = if (filter is NotesFilter.Color && filter.id !in colors) NotesFilter.All else filter
+            val shown = when (active) {
+                NotesFilter.All -> searched
+                NotesFilter.Pinned -> searched.filter { it.pinned }
+                is NotesFilter.Color -> searched.filter { it.color == active.id }
+            }
+            return NotesUiState(
+                notes = shown,
+                query = query,
+                loading = false,
+                filter = active,
+                colors = colors,
+                hasPinned = notes.any { it.pinned },
+                asList = asList,
+            )
         }
-        NotesUiState(filtered, q, loading = false)
+
+        /** The note colors in the order of the editor's color row (ColorSchemes.noteTints). */
+        val NOTE_COLORS = listOf(
+            "primary", "secondary", "tertiary", "red", "orange", "yellow", "green", "teal", "blue", "purple", "pink",
+        )
+    }
+}
+
+class NotesViewModel(private val graph: AppGraph) : ViewModel() {
+    private val query = MutableStateFlow("")
+    private val filter = MutableStateFlow<NotesFilter>(NotesFilter.All)
+
+    val state: StateFlow<NotesUiState> = combine(graph.notes.notes, query, filter, graph.settings.notesAsList) {
+            notes,
+            q,
+            f,
+            asList,
+        ->
+        NotesUiState.build(notes, q, f, asList)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NotesUiState())
 
     fun setQuery(value: String) {
         query.value = value
+    }
+
+    fun setFilter(value: NotesFilter) {
+        filter.value = value
+    }
+
+    fun setAsList(asList: Boolean) {
+        viewModelScope.launch { graph.settings.setNotesAsList(asList) }
     }
 }
 
