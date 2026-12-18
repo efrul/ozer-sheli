@@ -56,6 +56,12 @@ enum class ResultAction(
         primary = true,
         permission = Manifest.permission.READ_CALL_LOG,
     ),
+    GRANT_LOCATION(
+        R.string.action_grant_location,
+        OzerIcons.Navigation,
+        primary = true,
+        permission = Manifest.permission.ACCESS_FINE_LOCATION,
+    ),
     HELP(R.string.action_help, OzerIcons.Help),
     ;
 
@@ -63,6 +69,16 @@ enum class ResultAction(
         /** The button that asks for [permission], when the app asks for it at all. */
         fun granting(permission: String?): ResultAction? =
             permission?.let { p -> entries.firstOrNull { it.permission == p } }
+
+        /**
+         * What to ask the system for, for [permission]: precise location comes with approximate, as Android 12 and later
+         * require (the user may still choose approximate).
+         */
+        fun request(permission: String): Array<String> = if (permission == Manifest.permission.ACCESS_FINE_LOCATION) {
+            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+        } else {
+            arrayOf(permission)
+        }
     }
 }
 

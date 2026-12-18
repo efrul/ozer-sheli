@@ -6,6 +6,7 @@ import io.github.efrul.ozersheli.platform.AndroidSms
 import io.github.efrul.ozersheli.platform.CalendarReader
 import io.github.efrul.ozersheli.platform.CallLogReader
 import io.github.efrul.ozersheli.platform.ContactsDirectory
+import io.github.efrul.ozersheli.platform.LocationReader
 
 /**
  * All platform builtins (docs/skills-system/builtins.md). The engine gets these together with the pure builtins
@@ -47,5 +48,6 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         StopwatchStop(graph.stopwatch),
         StopwatchStatus(graph.stopwatch),
         SmsSend(AndroidSms(context)),
+        LocationHere(LocationReader(context)),
     )
 }

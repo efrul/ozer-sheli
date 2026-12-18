@@ -34,10 +34,25 @@ class AccessPromptTest {
         assertEquals(listOf(ResultAction.GRANT_CALENDAR), actions("permission android.permission.READ_CALENDAR"))
         assertEquals(listOf(ResultAction.GRANT_CONTACTS), actions("permission READ_CONTACTS"))
         assertEquals(listOf(ResultAction.GRANT_CALL_LOG), actions("permission android.permission.READ_CALL_LOG"))
+        assertEquals(
+            listOf(ResultAction.GRANT_LOCATION),
+            actions("permission android.permission.ACCESS_FINE_LOCATION"),
+        )
         // A permission the app does not ask for, or another failure: retrying is all there is.
         assertEquals(listOf(ResultAction.RETRY), actions("permission android.permission.BODY_SENSORS"))
         assertEquals(listOf(ResultAction.RETRY), actions("no dialer"))
         assertEquals(Manifest.permission.READ_CALENDAR, ResultAction.GRANT_CALENDAR.permission)
+    }
+
+    @Test
+    fun `precise location is asked together with approximate, as Android 12 requires`() {
+        val location = ResultAction.request(Manifest.permission.ACCESS_FINE_LOCATION)
+        assertEquals(
+            listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+            location.toList(),
+        )
+        val calendar = ResultAction.request(Manifest.permission.READ_CALENDAR)
+        assertEquals(listOf(Manifest.permission.READ_CALENDAR), calendar.toList())
     }
 
     @Test
