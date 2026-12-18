@@ -56,6 +56,7 @@ enum class CommandBarState { IDLE, LISTENING, TYPING, THINKING }
  * reused by the home dashboard, the assistant overlay and (as a picture) the widget.
  *
  * - IDLE: placeholder; tapping it calls [onFieldClick]. [plusOpen] turns "+" into "×" while what it opened is shown.
+ *   [plusLabel] names "+" for TalkBack where it does something else, such as adding a list item.
  * - TYPING: a text field of up to 4 lines; the mic turns into "send" once there is text.
  * - LISTENING: the live transcript ([text]), ending in a cursor, and bars that follow [level]; the mic turns into
  *   "stop", and "+" into a keyboard that switches to typing ([onFieldClick]).
@@ -76,6 +77,7 @@ fun CommandBar(
     elevated: Boolean = true,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     plusOpen: Boolean = false,
+    plusLabel: String? = null,
 ) {
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(state) {
@@ -118,7 +120,7 @@ fun CommandBar(
                 IconButton(onClick = onPlusClick) {
                     Icon(
                         painter = painterResource(if (plusOpen) OzerIcons.Close else OzerIcons.Add),
-                        contentDescription = stringResource(
+                        contentDescription = plusLabel ?: stringResource(
                             if (plusOpen) R.string.ds_command_plus_close else R.string.ds_command_plus,
                         ),
                         tint = colors.onSurface,

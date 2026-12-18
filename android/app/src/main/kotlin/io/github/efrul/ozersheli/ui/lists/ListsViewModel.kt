@@ -6,6 +6,7 @@ import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.data.model.ListItem
 import io.github.efrul.ozersheli.data.model.ListSummary
 import io.github.efrul.ozersheli.data.model.TaskListWithItems
+import io.github.efrul.ozersheli.executors.ItemSplitter
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -35,8 +36,17 @@ class ListDetailViewModel(private val graph: AppGraph, private val listId: Long)
         .map { ListDetailUiState(it, loading = false) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ListDetailUiState())
 
+    /** Typed items: one per comma or line, as written ("חלב וביצים" stays one item). */
     fun add(text: String) {
-        val items = text.split('\n', ',').map { it.trim() }.filter { it.isNotEmpty() }
+        addItems(text.split('\n', ',').map { it.trim() }.filter { it.isNotEmpty() })
+    }
+
+    /** Spoken items, split as the assistant splits them: "חלב, ביצים ולחם" is three (the design review, D27). */
+    fun addSpoken(text: String) {
+        addItems(ItemSplitter.split(text))
+    }
+
+    private fun addItems(items: List<String>) {
         if (items.isEmpty()) return
         viewModelScope.launch { graph.lists.addItems(listId, items) }
     }

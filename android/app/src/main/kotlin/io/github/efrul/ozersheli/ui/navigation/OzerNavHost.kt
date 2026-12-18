@@ -10,6 +10,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,15 +42,19 @@ import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.data.suggest.SuggestionRun
 import io.github.efrul.ozersheli.data.suggest.SuggestionScreen
+import io.github.efrul.ozersheli.designsystem.component.CommandBarState
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.platform.SystemSettings
 import io.github.efrul.ozersheli.stt.SpeechError
+import io.github.efrul.ozersheli.stt.SpeechInput
 import io.github.efrul.ozersheli.ui.customize.CustomizeScreen
 import io.github.efrul.ozersheli.ui.customize.CustomizeUiState
 import io.github.efrul.ozersheli.ui.customize.CustomizeViewModel
 import io.github.efrul.ozersheli.ui.home.HomeActions
 import io.github.efrul.ozersheli.ui.home.HomeScreen
 import io.github.efrul.ozersheli.ui.home.HomeViewModel
+import io.github.efrul.ozersheli.ui.lists.ListAddController
+import io.github.efrul.ozersheli.ui.lists.ListAddEvent
 import io.github.efrul.ozersheli.ui.lists.ListDetailScreen
 import io.github.efrul.ozersheli.ui.lists.ListDetailViewModel
 import io.github.efrul.ozersheli.ui.lists.ListsScreen
@@ -140,9 +145,32 @@ fun OzerNavHost(
             val route = entry.toRoute<ListRoute>()
             val vm = viewModel { ListDetailViewModel(graph, route.id) }
             val state by vm.state.collectAsStateWithLifecycle()
+            val context = LocalContext.current
+            val add = remember {
+                ListAddController(
+                    speech = SpeechInput(context, graph.speechEngines),
+                    onTyped = vm::add,
+                    onSpoken = vm::addSpoken,
+                    focus = route.focusAdd,
+                )
+            }
+            DisposableEffect(add) { onDispose { add.release() } }
+            val mic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                if (granted) add.listen() else add.micDenied()
+            }
             ListDetailScreen(
                 state = state,
-                onAdd = vm::add,
+                add = add.ui,
+                onAddEvent = { event ->
+                    val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                        PackageManager.PERMISSION_GRANTED
+                    if (event == ListAddEvent.Mic && add.ui.bar != CommandBarState.LISTENING && !granted) {
+                        mic.launch(Manifest.permission.RECORD_AUDIO)
+                    } else {
+                        add.on(event)
+                    }
+                },
+                level = { add.level },
                 onToggle = vm::toggle,
                 onRemove = vm::remove,
                 onClearDone = vm::clearDone,
@@ -150,7 +178,6 @@ fun OzerNavHost(
                 onPin = vm::setPinned,
                 onDelete = { vm.delete { nav.navigateUp() } },
                 onBack = { nav.navigateUp() },
-                focusAdd = route.focusAdd,
             )
         }
         composable<CustomizeRoute> { CustomizeDestination(graph, nav) }
