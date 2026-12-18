@@ -62,6 +62,12 @@ enum class ResultAction(
         primary = true,
         permission = Manifest.permission.ACCESS_FINE_LOCATION,
     ),
+    GRANT_PHONE(
+        R.string.action_grant_phone,
+        OzerIcons.Call,
+        primary = true,
+        permission = Manifest.permission.CALL_PHONE,
+    ),
     HELP(R.string.action_help, OzerIcons.Help),
     ;
 

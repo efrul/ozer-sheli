@@ -38,6 +38,7 @@ class AccessPromptTest {
             listOf(ResultAction.GRANT_LOCATION),
             actions("permission android.permission.ACCESS_FINE_LOCATION"),
         )
+        assertEquals(listOf(ResultAction.GRANT_PHONE), actions("permission android.permission.CALL_PHONE"))
         // A permission the app does not ask for, or another failure: retrying is all there is.
         assertEquals(listOf(ResultAction.RETRY), actions("permission android.permission.BODY_SENSORS"))
         assertEquals(listOf(ResultAction.RETRY), actions("no dialer"))

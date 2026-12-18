@@ -47,6 +47,11 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         StopwatchStop(graph.stopwatch),
         StopwatchStatus(graph.stopwatch),
         SmsSend(AndroidSms(context)),
-        LocationHere(graph.location),
+        LocationHere(graph.location, graph.transit),
+        TransitDepartures(graph.transit),
+        TransitNearby(graph.transit),
+        TransitRoute(graph.transit),
+        TransitLine(graph.transit),
+        TransitDial(context, graph.transit),
     )
 }
