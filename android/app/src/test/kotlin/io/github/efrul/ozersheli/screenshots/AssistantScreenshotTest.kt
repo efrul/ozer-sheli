@@ -110,6 +110,22 @@ class AssistantScreenshotTest {
         ),
     )
 
+    /** A request that needs a permission not yet granted: the card asks for it (screens.md §2, item 7). */
+    @Test
+    fun access() = overlay(
+        "assistant_access",
+        AssistantUiState(
+            phase = AssistantPhase.RESULT,
+            text = "מה יש לי מחר ביומן",
+            heard = "מה יש לי מחר ביומן",
+            heardByVoice = true,
+            result = Response.Failed(
+                say = "כדי לקרוא את היומן צריך גישה אליו.",
+                reason = "permission android.permission.READ_CALENDAR",
+            ).toResultUi(OTHER),
+        ),
+    )
+
     @Test
     fun resultDark() = overlay(
         "assistant_result_dark",

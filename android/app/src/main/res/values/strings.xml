@@ -18,6 +18,8 @@
     <string name="action_confirm">אישור</string>
     <string name="action_delete">מחיקה</string>
     <string name="action_grant_mic">הרשאת מיקרופון</string>
+    <string name="action_grant_contacts">גישה לאנשי הקשר</string>
+    <string name="action_grant_calendar">גישה ליומן</string>
     <string name="action_help">עזרה</string>
     <string name="action_listen_again">האזנה מחדש</string>
     <string name="action_ok">אישור</string>

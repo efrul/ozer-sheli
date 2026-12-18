@@ -357,6 +357,26 @@ class AssistantControllerTest {
     }
 
     private fun createChip(key: String) = ChipItem(label = "פתק", key = key)
+
+    @Test
+    fun `a request that needed a permission runs again once it is granted`() = runTest {
+        val engine = FakeEngine()
+        val c = controller(engine)
+        engine.next =
+            Response.Failed("כדי לקרוא את היומן צריך גישה אליו.", "permission android.permission.READ_CALENDAR")
+        c.submitText("מה יש לי מחר ביומן")
+        advanceUntilIdle()
+        assertEquals(listOf(ResultAction.GRANT_CALENDAR), c.state.value.result?.actions)
+        // Asking for a permission needs an activity: the host does it.
+        assertFalse(c.onAction(ResultAction.GRANT_CALENDAR))
+        assertEquals("מה יש לי מחר ביומן", c.lastAsked?.text)
+
+        engine.next = Response.Done("מחר יש ביומן אירוע אחד.\n10:00 פגישה עם רונית.")
+        c.rerun()
+        advanceUntilIdle()
+        assertEquals(listOf("מה יש לי מחר ביומן", "מה יש לי מחר ביומן"), engine.requests.map { it.text })
+        assertEquals("מחר יש ביומן אירוע אחד", c.state.value.result?.title?.removeSuffix("."))
+    }
 }
 
 private const val FAILED = "משהו השתבש. נסו שוב."

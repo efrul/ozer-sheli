@@ -2,6 +2,13 @@
 
 שינויים בחבילה `core.reminders`. הפורמט לפי [Keep a Changelog](https://keepachangelog.com/he/1.1.0/), והגרסאות לפי SemVer.
 
+## [0.2.1] - 2026-12-18
+
+### שונה
+
+- `reminders.list`: "מה יש לי מחר" ו"מה יש לי היום" הם במפורש התזכורות של העוזר. "מה יש לי מחר ביומן" הוא היומן
+  (`calendar.events` ב-`core.calendar`).
+
 ## [0.2.0] - 2026-12-18
 
 ### נוסף

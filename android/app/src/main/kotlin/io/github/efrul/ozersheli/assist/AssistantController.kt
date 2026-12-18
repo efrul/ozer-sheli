@@ -68,6 +68,9 @@ class AssistantController(
     private var lastRequest: Request? = null
     private var handsFree = false
 
+    /** The request the card on screen answers, for a host that runs it again elsewhere ([AccessHandoff]). */
+    val lastAsked: Request? get() = lastRequest
+
     fun startTyping(prefill: String? = null) {
         speech?.cancel()
         speaker?.stop()
@@ -199,7 +202,19 @@ class AssistantController(
 
     fun onOption(option: Suggestion) = submitText(option.text)
 
-    /** Card buttons that stay in the flow. Returns false for the ones the host handles (open, settings, mic). */
+    /**
+     * Runs [request] (by default the last one) again, as if it were made now: after a permission it needed was granted
+     * ([ResultAction.permission]).
+     */
+    fun rerun(request: Request? = lastRequest) {
+        val again = request ?: return
+        submit(again.copy(now = LocalDateTime.now(clock)))
+    }
+
+    /**
+     * Card buttons that stay in the flow. Returns false for the ones the host handles: open, settings, and the ones that
+     * ask for a permission, which only an activity can.
+     */
     fun onAction(action: ResultAction): Boolean {
         when (action) {
             ResultAction.UNDO -> runEngine(lastRequest) { engine.undo() }
@@ -221,7 +236,12 @@ class AssistantController(
 
             ResultAction.EDIT -> edit()
 
-            ResultAction.OPEN, ResultAction.SPEECH_SETTINGS, ResultAction.GRANT_MIC -> return false
+            ResultAction.OPEN,
+            ResultAction.SPEECH_SETTINGS,
+            ResultAction.GRANT_MIC,
+            ResultAction.GRANT_CONTACTS,
+            ResultAction.GRANT_CALENDAR,
+            -> return false
         }
         return true
     }

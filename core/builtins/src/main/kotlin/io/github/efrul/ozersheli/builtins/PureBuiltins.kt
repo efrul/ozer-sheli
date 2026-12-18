@@ -278,6 +278,7 @@ object BuiltinCatalog {
             "fast_start, fast_end). Jerusalem by default."
 
     private const val READ_CONTACTS = "android.permission.READ_CONTACTS"
+    private const val READ_CALENDAR = "android.permission.READ_CALENDAR"
 
     /** Platform builtins of engine 0.1, implemented by the app (`android/app/.../executors`). */
     val PLATFORM: List<BuiltinSpec> = listOf(
@@ -425,5 +426,21 @@ object BuiltinCatalog {
             permissions = setOf(READ_CONTACTS),
         ),
         spec("phone.dial", "חיוג", mapOf("number" to p(ParamType.PHONE, true))),
+        spec(
+            "calendar.events",
+            "אירועים ביומן",
+            mapOf("date" to p(ParamType.DATE)),
+            r(
+                "count" to ValueType.INTEGER,
+                "items" to ValueType.LIST,
+                "date" to ValueType.DATE,
+                "day" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            permissions = setOf(READ_CALENDAR),
+            description = "The events of one day in the phone's calendars (today by default), all-day ones first.",
+            since = "0.3",
+        ),
     )
 }

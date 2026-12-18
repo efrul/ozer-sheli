@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -20,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -32,6 +34,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.assist.AccessPrompt
 import io.github.efrul.ozersheli.assist.AssistantController
 import io.github.efrul.ozersheli.assist.AssistantEvent
 import io.github.efrul.ozersheli.assist.AssistantPhase
@@ -228,6 +231,19 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) assistant.startListening() else assistant.showSpeechError(SpeechError.PERMISSION)
     }
+    // A card's access button: once the permission is granted, the request that needed it runs again.
+    val activity = LocalActivity.current
+    val accessPrompt = remember { AccessPrompt() }
+    val access = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val next = accessPrompt.onResult(granted) { permission ->
+            activity != null && ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
+        }
+        when (next) {
+            AccessPrompt.Next.RERUN -> assistant.rerun()
+            AccessPrompt.Next.SETTINGS -> SystemSettings.openAppDetails(context)
+            AccessPrompt.Next.NOTHING -> Unit
+        }
+    }
     fun hasMic() = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
         PackageManager.PERMISSION_GRANTED
 
@@ -335,7 +351,7 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
 
                         ResultAction.GRANT_MIC -> micPermission.launch(Manifest.permission.RECORD_AUDIO)
 
-                        else -> Unit
+                        else -> event.action.permission?.let { accessPrompt.ask(it, access::launch) }
                     }
                 }
 
