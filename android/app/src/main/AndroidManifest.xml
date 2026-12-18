@@ -24,6 +24,9 @@
     <!-- calendar.events ("מה יש לי מחר ביומן"), asked from the result card on first use. Adding events opens the
          calendar app (calendar.add), so WRITE_CALENDAR is not needed. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!-- calllog.last ("מי התקשר אליי"). The assistant role grants it on Android 10 and later (AOSP roles.xml); before
+         that, and when the app is not the assistant, the result card asks for it. -->
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <!-- phone.dial with direct=true ("בלי אישור"), asked on first use. ACTION_DIAL needs nothing. -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <!--

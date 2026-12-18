@@ -93,6 +93,10 @@ class TextAndDatesTest {
         val calendar = PureBuiltins.catalog.getValue("calendar.events")
         assertEquals(setOf("android.permission.READ_CALENDAR"), calendar.permissions)
         assertEquals("0.3", calendar.since)
+        assertEquals(
+            setOf("android.permission.READ_CALL_LOG"),
+            PureBuiltins.catalog.getValue("calllog.last").permissions,
+        )
         assertFalse("sms.send" in PureBuiltins.catalog)
         assertEquals(PureBuiltins.catalog.size, PureBuiltins.catalog.values.map { it.id }.distinct().size)
     }

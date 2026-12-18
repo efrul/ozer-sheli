@@ -241,6 +241,7 @@ class AssistantController(
             ResultAction.GRANT_MIC,
             ResultAction.GRANT_CONTACTS,
             ResultAction.GRANT_CALENDAR,
+            ResultAction.GRANT_CALL_LOG,
             -> return false
         }
         return true

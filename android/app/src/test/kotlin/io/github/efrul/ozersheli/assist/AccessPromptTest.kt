@@ -33,6 +33,7 @@ class AccessPromptTest {
             Response.Failed("כדי לקרוא את היומן צריך גישה אליו.", reason).toResultUi("אחר").actions
         assertEquals(listOf(ResultAction.GRANT_CALENDAR), actions("permission android.permission.READ_CALENDAR"))
         assertEquals(listOf(ResultAction.GRANT_CONTACTS), actions("permission READ_CONTACTS"))
+        assertEquals(listOf(ResultAction.GRANT_CALL_LOG), actions("permission android.permission.READ_CALL_LOG"))
         // A permission the app does not ask for, or another failure: retrying is all there is.
         assertEquals(listOf(ResultAction.RETRY), actions("permission android.permission.BODY_SENSORS"))
         assertEquals(listOf(ResultAction.RETRY), actions("no dialer"))

@@ -50,6 +50,12 @@ enum class ResultAction(
         primary = true,
         permission = Manifest.permission.READ_CALENDAR,
     ),
+    GRANT_CALL_LOG(
+        R.string.action_grant_call_log,
+        OzerIcons.Call,
+        primary = true,
+        permission = Manifest.permission.READ_CALL_LOG,
+    ),
     HELP(R.string.action_help, OzerIcons.Help),
     ;
 
