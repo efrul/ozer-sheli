@@ -9,16 +9,22 @@ import io.github.efrul.ozersheli.data.model.TaskListWithItems
 import io.github.efrul.ozersheli.executors.ItemSplitter
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-data class ListsUiState(val lists: List<ListSummary> = emptyList(), val loading: Boolean = true)
+data class ListsUiState(
+    val lists: List<ListSummary> = emptyList(),
+    val loading: Boolean = true,
+    /** The open items' texts by list id, for each card's items line. */
+    val items: Map<Long, List<String>> = emptyMap(),
+)
 
 class ListsViewModel(private val graph: AppGraph) : ViewModel() {
-    val state: StateFlow<ListsUiState> = graph.lists.summaries
-        .map { ListsUiState(it, loading = false) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ListsUiState())
+    val state: StateFlow<ListsUiState> = combine(graph.lists.summaries, graph.lists.openItems) { lists, items ->
+        ListsUiState(lists, loading = false, items = items)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ListsUiState())
 
     fun create(name: String, onCreated: (Long) -> Unit) {
         if (name.isBlank()) return

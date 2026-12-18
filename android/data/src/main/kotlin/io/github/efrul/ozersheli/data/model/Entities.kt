@@ -95,6 +95,9 @@ data class ListSummary(
     val progress: Float get() = if (total == 0) 0f else doneCount.toFloat() / total
 }
 
+/** An open item's text, for the items line of a list card (the design review, D18). */
+data class OpenListItem(val listId: Long, val text: String)
+
 /** One handled request: what was said, how it ended, and what the assistant answered (docs/design/screens.md §13). */
 @Entity(tableName = "history", indices = [Index("createdAt")])
 data class HistoryEntry(

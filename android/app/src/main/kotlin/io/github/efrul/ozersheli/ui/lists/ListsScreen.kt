@@ -99,6 +99,7 @@ fun ListsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     startCreating: Boolean = false,
+    onAdd: (Long) -> Unit = {},
 ) {
     var creating by rememberSaveable { mutableStateOf(startCreating) }
     Scaffold(
@@ -138,7 +139,13 @@ fun ListsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(state.lists, key = { it.id }) { list ->
-                        ListSummaryCard(list, onClick = { onOpen(list.id) }, modifier = Modifier.fillMaxWidth())
+                        ListSummaryCard(
+                            list,
+                            onClick = { onOpen(list.id) },
+                            modifier = Modifier.fillMaxWidth(),
+                            openItems = state.items[list.id].orEmpty(),
+                            onAdd = { onAdd(list.id) },
+                        )
                     }
                 }
             }

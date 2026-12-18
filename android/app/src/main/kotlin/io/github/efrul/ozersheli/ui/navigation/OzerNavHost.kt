@@ -136,6 +136,7 @@ fun OzerNavHost(
             ListsScreen(
                 state = state,
                 onOpen = { nav.navigate(ListRoute(it)) },
+                onAdd = { nav.navigate(ListRoute(it, focusAdd = true)) },
                 onCreate = { name -> vm.create(name) { id -> nav.navigate(ListRoute(id, focusAdd = true)) } },
                 onBack = { nav.navigateUp() },
                 startCreating = entry.toRoute<ListsRoute>().create,
@@ -270,6 +271,7 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
             onNewReminder = { nav.navigate(RemindersRoute(create = true)) },
             onOpenLists = { nav.navigate(ListsRoute()) },
             onOpenList = { nav.navigate(ListRoute(it)) },
+            onAddToList = { nav.navigate(ListRoute(it, focusAdd = true)) },
             onNewList = { nav.navigate(ListsRoute(create = true)) },
             onOpenNotes = { nav.navigate(NotesRoute) },
             onOpenNote = { nav.navigate(NoteRoute(it)) },

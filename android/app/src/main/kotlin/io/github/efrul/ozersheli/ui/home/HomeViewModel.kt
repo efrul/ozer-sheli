@@ -49,13 +49,16 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         yesterday = graph.context.getString(R.string.time_yesterday),
     )
 
+    /** The list cards: summaries with their open items' texts. */
+    private val lists = combine(graph.lists.summaries, graph.lists.openItems) { summaries, items -> summaries to items }
+
     private val dashboard = combine(
         moment,
         graph.reminders.pending,
-        graph.lists.summaries,
+        lists,
         graph.notes.notes,
         device,
-    ) { (now, city, chip), reminders, lists, notes, snapshot ->
+    ) { (now, city, chip), reminders, (lists, listItems), notes, snapshot ->
         val day = graph.hebrewDay(now, city)
         HomeUiState.build(
             now = now,
@@ -63,6 +66,7 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
             words = words,
             reminders = reminders,
             lists = lists,
+            listItems = listItems,
             notes = notes,
             device = snapshot,
             hebrewDate = HebrewDates.hebrewHeader(day),

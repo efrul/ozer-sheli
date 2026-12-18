@@ -10,6 +10,7 @@ import io.github.efrul.ozersheli.data.model.HistoryEntry
 import io.github.efrul.ozersheli.data.model.ListItem
 import io.github.efrul.ozersheli.data.model.ListSummary
 import io.github.efrul.ozersheli.data.model.Note
+import io.github.efrul.ozersheli.data.model.OpenListItem
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.TaskList
 import io.github.efrul.ozersheli.data.model.TaskListWithItems
@@ -81,6 +82,10 @@ interface ListDao {
             "GROUP BY l.id ORDER BY l.pinned DESC, l.position, l.id",
     )
     fun observeSummaries(): Flow<List<ListSummary>>
+
+    /** Open items of every list, in each list's order (the list cards' items line). */
+    @Query("SELECT listId, text FROM list_items WHERE done = 0 ORDER BY listId, position, id")
+    fun observeOpenItems(): Flow<List<OpenListItem>>
 
     @Transaction
     @Query("SELECT * FROM lists WHERE id = :id")
