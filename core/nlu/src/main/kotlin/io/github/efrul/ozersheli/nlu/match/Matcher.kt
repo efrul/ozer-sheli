@@ -72,7 +72,9 @@ internal class MatchContext(
      * A capture with more of the request after it does not end with a repeat ("כל יום", "כל שבוע", "כל ערב", "כל
      * יום ראשון"): in "לשים את הפח כל שבוע בשמונה" the repeat and the time after it are the schedule. At the end of the
      * request the repeat can be the text's own ("פתק: לבדוק את המים כל יום"). Nor does such a capture end with a lone
-     * proclitic: the "ב" of "כל חודש ב-10" belongs to the number after it.
+     * proclitic: the "ב" of "כל חודש ב-10" belongs to the number after it. A capture that starts the request does not
+     * start with a repeat that more follows ("כל יום שישי בצהריים תוסיף חלות"): there the repeat is when the rest is
+     * done, a trigger clause of an automation (stage1-rules.md §5).
      *
      * An entity does not start with a function word either ("של הבנק", "את השער"), holds no command verb
      * ("ותכוון"), and a contact, app or list is not just a number ("מאה ואחת", "0541234567"); a contact holds no
@@ -92,6 +94,7 @@ internal class MatchContext(
         if (afterEveryWeek(start) && startsWithWeekday(words)) return false
         if (endsWithRepeat(words) && wordFrom(end)) return false
         if (endsWithProclitic(end) && wordFrom(end)) return false
+        if (startsRepeating(words) && !wordBefore(start)) return false
         if (!type.isEntity) return true
         if (HebrewNormalizer.key(words.first()) in ENTITY_STOP_FIRST) return false
         val keys = words.map { HebrewNormalizer.key(it) }
@@ -160,6 +163,25 @@ internal class MatchContext(
         val unit = HebrewNormalizer.key(tail[1])
         if (tail.size == 2 && (unit in REPEAT_UNITS || unit in PARTS_OF_DAY)) return true
         return HebrewWeekdays.parseWords(tail) != null
+    }
+
+    /** Whether [words] start with a repeat and go on after it: "כל ערב לנעול…", "בכל יום שישי בצהריים תוסיף…". */
+    private fun startsRepeating(words: List<String>): Boolean {
+        if (words.size < MIN_REPEAT_AND_MORE || HebrewNormalizer.key(words[0]) !in EVERY) return false
+        val unit = HebrewNormalizer.key(words[1])
+        if (unit in REPEAT_UNITS || unit in PARTS_OF_DAY) return true
+        return (2..minOf(words.size - 1, MAX_REPEAT_WORDS)).any {
+            HebrewWeekdays.parseWords(words.subList(0, it)) !=
+                null
+        }
+    }
+
+    /** Whether a word of the request comes before [node]. */
+    private fun wordBefore(node: Int): Boolean {
+        val tokens = lattice.tokens
+        var k = lattice.tokenOf(node) - 1
+        while (k >= 0 && tokens[k].type == TokenType.PUNCT) k--
+        return k >= 0
     }
 
     /** Whether the word before [node] is a lone proclitic, which belongs to the word after it ("ב" of "ב-10"). */
@@ -232,6 +254,12 @@ internal class MatchContext(
         /** The week of "כל שבוע" and "פעם בשבוע", and the "פעם" of the latter. */
         val WEEK: Set<String> = setOf("שבוע", "בשבוע").mapTo(HashSet()) { HebrewNormalizer.key(it) }
         val ONCE: String = HebrewNormalizer.key("פעם")
+
+        /** "כל ערב" and one more word: the shortest capture that starts with a repeat and goes on after it. */
+        const val MIN_REPEAT_AND_MORE = 3
+
+        /** The most words a repeat of weekdays has at the start of a capture: "בכל יום ראשון ושלישי". */
+        const val MAX_REPEAT_WORDS = 5
 
         /** Parts of the day that repeat after "כל": "כל ערב", "כל בוקר". */
         val PARTS_OF_DAY: Set<String> = setOf("בוקר", "צהריים", "צהרים", "ערב", "לילה")

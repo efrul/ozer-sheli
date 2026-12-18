@@ -137,6 +137,27 @@ class CompoundRecognitionTest {
     }
 
     @Test
+    fun `a leading clause is not the start of free text`() {
+        // "{item} ל <list_word> {list}" could take all that comes before "לרשימת" as the item.
+        val text = "כל יום שישי בצהריים תוסיף חלות לרשימת הקניות"
+        for (reading in recognizer.recognize(text, context)) {
+            val item = reading.params["item"]?.let(::render) ?: continue
+            assertTrue(!item.startsWith("כל"), "${reading.toolId} ${reading.params}")
+        }
+        val c = compound(text)
+        assertEquals(CompoundKind.AUTOMATION, c.kind)
+        assertEquals("trigger.time.at", c.trigger?.toolId)
+        assertEquals(setOf(DayOfWeek.FRIDAY), (c.trigger!!.params.getValue("days") as SlotValue.Weekdays).days)
+        assertEquals(listOf("lists.add"), c.steps.map { it.toolId })
+        assertEquals("חלות", render(c.steps[0].params.getValue("item")))
+        assertEquals(Repeat.ALWAYS, c.repeat)
+        // After the start of the request, a repeat can be the text's own.
+        val note = recognizer.recognize("תרשום פתק כל ערב לנעול את הדלת", context).first()
+        assertEquals("notes.create", note.toolId)
+        assertEquals("כל ערב לנעול את הדלת", render(note.params.getValue("text")))
+    }
+
+    @Test
     fun `a trigger marker clause still works and repeats only when it says so`() {
         val c = compound("כשנכנסת שבת תכבה את הפנס")
         assertEquals("trigger.zmanim", c.trigger?.toolId)

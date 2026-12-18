@@ -98,6 +98,7 @@ object Fixtures {
                 "~add [את] {item} ל <list_word> {list}",
                 "~add [את] {item} ל{list}",
                 "~put [את] {item} ב <list_word> {list}",
+                "{item} ל <list_word> {list}",
             ),
             slots = mapOf("item" to spec(SlotType.TEXT), "list" to spec(SlotType.LIST, required = false)),
             lexicon = listsPack,

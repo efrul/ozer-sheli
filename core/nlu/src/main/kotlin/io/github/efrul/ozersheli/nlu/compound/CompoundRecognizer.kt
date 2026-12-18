@@ -302,6 +302,13 @@ internal class CompoundRecognizer(
             }
             if (segments.size < 2 || segments.size > config.maxSegments) return
             if (segments.none { it.role == Role.ACTION }) return
+            // Without a marker, the split itself is a guess: every part must be clear, not only the trigger. A time
+            // left over at the end of a sequence ("ותכוון חדש לשש וחצי") is the last step's, not a trigger.
+            if (segments.any { it.role == Role.UNMARKED } &&
+                segments.any { it.interpretation.score < config.executeThreshold }
+            ) {
+                return
+            }
             if (segments.count { it.role != Role.ACTION && kindOf(it.interpretation.toolId) == IntentKind.TRIGGER } >
                 1
             ) {
