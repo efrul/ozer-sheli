@@ -223,6 +223,12 @@ object EngineFixtures {
             params:
               place: { type: place, required: true }
             run: { builtin: trigger.location.arrive }
+          - id: trigger.bluetooth
+            kind: trigger
+            name: { he: "חיבור בלוטות'" }
+            params:
+              kind: { type: text }
+            run: { builtin: trigger.bluetooth }
           - id: condition.battery.below
             kind: condition
             name: { he: "סוללה נמוכה" }

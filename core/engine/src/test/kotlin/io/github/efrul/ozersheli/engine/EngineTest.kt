@@ -120,11 +120,13 @@ class EngineTest {
         recognizer: Recognizer = this.recognizer,
         launcher: IntentLauncher = this.launcher,
         builtins: List<Builtin> = emptyList(),
+        capabilities: CapabilityChecker = AllCapabilities,
     ) = DefaultAssistantEngine(
         recognizer,
         EngineFixtures.registry(),
         listOf(notes, reminders, torch, sms, contactsFinder(), arrive) + builtins,
         launcher,
+        capabilities,
         clock = clock,
         options = options,
     )
@@ -582,6 +584,59 @@ class EngineTest {
         low = false
         assertInstanceOf(Response.Done::class.java, engine.handle(request("אם הסוללה לא חלשה תדליק את הפנס")))
         assertEquals("on", torchState)
+    }
+
+    @Test
+    fun `a device trigger asks for its permission before it is saved, and repeats`() = runTest {
+        val connect = "android.permission.BLUETOOTH_CONNECT"
+        // As trigger.bluetooth answers: what to watch, its text, and the permission the app needs to see it.
+        val bluetooth = FakeBuiltin("trigger.bluetooth") { args ->
+            BuiltinResult(
+                data = mapOf(
+                    "watch" to "bluetooth",
+                    "state" to "connected",
+                    "kind" to args["kind"],
+                    "text" to "כשהטלפון מתחבר לרכב בבלוטות'",
+                    "permissions" to listOf(connect),
+                ),
+            )
+        }
+        val car = CompoundInterpretation(
+            CompoundKind.AUTOMATION,
+            trigger = interpretation("trigger.bluetooth", "kind" to SlotValue.Text("car")),
+            steps = listOf(interpretation("torch.set", "state" to on)),
+            repeat = Repeat.ONCE,
+            score = 0.9,
+        )
+        val said = "כשאני מתחבר לרכב תדליק את הפנס"
+        val granted = mutableSetOf<String>()
+        val capabilities = object : CapabilityChecker {
+            override fun isInstalled(packageName: String): Boolean = true
+
+            override fun hasPermission(permission: String): Boolean = permission in granted
+
+            override val sdkInt: Int = 34
+        }
+        val saved = mutableListOf<Plan>()
+        val engine = engine(
+            EngineOptions(automations = { plan -> saved.add(plan) }),
+            TableRecognizer(single, mapOf(said to car)),
+            builtins = listOf(bluetooth),
+            capabilities = capabilities,
+        )
+        // The app turns "missing permissions: …" into a button that asks for it, and asks again once it is granted.
+        val denied = assertInstanceOf(Response.Failed::class.java, engine.handle(request(said)))
+        assertEquals("חסרה הרשאה כדי לעשות את זה.", denied.say)
+        assertEquals("missing permissions: $connect", denied.reason)
+        assertTrue(saved.isEmpty())
+
+        granted += connect
+        val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request(said)))
+        assertEquals("לשמור אוטומציה? בכל פעם שהטלפון מתחבר לרכב בבלוטות': פנס: תדליק", asked.summary)
+        assertEquals(Response.Done("שמרתי את האוטומציה."), engine.confirm(asked.token))
+        // Said without "בכל פעם", an automation that waits for an event is still a rule.
+        assertEquals(RepeatOption.Always, saved.single().options.repeat)
+        assertEquals("off", torchState)
     }
 
     @Test

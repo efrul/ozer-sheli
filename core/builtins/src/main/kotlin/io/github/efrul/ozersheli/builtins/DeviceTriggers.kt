@@ -4,7 +4,7 @@ import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.engine.Values
-import kotlin.math.roundToInt
+import kotlin.math.floor
 
 /*
  * Device triggers (docs/platform/automation.md §3). The app watches the device and runs the automation when the event
@@ -57,12 +57,14 @@ internal object DeviceArgs {
         return state
     }
 
-    /** A percentage 1–99, as a number or as text ("20", "20%", "עשרים"); [default] when missing. */
+    /** A whole percentage 1–99, as a number or as text ("20", "20%", "עשרים"); [default] when missing. */
     fun percent(args: Map<String, Any?>, name: String, default: Int): Int {
         val value = args[name]?.let { if (it is Number) it else Values.text(it).replace("%", "").trim() }
-        val percent = Args.number(mapOf(name to value), name)?.roundToInt() ?: return default
-        if (percent !in 1..99) throw ArgumentException("'$name' is a percentage from 1 to 99, not $percent")
-        return percent
+        val number = Args.number(mapOf(name to value), name) ?: return default
+        if (number != floor(number) || number !in 1.0..99.0) {
+            throw ArgumentException("'$name' is a whole percentage from 1 to 99, not ${Numbers.format(number)}")
+        }
+        return number.toInt()
     }
 
     /** The answer of a device trigger: `watch`, [values], `text` and, when the app needs any, `permissions`. */
