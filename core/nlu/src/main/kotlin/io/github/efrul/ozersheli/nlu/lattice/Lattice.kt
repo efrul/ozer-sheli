@@ -240,7 +240,10 @@ internal class LatticeBuilder(private val vocabulary: Vocabulary, fillers: List<
                     vocabulary.isKnownStem(right.substring(stack.length))
             }
             val rightKnown = vocabulary.isKnown(right)
-            if (!rightKnown && stems.isEmpty()) continue
+            if (!rightKnown && stems.isEmpty()) {
+                thirdWord(i, t, k, offsets, raw)
+                continue
+            }
             offsets += k
             raw += RawUnit(
                 i, 0, i, k, UnitKind.WORD, t.text.substring(0, k), left, t.type,
@@ -268,6 +271,58 @@ internal class LatticeBuilder(private val vocabulary: Vocabulary, fillers: List<
                     right.substring(stack.length), t.type, surface = false, known = true,
                 )
             }
+        }
+    }
+
+    /**
+     * Three known words written together ("תכבהאתהפנס" → "תכבה" + "את" + "הפנס"): after a known first part of length
+     * [k], the rest splits into two known words, the last with or without proclitics. The first two parts get
+     * [MISSING_SPACE_PENALTY] each.
+     */
+    private fun thirdWord(i: Int, t: Token, k: Int, offsets: TreeSet<Int>, raw: MutableList<RawUnit>) {
+        val key = t.key
+        val rest = key.substring(k)
+        if (rest.length < MIN_JOINED) return
+        for (m in MIN_PART until rest.length - MIN_PART + 1) {
+            val mid = rest.substring(0, m)
+            val last = rest.substring(m)
+            if (last.length < MIN_PART || !vocabulary.isKnown(mid)) continue
+            val stack = HebrewLetters.PROCLITIC_STACKS.firstOrNull { st ->
+                last.length - st.length >= MIN_PART && last.startsWith(st) &&
+                    vocabulary.isKnownStem(last.substring(st.length))
+            }
+            if (!vocabulary.isKnown(last) && stack == null) continue
+            offsets += k
+            offsets += k + m
+            raw += RawUnit(
+                i, 0, i, k, UnitKind.WORD, t.text.substring(0, k), key.substring(0, k), t.type,
+                surface = false, known = true, penalty = MISSING_SPACE_PENALTY,
+            )
+            raw += RawUnit(
+                i, k, i, k + m, UnitKind.WORD, t.text.substring(k, k + m), mid, t.type,
+                surface = false, known = true, penalty = MISSING_SPACE_PENALTY,
+            )
+            if (vocabulary.isKnown(last)) {
+                raw += RawUnit(
+                    i, k + m, i + 1, 0, UnitKind.WORD, t.text.substring(k + m), last, t.type,
+                    surface = false, known = true,
+                )
+            }
+            if (stack != null) {
+                for (j in stack.indices) {
+                    offsets += k + m + j + 1
+                    val letter = stack[j].toString()
+                    raw += RawUnit(
+                        i, k + m + j, i, k + m + j + 1, UnitKind.PROCLITIC, letter, letter, TokenType.PROCLITIC,
+                        surface = false,
+                    )
+                }
+                raw += RawUnit(
+                    i, k + m + stack.length, i + 1, 0, UnitKind.WORD, t.text.substring(k + m + stack.length),
+                    last.substring(stack.length), t.type, surface = false, known = true,
+                )
+            }
+            return
         }
     }
 
@@ -400,7 +455,7 @@ internal class LatticeBuilder(private val vocabulary: Vocabulary, fillers: List<
         /** Shortest word tried as two words written together, and the shortest part. */
         const val MIN_JOINED = 5
         const val MIN_PART = 2
-        const val MISSING_SPACE_PENALTY = 0.2
+        const val MISSING_SPACE_PENALTY = 0.1
 
         /** The filler used for a repeated word. */
         val REPEAT = FillerPhrase(listOf("…"), lastIsProclitic = false, global = true, scopes = IntArray(0))

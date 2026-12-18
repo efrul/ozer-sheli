@@ -10,8 +10,8 @@ class LatticeTest {
     private fun keys(vararg w: String) = w.mapTo(HashSet()) { HebrewNormalizer.key(it) }
 
     private val vocabulary = Vocabulary(
-        words = keys("רשימת", "לרשימת", "קניות", "פנס", "את", "וויז", "בבקשה", "תאריך"),
-        verbForms = keys("תדליק", "הדלק", "התקשר", "תתקשר"),
+        words = keys("רשימת", "לרשימת", "קניות", "פנס", "את", "וויז", "בבקשה", "תאריך", "עוצמה"),
+        verbForms = keys("תדליק", "הדלק", "התקשר", "תתקשר", "תכבה", "תעלו"),
         traps = keys("בית", "מספר"),
     )
     private val fillers = listOf(
@@ -62,6 +62,24 @@ class LatticeTest {
         val first = u.single { it.kind == UnitKind.WORD && it.text == "את" }
         assertTrue(first.penalty > 0.0)
         assertTrue(u.any { it.kind == UnitKind.WORD && it.text == "פנס" })
+    }
+
+    @Test
+    fun `reads three words written together`() {
+        val u = units("תכבהאתהפנס")
+        assertTrue(u.single { it.kind == UnitKind.WORD && it.text == "תכבה" }.penalty > 0.0)
+        assertTrue(u.any { it.kind == UnitKind.WORD && it.text == "את" })
+        assertTrue(u.any { it.kind == UnitKind.WORD && it.text == "פנס" })
+    }
+
+    @Test
+    fun `writes glued words apart for a second reading`() {
+        val respacer = Respacer(vocabulary)
+        assertEquals("תעלו את העוצמה", respacer.respace("תעלואת העוצמה"))
+        assertEquals("תכבה את הפנס", respacer.respace("תכבהאתהפנס"))
+        assertEquals("תדליק את, הפנס!", respacer.respace("תדליק את, הפנס!") ?: "תדליק את, הפנס!")
+        assertEquals(null, respacer.respace("תדליק את הפנס"), "nothing glued")
+        assertEquals(null, respacer.respace("לאמא"), "an unknown word that is not two known ones")
     }
 
     @Test
