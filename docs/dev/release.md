@@ -1,6 +1,6 @@
 # שחרור גרסאות
 
-> עודכן: 2026-12-17 · קשור: [ADR-0007](../adr/0007-distribution-via-github-releases.md) · [ADR-0012](../adr/0012-versioning.md) · [עדכונים](../platform/updates.md)
+> עודכן: 2026-12-18 · קשור: [ADR-0007](../adr/0007-distribution-via-github-releases.md) · [ADR-0012](../adr/0012-versioning.md) · [עדכונים](../platform/updates.md)
 
 ## 1. מספרי גרסה
 
@@ -37,7 +37,9 @@
 ## 3. התהליך
 
 1. מוודאים שה-CI ירוק ב-`main`, ושמבחן ההבנה לא ירד.
-2. ב-`CHANGELOG.md`: הופכים את `[Unreleased]` ל-`## [0.1.0-alpha.1] - 2026-12-20`, ופותחים `[Unreleased]` חדש.
+2. ב-`CHANGELOG.md`: הופכים את `[Unreleased]` ל-`## [0.1.0-alpha.1] - 2026-12-20`, ופותחים `[Unreleased]` חדש. באותו PR:
+   שורה `[x] 0.1.0-alpha.1 שוחררה (2026-12-20)` בבלוק "מצב" של הגרסה ב-[roadmap.md](../roadmap.md), ושורת הסטטוס בראש
+   `README.md`.
 3. PR קטן: `chore(release): 0.1.0-alpha.1`. אחרי המיזוג:
 
 ```bash
