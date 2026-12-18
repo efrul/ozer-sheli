@@ -316,6 +316,35 @@ class CalendarTest {
     }
 
     @Test
+    fun `on a holiday that falls on Friday, Shabbat candles are lit before sunset`() = runTest {
+        // Shavuot 5787 is on Friday 11.6.2027. Shabbat begins at sunset, so its candles are lit before it, as on any
+        // Friday (sunset 19:44:26 less 40 minutes in Jerusalem), and not after nightfall as on a holiday's second night.
+        val friday = LocalDate.of(2027, 6, 11)
+        assertEquals(LocalTime.of(19, 4), DayZmanim.candleLighting(friday))
+        val morning = BuiltinContext(friday.atTime(10, 0))
+        val candles = ZmanimGet().invoke(mapOf("which" to "candle_lighting"), morning).data
+        assertEquals("19:04", candles["time"])
+        assertEquals("2027-06-11", candles["date"])
+        // In New York Shavuot is Friday and Shabbat, and Friday's candles are still before sunset (20:27:08 less 18).
+        val newYork = ZmanimGet { ZmanimPlaces.find("ניו יורק")!! }
+            .invoke(mapOf("which" to "candle_lighting", "date" to "2027-06-11"), morning).data
+        assertEquals("20:09", newYork["time"])
+    }
+
+    @Test
+    fun `on a holiday's second night, candles are lit after nightfall, rounded up`() = runTest {
+        // Rosh Hashana 5787's first day is Saturday 12.9.2026: the second night's candles wait for nightfall (8.5°,
+        // 19:25:32), so the minute is rounded up, the side on which it is already night.
+        assertEquals(LocalTime.of(19, 26), DayZmanim.candleLighting(LocalDate.of(2026, 9, 12)))
+        // In New York, the first day of Pesach 5787 is Thursday 22.4.2027 (nightfall 20:25:58).
+        val newYork = ZmanimGet { ZmanimPlaces.find("ניו יורק")!! }.invoke(
+            mapOf("which" to "candle_lighting", "date" to "2027-04-22"),
+            BuiltinContext(LocalDateTime.of(2027, 4, 22, 10, 0)),
+        ).data
+        assertEquals("20:26", newYork["time"])
+    }
+
+    @Test
     fun `a Shabbat of Hanukkah or Rosh Chodesh still ends as a Shabbat`() = runTest {
         // Saturday 5.12.2026 is the first day of Hanukkah 5787.
         val thursday = BuiltinContext(now = LocalDateTime.of(2026, 12, 3, 12, 0))
