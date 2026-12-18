@@ -184,19 +184,27 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 
 ## טריגרים ותנאים
 
-ראו [platform/automation.md](../platform/automation.md) לפירוט של כל מנגנון. טריגרים של זמן ותנאים שלא קוראים את המכשיר
-הם טהורים; השאר פלטפורמה.
+ראו [platform/automation.md](../platform/automation.md) לפירוט של כל מנגנון. הטריגרים של הזמן ושל המכשיר, והתנאים שלא
+קוראים את המכשיר, הם טהורים; השאר פלטפורמה.
 
 ### טהורים (`core/builtins`)
 
 טריגר של זמן עונה כמו שאילתה: מתי הוא מופעל בפעם הבאה. האפליקציה מחמשת שם alarm מדויק
 (`AlarmManager.setExactAndAllowWhileIdle`), ושואלת שוב אחרי שהוא מופעל, אחרי אתחול ואחרי שינוי של השעון או של אזור הזמן.
+טריגר של המכשיר עונה במקום זמן למה להאזין: `watch` (`battery_low`, `power`, `headphones`, `bluetooth`, `wifi`), הארגומנטים
+שלו אחרי קריאה, שהאפליקציה משווה אליהם כל אירוע, `text`, ו-`permissions` כשהאפליקציה צריכה הרשאה כדי לראות את האירוע.
+העוזר מבקש את ההרשאות האלה לפני שהוא מציע לשמור את האוטומציה, ואוטומציה שמחכה לאירוע חוזרת בכל פעם שהוא קורה.
 תנאי עונה `value`, ו-`text` הוא איך כרטיס האוטומציה אומר אותו.
 
 | מזהה | פרמטרים | מחזיר | גרסה |
 |---|---|---|---|
 | `trigger.time.at` | `time`, `days` (ימים 1–7, ראשון = 1; בלי: כל יום), `date` (פעם אחת, בתאריך הזה) | `at` (ISO-8601 עם ההפרש מ-UTC, בשביל ה-alarm), `next` (אותו זמן בשעון המקומי), `text` ("בימי חול ב-07:00"), `nextText` ("מחר ב-07:00"). נכשל כשהוא לא מופעל יותר, כמו בתאריך שעבר | 0.4 |
 | `trigger.zmanim` | `event` (מזהה של `zmanim.get`), `offset` (שניות, או ISO-8601: `-PT5M` הוא 5 דקות לפני), או `before` / `after` (משך, כמו שפרמטר `duration` של חבילה נותן אותו: "חצי שעה לפני הדלקת נרות"), `days`, `city`, `opinion` (`mga` או `gra`; ברירת המחדל: המג״א) | כמו `trigger.time.at` (`text`: "5 דקות לפני הדלקת הנרות"), ועוד `time` ו-`date` של הזמן עצמו, `name` ("הדלקת נרות", "צאת החג", "כניסת יום כיפור"), `event`, `city` | 0.4 |
+| `trigger.battery.below` | `percent` (1–99; בלי: 15, כמו האזהרה של אנדרואיד) | `watch: battery_low`, `percent`, `text` ("כשהסוללה יורדת ל-20%"). מופעל כשהסוללה יורדת ל-`percent` או פחות, פעם אחת בכל ירידה: הרמה צריכה לעלות מעליו לפני שהוא מופעל שוב | 0.4 |
+| `trigger.charging` | `state`: `connected` (בלי: חיבור לטעינה), `disconnected`, או `full` (הסוללה התמלאה בזמן טעינה) | `watch: power`, `state`, `text` ("כשמחברים את הטלפון לטעינה", "כשהסוללה מתמלאת") | 0.4 |
+| `trigger.headphones` | `state`: `connected` (בלי) או `disconnected` | `watch: headphones`, `state`, `text` ("כשמחברים אוזניות"). אוזניות חוטיות, USB או בלוטות' | 0.4 |
+| `trigger.bluetooth` | `state`, `kind` (`car`, `speaker`, `watch`, `headphones`, לפי הסוג שהמכשיר מדווח), `device` (חלק משם המכשיר; גובר על `kind`) | `watch: bluetooth`, `state`, `kind`, `device`, `text` ("כשהטלפון מתחבר לרכב בבלוטות'"), `permissions`: `BLUETOOTH_CONNECT`, שאנדרואיד 12 ומעלה דורש כדי לראות חיבורי בלוטות' | 0.4 |
+| `trigger.wifi` | `state`, `network` (שם הרשת) | `watch: wifi`, `state`, `network`, `text` ("כשהטלפון מתחבר לרשת Home"); עם `network` גם `permissions`: מיקום מדויק ומיקום ברקע, כי רק איתם אנדרואיד נותן את שם הרשת | 0.4 |
 | `condition.time.between` | `from`, `to`, או `period` במקומם (`morning` 06:00–12:00, `noon` 12:00–17:00, `evening` 17:00–22:00, `night` 22:00–06:00) | `value`, `text` ("בין 22:00 ל-06:00", "בלילה") | 0.4 |
 | `condition.weekday` | `days`, `day` (ימים לפי שם, כמו שרשימה בחבילה נותנת אותם: מספר 1–7, `sunday` עד `saturday`, `weekdays` לראשון עד חמישי, `weekend` לשישי ושבת) | `value`, `text` ("בסופי שבוע", "ביום שישי") | 0.4 |
 | `condition.is_shabbat` | `city` | `value`, `text` ("בשבת או בחג"); בשבת או בחג גם `until` (סוף השבת, בשעון של המכשיר) ו-`name` ("צאת השבת", "צאת החג") | 0.4 |
@@ -205,13 +213,15 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 
 | מזהה | מנגנון | גרסה |
 |---|---|---|
+את האירועים של טריגרי המכשיר האפליקציה שומעת בעצמה ([automation.md §3](../platform/automation.md#3-טריגרים)); כאן הטריגרים
+והתנאים שהם עצמם קוד של אנדרואיד.
+
+| מזהה | מנגנון | גרסה |
+|---|---|---|
 | `trigger.location.arrive` / `leave` | `LocationManager.addProximityAlert` (בלי Google Play) | 0.4 |
-| `trigger.battery.below` / `trigger.charging` | Receiver דינמי בשירות המנוע | 0.4 |
-| `trigger.bluetooth.connected` | `ACTION_ACL_CONNECTED` | 0.4 |
-| `trigger.wifi.connected` | `NetworkCallback` + מיקום | 0.4 |
 | `trigger.notification` | `NotificationListenerService` (הגדרה מוגבלת) | 0.6 |
 | `trigger.sms.received` | `SMS_RECEIVED` | 0.6 |
-| `condition.battery.below`, `condition.charging`, `condition.wifi.connected` | בדיקה ישירה | 0.4 |
+| `condition.battery.below`, `condition.charging`, `condition.headphones`, `condition.bluetooth`, `condition.wifi`, `condition.ringer` | בדיקה ישירה של מצב המכשיר | 0.4 |
 
 ## גרסאות
 
@@ -275,6 +285,9 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
   קופץ מ-02:00 ל-03:00) מגיעה כשהשעון קופץ, ב-03:30. שעה שהשעון חוזר עליה בסוף שעון הקיץ מופעלת פעם אחת, בראשונה מהשתיים:
   `BuiltinContext.offset` אומר באיזו מהן נמצאים עכשיו, וכך טריגר שנשאל בשנייה (למשל אחרי הפעלה מחדש של הטלפון) לא עונה
   זמן שכבר עבר.
+- **טריגרים של המכשיר (מ-0.4):** לא קוראים את המכשיר, רק אומרים למה להאזין, ולכן רצים גם ב-`ozer`. `state` שלא מוכר
+  לטריגר, `kind` שלא ברשימה ואחוז מחוץ ל-1–99 נכשלים, וכך אוטומציה שלא תופעל לעולם לא נשמרת. `percent` מקבל גם "20%" ומספר
+  במילים. הטקסט מתחיל ב"כש", ובשאלה לפני השמירה הוא נעשה "בכל פעם ש…" ("בכל פעם שמחברים אוזניות").
 - `trigger.zmanim` נותן את הזמנים של `zmanim.get`, באותו חישוב ובאותו עיגול, בעיר שב-`city` או בעיר שבהגדרות. עיר באזור
   זמן אחר עונה בשעון של המכשיר (הדלקת הנרות בניו יורק, 18:48 שם, היא 00:48 בישראל), ו-`time` ו-`date` הם של הזמן עצמו,
   שם. `candle_lighting` מגיע בערב כל שבת וחג (בליל חג שני בצאת הכוכבים, כמו ב-`zmanim.get`), `havdalah` בסוף היום הקדוש

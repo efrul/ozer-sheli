@@ -49,7 +49,13 @@ SEMVER_RE = re.compile(r'^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$')
 NOW_RE = re.compile(r'^\d{4}-\d\d-\d\dT\d\d:\d\d')
 FILLER_WORDS = {'בבקשה', 'יאללה', 'אממ', 'תוכל', 'תוכלי', 'תוכלו', 'אפשר'}
 # Permissions that builtins and well-known intents need (references/builtins.md, android-intents.md).
-BUILTIN_PERMISSIONS = {'contacts.find': 'android.permission.READ_CONTACTS'}
+BUILTIN_PERMISSIONS = {'contacts.find': ('android.permission.READ_CONTACTS',),
+                       'calendar.events': ('android.permission.READ_CALENDAR',),
+                       'calllog.last': ('android.permission.READ_CALL_LOG',),
+                       'sms.send': ('android.permission.SEND_SMS',),
+                       'trigger.bluetooth': ('android.permission.BLUETOOTH_CONNECT',),
+                       'trigger.wifi': ('android.permission.ACCESS_FINE_LOCATION',
+                                        'android.permission.ACCESS_BACKGROUND_LOCATION')}
 INTENT_PERMISSIONS = {'android.intent.action.SET_ALARM': 'com.android.alarm.permission.SET_ALARM',
                       'android.intent.action.SET_TIMER': 'com.android.alarm.permission.SET_ALARM',
                       'android.intent.action.CALL': 'android.permission.CALL_PHONE'}
@@ -489,8 +495,9 @@ def check(pack, path, strict):
             b = run['builtin']
             if builtins and b not in builtins:
                 r.error(TW, f'builtin "{b}" is not in {builtin_src}')
-            if b in BUILTIN_PERMISSIONS and BUILTIN_PERMISSIONS[b] not in declared:
-                r.error(TW, f'builtin {b} needs {BUILTIN_PERMISSIONS[b]} in the pack\'s permissions')
+            for need in BUILTIN_PERMISSIONS.get(b, ()):
+                if need not in declared:
+                    r.error(TW, f'builtin {b} needs {need} in the pack\'s permissions')
         if 'intent' in run:
             it = run['intent'] or {}
             if not it.get('action'):
@@ -520,8 +527,9 @@ def check(pack, path, strict):
                 elif call not in callable_ids:
                     (r.error if have_others or not builtin_src else r.warn)(
                         TW, f'step {i} calls "{call}", which is not a tool or a known builtin')
-                if call in BUILTIN_PERMISSIONS and BUILTIN_PERMISSIONS[call] not in declared:
-                    r.error(TW, f'step {call} needs {BUILTIN_PERMISSIONS[call]} in the pack\'s permissions')
+                for need in BUILTIN_PERMISSIONS.get(call, ()):
+                    if need not in declared:
+                        r.error(TW, f'step {call} needs {need} in the pack\'s permissions')
                 cond = st.get('if')
                 if cond:
                     root = re.match(r'\s*!?\s*([a-zA-Z_][a-zA-Z0-9_]*)', str(cond))

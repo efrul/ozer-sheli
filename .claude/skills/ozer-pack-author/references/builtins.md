@@ -40,21 +40,29 @@ Times use the saved location or the city chosen in settings (Jerusalem when none
 
 ## Automations: triggers and conditions (pure, 0.4)
 
-A `trigger` tool runs one of these to say when it fires next; a `condition` tool runs one to say whether it holds when
-the trigger fires. A pack that runs them needs `engine: ">=0.4.0"`. Weekday numbers are 1–7, Sunday = 1, as a
-`weekdays` param gives them.
+A `trigger` tool runs one of these to say when it fires next, or, for a device trigger, what the app listens for
+(`watch`); a `condition` tool runs one to say whether it holds when the trigger fires. A pack that runs them needs
+`engine: ">=0.4.0"`, and declares the permissions of the device triggers it runs. Weekday numbers are 1–7, Sunday = 1,
+as a `weekdays` param gives them.
 
 | Id | Args | Returns | Since |
 |---|---|---|---|
 | `trigger.time.at` | `time`, `days` (none: every day), `date` (once, on that date) | `at` (ISO-8601 with the offset), `next`, `text` ("בימי חול ב-07:00"), `nextText` ("מחר ב-07:00"); fails when it never fires again | 0.4 |
 | `trigger.zmanim` | `event` (a `zmanim.get` id), `offset` (seconds or ISO-8601, negative is before) or `before` / `after` (a duration, as a `duration` param gives it), `days`, `city`, `opinion` (`mga` or `gra`) | as `trigger.time.at`, plus `time` and `date` of the zman itself, `name`, `event`, `city` | 0.4 |
+| `trigger.battery.below` | `percent` (1–99, default 15) | `watch: battery_low`, `percent`, `text` ("כשהסוללה יורדת ל-20%"); fires once each time the level falls to `percent` or below | 0.4 |
+| `trigger.charging` | `state`: `connected` (default), `disconnected`, `full` | `watch: power`, `state`, `text` ("כשמחברים את הטלפון לטעינה") | 0.4 |
+| `trigger.headphones` | `state`: `connected` (default) or `disconnected` | `watch: headphones`, `state`, `text` ("כשמחברים אוזניות"); wired, USB or Bluetooth | 0.4 |
+| `trigger.bluetooth` | `state`, `kind` (`car`, `speaker`, `watch`, `headphones`), `device` (part of the device's name; wins over `kind`) | `watch: bluetooth`, `state`, `kind`, `device`, `text`, `permissions` (`BLUETOOTH_CONNECT`) | 0.4 |
+| `trigger.wifi` | `state`, `network` (the network's name) | `watch: wifi`, `state`, `network`, `text`; with `network` also `permissions` (fine and background location) | 0.4 |
 | `condition.time.between` | `from`, `to`, or instead `period` (`morning` 06:00–12:00, `noon` 12:00–17:00, `evening` 17:00–22:00, `night` 22:00–06:00) | `value`, `text` ("בין 22:00 ל-06:00", "בלילה") | 0.4 |
 | `condition.weekday` | `days`, `day` (days by name, as a pack's list gives them: a number 1–7, `sunday`…`saturday`, `weekdays` for Sunday–Thursday, `weekend`; one day said alone is a date to a `weekdays` param) | `value`, `text` | 0.4 |
 | `condition.is_shabbat` | `city` | `value`, `text`; on Shabbat or a holiday also `until` and `name` | 0.4 |
 
 `candle_lighting` comes on the eve of every Shabbat and holiday, `havdalah` at the end of the last holy day in a row,
 `fast_start` and `fast_end` on fast days, and the other zmanim every day; `days: [6]` keeps Friday's candle lighting
-only. `condition.is_shabbat` holds from candle lighting until havdalah.
+only. `condition.is_shabbat` holds from candle lighting until havdalah. A device trigger's `text` starts with "כש", and
+the assistant asks "לשמור אוטומציה? בכל פעם שמחברים אוזניות: …": an automation that waits for an event repeats. Before
+it asks, it asks for the permissions the trigger answered.
 
 ## The assistant's own data (platform, on-device database)
 
@@ -167,5 +175,6 @@ A tool that passes what it read from another app on to an intent needs `confirm:
 
 ## Planned (don't use yet)
 
-Triggers and conditions that read the device (`trigger.location.arrive`, `condition.charging`, …) later in 0.4. A pack
-that needs one of these should wait, or use an intent that opens the relevant app instead.
+Arriving at or leaving a place (`trigger.location.arrive`, `trigger.location.leave`) and conditions that read the device
+(`condition.battery.below`, `condition.charging`, `condition.wifi`, …) later in 0.4. A pack that needs one of these
+should wait, or use an intent that opens the relevant app instead.
