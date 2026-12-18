@@ -19,6 +19,8 @@
     <string name="ds_command_plus">יצירה מהירה</string>
     <string name="ds_command_plus_close">סגירת היצירה המהירה</string>
     <string name="ds_command_keyboard">מעבר להקלדה</string>
+    <string name="ds_sheet_handle">ידית גרירה</string>
+    <string name="ds_sheet_close">סגירה</string>
     <string name="ds_command_mic">דיבור</string>
     <string name="ds_command_stop">עצירת ההאזנה</string>
     <string name="ds_command_send">שליחה</string>

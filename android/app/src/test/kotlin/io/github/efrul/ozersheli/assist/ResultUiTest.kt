@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.assist
 
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
+import io.github.efrul.ozersheli.engine.FollowUp
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.ResultCard
 import org.junit.Assert.assertEquals
@@ -93,6 +94,33 @@ class ResultUiTest {
         // A tool's card can be edited from its interpretation chip; an answer without a tool cannot.
         assertTrue(Response.Done("כיוונתי.", card).toResultUi("אחר").editable)
         assertEquals(false, Response.Done("שלום.", null).toResultUi("אחר").editable)
+    }
+
+    @Test
+    fun `follow-ups become chips that send their request or open it in the keyboard`() {
+        // The design review, D20: chips under the card for what people usually ask next (pack-format.md §5.9).
+        val card = ResultCard(title = "תזכורת · מחר 08:00", body = "לקנות חלב", toolId = "reminders.create")
+        val followUps = listOf(
+            FollowUp("להזכיר גם בערב", "להזכיר לי מחר בערב לקנות חלב", toolId = "reminders.create"),
+            FollowUp("עוד משהו לרשימה", "להוסיף לרשימת קניות", prefill = true, toolId = "lists.add"),
+            FollowUp("משהו", "משהו", icon = "notifications"),
+        )
+        val ui = Response.Done("כיוונתי.", card, undoable = true, followUps = followUps).toResultUi("אחר")
+        assertEquals(listOf("להזכיר גם בערב", "עוד משהו לרשימה", "משהו"), ui.chips.map { it.label })
+        assertEquals(
+            listOf(
+                ChipKeys.say("להזכיר לי מחר בערב לקנות חלב"),
+                // A prefill opens with a space, ready for the rest.
+                ChipKeys.type("להוסיף לרשימת קניות "),
+                ChipKeys.say("משהו"),
+            ),
+            ui.chips.map { it.key },
+        )
+        // The icon of the tool the request runs, else the one the engine gave.
+        assertEquals(OzerIcons.byName("reminders.create"), ui.chips[0].icon)
+        assertEquals(OzerIcons.byName("notifications"), ui.chips[2].icon)
+        // Chips are read before one is chosen, so the card stays longer.
+        assertTrue(ui.readingMillis() > ui.copy(chips = emptyList()).readingMillis())
     }
 
     @Test

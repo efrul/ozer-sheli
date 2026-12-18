@@ -21,6 +21,7 @@
     <string name="action_open">פתיחה</string>
     <string name="action_edit">עריכה</string>
     <string name="result_heard">„%1$s”</string>
+    <string name="assistant_more">עוד משהו?</string>
     <string name="result_edit_interpretation">עריכת הבקשה: %1$s</string>
     <string name="action_retry">ניסיון חוזר</string>
     <string name="action_save">שמירה</string>

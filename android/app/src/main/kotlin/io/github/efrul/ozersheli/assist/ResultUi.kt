@@ -7,6 +7,7 @@ import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
 import io.github.efrul.ozersheli.designsystem.component.ResultTone
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
+import io.github.efrul.ozersheli.engine.FollowUp
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.ResultCard
 import io.github.efrul.ozersheli.engine.Suggestion
@@ -64,10 +65,11 @@ data class ResultUi(
 /**
  * How long a card that closes by itself stays open (docs/design/screens.md §3): long enough to read it. A short answer
  * ("השעה 23:18") stays [AUTO_CLOSE_MIN_MS], and a long one ("סוף זמן קריאת שמע לפי המג״א: 08:24, ולפי הגר״א: 09:03")
- * gets a tenth of a second for each character, up to [AUTO_CLOSE_MAX_MS].
+ * gets a tenth of a second for each character, up to [AUTO_CLOSE_MAX_MS]. Follow-up chips count as text to read.
  */
 fun ResultUi.readingMillis(): Long {
-    val chars = (title?.length ?: 0) + (body?.length ?: 0) + lines.sumOf { it.length }
+    // Follow-up chips are read too, before one is chosen.
+    val chars = (title?.length ?: 0) + (body?.length ?: 0) + lines.sumOf { it.length } + chips.sumOf { it.label.length }
     return (READING_BASE_MS + chars * READING_PER_CHAR_MS).coerceIn(AUTO_CLOSE_MIN_MS, AUTO_CLOSE_MAX_MS)
 }
 
@@ -133,6 +135,8 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
                     add(ResultAction.EDIT)
                 }
             },
+            // What people usually ask next, under the card (the design review, D20; pack-format.md §5.9).
+            chips = followUps.map { it.toChip() },
             editable = card?.toolId != null,
             toolId = card?.toolId,
             autoClose = true,
@@ -192,10 +196,23 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
 
 /** The tool's own icon ("zmanim.get": a candle) when it has one, else its category's ("calendar_month"). */
 @DrawableRes
-internal fun ResultCard?.iconRes(): Int {
-    val byTool = OzerIcons.byName(this?.toolId)
-    return if (byTool != OzerIcons.Sparkle) byTool else OzerIcons.byName(this?.icon)
+internal fun ResultCard?.iconRes(): Int = iconOf(this?.toolId, this?.icon)
+
+@DrawableRes
+private fun iconOf(toolId: String?, icon: String?): Int {
+    val byTool = OzerIcons.byName(toolId)
+    return if (byTool != OzerIcons.Sparkle) byTool else OzerIcons.byName(icon)
 }
+
+/**
+ * A follow-up as a chip with the icon of the tool it runs: a tap sends its request, or for a prefill opens it in the
+ * keyboard with a space after it, ready for the rest ("להוסיף לרשימת קניות ").
+ */
+internal fun FollowUp.toChip(): ChipItem = ChipItem(
+    label = label,
+    icon = iconOf(toolId, icon),
+    key = if (prefill) ChipKeys.type("$text ") else ChipKeys.say(text),
+)
 
 /** A card for a speech error (docs/platform/speech.md §4). */
 fun SpeechError.toResultUi(): ResultUi = ResultUi(

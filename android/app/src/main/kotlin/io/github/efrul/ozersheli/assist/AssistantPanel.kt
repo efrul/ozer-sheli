@@ -48,12 +48,16 @@ import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
 import io.github.efrul.ozersheli.designsystem.component.CommandBar
 import io.github.efrul.ozersheli.designsystem.component.CommandBarState
+import io.github.efrul.ozersheli.designsystem.component.DragHandle
+import io.github.efrul.ozersheli.designsystem.component.DragToDismiss
 import io.github.efrul.ozersheli.designsystem.component.ListeningGlow
 import io.github.efrul.ozersheli.designsystem.component.ResultCard
+import io.github.efrul.ozersheli.designsystem.component.ResultTone
 import io.github.efrul.ozersheli.designsystem.component.SuggestionChipsRow
 import io.github.efrul.ozersheli.designsystem.component.segmentShape
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.engine.Suggestion
+import io.github.efrul.ozersheli.designsystem.R as DsR
 
 /** Everything the user can do in the assistant panel. */
 sealed interface AssistantEvent {
@@ -110,14 +114,12 @@ fun AssistantPanel(
                     onEvent = onEvent,
                     heard = state.heard,
                     heardByVoice = state.heardByVoice,
+                    onDismiss = { onEvent(AssistantEvent.Dismiss) },
                 )
             }
         }
-        val chips = when {
-            showResult && result.chips.isNotEmpty() -> result.chips
-            state.phase == AssistantPhase.IDLE -> suggestions
-            else -> emptyList()
-        }
+        // A result's chips (answers to a question, follow-ups) are in its sheet; without one, the suggestions.
+        val chips = if (!showResult && state.phase == AssistantPhase.IDLE) suggestions else emptyList()
         if (chips.isNotEmpty()) {
             SuggestionChipsRow(
                 items = chips,
@@ -128,6 +130,15 @@ fun AssistantPanel(
         CommandBar(
             state = state.phase.toBarState(),
             text = state.text,
+            // After something was done the bar asks for the next request (the design review, D25); a question waits for
+            // its answer.
+            placeholder = stringResource(
+                if (showResult && result.tone == ResultTone.SUCCESS && !result.awaitingAnswer) {
+                    R.string.assistant_more
+                } else {
+                    DsR.string.ds_command_placeholder
+                },
+            ),
             onTextChange = { onEvent(AssistantEvent.TextChange(it)) },
             onSubmit = { onEvent(AssistantEvent.Submit) },
             onFieldClick = { onEvent(AssistantEvent.FieldClick) },
@@ -150,6 +161,7 @@ fun AssistantResultCard(
     modifier: Modifier = Modifier,
     heard: String? = null,
     heardByVoice: Boolean = false,
+    onDismiss: (() -> Unit)? = null,
 ) {
     val title = result.title ?: result.titleRes?.let { stringResource(it) }.orEmpty()
     val edit = { onEvent(AssistantEvent.Action(ResultAction.EDIT)) }
@@ -190,6 +202,18 @@ fun AssistantResultCard(
             null
         } else {
             { OptionList(result.options, onPick = { onEvent(AssistantEvent.Option(it)) }) }
+        },
+        onDismiss = onDismiss,
+        footer = if (result.chips.isEmpty()) {
+            null
+        } else {
+            {
+                SuggestionChipsRow(
+                    items = result.chips,
+                    onClick = { onEvent(AssistantEvent.Chip(it)) },
+                    contentPadding = PaddingValues(0.dp),
+                )
+            }
         },
     )
 }
@@ -244,9 +268,9 @@ fun AssistantOverlay(
     onPanelBounds: (Rect) -> Unit = {},
     plusOpen: Boolean = false,
 ) {
+    val dismiss = remember(onEvent) { { onEvent(AssistantEvent.Dismiss) } }
     Box(modifier = modifier.fillMaxSize()) {
         if (scrim) {
-            val dismiss = remember(onEvent) { { onEvent(AssistantEvent.Dismiss) } }
             Box(
                 Modifier
                     .fillMaxSize()
@@ -262,12 +286,11 @@ fun AssistantOverlay(
         ) {
             ListeningGlow(Modifier.fillMaxSize())
         }
-        AssistantPanel(
-            state = state,
-            level = level,
-            suggestions = suggestions,
-            onEvent = onEvent,
-            plusOpen = plusOpen,
+        // While nothing is shown yet, a handle above the chips: a drag down closes the window (the design review, D25).
+        // A result is a sheet with its own handle.
+        val idle = state.phase == AssistantPhase.IDLE && state.result == null
+        DragToDismiss(
+            onDismiss = dismiss.takeIf { idle },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
@@ -275,6 +298,17 @@ fun AssistantOverlay(
                 .widthIn(max = 640.dp)
                 .fillMaxWidth()
                 .onGloballyPositioned { onPanelBounds(it.boundsInWindow()) },
-        )
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                AnimatedVisibility(visible = idle, enter = fadeIn(), exit = fadeOut()) { DragHandle(dismiss) }
+                AssistantPanel(
+                    state = state,
+                    level = level,
+                    suggestions = suggestions,
+                    onEvent = onEvent,
+                    plusOpen = plusOpen,
+                )
+            }
+        }
     }
 }
