@@ -9,7 +9,7 @@ category: navigation
 tags: [transit, bus, train, offline]
 author: ozer-sheli
 homepage: https://github.com/efrul/ozer-sheli
-permissions: [android.permission.ACCESS_FINE_LOCATION]
+permissions: [android.permission.ACCESS_FINE_LOCATION, android.permission.CALL_PHONE]
 
 lexicon:
   he:
@@ -33,6 +33,8 @@ lexicon:
       bus_word: "(אוטובוס|אוטובוסים|קו|קווים)"
       next_word: "(הבא|הבאים|הקרוב|הקרובים)"
       close_word: "(הכי קרובה|הכי קרובות|קרובה|קרובות|הקרובה|הקרובות|סמוכה|סמוכות)"
+      center: "(מוקד|המוקד|מוקד הקווים|מוקד מידע|מוקד המידע)"
+      now_word: "(מיד|מיידית|ישר|ישירות|עכשיו|בלי אישור)"
 
 tools:
   - id: moovidos.route
@@ -290,8 +292,8 @@ tools:
     followups:
       - label: { he: "לפתוח במובידוס" }
         request: { he: "לפתוח במובידוס את תחנה {code}" }
-      - label: { he: "לחייג למוקד" }
-        request: { he: "לחייג למוקד הקווים של תחנה {code}" }
+      - label: { he: "להתקשר למוקד" }
+        request: { he: "להתקשר למוקד הקווים של תחנה {code}" }
     sentences:
       he:
         - "<stop_word> [מספר] {code}"
@@ -341,8 +343,8 @@ tools:
       he: "{result.text}"
       he.fail: "לא קיבלתי ממובידוס זמנים של קו {line} בתחנה {code}. אם מובידוס שאלה אם לאשר את העוזר, צריך לאשר ולבקש שוב."
     followups:
-      - label: { he: "לחייג למוקד" }
-        request: { he: "לחייג למוקד הקווים של קו {line} בתחנה {code}" }
+      - label: { he: "להתקשר למוקד" }
+        request: { he: "להתקשר למוקד הקווים של קו {line} בתחנה {code}" }
     sentences:
       he:
         - "(מתי|באיזו שעה) [יוצא|עובר|מגיע|יש] (קו|הקו) {line} [<next_word>] (ב|מ|ל) <stop_word> [מספר] {code}"
@@ -368,47 +370,108 @@ tools:
       - "קו 71 לגילה"
       - "קו 71"
 
-  - id: moovidos.dial
+  - id: moovidos.call
     kind: action
-    name: { he: "חיוג למוקד הקווים" }
+    name: { he: "שיחה למוקד הקווים" }
     description:
-      he: "פותח את החייגן עם המספר של מוקד הקווים לתחנה, עם מספר התחנה (והקו) מוכנים, כמו שמובידוס מחייגת. בתחנת רכבת אין."
+      he: >-
+        מתקשר למוקד הקווים של התחנה, כמו שמובידוס מחייגת: עם מספר התחנה והקווים כבר מוקשים, לקו אחד, לכמה קווים
+        ("קווים 71 ו-74") או לכל הקווים בתחנה. השיחה יוצאת מיד, בלי לעצור בחייגן, ותמיד אחרי אישור. בפעם הראשונה הכרטיס
+        מבקש הרשאה לחייג. בתחנת רכבת אין מוקד כזה. לפתוח את המספר בחייגן בלבד: moovidos.dial.
     params:
-      code: { type: integer, required: true, ask: { he: "מה מספר התחנה?" } }
+      code: { type: integer, required: true, ask: { he: "מה מספר התחנה? הוא כתוב על השלט בתחנה." } }
       line: { type: integer, required: false }
+      lines: { type: text, required: false }
     requires:
       apps: [ari.moovidos.com]
     run:
       builtin: transit.dial
-      args: { stop: "{code}", line: "{line|default:}" }
+      args: { stop: "{code}", line: "{line|default:} {lines|default:}", direct: true }
+    confirm: always
+    say:
+      he: "התקשרתי למוקד הקווים: תחנה {code}, {result.lines}."
+      he.fail: "לא הצלחתי להתקשר למוקד הקווים של תחנה {code}. בתחנת רכבת אין מוקד כזה, ולשיחה צריך לתת לעוזר הרשאה לחייג."
+    followups:
+      - label: { he: "לפתוח בחייגן" }
+        request: { he: "לפתוח בחייגן את מוקד הקווים של תחנה {code}" }
+    sentences:
+      he:
+        - "(~call|~dial) [<now_word>] [ל|אל] <center> [של] <stop_word> [מספר] {code} [<now_word>]"
+        - "(~call|~dial) [<now_word>] [ל|אל] <center> [של] קו {line} (ב|של|ל) <stop_word> [מספר] {code} [<now_word>]"
+        - "(~call|~dial) [<now_word>] [ל|אל] <center> [של] קווים {lines} (ב|של|ל) <stop_word> [מספר] {code} [<now_word>]"
+        - "(~call|~dial) [<now_word>] [ל|אל] <center> [של] כל הקווים (ב|של|ל) <stop_word> [מספר] {code} [<now_word>]"
+        - "<center> (ל|של) <stop_word> [מספר] {code}"
+        - "<center> (ל|של) (קו {line}|קווים {lines}|כל הקווים) (ב|של|ל) <stop_word> [מספר] {code}"
+        - "(שיחה|חיוג) [ל|אל] <center> [של] [קו {line}] (ב|של|ל) <stop_word> [מספר] {code}"
+    examples:
+      - text: "תתקשר למוקד של תחנה 2186"
+        params: { code: 2186 }
+      - text: "להתקשר מיד למוקד הקווים של קו 71 בתחנה 2186"
+        params: { code: 2186, line: 71 }
+      - text: "תחייגי למוקד של קווים 71 ו-74 בתחנה 2186"
+        params: { code: 2186, lines: "71 ו-74" }
+      - text: "תתקשרו עכשיו למוקד של כל הקווים בתחנה 3519"
+        params: { code: 3519 }
+      - "תחייג למוקד הקווים של תחנה 2186"
+      - "מוקד הקווים לתחנה 2186"
+      - "חיוג למוקד של תחנה 4410"
+      - "תתקשר ישירות למוקד של קו 18 בתחנה 3523"
+      - "חייג מיד אל המוקד של תחנה 12034"
+      - "תתקשרי למוקד של קו 32 בתחנה 2186 בלי אישור"
+      - "מוקד מידע של תחנה 3523"
+      - "תתקשר אל המוקד של תחנת אוטובוס 2186"
+    negatives:
+      - "תתקשר לאמא"
+      - "תתקשר מיד לאבא"
+      - "מתי האוטובוס הבא בתחנה 2186"
+      - "תפתח בחייגן את מוקד הקווים של תחנה 2186"
+
+  - id: moovidos.dial
+    kind: action
+    name: { he: "מוקד הקווים בחייגן" }
+    description:
+      he: >-
+        פותח את החייגן עם המספר של מוקד הקווים לתחנה (והקווים), בלי להתקשר: לוחצים חיוג בעצמם. רק כשמבקשים בחייגן;
+        "תתקשר למוקד…" מתקשר מיד (moovidos.call).
+    params:
+      code: { type: integer, required: true, ask: { he: "מה מספר התחנה? הוא כתוב על השלט בתחנה." } }
+      line: { type: integer, required: false }
+      lines: { type: text, required: false }
+    requires:
+      apps: [ari.moovidos.com]
+    run:
+      builtin: transit.dial
+      args: { stop: "{code}", line: "{line|default:} {lines|default:}" }
     confirm: never
     say:
-      he: "פתחתי את החייגן עם המספר של מוקד הקווים לתחנה {code}."
+      he: "פתחתי את החייגן עם מוקד הקווים: תחנה {code}, {result.lines}."
       he.fail: "לא קיבלתי ממובידוס מספר חיוג לתחנה {code}. בתחנת רכבת אין מוקד כזה."
     sentences:
       he:
-        - "(~call|~dial) [ל|אל] (מוקד|המוקד|מוקד הקווים) [של] [קו {line}] (ב|של|ל) <stop_word> [מספר] {code}"
-        - "(~call|~dial) [ל|אל] (מוקד|המוקד|מוקד הקווים) [של] <stop_word> [מספר] {code}"
-        - "(מוקד|המוקד|מוקד הקווים|מוקד מידע) (ל|של) <stop_word> [מספר] {code}"
-        - "(לחייג|חיוג) [ל|אל] (מוקד|המוקד|מוקד הקווים) [של] [קו {line}] (ב|של|ל) <stop_word> [מספר] {code}"
+        - "(~open|~show) [לי] (בחייגן|את החייגן עם|חייגן עם) [את] <center> [של] <stop_word> [מספר] {code}"
+        - "(~open|~show) [לי] (בחייגן|את החייגן עם|חייגן עם) [את] <center> [של] (קו {line}|קווים {lines}|כל הקווים) (ב|של|ל) <stop_word> [מספר] {code}"
+        - "(~open|~show) [לי] [את] <center> [של] <stop_word> [מספר] {code} (בחייגן|דרך החייגן|עם החייגן)"
+        - "(~open|~show) [לי] [את] <center> [של] (קו {line}|קווים {lines}|כל הקווים) (ב|של|ל) <stop_word> [מספר] {code} (בחייגן|דרך החייגן|עם החייגן)"
+        - "(חייגן|החייגן) (עם|של|ל) <center> [של] [קו {line}] (ב|של|ל) <stop_word> [מספר] {code}"
     examples:
-      - text: "תחייג למוקד הקווים של תחנה 2186"
+      - text: "תפתח בחייגן את מוקד הקווים של תחנה 2186"
         params: { code: 2186 }
-      - text: "לחייג למוקד הקווים של קו 71 בתחנה 2186"
+      - text: "לפתוח בחייגן את מוקד הקווים של קו 71 בתחנה 2186"
         params: { code: 2186, line: 71 }
-      - text: "תתקשרי למוקד של תחנה 3519"
+      - text: "תפתחי את החייגן עם מוקד הקווים של קווים 71 ו-74 בתחנה 2186"
+        params: { code: 2186, lines: "71 ו-74" }
+      - text: "תפתח את מוקד הקווים של תחנה 3519 בחייגן"
         params: { code: 3519 }
-      - "מוקד הקווים לתחנה 2186"
-      - "חיוג למוקד של תחנה 4410"
-      - "תתקשר למוקד הקווים של תחנה מספר 12034"
-      - "תחייגו למוקד של קו 18 בתחנה 2186"
-      - "מוקד מידע של תחנה 3523"
-      - "תתקשר אל המוקד של תחנת אוטובוס 2186"
-      - "לחייג למוקד של תחנה 2186"
+      - "תפתחו את החייגן עם המוקד של כל הקווים בתחנה 4410"
+      - "תראה לי בחייגן את מוקד הקווים של תחנה 2186"
+      - "חייגן עם מוקד הקווים של תחנה 3523"
+      - "תראי את מוקד הקווים של קו 18 בתחנה 2186 בחייגן"
+      - "פתח את החייגן עם מוקד הקווים לתחנה 12034"
+      - "תפתחי בחייגן את המוקד של תחנת אוטובוס 2186"
     negatives:
+      - "תתקשר למוקד של תחנה 2186"
+      - "תפתח את החייגן"
       - "תתקשר לאמא"
-      - "מתי האוטובוס הבא בתחנה 2186"
-      - "תתקשר למד״א"
 
   - id: moovidos.open_stop
     kind: action

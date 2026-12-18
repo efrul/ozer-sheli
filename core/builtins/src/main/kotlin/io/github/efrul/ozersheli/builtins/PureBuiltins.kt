@@ -590,9 +590,16 @@ object BuiltinCatalog {
         spec(
             "transit.dial",
             "חיוג למוקד הקווים",
-            mapOf("stop" to p(ParamType.TEXT, true), "line" to p(ParamType.TEXT)),
-            r("code" to ValueType.TEXT, "name" to ValueType.TEXT, "number" to ValueType.TEXT),
-            description = "Opens the dialer on the lines' call-center number for a stop (and line), from Moovidos.",
+            mapOf("stop" to p(ParamType.TEXT, true), "line" to p(ParamType.TEXT), "direct" to p(ParamType.BOOLEAN)),
+            r(
+                "code" to ValueType.TEXT,
+                "name" to ValueType.TEXT,
+                "number" to ValueType.TEXT,
+                "lines" to ValueType.TEXT,
+                "direct" to ValueType.BOOLEAN,
+            ),
+            description = "The lines' call-center number for a stop and its lines (one, several or all), from " +
+                "Moovidos: opens the dialer, or with direct calls right away (needs CALL_PHONE).",
             since = "0.3",
         ),
         spec(

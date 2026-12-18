@@ -1,12 +1,16 @@
 package io.github.efrul.ozersheli.executors
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import androidx.core.content.ContextCompat
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.engine.HebrewText
+import io.github.efrul.ozersheli.platform.MissingAccess
 import io.github.efrul.ozersheli.platform.TransitAnswer
 import io.github.efrul.ozersheli.platform.TransitApi
 import kotlinx.coroutines.Dispatchers
@@ -112,31 +116,51 @@ class TransitLine(private val api: TransitApi) : Builtin {
 }
 
 /**
- * `transit.dial`: opens the dialer on the number Moovidos would call for a stop (the lines' call center, with the
- * stop's code and the line already keyed in). A train station has none.
+ * `transit.dial`: the number Moovidos would call for a stop: the lines' call center, with the stop's code and the
+ * lines already keyed in (pauses and menu keys included). `line` is one line, several ("71 ו-74", sent as "71*74"), or
+ * none for all the lines at the stop. Opens the dialer on it; with `direct`, calls right away (`ACTION_CALL`), and
+ * without `CALL_PHONE` fails with `permission android.permission.CALL_PHONE`, so the card asks for it. A train station
+ * has no such number.
  */
 class TransitDial(private val context: Context, private val api: TransitApi) : Builtin {
     override val id = "transit.dial"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
         val stop = Args.string(args, "stop") ?: return BuiltinResult.fail("missing stop")
-        val line = Args.string(args, "line")?.filterNot(Char::isWhitespace)
-        val code = Transit.stopCode(api, stop, line) ?: return BuiltinResult.fail(Transit.failure("not_found"))
+        val lines = Transit.lines(Args.string(args, "line"))
+        val direct = Args.bool(args, "direct") == true
+        if (direct && !callAllowed()) return BuiltinResult.fail(MissingAccess.reason(Manifest.permission.CALL_PHONE))
+        val code =
+            Transit.stopCode(api, stop, lines.firstOrNull()) ?: return BuiltinResult.fail(Transit.failure("not_found"))
         val query = JSONObject().put("type", "dial").put("code", code)
-        line?.let { query.put("line", it) }
+        if (lines.isNotEmpty()) query.put("line", lines.joinToString("*"))
         val data = when (val answer = api.query(query)) {
             is TransitAnswer.Failed -> return BuiltinResult.fail(Transit.failure(answer.error))
             is TransitAnswer.Ok -> answer.data
         }
         val uri = data.optString("uri").takeIf { it.isNotBlank() && it != "null" }
             ?: return BuiltinResult.fail(Transit.failure("no_dial"))
-        val result = mapOf("code" to code, "name" to data.optString("name"), "number" to data.optString("number"))
+        val result = mapOf(
+            "code" to code,
+            "name" to data.optString("name"),
+            "number" to data.optString("number"),
+            "lines" to Transit.spoken(lines),
+            "direct" to direct,
+        )
         if (context.dryRun) return BuiltinResult(data = result)
-        val intent = Intent(Intent.ACTION_DIAL, Uri.parse(uri)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val intent = Intent(if (direct) Intent.ACTION_CALL else Intent.ACTION_DIAL, Uri.parse(uri))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (intent.resolveActivity(this.context.packageManager) == null) return BuiltinResult.fail("no dialer")
-        withContext(Dispatchers.Main) { this@TransitDial.context.startActivity(intent) }
-        return BuiltinResult(data = result)
+        return try {
+            withContext(Dispatchers.Main) { this@TransitDial.context.startActivity(intent) }
+            BuiltinResult(data = result)
+        } catch (_: SecurityException) {
+            BuiltinResult.fail(MissingAccess.reason(Manifest.permission.CALL_PHONE))
+        }
     }
+
+    private fun callAllowed(): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
 }
 
 /** Shared lookups of the transit builtins. */
@@ -152,6 +176,17 @@ internal object Transit {
         val answer = api.query(JSONObject().put("type", "search").put("q", q).put("tab", "lines").put("limit", 5))
         val stops = (answer as? TransitAnswer.Ok)?.data?.optJSONArray("stops") ?: return null
         return stops.optJSONObject(0)?.optString("code")?.takeIf { it.isNotBlank() }
+    }
+
+    /** The line numbers in [text] ("71", "71 ו-74", "קווים 4א ו-18"); empty for none, which means all the lines. */
+    fun lines(text: String?): List<String> =
+        Regex("""\d+[א-ת]?""").findAll(text.orEmpty()).map { it.value }.distinct().toList()
+
+    /** "קו 71", "קווים 71 ו-74", or "כל הקווים". */
+    fun spoken(lines: List<String>): String = when (lines.size) {
+        0 -> "כל הקווים"
+        1 -> "קו ${lines[0]}"
+        else -> "קווים " + lines.dropLast(1).joinToString(", ") + " ו-" + lines.last()
     }
 
     /** The point of `lat`, `lon`, or of the place `place` as Moovidos resolves it. */

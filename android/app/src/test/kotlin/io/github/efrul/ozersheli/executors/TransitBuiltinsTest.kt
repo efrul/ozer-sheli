@@ -1,29 +1,51 @@
 package io.github.efrul.ozersheli.executors
 
+import android.Manifest
 import android.app.Application
+import android.content.ComponentName
+import android.content.Intent
+import android.content.IntentFilter
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.builtins.Locality
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.platform.Fix
+import io.github.efrul.ozersheli.platform.MissingAccess
 import io.github.efrul.ozersheli.platform.MoovidosApi
 import io.github.efrul.ozersheli.platform.PositionSource
 import io.github.efrul.ozersheli.platform.TransitAnswer
 import io.github.efrul.ozersheli.platform.TransitApi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import org.json.JSONObject
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.time.LocalDateTime
 
 /** The `transit.*` builtins over a fake Moovidos that answers as its API describes (interface version 1). */
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36], application = Application::class)
 class TransitBuiltinsTest {
     private val context = BuiltinContext(LocalDateTime.parse("2026-12-18T08:00"))
+
+    // transit.dial starts the dialer on the main thread, which Robolectric's paused looper would never run.
+    @Before
+    fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After
+    fun reset() = Dispatchers.resetMain()
 
     /** Answers each query type with [answers], and records the queries. */
     private class FakeMoovidos(private val answers: Map<String, String>, override val approved: Boolean = true) :
@@ -159,6 +181,52 @@ class TransitBuiltinsTest {
             "יש 2 קווים 1:\nשל אגד: להר נוף\nשל דן: לבני ברק ולתל אביב",
             TransitLine(FakeMoovidos(mapOf("line" to two))).invoke(mapOf("line" to "1"), context).data["text"],
         )
+    }
+
+    @Test
+    fun `the call center for several lines, all lines, by the dialer or a call right away`() = runTest {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val dialer = ComponentName("com.example.dialer", "com.example.dialer.Dial")
+        val packages = shadowOf(app.packageManager)
+        packages.addActivityIfNotPresent(dialer)
+        for (action in listOf(Intent.ACTION_DIAL, Intent.ACTION_CALL)) {
+            val filter = IntentFilter(action).apply {
+                addCategory(Intent.CATEGORY_DEFAULT)
+                addDataScheme("tel")
+            }
+            packages.addIntentFilterForActivity(dialer, filter)
+        }
+        val dial = """
+            {"ok":true,"data":{"code":"2186","name":"סילבר",
+             "uri":"tel:033090300,12186%2371*74%23","number":"033090300,12186#71*74#"}}
+        """.trimIndent()
+        val moovidos = FakeMoovidos(mapOf("dial" to dial))
+
+        val several = TransitDial(app, moovidos).invoke(mapOf("stop" to "2186", "line" to " 71 ו-74"), context)
+        assertTrue(several.error, several.ok)
+        assertEquals("71*74", moovidos.asked.last().getString("line"))
+        assertEquals("קווים 71 ו-74", several.data["lines"])
+        val opened = shadowOf(app).nextStartedActivity
+        assertEquals(Intent.ACTION_DIAL, opened.action)
+        assertEquals("tel:033090300,12186%2371*74%23", opened.dataString)
+
+        val all = TransitDial(app, moovidos).invoke(mapOf("stop" to "2186", "line" to " "), context)
+        assertFalse("all the lines: no line in the query", moovidos.asked.last().has("line"))
+        assertEquals("כל הקווים", all.data["lines"])
+        shadowOf(app).nextStartedActivity
+
+        // A call right away needs CALL_PHONE: without it the card asks for it, and Moovidos is not even asked.
+        val asked = moovidos.asked.size
+        val denied = TransitDial(app, moovidos).invoke(mapOf("stop" to "2186", "direct" to true), context)
+        assertEquals(Manifest.permission.CALL_PHONE, MissingAccess.permission(denied.error))
+        assertEquals(asked, moovidos.asked.size)
+
+        shadowOf(app).grantPermissions(Manifest.permission.CALL_PHONE)
+        val callNow = mapOf("stop" to "2186", "line" to "71", "direct" to true)
+        val called = TransitDial(app, moovidos).invoke(callNow, context)
+        assertTrue(called.error, called.ok)
+        assertEquals(Intent.ACTION_CALL, shadowOf(app).nextStartedActivity.action)
+        assertEquals("71", moovidos.asked.last().getString("line"))
     }
 
     @Test
