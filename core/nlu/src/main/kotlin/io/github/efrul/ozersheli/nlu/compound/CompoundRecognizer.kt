@@ -49,6 +49,8 @@ internal class CompoundRecognizer(
     /** Words a template can start with. */
     private val startWords: Set<String>,
     private val kindOf: (String) -> IntentKind,
+    /** Whether a tool has params: a condition of such a tool read without any ("אם היום…") is no condition. */
+    private val hasParams: (String) -> Boolean = { false },
     private val recognizeSpan: (String, RecognitionContext) -> List<Interpretation>,
     /** False when no tool is a trigger: then no clause without a marker is tried. */
     private val hasTriggers: Boolean = true,
@@ -324,7 +326,7 @@ internal class CompoundRecognizer(
                 // Without a marker only a clear trigger makes a clause: "בשבע" alone is not one.
                 val threshold = if (role == Role.UNMARKED) config.executeThreshold else config.suggestThreshold
                 recognizeSpan(text, context.copy(kinds = allowed, maxResults = 1)).firstOrNull()
-                    ?.takeIf { it.score >= threshold }
+                    ?.takeIf { it.score >= threshold && !emptyCondition(it) }
                     ?.let { if (negation.negated) it.copy(negated = true) else it }
             }
         }
@@ -452,6 +454,13 @@ internal class CompoundRecognizer(
             Role.TRIGGER, Role.UNLESS, Role.UNMARKED -> null
         }
     }
+
+    /**
+     * A condition read without any of its tool's params: "אם היום תדליק" is not "אם היום {days}" with no days, it says
+     * no condition at all. The template matched only its leading words ("היום", "זה"), and its slots were left out.
+     */
+    private fun emptyCondition(reading: Interpretation): Boolean =
+        reading.params.isEmpty() && kindOf(reading.toolId) == IntentKind.CONDITION && hasParams(reading.toolId)
 
     /** An implicit cut must directly follow a trigger or condition marker cut, or the start of a leading clause. */
     private fun closesClause(chosen: List<Cut>): Boolean {

@@ -87,6 +87,35 @@ class CompoundRecognitionTest {
             assertTrue(c == null || c.conditions.none { it.toolId == "condition.is_shabbat" }, "$text: $c")
             assertTrue(c?.trigger == null, "$text: $c")
         }
+        // A negation before a command forbids it: the request is not read as that command, not even as a suggestion.
+        val suggest = NluConfig().suggestThreshold
+        for (text in listOf("אם זה שבת אל תדליק את הפנס", "אל תדליק את הפנס", "תדליק את הפנס ולא תכבה")) {
+            assertNull(recognizer.recognizeCompound(text, context), text)
+            val torch = recognizer.recognize(text, context).filter { it.toolId == "torch.set" && it.score >= suggest }
+            assertTrue(torch.isEmpty(), "$text: $torch")
+        }
+    }
+
+    @Test
+    fun `a negation not before a command is no prohibition`() {
+        // "לא" before an infinitive, and "אל תשכח" inside a reminder's text.
+        val note = recognizer.recognize("תרשום פתק לא לשכוח את המטריה", context).first()
+        assertEquals("notes.create", note.toolId)
+        val reminder = recognizer.recognize("תזכיר לי מחר בשמונה אל תשכח לקנות חלב", context).first()
+        assertEquals("reminders.create", reminder.toolId)
+        assertEquals("אל תשכח לקנות חלב", render(reminder.params.getValue("text")))
+    }
+
+    @Test
+    fun `a condition without any of its params is no condition`() {
+        // "היום" alone matches the start of "[היום] {days}" and leaves the days out: that names no condition.
+        for (text in listOf("אם היום תדליק את הפנס", "אם זה תדליק את הפנס")) {
+            val c = recognizer.recognizeCompound(text, context)
+            assertTrue(c == null || c.conditions.none { it.toolId == "condition.weekday" }, "$text: $c")
+        }
+        val c = compound("אם זה בימי חול תדליק את הפנס")
+        assertEquals(listOf("condition.weekday"), c.conditions.map { it.toolId })
+        assertEquals(listOf("torch.set"), c.steps.map { it.toolId })
     }
 
     @Test

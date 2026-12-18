@@ -60,7 +60,12 @@ class RuleRecognizer @JvmOverloads constructor(
     private val compound: CompoundRecognizer
     private val commandForms: Set<String>
 
+    /** Keys of the negation words ("לא", "אל"): a negation before a command is never skipped. */
+    private val negations: Set<String> = lexicon.negations.flatMapTo(HashSet()) { keysOf(it) }
+
     private val kinds: Map<String, IntentKind> = this.intents.associate { it.toolId to it.kind }
+
+    private val withParams: Set<String> = this.intents.filter { it.slots.isNotEmpty() }.mapTo(HashSet()) { it.toolId }
 
     /** Templates that failed to compile (only when not strict). */
     val compileErrors: List<TemplateSyntaxException>
@@ -158,6 +163,7 @@ class RuleRecognizer @JvmOverloads constructor(
             infinitives = verbForms - commandForms,
             startWords = startWords,
             kindOf = { toolId -> kinds[toolId] ?: IntentKind.ACTION },
+            hasParams = { toolId -> toolId in withParams },
             recognizeSpan = { text, context -> recognizeRanked(text, context) },
             hasTriggers = this.intents.any { it.kind == IntentKind.TRIGGER },
         )
@@ -198,7 +204,7 @@ class RuleRecognizer @JvmOverloads constructor(
     private fun matchAll(text: String, context: RecognitionContext): List<Ranked> {
         val lattice = latticeBuilder.build(text)
         if (lattice.tokens.none { it.type != TokenType.PUNCT }) return emptyList()
-        val ctx = MatchContext(lattice, context.now, parsers, fuzzy, commandForms)
+        val ctx = MatchContext(lattice, context.now, parsers, fuzzy, commandForms, negations)
         val matcher = Matcher(ctx)
         val bestByIntent = HashMap<Int, TemplateMatch>()
         val candidates = candidates(lattice)

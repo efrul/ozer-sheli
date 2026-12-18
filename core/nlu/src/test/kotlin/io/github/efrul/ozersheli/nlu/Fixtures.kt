@@ -236,6 +236,12 @@ object Fixtures {
             kind = IntentKind.CONDITION,
             sentences = listOf("[(זה|עכשיו|היום|כבר)] [יום] (שבת|חג|שבת או חג|יום טוב)"),
         ),
+        IntentSpec(
+            "condition.weekday",
+            kind = IntentKind.CONDITION,
+            sentences = listOf("[(היום|זה|עכשיו)] {days}"),
+            slots = mapOf("days" to spec(SlotType.WEEKDAYS, required = false)),
+        ),
     )
 
     val recognizer: RuleRecognizer by lazy { RuleRecognizer(intents, global) }

@@ -43,6 +43,8 @@ internal class MatchContext(
     val fuzzy: HebrewFuzzy,
     /** Future and imperative verb forms (keys): an entity never holds one ("ווליום ותכוון שעון"). */
     private val commandForms: Set<String> = emptySet(),
+    /** Keys of the words that say something in the negative ("לא", "אל"): see [negatesCommand]. */
+    private val negations: Set<String> = emptySet(),
 ) {
     private val typedCache = HashMap<TypedKey, Any>()
     private val fuzzyCache = HashMap<String, Double>()
@@ -138,6 +140,18 @@ internal class MatchContext(
      * ("כל ראש חודש" is not "כל חודש"), and a capture does not start with how often ([plausibleCapture]).
      */
     fun afterEvery(node: Int): Boolean = afterEveryNodes[node]
+
+    /**
+     * Whether [unit] is a negation right before a command verb: "אל תדליק", "לא תשתיק", "ולא תכבה". It forbids that
+     * command, so it is never skipped: a reading that skipped it would do what was forbidden (stage1-rules.md §5).
+     */
+    fun negatesCommand(unit: LatticeUnit): Boolean {
+        val key = unit.key
+        val negation = key in negations || (key.length > 1 && key[0] == 'ו' && key.substring(1) in negations)
+        if (!negation || lattice.offsetOf(unit.to) != 0) return false
+        val next = lattice.tokens.getOrNull(lattice.tokenOf(unit.to)) ?: return false
+        return next.type == TokenType.WORD && next.key in commandForms
+    }
 
     /** Whether the two words before [node] are "כל שבוע", "בכל שבוע" or "פעם בשבוע". */
     private fun afterEveryWeek(node: Int): Boolean {
@@ -595,7 +609,7 @@ internal class Matcher(private val ctx: MatchContext) {
             }
         }
 
-        UnitKind.WORD -> if (u.join || ctx.afterEvery(u.from)) -1.0 else WORD_WEIGHT
+        UnitKind.WORD -> if (u.join || ctx.afterEvery(u.from) || ctx.negatesCommand(u)) -1.0 else WORD_WEIGHT
     }
 
     /** [better] of [best] and [rest] extended by one step; skips the allocation when the step clearly loses. */
