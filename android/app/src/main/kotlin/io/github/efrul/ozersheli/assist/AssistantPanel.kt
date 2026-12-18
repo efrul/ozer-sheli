@@ -89,6 +89,7 @@ fun AssistantPanel(
     suggestions: List<ChipItem>,
     onEvent: (AssistantEvent) -> Unit,
     modifier: Modifier = Modifier,
+    plusOpen: Boolean = false,
 ) {
     val result = state.result
     val showResult = result != null && (state.phase == AssistantPhase.RESULT || result.awaitingAnswer)
@@ -121,6 +122,7 @@ fun AssistantPanel(
             onPlusClick = { onEvent(AssistantEvent.Plus) },
             onMicClick = { onEvent(AssistantEvent.Mic) },
             level = level,
+            plusOpen = plusOpen,
         )
     }
 }
@@ -207,6 +209,7 @@ fun AssistantOverlay(
     modifier: Modifier = Modifier,
     scrim: Boolean = true,
     onPanelBounds: (Rect) -> Unit = {},
+    plusOpen: Boolean = false,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
         if (scrim) {
@@ -231,6 +234,7 @@ fun AssistantOverlay(
             level = level,
             suggestions = suggestions,
             onEvent = onEvent,
+            plusOpen = plusOpen,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .windowInsetsPadding(WindowInsets.safeDrawing)

@@ -1,10 +1,11 @@
 package io.github.efrul.ozersheli.screenshots
 
 import android.app.Application
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.assist.AssistantUiState
-import io.github.efrul.ozersheli.assist.toChips
+import io.github.efrul.ozersheli.assist.createSuggestions
 import io.github.efrul.ozersheli.data.prefs.HomeZmanChip
 import io.github.efrul.ozersheli.designsystem.theme.StylePreset
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
@@ -60,14 +61,17 @@ class HomeScreenshotTest {
         dark: Boolean,
         state: HomeUiState = this.state,
         fontScale: Float = 1f,
+        plusOpen: Boolean = false,
     ) = compose.capture(name, preset = preset, dark = dark, fontScale = fontScale) {
+        // As in the app: no chips over the bar, since the suggested actions are the tiles; "+" opens the create chips.
         HomeScreen(
             state = state,
             assistant = AssistantUiState(),
             level = { 0f },
-            suggestions = state.suggested.toChips(),
+            suggestions = if (plusOpen) createSuggestions(LocalContext.current) else emptyList(),
             actions = HomeActions(),
             onAssistantEvent = {},
+            plusOpen = plusOpen,
         )
     }
 
@@ -88,6 +92,10 @@ class HomeScreenshotTest {
 
     @Test
     fun highContrastDark() = home("home_high_contrast_dark", StylePresets.HighContrast, dark = true)
+
+    /** "+" open: the create chips over the bar, and "×" in its place. */
+    @Test
+    fun plusOpen() = home("home_plus_open", StylePresets.Expressive, dark = false, plusOpen = true)
 
     @Test
     fun welcome() = home("home_welcome", StylePresets.Dynamic, dark = false, state = state.copy(showWelcome = true))

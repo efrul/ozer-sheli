@@ -103,6 +103,7 @@ class AssistantSession(context: Context) :
                         suggestions = suggestions,
                         onEvent = ::onEvent,
                         scrim = false,
+                        plusOpen = showCreate,
                         onPanelBounds = { bounds ->
                             val rect = Rect(
                                 bounds.left.roundToInt(),

@@ -113,10 +113,11 @@ fun HomeScreen(
     actions: HomeActions,
     onAssistantEvent: (AssistantEvent) -> Unit,
     modifier: Modifier = Modifier,
+    plusOpen: Boolean = false,
 ) {
     // A Surface rather than a background, so icons and text without their own color get onSurface in dark themes too.
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-        HomeContent(state, assistant, level, suggestions, actions, onAssistantEvent)
+        HomeContent(state, assistant, level, suggestions, actions, onAssistantEvent, plusOpen)
     }
 }
 
@@ -128,6 +129,7 @@ private fun HomeContent(
     suggestions: List<ChipItem>,
     actions: HomeActions,
     onAssistantEvent: (AssistantEvent) -> Unit,
+    plusOpen: Boolean,
 ) {
     val density = LocalDensity.current
     var dockHeight by remember { mutableIntStateOf(0) }
@@ -215,6 +217,7 @@ private fun HomeContent(
                 level = level,
                 suggestions = suggestions,
                 onEvent = onAssistantEvent,
+                plusOpen = plusOpen,
                 modifier = Modifier
                     .padding(start = 16.dp, end = 16.dp, top = 28.dp, bottom = 12.dp)
                     .widthIn(max = 640.dp)

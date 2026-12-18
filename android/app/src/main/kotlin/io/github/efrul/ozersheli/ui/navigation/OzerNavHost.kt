@@ -37,7 +37,6 @@ import io.github.efrul.ozersheli.assist.AssistantPhase
 import io.github.efrul.ozersheli.assist.ResultAction
 import io.github.efrul.ozersheli.assist.autoCloseMillis
 import io.github.efrul.ozersheli.assist.createSuggestions
-import io.github.efrul.ozersheli.assist.toChips
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.data.suggest.SuggestionRun
@@ -172,7 +171,9 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
     val level by assistant.level.collectAsStateWithLifecycle()
     var showCreate by rememberSaveable { mutableStateOf(false) }
     val create = remember { createSuggestions(context) }
-    val suggestions = if (showCreate) create else state.suggested.toChips()
+    // The suggested actions are the tiles above (docs/design/screens.md §1), so the dock shows no chips of its own;
+    // "+" opens the ways to create something.
+    val suggestions = if (showCreate) create else emptyList()
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) assistant.startListening() else assistant.showSpeechError(SpeechError.PERMISSION)
     }
@@ -209,6 +210,7 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
         assistant = assistantState,
         level = { level },
         suggestions = suggestions,
+        plusOpen = showCreate,
         actions = HomeActions(
             onSettings = { nav.navigate(SettingsRoute) },
             onCustomize = { nav.navigate(CustomizeRoute) },
