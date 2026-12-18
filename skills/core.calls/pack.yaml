@@ -1,14 +1,28 @@
 format: ozer-pack/1
 id: core.calls
-version: 0.1.1
-engine: ">=0.1.0"
+version: 0.2.0
+engine: ">=0.3.0"
 name: { he: "שיחות", en: "Calls" }
-description: { he: "חיוג לאנשי קשר ולמספרים. נפתח מסך החייגן, וההתקשרות עצמה בלחיצה." }
+description: { he: "חיוג לאנשי קשר, למספרים ולמוקדי חירום, והמספר של איש קשר. נפתח מסך החייגן, וההתקשרות עצמה בלחיצה." }
 category: communication/calls
 tags: [calls, needs-contact]
 author: ozer-sheli
 homepage: https://github.com/efrul/ozer-sheli
 permissions: [android.permission.READ_CONTACTS]
+
+lists:
+  # Israeli emergency numbers; the value is the number to dial. Checked against published lists of them.
+  emergency_service:
+    - id: "101"
+      he: [מד״א, מדא, מגן דוד אדום, אמבולנס, אמבולנס דחוף]
+    - id: "100"
+      he: [משטרה, משטרת ישראל, שוטרים, שוטר]
+    - id: "102"
+      he: [כבאות, כבאות והצלה, כיבוי אש, מכבי אש, כבאים]
+    - id: "104"
+      he: [פיקוד העורף]
+    - id: "1221"
+      he: [איחוד הצלה]
 
 tools:
   - id: phone.call
@@ -60,6 +74,9 @@ tools:
       - "תתקשר ל-0541234567"
       - "תשלח הודעה לאמא"
       - "מי התקשר אליי"
+      - "תתקשר למשטרה"
+      - "תחייגי למד״א"
+      - "מה המספר של אמא"
 
   - id: phone.dial_number
     kind: action
@@ -137,3 +154,103 @@ tools:
       - "תתקשר לאמא"
       - "תתקשרי לדני בבקשה"
       - "תשלח הודעה לדני"
+
+  - id: contacts.number
+    kind: query
+    name: { he: "המספר של איש קשר" }
+    description: { he: "אומר ומציג את מספר הטלפון של איש קשר, בלי לחייג. לחיוג: התקשרות לאיש קשר." }
+    params:
+      contact: { type: contact, required: true, ask: { he: "של מי המספר?" } }
+    run:
+      builtin: contacts.find
+      args: { query: "{contact.query}", require: true }
+    say:
+      he: "המספר של {result.name}: {result.phone}."
+      he.fail: "לא מצאתי את {contact} באנשי הקשר."
+    sentences:
+      he:
+        - "(מה|איזה) (מספר|מספר טלפון|טלפון|נייד|פלאפון) (של|אצל) {contact}"
+        - "(מה|איזה) מספר (יש ל){contact}"
+        - "(~give|תביא|תביאי|תביאו) [לי|לנו] [את] (מספר|מספר טלפון|טלפון|נייד) (של|אצל) {contact}"
+        - "(~show|~find) [לי|לנו] [את] (מספר|מספר טלפון|טלפון|נייד) (של|אצל) {contact}"
+        - "(צריך|צריכה|צריכים) [את] (מספר|מספר טלפון|טלפון) (של|אצל) {contact}"
+        - "(מספר|מספר טלפון|טלפון) (של|אצל) {contact} [בבקשה]"
+    examples:
+      - text: "מה המספר של אמא"
+        params: { contact: "אמא" }
+      - "מה הטלפון של דני"
+      - text: "תני לי את המספר של יוסי כהן"
+        params: { contact: "יוסי כהן" }
+      - text: "איזה מספר יש לשירה"
+        params: { contact: "שירה" }
+      - "תביא לי את מספר הטלפון של הרופא"
+      - "מה מספר הטלפון של אבא"
+      - "תראה לי את המספר של סבתא"
+      - "תמצאי לי את הטלפון של משה"
+      - "מה המספר של העבודה"
+      - "תנו לי את המספר של דוד"
+      - text: "אני צריכה את המספר של רחל"
+        params: { contact: "רחל" }
+      - "המספר של אחי בבקשה"
+    negatives:
+      - "תתקשר לאמא"
+      - "תחייג 0541234567"
+      - "מי התקשר אליי"
+      - "תשלח הודעה לאמא"
+      - "מה המספר של המשטרה"
+
+  - id: phone.emergency
+    kind: action
+    name: { he: "חיוג לחירום" }
+    description: { he: "פותח חיוג למוקד חירום: משטרה 100, מד״א 101, כבאות 102, פיקוד העורף 104, איחוד הצלה 1221. ההתקשרות עצמה בלחיצה." }
+    params:
+      service:
+        type: enum
+        list: emergency_service
+        required: true
+        ask: { he: "לאיזה מוקד? משטרה, מד״א או כבאות?" }
+        suggest: ["101", "100", "102"]
+    run:
+      builtin: phone.dial
+      args: { number: "{service}" }
+    confirm: never
+    say:
+      he: "פתחתי חיוג ל-{service}."
+      he.fail: "לא הצלחתי לפתוח חיוג. חייגו ל-{service} מהחייגן."
+    sentences:
+      he:
+        - "~call ל{service}"
+        - "~call אל {service}"
+        - "~dial [ל]{service}"
+        - "(תוציא|תוציאי|תוציאו|הוצא) שיחה ל{service}"
+        - "(תזמין|תזמיני|תזמינו|להזמין|תקרא|תקראי|תקראו|לקרוא) [לי|לנו] [ל]{service} [דחוף|מהר|עכשיו]"
+        - "(מה|איזה) (מספר|טלפון) (של|ל){service}"
+        - "(מספר|מספרי|טלפון|טלפונים) (חירום|של חירום|למקרה חירום)"
+        - "~call (לחירום|למוקד חירום|למספר חירום)"
+    examples:
+      - text: "תתקשר למשטרה"
+        params: { service: "100" }
+      - text: "תחייגי למד״א"
+        params: { service: "101" }
+      - text: "תזמין אמבולנס"
+        params: { service: "101" }
+      - "תתקשרו לכבאות"
+      - "חייג למגן דוד אדום"
+      - text: "תתקשר לכיבוי אש"
+        params: { service: "102" }
+      - text: "תתקשרי לפיקוד העורף"
+        params: { service: "104" }
+      - text: "תחייג לאיחוד הצלה"
+        params: { service: "1221" }
+      - text: "מה המספר של המשטרה"
+        params: { service: "100" }
+      - "תזמיני משטרה מהר"
+      - "תתקשר למדא"
+      - "מספר חירום"
+      - "תקראו לאמבולנס דחוף"
+    negatives:
+      - "תתקשר לאמא"
+      - "תחייג 0541234567"
+      - "מה המספר של אמא"
+      - "מי התקשר אליי"
+      - "תשלח הודעה לשירה"

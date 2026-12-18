@@ -18,6 +18,7 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | `calc.evaluate` | `expression` (עם מילים: ועוד, פחות, כפול, חלקי, בחזקת, שורש, אחוז) | `value`, `text` | 0.1 |
 | `calc.percent` | `percent`, `of` | `value`, `text` | 0.1 |
 | `convert.unit` | `value`, `from`, `to` (אורך, משקל, נפח כולל כוס/כף/כפית, טמפרטורה, זמן) | `value`, `text` | 0.1 |
+| `calc.gematria` | `text` (מילה או ביטוי בעברית) | `value`, `word`, `text` ("שלום בגימטריה: 376"). אות סופית שווה כמו הרגילה, ותווים שאינם אותיות לא נספרים | 0.3 |
 | `text.match` | `query`, `items[]`, `limit` (התאמה עמומה בעברית) | `matches[]` | 0.1 |
 | `list.filter` | `items[]`, `where` (ביטוי) | `items[]` | 0.2 |
 | `date.diff` | `from`, `to` | `days`, `text` ("עוד 12 ימים") | 0.1 |
@@ -29,7 +30,8 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | מזהה | פרמטרים | מחזיר | גרסה |
 |---|---|---|---|
 | `hebcal.today` | – | `hebrew` ("ו׳ בטבת תשפ״ז"), `text` (עם החג: "כ״ה בכסלו תשפ״ז, חנוכה"; אחרי השקיעה: "ו׳ בטבת תשפ״ז, ומהשקיעה כבר ז׳ בטבת"), `weekday`, `date`, `parsha`, `holiday`, `omer`, `dafYomi`, `evening`, `tonight`, `tonightHoliday` | 0.1 |
-| `hebcal.convert` | `date` | `hebrew` | 0.1 |
+| `hebcal.convert` | `date` | `hebrew`, `dafYomi` ("ערכין ל׳") ושאר השדות של `hebcal.today` לתאריך הזה | 0.1 |
+| `hebcal.omer` | – | `day` (1–49), `text` ("היום 18 לעומר, שהם שני שבועות וארבעה ימים"), `hebrew` ("י״ח בעומר"), `evening`. מהשקיעה, הספירה של הערב ("הערב סופרים 19 לעומר, …"). נכשל מחוץ לימי הספירה | 0.3 |
 | `hebcal.next` | `event` (שבת, ראש חודש, חג לפי מזהה או שם; בלי: החג הקרוב) | `date`, `daysLeft`, `text`, `name`, `hebrew` | 0.1 |
 | `zmanim.get` | `which` (`candle_lighting`, `havdalah`, `sunrise`, `sunset`, `tzeit`, `chatzot`; מ-0.3 גם `alot`, `misheyakir`, `sof_shma`, `sof_tefila`, `mincha_gedola`, `mincha_ketana`, `plag`, `tzeit_rt`, `chatzot_layla`, `fast_start`, `fast_end`), `date` (רשות), `city` (רשות) | `time`, `text`, `label`, `name`, `date`, `city`; ב-`sof_shma` וב-`sof_tefila` גם `mga` ו-`gra` | 0.1 |
 
@@ -49,12 +51,19 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 ביום האחרון שלו. עם `repeat: monthly` זו תזכורת חודשית ("ב-10 בכל חודש"), שזוכרת את היום: "ב-31" מגיעה ב-28 בפברואר
 וב-31 במרץ. ביטול (`assistant.undo`) מוחק את כולן.
 
+`reminders.list` מקבל `range`: `today`, `tomorrow`, `week` (ברירת המחדל: היום ושבעת הימים הבאים) או `all`. הוא מחזיר
+`count`, `items` ו-`summary` ("יש 2 תזכורות: היום 09:00 לקנות חלב, …"). בלי תזכורות, אין `summary`.
+
+`assistant.repeat` מחזיר `text`: מה שהעוזר אמר או שאל אחרון ("חזור על זה"). בחירה בין אפשרויות ("התכוונתם ל…?") לא
+נשמרת. בלי תשובה קודמת הוא נכשל.
+
 `reminders.complete` ו-`reminders.snooze` מקבלים `id` או `text` (חלק מהתזכורת). בלי אף אחד מהם הם פועלים על התזכורת
 הקרובה. תזכורת חוזרת שמסמנים עוברת לפעם הבאה שלה. דחייה של תזכורת חוזרת מוסיפה תזכורת חד-פעמית בזמן החדש, והחוזרת
 נשארת בשעה שלה (אם היא אמורה להגיע לפני הזמן החדש, הפעם הזאת שלה מדולגת). ביטול הדחייה מוחק את החד-פעמית.
 
 | `lists.add`, `lists.remove`, `lists.show`, `lists.create`, `lists.clear_done` | 0.1 |
 | `history.last`, `assistant.undo`, `assistant.help` | 0.1 |
+| `assistant.repeat` | 0.3 |
 | `automations.create`, `automations.enable`, `automations.list` | 0.4 |
 
 ## מכשיר (פלטפורמה)
@@ -83,7 +92,7 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 
 | מזהה | API | הרשאה | גרסה |
 |---|---|---|---|
-| `contacts.find` | `ContactsContract`, עם התאמה עמומה וכינויים ("אמא") | `READ_CONTACTS` | 0.1 |
+| `contacts.find` | `ContactsContract`, עם התאמה עמומה וכינויים ("אמא"). `query`, `limit` (1–20, ברירת מחדל 5), ומ-0.3 `require`: כשאין התאמה, הכלי נכשל ואומר את ה-`he.fail` שלו | `READ_CONTACTS` | 0.1 |
 | `phone.dial` | `ACTION_DIAL` (בלי הרשאה) או `ACTION_CALL` | `CALL_PHONE` לחיוג ישיר | 0.1 |
 | `sms.send` | `SmsManager` | `SEND_SMS` (מוענקת אוטומטית לעוזר הדיפולטי) | 0.3 |
 | `calllog.last` | `CallLog` | `READ_CALL_LOG` (מוענקת אוטומטית לעוזר הדיפולטי) | 0.3 |

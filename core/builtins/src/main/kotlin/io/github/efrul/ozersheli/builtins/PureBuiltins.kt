@@ -47,6 +47,8 @@ object PureBuiltins {
         HebcalConvert(hebrewDates),
         HebcalNext(hebrewDates),
         ZmanimGet(place),
+        HebcalOmer(place),
+        Gematria(),
     )
 
     /** The standard template filters plus `hebdate`. */
@@ -243,6 +245,31 @@ object BuiltinCatalog {
             pure = true,
             description = ZMANIM_DESCRIPTION,
         ),
+        spec(
+            "hebcal.omer",
+            "ספירת העומר",
+            emptyMap(),
+            r(
+                "day" to ValueType.INTEGER,
+                TEXT to ValueType.TEXT,
+                "hebrew" to ValueType.TEXT,
+                "evening" to ValueType.BOOLEAN,
+            ),
+            ToolKind.QUERY,
+            pure = true,
+            since = "0.3",
+            description = "From sunset at the place, the count of the coming night. Fails outside the Omer.",
+        ),
+        spec(
+            "calc.gematria",
+            "גימטריה",
+            mapOf(TEXT to p(ParamType.TEXT, true)),
+            r("value" to ValueType.INTEGER, "word" to ValueType.TEXT, TEXT to ValueType.TEXT),
+            ToolKind.QUERY,
+            pure = true,
+            since = "0.3",
+            description = "Standard gematria: final letters count as their plain forms.",
+        ),
     )
 
     private const val ZMANIM_DESCRIPTION =
@@ -287,7 +314,7 @@ object BuiltinCatalog {
         spec(
             "reminders.list",
             "תזכורות",
-            emptyMap(),
+            mapOf("range" to p(ParamType.TEXT)),
             r("items" to ValueType.LIST, "summary" to ValueType.TEXT),
             ToolKind.QUERY,
         ),
@@ -319,6 +346,14 @@ object BuiltinCatalog {
         spec("lists.clear_done", "ניקוי רשימה", null, undoable = true),
         spec("history.last", "הפעולה האחרונה", null, kind = ToolKind.QUERY),
         spec("assistant.undo", "ביטול", emptyMap()),
+        spec(
+            "assistant.repeat",
+            "חזרה על התשובה",
+            emptyMap(),
+            r(TEXT to ValueType.TEXT),
+            ToolKind.QUERY,
+            since = "0.3",
+        ),
         spec(
             "assistant.help",
             "עזרה",
@@ -374,7 +409,11 @@ object BuiltinCatalog {
         spec(
             "contacts.find",
             "חיפוש איש קשר",
-            mapOf("query" to p(ParamType.TEXT, true)),
+            mapOf(
+                "query" to p(ParamType.TEXT, true),
+                "limit" to p(ParamType.INTEGER),
+                "require" to p(ParamType.BOOLEAN),
+            ),
             r(
                 "found" to ValueType.BOOLEAN,
                 "name" to ValueType.TEXT,

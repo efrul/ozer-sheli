@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.reminders
-version: 0.1.1
+version: 0.1.2
 engine: ">=0.1.0"
 name: { he: "תזכורות", en: "Reminders" }
 description: { he: "תזכורות בזמן מסוים או קבועות (בימים בשבוע או ביום בחודש), ורשימת התזכורות הקרובות." }
@@ -9,6 +9,15 @@ tags: [reminders, time]
 author: ozer-sheli
 homepage: https://github.com/efrul/ozer-sheli
 permissions: [android.permission.POST_NOTIFICATIONS]
+
+lists:
+  reminder_range:
+    - id: today
+      he: [היום, להיום, של היום, הבוקר, הערב]
+    - id: tomorrow
+      he: [מחר, למחר, של מחר]
+    - id: week
+      he: [השבוע, לשבוע, של השבוע, השבוע הזה, בשבוע הקרוב]
 
 tools:
   - id: reminders.create
@@ -236,30 +245,37 @@ tools:
   - id: reminders.list
     kind: query
     name: { he: "התזכורות שלי" }
-    description: { he: "מציג את התזכורות הקרובות." }
-    params: {}
+    description: { he: "מציג את התזכורות הקרובות: של היום, של מחר, או של השבוע (בלי יום)." }
+    params:
+      range: { type: enum, list: reminder_range, required: false, default: week }
     run:
       builtin: reminders.list
+      args: { range: "{range}" }
     say:
       he: "{result.summary|default:אין תזכורות קרובות.}"
     sentences:
       he:
-        - "(מה|אילו|איזה) [הן] תזכורות [שלי|שיש לי|יש לי|שקבעתי] [היום|מחר|השבוע]"
-        - "(יש לי|יש) תזכורות [היום|מחר|השבוע]"
-        - "~show [לי] [את] תזכורות [שלי]"
-        - "~read [לי] [את] תזכורות [שלי]"
-        - "(מה|מה עוד) (יש לי|נשאר לי) לעשות [היום|מחר]"
+        - "(מה|אילו|איזה) [הן] תזכורות [שלי|שיש לי|יש לי|שקבעתי] [{range}]"
+        - "(יש לי|יש) תזכורות [{range}]"
+        - "~show [לי] [את] תזכורות [שלי] [{range}]"
+        - "~read [לי] [את] תזכורות [שלי] [{range}]"
+        - "(מה|מה עוד) (יש לי|נשאר לי) לעשות [{range}]"
         - "(מה|מה יש) [לי] ב(רשימת התזכורות|תזכורות) [שלי]"
         - "(על מה|מה) (ביקשתי|ביקשנו) ~remind [לי|לנו]"
     examples:
-      - "מה התזכורות שלי"
-      - "אילו תזכורות יש לי היום"
+      - text: "מה התזכורות שלי"
+        params: { range: week }
+      - text: "אילו תזכורות יש לי היום"
+        params: { range: today }
       - "תראה לי את התזכורות"
       - "תקרא לי את התזכורות שלי"
-      - "יש לי תזכורות מחר"
-      - "מה יש לי לעשות היום"
+      - text: "יש לי תזכורות מחר"
+        params: { range: tomorrow }
+      - text: "מה יש לי לעשות היום"
+        params: { range: today }
       - "תראי לי את התזכורות שלי"
-      - "איזה תזכורות יש לי השבוע"
+      - text: "איזה תזכורות יש לי השבוע"
+        params: { range: week }
       - "מה נשאר לי לעשות היום"
       - "תציג את התזכורות"
       - "מה יש ברשימת התזכורות שלי"

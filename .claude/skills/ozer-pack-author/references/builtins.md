@@ -18,6 +18,7 @@ dry-run stubs.
 |---|---|---|---|
 | `calc.evaluate` | `expression`: digits or Hebrew words (ועוד, פחות, כפול, חלקי, בחזקת, שורש); give the tool's param the type `expression` | `value`, `text` | 0.1 |
 | `calc.percent` | `percent`, `of` | `value`, `text` | 0.1 |
+| `calc.gematria` | `text` (a Hebrew word or phrase) | `value`, `word`, `text` ("שלום בגימטריה: 376"); final letters count as plain ones | 0.3 |
 | `text.match` | `query`, `items[]`, `limit`: fuzzy Hebrew matching | `matches[]` | 0.1 |
 | `date.diff` | `from`, `to` | `days`, `text` ("עוד 12 ימים") | 0.1 |
 | `date.add` | `date`, `duration` | `date` | 0.1 |
@@ -30,7 +31,8 @@ dry-run stubs.
 | Id | Args | Returns | Since |
 |---|---|---|---|
 | `hebcal.today` | – | `hebrew` ("ו׳ בטבת תשפ״ז"), `text` (with the holiday: "כ״ה בכסלו תשפ״ז, חנוכה"; after sunset, the day that began: "ו׳ בטבת תשפ״ז, ומהשקיעה כבר ז׳ בטבת"), `weekday`, `date`, `parsha`, `holiday`, `omer`, `dafYomi`, `evening`, `tonight`, `tonightHoliday` | 0.1 |
-| `hebcal.convert` | `date` | `hebrew` | 0.1 |
+| `hebcal.convert` | `date` | `hebrew`, `dafYomi` ("ערכין ל׳") and the other fields of `hebcal.today` for that date | 0.1 |
+| `hebcal.omer` | – | `day` (1–49), `text` ("היום 18 לעומר, שהם שני שבועות וארבעה ימים"), `hebrew`, `evening`; from sunset, the coming night's count; fails outside the Omer | 0.3 |
 | `zmanim.get` | `which` (`candle_lighting`, `havdalah`, `sunrise`, `sunset`, `tzeit`, `chatzot`; since 0.3 also `alot`, `misheyakir`, `sof_shma`, `sof_tefila`, `mincha_gedola`, `mincha_ketana`, `plag`, `tzeit_rt`, `chatzot_layla`, `fast_start`, `fast_end`), `date` (optional), `city` (optional: Israeli city or community abroad, Hebrew name or id) | `time`, `text` (the answer; both the Magen Avraham's and the Gra's time for `sof_shma` and `sof_tefila`), `label`, `name`, `date`, `city`, `mga`, `gra` | 0.1 (new zmanim: 0.3, so a pack that offers them needs `engine: ">=0.3.0"`) |
 | `hebcal.next` | `event`: `shabbat`, `rosh_chodesh`, `holiday` (the next one of any kind, the default) or a holiday id or name (`pesach`, "ל״ג בעומר") | `date`, `daysLeft`, `text` ("עוד 12 ימים"), `name`, `hebrew` | 0.1 |
 
@@ -43,13 +45,14 @@ Times use the saved location or the city chosen in settings (Jerusalem when none
 | `notes.create` | `text` | `id` | yes | 0.1 |
 | `notes.search` | `query` | `items[]`, `summary` | – | 0.1 |
 | `reminders.create` | `text`, `when` (datetime, or `HH:mm` for its next occurrence); to repeat, `days` (a `weekdays` value: all seven daily, Sunday–Thursday on weekdays, any other set weekly per day) or `repeat` (`daily`, `weekdays`, `weekly`, `monthly`); `day` (1–31) puts the first one on that day of the month at the time of `when` (next month once it has passed, the last day of a shorter month), so `day` with `repeat: monthly` is "on the 10th of every month" (it keeps the day: "31" is Feb 28th, then Mar 31st) | `id` | yes | 0.1 |
-| `reminders.list` | – | `items[]`, `summary` | – | 0.1 |
+| `reminders.list` | `range`: `today`, `tomorrow`, `week` (default: today and the next 7 days) or `all` | `count`, `items[]`, `summary` (none when there are no reminders) | – | 0.1 |
 | `reminders.complete` | `id` or `text` (part of the reminder); neither: the next one due | `id`, `text` | yes | 0.1 |
 | `lists.add` | `list` (default "קניות"), `items` ("חלב, לחם וביצים" is split into items) | `added[]` | yes | 0.1 |
 | `lists.remove` | `list`, `item` | `removed` | yes | 0.1 |
 | `lists.show` | `list` | `items[]`, `summary` | – | 0.1 |
 | `assistant.help` | – | – | – | 0.1 |
 | `assistant.undo` | – | – | – | 0.1 |
+| `assistant.repeat` | – | `text`: what the assistant last said or asked; fails when there is nothing yet | – | 0.3 |
 
 ## Device (platform)
 
@@ -74,7 +77,7 @@ first use they open it and fail, so give the tool a `he.fail` that says what to 
 
 | Id | Args | Returns | Permission | Since |
 |---|---|---|---|---|
-| `contacts.find` | `query`: a name or nickname ("אמא") | `found`, `name`, `phone`, `phoneDigits`, `intl` (972…) | `android.permission.READ_CONTACTS` | 0.1 |
+| `contacts.find` | `query`: a name or nickname ("אמא"); `limit` (1–20, default 5); since 0.3 `require: true` makes "no match" a failure, so the tool says its `he.fail` | `found`, `name`, `phone`, `phoneDigits`, `intl` (972…) | `android.permission.READ_CONTACTS` | 0.1 |
 | `phone.dial` | `number` | – | none for the dialer; `android.permission.CALL_PHONE` for a direct call | 0.1 |
 
 Declare every permission a builtin needs in the pack's `permissions`, or validation fails.

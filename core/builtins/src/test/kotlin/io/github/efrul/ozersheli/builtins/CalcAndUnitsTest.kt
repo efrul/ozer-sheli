@@ -124,4 +124,23 @@ class CalcAndUnitsTest {
         assertTrue(mixed.error!!.contains("cannot convert"))
         assertFalse(convert(1, "פרסה", "מטר").ok)
     }
+
+    @Test
+    fun `gematria counts Hebrew letters only`() = runTest {
+        suspend fun gematria(text: String) = Gematria().invoke(mapOf("text" to text), context)
+
+        assertEquals(
+            mapOf("value" to 376L, "word" to "שלום", "text" to "שלום בגימטריה: 376"),
+            gematria("שלום").data,
+        )
+        assertEquals(13L, gematria("אהבה").data["value"])
+        assertEquals(913L, gematria("בראשית").data["value"])
+        // A final letter counts as its plain form; niqqud, quotes and spaces are not letters.
+        assertEquals(gematria("כפ").data["value"], gematria("כף").data["value"])
+        assertEquals(18L, gematria("חַי").data["value"])
+        assertEquals("ירושלים", gematria("\"ירושלים\"").data["word"])
+        assertEquals(596L, gematria("\"ירושלים\"").data["value"])
+        assertEquals(236L, gematria("ברוך הבא").data["value"])
+        assertFalse(gematria("abc").ok)
+    }
 }

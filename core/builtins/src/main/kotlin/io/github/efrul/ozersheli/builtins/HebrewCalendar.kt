@@ -246,3 +246,53 @@ internal object Events {
         return NAMES[HebrewKeys.key(event)]
     }
 }
+
+/**
+ * `hebcal.omer {}` → `day` (1–49), `text` ("היום 23 לעומר, שהם שלושה שבועות ושני ימים"), `hebrew` ("כ״ג בעומר") and
+ * `evening`. From sunset at [place] it is the count of the coming night ("הערב סופרים 24 לעומר, …"), since the Hebrew
+ * day begins in the evening. Fails outside the Omer.
+ */
+class HebcalOmer(private val place: suspend () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM }) : Builtin {
+    override val id: String = "hebcal.omer"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
+        val where = place()
+        val dates = HebrewDates(where.inIsrael)
+        val day = DayZmanim.hebrewDay(context.now, where)
+        val evening = day != context.now.toLocalDate()
+        val omer = dates.omer(day) ?: throw ArgumentException("not in the omer")
+        val count = if (omer == 1) "יום אחד" else "$omer"
+        val text = (if (evening) "הערב סופרים" else "היום") + " $count לעומר" + OmerWords.weeks(omer)
+        BuiltinResult(
+            data = mapOf(
+                "day" to omer.toLong(),
+                "text" to text,
+                "hebrew" to "${dates.number(omer)} בעומר",
+                "evening" to evening,
+            ),
+        )
+    }
+}
+
+/** The weeks and days of an Omer count, as in the blessing: ", שהם שלושה שבועות ושני ימים". */
+internal object OmerWords {
+    private val WEEKS = listOf(
+        "",
+        "שבוע אחד",
+        "שני שבועות",
+        "שלושה שבועות",
+        "ארבעה שבועות",
+        "חמישה שבועות",
+        "שישה שבועות",
+        "שבעה שבועות",
+    )
+    private val DAYS = listOf("", "יום אחד", "שני ימים", "שלושה ימים", "ארבעה ימים", "חמישה ימים", "שישה ימים")
+
+    fun weeks(day: Int): String {
+        if (day < DAYS_IN_WEEK) return ""
+        val days = day % DAYS_IN_WEEK
+        return ", שהם " + WEEKS[day / DAYS_IN_WEEK] + if (days > 0) " ו" + DAYS[days] else ""
+    }
+
+    private const val DAYS_IN_WEEK = 7
+}

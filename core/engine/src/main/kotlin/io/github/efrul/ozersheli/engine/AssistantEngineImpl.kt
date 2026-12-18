@@ -113,11 +113,18 @@ class DefaultAssistantEngine(
     private var lastRun: LastRun? = null
     private var lastUndo: UndoEntry? = null
 
+    /** What the assistant last said or asked, for `assistant.repeat` ("חזור על זה"). */
+    private var lastSaid: String? = null
+
+    /** The last question, confirmation or choice while it is open: "מה אמרת?" asks it again, and it stays open. */
+    private var lastOpen: Response? = null
+
     init {
         val all = LinkedHashMap<String, Builtin>()
         all[HELP] = HelpBuiltin(registry)
         builtins.forEach { all[it.id] = it }
         all[UNDO] = UndoBuiltin()
+        all[REPEAT] = RepeatBuiltin()
         invoker = ToolInvoker(
             registry,
             all,
@@ -136,7 +143,7 @@ class DefaultAssistantEngine(
         val now = request.now ?: LocalDateTime.now(clock)
         expire(now)
         val text = request.text.trim()
-        when {
+        val response = when {
             text.isEmpty() && request.alternatives.isEmpty() -> Response.NotUnderstood(Texts.EMPTY)
 
             hasPending() && Words.isCancel(text) -> {
@@ -144,15 +151,40 @@ class DefaultAssistantEngine(
                 Response.Done(Texts.CANCELLED)
             }
 
+            hasPending() && lastOpen != null && isRepeat(text, now) -> lastOpen!!
+
             else -> pendingReply(text, now) ?: followUp(request, text, now) ?: understand(request, text, now)
         }
+        response.also(::rememberSaid)
     }
 
     override suspend fun confirm(token: String): Response = mutex.withLock {
         val now = LocalDateTime.now(clock)
         expire(now)
         val pending = confirmations.remove(token) ?: return@withLock Response.Failed(Texts.EXPIRED, "unknown token")
-        runPending(pending, now)
+        runPending(pending, now).also(::rememberSaid)
+    }
+
+    /** True when [text] asks to hear the last answer again ("מה אמרת?"), and nothing else. */
+    private fun isRepeat(text: String, now: LocalDateTime): Boolean {
+        val top = recognize(text, RecognitionContext(now, maxResults = 1)).firstOrNull() ?: return false
+        return top.toolId == REPEAT && top.score >= config.executeThreshold
+    }
+
+    /** Keeps what [response] says for `assistant.repeat`; a choice between options has nothing to say again. */
+    private fun rememberSaid(response: Response) {
+        val said = when (response) {
+            is Response.Done -> response.say
+            is Response.Failed -> response.say
+            is Response.NotUnderstood -> response.say
+            is Response.NeedsInput -> response.question
+            is Response.NeedsConfirmation -> response.summary
+            is Response.DidYouMean -> null
+        }
+        if (!said.isNullOrBlank()) lastSaid = said
+        lastOpen = response.takeIf {
+            it is Response.NeedsInput || it is Response.NeedsConfirmation || it is Response.DidYouMean
+        }
     }
 
     override suspend fun undo(): Response = mutex.withLock { undoLast() }
@@ -533,6 +565,16 @@ class DefaultAssistantEngine(
         }
     }
 
+    /** `assistant.repeat`: what the assistant last said, again ("חזור על זה"). */
+    private inner class RepeatBuiltin : Builtin {
+        override val id: String = REPEAT
+
+        override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+            val said = lastSaid ?: return BuiltinResult.fail("nothing to repeat")
+            return BuiltinResult(data = mapOf("text" to said))
+        }
+    }
+
     private data class Reading(val text: String, val results: List<Interpretation>, val rank: Double?)
 
     private data class Question(
@@ -581,6 +623,7 @@ class DefaultAssistantEngine(
     private companion object {
         const val UNDO = "assistant.undo"
         const val HELP = "assistant.help"
+        const val REPEAT = "assistant.repeat"
         const val MAX_RESULTS = 5
         const val MAX_CHOICES = 3
 
@@ -846,9 +889,11 @@ internal class Summaries(private val registry: SkillRegistry) {
     fun card(toolId: String, body: String?): ResultCard = ResultCard(toolName(toolId), body, toolId, icon(toolId))
 
     fun resultCard(plan: Plan, report: RunReport, say: String): ResultCard {
-        val last = report.steps.lastOrNull { it.status == StepStatus.OK }
-        val detail = last?.data?.let { data -> DETAIL_KEYS.firstNotNullOfOrNull { data[it]?.toString() } }
         val toolId = plan.steps.last().call
+        // A tool that runs steps says what they found together; its last step alone ("הסוללה ב-80%") is not a detail.
+        val composed = registry.tool(toolId)?.tool?.run?.steps != null
+        val last = report.steps.lastOrNull { it.status == StepStatus.OK }.takeUnless { composed }
+        val detail = last?.data?.let { data -> DETAIL_KEYS.firstNotNullOfOrNull { data[it]?.toString() } }
         val actions = if (report.undoable) listOf("ביטול") else emptyList()
         return ResultCard(toolName(toolId), detail?.takeIf { it != say } ?: say, toolId, icon(toolId), actions)
     }

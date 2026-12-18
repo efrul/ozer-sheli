@@ -66,6 +66,7 @@ run:
 | חיפוש ברשת | `ACTION_WEB_SEARCH` + `SearchManager.QUERY` | |
 | מצלמה | `INTENT_ACTION_STILL_IMAGE_CAMERA`, `INTENT_ACTION_VIDEO_CAMERA` | `ACTION_IMAGE_CAPTURE` מחזיר תמונה למי שקרא לו, ולא מתאים לעוזר |
 | סלפי | `INTENT_ACTION_STILL_IMAGE_CAMERA` + `android.intent.extras.CAMERA_FACING` (int 1), `android.intent.extras.LENS_FACING_FRONT` (int 1), `android.intent.extra.USE_FRONT_CAMERA` (bool), `com.google.assistant.extra.USE_FRONT_CAMERA` (bool) | לא רשמי: כל אפליקציית מצלמה מכירה חלק מהם, או אף אחד |
+| הקלטת קול | `MediaStore.Audio.Media.RECORD_SOUND_ACTION` (`android.provider.MediaStore.RECORD_SOUND`) | לא כל אפליקציית הקלטה מקבלת אותו. בתמונת AOSP של אנדרואיד 9 אין לו מטפל |
 | הגדרות | `Settings.Panel.ACTION_WIFI`, `ACTION_INTERNET_CONNECTIVITY`, `ACTION_NFC`, `ACTION_VOLUME`, `ACTION_BLUETOOTH_SETTINGS`… | |
 
 ## 5. פרמטרים מורכבים
