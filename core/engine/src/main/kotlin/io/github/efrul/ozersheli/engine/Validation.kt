@@ -60,7 +60,8 @@ internal class TemplateChecks(private val filters: TemplateFilters, private val 
                 return
             }
         for (name in expression.references.filterNot { it in names }) {
-            out += issue(rule, "the condition reads '$name', which is not defined before this step", path, toolId)
+            val known = names.sorted().joinToString(", ")
+            out += issue(rule, "the condition reads '$name', which is not defined here ($known)", path, toolId)
         }
     }
 
@@ -70,7 +71,8 @@ internal class TemplateChecks(private val filters: TemplateFilters, private val 
 
 /**
  * Template and expression checks of packs, plugged into `PackValidator` (rules `template` and `expression`):
- * placeholders must name a param, `now`, `result` (in `say`) or an earlier step; filters must exist; `if` must parse.
+ * placeholders must name a param, `now`, `result` (in `say` and `followups`) or an earlier step; filters must exist;
+ * conditions must parse.
  */
 class EngineChecks(private val filters: TemplateFilters = TemplateFilters.STANDARD) : PackCheck {
     override fun check(pack: LoadedPack, context: PackCheckContext): List<ValidationIssue> {
@@ -106,14 +108,24 @@ class EngineChecks(private val filters: TemplateFilters = TemplateFilters.STANDA
             }
             stepNames += listOfNotNull(step.id, step.alias)
         }
-        val say = tool.say ?: return
         val sayNames = params + stepNames + RESULT
-        val sayPath = path.key("say")
-        say.he?.let { checks.template(it, sayNames, sayPath.key("he"), TEMPLATE, tool.id) }
-        say.heVariants.forEachIndexed { i, text ->
-            checks.template(text, sayNames, sayPath.key("he.variants").index(i), TEMPLATE, tool.id)
+        tool.say?.let { say ->
+            val sayPath = path.key("say")
+            say.he?.let { checks.template(it, sayNames, sayPath.key("he"), TEMPLATE, tool.id) }
+            say.heVariants.forEachIndexed { i, text ->
+                checks.template(text, sayNames, sayPath.key("he.variants").index(i), TEMPLATE, tool.id)
+            }
+            say.heFail?.let { checks.template(it, sayNames, sayPath.key("he.fail"), TEMPLATE, tool.id) }
         }
-        say.heFail?.let { checks.template(it, sayNames, sayPath.key("he.fail"), TEMPLATE, tool.id) }
+        // Follow-ups are rendered after a success, like `say` (pack-format.md §5.9).
+        tool.followups.forEachIndexed { i, followUp ->
+            val at = path.key("followups").index(i)
+            followUp.label.he?.let { checks.template(it, sayNames, at.key("label").key("he"), TEMPLATE, tool.id) }
+            followUp.request?.he?.let {
+                checks.template(it, sayNames, at.key("request").key("he"), TEMPLATE, tool.id)
+            }
+            followUp.condition?.let { checks.expression(it, sayNames, at.key("if"), EXPRESSION, tool.id) }
+        }
     }
 
     private companion object {

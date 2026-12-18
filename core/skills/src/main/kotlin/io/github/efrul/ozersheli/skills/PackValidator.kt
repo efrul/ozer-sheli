@@ -321,6 +321,7 @@ class PackValidator(
             checkFallback()
             checkParams()
             checkSay()
+            checkFollowUps()
             checkConfirm()
             checkSentences()
             checkExamples()
@@ -496,6 +497,20 @@ class PackValidator(
             }
         }
 
+        /** At most [MAX_FOLLOWUPS] chips fit under a card; a prefill needs its own `request` to open with. */
+        private fun checkFollowUps() {
+            val at = path.key("followups")
+            if (tool.followups.size > MAX_FOLLOWUPS) {
+                error("followups", at, "at most $MAX_FOLLOWUPS follow-ups fit under a card (${tool.followups.size})")
+            }
+            tool.followups.forEachIndexed { i, followUp ->
+                if (followUp.prefill && followUp.request == null) {
+                    val message = "`prefill` opens the keyboard with the request; give the follow-up a `request`"
+                    warning("followups", at.index(i).key("prefill"), message)
+                }
+            }
+        }
+
         private fun checkConfirm() {
             if (isSensitive() && tool.effectiveConfirm != ConfirmPolicy.ALWAYS) {
                 val message = "the tool sends, calls or deletes; use `confirm: always` (required for imported packs)"
@@ -615,6 +630,9 @@ class PackValidator(
         const val MIN_EXAMPLES = 3
         const val RECOMMENDED_EXAMPLES = 10
         const val RECOMMENDED_NEGATIVES = 3
+
+        /** Follow-up chips shown under one result card (pack-format.md §5.9). */
+        const val MAX_FOLLOWUPS = 3
 
         /** Builtins that send, call or delete (docs/skills-system/security.md). */
         val SENSITIVE_BUILTINS = setOf("sms.send")

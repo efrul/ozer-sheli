@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.hebcal
-version: 0.3.0
+version: 0.4.0
 engine: ">=0.3.0"
 name: { he: "לוח עברי וזמנים", en: "Hebrew calendar & zmanim" }
 description: { he: "השעה והתאריך, התאריך העברי, פרשת השבוע, הדף היומי, ספירת העומר, חגים, וכל זמני היום: מעלות השחר ועד חצות הלילה, סוף זמן קריאת שמע ותפילה לפי המג\"א ולפי הגר\"א, הדלקת נרות, צאת שבת והצומות. בלי אינטרנט." }
@@ -212,6 +212,8 @@ tools:
       builtin: hebcal.today
     say:
       he: "פרשת השבוע: {result.parsha|default:לא נמצאה}."
+    followups:
+      - label: { he: "זמני שבת" }
     sentences:
       he:
         - "(מה|איזו|איזה) פרשה [של] [שבוע]"
@@ -374,6 +376,9 @@ tools:
     say:
       he: "{candles.label} ב-{candles.time}, {havdalah.label} ב-{havdalah.time}."
       he.fail: "לא הצלחתי לחשב את זמני השבת. כדאי לבחור עיר בהגדרות."
+    followups:
+      - label: { he: "פרשת השבוע" }
+        request: { he: "מה פרשת השבוע" }
     sentences:
       he:
         - "[מה|מהם] זמני (השבת|שבת) [השבוע|הזאת|הזו|הקרובה|הבאה]"
@@ -471,6 +476,10 @@ tools:
     say:
       he: "הדף היומי {date|relative|default:היום}: {result.dafYomi}."
       he.fail: "לא מצאתי את הדף היומי של התאריך הזה."
+    followups:
+      - label: { he: "הדף של מחר" }
+        request: { he: "מה הדף היומי מחר" }
+        if: "!date"
     sentences:
       he:
         - "(מה|איזה) דף יומי [יש] [היום]"

@@ -50,6 +50,15 @@ object EngineFixtures {
             run: { builtin: reminders.create, args: { text: "{text}", when: "{when}" } }
             confirm: never
             say: { he: "כיוונתי תזכורת ל{when|date} ב-{when|hm}: {text}" }
+            followups:
+              - label: { he: "להזכיר גם בערב" }
+                request: { he: "תזכיר לי {when|day} בערב {text}" }
+                if: "when.hour < 17"
+              - label: { he: "בלי שעה" }
+                request: { he: "תזכיר לי {text}" }
+              - label: { he: "עוד תזכורת" }
+                request: { he: "תזכיר לי" }
+                prefill: true
           - id: torch.set
             name: { he: "פנס" }
             params:

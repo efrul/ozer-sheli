@@ -44,6 +44,8 @@ class EngineTest {
     private val milk = SlotValue.Text("לקנות חלב")
     private val tomorrowAtEight = SlotValue.DateTime(LocalDateTime.of(2026, 12, 17, 8, 0), "מחר בשמונה")
 
+    private fun tomorrowAt(hour: Int, text: String) = SlotValue.DateTime(LocalDateTime.of(2026, 12, 17, hour, 0), text)
+
     private val single = mapOf(
         "תרשום פתק לקנות חלב" to listOf(interpretation("notes.create", "text" to milk)),
         "תזכיר לי לקנות חלב" to listOf(
@@ -51,6 +53,12 @@ class EngineTest {
         ),
         "תזכיר לי לקנות חלב מחר בשמונה" to listOf(
             interpretation("reminders.create", "text" to milk, "when" to tomorrowAtEight),
+        ),
+        "תזכיר לי לקנות חלב מחר בשמונה בערב" to listOf(
+            interpretation("reminders.create", "text" to milk, "when" to tomorrowAt(20, "מחר בשמונה בערב")),
+        ),
+        "תזכיר לי מחר בערב לקנות חלב" to listOf(
+            interpretation("reminders.create", "text" to milk, "when" to tomorrowAt(19, "מחר בערב")),
         ),
         "תכוון שעון מעורר" to listOf(Interpretation("alarm.set", emptyMap(), 0.93, missing = listOf("time"))),
         "תדליק את הפנס" to listOf(interpretation("torch.set", "state" to on)),
@@ -134,6 +142,32 @@ class EngineTest {
         assertEquals("פתק חדש", done.card?.title)
         assertEquals("notes.create", done.card?.toolId)
         assertFalse(done.undoable)
+    }
+
+    @Test
+    fun `a done request offers the follow-ups that would be understood`() = runTest {
+        val engine = engine()
+        val done = assertInstanceOf(
+            Response.Done::class.java,
+            engine.handle(request("תזכיר לי לקנות חלב מחר בשמונה")),
+        )
+        // "תזכיר לי לקנות חלב" lacks a time, so it is left out; a prefill is finished in the keyboard, so it stays.
+        assertEquals(
+            listOf(
+                listOf("להזכיר גם בערב", "תזכיר לי מחר בערב לקנות חלב", false, "reminders.create"),
+                listOf("עוד תזכורת", "תזכיר לי", true, null),
+            ),
+            done.followUps.map { listOf(it.label, it.text, it.prefill, it.toolId) },
+        )
+        // Already in the evening: the condition hides "להזכיר גם בערב".
+        val evening = assertInstanceOf(
+            Response.Done::class.java,
+            engine.handle(request("תזכיר לי לקנות חלב מחר בשמונה בערב")),
+        )
+        assertEquals(listOf("עוד תזכורת"), evening.followUps.map { it.label })
+        // A tool without follow-ups, and answers that are not results, have none.
+        val note = assertInstanceOf(Response.Done::class.java, engine.handle(request("תרשום פתק לקנות חלב")))
+        assertEquals(emptyList<FollowUp>(), note.followUps)
     }
 
     @Test

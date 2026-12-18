@@ -173,6 +173,17 @@ internal object PackSchema {
             ),
         )
 
+    val followup =
+        ObjectShape(
+            "followup",
+            mapOf(
+                "label" to Field(localizedText, required = true),
+                "request" to Field(localizedText),
+                "prefill" to Field(BooleanShape),
+                "if" to Field(nonEmptyText),
+            ),
+        )
+
     private val requires =
         ObjectShape(
             "requires",
@@ -224,6 +235,7 @@ internal object PackSchema {
                 "sentences" to Field(sentences),
                 "examples" to Field(ListShape(example)),
                 "negatives" to Field(ListShape(negative)),
+                "followups" to Field(ListShape(followup)),
             ),
         )
 
@@ -318,6 +330,7 @@ internal object PackSchema {
             "extraObject" to extraObject,
             "step" to step,
             "say" to say,
+            "followup" to followup,
             "requires" to requires,
             "sentences" to sentences,
             "exampleObject" to exampleObject,

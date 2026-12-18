@@ -529,11 +529,29 @@ class DefaultAssistantEngine(
         if (!report.conditionsMet) return Response.Done(Texts.CONDITION_NOT_MET)
         if (report.ok) {
             val say = report.say.ifBlank { Texts.DONE }
-            return Response.Done(say, texts.resultCard(plan, report, say), undoable = undo != null)
+            val card = texts.resultCard(plan, report, say)
+            return Response.Done(say, card, undoable = undo != null, followUps = followUps(report, now))
         }
         val failed = report.steps.lastOrNull { it.status == StepStatus.FAILED }
         val say = failed?.say?.takeIf { it.isNotBlank() } ?: Texts.missing(failed?.missing) ?: Texts.FAILED
         return Response.Failed(say, report.error)
+    }
+
+    /**
+     * The follow-ups of the last step that ran (pack-format.md §5.9), each read by the recognizer as the next request
+     * would be: one that sends a request is kept only when it is understood well enough to run, with nothing missing;
+     * a prefill, finished in the keyboard, is kept as it is. Each gets the icon of the tool it is understood as.
+     */
+    private fun followUps(report: RunReport, now: LocalDateTime): List<FollowUp> {
+        val step = report.steps.lastOrNull { it.status == StepStatus.OK } ?: return emptyList()
+        if (step.followUps.isEmpty()) return emptyList()
+        val context = RecognitionContext(now, lastToolId = step.call, maxResults = 1)
+        return step.followUps.mapNotNull { followUp ->
+            val best = recognize(followUp.text, context).firstOrNull()?.takeIf { it.toolId in registry }
+            val understood = best != null && best.score >= config.executeThreshold && best.missing.isEmpty()
+            if (!understood && !followUp.prefill) return@mapNotNull null
+            followUp.copy(toolId = best?.toolId, icon = best?.let { texts.icon(it.toolId) })
+        }
     }
 
     private suspend fun undoLast(): Response {
@@ -898,7 +916,8 @@ internal class Summaries(private val registry: SkillRegistry) {
         return ResultCard(toolName(toolId), detail?.takeIf { it != say } ?: say, toolId, icon(toolId), actions)
     }
 
-    private fun icon(toolId: String): String? {
+    /** The icon of [toolId]'s category, or of the nearest parent category that has one. */
+    fun icon(toolId: String): String? {
         val category = registry.tool(toolId)?.category ?: return null
         return registry.categories.lineage(category).firstNotNullOfOrNull { it.icon }
     }

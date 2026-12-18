@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.calls
-version: 0.2.0
+version: 0.3.0
 engine: ">=0.3.0"
 name: { he: "שיחות", en: "Calls" }
 description: { he: "חיוג לאנשי קשר, למספרים ולמוקדי חירום, והמספר של איש קשר. נפתח מסך החייגן, וההתקשרות עצמה בלחיצה." }
@@ -167,6 +167,8 @@ tools:
     say:
       he: "המספר של {result.name}: {result.phone}."
       he.fail: "לא מצאתי את {contact} באנשי הקשר."
+    followups:
+      - label: { he: "להתקשר ל-{contact}" }
     sentences:
       he:
         - "(מה|איזה) (מספר|מספר טלפון|טלפון|נייד|פלאפון) (של|אצל) {contact}"

@@ -4,6 +4,7 @@ import io.github.efrul.ozersheli.builtins.PureBuiltins
 import io.github.efrul.ozersheli.engine.DefaultAssistantEngine
 import io.github.efrul.ozersheli.engine.EngineOptions
 import io.github.efrul.ozersheli.engine.ExtraValue
+import io.github.efrul.ozersheli.engine.FollowUp
 import io.github.efrul.ozersheli.engine.PlanJson
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.ResolvedIntent
@@ -249,7 +250,7 @@ class RunCommand(private val env: CommandEnv) {
                 "done: ${response.say}",
                 response.card?.let { "card: ${card(it)}" },
                 "undoable".takeIf { response.undoable },
-            )
+            ) + response.followUps.map { "follow-up: ${followUp(it)}" }
 
             is Response.NeedsConfirmation -> listOfNotNull(
                 "needs confirmation: ${response.summary}",
@@ -271,6 +272,17 @@ class RunCommand(private val env: CommandEnv) {
 
         private fun card(card: ResultCard): String =
             listOfNotNull(card.title, card.body, card.toolId?.let { "[$it]" }).joinToString(" · ")
+
+        /** `להתקשר לאמא [phone.call]`; a prefill shows what opens in the keyboard: `עוד משהו → "להוסיף לרשימת קניות…"`. */
+        private fun followUp(followUp: FollowUp): String = buildString {
+            append(followUp.label)
+            if (followUp.prefill) {
+                append(" → \"").append(followUp.text).append("…\"")
+            } else if (followUp.text != followUp.label) {
+                append(" → \"").append(followUp.text).append('"')
+            }
+            followUp.toolId?.let { append(" [").append(it).append(']') }
+        }
 
         fun interpretationJson(interpretation: Interpretation): JsonObject = buildJsonObject {
             put("tool", interpretation.toolId)
@@ -318,6 +330,20 @@ class RunCommand(private val env: CommandEnv) {
                 put("say", response.say)
                 response.card?.let { put("card", cardJson(it)) }
                 put("undoable", response.undoable)
+                put(
+                    "followUps",
+                    JsonArray(
+                        response.followUps.map {
+                            buildJsonObject {
+                                put("label", it.label)
+                                put("text", it.text)
+                                put("prefill", it.prefill)
+                                it.toolId?.let { id -> put("tool", id) }
+                                it.icon?.let { icon -> put("icon", icon) }
+                            }
+                        },
+                    ),
+                )
             }
 
             is Response.NeedsConfirmation -> buildJsonObject {

@@ -104,8 +104,27 @@ data class ResultCard(
 
 data class Suggestion(val label: String, val toolId: String, val text: String)
 
+/**
+ * A follow-up chip under a result card (ADR-0010, pack-format.md §5.9): [label] on the chip; a tap sends [text] as a
+ * request, or with [prefill] opens it in the keyboard to be finished. [toolId] and [icon] are those of the tool that
+ * [text] is understood as.
+ */
+data class FollowUp(
+    val label: String,
+    val text: String,
+    val prefill: Boolean = false,
+    val toolId: String? = null,
+    val icon: String? = null,
+)
+
 sealed interface Response {
-    data class Done(val say: String, val card: ResultCard? = null, val undoable: Boolean = false) : Response
+    /** Done, with [followUps]: chips for what people often ask next (pack-format.md §5.9). */
+    data class Done(
+        val say: String,
+        val card: ResultCard? = null,
+        val undoable: Boolean = false,
+        val followUps: List<FollowUp> = emptyList(),
+    ) : Response
 
     /** Show a preview; call [AssistantEngine.confirm] with [token] to run it. */
     data class NeedsConfirmation(val summary: String, val card: ResultCard?, val token: String) : Response

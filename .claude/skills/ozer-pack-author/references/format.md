@@ -1,6 +1,6 @@
 # `ozer-pack/1` quick reference
 
-Snapshot of `docs/skills-system/pack-format.md` (engine 0.1). Inside the repo that spec and
+Snapshot of `docs/skills-system/pack-format.md` (engine 0.3). Inside the repo that spec and
 `schemas/ozer-pack.schema.json` win if they differ. The schema is closed: any field not listed here is an error,
 except `x-*` keys for experiments.
 
@@ -106,6 +106,7 @@ tools:
     run: { ... }                     # §7, required
     confirm: never                   # §8
     say: { he: "…" }                 # §8
+    followups: [ ... ]               # §8.1, optional: chips under the result card
     requires: { ... }                # §9
     fallback: [youtube.search_web]   # §9
     sentences: { he: [ ... ] }       # required for tools that are spoken; see sentences.md
@@ -245,12 +246,36 @@ say:
 
 Placeholders: `{param}`, `{param.field}`, `{result.field}` (for builtins that return data, or a step's `as` name).
 Filters: `|url`, `|digits`, `|upper`, `|lower`, `|hm` (08:00), `|date` (16 בדצמבר), `|relative` (מחר ב-08:00,
-ביום שישי), `|hebdate` (ו׳ בטבת), `|days` (a `weekdays` value as said: "כל יום ראשון", "בימי חול"), `|default:text`.
+ביום שישי), `|day` (the day alone: היום, מחר, ביום שישי, ב-28 בדצמבר; engine 0.3), `|hebdate` (ו׳ בטבת), `|days` (a
+`weekdays` value as said: "כל יום ראשון", "בימי חול"), `|default:text`.
 
 Write a prefix letter before a placeholder with a maqaf: `ל-{duration}`. In replies the engine keeps the maqaf only
 before digits and non-Hebrew text, as Hebrew is written: "ל-10 דקות", but "לרבע שעה".
 
 The assistant speaks in first-person past ("כיוונתי", "רשמתי", "פתחתי") and stays gender-neutral toward the user.
+
+### 8.1 Follow-ups (`followups`, engine 0.3)
+
+Chips under the result card after the tool succeeded: what people usually ask next. At most 3.
+
+```yaml
+followups:
+  - label: { he: "להתקשר ל-{contact}" }        # the chip's text; without request it is also the request sent
+  - label: { he: "להזכיר גם בערב" }
+    request: { he: "להזכיר לי {when|day} בערב {text}" }
+    if: "when.hour < 17"                       # optional: shown only when the condition holds
+  - label: { he: "עוד משהו לרשימה" }
+    request: { he: "להוסיף לרשימת {list}" }
+    prefill: true                              # a tap opens the request in the keyboard instead of sending it
+```
+
+- Templates use the same names as `say`: params, `result`, steps and `now`. A chip with a placeholder that has no value
+  is left out; `|default:` gives an empty one a value. `if` uses the condition language of `steps[].if`.
+- The engine reads each request as it will read it when sent: a chip whose request is not understood well enough to
+  run, or lacks a required value, is left out. A `prefill` chip is always shown. The chip gets the icon of the tool its
+  request is understood as.
+- Write labels and requests in the infinitive ("להתקשר", "להוסיף"): the request is shown on the next card as what was
+  heard, and the understanding knows the infinitive of every lexicon verb.
 
 ## 9. `requires` and `fallback`
 
@@ -308,6 +333,8 @@ tests:
 | `engine` starts at the app version that has every builtin the pack runs (`engine-builtin`) | error |
 | At least 3 examples for every tool with `sentences` | error |
 | At least 10 examples and 3 negatives for every tool with `sentences` | warning |
+| At most 3 `followups` per tool; their templates and conditions are valid | error |
+| A `prefill` follow-up without a `request` | warning |
 | All examples match and no negative matches (`ozer test`) | error |
 | `README.md` exists and mentions every tool | warning |
 
@@ -323,3 +350,4 @@ tests:
   that runs `ringer.set` (0.2) needs `engine: ">=0.2.0"`, or the updater offers it to 0.1 apps, where that tool
   fails. A builtin a tool lists in `requires.builtins` is exempt: older apps leave that tool out.
 - `format: ozer-pack/1` changes only when the format itself breaks.
+- A pack that uses `followups` or the `|day` filter needs `engine: ">=0.3.0"`: older engines refuse the unknown field.

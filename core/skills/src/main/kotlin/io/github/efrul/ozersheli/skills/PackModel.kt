@@ -130,6 +130,8 @@ data class Tool(
     val sentences: Sentences? = null,
     val examples: List<Example> = emptyList(),
     val negatives: List<Negative> = emptyList(),
+    /** Chips under the result card after the tool succeeded (pack-format.md §5.9). */
+    val followups: List<FollowUpSpec> = emptyList(),
 ) {
     /** `confirm`, or the default by kind: `never` for queries, triggers and conditions, `ambiguous` for actions. */
     val effectiveConfirm: ConfirmPolicy
@@ -422,6 +424,22 @@ data class StepSpec(
     /** Condition (docs/skills-system/plan-ir.md §4); the step is skipped when false. */
     @SerialName("if") val condition: String? = null,
     val onError: OnError? = null,
+)
+
+/**
+ * A follow-up chip under a tool's result card (pack-format.md §5.9, ADR-0010): the next thing people often ask after
+ * this tool, such as "להתקשר ל-{contact}" after a contact's number. [label] and [request] are templates over the same
+ * names as `say`; a follow-up with a placeholder that has no value is left out, as is one whose [condition] is false.
+ */
+@Serializable
+data class FollowUpSpec(
+    /** The chip's text; without [request], also the request that a tap sends. */
+    val label: LocalizedText,
+    val request: LocalizedText? = null,
+    /** A tap opens the request in the keyboard, to be finished, instead of sending it. */
+    val prefill: Boolean = false,
+    /** Shown only when this condition holds (the language of `steps[].if`, plan-ir.md §4). */
+    @SerialName("if") val condition: String? = null,
 )
 
 /** Response texts: `he`, `he.variants` (rotated) and `he.fail`, and the same for `en`. */

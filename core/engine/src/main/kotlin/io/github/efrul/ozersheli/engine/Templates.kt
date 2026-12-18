@@ -55,6 +55,22 @@ class Template private constructor(val text: String, private val parts: List<Par
             }
         }
 
+    /**
+     * Like [render], or null when a placeholder has no value (null, or empty text): for texts that make no sense with a
+     * gap, such as follow-ups (pack-format.md §5.9). `|default:` gives a value to an empty one.
+     */
+    fun renderComplete(
+        scope: Scope,
+        filters: TemplateFilters = TemplateFilters.STANDARD,
+        prose: Boolean = false,
+    ): String? {
+        val complete = placeholders.all { placeholder ->
+            val value = value(placeholder, scope, filters)
+            value != null && Values.text(value).isNotBlank()
+        }
+        return if (complete) render(scope, filters, prose) else null
+    }
+
     /** The typed value of a whole-value template ([isWholeValue]); otherwise the rendered text. */
     fun evaluate(scope: Scope, filters: TemplateFilters = TemplateFilters.STANDARD): Any? {
         if (!isWholeValue) return render(scope, filters)
@@ -190,6 +206,7 @@ class TemplateFilters(private val filters: Map<String, TemplateFilter>) {
                     dateOf(value)?.let { HebrewText.date(it, today(scope)) } ?: Values.text(value)
                 },
                 "relative" to TemplateFilter { value, _, scope -> relative(value, scope) },
+                "day" to TemplateFilter { value, _, scope -> day(value, scope) },
                 "human" to TemplateFilter { value, _, _ ->
                     Values.toNumber(value)?.let { HebrewText.duration(it.toLong()) } ?: Values.text(value)
                 },
@@ -250,6 +267,13 @@ class TemplateFilters(private val filters: Map<String, TemplateFilter>) {
             if (now != null && dateTime != null) return HebrewText.dateTime(dateTime, now)
             val date = dateOf(value) ?: return Values.text(value)
             return if (now != null) HebrewText.relativeDay(date, now.toLocalDate()) else HebrewText.date(date)
+        }
+
+        /** The day alone, relative to `now`: `היום`, `מחר`, `ביום שישי`, `ב-17 בדצמבר` (else like `date`). */
+        private fun day(value: Any?, scope: Scope): String {
+            val date = dateOf(value) ?: return Values.text(value)
+            val today = today(scope) ?: return HebrewText.date(date)
+            return HebrewText.relativeDay(date, today)
         }
 
         internal fun dateOf(value: Any?): LocalDate? = when (value) {
