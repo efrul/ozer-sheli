@@ -78,6 +78,8 @@
 `AlarmManager.getNextAlarmClock()`: מתי השעון המעורר הבא, ואיזו אפליקציה כיוונה אותו. בלי הרשאה. הספק של שעון Google סגור,
 ולכן זו הדרך היחידה.
 
+**נכנס ב-0.3:** `alarm.next` ([builtins.md](builtins.md#מכשיר-פלטפורמה)), והכלי "מתי השעון המעורר הבא" ב-`core.time.alarms`.
+
 ### 3.5 מאזין התראות: `notifications.read`, `notifications.reply` ו-`media.session`
 
 - **השירות:** `NotificationListenerService` בעוזר. הוא דורש אישור "הגדרות מוגבלות" באפליקציה שהותקנה מקובץ, ואחר כך גישה

@@ -161,7 +161,7 @@
 {"id": "alm-0007", "text": "תראה לי את השעונים המעוררים", "tool": "alarms.show", "tags": ["masc"]}
 {"id": "alm-0008", "text": "אילו שעונים מכוונים לי", "tool": "alarms.show", "tags": ["indirect"]}
 {"id": "alm-0009", "text": "תפתחי את המעוררים", "tool": "alarms.show", "tags": ["fem", "short"]}
-{"id": "alm-0010", "text": "על כמה כיוונתי שעון למחר?", "tool": "alarms.show", "tags": ["indirect"]}
+{"id": "alm-0010", "text": "על כמה כיוונתי שעון למחר?", "tool": "alarm.next", "tags": ["indirect"]}
 {"id": "alm-0011", "text": "אלארמים", "tool": "alarms.show", "tags": ["short", "english-mix"]}
 {"id": "tmr-0001", "text": "טיימר 5 דקות", "tool": "timer.set", "params": {"duration": 300}, "tags": ["short", "digits"]}
 {"id": "tmr-0002", "text": "תפעילי טיימר לשלוש דקות בשם ביצים", "tool": "timer.set", "params": {"duration": 180, "label": "ביצים"}, "tags": ["fem", "words-num"]}
@@ -367,7 +367,7 @@
 {"id": "rem-0036", "text": "תקריאי לי את התזכורות", "tool": "reminders.list", "tags": ["fem"]}
 {"id": "alm-0025", "text": "תעיר אותי בעוד שעתיים", "tool": "alarm.set", "params": {"time": "20:00"}, "tags": ["masc", "relative-time", "words-num"], "now": "2026-12-16T18:00"}
 {"id": "alm-0026", "text": "תכוונו לי שעון ל-6:10", "tool": "alarm.set", "params": {"time": "06:10"}, "tags": ["plural", "absolute-time", "digits"], "now": "2026-12-16T18:00"}
-{"id": "alm-0027", "text": "יש לי שעון מכוון למחר?", "tool": "alarms.show", "tags": ["indirect", "relative-time"]}
+{"id": "alm-0027", "text": "יש לי שעון מכוון למחר?", "tool": "alarm.next", "tags": ["indirect", "relative-time"]}
 {"id": "alm-0028", "text": "תראי לי את רשימת השעונים", "tool": "alarms.show", "tags": ["fem"]}
 {"id": "tmr-0019", "text": "טיימר ל-45 שניות", "tool": "timer.set", "params": {"duration": 45}, "tags": ["short", "digits"]}
 {"id": "tmr-0020", "text": "תשימי טיימר עשר דקות לפסטה", "tool": "timer.set", "params": {"duration": 600, "label": "פסטה"}, "tags": ["fem", "words-num"]}
