@@ -15,6 +15,9 @@ import kotlinx.coroutines.flow.map
 /** Light/dark preference (docs/design/screens.md §10). */
 enum class DarkMode { SYSTEM, LIGHT, DARK }
 
+/** How the app addresses the user, "צורת פנייה" (docs/design/screens.md §10). The plural is the default (ADR-0011). */
+enum class AddressForm { PLURAL, MASCULINE, FEMININE }
+
 /** The zmanim chip in the dashboard's header (docs/design/screens.md §1): the day's next zman, candle lighting, or none. */
 enum class HomeZmanChip { NEXT, CANDLES, OFF }
 
@@ -90,6 +93,8 @@ data class AppearanceSettings(
     val density: String? = null,
     /** Reduced motion on or off; null keeps the preset's motion. */
     val reducedMotion: Boolean? = null,
+    /** Not part of a style: a preset leaves it as it is. */
+    val addressForm: AddressForm = AddressForm.PLURAL,
 )
 
 data class AssistantSettings(
@@ -122,6 +127,7 @@ class SettingsRepository(
         val font = stringPreferencesKey("appearance.font")
         val density = stringPreferencesKey("appearance.density")
         val reducedMotion = booleanPreferencesKey("appearance.reduced_motion")
+        val addressForm = stringPreferencesKey("appearance.address")
         val speechEngine = stringPreferencesKey("speech.engine")
         val autoListen = booleanPreferencesKey("assistant.auto_listen")
         val history = booleanPreferencesKey("assistant.history")
@@ -150,6 +156,8 @@ class SettingsRepository(
             font = p[Keys.font],
             density = p[Keys.density],
             reducedMotion = p[Keys.reducedMotion],
+            addressForm = p[Keys.addressForm]?.let { v -> AddressForm.entries.firstOrNull { it.name == v } }
+                ?: AddressForm.PLURAL,
         )
     }.distinctUntilChanged()
 
@@ -257,6 +265,8 @@ class SettingsRepository(
     suspend fun setDensity(density: String) = store.edit { it[Keys.density] = density }
 
     suspend fun setReducedMotion(reduced: Boolean) = store.edit { it[Keys.reducedMotion] = reduced }
+
+    suspend fun setAddressForm(form: AddressForm) = store.edit { it[Keys.addressForm] = form.name }
 
     /** A design-system `ContrastLevel` name; null follows the preset and the system setting again. */
     suspend fun setContrast(level: String?) = store.edit {

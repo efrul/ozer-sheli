@@ -64,7 +64,11 @@ skills are in English. Docs, UI strings, `CHANGELOG.md` and release notes are in
 use `<div dir="rtl">` (GitHub detects direction per paragraph); the root `README.md` is the only exception.
 
 **UI copy is gender-neutral.** The assistant speaks in first-person past ("כיוונתי שעון ל-7:00", "רשמתי") and
-addresses the user in plural ("אפשר לומר…", "תרצו…") rather than choosing a gender.
+addresses the user in plural ("אפשר לומר…", "תרצו…") rather than choosing a gender. Prefer neutral forms; when a string
+has to address the user, the user's form of address ("צורת פנייה" on the appearance screen) picks plural, masculine or
+feminine: write the plural in `strings.xml`, add `<name>_masculine` and `<name>_feminine` to `strings_address.xml` and
+to `AddressedStrings`, and show it with `addressedString(...)`. `AddressedStringsTest` fails on a plural string without
+its two forms.
 
 **Code.** ktlint with the `intellij_idea` style (`./gradlew ktlintFormat` fixes most of it). Public APIs in `core:*`
 get KDoc saying what they return and throw. Comments explain *why*, pointing to an ADR or spec section when the
@@ -153,7 +157,8 @@ Details, signing and the pre-release checklist: `docs/dev/release.md`.
 - A capability added as a Kotlin builtin when an intent or `steps` would do: it can no longer be updated without an
   app release, which is exactly what packs are for.
 - Hebrew identifiers in code, or English UI strings: see §3.
-- Gendered UI copy ("תרצה", "בחר"): use plural or neutral forms.
+- Gendered UI copy ("תרצה", "בחר"): use plural or neutral forms, and give a string that addresses the user its
+  masculine and feminine forms (§3).
 - Editing a spec without its schema (or the reverse), or without the copy under `ozer-pack-author/references/`.
 - Claiming a check passed when it was not run.
 - Merging a feature without ticking it in the roadmap's **מצב** block, or a design decision without its row in the

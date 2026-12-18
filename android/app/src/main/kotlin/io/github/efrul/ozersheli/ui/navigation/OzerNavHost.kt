@@ -435,6 +435,7 @@ private fun CustomizeDestination(graph: AppGraph, nav: NavController) {
             density = look.spacing,
             reducedMotion = look.motion == MotionStyle.REDUCED,
             homeLayout = homeLayout,
+            addressForm = appearance.addressForm,
         ),
         actions = CustomizeActions(
             onPreset = vm::setPreset,
@@ -447,6 +448,7 @@ private fun CustomizeDestination(graph: AppGraph, nav: NavController) {
             onReducedMotion = vm::setReducedMotion,
             onHomeOrder = vm::setHomeOrder,
             onHomeSectionShown = vm::setHomeSectionShown,
+            onAddressForm = vm::setAddressForm,
             onDarkMode = vm::setDarkMode,
             onBack = { nav.navigateUp() },
         ),

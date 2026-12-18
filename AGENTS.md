@@ -44,7 +44,8 @@ python3 tools/docs-check/check_docs.py           # documentation checks (also in
    user-visible, `docs/PROJECT_MAP.md` for new/moved directories or modules, an ADR for architectural decisions.
 2. **Language.** Code, identifiers, comments, commit messages and PR titles in English. Docs, UI strings, CHANGELOG
    and release notes in Hebrew. UI copy is gender-neutral: the assistant speaks in first-person past ("כיוונתי"), and
-   addresses the user in plural by default. (ADR-0011)
+   addresses the user in plural by default. A string that addresses the user also gets its masculine and feminine
+   forms in `strings_address.xml` and is shown with `addressedString` ("צורת פנייה"). (ADR-0011)
 3. **Commits:** Conventional Commits, `type(scope): summary`. Scopes: `nlu skills engine builtins cli app ui widgets
    assist speech automation updates data design docs release ci build`. One logical change per commit.
 4. **PRs:** small and focused, title in Conventional Commits form, fill in the PR template checklist. Never push to
