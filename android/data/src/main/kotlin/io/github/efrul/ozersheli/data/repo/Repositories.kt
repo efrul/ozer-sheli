@@ -351,7 +351,15 @@ class HistoryRepository(private val dao: HistoryDao, private val clock: Clock) {
 
     suspend fun last(): HistoryEntry? = dao.last()
 
-    suspend fun record(text: String, source: String, outcome: String, toolId: String? = null, say: String? = null) {
+    suspend fun record(
+        text: String,
+        source: String,
+        outcome: String,
+        toolId: String? = null,
+        say: String? = null,
+        understood: String? = null,
+        score: Double? = null,
+    ) {
         dao.insert(
             HistoryEntry(
                 text = text,
@@ -360,9 +368,16 @@ class HistoryRepository(private val dao: HistoryDao, private val clock: Clock) {
                 toolId = toolId,
                 say = say,
                 createdAt = clock.millis(),
+                understood = understood,
+                score = score,
             ),
         )
     }
+
+    /** Every entry, oldest first, for the export ("ייצוא היומן"). */
+    suspend fun all(): List<HistoryEntry> = dao.all()
+
+    suspend fun delete(id: Long) = dao.delete(id)
 
     suspend fun deleteOlderThan(days: Long): Int = dao.deleteOlderThan(clock.millis() - days * 86_400_000)
 

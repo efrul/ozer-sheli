@@ -60,6 +60,9 @@ import io.github.efrul.ozersheli.ui.customize.CustomizeActions
 import io.github.efrul.ozersheli.ui.customize.CustomizeScreen
 import io.github.efrul.ozersheli.ui.customize.CustomizeUiState
 import io.github.efrul.ozersheli.ui.customize.CustomizeViewModel
+import io.github.efrul.ozersheli.ui.history.HistoryActions
+import io.github.efrul.ozersheli.ui.history.HistoryScreen
+import io.github.efrul.ozersheli.ui.history.HistoryViewModel
 import io.github.efrul.ozersheli.ui.home.HomeActions
 import io.github.efrul.ozersheli.ui.home.HomeScreen
 import io.github.efrul.ozersheli.ui.home.HomeViewModel
@@ -214,7 +217,32 @@ fun OzerNavHost(
         composable<OnboardingRoute> { OnboardingDestination(graph, nav) }
         composable<SettingsRoute> { SettingsDestination(graph, nav, pendingImport, onImportHandled) }
         composable<UpdatesRoute> { entry -> UpdatesDestination(graph, entry.toRoute<UpdatesRoute>().install, nav) }
+        composable<HistoryRoute> { HistoryDestination(graph, assistant, nav) }
     }
+}
+
+/** History: a request runs again, or is fixed, in the assistant on the dashboard. */
+@Composable
+private fun HistoryDestination(graph: AppGraph, assistant: AssistantController, nav: NavController) {
+    val context = LocalContext.current
+    val vm = viewModel { HistoryViewModel(graph) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    fun backHome(then: () -> Unit) {
+        nav.popBackStack(HomeRoute, inclusive = false)
+        then()
+    }
+    HistoryScreen(
+        state = state,
+        actions = HistoryActions(
+            onRunAgain = { row -> backHome { assistant.submitText(row.text) } },
+            onFix = { row -> backHome { assistant.startTyping(row.text) } },
+            onDelete = { row -> vm.delete(row.id) },
+            onExport = { scope.launch { context.startActivity(vm.export()) } },
+            onClear = vm::clear,
+            onBack = { nav.navigateUp() },
+        ),
+    )
 }
 
 @Composable
@@ -282,6 +310,7 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
         actions = HomeActions(
             onSettings = { nav.navigate(SettingsRoute) },
             onCustomize = { nav.navigate(CustomizeRoute) },
+            onHistory = { nav.navigate(HistoryRoute) },
             onSetDefaultAssistant = { SystemSettings.openDefaultAssistant(context) },
             onWelcome = { nav.navigate(OnboardingRoute) },
             onWelcomeLater = vm::dismissWelcome,
@@ -567,6 +596,7 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, pendingImpo
             onGrantMic = { micPermission.launch(Manifest.permission.RECORD_AUDIO) },
             onHistory = vm::setHistory,
             onClearHistory = vm::clearHistory,
+            onOpenHistory = { nav.navigate(HistoryRoute) },
             onUpdates = { nav.navigate(UpdatesRoute()) },
             onCustomize = { nav.navigate(CustomizeRoute) },
             onImportPack = { picker.launch(arrayOf("*/*")) },

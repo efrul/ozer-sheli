@@ -145,4 +145,13 @@ interface AssistantEngine {
 
     /** Undo the last undoable action, if any. */
     suspend fun undo(): Response
+
+    /**
+     * How the request [handle] last answered was understood, for history and its export; null when it was not
+     * understood, or was an answer to the assistant's own question.
+     */
+    fun lastUnderstood(): Understood? = null
 }
+
+/** How a request was understood: the tool, its values in words ("תזכורת: מחר ב-08:00, לקנות חלב"), and the score. */
+data class Understood(val toolId: String, val summary: String, val score: Double)

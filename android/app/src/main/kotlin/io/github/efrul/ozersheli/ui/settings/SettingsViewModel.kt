@@ -213,16 +213,6 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     }
 
     private companion object {
-        fun versionName(context: Context): String = runCatching {
-            val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.packageManager.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
-            } else {
-                @Suppress("DEPRECATION")
-                context.packageManager.getPackageInfo(context.packageName, 0)
-            }
-            info.versionName.orEmpty()
-        }.getOrDefault("")
-
         /** Reads up to [limit] bytes, so a huge file is refused without loading it all. */
         fun InputStream.readAtMost(limit: Int): ByteArray {
             val out = java.io.ByteArrayOutputStream()
@@ -236,3 +226,14 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         }
     }
 }
+
+/** The installed app's version name ("0.3.0-alpha.2"), or empty. */
+internal fun versionName(context: Context): String = runCatching {
+    val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        context.packageManager.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
+    } else {
+        @Suppress("DEPRECATION")
+        context.packageManager.getPackageInfo(context.packageName, 0)
+    }
+    info.versionName.orEmpty()
+}.getOrDefault("")

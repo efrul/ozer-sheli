@@ -18,13 +18,14 @@ import io.github.efrul.ozersheli.data.model.TaskList
  * The app database (docs/architecture.md §5). Schemas are exported to `android/data/schemas/`; every version bump
  * needs a migration and a migration test (`MigrationTest`).
  *
- * Versions: 1, the first; 2 adds `reminders.dayOfMonth` (an automatic migration: a new nullable column).
+ * Versions: 1, the first; 2 adds `reminders.dayOfMonth` (an automatic migration: a new nullable column); 3 adds
+ * `history.understood` and `history.score` (automatic, the same way).
  */
 @Database(
     entities = [Note::class, Reminder::class, TaskList::class, ListItem::class, HistoryEntry::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 @TypeConverters(Converters::class)
 abstract class OzerDatabase : RoomDatabase() {

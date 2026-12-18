@@ -76,6 +76,20 @@ class DialogTest {
     }
 
     @Test
+    fun `the engine tells how the last request was understood, for history`() = runTest {
+        val engine = engine()
+        engine.handle(request("תזכיר לי מחר בשמונה לקנות חלב"))
+        val understood = engine.lastUnderstood()!!
+        assertEquals("reminders.create", understood.toolId)
+        assertTrue("לקנות חלב" in understood.summary, understood.summary)
+        assertTrue(understood.score > 0.9)
+
+        // Not understood: nothing to tell, and the earlier one is not kept.
+        engine.handle(request("משהו שאין לו כלי"))
+        assertNull(engine.lastUnderstood())
+    }
+
+    @Test
     fun `an action that cannot be undone is not run twice`() = runTest {
         val engine = engine()
         engine.handle(request("תכוון שעון מעורר לשש"))

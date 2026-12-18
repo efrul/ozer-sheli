@@ -99,6 +99,7 @@ data class SettingsActions(
     val onGrantMic: () -> Unit = {},
     val onHistory: (Boolean) -> Unit = {},
     val onClearHistory: () -> Unit = {},
+    val onOpenHistory: () -> Unit = {},
     val onUpdates: () -> Unit = {},
     val onCustomize: () -> Unit = {},
     val onImportPack: () -> Unit = {},
@@ -237,6 +238,13 @@ fun SettingsScreen(
                     body = stringResource(R.string.settings_history_body),
                     checked = state.historyEnabled,
                     onChange = actions.onHistory,
+                )
+            }
+            item("open-history") {
+                SettingRow(
+                    title = stringResource(R.string.settings_open_history),
+                    body = stringResource(R.string.settings_open_history_body),
+                    onClick = actions.onOpenHistory,
                 )
             }
             item("clear-history") {

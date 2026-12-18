@@ -35,3 +35,7 @@ data object OnboardingRoute
 /** The updates screen (docs/platform/updates.md). [install]: from "הקישו להתקנה", install the downloaded version. */
 @Serializable
 data class UpdatesRoute(val install: Boolean = false)
+
+/** History (docs/design/screens.md §13). */
+@Serializable
+data object HistoryRoute

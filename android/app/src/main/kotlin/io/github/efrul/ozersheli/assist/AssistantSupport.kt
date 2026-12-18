@@ -46,12 +46,15 @@ suspend fun AppGraph.speechBiasing(): List<String> = lists.allLists().map { it.n
 /** Saves a handled request in history, unless history is off (docs/design/screens.md §13). */
 suspend fun AppGraph.recordHistory(request: Request, response: Response) {
     if (!settings.assistant.first().historyEnabled) return
+    val understood = engine.lastUnderstood()
     history.record(
         text = request.text,
         source = request.source.name.lowercase(),
         outcome = response.outcome(),
-        toolId = response.toolId(),
+        toolId = response.toolId() ?: understood?.toolId,
         say = response.sayText(),
+        understood = understood?.summary,
+        score = understood?.score,
     )
 }
 
