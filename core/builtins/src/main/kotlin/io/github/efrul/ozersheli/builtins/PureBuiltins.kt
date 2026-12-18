@@ -297,6 +297,8 @@ object BuiltinCatalog {
                 mapOf(
                     "event" to p(ParamType.TEXT, true),
                     "offset" to p(ParamType.DURATION),
+                    "before" to p(ParamType.DURATION),
+                    "after" to p(ParamType.DURATION),
                     "days" to p(ParamType.WEEKDAYS),
                     "city" to p(ParamType.TEXT),
                     "opinion" to p(ParamType.TEXT),
@@ -311,27 +313,31 @@ object BuiltinCatalog {
                 ToolKind.TRIGGER,
                 pure = true,
                 since = AUTOMATIONS,
-                description = "event: a zmanim.get id. offset in seconds or ISO-8601, negative is before. " +
-                    "Candle lighting on the eve of each Shabbat and holiday, havdalah at its end.",
+                description = "event: a zmanim.get id. offset in seconds or ISO-8601, negative is before; " +
+                    "or before / after, a duration. Candle lighting on the eve of each Shabbat and holiday, " +
+                    "havdalah at its end.",
             ),
             spec(
                 "condition.time.between",
                 "בין השעות",
-                mapOf("from" to p(ParamType.TIME, true), "to" to p(ParamType.TIME, true)),
+                mapOf("from" to p(ParamType.TIME), "to" to p(ParamType.TIME), "period" to p(ParamType.TEXT)),
                 CONDITION_RETURNS,
                 ToolKind.CONDITION,
                 pure = true,
                 since = AUTOMATIONS,
-                description = "From from until to; a range that crosses midnight holds at night.",
+                description = "From from until to; a range that crosses midnight holds at night. " +
+                    "period (morning, noon, evening, night) instead of from and to.",
             ),
             spec(
                 "condition.weekday",
                 "ביום בשבוע",
-                mapOf("days" to p(ParamType.WEEKDAYS, true)),
+                mapOf("days" to p(ParamType.WEEKDAYS), "day" to p(ParamType.TEXT)),
                 CONDITION_RETURNS,
                 ToolKind.CONDITION,
                 pure = true,
                 since = AUTOMATIONS,
+                description = "days: weekday numbers, Sunday = 1. day: days by name (friday, weekdays, weekend), " +
+                    "as a pack's list gives them.",
             ),
             spec(
                 "condition.is_shabbat",

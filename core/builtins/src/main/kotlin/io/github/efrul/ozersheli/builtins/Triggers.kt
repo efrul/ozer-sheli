@@ -178,8 +178,9 @@ internal object TriggerArgs {
 /**
  * `trigger.time.at { time, days, date }`: every day at `time`, on the weekdays of `days` (Sunday = 1), or once on
  * `date`. Answers when it fires next: `at` (ISO-8601 with the offset, for the alarm), `next` (local), `text` ("בימי
- * חול ב-07:00") and `nextText` ("מחר ב-07:00"). Fails when it does not fire again, as with a date that has passed.
- * Daylight saving time as in [TriggerTimes.at].
+ * חול ב-07:00"; without days just "ב-07:00", which the automation's `repeat` makes once or every day) and `nextText`
+ * ("מחר ב-07:00"). Fails when it does not fire again, as with a date that has passed. Daylight saving time as in
+ * [TriggerTimes.at].
  */
 class TriggerTimeAt : Builtin {
     override val id: String = "trigger.time.at"
@@ -193,7 +194,7 @@ class TriggerTimeAt : Builtin {
         val clock = "ב-${Values.hm(time)}"
         val text = when {
             date != null -> "ב-${HebrewText.date(date, context.now.toLocalDate())} $clock"
-            days.isEmpty() || days.size == 7 -> "כל יום $clock"
+            days.isEmpty() -> clock
             else -> "${HebrewText.everyDays(days)} $clock"
         }
         TriggerArgs.answer(at, context.now, text)
@@ -201,10 +202,11 @@ class TriggerTimeAt : Builtin {
 }
 
 /**
- * `trigger.zmanim { event, offset, days, city, opinion }`: at a zman of each day it comes, moved by `offset` (seconds,
- * or ISO-8601 such as `-PT5M`; negative is before). `event` is a `zmanim.get` id: `candle_lighting` comes on the eve
- * of every Shabbat and holiday, `havdalah` at the end of the last holy day, `fast_start` and `fast_end` on fast days,
- * and the rest every day. `days` keeps the zman's dates on those weekdays only (`[6]`: Shabbat, not a holiday on a
+ * `trigger.zmanim { event, offset, before, after, days, city, opinion }`: at a zman of each day it comes, moved by
+ * `offset` (seconds, or ISO-8601 such as `-PT5M`; negative is before), or by `before` or `after` (a duration, as a
+ * pack's `duration` param gives it: "חצי שעה לפני הדלקת נרות"). `event` is a `zmanim.get` id: `candle_lighting` comes
+ * on the eve of every Shabbat and holiday, `havdalah` at the end of the last holy day, `fast_start` and `fast_end` on
+ * fast days, and the rest every day. `days` keeps the zman's dates on those weekdays only (`[6]`: Shabbat, not a holiday on a
  * weekday). Times are those `zmanim.get` gives, with the same rounding, at `city` or at [place]; a zman with two
  * opinions is `opinion`'s (`mga`, `gra`), the Magen Avraham's by default.
  *
@@ -222,7 +224,8 @@ class TriggerZmanim(private val place: suspend () -> ZmanimPlace = { ZmanimPlace
         val where =
             Args.text(args, "city")?.let { ZmanimPlaces.find(it) ?: throw ArgumentException("unknown city '$it'") }
                 ?: place()
-        val offset = TriggerArgs.seconds(args, "offset")
+        val offset = TriggerArgs.seconds(args, "offset") + TriggerArgs.seconds(args, "after") -
+            TriggerArgs.seconds(args, "before")
         val days = TriggerArgs.days(args)
         val opinion = Args.text(args, "opinion")?.lowercase()?.also {
             if (it != TriggerTimes.MGA && it != TriggerTimes.GRA) throw ArgumentException("opinion is mga or gra")
@@ -256,7 +259,7 @@ class TriggerZmanim(private val place: suspend () -> ZmanimPlace = { ZmanimPlace
         )
     }
 
-    /** "בהדלקת הנרות", "5 דקות לפני הדלקת הנרות", "חצי שעה אחרי צאת השבת, כל שבת". */
+    /** "בהדלקת הנרות", "5 דקות לפני הדלקת הנרות", "כל יום שישי, שעה לפני הדלקת הנרות". */
     private fun describe(zman: Zman, offset: Long, days: Set<Int>, opinion: String?): String {
         val name = DEFINITE[zman] ?: zman.label
         val by = when {
@@ -268,7 +271,7 @@ class TriggerZmanim(private val place: suspend () -> ZmanimPlace = { ZmanimPlace
             offset == 0L -> (AT[zman] ?: "ב$name") + by
             else -> HebrewText.duration(abs(offset)) + (if (offset < 0) " לפני " else " אחרי ") + name + by
         }
-        return if (days.isEmpty() || days.size == 7) whenText else "$whenText, ${HebrewText.everyDays(days)}"
+        return if (days.isEmpty() || days.size == 7) whenText else "${HebrewText.everyDays(days)}, $whenText"
     }
 
     private companion object {

@@ -37,6 +37,29 @@ class ConditionsTest {
     }
 
     @Test
+    fun `a part of the day`() = runTest {
+        suspend fun period(name: String, now: String, vararg more: Pair<String, Any?>) =
+            ConditionTimeBetween().invoke(mapOf("period" to name, *more), at(now))
+
+        val night = period("night", "2026-12-16T23:00").data
+        assertEquals(true, night["value"])
+        assertEquals("בלילה", night["text"])
+        assertEquals(true, period("night", "2026-12-17T05:59").data["value"])
+        assertEquals(false, period("night", "2026-12-17T06:00").data["value"])
+        assertEquals(true, period("morning", "2026-12-17T06:00").data["value"])
+        assertEquals(false, period("morning", "2026-12-17T12:00").data["value"])
+        assertEquals(true, period("noon", "2026-12-17T12:00").data["value"])
+        assertEquals("בערב", period("Evening", "2026-12-17T21:59").data["text"])
+        assertEquals(true, period("evening", "2026-12-17T21:59").data["value"])
+        // A time given with it replaces that end of the part of the day.
+        val late = period("evening", "2026-12-17T22:30", "to" to "23:00").data
+        assertEquals(true, late["value"])
+        assertEquals("בין 17:00 ל-23:00", late["text"])
+        assertEquals(true, period("night", "2026-12-17T22:30", "from" to "", "to" to null).data["value"])
+        assertFalse(period("lunch", "2026-12-17T12:00").ok)
+    }
+
+    @Test
     fun `on days of the week`() = runTest {
         val friday = at("2026-12-18T12:00")
         val weekend = ConditionWeekday().invoke(mapOf("days" to listOf(6, 7)), friday).data
@@ -46,6 +69,20 @@ class ConditionsTest {
         assertEquals(true, ConditionWeekday().invoke(mapOf("days" to "6"), at("2026-12-18T23:59")).data["value"])
         assertFalse(ConditionWeekday().invoke(emptyMap(), friday).ok)
         assertFalse(ConditionWeekday().invoke(mapOf("days" to listOf(9)), friday).ok)
+        // Days by name, as a pack's list gives them, alone or with days.
+        val one = ConditionWeekday().invoke(mapOf("day" to "friday"), friday).data
+        assertEquals(true, one["value"])
+        assertEquals("ביום שישי", one["text"])
+        assertEquals("בשבת", ConditionWeekday().invoke(mapOf("day" to "Saturday"), friday).data["text"])
+        assertEquals(false, ConditionWeekday().invoke(mapOf("day" to 7), friday).data["value"])
+        val weekendByName = ConditionWeekday().invoke(mapOf("day" to "weekend"), friday).data
+        assertEquals(true, weekendByName["value"])
+        assertEquals("בסופי שבוע", weekendByName["text"])
+        assertEquals("בימי חול", ConditionWeekday().invoke(mapOf("day" to "weekdays"), friday).data["text"])
+        assertEquals(false, ConditionWeekday().invoke(mapOf("day" to "weekdays"), friday).data["value"])
+        assertEquals(true, ConditionWeekday().invoke(mapOf("days" to "1", "day" to "6"), friday).data["value"])
+        assertEquals(true, ConditionWeekday().invoke(mapOf("days" to null, "day" to "friday"), friday).data["value"])
+        assertFalse(ConditionWeekday().invoke(mapOf("day" to "שישי"), friday).ok)
     }
 
     @Test

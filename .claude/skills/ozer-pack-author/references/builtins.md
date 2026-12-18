@@ -1,6 +1,6 @@
 # Builtins a pack can call
 
-Snapshot of `docs/skills-system/builtins.md` for engine 0.2. Inside the repo, that file and `ozer validate` are the
+Snapshot of `docs/skills-system/builtins.md` for engine 0.4. Inside the repo, that file and `ozer validate` are the
 truth: a `run.builtin` or `steps[].call` with an unknown id fails validation. A builtin's id can also be used directly
 as a tool id in `steps` when no tool wraps it.
 
@@ -37,6 +37,24 @@ dry-run stubs.
 | `hebcal.next` | `event`: `shabbat`, `rosh_chodesh`, `holiday` (the next one of any kind, the default) or a holiday id or name (`pesach`, "ל״ג בעומר") | `date`, `daysLeft`, `text` ("עוד 12 ימים"), `name`, `hebrew` | 0.1 |
 
 Times use the saved location or the city chosen in settings (Jerusalem when none), and the Land of Israel calendar.
+
+## Automations: triggers and conditions (pure, 0.4)
+
+A `trigger` tool runs one of these to say when it fires next; a `condition` tool runs one to say whether it holds when
+the trigger fires. A pack that runs them needs `engine: ">=0.4.0"`. Weekday numbers are 1–7, Sunday = 1, as a
+`weekdays` param gives them.
+
+| Id | Args | Returns | Since |
+|---|---|---|---|
+| `trigger.time.at` | `time`, `days` (none: every day), `date` (once, on that date) | `at` (ISO-8601 with the offset), `next`, `text` ("בימי חול ב-07:00"), `nextText` ("מחר ב-07:00"); fails when it never fires again | 0.4 |
+| `trigger.zmanim` | `event` (a `zmanim.get` id), `offset` (seconds or ISO-8601, negative is before) or `before` / `after` (a duration, as a `duration` param gives it), `days`, `city`, `opinion` (`mga` or `gra`) | as `trigger.time.at`, plus `time` and `date` of the zman itself, `name`, `event`, `city` | 0.4 |
+| `condition.time.between` | `from`, `to`, or instead `period` (`morning` 06:00–12:00, `noon` 12:00–17:00, `evening` 17:00–22:00, `night` 22:00–06:00) | `value`, `text` ("בין 22:00 ל-06:00", "בלילה") | 0.4 |
+| `condition.weekday` | `days`, `day` (days by name, as a pack's list gives them: a number 1–7, `sunday`…`saturday`, `weekdays` for Sunday–Thursday, `weekend`; one day said alone is a date to a `weekdays` param) | `value`, `text` | 0.4 |
+| `condition.is_shabbat` | `city` | `value`, `text`; on Shabbat or a holiday also `until` and `name` | 0.4 |
+
+`candle_lighting` comes on the eve of every Shabbat and holiday, `havdalah` at the end of the last holy day in a row,
+`fast_start` and `fast_end` on fast days, and the other zmanim every day; `days: [6]` keeps Friday's candle lighting
+only. `condition.is_shabbat` holds from candle lighting until havdalah.
 
 ## The assistant's own data (platform, on-device database)
 
@@ -84,6 +102,6 @@ Declare every permission a builtin needs in the pack's `permissions`, or validat
 
 ## Planned (don't use yet)
 
-SMS sending, call log, calendar events (0.2–0.3); triggers and conditions for
-automations (`trigger.time.at`, `trigger.location.arrive`, `trigger.battery.below`, `condition.is_shabbat`, …) from
-0.4. A pack that needs one of these should wait, or use an intent that opens the relevant app instead.
+SMS sending, call log, calendar events (0.2–0.3); triggers and conditions that read the device
+(`trigger.location.arrive`, `trigger.battery.below`, `condition.charging`, …) later in 0.4. A pack that needs one of
+these should wait, or use an intent that opens the relevant app instead.

@@ -56,7 +56,7 @@ class TriggersTest {
         val tomorrow = timeAt(wednesday, "time" to "07:00").data
         assertEquals("2026-12-17T07:00+02:00", tomorrow["at"])
         assertEquals("2026-12-17T07:00", tomorrow["next"])
-        assertEquals("כל יום ב-07:00", tomorrow["text"])
+        assertEquals("ב-07:00", tomorrow["text"])
         assertEquals("מחר ב-07:00", tomorrow["nextText"])
         val today = timeAt(wednesday, "time" to "18:30").data
         assertEquals("2026-12-16T18:30+02:00", today["at"])
@@ -236,7 +236,35 @@ class TriggersTest {
         assertEquals("בהדלקת הנרות", zmanim(thursday, "event" to "candle_lighting").data["text"])
         assertEquals("בשקיעה", zmanim(thursday, "event" to "sunset").data["text"])
         val fridays = zmanim(thursday, "event" to "candle_lighting", "days" to listOf(6)).data
-        assertEquals("בהדלקת הנרות, כל יום שישי", fridays["text"])
+        assertEquals("כל יום שישי, בהדלקת הנרות", fridays["text"])
+    }
+
+    @Test
+    fun `before and after are durations on either side of the zman`() = runTest {
+        val thursday = "2027-03-18T12:00"
+        // As a pack's duration param gives them: seconds, as a number or as text.
+        val before = zmanim(thursday, "event" to "candle_lighting", "before" to 1800).data
+        assertEquals("2027-03-19T16:39+02:00", before["at"])
+        assertEquals("חצי שעה לפני הדלקת הנרות", before["text"])
+        assertEquals("17:09", before["time"])
+        assertEquals(before["at"], zmanim(thursday, "event" to "candle_lighting", "before" to "1800").data["at"])
+        assertEquals(before["at"], zmanim(thursday, "event" to "candle_lighting", "before" to "PT30M").data["at"])
+        val after = zmanim("2027-03-20T18:40", "event" to "havdalah", "after" to "PT30M").data
+        assertEquals("2027-03-20T18:57+02:00", after["at"])
+        assertEquals("חצי שעה אחרי צאת השבת", after["text"])
+        // They add to offset; a missing or empty one is nothing.
+        assertEquals(
+            "2027-03-19T16:39+02:00",
+            zmanim(
+                thursday,
+                "event" to "candle_lighting",
+                "offset" to "-PT20M",
+                "before" to 600,
+                "after" to "",
+            ).data["at"],
+        )
+        assertEquals("בהדלקת הנרות", zmanim(thursday, "event" to "candle_lighting", "before" to null).data["text"])
+        assertFalse(zmanim(thursday, "event" to "candle_lighting", "before" to "soon").ok)
     }
 
     @Test
