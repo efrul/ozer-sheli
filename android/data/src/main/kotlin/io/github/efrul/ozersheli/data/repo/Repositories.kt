@@ -1,17 +1,20 @@
 package io.github.efrul.ozersheli.data.repo
 
 import androidx.room.withTransaction
+import io.github.efrul.ozersheli.data.db.AutomationDao
 import io.github.efrul.ozersheli.data.db.HistoryDao
 import io.github.efrul.ozersheli.data.db.ListDao
 import io.github.efrul.ozersheli.data.db.NoteDao
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.db.ReminderDao
+import io.github.efrul.ozersheli.data.model.AutomationRunEntry
 import io.github.efrul.ozersheli.data.model.HistoryEntry
 import io.github.efrul.ozersheli.data.model.ListItem
 import io.github.efrul.ozersheli.data.model.ListSummary
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
+import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.data.model.TaskList
 import io.github.efrul.ozersheli.data.model.TaskListWithItems
 import kotlinx.coroutines.flow.Flow
@@ -22,6 +25,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZonedDateTime
+import java.util.UUID
 
 class NotesRepository(private val dao: NoteDao, private val clock: Clock) {
     val notes: Flow<List<Note>> = dao.observeAll()
@@ -367,4 +371,82 @@ class HistoryRepository(private val dao: HistoryDao, private val clock: Clock) {
     suspend fun deleteOlderThan(days: Long): Int = dao.deleteOlderThan(clock.millis() - days * 86_400_000)
 
     suspend fun clear() = dao.clear()
+}
+
+/**
+ * Saved automations and their run history (docs/platform/automation.md). The app arms them and runs them; this keeps
+ * what they are, their state and what happened each time their trigger fired.
+ */
+class AutomationsRepository(private val db: OzerDatabase, private val clock: Clock) {
+    private val dao: AutomationDao = db.automations()
+
+    /** Every automation, the newest first. */
+    val automations: Flow<List<SavedAutomation>> = dao.observeAll()
+
+    fun observe(id: String): Flow<SavedAutomation?> = dao.observe(id)
+
+    /** Every automation, the oldest first: the order they are armed in. */
+    suspend fun all(): List<SavedAutomation> = dao.all()
+
+    suspend fun get(id: String): SavedAutomation? = dao.get(id)
+
+    /** Saves a confirmed automation: its [plan] as ozer-plan/1 JSON and what it does in words ([title]). */
+    suspend fun add(plan: String, title: String, id: String = UUID.randomUUID().toString()): SavedAutomation {
+        val now = clock.millis()
+        val automation = SavedAutomation(id = id, title = title, plan = plan, createdAt = now, updatedAt = now)
+        dao.insert(automation)
+        return automation
+    }
+
+    /**
+     * Records what was armed for [id]: an alarm at [at] (null for none), when it fires in words ([text]) and the
+     * trigger's answer for that time ([data], JSON). Returns the automation as it is now, or null when it is gone.
+     */
+    suspend fun armed(id: String, at: Long?, text: String?, data: String?): SavedAutomation? = db.withTransaction {
+        val automation = dao.get(id) ?: return@withTransaction null
+        val armed = automation.copy(nextAt = at, nextText = text, nextData = data)
+        if (armed != automation) dao.update(armed)
+        armed
+    }
+
+    /** Turns [id] on or off; the caller arms or disarms it. */
+    suspend fun setEnabled(id: String, enabled: Boolean): SavedAutomation? = db.withTransaction {
+        val automation = dao.get(id) ?: return@withTransaction null
+        automation.copy(enabled = enabled, updatedAt = clock.millis()).also { dao.update(it) }
+    }
+
+    /**
+     * Records that [id]'s trigger fired: its state after it ([runs], [lastRunAt], and [enabled], which turns off after
+     * the last run `repeat` allows) and the [run], in one transaction.
+     */
+    suspend fun fired(
+        id: String,
+        runs: Int,
+        lastRunAt: Long?,
+        enabled: Boolean,
+        run: AutomationRunEntry,
+    ): SavedAutomation? = db.withTransaction {
+        val automation = dao.get(id) ?: return@withTransaction null
+        val after = automation.copy(runs = runs, lastRunAt = lastRunAt, enabled = enabled)
+        if (after != automation) dao.update(after.copy(updatedAt = clock.millis()))
+        dao.insertRun(run.copy(automationId = id))
+        dao.get(id)
+    }
+
+    /** Deletes [id] and its run history; the caller disarms it. */
+    suspend fun delete(id: String) = dao.delete(id)
+
+    /** [id]'s run history, the latest first. */
+    fun runs(id: String, limit: Int = RUNS_SHOWN): Flow<List<AutomationRunEntry>> = dao.observeRuns(id, limit)
+
+    /** The latest runs of every automation. */
+    fun recentRuns(limit: Int = RUNS_SHOWN): Flow<List<AutomationRunEntry>> = dao.observeRecentRuns(limit)
+
+    /** Deletes the runs older than [days] days. */
+    suspend fun deleteRunsOlderThan(days: Long): Int = dao.deleteRunsOlderThan(clock.millis() - days * 86_400_000)
+
+    companion object {
+        /** How many runs the history shows. */
+        const val RUNS_SHOWN = 50
+    }
 }

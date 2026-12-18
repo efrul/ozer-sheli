@@ -37,6 +37,38 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun version2To3_keepsTheDataAndAddsEmptyAutomations() {
+        helper.createDatabase(NAME, 2).use { db ->
+            db.execSQL(
+                "INSERT INTO notes (id, title, body, color, pinned, createdAt, updatedAt) " +
+                    "VALUES (3, 'מתכון', 'קמח', NULL, 1, 1700000000000, 1700000000000)",
+            )
+        }
+        helper.runMigrationsAndValidate(NAME, 3, true).use { db ->
+            db.query("SELECT title, pinned FROM notes WHERE id = 3").use { row ->
+                assertTrue(row.moveToFirst())
+                assertEquals("מתכון", row.getString(0))
+                assertEquals(1, row.getInt(1))
+            }
+            db.query("SELECT COUNT(*) FROM automations").use { row ->
+                assertTrue(row.moveToFirst())
+                assertEquals(0, row.getInt(0))
+            }
+            db.execSQL(
+                "INSERT INTO automations (id, title, plan, enabled, runs, createdAt, updatedAt) " +
+                    "VALUES ('a', 'כל יום ב-07:00: פנס: תדליק', '{}', 1, 0, 1, 1)",
+            )
+            db.execSQL("INSERT INTO automation_runs (automationId, firedAt, outcome) VALUES ('a', 2, 'ran')")
+            db.execSQL("PRAGMA foreign_keys = ON")
+            db.execSQL("DELETE FROM automations WHERE id = 'a'")
+            db.query("SELECT COUNT(*) FROM automation_runs").use { row ->
+                assertTrue(row.moveToFirst())
+                assertEquals("runs go with their automation", 0, row.getInt(0))
+            }
+        }
+    }
+
     private companion object {
         const val NAME = "migration-test.db"
     }

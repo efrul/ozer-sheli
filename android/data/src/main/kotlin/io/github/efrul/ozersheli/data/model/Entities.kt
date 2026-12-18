@@ -109,3 +109,54 @@ data class HistoryEntry(
     val say: String? = null,
     val createdAt: Long,
 )
+
+/**
+ * A saved automation (docs/platform/automation.md): its confirmed plan as ozer-plan/1 JSON ([plan]), what it does in
+ * words as it was confirmed ([title]: "כל יום ב-07:00, רק בימי חול: פנס: תדליק"), and its state. [runs] counts the
+ * times its steps ran and [lastRunAt] is the last of them, which `options.repeat` and the cooldown read.
+ *
+ * [nextAt] is when its alarm is armed (epoch milliseconds), null when no alarm is: it waits for an event, or it will
+ * not fire again ([nextText] then says why). [nextText] says when it fires ("כל יום ב-07:00"), and [nextData] is the
+ * trigger's answer for that time as JSON, which the steps read as `{trigger.…}` when it fires.
+ */
+@Entity(tableName = "automations")
+data class SavedAutomation(
+    @PrimaryKey val id: String,
+    val title: String,
+    val plan: String,
+    val enabled: Boolean = true,
+    val runs: Int = 0,
+    val lastRunAt: Long? = null,
+    val nextAt: Long? = null,
+    val nextText: String? = null,
+    val nextData: String? = null,
+    val createdAt: Long,
+    val updatedAt: Long,
+)
+
+/**
+ * One firing of an automation's trigger, for its run history (automation.md §6): when it fired, what happened
+ * ([outcome], a key such as "ran", "failed" or "conditions_not_met"), what the steps said, the error of the step that
+ * failed, and the steps themselves as JSON ([steps]: each one's id, tool and status).
+ */
+@Entity(
+    tableName = "automation_runs",
+    foreignKeys = [
+        ForeignKey(
+            entity = SavedAutomation::class,
+            parentColumns = ["id"],
+            childColumns = ["automationId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("automationId"), Index("firedAt")],
+)
+data class AutomationRunEntry(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val automationId: String,
+    val firedAt: Long,
+    val outcome: String,
+    val say: String? = null,
+    val error: String? = null,
+    val steps: String? = null,
+)

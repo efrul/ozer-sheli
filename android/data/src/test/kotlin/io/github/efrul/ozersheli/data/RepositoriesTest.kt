@@ -3,7 +3,9 @@ package io.github.efrul.ozersheli.data
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.data.model.AutomationRunEntry
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
+import io.github.efrul.ozersheli.data.repo.AutomationsRepository
 import io.github.efrul.ozersheli.data.repo.HebrewText
 import io.github.efrul.ozersheli.data.repo.HistoryRepository
 import io.github.efrul.ozersheli.data.repo.ListsRepository
@@ -238,6 +240,50 @@ class RepositoriesTest {
         assertNotNull(last)
         assertEquals("torch.set", last!!.toolId)
         assertEquals(1, repo.recent().first().size)
+    }
+
+    @Test
+    fun automations_saveArmFireAndDelete() = runTest {
+        val repo = AutomationsRepository(db, clock)
+        val plan = """{"ir":"ozer-plan/1","kind":"automation","steps":[]}"""
+        val saved = repo.add(plan, "כל יום ב-07:00: פנס: תדליק", id = "a1")
+        assertEquals(saved, repo.get("a1"))
+        assertTrue(saved.enabled)
+        assertEquals(0, saved.runs)
+        assertNull(saved.nextAt)
+
+        val armed = repo.armed("a1", at = 1_800_000_000_000, text = "כל יום ב-07:00", data = """{"at":"x"}""")
+        assertEquals(1_800_000_000_000, armed?.nextAt)
+        assertEquals("כל יום ב-07:00", repo.get("a1")?.nextText)
+        assertNull("an automation that is gone is not armed", repo.armed("gone", 1L, null, null))
+
+        // A run is recorded with the automation's state after it, and the history is the latest first.
+        val run = AutomationRunEntry(automationId = "a1", firedAt = clock.millis(), outcome = "ran", say = "הדלקתי")
+        val fired = repo.fired("a1", runs = 1, lastRunAt = clock.millis(), enabled = false, run = run)
+        assertEquals(1, fired?.runs)
+        assertEquals(false, fired?.enabled)
+        repo.fired("a1", 1, clock.millis(), false, run.copy(firedAt = clock.millis() + 1, outcome = "disabled"))
+        assertEquals(listOf("disabled", "ran"), repo.runs("a1").first().map { it.outcome })
+
+        assertEquals(true, repo.setEnabled("a1", true)?.enabled)
+        assertEquals(listOf("a1"), repo.automations.first().map { it.id })
+
+        // Deleting an automation deletes its runs with it.
+        repo.delete("a1")
+        assertNull(repo.get("a1"))
+        assertTrue(repo.recentRuns().first().isEmpty())
+    }
+
+    @Test
+    fun automations_oldRunsArePruned() = runTest {
+        val repo = AutomationsRepository(db, clock)
+        repo.add("{}", "אוטומציה", id = "a1")
+        val day = 86_400_000L
+        val old = AutomationRunEntry(automationId = "a1", firedAt = clock.millis() - 100 * day, outcome = "ran")
+        repo.fired("a1", 1, old.firedAt, true, old)
+        repo.fired("a1", 2, clock.millis(), true, old.copy(firedAt = clock.millis() - day))
+        assertEquals(1, repo.deleteRunsOlderThan(90))
+        assertEquals(1, repo.runs("a1").first().size)
     }
 
     @Test

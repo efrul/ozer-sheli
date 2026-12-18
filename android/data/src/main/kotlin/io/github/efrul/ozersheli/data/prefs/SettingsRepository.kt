@@ -143,6 +143,7 @@ class SettingsRepository(
         val homeHidden = stringPreferencesKey("home.hidden")
         val onboardingDone = booleanPreferencesKey("onboarding.done")
         val notesAsList = booleanPreferencesKey("notes.as_list")
+        val automationsPaused = booleanPreferencesKey("automations.paused")
     }
 
     val appearance: Flow<AppearanceSettings> = store.data.map { p ->
@@ -222,6 +223,15 @@ class SettingsRepository(
     val notesAsList: Flow<Boolean> = store.data.map { p -> p[Keys.notesAsList] ?: false }.distinctUntilChanged()
 
     suspend fun setNotesAsList(asList: Boolean) = store.edit { it[Keys.notesAsList] = asList }
+
+    /**
+     * "השהה את כל האוטומציות" (docs/platform/automation.md §6): while it is on, a trigger that fires runs nothing, and
+     * the run is recorded as paused.
+     */
+    val automationsPaused: Flow<Boolean> =
+        store.data.map { p -> p[Keys.automationsPaused] ?: false }.distinctUntilChanged()
+
+    suspend fun setAutomationsPaused(paused: Boolean) = store.edit { it[Keys.automationsPaused] = paused }
 
     /** Whether the user finished or dismissed the onboarding (docs/design/screens.md §11). */
     val onboardingDone: Flow<Boolean> = store.data.map { p -> p[Keys.onboardingDone] ?: false }.distinctUntilChanged()
