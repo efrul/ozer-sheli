@@ -11,6 +11,12 @@ object PackPatterns {
     val LIST_ITEM_ID = Regex("^[A-Za-z0-9_.-]+$")
     val LIST_REF = Regex("^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)?$")
     val PACKAGE_NAME = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$")
+
+    /** `run.intent.component`: `<package>/<class>`, the class full or starting with "." under the package. */
+    val COMPONENT =
+        Regex(
+            "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+/\\.?[A-Za-z_][A-Za-z0-9_$]*(\\.[A-Za-z_][A-Za-z0-9_$]*)*$",
+        )
     val PERMISSION = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$")
     val TAG = Regex("^[a-z0-9][a-z0-9_-]*$")
 
@@ -134,6 +140,8 @@ internal object PackSchema {
                 "action" to Field(nonEmptyText, required = true),
                 "data" to Field(text),
                 "package" to Field(text),
+                // Checked by the rule `intent`, with a message about the form (PackPatterns.COMPONENT).
+                "component" to Field(text),
                 "type" to Field(text),
                 "categories" to Field(textList),
                 "extras" to Field(MapShape(extra)),

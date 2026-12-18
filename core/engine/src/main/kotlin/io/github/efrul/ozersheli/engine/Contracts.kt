@@ -62,6 +62,8 @@ data class ResolvedIntent(
     val action: String,
     val data: String? = null,
     val packageName: String? = null,
+    /** `<package>/<class>`: one component, whatever its filters declare. */
+    val component: String? = null,
     val type: String? = null,
     val categories: List<String> = emptyList(),
     val extras: Map<String, ExtraValue> = emptyMap(),

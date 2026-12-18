@@ -179,6 +179,7 @@ class PackValidator(
                 ToolRules(this, tool, path).run()
             }
             checkEngineFloor()
+            checkEngineFeatures()
             checkReadme()
             checkTests()
         }
@@ -200,6 +201,17 @@ class PackValidator(
             val message = "engine '${pack.engine}' admits app $lowest, which does not have $names: " +
                 "start the range at \">=$since\", or list the builtin in the tool's requires.builtins"
             error("engine-builtin", root.key("engine"), message)
+        }
+
+        /** A format field newer than the oldest engine the range admits: that engine refuses the pack (§7). */
+        private fun checkEngineFeatures() {
+            val lowest = VersionRange.parse(pack.engine)?.lowestRelease() ?: return
+            val component = pack.tools.any { it.run.intent?.component != null }
+            if (component && COMPONENT_SINCE > lowest) {
+                val message = "`run.intent.component` came in engine $COMPONENT_SINCE; start the range at " +
+                    "\">=$COMPONENT_SINCE\""
+                error("engine-feature", root.key("engine"), message)
+            }
         }
 
         private fun checkManifest() {
@@ -462,6 +474,18 @@ class PackValidator(
             if (packageName != null && '{' !in packageName && !PackPatterns.PACKAGE_NAME.matches(packageName)) {
                 error("intent", intentPath.key("package"), "'$packageName' is not an Android package name")
             }
+            val component = intent.component
+            if (component != null) {
+                if (!PackPatterns.COMPONENT.matches(component)) {
+                    val message = "'$component' is not <package>/<class> written out (a template would hide it)"
+                    error("intent", intentPath.key("component"), message)
+                } else if (packageName != null && '{' !in packageName &&
+                    component.substringBefore('/') != packageName
+                ) {
+                    val message = "the component is in '${component.substringBefore('/')}', not in '$packageName'"
+                    error("intent", intentPath.key("component"), message)
+                }
+            }
             intent.extras.forEach { (key, extra) -> checkExtra(extra, intentPath.key("extras").key(key)) }
         }
 
@@ -715,6 +739,9 @@ class PackValidator(
 
         /** The app's own providers (`<package>.files`, …). */
         private const val OWN_AUTHORITY = "io.github.efrul.ozersheli"
+
+        /** The engine that knows `run.intent.component`. */
+        private val COMPONENT_SINCE = SemVer(0, 3, 0)
 
         /** Pack ids under this prefix belong to the project (docs/skills-system/authoring.md). */
         const val RESERVED_PREFIX = "core."

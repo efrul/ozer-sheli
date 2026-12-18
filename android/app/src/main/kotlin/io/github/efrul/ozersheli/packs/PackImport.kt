@@ -36,6 +36,8 @@ data class ToolSummary(
     val queries: List<String> = emptyList(),
     /** Content providers the tool reads through `content.query`, by authority. */
     val providers: List<String> = emptyList(),
+    /** The `<package>/<class>` its intent goes to, when it names one (`run.intent.component`). */
+    val component: String? = null,
 )
 
 /** What the import review shows (docs/design/screens.md §8): what the pack adds and what it may do. */
@@ -52,6 +54,7 @@ data class PackSummary(
     val builtins: List<String> get() = tools.mapNotNull { it.builtin }.distinct().sorted()
     val queriedApps: List<String> get() = tools.flatMap { it.queries }.distinct().sorted()
     val providers: List<String> get() = tools.flatMap { it.providers }.distinct().sorted()
+    val components: List<String> get() = tools.mapNotNull { it.component }.distinct().sorted()
     val intentTools: Int get() = tools.count { it.runsIntent }
 }
 
@@ -260,6 +263,7 @@ class PackReader(private val verifier: PackVerifier) {
                     runsIntent = run?.get("intent") != null,
                     queries = argsOf(run, "app.query", "app"),
                     providers = argsOf(run, "content.query", "uri").mapNotNull(PackPatterns::contentAuthority),
+                    component = (run?.get("intent") as? JsonObject)?.string("component"),
                 )
             }
             if (tools.isEmpty()) throw bad("no tools")

@@ -187,6 +187,7 @@ run:
     action: android.intent.action.VIEW
     data: "https://waze.com/ul?q={destination.query|url}&navigate=yes"
     package: com.waze                  # אופציונלי
+    component: null                    # אופציונלי, מנוע 0.3.0: "<package>/<class>" או "<package>/.<Class>"
     type: null                         # MIME
     categories: []
     extras:
@@ -199,6 +200,10 @@ run:
 
 טיפוסי `extras`: `string` (ברירת מחדל), `int`, `long`, `bool`, `double`, `stringList`, `intList`.
 אם האפליקציה לא מותקנת, או ש-`resolveActivity` לא מוצא מטפל, עוברים ל-`fallback`.
+
+`component` פונה לרכיב אחד בשמו, גם כשהמסנן שלו לא מצהיר על ה-`action`: יעד של קיצור דרך, או מסך בלי פעולה ציבורית.
+אנדרואיד מאפשר את זה לכל רכיב מיוצא (`exported`). השם כתוב במפורש, בלי מצייני מקום, ומסך הסקירה בייבוא מראה אותו. מוצאים
+את השם ב-`adb shell dumpsys shortcut` או ב-`dumpsys package <package>` ([מחקר §12](../research/app-integrations.md#12-איך-חוזרים-על-הבדיקות)).
 
 **steps:**
 
@@ -336,8 +341,8 @@ tests:
 - `format: ozer-pack/1` משתנה רק בשינוי שובר בפורמט. האפליקציה יודעת לקרוא את כל הגרסאות שנתמכות.
 - תוספת שאינה שוברת (סוג פרמטר, שדה רשות) נכנסת ל-`ozer-pack/1`, וחבילה שמשתמשת בה מצהירה ב-`engine` על המנוע הראשון
   שמכיר אותה. הסוג `expression` נוסף במנוע 0.1.0, לפני השחרור הראשון, ולכן אין חבילות להעביר.
-- **הערת הגירה, מנוע 0.3.0:** נוספו השדה `followups` (§5.9) והמסנן `|day` (§5.5). אין מה להעביר: חבילה שמשתמשת בהם
-  מצהירה `engine: ">=0.3.0"`. מנוע ישן יותר מסרב לשדה שהוא לא מכיר, ולכן בודק העדכונים לא יציע לו את החבילה.
+- **הערת הגירה, מנוע 0.3.0:** נוספו השדות `followups` (§5.9) ו-`run.intent.component` (§5.3), והמסנן `|day` (§5.5). אין
+  מה להעביר: חבילה שמשתמשת בהם מצהירה `engine: ">=0.3.0"` (ב-`component` הבדיקה `engine-feature` דורשת את זה). מנוע ישן יותר מסרב לשדה שהוא לא מכיר, ולכן בודק העדכונים לא יציע לו את החבילה.
 
 ## 8. כללי איכות (נבדקים ב-`ozer validate`)
 
@@ -346,7 +351,8 @@ tests:
 | הסכמה תקינה, מזהים ייחודיים, קטגוריה קיימת | שגיאה |
 | כל `{param}` במשפטים מוגדר ב-`params`, וכל פרמטר חובה מופיע בלפחות משפט אחד או שיש לו `ask` | שגיאה |
 | כל `~verb` ו-`<rule>` מוגדרים | שגיאה |
-| `run` מפנה ל-builtin קיים, ו-intent מכיל `action` | שגיאה |
+| `run` מפנה ל-builtin קיים, ו-intent מכיל `action`; `component`, אם יש, כתוב כ-`<package>/<class>` ובחבילה של `package` | שגיאה |
+| שדה של הפורמט שנוסף במנוע חדש יותר מתחילת הטווח של `engine` (`engine-feature`, היום `component`) | שגיאה |
 | `engine` מתחיל בגרסה שיש בה כל builtin שהחבילה מפעילה (`engine-builtin`) | שגיאה |
 | הרשאה שה-builtin צריך אבל לא הוצהרה ב-`permissions` | שגיאה |
 | כלי ששולח, מתקשר או מוחק, או שמעביר ל-Intent את מה שקרא מאפליקציה אחרת (`app.query`, `content.query`), משתמש ב-`confirm: always` (`confirm-sensitive`) | אזהרה |

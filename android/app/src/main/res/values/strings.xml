@@ -372,6 +372,7 @@
     <string name="pack_review_intents">פתיחת אפליקציות אחרות</string>
     <string name="pack_review_queries">מקבלת נתונים מאפליקציות</string>
     <string name="pack_review_providers">קוראת נתונים מספקי תוכן</string>
+    <string name="pack_review_components">פונה למסכים מסוימים באפליקציות</string>
     <string name="pack_review_intents_body">חלק מהכלים פותחים אפליקציות אחרות במכשיר.</string>
     <string name="pack_review_permissions">הרשאות</string>
     <string name="pack_review_overrides">כלים קיימים שהחבילה מחליפה</string>

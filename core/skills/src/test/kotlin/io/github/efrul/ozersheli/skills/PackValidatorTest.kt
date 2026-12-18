@@ -223,6 +223,27 @@ class PackValidatorTest {
     }
 
     @Test
+    fun `a component is written out, in the intent's package, and needs engine 0_3`() {
+        fun errors(intent: String, engine: String = ">=0.3.0") = validator
+            .validate(
+                TestEnv.parse(packWithTool("test.a", "test.a.open", run = "{ intent: $intent }", engine = engine)),
+            )
+            .errors.map { it.rule to it.path }
+
+        val ok = "{ action: com.example.minyan.action.NEXT, component: com.example.minyan/.MainActivity }"
+        assertEquals(emptyList<Pair<String, String>>(), errors(ok))
+        val full = "{ action: a.b.C, package: org.example.app, component: org.example.app/org.example.ui.Search }"
+        assertEquals(emptyList<Pair<String, String>>(), errors(full))
+        val path = "$.tools[0].run.intent.component"
+        assertEquals(listOf("intent" to path), errors("{ action: a.b.C, component: \"{which}/.Main\" }"))
+        assertEquals(listOf("intent" to path), errors("{ action: a.b.C, component: com.example.minyan }"))
+        val elsewhere = "{ action: a.b.C, package: com.example.other, component: com.example.minyan/.Main }"
+        assertEquals(listOf("intent" to path), errors(elsewhere))
+        // Engine 0.2 does not know the field, and would refuse the pack.
+        assertEquals(listOf("engine-feature" to "$.engine"), errors(ok, engine = ">=0.2.0"))
+    }
+
+    @Test
     fun `what an app answered goes on to an intent only after confirmation`() {
         fun warnings(
             confirm: String,
