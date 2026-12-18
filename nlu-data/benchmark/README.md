@@ -114,6 +114,8 @@ ozer bench --pack core.reminders     # רק הכלים של חבילה אחת
 | 2026-12-16 | `dev-0008`, `cmp-0003`, `cmp-0024` | "תעשה מיוט" עבר מ-`volume.set` (`level: 0`) לכלי החדש `volume.mute` |
 | 2026-12-18 | `log-0014` | בלי `destination`: ב"לתחנה המרכזית" ה-ה׳ נבלעת, והיעד נשמר כמו שנאמר ("תחנה המרכזית"), כמו ב-`nav-0005` |
 | 2026-12-18 | `call-0012`, `call-0016` | "מי התקשר אליי?" ו"היו לי שיחות שפספסתי?" עברו מ-`calls.log` (פתיחת יומן השיחות) לכלי החדש `calls.last`, שעונה מה הייתה השיחה האחרונה ואילו שיחות לא נענו. `call-0018` ("תבדוק לי ביומן שחות") נשארה `calls.log` |
+| 2026-12-18 | `cmp-0019`, `cmp-0022` | נכנסו הטריגרים של שעה ושל זמני היום: `schedule.weekly` הוא `trigger.time.at`, ו-`zmanim.before` הוא `trigger.zmanim`. השורות כבר לא `future` (נרשם כאן באיחור: התיוג השתנה יחד עם החבילה `core.automation`) |
+| 2026-12-18 | `cmp-0018`, `cmp-0020`, `cmp-0024` | נכנסו הטריגרים של הטלפון: `battery.below` הוא `trigger.battery.below`, `car.connected` הוא `trigger.car`, `charger.connected` הוא `trigger.charging`, ו-`time.between` הוא `condition.time.between`. `cmp-0018` ו-`cmp-0020` כבר לא `future`; `cmp-0024` נשארת `future`, כי "בלילה" בלי "אם" עוד לא נקרא כתנאי |
 
 ## מגבלה ידועה
 

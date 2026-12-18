@@ -14,11 +14,11 @@
         "slotF1": 93.6,
         "exact": 92.9,
         "rejection": 95.9,
-        "plans": 87.2,
+        "plans": 87.8,
         "noisyIntent": null,
         "futurePlans": 0.0,
-        "latencyP50Ms": 5.03,
-        "latencyP95Ms": 20.42
+        "latencyP50Ms": 5.45,
+        "latencyP95Ms": 21.09
     },
     "intents": {
         "alarm.dismiss": {
@@ -387,14 +387,14 @@
         },
         "automation": {
             "lines": 9,
-            "plans": 22.2
+            "plans": 44.4
         },
         "digits": {
             "lines": 68,
             "intent": 100.0,
             "exact": 96.2,
             "rejection": 100.0,
-            "plans": 80.0
+            "plans": 90.0
         },
         "english-mix": {
             "lines": 76,
@@ -425,7 +425,7 @@
             "plans": 0.0
         },
         "future": {
-            "lines": 7,
+            "lines": 5,
             "plans": 0.0
         },
         "indirect": {
@@ -446,7 +446,7 @@
             "intent": 99.1,
             "exact": 95.7,
             "rejection": 85.7,
-            "plans": 81.3
+            "plans": 87.5
         },
         "near-miss": {
             "lines": 73,
@@ -746,20 +746,6 @@
             "reason": "expected a compound request, but it was not split"
         },
         {
-            "id": "cmp-0018",
-            "text": "אם הסוללה יורדת מתחת ל-20 אחוז תכבה את הפנס ותנמיך את הווליום",
-            "expected": "automation, when battery.below: torch.set → volume.adjust",
-            "got": "not split",
-            "reason": "expected a compound request, but it was not split"
-        },
-        {
-            "id": "cmp-0020",
-            "text": "כשאני נכנס לאוטו תפתח וייז ותנגן מוזיקה",
-            "expected": "automation, when car.connected: apps.open → media.control",
-            "got": "not split",
-            "reason": "expected a compound request, but it was not split"
-        },
-        {
             "id": "cmp-0021",
             "text": "כשאני יוצא מהעבודה תשלח לנועה בווטסאפ שיצאתי",
             "expected": "automation, when location.leave: whatsapp.send",
@@ -776,9 +762,9 @@
         {
             "id": "cmp-0024",
             "text": "כשאני שם את הטלפון בטעינה בלילה תעשה מיוט ותכבה את הפנס",
-            "expected": "automation, when charger.connected, if time.between: volume.mute → torch.set",
-            "got": "not split",
-            "reason": "expected a compound request, but it was not split"
+            "expected": "automation, when trigger.charging, if condition.time.between: volume.mute → torch.set",
+            "got": "automation: trigger trigger.charging; steps volume.mute → torch.set (0.86)",
+            "reason": "conditions: expected [condition.time.between], got []"
         },
         {
             "id": "cmp-0029",
