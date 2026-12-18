@@ -88,5 +88,5 @@ ozer bench --report build/bench.md       # דוח Markdown (ה-CI מצרף או�
 
 **הורדות מ-Maven Central:** כשהרבה ריצות מורידות בבת אחת, Maven Central עונה 429 (Too Many Requests). Gradle מנסה שוב
 אחרי 429, אבל כברירת מחדל שלוש פעמים בתוך כשלוש שניות, ואז העבודה נכשלת. ב-CI הפעולה `.github/actions/setup-build`
-מגדירה שישה ניסיונות, עם המתנה של 5, 10, 20, 40 ו-80 שניות (`org.gradle.internal.network.retry.*`). בנייה מקומית נשארת
-עם ברירות המחדל של Gradle.
+מגדירה שישה ניסיונות, עם המתנה של 5, 10, 20, 40 ו-80 שניות (`org.gradle.internal.repository.max.tentatives`
+ו-`initial.backoff`). בנייה מקומית נשארת עם ברירות המחדל של Gradle.
