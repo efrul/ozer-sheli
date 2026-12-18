@@ -37,6 +37,7 @@
 | [Plan IR](skills-system/plan-ir.md) | תוכניות, תנאים, משתנים, אוטומציות |
 | [builtins](skills-system/builtins.md) | כל היכולות המובנות |
 | [Intents ואפליקציות](skills-system/android-intents.md) | אינדקס אפליקציות, קישורי עומק, פרמטרים |
+| [חיבור לאפליקציות אחרות](skills-system/integrations.md) | הצעה: דרכים, פעולות מובנות חדשות, חוזה שאילתות, סדר עבודה |
 | [אבטחה](skills-system/security.md) | מודל איום, חתימות, פרטיות |
 | [הוספת יכולת](skills-system/authoring.md) | המדריך המעשי (גם לכלי AI) |
 
@@ -60,6 +61,6 @@
 | [GitHub](dev/github.md) | ענפים, commits, PRs, תוויות, מה GitHub נותן |
 | [החלטות (ADR)](adr/README.md) | כל ההחלטות הארכיטקטוניות |
 
-## מחקר (רקע, באנגלית)
+## מחקר (רקע, רובו באנגלית)
 
-[עיצוב M3](research/design-m3.md) · [כללי הבנה בעברית](research/hebrew-nlu-rules.md) · [מודלים](research/nlu-models.md) · [פלטפורמת אנדרואיד](research/android-platform.md)
+[עיצוב M3](research/design-m3.md) · [כללי הבנה בעברית](research/hebrew-nlu-rules.md) · [מודלים](research/nlu-models.md) · [פלטפורמת אנדרואיד](research/android-platform.md) · [חיבור לאפליקציות בטלפון](research/app-integrations.md) (בדיקה במכשיר, בעברית)

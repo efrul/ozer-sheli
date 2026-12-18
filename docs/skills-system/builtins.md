@@ -1,7 +1,9 @@
 # יכולות מובנות (builtins)
 
-> קטלוג. עודכן: 2026-12-17
+> קטלוג. עודכן: 2026-12-18
 > קשור: [פורמט החבילה](pack-format.md#53-ביצוע-run) · [Intents](android-intents.md) · [פלטפורמה](../platform/assistant.md)
+> הצעות ל-builtins חדשים לקריאה ולשליטה באפליקציות אחרות (`content.query`, `app.query`, `alarm.next`, `notifications.*`,
+> `media.session`, מבצע רוט): [חיבור לאפליקציות אחרות](integrations.md#3-שינויים-מוצעים-בעוזר). הן ייכנסו לקטלוג רק אחרי החלטה.
 
 Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילות מפעילות אותה לפי מזהה. יש שני סוגים:
 - **טהורים** (`core/builtins`): בלי Android. נבדקים ב-JVM, ורצים גם ב-`ozer` בשורת הפקודה.

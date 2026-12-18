@@ -1,7 +1,7 @@
 # מפת הפרויקט
 
 > מה נמצא איפה. **חובה לעדכן** כשמוסיפים, מעבירים או מוחקים תיקייה או מודול ([חובת תיעוד](dev/documentation.md)).
-> ה-CI בודק שכל תיקייה ברמה העליונה וכל מודול Gradle מופיעים כאן. עודכן: 2026-12-17
+> ה-CI בודק שכל תיקייה ברמה העליונה וכל מודול Gradle מופיעים כאן. עודכן: 2026-12-18
 
 ## מבט על
 
@@ -49,11 +49,11 @@ ozer-sheli/
 │   ├── vision.md · architecture.md · roadmap.md · glossary.md · PROJECT_MAP.md
 │   ├── design/               שפת העיצוב, מסכים, ווידג'טים
 │   ├── nlu/                  הבנת שפה: כללים, מודל, מבחן
-│   ├── skills-system/        פורמט החבילות, Plan IR, builtins, Intents, אבטחה, מדריך כתיבה
+│   ├── skills-system/        פורמט החבילות, Plan IR, builtins, Intents, חיבור לאפליקציות, אבטחה, מדריך כתיבה
 │   ├── platform/             עוזר ברירת מחדל, דיבור, אוטומציות, עדכונים
 │   ├── dev/                  סביבה, בדיקות, שחרור, חובת תיעוד, GitHub
 │   ├── adr/                  החלטות ארכיטקטורה
-│   └── research/             דוחות המחקר (אנגלית)
+│   └── research/             דוחות המחקר (רובם באנגלית), כולל בדיקת האפליקציות במכשיר
 │
 ├── core/                     ליבה ב-Kotlin/JVM, בלי Android (ADR-0003)
 │   ├── nlu/                  :core:nlu       נרמול עברית, תבניות, התאמה עמומה, משבצות, פיצול בקשות
@@ -102,6 +102,7 @@ ozer-sheli/
 |---|---|
 | להוסיף משפט או מילה נרדפת לפקודה קיימת | `skills/<pack>/pack.yaml` → `sentences` / `lexicon` |
 | להוסיף פקודה שמפעילה אפליקציה | `skills/<pack>/pack.yaml` → כלי עם `run.intent` ([מדריך](skills-system/authoring.md)) |
+| לדעת מה אפשר לשלוח לאפליקציה מסוימת או לקבל ממנה | [מחקר: בדיקה במכשיר](research/app-integrations.md) + [חיבור לאפליקציות אחרות](skills-system/integrations.md) |
 | להוסיף יכולת Android חדשה | builtin ב-`android/app/.../executors` + [builtins.md](skills-system/builtins.md) |
 | לשפר את ההבנה העברית | `core/nlu` + `nlu-data/he` + מבחן ב-`nlu-data/benchmark` |
 | לשנות צבע, צורה או גופן | `android/designsystem` + [שפת העיצוב](design/README.md) |
