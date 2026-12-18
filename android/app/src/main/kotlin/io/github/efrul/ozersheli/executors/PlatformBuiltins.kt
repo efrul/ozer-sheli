@@ -6,6 +6,7 @@ import io.github.efrul.ozersheli.platform.AndroidSms
 import io.github.efrul.ozersheli.platform.CalendarReader
 import io.github.efrul.ozersheli.platform.CallLogReader
 import io.github.efrul.ozersheli.platform.ContactsDirectory
+import kotlinx.coroutines.flow.first
 
 /**
  * All platform builtins (docs/skills-system/builtins.md). The engine gets these together with the pure builtins
@@ -14,6 +15,7 @@ import io.github.efrul.ozersheli.platform.ContactsDirectory
 fun platformBuiltins(graph: AppGraph): List<Builtin> {
     val alarms = SchedulerAlarms(graph.reminderScheduler)
     val zone = { graph.clock.zone }
+    val directCalls: suspend () -> Boolean = { graph.settings.assistant.first().directCalls }
     val context = graph.context
     return listOf(
         NotesCreate(graph.notes),
@@ -39,7 +41,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         MediaControl(context),
         AppsOpen(context, graph.appIndex),
         AppsFind(graph.appIndex),
-        PhoneDial(context),
+        PhoneDial(context, directCalls),
         ContactsFind(ContactsDirectory(context)),
         CalendarEvents(CalendarReader(context)),
         CallLogLast(CallLogReader(context, zone)),
@@ -52,6 +54,6 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         TransitNearby(graph.transit),
         TransitRoute(graph.transit),
         TransitLine(graph.transit),
-        TransitDial(context, graph.transit),
+        TransitDial(context, graph.transit, directCalls),
     )
 }

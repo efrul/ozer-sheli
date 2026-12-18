@@ -320,6 +320,9 @@
     <string name="settings_history_body">שמירה במכשיר בלבד, כדי לחזור על בקשות ולתקן אותן</string>
     <string name="settings_clear_history">מחיקת ההיסטוריה</string>
     <string name="settings_clear_history_body">כל הבקשות השמורות יימחקו מהמכשיר.</string>
+    <string name="settings_calls">שיחות</string>
+    <string name="settings_direct_calls">חיוג ישיר</string>
+    <string name="settings_direct_calls_body">השיחה יוצאת מיד, בלי לעצור בחייגן. כשהבקשה לא ברורה, העוזר שואל קודם. מספרי חירום תמיד נפתחים בחייגן</string>
     <string name="settings_open_history">הבקשות שנשמרו</string>
     <string name="settings_open_history_body">מה נאמר, איך הובן ומה נענה, וייצוא היומן לקובץ</string>
     <!-- History (docs/design/screens.md §13) -->

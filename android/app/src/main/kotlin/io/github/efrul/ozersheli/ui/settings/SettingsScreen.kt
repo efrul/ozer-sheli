@@ -69,6 +69,8 @@ data class SettingsUiState(
     val speakReplies: Boolean = true,
     val micGranted: Boolean = false,
     val historyEnabled: Boolean = true,
+    /** "חיוג ישיר": on only with the setting and `CALL_PHONE` both. */
+    val directCalls: Boolean = false,
     val updateChannel: UpdateChannel = UpdateChannel.STABLE,
     val updateMode: UpdateMode = UpdateMode.AUTOMATIC,
     val version: String = "",
@@ -100,6 +102,7 @@ data class SettingsActions(
     val onHistory: (Boolean) -> Unit = {},
     val onClearHistory: () -> Unit = {},
     val onOpenHistory: () -> Unit = {},
+    val onDirectCalls: (Boolean) -> Unit = {},
     val onUpdates: () -> Unit = {},
     val onCustomize: () -> Unit = {},
     val onImportPack: () -> Unit = {},
@@ -205,6 +208,15 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_home_chip),
                     body = stringResource(chipLabel(state.homeZmanChip)),
                     onClick = { pickChip = true },
+                )
+            }
+            item("calls-title") { SectionTitle(stringResource(R.string.settings_calls)) }
+            item("direct-calls") {
+                SwitchRow(
+                    title = stringResource(R.string.settings_direct_calls),
+                    body = stringResource(R.string.settings_direct_calls_body),
+                    checked = state.directCalls,
+                    onChange = actions.onDirectCalls,
                 )
             }
             item("packs-title") { SectionTitle(stringResource(R.string.settings_packs)) }

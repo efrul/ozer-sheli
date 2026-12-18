@@ -578,6 +578,19 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, pendingImpo
                 AccessPrompt.Next.NOTHING -> Unit
             }
         }
+    // "חיוג ישיר" needs CALL_PHONE: asked when it is turned on, and saved once it is granted.
+    val callPrompt = remember { AccessPrompt() }
+    val callAccess =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
+            val next = callPrompt.onResult(answers.values.any { it }) { permission ->
+                activity != null && ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
+            }
+            when (next) {
+                AccessPrompt.Next.RERUN -> vm.setDirectCalls(true)
+                AccessPrompt.Next.SETTINGS -> SystemSettings.openAppDetails(context)
+                AccessPrompt.Next.NOTHING -> Unit
+            }
+        }
     // Content is told apart by its bytes (zip, JSON or YAML), so the picker shows every file.
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::importPack) }
@@ -597,6 +610,15 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, pendingImpo
             onHistory = vm::setHistory,
             onClearHistory = vm::clearHistory,
             onOpenHistory = { nav.navigate(HistoryRoute) },
+            onDirectCalls = { on ->
+                val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) ==
+                    PackageManager.PERMISSION_GRANTED
+                if (on && !granted) {
+                    callPrompt.ask(Manifest.permission.CALL_PHONE) { callAccess.launch(ResultAction.request(it)) }
+                } else {
+                    vm.setDirectCalls(on)
+                }
+            },
             onUpdates = { nav.navigate(UpdatesRoute()) },
             onCustomize = { nav.navigate(CustomizeRoute) },
             onImportPack = { picker.launch(arrayOf("*/*")) },

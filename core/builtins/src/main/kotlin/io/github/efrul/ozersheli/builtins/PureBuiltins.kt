@@ -431,7 +431,15 @@ object BuiltinCatalog {
             ToolKind.QUERY,
             permissions = setOf(READ_CONTACTS),
         ),
-        spec("phone.dial", "חיוג", mapOf("number" to p(ParamType.PHONE, true))),
+        spec(
+            "phone.dial",
+            "חיוג",
+            mapOf("number" to p(ParamType.PHONE, true), "direct" to p(ParamType.BOOLEAN)),
+            r("number" to ValueType.TEXT, "direct" to ValueType.BOOLEAN, "action" to ValueType.TEXT),
+            description =
+            "Opens the dialer on a number, or calls right away when direct is true or the \"חיוג ישיר\" " +
+                "setting is on (needs CALL_PHONE). direct: false always opens the dialer.",
+        ),
         spec(
             "calendar.events",
             "אירועים ביומן",
@@ -597,9 +605,11 @@ object BuiltinCatalog {
                 "number" to ValueType.TEXT,
                 "lines" to ValueType.TEXT,
                 "direct" to ValueType.BOOLEAN,
+                "action" to ValueType.TEXT,
             ),
             description = "The lines' call-center number for a stop and its lines (one, several or all), from " +
-                "Moovidos: opens the dialer, or with direct calls right away (needs CALL_PHONE).",
+                "Moovidos: opens the dialer, or calls right away when direct is true or the \"חיוג ישיר\" setting " +
+                "is on (needs CALL_PHONE).",
             since = "0.3",
         ),
         spec(

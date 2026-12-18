@@ -376,8 +376,8 @@ tools:
     description:
       he: >-
         מתקשר למוקד הקווים של התחנה, כמו שמובידוס מחייגת: עם מספר התחנה והקווים כבר מוקשים, לקו אחד, לכמה קווים
-        ("קווים 71 ו-74") או לכל הקווים בתחנה. השיחה יוצאת מיד, בלי לעצור בחייגן, ותמיד אחרי אישור. בפעם הראשונה הכרטיס
-        מבקש הרשאה לחייג. בתחנת רכבת אין מוקד כזה. לפתוח את המספר בחייגן בלבד: moovidos.dial.
+        ("קווים 71 ו-74") או לכל הקווים בתחנה. כשההגדרה "חיוג ישיר" מופעלת, השיחה יוצאת מיד; אחרת המספר נפתח בחייגן.
+        בתחנת רכבת אין מוקד כזה. לפתוח את המספר בחייגן בכל מקרה: moovidos.dial.
     params:
       code: { type: integer, required: true, ask: { he: "מה מספר התחנה? הוא כתוב על השלט בתחנה." } }
       line: { type: integer, required: false }
@@ -386,11 +386,11 @@ tools:
       apps: [ari.moovidos.com]
     run:
       builtin: transit.dial
-      args: { stop: "{code}", line: "{line|default:} {lines|default:}", direct: true }
-    confirm: always
+      args: { stop: "{code}", line: "{line|default:} {lines|default:}" }
+    confirm: ambiguous
     say:
-      he: "התקשרתי למוקד הקווים: תחנה {code}, {result.lines}."
-      he.fail: "לא הצלחתי להתקשר למוקד הקווים של תחנה {code}. בתחנת רכבת אין מוקד כזה, ולשיחה צריך לתת לעוזר הרשאה לחייג."
+      he: "{result.action} למוקד הקווים: תחנה {code}, {result.lines}."
+      he.fail: "לא הצלחתי להתקשר למוקד הקווים של תחנה {code}. בתחנת רכבת אין מוקד כזה, ולחיוג ישיר צריך לתת לעוזר הרשאה לחייג."
     followups:
       - label: { he: "לפתוח בחייגן" }
         request: { he: "לפתוח בחייגן את מוקד הקווים של תחנה {code}" }
@@ -431,8 +431,8 @@ tools:
     name: { he: "מוקד הקווים בחייגן" }
     description:
       he: >-
-        פותח את החייגן עם המספר של מוקד הקווים לתחנה (והקווים), בלי להתקשר: לוחצים חיוג בעצמם. רק כשמבקשים בחייגן;
-        "תתקשר למוקד…" מתקשר מיד (moovidos.call).
+        פותח את החייגן עם המספר של מוקד הקווים לתחנה (והקווים), בלי להתקשר, גם כש"חיוג ישיר" מופעל. רק כשמבקשים
+        בחייגן; "תתקשר למוקד…" הוא moovidos.call.
     params:
       code: { type: integer, required: true, ask: { he: "מה מספר התחנה? הוא כתוב על השלט בתחנה." } }
       line: { type: integer, required: false }
@@ -441,7 +441,7 @@ tools:
       apps: [ari.moovidos.com]
     run:
       builtin: transit.dial
-      args: { stop: "{code}", line: "{line|default:} {lines|default:}" }
+      args: { stop: "{code}", line: "{line|default:} {lines|default:}", direct: false }
     confirm: never
     say:
       he: "פתחתי את החייגן עם מוקד הקווים: תחנה {code}, {result.lines}."

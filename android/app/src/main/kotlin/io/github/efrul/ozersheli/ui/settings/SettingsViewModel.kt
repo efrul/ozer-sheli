@@ -1,10 +1,12 @@
 package io.github.efrul.ozersheli.ui.settings
 
+import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import androidx.annotation.StringRes
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
@@ -75,6 +77,10 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
             speakReplies = assistant.speakReplies,
             micGranted = graph.capabilities.canRecordAudio(),
             historyEnabled = assistant.historyEnabled,
+            directCalls = assistant.directCalls && ContextCompat.checkSelfPermission(
+                graph.context,
+                Manifest.permission.CALL_PHONE,
+            ) == PackageManager.PERMISSION_GRANTED,
             updateChannel = updates.channel,
             updateMode = updates.mode,
             version = versionName(graph.context),
@@ -114,6 +120,10 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
 
     fun setHomeZmanChip(chip: HomeZmanChip) {
         viewModelScope.launch { graph.settings.setHomeZmanChip(chip) }
+    }
+
+    fun setDirectCalls(enabled: Boolean) {
+        viewModelScope.launch { graph.settings.setDirectCalls(enabled) }
     }
 
     fun setHistory(enabled: Boolean) {

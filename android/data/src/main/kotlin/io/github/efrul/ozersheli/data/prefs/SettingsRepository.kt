@@ -105,6 +105,11 @@ data class AssistantSettings(
     /** Read the answer aloud when the request was spoken (docs/platform/speech.md §8). */
     val speakReplies: Boolean = true,
     val historyEnabled: Boolean = true,
+    /**
+     * "חיוג ישיר": calls go out at once (`ACTION_CALL`) instead of opening the dialer. Only with `CALL_PHONE`; emergency
+     * numbers always open the dialer.
+     */
+    val directCalls: Boolean = false,
 )
 
 val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -131,6 +136,7 @@ class SettingsRepository(
         val speechEngine = stringPreferencesKey("speech.engine")
         val autoListen = booleanPreferencesKey("assistant.auto_listen")
         val history = booleanPreferencesKey("assistant.history")
+        val directCalls = booleanPreferencesKey("calls.direct")
         val speakReplies = booleanPreferencesKey("assistant.speak_replies")
         val updateChannel = stringPreferencesKey("updates.channel")
         val updateMode = stringPreferencesKey("updates.mode")
@@ -167,6 +173,7 @@ class SettingsRepository(
             autoListen = p[Keys.autoListen] ?: true,
             speakReplies = p[Keys.speakReplies] ?: true,
             historyEnabled = p[Keys.history] ?: true,
+            directCalls = p[Keys.directCalls] ?: false,
         )
     }.distinctUntilChanged()
 
@@ -282,6 +289,8 @@ class SettingsRepository(
     suspend fun setSpeakReplies(enabled: Boolean) = store.edit { it[Keys.speakReplies] = enabled }
 
     suspend fun setHistoryEnabled(enabled: Boolean) = store.edit { it[Keys.history] = enabled }
+
+    suspend fun setDirectCalls(enabled: Boolean) = store.edit { it[Keys.directCalls] = enabled }
 
     suspend fun setUpdateChannel(channel: UpdateChannel) = store.edit { it[Keys.updateChannel] = channel.name }
 

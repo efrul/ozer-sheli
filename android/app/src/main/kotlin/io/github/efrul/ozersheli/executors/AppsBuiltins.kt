@@ -11,6 +11,7 @@ import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.platform.AppIndex
 import io.github.efrul.ozersheli.platform.ContactsDirectory
+import io.github.efrul.ozersheli.platform.MissingAccess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -52,10 +53,13 @@ class AppsFind(private val apps: AppIndex) : Builtin {
 }
 
 /**
- * `phone.dial`: `number`, optional `direct` → `number`. Opens the dialer with the number (`ACTION_DIAL`, no
- * permission). With `direct: true` and `CALL_PHONE` granted, calls right away (`ACTION_CALL`).
+ * `phone.dial`: `number`, optional `direct` → `number`, `direct`, `action` ("התקשרתי" or "פתחתי חיוג", for `say`).
+ * Calls right away (`ACTION_CALL`) when `direct` is true, or, without `direct`, when "חיוג ישיר" is on in settings
+ * ([directCalls]); else opens the dialer with the number (`ACTION_DIAL`, no permission). A call right away without
+ * `CALL_PHONE` fails with `permission android.permission.CALL_PHONE`, so the card asks for it. `direct: false` always
+ * opens the dialer (emergency numbers).
  */
-class PhoneDial(private val context: Context) : Builtin {
+class PhoneDial(private val context: Context, private val directCalls: suspend () -> Boolean = { false }) : Builtin {
     override val id = "phone.dial"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
@@ -63,21 +67,35 @@ class PhoneDial(private val context: Context) : Builtin {
             ?: return BuiltinResult.fail("missing number")
         val number = raw.filter { it.isDigit() || it == '+' || it == '*' || it == '#' }
         if (number.isEmpty()) return BuiltinResult.fail("bad number")
-        val direct = Args.bool(args, "direct") == true && ContextCompat.checkSelfPermission(
-            this.context,
-            Manifest.permission.CALL_PHONE,
-        ) == PackageManager.PERMISSION_GRANTED
-        if (context.dryRun) return BuiltinResult(data = mapOf("number" to number, "direct" to direct))
+        val direct = CallMode.direct(args, directCalls)
+        if (direct && !CallMode.allowed(this.context)) {
+            return BuiltinResult.fail(MissingAccess.reason(Manifest.permission.CALL_PHONE))
+        }
+        val result = mapOf("number" to number, "direct" to direct, "action" to CallMode.action(direct))
+        if (context.dryRun) return BuiltinResult(data = result)
         val intent = Intent(if (direct) Intent.ACTION_CALL else Intent.ACTION_DIAL, Uri.fromParts("tel", number, null))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (intent.resolveActivity(this.context.packageManager) == null) return BuiltinResult.fail("no dialer")
         return try {
             withContext(Dispatchers.Main) { this@PhoneDial.context.startActivity(intent) }
-            BuiltinResult(data = mapOf("number" to number, "direct" to direct))
+            BuiltinResult(data = result)
         } catch (e: SecurityException) {
-            BuiltinResult.fail("not allowed: ${e.message}")
+            BuiltinResult.fail(MissingAccess.reason(Manifest.permission.CALL_PHONE))
         }
     }
+}
+
+/** How a call goes out: right away ("חיוג ישיר") or through the dialer. Shared by `phone.dial` and `transit.dial`. */
+internal object CallMode {
+    /** An explicit `direct` arg wins; without one, the "חיוג ישיר" setting. */
+    suspend fun direct(args: Map<String, Any?>, setting: suspend () -> Boolean): Boolean =
+        Args.bool(args, "direct") ?: setting()
+
+    fun allowed(context: Context): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
+
+    /** What the assistant did, for `say`: "התקשרתי לאמא", "פתחתי חיוג לאמא". */
+    fun action(direct: Boolean): String = if (direct) "התקשרתי" else "פתחתי חיוג"
 }
 
 /**

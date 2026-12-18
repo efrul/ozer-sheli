@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.calls
-version: 0.4.0
+version: 0.4.1
 engine: ">=0.3.0"
 name: { he: "שיחות", en: "Calls" }
 description: { he: "חיוג לאנשי קשר, למספרים ולמוקדי חירום, המספר של איש קשר, ומי התקשר לאחרונה. נפתח מסך החייגן, וההתקשרות עצמה בלחיצה." }
@@ -35,7 +35,7 @@ tools:
   - id: phone.call
     kind: action
     name: { he: "התקשרות לאיש קשר" }
-    description: { he: "מוצא איש קשר לפי שם או כינוי (אמא, דני) ופותח חיוג אליו." }
+    description: { he: "מוצא איש קשר לפי שם או כינוי (אמא, דני) ומתקשר אליו: מיד כשההגדרה \"חיוג ישיר\" מופעלת, ואחרת בחייגן." }
     params:
       contact: { type: contact, required: true, ask: { he: "למי להתקשר?" } }
     run:
@@ -46,9 +46,10 @@ tools:
         - call: phone.dial
           args: { number: "{c.phone}" }
           if: "c.found"
-    confirm: never
+          as: d
+    confirm: ambiguous
     say:
-      he: "פתחתי חיוג ל{contact}."
+      he: "{d.action} ל{contact}."
       he.fail: "לא מצאתי את {contact} באנשי הקשר."
     sentences:
       he:
@@ -88,15 +89,15 @@ tools:
   - id: phone.dial_number
     kind: action
     name: { he: "חיוג למספר" }
-    description: { he: "פותח חיוג למספר טלפון שנאמר." }
+    description: { he: "מתקשר למספר טלפון שנאמר: מיד כשההגדרה \"חיוג ישיר\" מופעלת, ואחרת בחייגן." }
     params:
       number: { type: phone, required: true, ask: { he: "לאיזה מספר?" } }
     run:
       builtin: phone.dial
       args: { number: "{number}" }
-    confirm: never
+    confirm: ambiguous
     say:
-      he: "פתחתי חיוג ל-{number}."
+      he: "{result.action} ל-{number}."
     sentences:
       he:
         - "~call ל{number}"
@@ -269,7 +270,7 @@ tools:
         suggest: ["101", "100", "102"]
     run:
       builtin: phone.dial
-      args: { number: "{service}" }
+      args: { number: "{service}", direct: false }
     confirm: never
     say:
       he: "פתחתי חיוג ל-{service}."

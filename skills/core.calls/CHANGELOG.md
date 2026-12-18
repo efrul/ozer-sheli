@@ -2,6 +2,14 @@
 
 שינויים בחבילה `core.calls`. הפורמט לפי [Keep a Changelog](https://keepachangelog.com/he/1.1.0/), והגרסאות לפי SemVer.
 
+## [0.4.1] - 2026-12-18
+
+### שונה
+
+- `phone.call` ו-`phone.dial_number` מתקשרים מיד כשההגדרה "חיוג ישיר" מופעלת, ואומרים "התקשרתי" או "פתחתי חיוג" לפי מה
+  שקרה. כשההבנה לא ודאית, העוזר שואל קודם (`confirm: ambiguous`).
+- `phone.emergency` תמיד פותח את החייגן (`direct: false`).
+
 ## [0.4.0] - 2026-12-18
 
 ### נוסף
