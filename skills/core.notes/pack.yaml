@@ -1,7 +1,7 @@
 format: ozer-pack/1
 id: core.notes
-version: 0.1.0
-engine: ">=0.1.0"
+version: 0.2.0
+engine: ">=0.3.0"                         # notes.search without a query came in app 0.3
 name: { he: "פתקים", en: "Notes" }
 description: { he: "רישום פתקים מהירים וחיפוש בפתקים." }
 category: productivity/notes
@@ -59,12 +59,12 @@ tools:
   - id: notes.search
     kind: query
     name: { he: "חיפוש בפתקים" }
-    description: { he: "מחפש פתקים שמכילים מילה או נושא." }
+    description: { he: "מחפש פתקים שמכילים מילה או נושא. בלי מילה (\"הצג את הפתקים\") מראה את כל הפתקים, האחרונים קודם." }
     params:
-      query: { type: text, required: true, ask: { he: "מה לחפש בפתקים?" } }
+      query: { type: text, required: false }
     run:
       builtin: notes.search
-      args: { query: "{query}" }
+      args: { query: "{query|default:}" }
     say:
       he: "{result.summary|default:לא מצאתי פתקים על זה.}"
       he.fail: "לא הצלחתי לחפש בפתקים."
@@ -75,6 +75,9 @@ tools:
         - "~find [לי] (פתק|פתקים) (על|של|עם) {query}"
         - "(מה|איפה) (רשמתי|כתבתי|שמרתי) (על|לגבי|את) {query}"
         - "יש לי פתק (על|עם|של) {query}"
+        - "(~show|~read) [לי|לנו] [את] [כל] (הפתקים|ההערות|הפתקיות) [שלי|שלנו]"
+        - "(מה|מה יש|מה כתוב) [לי|לנו] (בפתקים|בהערות) [שלי|שלנו]"
+        - "(הפתקים|ההערות) (שלי|שלנו)"
     examples:
       - text: "חפש בפתקים מתכון"
         params: { query: "מתכון" }
@@ -91,6 +94,10 @@ tools:
       - "מה רשמתי לגבי הרופא"
       - text: "תחפשי בהערות שלי את הסיסמה של הראוטר"
         params: { query: "הסיסמה של הראוטר" }
+      - "הצג את הפתקים"
+      - "תקריאי לי את הפתקים שלי"
+      - "מה יש לי בפתקים"
+      - "תראו את כל הפתקים"
     negatives:
       - "תרשום לי פתק לקנות חלב"
       - "תחפש בגוגל מתכון לעוגה"

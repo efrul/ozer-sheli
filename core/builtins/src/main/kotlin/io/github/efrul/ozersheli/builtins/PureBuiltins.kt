@@ -299,7 +299,7 @@ object BuiltinCatalog {
         spec(
             "notes.search",
             "חיפוש בפתקים",
-            mapOf("query" to p(ParamType.TEXT, true)),
+            mapOf("query" to p(ParamType.TEXT)),
             r("items" to ValueType.LIST, "summary" to ValueType.TEXT),
             ToolKind.QUERY,
         ),

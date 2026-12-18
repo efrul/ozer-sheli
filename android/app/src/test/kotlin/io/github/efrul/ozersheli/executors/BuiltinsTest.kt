@@ -76,6 +76,28 @@ class BuiltinsTest {
     }
 
     @Test
+    fun `notes search finds by a word, and without one lists every note`() = runTest {
+        val notes = NotesRepository(db.notes(), clock)
+        val search = NotesSearch(notes)
+        assertEquals("אין עדיין פתקים.", search.invoke(emptyMap(), BuiltinContext(now)).data["summary"])
+        listOf("הקוד של הדלת 4521", "לקנות מתנה לדנה", "החניה בקומה 2", "לבדוק את המזגן").forEach {
+            NotesCreate(notes).invoke(mapOf("text" to it), BuiltinContext(now))
+        }
+
+        val found = search.invoke(mapOf("query" to "המזגן"), BuiltinContext(now))
+        assertEquals(1, found.data["count"])
+        assertEquals("מצאתי פתק אחד: לבדוק את המזגן", found.data["summary"])
+        assertFalse(search.invoke(mapOf("query" to "ביטוח"), BuiltinContext(now)).data.containsKey("summary"))
+
+        // "הצג את הפתקים": the tool passes an empty query.
+        val all = search.invoke(mapOf("query" to ""), BuiltinContext(now))
+        assertTrue(all.ok)
+        assertEquals(4, all.data["count"])
+        val summary = all.data["summary"].toString()
+        assertTrue(summary, summary.startsWith("יש 4 פתקים. האחרונים: "))
+    }
+
+    @Test
     fun `lists add splits items, creates the list, and undo removes what it made`() = runTest {
         val lists = ListsRepository(db, clock)
         val add = ListsAdd(lists)

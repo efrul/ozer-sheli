@@ -53,6 +53,9 @@ tools:
         - "~wake [אותי|אותנו] [מחר] [ב]{time}"
         - "<alarm_word> [ל|ב]{time}"
         - "<alarm_word> [מחר] [ב]{time}"
+        - "~do [לי|לנו] <alarm_word> (ל|ב){time}"
+        - "(לקום|שאקום|שנקום) [מחר] [ב]{time}"
+        - "(תדאג|תדאגי|תדאגו) (שאקום|שנקום|להעיר אותי) [מחר] [ב]{time}"
     examples:
       - text: "תעיר אותי בשש וחצי"
         params: { time: "06:30" }
@@ -197,6 +200,8 @@ tools:
         - "~start [לי|לנו] <timer_word> [ל|של]{duration}"
         - "<timer_word> [ל|של]{duration}"
         - "~count [לי] {duration}"
+        - "{duration} <timer_word>"
+        - "ספירה לאחור (של|ל){duration}"
         - "(~set|~start) [לי|לנו] <timer_word> [ל|של]{duration} (בשם|עם השם|עם הכותרת) {label}"
     examples:
       - text: "תכוון טיימר לעשר דקות"
