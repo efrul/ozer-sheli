@@ -1,0 +1,43 @@
+# Whole requests that use this pack's triggers and conditions with other packs' actions (pack-format.md §6).
+tests:
+  # A time of day, with and without a marker, at the start or at the end.
+  - text: "כל יום בשבע בבוקר תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.time.at, steps: [torch.set] }
+  - text: "תכבה את הפנס כל ערב בעשר"
+    plan: { kind: automation, trigger: trigger.time.at, steps: [torch.set] }
+  - text: "כשהשעה עשר בלילה תכבה את הפנס"
+    plan: { kind: automation, trigger: trigger.time.at, steps: [torch.set] }
+  - text: "בימי חול בשש וחצי בבוקר תדליקי את הפנס"
+    plan: { kind: automation, trigger: trigger.time.at, steps: [torch.set] }
+  - text: "כל יום שישי בצהריים תוסיף חלות לרשימת הקניות"
+    plan: { kind: automation, trigger: trigger.time.at, steps: [lists.add] }
+
+  # Zmanim: at the zman, before it, after it.
+  - text: "כשנכנסת שבת תזכיר לי לכבות את הדוד"
+    plan: { kind: automation, trigger: trigger.zmanim, steps: [reminders.create] }
+  - text: "בכל ערב שבת, שעה לפני הדלקת נרות, תזכיר לי לכבות את הדוד"
+    plan: { kind: automation, trigger: trigger.zmanim, steps: [reminders.create] }
+  - text: "חצי שעה אחרי צאת השבת תזכירו לי להתקשר לאמא"
+    plan: { kind: automation, trigger: trigger.zmanim, steps: [reminders.create] }
+  - text: "בכל צאת שבת תזכירי לי לעשות הבדלה"
+    plan: { kind: automation, trigger: trigger.zmanim, steps: [reminders.create] }
+  - text: "בשקיעה תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.zmanim, steps: [torch.set] }
+
+  # Conditions: checked now, or when the trigger fires.
+  - text: "אם זה שבת תשתיק את הטלפון"
+    plan: { kind: immediate, conditions: [condition.is_shabbat], steps: [volume.mute] }
+  - text: "כל יום בשבע בבוקר תדליק את הפנס אם זה יום חול"
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [condition.weekday], steps: [torch.set] }
+  - text: "אם עכשיו לילה תכבה את הפנס"
+    plan: { kind: immediate, conditions: [condition.time.between], steps: [torch.set] }
+
+  # A request whose own tool has the days and the time stays one request.
+  - text: "תזכיר לי כל יום בתשע בערב לקחת כדור"
+    plan: { kind: immediate, steps: [reminders.repeat] }
+  - text: "כל יום ראשון בשמונה תזכירו לי להוציא את הפח"
+    plan: { kind: immediate, steps: [reminders.repeat] }
+  - text: "תעיר אותי בשבע"
+    plan: { kind: immediate, steps: [alarm.set] }
+  - text: "תכוון שעון לשש וחצי ואז תדליק את הפנס"
+    plan: { kind: immediate, steps: [alarm.set, torch.set] }

@@ -1,0 +1,291 @@
+format: ozer-pack/1
+id: core.automation
+version: 0.1.0
+engine: ">=0.4.0"
+name: { he: "אוטומציות: זמנים ותנאים", en: "Automations: times and conditions" }
+description: { he: "מתי אוטומציה מופעלת ומתי היא רצה: בשעה קבועה, בימים קבועים, בזמני היום (הדלקת נרות, צאת שבת, שקיעה), לפניהם או אחריהם, ורק בשבת, ביום מסוים או בשעות מסוימות. בלי אינטרנט." }
+category: automation
+tags: [automation, offline]
+author: ozer-sheli
+homepage: https://github.com/efrul/ozer-sheli
+permissions: []
+
+lists:
+  # A copy of core.hebcal's list (a pack's lists are its own), as trigger.zmanim names its events.
+  zman:
+    - id: candle_lighting
+      he: [הדלקת נרות, כניסת שבת, כניסת השבת, נכנסת שבת, נכנסת השבת, שבת נכנסת, השבת נכנסת, כניסת החג, נכנס החג, החג נכנס]
+    - id: havdalah
+      he: [צאת שבת, צאת השבת, יציאת שבת, יוצאת שבת, יוצאת השבת, שבת יוצאת, השבת יוצאת, מוצאי שבת, צאת החג, יוצא החג, החג יוצא, הבדלה]
+    - id: sunrise
+      he: [זריחה, הזריחה, הנץ, הנץ החמה, השמש זורחת, זורחת השמש]
+    - id: sunset
+      he: [שקיעה, השקיעה, שקיעת החמה, השמש שוקעת, שוקעת השמש]
+    - id: tzeit
+      he: [צאת הכוכבים, צאת כוכבים, חשכה, מחשיך]
+    - id: chatzot
+      he: [חצות, חצות היום]
+    - id: alot
+      he: [עלות השחר, עמוד השחר]
+    - id: misheyakir
+      he: [משיכיר, זמן טלית ותפילין, זמן תפילין]
+    - id: sof_shma
+      he: [סוף זמן קריאת שמע, סוף זמן ק״ש, סוף זמן קש]
+    - id: sof_tefila
+      he: [סוף זמן תפילה, סוף זמן תפלה]
+    - id: mincha_gedola
+      he: [מנחה גדולה, זמן מנחה]
+    - id: mincha_ketana
+      he: [מנחה קטנה]
+    - id: plag
+      he: [פלג המנחה, פלג מנחה]
+    - id: tzeit_rt
+      he: [צאת הכוכבים לרבנו תם, צאת הכוכבים לר״ת, צאת שבת לרבנו תם, צאת השבת לרבנו תם]
+    - id: chatzot_layla
+      he: [חצות הלילה, חצות לילה]
+    - id: fast_start
+      he: [תחילת הצום, כניסת הצום, תחילת התענית, הצום מתחיל, מתחיל הצום, נכנס הצום, הצום נכנס]
+    - id: fast_end
+      he: [סוף הצום, צאת הצום, יציאת הצום, הצום נגמר, נגמר הצום, יוצא הצום, הצום יוצא, סוף התענית]
+  # Days by name, as condition.weekday takes them. Shabbat is not here: "אם היום שבת" is condition.is_shabbat.
+  weekday:
+    - { id: sunday, he: [ראשון, יום ראשון, יום א׳] }
+    - { id: monday, he: [שני, יום שני, יום ב׳] }
+    - { id: tuesday, he: [שלישי, יום שלישי, יום ג׳] }
+    - { id: wednesday, he: [רביעי, יום רביעי, יום ד׳] }
+    - { id: thursday, he: [חמישי, יום חמישי, יום ה׳] }
+    - { id: friday, he: [שישי, ששי, יום שישי, יום ו׳, ערב שבת] }
+    - { id: weekdays, he: [יום חול, ימי חול, חול, אמצע השבוע, אמצע שבוע, יום עבודה, יום עבודה רגיל] }
+    - { id: weekend, he: [סוף שבוע, סוף השבוע, סופ״ש, סופש, סופי שבוע] }
+  # Parts of the day, as condition.time.between takes them.
+  day_period:
+    - { id: morning, he: [בוקר, הבוקר] }
+    - { id: noon, he: [צהריים, הצהריים, אחר הצהריים, אחה״צ] }
+    - { id: evening, he: [ערב, הערב] }
+    - { id: night, he: [לילה, הלילה, אמצע הלילה] }
+
+tools:
+  - id: trigger.time.at
+    kind: trigger
+    category: automation/triggers
+    name: { he: "בשעה מסוימת" }
+    description: { he: "מפעיל אוטומציה בשעה מסוימת: כל יום, בימים קבועים בשבוע ('בימי חול בשש וחצי', 'כל ערב בעשר'), או פעם אחת ('מחר בשמונה'). בלי 'כל' האוטומציה רצה פעם אחת." }
+    tags: [time]
+    params:
+      time: { type: time, required: true, prefer: daytime, ask: { he: "באיזו שעה?" }, suggest: ["07:00", "20:00"] }
+      days: { type: weekdays, required: false }
+      date: { type: date, required: false }
+    run: { builtin: trigger.time.at }
+    say:
+      he: "{result.text}"
+      he.fail: "הזמן הזה כבר עבר."
+    sentences:
+      he:
+        - "{days} {time}"
+        - "{time} {days}"
+        - "{date} {time}"
+        - "{time} {date}"
+        - "[(תהיה|יהיה|תגיע|יגיע|מגיעה|מגיע)] [שעה] {time}"
+    examples:
+      - text: "כל יום בשבע בבוקר"
+        params: { time: "07:00" }
+      - text: "בימי חול בשש וחצי בבוקר"
+        params: { time: "06:30" }
+      - text: "כל ערב בעשר"
+        params: { time: "22:00" }
+      - text: "בכל יום שישי בשתיים"
+        params: { time: "14:00" }
+      - text: "בשמונה בבוקר כל יום"
+        params: { time: "08:00" }
+      - text: "מחר בשמונה"
+        now: "2026-12-16T14:00"
+        params: { time: "08:00", date: "2026-12-17" }
+      - text: "השעה עשר בלילה"
+        params: { time: "22:00" }
+      - text: "תהיה השעה שבע"
+        params: { time: "07:00" }
+      - "בעשר וחצי בלילה"
+      - "כל יום ראשון ושלישי בחמש"
+      - "בסופי שבוע בתשע בבוקר"
+      - text: "רבע לשמונה בבוקר"
+        params: { time: "07:45" }
+      - "כל בוקר בשש"
+    negatives:
+      - "בהדלקת נרות"
+      - "שעה לפני השקיעה"
+      - "בין שמונה לעשר"
+      - "זה בלילה"
+
+  - id: trigger.zmanim
+    kind: trigger
+    category: automation/triggers
+    name: { he: "בזמן מזמני היום" }
+    description: { he: "מפעיל אוטומציה בזמן מזמני היום, או לפניו או אחריו: בהדלקת נרות של כל שבת וחג, בצאת השבת, בשקיעה, בזריחה, בתחילת הצום ובסופו. לפי העיר שבהגדרות." }
+    tags: [shabbat, hebcal]
+    params:
+      event: { type: enum, list: zman, required: true, ask: { he: "באיזה זמן?" }, suggest: [candle_lighting, havdalah] }
+      before: { type: duration, required: false }
+      after: { type: duration, required: false }
+      days: { type: weekdays, required: false }
+    run: { builtin: trigger.zmanim }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לחשב את הזמן. כדאי לבחור עיר בהגדרות."
+    sentences:
+      he:
+        - "[{days}] {before} לפני [ש]{event}"
+        - "[{days}] {after} (אחרי|לאחר|אחר) [ש]{event}"
+        - "{days} [(ב|עם)] {event}"
+        - "[(כל|בכל)] [(ב|עם)] {event}"
+    examples:
+      - text: "בהדלקת נרות"
+        params: { event: candle_lighting }
+      - text: "נכנסת שבת"
+        params: { event: candle_lighting }
+      - text: "בכל צאת שבת"
+        params: { event: havdalah }
+      - text: "שעה לפני הדלקת נרות"
+        params: { event: candle_lighting, before: 3600 }
+      - text: "חצי שעה אחרי צאת השבת"
+        params: { event: havdalah, after: 1800 }
+      - text: "עשר דקות לפני השקיעה"
+        params: { event: sunset, before: 600 }
+      - text: "בשקיעה"
+        params: { event: sunset }
+      - text: "עם הזריחה"
+        params: { event: sunrise }
+      - text: "בכל ערב שבת, שעה לפני הדלקת נרות"
+        params: { event: candle_lighting, before: 3600 }
+      - text: "השמש שוקעת"
+        params: { event: sunset }
+      - text: "יוצא הצום"
+        params: { event: fast_end }
+      - "בחצות הלילה"
+      - "רבע שעה לפני כניסת שבת"
+      - text: "במוצאי שבת"
+        params: { event: havdalah }
+    negatives:
+      - "כל יום בשבע"
+      - "זה שבת"
+      - "בלילה"
+      - "בשבע בערב"
+
+  - id: condition.is_shabbat
+    kind: condition
+    category: automation/conditions
+    name: { he: "בשבת או בחג" }
+    description: { he: "מתקיים בשבת ובחג, מהדלקת הנרות ועד צאת השבת או החג, לפי העיר שבהגדרות. לרגע שבו השבת נכנסת יש את הטריגר של זמני היום." }
+    tags: [shabbat]
+    run: { builtin: condition.is_shabbat }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לבדוק אם עכשיו שבת. כדאי לבחור עיר בהגדרות."
+    sentences:
+      he:
+        - "[(זה|עכשיו|היום|כבר)] [יום] (שבת|חג|שבת או חג|יום טוב|שבת או יום טוב)"
+        - "(אנחנו|אני) [(נמצאים|נמצא|נמצאת)] (ב|באמצע) (שבת|חג)"
+        - "[כבר] (נכנסה|התחילה) (שבת|חג)"
+    examples:
+      - "זה שבת"
+      - "עכשיו שבת"
+      - "היום שבת"
+      - "שבת"
+      - "זה חג"
+      - "עכשיו שבת או חג"
+      - "היום יום טוב"
+      - "אנחנו בשבת"
+      - "כבר נכנסה שבת"
+      - "זה יום שבת"
+      - "אני באמצע שבת"
+    negatives:
+      - "נכנסת שבת"
+      - "צאת שבת"
+      - "היום שישי"
+      - "כל שבת בשמונה"
+
+  - id: condition.weekday
+    kind: condition
+    category: automation/conditions
+    name: { he: "ביום בשבוע" }
+    description: { he: "מתקיים בימים מסוימים בשבוע: יום אחד ('אם היום שישי'), ימי חול או סוף שבוע. לשבת יש את התנאי 'בשבת או בחג'." }
+    params:
+      day: { type: enum, list: weekday, required: false }
+      days: { type: weekdays, required: false }
+    run: { builtin: condition.weekday }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לבדוק איזה יום היום."
+    sentences:
+      he:
+        - "[(היום|זה|עכשיו)] [יום] {day}"
+        - "[(היום|זה|עכשיו)] {days}"
+    examples:
+      - text: "היום שישי"
+        params: { day: friday }
+      - text: "זה יום ראשון"
+        params: { day: sunday }
+      - text: "היום יום חול"
+        params: { day: weekdays }
+      - text: "זה סוף שבוע"
+        params: { day: weekend }
+      - text: "עכשיו סופ״ש"
+        params: { day: weekend }
+      - text: "זה אמצע השבוע"
+        params: { day: weekdays }
+      - text: "היום יום שלישי"
+        params: { day: tuesday }
+      - "זה בימי חול"
+      - text: "היום ערב שבת"
+        params: { day: friday }
+      - text: "זה יום חמישי"
+        params: { day: thursday }
+      - "היום ראשון עד חמישי"
+    negatives:
+      - "היום שבת"
+      - "כל יום שישי בשמונה"
+      - "בין שמונה לעשר"
+
+  - id: condition.time.between
+    kind: condition
+    category: automation/conditions
+    name: { he: "בין שעות" }
+    description: { he: "מתקיים בין שתי שעות ('בין שמונה לעשר', גם בטווח שעובר את חצות), או בחלק של היום: בבוקר, בצהריים, בערב, בלילה." }
+    tags: [time]
+    params:
+      from: { type: time, required: false, prefer: daytime }
+      to: { type: time, required: false, prefer: daytime }
+      period: { type: enum, list: day_period, required: false }
+    run: { builtin: condition.time.between }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לבדוק את השעה."
+    sentences:
+      he:
+        - "[(השעה|זה|עכשיו)] בין {from} (ל|עד) {to}"
+        - "[(זה|עכשיו|כבר)] [(ב|באמצע)] {period}"
+    examples:
+      - text: "השעה בין שמונה לעשר"
+        params: { from: "08:00", to: "10:00" }
+      - text: "בין עשר בלילה לשש בבוקר"
+        params: { from: "22:00", to: "06:00" }
+      - text: "זה בין 9 ל-17"
+        params: { from: "09:00", to: "17:00" }
+      - text: "עכשיו בין שתיים לארבע"
+        params: { from: "14:00", to: "16:00" }
+      - text: "זה בלילה"
+        params: { period: night }
+      - text: "עכשיו ערב"
+        params: { period: evening }
+      - text: "כבר לילה"
+        params: { period: night }
+      - text: "זה בבוקר"
+        params: { period: morning }
+      - text: "בצהריים"
+        params: { period: noon }
+      - "בין חצות לחמש בבוקר"
+      - "באמצע הלילה"
+    negatives:
+      - "כל ערב בתשע"
+      - "בשבע בבוקר"
+      - "היום שישי"
+      - "שעה לפני השקיעה"

@@ -1,7 +1,7 @@
 {
     "format": "ozer-bench/1",
     "engine": "rules",
-    "date": "2026-12-17",
+    "date": "2026-12-18",
     "data": "nlu-data/benchmark/he",
     "lines": {
         "core": 376,
@@ -14,11 +14,11 @@
         "slotF1": 92.6,
         "exact": 92.3,
         "rejection": 93.3,
-        "plans": 85.7,
+        "plans": 86.4,
         "noisyIntent": null,
         "futurePlans": 0.0,
-        "latencyP50Ms": 4.23,
-        "latencyP95Ms": 15.66
+        "latencyP50Ms": 5.76,
+        "latencyP95Ms": 20.66
     },
     "intents": {
         "alarm.dismiss": {
@@ -301,7 +301,7 @@
             "lines": 34,
             "intent": 100.0,
             "exact": 96.4,
-            "plans": 50.0
+            "plans": 66.7
         },
         "asr": {
             "lines": 17,
@@ -312,7 +312,7 @@
         },
         "automation": {
             "lines": 8,
-            "plans": 0.0
+            "plans": 25.0
         },
         "digits": {
             "lines": 62,
@@ -350,7 +350,7 @@
             "plans": 0.0
         },
         "future": {
-            "lines": 8,
+            "lines": 6,
             "plans": 0.0
         },
         "indirect": {
@@ -371,7 +371,7 @@
             "intent": 99.1,
             "exact": 95.5,
             "rejection": 75.0,
-            "plans": 73.3
+            "plans": 80.0
         },
         "near-miss": {
             "lines": 70,
@@ -397,7 +397,7 @@
             "lines": 14,
             "intent": 90.0,
             "exact": 80.0,
-            "plans": 75.0
+            "plans": 100.0
         },
         "sequence": {
             "lines": 42,
@@ -699,13 +699,6 @@
             "reason": "expected a compound request, but it was not split"
         },
         {
-            "id": "cmp-0019",
-            "text": "כל יום שישי בצהריים תוסיף חלות לרשימת הקניות",
-            "expected": "automation, when schedule.weekly: lists.add",
-            "got": "not split",
-            "reason": "expected a compound request, but it was not split"
-        },
-        {
             "id": "cmp-0020",
             "text": "כשאני נכנס לאוטו תפתח וייז ותנגן מוזיקה",
             "expected": "automation, when car.connected: apps.open → media.control",
@@ -716,13 +709,6 @@
             "id": "cmp-0021",
             "text": "כשאני יוצא מהעבודה תשלח לנועה בווטסאפ שיצאתי",
             "expected": "automation, when location.leave: whatsapp.send",
-            "got": "not split",
-            "reason": "expected a compound request, but it was not split"
-        },
-        {
-            "id": "cmp-0022",
-            "text": "בכל ערב שבת, שעה לפני הדלקת נרות, תזכיר לי לכבות את הדוד",
-            "expected": "automation, when zmanim.before: reminders.create",
             "got": "not split",
             "reason": "expected a compound request, but it was not split"
         },
