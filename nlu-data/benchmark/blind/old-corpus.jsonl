@@ -559,6 +559,9 @@
 {"id": "old-o585", "text": "איזה שיר זה", "tool": "media.now", "tags": []}
 {"id": "old-o586", "text": "מי שר את השיר הזה", "tool": "media.now", "tags": []}
 {"id": "old-o587", "text": "מה השיר שמתנגן עכשיו", "tool": "media.now", "tags": []}
+{"id": "old-o597", "text": "מה כתוב על המסך", "tool": "screen.read", "tags": []}
+{"id": "old-o598", "text": "תקריא את המסך", "tool": "screen.read", "tags": []}
+{"id": "old-o599", "text": "תקריא לי מה כתוב פה", "tool": "screen.read", "tags": []}
 {"id": "old-o600", "text": "צלם תמונה", "tool": "camera.photo", "tags": ["short"]}
 {"id": "old-o601", "text": "תצלם", "tool": "camera.photo", "tags": ["short"]}
 {"id": "old-o602", "text": "פתח את המצלמה", "tool": "apps.open", "tags": []}

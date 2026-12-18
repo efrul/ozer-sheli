@@ -41,7 +41,7 @@
 {"id": "log-0041", "text": "תתחבר לאוזניות", "tool": null, "tags": ["out-of-scope", "near-miss", "masc"]}
 {"id": "log-0042", "text": "מה הווליום עכשיו", "tool": null, "tags": ["out-of-scope", "near-miss"]}
 {"id": "log-0043", "text": "איש קשר חדש", "tool": null, "tags": ["out-of-scope", "near-miss", "short"]}
-{"id": "log-0044", "text": "תקריא את מה שכתוב על המסך", "tool": null, "tags": ["out-of-scope", "near-miss", "masc"]}
+{"id": "log-0044", "text": "תקריא את מה שכתוב על המסך", "tool": "screen.read", "tags": ["masc"]}
 {"id": "log-0045", "text": "כשאני אומר בית תנווט הביתה", "tool": null, "tags": ["out-of-scope", "near-miss", "first-person"]}
 {"id": "log-0046", "text": "פקודה חדשה", "tool": null, "tags": ["out-of-scope", "short"]}
 {"id": "log-0047", "text": "הפקודות שלי", "tool": null, "tags": ["out-of-scope", "short"]}

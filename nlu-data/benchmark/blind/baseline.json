@@ -4,7 +4,7 @@
     "date": "2026-12-18",
     "data": "nlu-data/benchmark/blind",
     "lines": {
-        "core": 2903,
+        "core": 2906,
         "outOfScope": 323,
         "compound": 31,
         "noisy": 0
@@ -17,8 +17,8 @@
         "plans": 95.0,
         "noisyIntent": null,
         "futurePlans": 9.1,
-        "latencyP50Ms": 3.54,
-        "latencyP95Ms": 10.63
+        "latencyP50Ms": 3.2,
+        "latencyP95Ms": 9.0
     },
     "intents": {
         "alarm.next": {
@@ -270,6 +270,11 @@
             "lines": 114,
             "accuracy": 100.0,
             "exact": 99.1
+        },
+        "screen.read": {
+            "lines": 3,
+            "accuracy": 100.0,
+            "exact": 100.0
         },
         "setting.switch": {
             "lines": 211,
