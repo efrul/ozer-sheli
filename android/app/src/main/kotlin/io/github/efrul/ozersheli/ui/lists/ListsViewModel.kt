@@ -59,6 +59,16 @@ class ListDetailViewModel(private val graph: AppGraph, private val listId: Long)
         viewModelScope.launch { graph.lists.removeItems(listOf(item)) }
     }
 
+    /** Puts a removed item back as it was ("ביטול" in the snackbar). */
+    fun restore(item: ListItem) {
+        viewModelScope.launch { graph.lists.restoreItems(listOf(item)) }
+    }
+
+    /** The open items in their new order, after a drag or a TalkBack move. */
+    fun reorder(ids: List<Long>) {
+        viewModelScope.launch { graph.lists.reorder(listId, ids) }
+    }
+
     fun clearDone() {
         viewModelScope.launch { graph.lists.clearDone(listId) }
     }

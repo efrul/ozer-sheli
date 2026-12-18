@@ -3,6 +3,7 @@
 package io.github.efrul.ozersheli.ui.lists
 
 import android.content.Intent
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -39,6 +41,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,6 +52,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -56,9 +61,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -67,6 +76,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.model.ListItem
 import io.github.efrul.ozersheli.designsystem.component.CommandBar
@@ -78,6 +88,7 @@ import io.github.efrul.ozersheli.ui.common.ActionIcon
 import io.github.efrul.ozersheli.ui.common.EmptyState
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import io.github.efrul.ozersheli.ui.home.ListSummaryCard
+import kotlinx.coroutines.launch
 
 /** Lists overview (docs/design/screens.md §6): cards with progress. */
 @Composable
@@ -161,9 +172,37 @@ fun ListDetailScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     level: () -> Float = { 0f },
+    onReorder: (List<Long>) -> Unit = {},
+    onRestore: (ListItem) -> Unit = {},
 ) {
     val list = state.list
     val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val resources = LocalResources.current
+    val undo = stringResource(R.string.action_undo)
+    // A swiped item is removed at once, with "ביטול" in a snackbar to put it back (the design review, D9).
+    val remove: (ListItem) -> Unit = { item ->
+        onRemove(item)
+        scope.launch {
+            val message = resources.getString(R.string.list_item_removed, item.text)
+            if (snackbar.showSnackbar(message, actionLabel = undo) == SnackbarResult.ActionPerformed) onRestore(item)
+        }
+    }
+    val listState = rememberLazyListState()
+    val drag = remember(listState) { ItemDrag(listState) }
+    val open = drag.arrange(state.open)
+    val latestOpen by rememberUpdatedState(state.open)
+    LaunchedEffect(state.open) { drag.settle(state.open) }
+    val move: (ListItem, Int) -> Unit = { item, by ->
+        val ids = open.map { it.id }.toMutableList()
+        val from = ids.indexOf(item.id)
+        val to = (from + by).coerceIn(0, ids.lastIndex)
+        if (from >= 0 && to != from) {
+            ids.add(to, ids.removeAt(from))
+            drag.hold(ids)
+            onReorder(ids)
+        }
+    }
     val error = add.error?.let { stringResource(it) }
     LaunchedEffect(error) {
         if (error != null) {
@@ -235,7 +274,10 @@ fun ListDetailScreen(
                 modifier = Modifier.padding(padding),
             )
         } else {
+            val moveUp = stringResource(R.string.list_item_move_up)
+            val moveDown = stringResource(R.string.list_item_move_down)
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding),
@@ -244,13 +286,57 @@ fun ListDetailScreen(
                 if (list != null && list.items.isNotEmpty()) {
                     item(key = "progress") { ListProgress(done = state.done.size, total = list.items.size) }
                 }
-                itemsIndexed(state.open, key = { _, item -> item.id }) { index, item ->
-                    ItemRow(item, index, state.open.size, onToggle, onRemove)
+                itemsIndexed(open, key = { _, item -> item.id }) { index, item ->
+                    val dragging = drag.draggingId == item.id
+                    val shape = segmentShape(index, open.size)
+                    val removeLabel = stringResource(R.string.list_item_remove, item.text)
+                    val actions = listOfNotNull(
+                        action(moveUp) { move(item, -1) }.takeIf { index > 0 },
+                        action(moveDown) { move(item, 1) }
+                            .takeIf { index < open.lastIndex },
+                        action(removeLabel) { remove(item) },
+                    )
+                    SwipeToRemove(
+                        shape = shape,
+                        onRemove = { remove(item) },
+                        enabled = drag.draggingId == null,
+                        modifier = if (dragging) {
+                            Modifier
+                                .zIndex(1f)
+                                .graphicsLayer { translationY = drag.offset }
+                        } else {
+                            Modifier.animateItem()
+                        },
+                    ) {
+                        ItemRow(
+                            item = item,
+                            shape = shape,
+                            onToggle = onToggle,
+                            actions = actions,
+                            dragging = dragging,
+                            handle = Modifier.pointerInput(item.id) {
+                                detectDragGestures(
+                                    onDragStart = { drag.start(item.id, latestOpen) },
+                                    onDrag = { change, amount ->
+                                        change.consume()
+                                        drag.drag(amount.y)
+                                    },
+                                    onDragEnd = { drag.end(latestOpen)?.let(onReorder) },
+                                    onDragCancel = { drag.end(latestOpen)?.let(onReorder) },
+                                )
+                            },
+                        )
+                    }
                 }
                 if (state.done.isNotEmpty()) {
                     item(key = "done-header") { DoneHeader(count = state.done.size, onClear = onClearDone) }
                     itemsIndexed(state.done, key = { _, item -> item.id }) { index, item ->
-                        ItemRow(item, index, state.done.size, onToggle, onRemove)
+                        val shape = segmentShape(index, state.done.size)
+                        val removeLabel = stringResource(R.string.list_item_remove, item.text)
+                        val actions = listOf(action(removeLabel) { remove(item) })
+                        SwipeToRemove(shape = shape, onRemove = { remove(item) }, modifier = Modifier.animateItem()) {
+                            ItemRow(item = item, shape = shape, onToggle = onToggle, actions = actions)
+                        }
                     }
                 }
             }
@@ -285,38 +371,10 @@ fun ListDetailScreen(
     }
 }
 
-@Composable
-private fun ItemRow(
-    item: ListItem,
-    index: Int,
-    count: Int,
-    onToggle: (ListItem) -> Unit,
-    onRemove: (ListItem) -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        onClick = { onToggle(item) },
-        shape = segmentShape(index, count),
-        color = colors.surfaceContainerLow,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = OzerTheme.spacing.screen, vertical = 1.dp)
-            .heightIn(min = OzerTheme.spacing.listItemMinHeight),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
-            Checkbox(checked = item.done, onCheckedChange = { onToggle(item) })
-            Text(
-                text = item.text,
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    textDecoration = if (item.done) TextDecoration.LineThrough else null,
-                    textDirection = TextDirection.Content,
-                ),
-                color = if (item.done) colors.onSurfaceVariant else colors.onSurface,
-                modifier = Modifier.weight(1f),
-            )
-            ActionIcon(OzerIcons.Close, stringResource(R.string.list_item_remove, item.text), { onRemove(item) })
-        }
-    }
+/** A TalkBack action that runs [run] and reports that it was handled. */
+private fun action(label: String, run: () -> Unit) = CustomAccessibilityAction(label) {
+    run()
+    true
 }
 
 /**

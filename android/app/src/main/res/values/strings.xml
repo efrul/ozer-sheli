@@ -172,6 +172,9 @@
     <string name="list_delete_title">למחוק את הרשימה?</string>
     <string name="list_delete_body">הרשימה וכל הפריטים שבה יימחקו מהמכשיר.</string>
     <string name="list_item_remove">הסרת „%1$s”</string>
+    <string name="list_item_removed">הסרתי את „%1$s”</string>
+    <string name="list_item_move_up">הזזה למעלה</string>
+    <string name="list_item_move_down">הזזה למטה</string>
     <string name="list_add_hint">הוספת פריט</string>
     <string name="list_add">הוספה</string>
     <string name="list_name_label">שם הרשימה</string>
