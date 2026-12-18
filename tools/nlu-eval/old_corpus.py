@@ -166,6 +166,7 @@ LABELS = {
     "camera": (camera, None),
     "selfie": ("camera.selfie", None),
     "record": ("recorder.start", None),
+    "screen_read": ("screen.read", None),
     "wiki": ("web.search", None),
     "oos": (None, None),
 }

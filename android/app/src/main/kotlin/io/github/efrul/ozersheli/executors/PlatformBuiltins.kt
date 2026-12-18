@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.executors
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.platform.AndroidSms
+import io.github.efrul.ozersheli.platform.AppActions
 import io.github.efrul.ozersheli.platform.CalendarReader
 import io.github.efrul.ozersheli.platform.CallLogReader
 import io.github.efrul.ozersheli.platform.ContactsDirectory
@@ -41,6 +42,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         MediaControl(context),
         AppsOpen(context, graph.appIndex),
         AppsFind(graph.appIndex),
+        AppsActions(graph.appIndex::resolve, AppActions(context)::of),
         PhoneDial(context, directCalls),
         ContactsFind(ContactsDirectory(context)),
         CalendarEvents(CalendarReader(context)),
@@ -61,6 +63,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         NotificationsRead(graph.notifications) { java.time.ZoneId.systemDefault() },
         NotificationsReply(graph.notifications),
         MediaSession(graph.notifications),
+        ScreenRead(graph.screen),
         DeviceToggle(
             root = graph.root,
             secure = graph.secureSettings,

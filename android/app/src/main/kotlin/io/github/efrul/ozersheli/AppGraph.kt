@@ -44,6 +44,7 @@ import io.github.efrul.ozersheli.platform.MoovidosApi
 import io.github.efrul.ozersheli.platform.NotificationSource
 import io.github.efrul.ozersheli.platform.RootLog
 import io.github.efrul.ozersheli.platform.RootShell
+import io.github.efrul.ozersheli.platform.ScreenContent
 import io.github.efrul.ozersheli.platform.SecureSettings
 import io.github.efrul.ozersheli.platform.SuShell
 import io.github.efrul.ozersheli.platform.TransitApi
@@ -141,6 +142,9 @@ open class AppGraph(
 
     /** Public transport from Moovidos, through the same contract, offline (`transit.*`). */
     val transit: TransitApi by lazy { MoovidosApi(apps) }
+
+    /** The text of the screen the assistant was opened over, while its window is open (`screen.read`). */
+    val screen: ScreenContent = ScreenContent()
 
     /** The notifications and players of the phone, once the user gives notification access. */
     val notifications: NotificationSource by lazy { AndroidNotifications(context) }

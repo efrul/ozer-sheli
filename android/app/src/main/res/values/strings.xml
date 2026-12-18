@@ -519,4 +519,8 @@
     <string name="updates_source_default">GitHub Releases של הפרויקט</string>
     <string name="updates_source_hint">כתובת https של update.json. ‏{channel} מוחלף ב-stable או ב-beta. בלי כתובת: GitHub Releases של הפרויקט.</string>
     <string name="updates_source_reset">ברירת מחדל</string>
+    <!-- Chips from the screen the assistant was opened over (assist.AssistantSession, 0.3, experimental) -->
+    <string name="screen_read_chip">להקריא את המסך</string>
+    <string name="screen_call_chip">להתקשר ל-%1$s</string>
+    <string name="screen_call_request" translatable="false">להתקשר למספר %1$s</string>
 </resources>

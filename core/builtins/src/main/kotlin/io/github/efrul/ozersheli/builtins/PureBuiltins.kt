@@ -465,6 +465,33 @@ object BuiltinCatalog {
             ToolKind.QUERY,
         ),
         spec("notes.open", "פתיחת פתק", null),
+        spec(
+            "apps.actions",
+            "פעולות של אפליקציה",
+            mapOf("app" to p(ParamType.APP, true)),
+            r(
+                "app" to ValueType.TEXT,
+                "package" to ValueType.TEXT,
+                "capabilities" to ValueType.LIST,
+                "shortcuts" to ValueType.LIST,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            description =
+            "What an installed app declares in its shortcuts.xml: its App Actions (built-in intents) and " +
+                "its static shortcuts. Experimental.",
+            since = "0.3",
+        ),
+        spec(
+            "screen.read",
+            "הקראת המסך",
+            emptyMap(),
+            r("text" to ValueType.TEXT, "numbers" to ValueType.LIST),
+            ToolKind.QUERY,
+            description = "The text of the screen the assistant was opened over, from onHandleAssist when \"use text " +
+                "from screen\" is on, and the phone numbers in it. Kept in memory for the open window only.",
+            since = "0.3",
+        ),
         spec("notes.delete", "מחיקת פתק", null, undoable = true),
         spec(
             "reminders.create",
