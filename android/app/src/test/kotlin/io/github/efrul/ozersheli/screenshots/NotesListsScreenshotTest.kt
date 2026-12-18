@@ -3,7 +3,9 @@ package io.github.efrul.ozersheli.screenshots
 import android.app.Application
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.designsystem.component.CommandBarState
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
+import io.github.efrul.ozersheli.ui.lists.ListAddUi
 import io.github.efrul.ozersheli.ui.lists.ListDetailScreen
 import io.github.efrul.ozersheli.ui.lists.ListDetailUiState
 import io.github.efrul.ozersheli.ui.lists.ListsScreen
@@ -60,7 +62,8 @@ class NotesListsScreenshotTest {
     fun shoppingList() = compose.capture("list_shopping") {
         ListDetailScreen(
             state = ListDetailUiState(list = SampleData.shopping, loading = false),
-            onAdd = {},
+            add = ListAddUi(),
+            onAddEvent = {},
             onToggle = {},
             onRemove = {},
             onClearDone = {},
@@ -68,6 +71,24 @@ class NotesListsScreenshotTest {
             onPin = {},
             onDelete = {},
             onBack = {},
+        )
+    }
+
+    /** Adding by voice (the design review, D27): the pill listens and shows what it hears. */
+    @Test
+    fun shoppingListListening() = compose.capture("list_shopping_listening") {
+        ListDetailScreen(
+            state = ListDetailUiState(list = SampleData.shopping, loading = false),
+            add = ListAddUi(bar = CommandBarState.LISTENING, text = "חלב, ביצים ולחם"),
+            onAddEvent = {},
+            onToggle = {},
+            onRemove = {},
+            onClearDone = {},
+            onRename = {},
+            onPin = {},
+            onDelete = {},
+            onBack = {},
+            level = { 0.5f },
         )
     }
 }

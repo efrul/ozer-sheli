@@ -8,12 +8,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -34,6 +37,8 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -54,12 +59,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.model.ListItem
+import io.github.efrul.ozersheli.designsystem.component.CommandBar
+import io.github.efrul.ozersheli.designsystem.component.WavyProgress
 import io.github.efrul.ozersheli.designsystem.component.segmentShape
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
@@ -139,7 +150,8 @@ fun ListsScreen(
 @Composable
 fun ListDetailScreen(
     state: ListDetailUiState,
-    onAdd: (String) -> Unit,
+    add: ListAddUi,
+    onAddEvent: (ListAddEvent) -> Unit,
     onToggle: (ListItem) -> Unit,
     onRemove: (ListItem) -> Unit,
     onClearDone: () -> Unit,
@@ -148,9 +160,17 @@ fun ListDetailScreen(
     onDelete: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    focusAdd: Boolean = false,
+    level: () -> Float = { 0f },
 ) {
     val list = state.list
+    val snackbar = remember { SnackbarHostState() }
+    val error = add.error?.let { stringResource(it) }
+    LaunchedEffect(error) {
+        if (error != null) {
+            snackbar.showSnackbar(error)
+            onAddEvent(ListAddEvent.ErrorShown)
+        }
+    }
     val context = LocalContext.current
     var menu by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
@@ -174,12 +194,6 @@ fun ListDetailScreen(
                         ).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text.trim())
                         context.startActivity(Intent.createChooser(send, null))
                     }, enabled = list != null)
-                    ActionIcon(
-                        OzerIcons.ClearDone,
-                        stringResource(R.string.list_clear_done),
-                        onClearDone,
-                        enabled = state.done.isNotEmpty(),
-                    )
                     Box {
                         ActionIcon(OzerIcons.More, stringResource(R.string.list_more), { menu = true })
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -210,7 +224,8 @@ fun ListDetailScreen(
                 },
             )
         },
-        bottomBar = { AddItemBar(onAdd = onAdd, focus = focusAdd) },
+        bottomBar = { ListAddBar(add = add, level = level, onEvent = onAddEvent) },
+        snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         if (!state.loading && list != null && list.items.isEmpty()) {
             EmptyState(
@@ -226,18 +241,14 @@ fun ListDetailScreen(
                     .padding(padding),
                 contentPadding = PaddingValues(vertical = 8.dp),
             ) {
+                if (list != null && list.items.isNotEmpty()) {
+                    item(key = "progress") { ListProgress(done = state.done.size, total = list.items.size) }
+                }
                 itemsIndexed(state.open, key = { _, item -> item.id }) { index, item ->
                     ItemRow(item, index, state.open.size, onToggle, onRemove)
                 }
                 if (state.done.isNotEmpty()) {
-                    item(key = "done-header") {
-                        Text(
-                            text = stringResource(R.string.list_done_header, state.done.size),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen, vertical = 12.dp),
-                        )
-                    }
+                    item(key = "done-header") { DoneHeader(count = state.done.size, onClear = onClearDone) }
                     itemsIndexed(state.done, key = { _, item -> item.id }) { index, item ->
                         ItemRow(item, index, state.done.size, onToggle, onRemove)
                     }
@@ -308,59 +319,86 @@ private fun ItemRow(
     }
 }
 
+/**
+ * How much of the list is checked (the design review, D8): the count, large, "מתוך 12 סומנו", and a still wave across
+ * the width. Read by TalkBack as one sentence.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun AddItemBar(onAdd: (String) -> Unit, focus: Boolean) {
-    var text by rememberSaveable { mutableStateOf("") }
-    val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(focus) {
-        if (focus) {
-            try {
-                focusRequester.requestFocus()
-            } catch (_: IllegalStateException) {
-                // Not attached yet (the list is still loading): the field just stays unfocused.
-            }
-        }
-    }
-    val submit = {
-        if (text.isNotBlank()) {
-            onAdd(text)
-            text = ""
-        }
-    }
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-        Row(
-            modifier = Modifier
-                .navigationBarsPadding()
-                .imePadding()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextField(
-                value = text,
-                onValueChange = { text = it },
-                placeholder = { Text(stringResource(R.string.list_add_hint)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { submit() }),
-                shape = OzerTheme.shapes.bar,
-                colors = TextFieldDefaults.colors(
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                ),
-                modifier = Modifier
-                    .weight(1f)
-                    .focusRequester(focusRequester),
+private fun ListProgress(done: Int, total: Int) {
+    val description = stringResource(R.string.list_progress_description, done, total)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = OzerTheme.spacing.screen, vertical = 8.dp)
+            .clearAndSetSemantics { contentDescription = description },
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "$done",
+                style = MaterialTheme.typography.displaySmallEmphasized,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.alignByBaseline(),
             )
-            FilledIconButton(
-                onClick = submit,
-                enabled = text.isNotBlank(),
-                shapes = IconButtonDefaults.shapes(),
-                modifier = Modifier.padding(start = 8.dp),
-            ) {
-                Icon(painterResource(OzerIcons.Add), contentDescription = stringResource(R.string.list_add))
-            }
+            Text(
+                text = stringResource(R.string.list_progress_of, total),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.alignByBaseline(),
+            )
+        }
+        WavyProgress(progress = { if (total == 0) 0f else done / total.toFloat() }, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+/** "סומנו (3)", with a labelled button that clears them next to it (the design review, D29). */
+@Composable
+private fun DoneHeader(count: Int, onClear: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = OzerTheme.spacing.screen, end = 8.dp, top = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.list_done_header, count),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .weight(1f)
+                .semantics { heading() },
+        )
+        TextButton(onClick = onClear) {
+            Icon(painterResource(OzerIcons.ClearDone), contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.list_clear_done))
         }
     }
+}
+
+/**
+ * The add pill (the design review, D27): the command bar of the assistant, as a field for items. "+" or a tap opens
+ * the keyboard, the microphone adds what is said, and the live transcript shows while listening.
+ */
+@Composable
+private fun ListAddBar(add: ListAddUi, level: () -> Float, onEvent: (ListAddEvent) -> Unit) {
+    CommandBar(
+        state = add.bar,
+        text = add.text,
+        onTextChange = { onEvent(ListAddEvent.TextChange(it)) },
+        onSubmit = { onEvent(ListAddEvent.Submit) },
+        onFieldClick = { onEvent(ListAddEvent.Field) },
+        onPlusClick = { onEvent(if (add.text.isBlank()) ListAddEvent.Field else ListAddEvent.Submit) },
+        onMicClick = { onEvent(ListAddEvent.Mic) },
+        placeholder = stringResource(R.string.list_add_hint),
+        plusLabel = stringResource(R.string.list_add),
+        level = level,
+        modifier = Modifier
+            .navigationBarsPadding()
+            .imePadding()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+    )
 }
 
 @Composable
