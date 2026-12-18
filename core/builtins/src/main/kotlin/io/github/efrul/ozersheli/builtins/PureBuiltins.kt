@@ -305,6 +305,23 @@ object BuiltinCatalog {
         ),
         spec("notes.open", "פתיחת פתק", null),
         spec(
+            "apps.actions",
+            "פעולות של אפליקציה",
+            mapOf("app" to p(ParamType.APP, true)),
+            r(
+                "app" to ValueType.TEXT,
+                "package" to ValueType.TEXT,
+                "capabilities" to ValueType.LIST,
+                "shortcuts" to ValueType.LIST,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            description =
+            "What an installed app declares in its shortcuts.xml: its App Actions (built-in intents) and " +
+                "its static shortcuts. Experimental.",
+            since = "0.3",
+        ),
+        spec(
             "screen.read",
             "הקראת המסך",
             emptyMap(),

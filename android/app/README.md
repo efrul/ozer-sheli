@@ -69,6 +69,7 @@
 | `media.control` | `command` (`play`, `pause`, `toggle`, `next`, `previous`, `stop`) | `command` | |
 | `apps.open` | `app` (אובייקט עם `package`, שם חבילה או שם מדובר) | `package`, `label` | |
 | `apps.find` | `query`, `limit` | `count`, `apps`, `best` | |
+| `apps.actions` | `app` | `app`, `package`, `capabilities`, `shortcuts`, `text` | ניסיוני: מ-`shortcuts.xml` של האפליקציה |
 | `phone.dial` | `number`, `direct` | `number` | `ACTION_DIAL` בלי הרשאה; `direct` עם `CALL_PHONE` מחייג מיד |
 | `contacts.find` | `query` (שם, כינוי, "אמא"), `limit` | `found`, `name`, `phone`, `count`, `matches` | `READ_CONTACTS` |
 

@@ -69,6 +69,7 @@ Times use the saved location or the city chosen in settings (Jerusalem when none
 | `settings.open` | `panel`: `wifi`, `bluetooth`, `nfc`, `internet`, `volume`, `display`, `battery`, `location`, `notifications`, `apps` | – | – | 0.1 |
 | `media.control` | `command`: `play`, `pause`, `next`, `previous` | – | – | 0.1 |
 | `apps.open` | `app`: name or nickname as spoken | `package` | – | 0.1 |
+| `apps.actions` | `app` (experimental: what the app declares in its `shortcuts.xml`) | `app`, `capabilities[]` (spoken), `shortcuts[]`, `text` | – | 0.3 |
 
 Android 10+ doesn't let apps switch Wi-Fi, NFC or Bluetooth directly; `settings.open` shows the panel instead.
 `ringer.set` (silent), `dnd.set` and `brightness.set` need a special access the user grants in a settings screen; on

@@ -9,8 +9,11 @@ import androidx.core.content.ContextCompat
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
+import io.github.efrul.ozersheli.platform.AppActions
+import io.github.efrul.ozersheli.platform.AppEntry
 import io.github.efrul.ozersheli.platform.AppIndex
 import io.github.efrul.ozersheli.platform.ContactsDirectory
+import io.github.efrul.ozersheli.platform.DeclaredActions
 import io.github.efrul.ozersheli.platform.MissingAccess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -47,6 +50,39 @@ class AppsFind(private val apps: AppIndex) : Builtin {
                 "apps" to matches.map { mapOf("package" to it.app.packageName, "label" to it.app.label) },
                 "best" to matches.firstOrNull()?.app?.label,
                 "found" to matches.isNotEmpty(),
+            ),
+        )
+    }
+}
+
+/**
+ * `apps.actions` (0.3, experimental): `app` → `app` (its label), `capabilities` (its App Actions, as said: "לשלוח
+ * הודעה"), `shortcuts` (its static shortcuts) and `text`, from the app's `shortcuts.xml` ([actions]). Fails when no
+ * installed app has that name ([resolve], the app index).
+ */
+class AppsActions(
+    private val resolve: suspend (String) -> AppEntry?,
+    private val actions: (AppEntry) -> DeclaredActions?,
+) : Builtin {
+    override val id = "apps.actions"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val query = Args.string(args, "app") ?: return BuiltinResult.fail("missing app")
+        val entry = resolve(query) ?: return BuiltinResult.fail("app not found")
+        val found = withContext(Dispatchers.IO) { actions(entry) } ?: DeclaredActions(emptyList(), emptyList())
+        val capabilities = found.capabilities.map(AppActions::spoken).distinct()
+        val parts = buildList {
+            if (capabilities.isNotEmpty()) add("פעולות של ${entry.label}: ${hebrewJoin(capabilities)}.")
+            if (found.shortcuts.isNotEmpty()) add("קיצורי דרך של ${entry.label}: ${hebrewJoin(found.shortcuts)}.")
+        }
+        val text = parts.joinToString(" ").ifEmpty { "${entry.label} לא מצהירה על פעולות או על קיצורי דרך." }
+        return BuiltinResult(
+            data = mapOf(
+                "app" to entry.label,
+                "package" to entry.packageName,
+                "capabilities" to capabilities,
+                "shortcuts" to found.shortcuts,
+                "text" to text,
             ),
         )
     }
