@@ -14,7 +14,7 @@ import androidx.core.content.ContextCompat
 
 /**
  * What this device and these grants allow (docs/platform/assistant.md §4). Tools check here before running, and
- * screens use it to show what is missing ("הגדרה כעוזר דיפולטי", microphone, notifications).
+ * screens use it to show what is missing ("הגדרה כעוזר ברירת מחדל", microphone, notifications).
  */
 class CapabilityChecker(private val context: Context) : io.github.efrul.ozersheli.engine.CapabilityChecker {
     private val pm: PackageManager get() = context.packageManager

@@ -27,6 +27,7 @@
 - [ ] חבילות או הבנה: `ozer validate --strict skills/` ו-`ozer test skills/` עוברים, ותוצאות `ozer bench` למטה, בלי ירידה של יותר מנקודה באף כוונה (packs / NLU)
 - [ ] שינוי בממשק: צילומי Roborazzi הוקלטו מחדש, ולפני/אחרי מצורפים למטה (UI screenshots)
 - [ ] התיעוד עודכן לפי הטבלה ב-`docs/dev/documentation.md` (docs)
+- [ ] ההתקדמות נרשמה: הסעיף סומן בבלוק "מצב" של הגרסה ב-`docs/roadmap.md`, והחלטות מסקירת העיצוב נוספו ל"מה כבר נכנס" (progress)
 - [ ] `CHANGELOG.md`, תחת `[Unreleased]` ובעברית, או התווית `skip-changelog` לשינוי שמשתמשים לא מרגישים (changelog)
 - [ ] `docs/PROJECT_MAP.md` עודכן, אם נוספו, הוזזו או נמחקו תיקייה או מודול (project map)
 - [ ] ADR להחלטה ארכיטקטונית. שינוי בפורמט: מפרט, סכמה והערת הגירה (ADR / formats)

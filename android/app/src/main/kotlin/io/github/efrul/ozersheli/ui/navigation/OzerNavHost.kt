@@ -40,13 +40,18 @@ import io.github.efrul.ozersheli.assist.autoCloseMillis
 import io.github.efrul.ozersheli.assist.createSuggestions
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.DarkMode
+import io.github.efrul.ozersheli.data.prefs.HomeLayout
 import io.github.efrul.ozersheli.data.suggest.SuggestionRun
 import io.github.efrul.ozersheli.data.suggest.SuggestionScreen
 import io.github.efrul.ozersheli.designsystem.component.CommandBarState
+import io.github.efrul.ozersheli.designsystem.theme.ColorSource
+import io.github.efrul.ozersheli.designsystem.theme.ContrastLevel
+import io.github.efrul.ozersheli.designsystem.theme.MotionStyle
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.platform.SystemSettings
 import io.github.efrul.ozersheli.stt.SpeechError
 import io.github.efrul.ozersheli.stt.SpeechInput
+import io.github.efrul.ozersheli.ui.customize.CustomizeActions
 import io.github.efrul.ozersheli.ui.customize.CustomizeScreen
 import io.github.efrul.ozersheli.ui.customize.CustomizeUiState
 import io.github.efrul.ozersheli.ui.customize.CustomizeViewModel
@@ -63,6 +68,7 @@ import io.github.efrul.ozersheli.ui.notes.NoteEditorScreen
 import io.github.efrul.ozersheli.ui.notes.NoteEditorViewModel
 import io.github.efrul.ozersheli.ui.notes.NotesScreen
 import io.github.efrul.ozersheli.ui.notes.NotesViewModel
+import io.github.efrul.ozersheli.ui.notes.VoiceSearch
 import io.github.efrul.ozersheli.ui.onboarding.OnboardingActions
 import io.github.efrul.ozersheli.ui.onboarding.OnboardingGrants
 import io.github.efrul.ozersheli.ui.onboarding.OnboardingScreen
@@ -75,7 +81,7 @@ import io.github.efrul.ozersheli.ui.settings.PackImportDialog
 import io.github.efrul.ozersheli.ui.settings.SettingsActions
 import io.github.efrul.ozersheli.ui.settings.SettingsScreen
 import io.github.efrul.ozersheli.ui.settings.SettingsViewModel
-import io.github.efrul.ozersheli.ui.shapeFamilyOr
+import io.github.efrul.ozersheli.ui.toPreset
 import io.github.efrul.ozersheli.ui.updates.UpdatesActions
 import io.github.efrul.ozersheli.ui.updates.UpdatesScreen
 import io.github.efrul.ozersheli.ui.updates.UpdatesViewModel
@@ -110,12 +116,28 @@ fun OzerNavHost(
         composable<NotesRoute> {
             val vm = viewModel { NotesViewModel(graph) }
             val state by vm.state.collectAsStateWithLifecycle()
+            val context = LocalContext.current
+            val voice = remember { VoiceSearch(SpeechInput(context, graph.speechEngines), onText = vm::setQuery) }
+            DisposableEffect(voice) { onDispose { voice.release() } }
+            val mic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                if (granted) voice.listen() else voice.denied()
+            }
             NotesScreen(
                 state = state,
                 onQueryChange = vm::setQuery,
                 onOpen = { nav.navigate(NoteRoute(it.id)) },
                 onNew = { nav.navigate(NoteRoute()) },
                 onBack = { nav.navigateUp() },
+                onFilter = vm::setFilter,
+                onToggleLayout = { vm.setAsList(!state.asList) },
+                listening = voice.listening,
+                onMic = {
+                    val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                        PackageManager.PERMISSION_GRANTED
+                    if (voice.listening || granted) voice.toggle() else mic.launch(Manifest.permission.RECORD_AUDIO)
+                },
+                voiceError = voice.error,
+                onVoiceErrorShown = voice::errorShown,
             )
         }
         composable<NoteRoute> { entry ->
@@ -390,23 +412,46 @@ private fun RemindersDestination(graph: AppGraph, create: Boolean, nav: NavContr
 private fun CustomizeDestination(graph: AppGraph, nav: NavController) {
     val vm = viewModel { CustomizeViewModel(graph.settings) }
     val appearance by graph.settings.appearance.collectAsStateWithLifecycle(AppearanceSettings())
-    val preset = StylePresets.byName(appearance.presetId)
+    val homeLayout by graph.settings.homeLayout.collectAsStateWithLifecycle(HomeLayout())
+    val look = appearance.toPreset()
     val dark = when (appearance.darkMode) {
         DarkMode.SYSTEM -> isSystemInDarkTheme()
         DarkMode.LIGHT -> false
         DarkMode.DARK -> true
     }
+    val wallpaperColors = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     CustomizeScreen(
         state = CustomizeUiState(
-            preset = preset.id,
-            shapes = appearance.shapeFamilyOr(preset),
+            preset = look.id,
+            shapes = look.shapes,
             darkMode = appearance.darkMode,
             dark = dark,
+            colorSource = if (wallpaperColors) look.source else ColorSource.SEED,
+            seed = look.seed,
+            presetSeed = StylePresets.byId(look.id).seed,
+            wallpaperColors = wallpaperColors,
+            contrast = ContrastLevel.entries.firstOrNull { it.name == appearance.contrast },
+            font = look.font,
+            density = look.spacing,
+            reducedMotion = look.motion == MotionStyle.REDUCED,
+            homeLayout = homeLayout,
+            addressForm = appearance.addressForm,
         ),
-        onPreset = vm::setPreset,
-        onShapes = vm::setShapes,
-        onDarkMode = vm::setDarkMode,
-        onBack = { nav.navigateUp() },
+        actions = CustomizeActions(
+            onPreset = vm::setPreset,
+            onColorSource = vm::setColorSource,
+            onSeed = vm::setSeed,
+            onContrast = vm::setContrast,
+            onFont = vm::setFont,
+            onShapes = vm::setShapes,
+            onDensity = vm::setDensity,
+            onReducedMotion = vm::setReducedMotion,
+            onHomeOrder = vm::setHomeOrder,
+            onHomeSectionShown = vm::setHomeSectionShown,
+            onAddressForm = vm::setAddressForm,
+            onDarkMode = vm::setDarkMode,
+            onBack = { nav.navigateUp() },
+        ),
     )
 }
 

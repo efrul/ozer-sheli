@@ -84,6 +84,7 @@ import io.github.efrul.ozersheli.designsystem.component.WavyProgress
 import io.github.efrul.ozersheli.designsystem.component.segmentShape
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
+import io.github.efrul.ozersheli.ui.addressedString
 import io.github.efrul.ozersheli.ui.common.ActionIcon
 import io.github.efrul.ozersheli.ui.common.EmptyState
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
@@ -210,7 +211,7 @@ fun ListDetailScreen(
             onReorder(ids)
         }
     }
-    val error = add.error?.let { stringResource(it) }
+    val error = add.error?.let { addressedString(it) }
     LaunchedEffect(error) {
         if (error != null) {
             snackbar.showSnackbar(error)

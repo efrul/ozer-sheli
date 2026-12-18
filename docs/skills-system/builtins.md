@@ -94,8 +94,8 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 |---|---|---|---|
 | `contacts.find` | `ContactsContract`, עם התאמה עמומה וכינויים ("אמא"). `query`, `limit` (1–20, ברירת מחדל 5), ומ-0.3 `require`: כשאין התאמה, הכלי נכשל ואומר את ה-`he.fail` שלו | `READ_CONTACTS` | 0.1 |
 | `phone.dial` | `ACTION_DIAL` (בלי הרשאה) או `ACTION_CALL` | `CALL_PHONE` לחיוג ישיר | 0.1 |
-| `sms.send` | `SmsManager` | `SEND_SMS` (מוענקת אוטומטית לעוזר הדיפולטי) | 0.3 |
-| `calllog.last` | `CallLog` | `READ_CALL_LOG` (מוענקת אוטומטית לעוזר הדיפולטי) | 0.3 |
+| `sms.send` | `SmsManager` | `SEND_SMS` (מוענקת אוטומטית לעוזר ברירת המחדל) | 0.3 |
+| `calllog.last` | `CallLog` | `READ_CALL_LOG` (מוענקת אוטומטית לעוזר ברירת המחדל) | 0.3 |
 | `calendar.events` | `CalendarContract` | `READ_CALENDAR` | 0.3 |
 
 ## טריגרים ותנאים

@@ -1,6 +1,6 @@
 # בדיקות
 
-> עודכן: 2026-12-17
+> עודכן: 2026-12-18
 
 ## 1. השכבות
 
@@ -85,3 +85,8 @@ ozer bench --report build/bench.md       # דוח Markdown (ה-CI מצרף או�
 | `release.yml` | תגית `v*` | בנייה חתומה, `update.json`, `catalog.json`, חבילות, Release |
 
 תוצאות JUnit מוצגות בסיכום העבודה (Job Summary), ודוחות Roborazzi ומבחן ההבנה עולים כ-artifacts.
+
+**הורדות מ-Maven Central:** כשהרבה ריצות מורידות בבת אחת, Maven Central עונה 429 (Too Many Requests). Gradle מנסה שוב
+אחרי 429, אבל כברירת מחדל שלוש פעמים בתוך כשלוש שניות, ואז העבודה נכשלת. ב-CI הפעולה `.github/actions/setup-build`
+מגדירה שישה ניסיונות, עם המתנה של 5, 10, 20, 40 ו-80 שניות (`org.gradle.internal.repository.max.tentatives`
+ו-`initial.backoff`). בנייה מקומית נשארת עם ברירות המחדל של Gradle.

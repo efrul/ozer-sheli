@@ -49,6 +49,8 @@ class AssistantController(
     private val speech: SpeechPort?,
     private val clock: Clock,
     private val otherLabel: String,
+    /** What a request that threw shows and says ("משהו השתבש. נסו שוב."), in the user's form of address. */
+    private val failedSay: suspend () -> String,
     private val biasing: suspend () -> List<String> = { emptyList() },
     private val onHandled: suspend (Request, Response) -> Unit = { _, _ -> },
     private val speaker: SpeakerPort? = null,
@@ -254,7 +256,7 @@ class AssistantController(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Response.Failed(FAILED_SAY, e.message)
+                Response.Failed(failedSay(), e.message)
             }
             mutableState.value = AssistantUiState(
                 phase = AssistantPhase.RESULT,
@@ -289,7 +291,6 @@ class AssistantController(
     }
 
     companion object {
-        const val FAILED_SAY = "משהו השתבש. נסו שוב."
         const val HELP_REQUEST = "עזרה"
     }
 }

@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.ui.notes
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -65,4 +66,21 @@ fun NoteCard(note: Note, onClick: () -> Unit, modifier: Modifier = Modifier, max
             }
         }
     }
+}
+
+/** The Hebrew name of a note color ([NotesUiState.NOTE_COLORS]), for TalkBack and the filter chips. */
+@StringRes
+fun noteColorName(id: String?): Int = when (id) {
+    "primary" -> R.string.note_color_primary
+    "secondary" -> R.string.note_color_secondary
+    "tertiary" -> R.string.note_color_tertiary
+    "red" -> R.string.note_color_red
+    "orange" -> R.string.note_color_orange
+    "yellow" -> R.string.note_color_yellow
+    "green" -> R.string.note_color_green
+    "teal" -> R.string.note_color_teal
+    "blue" -> R.string.note_color_blue
+    "purple" -> R.string.note_color_purple
+    "pink" -> R.string.note_color_pink
+    else -> R.string.note_color_neutral
 }

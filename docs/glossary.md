@@ -69,8 +69,8 @@
 
 | מונח | הסבר |
 |---|---|
-| VIS | `VoiceInteractionService`: השירות שהופך אפליקציה לעוזר הדיפולטי |
-| `ROLE_ASSISTANT` | תפקיד העוזר הדיפולטי במערכת |
+| VIS | `VoiceInteractionService`: השירות שהופך אפליקציה לעוזר ברירת המחדל |
+| `ROLE_ASSISTANT` | תפקיד עוזר ברירת המחדל במערכת |
 | FGS | שירות חזית (Foreground Service), עם התראה |
 | WIU | While-in-use: הרשאות שתקפות רק כשהאפליקציה "בשימוש" |
 | ECM | Enhanced Confirmation Mode: "הגדרות מוגבלות" באנדרואיד 15+ |

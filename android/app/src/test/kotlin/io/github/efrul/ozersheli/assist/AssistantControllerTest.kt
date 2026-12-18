@@ -100,6 +100,7 @@ class AssistantControllerTest {
         speech = speech,
         clock = clock,
         otherLabel = "אחר…",
+        failedSay = { FAILED },
         biasing = { listOf("קניות") },
         onHandled = { request, response -> handled += request to response },
         speaker = speaker,
@@ -302,7 +303,7 @@ class AssistantControllerTest {
         assertEquals(ResultTone.PROBLEM, c.state.value.result?.tone)
         // "משהו השתבש. נסו שוב." is two parts: a title and a line.
         val failure = c.state.value.result!!
-        assertEquals(AssistantController.FAILED_SAY, (listOf(failure.title) + failure.lines).joinToString(" "))
+        assertEquals(FAILED, (listOf(failure.title) + failure.lines).joinToString(" "))
 
         c.startListening() // no speech port in this controller
         assertEquals(SpeechError.NO_ENGINE.toResultUi(), c.state.value.result)
@@ -313,3 +314,5 @@ class AssistantControllerTest {
         assertNull(c.state.value.result)
     }
 }
+
+private const val FAILED = "משהו השתבש. נסו שוב."

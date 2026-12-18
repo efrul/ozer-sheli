@@ -44,7 +44,7 @@
 
 | מסמך | על מה |
 |---|---|
-| [עוזר דיפולטי](platform/assistant.md) | VIS, חלון העוזר, הרשאות, היכרות |
+| [עוזר ברירת מחדל](platform/assistant.md) | VIS, חלון העוזר, הרשאות, היכרות |
 | [דיבור](platform/speech.md) | מנועי זיהוי, Klomos, n-best, TTS |
 | [אוטומציות](platform/automation.md) | טריגרים, תנאים, מי מריץ, מגבלות |
 | [עדכונים וייבוא](platform/updates.md) | אפליקציה, חבילות, מודלים, ערוצים |

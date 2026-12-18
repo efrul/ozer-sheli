@@ -64,6 +64,7 @@ import io.github.efrul.ozersheli.assist.AssistantPanel
 import io.github.efrul.ozersheli.assist.AssistantUiState
 import io.github.efrul.ozersheli.data.model.ListSummary
 import io.github.efrul.ozersheli.data.model.Note
+import io.github.efrul.ozersheli.data.prefs.HomeSection
 import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
 import io.github.efrul.ozersheli.designsystem.component.IconContainer
@@ -74,6 +75,7 @@ import io.github.efrul.ozersheli.designsystem.component.WhySuggestedTooltip
 import io.github.efrul.ozersheli.designsystem.component.segmentShape
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
+import io.github.efrul.ozersheli.ui.addressedString
 import io.github.efrul.ozersheli.ui.common.ActionIcon
 import io.github.efrul.ozersheli.ui.common.NoticeCard
 import io.github.efrul.ozersheli.ui.notes.NoteCard
@@ -175,45 +177,38 @@ private fun HomeContent(
                     )
                 }
             }
-            if (state.suggested.isNotEmpty()) {
-                item("suggested") {
-                    var why by remember { mutableStateOf(false) }
-                    SectionCard(
-                        title = stringResource(R.string.home_suggested),
-                        onInfo = { why = true },
-                        infoLabel = stringResource(R.string.home_suggested_why),
-                    ) {
-                        SuggestedRow(state.suggested, actions)
+            // The sections in the order set in "מראה", without the hidden ones (docs/design/screens.md §10).
+            state.sections.forEach { section ->
+                when (section) {
+                    HomeSection.SUGGESTED -> if (state.suggested.isNotEmpty()) {
+                        item("suggested") { SuggestedSection(state, actions) }
                     }
-                    if (why) {
-                        AlertDialog(
-                            onDismissRequest = { why = false },
-                            title = { Text(stringResource(R.string.home_suggested_why)) },
-                            text = { Text(stringResource(R.string.home_suggested_why_body)) },
-                            confirmButton = {
-                                TextButton(onClick = { why = false }) { Text(stringResource(R.string.action_close)) }
-                            },
-                        )
+
+                    HomeSection.UPCOMING -> item("upcoming") {
+                        SectionCard(
+                            title = stringResource(R.string.home_upcoming),
+                            onAction = actions.onOpenReminders,
+                        ) {
+                            UpcomingList(state.upcoming, actions)
+                        }
+                    }
+
+                    HomeSection.LISTS -> item("lists") {
+                        SectionCard(title = stringResource(R.string.home_lists), onAction = actions.onOpenLists) {
+                            ListsRow(state.lists, state.listItems, actions)
+                        }
+                    }
+
+                    HomeSection.NOTES -> item("notes") {
+                        SectionCard(title = stringResource(R.string.home_notes), onAction = actions.onOpenNotes) {
+                            NotesGrid(state.notes, actions)
+                        }
+                    }
+
+                    HomeSection.STATS -> item("stats") {
+                        SectionCard(title = stringResource(R.string.home_stats)) { StatsRow(state) }
                     }
                 }
-            }
-            item("upcoming") {
-                SectionCard(title = stringResource(R.string.home_upcoming), onAction = actions.onOpenReminders) {
-                    UpcomingList(state.upcoming, actions)
-                }
-            }
-            item("lists") {
-                SectionCard(title = stringResource(R.string.home_lists), onAction = actions.onOpenLists) {
-                    ListsRow(state.lists, state.listItems, actions)
-                }
-            }
-            item("notes") {
-                SectionCard(title = stringResource(R.string.home_notes), onAction = actions.onOpenNotes) {
-                    NotesGrid(state.notes, actions)
-                }
-            }
-            item("stats") {
-                SectionCard(title = stringResource(R.string.home_stats)) { StatsRow(state) }
             }
         }
         val surface = MaterialTheme.colorScheme.surface
@@ -245,6 +240,29 @@ private fun HomeContent(
                     .fillMaxWidth(),
             )
         }
+    }
+}
+
+/** "פעולות מומלצות", with (i) explaining why they are suggested. */
+@Composable
+private fun SuggestedSection(state: HomeUiState, actions: HomeActions) {
+    var why by remember { mutableStateOf(false) }
+    SectionCard(
+        title = stringResource(R.string.home_suggested),
+        onInfo = { why = true },
+        infoLabel = stringResource(R.string.home_suggested_why),
+    ) {
+        SuggestedRow(state.suggested, actions)
+    }
+    if (why) {
+        AlertDialog(
+            onDismissRequest = { why = false },
+            title = { Text(stringResource(R.string.home_suggested_why)) },
+            text = { Text(addressedString(R.string.home_suggested_why_body)) },
+            confirmButton = {
+                TextButton(onClick = { why = false }) { Text(stringResource(R.string.action_close)) }
+            },
+        )
     }
 }
 

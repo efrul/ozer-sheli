@@ -51,7 +51,7 @@ flowchart LR
 | מסך נפתח / הטלפון נפתח | `USER_PRESENT` דינמי | מנוע רץ | 0.5 |
 | שינוי ביומן | WorkManager `addContentUriTrigger` | `READ_CALENDAR` | 0.5 |
 | תג NFC | `NDEF_DISCOVERED` | NFC | 0.5 |
-| הודעה התקבלה (SMS) | `SMS_RECEIVED` | מוענקת לעוזר הדיפולטי | 0.6 |
+| הודעה התקבלה (SMS) | `SMS_RECEIVED` | מוענקת לעוזר ברירת המחדל | 0.6 |
 | התראה של אפליקציה | `NotificationListenerService` | הגדרה מוגבלת | 0.6 |
 | אפליקציה נפתחה | `UsageStatsManager` (דגימה) | גישה לנתוני שימוש | 0.6 |
 | ידני | קיצור דרך, ווידג'ט, אריח, "תפעיל את…" | – | 0.4 |

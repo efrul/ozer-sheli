@@ -1,7 +1,10 @@
 package io.github.efrul.ozersheli.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import io.github.efrul.ozersheli.data.prefs.AddressForm
 import io.github.efrul.ozersheli.data.prefs.DarkMode
+import io.github.efrul.ozersheli.data.prefs.HomeLayout
+import io.github.efrul.ozersheli.data.prefs.HomeSection
 import io.github.efrul.ozersheli.data.prefs.SettingsRepository
 import io.github.efrul.ozersheli.data.prefs.UpdateChannel
 import io.github.efrul.ozersheli.data.prefs.UpdateMode
@@ -73,6 +76,97 @@ class SettingsRepositoryTest {
         assertEquals("tel_aviv", repo.zmanimCity.first())
         repo.setZmanimCity(null)
         assertNull(repo.zmanimCity.first())
+    }
+
+    @Test
+    fun changesOnTopOfAPresetLastUntilAnotherPresetIsChosen() = runTest(UnconfinedTestDispatcher()) {
+        val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
+            tmp.newFile("look.preferences_pb")
+        }
+        val repo = SettingsRepository(store)
+        val red = 0xFFD9443A.toInt()
+        assertNull("the preset's colors until something is chosen", repo.appearance.first().colorSource)
+
+        repo.setColor("SEED", red)
+        repo.setContrast("HIGH")
+        repo.appearance.first().let {
+            assertEquals("SEED", it.colorSource)
+            assertEquals(red, it.seedColor)
+            assertEquals("HIGH", it.contrast)
+        }
+
+        repo.setColor("WALLPAPER")
+        assertEquals("back to the wallpaper", "WALLPAPER", repo.appearance.first().colorSource)
+        repo.setColor("SEED")
+        assertEquals("the color chosen before comes back", red, repo.appearance.first().seedColor)
+
+        repo.setFont("RUBIK")
+        repo.setDensity("COMPACT")
+        repo.setReducedMotion(true)
+        repo.appearance.first().let {
+            assertEquals("RUBIK", it.font)
+            assertEquals("COMPACT", it.density)
+            assertEquals(true, it.reducedMotion)
+        }
+
+        repo.setAddressForm(AddressForm.FEMININE)
+        repo.setDarkMode(DarkMode.DARK)
+        repo.setPreset("CLASSIC")
+        repo.appearance.first().let {
+            assertEquals("CLASSIC", it.presetId)
+            assertNull("a preset brings its own colors", it.colorSource)
+            assertNull(it.seedColor)
+            assertNull("and its own contrast", it.contrast)
+            assertNull("font, density and motion", it.font)
+            assertNull(it.density)
+            assertNull(it.reducedMotion)
+            assertEquals("light or dark stays", DarkMode.DARK, it.darkMode)
+            assertEquals("and so does the form of address", AddressForm.FEMININE, it.addressForm)
+        }
+    }
+
+    @Test
+    fun dashboardOrderAndHiddenSections() = runTest(UnconfinedTestDispatcher()) {
+        val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
+            tmp.newFile("home.preferences_pb")
+        }
+        val repo = SettingsRepository(store)
+        assertEquals("every section, in the default order", HomeSection.entries, repo.homeLayout.first().visible)
+
+        val order =
+            listOf(HomeSection.NOTES, HomeSection.UPCOMING, HomeSection.SUGGESTED, HomeSection.LISTS, HomeSection.STATS)
+        repo.setHomeOrder(order)
+        repo.setHomeSectionShown(HomeSection.STATS, false)
+        repo.setHomeSectionShown(HomeSection.SUGGESTED, false)
+        repo.homeLayout.first().let {
+            assertEquals(order, it.order)
+            assertEquals(listOf(HomeSection.NOTES, HomeSection.UPCOMING, HomeSection.LISTS), it.visible)
+        }
+        repo.setHomeSectionShown(HomeSection.SUGGESTED, true)
+        assertEquals(setOf(HomeSection.STATS), repo.homeLayout.first().hidden)
+
+        repo.setPreset("CALM")
+        assertEquals("a preset does not touch the dashboard", order, repo.homeLayout.first().order)
+    }
+
+    @Test
+    fun aStoredLayoutSurvivesUnknownAndNewSections() {
+        val layout = HomeLayout.parse(order = "NOTES,GONE,NOTES,LISTS", hidden = "STATS,GONE")
+        assertEquals(
+            "unknown names are dropped, and sections it did not know go at the end",
+            listOf(
+                HomeSection.NOTES,
+                HomeSection.LISTS,
+                HomeSection.SUGGESTED,
+                HomeSection.UPCOMING,
+                HomeSection.STATS,
+            ),
+            layout.order,
+        )
+        assertEquals(setOf(HomeSection.STATS), layout.hidden)
+        assertEquals(HomeLayout(), HomeLayout.parse(null, null))
     }
 
     @Test
