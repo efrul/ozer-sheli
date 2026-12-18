@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.reminders
-version: 0.2.0
+version: 0.2.1
 engine: ">=0.3.0"
 name: { he: "תזכורות", en: "Reminders" }
 description: { he: "תזכורות בזמן מסוים או קבועות (בימים בשבוע או ביום בחודש), ורשימת התזכורות הקרובות." }
@@ -297,7 +297,7 @@ tools:
       text: { type: text, required: false }
     run:
       builtin: reminders.complete
-      args: { text: "{text}" }
+      args: { text: "{text|default:}" }
     confirm: never
     say:
       he: "ביטלתי את התזכורת: {result.text}"
