@@ -95,6 +95,17 @@ class TemplateCompilerTest {
         assertTrue("את" in compile("את {text}").anchors)
     }
 
+    @Test
+    fun `a function word anchors a template whose other words are all optional`() {
+        // Without "את" the template was a candidate only for requests that said the optional "פנס".
+        val t = compile("{state} את {time} [<torch_word>]")
+        assertTrue("את" in t.anchors, "${t.anchors}")
+        assertTrue("פנס" in t.anchors, "${t.anchors}")
+        // A required word that is not a function word is enough.
+        assertFalse("את" in compile("{state} את <torch_word> [{time}]").anchors)
+        assertFalse("את" in compile("{state} (את|עם) <torch_word>").anchors)
+    }
+
     @ParameterizedTest(name = "{0}: {1}")
     @CsvSource(
         delimiterString = " => ",
