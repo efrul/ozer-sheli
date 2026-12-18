@@ -100,7 +100,8 @@ object Help {
             metric or intent fails (exit code 1).
 
               --data DIR       benchmark files, *.jsonl (default: nlu-data/benchmark/he)
-              --baseline FILE  results to compare with (default: nlu-data/benchmark/baseline.json, if present)
+              --baseline FILE  results to compare with (default: nlu-data/benchmark/baseline.json, or the
+                               baseline.json in the --data folder; only if present)
               --report FILE    write a Markdown report
               --out FILE       write the results as JSON (to update the baseline, or for nlu-data/benchmark/results/)
               --pack ID        only the lines of one pack's tools (and every out-of-scope line)

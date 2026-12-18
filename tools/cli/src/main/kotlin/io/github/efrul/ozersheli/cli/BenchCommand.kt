@@ -19,9 +19,17 @@ class BenchCommand(private val env: CommandEnv) {
     private val workspace = env.workspace
 
     fun run(): Int {
-        val dataDir = env.args.value("data")?.let(workspace::path) ?: workspace.defaultPath(Workspace.BENCHMARK)
+        val defaultData = workspace.defaultPath(Workspace.BENCHMARK)
+        val dataDir = env.args.value("data")?.let(workspace::path) ?: defaultData
+        // Another data folder is another test: it is compared with its own baseline.json, if it has one.
+        val ownBaseline =
+            if (dataDir.toAbsolutePath().normalize() == defaultData.toAbsolutePath().normalize()) {
+                workspace.defaultPath(Workspace.BASELINE)
+            } else {
+                dataDir.resolve(BASELINE_NAME)
+            }
         val baselineFile = env.args.value("baseline")?.let(workspace::path)
-            ?: workspace.defaultPath(Workspace.BASELINE).takeIf { it.isRegularFile() }
+            ?: ownBaseline.takeIf { it.isRegularFile() }
         val baseline = baselineFile?.let(::readBaseline)
         var cases = BenchData.load(dataDir)
         val unknownTags = cases.flatMap { it.tags }.filter { it !in BenchData.TAGS }.distinct()
@@ -129,6 +137,8 @@ class BenchCommand(private val env: CommandEnv) {
     }
 
     private companion object {
+        /** A `--data` folder's own baseline, other than the default benchmark's [Workspace.BASELINE]. */
+        const val BASELINE_NAME = "baseline.json"
         val PRETTY = Json { prettyPrint = true }
         const val METRIC_WIDTH = 26
         const val INTENT_WIDTH = 28

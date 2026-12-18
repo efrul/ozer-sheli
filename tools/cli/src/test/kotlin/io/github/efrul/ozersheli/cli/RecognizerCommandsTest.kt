@@ -17,6 +17,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import kotlin.io.path.copyTo
+import kotlin.io.path.createDirectories
+import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
@@ -236,6 +239,32 @@ class RecognizerCommandsTest {
         assertEquals(ExitCode.OK, onePack.code, onePack.toString())
         assertEquals(ExitCode.USAGE, runCli(repo, "bench", "--pack", "core.nothing", wiring = wiring).code)
         assertEquals(ExitCode.FAILURE, runCli(repo, "bench", "--baseline", "missing.json", wiring = wiring).code)
+    }
+
+    @Test
+    fun `bench compares another data folder with its own baseline`() {
+        val repo = Fixtures.repo(dir)
+        val wiring = benchRecognizer().wiring()
+        val other = repo.resolve("nlu-data/benchmark/other").createDirectories()
+        repo.resolve("nlu-data/benchmark/he").listDirectoryEntries("*.jsonl").forEach {
+            it.copyTo(other.resolve(it.fileName.toString()))
+        }
+        // A main baseline that the other folder's results would fail against.
+        runCli(repo, "bench", "--out", "nlu-data/benchmark/baseline.json", wiring = wiring)
+        val main = repo.resolve("nlu-data/benchmark/baseline.json")
+        main.writeText(main.readText().replace("\"exact\": 75.0", "\"exact\": 90.0"))
+
+        val first = runCli(repo, "bench", "--data", "nlu-data/benchmark/other", wiring = wiring)
+        assertEquals(ExitCode.OK, first.code, first.toString())
+        assertTrue(first.out.contains("No baseline: nothing to compare with"), first.out)
+
+        val out = "nlu-data/benchmark/other/baseline.json"
+        runCli(repo, "bench", "--data", "nlu-data/benchmark/other", "--out", out, wiring = wiring)
+        val again = runCli(repo, "bench", "--data", "nlu-data/benchmark/other", wiring = wiring)
+        assertEquals(ExitCode.OK, again.code, again.toString())
+        assertTrue(again.out.contains("No regression against $out"), again.out)
+        // The default folder still uses the main baseline.
+        assertEquals(ExitCode.FAILURE, runCli(repo, "bench", wiring = wiring).code)
     }
 
     @Test

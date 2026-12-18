@@ -74,11 +74,11 @@ ozer-sheli/
 ├── schemas/                  סכמות JSON: ozer-pack, ozer-plan, ozer-model, ozer-update, ozer-catalog, ozer-log, ozer-app-query
 ├── nlu-data/
 │   ├── he/                   פעלים, מילות מילוי, מחברים, שמות אפליקציות, בלבולי זיהוי, מלכודות
-│   └── benchmark/            מבחן ההבנה: he/*.jsonl, baseline.json ו-results/
+│   └── benchmark/            מבחן ההבנה: he/*.jsonl, baseline.json, results/, ומבחן עיוור ב-blind/
 │
 ├── tools/
 │   ├── cli/                  :tools:cli  הכלי ozer: validate, test, run, pack, bench
-│   ├── nlu-eval/             סקריפטי Python להערכת מודלים
+│   ├── nlu-eval/             סקריפטי Python להערכת מודלים ולבניית מבחנים
 │   ├── docs-check/           בדיקת התיעוד ב-CI (קישורים, עוגנים, מפת פרויקט, CHANGELOG)
 │   ├── places/               בונה את רשימת היישובים של "איפה אני" מ-GeoNames (CC BY 4.0) לקובץ ב-core/builtins
 │   ├── release/              גרסה ו-versionCode, הערות שחרור, update.json ו-catalog.json, יצירת מפתחות
