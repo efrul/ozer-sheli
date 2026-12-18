@@ -1,0 +1,40 @@
+{"id": "old-c1", "text": "תדליק פנס ותזכיר לי בעוד עשר דקות לכבות אותו", "plan": {"kind": "immediate", "steps": ["torch.set", "reminders.create"]}, "tags": ["sequence"]}
+{"id": "old-c2", "text": "תעביר לשקט ותכוון שעון מעורר לשש", "plan": {"kind": "immediate", "steps": ["ringer.set", "alarm.set"]}, "tags": ["sequence"]}
+{"id": "old-c3", "text": "מה השעה וכמה סוללה נשארה", "plan": {"kind": "immediate", "steps": ["time.now", "battery.status"]}, "tags": ["sequence"]}
+{"id": "old-c4", "text": "תתקשר לאמא ואחר כך תזכיר לי להתקשר לאבא", "plan": {"kind": "immediate", "steps": ["phone.call", "reminders.create"]}, "tags": ["sequence"]}
+{"id": "old-c5", "text": "תגביר את הווליום ותנגן מוזיקה", "plan": {"kind": "immediate", "steps": ["volume.adjust", "media.control"]}, "tags": ["sequence"]}
+{"id": "old-c6", "text": "תכבה את הוויפיי ותדליק בלוטות'", "plan": {"kind": "immediate", "steps": ["setting.switch", "setting.switch"]}, "tags": ["sequence"]}
+{"id": "old-c7", "text": "תקבע טיימר לעשר דקות ותעביר לרטט", "plan": {"kind": "immediate", "steps": ["timer.set", "ringer.set"]}, "tags": ["sequence"]}
+{"id": "old-c8", "text": "מה התאריך העברי ומה הפרשה השבוע", "plan": {"kind": "immediate", "steps": ["hebcal.today", "hebcal.parsha"]}, "tags": ["sequence"]}
+{"id": "old-c9", "text": "מתי השקיעה ומתי נכנסת שבת", "plan": {"kind": "immediate", "steps": ["zmanim.get", "zmanim.get"]}, "tags": ["sequence"]}
+{"id": "old-c11", "text": "תעצור את המוזיקה ותפעיל נא לא להפריע", "plan": {"kind": "immediate", "steps": ["media.control", "dnd.set"]}, "tags": ["sequence"]}
+{"id": "old-c12", "text": "תשלח לאבא שאני מאחר ותתקשר לאמא", "plan": {"kind": "immediate", "steps": ["sms.compose", "phone.call"]}, "tags": ["sequence"]}
+{"id": "old-c13", "text": "תנווט הביתה ותשים מוזיקה", "plan": {"kind": "immediate", "steps": ["navigate.home", "media.control"]}, "tags": ["sequence"]}
+{"id": "old-c14", "text": "תכוון שעון לשבע ותזכיר לי בשמונה לקחת תרופה", "plan": {"kind": "immediate", "steps": ["alarm.set", "reminders.create"]}, "tags": ["sequence"]}
+{"id": "old-c15", "text": "תגיד לי מה השעה ומה יש לי ביומן היום", "plan": {"kind": "immediate", "steps": ["time.now", "calendar.events"]}, "tags": ["sequence"]}
+{"id": "old-c16", "text": "תוריד את הבהירות ותנמיך את הקול", "plan": {"kind": "immediate", "steps": ["brightness.set", "volume.adjust"]}, "tags": ["sequence"]}
+{"id": "old-c17", "text": "תקריא לי את ההודעות החדשות ואז את ההתראות", "plan": {"kind": "immediate", "steps": ["notifications.read", "notifications.read"]}, "tags": ["sequence"]}
+{"id": "old-c18", "text": "תרשום פתק לקנות מתנה לרחל ותוסיף חלב לרשימת הקניות", "plan": {"kind": "immediate", "steps": ["notes.create", "lists.add"]}, "tags": ["sequence"]}
+{"id": "old-c19", "text": "תדליקי את הפנס ותגידי לי כמה סוללה יש", "plan": {"kind": "immediate", "steps": ["torch.set", "battery.status"]}, "tags": ["sequence"]}
+{"id": "old-c21", "text": "תעביר לשקט, תכבה את הפנס ותכוון שעון לשש", "plan": {"kind": "immediate", "steps": ["ringer.set", "torch.set", "alarm.set"]}, "tags": ["sequence"]}
+{"id": "old-c22", "text": "מה השעה, מה התאריך ומה הפרשה", "plan": {"kind": "immediate", "steps": ["time.now", "date.today", "hebcal.parsha"]}, "tags": ["sequence"]}
+{"id": "old-c23", "text": "תשלח לרחל את המספר של דוד", "plan": {"kind": "immediate", "steps": ["contacts.number", "sms.compose"]}, "tags": ["sequence", "future"]}
+{"id": "old-c24", "text": "תקריא לי את ההודעה האחרונה ותענה שאני בדרך", "plan": {"kind": "immediate", "steps": ["notifications.read", "notifications.reply"]}, "tags": ["sequence", "future"]}
+{"id": "old-c25", "text": "תתקשר למי שהתקשר אליי אחרון", "plan": {"kind": "immediate", "steps": ["calls.last", "phone.call"]}, "tags": ["sequence", "future"]}
+{"id": "old-c26", "text": "תזכיר לי להתקשר לדוד שעה לפני הפגישה עם משה", "plan": {"kind": "immediate", "steps": ["calendar.events", "reminders.create"]}, "tags": ["sequence", "future"]}
+{"id": "old-c27", "text": "מתי נכנסת שבת? תקבע לי תזכורת חצי שעה לפני", "plan": {"kind": "immediate", "steps": ["zmanim.get", "reminders.create"]}, "tags": ["sequence", "future"]}
+{"id": "old-c28", "text": "תשלח לאמא מתי נכנסת שבת", "plan": {"kind": "immediate", "steps": ["zmanim.get", "sms.compose"]}, "tags": ["sequence", "future"]}
+{"id": "old-c29", "text": "תשלח לאבא את המיקום שלי", "plan": {"kind": "immediate", "steps": ["location.here", "sms.compose"]}, "tags": ["sequence", "future"]}
+{"id": "old-c30", "text": "תעיר אותי שעה לפני הזריחה", "plan": {"kind": "immediate", "steps": ["zmanim.get", "alarm.set"]}, "tags": ["sequence", "future"]}
+{"id": "old-c32", "text": "כמה זמן נשאר עד השקיעה? תשים טיימר לזה", "plan": {"kind": "immediate", "steps": ["zmanim.get", "timer.set"]}, "tags": ["sequence", "future"]}
+{"id": "old-c33", "text": "מה המספר של יוסי? תשלח אותו לרחל", "plan": {"kind": "immediate", "steps": ["contacts.number", "sms.compose"]}, "tags": ["sequence", "future"]}
+{"id": "old-c34", "text": "תמצא את הפגישה של מחר ותנווט לשם", "plan": {"kind": "immediate", "steps": ["calendar.events", "navigate.to"]}, "tags": ["sequence", "future"]}
+{"id": "old-c45", "text": "תזכיר לי לקנות חלב וביצים", "tool": "reminders.create", "tags": []}
+{"id": "old-c46", "text": "תוסיף לרשימת הקניות חלב, לחם וביצים", "tool": "lists.add", "tags": []}
+{"id": "old-c47", "text": "תשלח לאמא שאני בדרך ואגיע בשמונה", "tool": "sms.compose", "tags": []}
+{"id": "old-c48", "text": "תנווט לחיפה דרך ואדי ערה", "tool": "navigate.to", "tags": []}
+{"id": "old-c49", "text": "תרשום פתק: לקנות ורדים ולהתקשר לווטרינר", "tool": "notes.create", "tags": []}
+{"id": "old-c50", "text": "תעיר אותי בשש ורבע", "tool": "alarm.set", "tags": []}
+{"id": "old-c51", "text": "תזכיר לי מחר בבוקר להתקשר לדוד ולשאול אותו על המסיבה", "tool": "reminders.create", "tags": []}
+{"id": "old-c52", "text": "תשלח לרחל שאני אתקשר אליה ואז נקבע", "tool": "sms.compose", "tags": []}
+{"id": "old-c53", "text": "תוסיף לקניות חלב ותפוחים", "tool": "lists.add", "tags": []}
