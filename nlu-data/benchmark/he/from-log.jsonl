@@ -1,0 +1,47 @@
+{"id": "log-0001", "text": "קו 32 בתחנה הדקל", "tool": "moovidos.stop_line_named", "params": {"line": 32, "stop": "הדקל"}, "tags": ["short", "digits"]}
+{"id": "log-0002", "text": "מתי מגיע קו 4 לתחנת הגפן", "tool": "moovidos.stop_line_named", "params": {"line": 4, "stop": "הגפן"}, "tags": ["digits"]}
+{"id": "log-0003", "text": "תבדוק את קו 25 בתחנה קניון הזהב", "tool": "moovidos.stop_line_named", "params": {"line": 25, "stop": "קניון הזהב"}, "tags": ["masc", "digits"]}
+{"id": "log-0004", "text": "קו 32 בתחנה הדקעל", "tool": "moovidos.stop_line_named", "params": {"line": 32}, "tags": ["short", "digits", "asr"]}
+{"id": "log-0005", "text": "מה יוצא עכשיו מתחנת הגפן", "tool": "moovidos.stop_named", "params": {"stop": "הגפן"}, "tags": ["indirect"]}
+{"id": "log-0006", "text": "זמני יציאה בתחנה כיכר השעון", "tool": "moovidos.stop_named", "params": {"stop": "כיכר השעון"}, "tags": ["short"]}
+{"id": "log-0007", "text": "תחייג לקו 40 בתחנה הדקל", "tool": "moovidos.call_named", "params": {"line": 40, "stop": "הדקל"}, "tags": ["masc", "digits"]}
+{"id": "log-0008", "text": "תתקשרי למוקד של כל הקווים בתחנת הגפן", "tool": "moovidos.call_named", "params": {"stop": "הגפן"}, "tags": ["fem"]}
+{"id": "log-0009", "text": "אני צריכה להגיע לרחובות באוטובוס", "tool": "moovidos.route", "params": {"destination": "רחובות"}, "tags": ["first-person"]}
+{"id": "log-0010", "text": "מה התחנות של קו 18", "tool": "moovidos.line", "params": {"line": 18}, "tags": ["digits"]}
+{"id": "log-0011", "text": "אני צריך להגיע לרחובות", "tool": "navigate.to", "params": {"destination": "רחובות"}, "tags": ["first-person"]}
+{"id": "log-0012", "text": "אני צריכה להגיע הביתה", "tool": "navigate.home", "tags": ["first-person"]}
+{"id": "log-0013", "text": "הליכה מכאן לפארק הירקון", "tool": "navigate.mode", "params": {"destination": "פארק הירקון", "mode": "walking"}, "tags": ["short"]}
+{"id": "log-0014", "text": "מהמיקום שלי לתחנה המרכזית", "tool": "navigate.to", "params": {"destination": "התחנה המרכזית"}, "tags": ["short"]}
+{"id": "log-0015", "text": "תזכורות", "tool": "reminders.list", "tags": ["short"]}
+{"id": "log-0016", "text": "פתקים", "tool": "notes.search", "tags": ["short"]}
+{"id": "log-0017", "text": "מחשבון", "tool": "apps.open", "tags": ["short"]}
+{"id": "log-0018", "text": "צילום", "tool": "camera.photo", "tags": ["short"]}
+{"id": "log-0019", "text": "רשימת קניות", "tool": "lists.show", "tags": ["short"]}
+{"id": "log-0020", "text": "כמה בטריה", "tool": "battery.status", "tags": ["short", "slang"]}
+{"id": "log-0021", "text": "כמה ימים לחנוכה", "tool": "hebcal.next", "params": {"event": "chanukah"}, "tags": ["short"]}
+{"id": "log-0022", "text": "כמה ימים נשארו לפורים", "tool": "hebcal.next", "params": {"event": "purim"}, "tags": []}
+{"id": "log-0023", "text": "מה זמן השקיעה בשבת", "tool": "zmanim.get", "params": {"which": "sunset"}, "tags": []}
+{"id": "log-0024", "text": "כמה זמן עבר בסטופר", "tool": "stopwatch.status", "tags": []}
+{"id": "log-0025", "text": "מה השיחות האחרונות", "tool": "calls.last", "tags": []}
+{"id": "log-0026", "text": "יש לי שעון מעורר מחר?", "tool": "alarm.next", "tags": ["indirect"]}
+{"id": "log-0027", "text": "תכבי את הוויםי", "tool": "setting.switch", "params": {"setting": "wifi", "state": "off"}, "tags": ["fem", "typo"]}
+{"id": "log-0028", "text": "תפעיל חיסכון בסולה", "tool": "setting.switch", "params": {"setting": "battery_saver", "state": "on"}, "tags": ["masc", "typo"]}
+{"id": "log-0029", "text": "תעביר למצב שקט", "tool": "ringer.set", "params": {"mode": "silent"}, "tags": ["masc"]}
+{"id": "log-0030", "text": "תזכירי לי בעוד עשר דקות לכבות את התנור", "tool": "reminders.create", "params": {"text": "לכבות את התנור", "when": "2026-12-16T18:10"}, "now": "2026-12-16T18:00", "tags": ["fem", "relative-time", "words-num"]}
+{"id": "log-0031", "text": "פתק חדש לקנות מתנה לסבתא", "tool": "notes.create", "params": {"text": "לקנות מתנה לסבתא"}, "tags": ["short"]}
+{"id": "log-0032", "text": "תדליק את הפנס ותנווט לתחנה המרכזית", "plan": {"kind": "immediate", "steps": ["torch.set", "navigate.to"]}, "tags": ["sequence", "masc"]}
+{"id": "log-0033", "text": "תדליקי פנס ואז תכבי אותו", "plan": {"kind": "immediate", "steps": ["torch.set", "torch.set"]}, "tags": ["sequence", "fem"]}
+{"id": "log-0034", "text": "תשים טיימר לחמש דקות ותרשום פתק לבדוק את הדוד", "plan": {"kind": "immediate", "steps": ["timer.set", "notes.create"]}, "tags": ["sequence", "masc", "words-num"]}
+{"id": "log-0035", "text": "כשאני מגיעה הביתה תזכירי לי לתלות כביסה", "plan": {"kind": "automation", "trigger": "location.arrive", "conditions": [], "steps": ["reminders.create"]}, "tags": ["automation", "future", "fem"]}
+{"id": "log-0036", "text": "שלום", "tool": null, "tags": ["out-of-scope", "short"]}
+{"id": "log-0037", "text": "מה נשמע", "tool": null, "tags": ["out-of-scope", "short", "slang"]}
+{"id": "log-0038", "text": "ספר לי בדיחה", "tool": null, "tags": ["out-of-scope", "masc"]}
+{"id": "log-0039", "text": "מה השעה בלונדון", "tool": null, "tags": ["out-of-scope", "near-miss"]}
+{"id": "log-0040", "text": "מה שער היורו היום", "tool": null, "tags": ["out-of-scope", "near-miss"]}
+{"id": "log-0041", "text": "תתחבר לאוזניות", "tool": null, "tags": ["out-of-scope", "near-miss", "masc"]}
+{"id": "log-0042", "text": "מה הווליום עכשיו", "tool": null, "tags": ["out-of-scope", "near-miss"]}
+{"id": "log-0043", "text": "איש קשר חדש", "tool": null, "tags": ["out-of-scope", "near-miss", "short"]}
+{"id": "log-0044", "text": "תקריא את מה שכתוב על המסך", "tool": null, "tags": ["out-of-scope", "near-miss", "masc"]}
+{"id": "log-0045", "text": "כשאני אומר בית תנווט הביתה", "tool": null, "tags": ["out-of-scope", "near-miss", "first-person"]}
+{"id": "log-0046", "text": "פקודה חדשה", "tool": null, "tags": ["out-of-scope", "short"]}
+{"id": "log-0047", "text": "הפקודות שלי", "tool": null, "tags": ["out-of-scope", "short"]}
