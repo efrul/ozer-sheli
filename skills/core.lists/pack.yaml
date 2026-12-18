@@ -43,6 +43,7 @@ tools:
         - "~add [את] {item} ל{list}"
         - "(~add|~write|~put) [לי] [את] {item} (לרשימה|לרשימת הקניות|לקניות)"
         - "(~add|~write|~put) [לי] (לרשימה|לרשימת הקניות|לקניות) [את] {item}"
+        - "(~write|~put) [לי] (בקניות|ברשימת הקניות|ברשימה) [את] {item}"
         - "~add ל <list_word> {list} [את] {item}"
         - "~write [את] {item} ב <list_word> {list}"
         - "~put [את] {item} ב <list_word> {list}"
@@ -76,6 +77,7 @@ tools:
         params: { item: "ביצים" }
       - text: "תרשום לרשימת הקניות שמן"
         params: { item: "שמן" }
+      - "תרשום בקניות שקית חלב"
     negatives:
       - "מה ברשימת הקניות"
       - "תמחק חלב מהרשימה"
