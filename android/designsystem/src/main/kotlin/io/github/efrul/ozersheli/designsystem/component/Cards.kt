@@ -232,8 +232,8 @@ enum class ResultTone { SUCCESS, QUESTION, INFO, PROBLEM }
  * - extra [content] (options, items), and [actions], which fill the card's width;
  * - a [footer], such as follow-up chips.
  *
- * With [onDismiss] the card is a sheet: a handle on top, and a drag down closes it ([DragToDismiss]). Announced politely
- * to TalkBack.
+ * With [onDismiss] the card is a sheet: a handle on top, and a drag down closes it ([DragToDismiss]). With [onExpand]
+ * (the assistant window), a drag up or a tap on the handle opens the app. Announced politely to TalkBack.
  */
 @Composable
 fun ResultCard(
@@ -252,6 +252,7 @@ fun ResultCard(
     content: (@Composable ColumnScope.() -> Unit)? = null,
     onDismiss: (() -> Unit)? = null,
     footer: (@Composable () -> Unit)? = null,
+    onExpand: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     // A success shows a check in a full primary cookie (README §9); the tool's icon moves to the interpretation chip.
@@ -262,7 +263,7 @@ fun ResultCard(
         ResultTone.INFO -> colors.secondaryContainer to colors.onSecondaryContainer
         ResultTone.PROBLEM -> colors.errorContainer to colors.onErrorContainer
     }
-    DragToDismiss(onDismiss = onDismiss, modifier = modifier.fillMaxWidth()) {
+    DragToDismiss(onDismiss = onDismiss, onExpand = onExpand, modifier = modifier.fillMaxWidth()) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -275,7 +276,7 @@ fun ResultCard(
         ) {
             ResultCardContent(
                 title, body, lines, icon, success, iconContainer, iconContent, interpretation, request, requestIcon,
-                onInterpretation, interpretationLabel, actions, content, onDismiss, footer,
+                onInterpretation, interpretationLabel, actions, content, onDismiss, onExpand, footer,
             )
         }
     }
@@ -298,6 +299,7 @@ private fun ResultCardContent(
     actions: (@Composable RowScope.() -> Unit)?,
     content: (@Composable ColumnScope.() -> Unit)?,
     onDismiss: (() -> Unit)?,
+    onExpand: (() -> Unit)?,
     footer: (@Composable () -> Unit)?,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -307,7 +309,7 @@ private fun ResultCardContent(
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp, top = top),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (onDismiss != null) DragHandle(onDismiss)
+        if (onDismiss != null) DragHandle(onDismiss, onExpand = onExpand)
         if (!request.isNullOrBlank()) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,

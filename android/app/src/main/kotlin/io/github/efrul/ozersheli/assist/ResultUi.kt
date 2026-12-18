@@ -92,11 +92,15 @@ object AnswerParts {
     }
 }
 
-/** Chip keys: "say:<text>" sends the text, "type:<text>" opens the keyboard with it, "other" opens the keyboard. */
+/**
+ * Chip keys: "say:<text>" sends the text, "type:<text>" opens the keyboard with it, "other" opens the keyboard, and
+ * "new_list" (the "+" menu) opens the app's new-list dialog, which the host does.
+ */
 object ChipKeys {
     const val SAY = "say:"
     const val TYPE = "type:"
     const val OTHER = "other"
+    const val NEW_LIST = "new_list"
 
     fun say(text: String) = SAY + text
 

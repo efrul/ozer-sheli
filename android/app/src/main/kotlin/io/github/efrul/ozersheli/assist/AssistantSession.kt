@@ -9,9 +9,7 @@ import android.os.Bundle
 import android.view.View
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
@@ -66,7 +64,6 @@ class AssistantSession(context: Context) :
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val controller = graph.newAssistantController(context, scope)
     private val assistantSettings = graph.settings.assistant.stateIn(scope, SharingStarted.Eagerly, AssistantSettings())
-    private var showCreate by mutableStateOf(false)
     private var panel = Rect()
     private var root: View? = null
 
@@ -95,15 +92,14 @@ class AssistantSession(context: Context) :
                     val state by controller.state.collectAsStateWithLifecycle()
                     val level by controller.level.collectAsStateWithLifecycle()
                     val ranked by remember { graph.suggestions.observe() }.collectAsStateWithLifecycle(emptyList())
-                    val create = remember { createSuggestions(context) }
-                    val suggestions = if (showCreate) create else ranked.toChips()
+                    val create = remember { createMenuItems(context) }
                     AssistantOverlay(
                         state = state,
                         level = { level },
-                        suggestions = suggestions,
+                        suggestions = ranked.toChips(),
                         onEvent = ::onEvent,
                         scrim = false,
-                        plusOpen = showCreate,
+                        createItems = create,
                         onPanelBounds = { bounds ->
                             val rect = Rect(
                                 bounds.left.roundToInt(),
@@ -134,7 +130,6 @@ class AssistantSession(context: Context) :
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
         controller.reset()
-        showCreate = false
         val mode = args?.getString(AssistantService.EXTRA_MODE)
         val listen = mode == WidgetIntents.MODE_LISTEN || (mode == null && assistantSettings.value.autoListen)
         if (listen) {
@@ -176,7 +171,7 @@ class AssistantSession(context: Context) :
 
             AssistantEvent.FieldClick -> openActivity(WidgetIntents.MODE_TYPE)
 
-            AssistantEvent.Plus -> showCreate = !showCreate
+            AssistantEvent.Plus -> controller.onPlus()
 
             AssistantEvent.Mic -> when {
                 controller.state.value.phase == AssistantPhase.LISTENING -> controller.onMic()
@@ -184,13 +179,15 @@ class AssistantSession(context: Context) :
                 else -> openActivity(WidgetIntents.MODE_LISTEN)
             }
 
-            is AssistantEvent.Chip -> {
-                showCreate = false
-                if (event.chip.key.startsWith(ChipKeys.TYPE) || event.chip.key == ChipKeys.OTHER) {
+            is AssistantEvent.Chip -> when {
+                event.chip.key == ChipKeys.NEW_LIST -> launch(newListIntent(context))
+
+                event.chip.key.startsWith(ChipKeys.TYPE) || event.chip.key == ChipKeys.OTHER -> {
+                    controller.closeCreate()
                     openActivity(WidgetIntents.MODE_TYPE, prefill = event.chip.key.removePrefix(ChipKeys.TYPE))
-                } else {
-                    controller.onChip(event.chip)
                 }
+
+                else -> controller.onChip(event.chip)
             }
 
             is AssistantEvent.Option -> controller.onOption(event.option)
@@ -198,6 +195,8 @@ class AssistantSession(context: Context) :
             is AssistantEvent.Action -> handleAction(event.action)
 
             AssistantEvent.Dismiss -> hide()
+
+            AssistantEvent.OpenApp -> launch(openIntentFor(context, controller.state.value.result?.toolId))
         }
     }
 

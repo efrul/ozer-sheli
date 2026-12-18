@@ -16,6 +16,7 @@ import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.stt.SpeechInput
 import io.github.efrul.ozersheli.tts.AndroidSpeaker
 import io.github.efrul.ozersheli.ui.AddressedStrings
+import io.github.efrul.ozersheli.widgets.WidgetIntents
 import kotlinx.coroutines.flow.first
 
 /** Builds the request flow for a window or screen of the app. */
@@ -89,22 +90,22 @@ suspend fun AssistantController.runSuggestion(feed: SuggestionFeed, id: String?)
 fun List<RankedSuggestion>.toChips(limit: Int = SUGGESTION_CHIPS): List<ChipItem> =
     map { it.toChip() }.distinctBy { it.key }.take(limit)
 
-/** Quick-create choices behind "+" (docs/design/screens.md §1). */
-fun createSuggestions(context: Context): List<ChipItem> = listOf(
+/**
+ * The menu that "+" opens (docs/design/screens.md §2, the sketch's FAB menu), nearest to "+" last: a note and a
+ * reminder start typing their request; a list opens the new-list dialog, since lists are named in the app. Automations
+ * join them in 0.4.
+ */
+fun createMenuItems(context: Context): List<ChipItem> = listOf(
+    ChipItem(context.getString(R.string.create_list), OzerIcons.Checklist, ChipKeys.NEW_LIST),
+    ChipItem(
+        context.getString(R.string.create_reminder),
+        OzerIcons.Notifications,
+        ChipKeys.type(context.getString(R.string.suggest_reminder_prefill)),
+    ),
     ChipItem(
         context.getString(R.string.create_note),
         OzerIcons.Note,
         ChipKeys.type(context.getString(R.string.suggest_note_prefill)),
-    ),
-    ChipItem(
-        context.getString(R.string.create_reminder),
-        OzerIcons.Alarm,
-        ChipKeys.type(context.getString(R.string.suggest_reminder_prefill)),
-    ),
-    ChipItem(
-        context.getString(R.string.create_list_item),
-        OzerIcons.PlaylistAdd,
-        ChipKeys.type(context.getString(R.string.create_list_item_prefill)),
     ),
 )
 
@@ -120,6 +121,12 @@ fun openIntentFor(context: Context, toolId: String?): Intent {
         .setAction(action)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 }
+
+/** The lists screen with its new-list dialog open ("רשימה" in the "+" menu, from the assistant window). */
+fun newListIntent(context: Context): Intent = Intent(context, MainActivity::class.java)
+    .setAction(MainActivity.ACTION_OPEN_LISTS)
+    .putExtra(WidgetIntents.EXTRA_CREATE, true)
+    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 
 fun speechSettingsIntent(context: Context): Intent = Intent(context, MainActivity::class.java)
     .setAction(MainActivity.ACTION_OPEN_SETTINGS)

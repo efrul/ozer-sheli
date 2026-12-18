@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.assist
 import io.github.efrul.ozersheli.data.suggest.SuggestionCatalog
 import io.github.efrul.ozersheli.data.suggest.SuggestionFeed
 import io.github.efrul.ozersheli.data.suggest.SuggestionSignals
+import io.github.efrul.ozersheli.designsystem.component.ChipItem
 import io.github.efrul.ozersheli.designsystem.component.ResultTone
 import io.github.efrul.ozersheli.engine.AssistantEngine
 import io.github.efrul.ozersheli.engine.InputSource
@@ -313,6 +314,49 @@ class AssistantControllerTest {
         assertEquals(AssistantUiState(), c.state.value)
         assertNull(c.state.value.result)
     }
+
+    @Test
+    fun `plus opens its menu in any state, an answer gives way to it, and a second tap closes it`() = runTest {
+        val engine = FakeEngine()
+        val speech = FakeSpeech()
+        val c = controller(engine, speech)
+
+        c.onPlus()
+        assertTrue(c.state.value.createOpen)
+        c.onPlus()
+        assertFalse(c.state.value.createOpen)
+
+        // Over an answer (where it used to do nothing): the answer goes, the menu opens.
+        c.submitText("תוסיף חלב")
+        advanceUntilIdle()
+        assertEquals(AssistantPhase.RESULT, c.state.value.phase)
+        c.onPlus()
+        assertTrue(c.state.value.createOpen)
+        assertNull(c.state.value.result)
+        assertEquals(AssistantPhase.IDLE, c.state.value.phase)
+
+        // While typing, the text stays under the menu; choosing a note starts typing its request.
+        c.reset()
+        c.startTyping()
+        c.onTextChange("תזכיר לי")
+        c.onPlus()
+        assertTrue(c.state.value.createOpen)
+        assertEquals("תזכיר לי", c.state.value.text)
+        c.onChip(createChip(ChipKeys.type("פתק: ")))
+        assertFalse(c.state.value.createOpen)
+        assertEquals("פתק: ", c.state.value.text)
+
+        // Listening, or sending a request, closes it.
+        c.onPlus()
+        c.startListening()
+        assertFalse(c.state.value.createOpen)
+        c.openCreate()
+        assertTrue(c.state.value.createOpen)
+        c.submitText("מה השעה")
+        assertFalse(c.state.value.createOpen)
+    }
+
+    private fun createChip(key: String) = ChipItem(label = "פתק", key = key)
 }
 
 private const val FAILED = "משהו השתבש. נסו שוב."

@@ -33,6 +33,8 @@ data class AssistantUiState(
     /** The request the result answers, shown above it (the design review, D21), and whether it was spoken. */
     val heard: String? = null,
     val heardByVoice: Boolean = false,
+    /** The menu that "+" opens is shown ([AssistantController.onPlus]). */
+    val createOpen: Boolean = false,
 )
 
 /**
@@ -76,6 +78,7 @@ class AssistantController(
                 phase = AssistantPhase.TYPING,
                 text = prefill ?: if (s.phase == AssistantPhase.TYPING) s.text else "",
                 result = s.result?.takeIf { it.awaitingAnswer },
+                createOpen = false,
             )
         }
     }
@@ -122,7 +125,12 @@ class AssistantController(
         speaker?.stop()
         mutableLevel.value = 0f
         mutableState.update { s ->
-            s.copy(phase = AssistantPhase.LISTENING, text = "", result = s.result?.takeIf { it.awaitingAnswer })
+            s.copy(
+                phase = AssistantPhase.LISTENING,
+                text = "",
+                result = s.result?.takeIf { it.awaitingAnswer },
+                createOpen = false,
+            )
         }
         scope.launch {
             val words = try {
@@ -138,7 +146,30 @@ class AssistantController(
 
     fun showSpeechError(error: SpeechError) {
         mutableLevel.value = 0f
-        mutableState.update { it.copy(phase = AssistantPhase.RESULT, result = error.toResultUi()) }
+        mutableState.update { it.copy(phase = AssistantPhase.RESULT, result = error.toResultUi(), createOpen = false) }
+    }
+
+    /**
+     * "+" in the command bar: opens the menu of things to create (docs/design/screens.md §2), or closes it. An answer
+     * on screen gives way to it, as to a new request; typed text stays.
+     */
+    fun onPlus() {
+        if (state.value.createOpen) {
+            closeCreate()
+            return
+        }
+        if (state.value.result != null) reset()
+        mutableState.update { it.copy(createOpen = true) }
+    }
+
+    /** Opens the "+" menu from the start (the create widget button, `WidgetIntents.MODE_CREATE`). */
+    fun openCreate() {
+        reset()
+        mutableState.update { it.copy(createOpen = true) }
+    }
+
+    fun closeCreate() {
+        mutableState.update { it.copy(createOpen = false) }
     }
 
     /** Back to the start: nothing typed, no result, not listening. */
@@ -249,7 +280,9 @@ class AssistantController(
         job?.cancel()
         speech?.cancel()
         mutableLevel.value = 0f
-        mutableState.update { it.copy(phase = AssistantPhase.THINKING, text = request?.text ?: it.text) }
+        mutableState.update {
+            it.copy(phase = AssistantPhase.THINKING, text = request?.text ?: it.text, createOpen = false)
+        }
         job = scope.launch {
             val response = try {
                 call()
