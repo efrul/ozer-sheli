@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli
 import android.app.Application
 import io.github.efrul.ozersheli.automations.AutomationNotifications
 import io.github.efrul.ozersheli.reminders.Notifications
+import io.github.efrul.ozersheli.stopwatch.StopwatchNotifier
 import io.github.efrul.ozersheli.updates.AndroidUpdateNotifier
 import io.github.efrul.ozersheli.widgets.WidgetDependencies
 import io.github.efrul.ozersheli.widgets.WidgetDependenciesProvider
@@ -26,6 +27,7 @@ class OzerApp :
         graph.startEngine()
         Notifications.createChannels(this)
         AutomationNotifications.createChannel(this)
+        StopwatchNotifier.createChannel(this)
         AndroidUpdateNotifier.createChannel(this)
         graph.appScope.launch {
             graph.settings.assistant.collect { graph.speechEngines.preferred = it.speechEngine }

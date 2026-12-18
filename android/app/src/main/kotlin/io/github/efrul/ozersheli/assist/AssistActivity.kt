@@ -22,7 +22,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import io.github.efrul.ozersheli.OzerApp
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
+import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.platform.HebrewLocale
+import io.github.efrul.ozersheli.platform.SystemSettings
 import io.github.efrul.ozersheli.stt.SpeechError
 import io.github.efrul.ozersheli.ui.OzerAppTheme
 import io.github.efrul.ozersheli.widgets.WidgetIntents
@@ -43,6 +45,27 @@ class AssistActivity : ComponentActivity() {
 
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) controller.startListening() else controller.showSpeechError(SpeechError.PERMISSION)
+    }
+
+    private val accessPrompt = AccessPrompt()
+
+    /** A request the assistant window handed over to run once its permission is granted ([MODE_GRANT]). */
+    private var handedOver: Request? = null
+
+    private val access = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val request = handedOver
+        handedOver = null
+        when (accessPrompt.onResult(granted) { shouldShowRequestPermissionRationale(it) }) {
+            AccessPrompt.Next.RERUN -> controller.rerun(request ?: controller.lastAsked)
+
+            AccessPrompt.Next.SETTINGS -> {
+                SystemSettings.openAppDetails(this)
+                finish()
+            }
+
+            // Refused in the dialog: a card shown here stays, with its button; a request the window handed over is done.
+            AccessPrompt.Next.NOTHING -> if (request != null) finish()
+        }
     }
 
     override fun attachBaseContext(newBase: Context) {
@@ -104,6 +127,14 @@ class AssistActivity : ComponentActivity() {
             WidgetIntents.MODE_TYPE -> controller.startTyping(intent?.getStringExtra(EXTRA_PREFILL).orEmpty())
 
             WidgetIntents.MODE_CREATE -> controller.openCreate()
+
+            // What the assistant window handed over stays in the process (AccessHandoff); without it, this opens idle.
+            MODE_GRANT -> {
+                controller.reset()
+                val pending = AccessHandoff.take() ?: return
+                handedOver = pending.request
+                accessPrompt.ask(pending.permission, access::launch)
+            }
 
             // An id that is no longer suggested leaves the window open with today's suggestions.
             WidgetIntents.MODE_RUN -> {
@@ -186,7 +217,7 @@ class AssistActivity : ComponentActivity() {
 
             ResultAction.GRANT_MIC -> micPermission.launch(Manifest.permission.RECORD_AUDIO)
 
-            else -> Unit
+            else -> action.permission?.let { accessPrompt.ask(it, access::launch) }
         }
     }
 
@@ -195,5 +226,8 @@ class AssistActivity : ComponentActivity() {
 
         /** Text to start typing with ("פתק: "). */
         const val EXTRA_PREFILL = "io.github.efrul.ozersheli.extra.PREFILL"
+
+        /** Ask for the permission that the assistant window handed over ([AccessHandoff]), then run its request. */
+        const val MODE_GRANT = "grant"
     }
 }

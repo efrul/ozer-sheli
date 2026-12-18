@@ -21,6 +21,15 @@
         tools:ignore="QueryAllPackagesPermission" />
     <!-- contacts.find ("התקשר לאמא"), asked on first use. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- calendar.events ("מה יש לי מחר ביומן"), asked from the result card on first use. Adding events opens the
+         calendar app (calendar.add), so WRITE_CALENDAR is not needed. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!-- calllog.last ("מי התקשר אליי"). The assistant role grants it on Android 10 and later (AOSP roles.xml); before
+         that, and when the app is not the assistant, the result card asks for it. -->
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <!-- sms.send ("תשלחו SMS לאמא: …", always confirmed). The assistant role grants it on Android 10 and later; without
+         it the message opens ready in the messaging app. -->
+    <uses-permission android:name="android.permission.SEND_SMS" />
     <!-- phone.dial with direct=true ("בלי אישור"), asked on first use. ACTION_DIAL needs nothing. -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <!--
@@ -236,6 +245,11 @@
         <!-- Runs saved automations when their alarm goes off (docs/platform/automation.md §2). -->
         <receiver
             android:name=".automations.AutomationReceiver"
+            android:exported="false" />
+
+        <!-- [עצירה] in the stopwatch's notification. -->
+        <receiver
+            android:name=".stopwatch.StopwatchReceiver"
             android:exported="false" />
 
         <!-- Results of the updater's install sessions (docs/platform/updates.md §5). -->

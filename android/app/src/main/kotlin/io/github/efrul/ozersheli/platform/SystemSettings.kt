@@ -42,6 +42,16 @@ object SystemSettings {
         Intent(Settings.ACTION_SETTINGS),
     )
 
+    /**
+     * The app's own page in the system settings, where a permission refused for good ("don't ask again") can still be
+     * allowed (the result card's access buttons, `AccessPrompt`).
+     */
+    fun openAppDetails(context: Context): Boolean = open(
+        context,
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+        Intent(Settings.ACTION_SETTINGS),
+    )
+
     /** The clock app's alarms, from the dashboard's alarm chip and the alarm in "הבא בתור". */
     fun openAlarms(context: Context): Boolean = open(context, Intent(AlarmClock.ACTION_SHOW_ALARMS))
 

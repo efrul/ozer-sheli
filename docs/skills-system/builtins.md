@@ -84,6 +84,19 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | `apps.find` | אינדקס האפליקציות | – | 0.1 |
 | `media.control` | `AudioManager.dispatchMediaKeyEvent` | נגינה, עצירה, הבא, הקודם | 0.1 |
 | `screen.context` | `AssistStructure` מהחלון | רק כשהמשתמש אישר "שימוש בטקסט שעל המסך" | 0.3 |
+| `stopwatch.start` | הסטופר של העוזר: זמן ההתחלה נשמר בהעדפות, והתראה שקטה עם שעון רץ וכפתור "עצירה" → `started` (false כשהוא כבר רץ), `seconds`, `text`. ביטול עוצר אותו כאילו לא הופעל | ההתראה רק עם `POST_NOTIFICATIONS`; הסטופר עובד גם בלעדיה | 0.3 |
+| `stopwatch.stop` | עוצר ואומר כמה זמן רץ → `stopped`, `seconds`, `clock` ("05:12"), `text` ("עצרתי את הסטופר: 5 דקות ו-12 שניות."). ביטול מריץ אותו הלאה מההתחלה הקודמת | – | 0.3 |
+| `stopwatch.status` | כמה זמן הסטופר רץ, בלי לעצור → `running`, `seconds`, `clock`, `text` | – | 0.3 |
+
+**הרשאה חסרה:** builtin שצריך הרשאה רגילה ולא קיבל אותה נכשל עם `permission <ההרשאה>` (למשל
+`permission android.permission.READ_CALENDAR`; `contacts.find` אומר `permission READ_CONTACTS`). גם כלי שה-`requires.permissions`
+שלו לא מתקיים נכשל כך (`missing permissions: …`). כרטיס התשובה מראה אז, במקום "ניסיון חוזר", כפתור שמבקש את ההרשאה
+("גישה ליומן", "גישה לאנשי הקשר"), ואחרי האישור הבקשה רצה שוב ([assistant.md §4.2](../platform/assistant.md#42-מבוקשות-לפי-יכולת-רק-כשהמשתמש-מפעיל-את-היכולת)).
+
+**סטופר משלנו:** לאפליקציות השעון אין דרך שאפליקציה אחרת תפעיל סטופר. ב-DeskClock של AOSP מיוצאים רק שעונים מעוררים
+וטיימרים (`SET_ALARM`, `SET_TIMER`, `SHOW_ALARMS`, `SHOW_TIMERS`, `DISMISS_*`, `SNOOZE_ALARM`), והקיצור של שעון Google
+(`START_STOPWATCH`) סגור לאפליקציות אחרות ([מחקר האינטגרציות §6](../research/app-integrations.md#6-זמנים-לוח-עברי-ותפילה)).
+לכן `stopwatch.*` מודדים בעצמם, מזמן התחלה שנשמר, כך שהסטופר ממשיך לרוץ גם כשהעוזר סגור.
 
 גישת "נא לא להפריע" ו"שינוי הגדרות מערכת" הן גישות מיוחדות שהמשתמש מאשר במסך הגדרות, ולא בחלון הרשאה. כשהגישה
 חסרה, `ringer.set`, `dnd.set` ו-`brightness.set` פותחים את המסך הזה ונכשלים עם `no access`, וה-`he.fail` של הכלי
@@ -96,9 +109,9 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 |---|---|---|---|
 | `contacts.find` | `ContactsContract`, עם התאמה עמומה וכינויים ("אמא"). `query`, `limit` (1–20, ברירת מחדל 5), ומ-0.3 `require`: כשאין התאמה, הכלי נכשל ואומר את ה-`he.fail` שלו | `READ_CONTACTS` | 0.1 |
 | `phone.dial` | `ACTION_DIAL` (בלי הרשאה) או `ACTION_CALL` | `CALL_PHONE` לחיוג ישיר | 0.1 |
-| `sms.send` | `SmsManager` | `SEND_SMS` (מוענקת אוטומטית לעוזר ברירת המחדל) | 0.3 |
-| `calllog.last` | `CallLog` | `READ_CALL_LOG` (מוענקת אוטומטית לעוזר ברירת המחדל) | 0.3 |
-| `calendar.events` | `CalendarContract` | `READ_CALENDAR` | 0.3 |
+| `sms.send` | `SmsManager.sendMultipartTextMessage`: `number`, `text`, `name` (לתשובה) → `sent`, `opened`, `text` ("שלחתי לאמא: אני בדרך"). מחכה עד 20 שניות לאישור שההודעה יצאה. בלי ההרשאה, או כשהשליחה נכשלת, פותח את ההודעה מוכנה באפליקציית ההודעות (`SENDTO smsto:`). בקטלוג `confirm: always` | `SEND_SMS` (תפקיד העוזר מעניק אותה מאנדרואיד 10, לפי `roles.xml` ב-AOSP) | 0.3 |
+| `calllog.last` | `CallLog.Calls`: `type` (`any`, ברירת המחדל, `missed`, `incoming`, `outgoing`) → `found`, `name` (איש הקשר, או המספר בקבוצות: "050-123-4567"), `number`, `callback`, `callTo` ("לאמא"; אין למספר חסוי), `kind`, `time`, `day`, `count`, `items`, `text`. ב-`missed` השיחות שלא נענו בשבוע האחרון, עד 3, שורה לכל אחת; אחרת השיחה האחרונה מהסוג הזה, עם משך השיחה. השם מהמטמון של החייגן, בלי הרשאה לאנשי הקשר | `READ_CALL_LOG` (תפקיד העוזר מעניק אותה מאנדרואיד 10, לפי `roles.xml` ב-AOSP; בלעדיו הכרטיס מבקש אותה) | 0.3 |
+| `calendar.events` | `CalendarContract.Instances` (לפי יום, כך שאירוע חוזר מופיע כמו ביומן; רק יומנים מוצגים, בלי הזמנות שנדחו): `date` (רשות; בלעדיו היום) → `count`, `items` (`title`, `time`, `end`, `allDay`, `location`), `date`, `day` ("מחר", "ביום שלישי"), `text` (משפט עם המספר ושורה לכל אירוע, של כל היום קודם, עד 8). בלי ההרשאה נכשל עם `permission android.permission.READ_CALENDAR` | `READ_CALENDAR` | 0.3 |
 
 ## טריגרים ותנאים
 
@@ -148,7 +161,7 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 ## המימוש של הטהורים (`core/builtins`)
 
 - `PureBuiltins.all()` מחזיר את כל הטהורים. `PureBuiltins.catalog` הוא הקטלוג ש-`ozer validate` בודק מולו: הטהורים,
-  ועוד builtins הפלטפורמה של 0.1 עם ההרשאות שלהם. builtins שעוד לא מומשו (כמו `list.filter` ו-`sms.send`) לא בקטלוג,
+  ועוד builtins הפלטפורמה עם ההרשאות שלהם (מ-0.3 גם `calendar.events`, `calllog.last`, `sms.send` והסטופר). builtins שעוד לא מומשו (כמו `list.filter`) לא בקטלוג,
   ולכן חבילה שקוראת להם נכשלת בבדיקה.
 - `hebcal.today`: היום העברי מתחיל בשקיעה בעיר שבהגדרות (ירושלים כשלא נבחרה, וב-`ozer` תמיד), באותה שקיעה של
   `zmanim.get`. השדות נשארים של התאריך של היום; אחרי השקיעה `evening` הוא `true`, `tonight` ו-`tonightHoliday` הם התאריך

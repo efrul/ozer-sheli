@@ -5,6 +5,7 @@ import io.github.efrul.ozersheli.engine.EngineOptions
 import io.github.efrul.ozersheli.engine.TemplateFilters
 import io.github.efrul.ozersheli.engine.ValueFields
 import io.github.efrul.ozersheli.skills.BuiltinSpec
+import io.github.efrul.ozersheli.skills.ConfirmPolicy
 import io.github.efrul.ozersheli.skills.LocalizedText
 import io.github.efrul.ozersheli.skills.ParamSpec
 import io.github.efrul.ozersheli.skills.ParamType
@@ -94,6 +95,7 @@ object BuiltinCatalog {
         pure: Boolean = false,
         description: String = "",
         since: String = BuiltinSpec.FIRST_VERSION,
+        confirm: ConfirmPolicy? = null,
     ) = BuiltinSpec(
         id = id,
         kind = kind,
@@ -104,6 +106,7 @@ object BuiltinCatalog {
         permissions = permissions,
         undoable = undoable,
         pure = pure,
+        confirm = confirm,
         since = since,
     )
 
@@ -370,6 +373,9 @@ object BuiltinCatalog {
             "fast_start, fast_end). Jerusalem by default."
 
     private const val READ_CONTACTS = "android.permission.READ_CONTACTS"
+    private const val READ_CALENDAR = "android.permission.READ_CALENDAR"
+    private const val READ_CALL_LOG = "android.permission.READ_CALL_LOG"
+    private const val SEND_SMS = "android.permission.SEND_SMS"
 
     /** Platform builtins of engine 0.1, implemented by the app (`android/app/.../executors`). */
     val PLATFORM: List<BuiltinSpec> = listOf(
@@ -517,5 +523,93 @@ object BuiltinCatalog {
             permissions = setOf(READ_CONTACTS),
         ),
         spec("phone.dial", "חיוג", mapOf("number" to p(ParamType.PHONE, true))),
+        spec(
+            "calendar.events",
+            "אירועים ביומן",
+            mapOf("date" to p(ParamType.DATE)),
+            r(
+                "count" to ValueType.INTEGER,
+                "items" to ValueType.LIST,
+                "date" to ValueType.DATE,
+                "day" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            permissions = setOf(READ_CALENDAR),
+            description = "The events of one day in the phone's calendars (today by default), all-day ones first.",
+            since = "0.3",
+        ),
+        spec(
+            "calllog.last",
+            "השיחה האחרונה",
+            mapOf("type" to p(ParamType.TEXT)),
+            r(
+                "found" to ValueType.BOOLEAN,
+                "name" to ValueType.TEXT,
+                "number" to ValueType.TEXT,
+                "kind" to ValueType.TEXT,
+                "time" to ValueType.TEXT,
+                "day" to ValueType.TEXT,
+                "count" to ValueType.INTEGER,
+                "items" to ValueType.LIST,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            permissions = setOf(READ_CALL_LOG),
+            description =
+            "type: any (default), missed, incoming or outgoing. The last call of that kind; for missed, " +
+                "the missed calls of the last week, up to 3.",
+            since = "0.3",
+        ),
+        spec(
+            "sms.send",
+            "שליחת SMS",
+            mapOf(
+                "number" to p(ParamType.PHONE, true),
+                TEXT to p(ParamType.TEXT, true),
+                "name" to p(ParamType.TEXT),
+            ),
+            r("sent" to ValueType.BOOLEAN, "opened" to ValueType.BOOLEAN, TEXT to ValueType.TEXT),
+            permissions = setOf(SEND_SMS),
+            confirm = ConfirmPolicy.ALWAYS,
+            description = "Sends by itself with SEND_SMS; without it, or when sending fails, opens the message ready " +
+                "in the messaging app.",
+            since = "0.3",
+        ),
+        spec(
+            "stopwatch.start",
+            "הפעלת סטופר",
+            emptyMap(),
+            r("started" to ValueType.BOOLEAN, "seconds" to ValueType.INTEGER, TEXT to ValueType.TEXT),
+            undoable = true,
+            description = "The assistant's own stopwatch; says how long it has run when it is running already.",
+            since = "0.3",
+        ),
+        spec(
+            "stopwatch.stop",
+            "עצירת סטופר",
+            emptyMap(),
+            r(
+                "stopped" to ValueType.BOOLEAN,
+                "seconds" to ValueType.INTEGER,
+                "clock" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
+            undoable = true,
+            since = "0.3",
+        ),
+        spec(
+            "stopwatch.status",
+            "כמה זמן בסטופר",
+            emptyMap(),
+            r(
+                "running" to ValueType.BOOLEAN,
+                "seconds" to ValueType.INTEGER,
+                "clock" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            since = "0.3",
+        ),
     )
 }

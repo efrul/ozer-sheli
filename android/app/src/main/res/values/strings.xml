@@ -18,6 +18,9 @@
     <string name="action_confirm">אישור</string>
     <string name="action_delete">מחיקה</string>
     <string name="action_grant_mic">הרשאת מיקרופון</string>
+    <string name="action_grant_contacts">גישה לאנשי הקשר</string>
+    <string name="action_grant_calendar">גישה ליומן</string>
+    <string name="action_grant_call_log">גישה ליומן השיחות</string>
     <string name="action_help">עזרה</string>
     <string name="action_listen_again">האזנה מחדש</string>
     <string name="action_ok">אישור</string>
@@ -175,6 +178,11 @@
     <string name="automation_failed">לא הצלחתי להפעיל אוטומציה</string>
     <string name="automation_working">הפעלת אוטומציה…</string>
     <string name="automations_arming">תזמון אוטומציות…</string>
+    <string name="channel_stopwatch">סטופר</string>
+    <string name="channel_stopwatch_description">הסטופר של העוזר, בזמן שהוא פועל</string>
+    <string name="stopwatch_running">סטופר</string>
+    <string name="stopwatch_stop">עצירה</string>
+    <string name="stopwatch_stopped">הסטופר נעצר: %1$s</string>
     <string name="reminder_notification_text">הגיע הזמן</string>
     <string name="reminder_action_done">בוצע</string>
     <string name="reminder_action_snooze">עוד 10 דקות</string>

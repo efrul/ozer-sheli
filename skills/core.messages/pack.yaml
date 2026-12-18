@@ -1,14 +1,14 @@
 format: ozer-pack/1
 id: core.messages
-version: 0.1.1
-engine: ">=0.1.0"
+version: 0.2.0
+engine: ">=0.3.0"
 name: { he: "הודעות", en: "Messages" }
-description: { he: "פתיחת הודעת SMS או וואטסאפ מוכנה לאיש קשר. ההודעה לא נשלחת בלי לחיצה שלכם." }
+description: { he: "שליחת SMS לאיש קשר, תמיד אחרי אישור, ופתיחת הודעת וואטסאפ מוכנה. בלי הרשאה לשלוח SMS, ההודעה נפתחת מוכנה באפליקציית ההודעות." }
 category: communication/messages
 tags: [messages, needs-contact]
 author: ozer-sheli
 homepage: https://github.com/efrul/ozer-sheli
-permissions: [android.permission.READ_CONTACTS]
+permissions: [android.permission.READ_CONTACTS, android.permission.SEND_SMS]
 
 lexicon:
   he:
@@ -20,7 +20,7 @@ tools:
   - id: sms.compose
     kind: action
     name: { he: "הודעת SMS" }
-    description: { he: "פותח הודעת SMS לאיש קשר עם הטקסט שנאמר, לשליחה בלחיצה." }
+    description: { he: "שולח SMS לאיש קשר עם הטקסט שנאמר, אחרי אישור. בלי הרשאה לשלוח, ההודעה נפתחת מוכנה באפליקציית ההודעות, לשליחה בלחיצה." }
     params:
       contact: { type: contact, required: true, ask: { he: "למי לשלוח?" } }
       text: { type: text, required: true, ask: { he: "מה לכתוב?" } }
@@ -29,12 +29,14 @@ tools:
         - call: contacts.find
           args: { query: "{contact.query}" }
           as: c
-        - call: sms.open
-          args: { number: "{c.phone}", text: "{text}" }
+        - call: sms.send
+          args: { number: "{c.phone}", text: "{text}", name: "{c.name}" }
           if: "c.found"
-    confirm: never
+          as: m
+    # A message that went out cannot be taken back: always a preview first, [ביטול] [אישור].
+    confirm: always
     say:
-      he: "פתחתי הודעה ל{contact}: {text}"
+      he: "{m.text}"
       he.fail: "לא מצאתי את {contact} באנשי הקשר."
     sentences:
       he:

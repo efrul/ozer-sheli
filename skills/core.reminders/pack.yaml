@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.reminders
-version: 0.2.1
+version: 0.2.2
 engine: ">=0.3.0"
 name: { he: "תזכורות", en: "Reminders" }
 description: { he: "תזכורות בזמן מסוים או קבועות (בימים בשבוע או ביום בחודש), ורשימת התזכורות הקרובות." }
@@ -264,6 +264,9 @@ tools:
         - "~show [לי] [את] תזכורות [שלי] [{range}]"
         - "~read [לי] [את] תזכורות [שלי] [{range}]"
         - "(מה|מה עוד) (יש לי|נשאר לי) לעשות [{range}]"
+        # "מה יש לי מחר" without the calendar word: the assistant's own reminders, as before there was a calendar tool
+        # ("מה יש לי מחר ביומן" is calendar.events).
+        - "(מה|מה עוד) (יש לי|נשאר לי) {range}"
         - "(מה|מה יש) [לי] ב(רשימת התזכורות|תזכורות) [שלי]"
         - "(על מה|מה) (ביקשתי|ביקשנו) ~remind [לי|לנו]"
     examples:
@@ -284,10 +287,13 @@ tools:
       - "תציג את התזכורות"
       - "מה יש ברשימת התזכורות שלי"
       - "על מה ביקשתי שתזכיר לי"
+      - text: "מה יש לי מחר"
+        params: { range: tomorrow }
     negatives:
       - "תזכיר לי מחר לקנות חלב"
       - "מה ברשימת הקניות"
       - "מה השעה"
+      - "מה יש לי מחר ביומן"
 
   - id: reminders.cancel
     kind: action
