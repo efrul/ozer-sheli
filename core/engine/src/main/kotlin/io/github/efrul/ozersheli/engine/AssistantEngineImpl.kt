@@ -950,7 +950,8 @@ internal class Summaries(private val registry: SkillRegistry) {
      * `text` says when it fires and `nextText` when it fires next. A trigger that runs once says that and when
      * ("פעם אחת, בהדלקת הנרות (ביום שישי ב-15:57)"); one that repeats says "בכל פעם" unless its text already does
      * ("כל יום ב-07:00"). [conditions] are what the conditions say of themselves, in order, null for one that says
-     * nothing. A trigger or condition without a text is said by its tool's name and values.
+     * nothing; a negated one is said with "לא" ("רק בימי חול, לא בלילה"). A trigger or condition without a text is said
+     * by its tool's name and values.
      */
     fun automation(
         plan: Plan,
@@ -977,10 +978,15 @@ internal class Summaries(private val registry: SkillRegistry) {
 
             else -> append("פעם אחת, ").append(text).append(" (").append(next).append(")")
         }
-        val said = conditions.filterNotNull()
-        if (said.isNotEmpty()) append(", רק ").append(said.joinToString(" וגם "))
+        val said = compound.conditions.indices.filter { conditions.getOrNull(it) != null }
+        val (not, only) = said.partition { compound.conditions[it].negated }
+        if (only.isNotEmpty()) append(", רק ").append(only.joinToString(" וגם ") { conditions[it].orEmpty() })
+        if (not.isNotEmpty()) append(", לא ").append(not.joinToString(" ולא ") { conditions[it].orEmpty() })
         val unsaid = compound.conditions.filterIndexed { i, _ -> conditions.getOrNull(i) == null }
-        if (unsaid.isNotEmpty()) append(", אם ").append(unsaid.joinToString(" וגם ") { interpretation(it, now) })
+        if (unsaid.isNotEmpty()) {
+            append(", אם ")
+            append(unsaid.joinToString(" וגם ") { (if (it.negated) "לא " else "") + interpretation(it, now) })
+        }
         append(": ").append(compound.steps.joinToString(", ואז ") { interpretation(it, now) })
     }
 

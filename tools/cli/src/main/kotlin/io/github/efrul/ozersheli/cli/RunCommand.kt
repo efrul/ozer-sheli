@@ -217,7 +217,7 @@ class RunCommand(private val env: CommandEnv) {
         fun describe(compound: CompoundInterpretation): String = buildString {
             append(compound.kind.name.lowercase())
             compound.trigger?.let { append(", when ").append(describe(it)) }
-            compound.conditions.forEach { append(", if ").append(describe(it)) }
+            compound.conditions.forEach { append(if (it.negated) ", if not " else ", if ").append(describe(it)) }
             compound.steps.forEach { append(", then ").append(describe(it)) }
             append(" (").append(String.format(Locale.ROOT, "%.2f", compound.score)).append(')')
         }
@@ -291,6 +291,7 @@ class RunCommand(private val env: CommandEnv) {
             put("params", JsonObject(ParamValues.toJson(interpretation.params)))
             put("missing", JsonArray(interpretation.missing.map(::JsonPrimitive)))
             interpretation.matchedSentence?.let { put("sentence", it) }
+            if (interpretation.negated) put("negated", true)
         }
 
         fun compoundJson(compound: CompoundInterpretation): JsonObject = buildJsonObject {

@@ -231,6 +231,11 @@ object Fixtures {
             slots = mapOf("level" to spec(SlotType.NUMBER)),
             lexicon = devicePack,
         ),
+        IntentSpec(
+            "condition.is_shabbat",
+            kind = IntentKind.CONDITION,
+            sentences = listOf("[(זה|עכשיו|היום|כבר)] [יום] (שבת|חג|שבת או חג|יום טוב)"),
+        ),
     )
 
     val recognizer: RuleRecognizer by lazy { RuleRecognizer(intents, global) }

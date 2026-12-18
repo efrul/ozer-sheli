@@ -28,6 +28,12 @@ import io.github.efrul.ozersheli.nlu.text.Tokenizer
  * לשקט", "תעביר לשקט כל לילה באחת עשרה"). Such a clause is recognized against trigger tools only and must reach
  * [NluConfig.executeThreshold]. A recurring word in the trigger's clause ("כל", "בכל", "בימי") makes it repeat.
  *
+ * A condition can be said in the negative: with a negation word in its clause ("אם זה לא שבת", "אם אין חג"), or after
+ * an unless marker ("אלא אם זה שבת"). Its clause is recognized without the word, against condition tools only, and the
+ * reading is [Interpretation.negated]. A clause that mixes the two ("אם זה שבת ולא חג"), a trigger said in the
+ * negative, and a part that starts with a negation word ("ואל תדליק") are not read, since dropping the word reverses
+ * them.
+ *
  * A sequence, or a trigger clause without a marker, wins over the single reading when that one is weak, when the
  * compound scores higher, or when every part is strong and every cut is a clear one (connector, "ו" + a command verb).
  * This keeps "תזכיר לי לקנות חלב וגם ביצים" a single reminder, and "תזכיר לי כל יום בשמונה לקחת כדור" a single
@@ -47,7 +53,7 @@ internal class CompoundRecognizer(
     /** False when no tool is a trigger: then no clause without a marker is tried. */
     private val hasTriggers: Boolean = true,
 ) {
-    private enum class MarkerType { SEQUENCE, TRIGGER, CONDITION, REPEAT, THEN }
+    private enum class MarkerType { SEQUENCE, TRIGGER, CONDITION, UNLESS, REPEAT, THEN }
 
     private class Marker(val keys: List<String>, val glued: String?, val type: MarkerType)
 
@@ -67,6 +73,7 @@ internal class CompoundRecognizer(
         add(lexicon.sequenceConnectors, MarkerType.SEQUENCE)
         add(lexicon.triggerMarkers, MarkerType.TRIGGER)
         add(lexicon.conditionMarkers, MarkerType.CONDITION)
+        add(lexicon.unlessMarkers, MarkerType.UNLESS)
         add(lexicon.repeatMarkers, MarkerType.REPEAT)
         add(listOf("אז", "אזי"), MarkerType.THEN)
     }.sortedByDescending { it.keys.size + (if (it.glued != null) 1 else 0) }
@@ -77,11 +84,16 @@ internal class CompoundRecognizer(
         .flatMap { listOf(it, "ו$it") }
         .toSet()
 
+    /** Keys of the words that say a clause in the negative ("לא", "אין", "אל"). */
+    private val negations: Set<String> = lexicon.negations
+        .flatMap { word -> Tokenizer.tokenize(word).filter { it.type != TokenType.PUNCT }.map { it.key } }
+        .toSet()
+
     /**
      * What a part is recognized as. [UNMARKED] is a trigger clause without a marker, at the start or the end of the
-     * request: it is recognized against trigger tools only.
+     * request: it is recognized against trigger tools only. [UNLESS] is a condition that holds when its clause does not.
      */
-    private enum class Role { ACTION, TRIGGER, CONDITION, UNMARKED }
+    private enum class Role { ACTION, TRIGGER, CONDITION, UNLESS, UNMARKED }
 
     /** A position: token index and character offset inside the token. */
     private data class Pos(val token: Int, val offset: Int)
@@ -107,7 +119,7 @@ internal class CompoundRecognizer(
         val analysis = analyze(tokens)
         if (analysis.cuts.isEmpty()) return null
         val plan = bestPlan(normalized, tokens, analysis, context) ?: return null
-        val usesMarker = plan.segments.any { it.role == Role.TRIGGER || it.role == Role.CONDITION }
+        val usesMarker = plan.segments.any { it.role != Role.ACTION && it.role != Role.UNMARKED }
         if (!usesMarker) {
             // A plain sequence, or a trigger clause without a marker, must beat the single reading, unless every part
             // and every cut is clear. The cut of a clause without a marker never is.
@@ -148,6 +160,11 @@ internal class CompoundRecognizer(
                         clauseStarts += hit
                     }
 
+                    MarkerType.UNLESS -> {
+                        cuts += Cut(i, hit, CutType.CONDITION, Role.UNLESS, hard = true)
+                        clauseStarts += hit
+                    }
+
                     MarkerType.REPEAT -> Unit
                 }
                 i = if (hit.offset == 0) hit.token else hit.token + 1
@@ -167,10 +184,14 @@ internal class CompoundRecognizer(
 
                 t.type == TokenType.WORD && i > 0 && t.key.length >= 3 && t.key[0] == 'ו' -> {
                     val rest = t.key.substring(1)
-                    if (rest in commandForms) {
-                        cuts += Cut(i, Pos(i, 1), CutType.VAV, Role.ACTION, hard = true)
-                    } else if (rest in infinitives || rest in startWords) {
-                        cuts += Cut(i, Pos(i, 1), CutType.VAV, Role.ACTION, hard = false)
+                    when {
+                        // "ולא", "ואין": one more thing that is not so ("לא שבת ולא חג"), not a new command.
+                        rest in negations -> Unit
+
+                        rest in commandForms -> cuts += Cut(i, Pos(i, 1), CutType.VAV, Role.ACTION, hard = true)
+
+                        rest in infinitives || rest in startWords ->
+                            cuts += Cut(i, Pos(i, 1), CutType.VAV, Role.ACTION, hard = false)
                     }
                 }
             }
@@ -268,14 +289,35 @@ internal class CompoundRecognizer(
             while (e > s.token && (e - 1 in analysis.ignored || tokens[e - 1].type == TokenType.PUNCT)) e--
             if (e <= s.token) return EMPTY
             return memo.getOrPut(Triple(s, e, role)) {
-                val a = tokens[s.token].startOf(s.offset)
-                val b = tokens[e - 1].end
-                val text = normalized.originalSpan(a, b)
+                val negation = negation(tokens, s, e, role) ?: return@getOrPut null
+                // The clause without its negation words: "זה לא שבת" is recognized as "זה שבת", and "לא שבת ולא חג"
+                // as "שבת או חג", which is what it says is not so.
+                val parts = ArrayList<String>()
+                var k = s.token
+                while (k < e) {
+                    when (k) {
+                        in negation.drop -> k++
+
+                        in negation.or -> {
+                            parts += OR
+                            k++
+                        }
+
+                        else -> {
+                            val first = k
+                            while (k < e && k !in negation.drop && k !in negation.or) k++
+                            val a = if (first == s.token) tokens[first].startOf(s.offset) else tokens[first].start
+                            parts += normalized.originalSpan(a, tokens[k - 1].end)
+                        }
+                    }
+                }
+                val text = parts.joinToString(" ")
                 if (text.isBlank()) return@getOrPut null
-                val kinds = when (role) {
-                    Role.ACTION -> setOf(IntentKind.ACTION, IntentKind.QUERY)
-                    Role.TRIGGER, Role.CONDITION -> setOf(IntentKind.TRIGGER, IntentKind.CONDITION)
-                    Role.UNMARKED -> setOf(IntentKind.TRIGGER)
+                val kinds = when {
+                    negation.negated -> setOf(IntentKind.CONDITION)
+                    role == Role.ACTION -> setOf(IntentKind.ACTION, IntentKind.QUERY)
+                    role == Role.UNMARKED -> setOf(IntentKind.TRIGGER)
+                    else -> setOf(IntentKind.TRIGGER, IntentKind.CONDITION)
                 }
                 val allowed = context.kinds?.let { kinds intersect it } ?: kinds
                 if (allowed.isEmpty()) return@getOrPut null
@@ -283,6 +325,7 @@ internal class CompoundRecognizer(
                 val threshold = if (role == Role.UNMARKED) config.executeThreshold else config.suggestThreshold
                 recognizeSpan(text, context.copy(kinds = allowed, maxResults = 1)).firstOrNull()
                     ?.takeIf { it.score >= threshold }
+                    ?.let { if (negation.negated) it.copy(negated = true) else it }
             }
         }
 
@@ -360,6 +403,56 @@ internal class CompoundRecognizer(
         return best
     }
 
+    /**
+     * How a part is said: [negated], the tokens of its negation word, which its reading leaves out ([drop]), and of the
+     * ones that join another thing to it ("ולא"), which it reads as "או" ([or]).
+     */
+    private class Negation(val negated: Boolean, val drop: Set<Int> = emptySet(), val or: Set<Int> = emptySet())
+
+    /**
+     * Whether the part from [s] to [e] with [role] is said in the negative, or null when it cannot be read: a part that
+     * starts with a negation word ("ואל תדליק", "לא להדליק") would be read as its own opposite, a trigger clause
+     * ("כשאני לא בבית") says something that happens and is not read in the negative, and neither is the clause of an
+     * unless marker ("אלא אם זה לא שבת"). A condition clause is negated by one negation word ("זה לא שבת"), or by one
+     * for each thing it names ("לא שבת ולא חג"); a clause that mixes the two ("שבת ולא חג") is not read, and neither is
+     * one where the word ends the clause or comes before a command, since then it is the command's ("אם זה שבת אל
+     * תדליק").
+     */
+    private fun negation(tokens: List<Token>, s: Pos, e: Int, role: Role): Negation? {
+        val bare = ArrayList<Int>()
+        val joined = ArrayList<Int>()
+        for (k in s.token until e) {
+            val token = tokens[k]
+            if (token.type != TokenType.WORD) continue
+            val inside = k == s.token && s.offset > 0
+            val key = if (inside) HebrewNormalizer.key(token.text.substring(s.offset)) else token.key
+            when {
+                key in negations -> bare += k
+                key.length > 1 && key[0] == 'ו' && key.substring(1) in negations -> joined += k
+            }
+        }
+        val first = (bare + joined).minOrNull() ?: return Negation(negated = role == Role.UNLESS)
+        val last = (bare + joined).max()
+        return when (role) {
+            Role.ACTION -> if (first == s.token) null else Negation(negated = false)
+
+            Role.CONDITION -> {
+                val one = bare.size == 1 && bare[0] == first
+                // "אם זה שבת אל תדליק": a negation before a command is the command's, not the condition's.
+                val command = (bare + joined).any { k ->
+                    tokens.getOrNull(k + 1)?.key?.let { it in commandForms || it in infinitives } == true
+                }
+                if (one && last < e - 1 && !command) {
+                    Negation(negated = true, drop = bare.toSet(), or = joined.toSet())
+                } else {
+                    null
+                }
+            }
+
+            Role.TRIGGER, Role.UNLESS, Role.UNMARKED -> null
+        }
+    }
+
     /** An implicit cut must directly follow a trigger or condition marker cut, or the start of a leading clause. */
     private fun closesClause(chosen: List<Cut>): Boolean {
         val last = chosen.lastOrNull() ?: return false
@@ -376,7 +469,7 @@ internal class CompoundRecognizer(
             when (s.role) {
                 Role.ACTION -> steps += s.interpretation
 
-                Role.TRIGGER, Role.CONDITION, Role.UNMARKED -> {
+                Role.TRIGGER, Role.CONDITION, Role.UNLESS, Role.UNMARKED -> {
                     if (s.role == Role.TRIGGER) triggerMarker = true
                     if (kindOf(s.interpretation.toolId) == IntentKind.TRIGGER) {
                         trigger = s.interpretation
@@ -402,6 +495,9 @@ internal class CompoundRecognizer(
     private companion object {
         val BOUNDARY_PUNCT = setOf(",", ".", "?", "!", ";", "،")
         val EMPTY = Interpretation(toolId = "", params = emptyMap(), score = 1.0)
+
+        /** What "ולא" joins in a negated clause: "לא שבת ולא חג" is "שבת או חג". */
+        const val OR = "או"
 
         /** The most words a trigger clause without a marker at the end of a request has ("כל יום ראשון בשבע וחצי"). */
         const val MAX_TAIL_WORDS = 8

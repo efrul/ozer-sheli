@@ -282,7 +282,7 @@ class PackValidator(
                 }
                 case.now?.let { if (!isIsoDateTime(it)) problems += path.key("now") to "'$it' is not an ISO date-time" }
                 case.plan?.let { plan ->
-                    for (id in listOfNotNull(plan.trigger) + plan.conditions + plan.steps) {
+                    for (id in listOfNotNull(plan.trigger) + plan.conditions.map(PackTester::toolOf) + plan.steps) {
                         if (!context.exists(id)) problems += path.key("plan") to "unknown tool '$id'"
                     }
                     if (plan.steps.isEmpty()) problems += path.key("plan").key("steps") to "a plan needs a step"

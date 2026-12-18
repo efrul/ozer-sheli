@@ -276,7 +276,7 @@ class PackTester(
         }
         val trigger = compound.trigger?.toolId
         if (plan.trigger != trigger) problems += "trigger: expected ${plan.trigger ?: "none"}, got ${trigger ?: "none"}"
-        val conditions = compound.conditions.map { it.toolId }
+        val conditions = compound.conditions.map(::condition)
         if (plan.conditions != conditions && (plan.conditions.isNotEmpty() || conditions.isNotEmpty())) {
             problems += "conditions: expected ${plan.conditions}, got $conditions"
         }
@@ -308,10 +308,22 @@ class PackTester(
             return "${interpretation.toolId} ${"%.2f".format(interpretation.score)}$shown"
         }
 
+        /** A condition as an expected plan writes it: its tool id, after `not ` when it is said in the negative. */
+        fun condition(interpretation: Interpretation): String =
+            if (interpretation.negated) "$NOT${interpretation.toolId}" else interpretation.toolId
+
+        /** The tool id of a condition as an expected plan writes it ([condition]). */
+        fun toolOf(condition: String): String = condition.removePrefix(NOT)
+
+        private const val NOT = "not "
+
         fun describe(compound: CompoundInterpretation): String {
             val parts = ArrayList<String>()
             compound.trigger?.let { parts += "trigger ${it.toolId}" }
-            if (compound.conditions.isNotEmpty()) parts += "if ${compound.conditions.joinToString(", ") { it.toolId }}"
+            if (compound.conditions.isNotEmpty()) {
+                parts +=
+                    "if ${compound.conditions.joinToString(", ", transform = ::condition)}"
+            }
             parts += "steps ${compound.steps.joinToString(" → ") { it.toolId }}"
             val kind = if (compound.kind == CompoundKind.AUTOMATION) "automation" else "immediate"
             return "$kind: ${parts.joinToString("; ")} (${"%.2f".format(compound.score)})"

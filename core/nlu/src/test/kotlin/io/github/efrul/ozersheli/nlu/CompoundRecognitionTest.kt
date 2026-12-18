@@ -54,6 +54,42 @@ class CompoundRecognitionTest {
     }
 
     @Test
+    fun `a condition said in the negative`() {
+        for (text in listOf("אם זה לא שבת תדליק את הפנס", "אם אין חג תדליק את הפנס", "תדליק את הפנס אלא אם זה שבת")) {
+            val c = compound(text)
+            assertEquals(CompoundKind.IMMEDIATE, c.kind, text)
+            assertEquals(listOf("condition.is_shabbat"), c.conditions.map { it.toolId }, text)
+            assertTrue(c.conditions.single().negated, text)
+            assertEquals(listOf("torch.set"), c.steps.map { it.toolId }, text)
+            assertEquals("true", render(c.steps[0].params.getValue("state")), text)
+        }
+        // One negation word for each thing the clause names.
+        assertTrue(compound("אם זה לא שבת ולא חג תדליק את הפנס").conditions.single().negated)
+        val automation = compound("כל יום בשבע בבוקר תדליק את הפנס אם זה לא שבת")
+        assertEquals(CompoundKind.AUTOMATION, automation.kind)
+        assertEquals("trigger.time.at", automation.trigger?.toolId)
+        assertTrue(automation.conditions.single().negated)
+        assertEquals(Repeat.ALWAYS, automation.repeat)
+        // Said in the positive, it is not negated.
+        assertTrue(compound("אם זה שבת תדליק את הפנס").conditions.none { it.negated })
+    }
+
+    @Test
+    fun `a negation is never dropped`() {
+        // Without the word these would be read as their own opposite, so they are not read at all.
+        for (text in listOf(
+            "אם זה שבת אל תדליק את הפנס",
+            "תדליק את הפנס אלא אם זה לא שבת",
+            "אם זה שבת ולא חג תדליק את הפנס",
+            "כשאני לא מגיע הביתה תזכיר לי לקחת כביסה",
+        )) {
+            val c = recognizer.recognizeCompound(text, context)
+            assertTrue(c == null || c.conditions.none { it.toolId == "condition.is_shabbat" }, "$text: $c")
+            assertTrue(c?.trigger == null, "$text: $c")
+        }
+    }
+
+    @Test
     fun `condition with then`() {
         val c = compound("אם הסוללה פחות מ-15 אחוז אז תכבה את הוויפי")
         assertEquals(listOf("condition.battery.below"), c.conditions.map { it.toolId })

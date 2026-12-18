@@ -32,6 +32,18 @@ tests:
   - text: "אם עכשיו לילה תכבה את הפנס"
     plan: { kind: immediate, conditions: [condition.time.between], steps: [torch.set] }
 
+  # Conditions said in the negative: "לא", "אין", "אלא אם".
+  - text: "כל יום בשבע בבוקר תדליק את הפנס אם זה לא שבת"
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [not condition.is_shabbat], steps: [torch.set] }
+  - text: "אם זה לא שבת תשתיקו את הטלפון"
+    plan: { kind: immediate, conditions: [not condition.is_shabbat], steps: [volume.mute] }
+  - text: "תדליקי את הפנס אלא אם זה שבת"
+    plan: { kind: immediate, conditions: [not condition.is_shabbat], steps: [torch.set] }
+  - text: "כל ערב בתשע תשתיק את הטלפון אם היום לא שישי"
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [not condition.weekday], steps: [volume.mute] }
+  - text: "אם אין חג תזכיר לי לקנות לחם"
+    plan: { kind: immediate, conditions: [not condition.is_shabbat], steps: [reminders.create] }
+
   # A request whose own tool has the days and the time stays one request.
   - text: "תזכיר לי כל יום בתשע בערב לקחת כדור"
     plan: { kind: immediate, steps: [reminders.repeat] }

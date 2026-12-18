@@ -320,11 +320,16 @@ numbers as numbers, enums as their `id`, entities as the spoken text.
 tests:
   - text: "תכוון שעון לשבע ואז תדליק את הפנס"
     plan: { steps: [alarm.set, torch.set] }
+  - text: "כל יום בשבע בבוקר תדליק את הפנס אם זה לא שבת"
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [not condition.is_shabbat], steps: [torch.set] }
   - context: { lastTool: lists.add }
     text: "ותוסיף גם לחם"
     tool: lists.add
     params: { item: "לחם" }
 ```
+
+A `plan` checks the compound reading: `kind`, `trigger`, `conditions` and `steps`. A condition said in the negative
+("אם זה לא שבת", "אלא אם זה שבת") is written `not <tool id>`.
 
 ## 11. Validation rules (`ozer validate`)
 
@@ -356,3 +361,5 @@ tests:
   fails. A builtin a tool lists in `requires.builtins` is exempt: older apps leave that tool out.
 - `format: ozer-pack/1` changes only when the format itself breaks.
 - A pack that uses `followups` or the `|day` filter needs `engine: ">=0.3.0"`: older engines refuse the unknown field.
+- Engine 0.4: an optional param that was not said reaches a builtin as no value, not as the text `{param}` (§7). A
+  pack that must also run on older engines writes `"{param|default:}"`.

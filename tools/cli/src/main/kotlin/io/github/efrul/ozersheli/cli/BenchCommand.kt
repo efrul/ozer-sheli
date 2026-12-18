@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.cli
 
 import io.github.efrul.ozersheli.nlu.NluConfig
+import io.github.efrul.ozersheli.skills.PackTester
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import java.nio.file.Files
@@ -43,7 +44,7 @@ class BenchCommand(private val env: CommandEnv) {
                     BenchGroup.OUT_OF_SCOPE -> true
 
                     BenchGroup.COMPOUND -> case.plan!!.let {
-                        (it.steps + it.conditions + listOfNotNull(it.trigger)).any(::inPack)
+                        (it.steps + it.conditions.map(PackTester::toolOf) + listOfNotNull(it.trigger)).any(::inPack)
                     }
 
                     else -> inPack(case.tool)

@@ -99,6 +99,13 @@ data class Lexicon(
     val triggerMarkers: List<String> = emptyList(),
     /** Markers of an immediate condition: "אם". */
     val conditionMarkers: List<String> = emptyList(),
+    /** Markers of a condition that holds when its clause does not: "אלא אם", "אלא אם כן". */
+    val unlessMarkers: List<String> = emptyList(),
+    /**
+     * Words that say a clause in the negative: "לא", "אין", "אל". A condition clause with one holds when its tool's
+     * condition does not ("אם זה לא שבת"), and a part of a sequence that starts with one is not read as a command.
+     */
+    val negations: List<String> = emptyList(),
     /** Words that are never split into proclitic + stem ("בית", "לחם", "מים"). */
     val traps: Set<String> = emptySet(),
     /**
@@ -154,6 +161,8 @@ data class Lexicon(
         sequenceConnectors = (sequenceConnectors + other.sequenceConnectors).distinct(),
         triggerMarkers = (triggerMarkers + other.triggerMarkers).distinct(),
         conditionMarkers = (conditionMarkers + other.conditionMarkers).distinct(),
+        unlessMarkers = (unlessMarkers + other.unlessMarkers).distinct(),
+        negations = (negations + other.negations).distinct(),
         traps = traps + other.traps,
         confusions = confusions + other.confusions,
         repeatMarkers = (repeatMarkers + other.repeatMarkers).distinct(),
@@ -193,6 +202,11 @@ data class Interpretation(
     val missing: List<String> = emptyList(),
     /** How specific the reading is, when the recognizer knows (the rules engine does). */
     val specificity: Specificity? = null,
+    /**
+     * A condition said in the negative ("אם זה לא שבת", "אלא אם זה שבת"): it holds when its tool's condition does not.
+     * Only the conditions of a [CompoundInterpretation] are negated.
+     */
+    val negated: Boolean = false,
 )
 
 /**

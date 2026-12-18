@@ -118,7 +118,7 @@ class RuleRecognizer @JvmOverloads constructor(
             words += parsers[s].vocabulary
         }
         val markers = lexicon.sequenceConnectors + lexicon.triggerMarkers + lexicon.conditionMarkers +
-            lexicon.repeatMarkers + lexicon.recurringWords
+            lexicon.unlessMarkers + lexicon.negations + lexicon.repeatMarkers + lexicon.recurringWords
         for (m in markers) words += keysOf(m)
         val traps = lexicon.traps.mapTo(HashSet()) { HebrewNormalizer.key(it) }
         words += traps

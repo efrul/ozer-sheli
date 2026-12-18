@@ -86,6 +86,8 @@ object LexiconYaml {
             map.first("trigger", "trigger_markers", "triggerMarkers")?.let { strings(it) } ?: emptyList(),
             conditionMarkers = map.first("condition", "condition_markers", "conditionMarkers")
                 ?.let { strings(it) } ?: emptyList(),
+            unlessMarkers = map.first("unless", "unless_markers", "unlessMarkers")?.let { strings(it) } ?: emptyList(),
+            negations = map.first("negation", "negations")?.let { strings(it) } ?: emptyList(),
             traps = map.entry("traps")?.let { strings(it) }?.toSet() ?: emptySet(),
             confusions = map.entry("confusions")?.let { confusions(it) } ?: emptyMap(),
             repeatMarkers = map.first("repeat", "repeat_markers", "repeatMarkers")?.let { strings(it) } ?: emptyList(),

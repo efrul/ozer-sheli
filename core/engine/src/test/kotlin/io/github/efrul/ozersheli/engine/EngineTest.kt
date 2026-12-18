@@ -475,6 +475,20 @@ class EngineTest {
                 ),
                 "כל יום בשבע תזכיר לי לקנות חלב" to automation(at(7, *everyDay), Repeat.ALWAYS, listOf(buyMilk)),
                 "בשש תדליק את הפנס" to automation(at(6), Repeat.ONCE),
+                "כל יום בשבע תדליק את הפנס אם זה לא סוף שבוע" to automation(
+                    at(7, *everyDay),
+                    Repeat.ALWAYS,
+                    torchOn,
+                    interpretation("condition.weekday", "days" to weekendDays).copy(negated = true),
+                ),
+                "כל יום בשבע תדליק את הפנס אם זה סוף שבוע והסוללה לא חלשה" to automation(
+                    at(7, *everyDay),
+                    Repeat.ALWAYS,
+                    torchOn,
+                    interpretation("condition.weekday", "days" to weekendDays),
+                    interpretation("condition.battery.below", "percent" to SlotValue.Number(20.0, "20"))
+                        .copy(negated = true),
+                ),
             ),
         )
         val saved = mutableListOf<Plan>()
@@ -507,6 +521,47 @@ class EngineTest {
 
         val never = assertInstanceOf(Response.Failed::class.java, engine.handle(request("בשש תדליק את הפנס")))
         assertEquals("לא מצאתי מתי האוטומציה תופעל: אולי הזמן שלה כבר עבר.", never.say)
+
+        // A condition said in the negative is said with "לא", and saved as a "not".
+        val notWeekend = engine.handle(request("כל יום בשבע תדליק את הפנס אם זה לא סוף שבוע"))
+        assertEquals(
+            "לשמור אוטומציה? כל יום ב-07:00, לא בסופי שבוע: פנס: תדליק",
+            assertInstanceOf(Response.NeedsConfirmation::class.java, notWeekend).summary,
+        )
+        engine.confirm((notWeekend as Response.NeedsConfirmation).token)
+        val not = assertInstanceOf(ConditionNode.Not::class.java, saved.last().conditions)
+        assertEquals("condition.weekday", assertInstanceOf(ConditionNode.Call::class.java, not.item).call.call)
+        assertEquals(
+            "לשמור אוטומציה? כל יום ב-07:00, רק בסופי שבוע, אם לא סוללה נמוכה: 20: פנס: תדליק",
+            offered("כל יום בשבע תדליק את הפנס אם זה סוף שבוע והסוללה לא חלשה"),
+        )
+    }
+
+    @Test
+    fun `a condition said in the negative runs the steps when it does not hold`() = runTest {
+        var low = true
+        val battery = FakeBuiltin("condition.battery.below") { BuiltinResult(data = mapOf("value" to low)) }
+        val notLow = CompoundInterpretation(
+            kind = CompoundKind.IMMEDIATE,
+            conditions = listOf(
+                interpretation(
+                    "condition.battery.below",
+                    "percent" to SlotValue.Number(20.0, "20"),
+                ).copy(negated = true),
+            ),
+            steps = listOf(interpretation("torch.set", "state" to on)),
+            score = 0.95,
+        )
+        val engine = engine(
+            recognizer = TableRecognizer(single, mapOf("אם הסוללה לא חלשה תדליק את הפנס" to notLow)),
+            builtins = listOf(battery),
+        )
+        val blocked = engine.handle(request("אם הסוללה לא חלשה תדליק את הפנס"))
+        assertEquals("התנאי לא התקיים, ולכן לא עשיתי כלום.", assertInstanceOf(Response.Done::class.java, blocked).say)
+        assertEquals("off", torchState)
+        low = false
+        assertInstanceOf(Response.Done::class.java, engine.handle(request("אם הסוללה לא חלשה תדליק את הפנס")))
+        assertEquals("on", torchState)
     }
 
     @Test

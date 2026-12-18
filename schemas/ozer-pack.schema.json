@@ -405,7 +405,11 @@
       "properties": {
         "kind": { "enum": ["immediate", "automation"] },
         "trigger": { "$ref": "#/$defs/toolId" },
-        "conditions": { "type": "array", "items": { "$ref": "#/$defs/toolId" } },
+        "conditions": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^(not )?[a-z0-9_]+(\\.[a-z0-9_-]+)+$" },
+          "description": "Tools of the conditions; 'not <id>' for a condition said in the negative ('אם זה לא שבת')."
+        },
         "steps": { "type": "array", "items": { "$ref": "#/$defs/toolId" }, "description": "Tools of the steps, in order." }
       }
     },

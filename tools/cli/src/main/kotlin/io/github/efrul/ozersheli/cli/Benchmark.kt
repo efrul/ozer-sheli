@@ -391,7 +391,7 @@ class BenchRunner(
         if (plan.kind != null && plan.kind != kind) problems += "kind: expected ${plan.kind}, got $kind"
         val trigger = compound.trigger?.toolId
         if (plan.trigger != trigger) problems += "trigger: expected ${plan.trigger ?: "none"}, got ${trigger ?: "none"}"
-        val conditions = compound.conditions.map { it.toolId }
+        val conditions = compound.conditions.map(PackTester::condition)
         if (plan.conditions != conditions) problems += "conditions: expected ${plan.conditions}, got $conditions"
         val steps = compound.steps.map { it.toolId }
         if (plan.steps != steps) problems += "steps: expected ${plan.steps}, got $steps"
