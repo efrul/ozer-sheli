@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.assist
 
+import android.Manifest
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
@@ -11,15 +12,21 @@ import io.github.efrul.ozersheli.engine.FollowUp
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.ResultCard
 import io.github.efrul.ozersheli.engine.Suggestion
+import io.github.efrul.ozersheli.platform.MissingAccess
 import io.github.efrul.ozersheli.stt.SpeechError
 
-/** Buttons on a result card. The host handles the ones that leave the card (open, settings, microphone). */
+/**
+ * Buttons on a result card. The host handles the ones that leave the card (open, settings) and the ones that ask for a
+ * permission: the microphone, and the [permission] a failed request needed, after which the request runs again.
+ */
 enum class ResultAction(
     @StringRes val label: Int,
     @DrawableRes val icon: Int,
     val primary: Boolean = false,
     /** Undo and cancel are drawn outlined, as a way back; the others tonal or filled (the design review, D7). */
     val back: Boolean = false,
+    /** The runtime permission the button asks for, when a request failed without it ([MissingAccess]). */
+    val permission: String? = null,
 ) {
     UNDO(R.string.action_undo, OzerIcons.Undo, back = true),
     EDIT(R.string.action_edit, OzerIcons.Edit),
@@ -31,7 +38,26 @@ enum class ResultAction(
     LISTEN_AGAIN(R.string.action_listen_again, OzerIcons.Mic, primary = true),
     SPEECH_SETTINGS(R.string.action_speech_settings, OzerIcons.Settings),
     GRANT_MIC(R.string.action_grant_mic, OzerIcons.Mic, primary = true),
+    GRANT_CONTACTS(
+        R.string.action_grant_contacts,
+        OzerIcons.Person,
+        primary = true,
+        permission = Manifest.permission.READ_CONTACTS,
+    ),
+    GRANT_CALENDAR(
+        R.string.action_grant_calendar,
+        OzerIcons.Event,
+        primary = true,
+        permission = Manifest.permission.READ_CALENDAR,
+    ),
     HELP(R.string.action_help, OzerIcons.Help),
+    ;
+
+    companion object {
+        /** The button that asks for [permission], when the app asks for it at all. */
+        fun granting(permission: String?): ResultAction? =
+            permission?.let { p -> entries.firstOrNull { it.permission == p } }
+    }
 }
 
 /** A result card as the overlay and the dashboard draw it (ADR-0010: cards, not chat bubbles). */
@@ -187,13 +213,15 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
         )
     }
 
+    // A request that failed for want of a permission offers it, and runs again once it is granted; retrying alone
+    // would fail the same way.
     is Response.Failed -> AnswerParts.of(say).let { parts ->
         ResultUi(
             tone = ResultTone.PROBLEM,
             icon = OzerIcons.Report,
             title = parts.first(),
             lines = parts.drop(1),
-            actions = listOf(ResultAction.RETRY),
+            actions = listOf(ResultAction.granting(MissingAccess.permission(reason)) ?: ResultAction.RETRY),
         )
     }
 }

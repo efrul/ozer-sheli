@@ -210,8 +210,16 @@ class AssistantSession(context: Context) :
             ResultAction.OPEN -> launch(openIntentFor(context, controller.state.value.result?.toolId))
             ResultAction.SPEECH_SETTINGS -> launch(speechSettingsIntent(context))
             ResultAction.GRANT_MIC -> openActivity(WidgetIntents.MODE_LISTEN)
-            else -> Unit
+            else -> grant(action.permission)
         }
+    }
+
+    /** The window cannot ask for a permission: the activity asks, and runs the request once it is granted. */
+    private fun grant(permission: String?) {
+        val request = controller.lastAsked
+        if (permission == null || request == null) return
+        AccessHandoff.put(permission, request)
+        openActivity(AssistActivity.MODE_GRANT)
     }
 
     private fun launch(intent: Intent) {
@@ -219,7 +227,7 @@ class AssistantSession(context: Context) :
         hide()
     }
 
-    /** Continues in [AssistActivity] (keyboard, microphone permission). */
+    /** Continues in [AssistActivity] (keyboard, microphone and other permissions). */
     private fun openActivity(mode: String, prefill: String? = null) {
         val intent = Intent(context, AssistActivity::class.java)
             .setAction(WidgetIntents.ACTION_OPEN_ASSISTANT)

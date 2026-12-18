@@ -21,6 +21,9 @@
         tools:ignore="QueryAllPackagesPermission" />
     <!-- contacts.find ("התקשר לאמא"), asked on first use. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- calendar.events ("מה יש לי מחר ביומן"), asked from the result card on first use. Adding events opens the
+         calendar app (calendar.add), so WRITE_CALENDAR is not needed. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- phone.dial with direct=true ("בלי אישור"), asked on first use. ACTION_DIAL needs nothing. -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <!--

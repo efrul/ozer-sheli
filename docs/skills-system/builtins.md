@@ -85,6 +85,11 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | `media.control` | `AudioManager.dispatchMediaKeyEvent` | נגינה, עצירה, הבא, הקודם | 0.1 |
 | `screen.context` | `AssistStructure` מהחלון | רק כשהמשתמש אישר "שימוש בטקסט שעל המסך" | 0.3 |
 
+**הרשאה חסרה:** builtin שצריך הרשאה רגילה ולא קיבל אותה נכשל עם `permission <ההרשאה>` (למשל
+`permission android.permission.READ_CALENDAR`; `contacts.find` אומר `permission READ_CONTACTS`). גם כלי שה-`requires.permissions`
+שלו לא מתקיים נכשל כך (`missing permissions: …`). כרטיס התשובה מראה אז, במקום "ניסיון חוזר", כפתור שמבקש את ההרשאה
+("גישה ליומן", "גישה לאנשי הקשר"), ואחרי האישור הבקשה רצה שוב ([assistant.md §4.2](../platform/assistant.md#42-מבוקשות-לפי-יכולת-רק-כשהמשתמש-מפעיל-את-היכולת)).
+
 גישת "נא לא להפריע" ו"שינוי הגדרות מערכת" הן גישות מיוחדות שהמשתמש מאשר במסך הגדרות, ולא בחלון הרשאה. כשהגישה
 חסרה, `ringer.set`, `dnd.set` ו-`brightness.set` פותחים את המסך הזה ונכשלים עם `no access`, וה-`he.fail` של הכלי
 מסביר מה לאשר. הבהירות נמדדת כמו המחוון של המערכת (עקומת גאמה מאנדרואיד 9), כך ש"בהירות 50" שם את המחוון באמצע.
@@ -98,7 +103,7 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | `phone.dial` | `ACTION_DIAL` (בלי הרשאה) או `ACTION_CALL` | `CALL_PHONE` לחיוג ישיר | 0.1 |
 | `sms.send` | `SmsManager` | `SEND_SMS` (מוענקת אוטומטית לעוזר ברירת המחדל) | 0.3 |
 | `calllog.last` | `CallLog` | `READ_CALL_LOG` (מוענקת אוטומטית לעוזר ברירת המחדל) | 0.3 |
-| `calendar.events` | `CalendarContract` | `READ_CALENDAR` | 0.3 |
+| `calendar.events` | `CalendarContract.Instances` (לפי יום, כך שאירוע חוזר מופיע כמו ביומן; רק יומנים מוצגים, בלי הזמנות שנדחו): `date` (רשות; בלעדיו היום) → `count`, `items` (`title`, `time`, `end`, `allDay`, `location`), `date`, `day` ("מחר", "ביום שלישי"), `text` (משפט עם המספר ושורה לכל אירוע, של כל היום קודם, עד 8). בלי ההרשאה נכשל עם `permission android.permission.READ_CALENDAR` | `READ_CALENDAR` | 0.3 |
 
 ## טריגרים ותנאים (פלטפורמה)
 
@@ -133,7 +138,7 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 ## המימוש של הטהורים (`core/builtins`)
 
 - `PureBuiltins.all()` מחזיר את כל הטהורים. `PureBuiltins.catalog` הוא הקטלוג ש-`ozer validate` בודק מולו: הטהורים,
-  ועוד builtins הפלטפורמה של 0.1 עם ההרשאות שלהם. builtins שעוד לא מומשו (כמו `list.filter` ו-`sms.send`) לא בקטלוג,
+  ועוד builtins הפלטפורמה עם ההרשאות שלהם (מ-0.3 גם `calendar.events`). builtins שעוד לא מומשו (כמו `list.filter` ו-`sms.send`) לא בקטלוג,
   ולכן חבילה שקוראת להם נכשלת בבדיקה.
 - `hebcal.today`: היום העברי מתחיל בשקיעה בעיר שבהגדרות (ירושלים כשלא נבחרה, וב-`ozer` תמיד), באותה שקיעה של
   `zmanim.get`. השדות נשארים של התאריך של היום; אחרי השקיעה `evening` הוא `true`, `tonight` ו-`tonightHoliday` הם התאריך
