@@ -68,9 +68,9 @@
     <string name="home_open_alarms">פתיחת השעונים המעוררים</string>
     <string name="home_customize">מראה</string>
     <string name="home_settings">הגדרות</string>
-    <string name="home_default_title">עוד לא הוגדרתי כעוזר הדיפולטי</string>
+    <string name="home_default_title">עוד לא הוגדרתי כעוזר ברירת המחדל</string>
     <string name="home_default_body">כך אפשר לפתוח אותי בלחיצה ארוכה על הבית או בתנועת העוזר, מכל מקום.</string>
-    <string name="home_default_action">הגדרה כעוזר דיפולטי</string>
+    <string name="home_default_action">הגדרה כעוזר ברירת מחדל</string>
     <string name="home_suggested">פעולות מומלצות</string>
     <string name="suggest_pin">הצמדה</string>
     <string name="suggest_unpin">ביטול הצמדה</string>
@@ -217,11 +217,11 @@
 
     <!-- Settings (screens.md §12) -->
     <string name="settings_title">הגדרות</string>
-    <string name="settings_default_title">עוזר דיפולטי</string>
-    <string name="settings_default_yes">אני העוזר הדיפולטי במכשיר.</string>
-    <string name="settings_default_no">עוד לא: עוזר אחר מוגדר כדיפולטי.</string>
+    <string name="settings_default_title">עוזר ברירת מחדל</string>
+    <string name="settings_default_yes">אני עוזר ברירת המחדל במכשיר.</string>
+    <string name="settings_default_no">עוד לא: עוזר אחר מוגדר כברירת מחדל.</string>
     <string name="settings_default_body">כך אפשר לפתוח אותי בלחיצה ארוכה על הבית או בתנועת העוזר, מכל מקום. בהגדרות: „עוזר דיגיטלי”, ולבחור ב„עוזר שלי”.</string>
-    <string name="settings_default_action">הגדרה כעוזר דיפולטי</string>
+    <string name="settings_default_action">הגדרה כעוזר ברירת מחדל</string>
     <string name="settings_default_change">שינוי</string>
     <string name="settings_speech">דיבור</string>
     <string name="settings_engine">מנוע זיהוי דיבור</string>
@@ -230,9 +230,9 @@
     <string name="settings_auto_listen">האזנה אוטומטית</string>
     <string name="settings_auto_listen_body">להתחיל להקשיב מיד כשהעוזר נפתח</string>
     <string name="settings_onboarding">היכרות</string>
-    <string name="settings_onboarding_body">עוזר דיפולטי, הרשאות וסגנון, צעד אחר צעד</string>
+    <string name="settings_onboarding_body">עוזר ברירת מחדל, הרשאות וסגנון, צעד אחר צעד</string>
     <string name="welcome_title">ברוכים הבאים</string>
-    <string name="welcome_body">כמה צעדים קצרים, וכל אחד אפשר לדלג: עוזר דיפולטי, מיקרופון, התראות וסגנון.</string>
+    <string name="welcome_body">כמה צעדים קצרים, וכל אחד אפשר לדלג: עוזר ברירת מחדל, מיקרופון, התראות וסגנון.</string>
     <string name="welcome_action">בואו נתחיל</string>
     <string name="welcome_later">אחר כך</string>
     <string name="onboarding_step">שלב %1$d מתוך %2$d</string>
@@ -243,8 +243,8 @@
     <string name="onboarding_granted">מוכן</string>
     <string name="onboarding_welcome_title">ברוכים הבאים לעוזר שלי</string>
     <string name="onboarding_welcome_body">בקשות בעברית, בדיבור או בהקלדה, מתבצעות כאן במכשיר. בלי אינטרנט, והכל נשמר רק אצלכם.</string>
-    <string name="onboarding_assistant_title">עוזר דיפולטי</string>
-    <string name="onboarding_assistant_body">כשעוזר שלי הוא העוזר הדיפולטי, לחיצה ארוכה על כפתור הבית או החלקה מהפינה פותחת אותו מכל מקום. במסך שייפתח בחרו ב"עוזר שלי".</string>
+    <string name="onboarding_assistant_title">עוזר ברירת מחדל</string>
+    <string name="onboarding_assistant_body">כשעוזר שלי הוא עוזר ברירת המחדל, לחיצה ארוכה על כפתור הבית או החלקה מהפינה פותחת אותו מכל מקום. במסך שייפתח בחרו ב"עוזר שלי".</string>
     <string name="onboarding_assistant_action">בחירת עוזר</string>
     <string name="onboarding_access_title">מיקרופון והתראות</string>
     <string name="onboarding_access_body">המיקרופון בשביל בקשות בדיבור, וההתראות בשביל תזכורות. אפשר גם רק להקליד.</string>
