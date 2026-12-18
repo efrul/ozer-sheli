@@ -61,6 +61,7 @@ class AutomationManagerTest {
     private val notified = mutableListOf<AutomationRun>()
     private val torch = Recording("torch.set")
     private var paused = false
+    private var deviceZone = zone
 
     @Before
     fun setUp() {
@@ -73,6 +74,7 @@ class AutomationManagerTest {
             alarms = alarms,
             notifier = { _, run -> notified += run },
             clock = clock,
+            zone = { deviceZone },
         )
         val store = PackStore(File(folder.root, "imported"))
         engine = EngineFactory(context.assets, store)
@@ -155,6 +157,81 @@ class AutomationManagerTest {
         assertNull(alarms.armed[evening.id])
         assertNull(manager.fire(evening.id))
         assertTrue(torch.calls.isEmpty())
+    }
+
+    @Test
+    fun `after a reboot the stored alarms are set again without the engine, and a time missed meanwhile is skipped`() =
+        runTest {
+            val daily = confirm("כל יום בשבע בבוקר תדליק את הפנס")
+            val evening = confirm("כל ערב בעשר תכבה את הפנס")
+            val off = confirm("כל יום בשמונה בערב תדליק את הפנס")
+            manager.setEnabled(off.id, false)
+
+            // The phone was off at 22:00, and is back at 23:00.
+            clock.now = Instant.parse("2026-12-16T21:00:00Z")
+            alarms.armed.clear()
+            val noEngine = AutomationManager(
+                repository = repository,
+                runner = { error("the engine is not built yet") },
+                paused = { false },
+                alarms = alarms,
+                notifier = { _, _ -> },
+                clock = clock,
+            )
+            assertEquals(1, noEngine.restoreAlarms())
+            assertEquals(mapOf(daily.id to Instant.parse("2026-12-17T05:00:00Z")), alarms.armed.toMap())
+
+            // With the engine, the evening one is armed for the next evening, and did not run late.
+            manager.rearmAll()
+            assertEquals(Instant.parse("2026-12-17T20:00:00Z"), alarms.armed[evening.id])
+            assertNull(alarms.armed[off.id])
+            assertTrue(torch.calls.isEmpty())
+        }
+
+    @Test
+    fun `an alarm the automation is no longer armed for runs nothing`() = runTest {
+        val saved = confirm("כל יום בשבע בבוקר תדליק את הפנס")
+        val tomorrow = Instant.parse("2026-12-17T05:00:00Z")
+        clock.now = tomorrow
+        assertEquals(FireOutcome.RAN, manager.fire(saved.id, tomorrow)?.outcome)
+
+        // The same alarm once more, as when its work is retried after the process died: it already ran.
+        assertNull(manager.fire(saved.id, tomorrow))
+        assertEquals(1, torch.calls.size)
+        assertEquals(1, repository.runs(saved.id).first().size)
+        val dayAfter = Instant.parse("2026-12-18T05:00:00Z")
+        assertEquals(dayAfter, alarms.armed[saved.id])
+
+        // In New York 07:00 comes seven hours later. Armed anew there, it runs at 07:00 New York time, and the alarm of
+        // 07:00 in Israel, if it still went off, runs nothing.
+        deviceZone = ZoneId.of("America/New_York")
+        manager.rearmAll()
+        val newYork = Instant.parse("2026-12-17T12:00:00Z")
+        assertEquals(newYork, alarms.armed[saved.id])
+        clock.now = newYork
+        assertEquals(FireOutcome.RAN, manager.fire(saved.id, newYork)?.outcome)
+        clock.now = dayAfter
+        assertNull(manager.fire(saved.id, dayAfter))
+        assertEquals(2, torch.calls.size)
+        val next = Instant.parse("2026-12-18T12:00:00Z")
+        assertEquals(next, alarms.armed[saved.id])
+        assertEquals(next.toEpochMilli(), repository.get(saved.id)?.nextAt)
+    }
+
+    @Test
+    fun `turning an automation off disarms it without waiting for the engine`() = runTest {
+        val saved = confirm("כל יום בשבע בבוקר תדליק את הפנס")
+        val noEngine = AutomationManager(
+            repository = repository,
+            runner = { error("the engine is not built yet") },
+            paused = { false },
+            alarms = alarms,
+            notifier = { _, _ -> },
+            clock = clock,
+        )
+        assertFalse(noEngine.setEnabled(saved.id, false)!!.enabled)
+        assertNull(alarms.armed[saved.id])
+        assertNull(repository.get(saved.id)?.nextAt)
     }
 
     /** Says [text], confirms the automation the assistant offers, and returns it as it was saved. */

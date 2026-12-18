@@ -6,6 +6,8 @@ import io.github.efrul.ozersheli.assist.EngineFactory
 import io.github.efrul.ozersheli.automations.AutomationAlarmScheduler
 import io.github.efrul.ozersheli.automations.AutomationManager
 import io.github.efrul.ozersheli.automations.AutomationNotifications
+import io.github.efrul.ozersheli.automations.AutomationQueue
+import io.github.efrul.ozersheli.automations.WorkAutomationQueue
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.data.db.OzerDatabase
@@ -106,6 +108,10 @@ open class AppGraph(
             zone = zone,
         )
     }
+
+    /** Where the receivers hand automation work that needs the engine: WorkManager. */
+    val automationQueue: AutomationQueue by lazy { WorkAutomationQueue(context) }
+
     val appIndex: AppIndex by lazy { AppIndex(context) }
     val capabilities: CapabilityChecker by lazy { CapabilityChecker(context) }
     val deviceInfo: DeviceInfo by lazy { DeviceInfo(context) }

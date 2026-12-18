@@ -8,6 +8,7 @@ import io.github.efrul.ozersheli.widgets.WidgetDependencies
 import io.github.efrul.ozersheli.widgets.WidgetDependenciesProvider
 import io.github.efrul.ozersheli.widgets.WidgetPreviews
 import io.github.efrul.ozersheli.widgets.WidgetUpdater
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 /** The application: owns the [AppGraph] (ADR-0008) and starts the few things that run for the whole process. */
@@ -29,6 +30,8 @@ class OzerApp :
         graph.appScope.launch {
             graph.settings.assistant.collect { graph.speechEngines.preferred = it.speechEngine }
         }
+        // A zmanim trigger without a city fires at the city in settings: choosing another one moves it.
+        graph.appScope.launch { graph.settings.zmanimCity.drop(1).collect { graph.automationQueue.rearmAll() } }
         WidgetUpdater(this, graph).start(graph.appScope)
         graph.appScope.launch { WidgetPreviews.publishOnce(this@OzerApp) }
         // The daily update check (WorkManager) follows the "עדכונים" setting; "off" cancels it.

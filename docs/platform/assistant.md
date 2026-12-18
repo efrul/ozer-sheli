@@ -1,6 +1,6 @@
 # עוזר ברירת המחדל של אנדרואיד
 
-> מסמך תכנון. עודכן: 2026-12-16
+> מסמך תכנון. עודכן: 2026-12-18
 > מקור: [מחקר פלטפורמה](../research/android-platform.md) (עם הפניות לקוד AOSP). יעד: targetSdk 36, minSdk 26.
 
 ## 1. איך הופכים לעוזר ברירת המחדל
@@ -86,7 +86,7 @@ sequenceDiagram
 `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, `INTERNET` (בודק עדכונים בלבד), `ACCESS_NETWORK_STATE` (‏"הורדה רק ב-Wi-Fi"
 ותנאי הרשת של `WorkManager`), `REQUEST_INSTALL_PACKAGES` ו-`UPDATE_PACKAGES_WITHOUT_USER_ACTION` (עדכון עצמי,
 [updates.md §5](updates.md#5-התקנת-האפליקציה)), `com.android.alarm.permission.SET_ALARM`. ‏`WAKE_LOCK`
-ו-`FOREGROUND_SERVICE` מגיעות מהמניפסט של `WorkManager`, שמריץ את הבדיקה היומית.
+ו-`FOREGROUND_SERVICE` מגיעות מהמניפסט של `WorkManager`, שמריץ את הבדיקה היומית ואת האוטומציות.
 
 ### 4.4 הגדרות מוגבלות (אנדרואיד 13+, ו-ECM באנדרואיד 15+)
 

@@ -7,6 +7,7 @@ import io.github.efrul.ozersheli.data.db.ListDao
 import io.github.efrul.ozersheli.data.db.NoteDao
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.db.ReminderDao
+import io.github.efrul.ozersheli.data.model.Arming
 import io.github.efrul.ozersheli.data.model.AutomationRunEntry
 import io.github.efrul.ozersheli.data.model.HistoryEntry
 import io.github.efrul.ozersheli.data.model.ListItem
@@ -399,12 +400,12 @@ class AutomationsRepository(private val db: OzerDatabase, private val clock: Clo
     }
 
     /**
-     * Records what was armed for [id]: an alarm at [at] (null for none), when it fires in words ([text]) and the
-     * trigger's answer for that time ([data], JSON). Returns the automation as it is now, or null when it is gone.
+     * Records what [id] is armed for: [next], or no alarm (null). An automation that is off keeps no alarm whatever
+     * [next] says. Returns the automation as it is now, or null when it is gone.
      */
-    suspend fun armed(id: String, at: Long?, text: String?, data: String?): SavedAutomation? = db.withTransaction {
+    suspend fun armed(id: String, next: Arming?): SavedAutomation? = db.withTransaction {
         val automation = dao.get(id) ?: return@withTransaction null
-        val armed = automation.copy(nextAt = at, nextText = text, nextData = data)
+        val armed = automation.armedFor(next)
         if (armed != automation) dao.update(armed)
         armed
     }
@@ -416,8 +417,10 @@ class AutomationsRepository(private val db: OzerDatabase, private val clock: Clo
     }
 
     /**
-     * Records that [id]'s trigger fired: its state after it ([runs], [lastRunAt], and [enabled], which turns off after
-     * the last run `repeat` allows) and the [run], in one transaction.
+     * Records that [id]'s trigger fired, in one transaction: its state after it ([runs], [lastRunAt], and [enabled],
+     * which turns off after the last run `repeat` allows), the [run], and what it is armed for [next]. A run never
+     * turns on an automation that was turned off while it ran. Returns the automation as it is now, or null when it is
+     * gone (and then records nothing).
      */
     suspend fun fired(
         id: String,
@@ -425,12 +428,14 @@ class AutomationsRepository(private val db: OzerDatabase, private val clock: Clo
         lastRunAt: Long?,
         enabled: Boolean,
         run: AutomationRunEntry,
+        next: Arming?,
     ): SavedAutomation? = db.withTransaction {
         val automation = dao.get(id) ?: return@withTransaction null
-        val after = automation.copy(runs = runs, lastRunAt = lastRunAt, enabled = enabled)
-        if (after != automation) dao.update(after.copy(updatedAt = clock.millis()))
+        val state = automation.copy(runs = runs, lastRunAt = lastRunAt, enabled = automation.enabled && enabled)
+        val after = (if (state != automation) state.copy(updatedAt = clock.millis()) else state).armedFor(next)
+        if (after != automation) dao.update(after)
         dao.insertRun(run.copy(automationId = id))
-        dao.get(id)
+        after
     }
 
     /** Deletes [id] and its run history; the caller disarms it. */
@@ -448,5 +453,10 @@ class AutomationsRepository(private val db: OzerDatabase, private val clock: Clo
     companion object {
         /** How many runs the history shows. */
         const val RUNS_SHOWN = 50
+
+        private fun SavedAutomation.armedFor(next: Arming?): SavedAutomation {
+            val armed = next?.takeIf { enabled }
+            return copy(nextAt = armed?.at, nextText = armed?.text, nextData = armed?.data)
+        }
     }
 }

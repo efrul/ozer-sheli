@@ -11,8 +11,8 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 
 /**
- * An automation's alarm went off: runs it ([AutomationManager.fire]) off the main thread with `goAsync`, which records
- * the run and arms the next time.
+ * An automation's alarm went off: hands the run to WorkManager ([AutomationQueue.fire]), since it waits for the engine,
+ * which may take longer to build than a broadcast is allowed to last. The run records itself and arms the next time.
  */
 class AutomationReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -23,7 +23,7 @@ class AutomationReceiver : BroadcastReceiver() {
         val pending = goAsync()
         scope.launch {
             try {
-                graph.automationManager.fire(id, armedAt)
+                graph.automationQueue.fire(id, armedAt)
             } finally {
                 pending.finish()
             }

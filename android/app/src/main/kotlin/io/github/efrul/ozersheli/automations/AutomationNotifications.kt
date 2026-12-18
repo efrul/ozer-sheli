@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.automations
 
 import android.Manifest
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -62,6 +63,24 @@ class AutomationNotifications(private val context: Context) : AutomationNotifier
     companion object {
         const val CHANNEL = "automations"
         private const val TAG = "automation"
+
+        /** The id of [working]'s notification, apart from the ones after runs, which have a tag. */
+        const val WORKING_ID = 0x0A07
+
+        /**
+         * The notification shown while an automation runs ([rearm]: while they are all armed again) in WorkManager's
+         * foreground service, before Android 12 ([AutomationWorker]). It goes away when the work ends.
+         */
+        fun working(context: Context, rearm: Boolean): Notification = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_automation)
+            .setContentTitle(
+                context.getString(if (rearm) R.string.automations_arming else R.string.automation_working),
+            )
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setOngoing(true)
+            .setSilent(true)
+            .build()
 
         fun createChannel(context: Context) {
             val manager = context.getSystemService(NotificationManager::class.java) ?: return

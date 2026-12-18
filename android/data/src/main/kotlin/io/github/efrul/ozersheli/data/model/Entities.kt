@@ -115,9 +115,9 @@ data class HistoryEntry(
  * words as it was confirmed ([title]: "כל יום ב-07:00, רק בימי חול: פנס: תדליק"), and its state. [runs] counts the
  * times its steps ran and [lastRunAt] is the last of them, which `options.repeat` and the cooldown read.
  *
- * [nextAt] is when its alarm is armed (epoch milliseconds), null when no alarm is: it waits for an event, or it will
- * not fire again ([nextText] then says why). [nextText] says when it fires ("כל יום ב-07:00"), and [nextData] is the
- * trigger's answer for that time as JSON, which the steps read as `{trigger.…}` when it fires.
+ * [nextAt] is when its alarm is armed (epoch milliseconds), [nextText] says when it fires ("כל יום ב-07:00"), and
+ * [nextData] is the trigger's answer for that time as JSON, which the steps read as `{trigger.…}` when it fires. All
+ * three are null when no alarm is armed: it is off, it waits for an event, or it will not fire again.
  */
 @Entity(tableName = "automations")
 data class SavedAutomation(
@@ -133,6 +133,12 @@ data class SavedAutomation(
     val createdAt: Long,
     val updatedAt: Long,
 )
+
+/**
+ * What a saved automation is armed for: an alarm at [at] (epoch milliseconds), when it fires in words ([text], "כל יום
+ * ב-07:00"), and the trigger's answer for that time as JSON ([data]). Stored in [SavedAutomation]'s `next…` columns.
+ */
+data class Arming(val at: Long, val text: String?, val data: String?)
 
 /**
  * One firing of an automation's trigger, for its run history (automation.md §6): when it fired, what happened

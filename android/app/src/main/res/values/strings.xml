@@ -173,6 +173,8 @@
     <string name="channel_automations_description">התראה שקטה כשאוטומציה רצה, או כשלא הצלחתי להריץ אותה</string>
     <string name="automation_ran">הפעלתי אוטומציה</string>
     <string name="automation_failed">לא הצלחתי להפעיל אוטומציה</string>
+    <string name="automation_working">הפעלת אוטומציה…</string>
+    <string name="automations_arming">תזמון אוטומציות…</string>
     <string name="reminder_notification_text">הגיע הזמן</string>
     <string name="reminder_action_done">בוצע</string>
     <string name="reminder_action_snooze">עוד 10 דקות</string>
