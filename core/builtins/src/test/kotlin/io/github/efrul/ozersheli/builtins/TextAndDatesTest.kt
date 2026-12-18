@@ -97,7 +97,7 @@ class TextAndDatesTest {
             setOf("android.permission.READ_CALL_LOG"),
             PureBuiltins.catalog.getValue("calllog.last").permissions,
         )
-        assertFalse("sms.send" in PureBuiltins.catalog)
+        assertEquals(setOf("android.permission.SEND_SMS"), PureBuiltins.catalog.getValue("sms.send").permissions)
         assertEquals(PureBuiltins.catalog.size, PureBuiltins.catalog.values.map { it.id }.distinct().size)
     }
 

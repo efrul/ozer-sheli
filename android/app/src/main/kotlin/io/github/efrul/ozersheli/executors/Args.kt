@@ -136,6 +136,10 @@ internal object ItemSplitter {
     }
 }
 
+/** A prefix letter on a name: "לאמא", and "ל-050-123-4567" or "ל-David" for anything that is not a Hebrew word. */
+internal fun hebrewPrefix(letter: String, word: String): String =
+    if (word.firstOrNull()?.let { it in 'א'..'ת' } == true) letter + word else "$letter-$word"
+
 /** Builds a Hebrew enumeration: "חלב", "חלב ולחם", "חלב, ביצים ולחם". */
 internal fun hebrewJoin(items: List<String>): String = when (items.size) {
     0 -> ""
