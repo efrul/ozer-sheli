@@ -70,13 +70,33 @@ intent does nothing still passes `ozer test`, because matching and launching are
 | Moovit | `VIEW moovit://directions?dest_lat=…&dest_lon=…&dest_name=…&auto_run=true` | needs coordinates (saved places only) |
 | WhatsApp | `VIEW https://wa.me/{c.intl}?text={text|url}`; `https://wa.me/?text=…` lets the user pick | package `com.whatsapp`; international number without `+` |
 | Telegram | `VIEW tg://resolve?domain={user}`; `https://t.me/{user}` | |
-| Play from search | `android.media.action.MEDIA_PLAY_FROM_SEARCH` + extras `query`, `android.intent.extra.focus` (`vnd.android.cursor.item/*`) | support varies between apps |
+| Play from search | `android.media.action.MEDIA_PLAY_FROM_SEARCH` + extras `query`, `android.intent.extra.focus` (`vnd.android.cursor.item/*`) | support varies between apps: Samsung Music plays, Musicolet loads without playing, jetAudio only opens its song list; always set `package` |
 | Search in an app | `android.intent.action.SEARCH` + extra `query`, with `package` | e.g. YouTube `com.google.android.youtube` |
 | Web search | `android.intent.action.WEB_SEARCH` + extra `query` | fallback: `VIEW https://www.google.com/search?q={query|url}` |
 | Camera | `android.media.action.STILL_IMAGE_CAMERA`, `android.media.action.VIDEO_CAMERA` | `IMAGE_CAPTURE` returns a photo to its caller: not for an assistant |
 | Selfie | `STILL_IMAGE_CAMERA` + `android.intent.extras.CAMERA_FACING` (int 1), `android.intent.extras.LENS_FACING_FRONT` (int 1), `android.intent.extra.USE_FRONT_CAMERA` (bool), `com.google.assistant.extra.USE_FRONT_CAMERA` (bool) | unofficial: camera apps know some, or none |
 | Voice recording | `MediaStore.Audio.Media.RECORD_SOUND_ACTION` (`android.provider.MediaStore.RECORD_SOUND`) | not every recorder app accepts it; the Android 9 AOSP image has no handler |
 | Settings panels | `android.settings.panel.action.WIFI`, `…INTERNET_CONNECTIVITY`, `…NFC`, `…VOLUME`; `android.settings.BLUETOOTH_SETTINGS`, `android.settings.LOCATION_SOURCE_SETTINGS` | the builtin `settings.open` already wraps these |
+
+**Third-party apps tried on a phone (2026-12-18).** Undocumented links can change in an app update, so give these tools a
+`fallback`. Details, including what did not work: `docs/research/app-integrations.md` in the repository.
+
+| App | Need | Intent | Result |
+|---|---|---|---|
+| Samsung Music | play, pause, next, previous | `target: broadcast`, action `com.sec.android.app.music.musicservicecommand.play` (or `pause`, `togglepause`, `playnext`, `playprevious`), package `com.sec.android.app.music` | worked |
+| Samsung Music | song by name | `android.media.action.MEDIA_PLAY_FROM_SEARCH` + `query`, package `com.sec.android.app.music` | worked; an album name plays the album |
+| ColorNote | new note | `android.intent.action.SEND`, type `text/plain`, `android.intent.extra.SUBJECT` (title), `android.intent.extra.TEXT`, package `com.socialnmobile.dictapps.notepad.color.note` | worked; saved at once, no further tap |
+| AnkiDroid | new card | `org.openintents.action.CREATE_FLASHCARD` + `SOURCE_TEXT`, `TARGET_TEXT`, package `com.ichi2.anki` | worked; saved only when the user taps save |
+| AnkiDroid | review | `VIEW` without data, package `com.ichi2.anki` | worked |
+| Google Translate | translate text | `android.intent.action.PROCESS_TEXT`, type `text/plain`, `android.intent.extra.PROCESS_TEXT`, `android.intent.extra.PROCESS_TEXT_READONLY` (bool), package `com.google.android.apps.translate` | worked; floating translation window |
+| Sefaria | open a source | `VIEW https://www.sefaria.org/{ref}` (e.g. `Berakhot.2a`), package `org.sefaria.sefaria` | worked |
+| Pardes | search | `VIEW zayit://search?q={query|url}` | worked |
+| Moovidos | bus line | `VIEW moovidos://line/{line}` | worked |
+| MacroDroid | run a macro | `VIEW macrodroid://googleassistactions?macro={name|url}` | accepted; no real macro was run |
+| LibrePods | noise control | action `me.kavishdevar.librepods.SET_ANC_MODE` + `mode` (`off`, `anc`, `adaptive`, `transparency`), package `me.kavishdevar.librepods` | not run |
+
+Shortcuts of other apps are listed with their intents by `adb shell dumpsys shortcut`. Many target an exported activity
+without a matching filter; the pack format cannot address those yet (there is no `component` field).
 
 ## 4. Passing complex params
 

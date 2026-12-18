@@ -1,7 +1,7 @@
 # Intents, אפליקציות מותקנות ופרמטרים
 
-> מסמך תכנון. עודכן: 2026-12-17
-> קשור: [פורמט החבילה](pack-format.md#53-ביצוע-run) · [מחקר: פלטפורמה](../research/android-platform.md#4-discovering-other-apps-capabilities)
+> מסמך תכנון. עודכן: 2026-12-18
+> קשור: [פורמט החבילה](pack-format.md#53-ביצוע-run) · [מחקר: פלטפורמה](../research/android-platform.md#4-discovering-other-apps-capabilities) · [מחקר: בדיקה במכשיר](../research/app-integrations.md) · [חיבור לאפליקציות אחרות](integrations.md)
 
 ## 1. שלושה מקורות לפעולות באפליקציות אחרות
 
@@ -24,7 +24,8 @@
   כל `<capability>` הופך לכלי מוצע עם פרמטרים, והמשתמש מאשר אותו לפני שהוא נכנס לשימוש.
 
 **לא ניתן:** קיצורי דרך דינמיים ומוצמדים של אפליקציות אחרות (`LauncherApps.getShortcuts` דורש להיות המשגר), ו-AppFunctions
-(שמור לתפקידי מערכת).
+(שמור לתפקידי מערכת). כותבי חבילות יכולים בכל זאת למצוא קיצור דרך ב-`adb shell dumpsys shortcut`, עם ה-Intent שלו. כשהיעד
+מיוצא, אפשר לפנות אליו בשמו, אחרי שיהיה שדה `component` ([הצעה](integrations.md#31-שדה-component-ב-runintent)).
 
 ## 3. תבנית Intent בחבילה
 
@@ -62,7 +63,7 @@ run:
 | Moovit | `moovit://directions?dest_lat=&dest_lon=&dest_name=&auto_run=true` | צריך קואורדינטות |
 | וואטסאפ | `https://wa.me/<intl>?text=<urlenc>` (מספר בינלאומי בלי `+` ובלי 0) | `wa.me/?text=` לבחירת איש קשר |
 | טלגרם | `tg://resolve?domain=<user>`, `https://t.me/<user>?text=` | |
-| נגינה | `MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH` + `EXTRA_MEDIA_FOCUS` + `SearchManager.QUERY` | אמינות לא אחידה בין אפליקציות |
+| נגינה | `MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH` + `EXTRA_MEDIA_FOCUS` + `SearchManager.QUERY` | אמינות לא אחידה: Samsung Music מנגנת, מוזיקולט טוענת ולא מנגנת, jetAudio רק פותחת רשימה ([מחקר §4](../research/app-integrations.md#4-מוזיקה-ומדיה)) |
 | חיפוש ברשת | `ACTION_WEB_SEARCH` + `SearchManager.QUERY` | |
 | מצלמה | `INTENT_ACTION_STILL_IMAGE_CAMERA`, `INTENT_ACTION_VIDEO_CAMERA` | `ACTION_IMAGE_CAPTURE` מחזיר תמונה למי שקרא לו, ולא מתאים לעוזר |
 | סלפי | `INTENT_ACTION_STILL_IMAGE_CAMERA` + `android.intent.extras.CAMERA_FACING` (int 1), `android.intent.extras.LENS_FACING_FRONT` (int 1), `android.intent.extra.USE_FRONT_CAMERA` (bool), `com.google.assistant.extra.USE_FRONT_CAMERA` (bool) | לא רשמי: כל אפליקציית מצלמה מכירה חלק מהם, או אף אחד |
@@ -75,3 +76,24 @@ run:
 - **מקום → קואורדינטות:** "הבית" ו"העבודה" שמורים בהגדרות. כתובת חופשית עוברת כטקסט (`q=`). המרת כתובת לקואורדינטות
   אופליין אינה בהיקף; Moovit מקבל רק מקומות שמורים.
 - **זמן:** `time` עובר כשעה ודקות, ו-`datetime` כמילי-שניות מתחילת עידן יוניקס.
+
+## 6. אפליקציות שנבדקו במכשיר
+
+Intents שאפשר לכתוב בחבילה כבר היום. הם נבדקו ב-2026-12-18 בטלפון אחד, והפירוט, כולל מה שעוד לא עובד, נמצא
+ב[מחקר](../research/app-integrations.md). קישור שלא מתועד אצל האפליקציה עלול להשתנות בעדכון שלה, ולכן כלי שמשתמש בו צריך
+`fallback`.
+
+| אפליקציה | פעולה | Intent | בבדיקה |
+|---|---|---|---|
+| Samsung Music | נגינה, השהיה, הבא, הקודם | שידור (`target: broadcast`) `com.sec.android.app.music.musicservicecommand.play`, ובמקום `play` גם `pause`, `togglepause`, `playnext`, `playprevious`; חבילה `com.sec.android.app.music` | עבד |
+| Samsung Music | שיר לפי שם | `MEDIA_PLAY_FROM_SEARCH` + `query`; חבילה `com.sec.android.app.music` | עבד. שם של אלבום מנגן את האלבום |
+| ColorNote | פתק חדש | `SEND`, סוג `text/plain`, ‏`android.intent.extra.SUBJECT` (כותרת) ו-`android.intent.extra.TEXT`; חבילה `com.socialnmobile.dictapps.notepad.color.note` | עבד. הפתק נשמר מיד, ולכן `confirm` לפי הצורך |
+| AnkiDroid | כרטיסייה חדשה | `org.openintents.action.CREATE_FLASHCARD` + `SOURCE_TEXT`, `TARGET_TEXT`; חבילה `com.ichi2.anki` | עבד. נשמרת רק בלחיצה על שמירה |
+| AnkiDroid | חזרה | `VIEW` בלי כתובת; חבילה `com.ichi2.anki` | עבד |
+| Google Translate | תרגום טקסט | `PROCESS_TEXT`, סוג `text/plain`, ‏`android.intent.extra.PROCESS_TEXT` ו-`android.intent.extra.PROCESS_TEXT_READONLY` (`bool`); חבילה `com.google.android.apps.translate` | עבד: חלון תרגום צף |
+| ספריא | פתיחת מקור | `VIEW https://www.sefaria.org/{ref}` (למשל `Berakhot.2a`); חבילה `org.sefaria.sefaria` | עבד |
+| פרדס | חיפוש | `VIEW zayit://search?q={query\|url}` | עבד |
+| מובידוס | קו | `VIEW moovidos://line/{line}` | עבד |
+| מפות Google | מקום | `VIEW geo:0,0?q={place\|url}`; חבילה `com.google.android.apps.maps` | עבד. הטלפון והשעות של המקום זמינים רק בטקסט המסך |
+| MacroDroid | הרצת מאקרו | `VIEW macrodroid://googleassistactions?macro={name\|url}` | הבקשה התקבלה. מאקרו אמיתי לא הורץ |
+| LibrePods | ביטול רעשים | `me.kavishdevar.librepods.SET_ANC_MODE` + `mode`: `off`, `anc`, `adaptive`, `transparency`; חבילה `me.kavishdevar.librepods` | לא הורץ |
