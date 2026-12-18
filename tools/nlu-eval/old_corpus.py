@@ -30,7 +30,12 @@ def words(text):
 def navigate(text):
     if "הביתה" in text:
         return "navigate.home"
-    return "navigate.mode" if any(m in text for m in MODES) else "navigate.to"
+    return "navigate.mode" if any(m in text for m in MODES) or "הולכים" in words(text) else "navigate.to"
+
+
+def dated(today):
+    """A date other than today ("מה התאריך העברי מחר") is hebcal.convert; today's is [today]."""
+    return lambda text: "hebcal.convert" if re.search(r"\bמחר\b", text) else today
 
 
 def call(text):
@@ -67,11 +72,23 @@ def stopwatch(text):
 
 def music(text):
     """"נגן את עומר אדם" plays something by name (music.play); "נגן מוזיקה" resumes what was playing."""
-    return "music.play" if re.search(r"\bאת (?!המוזיקה|השיר)\S", text) else "media.control"
+    named = re.search(r"\bאת (?!המוזיקה|השיר)\S", text) or re.search(r"\bשל \S", text) or "פלייליסט" in text
+    return "music.play" if named else "media.control"
+
+
+def silent(text):
+    """"תשתיק" alone mutes the media, as in the main benchmark (dev-0058); with the phone it is silent mode."""
+    return "volume.mute" if text.strip() in ("תשתיק", "השתק") else "ringer.set"
+
+
+def app_open(text):
+    """"פתח את השעון" opens the alarms ("alarms.show"), as the clock pack decides."""
+    return "alarms.show" if "השעון" in words(text) else "apps.open"
 
 
 def calc(text):
-    return "calc.percent" if "אחוז" in text else "calc.evaluate"
+    """A part of a number ("15 אחוז מ-240", "חצי מ-90", "שליש של 600") is calc.percent."""
+    return "calc.percent" if re.search(r"אחוז|חצי מ|שליש|רבע מ", text) else "calc.evaluate"
 
 
 def switch(text):
@@ -84,8 +101,8 @@ def switch(text):
 # and None leaves the request out.
 LABELS = {
     "time": ("time.now", None),
-    "date": ("date.today", None),
-    "hebdate": ("hebcal.today", None),
+    "date": (dated("date.today"), None),
+    "hebdate": (dated("hebcal.today"), None),
     "date_convert": ("hebcal.convert", None),
     "holiday": ("hebcal.next", None),
     "roshchodesh": ("hebcal.next", None),
@@ -129,7 +146,7 @@ LABELS = {
     "brightness": ("brightness.set", None),
     "flashlight_on": ("torch.set", {"state": "on"}),
     "flashlight_off": ("torch.set", {"state": "off"}),
-    "silent": ("ringer.set", {"mode": "silent"}),
+    "silent": (silent, lambda text: {"mode": "silent"} if silent(text) == "ringer.set" else None),
     "vibrate": ("ringer.set", {"mode": "vibrate"}),
     "ring_normal": ("ringer.set", {"mode": "normal"}),
     "dnd_on": ("dnd.set", None),
@@ -145,7 +162,7 @@ LABELS = {
     "daily": ("assistant.morning", None),
     "help": ("assistant.help", None),
     "repeat": ("assistant.repeat", None),
-    "app_open": ("apps.open", None),
+    "app_open": (app_open, None),
     "camera": (camera, None),
     "selfie": ("camera.selfie", None),
     "record": ("recorder.start", None),
@@ -170,6 +187,7 @@ def resolve(label, text):
         return False, None, None
     tool, params = LABELS[label]
     tool = tool(text) if callable(tool) else tool
+    params = params(text) if callable(params) else params
     if tool is None and label != "oos":
         return False, None, None
     return True, tool, params

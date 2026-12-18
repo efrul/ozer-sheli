@@ -27,10 +27,10 @@
 {"id": "old-o27", "text": "איזה יום יש היום", "tool": "date.today", "tags": []}
 {"id": "old-o28", "text": "מה התאריך הלועזי", "tool": "date.today", "tags": []}
 {"id": "old-o29", "text": "כמה בחודש היום", "tool": "date.today", "tags": []}
-{"id": "old-o30", "text": "מה התאריך של מחר", "tool": "date.today", "tags": []}
-{"id": "old-o31", "text": "איזה יום יהיה מחר", "tool": "date.today", "tags": []}
+{"id": "old-o30", "text": "מה התאריך של מחר", "tool": "hebcal.convert", "tags": []}
+{"id": "old-o31", "text": "איזה יום יהיה מחר", "tool": "hebcal.convert", "tags": []}
 {"id": "old-o32", "text": "תגידי מה התאריך", "tool": "date.today", "tags": []}
-{"id": "old-o33", "text": "איזה תאריך יוצא מחר", "tool": "date.today", "tags": []}
+{"id": "old-o33", "text": "איזה תאריך יוצא מחר", "tool": "hebcal.convert", "tags": []}
 {"id": "old-o34", "text": "מה היום, שלישי או רביעי?", "tool": "date.today", "tags": []}
 {"id": "old-o35", "text": "מה התאריך העברי", "tool": "hebcal.today", "tags": []}
 {"id": "old-o36", "text": "איזה תאריך עברי היום", "tool": "hebcal.today", "tags": []}
@@ -39,7 +39,7 @@
 {"id": "old-o39", "text": "מה התאריך בעברית", "tool": "hebcal.today", "tags": []}
 {"id": "old-o40", "text": "כמה בחודש העברי היום", "tool": "hebcal.today", "tags": []}
 {"id": "old-o41", "text": "באיזה חודש עברי אנחנו", "tool": "hebcal.today", "tags": []}
-{"id": "old-o42", "text": "מה התאריך העברי מחר", "tool": "hebcal.today", "tags": []}
+{"id": "old-o42", "text": "מה התאריך העברי מחר", "tool": "hebcal.convert", "tags": []}
 {"id": "old-o43", "text": "איזה יום בחודש העברי היום", "tool": "hebcal.today", "tags": []}
 {"id": "old-o44", "text": "מה התאריך העברי של היום", "tool": "hebcal.today", "tags": []}
 {"id": "old-o45", "text": "מה פרשת השבוע", "tool": "hebcal.parsha", "tags": []}
@@ -434,8 +434,8 @@
 {"id": "old-o455", "text": "18 כפול 7", "tool": "calc.evaluate", "tags": ["digits"]}
 {"id": "old-o456", "text": "כמה זה עשרים אחוז מתוך שמונים", "tool": "calc.percent", "tags": []}
 {"id": "old-o457", "text": "תחשבי 12 פחות 30", "tool": "calc.evaluate", "tags": ["digits"]}
-{"id": "old-o458", "text": "כמה זה חצי מ-90", "tool": "calc.evaluate", "tags": ["digits"]}
-{"id": "old-o459", "text": "כמה זה שליש של 600", "tool": "calc.evaluate", "tags": ["digits"]}
+{"id": "old-o458", "text": "כמה זה חצי מ-90", "tool": "calc.percent", "tags": ["digits"]}
+{"id": "old-o459", "text": "כמה זה שליש של 600", "tool": "calc.percent", "tags": ["digits"]}
 {"id": "old-o460", "text": "חשב 3.5 כפול 4", "tool": "calc.evaluate", "tags": ["digits"]}
 {"id": "old-o461", "text": "כמה זה אחד ועוד אחד", "tool": "calc.evaluate", "tags": []}
 {"id": "old-o462", "text": "כמה זה 5 מייל בקילומטרים", "tool": "convert.unit", "tags": ["digits"]}
@@ -482,7 +482,7 @@
 {"id": "old-o503", "text": "תעביר לשקט", "tool": "ringer.set", "params": {"mode": "silent"}, "tags": ["short"]}
 {"id": "old-o504", "text": "שים על שקט", "tool": "ringer.set", "params": {"mode": "silent"}, "tags": []}
 {"id": "old-o505", "text": "תשתיק את הצלצול", "tool": "ringer.set", "params": {"mode": "silent"}, "tags": []}
-{"id": "old-o506", "text": "תשתיק", "tool": "ringer.set", "params": {"mode": "silent"}, "tags": ["short"]}
+{"id": "old-o506", "text": "תשתיק", "tool": "volume.mute", "tags": ["short"]}
 {"id": "old-o507", "text": "תעביר למצב רטט", "tool": "ringer.set", "params": {"mode": "vibrate"}, "tags": []}
 {"id": "old-o508", "text": "רטט", "tool": "ringer.set", "params": {"mode": "vibrate"}, "tags": ["short"]}
 {"id": "old-o509", "text": "שים על רטט", "tool": "ringer.set", "params": {"mode": "vibrate"}, "tags": []}
@@ -537,7 +537,7 @@
 {"id": "old-o563", "text": "תמשיך לנגן", "tool": "media.control", "tags": ["short"]}
 {"id": "old-o564", "text": "שים שיר", "tool": "media.control", "tags": ["short"]}
 {"id": "old-o565", "text": "נגן את עומר אדם", "tool": "music.play", "tags": []}
-{"id": "old-o566", "text": "תנגן שירים של שלמה ארצי", "tool": "media.control", "tags": []}
+{"id": "old-o566", "text": "תנגן שירים של שלמה ארצי", "tool": "music.play", "tags": []}
 {"id": "old-o567", "text": "תפעיל את הפלייליסט שלי", "tool": "music.play", "tags": []}
 {"id": "old-o568", "text": "תשמיע מוזיקה שקטה", "tool": "media.control", "tags": []}
 {"id": "old-o569", "text": "תדליק מוזיקה", "tool": "media.control", "tags": ["short"]}
@@ -581,7 +581,7 @@
 {"id": "old-o621", "text": "תוביל אותי לקניון עזריאלי", "tool": "navigate.to", "tags": []}
 {"id": "old-o622", "text": "סע לרחוב הרצל 10 בחולון", "tool": "navigate.to", "tags": ["digits"]}
 {"id": "old-o623", "text": "תעשה לי מסלול לאילת", "tool": "navigate.to", "tags": []}
-{"id": "old-o624", "text": "איך הולכים מפה לכותל", "tool": "navigate.to", "tags": []}
+{"id": "old-o624", "text": "איך הולכים מפה לכותל", "tool": "navigate.mode", "tags": []}
 {"id": "old-o625", "text": "תפתח וייז לבני ברק", "tool": "navigate.to", "tags": []}
 {"id": "old-o626", "text": "נווט לרחוב הפנס 5 בחיפה", "tool": "navigate.to", "tags": ["digits"]}
 {"id": "old-o627", "text": "תנווטי לצפת", "tool": "navigate.to", "tags": ["short"]}
@@ -596,7 +596,7 @@
 {"id": "old-o644", "text": "פתח יוטיוב", "tool": "apps.open", "tags": ["short"]}
 {"id": "old-o645", "text": "תיכנס לגוגל מפות", "tool": "apps.open", "tags": []}
 {"id": "old-o646", "text": "תפתח את הגלריה", "tool": "apps.open", "tags": []}
-{"id": "old-o647", "text": "פתח את השעון", "tool": "apps.open", "tags": []}
+{"id": "old-o647", "text": "פתח את השעון", "tool": "alarms.show", "tags": []}
 {"id": "old-o648", "text": "תפתח את הספוטיפיי", "tool": "apps.open", "tags": []}
 {"id": "old-o649", "text": "תריץ את הרדיו", "tool": "apps.open", "tags": []}
 {"id": "old-o650", "text": "תפתח את הווטסאפ", "tool": "apps.open", "tags": []}

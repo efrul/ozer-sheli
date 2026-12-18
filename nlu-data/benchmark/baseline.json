@@ -4,21 +4,21 @@
     "date": "2026-12-18",
     "data": "nlu-data/benchmark/he",
     "lines": {
-        "core": 379,
-        "outOfScope": 87,
-        "compound": 50,
+        "core": 410,
+        "outOfScope": 99,
+        "compound": 54,
         "noisy": 0
     },
     "metrics": {
         "intent": 97.1,
-        "slotF1": 93.0,
-        "exact": 92.6,
-        "rejection": 95.4,
-        "plans": 88.1,
+        "slotF1": 93.6,
+        "exact": 92.9,
+        "rejection": 96.0,
+        "plans": 86.7,
         "noisyIntent": null,
         "futurePlans": 0.0,
-        "latencyP50Ms": 6.21,
-        "latencyP95Ms": 24.35
+        "latencyP50Ms": 5.07,
+        "latencyP95Ms": 22.18
     },
     "intents": {
         "alarm.dismiss": {
@@ -32,7 +32,7 @@
             "exact": 100.0
         },
         "alarm.next": {
-            "lines": 2,
+            "lines": 3,
             "accuracy": 100.0,
             "exact": 100.0
         },
@@ -47,9 +47,9 @@
             "exact": 100.0
         },
         "apps.open": {
-            "lines": 10,
-            "accuracy": 80.0,
-            "exact": 80.0
+            "lines": 11,
+            "accuracy": 72.7,
+            "exact": 72.7
         },
         "assistant.help": {
             "lines": 8,
@@ -72,7 +72,7 @@
             "exact": 100.0
         },
         "battery.status": {
-            "lines": 8,
+            "lines": 9,
             "accuracy": 100.0,
             "exact": 100.0
         },
@@ -92,12 +92,17 @@
             "exact": 100.0
         },
         "calls.last": {
-            "lines": 2,
+            "lines": 3,
             "accuracy": 100.0,
             "exact": 100.0
         },
         "calls.log": {
             "lines": 5,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "camera.photo": {
+            "lines": 1,
             "accuracy": 100.0,
             "exact": 100.0
         },
@@ -132,9 +137,9 @@
             "exact": 85.7
         },
         "hebcal.next": {
-            "lines": 8,
-            "accuracy": 87.5,
-            "exact": 87.5
+            "lines": 10,
+            "accuracy": 90.0,
+            "exact": 90.0
         },
         "hebcal.parsha": {
             "lines": 7,
@@ -157,9 +162,9 @@
             "exact": 85.7
         },
         "lists.show": {
-            "lines": 7,
+            "lines": 8,
             "accuracy": 100.0,
-            "exact": 71.4
+            "exact": 75.0
         },
         "media.control": {
             "lines": 8,
@@ -171,28 +176,58 @@
             "accuracy": 100.0,
             "exact": 100.0
         },
+        "moovidos.call_named": {
+            "lines": 2,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "moovidos.line": {
+            "lines": 1,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "moovidos.route": {
+            "lines": 1,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "moovidos.stop_line_named": {
+            "lines": 4,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "moovidos.stop_named": {
+            "lines": 2,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
         "navigate.home": {
-            "lines": 7,
-            "accuracy": 85.7,
-            "exact": 85.7
+            "lines": 8,
+            "accuracy": 87.5,
+            "exact": 87.5
         },
         "navigate.maps": {
             "lines": 7,
             "accuracy": 85.7,
             "exact": 71.4
         },
+        "navigate.mode": {
+            "lines": 1,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
         "navigate.to": {
-            "lines": 9,
+            "lines": 11,
             "accuracy": 100.0,
             "exact": 100.0
         },
         "notes.create": {
-            "lines": 7,
+            "lines": 8,
             "accuracy": 100.0,
             "exact": 100.0
         },
         "notes.search": {
-            "lines": 7,
+            "lines": 8,
             "accuracy": 100.0,
             "exact": 100.0
         },
@@ -222,12 +257,12 @@
             "exact": 83.3
         },
         "reminders.create": {
-            "lines": 10,
-            "accuracy": 90.0,
-            "exact": 90.0
+            "lines": 11,
+            "accuracy": 90.9,
+            "exact": 90.9
         },
         "reminders.list": {
-            "lines": 7,
+            "lines": 8,
             "accuracy": 100.0,
             "exact": 100.0
         },
@@ -242,12 +277,12 @@
             "exact": 71.4
         },
         "ringer.set": {
-            "lines": 8,
+            "lines": 9,
             "accuracy": 100.0,
             "exact": 100.0
         },
         "setting.switch": {
-            "lines": 5,
+            "lines": 7,
             "accuracy": 100.0,
             "exact": 100.0
         },
@@ -260,6 +295,11 @@
             "lines": 7,
             "accuracy": 100.0,
             "exact": 57.1
+        },
+        "stopwatch.status": {
+            "lines": 1,
+            "accuracy": 100.0,
+            "exact": 100.0
         },
         "time.now": {
             "lines": 7,
@@ -312,7 +352,7 @@
             "exact": 75.0
         },
         "zmanim.get": {
-            "lines": 9,
+            "lines": 10,
             "accuracy": 100.0,
             "exact": 100.0
         },
@@ -322,8 +362,8 @@
             "exact": 100.0
         },
         "(out-of-scope)": {
-            "lines": 87,
-            "accuracy": 95.4
+            "lines": 99,
+            "accuracy": 96.0
         }
     },
     "tags": {
@@ -334,20 +374,20 @@
             "plans": 66.7
         },
         "asr": {
-            "lines": 17,
-            "intent": 93.3,
-            "exact": 86.7,
+            "lines": 18,
+            "intent": 93.8,
+            "exact": 87.5,
             "rejection": 100.0,
             "plans": 0.0
         },
         "automation": {
-            "lines": 8,
+            "lines": 9,
             "plans": 0.0
         },
         "digits": {
-            "lines": 62,
+            "lines": 68,
             "intent": 100.0,
-            "exact": 95.7,
+            "exact": 96.2,
             "rejection": 100.0,
             "plans": 80.0
         },
@@ -359,11 +399,11 @@
             "plans": 73.3
         },
         "fem": {
-            "lines": 83,
+            "lines": 88,
             "intent": 98.5,
-            "exact": 95.4,
+            "exact": 95.6,
             "rejection": 85.7,
-            "plans": 72.7
+            "plans": 61.5
         },
         "filler": {
             "lines": 17,
@@ -373,20 +413,20 @@
             "plans": 100.0
         },
         "first-person": {
-            "lines": 12,
+            "lines": 16,
             "intent": 100.0,
             "exact": 100.0,
             "rejection": 100.0,
             "plans": 0.0
         },
         "future": {
-            "lines": 8,
+            "lines": 9,
             "plans": 0.0
         },
         "indirect": {
-            "lines": 75,
-            "intent": 95.9,
-            "exact": 89.0,
+            "lines": 77,
+            "intent": 96.0,
+            "exact": 89.3,
             "rejection": 100.0,
             "plans": 0.0
         },
@@ -397,18 +437,18 @@
             "plans": 100.0
         },
         "masc": {
-            "lines": 161,
+            "lines": 170,
             "intent": 99.1,
-            "exact": 95.5,
-            "rejection": 84.2,
-            "plans": 73.3
+            "exact": 95.7,
+            "rejection": 86.4,
+            "plans": 75.0
         },
         "near-miss": {
-            "lines": 67,
-            "rejection": 94.0
+            "lines": 74,
+            "rejection": 94.6
         },
         "out-of-scope": {
-            "lines": 21,
+            "lines": 33,
             "rejection": 100.0
         },
         "plural": {
@@ -424,41 +464,41 @@
             "exact": 88.9
         },
         "relative-time": {
-            "lines": 14,
-            "intent": 90.0,
-            "exact": 80.0,
+            "lines": 15,
+            "intent": 90.9,
+            "exact": 81.8,
             "plans": 75.0
         },
         "sequence": {
-            "lines": 42,
-            "plans": 88.1
+            "lines": 45,
+            "plans": 86.7
         },
         "short": {
-            "lines": 122,
-            "intent": 95.6,
-            "exact": 94.7,
+            "lines": 140,
+            "intent": 95.2,
+            "exact": 94.4,
             "rejection": 100.0,
             "plans": 100.0
         },
         "slang": {
-            "lines": 50,
-            "intent": 93.2,
-            "exact": 90.9,
+            "lines": 52,
+            "intent": 93.3,
+            "exact": 91.1,
             "rejection": 100.0,
             "plans": 50.0
         },
         "typo": {
-            "lines": 11,
-            "intent": 88.9,
-            "exact": 88.9,
+            "lines": 13,
+            "intent": 90.9,
+            "exact": 90.9,
             "rejection": 100.0
         },
         "words-num": {
-            "lines": 65,
-            "intent": 98.0,
-            "exact": 92.2,
+            "lines": 67,
+            "intent": 98.1,
+            "exact": 92.3,
             "rejection": 100.0,
-            "plans": 72.7
+            "plans": 75.0
         }
     },
     "failures": [
@@ -774,6 +814,27 @@
             "id": "cmp-0047",
             "text": "אני רוצה לדעת כמה זה 20 אחוז מ-450 ואז לחלק את זה בשלוש",
             "expected": "immediate: calc.percent → calc.evaluate",
+            "got": "not split",
+            "reason": "expected a compound request, but it was not split"
+        },
+        {
+            "id": "log-0017",
+            "text": "מחשבון",
+            "expected": "apps.open",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "log-0033",
+            "text": "תדליקי פנס ואז תכבי אותו",
+            "expected": "immediate: torch.set → torch.set",
+            "got": "immediate: steps torch.set → timer.dismiss (0.78)",
+            "reason": "steps: expected [torch.set, torch.set], got [torch.set, timer.dismiss]"
+        },
+        {
+            "id": "log-0035",
+            "text": "כשאני מגיעה הביתה תזכירי לי לתלות כביסה",
+            "expected": "automation, when location.arrive: reminders.create",
             "got": "not split",
             "reason": "expected a compound request, but it was not split"
         }

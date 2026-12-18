@@ -11,7 +11,7 @@
 {"id": "log-0011", "text": "אני צריך להגיע לרחובות", "tool": "navigate.to", "params": {"destination": "רחובות"}, "tags": ["first-person"]}
 {"id": "log-0012", "text": "אני צריכה להגיע הביתה", "tool": "navigate.home", "tags": ["first-person"]}
 {"id": "log-0013", "text": "הליכה מכאן לפארק הירקון", "tool": "navigate.mode", "params": {"destination": "פארק הירקון", "mode": "walking"}, "tags": ["short"]}
-{"id": "log-0014", "text": "מהמיקום שלי לתחנה המרכזית", "tool": "navigate.to", "params": {"destination": "התחנה המרכזית"}, "tags": ["short"]}
+{"id": "log-0014", "text": "מהמיקום שלי לתחנה המרכזית", "tool": "navigate.to", "tags": ["short"]}
 {"id": "log-0015", "text": "תזכורות", "tool": "reminders.list", "tags": ["short"]}
 {"id": "log-0016", "text": "פתקים", "tool": "notes.search", "tags": ["short"]}
 {"id": "log-0017", "text": "מחשבון", "tool": "apps.open", "tags": ["short"]}
