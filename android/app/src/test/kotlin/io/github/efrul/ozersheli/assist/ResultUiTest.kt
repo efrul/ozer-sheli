@@ -43,4 +43,36 @@ class ResultUiTest {
         val card = ResultCard("מחשבון", "תוצאה ארוכה ".repeat(5), "calc.evaluate", "calculate")
         assertTrue(Response.Done("60", card).toResultUi("אחר").readingMillis() > millis("60"))
     }
+
+    @Test
+    fun `a long answer is a title and a line for each other part`() {
+        // The owner, on the good-morning card: the whole answer read as one block of text.
+        val morning = Response.Done(
+            "בוקר טוב! היום ח׳ בטבת תשפ״ז, פרשת ויגש. סוף זמן קריאת שמע לפי המג״א: 08:25, ולפי הגר״א: 09:04. " +
+                "אין תזכורות להיום. הסוללה ב-100%.",
+            null,
+        ).toResultUi("אחר")
+        assertEquals("בוקר טוב!", morning.title)
+        assertEquals(
+            listOf(
+                "היום ח׳ בטבת תשפ״ז, פרשת ויגש.",
+                "סוף זמן קריאת שמע לפי המג״א: 08:25, ולפי הגר״א: 09:04.",
+                "אין תזכורות להיום.",
+                "הסוללה ב-100%.",
+            ),
+            morning.lines,
+        )
+        // One sentence stays whole, times and quotes included; a line break also starts a line.
+        assertEquals(listOf("כיוונתי תזכורת למחר ב-08:00."), AnswerParts.of("כיוונתי תזכורת למחר ב-08:00."))
+        assertEquals(
+            listOf("לא מצאתי אפליקציית הקלטה.", "אפשר לומר \"תפתחו את מקליט הקול\"."),
+            AnswerParts.of("לא מצאתי אפליקציית הקלטה. אפשר לומר \"תפתחו את מקליט הקול\"."),
+        )
+        assertEquals(listOf("זמני שבת", "הדלקת נרות: 15:57"), AnswerParts.of("זמני שבת\nהדלקת נרות: 15:57"))
+        val failed = Response.Failed("לא הצלחתי. אפשר לנסות שוב?", "x").toResultUi("אחר")
+        assertEquals("לא הצלחתי.", failed.title)
+        assertEquals(listOf("אפשר לנסות שוב?"), failed.lines)
+        // The lines count for the time the card stays open.
+        assertTrue(morning.readingMillis() > morning.copy(lines = emptyList()).readingMillis())
+    }
 }

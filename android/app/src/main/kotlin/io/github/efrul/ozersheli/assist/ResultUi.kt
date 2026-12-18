@@ -34,6 +34,8 @@ data class ResultUi(
     val title: String? = null,
     @StringRes val titleRes: Int? = null,
     val body: String? = null,
+    /** The rest of an answer of several parts, one part a line ([AnswerParts]): the title is its first part. */
+    val lines: List<String> = emptyList(),
     /** "How it was understood": the card title from the engine ("תזכורת · מחר 08:00"). */
     val interpretation: String? = null,
     /** "Did you mean" choices. */
@@ -56,7 +58,7 @@ data class ResultUi(
  * gets a tenth of a second for each character, up to [AUTO_CLOSE_MAX_MS].
  */
 fun ResultUi.readingMillis(): Long {
-    val chars = (title?.length ?: 0) + (body?.length ?: 0)
+    val chars = (title?.length ?: 0) + (body?.length ?: 0) + lines.sumOf { it.length }
     return (READING_BASE_MS + chars * READING_PER_CHAR_MS).coerceIn(AUTO_CLOSE_MIN_MS, AUTO_CLOSE_MAX_MS)
 }
 
@@ -64,6 +66,20 @@ const val AUTO_CLOSE_MIN_MS = 4_000L
 const val AUTO_CLOSE_MAX_MS = 15_000L
 private const val READING_BASE_MS = 2_500L
 private const val READING_PER_CHAR_MS = 100L
+
+/**
+ * An answer split for the card (docs/design/screens.md §3): at line breaks and at the end of each sentence. "בוקר טוב!
+ * היום ח׳ בטבת, פרשת ויגש. אין תזכורות להיום." is three parts, so the card shows a short title and a line for each
+ * other part, and not one block of text. An answer of one sentence is one part.
+ */
+object AnswerParts {
+    private val SENTENCE_END = Regex("(?<=[.!?])\\s+")
+
+    fun of(text: String): List<String> {
+        val parts = text.split('\n').flatMap { it.split(SENTENCE_END) }.map { it.trim() }.filter { it.isNotEmpty() }
+        return parts.ifEmpty { listOf(text.trim()) }
+    }
+}
 
 /** Chip keys: "say:<text>" sends the text, "type:<text>" opens the keyboard with it, "other" opens the keyboard. */
 object ChipKeys {
@@ -80,10 +96,12 @@ object ChipKeys {
 fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
     is Response.Done -> {
         val card = card
+        val parts = AnswerParts.of(say)
         ResultUi(
             tone = ResultTone.SUCCESS,
             icon = card.iconRes(),
-            title = say,
+            title = parts.first(),
+            lines = parts.drop(1),
             body = card?.body?.takeUnless { say.contains(it) },
             interpretation = card?.title,
             actions = buildList {
@@ -125,19 +143,25 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
         actions = listOf(ResultAction.TYPE_INSTEAD),
     )
 
-    is Response.NotUnderstood -> ResultUi(
-        tone = ResultTone.INFO,
-        icon = OzerIcons.Lightbulb,
-        title = say,
-        actions = listOf(ResultAction.HELP),
-    )
+    is Response.NotUnderstood -> AnswerParts.of(say).let { parts ->
+        ResultUi(
+            tone = ResultTone.INFO,
+            icon = OzerIcons.Lightbulb,
+            title = parts.first(),
+            lines = parts.drop(1),
+            actions = listOf(ResultAction.HELP),
+        )
+    }
 
-    is Response.Failed -> ResultUi(
-        tone = ResultTone.PROBLEM,
-        icon = OzerIcons.Report,
-        title = say,
-        actions = listOf(ResultAction.RETRY),
-    )
+    is Response.Failed -> AnswerParts.of(say).let { parts ->
+        ResultUi(
+            tone = ResultTone.PROBLEM,
+            icon = OzerIcons.Report,
+            title = parts.first(),
+            lines = parts.drop(1),
+            actions = listOf(ResultAction.RETRY),
+        )
+    }
 }
 
 /** The tool's own icon ("zmanim.get": a candle) when it has one, else its category's ("calendar_month"). */

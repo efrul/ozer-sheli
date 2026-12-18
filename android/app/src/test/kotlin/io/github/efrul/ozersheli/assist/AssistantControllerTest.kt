@@ -273,7 +273,9 @@ class AssistantControllerTest {
         c.submitText("משהו")
         advanceUntilIdle()
         assertEquals(ResultTone.PROBLEM, c.state.value.result?.tone)
-        assertEquals(AssistantController.FAILED_SAY, c.state.value.result?.title)
+        // "משהו השתבש. נסו שוב." is two parts: a title and a line.
+        val failure = c.state.value.result!!
+        assertEquals(AssistantController.FAILED_SAY, (listOf(failure.title) + failure.lines).joinToString(" "))
 
         c.startListening() // no speech port in this controller
         assertEquals(SpeechError.NO_ENGINE.toResultUi(), c.state.value.result)
