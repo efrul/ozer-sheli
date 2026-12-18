@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.designsystem.component
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,10 +38,12 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.designsystem.R
@@ -220,9 +223,15 @@ fun SectionCard(
 enum class ResultTone { SUCCESS, QUESTION, INFO, PROBLEM }
 
 /**
- * A result card (ADR-0010: cards, not chat bubbles): optional interpretation chip ("תזכורת · מחר 08:00 · לקנות
- * חלב"), icon, title, the other parts of a long answer as [lines] (one part a line, so it does not read as one block),
- * body, extra [content] (options, items) and [actions]. Announced politely to TalkBack.
+ * A result card (ADR-0010: cards, not chat bubbles), from the top:
+ * - the [request] that was heard, already quoted by the caller, with [requestIcon] (a mic, or a keyboard when typed);
+ * - the interpretation chip ("תזכורת · מחר 08:00 · לקנות חלב") with the tool's [icon]; with [onInterpretation] it ends
+ *   in a pencil and a tap edits the request;
+ * - a done check (success) or the tool's icon (other tones), the title in bold without its closing period, the other
+ *   parts of a long answer as [lines] (one part a line), and the body;
+ * - extra [content] (options, items), and [actions], which fill the card's width.
+ *
+ * Announced politely to TalkBack.
  */
 @Composable
 fun ResultCard(
@@ -233,12 +242,18 @@ fun ResultCard(
     @DrawableRes icon: Int = OzerIcons.Sparkle,
     tone: ResultTone = ResultTone.SUCCESS,
     interpretation: String? = null,
+    request: String? = null,
+    @DrawableRes requestIcon: Int = OzerIcons.Mic,
+    onInterpretation: (() -> Unit)? = null,
+    interpretationLabel: String? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
     content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
+    // A success shows a check in a full primary cookie (README §9); the tool's icon moves to the interpretation chip.
+    val success = tone == ResultTone.SUCCESS
     val (iconContainer, iconContent) = when (tone) {
-        ResultTone.SUCCESS -> colors.primaryContainer to colors.onPrimaryContainer
+        ResultTone.SUCCESS -> colors.primary to colors.onPrimary
         ResultTone.QUESTION -> colors.tertiaryContainer to colors.onTertiaryContainer
         ResultTone.INFO -> colors.secondaryContainer to colors.onSecondaryContainer
         ResultTone.PROBLEM -> colors.errorContainer to colors.onErrorContainer
@@ -257,19 +272,64 @@ fun ResultCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (!request.isNullOrBlank()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(requestIcon),
+                        contentDescription = null,
+                        tint = colors.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = request,
+                        style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
+                        color = colors.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
             if (interpretation != null) {
+                val chipModifier = if (onInterpretation != null) {
+                    Modifier.clickable(
+                        onClickLabel = interpretationLabel,
+                        role = Role.Button,
+                        onClick = onInterpretation,
+                    )
+                } else {
+                    Modifier
+                }
                 Surface(
                     shape = OzerTheme.shapes.chip,
                     color = colors.secondaryContainer,
                     contentColor = colors.onSecondaryContainer,
+                    modifier = Modifier
+                        .clip(OzerTheme.shapes.chip)
+                        .then(chipModifier),
                 ) {
                     Row(
                         modifier = Modifier.padding(start = 8.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Icon(painterResource(OzerIcons.Sparkle), contentDescription = null, Modifier.size(18.dp))
-                        Text(interpretation, style = MaterialTheme.typography.labelLarge)
+                        Icon(
+                            painter = painterResource(if (success) icon else OzerIcons.Sparkle),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            interpretation,
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        if (onInterpretation != null) {
+                            Icon(painterResource(OzerIcons.Edit), contentDescription = null, Modifier.size(16.dp))
+                        }
                     }
                 }
             }
@@ -279,17 +339,20 @@ fun ResultCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 IconContainer(
-                    icon = icon,
+                    icon = if (success) OzerIcons.Check else icon,
                     size = 48.dp,
                     iconSize = 24.dp,
-                    shape = if (tone == ResultTone.SUCCESS) DoneShape else RoundedCornerShape(percent = 50),
+                    shape = if (success) DoneShape else RoundedCornerShape(percent = 50),
                     containerColor = iconContainer,
                     contentColor = iconContent,
                 )
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleLarge.copy(textDirection = TextDirection.Content),
+                        // A title closes without a period, as headings do; "!" and "?" stay.
+                        text = if (title.endsWith(".") && !title.endsWith("..")) title.dropLast(1) else title,
+                        style = MaterialTheme.typography.titleLargeEmphasized.copy(
+                            textDirection = TextDirection.Content,
+                        ),
                         color = colors.onSurface,
                     )
                     if (lines.isNotEmpty()) {
@@ -319,13 +382,13 @@ fun ResultCard(
             }
             content?.invoke(this)
             if (actions != null) {
+                // The buttons share the card's width (the design review, D7): weight(1f) each fills its share.
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), content = actions)
-                }
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    content = actions,
+                )
             }
         }
     }

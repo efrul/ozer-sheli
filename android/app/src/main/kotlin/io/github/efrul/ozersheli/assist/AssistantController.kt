@@ -30,6 +30,9 @@ data class AssistantUiState(
     /** Typed text, the live transcript, or the request being handled. */
     val text: String = "",
     val result: ResultUi? = null,
+    /** The request the result answers, shown above it (the design review, D21), and whether it was spoken. */
+    val heard: String? = null,
+    val heardByVoice: Boolean = false,
 )
 
 /**
@@ -183,9 +186,33 @@ class AssistantController(
 
             ResultAction.HELP -> submitText(HELP_REQUEST)
 
+            ResultAction.EDIT -> edit()
+
             ResultAction.OPEN, ResultAction.SPEECH_SETTINGS, ResultAction.GRANT_MIC -> return false
         }
         return true
+    }
+
+    /**
+     * "עריכה", or a tap on the interpretation: what was done is undone, quietly, and the request opens in the keyboard
+     * to be fixed and sent again.
+     */
+    private fun edit() {
+        val text = state.value.heard ?: lastRequest?.text.orEmpty()
+        val undo = state.value.result?.actions?.contains(ResultAction.UNDO) == true
+        job?.cancel()
+        job = scope.launch {
+            if (undo) {
+                try {
+                    engine.undo()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // The keyboard still opens with the request.
+                }
+            }
+            startTyping(text)
+        }
     }
 
     private fun onSpeech(event: SpeechEvent) {
@@ -233,6 +260,8 @@ class AssistantController(
                 phase = AssistantPhase.RESULT,
                 text = "",
                 result = response.toResultUi(otherLabel),
+                heard = request?.text?.takeIf { it.isNotBlank() },
+                heardByVoice = request?.source == InputSource.VOICE,
             )
             speak(response)
             if (request != null) {

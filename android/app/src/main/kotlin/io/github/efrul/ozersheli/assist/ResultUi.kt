@@ -13,17 +13,24 @@ import io.github.efrul.ozersheli.engine.Suggestion
 import io.github.efrul.ozersheli.stt.SpeechError
 
 /** Buttons on a result card. The host handles the ones that leave the card (open, settings, microphone). */
-enum class ResultAction(@StringRes val label: Int, val primary: Boolean = false) {
-    UNDO(R.string.action_undo),
-    OPEN(R.string.action_open),
-    CANCEL(R.string.action_cancel),
-    CONFIRM(R.string.action_confirm, primary = true),
-    RETRY(R.string.action_retry),
-    TYPE_INSTEAD(R.string.action_type_instead),
-    LISTEN_AGAIN(R.string.action_listen_again, primary = true),
-    SPEECH_SETTINGS(R.string.action_speech_settings),
-    GRANT_MIC(R.string.action_grant_mic, primary = true),
-    HELP(R.string.action_help),
+enum class ResultAction(
+    @StringRes val label: Int,
+    @DrawableRes val icon: Int,
+    val primary: Boolean = false,
+    /** Undo and cancel are drawn outlined, as a way back; the others tonal or filled (the design review, D7). */
+    val back: Boolean = false,
+) {
+    UNDO(R.string.action_undo, OzerIcons.Undo, back = true),
+    EDIT(R.string.action_edit, OzerIcons.Edit),
+    OPEN(R.string.action_open, OzerIcons.OpenInNew),
+    CANCEL(R.string.action_cancel, OzerIcons.Close, back = true),
+    CONFIRM(R.string.action_confirm, OzerIcons.Check, primary = true),
+    RETRY(R.string.action_retry, OzerIcons.Restart),
+    TYPE_INSTEAD(R.string.action_type_instead, OzerIcons.Keyboard),
+    LISTEN_AGAIN(R.string.action_listen_again, OzerIcons.Mic, primary = true),
+    SPEECH_SETTINGS(R.string.action_speech_settings, OzerIcons.Settings),
+    GRANT_MIC(R.string.action_grant_mic, OzerIcons.Mic, primary = true),
+    HELP(R.string.action_help, OzerIcons.Help),
 }
 
 /** A result card as the overlay and the dashboard draw it (ADR-0010: cards, not chat bubbles). */
@@ -50,6 +57,8 @@ data class ResultUi(
     val autoClose: Boolean = false,
     /** The engine asked a question; the next request answers it. */
     val awaitingAnswer: Boolean = false,
+    /** A tap on the interpretation chip edits the request (the design review, D22). */
+    val editable: Boolean = false,
 )
 
 /**
@@ -92,6 +101,16 @@ object ChipKeys {
     fun type(prefill: String) = TYPE + prefill
 }
 
+/**
+ * The interpretation chip: the card's title, then the first line of its body, as in "תזכורת · מחר 08:00 · לקנות חלב"
+ * (the design review, D22).
+ */
+internal fun ResultCard?.interpretation(): String? {
+    val title = this?.title ?: return null
+    val detail = body?.lineSequence()?.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() && it != title }
+    return if (detail == null) title else "$title · $detail"
+}
+
 /** Maps an engine response to a card. [otherLabel] is the "אחר…" chip for questions. */
 fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
     is Response.Done -> {
@@ -103,11 +122,18 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
             title = parts.first(),
             lines = parts.drop(1),
             body = card?.body?.takeUnless { say.contains(it) },
-            interpretation = card?.title,
+            interpretation = card.interpretation(),
+            // What was done can be undone, and opened where it lives, or else edited (the design review, D7).
             actions = buildList {
+                val open = card?.actions?.contains("open") == true
                 if (undoable) add(ResultAction.UNDO)
-                if (card?.actions?.contains("open") == true) add(ResultAction.OPEN)
+                if (open) {
+                    add(ResultAction.OPEN)
+                } else if (undoable) {
+                    add(ResultAction.EDIT)
+                }
             },
+            editable = card?.toolId != null,
             toolId = card?.toolId,
             autoClose = true,
         )
@@ -118,7 +144,7 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
         icon = card.iconRes(),
         title = summary,
         body = card?.body?.takeUnless { summary.contains(it) },
-        interpretation = card?.title,
+        interpretation = card.interpretation(),
         actions = listOf(ResultAction.CANCEL, ResultAction.CONFIRM),
         token = token,
         toolId = card?.toolId,
