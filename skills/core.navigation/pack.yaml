@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.navigation
-version: 0.3.1
+version: 0.4.0
 engine: ">=0.3.0"
 name: { he: "ניווט", en: "Navigation" }
 description: { he: "ניווט ליעד ב-Waze, ואם אינו מותקן ב-Google Maps או באפליקציית מפות אחרת, גם בלי אינטרנט (Organic Maps, OsmAnd). ברגל, באופניים ובתחבורה ציבורית, וממקום למקום, ב-Google Maps." }
@@ -61,10 +61,15 @@ tools:
         - "~navigate [אותי|אותנו] אל {destination}"
         - "~navigate [אותי|אותנו] מ<here_word> ל{destination}"
         - "~navigate [אותי|אותנו] ל{destination} (ב|עם) <waze>"
-        - "(דרך|מסלול|הוראות נסיעה|ניווט) ל{destination}"
+        - "(דרך|מסלול|מסלול נסיעה|הוראות נסיעה|הוראות הגעה|ניווט) ל{destination}"
+        - "~bring (אותי|אותנו) (ל|אל ){destination}"
+        - "(מהמיקום שלי|מהמקום שלי|מכאן|מפה) (ל|אל ){destination}"
+        - "(מה|איפה) (הדרך|המסלול) ל{destination}"
+        - "~show [לי|לנו] [את] (הדרך|דרך|מסלול|המסלול) ל{destination}"
         - "איך (מגיעים|להגיע|אני מגיע|אני מגיעה|נוסעים) ל{destination}"
         - "~drive [אותי] ל{destination}"
         - "<waze> (ל|אל ){destination}"
+        - "(~open|~turn_on) <waze> (ל|אל ){destination}"
         - "~do [לי] (ניווט|מסלול) (ל|אל ){destination}"
     examples:
       - text: "נווט לקניון עזריאלי"
@@ -83,6 +88,7 @@ tools:
         params: { destination: "רמת גן" }
       - text: "תנווט מהמיקום שלי לחיפה"
         params: { destination: "חיפה" }
+      - "תפתח וייז לבני ברק"
     negatives:
       - "תפתח את וייז"
       - "תנווט לכותל ברגל"
@@ -95,21 +101,21 @@ tools:
   - id: navigate.home
     kind: action
     name: { he: "ניווט הביתה או לעבודה" }
-    description: { he: "ניווט לכתובת הבית או העבודה ששמורה ב-Waze." }
+    description: { he: "ניווט לכתובת הבית או העבודה: ב-Waze לכתובת ששמורה בו, ובלי Waze לכתובת שנשמרה בהגדרות (navigate.saved)." }
     params:
       place: { type: enum, list: saved_place, required: true, ask: { he: "הביתה או לעבודה?" } }
-    requires:
-      apps: [com.waze]
+    # No `requires`: without Waze, navigate.saved goes to the address saved in the settings.
     run:
       intent:
         action: android.intent.action.VIEW
         data: "https://waze.com/ul?favorite={place}&navigate=yes"
         package: com.waze
         flags: [NEW_TASK]
+    fallback: [navigate.saved]
     confirm: never
     say:
       he: "פתחתי ניווט."
-      he.fail: "כדי לנווט הביתה או לעבודה צריך Waze עם כתובת שמורה. אפשר לומר את הכתובת עצמה."
+      he.fail: "כדי לנווט הביתה או לעבודה צריך Waze עם כתובת שמורה, או כתובת בהגדרות, בקטע \"מקומות\". אפשר גם לומר את הכתובת עצמה."
     sentences:
       he:
         - "~navigate [אותי|אותנו] {place}"
@@ -144,6 +150,21 @@ tools:
       - "תנווט לדיזנגוף סנטר"
       - "תזכיר לי כשאני מגיע הביתה"
       - "מתי אני צריך לצאת לעבודה"
+
+  - id: navigate.saved
+    kind: action
+    name: { he: "ניווט לכתובת שמורה" }
+    description: { he: "פנימי: ניווט לכתובת של הבית או העבודה שנשמרה בהגדרות, כשאין Waze. נקרא מ-navigate.home." }
+    params:
+      place: { type: enum, list: saved_place, required: true }
+    run:
+      steps:
+        - { call: places.saved, as: p, args: { place: "{place}" } }
+        - { call: navigate.to, args: { destination: "{p.address}" } }
+    confirm: never
+    say:
+      he: "פתחתי ניווט {p.to}."
+      he.fail: "כדי לנווט הביתה או לעבודה בלי Waze צריך לשמור את הכתובת בהגדרות, בקטע \"מקומות\". אפשר גם לומר את הכתובת עצמה."
 
   - id: navigate.maps
     kind: action
@@ -232,6 +253,8 @@ tools:
         - "~navigate [אותי|אותנו] {mode} ל{destination} [(ב|עם) <gmaps>]"
         - "איך (מגיעים|להגיע|אני מגיע|אני מגיעה|נוסעים|לנסוע|אגיע) ל{destination} {mode}"
         - "איך {mode} ל{destination}"
+        - "איך {mode} (מפה|מכאן) ל{destination}"
+        - "{mode} (מכאן|מפה|מהמיקום שלי|מהמקום שלי) (ל|אל ){destination}"
         - "(ניווט|דרך|מסלול|הוראות) ל{destination} {mode} [(ב|עם) <gmaps>]"
         - "~show [לי|לנו] [את] (הדרך|דרך|מסלול|המסלול) ל{destination} {mode}"
     examples:
@@ -250,6 +273,7 @@ tools:
       - "ניווט לירושלים ברכבת בגוגל מפות"
       - "ניווט לעבודה באופניים בגוגל מפות"
       - "איך להגיע לבית החולים באופניים"
+      - "איך הולכים מפה לכותל"
     negatives:
       - "תנווט לחיפה"
       - "תנווט הביתה"
@@ -429,6 +453,8 @@ tools:
         - "(באיזה|באיזו|איזה|איזו) (יישוב|ישוב|עיר|מקום) (אני|אנחנו) [נמצא|נמצאת|נמצאים|נמצאות] [עכשיו|כרגע]"
         - "(~tell|~say) [לי|לנו] (איפה|באיזה מקום|באיזה יישוב) (אני|אנחנו) [נמצא|נמצאת|נמצאים|נמצאות]"
         - "(המיקום שלי|המיקום הנוכחי|מיקום נוכחי)"
+        - "(מה|מהי) (הכתובת|כתובת) (שלי|הנוכחית|שאני נמצא בה|שאני נמצאת בה) [עכשיו|כרגע]"
+        - "(באיזה|באיזו|איזה|איזו) (רחוב|כתובת) (אני|אנחנו) [נמצא|נמצאת|נמצאים|נמצאות] [עכשיו|כרגע]"
     examples:
       - "איפה אני"
       - "איפה אני נמצא עכשיו"

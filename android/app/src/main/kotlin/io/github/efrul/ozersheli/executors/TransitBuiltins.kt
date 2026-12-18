@@ -118,18 +118,24 @@ class TransitLine(private val api: TransitApi) : Builtin {
 /**
  * `transit.dial`: the number Moovidos would call for a stop: the lines' call center, with the stop's code and the
  * lines already keyed in (pauses and menu keys included). `line` is one line, several ("71 ו-74", sent as "71*74"), or
- * none for all the lines at the stop. Opens the dialer on it; with `direct`, calls right away (`ACTION_CALL`), and
- * without `CALL_PHONE` fails with `permission android.permission.CALL_PHONE`, so the card asks for it. A train station
- * has no such number.
+ * none for all the lines at the stop. Calls right away (`ACTION_CALL`) with `direct: true`, or without `direct` when
+ * "חיוג ישיר" is on ([directCalls]), and without `CALL_PHONE` then fails with `permission
+ * android.permission.CALL_PHONE`, so the card asks for it; else opens the dialer on it. A train station has none.
  */
-class TransitDial(private val context: Context, private val api: TransitApi) : Builtin {
+class TransitDial(
+    private val context: Context,
+    private val api: TransitApi,
+    private val directCalls: suspend () -> Boolean = { false },
+) : Builtin {
     override val id = "transit.dial"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
         val stop = Args.string(args, "stop") ?: return BuiltinResult.fail("missing stop")
         val lines = Transit.lines(Args.string(args, "line"))
-        val direct = Args.bool(args, "direct") == true
-        if (direct && !callAllowed()) return BuiltinResult.fail(MissingAccess.reason(Manifest.permission.CALL_PHONE))
+        val direct = CallMode.direct(args, directCalls)
+        if (direct && !CallMode.allowed(this.context)) {
+            return BuiltinResult.fail(MissingAccess.reason(Manifest.permission.CALL_PHONE))
+        }
         val code =
             Transit.stopCode(api, stop, lines.firstOrNull()) ?: return BuiltinResult.fail(Transit.failure("not_found"))
         val query = JSONObject().put("type", "dial").put("code", code)
@@ -146,6 +152,7 @@ class TransitDial(private val context: Context, private val api: TransitApi) : B
             "number" to data.optString("number"),
             "lines" to Transit.spoken(lines),
             "direct" to direct,
+            "action" to CallMode.action(direct),
         )
         if (context.dryRun) return BuiltinResult(data = result)
         val intent = Intent(if (direct) Intent.ACTION_CALL else Intent.ACTION_DIAL, Uri.parse(uri))
@@ -158,9 +165,6 @@ class TransitDial(private val context: Context, private val api: TransitApi) : B
             BuiltinResult.fail(MissingAccess.reason(Manifest.permission.CALL_PHONE))
         }
     }
-
-    private fun callAllowed(): Boolean =
-        ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
 }
 
 /** Shared lookups of the transit builtins. */

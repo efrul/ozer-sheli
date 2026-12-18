@@ -1,12 +1,16 @@
 package io.github.efrul.ozersheli.assist
 
 import android.Manifest
+import android.app.assist.AssistContent
+import android.app.assist.AssistStructure
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Rect
+import android.os.Build
 import android.os.Bundle
 import android.view.View
+import androidx.annotation.RequiresApi
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -26,8 +30,13 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import io.github.efrul.ozersheli.OzerApp
+import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.AssistantSettings
+import io.github.efrul.ozersheli.designsystem.component.ChipItem
+import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
+import io.github.efrul.ozersheli.platform.AndroidNotifications
+import io.github.efrul.ozersheli.platform.ScreenContent
 import io.github.efrul.ozersheli.stt.SpeechError
 import io.github.efrul.ozersheli.ui.OzerAppTheme
 import io.github.efrul.ozersheli.widgets.WidgetIntents
@@ -36,6 +45,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlin.math.roundToInt
@@ -67,6 +77,9 @@ class AssistantSession(context: Context) :
     private var panel = Rect()
     private var root: View? = null
 
+    /** Chips from the screen the window was opened over: read it aloud, and call a number on it (0.3, experimental). */
+    private val screenChips = MutableStateFlow<List<ChipItem>>(emptyList())
+
     override fun onCreate() {
         super.onCreate()
         savedStateController.performAttach()
@@ -92,11 +105,12 @@ class AssistantSession(context: Context) :
                     val state by controller.state.collectAsStateWithLifecycle()
                     val level by controller.level.collectAsStateWithLifecycle()
                     val ranked by remember { graph.suggestions.observe() }.collectAsStateWithLifecycle(emptyList())
+                    val fromScreen by screenChips.collectAsStateWithLifecycle()
                     val create = remember { createMenuItems(context) }
                     AssistantOverlay(
                         state = state,
                         level = { level },
-                        suggestions = ranked.toChips(),
+                        suggestions = fromScreen + ranked.toChips(),
                         onEvent = ::onEvent,
                         scrim = false,
                         createItems = create,
@@ -137,7 +151,38 @@ class AssistantSession(context: Context) :
         }
     }
 
+    @RequiresApi(Build.VERSION_CODES.Q)
+    override fun onHandleAssist(state: AssistState) {
+        onScreen(state.assistStructure)
+    }
+
+    @Deprecated("Android 10 and later call onHandleAssist(AssistState)")
+    override fun onHandleAssist(data: Bundle?, structure: AssistStructure?, content: AssistContent?) {
+        onScreen(structure)
+    }
+
+    /**
+     * The screen under the window, when "use text from screen" is on (docs/platform/assistant.md §4.5). Its text stays
+     * in memory for `screen.read` until the window closes, and becomes chips: read it aloud, call a number on it.
+     */
+    private fun onScreen(structure: AssistStructure?) {
+        val text = structure?.let(ScreenContent::textOf)?.takeIf { it.isNotBlank() }
+        graph.screen.update(text)
+        screenChips.value = if (text == null) emptyList() else screenChipsFor(text)
+    }
+
+    private fun screenChipsFor(text: String): List<ChipItem> {
+        val read = context.getString(R.string.screen_read_chip)
+        val calls = ScreenContent.phoneNumbers(text).map { number ->
+            val label = context.getString(R.string.screen_call_chip, ScreenContent.display(number))
+            ChipItem(label, OzerIcons.Call, ChipKeys.say(context.getString(R.string.screen_call_request, number)))
+        }
+        return calls + ChipItem(read, OzerIcons.Voice, ChipKeys.say(read))
+    }
+
     override fun onHide() {
+        graph.screen.clear()
+        screenChips.value = emptyList()
         controller.reset()
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
@@ -210,6 +255,7 @@ class AssistantSession(context: Context) :
             ResultAction.OPEN -> launch(openIntentFor(context, controller.state.value.result?.toolId))
             ResultAction.SPEECH_SETTINGS -> launch(speechSettingsIntent(context))
             ResultAction.GRANT_MIC -> openActivity(WidgetIntents.MODE_LISTEN)
+            ResultAction.NOTIFICATION_ACCESS -> launch(AndroidNotifications.accessIntent(context))
             else -> grant(action.permission)
         }
     }

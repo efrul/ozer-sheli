@@ -25,13 +25,22 @@ import io.github.efrul.ozersheli.packs.PackReader
 import io.github.efrul.ozersheli.packs.PackStore
 import io.github.efrul.ozersheli.packs.PackVerifier
 import io.github.efrul.ozersheli.platform.AndroidIntentLauncher
+import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.AppIndex
+import io.github.efrul.ozersheli.platform.AppQueries
+import io.github.efrul.ozersheli.platform.AppQueryChannel
 import io.github.efrul.ozersheli.platform.CapabilityChecker
 import io.github.efrul.ozersheli.platform.DeviceInfo
 import io.github.efrul.ozersheli.platform.DeviceSignals
 import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.platform.LocationReader
 import io.github.efrul.ozersheli.platform.MoovidosApi
+import io.github.efrul.ozersheli.platform.NotificationSource
+import io.github.efrul.ozersheli.platform.RootLog
+import io.github.efrul.ozersheli.platform.RootShell
+import io.github.efrul.ozersheli.platform.ScreenContent
+import io.github.efrul.ozersheli.platform.SecureSettings
+import io.github.efrul.ozersheli.platform.SuShell
 import io.github.efrul.ozersheli.platform.TransitApi
 import io.github.efrul.ozersheli.reminders.Notifications
 import io.github.efrul.ozersheli.reminders.ReminderScheduler
@@ -96,8 +105,25 @@ open class AppGraph(
     /** The phone's position, for "איפה אני" and zmanim "לפי המיקום". */
     val location: LocationReader by lazy { LocationReader(context) }
 
-    /** Public transport from Moovidos's query API, offline (`transit.*`). */
-    val transit: TransitApi by lazy { MoovidosApi(context) }
+    /** Apps that answer the inter-app query contract (`app.query`, docs/skills-system/app-query.md). */
+    val apps: AppQueries by lazy { AppQueryChannel(context) }
+
+    /** Public transport from Moovidos, through the same contract, offline (`transit.*`). */
+    val transit: TransitApi by lazy { MoovidosApi(apps) }
+
+    /** The text of the screen the assistant was opened over, while its window is open (`screen.read`). */
+    val screen: ScreenContent = ScreenContent()
+
+    /** The notifications and players of the phone, once the user gives notification access. */
+    val notifications: NotificationSource by lazy { AndroidNotifications(context) }
+
+    /** Every root command that ran, newest last. */
+    val rootLog: RootLog by lazy { RootLog(java.io.File(context.filesDir, "root-actions.log")) }
+
+    /** Root, for the closed list of device actions, once the user turns "פעולות רוט" on. */
+    val root: RootShell by lazy { SuShell(rootLog) }
+
+    val secureSettings: SecureSettings by lazy { SecureSettings(context) }
 
     /**
      * Where zmanim are calculated when a request names no city: the city chosen in settings, Jerusalem by default. Read

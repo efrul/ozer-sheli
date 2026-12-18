@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.messages
-version: 0.2.0
+version: 0.2.1
 engine: ">=0.3.0"
 name: { he: "הודעות", en: "Messages" }
 description: { he: "שליחת SMS לאיש קשר, תמיד אחרי אישור, ופתיחת הודעת וואטסאפ מוכנה. בלי הרשאה לשלוח SMS, ההודעה נפתחת מוכנה באפליקציית ההודעות." }
@@ -46,6 +46,9 @@ tools:
         - "<sms_word> ל{contact} [ש]{text}"
         - "~write <sms_word> ל{contact} [ש]{text}"
         - "~write ב <sms_word> ל{contact} [ש]{text}"
+        - "(תודיע|תודיעי|תודיעו|הודע|להודיע) ל{contact} ש{text}"
+        - "(תעדכן|תעדכני|תעדכנו|עדכן|לעדכן) את {contact} ש{text}"
+        - "~write (הודעה|<sms_word>) ל{contact} [ש]{text}"
     examples:
       - text: "תשלח לאמא הודעה שאני בדרך"
         params: { contact: "אמא", text: "אני בדרך" }
@@ -61,6 +64,9 @@ tools:
       - "הודעת סמס לרון שאני כבר יוצא"
       - text: "תכתבי סמס לרונית שאני כבר יוצאת"
         params: { contact: "רונית", text: "אני כבר יוצאת" }
+      - "תודיע לאמא שאני בדרך"
+      - "תעדכן את משה שאני בפקק"
+      - "תכתוב הודעה לרחל שאני מאחרת"
     negatives:
       - "תשלח לאמא בוואטסאפ שאני בדרך"
       - "תתקשר לאמא"
@@ -95,6 +101,7 @@ tools:
         - "<whatsapp> ל{contact} [ש]{text}"
         - "~write ל{contact} (ב|דרך) <whatsapp> [ש]{text}"
         - "~tell ל{contact} (ב|דרך) <whatsapp> [ש]{text}"
+        - "~write (ב|דרך) <whatsapp> ל{contact} [ש]{text}"
     examples:
       - text: "תשלח לאמא בוואטסאפ שאני בדרך"
         params: { contact: "אמא", text: "אני בדרך" }
@@ -110,6 +117,7 @@ tools:
       - "תכתבי לדנה דרך וואטסאפ שהכל בסדר"
       - text: "תגידי לנועה בווטסאפ שהגעתי"
         params: { contact: "נועה", text: "הגעתי" }
+      - "תכתוב בווטסאפ לרחל שאני מגיע"
     negatives:
       - "תשלח לאמא הודעה שאני בדרך"
       - "תפתח את וואטסאפ"

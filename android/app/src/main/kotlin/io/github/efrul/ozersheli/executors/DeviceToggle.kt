@@ -1,0 +1,80 @@
+package io.github.efrul.ozersheli.executors
+
+import io.github.efrul.ozersheli.engine.Builtin
+import io.github.efrul.ozersheli.engine.BuiltinContext
+import io.github.efrul.ozersheli.engine.BuiltinResult
+import io.github.efrul.ozersheli.platform.DeviceActions
+import io.github.efrul.ozersheli.platform.RootShell
+import io.github.efrul.ozersheli.platform.SecureWriter
+
+/**
+ * `device.toggle { setting, on }`: switches one setting of [DeviceActions] itself → `setting`, `on`, `via` (`secure`,
+ * `root` or `panel`), `label` and `text` ("הפעלתי וויפי."). A secure setting is written when the app holds
+ * `WRITE_SECURE_SETTINGS`; otherwise the root command runs, when the user turned "פעולות רוט" on. Without either, and
+ * for a setting not in the list, it opens the setting's panel ([openPanel], as `settings.open`), and says so.
+ */
+class DeviceToggle(
+    private val root: RootShell,
+    private val secure: SecureWriter,
+    private val rootEnabled: suspend () -> Boolean,
+    private val openPanel: suspend (String) -> Boolean,
+) : Builtin {
+    override val id = "device.toggle"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val setting = Args.string(args, "setting") ?: return BuiltinResult.fail("missing setting")
+        val on = when (Args.string(args, "on")?.lowercase()) {
+            "on", "true", "1" -> true
+            "off", "false", "0" -> false
+            else -> return BuiltinResult.fail("device.toggle: missing on")
+        }
+        val action = DeviceActions.ALL[setting]
+        val secureName = action?.secure
+        val command = action?.root
+        val via = when {
+            secureName != null && secure.granted() -> {
+                if (!context.dryRun && !secure.putSecureInt(secureName, if (on) 1 else 0)) {
+                    return BuiltinResult.fail("device.toggle: secure_failed")
+                }
+                SECURE
+            }
+
+            command != null && rootEnabled() && root.available() -> {
+                if (!context.dryRun &&
+                    !root.run(command(on)).ok
+                ) {
+                    return BuiltinResult.fail("device.toggle: root_failed")
+                }
+                ROOT
+            }
+
+            context.dryRun || openPanel(setting) -> PANEL
+
+            else -> return BuiltinResult.fail("device.toggle: no_panel")
+        }
+        val label = action?.label
+        val text = when {
+            via == PANEL && label != null ->
+                "פתחתי את ההגדרות של $label: בלי פעולות רוט, אנדרואיד לא מאפשר לשנות את זה מכאן."
+
+            via == PANEL -> "פתחתי את ההגדרות."
+
+            else -> (if (on) "הפעלתי " else "כיביתי ") + label + "."
+        }
+        return BuiltinResult(
+            data = buildMap {
+                put("setting", setting)
+                put("on", on)
+                put("via", via)
+                label?.let { put("label", it) }
+                put("text", text)
+            },
+        )
+    }
+
+    private companion object {
+        const val SECURE = "secure"
+        const val ROOT = "root"
+        const val PANEL = "panel"
+    }
+}

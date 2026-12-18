@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.lists
-version: 0.2.0
+version: 0.2.1
 engine: ">=0.3.0"
 name: { he: "רשימות", en: "Lists" }
 description: { he: "רשימות קניות ומטלות: הוספה, הסרה והקראה." }
@@ -41,8 +41,9 @@ tools:
       he:
         - "~add [את] {item} ל <list_word> {list}"
         - "~add [את] {item} ל{list}"
-        - "~add [את] {item} (לרשימה|לרשימת הקניות|לקניות)"
-        - "~add (לרשימה|לרשימת הקניות|לקניות) [את] {item}"
+        - "(~add|~write|~put) [לי] [את] {item} (לרשימה|לרשימת הקניות|לקניות)"
+        - "(~add|~write|~put) [לי] (לרשימה|לרשימת הקניות|לקניות) [את] {item}"
+        - "(~write|~put) [לי] (בקניות|ברשימת הקניות|ברשימה) [את] {item}"
         - "~add ל <list_word> {list} [את] {item}"
         - "~write [את] {item} ב <list_word> {list}"
         - "~put [את] {item} ב <list_word> {list}"
@@ -72,6 +73,11 @@ tools:
         params: { item: "חלב ולחם" }
       - text: "תוסיפו לקניות שקיות זבל"
         params: { item: "שקיות זבל" }
+      - text: "רשמי ביצים לקניות"
+        params: { item: "ביצים" }
+      - text: "תרשום לרשימת הקניות שמן"
+        params: { item: "שמן" }
+      - "תרשום בקניות שקית חלב"
     negatives:
       - "מה ברשימת הקניות"
       - "תמחק חלב מהרשימה"

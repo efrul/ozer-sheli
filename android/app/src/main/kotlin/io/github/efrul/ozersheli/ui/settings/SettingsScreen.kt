@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -69,6 +70,23 @@ data class SettingsUiState(
     val speakReplies: Boolean = true,
     val micGranted: Boolean = false,
     val historyEnabled: Boolean = true,
+    /** "חיוג ישיר": on only with the setting and `CALL_PHONE` both. */
+    val directCalls: Boolean = false,
+    /** Notification access, given in the system settings: notifications.read, notifications.reply, media.session. */
+    val notificationAccess: Boolean = false,
+    /** Whether the phone has `su`; without it the root row only explains. */
+    val rootAvailable: Boolean = false,
+    /** "פעולות רוט" (docs/adr/0017-root-and-secure-settings.md). */
+    val rootActions: Boolean = false,
+    val rootRefused: Boolean = false,
+    /** The root commands that ran, newest first. */
+    val rootLog: List<String> = emptyList(),
+    /** Whether the app holds `WRITE_SECURE_SETTINGS`, and the command that gives it. */
+    val secureSettings: Boolean = false,
+    val grantCommand: String = "",
+    /** The saved addresses "נווט הביתה" and "נווט לעבודה" go to without Waze. */
+    val homeAddress: String? = null,
+    val workAddress: String? = null,
     val updateChannel: UpdateChannel = UpdateChannel.STABLE,
     val updateMode: UpdateMode = UpdateMode.AUTOMATIC,
     val version: String = "",
@@ -99,6 +117,13 @@ data class SettingsActions(
     val onGrantMic: () -> Unit = {},
     val onHistory: (Boolean) -> Unit = {},
     val onClearHistory: () -> Unit = {},
+    val onOpenHistory: () -> Unit = {},
+    val onDirectCalls: (Boolean) -> Unit = {},
+    /** Opens the system screen of notification access. */
+    val onNotificationAccess: () -> Unit = {},
+    val onRootActions: (Boolean) -> Unit = {},
+    /** `home` or `work`, and the address; blank removes it. */
+    val onPlaceAddress: (String, String?) -> Unit = { _, _ -> },
     val onUpdates: () -> Unit = {},
     val onCustomize: () -> Unit = {},
     val onImportPack: () -> Unit = {},
@@ -125,6 +150,8 @@ fun SettingsScreen(
     var pickEngine by remember { mutableStateOf(false) }
     var pickCity by remember { mutableStateOf(false) }
     var pickChip by remember { mutableStateOf(false) }
+    var editPlace by remember { mutableStateOf<String?>(null) }
+    var showRootLog by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     var confirmRemove by remember { mutableStateOf<InstalledPack?>(null) }
     var confirmRollback by remember { mutableStateOf<InstalledPack?>(null) }
@@ -206,6 +233,82 @@ fun SettingsScreen(
                     onClick = { pickChip = true },
                 )
             }
+            item("calls-title") { SectionTitle(stringResource(R.string.settings_calls)) }
+            item("direct-calls") {
+                SwitchRow(
+                    title = stringResource(R.string.settings_direct_calls),
+                    body = stringResource(R.string.settings_direct_calls_body),
+                    checked = state.directCalls,
+                    onChange = actions.onDirectCalls,
+                )
+            }
+            item("notifications-title") { SectionTitle(stringResource(R.string.settings_notifications_title)) }
+            item("notification-access") {
+                val body = if (state.notificationAccess) {
+                    R.string.settings_notifications_on
+                } else {
+                    R.string.settings_notifications_off
+                }
+                SettingRow(
+                    title = stringResource(R.string.settings_notifications),
+                    body = stringResource(body),
+                    onClick = actions.onNotificationAccess,
+                )
+            }
+            item("places-title") { SectionTitle(stringResource(R.string.settings_places)) }
+            item("place-home") {
+                SettingRow(
+                    title = stringResource(R.string.settings_place_home),
+                    body = state.homeAddress ?: stringResource(R.string.settings_place_none),
+                    onClick = { editPlace = HOME },
+                )
+            }
+            item("place-work") {
+                SettingRow(
+                    title = stringResource(R.string.settings_place_work),
+                    body = state.workAddress ?: stringResource(R.string.settings_place_none),
+                    onClick = { editPlace = WORK },
+                )
+            }
+            item("advanced-title") { SectionTitle(stringResource(R.string.settings_advanced)) }
+            item("root-actions") {
+                if (state.rootAvailable) {
+                    SwitchRow(
+                        title = stringResource(R.string.settings_root),
+                        body = stringResource(
+                            if (state.rootRefused) R.string.settings_root_refused else R.string.settings_root_body,
+                        ),
+                        checked = state.rootActions,
+                        onChange = actions.onRootActions,
+                    )
+                } else {
+                    SettingRow(
+                        title = stringResource(R.string.settings_root),
+                        body = stringResource(R.string.settings_root_none),
+                        onClick = null,
+                    )
+                }
+            }
+            if (state.rootAvailable) {
+                item("root-log") {
+                    SettingRow(
+                        title = stringResource(R.string.settings_root_log),
+                        body = state.rootLog.firstOrNull() ?: stringResource(R.string.settings_root_log_empty),
+                        onClick = { showRootLog = true },
+                    )
+                }
+            }
+            item("secure-settings") {
+                SettingRow(
+                    title = stringResource(R.string.settings_secure),
+                    body = if (state.secureSettings) {
+                        stringResource(R.string.settings_secure_on)
+                    } else {
+                        stringResource(R.string.settings_secure_off, state.grantCommand)
+                    },
+                    onClick = null,
+                )
+            }
             item("packs-title") { SectionTitle(stringResource(R.string.settings_packs)) }
             item("packs-builtin") {
                 SettingRow(
@@ -237,6 +340,13 @@ fun SettingsScreen(
                     body = stringResource(R.string.settings_history_body),
                     checked = state.historyEnabled,
                     onChange = actions.onHistory,
+                )
+            }
+            item("open-history") {
+                SettingRow(
+                    title = stringResource(R.string.settings_open_history),
+                    body = stringResource(R.string.settings_open_history_body),
+                    onClick = actions.onOpenHistory,
                 )
             }
             item("clear-history") {
@@ -320,6 +430,32 @@ fun SettingsScreen(
             confirmButton = {
                 TextButton(onClick = { pickChip = false }) { Text(stringResource(R.string.action_close)) }
             },
+        )
+    }
+    if (showRootLog) {
+        AlertDialog(
+            onDismissRequest = { showRootLog = false },
+            title = { Text(stringResource(R.string.settings_root_log)) },
+            text = {
+                val lines = state.rootLog.ifEmpty { listOf(stringResource(R.string.settings_root_log_empty)) }
+                LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
+                    items(lines) { line -> Text(line, style = MaterialTheme.typography.bodySmall) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showRootLog = false }) { Text(stringResource(R.string.action_close)) }
+            },
+        )
+    }
+    editPlace?.let { place ->
+        PlaceDialog(
+            place = place,
+            current = if (place == WORK) state.workAddress else state.homeAddress,
+            onSave = { address ->
+                editPlace = null
+                actions.onPlaceAddress(place, address)
+            },
+            onDismiss = { editPlace = null },
         )
     }
     if (pickCity) {
@@ -552,6 +688,46 @@ private fun CityDialog(selected: String, onPick: (String) -> Unit, onDismiss: ()
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
+    )
+}
+
+private const val HOME = "home"
+private const val WORK = "work"
+
+/** The address of `home` or `work`, as free text: it goes to a map app's search as it is. */
+@Composable
+private fun PlaceDialog(place: String, current: String?, onSave: (String?) -> Unit, onDismiss: () -> Unit) {
+    var text by remember { mutableStateOf(current.orEmpty()) }
+    val title = if (place == WORK) R.string.settings_place_work_title else R.string.settings_place_home_title
+    val body = if (place == WORK) R.string.settings_place_work_body else R.string.settings_place_home_body
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(body), style = MaterialTheme.typography.bodyMedium)
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    singleLine = true,
+                    placeholder = { Text(stringResource(R.string.settings_place_hint)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                onSave(text.trim().ifEmpty { null })
+            }) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = {
+            Row {
+                if (current != null) {
+                    TextButton(onClick = { onSave(null) }) { Text(stringResource(R.string.action_delete)) }
+                }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+            }
+        },
     )
 }
 

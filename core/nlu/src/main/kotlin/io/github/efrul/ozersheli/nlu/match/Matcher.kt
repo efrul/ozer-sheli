@@ -94,6 +94,7 @@ internal class MatchContext(
         if (endsWithProclitic(end) && wordFrom(end)) return false
         if (!type.isEntity) return true
         if (HebrewNormalizer.key(words.first()) in ENTITY_STOP_FIRST) return false
+        if (type == SlotType.APP && isThing(words.first())) return false
         val keys = words.map { HebrewNormalizer.key(it) }
         for ((i, k) in keys.withIndex()) {
             val command = k in commandForms || (k.length > 2 && k[0] == 'ו' && k.substring(1) in commandForms)
@@ -107,6 +108,12 @@ internal class MatchContext(
         if (type == SlotType.CONTACT && (first until last).any { tokens[it].type in numeric }) return false
         if ((first until last).all { tokens[it].type in numeric || tokens[it].type == TokenType.PUNCT }) return false
         return HebrewNumbers.parseWords(words) == null
+    }
+
+    /** Whether [word] is a thing in a house or a car ("הדלת", "חלון"): what is opened there is not an app. */
+    private fun isThing(word: String): Boolean {
+        val key = HebrewNormalizer.key(word)
+        return key in THINGS || (key.length > 2 && key[0] == 'ה' && key.substring(1) in THINGS)
     }
 
     /** Whether [keys] has, from [i], a place whose name starts with a command word ("פתח תקווה"). */
@@ -203,6 +210,16 @@ internal class MatchContext(
             "את", "אותי", "אותו", "אותה", "אותנו", "אותם", "של", "על", "עם", "אל", "מה", "מי", "זה", "זאת", "זו",
             "כמה", "איך", "למה", "מתי", "איפה", "אם", "כי", "גם", "רק", "אבל", "או", "לי", "לך", "לו", "לה", "לנו",
             "לכם", "להם", "יש", "אין", "לא", "הזה", "הזאת",
+        ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+        /**
+         * Things that are opened, closed or switched in a house or a car. An app name does not start with one, so "תפתח
+         * את הדלת" is not a request to open an app (it is out of scope).
+         */
+        val THINGS: Set<String> = setOf(
+            "דלת", "דלתות", "חלון", "חלונות", "שער", "שערים", "תריס", "תריסים", "וילון", "וילונות", "ברז", "ברזים",
+            "תא", "מזגן", "מקרר", "ארון", "מגירה", "בקבוק", "קופסה", "קופסת", "תנור", "דוד", "מכסה", "מחסן", "חניה",
+            "גג",
         ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
 
         /**

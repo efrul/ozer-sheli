@@ -180,6 +180,110 @@ class PackValidatorTest {
     }
 
     @Test
+    fun `app query asks an app the tool requires`() {
+        fun issues(run: String, requires: String = "") = validator
+            .validate(TestEnv.parse(packWithTool("test.a", "test.a.ask", run = run) + requires))
+            .errors.filter { it.rule == "app-query" }
+
+        val ask = "{ builtin: app.query, args: { app: com.example.data, type: info } }"
+        assertTrue(issues(ask, "    requires: { apps: [com.example.data] }\n").isEmpty())
+        assertTrue(issues(ask, "    requires: { anyApp: [com.example.other, com.example.data] }\n").isEmpty())
+        val missing = issues(ask).single()
+        assertEquals("$.tools[0].run.args.app", missing.path)
+        assertTrue("'com.example.data'" in missing.message, missing.message)
+        assertEquals(1, issues(ask, "    requires: { apps: [com.example.other] }\n").size)
+        // The app is written out: a template would let the request choose which app is read from.
+        val chosen = "{ builtin: app.query, args: { app: \"{which}\", type: info } }"
+        assertEquals(1, issues(chosen, "    requires: { apps: [com.example.data] }\n").size)
+        assertEquals(1, issues("{ builtin: app.query, args: { type: info } }").size)
+        // A step that asks is held to the same rule.
+        val step = "{ steps: [ { call: app.query, args: { app: com.example.data, type: info } } ] }"
+        assertEquals("$.tools[0].run.steps[0].args.app", issues(step).single().path)
+        assertTrue(issues(step, "    requires: { apps: [com.example.data] }\n").isEmpty())
+    }
+
+    @Test
+    fun `content query reads a provider written out, and not the user's messages`() {
+        fun issues(run: String) = validator
+            .validate(TestEnv.parse(packWithTool("test.a", "test.a.read", run = run)))
+            .errors.filter { it.rule == "content-query" }
+        fun read(args: String) = issues("{ builtin: content.query, args: $args }")
+
+        assertTrue(read("{ uri: \"content://com.example.steps/step\", where: { date: x }, limit: 1 }").isEmpty())
+        assertTrue(read("{ uri: \"content://com.example.steps/step/{day}\" }").isEmpty(), "the path may hold a value")
+        assertEquals("$.tools[0].run.args.uri", read("{ uri: \"content://{which}/step\" }").single().path)
+        assertEquals(1, read("{ uri: \"https://example.com\" }").size)
+        assertEquals(1, read("{ projection: [a] }").size)
+        assertTrue("'sms'" in read("{ uri: \"content://sms/inbox\" }").single().message)
+        assertEquals(1, read("{ uri: \"content://io.github.efrul.ozersheli.files/x\" }").size)
+        val typo = read("{ uri: \"content://com.example.steps/step\", columns: [a] }").single()
+        assertEquals("$.tools[0].run.args.columns", typo.path)
+        val step = "{ steps: [ { call: content.query, args: { uri: \"content://call_log/calls\" } } ] }"
+        assertEquals("$.tools[0].run.steps[0].args.uri", issues(step).single().path)
+    }
+
+    @Test
+    fun `a component is written out, in the intent's package, and needs engine 0_3`() {
+        fun errors(intent: String, engine: String = ">=0.3.0") = validator
+            .validate(
+                TestEnv.parse(packWithTool("test.a", "test.a.open", run = "{ intent: $intent }", engine = engine)),
+            )
+            .errors.map { it.rule to it.path }
+
+        val ok = "{ action: com.example.minyan.action.NEXT, component: com.example.minyan/.MainActivity }"
+        assertEquals(emptyList<Pair<String, String>>(), errors(ok))
+        val full = "{ action: a.b.C, package: org.example.app, component: org.example.app/org.example.ui.Search }"
+        assertEquals(emptyList<Pair<String, String>>(), errors(full))
+        val path = "$.tools[0].run.intent.component"
+        assertEquals(listOf("intent" to path), errors("{ action: a.b.C, component: \"{which}/.Main\" }"))
+        assertEquals(listOf("intent" to path), errors("{ action: a.b.C, component: com.example.minyan }"))
+        val elsewhere = "{ action: a.b.C, package: com.example.other, component: com.example.minyan/.Main }"
+        assertEquals(listOf("intent" to path), errors(elsewhere))
+        // Engine 0.2 does not know the field, and would refuse the pack.
+        assertEquals(listOf("engine-feature" to "$.engine"), errors(ok, engine = ">=0.2.0"))
+    }
+
+    @Test
+    fun `what an app answered goes on to an intent only after confirmation`() {
+        fun warnings(
+            confirm: String,
+            query: String = "{ call: app.query, as: q, args: { app: com.example.data, type: info } }",
+        ) = validator
+            .validate(
+                TestEnv.parse(
+                    """
+                    format: ozer-pack/1
+                    id: test.a
+                    version: 1.0.0
+                    engine: ">=0.1.0"
+                    name: { he: "א" }
+                    category: tools
+                    tools:
+                      - id: test.a.share
+                        name: { he: "שיתוף" }
+                        params: { text: { type: text } }
+                        run: { intent: { action: android.intent.action.SEND, type: text/plain } }
+                      - id: test.a.pass
+                        name: { he: "העברה" }
+                        requires: { apps: [com.example.data] }
+                        run:
+                          steps:
+                            - $query
+                            - { call: test.a.share, args: { text: "{q.name}" } }
+                        confirm: $confirm
+                    """.trimIndent(),
+                ),
+            ).warnings.filter { it.rule == "confirm-sensitive" }
+
+        val issue = warnings("ambiguous").single()
+        assertEquals("$.tools[1].confirm", issue.path)
+        assertTrue("another app" in issue.message, issue.message)
+        assertTrue(warnings("always").isEmpty())
+        val rows = "{ call: content.query, as: q, args: { uri: \"content://com.example.data/x\" } }"
+        assertEquals(1, warnings("never", query = rows).size)
+    }
+
+    @Test
     fun `categories are skipped without a category file`() {
         val loaded = PackLoader.load(TestEnv.resource("validator/category.yaml"))
         val report = PackValidator(

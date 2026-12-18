@@ -341,6 +341,11 @@ data class IntentTemplate(
     val action: String,
     val data: String? = null,
     @SerialName("package") val packageName: String? = null,
+    /**
+     * `<package>/<class>`, or `<package>/.<Class>` under the package: one component, even when its filter does not
+     * declare the action (an app's shortcut target, a screen without a public action). Since engine 0.3.0.
+     */
+    val component: String? = null,
     /** MIME type. */
     val type: String? = null,
     val categories: List<String> = emptyList(),

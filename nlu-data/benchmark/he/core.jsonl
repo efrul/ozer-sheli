@@ -57,12 +57,12 @@
 {"id": "dev-0019", "text": "תגידי, הטלפון בטעינה?", "tool": "battery.status", "tags": ["fem", "filler"]}
 {"id": "dev-0020", "text": "כמה אחוזים נשארו לי?", "tool": "battery.status", "tags": ["indirect", "slang"]}
 {"id": "dev-0021", "text": "בדוק סוללה", "tool": "battery.status", "tags": ["masc", "short"]}
-{"id": "dev-0022", "text": "תדליק וויפי", "tool": "settings.open", "params": {"setting": "wifi"}, "tags": ["masc", "short", "english-mix"]}
+{"id": "dev-0022", "text": "תדליק וויפי", "tool": "setting.switch", "params": {"setting": "wifi", "state": "on"}, "tags": ["masc", "short", "english-mix"]}
 {"id": "dev-0023", "text": "תפתחי הגדרות בלוטוס", "tool": "settings.open", "params": {"setting": "bluetooth"}, "tags": ["fem", "english-mix"]}
-{"id": "dev-0024", "text": "תכבה את המיקום", "tool": "settings.open", "params": {"setting": "location"}, "tags": ["masc"]}
+{"id": "dev-0024", "text": "תכבה את המיקום", "tool": "setting.switch", "params": {"setting": "location", "state": "off"}, "tags": ["masc"]}
 {"id": "dev-0025", "text": "הגדרות התראות", "tool": "settings.open", "params": {"setting": "notifications"}, "tags": ["short"]}
-{"id": "dev-0026", "text": "תדליקו את ה NFC", "tool": "settings.open", "params": {"setting": "nfc"}, "tags": ["plural", "english-mix", "asr"]}
-{"id": "dev-0027", "text": "אני רוצה להפעיל חיסכון בסוללה", "tool": "settings.open", "params": {"setting": "battery"}, "tags": ["indirect", "infinitive"]}
+{"id": "dev-0026", "text": "תדליקו את ה NFC", "tool": "setting.switch", "params": {"setting": "nfc", "state": "on"}, "tags": ["plural", "english-mix", "asr"]}
+{"id": "dev-0027", "text": "אני רוצה להפעיל חיסכון בסוללה", "tool": "setting.switch", "params": {"setting": "battery_saver", "state": "on"}, "tags": ["indirect", "infinitive"]}
 {"id": "dev-0028", "text": "תעצור את השיר", "tool": "media.control", "params": {"command": "pause"}, "tags": ["masc"]}
 {"id": "dev-0029", "text": "שיר הבא", "tool": "media.control", "params": {"command": "next"}, "tags": ["short"]}
 {"id": "dev-0030", "text": "תחזירי לשיר הקודם", "tool": "media.control", "params": {"command": "previous"}, "tags": ["fem"]}
@@ -161,7 +161,7 @@
 {"id": "alm-0007", "text": "תראה לי את השעונים המעוררים", "tool": "alarms.show", "tags": ["masc"]}
 {"id": "alm-0008", "text": "אילו שעונים מכוונים לי", "tool": "alarms.show", "tags": ["indirect"]}
 {"id": "alm-0009", "text": "תפתחי את המעוררים", "tool": "alarms.show", "tags": ["fem", "short"]}
-{"id": "alm-0010", "text": "על כמה כיוונתי שעון למחר?", "tool": "alarms.show", "tags": ["indirect"]}
+{"id": "alm-0010", "text": "על כמה כיוונתי שעון למחר?", "tool": "alarm.next", "tags": ["indirect"]}
 {"id": "alm-0011", "text": "אלארמים", "tool": "alarms.show", "tags": ["short", "english-mix"]}
 {"id": "tmr-0001", "text": "טיימר 5 דקות", "tool": "timer.set", "params": {"duration": 300}, "tags": ["short", "digits"]}
 {"id": "tmr-0002", "text": "תפעילי טיימר לשלוש דקות בשם ביצים", "tool": "timer.set", "params": {"duration": 180, "label": "ביצים"}, "tags": ["fem", "words-num"]}
@@ -322,7 +322,7 @@
 {"id": "dev-0070", "text": "הטלפון נטען?", "tool": "battery.status", "tags": ["short"]}
 {"id": "dev-0071", "text": "באטרי כמה?", "tool": "battery.status", "tags": ["short", "english-mix", "slang"]}
 {"id": "dev-0072", "text": "תפתח את ההגדרות של האפליקציות", "tool": "settings.open", "params": {"setting": "apps"}, "tags": ["masc"]}
-{"id": "dev-0073", "text": "תדליקי בלוטות'", "tool": "settings.open", "params": {"setting": "bluetooth"}, "tags": ["fem", "short"]}
+{"id": "dev-0073", "text": "תדליקי בלוטות'", "tool": "setting.switch", "params": {"setting": "bluetooth", "state": "on"}, "tags": ["fem", "short"]}
 {"id": "dev-0074", "text": "הגדרות תצוגה", "tool": "settings.open", "params": {"setting": "display"}, "tags": ["short"]}
 {"id": "dev-0075", "text": "פאוז", "tool": "media.control", "params": {"command": "pause"}, "tags": ["short", "english-mix"]}
 {"id": "dev-0076", "text": "תחזור שיר אחורה", "tool": "media.control", "params": {"command": "previous"}, "tags": ["masc", "slang"]}
@@ -367,10 +367,13 @@
 {"id": "rem-0036", "text": "תקריאי לי את התזכורות", "tool": "reminders.list", "tags": ["fem"]}
 {"id": "alm-0025", "text": "תעיר אותי בעוד שעתיים", "tool": "alarm.set", "params": {"time": "20:00"}, "tags": ["masc", "relative-time", "words-num"], "now": "2026-12-16T18:00"}
 {"id": "alm-0026", "text": "תכוונו לי שעון ל-6:10", "tool": "alarm.set", "params": {"time": "06:10"}, "tags": ["plural", "absolute-time", "digits"], "now": "2026-12-16T18:00"}
-{"id": "alm-0027", "text": "יש לי שעון מכוון למחר?", "tool": "alarms.show", "tags": ["indirect", "relative-time"]}
+{"id": "alm-0027", "text": "יש לי שעון מכוון למחר?", "tool": "alarm.next", "tags": ["indirect", "relative-time"]}
 {"id": "alm-0028", "text": "תראי לי את רשימת השעונים", "tool": "alarms.show", "tags": ["fem"]}
 {"id": "tmr-0019", "text": "טיימר ל-45 שניות", "tool": "timer.set", "params": {"duration": 45}, "tags": ["short", "digits"]}
 {"id": "tmr-0020", "text": "תשימי טיימר עשר דקות לפסטה", "tool": "timer.set", "params": {"duration": 600, "label": "פסטה"}, "tags": ["fem", "words-num"]}
 {"id": "web-0006", "text": "תחפש לי באינטרנט שעות פתיחה של רמי לוי", "tool": "web.search", "params": {"query": "שעות פתיחה של רמי לוי"}, "tags": ["masc"]}
 {"id": "web-0007", "text": "google מתכון לחלה", "tool": "web.search", "params": {"query": "מתכון לחלה"}, "tags": ["short", "english-mix"]}
 {"id": "cam-0001", "text": "תצלם אותי", "tool": "camera.selfie", "tags": ["masc", "short"]}
+{"id": "dev-0078", "text": "מי שר את השיר הזה", "tool": "media.now", "tags": ["indirect"]}
+{"id": "msg-0016", "text": "תקרא לי את ההודעה האחרונה מדני", "tool": "notifications.from", "params": {"from": "דני"}, "tags": ["indirect", "masc"]}
+{"id": "msg-0017", "text": "מי שלח לי וואטסאפ?", "tool": "notifications.read", "tags": ["english-mix"]}

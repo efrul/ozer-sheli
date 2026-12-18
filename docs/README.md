@@ -38,6 +38,7 @@
 | [builtins](skills-system/builtins.md) | כל היכולות המובנות |
 | [Intents ואפליקציות](skills-system/android-intents.md) | אינדקס אפליקציות, קישורי עומק, פרמטרים |
 | [חיבור לאפליקציות אחרות](skills-system/integrations.md) | הצעה: דרכים, פעולות מובנות חדשות, חוזה שאילתות, סדר עבודה |
+| [חוזה השאילתות בין אפליקציות](skills-system/app-query.md) | `ozer-app-query/1`: איך אפליקציה עונה לעוזר בנתונים, ו-`app.query` |
 | [אבטחה](skills-system/security.md) | מודל איום, חתימות, פרטיות |
 | [הוספת יכולת](skills-system/authoring.md) | המדריך המעשי (גם לכלי AI) |
 

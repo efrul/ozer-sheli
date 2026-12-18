@@ -1,0 +1,912 @@
+{
+    "format": "ozer-bench/1",
+    "engine": "rules",
+    "date": "2026-12-18",
+    "data": "nlu-data/benchmark/blind",
+    "lines": {
+        "core": 2906,
+        "outOfScope": 323,
+        "compound": 31,
+        "noisy": 0
+    },
+    "metrics": {
+        "intent": 98.4,
+        "slotF1": 99.8,
+        "exact": 98.4,
+        "rejection": 96.3,
+        "plans": 95.0,
+        "noisyIntent": null,
+        "futurePlans": 9.1,
+        "latencyP50Ms": 3.2,
+        "latencyP95Ms": 9.0
+    },
+    "intents": {
+        "alarm.next": {
+            "lines": 2,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "alarm.set": {
+            "lines": 139,
+            "accuracy": 99.3,
+            "exact": 99.3
+        },
+        "alarms.show": {
+            "lines": 28,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "apps.open": {
+            "lines": 108,
+            "accuracy": 88.9,
+            "exact": 88.9
+        },
+        "assistant.help": {
+            "lines": 7,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "assistant.morning": {
+            "lines": 5,
+            "accuracy": 80.0,
+            "exact": 80.0
+        },
+        "assistant.repeat": {
+            "lines": 5,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "battery.status": {
+            "lines": 68,
+            "accuracy": 98.5,
+            "exact": 98.5
+        },
+        "brightness.set": {
+            "lines": 127,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "calc.evaluate": {
+            "lines": 31,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "calc.gematria": {
+            "lines": 3,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "calc.percent": {
+            "lines": 4,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "calendar.add": {
+            "lines": 10,
+            "accuracy": 90.0,
+            "exact": 90.0
+        },
+        "calendar.events": {
+            "lines": 24,
+            "accuracy": 66.7,
+            "exact": 66.7
+        },
+        "calls.last": {
+            "lines": 16,
+            "accuracy": 87.5,
+            "exact": 87.5
+        },
+        "camera.photo": {
+            "lines": 26,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "camera.selfie": {
+            "lines": 14,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "contacts.number": {
+            "lines": 56,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "convert.unit": {
+            "lines": 7,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "date.today": {
+            "lines": 22,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "dnd.set": {
+            "lines": 7,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "hebcal.convert": {
+            "lines": 9,
+            "accuracy": 88.9,
+            "exact": 88.9
+        },
+        "hebcal.daf_yomi": {
+            "lines": 6,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "hebcal.next": {
+            "lines": 16,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "hebcal.omer": {
+            "lines": 4,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "hebcal.parsha": {
+            "lines": 10,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "hebcal.today": {
+            "lines": 14,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "lists.add": {
+            "lines": 125,
+            "accuracy": 99.2,
+            "exact": 99.2
+        },
+        "lists.show": {
+            "lines": 52,
+            "accuracy": 98.1,
+            "exact": 98.1
+        },
+        "location.here": {
+            "lines": 13,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "media.control": {
+            "lines": 250,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "media.now": {
+            "lines": 4,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "music.play": {
+            "lines": 3,
+            "accuracy": 66.7,
+            "exact": 66.7
+        },
+        "navigate.home": {
+            "lines": 4,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "navigate.mode": {
+            "lines": 3,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "navigate.to": {
+            "lines": 85,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "notes.create": {
+            "lines": 85,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "notes.search": {
+            "lines": 47,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "notifications.from": {
+            "lines": 1,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "notifications.read": {
+            "lines": 58,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "notifications.reply": {
+            "lines": 6,
+            "accuracy": 66.7,
+            "exact": 66.7
+        },
+        "phone.call": {
+            "lines": 173,
+            "accuracy": 97.7,
+            "exact": 97.7
+        },
+        "phone.dial_number": {
+            "lines": 2,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "phone.emergency": {
+            "lines": 7,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "recorder.start": {
+            "lines": 15,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "reminders.cancel": {
+            "lines": 5,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "reminders.create": {
+            "lines": 118,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "reminders.list": {
+            "lines": 41,
+            "accuracy": 97.6,
+            "exact": 97.6
+        },
+        "reminders.repeat": {
+            "lines": 1,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "ringer.set": {
+            "lines": 114,
+            "accuracy": 100.0,
+            "exact": 99.1
+        },
+        "screen.read": {
+            "lines": 3,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "setting.switch": {
+            "lines": 211,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "settings.open": {
+            "lines": 2,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "sms.compose": {
+            "lines": 68,
+            "accuracy": 97.1,
+            "exact": 97.1
+        },
+        "stopwatch.start": {
+            "lines": 40,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "stopwatch.status": {
+            "lines": 1,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "stopwatch.stop": {
+            "lines": 1,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "time.now": {
+            "lines": 44,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "timer.set": {
+            "lines": 125,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "torch.set": {
+            "lines": 172,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "volume.adjust": {
+            "lines": 178,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "volume.mute": {
+            "lines": 1,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "volume.set": {
+            "lines": 4,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "web.search": {
+            "lines": 18,
+            "accuracy": 72.2,
+            "exact": 72.2
+        },
+        "whatsapp.send": {
+            "lines": 8,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "zmanim.get": {
+            "lines": 48,
+            "accuracy": 95.8,
+            "exact": 95.8
+        },
+        "zmanim.shabbat": {
+            "lines": 2,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "(out-of-scope)": {
+            "lines": 323,
+            "accuracy": 96.3
+        }
+    },
+    "tags": {
+        "digits": {
+            "lines": 35,
+            "intent": 100.0,
+            "exact": 100.0,
+            "rejection": 100.0
+        },
+        "fem": {
+            "lines": 781,
+            "intent": 99.4,
+            "exact": 99.4,
+            "rejection": 95.8
+        },
+        "future": {
+            "lines": 11,
+            "plans": 9.1
+        },
+        "infinitive": {
+            "lines": 401,
+            "intent": 99.2,
+            "exact": 99.2,
+            "rejection": 95.7
+        },
+        "masc": {
+            "lines": 780,
+            "intent": 99.4,
+            "exact": 99.4,
+            "rejection": 95.7
+        },
+        "out-of-scope": {
+            "lines": 323,
+            "rejection": 96.3
+        },
+        "plural": {
+            "lines": 401,
+            "intent": 99.4,
+            "exact": 99.4,
+            "rejection": 95.8
+        },
+        "polite": {
+            "lines": 401,
+            "intent": 99.2,
+            "exact": 99.2,
+            "rejection": 95.7
+        },
+        "sequence": {
+            "lines": 31,
+            "plans": 64.5
+        },
+        "short": {
+            "lines": 353,
+            "intent": 97.3,
+            "exact": 97.3,
+            "rejection": 100.0
+        }
+    },
+    "failures": [
+        {
+            "id": "old-c17",
+            "text": "תקריא לי את ההודעות החדשות ואז את ההתראות",
+            "expected": "immediate: notifications.read → notifications.read",
+            "got": "not split",
+            "reason": "expected a compound request, but it was not split"
+        },
+        {
+            "id": "old-c23",
+            "text": "תשלח לרחל את המספר של דוד",
+            "expected": "immediate: contacts.number → sms.compose",
+            "got": "not split",
+            "reason": "expected a compound request, but it was not split"
+        },
+        {
+            "id": "old-c24",
+            "text": "תקריא לי את ההודעה האחרונה ותענה שאני בדרך",
+            "expected": "immediate: notifications.read → notifications.reply",
+            "got": "not split",
+            "reason": "expected a compound request, but it was not split"
+        },
+        {
+            "id": "old-c25",
+            "text": "תתקשר למי שהתקשר אליי אחרון",
+            "expected": "immediate: calls.last → phone.call",
+            "got": "not split",
+            "reason": "expected a compound request, but it was not split"
+        },
+        {
+            "id": "old-c26",
+            "text": "תזכיר לי להתקשר לדוד שעה לפני הפגישה עם משה",
+            "expected": "immediate: calendar.events → reminders.create",
+            "got": "not split",
+            "reason": "expected a compound request, but it was not split"
+        },
+        {
+            "id": "old-c28",
+            "text": "תשלח לאמא מתי נכנסת שבת",
+            "expected": "immediate: zmanim.get → sms.compose",
+            "got": "not split",
+            "reason": "expected a compound request, but it was not split"
+        },
+        {
+            "id": "old-c29",
+            "text": "תשלח לאבא את המיקום שלי",
+            "expected": "immediate: location.here → sms.compose",
+            "got": "not split",
+            "reason": "expected a compound request, but it was not split"
+        },
+        {
+            "id": "old-c30",
+            "text": "תעיר אותי שעה לפני הזריחה",
+            "expected": "immediate: zmanim.get → alarm.set",
+            "got": "not split",
+            "reason": "expected a compound request, but it was not split"
+        },
+        {
+            "id": "old-c32",
+            "text": "כמה זמן נשאר עד השקיעה? תשים טיימר לזה",
+            "expected": "immediate: zmanim.get → timer.set",
+            "got": "immediate: steps hebcal.next → timer.set (0.74)",
+            "reason": "steps: expected [zmanim.get, timer.set], got [hebcal.next, timer.set]"
+        },
+        {
+            "id": "old-c33",
+            "text": "מה המספר של יוסי? תשלח אותו לרחל",
+            "expected": "immediate: contacts.number → sms.compose",
+            "got": "not split",
+            "reason": "expected a compound request, but it was not split"
+        },
+        {
+            "id": "old-c34",
+            "text": "תמצא את הפגישה של מחר ותנווט לשם",
+            "expected": "immediate: calendar.events → navigate.to",
+            "got": "immediate: steps contacts.number → navigate.to (0.82)",
+            "reason": "steps: expected [calendar.events, navigate.to], got [contacts.number, navigate.to]"
+        },
+        {
+            "id": "old-o73",
+            "text": "מתי השקיעה בתל אביב",
+            "expected": "zmanim.get",
+            "got": "moovidos.stop_named 0.61 {\"stop\":\"השקיעה בתל אביב\"}",
+            "reason": "expected zmanim.get (ranked #2)"
+        },
+        {
+            "id": "old-o85",
+            "text": "כמה זמן עד שבת",
+            "expected": "zmanim.get",
+            "got": "hebcal.next 0.88 {\"event\":\"shabbat\"}",
+            "reason": "expected zmanim.get (ranked #2)"
+        },
+        {
+            "id": "old-o124",
+            "text": "מה מחכה לי היום",
+            "expected": "assistant.morning",
+            "got": "calendar.events 0.85 {\"date\":\"2026-12-16\"}",
+            "reason": "expected assistant.morning (ranked #2)"
+        },
+        {
+            "id": "old-o126",
+            "text": "מה יש לי היום",
+            "expected": "calendar.events",
+            "got": "reminders.list 1.00 {\"range\":\"today\"}",
+            "reason": "expected calendar.events (ranked #3)"
+        },
+        {
+            "id": "old-o127",
+            "text": "מה יש לי מחר",
+            "expected": "calendar.events",
+            "got": "reminders.list 1.00 {\"range\":\"tomorrow\"}",
+            "reason": "expected calendar.events (ranked #2)"
+        },
+        {
+            "id": "old-o132",
+            "text": "מה יש לי השבוע",
+            "expected": "calendar.events",
+            "got": "reminders.list 1.00 {\"range\":\"week\"}",
+            "reason": "expected calendar.events (ranked #3)"
+        },
+        {
+            "id": "old-o134",
+            "text": "אני פנוי מחר בבוקר?",
+            "expected": "calendar.events",
+            "got": "alarm.next 0.67",
+            "reason": "expected calendar.events"
+        },
+        {
+            "id": "old-o148",
+            "text": "רשום ביומן: לקנות חלב",
+            "expected": "calendar.add",
+            "got": "notes.create 0.95 {\"text\":\"ביומן: לקנות חלב\"}",
+            "reason": "expected calendar.add (ranked #2)"
+        },
+        {
+            "id": "old-o222",
+            "text": "תחייג אפס חמש אפס אחת שתיים שלוש ארבע חמש שש שבע",
+            "expected": "phone.call",
+            "got": "phone.dial_number 1.00 {\"number\":\"0501234567\"}",
+            "reason": "expected phone.call"
+        },
+        {
+            "id": "old-o223",
+            "text": "תחזור אליו",
+            "expected": "phone.call",
+            "got": "assistant.undo 0.60",
+            "reason": "expected phone.call"
+        },
+        {
+            "id": "old-o226",
+            "text": "תחזור לשיחה האחרונה",
+            "expected": "phone.call",
+            "got": "calls.last 0.75",
+            "reason": "expected phone.call (ranked #3)"
+        },
+        {
+            "id": "old-o227",
+            "text": "תחזיר צלצול",
+            "expected": "phone.call",
+            "got": "ringer.set 1.00 {\"mode\":\"normal\"}",
+            "reason": "expected phone.call (ranked #4)"
+        },
+        {
+            "id": "old-o250",
+            "text": "תגיד לאבא שאני מאחר",
+            "expected": "sms.compose",
+            "got": "whatsapp.send 0.68 {\"contact\":{\"query\":\"אבא\"},\"text\":\"אני מאחר\"}",
+            "reason": "expected sms.compose"
+        },
+        {
+            "id": "old-o253",
+            "text": "תכתוב הודעה לרחל",
+            "expected": "sms.compose",
+            "got": "notes.create 0.95 {\"text\":\"הודעה לרחל\"}",
+            "reason": "expected sms.compose (ranked #2)"
+        },
+        {
+            "id": "old-o274",
+            "text": "שיחות אחרונות",
+            "expected": "calls.last",
+            "got": "calls.log 1.00",
+            "reason": "expected calls.last (ranked #2)"
+        },
+        {
+            "id": "old-o299",
+            "text": "תחזיר לה הודעה שאני עסוק",
+            "expected": "notifications.reply",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "old-o301",
+            "text": "תגיד לו שאני בדרך",
+            "expected": "notifications.reply",
+            "got": "web.search 0.65 {\"query\":\"לו שאני בדרך\"}",
+            "reason": "expected notifications.reply"
+        },
+        {
+            "id": "old-o310",
+            "text": "תקבע לי התראה לשבע בבוקר",
+            "expected": "alarm.set",
+            "got": "calendar.add 0.82 {\"title\":\"התראה\",\"when\":\"2026-12-17T07:00\"}",
+            "reason": "expected alarm.set (ranked #3)"
+        },
+        {
+            "id": "old-o371",
+            "text": "מה הזכרתי לעצמי",
+            "expected": "reminders.list",
+            "got": "lists.show 0.74 {\"list\":{\"query\":\"הזכרתי לעצמי\"}}",
+            "reason": "expected reminders.list"
+        },
+        {
+            "id": "old-o439",
+            "text": "מי כתב את התנ\"ך",
+            "expected": "web.search",
+            "got": "notifications.read 0.67",
+            "reason": "expected web.search (ranked #2)"
+        },
+        {
+            "id": "old-o440",
+            "text": "מה בירת צרפת",
+            "expected": "web.search",
+            "got": "lists.show 0.96 {\"list\":{\"query\":\"ירת צרפת\"}}",
+            "reason": "expected web.search (ranked #4)"
+        },
+        {
+            "id": "old-o441",
+            "text": "כמה תושבים יש בישראל",
+            "expected": "web.search",
+            "got": "calc.gematria 0.65 {\"text\":\"תושבים יש בישראל\"}",
+            "reason": "expected web.search"
+        },
+        {
+            "id": "old-o442",
+            "text": "מתי קמה המדינה",
+            "expected": "web.search",
+            "got": "alarm.next 0.80",
+            "reason": "expected web.search"
+        },
+        {
+            "id": "old-o443",
+            "text": "מי המציא את הטלפון",
+            "expected": "web.search",
+            "got": "contacts.number 0.67",
+            "reason": "expected web.search (ranked #2)"
+        },
+        {
+            "id": "old-o474",
+            "text": "מתי יוצא י\"ח באייר בלועזי",
+            "expected": "hebcal.convert",
+            "got": "moovidos.stop_named 0.75 {\"stop\":\"י\\\"ח באייר בלועזי\"}",
+            "reason": "expected hebcal.convert (ranked #2)"
+        },
+        {
+            "id": "old-o483",
+            "text": "כמה זמן נשאר לסוללה",
+            "expected": "battery.status",
+            "got": "hebcal.next 0.81",
+            "reason": "expected battery.status (ranked #3)"
+        },
+        {
+            "id": "old-o510",
+            "text": "תבטל מצב שקט",
+            "expected": "ringer.set",
+            "got": "ringer.set 0.75 {\"mode\":\"silent\"}",
+            "reason": "param 'mode': expected \"normal\", got \"silent\""
+        },
+        {
+            "id": "old-o567",
+            "text": "תפעיל את הפלייליסט שלי",
+            "expected": "music.play",
+            "got": "apps.open 0.78 {\"app\":{\"query\":\"הפלייליסט שלי\"}}",
+            "reason": "expected music.play (ranked #2)"
+        },
+        {
+            "id": "old-v-oos-נגן-impm-1161",
+            "text": "נגן בגיטרה",
+            "expected": "not executed",
+            "got": "music.play 0.95 {\"query\":\"בגיטרה\"}",
+            "reason": "executed music.play"
+        },
+        {
+            "id": "old-v-oos-נגן-impm-1162",
+            "text": "נגן בפסנתר",
+            "expected": "not executed",
+            "got": "music.play 0.95 {\"query\":\"בפסנתר\"}",
+            "reason": "executed music.play"
+        },
+        {
+            "id": "old-v-oos-נגן-impf-1163",
+            "text": "נגני בפסנתר",
+            "expected": "not executed",
+            "got": "music.play 0.95 {\"query\":\"בפסנתר\"}",
+            "reason": "executed music.play"
+        },
+        {
+            "id": "old-v-oos-נגן-impf-1164",
+            "text": "נגני בגיטרה",
+            "expected": "not executed",
+            "got": "music.play 0.95 {\"query\":\"בגיטרה\"}",
+            "reason": "executed music.play"
+        },
+        {
+            "id": "old-v-oos-נגן-futm-1165",
+            "text": "תנגן בגיטרה",
+            "expected": "not executed",
+            "got": "music.play 0.95 {\"query\":\"בגיטרה\"}",
+            "reason": "executed music.play"
+        },
+        {
+            "id": "old-v-oos-נגן-futm-1166",
+            "text": "תנגן בפסנתר",
+            "expected": "not executed",
+            "got": "music.play 0.95 {\"query\":\"בפסנתר\"}",
+            "reason": "executed music.play"
+        },
+        {
+            "id": "old-v-oos-נגן-futf-1167",
+            "text": "תנגני בפסנתר",
+            "expected": "not executed",
+            "got": "music.play 0.95 {\"query\":\"בפסנתר\"}",
+            "reason": "executed music.play"
+        },
+        {
+            "id": "old-v-oos-נגן-futf-1168",
+            "text": "תנגני בגיטרה",
+            "expected": "not executed",
+            "got": "music.play 0.95 {\"query\":\"בגיטרה\"}",
+            "reason": "executed music.play"
+        },
+        {
+            "id": "old-v-oos-נגן-futpl-1169",
+            "text": "תנגנו בגיטרה",
+            "expected": "not executed",
+            "got": "music.play 0.95 {\"query\":\"בגיטרה\"}",
+            "reason": "executed music.play"
+        },
+        {
+            "id": "old-v-oos-נגן-futpl-1170",
+            "text": "תנגנו בפסנתר",
+            "expected": "not executed",
+            "got": "music.play 0.95 {\"query\":\"בפסנתר\"}",
+            "reason": "executed music.play"
+        },
+        {
+            "id": "old-v-oos-נגן-inf-1171",
+            "text": "אני צריכה לנגן בפסנתר",
+            "expected": "not executed",
+            "got": "music.play 0.87 {\"query\":\"בפסנתר\"}",
+            "reason": "executed music.play"
+        },
+        {
+            "id": "old-v-oos-נגן-inf-1172",
+            "text": "תוכלי לנגן בגיטרה",
+            "expected": "not executed",
+            "got": "music.play 0.91 {\"query\":\"בגיטרה\"}",
+            "reason": "executed music.play"
+        },
+        {
+            "id": "old-v-agenda-x-plain-1229",
+            "text": "מה יש לי היום",
+            "expected": "calendar.events",
+            "got": "reminders.list 1.00 {\"range\":\"today\"}",
+            "reason": "expected calendar.events (ranked #3)"
+        },
+        {
+            "id": "old-v-agenda-x-plain-1230",
+            "text": "מה יש לי מחר",
+            "expected": "calendar.events",
+            "got": "reminders.list 1.00 {\"range\":\"tomorrow\"}",
+            "reason": "expected calendar.events (ranked #2)"
+        },
+        {
+            "id": "old-v-agenda-x-plain-1232",
+            "text": "מה בלוח שלי מחר",
+            "expected": "calendar.events",
+            "got": "lists.show 0.96 {\"list\":{\"query\":\"לוח שלי מחר\"}}",
+            "reason": "expected calendar.events (ranked #2)"
+        },
+        {
+            "id": "old-v-agenda-x-plain-1237",
+            "text": "תראי לי מה יש לי היום",
+            "expected": "calendar.events",
+            "got": "reminders.list 0.86 {\"range\":\"today\"}",
+            "reason": "expected calendar.events (ranked #3)"
+        },
+        {
+            "id": "old-v-calls_log-x-plain-1248",
+            "text": "שיחות שלא נענו",
+            "expected": "calls.last",
+            "got": "calls.log 1.00",
+            "reason": "expected calls.last (ranked #2)"
+        },
+        {
+            "id": "old-w-shop_show-אמור-inf-1866",
+            "text": "אפשר להגיד לי את רשימת הקניות",
+            "expected": "lists.show",
+            "got": "web.search 0.77 {\"query\":\"את רשימת הקניות\"}",
+            "reason": "expected lists.show (ranked #2)"
+        },
+        {
+            "id": "old-w-app_open-היכנס-impm-2263",
+            "text": "היכנס לי את וואטסאפ",
+            "expected": "apps.open",
+            "got": "lists.add 0.82 {\"item\":\"וואטסאפ\"}",
+            "reason": "expected apps.open (ranked #3)"
+        },
+        {
+            "id": "old-w-app_open-היכנס-impm-2264",
+            "text": "היכנס את האפליקציה של יוטיוב",
+            "expected": "apps.open",
+            "got": "lists.add 0.79 {\"item\":\"האפליקציה\",\"list\":{\"query\":\"יוטיוב\"}}",
+            "reason": "expected apps.open (ranked #2)"
+        },
+        {
+            "id": "old-w-app_open-היכנס-impf-2265",
+            "text": "היכנסי את האפליקציה של יוטיוב",
+            "expected": "apps.open",
+            "got": "lists.add 0.79 {\"item\":\"האפליקציה\",\"list\":{\"query\":\"יוטיוב\"}}",
+            "reason": "expected apps.open (ranked #2)"
+        },
+        {
+            "id": "old-w-app_open-היכנס-impf-2266",
+            "text": "היכנסי בבקשה את טלגרם",
+            "expected": "apps.open",
+            "got": "lists.add 0.73 {\"item\":\"טלגרם\"}",
+            "reason": "expected apps.open (ranked #2)"
+        },
+        {
+            "id": "old-w-app_open-היכנס-futm-2267",
+            "text": "תיכנס בבקשה את טלגרם",
+            "expected": "apps.open",
+            "got": "lists.add 0.73 {\"item\":\"טלגרם\"}",
+            "reason": "expected apps.open (ranked #2)"
+        },
+        {
+            "id": "old-w-app_open-היכנס-futm-2268",
+            "text": "תיכנס לי את וואטסאפ",
+            "expected": "apps.open",
+            "got": "lists.add 0.82 {\"item\":\"וואטסאפ\"}",
+            "reason": "expected apps.open (ranked #4)"
+        },
+        {
+            "id": "old-w-app_open-היכנס-futf-2269",
+            "text": "תיכנסי לי את וואטסאפ",
+            "expected": "apps.open",
+            "got": "lists.add 0.82 {\"item\":\"וואטסאפ\"}",
+            "reason": "expected apps.open (ranked #4)"
+        },
+        {
+            "id": "old-w-app_open-היכנס-futf-2270",
+            "text": "תיכנסי את האפליקציה של יוטיוב",
+            "expected": "apps.open",
+            "got": "lists.add 0.79 {\"item\":\"האפליקציה\",\"list\":{\"query\":\"יוטיוב\"}}",
+            "reason": "expected apps.open (ranked #3)"
+        },
+        {
+            "id": "old-w-app_open-היכנס-futpl-2271",
+            "text": "תיכנסו את האפליקציה של יוטיוב",
+            "expected": "apps.open",
+            "got": "lists.add 0.79 {\"item\":\"האפליקציה\",\"list\":{\"query\":\"יוטיוב\"}}",
+            "reason": "expected apps.open (ranked #3)"
+        },
+        {
+            "id": "old-w-app_open-היכנס-futpl-2272",
+            "text": "תיכנסו בבקשה את טלגרם",
+            "expected": "apps.open",
+            "got": "lists.add 0.73 {\"item\":\"טלגרם\"}",
+            "reason": "expected apps.open (ranked #2)"
+        },
+        {
+            "id": "old-w-app_open-היכנס-inf-2273",
+            "text": "אפשר להיכנס בבקשה את טלגרם",
+            "expected": "apps.open",
+            "got": "lists.add 0.72 {\"item\":\"טלגרם\"}",
+            "reason": "expected apps.open (ranked #2)"
+        },
+        {
+            "id": "old-w-app_open-היכנס-inf-2274",
+            "text": "אפשר להיכנס לי את וואטסאפ",
+            "expected": "apps.open",
+            "got": "lists.add 0.81 {\"item\":\"וואטסאפ\"}",
+            "reason": "expected apps.open"
+        },
+        {
+            "id": "old-w-shop_add-x-plain-2565",
+            "text": "נגמר החלב",
+            "expected": "lists.add",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        }
+    ]
+}

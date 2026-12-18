@@ -12,6 +12,7 @@ import io.github.efrul.ozersheli.engine.FollowUp
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.ResultCard
 import io.github.efrul.ozersheli.engine.Suggestion
+import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.MissingAccess
 import io.github.efrul.ozersheli.stt.SpeechError
 
@@ -67,6 +68,14 @@ enum class ResultAction(
         OzerIcons.Call,
         primary = true,
         permission = Manifest.permission.CALL_PHONE,
+    ),
+
+    /** Notification access is a special access: the button opens its system screen, and nothing is asked here. */
+    NOTIFICATION_ACCESS(
+        R.string.action_grant_notifications,
+        OzerIcons.Settings,
+        primary = true,
+        permission = AndroidNotifications.ACCESS,
     ),
     HELP(R.string.action_help, OzerIcons.Help),
     ;

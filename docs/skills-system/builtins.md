@@ -2,8 +2,9 @@
 
 > קטלוג. עודכן: 2026-12-18
 > קשור: [פורמט החבילה](pack-format.md#53-ביצוע-run) · [Intents](android-intents.md) · [פלטפורמה](../platform/assistant.md)
-> הצעות ל-builtins חדשים לקריאה ולשליטה באפליקציות אחרות (`content.query`, `app.query`, `alarm.next`, `notifications.*`,
-> `media.session`, מבצע רוט): [חיבור לאפליקציות אחרות](integrations.md#3-שינויים-מוצעים-בעוזר). הן ייכנסו לקטלוג רק אחרי החלטה.
+> ההצעות מ[חיבור לאפליקציות אחרות](integrations.md#3-שינויים-מוצעים-בעוזר) נכנסו ב-0.3: `app.query` ו-`content.query`
+> ([אפליקציות אחרות](#אפליקציות-אחרות-פלטפורמה)), `alarm.next`, `media.session` ו-`device.toggle` ([מכשיר](#מכשיר-פלטפורמה)),
+> ו-`notifications.*` ([תקשורת](#תקשורת-פלטפורמה)).
 
 Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילות מפעילות אותה לפי מזהה. יש שני סוגים:
 - **טהורים** (`core/builtins`): בלי Android. נבדקים ב-JVM, ורצים גם ב-`ozer` בשורת הפקודה.
@@ -53,8 +54,21 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 ביום האחרון שלו. עם `repeat: monthly` זו תזכורת חודשית ("ב-10 בכל חודש"), שזוכרת את היום: "ב-31" מגיעה ב-28 בפברואר
 וב-31 במרץ. ביטול (`assistant.undo`) מוחק את כולן.
 
+`notes.search` מקבל `query` ומחזיר `count`, `items` ו-`summary` ("מצאתי 2 פתקים: …"; בלי תוצאות, אין `summary`). מ-0.3
+אפשר בלי `query`: כל הפתקים, האחרון שנערך קודם, ו-`summary` שסופר אותם ("יש 5 פתקים. האחרונים: …", או "אין עדיין
+פתקים.").
+
 `reminders.list` מקבל `range`: `today`, `tomorrow`, `week` (ברירת המחדל: היום ושבעת הימים הבאים) או `all`. הוא מחזיר
 `count`, `items` ו-`summary` ("יש 2 תזכורות: היום 09:00 לקנות חלב, …"). בלי תזכורות, אין `summary`.
+
+`screen.read` (ניסיוני) מחזיר את הטקסט של המסך שמעליו נפתח העוזר: `text` (השורות לפי הסדר, כל שורה פעם אחת, עד 2,000
+תווים) ו-`numbers` (מספרי הטלפון הישראליים שבו, כספרות). אנדרואיד נותן את המסך ב-`onHandleAssist` רק לעוזר ברירת המחדל,
+ורק כשההגדרה "שימוש בטקסט מהמסך" מופעלת. הטקסט נשמר בזיכרון בלבד, עד שחלון העוזר נסגר. בלי מסך הוא נכשל
+(`no screen content`).
+
+`places.saved` מקבל `place` (`home` או `work`) ומחזיר את הכתובת שנשמרה בהגדרות, בקטע "מקומות": `address` (כמו שנכתבה),
+`label` ("הבית"), `to` ("הביתה") ו-`geo` (`geo:0,0?q=…`). בלי כתובת שמורה הוא נכשל (`places.saved: none`). כך "נווט הביתה"
+עובד גם בלי Waze (`navigate.saved` ב-`core.navigation`).
 
 `assistant.repeat` מחזיר `text`: מה שהעוזר אמר או שאל אחרון ("חזור על זה"). בחירה בין אפשרויות ("התכוונתם ל…?") לא
 נשמרת. בלי תשובה קודמת הוא נכשל.
@@ -66,6 +80,8 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | `lists.add`, `lists.remove`, `lists.show`, `lists.create`, `lists.clear_done` | 0.1 |
 | `history.last`, `assistant.undo`, `assistant.help` | 0.1 |
 | `assistant.repeat` | 0.3 |
+| `places.saved` | 0.3 |
+| `screen.read` | 0.3 |
 | `automations.create`, `automations.enable`, `automations.list` | 0.4 |
 
 ## מכשיר (פלטפורמה)
@@ -82,11 +98,15 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | `storage.status` | `StorageStatsManager` | – | 0.1 |
 | `apps.open` | `PackageManager.getLaunchIntentForPackage` | – | 0.1 |
 | `apps.find` | אינדקס האפליקציות | – | 0.1 |
+| `apps.actions` | ניסיוני. `app` → `app`, `package`, `capabilities` (ה-App Actions שהאפליקציה מצהירה בקובץ הקיצורים שלה, כמו שאומרים אותן: "לשלוח הודעה"), `shortcuts` (קיצורי הדרך הקבועים), `text`. מה-meta-data `android.app.shortcuts` של פעילות ההפעלה, דרך המשאבים של האפליקציה ([assistant.md §6.1](../platform/assistant.md#61-מה-אפליקציות-מצהירות-app-actions-ניסיוני-מ-03)). קיצורי דרך דינמיים לא נראים | – | 0.3 |
 | `media.control` | `AudioManager.dispatchMediaKeyEvent` | נגינה, עצירה, הבא, הקודם | 0.1 |
+| `device.toggle` | רשימה סגורה (`DeviceActions`): `setting` (`wifi`, `internet`, `bluetooth`, `airplane`, `location`, `dark_mode`, `battery_saver`, `nfc`, `night_light`), `on` (`on`/`off`). כשיש `WRITE_SECURE_SETTINGS` נכתבת הגדרה מאובטחת (אור לילה); אחרת רצה פקודת רוט, כשהמשתמש הפעיל "פעולות רוט", וכל הרצה נרשמת; אחרת, וגם להגדרה שלא ברשימה, נפתח הלוח שלה כמו ב-`settings.open` → `setting`, `on`, `via` (`secure`, `root`, `panel`), `label`, `text` ("הפעלתי וויפי.", "פתחתי את ההגדרות של וויפי: …") ([ADR-0017](../adr/0017-root-and-secure-settings.md)) | `WRITE_SECURE_SETTINGS` (רק מהמחשב), או רוט | 0.3 |
+| `media.session` | `MediaSessionManager.getActiveSessions` דרך מאזין ההתראות: בלי `command`, מה מתנגן → `playing`, `title`, `artist`, `app`, `package`, `text` ("מתנגן עכשיו ב-Samsung Music: ירושלים של זהב, נעמי שמר.", או "אף נגן לא מנגן עכשיו."). עם `command` (`play`, `pause`, `next`, `previous`, `stop`) ו-`app` (חבילה, או חלק משם האפליקציה), הפקודה מגיעה לנגן הזה, ולא לנגן שניגן אחרון כמו ב-`media.control` → `done`, `app`. בלי גישה להתראות נכשל עם `permission android.permission.BIND_NOTIFICATION_LISTENER_SERVICE`, והכרטיס פותח את המסך שלה | גישה להתראות | 0.3 |
 | `screen.context` | `AssistStructure` מהחלון | רק כשהמשתמש אישר "שימוש בטקסט שעל המסך" | 0.3 |
 | `stopwatch.start` | הסטופר של העוזר: זמן ההתחלה נשמר בהעדפות, והתראה שקטה עם שעון רץ וכפתור "עצירה" → `started` (false כשהוא כבר רץ), `seconds`, `text`. ביטול עוצר אותו כאילו לא הופעל | ההתראה רק עם `POST_NOTIFICATIONS`; הסטופר עובד גם בלעדיה | 0.3 |
 | `stopwatch.stop` | עוצר ואומר כמה זמן רץ → `stopped`, `seconds`, `clock` ("05:12"), `text` ("עצרתי את הסטופר: 5 דקות ו-12 שניות."). ביטול מריץ אותו הלאה מההתחלה הקודמת | – | 0.3 |
 | `stopwatch.status` | כמה זמן הסטופר רץ, בלי לעצור → `running`, `seconds`, `clock`, `text` | – | 0.3 |
+| `alarm.next` | `AlarmManager.getNextAlarmClock()`: השעון המעורר הבא של כל אפליקציה → `found`, `time` ("06:30"), `date`, `day` ("מחר"), `in` ("7 שעות ו-12 דקות", כשהוא בתוך יממה), `package` ו-`app` (האפליקציה שכיוונה אותו), `text` ("השעון המעורר הבא: מחר ב-06:30, בעוד 7 שעות ו-12 דקות."). כשאין שעון מכוון, `found` שקר ו-`text` "אין שעון מעורר מכוון.", בלי כישלון. אפליקציות השעון סוגרות את הנתונים שלהן, ולכן זו הדרך היחידה ([מחקר §6](../research/app-integrations.md#6-זמנים-לוח-עברי-ותפילה)) | – | 0.3 |
 | `location.here` | `LocationManager` (GPS, ובלי מיקום מדויק הרשת), והיישוב מרשימת היישובים שבאפליקציה → `latitude`, `longitude`, `accuracy` (מטרים), `place`, `distanceKm`, `inside`, `lat`, `lon` (מחרוזות, 5 ספרות), `geo` (`geo:lat,lon?q=lat,lon`), `text` ("המיקום: ירושלים.", "המיקום: ליד צור הדסה, בערך 3 ק״מ ממנו."). מיקום אחרון שנמצא, עד 2 דקות, משמש כמו שהוא; אחרת מחכה עד 20 שניות למיקום חדש, ובלעדיו לוקח את האחרון ואומר מלפני כמה זמן הוא | `ACCESS_FINE_LOCATION` (בלעדיה נכשל עם `permission android.permission.ACCESS_FINE_LOCATION`, והכרטיס מבקש אותה); כשהמיקום כבוי נכשל עם `location off` | 0.3 |
 
 **הרשאה חסרה:** builtin שצריך הרשאה רגילה ולא קיבל אותה נכשל עם `permission <ההרשאה>` (למשל
@@ -117,10 +137,12 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | מזהה | API | הרשאה | גרסה |
 |---|---|---|---|
 | `contacts.find` | `ContactsContract`, עם התאמה עמומה וכינויים ("אמא"). `query`, `limit` (1–20, ברירת מחדל 5), ומ-0.3 `require`: כשאין התאמה, הכלי נכשל ואומר את ה-`he.fail` שלו | `READ_CONTACTS` | 0.1 |
-| `phone.dial` | `ACTION_DIAL` (בלי הרשאה) או `ACTION_CALL` | `CALL_PHONE` לחיוג ישיר | 0.1 |
+| `phone.dial` | `number`, `direct` → `ACTION_DIAL` (בלי הרשאה), או `ACTION_CALL` כש-`direct` אמת, או בלי `direct` כשההגדרה "חיוג ישיר" מופעלת; `direct: false` תמיד חייגן (חירום) → `number`, `direct`, `action` ("התקשרתי" או "פתחתי חיוג", ל-`say`) | `CALL_PHONE` לחיוג ישיר: בלעדיה נכשל עם `permission android.permission.CALL_PHONE`, והכרטיס מבקש אותה | 0.1 |
 | `sms.send` | `SmsManager.sendMultipartTextMessage`: `number`, `text`, `name` (לתשובה) → `sent`, `opened`, `text` ("שלחתי לאמא: אני בדרך"). מחכה עד 20 שניות לאישור שההודעה יצאה. בלי ההרשאה, או כשהשליחה נכשלת, פותח את ההודעה מוכנה באפליקציית ההודעות (`SENDTO smsto:`). בקטלוג `confirm: always` | `SEND_SMS` (תפקיד העוזר מעניק אותה מאנדרואיד 10, לפי `roles.xml` ב-AOSP) | 0.3 |
 | `calllog.last` | `CallLog.Calls`: `type` (`any`, ברירת המחדל, `missed`, `incoming`, `outgoing`) → `found`, `name` (איש הקשר, או המספר בקבוצות: "050-123-4567"), `number`, `callback`, `callTo` ("לאמא"; אין למספר חסוי), `kind`, `time`, `day`, `count`, `items`, `text`. ב-`missed` השיחות שלא נענו בשבוע האחרון, עד 3, שורה לכל אחת; אחרת השיחה האחרונה מהסוג הזה, עם משך השיחה. השם מהמטמון של החייגן, בלי הרשאה לאנשי הקשר | `READ_CALL_LOG` (תפקיד העוזר מעניק אותה מאנדרואיד 10, לפי `roles.xml` ב-AOSP; בלעדיו הכרטיס מבקש אותה) | 0.3 |
 | `calendar.events` | `CalendarContract.Instances` (לפי יום, כך שאירוע חוזר מופיע כמו ביומן; רק יומנים מוצגים, בלי הזמנות שנדחו): `date` (רשות; בלעדיו היום) → `count`, `items` (`title`, `time`, `end`, `allDay`, `location`), `date`, `day` ("מחר", "ביום שלישי"), `text` (משפט עם המספר ושורה לכל אירוע, של כל היום קודם, עד 8). בלי ההרשאה נכשל עם `permission android.permission.READ_CALENDAR` | `READ_CALENDAR` | 0.3 |
+| `notifications.read` | `NotificationListenerService.getActiveNotifications` (מאזין ההתראות של העוזר, אחרי שהמשתמש נתן לו גישה להתראות): `app` (חבילה, או חלק משם האפליקציה), `from` (מי שכתב: חלק מהכותרת או מהטקסט), `limit` (5, עד 10) → `count`, `items` (`app`, `title`, `text`, `time`), `first`, `text` ("יש 2 התראות:" ושורה לכל אחת, החדשה ראשונה: "וואטסאפ · אמא: אני בדרך"; בלי התראות "אין התראות."). התראות קבועות, סיכומי קבוצה וההתראות של העוזר לא נכנסות. שום דבר לא נשמר. בלי גישה נכשל עם `permission android.permission.BIND_NOTIFICATION_LISTENER_SERVICE`, והכרטיס פותח את המסך שלה | גישה להתראות | 0.3 |
+| `notifications.reply` | הפעולה עם `RemoteInput` שבהתראה: `from`, `text`, `app` → עונה להתראה החדשה ביותר מ-`from` שיש בה תשובה בכתב, והאפליקציה שלה שולחת → `to`, `app`, `text`. בקטלוג `confirm: always`. בלי התראה כזו נכשל עם `notifications.reply: not_found` | גישה להתראות | 0.3 |
 
 ## תחבורה ציבורית (פלטפורמה)
 
@@ -135,16 +157,37 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | `transit.line` | שאילתת `line`: `line` → `line`, `agency`, `count`, `text` ("לקו 71 של סופרבוס שני כיוונים: לגילה ולרמות."; כמה חברות, שורה לכל אחת) | – | 0.3 |
 | `transit.dial` | שאילתת `dial`: `stop`, `line` (רשות: קו אחד, כמה קווים, "71 ו-74", שנשלחים כ-`71*74`, או בלי, לכל הקווים), `direct` → פותח את החייגן (`ACTION_DIAL`) עם המספר שמובידוס מחייגת, כמו שהוא (עם ההשהיות והמקשים של התחנה והקווים), ועם `direct` מתקשר מיד (`ACTION_CALL`) → `code`, `name`, `number`, `lines` ("קווים 71 ו-74", "כל הקווים"), `direct`. בתחנת רכבת אין מספר | `CALL_PHONE` רק ל-`direct`: בלעדיה נכשל עם `permission android.permission.CALL_PHONE`, והכרטיס מבקש אותה | 0.3 |
 
-**איך שואלים:** השאילתה יוצאת ב-Intent `ari.moovidos.com.action.QUERY` לחבילה של מובידוס, עם `PendingIntent` לשידור
+**איך שואלים:** דרך חוזה השאילתות בין אפליקציות ([`ozer-app-query/1`](app-query.md)), באותו ערוץ כמו `app.query`.
+השאילתה יוצאת ב-Intent `ari.moovidos.com.action.QUERY` לחבילה של מובידוס, עם `PendingIntent` לשידור
 שמחזיר את התשובה (משתנה, כדי שמובידוס תוסיף לו את התוצאה, ומפורש, כמו שאנדרואיד 14 דורש). המקלט נרשם רק לשאילתה הזו, עם
 פעולה חד־פעמית, ולא מיוצא. מובידוס מזהה את העוזר לפי החבילה שיצרה את ה-`PendingIntent`. בשאלה הראשונה היא שואלת את
 המשתמש אם לאשר, ולכן ההמתנה לתשובה ארוכה (45 שניות). כישלון אומר את הקוד של מובידוס (`moovidos: denied`, `not_found`,
-`to_not_found`, `not_ready`, `rate_limited`), או `not_installed`, `old_version` (גרסה בלי הממשק) ו-`timeout`; את ההסבר
+`to_not_found`, `not_ready`, `rate_limited`), או `not_installed`, `not_supported` (גרסה בלי הממשק) ו-`timeout`; את ההסבר
 אומר ה-`he.fail` של הכלי. המכסה של מובידוס: 30 שאילתות בדקה ו-600 ביום.
 
 **"איפה אני" עם מובידוס:** אחרי שמובידוס ענתה פעם אחת (העוזר זוכר שאושר), `location.here` מוסיף שורה עם התחנה הקרובה
 והרחוב שלה ("התחנה הקרובה: יפו/כיכר ציון (יפו 40), 80 מ׳."). לפני האישור הוא לא שואל את מובידוס, כדי ש"איפה אני" לא
 יפתח את חלון האישור שלה.
+
+## אפליקציות אחרות (פלטפורמה)
+
+נתונים מכל אפליקציה שמממשת את חוזה השאילתות בין אפליקציות ([`ozer-app-query/1`](app-query.md)), בלי אינטרנט ובלי קוד
+חדש בעוזר לכל אפליקציה.
+
+| מזהה | API | הרשאה | גרסה |
+|---|---|---|---|
+| `app.query` | Intent `<app>.action.QUERY` לחבילה `app`, עם שאלה מסוג `type`; כל ארגומנט אחר נכנס לשאלה כמו שהוא → כל השדות של `data` בתשובה, ועוד `app` ו-`type`. לרשימה קצרה בקול: `list` (שדה בתשובה שמחזיק רשימה), `line` (שורה לכל פריט, עם השדות שלו ב-`{{field}}`), `title`, `limit` (ברירת מחדל 5, עד 20) → `text` (הכותרת ושורה לכל פריט) ו-`count`. כישלון: `app.query: <error>`, עם הקוד של האפליקציה (`denied`, `not_found`, `rate_limited`…), או `not_installed`, `not_supported` (בלי הפעולה) ו-`timeout` | – | 0.3 |
+
+| `content.query` | `ContentResolver.query` לספק תוכן של אפליקציה אחרת: `uri` (`content://<authority>/…`; מצייני מקום רק בנתיב), `projection`, `selection`, `args`, `sort` (עוברים לספק כמו שהם), `where` (מפה של עמודה וערך: השורות שבהן העמודות שוות לערכים, בצד העוזר, כי יש ספקים שמתעלמים מ-`selection`), `limit` (ברירת מחדל 5, עד 50), `require` (אמת: בלי שורה זה כישלון), `line` ו-`title` (כמו ב-`app.query`) → `authority`, `count`, `rows` (שורה היא מפה של עמודה וערך: טקסט, מספר שלם או עשרוני; עמודות בינאריות לא נכנסות), `first` (השורה הראשונה, ל-`{result.first.steps}`), `text`. כישלון: `content.query: not_found` (אין ספק כזה, או בלי שורה עם `require`), `denied` (הספק דורש הרשאה), `bad_request` | – (ספק שדורש הרשאה: החבילה מצהירה עליה) | 0.3 |
+
+החבילה כותבת את `app` במפורש, וגם ב-`requires.apps` או ב-`requires.anyApp` של הכלי (הכלל `app-query` ב-`ozer validate`).
+כך הכלי מוסתר כשהאפליקציה לא מותקנת, ומסך הסקירה בייבוא מראה מאילו אפליקציות החבילה מקבלת נתונים. בשאלה הראשונה
+האפליקציה העונה שואלת את המשתמש אם לאשר, ולכן ההמתנה לתשובה ארוכה (45 שניות). `transit.*` עוברים באותו ערוץ, עם ניסוח
+עברי משלהם לכל תשובה.
+
+ב-`content.query` ה-authority כתוב במפורש ב-`uri`, ומסך הסקירה מראה אותו. אסור לקרוא בו את ההודעות, יומן השיחות, אנשי
+הקשר, היומן, ההגדרות או הנתונים של העוזר עצמו: לאלה יש builtins משלהם, עם בקשת ההרשאה והאישור שסביבם (הכלל
+`content-query`, [ADR-0015](../adr/0015-reading-content-providers.md)).
 
 ## טריגרים ותנאים (פלטפורמה)
 

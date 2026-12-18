@@ -60,6 +60,20 @@ class AndroidIntentLauncherTest {
     }
 
     @Test
+    fun `a component reaches one screen, also by a class under the package`() {
+        val intent = AndroidIntentLauncher.toAndroidIntent(
+            ResolvedIntent(action = "com.example.minyan.action.NEXT", component = "com.example.minyan/.MainActivity"),
+        )
+        assertEquals("com.example.minyan", intent.component?.packageName)
+        assertEquals("com.example.minyan.MainActivity", intent.component?.className)
+        assertEquals("com.example.minyan.action.NEXT", intent.action)
+        val full = AndroidIntentLauncher.toAndroidIntent(
+            ResolvedIntent(action = Intent.ACTION_VIEW, component = "org.example.app/org.example.ui.Search"),
+        )
+        assertEquals("org.example.ui.Search", full.component?.className)
+    }
+
+    @Test
     fun `refuses unknown flags`() {
         assertThrows(IllegalArgumentException::class.java) {
             AndroidIntentLauncher.toAndroidIntent(

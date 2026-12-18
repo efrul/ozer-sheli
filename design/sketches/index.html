@@ -379,7 +379,7 @@
               <p class="t-bm muted heb">ו׳ בטבת תשפ״ז · פרשת ויגש</p>
               <div class="chip-wrap">
                 <span class="chip lead"><m-icon n="battery_5_bar" f></m-icon><span class="ltr">76%</span></span>
-                <span class="chip lead"><m-icon n="alarm"></m-icon><span>מחר <span class="ltr">06:30</span></span></span>
+                <span class="chip lead"><m-icon n="alarm"></m-icon><span class="ltr">06:30</span></span>
                 <span class="chip lead" title="הדלקת נרות ביום שישי"><m-icon n="candle"></m-icon><span>שישי <span class="ltr">16:05</span></span></span>
               </div>
             </header>
@@ -543,7 +543,7 @@
               <button class="ibtn cb-plus" data-act="plus" aria-label="יצירה: פתק, תזכורת, רשימה, אוטומציה" aria-haspopup="menu" aria-expanded="false"><m-icon n="add"></m-icon></button>
               <button class="cb-field sl" data-act="type">מה לעשות?</button>
               <div class="cb-transcript" aria-live="polite"><span class="final"></span><span class="partial"></span><span class="caret"></span></div>
-              <svg class="cb-wave wave-svg" viewBox="0 0 44 24" aria-hidden="true"><g class="wv-amp"><path class="wv-move" d="M-16 12 q4 -9 8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0"/></g></svg>
+              <span class="cb-wave cb-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
               <button class="cb-mic" data-act="mic" aria-label="דיבור"><m-icon n="mic" f></m-icon></button>
             </div>
           </div>
@@ -647,7 +647,7 @@
             <div class="cmdbar">
               <button class="ibtn cb-plus" aria-label="מעבר להקלדה"><m-icon n="keyboard"></m-icon></button>
               <div class="cb-transcript" aria-live="polite"><span class="final">תשלח לאמא שאני </span><span class="partial">בד</span><span class="caret"></span></div>
-              <svg class="cb-wave wave-svg" viewBox="0 0 44 24" aria-hidden="true"><g class="wv-amp"><path class="wv-move" d="M-16 12 q4 -9 8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0"/></g></svg>
+              <span class="cb-wave cb-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
               <button class="cb-mic" aria-label="סיום האזנה"><m-icon n="stop" f></m-icon></button>
             </div>
           </div>
@@ -1114,15 +1114,11 @@
             <button class="ibtn" aria-label="איפוס"><m-icon n="history"></m-icon></button>
           </div>
           <div class="live-prev" aria-label="תצוגה מקדימה חיה">
-            <div class="lp-top"><span class="t-hs em">בוקר טוב</span><m-shape s="cookie9" c="primary-solid" class="s40" fixed><b style="font:700 18px/1 'Rubik',var(--font-ui)">ע</b></m-shape></div>
-            <ul class="seg flush">
-              <li class="seg-i" style="min-height:52px"><div class="when"><span class="t-tm em">20:00</span></div><div class="what"><span class="t-bm">להוציא את הכביסה</span></div><button class="ibtn outlined sm" aria-label="סימון כבוצע"><m-icon n="check"></m-icon></button></li>
-            </ul>
-            <div class="lp-row">
-              <div class="lp-note note" data-c="tertiary"><b>מתנה לאבא</b><span>ספר צילום מהטיול</span></div>
-              <div class="lp-note note" data-c="yellow"><b>ביטוח רכב</b><span>לחדש עד <span class="ltr">31.12</span></span></div>
-            </div>
-            <div class="cmdbar"><button class="ibtn cb-plus" aria-label="יצירה"><m-icon n="add"></m-icon></button><span class="cb-field" style="display:flex;align-items:center">מה לעשות?</span><span class="cb-mic"><m-icon n="mic" f></m-icon></span></div>
+            <div class="lp-top"><span class="t-hs em">בוקר טוב</span></div>
+            <div class="lp-icons"><m-shape s="cookie9" c="primary" class="s40" fixed><m-icon n="timer"></m-icon></m-shape><m-shape s="sunny" c="secondary" class="s40" fixed><m-icon n="sticky_note_2"></m-icon></m-shape><m-shape s="clover4" c="tertiary" class="s40" fixed><m-icon n="alarm"></m-icon></m-shape></div>
+            <div class="lp-card"><b>קניות</b><m-wavy value="0.4" aria-label="4 מתוך 10"></m-wavy></div>
+            <div class="lp-pill">לקנות פרחים לשבת</div>
+            <div class="cmdbar"><span class="cb-field" style="display:flex;align-items:center">מה לעשות?</span><span class="cb-mic"><m-icon n="mic" f></m-icon></span></div>
           </div>
           <div class="opt-sec"><h3>סגנון</h3></div>
           <div class="presets" role="radiogroup" aria-label="סגנון" id="in-presets"></div>
@@ -1212,8 +1208,8 @@
         <m-status></m-status>
         <div class="ob">
           <div class="ob-top">
-            <div class="ob-steps" role="progressbar" aria-valuemin="1" aria-valuemax="6" aria-valuenow="2" aria-label="שלב 2 מתוך 6"><i class="done"></i><i class="cur"></i><i></i><i></i><i></i><i></i></div>
-            <button class="btn text sl">דילוג</button>
+            <p class="ob-count">שלב <span class="ltr">2</span> מתוך <span class="ltr">6</span></p>
+            <m-wavy value="0.33" aria-label="שלב 2 מתוך 6"></m-wavy>
           </div>
           <div class="ob-art" aria-hidden="true">
             <div class="blob"><m-shape s="cookie12" c="primary" fixed></m-shape></div>
@@ -1223,21 +1219,23 @@
           <h1>הגדרה כעוזר ברירת מחדל</h1>
           <p class="lede">כך אפשר לפתוח אותי מכל מקום: בלחיצה ארוכה על כפתור הבית או בהחלקה מהפינה התחתונה. הבקשות לא יוצאות מהמכשיר.</p>
           <ol class="ob-list">
-            <li><span class="n">1</span>הקישו על "לפתיחת ההגדרות"</li>
+            <li><span class="n">1</span>הקישו על "בחירת עוזר"</li>
             <li><span class="n">2</span>בחרו "אפליקציית עוזר דיגיטלי"</li>
             <li><span class="n">3</span>בחרו "עוזר שלי" וחזרו לכאן</li>
           </ol>
-          <p class="ob-status"><m-icon n="info"></m-icon>עדיין לא מוגדר</p>
-          <div class="ob-actions">
-            <button class="btn filled md block sl"><m-icon n="open_in_new"></m-icon>לפתיחת ההגדרות</button>
-            <button class="btn text md block sl">אחר כך</button>
+          <div class="ob-grant"><m-icon n="touch_app"></m-icon><span class="lbl">עוזר ברירת מחדל</span><button class="btn tonal sl">בחירת עוזר</button></div>
+          <div class="ob-nav">
+            <button class="btn text sl">חזרה</button>
+            <span class="sp"></span>
+            <button class="btn text sl">דילוג</button>
+            <button class="btn filled sl">הבא</button>
           </div>
         </div>
         <m-gesture></m-gesture>
       </div></div>
       <figcaption>
         <h3>קליטה: הגדרה כעוזר</h3>
-        <p>שלב 2 מתוך 6. הסבר קצר, שלושה צעדים, ומעבר להגדרות המערכת. בחזרה האפליקציה בודקת אם התפקיד הוחזק ומעדכנת את השורה "עדיין לא מוגדר".</p>
+        <p>שלב 2 מתוך 6, עם פס התקדמות גלי. הסבר קצר, שלושה צעדים, ושורת אישור עם כפתור קטן, "בחירת עוזר", שפותח את הגדרות המערכת. בחזרה האפליקציה בודקת אם התפקיד הוחזק, והכפתור הופך ל"מוכן". בתחתית: חזרה, דילוג והבא.</p>
       </figcaption>
     </figure>
   </div>

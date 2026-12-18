@@ -1,6 +1,6 @@
 # Driving other apps with intents
 
-Snapshot of `docs/skills-system/android-intents.md` (engine 0.1). Use an intent when another installed app owns the
+Snapshot of `docs/skills-system/android-intents.md` (engine 0.3). Use an intent when another installed app owns the
 capability: the assistant never needs network access or the app's credentials, and the user sees the result in the
 app itself.
 
@@ -97,7 +97,8 @@ intent does nothing still passes `ozer test`, because matching and launching are
 | LibrePods | noise control | action `me.kavishdevar.librepods.SET_ANC_MODE` + `mode` (`off`, `anc`, `adaptive`, `transparency`), package `me.kavishdevar.librepods` | not run |
 
 Shortcuts of other apps are listed with their intents by `adb shell dumpsys shortcut`. Many target an exported activity
-without a matching filter; the pack format cannot address those yet (there is no `component` field).
+without a matching filter: since engine 0.3.0, reach those with `component: <package>/<class>` in `run.intent` (written
+out, exported components only; the pack's `engine` starts at `>=0.3.0`).
 
 ## 4. Passing complex params
 

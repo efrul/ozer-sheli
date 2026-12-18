@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/efrul/ozer-sheli/schemas/ozer-app-query.schema.json",
+  "title": "ozer-app-query/1: a query between apps and its answer",
+  "description": "The JSON in the `query` extra of a `<package>.action.QUERY` intent, and in the `result` extra of the answer. Spec: docs/skills-system/app-query.md. Validate a query against #/$defs/query and an answer against #/$defs/answer.",
+  "oneOf": [
+    { "$ref": "#/$defs/query" },
+    { "$ref": "#/$defs/answer" }
+  ],
+  "$defs": {
+    "query": {
+      "description": "What is asked: a type, and fields by type. Optional fields that are empty are left out.",
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "description": "The kind of question; \"info\" asks what the app supports.",
+          "type": "string",
+          "minLength": 1
+        },
+        "id": {
+          "description": "Returned as it is in the answer, to match an answer to its question.",
+          "type": ["string", "number"]
+        },
+        "date": {
+          "description": "A date, when the type takes one.",
+          "type": "string",
+          "pattern": "^[0-9]{8}$"
+        },
+        "time": {
+          "description": "A time of day, 24-hour, when the type takes one.",
+          "type": "string",
+          "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+        }
+      },
+      "additionalProperties": true
+    },
+    "answer": {
+      "description": "The answer: data on success, an error code on failure.",
+      "type": "object",
+      "required": ["ok"],
+      "properties": {
+        "ok": { "type": "boolean" },
+        "type": { "type": "string" },
+        "id": { "type": ["string", "number"] },
+        "data": {
+          "description": "The answer's fields; every list in it has a size limit.",
+          "type": "object"
+        },
+        "error": {
+          "description": "Why there is no answer: a contract code, or the app's own.",
+          "type": "string",
+          "examples": ["bad_request", "denied", "rate_limited", "not_ready", "not_found", "internal"]
+        },
+        "message": {
+          "description": "An explanation for people.",
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "ok": { "const": true } } },
+          "then": { "required": ["data"] },
+          "else": { "required": ["error"] }
+        }
+      ],
+      "additionalProperties": false
+    }
+  }
+}

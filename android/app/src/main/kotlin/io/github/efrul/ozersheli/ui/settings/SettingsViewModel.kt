@@ -1,10 +1,12 @@
 package io.github.efrul.ozersheli.ui.settings
 
+import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import androidx.annotation.StringRes
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
@@ -17,6 +19,7 @@ import io.github.efrul.ozersheli.packs.PackCandidate
 import io.github.efrul.ozersheli.packs.PackImportException
 import io.github.efrul.ozersheli.packs.PackReader
 import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
+import io.github.efrul.ozersheli.platform.SecureSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -55,6 +58,9 @@ sealed interface PackImportUi {
 
 class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     private val refreshes = MutableStateFlow(0)
+
+    /** Root was asked and said no (or the root manager was not approved): the row says so until it is asked again. */
+    private val rootRefused = MutableStateFlow(false)
     private val mutableImport = MutableStateFlow<PackImportUi?>(null)
     val packImport: StateFlow<PackImportUi?> = mutableImport.asStateFlow()
 
@@ -75,6 +81,19 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
             speakReplies = assistant.speakReplies,
             micGranted = graph.capabilities.canRecordAudio(),
             historyEnabled = assistant.historyEnabled,
+            directCalls = assistant.directCalls && ContextCompat.checkSelfPermission(
+                graph.context,
+                Manifest.permission.CALL_PHONE,
+            ) == PackageManager.PERMISSION_GRANTED,
+            notificationAccess = graph.notifications.allowed(),
+            rootAvailable = graph.root.available(),
+            rootActions = assistant.rootActions,
+            rootRefused = rootRefused.value,
+            rootLog = graph.rootLog.read().takeLast(ROOT_LOG_SHOWN).reversed(),
+            secureSettings = graph.secureSettings.granted(),
+            grantCommand = SecureSettings.grantCommand(graph.context),
+            homeAddress = assistant.homeAddress,
+            workAddress = assistant.workAddress,
             updateChannel = updates.channel,
             updateMode = updates.mode,
             version = versionName(graph.context),
@@ -114,6 +133,28 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
 
     fun setHomeZmanChip(chip: HomeZmanChip) {
         viewModelScope.launch { graph.settings.setHomeZmanChip(chip) }
+    }
+
+    fun setDirectCalls(enabled: Boolean) {
+        viewModelScope.launch { graph.settings.setDirectCalls(enabled) }
+    }
+
+    /** Turning root actions on asks root once (`id`), so the root manager asks the user now, not mid-request. */
+    fun setRootActions(enabled: Boolean) {
+        viewModelScope.launch {
+            val allowed = enabled && graph.root.run("id").ok
+            rootRefused.value = enabled && !allowed
+            graph.settings.setRootActions(allowed)
+            refresh()
+        }
+    }
+
+    /** With `WRITE_SECURE_SETTINGS` the listener is turned on here; otherwise false, and the system screen opens. */
+    fun allowNotificationsDirectly(): Boolean = graph.secureSettings.allowNotificationListener().also { refresh() }
+
+    /** Saves the address of `home` or `work`; blank removes it. */
+    fun setPlaceAddress(place: String, address: String?) {
+        viewModelScope.launch { graph.settings.setPlaceAddress(place, address) }
     }
 
     fun setHistory(enabled: Boolean) {
@@ -213,15 +254,8 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     }
 
     private companion object {
-        fun versionName(context: Context): String = runCatching {
-            val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.packageManager.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
-            } else {
-                @Suppress("DEPRECATION")
-                context.packageManager.getPackageInfo(context.packageName, 0)
-            }
-            info.versionName.orEmpty()
-        }.getOrDefault("")
+        /** The root log lines the settings show, newest first. */
+        const val ROOT_LOG_SHOWN = 20
 
         /** Reads up to [limit] bytes, so a huge file is refused without loading it all. */
         fun InputStream.readAtMost(limit: Int): ByteArray {
@@ -236,3 +270,14 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         }
     }
 }
+
+/** The installed app's version name ("0.3.0-alpha.2"), or empty. */
+internal fun versionName(context: Context): String = runCatching {
+    val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        context.packageManager.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
+    } else {
+        @Suppress("DEPRECATION")
+        context.packageManager.getPackageInfo(context.packageName, 0)
+    }
+    info.versionName.orEmpty()
+}.getOrDefault("")

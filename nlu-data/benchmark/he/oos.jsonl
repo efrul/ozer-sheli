@@ -22,9 +22,7 @@
 {"id": "oos-0025", "text": "תזכיר לי איך קוראים לשחקן מהסרט ההוא", "tool": null, "tags": ["near-miss", "masc"]}
 {"id": "oos-0026", "text": "אמא שלי התקשרה אליי אתמול", "tool": null, "tags": ["near-miss"]}
 {"id": "oos-0027", "text": "דני התקשר?", "tool": null, "tags": ["near-miss", "short"]}
-{"id": "oos-0029", "text": "מי שלח לי וואטסאפ?", "tool": null, "tags": ["near-miss", "english-mix"]}
 {"id": "oos-0030", "text": "השיר הבא שלי יהיה על אהבה", "tool": null, "tags": ["near-miss"]}
-{"id": "oos-0031", "text": "מי שר את השיר הזה", "tool": null, "tags": ["near-miss"]}
 {"id": "oos-0032", "text": "הגבר הזה נראה לי מוכר", "tool": null, "tags": ["near-miss"]}
 {"id": "oos-0033", "text": "הווליום ברדיו של האוטו תקוע", "tool": null, "tags": ["near-miss", "english-mix"]}
 {"id": "oos-0034", "text": "תדליק את המזגן על 24", "tool": null, "tags": ["near-miss", "masc", "digits"]}
@@ -70,7 +68,6 @@
 {"id": "oos-0075", "text": "תדליק את הטלוויזיה", "tool": null, "tags": ["near-miss", "masc"]}
 {"id": "oos-0076", "text": "תעלה את החימום באוטו", "tool": null, "tags": ["near-miss", "masc"]}
 {"id": "oos-0077", "text": "תכתוב לי שיר יום הולדת לאמא", "tool": null, "tags": ["near-miss", "masc"]}
-{"id": "oos-0078", "text": "תקרא לי את ההודעה האחרונה מדני", "tool": null, "tags": ["near-miss", "masc"]}
 {"id": "oos-0079", "text": "של מי המספר 052-9988776", "tool": null, "tags": ["near-miss", "digits"]}
 {"id": "oos-0080", "text": "כמה זמן נשאר לסוף הסרט", "tool": null, "tags": ["near-miss"]}
 {"id": "oos-0081", "text": "החג הזה היה ממש כיף", "tool": null, "tags": ["near-miss"]}

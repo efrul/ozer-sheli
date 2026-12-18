@@ -299,11 +299,38 @@ object BuiltinCatalog {
         spec(
             "notes.search",
             "חיפוש בפתקים",
-            mapOf("query" to p(ParamType.TEXT, true)),
+            mapOf("query" to p(ParamType.TEXT)),
             r("items" to ValueType.LIST, "summary" to ValueType.TEXT),
             ToolKind.QUERY,
         ),
         spec("notes.open", "פתיחת פתק", null),
+        spec(
+            "apps.actions",
+            "פעולות של אפליקציה",
+            mapOf("app" to p(ParamType.APP, true)),
+            r(
+                "app" to ValueType.TEXT,
+                "package" to ValueType.TEXT,
+                "capabilities" to ValueType.LIST,
+                "shortcuts" to ValueType.LIST,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            description =
+            "What an installed app declares in its shortcuts.xml: its App Actions (built-in intents) and " +
+                "its static shortcuts. Experimental.",
+            since = "0.3",
+        ),
+        spec(
+            "screen.read",
+            "הקראת המסך",
+            emptyMap(),
+            r("text" to ValueType.TEXT, "numbers" to ValueType.LIST),
+            ToolKind.QUERY,
+            description = "The text of the screen the assistant was opened over, from onHandleAssist when \"use text " +
+                "from screen\" is on, and the phone numbers in it. Kept in memory for the open window only.",
+            since = "0.3",
+        ),
         spec("notes.delete", "מחיקת פתק", null, undoable = true),
         spec(
             "reminders.create",
@@ -431,7 +458,15 @@ object BuiltinCatalog {
             ToolKind.QUERY,
             permissions = setOf(READ_CONTACTS),
         ),
-        spec("phone.dial", "חיוג", mapOf("number" to p(ParamType.PHONE, true))),
+        spec(
+            "phone.dial",
+            "חיוג",
+            mapOf("number" to p(ParamType.PHONE, true), "direct" to p(ParamType.BOOLEAN)),
+            r("number" to ValueType.TEXT, "direct" to ValueType.BOOLEAN, "action" to ValueType.TEXT),
+            description =
+            "Opens the dialer on a number, or calls right away when direct is true or the \"חיוג ישיר\" " +
+                "setting is on (needs CALL_PHONE). direct: false always opens the dialer.",
+        ),
         spec(
             "calendar.events",
             "אירועים ביומן",
@@ -446,6 +481,102 @@ object BuiltinCatalog {
             ToolKind.QUERY,
             permissions = setOf(READ_CALENDAR),
             description = "The events of one day in the phone's calendars (today by default), all-day ones first.",
+            since = "0.3",
+        ),
+        spec(
+            "notifications.read",
+            "ההתראות",
+            mapOf("app" to p(ParamType.TEXT), "from" to p(ParamType.TEXT), "limit" to p(ParamType.INTEGER)),
+            r(
+                "count" to ValueType.INTEGER,
+                "items" to ValueType.LIST,
+                "first" to ValueType.OBJECT,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            description = "The notifications on the phone, newest first, filtered by app or by who wrote; needs " +
+                "notification access, which the user gives in the system settings.",
+            since = "0.3",
+        ),
+        spec(
+            "notifications.reply",
+            "תשובה להתראה",
+            mapOf(
+                "from" to p(ParamType.TEXT, true),
+                "text" to p(ParamType.TEXT, true),
+                "app" to p(ParamType.TEXT),
+            ),
+            r("to" to ValueType.TEXT, "app" to ValueType.TEXT, TEXT to ValueType.TEXT),
+            confirm = ConfirmPolicy.ALWAYS,
+            description = "Replies through the reply action of the newest notification from someone; sends a message.",
+            since = "0.3",
+        ),
+        spec(
+            "media.session",
+            "מה מתנגן",
+            mapOf("command" to p(ParamType.TEXT), "app" to p(ParamType.TEXT)),
+            r(
+                "playing" to ValueType.BOOLEAN,
+                "title" to ValueType.TEXT,
+                "artist" to ValueType.TEXT,
+                "app" to ValueType.TEXT,
+                "done" to ValueType.BOOLEAN,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            description = "What a player plays, from the media sessions, or a command (play, pause, next, previous, " +
+                "stop) to a player by name; needs notification access.",
+            since = "0.3",
+        ),
+        spec(
+            "device.toggle",
+            "הדלקה וכיבוי של הגדרה",
+            mapOf("setting" to p(ParamType.TEXT, true), "on" to p(ParamType.TEXT, true)),
+            r(
+                "setting" to ValueType.TEXT,
+                "on" to ValueType.BOOLEAN,
+                "via" to ValueType.TEXT,
+                "label" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
+            undoable = false,
+            description = "Switches wifi, internet, bluetooth, airplane, location, dark_mode, battery_saver, nfc or " +
+                "night_light itself: with WRITE_SECURE_SETTINGS, or as root once the user turned root actions on. " +
+                "Fails with no_access otherwise, and the pack opens the panel.",
+            since = "0.3",
+        ),
+        spec(
+            "places.saved",
+            "כתובת שמורה",
+            mapOf("place" to p(ParamType.TEXT, true)),
+            r(
+                "place" to ValueType.TEXT,
+                "address" to ValueType.TEXT,
+                "label" to ValueType.TEXT,
+                "to" to ValueType.TEXT,
+                "geo" to ValueType.URL,
+            ),
+            ToolKind.QUERY,
+            description = "The address saved in the settings for home or work; fails when none was saved.",
+            since = "0.3",
+        ),
+        spec(
+            "alarm.next",
+            "השעון המעורר הבא",
+            emptyMap(),
+            r(
+                "found" to ValueType.BOOLEAN,
+                "time" to ValueType.TEXT,
+                "date" to ValueType.TEXT,
+                "day" to ValueType.TEXT,
+                "in" to ValueType.TEXT,
+                "package" to ValueType.TEXT,
+                "app" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            description = "When the next alarm clock rings, from AlarmManager, whichever app set it; " +
+                "none is not a failure.",
             since = "0.3",
         ),
         spec(
@@ -597,9 +728,40 @@ object BuiltinCatalog {
                 "number" to ValueType.TEXT,
                 "lines" to ValueType.TEXT,
                 "direct" to ValueType.BOOLEAN,
+                "action" to ValueType.TEXT,
             ),
             description = "The lines' call-center number for a stop and its lines (one, several or all), from " +
-                "Moovidos: opens the dialer, or with direct calls right away (needs CALL_PHONE).",
+                "Moovidos: opens the dialer, or calls right away when direct is true or the \"חיוג ישיר\" setting " +
+                "is on (needs CALL_PHONE).",
+            since = "0.3",
+        ),
+        spec(
+            "app.query",
+            "שאילתה לאפליקציה",
+            // Free arguments: every one but app, type, list, line, title and limit goes into the query.
+            null,
+            r("app" to ValueType.TEXT, "type" to ValueType.TEXT, "count" to ValueType.INTEGER, TEXT to ValueType.TEXT),
+            ToolKind.QUERY,
+            description = "Asks an app that implements the inter-app query contract (ozer-app-query/1) and returns " +
+                "its answer's data as fields, with an optional list read as lines (list, line, title, limit).",
+            since = "0.3",
+        ),
+        spec(
+            "content.query",
+            "קריאה מספק תוכן",
+            // Free arguments, checked by the validator's content-query rule: uri, projection, selection, args, sort,
+            // where, limit, require, line and title.
+            null,
+            r(
+                "authority" to ValueType.TEXT,
+                "count" to ValueType.INTEGER,
+                "rows" to ValueType.LIST,
+                "first" to ValueType.OBJECT,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            description = "Rows from another app's content provider (uri, projection, selection, args, sort), " +
+                "filtered by where and capped by limit; first is the first row, and line reads them as lines.",
             since = "0.3",
         ),
         spec(

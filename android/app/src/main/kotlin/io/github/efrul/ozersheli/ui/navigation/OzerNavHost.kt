@@ -53,6 +53,7 @@ import io.github.efrul.ozersheli.designsystem.theme.ColorSource
 import io.github.efrul.ozersheli.designsystem.theme.ContrastLevel
 import io.github.efrul.ozersheli.designsystem.theme.MotionStyle
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
+import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.SystemSettings
 import io.github.efrul.ozersheli.stt.SpeechError
 import io.github.efrul.ozersheli.stt.SpeechInput
@@ -60,6 +61,9 @@ import io.github.efrul.ozersheli.ui.customize.CustomizeActions
 import io.github.efrul.ozersheli.ui.customize.CustomizeScreen
 import io.github.efrul.ozersheli.ui.customize.CustomizeUiState
 import io.github.efrul.ozersheli.ui.customize.CustomizeViewModel
+import io.github.efrul.ozersheli.ui.history.HistoryActions
+import io.github.efrul.ozersheli.ui.history.HistoryScreen
+import io.github.efrul.ozersheli.ui.history.HistoryViewModel
 import io.github.efrul.ozersheli.ui.home.HomeActions
 import io.github.efrul.ozersheli.ui.home.HomeScreen
 import io.github.efrul.ozersheli.ui.home.HomeViewModel
@@ -214,7 +218,32 @@ fun OzerNavHost(
         composable<OnboardingRoute> { OnboardingDestination(graph, nav) }
         composable<SettingsRoute> { SettingsDestination(graph, nav, pendingImport, onImportHandled) }
         composable<UpdatesRoute> { entry -> UpdatesDestination(graph, entry.toRoute<UpdatesRoute>().install, nav) }
+        composable<HistoryRoute> { HistoryDestination(graph, assistant, nav) }
     }
+}
+
+/** History: a request runs again, or is fixed, in the assistant on the dashboard. */
+@Composable
+private fun HistoryDestination(graph: AppGraph, assistant: AssistantController, nav: NavController) {
+    val context = LocalContext.current
+    val vm = viewModel { HistoryViewModel(graph) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    fun backHome(then: () -> Unit) {
+        nav.popBackStack(HomeRoute, inclusive = false)
+        then()
+    }
+    HistoryScreen(
+        state = state,
+        actions = HistoryActions(
+            onRunAgain = { row -> backHome { assistant.submitText(row.text) } },
+            onFix = { row -> backHome { assistant.startTyping(row.text) } },
+            onDelete = { row -> vm.delete(row.id) },
+            onExport = { scope.launch { context.startActivity(vm.export()) } },
+            onClear = vm::clear,
+            onBack = { nav.navigateUp() },
+        ),
+    )
 }
 
 @Composable
@@ -282,6 +311,7 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
         actions = HomeActions(
             onSettings = { nav.navigate(SettingsRoute) },
             onCustomize = { nav.navigate(CustomizeRoute) },
+            onHistory = { nav.navigate(HistoryRoute) },
             onSetDefaultAssistant = { SystemSettings.openDefaultAssistant(context) },
             onWelcome = { nav.navigate(OnboardingRoute) },
             onWelcomeLater = vm::dismissWelcome,
@@ -353,6 +383,11 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
                         }
 
                         ResultAction.GRANT_MIC -> micPermission.launch(Manifest.permission.RECORD_AUDIO)
+
+                        ResultAction.NOTIFICATION_ACCESS -> {
+                            assistant.reset()
+                            context.startActivity(AndroidNotifications.accessIntent(context))
+                        }
 
                         else -> event.action.permission?.let { p ->
                             accessPrompt.ask(p) { access.launch(ResultAction.request(it)) }
@@ -549,6 +584,19 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, pendingImpo
                 AccessPrompt.Next.NOTHING -> Unit
             }
         }
+    // "חיוג ישיר" needs CALL_PHONE: asked when it is turned on, and saved once it is granted.
+    val callPrompt = remember { AccessPrompt() }
+    val callAccess =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
+            val next = callPrompt.onResult(answers.values.any { it }) { permission ->
+                activity != null && ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
+            }
+            when (next) {
+                AccessPrompt.Next.RERUN -> vm.setDirectCalls(true)
+                AccessPrompt.Next.SETTINGS -> SystemSettings.openAppDetails(context)
+                AccessPrompt.Next.NOTHING -> Unit
+            }
+        }
     // Content is told apart by its bytes (zip, JSON or YAML), so the picker shows every file.
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::importPack) }
@@ -567,6 +615,21 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, pendingImpo
             onGrantMic = { micPermission.launch(Manifest.permission.RECORD_AUDIO) },
             onHistory = vm::setHistory,
             onClearHistory = vm::clearHistory,
+            onOpenHistory = { nav.navigate(HistoryRoute) },
+            onDirectCalls = { on ->
+                val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) ==
+                    PackageManager.PERMISSION_GRANTED
+                if (on && !granted) {
+                    callPrompt.ask(Manifest.permission.CALL_PHONE) { callAccess.launch(ResultAction.request(it)) }
+                } else {
+                    vm.setDirectCalls(on)
+                }
+            },
+            onPlaceAddress = vm::setPlaceAddress,
+            onNotificationAccess = {
+                if (!vm.allowNotificationsDirectly()) context.startActivity(AndroidNotifications.accessIntent(context))
+            },
+            onRootActions = vm::setRootActions,
             onUpdates = { nav.navigate(UpdatesRoute()) },
             onCustomize = { nav.navigate(CustomizeRoute) },
             onImportPack = { picker.launch(arrayOf("*/*")) },

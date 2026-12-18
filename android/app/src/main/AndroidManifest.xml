@@ -19,6 +19,11 @@
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
+    <!-- device.toggle and notification access without the system screen: given only from a computer
+         (adb shell pm grant) or with root, never asked (docs/adr/0017-root-and-secure-settings.md). -->
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
     <!-- contacts.find ("התקשר לאמא"), asked on first use. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <!-- calendar.events ("מה יש לי מחר ביומן"), asked from the result card on first use. Adding events opens the
@@ -228,6 +233,17 @@
                 android:resource="@xml/recognition_service" />
         </service>
 
+        <!-- Optional: bound only once the user gives notification access (docs/adr/0016-notification-listener.md). -->
+        <service
+            android:name=".platform.OzerNotificationListener"
+            android:exported="true"
+            android:label="@string/notification_listener_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <service
             android:name=".surfaces.AssistTileService"
             android:exported="true"
@@ -267,5 +283,16 @@
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
+        <!-- The history export is shared from the cache through this provider, and only when the user exports
+             (docs/design/screens.md §13). Not exported: other apps get a single file's URI with a read grant. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 </manifest>

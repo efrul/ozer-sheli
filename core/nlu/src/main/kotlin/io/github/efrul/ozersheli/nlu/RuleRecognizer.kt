@@ -4,6 +4,7 @@ import io.github.efrul.ozersheli.nlu.compound.CompoundRecognizer
 import io.github.efrul.ozersheli.nlu.lattice.FillerPhrase
 import io.github.efrul.ozersheli.nlu.lattice.Lattice
 import io.github.efrul.ozersheli.nlu.lattice.LatticeBuilder
+import io.github.efrul.ozersheli.nlu.lattice.Respacer
 import io.github.efrul.ozersheli.nlu.lattice.UnitKind
 import io.github.efrul.ozersheli.nlu.lattice.Vocabulary
 import io.github.efrul.ozersheli.nlu.match.HebrewFuzzy
@@ -53,6 +54,7 @@ class RuleRecognizer @JvmOverloads constructor(
     private val templates: List<CompiledTemplate>
     private val vocabulary: Vocabulary
     private val latticeBuilder: LatticeBuilder
+    private val respacer: Respacer
     private val anchorIndex: Map<String, IntArray>
     private val skeletonIndex: Map<String, IntArray>
     private val anchorsByLength: Map<Int, List<String>>
@@ -125,6 +127,7 @@ class RuleRecognizer @JvmOverloads constructor(
         vocabulary = Vocabulary(words, verbForms, traps)
         this.commandForms = commandForms
         latticeBuilder = LatticeBuilder(vocabulary, fillerPhrases())
+        respacer = Respacer(vocabulary)
 
         // Prefilter indexes.
         val index = HashMap<String, MutableList<Int>>()
@@ -174,7 +177,7 @@ class RuleRecognizer @JvmOverloads constructor(
     /** Ranked interpretations of [text] (keyboard-layout fallback included). */
     private fun recognizeRanked(text: String, context: RecognitionContext): List<Interpretation> {
         if (text.isBlank()) return emptyList()
-        val ranked = matchAll(text, context)
+        val ranked = withRespaced(text, matchAll(text, context), context)
         val all = if (KeyboardLayout.looksMistyped(text, vocabulary.latinWords)) {
             val converted = matchAll(KeyboardLayout.latinToHebrew(text), context)
             (ranked + converted).groupBy {
@@ -189,8 +192,36 @@ class RuleRecognizer @JvmOverloads constructor(
             .map { it.interpretation }
     }
 
+    /**
+     * [ranked] together with a second reading of [text] whose glued words are written apart ([Respacer]), a little
+     * lower ([RESPACE_PENALTY]); each tool keeps its better reading.
+     */
+    private fun withRespaced(text: String, ranked: List<Ranked>, context: RecognitionContext): List<Ranked> {
+        val respaced = respacer.respace(text) ?: return ranked
+        val second = matchAll(respaced, context).map { it.lowered(RESPACE_PENALTY) }
+        return (ranked + second).groupBy { it.interpretation.toolId }.values.map { group ->
+            group.sortedWith(ORDER).first()
+        }
+    }
+
     /** One interpretation with the facts used for tie-breaking. */
-    private class Ranked(val interpretation: Interpretation, val match: TemplateMatch, val intent: IntentSpec)
+    private class Ranked(val interpretation: Interpretation, val match: TemplateMatch, val intent: IntentSpec) {
+        /** The same reading, [penalty] lower. */
+        fun lowered(penalty: Double): Ranked {
+            val score = (match.score - penalty).coerceAtLeast(0.0)
+            val m = TemplateMatch(
+                match.template,
+                score,
+                match.captures,
+                match.userCoverage,
+                match.refCoverage,
+                match.typedSlots,
+                match.freeWords,
+                match.literalWords,
+            )
+            return Ranked(interpretation.copy(score = score), m, intent)
+        }
+    }
 
     private fun matchAll(text: String, context: RecognitionContext): List<Ranked> {
         val lattice = latticeBuilder.build(text)
@@ -328,7 +359,10 @@ class RuleRecognizer @JvmOverloads constructor(
 
     private companion object {
         const val MIN_SKELETON_ANCHOR = 4
-        const val MIN_FUZZY_ANCHOR = 4
+        const val MIN_FUZZY_ANCHOR = 3
+
+        /** How much lower a reading with glued words written apart starts ([Respacer]). */
+        const val RESPACE_PENALTY = 0.03
         const val EPS = 1e-9
 
         fun keysOf(text: String): List<String> =

@@ -320,6 +320,56 @@
     <string name="settings_history_body">שמירה במכשיר בלבד, כדי לחזור על בקשות ולתקן אותן</string>
     <string name="settings_clear_history">מחיקת ההיסטוריה</string>
     <string name="settings_clear_history_body">כל הבקשות השמורות יימחקו מהמכשיר.</string>
+    <string name="settings_calls">שיחות</string>
+    <string name="settings_direct_calls">חיוג ישיר</string>
+    <string name="action_grant_notifications">גישה להתראות</string>
+    <string name="notification_listener_label">עוזר שלי: התראות ונגנים</string>
+    <string name="settings_notifications_title">התראות ונגנים</string>
+    <string name="settings_notifications">גישה להתראות</string>
+    <string name="settings_notifications_on">מופעלת: \"מה ההתראות שלי\", \"תענה ל…\" ו\"מה מתנגן\" עובדים. ההתראות נקראות רק כשמבקשים, ולא נשמרות</string>
+    <string name="settings_notifications_off">כבויה. הקשה פותחת את ההגדרות של אנדרואיד. כשהמתג שם אפור: פרטי האפליקציה ← ⋮ ← \"לאפשר הגדרות מוגבלות\", ואז שוב כאן</string>
+    <string name="settings_advanced">גישה מתקדמת</string>
+    <string name="settings_root">פעולות רוט</string>
+    <string name="settings_root_body">וויפי, נתונים, בלוטות׳, מצב טיסה, מיקום, מצב כהה, חיסכון בסוללה ו-NFC נדלקים ונכבים מיד, דרך רוט. רק פעולות מרשימה קבועה, וכל הרצה נרשמת</string>
+    <string name="settings_root_refused">הרוט סירב, או שהבקשה לא אושרה במנהל הרוט (Magisk). אפשר לנסות שוב</string>
+    <string name="settings_root_none">לא נמצא רוט בטלפון הזה. בלי רוט, הבקשות האלה פותחות את לוח ההגדרות</string>
+    <string name="settings_root_log">הפעולות שהורצו</string>
+    <string name="settings_root_log_empty">עוד לא הורצה אף פעולה</string>
+    <string name="settings_secure">הגדרות מאובטחות</string>
+    <string name="settings_secure_on">ניתנה: אור לילה, וגישה להתראות בלי מסך ההגדרות</string>
+    <string name="settings_secure_off">לא ניתנה. נותנים אותה פעם אחת מהמחשב, עם ניפוי באגים ב-USB: %1$s</string>
+    <string name="settings_places">מקומות</string>
+    <string name="settings_place_home">הבית</string>
+    <string name="settings_place_work">העבודה</string>
+    <string name="settings_place_none">לא נשמרה כתובת</string>
+    <string name="settings_place_home_title">כתובת הבית</string>
+    <string name="settings_place_work_title">כתובת העבודה</string>
+    <string name="settings_place_home_body">\"נווט הביתה\" הולך לכתובת הזו כשאין Waze, במפות Google או באפליקציית מפות אחרת. הכתובת נשמרת רק בטלפון.</string>
+    <string name="settings_place_work_body">\"נווט לעבודה\" הולך לכתובת הזו כשאין Waze, במפות Google או באפליקציית מפות אחרת. הכתובת נשמרת רק בטלפון.</string>
+    <string name="settings_place_hint">רחוב, מספר ועיר</string>
+    <string name="settings_direct_calls_body">השיחה יוצאת מיד, בלי לעצור בחייגן. כשהבקשה לא ברורה, העוזר שואל קודם. מספרי חירום תמיד נפתחים בחייגן</string>
+    <string name="settings_open_history">הבקשות שנשמרו</string>
+    <string name="settings_open_history_body">מה נאמר, איך הובן ומה נענה, וייצוא היומן לקובץ</string>
+    <!-- History (docs/design/screens.md §13) -->
+    <string name="history_title">היסטוריה</string>
+    <string name="history_export">ייצוא היומן</string>
+    <string name="history_export_subject">יומן הבקשות של עוזר שלי (%1$s)</string>
+    <string name="history_clear">מחיקת ההיסטוריה</string>
+    <string name="history_clear_title">למחוק את כל ההיסטוריה?</string>
+    <string name="history_clear_body">כל הבקשות השמורות יימחקו מהמכשיר, ואי אפשר להחזיר אותן.</string>
+    <string name="history_empty">עוד אין בקשות</string>
+    <string name="history_empty_body">כל בקשה לעוזר נשמרת כאן, בטלפון בלבד: מה נאמר, איך הובן ומה נענה.</string>
+    <string name="history_off">ההיסטוריה כבויה</string>
+    <string name="history_off_body">אפשר להפעיל אותה בהגדרות, ב"היסטוריית בקשות".</string>
+    <string name="history_not_understood">לא הובן</string>
+    <string name="history_outcome_done">בוצע</string>
+    <string name="history_outcome_asked">שאלה או אישור</string>
+    <string name="history_outcome_not_understood">לא הובן</string>
+    <string name="history_outcome_failed">נכשל</string>
+    <string name="history_run_again">להריץ שוב</string>
+    <string name="history_fix">לתקן</string>
+    <string name="history_delete">למחוק</string>
+    <string name="home_history">היסטוריה</string>
     <string name="settings_updates">עדכונים</string>
     <string name="settings_updates_row">בדיקת עדכונים</string>
     <string name="settings_updates_body">ערוץ %1$s · %2$s</string>
@@ -345,6 +395,9 @@
     <string name="pack_review_tools">כלים (%1$d)</string>
     <string name="pack_review_builtins">יכולות מובנות שהחבילה מפעילה</string>
     <string name="pack_review_intents">פתיחת אפליקציות אחרות</string>
+    <string name="pack_review_queries">מקבלת נתונים מאפליקציות</string>
+    <string name="pack_review_providers">קוראת נתונים מספקי תוכן</string>
+    <string name="pack_review_components">פונה למסכים מסוימים באפליקציות</string>
     <string name="pack_review_intents_body">חלק מהכלים פותחים אפליקציות אחרות במכשיר.</string>
     <string name="pack_review_permissions">הרשאות</string>
     <string name="pack_review_overrides">כלים קיימים שהחבילה מחליפה</string>
@@ -460,4 +513,8 @@
     <string name="updates_source_default">GitHub Releases של הפרויקט</string>
     <string name="updates_source_hint">כתובת https של update.json. ‏{channel} מוחלף ב-stable או ב-beta. בלי כתובת: GitHub Releases של הפרויקט.</string>
     <string name="updates_source_reset">ברירת מחדל</string>
+    <!-- Chips from the screen the assistant was opened over (assist.AssistantSession, 0.3, experimental) -->
+    <string name="screen_read_chip">להקריא את המסך</string>
+    <string name="screen_call_chip">להתקשר ל-%1$s</string>
+    <string name="screen_call_request" translatable="false">להתקשר למספר %1$s</string>
 </resources>

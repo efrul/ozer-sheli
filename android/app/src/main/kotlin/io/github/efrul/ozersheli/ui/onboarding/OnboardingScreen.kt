@@ -34,7 +34,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
-import io.github.efrul.ozersheli.designsystem.component.IconContainer
 import io.github.efrul.ozersheli.designsystem.component.WavyProgress
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
@@ -122,7 +121,7 @@ fun OnboardingScreen(
                     .padding(top = 40.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                IconContainer(icon = step.icon, size = 72.dp, iconSize = 36.dp, index = step.ordinal)
+                OnboardingIllustration(step)
                 Text(stringResource(step.title), style = MaterialTheme.typography.headlineMediumEmphasized)
                 Text(
                     addressedString(step.body),
