@@ -57,5 +57,6 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         TransitLine(graph.transit),
         TransitDial(context, graph.transit, directCalls),
         AppQuery(graph.apps),
+        ContentQuery(ResolverRows(context.contentResolver)),
     )
 }

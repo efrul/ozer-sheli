@@ -149,6 +149,9 @@ private fun ReviewDialog(review: PackImportUi.Review, onInstall: () -> Unit, onD
                 if (summary.queriedApps.isNotEmpty()) {
                     ReviewFact(stringResource(R.string.pack_review_queries), summary.queriedApps.joinToString(", "))
                 }
+                if (summary.providers.isNotEmpty()) {
+                    ReviewFact(stringResource(R.string.pack_review_providers), summary.providers.joinToString(", "))
+                }
                 if (summary.intentTools > 0) {
                     ReviewFact(
                         stringResource(R.string.pack_review_intents),

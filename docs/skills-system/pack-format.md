@@ -349,7 +349,8 @@ tests:
 | `run` מפנה ל-builtin קיים, ו-intent מכיל `action` | שגיאה |
 | `engine` מתחיל בגרסה שיש בה כל builtin שהחבילה מפעילה (`engine-builtin`) | שגיאה |
 | הרשאה שה-builtin צריך אבל לא הוצהרה ב-`permissions` | שגיאה |
-| כלי ששולח, מתקשר או מוחק, או שמעביר ל-Intent את מה ש-`app.query` ענה, משתמש ב-`confirm: always` (`confirm-sensitive`) | אזהרה |
+| כלי ששולח, מתקשר או מוחק, או שמעביר ל-Intent את מה שקרא מאפליקציה אחרת (`app.query`, `content.query`), משתמש ב-`confirm: always` (`confirm-sensitive`) | אזהרה |
+| `content.query` קורא ספק שה-authority שלו כתוב במפורש ב-`uri`, שאינו ההודעות, יומן השיחות, אנשי הקשר, היומן, ההגדרות או העוזר עצמו, ורק עם הארגומנטים שלו (`content-query`) | שגיאה |
 | `app.query` שואל אפליקציה שכתובה במפורש ב-`app`, ומופיעה ב-`requires.apps` או ב-`requires.anyApp` של הכלי (`app-query`, [חוזה השאילתות](app-query.md#6-בצד-העוזר-appquery)) | שגיאה |
 | לפחות 3 דוגמאות לכל כלי שיש לו `sentences` | שגיאה |
 | לפחות 10 דוגמאות ו-3 שליליות לכל כלי שיש לו `sentences` | אזהרה |

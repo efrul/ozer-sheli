@@ -14,6 +14,13 @@ object PackPatterns {
     val PERMISSION = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$")
     val TAG = Regex("^[a-z0-9][a-z0-9_-]*$")
 
+    /** `content://<authority>/…` → the authority; null when [uri] is not a content URI. */
+    fun contentAuthority(uri: String): String? = uri.removePrefix("content://")
+        .takeIf { it != uri }
+        ?.substringBefore('/')
+        ?.substringBefore('?')
+        ?.takeIf { it.isNotBlank() }
+
     /** Material Symbols names are snake_case. */
     val ICON = Regex("^[a-z0-9_]+$")
 }

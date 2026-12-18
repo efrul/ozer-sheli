@@ -27,6 +27,23 @@ class PackCheckContext(private val tools: Map<String, Pair<Pack?, Tool>>, val bu
 /** The builtin that reads from other apps (docs/skills-system/app-query.md). */
 private const val APP_QUERY = "app.query"
 
+/** The builtin that reads another app's content provider (docs/skills-system/builtins.md). */
+private const val CONTENT_QUERY = "content.query"
+
+/** The arguments `content.query` takes; it has no declared params, so the rule `content-query` checks them. */
+private val CONTENT_QUERY_ARGS =
+    setOf("uri", "projection", "selection", "args", "sort", "where", "limit", "require", "line", "title")
+
+/**
+ * Providers a pack may not read with `content.query`: the user's messages, calls, contacts and calendar have builtins
+ * of their own, with the permission flow and the confirmation around them, and the assistant's own data is not read
+ * through a provider.
+ */
+private val GUARDED_AUTHORITIES = setOf(
+    "sms", "mms", "mms-sms", "call_log", "com.android.contacts", "contacts", "icc", "com.android.calendar",
+    "calendar", "telephony", "com.android.voicemail", "user_dictionary", "settings",
+)
+
 /**
  * Validates packs against docs/skills-system/pack-format.md §8. Every issue has a stable rule id, a JSONPath-like
  * location, and a severity; `strict` turns warnings into errors.
@@ -379,6 +396,7 @@ class PackValidator(
                 error("builtin-permission", runPath.key("builtin"), message)
             }
             if (builtinId == APP_QUERY) checkQueriedApp(run.args.orEmpty(), runPath.key("args"))
+            if (builtinId == CONTENT_QUERY) checkContentQuery(run.args.orEmpty(), runPath.key("args"))
             val declared = spec.params ?: return
             run.args?.keys?.filterNot { it in declared }?.forEach {
                 error("run", runPath.key("args").key(it), "builtin '$builtinId' has no param '$it'")
@@ -402,6 +420,25 @@ class PackValidator(
             }
         }
 
+        /**
+         * `content.query` reads the provider named in `uri`: its authority is written out, so the import review can
+         * show it, and it is not one of [GUARDED_AUTHORITIES].
+         */
+        private fun checkContentQuery(args: Map<String, JsonElement>, argsPath: JsonPath) {
+            for (name in args.keys.filterNot { it in CONTENT_QUERY_ARGS }) {
+                error("content-query", argsPath.key(name), "content.query has no argument '$name'")
+            }
+            val uri = (args["uri"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            val authority = uri?.let(PackPatterns::contentAuthority)
+            if (authority == null || '{' in authority) {
+                val message = "content.query needs `uri`: content://<authority>/…, with the authority written out"
+                error("content-query", argsPath.key("uri"), message)
+            } else if (authority in GUARDED_AUTHORITIES || authority.startsWith(OWN_AUTHORITY)) {
+                val message = "'$authority' is the user's or the assistant's own data; use the builtin made for it"
+                error("content-query", argsPath.key("uri"), message)
+            }
+        }
+
         private fun checkSteps(steps: List<StepSpec>, stepsPath: JsonPath) {
             val names = HashSet<String>()
             steps.forEachIndexed { i, step ->
@@ -412,6 +449,7 @@ class PackValidator(
                     error("steps", stepPath.key("call"), "unknown tool or builtin '${step.call}'")
                 }
                 if (step.call == APP_QUERY) checkQueriedApp(step.args, stepPath.key("args"))
+                if (step.call == CONTENT_QUERY) checkContentQuery(step.args, stepPath.key("args"))
                 for (name in listOfNotNull(step.id, step.alias)) {
                     if (!names.add(name)) error("steps", stepPath, "step name '$name' is used twice")
                     if (name in tool.params) error("steps", stepPath, "step name '$name' hides the param '$name'")
@@ -542,15 +580,18 @@ class PackValidator(
                 val message = "the tool sends, calls or deletes; use `confirm: always` (required for imported packs)"
                 warning("confirm-sensitive", path.key("confirm"), message)
             } else if (passesOnAppData()) {
-                val message = "the tool passes what another app answered on to an intent; use `confirm: always`"
+                val message = "the tool passes what it read from another app on to an intent; use `confirm: always`"
                 warning("confirm-sensitive", path.key("confirm"), message)
             }
         }
 
-        /** Data read with `app.query` leaves the phone's assistant only after the user saw it (integrations.md §5). */
+        /**
+         * Data read from another app, with `app.query` or `content.query`, leaves the assistant only after the user saw
+         * it (integrations.md §5).
+         */
         private fun passesOnAppData(): Boolean {
             val steps = tool.run.steps.orEmpty()
-            return steps.any { it.call == APP_QUERY } && steps.any { p.runsIntent(it.call) }
+            return steps.any { it.call == APP_QUERY || it.call == CONTENT_QUERY } && steps.any { p.runsIntent(it.call) }
         }
 
         private fun isSensitive(): Boolean {
@@ -671,6 +712,9 @@ class PackValidator(
 
         /** Builtins that send, call or delete (docs/skills-system/security.md). */
         val SENSITIVE_BUILTINS = setOf("sms.send")
+
+        /** The app's own providers (`<package>.files`, …). */
+        private const val OWN_AUTHORITY = "io.github.efrul.ozersheli"
 
         /** Pack ids under this prefix belong to the project (docs/skills-system/authoring.md). */
         const val RESERVED_PREFIX = "core."

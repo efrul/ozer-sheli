@@ -159,11 +159,15 @@ class PackReaderTest {
                   steps:
                     - { call: app.query, as: a, args: { app: com.example.more, type: info } }
                     - { call: app.query, as: b, args: { app: com.example.data, type: info } }
+              - id: data.steps
+                name: { he: "צעדים" }
+                run: { builtin: content.query, args: { uri: "content://com.example.steps/step" } }
         """.trimIndent().toByteArray()
         val summary = withKey.read(yaml).summary
         assertEquals(listOf("com.example.data", "com.example.more"), summary.queriedApps)
         assertEquals(listOf("com.example.data"), summary.tools.first().queries)
-        assertEquals(listOf("app.query"), summary.builtins)
+        assertEquals(listOf("com.example.steps"), summary.providers)
+        assertEquals(listOf("app.query", "content.query"), summary.builtins)
     }
 
     @Test

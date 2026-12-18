@@ -36,6 +36,7 @@ object TestEnv {
             ),
             // Free arguments: everything but its own goes into the query (docs/skills-system/app-query.md).
             BuiltinSpec("app.query", kind = ToolKind.QUERY),
+            BuiltinSpec("content.query", kind = ToolKind.QUERY),
         ).associateBy { it.id }
 
     val categories: CategoryTree by lazy { CategoriesLoader.load(resource("categories.yaml")).tree!! }

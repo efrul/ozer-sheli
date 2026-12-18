@@ -86,11 +86,12 @@ first use they open it and fail, so give the tool a `he.fail` that says what to 
 Declare every permission a builtin needs in the pack's `permissions`, or validation fails. A builtin that lacks a
 runtime permission fails with `permission <name>`, and the answer card offers a button that asks for it.
 
-## Stopwatch and location (platform)
+## Stopwatch, next alarm and location (platform)
 
 | Id | Args | Returns | Permission | Since |
 |---|---|---|---|---|
 | `stopwatch.start`, `stopwatch.stop`, `stopwatch.status` | – | `seconds`, `clock` ("05:12"), `text`; `started`, `stopped`, `running` | none (the ongoing notification needs `POST_NOTIFICATIONS`) | 0.3 |
+| `alarm.next` | – | `found`, `time`, `date`, `day` ("מחר"), `in` (within a day), `package`, `app`, `text` ("אין שעון מעורר מכוון." when none; not a failure) | none | 0.3 |
 | `location.here` | – | `place` (the nearest locality), `distanceKm`, `inside`, `lat`, `lon`, `geo` (`geo:` URI for a map chip), `text` | `android.permission.ACCESS_FINE_LOCATION` | 0.3 |
 
 ## Public transport (platform, Moovidos)
@@ -130,10 +131,18 @@ From the Moovidos app's data on the phone, through its query interface. Only for
     say: { he: "{result.text}", fail: "האפליקציה לא ענתה. אולי צריך לאשר את העוזר בה." }
 ```
 
-A tool that passes what an app answered on to an intent needs `confirm: always`.
+`content.query` reads rows from another app's content provider, offline. The authority is written out in `uri`
+(placeholders only in the path), and the user's messages, calls, contacts, calendar and settings are refused: they
+have builtins of their own.
+
+| Id | Args | Returns | Since |
+|---|---|---|---|
+| `content.query` | `uri` (`content://<authority>/…`), `projection`, `selection`, `args`, `sort` (passed to the provider), `where` (column → value, filtered on the assistant's side, since some providers ignore `selection`), `limit` (5, at most 50), `require` (`true`: no row is a failure), `line`, `title` | `authority`, `count`, `rows`, `first` (`{result.first.steps}`), `text`. A failure is `content.query: not_found`, `denied` or `bad_request` | 0.3 |
+
+A tool that passes what it read from another app on to an intent needs `confirm: always`.
 
 ## Planned (don't use yet)
 
-Reading other apps' content providers (`content.query`), the next alarm (`alarm.next`), notifications; triggers and conditions for
+Notifications (`notifications.read`, `notifications.reply`); triggers and conditions for
 automations (`trigger.time.at`, `trigger.location.arrive`, `trigger.battery.below`, `condition.is_shabbat`, …) from
 0.4. A pack that needs one of these should wait, or use an intent that opens the relevant app instead.

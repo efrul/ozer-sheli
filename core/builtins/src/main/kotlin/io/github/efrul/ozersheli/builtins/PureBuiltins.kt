@@ -642,6 +642,24 @@ object BuiltinCatalog {
             since = "0.3",
         ),
         spec(
+            "content.query",
+            "קריאה מספק תוכן",
+            // Free arguments, checked by the validator's content-query rule: uri, projection, selection, args, sort,
+            // where, limit, require, line and title.
+            null,
+            r(
+                "authority" to ValueType.TEXT,
+                "count" to ValueType.INTEGER,
+                "rows" to ValueType.LIST,
+                "first" to ValueType.OBJECT,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            description = "Rows from another app's content provider (uri, projection, selection, args, sort), " +
+                "filtered by where and capped by limit; first is the first row, and line reads them as lines.",
+            since = "0.3",
+        ),
+        spec(
             "stopwatch.start",
             "הפעלת סטופר",
             emptyMap(),

@@ -203,8 +203,31 @@ class PackValidatorTest {
     }
 
     @Test
+    fun `content query reads a provider written out, and not the user's messages`() {
+        fun issues(run: String) = validator
+            .validate(TestEnv.parse(packWithTool("test.a", "test.a.read", run = run)))
+            .errors.filter { it.rule == "content-query" }
+        fun read(args: String) = issues("{ builtin: content.query, args: $args }")
+
+        assertTrue(read("{ uri: \"content://com.example.steps/step\", where: { date: x }, limit: 1 }").isEmpty())
+        assertTrue(read("{ uri: \"content://com.example.steps/step/{day}\" }").isEmpty(), "the path may hold a value")
+        assertEquals("$.tools[0].run.args.uri", read("{ uri: \"content://{which}/step\" }").single().path)
+        assertEquals(1, read("{ uri: \"https://example.com\" }").size)
+        assertEquals(1, read("{ projection: [a] }").size)
+        assertTrue("'sms'" in read("{ uri: \"content://sms/inbox\" }").single().message)
+        assertEquals(1, read("{ uri: \"content://io.github.efrul.ozersheli.files/x\" }").size)
+        val typo = read("{ uri: \"content://com.example.steps/step\", columns: [a] }").single()
+        assertEquals("$.tools[0].run.args.columns", typo.path)
+        val step = "{ steps: [ { call: content.query, args: { uri: \"content://call_log/calls\" } } ] }"
+        assertEquals("$.tools[0].run.steps[0].args.uri", issues(step).single().path)
+    }
+
+    @Test
     fun `what an app answered goes on to an intent only after confirmation`() {
-        fun warnings(confirm: String) = validator
+        fun warnings(
+            confirm: String,
+            query: String = "{ call: app.query, as: q, args: { app: com.example.data, type: info } }",
+        ) = validator
             .validate(
                 TestEnv.parse(
                     """
@@ -224,7 +247,7 @@ class PackValidatorTest {
                         requires: { apps: [com.example.data] }
                         run:
                           steps:
-                            - { call: app.query, as: q, args: { app: com.example.data, type: info } }
+                            - $query
                             - { call: test.a.share, args: { text: "{q.name}" } }
                         confirm: $confirm
                     """.trimIndent(),
@@ -235,6 +258,8 @@ class PackValidatorTest {
         assertEquals("$.tools[1].confirm", issue.path)
         assertTrue("another app" in issue.message, issue.message)
         assertTrue(warnings("always").isEmpty())
+        val rows = "{ call: content.query, as: q, args: { uri: \"content://com.example.data/x\" } }"
+        assertEquals(1, warnings("never", query = rows).size)
     }
 
     @Test
