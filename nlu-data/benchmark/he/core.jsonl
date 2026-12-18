@@ -57,12 +57,12 @@
 {"id": "dev-0019", "text": "תגידי, הטלפון בטעינה?", "tool": "battery.status", "tags": ["fem", "filler"]}
 {"id": "dev-0020", "text": "כמה אחוזים נשארו לי?", "tool": "battery.status", "tags": ["indirect", "slang"]}
 {"id": "dev-0021", "text": "בדוק סוללה", "tool": "battery.status", "tags": ["masc", "short"]}
-{"id": "dev-0022", "text": "תדליק וויפי", "tool": "settings.open", "params": {"setting": "wifi"}, "tags": ["masc", "short", "english-mix"]}
+{"id": "dev-0022", "text": "תדליק וויפי", "tool": "setting.switch", "params": {"setting": "wifi", "state": "on"}, "tags": ["masc", "short", "english-mix"]}
 {"id": "dev-0023", "text": "תפתחי הגדרות בלוטוס", "tool": "settings.open", "params": {"setting": "bluetooth"}, "tags": ["fem", "english-mix"]}
-{"id": "dev-0024", "text": "תכבה את המיקום", "tool": "settings.open", "params": {"setting": "location"}, "tags": ["masc"]}
+{"id": "dev-0024", "text": "תכבה את המיקום", "tool": "setting.switch", "params": {"setting": "location", "state": "off"}, "tags": ["masc"]}
 {"id": "dev-0025", "text": "הגדרות התראות", "tool": "settings.open", "params": {"setting": "notifications"}, "tags": ["short"]}
-{"id": "dev-0026", "text": "תדליקו את ה NFC", "tool": "settings.open", "params": {"setting": "nfc"}, "tags": ["plural", "english-mix", "asr"]}
-{"id": "dev-0027", "text": "אני רוצה להפעיל חיסכון בסוללה", "tool": "settings.open", "params": {"setting": "battery"}, "tags": ["indirect", "infinitive"]}
+{"id": "dev-0026", "text": "תדליקו את ה NFC", "tool": "setting.switch", "params": {"setting": "nfc", "state": "on"}, "tags": ["plural", "english-mix", "asr"]}
+{"id": "dev-0027", "text": "אני רוצה להפעיל חיסכון בסוללה", "tool": "setting.switch", "params": {"setting": "battery_saver", "state": "on"}, "tags": ["indirect", "infinitive"]}
 {"id": "dev-0028", "text": "תעצור את השיר", "tool": "media.control", "params": {"command": "pause"}, "tags": ["masc"]}
 {"id": "dev-0029", "text": "שיר הבא", "tool": "media.control", "params": {"command": "next"}, "tags": ["short"]}
 {"id": "dev-0030", "text": "תחזירי לשיר הקודם", "tool": "media.control", "params": {"command": "previous"}, "tags": ["fem"]}
@@ -322,7 +322,7 @@
 {"id": "dev-0070", "text": "הטלפון נטען?", "tool": "battery.status", "tags": ["short"]}
 {"id": "dev-0071", "text": "באטרי כמה?", "tool": "battery.status", "tags": ["short", "english-mix", "slang"]}
 {"id": "dev-0072", "text": "תפתח את ההגדרות של האפליקציות", "tool": "settings.open", "params": {"setting": "apps"}, "tags": ["masc"]}
-{"id": "dev-0073", "text": "תדליקי בלוטות'", "tool": "settings.open", "params": {"setting": "bluetooth"}, "tags": ["fem", "short"]}
+{"id": "dev-0073", "text": "תדליקי בלוטות'", "tool": "setting.switch", "params": {"setting": "bluetooth", "state": "on"}, "tags": ["fem", "short"]}
 {"id": "dev-0074", "text": "הגדרות תצוגה", "tool": "settings.open", "params": {"setting": "display"}, "tags": ["short"]}
 {"id": "dev-0075", "text": "פאוז", "tool": "media.control", "params": {"command": "pause"}, "tags": ["short", "english-mix"]}
 {"id": "dev-0076", "text": "תחזור שיר אחורה", "tool": "media.control", "params": {"command": "previous"}, "tags": ["masc", "slang"]}

@@ -502,6 +502,23 @@ object BuiltinCatalog {
             since = "0.3",
         ),
         spec(
+            "device.toggle",
+            "הדלקה וכיבוי של הגדרה",
+            mapOf("setting" to p(ParamType.TEXT, true), "on" to p(ParamType.TEXT, true)),
+            r(
+                "setting" to ValueType.TEXT,
+                "on" to ValueType.BOOLEAN,
+                "via" to ValueType.TEXT,
+                "label" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
+            undoable = false,
+            description = "Switches wifi, internet, bluetooth, airplane, location, dark_mode, battery_saver, nfc or " +
+                "night_light itself: with WRITE_SECURE_SETTINGS, or as root once the user turned root actions on. " +
+                "Fails with no_access otherwise, and the pack opens the panel.",
+            since = "0.3",
+        ),
+        spec(
             "places.saved",
             "כתובת שמורה",
             mapOf("place" to p(ParamType.TEXT, true)),

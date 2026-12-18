@@ -328,6 +328,16 @@
     <string name="settings_notifications">גישה להתראות</string>
     <string name="settings_notifications_on">מופעלת: \"מה ההתראות שלי\", \"תענה ל…\" ו\"מה מתנגן\" עובדים. ההתראות נקראות רק כשמבקשים, ולא נשמרות</string>
     <string name="settings_notifications_off">כבויה. הקשה פותחת את ההגדרות של אנדרואיד. כשהמתג שם אפור: פרטי האפליקציה ← ⋮ ← \"לאפשר הגדרות מוגבלות\", ואז שוב כאן</string>
+    <string name="settings_advanced">גישה מתקדמת</string>
+    <string name="settings_root">פעולות רוט</string>
+    <string name="settings_root_body">וויפי, נתונים, בלוטות׳, מצב טיסה, מיקום, מצב כהה, חיסכון בסוללה ו-NFC נדלקים ונכבים מיד, דרך רוט. רק פעולות מרשימה קבועה, וכל הרצה נרשמת</string>
+    <string name="settings_root_refused">הרוט סירב, או שהבקשה לא אושרה במנהל הרוט (Magisk). אפשר לנסות שוב</string>
+    <string name="settings_root_none">לא נמצא רוט בטלפון הזה. בלי רוט, הבקשות האלה פותחות את לוח ההגדרות</string>
+    <string name="settings_root_log">הפעולות שהורצו</string>
+    <string name="settings_root_log_empty">עוד לא הורצה אף פעולה</string>
+    <string name="settings_secure">הגדרות מאובטחות</string>
+    <string name="settings_secure_on">ניתנה: אור לילה, וגישה להתראות בלי מסך ההגדרות</string>
+    <string name="settings_secure_off">לא ניתנה. נותנים אותה פעם אחת מהמחשב, עם ניפוי באגים ב-USB: %1$s</string>
     <string name="settings_places">מקומות</string>
     <string name="settings_place_home">הבית</string>
     <string name="settings_place_work">העבודה</string>

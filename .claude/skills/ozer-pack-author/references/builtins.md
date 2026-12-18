@@ -96,6 +96,7 @@ runtime permission fails with `permission <name>`, and the answer card offers a 
 | `stopwatch.start`, `stopwatch.stop`, `stopwatch.status` | – | `seconds`, `clock` ("05:12"), `text`; `started`, `stopped`, `running` | none (the ongoing notification needs `POST_NOTIFICATIONS`) | 0.3 |
 | `places.saved` | `place`: `home` or `work` | `address` (as saved in the settings, "מקומות"), `label` ("הבית"), `to` ("הביתה"), `geo`; fails with `places.saved: none` without an address | none | 0.3 |
 | `media.session` | `command` (`play`, `pause`, `next`, `previous`, `stop`), `app` | without `command`: `playing`, `title`, `artist`, `app`, `text` ("מתנגן עכשיו ב-…"); with it: `done`, `app` | notification access | 0.3 |
+| `device.toggle` | `setting` (`wifi`, `internet`, `bluetooth`, `airplane`, `location`, `dark_mode`, `battery_saver`, `nfc`, `night_light`), `on` (`on`/`off`) | `via` (`secure`, `root` or `panel`), `label`, `text`. Switches it with secure settings or root when the user allowed them; otherwise opens its panel | none to declare | 0.3 |
 | `alarm.next` | – | `found`, `time`, `date`, `day` ("מחר"), `in` (within a day), `package`, `app`, `text` ("אין שעון מעורר מכוון." when none; not a failure) | none | 0.3 |
 | `location.here` | – | `place` (the nearest locality), `distanceKm`, `inside`, `lat`, `lon`, `geo` (`geo:` URI for a map chip), `text` | `android.permission.ACCESS_FINE_LOCATION` | 0.3 |
 

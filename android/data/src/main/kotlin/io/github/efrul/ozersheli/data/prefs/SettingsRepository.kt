@@ -114,6 +114,8 @@ data class AssistantSettings(
     val homeAddress: String? = null,
     /** The work address, as [homeAddress]. */
     val workAddress: String? = null,
+    /** "פעולות רוט": the closed list of device actions may run as root (docs/adr/0017-root-and-secure-settings.md). */
+    val rootActions: Boolean = false,
 )
 
 val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -143,6 +145,7 @@ class SettingsRepository(
         val directCalls = booleanPreferencesKey("calls.direct")
         val homeAddress = stringPreferencesKey("places.home")
         val workAddress = stringPreferencesKey("places.work")
+        val rootActions = booleanPreferencesKey("device.root_actions")
         val speakReplies = booleanPreferencesKey("assistant.speak_replies")
         val updateChannel = stringPreferencesKey("updates.channel")
         val updateMode = stringPreferencesKey("updates.mode")
@@ -182,6 +185,7 @@ class SettingsRepository(
             directCalls = p[Keys.directCalls] ?: false,
             homeAddress = p[Keys.homeAddress],
             workAddress = p[Keys.workAddress],
+            rootActions = p[Keys.rootActions] ?: false,
         )
     }.distinctUntilChanged()
 
@@ -299,6 +303,8 @@ class SettingsRepository(
     suspend fun setHistoryEnabled(enabled: Boolean) = store.edit { it[Keys.history] = enabled }
 
     suspend fun setDirectCalls(enabled: Boolean) = store.edit { it[Keys.directCalls] = enabled }
+
+    suspend fun setRootActions(enabled: Boolean) = store.edit { it[Keys.rootActions] = enabled }
 
     /** Saves the address of `home` or `work`; a blank one removes it. */
     suspend fun setPlaceAddress(place: String, address: String?) = store.edit { prefs ->

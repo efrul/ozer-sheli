@@ -626,7 +626,10 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, pendingImpo
                 }
             },
             onPlaceAddress = vm::setPlaceAddress,
-            onNotificationAccess = { context.startActivity(AndroidNotifications.accessIntent(context)) },
+            onNotificationAccess = {
+                if (!vm.allowNotificationsDirectly()) context.startActivity(AndroidNotifications.accessIntent(context))
+            },
+            onRootActions = vm::setRootActions,
             onUpdates = { nav.navigate(UpdatesRoute()) },
             onCustomize = { nav.navigate(CustomizeRoute) },
             onImportPack = { picker.launch(arrayOf("*/*")) },

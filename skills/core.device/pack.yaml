@@ -1,9 +1,9 @@
 format: ozer-pack/1
 id: core.device
-version: 0.2.0
-engine: ">=0.2.0"                         # ringer.set, dnd.set and brightness.set came in app 0.2
+version: 0.3.0
+engine: ">=0.3.0"                         # device.toggle came in app 0.3
 name: { he: "מכשיר", en: "Device" }
-description: { he: "פנס, עוצמת קול, מצב שקט ונא לא להפריע, בהירות, סוללה, מדיה ומעבר מהיר להגדרות." }
+description: { he: "פנס, עוצמת קול, מצב שקט ונא לא להפריע, בהירות, סוללה, מדיה, הדלקה וכיבוי של וויפי, בלוטות׳ ועוד, ומעבר מהיר להגדרות." }
 category: device/settings
 tags: [device]
 author: ozer-sheli
@@ -76,7 +76,15 @@ lists:
     - id: display
       he: [תצוגה, מסך, בהירות]
     - id: battery
-      he: [סוללה, חיסכון בסוללה, חסכון בסוללה]
+      he: [סוללה]
+    - id: battery_saver
+      he: [חיסכון בסוללה, חסכון בסוללה, מצב חיסכון, חיסכון בחשמל]
+    - id: airplane
+      he: [מצב טיסה, מצב מטוס]
+    - id: dark_mode
+      he: [מצב כהה, ערכת נושא כהה, dark mode]
+    - id: night_light
+      he: [אור לילה, מסנן אור כחול, night light]
     - id: location
       he: [מיקום, gps, ג׳י פי אס]
     - id: notifications
@@ -311,26 +319,70 @@ tools:
       he:
         - "~open [את] הגדרות [של] {setting}"
         - "הגדרות {setting}"
-        - "~turn_on [את] {setting}"
-        - "~turn_off [את] {setting}"
     examples:
-      - text: "תדליק את הוויפי"
-        params: { setting: wifi }
       - text: "תפתח הגדרות בלוטות׳"
         params: { setting: bluetooth }
-      - text: "תכבה את המיקום"
+      - text: "תפתחי את ההגדרות של המיקום"
         params: { setting: location }
       - "תפתחי את ההגדרות של הוויפי"
       - "הגדרות מסך"
-      - "תדליק בלוטוס"
-      - "תכבי את הוויפי"
       - "תפתח הגדרות התראות"
-      - "תפעיל חיסכון בסוללה"
       - "תפתחו את ההגדרות של האינטרנט"
+      - "הגדרות סוללה"
+      - "תפתח את הגדרות מצב טיסה"
+      - "הגדרות וויפי"
+      - "תפתחי הגדרות אפליקציות"
     negatives:
       - "תדליק את הפנס"
       - "כמה סוללה יש לי"
       - "תפתח את וואטסאפ"
+      - "תדליק את הוויפי"
+
+  - id: setting.switch
+    kind: action
+    name: { he: "הדלקה וכיבוי של הגדרה" }
+    description: { he: "מדליק או מכבה וויפי, נתונים, בלוטות׳, מצב טיסה, מיקום, מצב כהה, חיסכון בסוללה, NFC או אור לילה. עם פעולות רוט או הרשאת הגדרות מאובטחות זה קורה מיד; בלעדיהן אנדרואיד לא מאפשר, ונפתח הלוח של ההגדרה. פתיחת ההגדרות בלי לשנות היא settings.open." }
+    params:
+      setting: { type: enum, list: setting, required: true, ask: { he: "מה להדליק או לכבות?" } }
+      # "תעביר את הטלפון למצב טיסה" says no verb of its own: on.
+      state: { type: enum, list: power, required: false, default: "on" }
+    run:
+      builtin: device.toggle
+      args: { setting: "{setting}", on: "{state}" }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לשנות את ההגדרה, וגם לא לפתוח אותה."
+    sentences:
+      he:
+        - "{state} [את] {setting}"
+        - "{setting} {state}"
+        - "(תעביר|תעבירי|תעבירו|להעביר|תכניס|תכניסי|תכניסו|להכניס) [את] (הטלפון|המכשיר) ל{setting}"
+    examples:
+      - text: "תדליק את הוויפי"
+        params: { setting: wifi, state: "on" }
+      - text: "תכבה את המיקום"
+        params: { setting: location, state: "off" }
+      - text: "תפעיל מצב טיסה"
+        params: { setting: airplane, state: "on" }
+      - text: "תכבי את הבלוטות׳"
+        params: { setting: bluetooth, state: "off" }
+      - "תדליק בלוטוס"
+      - "תכבי את הוויפי"
+      - "תפעיל חיסכון בסוללה"
+      - text: "תעביר את הטלפון למצב טיסה"
+        params: { setting: airplane, state: "on" }
+      - "תפעילו מצב כהה"
+      - "תדליקי אור לילה"
+      - "וויפי כבוי"
+      - "תכבה את הנתונים"
+      - "להפעיל nfc"
+    negatives:
+      - "תדליק את הפנס"
+      - "תפתח הגדרות בלוטות׳"
+      - "תפעיל מצב שקט"
+      - "תפעיל נא לא להפריע"
+      - "כמה סוללה יש לי"
 
   - id: media.control
     kind: action

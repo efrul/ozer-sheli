@@ -61,6 +61,12 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         NotificationsRead(graph.notifications) { java.time.ZoneId.systemDefault() },
         NotificationsReply(graph.notifications),
         MediaSession(graph.notifications),
+        DeviceToggle(
+            root = graph.root,
+            secure = graph.secureSettings,
+            rootEnabled = { graph.settings.assistant.first().rootActions },
+            openPanel = { panel -> SettingsOpen.open(context, panel) },
+        ),
         PlacesSaved {
             graph.settings.assistant.first().let { mapOf("home" to it.homeAddress, "work" to it.workAddress) }
         },

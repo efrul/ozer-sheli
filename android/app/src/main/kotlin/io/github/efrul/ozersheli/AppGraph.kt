@@ -36,6 +36,10 @@ import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.platform.LocationReader
 import io.github.efrul.ozersheli.platform.MoovidosApi
 import io.github.efrul.ozersheli.platform.NotificationSource
+import io.github.efrul.ozersheli.platform.RootLog
+import io.github.efrul.ozersheli.platform.RootShell
+import io.github.efrul.ozersheli.platform.SecureSettings
+import io.github.efrul.ozersheli.platform.SuShell
 import io.github.efrul.ozersheli.platform.TransitApi
 import io.github.efrul.ozersheli.reminders.Notifications
 import io.github.efrul.ozersheli.reminders.ReminderScheduler
@@ -108,6 +112,14 @@ open class AppGraph(
 
     /** The notifications and players of the phone, once the user gives notification access. */
     val notifications: NotificationSource by lazy { AndroidNotifications(context) }
+
+    /** Every root command that ran, newest last. */
+    val rootLog: RootLog by lazy { RootLog(java.io.File(context.filesDir, "root-actions.log")) }
+
+    /** Root, for the closed list of device actions, once the user turns "פעולות רוט" on. */
+    val root: RootShell by lazy { SuShell(rootLog) }
+
+    val secureSettings: SecureSettings by lazy { SecureSettings(context) }
 
     /**
      * Where zmanim are calculated when a request names no city: the city chosen in settings, Jerusalem by default. Read

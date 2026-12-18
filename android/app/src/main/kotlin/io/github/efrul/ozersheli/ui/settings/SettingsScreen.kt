@@ -74,6 +74,16 @@ data class SettingsUiState(
     val directCalls: Boolean = false,
     /** Notification access, given in the system settings: notifications.read, notifications.reply, media.session. */
     val notificationAccess: Boolean = false,
+    /** Whether the phone has `su`; without it the root row only explains. */
+    val rootAvailable: Boolean = false,
+    /** "פעולות רוט" (docs/adr/0017-root-and-secure-settings.md). */
+    val rootActions: Boolean = false,
+    val rootRefused: Boolean = false,
+    /** The root commands that ran, newest first. */
+    val rootLog: List<String> = emptyList(),
+    /** Whether the app holds `WRITE_SECURE_SETTINGS`, and the command that gives it. */
+    val secureSettings: Boolean = false,
+    val grantCommand: String = "",
     /** The saved addresses "נווט הביתה" and "נווט לעבודה" go to without Waze. */
     val homeAddress: String? = null,
     val workAddress: String? = null,
@@ -111,6 +121,7 @@ data class SettingsActions(
     val onDirectCalls: (Boolean) -> Unit = {},
     /** Opens the system screen of notification access. */
     val onNotificationAccess: () -> Unit = {},
+    val onRootActions: (Boolean) -> Unit = {},
     /** `home` or `work`, and the address; blank removes it. */
     val onPlaceAddress: (String, String?) -> Unit = { _, _ -> },
     val onUpdates: () -> Unit = {},
@@ -140,6 +151,7 @@ fun SettingsScreen(
     var pickCity by remember { mutableStateOf(false) }
     var pickChip by remember { mutableStateOf(false) }
     var editPlace by remember { mutableStateOf<String?>(null) }
+    var showRootLog by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     var confirmRemove by remember { mutableStateOf<InstalledPack?>(null) }
     var confirmRollback by remember { mutableStateOf<InstalledPack?>(null) }
@@ -256,6 +268,45 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_place_work),
                     body = state.workAddress ?: stringResource(R.string.settings_place_none),
                     onClick = { editPlace = WORK },
+                )
+            }
+            item("advanced-title") { SectionTitle(stringResource(R.string.settings_advanced)) }
+            item("root-actions") {
+                if (state.rootAvailable) {
+                    SwitchRow(
+                        title = stringResource(R.string.settings_root),
+                        body = stringResource(
+                            if (state.rootRefused) R.string.settings_root_refused else R.string.settings_root_body,
+                        ),
+                        checked = state.rootActions,
+                        onChange = actions.onRootActions,
+                    )
+                } else {
+                    SettingRow(
+                        title = stringResource(R.string.settings_root),
+                        body = stringResource(R.string.settings_root_none),
+                        onClick = null,
+                    )
+                }
+            }
+            if (state.rootAvailable) {
+                item("root-log") {
+                    SettingRow(
+                        title = stringResource(R.string.settings_root_log),
+                        body = state.rootLog.firstOrNull() ?: stringResource(R.string.settings_root_log_empty),
+                        onClick = { showRootLog = true },
+                    )
+                }
+            }
+            item("secure-settings") {
+                SettingRow(
+                    title = stringResource(R.string.settings_secure),
+                    body = if (state.secureSettings) {
+                        stringResource(R.string.settings_secure_on)
+                    } else {
+                        stringResource(R.string.settings_secure_off, state.grantCommand)
+                    },
+                    onClick = null,
                 )
             }
             item("packs-title") { SectionTitle(stringResource(R.string.settings_packs)) }
@@ -378,6 +429,21 @@ fun SettingsScreen(
             },
             confirmButton = {
                 TextButton(onClick = { pickChip = false }) { Text(stringResource(R.string.action_close)) }
+            },
+        )
+    }
+    if (showRootLog) {
+        AlertDialog(
+            onDismissRequest = { showRootLog = false },
+            title = { Text(stringResource(R.string.settings_root_log)) },
+            text = {
+                val lines = state.rootLog.ifEmpty { listOf(stringResource(R.string.settings_root_log_empty)) }
+                LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
+                    items(lines) { line -> Text(line, style = MaterialTheme.typography.bodySmall) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showRootLog = false }) { Text(stringResource(R.string.action_close)) }
             },
         )
     }

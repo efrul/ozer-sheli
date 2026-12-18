@@ -19,6 +19,7 @@ import io.github.efrul.ozersheli.packs.PackCandidate
 import io.github.efrul.ozersheli.packs.PackImportException
 import io.github.efrul.ozersheli.packs.PackReader
 import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
+import io.github.efrul.ozersheli.platform.SecureSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -57,6 +58,9 @@ sealed interface PackImportUi {
 
 class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     private val refreshes = MutableStateFlow(0)
+
+    /** Root was asked and said no (or the root manager was not approved): the row says so until it is asked again. */
+    private val rootRefused = MutableStateFlow(false)
     private val mutableImport = MutableStateFlow<PackImportUi?>(null)
     val packImport: StateFlow<PackImportUi?> = mutableImport.asStateFlow()
 
@@ -82,6 +86,12 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
                 Manifest.permission.CALL_PHONE,
             ) == PackageManager.PERMISSION_GRANTED,
             notificationAccess = graph.notifications.allowed(),
+            rootAvailable = graph.root.available(),
+            rootActions = assistant.rootActions,
+            rootRefused = rootRefused.value,
+            rootLog = graph.rootLog.read().takeLast(ROOT_LOG_SHOWN).reversed(),
+            secureSettings = graph.secureSettings.granted(),
+            grantCommand = SecureSettings.grantCommand(graph.context),
             homeAddress = assistant.homeAddress,
             workAddress = assistant.workAddress,
             updateChannel = updates.channel,
@@ -128,6 +138,19 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     fun setDirectCalls(enabled: Boolean) {
         viewModelScope.launch { graph.settings.setDirectCalls(enabled) }
     }
+
+    /** Turning root actions on asks root once (`id`), so the root manager asks the user now, not mid-request. */
+    fun setRootActions(enabled: Boolean) {
+        viewModelScope.launch {
+            val allowed = enabled && graph.root.run("id").ok
+            rootRefused.value = enabled && !allowed
+            graph.settings.setRootActions(allowed)
+            refresh()
+        }
+    }
+
+    /** With `WRITE_SECURE_SETTINGS` the listener is turned on here; otherwise false, and the system screen opens. */
+    fun allowNotificationsDirectly(): Boolean = graph.secureSettings.allowNotificationListener().also { refresh() }
 
     /** Saves the address of `home` or `work`; blank removes it. */
     fun setPlaceAddress(place: String, address: String?) {
@@ -231,6 +254,9 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     }
 
     private companion object {
+        /** The root log lines the settings show, newest first. */
+        const val ROOT_LOG_SHOWN = 20
+
         /** Reads up to [limit] bytes, so a huge file is refused without loading it all. */
         fun InputStream.readAtMost(limit: Int): ByteArray {
             val out = java.io.ByteArrayOutputStream()

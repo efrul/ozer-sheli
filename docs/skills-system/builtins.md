@@ -2,9 +2,9 @@
 
 > קטלוג. עודכן: 2026-12-18
 > קשור: [פורמט החבילה](pack-format.md#53-ביצוע-run) · [Intents](android-intents.md) · [פלטפורמה](../platform/assistant.md)
-> הצעות ל-builtins חדשים לקריאה ולשליטה באפליקציות אחרות (מבצע רוט): [חיבור לאפליקציות אחרות](integrations.md#3-שינויים-מוצעים-בעוזר).
-> הן ייכנסו לקטלוג רק אחרי החלטה. `app.query` ו-`content.query` ([אפליקציות אחרות](#אפליקציות-אחרות-פלטפורמה)), `alarm.next`
-> ו-`media.session` ([מכשיר](#מכשיר-פלטפורמה)), ו-`notifications.*` ([תקשורת](#תקשורת-פלטפורמה)) כבר נכנסו.
+> ההצעות מ[חיבור לאפליקציות אחרות](integrations.md#3-שינויים-מוצעים-בעוזר) נכנסו ב-0.3: `app.query` ו-`content.query`
+> ([אפליקציות אחרות](#אפליקציות-אחרות-פלטפורמה)), `alarm.next`, `media.session` ו-`device.toggle` ([מכשיר](#מכשיר-פלטפורמה)),
+> ו-`notifications.*` ([תקשורת](#תקשורת-פלטפורמה)).
 
 Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילות מפעילות אותה לפי מזהה. יש שני סוגים:
 - **טהורים** (`core/builtins`): בלי Android. נבדקים ב-JVM, ורצים גם ב-`ozer` בשורת הפקודה.
@@ -89,6 +89,7 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | `apps.open` | `PackageManager.getLaunchIntentForPackage` | – | 0.1 |
 | `apps.find` | אינדקס האפליקציות | – | 0.1 |
 | `media.control` | `AudioManager.dispatchMediaKeyEvent` | נגינה, עצירה, הבא, הקודם | 0.1 |
+| `device.toggle` | רשימה סגורה (`DeviceActions`): `setting` (`wifi`, `internet`, `bluetooth`, `airplane`, `location`, `dark_mode`, `battery_saver`, `nfc`, `night_light`), `on` (`on`/`off`). כשיש `WRITE_SECURE_SETTINGS` נכתבת הגדרה מאובטחת (אור לילה); אחרת רצה פקודת רוט, כשהמשתמש הפעיל "פעולות רוט", וכל הרצה נרשמת; אחרת, וגם להגדרה שלא ברשימה, נפתח הלוח שלה כמו ב-`settings.open` → `setting`, `on`, `via` (`secure`, `root`, `panel`), `label`, `text` ("הפעלתי וויפי.", "פתחתי את ההגדרות של וויפי: …") ([ADR-0017](../adr/0017-root-and-secure-settings.md)) | `WRITE_SECURE_SETTINGS` (רק מהמחשב), או רוט | 0.3 |
 | `media.session` | `MediaSessionManager.getActiveSessions` דרך מאזין ההתראות: בלי `command`, מה מתנגן → `playing`, `title`, `artist`, `app`, `package`, `text` ("מתנגן עכשיו ב-Samsung Music: ירושלים של זהב, נעמי שמר.", או "אף נגן לא מנגן עכשיו."). עם `command` (`play`, `pause`, `next`, `previous`, `stop`) ו-`app` (חבילה, או חלק משם האפליקציה), הפקודה מגיעה לנגן הזה, ולא לנגן שניגן אחרון כמו ב-`media.control` → `done`, `app`. בלי גישה להתראות נכשל עם `permission android.permission.BIND_NOTIFICATION_LISTENER_SERVICE`, והכרטיס פותח את המסך שלה | גישה להתראות | 0.3 |
 | `screen.context` | `AssistStructure` מהחלון | רק כשהמשתמש אישר "שימוש בטקסט שעל המסך" | 0.3 |
 | `stopwatch.start` | הסטופר של העוזר: זמן ההתחלה נשמר בהעדפות, והתראה שקטה עם שעון רץ וכפתור "עצירה" → `started` (false כשהוא כבר רץ), `seconds`, `text`. ביטול עוצר אותו כאילו לא הופעל | ההתראה רק עם `POST_NOTIFICATIONS`; הסטופר עובד גם בלעדיה | 0.3 |
