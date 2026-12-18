@@ -280,6 +280,7 @@ tools:
         # "מה יש לי מחר" without the calendar word: the assistant's own reminders, as before there was a calendar tool
         # ("מה יש לי מחר ביומן" is calendar.events).
         - "(מה|מה עוד) (יש לי|נשאר לי) {range}"
+        - "(תזכורות|התזכורות) [שלי|שלנו] [{range}]"
         - "(מה|מה יש) [לי] ב(רשימת התזכורות|תזכורות) [שלי]"
         - "(על מה|מה) (ביקשתי|ביקשנו) ~remind [לי|לנו]"
     examples:

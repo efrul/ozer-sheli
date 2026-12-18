@@ -62,7 +62,7 @@ tools:
     name: { he: "מה כתב לי" }
     description: { he: "מקריא את ההתראות מאדם מסוים או משיחה מסוימת: מה הוא כתב. כל ההתראות הן notifications.read." }
     params:
-      from: { type: text, required: true, ask: { he: "ממי?" } }
+      from: { type: contact, required: true, ask: { he: "ממי?" } }
     run:
       builtin: notifications.read
       args: { from: "{from}" }
