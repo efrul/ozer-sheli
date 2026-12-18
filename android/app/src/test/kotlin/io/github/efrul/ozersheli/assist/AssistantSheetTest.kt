@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.assist
 
 import android.app.Application
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -54,6 +55,19 @@ class AssistantSheetTest {
         // A quick drag well past a third of the sheet.
         compose.onNodeWithText("כיוונתי תזכורת למחר ב־08:00").performTouchInput {
             swipeDown(startY = centerY, endY = centerY + 800f, durationMillis = 200)
+        }
+        compose.waitForIdle()
+        assertEquals(listOf(AssistantEvent.Dismiss), events)
+    }
+
+    @Test
+    fun aShortDragOfOneMoveClosesTheSheet() {
+        // The drag is measured as it happens, so even a gesture of a single move is measured in full when it ends.
+        show(result)
+        compose.onNodeWithText("כיוונתי תזכורת למחר ב־08:00").performTouchInput {
+            down(center)
+            moveBy(Offset(0f, 700f))
+            up()
         }
         compose.waitForIdle()
         assertEquals(listOf(AssistantEvent.Dismiss), events)

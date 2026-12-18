@@ -1,6 +1,6 @@
 package io.github.efrul.ozersheli.designsystem.component
 
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -13,9 +13,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,7 +30,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.designsystem.R
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /**
  * A sheet that closes when dragged down (docs/design/screens.md §3, the design review, D25): it follows the finger and
@@ -42,19 +41,17 @@ import kotlinx.coroutines.launch
 fun DragToDismiss(onDismiss: (() -> Unit)?, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     // One structure whether or not it can be dragged, so the content keeps its state when that changes.
     val dismiss by rememberUpdatedState(onDismiss)
-    val offset = remember { Animatable(0f) }
-    val scope = rememberCoroutineScope()
+    // Moved in the drag callback itself, so a short gesture of few touch events is measured in full when it ends.
+    var dragged by remember { mutableFloatStateOf(0f) }
     var height by remember { mutableIntStateOf(0) }
     val fling = with(LocalDensity.current) { FLING_DP_PER_SECOND.dp.toPx() }
-    val drag = rememberDraggableState { delta ->
-        scope.launch { offset.snapTo((offset.value + delta).coerceAtLeast(0f)) }
-    }
+    val drag = rememberDraggableState { delta -> dragged = (dragged + delta).coerceAtLeast(0f) }
     Box(
         modifier
             .onSizeChanged { height = it.height }
             .graphicsLayer {
-                translationY = offset.value
-                alpha = 1f - (offset.value / height.coerceAtLeast(1)).coerceIn(0f, 1f)
+                translationY = dragged
+                alpha = 1f - (dragged / height.coerceAtLeast(1)).coerceIn(0f, 1f)
             }
             .draggable(
                 state = drag,
@@ -62,14 +59,14 @@ fun DragToDismiss(onDismiss: (() -> Unit)?, modifier: Modifier = Modifier, conte
                 enabled = onDismiss != null,
                 onDragStopped = { velocity ->
                     val close = dismiss
-                    if (close != null && (offset.value > height / 3f || velocity > fling)) {
+                    if (close != null && (dragged > height / 3f || velocity > fling)) {
                         // Closed at once; the sheet slides out while its host takes it away.
                         close()
-                        offset.animateTo(height.toFloat())
+                        animate(dragged, height.toFloat()) { value, _ -> dragged = value }
                         delay(SETTLE_MS)
-                        offset.snapTo(0f)
+                        dragged = 0f
                     } else {
-                        offset.animateTo(0f)
+                        animate(dragged, 0f) { value, _ -> dragged = value }
                     }
                 },
             ),
