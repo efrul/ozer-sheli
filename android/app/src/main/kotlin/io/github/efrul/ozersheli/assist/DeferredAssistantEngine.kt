@@ -4,6 +4,7 @@ import io.github.efrul.ozersheli.engine.AssistantEngine
 import io.github.efrul.ozersheli.engine.AutomationRunner
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.Response
+import io.github.efrul.ozersheli.engine.Understood
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -40,13 +41,19 @@ class DeferredAssistantEngine(
         next.start()
     }
 
-    override suspend fun handle(request: Request): Response = engine().handle(request)
+    /** The engine that answered last, for [lastUnderstood]. */
+    @Volatile
+    private var answered: AssistantEngine? = null
+
+    override suspend fun handle(request: Request): Response = engine().also { answered = it }.handle(request)
 
     override suspend fun confirm(token: String): Response = engine().confirm(token)
 
     override suspend fun undo(): Response = engine().undo()
 
     override suspend fun automations(): AutomationRunner? = engine().automations()
+
+    override fun lastUnderstood(): Understood? = answered?.lastUnderstood()
 
     private suspend fun engine(): AssistantEngine {
         val deferred = current.get()

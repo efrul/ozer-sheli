@@ -7,6 +7,7 @@ import com.charleskorn.kaml.YamlNode
 import com.charleskorn.kaml.YamlNull
 import com.charleskorn.kaml.YamlScalar
 import com.charleskorn.kaml.YamlTaggedNode
+import io.github.efrul.ozersheli.skills.PackPatterns
 import io.github.efrul.ozersheli.skills.PackValidator
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -26,7 +27,18 @@ enum class PackFormat(val manifestName: String) {
     YAML("pack.yaml"),
 }
 
-data class ToolSummary(val id: String, val name: String?, val builtin: String?, val runsIntent: Boolean)
+data class ToolSummary(
+    val id: String,
+    val name: String?,
+    val builtin: String?,
+    val runsIntent: Boolean,
+    /** Apps the tool reads data from through `app.query` (docs/skills-system/app-query.md). */
+    val queries: List<String> = emptyList(),
+    /** Content providers the tool reads through `content.query`, by authority. */
+    val providers: List<String> = emptyList(),
+    /** The `<package>/<class>` its intent goes to, when it names one (`run.intent.component`). */
+    val component: String? = null,
+)
 
 /** What the import review shows (docs/design/screens.md §8): what the pack adds and what it may do. */
 data class PackSummary(
@@ -40,6 +52,9 @@ data class PackSummary(
     val overrides: List<String>,
 ) {
     val builtins: List<String> get() = tools.mapNotNull { it.builtin }.distinct().sorted()
+    val queriedApps: List<String> get() = tools.flatMap { it.queries }.distinct().sorted()
+    val providers: List<String> get() = tools.flatMap { it.providers }.distinct().sorted()
+    val components: List<String> get() = tools.mapNotNull { it.component }.distinct().sorted()
     val intentTools: Int get() = tools.count { it.runsIntent }
 }
 
@@ -217,6 +232,17 @@ class PackReader(private val verifier: PackVerifier) {
             is YamlTaggedNode -> innerNode.toJson()
         }
 
+        /** The argument [name] of every call to [builtin] in the tool, as `run.builtin` or as a step. */
+        private fun argsOf(run: JsonObject?, builtin: String, name: String): List<String> {
+            if (run == null) return emptyList()
+            val direct = if (run.string("builtin") == builtin) (run["args"] as? JsonObject)?.string(name) else null
+            val steps = (run["steps"] as? JsonArray).orEmpty().mapNotNull { element ->
+                val step = element as? JsonObject ?: return@mapNotNull null
+                if (step.string("call") == builtin) (step["args"] as? JsonObject)?.string(name) else null
+            }
+            return listOfNotNull(direct) + steps
+        }
+
         /** The review's facts from the manifest; throws [PackImportException] when it is not an ozer-pack manifest. */
         fun summarize(root: JsonObject): PackSummary {
             fun bad(message: String) = PackImportException(PackImportException.Reason.BAD_MANIFEST, message)
@@ -235,6 +261,9 @@ class PackReader(private val verifier: PackVerifier) {
                     name = tool.localized("name"),
                     builtin = run?.string("builtin"),
                     runsIntent = run?.get("intent") != null,
+                    queries = argsOf(run, "app.query", "app"),
+                    providers = argsOf(run, "content.query", "uri").mapNotNull(PackPatterns::contentAuthority),
+                    component = (run?.get("intent") as? JsonObject)?.string("component"),
                 )
             }
             if (tools.isEmpty()) throw bad("no tools")

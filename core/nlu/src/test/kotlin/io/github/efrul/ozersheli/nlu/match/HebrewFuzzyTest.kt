@@ -22,6 +22,9 @@ class HebrewFuzzyTest {
         "שעון,שעונ",
         "תפטח,תפתח",
         "תדליקק,תדליק",
+        "פטח,פתח", // three letters: one sound-alike letter
+        "מכר,מחר",
+        "דכה,דקה",
     )
     fun `accepts Hebrew spelling and speech errors`(input: String, expected: String) {
         val p = fuzzy.penalty(input, expected)
@@ -30,7 +33,7 @@ class HebrewFuzzyTest {
     }
 
     @ParameterizedTest(name = "{0} !~ {1}")
-    @CsvSource("פנס,כוס", "את,אז", "בית,בת", "תדליק,תכבה", "שלום,שעון", "תזכיר,תסגור")
+    @CsvSource("פנס,כוס", "את,אז", "בית,בת", "תדליק,תכבה", "שלום,שעון", "תזכיר,תסגור", "פתח,פסח", "מחר,מחק")
     fun `rejects different words`(input: String, expected: String) {
         assertNull(fuzzy.penalty(input, expected), "$input ~ $expected")
     }

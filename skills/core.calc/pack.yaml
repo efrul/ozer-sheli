@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.calc
-version: 0.3.0
+version: 0.3.1
 engine: ">=0.1.0"
 name: { he: "חישובים", en: "Calculations" }
 description: { he: "מחשבון בדיבור: ארבע פעולות, חזקות, שורשים, אחוזים, המרת יחידות וגימטריה." }
@@ -78,7 +78,7 @@ tools:
     sentences:
       he:
         - "{expression}"
-        - "כמה (זה|יוצא|יהיה|הם|זה יוצא) {expression}"
+        - "(כמה|מה) (זה|יוצא|יהיה|הם|זה יוצא) {expression}"
         - "{expression} [זה|יוצא|שווה] כמה"
         - "~calculate [לי] [את] {expression}"
         - "~calculate [לי] (כמה|מה) (זה|יוצא|יהיה) {expression}"
@@ -103,6 +103,7 @@ tools:
       - "9 בריבוע"
       - text: "כמה זה שמונה קפול שלוש"
         params: { expression: "שמונה כפול שלוש" }
+      - "מה זה 2 בחזקת 10"
     negatives:
       - "כמה זה 15 אחוז מ-240"
       - "כמה סוללה יש לי"

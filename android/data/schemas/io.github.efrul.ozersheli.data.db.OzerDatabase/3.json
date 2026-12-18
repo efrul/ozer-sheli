@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 3,
-    "identityHash": "7782455bf912e6395fe03a383fbc60b7",
+    "identityHash": "9169fee61933b62ca57567713a918961",
     "entities": [
       {
         "tableName": "notes",
@@ -267,7 +267,7 @@
       },
       {
         "tableName": "history",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `text` TEXT NOT NULL, `source` TEXT NOT NULL, `outcome` TEXT NOT NULL, `toolId` TEXT, `say` TEXT, `createdAt` INTEGER NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `text` TEXT NOT NULL, `source` TEXT NOT NULL, `outcome` TEXT NOT NULL, `toolId` TEXT, `say` TEXT, `createdAt` INTEGER NOT NULL, `understood` TEXT, `score` REAL)",
         "fields": [
           {
             "fieldPath": "id",
@@ -308,6 +308,16 @@
             "columnName": "createdAt",
             "affinity": "INTEGER",
             "notNull": true
+          },
+          {
+            "fieldPath": "understood",
+            "columnName": "understood",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "score",
+            "columnName": "score",
+            "affinity": "REAL"
           }
         ],
         "primaryKey": {
@@ -327,169 +337,11 @@
             "createSql": "CREATE INDEX IF NOT EXISTS `index_history_createdAt` ON `${TABLE_NAME}` (`createdAt`)"
           }
         ]
-      },
-      {
-        "tableName": "automations",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `title` TEXT NOT NULL, `plan` TEXT NOT NULL, `enabled` INTEGER NOT NULL, `runs` INTEGER NOT NULL, `lastRunAt` INTEGER, `nextAt` INTEGER, `nextText` TEXT, `nextData` TEXT, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
-        "fields": [
-          {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "title",
-            "columnName": "title",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "plan",
-            "columnName": "plan",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "enabled",
-            "columnName": "enabled",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "runs",
-            "columnName": "runs",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "lastRunAt",
-            "columnName": "lastRunAt",
-            "affinity": "INTEGER"
-          },
-          {
-            "fieldPath": "nextAt",
-            "columnName": "nextAt",
-            "affinity": "INTEGER"
-          },
-          {
-            "fieldPath": "nextText",
-            "columnName": "nextText",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "nextData",
-            "columnName": "nextData",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "createdAt",
-            "columnName": "createdAt",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "updatedAt",
-            "columnName": "updatedAt",
-            "affinity": "INTEGER",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "id"
-          ]
-        }
-      },
-      {
-        "tableName": "automation_runs",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `automationId` TEXT NOT NULL, `firedAt` INTEGER NOT NULL, `outcome` TEXT NOT NULL, `say` TEXT, `error` TEXT, `steps` TEXT, FOREIGN KEY(`automationId`) REFERENCES `automations`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
-        "fields": [
-          {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "automationId",
-            "columnName": "automationId",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "firedAt",
-            "columnName": "firedAt",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "outcome",
-            "columnName": "outcome",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "say",
-            "columnName": "say",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "error",
-            "columnName": "error",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "steps",
-            "columnName": "steps",
-            "affinity": "TEXT"
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": true,
-          "columnNames": [
-            "id"
-          ]
-        },
-        "indices": [
-          {
-            "name": "index_automation_runs_automationId",
-            "unique": false,
-            "columnNames": [
-              "automationId"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_automation_runs_automationId` ON `${TABLE_NAME}` (`automationId`)"
-          },
-          {
-            "name": "index_automation_runs_firedAt",
-            "unique": false,
-            "columnNames": [
-              "firedAt"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_automation_runs_firedAt` ON `${TABLE_NAME}` (`firedAt`)"
-          }
-        ],
-        "foreignKeys": [
-          {
-            "table": "automations",
-            "onDelete": "CASCADE",
-            "onUpdate": "NO ACTION",
-            "columns": [
-              "automationId"
-            ],
-            "referencedColumns": [
-              "id"
-            ]
-          }
-        ]
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '7782455bf912e6395fe03a383fbc60b7')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '9169fee61933b62ca57567713a918961')"
     ]
   }
 }

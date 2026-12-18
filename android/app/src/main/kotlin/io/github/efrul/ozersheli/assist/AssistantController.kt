@@ -242,6 +242,9 @@ class AssistantController(
             ResultAction.GRANT_CONTACTS,
             ResultAction.GRANT_CALENDAR,
             ResultAction.GRANT_CALL_LOG,
+            ResultAction.GRANT_LOCATION,
+            ResultAction.GRANT_PHONE,
+            ResultAction.NOTIFICATION_ACCESS,
             -> return false
         }
         return true

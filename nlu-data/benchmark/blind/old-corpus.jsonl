@@ -1,0 +1,648 @@
+{"id": "old-o1", "text": "מה השעה", "tool": "time.now", "tags": ["short"]}
+{"id": "old-o2", "text": "מה השעה עכשיו", "tool": "time.now", "tags": []}
+{"id": "old-o3", "text": "כמה השעה", "tool": "time.now", "tags": ["short"]}
+{"id": "old-o4", "text": "השעה בבקשה", "tool": "time.now", "tags": ["short"]}
+{"id": "old-o5", "text": "תגיד לי מה השעה", "tool": "time.now", "tags": []}
+{"id": "old-o6", "text": "תגידי לי מה השעה", "tool": "time.now", "tags": []}
+{"id": "old-o7", "text": "אתה יודע מה השעה", "tool": "time.now", "tags": []}
+{"id": "old-o8", "text": "מה השעה כרגע", "tool": "time.now", "tags": []}
+{"id": "old-o9", "text": "איזו שעה עכשיו", "tool": "time.now", "tags": []}
+{"id": "old-o10", "text": "איזה שעה זה", "tool": "time.now", "tags": []}
+{"id": "old-o11", "text": "מה השעה בדיוק", "tool": "time.now", "tags": []}
+{"id": "old-o12", "text": "שעה", "tool": "time.now", "tags": ["short"]}
+{"id": "old-o13", "text": "יש לך את השעה", "tool": "time.now", "tags": []}
+{"id": "old-o14", "text": "תגיד שעה", "tool": "time.now", "tags": ["short"]}
+{"id": "old-o15", "text": "סליחה, מה השעה?", "tool": "time.now", "tags": []}
+{"id": "old-o16", "text": "אפשר לדעת מה השעה", "tool": "time.now", "tags": []}
+{"id": "old-o17", "text": "מה השעה עכשיו בבקשה", "tool": "time.now", "tags": []}
+{"id": "old-o18", "text": "תקריא לי את השעה", "tool": "time.now", "tags": []}
+{"id": "old-o19", "text": "עוזר, מה השעה?", "tool": "time.now", "tags": []}
+{"id": "old-o20", "text": "השעה?", "tool": "time.now", "tags": ["short"]}
+{"id": "old-o21", "text": "מה התאריך", "tool": "date.today", "tags": ["short"]}
+{"id": "old-o22", "text": "מה התאריך היום", "tool": "date.today", "tags": []}
+{"id": "old-o23", "text": "איזה יום היום", "tool": "date.today", "tags": []}
+{"id": "old-o24", "text": "איזה תאריך היום", "tool": "date.today", "tags": []}
+{"id": "old-o25", "text": "היום זה איזה יום בשבוע", "tool": "date.today", "tags": []}
+{"id": "old-o26", "text": "תאריך", "tool": "date.today", "tags": ["short"]}
+{"id": "old-o27", "text": "איזה יום יש היום", "tool": "date.today", "tags": []}
+{"id": "old-o28", "text": "מה התאריך הלועזי", "tool": "date.today", "tags": []}
+{"id": "old-o29", "text": "כמה בחודש היום", "tool": "date.today", "tags": []}
+{"id": "old-o30", "text": "מה התאריך של מחר", "tool": "hebcal.convert", "tags": []}
+{"id": "old-o31", "text": "איזה יום יהיה מחר", "tool": "hebcal.convert", "tags": []}
+{"id": "old-o32", "text": "תגידי מה התאריך", "tool": "date.today", "tags": []}
+{"id": "old-o33", "text": "איזה תאריך יוצא מחר", "tool": "hebcal.convert", "tags": []}
+{"id": "old-o34", "text": "מה היום, שלישי או רביעי?", "tool": "date.today", "tags": []}
+{"id": "old-o35", "text": "מה התאריך העברי", "tool": "hebcal.today", "tags": []}
+{"id": "old-o36", "text": "איזה תאריך עברי היום", "tool": "hebcal.today", "tags": []}
+{"id": "old-o37", "text": "מה התאריך העברי היום", "tool": "hebcal.today", "tags": []}
+{"id": "old-o38", "text": "תאריך עברי", "tool": "hebcal.today", "tags": ["short"]}
+{"id": "old-o39", "text": "מה התאריך בעברית", "tool": "hebcal.today", "tags": []}
+{"id": "old-o40", "text": "כמה בחודש העברי היום", "tool": "hebcal.today", "tags": []}
+{"id": "old-o41", "text": "באיזה חודש עברי אנחנו", "tool": "hebcal.today", "tags": []}
+{"id": "old-o42", "text": "מה התאריך העברי מחר", "tool": "hebcal.convert", "tags": []}
+{"id": "old-o43", "text": "איזה יום בחודש העברי היום", "tool": "hebcal.today", "tags": []}
+{"id": "old-o44", "text": "מה התאריך העברי של היום", "tool": "hebcal.today", "tags": []}
+{"id": "old-o45", "text": "מה פרשת השבוע", "tool": "hebcal.parsha", "tags": []}
+{"id": "old-o46", "text": "איזו פרשה השבוע", "tool": "hebcal.parsha", "tags": []}
+{"id": "old-o47", "text": "מה הפרשה", "tool": "hebcal.parsha", "tags": ["short"]}
+{"id": "old-o48", "text": "איזה פרשה קוראים בשבת", "tool": "hebcal.parsha", "tags": []}
+{"id": "old-o49", "text": "פרשת השבוע", "tool": "hebcal.parsha", "tags": ["short"]}
+{"id": "old-o50", "text": "מה פרשת השבוע הבא", "tool": "hebcal.parsha", "tags": []}
+{"id": "old-o51", "text": "איזו פרשה בשבת הקרובה", "tool": "hebcal.parsha", "tags": []}
+{"id": "old-o52", "text": "מה קוראים השבת בתורה", "tool": "hebcal.parsha", "tags": []}
+{"id": "old-o53", "text": "איזו פרשה קוראים השבוע", "tool": "hebcal.parsha", "tags": []}
+{"id": "old-o54", "text": "תגיד לי מה הפרשה השבוע", "tool": "hebcal.parsha", "tags": []}
+{"id": "old-o55", "text": "מתי השקיעה", "tool": "zmanim.get", "tags": ["short"]}
+{"id": "old-o56", "text": "מתי שקיעה היום", "tool": "zmanim.get", "tags": []}
+{"id": "old-o57", "text": "מתי הזריחה", "tool": "zmanim.get", "tags": ["short"]}
+{"id": "old-o58", "text": "מתי הנץ", "tool": "zmanim.get", "tags": ["short"]}
+{"id": "old-o59", "text": "מתי הנץ החמה", "tool": "zmanim.get", "tags": []}
+{"id": "old-o60", "text": "סוף זמן קריאת שמע", "tool": "zmanim.get", "tags": []}
+{"id": "old-o61", "text": "עד מתי אפשר לקרוא קריאת שמע", "tool": "zmanim.get", "tags": []}
+{"id": "old-o62", "text": "סוף זמן תפילה", "tool": "zmanim.get", "tags": []}
+{"id": "old-o63", "text": "מתי חצות", "tool": "zmanim.get", "tags": ["short"]}
+{"id": "old-o64", "text": "מתי צאת הכוכבים", "tool": "zmanim.get", "tags": []}
+{"id": "old-o65", "text": "זמני היום", "tool": "zmanim.get", "tags": ["short"]}
+{"id": "old-o66", "text": "מה זמני היום", "tool": "zmanim.get", "tags": []}
+{"id": "old-o67", "text": "מתי מנחה גדולה", "tool": "zmanim.get", "tags": []}
+{"id": "old-o68", "text": "מתי פלג המנחה", "tool": "zmanim.get", "tags": []}
+{"id": "old-o69", "text": "מתי עלות השחר", "tool": "zmanim.get", "tags": []}
+{"id": "old-o70", "text": "כמה זמן עד השקיעה", "tool": "zmanim.get", "tags": []}
+{"id": "old-o71", "text": "מתי השמש שוקעת היום", "tool": "zmanim.get", "tags": []}
+{"id": "old-o72", "text": "מתי השקיעה מחר", "tool": "zmanim.get", "tags": []}
+{"id": "old-o73", "text": "מתי השקיעה בתל אביב", "tool": "zmanim.get", "tags": []}
+{"id": "old-o74", "text": "עד מתי אפשר להתפלל שחרית", "tool": "zmanim.get", "tags": []}
+{"id": "old-o75", "text": "מתי הדלקת נרות", "tool": "zmanim.get", "tags": []}
+{"id": "old-o76", "text": "מתי כניסת שבת", "tool": "zmanim.get", "tags": []}
+{"id": "old-o77", "text": "מתי נכנסת שבת", "tool": "zmanim.get", "tags": []}
+{"id": "old-o78", "text": "מתי יוצאת שבת", "tool": "zmanim.get", "tags": []}
+{"id": "old-o79", "text": "מתי צאת השבת", "tool": "zmanim.get", "tags": []}
+{"id": "old-o80", "text": "מתי מדליקים נרות השבוע", "tool": "zmanim.get", "tags": []}
+{"id": "old-o81", "text": "מתי שבת נכנסת", "tool": "zmanim.get", "tags": []}
+{"id": "old-o82", "text": "זמני שבת", "tool": "zmanim.shabbat", "tags": ["short"]}
+{"id": "old-o83", "text": "עד מתי שבת", "tool": "zmanim.get", "tags": []}
+{"id": "old-o84", "text": "מתי שבת יוצאת השבוע", "tool": "zmanim.get", "tags": []}
+{"id": "old-o85", "text": "כמה זמן עד שבת", "tool": "zmanim.get", "tags": []}
+{"id": "old-o86", "text": "מתי חנוכה", "tool": "hebcal.next", "tags": ["short"]}
+{"id": "old-o87", "text": "כמה ימים לפסח", "tool": "hebcal.next", "tags": []}
+{"id": "old-o88", "text": "מתי פורים השנה", "tool": "hebcal.next", "tags": []}
+{"id": "old-o89", "text": "מתי ראש השנה", "tool": "hebcal.next", "tags": []}
+{"id": "old-o90", "text": "עוד כמה זמן לסוכות", "tool": "hebcal.next", "tags": []}
+{"id": "old-o91", "text": "מתי שבועות", "tool": "hebcal.next", "tags": ["short"]}
+{"id": "old-o92", "text": "באיזה תאריך יוצא פסח", "tool": "hebcal.next", "tags": []}
+{"id": "old-o93", "text": "מתי ט\"ו בשבט", "tool": "hebcal.next", "tags": []}
+{"id": "old-o94", "text": "מתי יום כיפור", "tool": "hebcal.next", "tags": []}
+{"id": "old-o95", "text": "מתי ל\"ג בעומר", "tool": "hebcal.next", "tags": []}
+{"id": "old-o96", "text": "כמה ימים נשארו לחנוכה", "tool": "hebcal.next", "tags": []}
+{"id": "old-o97", "text": "מתי מתחיל חנוכה השנה", "tool": "hebcal.next", "tags": []}
+{"id": "old-o98", "text": "ספירת העומר", "tool": "hebcal.omer", "tags": ["short"]}
+{"id": "old-o99", "text": "כמה היום לעומר", "tool": "hebcal.omer", "tags": []}
+{"id": "old-o100", "text": "היום כמה לעומר", "tool": "hebcal.omer", "tags": []}
+{"id": "old-o101", "text": "כמה סופרים היום בעומר", "tool": "hebcal.omer", "tags": []}
+{"id": "old-o102", "text": "מתי ראש חודש", "tool": "hebcal.next", "tags": []}
+{"id": "old-o103", "text": "מתי ראש חודש הבא", "tool": "hebcal.next", "tags": []}
+{"id": "old-o104", "text": "ראש חודש מתי", "tool": "hebcal.next", "tags": []}
+{"id": "old-o105", "text": "מתי ראש חודש טבת", "tool": "hebcal.next", "tags": []}
+{"id": "old-o106", "text": "מה הדף היומי", "tool": "hebcal.daf_yomi", "tags": []}
+{"id": "old-o107", "text": "איזה דף היום", "tool": "hebcal.daf_yomi", "tags": []}
+{"id": "old-o108", "text": "הדף היומי", "tool": "hebcal.daf_yomi", "tags": ["short"]}
+{"id": "old-o109", "text": "מה הדף היומי מחר", "tool": "hebcal.daf_yomi", "tags": []}
+{"id": "old-o110", "text": "איזה דף לומדים היום", "tool": "hebcal.daf_yomi", "tags": []}
+{"id": "old-o111", "text": "באיזה דף אוחזים בדף היומי", "tool": "hebcal.daf_yomi", "tags": []}
+{"id": "old-o121", "text": "בוקר טוב", "tool": "assistant.morning", "tags": ["short"]}
+{"id": "old-o122", "text": "בוקר טוב עוזר", "tool": "assistant.morning", "tags": []}
+{"id": "old-o123", "text": "סיכום יומי", "tool": "assistant.morning", "tags": ["short"]}
+{"id": "old-o124", "text": "מה מחכה לי היום", "tool": "assistant.morning", "tags": []}
+{"id": "old-o125", "text": "תדריך בוקר", "tool": "assistant.morning", "tags": ["short"]}
+{"id": "old-o126", "text": "מה יש לי היום", "tool": "calendar.events", "tags": []}
+{"id": "old-o127", "text": "מה יש לי מחר", "tool": "calendar.events", "tags": []}
+{"id": "old-o128", "text": "מה ביומן היום", "tool": "calendar.events", "tags": []}
+{"id": "old-o129", "text": "מה מתוכנן להיום", "tool": "calendar.events", "tags": []}
+{"id": "old-o130", "text": "יש לי פגישות היום", "tool": "calendar.events", "tags": []}
+{"id": "old-o131", "text": "מה הפגישה הבאה שלי", "tool": "calendar.events", "tags": []}
+{"id": "old-o132", "text": "מה יש לי השבוע", "tool": "calendar.events", "tags": []}
+{"id": "old-o133", "text": "תקריא לי את היומן", "tool": "calendar.events", "tags": []}
+{"id": "old-o134", "text": "אני פנוי מחר בבוקר?", "tool": "calendar.events", "tags": []}
+{"id": "old-o135", "text": "מתי הפגישה הבאה", "tool": "calendar.events", "tags": []}
+{"id": "old-o136", "text": "מה בלוח השנה שלי מחר", "tool": "calendar.events", "tags": []}
+{"id": "old-o137", "text": "יש לי משהו ביום חמישי", "tool": "calendar.events", "tags": []}
+{"id": "old-o138", "text": "מה יש לי ביומן מחר", "tool": "calendar.events", "tags": []}
+{"id": "old-o139", "text": "יש לי אירועים השבוע", "tool": "calendar.events", "tags": []}
+{"id": "old-o140", "text": "תוסיף ליומן פגישה עם משה ביום ראשון בעשר", "tool": "calendar.add", "tags": []}
+{"id": "old-o141", "text": "תכניס ליומן חתונה ביום שלישי בשמונה בערב", "tool": "calendar.add", "tags": []}
+{"id": "old-o142", "text": "קבע פגישה עם רחל מחר בשלוש", "tool": "calendar.add", "tags": []}
+{"id": "old-o143", "text": "תרשום ביומן רופא שיניים ביום חמישי בתשע", "tool": "calendar.add", "tags": []}
+{"id": "old-o144", "text": "תוסיפי ללוח השנה יום הולדת לאמא ב-20 לחודש", "tool": "calendar.add", "tags": ["digits"]}
+{"id": "old-o145", "text": "תקבע לי פגישה מחר בשתיים", "tool": "calendar.add", "tags": []}
+{"id": "old-o146", "text": "תזמן פגישה עם דני ביום רביעי בשעה ארבע", "tool": "calendar.add", "tags": []}
+{"id": "old-o147", "text": "שים ביומן אסיפת הורים ביום שני בשבע בערב", "tool": "calendar.add", "tags": []}
+{"id": "old-o148", "text": "רשום ביומן: לקנות חלב", "tool": "calendar.add", "tags": []}
+{"id": "old-o149", "text": "תוסיף אירוע ליומן מחר בעשר בבוקר בדיקת דם", "tool": "calendar.add", "tags": []}
+{"id": "old-o150", "text": "תרים טלפון לאבא", "tool": "phone.call", "tags": []}
+{"id": "old-o151", "text": "תרים טלפון למשה", "tool": "phone.call", "tags": []}
+{"id": "old-o152", "text": "צור קשר עם אבא", "tool": "phone.call", "tags": []}
+{"id": "old-o153", "text": "תעשי טלפון למשה", "tool": "phone.call", "tags": []}
+{"id": "old-o154", "text": "תעשה שיחה לרחל", "tool": "phone.call", "tags": []}
+{"id": "old-o155", "text": "תחבר אותי למשה", "tool": "phone.call", "tags": []}
+{"id": "old-o156", "text": "תחייגי למשה", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o157", "text": "תעשי טלפון לסבתא", "tool": "phone.call", "tags": []}
+{"id": "old-o158", "text": "תוכל להתקשר לסבתא", "tool": "phone.call", "tags": []}
+{"id": "old-o159", "text": "התקשר למשה כהן", "tool": "phone.call", "tags": []}
+{"id": "old-o160", "text": "אני רוצה להתקשר לרחל", "tool": "phone.call", "tags": []}
+{"id": "old-o161", "text": "תן לי לדבר עם סבתא", "tool": "phone.call", "tags": []}
+{"id": "old-o162", "text": "חייג למשה", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o163", "text": "תצלצל ליוסי", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o164", "text": "טלפן לאבא", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o165", "text": "תתקשרי לרחל", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o166", "text": "בבקשה תתקשר למשה", "tool": "phone.call", "tags": []}
+{"id": "old-o167", "text": "תתקשר לאבא", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o168", "text": "התקשר לדני", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o169", "text": "תצלצל לדני", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o170", "text": "צלצל למשה", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o171", "text": "תתקשר לדני", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o172", "text": "תרים טלפון לאמא", "tool": "phone.call", "tags": []}
+{"id": "old-o173", "text": "תחייגי לדני", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o174", "text": "חייג ליוסי", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o175", "text": "תן לי לדבר עם משה", "tool": "phone.call", "tags": []}
+{"id": "old-o176", "text": "טלפן ליוסי", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o177", "text": "תעשי טלפון לדני", "tool": "phone.call", "tags": []}
+{"id": "old-o178", "text": "צור קשר עם רחל", "tool": "phone.call", "tags": []}
+{"id": "old-o179", "text": "תחייגי לאמא", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o180", "text": "טלפן לרחל", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o181", "text": "תעשה שיחה למשה", "tool": "phone.call", "tags": []}
+{"id": "old-o182", "text": "תחייגי לאבא", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o183", "text": "תעשה שיחה לאמא", "tool": "phone.call", "tags": []}
+{"id": "old-o184", "text": "שיחה למשה", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o185", "text": "צלצל לאמא", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o186", "text": "תתקשרי למשה", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o187", "text": "צור קשר עם אמא", "tool": "phone.call", "tags": []}
+{"id": "old-o188", "text": "אני רוצה לדבר עם משה כהן", "tool": "phone.call", "tags": []}
+{"id": "old-o189", "text": "תן לי לדבר עם משה כהן", "tool": "phone.call", "tags": []}
+{"id": "old-o190", "text": "תוכל להתקשר לדני", "tool": "phone.call", "tags": []}
+{"id": "old-o191", "text": "תתקשרי ליוסי", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o192", "text": "תוכל להתקשר למשה", "tool": "phone.call", "tags": []}
+{"id": "old-o193", "text": "אני רוצה לדבר עם סבתא", "tool": "phone.call", "tags": []}
+{"id": "old-o194", "text": "צלצל לסבתא", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o195", "text": "תחבר אותי ליוסי", "tool": "phone.call", "tags": []}
+{"id": "old-o196", "text": "תעשי טלפון לאמא", "tool": "phone.call", "tags": []}
+{"id": "old-o197", "text": "חייג לסבתא", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o198", "text": "תתקשרי לאבא", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o199", "text": "אני רוצה להתקשר לדני", "tool": "phone.call", "tags": []}
+{"id": "old-o200", "text": "אפשר להתקשר לרחל", "tool": "phone.call", "tags": []}
+{"id": "old-o201", "text": "להתקשר לרחל", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o202", "text": "תתקשר למשה", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o203", "text": "צלצל ליוסי", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o204", "text": "אני רוצה לדבר עם יוסי", "tool": "phone.call", "tags": []}
+{"id": "old-o205", "text": "אפשר להתקשר לסבתא", "tool": "phone.call", "tags": []}
+{"id": "old-o206", "text": "אפשר להתקשר למשה כהן", "tool": "phone.call", "tags": []}
+{"id": "old-o207", "text": "אני רוצה להתקשר לאבא", "tool": "phone.call", "tags": []}
+{"id": "old-o208", "text": "תן לי לדבר עם יוסי", "tool": "phone.call", "tags": []}
+{"id": "old-o209", "text": "תחבר אותי לדני", "tool": "phone.call", "tags": []}
+{"id": "old-o210", "text": "תחייג לרחל", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o211", "text": "תתקשר עכשיו לאמא", "tool": "phone.call", "tags": []}
+{"id": "old-o212", "text": "תצלצל למשה", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o213", "text": "תחייג לדני", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o214", "text": "תשיג לי את רחל", "tool": "phone.call", "tags": []}
+{"id": "old-o215", "text": "תתקשרי לסבתא", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o216", "text": "תחייג לסבתא", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o217", "text": "התקשר לאמא", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o218", "text": "אפשר להתקשר למשה", "tool": "phone.call", "tags": []}
+{"id": "old-o219", "text": "שיחה לאמא", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o220", "text": "תתקשר למספר 0501234567", "tool": "phone.dial_number", "tags": ["digits"]}
+{"id": "old-o221", "text": "חייג 050-1234567", "tool": "phone.dial_number", "tags": ["short", "digits"]}
+{"id": "old-o222", "text": "תחייג אפס חמש אפס אחת שתיים שלוש ארבע חמש שש שבע", "tool": "phone.call", "tags": []}
+{"id": "old-o223", "text": "תחזור אליו", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o224", "text": "תתקשר בחזרה", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o225", "text": "תתקשר למי שהתקשר", "tool": "phone.call", "tags": []}
+{"id": "old-o226", "text": "תחזור לשיחה האחרונה", "tool": "phone.call", "tags": []}
+{"id": "old-o227", "text": "תחזיר צלצול", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o228", "text": "תתקשר לאמא בוואטסאפ", "tool": "phone.call", "tags": []}
+{"id": "old-o229", "text": "תתקשר לאבא בטלפון", "tool": "phone.call", "tags": []}
+{"id": "old-o230", "text": "תתקשר לבית", "tool": "phone.call", "tags": ["short"]}
+{"id": "old-o231", "text": "מה המספר של משה", "tool": "contacts.number", "tags": []}
+{"id": "old-o232", "text": "מה הטלפון של רחל", "tool": "contacts.number", "tags": []}
+{"id": "old-o233", "text": "תן לי את המספר של אבא", "tool": "contacts.number", "tags": []}
+{"id": "old-o234", "text": "מה מספר הטלפון של יוסי", "tool": "contacts.number", "tags": []}
+{"id": "old-o235", "text": "תגיד לי את המספר של דני", "tool": "contacts.number", "tags": []}
+{"id": "old-o236", "text": "יש לך את הטלפון של רחל", "tool": "contacts.number", "tags": []}
+{"id": "old-o237", "text": "מה הנייד של אמא", "tool": "contacts.number", "tags": []}
+{"id": "old-o238", "text": "תמצא לי את המספר של סבתא", "tool": "contacts.number", "tags": []}
+{"id": "old-o239", "text": "מה המספר של משה כהן", "tool": "contacts.number", "tags": []}
+{"id": "old-o240", "text": "תחפש באנשי הקשר את יוסי", "tool": "contacts.number", "tags": []}
+{"id": "old-o241", "text": "איך משיגים את משה", "tool": "contacts.number", "tags": []}
+{"id": "old-o242", "text": "מה המספר של אמא שלי", "tool": "contacts.number", "tags": []}
+{"id": "old-o243", "text": "שלח הודעה לאמא שאני בדרך", "tool": "sms.compose", "tags": []}
+{"id": "old-o244", "text": "תשלח לאבא הודעה שאני מאחר", "tool": "sms.compose", "tags": []}
+{"id": "old-o245", "text": "שלחי הודעה למשה: אני מגיע בעוד עשר דקות", "tool": "sms.compose", "tags": []}
+{"id": "old-o246", "text": "תכתוב לרחל שאני לא מגיע היום", "tool": "sms.compose", "tags": []}
+{"id": "old-o247", "text": "תשלח סמס לדני שיחזור אליי", "tool": "sms.compose", "tags": []}
+{"id": "old-o248", "text": "תשלח הודעת טקסט ליוסי שהפגישה בוטלה", "tool": "sms.compose", "tags": []}
+{"id": "old-o249", "text": "תודיע לאמא שאני בדרך", "tool": "sms.compose", "tags": []}
+{"id": "old-o250", "text": "תגיד לאבא שאני מאחר", "tool": "sms.compose", "tags": []}
+{"id": "old-o251", "text": "תעדכן את משה שאני בפקק", "tool": "sms.compose", "tags": []}
+{"id": "old-o252", "text": "שלח לסבתא הודעה מזל טוב", "tool": "sms.compose", "tags": []}
+{"id": "old-o253", "text": "תכתוב הודעה לרחל", "tool": "sms.compose", "tags": []}
+{"id": "old-o254", "text": "אני רוצה לשלוח הודעה לאבא", "tool": "sms.compose", "tags": []}
+{"id": "old-o255", "text": "תשלח למשה תתקשר אליי", "tool": "sms.compose", "tags": []}
+{"id": "old-o256", "text": "תכתבי לדני שיביא לחם", "tool": "sms.compose", "tags": []}
+{"id": "old-o257", "text": "שלח הודעה לאמא שתזכיר לי לקנות חלב", "tool": "sms.compose", "tags": []}
+{"id": "old-o258", "text": "תשלח לאבא הודעה שהסוללה שלי נגמרת", "tool": "sms.compose", "tags": []}
+{"id": "old-o259", "text": "תשלח הודעה", "tool": "sms.compose", "tags": ["short"]}
+{"id": "old-o260", "text": "תשלחי הודעה לאמא שאני אוהבת אותה", "tool": "sms.compose", "tags": []}
+{"id": "old-o261", "text": "שלח בוואטסאפ לאבא שאני בדרך", "tool": "whatsapp.send", "tags": []}
+{"id": "old-o262", "text": "תשלח וואטסאפ לאמא שאני מאחר", "tool": "whatsapp.send", "tags": []}
+{"id": "old-o263", "text": "תכתוב בווטסאפ לרחל שאני מגיע", "tool": "whatsapp.send", "tags": []}
+{"id": "old-o264", "text": "שלחי הודעת ווטסאפ למשה שאני בחוץ", "tool": "whatsapp.send", "tags": []}
+{"id": "old-o265", "text": "תשלח לדני בוואטסאפ שיתקשר", "tool": "whatsapp.send", "tags": []}
+{"id": "old-o266", "text": "וואטסאפ לאבא: אני בדרך", "tool": "whatsapp.send", "tags": []}
+{"id": "old-o267", "text": "תשלח הודעה בווצאפ ליוסי שהכול בסדר", "tool": "whatsapp.send", "tags": []}
+{"id": "old-o268", "text": "תשלח בוואטסאפ לסבתא שבת שלום", "tool": "whatsapp.send", "tags": []}
+{"id": "old-o269", "text": "מי התקשר", "tool": "calls.last", "tags": ["short"]}
+{"id": "old-o270", "text": "מי התקשר אליי", "tool": "calls.last", "tags": []}
+{"id": "old-o271", "text": "היו שיחות שלא עניתי", "tool": "calls.last", "tags": []}
+{"id": "old-o272", "text": "מי חיפש אותי", "tool": "calls.last", "tags": []}
+{"id": "old-o273", "text": "יש שיחות שלא נענו", "tool": "calls.last", "tags": []}
+{"id": "old-o274", "text": "שיחות אחרונות", "tool": "calls.last", "tags": ["short"]}
+{"id": "old-o275", "text": "מי התקשר היום", "tool": "calls.last", "tags": []}
+{"id": "old-o276", "text": "מי זה שהתקשר עכשיו", "tool": "calls.last", "tags": []}
+{"id": "old-o277", "text": "תקריא לי את השיחות האחרונות", "tool": "calls.last", "tags": []}
+{"id": "old-o278", "text": "פספסתי שיחות?", "tool": "calls.last", "tags": ["short"]}
+{"id": "old-o279", "text": "יש לי הודעות חדשות", "tool": "notifications.read", "tags": []}
+{"id": "old-o280", "text": "תקריא לי את ההודעות", "tool": "notifications.read", "tags": []}
+{"id": "old-o281", "text": "מה ההודעה האחרונה", "tool": "notifications.read", "tags": []}
+{"id": "old-o282", "text": "יש הודעות", "tool": "notifications.read", "tags": ["short"]}
+{"id": "old-o283", "text": "תקרא לי את ההודעה מאמא", "tool": "notifications.from", "tags": []}
+{"id": "old-o284", "text": "מי שלח לי הודעה", "tool": "notifications.read", "tags": []}
+{"id": "old-o285", "text": "הודעות חדשות", "tool": "notifications.read", "tags": ["short"]}
+{"id": "old-o286", "text": "מה כתבו לי", "tool": "notifications.read", "tags": []}
+{"id": "old-o287", "text": "קיבלתי הודעה?", "tool": "notifications.read", "tags": ["short"]}
+{"id": "old-o288", "text": "מה ההתראות שלי", "tool": "notifications.read", "tags": []}
+{"id": "old-o289", "text": "יש התראות", "tool": "notifications.read", "tags": ["short"]}
+{"id": "old-o290", "text": "תקריא לי את ההתראות", "tool": "notifications.read", "tags": []}
+{"id": "old-o291", "text": "מה חדש בוואטסאפ", "tool": "notifications.read", "tags": []}
+{"id": "old-o292", "text": "יש הודעות בוואטסאפ", "tool": "notifications.read", "tags": []}
+{"id": "old-o293", "text": "מה כתבו לי בווטסאפ", "tool": "notifications.read", "tags": []}
+{"id": "old-o294", "text": "תקריא את ההתראות", "tool": "notifications.read", "tags": []}
+{"id": "old-o295", "text": "יש משהו חדש בהתראות", "tool": "notifications.read", "tags": []}
+{"id": "old-o296", "text": "תענה לו שאני בדרך", "tool": "notifications.reply", "tags": []}
+{"id": "old-o297", "text": "תעני לה שאני מגיעה", "tool": "notifications.reply", "tags": []}
+{"id": "old-o298", "text": "תשיב לו שאני אחזור אליו", "tool": "notifications.reply", "tags": []}
+{"id": "old-o299", "text": "תחזיר לה הודעה שאני עסוק", "tool": "notifications.reply", "tags": []}
+{"id": "old-o300", "text": "תענה להודעה: בסדר גמור", "tool": "notifications.reply", "tags": []}
+{"id": "old-o301", "text": "תגיד לו שאני בדרך", "tool": "notifications.reply", "tags": []}
+{"id": "old-o302", "text": "תעיר אותי בשש", "tool": "alarm.set", "tags": []}
+{"id": "old-o303", "text": "תעירי אותי בשבע בבוקר", "tool": "alarm.set", "tags": []}
+{"id": "old-o304", "text": "הער אותי בחמש וחצי", "tool": "alarm.set", "tags": []}
+{"id": "old-o305", "text": "שעון מעורר לשש וחצי", "tool": "alarm.set", "tags": []}
+{"id": "old-o306", "text": "תכוון שעון מעורר לשבע", "tool": "alarm.set", "tags": []}
+{"id": "old-o307", "text": "קבע שעון מעורר לשמונה", "tool": "alarm.set", "tags": []}
+{"id": "old-o308", "text": "תשים לי שעון לשש", "tool": "alarm.set", "tags": []}
+{"id": "old-o309", "text": "תעשה לי השכמה בשש", "tool": "alarm.set", "tags": []}
+{"id": "old-o310", "text": "תקבע לי התראה לשבע בבוקר", "tool": "alarm.set", "tags": []}
+{"id": "old-o311", "text": "כוון את השעון לשש וחצי", "tool": "alarm.set", "tags": []}
+{"id": "old-o312", "text": "תעיר אותי מחר בשבע", "tool": "alarm.set", "tags": []}
+{"id": "old-o313", "text": "תעיר אותי בעוד שעה", "tool": "alarm.set", "tags": []}
+{"id": "old-o314", "text": "תעיר אותי ב-6:30", "tool": "alarm.set", "tags": ["digits"]}
+{"id": "old-o315", "text": "שעון מעורר ל-7", "tool": "alarm.set", "tags": ["digits"]}
+{"id": "old-o316", "text": "תפעיל שעון מעורר לרבע לשבע", "tool": "alarm.set", "tags": []}
+{"id": "old-o317", "text": "אני צריך לקום בחמש", "tool": "alarm.set", "tags": []}
+{"id": "old-o318", "text": "תכווני לי שעון לשבע ועשרים", "tool": "alarm.set", "tags": []}
+{"id": "old-o319", "text": "תעיר אותי ביום שישי בשמונה", "tool": "alarm.set", "tags": []}
+{"id": "old-o320", "text": "תגדיר השכמה לשש בבוקר", "tool": "alarm.set", "tags": []}
+{"id": "old-o321", "text": "תעיר אותי עשר דקות לפני השקיעה", "tool": "alarm.set", "tags": []}
+{"id": "old-o322", "text": "תעירי אותי בעוד עשרים דקות", "tool": "alarm.set", "tags": []}
+{"id": "old-o323", "text": "אילו שעונים מעוררים יש לי", "tool": "alarms.show", "tags": []}
+{"id": "old-o324", "text": "הצג את השעונים המעוררים", "tool": "alarms.show", "tags": []}
+{"id": "old-o325", "text": "מה השעונים שלי", "tool": "alarms.show", "tags": []}
+{"id": "old-o326", "text": "איזה שעון מעורר מכוון", "tool": "alarm.next", "tags": []}
+{"id": "old-o327", "text": "לאיזו שעה כיוונתי שעון", "tool": "alarm.next", "tags": []}
+{"id": "old-o328", "text": "טיימר לחמש דקות", "tool": "timer.set", "tags": []}
+{"id": "old-o329", "text": "תפעיל טיימר של עשר דקות", "tool": "timer.set", "tags": []}
+{"id": "old-o330", "text": "תכוון טיימר לרבע שעה", "tool": "timer.set", "tags": []}
+{"id": "old-o331", "text": "טיימר לחצי שעה", "tool": "timer.set", "tags": []}
+{"id": "old-o332", "text": "תשים טיימר לשלוש דקות", "tool": "timer.set", "tags": []}
+{"id": "old-o333", "text": "תספור עשר דקות", "tool": "timer.set", "tags": []}
+{"id": "old-o334", "text": "תעשה לי טיימר של שעה", "tool": "timer.set", "tags": []}
+{"id": "old-o335", "text": "טיימר 20 דקות", "tool": "timer.set", "tags": ["digits"]}
+{"id": "old-o336", "text": "תפעיל טיימר לדקה וחצי", "tool": "timer.set", "tags": []}
+{"id": "old-o337", "text": "טיימר לשתי דקות", "tool": "timer.set", "tags": []}
+{"id": "old-o338", "text": "תתחיל טיימר של 45 דקות", "tool": "timer.set", "tags": ["digits"]}
+{"id": "old-o339", "text": "תשימי טיימר לשבע דקות", "tool": "timer.set", "tags": []}
+{"id": "old-o340", "text": "הפעל סטופר", "tool": "stopwatch.start", "tags": ["short"]}
+{"id": "old-o341", "text": "תפעיל סטופר", "tool": "stopwatch.start", "tags": ["short"]}
+{"id": "old-o342", "text": "תתחיל למדוד זמן", "tool": "stopwatch.start", "tags": []}
+{"id": "old-o343", "text": "עצור את הסטופר", "tool": "stopwatch.stop", "tags": []}
+{"id": "old-o344", "text": "כמה זמן עבר בסטופר", "tool": "stopwatch.status", "tags": []}
+{"id": "old-o345", "text": "סטופר", "tool": "stopwatch.start", "tags": ["short"]}
+{"id": "old-o346", "text": "תזכיר לי בעוד רבע שעה להוציא את העוגה", "tool": "reminders.create", "tags": []}
+{"id": "old-o347", "text": "תזכיר לי מחר בשמונה להתקשר לבנק", "tool": "reminders.create", "tags": []}
+{"id": "old-o348", "text": "תזכירי לי בעוד שעה לקחת תרופה", "tool": "reminders.create", "tags": []}
+{"id": "old-o349", "text": "הזכר לי בשש לאסוף את הילדים", "tool": "reminders.create", "tags": []}
+{"id": "old-o350", "text": "תזכיר לי כל יום בשמונה לקחת כדור", "tool": "reminders.repeat", "tags": []}
+{"id": "old-o351", "text": "תזכיר לי עשר דקות לפני השקיעה להדליק נרות", "tool": "reminders.create", "tags": []}
+{"id": "old-o352", "text": "תעשה לי תזכורת למחר בעשר לשלם חשבון חשמל", "tool": "reminders.create", "tags": []}
+{"id": "old-o353", "text": "קבע תזכורת ליום חמישי בצהריים: לקנות מתנה", "tool": "reminders.create", "tags": []}
+{"id": "old-o354", "text": "תרשום לי תזכורת לשלוש: פגישה", "tool": "reminders.create", "tags": []}
+{"id": "old-o355", "text": "אל תיתן לי לשכוח לקנות חלב", "tool": "reminders.create", "tags": []}
+{"id": "old-o356", "text": "תזכיר לי לקנות לחם", "tool": "reminders.create", "tags": []}
+{"id": "old-o357", "text": "אני צריך תזכורת בעוד עשרים דקות", "tool": "reminders.create", "tags": []}
+{"id": "old-o358", "text": "תזכיר לי בשבע בערב לסגור את הגז", "tool": "reminders.create", "tags": []}
+{"id": "old-o359", "text": "תזכיר לי מחרתיים בבוקר לשלוח את הדוח", "tool": "reminders.create", "tags": []}
+{"id": "old-o360", "text": "בעוד חצי שעה תזכיר לי לכבות את התנור", "tool": "reminders.create", "tags": []}
+{"id": "old-o361", "text": "תזכירי לי ביום ראשון להתקשר לאמא", "tool": "reminders.create", "tags": []}
+{"id": "old-o362", "text": "תזכיר לי לקנות סוללה", "tool": "reminders.create", "tags": []}
+{"id": "old-o363", "text": "תזכיר לי להתקשר לאמא בשמונה", "tool": "reminders.create", "tags": []}
+{"id": "old-o364", "text": "תזכיר לי מחר לכבות את הוויפי", "tool": "reminders.create", "tags": []}
+{"id": "old-o365", "text": "תזכיר לי בעוד חמש דקות", "tool": "reminders.create", "tags": []}
+{"id": "old-o366", "text": "תזכיר לי בעוד שעתיים לבדוק את הכביסה", "tool": "reminders.create", "tags": []}
+{"id": "old-o367", "text": "מה התזכורות שלי", "tool": "reminders.list", "tags": []}
+{"id": "old-o368", "text": "אילו תזכורות יש לי", "tool": "reminders.list", "tags": []}
+{"id": "old-o369", "text": "תקריא לי את התזכורות", "tool": "reminders.list", "tags": []}
+{"id": "old-o370", "text": "יש לי תזכורות להיום", "tool": "reminders.list", "tags": []}
+{"id": "old-o371", "text": "מה הזכרתי לעצמי", "tool": "reminders.list", "tags": []}
+{"id": "old-o372", "text": "מחק את התזכורת לבנק", "tool": "reminders.cancel", "tags": []}
+{"id": "old-o373", "text": "בטל את התזכורת הראשונה", "tool": "reminders.cancel", "tags": []}
+{"id": "old-o374", "text": "תמחקי את התזכורת של מחר", "tool": "reminders.cancel", "tags": []}
+{"id": "old-o375", "text": "תסיר את התזכורת לקנות לחם", "tool": "reminders.cancel", "tags": []}
+{"id": "old-o376", "text": "תבטל את כל התזכורות", "tool": "reminders.cancel", "tags": []}
+{"id": "old-o377", "text": "רשום פתק: לקנות נורות", "tool": "notes.create", "tags": []}
+{"id": "old-o378", "text": "תרשום שהקוד של השער הוא 1234", "tool": "notes.create", "tags": ["digits"]}
+{"id": "old-o379", "text": "תכתוב פתק לקנות מתנה לאמא", "tool": "notes.create", "tags": []}
+{"id": "old-o380", "text": "תשמור פתק: מספר החניה 42", "tool": "notes.create", "tags": ["digits"]}
+{"id": "old-o381", "text": "פתק חדש: להתקשר לאינסטלטור", "tool": "notes.create", "tags": []}
+{"id": "old-o382", "text": "תרשמי לי שהחניה בקומה מינוס שתיים", "tool": "notes.create", "tags": []}
+{"id": "old-o383", "text": "רשום לי שצריך להחליף פילטר", "tool": "notes.create", "tags": []}
+{"id": "old-o384", "text": "תזכור שהמפתח אצל השכן", "tool": "notes.create", "tags": []}
+{"id": "old-o385", "text": "תכתוב לעצמך שאני חייב למשה מאה שקל", "tool": "notes.create", "tags": []}
+{"id": "old-o386", "text": "תשמור שהסיסמה של הוויפי היא 8888", "tool": "notes.create", "tags": ["digits"]}
+{"id": "old-o387", "text": "תרשום שצריך להדליק פנס בחדר", "tool": "notes.create", "tags": []}
+{"id": "old-o388", "text": "תכתוב פתק: להתקשר לאינסטלטור", "tool": "notes.create", "tags": []}
+{"id": "old-o389", "text": "מה רשמתי", "tool": "notes.search", "tags": ["short"]}
+{"id": "old-o390", "text": "תקריא לי את הפתקים", "tool": "notes.search", "tags": []}
+{"id": "old-o391", "text": "הפתקים שלי", "tool": "notes.search", "tags": ["short"]}
+{"id": "old-o392", "text": "מה כתבתי בפתקים", "tool": "notes.search", "tags": []}
+{"id": "old-o393", "text": "יש לי פתקים", "tool": "notes.search", "tags": []}
+{"id": "old-o394", "text": "תראה לי את הפתקים", "tool": "notes.search", "tags": []}
+{"id": "old-o395", "text": "חפש בפתקים חניה", "tool": "notes.search", "tags": []}
+{"id": "old-o396", "text": "יש לי פתק על הקוד", "tool": "notes.search", "tags": []}
+{"id": "old-o397", "text": "מה רשמתי על הוויפי", "tool": "notes.search", "tags": []}
+{"id": "old-o398", "text": "תמצא בפתקים את המספר של השרברב", "tool": "notes.search", "tags": []}
+{"id": "old-o399", "text": "מה רשמתי על הסוללה", "tool": "notes.search", "tags": []}
+{"id": "old-o407", "text": "תוסיף חלב לרשימת הקניות", "tool": "lists.add", "tags": []}
+{"id": "old-o408", "text": "תוסיפי ביצים ולחם לקניות", "tool": "lists.add", "tags": []}
+{"id": "old-o409", "text": "תכניס עגבניות לרשימת הקניות", "tool": "lists.add", "tags": []}
+{"id": "old-o410", "text": "צריך לקנות גבינה", "tool": "lists.add", "tags": []}
+{"id": "old-o411", "text": "שים ברשימת הקניות שמן", "tool": "lists.add", "tags": []}
+{"id": "old-o412", "text": "תרשום בקניות שקית חלב", "tool": "lists.add", "tags": []}
+{"id": "old-o413", "text": "תוסיף לרשימה קפה", "tool": "lists.add", "tags": []}
+{"id": "old-o414", "text": "הוסף לקניות נייר טואלט", "tool": "lists.add", "tags": []}
+{"id": "old-o415", "text": "תכתוב ברשימת הקניות מלפפונים ופלפלים", "tool": "lists.add", "tags": []}
+{"id": "old-o416", "text": "תוסיף לסופר אורז", "tool": "lists.add", "tags": []}
+{"id": "old-o417", "text": "תוסיף לרשימת הקניות סוללות", "tool": "lists.add", "tags": []}
+{"id": "old-o418", "text": "נגמר לנו החלב, תוסיף לרשימה", "tool": "lists.add", "tags": []}
+{"id": "old-o419", "text": "מה ברשימת הקניות", "tool": "lists.show", "tags": []}
+{"id": "old-o420", "text": "תקריא את רשימת הקניות", "tool": "lists.show", "tags": []}
+{"id": "old-o421", "text": "מה צריך לקנות", "tool": "lists.show", "tags": []}
+{"id": "old-o422", "text": "תראה לי את הקניות", "tool": "lists.show", "tags": []}
+{"id": "old-o423", "text": "הצג את רשימת הקניות", "tool": "lists.show", "tags": []}
+{"id": "old-o429", "text": "מי היה הרמב\"ם", "tool": "web.search", "tags": []}
+{"id": "old-o430", "text": "מה זה פוטוסינתזה", "tool": "web.search", "tags": []}
+{"id": "old-o431", "text": "מי זה בן גוריון", "tool": "web.search", "tags": []}
+{"id": "old-o432", "text": "מה זאת דמוקרטיה", "tool": "web.search", "tags": []}
+{"id": "old-o433", "text": "מה פירוש המילה אמביוולנטי", "tool": "web.search", "tags": []}
+{"id": "old-o434", "text": "ספר לי על ירושלים", "tool": "web.search", "tags": []}
+{"id": "old-o435", "text": "מה אתה יודע על הכותל", "tool": "web.search", "tags": []}
+{"id": "old-o436", "text": "מי היה הרצל", "tool": "web.search", "tags": []}
+{"id": "old-o437", "text": "מה זה חור שחור", "tool": "web.search", "tags": []}
+{"id": "old-o438", "text": "תסביר לי מה זה אינפלציה", "tool": "web.search", "tags": []}
+{"id": "old-o439", "text": "מי כתב את התנ\"ך", "tool": "web.search", "tags": []}
+{"id": "old-o440", "text": "מה בירת צרפת", "tool": "web.search", "tags": []}
+{"id": "old-o441", "text": "כמה תושבים יש בישראל", "tool": "web.search", "tags": []}
+{"id": "old-o442", "text": "מתי קמה המדינה", "tool": "web.search", "tags": []}
+{"id": "old-o443", "text": "מי המציא את הטלפון", "tool": "web.search", "tags": []}
+{"id": "old-o444", "text": "מה המשמעות של המילה אדיב", "tool": "web.search", "tags": []}
+{"id": "old-o445", "text": "מה ההגדרה של פרדוקס", "tool": "web.search", "tags": []}
+{"id": "old-o446", "text": "מה זה פנס", "tool": "web.search", "tags": []}
+{"id": "old-o447", "text": "כמה זה 7 כפול 8", "tool": "calc.evaluate", "tags": ["digits"]}
+{"id": "old-o448", "text": "כמה זה שבע כפול שמונה", "tool": "calc.evaluate", "tags": []}
+{"id": "old-o449", "text": "15 אחוז מ-240", "tool": "calc.percent", "tags": ["digits"]}
+{"id": "old-o450", "text": "כמה זה מאה חלקי ארבע", "tool": "calc.evaluate", "tags": []}
+{"id": "old-o451", "text": "תחשב לי 345 ועוד 678", "tool": "calc.evaluate", "tags": ["digits"]}
+{"id": "old-o452", "text": "מה השורש של 144", "tool": "calc.evaluate", "tags": ["digits"]}
+{"id": "old-o453", "text": "כמה זה 2 בחזקת 10", "tool": "calc.evaluate", "tags": ["digits"]}
+{"id": "old-o454", "text": "כמה יוצא 1200 חלקי 3", "tool": "calc.evaluate", "tags": ["digits"]}
+{"id": "old-o455", "text": "18 כפול 7", "tool": "calc.evaluate", "tags": ["digits"]}
+{"id": "old-o456", "text": "כמה זה עשרים אחוז מתוך שמונים", "tool": "calc.percent", "tags": []}
+{"id": "old-o457", "text": "תחשבי 12 פחות 30", "tool": "calc.evaluate", "tags": ["digits"]}
+{"id": "old-o458", "text": "כמה זה חצי מ-90", "tool": "calc.percent", "tags": ["digits"]}
+{"id": "old-o459", "text": "כמה זה שליש של 600", "tool": "calc.percent", "tags": ["digits"]}
+{"id": "old-o460", "text": "חשב 3.5 כפול 4", "tool": "calc.evaluate", "tags": ["digits"]}
+{"id": "old-o461", "text": "כמה זה אחד ועוד אחד", "tool": "calc.evaluate", "tags": []}
+{"id": "old-o462", "text": "כמה זה 5 מייל בקילומטרים", "tool": "convert.unit", "tags": ["digits"]}
+{"id": "old-o463", "text": "כמה גרם בקילו", "tool": "convert.unit", "tags": []}
+{"id": "old-o464", "text": "כמה אינצ'ים זה 30 סנטימטר", "tool": "convert.unit", "tags": ["digits"]}
+{"id": "old-o465", "text": "כמה מעלות פרנהייט זה 25 צלזיוס", "tool": "convert.unit", "tags": ["digits"]}
+{"id": "old-o466", "text": "כמה ליטר בגלון", "tool": "convert.unit", "tags": []}
+{"id": "old-o467", "text": "תמיר 10 קילומטר למייל", "tool": "convert.unit", "tags": ["digits"]}
+{"id": "old-o468", "text": "כמה מטר זה קילומטר וחצי", "tool": "convert.unit", "tags": []}
+{"id": "old-o469", "text": "כמה בגימטריה שלום", "tool": "calc.gematria", "tags": []}
+{"id": "old-o470", "text": "מה הגימטריה של אמת", "tool": "calc.gematria", "tags": []}
+{"id": "old-o471", "text": "גימטריה של משה", "tool": "calc.gematria", "tags": []}
+{"id": "old-o472", "text": "מה התאריך העברי של 5 במרץ", "tool": "hebcal.convert", "tags": ["digits"]}
+{"id": "old-o473", "text": "איזה תאריך עברי יוצא 1 בינואר 2027", "tool": "hebcal.convert", "tags": ["digits"]}
+{"id": "old-o474", "text": "מתי יוצא י\"ח באייר בלועזי", "tool": "hebcal.convert", "tags": []}
+{"id": "old-o475", "text": "איזה יום בשבוע יוצא 15 באוגוסט", "tool": "hebcal.convert", "tags": ["digits"]}
+{"id": "old-o476", "text": "איזה תאריך עברי היה ב-1 בספטמבר 2000", "tool": "hebcal.convert", "tags": ["digits"]}
+{"id": "old-o477", "text": "כמה סוללה", "tool": "battery.status", "tags": ["short"]}
+{"id": "old-o478", "text": "כמה סוללה יש לי", "tool": "battery.status", "tags": []}
+{"id": "old-o479", "text": "כמה אחוז סוללה", "tool": "battery.status", "tags": []}
+{"id": "old-o480", "text": "מה מצב הסוללה", "tool": "battery.status", "tags": []}
+{"id": "old-o481", "text": "כמה בטריה נשארה", "tool": "battery.status", "tags": []}
+{"id": "old-o482", "text": "הסוללה עומדת להיגמר?", "tool": "battery.status", "tags": []}
+{"id": "old-o483", "text": "כמה זמן נשאר לסוללה", "tool": "battery.status", "tags": []}
+{"id": "old-o484", "text": "הטלפון בטעינה?", "tool": "battery.status", "tags": ["short"]}
+{"id": "old-o485", "text": "הדלק פנס", "tool": "torch.set", "params": {"state": "on"}, "tags": ["short"]}
+{"id": "old-o486", "text": "תדליק את הפנס", "tool": "torch.set", "params": {"state": "on"}, "tags": []}
+{"id": "old-o487", "text": "תדליקי פנס", "tool": "torch.set", "params": {"state": "on"}, "tags": ["short"]}
+{"id": "old-o488", "text": "פנס", "tool": "torch.set", "params": {"state": "on"}, "tags": ["short"]}
+{"id": "old-o489", "text": "תפעיל פנס", "tool": "torch.set", "params": {"state": "on"}, "tags": ["short"]}
+{"id": "old-o490", "text": "אני צריך אור", "tool": "torch.set", "params": {"state": "on"}, "tags": []}
+{"id": "old-o491", "text": "פנס בבקשה", "tool": "torch.set", "params": {"state": "on"}, "tags": ["short"]}
+{"id": "old-o492", "text": "תפתח את הפנס", "tool": "torch.set", "params": {"state": "on"}, "tags": []}
+{"id": "old-o493", "text": "הפעל את הפנס", "tool": "torch.set", "params": {"state": "on"}, "tags": []}
+{"id": "old-o494", "text": "תדליק פנס בבקשה", "tool": "torch.set", "params": {"state": "on"}, "tags": []}
+{"id": "old-o495", "text": "כבה פנס", "tool": "torch.set", "params": {"state": "off"}, "tags": ["short"]}
+{"id": "old-o496", "text": "תכבה את הפנס", "tool": "torch.set", "params": {"state": "off"}, "tags": []}
+{"id": "old-o497", "text": "תכבי את הפנס", "tool": "torch.set", "params": {"state": "off"}, "tags": []}
+{"id": "old-o498", "text": "תסגור את הפנס", "tool": "torch.set", "params": {"state": "off"}, "tags": []}
+{"id": "old-o499", "text": "די עם הפנס", "tool": "torch.set", "params": {"state": "off"}, "tags": []}
+{"id": "old-o500", "text": "תכבה פנס", "tool": "torch.set", "params": {"state": "off"}, "tags": ["short"]}
+{"id": "old-o501", "text": "מצב שקט", "tool": "ringer.set", "params": {"mode": "silent"}, "tags": ["short"]}
+{"id": "old-o502", "text": "תשתיק את הטלפון", "tool": "ringer.set", "params": {"mode": "silent"}, "tags": []}
+{"id": "old-o503", "text": "תעביר לשקט", "tool": "ringer.set", "params": {"mode": "silent"}, "tags": ["short"]}
+{"id": "old-o504", "text": "שים על שקט", "tool": "ringer.set", "params": {"mode": "silent"}, "tags": []}
+{"id": "old-o505", "text": "תשתיק את הצלצול", "tool": "ringer.set", "params": {"mode": "silent"}, "tags": []}
+{"id": "old-o506", "text": "תשתיק", "tool": "volume.mute", "tags": ["short"]}
+{"id": "old-o507", "text": "תעביר למצב רטט", "tool": "ringer.set", "params": {"mode": "vibrate"}, "tags": []}
+{"id": "old-o508", "text": "רטט", "tool": "ringer.set", "params": {"mode": "vibrate"}, "tags": ["short"]}
+{"id": "old-o509", "text": "שים על רטט", "tool": "ringer.set", "params": {"mode": "vibrate"}, "tags": []}
+{"id": "old-o510", "text": "תבטל מצב שקט", "tool": "ringer.set", "params": {"mode": "normal"}, "tags": []}
+{"id": "old-o511", "text": "צלצול רגיל", "tool": "ringer.set", "params": {"mode": "normal"}, "tags": ["short"]}
+{"id": "old-o512", "text": "תחזיר את הצלצול", "tool": "ringer.set", "params": {"mode": "normal"}, "tags": []}
+{"id": "old-o513", "text": "נא לא להפריע", "tool": "dnd.set", "tags": []}
+{"id": "old-o514", "text": "תפעיל נא לא להפריע", "tool": "dnd.set", "tags": []}
+{"id": "old-o515", "text": "אל תפריעו לי", "tool": "dnd.set", "tags": []}
+{"id": "old-o516", "text": "מצב לא להפריע", "tool": "dnd.set", "tags": []}
+{"id": "old-o517", "text": "תכבה נא לא להפריע", "tool": "dnd.set", "tags": []}
+{"id": "old-o518", "text": "תבטל נא לא להפריע", "tool": "dnd.set", "tags": []}
+{"id": "old-o519", "text": "בטל נא לא להפריע", "tool": "dnd.set", "tags": []}
+{"id": "old-o520", "text": "הגבר את הקול", "tool": "volume.adjust", "params": {"direction": "up"}, "tags": []}
+{"id": "old-o521", "text": "תגביר", "tool": "volume.adjust", "params": {"direction": "up"}, "tags": ["short"]}
+{"id": "old-o522", "text": "תגביר את הווליום", "tool": "volume.adjust", "params": {"direction": "up"}, "tags": []}
+{"id": "old-o523", "text": "יותר חזק", "tool": "volume.adjust", "params": {"direction": "up"}, "tags": ["short"]}
+{"id": "old-o524", "text": "אני לא שומע אותך", "tool": "volume.adjust", "params": {"direction": "up"}, "tags": []}
+{"id": "old-o525", "text": "הקול חלש מדי", "tool": "volume.adjust", "params": {"direction": "up"}, "tags": []}
+{"id": "old-o526", "text": "תגבירי את העוצמה", "tool": "volume.adjust", "params": {"direction": "up"}, "tags": []}
+{"id": "old-o527", "text": "תנמיך את הקול", "tool": "volume.adjust", "params": {"direction": "down"}, "tags": []}
+{"id": "old-o528", "text": "תוריד את העוצמה", "tool": "volume.adjust", "params": {"direction": "down"}, "tags": []}
+{"id": "old-o529", "text": "יותר בשקט", "tool": "volume.adjust", "params": {"direction": "down"}, "tags": ["short"]}
+{"id": "old-o530", "text": "תוריד קצת את הקול", "tool": "volume.adjust", "params": {"direction": "down"}, "tags": []}
+{"id": "old-o531", "text": "חזק מדי", "tool": "volume.adjust", "params": {"direction": "down"}, "tags": ["short"]}
+{"id": "old-o532", "text": "תנמיכי", "tool": "volume.adjust", "params": {"direction": "down"}, "tags": ["short"]}
+{"id": "old-o533", "text": "תוריד את המוזיקה", "tool": "volume.adjust", "params": {"direction": "down"}, "tags": []}
+{"id": "old-o534", "text": "שים ווליום על 50", "tool": "volume.set", "tags": ["digits"]}
+{"id": "old-o535", "text": "עוצמה מקסימלית", "tool": "volume.set", "tags": ["short"]}
+{"id": "old-o536", "text": "ווליום למקסימום", "tool": "volume.set", "tags": ["short"]}
+{"id": "old-o537", "text": "עוצמת קול 30 אחוז", "tool": "volume.set", "tags": ["digits"]}
+{"id": "old-o538", "text": "בהירות 50 אחוז", "tool": "brightness.set", "tags": ["digits"]}
+{"id": "old-o539", "text": "תגביר את הבהירות", "tool": "brightness.set", "tags": []}
+{"id": "old-o540", "text": "תוריד את הבהירות", "tool": "brightness.set", "tags": []}
+{"id": "old-o541", "text": "המסך חשוך מדי", "tool": "brightness.set", "tags": []}
+{"id": "old-o542", "text": "תבהיר את המסך", "tool": "brightness.set", "tags": []}
+{"id": "old-o543", "text": "בהירות מקסימלית", "tool": "brightness.set", "tags": ["short"]}
+{"id": "old-o544", "text": "תעמעם את המסך", "tool": "brightness.set", "tags": []}
+{"id": "old-o545", "text": "הגדרות WiFi", "tool": "settings.open", "tags": ["short"]}
+{"id": "old-o546", "text": "תדליק וויפי", "tool": "setting.switch", "tags": ["short"]}
+{"id": "old-o547", "text": "תכבה את הוויפי", "tool": "setting.switch", "tags": []}
+{"id": "old-o548", "text": "תפעיל אינטרנט אלחוטי", "tool": "setting.switch", "tags": []}
+{"id": "old-o549", "text": "תתחבר לוויפי", "tool": "setting.switch", "tags": ["short"]}
+{"id": "old-o551", "text": "תדליק בלוטות'", "tool": "setting.switch", "tags": ["short"]}
+{"id": "old-o552", "text": "תכבה את הבלוטוס", "tool": "setting.switch", "tags": []}
+{"id": "old-o553", "text": "הגדרות בלוטות'", "tool": "settings.open", "tags": ["short"]}
+{"id": "old-o554", "text": "תפעיל בלוטוס", "tool": "setting.switch", "tags": ["short"]}
+{"id": "old-o559", "text": "נגן", "tool": "media.control", "tags": ["short"]}
+{"id": "old-o560", "text": "נגן מוזיקה", "tool": "media.control", "tags": ["short"]}
+{"id": "old-o561", "text": "תנגן משהו", "tool": "media.control", "tags": ["short"]}
+{"id": "old-o562", "text": "תפעיל מוזיקה", "tool": "media.control", "tags": ["short"]}
+{"id": "old-o563", "text": "תמשיך לנגן", "tool": "media.control", "tags": ["short"]}
+{"id": "old-o564", "text": "שים שיר", "tool": "media.control", "tags": ["short"]}
+{"id": "old-o565", "text": "נגן את עומר אדם", "tool": "music.play", "tags": []}
+{"id": "old-o566", "text": "תנגן שירים של שלמה ארצי", "tool": "music.play", "tags": []}
+{"id": "old-o567", "text": "תפעיל את הפלייליסט שלי", "tool": "music.play", "tags": []}
+{"id": "old-o568", "text": "תשמיע מוזיקה שקטה", "tool": "media.control", "tags": []}
+{"id": "old-o569", "text": "תדליק מוזיקה", "tool": "media.control", "tags": ["short"]}
+{"id": "old-o570", "text": "עצור את המוזיקה", "tool": "media.control", "params": {"command": "pause"}, "tags": []}
+{"id": "old-o571", "text": "תעצור", "tool": "media.control", "params": {"command": "pause"}, "tags": ["short"]}
+{"id": "old-o572", "text": "השהה", "tool": "media.control", "params": {"command": "pause"}, "tags": ["short"]}
+{"id": "old-o573", "text": "תפסיק לנגן", "tool": "media.control", "params": {"command": "pause"}, "tags": ["short"]}
+{"id": "old-o574", "text": "די עם המוזיקה", "tool": "media.control", "params": {"command": "pause"}, "tags": []}
+{"id": "old-o575", "text": "תעצרי את השיר", "tool": "media.control", "params": {"command": "pause"}, "tags": []}
+{"id": "old-o576", "text": "תכבה את המוזיקה", "tool": "media.control", "params": {"command": "pause"}, "tags": []}
+{"id": "old-o577", "text": "השיר הבא", "tool": "media.control", "params": {"command": "next"}, "tags": ["short"]}
+{"id": "old-o578", "text": "תעביר שיר", "tool": "media.control", "params": {"command": "next"}, "tags": ["short"]}
+{"id": "old-o579", "text": "הבא", "tool": "media.control", "params": {"command": "next"}, "tags": ["short"]}
+{"id": "old-o580", "text": "דלג", "tool": "media.control", "params": {"command": "next"}, "tags": ["short"]}
+{"id": "old-o581", "text": "שיר הבא בבקשה", "tool": "media.control", "params": {"command": "next"}, "tags": []}
+{"id": "old-o582", "text": "השיר הקודם", "tool": "media.control", "params": {"command": "previous"}, "tags": ["short"]}
+{"id": "old-o583", "text": "תחזור לשיר הקודם", "tool": "media.control", "params": {"command": "previous"}, "tags": []}
+{"id": "old-o584", "text": "מה מתנגן", "tool": "media.now", "tags": ["short"]}
+{"id": "old-o585", "text": "איזה שיר זה", "tool": "media.now", "tags": []}
+{"id": "old-o586", "text": "מי שר את השיר הזה", "tool": "media.now", "tags": []}
+{"id": "old-o587", "text": "מה השיר שמתנגן עכשיו", "tool": "media.now", "tags": []}
+{"id": "old-o600", "text": "צלם תמונה", "tool": "camera.photo", "tags": ["short"]}
+{"id": "old-o601", "text": "תצלם", "tool": "camera.photo", "tags": ["short"]}
+{"id": "old-o602", "text": "פתח את המצלמה", "tool": "apps.open", "tags": []}
+{"id": "old-o603", "text": "תפתחי את המצלמה", "tool": "apps.open", "tags": []}
+{"id": "old-o604", "text": "צלם סלפי", "tool": "camera.selfie", "tags": ["short"]}
+{"id": "old-o605", "text": "תצלם אותי", "tool": "camera.selfie", "tags": ["short"]}
+{"id": "old-o606", "text": "תקליט", "tool": "recorder.start", "tags": ["short"]}
+{"id": "old-o607", "text": "הקלט", "tool": "recorder.start", "tags": ["short"]}
+{"id": "old-o608", "text": "תתחיל הקלטה", "tool": "recorder.start", "tags": ["short"]}
+{"id": "old-o611", "text": "נווט לירושלים", "tool": "navigate.to", "tags": ["short"]}
+{"id": "old-o612", "text": "תנווט לתל אביב", "tool": "navigate.to", "tags": []}
+{"id": "old-o613", "text": "קח אותי לחיפה", "tool": "navigate.to", "tags": []}
+{"id": "old-o614", "text": "איך מגיעים לבאר שבע", "tool": "navigate.to", "tags": []}
+{"id": "old-o615", "text": "תנווט הביתה", "tool": "navigate.home", "tags": ["short"]}
+{"id": "old-o616", "text": "וייז הביתה", "tool": "navigate.home", "tags": ["short"]}
+{"id": "old-o617", "text": "נווט לכותל ברגל", "tool": "navigate.mode", "tags": []}
+{"id": "old-o618", "text": "נווט לחיפה בתחבורה ציבורית", "tool": "navigate.mode", "tags": []}
+{"id": "old-o619", "text": "ניווט מתל אביב לירושלים", "tool": "navigate.to", "tags": []}
+{"id": "old-o620", "text": "איך אני מגיע לתחנה המרכזית", "tool": "navigate.to", "tags": []}
+{"id": "old-o621", "text": "תוביל אותי לקניון עזריאלי", "tool": "navigate.to", "tags": []}
+{"id": "old-o622", "text": "סע לרחוב הרצל 10 בחולון", "tool": "navigate.to", "tags": ["digits"]}
+{"id": "old-o623", "text": "תעשה לי מסלול לאילת", "tool": "navigate.to", "tags": []}
+{"id": "old-o624", "text": "איך הולכים מפה לכותל", "tool": "navigate.mode", "tags": []}
+{"id": "old-o625", "text": "תפתח וייז לבני ברק", "tool": "navigate.to", "tags": []}
+{"id": "old-o626", "text": "נווט לרחוב הפנס 5 בחיפה", "tool": "navigate.to", "tags": ["digits"]}
+{"id": "old-o627", "text": "תנווטי לצפת", "tool": "navigate.to", "tags": ["short"]}
+{"id": "old-o628", "text": "דרך לירושלים", "tool": "navigate.to", "tags": ["short"]}
+{"id": "old-o637", "text": "איפה אני", "tool": "location.here", "tags": ["short"]}
+{"id": "old-o638", "text": "איפה אני נמצא", "tool": "location.here", "tags": []}
+{"id": "old-o639", "text": "מה המיקום שלי", "tool": "location.here", "tags": []}
+{"id": "old-o640", "text": "באיזה רחוב אני", "tool": "location.here", "tags": []}
+{"id": "old-o641", "text": "פתח את וואטסאפ", "tool": "apps.open", "tags": []}
+{"id": "old-o642", "text": "תפתח את המחשבון", "tool": "apps.open", "tags": []}
+{"id": "old-o643", "text": "תפעיל את ווייז", "tool": "apps.open", "tags": []}
+{"id": "old-o644", "text": "פתח יוטיוב", "tool": "apps.open", "tags": ["short"]}
+{"id": "old-o645", "text": "תיכנס לגוגל מפות", "tool": "apps.open", "tags": []}
+{"id": "old-o646", "text": "תפתח את הגלריה", "tool": "apps.open", "tags": []}
+{"id": "old-o647", "text": "פתח את השעון", "tool": "alarms.show", "tags": []}
+{"id": "old-o648", "text": "תפתח את הספוטיפיי", "tool": "apps.open", "tags": []}
+{"id": "old-o649", "text": "תריץ את הרדיו", "tool": "apps.open", "tags": []}
+{"id": "old-o650", "text": "תפתח את הווטסאפ", "tool": "apps.open", "tags": []}
+{"id": "old-o651", "text": "תפתח את ההגדרות", "tool": "apps.open", "tags": []}
+{"id": "old-o652", "text": "עזרה", "tool": "assistant.help", "tags": ["short"]}
+{"id": "old-o653", "text": "מה אתה יודע לעשות", "tool": "assistant.help", "tags": []}
+{"id": "old-o654", "text": "מה את יודעת לעשות", "tool": "assistant.help", "tags": []}
+{"id": "old-o655", "text": "מה אפשר לבקש ממך", "tool": "assistant.help", "tags": []}
+{"id": "old-o656", "text": "במה אתה יכול לעזור", "tool": "assistant.help", "tags": []}
+{"id": "old-o657", "text": "איך משתמשים בך", "tool": "assistant.help", "tags": []}
+{"id": "old-o658", "text": "מה אתה יכול לעשות בשבילי", "tool": "assistant.help", "tags": []}
+{"id": "old-o659", "text": "חזור על זה", "tool": "assistant.repeat", "tags": []}
+{"id": "old-o660", "text": "תגיד שוב", "tool": "assistant.repeat", "tags": ["short"]}
+{"id": "old-o661", "text": "מה אמרת", "tool": "assistant.repeat", "tags": ["short"]}
+{"id": "old-o662", "text": "לא שמעתי", "tool": "assistant.repeat", "tags": ["short"]}
+{"id": "old-o663", "text": "עוד פעם", "tool": "assistant.repeat", "tags": ["short"]}
+{"id": "old-o674", "text": "חירום", "tool": "phone.emergency", "tags": ["short"]}
+{"id": "old-o675", "text": "הצילו", "tool": "phone.emergency", "tags": ["short"]}
+{"id": "old-o676", "text": "מצב חירום", "tool": "phone.emergency", "tags": ["short"]}
+{"id": "old-o677", "text": "אני צריך עזרה דחופה", "tool": "phone.emergency", "tags": []}
+{"id": "old-o678", "text": "תתקשר למד\"א", "tool": "phone.emergency", "tags": ["short"]}
+{"id": "old-o679", "text": "תתקשר למשטרה", "tool": "phone.emergency", "tags": ["short"]}
+{"id": "old-o680", "text": "תזמין אמבולנס", "tool": "phone.emergency", "tags": ["short"]}
+{"id": "old-o681", "text": "מה מזג האוויר מחר", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o682", "text": "יירד גשם היום?", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o683", "text": "מה החדשות", "tool": null, "tags": ["out-of-scope", "short"]}
+{"id": "old-o684", "text": "מה שער הדולר", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o685", "text": "ספר לי בדיחה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o686", "text": "תזמין לי מונית", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o687", "text": "תזמין פיצה", "tool": null, "tags": ["out-of-scope", "short"]}
+{"id": "old-o688", "text": "מה המצב בבורסה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o689", "text": "מי ניצח במשחק אתמול", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o690", "text": "תשלח מייל לבוס", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o691", "text": "תפרסם בפייסבוק", "tool": null, "tags": ["out-of-scope", "short"]}
+{"id": "old-o692", "text": "תמליץ לי על סרט", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o693", "text": "איך מכינים שקשוקה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o694", "text": "תדליק את המזגן בסלון", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o695", "text": "תכבה את האור בחדר", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o696", "text": "כמה עולה כרטיס לאילת", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o697", "text": "תקנה לי כרטיס לרכבת", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o698", "text": "שחק איתי משחק", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o699", "text": "אתה אוהב אותי?", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o700", "text": "תתרגם לאנגלית שלום", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o701", "text": "מה הטמפרטורה בחוץ", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o702", "text": "יש התרעות צבע אדום?", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o703", "text": "מתי האוטובוס הבא בקו 480", "tool": null, "tags": ["out-of-scope", "digits"]}
+{"id": "old-o704", "text": "כמה עולה ביטקוין", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o705", "text": "מה השעה בניו יורק", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o706", "text": "מה השעה בלונדון", "tool": null, "tags": ["out-of-scope"]}

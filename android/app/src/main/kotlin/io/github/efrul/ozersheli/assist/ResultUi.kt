@@ -12,6 +12,7 @@ import io.github.efrul.ozersheli.engine.FollowUp
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.ResultCard
 import io.github.efrul.ozersheli.engine.Suggestion
+import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.MissingAccess
 import io.github.efrul.ozersheli.stt.SpeechError
 
@@ -56,6 +57,26 @@ enum class ResultAction(
         primary = true,
         permission = Manifest.permission.READ_CALL_LOG,
     ),
+    GRANT_LOCATION(
+        R.string.action_grant_location,
+        OzerIcons.Navigation,
+        primary = true,
+        permission = Manifest.permission.ACCESS_FINE_LOCATION,
+    ),
+    GRANT_PHONE(
+        R.string.action_grant_phone,
+        OzerIcons.Call,
+        primary = true,
+        permission = Manifest.permission.CALL_PHONE,
+    ),
+
+    /** Notification access is a special access: the button opens its system screen, and nothing is asked here. */
+    NOTIFICATION_ACCESS(
+        R.string.action_grant_notifications,
+        OzerIcons.Settings,
+        primary = true,
+        permission = AndroidNotifications.ACCESS,
+    ),
     HELP(R.string.action_help, OzerIcons.Help),
     ;
 
@@ -63,6 +84,16 @@ enum class ResultAction(
         /** The button that asks for [permission], when the app asks for it at all. */
         fun granting(permission: String?): ResultAction? =
             permission?.let { p -> entries.firstOrNull { it.permission == p } }
+
+        /**
+         * What to ask the system for, for [permission]: precise location comes with approximate, as Android 12 and later
+         * require (the user may still choose approximate).
+         */
+        fun request(permission: String): Array<String> = if (permission == Manifest.permission.ACCESS_FINE_LOCATION) {
+            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+        } else {
+            arrayOf(permission)
+        }
     }
 }
 

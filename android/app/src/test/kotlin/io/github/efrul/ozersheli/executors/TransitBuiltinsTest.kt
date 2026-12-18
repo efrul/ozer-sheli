@@ -1,0 +1,264 @@
+package io.github.efrul.ozersheli.executors
+
+import android.Manifest
+import android.app.Application
+import android.content.ComponentName
+import android.content.Intent
+import android.content.IntentFilter
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.builtins.Locality
+import io.github.efrul.ozersheli.engine.BuiltinContext
+import io.github.efrul.ozersheli.platform.Fix
+import io.github.efrul.ozersheli.platform.MissingAccess
+import io.github.efrul.ozersheli.platform.MoovidosApi
+import io.github.efrul.ozersheli.platform.PositionSource
+import io.github.efrul.ozersheli.platform.TransitAnswer
+import io.github.efrul.ozersheli.platform.TransitApi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.time.LocalDateTime
+
+/** The `transit.*` builtins over a fake Moovidos that answers as its API describes (interface version 1). */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [36], application = Application::class)
+class TransitBuiltinsTest {
+    private val context = BuiltinContext(LocalDateTime.parse("2026-12-18T08:00"))
+
+    // transit.dial starts the dialer on the main thread, which Robolectric's paused looper would never run.
+    @Before
+    fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After
+    fun reset() = Dispatchers.resetMain()
+
+    /** Answers each query type with [answers], and records the queries. */
+    private class FakeMoovidos(private val answers: Map<String, String>, override val approved: Boolean = true) :
+        TransitApi {
+        val asked = mutableListOf<JSONObject>()
+
+        override suspend fun query(query: JSONObject): TransitAnswer {
+            asked += query
+            return MoovidosApi.parse(answers[query.getString("type")] ?: """{"ok":false,"error":"not_found"}""")
+        }
+    }
+
+    private val stop = """
+        {"ok":true,"type":"stop","data":{"code":"2186","name":"סילבר/הדקל","address":"סילבר","lat":31.74,"lon":35.21,
+         "dial":{"uri":"tel:033090300,12186%23*%23","number":"033090300,12186#*#"},
+         "lines":[
+          {"line":"74","agency":"סופרבוס","directions":[
+            {"headsign":"רמות","departures":[{"time":"09:10","in_minutes":70}]}]},
+          {"line":"71","agency":"סופרבוס","directions":[
+            {"headsign":"גילה","departures":[{"time":"08:04","in_minutes":4},{"time":"08:19","in_minutes":19}]},
+            {"headsign":"רמות","departures":[{"time":"05:42","in_minutes":1302}]}]}
+         ]}}
+    """.trimIndent()
+
+    @Test
+    fun `departures, the soonest first, with tomorrow's when today has none`() = runTest {
+        val moovidos = FakeMoovidos(mapOf("stop" to stop))
+        val result = TransitDepartures(moovidos).invoke(mapOf("stop" to "2186"), context)
+        assertTrue(result.ok)
+        assertEquals(
+            "בתחנה סילבר/הדקל:\n" +
+                "קו 71 לגילה: בעוד 4 דקות (08:04), ואחריו ב-08:19\n" +
+                "קו 74 לרמות: ב-09:10\n" +
+                "קו 71 לרמות: מחר ב-05:42",
+            result.data["text"],
+        )
+        assertEquals("tel:033090300,12186%23*%23", result.data["dial"])
+        assertEquals(2, moovidos.asked.single().getInt("departures"))
+    }
+
+    @Test
+    fun `one line's departures, and a stop found by its name`() = runTest {
+        val search = """{"ok":true,"data":{"stops":[{"code":"2186","name":"סילבר/הדקל"}]}}"""
+        val moovidos = FakeMoovidos(mapOf("stop" to stop, "search" to search))
+        val result = TransitDepartures(moovidos).invoke(mapOf("stop" to "סילבר", "line" to "74"), context)
+        assertEquals("בתחנה סילבר/הדקל:\nקו 74 לרמות: ב-09:10", result.data["text"])
+        assertEquals("74 סילבר", moovidos.asked.first().getString("q"))
+        assertEquals("2186", moovidos.asked.last().getString("code"))
+    }
+
+    @Test
+    fun `nearby stops by point or by a place Moovidos resolves`() = runTest {
+        val nearby = """
+            {"ok":true,"data":{"stops":[
+              {"code":"1","name":"יפו/כיכר ציון","address":"יפו","distance_m":118,"lines":["1","3","5","13","18","21","32"]},
+              {"code":"2","name":"בן יהודה","distance_m":1430,"lines":["74"]}]}}
+        """.trimIndent()
+        val resolve = """{"ok":true,"data":{"places":[{"kind":"place","name":"כיכר ציון","lat":31.78,"lon":35.22}]}}"""
+        val moovidos = FakeMoovidos(mapOf("nearby" to nearby, "resolve" to resolve))
+        val result = TransitNearby(moovidos).invoke(mapOf("place" to "כיכר ציון"), context)
+        assertEquals(
+            "התחנות הקרובות:\nיפו/כיכר ציון, 120 מ׳: קווים 1, 3, 5, 13, 18 ועוד 2\nבן יהודה, 1.4 ק״מ: קו 74",
+            result.data["text"],
+        )
+        assertEquals(31.78, moovidos.asked.last().getDouble("lat"), 0.0)
+        assertEquals("1", result.data["code"])
+
+        val byPoint = TransitNearby(moovidos).invoke(mapOf("lat" to "31.77670", "lon" to "35.23450"), context)
+        assertTrue(byPoint.ok)
+        assertEquals(31.7767, moovidos.asked.last().getDouble("lat"), 0.0)
+    }
+
+    @Test
+    fun `a route with a transfer, from the phone's position`() = runTest {
+        val route = """
+            {"ok":true,"data":{"from":{"name":"המיקום הנוכחי"},"to":{"name":"הר הצופים"},"date":"20261218",
+             "journeys":[{"departure":"08:10","arrival":"08:53","duration_minutes":43,"transfers":1,"walk_minutes":6,
+              "legs":[
+               {"type":"walk"},
+               {"type":"ride","line":"71","from":{"name":"סילבר"},"departure":"08:14"},
+               {"type":"ride","line":"68","from":{"name":"המרכז"},"departure":"08:31"}]}]}}
+        """.trimIndent()
+        val moovidos = FakeMoovidos(mapOf("route" to route))
+        val result = TransitRoute(moovidos)
+            .invoke(mapOf("to" to "הר הצופים", "lat" to "31.74", "lon" to "35.21", "time" to "08:00"), context)
+        assertEquals(
+            "הדרך המומלצת:\nקו 71 מסילבר ב-08:14\nואז קו 68 מהמרכז ב-08:31\n" +
+                "מגיעים ב-08:53, אחרי 43 דקות, עם החלפה אחת, ו-6 דקות הליכה.",
+            result.data["text"],
+        )
+        val asked = moovidos.asked.single()
+        assertEquals(31.74, asked.getJSONObject("from").getDouble("lat"), 0.0)
+        assertEquals("הר הצופים", asked.getJSONObject("to").getString("text"))
+        assertEquals("08:00", asked.getString("time"))
+    }
+
+    @Test
+    fun `a route on another day says which, and none found fails`() = runTest {
+        val tomorrow = """
+            {"ok":true,"data":{"date":"20261219","journeys":[{"departure":"09:00","arrival":"09:20",
+             "duration_minutes":20,"transfers":0,"legs":[{"type":"ride","line":"1","from":{"name":"הכותל"},"departure":"09:00"}]}]}}
+        """.trimIndent()
+        val moovidos = FakeMoovidos(mapOf("route" to tomorrow))
+        val result = TransitRoute(moovidos)
+            .invoke(mapOf("to" to "גילה", "from" to "הכותל", "date" to "2026-12-19T09:00"), context)
+        assertEquals(
+            "הדרך המומלצת מחר:\nקו 1 מהכותל ב-09:00\nמגיעים ב-09:20, אחרי 20 דקות, בלי החלפות.",
+            result.data["text"],
+        )
+        assertEquals("20261219", moovidos.asked.single().getString("date"))
+
+        val none = FakeMoovidos(mapOf("route" to """{"ok":true,"data":{"journeys":[]}}"""))
+        assertFalse(TransitRoute(none).invoke(mapOf("to" to "גילה", "from" to "הכותל"), context).ok)
+        val unknown = FakeMoovidos(mapOf("route" to """{"ok":false,"error":"to_not_found"}"""))
+        assertEquals(
+            "moovidos: to_not_found",
+            TransitRoute(unknown).invoke(mapOf("to" to "אאא", "from" to "הכותל"), context).error,
+        )
+    }
+
+    @Test
+    fun `a line's directions, and every company's when several run it`() = runTest {
+        val one = """{"ok":true,"data":{"routes":[{"line":"71","agency":"סופרבוס",
+            "directions":[{"headsign":"גילה"},{"headsign":"רמות"}]}]}}"""
+        assertEquals(
+            "לקו 71 של סופרבוס שני כיוונים: לגילה ולרמות.",
+            TransitLine(FakeMoovidos(mapOf("line" to one))).invoke(mapOf("line" to "71"), context).data["text"],
+        )
+        val two = """{"ok":true,"data":{"routes":[
+            {"line":"1","agency":"אגד","directions":[{"headsign":"הר נוף"}]},
+            {"line":"1","agency":"דן","directions":[{"headsign":"בני ברק"},{"headsign":"תל אביב"}]}]}}"""
+        assertEquals(
+            "יש 2 קווים 1:\nשל אגד: להר נוף\nשל דן: לבני ברק ולתל אביב",
+            TransitLine(FakeMoovidos(mapOf("line" to two))).invoke(mapOf("line" to "1"), context).data["text"],
+        )
+    }
+
+    @Test
+    fun `the call center for several lines, all lines, by the dialer or a call right away`() = runTest {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val dialer = ComponentName("com.example.dialer", "com.example.dialer.Dial")
+        val packages = shadowOf(app.packageManager)
+        packages.addActivityIfNotPresent(dialer)
+        for (action in listOf(Intent.ACTION_DIAL, Intent.ACTION_CALL)) {
+            val filter = IntentFilter(action).apply {
+                addCategory(Intent.CATEGORY_DEFAULT)
+                addDataScheme("tel")
+            }
+            packages.addIntentFilterForActivity(dialer, filter)
+        }
+        val dial = """
+            {"ok":true,"data":{"code":"2186","name":"סילבר",
+             "uri":"tel:033090300,12186%2371*74%23","number":"033090300,12186#71*74#"}}
+        """.trimIndent()
+        val moovidos = FakeMoovidos(mapOf("dial" to dial))
+
+        val several = TransitDial(app, moovidos).invoke(mapOf("stop" to "2186", "line" to " 71 ו-74"), context)
+        assertTrue(several.error, several.ok)
+        assertEquals("71*74", moovidos.asked.last().getString("line"))
+        assertEquals("קווים 71 ו-74", several.data["lines"])
+        val opened = shadowOf(app).nextStartedActivity
+        assertEquals(Intent.ACTION_DIAL, opened.action)
+        assertEquals("tel:033090300,12186%2371*74%23", opened.dataString)
+
+        val all = TransitDial(app, moovidos).invoke(mapOf("stop" to "2186", "line" to " "), context)
+        assertFalse("all the lines: no line in the query", moovidos.asked.last().has("line"))
+        assertEquals("כל הקווים", all.data["lines"])
+        shadowOf(app).nextStartedActivity
+
+        // A call right away needs CALL_PHONE: without it the card asks for it, and Moovidos is not even asked.
+        val asked = moovidos.asked.size
+        val denied = TransitDial(app, moovidos).invoke(mapOf("stop" to "2186", "direct" to true), context)
+        assertEquals(Manifest.permission.CALL_PHONE, MissingAccess.permission(denied.error))
+        assertEquals(asked, moovidos.asked.size)
+
+        shadowOf(app).grantPermissions(Manifest.permission.CALL_PHONE)
+        val callNow = mapOf("stop" to "2186", "line" to "71", "direct" to true)
+        val called = TransitDial(app, moovidos).invoke(callNow, context)
+        assertTrue(called.error, called.ok)
+        assertEquals(Intent.ACTION_CALL, shadowOf(app).nextStartedActivity.action)
+        assertEquals("71", moovidos.asked.last().getString("line"))
+    }
+
+    @Test
+    fun `Moovidos's answers and refusals are read as its API describes`() {
+        val ok = MoovidosApi.parse("""{"ok":true,"type":"info","id":7,"data":{"api_version":1}}""")
+        assertEquals(1, (ok as TransitAnswer.Ok).data.getInt("api_version"))
+        assertEquals(TransitAnswer.Failed("denied"), MoovidosApi.parse("""{"ok":false,"error":"denied"}"""))
+        assertEquals(TransitAnswer.Failed("internal"), MoovidosApi.parse("not json"))
+        assertEquals(TransitAnswer.Failed("internal"), MoovidosApi.parse(null))
+    }
+
+    @Test
+    fun `where am I adds the nearest stop only once Moovidos has approved the assistant`() = runTest {
+        val position = object : PositionSource {
+            override suspend fun current() = PositionSource.Result.Found(Fix(31.76904, 35.21633, 10f, 0))
+        }
+        val places = listOf(Locality("ירושלים", 31.76904, 35.21633, 971_800))
+        val nearby = """
+            {"ok":true,"data":{"stops":[{"code":"1","name":"יפו/כיכר ציון","address":"יפו 40","distance_m":84}]}}
+        """.trimIndent()
+
+        val approved = FakeMoovidos(mapOf("nearby" to nearby), approved = true)
+        val text = LocationHere(position, approved) { places }.invoke(emptyMap(), context).data["text"]
+        assertEquals("המיקום: ירושלים.\nהתחנה הקרובה: יפו/כיכר ציון (יפו 40), 80 מ׳.", text)
+
+        val notYet = FakeMoovidos(mapOf("nearby" to nearby), approved = false)
+        assertEquals(
+            "המיקום: ירושלים.",
+            LocationHere(position, notYet) {
+                places
+            }.invoke(emptyMap(), context).data["text"],
+        )
+        assertTrue("never asks before approval", notYet.asked.isEmpty())
+    }
+}

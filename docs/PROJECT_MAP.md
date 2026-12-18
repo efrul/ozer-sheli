@@ -59,7 +59,7 @@ ozer-sheli/
 │   ├── nlu/                  :core:nlu       נרמול עברית, תבניות, התאמה עמומה, משבצות, פיצול בקשות
 │   ├── skills/               :core:skills    מודל החבילה, טעינה, אימות, רישום כלים
 │   ├── engine/               :core:engine    Plan IR, PlanRunner, תבניות טקסט, ביטויים בטוחים
-│   └── builtins/             :core:builtins  מחשבון, אחוזים, תאריכים, לוח עברי (KosherJava)
+│   └── builtins/             :core:builtins  מחשבון, אחוזים, תאריכים, לוח עברי (KosherJava), רשימת היישובים
 │
 ├── android/                  האפליקציה
 │   ├── designsystem/         :android:designsystem  ערכת נושא M3 Expressive, סגנונות מוכנים, גופנים, רכיבים
@@ -71,15 +71,16 @@ ozer-sheli/
 │
 ├── skills/                   חבילות הכישורים (נתונים). categories.yaml = עץ הקטגוריות
 │   └── <pack-id>/            pack.yaml · README.md · CHANGELOG.md · tests.yaml
-├── schemas/                  סכמות JSON: ozer-pack, ozer-plan, ozer-model, ozer-update, ozer-catalog
+├── schemas/                  סכמות JSON: ozer-pack, ozer-plan, ozer-model, ozer-update, ozer-catalog, ozer-log, ozer-app-query
 ├── nlu-data/
 │   ├── he/                   פעלים, מילות מילוי, מחברים, שמות אפליקציות, בלבולי זיהוי, מלכודות
-│   └── benchmark/            מבחן ההבנה: he/*.jsonl, baseline.json ו-results/
+│   └── benchmark/            מבחן ההבנה: he/*.jsonl, baseline.json, results/, ומבחנים נפרדים ב-blind/ וב-massive/
 │
 ├── tools/
 │   ├── cli/                  :tools:cli  הכלי ozer: validate, test, run, pack, bench
-│   ├── nlu-eval/             סקריפטי Python להערכת מודלים
+│   ├── nlu-eval/             סקריפטי Python להערכת מודלים ולבניית מבחנים
 │   ├── docs-check/           בדיקת התיעוד ב-CI (קישורים, עוגנים, מפת פרויקט, CHANGELOG)
+│   ├── places/               בונה את רשימת היישובים של "איפה אני" מ-GeoNames (CC BY 4.0) לקובץ ב-core/builtins
 │   ├── release/              גרסה ו-versionCode, הערות שחרור, update.json ו-catalog.json, יצירת מפתחות
 │   └── github/               bootstrap.sh (תוויות ו-Milestones), junit_summary.py (סיכום בדיקות ב-CI)
 │
@@ -112,6 +113,7 @@ ozer-sheli/
 | לשנות את התשובה הקולית | `android/app/.../tts` + [speech.md §8](platform/speech.md#8-תגובה-קולית-tts) |
 | לשנות איך אוטומציות נשמרות, מחומשות ורצות | `android/app/.../automations` + [automation.md](platform/automation.md) |
 | לשנות את הסטופר | `android/app/.../stopwatch` + `executors/StopwatchBuiltins.kt` + [builtins.md](skills-system/builtins.md#מכשיר-פלטפורמה) |
+| לעדכן את רשימת היישובים של "איפה אני" | `python3 tools/places/build_localities.py` → `core/builtins/src/main/resources/…/localities.tsv` + [builtins.md](skills-system/builtins.md#מכשיר-פלטפורמה) |
 | לשנות את בודק העדכונים | `android/app/.../updates` + המסך ב-`android/app/.../ui/updates` + [updates.md](platform/updates.md) |
 | לשנות תהליך שחרור | `.github/workflows/release.yml` + `tools/release` + [release.md](dev/release.md) |
 | לשנות את בדיקות ה-CI | `.github/workflows/ci.yml` + `tools/docs-check` + [testing.md](dev/testing.md) |

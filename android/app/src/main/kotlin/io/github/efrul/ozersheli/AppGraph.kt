@@ -31,11 +31,22 @@ import io.github.efrul.ozersheli.packs.PackReader
 import io.github.efrul.ozersheli.packs.PackStore
 import io.github.efrul.ozersheli.packs.PackVerifier
 import io.github.efrul.ozersheli.platform.AndroidIntentLauncher
+import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.AppIndex
+import io.github.efrul.ozersheli.platform.AppQueries
+import io.github.efrul.ozersheli.platform.AppQueryChannel
 import io.github.efrul.ozersheli.platform.CapabilityChecker
 import io.github.efrul.ozersheli.platform.DeviceInfo
 import io.github.efrul.ozersheli.platform.DeviceSignals
 import io.github.efrul.ozersheli.platform.HebrewDates
+import io.github.efrul.ozersheli.platform.LocationReader
+import io.github.efrul.ozersheli.platform.MoovidosApi
+import io.github.efrul.ozersheli.platform.NotificationSource
+import io.github.efrul.ozersheli.platform.RootLog
+import io.github.efrul.ozersheli.platform.RootShell
+import io.github.efrul.ozersheli.platform.SecureSettings
+import io.github.efrul.ozersheli.platform.SuShell
+import io.github.efrul.ozersheli.platform.TransitApi
 import io.github.efrul.ozersheli.reminders.Notifications
 import io.github.efrul.ozersheli.reminders.ReminderScheduler
 import io.github.efrul.ozersheli.stopwatch.PrefsStopwatchStore
@@ -122,12 +133,42 @@ open class AppGraph(
     val speechEngines: SpeechEngines by lazy { SpeechEngines(context) }
     val intentLauncher: IntentLauncher by lazy { AndroidIntentLauncher(context) }
 
+    /** The phone's position, for "איפה אני" and zmanim "לפי המיקום". */
+    val location: LocationReader by lazy { LocationReader(context) }
+
+    /** Apps that answer the inter-app query contract (`app.query`, docs/skills-system/app-query.md). */
+    val apps: AppQueries by lazy { AppQueryChannel(context) }
+
+    /** Public transport from Moovidos, through the same contract, offline (`transit.*`). */
+    val transit: TransitApi by lazy { MoovidosApi(apps) }
+
+    /** The notifications and players of the phone, once the user gives notification access. */
+    val notifications: NotificationSource by lazy { AndroidNotifications(context) }
+
+    /** Every root command that ran, newest last. */
+    val rootLog: RootLog by lazy { RootLog(java.io.File(context.filesDir, "root-actions.log")) }
+
+    /** Root, for the closed list of device actions, once the user turns "פעולות רוט" on. */
+    val root: RootShell by lazy { SuShell(rootLog) }
+
+    val secureSettings: SecureSettings by lazy { SecureSettings(context) }
+
     /**
      * Where zmanim are calculated when a request names no city: the city chosen in settings, Jerusalem by default. Read
      * from the settings on each use, by `zmanim.get` and for candle lighting in the suggested actions; the dashboard
      * and the Hebrew date widget follow the setting's flow.
      */
-    val zmanimPlace: suspend () -> ZmanimPlace = { zmanimPlaceOf(settings.zmanimCity.first()) }
+    val zmanimPlace: suspend () -> ZmanimPlace = { zmanimPlaceFor(settings.zmanimCity.first()) }
+
+    /**
+     * The zmanim place for the id chosen in settings. "לפי המיקום" ([ZmanimPlaces.HERE]) is the last position the phone
+     * found, without waiting, in the phone's time zone; Jerusalem until there is one, or without location access.
+     */
+    fun zmanimPlaceFor(id: String?): ZmanimPlace {
+        if (id != ZmanimPlaces.HERE) return zmanimPlaceOf(id)
+        val fix = location.lastKnown() ?: return ZmanimPlaces.JERUSALEM
+        return ZmanimPlaces.at(fix.latitude, fix.longitude, clock.zone)
+    }
 
     /** Charger, headphones, the next alarm and reminder, and candle lighting, for the suggested actions. */
     val suggestionSignals: SuggestionSignalsSource by lazy {
@@ -155,7 +196,7 @@ open class AppGraph(
      * lighting and the next zman from `:core:builtins` (KosherJava) at [city] (docs/design/widgets.md).
      */
     override fun hebrewDay(now: LocalDateTime, city: String?): HebrewDayInfo =
-        HebrewDates.dayInfo(now, clock.zone, zmanimPlaceOf(city))
+        HebrewDates.dayInfo(now, clock.zone, zmanimPlaceFor(city))
 
     override fun nextAlarm(): Instant? = runCatching { deviceInfo.nextAlarm() }.getOrNull()?.let(Instant::ofEpochMilli)
 
@@ -226,5 +267,8 @@ open class AppGraph(
         .create(builtins, intentLauncher, capabilities, clock, zmanimPlace, automations = automationManager)
 }
 
-/** The zmanim place with the id chosen in settings, or Jerusalem for none or an id this version does not know. */
+/**
+ * The zmanim city with the id chosen in settings, or Jerusalem for none or an id this version does not know. For
+ * "לפי המיקום" use [AppGraph.zmanimPlaceFor], which knows the position.
+ */
 fun zmanimPlaceOf(id: String?): ZmanimPlace = id?.let(ZmanimPlaces::find) ?: ZmanimPlaces.JERUSALEM

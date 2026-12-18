@@ -98,7 +98,10 @@ data class ListSummary(
 /** An open item's text, for the items line of a list card (the design review, D18). */
 data class OpenListItem(val listId: Long, val text: String)
 
-/** One handled request: what was said, how it ended, and what the assistant answered (docs/design/screens.md §13). */
+/**
+ * One handled request: what was said, how it was understood, how it ended, and what the assistant answered
+ * (docs/design/screens.md §13). [understood] ("תזכורת: מחר ב-08:00, לקנות חלב") and [score] since version 3.
+ */
 @Entity(tableName = "history", indices = [Index("createdAt")])
 data class HistoryEntry(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -108,6 +111,8 @@ data class HistoryEntry(
     val toolId: String? = null,
     val say: String? = null,
     val createdAt: Long,
+    val understood: String? = null,
+    val score: Double? = null,
 )
 
 /**

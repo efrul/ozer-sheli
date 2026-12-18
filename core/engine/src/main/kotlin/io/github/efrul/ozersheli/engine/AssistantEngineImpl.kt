@@ -156,6 +156,7 @@ class DefaultAssistantEngine(
 
     override suspend fun handle(request: Request): Response = mutex.withLock {
         val now = request.now ?: LocalDateTime.now(clock)
+        understood = null
         expire(now)
         val text = request.text.trim()
         val response = when {
@@ -203,6 +204,16 @@ class DefaultAssistantEngine(
     }
 
     override suspend fun undo(): Response = mutex.withLock { undoLast() }
+
+    /** Set by [proceed] and [clarify] while [handle] runs. */
+    @Volatile
+    private var understood: Understood? = null
+
+    override fun lastUnderstood(): Understood? = understood
+
+    private fun remember(interpretation: Interpretation, now: LocalDateTime) {
+        understood = Understood(interpretation.toolId, texts.interpretation(interpretation, now), interpretation.score)
+    }
 
     /** The plan waiting for confirmation under [token], if any (to show it, or to save it elsewhere). */
     suspend fun pendingPlan(token: String): Plan? =
@@ -286,6 +297,7 @@ class DefaultAssistantEngine(
         val candidates = results.filter { it.score >= config.suggestThreshold && it.toolId in registry }
             .distinctBy { it.toolId }
             .take(MAX_CHOICES)
+        candidates.firstOrNull()?.let { remember(it, now) }
         if (candidates.isEmpty()) return Response.NotUnderstood(Texts.NOT_UNDERSTOOD)
         if (candidates.size == 1) {
             val single = candidates.single()
@@ -307,6 +319,7 @@ class DefaultAssistantEngine(
     ): Response {
         val tool = registry.tool(interpretation.toolId)?.tool
             ?: return Response.Failed(Texts.FAILED, "unknown tool '${interpretation.toolId}'")
+        remember(interpretation, now)
         val absent = tool.params.filter { (name, spec) ->
             spec.required && spec.default == null && interpretation.params[name] == null
         }.keys

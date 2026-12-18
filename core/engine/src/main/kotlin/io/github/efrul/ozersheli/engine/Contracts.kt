@@ -79,6 +79,8 @@ data class ResolvedIntent(
     val action: String,
     val data: String? = null,
     val packageName: String? = null,
+    /** `<package>/<class>`: one component, whatever its filters declare. */
+    val component: String? = null,
     val type: String? = null,
     val categories: List<String> = emptyList(),
     val extras: Map<String, ExtraValue> = emptyMap(),
@@ -168,4 +170,13 @@ interface AssistantEngine {
      * and runs the automation when its trigger fires (docs/platform/automation.md). Null when this engine runs none.
      */
     suspend fun automations(): AutomationRunner? = null
+
+    /**
+     * How the request [handle] last answered was understood, for history and its export; null when it was not
+     * understood, or was an answer to the assistant's own question.
+     */
+    fun lastUnderstood(): Understood? = null
 }
+
+/** How a request was understood: the tool, its values in words ("תזכורת: מחר ב-08:00, לקנות חלב"), and the score. */
+data class Understood(val toolId: String, val summary: String, val score: Double)

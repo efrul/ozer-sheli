@@ -1,7 +1,7 @@
 format: ozer-pack/1
 id: core.music
-version: 0.1.1
-engine: ">=0.1.0"
+version: 0.2.0
+engine: ">=0.3.0"
 name: { he: "מוזיקה בטלפון", en: "Music on the phone" }
 description: { he: "ניגון שיר, אמן, אלבום או פלייליסט לפי שם, בנגן המוזיקה של הטלפון. בלי אינטרנט כשהשירים שמורים בטלפון." }
 category: media
@@ -16,6 +16,15 @@ lexicon:
       song_word: "(שיר|שירים|השיר|השירים|אלבום|האלבום|פלייליסט|הפלייליסט|רשימת השמעה|מוזיקה|מוסיקה|להקה|הלהקה|זמר|הזמר|זמרת|הזמרת)"
       music_app_word: "(בנגן|בנגן המוזיקה|באפליקציית המוזיקה|במוזיקה)"
 
+lists:
+  # Players that take a request by name, with the package that receives it, so no chooser opens. Only players seen
+  # taking it on a phone (docs/research/app-integrations.md §4).
+  music_player:
+    - id: com.sec.android.app.music
+      he: [סמסונג, סמסונג מיוזיק, סמסונג מוזיק, הנגן של סמסונג, samsung music, samsung]
+    - id: in.krosbits.musicolet
+      he: [מוזיקולט, מיוזיקולט, musicolet]
+
 tools:
   - id: music.play
     kind: action
@@ -23,9 +32,12 @@ tools:
     description: { he: "מבקש מנגן המוזיקה לנגן שיר, אמן, אלבום או פלייליסט לפי שם. בלי שם (נגן, עצור, השיר הבא) זו שליטה במדיה." }
     params:
       query: { type: text, required: true, ask: { he: "מה לנגן?" } }
+      # A player named in the request: the request goes to its package. Without it, Android's default or a chooser.
+      player: { type: enum, list: music_player, required: false }
     run:
       intent:
         action: android.media.action.MEDIA_PLAY_FROM_SEARCH
+        package: "{player|default:}"
         extras:
           query: "{query}"
           android.intent.extra.focus: "vnd.android.cursor.item/*"
@@ -40,6 +52,8 @@ tools:
         # lullaby) a near match.
         - "~play [את] <song_word> [של] {query} [<music_app_word>]"
         - "~play [את] {query} [<music_app_word>]"
+        - "~play [את] [<song_word> [של]] {query} (ב|עם|דרך) {player}"
+        - "~play (ב|עם|דרך) {player} [את] [<song_word> [של]] {query}"
         - "~put [את] <song_word> [של] {query}"
         # "לשמוע" is the anchor; "אני רוצה" is a filler, and as a word of the template it would take "אני רוצה
         # שהטלפון לא יפריע".
@@ -73,6 +87,12 @@ tools:
         params: { query: "אייל גולן" }
       - "תמצאי לי את האלבום של שלמה ארצי"
       - "תחפשי שירים של נעמי שמר בנגן"
+      - text: "תנגן את עומר אדם בסמסונג"
+        params: { query: "עומר אדם", player: com.sec.android.app.music }
+      - text: "תנגני שירים של אייל גולן במוזיקולט"
+        params: { query: "אייל גולן", player: in.krosbits.musicolet }
+      - text: "תנגן בסמסונג מיוזיק את ירושלים של זהב"
+        params: { query: "ירושלים של זהב", player: com.sec.android.app.music }
     negatives:
       - "תנגן"
       - "תמשיכי לנגן"
@@ -86,4 +106,40 @@ tools:
       - "תפעילי עוד אחד לחמש דקות"
       - "תחפש בפתקים את השיר לחתונה"
       - "תחפש בגוגל שירים של עומר אדם"
+      - "תנגן קצת מוזיקה"
+      - "תשמיעי שירים"
       - "תמצא לי את המספר של אמא"
+
+  - id: media.now
+    kind: query
+    name: { he: "מה מתנגן" }
+    description: { he: "אומר מה מתנגן עכשיו ובאיזה נגן: שם השיר והאמן, מהנגן עצמו. דורש גישה להתראות. ניגון לפי שם הוא music.play." }
+    params: {}
+    run:
+      builtin: media.session
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "כדי לדעת מה מתנגן צריך לתת לעוזר גישה להתראות."
+    sentences:
+      he:
+        - "(מה|איזה שיר|איזה) (מתנגן|מנגן|מנגנים|שומעים|משמיעים) [עכשיו|כרגע] [בנגן]"
+        - "(איזה|מה) (שיר|השיר) (זה|הזה|הזאת|עכשיו) [שמתנגן|שמנגן]"
+        - "(מה|איך) (שם|קוראים ל) (השיר|לשיר) [הזה|שמתנגן|שמנגן]"
+        - "מי (שר|שרה|שרים|מבצע) [את] [השיר] [הזה|עכשיו]"
+    examples:
+      - "מה מתנגן עכשיו"
+      - "איזה שיר זה"
+      - "מה השיר הזה"
+      - "מה מנגן כרגע"
+      - "איך קוראים לשיר הזה"
+      - "מי שר את השיר הזה"
+      - "מה שם השיר שמתנגן"
+      - "איזה שיר מתנגן"
+      - "מה שומעים עכשיו"
+      - "מי שר עכשיו"
+    negatives:
+      - "תנגן את עומר אדם"
+      - "תעצור את השיר"
+      - "השיר הבא"
+      - "מה השעה עכשיו"

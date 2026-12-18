@@ -160,6 +160,12 @@ interface HistoryDao {
 
     @Query("DELETE FROM history")
     suspend fun clear()
+
+    @Query("SELECT * FROM history ORDER BY createdAt ASC, id ASC")
+    suspend fun all(): List<HistoryEntry>
+
+    @Query("DELETE FROM history WHERE id = :id")
+    suspend fun delete(id: Long)
 }
 
 @Dao

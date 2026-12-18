@@ -1,6 +1,6 @@
 # Driving other apps with intents
 
-Snapshot of `docs/skills-system/android-intents.md` (engine 0.1). Use an intent when another installed app owns the
+Snapshot of `docs/skills-system/android-intents.md` (engine 0.3). Use an intent when another installed app owns the
 capability: the assistant never needs network access or the app's credentials, and the user sees the result in the
 app itself.
 
@@ -68,6 +68,7 @@ intent does nothing still passes `ozer test`, because matching and launching are
 | Organic Maps | `VIEW geo:0,0?q={place.query|url}` (search), `NAVIGATE geo:…`, `om://`, `https://omaps.app/…` | package `app.organicmaps`; no `google.navigation:`; a text destination opens search (routes need coordinates) |
 | OsmAnd | `VIEW geo:0,0?q={place.query|url}` (search), `google.navigation:`, `osmand.api://` | packages `net.osmand.plus`, `net.osmand` |
 | Moovit | `VIEW moovit://directions?dest_lat=…&dest_lon=…&dest_name=…&auto_run=true` | needs coordinates (saved places only) |
+| Moovidos (offline transit) | `VIEW moovidos://route?to={place.query|url}` (also `from=`, `time=HH:MM`, `date=yyyyMMdd`, `arrive_by=1`), `moovidos://stop/{code}`, `moovidos://line/{line}`, `moovidos://search?q={query|url}`; `geo:0,0?q={place.query|url}` for stops near a place | package `ari.moovidos.com`; places as Hebrew text, no coordinates or network needed |
 | WhatsApp | `VIEW https://wa.me/{c.intl}?text={text|url}`; `https://wa.me/?text=…` lets the user pick | package `com.whatsapp`; international number without `+` |
 | Telegram | `VIEW tg://resolve?domain={user}`; `https://t.me/{user}` | |
 | Play from search | `android.media.action.MEDIA_PLAY_FROM_SEARCH` + extras `query`, `android.intent.extra.focus` (`vnd.android.cursor.item/*`) | support varies between apps: Samsung Music plays, Musicolet loads without playing, jetAudio only opens its song list; always set `package` |
@@ -96,7 +97,8 @@ intent does nothing still passes `ozer test`, because matching and launching are
 | LibrePods | noise control | action `me.kavishdevar.librepods.SET_ANC_MODE` + `mode` (`off`, `anc`, `adaptive`, `transparency`), package `me.kavishdevar.librepods` | not run |
 
 Shortcuts of other apps are listed with their intents by `adb shell dumpsys shortcut`. Many target an exported activity
-without a matching filter; the pack format cannot address those yet (there is no `component` field).
+without a matching filter: since engine 0.3.0, reach those with `component: <package>/<class>` in `run.intent` (written
+out, exported components only; the pack's `engine` starts at `>=0.3.0`).
 
 ## 4. Passing complex params
 

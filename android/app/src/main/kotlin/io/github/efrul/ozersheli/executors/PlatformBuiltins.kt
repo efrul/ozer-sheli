@@ -6,6 +6,7 @@ import io.github.efrul.ozersheli.platform.AndroidSms
 import io.github.efrul.ozersheli.platform.CalendarReader
 import io.github.efrul.ozersheli.platform.CallLogReader
 import io.github.efrul.ozersheli.platform.ContactsDirectory
+import kotlinx.coroutines.flow.first
 
 /**
  * All platform builtins (docs/skills-system/builtins.md). The engine gets these together with the pure builtins
@@ -14,6 +15,7 @@ import io.github.efrul.ozersheli.platform.ContactsDirectory
 fun platformBuiltins(graph: AppGraph): List<Builtin> {
     val alarms = SchedulerAlarms(graph.reminderScheduler)
     val zone = { graph.clock.zone }
+    val directCalls: suspend () -> Boolean = { graph.settings.assistant.first().directCalls }
     val context = graph.context
     return listOf(
         NotesCreate(graph.notes),
@@ -39,13 +41,34 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         MediaControl(context),
         AppsOpen(context, graph.appIndex),
         AppsFind(graph.appIndex),
-        PhoneDial(context),
+        PhoneDial(context, directCalls),
         ContactsFind(ContactsDirectory(context)),
         CalendarEvents(CalendarReader(context)),
         CallLogLast(CallLogReader(context, zone)),
+        SystemAlarms(context).let { alarms -> AlarmNext(alarms, alarms::label) },
         StopwatchStart(graph.stopwatch),
         StopwatchStop(graph.stopwatch),
         StopwatchStatus(graph.stopwatch),
         SmsSend(AndroidSms(context)),
+        LocationHere(graph.location, graph.transit),
+        TransitDepartures(graph.transit),
+        TransitNearby(graph.transit),
+        TransitRoute(graph.transit),
+        TransitLine(graph.transit),
+        TransitDial(context, graph.transit, directCalls),
+        AppQuery(graph.apps),
+        ContentQuery(ResolverRows(context.contentResolver)),
+        NotificationsRead(graph.notifications) { java.time.ZoneId.systemDefault() },
+        NotificationsReply(graph.notifications),
+        MediaSession(graph.notifications),
+        DeviceToggle(
+            root = graph.root,
+            secure = graph.secureSettings,
+            rootEnabled = { graph.settings.assistant.first().rootActions },
+            openPanel = { panel -> SettingsOpen.open(context, panel) },
+        ),
+        PlacesSaved {
+            graph.settings.assistant.first().let { mapOf("home" to it.homeAddress, "work" to it.workAddress) }
+        },
     )
 }

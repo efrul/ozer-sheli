@@ -1,6 +1,6 @@
 # רכיבי צד שלישי
 
-> עודכן: 2026-12-16. כל תלות חדשה נכנסת ל-`gradle/libs.versions.toml` ונרשמת כאן, עם הרישיון שלה (AGENTS.md, כלל 10).
+> עודכן: 2026-12-18. כל תלות חדשה נכנסת ל-`gradle/libs.versions.toml` ונרשמת כאן, עם הרישיון שלה (AGENTS.md, כלל 10).
 
 ## בתוך האפליקציה (מופץ ב-APK)
 
@@ -13,6 +13,7 @@
 | MaterialKolor (`material-color-utilities`) | 6.1.0 | MIT, וחלקים מ-Material Color Utilities של Google ב-Apache-2.0 | ערכות צבע מזרע ומהטפט |
 | Heebo, Rubik, Assistant (גופנים) | – | SIL OFL 1.1 | `android/designsystem/src/main/res/font/`, והרישיונות ב-[`android/designsystem/licenses/`](android/designsystem/licenses/) |
 | Material Symbols (אייקונים) | – | Apache-2.0 | כ-100 אייקונים כ-vector drawables ב-`android/designsystem`, והרישיון באותה תיקייה |
+| GeoNames (רשימת היישובים) | הורדה מ-2026-12-18 | **CC BY 4.0** | השמות העבריים והקואורדינטות של היישובים ל"איפה אני", ב-`core/builtins/src/main/resources/…/localities.tsv`. "Contains data from GeoNames (https://www.geonames.org), licensed under CC BY 4.0". נבנה ב-`tools/places/build_localities.py` |
 
 **LGPL-2.1:** הספרייה נכללת כמו שהיא, בלי שינויים, והקוד שלנו רק קורא לה. מי שרוצה להחליף אותה בגרסה אחרת יכול לבנות
 את האפליקציה מהמקור עם הגרסה שלו (`gradle/libs.versions.toml`). אם נשנה את הספרייה עצמה, השינוי יפורסם באותו רישיון.
@@ -41,7 +42,7 @@
 
 | רכיב | רישיון | שימוש |
 |---|---|---|
-| MASSIVE (Amazon), חלק he-IL | CC BY 4.0 | מחקר ומבחן ההבנה (`massive-mapped.jsonl`, מתוכנן). לא מופץ באפליקציה |
+| MASSIVE 1.1 (Amazon), חלק he-IL, ובתוכו טקסט מ-SLURP | CC BY 4.0 | מבחן נפרד של מבחן ההבנה: 2,566 בקשות מחלק המבחן, בתוויות שמופו לכלים שלנו, ב-`nlu-data/benchmark/massive/` (שם ה-README מפרט את המקור ואת השינויים). "MASSIVE" by Amazon, from https://github.com/alexa/massive, licensed under CC BY 4.0; localized from SLURP (https://github.com/pswietojanski/slurp), CC BY 4.0. לא מופץ באפליקציה |
 | multilingual-e5-small | MIT | מועמד למודל שלב 2. יופץ כקובץ נפרד, עם הרישיון בתוך המודל |
 
 מודל או חבילת כישורים שמיובאים מקובץ נושאים את הרישיון שלהם בשדה `license` של המניפסט.

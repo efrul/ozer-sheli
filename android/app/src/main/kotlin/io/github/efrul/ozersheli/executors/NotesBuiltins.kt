@@ -54,22 +54,31 @@ class NotesAppend(private val notes: NotesRepository) : Builtin {
 
 /**
  * `notes.search`: `query` → `count`, `items` (id, title, text), and `summary` when something was found ("מצאתי 2
- * פתקים: …"); without `summary` the tool's `default` text is said.
+ * פתקים: …"); without `summary` the tool's `default` text is said. Without `query` ("הצג את הפתקים"), every note,
+ * the latest first, and a `summary` that counts them ("יש 5 פתקים. האחרונים: …", or "אין עדיין פתקים.").
  */
 class NotesSearch(private val notes: NotesRepository) : Builtin {
     override val id = "notes.search"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
-        val query = Args.string(args, "query") ?: return BuiltinResult.fail("missing query")
-        val found = notes.search(query)
+        val query = Args.string(args, "query")
+        val found = notes.search(query.orEmpty())
         val data = mutableMapOf<String, Any?>("count" to found.size, "items" to found.map { it.toData() })
-        if (found.isNotEmpty()) {
-            val names = found.take(3).map { note -> note.title.ifBlank { note.body.lineSequence().first().take(40) } }
-            data["summary"] = when (found.size) {
-                1 -> "מצאתי פתק אחד: ${names.first()}"
-                else -> "מצאתי ${found.size} פתקים: ${hebrewJoin(names)}"
+        val names = found.take(3).map { note -> note.title.ifBlank { note.body.lineSequence().first().take(40) } }
+        data["summary"] = when {
+            query == null -> when (found.size) {
+                0 -> "אין עדיין פתקים."
+                1 -> "יש פתק אחד: ${names.first()}"
+                in 2..3 -> "יש ${found.size} פתקים: ${hebrewJoin(names)}"
+                else -> "יש ${found.size} פתקים. האחרונים: ${hebrewJoin(names)}"
             }
+
+            found.isEmpty() -> null
+
+            found.size == 1 -> "מצאתי פתק אחד: ${names.first()}"
+
+            else -> "מצאתי ${found.size} פתקים: ${hebrewJoin(names)}"
         }
-        return BuiltinResult(data = data)
+        return BuiltinResult(data = data.filterValues { it != null })
     }
 }

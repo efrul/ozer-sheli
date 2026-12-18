@@ -61,7 +61,7 @@ only. `condition.is_shabbat` holds from candle lighting until havdalah.
 | Id | Args | Returns | Undo | Since |
 |---|---|---|---|---|
 | `notes.create` | `text` | `id` | yes | 0.1 |
-| `notes.search` | `query` | `items[]`, `summary` | – | 0.1 |
+| `notes.search` | `query`; without it (0.3): every note, the latest first, and a `summary` that counts them | `count`, `items[]`, `summary` | – | 0.1 |
 | `reminders.create` | `text`, `when` (datetime, or `HH:mm` for its next occurrence); to repeat, `days` (a `weekdays` value: all seven daily, Sunday–Thursday on weekdays, any other set weekly per day) or `repeat` (`daily`, `weekdays`, `weekly`, `monthly`); `day` (1–31) puts the first one on that day of the month at the time of `when` (next month once it has passed, the last day of a shorter month), so `day` with `repeat: monthly` is "on the 10th of every month" (it keeps the day: "31" is Feb 28th, then Mar 31st) | `id` | yes | 0.1 |
 | `reminders.list` | `range`: `today`, `tomorrow`, `week` (default: today and the next 7 days) or `all` | `count`, `items[]`, `summary` (none when there are no reminders) | – | 0.1 |
 | `reminders.complete` | `id` or `text` (part of the reminder); neither: the next one due | `id`, `text` | yes | 0.1 |
@@ -96,12 +96,76 @@ first use they open it and fail, so give the tool a `he.fail` that says what to 
 | Id | Args | Returns | Permission | Since |
 |---|---|---|---|---|
 | `contacts.find` | `query`: a name or nickname ("אמא"); `limit` (1–20, default 5); since 0.3 `require: true` makes "no match" a failure, so the tool says its `he.fail` | `found`, `name`, `phone`, `phoneDigits`, `intl` (972…) | `android.permission.READ_CONTACTS` | 0.1 |
-| `phone.dial` | `number` | – | none for the dialer; `android.permission.CALL_PHONE` for a direct call | 0.1 |
+| `phone.dial` | `number`; `direct`: `true` calls right away, `false` always opens the dialer (emergency numbers); without it the user's "חיוג ישיר" setting decides | `number`, `direct`, `action` ("התקשרתי" or "פתחתי חיוג", for `say`) | none for the dialer; `android.permission.CALL_PHONE` for a direct call (without it the tool fails and the card asks for it) | 0.1 |
+| `sms.send` | `number`, `text`, `name` (for the answer). Opens the message in the SMS app when it cannot send. `confirm: always` | `sent`, `opened`, `text` | `android.permission.SEND_SMS` | 0.3 |
+| `calllog.last` | `type`: `any` (default), `missed`, `incoming`, `outgoing` | `found`, `name`, `number`, `callTo` ("לאמא"), `time`, `day`, `count`, `items`, `text` | `android.permission.READ_CALL_LOG` | 0.3 |
+| `calendar.events` | `date` (optional; today without it) | `count`, `items` (`title`, `time`, `end`, `allDay`, `location`), `day`, `text` | `android.permission.READ_CALENDAR` | 0.3 |
 
-Declare every permission a builtin needs in the pack's `permissions`, or validation fails.
+| `notifications.read` | `app`, `from` (who wrote: part of the title or text), `limit` (5, at most 10) | `count`, `items` (`app`, `title`, `text`, `time`), `first`, `text` ("יש 2 התראות:" and a line each) | notification access (a special access the user gives in the system settings; nothing to declare) | 0.3 |
+| `notifications.reply` | `from`, `text`, `app` | `to`, `app`, `text`; `confirm: always` (it sends a message) | notification access | 0.3 |
+
+Declare every permission a builtin needs in the pack's `permissions`, or validation fails. A builtin that lacks a
+runtime permission fails with `permission <name>`, and the answer card offers a button that asks for it.
+
+## Stopwatch, next alarm and location (platform)
+
+| Id | Args | Returns | Permission | Since |
+|---|---|---|---|---|
+| `stopwatch.start`, `stopwatch.stop`, `stopwatch.status` | – | `seconds`, `clock` ("05:12"), `text`; `started`, `stopped`, `running` | none (the ongoing notification needs `POST_NOTIFICATIONS`) | 0.3 |
+| `places.saved` | `place`: `home` or `work` | `address` (as saved in the settings, "מקומות"), `label` ("הבית"), `to` ("הביתה"), `geo`; fails with `places.saved: none` without an address | none | 0.3 |
+| `media.session` | `command` (`play`, `pause`, `next`, `previous`, `stop`), `app` | without `command`: `playing`, `title`, `artist`, `app`, `text` ("מתנגן עכשיו ב-…"); with it: `done`, `app` | notification access | 0.3 |
+| `device.toggle` | `setting` (`wifi`, `internet`, `bluetooth`, `airplane`, `location`, `dark_mode`, `battery_saver`, `nfc`, `night_light`), `on` (`on`/`off`) | `via` (`secure`, `root` or `panel`), `label`, `text`. Switches it with secure settings or root when the user allowed them; otherwise opens its panel | none to declare | 0.3 |
+| `alarm.next` | – | `found`, `time`, `date`, `day` ("מחר"), `in` (within a day), `package`, `app`, `text` ("אין שעון מעורר מכוון." when none; not a failure) | none | 0.3 |
+| `location.here` | – | `place` (the nearest locality), `distanceKm`, `inside`, `lat`, `lon`, `geo` (`geo:` URI for a map chip), `text` | `android.permission.ACCESS_FINE_LOCATION` | 0.3 |
+
+## Public transport (platform, Moovidos)
+
+From the Moovidos app's data on the phone, through its query interface. Only for tools that require
+`ari.moovidos.com`; the first query shows Moovidos's approval dialog.
+
+| Id | Args | Returns | Since |
+|---|---|---|---|
+| `transit.departures` | `stop` (code or name), `line` (optional) | `code`, `name`, `count`, `next`, `text` (a line per line and direction) | 0.3 |
+| `transit.nearby` | `lat`, `lon` (from `location.here`) or `place`; `limit` (3) | `code`, `name`, `distance`, `count`, `text` | 0.3 |
+| `transit.route` | `to`; `from` or `lat`, `lon`; `time`, `date`, `arrive_by` | `departure`, `arrival`, `minutes`, `transfers`, `text` | 0.3 |
+| `transit.line` | `line` | `line`, `agency`, `count`, `text` | 0.3 |
+| `transit.dial` | `stop`, `line` (one, several or none for all), `direct` | `code`, `name`, `number`, `lines`, `action`; `android.permission.CALL_PHONE` for `direct` | 0.3 |
+
+## Other apps (platform)
+
+`app.query` asks any app that implements the inter-app query contract (`ozer-app-query/1`,
+`docs/skills-system/app-query.md`) and returns its answer, offline, after the user approves the assistant in that app.
+
+| Id | Args | Returns | Since |
+|---|---|---|---|
+| `app.query` | `app` (the package, written out), `type` (the query's type); any other arg goes into the query as is. To read a short list aloud: `list` (a field of the answer that holds a list), `line` (a line per item, its fields in `{{field}}`), `title`, `limit` (5, at most 20) | every field of the answer's `data`, plus `app` and `type`; with `list`, `text` (the title and a line per item) and `count`. A failure is `app.query: <error>` (`denied`, `not_found`, `rate_limited`, `not_installed`, `not_supported`, `timeout`…) | 0.3 |
+
+```yaml
+  - id: myapp.info
+    kind: query
+    requires: { apps: [com.example.data] }       # required: the queried app (rule app-query)
+    run:
+      builtin: app.query
+      args:
+        app: com.example.data
+        type: nearby
+        list: stops
+        line: "{{name}}, {{distance_m}} מ׳"      # doubled braces: the item's fields, not the tool's params
+        title: "התחנות הקרובות:"
+    say: { he: "{result.text}", fail: "האפליקציה לא ענתה. אולי צריך לאשר את העוזר בה." }
+```
+
+`content.query` reads rows from another app's content provider, offline. The authority is written out in `uri`
+(placeholders only in the path), and the user's messages, calls, contacts, calendar and settings are refused: they
+have builtins of their own.
+
+| Id | Args | Returns | Since |
+|---|---|---|---|
+| `content.query` | `uri` (`content://<authority>/…`), `projection`, `selection`, `args`, `sort` (passed to the provider), `where` (column → value, filtered on the assistant's side, since some providers ignore `selection`), `limit` (5, at most 50), `require` (`true`: no row is a failure), `line`, `title` | `authority`, `count`, `rows`, `first` (`{result.first.steps}`), `text`. A failure is `content.query: not_found`, `denied` or `bad_request` | 0.3 |
+
+A tool that passes what it read from another app on to an intent needs `confirm: always`.
 
 ## Planned (don't use yet)
 
-SMS sending, call log, calendar events (0.2–0.3); triggers and conditions that read the device
-(`trigger.location.arrive`, `trigger.battery.below`, `condition.charging`, …) later in 0.4. A pack that needs one of
-these should wait, or use an intent that opens the relevant app instead.
+Triggers and conditions that read the device (`trigger.location.arrive`, `condition.charging`, …) later in 0.4. A pack
+that needs one of these should wait, or use an intent that opens the relevant app instead.

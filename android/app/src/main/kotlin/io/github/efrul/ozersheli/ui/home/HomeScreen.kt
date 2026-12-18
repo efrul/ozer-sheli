@@ -90,6 +90,7 @@ import io.github.efrul.ozersheli.ui.notes.NoteCard
 data class HomeActions(
     val onSettings: () -> Unit = {},
     val onCustomize: () -> Unit = {},
+    val onHistory: () -> Unit = {},
     val onSetDefaultAssistant: () -> Unit = {},
     val onWelcome: () -> Unit = {},
     val onWelcomeLater: () -> Unit = {},
@@ -308,7 +309,7 @@ private fun Header(state: HomeUiState, actions: HomeActions) {
                     .weight(1f)
                     .semantics { heading() },
             )
-            ActionIcon(OzerIcons.Palette, stringResource(R.string.home_customize), actions.onCustomize)
+            ActionIcon(OzerIcons.History, stringResource(R.string.home_history), actions.onHistory)
             ActionIcon(OzerIcons.Settings, stringResource(R.string.home_settings), actions.onSettings)
         }
         if (state.dateLine.isNotEmpty()) {

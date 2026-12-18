@@ -193,6 +193,7 @@ run:
     action: android.intent.action.SEARCH
     data: null                          # URI template, e.g. "geo:0,0?q={place.query|url}"
     package: com.google.android.youtube # optional: target one app
+    component: null                     # optional, engine 0.3.0: "<package>/<class>" or "<package>/.<Class>"
     type: null                          # MIME type
     categories: []
     extras:
@@ -206,6 +207,10 @@ run:
 Extra types: `string` (default), `int`, `long`, `bool`, `double`, `stringList`, `intList`. If the app is not
 installed, or no activity resolves the intent, the engine moves to `fallback`. When several apps can handle it and
 there is no `package`, the user's preferred app is used, otherwise a chooser.
+
+`component` targets one exported component by name, even when its filter does not declare the action (a shortcut's
+target, a screen with no public action). Write it out, without placeholders, in the same package as `package`; find it
+with `adb shell dumpsys shortcut` or `dumpsys package <package>`. A pack that uses it starts `engine` at `>=0.3.0`.
 
 **steps**
 
@@ -340,7 +345,11 @@ A `plan` checks the compound reading: `kind`, `trigger`, `conditions` and `steps
 | Every `~verb` and `<rule>` is defined | error |
 | `run` points to an existing builtin, an intent has an `action`, steps call existing tools | error |
 | A permission a builtin needs is not declared in `permissions` | error |
+| `app.query` asks an app written out in `app` and listed in the tool's `requires.apps` or `requires.anyApp` (`app-query`) | error |
+| `content.query` reads a provider whose authority is written out in `uri`, not the user's messages, calls, contacts, calendar or settings, with its own args only (`content-query`) | error |
+| A tool that sends, calls or deletes, or passes what it read from another app (`app.query`, `content.query`) on to an intent, uses `confirm: always` (`confirm-sensitive`) | warning |
 | `engine` starts at the app version that has every builtin the pack runs (`engine-builtin`) | error |
+| `engine` starts at the engine that knows every format field the pack uses: `component` needs 0.3.0 (`engine-feature`) | error |
 | At least 3 examples for every tool with `sentences` | error |
 | At least 10 examples and 3 negatives for every tool with `sentences` | warning |
 | At most 3 `followups` per tool; their templates and conditions are valid | error |

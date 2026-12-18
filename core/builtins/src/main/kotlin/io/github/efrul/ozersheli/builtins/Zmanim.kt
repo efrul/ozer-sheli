@@ -120,6 +120,53 @@ object ZmanimPlaces {
         ),
     )
 
+    /** The settings' id for "לפי המיקום": zmanim where the phone is ([at]). */
+    const val HERE = "here"
+
+    /** The time zones of Israel, Judea and Samaria, and Gaza: a phone set to one of them uses the Israeli calendar. */
+    private val ISRAEL_ZONES = setOf("Asia/Jerusalem", "Asia/Tel_Aviv", "Israel", "Asia/Hebron", "Asia/Gaza")
+
+    /** Abroad, a place on [ALL] this near names the position. */
+    private const val ABROAD_NEAR_KM = 50.0
+
+    /**
+     * Zmanim at [latitude], [longitude] ("לפי המיקום" in settings), in the phone's [zone]. In Israel (an Israeli
+     * [zone]) the place is named after the locality it is in or near ([Localities.at]), and takes that city's custom for
+     * candle lighting when it has one (Jerusalem 40 minutes, Haifa 30, else 18). Abroad it is named after a place on
+     * [ALL] within 50 km, or has no name, and follows the diaspora calendar.
+     */
+    fun at(
+        latitude: Double,
+        longitude: Double,
+        zone: ZoneId,
+        localities: List<Locality> = Localities.all,
+    ): ZmanimPlace {
+        val israel = zone.id in ISRAEL_ZONES
+        val named: String?
+        val custom: ZmanimPlace?
+        if (israel) {
+            named = Localities.at(latitude, longitude, localities)?.locality?.name
+            custom = named?.let { name -> ALL.firstOrNull { it.inIsrael && it.name == name } }
+        } else {
+            custom = ALL.filterNot { it.inIsrael }
+                .map { it to Localities.distanceKm(latitude, longitude, it.latitude, it.longitude) }
+                .filter { it.second <= ABROAD_NEAR_KM }
+                .minByOrNull { it.second }?.first
+            named = custom?.name
+        }
+        return ZmanimPlace(
+            id = HERE,
+            name = named.orEmpty(),
+            latitude = latitude,
+            longitude = longitude,
+            zone = zone,
+            candleLightingMinutes = custom?.candleLightingMinutes ?: DEFAULT_CANDLES,
+            inIsrael = israel,
+        )
+    }
+
+    private const val DEFAULT_CANDLES = 18
+
     private val byName: Map<String, ZmanimPlace> = buildMap {
         for (place in ALL) {
             put(place.id, place)

@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/efrul/ozer-sheli/schemas/ozer-log.schema.json",
+  "title": "ozer-log/1: the history export (\"ייצוא היומן\")",
+  "description": "Every request in the app's history, with how it was understood, which tool answered and what the assistant said. Written by the app (HistoryExport) only when the user exports, and shared through the share sheet. Spec: docs/design/screens.md §13.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "app", "exported", "count", "entries"],
+  "properties": {
+    "format": {
+      "description": "Format name and major version. Only a breaking change raises the number (ADR-0012).",
+      "const": "ozer-log/1"
+    },
+    "app": {
+      "description": "The app's version name; empty when unknown.",
+      "type": "string"
+    },
+    "exported": {
+      "description": "When the file was written, with the phone's UTC offset.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "count": {
+      "description": "The number of entries.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "entries": {
+      "description": "The requests, oldest first.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    }
+  },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["time", "text", "source", "understood", "tool", "score", "outcome", "said"],
+      "properties": {
+        "time": {
+          "description": "When the request was handled, with the phone's UTC offset.",
+          "type": "string",
+          "format": "date-time"
+        },
+        "text": {
+          "description": "What was said or typed.",
+          "type": "string"
+        },
+        "source": {
+          "description": "How the request arrived.",
+          "enum": ["typed", "voice", "widget", "shortcut", "automation"]
+        },
+        "understood": {
+          "description": "How it was understood, in words (\"תזכורת: מחר ב-08:00, לקנות חלב\"); null when it was not, or before version 0.3.",
+          "type": ["string", "null"]
+        },
+        "tool": {
+          "description": "The id of the tool that answered, or that it was understood as.",
+          "type": ["string", "null"]
+        },
+        "score": {
+          "description": "The recognizer's score, 0..1, rounded to three digits.",
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "outcome": {
+          "description": "How the request ended.",
+          "enum": ["done", "confirm", "needs_input", "did_you_mean", "not_understood", "failed"]
+        },
+        "said": {
+          "description": "What the assistant answered.",
+          "type": ["string", "null"]
+        }
+      }
+    }
+  }
+}

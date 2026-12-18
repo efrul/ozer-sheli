@@ -1,0 +1,66 @@
+format: ozer-pack/1
+id: app.agui.pedometer
+version: 0.1.0
+engine: ">=0.3.0"
+name: { he: "מונה הצעדים של הטלפון", en: "Phone step counter" }
+description: { he: "כמה צעדים נספרו היום, אתמול או ביום אחר, ממונה הצעדים שהיצרן התקין בטלפון (הספק com.agui.providers.pedometer). בלי אינטרנט ובלי הרשאה." }
+category: device/info
+tags: [steps, health]
+author: ozer-sheli
+homepage: https://github.com/efrul/ozer-sheli
+
+lexicon:
+  he:
+    rules:
+      steps_word: "(צעדים|צעד)"
+      walked: "(הלכתי|עשיתי|צעדתי|נספרו|ספרתי|יש לי)"
+
+tools:
+  - id: steps.day
+    kind: query
+    name: { he: "כמה צעדים" }
+    description: { he: "אומר כמה צעדים ספר מונה הצעדים של הטלפון ביום אחד, היום כשלא נאמר יום. מרחק והליכה לאנשהו הם ניווט." }
+    params:
+      day: { type: date, required: false }
+    run:
+      steps:
+        - { call: date.add, as: d, args: { date: "{day|default:}", duration: 0 } }
+        - call: content.query
+          as: q
+          args:
+            uri: "content://com.agui.providers.pedometer/step"
+            where: { date: "{d.date}" }
+            limit: 1
+            require: true
+    confirm: never
+    say:
+      he: "{d.text}: {q.first.steps} צעדים."
+      he.fail: "לא מצאתי ספירת צעדים ליום הזה: מונה הצעדים לא ספר אז, או שאין בטלפון הזה את מונה הצעדים של היצרן."
+    sentences:
+      he:
+        - "כמה <steps_word> <walked> [{day}]"
+        - "(מה|כמה) [מספר|ספירת] <steps_word> [שלי] [של] [{day}]"
+        - "~show [לי] [את] (מספר|ספירת|כמה) <steps_word> [ש] [<walked>] [{day}]"
+        - "(מונה|ספירת|מד) <steps_word> [של] [{day}]"
+    examples:
+      - "כמה צעדים הלכתי היום"
+      - "כמה צעדים עשיתי היום?"
+      - text: "כמה צעדים הלכתי אתמול"
+        now: "2026-12-18T20:00"
+        params: { day: "2026-12-17" }
+      - "מה מספר הצעדים שלי"
+      - "כמה צעדים יש לי היום"
+      - "תראה לי את מספר הצעדים"
+      - "כמה צעדים צעדתי"
+      - "מונה צעדים"
+      - text: "כמה צעדים נספרו ביום שלישי"
+        now: "2026-12-18T20:00"
+        params: { day: "2026-12-22" }
+      - "תראי לי כמה צעדים הלכתי היום"
+      - "ספירת הצעדים של היום"
+      - "מה ספירת הצעדים"
+    negatives:
+      - "כמה קילומטר נסעתי ברכב"
+      - "תזכיר לי ללכת עשרת אלפים צעדים"
+      - "נווט ברגל לבית הכנסת"
+      - "כמה זמן לקח לי ללכת"

@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.platform
 
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -90,6 +91,8 @@ class AndroidIntentLauncher(private val context: Context) : IntentLauncher {
                 type != null -> intent.type = type
             }
             spec.packageName?.takeIf { it.isNotBlank() }?.let { intent.setPackage(it) }
+            // An explicit component reaches a screen whose filter does not declare the action (pack-format.md §5.3).
+            spec.component?.let(ComponentName::unflattenFromString)?.let { intent.component = it }
             spec.categories.forEach { intent.addCategory(it) }
             spec.extras.forEach { (key, value) ->
                 when (value) {

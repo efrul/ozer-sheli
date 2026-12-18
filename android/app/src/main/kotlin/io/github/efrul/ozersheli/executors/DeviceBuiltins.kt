@@ -199,6 +199,18 @@ class SettingsOpen(private val context: Context) : Builtin {
     }
 
     companion object {
+        /** Opens [panel] as `settings.open` does; false when no settings screen could start. */
+        suspend fun open(context: Context, panel: String): Boolean {
+            val intent = intentsFor(panel).firstOrNull { it.resolveActivity(context.packageManager) != null }
+                ?: Intent(Settings.ACTION_SETTINGS)
+            return try {
+                withContext(Dispatchers.Main) { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
+
         fun intentsFor(panel: String): List<Intent> {
             val q = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
             val actions = when (panel) {
@@ -218,9 +230,11 @@ class SettingsOpen(private val context: Context) : Builtin {
 
                 "sound" -> listOf(Settings.ACTION_SOUND_SETTINGS)
 
-                "display", "brightness" -> listOf(Settings.ACTION_DISPLAY_SETTINGS)
+                "display", "brightness", "dark_mode", "night_light" -> listOf(Settings.ACTION_DISPLAY_SETTINGS)
 
                 "battery" -> listOf(Intent.ACTION_POWER_USAGE_SUMMARY, Settings.ACTION_BATTERY_SAVER_SETTINGS)
+
+                "battery_saver" -> listOf(Settings.ACTION_BATTERY_SAVER_SETTINGS, Intent.ACTION_POWER_USAGE_SUMMARY)
 
                 "location" -> listOf(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
 

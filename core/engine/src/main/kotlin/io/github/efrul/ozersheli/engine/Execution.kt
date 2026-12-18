@@ -247,6 +247,7 @@ class ToolInvoker(
             action = text(intent.action),
             data = intent.data?.let { text(it) }?.takeIf { it.isNotBlank() },
             packageName = intent.packageName?.let { text(it) }?.takeIf { it.isNotBlank() },
+            component = intent.component,
             type = intent.type?.let { text(it) }?.takeIf { it.isNotBlank() },
             categories = intent.categories.map { text(it) },
             extras = intent.extras.mapValues { (key, spec) -> extra(key, spec, scope) },

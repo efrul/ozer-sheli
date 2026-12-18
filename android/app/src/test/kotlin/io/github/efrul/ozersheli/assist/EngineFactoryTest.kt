@@ -1,17 +1,20 @@
 package io.github.efrul.ozersheli.assist
 
 import android.app.Application
+import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.engine.AllCapabilities
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
+import io.github.efrul.ozersheli.engine.CapabilityChecker
 import io.github.efrul.ozersheli.engine.IntentLauncher
 import io.github.efrul.ozersheli.engine.LaunchResult
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.ResolvedIntent
 import io.github.efrul.ozersheli.engine.Response
+import io.github.efrul.ozersheli.executors.PlacesSaved
 import io.github.efrul.ozersheli.packs.PackStore
 import io.github.efrul.ozersheli.skills.InstalledPack
 import io.github.efrul.ozersheli.skills.PackSource
@@ -90,6 +93,39 @@ class EngineFactoryTest {
 
         val hebrew = engine.handle(Request("מה התאריך העברי היום", now = now)) as Response.Done
         assertTrue(hebrew.say, "טבת" in hebrew.say || "כסלו" in hebrew.say)
+    }
+
+    @Test
+    fun `home without Waze is the address saved in the settings`() = runTest {
+        /** Waze is not installed: its intent has no handler, and the tools that require it are left out. */
+        val noWaze = object : IntentLauncher {
+            val launched = mutableListOf<ResolvedIntent>()
+
+            override suspend fun launch(intent: ResolvedIntent): LaunchResult {
+                if (intent.packageName == "com.waze") return LaunchResult.NoHandler
+                launched += intent
+                return LaunchResult.Launched
+            }
+        }
+        val capabilities = object : CapabilityChecker {
+            override fun isInstalled(packageName: String) = packageName != "com.waze"
+
+            override fun hasPermission(permission: String) = true
+
+            override val sdkInt = 36
+        }
+        var home: String? = "הרצל 10, ירושלים"
+        val places = PlacesSaved { mapOf("home" to home) }
+        val engine = factory().create(listOf(places), noWaze, capabilities, clock)
+
+        val done = engine.handle(Request("תנווט הביתה", now = now)) as Response.Done
+        assertEquals("פתחתי ניווט הביתה.", done.say)
+        assertEquals("google.navigation:q=" + Uri.encode("הרצל 10, ירושלים"), noWaze.launched.single().data)
+
+        home = null
+        val failed = engine.handle(Request("תנווט הביתה", now = now)) as Response.Failed
+        assertTrue(failed.say, "מקומות" in failed.say)
+        assertEquals(1, noWaze.launched.size)
     }
 
     @Test

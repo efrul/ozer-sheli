@@ -1,7 +1,8 @@
 # Edit costs for Hebrew fuzzy matching (docs/nlu/stage1-rules.md §3.1). Other edits cost 1.
 # A two-letter key is a substitution in either direction; a one-letter key is inserting or deleting that letter.
 # Final letters are folded before comparing, so ך/כ, ם/מ, ן/נ, ף/פ, ץ/צ cost 0.
-# Thresholds: words of up to 3 letters match only exactly; 4–6 letters up to cost 1; 7+ up to cost 2.
+# Thresholds: words of up to 2 letters match only exactly; 3 letters one sound-alike swap (cost up to 0.35);
+# 4–6 letters up to cost 1; 7+ up to cost 2.
 
 confusions:
   # Letters that sound the same in modern Hebrew (speech recognition and spelling errors)

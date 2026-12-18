@@ -37,8 +37,14 @@ class HebrewFuzzy(confusions: Map<String, Double> = emptyMap()) {
     fun maxCost(a: String, b: String): Double {
         val n = minOf(a.length, b.length)
         return when {
+            // Three letters: one sound-alike letter only ("פטח" for "פתח", "מכר" for "מחר"), as speech recognition
+            // writes them; any other change makes another word.
+            n == 3 && a.length == b.length -> SOUND_ALIKE_MAX
+
             n <= 3 -> 0.0
+
             n <= 6 -> 1.0
+
             else -> 2.0
         }
     }
@@ -123,6 +129,9 @@ class HebrewFuzzy(confusions: Map<String, Double> = emptyMap()) {
         private const val TRANSPOSITION = 0.75
         private const val INFLECTION_COST = 0.3
         private val SUFFIXES = listOf("ימ", "ות", "ית", "ה", "ת", "י", "")
+
+        /** The cost of one sound-alike substitution (כח, טת, אע, כק, סש in confusions.yaml). */
+        private const val SOUND_ALIKE_MAX = 0.35
 
         /** Maps an edit cost to the weight lost by a fuzzy match: 0.4 per unit of cost, between 0.1 and 0.5. */
         fun penaltyFor(cost: Double): Double = (cost * 0.4).coerceIn(0.1, 0.5)

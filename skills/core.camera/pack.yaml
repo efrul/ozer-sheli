@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.camera
-version: 0.1.0
+version: 0.1.1
 engine: ">=0.1.0"
 name: { he: "מצלמה", en: "Camera" }
 description: { he: "פותח את אפליקציית המצלמה של הטלפון מוכנה לצילום: תמונה, סלפי או וידאו. בלי אינטרנט." }
@@ -38,6 +38,8 @@ tools:
         # The bare verb is spelled out: the imperatives "צלמו" and "צלמי" read like "צילום" to the fuzzy matcher, and
         # "צילום מסך" (a screenshot) must not open the camera.
         - "(צלם|תצלם|תצלמי|תצלמו|לצלם)"
+        # "תפעיל את המצלמה" turns the camera on for a photo; "תפתח את המצלמה" stays with apps.open.
+        - "~turn_on [את] <camera_word>"
         - "~take_photo [לי|לנו] <photo_word>"
         - "~do [לי|לנו] <photo_word>"
         - "(~open|~turn_on|~start) [את] <camera_word> (ל|ב)<photo_word>"
@@ -54,6 +56,8 @@ tools:
       - "תצלמי לי תמונה"
       - "תפתחי מצלמה לתמונות"
       - "מצלמה לצילום"
+      - "הפעילי את המצלמה"
+      - "תפעיל מצלמה"
     negatives:
       - "תפתח את המצלמה"
       - "צילום מסך"
@@ -109,6 +113,7 @@ tools:
       - "תצלם וידאו"
       - "תפתח את המצלמה"
       - "תראה לי את התמונות שלי"
+      - "תפעיל את המצלמה"
 
   - id: camera.video
     kind: action

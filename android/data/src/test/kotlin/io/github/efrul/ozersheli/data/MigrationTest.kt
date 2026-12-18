@@ -38,14 +38,33 @@ class MigrationTest {
     }
 
     @Test
-    fun version2To3_keepsTheDataAndAddsEmptyAutomations() {
+    fun version2To3_keepsHistoryAndAddsHowItWasUnderstood() {
         helper.createDatabase(NAME, 2).use { db ->
+            db.execSQL(
+                "INSERT INTO history (id, text, source, outcome, toolId, say, createdAt) " +
+                    "VALUES (3, 'תדליק פנס', 'voice', 'done', 'torch.set', 'הדלקתי את הפנס.', 1700000000000)",
+            )
+        }
+        helper.runMigrationsAndValidate(NAME, 3, true).use { db ->
+            db.query("SELECT text, toolId, say, understood, score FROM history WHERE id = 3").use { row ->
+                assertTrue(row.moveToFirst())
+                assertEquals("תדליק פנס", row.getString(0))
+                assertEquals("torch.set", row.getString(1))
+                assertEquals("הדלקתי את הפנס.", row.getString(2))
+                assertTrue("an old entry has no understanding", row.isNull(3) && row.isNull(4))
+            }
+        }
+    }
+
+    @Test
+    fun version3To4_keepsTheDataAndAddsEmptyAutomations() {
+        helper.createDatabase(NAME, 3).use { db ->
             db.execSQL(
                 "INSERT INTO notes (id, title, body, color, pinned, createdAt, updatedAt) " +
                     "VALUES (3, 'מתכון', 'קמח', NULL, 1, 1700000000000, 1700000000000)",
             )
         }
-        helper.runMigrationsAndValidate(NAME, 3, true).use { db ->
+        helper.runMigrationsAndValidate(NAME, 4, true).use { db ->
             db.query("SELECT title, pinned FROM notes WHERE id = 3").use { row ->
                 assertTrue(row.moveToFirst())
                 assertEquals("מתכון", row.getString(0))
