@@ -26,7 +26,7 @@ tests:
 
   # Conditions: checked now, or when the trigger fires.
   - text: "אם זה שבת תשתיק את הטלפון"
-    plan: { kind: immediate, conditions: [condition.is_shabbat], steps: [volume.mute] }
+    plan: { kind: immediate, conditions: [condition.is_shabbat], steps: [ringer.set] }
   - text: "כל יום בשבע בבוקר תדליק את הפנס אם זה יום חול"
     plan: { kind: automation, trigger: trigger.time.at, conditions: [condition.weekday], steps: [torch.set] }
   - text: "אם עכשיו לילה תכבה את הפנס"
@@ -36,11 +36,11 @@ tests:
   - text: "כל יום בשבע בבוקר תדליק את הפנס אם זה לא שבת"
     plan: { kind: automation, trigger: trigger.time.at, conditions: [not condition.is_shabbat], steps: [torch.set] }
   - text: "אם זה לא שבת תשתיקו את הטלפון"
-    plan: { kind: immediate, conditions: [not condition.is_shabbat], steps: [volume.mute] }
+    plan: { kind: immediate, conditions: [not condition.is_shabbat], steps: [ringer.set] }
   - text: "תדליקי את הפנס אלא אם זה שבת"
     plan: { kind: immediate, conditions: [not condition.is_shabbat], steps: [torch.set] }
   - text: "כל ערב בתשע תשתיק את הטלפון אם היום לא שישי"
-    plan: { kind: automation, trigger: trigger.time.at, conditions: [not condition.weekday], steps: [volume.mute] }
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [not condition.weekday], steps: [ringer.set] }
   - text: "אם אין חג תזכיר לי לקנות לחם"
     plan: { kind: immediate, conditions: [not condition.is_shabbat], steps: [reminders.create] }
 
