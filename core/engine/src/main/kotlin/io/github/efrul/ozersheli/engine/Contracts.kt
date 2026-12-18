@@ -162,4 +162,10 @@ interface AssistantEngine {
 
     /** Undo the last undoable action, if any. */
     suspend fun undo(): Response
+
+    /**
+     * Runs saved automations with this engine's tools ([AutomationRunner]): the app asks it when to arm an automation
+     * and runs the automation when its trigger fires (docs/platform/automation.md). Null when this engine runs none.
+     */
+    suspend fun automations(): AutomationRunner? = null
 }

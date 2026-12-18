@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.Clock
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -492,11 +493,16 @@ class EngineTest {
             ),
         )
         val saved = mutableListOf<Plan>()
-        val engine = engine(
-            EngineOptions(automations = { plan -> saved.add(plan) }),
-            recognizer,
-            builtins = listOf(timeAt, weekend, battery),
-        )
+        val titles = mutableListOf<String>()
+        val sink = object : AutomationSink {
+            override suspend fun save(plan: Plan): Boolean = save(plan, "")
+
+            override suspend fun save(plan: Plan, title: String): Boolean {
+                titles += title
+                return saved.add(plan)
+            }
+        }
+        val engine = engine(EngineOptions(automations = sink), recognizer, builtins = listOf(timeAt, weekend, battery))
         suspend fun offered(text: String) =
             assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request(text))).summary
 
@@ -518,6 +524,20 @@ class EngineTest {
         engine.confirm(reminder.token)
         assertEquals(JsonPrimitive("{now}"), saved.single().steps.single().args["when"])
         assertTrue(reminders.calls.isEmpty())
+        // The app keeps the automation by what was confirmed, without when it fires next ("מחר"), which goes stale.
+        assertEquals("כל יום ב-07:00: תזכורת חדשה: לקנות חלב", titles.single())
+        val once = engine.handle(request("בשבע תדליק את הפנס")) as Response.NeedsConfirmation
+        assertEquals(Response.Done("שמרתי את האוטומציה."), engine.confirm(once.token))
+        assertEquals("פעם אחת, ב-07:00: פנס: תדליק", titles.last())
+        // The app arms the saved automation and runs it with the engine's own tools.
+        val runner = checkNotNull(engine.automations())
+        val automation = Automation("once", saved.last())
+        val next = assertInstanceOf(NextFire.At::class.java, runner.next(automation, NOW.atZone(zone)))
+        assertEquals(Instant.parse("2026-12-17T05:00:00Z"), next.at)
+        val fired = runner.fire(automation, next.at.atZone(zone), next.data)
+        assertEquals(FireOutcome.RAN, fired.run.outcome)
+        assertEquals("on", torchState)
+        torchState = "off"
 
         val never = assertInstanceOf(Response.Failed::class.java, engine.handle(request("בשש תדליק את הפנס")))
         assertEquals("לא מצאתי מתי האוטומציה תופעל: אולי הזמן שלה כבר עבר.", never.say)
