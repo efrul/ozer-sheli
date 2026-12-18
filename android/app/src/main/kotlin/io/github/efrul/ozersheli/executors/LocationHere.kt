@@ -11,6 +11,9 @@ import io.github.efrul.ozersheli.platform.Fix
 import io.github.efrul.ozersheli.platform.MissingAccess
 import io.github.efrul.ozersheli.platform.NoFix
 import io.github.efrul.ozersheli.platform.PositionSource
+import io.github.efrul.ozersheli.platform.TransitAnswer
+import io.github.efrul.ozersheli.platform.TransitApi
+import org.json.JSONObject
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -22,6 +25,7 @@ import kotlin.math.roundToInt
  */
 class LocationHere(
     private val position: PositionSource,
+    private val transit: TransitApi? = null,
     private val localities: () -> List<Locality> = { Localities.all },
 ) : Builtin {
     override val id = "location.here"
@@ -35,8 +39,26 @@ class LocationHere(
                 NoFix.TIMEOUT -> BuiltinResult.fail("no position")
             }
 
-            is PositionSource.Result.Found -> BuiltinResult(data = Whereabouts.of(found.fix, localities()))
+            is PositionSource.Result.Found -> {
+                val data = Whereabouts.of(found.fix, localities())
+                val stop = nearestStop(found.fix)
+                BuiltinResult(data = if (stop == null) data else data + ("text" to "${data["text"]}\n$stop"))
+            }
         }
+
+    /**
+     * With Moovidos, the nearest stop and its street, as one more line. Only once the user has approved the assistant
+     * there, so that "איפה אני" never brings up Moovidos's dialog.
+     */
+    private suspend fun nearestStop(fix: Fix): String? {
+        val api = transit?.takeIf { it.approved } ?: return null
+        val query = JSONObject().put(
+            "type",
+            "nearby",
+        ).put("lat", fix.latitude).put("lon", fix.longitude).put("limit", 1)
+        val stop = (api.query(query) as? TransitAnswer.Ok)?.data?.optJSONArray("stops")?.optJSONObject(0) ?: return null
+        return TransitText.nearest(stop)
+    }
 }
 
 /** Where a position is, in words. */

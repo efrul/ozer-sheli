@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.navigation
-version: 0.3.0
+version: 0.3.1
 engine: ">=0.3.0"
 name: { he: "ניווט", en: "Navigation" }
 description: { he: "ניווט ליעד ב-Waze, ואם אינו מותקן ב-Google Maps או באפליקציית מפות אחרת, גם בלי אינטרנט (Organic Maps, OsmAnd). ברגל, באופניים ובתחבורה ציבורית, וממקום למקום, ב-Google Maps." }
@@ -237,19 +237,19 @@ tools:
     examples:
       - text: "תנווט לכותל ברגל"
         params: { destination: "כותל", mode: walking }
-      - text: "איך מגיעים לחיפה בתחבורה ציבורית"
+      - text: "תנווט לחיפה בתחבורה ציבורית בגוגל מפות"
         params: { destination: "חיפה", mode: transit }
       - text: "איך הולכים לבית הכנסת"
         params: { destination: "בית הכנסת", mode: walking }
       - text: "תנווטי אותי לפארק באופניים"
         params: { destination: "פארק", mode: bicycling }
-      - "איך אני מגיע לתחנה המרכזית באוטובוס"
+      - "איך אני מגיע לתחנה המרכזית ברגל"
       - "מסלול לים ברגל"
       - "תראה לי את הדרך לקניון באוטובוס"
       - "תנווטו אותנו ברגל לגן החיות"
-      - "איך מגיעים לירושלים ברכבת"
+      - "ניווט לירושלים ברכבת בגוגל מפות"
       - "ניווט לעבודה באופניים בגוגל מפות"
-      - "איך להגיע לבית החולים בתחבורה הציבורית"
+      - "איך להגיע לבית החולים באופניים"
     negatives:
       - "תנווט לחיפה"
       - "תנווט הביתה"
@@ -287,7 +287,7 @@ tools:
     examples:
       - text: "תנווט מחיפה לתל אביב"
         params: { origin: "חיפה", destination: "תל אביב" }
-      - text: "איך מגיעים מחיפה לתל אביב באוטובוס"
+      - text: "תנווט מחיפה לתל אביב באוטובוס"
         params: { origin: "חיפה", destination: "תל אביב", mode: transit }
       - text: "מסלול מהתחנה המרכזית לכותל ברגל"
         params: { origin: "התחנה המרכזית", destination: "כותל", mode: walking }

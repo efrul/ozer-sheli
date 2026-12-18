@@ -31,6 +31,8 @@ import io.github.efrul.ozersheli.platform.DeviceInfo
 import io.github.efrul.ozersheli.platform.DeviceSignals
 import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.platform.LocationReader
+import io.github.efrul.ozersheli.platform.MoovidosApi
+import io.github.efrul.ozersheli.platform.TransitApi
 import io.github.efrul.ozersheli.reminders.Notifications
 import io.github.efrul.ozersheli.reminders.ReminderScheduler
 import io.github.efrul.ozersheli.stopwatch.PrefsStopwatchStore
@@ -93,6 +95,9 @@ open class AppGraph(
 
     /** The phone's position, for "איפה אני" and zmanim "לפי המיקום". */
     val location: LocationReader by lazy { LocationReader(context) }
+
+    /** Public transport from Moovidos's query API, offline (`transit.*`). */
+    val transit: TransitApi by lazy { MoovidosApi(context) }
 
     /**
      * Where zmanim are calculated when a request names no city: the city chosen in settings, Jerusalem by default. Read
