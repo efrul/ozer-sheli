@@ -960,5 +960,72 @@ object BuiltinCatalog {
             ToolKind.QUERY,
             since = "0.3",
         ),
-    )
+    ) + DEVICE_CONDITIONS
+
+    /**
+     * The conditions that read the phone (`DeviceConditions.kt`), from 0.4. Their logic is in the JVM, but the app
+     * reads the phone for them, so they are not pure: `ozer` runs them dry, where they say themselves and read nothing.
+     */
+    private val DEVICE_CONDITIONS: List<BuiltinSpec>
+        get() = listOf(
+            spec(
+                "condition.battery.below",
+                "כשהסוללה חלשה",
+                mapOf("percent" to p(ParamType.PERCENT)),
+                CONDITION_RETURNS + r("level" to ValueType.INTEGER),
+                ToolKind.CONDITION,
+                since = AUTOMATIONS,
+                description = "Whether the battery is at percent or below (1-99, 15 by default). level: the battery " +
+                    "level read.",
+            ),
+            spec(
+                "condition.charging",
+                "בזמן טעינה",
+                emptyMap(),
+                CONDITION_RETURNS,
+                ToolKind.CONDITION,
+                since = AUTOMATIONS,
+                description = "Whether the phone is connected to power, charging or full.",
+            ),
+            spec(
+                "condition.headphones",
+                "כשאוזניות מחוברות",
+                emptyMap(),
+                CONDITION_RETURNS,
+                ToolKind.CONDITION,
+                since = AUTOMATIONS,
+                description = "Whether headphones or a headset are connected: wired, USB or Bluetooth.",
+            ),
+            spec(
+                "condition.bluetooth",
+                "כשמחובר בבלוטות'",
+                mapOf("kind" to p(ParamType.TEXT), "device" to p(ParamType.TEXT)),
+                CONDITION_RETURNS + r("permissions" to ValueType.LIST),
+                ToolKind.CONDITION,
+                permissions = setOf(BLUETOOTH_CONNECT),
+                since = AUTOMATIONS,
+                description = "Whether a Bluetooth device is connected: any, of kind (car, speaker, watch, " +
+                    "headphones), or whose name contains device.",
+            ),
+            spec(
+                "condition.wifi",
+                "כשמחובר לוויפי",
+                mapOf("network" to p(ParamType.TEXT)),
+                CONDITION_RETURNS + r("permissions" to ValueType.LIST),
+                ToolKind.CONDITION,
+                permissions = setOf(FINE_LOCATION, BACKGROUND_LOCATION),
+                since = AUTOMATIONS,
+                description = "Whether the phone is on Wi-Fi, or on the network named network, which Android tells " +
+                    "only with location permission.",
+            ),
+            spec(
+                "condition.ringer",
+                "מצב הצלצול",
+                mapOf("mode" to p(ParamType.TEXT, true)),
+                CONDITION_RETURNS,
+                ToolKind.CONDITION,
+                since = AUTOMATIONS,
+                description = "Whether the ringer is in mode: silent, vibrate or normal.",
+            ),
+        )
 }

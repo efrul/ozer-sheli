@@ -192,7 +192,8 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 ## טריגרים ותנאים
 
 ראו [platform/automation.md](../platform/automation.md) לפירוט של כל מנגנון. הטריגרים של הזמן ושל המכשיר, והתנאים שלא
-קוראים את המכשיר, הם טהורים; השאר פלטפורמה.
+קוראים את המכשיר, הם טהורים. התנאים שקוראים את המכשיר כתובים בליבה, אבל האפליקציה קוראת בשבילם את הטלפון
+([תנאים של המכשיר](#תנאים-של-המכשיר-corebuiltins-והאפליקציה)); השאר פלטפורמה.
 
 ### טהורים (`core/builtins`)
 
@@ -216,19 +217,44 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | `condition.weekday` | `days`, `day` (ימים לפי שם, כמו שרשימה בחבילה נותנת אותם: מספר 1–7, `sunday` עד `saturday`, `weekdays` לראשון עד חמישי, `weekend` לשישי ושבת) | `value`, `text` ("בסופי שבוע", "ביום שישי") | 0.4 |
 | `condition.is_shabbat` | `city` | `value`, `text` ("בשבת או בחג"); בשבת או בחג גם `until` (סוף השבת, בשעון של המכשיר) ו-`name` ("צאת השבת", "צאת החג") | 0.4 |
 
+### תנאים של המכשיר (`core/builtins` והאפליקציה)
+
+תנאי של המכשיר נבדק ברגע שהטריגר מופעל, או כשבקשה עם "אם" רצה. הוא עונה `value` ו-`text` כמו התנאים הטהורים. ההיגיון
+בליבה (`DeviceConditions.kt`), ונבדק ב-JVM. האפליקציה קוראת את הטלפון בשבילו (`DeviceState`). בהרצה יבשה, כמו בשאלה
+לפני השמירה וב-`ozer`, הוא לא קורא כלום: הוא עונה את `text`, ואת `permissions` כשהאפליקציה צריכה הרשאה כדי לקרוא את
+הטלפון. הוא לא עונה `value`, ולכן הרצה יבשה ממשיכה כאילו הוא מתקיים. העוזר מבקש את ההרשאות האלה לפני שמירת האוטומציה.
+תנאי שלא מצליח לקרוא את הטלפון נכשל, ואז הוא [לא נבדק](plan-ir.md#4-תנאים). כשהרשאה הייתה עוזרת, הוא נכשל
+ב-"permission <שם>", וכרטיס התוצאה מציע לבקש אותה.
+
+| מזהה | פרמטרים | מחזיר | גרסה |
+|---|---|---|---|
+| `condition.battery.below` | `percent` (1–99; בלי: 15) | `value` (הסוללה ב-`percent` או פחות), `level` (הרמה שנקראה), `text` ("כשהסוללה ב-20% או פחות") | 0.4 |
+| `condition.charging` | – | `value` (הטלפון מחובר לחשמל, בטעינה או מלא), `text` ("בזמן טעינה") | 0.4 |
+| `condition.headphones` | – | `value` (אוזניות מחוברות: חוטיות, USB או בלוטות'), `text` ("כשאוזניות מחוברות") | 0.4 |
+| `condition.bluetooth` | `kind` (`car`, `speaker`, `watch`, `headphones`), `device` (חלק משם המכשיר; גובר על `kind`) | `value` (מכשיר כזה מחובר; בלי שניהם, כל מכשיר), `text` ("כשהטלפון מחובר לרכב בבלוטות'"), `permissions`: `BLUETOOTH_CONNECT` | 0.4 |
+| `condition.wifi` | `network` (שם הרשת) | `value` (מחובר לוויפי, או לרשת הזו), `text` ("כשהטלפון מחובר לרשת Home"); עם `network` גם `permissions`: מיקום מדויק ומיקום ברקע | 0.4 |
+| `condition.ringer` | `mode`: `silent`, `vibrate` או `normal`, כמו ב-`ringer.set` | `value`, `text` ("במצב שקט", "במצב רטט", "במצב צלצול"). רטט אינו שקט | 0.4 |
+
+הסוג של מכשיר בלוטות' נקבע לפי ה-class שהוא מדווח, לפי המספרים של Bluetooth SIG (`DeviceEvents.bluetoothKind`):
+
+- רכב: car audio ו-hands-free, כי ערכות רכב מדווחות hands-free ואוזניות בדרך כלל "wearable headset".
+- רמקול: loudspeaker,‏ portable audio ו-hi-fi.
+- שעון: wrist watch.
+- אוזניות: wearable headset ו-headphones.
+
+שם של רשת נבדק בלי הבדל בין אותיות גדולות לקטנות ובלי המירכאות שאנדרואיד מוסיף. כשהטלפון לא מחובר לוויפי, `condition.wifi`
+עם `network` לא מתקיים גם בלי הרשאת המיקום.
+
 ### פלטפורמה
 
-| מזהה | מנגנון | גרסה |
-|---|---|---|
 את האירועים של טריגרי המכשיר האפליקציה שומעת בעצמה ([automation.md §3](../platform/automation.md#3-טריגרים)); כאן הטריגרים
-והתנאים שהם עצמם קוד של אנדרואיד.
+שהם עצמם קוד של אנדרואיד.
 
 | מזהה | מנגנון | גרסה |
 |---|---|---|
 | `trigger.location.arrive` / `leave` | `LocationManager.addProximityAlert` (בלי Google Play) | 0.4 |
 | `trigger.notification` | `NotificationListenerService` (הגדרה מוגבלת) | 0.6 |
 | `trigger.sms.received` | `SMS_RECEIVED` | 0.6 |
-| `condition.battery.below`, `condition.charging`, `condition.headphones`, `condition.bluetooth`, `condition.wifi`, `condition.ringer` | בדיקה ישירה של מצב המכשיר | 0.4 |
 
 ## גרסאות
 

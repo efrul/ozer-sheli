@@ -38,7 +38,7 @@ dry-run stubs.
 
 Times use the saved location or the city chosen in settings (Jerusalem when none), and the Land of Israel calendar.
 
-## Automations: triggers and conditions (pure, 0.4)
+## Automations: triggers and conditions (0.4)
 
 A `trigger` tool runs one of these to say when it fires next, or, for a device trigger, what the app listens for
 (`watch`); a `condition` tool runs one to say whether it holds when the trigger fires. A pack that runs them needs
@@ -63,6 +63,23 @@ as a `weekdays` param gives them.
 only. `condition.is_shabbat` holds from candle lighting until havdalah. A device trigger's `text` starts with "כש", and
 the assistant asks "לשמור אוטומציה? בכל פעם שמחברים אוזניות: …": an automation that waits for an event repeats. Before
 it asks, it asks for the permissions the trigger answered.
+
+### Conditions that read the device (0.4)
+
+Their logic is in the core, but the app reads the phone for them, so in the `ozer` CLI they only run dry: they answer
+`text`, and `permissions` when the app needs one to read the phone, and no `value`, so a dry run goes on as if they
+held. The assistant asks for those permissions before it saves the automation. A condition that cannot read the phone
+fails ("permission <name>" when a permission would let it), and a failed condition is *not checked*: neither it nor its
+negation holds, no step runs, and the user is told.
+
+| Id | Args | Returns | Since |
+|---|---|---|---|
+| `condition.battery.below` | `percent` (1–99, default 15) | `value` (at `percent` or below), `level`, `text` ("כשהסוללה ב-20% או פחות") | 0.4 |
+| `condition.charging` | – | `value` (connected to power, charging or full), `text` ("בזמן טעינה") | 0.4 |
+| `condition.headphones` | – | `value` (wired, USB or Bluetooth), `text` ("כשאוזניות מחוברות") | 0.4 |
+| `condition.bluetooth` | `kind` (`car`, `speaker`, `watch`, `headphones`), `device` (part of the name; wins over `kind`) | `value`, `text` ("כשהטלפון מחובר לרכב בבלוטות'"), `permissions` (`BLUETOOTH_CONNECT`) | 0.4 |
+| `condition.wifi` | `network` (the network's name) | `value`, `text` ("כשהטלפון מחובר לרשת Home"); with `network` also `permissions` (fine and background location) | 0.4 |
+| `condition.ringer` | `mode`: `silent`, `vibrate` or `normal` | `value`, `text` ("במצב שקט"); vibrate is not silent | 0.4 |
 
 ## The assistant's own data (platform, on-device database)
 
@@ -177,6 +194,5 @@ A tool that passes what it read from another app on to an intent needs `confirm:
 
 ## Planned (don't use yet)
 
-Arriving at or leaving a place (`trigger.location.arrive`, `trigger.location.leave`) and conditions that read the device
-(`condition.battery.below`, `condition.charging`, `condition.wifi`, …) later in 0.4. A pack that needs one of these
-should wait, or use an intent that opens the relevant app instead.
+Arriving at or leaving a place (`trigger.location.arrive`, `trigger.location.leave`) later in 0.4. A pack that needs one
+of these should wait, or use an intent that opens the relevant app instead.

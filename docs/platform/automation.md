@@ -99,6 +99,11 @@ flowchart LR
   `trigger.headphones`, `trigger.bluetooth` ו-`trigger.wifi`. הם טהורים: במקום זמן הם עונים למה להאזין (`watch`), את
   הארגומנטים אחרי קריאה, שהאפליקציה משווה אליהם כל אירוע, ואת ההרשאות שהאפליקציה צריכה כדי לראות את האירוע
   (`BLUETOOTH_CONNECT` לבלוטות'; מיקום מדויק ומיקום ברקע לשם של רשת וויפי).
+- **תנאים של המכשיר** (`core/builtins`, `DeviceConditions.kt`): `condition.battery.below`, `condition.charging`,
+  `condition.headphones`, `condition.bluetooth`, `condition.wifi` ו-`condition.ringer`. ההיגיון בליבה, והאפליקציה קוראת
+  את הטלפון בשבילם (`DeviceState`). בהרצה יבשה הם לא קוראים כלום: הם אומרים את עצמם, ואת ההרשאות שהאפליקציה צריכה כדי
+  לקרוא את הטלפון, והעוזר מבקש אותן לפני השמירה כמו את אלה של הטריגר
+  ([builtins.md](../skills-system/builtins.md#תנאים-של-המכשיר-corebuiltins-והאפליקציה)).
 - **הרצת אוטומציה שמורה** (`core/engine`, `AutomationRunner`). האפליקציה מקבלת אותו מהמנוע (`AssistantEngine.automations()`),
   כדי שאוטומציה תרוץ באותם כלים כמו בקשה:
   - `next` שואל את הטריגר מתי הוא מופעל, בהרצה יבשה ובאזור הזמן של המכשיר: בזמן מסוים (`NextFire.At`, לחמש שם alarm),

@@ -46,6 +46,40 @@ object DeviceEvents {
     const val BLUETOOTH_CONNECT = "android.permission.BLUETOOTH_CONNECT"
     const val FINE_LOCATION = "android.permission.ACCESS_FINE_LOCATION"
     const val BACKGROUND_LOCATION = "android.permission.ACCESS_BACKGROUND_LOCATION"
+
+    /**
+     * The kinds of [BLUETOOTH_KINDS] by the Bluetooth class of device a device reports (major and minor class, as
+     * Android's `BluetoothClass.getDeviceClass` gives it; Bluetooth SIG assigned numbers). A hands-free device is
+     * counted as a car: car kits report it, and headsets usually report "wearable headset".
+     */
+    private val KIND_OF_CLASS: Map<Int, String> = mapOf(
+        0x0420 to "car", // audio/video: car audio
+        0x0408 to "car", // audio/video: hands-free
+        0x0414 to "speaker", // audio/video: loudspeaker
+        0x041C to "speaker", // audio/video: portable audio
+        0x0428 to "speaker", // audio/video: hi-fi audio
+        0x0704 to "watch", // wearable: wrist watch
+        0x0404 to "headphones", // audio/video: wearable headset
+        0x0418 to "headphones", // audio/video: headphones
+    )
+
+    /** The kind of [BLUETOOTH_KINDS] a device of [deviceClass] is, or null for any other device. */
+    fun bluetoothKind(deviceClass: Int?): String? = deviceClass?.let { KIND_OF_CLASS[it] }
+
+    /**
+     * Whether a Bluetooth device named [name], of [deviceClass], is the one a trigger or condition asks about: any
+     * device, one of [kind], or one whose name contains [device], which wins over [kind] (case and spaces aside).
+     */
+    fun isBluetoothDevice(name: String?, deviceClass: Int?, kind: String?, device: String?): Boolean = when {
+        device != null -> name != null && fold(name).contains(fold(device))
+        kind != null -> bluetoothKind(deviceClass) == kind
+        else -> true
+    }
+
+    /** Whether a Wi-Fi network named [name] is [network], case and spaces aside. Android quotes names; quotes go. */
+    fun isNetwork(name: String, network: String): Boolean = fold(name.removeSurrounding("\"")) == fold(network)
+
+    private fun fold(text: String): String = text.trim().lowercase().replace(Regex("\\s+"), " ")
 }
 
 /** Reading the arguments of device triggers, and their answer. */
@@ -55,6 +89,13 @@ internal object DeviceArgs {
         val state = Args.text(args, "state")?.lowercase() ?: return DeviceEvents.CONNECTED
         if (state !in allowed) throw ArgumentException("'state' is ${allowed.joinToString(" or ")}, not '$state'")
         return state
+    }
+
+    /** `kind`: one of [DeviceEvents.BLUETOOTH_KINDS], or null when missing. */
+    fun kind(args: Map<String, Any?>): String? = Args.text(args, "kind")?.lowercase()?.also {
+        if (it !in DeviceEvents.BLUETOOTH_KINDS) {
+            throw ArgumentException("unknown kind '$it' (${DeviceEvents.BLUETOOTH_KINDS.keys.joinToString(", ")})")
+        }
     }
 
     /** A whole percentage 1–99, as a number or as text ("20", "20%", "עשרים"); [default] when missing. */
@@ -148,11 +189,7 @@ class TriggerBluetooth : Builtin {
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
         val state = DeviceArgs.state(args, DeviceEvents.CONNECTED, DeviceEvents.DISCONNECTED)
-        val kind = Args.text(args, "kind")?.lowercase()?.also {
-            if (it !in DeviceEvents.BLUETOOTH_KINDS) {
-                throw ArgumentException("unknown kind '$it' (${DeviceEvents.BLUETOOTH_KINDS.keys.joinToString(", ")})")
-            }
-        }
+        val kind = DeviceArgs.kind(args)
         val device = Args.text(args, "device")
         val noun = kind?.let { DeviceEvents.BLUETOOTH_KINDS.getValue(it) }
         val connected = state == DeviceEvents.CONNECTED

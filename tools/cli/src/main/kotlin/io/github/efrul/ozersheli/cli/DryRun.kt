@@ -1,5 +1,7 @@
 package io.github.efrul.ozersheli.cli
 
+import io.github.efrul.ozersheli.builtins.DeviceConditions
+import io.github.efrul.ozersheli.builtins.DeviceState
 import io.github.efrul.ozersheli.builtins.PureBuiltins
 import io.github.efrul.ozersheli.engine.AutomationSink
 import io.github.efrul.ozersheli.engine.Builtin
@@ -28,10 +30,14 @@ object DryRun {
     /** The engine adds these two itself. */
     private val ENGINE_BUILTINS = setOf("assistant.help", "assistant.undo")
 
-    /** Stubs for every builtin of the catalog that is not pure. */
+    /**
+     * Stubs for every builtin of the catalog that is not pure, but the device conditions: they run, on a phone that
+     * says nothing, because a dry run only asks them how they say themselves (`DeviceConditions.kt`).
+     */
     fun platformBuiltins(catalog: Map<String, BuiltinSpec> = PureBuiltins.catalog): List<Builtin> {
         val pure = PureBuiltins.specs.map { it.id }.toSet()
-        return catalog.values.filter { it.id !in pure && it.id !in ENGINE_BUILTINS }.map(::Stub)
+        val skip = pure + ENGINE_BUILTINS + DeviceConditions.ids
+        return catalog.values.filter { it.id !in skip }.map(::Stub) + DeviceConditions.all(DeviceState.NONE)
     }
 
     /** Ids of the builtins that really run in a dry run. */
