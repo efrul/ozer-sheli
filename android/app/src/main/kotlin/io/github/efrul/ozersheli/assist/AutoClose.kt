@@ -13,6 +13,8 @@ fun autoCloseMillis(context: Context, result: ResultUi): Long {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return millis
     val manager = context.getSystemService(AccessibilityManager::class.java) ?: return millis
     var content = AccessibilityManager.FLAG_CONTENT_TEXT
-    if (result.actions.isNotEmpty()) content = content or AccessibilityManager.FLAG_CONTENT_CONTROLS
+    if (result.actions.isNotEmpty() || result.chips.isNotEmpty()) {
+        content = content or AccessibilityManager.FLAG_CONTENT_CONTROLS
+    }
     return manager.getRecommendedTimeoutMillis(millis.toInt(), content).toLong()
 }

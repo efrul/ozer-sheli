@@ -15,6 +15,7 @@ import io.github.efrul.ozersheli.assist.toChips
 import io.github.efrul.ozersheli.assist.toResultUi
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
+import io.github.efrul.ozersheli.engine.FollowUp
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.ResultCard
 import io.github.efrul.ozersheli.engine.Suggestion
@@ -79,6 +80,10 @@ class AssistantScreenshotTest {
                     actions = listOf("open"),
                 ),
                 undoable = true,
+                // As core.reminders offers it for a reminder before the evening.
+                followUps = listOf(
+                    FollowUp("להזכיר גם בערב", "להזכיר לי מחר בערב לקנות חלב", toolId = "reminders.create"),
+                ),
             ).toResultUi(OTHER),
         ),
     )
@@ -96,6 +101,11 @@ class AssistantScreenshotTest {
                 say = "בוקר טוב! היום ח׳ בטבת תשפ״ז, פרשת ויגש. סוף זמן קריאת שמע לפי המג״א: 08:25, ולפי הגר״א: " +
                     "09:04. יש תזכורת אחת: היום 18:00 לקנות חלב. הסוללה ב-76%.",
                 card = ResultCard(title = "בוקר טוב", toolId = "assistant.morning", icon = "assistant"),
+                // As core.assistant offers them after the morning summary.
+                followUps = listOf(
+                    FollowUp("התזכורות של היום", "אילו תזכורות יש לי היום", toolId = "reminders.list"),
+                    FollowUp("הדף היומי", "מה הדף היומי", toolId = "hebcal.daf_yomi"),
+                ),
             ).toResultUi(OTHER),
         ),
     )
