@@ -206,6 +206,14 @@
     <string name="customize_title">מראה</string>
     <string name="customize_style">סגנון</string>
     <string name="customize_shapes">צורות</string>
+    <string name="customize_color">צבע</string>
+    <string name="customize_color_wallpaper">מהטפט</string>
+    <string name="customize_color_seed">צבע לבחירה</string>
+    <string name="customize_color_preset">צבע הסגנון</string>
+    <string name="customize_color_custom">גוון אחר</string>
+    <string name="customize_hue_title">בחירת גוון</string>
+    <string name="customize_hue">גוון</string>
+    <string name="customize_contrast">ניגודיות</string>
     <string name="customize_dark">מצב כהה</string>
     <string name="customize_hint">השינויים נשמרים מיד, בכל האפליקציה ובחלון העוזר.</string>
     <string name="customize_sample_list">קניות</string>

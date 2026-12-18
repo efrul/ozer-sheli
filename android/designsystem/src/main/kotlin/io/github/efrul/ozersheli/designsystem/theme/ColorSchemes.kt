@@ -36,6 +36,15 @@ object OzerColors {
         }
     }
 
+    /** A seed with [hue] (0..360), for the custom color picker: vivid enough for every variant, mid tone. */
+    fun seedFromHue(hue: Double): Int = Hct.from(hue, CUSTOM_CHROMA, CUSTOM_TONE).toInt()
+
+    /** The HCT hue of [argb], 0..360. */
+    fun hue(argb: Int): Double = Hct.fromInt(argb).hue
+
+    /** The HCT chroma of [argb]: 0 for grays. */
+    fun chroma(argb: Int): Double = Hct.fromInt(argb).chroma
+
     /** A complete Compose [ColorScheme] for [seed]. [oled] makes dark surfaces true black. */
     fun colorScheme(
         seed: Int,
@@ -185,6 +194,9 @@ object OzerColors {
     }
 
     fun contrastRatio(a: Color, b: Color): Double = contrastRatio(a.toArgb(), b.toArgb())
+
+    private const val CUSTOM_CHROMA = 48.0
+    private const val CUSTOM_TONE = 50.0
 }
 
 /** A note color pair. [id] is stored with the note, so tints follow the active preset. */

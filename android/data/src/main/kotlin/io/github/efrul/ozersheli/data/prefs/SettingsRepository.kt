@@ -44,14 +44,20 @@ data class UpdateSettings(
 )
 
 /**
- * Appearance. [presetId] and [shapeFamily] are design-system enum names, stored as strings so this module does not
- * depend on the design system; unknown values fall back to the defaults there.
+ * Appearance (docs/design/screens.md §10): a preset, and the parameters changed on top of it. [presetId],
+ * [shapeFamily], [colorSource] and [contrast] are design-system enum names, stored as strings so this module does not
+ * depend on the design system; unknown values fall back to the defaults there. Null keeps the preset's value.
  */
 data class AppearanceSettings(
     val presetId: String = "DYNAMIC",
     val shapeFamily: String? = null,
     val darkMode: DarkMode = DarkMode.SYSTEM,
+    /** `WALLPAPER` or `SEED`. */
+    val colorSource: String? = null,
+    /** The chosen seed color, ARGB. */
     val seedColor: Int? = null,
+    /** `STANDARD`, `MEDIUM` or `HIGH`; null follows the preset and the system contrast setting. */
+    val contrast: String? = null,
 )
 
 data class AssistantSettings(
@@ -79,6 +85,8 @@ class SettingsRepository(
         val shapes = stringPreferencesKey("appearance.shapes")
         val darkMode = stringPreferencesKey("appearance.dark_mode")
         val seed = intPreferencesKey("appearance.seed")
+        val colorSource = stringPreferencesKey("appearance.color_source")
+        val contrast = stringPreferencesKey("appearance.contrast")
         val speechEngine = stringPreferencesKey("speech.engine")
         val autoListen = booleanPreferencesKey("assistant.auto_listen")
         val history = booleanPreferencesKey("assistant.history")
@@ -99,7 +107,9 @@ class SettingsRepository(
             presetId = p[Keys.preset] ?: "DYNAMIC",
             shapeFamily = p[Keys.shapes],
             darkMode = p[Keys.darkMode]?.let { v -> DarkMode.entries.firstOrNull { it.name == v } } ?: DarkMode.SYSTEM,
+            colorSource = p[Keys.colorSource],
             seedColor = p[Keys.seed],
+            contrast = p[Keys.contrast],
         )
     }.distinctUntilChanged()
 
@@ -155,10 +165,16 @@ class SettingsRepository(
 
     suspend fun setOnboardingDone(done: Boolean) = store.edit { it[Keys.onboardingDone] = done }
 
-    /** Choosing a preset resets the shape override, so the preset shows as designed. */
+    /**
+     * Choosing a preset drops every parameter changed on top of the previous one (shapes, colors, contrast), so the
+     * preset shows as designed. Light or dark stays.
+     */
     suspend fun setPreset(presetId: String) = store.edit {
         it[Keys.preset] = presetId
         it.remove(Keys.shapes)
+        it.remove(Keys.colorSource)
+        it.remove(Keys.seed)
+        it.remove(Keys.contrast)
     }
 
     suspend fun setShapeFamily(family: String?) = store.edit {
@@ -167,8 +183,18 @@ class SettingsRepository(
 
     suspend fun setDarkMode(mode: DarkMode) = store.edit { it[Keys.darkMode] = mode.name }
 
-    suspend fun setSeedColor(argb: Int?) = store.edit {
-        if (argb == null) it.remove(Keys.seed) else it[Keys.seed] = argb
+    /**
+     * Where the colors come from ([source], a design-system `ColorSource` name), and with a seed source the chosen
+     * [seed]. A null [seed] keeps the one chosen before, so going back from the wallpaper restores it.
+     */
+    suspend fun setColor(source: String, seed: Int? = null) = store.edit {
+        it[Keys.colorSource] = source
+        if (seed != null) it[Keys.seed] = seed
+    }
+
+    /** A design-system `ContrastLevel` name; null follows the preset and the system setting again. */
+    suspend fun setContrast(level: String?) = store.edit {
+        if (level == null) it.remove(Keys.contrast) else it[Keys.contrast] = level
     }
 
     suspend fun setSpeechEngine(flattenedComponent: String?) = store.edit {
