@@ -48,7 +48,7 @@ enum class CommandBarState { IDLE, LISTENING, TYPING, THINKING }
  * The floating command pill: [+] "מה לעשות?" [mic] (docs/design/screens.md §1, §3). 56dp high, elevation level 3,
  * reused by the home dashboard, the assistant overlay and (as a picture) the widget.
  *
- * - IDLE: placeholder; tapping it calls [onFieldClick].
+ * - IDLE: placeholder; tapping it calls [onFieldClick]. [plusOpen] turns "+" into "×" while what it opened is shown.
  * - TYPING: a text field of up to 4 lines; the mic turns into "send" once there is text.
  * - LISTENING: the live transcript ([text]) and a wave that follows [level]; the mic turns into "stop".
  * - THINKING: the request text and the expressive loading indicator.
@@ -67,6 +67,7 @@ fun CommandBar(
     level: () -> Float = { 0f },
     elevated: Boolean = true,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    plusOpen: Boolean = false,
 ) {
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(state) {
@@ -95,10 +96,13 @@ fun CommandBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            // "+" opens the ways to create something; while they are open it closes them.
             IconButton(onClick = onPlusClick) {
                 Icon(
-                    painter = painterResource(OzerIcons.Add),
-                    contentDescription = stringResource(R.string.ds_command_plus),
+                    painter = painterResource(if (plusOpen) OzerIcons.Close else OzerIcons.Add),
+                    contentDescription = stringResource(
+                        if (plusOpen) R.string.ds_command_plus_close else R.string.ds_command_plus,
+                    ),
                     tint = colors.onSurface,
                 )
             }

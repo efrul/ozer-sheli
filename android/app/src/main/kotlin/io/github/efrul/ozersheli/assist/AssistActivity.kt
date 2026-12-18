@@ -73,6 +73,7 @@ class AssistActivity : ComponentActivity() {
                     level = { level },
                     suggestions = suggestions,
                     onEvent = ::onEvent,
+                    plusOpen = showCreate,
                 )
                 LaunchedEffect(state.result) {
                     val result = state.result
