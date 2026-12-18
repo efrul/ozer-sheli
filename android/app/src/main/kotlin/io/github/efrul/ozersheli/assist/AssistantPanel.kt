@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,11 +21,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -99,7 +104,14 @@ fun AssistantPanel(
             enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
             exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom),
         ) {
-            if (result != null) AssistantResultCard(result = result, onEvent = onEvent)
+            if (result != null) {
+                AssistantResultCard(
+                    result = result,
+                    onEvent = onEvent,
+                    heard = state.heard,
+                    heardByVoice = state.heardByVoice,
+                )
+            }
         }
         val chips = when {
             showResult && result.chips.isNotEmpty() -> result.chips
@@ -127,10 +139,20 @@ fun AssistantPanel(
     }
 }
 
-/** A [ResultUi] drawn with the design-system result card: options as a segmented list, actions as buttons. */
+/**
+ * A [ResultUi] drawn with the design-system result card: the [heard] request on top, options as a segmented list, and
+ * actions as buttons with icons that share the card's width (the design review, D7, D21, D22).
+ */
 @Composable
-fun AssistantResultCard(result: ResultUi, onEvent: (AssistantEvent) -> Unit, modifier: Modifier = Modifier) {
+fun AssistantResultCard(
+    result: ResultUi,
+    onEvent: (AssistantEvent) -> Unit,
+    modifier: Modifier = Modifier,
+    heard: String? = null,
+    heardByVoice: Boolean = false,
+) {
     val title = result.title ?: result.titleRes?.let { stringResource(it) }.orEmpty()
+    val edit = { onEvent(AssistantEvent.Action(ResultAction.EDIT)) }
     ResultCard(
         title = title,
         modifier = modifier,
@@ -139,16 +161,27 @@ fun AssistantResultCard(result: ResultUi, onEvent: (AssistantEvent) -> Unit, mod
         icon = result.icon,
         tone = result.tone,
         interpretation = result.interpretation,
+        request = heard?.let { stringResource(R.string.result_heard, it) },
+        requestIcon = if (heardByVoice) OzerIcons.Mic else OzerIcons.Keyboard,
+        onInterpretation = if (result.editable && heard != null) edit else null,
+        interpretationLabel = result.interpretation?.let { stringResource(R.string.result_edit_interpretation, it) },
         actions = if (result.actions.isEmpty()) {
             null
         } else {
             {
+                // Two buttons share the width; more wrap at their own size.
+                val share = if (result.actions.size <= 2) Modifier.weight(1f) else Modifier
                 result.actions.forEach { action ->
                     val onClick = { onEvent(AssistantEvent.Action(action)) }
-                    if (action.primary) {
-                        Button(onClick = onClick) { Text(stringResource(action.label)) }
-                    } else {
-                        TextButton(onClick = onClick) { Text(stringResource(action.label)) }
+                    val label: @Composable RowScope.() -> Unit = {
+                        Icon(painterResource(action.icon), contentDescription = null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(action.label), maxLines = 1)
+                    }
+                    when {
+                        action.primary -> Button(onClick = onClick, modifier = share, content = label)
+                        action.back -> OutlinedButton(onClick = onClick, modifier = share, content = label)
+                        else -> FilledTonalButton(onClick = onClick, modifier = share, content = label)
                     }
                 }
             }

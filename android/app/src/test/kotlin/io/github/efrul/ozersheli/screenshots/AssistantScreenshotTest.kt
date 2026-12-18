@@ -24,7 +24,10 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The assistant window (docs/design/screens.md §2–3) over an app: opening, listening, a result, "did you mean". */
+/**
+ * The assistant window (docs/design/screens.md §2–3) over an app: opening, listening, a result, "did you mean". A result
+ * shows the request it answers, spoken or typed, above it.
+ */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = Application::class)
@@ -64,6 +67,8 @@ class AssistantScreenshotTest {
         AssistantUiState(
             phase = AssistantPhase.RESULT,
             text = "תזכיר לי מחר בשמונה לקנות חלב",
+            heard = "תזכיר לי מחר בשמונה לקנות חלב",
+            heardByVoice = true,
             result = Response.Done(
                 say = "כיוונתי תזכורת למחר ב־08:00.",
                 card = ResultCard(
@@ -85,6 +90,8 @@ class AssistantScreenshotTest {
         AssistantUiState(
             phase = AssistantPhase.RESULT,
             text = "בוקר טוב",
+            heard = "בוקר טוב",
+            heardByVoice = true,
             result = Response.Done(
                 say = "בוקר טוב! היום ח׳ בטבת תשפ״ז, פרשת ויגש. סוף זמן קריאת שמע לפי המג״א: 08:25, ולפי הגר״א: " +
                     "09:04. יש תזכורת אחת: היום 18:00 לקנות חלב. הסוללה ב-76%.",
@@ -99,6 +106,7 @@ class AssistantScreenshotTest {
         AssistantUiState(
             phase = AssistantPhase.RESULT,
             text = "תדליק את הפנס",
+            heard = "תדליק את הפנס",
             result = Response.Done(
                 say = "הדלקתי את הפנס.",
                 card = ResultCard(title = "פנס · דלוק", toolId = "device.torch", icon = "torch"),
@@ -114,6 +122,7 @@ class AssistantScreenshotTest {
         AssistantUiState(
             phase = AssistantPhase.RESULT,
             text = "חלב",
+            heard = "חלב",
             result = Response.DidYouMean(
                 options = listOf(
                     Suggestion("להוסיף חלב לרשימת הקניות", "lists.add", "להוסיף חלב לרשימת הקניות"),

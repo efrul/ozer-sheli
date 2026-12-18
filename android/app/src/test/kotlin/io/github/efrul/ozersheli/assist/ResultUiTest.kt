@@ -75,4 +75,42 @@ class ResultUiTest {
         // The lines count for the time the card stays open.
         assertTrue(morning.readingMillis() > morning.copy(lines = emptyList()).readingMillis())
     }
+
+    @Test
+    fun `what was done can be undone, then edited or opened`() {
+        fun actions(response: Response) = response.toResultUi("אחר").actions
+        val card = ResultCard("תזכורת · מחר 08:00", toolId = "reminders.create", icon = "notifications")
+        assertEquals(
+            listOf(ResultAction.UNDO, ResultAction.EDIT),
+            actions(Response.Done("כיוונתי.", card, undoable = true)),
+        )
+        val list = card.copy(toolId = "lists.add", actions = listOf("open"))
+        assertEquals(
+            listOf(ResultAction.UNDO, ResultAction.OPEN),
+            actions(Response.Done("הוספתי.", list, undoable = true)),
+        )
+        assertEquals(emptyList<ResultAction>(), actions(Response.Done("השעה 12:00.", card.copy(toolId = "time.now"))))
+        // A tool's card can be edited from its interpretation chip; an answer without a tool cannot.
+        assertTrue(Response.Done("כיוונתי.", card).toResultUi("אחר").editable)
+        assertEquals(false, Response.Done("שלום.", null).toResultUi("אחר").editable)
+    }
+
+    @Test
+    fun `the interpretation chip reads the title, then the first line of the body`() {
+        // The design review, D22: "תזכורת · מחר 08:00 · לקנות חלב", as in the sketch.
+        val card = ResultCard(title = "תזכורת · מחר 08:00", body = "לקנות חלב", toolId = "reminders.create")
+        assertEquals("תזכורת · מחר 08:00 · לקנות חלב", Response.Done("כיוונתי.", card).toResultUi("אחר").interpretation)
+        assertEquals(
+            "פתק · קניות",
+            Response.Done(
+                "שמרתי.",
+                ResultCard(title = "פתק", body = "קניות\nחלב, ביצים"),
+            ).toResultUi("אחר").interpretation,
+        )
+        assertEquals(
+            "פנס · דלוק",
+            Response.Done("הדלקתי.", ResultCard(title = "פנס · דלוק")).toResultUi("אחר").interpretation,
+        )
+        assertEquals(null, Response.Done("שלום.", null).toResultUi("אחר").interpretation)
+    }
 }

@@ -263,6 +263,33 @@ class AssistantControllerTest {
     }
 
     @Test
+    fun `edit undoes what was done and opens the request in the keyboard`() = runTest {
+        // The design review (D7, D22): "עריכה" and a tap on the interpretation fix the request.
+        val engine = FakeEngine()
+        val c = controller(engine)
+        c.submitText("תזכיר לי מחר בשמונה לקנות חלב")
+        advanceUntilIdle()
+        val done = c.state.value
+        assertEquals("תזכיר לי מחר בשמונה לקנות חלב", done.heard)
+        assertEquals(listOf(ResultAction.UNDO, ResultAction.EDIT), done.result!!.actions)
+
+        assertTrue(c.onAction(ResultAction.EDIT))
+        advanceUntilIdle()
+        assertEquals(1, engine.undos)
+        assertEquals(AssistantPhase.TYPING, c.state.value.phase)
+        assertEquals("תזכיר לי מחר בשמונה לקנות חלב", c.state.value.text)
+
+        // Nothing to undo: the keyboard opens with the request all the same.
+        engine.next = Response.Done("השעה 12:00.")
+        c.submitText("מה השעה")
+        advanceUntilIdle()
+        c.onAction(ResultAction.EDIT)
+        advanceUntilIdle()
+        assertEquals(1, engine.undos)
+        assertEquals("מה השעה", c.state.value.text)
+    }
+
+    @Test
     fun `engine failures and missing speech become result cards, and the host handles open`() = runTest {
         val failing = object : AssistantEngine {
             override suspend fun handle(request: Request): Response = error("boom")

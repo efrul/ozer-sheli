@@ -21,11 +21,17 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
@@ -33,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,7 +57,8 @@ enum class CommandBarState { IDLE, LISTENING, TYPING, THINKING }
  *
  * - IDLE: placeholder; tapping it calls [onFieldClick]. [plusOpen] turns "+" into "×" while what it opened is shown.
  * - TYPING: a text field of up to 4 lines; the mic turns into "send" once there is text.
- * - LISTENING: the live transcript ([text]) and a wave that follows [level]; the mic turns into "stop".
+ * - LISTENING: the live transcript ([text]), ending in a cursor, and bars that follow [level]; the mic turns into
+ *   "stop", and "+" into a keyboard that switches to typing ([onFieldClick]).
  * - THINKING: the request text and the expressive loading indicator.
  */
 @Composable
@@ -96,15 +104,26 @@ fun CommandBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            // "+" opens the ways to create something; while they are open it closes them.
-            IconButton(onClick = onPlusClick) {
-                Icon(
-                    painter = painterResource(if (plusOpen) OzerIcons.Close else OzerIcons.Add),
-                    contentDescription = stringResource(
-                        if (plusOpen) R.string.ds_command_plus_close else R.string.ds_command_plus,
-                    ),
-                    tint = colors.onSurface,
-                )
+            // "+" opens the ways to create something; while they are open it closes them. While listening it is a
+            // keyboard that switches to typing, like a tap on the pill (the design review, D38).
+            if (state == CommandBarState.LISTENING) {
+                IconButton(onClick = onFieldClick) {
+                    Icon(
+                        painter = painterResource(OzerIcons.Keyboard),
+                        contentDescription = stringResource(R.string.ds_command_keyboard),
+                        tint = colors.onSurface,
+                    )
+                }
+            } else {
+                IconButton(onClick = onPlusClick) {
+                    Icon(
+                        painter = painterResource(if (plusOpen) OzerIcons.Close else OzerIcons.Add),
+                        contentDescription = stringResource(
+                            if (plusOpen) R.string.ds_command_plus_close else R.string.ds_command_plus,
+                        ),
+                        tint = colors.onSurface,
+                    )
+                }
             }
             Box(
                 modifier = Modifier
@@ -162,13 +181,31 @@ fun CommandBar(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.padding(horizontal = 4.dp),
                     ) {
+                        var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+                        val caret = colors.primary
                         Text(
                             text = text.ifEmpty { stringResource(R.string.ds_command_listening) },
                             style = textStyle.copy(textDirection = TextDirection.Content),
                             color = if (text.isEmpty()) colors.onSurfaceVariant else colors.onSurface,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
+                            onTextLayout = { layout = it },
+                            modifier = Modifier
+                                .weight(1f)
+                                // The live transcript ends in a cursor, as typed text would (the design review, D38).
+                                .drawWithContent {
+                                    drawContent()
+                                    val result = layout
+                                    if (text.isNotEmpty() && result != null && !result.hasVisualOverflow) {
+                                        val end = result.getCursorRect(text.length)
+                                        val width = 2.dp.toPx()
+                                        drawRect(
+                                            color = caret,
+                                            topLeft = Offset(end.left - width / 2, end.top),
+                                            size = Size(width, end.height),
+                                        )
+                                    }
+                                },
                         )
                         ListeningIndicator(level = level)
                     }

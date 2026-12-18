@@ -122,7 +122,7 @@ fun OnboardingScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 IconContainer(icon = step.icon, size = 72.dp, iconSize = 36.dp, index = step.ordinal)
-                Text(stringResource(step.title), style = MaterialTheme.typography.headlineMedium)
+                Text(stringResource(step.title), style = MaterialTheme.typography.headlineMediumEmphasized)
                 Text(
                     stringResource(step.body),
                     style = MaterialTheme.typography.bodyLarge,
