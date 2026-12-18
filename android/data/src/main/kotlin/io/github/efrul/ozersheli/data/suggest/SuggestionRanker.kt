@@ -26,8 +26,14 @@ import kotlin.math.pow
  * Pinned actions come first, in the order they were pinned. Requests that were said again and again (two times or
  * more) become actions of their own ("התקשר לאמא"), unless their tool creates or sends something new each time.
  * Pure and deterministic: the same history, pins, signals and time always give the same list.
+ *
+ * [labeler] names an action learned from history: the app passes the NLU's neutral names ("תתקשר לאמא" → "להתקשר
+ * לאמא", docs/design/screens.md §1); by default the request as it was said.
  */
-class SuggestionRanker(private val catalog: List<CatalogEntry> = SuggestionCatalog.entries) {
+class SuggestionRanker(
+    private val catalog: List<CatalogEntry> = SuggestionCatalog.entries,
+    private val labeler: (String) -> String = { it },
+) {
     private val bySayText: Map<String, CatalogEntry> = catalog
         .mapNotNull { entry ->
             (entry.action.run as? SuggestionRun.Say)?.let { HebrewText.normalize(it.text) to entry }
@@ -73,7 +79,7 @@ class SuggestionRanker(private val catalog: List<CatalogEntry> = SuggestionCatal
             val latest = list.last()
             val action = SuggestedAction(
                 id = LEARNED_PREFIX + key,
-                label = latest.text.trimEnd('?', '!', '.', ',', ' '),
+                label = labeler(latest.text.trimEnd('?', '!', '.', ',', ' ')),
                 icon = tool,
                 run = SuggestionRun.Say(latest.text),
             )
@@ -96,7 +102,7 @@ class SuggestionRanker(private val catalog: List<CatalogEntry> = SuggestionCatal
         for (id in pinned) {
             if (candidates.none { it.action.id == id } && id.startsWith(LEARNED_PREFIX)) {
                 val text = id.removePrefix(LEARNED_PREFIX)
-                val action = SuggestedAction(id, text, icon = "", run = SuggestionRun.Say(text))
+                val action = SuggestedAction(id, labeler(text), icon = "", run = SuggestionRun.Say(text))
                 candidates +=
                     Candidate(action, prior = 0.0, tools = emptySet(), uses = emptyList(), order = catalog.size)
             }
@@ -125,19 +131,19 @@ class SuggestionRanker(private val catalog: List<CatalogEntry> = SuggestionCatal
     ): Pair<RankedSuggestion, Int> {
         var score = candidate.prior
         val reasons = mutableListOf<SuggestionReason>()
-        fun add(kind: SuggestionReason.Kind, text: String, weight: Double) {
+        fun add(kind: SuggestionReason.Kind, text: String, weight: Double, short: String = text) {
             score += weight
-            reasons += SuggestionReason(kind, text, weight)
+            reasons += SuggestionReason(kind, text, weight, short)
         }
         candidate.contexts.filter { it.matches(local) }.forEach { add(it.kind, it.text, it.boost) }
-        candidate.extra?.let { add(it.kind, it.text, it.weight) }
+        candidate.extra?.let { add(it.kind, it.text, it.weight, it.short) }
 
         val uses = candidate.uses
         if (uses.isNotEmpty()) {
             val decayed = uses.sumOf { 0.5.pow(Duration.between(it.at, now).toMinutes() / HALF_LIFE_MINUTES) }
             val frecency = FRECENCY_WEIGHT * ln(1 + decayed)
             val lastMonth = uses.count { it.at >= now.minus(COUNT_WINDOW) }
-            add(SuggestionReason.Kind.USED_OFTEN, usedText(lastMonth), frecency)
+            add(SuggestionReason.Kind.USED_OFTEN, usedText(lastMonth), frecency, usedShort(lastMonth))
             if (uses.size >= MIN_HABIT_USES) {
                 val volume = min(1.0, uses.size / FULL_HABIT_USES)
                 val nearHour =
@@ -148,25 +154,28 @@ class SuggestionRanker(private val catalog: List<CatalogEntry> = SuggestionCatal
                 if (nearHour >=
                     HABIT_SHARE
                 ) {
-                    add(SuggestionReason.Kind.USUAL_HOUR, "בדרך כלל בשעה הזו", hour)
+                    add(SuggestionReason.Kind.USUAL_HOUR, "בדרך כלל בשעה הזו", hour, "כרגיל בשעה הזו")
                 } else {
                     score += hour
                 }
                 if (sameDay >= HABIT_SHARE) {
-                    add(SuggestionReason.Kind.USUAL_DAY, "בדרך כלל ${weekdayPhrase(local.dayOfWeek)}", day)
+                    val days = weekdayPhrase(local.dayOfWeek)
+                    add(SuggestionReason.Kind.USUAL_DAY, "בדרך כלל $days", day, "כרגיל $days")
                 } else {
                     score += day
                 }
             }
         }
         boosts.filter { boost -> boost.tools.any { it in candidate.tools } }
-            .forEach { add(it.reason.kind, it.reason.text, it.reason.weight) }
-        if (reasons.isEmpty() && !pinned) reasons += SuggestionReason(SuggestionReason.Kind.STARTER, STARTER_TEXT, 0.0)
+            .forEach { add(it.reason.kind, it.reason.text, it.reason.weight, it.reason.short) }
+        if (reasons.isEmpty() && !pinned) {
+            reasons += SuggestionReason(SuggestionReason.Kind.STARTER, STARTER_TEXT, 0.0, STARTER_SHORT)
+        }
 
         val ordered = reasons.sortedWith(compareByDescending<SuggestionReason> { it.weight }.thenBy { it.kind.ordinal })
         val withPin = if (pinned) {
             listOf(
-                SuggestionReason(SuggestionReason.Kind.PINNED, PINNED_TEXT, 0.0),
+                SuggestionReason(SuggestionReason.Kind.PINNED, PINNED_TEXT, 0.0, PINNED_SHORT),
             ) + ordered
         } else {
             ordered
@@ -191,13 +200,16 @@ class SuggestionRanker(private val catalog: List<CatalogEntry> = SuggestionCatal
             val minutes = ceil(Duration.between(now, reminder.at).seconds / 60.0).toLong()
             if (minutes in -5L..60L) {
                 val text = "${inMinutes(minutes)}: ${clip(reminder.text)}"
-                add(Boost(setOf("reminders.list"), SuggestionReason(SuggestionReason.Kind.REMINDER_SOON, text, 1.8)))
+                val short = if (minutes <= 0) "עכשיו" else "בעוד $minutes דק׳"
+                val reason = SuggestionReason(SuggestionReason.Kind.REMINDER_SOON, text, 1.8, short)
+                add(Boost(setOf("reminders.list"), reason))
             }
         }
         val evening = local.hour >= EVENING_HOUR || local.hour < NIGHT_END_HOUR
         val alarmSoon = signals.nextAlarm?.let { it.isAfter(now) && it <= now.plus(ALARM_HORIZON) } ?: false
         if (evening && !alarmSoon) {
-            add(Boost(setOf("alarm.set"), SuggestionReason(SuggestionReason.Kind.NO_ALARM, NO_ALARM_TEXT, 1.6)))
+            val reason = SuggestionReason(SuggestionReason.Kind.NO_ALARM, NO_ALARM_TEXT, 1.6, NO_ALARM_SHORT)
+            add(Boost(setOf("alarm.set"), reason))
         }
         candleReason(now, zone, signals, weight = 1.0)?.let { add(Boost(setOf("zmanim.get"), it)) }
     }
@@ -228,7 +240,13 @@ class SuggestionRanker(private val catalog: List<CatalogEntry> = SuggestionCatal
         if (!candles.isAfter(now) || candles > now.plus(CANDLES_HORIZON)) return null
         val at = LocalDateTime.ofInstant(candles, zone)
         val day = if (at.toLocalDate() == LocalDateTime.ofInstant(now, zone).toLocalDate()) "היום" else "מחר"
-        return SuggestionReason(SuggestionReason.Kind.CANDLE_LIGHTING, "הדלקת נרות $day ב-${at.format(TIME)}", weight)
+        val time = at.format(TIME)
+        return SuggestionReason(
+            SuggestionReason.Kind.CANDLE_LIGHTING,
+            "הדלקת נרות $day ב-$time",
+            weight,
+            short = "נרות $day ב-$time",
+        )
     }
 
     private fun learnable(use: Use): Boolean {
@@ -268,6 +286,9 @@ class SuggestionRanker(private val catalog: List<CatalogEntry> = SuggestionCatal
         const val PINNED_TEXT = "הצמדתם את הפעולה הזו"
         const val STARTER_TEXT = "הצעה כללית, עד שאלמד את ההרגלים שלכם"
         const val NO_ALARM_TEXT = "אין שעון מעורר למחר בבוקר"
+        const val PINNED_SHORT = "מוצמד"
+        const val STARTER_SHORT = "הצעה כללית"
+        const val NO_ALARM_SHORT = "אין שעון למחר"
 
         private val WINDOW = Duration.ofDays(60)
         private val COUNT_WINDOW = Duration.ofDays(30)
@@ -332,6 +353,13 @@ class SuggestionRanker(private val catalog: List<CatalogEntry> = SuggestionCatal
             1 -> "השתמשתם בזה פעם אחת בחודש האחרון"
             2 -> "השתמשתם בזה פעמיים בחודש האחרון"
             else -> "השתמשתם בזה $lastMonth פעמים בחודש האחרון"
+        }
+
+        private fun usedShort(lastMonth: Int): String = when (lastMonth) {
+            0 -> "השתמשתם בעבר"
+            1 -> "פעם בחודש האחרון"
+            2 -> "פעמיים בחודש"
+            else -> "$lastMonth פעמים בחודש"
         }
 
         private fun weekdayPhrase(day: DayOfWeek): String = when (day) {

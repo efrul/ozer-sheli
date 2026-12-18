@@ -29,6 +29,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -47,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -171,8 +174,23 @@ private fun HomeContent(
             }
             if (state.suggested.isNotEmpty()) {
                 item("suggested") {
-                    SectionCard(title = stringResource(R.string.home_suggested)) {
+                    var why by remember { mutableStateOf(false) }
+                    SectionCard(
+                        title = stringResource(R.string.home_suggested),
+                        onInfo = { why = true },
+                        infoLabel = stringResource(R.string.home_suggested_why),
+                    ) {
                         SuggestedRow(state.suggested, actions)
+                    }
+                    if (why) {
+                        AlertDialog(
+                            onDismissRequest = { why = false },
+                            title = { Text(stringResource(R.string.home_suggested_why)) },
+                            text = { Text(stringResource(R.string.home_suggested_why_body)) },
+                            confirmButton = {
+                                TextButton(onClick = { why = false }) { Text(stringResource(R.string.action_close)) }
+                            },
+                        )
                     }
                 }
             }
@@ -337,6 +355,8 @@ private fun SuggestedRow(suggested: List<RankedSuggestion>, actions: HomeActions
     )
     val pin = stringResource(R.string.suggest_pin)
     val unpin = stringResource(R.string.suggest_unpin)
+    // The reason under each name only where there is room for it: not on a short screen (the design review, D16).
+    val hints = LocalConfiguration.current.screenHeightDp >= HINT_MIN_HEIGHT_DP
     LazyRow(
         contentPadding = PaddingValues(horizontal = OzerTheme.spacing.screen),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -360,16 +380,28 @@ private fun SuggestedRow(suggested: List<RankedSuggestion>, actions: HomeActions
                                 index = index,
                                 size = 48.dp,
                                 iconSize = 24.dp,
+                                shape = OzerTheme.shapes.suggestedIcon(index),
                                 containerColor = container,
                                 contentColor = content,
                             )
-                            Text(
-                                text = suggestion.action.label,
-                                style = MaterialTheme.typography.labelLarge,
-                                maxLines = 2,
-                                minLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = suggestion.action.label,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 2,
+                                    minLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                if (hints && suggestion.hint.isNotEmpty()) {
+                                    Text(
+                                        text = suggestion.hint,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colors.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
                         }
                         if (suggestion.pinned) {
                             Icon(
@@ -675,3 +707,6 @@ private fun StatTile(@DrawableRes icon: Int, value: String, label: String, modif
         }
     }
 }
+
+/** Below this screen height the suggested tiles show no reason line (a small phone, the design review D16). */
+private const val HINT_MIN_HEIGHT_DP = 700

@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
@@ -154,6 +155,9 @@ fun SectionCard(
     onAction: (() -> Unit)? = null,
     container: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    /** An (i) beside the title that explains the section, with [infoLabel] for screen readers. */
+    onInfo: (() -> Unit)? = null,
+    infoLabel: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val spacing = OzerTheme.spacing
@@ -170,9 +174,20 @@ fun SectionCard(
                 style = MaterialTheme.typography.titleMediumEmphasized,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
-                    .weight(1f)
+                    .weight(1f, fill = onInfo == null)
                     .semantics { heading() },
             )
+            if (onInfo != null) {
+                IconButton(onClick = onInfo) {
+                    Icon(
+                        painter = painterResource(OzerIcons.Info),
+                        contentDescription = infoLabel,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+            }
             if (onAction != null && actionLabel != null) {
                 TextButton(onClick = onAction) {
                     Text(actionLabel, style = MaterialTheme.typography.labelLarge)
