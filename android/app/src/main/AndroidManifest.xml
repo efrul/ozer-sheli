@@ -239,6 +239,11 @@
             android:name=".reminders.ReminderReceiver"
             android:exported="false" />
 
+        <!-- [עצירה] in the stopwatch's notification. -->
+        <receiver
+            android:name=".stopwatch.StopwatchReceiver"
+            android:exported="false" />
+
         <!-- Results of the updater's install sessions (docs/platform/updates.md §5). -->
         <receiver
             android:name=".updates.InstallStatusReceiver"

@@ -84,11 +84,19 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | `apps.find` | אינדקס האפליקציות | – | 0.1 |
 | `media.control` | `AudioManager.dispatchMediaKeyEvent` | נגינה, עצירה, הבא, הקודם | 0.1 |
 | `screen.context` | `AssistStructure` מהחלון | רק כשהמשתמש אישר "שימוש בטקסט שעל המסך" | 0.3 |
+| `stopwatch.start` | הסטופר של העוזר: זמן ההתחלה נשמר בהעדפות, והתראה שקטה עם שעון רץ וכפתור "עצירה" → `started` (false כשהוא כבר רץ), `seconds`, `text`. ביטול עוצר אותו כאילו לא הופעל | ההתראה רק עם `POST_NOTIFICATIONS`; הסטופר עובד גם בלעדיה | 0.3 |
+| `stopwatch.stop` | עוצר ואומר כמה זמן רץ → `stopped`, `seconds`, `clock` ("05:12"), `text` ("עצרתי את הסטופר: 5 דקות ו-12 שניות."). ביטול מריץ אותו הלאה מההתחלה הקודמת | – | 0.3 |
+| `stopwatch.status` | כמה זמן הסטופר רץ, בלי לעצור → `running`, `seconds`, `clock`, `text` | – | 0.3 |
 
 **הרשאה חסרה:** builtin שצריך הרשאה רגילה ולא קיבל אותה נכשל עם `permission <ההרשאה>` (למשל
 `permission android.permission.READ_CALENDAR`; `contacts.find` אומר `permission READ_CONTACTS`). גם כלי שה-`requires.permissions`
 שלו לא מתקיים נכשל כך (`missing permissions: …`). כרטיס התשובה מראה אז, במקום "ניסיון חוזר", כפתור שמבקש את ההרשאה
 ("גישה ליומן", "גישה לאנשי הקשר"), ואחרי האישור הבקשה רצה שוב ([assistant.md §4.2](../platform/assistant.md#42-מבוקשות-לפי-יכולת-רק-כשהמשתמש-מפעיל-את-היכולת)).
+
+**סטופר משלנו:** לאפליקציות השעון אין דרך שאפליקציה אחרת תפעיל סטופר. ב-DeskClock של AOSP מיוצאים רק שעונים מעוררים
+וטיימרים (`SET_ALARM`, `SET_TIMER`, `SHOW_ALARMS`, `SHOW_TIMERS`, `DISMISS_*`, `SNOOZE_ALARM`), והקיצור של שעון Google
+(`START_STOPWATCH`) סגור לאפליקציות אחרות ([מחקר האינטגרציות §6](../research/app-integrations.md#6-זמנים-לוח-עברי-ותפילה)).
+לכן `stopwatch.*` מודדים בעצמם, מזמן התחלה שנשמר, כך שהסטופר ממשיך לרוץ גם כשהעוזר סגור.
 
 גישת "נא לא להפריע" ו"שינוי הגדרות מערכת" הן גישות מיוחדות שהמשתמש מאשר במסך הגדרות, ולא בחלון הרשאה. כשהגישה
 חסרה, `ringer.set`, `dnd.set` ו-`brightness.set` פותחים את המסך הזה ונכשלים עם `no access`, וה-`he.fail` של הכלי

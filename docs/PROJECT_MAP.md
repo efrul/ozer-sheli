@@ -66,7 +66,8 @@ ozer-sheli/
 │   ├── data/                 :android:data          Room ו-DataStore: פתקים, תזכורות, רשימות, היסטוריה
 │   ├── widgets/              :android:widgets       ווידג'טים ב-Glance, סגנון לכל מופע ומסך הגדרה משותף
 │   └── app/                  :android:app           מסכים, חלון העוזר (VIS), דיבור, מבצעים, חבילות, עדכונים
-│       └── src/main/kotlin/…/updates/   בודק העדכונים: update.json, catalog.json, הורדה, אימות, PackageInstaller
+│       ├── src/main/kotlin/…/updates/   בודק העדכונים: update.json, catalog.json, הורדה, אימות, PackageInstaller
+│       └── src/main/kotlin/…/stopwatch/ הסטופר של העוזר: זמן ההתחלה, וההתראה עם השעון הרץ וכפתור העצירה
 │
 ├── skills/                   חבילות הכישורים (נתונים). categories.yaml = עץ הקטגוריות
 │   └── <pack-id>/            pack.yaml · README.md · CHANGELOG.md · tests.yaml
@@ -109,6 +110,7 @@ ozer-sheli/
 | לשנות מסך | `android/app/.../ui/<screen>` + [screens.md](design/screens.md) + צילומי הייחוס ב-`android/app/src/test/screenshots/` |
 | להוסיף ווידג'ט | `android/widgets` + [widgets.md](design/widgets.md) |
 | לשנות את התשובה הקולית | `android/app/.../tts` + [speech.md §8](platform/speech.md#8-תגובה-קולית-tts) |
+| לשנות את הסטופר | `android/app/.../stopwatch` + `executors/StopwatchBuiltins.kt` + [builtins.md](skills-system/builtins.md#מכשיר-פלטפורמה) |
 | לשנות את בודק העדכונים | `android/app/.../updates` + המסך ב-`android/app/.../ui/updates` + [updates.md](platform/updates.md) |
 | לשנות תהליך שחרור | `.github/workflows/release.yml` + `tools/release` + [release.md](dev/release.md) |
 | לשנות את בדיקות ה-CI | `.github/workflows/ci.yml` + `tools/docs-check` + [testing.md](dev/testing.md) |

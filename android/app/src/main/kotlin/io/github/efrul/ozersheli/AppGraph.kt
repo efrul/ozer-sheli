@@ -32,6 +32,9 @@ import io.github.efrul.ozersheli.platform.DeviceSignals
 import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.reminders.Notifications
 import io.github.efrul.ozersheli.reminders.ReminderScheduler
+import io.github.efrul.ozersheli.stopwatch.PrefsStopwatchStore
+import io.github.efrul.ozersheli.stopwatch.Stopwatch
+import io.github.efrul.ozersheli.stopwatch.StopwatchNotifier
 import io.github.efrul.ozersheli.stt.SpeechEngines
 import io.github.efrul.ozersheli.updates.AndroidApkInspector
 import io.github.efrul.ozersheli.updates.AndroidInstalledApp
@@ -80,6 +83,7 @@ open class AppGraph(
     }
 
     val reminderScheduler: ReminderScheduler by lazy { ReminderScheduler(context, clock) }
+    val stopwatch: Stopwatch by lazy { Stopwatch(PrefsStopwatchStore(context), clock, StopwatchNotifier(context)) }
     val appIndex: AppIndex by lazy { AppIndex(context) }
     val capabilities: CapabilityChecker by lazy { CapabilityChecker(context) }
     val deviceInfo: DeviceInfo by lazy { DeviceInfo(context) }

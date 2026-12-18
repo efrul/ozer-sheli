@@ -172,6 +172,11 @@
     <string name="repeat_monthly">כל חודש</string>
     <string name="channel_reminders">תזכורות</string>
     <string name="channel_reminders_description">התראה כשמגיע הזמן של תזכורת</string>
+    <string name="channel_stopwatch">סטופר</string>
+    <string name="channel_stopwatch_description">הסטופר של העוזר, בזמן שהוא פועל</string>
+    <string name="stopwatch_running">סטופר</string>
+    <string name="stopwatch_stop">עצירה</string>
+    <string name="stopwatch_stopped">הסטופר נעצר: %1$s</string>
     <string name="reminder_notification_text">הגיע הזמן</string>
     <string name="reminder_action_done">בוצע</string>
     <string name="reminder_action_snooze">עוד 10 דקות</string>

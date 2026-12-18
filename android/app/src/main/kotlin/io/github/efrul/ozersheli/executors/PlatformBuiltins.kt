@@ -42,5 +42,8 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         ContactsFind(ContactsDirectory(context)),
         CalendarEvents(CalendarReader(context)),
         CallLogLast(CallLogReader(context, zone)),
+        StopwatchStart(graph.stopwatch),
+        StopwatchStop(graph.stopwatch),
+        StopwatchStatus(graph.stopwatch),
     )
 }

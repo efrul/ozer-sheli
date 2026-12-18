@@ -465,5 +465,40 @@ object BuiltinCatalog {
                 "the missed calls of the last week, up to 3.",
             since = "0.3",
         ),
+        spec(
+            "stopwatch.start",
+            "הפעלת סטופר",
+            emptyMap(),
+            r("started" to ValueType.BOOLEAN, "seconds" to ValueType.INTEGER, TEXT to ValueType.TEXT),
+            undoable = true,
+            description = "The assistant's own stopwatch; says how long it has run when it is running already.",
+            since = "0.3",
+        ),
+        spec(
+            "stopwatch.stop",
+            "עצירת סטופר",
+            emptyMap(),
+            r(
+                "stopped" to ValueType.BOOLEAN,
+                "seconds" to ValueType.INTEGER,
+                "clock" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
+            undoable = true,
+            since = "0.3",
+        ),
+        spec(
+            "stopwatch.status",
+            "כמה זמן בסטופר",
+            emptyMap(),
+            r(
+                "running" to ValueType.BOOLEAN,
+                "seconds" to ValueType.INTEGER,
+                "clock" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            since = "0.3",
+        ),
     )
 }
