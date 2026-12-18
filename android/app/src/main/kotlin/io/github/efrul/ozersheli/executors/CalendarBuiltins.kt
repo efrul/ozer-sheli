@@ -60,13 +60,17 @@ internal object Agenda {
 
     private const val UNTITLED = "אירוע בלי כותרת"
 
-    /** "היום", "מחר", "מחרתיים", "אתמול", "ביום שלישי" (in the coming week), or "ב-22 בדצמבר". */
+    /**
+     * "היום", "מחר", "מחרתיים", "אתמול", "ביום שלישי" (within a week either way: the calendar looks ahead, the call log
+     * back), or "ב-22 בדצמבר".
+     */
     fun dayLabel(day: LocalDate, today: LocalDate): String = when (day) {
         today -> "היום"
         today.plusDays(1) -> "מחר"
         today.plusDays(2) -> "מחרתיים"
         today.minusDays(1) -> "אתמול"
         in today.plusDays(3)..today.plusDays(6) -> "ב" + HebrewDates.weekday(day)
+        in today.minusDays(6)..today.minusDays(2) -> "ב" + HebrewDates.weekday(day)
         else -> "ב-" + HebrewDates.dayMonth(day)
     }
 

@@ -102,7 +102,7 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | `contacts.find` | `ContactsContract`, עם התאמה עמומה וכינויים ("אמא"). `query`, `limit` (1–20, ברירת מחדל 5), ומ-0.3 `require`: כשאין התאמה, הכלי נכשל ואומר את ה-`he.fail` שלו | `READ_CONTACTS` | 0.1 |
 | `phone.dial` | `ACTION_DIAL` (בלי הרשאה) או `ACTION_CALL` | `CALL_PHONE` לחיוג ישיר | 0.1 |
 | `sms.send` | `SmsManager` | `SEND_SMS` (מוענקת אוטומטית לעוזר ברירת המחדל) | 0.3 |
-| `calllog.last` | `CallLog` | `READ_CALL_LOG` (מוענקת אוטומטית לעוזר ברירת המחדל) | 0.3 |
+| `calllog.last` | `CallLog.Calls`: `type` (`any`, ברירת המחדל, `missed`, `incoming`, `outgoing`) → `found`, `name` (איש הקשר, או המספר בקבוצות: "050-123-4567"), `number`, `callback`, `callTo` ("לאמא"; אין למספר חסוי), `kind`, `time`, `day`, `count`, `items`, `text`. ב-`missed` השיחות שלא נענו בשבוע האחרון, עד 3, שורה לכל אחת; אחרת השיחה האחרונה מהסוג הזה, עם משך השיחה. השם מהמטמון של החייגן, בלי הרשאה לאנשי הקשר | `READ_CALL_LOG` (תפקיד העוזר מעניק אותה מאנדרואיד 10, לפי `roles.xml` ב-AOSP; בלעדיו הכרטיס מבקש אותה) | 0.3 |
 | `calendar.events` | `CalendarContract.Instances` (לפי יום, כך שאירוע חוזר מופיע כמו ביומן; רק יומנים מוצגים, בלי הזמנות שנדחו): `date` (רשות; בלעדיו היום) → `count`, `items` (`title`, `time`, `end`, `allDay`, `location`), `date`, `day` ("מחר", "ביום שלישי"), `text` (משפט עם המספר ושורה לכל אירוע, של כל היום קודם, עד 8). בלי ההרשאה נכשל עם `permission android.permission.READ_CALENDAR` | `READ_CALENDAR` | 0.3 |
 
 ## טריגרים ותנאים (פלטפורמה)
@@ -138,7 +138,7 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 ## המימוש של הטהורים (`core/builtins`)
 
 - `PureBuiltins.all()` מחזיר את כל הטהורים. `PureBuiltins.catalog` הוא הקטלוג ש-`ozer validate` בודק מולו: הטהורים,
-  ועוד builtins הפלטפורמה עם ההרשאות שלהם (מ-0.3 גם `calendar.events`). builtins שעוד לא מומשו (כמו `list.filter` ו-`sms.send`) לא בקטלוג,
+  ועוד builtins הפלטפורמה עם ההרשאות שלהם (מ-0.3 גם `calendar.events` ו-`calllog.last`). builtins שעוד לא מומשו (כמו `list.filter` ו-`sms.send`) לא בקטלוג,
   ולכן חבילה שקוראת להם נכשלת בבדיקה.
 - `hebcal.today`: היום העברי מתחיל בשקיעה בעיר שבהגדרות (ירושלים כשלא נבחרה, וב-`ozer` תמיד), באותה שקיעה של
   `zmanim.get`. השדות נשארים של התאריך של היום; אחרי השקיעה `evening` הוא `true`, `tonight` ו-`tonightHoliday` הם התאריך

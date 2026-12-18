@@ -279,6 +279,7 @@ object BuiltinCatalog {
 
     private const val READ_CONTACTS = "android.permission.READ_CONTACTS"
     private const val READ_CALENDAR = "android.permission.READ_CALENDAR"
+    private const val READ_CALL_LOG = "android.permission.READ_CALL_LOG"
 
     /** Platform builtins of engine 0.1, implemented by the app (`android/app/.../executors`). */
     val PLATFORM: List<BuiltinSpec> = listOf(
@@ -440,6 +441,28 @@ object BuiltinCatalog {
             ToolKind.QUERY,
             permissions = setOf(READ_CALENDAR),
             description = "The events of one day in the phone's calendars (today by default), all-day ones first.",
+            since = "0.3",
+        ),
+        spec(
+            "calllog.last",
+            "השיחה האחרונה",
+            mapOf("type" to p(ParamType.TEXT)),
+            r(
+                "found" to ValueType.BOOLEAN,
+                "name" to ValueType.TEXT,
+                "number" to ValueType.TEXT,
+                "kind" to ValueType.TEXT,
+                "time" to ValueType.TEXT,
+                "day" to ValueType.TEXT,
+                "count" to ValueType.INTEGER,
+                "items" to ValueType.LIST,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            permissions = setOf(READ_CALL_LOG),
+            description =
+            "type: any (default), missed, incoming or outgoing. The last call of that kind; for missed, " +
+                "the missed calls of the last week, up to 3.",
             since = "0.3",
         ),
     )
