@@ -43,10 +43,13 @@ import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.data.suggest.SuggestionRun
 import io.github.efrul.ozersheli.data.suggest.SuggestionScreen
 import io.github.efrul.ozersheli.designsystem.component.CommandBarState
+import io.github.efrul.ozersheli.designsystem.theme.ColorSource
+import io.github.efrul.ozersheli.designsystem.theme.ContrastLevel
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.platform.SystemSettings
 import io.github.efrul.ozersheli.stt.SpeechError
 import io.github.efrul.ozersheli.stt.SpeechInput
+import io.github.efrul.ozersheli.ui.customize.CustomizeActions
 import io.github.efrul.ozersheli.ui.customize.CustomizeScreen
 import io.github.efrul.ozersheli.ui.customize.CustomizeUiState
 import io.github.efrul.ozersheli.ui.customize.CustomizeViewModel
@@ -76,7 +79,7 @@ import io.github.efrul.ozersheli.ui.settings.PackImportDialog
 import io.github.efrul.ozersheli.ui.settings.SettingsActions
 import io.github.efrul.ozersheli.ui.settings.SettingsScreen
 import io.github.efrul.ozersheli.ui.settings.SettingsViewModel
-import io.github.efrul.ozersheli.ui.shapeFamilyOr
+import io.github.efrul.ozersheli.ui.toPreset
 import io.github.efrul.ozersheli.ui.updates.UpdatesActions
 import io.github.efrul.ozersheli.ui.updates.UpdatesScreen
 import io.github.efrul.ozersheli.ui.updates.UpdatesViewModel
@@ -407,23 +410,34 @@ private fun RemindersDestination(graph: AppGraph, create: Boolean, nav: NavContr
 private fun CustomizeDestination(graph: AppGraph, nav: NavController) {
     val vm = viewModel { CustomizeViewModel(graph.settings) }
     val appearance by graph.settings.appearance.collectAsStateWithLifecycle(AppearanceSettings())
-    val preset = StylePresets.byName(appearance.presetId)
+    val look = appearance.toPreset()
     val dark = when (appearance.darkMode) {
         DarkMode.SYSTEM -> isSystemInDarkTheme()
         DarkMode.LIGHT -> false
         DarkMode.DARK -> true
     }
+    val wallpaperColors = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     CustomizeScreen(
         state = CustomizeUiState(
-            preset = preset.id,
-            shapes = appearance.shapeFamilyOr(preset),
+            preset = look.id,
+            shapes = look.shapes,
             darkMode = appearance.darkMode,
             dark = dark,
+            colorSource = if (wallpaperColors) look.source else ColorSource.SEED,
+            seed = look.seed,
+            presetSeed = StylePresets.byId(look.id).seed,
+            wallpaperColors = wallpaperColors,
+            contrast = ContrastLevel.entries.firstOrNull { it.name == appearance.contrast },
         ),
-        onPreset = vm::setPreset,
-        onShapes = vm::setShapes,
-        onDarkMode = vm::setDarkMode,
-        onBack = { nav.navigateUp() },
+        actions = CustomizeActions(
+            onPreset = vm::setPreset,
+            onColorSource = vm::setColorSource,
+            onSeed = vm::setSeed,
+            onContrast = vm::setContrast,
+            onShapes = vm::setShapes,
+            onDarkMode = vm::setDarkMode,
+            onBack = { nav.navigateUp() },
+        ),
     )
 }
 

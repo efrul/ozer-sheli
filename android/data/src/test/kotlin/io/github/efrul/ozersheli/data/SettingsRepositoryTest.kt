@@ -76,6 +76,40 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun colorAndContrastLastUntilAnotherPresetIsChosen() = runTest(UnconfinedTestDispatcher()) {
+        val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
+            tmp.newFile("look.preferences_pb")
+        }
+        val repo = SettingsRepository(store)
+        val red = 0xFFD9443A.toInt()
+        assertNull("the preset's colors until something is chosen", repo.appearance.first().colorSource)
+
+        repo.setColor("SEED", red)
+        repo.setContrast("HIGH")
+        repo.appearance.first().let {
+            assertEquals("SEED", it.colorSource)
+            assertEquals(red, it.seedColor)
+            assertEquals("HIGH", it.contrast)
+        }
+
+        repo.setColor("WALLPAPER")
+        assertEquals("back to the wallpaper", "WALLPAPER", repo.appearance.first().colorSource)
+        repo.setColor("SEED")
+        assertEquals("the color chosen before comes back", red, repo.appearance.first().seedColor)
+
+        repo.setDarkMode(DarkMode.DARK)
+        repo.setPreset("CLASSIC")
+        repo.appearance.first().let {
+            assertEquals("CLASSIC", it.presetId)
+            assertNull("a preset brings its own colors", it.colorSource)
+            assertNull(it.seedColor)
+            assertNull("and its own contrast", it.contrast)
+            assertEquals("light or dark stays", DarkMode.DARK, it.darkMode)
+        }
+    }
+
+    @Test
     fun updateSettings() = runTest(UnconfinedTestDispatcher()) {
         val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
         val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {

@@ -40,6 +40,9 @@ val LocalOzerSpacing = staticCompositionLocalOf { ozerSpacing(SpacingDensity.DEF
 val LocalNoteTints = staticCompositionLocalOf<List<NoteTint>> { emptyList() }
 val LocalStylePreset = staticCompositionLocalOf { StylePresets.Dynamic }
 
+/** The contrast level the color scheme was built with: the preset's, the system's or the user's. */
+val LocalOzerContrast = staticCompositionLocalOf { 0.0 }
+
 /** True when looping animations (wave, glow, loading morph) must be replaced by short fades. */
 val LocalReducedMotion = staticCompositionLocalOf { false }
 
@@ -60,6 +63,9 @@ object OzerTheme {
     val reducedMotion: Boolean
         @Composable @ReadOnlyComposable
         get() = LocalReducedMotion.current
+    val contrast: Double
+        @Composable @ReadOnlyComposable
+        get() = LocalOzerContrast.current
 
     /** The tint stored with a note, or the neutral one. */
     @Composable
@@ -73,12 +79,12 @@ object OzerTheme {
 /**
  * The app theme: M3 Expressive ([MaterialExpressiveTheme]) with one of the style presets.
  *
- * @param preset the style preset (colors, font, shapes, density, motion).
+ * @param preset the style preset (colors, font, shapes, density, motion), with the user's changes on top of it
+ *   ([StylePresets.customized]).
  * @param shapeFamily user override of the preset's shape family.
  * @param darkTheme dark mode; presets with [StylePreset.forceDark] are always dark.
  * @param dynamicColor use wallpaper colors on Android 12+ for wallpaper-based presets. Screenshot tests pass
  *   `false`, so the preset's seed is used and results are deterministic.
- * @param seedColor user-chosen seed that replaces the preset seed (for [ColorSource.SEED] presets).
  * @param layoutDirection the app is Hebrew-first, so layouts are RTL by default (docs/design/README.md §1).
  */
 @Composable
@@ -87,7 +93,6 @@ fun OzerTheme(
     shapeFamily: ShapeFamily = preset.shapes,
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = preset.source == ColorSource.WALLPAPER,
-    seedColor: Int? = null,
     layoutDirection: LayoutDirection = LayoutDirection.Rtl,
     content: @Composable () -> Unit,
 ) {
@@ -96,13 +101,13 @@ fun OzerTheme(
     val dark = darkTheme || preset.forceDark
     val useWallpaper = dynamicColor && !inPreview && preset.source == ColorSource.WALLPAPER &&
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val contrast = maxOf(preset.contrast, if (inPreview) 0.0 else systemContrast(context))
-
-    val seed = when {
-        seedColor != null -> seedColor
-        useWallpaper -> wallpaperSeed(context) ?: preset.seed
-        else -> preset.seed
+    val contrast = if (preset.systemContrast && !inPreview) {
+        maxOf(preset.contrast, systemContrast(context))
+    } else {
+        preset.contrast
     }
+
+    val seed = if (useWallpaper) wallpaperSeed(context) ?: preset.seed else preset.seed
     val colorScheme: ColorScheme = remember(preset, dark, useWallpaper, seed, contrast) {
         if (useWallpaper && preset.id == PresetId.DYNAMIC) {
             // The system scheme matches the launcher and system UI exactly.
@@ -130,6 +135,7 @@ fun OzerTheme(
         LocalNoteTints provides noteTints,
         LocalStylePreset provides preset,
         LocalReducedMotion provides reducedMotion,
+        LocalOzerContrast provides contrast,
     ) {
         MaterialExpressiveTheme(
             colorScheme = colorScheme,

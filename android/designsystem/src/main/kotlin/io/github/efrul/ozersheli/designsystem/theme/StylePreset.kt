@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.designsystem.theme
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import io.github.efrul.ozersheli.designsystem.R
+import kotlin.math.abs
 
 /** Where the color scheme comes from (docs/design/README.md §2). */
 enum class ColorSource { WALLPAPER, SEED }
@@ -27,6 +28,19 @@ enum class SpacingDensity { COMPACT, DEFAULT, SPACIOUS }
 /** Motion: M3 expressive springs, standard springs, or reduced (short fades, no looping animation). */
 enum class MotionStyle { EXPRESSIVE, STANDARD, REDUCED }
 
+/** The contrast levels the user can pick (docs/design/README.md §2), as material-color-utilities contrast, 0..1. */
+enum class ContrastLevel(@StringRes val label: Int, val value: Double) {
+    STANDARD(R.string.ds_contrast_standard, 0.0),
+    MEDIUM(R.string.ds_contrast_medium, 0.5),
+    HIGH(R.string.ds_contrast_high, 1.0),
+    ;
+
+    companion object {
+        /** The level closest to [contrast], to show the contrast in use (a preset's, or the system's) as a choice. */
+        fun nearest(contrast: Double): ContrastLevel = entries.minBy { abs(it.value - contrast) }
+    }
+}
+
 enum class PresetId(@StringRes val label: Int) {
     DYNAMIC(R.string.ds_preset_dynamic),
     EXPRESSIVE(R.string.ds_preset_expressive),
@@ -44,6 +58,8 @@ enum class PresetId(@StringRes val label: Int) {
  *   is unavailable (Android < 12) or disabled (screenshot tests), so results stay deterministic.
  * @property contrast material-color-utilities contrast level, -1..1 (1 = high contrast).
  * @property minWeight lowest font weight used by any text style (high contrast uses 500+).
+ * @property systemContrast whether the system contrast setting (Android 14+) may raise [contrast]. False once the user
+ *   picked a level on the appearance screen: then that level is used as it is.
  */
 @Immutable
 data class StylePreset(
@@ -61,6 +77,7 @@ data class StylePreset(
     val oled: Boolean = false,
     /** Always dark, whatever the light/dark setting says. */
     val forceDark: Boolean = false,
+    val systemContrast: Boolean = true,
 )
 
 /** The six ready-made presets. Seeds match the HTML sketches (design/sketches, theme-engine.js). */
@@ -130,4 +147,63 @@ object StylePresets {
 
     /** Parses a stored id; unknown or null values fall back to [Dynamic]. */
     fun byName(name: String?): StylePreset = all.firstOrNull { it.id.name == name } ?: Dynamic
+
+    /**
+     * The preset [presetId] with the parameters the user changed on top of it on the appearance screen
+     * (docs/design/screens.md §10). The arguments are the stored values, enum names as the data module keeps them;
+     * null or unknown values keep the preset's own.
+     *
+     * @param seed the chosen seed. With the wallpaper as the source it is only the fallback for Android < 12.
+     */
+    fun customized(
+        presetId: String?,
+        shapes: String? = null,
+        colorSource: String? = null,
+        seed: Int? = null,
+        contrast: String? = null,
+    ): StylePreset {
+        val preset = byName(presetId)
+        val level = ContrastLevel.entries.firstOrNull { it.name == contrast }
+        return preset.copy(
+            source = ColorSource.entries.firstOrNull { it.name == colorSource } ?: preset.source,
+            seed = seed ?: preset.seed,
+            shapes = ShapeFamily.entries.firstOrNull { it.name == shapes } ?: preset.shapes,
+            contrast = level?.value ?: preset.contrast,
+            systemContrast = level == null && preset.systemContrast,
+        )
+    }
+}
+
+/** A ready-made seed color of the appearance screen, with its Hebrew name (TalkBack reads it). */
+@Immutable
+data class SeedColor(val id: String, @StringRes val label: Int, val argb: Int)
+
+/** The 12 ready-made seed colors (docs/design/README.md §7), the same as the HTML sketches' (theme-engine.js). */
+object SeedColors {
+    val all: List<SeedColor> = listOf(
+        SeedColor("blue", R.string.ds_color_blue, 0xFF2F6FDE.toInt()),
+        SeedColor("sky", R.string.ds_color_sky, 0xFF1694B8.toInt()),
+        SeedColor("teal", R.string.ds_color_teal, 0xFF138D80.toInt()),
+        SeedColor("green", R.string.ds_color_green, 0xFF3C8C3F.toInt()),
+        SeedColor("olive", R.string.ds_color_olive, 0xFF7C8B2E.toInt()),
+        SeedColor("mustard", R.string.ds_color_mustard, 0xFFC49A1A.toInt()),
+        SeedColor("orange", R.string.ds_color_orange, 0xFFE0782A.toInt()),
+        SeedColor("red", R.string.ds_color_red, 0xFFD9443A.toInt()),
+        SeedColor("pink", R.string.ds_color_pink, 0xFFD6457E.toInt()),
+        SeedColor("purple", R.string.ds_color_purple, 0xFF8E4FC9.toInt()),
+        SeedColor("indigo", R.string.ds_color_indigo, 0xFF4F5BD5.toInt()),
+        SeedColor("stone", R.string.ds_color_stone, 0xFF8D7B68.toInt()),
+    )
+
+    /** The ready-made color whose hue is closest to [argb]'s, to name a custom color. Grayish ones are left out. */
+    fun nearest(argb: Int): SeedColor {
+        val hue = OzerColors.hue(argb)
+        return all.filter { OzerColors.chroma(it.argb) >= MIN_NAMED_CHROMA }
+            .minBy {
+                val d = abs(OzerColors.hue(it.argb) - hue)
+                minOf(d, 360 - d)
+            }
+    }
+
+    private const val MIN_NAMED_CHROMA = 30.0
 }

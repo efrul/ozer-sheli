@@ -5,27 +5,20 @@ import androidx.compose.runtime.Composable
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
-import io.github.efrul.ozersheli.designsystem.theme.ShapeFamily
 import io.github.efrul.ozersheli.designsystem.theme.StylePreset
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 
-/** The saved appearance (preset, shape override, dark mode) applied to [OzerTheme]. Changes apply live. */
+/** The saved appearance (a preset, what was changed on top of it, and light or dark) applied to [OzerTheme]. */
 @Composable
 fun OzerAppTheme(appearance: AppearanceSettings, content: @Composable () -> Unit) {
-    val preset = StylePresets.byName(appearance.presetId)
     val dark = when (appearance.darkMode) {
         DarkMode.SYSTEM -> isSystemInDarkTheme()
         DarkMode.LIGHT -> false
         DarkMode.DARK -> true
     }
-    OzerTheme(
-        preset = preset,
-        shapeFamily = appearance.shapeFamilyOr(preset),
-        darkTheme = dark,
-        seedColor = appearance.seedColor,
-        content = content,
-    )
+    OzerTheme(preset = appearance.toPreset(), darkTheme = dark, content = content)
 }
 
-fun AppearanceSettings.shapeFamilyOr(preset: StylePreset): ShapeFamily =
-    shapeFamily?.let { name -> ShapeFamily.entries.firstOrNull { it.name == name } } ?: preset.shapes
+/** The chosen preset with the user's changes on top of it ([StylePresets.customized]). */
+fun AppearanceSettings.toPreset(): StylePreset =
+    StylePresets.customized(presetId, shapeFamily, colorSource, seedColor, contrast)

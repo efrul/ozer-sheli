@@ -3,9 +3,13 @@
 package io.github.efrul.ozersheli.ui.customize
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,23 +23,45 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.prefs.DarkMode
@@ -43,8 +69,11 @@ import io.github.efrul.ozersheli.designsystem.component.IconContainer
 import io.github.efrul.ozersheli.designsystem.component.WavyProgress
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.ColorSource
+import io.github.efrul.ozersheli.designsystem.theme.ContrastLevel
+import io.github.efrul.ozersheli.designsystem.theme.OzerColors
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.designsystem.theme.PresetId
+import io.github.efrul.ozersheli.designsystem.theme.SeedColors
 import io.github.efrul.ozersheli.designsystem.theme.ShapeFamily
 import io.github.efrul.ozersheli.designsystem.theme.StylePreset
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
@@ -61,24 +90,39 @@ data class CustomizeUiState(
     val dark: Boolean = false,
     /** Wallpaper colors in previews; off in screenshot tests. */
     val dynamicColor: Boolean = true,
+    /** Where the colors come from now. */
+    val colorSource: ColorSource = ColorSource.WALLPAPER,
+    /** The seed in use when [colorSource] is [ColorSource.SEED]: the chosen one, or the preset's until one is chosen. */
+    val seed: Int = StylePresets.SEED_BLUE,
+    /** The preset's own seed. When it is not one of the 12 ready-made colors it gets a swatch of its own. */
+    val presetSeed: Int = StylePresets.SEED_BLUE,
+    /** The device has wallpaper colors (Android 12+); otherwise the colors always come from a seed. */
+    val wallpaperColors: Boolean = true,
+    /** The contrast level the user picked; null follows the preset and the system, and the screen shows the level in use. */
+    val contrast: ContrastLevel? = null,
+)
+
+/** What the appearance screen can change. Each choice is saved, and shows, at once. */
+data class CustomizeActions(
+    val onPreset: (PresetId) -> Unit = {},
+    val onColorSource: (ColorSource) -> Unit = {},
+    val onSeed: (Int) -> Unit = {},
+    val onContrast: (ContrastLevel) -> Unit = {},
+    val onShapes: (ShapeFamily) -> Unit = {},
+    val onDarkMode: (DarkMode) -> Unit = {},
+    val onBack: () -> Unit = {},
 )
 
 /**
  * Appearance (docs/design/screens.md §10): a live preview, the six style presets (each previewed in its own theme),
- * the shape family and dark mode. Changes are saved and applied at once.
+ * then the parameters changed on top of the preset: color, light or dark, contrast and shapes. Changes are saved and
+ * applied at once.
  */
 @Composable
-fun CustomizeScreen(
-    state: CustomizeUiState,
-    onPreset: (PresetId) -> Unit,
-    onShapes: (ShapeFamily) -> Unit,
-    onDarkMode: (DarkMode) -> Unit,
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun CustomizeScreen(state: CustomizeUiState, actions: CustomizeActions, modifier: Modifier = Modifier) {
     Scaffold(
         modifier = modifier,
-        topBar = { OzerTopBar(title = stringResource(R.string.customize_title), onBack = onBack) },
+        topBar = { OzerTopBar(title = stringResource(R.string.customize_title), onBack = actions.onBack) },
     ) { padding ->
         LazyColumn(
             modifier = Modifier
@@ -113,10 +157,32 @@ fun CustomizeScreen(
                             selected = preset.id == state.preset,
                             dark = state.dark,
                             dynamicColor = state.dynamicColor,
-                            onClick = { onPreset(preset.id) },
+                            onClick = { actions.onPreset(preset.id) },
                         )
                     }
                 }
+            }
+            item("color-title") { SectionTitle(stringResource(R.string.customize_color)) }
+            item("color") { ColorChoice(state, actions) }
+            item("dark-title") { SectionTitle(stringResource(R.string.customize_dark)) }
+            item("dark") {
+                ConnectedChoice(
+                    options = DarkMode.entries,
+                    selected = state.darkMode,
+                    label = { stringResource(darkModeLabel(it)) },
+                    onSelect = actions.onDarkMode,
+                    modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
+                )
+            }
+            item("contrast-title") { SectionTitle(stringResource(R.string.customize_contrast)) }
+            item("contrast") {
+                ConnectedChoice(
+                    options = ContrastLevel.entries,
+                    selected = state.contrast ?: ContrastLevel.nearest(OzerTheme.contrast),
+                    label = { stringResource(it.label) },
+                    onSelect = actions.onContrast,
+                    modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
+                )
             }
             item("shapes-title") { SectionTitle(stringResource(R.string.customize_shapes)) }
             item("shapes") {
@@ -124,17 +190,7 @@ fun CustomizeScreen(
                     options = ShapeFamily.entries,
                     selected = state.shapes,
                     label = { stringResource(it.label) },
-                    onSelect = onShapes,
-                    modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
-                )
-            }
-            item("dark-title") { SectionTitle(stringResource(R.string.customize_dark)) }
-            item("dark") {
-                ConnectedChoice(
-                    options = DarkMode.entries,
-                    selected = state.darkMode,
-                    label = { stringResource(darkModeLabel(it)) },
-                    onSelect = onDarkMode,
+                    onSelect = actions.onShapes,
                     modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
                 )
             }
@@ -149,6 +205,210 @@ fun CustomizeScreen(
         }
     }
 }
+
+/**
+ * "צבע": the wallpaper or a chosen color, then the swatches: the preset's own color when it is not one of the 12, the
+ * 12 ready-made colors, and "גוון אחר", which opens a hue picker. A swatch also switches the colors to it.
+ */
+@Composable
+private fun ColorChoice(state: CustomizeUiState, actions: CustomizeActions) {
+    var picking by rememberSaveable { mutableStateOf(false) }
+    val chosen = state.seed.takeIf { state.colorSource == ColorSource.SEED }
+    val presetOwn = state.presetSeed.takeIf { seed -> SeedColors.all.none { it.argb == seed } }
+    val custom = chosen?.takeIf { seed -> seed != presetOwn && SeedColors.all.none { it.argb == seed } }
+    Column(
+        modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (state.wallpaperColors) {
+            ConnectedChoice(
+                options = listOf(ColorSource.WALLPAPER, ColorSource.SEED),
+                selected = state.colorSource,
+                label = {
+                    stringResource(
+                        if (it ==
+                            ColorSource.WALLPAPER
+                        ) {
+                            R.string.customize_color_wallpaper
+                        } else {
+                            R.string.customize_color_seed
+                        },
+                    )
+                },
+                onSelect = actions.onColorSource,
+            )
+        }
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(SWATCH_GAP),
+            verticalArrangement = Arrangement.spacedBy(SWATCH_GAP),
+            modifier = Modifier.semantics { isTraversalGroup = true },
+        ) {
+            if (presetOwn != null) {
+                Swatch(
+                    color = Color(presetOwn),
+                    label = stringResource(R.string.customize_color_preset),
+                    selected = chosen == presetOwn,
+                    onClick = { actions.onSeed(presetOwn) },
+                )
+            }
+            SeedColors.all.forEach { color ->
+                Swatch(
+                    color = Color(color.argb),
+                    label = stringResource(color.label),
+                    selected = chosen == color.argb,
+                    onClick = { actions.onSeed(color.argb) },
+                )
+            }
+            CustomSwatch(custom = custom, onClick = { picking = true })
+        }
+    }
+    if (picking) {
+        HueDialog(
+            initial = chosen ?: state.seed,
+            onPick = {
+                picking = false
+                actions.onSeed(it)
+            },
+            onDismiss = { picking = false },
+        )
+    }
+}
+
+/** A ready-made color. The chosen one gets a ring and a check mark. */
+@Composable
+private fun Swatch(color: Color, label: String, selected: Boolean, onClick: () -> Unit) {
+    val ring = MaterialTheme.colorScheme.onSurface
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(SWATCH_TARGET)
+            .clip(CircleShape)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .semantics { contentDescription = label },
+    ) {
+        Box(
+            modifier = Modifier
+                .size(SWATCH_SIZE)
+                .then(if (selected) Modifier.border(2.dp, ring, CircleShape).padding(4.dp) else Modifier)
+                .background(color, CircleShape),
+        )
+        if (selected) {
+            Icon(
+                painter = painterResource(OzerIcons.Check),
+                contentDescription = null,
+                tint = onSwatch(color),
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+/** "גוון אחר": a hue wheel; once a hue was picked, that color in the middle, chosen. */
+@Composable
+private fun CustomSwatch(custom: Int?, onClick: () -> Unit) {
+    val label = stringResource(R.string.customize_color_custom)
+    val middle = custom?.let { Color(it) } ?: MaterialTheme.colorScheme.surface
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(SWATCH_TARGET)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics {
+                contentDescription = label
+                selected = custom != null
+            },
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(SWATCH_SIZE)
+                .background(Brush.sweepGradient(HUE_WHEEL), CircleShape),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .background(middle, CircleShape),
+            )
+            Icon(
+                painter = painterResource(if (custom != null) OzerIcons.Check else OzerIcons.Palette),
+                contentDescription = null,
+                tint = if (custom != null) onSwatch(middle) else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+    }
+}
+
+/** Picks a hue for a custom seed: a large sample and a hue slider. TalkBack names the closest ready-made color. */
+@Composable
+private fun HueDialog(initial: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
+    var hue by rememberSaveable { mutableFloatStateOf(OzerColors.hue(initial).toFloat()) }
+    val seed = OzerColors.seedFromHue(hue.toDouble())
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.customize_hue_title)) },
+        text = {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(72.dp)
+                        .background(Color(seed), CircleShape),
+                )
+                HueSlider(hue = hue, onHue = { hue = it }, seed = seed)
+            }
+        },
+        confirmButton = { TextButton(onClick = { onPick(seed) }) { Text(stringResource(R.string.action_ok)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+@Composable
+private fun HueSlider(hue: Float, onHue: (Float) -> Unit, seed: Int) {
+    // The track is drawn left to right; in RTL the slider's start is on the right, so the hues run the other way.
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val stops = remember(rtl) {
+        val hues = List(HUE_STOPS + 1) { Color(OzerColors.seedFromHue(it * 360.0 / HUE_STOPS)) }
+        if (rtl) hues.reversed() else hues
+    }
+    val label = stringResource(R.string.customize_hue)
+    val name = stringResource(SeedColors.nearest(seed).label)
+    val state = remember { SliderState(hue, 0, 0f..359f) }
+    Slider(
+        state = state,
+        onValueChange = {
+            state.value = it
+            onHue(it)
+        },
+        colors = SliderDefaults.colors(thumbColor = Color(seed)),
+        track = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(16.dp)
+                    .background(Brush.horizontalGradient(stops), CircleShape),
+            )
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics {
+                contentDescription = label
+                stateDescription = name
+            },
+    )
+}
+
+/** Black or white, whichever reads on [color]. */
+private fun onSwatch(color: Color): Color = if (OzerColors.luminance(color.toArgb()) > 0.4) Color.Black else Color.White
+
+private val SWATCH_TARGET = 48.dp
+private val SWATCH_SIZE = 40.dp
+private val SWATCH_GAP = 4.dp
+private const val HUE_STOPS = 12
+private val HUE_WHEEL = List(7) { Color.hsv((it * 60f) % 360f, 0.7f, 0.9f) }
 
 fun darkModeLabel(mode: DarkMode): Int = when (mode) {
     DarkMode.SYSTEM -> R.string.dark_system
