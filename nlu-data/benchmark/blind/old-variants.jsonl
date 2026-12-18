@@ -870,18 +870,18 @@
 {"id": "old-v-camera-צלם-futpl-870", "text": "תצלמו לי תמונה", "tool": "camera.photo", "tags": ["plural"]}
 {"id": "old-v-camera-צלם-inf-871", "text": "אפשר לצלם לי תמונה", "tool": "camera.photo", "tags": ["infinitive", "polite"]}
 {"id": "old-v-camera-צלם-inf-872", "text": "אפשר לצלם תמונה", "tool": "camera.photo", "tags": ["infinitive", "polite"]}
-{"id": "old-v-camera-פתח-impm-873", "text": "פתח את המצלמה", "tool": "camera.photo", "tags": ["masc"]}
-{"id": "old-v-camera-פתח-impm-874", "text": "פתח מצלמה", "tool": "camera.photo", "tags": ["masc"]}
-{"id": "old-v-camera-פתח-impf-875", "text": "פתחי מצלמה", "tool": "camera.photo", "tags": ["fem"]}
-{"id": "old-v-camera-פתח-impf-876", "text": "פתחי את המצלמה", "tool": "camera.photo", "tags": ["fem"]}
-{"id": "old-v-camera-פתח-futm-877", "text": "תפתח את המצלמה", "tool": "camera.photo", "tags": ["masc"]}
-{"id": "old-v-camera-פתח-futm-878", "text": "תפתח מצלמה", "tool": "camera.photo", "tags": ["masc"]}
-{"id": "old-v-camera-פתח-futf-879", "text": "תפתחי מצלמה", "tool": "camera.photo", "tags": ["fem"]}
-{"id": "old-v-camera-פתח-futf-880", "text": "תפתחי את המצלמה", "tool": "camera.photo", "tags": ["fem"]}
-{"id": "old-v-camera-פתח-futpl-881", "text": "תפתחו את המצלמה", "tool": "camera.photo", "tags": ["plural"]}
-{"id": "old-v-camera-פתח-futpl-882", "text": "תפתחו מצלמה", "tool": "camera.photo", "tags": ["plural"]}
-{"id": "old-v-camera-פתח-inf-883", "text": "אני צריכה לפתוח מצלמה", "tool": "camera.photo", "tags": ["infinitive", "polite"]}
-{"id": "old-v-camera-פתח-inf-884", "text": "תוכלי לפתוח את המצלמה", "tool": "camera.photo", "tags": ["infinitive", "polite"]}
+{"id": "old-v-camera-פתח-impm-873", "text": "פתח את המצלמה", "tool": "apps.open", "tags": ["masc"]}
+{"id": "old-v-camera-פתח-impm-874", "text": "פתח מצלמה", "tool": "apps.open", "tags": ["masc"]}
+{"id": "old-v-camera-פתח-impf-875", "text": "פתחי מצלמה", "tool": "apps.open", "tags": ["fem"]}
+{"id": "old-v-camera-פתח-impf-876", "text": "פתחי את המצלמה", "tool": "apps.open", "tags": ["fem"]}
+{"id": "old-v-camera-פתח-futm-877", "text": "תפתח את המצלמה", "tool": "apps.open", "tags": ["masc"]}
+{"id": "old-v-camera-פתח-futm-878", "text": "תפתח מצלמה", "tool": "apps.open", "tags": ["masc"]}
+{"id": "old-v-camera-פתח-futf-879", "text": "תפתחי מצלמה", "tool": "apps.open", "tags": ["fem"]}
+{"id": "old-v-camera-פתח-futf-880", "text": "תפתחי את המצלמה", "tool": "apps.open", "tags": ["fem"]}
+{"id": "old-v-camera-פתח-futpl-881", "text": "תפתחו את המצלמה", "tool": "apps.open", "tags": ["plural"]}
+{"id": "old-v-camera-פתח-futpl-882", "text": "תפתחו מצלמה", "tool": "apps.open", "tags": ["plural"]}
+{"id": "old-v-camera-פתח-inf-883", "text": "אני צריכה לפתוח מצלמה", "tool": "apps.open", "tags": ["infinitive", "polite"]}
+{"id": "old-v-camera-פתח-inf-884", "text": "תוכלי לפתוח את המצלמה", "tool": "apps.open", "tags": ["infinitive", "polite"]}
 {"id": "old-v-camera-הפעל-impm-885", "text": "הפעל את המצלמה", "tool": "camera.photo", "tags": ["masc"]}
 {"id": "old-v-camera-הפעל-impm-886", "text": "הפעל מצלמה", "tool": "camera.photo", "tags": ["masc"]}
 {"id": "old-v-camera-הפעל-impf-887", "text": "הפעילי מצלמה", "tool": "camera.photo", "tags": ["fem"]}
@@ -1217,14 +1217,14 @@
 {"id": "old-v-zmanim-x-plain-1217", "text": "זמני היום", "tool": "zmanim.get", "tags": ["short"]}
 {"id": "old-v-zmanim-x-plain-1218", "text": "מה זמני היום", "tool": "zmanim.get", "tags": ["short"]}
 {"id": "old-v-zmanim-x-plain-1219", "text": "מתי חצות היום", "tool": "zmanim.get", "tags": ["short"]}
-{"id": "old-v-shabbat-x-plain-1220", "text": "מתי כניסת שבת", "tool": "zmanim.shabbat", "tags": ["short"]}
-{"id": "old-v-shabbat-x-plain-1221", "text": "מתי נכנסת שבת", "tool": "zmanim.shabbat", "tags": ["short"]}
-{"id": "old-v-shabbat-x-plain-1222", "text": "מתי שבת נכנסת", "tool": "zmanim.shabbat", "tags": ["short"]}
-{"id": "old-v-shabbat-x-plain-1223", "text": "מתי הדלקת נרות", "tool": "zmanim.shabbat", "tags": ["short"]}
-{"id": "old-v-shabbat-x-plain-1224", "text": "מתי מדליקים נרות", "tool": "zmanim.shabbat", "tags": ["short"]}
-{"id": "old-v-shabbat-x-plain-1225", "text": "מתי יוצאת שבת", "tool": "zmanim.shabbat", "tags": ["short"]}
-{"id": "old-v-shabbat-x-plain-1226", "text": "מתי צאת שבת", "tool": "zmanim.shabbat", "tags": ["short"]}
-{"id": "old-v-shabbat-x-plain-1227", "text": "מתי שבת יוצאת", "tool": "zmanim.shabbat", "tags": ["short"]}
+{"id": "old-v-shabbat-x-plain-1220", "text": "מתי כניסת שבת", "tool": "zmanim.get", "params": {"which": "candle_lighting"}, "tags": ["short"]}
+{"id": "old-v-shabbat-x-plain-1221", "text": "מתי נכנסת שבת", "tool": "zmanim.get", "params": {"which": "candle_lighting"}, "tags": ["short"]}
+{"id": "old-v-shabbat-x-plain-1222", "text": "מתי שבת נכנסת", "tool": "zmanim.get", "params": {"which": "candle_lighting"}, "tags": ["short"]}
+{"id": "old-v-shabbat-x-plain-1223", "text": "מתי הדלקת נרות", "tool": "zmanim.get", "params": {"which": "candle_lighting"}, "tags": ["short"]}
+{"id": "old-v-shabbat-x-plain-1224", "text": "מתי מדליקים נרות", "tool": "zmanim.get", "params": {"which": "candle_lighting"}, "tags": ["short"]}
+{"id": "old-v-shabbat-x-plain-1225", "text": "מתי יוצאת שבת", "tool": "zmanim.get", "params": {"which": "havdalah"}, "tags": ["short"]}
+{"id": "old-v-shabbat-x-plain-1226", "text": "מתי צאת שבת", "tool": "zmanim.get", "params": {"which": "havdalah"}, "tags": ["short"]}
+{"id": "old-v-shabbat-x-plain-1227", "text": "מתי שבת יוצאת", "tool": "zmanim.get", "params": {"which": "havdalah"}, "tags": ["short"]}
 {"id": "old-v-shabbat-x-plain-1228", "text": "זמני שבת", "tool": "zmanim.shabbat", "tags": ["short"]}
 {"id": "old-v-agenda-x-plain-1229", "text": "מה יש לי היום", "tool": "calendar.events", "tags": ["short"]}
 {"id": "old-v-agenda-x-plain-1230", "text": "מה יש לי מחר", "tool": "calendar.events", "tags": ["short"]}

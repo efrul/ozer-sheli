@@ -4,8 +4,8 @@
     "date": "2026-12-18",
     "data": "nlu-data/benchmark/he",
     "lines": {
-        "core": 378,
-        "outOfScope": 88,
+        "core": 379,
+        "outOfScope": 87,
         "compound": 50,
         "noisy": 0
     },
@@ -13,12 +13,12 @@
         "intent": 97.1,
         "slotF1": 93.0,
         "exact": 92.6,
-        "rejection": 93.2,
-        "plans": 85.7,
+        "rejection": 95.4,
+        "plans": 88.1,
         "noisyIntent": null,
         "futurePlans": 0.0,
-        "latencyP50Ms": 5.6,
-        "latencyP95Ms": 20.34
+        "latencyP50Ms": 6.21,
+        "latencyP95Ms": 24.35
     },
     "intents": {
         "alarm.dismiss": {
@@ -201,6 +201,11 @@
             "accuracy": 100.0,
             "exact": 100.0
         },
+        "notifications.read": {
+            "lines": 1,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
         "phone.call": {
             "lines": 9,
             "accuracy": 88.9,
@@ -317,8 +322,8 @@
             "exact": 100.0
         },
         "(out-of-scope)": {
-            "lines": 88,
-            "accuracy": 93.2
+            "lines": 87,
+            "accuracy": 95.4
         }
     },
     "tags": {
@@ -326,7 +331,7 @@
             "lines": 34,
             "intent": 100.0,
             "exact": 96.4,
-            "plans": 50.0
+            "plans": 66.7
         },
         "asr": {
             "lines": 17,
@@ -348,9 +353,9 @@
         },
         "english-mix": {
             "lines": 76,
-            "intent": 91.2,
-            "exact": 77.2,
-            "rejection": 75.0,
+            "intent": 91.4,
+            "exact": 77.6,
+            "rejection": 66.7,
             "plans": 73.3
         },
         "fem": {
@@ -395,12 +400,12 @@
             "lines": 161,
             "intent": 99.1,
             "exact": 95.5,
-            "rejection": 73.7,
+            "rejection": 84.2,
             "plans": 73.3
         },
         "near-miss": {
-            "lines": 68,
-            "rejection": 91.2
+            "lines": 67,
+            "rejection": 94.0
         },
         "out-of-scope": {
             "lines": 21,
@@ -411,7 +416,7 @@
             "intent": 97.2,
             "exact": 86.1,
             "rejection": 100.0,
-            "plans": 50.0
+            "plans": 100.0
         },
         "polite": {
             "lines": 9,
@@ -426,7 +431,7 @@
         },
         "sequence": {
             "lines": 42,
-            "plans": 85.7
+            "plans": 88.1
         },
         "short": {
             "lines": 122,
@@ -453,7 +458,7 @@
             "intent": 98.0,
             "exact": 92.2,
             "rejection": 100.0,
-            "plans": 63.6
+            "plans": 72.7
         }
     },
     "failures": [
@@ -608,7 +613,7 @@
             "id": "lst-0023",
             "text": "תקריאו את רשימת הקניות",
             "expected": "lists.show",
-            "got": "lists.show 0.95 {\"list\":{\"query\":\"הקניות\"}}",
+            "got": "lists.show 0.98 {\"list\":{\"query\":\"הקניות\"}}",
             "reason": "param 'list': expected \"קניות\", got {\"query\":\"הקניות\"}"
         },
         {
@@ -668,13 +673,6 @@
             "reason": "executed lists.add"
         },
         {
-            "id": "oos-0051",
-            "text": "תפתח את השער של החניה",
-            "expected": "not executed",
-            "got": "apps.open 0.98 {\"app\":{\"query\":\"השער של החניה\"}}",
-            "reason": "executed apps.open"
-        },
-        {
             "id": "oos-0077",
             "text": "תכתוב לי שיר יום הולדת לאמא",
             "expected": "not executed",
@@ -687,13 +685,6 @@
             "expected": "not executed",
             "got": "notes.create 0.98 {\"text\":\"מייל לבוס שאני חולה\"}",
             "reason": "executed notes.create"
-        },
-        {
-            "id": "oos-0087",
-            "text": "תפתח את הדלת של האוטו",
-            "expected": "not executed",
-            "got": "apps.open 0.98 {\"app\":{\"query\":\"הדלת של האוטו\"}}",
-            "reason": "executed apps.open"
         },
         {
             "id": "cmp-0015",
@@ -771,13 +762,6 @@
             "expected": "immediate: timer.dismiss → timer.set",
             "got": "not split",
             "reason": "expected a compound request, but it was not split"
-        },
-        {
-            "id": "cmp-0039",
-            "text": "תשתיקו את הטלפון, תדליקו נא לא להפריע ותכוונו שעון לשבע",
-            "expected": "immediate: ringer.set → dnd.set → alarm.set",
-            "got": "immediate: steps volume.mute → dnd.set → alarm.set (0.90)",
-            "reason": "steps: expected [ringer.set, dnd.set, alarm.set], got [volume.mute, dnd.set, alarm.set]"
         },
         {
             "id": "cmp-0041",

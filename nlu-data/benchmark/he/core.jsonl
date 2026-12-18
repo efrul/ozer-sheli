@@ -376,3 +376,4 @@
 {"id": "cam-0001", "text": "תצלם אותי", "tool": "camera.selfie", "tags": ["masc", "short"]}
 {"id": "dev-0078", "text": "מי שר את השיר הזה", "tool": "media.now", "tags": ["indirect"]}
 {"id": "msg-0016", "text": "תקרא לי את ההודעה האחרונה מדני", "tool": "notifications.from", "params": {"from": "דני"}, "tags": ["indirect", "masc"]}
+{"id": "msg-0017", "text": "מי שלח לי וואטסאפ?", "tool": "notifications.read", "tags": ["english-mix"]}

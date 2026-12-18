@@ -13,7 +13,27 @@ import json
 import sys
 from collections import Counter
 
-# Old label -> tool here. A function decides by the text where one label covers two tools.
+OPEN = {"פתח", "פתחי", "תפתח", "תפתחי", "תפתחו", "לפתוח"}
+SHABBAT_IN = ("כניסת", "נכנסת", "נרות")
+
+
+def camera(text):
+    """"תפתח את המצלמה" opens the camera app (apps.open, as in the main benchmark); the rest take a photo."""
+    return "apps.open" if OPEN & set(text.split()) else "camera.photo"
+
+
+def shabbat(text):
+    """Both times are zmanim.shabbat ("זמני שבת"); only one of them is zmanim.get ("מתי נכנסת שבת")."""
+    return "zmanim.shabbat" if "זמני" in text else "zmanim.get"
+
+
+def shabbat_params(text):
+    if "זמני" in text:
+        return None
+    return {"which": "candle_lighting" if any(w in text for w in SHABBAT_IN) else "havdalah"}
+
+
+# Old label -> tool here, and the params expected. A function decides by the text where one label covers two tools.
 LABELS = {
     "flashlight_on": ("torch.set", {"state": "on"}),
     "flashlight_off": ("torch.set", {"state": "off"}),
@@ -38,7 +58,7 @@ LABELS = {
     "notes_list": ("notes.search", None),
     "alarms_show": ("alarms.show", None),
     "messages_read": ("notifications.read", None),
-    "camera": ("camera.photo", None),
+    "camera": (camera, None),
     "selfie": ("camera.selfie", None),
     "silent": ("ringer.set", None),
     "vibrate": ("ringer.set", None),
@@ -50,7 +70,7 @@ LABELS = {
     "date": ("date.today", None),
     "hebdate": ("hebcal.today", None),
     "zmanim": ("zmanim.get", None),
-    "shabbat": ("zmanim.shabbat", None),
+    "shabbat": (shabbat, shabbat_params),
     "agenda": ("calendar.events", None),
     "calls_log": ("calls.last", None),
     "where_am_i": ("location.here", None),
@@ -84,6 +104,7 @@ def main(generator: str, out: str) -> None:
             continue
         tool, params = LABELS[first]
         tool = tool(text) if callable(tool) else tool
+        params = params(text) if callable(params) else params
         line = {"id": "old-" + row_id, "text": text, "tool": tool}
         if params:
             line["params"] = params
