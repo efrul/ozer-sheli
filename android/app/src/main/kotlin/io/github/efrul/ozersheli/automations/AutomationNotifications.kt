@@ -20,8 +20,8 @@ import io.github.efrul.ozersheli.engine.FireOutcome
 
 /**
  * A quiet notification after an automation's steps ran (docs/platform/automation.md §1): what they said ("הדלקתי את
- * הפנס"), or that one failed, with the automation as it was confirmed. It is on its own channel, so it can be turned off
- * without turning off reminders.
+ * הפנס"), or that one failed or a condition could not be checked, with the automation as it was confirmed. It is on its
+ * own channel, so it can be turned off without turning off reminders.
  */
 class AutomationNotifications(private val context: Context) : AutomationNotifier {
     override fun ran(automation: SavedAutomation, run: AutomationRun) {
@@ -31,7 +31,7 @@ class AutomationNotifications(private val context: Context) : AutomationNotifier
         ) {
             return
         }
-        val failed = run.outcome == FireOutcome.FAILED
+        val failed = run.outcome == FireOutcome.FAILED || run.outcome == FireOutcome.CONDITIONS_FAILED
         val title = when {
             failed -> context.getString(R.string.automation_failed)
             else -> run.say.ifBlank { context.getString(R.string.automation_ran) }

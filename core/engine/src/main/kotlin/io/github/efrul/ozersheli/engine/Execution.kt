@@ -134,7 +134,10 @@ data class RunReport(
     val plan: Plan,
     val ok: Boolean,
     val steps: List<StepReport>,
-    /** False when the plan's `conditions` were not met, so no step ran. */
+    /**
+     * False when the plan's `conditions` were not met, so no step ran. With [ok] false too, a condition could not be
+     * checked: [error] says which and why, and [say] is its tool's `he.fail`, when it has one.
+     */
     val conditionsMet: Boolean = true,
     /** The combined response text of the steps that ran. */
     val say: String = "",
@@ -577,10 +580,18 @@ class PlanRunner(private val invoker: ToolInvoker, private val fields: ValueFiel
     suspend fun run(plan: Plan, context: BuiltinContext, trigger: Map<String, Any?>? = null): RunReport {
         val base = trigger?.let { mapOf("trigger" to it) }.orEmpty()
         val scope = Scope.of(base, context.now, fields)
-        val conditions = plan.conditions
-        if (conditions != null && !test(conditions, scope, context)) {
+        val conditions = plan.conditions?.let { test(it, scope, context) }
+        if (conditions != null && !conditions.holds) {
             val steps = plan.steps.map { StepReport(it.id, it.call, StepStatus.NOT_RUN) }
-            return RunReport(plan, ok = true, steps = steps, conditionsMet = false)
+            val failed = conditions.error != null
+            return RunReport(
+                plan,
+                ok = !failed,
+                steps = steps,
+                conditionsMet = false,
+                say = conditions.say.orEmpty(),
+                error = conditions.error,
+            )
         }
         val result = invoker.runSteps(plan.steps, scope, context)
         val say = result.steps.filter { it.status == StepStatus.OK || it.status == StepStatus.FAILED }
@@ -589,17 +600,49 @@ class PlanRunner(private val invoker: ToolInvoker, private val fields: ValueFiel
         return RunReport(plan, result.ok, result.steps, say = say, error = result.error, undo = result.undo)
     }
 
-    private suspend fun test(node: ConditionNode, scope: Scope, context: BuiltinContext): Boolean = when (node) {
-        is ConditionNode.All -> node.items.all { test(it, scope, context) }
+    /**
+     * Whether a condition holds. One that cannot be checked (its tool failed: a permission was taken away, the device
+     * did not say) is neither true nor false, and neither is its negation: "אם לא מחובר לוויפי" must not hold because
+     * the network could not be read. `all` is false when any item is false, `any` is true when any item is true, and
+     * otherwise an item that could not be checked makes the whole condition unchecked (plan-ir.md §4).
+     */
+    private suspend fun test(node: ConditionNode, scope: Scope, context: BuiltinContext): Check = when (node) {
+        is ConditionNode.All -> combine(node.items, scope, context, decisive = false)
 
-        is ConditionNode.AnyOf -> node.items.any { test(it, scope, context) }
+        is ConditionNode.AnyOf -> combine(node.items, scope, context, decisive = true)
 
-        is ConditionNode.Not -> !test(node.item, scope, context)
+        is ConditionNode.Not -> test(node.item, scope, context).let { if (it.error != null) it else Check(!it.holds) }
 
         is ConditionNode.Call -> {
             val args = node.call.args.mapValues { (_, v) -> invoker.renderArg(v, scope) }
             val outcome = invoker.invoke(node.call.call, args, context)
-            outcome.ok && Values.truthy(outcome.data["value"] ?: true)
+            if (outcome.ok) {
+                Check(Values.truthy(outcome.data["value"] ?: true))
+            } else {
+                val why = outcome.error ?: outcome.missing?.toString() ?: "failed"
+                Check(false, "condition ${node.call.call}: $why", outcome.say?.ifBlank { null })
+            }
         }
     }
+
+    /** [items] in order until one is [decisive] (true for `any`, false for `all`); an unchecked one waits for that. */
+    private suspend fun combine(
+        items: List<ConditionNode>,
+        scope: Scope,
+        context: BuiltinContext,
+        decisive: Boolean,
+    ): Check {
+        var unchecked: Check? = null
+        for (item in items) {
+            val check = test(item, scope, context)
+            when {
+                check.error != null -> if (unchecked == null) unchecked = check
+                check.holds == decisive -> return check
+            }
+        }
+        return unchecked ?: Check(!decisive)
+    }
+
+    /** A condition's answer: [holds], or, with [error], that it could not be checked; [say] is its tool's `he.fail`. */
+    private class Check(val holds: Boolean, val error: String? = null, val say: String? = null)
 }

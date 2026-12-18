@@ -277,6 +277,51 @@ class ExecutionTest {
     }
 
     @Test
+    fun `a condition that cannot be checked stops the run, and so does its negation`() = runTest {
+        var wifiReadable = false
+        val wifi = FakeBuiltin("condition.wifi") {
+            when {
+                wifiReadable -> BuiltinResult(data = mapOf("value" to false))
+                else -> BuiltinResult.fail("permission LOCATION")
+            }
+        }
+        val battery = FakeBuiltin("condition.battery.below") { args ->
+            BuiltinResult(data = mapOf("value" to ((args["percent"] as Number).toInt() > 30)))
+        }
+        val runner = PlanRunner(
+            ToolInvoker(registry, listOf(torch, wifi, battery).associateBy { it.id }, RecordingLauncher()),
+        )
+        val step = """{ "id": "s1", "call": "torch.set" }"""
+        fun plan(conditions: String) =
+            PlanJson.parse("""{ "ir": "ozer-plan/1", "conditions": $conditions, "steps": [ $step ] }""")
+        val call = """{ "call": "condition.wifi", "args": { "network": "Home" } }"""
+        fun battery(percent: Int) = """{ "call": "condition.battery.below", "args": { "percent": $percent } }"""
+
+        for (conditions in listOf(call, """{ "not": $call }""", """{ "all": [ ${battery(50)}, $call ] }""")) {
+            val report = runner.run(plan(conditions), context)
+            assertFalse(report.ok, conditions)
+            assertFalse(report.conditionsMet, conditions)
+            assertEquals("condition condition.wifi: permission LOCATION", report.error, conditions)
+            assertEquals(listOf(StepStatus.NOT_RUN), report.steps.map { it.status }, conditions)
+        }
+        assertTrue(torch.calls.isEmpty())
+
+        // A condition that decides alone does not need the one that cannot be checked.
+        val notMet = runner.run(plan("""{ "all": [ $call, ${battery(10)} ] }"""), context)
+        assertTrue(notMet.ok, notMet.error)
+        assertFalse(notMet.conditionsMet)
+        val met = runner.run(plan("""{ "any": [ $call, ${battery(50)} ] }"""), context)
+        assertTrue(met.ok, met.error)
+        assertEquals(listOf(StepStatus.OK), met.steps.map { it.status })
+
+        wifiReadable = true
+        val negated = runner.run(plan("""{ "not": $call }"""), context)
+        assertTrue(negated.ok, negated.error)
+        assertTrue(negated.conditionsMet)
+        assertEquals(2, torch.calls.size)
+    }
+
+    @Test
     fun `automations see the trigger data`() = runTest {
         val runner = PlanRunner(ToolInvoker(registry, mapOf(notes.id to notes), RecordingLauncher()))
         val plan = PlanJson.parse(

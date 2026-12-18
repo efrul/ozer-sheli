@@ -618,7 +618,13 @@ class DefaultAssistantEngine(
             undoStack.addLast(UndoEntry(undo).also { lastUndo = it })
             while (undoStack.size > options.maxUndo) undoStack.removeFirst()
         }
-        if (!report.conditionsMet) return Response.Done(Texts.CONDITION_NOT_MET)
+        if (!report.conditionsMet) {
+            return if (report.ok) {
+                Response.Done(Texts.CONDITION_NOT_MET)
+            } else {
+                Response.Failed(report.say.ifBlank { Texts.CONDITION_FAILED }, report.error)
+            }
+        }
         if (report.ok) {
             val say = report.say.ifBlank { Texts.DONE }
             val card = texts.resultCard(plan, report, say)
@@ -936,6 +942,7 @@ internal object Texts {
     const val CORRECTION_UNCLEAR = "לא הבנתי מה לתקן. אפשר לומר למשל \"לא, בתשע\", או לבקש מחדש."
     const val CANNOT_CORRECT = "את הפעולה הזו אי אפשר לתקן. אפשר לבקש מחדש."
     const val CONDITION_NOT_MET = "התנאי לא התקיים, ולכן לא עשיתי כלום."
+    const val CONDITION_FAILED = "לא הצלחתי לבדוק את התנאי, ולכן לא עשיתי כלום."
     const val AUTOMATION_TITLE = "אוטומציה חדשה"
     const val SAVE_AUTOMATION = "לשמור אוטומציה? "
     const val SEQUENCE_TITLE = "כמה פעולות"

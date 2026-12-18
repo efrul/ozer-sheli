@@ -41,9 +41,10 @@ class AutomationsTest {
 
     private val clock = Clock()
     private val notes = FakeBuiltin("notes.create")
-    private var battery = 80
+    private var battery: Int? = 80
     private val batteryBelow = FakeBuiltin("condition.battery.below") { args ->
-        BuiltinResult(data = mapOf("value" to (battery < (args["percent"] as Number).toInt())))
+        val level = battery ?: return@FakeBuiltin BuiltinResult.fail("the battery did not say")
+        BuiltinResult(data = mapOf("value" to (level < (args["percent"] as Number).toInt())))
     }
     private val arrive = FakeBuiltin("trigger.location.arrive") { args ->
         BuiltinResult(data = mapOf("watch" to "place", "place" to args["place"], "text" to "כשמגיעים הביתה"))
@@ -193,6 +194,21 @@ class AutomationsTest {
     }
 
     @Test
+    fun `a condition that cannot be checked runs nothing, counts nothing and says why`() = runTest {
+        val low = automation("null", """{ "not": { "call": "condition.battery.below", "args": { "percent": 20 } } }""")
+        battery = null
+        val failed = runner.fire(low, at("2026-12-17T07:00"))
+        assertEquals(FireOutcome.CONDITIONS_FAILED, failed.run.outcome)
+        assertEquals("condition condition.battery.below: the battery did not say", failed.run.error)
+        assertEquals(listOf(StepStatus.NOT_RUN), failed.run.steps.map { it.status })
+        assertEquals(low, failed.automation)
+        assertTrue(notes.calls.isEmpty())
+
+        battery = 80
+        assertEquals(FireOutcome.RAN, runner.fire(failed.automation, at("2026-12-17T07:00:30")).run.outcome)
+    }
+
+    @Test
     fun `conditions that do not hold, a pause and a turned off automation run nothing and count nothing`() = runTest {
         val conditions = """{ "call": "condition.battery.below", "args": { "percent": 20 } }"""
         val low = automation("null", conditions)
@@ -212,7 +228,7 @@ class AutomationsTest {
         assertEquals(FireOutcome.DISABLED, off.run.outcome)
         assertEquals(1, notes.calls.size)
         assertEquals(
-            setOf("ran", "failed", "conditions_not_met", "paused", "disabled", "cooldown", "done"),
+            setOf("ran", "failed", "conditions_not_met", "conditions_failed", "paused", "disabled", "cooldown", "done"),
             FireOutcome.entries.map {
                 it.key
             }.toSet(),

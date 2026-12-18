@@ -35,6 +35,12 @@ enum class FireOutcome(val key: String) {
     /** The conditions did not hold, so no step ran. This is not counted as a run. */
     CONDITIONS_NOT_MET("conditions_not_met"),
 
+    /**
+     * A condition could not be checked (a permission was taken away, the device did not say), so no step ran. This is
+     * not counted as a run, and the user is told: the automation keeps failing until it is fixed.
+     */
+    CONDITIONS_FAILED("conditions_failed"),
+
     /** Every automation is paused ("השהה את כל האוטומציות"). */
     PAUSED("paused"),
 
@@ -155,7 +161,8 @@ class AutomationRunner(
         val context = BuiltinContext(firedAt.toLocalDateTime(), dryRun = false, firedAt.zone, firedAt.offset)
         val report = runner.run(automation.plan, context, trigger)
         if (!report.conditionsMet) {
-            val run = AutomationRun(automation.id, at, FireOutcome.CONDITIONS_NOT_MET, trigger, report.steps)
+            val outcome = if (report.ok) FireOutcome.CONDITIONS_NOT_MET else FireOutcome.CONDITIONS_FAILED
+            val run = AutomationRun(automation.id, at, outcome, trigger, report.steps, report.say, report.error)
             return Fired(automation, run)
         }
         val counted = automation.copy(runs = automation.runs + 1, lastRun = at)

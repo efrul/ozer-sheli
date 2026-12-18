@@ -119,7 +119,7 @@ class AutomationManager(
         }
         if (recorded == null) {
             alarms.cancel(id)
-        } else if (run.outcome == FireOutcome.RAN || run.outcome == FireOutcome.FAILED) {
+        } else if (run.outcome in NOTIFIED) {
             notifier.ran(recorded, run)
         }
         return run
@@ -202,6 +202,12 @@ class AutomationManager(
     companion object {
         /** How long the run history is kept. */
         const val RUNS_KEPT_DAYS = 90L
+
+        /**
+         * The runs the user is told about: steps that ran, and a condition that could not be checked, which keeps the
+         * automation from running until it is fixed (a permission taken away).
+         */
+        private val NOTIFIED = setOf(FireOutcome.RAN, FireOutcome.FAILED, FireOutcome.CONDITIONS_FAILED)
 
         private fun Plan.automation(saved: SavedAutomation) =
             Automation(saved.id, this, saved.enabled, saved.runs, saved.lastRunAt?.let(Instant::ofEpochMilli))
