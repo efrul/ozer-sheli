@@ -9,7 +9,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-/** Re-arms reminders after boot, an app update, or a time / time-zone change (alarms do not survive those). */
+/**
+ * Re-arms reminders and automations after boot, an app update, or a time / time-zone change (alarms do not survive
+ * those, and an automation's next time depends on the clock and the zone).
+ */
 class SystemEventReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action !in HANDLED) return
@@ -18,6 +21,7 @@ class SystemEventReceiver : BroadcastReceiver() {
         scope.launch {
             try {
                 graph.reminderScheduler.rescheduleAll(graph.reminders)
+                graph.automationManager.rearmAll()
             } finally {
                 pending.finish()
             }

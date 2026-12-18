@@ -109,6 +109,7 @@ ozer-sheli/
 | לשנות מסך | `android/app/.../ui/<screen>` + [screens.md](design/screens.md) + צילומי הייחוס ב-`android/app/src/test/screenshots/` |
 | להוסיף ווידג'ט | `android/widgets` + [widgets.md](design/widgets.md) |
 | לשנות את התשובה הקולית | `android/app/.../tts` + [speech.md §8](platform/speech.md#8-תגובה-קולית-tts) |
+| לשנות איך אוטומציות נשמרות, מחומשות ורצות | `android/app/.../automations` + [automation.md](platform/automation.md) |
 | לשנות את בודק העדכונים | `android/app/.../updates` + המסך ב-`android/app/.../ui/updates` + [updates.md](platform/updates.md) |
 | לשנות תהליך שחרור | `.github/workflows/release.yml` + `tools/release` + [release.md](dev/release.md) |
 | לשנות את בדיקות ה-CI | `.github/workflows/ci.yml` + `tools/docs-check` + [testing.md](dev/testing.md) |

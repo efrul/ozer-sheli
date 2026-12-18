@@ -3,11 +3,15 @@ package io.github.efrul.ozersheli
 import android.content.Context
 import io.github.efrul.ozersheli.assist.DeferredAssistantEngine
 import io.github.efrul.ozersheli.assist.EngineFactory
+import io.github.efrul.ozersheli.automations.AutomationAlarmScheduler
+import io.github.efrul.ozersheli.automations.AutomationManager
+import io.github.efrul.ozersheli.automations.AutomationNotifications
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.prefs.SettingsRepository
 import io.github.efrul.ozersheli.data.prefs.settingsDataStore
+import io.github.efrul.ozersheli.data.repo.AutomationsRepository
 import io.github.efrul.ozersheli.data.repo.HistoryRepository
 import io.github.efrul.ozersheli.data.repo.ListsRepository
 import io.github.efrul.ozersheli.data.repo.NotesRepository
@@ -56,6 +60,7 @@ import java.io.File
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDateTime
+import java.time.ZoneId
 
 /**
  * Manual dependency graph (ADR-0008). Created once in [OzerApp]; system components reach it through
@@ -74,12 +79,33 @@ open class AppGraph(
     override val reminders: RemindersRepository by lazy { RemindersRepository(database.reminders(), clock) }
     override val lists: ListsRepository by lazy { ListsRepository(database, clock) }
     val history: HistoryRepository by lazy { HistoryRepository(database.history(), clock) }
+    val automations: AutomationsRepository by lazy { AutomationsRepository(database, clock) }
     override val settings: SettingsRepository by lazy {
         val versionName = AndroidInstalledApp(context).versionName
         SettingsRepository(context.settingsDataStore, defaultUpdateChannel = UpdateSources.defaultChannel(versionName))
     }
 
     val reminderScheduler: ReminderScheduler by lazy { ReminderScheduler(context, clock) }
+
+    /**
+     * The time zone automations are armed in: the device's as it is now, since a time zone change does not restart the
+     * process; with a test clock, the clock's.
+     */
+    private val zone: () -> ZoneId =
+        if (clock == Clock.systemDefaultZone()) ({ ZoneId.systemDefault() }) else ({ clock.zone })
+
+    /** Saves, arms and runs automations (docs/platform/automation.md); the engine saves confirmed ones through it. */
+    val automationManager: AutomationManager by lazy {
+        AutomationManager(
+            repository = automations,
+            runner = { engine.automations() },
+            paused = { settings.automationsPaused.first() },
+            alarms = AutomationAlarmScheduler(context),
+            notifier = AutomationNotifications(context),
+            clock = clock,
+            zone = zone,
+        )
+    }
     val appIndex: AppIndex by lazy { AppIndex(context) }
     val capabilities: CapabilityChecker by lazy { CapabilityChecker(context) }
     val deviceInfo: DeviceInfo by lazy { DeviceInfo(context) }
@@ -186,8 +212,8 @@ open class AppGraph(
      * The single place where the engine is built, on a background thread: the packs in the APK and the imported ones,
      * the Hebrew lexicon, the rules recognizer, and the pure and platform builtins ([EngineFactory]).
      */
-    open fun createEngine(): AssistantEngine =
-        EngineFactory(context.assets, packStore).create(builtins, intentLauncher, capabilities, clock, zmanimPlace)
+    open fun createEngine(): AssistantEngine = EngineFactory(context.assets, packStore)
+        .create(builtins, intentLauncher, capabilities, clock, zmanimPlace, automations = automationManager)
 }
 
 /** The zmanim place with the id chosen in settings, or Jerusalem for none or an id this version does not know. */

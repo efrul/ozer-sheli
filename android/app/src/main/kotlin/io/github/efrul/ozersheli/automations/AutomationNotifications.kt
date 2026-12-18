@@ -1,0 +1,78 @@
+package io.github.efrul.ozersheli.automations
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import io.github.efrul.ozersheli.MainActivity
+import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.data.model.SavedAutomation
+import io.github.efrul.ozersheli.engine.AutomationRun
+import io.github.efrul.ozersheli.engine.FireOutcome
+
+/**
+ * A quiet notification after an automation's steps ran (docs/platform/automation.md §1): what they said ("הדלקתי את
+ * הפנס"), or that one failed, with the automation as it was confirmed. It is on its own channel, so it can be turned off
+ * without turning off reminders.
+ */
+class AutomationNotifications(private val context: Context) : AutomationNotifier {
+    override fun ran(automation: SavedAutomation, run: AutomationRun) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        val failed = run.outcome == FireOutcome.FAILED
+        val title = when {
+            failed -> context.getString(R.string.automation_failed)
+            else -> run.say.ifBlank { context.getString(R.string.automation_ran) }
+        }
+        val about = automation.title.ifBlank { automation.nextText.orEmpty() }
+        val text = if (failed) listOf(run.say, about).filter { it.isNotBlank() }.joinToString("\n") else about
+        val open = PendingIntent.getActivity(
+            context,
+            0,
+            Intent(
+                context,
+                MainActivity::class.java,
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_automation)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setAutoCancel(true)
+            .setContentIntent(open)
+            .build()
+        NotificationManagerCompat.from(context).notify(TAG, automation.id.hashCode(), notification)
+    }
+
+    companion object {
+        const val CHANNEL = "automations"
+        private const val TAG = "automation"
+
+        fun createChannel(context: Context) {
+            val manager = context.getSystemService(NotificationManager::class.java) ?: return
+            val channel = NotificationChannel(
+                CHANNEL,
+                context.getString(R.string.channel_automations),
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply {
+                description = context.getString(R.string.channel_automations_description)
+            }
+            manager.createNotificationChannel(channel)
+        }
+    }
+}

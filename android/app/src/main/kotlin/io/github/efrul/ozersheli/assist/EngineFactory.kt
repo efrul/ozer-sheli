@@ -6,6 +6,7 @@ import io.github.efrul.ozersheli.builtins.PureBuiltins
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.engine.AssistantEngine
+import io.github.efrul.ozersheli.engine.AutomationSink
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.CapabilityChecker
 import io.github.efrul.ozersheli.engine.DefaultAssistantEngine
@@ -81,7 +82,8 @@ class EngineFactory(
 
     /**
      * The engine for [Loaded.registry]. [platformBuiltins] are the app's (notes, reminders, lists, device, apps,
-     * phone); [place] is where zmanim are calculated when a request names no city.
+     * phone); [place] is where zmanim are calculated when a request names no city; [automations] keeps the automations
+     * the user confirms (none: they cannot be saved).
      */
     fun create(
         platformBuiltins: List<Builtin>,
@@ -89,6 +91,7 @@ class EngineFactory(
         capabilities: CapabilityChecker,
         clock: Clock,
         place: suspend () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM },
+        automations: AutomationSink? = null,
     ): AssistantEngine {
         val loaded = loadRegistry()
         val registry = loaded.registry
@@ -103,7 +106,9 @@ class EngineFactory(
             capabilities = capabilities,
             clock = clock,
             config = config,
-            options = PureBuiltins.engineOptions(EngineOptions(fields = ValueFields(zone = clock.zone))),
+            options = PureBuiltins.engineOptions(
+                EngineOptions(fields = ValueFields(zone = clock.zone), automations = automations),
+            ),
         )
     }
 
