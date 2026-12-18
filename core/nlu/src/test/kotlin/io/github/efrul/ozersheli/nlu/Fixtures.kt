@@ -33,6 +33,17 @@ object Fixtures {
         """.trimIndent(),
     )
 
+    /** A pack lexicon, as core.automation would have it: the names of zmanim its trigger reads. */
+    private val automationPack: Lexicon = LexiconYaml.parse(
+        """
+        lists:
+          zman:
+            - { id: candle_lighting, he: [הדלקת נרות, כניסת שבת, נכנסת שבת, שבת נכנסת] }
+            - { id: havdalah, he: [צאת שבת, יוצאת שבת, שבת יוצאת, מוצאי שבת] }
+            - { id: sunset, he: [שקיעה, השמש שוקעת] }
+        """.trimIndent(),
+    )
+
     private val listsPack: Lexicon = Lexicon(rules = mapOf("list_word" to "(רשימת|רשימה של|הרשימה של)"))
 
     private fun spec(
@@ -175,10 +186,42 @@ object Fixtures {
             lexicon = devicePack,
         ),
         IntentSpec(
+            "reminders.repeat",
+            sentences = listOf(
+                "~remind [<me>] {days} {at} [ש]{text}",
+                "~remind [<me>] [ש]{text} {days} {at}",
+                "{days} {at} ~remind [<me>] [ש]{text}",
+            ),
+            slots = mapOf(
+                "days" to spec(SlotType.WEEKDAYS),
+                "at" to spec(SlotType.TIME, prefer = TimePreference.DAYTIME),
+                "text" to spec(SlotType.TEXT),
+            ),
+        ),
+        IntentSpec(
             "trigger.time.at",
             kind = IntentKind.TRIGGER,
-            sentences = listOf("[תהיה|יהיה] [השעה] {time}"),
-            slots = mapOf("time" to spec(SlotType.TIME)),
+            sentences = listOf("[תהיה|יהיה] [השעה] {time}", "{days} {time}", "{time} {days}"),
+            slots = mapOf(
+                "time" to spec(SlotType.TIME, prefer = TimePreference.DAYTIME),
+                "days" to spec(SlotType.WEEKDAYS, required = false),
+            ),
+        ),
+        IntentSpec(
+            "trigger.zmanim",
+            kind = IntentKind.TRIGGER,
+            sentences = listOf(
+                "[{days}] {before} לפני {event}",
+                "[{days}] {after} (אחרי|לאחר) {event}",
+                "[(כל|בכל)] [(ב|עם)] {event}",
+            ),
+            slots = mapOf(
+                "event" to spec(SlotType.ENUM, list = "zman"),
+                "before" to spec(SlotType.DURATION, required = false),
+                "after" to spec(SlotType.DURATION, required = false),
+                "days" to spec(SlotType.WEEKDAYS, required = false),
+            ),
+            lexicon = automationPack,
         ),
         IntentSpec(
             "condition.battery.below",

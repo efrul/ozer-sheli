@@ -117,8 +117,8 @@ class RuleRecognizer @JvmOverloads constructor(
             for (f in lex.fillers) words += keysOf(f)
             words += parsers[s].vocabulary
         }
-        val markers =
-            lexicon.sequenceConnectors + lexicon.triggerMarkers + lexicon.conditionMarkers + lexicon.repeatMarkers
+        val markers = lexicon.sequenceConnectors + lexicon.triggerMarkers + lexicon.conditionMarkers +
+            lexicon.repeatMarkers + lexicon.recurringWords
         for (m in markers) words += keysOf(m)
         val traps = lexicon.traps.mapTo(HashSet()) { HebrewNormalizer.key(it) }
         words += traps
@@ -159,6 +159,7 @@ class RuleRecognizer @JvmOverloads constructor(
             startWords = startWords,
             kindOf = { toolId -> kinds[toolId] ?: IntentKind.ACTION },
             recognizeSpan = { text, context -> recognizeRanked(text, context) },
+            hasTriggers = this.intents.any { it.kind == IntentKind.TRIGGER },
         )
     }
 
@@ -167,7 +168,9 @@ class RuleRecognizer @JvmOverloads constructor(
 
     override fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation? {
         if (text.isBlank()) return null
-        val single = recognizeRanked(text, context)
+        // The compound must beat the best request the text is on its own; a trigger or a condition alone is not one.
+        val kinds = context.kinds?.let { it intersect SINGLE_KINDS } ?: SINGLE_KINDS
+        val single = if (kinds.isEmpty()) emptyList() else recognizeRanked(text, context.copy(kinds = kinds))
         return compound.recognize(text, context, single.firstOrNull())
     }
 
@@ -327,6 +330,7 @@ class RuleRecognizer @JvmOverloads constructor(
     }
 
     private companion object {
+        val SINGLE_KINDS = setOf(IntentKind.ACTION, IntentKind.QUERY)
         const val MIN_SKELETON_ANCHOR = 4
         const val MIN_FUZZY_ANCHOR = 4
         const val EPS = 1e-9

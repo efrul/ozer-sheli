@@ -108,6 +108,11 @@ data class Lexicon(
     val confusions: Map<String, Double> = emptyMap(),
     /** Markers that make a trigger or condition repeat (`Repeat.ALWAYS`): "בכל פעם ש", "כל פעם ש", "תמיד". */
     val repeatMarkers: List<String> = emptyList(),
+    /**
+     * Words that make an automation repeat when they are in its trigger's clause, and stay part of it: "כל" ("כל יום
+     * בשבע"), "בכל" ("בכל ערב שבת"), "בימי" ("בימי חול").
+     */
+    val recurringWords: List<String> = emptyList(),
 ) {
     /**
      * The lexicon one pack's templates see: this (global) lexicon plus [pack]'s entries. A pack adds and never replaces:
@@ -152,6 +157,7 @@ data class Lexicon(
         traps = traps + other.traps,
         confusions = confusions + other.confusions,
         repeatMarkers = (repeatMarkers + other.repeatMarkers).distinct(),
+        recurringWords = (recurringWords + other.recurringWords).distinct(),
     )
 }
 

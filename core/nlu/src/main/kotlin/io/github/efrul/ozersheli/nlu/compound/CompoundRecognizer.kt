@@ -24,9 +24,14 @@ import io.github.efrul.ozersheli.nlu.text.Tokenizer
  * part against trigger and condition tools, the others against actions and queries), every part must reach
  * [NluConfig.suggestThreshold], and the score is the mean minus [NluConfig.splitPenalty] per cut.
  *
- * A sequence wins over the single reading when that one is weak, when the compound scores higher, or when every part is
- * strong and every cut is a clear one (connector, "ו" + a command verb). This keeps "תזכיר לי לקנות חלב וגם ביצים"
- * a single reminder.
+ * A trigger clause can also come without a marker, at the start or at the end of the request ("כל יום בשבע תעביר
+ * לשקט", "תעביר לשקט כל לילה באחת עשרה"). Such a clause is recognized against trigger tools only and must reach
+ * [NluConfig.executeThreshold]. A recurring word in the trigger's clause ("כל", "בכל", "בימי") makes it repeat.
+ *
+ * A sequence, or a trigger clause without a marker, wins over the single reading when that one is weak, when the
+ * compound scores higher, or when every part is strong and every cut is a clear one (connector, "ו" + a command verb).
+ * This keeps "תזכיר לי לקנות חלב וגם ביצים" a single reminder, and "תזכיר לי כל יום בשמונה לקחת כדור" a single
+ * repeating reminder.
  */
 internal class CompoundRecognizer(
     lexicon: Lexicon,
@@ -39,6 +44,8 @@ internal class CompoundRecognizer(
     private val startWords: Set<String>,
     private val kindOf: (String) -> IntentKind,
     private val recognizeSpan: (String, RecognitionContext) -> List<Interpretation>,
+    /** False when no tool is a trigger: then no clause without a marker is tried. */
+    private val hasTriggers: Boolean = true,
 ) {
     private enum class MarkerType { SEQUENCE, TRIGGER, CONDITION, REPEAT, THEN }
 
@@ -64,12 +71,26 @@ internal class CompoundRecognizer(
         add(listOf("אז", "אזי"), MarkerType.THEN)
     }.sortedByDescending { it.keys.size + (if (it.glued != null) 1 else 0) }
 
-    private enum class Role { ACTION, TRIGGER, CONDITION }
+    /** Keys of the words that make a trigger clause repeat ("כל", "בכל", "בימי"), with and without a leading ו. */
+    private val recurring: Set<String> = lexicon.recurringWords
+        .flatMap { word -> Tokenizer.tokenize(word).filter { it.type != TokenType.PUNCT }.map { it.key } }
+        .flatMap { listOf(it, "ו$it") }
+        .toSet()
+
+    /**
+     * What a part is recognized as. [UNMARKED] is a trigger clause without a marker, at the start or the end of the
+     * request: it is recognized against trigger tools only.
+     */
+    private enum class Role { ACTION, TRIGGER, CONDITION, UNMARKED }
 
     /** A position: token index and character offset inside the token. */
     private data class Pos(val token: Int, val offset: Int)
 
-    private enum class CutType { SEQUENCE, THEN, PUNCT, VAV, TRIGGER, CONDITION, IMPLICIT }
+    /**
+     * Why a request may be cut here. [LEAD] starts the request with a trigger clause without a marker (a cut before the
+     * first word); [TAIL] makes the rest of the request one (the last cut).
+     */
+    private enum class CutType { SEQUENCE, THEN, PUNCT, VAV, TRIGGER, CONDITION, IMPLICIT, LEAD, TAIL }
 
     /** The segment before the cut ends at token boundary [end]; the next one starts at [next] with [role]. */
     private data class Cut(val end: Int, val next: Pos, val type: CutType, val role: Role, val hard: Boolean)
@@ -86,14 +107,15 @@ internal class CompoundRecognizer(
         val analysis = analyze(tokens)
         if (analysis.cuts.isEmpty()) return null
         val plan = bestPlan(normalized, tokens, analysis, context) ?: return null
-        val usesMarker = plan.segments.any { it.role != Role.ACTION }
+        val usesMarker = plan.segments.any { it.role == Role.TRIGGER || it.role == Role.CONDITION }
         if (!usesMarker) {
-            // A plain sequence must beat the single reading, unless every part and every cut is clear.
+            // A plain sequence, or a trigger clause without a marker, must beat the single reading, unless every part
+            // and every cut is clear. The cut of a clause without a marker never is.
             val strong = plan.segments.all { it.interpretation.score >= config.executeThreshold } &&
                 plan.cuts.all { it.hard }
             if (!strong && single != null && plan.score <= single.score) return null
         }
-        return build(plan, analysis.repeat)
+        return build(plan, analysis.repeat, tokens)
     }
 
     private class Analysis(val cuts: List<Cut>, val ignored: Set<Int>, val repeat: Boolean)
@@ -156,15 +178,46 @@ internal class CompoundRecognizer(
         }
         // A trigger or condition clause has no end marker: any later word boundary up to the next cut may end it.
         val explicit = cuts.toList()
-        for (start in clauseStarts) {
-            val clauseEnd = explicit.filter { it.end > start.token }.minOfOrNull { it.end } ?: tokens.size
-            for (k in start.token + 1 until clauseEnd) {
+        fun implicitCuts(from: Int, until: Int) {
+            for (k in from + 1 until until) {
                 if (tokens[k].type == TokenType.PUNCT || tokens[k - 1].type == TokenType.PUNCT) continue
                 cuts += Cut(k, Pos(k, 0), CutType.IMPLICIT, Role.ACTION, hard = startsCommand(tokens[k].key))
             }
         }
+        for (start in clauseStarts) {
+            implicitCuts(start.token, explicit.filter { it.end > start.token }.minOfOrNull { it.end } ?: tokens.size)
+        }
+        // A request has one trigger: with a trigger marker ("כשאני…") it is that clause.
+        if (hasTriggers &&
+            explicit.none { it.type == CutType.TRIGGER }
+        ) {
+            unmarkedClauses(tokens, explicit, cuts, ::implicitCuts)
+        }
         cuts.sortWith(compareBy({ it.end }, { it.type.ordinal }))
-        return Analysis(cuts.distinctBy { it.end to it.next }, ignored, repeat)
+        return Analysis(cuts.distinctBy { Triple(it.end, it.next, it.role) }, ignored, repeat)
+    }
+
+    /**
+     * Trigger clauses without a marker: one that starts the request ("כל יום בשבע | תעביר לשקט", a [CutType.LEAD] cut
+     * before the first word), and one that ends it ("תעביר לשקט | כל לילה באחת עשרה", a [CutType.TAIL] cut). A leading
+     * clause runs up to the first clear cut, so a comma inside it ("בכל ערב שבת, שעה לפני הדלקת נרות, תזכיר…") does not
+     * end it; a trailing one is at most [MAX_TAIL_WORDS] words, after the last of the [explicit] cuts.
+     */
+    private fun unmarkedClauses(
+        tokens: List<Token>,
+        explicit: List<Cut>,
+        cuts: MutableList<Cut>,
+        implicitCuts: (Int, Int) -> Unit,
+    ) {
+        if (explicit.none { it.end == 0 }) {
+            cuts += Cut(0, Pos(0, 0), CutType.LEAD, Role.UNMARKED, hard = false)
+            implicitCuts(0, explicit.filter { it.hard }.minOfOrNull { it.end } ?: tokens.size)
+        }
+        val after = explicit.maxOfOrNull { it.next.token } ?: 1
+        for (k in maxOf(after, 1, tokens.size - MAX_TAIL_WORDS) until tokens.size) {
+            if (tokens[k].type == TokenType.PUNCT) continue
+            cuts += Cut(k, Pos(k, 0), CutType.TAIL, Role.UNMARKED, hard = false)
+        }
     }
 
     private fun startsCommand(key: String): Boolean = key in commandForms || key in startWords
@@ -222,11 +275,14 @@ internal class CompoundRecognizer(
                 val kinds = when (role) {
                     Role.ACTION -> setOf(IntentKind.ACTION, IntentKind.QUERY)
                     Role.TRIGGER, Role.CONDITION -> setOf(IntentKind.TRIGGER, IntentKind.CONDITION)
+                    Role.UNMARKED -> setOf(IntentKind.TRIGGER)
                 }
                 val allowed = context.kinds?.let { kinds intersect it } ?: kinds
                 if (allowed.isEmpty()) return@getOrPut null
+                // Without a marker only a clear trigger makes a clause: "בשבע" alone is not one.
+                val threshold = if (role == Role.UNMARKED) config.executeThreshold else config.suggestThreshold
                 recognizeSpan(text, context.copy(kinds = allowed, maxResults = 1)).firstOrNull()
-                    ?.takeIf { it.score >= config.suggestThreshold }
+                    ?.takeIf { it.score >= threshold }
             }
         }
 
@@ -269,6 +325,11 @@ internal class CompoundRecognizer(
                 return
             }
             val cut = cuts[from]
+            if (chosen.lastOrNull()?.type == CutType.TAIL) {
+                // The clause after a trailing cut runs to the end of the request.
+                if (cut !in mandatory) choose(from + 1, chosen)
+                return
+            }
             if (cut in mandatory) {
                 chosen += cut
                 choose(from + 1, chosen)
@@ -278,8 +339,11 @@ internal class CompoundRecognizer(
             // Skip this cut.
             choose(from + 1, chosen)
             // Take it.
-            if (chosen.size < maxCuts && (chosen.isEmpty() || chosen.last().end < cut.end)) {
+            if (chosen.size < maxCuts &&
+                (chosen.isEmpty() || chosen.last().end < cut.end || cut.type == CutType.LEAD)
+            ) {
                 if (cut.type == CutType.IMPLICIT && !closesClause(chosen)) return
+                if (cut.type == CutType.LEAD && chosen.isNotEmpty()) return
                 chosen += cut
                 choose(from + 1, chosen)
                 chosen.removeAt(chosen.size - 1)
@@ -289,25 +353,28 @@ internal class CompoundRecognizer(
         return best
     }
 
-    /** An implicit cut must directly follow a trigger or condition marker cut. */
+    /** An implicit cut must directly follow a trigger or condition marker cut, or the start of a leading clause. */
     private fun closesClause(chosen: List<Cut>): Boolean {
         val last = chosen.lastOrNull() ?: return false
-        return last.type == CutType.TRIGGER || last.type == CutType.CONDITION
+        return last.type == CutType.TRIGGER || last.type == CutType.CONDITION || last.type == CutType.LEAD
     }
 
-    private fun build(plan: Plan, repeat: Boolean): CompoundInterpretation {
+    private fun build(plan: Plan, repeat: Boolean, tokens: List<Token>): CompoundInterpretation {
         var trigger: Interpretation? = null
         val conditions = ArrayList<Interpretation>()
         val steps = ArrayList<Interpretation>()
         var triggerMarker = false
+        var recurs = repeat
         for (s in plan.segments) {
             when (s.role) {
                 Role.ACTION -> steps += s.interpretation
 
-                Role.TRIGGER, Role.CONDITION -> {
+                Role.TRIGGER, Role.CONDITION, Role.UNMARKED -> {
                     if (s.role == Role.TRIGGER) triggerMarker = true
                     if (kindOf(s.interpretation.toolId) == IntentKind.TRIGGER) {
                         trigger = s.interpretation
+                        // "כל יום בשבע", "בכל ערב שבת": the trigger's own words say it comes again and again.
+                        if ((s.start.token until s.end).any { tokens[it].key in recurring }) recurs = true
                     } else {
                         conditions += s.interpretation
                     }
@@ -320,7 +387,7 @@ internal class CompoundRecognizer(
             trigger = trigger,
             conditions = conditions,
             steps = steps,
-            repeat = if (repeat) Repeat.ALWAYS else Repeat.ONCE,
+            repeat = if (recurs && automation) Repeat.ALWAYS else Repeat.ONCE,
             score = plan.score,
         )
     }
@@ -328,5 +395,8 @@ internal class CompoundRecognizer(
     private companion object {
         val BOUNDARY_PUNCT = setOf(",", ".", "?", "!", ";", "،")
         val EMPTY = Interpretation(toolId = "", params = emptyMap(), score = 1.0)
+
+        /** The most words a trigger clause without a marker at the end of a request has ("כל יום ראשון בשבע וחצי"). */
+        const val MAX_TAIL_WORDS = 8
     }
 }

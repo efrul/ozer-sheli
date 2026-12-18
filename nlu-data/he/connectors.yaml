@@ -45,3 +45,12 @@ repeat:
   - בכל פעם
   - כל פעם
   - תמיד
+
+# Recurring: in the clause of an automation's trigger, these words make it run every time (Repeat.ALWAYS), and they
+# stay part of the clause: "כל יום בשבע", "בכל ערב שבת", "בימי חול", "בסופי שבוע".
+recurring:
+  - כל
+  - בכל
+  - בימי
+  - בימות
+  - בסופי

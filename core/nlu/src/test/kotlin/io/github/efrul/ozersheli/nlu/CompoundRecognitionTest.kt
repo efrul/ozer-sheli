@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.time.DayOfWeek
 
 /** Multi-part requests: sequences, immediate conditions and triggers (docs/nlu/stage1-rules.md §5). */
 class CompoundRecognitionTest {
@@ -83,6 +84,79 @@ class CompoundRecognitionTest {
         assertEquals("trigger.time.at", c.trigger?.toolId)
         assertEquals("20:00", render(c.trigger!!.params.getValue("time")))
         assertEquals(listOf("torch.set"), c.steps.map { it.toolId })
+    }
+
+    @Test
+    fun `a trigger clause without a marker at the start`() {
+        val c = compound("כל יום בשבע בבוקר תדליק את הפנס")
+        assertEquals(CompoundKind.AUTOMATION, c.kind)
+        assertEquals("trigger.time.at", c.trigger?.toolId)
+        assertEquals("07:00", render(c.trigger!!.params.getValue("time")))
+        assertEquals(DayOfWeek.entries.toSet(), (c.trigger!!.params.getValue("days") as SlotValue.Weekdays).days)
+        assertEquals(listOf("torch.set"), c.steps.map { it.toolId })
+        // "כל" says it comes every day.
+        assertEquals(Repeat.ALWAYS, c.repeat)
+    }
+
+    @Test
+    fun `a trigger clause without a marker at the end`() {
+        val c = compound("תכבה את הפנס כל ערב בעשר")
+        assertEquals(CompoundKind.AUTOMATION, c.kind)
+        assertEquals("trigger.time.at", c.trigger?.toolId)
+        assertEquals("22:00", render(c.trigger!!.params.getValue("time")))
+        assertEquals(listOf("torch.set"), c.steps.map { it.toolId })
+        assertEquals("false", render(c.steps[0].params.getValue("state")))
+        assertEquals(Repeat.ALWAYS, c.repeat)
+    }
+
+    @Test
+    fun `a zman trigger without a marker runs once unless it says every time`() {
+        val once = compound("חצי שעה לפני כניסת שבת תכבה את הפנס")
+        assertEquals("trigger.zmanim", once.trigger?.toolId)
+        assertEquals("candle_lighting", render(once.trigger!!.params.getValue("event")))
+        assertEquals("1800", render(once.trigger!!.params.getValue("before")))
+        assertEquals(listOf("torch.set"), once.steps.map { it.toolId })
+        assertEquals(Repeat.ONCE, once.repeat)
+
+        val always = compound("בכל צאת שבת תדליק את הפנס")
+        assertEquals("trigger.zmanim", always.trigger?.toolId)
+        assertEquals("havdalah", render(always.trigger!!.params.getValue("event")))
+        assertEquals(Repeat.ALWAYS, always.repeat)
+    }
+
+    @Test
+    fun `a leading clause runs past a comma inside it`() {
+        val c = compound("בכל ערב שבת, שעה לפני הדלקת נרות, תזכיר לי לכבות את הדוד")
+        assertEquals(CompoundKind.AUTOMATION, c.kind)
+        assertEquals("trigger.zmanim", c.trigger?.toolId)
+        assertEquals("3600", render(c.trigger!!.params.getValue("before")))
+        assertEquals(setOf(DayOfWeek.FRIDAY), (c.trigger!!.params.getValue("days") as SlotValue.Weekdays).days)
+        assertEquals(listOf("reminders.create"), c.steps.map { it.toolId })
+        assertEquals("לכבות את הדוד", render(c.steps[0].params.getValue("text")))
+        assertEquals(Repeat.ALWAYS, c.repeat)
+    }
+
+    @Test
+    fun `a trigger marker clause still works and repeats only when it says so`() {
+        val c = compound("כשנכנסת שבת תכבה את הפנס")
+        assertEquals("trigger.zmanim", c.trigger?.toolId)
+        assertEquals("candle_lighting", render(c.trigger!!.params.getValue("event")))
+        assertEquals(Repeat.ONCE, c.repeat)
+    }
+
+    @Test
+    fun `a request whose own template has the days and time stays one request`() {
+        // A repeating reminder and an alarm take the time themselves: no automation around them.
+        assertNull(recognizer.recognizeCompound("תזכיר לי כל יום בתשע בערב לקחת כדור", context))
+        assertNull(recognizer.recognizeCompound("כל יום בתשע בערב תזכיר לי לקחת כדור", context))
+        assertNull(recognizer.recognizeCompound("תעיר אותי בשבע", context))
+        assertNull(recognizer.recognizeCompound("תזכיר לי מחר בשמונה לקנות חלב", context))
+    }
+
+    @Test
+    fun `a trigger or a condition alone is not a request`() {
+        assertTrue(recognizer.recognize("כל יום בשבע", context.copy(kinds = setOf(IntentKind.TRIGGER))).isNotEmpty())
+        assertNull(recognizer.recognizeCompound("כל יום בשבע", context))
     }
 
     @Test

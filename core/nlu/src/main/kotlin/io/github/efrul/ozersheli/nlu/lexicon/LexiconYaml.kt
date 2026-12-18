@@ -89,6 +89,8 @@ object LexiconYaml {
             traps = map.entry("traps")?.let { strings(it) }?.toSet() ?: emptySet(),
             confusions = map.entry("confusions")?.let { confusions(it) } ?: emptyMap(),
             repeatMarkers = map.first("repeat", "repeat_markers", "repeatMarkers")?.let { strings(it) } ?: emptyList(),
+            recurringWords = map.first("recurring", "recurring_words", "recurringWords")?.let { strings(it) }
+                ?: emptyList(),
         )
     }
 
