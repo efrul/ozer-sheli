@@ -25,6 +25,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.ZoneOffset
 
 class EngineTest {
     private val zone = ZoneId.of("Asia/Jerusalem")
@@ -336,6 +337,39 @@ class EngineTest {
         val done = assertInstanceOf(Response.Done::class.java, engine.handle(request("בוקר טוב")))
         assertEquals("בוקר טוב! הסוללה ב-80%.", done.say)
         assertEquals(done.say, done.card?.body)
+    }
+
+    @Test
+    fun `builtins get the time zone of the engine's fields`() = runTest {
+        val contexts = mutableListOf<BuiltinContext>()
+        val recording = object : Builtin {
+            override val id: String = "notes.create"
+
+            override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+                contexts += context
+                return BuiltinResult()
+            }
+        }
+        val newYork = ZoneId.of("America/New_York")
+        val engine = DefaultAssistantEngine(
+            recognizer,
+            EngineFixtures.registry(),
+            listOf(recording),
+            launcher,
+            clock = clock,
+            options = EngineOptions(fields = ValueFields(zone = newYork)),
+        )
+        assertInstanceOf(Response.Done::class.java, engine.handle(request("תרשום פתק לקנות חלב")))
+        assertEquals(newYork, contexts.single().zone)
+        assertEquals(NOW.atZone(newYork), contexts.single().zoned)
+        // In the hour that repeats when summer time ends, the offset says which of the two times it is.
+        val repeated = LocalDateTime.of(2027, 10, 31, 1, 30)
+        assertEquals(ZoneOffset.ofHours(3), BuiltinContext(repeated, zone = zone).zoned.offset)
+        val second = BuiltinContext(repeated, zone = zone, offset = ZoneOffset.ofHours(2))
+        assertEquals(ZoneOffset.ofHours(2), second.zoned.offset)
+        // An offset the zone does not have at that time is ignored.
+        val summer = BuiltinContext(LocalDateTime.of(2027, 7, 1, 12, 0), zone = zone, offset = ZoneOffset.ofHours(2))
+        assertEquals(ZoneOffset.ofHours(3), summer.zoned.offset)
     }
 
     @Test

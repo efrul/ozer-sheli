@@ -50,6 +50,7 @@ fun interface AutomationSink {
  *
  * @property filters template filters; core:builtins adds `hebdate` (`PureBuiltins.filters()`).
  * @property dryRun passed to builtins in [BuiltinContext.dryRun].
+ * @property fields value fields; their `zone` is also the [BuiltinContext.zone] builtins get.
  * @property dialogTimeout how long a pending question, a "did you mean" and the last tool (for follow-ups) live.
  * @property confirmationTimeout how long a confirmation token stays valid.
  * @property answers parses replies to questions when re-recognizing the request with the reply does not work.
@@ -517,7 +518,7 @@ class DefaultAssistantEngine(
         }
 
     private suspend fun execute(plan: Plan, now: LocalDateTime): Response {
-        val report = runner.run(plan, BuiltinContext(now, options.dryRun))
+        val report = runner.run(plan, BuiltinContext(now, options.dryRun, options.fields.zone))
         val last = plan.steps.lastOrNull()?.call
         if (last != null && last != UNDO) lastTool = last to now
         val undo = report.undo
