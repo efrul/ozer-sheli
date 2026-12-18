@@ -43,22 +43,38 @@ class LocationReader(private val context: Context) : PositionSource {
     private fun granted(permission: String) =
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
+    /** Whether location access is granted, precise or approximate. */
+    fun allowed(): Boolean =
+        granted(Manifest.permission.ACCESS_FINE_LOCATION) || granted(Manifest.permission.ACCESS_COARSE_LOCATION)
+
+    /**
+     * The last position any provider found, however old, without waiting: for zmanim "לפי המיקום", where a position
+     * from yesterday is as good. Null without access, with location off, or when no provider has one.
+     */
+    fun lastKnown(): Fix? {
+        if (!allowed()) return null
+        val manager = manager ?: return null
+        return newest(manager, providers(manager))?.toFix()
+    }
+
     // Each call checks the permission first; lint cannot follow that through granted().
     @SuppressLint("MissingPermission")
+    private fun newest(manager: LocationManager, providers: List<String>): Location? =
+        providers.mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
+            .maxByOrNull { it.elapsedRealtimeNanos }
+
+    private fun providers(manager: LocationManager): List<String> = buildList {
+        if (granted(Manifest.permission.ACCESS_FINE_LOCATION)) add(LocationManager.GPS_PROVIDER)
+        add(LocationManager.NETWORK_PROVIDER)
+        add(LocationManager.PASSIVE_PROVIDER)
+    }.filter { runCatching { manager.isProviderEnabled(it) }.getOrDefault(false) }
+
     override suspend fun current(): PositionSource.Result {
-        val fine = granted(Manifest.permission.ACCESS_FINE_LOCATION)
-        if (!fine && !granted(Manifest.permission.ACCESS_COARSE_LOCATION)) {
-            return PositionSource.Result.Missing(NoFix.PERMISSION)
-        }
+        if (!allowed()) return PositionSource.Result.Missing(NoFix.PERMISSION)
         val manager = manager ?: return PositionSource.Result.Missing(NoFix.OFF)
         if (!LocationManagerCompat.isLocationEnabled(manager)) return PositionSource.Result.Missing(NoFix.OFF)
-        val providers = buildList {
-            if (fine) add(LocationManager.GPS_PROVIDER)
-            add(LocationManager.NETWORK_PROVIDER)
-            add(LocationManager.PASSIVE_PROVIDER)
-        }.filter { runCatching { manager.isProviderEnabled(it) }.getOrDefault(false) }
-        val last = providers.mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
-            .maxByOrNull { it.elapsedRealtimeNanos }
+        val providers = providers(manager)
+        val last = newest(manager, providers)
         if (last != null && ageMillis(last) <= FRESH_MS) return PositionSource.Result.Found(last.toFix())
         val provider = providers.firstOrNull { it != LocationManager.PASSIVE_PROVIDER }
         val fresh = provider?.let { request(manager, it) }

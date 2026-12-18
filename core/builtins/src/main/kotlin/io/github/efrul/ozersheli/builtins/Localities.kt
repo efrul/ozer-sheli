@@ -9,8 +9,8 @@ import kotlin.math.sqrt
 /** A town, village or city with its Hebrew name ("איפה אני"). */
 data class Locality(val name: String, val latitude: Double, val longitude: Double, val population: Int)
 
-/** The locality nearest to a point, and how far its center is. */
-data class NearestLocality(val locality: Locality, val distanceKm: Double)
+/** The locality nearest to a point, or the one it is in ([inside]), and how far its center is. */
+data class NearestLocality(val locality: Locality, val distanceKm: Double, val inside: Boolean = false)
 
 /**
  * The localities of Israel, Judea and Samaria with a Hebrew name, from GeoNames (CC BY 4.0;
@@ -24,6 +24,24 @@ object Localities {
     fun nearest(latitude: Double, longitude: Double, localities: List<Locality> = all): NearestLocality? = localities
         .map { NearestLocality(it, distanceKm(latitude, longitude, it.latitude, it.longitude)) }
         .minByOrNull { it.distanceKm }
+
+    /**
+     * The locality [latitude], [longitude] is in, or else the nearest one; null when the list is empty. GeoNames gives a
+     * point and not a boundary, so a place reaches [radiusKm] from its center. Within the reach of several, it is the
+     * one whose center is nearest relative to its size: a village inside a city's reach, near the village's center, is
+     * the village.
+     */
+    fun at(latitude: Double, longitude: Double, localities: List<Locality> = all): NearestLocality? {
+        val measured = localities.map {
+            NearestLocality(it, distanceKm(latitude, longitude, it.latitude, it.longitude))
+        }
+        val inside = measured.filter { it.distanceKm <= radiusKm(it.locality) }
+            .minByOrNull { it.distanceKm / radiusKm(it.locality) }
+        return inside?.copy(inside = true) ?: measured.minByOrNull { it.distanceKm }
+    }
+
+    /** How far from its center a place still counts as inside it: a village about a kilometer, Jerusalem about seven. */
+    fun radiusKm(place: Locality): Double = 1.0 + 0.6 * sqrt(place.population / 10_000.0)
 
     /** Great-circle distance in kilometers (haversine). */
     fun distanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {

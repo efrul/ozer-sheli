@@ -42,6 +42,7 @@ import io.github.efrul.ozersheli.assist.ChipKeys
 import io.github.efrul.ozersheli.assist.ResultAction
 import io.github.efrul.ozersheli.assist.autoCloseMillis
 import io.github.efrul.ozersheli.assist.createMenuItems
+import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.data.prefs.HomeLayout
@@ -534,6 +535,20 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, pendingImpo
         onImportHandled()
     }
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refresh() }
+    // Zmanim "לפי המיקום" needs location access: asked when it is chosen, and saved once either kind is granted.
+    val activity = LocalActivity.current
+    val locationPrompt = remember { AccessPrompt() }
+    val locationAccess =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
+            val next = locationPrompt.onResult(answers.values.any { it }) { permission ->
+                activity != null && ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
+            }
+            when (next) {
+                AccessPrompt.Next.RERUN -> vm.setZmanimCity(ZmanimPlaces.HERE)
+                AccessPrompt.Next.SETTINGS -> SystemSettings.openAppDetails(context)
+                AccessPrompt.Next.NOTHING -> Unit
+            }
+        }
     // Content is told apart by its bytes (zip, JSON or YAML), so the picker shows every file.
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::importPack) }
@@ -559,7 +574,15 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, pendingImpo
             onRollbackPack = vm::rollbackPack,
             onInstallPack = vm::installPack,
             onDismissImport = vm::dismissImport,
-            onZmanimCity = vm::setZmanimCity,
+            onZmanimCity = { id ->
+                if (id == ZmanimPlaces.HERE && !graph.location.allowed()) {
+                    locationPrompt.ask(Manifest.permission.ACCESS_FINE_LOCATION) {
+                        locationAccess.launch(ResultAction.request(it))
+                    }
+                } else {
+                    vm.setZmanimCity(id)
+                }
+            },
             onHomeZmanChip = vm::setHomeZmanChip,
         ),
         onBack = { nav.navigateUp() },

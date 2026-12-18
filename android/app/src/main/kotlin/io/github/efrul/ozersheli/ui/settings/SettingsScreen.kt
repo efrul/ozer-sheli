@@ -83,6 +83,8 @@ data class SettingsUiState(
     val builtinVersions: Map<String, String> = emptyMap(),
     /** Where zmanim are calculated when a request names no city (candle lighting, havdalah, the Hebrew date). */
     val zmanimCity: ZmanimPlace = ZmanimPlaces.JERUSALEM,
+    /** Zmanim "לפי המיקום": [zmanimCity] is then where the phone was last found (Jerusalem until it is found). */
+    val zmanimHere: Boolean = false,
     /** What the dashboard's zmanim chip shows (docs/design/screens.md §1). */
     val homeZmanChip: HomeZmanChip = HomeZmanChip.NEXT,
 )
@@ -193,7 +195,7 @@ fun SettingsScreen(
             item("zmanim-city") {
                 SettingRow(
                     title = stringResource(R.string.settings_zmanim_city),
-                    body = stringResource(R.string.settings_zmanim_city_body, state.zmanimCity.name),
+                    body = stringResource(R.string.settings_zmanim_city_body, cityLabel(state)),
                     onClick = { pickCity = true },
                 )
             }
@@ -322,7 +324,7 @@ fun SettingsScreen(
     }
     if (pickCity) {
         CityDialog(
-            selected = state.zmanimCity.id,
+            selected = if (state.zmanimHere) ZmanimPlaces.HERE else state.zmanimCity.id,
             onPick = {
                 pickCity = false
                 actions.onZmanimCity(it)
@@ -507,18 +509,31 @@ private fun chipLabel(chip: HomeZmanChip): Int = when (chip) {
     HomeZmanChip.OFF -> R.string.settings_home_chip_off
 }
 
-/** The places of `:core:builtins`, in Israel and then abroad, scrolled to the chosen one. */
+/** "לפי המיקום: טייבה", or the city's name. */
+@Composable
+private fun cityLabel(state: SettingsUiState): String = when {
+    !state.zmanimHere -> state.zmanimCity.name
+    state.zmanimCity.name.isBlank() -> stringResource(R.string.settings_zmanim_here)
+    else -> stringResource(R.string.settings_zmanim_here_at, state.zmanimCity.name)
+}
+
+/** "לפי המיקום", then the places of `:core:builtins` in Israel and abroad, scrolled to the chosen one. */
 @Composable
 private fun CityDialog(selected: String, onPick: (String) -> Unit, onDismiss: () -> Unit) {
     val groups = ZmanimPlaces.ALL.partition { it.inIsrael }
     val rows: List<ZmanimPlace?> = listOf(null) + groups.first + listOf(null) + groups.second
     val start = rows.indexOfFirst { it?.id == selected }.coerceAtLeast(0)
-    val list = rememberLazyListState(initialFirstVisibleItemIndex = (start - 2).coerceAtLeast(0))
+    val list = rememberLazyListState(initialFirstVisibleItemIndex = (start - 1).coerceAtLeast(0))
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.settings_zmanim_city)) },
         text = {
             LazyColumn(state = list, modifier = Modifier.heightIn(max = 420.dp)) {
+                item(ZmanimPlaces.HERE) {
+                    RadioRow(stringResource(R.string.settings_zmanim_here), selected == ZmanimPlaces.HERE) {
+                        onPick(ZmanimPlaces.HERE)
+                    }
+                }
                 itemsIndexed(rows, key = { index, place -> place?.id ?: "group-$index" }) { index, place ->
                     if (place == null) {
                         val group = if (index == 0) R.string.settings_zmanim_israel else R.string.settings_zmanim_abroad

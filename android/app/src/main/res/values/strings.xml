@@ -300,6 +300,8 @@
     <string name="settings_zmanim">לוח עברי וזמנים</string>
     <string name="settings_zmanim_city">עיר לזמני היום</string>
     <string name="settings_zmanim_city_body">%1$s · להדלקת נרות, לצאת השבת ולתאריך העברי</string>
+    <string name="settings_zmanim_here">לפי המיקום</string>
+    <string name="settings_zmanim_here_at">לפי המיקום: %1$s</string>
     <string name="settings_zmanim_israel">בישראל</string>
     <string name="settings_zmanim_abroad">בחו״ל</string>
     <string name="settings_home_chip">שבב בלוח הבית</string>
