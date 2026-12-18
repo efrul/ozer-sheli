@@ -59,7 +59,7 @@ ozer-sheli/
 │   ├── nlu/                  :core:nlu       נרמול עברית, תבניות, התאמה עמומה, משבצות, פיצול בקשות
 │   ├── skills/               :core:skills    מודל החבילה, טעינה, אימות, רישום כלים
 │   ├── engine/               :core:engine    Plan IR, PlanRunner, תבניות טקסט, ביטויים בטוחים
-│   └── builtins/             :core:builtins  מחשבון, אחוזים, תאריכים, לוח עברי (KosherJava)
+│   └── builtins/             :core:builtins  מחשבון, אחוזים, תאריכים, לוח עברי (KosherJava), רשימת היישובים
 │
 ├── android/                  האפליקציה
 │   ├── designsystem/         :android:designsystem  ערכת נושא M3 Expressive, סגנונות מוכנים, גופנים, רכיבים
@@ -80,6 +80,7 @@ ozer-sheli/
 │   ├── cli/                  :tools:cli  הכלי ozer: validate, test, run, pack, bench
 │   ├── nlu-eval/             סקריפטי Python להערכת מודלים
 │   ├── docs-check/           בדיקת התיעוד ב-CI (קישורים, עוגנים, מפת פרויקט, CHANGELOG)
+│   ├── places/               בונה את רשימת היישובים של "איפה אני" מ-GeoNames (CC BY 4.0) לקובץ ב-core/builtins
 │   ├── release/              גרסה ו-versionCode, הערות שחרור, update.json ו-catalog.json, יצירת מפתחות
 │   └── github/               bootstrap.sh (תוויות ו-Milestones), junit_summary.py (סיכום בדיקות ב-CI)
 │
@@ -111,6 +112,7 @@ ozer-sheli/
 | להוסיף ווידג'ט | `android/widgets` + [widgets.md](design/widgets.md) |
 | לשנות את התשובה הקולית | `android/app/.../tts` + [speech.md §8](platform/speech.md#8-תגובה-קולית-tts) |
 | לשנות את הסטופר | `android/app/.../stopwatch` + `executors/StopwatchBuiltins.kt` + [builtins.md](skills-system/builtins.md#מכשיר-פלטפורמה) |
+| לעדכן את רשימת היישובים של "איפה אני" | `python3 tools/places/build_localities.py` → `core/builtins/src/main/resources/…/localities.tsv` + [builtins.md](skills-system/builtins.md#מכשיר-פלטפורמה) |
 | לשנות את בודק העדכונים | `android/app/.../updates` + המסך ב-`android/app/.../ui/updates` + [updates.md](platform/updates.md) |
 | לשנות תהליך שחרור | `.github/workflows/release.yml` + `tools/release` + [release.md](dev/release.md) |
 | לשנות את בדיקות ה-CI | `.github/workflows/ci.yml` + `tools/docs-check` + [testing.md](dev/testing.md) |

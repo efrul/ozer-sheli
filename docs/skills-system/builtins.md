@@ -87,6 +87,7 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | `stopwatch.start` | הסטופר של העוזר: זמן ההתחלה נשמר בהעדפות, והתראה שקטה עם שעון רץ וכפתור "עצירה" → `started` (false כשהוא כבר רץ), `seconds`, `text`. ביטול עוצר אותו כאילו לא הופעל | ההתראה רק עם `POST_NOTIFICATIONS`; הסטופר עובד גם בלעדיה | 0.3 |
 | `stopwatch.stop` | עוצר ואומר כמה זמן רץ → `stopped`, `seconds`, `clock` ("05:12"), `text` ("עצרתי את הסטופר: 5 דקות ו-12 שניות."). ביטול מריץ אותו הלאה מההתחלה הקודמת | – | 0.3 |
 | `stopwatch.status` | כמה זמן הסטופר רץ, בלי לעצור → `running`, `seconds`, `clock`, `text` | – | 0.3 |
+| `location.here` | `LocationManager` (GPS, ובלי מיקום מדויק הרשת), והיישוב מרשימת היישובים שבאפליקציה → `latitude`, `longitude`, `accuracy` (מטרים), `place`, `distanceKm`, `inside`, `lat`, `lon` (מחרוזות, 5 ספרות), `geo` (`geo:lat,lon?q=lat,lon`), `text` ("המיקום: ירושלים.", "המיקום: ליד צור הדסה, בערך 3 ק״מ ממנו."). מיקום אחרון שנמצא, עד 2 דקות, משמש כמו שהוא; אחרת מחכה עד 20 שניות למיקום חדש, ובלעדיו לוקח את האחרון ואומר מלפני כמה זמן הוא | `ACCESS_FINE_LOCATION` (בלעדיה נכשל עם `permission android.permission.ACCESS_FINE_LOCATION`, והכרטיס מבקש אותה); כשהמיקום כבוי נכשל עם `location off` | 0.3 |
 
 **הרשאה חסרה:** builtin שצריך הרשאה רגילה ולא קיבל אותה נכשל עם `permission <ההרשאה>` (למשל
 `permission android.permission.READ_CALENDAR`; `contacts.find` אומר `permission READ_CONTACTS`). גם כלי שה-`requires.permissions`
@@ -97,6 +98,14 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 וטיימרים (`SET_ALARM`, `SET_TIMER`, `SHOW_ALARMS`, `SHOW_TIMERS`, `DISMISS_*`, `SNOOZE_ALARM`), והקיצור של שעון Google
 (`START_STOPWATCH`) סגור לאפליקציות אחרות ([מחקר האינטגרציות §6](../research/app-integrations.md#6-זמנים-לוח-עברי-ותפילה)).
 לכן `stopwatch.*` מודדים בעצמם, מזמן התחלה שנשמר, כך שהסטופר ממשיך לרוץ גם כשהעוזר סגור.
+
+**איפה אני, בלי אינטרנט:** אין אפליקציית מפות שמחזירה כתובת למיקום בלי אינטרנט, ולכן `location.here` אומר את היישוב,
+לא את הכתובת. הרשימה היא 1,329 יישובים בישראל וביהודה ושומרון עם שם עברי, מ-[GeoNames](https://www.geonames.org/)
+(CC BY 4.0), ונבנית מחדש ב-`tools/places/build_localities.py`. ל-GeoNames יש נקודה לכל יישוב ולא גבול, ולכן "בתוך"
+יישוב הוא עד רדיוס שגדל עם האוכלוסייה (קילומטר לכפר, כשבעה לירושלים). רחוק יותר, התשובה היא "ליד" היישוב הקרוב עד
+15 ק״מ, ומעבר לזה המרחק ממנו. יישוב שאין לו שם עברי ב-GeoNames חסר ברשימה, ובמקומו נאמר הקרוב. כדי לראות את
+המקום עצמו, השבב "לפתוח במפה" (`location.map` ב-`core.navigation`) פותח את הנקודה ב-Organic Maps או באפליקציית
+המפות שבטלפון.
 
 גישת "נא לא להפריע" ו"שינוי הגדרות מערכת" הן גישות מיוחדות שהמשתמש מאשר במסך הגדרות, ולא בחלון הרשאה. כשהגישה
 חסרה, `ringer.set`, `dnd.set` ו-`brightness.set` פותחים את המסך הזה ונכשלים עם `no access`, וה-`he.fail` של הכלי
@@ -146,7 +155,7 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 ## המימוש של הטהורים (`core/builtins`)
 
 - `PureBuiltins.all()` מחזיר את כל הטהורים. `PureBuiltins.catalog` הוא הקטלוג ש-`ozer validate` בודק מולו: הטהורים,
-  ועוד builtins הפלטפורמה עם ההרשאות שלהם (מ-0.3 גם `calendar.events`, `calllog.last`, `sms.send` והסטופר). builtins שעוד לא מומשו (כמו `list.filter`) לא בקטלוג,
+  ועוד builtins הפלטפורמה עם ההרשאות שלהם (מ-0.3 גם `calendar.events`, `calllog.last`, `sms.send`, `location.here` והסטופר). builtins שעוד לא מומשו (כמו `list.filter`) לא בקטלוג,
   ולכן חבילה שקוראת להם נכשלת בבדיקה.
 - `hebcal.today`: היום העברי מתחיל בשקיעה בעיר שבהגדרות (ירושלים כשלא נבחרה, וב-`ozer` תמיד), באותה שקיעה של
   `zmanim.get`. השדות נשארים של התאריך של היום; אחרי השקיעה `evening` הוא `true`, `tonight` ו-`tonightHoliday` הם התאריך

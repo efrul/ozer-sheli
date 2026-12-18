@@ -284,6 +284,7 @@ object BuiltinCatalog {
     private const val READ_CALENDAR = "android.permission.READ_CALENDAR"
     private const val READ_CALL_LOG = "android.permission.READ_CALL_LOG"
     private const val SEND_SMS = "android.permission.SEND_SMS"
+    private const val FINE_LOCATION = "android.permission.ACCESS_FINE_LOCATION"
 
     /** Platform builtins of engine 0.1, implemented by the app (`android/app/.../executors`). */
     val PLATFORM: List<BuiltinSpec> = listOf(
@@ -482,6 +483,28 @@ object BuiltinCatalog {
             confirm = ConfirmPolicy.ALWAYS,
             description = "Sends by itself with SEND_SMS; without it, or when sending fails, opens the message ready " +
                 "in the messaging app.",
+            since = "0.3",
+        ),
+        spec(
+            "location.here",
+            "איפה אני",
+            emptyMap(),
+            r(
+                "latitude" to ValueType.NUMBER,
+                "longitude" to ValueType.NUMBER,
+                "lat" to ValueType.TEXT,
+                "lon" to ValueType.TEXT,
+                "accuracy" to ValueType.INTEGER,
+                "place" to ValueType.TEXT,
+                "distanceKm" to ValueType.NUMBER,
+                "inside" to ValueType.BOOLEAN,
+                "geo" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            permissions = setOf(FINE_LOCATION),
+            description = "The position from GPS (offline) and the locality it is in or nearest to, from the bundled " +
+                "GeoNames list (Localities).",
             since = "0.3",
         ),
         spec(

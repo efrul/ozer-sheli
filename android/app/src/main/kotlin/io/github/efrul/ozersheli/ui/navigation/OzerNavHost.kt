@@ -234,7 +234,9 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
     // A card's access button: once the permission is granted, the request that needed it runs again.
     val activity = LocalActivity.current
     val accessPrompt = remember { AccessPrompt() }
-    val access = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    val access = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
+        // Location asks for precise and approximate together; either one is enough.
+        val granted = answers.values.any { it }
         val next = accessPrompt.onResult(granted) { permission ->
             activity != null && ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
         }
@@ -351,7 +353,9 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
 
                         ResultAction.GRANT_MIC -> micPermission.launch(Manifest.permission.RECORD_AUDIO)
 
-                        else -> event.action.permission?.let { accessPrompt.ask(it, access::launch) }
+                        else -> event.action.permission?.let { p ->
+                            accessPrompt.ask(p) { access.launch(ResultAction.request(it)) }
+                        }
                     }
                 }
 

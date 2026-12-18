@@ -52,7 +52,9 @@ class AssistActivity : ComponentActivity() {
     /** A request the assistant window handed over to run once its permission is granted ([MODE_GRANT]). */
     private var handedOver: Request? = null
 
-    private val access = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    private val access = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
+        // Location asks for precise and approximate together; either one is enough.
+        val granted = answers.values.any { it }
         val request = handedOver
         handedOver = null
         when (accessPrompt.onResult(granted) { shouldShowRequestPermissionRationale(it) }) {
@@ -133,7 +135,7 @@ class AssistActivity : ComponentActivity() {
                 controller.reset()
                 val pending = AccessHandoff.take() ?: return
                 handedOver = pending.request
-                accessPrompt.ask(pending.permission, access::launch)
+                accessPrompt.ask(pending.permission) { access.launch(ResultAction.request(it)) }
             }
 
             // An id that is no longer suggested leaves the window open with today's suggestions.
@@ -217,7 +219,7 @@ class AssistActivity : ComponentActivity() {
 
             ResultAction.GRANT_MIC -> micPermission.launch(Manifest.permission.RECORD_AUDIO)
 
-            else -> action.permission?.let { accessPrompt.ask(it, access::launch) }
+            else -> action.permission?.let { p -> accessPrompt.ask(p) { access.launch(ResultAction.request(it)) } }
         }
     }
 

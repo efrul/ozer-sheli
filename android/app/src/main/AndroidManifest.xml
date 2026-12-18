@@ -30,6 +30,10 @@
     <!-- sms.send ("תשלחו SMS לאמא: …", always confirmed). The assistant role grants it on Android 10 and later; without
          it the message opens ready in the messaging app. -->
     <uses-permission android:name="android.permission.SEND_SMS" />
+    <!-- location.here ("איפה אני"), asked from the result card: fine for GPS, which works offline, and coarse with it,
+         as Android 12 and later require; with approximate location only, the network provider. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- phone.dial with direct=true ("בלי אישור"), asked on first use. ACTION_DIAL needs nothing. -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <!--
