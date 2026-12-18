@@ -253,7 +253,8 @@ internal class CompoundRecognizer(
             }
             val mean = segments.sumOf { it.interpretation.score } / segments.size
             val score = mean - config.splitPenalty * (segments.size - 1)
-            val plan = Plan(segments, chosen, score)
+            // A copy: choose() goes on changing the list after this plan is kept.
+            val plan = Plan(segments, chosen.toList(), score)
             val b = best
             if (b == null || score > b.score + 1e-9 || (score > b.score - 1e-9 && segments.size < b.segments.size)) {
                 best = plan

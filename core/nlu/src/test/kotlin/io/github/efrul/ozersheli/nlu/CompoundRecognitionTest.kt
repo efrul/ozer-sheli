@@ -92,6 +92,8 @@ class CompoundRecognitionTest {
         // "וגם ביצים" is part of the reminder, not a new command.
         assertNull(recognizer.recognizeCompound("תזכיר לי לקנות חלב וגם ביצים", context))
         assertNull(recognizer.recognizeCompound("תוסיף חלב ולחם לרשימת הקניות", context))
+        // "ולהתקשר" is a soft cut: two strong parts do not beat the one reminder that holds both.
+        assertNull(recognizer.recognizeCompound("תזכיר לי לקנות חלב ולהתקשר לאמא", context))
     }
 
     @Test
