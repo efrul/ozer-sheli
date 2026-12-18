@@ -33,7 +33,7 @@ object Fixtures {
         """.trimIndent(),
     )
 
-    /** A pack lexicon, as core.automation would have it: the names of zmanim its trigger reads. */
+    /** A pack lexicon, as core.automation and core.automation.device would have it: what their triggers read. */
     private val automationPack: Lexicon = LexiconYaml.parse(
         """
         lists:
@@ -41,6 +41,9 @@ object Fixtures {
             - { id: candle_lighting, he: [הדלקת נרות, כניסת שבת, נכנסת שבת, שבת נכנסת] }
             - { id: havdalah, he: [צאת שבת, יוצאת שבת, שבת יוצאת, מוצאי שבת] }
             - { id: sunset, he: [שקיעה, השמש שוקעת] }
+          link_state:
+            - { id: connected, he: [מחבר, מחברת, מחברים, מתחבר] }
+            - { id: disconnected, he: [מנתק, מנתקת, מנתקים, מתנתק] }
         """.trimIndent(),
     )
 
@@ -222,6 +225,13 @@ object Fixtures {
                 "after" to spec(SlotType.DURATION, required = false),
                 "days" to spec(SlotType.WEEKDAYS, required = false),
             ),
+            lexicon = automationPack,
+        ),
+        IntentSpec(
+            "trigger.headphones",
+            kind = IntentKind.TRIGGER,
+            sentences = listOf("[(אני|אנחנו)] {state} [את] אוזניות"),
+            slots = mapOf("state" to spec(SlotType.ENUM, required = false, list = "link_state")),
             lexicon = automationPack,
         ),
         IntentSpec(

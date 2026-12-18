@@ -225,6 +225,9 @@ internal class CompoundRecognizer(
      * before the first word), and one that ends it ("תעביר לשקט | כל לילה באחת עשרה", a [CutType.TAIL] cut). A leading
      * clause runs up to the first clear cut, so a comma inside it ("בכל ערב שבת, שעה לפני הדלקת נרות, תזכיר…") does not
      * end it; a trailing one is at most [MAX_TAIL_WORDS] words, after the last of the [explicit] cuts.
+     *
+     * Neither starts with a command verb: "תחבר את האוזניות ותדליק את הפנס" asks for two things, even though "תחבר" is
+     * one letter away from the "מחבר" of a trigger ("כשאני מחבר אוזניות"), which fuzzy matching forgives.
      */
     private fun unmarkedClauses(
         tokens: List<Token>,
@@ -232,15 +235,23 @@ internal class CompoundRecognizer(
         cuts: MutableList<Cut>,
         implicitCuts: (Int, Int) -> Unit,
     ) {
-        if (explicit.none { it.end == 0 }) {
+        if (explicit.none { it.end == 0 } && !isCommand(tokens[0])) {
             cuts += Cut(0, Pos(0, 0), CutType.LEAD, Role.UNMARKED, hard = false)
             implicitCuts(0, explicit.filter { it.hard }.minOfOrNull { it.end } ?: tokens.size)
         }
         val after = explicit.maxOfOrNull { it.next.token } ?: 1
         for (k in maxOf(after, 1, tokens.size - MAX_TAIL_WORDS) until tokens.size) {
-            if (tokens[k].type == TokenType.PUNCT) continue
+            if (tokens[k].type == TokenType.PUNCT || isCommand(tokens[k])) continue
             cuts += Cut(k, Pos(k, 0), CutType.TAIL, Role.UNMARKED, hard = false)
         }
+    }
+
+    /** Whether [token] is a verb that asks the assistant to do something: "תחבר", "חבר", "לחבר", "ותחבר". */
+    private fun isCommand(token: Token): Boolean {
+        if (token.type != TokenType.WORD) return false
+        val key = token.key
+        val bare = if (key.length > 3 && key[0] == 'ו') key.substring(1) else key
+        return key in commandForms || key in infinitives || bare in commandForms || bare in infinitives
     }
 
     private fun startsCommand(key: String): Boolean = key in commandForms || key in startWords

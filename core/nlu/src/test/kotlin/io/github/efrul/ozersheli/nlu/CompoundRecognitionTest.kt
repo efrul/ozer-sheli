@@ -231,6 +231,20 @@ class CompoundRecognitionTest {
     }
 
     @Test
+    fun `a command verb does not start a trigger clause without a marker`() {
+        // "תחבר" is one letter away from the trigger's "מחבר": read as a trigger, two commands became an automation.
+        val lead = recognizer.recognizeCompound("תחבר את האוזניות ותדליק את הפנס", context)
+        assertTrue(lead?.trigger == null, "$lead")
+        val tail = recognizer.recognizeCompound("תדליק את הפנס ותנתק את האוזניות", context)
+        assertTrue(tail?.trigger == null, "$tail")
+        // With a marker it is the trigger.
+        val marked = compound("כשאני מחבר את האוזניות תדליק את הפנס")
+        assertEquals("trigger.headphones", marked.trigger?.toolId)
+        assertEquals("connected", render(marked.trigger!!.params.getValue("state")))
+        assertEquals(listOf("torch.set"), marked.steps.map { it.toolId })
+    }
+
+    @Test
     fun `a request whose own template has the days and time stays one request`() {
         // A repeating reminder and an alarm take the time themselves: no automation around them.
         assertNull(recognizer.recognizeCompound("תזכיר לי כל יום בתשע בערב לקחת כדור", context))
