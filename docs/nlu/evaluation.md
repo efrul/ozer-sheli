@@ -31,7 +31,7 @@
 | `noisy.jsonl` | אותם משפטים עם רעש (ראו בהמשך) | נוצר אוטומטית |
 | `compound.jsonl` | בקשות מורכבות: רצף, תנאי, טריגר | 200 |
 | `oos.jsonl` | מחוץ לתחום וכוונות קרובות ("כמה זה 100 דולר בשקלים" מול "כמה זה 100 כפול 3") | 300 |
-| `massive-mapped.jsonl` | MASSIVE he-IL שמופה לכלים שלנו (CC BY 4.0) | כ-3,000 |
+| `massive/massive-he-test.jsonl` | MASSIVE he-IL, חלק המבחן, שמופה לכלים שלנו (CC BY 4.0), מבחן נפרד ([README](../../nlu-data/benchmark/massive/README.md)) | 2,566 |
 | `from-log.jsonl` | בקשות בסוגים שעלו ביומן של בעל המאגר, בניסוח כללי, בלי פרטים אישיים ובלי ציטוט | 47 |
 | `blind/old-*.jsonl` | מבחן עיוור נפרד: הבקשות של העוזר הקודם, 2,569 הטיות, 648 בקשות מהמאגר הראשי ו-40 מורכבות ([README](../../nlu-data/benchmark/blind/README.md)) | מהמאגרים |
 
