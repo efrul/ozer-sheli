@@ -75,6 +75,7 @@ import io.github.efrul.ozersheli.designsystem.component.WhySuggestedTooltip
 import io.github.efrul.ozersheli.designsystem.component.segmentShape
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
+import io.github.efrul.ozersheli.ui.addressedString
 import io.github.efrul.ozersheli.ui.common.ActionIcon
 import io.github.efrul.ozersheli.ui.common.NoticeCard
 import io.github.efrul.ozersheli.ui.notes.NoteCard
@@ -257,7 +258,7 @@ private fun SuggestedSection(state: HomeUiState, actions: HomeActions) {
         AlertDialog(
             onDismissRequest = { why = false },
             title = { Text(stringResource(R.string.home_suggested_why)) },
-            text = { Text(stringResource(R.string.home_suggested_why_body)) },
+            text = { Text(addressedString(R.string.home_suggested_why_body)) },
             confirmButton = {
                 TextButton(onClick = { why = false }) { Text(stringResource(R.string.action_close)) }
             },

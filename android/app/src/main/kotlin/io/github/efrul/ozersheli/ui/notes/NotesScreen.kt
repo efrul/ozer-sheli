@@ -64,6 +64,7 @@ import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
+import io.github.efrul.ozersheli.ui.addressedString
 import io.github.efrul.ozersheli.ui.common.ActionIcon
 import io.github.efrul.ozersheli.ui.common.EmptyState
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
@@ -89,7 +90,7 @@ fun NotesScreen(
     onVoiceErrorShown: () -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
-    val error = voiceError?.let { stringResource(it) }
+    val error = voiceError?.let { addressedString(it) }
     LaunchedEffect(error) {
         if (error != null) {
             snackbar.showSnackbar(error)

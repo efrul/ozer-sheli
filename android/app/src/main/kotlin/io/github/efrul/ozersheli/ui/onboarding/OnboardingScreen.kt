@@ -40,6 +40,7 @@ import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.designsystem.theme.PresetId
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
+import io.github.efrul.ozersheli.ui.addressedString
 import io.github.efrul.ozersheli.ui.customize.PresetCard
 
 /** The steps of the onboarding (docs/design/screens.md §11), in order. Every one can be skipped. */
@@ -124,7 +125,7 @@ fun OnboardingScreen(
                 IconContainer(icon = step.icon, size = 72.dp, iconSize = 36.dp, index = step.ordinal)
                 Text(stringResource(step.title), style = MaterialTheme.typography.headlineMediumEmphasized)
                 Text(
-                    stringResource(step.body),
+                    addressedString(step.body),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

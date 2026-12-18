@@ -42,6 +42,7 @@ import io.github.efrul.ozersheli.packs.PackCandidate
 import io.github.efrul.ozersheli.packs.PackTrust
 import io.github.efrul.ozersheli.packs.SignatureStatus
 import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
+import io.github.efrul.ozersheli.ui.addressedString
 
 @Composable
 internal fun InstalledPackRow(pack: InstalledPack, onRemove: () -> Unit, onRollback: (() -> Unit)? = null) {
@@ -94,7 +95,7 @@ fun PackImportDialog(state: PackImportUi, onInstall: () -> Unit, onDismiss: () -
             onDismissRequest = onDismiss,
             icon = { Icon(painterResource(OzerIcons.Report), contentDescription = null) },
             title = { Text(stringResource(R.string.pack_error_title)) },
-            text = { Text(stringResource(state.message)) },
+            text = { Text(addressedString(state.message)) },
             confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
         )
 

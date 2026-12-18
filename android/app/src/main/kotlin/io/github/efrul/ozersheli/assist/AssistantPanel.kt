@@ -57,6 +57,7 @@ import io.github.efrul.ozersheli.designsystem.component.SuggestionChipsRow
 import io.github.efrul.ozersheli.designsystem.component.segmentShape
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.engine.Suggestion
+import io.github.efrul.ozersheli.ui.addressedString
 import io.github.efrul.ozersheli.designsystem.R as DsR
 
 /** Everything the user can do in the assistant panel. */
@@ -163,7 +164,7 @@ fun AssistantResultCard(
     heardByVoice: Boolean = false,
     onDismiss: (() -> Unit)? = null,
 ) {
-    val title = result.title ?: result.titleRes?.let { stringResource(it) }.orEmpty()
+    val title = result.title ?: result.titleRes?.let { addressedString(it) }.orEmpty()
     val edit = { onEvent(AssistantEvent.Action(ResultAction.EDIT)) }
     ResultCard(
         title = title,

@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import io.github.efrul.ozersheli.data.prefs.AddressForm
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.data.prefs.HomeLayout
 import io.github.efrul.ozersheli.data.prefs.HomeSection
@@ -109,6 +110,7 @@ class SettingsRepositoryTest {
             assertEquals(true, it.reducedMotion)
         }
 
+        repo.setAddressForm(AddressForm.FEMININE)
         repo.setDarkMode(DarkMode.DARK)
         repo.setPreset("CLASSIC")
         repo.appearance.first().let {
@@ -120,6 +122,7 @@ class SettingsRepositoryTest {
             assertNull(it.density)
             assertNull(it.reducedMotion)
             assertEquals("light or dark stays", DarkMode.DARK, it.darkMode)
+            assertEquals("and so does the form of address", AddressForm.FEMININE, it.addressForm)
         }
     }
 

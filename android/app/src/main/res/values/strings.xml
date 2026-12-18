@@ -2,6 +2,8 @@
 <!--
   UI copy (Hebrew only, ADR-0011): gender-neutral. The assistant speaks in first-person past ("רשמתי"), the user is
   addressed in plural ("נסו שוב") or with neutral forms (nouns and infinitives on buttons: "שמירה", "להוסיף").
+  A string that addresses the user also has its masculine and feminine forms in strings_address.xml ("צורת פנייה"),
+  and is shown with addressedString(); AddressedStringsTest checks that none is missing.
 -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="iw">
     <string name="app_name">עוזר שלי</string>
@@ -11,6 +13,7 @@
 
     <!-- Common actions -->
     <string name="action_cancel">ביטול</string>
+    <string name="assistant_failed">משהו השתבש. נסו שוב.</string>
     <string name="action_close">סגירה</string>
     <string name="action_confirm">אישור</string>
     <string name="action_delete">מחיקה</string>
@@ -221,6 +224,10 @@
     <string name="customize_reduced_motion">הפחתת תנועה</string>
     <string name="customize_reduced_motion_body">מעברי שקיפות קצרים במקום קפיצים</string>
     <string name="customize_home_order">סדר הלוח</string>
+    <string name="customize_address">צורת פנייה</string>
+    <string name="customize_address_plural">רבים</string>
+    <string name="customize_address_masculine">זכר</string>
+    <string name="customize_address_feminine">נקבה</string>
     <string name="customize_dark">מצב כהה</string>
     <string name="customize_hint">השינויים נשמרים מיד, בכל האפליקציה ובחלון העוזר.</string>
     <string name="customize_sample_list">קניות</string>
@@ -364,7 +371,7 @@
     <string name="update_notification_available">גרסה %1$s זמינה</string>
     <string name="update_notification_available_text">אפשר להוריד ולהתקין אותה ממסך העדכונים.</string>
     <string name="update_notification_ready">גרסה %1$s מוכנה להתקנה</string>
-    <string name="update_notification_tap_to_install">הקישו להתקנה</string>
+    <string name="update_notification_tap_to_install">הקשה להתקנה</string>
     <string name="update_notification_rejected">מחקתי את ההורדה של גרסה %1$s</string>
     <string name="update_notification_rejected_text">הקובץ לא תאם את מה שפורסם או את החתימה של האפליקציה המותקנת, ולכן לא התקנתי אותו.</string>
     <string name="update_notification_failed">ההתקנה של גרסה %1$s לא הצליחה</string>

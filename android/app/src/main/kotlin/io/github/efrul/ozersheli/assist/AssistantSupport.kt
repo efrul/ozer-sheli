@@ -15,6 +15,7 @@ import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.stt.SpeechInput
 import io.github.efrul.ozersheli.tts.AndroidSpeaker
+import io.github.efrul.ozersheli.ui.AddressedStrings
 import kotlinx.coroutines.flow.first
 
 /** Builds the request flow for a window or screen of the app. */
@@ -28,6 +29,10 @@ fun AppGraph.newAssistantController(
     speech = if (withSpeech) SpeechInput(context, speechEngines) else null,
     clock = clock,
     otherLabel = context.getString(R.string.chip_other),
+    failedSay = {
+        val form = settings.appearance.first().addressForm
+        context.getString(AddressedStrings.pick(R.string.assistant_failed, form))
+    },
     biasing = ::speechBiasing,
     onHandled = ::recordHistory,
     speaker = if (withSpeech) AndroidSpeaker(context) else null,

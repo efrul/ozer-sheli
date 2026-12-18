@@ -82,6 +82,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.data.prefs.AddressForm
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.data.prefs.HomeLayout
 import io.github.efrul.ozersheli.data.prefs.HomeSection
@@ -129,6 +130,8 @@ data class CustomizeUiState(
     val reducedMotion: Boolean = false,
     /** The dashboard's sections, in order, and which are hidden. */
     val homeLayout: HomeLayout = HomeLayout(),
+    /** How the app addresses the user. */
+    val addressForm: AddressForm = AddressForm.PLURAL,
 )
 
 /** What the appearance screen can change. Each choice is saved, and shows, at once. */
@@ -143,6 +146,7 @@ data class CustomizeActions(
     val onReducedMotion: (Boolean) -> Unit = {},
     val onHomeOrder: (List<HomeSection>) -> Unit = {},
     val onHomeSectionShown: (HomeSection, Boolean) -> Unit = { _, _ -> },
+    val onAddressForm: (AddressForm) -> Unit = {},
     val onDarkMode: (DarkMode) -> Unit = {},
     val onBack: () -> Unit = {},
 )
@@ -150,7 +154,7 @@ data class CustomizeActions(
 /**
  * Appearance (docs/design/screens.md §10): a live preview, the six style presets (each previewed in its own theme),
  * then the parameters changed on top of the preset: color, light or dark, contrast, font, shapes, density and motion;
- * and the order of the dashboard's sections. Changes are saved and applied at once.
+ * the order of the dashboard's sections, and how the app addresses the user. Changes are saved and applied at once.
  */
 @Composable
 fun CustomizeScreen(state: CustomizeUiState, actions: CustomizeActions, modifier: Modifier = Modifier) {
@@ -254,6 +258,16 @@ fun CustomizeScreen(state: CustomizeUiState, actions: CustomizeActions, modifier
                     layout = state.homeLayout,
                     onOrder = actions.onHomeOrder,
                     onShown = actions.onHomeSectionShown,
+                )
+            }
+            item("address-title") { SectionTitle(stringResource(R.string.customize_address)) }
+            item("address") {
+                ConnectedChoice(
+                    options = AddressForm.entries,
+                    selected = state.addressForm,
+                    label = { stringResource(addressLabel(it)) },
+                    onSelect = actions.onAddressForm,
+                    modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
                 )
             }
             item("hint") {
@@ -492,6 +506,13 @@ private fun HomeOrder(
             }
         }
     }
+}
+
+@StringRes
+private fun addressLabel(form: AddressForm): Int = when (form) {
+    AddressForm.PLURAL -> R.string.customize_address_plural
+    AddressForm.MASCULINE -> R.string.customize_address_masculine
+    AddressForm.FEMININE -> R.string.customize_address_feminine
 }
 
 /** The test tag of a section's drag handle in "סדר הלוח", followed by the section's name. */

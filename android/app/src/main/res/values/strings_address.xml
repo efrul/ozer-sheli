@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The strings that address the user, in the masculine and the feminine ("צורת פנייה", docs/design/screens.md §10).
+  strings.xml has each one in the plural, the default, under the plain name; here it is <name>_masculine and
+  <name>_feminine. AddressedStrings maps the plain id to these, and addressedString() shows the one the user chose.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="iw">
+    <string name="assistant_failed_masculine">משהו השתבש. נסה שוב.</string>
+    <string name="assistant_failed_feminine">משהו השתבש. נסי שוב.</string>
+    <string name="home_suggested_why_body_masculine">הפעולות מסודרות לפי מה שאתה עושה בדרך כלל, בשעה הזו וביום הזה, ולפי מה שקורה בטלפון: טעינה, אוזניות, תזכורת קרובה או הדלקת נרות. הכל מחושב בטלפון. מתחת לכל פעולה כתובה הסיבה העיקרית, ולחיצה ארוכה עליה מסבירה יותר ומאפשרת להצמיד אותה ראשונה.</string>
+    <string name="home_suggested_why_body_feminine">הפעולות מסודרות לפי מה שאת עושה בדרך כלל, בשעה הזו וביום הזה, ולפי מה שקורה בטלפון: טעינה, אוזניות, תזכורת קרובה או הדלקת נרות. הכל מחושב בטלפון. מתחת לכל פעולה כתובה הסיבה העיקרית, ולחיצה ארוכה עליה מסבירה יותר ומאפשרת להצמיד אותה ראשונה.</string>
+    <string name="onboarding_assistant_body_masculine">כשעוזר שלי הוא עוזר ברירת המחדל, לחיצה ארוכה על כפתור הבית או החלקה מהפינה פותחת אותו מכל מקום. במסך שייפתח בחר ב"עוזר שלי".</string>
+    <string name="onboarding_assistant_body_feminine">כשעוזר שלי הוא עוזר ברירת המחדל, לחיצה ארוכה על כפתור הבית או החלקה מהפינה פותחת אותו מכל מקום. במסך שייפתח בחרי ב"עוזר שלי".</string>
+    <string name="onboarding_finish_body_masculine">נסה להגיד או להקליד:</string>
+    <string name="onboarding_finish_body_feminine">נסי להגיד או להקליד:</string>
+    <string name="onboarding_welcome_body_masculine">בקשות בעברית, בדיבור או בהקלדה, מתבצעות כאן במכשיר. בלי אינטרנט, והכל נשמר רק אצלך.</string>
+    <string name="onboarding_welcome_body_feminine">בקשות בעברית, בדיבור או בהקלדה, מתבצעות כאן במכשיר. בלי אינטרנט, והכל נשמר רק אצלך.</string>
+    <string name="pack_error_install_masculine">לא הצלחתי להתקין את החבילה. נסה שוב.</string>
+    <string name="pack_error_install_feminine">לא הצלחתי להתקין את החבילה. נסי שוב.</string>
+    <string name="speech_error_busy_masculine">מנוע הדיבור עסוק כרגע. נסה שוב בעוד רגע, או הקלד.</string>
+    <string name="speech_error_busy_feminine">מנוע הדיבור עסוק כרגע. נסי שוב בעוד רגע, או הקלידי.</string>
+    <string name="speech_error_no_match_masculine">לא שמעתי. נסה שוב, או הקלד.</string>
+    <string name="speech_error_no_match_feminine">לא שמעתי. נסי שוב, או הקלידי.</string>
+    <string name="speech_error_other_masculine">משהו השתבש בזיהוי הדיבור. נסה שוב, או הקלד.</string>
+    <string name="speech_error_other_feminine">משהו השתבש בזיהוי הדיבור. נסי שוב, או הקלידי.</string>
+</resources>
