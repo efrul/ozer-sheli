@@ -26,6 +26,8 @@ import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.designsystem.theme.ShapeFamily
 import io.github.efrul.ozersheli.designsystem.theme.StylePreset
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
+import io.github.efrul.ozersheli.nlu.ActionLabels
+import io.github.efrul.ozersheli.nlu.lexicon.LexiconYaml
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -182,8 +184,16 @@ internal object SampleData {
         listOf(2L, 6L).forEach { add("להדליק את הפנס", "torch.set", it, 22) }
     }
 
+    /** Neutral names for the learned actions, from the repository's lexicon, as the app names them. */
+    private val actionLabels: ActionLabels by lazy {
+        val dir = generateSequence(java.io.File("").absoluteFile) { it.parentFile }
+            .map { java.io.File(it, "nlu-data/he") }
+            .first { it.isDirectory }
+        ActionLabels(LexiconYaml.loadDir(dir.toPath()))
+    }
+
     /** The ranked suggestions for [now]: a pinned note, the morning, habits, and the 09:00 reminder coming up. */
-    val suggestions: List<RankedSuggestion> = SuggestionRanker().rank(
+    val suggestions: List<RankedSuggestion> = SuggestionRanker(labeler = { actionLabels.of(it) }).rank(
         now = now.atZone(zone).toInstant(),
         zone = zone,
         history = history,

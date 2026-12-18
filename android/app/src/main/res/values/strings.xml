@@ -53,6 +53,8 @@
     <string name="greeting_evening">ערב טוב</string>
     <string name="greeting_night">לילה טוב</string>
     <string name="home_battery_chip">סוללה: %1$d%%</string>
+    <string name="home_suggested_why">למה זה מוצע?</string>
+    <string name="home_suggested_why_body">הפעולות מסודרות לפי מה שאתם עושים בדרך כלל, בשעה הזו וביום הזה, ולפי מה שקורה בטלפון: טעינה, אוזניות, תזכורת קרובה או הדלקת נרות. הכל מחושב בטלפון. מתחת לכל פעולה כתובה הסיבה העיקרית, ולחיצה ארוכה עליה מסבירה יותר ומאפשרת להצמיד אותה ראשונה.</string>
     <string name="home_alarm_chip">שעון מעורר: %1$s</string>
     <string name="home_zman_chip">%1$s. הקשה מציגה את הזמנים</string>
     <string name="home_candles_chip">הדלקת נרות: %1$s</string>

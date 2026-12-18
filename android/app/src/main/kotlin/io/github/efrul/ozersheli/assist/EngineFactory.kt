@@ -116,6 +116,9 @@ class EngineFactory(
         null
     }
 
+    /** The Hebrew lexicon alone, without the packs' sections: for the neutral names of suggested actions. */
+    fun globalLexicon(): Lexicon = lexicon(mutableListOf())
+
     /** `nlu-data/he` as the APK has it: the files [LexiconYaml.loadDir] reads, merged in the same order. */
     private fun lexicon(problems: MutableList<String>): Lexicon {
         var lexicon = Lexicon()

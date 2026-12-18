@@ -1,9 +1,11 @@
 package io.github.efrul.ozersheli.ui
 
 import android.app.Application
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -66,7 +68,8 @@ class SuggestedActionsTest {
         show(onPin = { pinned = it })
         compose.onNodeWithText("סדר היום").performTouchInput { longClick() }
         compose.onNodeWithText("למה זה מוצע?").assertIsDisplayed()
-        compose.onNodeWithText("שעות הבוקר").assertIsDisplayed()
+        // The reason is under the tile's name too (the design review, D16), and in the tooltip.
+        compose.onAllNodesWithText("שעות הבוקר").assertCountEquals(2)
         compose.onNodeWithText("הצמדה").performClick()
         assertEquals("agenda", pinned?.id)
     }

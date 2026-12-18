@@ -13,11 +13,13 @@ import io.github.efrul.ozersheli.data.repo.ListsRepository
 import io.github.efrul.ozersheli.data.repo.NotesRepository
 import io.github.efrul.ozersheli.data.repo.RemindersRepository
 import io.github.efrul.ozersheli.data.suggest.SuggestionFeed
+import io.github.efrul.ozersheli.data.suggest.SuggestionRanker
 import io.github.efrul.ozersheli.data.suggest.SuggestionSignalsSource
 import io.github.efrul.ozersheli.engine.AssistantEngine
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.IntentLauncher
 import io.github.efrul.ozersheli.executors.platformBuiltins
+import io.github.efrul.ozersheli.nlu.ActionLabels
 import io.github.efrul.ozersheli.packs.PackKeys
 import io.github.efrul.ozersheli.packs.PackReader
 import io.github.efrul.ozersheli.packs.PackStore
@@ -96,6 +98,11 @@ open class AppGraph(
         DeviceSignals(context, deviceInfo, reminders, zmanimPlace)
     }
 
+    /** Neutral names for actions learned from history ("תתקשר לאמא" → "להתקשר לאמא"), from the Hebrew lexicon. */
+    private val actionLabels: ActionLabels by lazy {
+        ActionLabels(EngineFactory(context.assets, packStore).globalLexicon())
+    }
+
     /** Suggested actions for the dashboard, the assistant window and the widget (docs/design/screens.md §1). */
     override val suggestions: SuggestionFeed by lazy {
         SuggestionFeed(
@@ -103,6 +110,7 @@ open class AppGraph(
             pinned = settings.pinnedSuggestions,
             signals = suggestionSignals,
             clock = clock,
+            ranker = SuggestionRanker(labeler = { text -> runCatching { actionLabels.of(text) }.getOrDefault(text) }),
         )
     }
 

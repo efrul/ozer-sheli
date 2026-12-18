@@ -97,7 +97,15 @@ class SuggestionRankerTest {
         assertEquals(SuggestionRun.Say("תתקשר לאמא?"), mom.action.run)
         assertEquals("phone.call", mom.action.icon)
         assertEquals("השתמשתם בזה 3 פעמים בחודש האחרון", mom.explanation)
+        assertEquals("3 פעמים בחודש", mom.hint)
         assertTrue("said once is not a habit", ranked.none { it.id == "say:תתקשר לאבא" })
+
+        // The app names it with the NLU's neutral name; what runs is still the request.
+        val named = SuggestionRanker(labeler = { if (it == "תתקשר לאמא") "להתקשר לאמא" else it })
+            .rank(now, zone, history)
+            .first { it.id == "say:תתקשר לאמא" }
+        assertEquals("להתקשר לאמא", named.action.label)
+        assertEquals(SuggestionRun.Say("תתקשר לאמא?"), named.action.run)
     }
 
     @Test

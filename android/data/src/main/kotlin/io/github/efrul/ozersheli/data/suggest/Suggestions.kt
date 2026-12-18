@@ -30,7 +30,13 @@ data class SuggestedAction(
 )
 
 /** Why a suggestion is where it is. [text] is one short Hebrew line for "למה זה מוצע?". */
-data class SuggestionReason(val kind: Kind, val text: String, val weight: Double) {
+data class SuggestionReason(
+    val kind: Kind,
+    val text: String,
+    val weight: Double,
+    /** A few words for the line under a tile's name ("4 פעמים בחודש", "כרגיל בשעה הזו"); [text] when it is short. */
+    val short: String = text,
+) {
     enum class Kind {
         PINNED,
         USED_OFTEN,
@@ -57,6 +63,9 @@ data class RankedSuggestion(
     val id: String get() = action.id
 
     val explanation: String get() = reasons.take(2).joinToString(" · ") { it.text }
+
+    /** The strongest reason in a few words, for the line under the tile's name (docs/design/screens.md §1). */
+    val hint: String get() = reasons.firstOrNull()?.short.orEmpty()
 }
 
 /**
