@@ -38,8 +38,16 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         .observe(ticks = merge(SuggestionFeed.minuteTicks(graph.clock), refreshes))
         .catch { emit(emptyList()) }
 
-    /** The minute, with the city for zmanim, so the Hebrew line follows both. */
-    private val moment = combine(clock, graph.settings.zmanimCity) { now, city -> now to city }
+    /** The minute, with the city for zmanim and the chip's choice, so the Hebrew line and the chip follow them. */
+    private val moment = combine(clock, graph.settings.zmanimCity, graph.settings.homeZmanChip) { now, city, chip ->
+        Triple(now, city, chip)
+    }
+
+    private val words = HebrewDates.DayWords(
+        today = graph.context.getString(R.string.time_today),
+        tomorrow = graph.context.getString(R.string.time_tomorrow),
+        yesterday = graph.context.getString(R.string.time_yesterday),
+    )
 
     private val dashboard = combine(
         moment,
@@ -47,16 +55,21 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         graph.lists.summaries,
         graph.notes.notes,
         device,
-    ) { (now, city), reminders, lists, notes, snapshot ->
+    ) { (now, city, chip), reminders, lists, notes, snapshot ->
+        val day = graph.hebrewDay(now, city)
         HomeUiState.build(
             now = now,
             zone = graph.clock.zone,
-            tomorrowWord = graph.context.getString(R.string.time_tomorrow),
+            words = words,
             reminders = reminders,
             lists = lists,
             notes = notes,
             device = snapshot,
-            hebrewDate = HebrewDates.hebrewHeader(graph.hebrewDay(now, city)),
+            hebrewDate = HebrewDates.hebrewHeader(day),
+            zmanChip = ZmanChip.of(chip, day, now, words) {
+                // After nightfall the day has no zman left: tomorrow's first, just after midnight.
+                runCatching { graph.hebrewDay(now.toLocalDate().plusDays(1).atTime(0, 1), city) }.getOrNull()
+            },
         )
     }
 
@@ -69,12 +82,14 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
     /** Battery, storage, next alarm and the assistant role change outside the app: read them on resume. */
     fun refreshDevice() {
         val info = graph.deviceInfo
+        val alarm = runCatching { info.nextAlarm() }.getOrNull()?.let {
+            LocalDateTime.ofInstant(Instant.ofEpochMilli(it), graph.clock.zone)
+        }
         device.value = DeviceSnapshot(
             battery = runCatching { info.battery() }.getOrNull(),
             storageUsedPercent = runCatching { info.storage().usedPercent }.getOrNull(),
-            nextAlarm = info.nextAlarm()?.let {
-                HebrewDates.time(LocalDateTime.ofInstant(Instant.ofEpochMilli(it), graph.clock.zone).toLocalTime())
-            },
+            nextAlarm = alarm?.let { HebrewDates.time(it.toLocalTime()) },
+            nextAlarmAt = alarm,
             isDefaultAssistant = graph.capabilities.isDefaultAssistant(),
         )
         refreshes.tryEmit(Unit)

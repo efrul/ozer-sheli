@@ -15,6 +15,9 @@ import kotlinx.coroutines.flow.map
 /** Light/dark preference (docs/design/screens.md §10). */
 enum class DarkMode { SYSTEM, LIGHT, DARK }
 
+/** The zmanim chip in the dashboard's header (docs/design/screens.md §1): the day's next zman, candle lighting, or none. */
+enum class HomeZmanChip { NEXT, CANDLES, OFF }
+
 /** Update channel (docs/platform/updates.md §2). */
 enum class UpdateChannel { STABLE, BETA }
 
@@ -86,6 +89,7 @@ class SettingsRepository(
         val updateSource = stringPreferencesKey("updates.source")
         val pinnedSuggestions = stringPreferencesKey("suggestions.pinned")
         val zmanimCity = stringPreferencesKey("zmanim.city")
+        val homeZmanChip = stringPreferencesKey("home.zman_chip")
         val onboardingDone = booleanPreferencesKey("onboarding.done")
     }
 
@@ -132,6 +136,13 @@ class SettingsRepository(
      * `ZmanimPlaces` in `:core:builtins` ("tel_aviv"); null for the default (Jerusalem).
      */
     val zmanimCity: Flow<String?> = store.data.map { p -> p[Keys.zmanimCity] }.distinctUntilChanged()
+
+    /** What the dashboard's zmanim chip shows; the day's next zman by default. */
+    val homeZmanChip: Flow<HomeZmanChip> = store.data.map { p ->
+        p[Keys.homeZmanChip]?.let { v -> HomeZmanChip.entries.firstOrNull { it.name == v } } ?: HomeZmanChip.NEXT
+    }.distinctUntilChanged()
+
+    suspend fun setHomeZmanChip(chip: HomeZmanChip) = store.edit { it[Keys.homeZmanChip] = chip.name }
 
     /** Whether the user finished or dismissed the onboarding (docs/design/screens.md §11). */
     val onboardingDone: Flow<Boolean> = store.data.map { p -> p[Keys.onboardingDone] ?: false }.distinctUntilChanged()

@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -92,6 +93,11 @@ data class HomeActions(
     val onOpenNotes: () -> Unit = {},
     val onOpenNote: (Long) -> Unit = {},
     val onNewNote: () -> Unit = {},
+    /** Header chips (docs/design/screens.md §1): each opens what it shows. */
+    val onBatteryChip: () -> Unit = {},
+    val onAlarms: () -> Unit = {},
+    /** Asks the assistant, as if typed: the zmanim chip asks for its time ("מתי השקיעה"). */
+    val onAsk: (String) -> Unit = {},
 )
 
 /**
@@ -247,16 +253,19 @@ private fun Header(state: HomeUiState, actions: HomeActions) {
         }
         val battery = state.device.battery
         val alarm = state.device.nextAlarm
-        if (battery != null || alarm != null) {
-            Row(
+        val zman = state.zmanChip
+        if (battery != null || alarm != null || zman != null) {
+            FlowRow(
                 modifier = Modifier.padding(top = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (battery != null) {
                     StatusChip(
                         icon = OzerIcons.Battery,
                         text = "${battery.percent}%",
                         description = stringResource(R.string.home_battery_chip, battery.percent),
+                        onClick = actions.onBatteryChip,
                     )
                 }
                 if (alarm != null) {
@@ -264,6 +273,19 @@ private fun Header(state: HomeUiState, actions: HomeActions) {
                         icon = OzerIcons.Alarm,
                         text = alarm,
                         description = stringResource(R.string.home_alarm_chip, alarm),
+                        onClick = actions.onAlarms,
+                    )
+                }
+                if (zman != null) {
+                    StatusChip(
+                        icon = if (zman.candles) OzerIcons.Candle else OzerIcons.Schedule,
+                        text = zman.text,
+                        description = if (zman.candles) {
+                            stringResource(R.string.home_candles_chip, zman.text)
+                        } else {
+                            stringResource(R.string.home_zman_chip, zman.text)
+                        },
+                        onClick = { actions.onAsk(zman.ask) },
                     )
                 }
             }
@@ -271,12 +293,16 @@ private fun Header(state: HomeUiState, actions: HomeActions) {
     }
 }
 
+/** A header chip: what it shows, and a tap opens it (the battery screen, the alarms, the zman's card). */
 @Composable
-private fun StatusChip(@DrawableRes icon: Int, text: String, description: String) {
+private fun StatusChip(@DrawableRes icon: Int, text: String, description: String, onClick: () -> Unit) {
     Surface(
+        onClick = onClick,
         shape = OzerTheme.shapes.chip,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.semantics(mergeDescendants = true) {},
+        modifier = Modifier
+            .heightIn(min = 32.dp)
+            .semantics(mergeDescendants = true) {},
     ) {
         Row(
             modifier = Modifier.padding(start = 10.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
@@ -390,40 +416,95 @@ private fun UpcomingList(items: List<UpcomingItem>, actions: HomeActions) {
             }
         }
         items.forEachIndexed { index, item ->
-            Surface(
-                onClick = actions.onOpenReminders,
-                shape = segmentShape(index, items.size),
-                color = colors.surfaceContainerLow,
+            UpcomingRow(item, index, items.size, actions)
+        }
+    }
+}
+
+/**
+ * A row of "הבא בתור" (docs/design/screens.md §1): the time in large type with its day under it, the text with what it
+ * is ("תזכורת", "שעון מעורר"), and "done" for a reminder. The first row, the soonest, stands out.
+ */
+@Composable
+private fun UpcomingRow(item: UpcomingItem, index: Int, count: Int, actions: HomeActions) {
+    val colors = MaterialTheme.colorScheme
+    val first = index == 0
+    val alarm = item.kind == UpcomingKind.ALARM
+    val title = if (alarm) stringResource(R.string.home_source_alarm) else item.text
+    val source = stringResource(
+        when (item.kind) {
+            UpcomingKind.REMINDER -> R.string.home_source_reminder
+            UpcomingKind.REPEATING -> R.string.home_source_repeating
+            UpcomingKind.ALARM -> R.string.home_open_alarms
+        },
+    )
+    Surface(
+        onClick = if (alarm) actions.onAlarms else actions.onOpenReminders,
+        shape = segmentShape(index, count),
+        color = if (first) colors.secondaryContainer else colors.surfaceContainerLow,
+        contentColor = if (first) colors.onSecondaryContainer else colors.onSurface,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp),
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.widthIn(min = 64.dp)) {
+                Text(
+                    text = item.time,
+                    style = MaterialTheme.typography.titleLargeEmphasized,
+                    color = when {
+                        item.overdue -> colors.error
+                        first -> colors.onSecondaryContainer
+                        else -> colors.primary
+                    },
+                    maxLines = 1,
+                )
+                Text(
+                    text = item.day,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (first) colors.onSecondaryContainer else colors.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp),
+                    .weight(1f)
+                    .padding(horizontal = 12.dp),
             ) {
-                Row(
-                    modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (!alarm) {
                     Text(
-                        text = item.time,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = if (item.overdue) colors.error else colors.primary,
-                        modifier = Modifier.widthIn(min = 72.dp),
+                        text = source,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (first) colors.onSecondaryContainer else colors.onSurfaceVariant,
+                        maxLines = 1,
                     )
-                    Text(
-                        text = item.text,
-                        style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 8.dp),
+                }
+            }
+            if (alarm) {
+                Icon(
+                    painter = painterResource(OzerIcons.Alarm),
+                    contentDescription = source,
+                    tint = if (first) colors.onSecondaryContainer else colors.onSurfaceVariant,
+                    modifier = Modifier
+                        .padding(12.dp)
+                        .size(24.dp),
+                )
+            } else {
+                IconButton(onClick = { actions.onCompleteReminder(item.id) }) {
+                    Icon(
+                        painter = painterResource(OzerIcons.CheckCircle),
+                        contentDescription = stringResource(R.string.reminder_mark_done, item.text),
+                        tint = if (first) colors.onSecondaryContainer else colors.onSurfaceVariant,
                     )
-                    IconButton(onClick = { actions.onCompleteReminder(item.id) }) {
-                        Icon(
-                            painter = painterResource(OzerIcons.CheckCircle),
-                            contentDescription = stringResource(R.string.reminder_mark_done, item.text),
-                            tint = colors.onSurfaceVariant,
-                        )
-                    }
                 }
             }
         }

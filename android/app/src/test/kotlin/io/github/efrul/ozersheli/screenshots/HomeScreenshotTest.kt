@@ -5,13 +5,16 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.assist.AssistantUiState
 import io.github.efrul.ozersheli.assist.toChips
+import io.github.efrul.ozersheli.data.prefs.HomeZmanChip
 import io.github.efrul.ozersheli.designsystem.theme.StylePreset
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.platform.BatteryStatus
+import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.ui.home.DeviceSnapshot
 import io.github.efrul.ozersheli.ui.home.HomeActions
 import io.github.efrul.ozersheli.ui.home.HomeScreen
 import io.github.efrul.ozersheli.ui.home.HomeUiState
+import io.github.efrul.ozersheli.ui.home.ZmanChip
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,10 +29,12 @@ class HomeScreenshotTest {
     @get:Rule
     val compose = createComposeRule()
 
+    private val words = HebrewDates.DayWords(today = "היום", tomorrow = "מחר", yesterday = "אתמול")
+
     private val state = HomeUiState.build(
         now = SampleData.now,
         zone = SampleData.zone,
-        tomorrowWord = "מחר",
+        words = words,
         reminders = SampleData.reminders,
         lists = SampleData.lists,
         notes = SampleData.notes,
@@ -37,8 +42,16 @@ class HomeScreenshotTest {
             battery = BatteryStatus(percent = 78, charging = false),
             storageUsedPercent = 62,
             nextAlarm = "06:45",
+            nextAlarmAt = SampleData.now.plusDays(1).withHour(6).withMinute(45),
             isDefaultAssistant = true,
         ),
+        // The day's next zman at 08:30 in Jerusalem: midday.
+        zmanChip = ZmanChip.of(
+            HomeZmanChip.NEXT,
+            HebrewDates.dayInfo(SampleData.now, SampleData.zone),
+            SampleData.now,
+            words,
+        ) { null },
     ).copy(suggested = SampleData.suggestions.take(HomeUiState.SUGGESTED_LIMIT))
 
     private fun home(

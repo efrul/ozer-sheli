@@ -2,6 +2,7 @@
 
 package io.github.efrul.ozersheli.ui.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -47,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
+import io.github.efrul.ozersheli.data.prefs.HomeZmanChip
 import io.github.efrul.ozersheli.data.prefs.UpdateChannel
 import io.github.efrul.ozersheli.data.prefs.UpdateMode
 import io.github.efrul.ozersheli.designsystem.component.IconContainer
@@ -81,6 +83,8 @@ data class SettingsUiState(
     val builtinVersions: Map<String, String> = emptyMap(),
     /** Where zmanim are calculated when a request names no city (candle lighting, havdalah, the Hebrew date). */
     val zmanimCity: ZmanimPlace = ZmanimPlaces.JERUSALEM,
+    /** What the dashboard's zmanim chip shows (docs/design/screens.md §1). */
+    val homeZmanChip: HomeZmanChip = HomeZmanChip.NEXT,
 )
 
 @Immutable
@@ -101,6 +105,7 @@ data class SettingsActions(
     val onInstallPack: () -> Unit = {},
     val onDismissImport: () -> Unit = {},
     val onZmanimCity: (String) -> Unit = {},
+    val onHomeZmanChip: (HomeZmanChip) -> Unit = {},
 )
 
 /**
@@ -117,6 +122,7 @@ fun SettingsScreen(
 ) {
     var pickEngine by remember { mutableStateOf(false) }
     var pickCity by remember { mutableStateOf(false) }
+    var pickChip by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     var confirmRemove by remember { mutableStateOf<InstalledPack?>(null) }
     var confirmRollback by remember { mutableStateOf<InstalledPack?>(null) }
@@ -189,6 +195,13 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_zmanim_city),
                     body = stringResource(R.string.settings_zmanim_city_body, state.zmanimCity.name),
                     onClick = { pickCity = true },
+                )
+            }
+            item("zmanim-chip") {
+                SettingRow(
+                    title = stringResource(R.string.settings_home_chip),
+                    body = stringResource(chipLabel(state.homeZmanChip)),
+                    onClick = { pickChip = true },
                 )
             }
             item("packs-title") { SectionTitle(stringResource(R.string.settings_packs)) }
@@ -286,6 +299,25 @@ fun SettingsScreen(
                 actions.onEngine(it)
             },
             onDismiss = { pickEngine = false },
+        )
+    }
+    if (pickChip) {
+        AlertDialog(
+            onDismissRequest = { pickChip = false },
+            title = { Text(stringResource(R.string.settings_home_chip)) },
+            text = {
+                Column {
+                    HomeZmanChip.entries.forEach { chip ->
+                        RadioRow(stringResource(chipLabel(chip)), chip == state.homeZmanChip) {
+                            pickChip = false
+                            actions.onHomeZmanChip(chip)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { pickChip = false }) { Text(stringResource(R.string.action_close)) }
+            },
         )
     }
     if (pickCity) {
@@ -466,6 +498,13 @@ private fun EngineDialog(
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
     )
+}
+
+@StringRes
+private fun chipLabel(chip: HomeZmanChip): Int = when (chip) {
+    HomeZmanChip.NEXT -> R.string.settings_home_chip_next
+    HomeZmanChip.CANDLES -> R.string.settings_home_chip_candles
+    HomeZmanChip.OFF -> R.string.settings_home_chip_off
 }
 
 /** The places of `:core:builtins`, in Israel and then abroad, scrolled to the chosen one. */
