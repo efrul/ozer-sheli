@@ -18,6 +18,31 @@ enum class DarkMode { SYSTEM, LIGHT, DARK }
 /** The zmanim chip in the dashboard's header (docs/design/screens.md §1): the day's next zman, candle lighting, or none. */
 enum class HomeZmanChip { NEXT, CANDLES, OFF }
 
+/** The dashboard's sections that can be moved or hidden (docs/design/screens.md §1 and §10), in their default order. */
+enum class HomeSection { SUGGESTED, UPCOMING, LISTS, NOTES, STATS }
+
+/** The order of the dashboard's sections and which of them are hidden ("סדר הלוח", docs/design/screens.md §10). */
+data class HomeLayout(val order: List<HomeSection> = HomeSection.entries, val hidden: Set<HomeSection> = emptySet()) {
+    /** The sections the dashboard shows, in order. */
+    val visible: List<HomeSection> get() = order.filter { it !in hidden }
+
+    companion object {
+        /** Reads the stored names: unknown ones are dropped, and sections added later go at the end, shown. */
+        fun parse(order: String?, hidden: String?): HomeLayout {
+            fun names(value: String?) = value.orEmpty().split(',').mapNotNull { name ->
+                HomeSection.entries.firstOrNull { it.name == name }
+            }
+            val stored = names(order).distinct()
+            return HomeLayout(
+                order = stored + HomeSection.entries.filter {
+                    it !in stored
+                },
+                hidden = names(hidden).toSet(),
+            )
+        }
+    }
+}
+
 /** Update channel (docs/platform/updates.md §2). */
 enum class UpdateChannel { STABLE, BETA }
 
@@ -108,6 +133,8 @@ class SettingsRepository(
         val pinnedSuggestions = stringPreferencesKey("suggestions.pinned")
         val zmanimCity = stringPreferencesKey("zmanim.city")
         val homeZmanChip = stringPreferencesKey("home.zman_chip")
+        val homeOrder = stringPreferencesKey("home.sections")
+        val homeHidden = stringPreferencesKey("home.hidden")
         val onboardingDone = booleanPreferencesKey("onboarding.done")
         val notesAsList = booleanPreferencesKey("notes.as_list")
     }
@@ -167,6 +194,21 @@ class SettingsRepository(
     }.distinctUntilChanged()
 
     suspend fun setHomeZmanChip(chip: HomeZmanChip) = store.edit { it[Keys.homeZmanChip] = chip.name }
+
+    /** The dashboard's sections in their order, and which are hidden. */
+    val homeLayout: Flow<HomeLayout> = store.data.map { p ->
+        HomeLayout.parse(p[Keys.homeOrder], p[Keys.homeHidden])
+    }.distinctUntilChanged()
+
+    suspend fun setHomeOrder(order: List<HomeSection>) = store.edit {
+        it[Keys.homeOrder] = order.joinToString(",") { section -> section.name }
+    }
+
+    suspend fun setHomeSectionShown(section: HomeSection, shown: Boolean) = store.edit { p ->
+        val hidden = HomeLayout.parse(null, p[Keys.homeHidden]).hidden
+        val next = if (shown) hidden - section else hidden + section
+        if (next.isEmpty()) p.remove(Keys.homeHidden) else p[Keys.homeHidden] = next.joinToString(",") { it.name }
+    }
 
     /** Notes shown as a list rather than a grid (the toggle in the notes screen's top bar, the design review, D30). */
     val notesAsList: Flow<Boolean> = store.data.map { p -> p[Keys.notesAsList] ?: false }.distinctUntilChanged()

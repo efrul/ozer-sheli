@@ -2,6 +2,8 @@ package io.github.efrul.ozersheli.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import io.github.efrul.ozersheli.data.prefs.DarkMode
+import io.github.efrul.ozersheli.data.prefs.HomeLayout
+import io.github.efrul.ozersheli.data.prefs.HomeSection
 import io.github.efrul.ozersheli.data.prefs.SettingsRepository
 import io.github.efrul.ozersheli.data.prefs.UpdateChannel
 import io.github.efrul.ozersheli.data.prefs.UpdateMode
@@ -119,6 +121,49 @@ class SettingsRepositoryTest {
             assertNull(it.reducedMotion)
             assertEquals("light or dark stays", DarkMode.DARK, it.darkMode)
         }
+    }
+
+    @Test
+    fun dashboardOrderAndHiddenSections() = runTest(UnconfinedTestDispatcher()) {
+        val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
+            tmp.newFile("home.preferences_pb")
+        }
+        val repo = SettingsRepository(store)
+        assertEquals("every section, in the default order", HomeSection.entries, repo.homeLayout.first().visible)
+
+        val order =
+            listOf(HomeSection.NOTES, HomeSection.UPCOMING, HomeSection.SUGGESTED, HomeSection.LISTS, HomeSection.STATS)
+        repo.setHomeOrder(order)
+        repo.setHomeSectionShown(HomeSection.STATS, false)
+        repo.setHomeSectionShown(HomeSection.SUGGESTED, false)
+        repo.homeLayout.first().let {
+            assertEquals(order, it.order)
+            assertEquals(listOf(HomeSection.NOTES, HomeSection.UPCOMING, HomeSection.LISTS), it.visible)
+        }
+        repo.setHomeSectionShown(HomeSection.SUGGESTED, true)
+        assertEquals(setOf(HomeSection.STATS), repo.homeLayout.first().hidden)
+
+        repo.setPreset("CALM")
+        assertEquals("a preset does not touch the dashboard", order, repo.homeLayout.first().order)
+    }
+
+    @Test
+    fun aStoredLayoutSurvivesUnknownAndNewSections() {
+        val layout = HomeLayout.parse(order = "NOTES,GONE,NOTES,LISTS", hidden = "STATS,GONE")
+        assertEquals(
+            "unknown names are dropped, and sections it did not know go at the end",
+            listOf(
+                HomeSection.NOTES,
+                HomeSection.LISTS,
+                HomeSection.SUGGESTED,
+                HomeSection.UPCOMING,
+                HomeSection.STATS,
+            ),
+            layout.order,
+        )
+        assertEquals(setOf(HomeSection.STATS), layout.hidden)
+        assertEquals(HomeLayout(), HomeLayout.parse(null, null))
     }
 
     @Test

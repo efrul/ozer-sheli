@@ -40,6 +40,7 @@ import io.github.efrul.ozersheli.assist.autoCloseMillis
 import io.github.efrul.ozersheli.assist.createSuggestions
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.DarkMode
+import io.github.efrul.ozersheli.data.prefs.HomeLayout
 import io.github.efrul.ozersheli.data.suggest.SuggestionRun
 import io.github.efrul.ozersheli.data.suggest.SuggestionScreen
 import io.github.efrul.ozersheli.designsystem.component.CommandBarState
@@ -411,6 +412,7 @@ private fun RemindersDestination(graph: AppGraph, create: Boolean, nav: NavContr
 private fun CustomizeDestination(graph: AppGraph, nav: NavController) {
     val vm = viewModel { CustomizeViewModel(graph.settings) }
     val appearance by graph.settings.appearance.collectAsStateWithLifecycle(AppearanceSettings())
+    val homeLayout by graph.settings.homeLayout.collectAsStateWithLifecycle(HomeLayout())
     val look = appearance.toPreset()
     val dark = when (appearance.darkMode) {
         DarkMode.SYSTEM -> isSystemInDarkTheme()
@@ -432,6 +434,7 @@ private fun CustomizeDestination(graph: AppGraph, nav: NavController) {
             font = look.font,
             density = look.spacing,
             reducedMotion = look.motion == MotionStyle.REDUCED,
+            homeLayout = homeLayout,
         ),
         actions = CustomizeActions(
             onPreset = vm::setPreset,
@@ -442,6 +445,8 @@ private fun CustomizeDestination(graph: AppGraph, nav: NavController) {
             onShapes = vm::setShapes,
             onDensity = vm::setDensity,
             onReducedMotion = vm::setReducedMotion,
+            onHomeOrder = vm::setHomeOrder,
+            onHomeSectionShown = vm::setHomeSectionShown,
             onDarkMode = vm::setDarkMode,
             onBack = { nav.navigateUp() },
         ),

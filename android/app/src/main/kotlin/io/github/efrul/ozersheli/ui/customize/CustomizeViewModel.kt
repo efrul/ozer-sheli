@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.ui.customize
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.data.prefs.DarkMode
+import io.github.efrul.ozersheli.data.prefs.HomeSection
 import io.github.efrul.ozersheli.data.prefs.SettingsRepository
 import io.github.efrul.ozersheli.designsystem.theme.ColorSource
 import io.github.efrul.ozersheli.designsystem.theme.ContrastLevel
@@ -43,6 +44,14 @@ class CustomizeViewModel(private val settings: SettingsRepository) : ViewModel()
 
     fun setReducedMotion(reduced: Boolean) {
         viewModelScope.launch { settings.setReducedMotion(reduced) }
+    }
+
+    fun setHomeOrder(order: List<HomeSection>) {
+        viewModelScope.launch { settings.setHomeOrder(order) }
+    }
+
+    fun setHomeSectionShown(section: HomeSection, shown: Boolean) {
+        viewModelScope.launch { settings.setHomeSectionShown(section, shown) }
     }
 
     fun setShapes(family: ShapeFamily) {

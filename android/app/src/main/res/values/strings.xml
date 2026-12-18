@@ -220,6 +220,7 @@
     <string name="customize_density_motion">צפיפות ותנועה</string>
     <string name="customize_reduced_motion">הפחתת תנועה</string>
     <string name="customize_reduced_motion_body">מעברי שקיפות קצרים במקום קפיצים</string>
+    <string name="customize_home_order">סדר הלוח</string>
     <string name="customize_dark">מצב כהה</string>
     <string name="customize_hint">השינויים נשמרים מיד, בכל האפליקציה ובחלון העוזר.</string>
     <string name="customize_sample_list">קניות</string>
