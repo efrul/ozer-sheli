@@ -156,6 +156,12 @@
           "type": "array",
           "items": { "$ref": "#/$defs/negative" },
           "description": "Requests that must not match the tool. 3 or more recommended."
+        },
+        "followups": {
+          "type": "array",
+          "maxItems": 3,
+          "items": { "$ref": "#/$defs/followup" },
+          "description": "Chips under the result card after the tool succeeded: what people often ask next."
         }
       }
     },
@@ -281,6 +287,19 @@
         "en": { "type": "string", "minLength": 1 },
         "en.variants": { "$ref": "#/$defs/textList" },
         "en.fail": { "type": "string", "minLength": 1 }
+      }
+    },
+    "followup": {
+      "type": "object",
+      "description": "A follow-up chip. Templates use the names of say; a follow-up with a placeholder that has no value is left out.",
+      "required": ["label"],
+      "additionalProperties": false,
+      "patternProperties": { "^x-": true },
+      "properties": {
+        "label": { "$ref": "#/$defs/localizedText", "description": "The chip's text; without request, also the request a tap sends." },
+        "request": { "$ref": "#/$defs/localizedText", "description": "The request a tap sends." },
+        "prefill": { "type": "boolean", "description": "A tap opens the request in the keyboard, to be finished, instead of sending it." },
+        "if": { "type": "string", "minLength": 1, "description": "Shown only when this condition holds (the language of steps[].if)." }
       }
     },
     "requires": {

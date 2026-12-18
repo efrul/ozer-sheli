@@ -76,6 +76,37 @@ class PackLoaderTest {
     }
 
     @Test
+    fun `follow-ups read their label, request, prefill and condition`() {
+        val yaml =
+            """
+            format: ozer-pack/1
+            id: test.f
+            version: 1.0.0
+            engine: ">=0.3.0"
+            name: { he: "א" }
+            tools:
+              - id: test.f.add
+                name: { he: "הוספה" }
+                params: { list: { type: text, default: "קניות" } }
+                run: { builtin: test.echo }
+                followups:
+                  - label: { he: "עוד משהו לרשימה" }
+                    request: { he: "להוסיף לרשימת {list}" }
+                    prefill: true
+                  - label: { he: "מה ברשימת {list}" }
+                    if: "list"
+            """.trimIndent()
+        val followups = TestEnv.parse(yaml).pack!!.tools.single().followups
+        assertEquals(
+            listOf(
+                FollowUpSpec(LocalizedText("עוד משהו לרשימה"), LocalizedText("להוסיף לרשימת {list}"), prefill = true),
+                FollowUpSpec(LocalizedText("מה ברשימת {list}"), condition = "list"),
+            ),
+            followups,
+        )
+    }
+
+    @Test
     fun `typed and plain intent extras`() {
         val yaml =
             """

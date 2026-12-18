@@ -29,7 +29,9 @@ REFS = os.path.normpath(os.path.join(HERE, '..', 'references'))
 PACK_KEYS = {'format', 'id', 'version', 'engine', 'name', 'description', 'category', 'tags', 'author', 'license',
              'homepage', 'permissions', 'overrides', 'lexicon', 'lists', 'tools'}
 TOOL_KEYS = {'id', 'kind', 'name', 'description', 'category', 'tags', 'params', 'returns', 'run', 'confirm', 'say',
-             'requires', 'fallback', 'sentences', 'examples', 'negatives'}
+             'requires', 'fallback', 'sentences', 'examples', 'negatives', 'followups'}
+FOLLOWUP_KEYS = {'label', 'request', 'prefill', 'if'}
+MAX_FOLLOWUPS = 3
 PARAM_KEYS = {'type', 'required', 'prefer', 'ask', 'suggest', 'default', 'list'}
 PARAM_TYPES = {'text', 'number', 'integer', 'percent', 'duration', 'time', 'date', 'datetime', 'weekdays', 'boolean',
                'enum', 'contact', 'app', 'place', 'list', 'phone', 'url', 'expression'}
@@ -41,7 +43,7 @@ TEXT_FIELDS = {'', '.query', '.name', '.label', '.text', '.summary'}
 KINDS = {'action', 'query', 'trigger', 'condition'}
 CONFIRM = {'never', 'ambiguous', 'always'}
 EXTRA_TYPES = {'string', 'int', 'long', 'bool', 'double', 'stringList', 'intList'}
-FILTERS = {'url', 'digits', 'upper', 'lower', 'hm', 'date', 'hebdate', 'default'}
+FILTERS = {'url', 'digits', 'upper', 'lower', 'hm', 'date', 'relative', 'day', 'human', 'days', 'hebdate', 'default'}
 ID_RE = re.compile(r'^[a-z0-9]+(\.[a-z0-9_-]+)+$')
 SEMVER_RE = re.compile(r'^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$')
 NOW_RE = re.compile(r'^\d{4}-\d\d-\d\dT\d\d:\d\d')
@@ -322,8 +324,22 @@ def normalize(pack, r):
                                 ('say', dict, 'a mapping like { he: "…" }'),
                                 ('sentences', dict, 'a mapping like { he: [ … ] }'),
                                 ('examples', list, 'a list'), ('negatives', list, 'a list'),
-                                ('requires', dict, 'a mapping'), ('fallback', list, 'a list of tool ids')):
+                                ('requires', dict, 'a mapping'), ('fallback', list, 'a list of tool ids'),
+                                ('followups', list, 'a list of { label, request, prefill, if }')):
             want(t, key, typ, tw, shape)
+        kept = []
+        for i, f in enumerate(t.get('followups') or []):
+            fw = f'{tw} followups[{i}]'
+            if not isinstance(f, dict):
+                r.error(fw, 'a follow-up must be a mapping like { label: { he: "…" } }')
+                continue
+            text_map(f, 'label', fw)
+            text_map(f, 'request', fw)
+            want(f, 'label', dict, fw, 'a mapping like { he: "…" }')
+            want(f, 'request', dict, fw, 'a mapping like { he: "…" }')
+            kept.append(f)
+        if t.get('followups') is not None:
+            t['followups'] = kept
         sentences = t.get('sentences') or {}
         want(sentences, 'he', list, f'{tw} sentences', 'a list of templates')
         bad = [x for x in sentences.get('he') or [] if not isinstance(x, str)]
@@ -523,8 +539,28 @@ def check(pack, path, strict):
                     r.hint(TW, f'fallback {f} has params {", ".join(sorted(missing))} that this tool doesn\'t '
                                f'pass; fallbacks receive the same params')
 
-        # Placeholders in run and say must resolve.
-        for s in list(walk_strings(run)) + list(walk_strings(t.get('say') or {})):
+        # Follow-ups (format.md §8): at most three, each with a label; a prefill opens its request in the keyboard.
+        followups = t.get('followups') or []
+        if len(followups) > MAX_FOLLOWUPS:
+            r.error(TW, f'at most {MAX_FOLLOWUPS} follow-ups fit under a card ({len(followups)})')
+        for i, f in enumerate(followups):
+            fw = f'{TW} followups[{i}]'
+            for k in f:
+                if k not in FOLLOWUP_KEYS and not str(k).startswith('x-'):
+                    r.error(fw, f'unknown field "{k}"')
+            if not (f.get('label') or {}).get('he'):
+                r.error(fw, 'label.he is required: the text on the chip')
+            if 'prefill' in f and not isinstance(f['prefill'], bool):
+                r.error(fw, 'prefill must be true or false')
+            if f.get('prefill') and not f.get('request'):
+                r.warn(fw, 'prefill opens the keyboard with the request; give the follow-up a request')
+            if 'if' in f and not (isinstance(f['if'], str) and f['if'].strip()):
+                r.error(fw, 'if must be a condition, such as "when.hour < 17"')
+
+        # Placeholders in run, say and follow-ups must resolve.
+        followup_texts = [x for f in followups for x in ((f.get('label') or {}).get('he'), (f.get('request') or {}).get('he'))
+                          if isinstance(x, str)]
+        for s in list(walk_strings(run)) + list(walk_strings(t.get('say') or {})) + followup_texts:
             for name, fields, flt in placeholders(s):
                 if name not in params and name not in step_names and name != 'result':
                     r.error(TW, f'{{{name}{fields}}} is not a param, an earlier step\'s "as" or result')

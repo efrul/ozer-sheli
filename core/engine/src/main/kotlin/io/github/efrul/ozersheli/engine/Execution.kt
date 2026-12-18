@@ -98,6 +98,8 @@ data class ToolOutcome(
     val undo: (suspend () -> Unit)? = null,
     /** The rendered `say` of the tool that ran (`he.fail` on failure), when it has one. */
     val say: String? = null,
+    /** The rendered `followups` of the tool that ran, after a success; not yet checked against the recognizer. */
+    val followUps: List<FollowUp> = emptyList(),
     val intents: List<ResolvedIntent> = emptyList(),
     /** Set when the tool (and its fallbacks) could not run on this device. */
     val missing: MissingCapability? = null,
@@ -121,6 +123,7 @@ data class StepReport(
     val durationMillis: Long = 0,
     val undoable: Boolean = false,
     val say: String? = null,
+    val followUps: List<FollowUp> = emptyList(),
     val intents: List<ResolvedIntent> = emptyList(),
     /** Set when the step's tool could not run on this device. */
     val missing: MissingCapability? = null,
@@ -159,10 +162,34 @@ class SayRenderer(private val filters: TemplateFilters = TemplateFilters.STANDAR
     /** The failure text (`he.fail`) of [tool], or null. */
     fun failure(tool: Tool, scope: Scope): String? = tool.say?.heFail?.let { render(it, scope) }
 
+    /**
+     * The `followups` of [tool] after a success (pack-format.md §5.9): those whose condition holds and whose label and
+     * request have a value for every placeholder, rendered against [scope].
+     */
+    fun followUps(tool: Tool, scope: Scope): List<FollowUp> = tool.followups.mapNotNull { spec ->
+        val condition = spec.condition
+        val shown = condition == null ||
+            try {
+                Expression.parse(condition).test(scope)
+            } catch (_: ExpressionException) {
+                false
+            }
+        if (!shown) return@mapNotNull null
+        val label = complete(spec.label.text, scope) ?: return@mapNotNull null
+        val request = spec.request?.let { complete(it.text, scope) ?: return@mapNotNull null }
+        FollowUp(label, request ?: label, spec.prefill)
+    }
+
     /** Renders [text] as a template; text that does not parse is returned as it is. */
     fun render(text: String, scope: Scope): String {
         val template = cache.getOrPut(text) { runCatching { Template.parse(text) }.getOrNull() } ?: return text
         return template.render(scope, filters, prose = true).trim()
+    }
+
+    /** Like [render], or null when a placeholder has no value or [text] does not parse. */
+    private fun complete(text: String, scope: Scope): String? {
+        val template = cache.getOrPut(text) { runCatching { Template.parse(text) }.getOrNull() } ?: return null
+        return template.renderComplete(scope, filters, prose = true)?.trim()?.takeIf { it.isNotEmpty() }
     }
 }
 
@@ -264,7 +291,9 @@ class ToolInvoker(
                 run(tool, values, scope, context, depth, visited + toolId)
             }
         val sayScope = scope.with(outcome.stepValues).with("result", outcome.data)
-        if (outcome.ok) return outcome.copy(say = say.success(tool, sayScope))
+        if (outcome.ok) {
+            return outcome.copy(say = say.success(tool, sayScope), followUps = say.followUps(tool, sayScope))
+        }
         val retry = outcome.missing != null || outcome.error == NO_HANDLER
         if (retry) {
             // Each tool of the chain is tried once, in this tool's order: a fallback's own fallbacks skip the ones
@@ -406,6 +435,7 @@ class ToolInvoker(
                     durationMillis = millis,
                     undoable = outcome.undo != null,
                     say = outcome.say,
+                    followUps = outcome.followUps,
                     intents = outcome.intents,
                     missing = outcome.missing,
                 )

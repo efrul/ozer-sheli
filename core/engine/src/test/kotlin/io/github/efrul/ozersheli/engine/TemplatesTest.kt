@@ -42,6 +42,30 @@ class TemplatesTest {
     }
 
     @Test
+    fun `a complete render needs a value for every placeholder`() {
+        fun complete(text: String) = Template.parse(text).renderComplete(scope, prose = true)
+        assertEquals("להתקשר לאמא", complete("להתקשר ל-{contact}"))
+        assertNull(complete("{text} {empty}"))
+        assertNull(complete("{text}{result.summary}"))
+        assertNull(complete("{missing.field}"))
+        assertEquals("לקנות חלב -", complete("{text} {empty|default:-}"))
+        assertEquals("בלי מצייני מקום", complete("בלי מצייני מקום"))
+    }
+
+    @Test
+    fun `day is the day alone, relative to now`() {
+        // EngineFixtures.NOW is Wednesday 16 December 2026.
+        fun day(value: Any?) = Template.parse("{d|day}").render(Scope.of(mapOf("d" to value), EngineFixtures.NOW))
+        assertEquals("מחר", render("{when|day}"))
+        assertEquals("היום", day("2026-12-16T20:00"))
+        assertEquals("מחרתיים", day(LocalDate.of(2026, 12, 18)))
+        assertEquals("בשבת", day("2026-12-19"))
+        assertEquals("ביום שני", day("2026-12-21T07:00"))
+        assertEquals("ב-28 בדצמבר", day("2026-12-28T08:00"))
+        assertEquals("לא תאריך", day("לא תאריך"))
+    }
+
+    @Test
     fun `in replies a maqaf after a prefix letter stays only before digits`() {
         fun prose(text: String, vararg values: Pair<String, Any?>) =
             Template.parse(text).render(Scope.of(mapOf(*values), EngineFixtures.NOW), prose = true)

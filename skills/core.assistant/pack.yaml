@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.assistant
-version: 0.2.0
+version: 0.3.0
 engine: ">=0.3.0"
 name: { he: "העוזר", en: "Assistant" }
 description: { he: "עזרה, ביטול הפעולה האחרונה, חזרה על התשובה, סיכום בוקר, ומה העוזר יודע לעשות." }
@@ -141,6 +141,11 @@ tools:
     say:
       he: "בוקר טוב! היום {t.text}, פרשת {t.parsha}. {s.text}. {r.summary|default:אין תזכורות להיום.} הסוללה ב-{b.percent}%."
       he.fail: "בוקר טוב! לא הצלחתי להכין את סיכום הבוקר."
+    followups:
+      - label: { he: "התזכורות של היום" }
+        request: { he: "אילו תזכורות יש לי היום" }
+      - label: { he: "הדף היומי" }
+        request: { he: "מה הדף היומי" }
     sentences:
       he:
         - "(בוקר טוב|בוקר אור|בוקר טוב לך|בוקר טוב לכם|בוקר טוב עוזר)"

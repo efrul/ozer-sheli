@@ -1,7 +1,7 @@
 format: ozer-pack/1
 id: core.reminders
-version: 0.1.2
-engine: ">=0.1.0"
+version: 0.2.0
+engine: ">=0.3.0"
 name: { he: "תזכורות", en: "Reminders" }
 description: { he: "תזכורות בזמן מסוים או קבועות (בימים בשבוע או ביום בחודש), ורשימת התזכורות הקרובות." }
 category: productivity/reminders
@@ -40,6 +40,10 @@ tools:
     say:
       he: "כיוונתי תזכורת {when|relative}: {text}"
       he.fail: "לא הצלחתי לכוון את התזכורת."
+    followups:
+      - label: { he: "להזכיר גם בערב" }
+        request: { he: "להזכיר לי {when|day} בערב {text}" }
+        if: "when.hour < 17"
     sentences:
       he:
         - "~remind [לי|לנו|אותי|אותנו] {when} [ש]{text}"

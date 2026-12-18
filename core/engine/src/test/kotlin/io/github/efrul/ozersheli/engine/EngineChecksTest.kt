@@ -52,9 +52,41 @@ class EngineChecksTest {
                     args: { text: "{destination|url}" }
                     if: "!destination.saved || not(c.found)"
               say: { he: "{destination} {c.phone} {result.text}", he.fail: "{destination}" }
+              followups:
+                - label: { he: "להתקשר ל-{c.name}" }
+                  request: { he: "תתקשר ל{c.name} {when|day}" }
+                  if: "c.found && when.hour < 17"
             """,
         )
         assertEquals(emptyList<Pair<String, String>>(), found)
+    }
+
+    @Test
+    fun `follow-ups are checked like say`() {
+        val found = issues(
+            """
+            - id: notes.create
+              name: { he: "פתק" }
+              params:
+                text: { type: text, required: true }
+              run: { builtin: notes.create }
+              say: { he: "רשמתי: {text}" }
+              followups:
+                - label: { he: "עוד פתק על {topic}" }
+                - label: { he: "לשתף" }
+                  request: { he: "לשתף את {text|shout}" }
+                  if: "result.ok &&"
+            """,
+        )
+        val followUps = "$.tools[0].followups"
+        assertEquals(
+            listOf(
+                "template" to "$followUps[0].label.he",
+                "template" to "$followUps[1].request.he",
+                "expression" to "$followUps[1].if",
+            ),
+            found,
+        )
     }
 
     @Test

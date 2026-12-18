@@ -1,7 +1,7 @@
 format: ozer-pack/1
 id: core.lists
-version: 0.1.0
-engine: ">=0.1.0"
+version: 0.2.0
+engine: ">=0.3.0"
 name: { he: "רשימות", en: "Lists" }
 description: { he: "רשימות קניות ומטלות: הוספה, הסרה והקראה." }
 category: productivity/lists
@@ -31,6 +31,12 @@ tools:
     say:
       he: "הוספתי לרשימת {list}: {item}"
       he.fail: "לא הצלחתי להוסיף לרשימה."
+    followups:
+      - label: { he: "עוד משהו לרשימה" }
+        request: { he: "להוסיף לרשימת {list}" }
+        prefill: true
+      - label: { he: "מה ברשימת {list}" }
+        request: { he: "מה יש ברשימת {list}" }
     sentences:
       he:
         - "~add [את] {item} ל <list_word> {list}"
@@ -128,6 +134,10 @@ tools:
       args: { list: "{list}" }
     say:
       he: "{result.summary|default:הרשימה ריקה.}"
+    followups:
+      - label: { he: "להוסיף לרשימה" }
+        request: { he: "להוסיף לרשימת {list}" }
+        prefill: true
     sentences:
       he:
         - "(מה|מה יש|מה כתוב|יש משהו) ב <list_word> {list}"

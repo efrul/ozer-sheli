@@ -98,6 +98,9 @@ Start from `references/example-pack.yaml` or a similar tool in `skills/`, and fi
   `ambiguous` (the default for actions) asks only when the match is uncertain.
 - `say`: what the assistant answers. Speak in first-person past and stay gender-neutral: "כיוונתי שעון ל-{time|hm}",
   "רשמתי", "פתחתי חיפוש". Address the user in plural if at all ("אפשר לומר…"). Add `he.fail` with a useful hint.
+- `followups` (optional, up to 3): chips under the result card for what people usually ask next, such as
+  "להתקשר ל-{contact}" after a contact's number. Write them in the infinitive; a chip whose request the assistant would
+  not understand is left out. See `references/format.md` §8.1 (needs `engine: ">=0.3.0"`).
 - `requires`: apps (`apps` all needed, `anyApp` at least one), permissions, `minSdk`. A tool whose requirements fail
   is hidden from matching rather than failing at run time.
 - `permissions` at the pack level: every Android permission any of its builtins or intents needs.
