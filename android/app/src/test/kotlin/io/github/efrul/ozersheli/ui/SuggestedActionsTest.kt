@@ -47,7 +47,6 @@ class SuggestedActionsTest {
                     state = HomeUiState(suggested = suggested, loading = false),
                     assistant = AssistantUiState(),
                     level = { 0f },
-                    suggestions = emptyList(),
                     actions = HomeActions(onSuggestion = onRun, onTogglePin = onPin),
                     onAssistantEvent = {},
                 )

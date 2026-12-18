@@ -29,7 +29,6 @@ class HomeSectionsTest {
                     state = HomeUiState(loading = false, sections = listOf(HomeSection.NOTES, HomeSection.UPCOMING)),
                     assistant = AssistantUiState(),
                     level = { 0f },
-                    suggestions = emptyList(),
                     actions = HomeActions(),
                     onAssistantEvent = {},
                 )

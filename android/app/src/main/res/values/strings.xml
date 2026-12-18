@@ -38,10 +38,10 @@
     <string name="result_did_you_mean">התכוונתם ל…?</string>
     <string name="suggest_note_prefill">"פתק: "</string>
     <string name="suggest_reminder_prefill">"תזכורת "</string>
-    <string name="create_note">פתק חדש</string>
-    <string name="create_reminder">תזכורת חדשה</string>
-    <string name="create_list_item">פריט לרשימה</string>
-    <string name="create_list_item_prefill">"להוסיף "</string>
+    <string name="create_note">פתק</string>
+    <string name="create_reminder">תזכורת</string>
+    <string name="create_list">רשימה</string>
+    <string name="create_menu">יצירה</string>
     <string name="shopping_list_name">קניות</string>
 
     <!-- Speech errors (docs/platform/speech.md §4) -->

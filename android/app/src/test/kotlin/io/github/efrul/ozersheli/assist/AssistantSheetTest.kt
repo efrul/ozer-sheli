@@ -3,14 +3,19 @@ package io.github.efrul.ozersheli.assist
 import android.app.Application
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.designsystem.component.ChipItem
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.engine.FollowUp
@@ -41,9 +46,21 @@ class AssistantSheetTest {
         followUps = listOf(FollowUp("להזכיר גם בערב", "להזכיר לי מחר בערב לקנות חלב", toolId = "reminders.create")),
     ).toResultUi("אחר…")
 
+    private val create = listOf(
+        ChipItem("רשימה", key = ChipKeys.NEW_LIST),
+        ChipItem("תזכורת", key = ChipKeys.type("תזכורת ")),
+        ChipItem("פתק", key = ChipKeys.type("פתק: ")),
+    )
+
     private fun show(state: AssistantUiState) = compose.setContent {
         OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
-            AssistantOverlay(state = state, level = { 0f }, suggestions = emptyList(), onEvent = { events += it })
+            AssistantOverlay(
+                state = state,
+                level = { 0f },
+                suggestions = emptyList(),
+                onEvent = { events += it },
+                createItems = create,
+            )
         }
     }
 
@@ -74,10 +91,49 @@ class AssistantSheetTest {
     }
 
     @Test
-    fun theHandleClosesTheSheetForTalkBack() {
+    fun dragUpOpensTheApp() {
+        // docs/design/screens.md §3: "מעבר לאפליקציה: גרירה למעלה".
         show(result)
-        compose.onNodeWithContentDescription("ידית גרירה").performSemanticsAction(SemanticsActions.OnClick)
-        assertEquals(listOf(AssistantEvent.Dismiss), events)
+        compose.onNodeWithText("כיוונתי תזכורת למחר ב־08:00").performTouchInput {
+            swipeUp(startY = centerY, endY = centerY - 400f, durationMillis = 200)
+        }
+        compose.waitForIdle()
+        assertEquals(listOf(AssistantEvent.OpenApp), events)
+    }
+
+    @Test
+    fun theHandleOpensTheAppAndClosesForTalkBack() {
+        show(result)
+        val handle = compose.onNodeWithContentDescription("ידית גרירה")
+        handle.performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(listOf(AssistantEvent.OpenApp), events)
+        val close = handle.fetchSemanticsNode().config[SemanticsActions.CustomActions].single { it.label == "סגירה" }
+        close.action()
+        assertEquals(listOf(AssistantEvent.OpenApp, AssistantEvent.Dismiss), events)
+    }
+
+    @Test
+    fun theWindowHasAHandleWhileListeningToo() {
+        // It used to show only when the window opened without listening.
+        show(AssistantUiState(phase = AssistantPhase.LISTENING))
+        compose.onNodeWithContentDescription("ידית גרירה").performClick()
+        assertEquals(listOf(AssistantEvent.OpenApp), events)
+    }
+
+    @Test
+    fun plusOpensTheCreateMenu() {
+        show(AssistantUiState(createOpen = true))
+        compose.onNodeWithText("פתק").assertIsDisplayed()
+        compose.onNodeWithText("תזכורת").assertIsDisplayed()
+        compose.onNodeWithText("רשימה").performClick()
+        assertEquals(ChipKeys.NEW_LIST, (events.single() as AssistantEvent.Chip).chip.key)
+    }
+
+    @Test
+    fun aTapOutsideClosesTheMenuBeforeTheWindow() {
+        show(AssistantUiState(createOpen = true))
+        compose.onRoot().performTouchInput { click(Offset(centerX, 40f)) }
+        assertEquals(listOf(AssistantEvent.Plus), events)
     }
 
     @Test

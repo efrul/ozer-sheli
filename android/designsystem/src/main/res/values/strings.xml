@@ -51,6 +51,7 @@
     <string name="ds_command_keyboard">מעבר להקלדה</string>
     <string name="ds_sheet_handle">ידית גרירה</string>
     <string name="ds_sheet_close">סגירה</string>
+    <string name="ds_sheet_open_app">פתיחת האפליקציה</string>
     <string name="ds_command_mic">דיבור</string>
     <string name="ds_command_stop">עצירת ההאזנה</string>
     <string name="ds_command_send">שליחה</string>

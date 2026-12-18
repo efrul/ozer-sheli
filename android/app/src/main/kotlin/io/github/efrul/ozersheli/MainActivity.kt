@@ -113,7 +113,8 @@ class MainActivity : ComponentActivity() {
                 NoteRoute(id.coerceAtLeast(0L))
             }
 
-            ACTION_OPEN_LISTS -> ListsRoute()
+            // With EXTRA_CREATE, the new-list dialog ("רשימה" in the "+" menu of the assistant window).
+            ACTION_OPEN_LISTS -> ListsRoute(create = intent.getBooleanExtra(WidgetIntents.EXTRA_CREATE, false))
 
             ACTION_OPEN_SETTINGS -> SettingsRoute
 
