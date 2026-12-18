@@ -63,6 +63,7 @@ import io.github.efrul.ozersheli.ui.notes.NoteEditorScreen
 import io.github.efrul.ozersheli.ui.notes.NoteEditorViewModel
 import io.github.efrul.ozersheli.ui.notes.NotesScreen
 import io.github.efrul.ozersheli.ui.notes.NotesViewModel
+import io.github.efrul.ozersheli.ui.notes.VoiceSearch
 import io.github.efrul.ozersheli.ui.onboarding.OnboardingActions
 import io.github.efrul.ozersheli.ui.onboarding.OnboardingGrants
 import io.github.efrul.ozersheli.ui.onboarding.OnboardingScreen
@@ -110,12 +111,28 @@ fun OzerNavHost(
         composable<NotesRoute> {
             val vm = viewModel { NotesViewModel(graph) }
             val state by vm.state.collectAsStateWithLifecycle()
+            val context = LocalContext.current
+            val voice = remember { VoiceSearch(SpeechInput(context, graph.speechEngines), onText = vm::setQuery) }
+            DisposableEffect(voice) { onDispose { voice.release() } }
+            val mic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                if (granted) voice.listen() else voice.denied()
+            }
             NotesScreen(
                 state = state,
                 onQueryChange = vm::setQuery,
                 onOpen = { nav.navigate(NoteRoute(it.id)) },
                 onNew = { nav.navigate(NoteRoute()) },
                 onBack = { nav.navigateUp() },
+                onFilter = vm::setFilter,
+                onToggleLayout = { vm.setAsList(!state.asList) },
+                listening = voice.listening,
+                onMic = {
+                    val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                        PackageManager.PERMISSION_GRANTED
+                    if (voice.listening || granted) voice.toggle() else mic.launch(Manifest.permission.RECORD_AUDIO)
+                },
+                voiceError = voice.error,
+                onVoiceErrorShown = voice::errorShown,
             )
         }
         composable<NoteRoute> { entry ->

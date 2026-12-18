@@ -10,6 +10,7 @@ import io.github.efrul.ozersheli.ui.lists.ListDetailScreen
 import io.github.efrul.ozersheli.ui.lists.ListDetailUiState
 import io.github.efrul.ozersheli.ui.lists.ListsScreen
 import io.github.efrul.ozersheli.ui.lists.ListsUiState
+import io.github.efrul.ozersheli.ui.notes.NotesFilter
 import io.github.efrul.ozersheli.ui.notes.NotesScreen
 import io.github.efrul.ozersheli.ui.notes.NotesUiState
 import org.junit.Rule
@@ -29,7 +30,19 @@ class NotesListsScreenshotTest {
     @Test
     fun notes() = compose.capture("notes") {
         NotesScreen(
-            state = NotesUiState(notes = SampleData.notes, loading = false),
+            state = NotesUiState.build(SampleData.notes, query = "", filter = NotesFilter.All, asList = false),
+            onQueryChange = {},
+            onOpen = {},
+            onNew = {},
+            onBack = {},
+        )
+    }
+
+    /** The list layout, chosen in the top bar (the design review, D30). */
+    @Test
+    fun notesList() = compose.capture("notes_list") {
+        NotesScreen(
+            state = NotesUiState.build(SampleData.notes, query = "", filter = NotesFilter.All, asList = true),
             onQueryChange = {},
             onOpen = {},
             onNew = {},
@@ -40,7 +53,7 @@ class NotesListsScreenshotTest {
     @Test
     fun notesDark() = compose.capture("notes_dark", preset = StylePresets.Calm, dark = true) {
         NotesScreen(
-            state = NotesUiState(notes = SampleData.notes, loading = false),
+            state = NotesUiState.build(SampleData.notes, query = "", filter = NotesFilter.All, asList = false),
             onQueryChange = {},
             onOpen = {},
             onNew = {},

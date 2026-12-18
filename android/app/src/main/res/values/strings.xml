@@ -112,6 +112,27 @@
     <string name="note_delete_title">למחוק את הפתק?</string>
     <string name="note_delete_body">הפתק יימחק מהמכשיר.</string>
     <string name="note_color">צבע: %1$s</string>
+    <string name="note_color_primary">גוון ראשי</string>
+    <string name="note_color_secondary">גוון משני</string>
+    <string name="note_color_tertiary">גוון שלישי</string>
+    <string name="note_color_red">אדום</string>
+    <string name="note_color_orange">כתום</string>
+    <string name="note_color_yellow">צהוב</string>
+    <string name="note_color_green">ירוק</string>
+    <string name="note_color_teal">טורקיז</string>
+    <string name="note_color_blue">כחול</string>
+    <string name="note_color_purple">סגול</string>
+    <string name="note_color_pink">ורוד</string>
+    <string name="note_color_neutral">בלי צבע</string>
+    <string name="notes_filter_all">הכל</string>
+    <string name="notes_filter_pinned">מוצמדים</string>
+    <string name="notes_section_pinned">מוצמדים</string>
+    <string name="notes_section_others">אחרים</string>
+    <string name="notes_as_list">תצוגת רשימה</string>
+    <string name="notes_as_grid">תצוגת רשת</string>
+    <string name="notes_search_voice">חיפוש בדיבור</string>
+    <string name="notes_search_stop">עצירת ההאזנה</string>
+    <string name="notes_search_listening">האזנה…</string>
 
     <!-- Reminders (screens.md §5) -->
     <string name="reminders_title">תזכורות</string>
