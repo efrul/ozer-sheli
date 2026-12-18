@@ -546,18 +546,27 @@ class DefaultAssistantEngine(
     /**
      * Asks to save an automation. It says when the automation fires as its trigger says it ("כל יום ב-07:00") and its
      * conditions as each says itself ("בלילה"), asking them as dry runs, as the app asks a trigger when to arm it. A
-     * trigger that does not fire again, such as a time that has passed, is not offered for saving, and one that needs a
-     * permission to see its event (`permissions` in its answer) fails with "missing permissions: …" until it is granted,
-     * which the app turns into a button that asks for it. An automation whose trigger waits for an event (`watch`)
-     * repeats: "כשמחברים אוזניות" is a rule, not a single time.
+     * trigger that does not fire again, such as a time that has passed, is not offered for saving, nor is a condition
+     * that cannot be checked ("אם הסוללה מתחת ל-150 אחוז"). A trigger that needs a permission to see its event, or a
+     * condition that needs one to read the phone (`permissions` in their answers), fails with "missing permissions: …"
+     * until it is granted, which the app turns into a button that asks for it. An automation whose trigger waits for an
+     * event (`watch`) repeats: "כשמחברים אוזניות" is a rule, not a single time.
      */
     private suspend fun askToSave(plan: Plan, compound: CompoundInterpretation, now: LocalDateTime): Response {
         val trigger = plan.trigger?.let { dryRun(it, now) }
         if (trigger != null && !trigger.ok) {
             return Response.Failed(Texts.missing(trigger.missing) ?: Texts.AUTOMATION_NEVER, trigger.error)
         }
+        val checks = compound.conditions.map { condition ->
+            dryRun(PlanCall(condition.toolId, PlanBuilder.args(condition)), now)
+        }
+        checks.firstOrNull { !it.ok }?.let { failed ->
+            val say = failed.say?.ifBlank { null } ?: Texts.missing(failed.missing) ?: Texts.CONDITION_NEVER
+            return Response.Failed(say, failed.error)
+        }
         val data = trigger?.data.orEmpty()
-        val denied = permissions(data).filterNot { capabilities.hasPermission(it) }
+        val needed = (permissions(data) + checks.flatMap { permissions(it.data) }).distinct()
+        val denied = needed.filterNot { capabilities.hasPermission(it) }
         if (denied.isNotEmpty()) {
             val missing = MissingCapability(MissingCapability.Kind.PERMISSIONS, denied)
             return Response.Failed(Texts.missing(missing) ?: Texts.FAILED, missing.toString())
@@ -568,10 +577,7 @@ class DefaultAssistantEngine(
         } else {
             plan
         }
-        val conditions = compound.conditions.map { condition ->
-            val outcome = dryRun(PlanCall(condition.toolId, PlanBuilder.args(condition)), now)
-            outcome.data["text"]?.takeIf { outcome.ok }?.let { Values.text(it) }?.ifBlank { null }
-        }
+        val conditions = checks.map { outcome -> outcome.data["text"]?.let { Values.text(it) }?.ifBlank { null } }
         val question = Texts.SAVE_AUTOMATION + texts.automation(saved, compound, now, data, conditions)
         val title = texts.automation(saved, compound, now, data, conditions, next = false)
         val token = remember(Action.Save(saved, title), now)
@@ -943,6 +949,7 @@ internal object Texts {
     const val CANNOT_CORRECT = "את הפעולה הזו אי אפשר לתקן. אפשר לבקש מחדש."
     const val CONDITION_NOT_MET = "התנאי לא התקיים, ולכן לא עשיתי כלום."
     const val CONDITION_FAILED = "לא הצלחתי לבדוק את התנאי, ולכן לא עשיתי כלום."
+    const val CONDITION_NEVER = "לא הצלחתי להבין איך לבדוק את התנאי, ולכן לא שמרתי את האוטומציה."
     const val AUTOMATION_TITLE = "אוטומציה חדשה"
     const val SAVE_AUTOMATION = "לשמור אוטומציה? "
     const val SEQUENCE_TITLE = "כמה פעולות"

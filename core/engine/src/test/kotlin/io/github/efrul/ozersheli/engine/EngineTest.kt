@@ -640,6 +640,59 @@ class EngineTest {
     }
 
     @Test
+    fun `a condition that reads the phone asks for its permission, and one that cannot be checked is not saved`() =
+        runTest {
+            val location = "android.permission.ACCESS_BACKGROUND_LOCATION"
+            val bluetooth = FakeBuiltin("trigger.bluetooth") {
+                BuiltinResult(data = mapOf("watch" to "bluetooth", "text" to "כשהטלפון מתחבר לבלוטות'"))
+            }
+            // As device conditions answer in a dry run: no value, the text, and the permission to read the phone.
+            val battery = FakeBuiltin("condition.battery.below") { args ->
+                val percent = (args["percent"] as Number).toInt()
+                if (percent !in 1..99) return@FakeBuiltin BuiltinResult.fail("'percent' is 1 to 99")
+                BuiltinResult(data = mapOf("text" to "כשהסוללה ב-$percent% או פחות", "permissions" to location))
+            }
+            fun automation(percent: Double) = CompoundInterpretation(
+                CompoundKind.AUTOMATION,
+                trigger = interpretation("trigger.bluetooth"),
+                conditions = listOf(
+                    interpretation("condition.battery.below", "percent" to SlotValue.Number(percent, "$percent")),
+                ),
+                steps = listOf(interpretation("torch.set", "state" to on)),
+                score = 0.9,
+            )
+            val granted = mutableSetOf<String>()
+            val capabilities = object : CapabilityChecker {
+                override fun isInstalled(packageName: String): Boolean = true
+
+                override fun hasPermission(permission: String): Boolean = permission in granted
+
+                override val sdkInt: Int = 34
+            }
+            val saved = mutableListOf<Plan>()
+            val engine = engine(
+                EngineOptions(automations = { plan -> saved.add(plan) }),
+                TableRecognizer(single, mapOf("20" to automation(20.0), "150" to automation(150.0))),
+                builtins = listOf(bluetooth, battery),
+                capabilities = capabilities,
+            )
+            val denied = assertInstanceOf(Response.Failed::class.java, engine.handle(request("20")))
+            assertEquals("missing permissions: $location", denied.reason)
+
+            granted += location
+            val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request("20")))
+            assertEquals(
+                "לשמור אוטומציה? בכל פעם שהטלפון מתחבר לבלוטות', רק כשהסוללה ב-20% או פחות: פנס: תדליק",
+                asked.summary,
+            )
+
+            val never = assertInstanceOf(Response.Failed::class.java, engine.handle(request("150")))
+            assertEquals("לא הצלחתי להבין איך לבדוק את התנאי, ולכן לא שמרתי את האוטומציה.", never.say)
+            assertEquals("'percent' is 1 to 99", never.reason)
+            assertTrue(saved.isEmpty())
+        }
+
+    @Test
     fun `a trigger alone is not a request`() = runTest {
         val arrive = interpretation("trigger.location.arrive", "place" to SlotValue.Entity(SlotType.PLACE, "הבית"))
         val recognizer = TableRecognizer(
