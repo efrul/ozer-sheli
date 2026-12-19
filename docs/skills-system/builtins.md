@@ -99,7 +99,7 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | `ringer.set` | `AudioManager.setRingerMode`: `mode` (`silent`, `vibrate`, `normal`) → `mode`, `text` | שקט, ויציאה משקט, דורשים גישת "נא לא להפריע"; רטט לא | 0.2 |
 | `dnd.set` | `NotificationManager.setInterruptionFilter`: `state` (`on`, `off`, `toggle`) → `state`, `text`. "מופעל" הוא הכללים שהמשתמש הגדיר (`PRIORITY`) | דורש גישת "נא לא להפריע" | 0.2 |
 | `brightness.set` | `Settings.System`: `level` (0–100, מיקום המחוון) או `direction` (`up`, `down`, `auto`) → `level`, `auto`, `text` | דורש `WRITE_SETTINGS` | 0.2 |
-| `settings.open` | `Settings.Panel.*`, `ACTION_*_SETTINGS` | וויפי, NFC ובלוטות' נפתחים כלוח בלבד (מגבלה של אנדרואיד 10+) | 0.1 |
+| `settings.open` | `Settings.Panel.*`, `ACTION_*_SETTINGS`; מ-0.3 גם `hotspot` (`android.settings.TETHER_SETTINGS`, שאין לו קבוע ציבורי, ואחריו `ACTION_WIRELESS_SETTINGS`). לוח שהאפליקציה לא מכירה פותח את מסך ההגדרות הראשי | וויפי, NFC ובלוטות' נפתחים כלוח בלבד (מגבלה של אנדרואיד 10+) | 0.1 |
 | `battery.status` | `BatteryManager` | – | 0.1 |
 | `storage.status` | `StorageStatsManager` | – | 0.1 |
 | `apps.open` | `PackageManager.getLaunchIntentForPackage` | – | 0.1 |
