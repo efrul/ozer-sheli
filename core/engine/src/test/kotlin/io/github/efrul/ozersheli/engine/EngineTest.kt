@@ -8,6 +8,7 @@ import io.github.efrul.ozersheli.nlu.Interpretation
 import io.github.efrul.ozersheli.nlu.Recognizer
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
+import io.github.efrul.ozersheli.nlu.Specificity
 import io.github.efrul.ozersheli.skills.LocalizedText
 import io.github.efrul.ozersheli.skills.ParamSpec
 import io.github.efrul.ozersheli.skills.ParamType
@@ -222,6 +223,45 @@ class EngineTest {
         val late = engine.handle(request("מחר בשמונה", now = NOW.plusSeconds(61)))
         assertInstanceOf(Response.NotUnderstood::class.java, late)
         assertTrue(reminders.calls.isEmpty())
+    }
+
+    @Test
+    fun `a reply that says the request again in full starts it over, keeping what it leaves out`() = runTest {
+        // The rules engine says how many words were the request's own ("תרשום", "פתק"): a restated request has some.
+        fun said(toolId: String, vararg params: Pair<String, SlotValue>, literal: Int) =
+            listOf(Interpretation(toolId, params.toMap(), 0.97, specificity = Specificity(1, 2, literal)))
+        val callMom = SlotValue.Text("להתקשר לאמא")
+        val work = SlotValue.Text("עבודה")
+        val restated = TableRecognizer(
+            single + mapOf(
+                "תרשום פתק" to listOf(Interpretation("notes.create", emptyMap(), 0.93, missing = listOf("text"))),
+                "תרשום פתק לקנות חלב" to said("notes.create", "text" to milk, literal = 2),
+                "תזכיר לי מחר בשמונה להתקשר לאמא" to
+                    said("reminders.create", "text" to callMom, "when" to tomorrowAtEight, literal = 2),
+                "תכוון שעון מעורר בשם עבודה" to
+                    listOf(Interpretation("alarm.set", mapOf("label" to work), 0.93, missing = listOf("time"))),
+                "תכוון שעון מעורר לשבע" to
+                    said("alarm.set", "time" to SlotValue.Time(LocalTime.of(7, 0), "לשבע"), literal = 4),
+            ),
+        )
+        val engine = engine(recognizer = restated)
+        assertInstanceOf(Response.NeedsInput::class.java, engine.handle(request("תרשום פתק")))
+        // Not "תרשום פתק לקנות חלב" as the note's text.
+        val note = assertInstanceOf(Response.Done::class.java, engine.handle(request("תרשום פתק לקנות חלב")))
+        assertEquals("רשמתי: לקנות חלב", note.say)
+        assertEquals("לקנות חלב", notes.calls.single()["text"])
+
+        // A text said again replaces the first one.
+        engine.handle(request("תזכיר לי לקנות חלב"))
+        assertInstanceOf(Response.Done::class.java, engine.handle(request("תזכיר לי מחר בשמונה להתקשר לאמא")))
+        assertEquals(mapOf("text" to "להתקשר לאמא", "when" to "2026-12-17T08:00"), reminders.calls.single())
+
+        // What the reply leaves out stays: the alarm keeps its name.
+        assertInstanceOf(Response.NeedsInput::class.java, engine.handle(request("תכוון שעון מעורר בשם עבודה")))
+        val alarm = assertInstanceOf(Response.Done::class.java, engine.handle(request("תכוון שעון מעורר לשבע")))
+        assertEquals("כיוונתי שעון מעורר ל-07:00", alarm.say)
+        val message = launcher.launched.single().extras["android.intent.extra.alarm.MESSAGE"]
+        assertEquals(ExtraValue.Str("עבודה"), message)
     }
 
     @Test

@@ -57,6 +57,9 @@ object HebrewWeekdays {
         SlotWords.keys("כל", "בכל", "ימי", "בימי", "יום", "ביום", "ימים", "בימים", "של", "ב", "שבוע", "בשבוע")
     private val until = SlotWords.keys("עד", "ועד")
 
+    /** "תמיד" after a day makes it repeat, as "כל" before it does: "ביום שני תמיד" is every Monday. */
+    private val always = SlotWords.key("תמיד")
+
     /** Keys of every weekday word (for the lattice's "known stem" check). */
     val vocabulary: Set<String> = names.keys + phrases.flatMap { it.first } + leading + until + repeating
 
@@ -77,7 +80,7 @@ object HebrewWeekdays {
             val k = keys[i]
             val letterDay = letterDay(words[i])
             when {
-                letterDay == null && (k in leading || k == "ו") -> Unit
+                letterDay == null && (k in leading || k == "ו" || k == always) -> Unit
 
                 k in until -> rangeFrom = result.lastOrNull() ?: return null
 
@@ -98,7 +101,7 @@ object HebrewWeekdays {
             }
             i++
         }
-        val repeats = oneDay || result.size > 1 || keys.any { it in repeating }
+        val repeats = oneDay || result.size > 1 || keys.any { it in repeating || it == always }
         return result.takeIf { it.isNotEmpty() && repeats }
     }
 

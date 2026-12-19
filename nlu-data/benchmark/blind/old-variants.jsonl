@@ -1214,8 +1214,8 @@
 {"id": "old-v-zmanim-x-plain-1214", "text": "מתי הזריחה", "tool": "zmanim.get", "tags": ["short"]}
 {"id": "old-v-zmanim-x-plain-1215", "text": "מתי זריחה מחר", "tool": "zmanim.get", "tags": ["short"]}
 {"id": "old-v-zmanim-x-plain-1216", "text": "מתי צאת הכוכבים", "tool": "zmanim.get", "tags": ["short"]}
-{"id": "old-v-zmanim-x-plain-1217", "text": "זמני היום", "tool": "zmanim.get", "tags": ["short"]}
-{"id": "old-v-zmanim-x-plain-1218", "text": "מה זמני היום", "tool": "zmanim.get", "tags": ["short"]}
+{"id": "old-v-zmanim-x-plain-1217", "text": "זמני היום", "tool": "zmanim.day", "tags": ["short"]}
+{"id": "old-v-zmanim-x-plain-1218", "text": "מה זמני היום", "tool": "zmanim.day", "tags": ["short"]}
 {"id": "old-v-zmanim-x-plain-1219", "text": "מתי חצות היום", "tool": "zmanim.get", "tags": ["short"]}
 {"id": "old-v-shabbat-x-plain-1220", "text": "מתי כניסת שבת", "tool": "zmanim.get", "params": {"which": "candle_lighting"}, "tags": ["short"]}
 {"id": "old-v-shabbat-x-plain-1221", "text": "מתי נכנסת שבת", "tool": "zmanim.get", "params": {"which": "candle_lighting"}, "tags": ["short"]}

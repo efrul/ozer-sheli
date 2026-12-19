@@ -77,6 +77,25 @@ object PhoneNumbers {
         return if (n == kotlin.math.floor(n) && n in 100.0..199.0) n.toLong().toString() else null
     }
 
+    /**
+     * A number said one digit at a time, three digits or more ("שלוש שלוש אפס אחת", "2, 4, 6, 8" → "2468"), or null.
+     * Every word is one digit, so this never reads a number said whole ("שלושים ושלוש").
+     */
+    internal fun digitByDigit(words: List<String>): String? {
+        if (words.size < 3) return null
+        val sb = StringBuilder()
+        for (w in words) {
+            if (w.length == 1 && w[0].isDigit()) {
+                sb.append(w)
+                continue
+            }
+            val k = SlotWords.key(w)
+            val and = if (k.length > 2 && k[0] == 'ו') digitWords[k.substring(1)] else null
+            sb.append(digitWords[k] ?: and ?: return null)
+        }
+        return sb.toString()
+    }
+
     /** Digits said one by one, possibly mixed with digit groups ("אפס חמש ארבע 123 45 67"), or null. */
     private fun spoken(words: List<String>): String? {
         val sb = StringBuilder()

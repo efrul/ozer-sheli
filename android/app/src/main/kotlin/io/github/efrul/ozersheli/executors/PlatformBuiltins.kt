@@ -22,6 +22,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         NotesCreate(graph.notes),
         NotesAppend(graph.notes),
         NotesSearch(graph.notes),
+        NotesDelete(graph.notes),
         RemindersCreate(graph.reminders, alarms, zone),
         RemindersList(graph.reminders, zone),
         RemindersComplete(graph.reminders, alarms, zone),

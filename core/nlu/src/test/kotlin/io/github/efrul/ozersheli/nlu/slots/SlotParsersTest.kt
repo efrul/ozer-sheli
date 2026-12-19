@@ -50,6 +50,19 @@ class HebrewNumbersTest {
     }
 
     @Test
+    fun `reads a number in Hebrew letters only with its marks`() {
+        assertEquals(23, HebrewNumbers.gematria("כ״ג"))
+        assertEquals(15, HebrewNumbers.gematria("ט״ו"))
+        assertEquals(3, HebrewNumbers.gematria("ג׳"))
+        assertEquals(30, HebrewNumbers.gematria("ל׳"))
+        assertEquals(3, HebrewNumbers.gematria("לג׳"), "a proclitic before one letter")
+        assertNull(HebrewNumbers.gematria("כג"), "without the marks the letters are a word")
+        assertNull(HebrewNumbers.gematria("סופ״ש"), "letters that are no number")
+        assertNull(HebrewNumbers.gematria("ג׳ו"))
+        assertNull(HebrewNumbers.parse("כ״ג"), "only an integer slot reads letters")
+    }
+
+    @Test
     fun `rejects what is not a number`() {
         for (t in listOf("שלום", "עשרים שלום", "", "אחת אחת")) assertNull(HebrewNumbers.parse(t), t)
     }
@@ -123,6 +136,56 @@ class HebrewTimesTest {
         assertNull(HebrewTimes.parse("ערב טוב", NOW, TimePreference.DAYTIME))
         assertNull(HebrewTimes.parse("עשר דקות", NOW), "a duration, as in כל עשר דקות")
         assertEquals("08:20", HebrewTimes.parse("שמונה ועשרים דקות", NOW, TimePreference.MORNING).toString())
+    }
+
+    @ParameterizedTest(name = "{0} → {1}")
+    @CsvSource(
+        delimiter = '|',
+        value = [
+            "בעוד עשרים דקות|14:20",
+            "עוד שעה|15:00",
+            "לעוד רבע שעה|14:15",
+            "תוך חצי שעה|14:30",
+            "בעוד שעה וחצי|15:30",
+            "עוד דקה וחצי|14:02", // rounded up to the minute
+        ],
+    )
+    fun `reads a time from now`(text: String, expected: String) {
+        for (prefer in TimePreference.entries) {
+            assertEquals(expected, HebrewTimes.parse(text, NOW, prefer).toString(), "$text ($prefer)")
+        }
+    }
+
+    @Test
+    fun `a time from now is shorter than a day`() {
+        assertNull(HebrewTimes.parse("בעוד יומיים", NOW, TimePreference.MORNING), "a date")
+        assertNull(HebrewTimes.parse("בעוד", NOW, TimePreference.MORNING))
+        assertNull(HebrewTimes.parse("עוד שמונה", NOW, TimePreference.MORNING), "a number, not a duration")
+    }
+
+    @ParameterizedTest(name = "{1} at {0} → {2}")
+    @CsvSource(
+        delimiter = '|',
+        value = [
+            "20:30|לתשע|21:00", // the evening reading comes in half an hour
+            "13:10|שתיים|14:00",
+            "12:17|אחת וחצי|13:30",
+            "20:16|שמונה חמישים וחמש|20:55",
+            "15:00|בשבע|07:00", // 19:00 is four hours away: still the morning
+            "22:00|שבע וחצי|07:30", // 19:30 has passed
+            "18:00|6:10|06:10", // an hour people wake up at stays in the morning
+            "18:00|שש וחצי|06:30",
+            "17:00|רבע לשמונה|07:45",
+            "18:00|בעשר|10:00",
+            "05:00|בשש|06:00",
+            "22:00|בשתים עשרה|00:00", // midnight, two hours away
+            "10:00|בשתים עשרה|12:00",
+            "20:00|בשמונה|08:00", // the evening reading is now, not soon
+        ],
+    )
+    fun `an alarm takes the evening reading when it comes soon`(now: String, text: String, expected: String) {
+        val at = NOW.toLocalDate().atTime(java.time.LocalTime.parse(now))
+        assertEquals(expected, HebrewTimes.parse(text, at, TimePreference.MORNING).toString())
     }
 }
 
@@ -199,6 +262,13 @@ class HebrewDateTimesTest {
     fun `rejects non-datetimes`() {
         assertNull(HebrewDateTimes.parse("לקנות חלב", NOW))
     }
+
+    @Test
+    fun `an evening that comes soon is an alarm's only today`() {
+        val evening = NOW.withHour(20)
+        assertEquals("2026-12-17T09:00", HebrewDateTimes.parse("מחר בתשע", evening, TimePreference.MORNING).toString())
+        assertEquals("2026-12-16T21:00", HebrewDateTimes.parse("בתשע", evening, TimePreference.MORNING).toString())
+    }
 }
 
 class HebrewWeekdaysTest {
@@ -244,6 +314,13 @@ class HebrewWeekdaysTest {
         assertNull(HebrewWeekdays.parse("בשמונה", oneDay = true))
         assertNull(HebrewWeekdays.parse("כל שבוע", oneDay = true), "which day of the week is still open")
     }
+
+    @Test
+    fun `always on one day is every week`() {
+        assertEquals(setOf(DayOfWeek.MONDAY), HebrewWeekdays.parse("ביום שני תמיד"))
+        assertEquals(setOf(DayOfWeek.THURSDAY), HebrewWeekdays.parse("תמיד ביום חמישי"))
+        assertNull(HebrewWeekdays.parse("תמיד"))
+    }
 }
 
 class SimpleSlotsTest {
@@ -268,6 +345,15 @@ class SimpleSlotsTest {
     )
     fun `parses phone numbers`(text: String, expected: String) {
         assertEquals(expected, PhoneNumbers.parse(text))
+    }
+
+    @Test
+    fun `reads a number said one digit at a time`() {
+        assertEquals("2468", PhoneNumbers.digitByDigit(listOf("2", "4", "6", "8")))
+        assertEquals("3301", PhoneNumbers.digitByDigit(listOf("שלוש", "שלוש", "אפס", "ואחת")))
+        assertNull(PhoneNumbers.digitByDigit(listOf("4", "6")), "two digits can be a number said whole")
+        assertNull(PhoneNumbers.digitByDigit(listOf("שלושים", "ושלוש", "אחת")))
+        assertNull(PhoneNumbers.digitByDigit(listOf("12", "3", "4")), "one word, one digit")
     }
 
     @Test

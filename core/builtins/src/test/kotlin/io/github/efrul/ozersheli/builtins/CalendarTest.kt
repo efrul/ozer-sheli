@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -174,6 +175,28 @@ class CalendarTest {
         val chodesh = HebcalNext().invoke(mapOf("event" to "rosh_chodesh"), wednesday).data
         assertEquals("2027-01-09", chodesh["date"])
         assertEquals("ראש חודש שבט", chodesh["name"])
+    }
+
+    @Test
+    fun `hebcal next finds a day of a Hebrew month`() = runTest {
+        // 2026-12-16 is ו׳ בטבת תשפ״ז, and 5787 is a leap year.
+        val shvat = HebcalNext().invoke(mapOf("event" to "23 shvat"), wednesday).data
+        assertEquals("2027-01-31", shvat["date"])
+        assertEquals("כ״ג בשבט", shvat["name"])
+        assertEquals("עוד 46 ימים", shvat["text"])
+        assertEquals("2027-01-31", HebcalNext().invoke(mapOf("event" to "כ״ג בשבט"), wednesday).data["date"])
+        assertEquals("2027-01-31", HebcalNext().invoke(mapOf("event" to "כג שבט"), wednesday).data["date"])
+        // In a leap year Adar is Adar II, where Purim falls; "אדר א" is the first.
+        assertEquals("ז׳ באדר ב׳", HebcalNext().invoke(mapOf("event" to "7 adar"), wednesday).data["name"])
+        assertEquals("ז׳ באדר א׳", HebcalNext().invoke(mapOf("event" to "ז׳ באדר א"), wednesday).data["name"])
+        // A day that has passed this year is next year's.
+        val tevet = HebcalNext().invoke(mapOf("event" to "3 tevet"), wednesday).data
+        assertEquals("ג׳ בטבת", tevet["name"])
+        assertTrue((tevet["daysLeft"] as Long) > 300)
+        // A named event keeps its name: ט״ו בשבט is Tu BiShvat.
+        assertEquals("ט״ו בשבט", HebcalNext().invoke(mapOf("event" to "ט״ו בשבט"), wednesday).data["name"])
+        assertFalse(HebcalNext().invoke(mapOf("event" to "40 shvat"), wednesday).ok)
+        assertFalse(HebcalNext().invoke(mapOf("event" to "יום הולדת"), wednesday).ok)
     }
 
     @Test

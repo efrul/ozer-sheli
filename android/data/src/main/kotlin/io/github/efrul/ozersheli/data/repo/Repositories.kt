@@ -63,13 +63,25 @@ class NotesRepository(private val dao: NoteDao, private val clock: Clock) {
         if (dao.get(note.id) == null) dao.insert(note) else dao.update(note)
     }
 
+    /**
+     * Notes that hold [query]: as it was said, then without niqqud and punctuation, then every word of it that says
+     * something ([HebrewText.contentWords]), in any order: "הקוד של האזעקה" finds "קוד אזעקה: 4521".
+     */
     suspend fun search(query: String): List<Note> {
         val q = query.trim()
         if (q.isEmpty()) return dao.all()
         val direct = dao.search(q)
         if (direct.isNotEmpty()) return direct
         val key = HebrewText.normalize(q)
-        return dao.all().filter { HebrewText.normalize(it.title + " " + it.body).contains(key) }
+        val all = dao.all()
+        val whole = all.filter { HebrewText.normalize(it.title + " " + it.body).contains(key) }
+        if (whole.isNotEmpty()) return whole
+        val words = HebrewText.contentWords(q)
+        if (words.isEmpty()) return emptyList()
+        return all.filter { note ->
+            val said = HebrewText.contentWords(note.title + " " + note.body)
+            words.all { word -> said.any { HebrewText.saysWord(it, word) } }
+        }
     }
 
     /** The note whose title best matches [query] ("הפתק של המתכון" → "מתכון"). */

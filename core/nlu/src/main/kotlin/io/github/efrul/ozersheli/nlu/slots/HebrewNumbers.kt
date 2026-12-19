@@ -1,5 +1,7 @@
 package io.github.efrul.ozersheli.nlu.slots
 
+import io.github.efrul.ozersheli.nlu.text.HebrewLetters
+
 /** A number found at the start of a word range. */
 internal data class NumberMatch(
     val value: Double,
@@ -104,6 +106,37 @@ object HebrewNumbers {
      */
     fun ordinal(word: String): Int? = ordinals[SlotWords.key(word)]
         ?: SlotWords.strippedReadings(word, "בלהמ", 2).firstNotNullOfOrNull { ordinals[it] }
+
+    private val letterValues: Map<Char, Int> = buildMap {
+        "אבגדהוזחט".forEachIndexed { i, c -> put(c, i + 1) }
+        "יכלמנסעפצ".forEachIndexed { i, c -> put(c, (i + 1) * 10) }
+        "קרשת".forEachIndexed { i, c -> put(c, (i + 1) * 100) }
+        mapOf('ך' to 20, 'ם' to 40, 'ן' to 50, 'ף' to 80, 'ץ' to 90).forEach { (c, v) -> put(c, v) }
+    }
+
+    /**
+     * A number written in Hebrew letters with a geresh or gershayim, as a day of a Hebrew month is: "ג׳" → 3, "כ״ג" →
+     * 23, "ט״ו" → 15, its letters from the largest down; null for any other word ("סופ״ש"). Not part of [parse]: "ב׳"
+     * is as often Monday, and without the marks the letters are a word, so only an `integer` slot reads it.
+     */
+    fun gematria(word: String): Int? {
+        val marks = word.count { it == HebrewLetters.GERESH || it == HebrewLetters.GERSHAYIM }
+        if (marks != 1 || word.length < 2) return null
+        var letters = word.filter { it != HebrewLetters.GERESH && it != HebrewLetters.GERSHAYIM }
+        when (word.last()) {
+            // A geresh follows one letter: "ג׳", or "לג׳" after a proclitic, which the lattice leaves whole.
+            HebrewLetters.GERESH -> {
+                if (letters.length == 2 && letters[0] in HebrewLetters.PROCLITIC_LETTERS) letters = letters.substring(1)
+                if (letters.length != 1) return null
+            }
+
+            else -> if (letters.length < 2 || word[word.length - 2] != HebrewLetters.GERSHAYIM) return null
+        }
+        val values = letters.map { letterValues[it] ?: return null }
+        // A number is written from the largest letter down ("כ״ג", "תשפ״ז"); "סופ״ש" is an abbreviation.
+        if (values.zipWithNext().any { (a, b) -> b > a }) return null
+        return values.sum()
+    }
 
     /** Parses [text] when all of it is one number; null otherwise. */
     fun parse(text: String): Double? = parseWords(SlotWords.words(text))

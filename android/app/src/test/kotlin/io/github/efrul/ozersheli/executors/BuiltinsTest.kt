@@ -98,6 +98,24 @@ class BuiltinsTest {
     }
 
     @Test
+    fun `notes delete removes the note it names and undo brings it back`() = runTest {
+        val notes = NotesRepository(db.notes(), clock)
+        listOf("החניה בקומה מינוס 2", "לקנות מתנה לדנה").forEach {
+            NotesCreate(notes).invoke(mapOf("text" to it), BuiltinContext(now))
+        }
+        val deleted = NotesDelete(notes).invoke(mapOf("note" to "החניה"), BuiltinContext(now))
+        assertTrue(deleted.ok)
+        assertEquals("החניה בקומה מינוס 2", deleted.data["text"])
+        assertEquals(listOf("לקנות מתנה לדנה"), notes.notes.first().map { it.body })
+        deleted.undo!!.invoke()
+        assertEquals(2, notes.notes.first().size)
+
+        assertFalse(NotesDelete(notes).invoke(mapOf("note" to "ביטוח"), BuiltinContext(now)).ok)
+        assertFalse(NotesDelete(notes).invoke(emptyMap(), BuiltinContext(now)).ok)
+        assertEquals(2, notes.notes.first().size)
+    }
+
+    @Test
     fun `lists add splits items, creates the list, and undo removes what it made`() = runTest {
         val lists = ListsRepository(db, clock)
         val add = ListsAdd(lists)

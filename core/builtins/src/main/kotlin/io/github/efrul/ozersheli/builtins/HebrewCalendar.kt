@@ -147,8 +147,9 @@ class HebcalConvert(private val dates: HebrewDates = HebrewDates()) : Builtin {
 }
 
 /**
- * `hebcal.next { event }` → `date`, `daysLeft`, `text` ("עוד 12 ימים"), `name`, `hebrew`. [event] is `shabbat`,
- * `rosh_chodesh`, `holiday` (the next holiday of any kind), or a holiday by id or Hebrew name (`chanukah`, "פסח").
+ * `hebcal.next { event }` → `date`, `daysLeft`, `text` ("עוד 12 ימים"), `name`, `hebrew`, `weekday`. [event] is
+ * `shabbat`, `rosh_chodesh`, `holiday` (the next holiday of any kind), a holiday by id or Hebrew name (`chanukah`,
+ * "פסח"), or a day of a Hebrew month: "23 shvat", "כ״ג בשבט", "ג׳ תמוז" (its `name` is then the date, "כ״ג בשבט").
  * Today counts: during Chanukah, the next Chanukah is today.
  */
 class HebcalNext(private val dates: HebrewDates = HebrewDates()) : Builtin {
@@ -168,8 +169,12 @@ class HebcalNext(private val dates: HebrewDates = HebrewDates()) : Builtin {
                 "date" to date.toString(),
                 "daysLeft" to days,
                 "text" to DayCounts.text(days),
-                // "The next holiday" names the day it found; a named event keeps its own name.
-                "name" to (dates.holiday(date)?.takeIf { Events.isGeneric(event) } ?: Events.label(event)),
+                // "The next holiday" names the day it found, a day of a month is its date, and a named event keeps
+                // its own name.
+                "name" to when {
+                    Events.isDayOfMonth(event) -> dates.format(date, withYear = false)
+                    else -> dates.holiday(date)?.takeIf { Events.isGeneric(event) } ?: Events.label(event)
+                },
                 "hebrew" to dates.format(date, withYear = true),
                 "weekday" to HebrewText.weekday(date),
             ),
@@ -229,8 +234,72 @@ internal object Events {
         "תשעה באב" to "tisha_beav", "טו באב" to "tu_beav",
     ).mapKeys { (name, _) -> HebrewKeys.key(name) }
 
-    /** The test for [event] (an id or a Hebrew name), or null when it is unknown. */
+    /** The test for [event] (an id, a Hebrew name or a day of a Hebrew month), or null when it is unknown. */
     fun find(event: String): Test? = idOf(event)?.let { BY_ID.getValue(it).first }
+        ?: dayOfMonth(event)?.let { (day, month) -> { _, c -> c.jewishDayOfMonth == day && inMonth(month, c) } }
+
+    /** True when [event] is a day of a Hebrew month ("23 shvat", "כ״ג בשבט") rather than a named event. */
+    fun isDayOfMonth(event: String): Boolean = idOf(event) == null && dayOfMonth(event) != null
+
+    /** Month ids, as the `hebrew_month` list of core.hebcal has them. */
+    private val MONTH_IDS = setOf(
+        "tishrei", "cheshvan", "kislev", "tevet", "shvat", "adar", "adar1", "adar2", "nisan", "iyar", "sivan",
+        "tamuz", "av", "elul",
+    )
+
+    private val MONTH_NAMES: Map<String, String> = mapOf(
+        "תשרי" to "tishrei", "חשון" to "cheshvan", "חשוון" to "cheshvan", "מרחשון" to "cheshvan",
+        "מרחשוון" to "cheshvan", "מר חשוון" to "cheshvan", "כסלו" to "kislev", "כסליו" to "kislev", "טבת" to "tevet",
+        "שבט" to "shvat", "אדר" to "adar", "אדר א" to "adar1", "אדר ראשון" to "adar1", "אדר ב" to "adar2",
+        "אדר שני" to "adar2", "ניסן" to "nisan", "אייר" to "iyar", "איר" to "iyar", "סיון" to "sivan",
+        "סיוון" to "sivan", "תמוז" to "tamuz", "אב" to "av", "מנחם אב" to "av", "אלול" to "elul",
+    ).mapKeys { (name, _) -> HebrewKeys.key(name) }
+
+    /** "23 shvat", "כ״ג בשבט", "ט״ו באב": the day (1–30) and the month id, or null. */
+    private fun dayOfMonth(event: String): Pair<Int, String>? {
+        val words = event.trim().split(Regex("\\s+"))
+        if (words.size < 2) return null
+        val day = dayNumber(words[0])?.takeIf { it in 1..MAX_DAY } ?: return null
+        val rest = words.drop(1).joinToString(" ")
+        val month = rest.lowercase().takeIf { it in MONTH_IDS } ?: monthOf(rest) ?: return null
+        return day to month
+    }
+
+    private fun monthOf(name: String): String? {
+        val key = HebrewKeys.key(name)
+        return MONTH_NAMES[key] ?: key.takeIf { it.length > 2 && it[0] == 'ב' }?.let { MONTH_NAMES[it.substring(1)] }
+    }
+
+    /** "23", or a day in Hebrew letters with or without geresh and gershayim ("כ״ג", "כג", "ג׳"). */
+    private fun dayNumber(word: String): Int? {
+        word.toIntOrNull()?.let { return it }
+        val letters = word.filter { it.isLetter() }
+        if (letters.isEmpty() || letters.any { it !in Gematria.VALUES }) return null
+        return letters.sumOf { Gematria.VALUES.getValue(it) }
+    }
+
+    /**
+     * Whether [c] is in [month]. Adar in a leap year is Adar II, where Purim falls; "אדר א" is Adar I, and in a common
+     * year both are the one Adar.
+     */
+    private fun inMonth(month: String, c: JewishCalendar): Boolean = c.jewishMonth == when (month) {
+        "nisan" -> JewishCalendar.NISSAN
+        "iyar" -> JewishCalendar.IYAR
+        "sivan" -> JewishCalendar.SIVAN
+        "tamuz" -> JewishCalendar.TAMMUZ
+        "av" -> JewishCalendar.AV
+        "elul" -> JewishCalendar.ELUL
+        "tishrei" -> JewishCalendar.TISHREI
+        "cheshvan" -> JewishCalendar.CHESHVAN
+        "kislev" -> JewishCalendar.KISLEV
+        "tevet" -> JewishCalendar.TEVES
+        "shvat" -> JewishCalendar.SHEVAT
+        "adar", "adar2" -> if (c.isJewishLeapYear) JewishCalendar.ADAR_II else JewishCalendar.ADAR
+        "adar1" -> JewishCalendar.ADAR
+        else -> return false
+    }
+
+    private const val MAX_DAY = 30
 
     /** The Hebrew name of [event]. */
     fun label(event: String): String = idOf(event)?.let { BY_ID.getValue(it).second } ?: event
