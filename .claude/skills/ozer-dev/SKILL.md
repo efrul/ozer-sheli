@@ -141,7 +141,11 @@ Versions follow SemVer from `0.1.0`. The `VERSION` file holds the base version; 
 2. In `CHANGELOG.md`, turn `[Unreleased]` into `## [0.1.0-alpha.1] - YYYY-MM-DD` and open a new `[Unreleased]`. In the
    same PR, add a `[x] 0.1.0-alpha.1 שוחררה (YYYY-MM-DD)` line to the version's **מצב** block in `docs/roadmap.md`, and
    update the status line at the top of `README.md`.
-3. PR `chore(release): 0.1.0-alpha.1`; after merge, tag `v0.1.0-alpha.1` on `main` and push the tag.
+3. PR `chore(release): 0.1.0-alpha.1`; after merge, tag `v0.1.0-alpha.1` on `main` and push the tag. Where tags
+   cannot be pushed (a cloud session), start the release without a tag push instead:
+   `gh api -X POST repos/efrul/ozer-sheli/actions/workflows/release.yml/dispatches -f ref=main -f 'inputs[version]=0.1.0-alpha.1'`
+   (on a computer: `gh workflow run release.yml -f version=0.1.0-alpha.1`). The workflow checks the version,
+   makes the tag and runs the release on it; `inputs[dry_run]=true` only checks.
 4. `release.yml` builds, signs, tests and publishes the APK, `update.json`, signed packs with `catalog.json`, the CLI,
    the `ozer-pack-author` zip and `SHA256SUMS`.
 5. After a final release, bump `VERSION` to the next version in a PR.
