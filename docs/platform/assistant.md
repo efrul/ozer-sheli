@@ -96,8 +96,10 @@ sequenceDiagram
 `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, `INTERNET` (בודק עדכונים בלבד), `ACCESS_NETWORK_STATE` (‏"הורדה רק ב-Wi-Fi",
 תנאי הרשת של `WorkManager`, ותנאי הוויפי של אוטומציות), `ACCESS_WIFI_STATE` (לאיזו רשת וויפי הטלפון מחובר, עם הרשאת
 המיקום), `BLUETOOTH` (עד אנדרואיד 11, במקום `BLUETOOTH_CONNECT`: אילו מכשירי בלוטות' מחוברים), `REQUEST_INSTALL_PACKAGES` ו-`UPDATE_PACKAGES_WITHOUT_USER_ACTION` (עדכון עצמי,
-[updates.md §5](updates.md#5-התקנת-האפליקציה)), `com.android.alarm.permission.SET_ALARM`. ‏`WAKE_LOCK`
-ו-`FOREGROUND_SERVICE` מגיעות מהמניפסט של `WorkManager`, שמריץ את הבדיקה היומית ואת האוטומציות.
+[updates.md §5](updates.md#5-התקנת-האפליקציה)), `com.android.alarm.permission.SET_ALARM`,
+`FOREGROUND_SERVICE` ו-`FOREGROUND_SERVICE_SPECIAL_USE` (מאנדרואיד 14; שירות ההאזנה לטלפון בשביל אוטומציות, כשהאפליקציה
+לא העוזר של המערכת, [automation.md §2](automation.md#2-מי-מריץ-את-המנוע)). ‏`WAKE_LOCK`, וגם `FOREGROUND_SERVICE`, מגיעות
+מהמניפסט של `WorkManager`, שמריץ את הבדיקה היומית ואת האוטומציות.
 
 ### 4.4 הגדרות מוגבלות (אנדרואיד 13+, ו-ECM באנדרואיד 15+)
 
