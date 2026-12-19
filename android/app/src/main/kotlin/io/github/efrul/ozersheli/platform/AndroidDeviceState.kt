@@ -18,6 +18,7 @@ import android.os.BatteryManager
 import android.os.Build
 import io.github.efrul.ozersheli.builtins.Battery
 import io.github.efrul.ozersheli.builtins.BluetoothDevice
+import io.github.efrul.ozersheli.builtins.DeviceEvents
 import io.github.efrul.ozersheli.builtins.DeviceState
 import io.github.efrul.ozersheli.builtins.Read
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -54,6 +55,39 @@ class AndroidDeviceState(
     override suspend fun headphones(): Read<Boolean> {
         val audio = context.getSystemService(AudioManager::class.java) ?: return Read.Unknown("no audio service")
         return Read.Value(headphonesConnected(audio))
+    }
+
+    /**
+     * Whether headphones or a headset are among [audio]'s outputs: wired, USB or Bluetooth. A Bluetooth output that
+     * reports itself as a car, a speaker or a watch is not headphones, so getting into the car is not "connecting
+     * headphones"; one whose kind Android does not tell (see [bluetoothKind]) still is.
+     */
+    fun headphonesConnected(audio: AudioManager): Boolean =
+        audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { output ->
+            when (output.type) {
+                !in HEADPHONE_TYPES -> false
+                AudioDeviceInfo.TYPE_BLUETOOTH_A2DP -> bluetoothKind(output).let { it == null || it == HEADPHONES }
+                else -> true
+            }
+        }
+
+    /**
+     * The kind of Bluetooth device ([DeviceEvents.BLUETOOTH_KINDS]) behind [output], by the class of device it
+     * reports, or null when Android does not tell: before Android 9, which gives no address, without
+     * BLUETOOTH_CONNECT from Android 12, or when the address is hidden.
+     */
+    @SuppressLint("MissingPermission", "InlinedApi")
+    private fun bluetoothKind(output: AudioDeviceInfo): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return null
+        if (!capabilities.hasPermission(Manifest.permission.BLUETOOTH_CONNECT)) return null
+        val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter ?: return null
+        return try {
+            DeviceEvents.bluetoothKind(adapter.getRemoteDevice(output.address).bluetoothClass?.deviceClass)
+        } catch (_: IllegalArgumentException) {
+            null
+        } catch (_: SecurityException) {
+            null
+        }
     }
 
     // BLUETOOTH_CONNECT is only a name before Android 12, where the capability checker counts it as granted.
@@ -171,6 +205,9 @@ class AndroidDeviceState(
         private val PROFILES = listOf(BluetoothProfile.A2DP, BluetoothProfile.HEADSET)
         private const val PROXY_TIMEOUT_MS = 2_000L
 
+        /** The kind ([DeviceEvents.BLUETOOTH_KINDS]) a Bluetooth output has to be to count as headphones. */
+        private const val HEADPHONES = "headphones"
+
         /** How Android names a network it does not tell, before the quotes come off. */
         private const val HIDDEN = "<unknown ssid>"
 
@@ -181,9 +218,5 @@ class AndroidDeviceState(
             add(AudioDeviceInfo.TYPE_USB_HEADSET)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(AudioDeviceInfo.TYPE_BLE_HEADSET)
         }
-
-        /** Whether headphones or a headset are among [audio]'s outputs: wired, USB or Bluetooth. */
-        fun headphonesConnected(audio: AudioManager): Boolean =
-            audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type in HEADPHONE_TYPES }
     }
 }

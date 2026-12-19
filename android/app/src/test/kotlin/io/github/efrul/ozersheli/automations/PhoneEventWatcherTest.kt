@@ -20,6 +20,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.builtins.DeviceEvents
 import io.github.efrul.ozersheli.platform.AndroidDeviceState
+import io.github.efrul.ozersheli.platform.bluetoothOutput
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -159,6 +160,22 @@ class PhoneEventWatcherTest {
         idle()
         watch(DeviceEvents.HEADPHONES)
         assertEquals(2, events.size)
+    }
+
+    @Test
+    fun `getting into a Bluetooth car is not connecting headphones`() {
+        shadowOf(app).grantPermissions(Manifest.permission.BLUETOOTH_CONNECT)
+        val audio = shadowOf(app.getSystemService(AudioManager::class.java))
+        val car = bluetoothOutput(app, "00:11:22:33:44:55", 0x0420)
+        val buds = bluetoothOutput(app, "66:77:88:99:AA:BB", 0x0418)
+        start()
+        watch(DeviceEvents.HEADPHONES)
+        audio.addOutputDevice(car, true)
+        idle()
+        assertEquals(emptyList<Any>(), events)
+        audio.addOutputDevice(buds, true)
+        idle()
+        assertEquals(listOf(mapOf("watch" to "headphones", "state" to "connected")), events)
     }
 
     /** The phone's only network: Wi-Fi when [on], else mobile data; the Wi-Fi service names [ssid]. */

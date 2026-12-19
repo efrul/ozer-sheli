@@ -21,6 +21,8 @@ class DeviceSignals(
     private val reminders: RemindersRepository,
     private val place: suspend () -> ZmanimPlace,
 ) : SuggestionSignalsSource {
+    private val deviceState = AndroidDeviceState(context)
+
     override suspend fun read(now: Instant): SuggestionSignals {
         val next = runCatching {
             reminders.pendingNow().firstOrNull { it.triggerAt >= now.toEpochMilli() - RECENT_MS }
@@ -42,7 +44,7 @@ class DeviceSignals(
 
     private fun headphonesConnected(): Boolean {
         val audio = context.getSystemService(AudioManager::class.java) ?: return false
-        return AndroidDeviceState.headphonesConnected(audio)
+        return deviceState.headphonesConnected(audio)
     }
 
     private companion object {

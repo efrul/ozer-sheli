@@ -3,7 +3,6 @@ package io.github.efrul.ozersheli.platform
 import android.Manifest
 import android.app.Application
 import android.bluetooth.BluetoothAdapter
-import android.bluetooth.BluetoothClass
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
@@ -84,6 +83,23 @@ class AndroidDeviceStateTest {
     }
 
     @Test
+    fun `a Bluetooth car or speaker is not headphones, once Android tells what the device is`() = runTest {
+        val address = "00:11:22:33:44:55"
+        fun connected(deviceClass: Int) =
+            shadowOf(audio).setOutputDevices(listOf(bluetoothOutput(app, address, deviceClass)))
+        connected(0x0420)
+        assertEquals("without BLUETOOTH_CONNECT the kind is unknown", Read.Value(true), state.headphones())
+        shadowOf(app).grantPermissions(Manifest.permission.BLUETOOTH_CONNECT)
+        assertEquals("car audio", Read.Value(false), state.headphones())
+        connected(0x0414)
+        assertEquals("a loudspeaker", Read.Value(false), state.headphones())
+        connected(0x0418)
+        assertEquals("headphones", Read.Value(true), state.headphones())
+        connected(0x0100)
+        assertEquals("a computer has no kind, so it counts as before", Read.Value(true), state.headphones())
+    }
+
+    @Test
     fun `the ringer mode by its name`() = runTest {
         audio.ringerMode = AudioManager.RINGER_MODE_VIBRATE
         assertEquals(Read.Value("vibrate"), state.ringer())
@@ -103,12 +119,7 @@ class AndroidDeviceStateTest {
     private fun device(address: String, name: String, deviceClass: Int): BluetoothDevice =
         ShadowBluetoothDevice.newInstance(address).also {
             shadowOf(it).setName(name)
-            shadowOf(it).setBluetoothClass(
-                ReflectionHelpers.callConstructor(
-                    BluetoothClass::class.java,
-                    ReflectionHelpers.ClassParameter.from(Int::class.javaPrimitiveType, deviceClass),
-                ),
-            )
+            shadowOf(it).setBluetoothClass(bluetoothClass(deviceClass))
         }
 
     @Test

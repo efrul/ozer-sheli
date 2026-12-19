@@ -38,7 +38,8 @@ private typealias PendingEvent = suspend () -> Map<String, Any?>?
  *
  * - the battery falling (`battery_low`) and filling up while it charges (`power`, `full`): the battery broadcast;
  * - the charger connected and disconnected (`power`): the power broadcasts;
- * - headphones (`headphones`): the audio outputs, wired, USB or Bluetooth;
+ * - headphones (`headphones`): the audio outputs, wired, USB or Bluetooth, but not a Bluetooth car or speaker
+ *   ([AndroidDeviceState.headphonesConnected]);
  * - Wi-Fi (`wifi`): a network callback, and the network's name from the Wi-Fi service, which Android tells only with
  *   location;
  * - Bluetooth (`bluetooth`): [BluetoothEventReceiver] in the manifest, which this turns on and off. Android delivers it
@@ -184,7 +185,7 @@ class PhoneEventWatcher(
             val audio = audio ?: return
             registered = on
             if (on) {
-                connected = AndroidDeviceState.headphonesConnected(audio)
+                connected = deviceState.headphonesConnected(audio)
                 audio.registerAudioDeviceCallback(this, main)
             } else {
                 audio.unregisterAudioDeviceCallback(this)
@@ -198,7 +199,7 @@ class PhoneEventWatcher(
         private fun changed() {
             val audio = audio ?: return
             if (!registered) return
-            val now = AndroidDeviceState.headphonesConnected(audio)
+            val now = deviceState.headphonesConnected(audio)
             if (now == connected) return
             connected = now
             val state = if (now) DeviceEvents.CONNECTED else DeviceEvents.DISCONNECTED
