@@ -143,10 +143,11 @@ tools:
       he.fail: "לא מצאתי פתק כזה, ולא מחקתי כלום."
     sentences:
       he:
-        - "(~delete|~remove) [את] [ה](פתק|פתקית|הערה) (על|של|עם|בנושא|שכתוב בו) {note}"
-        - "(~delete|~remove) [את] [ה](פתק|פתקית|הערה) [ה]{note}"
-        - "(~delete|~remove) [לי] [את] [ה](פתק|פתקית|הערה)"
-        - "(~delete|~remove) (מ|מתוך) (פתקים|הערות) [את] {note}"
+        - "(~delete|~remove) [את] (פתק|פתקית|הערה) (על|של|עם|בנושא|שכתוב בו) {note}"
+        - "(~delete|~remove) [את] (פתק|פתקית|הערה) {note}"
+        - "(~delete|~remove) [לי] [את] (פתק|פתקית|הערה)"
+        # Whole words: a prefix of its own ("(מ|מתוך) פתקים") would take the מ of "מרשימת" when "פתקים" is not said.
+        - "(~delete|~remove) (מהפתקים|מההערות) [את] {note}"
     examples:
       - text: "תמחק את הפתק על המזגן"
         params: { note: "המזגן" }
