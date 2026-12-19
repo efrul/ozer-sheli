@@ -38,7 +38,7 @@
 
 | סשן | ענף | מה | קבצים |
 |---|---|---|---|
-| שלב 4, אוטומציות | `claude/awesome-hamilton-tkzpkd` | כלי תנאים וטריגרים, `core.automation` | `CompoundRecognizer`, `RuleRecognizer`, `Conditions.kt`, מסד הנתונים מגרסה 3 והלאה |
+| שלב 4, אוטומציות | `claude/awesome-hamilton-tkzpkd` | כלי תנאים וטריגרים, `core.automation`, PR טיוטה #56 | `CompoundRecognizer`, `RuleRecognizer`, `Conditions.kt`, מסד הנתונים מגרסה 3 והלאה |
 
 ## 4. העברה אחרי 0.3 (2026-12-19)
 
