@@ -46,15 +46,20 @@ tools:
         if: "when.hour < 17"
     sentences:
       he:
-        - "~remind [לי|לנו|אותי|אותנו] {when} [ש]{text}"
+        # [ל] before the time: "להערב בשמונה" is a time, and not the start of a reminder without one.
+        - "~remind [לי|לנו|אותי|אותנו] [ל]{when} [ש]{text}"
         - "~remind [לי|לנו|אותי|אותנו] [ש]{text} {when}"
-        - "~remind [לי|לנו|אותי|אותנו] {when} על {text}"
+        - "~remind [לי|לנו|אותי|אותנו] [ל]{when} על {text}"
         - "~remind [לי|לנו|אותי|אותנו] על {text} {when}"
         # Without the time: it is asked for ("מתי להזכיר?").
         - "~remind [לי|לנו|אותי|אותנו] [ש|על]{text}"
-        - "(תזכורת|תזכורות|רימיינדר) [חדשה] {when} [על] [ש]{text}"
+        - "(תזכורת|תזכורות|רימיינדר) [חדשה] [על] [ש]{text}"
+        # "תזכורת חדשה" asks what to remind of, rather than reminding of "חדשה".
+        - "(תזכורת|רימיינדר) חדשה"
+        - "(~set|~create|~add|~write|~do) [לי|לנו] (תזכורת|רימיינדר) [חדשה]"
+        - "(תזכורת|תזכורות|רימיינדר) [חדשה] [ל]{when} [על] [ש]{text}"
         - "(תזכורת|תזכורות|רימיינדר) [חדשה] [על] [ש]{text} {when}"
-        - "(~set|~create|~add|~write|~do) [לי|לנו] (תזכורת|רימיינדר) {when} [על] [ש]{text}"
+        - "(~set|~create|~add|~write|~do) [לי|לנו] (תזכורת|רימיינדר) [ל]{when} [על] [ש]{text}"
         - "(~set|~create|~add|~write|~do) [לי|לנו] (תזכורת|רימיינדר) [על] [ש]{text} {when}"
         - "(~set|~create|~add|~write|~do) [לי|לנו] (תזכורת|רימיינדר) [חדשה] [על] [ש]{text}"
         - "{when} ~remind [לי|לנו|אותי|אותנו] [ש]{text}"
@@ -103,6 +108,11 @@ tools:
         params: { text: "לקבוע תור לשיננית" }
       - text: "תזכירי לי להתקשר לחשמלאי"
         params: { text: "להתקשר לחשמלאי" }
+      - text: "תזכורת לשלם את החשמל"
+        params: { text: "לשלם את החשמל" }
+      - "רימיינדר להתקשר לרואה החשבון"
+      - "תזכורת חדשה"
+      - "תיצרי לי תזכורת חדשה"
     negatives:
       - "תרשום פתק לקנות חלב"
       - "תעיר אותי מחר בשש"
