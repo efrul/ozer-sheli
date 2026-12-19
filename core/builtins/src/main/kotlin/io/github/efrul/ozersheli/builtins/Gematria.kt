@@ -20,7 +20,8 @@ class Gematria : Builtin {
         BuiltinResult(data = mapOf("value" to value.toLong(), "word" to word, "text" to "$word בגימטריה: $value"))
     }
 
-    private companion object {
+    internal companion object {
+        /** The value of every Hebrew letter, final letters included. */
         val VALUES: Map<Char, Int> = buildMap {
             "אבגדהוזחט".forEachIndexed { i, c -> put(c, i + 1) }
             "יכלמנסעפצ".forEachIndexed { i, c -> put(c, (i + 1) * 10) }
