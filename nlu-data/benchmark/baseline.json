@@ -1,7 +1,7 @@
 {
     "format": "ozer-bench/1",
     "engine": "rules",
-    "date": "2026-12-18",
+    "date": "2026-12-19",
     "data": "nlu-data/benchmark/he",
     "lines": {
         "core": 411,
@@ -14,11 +14,11 @@
         "slotF1": 93.6,
         "exact": 92.9,
         "rejection": 95.9,
-        "plans": 87.8,
+        "plans": 89.8,
         "noisyIntent": null,
         "futurePlans": 0.0,
-        "latencyP50Ms": 5.45,
-        "latencyP95Ms": 21.09
+        "latencyP50Ms": 4.67,
+        "latencyP95Ms": 15.46
     },
     "intents": {
         "alarm.dismiss": {
@@ -408,7 +408,7 @@
             "intent": 98.5,
             "exact": 95.6,
             "rejection": 85.7,
-            "plans": 61.5
+            "plans": 69.2
         },
         "filler": {
             "lines": 17,
@@ -476,7 +476,7 @@
         },
         "sequence": {
             "lines": 45,
-            "plans": 86.7
+            "plans": 88.9
         },
         "short": {
             "lines": 140,
@@ -800,13 +800,6 @@
             "expected": "apps.open",
             "got": "nothing",
             "reason": "nothing was recognized"
-        },
-        {
-            "id": "log-0033",
-            "text": "תדליקי פנס ואז תכבי אותו",
-            "expected": "immediate: torch.set → torch.set",
-            "got": "immediate: steps torch.set → timer.dismiss (0.78)",
-            "reason": "steps: expected [torch.set, torch.set], got [torch.set, timer.dismiss]"
         },
         {
             "id": "log-0035",

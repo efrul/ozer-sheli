@@ -32,6 +32,34 @@ class CompoundRecognitionTest {
     }
 
     @Test
+    fun `a later part refers back to what the previous one acted on`() {
+        val texts = listOf(
+            "תדליק את הפנס ואז תכבי אותו",
+            "תדליקי פנס ואז תכבי אותו",
+            "תדליק את הפנס, ואחר כך תכבה אותו",
+        )
+        for (text in texts) {
+            val c = compound(text)
+            assertEquals(CompoundKind.IMMEDIATE, c.kind, text)
+            assertEquals(listOf("torch.set", "torch.set"), c.steps.map { it.toolId }, text)
+            assertEquals(listOf("true", "false"), c.steps.map { render(it.params.getValue("state")) }, text)
+        }
+    }
+
+    @Test
+    fun `a part read as the same tool with its pronoun keeps its own words`() {
+        val c = compound("תדליק את הפנס ותזכיר לי בעוד עשר דקות לכבות אותו")
+        assertEquals(listOf("torch.set", "reminders.create"), c.steps.map { it.toolId })
+        assertEquals("לכבות אותו", render(c.steps[1].params.getValue("text")))
+    }
+
+    @Test
+    fun `a pronoun that nothing clear reads stays unread`() {
+        // No tool closes an app: "תסגור את וייז" is not a step, and neither is "תסגור אותו".
+        assertNull(recognizer.recognizeCompound("תפתח את וייז ואז תסגור אותו", context))
+    }
+
+    @Test
     fun `trigger without an end marker`() {
         val c = compound("כשאני מגיע הביתה תזכיר לי לקחת כביסה")
         assertEquals(CompoundKind.AUTOMATION, c.kind)

@@ -40,6 +40,12 @@ import io.github.efrul.ozersheli.nlu.text.Tokenizer
  * negative, and a part that starts with a negation word ("ואל תדליק") are not read, since dropping the word reverses
  * them.
  *
+ * A later part can refer back with an object pronoun ("תדליק את הפנס ואז תכבי אותו"). Read alone, "תכבי אותו" is a
+ * ringing timer, so the part is also read with the pronoun standing for what the previous part acted on, words after its
+ * verb ("תכבי את הפנס"). That reading is taken when it is clear ([NluConfig.executeThreshold]), names another tool than
+ * the part's own reading, and scores at least as well. A part whose own reading is the same tool keeps its own words:
+ * "ותזכיר לי לכבות אותו" stays a reminder to "לכבות אותו".
+ *
  * A sequence, or a trigger clause without a marker, wins over the single reading when that one is weak, when the
  * compound scores higher, or when every part is strong and every cut is a clear one (connector, "ו" + a command verb).
  * This keeps "תזכיר לי לקנות חלב וגם ביצים" a single reminder, and "תזכיר לי כל יום בשמונה לקחת כדור" a single
@@ -99,6 +105,11 @@ internal class CompoundRecognizer(
     private val negations: Set<String> = lexicon.negations
         .flatMap { word -> Tokenizer.tokenize(word).filter { it.type != TokenType.PUNCT }.map { it.key } }
         .toSet()
+
+    /** Keys of the object pronouns a later part refers back with ("אותו", "אותה", "אותם", "אותן"). */
+    private val pronouns: Set<String> = PRONOUNS.map(HebrewNormalizer::key).toSet()
+
+    private val objectMarker: String = HebrewNormalizer.key(OBJECT_MARKER)
 
     /**
      * What a part is recognized as. [UNMARKED] is a trigger clause without a marker, at the start or the end of the
@@ -356,13 +367,78 @@ internal class CompoundRecognizer(
             }
         }
 
+        val referMemo = HashMap<List<Any>, Interpretation?>()
+
+        /** The words of the part from [start] to [end], without the ignored words and punctuation at its ends. */
+        fun words(start: Pos, end: Int): IntRange? {
+            var s = start.token
+            var e = end
+            while (s < e && (s in analysis.ignored || tokens[s].type == TokenType.PUNCT)) s++
+            while (e > s && (e - 1 in analysis.ignored || tokens[e - 1].type == TokenType.PUNCT)) e--
+            return if (e > s) s until e else null
+        }
+
+        /**
+         * The action part from [start] to [end] read with its object pronoun standing for what [previous] acted on:
+         * "תכבי אותו" after "תדליק את הפנס" is read as "תכבי את הפנס". Which words of the previous part that is is not
+         * known, so every run of up to [MAX_OBJECT_WORDS] words after its verb is tried ("טיימר", "טיימר לעשר דקות",
+         * "דקות"…), and the best clear reading wins. Null when the part has no pronoun after a verb, or no reading is
+         * clear.
+         */
+        fun referring(previous: Segment, start: Pos, end: Int): Interpretation? {
+            val range = words(start, end) ?: return null
+            val pronoun = range.firstOrNull { k ->
+                tokens[k].type == TokenType.WORD && tokens[k].key in pronouns && !(k == start.token && start.offset > 0)
+            } ?: return null
+            if (pronoun == range.first) return null
+            negation(tokens, start, end, Role.ACTION) ?: return null
+            return referMemo.getOrPut(listOf(previous.start, previous.end, start, end)) {
+                val before = words(previous.start, previous.end) ?: return@getOrPut null
+                // The previous part's verb is its first word; what it acted on comes after it.
+                val after = (before.first + 1..before.last).filter { tokens[it].type == TokenType.WORD }
+                    .take(MAX_OBJECT_WORDS)
+                val objects = after.indices.flatMap { i ->
+                    (i until after.size).map { j -> after[i] to after[j] }
+                }.filter { (a, b) -> tokens[a].key != objectMarker && tokens[b].key != objectMarker }
+                    .map { (a, b) -> normalized.originalSpan(tokens[a].start, tokens[b].end) }
+                    .distinct()
+                if (objects.isEmpty()) return@getOrPut null
+                val from = when (range.first) {
+                    start.token -> tokens[start.token].startOf(start.offset)
+                    else -> tokens[range.first].start
+                }
+                val head = normalized.originalSpan(from, tokens[pronoun].start).trim()
+                val tail = if (pronoun < range.last) {
+                    normalized.originalSpan(tokens[pronoun + 1].start, tokens[range.last].end).trim()
+                } else {
+                    ""
+                }
+                val kinds = setOf(IntentKind.ACTION, IntentKind.QUERY)
+                val allowed = context.kinds?.let { kinds intersect it } ?: kinds
+                if (allowed.isEmpty()) return@getOrPut null
+                objects.mapNotNull { thing ->
+                    val text = listOf(head, "$OBJECT_MARKER $thing", tail).filter { it.isNotEmpty() }.joinToString(" ")
+                    recognizeSpan(text, context.copy(kinds = allowed, maxResults = 1)).firstOrNull()
+                }.filter { it.score >= config.executeThreshold }
+                    .maxWithOrNull(compareBy({ it.score }, { it.toolId == previous.interpretation.toolId }))
+            }
+        }
+
         fun evaluate(chosen: List<Cut>) {
             val segments = ArrayList<Segment>()
             var start = Pos(0, 0)
             var role = Role.ACTION
             for (k in 0..chosen.size) {
                 val end = if (k < chosen.size) chosen[k].end else tokens.size
-                val interpretation = segment(start, end, role)
+                val own = segment(start, end, role)
+                val previous = segments.lastOrNull { it.role == Role.ACTION }
+                val referred = if (role == Role.ACTION && previous != null) referring(previous, start, end) else null
+                val interpretation = when {
+                    referred == null -> own
+                    own == null -> referred
+                    referred.toolId != own.toolId && referred.score >= own.score -> referred
+                    else -> own
+                }
                 if (interpretation == null) return
                 if (interpretation !== EMPTY) segments += Segment(start, end, role, interpretation)
                 if (k < chosen.size) {
@@ -550,6 +626,15 @@ internal class CompoundRecognizer(
 
         /** What "ולא" joins in a negated clause: "לא שבת ולא חג" is "שבת או חג". */
         const val OR = "או"
+
+        /** The object pronouns a later part refers back with: "ואז תכבי אותו". */
+        val PRONOUNS = listOf("אותו", "אותה", "אותם", "אותן")
+
+        /** What a definite object comes after, and what the pronoun is replaced with in front of it: "את הפנס". */
+        const val OBJECT_MARKER = "את"
+
+        /** How many words after the previous part's verb a pronoun may stand for ("טיימר לעשר דקות"). */
+        const val MAX_OBJECT_WORDS = 4
 
         /** The most words a trigger clause without a marker at the end of a request has ("כל יום ראשון בשבע וחצי"). */
         const val MAX_TAIL_WORDS = 8
