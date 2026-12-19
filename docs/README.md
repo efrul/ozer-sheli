@@ -60,6 +60,7 @@
 | [שחרור גרסאות](dev/release.md) | SemVer, versionCode, תהליך, חתימה |
 | [חובת תיעוד](dev/documentation.md) | מה מתעדים ואיפה, שפה, אכיפה |
 | [GitHub](dev/github.md) | ענפים, commits, PRs, תוויות, מה GitHub נותן |
+| [סשנים של Claude](dev/agent-sessions.md) | הרגלים שחוסכים זמן, סשן בענן, סשנים במקביל, והעברה מסשן לסשן |
 | [החלטות (ADR)](adr/README.md) | כל ההחלטות הארכיטקטוניות |
 
 ## מחקר (רקע, רובו באנגלית)

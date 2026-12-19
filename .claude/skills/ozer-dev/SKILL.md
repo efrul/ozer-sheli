@@ -45,7 +45,7 @@ hit two or three rows; do every part in the same branch, because the PR checklis
 | Architectural decision, significant dependency, rejected alternative | New ADR in `docs/adr/NNNN-title.md` from `0000-template.md`, plus the index in `docs/adr/README.md` | – |
 | A format: `ozer-pack`, `ozer-sentences`, `ozer-plan`, `ozer-model`, `update.json`, `catalog.json` | The spec in `docs/`, the schema in `schemas/`, a migration note, an ADR if breaking, and the copies in `.claude/skills/ozer-pack-author/references/` (and its `scripts/check_pack.py` when validation rules change) | Schema tests, `ozer validate skills/` |
 | New builtin | Row in `docs/skills-system/builtins.md`, KDoc, permissions in its spec | Unit test (pure) or Robolectric test (platform) |
-| Skill pack | `skills/<id>/README.md`, `skills/<id>/CHANGELOG.md`, bump `version` | `ozer validate --strict`, `ozer test`, `ozer bench` |
+| Skill pack | `skills/<id>/README.md`, `skills/<id>/CHANGELOG.md`, bump `version` once per app release (already bumped since the last release: add to that section) | `ozer validate --strict`, `ozer test`, `ozer bench` |
 | NLU (normalizer, matcher, lexicon, slot parsers) | `docs/nlu/` if behavior changed | `./gradlew :core:nlu:test`, `ozer bench`: more than 1 point drop on any intent blocks the PR |
 | New Android permission | Permissions table in `docs/platform/assistant.md` §4, with the reason | – |
 | Screen, component or widget | `docs/design/` | Re-record Roborazzi: `./gradlew :android:app:recordRoborazziDebug`, attach before/after to the PR |
@@ -53,7 +53,7 @@ hit two or three rows; do every part in the same branch, because the PR checklis
 | New dependency | `gradle/libs.versions.toml` only, and its license in `THIRD_PARTY_NOTICES.md` | – |
 | Build, test or release step | `docs/dev/` | – |
 | Bug fix | – | A regression test that fails before the fix |
-| Implements an item of `docs/roadmap.md` (or part of one), or a design-review decision (`D7`, …) | `docs/roadmap.md`: tick the item in the current version's **מצב** block with the PR number, or say what is in and what is left. The review in `docs/design/review-*.md`: a row in "מה כבר נכנס", and take the decision out of "עוד לא נכנס". Update the date line of each | – |
+| Implements an item of `docs/roadmap.md` (or part of one), or a design-review decision (`D7`, …) | `docs/roadmap.md`: tick the item in the current version's **מצב** block with the PR number, or say what is in and what is left. The review in `docs/design/review-*.md`: a row in "מה כבר נכנס", and take the decision out of "עוד לא נכנס" | – |
 
 The full policy is `docs/dev/documentation.md`; read it if a case is not covered here.
 
@@ -94,6 +94,12 @@ python3 tools/docs-check/check_docs.py           # links, anchors, PROJECT_MAP c
 If a command can't run in your environment (no Android SDK, no emulator), say so in the PR description rather than
 claiming it passed. An improvement in `ozer bench` updates `nlu-data/benchmark/baseline.json` in the same PR.
 
+Run what the change touches: the module's tests, the pack and NLU gates when packs or NLU changed, screenshots when the
+UI changed. CI runs the whole matrix on every PR, so a full local `./gradlew check` is only needed when CI can't run.
+Never run `recordRoborazziDebug` in the same Gradle invocation as `verifyRoborazziDebug` or `check`.
+Numbers quoted in docs (benchmark results and the like) are as of the change; don't chase them later
+(`docs/dev/documentation.md`, "מספרים").
+
 ## 5. Commit
 
 Conventional Commits, one logical change per commit, subject in English, imperative, lower case, no period:
@@ -124,11 +130,12 @@ Docs that belong to a change go in the same commit as the change, or in a commit
 - Title in Conventional Commits form (it becomes the squash commit). Description may be in Hebrew.
 - Fill in `.github/pull_request_template.md`: what and why, how it was tested, the documentation checklist, screenshots
   for UI changes, `ozer bench` numbers for NLU changes.
-- Record progress before opening it (§2): most feature PRs tick an item in the roadmap's **מצב** block, and many add a
-  row to the design review. The next session and the repo owner learn what is done from those two documents, not
+- Open it early (a draft is fine) so its number is known, and record progress in it (§2): most feature PRs tick an
+  item in the roadmap's **מצב** block, and many add a row to the design review. The next session and the repo owner learn what is done from those two documents, not
   from the PR list.
-- Labels: area labels are added from paths by `.github/labeler.yml`; add `breaking`, `skip-changelog` (only for changes
-  no user can notice) or `run:emulator` (runs the APK on an emulator via APK-Runner) when they apply.
+- Labels: add `breaking`, `skip-changelog` (only for changes no user can notice) or `run:emulator` (runs the APK on an
+  emulator via APK-Runner) when they apply.
+- Cloud sessions (only `gh api` works, no tag pushes, Maven Central 429s, the design tools): `docs/dev/agent-sessions.md`.
 - Squash merge by default. A large PR with deliberately organized commits may be rebase-merged.
 
 ## 7. Releases

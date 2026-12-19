@@ -72,7 +72,8 @@ Refs #12
 | עדיפות | `priority:high`, `priority:low` |
 | מיוחדות | `breaking`, `skip-changelog`, `run:emulator`, `good first issue`, `nlu-miss` |
 
-תוויות התחום מתווספות אוטומטית לפי הקבצים שהשתנו (`.github/labeler.yml`). התוויות וה-Milestones נוצרים בסקריפט
+תוויות מוסיפים ביד, כשהן נחוצות. ה-workflow שהוסיף את תוויות התחום לפי הקבצים נכשל בהפעלה בכל PR, ולכן הוסר
+(2026-12-19). התוויות וה-Milestones נוצרים בסקריפט
 `tools/github/bootstrap.sh` (דרך `gh api`).
 
 ## 4. סודות

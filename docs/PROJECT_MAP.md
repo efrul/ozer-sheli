@@ -89,7 +89,7 @@ ozer-sheli/
 ├── gradle/                   libs.versions.toml (כל הגרסאות) ו-Gradle wrapper
 ├── build.gradle.kts · settings.gradle.kts · gradle.properties · gradlew
 │
-├── .github/                  workflows (ci, release, apk-test, labeler), תבניות issue ו-PR, dependabot, CODEOWNERS
+├── .github/                  workflows (ci, release, apk-test), תבניות issue ו-PR, dependabot, CODEOWNERS
 │   ├── actions/setup-build/  צעד משותף: JDK 21, Gradle עם מטמון, Android SDK 36
 │   ├── apk-test/             תרחישי APK-Runner לבדיקה באמולטור: בקשות בהקלדה ובדיקת התשובות
 │   └── release.yml           קטגוריות הערות השחרור לפי תוויות ה-PR

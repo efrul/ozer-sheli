@@ -63,12 +63,15 @@ python3 tools/docs-check/check_docs.py           # documentation checks (also in
 11. **Progress is recorded in the same PR.** A PR that implements an item of [docs/roadmap.md](docs/roadmap.md), or
     part of one, ticks it in that version's **מצב** block with the PR number (a partial item gets a line saying what
     is in and what is left). A PR that implements a design-review decision (`D7`, …) adds a row to the review's "מה כבר
-    נכנס" table in `docs/design/review-*.md` and takes the decision out of its "עוד לא נכנס" list. Update the date line
-    of each document you touch. A release adds its line to the same **מצב** block.
+    נכנס" table in `docs/design/review-*.md` and takes the decision out of its "עוד לא נכנס" list. Open the PR early
+    (a draft is fine) so its number is known. A release adds its line to the same **מצב** block.
+12. **Private material.** What the repo owner shares in a session (personal logs, other people's code, files with keys
+    or tokens) never goes into the repo and is never quoted. Requests written fresh in the same spirit are fine. Don't
+    name the owner's private apps.
 
 ## Definition of done
 
-- [ ] Builds and `./gradlew check` passes
+- [ ] CI is green (locally: the tests of what you changed)
 - [ ] Tests added/updated (and `ozer test` / `ozer bench` when skills or NLU changed)
 - [ ] Docs updated per the documentation table, including `CHANGELOG.md` and `docs/PROJECT_MAP.md` when relevant
 - [ ] Screenshots re-recorded for UI changes
@@ -80,3 +83,5 @@ python3 tools/docs-check/check_docs.py           # documentation checks (also in
 - [`.claude/skills/ozer-dev`](.claude/skills/ozer-dev/SKILL.md): how to work in this repo (docs, commits, PRs, tests, releases).
 - [`.claude/skills/ozer-pack-author`](.claude/skills/ozer-pack-author/SKILL.md): how to author a skill pack (tools,
   sentences, intents, tests). Portable: works for any AI tool that can read Markdown.
+- [`docs/dev/agent-sessions.md`](docs/dev/agent-sessions.md): habits that save time, cloud-session recipes, which
+  session holds what, and the handoff from the last session.
