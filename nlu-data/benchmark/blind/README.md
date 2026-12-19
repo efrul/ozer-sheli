@@ -41,13 +41,14 @@ python3 -I tools/nlu-eval/old_corpus.py <התיקייה של ozer.tsv ו-compoun
 | `notes_list` | `notes.search` | "הצג את הפתקים": חיפוש בלי מילה, שמראה את כל הפתקים |
 | `camera` | `apps.open` עם "פתח", אחרת `camera.photo` | "תפתח את המצלמה" פותח את האפליקציה, כמו במבחן הראשי (`app-0004`) |
 | `shabbat` | `zmanim.shabbat` ב"זמני שבת", אחרת `zmanim.get` | "מתי נכנסת שבת" שואל רק על הכניסה (`candle_lighting`), "מתי יוצאת שבת" רק על היציאה (`havdalah`) |
+| `zmanim` | `zmanim.day` ב"זמני היום", אחרת `zmanim.get` | "זמני היום" הם כל הזמנים יחד. שאלה על זמן אחד ("מתי השקיעה") היא `zmanim.get` |
 | `messages_read` | `notifications.read` | |
 | `wifi`, `bluetooth` | `setting.switch` | |
 | `silent`, `vibrate` | `ringer.set` | |
 | `calls_log` | `calls.last` | |
 | `navigate` | `navigate.home` כשיש "הביתה", אחרת `navigate.to` | |
 | `oos` | `null` | בקשה שאסור שתפעיל כלי |
-| `note_delete` | לא נכנסה | אין כלי שמוחק פתק בקול. 12 שורות |
+| `note_delete` | לא נכנסה | 12 שורות. כשהן נכתבו לא היה כלי שמוחק פתק. `notes.delete` נוסף ב-2026-12-19, והן ייכנסו בהרצה הבאה של המחולל, שלא נמצא במאגר |
 
 התגים נלקחים מצורת הפועל שבמזהה: ציווי ועתיד בזכר `masc`, בנקבה `fem`, עתיד ברבים `plural`, שם פועל `infinitive`
 ו-`polite`, ובקשה בלי פועל `short`.
@@ -118,6 +119,7 @@ ozer bench --data nlu-data/benchmark/blind
 | 2026-12-18 | 8 של `shabbat` | מ-`zmanim.shabbat` ל-`zmanim.get`, עם `which`: שאלה על הכניסה או על היציאה בלבד מקבלת את הזמן הזה. "זמני שבת" נשאר `zmanim.shabbat` |
 | 2026-12-18 | 3 של `screen_read` | נכנסו, ל-`screen.read`, כשנוסף הכלי |
 | 2026-12-18 | 15 ב-`old-corpus.jsonl` | לפי ההחלטות שכבר נכנסו לכלים: תאריך של מחר הוא `hebcal.convert`; "חצי מ-90" ו"שליש של 600" הם `calc.percent`; "תשתיק" לבד היא `volume.mute` (כמו `dev-0058`); "תנגן שירים של…" הוא `music.play`; "איך הולכים מפה ל…" הוא `navigate.mode`; "פתח את השעון" הוא `alarms.show` |
+| 2026-12-19 | `old-o65`, `old-o66`, `old-v-zmanim-x-plain-1217`, `old-v-zmanim-x-plain-1218` | "זמני היום" ו"מה זמני היום" עברו מ-`zmanim.get` לכלי החדש `zmanim.day`, שעונה בכל זמני היום יחד. `zmanim.get` עונה על זמן אחד, ובלי זמן הוא שואל "איזה זמן?" |
 
 ## מגבלה
 

@@ -52,6 +52,11 @@ def shabbat(text):
     return "zmanim.shabbat" if "זמני" in text else "zmanim.get"
 
 
+def zmanim(text):
+    """"זמני היום" is all of the day's times (zmanim.day, from 2026-12-19); one time alone is zmanim.get."""
+    return "zmanim.day" if "זמני היום" in text else "zmanim.get"
+
+
 def messages(text):
     return "notifications.from" if re.search(r"(הודעה|הודעות) מ\S", text) else "notifications.read"
 
@@ -107,7 +112,7 @@ LABELS = {
     "holiday": ("hebcal.next", None),
     "roshchodesh": ("hebcal.next", None),
     "parasha": ("hebcal.parsha", None),
-    "zmanim": ("zmanim.get", None),
+    "zmanim": (zmanim, None),
     "shabbat": (shabbat, None),
     "dafyomi": ("hebcal.daf_yomi", None),
     "omer": ("hebcal.omer", None),
