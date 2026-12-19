@@ -139,4 +139,99 @@ class DeviceTriggersTest {
             (wifi.data["permissions"] as List<String>).toSet(),
         )
     }
+
+    @Test
+    fun `the battery event is the one only when the level falls past the percentage`() = runTest {
+        val armed = TriggerBatteryBelow().answer("percent" to 20).data
+        fun battery(level: Any?, previous: Any?) = mapOf(
+            "watch" to "battery_low",
+            "level" to level,
+            "previous" to previous,
+        )
+        assertTrue(DeviceEvents.matches(armed, battery(20, 21)))
+        assertTrue(DeviceEvents.matches(armed, battery(15L, 30L)), "a fall past it in one step")
+        assertFalse(DeviceEvents.matches(armed, battery(19, 20)), "already at it: it came when it fell to 20")
+        assertFalse(DeviceEvents.matches(armed, battery(21, 22)))
+        assertFalse(DeviceEvents.matches(armed, battery(21, 20)), "rising")
+        assertFalse(DeviceEvents.matches(armed, battery(15, null)), "the fall was not seen")
+        // As stored: the answer through JSON, where a whole number may come back as a double.
+        assertTrue(DeviceEvents.matches(armed + ("percent" to 20.0), battery(20.0, 21.0)))
+        assertFalse(DeviceEvents.matches(armed, battery(20, 21) + ("watch" to "power")))
+    }
+
+    @Test
+    fun `charging and headphones events are the one by their state`() = runTest {
+        val on = TriggerCharging().answer().data
+        val full = TriggerCharging().answer("state" to "full").data
+        val power = mapOf("watch" to "power", "state" to "connected")
+        assertTrue(DeviceEvents.matches(on, power))
+        assertFalse(DeviceEvents.matches(full, power))
+        assertTrue(DeviceEvents.matches(full, power + ("state" to "full")))
+        assertFalse(DeviceEvents.matches(on, mapOf("watch" to "power")), "an event without a state")
+
+        val off = TriggerHeadphones().answer("state" to "disconnected").data
+        assertTrue(DeviceEvents.matches(off, mapOf("watch" to "headphones", "state" to "disconnected")))
+        assertFalse(DeviceEvents.matches(off, mapOf("watch" to "headphones", "state" to "connected")))
+        assertFalse(DeviceEvents.matches(off, mapOf("watch" to "power", "state" to "disconnected")))
+        // An answer without a state is the default one, connected.
+        assertTrue(
+            DeviceEvents.matches(
+                mapOf("watch" to "headphones"),
+                mapOf("watch" to "headphones", "state" to "connected"),
+            ),
+        )
+    }
+
+    @Test
+    fun `a bluetooth event is the one by any device, its kind or its name`() = runTest {
+        val carClass = 0x0420
+        val speakerClass = 0x0414
+        fun bt(state: String, name: String?, deviceClass: Number?) =
+            mapOf("watch" to "bluetooth", "state" to state, "device" to name, "class" to deviceClass)
+        val any = TriggerBluetooth().answer().data
+        assertTrue(DeviceEvents.matches(any, bt("connected", null, null)), "any device, even one Android does not name")
+        assertFalse(DeviceEvents.matches(any, bt("disconnected", "Mazda", carClass)))
+
+        val car = TriggerBluetooth().answer("kind" to "car").data
+        assertTrue(DeviceEvents.matches(car, bt("connected", "Mazda", carClass)))
+        assertTrue(DeviceEvents.matches(car, bt("connected", "Mazda", carClass.toLong())), "the class as stored")
+        assertFalse(DeviceEvents.matches(car, bt("connected", "JBL Flip 5", speakerClass)))
+        assertFalse(DeviceEvents.matches(car, bt("connected", "Mazda", null)), "a device of no known kind")
+        val leaving = TriggerBluetooth().answer("state" to "disconnected", "kind" to "car").data
+        assertTrue(DeviceEvents.matches(leaving, bt("disconnected", "Mazda", carClass)))
+
+        // A name wins over the kind, and is found in the device's name, case and spaces aside.
+        val named = TriggerBluetooth().answer("device" to "jbl  flip", "kind" to "car").data
+        assertTrue(DeviceEvents.matches(named, bt("connected", "JBL Flip 5", speakerClass)))
+        assertFalse(DeviceEvents.matches(named, bt("connected", "Mazda", carClass)))
+        assertFalse(DeviceEvents.matches(named, bt("connected", null, speakerClass)))
+    }
+
+    @Test
+    fun `a wifi event is the one for any network, or for the network it names`() = runTest {
+        fun wifi(state: String, network: String?) = mapOf("watch" to "wifi", "state" to state, "network" to network)
+        val any = TriggerWifi().answer().data
+        assertTrue(DeviceEvents.matches(any, wifi("connected", null)))
+        assertTrue(DeviceEvents.matches(any, wifi("connected", "Home")))
+        assertFalse(DeviceEvents.matches(any, wifi("disconnected", "Home")))
+
+        val home = TriggerWifi().answer("network" to "home").data
+        assertTrue(DeviceEvents.matches(home, wifi("connected", "\"Home\"")), "Android quotes the name")
+        assertFalse(DeviceEvents.matches(home, wifi("connected", "Office")))
+        assertFalse(DeviceEvents.matches(home, wifi("connected", null)), "Android did not tell the name")
+        val left = TriggerWifi().answer("state" to "disconnected", "network" to "Home").data
+        assertTrue(DeviceEvents.matches(left, wifi("disconnected", "Home")))
+        assertFalse(DeviceEvents.matches(left, wifi("connected", "Home")))
+    }
+
+    @Test
+    fun `an answer that is not a device trigger's matches nothing`() {
+        assertFalse(DeviceEvents.matches(emptyMap(), mapOf("watch" to "power", "state" to "connected")))
+        assertFalse(
+            DeviceEvents.matches(
+                mapOf("watch" to "place", "state" to "connected"),
+                mapOf("watch" to "place", "state" to "connected"),
+            ),
+        )
+    }
 }

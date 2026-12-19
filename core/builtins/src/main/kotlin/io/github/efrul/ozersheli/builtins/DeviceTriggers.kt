@@ -79,6 +79,58 @@ object DeviceEvents {
     /** Whether a Wi-Fi network named [name] is [network], case and spaces aside. Android quotes names; quotes go. */
     fun isNetwork(name: String, network: String): Boolean = fold(name.removeSurrounding("\"")) == fold(network)
 
+    /**
+     * Whether [event], what the app saw on the phone, is the one a device trigger waits for: [armed] is the trigger's
+     * answer when the automation was armed (`watch` and the values it keeps). The event says what happened, by its
+     * `watch`:
+     * - [BATTERY_LOW]: `level`, and `previous`, the level before it. It is the one when the level falls to `percent`
+     *   or below from above it, so it comes once each time the battery runs down. Without `previous` (the first
+     *   reading after the app started) the fall was not seen, and it is not.
+     * - [POWER]: `state`, [CONNECTED], [DISCONNECTED] or [FULL].
+     * - [HEADPHONES]: `state`.
+     * - [BLUETOOTH]: `state`, and the device's name (`device`) and Bluetooth class of device (`class`), when Android
+     *   tells them.
+     * - [WIFI]: `state`, and the name of the network joined or left (`network`), when Android tells it. A trigger for
+     *   one network is not the one for an event that does not name it.
+     */
+    fun matches(armed: Map<String, Any?>, event: Map<String, Any?>): Boolean {
+        val watch = text(armed["watch"]) ?: return false
+        if (text(event["watch"]) != watch) return false
+        if (watch == BATTERY_LOW) {
+            val percent = number(armed["percent"]) ?: return false
+            val level = number(event["level"]) ?: return false
+            val previous = number(event["previous"]) ?: return false
+            return previous > percent && level <= percent
+        }
+        if ((text(event["state"]) ?: return false) != (text(armed["state"]) ?: CONNECTED)) return false
+        return when (watch) {
+            POWER, HEADPHONES -> true
+
+            BLUETOOTH -> isBluetoothDevice(
+                name = text(event["device"]),
+                deviceClass = number(event["class"])?.toInt(),
+                kind = text(armed["kind"]),
+                device = text(armed["device"]),
+            )
+
+            WIFI -> {
+                val network = text(armed["network"]) ?: return true
+                val name = text(event["network"]) ?: return false
+                isNetwork(name, network)
+            }
+
+            else -> false
+        }
+    }
+
+    private fun text(value: Any?): String? = value?.toString()?.trim()?.ifEmpty { null }
+
+    private fun number(value: Any?): Double? = when (value) {
+        is Number -> value.toDouble()
+        is String -> value.trim().toDoubleOrNull()
+        else -> null
+    }
+
     private fun fold(text: String): String = text.trim().lowercase().replace(Regex("\\s+"), " ")
 }
 
