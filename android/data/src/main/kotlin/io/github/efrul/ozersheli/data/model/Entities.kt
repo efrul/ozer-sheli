@@ -72,6 +72,8 @@ data class ListItem(
     val done: Boolean = false,
     val position: Int = 0,
     val createdAt: Long,
+    /** How much of it, in its written form ("×2", "10", "1 ק״ג"), shown at the side of the row; see `ItemQuantity`. */
+    val quantity: String? = null,
 )
 
 data class TaskListWithItems(

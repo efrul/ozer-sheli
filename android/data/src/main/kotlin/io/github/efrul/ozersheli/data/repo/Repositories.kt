@@ -310,12 +310,16 @@ class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {
         return createList(clean) to true
     }
 
-    /** Adds items at the end of the list, skipping blank ones; returns what was added. */
+    /**
+     * Adds items at the end of the list, skipping blank ones; returns what was added. A quantity said at the start or the
+     * end of an item ("2 חלב", "קילו עגבניות") is kept apart from its text ([ItemQuantity]).
+     */
     suspend fun addItems(listId: Long, texts: List<String>): List<ListItem> = db.withTransaction {
         val start = dao.maxPosition(listId) + 1
         val now = clock.millis()
-        val items = texts.map { it.trim() }.filter { it.isNotEmpty() }.mapIndexed { i, text ->
-            ListItem(listId = listId, text = text, position = start + i, createdAt = now)
+        val items = texts.map { it.trim() }.filter { it.isNotEmpty() }.mapIndexed { i, raw ->
+            val (text, quantity) = ItemQuantity.split(raw)
+            ListItem(listId = listId, text = text, quantity = quantity, position = start + i, createdAt = now)
         }
         val ids = dao.insertItems(items)
         items.zip(ids) { item, id -> item.copy(id = id) }
@@ -344,9 +348,9 @@ class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {
         }
     }
 
-    /** Items of [listId] whose text matches [text] (exact first, then contains). */
+    /** Items of [listId] whose text matches [text] (exact first, then contains), without its quantity ("2 חלב"). */
     suspend fun findItems(listId: Long, text: String): List<ListItem> {
-        val key = HebrewText.normalize(text)
+        val key = HebrewText.normalize(ItemQuantity.split(text).text)
         val items = dao.items(listId)
         val exact = items.filter { HebrewText.normalize(it.text) == key }
         return exact.ifEmpty { items.filter { HebrewText.normalize(it.text).contains(key) } }

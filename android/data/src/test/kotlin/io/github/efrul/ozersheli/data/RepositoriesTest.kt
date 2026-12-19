@@ -95,6 +95,20 @@ class RepositoriesTest {
     }
 
     @Test
+    fun lists_keepAQuantityApartFromTheItem() = runTest {
+        // The design review, D39: "2 חלב" is "חלב" with "×2" at the side of the row, and removing "2 חלב" finds it.
+        val repo = ListsRepository(db, clock)
+        val list = repo.createList("קניות")
+        val added = repo.addItems(list.id, listOf("2 חלב", "קילו עגבניות", "10 פיתות", "חלב 3%"))
+        assertEquals(listOf("חלב", "עגבניות", "פיתות", "חלב 3%"), added.map { it.text })
+        assertEquals(listOf("×2", "1 ק״ג", "10", null), added.map { it.quantity })
+        val stored = repo.get(list.id)!!.sortedItems
+        assertEquals(added.map { it.text to it.quantity }, stored.map { it.text to it.quantity })
+        assertEquals(listOf(added[0].id), repo.findItems(list.id, "2 חלב").map { it.id })
+        assertEquals(listOf(added[1].id), repo.findItems(list.id, "עגבניות").map { it.id })
+    }
+
+    @Test
     fun lists_openItemsByListInOrder() = runTest {
         // The items line of the list cards (the design review, D18): open items only, in each list's order.
         val repo = ListsRepository(db, clock)

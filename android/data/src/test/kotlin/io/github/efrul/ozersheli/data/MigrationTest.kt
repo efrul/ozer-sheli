@@ -88,6 +88,35 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun version4To5_keepsListItemsWithoutAQuantity() {
+        helper.createDatabase(NAME, 4).use { db ->
+            db.execSQL(
+                "INSERT INTO lists (id, name, icon, pinned, position, createdAt) " +
+                    "VALUES (1, 'קניות', NULL, 0, 0, 1700000000000)",
+            )
+            db.execSQL(
+                "INSERT INTO list_items (id, listId, text, done, position, createdAt) " +
+                    "VALUES (5, 1, 'חלב', 0, 0, 1700000000000)",
+            )
+        }
+        helper.runMigrationsAndValidate(NAME, 5, true).use { db ->
+            db.query("SELECT text, quantity FROM list_items WHERE id = 5").use { row ->
+                assertTrue(row.moveToFirst())
+                assertEquals("חלב", row.getString(0))
+                assertTrue("an old item has no quantity", row.isNull(1))
+            }
+            db.execSQL(
+                "INSERT INTO list_items (listId, text, done, position, createdAt, quantity) " +
+                    "VALUES (1, 'עגבניות', 0, 1, 1700000000000, '1 ק״ג')",
+            )
+            db.query("SELECT quantity FROM list_items WHERE text = 'עגבניות'").use { row ->
+                assertTrue(row.moveToFirst())
+                assertEquals("1 ק״ג", row.getString(0))
+            }
+        }
+    }
+
     private companion object {
         const val NAME = "migration-test.db"
     }
