@@ -99,4 +99,4 @@
 | `ozer` | כלי שורת הפקודה של הפרויקט (`tools/cli`) |
 | `.ozpack` / `.ozmodel` | קובץ חבילה / קובץ מודל (zip עם מניפסט וחתימה) |
 | Roborazzi | צילומי מסך של Compose בבדיקות JVM (Robolectric) |
-| APK-Runner | כלי חיצוני שמריץ APK באמולטור ב-GitHub Actions ומחזיר צילומי מסך |
+| APK-Runner | כלי חיצוני שמריץ APK בהדמיה של אנדרואיד (Robolectric) או באמולטור, עם תרחישים וצילומי מסך. אצלנו הוא רץ בסשן, דרך `tools/apk-run/run.sh` |

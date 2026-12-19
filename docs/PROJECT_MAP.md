@@ -82,6 +82,7 @@ ozer-sheli/
 │   ├── docs-check/           בדיקת התיעוד ב-CI (קישורים, עוגנים, מפת פרויקט, CHANGELOG)
 │   ├── places/               בונה את רשימת היישובים של "איפה אני" מ-GeoNames (CC BY 4.0) לקובץ ב-core/builtins
 │   ├── release/              גרסה ו-versionCode, הערות שחרור, update.json ו-catalog.json, יצירת מפתחות
+│   ├── apk-run/              הרצת ה-APK בסשן ב-APK-Runner (Robolectric): run.sh, והבקשות המוקלדות שהוא בודק
 │   └── github/               bootstrap.sh (תוויות ו-Milestones), junit_summary.py (סיכום בדיקות ב-CI)
 │
 ├── design/                   סקיצות HTML: גלריה, מסכים, ווידג'טים, צילומי מסך, כלי בנייה
@@ -89,9 +90,8 @@ ozer-sheli/
 ├── gradle/                   libs.versions.toml (כל הגרסאות) ו-Gradle wrapper
 ├── build.gradle.kts · settings.gradle.kts · gradle.properties · gradlew
 │
-├── .github/                  workflows (ci, release, apk-test), תבניות issue ו-PR, dependabot, CODEOWNERS
+├── .github/                  workflows (ci, release), תבניות issue ו-PR, dependabot, CODEOWNERS
 │   ├── actions/setup-build/  צעד משותף: JDK 21, Gradle עם מטמון, Android SDK 36
-│   ├── apk-test/             תרחישי APK-Runner לבדיקה באמולטור: בקשות בהקלדה ובדיקת התשובות
 │   └── release.yml           קטגוריות הערות השחרור לפי תוויות ה-PR
 └── .claude/skills/           סקילים לכלי AI
     ├── ozer-dev/             כללי הפיתוח של המאגר (תיעוד, commits, PRs, בדיקות, שחרור)
@@ -116,5 +116,5 @@ ozer-sheli/
 | לשנות את בודק העדכונים | `android/app/.../updates` + המסך ב-`android/app/.../ui/updates` + [updates.md](platform/updates.md) |
 | לשנות תהליך שחרור | `.github/workflows/release.yml` + `tools/release` + [release.md](dev/release.md) |
 | לשנות את בדיקות ה-CI | `.github/workflows/ci.yml` + `tools/docs-check` + [testing.md](dev/testing.md) |
-| לשנות את הבדיקה באמולטור | `.github/apk-test/typed-requests.json` + `.github/workflows/apk-test.yml` + [testing.md §4](dev/testing.md#4-הרצה-אמיתית-apk-runner) |
+| להריץ את האפליקציה בסשן, או לשנות את הבקשות המוקלדות | `tools/apk-run/` (`run.sh`, `typed-requests.json`, `emulator-only.json`) + [testing.md §4](dev/testing.md#4-הרצת-האפליקציה-apk-runner) |
 | להבין למה משהו בנוי ככה | [ADRs](adr/README.md) |

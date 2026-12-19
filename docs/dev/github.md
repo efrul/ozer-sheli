@@ -49,10 +49,10 @@ Refs #12
 
 | יכולת | שימוש | מצב |
 |---|---|---|
-| **Actions** | CI, Release, APK-Runner, תוויות אוטומטיות | ✅ |
+| **Actions** | CI, Release | ✅ |
 | **Releases** | APK, חבילות, מודלים, `update.json`; pre-release לגרסאות בטא | ✅ |
 | **Milestones** | אבן דרך לכל גרסה (0.1 … 1.0), לפי [roadmap.md](../roadmap.md) | ✅ |
-| **Labels** | סוג, תחום, עדיפות, `run:emulator`, `skip-changelog`, `breaking` | ✅ |
+| **Labels** | סוג, תחום, עדיפות, `skip-changelog`, `breaking` | ✅ |
 | **Issue forms** | באג, בקשת יכולת, "לא הבין אותי", בקשת כישור | ✅ |
 | **PR template** | רשימת בדיקה: בדיקות, תיעוד, צילומי מסך | ✅ |
 | **Dependabot** | עדכוני Gradle, Actions, npm ו-pip, פעם בשבוע, מקובצים | ✅ |
@@ -70,7 +70,7 @@ Refs #12
 | סוג | `type:feat`, `type:fix`, `type:docs`, `type:chore`, `type:refactor`, `type:test` |
 | תחום | `area:nlu`, `area:skills`, `area:engine`, `area:app`, `area:ui`, `area:widgets`, `area:automation`, `area:updates`, `area:design`, `area:ci`, `area:docs` |
 | עדיפות | `priority:high`, `priority:low` |
-| מיוחדות | `breaking`, `skip-changelog`, `run:emulator`, `good first issue`, `nlu-miss` |
+| מיוחדות | `breaking`, `skip-changelog`, `good first issue`, `nlu-miss` |
 
 תוויות מוסיפים ביד, כשהן נחוצות. ה-workflow שהוסיף את תוויות התחום לפי הקבצים נכשל בהפעלה בכל PR, ולכן הוסר
 (2026-12-19). התוויות וה-Milestones נוצרים בסקריפט
@@ -116,14 +116,12 @@ New branch ruleset, יעד: Default branch, מצב Active:
 ### 5.3 הרשאות Actions
 
 - **Actions permissions:** ברירת המחדל, "Allow all actions and reusable workflows", מתאימה. מי שמגביל צריך לסמן
-  "Allow actions created by GitHub" ולהוסיף לרשימה את `gradle/actions/setup-gradle@*` ואת
-  `nochem-fm/APK-Runner-tool/.github/workflows/apk-test.yml@*` (בדיקת האמולטור, [testing.md](testing.md)). מאגר פרטי
-  יכול לקרוא ל-workflow של מאגר ציבורי.
+  "Allow actions created by GitHub" ולהוסיף לרשימה את `gradle/actions/setup-gradle@*`.
 - **Workflow permissions:** "Read repository contents" מספיק. כל workflow מצהיר בעצמו על מה שהוא צריך (`contents: write`
   רק ב-job של הפרסום וב-job שיוצר את התגית, `actions: write` רק ב-job שמפעיל את השחרור על התגית, `pull-requests: write`
   רק בתוויות).
-- דקות Actions במאגר פרטי מוגבלות לפי התוכנית. לכן בדיקת האמולטור (10–20 דקות) רצה רק לפי בקשה, עם התווית
-  `run:emulator`, ולפני כל גרסה.
+- דקות Actions במאגר פרטי מוגבלות לפי התוכנית. הרצת האפליקציה ב-APK-Runner לא רצה ב-Actions אלא בסשן
+  ([testing.md §4](testing.md#4-הרצת-האפליקציה-apk-runner)).
 
 ### 5.4 Immutable releases: להשאיר כבוי
 

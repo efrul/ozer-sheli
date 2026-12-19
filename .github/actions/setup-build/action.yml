@@ -1,4 +1,4 @@
-# Shared build setup for ci.yml, apk-test.yml and release.yml, used after actions/checkout:
+# Shared build setup for ci.yml and release.yml, used after actions/checkout:
 # JDK 21, Gradle (wrapper validation, dependency cache) and, with `android: true`, the Android SDK packages the app
 # compiles against. Docs: docs/dev/setup.md (versions), docs/dev/testing.md §6 (CI).
 name: Set up the build

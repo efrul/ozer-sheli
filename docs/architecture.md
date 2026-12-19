@@ -162,6 +162,6 @@ sequenceDiagram
 | חבילות כישורים | `ozer test` מריץ את `examples` ו-`negatives` של כל כלי | CI, בכל PR שנוגע ב-`skills/` |
 | מבחן הבנה | `tools/nlu-eval` + `nlu-data/benchmark` | CI (כללים), ידני (מודלים) |
 | ממשק | Robolectric + Roborazzi: צילומי מסך בעברית, בהיר/כהה, כמה סגנונות | CI |
-| הרצה אמיתית | APK-Runner באמולטור של GitHub Actions: התקנה, פתיחה, לחיצות | CI (ידני / לפני רליס) |
+| הרצת ה-APK | APK-Runner ב-Robolectric: פתיחה, בקשות מוקלדות ובדיקת התשובות, צילומי מסך | בסשן, ולפני כל גרסה |
 
 פירוט: [dev/testing.md](dev/testing.md).
