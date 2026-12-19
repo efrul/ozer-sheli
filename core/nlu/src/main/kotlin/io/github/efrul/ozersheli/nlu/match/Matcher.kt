@@ -340,13 +340,13 @@ internal class MatchContext(
         /** Punctuation that ends a sentence: an entity does not run on past it. */
         val SENTENCE_END: Set<Char> = setOf('.', '?', '!')
 
-        /** The week of "כל שבוע" and "פעם בשבוע", and the "פעם" of the latter. */
-        val WEEK: Set<String> = setOf("שבוע", "בשבוע").mapTo(HashSet()) { HebrewNormalizer.key(it) }
-        val ONCE: String = HebrewNormalizer.key("פעם")
-
         /** Slots of a number, which do not start in the middle of one ([MatchContext.parseTyped]). */
         val NUMBERS: Set<SlotType> = setOf(SlotType.NUMBER, SlotType.INTEGER, SlotType.PERCENT)
         const val AND: String = "ו"
+
+        /** The week of "כל שבוע" and "פעם בשבוע", and the "פעם" of the latter. */
+        val WEEK: Set<String> = setOf("שבוע", "בשבוע").mapTo(HashSet()) { HebrewNormalizer.key(it) }
+        val ONCE: String = HebrewNormalizer.key("פעם")
 
         /** Parts of the day that repeat after "כל": "כל ערב", "כל בוקר". */
         val PARTS_OF_DAY: Set<String> = setOf("בוקר", "צהריים", "צהרים", "ערב", "לילה")

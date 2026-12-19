@@ -5,8 +5,7 @@ import java.time.DayOfWeek
 
 /**
  * Sets of weekdays on which something repeats (docs/nlu/stage1-rules.md §4): "כל יום", "בימי חול" (Sunday–Thursday),
- * "בסופי שבוע" and "כל סופ״ש" (Friday–Saturday), "כל יום ראשון ושלישי", "ראשון עד חמישי", "בימים ב׳ וד׳", "בשבתות",
- * "ביום שני תמיד".
+ * "בסופי שבוע" and "כל סופ״ש" (Friday–Saturday), "כל יום ראשון ושלישי", "ראשון עד חמישי", "בימים ב׳ וד׳", "בשבתות".
  * One day said without "כל" or a plural ("ביום חמישי", "בסופ״ש", "באמצע השבוע") is a date, not a set: it does not
  * parse, so "תזכורת ביום חמישי" stays a one-time reminder. "כל" alone is every day: before a part of day it leaves
  * the part of day to the time ("כל ערב בתשע" → every day, 21:00).
@@ -52,13 +51,14 @@ object HebrewWeekdays {
         listOf("בכל", "סוף", "שבוע") to weekend,
     ).map { (ws, d) -> ws.map { SlotWords.key(it) } to d }
 
-    /** Words that make one day a repeating one: "כל יום ראשון", "בימי שלישי", "בשבתות", "ביום שני תמיד". */
-    private val repeating =
-        SlotWords.keys("כל", "בכל", "ימי", "בימי", "ימים", "בימים", "שבתות", "בשבתות", "ושבתות", "תמיד")
-    private val leading = SlotWords.keys(
-        "כל", "בכל", "ימי", "בימי", "יום", "ביום", "ימים", "בימים", "של", "ב", "שבוע", "בשבוע", "תמיד",
-    )
+    /** Words that make one day a repeating one: "כל יום ראשון", "בימי שלישי", "בשבתות". */
+    private val repeating = SlotWords.keys("כל", "בכל", "ימי", "בימי", "ימים", "בימים", "שבתות", "בשבתות", "ושבתות")
+    private val leading =
+        SlotWords.keys("כל", "בכל", "ימי", "בימי", "יום", "ביום", "ימים", "בימים", "של", "ב", "שבוע", "בשבוע")
     private val until = SlotWords.keys("עד", "ועד")
+
+    /** "תמיד" after a day makes it repeat, as "כל" before it does: "ביום שני תמיד" is every Monday. */
+    private val always = SlotWords.key("תמיד")
 
     /** Keys of every weekday word (for the lattice's "known stem" check). */
     val vocabulary: Set<String> = names.keys + phrases.flatMap { it.first } + leading + until + repeating
@@ -80,7 +80,7 @@ object HebrewWeekdays {
             val k = keys[i]
             val letterDay = letterDay(words[i])
             when {
-                letterDay == null && (k in leading || k == "ו") -> Unit
+                letterDay == null && (k in leading || k == "ו" || k == always) -> Unit
 
                 k in until -> rangeFrom = result.lastOrNull() ?: return null
 
@@ -101,7 +101,7 @@ object HebrewWeekdays {
             }
             i++
         }
-        val repeats = oneDay || result.size > 1 || keys.any { it in repeating }
+        val repeats = oneDay || result.size > 1 || keys.any { it in repeating || it == always }
         return result.takeIf { it.isNotEmpty() && repeats }
     }
 
