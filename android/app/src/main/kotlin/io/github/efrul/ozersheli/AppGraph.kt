@@ -9,6 +9,7 @@ import io.github.efrul.ozersheli.automations.AutomationManager
 import io.github.efrul.ozersheli.automations.AutomationManager.Companion.watched
 import io.github.efrul.ozersheli.automations.AutomationNotifications
 import io.github.efrul.ozersheli.automations.AutomationQueue
+import io.github.efrul.ozersheli.automations.BackgroundListening
 import io.github.efrul.ozersheli.automations.PhoneEventWatcher
 import io.github.efrul.ozersheli.automations.WorkAutomationQueue
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
@@ -74,6 +75,8 @@ import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -135,15 +138,30 @@ open class AppGraph(
     /** Hands events on the phone to the automations that wait for them. */
     val automationEvents: AutomationEvents by lazy { AutomationEvents(automations, automationQueue) }
 
+    /** The `watch` of each automation that is on and waits for a phone event. */
+    private val watchingEvents: Flow<Set<String>> by lazy {
+        automations.watching.map { all ->
+            all.mapNotNullTo(mutableSetOf()) { saved -> saved.watched()?.get("watch")?.toString() }
+        }
+    }
+
     /** Listens on the phone for the events automations wait for; started with the process ([OzerApp]). */
     val phoneEvents: PhoneEventWatcher by lazy {
         PhoneEventWatcher(
             context,
-            watching = automations.watching.map { all ->
-                all.mapNotNullTo(mutableSetOf()) { saved -> saved.watched()?.get("watch")?.toString() }
-            },
+            watching = watchingEvents,
             deviceState = AndroidDeviceState(context, capabilities),
             dispatch = { event -> automationEvents.dispatch(event) },
+        )
+    }
+
+    /** Keeps [phoneEvents] listening while the app is closed, when it is not the default assistant. */
+    val backgroundListening: BackgroundListening by lazy {
+        BackgroundListening(
+            context,
+            watching = watchingEvents,
+            enabled = combine(settings.listenInBackground, settings.automationsPaused) { on, paused -> on && !paused },
+            isAssistant = capabilities::isDefaultAssistant,
         )
     }
 

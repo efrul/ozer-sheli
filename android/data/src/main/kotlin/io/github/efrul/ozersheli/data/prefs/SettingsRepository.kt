@@ -159,6 +159,7 @@ class SettingsRepository(
         val onboardingDone = booleanPreferencesKey("onboarding.done")
         val notesAsList = booleanPreferencesKey("notes.as_list")
         val automationsPaused = booleanPreferencesKey("automations.paused")
+        val listenInBackground = booleanPreferencesKey("automations.listen_in_background")
     }
 
     val appearance: Flow<AppearanceSettings> = store.data.map { p ->
@@ -251,6 +252,16 @@ class SettingsRepository(
         store.data.map { p -> p[Keys.automationsPaused] ?: false }.distinctUntilChanged()
 
     suspend fun setAutomationsPaused(paused: Boolean) = store.edit { it[Keys.automationsPaused] = paused }
+
+    /**
+     * "להאזין לטלפון גם כשהאפליקציה סגורה" (docs/platform/automation.md §2): while an automation waits for the battery,
+     * the charger, headphones or Wi-Fi and the app is not the default assistant, a foreground service with a quiet
+     * notification keeps listening. On unless turned off; off, those events are heard only while the app runs.
+     */
+    val listenInBackground: Flow<Boolean> =
+        store.data.map { p -> p[Keys.listenInBackground] ?: true }.distinctUntilChanged()
+
+    suspend fun setListenInBackground(enabled: Boolean) = store.edit { it[Keys.listenInBackground] = enabled }
 
     /** Whether the user finished or dismissed the onboarding (docs/design/screens.md §11). */
     val onboardingDone: Flow<Boolean> = store.data.map { p -> p[Keys.onboardingDone] ?: false }.distinctUntilChanged()

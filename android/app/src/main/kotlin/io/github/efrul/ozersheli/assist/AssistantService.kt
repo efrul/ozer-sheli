@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.assist
 import android.os.Bundle
 import android.service.voice.VoiceInteractionService
 import android.service.voice.VoiceInteractionSession
+import io.github.efrul.ozersheli.OzerApp
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 
 /**
@@ -13,11 +14,18 @@ class AssistantService : VoiceInteractionService() {
     override fun onReady() {
         super.onReady()
         active = this
+        roleMoved()
     }
 
     override fun onShutdown() {
         if (active === this) active = null
+        roleMoved()
         super.onShutdown()
+    }
+
+    /** The app became the default assistant or stopped being it: the listening service may no longer be needed. */
+    private fun roleMoved() {
+        (application as? OzerApp)?.let { it.graph.backgroundListening.refresh() }
     }
 
     /** "Hey…" on the lock screen or the assist gesture while locked: open listening. */

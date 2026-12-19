@@ -182,6 +182,14 @@
     <string name="automation_failed">לא הצלחתי להפעיל אוטומציה</string>
     <string name="automation_working">הפעלת אוטומציה…</string>
     <string name="automations_arming">תזמון אוטומציות…</string>
+    <string name="channel_listening">האזנה ברקע</string>
+    <string name="channel_listening_description">התראה קבועה בזמן שאוטומציות מחכות לסוללה, לטעינה, לאוזניות או לוויפי, כשעוזר שלי אינו העוזר של המערכת</string>
+    <string name="listening_title">האזנה לטלפון בשביל אוטומציות</string>
+    <string name="listening_any">אוטומציות שמחכות לאירוע בטלפון</string>
+    <string name="listening_battery">סוללה</string>
+    <string name="listening_power">טעינה</string>
+    <string name="listening_headphones">אוזניות</string>
+    <string name="listening_wifi">וויפי</string>
     <string name="channel_stopwatch">סטופר</string>
     <string name="channel_stopwatch_description">הסטופר של העוזר, בזמן שהוא פועל</string>
     <string name="stopwatch_running">סטופר</string>
@@ -336,6 +344,10 @@
     <string name="settings_notifications">גישה להתראות</string>
     <string name="settings_notifications_on">מופעלת: \"מה ההתראות שלי\", \"תענה ל…\" ו\"מה מתנגן\" עובדים. ההתראות נקראות רק כשמבקשים, ולא נשמרות</string>
     <string name="settings_notifications_off">כבויה. הקשה פותחת את ההגדרות של אנדרואיד. כשהמתג שם אפור: פרטי האפליקציה ← ⋮ ← \"לאפשר הגדרות מוגבלות\", ואז שוב כאן</string>
+    <string name="settings_automations">אוטומציות</string>
+    <string name="settings_listen">להאזין לטלפון גם כשהאפליקציה סגורה</string>
+    <string name="settings_listen_body">לאוטומציות לפי סוללה, טעינה, אוזניות או וויפי. בזמן ההאזנה מופיעה התראה קבועה.</string>
+    <string name="settings_listen_assistant">עוזר שלי הוא העוזר של המערכת, ולכן הוא שומע את הטלפון גם בלי התראה.</string>
     <string name="settings_advanced">גישה מתקדמת</string>
     <string name="settings_root">פעולות רוט</string>
     <string name="settings_root_body">וויפי, נתונים, בלוטות׳, מצב טיסה, מיקום, מצב כהה, חיסכון בסוללה ו-NFC נדלקים ונכבים מיד, דרך רוט. רק פעולות מרשימה קבועה, וכל הרצה נרשמת</string>

@@ -220,4 +220,16 @@ class SettingsRepositoryTest {
         repo.setSuggestionPinned("battery", false)
         assertEquals(emptyList<String>(), repo.pinnedSuggestions.first())
     }
+
+    @Test
+    fun listeningInTheBackgroundIsOnUntilTurnedOff() = runTest(UnconfinedTestDispatcher()) {
+        val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
+            tmp.newFile("listen.preferences_pb")
+        }
+        val repo = SettingsRepository(store)
+        assertTrue(repo.listenInBackground.first())
+        repo.setListenInBackground(false)
+        assertEquals(false, repo.listenInBackground.first())
+    }
 }

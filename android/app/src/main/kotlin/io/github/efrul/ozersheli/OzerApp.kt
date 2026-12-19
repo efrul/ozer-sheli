@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli
 
 import android.app.Application
 import io.github.efrul.ozersheli.automations.AutomationNotifications
+import io.github.efrul.ozersheli.automations.ListeningService
 import io.github.efrul.ozersheli.reminders.Notifications
 import io.github.efrul.ozersheli.stopwatch.StopwatchNotifier
 import io.github.efrul.ozersheli.updates.AndroidUpdateNotifier
@@ -27,6 +28,7 @@ class OzerApp :
         graph.startEngine()
         Notifications.createChannels(this)
         AutomationNotifications.createChannel(this)
+        ListeningService.createChannel(this)
         StopwatchNotifier.createChannel(this)
         AndroidUpdateNotifier.createChannel(this)
         graph.appScope.launch {
@@ -36,6 +38,8 @@ class OzerApp :
         graph.appScope.launch { graph.settings.zmanimCity.drop(1).collect { graph.automationQueue.rearmAll() } }
         // The battery, the charger, headphones, Wi-Fi and Bluetooth, for the automations that wait for them.
         graph.phoneEvents.start(graph.appScope)
+        // Without the assistant role, a foreground service keeps that listening while the app is closed.
+        graph.backgroundListening.start(graph.appScope)
         WidgetUpdater(this, graph).start(graph.appScope)
         graph.appScope.launch { WidgetPreviews.publishOnce(this@OzerApp) }
         // The daily update check (WorkManager) follows the "עדכונים" setting; "off" cancels it.

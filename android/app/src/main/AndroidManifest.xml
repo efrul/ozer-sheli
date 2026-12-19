@@ -51,6 +51,10 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <!-- Wi-Fi conditions: whether the phone is on Wi-Fi, and which network (with location). -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- Automations that wait for the battery, the charger, headphones or Wi-Fi, while the app is not the default
+         assistant: a foreground service keeps the process listening (docs/platform/automation.md §2). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- phone.dial with direct=true ("בלי אישור"), asked on first use. ACTION_DIAL needs nothing. -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <!--
@@ -223,6 +227,15 @@
             <intent-filter>
                 <action android:name="android.service.voice.VoiceInteractionService" />
             </intent-filter>
+        </service>
+
+        <service
+            android:name=".automations.ListeningService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Listens for the phone events the user's automations wait for (battery, charger, headphones, Wi-Fi) while the app is not the default assistant" />
         </service>
 
         <service

@@ -78,6 +78,8 @@ data class SettingsUiState(
     val rootAvailable: Boolean = false,
     /** "פעולות רוט" (docs/adr/0017-root-and-secure-settings.md). */
     val rootActions: Boolean = false,
+    /** "להאזין לטלפון גם כשהאפליקציה סגורה" (docs/platform/automation.md §2). */
+    val listenInBackground: Boolean = true,
     val rootRefused: Boolean = false,
     /** The root commands that ran, newest first. */
     val rootLog: List<String> = emptyList(),
@@ -122,6 +124,7 @@ data class SettingsActions(
     /** Opens the system screen of notification access. */
     val onNotificationAccess: () -> Unit = {},
     val onRootActions: (Boolean) -> Unit = {},
+    val onListenInBackground: (Boolean) -> Unit = {},
     /** `home` or `work`, and the address; blank removes it. */
     val onPlaceAddress: (String, String?) -> Unit = { _, _ -> },
     val onUpdates: () -> Unit = {},
@@ -268,6 +271,21 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_place_work),
                     body = state.workAddress ?: stringResource(R.string.settings_place_none),
                     onClick = { editPlace = WORK },
+                )
+            }
+            item("automations-title") { SectionTitle(stringResource(R.string.settings_automations)) }
+            item("listen-in-background") {
+                SwitchRow(
+                    title = stringResource(R.string.settings_listen),
+                    body = stringResource(
+                        if (state.isDefaultAssistant) {
+                            R.string.settings_listen_assistant
+                        } else {
+                            R.string.settings_listen_body
+                        },
+                    ),
+                    checked = state.listenInBackground,
+                    onChange = actions.onListenInBackground,
                 )
             }
             item("advanced-title") { SectionTitle(stringResource(R.string.settings_advanced)) }

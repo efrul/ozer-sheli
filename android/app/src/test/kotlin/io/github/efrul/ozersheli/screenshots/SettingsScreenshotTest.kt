@@ -5,9 +5,11 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.ui.settings.SettingsActions
 import io.github.efrul.ozersheli.ui.settings.SettingsScreen
@@ -18,7 +20,10 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Settings (docs/design/screens.md §12): the assistant role, speech, appearance and the city for zmanim. */
+/**
+ * Settings (docs/design/screens.md §12): the assistant role, speech, appearance, the city for zmanim and listening for
+ * automations.
+ */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = Application::class)
@@ -63,5 +68,23 @@ class SettingsScreenshotTest {
         compose.onNodeWithText("העבודה").performClick()
         compose.mainClock.advanceTimeBy(1_000)
         captureScreen("settings_place")
+    }
+
+    /**
+     * "אוטומציות": listening to the phone while the app is closed, as it reads when Ozer Sheli is not the system's
+     * assistant and so needs a notification to keep listening (docs/platform/automation.md §2).
+     */
+    @Test
+    fun settingsListen() {
+        compose.setThemed {
+            SettingsScreen(
+                state = SettingsUiState(isDefaultAssistant = false, micGranted = true, version = "0.4.0"),
+                actions = SettingsActions(),
+                onBack = {},
+            )
+        }
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("להאזין לטלפון גם כשהאפליקציה סגורה"))
+        compose.onNodeWithText("בזמן ההאזנה מופיעה התראה קבועה", substring = true).assertExists()
+        compose.onRoot().captureRoboImage(Shots.path("settings_listen"))
     }
 }

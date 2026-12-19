@@ -69,8 +69,8 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         graph.settings.updates,
         graph.settings.zmanimCity,
         graph.settings.homeZmanChip,
-        refreshes,
-    ) { assistant, updates, city, chip, _ ->
+        combine(refreshes, graph.settings.listenInBackground) { _, listen -> listen },
+    ) { assistant, updates, city, chip, listenInBackground ->
         val imported = graph.packStore.installed()
         val builtin = BuiltinPacks.summaries(graph.context.assets, PackReader(graph.packVerifier))
         SettingsUiState(
@@ -88,6 +88,7 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
             notificationAccess = graph.notifications.allowed(),
             rootAvailable = graph.root.available(),
             rootActions = assistant.rootActions,
+            listenInBackground = listenInBackground,
             rootRefused = rootRefused.value,
             rootLog = graph.rootLog.read().takeLast(ROOT_LOG_SHOWN).reversed(),
             secureSettings = graph.secureSettings.granted(),
@@ -137,6 +138,10 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
 
     fun setDirectCalls(enabled: Boolean) {
         viewModelScope.launch { graph.settings.setDirectCalls(enabled) }
+    }
+
+    fun setListenInBackground(enabled: Boolean) {
+        viewModelScope.launch { graph.settings.setListenInBackground(enabled) }
     }
 
     /** Turning root actions on asks root once (`id`), so the root manager asks the user now, not mid-request. */

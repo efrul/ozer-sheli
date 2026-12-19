@@ -82,6 +82,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // The default assistant may have changed in the system settings meanwhile.
+        (application as OzerApp).graph.backgroundListening.refresh()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         routeFor(intent)?.let { deepLink = it }
