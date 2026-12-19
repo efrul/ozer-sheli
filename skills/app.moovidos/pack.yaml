@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: app.moovidos
-version: 0.3.0
+version: 0.4.0
 engine: ">=0.3.0"
 name: { he: "מובידוס", en: "Moovidos" }
 description:
@@ -31,6 +31,8 @@ lexicon:
       stop_word: "(תחנה|תחנת) [אוטובוס|רכבת]"
       stops_word: "(תחנה|תחנת|תחנות) [אוטובוס|אוטובוסים|רכבת]"
       bus_word: "(אוטובוס|אוטובוסים|קו|קווים)"
+      # Before a line's number: "קו 40", "אוטובוס 40", "קו אוטובוס 40".
+      line_word: "(קו|אוטובוס|קו אוטובוס)"
       next_word: "(הבא|הבאים|הקרוב|הקרובים)"
       close_word: "(הכי קרובה|הכי קרובות|קרובה|קרובות|הקרובה|הקרובות|סמוכה|סמוכות)"
       center: "(מוקד|המוקד|מוקד הקווים|מוקד מידע|מוקד המידע)"
@@ -347,11 +349,14 @@ tools:
         request: { he: "להתקשר למוקד הקווים של קו {line} בתחנה {code}" }
     sentences:
       he:
-        - "(מתי|באיזו שעה) [יוצא|עובר|מגיע|יש] (קו|הקו) {line} [<next_word>] (ב|מ|ל) <stop_word> [מספר] {code}"
-        - "(מתי|באיזו שעה) (קו|הקו) {line} [<next_word>] (יוצא|עובר|מגיע) (ב|מ|ל) <stop_word> [מספר] {code}"
-        - "(מתי|באיזו שעה) (ב|מ|ל) <stop_word> [מספר] {code} [יוצא|עובר|מגיע|יש] (קו|הקו) {line}"
-        - "קו {line} (ב|מ) <stop_word> [מספר] {code}"
-        - "(זמני|זמנים|לוח זמנים|יציאות) [יציאה] [של] קו {line} (ב|מ) <stop_word> [מספר] {code}"
+        - "(מתי|באיזו שעה) [יוצא|עובר|מגיע|יש] <line_word> {line} [<next_word>] (ב|מ|ל) <stop_word> [מספר] {code}"
+        - "(מתי|באיזו שעה) <line_word> {line} [<next_word>] (יוצא|עובר|מגיע) (ב|מ|ל) <stop_word> [מספר] {code}"
+        - "(מתי|באיזו שעה) (ב|מ|ל) <stop_word> [מספר] {code} [יוצא|עובר|מגיע|יש] <line_word> {line}"
+        - "<line_word> {line} (ב|מ) <stop_word> [מספר] {code}"
+        - "<line_word> {line} <stop_word> [מספר] {code}"
+        # "קו 30 6120": the line, then the number on the stop's sign.
+        - "<line_word> {line} {code}"
+        - "(זמני|זמנים|לוח זמנים|יציאות) [יציאה] [של] <line_word> {line} (ב|מ) <stop_word> [מספר] {code}"
     examples:
       - text: "מתי קו 71 מגיע לתחנה 2186"
         params: { line: 71, code: 2186 }
@@ -441,11 +446,13 @@ tools:
         request: { he: "להתקשר למוקד הקווים של קו {line} בתחנה {result.code}" }
     sentences:
       he:
-        - "קו {line} (ב|מ) <stop_word> {stop}"
-        - "(מתי|באיזו שעה) [יוצא|עובר|מגיע|יש] (קו|הקו) {line} [<next_word>] (ב|מ|ל) <stop_word> {stop}"
-        - "(מתי|באיזו שעה) (קו|הקו) {line} [<next_word>] (יוצא|עובר|מגיע) (ב|מ|ל) <stop_word> {stop}"
-        - "(~check|~show|~find) [לי] [את] (קו|הקו) {line} (ב|מ) <stop_word> {stop}"
-        - "(זמני|זמנים|לוח זמנים|יציאות) [יציאה] [של] קו {line} (ב|מ) <stop_word> {stop}"
+        - "<line_word> {line} (ב|מ) <stop_word> {stop}"
+        # "קו 12 בגן הוורדים": a stop's name without the word תחנה.
+        - "<line_word> {line} ב{stop}"
+        - "(מתי|באיזו שעה) [יוצא|עובר|מגיע|יש] <line_word> {line} [<next_word>] (ב|מ|ל) <stop_word> {stop}"
+        - "(מתי|באיזו שעה) <line_word> {line} [<next_word>] (יוצא|עובר|מגיע) (ב|מ|ל) <stop_word> {stop}"
+        - "(~check|~show|~find) [לי] [את] <line_word> {line} (ב|מ) <stop_word> {stop}"
+        - "(זמני|זמנים|לוח זמנים|יציאות) [יציאה] [של] <line_word> {line} (ב|מ) <stop_word> {stop}"
     examples:
       - text: "קו 32 בתחנה הדקל"
         params: { line: 32, stop: "הדקל" }
@@ -492,12 +499,16 @@ tools:
     sentences:
       he:
         - "(~call|~dial) [<now_word>] [ל|אל] <center> [של] <stop_word> [מספר] {code} [<now_word>]"
-        - "(~call|~dial) [<now_word>] [ל|אל] <center> [של] קו {line} (ב|של|ל) <stop_word> [מספר] {code} [<now_word>]"
+        - "(~call|~dial) [<now_word>] [ל|אל] <center> [של] <line_word> {line} (ב|של|ל) <stop_word> [מספר] {code} [<now_word>]"
         - "(~call|~dial) [<now_word>] [ל|אל] <center> [של] קווים {lines} (ב|של|ל) <stop_word> [מספר] {code} [<now_word>]"
         - "(~call|~dial) [<now_word>] [ל|אל] <center> [של] כל הקווים (ב|של|ל) <stop_word> [מספר] {code} [<now_word>]"
         - "<center> (ל|של) <stop_word> [מספר] {code}"
-        - "<center> (ל|של) (קו {line}|קווים {lines}|כל הקווים) (ב|של|ל) <stop_word> [מספר] {code}"
-        - "(שיחה|חיוג) [ל|אל] <center> [של] [קו {line}] (ב|של|ל) <stop_word> [מספר] {code}"
+        - "<center> (ל|של) (<line_word> {line}|קווים {lines}|כל הקווים) (ב|של|ל) <stop_word> [מספר] {code}"
+        - "(שיחה|חיוג) [ל|אל] <center> [של] [<line_word> {line}] (ב|של|ל) <stop_word> [מספר] {code}"
+        # A line and a stop say which center without the word מוקד; the verb can also come last.
+        - "(~call|~dial) [<now_word>] [ל|אל] (<line_word> {line}|קווים {lines}|כל הקווים) (ב|של|ל) <stop_word> [מספר] {code} [<now_word>]"
+        - "(<line_word> {line}|קווים {lines}|כל הקווים) (ב|של|ל) <stop_word> [מספר] {code} (~call|~dial) [<now_word>]"
+        - "[<center> (ל|של)] <stop_word> [מספר] {code} (~call|~dial) [<now_word>]"
     examples:
       - text: "תתקשר למוקד של תחנה 2186"
         params: { code: 2186 }
@@ -543,9 +554,10 @@ tools:
       he.fail: "לא הצלחתי להתקשר למוקד הקווים של התחנה {stop}. אולי מובידוס לא מצאה אותה בשם הזה, ואפשר לומר את המספר שעל השלט."
     sentences:
       he:
-        - "(~call|~dial) [<now_word>] [ל|אל] [<center> של] (קו {line}|קווים {lines}|כל הקווים) (ב|של|ל) <stop_word> {stop} [<now_word>]"
+        - "(~call|~dial) [<now_word>] [ל|אל] [<center> של] (<line_word> {line}|קווים {lines}|כל הקווים) (ב|של|ל) <stop_word> {stop} [<now_word>]"
         - "(~call|~dial) [<now_word>] [ל|אל] <center> [של] <stop_word> {stop} [<now_word>]"
-        - "<center> (ל|של) (קו {line}|קווים {lines}|כל הקווים) (ב|של|ל) <stop_word> {stop}"
+        - "<center> (ל|של) (<line_word> {line}|קווים {lines}|כל הקווים) (ב|של|ל) <stop_word> {stop}"
+        - "(<line_word> {line}|קווים {lines}|כל הקווים) (ב|של|ל) <stop_word> {stop} (~call|~dial) [<now_word>]"
     examples:
       - text: "תחייג לקו 40 בתחנה הדקל"
         params: { line: 40, stop: "הדקל" }
@@ -588,10 +600,10 @@ tools:
     sentences:
       he:
         - "(~open|~show) [לי] (בחייגן|את החייגן עם|חייגן עם) [את] <center> [של] <stop_word> [מספר] {code}"
-        - "(~open|~show) [לי] (בחייגן|את החייגן עם|חייגן עם) [את] <center> [של] (קו {line}|קווים {lines}|כל הקווים) (ב|של|ל) <stop_word> [מספר] {code}"
+        - "(~open|~show) [לי] (בחייגן|את החייגן עם|חייגן עם) [את] <center> [של] (<line_word> {line}|קווים {lines}|כל הקווים) (ב|של|ל) <stop_word> [מספר] {code}"
         - "(~open|~show) [לי] [את] <center> [של] <stop_word> [מספר] {code} (בחייגן|דרך החייגן|עם החייגן)"
-        - "(~open|~show) [לי] [את] <center> [של] (קו {line}|קווים {lines}|כל הקווים) (ב|של|ל) <stop_word> [מספר] {code} (בחייגן|דרך החייגן|עם החייגן)"
-        - "(חייגן|החייגן) (עם|של|ל) <center> [של] [קו {line}] (ב|של|ל) <stop_word> [מספר] {code}"
+        - "(~open|~show) [לי] [את] <center> [של] (<line_word> {line}|קווים {lines}|כל הקווים) (ב|של|ל) <stop_word> [מספר] {code} (בחייגן|דרך החייגן|עם החייגן)"
+        - "(חייגן|החייגן) (עם|של|ל) <center> [של] [<line_word> {line}] (ב|של|ל) <stop_word> [מספר] {code}"
     examples:
       - text: "תפתח בחייגן את מוקד הקווים של תחנה 2186"
         params: { code: 2186 }
@@ -677,12 +689,12 @@ tools:
         request: { he: "לפתוח במובידוס את קו {line}" }
     sentences:
       he:
-        - "קו {line}"
-        - "(~show|~check|~find) [לי] [את] קו {line}"
-        - "(מסלול|תחנות|כיוונים|לוח זמנים|זמנים) [של] קו {line}"
-        - "(איפה|לאן|מאיפה) (עובר|נוסע|יוצא|מגיע) קו {line}"
-        - "(איפה|לאן|מאיפה) קו {line} (עובר|נוסע|יוצא|מגיע)"
-        - "(מתי|באיזו שעה) [יוצא|עובר|מגיע|יש] קו {line}"
+        - "<line_word> {line}"
+        - "(~show|~check|~find) [לי] [את] <line_word> {line}"
+        - "(מסלול|תחנות|כיוונים|לוח זמנים|זמנים) [של] <line_word> {line}"
+        - "(איפה|לאן|מאיפה) (עובר|נוסע|יוצא|מגיע) <line_word> {line}"
+        - "(איפה|לאן|מאיפה) <line_word> {line} (עובר|נוסע|יוצא|מגיע)"
+        - "(מתי|באיזו שעה) [יוצא|עובר|מגיע|יש] <line_word> {line}"
     examples:
       - text: "קו 71"
         params: { line: 71 }
@@ -727,10 +739,10 @@ tools:
       he.fail: "לא הצלחתי לפתוח את מובידוס. כדאי לבדוק שהיא מותקנת ומעודכנת."
     sentences:
       he:
-        - "(~open|~show) [לי|לנו] [את] קו {line} <in_moovidos>"
-        - "(~open|~show) [לי|לנו] <in_moovidos> [את] קו {line}"
-        - "קו {line} <in_moovidos>"
-        - "(מסלול|תחנות|כיוונים|לוח זמנים|זמנים) [של] קו {line} <in_moovidos>"
+        - "(~open|~show) [לי|לנו] [את] <line_word> {line} <in_moovidos>"
+        - "(~open|~show) [לי|לנו] <in_moovidos> [את] <line_word> {line}"
+        - "<line_word> {line} <in_moovidos>"
+        - "(מסלול|תחנות|כיוונים|לוח זמנים|זמנים) [של] <line_word> {line} <in_moovidos>"
     examples:
       - text: "תראה לי את קו 480 במובידוס"
         params: { line: 480 }
@@ -773,11 +785,11 @@ tools:
       he.fail: "לא הצלחתי לפתוח את מובידוס. כדאי לבדוק שהיא מותקנת ומעודכנת."
     sentences:
       he:
-        - "קו {line} (ל|לכיוון |בכיוון ){toward} [<in_moovidos>]"
-        - "(~open|~show|~check|~find) [לי] [את] קו {line} (ל|לכיוון |בכיוון ){toward} [<in_moovidos>]"
-        - "(~open|~show) [לי] <in_moovidos> [את] קו {line} (ל|לכיוון |בכיוון ){toward}"
-        - "(מתי|באיזו שעה) [יוצא|עובר|מגיע|יש] קו {line} (ל|לכיוון |בכיוון ){toward}"
-        - "(מסלול|תחנות|לוח זמנים|זמנים) [של] קו {line} (ל|לכיוון |בכיוון ){toward}"
+        - "<line_word> {line} (ל|לכיוון |בכיוון ){toward} [<in_moovidos>]"
+        - "(~open|~show|~check|~find) [לי] [את] <line_word> {line} (ל|לכיוון |בכיוון ){toward} [<in_moovidos>]"
+        - "(~open|~show) [לי] <in_moovidos> [את] <line_word> {line} (ל|לכיוון |בכיוון ){toward}"
+        - "(מתי|באיזו שעה) [יוצא|עובר|מגיע|יש] <line_word> {line} (ל|לכיוון |בכיוון ){toward}"
+        - "(מסלול|תחנות|לוח זמנים|זמנים) [של] <line_word> {line} (ל|לכיוון |בכיוון ){toward}"
     examples:
       - text: "קו 71 לגילה"
         params: { line: 71, toward: "גילה" }
@@ -1031,6 +1043,49 @@ tools:
       - "תחפש בגוגל מסעדות בירושלים"
       - "תחפש ביוטיוב שירים"
       - "מובידוס לרמות"
+      - "בבקשה מובידוס"
+
+  - id: moovidos.home
+    kind: action
+    name: { he: "פתיחת מובידוס" }
+    description:
+      he: >-
+        פותח את מובידוס במסך הראשי, כשאומרים רק את השם ("מובידוס בבקשה", "תפתח את מובידוס"). עם קו, תחנה או מקום זה
+        חיפוש (moovidos.search) או אחד הכלים של התחנות והקווים.
+    params: {}
+    requires:
+      apps: [ari.moovidos.com]
+    run:
+      intent:
+        action: android.intent.action.MAIN
+        categories: [android.intent.category.LAUNCHER]
+        package: ari.moovidos.com
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי את מובידוס."
+      he.fail: "לא הצלחתי לפתוח את מובידוס. כדאי לבדוק שהיא מותקנת."
+    sentences:
+      he:
+        - "<moovidos>"
+        - "~open [את] [אפליקציית|אפליקציה] <moovidos>"
+        - "~enter (ל|אל) <moovidos>"
+    examples:
+      - "יאללה מובידוס"
+      - "מובידוס"
+      - "תפתח את מובידוס"
+      - "תפתחי מובידוס"
+      - "לפתוח את אפליקציית מובידוס"
+      - "תיכנס למובידוס"
+      - "היכנסי למובידוס"
+      - "פתח את מובי דוס"
+      - "אפשר לפתוח את מובידוס?"
+      - "תפתחו את moovidos"
+    negatives:
+      - "מובידוס קניון הדר"
+      - "מובידוס לרמות"
+      - "תפתח את תחנה 2186 במובידוס"
+      - "תפתח את וייז"
 
   - id: moovidos.open_app
     kind: action
