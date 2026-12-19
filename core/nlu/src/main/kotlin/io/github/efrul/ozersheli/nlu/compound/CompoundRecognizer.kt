@@ -314,7 +314,8 @@ internal class CompoundRecognizer(
         val memo = HashMap<Triple<Pos, Int, Role>, Interpretation?>()
         var best: Plan? = null
 
-        fun segment(start: Pos, end: Int, role: Role): Interpretation? {
+        /** The part from [start] to [end] without the ignored words and punctuation at its ends; null if none is left. */
+        fun trim(start: Pos, end: Int): Pair<Pos, Int>? {
             var s = start
             var e = end
             while (s.token < e &&
@@ -323,9 +324,13 @@ internal class CompoundRecognizer(
                 s = Pos(s.token + 1, 0)
             }
             while (e > s.token && (e - 1 in analysis.ignored || tokens[e - 1].type == TokenType.PUNCT)) e--
-            if (e <= s.token) return EMPTY
-            return memo.getOrPut(Triple(s, e, role)) {
-                val negation = negation(tokens, s, e, role) ?: return@getOrPut null
+            return if (e > s.token) s to e else null
+        }
+
+        fun segment(start: Pos, end: Int, role: Role): Interpretation? {
+            val (s, e) = trim(start, end) ?: return EMPTY
+            return memo.cached(Triple(s, e, role)) {
+                val negation = negation(tokens, s, e, role) ?: return@cached null
                 // The clause without its negation words: "זה לא שבת" is recognized as "זה שבת", and "לא שבת ולא חג"
                 // as "שבת או חג", which is what it says is not so.
                 val parts = ArrayList<String>()
@@ -348,7 +353,7 @@ internal class CompoundRecognizer(
                     }
                 }
                 val text = parts.joinToString(" ")
-                if (text.isBlank()) return@getOrPut null
+                if (text.isBlank()) return@cached null
                 val kinds = when {
                     negation.negated -> setOf(IntentKind.CONDITION)
                     role == Role.ACTION -> setOf(IntentKind.ACTION, IntentKind.QUERY)
@@ -356,7 +361,7 @@ internal class CompoundRecognizer(
                     else -> setOf(IntentKind.TRIGGER, IntentKind.CONDITION)
                 }
                 val allowed = context.kinds?.let { kinds intersect it } ?: kinds
-                if (allowed.isEmpty()) return@getOrPut null
+                if (allowed.isEmpty()) return@cached null
                 // Without a marker only a clear trigger makes a clause: "בשבע" alone is not one.
                 val threshold = if (role == Role.UNMARKED) config.executeThreshold else config.suggestThreshold
                 val readings = recognizeSpan(text, context.copy(kinds = allowed, maxResults = READINGS))
@@ -392,8 +397,8 @@ internal class CompoundRecognizer(
             } ?: return null
             if (pronoun == range.first) return null
             negation(tokens, start, end, Role.ACTION) ?: return null
-            return referMemo.getOrPut(listOf(previous.start, previous.end, start, end)) {
-                val before = words(previous.start, previous.end) ?: return@getOrPut null
+            return referMemo.cached(listOf(previous.start, previous.end, start, end)) {
+                val before = words(previous.start, previous.end) ?: return@cached null
                 // The previous part's verb is its first word; what it acted on comes after it.
                 val after = (before.first + 1..before.last).filter { tokens[it].type == TokenType.WORD }
                     .take(MAX_OBJECT_WORDS)
@@ -402,7 +407,7 @@ internal class CompoundRecognizer(
                 }.filter { (a, b) -> tokens[a].key != objectMarker && tokens[b].key != objectMarker }
                     .map { (a, b) -> normalized.originalSpan(tokens[a].start, tokens[b].end) }
                     .distinct()
-                if (objects.isEmpty()) return@getOrPut null
+                if (objects.isEmpty()) return@cached null
                 val from = when (range.first) {
                     start.token -> tokens[start.token].startOf(start.offset)
                     else -> tokens[range.first].start
@@ -415,7 +420,7 @@ internal class CompoundRecognizer(
                 }
                 val kinds = setOf(IntentKind.ACTION, IntentKind.QUERY)
                 val allowed = context.kinds?.let { kinds intersect it } ?: kinds
-                if (allowed.isEmpty()) return@getOrPut null
+                if (allowed.isEmpty()) return@cached null
                 objects.mapNotNull { thing ->
                     val text = listOf(head, "$OBJECT_MARKER $thing", tail).filter { it.isNotEmpty() }.joinToString(" ")
                     recognizeSpan(text, context.copy(kinds = allowed, maxResults = 1)).firstOrNull()
@@ -425,14 +430,26 @@ internal class CompoundRecognizer(
         }
 
         fun evaluate(chosen: List<Cut>) {
-            val segments = ArrayList<Segment>()
+            val parts = ArrayList<Triple<Pos, Int, Role>>(chosen.size + 1)
             var start = Pos(0, 0)
             var role = Role.ACTION
             for (k in 0..chosen.size) {
-                val end = if (k < chosen.size) chosen[k].end else tokens.size
-                val own = segment(start, end, role)
+                parts += Triple(start, if (k < chosen.size) chosen[k].end else tokens.size, role)
+                if (k < chosen.size) {
+                    start = chosen[k].next
+                    role = chosen[k].role
+                }
+            }
+            // A plan of one part is the request itself, never a compound one.
+            if (parts.count { (s, e, _) -> trim(s, e) != null } < 2) return
+            // The clauses first: they are read against the few trigger and condition tools, and when one is not read
+            // the plan fails before its actions, the costly part, are read at all.
+            if (parts.any { (s, e, r) -> r != Role.ACTION && segment(s, e, r) == null }) return
+            val segments = ArrayList<Segment>()
+            for ((s, e, r) in parts) {
+                val own = segment(s, e, r)
                 val previous = segments.lastOrNull { it.role == Role.ACTION }
-                val referred = if (role == Role.ACTION && previous != null) referring(previous, start, end) else null
+                val referred = if (r == Role.ACTION && previous != null) referring(previous, s, e) else null
                 val interpretation = when {
                     referred == null -> own
                     own == null -> referred
@@ -440,11 +457,7 @@ internal class CompoundRecognizer(
                     else -> own
                 }
                 if (interpretation == null) return
-                if (interpretation !== EMPTY) segments += Segment(start, end, role, interpretation)
-                if (k < chosen.size) {
-                    start = chosen[k].next
-                    role = chosen[k].role
-                }
+                if (interpretation !== EMPTY) segments += Segment(s, e, r, interpretation)
             }
             if (segments.size < 2 || segments.size > config.maxSegments) return
             if (segments.none { it.role == Role.ACTION }) return
@@ -621,6 +634,12 @@ internal class CompoundRecognizer(
     }
 
     private companion object {
+        /** The value for [key], computed once: a null one too, which getOrPut would compute again on every call. */
+        inline fun <K, V> HashMap<K, V?>.cached(key: K, compute: () -> V?): V? {
+            if (containsKey(key)) return get(key)
+            return compute().also { put(key, it) }
+        }
+
         val BOUNDARY_PUNCT = setOf(",", ".", "?", "!", ";", "،")
         val EMPTY = Interpretation(toolId = "", params = emptyMap(), score = 1.0)
 
