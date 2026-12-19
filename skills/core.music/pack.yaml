@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.music
-version: 0.2.0
+version: 0.2.1
 engine: ">=0.3.0"
 name: { he: "מוזיקה בטלפון", en: "Music on the phone" }
 description: { he: "ניגון שיר, אמן, אלבום או פלייליסט לפי שם, בנגן המוזיקה של הטלפון. בלי אינטרנט כשהשירים שמורים בטלפון." }
@@ -61,6 +61,7 @@ tools:
         # "Search" or "find" a song: the player searches it and plays it. The song word is the anchor, so "תחפש
         # בפתקים…" and "תמצא את המספר של…" stay with notes and contacts.
         - "(~search|~find) [את] <song_word> [של] {query} [<music_app_word>]"
+        - "(~search|~find) [את] <song_word> <music_app_word>"
     examples:
       - text: "תנגן את עומר אדם"
         params: { query: "עומר אדם" }
@@ -93,6 +94,7 @@ tools:
         params: { query: "אייל גולן", player: in.krosbits.musicolet }
       - text: "תנגן בסמסונג מיוזיק את ירושלים של זהב"
         params: { query: "ירושלים של זהב", player: com.sec.android.app.music }
+      - "תחפש שירים בנגן"
     negatives:
       - "תנגן"
       - "תמשיכי לנגן"
@@ -109,6 +111,7 @@ tools:
       - "תנגן קצת מוזיקה"
       - "תשמיעי שירים"
       - "תמצא לי את המספר של אמא"
+      - "תפעיל את הנגן"
 
   - id: media.now
     kind: query

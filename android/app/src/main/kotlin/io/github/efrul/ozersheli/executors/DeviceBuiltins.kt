@@ -244,6 +244,9 @@ class SettingsOpen(private val context: Context) : Builtin {
 
                 "airplane" -> listOf(Settings.ACTION_AIRPLANE_MODE_SETTINGS)
 
+                // Tethering has no public action; the settings app of AOSP and of most phones answers this one.
+                "hotspot" -> listOf(TETHER_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS)
+
                 "date", "time" -> listOf(Settings.ACTION_DATE_SETTINGS)
 
                 "accessibility" -> listOf(Settings.ACTION_ACCESSIBILITY_SETTINGS)
@@ -252,6 +255,8 @@ class SettingsOpen(private val context: Context) : Builtin {
             }
             return actions.map { Intent(it) }
         }
+
+        private const val TETHER_SETTINGS = "android.settings.TETHER_SETTINGS"
     }
 }
 

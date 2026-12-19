@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.apps
-version: 0.2.0
+version: 0.2.1
 engine: ">=0.3.0"                         # apps.actions came in app 0.3
 name: { he: "אפליקציות", en: "Apps" }
 description: { he: "פתיחת כל אפליקציה מותקנת בשמה, בעברית או באנגלית." }
@@ -36,6 +36,7 @@ tools:
       he:
         - "~open [את] (אפליקציה|אפליקציית|יישום) {app}"
         - "~open [את] {app}"
+        - "~open ב{app}"
         - "~enter (ל|אל ){app}"
         - "~run_app [את] {app}"
         - "~start [את] (אפליקציה|אפליקציית) {app}"
@@ -60,12 +61,15 @@ tools:
       - text: "תריץ את כרום"
         params: { app: "כרום" }
       - "אפשר להריץ את ספוטיפיי"
+      - text: "תפתח ביוטיוב"
+        params: { app: "יוטיוב" }
     negatives:
       - "תפתח הגדרות וויפי"
       - "תפתח את השעונים"
       - "תנווט לעבודה"
       - "תפתח את הדלת"
       - "תפתחי את החלון"
+      - "תפתח את העוזר שלי"
 
   - id: apps.actions
     kind: query

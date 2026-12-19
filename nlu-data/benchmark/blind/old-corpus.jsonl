@@ -62,8 +62,8 @@
 {"id": "old-o62", "text": "סוף זמן תפילה", "tool": "zmanim.get", "tags": []}
 {"id": "old-o63", "text": "מתי חצות", "tool": "zmanim.get", "tags": ["short"]}
 {"id": "old-o64", "text": "מתי צאת הכוכבים", "tool": "zmanim.get", "tags": []}
-{"id": "old-o65", "text": "זמני היום", "tool": "zmanim.get", "tags": ["short"]}
-{"id": "old-o66", "text": "מה זמני היום", "tool": "zmanim.get", "tags": []}
+{"id": "old-o65", "text": "זמני היום", "tool": "zmanim.day", "tags": ["short"]}
+{"id": "old-o66", "text": "מה זמני היום", "tool": "zmanim.day", "tags": []}
 {"id": "old-o67", "text": "מתי מנחה גדולה", "tool": "zmanim.get", "tags": []}
 {"id": "old-o68", "text": "מתי פלג המנחה", "tool": "zmanim.get", "tags": []}
 {"id": "old-o69", "text": "מתי עלות השחר", "tool": "zmanim.get", "tags": []}

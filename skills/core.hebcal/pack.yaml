@@ -1,9 +1,9 @@
 format: ozer-pack/1
 id: core.hebcal
-version: 0.4.1
+version: 0.5.0
 engine: ">=0.3.0"
 name: { he: "לוח עברי וזמנים", en: "Hebrew calendar & zmanim" }
-description: { he: "השעה והתאריך, התאריך העברי, פרשת השבוע, הדף היומי, ספירת העומר, חגים, וכל זמני היום: מעלות השחר ועד חצות הלילה, סוף זמן קריאת שמע ותפילה לפי המג\"א ולפי הגר\"א, הדלקת נרות, צאת שבת והצומות. בלי אינטרנט." }
+description: { he: "השעה והתאריך, התאריך העברי, פרשת השבוע, הדף היומי, ספירת העומר, חגים, כמה ימים עד תאריך עברי, וכל זמני היום, אחד אחד או כולם יחד: מעלות השחר ועד חצות הלילה, סוף זמן קריאת שמע ותפילה לפי המג\"א ולפי הגר\"א, הדלקת נרות, צאת שבת והצומות. בלי אינטרנט." }
 category: time/calendar
 tags: [hebcal, shabbat, offline]
 author: ozer-sheli
@@ -41,9 +41,9 @@ lists:
     - id: sof_tefila
       he: [סוף זמן תפילה, סוף זמן תפלה, סוף זמן תפילת שחרית, זמן תפילה, תפילת שחרית, להתפלל שחרית, שחרית]
     - id: mincha_gedola
-      he: [מנחה גדולה, זמן מנחה, מנחה, להתפלל מנחה, תפילת מנחה]
+      he: [מנחה גדולה, זמן מנחה גדולה, זמן מנחה, מנחה, להתפלל מנחה, תפילת מנחה]
     - id: mincha_ketana
-      he: [מנחה קטנה]
+      he: [מנחה קטנה, זמן מנחה קטנה]
     - id: plag
       he: [פלג המנחה, פלג מנחה, פלג]
     - id: tzeit_rt
@@ -54,6 +54,35 @@ lists:
       he: [תחילת הצום, כניסת הצום, תחילת התענית, הצום מתחיל, מתחיל הצום, נכנס הצום, הצום נכנס]
     - id: fast_end
       he: [סוף הצום, צאת הצום, יציאת הצום, הצום נגמר, נגמר הצום, יוצא הצום, הצום יוצא, סוף התענית]
+  hebrew_month:
+    - id: tishrei
+      he: [תשרי]
+    - id: cheshvan
+      he: [חשון, חשוון, מרחשון, מרחשוון, מר חשוון]
+    - id: kislev
+      he: [כסלו, כסליו]
+    - id: tevet
+      he: [טבת]
+    - id: shvat
+      he: [שבט]
+    - id: adar
+      he: [אדר]
+    - id: adar1
+      he: [אדר א׳, אדר א, אדר ראשון]
+    - id: adar2
+      he: [אדר ב׳, אדר ב, אדר שני]
+    - id: nisan
+      he: [ניסן]
+    - id: iyar
+      he: [אייר, איר]
+    - id: sivan
+      he: [סיון, סיוון]
+    - id: tamuz
+      he: [תמוז]
+    - id: av
+      he: [אב, מנחם אב]
+    - id: elul
+      he: [אלול]
   event:
     - id: shabbat
       he: [שבת, השבת הבאה, שבת הבאה, השבת הקרובה, שבת הקרובה]
@@ -420,6 +449,133 @@ tools:
       - "מתי יוצאת שבת"
       - "כמה זמן נשאר לשבת"
       - "מה הפרשה השבוע"
+
+  - id: zmanim.day
+    kind: query
+    name: { he: "כל זמני היום" }
+    description: { he: "כל זמני היום יחד, מעלות השחר ועד צאת הכוכבים, של היום או של יום אחר (מחר, שבת), לפי המיקום השמור. לזמן אחד יש את זמני היום, ולהדלקת נרות וצאת שבת יחד את זמני שבת." }
+    params:
+      date: { type: date, required: false }
+    run:
+      steps:
+        - call: zmanim.get
+          args: { which: alot, date: "{date|default:+P0D}" }
+          as: alot
+        - call: zmanim.get
+          args: { which: misheyakir, date: "{date|default:+P0D}" }
+          as: misheyakir
+        - call: zmanim.get
+          args: { which: sunrise, date: "{date|default:+P0D}" }
+          as: sunrise
+        - call: zmanim.get
+          args: { which: sof_shma, date: "{date|default:+P0D}" }
+          as: shma
+        - call: zmanim.get
+          args: { which: sof_tefila, date: "{date|default:+P0D}" }
+          as: tefila
+        - call: zmanim.get
+          args: { which: chatzot, date: "{date|default:+P0D}" }
+          as: chatzot
+        - call: zmanim.get
+          args: { which: mincha_gedola, date: "{date|default:+P0D}" }
+          as: gedola
+        - call: zmanim.get
+          args: { which: mincha_ketana, date: "{date|default:+P0D}" }
+          as: ketana
+        - call: zmanim.get
+          args: { which: plag, date: "{date|default:+P0D}" }
+          as: plag
+        - call: zmanim.get
+          args: { which: sunset, date: "{date|default:+P0D}" }
+          as: sunset
+        - call: zmanim.get
+          args: { which: tzeit, date: "{date|default:+P0D}" }
+          as: tzeit
+    confirm: never
+    say:
+      he: "זמני היום ב{alot.city}, {alot.date|hebdate}: עלות השחר {alot.time}, משיכיר {misheyakir.time}, זריחה {sunrise.time}, סוף זמן קריאת שמע {shma.mga} לפי המג״א ו-{shma.gra} לפי הגר״א, סוף זמן תפילה {tefila.mga} לפי המג״א ו-{tefila.gra} לפי הגר״א, חצות {chatzot.time}, מנחה גדולה {gedola.time}, מנחה קטנה {ketana.time}, פלג המנחה {plag.time}, שקיעה {sunset.time}, צאת הכוכבים {tzeit.time}."
+      he.fail: "לא הצלחתי לחשב את זמני היום. כדאי לבחור עיר בהגדרות."
+    followups:
+      - label: { he: "זמני שבת" }
+        request: { he: "זמני שבת" }
+    sentences:
+      he:
+        - "[מה|מהם|מה הם] [כל] (זמני היום|הזמנים של היום|זמני יום) [של|ל|ב] [{date}]"
+        - "(~show|~tell) [לי|לנו] [את] [כל] (זמני היום|הזמנים של היום|זמני יום) [של|ל|ב] [{date}]"
+        - "(~show|~tell) [לי|לנו] [את] כל (הזמנים|זמני היום) [של|ל] {date}"
+        - "(לוח|לוח הזמנים של|רשימת) (זמני היום|הזמנים) [של|ל] [{date}]"
+        - "(כל|את כל) (הזמנים|זמני היום) [של|ל] [{date}]"
+    examples:
+      - "זמני היום"
+      - "מה זמני היום"
+      - text: "מהם זמני היום של מחר"
+        now: "2026-12-16T10:00"
+        params: { date: "2026-12-17" }
+      - "תראה לי את זמני היום"
+      - "תגידי לי את כל זמני היום"
+      - "כל זמני היום"
+      - "לוח זמני היום"
+      - text: "תראו לי את זמני היום ביום שישי"
+        now: "2026-12-16T10:00"
+        params: { date: "2026-12-18" }
+      - "מה הם זמני היום"
+      - "את כל הזמנים של היום"
+      - "זמני היום בבקשה"
+      - "תראי לי את כל הזמנים של מחר"
+    negatives:
+      - "מתי השקיעה היום"
+      - "זמני שבת"
+      - "מה התאריך העברי היום"
+      - "מה השעה"
+      - "מתי סוף זמן קריאת שמע"
+
+  - id: hebcal.until
+    kind: query
+    name: { he: "כמה ימים עד תאריך עברי" }
+    description: { he: "כמה ימים נשארו עד יום בחודש עברי (כ״ג בשבט, ג׳ בתמוז), ובאיזה יום בשבוע ובאיזה תאריך לועזי הוא יוצא. לשבת, לראש חודש ולחגים יש את מתי החג הבא." }
+    tags: [holidays]
+    params:
+      day: { type: integer, required: true, ask: { he: "איזה יום בחודש?" } }
+      month: { type: enum, list: hebrew_month, required: true, ask: { he: "באיזה חודש עברי?" } }
+    run:
+      builtin: hebcal.next
+      args: { event: "{day} {month}" }
+    say:
+      he: "{result.name}: {result.text}, ביום {result.weekday}, {result.date|date}."
+      he.fail: "לא מצאתי את התאריך הזה בשנה הקרובה."
+    sentences:
+      he:
+        # No [ב] before the month: its ב is then skipped at a small cost, so that a holiday named by its date ("ט״ו
+        # בשבט", "ט׳ באב") goes to hebcal.next, which knows it by name. With [ב] the two readings tie, and this one won.
+        - "כמה (זמן|ימים|שבועות) (נשאר|נשארו|יש|עוד) (ל|עד ){day} {month}"
+        - "עוד כמה (זמן|ימים|שבועות) [עד] (ל|עד ){day} {month}"
+        - "עוד כמה (זמן|ימים|שבועות) {day} {month}"
+        - "(מתי|באיזה תאריך|באיזה יום) [יוצא|חל|יהיה|זה] {day} {month} [השנה|הבא|הקרוב]"
+        - "{day} {month} (מתי|יוצא מתי|באיזה יום|זה מתי)"
+    examples:
+      - text: "כמה ימים נשארו עד ג׳ בתמוז"
+        params: { day: 3, month: tamuz }
+      - text: "עוד כמה זמן לכ״ה באלול"
+        params: { day: 25, month: elul }
+      - text: "מתי יוצא י״ב בניסן השנה"
+        params: { day: 12, month: nisan }
+      - "באיזה יום יוצא ה׳ באייר"
+      - text: "כמה זמן נשאר עד 20 בכסלו"
+        params: { day: 20, month: kislev }
+      - "עוד כמה ימים לי״א בחשוון"
+      - text: "מתי ז׳ באדר א׳"
+        params: { day: 7, month: adar1 }
+      - "באיזה תאריך יוצא ח׳ בסיון"
+      - "כמה שבועות נשארו עד א׳ בתשרי"
+      - "ד׳ בטבת מתי"
+      - "עוד כמה זמן י׳ בשבט"
+    negatives:
+      - "מתי פסח"
+      - "כמה ימים עד ט״ו באב"
+      - "עוד כמה זמן לתשעה באב"
+      - "כמה זמן נשאר לשבת"
+      - "מה התאריך העברי היום"
+      - "מתי ראש חודש"
 
   - id: hebcal.next
     kind: query

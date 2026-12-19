@@ -27,6 +27,11 @@ def shabbat(text):
     return "zmanim.shabbat" if "זמני" in text else "zmanim.get"
 
 
+def zmanim(text):
+    """"זמני היום" is all of the day's times (zmanim.day, from 2026-12-19); one time alone is zmanim.get."""
+    return "zmanim.day" if "זמני היום" in text else "zmanim.get"
+
+
 def shabbat_params(text):
     if "זמני" in text:
         return None
@@ -49,6 +54,7 @@ LABELS = {
     "volume_down": ("volume.adjust", {"direction": "down"}),
     "brightness": ("brightness.set", None),
     "note_add": ("notes.create", None),
+    "note_delete": ("notes.delete", None),
     "shop_add": ("lists.add", None),
     "shop_show": ("lists.show", None),
     "music_play": ("media.control", None),
@@ -69,7 +75,7 @@ LABELS = {
     "time": ("time.now", None),
     "date": ("date.today", None),
     "hebdate": ("hebcal.today", None),
-    "zmanim": ("zmanim.get", None),
+    "zmanim": (zmanim, None),
     "shabbat": (shabbat, shabbat_params),
     "agenda": ("calendar.events", None),
     "calls_log": ("calls.last", None),

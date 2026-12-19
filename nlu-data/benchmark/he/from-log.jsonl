@@ -45,3 +45,61 @@
 {"id": "log-0045", "text": "כשאני אומר בית תנווט הביתה", "tool": null, "tags": ["out-of-scope", "near-miss", "first-person"]}
 {"id": "log-0046", "text": "פקודה חדשה", "tool": null, "tags": ["out-of-scope", "short"]}
 {"id": "log-0047", "text": "הפקודות שלי", "tool": null, "tags": ["out-of-scope", "short"]}
+{"id": "log-0048", "text": "מה זמני היום מחר", "tool": "zmanim.day", "params": {"date": "2026-12-17"}, "now": "2026-12-16T18:00", "tags": ["relative-time"]}
+{"id": "log-0049", "text": "תראי לי את כל הזמנים של היום", "tool": "zmanim.day", "tags": ["fem"]}
+{"id": "log-0050", "text": "זמני היום של שבת", "tool": "zmanim.day", "params": {"date": "2026-12-19"}, "now": "2026-12-16T18:00", "tags": ["short"]}
+{"id": "log-0051", "text": "באיזו שעה זמן מנחה קטנה", "tool": "zmanim.get", "params": {"which": "mincha_ketana"}, "tags": []}
+{"id": "log-0052", "text": "שעון מעורר בעוד עשרים דקות", "tool": "alarm.set", "params": {"time": "18:20"}, "now": "2026-12-16T18:00", "tags": ["short", "relative-time", "words-num"]}
+{"id": "log-0053", "text": "תעירי אותי עוד שעה", "tool": "alarm.set", "params": {"time": "19:00"}, "now": "2026-12-16T18:00", "tags": ["fem", "relative-time"]}
+{"id": "log-0054", "text": "תכוון שעון לעוד רבע שעה", "tool": "alarm.set", "params": {"time": "18:15"}, "now": "2026-12-16T18:00", "tags": ["masc", "relative-time"]}
+{"id": "log-0055", "text": "תשים סטופר לשלוש דקות", "tool": "timer.set", "params": {"duration": 180}, "tags": ["masc", "words-num"]}
+{"id": "log-0056", "text": "תפעילי סטופר של שתי דקות", "tool": "timer.set", "params": {"duration": 120}, "tags": ["fem", "words-num"]}
+{"id": "log-0057", "text": "טיימר בבקשה", "tool": "timer.set", "tags": ["short", "polite"]}
+{"id": "log-0058", "text": "שבע וחצי שעון מעורר", "tool": "alarm.set", "params": {"time": "07:30"}, "now": "2026-12-16T22:00", "tags": ["short", "words-num"]}
+{"id": "log-0059", "text": "תכוון שעון מעורר לתשע", "tool": "alarm.set", "params": {"time": "21:00"}, "now": "2026-12-16T20:30", "tags": ["masc", "absolute-time", "words-num"]}
+{"id": "log-0060", "text": "שעון מעורר לשתיים", "tool": "alarm.set", "params": {"time": "14:00"}, "now": "2026-12-16T13:10", "tags": ["short", "absolute-time", "words-num"]}
+{"id": "log-0061", "text": "תעירי אותי בשבע", "tool": "alarm.set", "params": {"time": "07:00"}, "now": "2026-12-16T15:00", "tags": ["fem", "absolute-time", "words-num"]}
+{"id": "log-0062", "text": "שאול מעורר לשש וחצי", "tool": "alarm.set", "params": {"time": "06:30"}, "now": "2026-12-16T22:00", "tags": ["asr", "words-num"]}
+{"id": "log-0063", "text": "רשימת השעונים המעוררים", "tool": "alarms.show", "tags": ["short"]}
+{"id": "log-0064", "text": "תראה לי רשימה של כל השעונים", "tool": "alarms.show", "tags": ["masc"]}
+{"id": "log-0065", "text": "תיצרי פתק חדש", "tool": "notes.create", "tags": ["fem", "short"]}
+{"id": "log-0066", "text": "תרשמי פתק", "tool": "notes.create", "tags": ["fem", "short"]}
+{"id": "log-0067", "text": "מה הקוד של האזעקה", "tool": "notes.search", "tags": ["indirect"]}
+{"id": "log-0068", "text": "מה הסיסמה של הראוטר", "tool": "notes.search", "tags": ["indirect"]}
+{"id": "log-0069", "text": "תמחקי את הפתק על החניה", "tool": "notes.delete", "tags": ["fem"]}
+{"id": "log-0070", "text": "אני רוצה למחוק פתק", "tool": "notes.delete", "tags": ["first-person"]}
+{"id": "log-0071", "text": "תוסיפי עגבניות על הרשימה של הקניות", "tool": "lists.add", "params": {"item": "עגבניות"}, "tags": ["fem", "asr"]}
+{"id": "log-0072", "text": "מה יש במסך", "tool": "screen.read", "tags": ["short"]}
+{"id": "log-0073", "text": "תעצרי את הנגן", "tool": "media.control", "params": {"command": "pause"}, "tags": ["fem"]}
+{"id": "log-0074", "text": "הספק את המוזיקה", "tool": "media.control", "params": {"command": "pause"}, "tags": ["typo"]}
+{"id": "log-0075", "text": "תחפשי לי שיר בנגן", "tool": "music.play", "tags": ["fem"]}
+{"id": "log-0076", "text": "תפעיל את עומר אדם", "tool": "music.play", "params": {"query": "עומר אדם"}, "tags": ["masc"]}
+{"id": "log-0077", "text": "קו 12 בגן הוורדים", "tool": "moovidos.stop_line_named", "params": {"line": 12, "stop": "גן הוורדים"}, "tags": ["short", "digits"]}
+{"id": "log-0078", "text": "אוטובוס 40 בתחנה הרימון", "tool": "moovidos.stop_line_named", "params": {"line": 40, "stop": "הרימון"}, "tags": ["digits"]}
+{"id": "log-0079", "text": "קו 5 בתחנה 3301 תחייג", "tool": "moovidos.call", "params": {"line": 5, "code": 3301}, "tags": ["masc", "digits"]}
+{"id": "log-0080", "text": "תחייגי לאוטובוס 21 בתחנה 4417", "tool": "moovidos.call", "params": {"line": 21, "code": 4417}, "tags": ["fem", "digits"]}
+{"id": "log-0081", "text": "קו 9 בתחנה 2, 4, 6, 8", "tool": "moovidos.stop_line", "params": {"line": 9, "code": 2468}, "tags": ["asr", "digits"]}
+{"id": "log-0082", "text": "קו 30 6120", "tool": "moovidos.stop_line", "params": {"line": 30, "code": 6120}, "tags": ["short", "digits"]}
+{"id": "log-0083", "text": "קו 14 בתחנת הרימון תתקשר", "tool": "moovidos.call_named", "params": {"line": 14, "stop": "הרימון"}, "tags": ["masc", "digits"]}
+{"id": "log-0084", "text": "מובידוס בבקשה", "tool": "moovidos.home", "tags": ["short", "polite"]}
+{"id": "log-0085", "text": "כל יום שלישי להשקות את העציצים", "tool": "reminders.repeat", "params": {"days": [3], "text": "להשקות את העציצים"}, "tags": ["short"]}
+{"id": "log-0086", "text": "תזכורת לכל יום רביעי", "tool": "reminders.repeat", "params": {"days": [4]}, "tags": ["short"]}
+{"id": "log-0087", "text": "תזכיר לי ביום שני תמיד להוציא כביסה", "tool": "reminders.repeat", "params": {"days": [2], "text": "להוציא כביסה"}, "tags": ["masc"]}
+{"id": "log-0088", "text": "תכתבי תזכורת להחזיר את הספר לספרייה", "tool": "reminders.create", "params": {"text": "להחזיר את הספר לספרייה"}, "tags": ["fem"]}
+{"id": "log-0089", "text": "תחפשי לי מידע על פינגווינים", "tool": "web.search", "params": {"query": "פינגווינים"}, "tags": ["fem"]}
+{"id": "log-0090", "text": "תחפשי", "tool": "web.search", "tags": ["fem", "short"]}
+{"id": "log-0091", "text": "אני רוצה להתקשר", "tool": "phone.call", "tags": ["first-person"]}
+{"id": "log-0092", "text": "אפשר לפתוח את העוזר שלי?", "tool": "assistant.open", "tags": ["indirect"]}
+{"id": "log-0093", "text": "תפתחי בספוטיפיי", "tool": "apps.open", "params": {"app": "ספוטיפיי"}, "tags": ["fem", "english-mix"]}
+{"id": "log-0094", "text": "כמה ימים נשארו עד כ״ג בשבט", "tool": "hebcal.until", "tags": []}
+{"id": "log-0095", "text": "עוד כמה זמן לג׳ בתמוז", "tool": "hebcal.until", "tags": []}
+{"id": "log-0096", "text": "מתי יוצא ז׳ באדר השנה", "tool": "hebcal.until", "tags": ["indirect"]}
+{"id": "log-0097", "text": "סדר היום שלי", "tool": "reminders.list", "params": {"range": "today"}, "tags": ["short"]}
+{"id": "log-0098", "text": "תפתחי את ההגדרות של הנקודה החמה", "tool": "settings.open", "params": {"setting": "hotspot"}, "tags": ["fem"]}
+{"id": "log-0099", "text": "תדליק נקודה חמה", "tool": "setting.switch", "params": {"setting": "hotspot", "state": "on"}, "tags": ["masc", "short"]}
+{"id": "log-0100", "text": "תתקשר לסבתא. מה?", "tool": "phone.call", "params": {"contact": "סבתא"}, "tags": ["masc", "asr"]}
+{"id": "log-0101", "text": "תפעילי את המזגן בסלון", "tool": null, "tags": ["out-of-scope", "near-miss", "fem"]}
+{"id": "log-0102", "text": "תעשה צילום מסך", "tool": null, "tags": ["out-of-scope", "masc"]}
+{"id": "log-0103", "text": "תתרגם לי את זה לאנגלית", "tool": null, "tags": ["out-of-scope", "masc"]}
+{"id": "log-0104", "text": "תודה רבה לך", "tool": null, "tags": ["out-of-scope", "polite"]}
+{"id": "log-0105", "text": "כמה עולה דולר היום", "tool": null, "tags": ["out-of-scope", "near-miss"]}

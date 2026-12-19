@@ -1,7 +1,7 @@
 {
     "format": "ozer-bench/1",
     "engine": "rules",
-    "date": "2026-12-18",
+    "date": "2026-12-19",
     "data": "nlu-data/benchmark/blind",
     "lines": {
         "core": 2906,
@@ -17,8 +17,8 @@
         "plans": 95.0,
         "noisyIntent": null,
         "futurePlans": 9.1,
-        "latencyP50Ms": 3.2,
-        "latencyP95Ms": 9.0
+        "latencyP50Ms": 3.82,
+        "latencyP95Ms": 10.76
     },
     "intents": {
         "alarm.next": {
@@ -346,10 +346,15 @@
             "accuracy": 100.0,
             "exact": 100.0
         },
+        "zmanim.day": {
+            "lines": 4,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
         "zmanim.get": {
-            "lines": 48,
-            "accuracy": 95.8,
-            "exact": 95.8
+            "lines": 44,
+            "accuracy": 95.5,
+            "exact": 95.5
         },
         "zmanim.shabbat": {
             "lines": 2,
@@ -478,7 +483,7 @@
             "id": "old-c32",
             "text": "כמה זמן נשאר עד השקיעה? תשים טיימר לזה",
             "expected": "immediate: zmanim.get → timer.set",
-            "got": "immediate: steps hebcal.next → timer.set (0.74)",
+            "got": "immediate: steps hebcal.next → timer.set (0.77)",
             "reason": "steps: expected [zmanim.get, timer.set], got [hebcal.next, timer.set]"
         },
         {
@@ -507,7 +512,7 @@
             "text": "כמה זמן עד שבת",
             "expected": "zmanim.get",
             "got": "hebcal.next 0.88 {\"event\":\"shabbat\"}",
-            "reason": "expected zmanim.get (ranked #2)"
+            "reason": "expected zmanim.get (ranked #3)"
         },
         {
             "id": "old-o124",
@@ -640,7 +645,7 @@
             "text": "מה בירת צרפת",
             "expected": "web.search",
             "got": "lists.show 0.96 {\"list\":{\"query\":\"ירת צרפת\"}}",
-            "reason": "expected web.search (ranked #4)"
+            "reason": "expected web.search"
         },
         {
             "id": "old-o441",
@@ -667,15 +672,15 @@
             "id": "old-o474",
             "text": "מתי יוצא י\"ח באייר בלועזי",
             "expected": "hebcal.convert",
-            "got": "moovidos.stop_named 0.75 {\"stop\":\"י\\\"ח באייר בלועזי\"}",
-            "reason": "expected hebcal.convert (ranked #2)"
+            "got": "hebcal.until 0.82 {\"day\":18,\"month\":\"iyar\"}",
+            "reason": "expected hebcal.convert (ranked #5)"
         },
         {
             "id": "old-o483",
             "text": "כמה זמן נשאר לסוללה",
             "expected": "battery.status",
             "got": "hebcal.next 0.81",
-            "reason": "expected battery.status (ranked #3)"
+            "reason": "expected battery.status (ranked #4)"
         },
         {
             "id": "old-o510",
@@ -829,14 +834,14 @@
             "text": "היכנס את האפליקציה של יוטיוב",
             "expected": "apps.open",
             "got": "lists.add 0.79 {\"item\":\"האפליקציה\",\"list\":{\"query\":\"יוטיוב\"}}",
-            "reason": "expected apps.open (ranked #2)"
+            "reason": "expected apps.open (ranked #4)"
         },
         {
             "id": "old-w-app_open-היכנס-impf-2265",
             "text": "היכנסי את האפליקציה של יוטיוב",
             "expected": "apps.open",
             "got": "lists.add 0.79 {\"item\":\"האפליקציה\",\"list\":{\"query\":\"יוטיוב\"}}",
-            "reason": "expected apps.open (ranked #2)"
+            "reason": "expected apps.open (ranked #4)"
         },
         {
             "id": "old-w-app_open-היכנס-impf-2266",
@@ -871,14 +876,14 @@
             "text": "תיכנסי את האפליקציה של יוטיוב",
             "expected": "apps.open",
             "got": "lists.add 0.79 {\"item\":\"האפליקציה\",\"list\":{\"query\":\"יוטיוב\"}}",
-            "reason": "expected apps.open (ranked #3)"
+            "reason": "expected apps.open (ranked #5)"
         },
         {
             "id": "old-w-app_open-היכנס-futpl-2271",
             "text": "תיכנסו את האפליקציה של יוטיוב",
             "expected": "apps.open",
             "got": "lists.add 0.79 {\"item\":\"האפליקציה\",\"list\":{\"query\":\"יוטיוב\"}}",
-            "reason": "expected apps.open (ranked #3)"
+            "reason": "expected apps.open (ranked #5)"
         },
         {
             "id": "old-w-app_open-היכנס-futpl-2272",

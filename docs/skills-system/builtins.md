@@ -35,7 +35,7 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | `hebcal.today` | – | `hebrew` ("ו׳ בטבת תשפ״ז"), `text` (עם החג: "כ״ה בכסלו תשפ״ז, חנוכה"; אחרי השקיעה: "ו׳ בטבת תשפ״ז, ומהשקיעה כבר ז׳ בטבת"), `weekday`, `date`, `parsha`, `holiday`, `omer`, `dafYomi`, `evening`, `tonight`, `tonightHoliday` | 0.1 |
 | `hebcal.convert` | `date` | `hebrew`, `dafYomi` ("ערכין ל׳") ושאר השדות של `hebcal.today` לתאריך הזה | 0.1 |
 | `hebcal.omer` | – | `day` (1–49), `text` ("היום 18 לעומר, שהם שני שבועות וארבעה ימים"), `hebrew` ("י״ח בעומר"), `evening`. מהשקיעה, הספירה של הערב ("הערב סופרים 19 לעומר, …"). נכשל מחוץ לימי הספירה | 0.3 |
-| `hebcal.next` | `event` (שבת, ראש חודש, חג לפי מזהה או שם; בלי: החג הקרוב) | `date`, `daysLeft`, `text`, `name`, `hebrew` | 0.1 |
+| `hebcal.next` | `event` (שבת, ראש חודש, חג לפי מזהה או שם; מ-0.3 גם יום בחודש עברי: `23 shvat`, "כ״ג בשבט"; בלי: החג הקרוב) | `date`, `daysLeft`, `text`, `name`, `hebrew`, `weekday` | 0.1 |
 | `zmanim.get` | `which` (`candle_lighting`, `havdalah`, `sunrise`, `sunset`, `tzeit`, `chatzot`; מ-0.3 גם `alot`, `misheyakir`, `sof_shma`, `sof_tefila`, `mincha_gedola`, `mincha_ketana`, `plag`, `tzeit_rt`, `chatzot_layla`, `fast_start`, `fast_end`), `date` (רשות), `city` (רשות) | `time`, `text`, `label`, `name`, `date`, `city`; ב-`sof_shma` וב-`sof_tefila` גם `mga` ו-`gra` | 0.1 |
 
 ברירת המחדל לזמנים: המיקום השמור האחרון, או עיר שנבחרה בהגדרות, ובלי אף אחד מהם ירושלים. זה עובד בלי רשת. ברירת המחדל לחגים היא לוח ארץ ישראל (`setInIsrael`).
@@ -56,7 +56,13 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 
 `notes.search` מקבל `query` ומחזיר `count`, `items` ו-`summary` ("מצאתי 2 פתקים: …"; בלי תוצאות, אין `summary`). מ-0.3
 אפשר בלי `query`: כל הפתקים, האחרון שנערך קודם, ו-`summary` שסופר אותם ("יש 5 פתקים. האחרונים: …", או "אין עדיין
-פתקים.").
+פתקים."). כשהביטוי כולו לא נמצא, החיפוש מחפש כל מילה שלו שאומרת משהו, בלי ה׳ הידיעה ובלי מילים כמו "של", בכל סדר:
+"הקוד של האזעקה" מוצא "קוד אזעקה: 4521".
+
+`notes.delete` (מומש באפליקציה מ-0.3) מקבל `id`, או `note`: הכותרת או מילים מהפתק ("החניה"), ומוחק פתק אחד. הוא מחזיר
+`id`, `title` ו-`text` של הפתק שנמחק, וביטול (`assistant.undo`) מחזיר אותו. כשאף פתק לא מתאים, הוא נכשל ולא מוחק פתק
+אחר. כלי שמשתמש בו מבקש אישור (`confirm: always`) ומצהיר `requires: { builtins: [notes.delete] }`, כי בגרסאות קודמות
+של האפליקציה הוא לא היה.
 
 `reminders.list` מקבל `range`: `today`, `tomorrow`, `week` (ברירת המחדל: היום ושבעת הימים הבאים) או `all`. הוא מחזיר
 `count`, `items` ו-`summary` ("יש 2 תזכורות: היום 09:00 לקנות חלב, …"). בלי תזכורות, אין `summary`.
@@ -93,7 +99,7 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | `ringer.set` | `AudioManager.setRingerMode`: `mode` (`silent`, `vibrate`, `normal`) → `mode`, `text` | שקט, ויציאה משקט, דורשים גישת "נא לא להפריע"; רטט לא | 0.2 |
 | `dnd.set` | `NotificationManager.setInterruptionFilter`: `state` (`on`, `off`, `toggle`) → `state`, `text`. "מופעל" הוא הכללים שהמשתמש הגדיר (`PRIORITY`) | דורש גישת "נא לא להפריע" | 0.2 |
 | `brightness.set` | `Settings.System`: `level` (0–100, מיקום המחוון) או `direction` (`up`, `down`, `auto`) → `level`, `auto`, `text` | דורש `WRITE_SETTINGS` | 0.2 |
-| `settings.open` | `Settings.Panel.*`, `ACTION_*_SETTINGS` | וויפי, NFC ובלוטות' נפתחים כלוח בלבד (מגבלה של אנדרואיד 10+) | 0.1 |
+| `settings.open` | `Settings.Panel.*`, `ACTION_*_SETTINGS`; מ-0.3 גם `hotspot` (`android.settings.TETHER_SETTINGS`, שאין לו קבוע ציבורי, ואחריו `ACTION_WIRELESS_SETTINGS`). לוח שהאפליקציה לא מכירה פותח את מסך ההגדרות הראשי | וויפי, NFC ובלוטות' נפתחים כלוח בלבד (מגבלה של אנדרואיד 10+) | 0.1 |
 | `battery.status` | `BatteryManager` | – | 0.1 |
 | `storage.status` | `StorageStatsManager` | – | 0.1 |
 | `apps.open` | `PackageManager.getLaunchIntentForPackage` | – | 0.1 |
@@ -301,6 +307,9 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 - `text.match` מחזיר גם `best` ו-`found`. `date.diff` מחשב מהיום כשאין `from`. `date.add` מחזיר גם `datetime` כשיש שעה.
 - `hebcal.next`: `event` הוא `shabbat`, `rosh_chodesh`, `holiday` (החג הקרוב מכל סוג), או חג לפי מזהה או שם ("פסח",
   "ל״ג בעומר"). הרשימה `event` בחבילה `core.hebcal` משתמשת באותם מזהים. הוא מחזיר גם `text` ("עוד 12 ימים"), `name` ו-`hebrew`. היום נחשב: בחנוכה, החנוכה הבא הוא היום.
+  מ-0.3 `event` יכול להיות גם יום בחודש עברי: מספר או אותיות (עם גרש וגרשיים או בלעדיהם) ואחריו חודש, במזהה של הרשימה
+  `hebrew_month` (`tishrei` … `elul`, `adar1`, `adar2`) או בשם עברי ("23 shvat", "כ״ג בשבט", "ז׳ באדר א"). `name` הוא אז
+  התאריך העברי ("כ״ג בשבט"). אדר בשנה מעוברת הוא אדר ב׳, ויום שאין בחודש השנה (ל׳ בחשוון קצר) מחפשים בשנה שאחריה.
 - `zmanim.get` מקבל גם `city` (עיר בישראל או קהילה בחו"ל, בשם עברי או במזהה) ומחזיר גם `date` ו-`city`. בלי `city`, העיר
   שנבחרה בהגדרות האפליקציה, וירושלים כשלא נבחרה (וב-`ozer` תמיד). מ-0.3 אפשר לבחור שם "לפי המיקום" (`ZmanimPlaces.at`):
   המקום האחרון שהטלפון מצא, בלי לחכות, ובאזור הזמן של הטלפון. בישראל `city` הוא היישוב מרשימת "איפה אני", והדלקת הנרות

@@ -482,6 +482,17 @@ class DefaultAssistantEngine(
     private fun listEntries(tool: Tool, spec: ParamSpec): List<ListEntry> =
         spec.list?.let { registry.lexiconForTool(tool.id).lists[it] }.orEmpty()
 
+    /**
+     * Whether [fresh], the reading of a reply on its own, is the request of [tool] said again in full ("תרשום פתק לקנות
+     * חלב" after "מה לרשום?"): confident, with nothing missing, and with words of the request itself, not only a
+     * value. Read with the question's request instead, the reply would be taken whole as the value. What the first
+     * request said and the reply does not ("בשם עבודה") is kept.
+     */
+    private fun restates(fresh: Interpretation, tool: Tool): Boolean {
+        if (fresh.toolId != tool.id || fresh.missing.isNotEmpty()) return false
+        return fresh.score >= config.executeThreshold && (fresh.specificity?.literalWords ?: 0) > 0
+    }
+
     /** The reply to a pending question; null when the reply is a new, confident request. */
     private suspend fun answer(pending: Question, text: String, now: LocalDateTime): Response? {
         val tool = registry.tool(pending.interpretation.toolId)?.tool ?: return null
@@ -490,6 +501,11 @@ class DefaultAssistantEngine(
         if (fresh != null && fresh.toolId != tool.id && fresh.score >= config.executeThreshold) {
             question = null
             return null
+        }
+        if (fresh != null && restates(fresh, tool)) {
+            question = null
+            val params = pending.interpretation.params.filterKeys { it !in fresh.params } + fresh.params
+            return proceed(fresh.copy(params = params), text, now, pending.confirmed)
         }
         val spec = tool.params.getValue(pending.param)
         val combined = "${pending.utterance} $text"

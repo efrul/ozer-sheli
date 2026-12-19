@@ -68,6 +68,17 @@ class RepositoriesTest {
     }
 
     @Test
+    fun notes_searchFindsEveryWordOfTheQueryInAnyOrder() = runTest {
+        val repo = NotesRepository(db.notes(), clock)
+        repo.create("", "קוד אזעקה: 4521")
+        repo.create("", "הסיסמה לראוטר בסלון היא 77abc")
+        assertEquals(listOf("קוד אזעקה: 4521"), repo.search("הקוד של האזעקה").map { it.body })
+        assertEquals(listOf("קוד אזעקה: 4521"), repo.search("האזעקה").map { it.body })
+        assertEquals(1, repo.search("הסיסמה של הראוטר").size)
+        assertTrue(repo.search("הקוד של השער").isEmpty())
+    }
+
+    @Test
     fun lists_reorderPutsItemsInTheDraggedOrder() = runTest {
         // The list screen's drag (the design review, D9): the saved order is the order shown.
         val repo = ListsRepository(db, clock)

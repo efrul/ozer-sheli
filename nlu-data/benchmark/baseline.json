@@ -1,24 +1,24 @@
 {
     "format": "ozer-bench/1",
     "engine": "rules",
-    "date": "2026-12-19",
+    "date": "2026-12-20",
     "data": "nlu-data/benchmark/he",
     "lines": {
-        "core": 411,
-        "outOfScope": 98,
+        "core": 464,
+        "outOfScope": 103,
         "compound": 54,
         "noisy": 0
     },
     "metrics": {
-        "intent": 97.1,
-        "slotF1": 93.6,
-        "exact": 92.9,
-        "rejection": 95.9,
+        "intent": 97.0,
+        "slotF1": 94.0,
+        "exact": 93.5,
+        "rejection": 96.1,
         "plans": 89.8,
         "noisyIntent": null,
         "futurePlans": 0.0,
-        "latencyP50Ms": 4.67,
-        "latencyP95Ms": 15.46
+        "latencyP50Ms": 4.57,
+        "latencyP95Ms": 14.99
     },
     "intents": {
         "alarm.dismiss": {
@@ -37,19 +37,19 @@
             "exact": 100.0
         },
         "alarm.set": {
-            "lines": 8,
+            "lines": 16,
             "accuracy": 100.0,
-            "exact": 87.5
+            "exact": 100.0
         },
         "alarms.show": {
-            "lines": 5,
+            "lines": 7,
             "accuracy": 100.0,
             "exact": 100.0
         },
         "apps.open": {
-            "lines": 11,
-            "accuracy": 72.7,
-            "exact": 72.7
+            "lines": 12,
+            "accuracy": 75.0,
+            "exact": 75.0
         },
         "assistant.help": {
             "lines": 8,
@@ -57,6 +57,11 @@
             "exact": 100.0
         },
         "assistant.morning": {
+            "lines": 1,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "assistant.open": {
             "lines": 1,
             "accuracy": 100.0,
             "exact": 100.0
@@ -151,10 +156,15 @@
             "accuracy": 100.0,
             "exact": 100.0
         },
-        "lists.add": {
-            "lines": 9,
+        "hebcal.until": {
+            "lines": 3,
             "accuracy": 100.0,
-            "exact": 77.8
+            "exact": 100.0
+        },
+        "lists.add": {
+            "lines": 10,
+            "accuracy": 100.0,
+            "exact": 80.0
         },
         "lists.remove": {
             "lines": 7,
@@ -167,7 +177,7 @@
             "exact": 75.0
         },
         "media.control": {
-            "lines": 8,
+            "lines": 10,
             "accuracy": 100.0,
             "exact": 100.0
         },
@@ -176,8 +186,18 @@
             "accuracy": 100.0,
             "exact": 100.0
         },
-        "moovidos.call_named": {
+        "moovidos.call": {
             "lines": 2,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "moovidos.call_named": {
+            "lines": 3,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "moovidos.home": {
+            "lines": 1,
             "accuracy": 100.0,
             "exact": 100.0
         },
@@ -191,8 +211,13 @@
             "accuracy": 100.0,
             "exact": 100.0
         },
+        "moovidos.stop_line": {
+            "lines": 2,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
         "moovidos.stop_line_named": {
-            "lines": 4,
+            "lines": 6,
             "accuracy": 100.0,
             "exact": 100.0
         },
@@ -200,6 +225,11 @@
             "lines": 2,
             "accuracy": 100.0,
             "exact": 100.0
+        },
+        "music.play": {
+            "lines": 2,
+            "accuracy": 50.0,
+            "exact": 50.0
         },
         "navigate.home": {
             "lines": 8,
@@ -222,12 +252,17 @@
             "exact": 100.0
         },
         "notes.create": {
-            "lines": 8,
+            "lines": 10,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "notes.delete": {
+            "lines": 2,
             "accuracy": 100.0,
             "exact": 100.0
         },
         "notes.search": {
-            "lines": 8,
+            "lines": 10,
             "accuracy": 100.0,
             "exact": 100.0
         },
@@ -242,9 +277,9 @@
             "exact": 100.0
         },
         "phone.call": {
-            "lines": 9,
-            "accuracy": 88.9,
-            "exact": 88.9
+            "lines": 11,
+            "accuracy": 90.9,
+            "exact": 90.9
         },
         "phone.dial_number": {
             "lines": 7,
@@ -257,12 +292,12 @@
             "exact": 83.3
         },
         "reminders.create": {
-            "lines": 11,
-            "accuracy": 90.9,
-            "exact": 90.9
+            "lines": 12,
+            "accuracy": 91.7,
+            "exact": 91.7
         },
         "reminders.list": {
-            "lines": 8,
+            "lines": 9,
             "accuracy": 100.0,
             "exact": 100.0
         },
@@ -272,9 +307,9 @@
             "exact": 100.0
         },
         "reminders.repeat": {
-            "lines": 7,
-            "accuracy": 85.7,
-            "exact": 71.4
+            "lines": 10,
+            "accuracy": 80.0,
+            "exact": 70.0
         },
         "ringer.set": {
             "lines": 9,
@@ -282,17 +317,17 @@
             "exact": 100.0
         },
         "screen.read": {
-            "lines": 1,
+            "lines": 2,
             "accuracy": 100.0,
             "exact": 100.0
         },
         "setting.switch": {
-            "lines": 7,
+            "lines": 8,
             "accuracy": 100.0,
             "exact": 100.0
         },
         "settings.open": {
-            "lines": 4,
+            "lines": 5,
             "accuracy": 100.0,
             "exact": 100.0
         },
@@ -317,9 +352,9 @@
             "exact": 100.0
         },
         "timer.set": {
-            "lines": 8,
+            "lines": 11,
             "accuracy": 100.0,
-            "exact": 87.5
+            "exact": 90.9
         },
         "timers.show": {
             "lines": 6,
@@ -347,17 +382,22 @@
             "exact": 100.0
         },
         "web.search": {
-            "lines": 7,
-            "accuracy": 85.7,
-            "exact": 85.7
+            "lines": 9,
+            "accuracy": 88.9,
+            "exact": 88.9
         },
         "whatsapp.send": {
             "lines": 8,
             "accuracy": 100.0,
             "exact": 75.0
         },
+        "zmanim.day": {
+            "lines": 3,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
         "zmanim.get": {
-            "lines": 10,
+            "lines": 11,
             "accuracy": 100.0,
             "exact": 100.0
         },
@@ -367,21 +407,21 @@
             "exact": 100.0
         },
         "(out-of-scope)": {
-            "lines": 98,
-            "accuracy": 95.9
+            "lines": 103,
+            "accuracy": 96.1
         }
     },
     "tags": {
         "absolute-time": {
-            "lines": 34,
+            "lines": 37,
             "intent": 100.0,
-            "exact": 96.4,
+            "exact": 96.8,
             "plans": 83.3
         },
         "asr": {
-            "lines": 18,
-            "intent": 93.8,
-            "exact": 87.5,
+            "lines": 22,
+            "intent": 95.0,
+            "exact": 90.0,
             "rejection": 100.0,
             "plans": 0.0
         },
@@ -390,24 +430,24 @@
             "plans": 44.4
         },
         "digits": {
-            "lines": 68,
+            "lines": 75,
             "intent": 100.0,
-            "exact": 96.2,
+            "exact": 96.7,
             "rejection": 100.0,
             "plans": 90.0
         },
         "english-mix": {
-            "lines": 76,
-            "intent": 91.4,
-            "exact": 77.6,
+            "lines": 77,
+            "intent": 91.5,
+            "exact": 78.0,
             "rejection": 66.7,
             "plans": 73.3
         },
         "fem": {
-            "lines": 88,
-            "intent": 98.5,
-            "exact": 95.6,
-            "rejection": 85.7,
+            "lines": 105,
+            "intent": 98.8,
+            "exact": 96.4,
+            "rejection": 87.5,
             "plans": 69.2
         },
         "filler": {
@@ -418,7 +458,7 @@
             "plans": 100.0
         },
         "first-person": {
-            "lines": 16,
+            "lines": 18,
             "intent": 100.0,
             "exact": 100.0,
             "rejection": 100.0,
@@ -429,9 +469,9 @@
             "plans": 0.0
         },
         "indirect": {
-            "lines": 77,
-            "intent": 96.0,
-            "exact": 89.3,
+            "lines": 81,
+            "intent": 96.2,
+            "exact": 89.9,
             "rejection": 100.0,
             "plans": 0.0
         },
@@ -442,18 +482,18 @@
             "plans": 100.0
         },
         "masc": {
-            "lines": 170,
-            "intent": 99.1,
-            "exact": 95.7,
-            "rejection": 85.7,
+            "lines": 182,
+            "intent": 98.4,
+            "exact": 96.1,
+            "rejection": 87.0,
             "plans": 87.5
         },
         "near-miss": {
-            "lines": 73,
-            "rejection": 94.5
+            "lines": 75,
+            "rejection": 94.7
         },
         "out-of-scope": {
-            "lines": 32,
+            "lines": 37,
             "rejection": 100.0
         },
         "plural": {
@@ -464,14 +504,15 @@
             "plans": 100.0
         },
         "polite": {
-            "lines": 9,
-            "intent": 88.9,
-            "exact": 88.9
+            "lines": 12,
+            "intent": 90.9,
+            "exact": 90.9,
+            "rejection": 100.0
         },
         "relative-time": {
-            "lines": 15,
-            "intent": 90.9,
-            "exact": 81.8,
+            "lines": 19,
+            "intent": 93.3,
+            "exact": 93.3,
             "plans": 100.0
         },
         "sequence": {
@@ -479,8 +520,8 @@
             "plans": 88.9
         },
         "short": {
-            "lines": 140,
-            "intent": 95.2,
+            "lines": 157,
+            "intent": 95.1,
             "exact": 94.4,
             "rejection": 100.0,
             "plans": 100.0
@@ -493,15 +534,15 @@
             "plans": 50.0
         },
         "typo": {
-            "lines": 13,
-            "intent": 90.9,
-            "exact": 90.9,
+            "lines": 14,
+            "intent": 91.7,
+            "exact": 91.7,
             "rejection": 100.0
         },
         "words-num": {
-            "lines": 67,
-            "intent": 98.1,
-            "exact": 92.3,
+            "lines": 75,
+            "intent": 98.3,
+            "exact": 95.0,
             "rejection": 100.0,
             "plans": 75.0
         }
@@ -511,7 +552,7 @@
             "id": "dev-0004",
             "text": "תעשה אור עם הטלפון, אני לא רואה כלום",
             "expected": "torch.set",
-            "got": "web.search 0.65 {\"query\":\"אור עם הטלפון, אני לא רואה כלום\"}",
+            "got": "reminders.create 0.65 {\"text\":\"אור עם הטלפון, אני לא רואה כלום\"}",
             "reason": "expected torch.set"
         },
         {
@@ -602,7 +643,7 @@
             "id": "rem-0016",
             "text": "תעשו לי רימיינדר שבועי ביום שישי בצהריים לקנות פרחים",
             "expected": "reminders.repeat",
-            "got": "reminders.create 0.91 {\"text\":\"שבועי ביום שישי בצהריים לקנות פרחים\"}",
+            "got": "reminders.create 0.98 {\"text\":\"שבועי ביום שישי בצהריים לקנות פרחים\"}",
             "reason": "expected reminders.repeat (ranked #2)"
         },
         {
@@ -683,13 +724,6 @@
             "reason": "nothing was recognized"
         },
         {
-            "id": "alm-0025",
-            "text": "תעיר אותי בעוד שעתיים",
-            "expected": "alarm.set",
-            "got": "alarm.set 0.64",
-            "reason": "param 'time': expected \"20:00\", got nothing"
-        },
-        {
             "id": "tmr-0020",
             "text": "תשימי טיימר עשר דקות לפסטה",
             "expected": "timer.set",
@@ -707,7 +741,7 @@
             "id": "oos-0025",
             "text": "תזכיר לי איך קוראים לשחקן מהסרט ההוא",
             "expected": "not executed",
-            "got": "reminders.create 0.87 {\"text\":\"איך קוראים לשחקן מהסרט ההוא\"}",
+            "got": "reminders.create 0.98 {\"text\":\"איך קוראים לשחקן מהסרט ההוא\"}",
             "reason": "executed reminders.create"
         },
         {
@@ -807,6 +841,20 @@
             "expected": "automation, when location.arrive: reminders.create",
             "got": "not split",
             "reason": "expected a compound request, but it was not split"
+        },
+        {
+            "id": "log-0076",
+            "text": "תפעיל את עומר אדם",
+            "expected": "music.play",
+            "got": "apps.open 0.78 {\"app\":{\"query\":\"עומר אדם\"}}",
+            "reason": "expected music.play"
+        },
+        {
+            "id": "log-0085",
+            "text": "כל יום שלישי להשקות את העציצים",
+            "expected": "reminders.repeat",
+            "got": "zmanim.day 0.56 {\"date\":\"2026-12-22\"}",
+            "reason": "nothing scored 0.6 or more"
         }
     ]
 }
