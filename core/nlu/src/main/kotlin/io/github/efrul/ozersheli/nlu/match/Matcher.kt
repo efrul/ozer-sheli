@@ -54,9 +54,20 @@ internal class MatchContext(
         val cached = typedCache[key]
         if (cached != null) return cached as? ParsedSlot
         val words = lattice.spanWords(start, end)
-        val parsed = parsers[scope].parse(spec, words, lattice.spanRaw(start, end), now)
+        val at = if (spec.type == SlotType.TIME) startOfTomorrow ?: now else now
+        val parsed = parsers[scope].parse(spec, words, lattice.spanRaw(start, end), at)
         typedCache[key] = parsed ?: NONE
         return parsed
+    }
+
+    /**
+     * The start of tomorrow when the request says "מחר" (or "מחרתיים"), else null. A time of day in such a request is
+     * placed from there: the "מחר" of "תעיר אותי מחר בשבע" is a literal of the template, so the `time` slot sees only
+     * "בשבע", which at 18:00 would otherwise be the evening that is soon (docs/nlu/stage1-rules.md §4).
+     */
+    private val startOfTomorrow: LocalDateTime? by lazy {
+        val says = lattice.tokens.any { HebrewNormalizer.key(it.text) in TOMORROW }
+        if (says) now.toLocalDate().plusDays(1).atStartOfDay() else null
     }
 
     private val entityCache = HashMap<Long, Boolean>()
@@ -74,9 +85,12 @@ internal class MatchContext(
      * request the repeat can be the text's own ("פתק: לבדוק את המים כל יום"). Nor does such a capture end with a lone
      * proclitic: the "ב" of "כל חודש ב-10" belongs to the number after it.
      *
+     * After "כל יום" no capture starts with a weekday either: "תזכורת כל יום חמישי" repeats on Thursdays, and
+     * "חמישי" is not its text.
+     *
      * An entity does not start with a function word either ("של הבנק", "את השער"), holds no command verb
-     * ("ותכוון"), and a contact, app or list is not just a number ("מאה ואחת", "0541234567"); a contact holds no
-     * digits at all.
+     * ("ותכוון"), does not run on past the end of a sentence ("לסבתא. מה?": the contact is "סבתא"), and a contact, app
+     * or list is not just a number ("מאה ואחת", "0541234567"); a contact holds no digits at all.
      */
     fun plausibleCapture(type: SlotType, start: Int, end: Int): Boolean {
         val key = (type.ordinal.toLong() shl 40) or (start.toLong() shl 20) or end.toLong()
@@ -89,12 +103,13 @@ internal class MatchContext(
         if (HebrewNormalizer.key(words.last()) in STOP_LAST) return false
         if (HebrewNormalizer.key(words.first()) in UNITS_OF_TIME && afterNumber(start)) return false
         if (afterEvery(start) && repeatsHowOften(words.first(), start)) return false
-        if (afterEveryWeek(start) && startsWithWeekday(words)) return false
+        if ((afterEveryWeek(start) || afterEveryDay(start)) && startsWithWeekday(words)) return false
         if (endsWithRepeat(words) && wordFrom(end)) return false
         if (endsWithProclitic(end) && wordFrom(end)) return false
         if (!type.isEntity) return true
         if (HebrewNormalizer.key(words.first()) in ENTITY_STOP_FIRST) return false
         if (type == SlotType.APP && isThing(words.first())) return false
+        if (crossesSentenceEnd(start, end)) return false
         val keys = words.map { HebrewNormalizer.key(it) }
         for ((i, k) in keys.withIndex()) {
             val command = k in commandForms || (k.length > 2 && k[0] == 'ו' && k.substring(1) in commandForms)
@@ -152,6 +167,34 @@ internal class MatchContext(
         var j = k - 1
         while (j >= 0 && tokens[j].type == TokenType.PUNCT) j--
         return j >= 0 && HebrewNormalizer.key(tokens[j].text).let { it in EVERY || it == ONCE }
+    }
+
+    /** Whether the two words before [node] are "כל יום" or "בכל יום". */
+    private fun afterEveryDay(node: Int): Boolean {
+        val tokens = lattice.tokens
+        var k = lattice.tokenOf(node) - 1
+        while (k >= 0 && tokens[k].type == TokenType.PUNCT) k--
+        if (k < 1 || HebrewNormalizer.key(tokens[k].text) !in DAY) return false
+        var j = k - 1
+        while (j >= 0 && tokens[j].type == TokenType.PUNCT) j--
+        return j >= 0 && HebrewNormalizer.key(tokens[j].text) in EVERY
+    }
+
+    /** Whether the span [start, end) has the end of a sentence (".", "?", "!") with a word after it inside the span. */
+    private fun crossesSentenceEnd(start: Int, end: Int): Boolean {
+        val tokens = lattice.tokens
+        val first = lattice.tokenOf(start)
+        val last = lattice.tokenOf(end)
+        var ended = false
+        for (k in first until last) {
+            val t = tokens[k]
+            if (t.type == TokenType.PUNCT) {
+                if (t.text.any { it in SENTENCE_END }) ended = true
+            } else if (ended) {
+                return true
+            }
+        }
+        return false
     }
 
     /** Whether [words] start with a weekday: "ביום שלישי", "בשלישי", "בימי שני וחמישי". */
@@ -245,6 +288,16 @@ internal class MatchContext(
 
         /** "כל" and "בכל": what follows says what repeats ("כל שבוע", "בכל יום ראשון"). */
         val EVERY: Set<String> = setOf("כל", "בכל").mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+        /** "מחר" and "מחרתיים", with ל or ו: a time of day in the request is not today ([MatchContext.parseTyped]). */
+        val TOMORROW: Set<String> = setOf("מחר", "למחר", "ומחר", "מחרתיים", "ומחרתיים", "למחרתיים")
+            .mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+        /** The day of "כל יום". */
+        val DAY: Set<String> = setOf("יום").mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+        /** Punctuation that ends a sentence: an entity does not run on past it. */
+        val SENTENCE_END: Set<Char> = setOf('.', '?', '!')
 
         /** The week of "כל שבוע" and "פעם בשבוע", and the "פעם" of the latter. */
         val WEEK: Set<String> = setOf("שבוע", "בשבוע").mapTo(HashSet()) { HebrewNormalizer.key(it) }

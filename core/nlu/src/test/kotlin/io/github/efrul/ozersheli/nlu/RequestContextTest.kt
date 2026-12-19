@@ -1,0 +1,51 @@
+package io.github.efrul.ozersheli.nlu
+
+import io.github.efrul.ozersheli.nlu.RuleRecognizerTest.Companion.render
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import java.time.DayOfWeek
+
+/**
+ * Slots whose reading depends on the rest of the request: a time in a request that says "מחר", a capture after
+ * "כל יום", an entity before the end of a sentence (`MatchContext` in match/Matcher.kt).
+ */
+class RequestContextTest {
+    private fun spec(type: SlotType) = SlotSpec(type, true, null, TimePreference.FUTURE)
+
+    @Test
+    fun `an alarm said with tomorrow is in the morning even when the evening is soon`() {
+        val evening = Fixtures.context.copy(now = Fixtures.NOW.withHour(20))
+        val tomorrow = Fixtures.recognizer.recognize("תעיר אותי מחר בתשע", evening).first()
+        assertEquals("alarm.set", tomorrow.toolId)
+        assertEquals("09:00", render(tomorrow.params.getValue("time")))
+        val tonight = Fixtures.recognizer.recognize("תעיר אותי בתשע", evening).first()
+        assertEquals("21:00", render(tonight.params.getValue("time")))
+        val soon = Fixtures.recognizer.recognize("תעיר אותי בעוד עשרים דקות", evening).first()
+        assertEquals("alarm.set", soon.toolId)
+        assertEquals("20:20", render(soon.params.getValue("time")))
+    }
+
+    @Test
+    fun `an entity does not run on past the end of a sentence`() {
+        val readings = Fixtures.recognizer.recognize("תתקשר לסבתא. מה?", Fixtures.context)
+        assertEquals("phone.call", readings.first().toolId)
+        for (reading in readings) {
+            val contact = reading.params["contact"] ?: continue
+            assertEquals("סבתא", render(contact), "${reading.toolId} ${reading.params}")
+        }
+    }
+
+    @Test
+    fun `a weekday after every day is the day that repeats`() {
+        val repeat = IntentSpec(
+            "reminders.repeat",
+            sentences = listOf("~remind [<me>] {days} [ש]{text}"),
+            slots = mapOf("days" to spec(SlotType.WEEKDAYS), "text" to spec(SlotType.TEXT)),
+        )
+        val recognizer = RuleRecognizer(Fixtures.intents + repeat, Fixtures.global)
+        val top = recognizer.recognize("תזכיר לי כל יום חמישי לקנות חלב", Fixtures.context).first()
+        assertEquals("reminders.repeat", top.toolId)
+        assertEquals(setOf(DayOfWeek.THURSDAY), (top.params.getValue("days") as SlotValue.Weekdays).days)
+        assertEquals("לקנות חלב", render(top.params.getValue("text")))
+    }
+}

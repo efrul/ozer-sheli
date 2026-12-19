@@ -5,7 +5,8 @@ import java.time.DayOfWeek
 
 /**
  * Sets of weekdays on which something repeats (docs/nlu/stage1-rules.md §4): "כל יום", "בימי חול" (Sunday–Thursday),
- * "בסופי שבוע" and "כל סופ״ש" (Friday–Saturday), "כל יום ראשון ושלישי", "ראשון עד חמישי", "בימים ב׳ וד׳", "בשבתות".
+ * "בסופי שבוע" and "כל סופ״ש" (Friday–Saturday), "כל יום ראשון ושלישי", "ראשון עד חמישי", "בימים ב׳ וד׳", "בשבתות",
+ * "ביום שני תמיד".
  * One day said without "כל" or a plural ("ביום חמישי", "בסופ״ש", "באמצע השבוע") is a date, not a set: it does not
  * parse, so "תזכורת ביום חמישי" stays a one-time reminder. "כל" alone is every day: before a part of day it leaves
  * the part of day to the time ("כל ערב בתשע" → every day, 21:00).
@@ -51,10 +52,12 @@ object HebrewWeekdays {
         listOf("בכל", "סוף", "שבוע") to weekend,
     ).map { (ws, d) -> ws.map { SlotWords.key(it) } to d }
 
-    /** Words that make one day a repeating one: "כל יום ראשון", "בימי שלישי", "בשבתות". */
-    private val repeating = SlotWords.keys("כל", "בכל", "ימי", "בימי", "ימים", "בימים", "שבתות", "בשבתות", "ושבתות")
-    private val leading =
-        SlotWords.keys("כל", "בכל", "ימי", "בימי", "יום", "ביום", "ימים", "בימים", "של", "ב", "שבוע", "בשבוע")
+    /** Words that make one day a repeating one: "כל יום ראשון", "בימי שלישי", "בשבתות", "ביום שני תמיד". */
+    private val repeating =
+        SlotWords.keys("כל", "בכל", "ימי", "בימי", "ימים", "בימים", "שבתות", "בשבתות", "ושבתות", "תמיד")
+    private val leading = SlotWords.keys(
+        "כל", "בכל", "ימי", "בימי", "יום", "ביום", "ימים", "בימים", "של", "ב", "שבוע", "בשבוע", "תמיד",
+    )
     private val until = SlotWords.keys("עד", "ועד")
 
     /** Keys of every weekday word (for the lattice's "known stem" check). */

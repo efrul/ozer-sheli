@@ -4,6 +4,7 @@ import io.github.efrul.ozersheli.nlu.TimePreference
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.temporal.ChronoUnit
 
 /** A part of the day said with a time ("בערב") or instead of one ("מחר בבוקר"). [defaultHour] is used when no hour is said. */
 enum class PartOfDay(val defaultHour: Int) {
@@ -31,7 +32,8 @@ data class ClockTime(val hour: Int, val minute: Int, val period: PartOfDay? = nu
  * Hebrew clock times (docs/nlu/stage1-rules.md §4).
  *
  * Examples: "שמונה וחצי", "רבע לשמונה" (7:45), "עשרים לתשע" (8:40), "תשע ועשרה", "תשע עשרים וחמש", "שמונה פחות רבע",
- * "7:30", "בשבע בערב" (19:00), "שלוש אחה״צ" (15:00), "בצהריים" (12:00), "בחצות" (0:00), "שמונה עשרה" (18:00).
+ * "7:30", "בשבע בערב" (19:00), "שלוש אחה״צ" (15:00), "בצהריים" (12:00), "בחצות" (0:00), "שמונה עשרה" (18:00), and a
+ * time from now: "בעוד עשרים דקות", "עוד שעה", "לעוד רבע שעה" (an alarm in twenty minutes).
  */
 object HebrewTimes {
     private val periods: List<Pair<List<String>, PartOfDay>> = listOf(
@@ -71,9 +73,21 @@ object HebrewTimes {
     private val zero = SlotWords.key("אפס")
     private val clockRe = Regex("^(\\d{1,2})[:.](\\d{2})$")
 
+    /** Words before a time from now: "בעוד עשר דקות", "עוד שעה", "לעוד רבע שעה", "תוך חצי שעה". */
+    private val inWords = SlotWords.keys("בעוד", "עוד", "לעוד", "ובעוד", "תוך", "בתוך")
+
+    /**
+     * How close an evening reading must be for an alarm to take it (minutes): "לתשע" at 20:30 is 21:00, "בשתיים" at
+     * 13:10 is 14:00, "בעשר" at 18:00 is still 10:00.
+     */
+    const val SOON_MINUTES: Long = 180
+
+    /** Hours people wake up at: an alarm for one of them is in the morning however soon the evening is ("ל-6:10"). */
+    private val wakeUpHours = 4..7
+
     /** Keys of every time word (for the lattice's "known stem" check). */
     val vocabulary: Set<String> =
-        periods.flatMap { it.first }.toSet() + leading + minuteWords + setOf(exactly, minus, zero)
+        periods.flatMap { it.first }.toSet() + leading + minuteWords + inWords + setOf(exactly, minus, zero)
 
     /**
      * Parses [text] as a time of day and places it by [prefer] relative to [now] (see [resolve]).
@@ -88,10 +102,23 @@ object HebrewTimes {
      * alarm for "בבוקר" asks for the hour.
      */
     fun parseWords(words: List<String>, now: LocalDateTime, prefer: TimePreference): LocalTime? {
+        fromNow(words, now)?.let { return it }
         parseClock(words, 0, words.size)?.let { return resolve(it, prefer, now) }
         if (prefer != TimePreference.DAYTIME) return null
         val (period, next) = periodAt(words, 0) ?: return null
         return if (next == words.size) LocalTime.of(period.defaultHour, 0) else null
+    }
+
+    /**
+     * A time said as a duration from [now] ("בעוד עשרים דקות" → now + 20 minutes), rounded up to the minute. Only
+     * durations shorter than a day: "בעוד יומיים" is a date.
+     */
+    private fun fromNow(words: List<String>, now: LocalDateTime): LocalTime? {
+        if (words.size < 2 || SlotWords.key(words[0]) !in inWords) return null
+        val d = HebrewDurations.parsePrefix(words, 1) ?: return null
+        if (d.end != words.size || d.largestUnit >= HebrewDurations.DAY || d.seconds <= 0) return null
+        val minutes = (d.seconds + 59) / 60
+        return now.truncatedTo(ChronoUnit.MINUTES).plusMinutes(minutes).toLocalTime()
     }
 
     /** Parses [text] as a clock time without deciding AM/PM. */
@@ -104,13 +131,22 @@ object HebrewTimes {
      * Places a clock time in the day:
      * - fixed hours (13–23, 0, a part of day) are used as they are;
      * - [TimePreference.FUTURE]: the next occurrence after [now] ("בשמונה" at 14:00 → 20:00);
-     * - [TimePreference.MORNING]: 1–11 is in the morning (alarms);
+     * - [TimePreference.MORNING]: 1–11 is in the morning and 12 is noon (alarms), unless the other reading comes
+     *   within [SOON_MINUTES] of [now]: "לתשע" at 20:30 is 21:00, "באחת וחצי" at 12:15 is 13:30, "בשתים עשרה" at
+     *   22:00 is midnight. Hours people wake up at (4–7) stay in the morning: "שש וחצי" at 18:00 is 06:30;
      * - [TimePreference.DAYTIME]: the reading between 07:00 and 20:59 (1–6 → afternoon).
      */
     fun resolve(clock: ClockTime, prefer: TimePreference, now: LocalDateTime): LocalTime {
         if (!clock.ambiguous) return LocalTime.of(to24(clock), clock.minute)
         return when (prefer) {
-            TimePreference.MORNING -> LocalTime.of(clock.hour % 12 + if (clock.hour == 12) 12 else 0, clock.minute)
+            TimePreference.MORNING -> {
+                // candidates: 8 → 08:00 and 20:00; 12 → 00:00 and 12:00.
+                val (am, pm) = candidates(clock)
+                val usual = if (clock.hour == 12) pm else am
+                val other = if (clock.hour == 12) am else pm
+                val soon = clock.hour !in wakeUpHours && untilNext(now.toLocalTime(), other) <= SOON_MINUTES
+                if (soon) other else usual
+            }
 
             TimePreference.DAYTIME -> LocalTime.of(daytimeHour(clock.hour), clock.minute)
 

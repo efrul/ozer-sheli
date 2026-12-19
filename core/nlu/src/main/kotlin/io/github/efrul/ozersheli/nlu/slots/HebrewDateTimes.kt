@@ -102,7 +102,11 @@ object HebrewDateTimes {
                             HebrewTimes.candidates(clock).firstOrNull { date.date.atTime(it).isAfter(now) }
                                 ?: HebrewTimes.candidates(clock).last()
 
-                        prefer == TimePreference.MORNING -> HebrewTimes.resolve(clock, prefer, now)
+                        // An evening that is soon counts only today: "מחר בתשע" is 09:00 at any hour.
+                        prefer == TimePreference.MORNING -> {
+                            val from = if (date.date == today) now else date.date.atStartOfDay()
+                            HebrewTimes.resolve(clock, prefer, from)
+                        }
 
                         else -> LocalTime.of(HebrewTimes.daytimeHour(clock.hour), clock.minute)
                     }
