@@ -119,6 +119,9 @@ examples.
 
 `kind: trigger` and `kind: condition` tools are written **without** the conditional marker: "אני מגיע הביתה", not
 "כשאני מגיע הביתה". The engine adds "כש…", "אם…" itself.
+A trigger and a condition may read the same words ("הסוללה מתחת ל-20"), and the marker decides: "כש" the trigger,
+"אם" the condition. So a trigger's examples are changes ("הסוללה יורדת ל-20"), a condition's are states ("הסוללה מתחת
+ל-20"), and whole requests with both markers are checked in `tests.yaml` (§10).
 
 ## 6. Params and their types
 
