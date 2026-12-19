@@ -2,6 +2,8 @@ package io.github.efrul.ozersheli.nlu
 
 import io.github.efrul.ozersheli.nlu.RuleRecognizerTest.Companion.render
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.DayOfWeek
 
@@ -47,5 +49,25 @@ class RequestContextTest {
         assertEquals("reminders.repeat", top.toolId)
         assertEquals(setOf(DayOfWeek.THURSDAY), (top.params.getValue("days") as SlotValue.Weekdays).days)
         assertEquals("לקנות חלב", render(top.params.getValue("text")))
+    }
+
+    @Test
+    fun `always after a weekday repeats, and every alone is a set only before a part of the day`() {
+        val repeat = IntentSpec(
+            "reminders.repeat",
+            sentences = listOf("~remind [<me>] {days} [ש]{text}", "{days} {text}"),
+            slots = mapOf("days" to spec(SlotType.WEEKDAYS), "text" to spec(SlotType.TEXT)),
+        )
+        val recognizer = RuleRecognizer(Fixtures.intents + repeat, Fixtures.global)
+        val always = recognizer.recognize("תזכיר לי ביום שני תמיד להוציא כביסה", Fixtures.context)
+        assertEquals("reminders.repeat", always.first().toolId)
+        assertEquals(setOf(DayOfWeek.MONDAY), (always.first().params.getValue("days") as SlotValue.Weekdays).days)
+        for (reading in always) {
+            val text = reading.params["text"]?.let(::render) ?: continue
+            assertFalse(text.startsWith("תמיד"), "${reading.toolId} ${reading.params}")
+        }
+        assertTrue(recognizer.recognize("כל הכבוד", Fixtures.context).none { it.toolId == "reminders.repeat" })
+        val evening = recognizer.recognize("כל ערב לנעול את הדלת", Fixtures.context).first()
+        assertEquals("reminders.repeat", evening.toolId)
     }
 }

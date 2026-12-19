@@ -56,8 +56,23 @@ internal class MatchContext(
         val words = lattice.spanWords(start, end)
         val at = if (spec.type == SlotType.TIME) startOfTomorrow ?: now else now
         val parsed = parsers[scope].parse(spec, words, lattice.spanRaw(start, end), at)
+            ?.takeUnless { spec.type == SlotType.WEEKDAYS && loneEvery(words) && !beforePartOfDay(end) }
         typedCache[key] = parsed ?: NONE
         return parsed
+    }
+
+    /**
+     * Whether [words] are "כל" or "בכל" alone. As a set of weekdays that is every day only before a part of day ("כל
+     * ערב בתשע"): "כל הכבוד" is no reminder.
+     */
+    private fun loneEvery(words: List<String>): Boolean = words.size == 1 && HebrewNormalizer.key(words[0]) in EVERY
+
+    /** Whether the word at [node] is a part of the day ("ערב", "בוקר"). */
+    private fun beforePartOfDay(node: Int): Boolean {
+        val tokens = lattice.tokens
+        var k = lattice.tokenOf(node)
+        while (k < tokens.size && tokens[k].type == TokenType.PUNCT) k++
+        return k < tokens.size && HebrewNormalizer.key(tokens[k].text) in PARTS_OF_DAY
     }
 
     /**
@@ -86,7 +101,7 @@ internal class MatchContext(
      * proclitic: the "ב" of "כל חודש ב-10" belongs to the number after it.
      *
      * After "כל יום" no capture starts with a weekday either: "תזכורת כל יום חמישי" repeats on Thursdays, and
-     * "חמישי" is not its text.
+     * "חמישי" is not its text. Nor does one start with "תמיד" right after a weekday: "ביום שני תמיד" repeats.
      *
      * An entity does not start with a function word either ("של הבנק", "את השער"), holds no command verb
      * ("ותכוון"), does not run on past the end of a sentence ("לסבתא. מה?": the contact is "סבתא"), and a contact, app
@@ -104,6 +119,7 @@ internal class MatchContext(
         if (HebrewNormalizer.key(words.first()) in UNITS_OF_TIME && afterNumber(start)) return false
         if (afterEvery(start) && repeatsHowOften(words.first(), start)) return false
         if ((afterEveryWeek(start) || afterEveryDay(start)) && startsWithWeekday(words)) return false
+        if (HebrewNormalizer.key(words.first()) == ALWAYS && afterWeekday(start)) return false
         if (endsWithRepeat(words) && wordFrom(end)) return false
         if (endsWithProclitic(end) && wordFrom(end)) return false
         if (!type.isEntity) return true
@@ -178,6 +194,13 @@ internal class MatchContext(
         var j = k - 1
         while (j >= 0 && tokens[j].type == TokenType.PUNCT) j--
         return j >= 0 && HebrewNormalizer.key(tokens[j].text) in EVERY
+    }
+
+    /** Whether the word before [node] names a weekday ("שני", "בשלישי", "ושבת"). */
+    private fun afterWeekday(node: Int): Boolean {
+        var k = lattice.tokenOf(node) - 1
+        while (k >= 0 && lattice.tokens[k].type == TokenType.PUNCT) k--
+        return k >= 0 && HebrewWeekdays.parseWords(listOf(lattice.tokens[k].text), oneDay = true) != null
     }
 
     /** Whether the span [start, end) has the end of a sentence (".", "?", "!") with a word after it inside the span. */
@@ -292,6 +315,9 @@ internal class MatchContext(
         /** "מחר" and "מחרתיים", with ל or ו: a time of day in the request is not today ([MatchContext.parseTyped]). */
         val TOMORROW: Set<String> = setOf("מחר", "למחר", "ומחר", "מחרתיים", "ומחרתיים", "למחרתיים")
             .mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+        /** "תמיד" after a weekday makes it repeat ("ביום שני תמיד"). */
+        val ALWAYS: String = HebrewNormalizer.key("תמיד")
 
         /** The day of "כל יום". */
         val DAY: Set<String> = setOf("יום").mapTo(HashSet()) { HebrewNormalizer.key(it) }
