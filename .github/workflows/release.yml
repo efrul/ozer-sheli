@@ -11,8 +11,6 @@
 #   dispatch  (Run workflow on a branch only) the version against VERSION and main, the tag, the run on the tag
 #   version   checks the tag against VERSION and that it is on main (or release/*); versionCode via version.py
 #   ci        ci.yml on the tag
-#   apk-test  apk-test.yml on the tag: the release APK (R8) on an emulator. It blocks a final release; a pre-release is
-#             published when it fails, with a warning in its notes (docs/dev/release.md §3)
 #   build     signed APK, packs, catalog.json, update.json, CLI and ozer-pack-author zips, notes, SHA256SUMS
 #   publish   the GitHub Release (pre-release for -alpha/-beta/-rc tags, else latest); every release newer than what
 #             it holds also refreshes the rolling release channel-beta, the beta update feed (docs/platform/updates.md §2)
@@ -165,13 +163,6 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-
-  apk-test:
-    name: APK test
-    needs: version
-    uses: ./.github/workflows/apk-test.yml
-    permissions:
-      contents: read
 
   build:
     name: Build and sign
@@ -439,14 +430,9 @@ jobs:
 
   publish:
     name: Publish
-    needs: [version, ci, apk-test, build]
-    # The emulator test (APK-Runner) gates final releases only: a pre-release that failed it is still published, so it
-    # can be tried on a phone, and its notes say so. Everything else must pass.
-    if: >-
-      always() && needs.version.result == 'success' && needs.ci.result == 'success' &&
-      needs.build.result == 'success' &&
-      (needs.apk-test.result == 'success' ||
-       (needs.version.outputs.prerelease == 'true' && needs.apk-test.result == 'failure'))
+    # The release APK was already run in Robolectric with APK-Runner before the release (tools/apk-run,
+    # docs/dev/release.md §3); everything here must pass.
+    needs: [version, ci, build]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -457,23 +443,10 @@ jobs:
       TAG: ${{ github.ref_name }}
       PRERELEASE: ${{ needs.version.outputs.prerelease }}
       PREVIOUS_TAG: ${{ needs.version.outputs.previous }}
-      APK_TEST: ${{ needs.apk-test.result }}
-      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - uses: actions/download-artifact@v8
         with:
           name: release-dist
-
-      - name: Note a failed emulator test
-        if: env.APK_TEST != 'success'
-        run: |
-          echo "::warning::The emulator test failed: publishing the pre-release $TAG with a warning in its notes"
-          {
-            echo "> **אזהרה:** הבדיקה באמולטור (APK-Runner) נכשלה בהרצה הזו: $RUN_URL"
-            echo
-            cat build/release/notes.md
-          } > build/release/notes.tmp
-          mv build/release/notes.tmp build/release/notes.md
 
       - name: Create the release
         run: |

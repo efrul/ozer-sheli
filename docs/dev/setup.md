@@ -66,7 +66,8 @@ ozer help run                         # האפשרויות של פקודה
 
 - **מכשיר:** `./gradlew :android:app:installDebug`, ואז: הגדרות → אפליקציות → אפליקציות ברירת מחדל → עוזר דיגיטלי.
 - **אמולטור מקומי:** דורש KVM (לינוקס) או Hypervisor (מק/ווינדוס). תמונת מערכת `system-images;android-36;google_apis;x86_64`.
-- **בלי אמולטור:** ה-CI מריץ את ה-APK ב-APK-Runner ומחזיר צילומי מסך. ראו [testing.md](testing.md#4-הרצה-אמיתית-apk-runner).
+- **בלי אמולטור:** `tools/apk-run/run.sh` מריץ את ה-APK ב-APK-Runner (Robolectric), עם בקשות מוקלדות וצילומי מסך. ראו
+  [testing.md §4](testing.md#4-הרצת-האפליקציה-apk-runner).
 
 ## מבנה הקוד
 

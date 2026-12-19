@@ -3,7 +3,7 @@
 - **סטטוס:** התקבלה
 - **תאריך:** 2026-12-17
 - **קשור:** [`android/app/proguard-rules.pro`](../../android/app/proguard-rules.pro) · [שחרור גרסאות](../dev/release.md#3-התהליך) ·
-  [בדיקות §4](../dev/testing.md#4-הרצה-אמיתית-apk-runner) · [ADR-0007](0007-distribution-via-github-releases.md)
+  [בדיקות §4](../dev/testing.md#4-הרצת-האפליקציה-apk-runner) · [ADR-0007](0007-distribution-via-github-releases.md)
 
 ## הקשר
 
@@ -21,6 +21,8 @@
   Glance, Compose). אצלנו נדרש כלל אחד: הבנאי של ה-`ActionCallback` של Glance (`CompleteReminderAction` בווידג'ט "הבא
   בתור"). Glance יוצר אותו לפי שם, ו-R8 במצב המלא מסיר אותו בלי הכלל.
 - ה-CI בונה את גרסת השחרור בכל PR, ובדיקת האמולטור (APK-Runner) מריצה את גרסת השחרור במקום גרסת הדיבוג.
+  **עדכון (2026-12-19):** בדיקת האמולטור ב-GitHub הוסרה. לפני כל גרסה, גרסת השחרור רצה ב-APK-Runner בהדמיה
+  (Robolectric) בסשן, ו-`proguard-rules.pro` שומר את חברי Compose שהכלי קורא כדי למצוא את מה שעל המסך.
 
 ## השלכות
 

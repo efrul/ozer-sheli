@@ -124,10 +124,10 @@ class BootstrapTest(unittest.TestCase):
         result = self.run_script("efrul/ozer-sheli")
         self.assertEqual(result.returncode, 0, result.stderr)
         calls = self.calls()
-        self.assertEqual(len([c for c in calls if "--method POST repos/efrul/ozer-sheli/labels " in c]), 24)
+        self.assertEqual(len([c for c in calls if "--method POST repos/efrul/ozer-sheli/labels " in c]), 23)
         self.assertEqual(len([c for c in calls if "--method POST repos/efrul/ozer-sheli/milestones " in c]), 10)
-        self.assertIn("api --method POST repos/efrul/ozer-sheli/labels --silent -f name=run:emulator "
-                      "-f color=1d76db -f description=הרצת ה-APK באמולטור (APK-Runner) על ה-PR", calls)
+        self.assertIn("api --method POST repos/efrul/ozer-sheli/labels --silent -f name=skip-changelog "
+                      "-f color=fef2c0 -f description=שינוי שהמשתמש לא מרגיש: בלי רשומה ב-CHANGELOG.md", calls)
         self.assertIn("api --method POST repos/efrul/ozer-sheli/milestones --silent -f title=v0.1 "
                       "-f description=יסודות: אפשר להתקין, להגדיר כעוזר, ולבצע פקודות ליבה בעברית מכללים", calls)
         self.assertNotIn("PATCH", "\n".join(calls))
@@ -143,7 +143,7 @@ class BootstrapTest(unittest.TestCase):
         self.assertTrue(any(c.startswith("api --method PATCH repos/efrul/ozer-sheli/labels/good%20first%20issue ")
                             for c in calls))
         self.assertTrue(any(c.startswith("api --method PATCH repos/efrul/ozer-sheli/milestones/7 ") for c in calls))
-        self.assertEqual(len([c for c in calls if "--method POST repos/efrul/ozer-sheli/labels " in c]), 22)
+        self.assertEqual(len([c for c in calls if "--method POST repos/efrul/ozer-sheli/labels " in c]), 21)
         self.assertEqual(len([c for c in calls if "--method POST repos/efrul/ozer-sheli/milestones " in c]), 9)
         self.assertNotIn("DELETE", "\n".join(calls))
 

@@ -34,7 +34,6 @@ LABELS=(
   "priority:low|c2e0c6|עדיפות נמוכה"
   "breaking|e11d21|שינוי שובר (BREAKING CHANGE)"
   "skip-changelog|fef2c0|שינוי שהמשתמש לא מרגיש: בלי רשומה ב-CHANGELOG.md"
-  "run:emulator|1d76db|הרצת ה-APK באמולטור (APK-Runner) על ה-PR"
   "good first issue|7057ff|מתאים למי שמתחילים בפרויקט"
   "nlu-miss|f9d0c4|העוזר לא הבין בקשה; הופך לבדיקה במבחן ההבנה"
 )

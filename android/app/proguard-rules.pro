@@ -10,3 +10,18 @@
 -keepclassmembers class * implements androidx.glance.appwidget.action.ActionCallback {
     public <init>();
 }
+
+# APK-Runner runs the release APK in Robolectric before a release (tools/apk-run, docs/dev/testing.md §4) and finds
+# Compose elements the way UI tests do: through the semantics tree, by reflection. R8 would remove these members,
+# because nothing in the app calls them, and the runner would see an empty screen.
+-keepclassmembers class androidx.compose.ui.platform.AndroidComposeView {
+    public *** getSemanticsOwner();
+}
+-keepclassmembers class androidx.compose.ui.semantics.SemanticsOwner,
+                        androidx.compose.ui.semantics.SemanticsNode,
+                        androidx.compose.ui.semantics.SemanticsConfiguration,
+                        androidx.compose.ui.semantics.SemanticsPropertyKey,
+                        androidx.compose.ui.semantics.AccessibilityAction,
+                        androidx.compose.ui.geometry.Rect {
+    public *;
+}
