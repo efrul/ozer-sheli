@@ -262,7 +262,7 @@ class RepositoriesTest {
         // A run is recorded with the automation's state after it and what it is armed for next, and the history is
         // the latest first.
         val run = AutomationRunEntry(automationId = "a1", firedAt = clock.millis(), outcome = "ran", say = "הדלקתי")
-        val tomorrow = next.copy(at = next.at + 86_400_000)
+        val tomorrow = next.copy(at = next.at!! + 86_400_000)
         val ran = repo.fired("a1", runs = 1, lastRunAt = clock.millis(), enabled = true, run = run, next = tomorrow)
         assertEquals(1, ran?.runs)
         assertEquals(tomorrow.at, ran?.nextAt)
@@ -285,6 +285,27 @@ class RepositoriesTest {
         repo.delete("a1")
         assertNull(repo.get("a1"))
         assertTrue(repo.recentRuns().first().isEmpty())
+    }
+
+    @Test
+    fun automations_waitingForAnEventAreThoseOnWithoutAnAlarm() = runTest {
+        val repo = AutomationsRepository(db, clock)
+        repo.add("{}", "בכל פעם שמחברים אוזניות: פנס: תדליק", id = "event")
+        repo.add("{}", "כל יום ב-07:00: פנס: תדליק", id = "time")
+        repo.add("{}", "פעם אחת: פנס: תדליק", id = "done")
+        val headphones = Arming(at = null, text = "כשמחברים אוזניות", data = """{"watch":"headphones"}""")
+        val event = repo.armed("event", headphones)
+        assertNull(event?.nextAt)
+        assertEquals("כשמחברים אוזניות", event?.nextText)
+        repo.armed("time", Arming(at = 1_800_000_000_000, text = "כל יום ב-07:00", data = "{}"))
+        repo.armed("done", null)
+        assertEquals(listOf("event"), repo.watchingNow().map { it.id })
+        assertEquals(listOf("event"), repo.watching.first().map { it.id })
+
+        // Turned off, it waits for nothing, and keeps nothing armed.
+        repo.setEnabled("event", false)
+        assertTrue(repo.watchingNow().isEmpty())
+        assertNull(repo.armed("event", headphones)?.nextData)
     }
 
     @Test

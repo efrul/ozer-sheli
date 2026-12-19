@@ -406,6 +406,15 @@ class AutomationsRepository(private val db: OzerDatabase, private val clock: Clo
 
     suspend fun get(id: String): SavedAutomation? = dao.get(id)
 
+    /**
+     * The automations that are on and wait for an event on the phone ([Arming] without a time), the oldest first: what
+     * the app listens for.
+     */
+    val watching: Flow<List<SavedAutomation>> = dao.observeWatching()
+
+    /** [watching] as it is now. */
+    suspend fun watchingNow(): List<SavedAutomation> = dao.watching()
+
     /** Saves a confirmed automation: its [plan] as ozer-plan/1 JSON and what it does in words ([title]). */
     suspend fun add(plan: String, title: String, id: String = UUID.randomUUID().toString()): SavedAutomation {
         val now = clock.millis()

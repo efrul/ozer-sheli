@@ -234,6 +234,73 @@ class AutomationManagerTest {
         assertNull(repository.get(saved.id)?.nextAt)
     }
 
+    @Test
+    fun `an automation that waits for an event is armed for it without an alarm, and runs each time it comes`() =
+        runTest {
+            val saved = confirm("כשאני מחבר אוזניות תדליק את הפנס")
+            assertEquals("בכל פעם שמחברים אוזניות: פנס: תדליק", saved.title)
+            assertNull(saved.nextAt)
+            assertNull(alarms.armed[saved.id])
+            assertEquals("כשמחברים אוזניות", saved.nextText)
+            assertTrue(saved.nextData.orEmpty(), saved.nextData.orEmpty().contains("\"watch\":\"headphones\""))
+            assertEquals(listOf(saved.id), repository.watchingNow().map { it.id })
+
+            // Not the event it waits for: nothing runs, nothing is recorded.
+            val off = mapOf("watch" to "headphones", "state" to "disconnected")
+            assertNull(manager.fire(saved.id, event = off))
+            assertTrue(repository.runs(saved.id).first().isEmpty())
+
+            val on = mapOf("watch" to "headphones", "state" to "connected")
+            assertEquals(FireOutcome.RAN, manager.fire(saved.id, event = on)?.outcome)
+            assertEquals(1, torch.calls.size)
+            val after = repository.get(saved.id)!!
+            assertEquals(1, after.runs)
+            assertNull(after.nextAt)
+            assertEquals("כשמחברים אוזניות", after.nextText)
+            assertEquals("still waits for the next time", listOf(saved.id), repository.watchingNow().map { it.id })
+
+            // Again after the cooldown, and still after a reboot.
+            clock.now = clock.now.plusSeconds(120)
+            assertEquals(FireOutcome.RAN, manager.fire(saved.id, event = on)?.outcome)
+            manager.rearmAll()
+            assertEquals(listOf(saved.id), repository.watchingNow().map { it.id })
+            assertNull(alarms.armed[saved.id])
+
+            // Turned off, it waits for nothing.
+            manager.setEnabled(saved.id, false)
+            assertTrue(repository.watchingNow().isEmpty())
+            clock.now = clock.now.plusSeconds(120)
+            assertNull(manager.fire(saved.id, event = on))
+            assertEquals(2, torch.calls.size)
+        }
+
+    @Test
+    fun `an event is handed to the automations that wait for it, with its values for the steps`() = runTest {
+        val headphones = confirm("כשאני מחבר אוזניות תדליק את הפנס")
+        val car = confirm("כשאני נכנס לאוטו תדליק את הפנס")
+        val daily = confirm("כל יום בשבע בבוקר תדליק את הפנס")
+        val queue = RecordingQueue()
+        val events = AutomationEvents(repository, queue)
+
+        val connected = mapOf("watch" to "headphones", "state" to "connected")
+        assertEquals(listOf(headphones.id), events.dispatch(connected))
+        val mazda = mapOf("watch" to "bluetooth", "state" to "connected", "device" to "Mazda", "class" to 0x0420)
+        assertEquals(listOf(car.id), events.dispatch(mazda))
+        val speaker = mapOf("watch" to "bluetooth", "state" to "connected", "device" to "JBL", "class" to 0x0414)
+        assertTrue(events.dispatch(speaker).isEmpty())
+        assertEquals(listOf(headphones.id to connected, car.id to mazda), queue.fired)
+        assertFalse(daily.id in queue.fired.map { it.first })
+
+        // The queue runs it: the trigger's answer and the event's values reach the run.
+        val run = manager.fire(car.id, event = mazda)!!
+        assertEquals(FireOutcome.RAN, run.outcome)
+        assertEquals("Mazda", run.trigger["device"])
+        assertEquals("כשהטלפון מתחבר לרכב בבלוטות'", run.trigger["text"])
+
+        manager.setEnabled(headphones.id, false)
+        assertTrue(events.dispatch(connected).isEmpty())
+    }
+
     /** Says [text], confirms the automation the assistant offers, and returns it as it was saved. */
     private suspend fun confirm(text: String): SavedAutomation {
         val before = repository.all().map { it.id }.toSet()
@@ -248,6 +315,16 @@ class AutomationManagerTest {
         override fun withZone(zone: ZoneId): Clock = TestClock(now, zone)
 
         override fun instant(): Instant = now
+    }
+
+    private class RecordingQueue : AutomationQueue {
+        val fired = mutableListOf<Pair<String, Map<String, Any?>?>>()
+
+        override suspend fun fire(id: String, armedAt: Instant?, event: Map<String, Any?>?) {
+            fired += id to event
+        }
+
+        override suspend fun rearmAll() = Unit
     }
 
     private class RecordingAlarms : AutomationAlarms {

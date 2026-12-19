@@ -12,6 +12,7 @@ import androidx.work.WorkerParameters
 import androidx.work.await
 import androidx.work.workDataOf
 import io.github.efrul.ozersheli.OzerApp
+import io.github.efrul.ozersheli.engine.Values
 import kotlinx.coroutines.CancellationException
 import java.time.Instant
 
@@ -20,8 +21,11 @@ import java.time.Instant
  * allowed to last, and then the system kills the process with the work half done.
  */
 interface AutomationQueue {
-    /** Runs automation [id], whose alarm armed for [armedAt] went off ([AutomationManager.fire]). */
-    suspend fun fire(id: String, armedAt: Instant?)
+    /**
+     * Runs automation [id] ([AutomationManager.fire]): its alarm armed for [armedAt] went off, or the [event] it waits
+     * for came on the phone.
+     */
+    suspend fun fire(id: String, armedAt: Instant?, event: Map<String, Any?>? = null)
 
     /** Arms every automation anew ([AutomationManager.rearmAll]). */
     suspend fun rearmAll()
@@ -34,9 +38,13 @@ interface AutomationQueue {
  * the re-armings: one that comes while the previous one still runs waits for it rather than being dropped.
  */
 class WorkAutomationQueue(private val context: Context) : AutomationQueue {
-    override suspend fun fire(id: String, armedAt: Instant?) = enqueue(
+    override suspend fun fire(id: String, armedAt: Instant?, event: Map<String, Any?>?) = enqueue(
         FIRE + id,
-        workDataOf(AutomationWorker.KEY_ID to id, AutomationWorker.KEY_AT to (armedAt?.toEpochMilli() ?: -1L)),
+        workDataOf(
+            AutomationWorker.KEY_ID to id,
+            AutomationWorker.KEY_AT to (armedAt?.toEpochMilli() ?: -1L),
+            AutomationWorker.KEY_EVENT to event?.let { Values.toJson(it).toString() },
+        ),
     )
 
     override suspend fun rearmAll() = enqueue(REARM, Data.EMPTY)
@@ -65,7 +73,11 @@ class AutomationWorker(context: Context, params: WorkerParameters) : CoroutineWo
             if (id == null) {
                 manager.rearmAll()
             } else {
-                manager.fire(id, inputData.getLong(KEY_AT, -1).takeIf { it >= 0 }?.let(Instant::ofEpochMilli))
+                manager.fire(
+                    id,
+                    armedAt = inputData.getLong(KEY_AT, -1).takeIf { it >= 0 }?.let(Instant::ofEpochMilli),
+                    event = inputData.getString(KEY_EVENT)?.let(AutomationManager::data),
+                )
             }
             Result.success()
         } catch (e: CancellationException) {
@@ -89,6 +101,7 @@ class AutomationWorker(context: Context, params: WorkerParameters) : CoroutineWo
     companion object {
         const val KEY_ID = "automation_id"
         const val KEY_AT = "armed_at"
+        const val KEY_EVENT = "event"
         private const val RETRIES = 2
     }
 }

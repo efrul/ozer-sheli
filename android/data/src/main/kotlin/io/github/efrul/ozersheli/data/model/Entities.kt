@@ -121,8 +121,10 @@ data class HistoryEntry(
  * times its steps ran and [lastRunAt] is the last of them, which `options.repeat` and the cooldown read.
  *
  * [nextAt] is when its alarm is armed (epoch milliseconds), [nextText] says when it fires ("כל יום ב-07:00"), and
- * [nextData] is the trigger's answer for that time as JSON, which the steps read as `{trigger.…}` when it fires. All
- * three are null when no alarm is armed: it is off, it waits for an event, or it will not fire again.
+ * [nextData] is the trigger's answer for that time as JSON, which the steps read as `{trigger.…}` when it fires. One
+ * that waits for an event on the phone (the battery, Bluetooth) has no [nextAt]: [nextText] says the event
+ * ("כשמחברים אוזניות"), and [nextData] is the trigger's answer with what to watch (`watch`), which the app matches each
+ * event against. All three are null when nothing is armed: it is off, or it will not fire again.
  */
 @Entity(tableName = "automations")
 data class SavedAutomation(
@@ -140,10 +142,11 @@ data class SavedAutomation(
 )
 
 /**
- * What a saved automation is armed for: an alarm at [at] (epoch milliseconds), when it fires in words ([text], "כל יום
- * ב-07:00"), and the trigger's answer for that time as JSON ([data]). Stored in [SavedAutomation]'s `next…` columns.
+ * What a saved automation is armed for: an alarm at [at] (epoch milliseconds), or, when [at] is null, an event on the
+ * phone; when it fires in words ([text], "כל יום ב-07:00", "כשמחברים אוזניות"); and the trigger's answer as JSON
+ * ([data]), which for an event says what to watch. Stored in [SavedAutomation]'s `next…` columns.
  */
-data class Arming(val at: Long, val text: String?, val data: String?)
+data class Arming(val at: Long?, val text: String?, val data: String?)
 
 /**
  * One firing of an automation's trigger, for its run history (automation.md §6): when it fired, what happened

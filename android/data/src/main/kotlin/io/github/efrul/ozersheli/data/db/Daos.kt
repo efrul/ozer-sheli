@@ -182,6 +182,19 @@ interface AutomationDao {
     @Query("SELECT * FROM automations WHERE id = :id")
     suspend fun get(id: String): SavedAutomation?
 
+    /** The automations that are on and wait for an event on the phone: no alarm, and the trigger's answer kept. */
+    @Query(
+        "SELECT * FROM automations WHERE enabled = 1 AND nextAt IS NULL AND nextData IS NOT NULL " +
+            "ORDER BY createdAt, id",
+    )
+    fun observeWatching(): Flow<List<SavedAutomation>>
+
+    @Query(
+        "SELECT * FROM automations WHERE enabled = 1 AND nextAt IS NULL AND nextData IS NOT NULL " +
+            "ORDER BY createdAt, id",
+    )
+    suspend fun watching(): List<SavedAutomation>
+
     @Insert
     suspend fun insert(automation: SavedAutomation)
 

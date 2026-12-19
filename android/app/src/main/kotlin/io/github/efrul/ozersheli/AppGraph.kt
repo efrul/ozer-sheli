@@ -4,6 +4,7 @@ import android.content.Context
 import io.github.efrul.ozersheli.assist.DeferredAssistantEngine
 import io.github.efrul.ozersheli.assist.EngineFactory
 import io.github.efrul.ozersheli.automations.AutomationAlarmScheduler
+import io.github.efrul.ozersheli.automations.AutomationEvents
 import io.github.efrul.ozersheli.automations.AutomationManager
 import io.github.efrul.ozersheli.automations.AutomationNotifications
 import io.github.efrul.ozersheli.automations.AutomationQueue
@@ -126,6 +127,9 @@ open class AppGraph(
 
     /** Where the receivers hand automation work that needs the engine: WorkManager. */
     val automationQueue: AutomationQueue by lazy { WorkAutomationQueue(context) }
+
+    /** Hands events on the phone to the automations that wait for them. */
+    val automationEvents: AutomationEvents by lazy { AutomationEvents(automations, automationQueue) }
 
     val stopwatch: Stopwatch by lazy { Stopwatch(PrefsStopwatchStore(context), clock, StopwatchNotifier(context)) }
     val appIndex: AppIndex by lazy { AppIndex(context) }
