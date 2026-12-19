@@ -70,4 +70,25 @@ class RequestContextTest {
         val evening = recognizer.recognize("כל ערב לנעול את הדלת", Fixtures.context).first()
         assertEquals("reminders.repeat", evening.toolId)
     }
+
+    @Test
+    fun `a number does not start in the middle of the number before it`() {
+        val number = spec(SlotType.INTEGER)
+        val line = IntentSpec("bus.line", sentences = listOf("קו {line}"), slots = mapOf("line" to number))
+        val stop = IntentSpec(
+            "bus.stop_line",
+            sentences = listOf("קו {line} {code}"),
+            slots = mapOf("line" to number, "code" to number),
+        )
+        val recognizer = RuleRecognizer(Fixtures.intents + line + stop, Fixtures.global)
+        for (text in listOf("קו שבעים ואחת", "קו 70 ואחת")) {
+            val readings = recognizer.recognize(text, Fixtures.context)
+            assertEquals("bus.line", readings.first().toolId, text)
+            assertTrue(readings.none { it.toolId == "bus.stop_line" && "code" in it.params }, "$text: $readings")
+        }
+        val both = recognizer.recognize("קו 30 6120", Fixtures.context).first()
+        assertEquals("bus.stop_line", both.toolId)
+        assertEquals("30", render(both.params.getValue("line")))
+        assertEquals("6120", render(both.params.getValue("code")))
+    }
 }

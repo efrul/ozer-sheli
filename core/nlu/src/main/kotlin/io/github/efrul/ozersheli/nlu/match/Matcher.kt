@@ -57,8 +57,23 @@ internal class MatchContext(
         val at = if (spec.type == SlotType.TIME) startOfTomorrow ?: now else now
         val parsed = parsers[scope].parse(spec, words, lattice.spanRaw(start, end), at)
             ?.takeUnless { spec.type == SlotType.WEEKDAYS && loneEvery(words) && !beforePartOfDay(end) }
+            ?.takeUnless { spec.type in NUMBERS && continuesNumber(start, words) }
         typedCache[key] = parsed ?: NONE
         return parsed
+    }
+
+    /**
+     * Whether the number at [start] ([words]) is the rest of a number just before it, joined by "ו" ("ואחת", or "אחת"
+     * after the "ו" of that word): "קו שבעים ואחת" is line 71, not line 70 and stop 1.
+     */
+    private fun continuesNumber(start: Int, words: List<String>): Boolean {
+        if (!afterNumber(start)) return false
+        if (!lattice.isBoundary(start)) {
+            val token = lattice.tokens[lattice.tokenOf(start)]
+            return HebrewNormalizer.key(token.text.take(lattice.offsetOf(start))) == AND
+        }
+        val key = HebrewNormalizer.key(words.first())
+        return key.length > 1 && key.startsWith(AND) && HebrewNumbers.parseWords(listOf(key.substring(1))) != null
     }
 
     /**
@@ -328,6 +343,10 @@ internal class MatchContext(
         /** The week of "כל שבוע" and "פעם בשבוע", and the "פעם" of the latter. */
         val WEEK: Set<String> = setOf("שבוע", "בשבוע").mapTo(HashSet()) { HebrewNormalizer.key(it) }
         val ONCE: String = HebrewNormalizer.key("פעם")
+
+        /** Slots of a number, which do not start in the middle of one ([MatchContext.parseTyped]). */
+        val NUMBERS: Set<SlotType> = setOf(SlotType.NUMBER, SlotType.INTEGER, SlotType.PERCENT)
+        const val AND: String = "ו"
 
         /** Parts of the day that repeat after "כל": "כל ערב", "כל בוקר". */
         val PARTS_OF_DAY: Set<String> = setOf("בוקר", "צהריים", "צהרים", "ערב", "לילה")
