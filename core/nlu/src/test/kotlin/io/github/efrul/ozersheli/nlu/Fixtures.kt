@@ -235,10 +235,29 @@ object Fixtures {
             lexicon = automationPack,
         ),
         IntentSpec(
+            "trigger.charging",
+            kind = IntentKind.TRIGGER,
+            sentences = listOf(
+                "(הטלפון|טלפון) (בטעינה|נטען)",
+                "[(אני|אנחנו)] {state} [את] (הטלפון|טלפון) (ל|ב) טעינה",
+            ),
+            slots = mapOf("state" to spec(SlotType.ENUM, required = false, list = "link_state")),
+            lexicon = automationPack,
+        ),
+        IntentSpec(
+            "condition.charging",
+            kind = IntentKind.CONDITION,
+            sentences = listOf("(הטלפון|טלפון) (בטעינה|נטען)"),
+        ),
+        IntentSpec(
             "condition.battery.below",
             kind = IntentKind.CONDITION,
-            sentences = listOf("<battery_word> [יורדת|ירדה] (מתחת ל|פחות מ){level} [אחוז|אחוזים]"),
-            slots = mapOf("level" to spec(SlotType.NUMBER)),
+            sentences = listOf(
+                "<battery_word> [יורדת|ירדה] (מתחת ל|פחות מ){level} [אחוז|אחוזים]",
+                // No level: the builtin's own.
+                "<battery_word> (חלשה|נמוכה)",
+            ),
+            slots = mapOf("level" to spec(SlotType.NUMBER, required = false)),
             lexicon = devicePack,
         ),
         IntentSpec(

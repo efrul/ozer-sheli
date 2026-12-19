@@ -28,6 +28,12 @@ import io.github.efrul.ozersheli.nlu.text.Tokenizer
  * לשקט", "תעביר לשקט כל לילה באחת עשרה"). Such a clause is recognized against trigger tools only and must reach
  * [NluConfig.executeThreshold]. A recurring word in the trigger's clause ("כל", "בכל", "בימי") makes it repeat.
  *
+ * The marker says what its clause is. After a trigger marker something happens, and the clause is the trigger when any
+ * trigger reads it: "כשהסוללה מתחת ל-20" is the moment the battery goes below 20, though a condition reads the same
+ * words. After a condition marker something is so, and the clause is a condition when one reads it about as well as
+ * the best reading ([CONDITION_MARGIN]): "אם הסוללה מתחת ל-20" is checked now, while "אם הסוללה יורדת מתחת ל-20" says
+ * a change, which only the trigger reads.
+ *
  * A condition can be said in the negative: with a negation word in its clause ("אם זה לא שבת", "אם אין חג"), or after
  * an unless marker ("אלא אם זה שבת"). Its clause is recognized without the word, against condition tools only, and the
  * reading is [Interpretation.negated]. A clause that mixes the two ("אם זה שבת ולא חג"), a trigger said in the
@@ -49,8 +55,11 @@ internal class CompoundRecognizer(
     /** Words a template can start with. */
     private val startWords: Set<String>,
     private val kindOf: (String) -> IntentKind,
-    /** Whether a tool has params: a condition of such a tool read without any ("אם היום…") is no condition. */
-    private val hasParams: (String) -> Boolean = { false },
+    /**
+     * Whether the template a reading matched has a slot that every way through it passes: a condition read with
+     * such a template and without any param ("אם היום…" by "[היום] {days}") skipped its slot, and is no condition.
+     */
+    private val needsSlot: (Interpretation) -> Boolean = { false },
     private val recognizeSpan: (String, RecognitionContext) -> List<Interpretation>,
     /** False when no tool is a trigger: then no clause without a marker is tried. */
     private val hasTriggers: Boolean = true,
@@ -336,8 +345,10 @@ internal class CompoundRecognizer(
                 if (allowed.isEmpty()) return@getOrPut null
                 // Without a marker only a clear trigger makes a clause: "בשבע" alone is not one.
                 val threshold = if (role == Role.UNMARKED) config.executeThreshold else config.suggestThreshold
-                recognizeSpan(text, context.copy(kinds = allowed, maxResults = 1)).firstOrNull()
-                    ?.takeIf { it.score >= threshold && !emptyCondition(it) }
+                val readings = recognizeSpan(text, context.copy(kinds = allowed, maxResults = READINGS))
+                    .filter { it.score >= threshold }
+                marked(readings, role)
+                    ?.takeIf { !emptyCondition(it) }
                     ?.let { if (negation.negated) it.copy(negated = true) else it }
             }
         }
@@ -467,11 +478,29 @@ internal class CompoundRecognizer(
     }
 
     /**
-     * A condition read without any of its tool's params: "אם היום תדליק" is not "אם היום {days}" with no days, it says
-     * no condition at all. The template matched only its leading words ("היום", "זה"), and its slots were left out.
+     * The reading of a clause after [role]'s marker, out of [readings] (best first): a trigger after a trigger marker
+     * whenever one reads it, a condition after a condition marker when it is at most [CONDITION_MARGIN] below the best.
+     */
+    private fun marked(readings: List<Interpretation>, role: Role): Interpretation? {
+        val best = readings.firstOrNull() ?: return null
+        return when (role) {
+            Role.TRIGGER -> readings.firstOrNull { kindOf(it.toolId) == IntentKind.TRIGGER }
+
+            Role.CONDITION -> readings.firstOrNull {
+                kindOf(it.toolId) == IntentKind.CONDITION && it.score >= best.score - CONDITION_MARGIN
+            }
+
+            else -> null
+        } ?: best
+    }
+
+    /**
+     * A condition read without any param, by a template that cannot do without one: "אם היום תדליק" is not "אם היום
+     * {days}" with no days, it says no condition at all. The template matched only its leading words ("היום", "זה"),
+     * and its slot was left out. A template with no slot of its own ("<battery> חלשה") needs none.
      */
     private fun emptyCondition(reading: Interpretation): Boolean =
-        reading.params.isEmpty() && kindOf(reading.toolId) == IntentKind.CONDITION && hasParams(reading.toolId)
+        reading.params.isEmpty() && kindOf(reading.toolId) == IntentKind.CONDITION && needsSlot(reading)
 
     /** An implicit cut must directly follow a trigger or condition marker cut, or the start of a leading clause. */
     private fun closesClause(chosen: List<Cut>): Boolean {
@@ -521,5 +550,15 @@ internal class CompoundRecognizer(
 
         /** The most words a trigger clause without a marker at the end of a request has ("כל יום ראשון בשבע וחצי"). */
         const val MAX_TAIL_WORDS = 8
+
+        /** How many readings of a clause after a marker are weighed, so that the marker can choose its kind. */
+        const val READINGS = 5
+
+        /**
+         * How far below the best reading a condition after a condition marker may be and still be the clause: a state
+         * read by a trigger and a condition alike scores alike, while a change ("יורדת") leaves a condition's words
+         * short by more.
+         */
+        const val CONDITION_MARGIN = 0.03
     }
 }

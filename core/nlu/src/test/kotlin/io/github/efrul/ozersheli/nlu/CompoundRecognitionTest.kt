@@ -119,6 +119,41 @@ class CompoundRecognitionTest {
     }
 
     @Test
+    fun `a condition template without a slot needs no params`() {
+        // "<battery_word> (חלשה|נמוכה)" has no slot to skip: the battery is low by the builtin's own level.
+        val c = compound("אם הסוללה חלשה תדליק את הפנס")
+        assertEquals(listOf("condition.battery.below"), c.conditions.map { it.toolId })
+        assertTrue(c.conditions[0].params.isEmpty())
+        assertEquals(listOf("torch.set"), c.steps.map { it.toolId })
+    }
+
+    @Test
+    fun `the marker chooses between a trigger and a condition that read a clause alike`() {
+        // "כש" says something happens: the moment the phone starts charging.
+        val trigger = compound("כשהטלפון בטעינה תדליק את הפנס")
+        assertEquals(CompoundKind.AUTOMATION, trigger.kind)
+        assertEquals("trigger.charging", trigger.trigger?.toolId)
+        assertTrue(trigger.conditions.isEmpty())
+
+        // "אם" says something is so: checked now.
+        val condition = compound("אם הטלפון בטעינה תדליק את הפנס")
+        assertEquals(CompoundKind.IMMEDIATE, condition.kind)
+        assertNull(condition.trigger)
+        assertEquals(listOf("condition.charging"), condition.conditions.map { it.toolId })
+
+        // A change after "אם" is read by the trigger alone, and stays the trigger.
+        val change = compound("אם אני מחבר את הטלפון לטעינה תדליק את הפנס")
+        assertEquals(CompoundKind.AUTOMATION, change.kind)
+        assertEquals("trigger.charging", change.trigger?.toolId)
+
+        // Each clause as its own marker says.
+        val both = compound("כשאני מחבר אוזניות, אם הטלפון בטעינה תדליק את הפנס")
+        assertEquals("trigger.headphones", both.trigger?.toolId)
+        assertEquals(listOf("condition.charging"), both.conditions.map { it.toolId })
+        assertEquals(listOf("torch.set"), both.steps.map { it.toolId })
+    }
+
+    @Test
     fun `condition with then`() {
         val c = compound("אם הסוללה פחות מ-15 אחוז אז תכבה את הוויפי")
         assertEquals(listOf("condition.battery.below"), c.conditions.map { it.toolId })

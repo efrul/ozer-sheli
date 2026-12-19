@@ -52,6 +52,9 @@ class RuleRecognizer @JvmOverloads constructor(
     private val intentScope: IntArray
     private val parsers: List<SlotParsers>
     private val templates: List<CompiledTemplate>
+
+    /** [slotKey]s of the templates that cannot be matched in full without a slot ([CompiledTemplate.needsSlot]). */
+    private val slotTemplates: Set<String>
     private val vocabulary: Vocabulary
     private val latticeBuilder: LatticeBuilder
     private val respacer: Respacer
@@ -66,8 +69,6 @@ class RuleRecognizer @JvmOverloads constructor(
     private val negations: Set<String> = lexicon.negations.flatMapTo(HashSet()) { keysOf(it) }
 
     private val kinds: Map<String, IntentKind> = this.intents.associate { it.toolId to it.kind }
-
-    private val withParams: Set<String> = this.intents.filter { it.slots.isNotEmpty() }.mapTo(HashSet()) { it.toolId }
 
     /** Templates that failed to compile (only when not strict). */
     val compileErrors: List<TemplateSyntaxException>
@@ -110,6 +111,8 @@ class RuleRecognizer @JvmOverloads constructor(
         }
         templates = compiled
         compileErrors = errors
+        slotTemplates = compiled.filter { it.needsSlot }
+            .mapTo(HashSet()) { slotKey(this.intents[it.intentIndex].toolId, it.source) }
 
         // Vocabulary: every word any scope knows.
         val words = HashSet<String>()
@@ -166,7 +169,7 @@ class RuleRecognizer @JvmOverloads constructor(
             infinitives = verbForms - commandForms,
             startWords = startWords,
             kindOf = { toolId -> kinds[toolId] ?: IntentKind.ACTION },
-            hasParams = { toolId -> toolId in withParams },
+            needsSlot = { reading -> slotKey(reading.toolId, reading.matchedSentence) in slotTemplates },
             recognizeSpan = { text, context -> recognizeRanked(text, context) },
             hasTriggers = this.intents.any { it.kind == IntentKind.TRIGGER },
         )
@@ -368,6 +371,9 @@ class RuleRecognizer @JvmOverloads constructor(
 
     private companion object {
         val SINGLE_KINDS = setOf(IntentKind.ACTION, IntentKind.QUERY)
+
+        /** A template of a tool, as a reading names it ([Interpretation.matchedSentence]). */
+        fun slotKey(toolId: String, template: String?): String = "$toolId\u0000$template"
         const val MIN_SKELETON_ANCHOR = 4
         const val MIN_FUZZY_ANCHOR = 3
 

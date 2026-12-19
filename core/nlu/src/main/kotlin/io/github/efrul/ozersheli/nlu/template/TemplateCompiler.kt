@@ -62,6 +62,32 @@ internal class CompiledTemplate(
 
     /** Keys of every literal word in the template. */
     val literalKeys: Set<String> = nodes.flatMapTo(HashSet()) { it.keys }
+
+    /**
+     * Whether a slot lies on every way through the template, so that a match without any slot value skipped it:
+     * "[היום] {days}" needs its slot, "<battery_word> (חלשה|נמוכה)" and "[של {kind}]" do not.
+     */
+    val needsSlot: Boolean by lazy {
+        nodes.any { node -> node.kind == NodeKind.SLOT && !reachesEndWithout(node.id) }
+    }
+
+    private fun reachesEndWithout(skipped: Int): Boolean {
+        val seen = BooleanArray(nodes.size)
+        val pending = ArrayDeque<Int>()
+        pending += start.id
+        seen[start.id] = true
+        while (pending.isNotEmpty()) {
+            val id = pending.removeLast()
+            if (id == endId) return true
+            for (next in nodes[id].next) {
+                if (next != skipped && !seen[next]) {
+                    seen[next] = true
+                    pending += next
+                }
+            }
+        }
+        return false
+    }
 }
 
 /**
