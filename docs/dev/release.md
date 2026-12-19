@@ -1,6 +1,6 @@
 # שחרור גרסאות
 
-> עודכן: 2026-12-18 · קשור: [ADR-0007](../adr/0007-distribution-via-github-releases.md) · [ADR-0012](../adr/0012-versioning.md) · [עדכונים](../platform/updates.md)
+> עודכן: 2026-12-19 · קשור: [ADR-0007](../adr/0007-distribution-via-github-releases.md) · [ADR-0012](../adr/0012-versioning.md) · [עדכונים](../platform/updates.md)
 
 ## 1. מספרי גרסה
 
@@ -45,6 +45,17 @@
 ```bash
 git tag -a v0.1.0-alpha.1 -m "v0.1.0-alpha.1" && git push origin v0.1.0-alpha.1
 ```
+
+   **או בלי מחשב:** ב-GitHub, Actions › Release › Run workflow על `main`, עם הגרסה (`0.1.0-alpha.1`). אפשר גם מאפליקציית
+   GitHub בטלפון, או מהשורה:
+
+```bash
+gh workflow run release.yml -f version=0.1.0-alpha.1
+```
+
+   ה-workflow בודק את הגרסה מול `VERSION` ומול התגיות שכבר יש, יוצר תגית (כמו `git tag -a`) על הקומיט של `main`, ומפעיל את השחרור
+   על התגית. עם `dry_run` הוא רק בודק את הגרסה ושמותר לו ליצור תגית, ולא משחרר כלום. כך משחרר גם סשן של Claude בענן,
+   שלא יכול לדחוף תגיות. Run workflow על תגית שכבר קיימת מריץ שוב את השחרור שלה.
 
 4. `release.yml` בונה, חותם, מריץ בדיקות, ויוצר Release עם הקבצים שבטבלה. הבדיקה באמולטור (APK-Runner) חוסמת רק גרסה
    סופית: pre-release שנכשל בה מתפרסם בכל זאת, כדי שאפשר יהיה לנסות אותו בטלפון, ובראש הערות השחרור שלו מופיעה

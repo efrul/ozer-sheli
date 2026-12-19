@@ -1,5 +1,14 @@
 # Release: a pushed tag v* (v0.1.0-alpha.2, v0.1.0) becomes a GitHub Release. Process: docs/dev/release.md.
 #
+# Two ways to start it (docs/dev/release.md §3):
+#   - push a tag v* from any computer;
+#   - Run workflow on main with a version (0.3.0-alpha.4), from the Actions tab, the GitHub app or
+#     `gh workflow run release.yml -f version=0.3.0-alpha.4`: the dispatch job checks it against VERSION, makes the
+#     annotated tag on the run's commit and starts this workflow on that tag. A tag made with the run's token starts
+#     no push run (GitHub's rule), so the release runs once, on the tag. dry_run checks the version and that the token
+#     may make a tag, then stops. Run workflow on an existing tag runs its release again, as a pushed tag would.
+#
+#   dispatch  (Run workflow on a branch only) the version against VERSION and main, the tag, the run on the tag
 #   version   checks the tag against VERSION and that it is on main (or release/*); versionCode via version.py
 #   ci        ci.yml on the tag
 #   apk-test  apk-test.yml on the tag: the release APK (R8) on an emulator. It blocks a final release; a pre-release is
@@ -26,6 +35,16 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "The version to release from main, e.g. 0.3.0-alpha.4 (empty when running on an existing tag)"
+        required: false
+        default: ""
+      dry_run:
+        description: "Only check the version and that a tag can be made; release nothing"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -39,8 +58,81 @@ defaults:
     shell: bash
 
 jobs:
+  dispatch:
+    name: Tag and start the release
+    # Run workflow on main (or release/*): tag the run's commit, then run this workflow on the tag.
+    if: github.event_name == 'workflow_dispatch' && github.ref_type == 'branch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # make the tag
+      actions: write # start this workflow on the tag
+    env:
+      GH_TOKEN: ${{ github.token }}
+      INPUT_VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # all branches and tags
+          persist-credentials: false
+
+      - name: Check the version
+        id: tag
+        run: |
+          version="${INPUT_VERSION#v}"
+          if [ -z "$version" ]; then
+            echo "::error::Give the version to release, e.g. 0.3.0-alpha.4 (docs/dev/release.md §3)"
+            exit 1
+          fi
+          tag="v$version"
+          git tag --list 'v*' | python3 tools/release/version.py "$tag" --tags-file -
+          if git rev-parse -q --verify "refs/tags/$tag" > /dev/null; then
+            echo "::error::$tag exists. To run its release again, run this workflow on the tag $tag"
+            exit 1
+          fi
+          if ! git branch --remotes --contains "$GITHUB_SHA" --format='%(refname:short)' | grep -E '^origin/(main|release/.+)$' > /dev/null; then
+            echo "::error::$GITHUB_REF_NAME is not main or a release/* branch (docs/dev/release.md §2)"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "$tag: $GITHUB_SHA, $(git log -1 --format=%s "$GITHUB_SHA")"
+
+      - name: Check that the token may make a tag
+        if: inputs.dry_run
+        run: |
+          # A lightweight tag that no workflow starts on (not v*, and made with the run's token), deleted at once.
+          ref="tags/release-dry-run-$GITHUB_RUN_ID"
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/$ref" -f sha="$GITHUB_SHA" > /dev/null
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/$ref"
+          echo "::notice::Dry run: ${{ steps.tag.outputs.tag }} can be released from $GITHUB_SHA. Nothing was released."
+
+      - name: Make the tag
+        if: ${{ !inputs.dry_run }}
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          # An annotated tag, like `git tag -a`, made through the API so that no credentials reach git.
+          object=$(gh api "repos/$GITHUB_REPOSITORY/git/tags" \
+            -f tag="$TAG" -f message="$TAG" -f object="$GITHUB_SHA" -f type=commit \
+            -f "tagger[name]=github-actions[bot]" \
+            -f "tagger[email]=41898282+github-actions[bot]@users.noreply.github.com" \
+            -f "tagger[date]=$(date -u +%Y-%m-%dT%H:%M:%SZ)" --jq .sha)
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$object" > /dev/null
+          echo "::notice::Tagged $GITHUB_SHA as $TAG"
+
+      - name: Start the release on the tag
+        if: ${{ !inputs.dry_run }}
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          # The tag made above starts no workflow, but a dispatch with this token does.
+          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG"
+          echo "::notice::The release of $TAG runs in $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/release.yml"
+
   version:
     name: Version
+    # A pushed tag, or Run workflow on a tag. Run workflow on a branch goes through dispatch, which starts a run on the tag.
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
