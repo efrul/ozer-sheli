@@ -35,6 +35,7 @@ Start with [docs/README.md](docs/README.md) and [docs/PROJECT_MAP.md](docs/PROJE
 ozer validate skills/ && ozer test skills/       # validate and test all packs
 ozer run "תזכיר לי מחר בשמונה לקנות חלב"          # see what the NLU produces
 python3 tools/docs-check/check_docs.py           # documentation checks (also in CI)
+tools/apk-run/run.sh                             # run the app (Robolectric): typed requests, answers, screenshots
 ```
 
 ## Rules
@@ -83,5 +84,7 @@ python3 tools/docs-check/check_docs.py           # documentation checks (also in
 - [`.claude/skills/ozer-dev`](.claude/skills/ozer-dev/SKILL.md): how to work in this repo (docs, commits, PRs, tests, releases).
 - [`.claude/skills/ozer-pack-author`](.claude/skills/ozer-pack-author/SKILL.md): how to author a skill pack (tools,
   sentences, intents, tests). Portable: works for any AI tool that can read Markdown.
+- [`.claude/skills/ozer-run-app`](.claude/skills/ozer-run-app/SKILL.md): run the app in the session with APK-Runner
+  (Robolectric), check typed requests and take screenshots. No computer, phone or emulator needed.
 - [`docs/dev/agent-sessions.md`](docs/dev/agent-sessions.md): habits that save time, cloud-session recipes, which
   session holds what, and the handoff from the last session.

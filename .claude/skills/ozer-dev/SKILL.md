@@ -133,8 +133,8 @@ Docs that belong to a change go in the same commit as the change, or in a commit
 - Open it early (a draft is fine) so its number is known, and record progress in it (§2): most feature PRs tick an
   item in the roadmap's **מצב** block, and many add a row to the design review. The next session and the repo owner learn what is done from those two documents, not
   from the PR list.
-- Labels: add `breaking`, `skip-changelog` (only for changes no user can notice) or `run:emulator` (runs the APK on an
-  emulator via APK-Runner) when they apply.
+- Labels: add `breaking` or `skip-changelog` (only for changes no user can notice) when they apply.
+- A change users can see or feel: run the app with `tools/apk-run/run.sh` (skill `ozer-run-app`) and attach screenshots.
 - Cloud sessions (only `gh api` works, no tag pushes, Maven Central 429s, the design tools): `docs/dev/agent-sessions.md`.
 - Squash merge by default. A large PR with deliberately organized commits may be rebase-merged.
 

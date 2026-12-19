@@ -1,0 +1,37 @@
+{
+  "scenarios": [
+    {
+      "name": "typed alarm (needs a clock app: emulator only)",
+      "steps": [
+        {
+          "op": "launch_main"
+        },
+        {
+          "op": "click",
+          "text": "מה לעשות?"
+        },
+        {
+          "op": "set_text",
+          "desc": "הקלדת בקשה",
+          "value": "תכוון שעון מעורר לשש וחצי"
+        },
+        {
+          "op": "click",
+          "desc": "שליחה"
+        },
+        {
+          "op": "assert_activity_started",
+          "action": "android.intent.action.SET_ALARM"
+        },
+        {
+          "op": "assert_text",
+          "contains": "כיוונתי שעון מעורר ל-06:30"
+        },
+        {
+          "op": "screenshot",
+          "name": "typed-alarm"
+        }
+      ]
+    }
+  ]
+}
