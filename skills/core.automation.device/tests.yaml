@@ -1,4 +1,4 @@
-# Whole requests that use this pack's triggers with other packs' actions (pack-format.md §6).
+# Whole requests that use this pack's triggers and conditions with other packs' actions (pack-format.md §6).
 tests:
   # The battery: falling to a percentage, low without one, and full.
   - text: "כשהסוללה יורדת ל-20 אחוז תכבה את הפנס"
@@ -49,6 +49,53 @@ tests:
     plan: { kind: automation, trigger: trigger.charging, conditions: [condition.time.between], steps: [torch.set] }
   - text: "כשאני נכנס לאוטו תפתח את וייז אם זה לא שבת"
     plan: { kind: automation, trigger: trigger.car, conditions: [not condition.is_shabbat], steps: [apps.open] }
+
+  # A state: after "כש" the trigger, the moment it starts; after "אם" the condition, checked now. A change after "אם"
+  # ("יורדת") is read by the trigger alone.
+  - text: "כשהסוללה מתחת ל-20 אחוז תדליק חיסכון בסוללה"
+    plan: { kind: automation, trigger: trigger.battery.below, steps: [setting.switch] }
+  - text: "אם הסוללה מתחת ל-20 אחוז תכבה את הפנס"
+    plan: { kind: immediate, conditions: [condition.battery.below], steps: [torch.set] }
+  - text: "אם הסוללה חלשה תוריד את הבהירות"
+    plan: { kind: immediate, conditions: [condition.battery.below], steps: [brightness.set] }
+  - text: "כשהטלפון בטעינה תעשה מיוט"
+    plan: { kind: automation, trigger: trigger.charging, steps: [volume.mute] }
+  - text: "אם הטלפון בטעינה תעשה מיוט"
+    plan: { kind: immediate, conditions: [condition.charging], steps: [volume.mute] }
+  - text: "כשהאוזניות מחוברות תעלה את הווליום"
+    plan: { kind: automation, trigger: trigger.headphones, steps: [volume.adjust] }
+  - text: "אם האוזניות מחוברות תעלה את הווליום"
+    plan: { kind: immediate, conditions: [condition.headphones], steps: [volume.adjust] }
+  - text: "כשאני באוטו תפתח וייז"
+    plan: { kind: automation, trigger: trigger.car, steps: [apps.open] }
+  - text: "אם אני באוטו תפתח וייז"
+    plan: { kind: immediate, conditions: [condition.car], steps: [apps.open] }
+
+  # Conditions of the phone, alone, in the negative, and with a trigger.
+  - text: "אם אני נוהג תשתיק את הטלפון"
+    plan: { kind: immediate, conditions: [condition.car], steps: [ringer.set] }
+  - text: "אם הטלפון מחובר לרמקול תגביר את הווליום"
+    plan: { kind: immediate, conditions: [condition.bluetooth], steps: [volume.adjust] }
+  - text: "אם אני מחובר לוויפי תפתח את יוטיוב"
+    plan: { kind: immediate, conditions: [condition.wifi], steps: [apps.open] }
+  - text: "אם יש וויפי תדליק את הפנס"
+    plan: { kind: immediate, conditions: [condition.wifi], steps: [torch.set] }
+  - text: "אם אין וויפי תדליק את הפנס"
+    plan: { kind: immediate, conditions: [not condition.wifi], steps: [torch.set] }
+  - text: "אם אין אוזניות תנמיך את הווליום"
+    plan: { kind: immediate, conditions: [not condition.headphones], steps: [volume.adjust] }
+  - text: "אם הטלפון לא בטעינה תזכיר לי לחבר אותו"
+    plan: { kind: immediate, conditions: [not condition.charging], steps: [reminders.create] }
+  - text: "אם הטלפון על שקט תדליק את הפנס"
+    plan: { kind: immediate, conditions: [condition.ringer], steps: [torch.set] }
+  - text: "כשאני נכנס לאוטו, אם האוזניות מחוברות תנגן מוזיקה"
+    plan: { kind: automation, trigger: trigger.car, conditions: [condition.headphones], steps: [media.control] }
+  - text: "כשאני נכנס לאוטו תפתח את וייז אם הטלפון מחובר לחשמל"
+    plan: { kind: automation, trigger: trigger.car, conditions: [condition.charging], steps: [apps.open] }
+  - text: "כל יום בשבע אם הטלפון לא בטעינה תזכיר לי לחבר אותו"
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [not condition.charging], steps: [reminders.create] }
+  - text: "כשאני מתחבר לוויפי של העבודה, אם הטלפון במצב צלצול תעביר לרטט"
+    plan: { kind: automation, trigger: trigger.wifi, conditions: [condition.ringer], steps: [ringer.set] }
 
   # Commands that sound like these triggers stay commands: a command verb never starts a trigger without a marker.
   - text: "תדליק את הבלוטות׳ ותפתח את וייז"
