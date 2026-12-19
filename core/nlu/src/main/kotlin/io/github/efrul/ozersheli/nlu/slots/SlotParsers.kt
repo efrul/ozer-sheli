@@ -57,11 +57,12 @@ internal class SlotParsers(private val lexicon: Lexicon, private val fuzzy: Hebr
         return when (spec.type) {
             SlotType.NUMBER -> HebrewNumbers.parseWords(words)?.let { ParsedSlot(SlotValue.Number(it, raw)) }
 
-            // An integer can be a position said as an ordinal ("בעשירי לחודש" → 10), or a code said one digit at a
-            // time ("תחנה 2, 4, 6, 8" → 2468).
+            // An integer can be a position said as an ordinal ("בעשירי לחודש" → 10), a day of a Hebrew month in
+            // letters ("כ״ג" → 23), or a code said one digit at a time ("תחנה 2, 4, 6, 8" → 2468).
             SlotType.INTEGER -> (
                 HebrewNumbers.parseWords(words)?.takeIf { it == floor(it) }
                     ?: words.singleOrNull()?.let(HebrewNumbers::ordinal)?.toDouble()
+                    ?: words.singleOrNull()?.let(HebrewNumbers::gematria)?.toDouble()
                     ?: PhoneNumbers.digitByDigit(words)?.takeIf { it.length <= 9 }?.toDouble()
                 )?.let { ParsedSlot(SlotValue.Number(it, raw)) }
 

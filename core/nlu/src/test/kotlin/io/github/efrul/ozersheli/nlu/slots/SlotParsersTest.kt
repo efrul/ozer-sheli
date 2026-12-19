@@ -50,6 +50,19 @@ class HebrewNumbersTest {
     }
 
     @Test
+    fun `reads a number in Hebrew letters only with its marks`() {
+        assertEquals(23, HebrewNumbers.gematria("כ״ג"))
+        assertEquals(15, HebrewNumbers.gematria("ט״ו"))
+        assertEquals(3, HebrewNumbers.gematria("ג׳"))
+        assertEquals(30, HebrewNumbers.gematria("ל׳"))
+        assertEquals(3, HebrewNumbers.gematria("לג׳"), "a proclitic before one letter")
+        assertNull(HebrewNumbers.gematria("כג"), "without the marks the letters are a word")
+        assertNull(HebrewNumbers.gematria("סופ״ש"), "letters that are no number")
+        assertNull(HebrewNumbers.gematria("ג׳ו"))
+        assertNull(HebrewNumbers.parse("כ״ג"), "only an integer slot reads letters")
+    }
+
+    @Test
     fun `rejects what is not a number`() {
         for (t in listOf("שלום", "עשרים שלום", "", "אחת אחת")) assertNull(HebrewNumbers.parse(t), t)
     }
