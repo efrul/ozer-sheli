@@ -123,7 +123,14 @@
    - התפקיד נבדק שוב כשהאפליקציה עולה לחזית וכשה-VIS מתחיל או נעצר, כי אין שידור כשהתפקיד עובר.
    - כיבוי בזמן שהשירות בדרך לחזית לא עוצר אותו מבחוץ (אנדרואיד מפיל את האפליקציה); הוא עוצר את עצמו כשהוא מגיע.
 
-   הבדיקות: `BackgroundListeningTest` (5), `SettingsRepositoryTest`, וצילום `settings_listen.png`.
+   הבדיקות: `BackgroundListeningTest` (5), `SettingsRepositoryTest`, וצילום `settings_listen.png`. באמולטור (אנדרואיד 9):
+   - אחרי עדכון השירות עלה לבד, וההתראה אמרה "סוללה · טעינה · וויפי" (בלוטות' לא צריך אותו).
+   - כשהאפליקציה נעשתה העוזר (`assistant` ו-`voice_interaction_service`) השירות נעצר, וכשהתפקיד עבר הלאה, בסדר שבו
+     ההגדרות של אנדרואיד כותבות (`assistant` קודם), הוא חזר. כשמוחקים את `voice_interaction_service` לפני `assistant`
+     הוא חוזר רק כשהאפליקציה נפתחת.
+   - `am start-foreground-service` ומיד `am stopservice`, בזמן שהתהליך עולה, מפילים את האפליקציה
+     (`RemoteServiceException: Context.startForegroundService() did not then call Service.startForeground()`). לכן
+     `BackgroundListening` לא עוצר שירות שעוד לא הגיע לחזית.
 6. **9.6 מיקום:** מקומות שמורים והתראות קרבה (`addProximityAlert`).
 
 ### מה שעבר מ-0.3 (#55)
