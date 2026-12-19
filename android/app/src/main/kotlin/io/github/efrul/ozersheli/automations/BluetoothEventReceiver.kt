@@ -24,6 +24,11 @@ import kotlinx.coroutines.launch
  */
 class BluetoothEventReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != BluetoothDevice.ACTION_ACL_CONNECTED &&
+            intent.action != BluetoothDevice.ACTION_ACL_DISCONNECTED
+        ) {
+            return
+        }
         val event = event(intent) ?: return
         val graph = (context.applicationContext as? OzerApp)?.graph ?: return
         val pending = goAsync()
