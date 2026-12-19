@@ -21,6 +21,19 @@ object HebrewText {
     /** Drops a leading definite article "ה" from a word of three letters or more. */
     fun stripArticle(text: String): String = if (text.length >= 4 && text.startsWith("ה")) text.substring(1) else text
 
+    private val functionWords = setOf("של", "את", "על", "עם", "אל", "גם", "או", "זה", "זאת", "שלי", "שלנו")
+
+    /** The words of [text] that say something, without "ה": "הקוד של האזעקה" → קוד, אזעקה. */
+    fun contentWords(text: String): List<String> =
+        normalize(text).split(' ').filter { it.isNotEmpty() && it !in functionWords }.map(::stripArticle)
+
+    /**
+     * Whether [word] (a content word of a query) is said by [other], a word of a text: the same word or a longer form
+     * of it ("קוד" → "קודים"), also after one proclitic ("לאזעקה").
+     */
+    fun saysWord(other: String, word: String): Boolean =
+        other.startsWith(word) || (other.length > word.length && other[0] in "בלמושכ" && other.startsWith(word, 1))
+
     /** Comparison key of a list name: "רשימת הקניות" → "קניות". */
     fun listKey(name: String): String {
         var key = normalize(name)

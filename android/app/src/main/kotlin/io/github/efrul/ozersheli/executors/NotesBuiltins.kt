@@ -53,6 +53,23 @@ class NotesAppend(private val notes: NotesRepository) : Builtin {
 }
 
 /**
+ * `notes.delete`: the note — `id`, or `note` (its title or words from it, "החניה") → `id`, `title`, `text` of the note
+ * it deleted. Undo puts it back. Fails when no note matches, rather than deleting another.
+ */
+class NotesDelete(private val notes: NotesRepository) : Builtin {
+    override val id = "notes.delete"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val target = Args.long(args, "id")?.let { notes.get(it) }
+            ?: Args.string(args, "note")?.let { notes.findByTitle(it) ?: notes.search(it).firstOrNull() }
+            ?: return BuiltinResult.fail("note not found")
+        if (context.dryRun) return BuiltinResult(data = target.toData())
+        notes.delete(target.id)
+        return BuiltinResult(data = target.toData(), undo = { notes.restore(target) })
+    }
+}
+
+/**
  * `notes.search`: `query` → `count`, `items` (id, title, text), and `summary` when something was found ("מצאתי 2
  * פתקים: …"); without `summary` the tool's `default` text is said. Without `query` ("הצג את הפתקים"), every note,
  * the latest first, and a `summary` that counts them ("יש 5 פתקים. האחרונים: …", or "אין עדיין פתקים.").
