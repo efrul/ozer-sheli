@@ -188,7 +188,8 @@ and say in your answer that `ozer test` has not been run.
   then a section per tool (description, params, how it runs, a few examples), and notes on limits.
 - `skills/<pack-id>/CHANGELOG.md` with a `## [x.y.z] - YYYY-MM-DD` section listing what was added, changed or fixed.
 - `version` in `pack.yaml` follows SemVer: new sentences or fixes → patch; a new tool → minor; a renamed tool or
-  param, or a changed param type → major.
+  param, or a changed param type → major. Inside the repo a pack is bumped once per app release: if its version already
+  went up since the last release, add to that version's section instead of bumping again.
 - Inside the repo also: a line in the root `CHANGELOG.md` under `[Unreleased]`, and `docs/PROJECT_MAP.md` when you
   add a new pack folder.
 
