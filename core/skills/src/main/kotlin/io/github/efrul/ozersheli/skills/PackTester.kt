@@ -120,6 +120,15 @@ class PackTester(
             setOf(IntentKind.ACTION, IntentKind.QUERY)
         }
 
+    /**
+     * Whether a trigger and a condition, which a request tells apart by its marker ("כש", "אם"), are [top] and
+     * [other]: the same words read by both make no "did you mean" (docs/nlu/stage1-rules.md §5).
+     */
+    private fun markerChooses(top: Tool?, other: Interpretation): Boolean {
+        val kinds = setOf(top?.kind ?: return false, toolLookup(other.toolId)?.kind ?: return false)
+        return kinds == setOf(ToolKind.TRIGGER, ToolKind.CONDITION)
+    }
+
     private fun parseNow(text: String?): LocalDateTime =
         text?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() } ?: defaultNow
 
@@ -201,7 +210,8 @@ class PackTester(
         }
         val mismatches = paramMismatches(tool, expected, top, now)
         if (mismatches.isNotEmpty()) return base.copy(message = mismatches.joinToString("; "), actual = describe(top))
-        val second = candidates.drop(1).firstOrNull { it.toolId != top.toolId }
+        val mine = tool ?: toolLookup(toolId)
+        val second = candidates.drop(1).firstOrNull { it.toolId != top.toolId && !markerChooses(mine, it) }
         val margin = top.score - (second?.score ?: 0.0)
         val weak = !config.isClearWinner(top, second)
         return base.copy(
