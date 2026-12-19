@@ -279,6 +279,19 @@
             android:name=".automations.AutomationReceiver"
             android:exported="false" />
 
+        <!-- A Bluetooth device connected or disconnected, for the automations that wait for it
+             (docs/platform/automation.md §3). Off until one does (PhoneEventWatcher). Exported because the system
+             sends it; the broadcasts are protected, so no other app can. -->
+        <receiver
+            android:name=".automations.BluetoothEventReceiver"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
+                <action android:name="android.bluetooth.device.action.ACL_DISCONNECTED" />
+            </intent-filter>
+        </receiver>
+
         <!-- [עצירה] in the stopwatch's notification. -->
         <receiver
             android:name=".stopwatch.StopwatchReceiver"

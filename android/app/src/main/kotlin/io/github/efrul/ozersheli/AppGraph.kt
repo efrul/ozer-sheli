@@ -6,8 +6,10 @@ import io.github.efrul.ozersheli.assist.EngineFactory
 import io.github.efrul.ozersheli.automations.AutomationAlarmScheduler
 import io.github.efrul.ozersheli.automations.AutomationEvents
 import io.github.efrul.ozersheli.automations.AutomationManager
+import io.github.efrul.ozersheli.automations.AutomationManager.Companion.watched
 import io.github.efrul.ozersheli.automations.AutomationNotifications
 import io.github.efrul.ozersheli.automations.AutomationQueue
+import io.github.efrul.ozersheli.automations.PhoneEventWatcher
 import io.github.efrul.ozersheli.automations.WorkAutomationQueue
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
@@ -31,6 +33,7 @@ import io.github.efrul.ozersheli.packs.PackKeys
 import io.github.efrul.ozersheli.packs.PackReader
 import io.github.efrul.ozersheli.packs.PackStore
 import io.github.efrul.ozersheli.packs.PackVerifier
+import io.github.efrul.ozersheli.platform.AndroidDeviceState
 import io.github.efrul.ozersheli.platform.AndroidIntentLauncher
 import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.AppIndex
@@ -73,6 +76,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.io.File
 import java.time.Clock
@@ -130,6 +134,18 @@ open class AppGraph(
 
     /** Hands events on the phone to the automations that wait for them. */
     val automationEvents: AutomationEvents by lazy { AutomationEvents(automations, automationQueue) }
+
+    /** Listens on the phone for the events automations wait for; started with the process ([OzerApp]). */
+    val phoneEvents: PhoneEventWatcher by lazy {
+        PhoneEventWatcher(
+            context,
+            watching = automations.watching.map { all ->
+                all.mapNotNullTo(mutableSetOf()) { saved -> saved.watched()?.get("watch")?.toString() }
+            },
+            deviceState = AndroidDeviceState(context, capabilities),
+            dispatch = { event -> automationEvents.dispatch(event) },
+        )
+    }
 
     val stopwatch: Stopwatch by lazy { Stopwatch(PrefsStopwatchStore(context), clock, StopwatchNotifier(context)) }
     val appIndex: AppIndex by lazy { AppIndex(context) }
