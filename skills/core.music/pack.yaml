@@ -94,7 +94,7 @@ tools:
         params: { query: "אייל גולן", player: in.krosbits.musicolet }
       - text: "תנגן בסמסונג מיוזיק את ירושלים של זהב"
         params: { query: "ירושלים של זהב", player: com.sec.android.app.music }
-      - "תחפשי לי שיר בנגן"
+      - "תחפש שירים בנגן"
     negatives:
       - "תנגן"
       - "תמשיכי לנגן"
