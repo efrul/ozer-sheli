@@ -1,6 +1,6 @@
 # עבודה ב-GitHub
 
-> עודכן: 2026-12-16
+> עודכן: 2026-12-19
 
 ## 1. זרימת עבודה
 
@@ -119,7 +119,8 @@ New branch ruleset, יעד: Default branch, מצב Active:
   `nochem-fm/APK-Runner-tool/.github/workflows/apk-test.yml@*` (בדיקת האמולטור, [testing.md](testing.md)). מאגר פרטי
   יכול לקרוא ל-workflow של מאגר ציבורי.
 - **Workflow permissions:** "Read repository contents" מספיק. כל workflow מצהיר בעצמו על מה שהוא צריך (`contents: write`
-  רק ב-job של הפרסום, `pull-requests: write` רק בתוויות).
+  רק ב-job של הפרסום וב-job שיוצר את התגית, `actions: write` רק ב-job שמפעיל את השחרור על התגית, `pull-requests: write`
+  רק בתוויות).
 - דקות Actions במאגר פרטי מוגבלות לפי התוכנית. לכן בדיקת האמולטור (10–20 דקות) רצה רק לפי בקשה, עם התווית
   `run:emulator`, ולפני כל גרסה.
 
