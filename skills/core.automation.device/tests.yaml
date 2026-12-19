@@ -56,6 +56,8 @@ tests:
     plan: { kind: automation, trigger: trigger.battery.below, steps: [setting.switch] }
   - text: "אם הסוללה מתחת ל-20 אחוז תכבה את הפנס"
     plan: { kind: immediate, conditions: [condition.battery.below], steps: [torch.set] }
+  - text: "אם הסוללה מתחת ל-20 אחוז, תדליק חיסכון"
+    plan: { kind: immediate, conditions: [condition.battery.below], steps: [setting.switch] }
   - text: "אם הסוללה חלשה תוריד את הבהירות"
     plan: { kind: immediate, conditions: [condition.battery.below], steps: [brightness.set] }
   - text: "כשהטלפון בטעינה תעשה מיוט"
