@@ -154,6 +154,16 @@ class CompoundRecognitionTest {
     }
 
     @Test
+    fun `a clause runs past a word that only might start a new part`() {
+        // "וויפי" could be "ו" + "ויפי", a word a template starts with: that cut is a guess, not the clause's end.
+        for (text in listOf("אם יש וויפי תדליק את הפנס", "אם אין וויפי תדליק את הפנס")) {
+            val c = compound(text)
+            assertEquals(listOf("condition.wifi"), c.conditions.map { it.toolId }, text)
+            assertEquals(listOf("torch.set"), c.steps.map { it.toolId }, text)
+        }
+    }
+
+    @Test
     fun `condition with then`() {
         val c = compound("אם הסוללה פחות מ-15 אחוז אז תכבה את הוויפי")
         assertEquals(listOf("condition.battery.below"), c.conditions.map { it.toolId })

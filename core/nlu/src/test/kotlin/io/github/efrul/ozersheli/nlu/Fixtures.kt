@@ -261,6 +261,11 @@ object Fixtures {
             lexicon = devicePack,
         ),
         IntentSpec(
+            "condition.wifi",
+            kind = IntentKind.CONDITION,
+            sentences = listOf("[(יש|עם)] (וויפי|ויפי|רשת)"),
+        ),
+        IntentSpec(
             "condition.is_shabbat",
             kind = IntentKind.CONDITION,
             sentences = listOf("[(זה|עכשיו|היום|כבר)] [יום] (שבת|חג|שבת או חג|יום טוב)"),

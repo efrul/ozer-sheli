@@ -208,7 +208,9 @@ internal class CompoundRecognizer(
             }
             i++
         }
-        // A trigger or condition clause has no end marker: any later word boundary up to the next cut may end it.
+        // A trigger or condition clause has no end marker: any later word boundary up to the next clear cut may end
+        // it. A cut that only might start a new part does not stop it: in "אם יש וויפי תדליק" the ו of "וויפי" could
+        // be "and" before a word a template starts with, and the clause still runs past it.
         val explicit = cuts.toList()
         fun implicitCuts(from: Int, until: Int) {
             for (k in from + 1 until until) {
@@ -217,7 +219,8 @@ internal class CompoundRecognizer(
             }
         }
         for (start in clauseStarts) {
-            implicitCuts(start.token, explicit.filter { it.end > start.token }.minOfOrNull { it.end } ?: tokens.size)
+            val next = explicit.filter { it.end > start.token && it.hard }.minOfOrNull { it.end }
+            implicitCuts(start.token, next ?: tokens.size)
         }
         // A request has one trigger: with a trigger marker ("כשאני…") it is that clause.
         if (hasTriggers &&
