@@ -3,8 +3,10 @@ package io.github.efrul.ozersheli.ui.lists
 import android.app.Application
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
@@ -83,5 +85,15 @@ class ListDetailTest {
         assertEquals(listOf(listOf(2L, 1L, 3L, 4L, 5L)), reordered)
         compose.onNodeWithText("שמן זית").performCustomAccessibilityActionWithLabel("הסרת „שמן זית”")
         assertEquals(listOf("שמן זית"), removed.map { it.text })
+    }
+
+    @Test
+    fun aQuantityIsAtTheSideOfTheRow_andTalkBackSaysItFirst() {
+        // The design review, D39: "חלב" with "×2", "עגבניות" with "1 ק״ג", and "ביצים" (checked) with "12". The
+        // quantity itself is out of TalkBack's way (list_shopping.png shows it).
+        show()
+        compose.onAllNodesWithTag(QUANTITY_TAG, useUnmergedTree = true).assertCountEquals(3)
+        compose.onNodeWithContentDescription("2 חלב", useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription("קילו עגבניות", useUnmergedTree = true).assertExists()
     }
 }

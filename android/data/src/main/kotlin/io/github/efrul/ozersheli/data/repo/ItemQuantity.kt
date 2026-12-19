@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.data.repo
 
+import io.github.efrul.ozersheli.data.model.ListItem
 import java.math.BigDecimal
 
 /**
@@ -51,6 +52,9 @@ object ItemQuantity {
         }
         return "$said $text"
     }
+
+    /** [item] in one line, its quantity first ([inline]). */
+    fun inline(item: ListItem): String = inline(item.text, item.quantity)
 
     /** "קילו עגבניות", "2 קילו עגבניות", "קילו וחצי עגבניות", "200 גרם של גבינה". */
     private fun leadingMeasure(words: List<String>): Split? {

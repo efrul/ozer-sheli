@@ -139,6 +139,25 @@ class BuiltinsTest {
     }
 
     @Test
+    fun `lists keep the quantity said with an item and say it first`() = runTest {
+        // The design review, D39: the list shows "×2" at the side of "חלב", and the answers say "2 חלב".
+        val lists = ListsRepository(db, clock)
+        val items = "2 חלב, קילו וחצי עגבניות ו-10 פיתות"
+        val added = ListsAdd(lists).invoke(mapOf("items" to items), BuiltinContext(now))
+        assertEquals(listOf("2 חלב", "קילו וחצי עגבניות", "10 פיתות"), added.data["items"])
+        val list = lists.findList("קניות")!!
+        val stored = lists.get(list.id)!!.sortedItems
+        assertEquals(listOf("חלב", "עגבניות", "פיתות"), stored.map { it.text })
+        assertEquals(listOf("×2", "1.5 ק״ג", "10"), stored.map { it.quantity })
+
+        val shown = ListsShow(lists).invoke(mapOf("list" to "קניות"), BuiltinContext(now))
+        assertEquals("ברשימת קניות: 2 חלב, קילו וחצי עגבניות ו-10 פיתות", shown.data["summary"])
+        val removed = ListsRemove(lists).invoke(mapOf("list" to "קניות", "item" to "2 חלב"), BuiltinContext(now))
+        assertEquals(listOf("2 חלב"), removed.data["removed"])
+        assertEquals(listOf("עגבניות", "פיתות"), lists.get(list.id)!!.sortedItems.map { it.text })
+    }
+
+    @Test
     fun `a dry run changes nothing`() = runTest {
         val lists = ListsRepository(db, clock)
         val notes = NotesRepository(db.notes(), clock)

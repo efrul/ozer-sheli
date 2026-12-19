@@ -10,6 +10,7 @@ class ItemSplitterTest {
         assertEquals(listOf("חלב", "ביצים", "לחם"), ItemSplitter.split("חלב, ביצים ולחם"))
         assertEquals(listOf("גבינה צהובה", "עגבניות"), ItemSplitter.split("גבינה צהובה ועגבניות."))
         assertEquals(listOf("קפה", "סוכר"), ItemSplitter.split("קפה\nסוכר"))
+        assertEquals(listOf("חצי קילו גבינה", "2 לחם"), ItemSplitter.split("חצי קילו גבינה ו-2 לחם"))
     }
 
     @Test
@@ -17,6 +18,7 @@ class ItemSplitterTest {
         assertEquals(listOf("גלידת וניל"), ItemSplitter.split("גלידת וניל"))
         assertEquals(listOf("ופלים", "קפה"), ItemSplitter.split("ופלים וקפה"))
         assertEquals(listOf("חלב"), ItemSplitter.split("חלב"))
+        assertEquals(listOf("קילו וחצי עגבניות", "לחם"), ItemSplitter.split("קילו וחצי עגבניות ולחם"))
     }
 
     @Test
@@ -25,5 +27,6 @@ class ItemSplitterTest {
         assertEquals("חלב", hebrewJoin(listOf("חלב")))
         assertEquals("חלב ולחם", hebrewJoin(listOf("חלב", "לחם")))
         assertEquals("חלב, ביצים ולחם", hebrewJoin(listOf("חלב", "ביצים", "לחם")))
+        assertEquals("קילו עגבניות ו-10 פיתות", hebrewJoin(listOf("קילו עגבניות", "10 פיתות")))
     }
 }
