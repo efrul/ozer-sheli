@@ -33,13 +33,7 @@ class ReminderReceiver : BroadcastReceiver() {
         val reminders = graph.reminders
         val scheduler = graph.reminderScheduler
         when (action) {
-            ACTION_FIRE -> {
-                val reminder = reminders.get(id) ?: return
-                if (reminder.done) return
-                Notifications.showReminder(context, reminder)
-                // A repeating reminder moves on to its next time as soon as it fires.
-                if (reminder.repeat != ReminderRepeat.NONE) reminders.complete(id)?.let(scheduler::schedule)
-            }
+            ACTION_FIRE -> scheduler.ring(id, reminders) { Notifications.showReminder(context, it) }
 
             ACTION_DONE -> {
                 Notifications.cancelReminder(context, id)

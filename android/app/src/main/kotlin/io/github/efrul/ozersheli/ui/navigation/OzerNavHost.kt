@@ -679,6 +679,7 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, pendingImpo
     SettingsScreen(
         state = state,
         actions = SettingsActions(
+            onAppDetails = { SystemSettings.openAppDetails(context) },
             onSetDefaultAssistant = { SystemSettings.openDefaultAssistant(context) },
             onEngine = vm::setEngine,
             onAutoListen = vm::setAutoListen,

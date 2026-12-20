@@ -14,6 +14,7 @@ import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.ui.settings.SettingsActions
 import io.github.efrul.ozersheli.ui.settings.SettingsScreen
 import io.github.efrul.ozersheli.ui.settings.SettingsUiState
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,6 +45,27 @@ class SettingsScreenshotTest {
             actions = SettingsActions(),
             onBack = {},
         )
+    }
+
+    /** The phone force-stopped the app: a warning above everything else (docs/design/screens.md §12). */
+    @Test
+    fun settingsForceStopped() = compose.capture("settings_force_stopped") {
+        SettingsScreen(state = FORCE_STOPPED, actions = SettingsActions(), onBack = {})
+    }
+
+    /** What its button explains, and the button there that opens the app's page in the system settings. */
+    @Test
+    fun settingsForceStoppedHow() {
+        var opened = false
+        compose.setThemed {
+            val actions = SettingsActions(onAppDetails = { opened = true })
+            SettingsScreen(state = FORCE_STOPPED, actions = actions, onBack = {})
+        }
+        compose.onNodeWithText("איך מחריגים").performClick()
+        captureScreen("settings_force_stopped_how")
+        compose.onNodeWithText("פרטי האפליקציה").performClick()
+        assertTrue(opened)
+        compose.onNodeWithText("איך מחריגים את עוזר שלי").assertDoesNotExist()
     }
 
     /** "מקומות": the home address saved, and the work address being written in its dialog. */
@@ -86,5 +108,10 @@ class SettingsScreenshotTest {
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("להאזין לטלפון גם כשהאפליקציה סגורה"))
         compose.onNodeWithText("בזמן ההאזנה מופיעה התראה קבועה", substring = true).assertExists()
         compose.onRoot().captureRoboImage(Shots.path("settings_listen"))
+    }
+
+    private companion object {
+        val FORCE_STOPPED =
+            SettingsUiState(forceStopped = true, isDefaultAssistant = true, micGranted = true, version = "0.4.0")
     }
 }

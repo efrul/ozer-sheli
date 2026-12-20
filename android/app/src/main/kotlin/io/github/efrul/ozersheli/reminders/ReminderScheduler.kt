@@ -8,15 +8,24 @@ import android.net.Uri
 import android.os.Build
 import androidx.core.net.toUri
 import io.github.efrul.ozersheli.data.model.Reminder
+import io.github.efrul.ozersheli.data.model.ReminderRepeat
+import io.github.efrul.ozersheli.data.prefs.ReminderRings
 import io.github.efrul.ozersheli.data.repo.RemindersRepository
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.Clock
 
 /**
  * Arms reminders with AlarmManager (docs/platform/assistant.md §4). Exact alarms when allowed (`USE_EXACT_ALARM` /
  * `SCHEDULE_EXACT_ALARM`), otherwise inexact ones that still fire in Doze. A reminder in the past fires right away.
+ *
+ * A reminder rings once for each time it is set to, however often it is armed: what rang is kept in [rings].
  */
-class ReminderScheduler(private val context: Context, private val clock: Clock) {
+class ReminderScheduler(private val context: Context, private val clock: Clock, private val rings: ReminderRings) {
     private val alarms: AlarmManager get() = context.getSystemService(AlarmManager::class.java)
+
+    /** A reminder's alarm can start the process, which then arms every reminder: one of the two goes first. */
+    private val lock = Mutex()
 
     fun canScheduleExact(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
 
@@ -42,10 +51,42 @@ class ReminderScheduler(private val context: Context, private val clock: Clock) 
         alarms.cancel(pendingIntent(id))
     }
 
-    /** After boot, an app update or a clock change: arm every pending reminder again. */
-    suspend fun rescheduleAll(reminders: RemindersRepository) {
-        reminders.pendingNow().forEach { schedule(it) }
+    /**
+     * Arms every open reminder again: each time the process starts, and after boot, an app update or a clock change.
+     * One whose time passed and that never rang rings now; one that rang for that time does not ring again.
+     */
+    suspend fun rescheduleAll(reminders: RemindersRepository) = lock.withLock {
+        val open = reminders.pendingNow()
+        // One that rang for a time still to come rang on a clock that was ahead, and rings again when it comes.
+        rings.retain(open.filter(::isDue))
+        for (reminder in open) {
+            if (rings.rang(reminder)) moveOn(reminder, reminders) else schedule(reminder)
+        }
     }
+
+    /**
+     * The alarm of reminder [id] went off: [show]s it, unless it rang for this time already, and arms the next time of
+     * a repeating one. [show] returns false when it could not be shown, and then it did not ring.
+     */
+    suspend fun ring(id: Long, reminders: RemindersRepository, show: (Reminder) -> Boolean) = lock.withLock {
+        val reminder = reminders.get(id)?.takeIf { !it.done } ?: return@withLock
+        if (!isDue(reminder)) {
+            // Moved to a later time just as this alarm was set.
+            schedule(reminder)
+            return@withLock
+        }
+        // The process that this alarm started may have armed it once more.
+        cancel(id)
+        if (!rings.rang(reminder) && show(reminder)) rings.record(reminder)
+        moveOn(reminder, reminders)
+    }
+
+    /** A repeating reminder goes on to its next time as soon as it rang. */
+    private suspend fun moveOn(reminder: Reminder, reminders: RemindersRepository) {
+        if (reminder.repeat != ReminderRepeat.NONE) reminders.complete(reminder.id)?.let(::schedule)
+    }
+
+    private fun isDue(reminder: Reminder): Boolean = reminder.triggerAt <= clock.millis() + SAME_TIME_MS
 
     private fun pendingIntent(id: Long): PendingIntent = PendingIntent.getBroadcast(
         context,
@@ -55,6 +96,9 @@ class ReminderScheduler(private val context: Context, private val clock: Clock) 
     )
 
     companion object {
+        /** An alarm can come a moment early, and the network corrects the clock by seconds: that is the same time. */
+        private const val SAME_TIME_MS = 60_000L
+
         fun reminderUri(id: Long): Uri = "ozer://reminder/$id".toUri()
 
         internal fun Intent.forReminder(id: Long): Intent = setData(reminderUri(id)).putExtra(

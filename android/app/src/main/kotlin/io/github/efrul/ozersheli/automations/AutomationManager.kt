@@ -27,6 +27,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -151,6 +152,15 @@ class AutomationManager(
             alarms.set(saved.id, Instant.ofEpochMilli(at))
             true
         }
+    }
+
+    /**
+     * Whether an automation that is on is still armed for a time that passed [ago] or more: its alarm was cleared
+     * before it went off, and since a run arms the next time, only [rearmAll] brings it back.
+     */
+    suspend fun missed(ago: Duration): Boolean {
+        val before = clock.millis() - ago.toMillis()
+        return repository.all().any { saved -> saved.enabled && saved.nextAt?.let { it <= before } == true }
     }
 
     /** Arms every automation anew, and drops runs older than [RUNS_KEPT_DAYS] from the history. */

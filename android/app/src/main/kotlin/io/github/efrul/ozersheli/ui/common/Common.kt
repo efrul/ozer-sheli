@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -166,7 +167,8 @@ fun <T> ConnectedChoice(
 
 /**
  * A tonal banner for something missing (a permission, the default-assistant role) with one action, and optionally a
- * text button to put it off ("אחר כך").
+ * text button to put it off ("אחר כך"). A [warning] is about something that does not work now, and has the error
+ * colors (docs/design/README.md §2).
  */
 @Composable
 fun NoticeCard(
@@ -178,12 +180,14 @@ fun NoticeCard(
     modifier: Modifier = Modifier,
     dismissLabel: String? = null,
     onDismiss: () -> Unit = {},
+    warning: Boolean = false,
 ) {
+    val colors = MaterialTheme.colorScheme
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = OzerTheme.shapes.card,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        color = if (warning) colors.errorContainer else colors.secondaryContainer,
+        contentColor = if (warning) colors.onErrorContainer else colors.onSecondaryContainer,
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -203,7 +207,14 @@ fun NoticeCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (dismissLabel != null) TextButton(onClick = onDismiss) { Text(dismissLabel) }
-                    Button(onClick = onAction) { Text(actionLabel) }
+                    Button(
+                        onClick = onAction,
+                        colors = if (warning) {
+                            ButtonDefaults.buttonColors(colors.onErrorContainer, colors.errorContainer)
+                        } else {
+                            ButtonDefaults.buttonColors()
+                        },
+                    ) { Text(actionLabel) }
                 }
             }
         }

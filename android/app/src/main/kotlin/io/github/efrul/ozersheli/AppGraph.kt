@@ -20,7 +20,9 @@ import io.github.efrul.ozersheli.builtins.SavedPlaces
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.data.prefs.ReminderRings
 import io.github.efrul.ozersheli.data.prefs.SettingsRepository
+import io.github.efrul.ozersheli.data.prefs.reminderRingsDataStore
 import io.github.efrul.ozersheli.data.prefs.settingsDataStore
 import io.github.efrul.ozersheli.data.repo.AutomationsRepository
 import io.github.efrul.ozersheli.data.repo.HistoryRepository
@@ -52,6 +54,7 @@ import io.github.efrul.ozersheli.platform.DeviceClock
 import io.github.efrul.ozersheli.platform.DeviceInfo
 import io.github.efrul.ozersheli.platform.DeviceSignals
 import io.github.efrul.ozersheli.platform.HebrewDates
+import io.github.efrul.ozersheli.platform.LastExit
 import io.github.efrul.ozersheli.platform.LocationReader
 import io.github.efrul.ozersheli.platform.MoovidosApi
 import io.github.efrul.ozersheli.platform.NotificationSource
@@ -62,6 +65,7 @@ import io.github.efrul.ozersheli.platform.ScreenContent
 import io.github.efrul.ozersheli.platform.SecureSettings
 import io.github.efrul.ozersheli.platform.SuShell
 import io.github.efrul.ozersheli.platform.TransitApi
+import io.github.efrul.ozersheli.reminders.AlarmRestorer
 import io.github.efrul.ozersheli.reminders.Notifications
 import io.github.efrul.ozersheli.reminders.ReminderScheduler
 import io.github.efrul.ozersheli.stopwatch.PrefsStopwatchStore
@@ -120,7 +124,24 @@ open class AppGraph(
         SettingsRepository(context.settingsDataStore, defaultUpdateChannel = UpdateSources.defaultChannel(versionName))
     }
 
-    val reminderScheduler: ReminderScheduler by lazy { ReminderScheduler(context, clock) }
+    val reminderScheduler: ReminderScheduler by lazy {
+        ReminderScheduler(context, clock, ReminderRings(context.reminderRingsDataStore))
+    }
+
+    /** Sets again what a force stop or a reboot clears; [OzerApp] runs it each time the process starts. */
+    val alarmRestorer: AlarmRestorer by lazy {
+        AlarmRestorer(
+            reminders,
+            reminderScheduler,
+            automationManager,
+            automationQueue,
+            stopwatch,
+            wasForceStopped = lastExit::wasForceStop,
+        )
+    }
+
+    /** Whether the phone force-stopped the app, which the settings warn about. */
+    val lastExit: LastExit by lazy { LastExit(context) }
 
     /**
      * The time zone automations are armed in: the clock's, which is the device's as it is now ([DeviceClock]), since a
