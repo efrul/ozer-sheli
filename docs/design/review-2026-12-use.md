@@ -179,7 +179,7 @@ extra    io.github.efrul.ozersheli.extra.MODE = listen | type | create | open
 
 | סעיפים | PR | מה השתנה |
 |---|---|---|
-| U41 | #PRNUM | רשימת קריאה חובה ב-`AGENTS.md` ובסקיל `ozer-dev` |
+| U41 | #64 | רשימת קריאה חובה ב-`AGENTS.md` ובסקיל `ozer-dev` |
 
 **עוד לא נכנס:**
 - **לפני 0.4.0:** U1 עד U15.
