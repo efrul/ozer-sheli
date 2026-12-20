@@ -7,6 +7,8 @@ import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
 import io.github.efrul.ozersheli.data.suggest.SuggestionFeed
 import io.github.efrul.ozersheli.platform.HebrewDates
+import io.github.efrul.ozersheli.ui.automations.AutomationsUiState
+import io.github.efrul.ozersheli.ui.automations.automationStrings
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -79,18 +81,37 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
 
     private val onboardingDone = graph.settings.onboardingDone
 
+    private val automationStrings = automationStrings(graph.context)
+
+    /** The automations' cards, again every minute too, so "רצה לאחרונה היום" turns into "אתמול". */
+    private val automations = combine(clock, graph.automations.automations, graph.settings.automationsPaused) {
+            _,
+            saved,
+            paused,
+        ->
+        AutomationsUiState.build(saved, paused, Instant.now(graph.clock), graph.clock.zone, automationStrings)
+    }
+
     val state: StateFlow<HomeUiState> = combine(
         dashboard,
         suggested,
         onboardingDone,
         graph.settings.homeLayout,
-    ) { home, ranked, done, layout ->
+        automations,
+    ) { home, ranked, done, layout, auto ->
         home.copy(
             suggested = ranked.take(HomeUiState.SUGGESTED_LIMIT),
             showWelcome = !done,
             sections = layout.visible,
+            automations = auto.cards,
+            automationsPaused = auto.paused,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+
+    /** The switch on an automation's card. In the app's scope, so that leaving the dashboard does not cancel it. */
+    fun setAutomationEnabled(id: String, enabled: Boolean) {
+        graph.appScope.launch { graph.automationManager.setEnabled(id, enabled) }
+    }
 
     /** Battery, storage, next alarm and the assistant role change outside the app: read them on resume. */
     fun refreshDevice() {

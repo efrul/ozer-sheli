@@ -133,6 +133,7 @@ class CustomizeScreenshotTest {
                             HomeSection.UPCOMING,
                             HomeSection.LISTS,
                             HomeSection.STATS,
+                            HomeSection.AUTOMATIONS,
                         ),
                         hidden = setOf(HomeSection.STATS),
                     ),

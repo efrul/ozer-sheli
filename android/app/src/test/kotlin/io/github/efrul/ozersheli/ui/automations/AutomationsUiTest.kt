@@ -110,6 +110,15 @@ class AutomationsUiTest {
     }
 
     @Test
+    fun theDashboardLineSaysWhatTheTitleDoesNot() {
+        fun brief(a: SavedAutomation) = AutomationsUiState.card(a, now, zone, strings).brief
+        assertEquals("תזכורת חדשה: לקנות חלב, ואז הפעלתי את הפנס", brief(automation()))
+        assertEquals("כל יום ב-07:00", brief(automation(name = "בוקר")))
+        assertEquals("כבויה", brief(automation(name = "בוקר", enabled = false)))
+        assertEquals("עוד לא רצה", brief(automation(parts = false)))
+    }
+
+    @Test
     fun theIconFollowsTheTrigger() {
         fun icon(tool: String, data: String? = null) =
             AutomationsUiState.icon(automation(triggerTool = tool, nextData = data))

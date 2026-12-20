@@ -55,7 +55,19 @@ data class AutomationCard(
     val enabled: Boolean,
     /** "רצה לאחרונה אתמול ב-18:42", "בפעם הבאה: מחר ב-07:00", "עוד לא רצה" or "כבויה". */
     val status: String,
-)
+) {
+    /**
+     * The one line under [title] on the dashboard (the sketch's `.auto-card`): "כבויה" when it is off, else what the
+     * title does not say: when it fires under a name, or what it does under when it fires.
+     */
+    val brief: String
+        get() = when {
+            !enabled -> status
+            whenText != null -> whenText
+            thenText.isNotEmpty() -> thenText
+            else -> status
+        }
+}
 
 /** The automations screen: every automation, the newest first, and whether all of them are paused. */
 data class AutomationsUiState(

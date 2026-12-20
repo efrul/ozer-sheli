@@ -94,6 +94,13 @@
     <string name="home_notes_empty">אין עדיין פתקים. אפשר לבקש: „פתק: לקנות פרחים”.</string>
     <string name="home_new_note">פתק חדש</string>
     <string name="home_stats">במכשיר</string>
+    <string name="home_automations">אוטומציות</string>
+    <plurals name="home_automations_active">
+        <item quantity="one">אחת פעילה</item>
+        <item quantity="two">2 פעילות</item>
+        <item quantity="other">%1$d פעילות</item>
+    </plurals>
+    <string name="home_automations_paused">מושהות</string>
     <string name="stat_battery">סוללה</string>
     <string name="stat_storage">אחסון בשימוש</string>
     <string name="stat_notes">פתקים</string>

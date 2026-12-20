@@ -11,6 +11,7 @@ import io.github.efrul.ozersheli.data.prefs.HomeZmanChip
 import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
 import io.github.efrul.ozersheli.platform.BatteryStatus
 import io.github.efrul.ozersheli.platform.HebrewDates
+import io.github.efrul.ozersheli.ui.automations.AutomationCard
 import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
 import java.time.Instant
 import java.time.LocalDateTime
@@ -111,6 +112,10 @@ data class HomeUiState(
     val showWelcome: Boolean = false,
     /** The sections shown under the header, in the order set in "מראה" (docs/design/screens.md §10). */
     val sections: List<HomeSection> = HomeSection.entries,
+    /** "אוטומציות": a card for each automation, the newest first (docs/design/screens.md §1). */
+    val automations: List<AutomationCard> = emptyList(),
+    /** "השהיית כל האוטומציות" is on: the section's badge says so. */
+    val automationsPaused: Boolean = false,
     val loading: Boolean = true,
 ) {
     companion object {

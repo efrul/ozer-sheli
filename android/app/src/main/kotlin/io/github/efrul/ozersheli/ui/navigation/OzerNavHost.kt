@@ -408,6 +408,9 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
             onBatteryChip = { SystemSettings.openBattery(context) },
             onAlarms = { SystemSettings.openAlarms(context) },
             onAsk = { assistant.submitText(it) },
+            onOpenAutomations = { nav.navigate(AutomationsRoute) },
+            onOpenAutomation = { nav.navigate(AutomationRoute(it)) },
+            onToggleAutomation = vm::setAutomationEnabled,
         ),
         onAssistantEvent = { event ->
             when (event) {

@@ -136,14 +136,23 @@ class SettingsRepositoryTest {
         val repo = SettingsRepository(store)
         assertEquals("every section, in the default order", HomeSection.entries, repo.homeLayout.first().visible)
 
-        val order =
-            listOf(HomeSection.NOTES, HomeSection.UPCOMING, HomeSection.SUGGESTED, HomeSection.LISTS, HomeSection.STATS)
+        val order = listOf(
+            HomeSection.NOTES,
+            HomeSection.UPCOMING,
+            HomeSection.SUGGESTED,
+            HomeSection.LISTS,
+            HomeSection.STATS,
+            HomeSection.AUTOMATIONS,
+        )
         repo.setHomeOrder(order)
         repo.setHomeSectionShown(HomeSection.STATS, false)
         repo.setHomeSectionShown(HomeSection.SUGGESTED, false)
         repo.homeLayout.first().let {
             assertEquals(order, it.order)
-            assertEquals(listOf(HomeSection.NOTES, HomeSection.UPCOMING, HomeSection.LISTS), it.visible)
+            assertEquals(
+                listOf(HomeSection.NOTES, HomeSection.UPCOMING, HomeSection.LISTS, HomeSection.AUTOMATIONS),
+                it.visible,
+            )
         }
         repo.setHomeSectionShown(HomeSection.SUGGESTED, true)
         assertEquals(setOf(HomeSection.STATS), repo.homeLayout.first().hidden)
@@ -163,6 +172,7 @@ class SettingsRepositoryTest {
                 HomeSection.SUGGESTED,
                 HomeSection.UPCOMING,
                 HomeSection.STATS,
+                HomeSection.AUTOMATIONS,
             ),
             layout.order,
         )

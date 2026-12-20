@@ -22,7 +22,7 @@ enum class AddressForm { PLURAL, MASCULINE, FEMININE }
 enum class HomeZmanChip { NEXT, CANDLES, OFF }
 
 /** The dashboard's sections that can be moved or hidden (docs/design/screens.md §1 and §10), in their default order. */
-enum class HomeSection { SUGGESTED, UPCOMING, LISTS, NOTES, STATS }
+enum class HomeSection { SUGGESTED, UPCOMING, LISTS, NOTES, STATS, AUTOMATIONS }
 
 /** The order of the dashboard's sections and which of them are hidden ("סדר הלוח", docs/design/screens.md §10). */
 data class HomeLayout(val order: List<HomeSection> = HomeSection.entries, val hidden: Set<HomeSection> = emptySet()) {

@@ -6,6 +6,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,6 +41,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -58,7 +60,9 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -81,6 +85,7 @@ import io.github.efrul.ozersheli.designsystem.component.segmentShape
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.ui.addressedString
+import io.github.efrul.ozersheli.ui.automations.AutomationCard
 import io.github.efrul.ozersheli.ui.common.ActionIcon
 import io.github.efrul.ozersheli.ui.common.NoticeCard
 import io.github.efrul.ozersheli.ui.notes.NoteCard
@@ -112,6 +117,10 @@ data class HomeActions(
     val onAlarms: () -> Unit = {},
     /** Asks the assistant, as if typed: the zmanim chip asks for its time ("מתי השקיעה"). */
     val onAsk: (String) -> Unit = {},
+    /** "אוטומציות": "הכל" opens the screen, a card its automation, and its switch turns it on or off. */
+    val onOpenAutomations: () -> Unit = {},
+    val onOpenAutomation: (String) -> Unit = {},
+    val onToggleAutomation: (String, Boolean) -> Unit = { _, _ -> },
 )
 
 /**
@@ -211,6 +220,19 @@ private fun HomeContent(
 
                     HomeSection.STATS -> item("stats") {
                         SectionCard(title = stringResource(R.string.home_stats)) { StatsRow(state) }
+                    }
+
+                    // Only once there is an automation: the "+" menu and settings lead to the first one.
+                    HomeSection.AUTOMATIONS -> if (state.automations.isNotEmpty()) {
+                        item("automations") {
+                            SectionCard(
+                                title = stringResource(R.string.home_automations),
+                                onAction = actions.onOpenAutomations,
+                                badge = automationsBadge(state),
+                            ) {
+                                AutomationsRow(state.automations, actions)
+                            }
+                        }
                     }
                 }
             }
@@ -622,6 +644,79 @@ private fun ListsRow(lists: List<ListSummary>, items: Map<Long, List<String>>, a
                     Text(stringResource(R.string.home_new_list), style = MaterialTheme.typography.titleSmall)
                 }
             }
+        }
+    }
+}
+
+/** "3 פעילות" beside the title, or "מושהות" while all of them are paused; nothing when none is on. */
+@Composable
+private fun automationsBadge(state: HomeUiState): String? {
+    val active = state.automations.count { it.enabled }
+    return when {
+        state.automationsPaused -> stringResource(R.string.home_automations_paused)
+        active > 0 -> pluralStringResource(R.plurals.home_automations_active, active, active)
+        else -> null
+    }
+}
+
+@Composable
+private fun AutomationsRow(cards: List<AutomationCard>, actions: HomeActions) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = OzerTheme.spacing.screen),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        itemsIndexed(cards, key = { _, card -> card.id }) { index, card -> AutomationTile(card, index, actions) }
+    }
+}
+
+/**
+ * An automation on the dashboard (the sketch's `.auto-card`): its icon, its name and one line, and its switch. One that
+ * is off sits lower, with an outline, and its line says "כבויה", as on the automations screen.
+ */
+@Composable
+private fun AutomationTile(card: AutomationCard, index: Int, actions: HomeActions) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = { actions.onOpenAutomation(card.id) },
+        shape = OzerTheme.shapes.card,
+        color = if (card.enabled) colors.surfaceContainer else colors.surfaceContainerLow,
+        border = if (card.enabled) null else BorderStroke(1.dp, colors.outlineVariant),
+        modifier = Modifier.width(280.dp),
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 14.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconContainer(
+                icon = card.icon,
+                index = index,
+                containerColor = if (card.enabled) colors.primaryContainer else colors.surfaceContainerHighest,
+                contentColor = if (card.enabled) colors.onPrimaryContainer else colors.onSurfaceVariant,
+            )
+            Column(
+                Modifier
+                    .weight(1f)
+                    .padding(horizontal = 12.dp),
+            ) {
+                Text(
+                    card.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    card.brief,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Switch(
+                checked = card.enabled,
+                onCheckedChange = { actions.onToggleAutomation(card.id, it) },
+                modifier = Modifier.semantics { contentDescription = card.title },
+            )
         }
     }
 }
