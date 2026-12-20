@@ -29,6 +29,32 @@
 | סקיצות העיצוב | `npm ci` בתיקייה `design/tools`, ו-Playwright שמותקן במערכת: `NODE_PATH=$(npm root -g) node screenshots.cjs` |
 | המחשב של בעל המאגר | מחובר לפעמים לסשן. כל פקודה בו מחכה לאישור, והוא מתנתק כשהסשן מופעל מחדש. לשחרור הוא כבר לא נחוץ |
 | הרצת האפליקציה | `tools/apk-run/run.sh` (סקיל `ozer-run-app`): APK-Runner בהדמיה, בלי מחשב, טלפון או אמולטור |
+| מה שקורה ברקע | alarms, שידורים, שירותים ואתחול לא רצים ב-APK-Runner. לזה יש אמולטור אנדרואיד 9 במכולה (למטה) |
+| Robolectric במכולה | כש-Maven Central עונה 429 על הקבצים הגדולים של Robolectric, סקריפט init מקומי (לא במאגר) מוריד את הקבוצה `org.robolectric` מהמראה `https://maven-central.storage-download.googleapis.com/maven2/` |
+
+**אמולטור אנדרואיד 9:** AVD בשם `api28`, מתמונת AOSP ‏x86 ‏`default`, כדי ש-`adb root` יעבוד. אין האצת חומרה, ולכן
+האתחול לוקח כשלוש דקות, בניית המנוע כארבע, והפריים הראשון אחרי התקנה עד דקה.
+
+```bash
+sdkmanager "emulator" "system-images;android-28;default;x86"
+avdmanager create avd -n api28 -k "system-images;android-28;default;x86" -d pixel
+ANDROID_I_WANT_MY_TCG=yes nohup emulator -avd api28 -no-window -no-audio -no-boot-anim -accel off \
+  -gpu swiftshader_indirect -no-snapshot -cores 2 -memory 2048 > emulator.log 2>&1 &
+adb wait-for-device && adb root
+adb shell service call alarm 3 s16 Asia/Jerusalem   # אחרי כל אתחול האזור חוזר ל-UTC
+# בקשה מוקלדת; אחריה הקשה על כפתור השליחה (או על "אישור" בשאלת השמירה)
+adb shell am start -n io.github.efrul.ozersheli/.assist.AssistActivity \
+  -a io.github.efrul.ozersheli.action.OPEN_ASSISTANT --es io.github.efrul.ozersheli.extra.MODE type \
+  --es io.github.efrul.ozersheli.extra.PREFILL "'כל יום ב-09:05 תרשום פתק לשתות מים'"
+```
+
+- עוצרים את האפליקציה ב-`am kill`, ולא ב-`am force-stop`, שמבטל את ה-alarms ואת התראות הקרבה.
+- מסד הנתונים: `adb shell sqlite3 /data/data/io.github.efrul.ozersheli/databases/ozer.db`. אחרי שהשעון זז אחורה ממיינים
+  לפי `rowid`, ולא לפי זמן.
+- אירועים: `dumpsys battery set level 15` / `set ac 1` / `set status 5`, `svc wifi disable` / `enable`, ובלוטות'
+  ב-`am broadcast -a android.bluetooth.device.action.ACL_CONNECTED -f 0x01000000`. הגעה ויציאה:
+  [automation.md §7](../platform/automation.md#7-בדיקות).
+- `uiautomator dump` לא עובד שם. בודקים בצילום מסך (`adb exec-out screencap -p`), ומקישים לפי קואורדינטות.
 
 ## 3. סשנים במקביל
 
@@ -38,31 +64,25 @@
 
 | סשן | ענף | מה | קבצים |
 |---|---|---|---|
-| שלב 4, אוטומציות | `claude/awesome-hamilton-tkzpkd` | כלי תנאים וטריגרים, `core.automation`, PR טיוטה #56 | `CompoundRecognizer`, `RuleRecognizer`, `Conditions.kt`, מסד הנתונים מגרסה 3 והלאה |
 
-## 4. העברה אחרי 0.3 (2026-12-19)
+## 4. העברה אחרי 0.4 (2026-12-20)
 
-**נכנס:** כל סעיפי 0.3. הפירוט בבלוק "מצב" של 0.3 ב[מפת הדרכים](../roadmap.md). 0.3.0-alpha.3 שוחררה.
+**נכנס:** כל סעיפי 0.4, ב-#56. הפירוט בבלוק "מצב" של 0.4 ב[מפת הדרכים](../roadmap.md). לפי בעל המאגר, 0.4 יוצאת כגרסת
+ניסיון מיד אחרי 0.3.0-beta.1, בלי לחכות ל-0.3.0.
 
-**הוחלט (2026-12-19):** התנאי המיידי ("אם"), "ואז תכבי אותו" ו-D39 (כמויות ברשימה) עברו ל-0.4. הם נכנסים עם הענף של
-שלב 4, שכבר בונה את כלי התנאים ומשנה את המסד, ו-0.3 לא מחכה להם.
+**הוחלט (2026-12-20):** המניין משלנו עבר ל-0.5. ווידג'ט ואריח שמריצים אוטומציה אחת עברו ל-0.8–0.9, כי קיצור דרך במסך
+הבית עושה את זה בהקשה אחת. את שלב 2.2 בונים על multilingual-e5-small
+([stage2-model.md §2.1](../nlu/stage2-model.md#21-השוואת-שלושת-המקודדים)).
 
 **פתוח:**
 - **בדיקת האמולטור ב-GitHub הוסרה:** היא נכשלה בכל גרסה, כי `uiautomator` לא קיבל את לוח הבית במנוחה. במקומה,
   לפני כל גרסה רצה גרסת השחרור בסשן: `tools/apk-run/run.sh --release`.
-- **לא נבדק בטלפון:** מובידוס, ההתראות והנגנים, פעולות הרוט, המיקום.
-- **לענף של שלב 4, אחרי #58 (סבב מהיומן, 2026-12-19):**
-  - `core.device` 0.3.1 ו-`core.reminders` 0.2.3 עלו גם ב-#58 וגם בענף, כל אחת עם תוכן אחר. במיזוג של main מאחדים כל
-    חבילה לגרסה אחת, ושני החלקים נכנסים לאותו סעיף ב-CHANGELOG שלה. אם יצאה גרסה בינתיים, מעלים את הגרסה שוב.
-  - במיזוג מתנגשים רק קבצי ה-CHANGELOG (הראשי ושל שתי החבילות האלה) ו-`nlu-data/benchmark/baseline.json`, שבונים מחדש
-    אחרי המיזוג עם `ozer bench --out`. עץ ממוזג עם הענף כפי שהיה ב-2026-12-19 (`41f208f`) נבדק: 2,232 הבדיקות של 22
-    החבילות עוברות, ואין כשל חדש במבחן ההבנה לאף צד.
-  - בקשה בלי "תזכיר" שמתחילה ב"כל…" ("כל יום שלישי להשקות את העציצים", `log-0085`) נשארה לענף: היא נאמרת גם כאוטומציה.
-    תבנית של תזכורת שתפסה אותה קיבלה 0.95 גם על "כל ערב בתשע תדליק את הפנס", ולכן הוסרה. עד שהענף יחליט, השורה נכשלת.
-  - ב-#58 נכנסו "תמיד" אחרי יום (`HebrewWeekdays`, תזכורת חוזרת) ומספר שלא מתחיל באמצע המספר שלפניו
-    (`Matcher.continuesNumber`), בשורות נפרדות מאלה שהענף משנה.
-  - **נכנס בענף (בקשה של בעל המאגר, 2026-12-19):** שם של אפליקציה מותקנת לבד פותח אותה ("וואטסאפ", "מחשבון"),
-    ב-#56. הפירוט ב-[stage1-rules.md §2.3](../nlu/stage1-rules.md#23-שם-של-אפליקציה-לבד-app).
+- **לא נבדק בטלפון:** מובידוס, ההתראות והנגנים, פעולות הרוט, המיקום, ובאוטומציות הגעה ויציאה לפי מיקום אמיתי ורכב
+  בבלוטות'.
+- **`log-0085`** ("כל יום שלישי להשקות את העציצים") עדיין נכשל, ונקרא כזמני היום. בקשה בלי "תזכיר" שמתחילה ב"כל…"
+  נאמרת גם כאוטומציה, ותבנית של תזכורת שתפסה אותה קיבלה 0.95 גם על "כל ערב בתשע תדליק את הפנס".
+- **עוד לא באוטומציות:** [automation.md §8](../platform/automation.md#8-מה-מומש) ("עוד לא"), והמגבלות שבחבילות
+  [`core.automation.device`](../../skills/core.automation.device/README.md) ו-[`core.automation`](../../skills/core.automation/README.md).
 
 **כלים שנשארו מחוץ למאגר:** הסקריפטים ב-`tools/nlu-eval/` שבונים את המבחן העיוור צריכים את חומרי הידע של בעל
 המאגר, שלא נמצאים במאגר. הקבצים שנבנו מהם (`nlu-data/benchmark/blind/`) כבר בו.
