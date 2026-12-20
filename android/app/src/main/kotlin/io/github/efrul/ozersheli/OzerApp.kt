@@ -26,6 +26,8 @@ class OzerApp :
         super.onCreate()
         graph = AppGraph(this)
         graph.startEngine()
+        // The installed apps' names, so that a name alone opens its app; installing or removing one reloads them.
+        graph.appIndex.start(graph.appScope)
         Notifications.createChannels(this)
         AutomationNotifications.createChannel(this)
         ListeningService.createChannel(this)

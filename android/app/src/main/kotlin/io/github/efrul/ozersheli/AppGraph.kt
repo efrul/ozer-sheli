@@ -305,8 +305,15 @@ open class AppGraph(
      * The single place where the engine is built, on a background thread: the packs in the APK and the imported ones,
      * the Hebrew lexicon, the rules recognizer, and the pure and platform builtins ([EngineFactory]).
      */
-    open fun createEngine(): AssistantEngine = EngineFactory(context.assets, packStore)
-        .create(builtins, intentLauncher, capabilities, clock, zmanimPlace, automations = automationManager)
+    open fun createEngine(): AssistantEngine = EngineFactory(context.assets, packStore).create(
+        builtins,
+        intentLauncher,
+        capabilities,
+        clock,
+        zmanimPlace,
+        automations = automationManager,
+        apps = appIndex::installedApps,
+    )
 }
 
 /**
