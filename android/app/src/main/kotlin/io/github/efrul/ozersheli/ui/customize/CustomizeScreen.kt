@@ -403,8 +403,6 @@ private fun FontCard(font: FontChoice, selected: Boolean, onClick: () -> Unit, m
                 ),
                 style = MaterialTheme.typography.labelMedium,
                 color = if (selected) colors.primary else colors.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
     }

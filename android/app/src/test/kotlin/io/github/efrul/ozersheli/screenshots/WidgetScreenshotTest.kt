@@ -410,7 +410,8 @@ class WidgetScreenshotTest {
     fun miniPhoneCommandBar() = board(
         "widget_command_bar",
         listOf(miniCell(CommandBarWidget(), 4, 1)),
-        listOf(miniCell(CommandBarWidget(), 2, 1, WidgetStyle.TONAL), miniCell(CommandBarWidget(), 2, 1)),
+        // The narrowest it can be made.
+        listOf(miniCell(CommandBarWidget(), 3, 1, WidgetStyle.TONAL)),
     )
 
     @Test

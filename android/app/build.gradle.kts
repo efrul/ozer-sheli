@@ -127,6 +127,12 @@ android {
                 it.systemProperty("user.timezone", "Asia/Jerusalem")
                 it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
                 it.jvmArgs("-Duser.timezone=Asia/Jerusalem", "-Dfile.encoding=UTF-8")
+                // The log says what failed and not only where, as in the JVM modules (the root build.gradle.kts).
+                it.testLogging {
+                    events("failed")
+                    exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+                    showStackTraces = false
+                }
             }
         }
     }

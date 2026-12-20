@@ -187,9 +187,12 @@ private fun SemanticsNode.textLayout(): TextLayoutResult? {
 
 private fun TextLayoutResult.isCut(): Boolean {
     val text = layoutInput.text.text
-    return hasVisualOverflow || (0 until lineCount).any { line ->
+    // Not didOverflowWidth: for the semantics the text is laid out again, in all the width that it could have taken.
+    return didOverflowHeight || (0 until lineCount).any { line ->
         val end = getLineEnd(line)
-        isLineEllipsized(line) || (end in 1 until text.length && text[end - 1].isLetter() && text[end].isLetter())
+        isLineEllipsized(line) ||
+            getLineRight(line) - getLineLeft(line) > size.width + 1 ||
+            (end in 1 until text.length && text[end - 1].isLetter() && text[end].isLetter())
     }
 }
 

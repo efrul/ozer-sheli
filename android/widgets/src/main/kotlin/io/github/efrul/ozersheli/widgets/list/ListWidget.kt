@@ -64,6 +64,7 @@ import io.github.efrul.ozersheli.widgets.style.ItemSurface
 import io.github.efrul.ozersheli.widgets.style.WidgetFrame
 import io.github.efrul.ozersheli.widgets.style.WidgetText
 import io.github.efrul.ozersheli.widgets.style.WidgetTheme
+import io.github.efrul.ozersheli.widgets.style.largeText
 import io.github.efrul.ozersheli.widgets.style.widgetPalette
 import io.github.efrul.ozersheli.widgets.widgetDependencies
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -214,6 +215,8 @@ private fun ReadyList(list: TaskListWithItems) {
     val palette = widgetPalette
     val size = LocalSize.current
     val wide = size.width >= 250.dp
+    // Two cells with large text: the list's name needs the room of its icon, and an item may take two lines.
+    val tight = size.width < 180.dp && largeText()
     val items = list.sortedItems
     val done = items.count { it.done }
     Column(GlanceModifier.fillMaxSize().padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)) {
@@ -223,16 +226,18 @@ private fun ReadyList(list: TaskListWithItems) {
                 .clickable(actionStartActivity(WidgetIntents.openList(context, list.list.id))),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Image(
-                provider = ImageProvider(listIcon(list.list.icon)),
-                contentDescription = null,
-                modifier = GlanceModifier.size(22.dp),
-                colorFilter = ColorFilter.tint(palette.content),
-            )
-            Spacer(GlanceModifier.width(8.dp))
+            if (!tight) {
+                Image(
+                    provider = ImageProvider(listIcon(list.list.icon)),
+                    contentDescription = null,
+                    modifier = GlanceModifier.size(22.dp),
+                    colorFilter = ColorFilter.tint(palette.content),
+                )
+                Spacer(GlanceModifier.width(8.dp))
+            }
             Text(
                 text = list.list.name,
-                style = WidgetText.title(palette.content, 18.sp),
+                style = WidgetText.title(palette.content, if (tight) 16.sp else 18.sp),
                 maxLines = 1,
                 modifier = GlanceModifier.defaultWeight(),
             )
@@ -284,7 +289,7 @@ private fun ReadyList(list: TaskListWithItems) {
                                 text = ItemQuantity.inline(item),
                                 style = WidgetText.body(
                                     color = if (item.done) palette.onItemVariant else palette.onItem,
-                                    size = 15.sp,
+                                    size = if (tight) 14.sp else 15.sp,
                                     done = item.done,
                                 ),
                                 colors = if (palette.dynamicColors) {
@@ -295,8 +300,10 @@ private fun ReadyList(list: TaskListWithItems) {
                                         uncheckedColor = palette.onItem,
                                     )
                                 },
-                                maxLines = 1,
-                                modifier = GlanceModifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 2.dp),
+                                maxLines = if (tight) 2 else 1,
+                                modifier = GlanceModifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = if (tight) 4.dp else 6.dp, vertical = 2.dp),
                             )
                         }
                         Spacer(GlanceModifier.height(2.dp))

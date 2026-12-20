@@ -30,6 +30,7 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -37,6 +38,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.designsystem.component.IconContainer
@@ -132,7 +134,10 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** One choice of [options] as connected toggle buttons (M3 Expressive button group). */
+/**
+ * One choice of [options] as connected toggle buttons (M3 Expressive button group). They are equally wide while every
+ * label fits; with large text on a small screen, a long label takes room from the short ones.
+ */
 @Composable
 fun <T> ConnectedChoice(
     options: List<T>,
@@ -141,10 +146,7 @@ fun <T> ConnectedChoice(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-    ) {
+    ConnectedRow(modifier) {
         options.forEachIndexed { index, option ->
             ToggleButton(
                 checked = option == selected,
@@ -154,11 +156,32 @@ fun <T> ConnectedChoice(
                     options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                     else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                 },
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics { role = Role.RadioButton },
+                modifier = Modifier.semantics { role = Role.RadioButton },
             ) {
                 Text(label(option), maxLines = 1)
+            }
+        }
+    }
+}
+
+/** Fills the width with [buttons]: equal shares, or, when a button needs more than its share, what each one needs. */
+@Composable
+private fun ConnectedRow(modifier: Modifier = Modifier, buttons: @Composable () -> Unit) {
+    Layout(buttons, modifier.fillMaxWidth()) { measurables, constraints ->
+        val gap = ButtonGroupDefaults.ConnectedSpaceBetween.roundToPx()
+        val room = constraints.maxWidth - gap * (measurables.size - 1)
+        val share = room / measurables.size
+        val needs = measurables.map { it.maxIntrinsicWidth(Constraints.Infinity) }
+        val spare = (room - needs.sum()) / measurables.size
+        val placeables = measurables.mapIndexed { index, button ->
+            val width = if (needs.all { it <= share }) share else (needs[index] + spare).coerceAtLeast(0)
+            button.measure(Constraints.fixedWidth(width))
+        }
+        layout(constraints.maxWidth, placeables.maxOf { it.height }) {
+            var x = 0
+            placeables.forEach { button ->
+                button.placeRelative(x, 0)
+                x += button.width + gap
             }
         }
     }
