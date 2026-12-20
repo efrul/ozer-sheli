@@ -44,7 +44,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -170,34 +172,13 @@ fun CommandBar(
                         )
                     }
 
-                    CommandBarState.TYPING -> {
-                        val fieldLabel = stringResource(R.string.ds_command_field)
-                        // The value/onValueChange overload keeps the text hoisted in the request flow's state holder,
-                        // which also drives the transcript while listening.
-                        @Suppress("DEPRECATION")
-                        BasicTextField(
-                            value = text,
-                            onValueChange = onTextChange,
-                            textStyle = textStyle.copy(color = colors.onSurface, textDirection = TextDirection.Content),
-                            cursorBrush = SolidColor(colors.primary),
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                            keyboardActions = KeyboardActions(onSend = { if (text.isNotBlank()) onSubmit() }),
-                            maxLines = 4,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .focusRequester(focusRequester)
-                                .semantics { contentDescription = fieldLabel }
-                                .padding(horizontal = 4.dp, vertical = 12.dp),
-                            decorationBox = { inner ->
-                                Box {
-                                    if (text.isEmpty()) {
-                                        Text(placeholder, style = textStyle, color = colors.onSurfaceVariant)
-                                    }
-                                    inner()
-                                }
-                            },
-                        )
-                    }
+                    CommandBarState.TYPING -> CommandField(
+                        text = text,
+                        onTextChange = onTextChange,
+                        onSubmit = onSubmit,
+                        placeholder = placeholder,
+                        modifier = Modifier.focusRequester(focusRequester),
+                    )
 
                     CommandBarState.LISTENING -> Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -266,6 +247,56 @@ fun CommandBar(
             }
         }
     }
+}
+
+/**
+ * The bar's field while typing. The text is hoisted in the request flow's state holder, which also drives the
+ * transcript while listening; the cursor and what the keyboard is composing stay here.
+ *
+ * Text that was not typed here, such as the "פתק: " of the "+" menu or a request opened to be fixed, gets the cursor
+ * after it, so that typing goes on from there. The String overload of [BasicTextField] leaves it before the first
+ * letter.
+ */
+@Composable
+private fun CommandField(
+    text: String,
+    onTextChange: (String) -> Unit,
+    onSubmit: () -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val textStyle = MaterialTheme.typography.bodyLarge
+    val label = stringResource(R.string.ds_command_field)
+    var typed by remember { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
+    // The text as it was last given or reported: a move of the cursor alone is not a change of the text.
+    var reported by remember(text) { mutableStateOf(text) }
+    @Suppress("DEPRECATION")
+    BasicTextField(
+        value = if (typed.text == text) typed else TextFieldValue(text, TextRange(text.length)),
+        onValueChange = { value ->
+            typed = value
+            if (value.text != reported) {
+                reported = value.text
+                onTextChange(value.text)
+            }
+        },
+        textStyle = textStyle.copy(color = colors.onSurface, textDirection = TextDirection.Content),
+        cursorBrush = SolidColor(colors.primary),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+        keyboardActions = KeyboardActions(onSend = { if (text.isNotBlank()) onSubmit() }),
+        maxLines = 4,
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics { contentDescription = label }
+            .padding(horizontal = 4.dp, vertical = 12.dp),
+        decorationBox = { inner ->
+            Box {
+                if (text.isEmpty()) Text(placeholder, style = textStyle, color = colors.onSurfaceVariant)
+                inner()
+            }
+        },
+    )
 }
 
 /** The 48dp primary button at the end of the bar; it squares up while pressed (M3E shape morph). */
