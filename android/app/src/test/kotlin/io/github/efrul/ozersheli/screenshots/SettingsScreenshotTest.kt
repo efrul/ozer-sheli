@@ -62,6 +62,7 @@ class SettingsScreenshotTest {
             SettingsScreen(state = FORCE_STOPPED, actions = actions, onBack = {})
         }
         compose.onNodeWithText("איך מחריגים").performClick()
+        compose.onNodeWithText("איך מחריגים את עוזר שלי").assertExists()
         captureScreen("settings_force_stopped_how")
         compose.onNodeWithText("פרטי האפליקציה").performClick()
         assertTrue(opened)

@@ -66,7 +66,7 @@ import io.github.efrul.ozersheli.ui.common.SectionTitle
 
 @Immutable
 data class SettingsUiState(
-    /** The app was force-stopped, which clears the reminders (docs/platform/automation.md §2): a warning on top. */
+    /** The app was force-stopped, and its alarms cleared (docs/platform/automation.md §2): a warning on top. */
     val forceStopped: Boolean = false,
     val isDefaultAssistant: Boolean = false,
     val engines: List<SpeechEngine> = emptyList(),

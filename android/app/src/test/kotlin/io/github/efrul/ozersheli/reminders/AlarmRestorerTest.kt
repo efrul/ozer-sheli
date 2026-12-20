@@ -27,6 +27,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.io.File
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -161,7 +162,8 @@ class AlarmRestorerTest {
     }
 
     private fun TestScope.restorer(wasForceStopped: () -> Boolean): AlarmRestorer {
-        val rings = PreferenceDataStoreFactory.create(scope = backgroundScope) { folder.newFile() }
+        val file = File(folder.newFolder(), "rings.preferences_pb")
+        val rings = PreferenceDataStoreFactory.create(scope = backgroundScope) { file }
         return AlarmRestorer(
             reminders,
             ReminderScheduler(context, clock, ReminderRings(rings)),
