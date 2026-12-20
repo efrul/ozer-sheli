@@ -1,8 +1,9 @@
 package io.github.efrul.ozersheli.designsystem.component
 
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateColor
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -121,22 +122,19 @@ fun CommandBar(
                     )
                 }
             } else {
-                // Open, it is filled with primary and its "+" turns into "×", as in the sketch's FAB menu.
-                val turn by animateFloatAsState(
-                    targetValue = if (plusOpen) 45f else 0f,
-                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-                    label = "plus",
-                )
-                val container by animateColorAsState(
-                    if (plusOpen) colors.primary else Color.Transparent,
-                    MaterialTheme.motionScheme.fastEffectsSpec(),
-                    label = "plus container",
-                )
-                val content by animateColorAsState(
-                    if (plusOpen) colors.onPrimary else colors.onSurface,
-                    MaterialTheme.motionScheme.fastEffectsSpec(),
-                    label = "plus content",
-                )
+                // Open, it is filled with primary and its "+" turns into "×", as in the sketch's FAB menu. Its colors
+                // change with the menu's dim (createMenuEffects).
+                val plus = updateTransition(plusOpen, label = "plus")
+                val turn by plus.animateFloat(
+                    transitionSpec = { MaterialTheme.motionScheme.fastSpatialSpec() },
+                    label = "turn",
+                ) { open -> if (open) 45f else 0f }
+                val container by plus.animateColor({ createMenuEffects() }, label = "container") { open ->
+                    if (open) colors.primary else colors.primary.copy(alpha = 0f)
+                }
+                val content by plus.animateColor({ createMenuEffects() }, label = "content") { open ->
+                    if (open) colors.onPrimary else colors.onSurface
+                }
                 IconButton(
                     onClick = onPlusClick,
                     colors = IconButtonDefaults.iconButtonColors(containerColor = container, contentColor = content),

@@ -3,12 +3,9 @@
 package io.github.efrul.ozersheli.ui.home
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,9 +50,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -66,6 +64,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.assist.AssistantEvent
@@ -76,11 +76,14 @@ import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.prefs.HomeSection
 import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
+import io.github.efrul.ozersheli.designsystem.component.CreateMenu
+import io.github.efrul.ozersheli.designsystem.component.CreateMenuScrim
 import io.github.efrul.ozersheli.designsystem.component.IconContainer
 import io.github.efrul.ozersheli.designsystem.component.SectionCard
 import io.github.efrul.ozersheli.designsystem.component.TooltipAction
 import io.github.efrul.ozersheli.designsystem.component.WavyProgress
 import io.github.efrul.ozersheli.designsystem.component.WhySuggestedTooltip
+import io.github.efrul.ozersheli.designsystem.component.createMenuEffects
 import io.github.efrul.ozersheli.designsystem.component.segmentShape
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
@@ -239,57 +242,62 @@ private fun HomeContent(
                 }
             }
         }
-        // The "+" menu dims the dashboard, as in the sketch; a tap on the dim closes it.
-        AnimatedVisibility(
-            visible = assistant.createOpen,
-            enter = fadeIn(),
-            exit = fadeOut(),
+        // "+" opens the create menu and dims the dashboard, as in the sketch; a tap on the dim closes it. The dim, the
+        // items and the fade behind the bar move on one transition, so nothing changes at once when it closes.
+        val menu = updateTransition(assistant.createOpen, label = "create menu")
+        CreateMenuScrim(
+            transition = menu,
+            onClose = { onAssistantEvent(AssistantEvent.Plus) },
             modifier = Modifier.matchParentSize(),
-        ) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))
-                    .clickable(interactionSource = null, indication = null) {
-                        onAssistantEvent(AssistantEvent.Plus)
-                    },
-            )
-        }
+        )
+        // Opaque enough behind the bar that the list below does not show through it; under the "+" menu, the dim covers
+        // it all.
         val surface = MaterialTheme.colorScheme.surface
+        val behindBar = remember(surface) {
+            Brush.verticalGradient(0f to Color.Transparent, 0.16f to surface.copy(alpha = 0.92f), 0.4f to surface)
+        }
+        val behindBarAlpha by menu.animateFloat({ createMenuEffects() }, label = "behind the bar") { open ->
+            if (open) 0f else 1f
+        }
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .onSizeChanged { dockHeight = it.height }
-                .background(
-                    // Opaque enough behind the bar that the list below does not show through it; under the "+" menu,
-                    // the dim covers it all.
-                    if (assistant.createOpen) {
-                        SolidColor(Color.Transparent)
-                    } else {
-                        Brush.verticalGradient(
-                            0f to Color.Transparent,
-                            0.16f to surface.copy(alpha = 0.92f),
-                            0.4f to surface,
-                        )
-                    },
-                )
+                .drawBehind { drawRect(behindBar, alpha = behindBarAlpha) }
                 .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)),
             contentAlignment = Alignment.BottomCenter,
         ) {
-            AssistantPanel(
-                state = assistant,
-                level = level,
-                suggestions = emptyList(),
-                onEvent = onAssistantEvent,
-                createItems = createItems,
-                modifier = Modifier
+            Column(
+                Modifier
                     .padding(start = 16.dp, end = 16.dp, top = 28.dp, bottom = 12.dp)
                     .widthIn(max = 640.dp)
                     .fillMaxWidth(),
-            )
+            ) {
+                // Over the dock and not in it: the dock keeps its height, and with it the room the list leaves below.
+                CreateMenu(
+                    transition = menu,
+                    items = createItems,
+                    title = stringResource(R.string.create_menu),
+                    onClick = { onAssistantEvent(AssistantEvent.Chip(it)) },
+                    modifier = Modifier.above(12.dp),
+                )
+                AssistantPanel(
+                    state = assistant,
+                    level = level,
+                    suggestions = emptyList(),
+                    onEvent = onAssistantEvent,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
+}
+
+/** Places the content [gap] above where it stands, and takes no height there. */
+private fun Modifier.above(gap: Dp): Modifier = layout { measurable, constraints ->
+    val content = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+    layout(content.width, 0) { content.placeRelative(0, -content.height - gap.roundToPx()) }
 }
 
 /** "פעולות מומלצות", with (i) explaining why they are suggested. */
