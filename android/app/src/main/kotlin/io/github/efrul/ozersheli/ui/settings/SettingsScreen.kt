@@ -180,23 +180,13 @@ fun SettingsScreen(
                 .padding(padding),
             contentPadding = PaddingValues(bottom = 32.dp),
         ) {
-            // Its item is always there: the state is read after the screen opens, and a list keeps its first item where
-            // it is when another one comes before it, which would leave the warning above the screen.
-            item("force-stopped") {
-                if (state.forceStopped) {
-                    NoticeCard(
-                        icon = OzerIcons.Notifications,
-                        title = stringResource(R.string.settings_stopped_title),
-                        body = stringResource(R.string.settings_stopped_body),
-                        actionLabel = stringResource(R.string.settings_stopped_action),
-                        onAction = { explainStop = true },
-                        modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen, vertical = 8.dp),
-                        warning = true,
-                    )
-                }
-            }
             item("assistant") {
-                DefaultAssistantCard(state.isDefaultAssistant, actions.onSetDefaultAssistant)
+                Column {
+                    // One item with the card under it: the state is read after the screen opens, and a list keeps its
+                    // first item in place when one comes before it, which would leave the warning above the screen.
+                    if (state.forceStopped) ForceStopWarning(onExplain = { explainStop = true })
+                    DefaultAssistantCard(state.isDefaultAssistant, actions.onSetDefaultAssistant)
+                }
             }
             item("speech-title") { SectionTitle(stringResource(R.string.settings_speech)) }
             item("engine") {
@@ -596,6 +586,19 @@ fun SettingsScreen(
             },
         )
     }
+}
+
+@Composable
+private fun ForceStopWarning(onExplain: () -> Unit) {
+    NoticeCard(
+        icon = OzerIcons.Notifications,
+        title = stringResource(R.string.settings_stopped_title),
+        body = stringResource(R.string.settings_stopped_body),
+        actionLabel = stringResource(R.string.settings_stopped_action),
+        onAction = onExplain,
+        modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen, vertical = 8.dp),
+        warning = true,
+    )
 }
 
 /** How to keep the phone from stopping the app: Android's own setting, and the list that many manufacturers add. */

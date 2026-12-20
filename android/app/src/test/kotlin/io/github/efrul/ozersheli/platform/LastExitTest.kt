@@ -41,10 +41,10 @@ class LastExitTest {
         assertFalse(exit.wasForceStop())
     }
 
-    /** In Android 11 to 13 an update has the reason and the first word of a force stop, and would warn every time. */
+    /** In Android 11 to 13 an update is told in the words of a force stop, and would warn after each one. */
     @Test
-    fun `an update of the app is not a force stop`() {
-        for (why in listOf("installPackageLI", "pkg removed")) {
+    fun `an update of the app is not a force stop, nor is clearing its data`() {
+        for (why in listOf("installPackageLI", "pkg removed", "clear data")) {
             exited(ApplicationExitInfo.REASON_USER_REQUESTED, "stop $PACKAGE due to $why")
             assertFalse(why, exit.wasForceStop())
         }

@@ -28,17 +28,18 @@ class LastExit(private val context: Context) {
 
     internal companion object {
         /**
-         * Android says "stop <package> due to from pid 1234". In versions 11 to 13 it ends the process for an update
-         * of the app in the same words, "stop <package> due to installPackageLI" or "… due to pkg removed" (the old
-         * version), and that clears no alarm.
+         * A force stop is "stop <package> due to from pid 1234" in Android's words, and a manufacturer may give its own
+         * reason there. The same words also end the process for an update of the app in Android 11 to 13, which clears
+         * no alarm ("… due to installPackageLI", or "pkg removed" for the old version), and when the user clears its
+         * data, which leaves nothing to warn about.
          */
         @RequiresApi(Build.VERSION_CODES.R)
         fun isForceStop(reason: Int, description: String?): Boolean =
             reason == ApplicationExitInfo.REASON_USER_REQUESTED &&
                 description != null &&
                 description.startsWith("stop ") &&
-                UPDATE.none { description.endsWith(it) }
+                OTHER_REASONS.none { description.endsWith(it) }
 
-        private val UPDATE = listOf("installPackageLI", "pkg removed")
+        private val OTHER_REASONS = listOf("installPackageLI", "pkg removed", "clear data")
     }
 }
