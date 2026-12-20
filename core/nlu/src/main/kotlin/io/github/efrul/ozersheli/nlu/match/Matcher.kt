@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.nlu.match
 
+import io.github.efrul.ozersheli.nlu.InstalledApps
 import io.github.efrul.ozersheli.nlu.SlotSpec
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
@@ -45,8 +46,24 @@ internal class MatchContext(
     private val commandForms: Set<String> = emptySet(),
     /** Keys of the words that say something in the negative ("לא", "אל"): see [negatesCommand]. */
     private val negations: Set<String> = emptySet(),
+    /** The device's apps, for templates that are only an app slot ([installedApp]). */
+    val apps: InstalledApps = InstalledApps.NONE,
 ) {
     private val typedCache = HashMap<TypedKey, Any>()
+    private val appCache = HashMap<Long, Double>()
+
+    /**
+     * How far the span is from an installed app's name ([InstalledApps.distance]), or null when it names none. The
+     * span must also be a plausible app ([plausibleCapture]): no number, no command verb.
+     */
+    fun installedApp(start: Int, end: Int): Double? {
+        val key = (start.toLong() shl 20) or end.toLong()
+        val cached = appCache.getOrPut(key) {
+            val plausible = plausibleCapture(SlotType.APP, start, end)
+            (if (plausible) apps.distance(lattice.spanWords(start, end)) else null) ?: NOT_AN_APP
+        }
+        return cached.takeIf { it >= 0.0 }
+    }
     private val fuzzyCache = HashMap<String, Double>()
 
     private data class TypedKey(val scope: Int, val start: Int, val end: Int, val spec: SlotSpec)
@@ -320,6 +337,9 @@ internal class MatchContext(
     }
 
     private companion object {
+        /** [installedApp]'s cache entry for a span that names no installed app. */
+        const val NOT_AN_APP = -1.0
+
         val NONE = Any()
 
         /** Words an entity (a name, an app, a place) does not start with. */
@@ -408,6 +428,7 @@ internal class MatchContext(
  * | proclitic of the template (ל of "ל{contact}") | 0.2/0.2 | 0.2/0.2 |
  * | typed slot (time, number, enum…) | 0.5/0.5 | 0.5/0.5 |
  * | free-text or entity capture | 0/0.2 per filler word at its edges; 0/0.1 once if the reading has any capture | 0/0 |
+ * | installed app's name, in a template that is only `{app}` | 1/1 per word (0.9 when only the skeleton matches) | same |
  * | skipped filler | 0/0.1 per word, 0/0.05 per proclitic | – |
  * | skipped proclitic letter | 0/0.05 (ו ה ש), 0/0.3 (others) | – |
  * | skipped input word | 0/1 | – |
@@ -448,9 +469,13 @@ internal class Matcher(private val ctx: MatchContext) {
     private lateinit var done: BooleanArray
     private var scope = 0
 
+    /** The template is only an app slot ([CompiledTemplate.onlyApp]): it reads the request as a name, or not at all. */
+    private var onlyApp = false
+
     fun match(template: CompiledTemplate): TemplateMatch? {
         this.template = template
         scope = template.scope
+        onlyApp = template.onlyApp
         val states = template.nodes.size * lattice.size
         memo = arrayOfNulls(states)
         done = BooleanArray(states)
@@ -540,6 +565,7 @@ internal class Matcher(private val ctx: MatchContext) {
 
     private fun slot(node: TemplateNode, l: Int): Best? {
         val spec = node.slot ?: return null
+        if (onlyApp) return installedApp(node, l)
         val free = SlotParsers.isFreeText(spec.type)
         val maxWords = when {
             !free -> SlotParsers.maxTypedWords(spec.type)
@@ -579,6 +605,43 @@ internal class Matcher(private val ctx: MatchContext) {
                     capture = CaptureRef(node, l, m, words, parsed),
                 )
             }
+        }
+        return best
+    }
+
+    /**
+     * The slot of a template that is only an app slot: an installed app's name ([MatchContext.installedApp]), weighed
+     * like the template's own words, so that "מחשבון" alone scores as a full match. It counts as a typed value, so a
+     * template that says the same words itself is still the more specific reading ("פנס" of the torch).
+     */
+    private fun installedApp(node: TemplateNode, l: Int): Best? {
+        val tokens = lattice.tokens
+        val firstToken = lattice.tokenOf(l)
+        if (firstToken >= tokens.size) return null
+        if (lattice.isBoundary(l) && tokens[firstToken].type == TokenType.PUNCT) return null
+        var best: Best? = null
+        var words = 0
+        for (k in firstToken + 1..tokens.size) {
+            if (tokens[k - 1].type == TokenType.PUNCT) continue
+            words++
+            if (words > ctx.apps.maxWords) break
+            val m = lattice.boundaryNode(k)
+            if (!lattice.hasContent(l, m)) continue
+            val distance = ctx.installedApp(l, m) ?: continue
+            val rest = solve(node.id, m) ?: continue
+            val total = WORD_WEIGHT * words
+            val matched = total * (1.0 - distance)
+            val value = SlotValue.Entity(SlotType.APP, lattice.spanText(l, m), lattice.spanRaw(l, m))
+            best = offer(
+                best,
+                rest,
+                uM = matched,
+                uT = total,
+                rM = matched,
+                rT = total,
+                typed = 1,
+                capture = CaptureRef(node, l, m, words, ParsedSlot(value, distance)),
+            )
         }
         return best
     }
@@ -710,7 +773,7 @@ internal class Matcher(private val ctx: MatchContext) {
             }
         }
 
-        UnitKind.PROCLITIC -> if (u.weak) {
+        UnitKind.PROCLITIC -> if (u.weak || onlyApp) {
             -1.0
         } else {
             u.key.sumOf {
@@ -724,7 +787,7 @@ internal class Matcher(private val ctx: MatchContext) {
             }
         }
 
-        UnitKind.WORD -> if (u.join || ctx.afterEvery(u.from) || ctx.negatesCommand(u)) -1.0 else WORD_WEIGHT
+        UnitKind.WORD -> if (onlyApp || u.join || ctx.afterEvery(u.from) || ctx.negatesCommand(u)) -1.0 else WORD_WEIGHT
     }
 
     /** [better] of [best] and [rest] extended by one step; skips the allocation when the step clearly loses. */

@@ -1,5 +1,8 @@
 package io.github.efrul.ozersheli.nlu
 
+import io.github.efrul.ozersheli.nlu.text.HebrewNormalizer
+import io.github.efrul.ozersheli.nlu.text.TokenType
+import io.github.efrul.ozersheli.nlu.text.Tokenizer
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -240,7 +243,80 @@ data class RecognitionContext(
     /** Restrict matching to these kinds (null = all). */
     val kinds: Set<IntentKind>? = null,
     val maxResults: Int = 5,
+    /** The apps installed on the device: a template that is only an app slot (`{app}`) matches one of their names. */
+    val apps: InstalledApps = InstalledApps.NONE,
 )
+
+/**
+ * The names of the apps installed on the device, their labels and the names people call them by ("וואטסאפ",
+ * "Waze"), kept as the matcher compares words: normalized, final letters folded ([HebrewNormalizer.key]).
+ *
+ * A template that is only an app slot (`{app}`) matches a request that is one of these names and nothing else, so
+ * "מחשבון" alone opens the calculator while "עומר אדם" stays no app (docs/nlu/stage1-rules.md §2.3). Without names it
+ * matches nothing. Build it once when the list of apps changes, and pass the same instance with every request.
+ */
+class InstalledApps(names: Iterable<String>) {
+    private val keys = HashSet<String>()
+    private val skeletons = HashSet<String>()
+
+    /** Words in the longest name: no longer span is looked up. */
+    val maxWords: Int
+
+    init {
+        var longest = 0
+        for (name in names) {
+            val words = wordsOf(name)
+            if (words.isEmpty()) continue
+            keys += words.joinToString(" ")
+            skeletonOf(words)?.let { skeletons += it }
+            longest = maxOf(longest, words.size)
+        }
+        maxWords = longest
+    }
+
+    /** True when there are no names: the device's apps are not known. */
+    val isEmpty: Boolean get() = keys.isEmpty()
+
+    /**
+     * How far [words] (as the tokenizer gives them) are from an installed app's name: 0.0 when they are one exactly,
+     * also after an article ("המצלמה"), [SKELETON_PENALTY] when only the spelling differs ("ספוטיפי" for "ספוטיפיי",
+     * ktiv male and haser), or null when they name no installed app.
+     */
+    fun distance(words: List<String>): Double? {
+        if (words.isEmpty() || words.size > maxWords) return null
+        val keyed = words.map { HebrewNormalizer.key(it) }
+        val first = keyed[0]
+        val bare = if (first.length > 2 && first[0] == ARTICLE) listOf(first.substring(1)) + keyed.drop(1) else null
+        if (keyed.joinToString(" ") in keys || bare?.joinToString(" ") in keys) return 0.0
+        val skeleton = skeletonOf(keyed) ?: return null
+        if (skeleton in skeletons || bare?.let { skeletonOf(it) } in skeletons) return SKELETON_PENALTY
+        return null
+    }
+
+    companion object {
+        /** No installed apps known: templates that are only an app slot match nothing. */
+        val NONE = InstalledApps(emptyList())
+
+        /** The cost of a name matched by its skeleton only, as for template words (stage1-rules.md §3.1). */
+        const val SKELETON_PENALTY = 0.1
+
+        private const val ARTICLE = 'ה'
+
+        /**
+         * Shorter names are compared exactly: their skeletons are too often another word's ("יומן" and "ימין"). A
+         * request that is a whole name has no other words to tell them apart.
+         */
+        private const val MIN_SKELETON_LETTERS = 5
+
+        private fun wordsOf(name: String): List<String> =
+            Tokenizer.tokenize(name).filter { it.type != TokenType.PUNCT }.map { HebrewNormalizer.key(it.text) }
+
+        private fun skeletonOf(keys: List<String>): String? {
+            if (keys.sumOf { it.length } < MIN_SKELETON_LETTERS) return null
+            return keys.joinToString(" ") { HebrewNormalizer.skeleton(it) }
+        }
+    }
+}
 
 enum class CompoundKind { IMMEDIATE, AUTOMATION }
 

@@ -221,7 +221,7 @@ class RuleRecognizer @JvmOverloads constructor(
     private fun matchAll(text: String, context: RecognitionContext): List<Ranked> {
         val lattice = latticeBuilder.build(text)
         if (lattice.tokens.none { it.type != TokenType.PUNCT }) return emptyList()
-        val ctx = MatchContext(lattice, context.now, parsers, fuzzy, commandForms, negations)
+        val ctx = MatchContext(lattice, context.now, parsers, fuzzy, commandForms, negations, context.apps)
         val matcher = Matcher(ctx)
         val bestByIntent = HashMap<Int, TemplateMatch>()
         val candidates = candidates(lattice, prefilterFor(context.kinds))
@@ -229,7 +229,8 @@ class RuleRecognizer @JvmOverloads constructor(
         while (ti >= 0) {
             val t = templates[ti]
             val intent = intents[t.intentIndex]
-            if (context.kinds == null || intent.kind in context.kinds) {
+            // A template that is only an app slot reads nothing when the device's apps are not known.
+            if ((context.kinds == null || intent.kind in context.kinds) && !(t.onlyApp && context.apps.isEmpty)) {
                 val m = matcher.match(t)
                 if (m != null) {
                     val prev = bestByIntent[t.intentIndex]

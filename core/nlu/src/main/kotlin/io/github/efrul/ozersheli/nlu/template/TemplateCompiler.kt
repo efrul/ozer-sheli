@@ -60,6 +60,12 @@ internal class CompiledTemplate(
     val start: TemplateNode get() = nodes[0]
     val endId: Int get() = nodes.size - 1
 
+    /**
+     * Whether the template is only an app slot (`{app}`): it matches an installed app's name and nothing else, and no
+     * word of the request is skipped (docs/nlu/stage1-rules.md §2.3).
+     */
+    val onlyApp: Boolean = nodes.size == 3 && nodes[1].kind == NodeKind.SLOT && nodes[1].slot?.type == SlotType.APP
+
     /** Keys of every literal word in the template. */
     val literalKeys: Set<String> = nodes.flatMapTo(HashSet()) { it.keys }
 
