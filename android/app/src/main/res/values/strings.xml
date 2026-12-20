@@ -13,6 +13,18 @@
     <!-- The automations tile: "אוטומציות" with its state under it. -->
     <string name="tile_automations_on">פעילות</string>
     <string name="tile_automations_paused">מושהות</string>
+    <!-- Shortcuts to the assistant: a long press on the app's icon (xml/shortcuts.xml), and the choice that other apps'
+         lists of shortcuts lead to (AssistantShortcutActivity). The labels name the shortcut where it is put. -->
+    <string name="shortcut_title">מה הקיצור יפתח?</string>
+    <string name="shortcut_listen">דיבור</string>
+    <string name="shortcut_listen_body">ההאזנה מתחילה מיד</string>
+    <string name="shortcut_listen_label">דיבור לעוזר</string>
+    <string name="shortcut_type">הקלדה</string>
+    <string name="shortcut_type_body">המקלדת נפתחת מיד</string>
+    <string name="shortcut_type_label">הקלדה לעוזר</string>
+    <string name="shortcut_create">תפריט היצירה</string>
+    <string name="shortcut_create_body">פתק, תזכורת, רשימה או אוטומציה</string>
+    <string name="shortcut_create_label">יצירה בעוזר</string>
 
     <!-- Common actions -->
     <string name="action_cancel">ביטול</string>
