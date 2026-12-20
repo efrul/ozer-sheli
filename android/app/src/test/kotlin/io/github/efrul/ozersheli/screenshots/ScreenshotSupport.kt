@@ -84,7 +84,7 @@ internal object Shots {
  * A shot that fails (it differs from its reference image, or cuts text) does so when the test ends, after the test's
  * other shots were taken.
  */
-internal class ShotDevice : ExternalResource() {
+class ShotDevice : ExternalResource() {
     override fun before() {
         failures = mutableListOf()
         if (Shots.onMiniPhone) RuntimeEnvironment.setFontScale(Shots.MINI_PHONE_FONT)
