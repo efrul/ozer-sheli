@@ -1,8 +1,8 @@
 # אוטומציות: "כש-X קורה, תעשה Y"
 
-> מסמך תכנון. עודכן: 2026-12-19
+> מסמך תכנון. עודכן: 2026-12-20
 > קשור: [Plan IR](../skills-system/plan-ir.md) · [builtins: טריגרים ותנאים](../skills-system/builtins.md#טריגרים-ותנאים) ·
-> [מחקר §6](../research/android-platform.md#6-automation-triggers-and-architecture)
+> [ADR-0018](../adr/0018-how-automations-run-on-android.md) · [מחקר §6](../research/android-platform.md#6-automation-triggers-and-architecture)
 
 ## 1. מהבקשה לאוטומציה
 
@@ -24,6 +24,7 @@ flowchart LR
   FGS[ListeningService<br/>בלי התפקיד: שירות חזית specialUse] -->|מחזיק את התהליך| PEW
   PEW[PhoneEventWatcher<br/>סוללה, טעינה, אוזניות, וויפי] --> EVT[AutomationEvents]
   BT[BluetoothEventReceiver<br/>במניפסט] --> EVT
+  PLC[PlaceEventReceiver<br/>התראת קרבה של LocationManager] --> EVT
   ALM[AlarmManager<br/>AutomationReceiver] --> WM
   EVT --> WM[WorkManager<br/>AutomationWorker]
   WM --> ENG[המנוע]
@@ -37,7 +38,7 @@ flowchart LR
   אוטומציות", שאומרת למה הוא מקשיב ("סוללה · וויפי"; [screens.md §7](../design/screens.md#7-אוטומציות)). הוא לא עושה
   עבודה משלו: הוא רק מחזיק את התהליך, ואיתו את ההאזנה של `PhoneEventWatcher`. הוא רץ רק כשאוטומציה דלוקה מחכה לאירוע
   שרק תהליך רץ שומע (סוללה, טעינה, אוזניות או וויפי), כשבהגדרות "להאזין לטלפון גם כשהאפליקציה סגורה" דלוק (ברירת
-  המחדל; [screens.md §12](../design/screens.md#12-הגדרות)), וכשהאוטומציות לא מושהות. בלוטות' וזמן לא צריכים אותו.
+  המחדל; [screens.md §12](../design/screens.md#12-הגדרות)), וכשהאוטומציות לא מושהות. בלוטות', מקום וזמן לא צריכים אותו.
   - `BackgroundListening` מפעיל ומכבה אותו לפי האוטומציות וההגדרות. אנדרואיד לא מודיע כשתפקיד העוזר עובר, ולכן הוא בודק
     את התפקיד שוב כשהאפליקציה עולה לחזית, וכשה-VIS מתחיל או נעצר.
   - מאנדרואיד 12 אי אפשר להתחיל שירות חזית מהרקע. כשהוא צריך להתחיל בזמן שהאפליקציה ברקע, הוא מתחיל כשהיא נפתחת, אחרי
