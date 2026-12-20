@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.engine
 
 import io.github.efrul.ozersheli.nlu.CompoundInterpretation
 import io.github.efrul.ozersheli.nlu.CompoundKind
+import io.github.efrul.ozersheli.nlu.InstalledApps
 import io.github.efrul.ozersheli.nlu.IntentKind
 import io.github.efrul.ozersheli.nlu.Interpretation
 import io.github.efrul.ozersheli.nlu.ListEntry
@@ -65,6 +66,8 @@ fun interface AutomationSink {
  * @property answers parses replies to questions when re-recognizing the request with the reply does not work.
  * @property automations saves confirmed automations; null means automations cannot be saved yet.
  * @property entities resolves entity params (saved places, apps, lists) when a tool runs; null leaves only `query`.
+ * @property apps the apps installed now, asked for every request: a request that is only one's name opens it
+ *   (docs/nlu/stage1-rules.md §2.3). The app returns the same [InstalledApps] until its apps change.
  */
 data class EngineOptions(
     val filters: TemplateFilters = TemplateFilters.STANDARD,
@@ -77,6 +80,7 @@ data class EngineOptions(
     val automations: AutomationSink? = null,
     val listener: InvocationListener? = null,
     val entities: EntityResolver? = null,
+    val apps: () -> InstalledApps = { InstalledApps.NONE },
 )
 
 /**
@@ -183,7 +187,7 @@ class DefaultAssistantEngine(
 
     /** True when [text] asks to hear the last answer again ("מה אמרת?"), and nothing else. */
     private fun isRepeat(text: String, now: LocalDateTime): Boolean {
-        val top = recognize(text, RecognitionContext(now, maxResults = 1)).firstOrNull() ?: return false
+        val top = recognize(text, recognition(now, maxResults = 1)).firstOrNull() ?: return false
         return top.toolId == REPEAT && top.score >= config.executeThreshold
     }
 
@@ -257,7 +261,7 @@ class DefaultAssistantEngine(
         question = null
         choice = null
         lastRun = null
-        val context = RecognitionContext(now, lastToolId = lastTool?.first, maxResults = MAX_RESULTS)
+        val context = recognition(now, lastTool?.first)
         val hypotheses = (listOf(text) + request.alternatives.map { it.trim() })
             .filter { it.isNotEmpty() }
             .distinct()
@@ -279,6 +283,10 @@ class DefaultAssistantEngine(
         if (config.isClearWinner(top, runnerUp)) return proceed(top, best.text, now, confirmed = false)
         return clarify(best.results, best.text, now)
     }
+
+    /** How a request at [now] is read: after [lastToolId], with the apps installed now ([EngineOptions.apps]). */
+    private fun recognition(now: LocalDateTime, lastToolId: String? = null, maxResults: Int = MAX_RESULTS) =
+        RecognitionContext(now, lastToolId = lastToolId, maxResults = maxResults, apps = options.apps())
 
     /**
      * Single-tool readings of [text]: actions and queries. A trigger or a condition is only ever part of a compound
@@ -362,7 +370,7 @@ class DefaultAssistantEngine(
         rest: String,
         now: LocalDateTime,
     ): Response {
-        val context = RecognitionContext(now, lastToolId = tool.id, maxResults = MAX_RESULTS)
+        val context = recognition(now, tool.id)
         val fresh = recognize(rest, context).firstOrNull()
         if (fresh != null && fresh.score >= config.executeThreshold) {
             if (fresh.toolId != tool.id) return understand(request.copy(text = rest), rest, now)
@@ -451,7 +459,7 @@ class DefaultAssistantEngine(
      * last run (the list). "וגם ביצים", with no verb, is a new value for the tool's only free param.
      */
     private suspend fun carryOn(last: LastRun, tool: Tool, text: String, now: LocalDateTime): Response? {
-        val context = RecognitionContext(now, lastToolId = tool.id, maxResults = MAX_RESULTS)
+        val context = recognition(now, tool.id)
         val same = recognize(text, context).firstOrNull()?.takeIf {
             it.toolId == tool.id &&
                 it.score >= config.suggestThreshold
@@ -496,7 +504,7 @@ class DefaultAssistantEngine(
     /** The reply to a pending question; null when the reply is a new, confident request. */
     private suspend fun answer(pending: Question, text: String, now: LocalDateTime): Response? {
         val tool = registry.tool(pending.interpretation.toolId)?.tool ?: return null
-        val context = RecognitionContext(now, lastToolId = tool.id, maxResults = MAX_RESULTS)
+        val context = recognition(now, tool.id)
         val fresh = recognize(text, context).firstOrNull()
         if (fresh != null && fresh.toolId != tool.id && fresh.score >= config.executeThreshold) {
             question = null
@@ -665,7 +673,7 @@ class DefaultAssistantEngine(
     private fun followUps(report: RunReport, now: LocalDateTime): List<FollowUp> {
         val step = report.steps.lastOrNull { it.status == StepStatus.OK } ?: return emptyList()
         if (step.followUps.isEmpty()) return emptyList()
-        val context = RecognitionContext(now, lastToolId = step.call, maxResults = 1)
+        val context = recognition(now, step.call, maxResults = 1)
         return step.followUps.mapNotNull { followUp ->
             val best = recognize(followUp.text, context).firstOrNull()?.takeIf { it.toolId in registry }
             val understood = best != null && best.score >= config.executeThreshold && best.missing.isEmpty()

@@ -4,6 +4,7 @@ import io.github.efrul.ozersheli.engine.EngineFixtures.NOW
 import io.github.efrul.ozersheli.engine.EngineFixtures.interpretation
 import io.github.efrul.ozersheli.nlu.CompoundInterpretation
 import io.github.efrul.ozersheli.nlu.CompoundKind
+import io.github.efrul.ozersheli.nlu.InstalledApps
 import io.github.efrul.ozersheli.nlu.IntentKind
 import io.github.efrul.ozersheli.nlu.Interpretation
 import io.github.efrul.ozersheli.nlu.Recognizer
@@ -152,6 +153,25 @@ class EngineTest {
         assertEquals("פתק חדש", done.card?.title)
         assertEquals("notes.create", done.card?.toolId)
         assertFalse(done.undoable)
+    }
+
+    @Test
+    fun `every request is read with the apps installed at the time`() = runTest {
+        val recognizer = TableRecognizer(mapOf("תרשום פתק לקנות חלב" to listOf(interpretation("notes.create"))))
+        var installed = InstalledApps(listOf("מחשבון"))
+        val engine = engine(EngineOptions(apps = { installed }), recognizer)
+        engine.handle(request("תרשום פתק לקנות חלב"))
+        assertTrue(recognizer.contexts.isNotEmpty())
+        assertTrue(recognizer.contexts.all { it.apps === installed })
+        installed = InstalledApps(listOf("וייז"))
+        recognizer.contexts.clear()
+        engine.handle(request("תרשום פתק לקנות חלב"))
+        assertTrue(recognizer.contexts.isNotEmpty())
+        assertTrue(recognizer.contexts.all { it.apps === installed })
+        // Without a source of apps, requests are read with none.
+        recognizer.contexts.clear()
+        engine(recognizer = recognizer).handle(request("תרשום פתק לקנות חלב"))
+        assertTrue(recognizer.contexts.all { it.apps === InstalledApps.NONE })
     }
 
     @Test
