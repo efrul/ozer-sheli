@@ -69,8 +69,10 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         graph.settings.updates,
         graph.settings.zmanimCity,
         graph.settings.homeZmanChip,
-        combine(refreshes, graph.settings.listenInBackground) { _, listen -> listen },
-    ) { assistant, updates, city, chip, listenInBackground ->
+        combine(refreshes, graph.settings.listenInBackground, graph.settings.automationsPaused) { _, listen, paused ->
+            listen to paused
+        },
+    ) { assistant, updates, city, chip, (listenInBackground, automationsPaused) ->
         val imported = graph.packStore.installed()
         val builtin = BuiltinPacks.summaries(graph.context.assets, PackReader(graph.packVerifier))
         SettingsUiState(
@@ -89,6 +91,7 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
             rootAvailable = graph.root.available(),
             rootActions = assistant.rootActions,
             listenInBackground = listenInBackground,
+            automationsPaused = automationsPaused,
             rootRefused = rootRefused.value,
             rootLog = graph.rootLog.read().takeLast(ROOT_LOG_SHOWN).reversed(),
             secureSettings = graph.secureSettings.granted(),
@@ -138,6 +141,11 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
 
     fun setDirectCalls(enabled: Boolean) {
         viewModelScope.launch { graph.settings.setDirectCalls(enabled) }
+    }
+
+    /** "השהיית כל האוטומציות" (docs/platform/automation.md §6). */
+    fun setAutomationsPaused(paused: Boolean) {
+        viewModelScope.launch { graph.settings.setAutomationsPaused(paused) }
     }
 
     fun setListenInBackground(enabled: Boolean) {

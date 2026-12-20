@@ -23,6 +23,8 @@ import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.platform.HebrewLocale
 import io.github.efrul.ozersheli.ui.OzerAppTheme
+import io.github.efrul.ozersheli.ui.navigation.AutomationRoute
+import io.github.efrul.ozersheli.ui.navigation.AutomationsRoute
 import io.github.efrul.ozersheli.ui.navigation.ListRoute
 import io.github.efrul.ozersheli.ui.navigation.ListsRoute
 import io.github.efrul.ozersheli.ui.navigation.NoteRoute
@@ -101,6 +103,10 @@ class MainActivity : ComponentActivity() {
         const val ACTION_OPEN_SETTINGS = "io.github.efrul.ozersheli.action.OPEN_SETTINGS"
         const val ACTION_OPEN_UPDATES = "io.github.efrul.ozersheli.action.OPEN_UPDATES"
 
+        /** The automations screen, or with [EXTRA_AUTOMATION_ID] one automation (a run's notification). */
+        const val ACTION_OPEN_AUTOMATIONS = "io.github.efrul.ozersheli.action.OPEN_AUTOMATIONS"
+        const val EXTRA_AUTOMATION_ID = "io.github.efrul.ozersheli.extra.AUTOMATION_ID"
+
         /** From the "הקישו להתקנה" notification: install the downloaded version, with the system's confirmation. */
         const val ACTION_INSTALL_UPDATE = "io.github.efrul.ozersheli.action.INSTALL_UPDATE"
 
@@ -125,6 +131,10 @@ class MainActivity : ComponentActivity() {
             ACTION_OPEN_SETTINGS -> SettingsRoute
 
             ACTION_OPEN_UPDATES -> UpdatesRoute()
+
+            // With EXTRA_AUTOMATION_ID, that automation (the tap on its notification).
+            ACTION_OPEN_AUTOMATIONS ->
+                intent.getStringExtra(EXTRA_AUTOMATION_ID)?.let(::AutomationRoute) ?: AutomationsRoute
 
             ACTION_INSTALL_UPDATE -> UpdatesRoute(install = true)
 

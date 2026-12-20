@@ -38,13 +38,14 @@ class AutomationNotifications(private val context: Context) : AutomationNotifier
         }
         val about = automation.title.ifBlank { automation.nextText.orEmpty() }
         val text = if (failed) listOf(run.say, about).filter { it.isNotBlank() }.joinToString("\n") else about
+        // A tap opens the automation that ran, with its runs; one request code for each, so each keeps its own id.
         val open = PendingIntent.getActivity(
             context,
-            0,
-            Intent(
-                context,
-                MainActivity::class.java,
-            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            automation.id.hashCode(),
+            Intent(context, MainActivity::class.java)
+                .setAction(MainActivity.ACTION_OPEN_AUTOMATIONS)
+                .putExtra(MainActivity.EXTRA_AUTOMATION_ID, automation.id)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val notification = NotificationCompat.Builder(context, CHANNEL)

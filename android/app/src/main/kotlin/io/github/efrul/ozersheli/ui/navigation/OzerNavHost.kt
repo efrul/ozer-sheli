@@ -57,6 +57,13 @@ import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.SystemSettings
 import io.github.efrul.ozersheli.stt.SpeechError
 import io.github.efrul.ozersheli.stt.SpeechInput
+import io.github.efrul.ozersheli.ui.automations.AutomationActions
+import io.github.efrul.ozersheli.ui.automations.AutomationRunsScreen
+import io.github.efrul.ozersheli.ui.automations.AutomationScreen
+import io.github.efrul.ozersheli.ui.automations.AutomationViewModel
+import io.github.efrul.ozersheli.ui.automations.AutomationsActions
+import io.github.efrul.ozersheli.ui.automations.AutomationsScreen
+import io.github.efrul.ozersheli.ui.automations.AutomationsViewModel
 import io.github.efrul.ozersheli.ui.customize.CustomizeActions
 import io.github.efrul.ozersheli.ui.customize.CustomizeScreen
 import io.github.efrul.ozersheli.ui.customize.CustomizeUiState
@@ -219,7 +226,61 @@ fun OzerNavHost(
         composable<SettingsRoute> { SettingsDestination(graph, nav, pendingImport, onImportHandled) }
         composable<UpdatesRoute> { entry -> UpdatesDestination(graph, entry.toRoute<UpdatesRoute>().install, nav) }
         composable<HistoryRoute> { HistoryDestination(graph, assistant, nav) }
+        composable<AutomationsRoute> { AutomationsDestination(graph, assistant, nav) }
+        composable<AutomationRoute> { entry -> AutomationDestination(graph, entry.toRoute<AutomationRoute>().id, nav) }
+        composable<AutomationRunsRoute> { AutomationRunsDestination(graph, nav) }
     }
+}
+
+/** The automations: "אוטומציה חדשה" goes back to the dashboard and starts one in the command bar ("כש…"). */
+@Composable
+private fun AutomationsDestination(graph: AppGraph, assistant: AssistantController, nav: NavController) {
+    val context = LocalContext.current
+    val vm = viewModel { AutomationsViewModel(graph) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    AutomationsScreen(
+        state = state,
+        actions = AutomationsActions(
+            onOpen = { card -> nav.navigate(AutomationRoute(card.id)) },
+            onToggle = { card, on -> vm.setEnabled(card.id, on) },
+            onPause = vm::setPaused,
+            onRuns = { nav.navigate(AutomationRunsRoute) },
+            onNew = {
+                if (!nav.popBackStack(HomeRoute, inclusive = false)) nav.navigate(HomeRoute)
+                assistant.startTyping(context.getString(R.string.suggest_automation_prefill))
+            },
+            onBack = { nav.navigateUp() },
+        ),
+    )
+}
+
+/** One automation; deleting it goes back. */
+@Composable
+private fun AutomationDestination(graph: AppGraph, id: String, nav: NavController) {
+    val vm = viewModel(key = "automation-$id") { AutomationViewModel(graph, id) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    AutomationScreen(
+        state = state,
+        actions = AutomationActions(
+            onEnabled = vm::setEnabled,
+            onRename = vm::rename,
+            onRunNow = vm::runNow,
+            onDelete = {
+                vm.delete()
+                nav.navigateUp()
+            },
+            onBack = { nav.navigateUp() },
+        ),
+        messages = vm.messages,
+    )
+}
+
+/** The log of every automation's latest runs. */
+@Composable
+private fun AutomationRunsDestination(graph: AppGraph, nav: NavController) {
+    val vm = viewModel { AutomationsViewModel(graph) }
+    val state by vm.runs.collectAsStateWithLifecycle()
+    AutomationRunsScreen(state = state, onBack = { nav.navigateUp() })
 }
 
 /** History: a request runs again, or is fixed, in the assistant on the dashboard. */
@@ -631,6 +692,8 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, pendingImpo
             },
             onRootActions = vm::setRootActions,
             onListenInBackground = vm::setListenInBackground,
+            onOpenAutomations = { nav.navigate(AutomationsRoute) },
+            onPauseAutomations = vm::setAutomationsPaused,
             onUpdates = { nav.navigate(UpdatesRoute()) },
             onCustomize = { nav.navigate(CustomizeRoute) },
             onImportPack = { picker.launch(arrayOf("*/*")) },

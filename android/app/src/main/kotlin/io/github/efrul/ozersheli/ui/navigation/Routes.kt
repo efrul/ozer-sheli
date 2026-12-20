@@ -39,3 +39,15 @@ data class UpdatesRoute(val install: Boolean = false)
 /** History (docs/design/screens.md §13). */
 @Serializable
 data object HistoryRoute
+
+/** The automations (docs/design/screens.md §7). */
+@Serializable
+data object AutomationsRoute
+
+/** One automation: its blocks, its runs, "הרצה עכשיו". */
+@Serializable
+data class AutomationRoute(val id: String)
+
+/** The log of the latest runs of every automation. */
+@Serializable
+data object AutomationRunsRoute
