@@ -161,12 +161,16 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- From widgets and shortcuts: open a list, a note or a screen (WidgetIntents). -->
+            <!--
+              From widgets and shortcuts: open a list, a note or a screen (WidgetIntents). OPEN_AUTOMATIONS also from
+              the automations.open tool of core.automation, an intent restricted to this package.
+            -->
             <intent-filter>
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_LIST" />
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_NOTE" />
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_NOTES" />
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_REMINDERS" />
+                <action android:name="io.github.efrul.ozersheli.action.OPEN_AUTOMATIONS" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
             <!--

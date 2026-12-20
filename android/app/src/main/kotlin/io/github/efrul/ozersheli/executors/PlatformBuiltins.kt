@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.executors
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.builtins.DeviceConditions
 import io.github.efrul.ozersheli.builtins.TriggerPlace
+import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.platform.AndroidDeviceState
 import io.github.efrul.ozersheli.platform.AndroidSms
@@ -20,6 +21,8 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
     val alarms = SchedulerAlarms(graph.reminderScheduler)
     val zone = { graph.clock.zone }
     val directCalls: suspend () -> Boolean = { graph.settings.assistant.first().directCalls }
+    val paused: suspend () -> Boolean = { graph.settings.automationsPaused.first() }
+    val newestFirst: suspend () -> List<SavedAutomation> = { graph.automations.automations.first() }
     val context = graph.context
     return listOf(
         NotesCreate(graph.notes),
@@ -79,5 +82,9 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         },
         PlacesRemember(graph.location, { graph.settings.placePositions.first() }, graph.settings::setPlacePosition),
         TriggerPlace(graph.savedPlaces),
+        AutomationsPause(pause = true, paused, graph.settings::setAutomationsPaused),
+        AutomationsPause(pause = false, paused, graph.settings::setAutomationsPaused),
+        AutomationsList(newestFirst, paused),
+        AutomationsRun(newestFirst, graph.automationManager::runNow),
     ) + DeviceConditions.all(AndroidDeviceState(context, graph.capabilities))
 }

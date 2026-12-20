@@ -978,7 +978,60 @@ object BuiltinCatalog {
             ToolKind.QUERY,
             since = "0.3",
         ),
-    ) + DEVICE_CONDITIONS + PLACE_TRIGGERS
+    ) + DEVICE_CONDITIONS + PLACE_TRIGGERS + AUTOMATION_CONTROLS
+
+    /**
+     * The saved automations by voice, from 0.4 (docs/platform/automation.md §3 and §6): pausing and resuming all of
+     * them, listing them, and running one now by its name (the manual trigger). The app keeps them, so none is pure.
+     */
+    private val AUTOMATION_CONTROLS: List<BuiltinSpec>
+        get() = listOf(
+            spec(
+                "automations.pause",
+                "השהיית כל האוטומציות",
+                emptyMap(),
+                r("paused" to ValueType.BOOLEAN, "changed" to ValueType.BOOLEAN, TEXT to ValueType.TEXT),
+                undoable = true,
+                since = AUTOMATIONS,
+                description = "Turns on \"pause all automations\": none runs until they are resumed. changed: false " +
+                    "when they were paused already.",
+            ),
+            spec(
+                "automations.resume",
+                "חידוש האוטומציות",
+                emptyMap(),
+                r("paused" to ValueType.BOOLEAN, "changed" to ValueType.BOOLEAN, TEXT to ValueType.TEXT),
+                undoable = true,
+                since = AUTOMATIONS,
+                description = "Turns off \"pause all automations\". changed: false when they were not paused.",
+            ),
+            spec(
+                "automations.list",
+                "האוטומציות השמורות",
+                emptyMap(),
+                r(
+                    "count" to ValueType.INTEGER,
+                    "active" to ValueType.INTEGER,
+                    "paused" to ValueType.BOOLEAN,
+                    "items" to ValueType.LIST,
+                    TEXT to ValueType.TEXT,
+                ),
+                ToolKind.QUERY,
+                since = AUTOMATIONS,
+                description = "The saved automations: how many, how many are on, whether all are paused, and each " +
+                    "one's name or when it runs (items, up to 5 in text).",
+            ),
+            spec(
+                "automations.run",
+                "הפעלת אוטומציה עכשיו",
+                mapOf("name" to p(ParamType.TEXT, true)),
+                r("id" to ValueType.TEXT, "name" to ValueType.TEXT, "ran" to ValueType.BOOLEAN, TEXT to ValueType.TEXT),
+                since = AUTOMATIONS,
+                description = "Runs the steps of the saved automation called name now, without its trigger and " +
+                    "conditions, as \"הרצה עכשיו\" on its page does. When several are called so, runs none (ran: " +
+                    "false) and says which. Fails with \"automations.run: not_found\".",
+            ),
+        )
 
     /**
      * Arriving at a saved place and leaving it (`PlaceTriggers.kt`), from 0.4. The logic is in the JVM, but the app keeps
