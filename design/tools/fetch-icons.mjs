@@ -1,5 +1,5 @@
 // Fetches Material Symbols Rounded (Apache-2.0) from google/material-design-icons and writes
-// them as one inline SVG sprite of <symbol>s into ../sketches/index.html, between
+// them as one inline SVG sprite of <symbol>s into ../sketches/index.html and ../sketches/next.html, between
 // <!-- icons:start --> and <!-- icons:end -->. Inline, because <use href="file.svg#id"> is
 // blocked for file:// pages in Chromium, and the sketches must work offline from disk.
 //   node fetch-icons.mjs
@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const cacheDir = join(here, '.cache/icons');
-const htmlPath = join(here, '../sketches/index.html');
+const pages = ['index.html', 'next.html'].map((p) => join(here, '../sketches', p));
 const BASE = 'https://raw.githubusercontent.com/google/material-design-icons/master/symbols/web';
 
 // name -> also fetch the FILL=1 variant (symbol id i-<name>-fill)
@@ -51,6 +51,9 @@ const ICONS = {
   format_quote: 0, emoji_objects: 0, family_home: 0, grocery: 0, nutrition: 0, bakery_dining: 0,
   dentistry: 0, child_care: 0, timer_10: 0, play_circle: 0, select_window: 0, ink_selection: 0,
   arrow_selector_tool: 0, near_me_disabled: 0, keyboard_arrow_left: 0, keyboard_arrow_right: 0,
+  // next.html: calendar, transit, skills, settings
+  backup: 0, celebration: 0, dashboard_customize: 0, directions_bus: 0, event_available: 0,
+  library_music: 0, person_search: 0, route: 0, tram: 0, vibration: 0,
 };
 
 // Directional icons that flip in RTL (docs/design/README.md §1; Material bidirectionality).
@@ -111,12 +114,14 @@ const sprite =
   symbols.join('\n') +
   '\n</svg>';
 
-const html = await readFile(htmlPath, 'utf8');
 const start = '<!-- icons:start -->';
 const end = '<!-- icons:end -->';
-const a = html.indexOf(start);
-const b = html.indexOf(end);
-if (a < 0 || b < a) throw new Error('icon markers not found in index.html');
-await writeFile(htmlPath, html.slice(0, a + start.length) + '\n' + sprite + '\n' + html.slice(b));
+for (const path of pages) {
+  const html = await readFile(path, 'utf8');
+  const a = html.indexOf(start);
+  const b = html.indexOf(end);
+  if (a < 0 || b < a) throw new Error(`icon markers not found in ${path}`);
+  await writeFile(path, html.slice(0, a + start.length) + '\n' + sprite + '\n' + html.slice(b));
+}
 console.log(`${symbols.length} symbols written (${(sprite.length / 1024).toFixed(1)} KB)`);
 if (missing.length) console.log('missing (skipped):', missing.join(', '));
