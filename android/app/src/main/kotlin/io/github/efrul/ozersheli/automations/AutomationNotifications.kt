@@ -31,7 +31,7 @@ class AutomationNotifications(private val context: Context) : AutomationNotifier
         ) {
             return
         }
-        val failed = run.outcome == FireOutcome.FAILED || run.outcome == FireOutcome.CONDITIONS_FAILED
+        val failed = run.outcome in FAILED
         val title = when {
             failed -> context.getString(R.string.automation_failed)
             else -> run.say.ifBlank { context.getString(R.string.automation_ran) }
@@ -63,6 +63,9 @@ class AutomationNotifications(private val context: Context) : AutomationNotifier
 
     companion object {
         const val CHANNEL = "automations"
+
+        /** The outcomes told as "לא הצלחתי להפעיל אוטומציה": a step failed (also in a run by hand), or a condition. */
+        private val FAILED = setOf(FireOutcome.FAILED, FireOutcome.CONDITIONS_FAILED, FireOutcome.MANUAL_FAILED)
         private const val TAG = "automation"
 
         /** The id of [working]'s notification, apart from the ones after runs, which have a tag. */

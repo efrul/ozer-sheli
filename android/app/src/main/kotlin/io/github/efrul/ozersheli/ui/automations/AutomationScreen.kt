@@ -66,13 +66,15 @@ data class AutomationActions(
     val onRename: (String) -> Unit = {},
     val onRunNow: () -> Unit = {},
     val onDelete: () -> Unit = {},
+    /** "הוספה למסך הבית": a shortcut that runs it. */
+    val onPin: () -> Unit = {},
     val onBack: () -> Unit = {},
 )
 
 /**
  * One automation, as the block editor of the sketch lays it out (docs/design/screens.md §7): its name, whether it is
  * on and when it runs, then its blocks under "כאשר", "אם" and "אז", and its latest runs. "הרצה עכשיו" runs its steps
- * by hand, and what they said comes in [messages] as a snackbar. The blocks are not edited here yet: an automation is
+ * by hand, and what they said comes in [messages] as a snackbar; "הוספה למסך הבית" pins a shortcut that runs it. The blocks are not edited here yet: an automation is
  * changed by saying it again and deleting the old one.
  */
 @Composable
@@ -90,6 +92,9 @@ fun AutomationScreen(
         topBar = {
             OzerTopBar(title = stringResource(R.string.automation_title), onBack = actions.onBack) {
                 if (!state.gone && !state.loading) {
+                    if (state.canPin) {
+                        ActionIcon(OzerIcons.Pin, stringResource(R.string.automation_add_to_home), actions.onPin)
+                    }
                     ActionIcon(OzerIcons.Delete, stringResource(R.string.action_delete), { confirmDelete = true })
                 }
             }

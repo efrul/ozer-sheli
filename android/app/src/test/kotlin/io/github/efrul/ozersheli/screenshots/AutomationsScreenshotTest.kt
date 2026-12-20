@@ -97,6 +97,7 @@ class AutomationsScreenshotTest {
         waitsFor = "כשמגיעים הביתה",
         runs = runs,
         loading = false,
+        canPin = true,
     )
 
     @Test

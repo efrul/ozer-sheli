@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
@@ -235,7 +236,7 @@ fun OzerNavHost(
 /** The automations: "אוטומציה חדשה" goes back to the dashboard and starts one in the command bar ("כש…"). */
 @Composable
 private fun AutomationsDestination(graph: AppGraph, assistant: AssistantController, nav: NavController) {
-    val context = LocalContext.current
+    val prefill = stringResource(R.string.suggest_automation_prefill)
     val vm = viewModel { AutomationsViewModel(graph) }
     val state by vm.state.collectAsStateWithLifecycle()
     AutomationsScreen(
@@ -247,7 +248,7 @@ private fun AutomationsDestination(graph: AppGraph, assistant: AssistantControll
             onRuns = { nav.navigate(AutomationRunsRoute) },
             onNew = {
                 if (!nav.popBackStack(HomeRoute, inclusive = false)) nav.navigate(HomeRoute)
-                assistant.startTyping(context.getString(R.string.suggest_automation_prefill))
+                assistant.startTyping(prefill)
             },
             onBack = { nav.navigateUp() },
         ),
@@ -269,6 +270,7 @@ private fun AutomationDestination(graph: AppGraph, id: String, nav: NavControlle
                 vm.delete()
                 nav.navigateUp()
             },
+            onPin = vm::pin,
             onBack = { nav.navigateUp() },
         ),
         messages = vm.messages,

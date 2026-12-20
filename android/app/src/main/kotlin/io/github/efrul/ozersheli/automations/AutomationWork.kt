@@ -29,6 +29,12 @@ interface AutomationQueue {
 
     /** Arms every automation anew ([AutomationManager.rearmAll]). */
     suspend fun rearmAll()
+
+    /**
+     * Runs automation [id]'s steps now, by hand, and notifies what they said ([AutomationManager.runNow]): its
+     * shortcut on the home screen was tapped.
+     */
+    suspend fun runNow(id: String)
 }
 
 /**
@@ -48,6 +54,9 @@ class WorkAutomationQueue(private val context: Context) : AutomationQueue {
     )
 
     override suspend fun rearmAll() = enqueue(REARM, Data.EMPTY)
+
+    override suspend fun runNow(id: String) =
+        enqueue(FIRE + id, workDataOf(AutomationWorker.KEY_ID to id, AutomationWorker.KEY_MANUAL to true))
 
     private suspend fun enqueue(name: String, input: Data) {
         val request = OneTimeWorkRequestBuilder<AutomationWorker>()
@@ -72,6 +81,8 @@ class AutomationWorker(context: Context, params: WorkerParameters) : CoroutineWo
         return try {
             if (id == null) {
                 manager.rearmAll()
+            } else if (inputData.getBoolean(KEY_MANUAL, false)) {
+                manager.runNow(id, notify = true)
             } else {
                 manager.fire(
                     id,
@@ -102,6 +113,9 @@ class AutomationWorker(context: Context, params: WorkerParameters) : CoroutineWo
         const val KEY_ID = "automation_id"
         const val KEY_AT = "armed_at"
         const val KEY_EVENT = "event"
+
+        /** A run by hand, from a shortcut ([AutomationQueue.runNow]), rather than its trigger. */
+        const val KEY_MANUAL = "manual"
         private const val RETRIES = 2
     }
 }

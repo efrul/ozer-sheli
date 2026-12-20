@@ -10,6 +10,9 @@
     <string name="stt_proxy_label">עוזר שלי: זיהוי דיבור</string>
     <string name="tile_label">עוזר שלי</string>
     <string name="tile_subtitle">דיבור או הקלדה</string>
+    <!-- The automations tile: "אוטומציות" with its state under it. -->
+    <string name="tile_automations_on">פעילות</string>
+    <string name="tile_automations_paused">מושהות</string>
 
     <!-- Common actions -->
     <string name="action_cancel">ביטול</string>
@@ -232,6 +235,8 @@
     <string name="automation_name_hint">למשל: מצב לילה</string>
     <string name="automation_enabled">פעילה</string>
     <string name="automation_run_now">הרצה עכשיו</string>
+    <string name="automation_add_to_home">הוספה למסך הבית</string>
+    <string name="automation_shortcut_failed">לא הצלחתי להוסיף את האוטומציה למסך הבית.</string>
     <string name="automation_run_now_done">הרצתי את האוטומציה.</string>
     <string name="automation_run_now_failed">לא הצלחתי להריץ את האוטומציה.</string>
     <string name="automation_run_now_nothing">לא הצלחתי להריץ את האוטומציה. אולי היא נמחקה.</string>

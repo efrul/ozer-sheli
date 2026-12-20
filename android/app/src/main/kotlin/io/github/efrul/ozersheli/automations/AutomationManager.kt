@@ -172,15 +172,18 @@ class AutomationManager(
     /**
      * Runs automation [id]'s steps now, by hand ("הרצה עכשיו", [AutomationRunner.runNow]), with its trigger's last
      * answer for the steps' `{trigger.…}`, and records the run in its history; its state and alarm stay as they are.
-     * Returns the run, or null when nothing ran: the automation is gone, its plan does not read, or there is no engine.
+     * With [notify] what the steps said comes as the notification of a run, for a run from a home screen shortcut,
+     * where nothing else shows it. Returns the run, or null when nothing ran: the automation is gone, its plan does
+     * not read, or there is no engine.
      */
-    suspend fun runNow(id: String): AutomationRun? {
+    suspend fun runNow(id: String, notify: Boolean = false): AutomationRun? {
         val runner = runner() ?: return null
         val saved = repository.get(id) ?: return null
         val plan = plan(saved) ?: return null
         val armed = saved.nextData?.let(::data).orEmpty()
         val run = runner.runNow(plan.automation(saved), ZonedDateTime.ofInstant(clock.instant(), zone()), armed)
         repository.recordRun(run.entry())
+        if (notify) notifier.ran(saved, run)
         return run
     }
 

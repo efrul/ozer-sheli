@@ -321,6 +321,11 @@ class AutomationManagerTest {
         assertTrue("a run by hand is not notified", notified.isEmpty())
         assertNull(manager.runNow("gone"))
 
+        // From a shortcut on the home screen nothing else shows what the steps said.
+        val fromShortcut = manager.runNow(saved.id, notify = true)
+        assertEquals(listOf(fromShortcut), notified)
+        assertEquals(FireOutcome.MANUAL, fromShortcut?.outcome)
+
         assertEquals("מצב בוקר", manager.rename(saved.id, "מצב בוקר")?.name)
     }
 
@@ -348,6 +353,8 @@ class AutomationManagerTest {
         }
 
         override suspend fun rearmAll() = Unit
+
+        override suspend fun runNow(id: String) = Unit
     }
 
     private class RecordingAlarms : AutomationAlarms {

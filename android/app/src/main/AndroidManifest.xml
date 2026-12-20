@@ -287,6 +287,30 @@
                 android:value="false" />
         </service>
 
+        <!-- Runs an automation from its shortcut on the home screen, showing nothing (AutomationShortcuts). -->
+        <activity
+            android:name=".automations.RunAutomationActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
+        <!-- Pauses and resumes all automations (docs/platform/automation.md §6). -->
+        <service
+            android:name=".surfaces.AutomationsTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_automation"
+            android:label="@string/automations_title"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
+        </service>
+
         <receiver
             android:name=".reminders.ReminderReceiver"
             android:exported="false" />

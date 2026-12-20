@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.automations.AutomationShortcuts
 import io.github.efrul.ozersheli.engine.FireOutcome
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -75,9 +76,12 @@ class AutomationViewModel(private val graph: AppGraph, private val id: String) :
     /** What a run by hand said ("הדלקתי את הפנס"), or why nothing ran. */
     val messages: SharedFlow<String> = _messages.asSharedFlow()
 
+    private val canPin = AutomationShortcuts.canPin(graph.context)
+
     val state: StateFlow<AutomationDetailUiState> =
         combine(graph.automations.observe(id), graph.automations.runs(id)) { automation, runs ->
             AutomationDetailUiState.build(automation, runs, Instant.now(graph.clock), graph.clock.zone, strings)
+                .copy(canPin = canPin)
         }.flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AutomationDetailUiState())
 
@@ -86,7 +90,19 @@ class AutomationViewModel(private val graph: AppGraph, private val id: String) :
     }
 
     fun rename(name: String) {
-        graph.appScope.launch { graph.automationManager.rename(id, name) }
+        graph.appScope.launch {
+            graph.automationManager.rename(id, name)?.let { AutomationShortcuts.update(graph.context, it) }
+        }
+    }
+
+    /** Asks the launcher to pin a shortcut that runs this automation; says so when it would not ask. */
+    fun pin() {
+        graph.appScope.launch {
+            val saved = graph.automations.get(id) ?: return@launch
+            if (!AutomationShortcuts.pin(graph.context, saved)) {
+                _messages.emit(graph.context.getString(R.string.automation_shortcut_failed))
+            }
+        }
     }
 
     fun runNow() {
@@ -107,6 +123,9 @@ class AutomationViewModel(private val graph: AppGraph, private val id: String) :
     }
 
     fun delete() {
-        graph.appScope.launch { graph.automationManager.delete(id) }
+        graph.appScope.launch {
+            graph.automationManager.delete(id)
+            AutomationShortcuts.disable(graph.context, id)
+        }
     }
 }

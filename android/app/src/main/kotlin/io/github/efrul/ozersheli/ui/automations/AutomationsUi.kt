@@ -180,6 +180,8 @@ data class AutomationDetailUiState(
     val loading: Boolean = true,
     /** It was deleted, here or elsewhere. */
     val gone: Boolean = false,
+    /** The launcher takes a shortcut that runs it ("הוספה למסך הבית"). */
+    val canPin: Boolean = false,
 ) {
     companion object {
         /** The separator of the steps in [SavedAutomation.thenText], as the engine joins them. */
