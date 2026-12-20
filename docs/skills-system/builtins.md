@@ -326,8 +326,8 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 
 | מזהה | מנגנון | גרסה |
 |---|---|---|
-| `trigger.notification` | `NotificationListenerService` (הגדרה מוגבלת) | 0.6 |
-| `trigger.sms.received` | `SMS_RECEIVED` | 0.6 |
+| `trigger.notification` | `NotificationListenerService` (הגדרה מוגבלת) | 0.7 |
+| `trigger.sms.received` | `SMS_RECEIVED` | 0.7 |
 
 ## גרסאות
 

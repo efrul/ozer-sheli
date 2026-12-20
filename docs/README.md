@@ -17,6 +17,7 @@
 | [מסכים](design/screens.md) | לוח הבית, חלון העוזר, פתקים, תזכורות, רשימות, אוטומציות, הגדרות |
 | [ווידג'טים](design/widgets.md) | קטלוג, גדלים, סגנונות, הגדרה |
 | [סקירת עיצוב, דצמבר 2026](design/review-2026-12.md) | 41 הבדלים בין האפליקציה לסקיצות, וההחלטה על כל אחד |
+| [סקירת שימוש, דצמבר 2026](design/review-2026-12-use.md) | מה עלה בשימוש ב-0.4 בטלפון: תיקונים לפני 0.4.0, והתוספות של 0.5 |
 | [סקיצות HTML](../design/README.md) | גלריה חיה עם החלפת סגנונות, וצילומי מסך |
 
 ## הבנת שפה
@@ -65,4 +66,4 @@
 
 ## מחקר (רקע, רובו באנגלית)
 
-[עיצוב M3](research/design-m3.md) · [כללי הבנה בעברית](research/hebrew-nlu-rules.md) · [מודלים](research/nlu-models.md) · [פלטפורמת אנדרואיד](research/android-platform.md) · [חיבור לאפליקציות בטלפון](research/app-integrations.md) (בדיקה במכשיר, בעברית)
+[עיצוב M3](research/design-m3.md) · [כללי הבנה בעברית](research/hebrew-nlu-rules.md) · [מודלים](research/nlu-models.md) · [פלטפורמת אנדרואיד](research/android-platform.md) · [חיבור לאפליקציות בטלפון](research/app-integrations.md) (בדיקה במכשיר, בעברית) · [לקראת 0.5: סביבה](research/environment.md) (בעברית: גודלי מסך, פעולות ישירות, יומן עברי, ספריית זמנים, עצירה בכוח)
