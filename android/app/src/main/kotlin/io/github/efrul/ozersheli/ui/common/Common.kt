@@ -44,6 +44,8 @@ import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.designsystem.component.IconContainer
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
+import kotlin.math.roundToInt
+import kotlin.math.sign
 
 /** The top app bar of inner screens: back (mirrored in RTL), title, actions. */
 @Composable
@@ -170,12 +172,16 @@ private fun ConnectedRow(modifier: Modifier = Modifier, buttons: @Composable () 
     Layout(buttons, modifier.fillMaxWidth()) { measurables, constraints ->
         val gap = ButtonGroupDefaults.ConnectedSpaceBetween.roundToPx()
         val room = constraints.maxWidth - gap * (measurables.size - 1)
-        val share = room / measurables.size
+        val share = (room.toFloat() / measurables.size).roundToInt()
         val needs = measurables.map { it.maxIntrinsicWidth(Constraints.Infinity) }
         val spare = (room - needs.sum()) / measurables.size
+        val widths = if (needs.all { it <= share }) needs.map { share } else needs.map { it + spare }
+        // The pixels that do not divide go one each to the first buttons, as in a Row.
+        var rest = room - widths.sum()
         val placeables = measurables.mapIndexed { index, button ->
-            val width = if (needs.all { it <= share }) share else (needs[index] + spare).coerceAtLeast(0)
-            button.measure(Constraints.fixedWidth(width))
+            val width = widths[index] + rest.sign
+            rest -= rest.sign
+            button.measure(Constraints.fixedWidth(width.coerceAtLeast(0)))
         }
         layout(constraints.maxWidth, placeables.maxOf { it.height }) {
             var x = 0

@@ -45,9 +45,11 @@ class RemindersScreenshotTest {
     @Test
     fun reminders() = compose.capture("reminders") { Reminders() }
 
-    /** Editing a reminder that repeats; then the time picker and the date picker that its buttons open. */
+    /** Editing a reminder that repeats, and the time picker that the button with the hour opens. */
     @Test
     fun editor() {
+        // The dialog's text field keeps a cursor ticking, so the clock moves by hand.
+        compose.mainClock.autoAdvance = false
         compose.setThemed {
             Reminders()
             ReminderEditorDialog(
@@ -63,8 +65,10 @@ class RemindersScreenshotTest {
                 onDismiss = {},
             )
         }
+        compose.mainClock.advanceTimeBy(1_000)
         compose.captureScreen("reminder_editor")
         compose.onNodeWithText("17:30").performClick()
+        compose.mainClock.advanceTimeBy(1_000)
         compose.captureScreen("reminder_editor_time")
     }
 

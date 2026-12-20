@@ -205,8 +205,9 @@ private fun NotesContent(notes: List<Note>, tints: NoteTints) {
         size.height >= NotesWidget.TWO_ROWS.height -> 2
         else -> 1
     }
-    // Large text needs a row's height: with one row less, a note is not cut in the middle of a line.
+    // Large text needs the height of a row, so that a note is not cut in the middle of a line.
     val rows = if (largeText()) (fitting - 1).coerceAtLeast(1) else fitting
+    val lines = if (largeText() && rows > 1) 2 else 3
     WidgetFrame(GlanceModifier.padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)) {
         Column(GlanceModifier.fillMaxSize()) {
             WidgetHeader(
@@ -231,7 +232,7 @@ private fun NotesContent(notes: List<Note>, tints: NoteTints) {
                         NoteCard(
                             pair[0],
                             tints,
-                            maxLines = 3,
+                            maxLines = lines,
                             modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
                         )
                         Spacer(GlanceModifier.width(6.dp))
@@ -239,7 +240,7 @@ private fun NotesContent(notes: List<Note>, tints: NoteTints) {
                             NoteCard(
                                 pair[1],
                                 tints,
-                                maxLines = 3,
+                                maxLines = lines,
                                 modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
                             )
                         } else {
