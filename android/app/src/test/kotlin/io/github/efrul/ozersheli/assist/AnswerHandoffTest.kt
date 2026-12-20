@@ -49,8 +49,8 @@ class AnswerHandoffTest {
 
     @Test
     fun `an answer goes on in the dashboard, which is opened for it`() = runTest {
-        val answer = Response.Done("זמני היום\nזריחה: 06:30\nשקיעה: 16:38", ResultCard("זמני היום", toolId = "zmanim.day"))
-        val c = controller(answer)
+        val times = "זמני היום\nזריחה: 06:30\nשקיעה: 16:38"
+        val c = controller(Response.Done(times, ResultCard("זמני היום", toolId = "zmanim.day")))
         c.submitText("מה הזמנים של היום")
         advanceUntilIdle()
         assertEquals(Intent.ACTION_MAIN, c.openAppIntent(app).action)

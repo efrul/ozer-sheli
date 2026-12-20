@@ -243,16 +243,15 @@ class DefaultAssistantEngine(
     private fun rememberSaid(response: Response) {
         val said = when (response) {
             is Response.Done -> response.say
-
-            // "הטלפון נעול" is not an answer: once unlocked, "מה אמרת?" is about the one before it.
-            is Response.Failed -> response.say.takeIf { response.reason != PrivacyGate.LOCKED }
-
+            is Response.Failed -> response.say
             is Response.NotUnderstood -> response.say
             is Response.NeedsInput -> response.question
             is Response.NeedsConfirmation -> response.summary
             is Response.DidYouMean -> null
         }
-        if (!said.isNullOrBlank()) {
+        // "הטלפון נעול" is not an answer: once unlocked, "מה אמרת?" is about the one before it.
+        val locked = response is Response.Failed && response.reason == PrivacyGate.LOCKED
+        if (!said.isNullOrBlank() && !locked) {
             lastSaid = said
             lastSaidPrivate = ranPrivate
         }

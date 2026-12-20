@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -84,19 +85,10 @@ fun DragToDismiss(
     Box(
         modifier
             .onSizeChanged { sheet.height = it.height }
+            .pointerInput(sheet) { awaitEachGesture { with(sheet) { follow() } } }
             .graphicsLayer {
                 translationY = if (sheet.offset < 0f) sheet.offset / 2 else sheet.offset
                 alpha = 1f - (sheet.offset / sheet.height.coerceAtLeast(1)).coerceIn(0f, 1f)
-            }
-            .pointerInput(sheet) {
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    sheet.touched = true
-                    do {
-                        val event = awaitPointerEvent(PointerEventPass.Final)
-                    } while (event.changes.any { it.pressed })
-                    sheet.touched = false
-                }
             }
             .nestedScroll(sheet)
             .draggable(
@@ -127,10 +119,23 @@ private class SheetDrag(
         private set
 
     /**
-     * A finger is down, and has not scrolled the content: what the content leaves of its drag moves the sheet. Scrolls
+     * A finger drags, and has not scrolled the content: what the content leaves of the drag moves the sheet. Scrolls
      * without a finger (TalkBack, a mouse wheel) never do.
      */
-    var touched = false
+    private var touched = false
+
+    /** One touch, from the finger's first contact until it leaves. It is only watched, and consumes nothing. */
+    suspend fun AwaitPointerEventScope.follow() {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        touched = true
+        var farthest = 0f
+        do {
+            val event = awaitPointerEvent(PointerEventPass.Final)
+            farthest = maxOf(farthest, event.changes.maxOf { (it.position - down.position).getDistance() })
+        } while (event.changes.any { it.pressed })
+        // A tap is over. The content hands over the last of a drag only now, and then its fling ([onPreFling]).
+        if (farthest < viewConfiguration.touchSlop) touched = false
+    }
 
     /** Moves the sheet by [delta] as far as it goes, and returns how far it went. */
     fun move(delta: Float): Float {
@@ -176,6 +181,7 @@ private class SheetDrag(
 
     override suspend fun onPreFling(available: Velocity): Velocity {
         // The end of a drag on the content, also of one without a fling.
+        touched = false
         if (offset == 0f) return Velocity.Zero
         // In the sheet's own scope: the content may leave the screen before the sheet has settled.
         scope.launch { release(available.y) }

@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -133,13 +134,13 @@ class AndroidListeningCueTest {
         cue.started()
         idle()
         assertEquals(1, played)
-        assertEquals("no vibration until it is asked for", 0L, vibrator.milliseconds)
+        assertNull("no vibration until it is asked for", vibrator.pattern)
 
         settings = AssistantSettings(listeningSound = false, listeningVibration = true)
         cue.started()
         idle()
         assertEquals(1, played)
-        assertTrue("one pulse at the start", vibrator.milliseconds > 0)
+        assertArrayEquals("one pulse at the start", longArrayOf(0, 40), vibrator.pattern)
         cue.ended()
         idle()
         assertArrayEquals("two at the end", longArrayOf(0, 40, 90, 40), vibrator.pattern)

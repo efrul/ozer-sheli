@@ -45,7 +45,7 @@ class LockedPhoneTest {
 
     private val app: Application = ApplicationProvider.getApplicationContext()
     private val keyguard = shadowOf(app.getSystemService(KeyguardManager::class.java))
-    private val factory = EngineFactory(app.assets, PackStore(File(folder.root, "imported")))
+    private val factory by lazy { EngineFactory(app.assets, PackStore(File(folder.root, "imported"))) }
     private val ran = mutableListOf<String>()
 
     /** Every platform builtin, answering that it found something. */
@@ -64,13 +64,15 @@ class LockedPhoneTest {
         override suspend fun launch(intent: ResolvedIntent): LaunchResult = LaunchResult.Launched
     }
 
-    private val engine = factory.create(
-        builtins,
-        launcher,
-        AllCapabilities,
-        Clock.fixed(Instant.parse("2026-12-16T06:00:00Z"), ZoneId.of("Asia/Jerusalem")),
-        privacy = LockedPhone(app),
-    )
+    private val engine by lazy {
+        factory.create(
+            builtins,
+            launcher,
+            AllCapabilities,
+            Clock.fixed(Instant.parse("2026-12-16T06:00:00Z"), ZoneId.of("Asia/Jerusalem")),
+            privacy = LockedPhone(app),
+        )
+    }
 
     private suspend fun ask(text: String) = engine.handle(Request(text, now = LocalDateTime.of(2026, 12, 16, 8, 0)))
 

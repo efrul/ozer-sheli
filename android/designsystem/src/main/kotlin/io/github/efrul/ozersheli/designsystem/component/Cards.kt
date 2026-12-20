@@ -461,9 +461,11 @@ private fun ResultCardMiddle(
                 }
             }
         }
+        // An answer of one long sentence ("זמני היום": all of them) is text to read, and not a title.
+        val text = title.length > TITLE_MAX
         Row(
             // Beside a long answer the icon stays by its title, at the top.
-            verticalAlignment = if (lines.isEmpty()) CenteredNearTop(iconDrop) else Alignment.Top,
+            verticalAlignment = if (lines.isEmpty() && !text) CenteredNearTop(iconDrop) else Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             IconContainer(
@@ -475,9 +477,8 @@ private fun ResultCardMiddle(
                 contentColor = iconContent,
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                // An answer of one long sentence ("זמני היום": all of them) is text to read, and not a title.
                 val typography = MaterialTheme.typography
-                val style = if (title.length > TITLE_MAX) typography.bodyLarge else typography.titleLargeEmphasized
+                val style = if (text) typography.bodyLarge else typography.titleLargeEmphasized
                 Text(
                     // A title closes without a period, as headings do; "!" and "?" stay.
                     text = if (title.endsWith(".") && !title.endsWith("..")) title.dropLast(1) else title,
@@ -527,18 +528,15 @@ private class CenteredNearTop(private val most: Int) : Alignment.Vertical {
 /** Fades what scrolls with [scroll] into [color], the one behind it, at an edge that it goes on past. */
 private fun Modifier.fadingEdges(scroll: ScrollState, color: Color): Modifier = drawWithContent {
     drawContent()
-    val fade = 24.dp.toPx().coerceAtMost(size.height / 2)
+    val edge = size.copy(height = 24.dp.toPx().coerceAtMost(size.height / 2))
     val clear = color.copy(alpha = 0f)
     if (scroll.canScrollBackward) {
-        drawRect(Brush.verticalGradient(listOf(color, clear), startY = 0f, endY = fade), size = size.copy(height = fade))
+        drawRect(Brush.verticalGradient(listOf(color, clear), endY = edge.height), size = edge)
     }
     if (scroll.canScrollForward) {
-        val from = size.height - fade
-        drawRect(
-            brush = Brush.verticalGradient(listOf(clear, color), startY = from, endY = size.height),
-            topLeft = Offset(0f, from),
-            size = size.copy(height = fade),
-        )
+        val from = size.height - edge.height
+        val fade = Brush.verticalGradient(listOf(clear, color), startY = from, endY = size.height)
+        drawRect(fade, topLeft = Offset(0f, from), size = edge)
     }
 }
 

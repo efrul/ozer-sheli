@@ -15,6 +15,8 @@ import io.github.efrul.ozersheli.data.prefs.AssistantSettings
 import io.github.efrul.ozersheli.tts.AssistantAudio
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -89,9 +91,9 @@ class AndroidListeningCue(
 ) : ListeningCue {
     private val handler = Handler(Looper.getMainLooper())
 
-    override fun started() = give(Chime.START, VibrationEffect.createOneShot(PULSE_MS, AMPLITUDE))
+    override fun started() = give(Chime.START, VibrationEffect.createWaveform(ONE_PULSE, -1))
 
-    override fun ended() = give(Chime.END, VibrationEffect.createWaveform(longArrayOf(0, PULSE_MS, GAP_MS, PULSE_MS), -1))
+    override fun ended() = give(Chime.END, VibrationEffect.createWaveform(TWO_PULSES, -1))
 
     private fun give(chime: ShortArray, pulse: VibrationEffect) {
         scope.launch {
@@ -105,6 +107,8 @@ class AndroidListeningCue(
         context.getSystemService(AudioManager::class.java).ringerMode == AudioManager.RINGER_MODE_NORMAL
 
     private fun play(samples: ShortArray) {
+        val bytes = ByteBuffer.allocateDirect(samples.size * Short.SIZE_BYTES).order(ByteOrder.nativeOrder())
+        bytes.asShortBuffer().put(samples)
         val track = try {
             AudioTrack.Builder()
                 .setAudioAttributes(AssistantAudio.SIGN)
@@ -115,14 +119,14 @@ class AndroidListeningCue(
                         .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
                         .build(),
                 )
-                .setBufferSizeInBytes(samples.size * Short.SIZE_BYTES)
+                .setBufferSizeInBytes(bytes.capacity())
                 .setTransferMode(AudioTrack.MODE_STATIC)
                 .build()
         } catch (_: UnsupportedOperationException) {
             // The phone is out of audio tracks: the chime is missed, and the listening goes on.
             return
         }
-        track.write(samples, 0, samples.size)
+        track.write(bytes, bytes.capacity(), AudioTrack.WRITE_BLOCKING)
         if (track.state == AudioTrack.STATE_INITIALIZED) track.play()
         handler.postDelayed({ track.release() }, samples.size * 1000L / Chime.RATE + RELEASE_AFTER_MS)
     }
@@ -135,9 +139,10 @@ class AndroidListeningCue(
             context.getSystemService(Vibrator::class.java)
         }
         if (!vibrator.hasVibrator()) return
-        // "A voice prompt": it is not muted with the touch vibrations of the system.
+        // Android's usage for "a voice prompt": it is not muted with the touch vibrations of the system.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            vibrator.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_COMMUNICATION_REQUEST))
+            val prompt = VibrationAttributes.USAGE_COMMUNICATION_REQUEST
+            vibrator.vibrate(effect, VibrationAttributes.createForUsage(prompt))
         } else {
             @Suppress("DEPRECATION")
             vibrator.vibrate(effect, AssistantAudio.SIGN)
@@ -145,10 +150,9 @@ class AndroidListeningCue(
     }
 
     private companion object {
-        /** Long enough to feel with the small motor of a cheap phone. */
-        const val PULSE_MS = 40L
-        const val GAP_MS = 90L
-        const val AMPLITUDE = VibrationEffect.DEFAULT_AMPLITUDE
+        /** Pauses and pulses in turn, in milliseconds: long enough to feel with the small motor of a cheap phone. */
+        val ONE_PULSE = longArrayOf(0, 40)
+        val TWO_PULSES = longArrayOf(0, 40, 90, 40)
 
         /** Bluetooth headphones play late. */
         const val RELEASE_AFTER_MS = 500L
