@@ -85,7 +85,7 @@ ozer-sheli/
 │   ├── apk-run/              הרצת ה-APK בסשן ב-APK-Runner (Robolectric): run.sh, והבקשות המוקלדות שהוא בודק
 │   └── github/               bootstrap.sh (תוויות ו-Milestones), junit_summary.py (סיכום בדיקות ב-CI)
 │
-├── design/                   סקיצות HTML: גלריה, מסכים, ווידג'טים, צילומי מסך, כלי בנייה
+├── design/                   סקיצות HTML: index.html (מה שקיים), next.html (מה שמתוכנן), צילומי מסך, כלי בנייה
 │
 ├── gradle/                   libs.versions.toml (כל הגרסאות) ו-Gradle wrapper
 ├── build.gradle.kts · settings.gradle.kts · gradle.properties · gradlew

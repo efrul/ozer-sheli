@@ -5,8 +5,9 @@
  *   node screenshots.cjs                      # default theme set → ../screenshots/<theme>/<frame>.png
  *   node screenshots.cjs --themes=calm-light  # some themes only
  *   node screenshots.cjs --only=home,list     # some frames only
+ *   node screenshots.cjs --themes=small-phone # both pages on a small phone with large text, at its own pixels
  *   node screenshots.cjs --audit              # rendered-text contrast audit, every preset × mode
- *                                             # (11 combinations: OLED is dark-only), no images
+ *                                             # (11 combinations: OLED is dark-only), both pages, no images
  *   node screenshots.cjs --keep               # also keep the raw renders in ../screenshots/_tmp (git-ignored)
  *   node screenshots.cjs --raw                # write unquantized PNGs (no palette compression; large)
  *
@@ -24,7 +25,7 @@ const { chromium } = require('playwright');
 const sharp = require('sharp');
 
 const ROOT = path.resolve(__dirname, '..');
-const PAGE = pathToFileURL(path.join(ROOT, 'sketches', 'index.html')).href;
+const PAGES = Object.fromEntries(['index', 'next'].map((p) => [p, pathToFileURL(path.join(ROOT, 'sketches', `${p}.html`)).href]));
 const OUT = path.join(ROOT, 'screenshots');
 const TMP = path.join(OUT, '_tmp');
 
@@ -35,12 +36,24 @@ const PHONES = [
 ];
 const WIDGETS = ['widgets-1', 'widgets-2', 'widgets-3', 'widget-styles'];
 const ALL = [...PHONES, ...WIDGETS];
+// next.html: the screens planned for 0.5
+const NEXT = [
+  'cal-month', 'cal-add', 'zmanim', 'home-next', 'action-edit', 'auto-when', 'auto-then', 'notif', 'stopwatch',
+  'transit-line', 'transit-stop', 'transit-trip', 'skills-store', 'skill-detail', 'settings', 'settings-voice',
+  'widgets-cal', 'widgets-act',
+];
 const THEMES = {
   'dynamic-light': { q: 'preset=dynamic&mode=light', frames: ALL },
   'dynamic-dark': { q: 'preset=dynamic&mode=dark', frames: ALL.filter((f) => f !== 'home-long') },
   'expressive-light': { q: 'preset=expressive&mode=light', frames: ALL.filter((f) => f !== 'home-long') },
   'calm-light': { q: 'preset=calm&mode=light', frames: ALL.filter((f) => f !== 'home-long') },
   'high-contrast-dark': { q: 'preset=highContrast&mode=dark', frames: ALL.filter((f) => f !== 'home-long') },
+  // 349×621dp with a font scale of 1.31, only the screen, at 480×854 px: the size every sketch has to work at.
+  // What continues below the fold of a planned screen is in <frame>-2.png.
+  'small-phone': {
+    q: 'preset=dynamic&mode=light&phone=small', scale: 1.375, screen: true,
+    frames: ALL.filter((f) => f !== 'home-long' && f !== 'widget-styles'), next: NEXT,
+  },
 };
 const AUDIT = [];
 for (const p of ['dynamic', 'expressive', 'calm', 'classic', 'highContrast', 'oled']) {
@@ -145,19 +158,35 @@ function auditInPage() {
   return { checked, skippedImage, fails };
 }
 
-async function open(browser, q) {
-  const page = await browser.newPage({ viewport: { width: 1760, height: 1100 }, deviceScaleFactor: 2 });
+async function open(browser, q, which = 'index', scale = 2) {
+  const page = await browser.newPage({ viewport: { width: 1760, height: 1100 }, deviceScaleFactor: scale });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto(`${PAGE}?${q}&shot=1`);
+  await page.goto(`${PAGES[which]}?${q}&shot=1`);
   await page.waitForFunction(() => window.__ready === true, null, { timeout: 20000 });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(250);
   return { page, errors };
 }
 
-async function shoot(page, frame, file) {
+/** The frame scrolled to its end, when at least 40px of it are below the fold; false when it all fits. */
+async function shootRest(page, frame, file) {
+  const fig = page.locator(`figure[data-shot="${frame}"]`);
+  const scrolled = await fig.evaluate((f) => {
+    const c = f.querySelector('.screen > .scroll, .ans .mid');
+    if (!c || f.querySelector('.psheet') || c.scrollHeight < c.clientHeight + 40) return false;
+    c.scrollTop = c.scrollHeight;
+    return true;
+  });
+  if (!scrolled) return false;
+  await page.waitForTimeout(60);
+  await fig.locator('.screen').screenshot({ path: file });
+  await fig.evaluate((f) => { f.querySelector('.screen > .scroll, .ans .mid').scrollTop = 0; });
+  return true;
+}
+
+async function shoot(page, frame, file, screenOnly) {
   if (frame === 'home-long') {
     await page.evaluate(() => document.querySelector('#f-home .device').classList.add('long'));
     await page.waitForTimeout(80);
@@ -166,7 +195,7 @@ async function shoot(page, frame, file) {
     return;
   }
   const fig = page.locator(`figure[data-shot="${frame}"]`);
-  const target = frame === 'widget-styles' ? fig.locator('.style-board') : fig.locator('.device');
+  const target = fig.locator(frame === 'widget-styles' ? '.style-board' : screenOnly ? '.screen, .launcher' : '.device');
   await target.scrollIntoViewIfNeeded();
   await target.screenshot({ path: file, omitBackground: frame !== 'widget-styles' });
 }
@@ -180,11 +209,11 @@ async function compress(src, dst) {
   const browser = await chromium.launch();
   if (args.audit) {
     let total = 0;
-    for (const [name, q] of AUDIT) {
-      const { page, errors } = await open(browser, q);
+    for (const [name, q, which] of Object.keys(PAGES).flatMap((p) => AUDIT.map((a) => [...a, p]))) {
+      const { page, errors } = await open(browser, q, which);
       const res = await page.evaluate(auditInPage);
       total += res.fails.length;
-      console.log(`${name.padEnd(20)} checked ${res.checked} text runs, over images ${res.skippedImage}, failures ${res.fails.length}${errors.length ? ' · page errors: ' + errors.join(' | ') : ''}`);
+      console.log(`${`${which} ${name}`.padEnd(26)} checked ${res.checked} text runs, over images ${res.skippedImage}, failures ${res.fails.length}${errors.length ? ' · page errors: ' + errors.join(' | ') : ''}`);
       for (const f of res.fails.slice(0, 12)) console.log(`   ${f.frame.padEnd(18)} ${f.ratio}:1 < ${f.need} · ${f.size}px · "${f.text}" · ${f.fg} on ${f.bg} · ${f.cls}`);
       await page.close();
     }
@@ -198,21 +227,28 @@ async function compress(src, dst) {
   for (const t of themes) {
     const conf = THEMES[t];
     if (!conf) throw new Error('unknown theme ' + t);
-    const { page, errors } = await open(browser, conf.q);
     const dir = path.join(OUT, t);
     fs.mkdirSync(dir, { recursive: true });
-    for (const f of conf.frames) {
-      if (only && !only.has(f)) continue;
-      const raw = path.join(TMP, `${t}--${f}.png`);
-      const dst = path.join(dir, `${f}.png`);
-      await shoot(page, f, raw);
-      await compress(raw, dst);
-      const sz = fs.statSync(dst).size;
-      bytes += sz; count++;
-      console.log(`${t}/${f}.png  ${(sz / 1024).toFixed(0)} KB`);
+    for (const [which, frames] of [['index', conf.frames], ['next', conf.next || []]]) {
+      if (!frames.some((f) => !only || only.has(f))) continue;
+      const { page, errors } = await open(browser, conf.q, which, conf.scale);
+      for (const f of frames) {
+        if (only && !only.has(f)) continue;
+        const save = async (name, render) => {
+          const raw = path.join(TMP, `${t}--${name}.png`);
+          const dst = path.join(dir, `${name}.png`);
+          if (await render(raw) === false) return;
+          await compress(raw, dst);
+          const sz = fs.statSync(dst).size;
+          bytes += sz; count++;
+          console.log(`${t}/${name}.png  ${(sz / 1024).toFixed(0)} KB`);
+        };
+        await save(f, (raw) => shoot(page, f, raw, conf.screen));
+        if (which === 'next') await save(`${f}-2`, (raw) => shootRest(page, f, raw));
+      }
+      if (errors.length) console.log('page errors:', errors.join(' | '));
+      await page.close();
     }
-    if (errors.length) console.log('page errors:', errors.join(' | '));
-    await page.close();
   }
   await browser.close();
   if (!args.raw && !args.keep) fs.rmSync(TMP, { recursive: true, force: true });

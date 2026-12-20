@@ -1,0 +1,78 @@
+/* =====================================================================================
+   A phone with a small screen and large text: 480x854 px at 220 dpi = 349x621dp, font scale 1.31,
+   a 24dp status bar, no navigation bar and no rounded corners. It is the repository owner's phone,
+   and the size every sketch has to work at (docs/design/README.md, "מסך קטן וגופן גדול").
+   Text is sp, so it grows by --fs; the rest is dp. On so little height the screens use a short
+   layout: save in the app bar, one-line headers, labels that wrap. .only-short and .only-tall mark
+   what belongs to one of the two.
+   ===================================================================================== */
+[data-phone='regular'] :is(.screen, .launcher) { --fs: calc(1 / var(--text-zoom, 1)); }
+.only-short { display: none !important; }
+[data-phone='small'] .only-short { display: inline-flex !important; }
+[data-phone='small'] li.only-short { display: flex !important; }
+[data-phone='small'] .only-tall { display: none !important; }
+
+[data-phone='small'] .frame { width: calc(369px * var(--frame-zoom)); }
+[data-phone='small'] .device { width: 369px; height: 641px; border-radius: 26px; }
+[data-phone='small'] :is(.screen, .launcher) { width: 349px; height: 621px; border-radius: 3px; --fs: calc(1.31 / var(--text-zoom, 1)); --sb-h: 24px; --nav-h: 0px; }
+[data-phone='small'] :is(.sb-cam, m-gesture) { display: none; }
+[data-phone='small'] m-status { padding-inline: 10px 8px; }
+[data-phone='small'] .scroll { padding-bottom: 16px; }
+[data-phone='small'] .scroll.has-dock { padding-bottom: 88px; }
+[data-phone='small'] .scroll.has-fab { padding-bottom: 80px; }
+[data-bleed] .g-sec { padding-inline: 0; }
+[data-bleed] .g-sec > header { padding-inline: 16px; }
+[data-bleed] .frame { width: 100%; }
+[data-bleed] .device { width: 349px; height: 621px; padding: 0; border-radius: 0; box-shadow: 0 0 0 1px var(--md-outline-variant); }
+[data-bleed] .frame figcaption { padding-inline: 16px; }
+
+/* app bars, chips and lists */
+[data-phone='small'] .topbar { height: auto; min-height: 52px; padding-block: 2px; }
+/* a fraction of a pixel above a sticky bar must not show the list under it */
+[data-phone='small'] :is(.topbar, .search-appbar) { box-shadow: 0 -2px 0 var(--md-surface); }
+[data-phone='small'] .topbar h1 { font-size: 26px; line-height: 34px; }
+[data-phone='small'] .topbar .btn.filled { --h: 40px; padding-inline: 16px; margin-inline-end: 8px; }
+[data-phone='small'] .chip { height: auto; min-height: 36px; padding-block: 4px; }
+[data-phone='small'] .group-label { padding-block: 10px 6px; }
+[data-phone='small'] .sec-h { min-height: 40px; margin-bottom: 0; }
+[data-phone='small'] .seg-i .what > *, [data-phone='small'] .trow .what > *, [data-phone='small'] .act .tx > * { white-space: normal; }
+[data-phone='small'] .seg-i .when { width: 66px; }
+[data-phone='small'] .btn { height: auto; min-height: var(--h); }
+[data-phone='small'] .cgroup { --cg-h: 42px; }
+[data-phone='small'] .cgroup > button { white-space: nowrap; }
+
+/* widgets, on a launcher of five rows */
+[data-phone='small'] .hs-grid { top: 24px !important; grid-auto-rows: 102px; }
+[data-phone='small'] .hs-dock { height: 76px; bottom: 2px; }
+[data-phone='small'] .w { margin: 6px; }
+[data-phone='small'] .hs-date { display: none; }
+
+/* ---------- index.html: what the app already does on a low screen, and what large text needs ---------- */
+/* under 700dp of height the suggestions have no reason line, and home has no chips above the bar (D2, D16) */
+[data-phone='small'] .tile .t-bs { display: none; }
+[data-phone='small'] .dock .sugg-row { display: none; }
+[data-phone='small'] .searchbar { gap: 6px; padding-inline: 14px 4px; }
+[data-phone='small'] .searchbar span { white-space: nowrap; }
+[data-phone='small'] .result-card .btn { flex: 1 1 auto; gap: 6px; padding-inline: 10px; }
+[data-phone='small'] .rc-items span { height: auto; }
+
+/* widgets: the same content, with one thing less in every cell that is two cells wide */
+[data-phone='small'] .w.w-cmd { padding-inline: 8px; }
+[data-phone='small'] .w.w-cmd .ph { white-space: nowrap; }
+[data-phone='small'] .w.w-cmd .wbtn { width: 40px; height: 40px; }
+[data-phone='small'] .w[data-w='list2'] .wh .hic { display: none; }
+[data-phone='small'] .w.w-list .it { gap: 6px; padding-inline: 6px; }
+[data-phone='small'] .w.w-qc4 .qb, [data-phone='small'] .w.w-qc2 .qb { padding: 4px 0; font-size: calc(11px * var(--fs, 1)); }
+[data-phone='small'] .w.w-heb { padding: 6px 12px; }
+[data-phone='small'] .w.w-heb .hd { font-size: calc(18px * var(--fs, 1)); line-height: calc(22px * var(--fs, 1)); white-space: nowrap; }
+[data-phone='small'] .w.w-heb :is(.hy, .gd) { white-space: nowrap; }
+[data-phone='small'] .w.w-note { padding: 10px 12px; gap: 4px; }
+[data-phone='small'] .w.w-note p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+[data-phone='small'] .w[data-w^='note1'] .nt { display: block; font-size: calc(14px * var(--fs, 1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-phone='small'] .w[data-w^='note1'] .nt m-icon { display: none; }
+[data-phone='small'] .w[data-w^='note1'] p { -webkit-line-clamp: 1; }
+[data-phone='small'] .w.w-next1 { gap: 4px; padding: 8px; }
+[data-phone='small'] .w.w-next1 .tx b { font-size: calc(17px * var(--fs, 1)); line-height: calc(22px * var(--fs, 1)); }
+[data-phone='small'] .w.w-next1 .tx span { font-size: calc(12px * var(--fs, 1)); line-height: calc(16px * var(--fs, 1)); }
+[data-phone='small'] .w.w-next1 .wbtn { width: 36px; height: 36px; }
+[data-phone='small'] .w.w-next .it .tx { white-space: normal; }

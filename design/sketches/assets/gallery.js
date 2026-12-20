@@ -27,6 +27,7 @@
   ];
   const BASE = {
     preset: 'dynamic', mode: 'light', wallpaper: 'kinneret', seed: '#2F6FDE', spec: '2025',
+    phone: root.dataset.phone || 'regular', // a page chooses its own default on <html data-phone>
   };
   const state = Object.assign({}, BASE, presetFields('dynamic'));
 
@@ -46,7 +47,7 @@
     if (!SHOT && ![...params.keys()].length) {
       try { saved = JSON.parse(localStorage.getItem('ozer-design-state') || 'null'); } catch (e) { saved = null; }
     }
-    if (saved && T.PRESETS[saved.preset]) Object.assign(state, saved);
+    if (saved && T.PRESETS[saved.preset]) Object.assign(state, saved, { phone: BASE.phone });
     const pr = params.get('preset');
     if (pr && T.PRESETS[pr]) Object.assign(state, presetFields(pr));
     const map = {
@@ -60,6 +61,7 @@
       shape: (v) => (['rounded', 'expressive', 'soft', 'sharp'].includes(v) ? v : undefined),
       density: (v) => (['-1', '0', '1'].includes(v) ? Number(v) : undefined),
       motion: (v) => (['expressive', 'standard', 'reduced'].includes(v) ? v : undefined),
+      phone: (v) => (['regular', 'small'].includes(v) ? v : undefined),
     };
     for (const [k, fn] of Object.entries(map)) {
       if (!params.has(k)) continue;
@@ -270,6 +272,7 @@
     root.dataset.font = state.font;
     root.dataset.motion = state.motion;
     root.dataset.preset = state.preset;
+    root.dataset.phone = state.phone;
     root.style.setProperty('--font-ui', FONTS[state.font]);
     const hc = state.minWeight >= 500;
     root.style.setProperty('--w-400', hc ? 500 : 400);
@@ -289,6 +292,7 @@
       renderPresetCards();
       renderTokens();
       updateAlpha();
+      fitFrames();
     }
     saveState();
   }
@@ -446,7 +450,7 @@
       <div class="items"><div class="it"><span class="tm">10:00</span><span class="tx">פגישה עם דנה<small>יומן · בעוד 19 דק׳</small></span></div><div class="it"><span class="tm">20:00</span><span class="tx">להוציא את הכביסה<small>תזכורת</small></span><button class="wbtn tint" aria-label="בוצע"><m-icon n="check"></m-icon></button></div><div class="it"><span class="tm">06:30</span><span class="tx">שעון מעורר<small>מחר</small></span><button class="wbtn tint" aria-label="ביטול השעון"><m-icon n="alarm_on"></m-icon></button></div></div>`,
     next1: () => `<div class="tx"><b>20:00</b><span>להוציא את הכביסה</span></div><button class="wbtn" aria-label="בוצע"><m-icon n="check"></m-icon></button>`,
     heb2: () => `<p class="hd">ו׳ בטבת</p><p class="hy">תשפ״ז · ויגש</p><p class="gd">רביעי, <span class="ltr">16.12</span></p>`,
-    heb4: () => `<m-shape s="cookie9" fixed><m-icon n="calendar_month"></m-icon></m-shape><div class="mid"><b style="font-size:16px;line-height:22px">ו׳ בטבת תשפ״ז</b><span style="font-size:12px;line-height:16px">פרשת ויגש</span></div><div class="end"><span>חצות היום</span><b>11:35</b></div>`,
+    heb4: () => `<m-shape s="cookie9" fixed><m-icon n="calendar_month"></m-icon></m-shape><div class="mid"><b style="font-size:calc(16px * var(--fs, 1));line-height:calc(22px * var(--fs, 1))">ו׳ בטבת תשפ״ז</b><span style="font-size:calc(12px * var(--fs, 1));line-height:calc(16px * var(--fs, 1))">פרשת ויגש</span></div><div class="end"><span>חצות היום</span><b>11:35</b></div>`,
     smart: () => `<button class="sa"><m-shape s="cookie9" fixed><m-icon n="timer"></m-icon></m-shape>טיימר</button><button class="sa"><m-shape s="sunny" fixed><m-icon n="call"></m-icon></m-shape>לאמא</button><button class="sa"><m-shape s="arch" fixed><m-icon n="navigation"></m-icon></m-shape>לעבודה</button><button class="sa"><m-shape s="clover4" fixed><m-icon n="do_not_disturb_on"></m-icon></m-shape>שקט</button>`,
   };
   const WCLASS = {
@@ -523,6 +527,7 @@
     radio($('ctl-density'), state.density);
     radio($('ctl-contrast'), state.contrast);
     radio($('ctl-motion'), state.motion);
+    radio($('ctl-phone'), state.phone);
     radio($('ctl-seed'), state.source === 'wallpaper' ? 'wall:' + state.wallpaper : 'seed:' + state.seed.toUpperCase());
     radio($('in-presets'), state.preset);
     radio($('in-source'), state.source);
@@ -599,6 +604,7 @@
     bindGroup('ctl-density', 'density', Number);
     bindGroup('ctl-contrast', 'contrast', Number);
     bindGroup('ctl-motion', 'motion');
+    bindGroup('ctl-phone', 'phone');
     bindGroup('in-presets', 'preset');
     bindGroup('in-source', 'source');
     bindGroup('in-swatches', 'swatch');
@@ -745,9 +751,19 @@
 
   /* ---------------------------------------------------------------- layout helpers */
   function fitFrames() {
-    const vw = document.documentElement.clientWidth;
-    const z = Math.min(1, (vw - 32) / 380);
+    const vw = document.documentElement.clientWidth, small = state.phone === 'small';
+    // on a phone, the small screen fills the width without a frame: on the phone it was measured on, it is life-size
+    const bleed = small && vw <= 430 && !SHOT;
+    root.toggleAttribute('data-bleed', bleed);
+    const z = bleed ? vw / 349 : Math.min(1, (vw - 32) / (small ? 369 : 380));
     root.style.setProperty('--frame-zoom', SHOT ? 1 : z.toFixed(4));
+    // Android enlarges the text of web pages by the system's font size, and a sketch must not grow twice
+    const probe = document.createElement('span');
+    probe.style.cssText = 'position:absolute;visibility:hidden;font:100px/1 monospace';
+    probe.textContent = 'x';
+    document.body.append(probe);
+    root.style.setProperty('--text-zoom', (probe.offsetHeight / 100 || 1).toFixed(3));
+    probe.remove();
     // the five style panes stay on one row on wide screens (scaled), and stack on narrow ones
     const board = document.getElementById('style-board');
     if (board) {
