@@ -486,6 +486,16 @@ class EngineTest {
     }
 
     @Test
+    fun `a trigger that cannot be saved says why in its tool's words`() = runTest {
+        val unsaved = FakeBuiltin("trigger.location.arrive") { BuiltinResult.fail("no position saved for home") }
+        val engine = engine(EngineOptions(automations = { true }), builtins = listOf(unsaved))
+        val failed = assertInstanceOf(Response.Failed::class.java, engine.handle(request("כשאגיע הביתה תדליק את הפנס")))
+        assertEquals("צריך לשמור קודם איפה המקום.", failed.say)
+        assertEquals("no position saved for home", failed.reason)
+        assertEquals("off", torchState)
+    }
+
+    @Test
     fun `an automation is offered as its trigger and conditions say themselves`() = runTest {
         // As trigger.time.at answers: "ב-07:00" without days, which the automation's repeat makes once or every day.
         val timeAt = FakeBuiltin("trigger.time.at") { args ->

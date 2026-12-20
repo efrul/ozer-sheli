@@ -571,7 +571,7 @@ class DefaultAssistantEngine(
      * Asks to save an automation. It says when the automation fires as its trigger says it ("כל יום ב-07:00") and its
      * conditions as each says itself ("בלילה"), asking them as dry runs, as the app asks a trigger when to arm it. A
      * trigger that does not fire again, such as a time that has passed, is not offered for saving, nor is a condition
-     * that cannot be checked ("אם הסוללה מתחת ל-150 אחוז"). A trigger that needs a permission to see its event, or a
+     * that cannot be checked ("אם הסוללה מתחת ל-150 אחוז"); either says why in its tool's `he.fail`. A trigger that needs a permission to see its event, or a
      * condition that needs one to read the phone (`permissions` in their answers), fails with "missing permissions: …"
      * until it is granted, which the app turns into a button that asks for it. An automation whose trigger waits for an
      * event (`watch`) repeats: "כשמחברים אוזניות" is a rule, not a single time.
@@ -579,7 +579,9 @@ class DefaultAssistantEngine(
     private suspend fun askToSave(plan: Plan, compound: CompoundInterpretation, now: LocalDateTime): Response {
         val trigger = plan.trigger?.let { dryRun(it, now) }
         if (trigger != null && !trigger.ok) {
-            return Response.Failed(Texts.missing(trigger.missing) ?: Texts.AUTOMATION_NEVER, trigger.error)
+            // Its tool's own words say why best, as a condition's do: "צריך לשמור קודם איפה הבית".
+            val say = trigger.say?.ifBlank { null } ?: Texts.missing(trigger.missing) ?: Texts.AUTOMATION_NEVER
+            return Response.Failed(say, trigger.error)
         }
         val checks = compound.conditions.map { condition ->
             dryRun(PlanCall(condition.toolId, PlanBuilder.args(condition)), now)

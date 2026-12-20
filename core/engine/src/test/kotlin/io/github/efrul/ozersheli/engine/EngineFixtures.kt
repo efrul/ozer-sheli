@@ -223,6 +223,7 @@ object EngineFixtures {
             params:
               place: { type: place, required: true }
             run: { builtin: trigger.location.arrive }
+            say: { he: "{result.text}", he.fail: "צריך לשמור קודם איפה המקום." }
           - id: trigger.bluetooth
             kind: trigger
             name: { he: "חיבור בלוטות'" }
