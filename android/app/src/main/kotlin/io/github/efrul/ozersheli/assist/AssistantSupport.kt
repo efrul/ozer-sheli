@@ -95,10 +95,15 @@ fun List<RankedSuggestion>.toChips(limit: Int = SUGGESTION_CHIPS): List<ChipItem
 
 /**
  * The menu that "+" opens (docs/design/screens.md §2, the sketch's FAB menu), nearest to "+" last: a note and a
- * reminder start typing their request; a list opens the new-list dialog, since lists are named in the app. Automations
- * join them in 0.4.
+ * reminder start typing their request; a list opens the new-list dialog, since lists are named in the app; an
+ * automation starts typing "כש", the way most of them are said ("כשמגיעים הביתה…").
  */
 fun createMenuItems(context: Context): List<ChipItem> = listOf(
+    ChipItem(
+        context.getString(R.string.create_automation),
+        OzerIcons.Bolt,
+        ChipKeys.type(context.getString(R.string.suggest_automation_prefill)),
+    ),
     ChipItem(context.getString(R.string.create_list), OzerIcons.Checklist, ChipKeys.NEW_LIST),
     ChipItem(
         context.getString(R.string.create_reminder),

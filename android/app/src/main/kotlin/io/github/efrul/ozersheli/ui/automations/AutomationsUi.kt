@@ -107,7 +107,7 @@ data class AutomationsUiState(
         /** The icon of an automation's trigger: a clock for a time, a candle for zmanim, a house for a place. */
         @DrawableRes
         fun icon(automation: SavedAutomation): Int {
-            val tool = automation.triggerTool ?: return OzerIcons.Sparkle
+            val tool = automation.triggerTool ?: return OzerIcons.Bolt
             return when {
                 tool.startsWith("trigger.time") -> OzerIcons.Schedule
                 tool.startsWith("trigger.zmanim") -> OzerIcons.Candle
@@ -117,7 +117,7 @@ data class AutomationsUiState(
                 tool == "trigger.bluetooth" -> OzerIcons.Bluetooth
                 tool == "trigger.wifi" -> OzerIcons.Wifi
                 tool.startsWith("trigger.place") -> if (atWork(automation)) OzerIcons.Work else OzerIcons.Home
-                else -> OzerIcons.Sparkle
+                else -> OzerIcons.Bolt
             }
         }
 
@@ -156,7 +156,7 @@ data class AutomationDetailUiState(
     val steps: List<String> = emptyList(),
     /** All of it in one line, for an automation saved before its parts were kept. */
     val title: String = "",
-    @param:DrawableRes val icon: Int = OzerIcons.Sparkle,
+    @param:DrawableRes val icon: Int = OzerIcons.Bolt,
     val enabled: Boolean = true,
     /** "רצה לאחרונה אתמול ב-18:42"; null before its first run. */
     val lastRun: String? = null,
