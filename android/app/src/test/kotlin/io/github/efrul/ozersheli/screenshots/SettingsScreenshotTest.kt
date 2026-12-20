@@ -1,6 +1,10 @@
 package io.github.efrul.ozersheli.screenshots
 
 import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -49,8 +53,13 @@ class SettingsScreenshotTest {
 
     /** The phone force-stopped the app: a warning above everything else (docs/design/screens.md §12). */
     @Test
-    fun settingsForceStopped() = compose.capture("settings_force_stopped") {
-        SettingsScreen(state = FORCE_STOPPED, actions = SettingsActions(), onBack = {})
+    fun settingsForceStopped() {
+        // As in the app, where the screen opens a moment before its state is read.
+        var state by mutableStateOf(SettingsUiState())
+        compose.setThemed { SettingsScreen(state = state, actions = SettingsActions(), onBack = {}) }
+        compose.runOnIdle { state = FORCE_STOPPED }
+        compose.onNodeWithText("תזכורות בסיכון").assertIsDisplayed()
+        compose.onRoot().captureRoboImage(Shots.path("settings_force_stopped"))
     }
 
     /** What its button explains, and the button there that opens the app's page in the system settings. */

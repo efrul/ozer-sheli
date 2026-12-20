@@ -180,8 +180,10 @@ fun SettingsScreen(
                 .padding(padding),
             contentPadding = PaddingValues(bottom = 32.dp),
         ) {
-            if (state.forceStopped) {
-                item("force-stopped") {
+            // Its item is always there: the state is read after the screen opens, and a list keeps its first item where
+            // it is when another one comes before it, which would leave the warning above the screen.
+            item("force-stopped") {
+                if (state.forceStopped) {
                     NoticeCard(
                         icon = OzerIcons.Notifications,
                         title = stringResource(R.string.settings_stopped_title),
