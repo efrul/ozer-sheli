@@ -11,6 +11,26 @@ optional imported embedding model (stage 2), and executes **tools defined in dat
 
 Start with [docs/README.md](docs/README.md) and [docs/PROJECT_MAP.md](docs/PROJECT_MAP.md).
 
+## Before you start
+
+Read the plan before writing anything; the decisions are already made there, and the owner expects a new session to know them.
+
+1. `git fetch`, and branch from `origin/main`. Check the open PRs and the table in
+   [docs/dev/agent-sessions.md §3](docs/dev/agent-sessions.md#3-סשנים-במקביל): another session may hold what you are about to change.
+2. Always: the section of the version you work on in [docs/roadmap.md](docs/roadmap.md), with its **מצב** block, and the
+   last handoff in [agent-sessions.md](docs/dev/agent-sessions.md).
+3. By what you change:
+
+| The change | Read first |
+|---|---|
+| A screen, a component, a widget | [docs/design/README.md](docs/design/README.md), the screen's section in [screens.md](docs/design/screens.md) or [widgets.md](docs/design/widgets.md), its sketch (`design/screenshots/small-phone/`, [design/README.md](design/README.md)), and the open decisions in the reviews (`docs/design/review-*.md`) |
+| An item with an id (`U7`, `D10`) | Its row and details in the review, the research it links to, and the ADR if it has one |
+| Understanding Hebrew (NLU) | [docs/nlu/README.md](docs/nlu/README.md) and the stage's document |
+| A skill pack | The `ozer-pack-author` skill and [docs/skills-system/README.md](docs/skills-system/README.md) |
+| Assistant, speech, automations, updates | The document in `docs/platform/`, and its ADR |
+
+4. In the first message, say which of these you read and what they decided about the task. If the task contradicts them, ask.
+
 ## Repository layout (short)
 
 | Path | What |

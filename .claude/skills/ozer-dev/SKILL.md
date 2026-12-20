@@ -15,6 +15,11 @@ keeps one change from silently breaking another. A change that skips them pushes
 
 ## 1. Orient first
 
+Do "Before you start" in `AGENTS.md`: fetch `main`, then read the roadmap section of the version you work on and the
+documents for the kind of change (the design language, the screen's spec and its sketch, the review item, the research).
+The plan, the sketches and the research hold decisions that are not visible in the code, and redoing them costs the owner
+a round of corrections.
+
 Read `docs/PROJECT_MAP.md` before touching anything; it says where every concern lives and is kept current.
 The short version:
 
@@ -48,7 +53,7 @@ hit two or three rows; do every part in the same branch, because the PR checklis
 | Skill pack | `skills/<id>/README.md`, `skills/<id>/CHANGELOG.md`, bump `version` once per app release (already bumped since the last release: add to that section) | `ozer validate --strict`, `ozer test`, `ozer bench` |
 | NLU (normalizer, matcher, lexicon, slot parsers) | `docs/nlu/` if behavior changed | `./gradlew :core:nlu:test`, `ozer bench`: more than 1 point drop on any intent blocks the PR |
 | New Android permission | Permissions table in `docs/platform/assistant.md` §4, with the reason | – |
-| Screen, component or widget | `docs/design/` | Re-record Roborazzi: `./gradlew :android:app:recordRoborazziDebug`, attach before/after to the PR |
+| Screen, component or widget | `docs/design/`, and the sketch when the design changed (it has to work on the small phone too: `docs/design/README.md` §6) | Re-record Roborazzi: `./gradlew :android:app:recordRoborazziDebug`, attach before/after to the PR |
 | New term | `docs/glossary.md` | – |
 | New dependency | `gradle/libs.versions.toml` only, and its license in `THIRD_PARTY_NOTICES.md` | – |
 | Build, test or release step | `docs/dev/` | – |
