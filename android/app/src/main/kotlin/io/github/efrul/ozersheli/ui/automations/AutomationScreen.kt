@@ -160,18 +160,22 @@ private fun AutomationContent(
         item("enabled") { EnabledRow(state, actions.onEnabled) }
         if (state.whenText == null) {
             // Saved before its parts were kept: all of it in one block.
-            item("all") { Block(state.icon, state.title, index = 0, count = 1) }
+            item("all") { Block(FlowStep.WHEN, state.icon, state.title, shape = 0) }
         } else {
             item("when") { BlockHeader(FlowStep.WHEN, R.string.automation_when_title) }
-            item("when-block") { Block(state.icon, state.whenText, state.waitsFor ?: state.nextRun, 0, 1) }
+            item("when-block") {
+                // An event says itself again as what it waits for ("כשמחברים אוזניות"); a time says when it runs next.
+                val detail = (state.waitsFor ?: state.nextRun)?.takeIf { it != state.whenText }
+                Block(FlowStep.WHEN, state.icon, state.whenText, detail, shape = 0)
+            }
             state.ifText?.let { conditions ->
                 item("if") { BlockHeader(FlowStep.IF, R.string.automation_if_title) }
-                item("if-block") { Block(OzerIcons.Help, conditions, index = 0, count = 1) }
+                item("if-block") { Block(FlowStep.IF, OzerIcons.Help, conditions, shape = 1) }
             }
             if (state.steps.isNotEmpty()) {
                 item("then") { BlockHeader(FlowStep.THEN, R.string.automation_then_title) }
                 itemsIndexed(state.steps, key = { i, _ -> "step-$i" }) { i, step ->
-                    Block(OzerIcons.Play, step, index = i, count = state.steps.size)
+                    Block(FlowStep.THEN, OzerIcons.Play, step, shape = 2 + i, index = i, count = state.steps.size)
                 }
             }
         }
@@ -269,9 +273,27 @@ private fun BlockHeader(step: FlowStep, @StringRes title: Int) {
     }
 }
 
-/** A block: a shaped icon, what it says, and a detail line under it. */
+/**
+ * A block: a shaped icon in its part's color (as the sketch's editor: "כאשר" on primary, "אם" on tertiary, "אז" on
+ * secondary), what it says, and a detail line under it. [shape] picks the icon's shape, so that blocks next to each
+ * other differ; [index] and [count] place it in its part's group.
+ */
 @Composable
-private fun Block(@DrawableRes icon: Int, text: String, detail: String? = null, index: Int, count: Int) {
+private fun Block(
+    step: FlowStep,
+    @DrawableRes icon: Int,
+    text: String,
+    detail: String? = null,
+    shape: Int,
+    index: Int = 0,
+    count: Int = 1,
+) {
+    val colors = MaterialTheme.colorScheme
+    val (container, content) = when (step) {
+        FlowStep.WHEN -> colors.primaryContainer to colors.onPrimaryContainer
+        FlowStep.IF -> colors.tertiaryContainer to colors.onTertiaryContainer
+        FlowStep.THEN -> colors.secondaryContainer to colors.onSecondaryContainer
+    }
     Surface(
         shape = segmentShape(index, count),
         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -280,7 +302,7 @@ private fun Block(@DrawableRes icon: Int, text: String, detail: String? = null, 
             .padding(horizontal = OzerTheme.spacing.screen),
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconContainer(icon = icon, index = index)
+            IconContainer(icon = icon, index = shape, containerColor = container, contentColor = content)
             Column(
                 Modifier
                     .weight(1f)

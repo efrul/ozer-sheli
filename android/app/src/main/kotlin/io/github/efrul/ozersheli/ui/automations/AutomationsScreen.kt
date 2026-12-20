@@ -127,7 +127,7 @@ fun AutomationsScreen(state: AutomationsUiState, actions: AutomationsActions, mo
             if (empty) {
                 item("empty") {
                     EmptyState(
-                        icon = OzerIcons.Schedule,
+                        icon = OzerIcons.Bolt,
                         title = stringResource(R.string.automations_empty),
                         body = stringResource(R.string.automations_empty_body),
                         actionLabel = stringResource(R.string.automations_new),

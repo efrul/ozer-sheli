@@ -185,7 +185,7 @@
     <!-- The automations screens (docs/design/screens.md §7) -->
     <string name="automations_title">אוטומציות</string>
     <string name="automations_open">האוטומציות שלי</string>
-    <string name="automations_runs">יומן ריצות</string>
+    <string name="automations_runs">יומן הרצות</string>
     <string name="automations_more">אפשרויות נוספות</string>
     <string name="automations_pause_all">השהיית כל האוטומציות</string>
     <string name="automations_pause_all_body">כשטריגר מופעל לא רץ כלום, וההרצה נרשמת ביומן כמושהית.</string>
