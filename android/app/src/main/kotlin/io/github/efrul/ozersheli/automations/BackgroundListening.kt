@@ -49,18 +49,33 @@ class BackgroundListening(
             if (ListeningService.inForeground) context.stopService(Intent(context, ListeningService::class.java))
             return
         }
-        try {
-            ContextCompat.startForegroundService(context, ListeningService.intent(context, watches))
-        } catch (_: IllegalStateException) {
-            // Android 12 and later do not let an app in the background start one. It starts when the app is opened,
-            // after a reboot or an update, or when an automation's alarm comes.
-        }
+        start(context, ListeningService.intent(context, watches))
     }
 
     companion object {
         /** What only a running process hears. Bluetooth comes to a receiver in the manifest, also while it is not. */
         val IN_PROCESS: Set<String> =
             setOf(DeviceEvents.BATTERY_LOW, DeviceEvents.POWER, DeviceEvents.HEADPHONES, DeviceEvents.WIFI)
+
+        /**
+         * Starts the service with [intent]. From the front with a plain start, which is allowed there and has no
+         * deadline: the service goes to the foreground when it gets the main thread. A start for the foreground must
+         * get there within 10 seconds or Android crashes the app ("did not then call Service.startForeground()"), and
+         * the first frame after an update can hold the main thread that long on a slow phone.
+         */
+        fun start(context: Context, intent: Intent) {
+            try {
+                context.startService(intent)
+            } catch (_: IllegalStateException) {
+                // In the background (Android 8 and later) only a start for the foreground is allowed.
+                try {
+                    ContextCompat.startForegroundService(context, intent)
+                } catch (_: IllegalStateException) {
+                    // Android 12 and later do not let an app in the background start one. It starts when the app is
+                    // opened, after a reboot or an update, or when an automation's alarm comes.
+                }
+            }
+        }
 
         /** The watches the service should listen for, or none when it should not run. */
         fun wanted(watches: Set<String>, enabled: Boolean, assistant: Boolean): Set<String> =

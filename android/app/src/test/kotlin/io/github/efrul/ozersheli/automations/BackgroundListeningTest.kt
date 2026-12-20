@@ -2,6 +2,9 @@ package io.github.efrul.ozersheli.automations
 
 import android.app.Application
 import android.app.Notification
+import android.content.ComponentName
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -128,6 +131,47 @@ class BackgroundListeningTest {
         val service = run(intent)
         assertNotNull(shadowOf(service).lastForegroundNotification)
         assertTrue(shadowOf(service).isStoppedBySelf)
+    }
+
+    @Test
+    fun `a plain start from the front, and a start for the foreground only from the background`() {
+        val intent = ListeningService.intent(app, listOf(DeviceEvents.POWER))
+        val front = Starts(app, inBackground = false)
+        BackgroundListening.start(front, intent)
+        assertEquals("no deadline to reach the foreground while the main thread is busy", listOf("plain"), front.calls)
+
+        val background = Starts(app, inBackground = true)
+        BackgroundListening.start(background, intent)
+        assertEquals(listOf("plain", "foreground"), background.calls)
+
+        val refused = Starts(app, inBackground = true, foregroundAllowed = false)
+        BackgroundListening.start(refused, intent)
+        assertEquals(
+            "Android 12 and later refuse both from the background",
+            listOf("plain", "foreground"),
+            refused.calls,
+        )
+    }
+
+    /** Records how the service was started, refusing what Android refuses an app in the background. */
+    private class Starts(
+        base: Context,
+        private val inBackground: Boolean,
+        private val foregroundAllowed: Boolean = true,
+    ) : ContextWrapper(base) {
+        val calls = mutableListOf<String>()
+
+        override fun startService(service: Intent?): ComponentName? {
+            calls += "plain"
+            if (inBackground) throw IllegalStateException("Not allowed to start service: app is in background")
+            return service?.component
+        }
+
+        override fun startForegroundService(service: Intent?): ComponentName? {
+            calls += "foreground"
+            if (!foregroundAllowed) throw IllegalStateException("startForegroundService() not allowed")
+            return service?.component
+        }
     }
 
     @Test
