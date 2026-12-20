@@ -11,6 +11,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -33,8 +34,34 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = Application::class)
 class SettingsScreenshotTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val font = object : org.junit.rules.ExternalResource() {
+        override fun before() {
+            val small = android.content.res.Resources.getSystem().displayMetrics.densityDpi == 220
+            if (small) org.robolectric.RuntimeEnvironment.setFontScale(1.31f)
+        }
+    }
+
+    @get:Rule(order = 1)
     val compose = createComposeRule()
+
+    @Test
+    @Config(qualifiers = "he-rIL-ldrtl-w349dp-h597dp-220dpi")
+    fun temporarySmallPhone() {
+        compose.setContent {
+            io.github.efrul.ozersheli.designsystem.theme.OzerTheme(dynamicColor = false) {
+                SettingsScreen(state = FORCE_STOPPED, actions = SettingsActions(), onBack = {})
+            }
+        }
+        val errors = mutableListOf<Throwable>()
+        runCatching { compose.onRoot().captureRoboImage(Shots.path("tmp_small_card")) }.onFailure { errors += it }
+        compose.onNodeWithText("איך מחריגים").performClick()
+        compose.onNodeWithText("איך מחריגים את עוזר שלי").assertExists()
+        runCatching { captureScreen("tmp_small_how") }.onFailure { errors += it }
+        compose.onNode(hasText("האזהרה נעלמת", substring = true)).performScrollTo()
+        runCatching { captureScreen("tmp_small_how_end") }.onFailure { errors += it }
+        assertTrue("$errors", errors.isEmpty())
+    }
 
     @Test
     fun settings() = compose.capture("settings") {
