@@ -55,11 +55,13 @@ class AssistantControllerTest {
     private class FakeSpeech : SpeechPort {
         var onEvent: ((SpeechEvent) -> Unit)? = null
         var biasing: List<String> = emptyList()
+        var starts = 0
         var stops = 0
 
         override fun start(biasing: List<String>, onEvent: (SpeechEvent) -> Unit) {
             this.biasing = biasing
             this.onEvent = onEvent
+            starts++
         }
 
         override fun stop() {
@@ -75,13 +77,22 @@ class AssistantControllerTest {
         val said = mutableListOf<String>()
         var stops = 0
         var released = false
+        private var onDone: (() -> Unit)? = null
 
-        override fun speak(text: String) {
+        override fun speak(text: String, onDone: () -> Unit) {
             said += text
+            this.onDone = onDone
+        }
+
+        /** The voice reached the end of what it was given last, unless it was cut off. */
+        fun finish() {
+            onDone?.invoke()
+            onDone = null
         }
 
         override fun stop() {
             stops++
+            onDone = null
         }
 
         override fun release() {
@@ -95,6 +106,7 @@ class AssistantControllerTest {
         handled: MutableList<Pair<Request, Response>> = mutableListOf(),
         speaker: SpeakerPort? = null,
         speakReplies: () -> Boolean = { true },
+        listenAfterQuestion: () -> Boolean = { true },
     ) = AssistantController(
         engine = engine,
         scope = this,
@@ -106,6 +118,7 @@ class AssistantControllerTest {
         onHandled = { request, response -> handled += request to response },
         speaker = speaker,
         speakReplies = speakReplies,
+        listenAfterQuestion = listenAfterQuestion,
     )
 
     private fun FakeSpeech.say(text: String) = onEvent!!(SpeechEvent.Final(listOf(text), emptyList()))
@@ -357,6 +370,162 @@ class AssistantControllerTest {
     }
 
     private fun createChip(key: String) = ChipItem(label = "פתק", key = key)
+
+    @Test
+    fun `after a spoken question the microphone opens once it was said, and silence leaves the question`() = runTest {
+        // The use review, U10: "לאיזו שעה?" was asked, and nothing listened to the answer.
+        val engine = FakeEngine()
+        val speech = FakeSpeech()
+        val speaker = FakeSpeaker()
+        val c = controller(engine, speech, speaker = speaker)
+        val question = Response.NeedsInput("לאיזו שעה?", "time", listOf("07:00", "08:00"))
+        engine.next = question
+        c.startListening()
+        advanceUntilIdle()
+        speech.say("תכוון שעון מעורר")
+        advanceUntilIdle()
+        assertEquals(AssistantPhase.RESULT, c.state.value.phase)
+        assertTrue("the question is being said", c.state.value.speaking)
+        assertEquals("and the microphone waits for its end", 1, speech.starts)
+
+        speaker.finish()
+        advanceUntilIdle()
+        assertEquals(AssistantPhase.LISTENING, c.state.value.phase)
+        assertEquals(2, speech.starts)
+        assertFalse(c.state.value.speaking)
+        assertTrue("the question stays on screen", c.state.value.showsResult)
+
+        // Nothing was said: no error, and the question is there with its chips. It does not start all over again.
+        speech.onEvent!!(SpeechEvent.Error(SpeechError.NO_MATCH))
+        advanceUntilIdle()
+        assertEquals(AssistantPhase.RESULT, c.state.value.phase)
+        assertEquals("לאיזו שעה?", c.state.value.result?.title)
+        assertEquals(listOf("07:00", "08:00", "אחר…"), c.state.value.result?.chips?.map { it.label })
+        assertEquals(2, speech.starts)
+
+        // Another question, and this time its answer.
+        c.startListening()
+        advanceUntilIdle()
+        speech.say("מחר")
+        advanceUntilIdle()
+        speaker.finish()
+        advanceUntilIdle()
+        engine.next = Response.Done("כיוונתי שעון ל-07:00.")
+        speech.say("שבע")
+        advanceUntilIdle()
+        assertEquals("שבע", engine.requests.last().text)
+        speaker.finish()
+        advanceUntilIdle()
+        assertEquals("an answer is not listened after", AssistantPhase.RESULT, c.state.value.phase)
+    }
+
+    @Test
+    fun `a yes or no question and a choice are listened to as well`() = runTest {
+        val engine = FakeEngine()
+        val speech = FakeSpeech()
+        val speaker = FakeSpeaker()
+        val c = controller(engine, speech, speaker = speaker)
+        val questions = listOf(
+            Response.NeedsConfirmation("שליחת SMS: אמא, אני בדרך. לבצע?", card = null, token = "t-1"),
+            Response.DidYouMean(listOf(Suggestion("פתק: חלב", "notes.create", "פתק חלב"))),
+        )
+        for (question in questions) {
+            engine.next = question
+            c.startListening()
+            advanceUntilIdle()
+            speech.say("משהו")
+            advanceUntilIdle()
+            val card = c.state.value.result
+            speaker.finish()
+            advanceUntilIdle()
+            assertEquals(AssistantPhase.LISTENING, c.state.value.phase)
+            assertEquals("its buttons stay within reach", card, c.state.value.result)
+            assertTrue(c.state.value.showsResult)
+        }
+    }
+
+    @Test
+    fun `the microphone does not open by itself for whoever typed, turned it off or moved on`() = runTest {
+        val engine = FakeEngine()
+        val speech = FakeSpeech()
+        val speaker = FakeSpeaker()
+        var on = true
+        val c = controller(engine, speech, speaker = speaker, listenAfterQuestion = { on })
+        engine.next = Response.NeedsInput("מתי להזכיר?", "when", listOf("בעוד שעה"))
+
+        c.submitText("תזכיר לי לקנות חלב")
+        advanceUntilIdle()
+        assertEquals("typed", 0, speech.starts)
+
+        fun ask() {
+            c.startListening()
+            advanceUntilIdle()
+            speech.say("תזכיר לי לקנות חלב")
+            advanceUntilIdle()
+        }
+        ask()
+        c.startTyping()
+        speaker.finish()
+        advanceUntilIdle()
+        assertEquals("typing the answer", AssistantPhase.TYPING, c.state.value.phase)
+
+        ask()
+        c.onPlus()
+        speaker.finish()
+        advanceUntilIdle()
+        assertEquals("something else is open", AssistantPhase.IDLE, c.state.value.phase)
+
+        on = false
+        ask()
+        speaker.finish()
+        advanceUntilIdle()
+        assertEquals("turned off in settings", AssistantPhase.RESULT, c.state.value.phase)
+        assertEquals(3, speech.starts)
+    }
+
+    @Test
+    fun `with the voice off the question is only read, so its answer is listened to at once`() = runTest {
+        val engine = FakeEngine()
+        val speech = FakeSpeech()
+        val handled = mutableListOf<Pair<Request, Response>>()
+        val c = controller(engine, speech, handled, FakeSpeaker(), speakReplies = { false })
+        engine.next = Response.NeedsInput("מתי להזכיר?", "when")
+        c.startListening()
+        advanceUntilIdle()
+        speech.say("תזכיר לי לקנות חלב")
+        advanceUntilIdle()
+        assertEquals(AssistantPhase.LISTENING, c.state.value.phase)
+        assertEquals("the request is in the history all the same", 1, handled.size)
+    }
+
+    @Test
+    fun `an answer that is read stays, and goes on in the app that opens`() = runTest {
+        // The use review, U5: a drag up opened the app, and the answer was gone.
+        val engine = FakeEngine()
+        val c = controller(engine)
+        assertNull("nothing on screen", c.shownAnswer())
+        c.submitText("תוסיף חלב")
+        advanceUntilIdle()
+        assertTrue(c.state.value.result!!.autoClose)
+        c.keepOpen()
+        assertFalse(c.state.value.result!!.autoClose)
+
+        val app = controller(engine)
+        app.show(c.shownAnswer()!!)
+        assertEquals(AssistantPhase.RESULT, app.state.value.phase)
+        assertEquals(c.state.value.result, app.state.value.result)
+        assertEquals("תוסיף חלב", app.state.value.heard)
+        // Its buttons work there.
+        app.onAction(ResultAction.EDIT)
+        advanceUntilIdle()
+        assertEquals(1, engine.undos)
+        assertEquals("תוסיף חלב", app.state.value.text)
+
+        // A speech error is no answer, and has no request above it.
+        c.startListening()
+        assertNull(c.state.value.heard)
+        assertNull(c.shownAnswer())
+    }
 
     @Test
     fun `a request that needed a permission runs again once it is granted`() = runTest {

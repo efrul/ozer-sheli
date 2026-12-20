@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -77,6 +78,28 @@ class SettingsRepositoryTest {
         assertEquals("tel_aviv", repo.zmanimCity.first())
         repo.setZmanimCity(null)
         assertNull(repo.zmanimCity.first())
+    }
+
+    @Test
+    fun eachSignOfListeningHasItsOwnSwitch() = runTest(UnconfinedTestDispatcher()) {
+        val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
+            tmp.newFile("listening.preferences_pb")
+        }
+        val repo = SettingsRepository(store)
+        repo.assistant.first().let {
+            assertTrue("a sound, as in the sketch", it.listeningSound)
+            assertFalse("no vibration until it is asked for", it.listeningVibration)
+            assertTrue("the microphone opens after a question", it.listenAfterQuestion)
+        }
+        repo.setListeningSound(false)
+        repo.setListeningVibration(true)
+        repo.setListenAfterQuestion(false)
+        repo.assistant.first().let {
+            assertFalse(it.listeningSound)
+            assertTrue(it.listeningVibration)
+            assertFalse(it.listenAfterQuestion)
+        }
     }
 
     @Test

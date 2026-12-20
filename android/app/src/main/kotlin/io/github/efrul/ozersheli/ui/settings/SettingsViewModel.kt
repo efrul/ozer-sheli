@@ -81,6 +81,9 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
             engine = assistant.speechEngine,
             autoListen = assistant.autoListen,
             speakReplies = assistant.speakReplies,
+            listenAfterQuestion = assistant.listenAfterQuestion,
+            listeningSound = assistant.listeningSound,
+            listeningVibration = assistant.listeningVibration,
             micGranted = graph.capabilities.canRecordAudio(),
             historyEnabled = assistant.historyEnabled,
             directCalls = assistant.directCalls && ContextCompat.checkSelfPermission(
@@ -129,6 +132,18 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
 
     fun setSpeakReplies(enabled: Boolean) {
         viewModelScope.launch { graph.settings.setSpeakReplies(enabled) }
+    }
+
+    fun setListenAfterQuestion(enabled: Boolean) {
+        viewModelScope.launch { graph.settings.setListenAfterQuestion(enabled) }
+    }
+
+    fun setListeningSound(enabled: Boolean) {
+        viewModelScope.launch { graph.settings.setListeningSound(enabled) }
+    }
+
+    fun setListeningVibration(enabled: Boolean) {
+        viewModelScope.launch { graph.settings.setListeningVibration(enabled) }
     }
 
     fun setZmanimCity(id: String) {

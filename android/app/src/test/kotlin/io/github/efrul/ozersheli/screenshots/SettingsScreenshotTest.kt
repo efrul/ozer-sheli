@@ -89,6 +89,36 @@ class SettingsScreenshotTest {
         compose.captureRoot("settings_listen")
     }
 
+    /** "דיבור": listening after a question, and the sound and the vibration of listening (the use review, U9 and U10). */
+    @Test
+    fun settingsListening() {
+        compose.setThemed {
+            SettingsScreen(
+                state = SettingsUiState(isDefaultAssistant = true, micGranted = true, version = "0.4.0"),
+                actions = SettingsActions(),
+                onBack = {},
+            )
+        }
+        // The first of the three goes to the top of the list, and the others follow it.
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("הקשבה אחרי שאלה"))
+        compose.captureRoot("settings_listening")
+    }
+
+    /** The end of the settings: a version reads from left to right, and not "beta.1-0.4.0" (the use review, U14). */
+    @Test
+    fun settingsAbout() {
+        compose.setThemed {
+            SettingsScreen(
+                state = SettingsUiState(isDefaultAssistant = true, micGranted = true, version = "0.4.0-beta.1"),
+                actions = SettingsActions(),
+                onBack = {},
+            )
+        }
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("בלי אינטרנט"))
+        compose.onNodeWithText("\u20660.4.0-beta.1\u2069").assertExists()
+        compose.captureRoot("settings_about")
+    }
+
     // The same, on the mini phone.
 
     @Test
@@ -102,4 +132,12 @@ class SettingsScreenshotTest {
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneSettingsListen() = settingsListen()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneSettingsListening() = settingsListening()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneSettingsAbout() = settingsAbout()
 }

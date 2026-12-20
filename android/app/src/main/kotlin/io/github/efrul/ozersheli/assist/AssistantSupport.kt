@@ -13,21 +13,27 @@ import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.engine.InputSource
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.Response
+import io.github.efrul.ozersheli.stt.CuedSpeech
 import io.github.efrul.ozersheli.stt.SpeechInput
+import io.github.efrul.ozersheli.stt.SpeechPort
 import io.github.efrul.ozersheli.tts.AndroidSpeaker
 import io.github.efrul.ozersheli.ui.AddressedStrings
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import kotlinx.coroutines.flow.first
 
-/** Builds the request flow for a window or screen of the app. */
+/**
+ * Builds the request flow for a window or screen of the app. [inSight] is false while it is behind something else: a
+ * microphone does not open by itself there.
+ */
 fun AppGraph.newAssistantController(
     context: Context,
     scope: kotlinx.coroutines.CoroutineScope,
     withSpeech: Boolean = true,
+    inSight: () -> Boolean = { true },
 ): AssistantController = AssistantController(
     engine = engine,
     scope = scope,
-    speech = if (withSpeech) SpeechInput(context, speechEngines) else null,
+    speech = if (withSpeech) speechInput(context) else null,
     clock = clock,
     otherLabel = context.getString(R.string.chip_other),
     failedSay = {
@@ -38,7 +44,11 @@ fun AppGraph.newAssistantController(
     onHandled = ::recordHistory,
     speaker = if (withSpeech) AndroidSpeaker(context) else null,
     speakReplies = { settings.assistant.first().speakReplies },
+    listenAfterQuestion = { settings.assistant.first().listenAfterQuestion && inSight() },
 )
+
+/** The microphone, with the sound and the vibration that say when it opens and closes (docs/platform/speech.md §4.1). */
+fun AppGraph.speechInput(context: Context): SpeechPort = CuedSpeech(SpeechInput(context, speechEngines), listeningCue)
 
 /** Words that help the speech engine (docs/platform/speech.md §3): list names now; contacts and apps later. */
 suspend fun AppGraph.speechBiasing(): List<String> = lists.allLists().map { it.name }
@@ -116,6 +126,18 @@ fun createMenuItems(context: Context): List<ChipItem> = listOf(
         ChipKeys.type(context.getString(R.string.suggest_note_prefill)),
     ),
 )
+
+/**
+ * Opens the app from the assistant window (docs/design/screens.md §3): what the answer changed on its screen, and any
+ * other answer on the dashboard, which goes on showing it ([AnswerHandoff]).
+ */
+fun AssistantController.openAppIntent(context: Context): Intent {
+    val result = state.value.result
+    val changed = result?.actions?.contains(ResultAction.UNDO) == true
+    val intent = openIntentFor(context, result?.toolId.takeIf { changed })
+    if (intent.action == Intent.ACTION_MAIN) shownAnswer()?.let(AnswerHandoff::put)
+    return intent
+}
 
 /** The app screen that shows what a tool changed ("פתח" on a result card). */
 fun openIntentFor(context: Context, toolId: String?): Intent {

@@ -12,6 +12,7 @@ import io.github.efrul.ozersheli.engine.CapabilityChecker
 import io.github.efrul.ozersheli.engine.DefaultAssistantEngine
 import io.github.efrul.ozersheli.engine.EngineOptions
 import io.github.efrul.ozersheli.engine.IntentLauncher
+import io.github.efrul.ozersheli.engine.PrivacyGate
 import io.github.efrul.ozersheli.engine.ValueFields
 import io.github.efrul.ozersheli.nlu.InstalledApps
 import io.github.efrul.ozersheli.nlu.Lexicon
@@ -84,7 +85,8 @@ class EngineFactory(
     /**
      * The engine for [Loaded.registry]. [platformBuiltins] are the app's (notes, reminders, lists, device, apps,
      * phone); [place] is where zmanim are calculated when a request names no city; [automations] keeps the automations
-     * the user confirms (none: they cannot be saved); [apps] are the apps installed now, whose names alone open them.
+     * the user confirms (none: they cannot be saved); [apps] are the apps installed now, whose names alone open them;
+     * [privacy] holds private requests back while the phone is locked.
      */
     fun create(
         platformBuiltins: List<Builtin>,
@@ -94,6 +96,7 @@ class EngineFactory(
         place: suspend () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM },
         automations: AutomationSink? = null,
         apps: () -> InstalledApps = { InstalledApps.NONE },
+        privacy: PrivacyGate? = null,
     ): AssistantEngine {
         val loaded = loadRegistry()
         val registry = loaded.registry
@@ -109,7 +112,12 @@ class EngineFactory(
             clock = clock,
             config = config,
             options = PureBuiltins.engineOptions(
-                EngineOptions(fields = ValueFields(zone = { clock.zone }), automations = automations, apps = apps),
+                EngineOptions(
+                    fields = ValueFields(zone = { clock.zone }),
+                    automations = automations,
+                    apps = apps,
+                    privacy = privacy,
+                ),
             ),
         )
     }

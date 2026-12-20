@@ -68,6 +68,10 @@ data class SettingsUiState(
     val engine: String? = null,
     val autoListen: Boolean = true,
     val speakReplies: Boolean = true,
+    /** "הקשבה אחרי שאלה", and the signs that listening started and ended (docs/platform/speech.md §4.1 and §8). */
+    val listenAfterQuestion: Boolean = true,
+    val listeningSound: Boolean = true,
+    val listeningVibration: Boolean = false,
     val micGranted: Boolean = false,
     val historyEnabled: Boolean = true,
     /** "חיוג ישיר": on only with the setting and `CALL_PHONE` both. */
@@ -117,6 +121,9 @@ data class SettingsActions(
     val onEngine: (String?) -> Unit = {},
     val onAutoListen: (Boolean) -> Unit = {},
     val onSpeakReplies: (Boolean) -> Unit = {},
+    val onListenAfterQuestion: (Boolean) -> Unit = {},
+    val onListeningSound: (Boolean) -> Unit = {},
+    val onListeningVibration: (Boolean) -> Unit = {},
     val onOnboarding: () -> Unit = {},
     val onGrantMic: () -> Unit = {},
     val onHistory: (Boolean) -> Unit = {},
@@ -199,6 +206,30 @@ fun SettingsScreen(
                     body = stringResource(R.string.settings_speak_replies_body),
                     checked = state.speakReplies,
                     onChange = actions.onSpeakReplies,
+                )
+            }
+            item("listen-after-question") {
+                SwitchRow(
+                    title = stringResource(R.string.settings_listen_after_question),
+                    body = stringResource(R.string.settings_listen_after_question_body),
+                    checked = state.listenAfterQuestion,
+                    onChange = actions.onListenAfterQuestion,
+                )
+            }
+            item("listening-sound") {
+                SwitchRow(
+                    title = stringResource(R.string.settings_listening_sound),
+                    body = stringResource(R.string.settings_listening_sound_body),
+                    checked = state.listeningSound,
+                    onChange = actions.onListeningSound,
+                )
+            }
+            item("listening-vibration") {
+                SwitchRow(
+                    title = stringResource(R.string.settings_listening_vibration),
+                    body = stringResource(R.string.settings_listening_vibration_body),
+                    checked = state.listeningVibration,
+                    onChange = actions.onListeningVibration,
                 )
             }
             if (!state.micGranted) {
@@ -426,7 +457,8 @@ fun SettingsScreen(
             item("version") {
                 SettingRow(
                     title = stringResource(R.string.settings_version),
-                    body = state.version,
+                    // "0.4.0-beta.1" starts in digits and goes on in Latin letters: Hebrew text would turn it around.
+                    body = ltr(state.version),
                     onClick = null,
                 )
             }

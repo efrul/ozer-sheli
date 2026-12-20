@@ -4,6 +4,8 @@ import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
@@ -14,15 +16,23 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -32,9 +42,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.designsystem.R
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * A sheet that closes when dragged down (docs/design/screens.md §3, the design review, D25): it follows the finger and
@@ -42,6 +55,10 @@ import kotlinx.coroutines.delay
  * back. It returns to its place a moment later, for a window that is hidden and shown again rather than rebuilt.
  * With [onExpand], a drag up past [EXPAND_DP] or a fling up calls it: the assistant window opens the app. The sheet
  * follows an upward drag at half the distance, as a hint, and springs back. Without either it does not move.
+ *
+ * Content that scrolls keeps the drags that start on it, and the sheet gets one only when the content was already at
+ * that edge as it began (the use review, U5). So reading on to the end of a long answer does not open the app, and
+ * going back to its top does not close the window.
  */
 @Composable
 fun DragToDismiss(
@@ -53,49 +70,117 @@ fun DragToDismiss(
     // One structure whether or not it can be dragged, so the content keeps its state when that changes.
     val dismiss by rememberUpdatedState(onDismiss)
     val expand by rememberUpdatedState(onExpand)
-    // Moved in the drag callback itself, so a short gesture of few touch events is measured in full when it ends.
-    var dragged by remember { mutableFloatStateOf(0f) }
-    var height by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
-    val fling = with(density) { FLING_DP_PER_SECOND.dp.toPx() }
-    val up = with(density) { EXPAND_DP.dp.toPx() }
-    val drag = rememberDraggableState { delta ->
-        val floor = if (expand != null) -up * 2 else 0f
-        dragged = (dragged + delta).coerceIn(floor, if (dismiss != null) Float.MAX_VALUE else 0f)
+    val scope = rememberCoroutineScope()
+    val sheet = remember(density, scope) {
+        SheetDrag(
+            dismiss = { dismiss },
+            expand = { expand },
+            up = with(density) { EXPAND_DP.dp.toPx() },
+            fling = with(density) { FLING_DP_PER_SECOND.dp.toPx() },
+            scope = scope,
+        )
     }
     Box(
         modifier
-            .onSizeChanged { height = it.height }
+            .onSizeChanged { sheet.height = it.height }
             .graphicsLayer {
-                translationY = if (dragged < 0f) dragged / 2 else dragged
-                alpha = 1f - (dragged / height.coerceAtLeast(1)).coerceIn(0f, 1f)
+                translationY = if (sheet.offset < 0f) sheet.offset / 2 else sheet.offset
+                alpha = 1f - (sheet.offset / sheet.height.coerceAtLeast(1)).coerceIn(0f, 1f)
             }
+            .pointerInput(sheet) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    sheet.touched = true
+                    do {
+                        val event = awaitPointerEvent(PointerEventPass.Final)
+                    } while (event.changes.any { it.pressed })
+                    sheet.touched = false
+                }
+            }
+            .nestedScroll(sheet)
             .draggable(
-                state = drag,
+                state = rememberDraggableState { sheet.move(it) },
                 orientation = Orientation.Vertical,
                 enabled = onDismiss != null || onExpand != null,
-                onDragStopped = { velocity ->
-                    val close = dismiss
-                    val open = expand
-                    when {
-                        close != null && (dragged > height / 3f || velocity > fling) -> {
-                            // Closed at once; the sheet slides out while its host takes it away.
-                            close()
-                            animate(dragged, height.toFloat()) { value, _ -> dragged = value }
-                            delay(SETTLE_MS)
-                            dragged = 0f
-                        }
-
-                        open != null && dragged < 0f && (dragged <= -up || velocity < -fling) -> {
-                            open()
-                            animate(dragged, 0f) { value, _ -> dragged = value }
-                        }
-
-                        else -> animate(dragged, 0f) { value, _ -> dragged = value }
-                    }
-                },
+                onDragStopped = { velocity -> sheet.release(velocity) },
             ),
     ) { content() }
+}
+
+/**
+ * How far a finger moved a sheet, and what follows when it lets go. Drags on the sheet itself come straight to [move]
+ * and [release]; the ones on content that scrolls come as nested scrolls, what the content left of them.
+ */
+@Stable
+private class SheetDrag(
+    private val dismiss: () -> (() -> Unit)?,
+    private val expand: () -> (() -> Unit)?,
+    private val up: Float,
+    private val fling: Float,
+    private val scope: CoroutineScope,
+) : NestedScrollConnection {
+    var height by mutableIntStateOf(0)
+
+    /** Moved in the drag callback itself, so a short gesture of few touch events is measured in full when it ends. */
+    var offset by mutableFloatStateOf(0f)
+        private set
+
+    /**
+     * A finger is down, and has not scrolled the content: what the content leaves of its drag moves the sheet. Scrolls
+     * without a finger (TalkBack, a mouse wheel) never do.
+     */
+    var touched = false
+
+    /** Moves the sheet by [delta] as far as it goes, and returns how far it went. */
+    fun move(delta: Float): Float {
+        val before = offset
+        val floor = if (expand() != null) -up * 2 else 0f
+        offset = (before + delta).coerceIn(floor, if (dismiss() != null) Float.MAX_VALUE else 0f)
+        return offset - before
+    }
+
+    suspend fun release(velocity: Float) {
+        val close = dismiss()
+        val open = expand()
+        when {
+            close != null && (offset > height / 3f || velocity > fling) -> {
+                // Closed at once; the sheet slides out while its host takes it away.
+                close()
+                animate(offset, height.toFloat()) { value, _ -> offset = value }
+                delay(SETTLE_MS)
+                offset = 0f
+            }
+
+            open != null && offset < 0f && (offset <= -up || velocity < -fling) -> {
+                open()
+                animate(offset, 0f) { value, _ -> offset = value }
+            }
+
+            else -> animate(offset, 0f) { value, _ -> offset = value }
+        }
+    }
+
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        // A sheet that moved comes back with the finger before its content scrolls on.
+        if (!touched || offset == 0f) return Offset.Zero
+        val back = if (offset > 0f) available.y.coerceIn(-offset, 0f) else available.y.coerceIn(0f, -offset)
+        return Offset(0f, move(back))
+    }
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        if (source != NestedScrollSource.UserInput) return Offset.Zero
+        if (consumed.y != 0f) touched = false
+        return if (touched) Offset(0f, move(available.y)) else Offset.Zero
+    }
+
+    override suspend fun onPreFling(available: Velocity): Velocity {
+        // The end of a drag on the content, also of one without a fling.
+        if (offset == 0f) return Velocity.Zero
+        // In the sheet's own scope: the content may leave the screen before the sheet has settled.
+        scope.launch { release(available.y) }
+        return available
+    }
 }
 
 /**

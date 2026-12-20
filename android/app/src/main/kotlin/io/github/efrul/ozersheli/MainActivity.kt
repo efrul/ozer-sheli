@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.efrul.ozersheli.assist.AnswerHandoff
 import io.github.efrul.ozersheli.assist.AssistantViewModel
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.DarkMode
@@ -25,6 +26,7 @@ import io.github.efrul.ozersheli.platform.HebrewLocale
 import io.github.efrul.ozersheli.ui.OzerAppTheme
 import io.github.efrul.ozersheli.ui.navigation.AutomationRoute
 import io.github.efrul.ozersheli.ui.navigation.AutomationsRoute
+import io.github.efrul.ozersheli.ui.navigation.HomeRoute
 import io.github.efrul.ozersheli.ui.navigation.ListRoute
 import io.github.efrul.ozersheli.ui.navigation.ListsRoute
 import io.github.efrul.ozersheli.ui.navigation.NoteRoute
@@ -56,7 +58,9 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             deepLink = routeFor(intent)
             pendingImport = importUriFor(intent)
+            takeAnswer()
         }
+        assistant.follow(lifecycle)
         setContent {
             val appearance by graph.settings.appearance.collectAsStateWithLifecycle(AppearanceSettings())
             val dark = when (appearance.darkMode) {
@@ -94,6 +98,14 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         routeFor(intent)?.let { deepLink = it }
         importUriFor(intent)?.let { pendingImport = it }
+        if (takeAnswer()) deepLink = HomeRoute
+    }
+
+    /** The assistant window opened the app with an answer on screen: the dashboard goes on with it. */
+    private fun takeAnswer(): Boolean {
+        val answer = AnswerHandoff.take() ?: return false
+        assistant.controller.show(answer)
+        return true
     }
 
     companion object {

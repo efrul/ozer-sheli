@@ -8,6 +8,8 @@
 
     <!-- Speech input through the user's recognizer (the engine checks that the caller holds it). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- The vibration when listening starts and ends, for whoever turns it on (docs/platform/speech.md §4.1). -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Reminders. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
@@ -194,7 +196,9 @@
 
         <!--
           Assistant entry without the session overlay: low-RAM devices, headset long-press, lock screen, typing.
-          Android sends the assist intent twice; the activity debounces it (100 ms).
+          Android sends the assist intent twice; the activity debounces it (100 ms). The button of a Bluetooth headset
+          sends VOICE_COMMAND. A wired one sends the other two: WEB_SEARCH while the phone is unlocked and its screen on,
+          and VOICE_SEARCH_HANDS_FREE otherwise (docs/platform/assistant.md §3.1).
         -->
         <activity
             android:name=".assist.AssistActivity"
@@ -208,6 +212,8 @@
             <intent-filter>
                 <action android:name="android.intent.action.ASSIST" />
                 <action android:name="android.intent.action.VOICE_COMMAND" />
+                <action android:name="android.speech.action.WEB_SEARCH" />
+                <action android:name="android.speech.action.VOICE_SEARCH_HANDS_FREE" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
             <intent-filter>

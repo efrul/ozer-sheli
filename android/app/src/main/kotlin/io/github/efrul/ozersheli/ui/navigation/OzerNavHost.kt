@@ -43,6 +43,7 @@ import io.github.efrul.ozersheli.assist.ChipKeys
 import io.github.efrul.ozersheli.assist.ResultAction
 import io.github.efrul.ozersheli.assist.autoCloseMillis
 import io.github.efrul.ozersheli.assist.createMenuItems
+import io.github.efrul.ozersheli.assist.speechInput
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.DarkMode
@@ -57,7 +58,6 @@ import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.SystemSettings
 import io.github.efrul.ozersheli.stt.SpeechError
-import io.github.efrul.ozersheli.stt.SpeechInput
 import io.github.efrul.ozersheli.ui.automations.AutomationActions
 import io.github.efrul.ozersheli.ui.automations.AutomationRunsScreen
 import io.github.efrul.ozersheli.ui.automations.AutomationScreen
@@ -135,7 +135,7 @@ fun OzerNavHost(
             val vm = viewModel { NotesViewModel(graph) }
             val state by vm.state.collectAsStateWithLifecycle()
             val context = LocalContext.current
-            val voice = remember { VoiceSearch(SpeechInput(context, graph.speechEngines), onText = vm::setQuery) }
+            val voice = remember { VoiceSearch(graph.speechInput(context), onText = vm::setQuery) }
             DisposableEffect(voice) { onDispose { voice.release() } }
             val mic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
                 if (granted) voice.listen() else voice.denied()
@@ -189,7 +189,7 @@ fun OzerNavHost(
             val context = LocalContext.current
             val add = remember {
                 ListAddController(
-                    speech = SpeechInput(context, graph.speechEngines),
+                    speech = graph.speechInput(context),
                     onTyped = vm::add,
                     onSpoken = vm::addSpoken,
                     focus = route.focusAdd,
@@ -467,6 +467,8 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
                     }
                 }
 
+                AssistantEvent.Reading -> assistant.keepOpen()
+
                 AssistantEvent.Dismiss -> assistant.reset()
 
                 // The dashboard is the app: nothing to open.
@@ -683,6 +685,9 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, pendingImpo
             onEngine = vm::setEngine,
             onAutoListen = vm::setAutoListen,
             onSpeakReplies = vm::setSpeakReplies,
+            onListenAfterQuestion = vm::setListenAfterQuestion,
+            onListeningSound = vm::setListeningSound,
+            onListeningVibration = vm::setListeningVibration,
             onOnboarding = { nav.navigate(OnboardingRoute) },
             onGrantMic = { micPermission.launch(Manifest.permission.RECORD_AUDIO) },
             onHistory = vm::setHistory,

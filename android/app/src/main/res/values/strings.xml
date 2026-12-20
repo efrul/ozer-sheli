@@ -41,6 +41,7 @@
     <string name="action_speech_settings">הגדרות דיבור</string>
     <string name="action_type_instead">הקלדה במקום</string>
     <string name="action_undo">ביטול</string>
+    <string name="action_unlock">פתיחת הנעילה</string>
     <string name="nav_back">חזרה</string>
 
     <!-- Request flow -->
@@ -388,6 +389,12 @@
     <string name="onboarding_finish_examples">\"תזכיר לי מחר בשמונה לקנות חלב\"\n\"תוסיף חלב וביצים לרשימת קניות\"\n\"איזה תאריך עברי היום\"</string>
     <string name="settings_speak_replies">תשובה קולית</string>
     <string name="settings_speak_replies_body">לקרוא את התשובה בקול כשהבקשה נאמרה בדיבור</string>
+    <string name="settings_listen_after_question">הקשבה אחרי שאלה</string>
+    <string name="settings_listen_after_question_body">\"לאיזו שעה?\" והמיקרופון נפתח לתשובה, כשהבקשה נאמרה בדיבור</string>
+    <string name="settings_listening_sound">צליל בהקשבה</string>
+    <string name="settings_listening_sound_body">בתחילת ההקשבה ובסופה, גם באוזניות. במצב שקט נשאר רק הרטט</string>
+    <string name="settings_listening_vibration">רטט בהקשבה</string>
+    <string name="settings_listening_vibration_body">בתחילת ההקשבה ובסופה</string>
     <string name="settings_mic">הרשאת מיקרופון</string>
     <string name="settings_mic_body">בלי מיקרופון אפשר רק להקליד</string>
     <string name="settings_appearance">מראה</string>
