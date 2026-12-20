@@ -256,6 +256,12 @@ def template_tokens(t):
     return re.findall(r'\{([a-zA-Z_][a-zA-Z0-9_]*)\}|~([a-zA-Z_][a-zA-Z0-9_]*)|<([a-zA-Z_][a-zA-Z0-9_]*)>', t)
 
 
+def only_app_slot(t, params):
+    """A template that is one app slot alone ("{app}"): from engine 0.4 it matches only an installed app's name."""
+    m = re.fullmatch(r'\s*\{([a-zA-Z_][a-zA-Z0-9_]*)\}\s*', t)
+    return bool(m) and (params.get(m.group(1)) or {}).get('type') == 'app'
+
+
 def lint_template(where, t, params, r):
     if '[ה]' in t or '[ו]' in t:
         r.hint(where, f'"{t}": drop [ה]/[ו]; the matcher strips those prefixes itself')
@@ -266,7 +272,7 @@ def lint_template(where, t, params, r):
     slots = re.findall(r'\{([a-zA-Z_][a-zA-Z0-9_]*)\}', t)
     free = [s for s in slots if (params.get(s) or {}).get('type') in FREE_TYPES]
     literal = re.sub(r'\{[^}]+\}', '', t).strip(' []()|')
-    if free and not literal:
+    if free and not literal and not only_app_slot(t, params):
         r.hint(where, f'"{t}": a free slot with no literal words matches almost anything; anchor it')
     for a, b in zip(slots, slots[1:]):
         if a in free and b in free:
@@ -663,6 +669,17 @@ def check(pack, path, strict):
             r.error(W, f'engine "{pack.get("engine")}" admits app {".".join(map(str, floor))}, which does not have '
                        f'{", ".join(f"{b} ({builtin_since[b]})" for b in newer)}: start it at '
                        f'">={need[0]}.{need[1]}.0", or list the builtin in the tool\'s requires.builtins')
+
+    # A template that is only "{app}" is an installed app's name from engine 0.4; an older engine reads it as free text
+    # that takes any short request (ozer validate: engine-feature).
+    if floor is not None and floor < (0, 4, 0):
+        for t in tools:
+            params = t.get('params') or {}
+            sentences = ((t.get('sentences') or {}).get('he') or []) if isinstance(t.get('sentences'), dict) else []
+            if any(isinstance(x, str) and only_app_slot(x, params) for x in sentences):
+                r.error(W, f'tool {t.get("id")}: a template that is only an app slot ("{{app}}") came in engine 0.4.0; '
+                           f'start engine at ">=0.4.0"')
+                break
 
     if strict:
         r.errors += [f'{w} (--strict)' for w in r.warnings]
