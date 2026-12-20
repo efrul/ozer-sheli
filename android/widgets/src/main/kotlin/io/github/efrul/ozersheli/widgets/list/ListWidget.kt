@@ -215,7 +215,7 @@ private fun ReadyList(list: TaskListWithItems) {
     val palette = widgetPalette
     val size = LocalSize.current
     val wide = size.width >= 250.dp
-    // Two cells with large text: the list's name needs the room of its icon, and an item may take two lines.
+    // Two cells with large text: the list's name needs the room of its icon, and an item may take more than a line.
     val tight = size.width < 180.dp && largeText()
     val items = list.sortedItems
     val done = items.count { it.done }
@@ -300,7 +300,7 @@ private fun ReadyList(list: TaskListWithItems) {
                                         uncheckedColor = palette.onItem,
                                     )
                                 },
-                                maxLines = if (tight) 2 else 1,
+                                maxLines = if (tight) 3 else 1,
                                 modifier = GlanceModifier
                                     .fillMaxWidth()
                                     .padding(horizontal = if (tight) 4.dp else 6.dp, vertical = 2.dp),

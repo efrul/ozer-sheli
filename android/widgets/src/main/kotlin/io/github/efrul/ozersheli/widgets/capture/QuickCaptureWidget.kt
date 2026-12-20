@@ -201,7 +201,7 @@ private fun CaptureButton(
         }
         if (pill) {
             Row(
-                modifier = GlanceModifier.fillMaxWidth().padding(horizontal = if (large) 12.dp else 16.dp),
+                modifier = GlanceModifier.fillMaxWidth().padding(horizontal = if (large) 10.dp else 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 icon()

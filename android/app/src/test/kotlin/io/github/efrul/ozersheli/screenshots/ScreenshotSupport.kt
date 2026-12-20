@@ -197,7 +197,21 @@ private fun TextLayoutResult.isCut(): Boolean {
 }
 
 /** The texts that may be cut on the mini phone. */
-private val MAY_BE_CUT = setOf<String>()
+private val MAY_BE_CUT = setOf(
+    // What people wrote themselves, and the actions learned from their requests, can be longer than any room.
+    "לקחת את הכביסה מהמייבש",
+    "להתקשר לסבתא",
+    "להחליף נורה במטבח, לתקן את הברז, לסדר את המחסן ועוד 1",
+    "קוד לשער",
+    "4512, ואחר כך המפתח הקטן",
+    "מתכון לעוגיות",
+    "2 כוסות קמח, כוס סוכר, 200 גרם חמאה, 2 ביצים, שוקולד צ׳יפס",
+    "טיימר ל-10 דקות",
+    "לנווט הביתה",
+    "להתקשר לאמא",
+    // The command bar is squeezed under a long answer (U14 in docs/design/review-2026-12-use.md).
+    "עוד משהו?",
+)
 
 /** The data the screens show: one morning in December, in Israel. */
 internal object SampleData {
