@@ -109,7 +109,7 @@ class EngineFactory(
             clock = clock,
             config = config,
             options = PureBuiltins.engineOptions(
-                EngineOptions(fields = ValueFields(zone = clock.zone), automations = automations, apps = apps),
+                EngineOptions(fields = ValueFields(zone = { clock.zone }), automations = automations, apps = apps),
             ),
         )
     }

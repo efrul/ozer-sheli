@@ -72,8 +72,21 @@ class Scope(private val values: Map<String, Any?>, private val fields: ValueFiel
  * | list | `size`, `first`, `last`, an index |
  *
  * @param hebrewDates formats Hebrew calendar dates; null leaves `hebrew` and `hebdate` empty.
+ * @param zone the time zone `epochMillis` and `epochSeconds` are read in, asked at each reading: the device's as it is
+ *   then by default, since a phone that moves to another time zone keeps its process.
  */
-class ValueFields(val hebrewDates: HebrewDateFormatter? = null, val zone: ZoneId = ZoneId.systemDefault()) {
+class ValueFields(val hebrewDates: HebrewDateFormatter? = null, zone: () -> ZoneId = { ZoneId.systemDefault() }) {
+    /** With the fixed time zone [zone], as in tests and the CLI. */
+    constructor(hebrewDates: HebrewDateFormatter? = null, zone: ZoneId) : this(hebrewDates, { zone })
+
+    private val zoneNow = zone
+
+    /** The time zone `epochMillis` and `epochSeconds` are read in now. */
+    val zone: ZoneId get() = zoneNow()
+
+    /** These fields with [hebrewDates] instead, in the same time zone. */
+    fun withHebrewDates(hebrewDates: HebrewDateFormatter?): ValueFields = ValueFields(hebrewDates, zoneNow)
+
     /** The field [name] of [value], or null when it has none. */
     fun field(value: Any?, name: String): Any? = when (value) {
         null -> null

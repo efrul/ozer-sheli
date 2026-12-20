@@ -70,7 +70,7 @@ object PureBuiltins {
 
     /** [base] with the `hebdate` filter and Hebrew date fields. */
     fun engineOptions(base: EngineOptions = EngineOptions()): EngineOptions =
-        base.copy(filters = filters(base.filters), fields = ValueFields(hebrewDates, base.fields.zone))
+        base.copy(filters = filters(base.filters), fields = base.fields.withHebrewDates(hebrewDates))
 
     /** Specs of the pure builtins. */
     val specs: List<BuiltinSpec> = BuiltinCatalog.PURE

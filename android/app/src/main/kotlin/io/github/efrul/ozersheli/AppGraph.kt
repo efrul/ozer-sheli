@@ -48,6 +48,7 @@ import io.github.efrul.ozersheli.platform.AppQueryChannel
 import io.github.efrul.ozersheli.platform.CalendarReader
 import io.github.efrul.ozersheli.platform.CalendarSource
 import io.github.efrul.ozersheli.platform.CapabilityChecker
+import io.github.efrul.ozersheli.platform.DeviceClock
 import io.github.efrul.ozersheli.platform.DeviceInfo
 import io.github.efrul.ozersheli.platform.DeviceSignals
 import io.github.efrul.ozersheli.platform.HebrewDates
@@ -102,7 +103,7 @@ import java.time.ZoneId
  */
 open class AppGraph(
     val context: Context,
-    override val clock: Clock = Clock.systemDefaultZone(),
+    override val clock: Clock = DeviceClock,
     databaseFactory: (Context) -> OzerDatabase = OzerDatabase::create,
 ) : WidgetDependencies {
     /** Lives as long as the process: reminders re-arming, widget refreshes, history writes. */
@@ -122,11 +123,10 @@ open class AppGraph(
     val reminderScheduler: ReminderScheduler by lazy { ReminderScheduler(context, clock) }
 
     /**
-     * The time zone automations are armed in: the device's as it is now, since a time zone change does not restart the
-     * process; with a test clock, the clock's.
+     * The time zone automations are armed in: the clock's, which is the device's as it is now ([DeviceClock]), since a
+     * time zone change does not restart the process; with a test clock, the clock's.
      */
-    private val zone: () -> ZoneId =
-        if (clock == Clock.systemDefaultZone()) ({ ZoneId.systemDefault() }) else ({ clock.zone })
+    private val zone: () -> ZoneId = { clock.zone }
 
     /** Saves, arms and runs automations (docs/platform/automation.md); the engine saves confirmed ones through it. */
     val automationManager: AutomationManager by lazy {
