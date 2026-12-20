@@ -490,12 +490,8 @@ internal fun cell(
  * A widget of [columns]×[rows] cells on the mini phone's home screen: with five columns in 349dp, four cells are 261dp
  * wide and one row is 89dp high, as in the sketches (`design/screenshots/small-phone/widgets-1.png`).
  */
-private fun miniCell(
-    widget: GlanceAppWidget,
-    columns: Int,
-    rows: Int,
-    style: WidgetStyle = WidgetStyle.SYSTEM,
-) = cell(widget, width = columns * 68 - 11, height = rows * 102 - 13, style)
+private fun miniCell(widget: GlanceAppWidget, columns: Int, rows: Int, style: WidgetStyle = WidgetStyle.SYSTEM) =
+    cell(widget, width = columns * 68 - 11, height = rows * 102 - 13, style)
 
 /**
  * Lays the [rows] of widgets out on a home-screen-like gradient (RTL, as the phone qualifiers say) and captures
