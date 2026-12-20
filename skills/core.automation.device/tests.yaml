@@ -44,6 +44,20 @@ tests:
   - text: "כשאני מתחבר לוויפי של העבודה תשתיק את הטלפון"
     plan: { kind: automation, trigger: trigger.wifi, steps: [ringer.set] }
 
+  # Saved places: arriving, leaving, and leaving for the other one. "חוזר" arrives home, and leaves work.
+  - text: "כשאני מגיע הביתה תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.place.arrive, steps: [torch.set] }
+  - text: "כשאגיע לעבודה תשתיק את הטלפון"
+    plan: { kind: automation, trigger: trigger.place.arrive, steps: [ringer.set] }
+  - text: "כשאני חוזרת הביתה תפעילי את הוויפי"
+    plan: { kind: automation, trigger: trigger.place.arrive, steps: [setting.switch] }
+  - text: "כשאני יוצא מהבית תכבה את הוויפי"
+    plan: { kind: automation, trigger: trigger.place.leave, steps: [setting.switch] }
+  - text: "כשאני חוזר מהעבודה תזכיר לי לקנות לחם"
+    plan: { kind: automation, trigger: trigger.place.leave, steps: [reminders.create] }
+  - text: "כשאני יוצא לעבודה תזכירי לי לקחת את המפתחות"
+    plan: { kind: automation, trigger: trigger.place.depart, steps: [reminders.create] }
+
   # With a condition, checked when the trigger fires.
   - text: "כשאני שם את הטלפון בטעינה תכבה את הפנס אם זה לילה"
     plan: { kind: automation, trigger: trigger.charging, conditions: [condition.time.between], steps: [torch.set] }

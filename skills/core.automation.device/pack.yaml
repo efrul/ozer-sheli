@@ -44,6 +44,12 @@ lexicon:
       device_low_state: "(חלשה|חלש|נמוכה|נמוך|כמעט ריקה|ריקה|כמעט גמורה|גמורה|קריטית|במצב קריטי|כמעט נגמרה|כמעט נגמרת|עומדת להיגמר|עומד להיגמר)"
       device_connected: "(מחובר|מחוברת|מחוברים|מחוברות)"
       device_car: "(רכב|אוטו|מכונית|מערכת הרכב|מערכת השמע של הרכב|מולטימדיה|מערכת המולטימדיה|דיבורית|אנדרואיד אוטו|android auto) [שלי]"
+      # Arriving at a saved place, leaving it, and leaving for one (trigger.place.*). "חוזר" arrives ("חוזר הביתה") and
+      # leaves ("חוזר מהעבודה"), and the place's prefix tells them apart; it does not leave for one, since "חוזר
+      # הביתה" arrives.
+      place_arrive: "(מגיע|מגיעה|מגיעים|מגיעות|אגיע|נגיע|יגיע|תגיע|יגיעו|הגעתי|הגענו|חוזר|חוזרת|חוזרים|חוזרות|אחזור|נחזור|חזרתי|חזרנו|נכנס|נכנסת|נכנסים|נכנסות|אכנס|ניכנס|נכנסתי|נכנסנו|בא|באה|באים|באות|אבוא|נבוא)"
+      place_leave: "(יוצא|יוצאת|יוצאים|יוצאות|אצא|נצא|יצאתי|יצאנו|עוזב|עוזבת|עוזבים|עוזבות|אעזוב|נעזוב|עזבתי|עזבנו|הולך|הולכת|הולכים|הולכות|אלך|נלך|חוזר|חוזרת|חוזרים|חוזרות|אחזור|נחזור|נוסע|נוסעת|נוסעים|נוסעות|אסע|ניסע)"
+      place_depart: "(יוצא|יוצאת|יוצאים|יוצאות|אצא|נצא|יצאתי|יצאנו|הולך|הולכת|הולכים|הולכות|אלך|נלך|נוסע|נוסעת|נוסעים|נוסעות|אסע|ניסע|זז|זזה|זזים|אזוז|נזוז)"
 
 lists:
   # Connecting and disconnecting the charger: what the person does, and what the phone does.
@@ -100,6 +106,24 @@ lists:
     - id: normal
       # Not "צלצול" or "עם צלצול": "הטלפון מצלצל" (it is ringing) would read as them.
       he: [מצב צלצול, צלצול רגיל, רגיל, מצב רגיל, מצב קולי]
+  # The saved places, as trigger.place watches them and places.remember (core.navigation) saves them, with the prefix
+  # each tool reads them with, since a prefix alone weighs little: arriving ("הביתה", "לעבודה"), leaving ("מהבית",
+  # "את העבודה"), and leaving for the other one ("יוצא לעבודה" leaves home, "נוסע הביתה" leaves work).
+  place_to:
+    - id: home
+      he: [הביתה, לבית, לבית שלי, לבית שלנו, לדירה, לדירה שלי]
+    - id: work
+      he: [לעבודה, למשרד, לעבודה שלי, למשרד שלי, למקום העבודה, למקום העבודה שלי]
+  place_from:
+    - id: home
+      he: [מהבית, מהבית שלי, מהבית שלנו, מהדירה, מהדירה שלי, את הבית, את הבית שלי, את הדירה]
+    - id: work
+      he: [מהעבודה, מהמשרד, מהעבודה שלי, מהמשרד שלי, ממקום העבודה, את העבודה, את המשרד, את מקום העבודה]
+  place_toward:
+    - id: home
+      he: [לעבודה, למשרד, לעבודה שלי, למשרד שלי, למקום העבודה]
+    - id: work
+      he: [הביתה, לבית, לבית שלי, לבית שלנו]
 
 tools:
   - id: trigger.battery.below
@@ -449,6 +473,128 @@ tools:
       - "הטלפון מתחבר לבלוטות׳"
       - "הטלפון מתחבר לרכב"
       - "מחברים אוזניות"
+      - "אני מגיע הביתה"
+
+  # Saved places: arriving at home or work, leaving, and leaving for the other one. Three tools, one for each way the
+  # place is said ("הביתה", "מהבית", "לעבודה" of leaving home).
+  - id: trigger.place.arrive
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשמגיעים הביתה או לעבודה" }
+    description: { he: "מפעיל אוטומציה כשמגיעים הביתה או לעבודה ('כשאני מגיע הביתה', 'כשאגיע למשרד'): כשהטלפון נכנס לרדיוס של 150 מטר מהמיקום שנשמר למקום ('תשמרו את המיקום הזה בתור הבית'). צריך מיקום מדויק, גם ברקע. ליציאה מהמקום יש את trigger.place.leave, ולרכב את trigger.car." }
+    tags: [place, location]
+    params:
+      place: { type: enum, list: place_to, required: true }
+    run: { builtin: trigger.place, args: { place: "{place}", state: arrive } }
+    say:
+      he: "{result.text}"
+      he.fail: "צריך לשמור קודם את המיקום של המקום: כשנמצאים שם, אפשר לומר \"תשמרו את המיקום הזה בתור הבית\" או \"בתור העבודה\"."
+    sentences:
+      he:
+        - "<place_arrive> [שוב|בחזרה] {place}"
+        - "<device_phone> <place_arrive> {place}"
+    examples:
+      - text: "אני מגיע הביתה"
+        params: { place: home }
+      - text: "אני מגיעה לעבודה"
+        params: { place: work }
+      - text: "אנחנו חוזרים הביתה"
+        params: { place: home }
+      - text: "אגיע למשרד"
+        params: { place: work }
+      - text: "אני נכנסת הביתה"
+        params: { place: home }
+      - "מגיעים הביתה"
+      - "אני חוזר לבית"
+      - "נגיע הביתה"
+      - "אני בא הביתה"
+      - "הטלפון מגיע הביתה"
+      - "אני מגיע לבית שלי"
+      - "אני חוזרת בחזרה הביתה"
+    negatives:
+      - "אני יוצא מהבית"
+      - "אני חוזר מהעבודה"
+      - "אני נכנס לאוטו"
+      - "אני מגיע לחיפה"
+      - "הטלפון מתחבר לוויפי של הבית"
+
+  - id: trigger.place.leave
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשיוצאים מהבית או מהעבודה" }
+    description: { he: "מפעיל אוטומציה כשיוצאים מהבית או מהעבודה ('כשאני יוצא מהבית', 'כשאני חוזר מהעבודה'): כשהטלפון יוצא מרדיוס של 150 מטר מהמיקום שנשמר למקום. צריך מיקום מדויק, גם ברקע. ליציאה לעבודה או הביתה יש את trigger.place.depart, להגעה את trigger.place.arrive, ולרכב את trigger.car." }
+    tags: [place, location]
+    params:
+      place: { type: enum, list: place_from, required: true }
+    run: { builtin: trigger.place, args: { place: "{place}", state: leave } }
+    say:
+      he: "{result.text}"
+      he.fail: "צריך לשמור קודם את המיקום של המקום: כשנמצאים שם, אפשר לומר \"תשמרו את המיקום הזה בתור הבית\" או \"בתור העבודה\"."
+    sentences:
+      he:
+        - "<place_leave> [כבר] {place}"
+        - "<device_phone> <place_leave> {place}"
+    examples:
+      - text: "אני יוצא מהבית"
+        params: { place: home }
+      - text: "אני יוצאת מהעבודה"
+        params: { place: work }
+      - text: "אני חוזר מהעבודה"
+        params: { place: work }
+      - text: "אנחנו עוזבים את הבית"
+        params: { place: home }
+      - text: "אצא מהמשרד"
+        params: { place: work }
+      - "יוצאים מהבית"
+      - "אני עוזבת את העבודה"
+      - "אני הולך מהעבודה"
+      - "נצא מהבית"
+      - "אני נוסע מהמשרד"
+      - "הטלפון יוצא מהבית"
+      - "אני יוצא מהבית שלי"
+    negatives:
+      - "אני מגיע הביתה"
+      - "אני יוצא מהאוטו"
+      - "הטלפון מתנתק מהוויפי"
+      - "אני יוצא לעבודה"
+      - "מנתקים את הטלפון מהטעינה"
+
+  - id: trigger.place.depart
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשיוצאים לעבודה או הביתה" }
+    description: { he: "מפעיל אוטומציה כשיוצאים לעבודה, כלומר מהבית ('כשאני יוצא לעבודה', 'כשאני נוסע למשרד'), או כשיוצאים הביתה, כלומר מהעבודה ('כשאני הולך הביתה'): כשהטלפון יוצא מרדיוס של 150 מטר מהמיקום שנשמר למקום שיוצאים ממנו. צריך מיקום מדויק, גם ברקע. ליציאה ממקום שאומרים אותו ('מהבית') יש את trigger.place.leave." }
+    tags: [place, location]
+    params:
+      place: { type: enum, list: place_toward, required: true }
+    run: { builtin: trigger.place, args: { place: "{place}", state: leave } }
+    say:
+      he: "{result.text}"
+      he.fail: "צריך לשמור קודם את המיקום של המקום: כשנמצאים שם, אפשר לומר \"תשמרו את המיקום הזה בתור הבית\" או \"בתור העבודה\"."
+    sentences:
+      he:
+        - "<place_depart> [כבר|עכשיו] {place}"
+    examples:
+      - text: "אני יוצא לעבודה"
+        params: { place: home }
+      - text: "אני יוצאת למשרד"
+        params: { place: home }
+      - text: "אני הולך הביתה"
+        params: { place: work }
+      - text: "אנחנו נוסעים הביתה"
+        params: { place: work }
+      - text: "אני נוסעת לעבודה"
+        params: { place: home }
+      - "יוצאים לעבודה"
+      - "אצא לעבודה"
+      - "אני זז הביתה"
+      - "נלך הביתה"
+      - "אני יוצא הביתה"
+    negatives:
+      - "אני חוזר הביתה"
+      - "אני יוצא מהבית"
+      - "אני מגיע לעבודה"
+      - "אני יוצא מהאוטו"
 
   # Conditions: what is so about the phone when a trigger fires, or when a request with "אם" runs. They are said as a
   # state ("הסוללה מתחת ל-20", "הטלפון בטעינה"), and a trigger above reads many of the same words: the marker decides,

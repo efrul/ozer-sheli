@@ -58,7 +58,10 @@ BUILTIN_PERMISSIONS = {'contacts.find': ('android.permission.READ_CONTACTS',),
                                         'android.permission.ACCESS_BACKGROUND_LOCATION'),
                        'condition.bluetooth': ('android.permission.BLUETOOTH_CONNECT',),
                        'condition.wifi': ('android.permission.ACCESS_FINE_LOCATION',
-                                          'android.permission.ACCESS_BACKGROUND_LOCATION')}
+                                          'android.permission.ACCESS_BACKGROUND_LOCATION'),
+                       'trigger.place': ('android.permission.ACCESS_FINE_LOCATION',
+                                         'android.permission.ACCESS_BACKGROUND_LOCATION'),
+                       'places.remember': ('android.permission.ACCESS_FINE_LOCATION',)}
 INTENT_PERMISSIONS = {'android.intent.action.SET_ALARM': 'com.android.alarm.permission.SET_ALARM',
                       'android.intent.action.SET_TIMER': 'com.android.alarm.permission.SET_ALARM',
                       'android.intent.action.CALL': 'android.permission.CALL_PHONE'}
