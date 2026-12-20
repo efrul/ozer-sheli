@@ -111,6 +111,8 @@ ozer-sheli/
 | לשנות מסך | `android/app/.../ui/<screen>` + [screens.md](design/screens.md) + צילומי הייחוס ב-`android/app/src/test/screenshots/` |
 | להוסיף ווידג'ט | `android/widgets` + [widgets.md](design/widgets.md) |
 | לשנות את התשובה הקולית | `android/app/.../tts` + [speech.md §8](platform/speech.md#8-תגובה-קולית-tts) |
+| לשנות את הצליל והרטט של ההקשבה | `android/app/.../stt/ListeningCue.kt` + [speech.md §4.1](platform/speech.md#41-סימן-להקשבה) |
+| לשנות מה עובד בטלפון נעול | `android/app/.../platform/LockedPhone.kt` + [assistant.md §3.1](platform/assistant.md#31-אוזניות-מסך-כבוי-וטלפון-נעול) |
 | לשנות איך אוטומציות נשמרות, מחומשות ורצות | `android/app/.../automations` + [automation.md](platform/automation.md) |
 | לשנות את הסטופר | `android/app/.../stopwatch` + `executors/StopwatchBuiltins.kt` + [builtins.md](skills-system/builtins.md#מכשיר-פלטפורמה) |
 | לעדכן את רשימת היישובים של "איפה אני" | `python3 tools/places/build_localities.py` → `core/builtins/src/main/resources/…/localities.tsv` + [builtins.md](skills-system/builtins.md#מכשיר-פלטפורמה) |
