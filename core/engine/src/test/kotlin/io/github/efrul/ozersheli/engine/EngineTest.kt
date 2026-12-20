@@ -389,6 +389,79 @@ class EngineTest {
         assertInstanceOf(Response.Done::class.java, engine.confirm(confirm.token))
     }
 
+    /** A locked phone, on which [private] tools and builtins wait for it to be unlocked. */
+    private class Phone(private vararg val private: String) : PrivacyGate {
+        var locked = true
+
+        override fun isPrivate(id: String): Boolean = id in private
+
+        override fun isClosed(): Boolean = locked
+    }
+
+    @Test
+    fun `on a locked phone a private request waits for it to be unlocked, and others run`() = runTest {
+        // The use review, U6: opened by a headset over the lock screen.
+        val phone = Phone("reminders.create")
+        val engine = engine(EngineOptions(privacy = phone))
+        assertInstanceOf(Response.Done::class.java, engine.handle(request("תדליק את הפנס")))
+
+        val remind = request("תזכיר לי לקנות חלב מחר בשמונה")
+        val locked = assertInstanceOf(Response.Failed::class.java, engine.handle(remind))
+        assertEquals(PrivacyGate.LOCKED, locked.reason)
+        assertEquals("הטלפון נעול. לבקשה הזו צריך קודם לפתוח את הנעילה.", locked.say)
+        assertTrue(reminders.calls.isEmpty())
+
+        phone.locked = false
+        assertInstanceOf(Response.Done::class.java, engine.handle(remind))
+        assertEquals(1, reminders.calls.size)
+    }
+
+    @Test
+    fun `a private request is held back before it is confirmed, and inside other tools too`() = runTest {
+        val phone = Phone("sms.send", "battery.status", "navigate.geo")
+        val battery = FakeBuiltin("battery.status") { BuiltinResult(data = mapOf("percent" to 80)) }
+        val recognizer = TableRecognizer(
+            single + ("בוקר טוב" to listOf(interpretation("assistant.morning"))),
+            mapOf("תדליק את הפנס ואז תרשום פתק לקנות חלב" to sequence),
+        )
+        val engine = engine(EngineOptions(privacy = phone), recognizer, builtins = listOf(battery))
+        // Not asked "לבצע?" first: it would be asked again once the phone is unlocked.
+        val sms = assertInstanceOf(Response.Failed::class.java, engine.handle(request("תשלח לאבא שלום")))
+        assertEquals(PrivacyGate.LOCKED, sms.reason)
+        // Its steps read the battery, and its fallbacks open a map.
+        for (text in listOf("בוקר טוב", "תנווט לדיזנגוף")) {
+            val held = assertInstanceOf(Response.Failed::class.java, engine.handle(request(text)))
+            assertEquals(PrivacyGate.LOCKED, held.reason, text)
+        }
+        assertTrue(battery.calls.isEmpty())
+        // One private step holds the whole request back.
+        val notesPhone = Phone("notes.create")
+        val both = engine(EngineOptions(privacy = notesPhone), recognizer)
+            .handle(request("תדליק את הפנס ואז תרשום פתק לקנות חלב"))
+        assertEquals(PrivacyGate.LOCKED, assertInstanceOf(Response.Failed::class.java, both).reason)
+        assertTrue(torch.calls.isEmpty())
+    }
+
+    @Test
+    fun `a private answer is not said again on a locked phone`() = runTest {
+        val phone = Phone("notes.create").apply { locked = false }
+        val engine = engine(EngineOptions(privacy = phone))
+        val done = assertInstanceOf(Response.Done::class.java, engine.handle(request("תרשום פתק לקנות חלב")))
+        assertEquals(done.say, assertInstanceOf(Response.Done::class.java, engine.handle(request("מה אמרת"))).say)
+
+        phone.locked = true
+        val held = assertInstanceOf(Response.Failed::class.java, engine.handle(request("מה אמרת")))
+        assertEquals(PrivacyGate.LOCKED, held.reason)
+        // Unlocked, it is still that answer, and not "the phone is locked".
+        phone.locked = false
+        assertEquals(done.say, assertInstanceOf(Response.Done::class.java, engine.handle(request("מה אמרת"))).say)
+
+        // An answer that anyone may hear is said again on a locked phone too.
+        assertInstanceOf(Response.Done::class.java, engine.handle(request("תדליק את הפנס")))
+        phone.locked = true
+        assertInstanceOf(Response.Done::class.java, engine.handle(request("מה אמרת")))
+    }
+
     @Test
     fun `a tool that runs steps shows its own answer on the card`() = runTest {
         // Found on the emulator: "בוקר טוב" showed "הסוללה ב-100%, בטעינה" under the whole summary.

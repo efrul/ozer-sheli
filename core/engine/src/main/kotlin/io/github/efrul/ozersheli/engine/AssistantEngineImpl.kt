@@ -76,6 +76,23 @@ data class AutomationText(
 }
 
 /**
+ * Holds the user's own data back while whoever asks may be someone else: on a locked phone (docs/platform/assistant.md
+ * §3.1). A request that would show some fails with [LOCKED] instead of running.
+ */
+interface PrivacyGate {
+    /** Whether the tool or builtin [id] shows what the user wrote or received, or sends something in their name. */
+    fun isPrivate(id: String): Boolean
+
+    /** Whether private requests wait now. Asked for each one. */
+    fun isClosed(): Boolean
+
+    companion object {
+        /** The [Response.Failed.reason] of a request that waits for the phone to be unlocked. */
+        const val LOCKED = "locked"
+    }
+}
+
+/**
  * Settings of [DefaultAssistantEngine]. The defaults suit tests and the CLI.
  *
  * @property filters template filters; core:builtins adds `hebdate` (`PureBuiltins.filters()`).
@@ -88,6 +105,8 @@ data class AutomationText(
  * @property entities resolves entity params (saved places, apps, lists) when a tool runs; null leaves only `query`.
  * @property apps the apps installed now, asked for every request: a request that is only one's name opens it
  *   (docs/nlu/stage1-rules.md §2.3). The app returns the same [InstalledApps] until its apps change.
+ * @property privacy what does not run on a locked phone; null runs everything. Saved automations are not asked about:
+ *   what they do was confirmed when they were saved.
  */
 data class EngineOptions(
     val filters: TemplateFilters = TemplateFilters.STANDARD,
@@ -101,6 +120,7 @@ data class EngineOptions(
     val listener: InvocationListener? = null,
     val entities: EntityResolver? = null,
     val apps: () -> InstalledApps = { InstalledApps.NONE },
+    val privacy: PrivacyGate? = null,
 )
 
 /**
@@ -151,6 +171,12 @@ class DefaultAssistantEngine(
     /** What the assistant last said or asked, for `assistant.repeat` ("חזור על זה"). */
     private var lastSaid: String? = null
 
+    /** Whether a private request said it ([PrivacyGate]): said again, it is as private. */
+    private var lastSaidPrivate = false
+
+    /** Whether the request that is being handled ran something private. */
+    private var ranPrivate = false
+
     /** The last question, confirmation or choice while it is open: "מה אמרת?" asks it again, and it stays open. */
     private var lastOpen: Response? = null
 
@@ -181,6 +207,7 @@ class DefaultAssistantEngine(
     override suspend fun handle(request: Request): Response = mutex.withLock {
         val now = request.now ?: LocalDateTime.now(clock)
         understood = null
+        ranPrivate = false
         expire(now)
         val text = request.text.trim()
         val response = when {
@@ -200,6 +227,7 @@ class DefaultAssistantEngine(
 
     override suspend fun confirm(token: String): Response = mutex.withLock {
         val now = LocalDateTime.now(clock)
+        ranPrivate = false
         expire(now)
         val pending = confirmations.remove(token) ?: return@withLock Response.Failed(Texts.EXPIRED, "unknown token")
         runPending(pending, now).also(::rememberSaid)
@@ -215,13 +243,19 @@ class DefaultAssistantEngine(
     private fun rememberSaid(response: Response) {
         val said = when (response) {
             is Response.Done -> response.say
-            is Response.Failed -> response.say
+
+            // "הטלפון נעול" is not an answer: once unlocked, "מה אמרת?" is about the one before it.
+            is Response.Failed -> response.say.takeIf { response.reason != PrivacyGate.LOCKED }
+
             is Response.NotUnderstood -> response.say
             is Response.NeedsInput -> response.question
             is Response.NeedsConfirmation -> response.summary
             is Response.DidYouMean -> null
         }
-        if (!said.isNullOrBlank()) lastSaid = said
+        if (!said.isNullOrBlank()) {
+            lastSaid = said
+            lastSaidPrivate = ranPrivate
+        }
         lastOpen = response.takeIf {
             it is Response.NeedsInput || it is Response.NeedsConfirmation || it is Response.DidYouMean
         }
@@ -359,6 +393,8 @@ class DefaultAssistantEngine(
         }
         val plan = PlanBuilder.single(interpretation, utterance)
         options.listener?.onPlan(plan)
+        // Before the confirmation too, which would otherwise be asked for twice.
+        heldBack(plan)?.let { return it }
         if (!confirmed && tool.effectiveConfirm == ConfirmPolicy.ALWAYS) {
             val summary = texts.interpretation(interpretation, now)
             val token = remember(Action.Run(plan), now)
@@ -563,6 +599,7 @@ class DefaultAssistantEngine(
         val incomplete = PlanValidator(registry, options.filters).validate(plan).isNotEmpty()
         if (incomplete) return Response.NotUnderstood(Texts.PARTS_MISSING)
         if (automation) return askToSave(plan, compound, now)
+        heldBack(plan)?.let { return it }
         val needsConfirm = compound.score < config.executeThreshold ||
             plan.steps.any { registry.tool(it.call)?.tool?.effectiveConfirm == ConfirmPolicy.ALWAYS }
         if (needsConfirm) {
@@ -660,7 +697,28 @@ class DefaultAssistantEngine(
             }
         }
 
+    /** The answer in place of running [plan] while the phone is locked and [plan] is private; null to go on. */
+    private fun heldBack(plan: Plan): Response.Failed? {
+        if (options.privacy?.isClosed() != true || !isPrivate(plan)) return null
+        return Response.Failed(Texts.LOCKED, PrivacyGate.LOCKED)
+    }
+
+    private fun isPrivate(plan: Plan): Boolean {
+        val gate = options.privacy ?: return false
+        return plan.steps.any { step -> isPrivate(step.call, gate) || (step.call == REPEAT && lastSaidPrivate) }
+    }
+
+    /** Whether [id], or anything it may call, is private. */
+    private fun isPrivate(id: String, gate: PrivacyGate, seen: Set<String> = emptySet()): Boolean {
+        if (gate.isPrivate(id)) return true
+        val tool = registry.tool(id)?.tool?.takeIf { id !in seen } ?: return false
+        val calls = listOfNotNull(tool.run.builtin) + tool.run.steps.orEmpty().map { it.call } + tool.fallback
+        return calls.any { isPrivate(it, gate, seen + id) }
+    }
+
     private suspend fun execute(plan: Plan, now: LocalDateTime): Response {
+        heldBack(plan)?.let { return it }
+        ranPrivate = isPrivate(plan)
         val report = runner.run(plan, BuiltinContext(now, options.dryRun, options.fields.zone))
         val last = plan.steps.lastOrNull()?.call
         if (last != null && last != UNDO) lastTool = last to now
@@ -1003,6 +1061,7 @@ internal object Texts {
     const val AUTOMATION_FAILED = "לא הצלחתי לשמור את האוטומציה."
     const val NO_AUTOMATIONS = "עוד אי אפשר לשמור אוטומציות בגרסה הזו."
     const val AUTOMATION_NEVER = "לא מצאתי מתי האוטומציה תופעל: אולי הזמן שלה כבר עבר."
+    const val LOCKED = "הטלפון נעול. לבקשה הזו צריך קודם לפתוח את הנעילה."
 
     fun didYouMean(summary: String): String = "התכוונתם לזה: $summary?"
 
