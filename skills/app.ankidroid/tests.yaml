@@ -1,0 +1,8 @@
+# Cross-tool tests for app.ankidroid: the app itself, and lists and notes that mention it.
+tests:
+  - text: "תפתח את אנקי"
+    tool: apps.open
+  - text: "תוסיף חלב לרשימת הקניות"
+    tool: lists.add
+  - text: "תרשום פתק לחזור על הכרטיסיות"
+    tool: notes.create
