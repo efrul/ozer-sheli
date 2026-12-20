@@ -19,8 +19,9 @@ import java.nio.file.Path
 data class AppAlias(val id: String, val packages: List<String>, val names: List<String>)
 
 /**
- * Loads `apps.yaml`. The recognizer does not use it: an app slot captures text, and the Android app index uses these
- * aliases next to the labels of the installed apps to resolve it ([find]).
+ * Loads `apps.yaml`. An app slot captures text, resolved when the tool runs against the installed apps ([find]). The CLI
+ * also treats every app here as installed ([io.github.efrul.ozersheli.nlu.InstalledApps]), so that a template that is
+ * only `{app}` can be tested (docs/nlu/stage1-rules.md §2.3).
  */
 object AppAliases {
     /** Parses apps.yaml (`apps: [{ id, packages: [..], he: [..], en: [..] }]`). */

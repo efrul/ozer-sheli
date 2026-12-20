@@ -28,6 +28,8 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
+import io.github.efrul.ozersheli.platform.CalendarEntry
+import io.github.efrul.ozersheli.platform.CalendarSource
 import io.github.efrul.ozersheli.widgets.WidgetDependencies
 import io.github.efrul.ozersheli.widgets.WidgetDependenciesProvider
 import io.github.efrul.ozersheli.widgets.capture.QuickCaptureWidget
@@ -57,6 +59,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Clock
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -73,6 +76,7 @@ class WidgetShotsApp :
     val graph: AppGraph by lazy {
         object : AppGraph(this, WidgetShots.clock, OzerDatabase::inMemory) {
             override val clock: Clock get() = this@WidgetShotsApp.clock
+            override val calendar: CalendarSource = WidgetShots.calendar
         }
     }
 
@@ -86,6 +90,30 @@ internal object WidgetShots {
     val clock: Clock = clockAt(LocalDateTime.of(2026, 12, 16, 8, 30))
 
     fun clockAt(now: LocalDateTime): Clock = Clock.fixed(now.atZone(zone).toInstant(), zone)
+
+    /** The calendar of the sketches' Wednesday: a team meeting at 11:00. */
+    val calendar = object : CalendarSource {
+        private val meeting = LocalDateTime.of(2026, 12, 16, 11, 0).let { start ->
+            CalendarEntry(
+                title = "ישיבת צוות",
+                start = start,
+                end = start.plusHours(1),
+                eventId = 1,
+                beginMillis = start.atZone(zone).toInstant().toEpochMilli(),
+                endMillis = start.plusHours(1).atZone(zone).toInstant().toEpochMilli(),
+            )
+        }
+
+        override fun canRead() = true
+
+        override suspend fun events(day: LocalDate) = if (day ==
+            meeting.start.toLocalDate()
+        ) {
+            listOf(meeting)
+        } else {
+            listOf()
+        }
+    }
 
     /**
      * The data of the sketches: a pinned shopping list with one item in the cart, the screens' notes and reminders,

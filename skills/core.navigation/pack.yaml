@@ -1,7 +1,7 @@
 format: ozer-pack/1
 id: core.navigation
-version: 0.4.0
-engine: ">=0.3.0"
+version: 0.5.0
+engine: ">=0.4.0"
 name: { he: "ניווט", en: "Navigation" }
 description: { he: "ניווט ליעד ב-Waze, ואם אינו מותקן ב-Google Maps או באפליקציית מפות אחרת, גם בלי אינטרנט (Organic Maps, OsmAnd). ברגל, באופניים ובתחבורה ציבורית, וממקום למקום, ב-Google Maps." }
 category: navigation
@@ -25,6 +25,12 @@ lists:
       he: [הביתה, לבית, הבית, לבית שלי]
     - id: work
       he: [לעבודה, העבודה, למשרד, המשרד, לעבודה שלי]
+  # The place to save the position as (places.remember), after "בתור", "כ" or "של".
+  remember_place:
+    - id: home
+      he: [הבית, הבית שלי, הבית שלנו, הדירה, הדירה שלי, בתור הבית]
+    - id: work
+      he: [העבודה, המשרד, העבודה שלי, המשרד שלי, מקום העבודה, מקום העבודה שלי, בתור העבודה, בתור המשרד]
   # Google Maps travel modes (https://developers.google.com/maps/documentation/urls/get-started#directions-action).
   travel_mode:
     - id: walking
@@ -512,6 +518,56 @@ tools:
       - "תפתח את המפה"
       - "נווט לחיפה"
       - "תראה לי את תל אביב במפה"
+
+  - id: places.remember
+    kind: action
+    name: { he: "שמירת המיקום של הבית או העבודה" }
+    description: { he: "שומר את המיקום הנוכחי בתור הבית או העבודה ('תשמרו את המיקום הזה בתור הבית'), כשנמצאים שם: אליו מחכות אוטומציות של הגעה ויציאה ('כשאני מגיע הביתה'). צריך גישה למיקום מדויק. הכתובת לניווט נשמרת בהגדרות, בקטע 'מקומות'." }
+    params:
+      place: { type: enum, list: remember_place, required: true, ask: { he: "לשמור את המיקום בתור הבית או בתור העבודה?" } }
+    run:
+      builtin: places.remember
+      args: { place: "{place}" }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לשמור את המיקום. צריך שהמיקום יהיה מופעל בטלפון, עם גישה למיקום מדויק, ולשמור כשנמצאים במקום עצמו, אחרי שהטלפון מצא איפה הוא."
+    sentences:
+      he:
+        - "(~save|~remember|~set) [את] (המיקום|המקום) [הזה|הנוכחי|שלי|שלנו|הנוכחי שלי] (בתור|כמו) {place}"
+        - "(~save|~remember|~set) [את] (המיקום|המקום) [הזה|הנוכחי|שלי|שלנו|הנוכחי שלי] כ{place}"
+        - "(~save|~remember|~set) [את] (המיקום|המקום) של {place}"
+        - "(~save|~remember) [ש] (כאן|פה) [זה|נמצא|נמצאת] {place}"
+        - "(~save|~remember) [ש]{place} [נמצא|נמצאת] (כאן|פה)"
+        - "[(אני|אנחנו)] ב{place} [עכשיו|כרגע] (~save|~remember) [את] (המיקום|המקום) [הזה|הנוכחי]"
+        - "(המיקום|המקום) [הזה|הנוכחי] (הוא|זה) {place}"
+        - "(כאן|פה) [זה] {place}"
+    examples:
+      - text: "תשמור את המיקום הזה בתור הבית"
+        params: { place: home }
+      - text: "תשמרי את המיקום הנוכחי בתור העבודה"
+        params: { place: work }
+      - text: "שמור את המקום הזה כבית"
+        params: { place: home }
+      - text: "תזכור שכאן הבית"
+        params: { place: home }
+      - text: "תזכרי שפה העבודה שלי"
+        params: { place: work }
+      - text: "אני בבית, תזכור את המיקום"
+        params: { place: home }
+      - "תשמרו את המיקום של הבית"
+      - "תגדיר את המיקום הזה בתור המשרד"
+      - "המיקום הזה הוא הבית שלי"
+      - "פה זה הבית שלנו"
+      - "לשמור את המיקום הנוכחי כעבודה"
+      - "אנחנו בעבודה, תשמור את המיקום"
+      - text: "תשמור שהבית נמצא פה"
+        params: { place: home }
+    negatives:
+      - "איפה אני"
+      - "נווט הביתה"
+      - "תשמור פתק שהבית צריך ניקיון"
+      - "תזכיר לי כשאני מגיע הביתה"
+      - "תפתח את המיקום שלי במפה"
 
   - id: location.show
     kind: action

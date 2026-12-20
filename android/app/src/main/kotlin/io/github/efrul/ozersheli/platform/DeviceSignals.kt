@@ -1,9 +1,7 @@
 package io.github.efrul.ozersheli.platform
 
 import android.content.Context
-import android.media.AudioDeviceInfo
 import android.media.AudioManager
-import android.os.Build
 import io.github.efrul.ozersheli.builtins.DayZmanim
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.data.repo.RemindersRepository
@@ -23,6 +21,8 @@ class DeviceSignals(
     private val reminders: RemindersRepository,
     private val place: suspend () -> ZmanimPlace,
 ) : SuggestionSignalsSource {
+    private val deviceState = AndroidDeviceState(context)
+
     override suspend fun read(now: Instant): SuggestionSignals {
         val next = runCatching {
             reminders.pendingNow().firstOrNull { it.triggerAt >= now.toEpochMilli() - RECENT_MS }
@@ -44,18 +44,10 @@ class DeviceSignals(
 
     private fun headphonesConnected(): Boolean {
         val audio = context.getSystemService(AudioManager::class.java) ?: return false
-        return audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type in headphoneTypes }
+        return deviceState.headphonesConnected(audio)
     }
 
     private companion object {
         const val RECENT_MS = 5 * 60_000L
-
-        val headphoneTypes: Set<Int> = buildSet {
-            add(AudioDeviceInfo.TYPE_WIRED_HEADSET)
-            add(AudioDeviceInfo.TYPE_WIRED_HEADPHONES)
-            add(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP)
-            add(AudioDeviceInfo.TYPE_USB_HEADSET)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(AudioDeviceInfo.TYPE_BLE_HEADSET)
-        }
     }
 }

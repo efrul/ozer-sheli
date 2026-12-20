@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.nlu.match
 
+import io.github.efrul.ozersheli.nlu.InstalledApps
 import io.github.efrul.ozersheli.nlu.SlotSpec
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
@@ -43,8 +44,26 @@ internal class MatchContext(
     val fuzzy: HebrewFuzzy,
     /** Future and imperative verb forms (keys): an entity never holds one ("ווליום ותכוון שעון"). */
     private val commandForms: Set<String> = emptySet(),
+    /** Keys of the words that say something in the negative ("לא", "אל"): see [negatesCommand]. */
+    private val negations: Set<String> = emptySet(),
+    /** The device's apps, for templates that are only an app slot ([installedApp]). */
+    val apps: InstalledApps = InstalledApps.NONE,
 ) {
     private val typedCache = HashMap<TypedKey, Any>()
+    private val appCache = HashMap<Long, Double>()
+
+    /**
+     * How far the span is from an installed app's name ([InstalledApps.distance]), or null when it names none. The
+     * span must also be a plausible app ([plausibleCapture]): no number, no command verb.
+     */
+    fun installedApp(start: Int, end: Int): Double? {
+        val key = (start.toLong() shl 20) or end.toLong()
+        val cached = appCache.getOrPut(key) {
+            val plausible = plausibleCapture(SlotType.APP, start, end)
+            (if (plausible) apps.distance(lattice.spanWords(start, end)) else null) ?: NOT_AN_APP
+        }
+        return cached.takeIf { it >= 0.0 }
+    }
     private val fuzzyCache = HashMap<String, Double>()
 
     private data class TypedKey(val scope: Int, val start: Int, val end: Int, val spec: SlotSpec)
@@ -113,7 +132,9 @@ internal class MatchContext(
      * A capture with more of the request after it does not end with a repeat ("כל יום", "כל שבוע", "כל ערב", "כל
      * יום ראשון"): in "לשים את הפח כל שבוע בשמונה" the repeat and the time after it are the schedule. At the end of the
      * request the repeat can be the text's own ("פתק: לבדוק את המים כל יום"). Nor does such a capture end with a lone
-     * proclitic: the "ב" of "כל חודש ב-10" belongs to the number after it.
+     * proclitic: the "ב" of "כל חודש ב-10" belongs to the number after it. A capture that starts the request does not
+     * start with a repeat that more follows ("כל יום שישי בצהריים תוסיף חלות"): there the repeat is when the rest is
+     * done, a trigger clause of an automation (stage1-rules.md §5).
      *
      * After "כל יום" no capture starts with a weekday either: "תזכורת כל יום חמישי" repeats on Thursdays, and
      * "חמישי" is not its text. Nor does one start with "תמיד" right after a weekday: "ביום שני תמיד" repeats.
@@ -137,6 +158,7 @@ internal class MatchContext(
         if (HebrewNormalizer.key(words.first()) == ALWAYS && afterWeekday(start)) return false
         if (endsWithRepeat(words) && wordFrom(end)) return false
         if (endsWithProclitic(end) && wordFrom(end)) return false
+        if (startsRepeating(words) && !wordBefore(start)) return false
         if (!type.isEntity) return true
         if (HebrewNormalizer.key(words.first()) in ENTITY_STOP_FIRST) return false
         if (type == SlotType.APP && isThing(words.first())) return false
@@ -188,6 +210,18 @@ internal class MatchContext(
      * ("כל ראש חודש" is not "כל חודש"), and a capture does not start with how often ([plausibleCapture]).
      */
     fun afterEvery(node: Int): Boolean = afterEveryNodes[node]
+
+    /**
+     * Whether [unit] is a negation right before a command verb: "אל תדליק", "לא תשתיק", "ולא תכבה". It forbids that
+     * command, so it is never skipped: a reading that skipped it would do what was forbidden (stage1-rules.md §5).
+     */
+    fun negatesCommand(unit: LatticeUnit): Boolean {
+        val key = unit.key
+        val negation = key in negations || (key.length > 1 && key[0] == 'ו' && key.substring(1) in negations)
+        if (!negation || lattice.offsetOf(unit.to) != 0) return false
+        val next = lattice.tokens.getOrNull(lattice.tokenOf(unit.to)) ?: return false
+        return next.type == TokenType.WORD && next.key in commandForms
+    }
 
     /** Whether the two words before [node] are "כל שבוע", "בכל שבוע" or "פעם בשבוע". */
     private fun afterEveryWeek(node: Int): Boolean {
@@ -250,6 +284,25 @@ internal class MatchContext(
         return HebrewWeekdays.parseWords(tail) != null
     }
 
+    /** Whether [words] start with a repeat and go on after it: "כל ערב לנעול…", "בכל יום שישי בצהריים תוסיף…". */
+    private fun startsRepeating(words: List<String>): Boolean {
+        if (words.size < MIN_REPEAT_AND_MORE || HebrewNormalizer.key(words[0]) !in EVERY) return false
+        val unit = HebrewNormalizer.key(words[1])
+        if (unit in REPEAT_UNITS || unit in PARTS_OF_DAY) return true
+        return (2..minOf(words.size - 1, MAX_REPEAT_WORDS)).any {
+            HebrewWeekdays.parseWords(words.subList(0, it)) !=
+                null
+        }
+    }
+
+    /** Whether a word of the request comes before [node]. */
+    private fun wordBefore(node: Int): Boolean {
+        val tokens = lattice.tokens
+        var k = lattice.tokenOf(node) - 1
+        while (k >= 0 && tokens[k].type == TokenType.PUNCT) k--
+        return k >= 0
+    }
+
     /** Whether the word before [node] is a lone proclitic, which belongs to the word after it ("ב" of "ב-10"). */
     private fun endsWithProclitic(node: Int): Boolean {
         val tokens = lattice.tokens
@@ -284,6 +337,9 @@ internal class MatchContext(
     }
 
     private companion object {
+        /** [installedApp]'s cache entry for a span that names no installed app. */
+        const val NOT_AN_APP = -1.0
+
         val NONE = Any()
 
         /** Words an entity (a name, an app, a place) does not start with. */
@@ -348,6 +404,12 @@ internal class MatchContext(
         val WEEK: Set<String> = setOf("שבוע", "בשבוע").mapTo(HashSet()) { HebrewNormalizer.key(it) }
         val ONCE: String = HebrewNormalizer.key("פעם")
 
+        /** "כל ערב" and one more word: the shortest capture that starts with a repeat and goes on after it. */
+        const val MIN_REPEAT_AND_MORE = 3
+
+        /** The most words a repeat of weekdays has at the start of a capture: "בכל יום ראשון ושלישי". */
+        const val MAX_REPEAT_WORDS = 5
+
         /** Parts of the day that repeat after "כל": "כל ערב", "כל בוקר". */
         val PARTS_OF_DAY: Set<String> = setOf("בוקר", "צהריים", "צהרים", "ערב", "לילה")
             .mapTo(HashSet()) { HebrewNormalizer.key(it) }
@@ -366,6 +428,7 @@ internal class MatchContext(
  * | proclitic of the template (ל of "ל{contact}") | 0.2/0.2 | 0.2/0.2 |
  * | typed slot (time, number, enum…) | 0.5/0.5 | 0.5/0.5 |
  * | free-text or entity capture | 0/0.2 per filler word at its edges; 0/0.1 once if the reading has any capture | 0/0 |
+ * | installed app's name, in a template that is only `{app}` | 1/1 per word (0.9 when only the skeleton matches) | same |
  * | skipped filler | 0/0.1 per word, 0/0.05 per proclitic | – |
  * | skipped proclitic letter | 0/0.05 (ו ה ש), 0/0.3 (others) | – |
  * | skipped input word | 0/1 | – |
@@ -406,9 +469,13 @@ internal class Matcher(private val ctx: MatchContext) {
     private lateinit var done: BooleanArray
     private var scope = 0
 
+    /** The template is only an app slot ([CompiledTemplate.onlyApp]): it reads the request as a name, or not at all. */
+    private var onlyApp = false
+
     fun match(template: CompiledTemplate): TemplateMatch? {
         this.template = template
         scope = template.scope
+        onlyApp = template.onlyApp
         val states = template.nodes.size * lattice.size
         memo = arrayOfNulls(states)
         done = BooleanArray(states)
@@ -498,6 +565,7 @@ internal class Matcher(private val ctx: MatchContext) {
 
     private fun slot(node: TemplateNode, l: Int): Best? {
         val spec = node.slot ?: return null
+        if (onlyApp) return installedApp(node, l)
         val free = SlotParsers.isFreeText(spec.type)
         val maxWords = when {
             !free -> SlotParsers.maxTypedWords(spec.type)
@@ -537,6 +605,43 @@ internal class Matcher(private val ctx: MatchContext) {
                     capture = CaptureRef(node, l, m, words, parsed),
                 )
             }
+        }
+        return best
+    }
+
+    /**
+     * The slot of a template that is only an app slot: an installed app's name ([MatchContext.installedApp]), weighed
+     * like the template's own words, so that "מחשבון" alone scores as a full match. It counts as a typed value, so a
+     * template that says the same words itself is still the more specific reading ("פנס" of the torch).
+     */
+    private fun installedApp(node: TemplateNode, l: Int): Best? {
+        val tokens = lattice.tokens
+        val firstToken = lattice.tokenOf(l)
+        if (firstToken >= tokens.size) return null
+        if (lattice.isBoundary(l) && tokens[firstToken].type == TokenType.PUNCT) return null
+        var best: Best? = null
+        var words = 0
+        for (k in firstToken + 1..tokens.size) {
+            if (tokens[k - 1].type == TokenType.PUNCT) continue
+            words++
+            if (words > ctx.apps.maxWords) break
+            val m = lattice.boundaryNode(k)
+            if (!lattice.hasContent(l, m)) continue
+            val distance = ctx.installedApp(l, m) ?: continue
+            val rest = solve(node.id, m) ?: continue
+            val total = WORD_WEIGHT * words
+            val matched = total * (1.0 - distance)
+            val value = SlotValue.Entity(SlotType.APP, lattice.spanText(l, m), lattice.spanRaw(l, m))
+            best = offer(
+                best,
+                rest,
+                uM = matched,
+                uT = total,
+                rM = matched,
+                rT = total,
+                typed = 1,
+                capture = CaptureRef(node, l, m, words, ParsedSlot(value, distance)),
+            )
         }
         return best
     }
@@ -668,7 +773,7 @@ internal class Matcher(private val ctx: MatchContext) {
             }
         }
 
-        UnitKind.PROCLITIC -> if (u.weak) {
+        UnitKind.PROCLITIC -> if (u.weak || onlyApp) {
             -1.0
         } else {
             u.key.sumOf {
@@ -682,7 +787,7 @@ internal class Matcher(private val ctx: MatchContext) {
             }
         }
 
-        UnitKind.WORD -> if (u.join || ctx.afterEvery(u.from)) -1.0 else WORD_WEIGHT
+        UnitKind.WORD -> if (onlyApp || u.join || ctx.afterEvery(u.from) || ctx.negatesCommand(u)) -1.0 else WORD_WEIGHT
     }
 
     /** [better] of [best] and [rest] extended by one step; skips the allocation when the step clearly loses. */

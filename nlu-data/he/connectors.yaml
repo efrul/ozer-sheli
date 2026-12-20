@@ -38,6 +38,25 @@ condition:
   - במידה ש
   - בתנאי ש
 
+# Unless: a condition that holds when its clause does not ("תדליקו את הפנס אלא אם זה שבת").
+unless:
+  - אלא אם
+  - אלא אם כן
+
+# Negation: a condition clause with one of these holds when its tool's condition does not ("אם זה לא שבת", "אם אין
+# חג"). A part of a sequence that starts with one is a command not to do something ("ואל תדליקו"), and is not read as
+# the command itself. A leading ו is accepted ("ולא").
+negation:
+  - לא
+  - אל
+  - אין
+  - אינו
+  - אינה
+  - אינם
+  - אינן
+  - איננו
+  - אינני
+
 # Repeat: the trigger or condition fires every time (Repeat.ALWAYS).
 repeat:
   - בכל פעם ש
@@ -45,3 +64,12 @@ repeat:
   - בכל פעם
   - כל פעם
   - תמיד
+
+# Recurring: in the clause of an automation's trigger, these words make it run every time (Repeat.ALWAYS), and they
+# stay part of the clause: "כל יום בשבע", "בכל ערב שבת", "בימי חול", "בסופי שבוע".
+recurring:
+  - כל
+  - בכל
+  - בימי
+  - בימות
+  - בסופי

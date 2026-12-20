@@ -29,12 +29,15 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.data.model.ListItem
+import io.github.efrul.ozersheli.data.repo.ItemQuantity
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 
@@ -140,8 +143,9 @@ internal fun SwipeToRemove(
 }
 
 /**
- * An item: its check box, its text, and for an open item a drag handle at the end ([handle] holds the drag). There is
- * no remove button on the row: a swipe removes it, and TalkBack has [actions] (move up, move down, remove).
+ * An item: its check box, its text, its quantity if it has one ("×2", "1 ק״ג", the design review, D39), and for an open
+ * item a drag handle at the end ([handle] holds the drag). There is no remove button on the row: a swipe removes it,
+ * and TalkBack has [actions] (move up, move down, remove). TalkBack says the item with its quantity first ("2 חלב").
  */
 @Composable
 internal fun ItemRow(
@@ -167,6 +171,7 @@ internal fun ItemRow(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
             Checkbox(checked = item.done, onCheckedChange = { onToggle(item) })
+            val quantity = item.quantity
             Text(
                 text = item.text,
                 style = MaterialTheme.typography.bodyLarge.copy(
@@ -174,8 +179,34 @@ internal fun ItemRow(
                     textDirection = TextDirection.Content,
                 ),
                 color = if (item.done) colors.onSurfaceVariant else colors.onSurface,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .then(
+                        if (quantity == null) {
+                            Modifier
+                        } else {
+                            Modifier.semantics { contentDescription = ItemQuantity.inline(item) }
+                        },
+                    ),
             )
+            if (quantity != null) {
+                Text(
+                    text = quantity,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        // "×2" and "10" read left to right, "1 ק״ג" right to left.
+                        textDirection = if (quantity.any { it in '\u05D0'..'\u05EA' }) {
+                            TextDirection.Content
+                        } else {
+                            TextDirection.Ltr
+                        },
+                    ),
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier
+                        .padding(start = 8.dp, end = if (handle == null) 12.dp else 4.dp)
+                        .testTag(QUANTITY_TAG)
+                        .clearAndSetSemantics {},
+                )
+            }
             if (handle != null) {
                 Box(
                     modifier = Modifier
@@ -197,3 +228,6 @@ internal fun ItemRow(
 
 /** The drag handle of an item, for tests. */
 internal const val DRAG_HANDLE_TAG = "list-item-drag-handle"
+
+/** The quantity at the side of an item, for tests. */
+internal const val QUANTITY_TAG = "list-item-quantity"

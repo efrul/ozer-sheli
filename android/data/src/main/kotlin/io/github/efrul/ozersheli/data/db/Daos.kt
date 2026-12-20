@@ -6,12 +6,14 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
+import io.github.efrul.ozersheli.data.model.AutomationRunEntry
 import io.github.efrul.ozersheli.data.model.HistoryEntry
 import io.github.efrul.ozersheli.data.model.ListItem
 import io.github.efrul.ozersheli.data.model.ListSummary
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.model.OpenListItem
 import io.github.efrul.ozersheli.data.model.Reminder
+import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.data.model.TaskList
 import io.github.efrul.ozersheli.data.model.TaskListWithItems
 import kotlinx.coroutines.flow.Flow
@@ -164,4 +166,53 @@ interface HistoryDao {
 
     @Query("DELETE FROM history WHERE id = :id")
     suspend fun delete(id: Long)
+}
+
+@Dao
+interface AutomationDao {
+    @Query("SELECT * FROM automations ORDER BY createdAt DESC, id")
+    fun observeAll(): Flow<List<SavedAutomation>>
+
+    @Query("SELECT * FROM automations WHERE id = :id")
+    fun observe(id: String): Flow<SavedAutomation?>
+
+    @Query("SELECT * FROM automations ORDER BY createdAt, id")
+    suspend fun all(): List<SavedAutomation>
+
+    @Query("SELECT * FROM automations WHERE id = :id")
+    suspend fun get(id: String): SavedAutomation?
+
+    /** The automations that are on and wait for an event on the phone: no alarm, and the trigger's answer kept. */
+    @Query(
+        "SELECT * FROM automations WHERE enabled = 1 AND nextAt IS NULL AND nextData IS NOT NULL " +
+            "ORDER BY createdAt, id",
+    )
+    fun observeWatching(): Flow<List<SavedAutomation>>
+
+    @Query(
+        "SELECT * FROM automations WHERE enabled = 1 AND nextAt IS NULL AND nextData IS NOT NULL " +
+            "ORDER BY createdAt, id",
+    )
+    suspend fun watching(): List<SavedAutomation>
+
+    @Insert
+    suspend fun insert(automation: SavedAutomation)
+
+    @Update
+    suspend fun update(automation: SavedAutomation)
+
+    @Query("DELETE FROM automations WHERE id = :id")
+    suspend fun delete(id: String)
+
+    @Insert
+    suspend fun insertRun(run: AutomationRunEntry): Long
+
+    @Query("SELECT * FROM automation_runs WHERE automationId = :id ORDER BY firedAt DESC, id DESC LIMIT :limit")
+    fun observeRuns(id: String, limit: Int): Flow<List<AutomationRunEntry>>
+
+    @Query("SELECT * FROM automation_runs ORDER BY firedAt DESC, id DESC LIMIT :limit")
+    fun observeRecentRuns(limit: Int): Flow<List<AutomationRunEntry>>
+
+    @Query("DELETE FROM automation_runs WHERE firedAt < :before")
+    suspend fun deleteRunsOlderThan(before: Long): Int
 }

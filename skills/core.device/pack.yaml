@@ -92,7 +92,7 @@ lists:
     - id: battery
       he: [סוללה]
     - id: battery_saver
-      he: [חיסכון בסוללה, חסכון בסוללה, מצב חיסכון, חיסכון בחשמל]
+      he: [חיסכון בסוללה, חסכון בסוללה, מצב חיסכון, חיסכון בחשמל, חיסכון, חסכון]
     - id: airplane
       he: [מצב טיסה, מצב מטוס]
     - id: hotspot
@@ -419,6 +419,10 @@ tools:
       - "תדליק בלוטוס"
       - "תכבי את הוויפי"
       - "תפעיל חיסכון בסוללה"
+      - text: "תדליק חיסכון"
+        params: { setting: battery_saver, state: "on" }
+      - text: "תכבי את החיסכון"
+        params: { setting: battery_saver, state: "off" }
       - text: "תעביר את הטלפון למצב טיסה"
         params: { setting: airplane, state: "on" }
       - "תפעילו מצב כהה"
@@ -610,7 +614,7 @@ tools:
       direction: { type: enum, list: brightness_direction, required: false }
     run:
       builtin: brightness.set
-      args: { level: "{level}", direction: "{direction}" }
+      args: { level: "{level|default:}", direction: "{direction|default:}" }
     confirm: never
     say:
       he: "{result.text}"

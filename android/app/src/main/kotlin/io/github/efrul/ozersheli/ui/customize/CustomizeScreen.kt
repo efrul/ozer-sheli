@@ -526,6 +526,7 @@ internal fun HomeSection.label(): Int = when (this) {
     HomeSection.LISTS -> R.string.home_lists
     HomeSection.NOTES -> R.string.home_notes
     HomeSection.STATS -> R.string.home_stats
+    HomeSection.AUTOMATIONS -> R.string.home_automations
 }
 
 /** A ready-made color. The chosen one gets a ring and a check mark. */

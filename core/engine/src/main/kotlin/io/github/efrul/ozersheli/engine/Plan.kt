@@ -319,9 +319,12 @@ object PlanBuilder {
         source = source(utterance, interpretation.source, interpretation.score),
     )
 
-    /** A sequence, an immediate condition or an automation, from a compound reading. */
+    /** A sequence, an immediate condition or an automation, from a compound reading. A negated condition is a `not`. */
     fun compound(compound: CompoundInterpretation, utterance: String? = null): Plan {
-        val conditions = compound.conditions.map { ConditionNode.Call(PlanCall(it.toolId, args(it))) }
+        val conditions = compound.conditions.map { condition ->
+            val call = ConditionNode.Call(PlanCall(condition.toolId, args(condition)))
+            if (condition.negated) ConditionNode.Not(call) else call
+        }
         val source = compound.steps.firstOrNull()?.source ?: Source.RULES
         return Plan(
             steps = compound.steps.mapIndexed { i, interpretation -> step("s${i + 1}", interpretation) },

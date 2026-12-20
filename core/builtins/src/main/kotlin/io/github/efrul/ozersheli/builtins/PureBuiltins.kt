@@ -29,9 +29,9 @@ object PureBuiltins {
     val hebrewDates: HebrewDates = HebrewDates()
 
     /**
-     * The pure builtins. [numbers] reads Hebrew number words (core:nlu's `HebrewNumbers::parse`); [HebrewNumberWords]
-     * is the fallback. [place] is where zmanim are calculated when a request names no city, and where `hebcal.today`
-     * starts the Hebrew day at sunset.
+     * The pure builtins. [numbers] reads Hebrew number words (core:nlu's `HebrewNumbers::parse`); [HebrewNumberWords] is
+     * the fallback. [place] is where zmanim are calculated when a request names no city, where `hebcal.today` starts the
+     * Hebrew day at sunset, and where zmanim triggers and the Shabbat condition are worked out.
      */
     fun all(
         numbers: (String) -> Double? = { null },
@@ -50,6 +50,16 @@ object PureBuiltins {
         ZmanimGet(place),
         HebcalOmer(place),
         Gematria(),
+        TriggerTimeAt(),
+        TriggerZmanim(place),
+        TriggerBatteryBelow(),
+        TriggerCharging(),
+        TriggerHeadphones(),
+        TriggerBluetooth(),
+        TriggerWifi(),
+        ConditionTimeBetween(),
+        ConditionWeekday(),
+        ConditionIsShabbat(place),
     )
 
     /** The standard template filters plus `hebdate`. */
@@ -60,7 +70,7 @@ object PureBuiltins {
 
     /** [base] with the `hebdate` filter and Hebrew date fields. */
     fun engineOptions(base: EngineOptions = EngineOptions()): EngineOptions =
-        base.copy(filters = filters(base.filters), fields = ValueFields(hebrewDates, base.fields.zone))
+        base.copy(filters = filters(base.filters), fields = base.fields.withHebrewDates(hebrewDates))
 
     /** Specs of the pure builtins. */
     val specs: List<BuiltinSpec> = BuiltinCatalog.PURE
@@ -273,7 +283,156 @@ object BuiltinCatalog {
             since = "0.3",
             description = "Standard gematria: final letters count as their plain forms.",
         ),
-    )
+    ) + AUTOMATION
+
+    /**
+     * Time and device triggers and the pure conditions of automations (docs/platform/automation.md §3–4), from 0.4. A
+     * device trigger is pure too: it only says what the app watches.
+     */
+    private val AUTOMATION: List<BuiltinSpec>
+        get() = listOf(
+            spec(
+                "trigger.time.at",
+                "בשעה קבועה",
+                mapOf("time" to p(ParamType.TIME, true), "days" to p(ParamType.WEEKDAYS), "date" to p(ParamType.DATE)),
+                TRIGGER_RETURNS,
+                ToolKind.TRIGGER,
+                pure = true,
+                since = AUTOMATIONS,
+                description = "Every day at time, on the weekdays of days (Sunday = 1), or once on date. " +
+                    "Answers when it fires next.",
+            ),
+            spec(
+                "trigger.zmanim",
+                "בזמן מזמני היום",
+                mapOf(
+                    "event" to p(ParamType.TEXT, true),
+                    "offset" to p(ParamType.DURATION),
+                    "before" to p(ParamType.DURATION),
+                    "after" to p(ParamType.DURATION),
+                    "days" to p(ParamType.WEEKDAYS),
+                    "city" to p(ParamType.TEXT),
+                    "opinion" to p(ParamType.TEXT),
+                ),
+                TRIGGER_RETURNS + r(
+                    "time" to ValueType.TIME,
+                    "date" to ValueType.DATE,
+                    "name" to ValueType.TEXT,
+                    "event" to ValueType.TEXT,
+                    "city" to ValueType.TEXT,
+                ),
+                ToolKind.TRIGGER,
+                pure = true,
+                since = AUTOMATIONS,
+                description = "event: a zmanim.get id. offset in seconds or ISO-8601, negative is before; " +
+                    "or before / after, a duration. Candle lighting on the eve of each Shabbat and holiday, " +
+                    "havdalah at its end.",
+            ),
+            spec(
+                "trigger.battery.below",
+                "כשהסוללה יורדת",
+                mapOf("percent" to p(ParamType.PERCENT)),
+                DEVICE_RETURNS + r("percent" to ValueType.INTEGER),
+                ToolKind.TRIGGER,
+                pure = true,
+                since = AUTOMATIONS,
+                description = "When the battery falls to percent or below (1-99, 15 by default), once each time. " +
+                    "Answers what the app watches.",
+            ),
+            spec(
+                "trigger.charging",
+                "טעינה",
+                mapOf("state" to p(ParamType.TEXT)),
+                DEVICE_RETURNS + r("state" to ValueType.TEXT),
+                ToolKind.TRIGGER,
+                pure = true,
+                since = AUTOMATIONS,
+                description = "state: connected (default), disconnected, or full (the battery is full while charging).",
+            ),
+            spec(
+                "trigger.headphones",
+                "אוזניות",
+                mapOf("state" to p(ParamType.TEXT)),
+                DEVICE_RETURNS + r("state" to ValueType.TEXT),
+                ToolKind.TRIGGER,
+                pure = true,
+                since = AUTOMATIONS,
+                description = "state: connected (default) or disconnected. Wired, USB or Bluetooth.",
+            ),
+            spec(
+                "trigger.bluetooth",
+                "בלוטות'",
+                mapOf("state" to p(ParamType.TEXT), "kind" to p(ParamType.TEXT), "device" to p(ParamType.TEXT)),
+                DEVICE_RETURNS + r("state" to ValueType.TEXT, "kind" to ValueType.TEXT, "device" to ValueType.TEXT),
+                ToolKind.TRIGGER,
+                permissions = setOf(BLUETOOTH_CONNECT),
+                pure = true,
+                since = AUTOMATIONS,
+                description = "state: connected (default) or disconnected. kind: car, speaker, watch, headphones; " +
+                    "device: part of the device's name, which wins over kind.",
+            ),
+            spec(
+                "trigger.wifi",
+                "וויפי",
+                mapOf("state" to p(ParamType.TEXT), "network" to p(ParamType.TEXT)),
+                DEVICE_RETURNS + r("state" to ValueType.TEXT, "network" to ValueType.TEXT),
+                ToolKind.TRIGGER,
+                permissions = setOf(FINE_LOCATION, BACKGROUND_LOCATION),
+                pure = true,
+                since = AUTOMATIONS,
+                description = "state: connected (default) or disconnected. network: the network's name, which " +
+                    "Android gives only with location permission.",
+            ),
+            spec(
+                "condition.time.between",
+                "בין השעות",
+                mapOf("from" to p(ParamType.TIME), "to" to p(ParamType.TIME), "period" to p(ParamType.TEXT)),
+                CONDITION_RETURNS,
+                ToolKind.CONDITION,
+                pure = true,
+                since = AUTOMATIONS,
+                description = "From from until to; a range that crosses midnight holds at night. " +
+                    "period (morning, noon, evening, night) instead of from and to.",
+            ),
+            spec(
+                "condition.weekday",
+                "ביום בשבוע",
+                mapOf("days" to p(ParamType.WEEKDAYS), "day" to p(ParamType.TEXT)),
+                CONDITION_RETURNS,
+                ToolKind.CONDITION,
+                pure = true,
+                since = AUTOMATIONS,
+                description = "days: weekday numbers, Sunday = 1. day: days by name (friday, weekdays, weekend), " +
+                    "as a pack's list gives them.",
+            ),
+            spec(
+                "condition.is_shabbat",
+                "בשבת או בחג",
+                mapOf("city" to p(ParamType.TEXT)),
+                CONDITION_RETURNS + r("until" to ValueType.DATETIME, "name" to ValueType.TEXT),
+                ToolKind.CONDITION,
+                pure = true,
+                since = AUTOMATIONS,
+                description = "From candle lighting on the eve of a Shabbat or holiday until havdalah.",
+            ),
+        )
+
+    /** The version automations come in. */
+    private const val AUTOMATIONS = "0.4"
+
+    private val TRIGGER_RETURNS
+        get() = r(
+            "at" to ValueType.TEXT,
+            "next" to ValueType.DATETIME,
+            TEXT to ValueType.TEXT,
+            "nextText" to ValueType.TEXT,
+        )
+
+    private val CONDITION_RETURNS get() = r("value" to ValueType.BOOLEAN, TEXT to ValueType.TEXT)
+
+    /** What a device trigger answers: what to watch, the card's text, and the permissions the app needs to see it. */
+    private val DEVICE_RETURNS
+        get() = r("watch" to ValueType.TEXT, TEXT to ValueType.TEXT, "permissions" to ValueType.LIST)
 
     private const val ZMANIM_DESCRIPTION =
         "which: a Zman id (candle_lighting, havdalah, sunrise, sunset, tzeit, chatzot; since 0.3 also alot, " +
@@ -284,7 +443,9 @@ object BuiltinCatalog {
     private const val READ_CALENDAR = "android.permission.READ_CALENDAR"
     private const val READ_CALL_LOG = "android.permission.READ_CALL_LOG"
     private const val SEND_SMS = "android.permission.SEND_SMS"
-    private const val FINE_LOCATION = "android.permission.ACCESS_FINE_LOCATION"
+    private const val BLUETOOTH_CONNECT = DeviceEvents.BLUETOOTH_CONNECT
+    private const val FINE_LOCATION = DeviceEvents.FINE_LOCATION
+    private const val BACKGROUND_LOCATION = DeviceEvents.BACKGROUND_LOCATION
 
     /** Platform builtins of engine 0.1, implemented by the app (`android/app/.../executors`). */
     val PLATFORM: List<BuiltinSpec> = listOf(
@@ -617,6 +778,24 @@ object BuiltinCatalog {
             since = "0.3",
         ),
         spec(
+            "places.remember",
+            "שמירת מיקום של מקום",
+            mapOf("place" to p(ParamType.TEXT, true)),
+            r(
+                "place" to ValueType.TEXT,
+                "label" to ValueType.TEXT,
+                "latitude" to ValueType.NUMBER,
+                "longitude" to ValueType.NUMBER,
+                "accuracy" to ValueType.INTEGER,
+                TEXT to ValueType.TEXT,
+            ),
+            permissions = setOf(FINE_LOCATION),
+            undoable = true,
+            description = "Saves where the phone is now as the position of place (home or work), which trigger.place " +
+                "watches. Fails on a position older than two minutes or less precise than 500 meters.",
+            since = AUTOMATIONS,
+        ),
+        spec(
             "location.here",
             "איפה אני",
             emptyMap(),
@@ -799,5 +978,154 @@ object BuiltinCatalog {
             ToolKind.QUERY,
             since = "0.3",
         ),
-    )
+    ) + DEVICE_CONDITIONS + PLACE_TRIGGERS + AUTOMATION_CONTROLS
+
+    /**
+     * The saved automations by voice, from 0.4 (docs/platform/automation.md §3 and §6): pausing and resuming all of
+     * them, listing them, and running one now by its name (the manual trigger). The app keeps them, so none is pure.
+     */
+    private val AUTOMATION_CONTROLS: List<BuiltinSpec>
+        get() = listOf(
+            spec(
+                "automations.pause",
+                "השהיית כל האוטומציות",
+                emptyMap(),
+                r("paused" to ValueType.BOOLEAN, "changed" to ValueType.BOOLEAN, TEXT to ValueType.TEXT),
+                undoable = true,
+                since = AUTOMATIONS,
+                description = "Turns on \"pause all automations\": none runs until they are resumed. changed: false " +
+                    "when they were paused already.",
+            ),
+            spec(
+                "automations.resume",
+                "חידוש האוטומציות",
+                emptyMap(),
+                r("paused" to ValueType.BOOLEAN, "changed" to ValueType.BOOLEAN, TEXT to ValueType.TEXT),
+                undoable = true,
+                since = AUTOMATIONS,
+                description = "Turns off \"pause all automations\". changed: false when they were not paused.",
+            ),
+            spec(
+                "automations.list",
+                "האוטומציות השמורות",
+                emptyMap(),
+                r(
+                    "count" to ValueType.INTEGER,
+                    "active" to ValueType.INTEGER,
+                    "paused" to ValueType.BOOLEAN,
+                    "items" to ValueType.LIST,
+                    TEXT to ValueType.TEXT,
+                ),
+                ToolKind.QUERY,
+                since = AUTOMATIONS,
+                description = "The saved automations: how many, how many are on, whether all are paused, and each " +
+                    "one's name or when it runs (items, up to 5 in text).",
+            ),
+            spec(
+                "automations.run",
+                "הפעלת אוטומציה עכשיו",
+                mapOf("name" to p(ParamType.TEXT, true)),
+                r("id" to ValueType.TEXT, "name" to ValueType.TEXT, "ran" to ValueType.BOOLEAN, TEXT to ValueType.TEXT),
+                since = AUTOMATIONS,
+                description = "Runs the steps of the saved automation called name now, without its trigger and " +
+                    "conditions, as \"הרצה עכשיו\" on its page does. When several are called so, runs none (ran: " +
+                    "false) and says which. Fails with \"automations.run: not_found\".",
+            ),
+        )
+
+    /**
+     * Arriving at a saved place and leaving it (`PlaceTriggers.kt`), from 0.4. The logic is in the JVM, but the app keeps
+     * where the places are and watches them, so it is not pure: `ozer` runs it with every place saved.
+     */
+    private val PLACE_TRIGGERS: List<BuiltinSpec>
+        get() = listOf(
+            spec(
+                "trigger.place",
+                "כשמגיעים למקום",
+                mapOf(
+                    "place" to p(ParamType.TEXT, true),
+                    "state" to p(ParamType.TEXT),
+                    "radius" to p(ParamType.INTEGER),
+                ),
+                DEVICE_RETURNS + r(
+                    "place" to ValueType.TEXT,
+                    "state" to ValueType.TEXT,
+                    "radius" to ValueType.INTEGER,
+                    "latitude" to ValueType.NUMBER,
+                    "longitude" to ValueType.NUMBER,
+                ),
+                ToolKind.TRIGGER,
+                permissions = setOf(FINE_LOCATION, BACKGROUND_LOCATION),
+                since = AUTOMATIONS,
+                description = "place: home or work, with a position saved for it. state: arrive (default) or leave. " +
+                    "radius: whole meters, 50-10000, 150 by default.",
+            ),
+        )
+
+    /**
+     * The conditions that read the phone (`DeviceConditions.kt`), from 0.4. Their logic is in the JVM, but the app
+     * reads the phone for them, so they are not pure: `ozer` runs them dry, where they say themselves and read nothing.
+     */
+    private val DEVICE_CONDITIONS: List<BuiltinSpec>
+        get() = listOf(
+            spec(
+                "condition.battery.below",
+                "כשהסוללה חלשה",
+                mapOf("percent" to p(ParamType.PERCENT)),
+                CONDITION_RETURNS + r("level" to ValueType.INTEGER),
+                ToolKind.CONDITION,
+                since = AUTOMATIONS,
+                description = "Whether the battery is at percent or below (1-99, 15 by default). level: the battery " +
+                    "level read.",
+            ),
+            spec(
+                "condition.charging",
+                "בזמן טעינה",
+                emptyMap(),
+                CONDITION_RETURNS,
+                ToolKind.CONDITION,
+                since = AUTOMATIONS,
+                description = "Whether the phone is connected to power, charging or full.",
+            ),
+            spec(
+                "condition.headphones",
+                "כשאוזניות מחוברות",
+                emptyMap(),
+                CONDITION_RETURNS,
+                ToolKind.CONDITION,
+                since = AUTOMATIONS,
+                description = "Whether headphones or a headset are connected: wired, USB or Bluetooth.",
+            ),
+            spec(
+                "condition.bluetooth",
+                "כשמחובר בבלוטות'",
+                mapOf("kind" to p(ParamType.TEXT), "device" to p(ParamType.TEXT)),
+                CONDITION_RETURNS + r("permissions" to ValueType.LIST),
+                ToolKind.CONDITION,
+                permissions = setOf(BLUETOOTH_CONNECT),
+                since = AUTOMATIONS,
+                description = "Whether a Bluetooth device is connected: any, of kind (car, speaker, watch, " +
+                    "headphones), or whose name contains device.",
+            ),
+            spec(
+                "condition.wifi",
+                "כשמחובר לוויפי",
+                mapOf("network" to p(ParamType.TEXT)),
+                CONDITION_RETURNS + r("permissions" to ValueType.LIST),
+                ToolKind.CONDITION,
+                permissions = setOf(FINE_LOCATION, BACKGROUND_LOCATION),
+                since = AUTOMATIONS,
+                description = "Whether the phone is on Wi-Fi, or on the network named network, which Android tells " +
+                    "only with location permission.",
+            ),
+            spec(
+                "condition.ringer",
+                "מצב הצלצול",
+                mapOf("mode" to p(ParamType.TEXT, true)),
+                CONDITION_RETURNS,
+                ToolKind.CONDITION,
+                since = AUTOMATIONS,
+                description = "Whether the ringer is in mode: silent, vibrate or normal.",
+            ),
+        )
 }

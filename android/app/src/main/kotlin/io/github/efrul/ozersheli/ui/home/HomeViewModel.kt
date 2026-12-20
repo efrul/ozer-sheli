@@ -7,6 +7,8 @@ import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
 import io.github.efrul.ozersheli.data.suggest.SuggestionFeed
 import io.github.efrul.ozersheli.platform.HebrewDates
+import io.github.efrul.ozersheli.ui.automations.AutomationsUiState
+import io.github.efrul.ozersheli.ui.automations.automationStrings
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,6 +17,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -43,6 +47,14 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         Triple(now, city, chip)
     }
 
+    /**
+     * The minute with the calendar's coming events, read again every minute and on resume (access to the calendar may
+     * have been given meanwhile). Without access there are none, and "הבא בתור" is as before.
+     */
+    private val momentAndEvents = combine(moment, merge(flowOf(Unit), refreshes)) { now, _ -> now }.map { now ->
+        now to runCatching { graph.calendar.upcoming(now.first, HomeUiState.UPCOMING_LIMIT) }.getOrDefault(emptyList())
+    }
+
     private val words = HebrewDates.DayWords(
         today = graph.context.getString(R.string.time_today),
         tomorrow = graph.context.getString(R.string.time_tomorrow),
@@ -53,12 +65,13 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
     private val lists = combine(graph.lists.summaries, graph.lists.openItems) { summaries, items -> summaries to items }
 
     private val dashboard = combine(
-        moment,
+        momentAndEvents,
         graph.reminders.pending,
         lists,
         graph.notes.notes,
         device,
-    ) { (now, city, chip), reminders, (lists, listItems), notes, snapshot ->
+    ) { (moment, events), reminders, (lists, listItems), notes, snapshot ->
+        val (now, city, chip) = moment
         val day = graph.hebrewDay(now, city)
         HomeUiState.build(
             now = now,
@@ -74,23 +87,43 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
                 // After nightfall the day has no zman left: tomorrow's first, just after midnight.
                 runCatching { graph.hebrewDay(now.toLocalDate().plusDays(1).atTime(0, 1), city) }.getOrNull()
             },
+            events = events,
         )
     }
 
     private val onboardingDone = graph.settings.onboardingDone
+
+    private val automationStrings = automationStrings(graph.context)
+
+    /** The automations' cards, again every minute too, so "רצה לאחרונה היום" turns into "אתמול". */
+    private val automations = combine(clock, graph.automations.automations, graph.settings.automationsPaused) {
+            _,
+            saved,
+            paused,
+        ->
+        AutomationsUiState.build(saved, paused, Instant.now(graph.clock), graph.clock.zone, automationStrings)
+    }
 
     val state: StateFlow<HomeUiState> = combine(
         dashboard,
         suggested,
         onboardingDone,
         graph.settings.homeLayout,
-    ) { home, ranked, done, layout ->
+        automations,
+    ) { home, ranked, done, layout, auto ->
         home.copy(
             suggested = ranked.take(HomeUiState.SUGGESTED_LIMIT),
             showWelcome = !done,
             sections = layout.visible,
+            automations = auto.cards,
+            automationsPaused = auto.paused,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+
+    /** The switch on an automation's card. In the app's scope, so that leaving the dashboard does not cancel it. */
+    fun setAutomationEnabled(id: String, enabled: Boolean) {
+        graph.appScope.launch { graph.automationManager.setEnabled(id, enabled) }
+    }
 
     /** Battery, storage, next alarm and the assistant role change outside the app: read them on resume. */
     fun refreshDevice() {

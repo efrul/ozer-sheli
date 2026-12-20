@@ -1,6 +1,6 @@
 # Builtins a pack can call
 
-Snapshot of `docs/skills-system/builtins.md` for engine 0.3. Inside the repo, that file and `ozer validate` are the
+Snapshot of `docs/skills-system/builtins.md` for engine 0.4. Inside the repo, that file and `ozer validate` are the
 truth: a `run.builtin` or `steps[].call` with an unknown id fails validation. A builtin's id can also be used directly
 as a tool id in `steps` when no tool wraps it.
 
@@ -38,6 +38,50 @@ dry-run stubs.
 
 Times use the saved location or the city chosen in settings (Jerusalem when none), and the Land of Israel calendar.
 
+## Automations: triggers and conditions (0.4)
+
+A `trigger` tool runs one of these to say when it fires next, or, for a device trigger, what the app listens for
+(`watch`); a `condition` tool runs one to say whether it holds when the trigger fires. A pack that runs them needs
+`engine: ">=0.4.0"`, and declares the permissions of the device triggers it runs. Weekday numbers are 1–7, Sunday = 1,
+as a `weekdays` param gives them.
+
+| Id | Args | Returns | Since |
+|---|---|---|---|
+| `trigger.time.at` | `time`, `days` (none: every day), `date` (once, on that date) | `at` (ISO-8601 with the offset), `next`, `text` ("בימי חול ב-07:00"), `nextText` ("מחר ב-07:00"); fails when it never fires again | 0.4 |
+| `trigger.zmanim` | `event` (a `zmanim.get` id), `offset` (seconds or ISO-8601, negative is before) or `before` / `after` (a duration, as a `duration` param gives it), `days`, `city`, `opinion` (`mga` or `gra`) | as `trigger.time.at`, plus `time` and `date` of the zman itself, `name`, `event`, `city` | 0.4 |
+| `trigger.battery.below` | `percent` (1–99, default 15) | `watch: battery_low`, `percent`, `text` ("כשהסוללה יורדת ל-20%"); fires once each time the level falls to `percent` or below | 0.4 |
+| `trigger.charging` | `state`: `connected` (default), `disconnected`, `full` | `watch: power`, `state`, `text` ("כשמחברים את הטלפון לטעינה") | 0.4 |
+| `trigger.headphones` | `state`: `connected` (default) or `disconnected` | `watch: headphones`, `state`, `text` ("כשמחברים אוזניות"); wired, USB or Bluetooth | 0.4 |
+| `trigger.bluetooth` | `state`, `kind` (`car`, `speaker`, `watch`, `headphones`), `device` (part of the device's name; wins over `kind`) | `watch: bluetooth`, `state`, `kind`, `device`, `text`, `permissions` (`BLUETOOTH_CONNECT`) | 0.4 |
+| `trigger.wifi` | `state`, `network` (the network's name) | `watch: wifi`, `state`, `network`, `text`; with `network` also `permissions` (fine and background location) | 0.4 |
+| `trigger.place` | `place` (`home` or `work`, with a position saved by `places.remember`), `state`: `arrive` (default) or `leave`, `radius` (whole meters 50–10,000, default 150) | `watch: place`, `place`, `state`, `radius`, `latitude`, `longitude`, `text` ("כשמגיעים הביתה", "כשיוצאים מהעבודה"), `permissions` (fine and background location); fails with `no position saved for home` | 0.4 |
+| `condition.time.between` | `from`, `to`, or instead `period` (`morning` 06:00–12:00, `noon` 12:00–17:00, `evening` 17:00–22:00, `night` 22:00–06:00) | `value`, `text` ("בין 22:00 ל-06:00", "בלילה") | 0.4 |
+| `condition.weekday` | `days`, `day` (days by name, as a pack's list gives them: a number 1–7, `sunday`…`saturday`, `weekdays` for Sunday–Thursday, `weekend`; one day said alone is a date to a `weekdays` param) | `value`, `text` | 0.4 |
+| `condition.is_shabbat` | `city` | `value`, `text`; on Shabbat or a holiday also `until` and `name` | 0.4 |
+
+`candle_lighting` comes on the eve of every Shabbat and holiday, `havdalah` at the end of the last holy day in a row,
+`fast_start` and `fast_end` on fast days, and the other zmanim every day; `days: [6]` keeps Friday's candle lighting
+only. `condition.is_shabbat` holds from candle lighting until havdalah. A device trigger's `text` starts with "כש", and
+the assistant asks "לשמור אוטומציה? בכל פעם שמחברים אוזניות: …": an automation that waits for an event repeats. Before
+it asks, it asks for the permissions the trigger answered.
+
+### Conditions that read the device (0.4)
+
+Their logic is in the core, but the app reads the phone for them, so in the `ozer` CLI they only run dry: they answer
+`text`, and `permissions` when the app needs one to read the phone, and no `value`, so a dry run goes on as if they
+held. The assistant asks for those permissions before it saves the automation. A condition that cannot read the phone
+fails ("permission <name>" when a permission would let it), and a failed condition is *not checked*: neither it nor its
+negation holds, no step runs, and the user is told.
+
+| Id | Args | Returns | Since |
+|---|---|---|---|
+| `condition.battery.below` | `percent` (1–99, default 15) | `value` (at `percent` or below), `level`, `text` ("כשהסוללה ב-20% או פחות") | 0.4 |
+| `condition.charging` | – | `value` (connected to power, charging or full), `text` ("בזמן טעינה") | 0.4 |
+| `condition.headphones` | – | `value` (wired, USB or Bluetooth), `text` ("כשאוזניות מחוברות") | 0.4 |
+| `condition.bluetooth` | `kind` (`car`, `speaker`, `watch`, `headphones`), `device` (part of the name; wins over `kind`) | `value`, `text` ("כשהטלפון מחובר לרכב בבלוטות'"), `permissions` (`BLUETOOTH_CONNECT`) | 0.4 |
+| `condition.wifi` | `network` (the network's name) | `value`, `text` ("כשהטלפון מחובר לרשת Home"); with `network` also `permissions` (fine and background location) | 0.4 |
+| `condition.ringer` | `mode`: `silent`, `vibrate` or `normal` | `value`, `text` ("במצב שקט"); vibrate is not silent | 0.4 |
+
 ## The assistant's own data (platform, on-device database)
 
 | Id | Args | Returns | Undo | Since |
@@ -48,7 +92,7 @@ Times use the saved location or the city chosen in settings (Jerusalem when none
 | `reminders.create` | `text`, `when` (datetime, or `HH:mm` for its next occurrence); to repeat, `days` (a `weekdays` value: all seven daily, Sunday–Thursday on weekdays, any other set weekly per day) or `repeat` (`daily`, `weekdays`, `weekly`, `monthly`); `day` (1–31) puts the first one on that day of the month at the time of `when` (next month once it has passed, the last day of a shorter month), so `day` with `repeat: monthly` is "on the 10th of every month" (it keeps the day: "31" is Feb 28th, then Mar 31st) | `id` | yes | 0.1 |
 | `reminders.list` | `range`: `today`, `tomorrow`, `week` (default: today and the next 7 days) or `all` | `count`, `items[]`, `summary` (none when there are no reminders) | – | 0.1 |
 | `reminders.complete` | `id` or `text` (part of the reminder); neither: the next one due | `id`, `text` | yes | 0.1 |
-| `lists.add` | `list` (default "קניות"), `items` ("חלב, לחם וביצים" is split into items) | `added[]` | yes | 0.1 |
+| `lists.add` | `list` (default "קניות"), `items` ("חלב, לחם וביצים" is split into items; a quantity such as "2 חלב" or "קילו עגבניות" is kept apart from its item and shown at the side of the row) | `added[]` | yes | 0.1 |
 | `lists.remove` | `list`, `item` | `removed` | yes | 0.1 |
 | `lists.show` | `list` | `items[]`, `summary` | – | 0.1 |
 | `assistant.help` | – | – | – | 0.1 |
@@ -97,6 +141,7 @@ runtime permission fails with `permission <name>`, and the answer card offers a 
 |---|---|---|---|---|
 | `stopwatch.start`, `stopwatch.stop`, `stopwatch.status` | – | `seconds`, `clock` ("05:12"), `text`; `started`, `stopped`, `running` | none (the ongoing notification needs `POST_NOTIFICATIONS`) | 0.3 |
 | `places.saved` | `place`: `home` or `work` | `address` (as saved in the settings, "מקומות"), `label` ("הבית"), `to` ("הביתה"), `geo`; fails with `places.saved: none` without an address | none | 0.3 |
+| `places.remember` | `place`: `home` or `work` | saves the phone's position now as the place's, for `trigger.place`: `place`, `label`, `latitude`, `longitude`, `accuracy` (meters), `text` ("שמרתי את המיקום הנוכחי בתור הבית."); fails with `no fresh position` (older than 2 minutes) or `position not precise: <meters>` (over 500); undo puts back the position before | `android.permission.ACCESS_FINE_LOCATION` | 0.4 |
 | `media.session` | `command` (`play`, `pause`, `next`, `previous`, `stop`), `app` | without `command`: `playing`, `title`, `artist`, `app`, `text` ("מתנגן עכשיו ב-…"); with it: `done`, `app` | notification access | 0.3 |
 | `device.toggle` | `setting` (`wifi`, `internet`, `bluetooth`, `airplane`, `location`, `dark_mode`, `battery_saver`, `nfc`, `night_light`), `on` (`on`/`off`) | `via` (`secure`, `root` or `panel`), `label`, `text`. Switches it with secure settings or root when the user allowed them; otherwise opens its panel | none to declare | 0.3 |
 | `alarm.next` | – | `found`, `time`, `date`, `day` ("מחר"), `in` (within a day), `package`, `app`, `text` ("אין שעון מעורר מכוון." when none; not a failure) | none | 0.3 |
@@ -151,6 +196,5 @@ A tool that passes what it read from another app on to an intent needs `confirm:
 
 ## Planned (don't use yet)
 
-Triggers and conditions for
-automations (`trigger.time.at`, `trigger.location.arrive`, `trigger.battery.below`, `condition.is_shabbat`, …) from
-0.4. A pack that needs one of these should wait, or use an intent that opens the relevant app instead.
+Arriving at or leaving a place (`trigger.location.arrive`, `trigger.location.leave`) later in 0.4. A pack that needs one
+of these should wait, or use an intent that opens the relevant app instead.

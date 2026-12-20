@@ -124,6 +124,52 @@ class PackTesterTest {
     }
 
     @Test
+    fun `a trigger and a condition that read the same words make no weak pass`() {
+        val device =
+            """
+            format: ozer-pack/1
+            id: test.device
+            version: 1.0.0
+            engine: ">=0.4.0"
+            name: { he: "מכשיר" }
+            category: automation
+            tools:
+              - id: test.charging.trigger
+                kind: trigger
+                name: { he: "כשמחברים טעינה" }
+                run: { builtin: test.echo }
+                sentences: { he: ["הטלפון (בטעינה|נטען)"] }
+              - id: test.charging.condition
+                kind: condition
+                name: { he: "בזמן טעינה" }
+                run: { builtin: test.echo }
+                sentences: { he: ["הטלפון (בטעינה|נטען)"] }
+                examples: ["הטלפון בטעינה", "הטלפון נטען"]
+              - id: test.battery.condition
+                kind: condition
+                name: { he: "סוללה" }
+                run: { builtin: test.echo }
+                sentences: { he: ["הטלפון נטען"] }
+            """.trimIndent()
+        fun reading(toolId: String) = Interpretation(toolId, emptyMap(), 0.99)
+        val recognizer =
+            TableRecognizer(
+                single =
+                mapOf(
+                    // The marker chooses ("כשהטלפון בטעינה", "אם הטלפון בטעינה"): no "did you mean".
+                    "הטלפון בטעינה" to listOf(reading("test.charging.condition"), reading("test.charging.trigger")),
+                    // Two conditions: a request with "אם" could not tell them apart.
+                    "הטלפון נטען" to listOf(reading("test.charging.condition"), reading("test.battery.condition")),
+                ),
+            )
+        val loaded = TestEnv.parse(device)
+        val report = PackTester(recognizer, toolLookup = { loaded.pack?.tool(it) }).test(loaded)
+        val byText = report.results.associateBy { it.text }
+        assertTrue(byText.getValue("הטלפון בטעינה").let { it.passed && !it.weak })
+        assertTrue(byText.getValue("הטלפון נטען").let { it.passed && it.weak })
+    }
+
+    @Test
     fun `tests yaml cases use context and compound plans`() {
         val loaded = TestEnv.notesPack()
         val notes = loaded.pack!!

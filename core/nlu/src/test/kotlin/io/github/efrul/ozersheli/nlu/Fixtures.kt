@@ -33,6 +33,20 @@ object Fixtures {
         """.trimIndent(),
     )
 
+    /** A pack lexicon, as core.automation and core.automation.device would have it: what their triggers read. */
+    private val automationPack: Lexicon = LexiconYaml.parse(
+        """
+        lists:
+          zman:
+            - { id: candle_lighting, he: [הדלקת נרות, כניסת שבת, נכנסת שבת, שבת נכנסת] }
+            - { id: havdalah, he: [צאת שבת, יוצאת שבת, שבת יוצאת, מוצאי שבת] }
+            - { id: sunset, he: [שקיעה, השמש שוקעת] }
+          link_state:
+            - { id: connected, he: [מחבר, מחברת, מחברים, מתחבר] }
+            - { id: disconnected, he: [מנתק, מנתקת, מנתקים, מתנתק] }
+        """.trimIndent(),
+    )
+
     private val listsPack: Lexicon = Lexicon(rules = mapOf("list_word" to "(רשימת|רשימה של|הרשימה של)"))
 
     private fun spec(
@@ -87,6 +101,7 @@ object Fixtures {
                 "~add [את] {item} ל <list_word> {list}",
                 "~add [את] {item} ל{list}",
                 "~put [את] {item} ב <list_word> {list}",
+                "{item} ל <list_word> {list}",
             ),
             slots = mapOf("item" to spec(SlotType.TEXT), "list" to spec(SlotType.LIST, required = false)),
             lexicon = listsPack,
@@ -175,17 +190,91 @@ object Fixtures {
             lexicon = devicePack,
         ),
         IntentSpec(
+            "reminders.repeat",
+            sentences = listOf(
+                "~remind [<me>] {days} {at} [ש]{text}",
+                "~remind [<me>] [ש]{text} {days} {at}",
+                "{days} {at} ~remind [<me>] [ש]{text}",
+            ),
+            slots = mapOf(
+                "days" to spec(SlotType.WEEKDAYS),
+                "at" to spec(SlotType.TIME, prefer = TimePreference.DAYTIME),
+                "text" to spec(SlotType.TEXT),
+            ),
+        ),
+        IntentSpec(
             "trigger.time.at",
             kind = IntentKind.TRIGGER,
-            sentences = listOf("[תהיה|יהיה] [השעה] {time}"),
-            slots = mapOf("time" to spec(SlotType.TIME)),
+            sentences = listOf("[תהיה|יהיה] [השעה] {time}", "{days} {time}", "{time} {days}"),
+            slots = mapOf(
+                "time" to spec(SlotType.TIME, prefer = TimePreference.DAYTIME),
+                "days" to spec(SlotType.WEEKDAYS, required = false),
+            ),
+        ),
+        IntentSpec(
+            "trigger.zmanim",
+            kind = IntentKind.TRIGGER,
+            sentences = listOf(
+                "[{days}] {before} לפני {event}",
+                "[{days}] {after} (אחרי|לאחר) {event}",
+                "[(כל|בכל)] [(ב|עם)] {event}",
+            ),
+            slots = mapOf(
+                "event" to spec(SlotType.ENUM, list = "zman"),
+                "before" to spec(SlotType.DURATION, required = false),
+                "after" to spec(SlotType.DURATION, required = false),
+                "days" to spec(SlotType.WEEKDAYS, required = false),
+            ),
+            lexicon = automationPack,
+        ),
+        IntentSpec(
+            "trigger.headphones",
+            kind = IntentKind.TRIGGER,
+            sentences = listOf("[(אני|אנחנו)] {state} [את] אוזניות"),
+            slots = mapOf("state" to spec(SlotType.ENUM, required = false, list = "link_state")),
+            lexicon = automationPack,
+        ),
+        IntentSpec(
+            "trigger.charging",
+            kind = IntentKind.TRIGGER,
+            sentences = listOf(
+                "(הטלפון|טלפון) (בטעינה|נטען)",
+                "[(אני|אנחנו)] {state} [את] (הטלפון|טלפון) (ל|ב) טעינה",
+            ),
+            slots = mapOf("state" to spec(SlotType.ENUM, required = false, list = "link_state")),
+            lexicon = automationPack,
+        ),
+        IntentSpec(
+            "condition.charging",
+            kind = IntentKind.CONDITION,
+            sentences = listOf("(הטלפון|טלפון) (בטעינה|נטען)"),
         ),
         IntentSpec(
             "condition.battery.below",
             kind = IntentKind.CONDITION,
-            sentences = listOf("<battery_word> [יורדת|ירדה] (מתחת ל|פחות מ){level} [אחוז|אחוזים]"),
-            slots = mapOf("level" to spec(SlotType.NUMBER)),
+            sentences = listOf(
+                "<battery_word> [יורדת|ירדה] (מתחת ל|פחות מ){level} [אחוז|אחוזים]",
+                // No level: the builtin's own.
+                "<battery_word> (חלשה|נמוכה)",
+            ),
+            slots = mapOf("level" to spec(SlotType.NUMBER, required = false)),
             lexicon = devicePack,
+        ),
+        IntentSpec(
+            "condition.wifi",
+            kind = IntentKind.CONDITION,
+            sentences = listOf("[(יש|עם)] (וויפי|ויפי|רשת)"),
+        ),
+        IntentSpec(
+            "condition.is_shabbat",
+            kind = IntentKind.CONDITION,
+            sentences = listOf("[(זה|עכשיו|היום|כבר)] [יום] (שבת|חג|שבת או חג|יום טוב)"),
+        ),
+        IntentSpec(
+            "condition.weekday",
+            kind = IntentKind.CONDITION,
+            sentences = listOf("[(היום|זה|עכשיו)] {days}"),
+            slots = mapOf("days" to spec(SlotType.WEEKDAYS, required = false)),
         ),
     )
 

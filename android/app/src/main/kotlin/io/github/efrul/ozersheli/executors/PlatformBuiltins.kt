@@ -1,10 +1,13 @@
 package io.github.efrul.ozersheli.executors
 
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.builtins.DeviceConditions
+import io.github.efrul.ozersheli.builtins.TriggerPlace
+import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.engine.Builtin
+import io.github.efrul.ozersheli.platform.AndroidDeviceState
 import io.github.efrul.ozersheli.platform.AndroidSms
 import io.github.efrul.ozersheli.platform.AppActions
-import io.github.efrul.ozersheli.platform.CalendarReader
 import io.github.efrul.ozersheli.platform.CallLogReader
 import io.github.efrul.ozersheli.platform.ContactsDirectory
 import kotlinx.coroutines.flow.first
@@ -17,6 +20,8 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
     val alarms = SchedulerAlarms(graph.reminderScheduler)
     val zone = { graph.clock.zone }
     val directCalls: suspend () -> Boolean = { graph.settings.assistant.first().directCalls }
+    val paused: suspend () -> Boolean = { graph.settings.automationsPaused.first() }
+    val newestFirst: suspend () -> List<SavedAutomation> = { graph.automations.automations.first() }
     val context = graph.context
     return listOf(
         NotesCreate(graph.notes),
@@ -46,7 +51,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         AppsActions(graph.appIndex::resolve, AppActions(context)::of),
         PhoneDial(context, directCalls),
         ContactsFind(ContactsDirectory(context)),
-        CalendarEvents(CalendarReader(context)),
+        CalendarEvents(graph.calendar),
         CallLogLast(CallLogReader(context, zone)),
         SystemAlarms(context).let { alarms -> AlarmNext(alarms, alarms::label) },
         StopwatchStart(graph.stopwatch),
@@ -74,5 +79,11 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         PlacesSaved {
             graph.settings.assistant.first().let { mapOf("home" to it.homeAddress, "work" to it.workAddress) }
         },
-    )
+        PlacesRemember(graph.location, { graph.settings.placePositions.first() }, graph.settings::setPlacePosition),
+        TriggerPlace(graph.savedPlaces),
+        AutomationsPause(pause = true, paused, graph.settings::setAutomationsPaused),
+        AutomationsPause(pause = false, paused, graph.settings::setAutomationsPaused),
+        AutomationsList(newestFirst, paused),
+        AutomationsRun(newestFirst, graph.automationManager::runNow),
+    ) + DeviceConditions.all(AndroidDeviceState(context, graph.capabilities))
 }

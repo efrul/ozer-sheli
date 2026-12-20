@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.skills
 
 import io.github.efrul.ozersheli.nlu.CompoundInterpretation
 import io.github.efrul.ozersheli.nlu.CompoundKind
+import io.github.efrul.ozersheli.nlu.InstalledApps
 import io.github.efrul.ozersheli.nlu.IntentKind
 import io.github.efrul.ozersheli.nlu.Interpretation
 import io.github.efrul.ozersheli.nlu.NluConfig
@@ -78,6 +79,8 @@ class PackTester(
     private val defaultNow: LocalDateTime = DEFAULT_NOW,
     /** Looks up tools of other packs (for `tests.yaml` cases that expect them). */
     private val toolLookup: (String) -> Tool? = { null },
+    /** The apps installed on the phone being imagined: `{app}` alone matches their names (stage1-rules.md §2.3). */
+    private val apps: InstalledApps = InstalledApps.NONE,
 ) {
     fun test(packs: List<LoadedPack>): PackTestReport = PackTestReport(packs.flatMap { test(it).results })
 
@@ -120,6 +123,15 @@ class PackTester(
             setOf(IntentKind.ACTION, IntentKind.QUERY)
         }
 
+    /**
+     * Whether a trigger and a condition, which a request tells apart by its marker ("כש", "אם"), are [top] and
+     * [other]: the same words read by both make no "did you mean" (docs/nlu/stage1-rules.md §5).
+     */
+    private fun markerChooses(top: Tool?, other: Interpretation): Boolean {
+        val kinds = setOf(top?.kind ?: return false, toolLookup(other.toolId)?.kind ?: return false)
+        return kinds == setOf(ToolKind.TRIGGER, ToolKind.CONDITION)
+    }
+
     private fun parseNow(text: String?): LocalDateTime =
         text?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() } ?: defaultNow
 
@@ -129,14 +141,14 @@ class PackTester(
     private fun example(pack: Pack, tool: Tool, example: Example): TestCaseResult {
         val now = parseNow(example.now)
         val base = TestCaseResult(pack.id, TestCaseKind.EXAMPLE, tool.id, "", example.text, passed = false)
-        val found = recognize(example.text, RecognitionContext(now = now, kinds = kindsOf(tool)))
+        val found = recognize(example.text, RecognitionContext(now = now, kinds = kindsOf(tool), apps = apps))
         return checkSingle(base, tool, example.params, found, now)
     }
 
     private fun negative(pack: Pack, tool: Tool, negative: Negative): TestCaseResult {
         val now = parseNow(negative.now)
         val base = TestCaseResult(pack.id, TestCaseKind.NEGATIVE, tool.id, "", negative.text, passed = false)
-        val found = recognize(negative.text, RecognitionContext(now = now, kinds = kindsOf(tool)))
+        val found = recognize(negative.text, RecognitionContext(now = now, kinds = kindsOf(tool), apps = apps))
         found.exceptionOrNull()?.let {
             return base.copy(message = "recognizer error: ${it.message ?: it::class.simpleName}")
         }
@@ -150,7 +162,7 @@ class PackTester(
 
     private fun testCase(pack: Pack, case: PackTestCase): TestCaseResult {
         val now = parseNow(case.now)
-        val context = RecognitionContext(now = now, lastToolId = case.context?.previousTool)
+        val context = RecognitionContext(now = now, lastToolId = case.context?.previousTool, apps = apps)
         val base =
             TestCaseResult(
                 pack.id,
@@ -201,7 +213,8 @@ class PackTester(
         }
         val mismatches = paramMismatches(tool, expected, top, now)
         if (mismatches.isNotEmpty()) return base.copy(message = mismatches.joinToString("; "), actual = describe(top))
-        val second = candidates.drop(1).firstOrNull { it.toolId != top.toolId }
+        val mine = tool ?: toolLookup(toolId)
+        val second = candidates.drop(1).firstOrNull { it.toolId != top.toolId && !markerChooses(mine, it) }
         val margin = top.score - (second?.score ?: 0.0)
         val weak = !config.isClearWinner(top, second)
         return base.copy(
@@ -276,7 +289,7 @@ class PackTester(
         }
         val trigger = compound.trigger?.toolId
         if (plan.trigger != trigger) problems += "trigger: expected ${plan.trigger ?: "none"}, got ${trigger ?: "none"}"
-        val conditions = compound.conditions.map { it.toolId }
+        val conditions = compound.conditions.map(::condition)
         if (plan.conditions != conditions && (plan.conditions.isNotEmpty() || conditions.isNotEmpty())) {
             problems += "conditions: expected ${plan.conditions}, got $conditions"
         }
@@ -308,10 +321,22 @@ class PackTester(
             return "${interpretation.toolId} ${"%.2f".format(interpretation.score)}$shown"
         }
 
+        /** A condition as an expected plan writes it: its tool id, after `not ` when it is said in the negative. */
+        fun condition(interpretation: Interpretation): String =
+            if (interpretation.negated) "$NOT${interpretation.toolId}" else interpretation.toolId
+
+        /** The tool id of a condition as an expected plan writes it ([condition]). */
+        fun toolOf(condition: String): String = condition.removePrefix(NOT)
+
+        private const val NOT = "not "
+
         fun describe(compound: CompoundInterpretation): String {
             val parts = ArrayList<String>()
             compound.trigger?.let { parts += "trigger ${it.toolId}" }
-            if (compound.conditions.isNotEmpty()) parts += "if ${compound.conditions.joinToString(", ") { it.toolId }}"
+            if (compound.conditions.isNotEmpty()) {
+                parts +=
+                    "if ${compound.conditions.joinToString(", ", transform = ::condition)}"
+            }
             parts += "steps ${compound.steps.joinToString(" → ") { it.toolId }}"
             val kind = if (compound.kind == CompoundKind.AUTOMATION) "automation" else "immediate"
             return "$kind: ${parts.joinToString("; ")} (${"%.2f".format(compound.score)})"

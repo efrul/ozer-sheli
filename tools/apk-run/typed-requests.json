@@ -123,6 +123,47 @@
           "name": "typed-calculation"
         }
       ]
+    },
+    {
+      "name": "typed automation, saved after the question",
+      "steps": [
+        {
+          "op": "launch_main"
+        },
+        {
+          "op": "click",
+          "text": "מה לעשות?"
+        },
+        {
+          "op": "set_text",
+          "desc": "הקלדת בקשה",
+          "value": "כל יום ב-09:05 תרשום פתק לשתות מים"
+        },
+        {
+          "op": "click",
+          "desc": "שליחה"
+        },
+        {
+          "op": "assert_text",
+          "contains": "לשמור אוטומציה? כל יום ב-09:05"
+        },
+        {
+          "op": "screenshot",
+          "name": "typed-automation-question"
+        },
+        {
+          "op": "click",
+          "text": "אישור"
+        },
+        {
+          "op": "assert_text",
+          "contains": "שמרתי את האוטומציה"
+        },
+        {
+          "op": "screenshot",
+          "name": "typed-automation-saved"
+        }
+      ]
     }
   ]
 }

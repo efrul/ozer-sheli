@@ -60,8 +60,40 @@ internal class CompiledTemplate(
     val start: TemplateNode get() = nodes[0]
     val endId: Int get() = nodes.size - 1
 
+    /**
+     * Whether the template is only an app slot (`{app}`): it matches an installed app's name and nothing else, and no
+     * word of the request is skipped (docs/nlu/stage1-rules.md §2.3).
+     */
+    val onlyApp: Boolean = nodes.size == 3 && nodes[1].kind == NodeKind.SLOT && nodes[1].slot?.type == SlotType.APP
+
     /** Keys of every literal word in the template. */
     val literalKeys: Set<String> = nodes.flatMapTo(HashSet()) { it.keys }
+
+    /**
+     * Whether a slot lies on every way through the template, so that a match without any slot value skipped it:
+     * "[היום] {days}" needs its slot, "<battery_word> (חלשה|נמוכה)" and "[של {kind}]" do not.
+     */
+    val needsSlot: Boolean by lazy {
+        nodes.any { node -> node.kind == NodeKind.SLOT && !reachesEndWithout(node.id) }
+    }
+
+    private fun reachesEndWithout(skipped: Int): Boolean {
+        val seen = BooleanArray(nodes.size)
+        val pending = ArrayDeque<Int>()
+        pending += start.id
+        seen[start.id] = true
+        while (pending.isNotEmpty()) {
+            val id = pending.removeLast()
+            if (id == endId) return true
+            for (next in nodes[id].next) {
+                if (next != skipped && !seen[next]) {
+                    seen[next] = true
+                    pending += next
+                }
+            }
+        }
+        return false
+    }
 }
 
 /**
@@ -96,6 +128,9 @@ internal class TemplateCompiler(
         val literalKeys = nodes.flatMapTo(LinkedHashSet()) { it.keys }
         // Very common function words ("את", "לי", "של") would make almost every template a candidate.
         val anchors = literalKeys.filterTo(HashSet()) { it !in WEAK_ANCHORS }.ifEmpty { HashSet(literalKeys) }
+        // When every word but a weak one is optional ("{state} את {kind} [בבלוטות׳]"), the weak word anchors it too:
+        // the optional ones alone would make it a candidate only when one of them is said.
+        if (result.mandatoryLiteral && readsWithoutStrongWords(nodes)) anchors += literalKeys
         var always = false
         if (!result.mandatoryLiteral) {
             for (node in nodes) {
@@ -112,6 +147,19 @@ internal class TemplateCompiler(
     }
 
     private class Result(val frontier: List<Int>, val mandatoryLiteral: Boolean)
+
+    /** Whether some reading of the template ([nodes], edges to larger ids) has no literal word but [WEAK_ANCHORS]. */
+    private fun readsWithoutStrongWords(nodes: Array<TemplateNode>): Boolean {
+        val reached = BooleanArray(nodes.size)
+        reached[0] = true
+        for (node in nodes) {
+            if (!reached[node.id]) continue
+            if (node.kind == NodeKind.END) return true
+            if (node.kind == NodeKind.WORDS && node.keys.none { it in WEAK_ANCHORS }) continue
+            for (n in node.next) reached[n] = true
+        }
+        return false
+    }
 
     private inner class Builder(val template: String, val intent: IntentSpec) {
         val nodes = ArrayList<TemplateNode>()

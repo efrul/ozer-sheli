@@ -14,7 +14,8 @@ import java.time.LocalTime
 
 /**
  * An event of the phone's calendars on a day. [start] and [end] are local times; an all-day event starts at midnight
- * of its day and has no [end] that matters.
+ * of its day and has no [end] that matters. [eventId], [beginMillis] and [endMillis] open this occurrence in the
+ * calendar app (`CalendarContract.EXTRA_EVENT_BEGIN_TIME`).
  */
 data class CalendarEntry(
     val title: String,
@@ -22,14 +23,32 @@ data class CalendarEntry(
     val end: LocalDateTime? = null,
     val allDay: Boolean = false,
     val location: String? = null,
+    val eventId: Long = 0,
+    val beginMillis: Long = 0,
+    val endMillis: Long = 0,
 )
 
-/** Where `calendar.events` reads events from: the phone's calendars, or a fake in tests. */
+/** Where `calendar.events` and "הבא בתור" read events from: the phone's calendars, or a fake in tests. */
 interface CalendarSource {
     fun canRead(): Boolean
 
     /** The events that take place on [day], all-day ones included. */
     suspend fun events(day: LocalDate): List<CalendarEntry>
+
+    /**
+     * The events with a time that start after [now], today and tomorrow, the soonest first, at most [limit]: the
+     * meetings of "הבא בתור" (docs/design/screens.md §1). None without access to the calendar.
+     */
+    suspend fun upcoming(now: LocalDateTime, limit: Int): List<CalendarEntry> {
+        if (!canRead()) return emptyList()
+        val today = now.toLocalDate()
+        return (events(today) + events(today.plusDays(1)))
+            .filter { !it.allDay && it.start.isAfter(now) }
+            // An event over midnight is on both days.
+            .distinctBy { Triple(it.eventId, it.start, it.title) }
+            .sortedBy { it.start }
+            .take(limit)
+    }
 }
 
 /**
@@ -71,6 +90,9 @@ class CalendarReader(private val context: Context) : CalendarSource {
                     end = if (allDay) null else endDay.atTime(minuteOfDay(c.getInt(5))),
                     allDay = allDay,
                     location = c.getString(6)?.trim()?.takeIf { it.isNotEmpty() },
+                    eventId = c.getLong(7),
+                    beginMillis = c.getLong(8),
+                    endMillis = c.getLong(9),
                 )
             }
         }
@@ -98,6 +120,9 @@ class CalendarReader(private val context: Context) : CalendarSource {
             CalendarContract.Instances.START_MINUTE,
             CalendarContract.Instances.END_MINUTE,
             CalendarContract.Instances.EVENT_LOCATION,
+            CalendarContract.Instances.EVENT_ID,
+            CalendarContract.Instances.BEGIN,
+            CalendarContract.Instances.END,
         )
     }
 }

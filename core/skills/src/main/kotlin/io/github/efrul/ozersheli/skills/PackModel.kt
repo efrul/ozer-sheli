@@ -580,6 +580,7 @@ data class PlanExpectation(
     /** `immediate` or `automation`. */
     val kind: String? = null,
     val trigger: String? = null,
+    /** Tool ids of the conditions; `not condition.is_shabbat` for one said in the negative ("אם זה לא שבת"). */
     val conditions: List<String> = emptyList(),
     val steps: List<String> = emptyList(),
 )

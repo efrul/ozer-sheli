@@ -52,6 +52,7 @@ import io.github.efrul.ozersheli.data.model.ListSummary
 import io.github.efrul.ozersheli.data.model.TaskList
 import io.github.efrul.ozersheli.data.model.TaskListWithItems
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
+import io.github.efrul.ozersheli.data.repo.ItemQuantity
 import io.github.efrul.ozersheli.data.repo.ListsRepository
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.widgets.R
@@ -280,7 +281,7 @@ private fun ReadyList(list: TaskListWithItems) {
                                 onCheckedChange = actionRunCallback<ToggleItemAction>(
                                     actionParametersOf(ToggleItemAction.ItemIdKey to item.id),
                                 ),
-                                text = item.text,
+                                text = ItemQuantity.inline(item),
                                 style = WidgetText.body(
                                     color = if (item.done) palette.onItemVariant else palette.onItem,
                                     size = 15.sp,

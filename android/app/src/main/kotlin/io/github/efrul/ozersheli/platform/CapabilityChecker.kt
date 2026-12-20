@@ -75,10 +75,18 @@ class CapabilityChecker(private val context: Context) : io.github.efrul.ozershel
     private fun isImplicitlyGranted(permission: String): Boolean = when (permission) {
         // Normal (install-time) permissions the app declares.
         Manifest.permission.RECEIVE_BOOT_COMPLETED,
+        Manifest.permission.ACCESS_WIFI_STATE,
         "com.android.alarm.permission.SET_ALARM",
         -> true
 
         Manifest.permission.POST_NOTIFICATIONS -> Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+
+        // Before Android 12, Bluetooth needs only the install-time BLUETOOTH, declared up to Android 11.
+        Manifest.permission.BLUETOOTH_CONNECT -> Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+
+        // Before Android 10, location in the background comes with location itself.
+        Manifest.permission.ACCESS_BACKGROUND_LOCATION ->
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.Q && hasPermission(Manifest.permission.ACCESS_FINE_LOCATION)
 
         else -> false
     }

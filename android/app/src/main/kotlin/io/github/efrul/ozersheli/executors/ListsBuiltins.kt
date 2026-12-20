@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.executors
 
 import io.github.efrul.ozersheli.data.model.TaskList
+import io.github.efrul.ozersheli.data.repo.ItemQuantity
 import io.github.efrul.ozersheli.data.repo.ListsRepository
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.BuiltinContext
@@ -8,7 +9,8 @@ import io.github.efrul.ozersheli.engine.BuiltinResult
 
 /*
  * Lists builtins. The `list` parameter is a list object (`{id, name}`) or a spoken name: "רשימת הקניות",
- * "הקניות" and "קניות" all find "קניות".
+ * "הקניות" and "קניות" all find "קניות". Items go out as they are said, with their quantity first ("2 חלב",
+ * "קילו עגבניות", see ItemQuantity).
  */
 
 private suspend fun ListsRepository.resolve(args: Map<String, Any?>): TaskList? {
@@ -45,7 +47,7 @@ class ListsAdd(private val lists: ListsRepository) : Builtin {
             data = mapOf(
                 "list" to list.name,
                 "listId" to list.id,
-                "items" to added.map { it.text },
+                "items" to added.map(ItemQuantity::inline),
                 "count" to added.size,
                 "created" to created,
             ),
@@ -70,7 +72,8 @@ class ListsRemove(private val lists: ListsRepository) : Builtin {
         if (texts.isEmpty()) return BuiltinResult.fail("missing item")
         val matches = texts.mapNotNull { lists.findItems(list.id, it).firstOrNull() }.distinctBy { it.id }
         if (matches.isEmpty()) return BuiltinResult.fail("item not found")
-        val data = mapOf("list" to list.name, "removed" to matches.map { it.text }, "count" to matches.size)
+        val removed = matches.map(ItemQuantity::inline)
+        val data = mapOf("list" to list.name, "removed" to removed, "count" to matches.size)
         if (context.dryRun) return BuiltinResult(data = data)
         lists.removeItems(matches)
         return BuiltinResult(data = data, undo = { lists.restoreItems(matches) })
@@ -79,7 +82,7 @@ class ListsRemove(private val lists: ListsRepository) : Builtin {
 
 /**
  * `lists.show`: `list` → `list`, `listId`, `count` (open items), `total`, `items` (open), `done`, and `summary`
- * when there are open items ("ברשימת קניות: חלב, ביצים ולחם").
+ * when there are open items ("ברשימת קניות: 2 חלב, ביצים ולחם").
  */
 class ListsShow(private val lists: ListsRepository) : Builtin {
     override val id = "lists.show"
@@ -88,8 +91,8 @@ class ListsShow(private val lists: ListsRepository) : Builtin {
         val name = Args.string(args, "list") ?: ListsAdd.DEFAULT_LIST
         val list = lists.resolve(args)?.let { lists.get(it.id) }
             ?: return BuiltinResult(data = mapOf("list" to name, "count" to 0, "total" to 0))
-        val open = list.sortedItems.filterNot { it.done }.map { it.text }
-        val done = list.sortedItems.filter { it.done }.map { it.text }
+        val open = list.sortedItems.filterNot { it.done }.map(ItemQuantity::inline)
+        val done = list.sortedItems.filter { it.done }.map(ItemQuantity::inline)
         val data = mutableMapOf<String, Any?>(
             "list" to list.list.name,
             "listId" to list.list.id,

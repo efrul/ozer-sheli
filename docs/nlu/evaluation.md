@@ -1,6 +1,6 @@
 # מבחן ההבנה והערכה
 
-> מסמך תכנון. עודכן: 2026-12-18
+> מסמך תכנון. עודכן: 2026-12-20
 > קשור: [שלב 1](stage1-rules.md) · [שלב 2](stage2-model.md) · [בדיקות](../dev/testing.md)
 
 ## 1. שלוש רמות בדיקה
@@ -78,3 +78,16 @@ python -I tools/nlu-eval/knn_eval.py data/he-IL.jsonl models/e5-small "query: "
 
 הסקריפט מודד: דיוק ב-1/5/10 דוגמאות ובכל הנתונים, AUROC למחוץ לתחום (10 כוונות מוסתרות), עמידות לשגיאות וזמן לבקשה.
 המודלים והנתונים לא נשמרים בגיט. מורידים אותם מ-Hugging Face ומ-Amazon, לפי ההוראות בראש הסקריפט.
+
+כדי להשוות כמה מקודדים על החבילות שלנו, יש `compare_encoders.py` (שלב 2.1). האינדקס הוא ה-`examples` של החבילות,
+והבקשות הן המבחן הזה. הוא מודד דיוק ב-kNN ובשכבת סיווג, מחוץ לתחום, רעש, הבקשות המורכבות כרשימה קצרה למתכנן ו-MASSIVE
+הממופה. הוא מריץ גם את הפרוטוקול של `knn_eval.py` על MASSIVE, ומודד זמן לבקשה וזיכרון:
+
+```bash
+python3 -I tools/nlu-eval/compare_encoders.py --model e5-small=models/e5-small --model harrier=models/harrier \
+    --massive data/he-IL.jsonl --ozer tools/cli/build/install/ozer/bin/ozer --out results.json
+```
+
+`--ozer` מסמן בעזרת הכללים אילו מה-`negatives` הן בקשות של כלי אחר. התוצאות של 2026-12-20:
+[שלב 2, §2.1](stage2-model.md#21-השוואת-שלושת-המקודדים). `weights_overlap.py` בודק אם מודל נבנה ממשקלים של מודל אחר
+(שם: harrier ו-Gemma 3).

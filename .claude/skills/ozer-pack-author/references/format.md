@@ -1,6 +1,6 @@
 # `ozer-pack/1` quick reference
 
-Snapshot of `docs/skills-system/pack-format.md` (engine 0.3). Inside the repo that spec and
+Snapshot of `docs/skills-system/pack-format.md` (engine 0.4). Inside the repo that spec and
 `schemas/ozer-pack.schema.json` win if they differ. The schema is closed: any field not listed here is an error,
 except `x-*` keys for experiments.
 
@@ -119,6 +119,9 @@ examples.
 
 `kind: trigger` and `kind: condition` tools are written **without** the conditional marker: "אני מגיע הביתה", not
 "כשאני מגיע הביתה". The engine adds "כש…", "אם…" itself.
+A trigger and a condition may read the same words ("הסוללה מתחת ל-20"), and the marker decides: "כש" the trigger,
+"אם" the condition. So a trigger's examples are changes ("הסוללה יורדת ל-20"), a condition's are states ("הסוללה מתחת
+ל-20"), and whole requests with both markers are checked in `tests.yaml` (§10).
 
 ## 6. Params and their types
 
@@ -179,6 +182,11 @@ run:
   builtin: notes.create                 # an id from builtins.md
   args: { text: "{text}" }              # optional; default passes the params as they are
 ```
+
+A value that is exactly one placeholder (`"{time}"`) reaches the builtin with its type: a number, a list, a map. An
+optional param that was not said and has no `default` reaches it as no value, and is empty inside text (`"ביטול {text}"`
+gives "ביטול "). Before engine 0.4 such a value arrived as the placeholder's own text, `{text}`: a pack that must also run
+on older engines writes `"{text|default:}"`.
 
 **intent**
 
@@ -320,11 +328,16 @@ numbers as numbers, enums as their `id`, entities as the spoken text.
 tests:
   - text: "תכוון שעון לשבע ואז תדליק את הפנס"
     plan: { steps: [alarm.set, torch.set] }
+  - text: "כל יום בשבע בבוקר תדליק את הפנס אם זה לא שבת"
+    plan: { kind: automation, trigger: trigger.time.at, conditions: [not condition.is_shabbat], steps: [torch.set] }
   - context: { lastTool: lists.add }
     text: "ותוסיף גם לחם"
     tool: lists.add
     params: { item: "לחם" }
 ```
+
+A `plan` checks the compound reading: `kind`, `trigger`, `conditions` and `steps`. A condition said in the negative
+("אם זה לא שבת", "אלא אם זה שבת") is written `not <tool id>`.
 
 ## 11. Validation rules (`ozer validate`)
 
@@ -339,7 +352,7 @@ tests:
 | `content.query` reads a provider whose authority is written out in `uri`, not the user's messages, calls, contacts, calendar or settings, with its own args only (`content-query`) | error |
 | A tool that sends, calls or deletes, or passes what it read from another app (`app.query`, `content.query`) on to an intent, uses `confirm: always` (`confirm-sensitive`) | warning |
 | `engine` starts at the app version that has every builtin the pack runs (`engine-builtin`) | error |
-| `engine` starts at the engine that knows every format field the pack uses: `component` needs 0.3.0 (`engine-feature`) | error |
+| `engine` starts at the engine that knows every format field the pack uses: `component` needs 0.3.0, a template that is only `{app}` 0.4.0 (`engine-feature`) | error |
 | At least 3 examples for every tool with `sentences` | error |
 | At least 10 examples and 3 negatives for every tool with `sentences` | warning |
 | At most 3 `followups` per tool; their templates and conditions are valid | error |
@@ -360,3 +373,5 @@ tests:
   fails. A builtin a tool lists in `requires.builtins` is exempt: older apps leave that tool out.
 - `format: ozer-pack/1` changes only when the format itself breaks.
 - A pack that uses `followups` or the `|day` filter needs `engine: ">=0.3.0"`: older engines refuse the unknown field.
+- Engine 0.4: an optional param that was not said reaches a builtin as no value, not as the text `{param}` (§7). A
+  pack that must also run on older engines writes `"{param|default:}"`.

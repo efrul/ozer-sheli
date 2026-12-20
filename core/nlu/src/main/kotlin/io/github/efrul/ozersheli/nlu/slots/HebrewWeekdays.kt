@@ -5,7 +5,9 @@ import java.time.DayOfWeek
 
 /**
  * Sets of weekdays on which something repeats (docs/nlu/stage1-rules.md §4): "כל יום", "בימי חול" (Sunday–Thursday),
- * "בסופי שבוע" and "כל סופ״ש" (Friday–Saturday), "כל יום ראשון ושלישי", "ראשון עד חמישי", "בימים ב׳ וד׳", "בשבתות".
+ * "בסופי שבוע" and "כל סופ״ש" (Friday–Saturday), "כל יום ראשון ושלישי", "ראשון עד חמישי", "בימים ב׳ וד׳", "בשבתות",
+ * "בכל ערב שבת" and "בערבי שבת" (Friday). "מוצאי שבת" is not a day here: its hours are the night, and "בשמונה" after it
+ * would read as the morning; it is a zman (havdalah).
  * One day said without "כל" or a plural ("ביום חמישי", "בסופ״ש", "באמצע השבוע") is a date, not a set: it does not
  * parse, so "תזכורת ביום חמישי" stays a one-time reminder. "כל" alone is every day: before a part of day it leaves
  * the part of day to the time ("כל ערב בתשע" → every day, 21:00).
@@ -51,8 +53,14 @@ object HebrewWeekdays {
         listOf("בכל", "סוף", "שבוע") to weekend,
     ).map { (ws, d) -> ws.map { SlotWords.key(it) } to d }
 
-    /** Words that make one day a repeating one: "כל יום ראשון", "בימי שלישי", "בשבתות". */
-    private val repeating = SlotWords.keys("כל", "בכל", "ימי", "בימי", "ימים", "בימים", "שבתות", "בשבתות", "ושבתות")
+    /** Words that make one day a repeating one: "כל יום ראשון", "בימי שלישי", "בשבתות", "בערבי שבת". */
+    private val repeating = SlotWords.keys(
+        "כל", "בכל", "ימי", "בימי", "ימים", "בימים", "שבתות", "בשבתות", "ושבתות", "ערבי", "בערבי",
+    )
+
+    /** "ערב שבת" is Friday, the day whose evening Shabbat comes in. */
+    private val eve = SlotWords.keys("ערב", "בערב", "וערב", "ערבי", "בערבי")
+    private val shabbat = SlotWords.key("שבת")
     private val leading =
         SlotWords.keys("כל", "בכל", "ימי", "בימי", "יום", "ביום", "ימים", "בימים", "של", "ב", "שבוע", "בשבוע")
     private val until = SlotWords.keys("עד", "ועד")
@@ -61,7 +69,8 @@ object HebrewWeekdays {
     private val always = SlotWords.key("תמיד")
 
     /** Keys of every weekday word (for the lattice's "known stem" check). */
-    val vocabulary: Set<String> = names.keys + phrases.flatMap { it.first } + leading + until + repeating
+    val vocabulary: Set<String> =
+        names.keys + phrases.flatMap { it.first } + leading + until + repeating + eve
 
     /**
      * Parses [text] as a set of weekdays, or null. With [oneDay], one day is a set too: [text] answers "באילו ימים?",
@@ -85,7 +94,12 @@ object HebrewWeekdays {
                 k in until -> rangeFrom = result.lastOrNull() ?: return null
 
                 else -> {
-                    val day = letterDay ?: dayOf(k) ?: return null
+                    val next = keys.getOrNull(i + 1)
+                    val day = when {
+                        letterDay != null -> letterDay
+                        k in eve && next == shabbat -> DayOfWeek.FRIDAY.also { i++ }
+                        else -> dayOf(k) ?: return null
+                    }
                     val from = rangeFrom
                     if (from != null) {
                         var d: DayOfWeek = from

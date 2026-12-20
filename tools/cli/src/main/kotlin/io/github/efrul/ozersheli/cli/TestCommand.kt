@@ -21,7 +21,12 @@ class TestCommand(private val env: CommandEnv) {
         val config = NluConfig()
         val registry = project.registry(all, project.categories()?.tree, project.lexicon())
         val recognizer = project.recognizer(registry, config)
-        val tester = PackTester(recognizer, config, toolLookup = { registry.tool(it)?.tool })
+        val tester = PackTester(
+            recognizer,
+            config,
+            toolLookup = { registry.tool(it)?.tool },
+            apps = project.installedApps(),
+        )
 
         var loadErrors = 0
         for (loaded in targets) {

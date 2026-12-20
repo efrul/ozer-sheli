@@ -55,7 +55,8 @@ class RunCommand(private val env: CommandEnv) {
         val registry = project.registry(project.installedPacks(), project.categories()?.tree, project.lexicon())
         val recognizer = project.recognizer(registry, config)
 
-        val context = RecognitionContext(now, maxResults = MAX_RESULTS)
+        val apps = project.installedApps()
+        val context = RecognitionContext(now, maxResults = MAX_RESULTS, apps = apps)
         val interpretations = recognizer.recognize(text, context).sortedByDescending { it.score }
         val compound = recognizer.recognizeCompound(text, context)
 
@@ -69,7 +70,13 @@ class RunCommand(private val env: CommandEnv) {
             clock = Clock.fixed(now.atZone(zone).toInstant(), zone),
             config = config,
             options = PureBuiltins.engineOptions(
-                EngineOptions(dryRun = true, listener = recorder, automations = recorder, entities = DryRun.entities),
+                EngineOptions(
+                    dryRun = true,
+                    listener = recorder,
+                    automations = recorder,
+                    entities = DryRun.entities,
+                    apps = { apps },
+                ),
             ),
         )
         val turns = runBlocking {
@@ -217,7 +224,7 @@ class RunCommand(private val env: CommandEnv) {
         fun describe(compound: CompoundInterpretation): String = buildString {
             append(compound.kind.name.lowercase())
             compound.trigger?.let { append(", when ").append(describe(it)) }
-            compound.conditions.forEach { append(", if ").append(describe(it)) }
+            compound.conditions.forEach { append(if (it.negated) ", if not " else ", if ").append(describe(it)) }
             compound.steps.forEach { append(", then ").append(describe(it)) }
             append(" (").append(String.format(Locale.ROOT, "%.2f", compound.score)).append(')')
         }
@@ -291,6 +298,7 @@ class RunCommand(private val env: CommandEnv) {
             put("params", JsonObject(ParamValues.toJson(interpretation.params)))
             put("missing", JsonArray(interpretation.missing.map(::JsonPrimitive)))
             interpretation.matchedSentence?.let { put("sentence", it) }
+            if (interpretation.negated) put("negated", true)
         }
 
         fun compoundJson(compound: CompoundInterpretation): JsonObject = buildJsonObject {

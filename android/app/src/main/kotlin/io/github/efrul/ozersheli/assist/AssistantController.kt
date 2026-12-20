@@ -244,6 +244,8 @@ class AssistantController(
             ResultAction.GRANT_CALL_LOG,
             ResultAction.GRANT_LOCATION,
             ResultAction.GRANT_PHONE,
+            ResultAction.GRANT_BLUETOOTH,
+            ResultAction.GRANT_BACKGROUND_LOCATION,
             ResultAction.NOTIFICATION_ACCESS,
             -> return false
         }

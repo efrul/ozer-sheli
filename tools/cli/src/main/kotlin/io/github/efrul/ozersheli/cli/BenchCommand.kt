@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.cli
 
 import io.github.efrul.ozersheli.nlu.NluConfig
+import io.github.efrul.ozersheli.skills.PackTester
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import java.nio.file.Files
@@ -51,7 +52,7 @@ class BenchCommand(private val env: CommandEnv) {
                     BenchGroup.OUT_OF_SCOPE -> true
 
                     BenchGroup.COMPOUND -> case.plan!!.let {
-                        (it.steps + it.conditions + listOfNotNull(it.trigger)).any(::inPack)
+                        (it.steps + it.conditions.map(PackTester::toolOf) + listOfNotNull(it.trigger)).any(::inPack)
                     }
 
                     else -> inPack(case.tool)
@@ -63,7 +64,7 @@ class BenchCommand(private val env: CommandEnv) {
                 cases + cases.filter { it.group == BenchGroup.CORE }.mapNotNull(Noise::apply)
         }
         val recognizer = project.recognizer(registry, config)
-        val results = BenchRunner(recognizer, registry, config).run(cases)
+        val results = BenchRunner(recognizer, registry, config, project.installedApps()).run(cases)
         val summary = BenchResults.of(results, env.wiring.engineName, LocalDate.now(), workspace.display(dataDir))
         val regressions = baseline?.let { summary.regressions(it, metrics = packId == null) }.orEmpty()
 

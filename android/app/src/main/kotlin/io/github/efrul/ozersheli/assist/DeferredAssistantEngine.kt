@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.assist
 
 import io.github.efrul.ozersheli.engine.AssistantEngine
+import io.github.efrul.ozersheli.engine.AutomationRunner
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.Understood
@@ -49,6 +50,8 @@ class DeferredAssistantEngine(
     override suspend fun confirm(token: String): Response = engine().confirm(token)
 
     override suspend fun undo(): Response = engine().undo()
+
+    override suspend fun automations(): AutomationRunner? = engine().automations()
 
     override fun lastUnderstood(): Understood? = answered?.lastUnderstood()
 

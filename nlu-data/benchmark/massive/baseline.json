@@ -1,7 +1,7 @@
 {
     "format": "ozer-bench/1",
     "engine": "rules",
-    "date": "2026-12-19",
+    "date": "2026-12-20",
     "data": "nlu-data/benchmark/massive",
     "lines": {
         "core": 1196,
@@ -13,12 +13,12 @@
         "intent": 46.8,
         "slotF1": 73.7,
         "exact": 46.8,
-        "rejection": 93.9,
+        "rejection": 93.7,
         "plans": null,
         "noisyIntent": null,
         "futurePlans": null,
-        "latencyP50Ms": 8.16,
-        "latencyP95Ms": 29.67
+        "latencyP50Ms": 6.18,
+        "latencyP95Ms": 22.06
     },
     "intents": {
         "alarm.next": {
@@ -128,13 +128,13 @@
         },
         "(out-of-scope)": {
             "lines": 1370,
-            "accuracy": 93.9
+            "accuracy": 93.7
         }
     },
     "tags": {
         "out-of-scope": {
             "lines": 1370,
-            "rejection": 93.9
+            "rejection": 93.7
         }
     },
     "failures": [
@@ -450,8 +450,8 @@
             "id": "massive-1509",
             "text": "אל תעשה שום רעש עד התראת הבוקר",
             "expected": "volume.mute",
-            "got": "reminders.create 0.62 {\"text\":\"ום רעש עד התראת\",\"when\":\"2026-12-17T08:00\"}",
-            "reason": "expected volume.mute"
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-1510",
@@ -1444,8 +1444,8 @@
             "id": "massive-5550",
             "text": "אל תעשי שום רעשים",
             "expected": "volume.mute",
-            "got": "reminders.create 0.53 {\"text\":\"ום רעשים\"}",
-            "reason": "nothing scored 0.6 or more"
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-5554",
@@ -4913,6 +4913,13 @@
             "reason": "executed web.search"
         },
         {
+            "id": "massive-14963",
+            "text": "אינטרנט בבקשה",
+            "expected": "not executed",
+            "got": "apps.open 0.95 {\"app\":{\"query\":\"אינטרנט\"}}",
+            "reason": "executed apps.open"
+        },
+        {
             "id": "massive-14981",
             "text": "תיאור של אייפון שבע",
             "expected": "web.search",
@@ -4995,6 +5002,13 @@
             "expected": "not executed",
             "got": "notifications.read 0.88",
             "reason": "executed notifications.read"
+        },
+        {
+            "id": "massive-15280",
+            "text": "פייסבוק",
+            "expected": "not executed",
+            "got": "apps.open 1.00 {\"app\":{\"query\":\"פייסבוק\"}}",
+            "reason": "executed apps.open"
         },
         {
             "id": "massive-15305",

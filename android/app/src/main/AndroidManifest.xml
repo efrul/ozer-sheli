@@ -39,6 +39,22 @@
          as Android 12 and later require; with approximate location only, the network provider. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Automations whose trigger or condition names a Wi-Fi network ("כשהטלפון מתחבר לרשת Home"): Android tells the
+         network's name only with location, and in the background only with location all the time. Asked before such an
+         automation is saved (docs/platform/assistant.md §4.2). -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <!-- Bluetooth triggers and conditions ("כשאני נכנס לאוטו"): which devices are connected. BLUETOOTH_CONNECT is asked
+         before such an automation is saved; before Android 12 the install-time BLUETOOTH is enough. -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- Wi-Fi conditions: whether the phone is on Wi-Fi, and which network (with location). -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- Automations that wait for the battery, the charger, headphones or Wi-Fi, while the app is not the default
+         assistant: a foreground service keeps the process listening (docs/platform/automation.md §2). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- phone.dial with direct=true ("בלי אישור"), asked on first use. ACTION_DIAL needs nothing. -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <!--
@@ -145,12 +161,16 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- From widgets and shortcuts: open a list, a note or a screen (WidgetIntents). -->
+            <!--
+              From widgets and shortcuts: open a list, a note or a screen (WidgetIntents). OPEN_AUTOMATIONS also from
+              the automations.open tool of core.automation, an intent restricted to this package.
+            -->
             <intent-filter>
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_LIST" />
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_NOTE" />
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_NOTES" />
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_REMINDERS" />
+                <action android:name="io.github.efrul.ozersheli.action.OPEN_AUTOMATIONS" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
             <!--
@@ -214,6 +234,15 @@
         </service>
 
         <service
+            android:name=".automations.ListeningService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Listens for the phone events the user's automations wait for (battery, charger, headphones, Wi-Fi) while the app is not the default assistant" />
+        </service>
+
+        <service
             android:name=".assist.AssistantSessionService"
             android:exported="true"
             android:permission="android.permission.BIND_VOICE_INTERACTION" />
@@ -258,9 +287,56 @@
                 android:value="false" />
         </service>
 
+        <!-- Runs an automation from its shortcut on the home screen, showing nothing (AutomationShortcuts). -->
+        <activity
+            android:name=".automations.RunAutomationActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
+        <!-- Pauses and resumes all automations (docs/platform/automation.md §6). -->
+        <service
+            android:name=".surfaces.AutomationsTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_automation"
+            android:label="@string/automations_title"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
+        </service>
+
         <receiver
             android:name=".reminders.ReminderReceiver"
             android:exported="false" />
+
+        <!-- Runs saved automations when their alarm goes off (docs/platform/automation.md §2). -->
+        <receiver
+            android:name=".automations.AutomationReceiver"
+            android:exported="false" />
+
+        <!-- A Bluetooth device connected or disconnected, for the automations that wait for it
+             (docs/platform/automation.md §3). Off until one does (PhoneEventWatcher). Exported because the system
+             sends it; the broadcasts are protected, so no other app can. -->
+        <!-- Proximity alerts around saved places that automations wait for (trigger.place): only the alert's own
+             explicit intent reaches it, also while the app is not running. -->
+        <receiver
+            android:name=".automations.PlaceEventReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".automations.BluetoothEventReceiver"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
+                <action android:name="android.bluetooth.device.action.ACL_DISCONNECTED" />
+            </intent-filter>
+        </receiver>
 
         <!-- [עצירה] in the stopwatch's notification. -->
         <receiver
@@ -272,7 +348,7 @@
             android:name=".updates.InstallStatusReceiver"
             android:exported="false" />
 
-        <!-- Re-arms reminders after boot, app update and clock changes. -->
+        <!-- Re-arms reminders and automations after boot, app update and clock changes. -->
         <receiver
             android:name=".reminders.SystemEventReceiver"
             android:exported="true">
