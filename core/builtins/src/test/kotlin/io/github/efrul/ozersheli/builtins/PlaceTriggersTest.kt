@@ -95,6 +95,10 @@ class PlaceTriggersTest {
         // An armed answer without a state waits for arriving, as the trigger does.
         assertTrue(DeviceEvents.matches(mapOf("watch" to "place", "place" to "home"), event("home", "arrive")))
         assertFalse(DeviceEvents.matches(mapOf("watch" to "place"), event("home", "arrive")))
+        // An event from a circle of another radius is another circle's.
+        assertTrue(DeviceEvents.matches(arriveHome, event("home", "arrive") + ("radius" to 150L)))
+        assertFalse(DeviceEvents.matches(arriveHome, event("home", "arrive") + ("radius" to 500L)))
+        assertTrue(DeviceEvents.matches(arriveHome - "radius", event("home", "arrive") + ("radius" to 150L)))
     }
 
     @Test

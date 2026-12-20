@@ -101,7 +101,8 @@ object DeviceEvents {
      *   tells them.
      * - [WIFI]: `state`, and the name of the network joined or left (`network`), when Android tells it. A trigger for
      *   one network is not the one for an event that does not name it.
-     * - [PLACE]: `place` and `state`, [ARRIVE] or [LEAVE], once [PlacePresence] has made a proximity alert an event.
+     * - [PLACE]: `place` and `state`, [ARRIVE] or [LEAVE], once [PlacePresence] has made a proximity alert an event,
+     *   and the `radius` of the circle it came from: a trigger with another radius waits for another circle.
      */
     fun matches(armed: Map<String, Any?>, event: Map<String, Any?>): Boolean {
         val watch = text(armed["watch"]) ?: return false
@@ -114,7 +115,9 @@ object DeviceEvents {
         }
         if (watch == PLACE) {
             val place = text(armed["place"]) ?: return false
-            return text(event["place"]) == place && text(event["state"]) == (text(armed["state"]) ?: ARRIVE)
+            if (text(event["place"]) != place || text(event["state"]) != (text(armed["state"]) ?: ARRIVE)) return false
+            val radius = number(event["radius"]) ?: return true
+            return radius == (number(armed["radius"]) ?: TriggerPlace.DEFAULT_RADIUS.toDouble())
         }
         if ((text(event["state"]) ?: return false) != (text(armed["state"]) ?: CONNECTED)) return false
         return when (watch) {
