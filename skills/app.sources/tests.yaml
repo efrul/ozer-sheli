@@ -1,0 +1,22 @@
+# Cross-tool tests for app.sources: the daf yomi question, the apps themselves, and names that are also books or a town.
+tests:
+  - text: "מה הדף היומי"
+    tool: hebcal.daf_yomi
+  - text: "תפתח את ספריא"
+    tool: apps.open
+  - text: "תפתח את פרדס"
+    tool: apps.open
+  - text: "תתקשר לרות"
+    tool: phone.call
+  - text: "תתקשר לדניאל"
+    tool: phone.call
+  - text: "תנווט לבית שמש"
+    tool: navigate.to
+  - text: "תנווט לפרדס חנה"
+    tool: navigate.to
+  - text: "תוסיף דפים לרשימת הקניות"
+    tool: lists.add
+  - text: "תחפש בגוגל ואהבת לרעך כמוך"
+    tool: web.search
+  - text: "תזכיר לי שבת בשמונה להתקשר לאמא"
+    tool: reminders.create
