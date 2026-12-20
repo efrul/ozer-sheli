@@ -4,12 +4,14 @@ import android.database.SQLException
 import io.github.efrul.ozersheli.builtins.DeviceEvents
 import io.github.efrul.ozersheli.data.model.Arming
 import io.github.efrul.ozersheli.data.model.AutomationRunEntry
+import io.github.efrul.ozersheli.data.model.AutomationWords
 import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.data.repo.AutomationsRepository
 import io.github.efrul.ozersheli.engine.Automation
 import io.github.efrul.ozersheli.engine.AutomationRun
 import io.github.efrul.ozersheli.engine.AutomationRunner
 import io.github.efrul.ozersheli.engine.AutomationSink
+import io.github.efrul.ozersheli.engine.AutomationText
 import io.github.efrul.ozersheli.engine.FireOutcome
 import io.github.efrul.ozersheli.engine.NextFire
 import io.github.efrul.ozersheli.engine.Plan
@@ -70,11 +72,14 @@ class AutomationManager(
 ) : AutomationSink {
     private val lock = Mutex()
 
-    override suspend fun save(plan: Plan): Boolean = save(plan, "")
+    override suspend fun save(plan: Plan): Boolean = save(plan, AutomationWords(""))
 
-    override suspend fun save(plan: Plan, title: String): Boolean {
+    override suspend fun save(plan: Plan, text: AutomationText): Boolean =
+        save(plan, AutomationWords(text.title, text.trigger, text.conditions, text.steps, text.triggerTool))
+
+    private suspend fun save(plan: Plan, words: AutomationWords): Boolean {
         val saved = try {
-            repository.add(PlanJson.encode(plan), title)
+            repository.add(PlanJson.encode(plan), words)
         } catch (_: SQLException) {
             return false
         }

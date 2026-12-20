@@ -48,11 +48,31 @@ fun interface AutomationSink {
     suspend fun save(plan: Plan): Boolean
 
     /**
-     * [save] with [title], what the user confirmed in words ("כל יום ב-07:00, רק בסופי שבוע: פנס: תדליק"), to show the
-     * automation by. It says nothing relative to the moment it was saved ("מחר"). The engine calls this one; by default
-     * the title is not kept.
+     * [save] with [text], what the user confirmed in words, to show the automation by. It says nothing relative to the
+     * moment it was saved ("מחר"). The engine calls this one; by default the text is not kept.
      */
-    suspend fun save(plan: Plan, title: String): Boolean = save(plan)
+    suspend fun save(plan: Plan, text: AutomationText): Boolean = save(plan)
+}
+
+/**
+ * A confirmed automation in words, in the parts its card shows (docs/design/screens.md §7): when it fires ([trigger]:
+ * "כל יום ב-07:00", "בכל פעם שמחברים אוזניות"), its conditions ([conditions]: "רק בימי חול, לא בלילה", null without
+ * any), and what it does ([steps]: "פנס: תדליק, ואז תזכורת חדשה: לקנות חלב"). [triggerTool] is the id of the trigger's
+ * tool ("trigger.time"), which the app picks an icon by; null without a trigger.
+ */
+data class AutomationText(
+    val trigger: String,
+    val conditions: String?,
+    val steps: String,
+    val triggerTool: String? = null,
+) {
+    /** All of it in one line, as the confirmation said it: "כל יום ב-07:00, רק בסופי שבוע: פנס: תדליק". */
+    val title: String
+        get() = buildString {
+            append(trigger)
+            if (conditions != null) append(", ").append(conditions)
+            append(": ").append(steps)
+        }
 }
 
 /**
@@ -604,9 +624,9 @@ class DefaultAssistantEngine(
             plan
         }
         val conditions = checks.map { outcome -> outcome.data["text"]?.let { Values.text(it) }?.ifBlank { null } }
-        val question = Texts.SAVE_AUTOMATION + texts.automation(saved, compound, now, data, conditions)
-        val title = texts.automation(saved, compound, now, data, conditions, next = false)
-        val token = remember(Action.Save(saved, title), now)
+        val question = Texts.SAVE_AUTOMATION + texts.automation(saved, compound, now, data, conditions).title
+        val text = texts.automation(saved, compound, now, data, conditions, next = false)
+        val token = remember(Action.Save(saved, text), now)
         return Response.NeedsConfirmation(question, ResultCard(Texts.AUTOMATION_TITLE, question), token)
     }
 
@@ -634,7 +654,7 @@ class DefaultAssistantEngine(
                 val sink = options.automations
                 when {
                     sink == null -> Response.Failed(Texts.NO_AUTOMATIONS, "no automation sink")
-                    sink.save(action.plan, action.title) -> Response.Done(Texts.AUTOMATION_SAVED)
+                    sink.save(action.plan, action.text) -> Response.Done(Texts.AUTOMATION_SAVED)
                     else -> Response.Failed(Texts.AUTOMATION_FAILED, "the automation was not saved")
                 }
             }
@@ -753,7 +773,7 @@ class DefaultAssistantEngine(
 
         data class Proceed(val interpretation: Interpretation, val utterance: String) : Action
 
-        data class Save(val plan: Plan, val title: String) : Action
+        data class Save(val plan: Plan, val text: AutomationText) : Action
     }
 
     private class Pending(val action: Action, val at: LocalDateTime)
@@ -1035,8 +1055,8 @@ internal class Summaries(private val registry: SkillRegistry) {
         compound.steps.joinToString(", ואז ") { interpretation(it, now) }
 
     /**
-     * `כל יום ב-07:00, רק בסופי שבוע: פנס: תדליק`, the automation in words, which the save question asks about.
-     * [trigger] is the trigger's dry-run answer: its `text` says when it fires and `nextText` when it fires next. A
+     * The automation in words, in parts; the save question asks about its [AutomationText.title], "כל יום ב-07:00, רק
+     * בסופי שבוע: פנס: תדליק". [trigger] is the trigger's dry-run answer: its `text` says when it fires and `nextText` when it fires next. A
      * trigger that runs once says that and, when [next], when ("פעם אחת, בהדלקת הנרות (ביום שישי ב-15:57)"); one that
      * repeats says "בכל פעם" unless its text already does ("כל יום ב-07:00"). [conditions] are what the conditions say
      * of themselves, in order, null for one that says nothing; a negated one is said with "לא" ("רק בימי חול, לא
@@ -1051,34 +1071,42 @@ internal class Summaries(private val registry: SkillRegistry) {
         trigger: Map<String, Any?> = emptyMap(),
         conditions: List<String?> = emptyList(),
         next: Boolean = true,
-    ): String = buildString {
+    ): AutomationText {
         val text = trigger["text"]?.let { Values.text(it) }?.ifBlank { null }
         val nextText = trigger["nextText"]?.let { Values.text(it) }?.ifBlank { null }?.takeIf { next }
         val repeats = plan.options.repeat != RepeatOption.Once
-        when {
-            text == null -> {
-                if (repeats) append("בכל פעם, ")
-                compound.trigger?.let { append("כאשר ").append(interpretation(it, now)) }
+        val fires = buildString {
+            when {
+                text == null -> {
+                    if (repeats) append("בכל פעם, ")
+                    compound.trigger?.let { append("כאשר ").append(interpretation(it, now)) }
+                }
+
+                repeats -> append(if (recurs(text)) text else every(text))
+
+                nextText == null || nextText == text -> append(once(text))
+
+                recurs(text) -> append("פעם אחת, ").append(nextText)
+
+                else -> append("פעם אחת, ").append(text).append(" (").append(nextText).append(")")
             }
-
-            repeats -> append(if (recurs(text)) text else every(text))
-
-            nextText == null || nextText == text -> append(once(text))
-
-            recurs(text) -> append("פעם אחת, ").append(nextText)
-
-            else -> append("פעם אחת, ").append(text).append(" (").append(nextText).append(")")
         }
         val said = compound.conditions.indices.filter { conditions.getOrNull(it) != null }
         val (not, only) = said.partition { compound.conditions[it].negated }
-        if (only.isNotEmpty()) append(", רק ").append(only.joinToString(" וגם ") { conditions[it].orEmpty() })
-        if (not.isNotEmpty()) append(", לא ").append(not.joinToString(" ולא ") { conditions[it].orEmpty() })
         val unsaid = compound.conditions.filterIndexed { i, _ -> conditions.getOrNull(i) == null }
-        if (unsaid.isNotEmpty()) {
-            append(", אם ")
-            append(unsaid.joinToString(" וגם ") { (if (it.negated) "לא " else "") + interpretation(it, now) })
+        val checks = buildList {
+            if (only.isNotEmpty()) add("רק " + only.joinToString(" וגם ") { conditions[it].orEmpty() })
+            if (not.isNotEmpty()) add("לא " + not.joinToString(" ולא ") { conditions[it].orEmpty() })
+            if (unsaid.isNotEmpty()) {
+                add("אם " + unsaid.joinToString(" וגם ") { (if (it.negated) "לא " else "") + interpretation(it, now) })
+            }
         }
-        append(": ").append(compound.steps.joinToString(", ואז ") { interpretation(it, now) })
+        return AutomationText(
+            trigger = fires,
+            conditions = checks.joinToString(", ").ifEmpty { null },
+            steps = sequence(compound, now),
+            triggerTool = plan.trigger?.call ?: compound.trigger?.toolId,
+        )
     }
 
     /** Whether a trigger's text already says that it comes again: "כל יום ב-07:00", "בימי חול ב-07:00". */

@@ -127,6 +127,11 @@ data class HistoryEntry(
  * that waits for an event on the phone (the battery, Bluetooth) has no [nextAt]: [nextText] says the event
  * ("כשמחברים אוזניות"), and [nextData] is the trigger's answer with what to watch (`watch`), which the app matches each
  * event against. All three are null when nothing is armed: it is off, or it will not fire again.
+ *
+ * [whenText], [ifText] and [thenText] are [title] in the parts its card shows (docs/design/screens.md §7): when it fires
+ * ("כל יום ב-07:00"), its conditions ("רק בימי חול", null without any), and its steps ("פנס: תדליק"). [triggerTool] is
+ * the id of its trigger's tool ("trigger.place.arrive"), which its icon is chosen by. An automation saved before they
+ * were kept (version 6) has none of them, and shows [title] alone.
  */
 @Entity(tableName = "automations")
 data class SavedAutomation(
@@ -141,6 +146,22 @@ data class SavedAutomation(
     val nextData: String? = null,
     val createdAt: Long,
     val updatedAt: Long,
+    val whenText: String? = null,
+    val ifText: String? = null,
+    val thenText: String? = null,
+    val triggerTool: String? = null,
+)
+
+/**
+ * A confirmed automation in words: all of it in one line ([title]), and in the parts its card shows ([SavedAutomation]'s
+ * `whenText`, `ifText`, `thenText` and `triggerTool`).
+ */
+data class AutomationWords(
+    val title: String,
+    val whenText: String? = null,
+    val ifText: String? = null,
+    val thenText: String? = null,
+    val triggerTool: String? = null,
 )
 
 /**

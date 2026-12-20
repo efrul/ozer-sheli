@@ -565,12 +565,12 @@ class EngineTest {
             ),
         )
         val saved = mutableListOf<Plan>()
-        val titles = mutableListOf<String>()
+        val texts = mutableListOf<AutomationText>()
         val sink = object : AutomationSink {
-            override suspend fun save(plan: Plan): Boolean = save(plan, "")
+            override suspend fun save(plan: Plan): Boolean = saved.add(plan)
 
-            override suspend fun save(plan: Plan, title: String): Boolean {
-                titles += title
+            override suspend fun save(plan: Plan, text: AutomationText): Boolean {
+                texts += text
                 return saved.add(plan)
             }
         }
@@ -597,10 +597,15 @@ class EngineTest {
         assertEquals(JsonPrimitive("{now}"), saved.single().steps.single().args["when"])
         assertTrue(reminders.calls.isEmpty())
         // The app keeps the automation by what was confirmed, without when it fires next ("מחר"), which goes stale.
-        assertEquals("כל יום ב-07:00: תזכורת חדשה: לקנות חלב", titles.single())
+        assertEquals("כל יום ב-07:00: תזכורת חדשה: לקנות חלב", texts.single().title)
+        // In the parts its card shows: when, if, then, and the trigger's tool for its icon.
+        assertEquals(
+            AutomationText("כל יום ב-07:00", null, "תזכורת חדשה: לקנות חלב", "trigger.time.at"),
+            texts.single(),
+        )
         val once = engine.handle(request("בשבע תדליק את הפנס")) as Response.NeedsConfirmation
         assertEquals(Response.Done("שמרתי את האוטומציה."), engine.confirm(once.token))
-        assertEquals("פעם אחת, ב-07:00: פנס: תדליק", titles.last())
+        assertEquals("פעם אחת, ב-07:00: פנס: תדליק", texts.last().title)
         // The app arms the saved automation and runs it with the engine's own tools.
         val runner = checkNotNull(engine.automations())
         val automation = Automation("once", saved.last())
@@ -621,6 +626,7 @@ class EngineTest {
             assertInstanceOf(Response.NeedsConfirmation::class.java, notWeekend).summary,
         )
         engine.confirm((notWeekend as Response.NeedsConfirmation).token)
+        assertEquals("לא בסופי שבוע", texts.last().conditions)
         val not = assertInstanceOf(ConditionNode.Not::class.java, saved.last().conditions)
         assertEquals("condition.weekday", assertInstanceOf(ConditionNode.Call::class.java, not.item).call.call)
         assertEquals(

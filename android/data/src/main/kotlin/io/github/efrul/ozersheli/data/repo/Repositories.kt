@@ -9,6 +9,7 @@ import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.db.ReminderDao
 import io.github.efrul.ozersheli.data.model.Arming
 import io.github.efrul.ozersheli.data.model.AutomationRunEntry
+import io.github.efrul.ozersheli.data.model.AutomationWords
 import io.github.efrul.ozersheli.data.model.HistoryEntry
 import io.github.efrul.ozersheli.data.model.ListItem
 import io.github.efrul.ozersheli.data.model.ListSummary
@@ -431,13 +432,27 @@ class AutomationsRepository(private val db: OzerDatabase, private val clock: Clo
     /** [watching] as it is now. */
     suspend fun watchingNow(): List<SavedAutomation> = dao.watching()
 
-    /** Saves a confirmed automation: its [plan] as ozer-plan/1 JSON and what it does in words ([title]). */
-    suspend fun add(plan: String, title: String, id: String = UUID.randomUUID().toString()): SavedAutomation {
+    /** Saves a confirmed automation: its [plan] as ozer-plan/1 JSON and what it does in [words]. */
+    suspend fun add(plan: String, words: AutomationWords, id: String = UUID.randomUUID().toString()): SavedAutomation {
         val now = clock.millis()
-        val automation = SavedAutomation(id = id, title = title, plan = plan, createdAt = now, updatedAt = now)
+        val automation = SavedAutomation(
+            id = id,
+            title = words.title,
+            plan = plan,
+            createdAt = now,
+            updatedAt = now,
+            whenText = words.whenText,
+            ifText = words.ifText,
+            thenText = words.thenText,
+            triggerTool = words.triggerTool,
+        )
         dao.insert(automation)
         return automation
     }
+
+    /** Saves a confirmed automation: its [plan] as ozer-plan/1 JSON and what it does in words ([title]). */
+    suspend fun add(plan: String, title: String, id: String = UUID.randomUUID().toString()): SavedAutomation =
+        add(plan, AutomationWords(title), id)
 
     /**
      * Records what [id] is armed for: [next], or no alarm (null). An automation that is off keeps no alarm whatever

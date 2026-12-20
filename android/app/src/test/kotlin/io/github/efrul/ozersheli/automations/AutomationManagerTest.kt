@@ -88,6 +88,11 @@ class AutomationManagerTest {
     fun `a confirmed automation is saved and armed, runs when its alarm goes off, and is armed again`() = runTest {
         val saved = confirm("כל יום בשבע בבוקר תדליק את הפנס")
         assertEquals("כל יום ב-07:00: פנס: תדליק", saved.title)
+        // And in the parts its card shows.
+        assertEquals("כל יום ב-07:00", saved.whenText)
+        assertNull(saved.ifText)
+        assertEquals("פנס: תדליק", saved.thenText)
+        assertEquals("trigger.time.at", saved.triggerTool)
         val tomorrow = Instant.parse("2026-12-17T05:00:00Z")
         assertEquals(tomorrow, alarms.armed[saved.id])
         assertEquals(tomorrow.toEpochMilli(), saved.nextAt)
