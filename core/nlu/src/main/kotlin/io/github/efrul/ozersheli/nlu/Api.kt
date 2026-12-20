@@ -280,7 +280,8 @@ class InstalledApps(names: Iterable<String>) {
     /**
      * How far [words] (as the tokenizer gives them) are from an installed app's name: 0.0 when they are one exactly,
      * also after an article ("המצלמה"), [SKELETON_PENALTY] when only the spelling differs ("ספוטיפי" for "ספוטיפיי",
-     * ktiv male and haser), or null when they name no installed app.
+     * ktiv male and haser; only in names of 5 letters or more, each word at least 4), or null when they name no
+     * installed app.
      */
     fun distance(words: List<String>): Double? {
         if (words.isEmpty() || words.size > maxWords) return null
@@ -308,11 +309,15 @@ class InstalledApps(names: Iterable<String>) {
          */
         private const val MIN_SKELETON_LETTERS = 5
 
+        /** So are names with a word this short or shorter: "טוק טוק" is no "טיק טוק". */
+        private const val MIN_SKELETON_WORD = 4
+
         private fun wordsOf(name: String): List<String> =
             Tokenizer.tokenize(name).filter { it.type != TokenType.PUNCT }.map { HebrewNormalizer.key(it.text) }
 
         private fun skeletonOf(keys: List<String>): String? {
             if (keys.sumOf { it.length } < MIN_SKELETON_LETTERS) return null
+            if (keys.any { it.length < MIN_SKELETON_WORD }) return null
             return keys.joinToString(" ") { HebrewNormalizer.skeleton(it) }
         }
     }

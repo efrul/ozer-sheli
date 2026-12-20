@@ -115,7 +115,7 @@ class InstalledAppsTest {
 
     @Test
     fun `distance compares normalized words`() {
-        val installed = InstalledApps(listOf("וייז", "Google Maps", "יומן", "ג׳ימייל"))
+        val installed = InstalledApps(listOf("וייז", "Google Maps", "יומן", "ג׳ימייל", "טיק טוק", "גוגל מפות"))
         assertEquals(0.0, installed.distance(listOf("וייז")))
         assertEquals(0.0, installed.distance(listOf("google", "maps")))
         assertEquals(0.0, installed.distance(listOf("היומן")))
@@ -123,6 +123,8 @@ class InstalledAppsTest {
         assertNull(installed.distance(listOf("ויז")), "short names are compared exactly")
         assertNull(installed.distance(listOf("ימין")), "\"יומן\" is too short for its skeleton")
         assertEquals(InstalledApps.SKELETON_PENALTY, installed.distance(listOf("ג׳ימיל")))
+        assertNull(installed.distance(listOf("טוק", "טוק")), "a name with a short word is compared exactly")
+        assertEquals(InstalledApps.SKELETON_PENALTY, installed.distance(listOf("גוגל", "מפוות")))
         assertNull(installed.distance(listOf("google", "maps", "now")), "longer than any name")
         assertNull(installed.distance(emptyList()))
         assertEquals(2, installed.maxWords)
