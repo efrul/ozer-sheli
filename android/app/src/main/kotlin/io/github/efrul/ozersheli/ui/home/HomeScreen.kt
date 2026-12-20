@@ -115,6 +115,8 @@ data class HomeActions(
     /** Header chips (docs/design/screens.md §1): each opens what it shows. */
     val onBatteryChip: () -> Unit = {},
     val onAlarms: () -> Unit = {},
+    /** A calendar event of "הבא בתור": opens it in the calendar app. */
+    val onOpenEvent: (CalendarEventRef) -> Unit = {},
     /** Asks the assistant, as if typed: the zmanim chip asks for its time ("מתי השקיעה"). */
     val onAsk: (String) -> Unit = {},
     /** "אוטומציות": "הכל" opens the screen, a card its automation, and its switch turns it on or off. */
@@ -526,23 +528,38 @@ private fun UpcomingList(items: List<UpcomingItem>, actions: HomeActions) {
 
 /**
  * A row of "הבא בתור" (docs/design/screens.md §1): the time in large type with its day under it, the text with what it
- * is ("תזכורת", "שעון מעורר"), and "done" for a reminder. The first row, the soonest, stands out.
+ * is ("תזכורת", "שעון מעורר", "יומן · בעוד 19 דק׳"), and "done" for a reminder. The first row, the soonest, stands out.
  */
 @Composable
 private fun UpcomingRow(item: UpcomingItem, index: Int, count: Int, actions: HomeActions) {
     val colors = MaterialTheme.colorScheme
     val first = index == 0
     val alarm = item.kind == UpcomingKind.ALARM
-    val title = if (alarm) stringResource(R.string.home_source_alarm) else item.text
-    val source = stringResource(
-        when (item.kind) {
-            UpcomingKind.REMINDER -> R.string.home_source_reminder
-            UpcomingKind.REPEATING -> R.string.home_source_repeating
-            UpcomingKind.ALARM -> R.string.home_open_alarms
-        },
-    )
+    val event = item.event?.takeIf { item.kind == UpcomingKind.EVENT }
+    val title = when {
+        alarm -> stringResource(R.string.home_source_alarm)
+        event != null && item.text.isBlank() -> stringResource(R.string.home_event_untitled)
+        else -> item.text
+    }
+    val source = when (item.kind) {
+        UpcomingKind.REMINDER -> stringResource(R.string.home_source_reminder)
+
+        UpcomingKind.REPEATING -> stringResource(R.string.home_source_repeating)
+
+        UpcomingKind.ALARM -> stringResource(R.string.home_open_alarms)
+
+        UpcomingKind.EVENT -> when (val minutes = item.minutesAway) {
+            null -> stringResource(R.string.home_source_calendar)
+            1L -> stringResource(R.string.home_source_calendar_minute)
+            else -> stringResource(R.string.home_source_calendar_soon, minutes)
+        }
+    }
     Surface(
-        onClick = if (alarm) actions.onAlarms else actions.onOpenReminders,
+        onClick = when {
+            alarm -> actions.onAlarms
+            event != null -> ({ actions.onOpenEvent(event) })
+            else -> actions.onOpenReminders
+        },
         shape = segmentShape(index, count),
         color = if (first) colors.secondaryContainer else colors.surfaceContainerLow,
         contentColor = if (first) colors.onSecondaryContainer else colors.onSurface,
@@ -592,10 +609,10 @@ private fun UpcomingRow(item: UpcomingItem, index: Int, count: Int, actions: Hom
                     )
                 }
             }
-            if (alarm) {
+            if (alarm || event != null) {
                 Icon(
-                    painter = painterResource(OzerIcons.Alarm),
-                    contentDescription = source,
+                    painter = painterResource(if (alarm) OzerIcons.Alarm else OzerIcons.Event),
+                    contentDescription = if (alarm) source else null,
                     tint = if (first) colors.onSecondaryContainer else colors.onSurfaceVariant,
                     modifier = Modifier
                         .padding(12.dp)

@@ -1,7 +1,9 @@
 package io.github.efrul.ozersheli.widgets
 
+import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
+import android.provider.CalendarContract
 
 /**
  * The contract between surfaces (widgets, tile, shortcuts) and the app's activities. Intents carry an action and
@@ -96,6 +98,21 @@ object WidgetIntents {
         .putExtra(EXTRA_CREATE, create)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         .explicit(context)
+
+    /**
+     * Event [id] in the calendar app, at its occurrence from [begin] to [end] (epoch milliseconds); the calendar at that
+     * time when no app shows events, and the app when no app shows the calendar either.
+     */
+    fun openCalendarEvent(context: Context, id: Long, begin: Long, end: Long): Intent {
+        val event = Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id))
+            .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, begin)
+            .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, end)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (event.resolveActivity(context.packageManager) != null) return event
+        val time = CalendarContract.CONTENT_URI.buildUpon().appendPath("time").let { ContentUris.appendId(it, begin) }
+        val calendar = Intent(Intent.ACTION_VIEW, time.build()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return if (calendar.resolveActivity(context.packageManager) != null) calendar else openApp(context)
+    }
 
     /** The app's dashboard, as the launcher opens it. */
     fun openApp(context: Context): Intent {

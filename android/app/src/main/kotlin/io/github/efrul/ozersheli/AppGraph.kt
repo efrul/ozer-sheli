@@ -45,6 +45,8 @@ import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.AppIndex
 import io.github.efrul.ozersheli.platform.AppQueries
 import io.github.efrul.ozersheli.platform.AppQueryChannel
+import io.github.efrul.ozersheli.platform.CalendarReader
+import io.github.efrul.ozersheli.platform.CalendarSource
 import io.github.efrul.ozersheli.platform.CapabilityChecker
 import io.github.efrul.ozersheli.platform.DeviceInfo
 import io.github.efrul.ozersheli.platform.DeviceSignals
@@ -77,6 +79,7 @@ import io.github.efrul.ozersheli.updates.UpdateStore
 import io.github.efrul.ozersheli.updates.UrlConnectionHttpClient
 import io.github.efrul.ozersheli.updates.WorkUpdateScheduler
 import io.github.efrul.ozersheli.widgets.WidgetDependencies
+import io.github.efrul.ozersheli.widgets.WidgetEvent
 import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -271,6 +274,14 @@ open class AppGraph(
         Notifications.cancelReminder(context, id)
     }
 
+    /** The phone's calendars (`READ_CALENDAR`): `calendar.events`, and the meetings of "הבא בתור". */
+    open val calendar: CalendarSource by lazy { CalendarReader(context) }
+
+    override suspend fun upcomingEvents(now: LocalDateTime): List<WidgetEvent> =
+        runCatching { calendar.upcoming(now, UPCOMING_EVENTS) }.getOrDefault(emptyList()).map {
+            WidgetEvent(it.eventId, it.title, Instant.ofEpochMilli(it.beginMillis), Instant.ofEpochMilli(it.endMillis))
+        }
+
     /**
      * Official packs are signed with the project's key (docs/skills-system/security.md). Without
      * `assets/keys/packs.pub` imports still work, but are shown as "cannot verify the signature".
@@ -338,6 +349,9 @@ open class AppGraph(
         apps = appIndex::installedApps,
     )
 }
+
+/** How many of the calendar's coming events the next up widget gets: with the reminders, a screenful. */
+private const val UPCOMING_EVENTS = 5
 
 /**
  * The zmanim city with the id chosen in settings, or Jerusalem for none or an id this version does not know. For

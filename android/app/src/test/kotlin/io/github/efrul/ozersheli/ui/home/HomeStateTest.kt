@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.ui.home
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.data.prefs.HomeZmanChip
+import io.github.efrul.ozersheli.platform.CalendarEntry
 import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
 import io.github.efrul.ozersheli.widgets.hebrewdate.Zman
@@ -60,6 +61,41 @@ class HomeStateTest {
         )
         assertEquals(listOf("אתמול", "יום שישי", "26 בדצמבר"), later.map { it.day })
         assertEquals(listOf(true, false, false), later.map { it.overdue })
+    }
+
+    @Test
+    fun `next up has the calendar's coming events between the reminders, with minutes when one is close`() {
+        fun event(id: Long, title: String, start: LocalDateTime, allDay: Boolean = false) = CalendarEntry(
+            title = title,
+            start = start,
+            end = start.plusHours(1),
+            allDay = allDay,
+            eventId = id,
+            beginMillis = start.atZone(zone).toInstant().toEpochMilli(),
+            endMillis = start.plusHours(1).atZone(zone).toInstant().toEpochMilli(),
+        )
+        val standup = event(40, "ישיבת צוות", now.withMinute(49).withSecond(30))
+        val items = HomeUiState.upcoming(
+            now,
+            zone,
+            words,
+            listOf(reminder(1, now.withHour(17).withMinute(30))),
+            alarm = null,
+            events = listOf(
+                standup,
+                event(41, "", now.withHour(12)),
+                // A whole day has no time to show, and a meeting that began is not coming.
+                event(42, "יום הולדת", now.toLocalDate().atStartOfDay(), allDay = true),
+                event(43, "שיחה", now.minusMinutes(10)),
+            ),
+        )
+        assertEquals(listOf("08:49", "12:30", "17:30"), items.map { it.time })
+        assertEquals(listOf(UpcomingKind.EVENT, UpcomingKind.EVENT, UpcomingKind.REMINDER), items.map { it.kind })
+        assertEquals("19 minutes and a half: in 20", 20L, items[0].minutesAway)
+        assertNull("more than an hour away", items[1].minutesAway)
+        assertEquals(CalendarEventRef(40, standup.beginMillis, standup.endMillis), items[0].event)
+        assertEquals("ישיבת צוות", items[0].text)
+        assertNull(items[2].event)
     }
 
     @Test

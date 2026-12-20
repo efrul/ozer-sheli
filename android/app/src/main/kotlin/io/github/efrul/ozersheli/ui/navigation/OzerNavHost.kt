@@ -102,6 +102,7 @@ import io.github.efrul.ozersheli.ui.toPreset
 import io.github.efrul.ozersheli.ui.updates.UpdatesActions
 import io.github.efrul.ozersheli.ui.updates.UpdatesScreen
 import io.github.efrul.ozersheli.ui.updates.UpdatesViewModel
+import io.github.efrul.ozersheli.widgets.WidgetIntents
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
@@ -409,6 +410,11 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
             onNewNote = { nav.navigate(NoteRoute()) },
             onBatteryChip = { SystemSettings.openBattery(context) },
             onAlarms = { SystemSettings.openAlarms(context) },
+            onOpenEvent = { event ->
+                runCatching {
+                    context.startActivity(WidgetIntents.openCalendarEvent(context, event.id, event.begin, event.end))
+                }
+            },
             onAsk = { assistant.submitText(it) },
             onOpenAutomations = { nav.navigate(AutomationsRoute) },
             onOpenAutomation = { nav.navigate(AutomationRoute(it)) },

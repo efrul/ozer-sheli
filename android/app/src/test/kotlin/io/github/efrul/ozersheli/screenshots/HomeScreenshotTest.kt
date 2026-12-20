@@ -12,6 +12,7 @@ import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.StylePreset
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.platform.BatteryStatus
+import io.github.efrul.ozersheli.platform.CalendarEntry
 import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.ui.automations.AutomationCard
 import io.github.efrul.ozersheli.ui.home.DeviceSnapshot
@@ -99,6 +100,29 @@ class HomeScreenshotTest {
     /** "+" open: the create menu over the dimmed dashboard (the sketch's FAB menu), and "+" filled and turned to "×". */
     @Test
     fun plusOpen() = home("home_plus_open", StylePresets.Expressive, dark = false, plusOpen = true)
+
+    /** "הבא בתור" with a meeting from the calendar that starts in 20 minutes, ahead of the reminders. */
+    @Test
+    fun nextUpCalendar() {
+        val start = SampleData.now.withHour(8).withMinute(50)
+        val meeting = CalendarEntry(
+            title = "ישיבת צוות",
+            start = start,
+            end = start.plusHours(1),
+            eventId = 1,
+            beginMillis = start.atZone(SampleData.zone).toInstant().toEpochMilli(),
+            endMillis = start.plusHours(1).atZone(SampleData.zone).toInstant().toEpochMilli(),
+        )
+        val upcoming = HomeUiState.upcoming(
+            SampleData.now,
+            SampleData.zone,
+            words,
+            SampleData.reminders,
+            alarm = state.device.nextAlarmAt,
+            events = listOf(meeting),
+        )
+        home("home_next_up_calendar", StylePresets.Expressive, dark = false, state = state.copy(upcoming = upcoming))
+    }
 
     @Test
     fun welcome() = home("home_welcome", StylePresets.Dynamic, dark = false, state = state.copy(showWelcome = true))

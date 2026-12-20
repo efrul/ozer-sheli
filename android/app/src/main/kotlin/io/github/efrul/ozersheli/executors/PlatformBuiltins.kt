@@ -8,7 +8,6 @@ import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.platform.AndroidDeviceState
 import io.github.efrul.ozersheli.platform.AndroidSms
 import io.github.efrul.ozersheli.platform.AppActions
-import io.github.efrul.ozersheli.platform.CalendarReader
 import io.github.efrul.ozersheli.platform.CallLogReader
 import io.github.efrul.ozersheli.platform.ContactsDirectory
 import kotlinx.coroutines.flow.first
@@ -52,7 +51,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         AppsActions(graph.appIndex::resolve, AppActions(context)::of),
         PhoneDial(context, directCalls),
         ContactsFind(ContactsDirectory(context)),
-        CalendarEvents(CalendarReader(context)),
+        CalendarEvents(graph.calendar),
         CallLogLast(CallLogReader(context, zone)),
         SystemAlarms(context).let { alarms -> AlarmNext(alarms, alarms::label) },
         StopwatchStart(graph.stopwatch),

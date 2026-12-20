@@ -79,6 +79,10 @@
     <string name="home_source_repeating">תזכורת חוזרת</string>
     <string name="home_source_alarm">שעון מעורר</string>
     <string name="home_open_alarms">פתיחת השעונים המעוררים</string>
+    <string name="home_source_calendar">יומן</string>
+    <string name="home_source_calendar_minute">יומן · בעוד דקה</string>
+    <string name="home_source_calendar_soon">יומן · בעוד %1$d דק׳</string>
+    <string name="home_event_untitled">אירוע ביומן</string>
     <string name="home_customize">מראה</string>
     <string name="home_settings">הגדרות</string>
     <string name="home_default_title">עוד לא הוגדרתי כעוזר ברירת המחדל</string>

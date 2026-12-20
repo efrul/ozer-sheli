@@ -7,6 +7,7 @@ import android.provider.AlarmClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,6 +54,7 @@ import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.widgets.R
 import io.github.efrul.ozersheli.widgets.WidgetDates
+import io.github.efrul.ozersheli.widgets.WidgetEvent
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import io.github.efrul.ozersheli.widgets.config.WidgetSettings
 import io.github.efrul.ozersheli.widgets.style.AccentButton
@@ -74,13 +76,14 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.time.temporal.ChronoUnit
 
 /**
- * The next up widget (2×1, 4×1, 4×2; docs/design/widgets.md): pending reminders and the clock app's next alarm,
- * soonest first, with "done" on reminders. Calendar events are not shown: reading them needs the calendar
- * permission, which the app does not ask for.
+ * The next up widget (2×1, 4×1, 4×2; docs/design/widgets.md): pending reminders, the calendar's coming events (when
+ * the app may read the calendar) and the clock app's next alarm, soonest first, with "done" on reminders.
  */
 class NextUpWidget : GlanceAppWidget() {
     override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
@@ -90,13 +93,17 @@ class NextUpWidget : GlanceAppWidget() {
         val deps = context.widgetDependencies()
         val initialLook = deps.settings.appearance.first()
         val initialReminders = deps.reminders.pending.first()
+        val initialEvents = deps.upcomingEvents(LocalDateTime.now(deps.clock).truncatedTo(ChronoUnit.MINUTES))
         provideContent {
             val settings = WidgetSettings.from(currentState())
             val appearance by deps.settings.appearance.collectAsState(initialLook)
             val reminders by deps.reminders.pending.collectAsState(initialReminders)
             // Read on every redraw (each update recomposes): the alarm has no flow, and "today" moves on.
-            val items = nextUpItems(reminders, deps.nextAlarm())
             val now = ZonedDateTime.now(deps.clock)
+            // Nor has the calendar: its events are read again when a redraw comes in another minute.
+            val minute = now.toLocalDateTime().truncatedTo(ChronoUnit.MINUTES)
+            val events by produceState(initialEvents, minute) { value = deps.upcomingEvents(minute) }
+            val items = nextUpItems(reminders, deps.nextAlarm(), events)
             WidgetTheme(settings, appearance) { NextUpContent(items, now.toLocalDate(), now.zone) }
         }
     }
@@ -169,12 +176,30 @@ internal sealed interface NextUpItem {
     data class Alarm(override val at: Instant) : NextUpItem {
         override val key: Long get() = -1L
     }
+
+    /** A calendar event from [at] to [end]: it opens in the calendar app. [key] counts down from -2, by its place. */
+    data class Event(
+        val eventId: Long,
+        val title: String,
+        override val at: Instant,
+        val end: Instant,
+        override val key: Long,
+    ) : NextUpItem
 }
 
-/** Pending [reminders] and the next [alarm], soonest first, at most [limit]. Overdue reminders stay, first. */
-internal fun nextUpItems(reminders: List<Reminder>, alarm: Instant?, limit: Int = MAX_ITEMS): List<NextUpItem> {
+/**
+ * Pending [reminders], the calendar's coming [events] and the next [alarm], soonest first, at most [limit]. Overdue
+ * reminders stay, first.
+ */
+internal fun nextUpItems(
+    reminders: List<Reminder>,
+    alarm: Instant?,
+    events: List<WidgetEvent> = emptyList(),
+    limit: Int = MAX_ITEMS,
+): List<NextUpItem> {
     val tasks = reminders.map { NextUpItem.Task(it.id, it.text, Instant.ofEpochMilli(it.triggerAt)) }
-    return (tasks + listOfNotNull(alarm?.let { NextUpItem.Alarm(it) })).sortedBy { it.at }.take(limit)
+    val meetings = events.mapIndexed { i, e -> NextUpItem.Event(e.id, e.title, e.begin, e.end, key = -2L - i) }
+    return (tasks + meetings + listOfNotNull(alarm?.let { NextUpItem.Alarm(it) })).sortedBy { it.at }.take(limit)
 }
 
 private const val MAX_ITEMS = 12
@@ -266,7 +291,8 @@ private fun NextUpRow(item: NextUpItem, today: LocalDate, zone: ZoneId) {
         Spacer(GlanceModifier.width(6.dp))
         when (item) {
             is NextUpItem.Task -> DoneButton(item.id, filled = false)
-            is NextUpItem.Alarm -> AlarmMark()
+            is NextUpItem.Alarm -> Mark(OzerIcons.Alarm, tone = 1)
+            is NextUpItem.Event -> Mark(OzerIcons.Event, tone = 2)
         }
     }
 }
@@ -358,10 +384,10 @@ private fun DoneButton(id: Long, filled: Boolean) {
     )
 }
 
-/** The alarm's mark at the end of its row. */
+/** The mark at the end of the alarm's row and of an event's, in the colors of the palette's container [tone]. */
 @Composable
-private fun AlarmMark() {
-    val (container, onContainer) = widgetPalette.container(1)
+private fun Mark(icon: Int, tone: Int) {
+    val (container, onContainer) = widgetPalette.container(tone)
     Box(
         modifier = GlanceModifier.size(40.dp).background(
             imageProvider = ImageProvider(R.drawable.widget_shape_circle),
@@ -372,7 +398,7 @@ private fun AlarmMark() {
         contentAlignment = Alignment.Center,
     ) {
         Image(
-            provider = ImageProvider(OzerIcons.Alarm),
+            provider = ImageProvider(icon),
             contentDescription = null,
             modifier = GlanceModifier.size(20.dp),
             colorFilter = ColorFilter.tint(onContainer),
@@ -394,9 +420,10 @@ private fun NewReminderButton() {
 private fun NextUpItem.title(context: Context): String = when (this) {
     is NextUpItem.Task -> text
     is NextUpItem.Alarm -> context.getString(R.string.widget_next_up_alarm)
+    is NextUpItem.Event -> title.ifBlank { context.getString(R.string.widget_next_up_event) }
 }
 
-/** "תזכורת", "תזכורת · מחר"; for the alarm, its day ("היום", "מחר"). */
+/** "תזכורת", "תזכורת · מחר", "יומן · מחר"; for the alarm, its day ("היום", "מחר"). */
 private fun NextUpItem.subtitle(context: Context, date: LocalDate, today: LocalDate): String {
     val day = WidgetDates.day(
         date = date,
@@ -408,16 +435,23 @@ private fun NextUpItem.subtitle(context: Context, date: LocalDate, today: LocalD
         is NextUpItem.Task -> listOfNotNull(context.getString(R.string.widget_next_up_reminder), day)
             .joinToString(" · ")
 
+        is NextUpItem.Event -> listOfNotNull(context.getString(R.string.widget_next_up_calendar), day)
+            .joinToString(" · ")
+
         is NextUpItem.Alarm -> day ?: context.getString(R.string.widget_today)
     }
 }
 
 /**
  * A reminder opens the reminders screen; the alarm opens the clock app's alarms, or the app when no clock app shows
- * them (the tap would do nothing otherwise).
+ * them (the tap would do nothing otherwise); an event opens in the calendar app.
  */
 private fun NextUpItem.open(context: Context): Action = when (this) {
     is NextUpItem.Task -> actionStartActivity(WidgetIntents.openReminders(context))
+
+    is NextUpItem.Event -> actionStartActivity(
+        WidgetIntents.openCalendarEvent(context, eventId, at.toEpochMilli(), end.toEpochMilli()),
+    )
 
     is NextUpItem.Alarm -> {
         val alarms = Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

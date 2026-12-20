@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -45,6 +47,14 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         Triple(now, city, chip)
     }
 
+    /**
+     * The minute with the calendar's coming events, read again every minute and on resume (access to the calendar may
+     * have been given meanwhile). Without access there are none, and "הבא בתור" is as before.
+     */
+    private val momentAndEvents = combine(moment, merge(flowOf(Unit), refreshes)) { now, _ -> now }.map { now ->
+        now to runCatching { graph.calendar.upcoming(now.first, HomeUiState.UPCOMING_LIMIT) }.getOrDefault(emptyList())
+    }
+
     private val words = HebrewDates.DayWords(
         today = graph.context.getString(R.string.time_today),
         tomorrow = graph.context.getString(R.string.time_tomorrow),
@@ -55,12 +65,13 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
     private val lists = combine(graph.lists.summaries, graph.lists.openItems) { summaries, items -> summaries to items }
 
     private val dashboard = combine(
-        moment,
+        momentAndEvents,
         graph.reminders.pending,
         lists,
         graph.notes.notes,
         device,
-    ) { (now, city, chip), reminders, (lists, listItems), notes, snapshot ->
+    ) { (moment, events), reminders, (lists, listItems), notes, snapshot ->
+        val (now, city, chip) = moment
         val day = graph.hebrewDay(now, city)
         HomeUiState.build(
             now = now,
@@ -76,6 +87,7 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
                 // After nightfall the day has no zman left: tomorrow's first, just after midnight.
                 runCatching { graph.hebrewDay(now.toLocalDate().plusDays(1).atTime(0, 1), city) }.getOrNull()
             },
+            events = events,
         )
     }
 
