@@ -9,6 +9,11 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -17,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -27,11 +33,14 @@ import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.createGraph
 import androidx.navigation.toRoute
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
@@ -108,8 +117,9 @@ import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 
 /**
- * The app's screens. [deepLink] (a route object) is opened on top of the dashboard, then [onDeepLinkHandled].
- * [pendingImport], a file opened with the app or shared to it, goes to the import review in settings.
+ * The app's screens. [deepLink] (a route object) is opened on top of the dashboard, then [onDeepLinkHandled]. Whether
+ * the app starts on it or is already open, it is there at once, with no transition from the dashboard, and "back" leads
+ * to the dashboard. [pendingImport], a file opened with the app or shared to it, goes to the import review in settings.
  */
 @Composable
 fun OzerNavHost(
@@ -121,15 +131,10 @@ fun OzerNavHost(
     onImportHandled: () -> Unit = {},
 ) {
     val nav = rememberNavController()
-    LaunchedEffect(deepLink) {
-        val route = deepLink ?: return@LaunchedEffect
-        nav.navigate(route) {
-            popUpTo<HomeRoute>()
-            launchSingleTop = true
-        }
-        onDeepLinkHandled()
-    }
-    NavHost(navController = nav, startDestination = HomeRoute) {
+    // The graph is built once, so its screens read here what may change later.
+    val currentImport by rememberUpdatedState(pendingImport)
+    val currentOnImportHandled by rememberUpdatedState(onImportHandled)
+    val screens: NavGraphBuilder.() -> Unit = {
         composable<HomeRoute> { HomeDestination(graph, assistant, nav) }
         composable<NotesRoute> {
             val vm = viewModel { NotesViewModel(graph) }
@@ -225,14 +230,51 @@ fun OzerNavHost(
         }
         composable<CustomizeRoute> { CustomizeDestination(graph, nav) }
         composable<OnboardingRoute> { OnboardingDestination(graph, nav) }
-        composable<SettingsRoute> { SettingsDestination(graph, nav, pendingImport, onImportHandled) }
+        composable<SettingsRoute> { SettingsDestination(graph, nav, currentImport, currentOnImportHandled) }
         composable<UpdatesRoute> { entry -> UpdatesDestination(graph, entry.toRoute<UpdatesRoute>().install, nav) }
         composable<HistoryRoute> { HistoryDestination(graph, assistant, nav) }
         composable<AutomationsRoute> { AutomationsDestination(graph, assistant, nav) }
         composable<AutomationRoute> { entry -> AutomationDestination(graph, entry.toRoute<AutomationRoute>().id, nav) }
         composable<AutomationRunsRoute> { AutomationRunsDestination(graph, nav) }
     }
+    // When a shortcut, a widget or a notification starts the app, its screen goes over the dashboard before anything is
+    // drawn. NavHost sets the controller up in the same way, but only then could the screen be opened, from a dashboard
+    // that is already shown.
+    val viewModels = checkNotNull(LocalViewModelStoreOwner.current) { "OzerNavHost needs an activity" }.viewModelStore
+    var startedOnLink by remember(nav) {
+        nav.setViewModelStore(viewModels)
+        nav.graph = nav.createGraph(startDestination = HomeRoute, builder = screens)
+        if (deepLink != null) nav.navigate(deepLink)
+        mutableStateOf(deepLink != null)
+    }
+    // The entry of the last screen asked for while the app was open: it takes the place of the one shown at once.
+    var fromOutside by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(deepLink) {
+        val route = deepLink ?: return@LaunchedEffect
+        if (startedOnLink) {
+            startedOnLink = false
+        } else {
+            nav.navigate(route) {
+                popUpTo<HomeRoute>()
+                launchSingleTop = true
+            }
+            fromOutside = nav.currentBackStackEntry?.id
+        }
+        onDeepLinkHandled()
+    }
+    NavHost(
+        navController = nav,
+        graph = nav.graph,
+        enterTransition = { if (targetState.id == fromOutside) EnterTransition.None else screenFadeIn },
+        exitTransition = { if (targetState.id == fromOutside) ExitTransition.None else screenFadeOut },
+        popEnterTransition = { screenFadeIn },
+        popExitTransition = { screenFadeOut },
+    )
 }
+
+/** One screen fades into another, as NavHost does by default. */
+private val screenFadeIn = fadeIn(tween(700))
+private val screenFadeOut = fadeOut(tween(700))
 
 /** The automations: "אוטומציה חדשה" goes back to the dashboard and starts one in the command bar ("כש…"). */
 @Composable
