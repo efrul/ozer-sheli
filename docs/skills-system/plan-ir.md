@@ -108,7 +108,7 @@ not(s2.ok)
 
 ```json
 { "ir": "ozer-plan/1", "kind": "automation",
-  "trigger": { "call": "trigger.location.arrive", "args": { "place": "home" } },
+  "trigger": { "call": "trigger.place", "args": { "place": "home", "state": "arrive" } },
   "steps": [
     { "id": "s1", "call": "settings.open", "args": { "panel": "wifi" } },
     { "id": "s2", "call": "reminder.notify", "args": { "text": "לקחת כביסה" } } ],

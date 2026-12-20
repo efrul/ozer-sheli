@@ -31,9 +31,18 @@ object DeviceEvents {
     /** The phone joins or leaves Wi-Fi: `state`, and `network` to keep to one network. */
     const val WIFI = "wifi"
 
+    /** The phone arrives at a saved place or leaves it ([TriggerPlace]): `place` and `state`. */
+    const val PLACE = "place"
+
     const val CONNECTED = "connected"
     const val DISCONNECTED = "disconnected"
     const val FULL = "full"
+
+    /** The phone came into a place's circle ([PLACE]). */
+    const val ARRIVE = "arrive"
+
+    /** The phone went out of a place's circle ([PLACE]). */
+    const val LEAVE = "leave"
 
     /** Kinds of Bluetooth device (`kind`), by the class the device reports, and how the card names each. */
     val BLUETOOTH_KINDS: Map<String, String> = linkedMapOf(
@@ -92,6 +101,7 @@ object DeviceEvents {
      *   tells them.
      * - [WIFI]: `state`, and the name of the network joined or left (`network`), when Android tells it. A trigger for
      *   one network is not the one for an event that does not name it.
+     * - [PLACE]: `place` and `state`, [ARRIVE] or [LEAVE], once [PlacePresence] has made a proximity alert an event.
      */
     fun matches(armed: Map<String, Any?>, event: Map<String, Any?>): Boolean {
         val watch = text(armed["watch"]) ?: return false
@@ -101,6 +111,10 @@ object DeviceEvents {
             val level = number(event["level"]) ?: return false
             val previous = number(event["previous"]) ?: return false
             return previous > percent && level <= percent
+        }
+        if (watch == PLACE) {
+            val place = text(armed["place"]) ?: return false
+            return text(event["place"]) == place && text(event["state"]) == (text(armed["state"]) ?: ARRIVE)
         }
         if ((text(event["state"]) ?: return false) != (text(armed["state"]) ?: CONNECTED)) return false
         return when (watch) {

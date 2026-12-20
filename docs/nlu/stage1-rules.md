@@ -395,7 +395,7 @@ score        = 2 / (1/userCoverage + 1/refCoverage)      # ממוצע הרמונ
 
 ```text
 "כשאני מגיע הביתה תשלח לאמא בווטסאפ שאני בדרך"
- ├─ "כש" + "אני מגיע הביתה"          → trigger location.arrive { place: home }   0.92
+ ├─ "כש" + "אני מגיע הביתה"          → trigger.place { place: home, state: arrive } 0.92
  └─ "תשלח לאמא בווטסאפ שאני בדרך"    → whatsapp.send { contact: אמא, text: "אני בדרך" } 0.90
  → CompoundInterpretation(kind=AUTOMATION, trigger, steps=[whatsapp.send])  → כרטיס לאישור
 ```

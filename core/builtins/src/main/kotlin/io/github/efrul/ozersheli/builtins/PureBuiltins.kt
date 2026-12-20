@@ -960,7 +960,36 @@ object BuiltinCatalog {
             ToolKind.QUERY,
             since = "0.3",
         ),
-    ) + DEVICE_CONDITIONS
+    ) + DEVICE_CONDITIONS + PLACE_TRIGGERS
+
+    /**
+     * Arriving at a saved place and leaving it (`PlaceTriggers.kt`), from 0.4. The logic is in the JVM, but the app keeps
+     * where the places are and watches them, so it is not pure: `ozer` runs it with every place saved.
+     */
+    private val PLACE_TRIGGERS: List<BuiltinSpec>
+        get() = listOf(
+            spec(
+                "trigger.place",
+                "כשמגיעים למקום",
+                mapOf(
+                    "place" to p(ParamType.TEXT, true),
+                    "state" to p(ParamType.TEXT),
+                    "radius" to p(ParamType.INTEGER),
+                ),
+                DEVICE_RETURNS + r(
+                    "place" to ValueType.TEXT,
+                    "state" to ValueType.TEXT,
+                    "radius" to ValueType.INTEGER,
+                    "latitude" to ValueType.NUMBER,
+                    "longitude" to ValueType.NUMBER,
+                ),
+                ToolKind.TRIGGER,
+                permissions = setOf(FINE_LOCATION, BACKGROUND_LOCATION),
+                since = AUTOMATIONS,
+                description = "place: home or work, with a position saved for it. state: arrive (default) or leave. " +
+                    "radius: whole meters, 50-10000, 150 by default.",
+            ),
+        )
 
     /**
      * The conditions that read the phone (`DeviceConditions.kt`), from 0.4. Their logic is in the JVM, but the app
