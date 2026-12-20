@@ -76,6 +76,14 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 `label` ("הבית"), `to` ("הביתה") ו-`geo` (`geo:0,0?q=…`). בלי כתובת שמורה הוא נכשל (`places.saved: none`). כך "נווט הביתה"
 עובד גם בלי Waze (`navigate.saved` ב-`core.navigation`).
 
+`places.remember` מקבל `place` (`home` או `work`) ושומר את המיקום של הטלפון עכשיו בתור המיקום של המקום, ליד הכתובת ובנפרד
+ממנה. אליו מחכות אוטומציות של הגעה למקום ויציאה ממנו ([`trigger.place`](#מקום-corebuiltins-והאפליקציה)). הוא מחזיר
+`place`, `label` ("הבית"), `latitude`, `longitude`, `accuracy` (מטרים) ו-`text` ("שמרתי את המיקום הנוכחי בתור הבית.").
+הוא קורא את המיקום כמו `location.here`, אבל לא שומר מיקום ישן משתי דקות (`no fresh position`) או פחות מדויק מ-500 מטר
+(`position not precise: <מטרים>`), כי שניהם יכולים לשמור את המקום במקום אחר. בלי הרשאת מיקום הוא נכשל
+ב-`permission android.permission.ACCESS_FINE_LOCATION`. ביטול מחזיר את המיקום שהיה שמור לפניו, או אף אחד. כשהמיקום
+של מקום משתנה, האפליקציה מחמשת מחדש את האוטומציות, כדי שיחכו למקום החדש.
+
 `assistant.repeat` מחזיר `text`: מה שהעוזר אמר או שאל אחרון ("חזור על זה"). בחירה בין אפשרויות ("התכוונתם ל…?") לא
 נשמרת. בלי תשובה קודמת הוא נכשל.
 
@@ -93,6 +101,7 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | `history.last`, `assistant.undo`, `assistant.help` | 0.1 |
 | `assistant.repeat` | 0.3 |
 | `places.saved` | 0.3 |
+| `places.remember` | 0.4 |
 | `screen.read` | 0.3 |
 | `automations.create`, `automations.enable`, `automations.list` | 0.4 |
 

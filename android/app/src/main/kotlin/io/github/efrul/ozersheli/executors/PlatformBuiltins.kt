@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.executors
 
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.builtins.DeviceConditions
+import io.github.efrul.ozersheli.builtins.TriggerPlace
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.platform.AndroidDeviceState
 import io.github.efrul.ozersheli.platform.AndroidSms
@@ -76,5 +77,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         PlacesSaved {
             graph.settings.assistant.first().let { mapOf("home" to it.homeAddress, "work" to it.workAddress) }
         },
+        PlacesRemember(graph.location, { graph.settings.placePositions.first() }, graph.settings::setPlacePosition),
+        TriggerPlace(graph.savedPlaces),
     ) + DeviceConditions.all(AndroidDeviceState(context, graph.capabilities))
 }

@@ -40,6 +40,10 @@ class OzerApp :
         graph.appScope.launch { graph.settings.zmanimCity.drop(1).collect { graph.automationQueue.rearmAll() } }
         // The battery, the charger, headphones, Wi-Fi and Bluetooth, for the automations that wait for them.
         graph.phoneEvents.start(graph.appScope)
+        // The saved places they wait for: proximity alerts, set again here since a reboot clears them.
+        graph.placeAlerts.start(graph.appScope)
+        // A place saved somewhere else moves the circle its automations wait for.
+        graph.appScope.launch { graph.settings.placePositions.drop(1).collect { graph.automationQueue.rearmAll() } }
         // Without the assistant role, a foreground service keeps that listening while the app is closed.
         graph.backgroundListening.start(graph.appScope)
         WidgetUpdater(this, graph).start(graph.appScope)

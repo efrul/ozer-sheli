@@ -295,6 +295,11 @@
         <!-- A Bluetooth device connected or disconnected, for the automations that wait for it
              (docs/platform/automation.md §3). Off until one does (PhoneEventWatcher). Exported because the system
              sends it; the broadcasts are protected, so no other app can. -->
+        <!-- Proximity alerts around saved places that automations wait for (trigger.place): only the alert's own
+             explicit intent reaches it, also while the app is not running. -->
+        <receiver
+            android:name=".automations.PlaceEventReceiver"
+            android:exported="false" />
         <receiver
             android:name=".automations.BluetoothEventReceiver"
             android:enabled="false"

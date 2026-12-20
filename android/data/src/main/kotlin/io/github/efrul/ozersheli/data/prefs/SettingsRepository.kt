@@ -118,6 +118,9 @@ data class AssistantSettings(
     val rootActions: Boolean = false,
 )
 
+/** Where a saved place is, in degrees: arriving there or leaving it can start an automation (`trigger.place`). */
+data class SavedPosition(val latitude: Double, val longitude: Double)
+
 val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
 /**
@@ -145,6 +148,8 @@ class SettingsRepository(
         val directCalls = booleanPreferencesKey("calls.direct")
         val homeAddress = stringPreferencesKey("places.home")
         val workAddress = stringPreferencesKey("places.work")
+        val homePosition = stringPreferencesKey("places.home.position")
+        val workPosition = stringPreferencesKey("places.work.position")
         val rootActions = booleanPreferencesKey("device.root_actions")
         val speakReplies = booleanPreferencesKey("assistant.speak_replies")
         val updateChannel = stringPreferencesKey("updates.channel")
@@ -189,6 +194,14 @@ class SettingsRepository(
             workAddress = p[Keys.workAddress],
             rootActions = p[Keys.rootActions] ?: false,
         )
+    }.distinctUntilChanged()
+
+    /** The positions saved for `home` and `work`, by place; a place without one is not in it. */
+    val placePositions: Flow<Map<String, SavedPosition>> = store.data.map { p ->
+        buildMap {
+            p[Keys.homePosition]?.let(::position)?.let { put(HOME, it) }
+            p[Keys.workPosition]?.let(::position)?.let { put(WORK, it) }
+        }
     }.distinctUntilChanged()
 
     val updateChannel: Flow<UpdateChannel> = store.data.map { p ->
@@ -334,6 +347,12 @@ class SettingsRepository(
         if (text.isEmpty()) prefs.remove(key) else prefs[key] = text
     }
 
+    /** Saves where `home` or `work` is; null removes it. */
+    suspend fun setPlacePosition(place: String, position: SavedPosition?) = store.edit { prefs ->
+        val key = if (place == WORK) Keys.workPosition else Keys.homePosition
+        if (position == null) prefs.remove(key) else prefs[key] = "${position.latitude},${position.longitude}"
+    }
+
     suspend fun setUpdateChannel(channel: UpdateChannel) = store.edit { it[Keys.updateChannel] = channel.name }
 
     suspend fun setUpdateMode(mode: UpdateMode) = store.edit { it[Keys.updateMode] = mode.name }
@@ -359,6 +378,21 @@ class SettingsRepository(
         } else {
             p[Keys.pinnedSuggestions] =
                 updated.joinToString("\n")
+        }
+    }
+
+    companion object {
+        /** The saved places, as `places.saved` and `trigger.place` name them. */
+        const val HOME = "home"
+        const val WORK = "work"
+
+        /** "latitude,longitude", as [setPlacePosition] keeps it; null for anything else. */
+        internal fun position(text: String): SavedPosition? {
+            val parts = text.split(',')
+            if (parts.size != 2) return null
+            val latitude = parts[0].trim().toDoubleOrNull()?.takeIf { it in -90.0..90.0 } ?: return null
+            val longitude = parts[1].trim().toDoubleOrNull()?.takeIf { it in -180.0..180.0 } ?: return null
+            return SavedPosition(latitude, longitude)
         }
     }
 }

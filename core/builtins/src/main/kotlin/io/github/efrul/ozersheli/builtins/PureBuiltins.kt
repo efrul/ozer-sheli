@@ -778,6 +778,24 @@ object BuiltinCatalog {
             since = "0.3",
         ),
         spec(
+            "places.remember",
+            "שמירת מיקום של מקום",
+            mapOf("place" to p(ParamType.TEXT, true)),
+            r(
+                "place" to ValueType.TEXT,
+                "label" to ValueType.TEXT,
+                "latitude" to ValueType.NUMBER,
+                "longitude" to ValueType.NUMBER,
+                "accuracy" to ValueType.INTEGER,
+                TEXT to ValueType.TEXT,
+            ),
+            permissions = setOf(FINE_LOCATION),
+            undoable = true,
+            description = "Saves where the phone is now as the position of place (home or work), which trigger.place " +
+                "watches. Fails on a position older than two minutes or less precise than 500 meters.",
+            since = AUTOMATIONS,
+        ),
+        spec(
             "location.here",
             "איפה אני",
             emptyMap(),

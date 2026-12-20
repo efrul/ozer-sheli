@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli
 import android.content.Context
 import io.github.efrul.ozersheli.assist.DeferredAssistantEngine
 import io.github.efrul.ozersheli.assist.EngineFactory
+import io.github.efrul.ozersheli.automations.AndroidGeofences
 import io.github.efrul.ozersheli.automations.AutomationAlarmScheduler
 import io.github.efrul.ozersheli.automations.AutomationEvents
 import io.github.efrul.ozersheli.automations.AutomationManager
@@ -11,7 +12,11 @@ import io.github.efrul.ozersheli.automations.AutomationNotifications
 import io.github.efrul.ozersheli.automations.AutomationQueue
 import io.github.efrul.ozersheli.automations.BackgroundListening
 import io.github.efrul.ozersheli.automations.PhoneEventWatcher
+import io.github.efrul.ozersheli.automations.PlaceAlerts
+import io.github.efrul.ozersheli.automations.PlacePresenceStore
 import io.github.efrul.ozersheli.automations.WorkAutomationQueue
+import io.github.efrul.ozersheli.builtins.PlacePosition
+import io.github.efrul.ozersheli.builtins.SavedPlaces
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.data.db.OzerDatabase
@@ -47,6 +52,7 @@ import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.platform.LocationReader
 import io.github.efrul.ozersheli.platform.MoovidosApi
 import io.github.efrul.ozersheli.platform.NotificationSource
+import io.github.efrul.ozersheli.platform.PositionSource
 import io.github.efrul.ozersheli.platform.RootLog
 import io.github.efrul.ozersheli.platform.RootShell
 import io.github.efrul.ozersheli.platform.ScreenContent
@@ -152,6 +158,23 @@ open class AppGraph(
             watching = watchingEvents,
             deviceState = AndroidDeviceState(context, capabilities),
             dispatch = { event -> automationEvents.dispatch(event) },
+        )
+    }
+
+    /** Where the saved places are, for `trigger.place`: the positions in the settings. */
+    val savedPlaces: SavedPlaces by lazy {
+        SavedPlaces { place ->
+            settings.placePositions.first()[place]?.let { PlacePosition(it.latitude, it.longitude) }
+        }
+    }
+
+    /** Watches the places automations wait for, with Android's proximity alerts; started with the process ([OzerApp]). */
+    val placeAlerts: PlaceAlerts by lazy {
+        PlaceAlerts(
+            watching = automations.watching.map { all -> all.mapNotNull { saved -> saved.watched() } },
+            geofences = AndroidGeofences(context),
+            store = PlacePresenceStore(context.getSharedPreferences("place_presence", Context.MODE_PRIVATE)),
+            position = { (location.current() as? PositionSource.Result.Found)?.fix },
         )
     }
 
