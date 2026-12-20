@@ -3,7 +3,11 @@ package io.github.efrul.ozersheli.data
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.data.model.Arming
+import io.github.efrul.ozersheli.data.model.AutomationRunEntry
+import io.github.efrul.ozersheli.data.model.AutomationWords
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
+import io.github.efrul.ozersheli.data.repo.AutomationsRepository
 import io.github.efrul.ozersheli.data.repo.HebrewText
 import io.github.efrul.ozersheli.data.repo.HistoryRepository
 import io.github.efrul.ozersheli.data.repo.ListsRepository
@@ -89,6 +93,20 @@ class RepositoriesTest {
         assertEquals(listOf("ביצים", "לחם"), repo.get(list.id)!!.sortedItems.map { it.text })
         repo.restoreItems(listOf(shown))
         assertEquals(listOf("ביצים", "חלב", "לחם"), repo.get(list.id)!!.sortedItems.map { it.text })
+    }
+
+    @Test
+    fun lists_keepAQuantityApartFromTheItem() = runTest {
+        // The design review, D39: "2 חלב" is "חלב" with "×2" at the side of the row, and removing "2 חלב" finds it.
+        val repo = ListsRepository(db, clock)
+        val list = repo.createList("קניות")
+        val added = repo.addItems(list.id, listOf("2 חלב", "קילו עגבניות", "10 פיתות", "חלב 3%"))
+        assertEquals(listOf("חלב", "עגבניות", "פיתות", "חלב 3%"), added.map { it.text })
+        assertEquals(listOf("×2", "1 ק״ג", "10", null), added.map { it.quantity })
+        val stored = repo.get(list.id)!!.sortedItems
+        assertEquals(added.map { it.text to it.quantity }, stored.map { it.text to it.quantity })
+        assertEquals(listOf(added[0].id), repo.findItems(list.id, "2 חלב").map { it.id })
+        assertEquals(listOf(added[1].id), repo.findItems(list.id, "עגבניות").map { it.id })
     }
 
     @Test
@@ -249,6 +267,123 @@ class RepositoriesTest {
         assertNotNull(last)
         assertEquals("torch.set", last!!.toolId)
         assertEquals(1, repo.recent().first().size)
+    }
+
+    @Test
+    fun automations_saveArmFireAndDelete() = runTest {
+        val repo = AutomationsRepository(db, clock)
+        val plan = """{"ir":"ozer-plan/1","kind":"automation","steps":[]}"""
+        val saved = repo.add(plan, "כל יום ב-07:00: פנס: תדליק", id = "a1")
+        assertEquals(saved, repo.get("a1"))
+        assertTrue(saved.enabled)
+        assertEquals(0, saved.runs)
+        assertNull(saved.nextAt)
+
+        val next = Arming(at = 1_800_000_000_000, text = "כל יום ב-07:00", data = """{"at":"x"}""")
+        val armed = repo.armed("a1", next)
+        assertEquals(1_800_000_000_000, armed?.nextAt)
+        assertEquals("כל יום ב-07:00", repo.get("a1")?.nextText)
+        assertNull("an automation that is gone is not armed", repo.armed("gone", next))
+
+        // A run is recorded with the automation's state after it and what it is armed for next, and the history is
+        // the latest first.
+        val run = AutomationRunEntry(automationId = "a1", firedAt = clock.millis(), outcome = "ran", say = "הדלקתי")
+        val tomorrow = next.copy(at = next.at!! + 86_400_000)
+        val ran = repo.fired("a1", runs = 1, lastRunAt = clock.millis(), enabled = true, run = run, next = tomorrow)
+        assertEquals(1, ran?.runs)
+        assertEquals(tomorrow.at, ran?.nextAt)
+        assertEquals(ran, repo.get("a1"))
+
+        // The last run `repeat` allows turns it off, and an automation that is off keeps no alarm.
+        val last = run.copy(firedAt = clock.millis() + 1)
+        val done = repo.fired("a1", runs = 2, lastRunAt = last.firedAt, enabled = false, run = last, next = next)
+        assertEquals(false, done?.enabled)
+        assertNull(done?.nextAt)
+        assertNull(done?.nextText)
+        assertEquals(listOf(clock.millis() + 1, clock.millis()), repo.runs("a1").first().map { it.firedAt })
+        assertNull(repo.armed("a1", next)?.nextAt)
+
+        assertEquals(true, repo.setEnabled("a1", true)?.enabled)
+        assertEquals(listOf("a1"), repo.automations.first().map { it.id })
+        assertNull("a gone automation records no run", repo.fired("gone", 1, null, true, run, next))
+
+        // Deleting an automation deletes its runs with it.
+        repo.delete("a1")
+        assertNull(repo.get("a1"))
+        assertTrue(repo.recentRuns().first().isEmpty())
+    }
+
+    @Test
+    fun automations_waitingForAnEventAreThoseOnWithoutAnAlarm() = runTest {
+        val repo = AutomationsRepository(db, clock)
+        repo.add("{}", "בכל פעם שמחברים אוזניות: פנס: תדליק", id = "event")
+        repo.add("{}", "כל יום ב-07:00: פנס: תדליק", id = "time")
+        repo.add("{}", "פעם אחת: פנס: תדליק", id = "done")
+        val headphones = Arming(at = null, text = "כשמחברים אוזניות", data = """{"watch":"headphones"}""")
+        val event = repo.armed("event", headphones)
+        assertNull(event?.nextAt)
+        assertEquals("כשמחברים אוזניות", event?.nextText)
+        repo.armed("time", Arming(at = 1_800_000_000_000, text = "כל יום ב-07:00", data = "{}"))
+        repo.armed("done", null)
+        assertEquals(listOf("event"), repo.watchingNow().map { it.id })
+        assertEquals(listOf("event"), repo.watching.first().map { it.id })
+
+        // Turned off, it waits for nothing, and keeps nothing armed.
+        repo.setEnabled("event", false)
+        assertTrue(repo.watchingNow().isEmpty())
+        assertNull(repo.armed("event", headphones)?.nextData)
+    }
+
+    @Test
+    fun automations_oldRunsArePruned() = runTest {
+        val repo = AutomationsRepository(db, clock)
+        repo.add("{}", "אוטומציה", id = "a1")
+        val day = 86_400_000L
+        val old = AutomationRunEntry(automationId = "a1", firedAt = clock.millis() - 100 * day, outcome = "ran")
+        repo.fired("a1", 1, old.firedAt, true, old, next = null)
+        repo.fired("a1", 2, clock.millis(), true, old.copy(firedAt = clock.millis() - day), next = null)
+        assertEquals(1, repo.deleteRunsOlderThan(90))
+        assertEquals(1, repo.runs("a1").first().size)
+    }
+
+    @Test
+    fun automations_aRunNeverTurnsOnAnAutomationTurnedOffWhileItRan() = runTest {
+        val repo = AutomationsRepository(db, clock)
+        repo.add("{}", "אוטומציה", id = "a1")
+        repo.setEnabled("a1", false)
+        val run = AutomationRunEntry(automationId = "a1", firedAt = clock.millis(), outcome = "ran")
+        val after = repo.fired("a1", 1, clock.millis(), enabled = true, run, Arming(clock.millis() + 1, null, null))
+        assertEquals(false, after?.enabled)
+        assertNull(after?.nextAt)
+        assertEquals(1, after?.runs)
+    }
+
+    @Test
+    fun automations_aNameAndARunByHand() = runTest {
+        val repo = AutomationsRepository(db, clock)
+        val words = AutomationWords(
+            title = "כל יום ב-23:00: נא לא להפריע: תדליק",
+            whenText = "כל יום ב-23:00",
+            thenText = "נא לא להפריע: תדליק",
+            triggerTool = "trigger.time.at",
+        )
+        val saved = repo.add("{}", words, id = "a1")
+        assertEquals("כל יום ב-23:00", saved.whenText)
+        assertNull(saved.ifText)
+        assertNull(saved.name)
+
+        assertEquals("מצב לילה", repo.rename("a1", "  מצב לילה ")?.name)
+        assertEquals("מצב לילה", repo.get("a1")?.name)
+        assertNull("a blank name takes it away", repo.rename("a1", " ")?.name)
+        assertNull(repo.rename("gone", "שם"))
+
+        // A run by hand is recorded without touching the automation's state.
+        val before = repo.get("a1")
+        val run = AutomationRunEntry(automationId = "a1", firedAt = clock.millis(), outcome = "manual", say = "הדלקתי")
+        assertTrue(repo.recordRun(run))
+        assertEquals(before, repo.get("a1"))
+        assertEquals(listOf("manual"), repo.runs("a1").first().map { it.outcome })
+        assertEquals(false, repo.recordRun(run.copy(automationId = "gone")))
     }
 
     @Test

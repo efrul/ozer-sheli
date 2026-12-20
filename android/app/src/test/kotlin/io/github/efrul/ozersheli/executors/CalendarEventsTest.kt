@@ -117,4 +117,26 @@ class CalendarEventsTest {
             .invoke(mapOf("date" to "פעם"), context)
         assertFalse(result.ok)
     }
+
+    @Test
+    fun `the coming events of today and tomorrow, with a time, the soonest first, once each`() = runTest {
+        val today = now.toLocalDate()
+        val shift = CalendarEntry("משמרת", today.atTime(23, 0), tomorrow.atTime(7, 0), eventId = 7)
+        val calendar = FakeCalendar(
+            readable = true,
+            byDay = mapOf(
+                today to listOf(
+                    CalendarEntry("ישיבה", today.atTime(9, 0), eventId = 1),
+                    CalendarEntry("רופא", today.atTime(16, 15), eventId = 2),
+                    shift,
+                ),
+                // The shift goes over midnight, so tomorrow has it too.
+                tomorrow to events + shift,
+            ),
+        )
+        val upcoming = calendar.upcoming(now, limit = 3)
+        assertEquals(listOf("רופא", "משמרת", "פגישה עם רונית."), upcoming.map { it.title })
+        assertEquals(listOf(now.toLocalDate(), tomorrow), calendar.asked)
+        assertEquals(emptyList<CalendarEntry>(), FakeCalendar(readable = false, byDay = mapOf()).upcoming(now, 3))
+    }
 }

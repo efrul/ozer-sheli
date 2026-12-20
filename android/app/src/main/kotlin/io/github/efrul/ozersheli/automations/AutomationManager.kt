@@ -1,0 +1,284 @@
+package io.github.efrul.ozersheli.automations
+
+import android.database.SQLException
+import io.github.efrul.ozersheli.builtins.DeviceEvents
+import io.github.efrul.ozersheli.data.model.Arming
+import io.github.efrul.ozersheli.data.model.AutomationRunEntry
+import io.github.efrul.ozersheli.data.model.AutomationWords
+import io.github.efrul.ozersheli.data.model.SavedAutomation
+import io.github.efrul.ozersheli.data.repo.AutomationsRepository
+import io.github.efrul.ozersheli.engine.Automation
+import io.github.efrul.ozersheli.engine.AutomationRun
+import io.github.efrul.ozersheli.engine.AutomationRunner
+import io.github.efrul.ozersheli.engine.AutomationSink
+import io.github.efrul.ozersheli.engine.AutomationText
+import io.github.efrul.ozersheli.engine.FireOutcome
+import io.github.efrul.ozersheli.engine.NextFire
+import io.github.efrul.ozersheli.engine.Plan
+import io.github.efrul.ozersheli.engine.PlanFormatException
+import io.github.efrul.ozersheli.engine.PlanJson
+import io.github.efrul.ozersheli.engine.StepReport
+import io.github.efrul.ozersheli.engine.Values
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZonedDateTime
+
+/** Where saved automations are armed: an exact alarm at [at] for automation [id], which [AutomationReceiver] gets. */
+interface AutomationAlarms {
+    fun set(id: String, at: Instant)
+
+    fun cancel(id: String)
+}
+
+/** Tells the user that an automation's steps ran: what they said, or that one of them failed. */
+fun interface AutomationNotifier {
+    fun ran(automation: SavedAutomation, run: AutomationRun)
+}
+
+/**
+ * Saves, arms and runs automations (docs/platform/automation.md): the assistant's [AutomationSink], and what the alarm
+ * and boot receivers call, through [AutomationQueue] for whatever needs the engine. The rules of what runs are the
+ * core's ([AutomationRunner]); this keeps the state in Room.
+ *
+ * - [save] keeps a confirmed automation and arms it.
+ * - [arm] asks the automation's trigger when it fires next and sets an exact alarm there. One whose trigger waits for
+ *   an event on the phone (the battery, Bluetooth) is armed for the event instead: no alarm, and the trigger's answer
+ *   kept, which [AutomationEvents] matches each event against. One that is off, done or gone is not armed.
+ * - [fire] runs an automation whose alarm went off, or whose event came, when the core's rules allow (on, not paused,
+ *   under its repeat, out of its cooldown), records the run together with what it is armed for next, and tells the user
+ *   when steps ran.
+ * - [runNow] runs an automation's steps by hand, whatever its trigger, conditions and state, and records the run.
+ * - [restoreAlarms] sets again the alarms that are stored, without the engine, and [rearmAll] arms every automation
+ *   anew: alarms do not survive a reboot, and a change of clock or time zone moves them.
+ *
+ * Times are read in [zone], the device's time zone at that moment: "כל יום ב-07:00" is 07:00 where the phone is.
+ * Changes of one automation's state are made one at a time, but never while steps run, which may take a while.
+ */
+class AutomationManager(
+    private val repository: AutomationsRepository,
+    private val runner: suspend () -> AutomationRunner?,
+    private val paused: suspend () -> Boolean,
+    private val alarms: AutomationAlarms,
+    private val notifier: AutomationNotifier,
+    private val clock: Clock,
+    private val zone: () -> ZoneId = { clock.zone },
+) : AutomationSink {
+    private val lock = Mutex()
+
+    override suspend fun save(plan: Plan): Boolean = save(plan, AutomationWords(""))
+
+    override suspend fun save(plan: Plan, text: AutomationText): Boolean =
+        save(plan, AutomationWords(text.title, text.trigger, text.conditions, text.steps, text.triggerTool))
+
+    private suspend fun save(plan: Plan, words: AutomationWords): Boolean {
+        val saved = try {
+            repository.add(PlanJson.encode(plan), words)
+        } catch (_: SQLException) {
+            return false
+        }
+        arm(saved.id)
+        return true
+    }
+
+    /**
+     * Arms automation [id] for the first time its trigger fires after now and after [notBefore], or disarms it when
+     * there is none. Returns the automation as it is now, or null when it is gone.
+     */
+    suspend fun arm(id: String, notBefore: Instant? = null): SavedAutomation? {
+        val runner = runner()
+        return lock.withLock { armLocked(id, runner, notBefore) }
+    }
+
+    /**
+     * Automation [id]'s alarm went off; it was armed for [armedAt]. Or the [event] it waits for came on the phone
+     * ([DeviceEvents.matches]), whose values join the trigger's answer for the steps' `{trigger.…}` ("device", the name
+     * of the device that connected). Returns the run, or null when nothing ran: the automation is gone, its plan does
+     * not read, or it is no longer armed for this alarm or this event.
+     */
+    suspend fun fire(id: String, armedAt: Instant? = null, event: Map<String, Any?>? = null): AutomationRun? {
+        val runner = runner() ?: return null
+        val saved = lock.withLock {
+            val saved = repository.get(id) ?: return null.also { alarms.cancel(id) }
+            if (armedAt != null && saved.nextAt != armedAt.toEpochMilli()) {
+                // Not the time it is armed for now: it already ran for this alarm (a retried run), or it was armed
+                // again or turned off since. Only its alarm is made right.
+                armLocked(id, runner, notBefore = armedAt)
+                return null
+            }
+            // Not waiting for this event any more: turned off, done, or armed for another one since.
+            if (event != null && saved.watched()?.let { DeviceEvents.matches(it, event) } != true) return null
+            saved
+        }
+        val plan = plan(saved) ?: return null.also { arm(id) }
+        val now = clock.instant()
+        val armed = saved.nextData?.let(::data).orEmpty()
+        val trigger = if (event != null) armed + event else armed
+        val fired = runner.fire(plan.automation(saved), ZonedDateTime.ofInstant(now, zone()), trigger, paused())
+        val state = fired.automation
+        val run = fired.run
+        // The next time is after the one this alarm was for, even when the alarm came a moment early.
+        val after = maxOf(clock.instant(), armedAt ?: now)
+        val next = runner.next(state, ZonedDateTime.ofInstant(after, zone()))
+        val recorded = lock.withLock {
+            val lastRun = state.lastRun?.toEpochMilli()
+            repository.fired(id, state.runs, lastRun, state.enabled, run.entry(), next?.arming()).also(::setAlarm)
+        }
+        if (recorded == null) {
+            alarms.cancel(id)
+        } else if (run.outcome in NOTIFIED) {
+            notifier.ran(recorded, run)
+        }
+        return run
+    }
+
+    /**
+     * Sets again every alarm that is stored and still to come, without the engine: after a reboot, which clears them,
+     * they are back at once, even when the engine takes long to build or does not. A time that passed while the phone
+     * was off is not run late; [rearmAll] arms the one after it. Returns how many alarms were set.
+     */
+    suspend fun restoreAlarms(): Int = lock.withLock {
+        val now = clock.millis()
+        repository.all().count { saved ->
+            val at = saved.nextAt?.takeIf { saved.enabled && it > now } ?: return@count false
+            alarms.set(saved.id, Instant.ofEpochMilli(at))
+            true
+        }
+    }
+
+    /** Arms every automation anew, and drops runs older than [RUNS_KEPT_DAYS] from the history. */
+    suspend fun rearmAll() {
+        repository.deleteRunsOlderThan(RUNS_KEPT_DAYS)
+        val runner = runner()
+        for (automation in repository.all()) lock.withLock { armLocked(automation.id, runner, notBefore = null) }
+    }
+
+    /** Turns automation [id] on (and arms it) or off (and disarms it). */
+    suspend fun setEnabled(id: String, enabled: Boolean): SavedAutomation? {
+        val runner = if (enabled) runner() else null
+        return lock.withLock {
+            repository.setEnabled(id, enabled) ?: return null
+            armLocked(id, runner, notBefore = null)
+        }
+    }
+
+    /**
+     * Runs automation [id]'s steps now, by hand ("הרצה עכשיו", [AutomationRunner.runNow]), with its trigger's last
+     * answer for the steps' `{trigger.…}`, and records the run in its history; its state and alarm stay as they are.
+     * With [notify] what the steps said comes as the notification of a run, for a run from a home screen shortcut,
+     * where nothing else shows it. Returns the run, or null when nothing ran: the automation is gone, its plan does
+     * not read, or there is no engine.
+     */
+    suspend fun runNow(id: String, notify: Boolean = false): AutomationRun? {
+        val runner = runner() ?: return null
+        val saved = repository.get(id) ?: return null
+        val plan = plan(saved) ?: return null
+        val armed = saved.nextData?.let(::data).orEmpty()
+        val run = runner.runNow(plan.automation(saved), ZonedDateTime.ofInstant(clock.instant(), zone()), armed)
+        repository.recordRun(run.entry())
+        if (notify) notifier.ran(saved, run)
+        return run
+    }
+
+    /** Names automation [id] ("מצב לילה"); a blank [name] takes its name away. */
+    suspend fun rename(id: String, name: String?): SavedAutomation? = repository.rename(id, name)
+
+    /** Deletes automation [id] with its history, and its alarm. */
+    suspend fun delete(id: String) {
+        lock.withLock {
+            alarms.cancel(id)
+            repository.delete(id)
+        }
+    }
+
+    /** [arm] while holding [lock]. Without a [runner] only an automation that is off is disarmed. */
+    private suspend fun armLocked(id: String, runner: AutomationRunner?, notBefore: Instant?): SavedAutomation? {
+        val saved = repository.get(id) ?: return null.also { alarms.cancel(id) }
+        val next = when {
+            !saved.enabled -> null
+
+            runner == null -> return saved
+
+            else -> plan(saved)?.let { plan ->
+                val after = notBefore?.let { maxOf(it, clock.instant()) } ?: clock.instant()
+                runner.next(plan.automation(saved), ZonedDateTime.ofInstant(after, zone()))
+            }
+        }
+        return repository.armed(id, next?.arming()).also(::setAlarm) ?: null.also { alarms.cancel(id) }
+    }
+
+    /** Sets or cancels [saved]'s alarm to what is stored for it. */
+    private fun setAlarm(saved: SavedAutomation?) {
+        saved ?: return
+        val at = saved.nextAt?.takeIf { saved.enabled }
+        if (at != null) alarms.set(saved.id, Instant.ofEpochMilli(at)) else alarms.cancel(saved.id)
+    }
+
+    private fun plan(saved: SavedAutomation): Plan? = try {
+        PlanJson.parse(saved.plan)
+    } catch (_: PlanFormatException) {
+        null
+    }
+
+    companion object {
+        /** How long the run history is kept. */
+        const val RUNS_KEPT_DAYS = 90L
+
+        /**
+         * The runs the user is told about: steps that ran, and a condition that could not be checked, which keeps the
+         * automation from running until it is fixed (a permission taken away).
+         */
+        private val NOTIFIED = setOf(FireOutcome.RAN, FireOutcome.FAILED, FireOutcome.CONDITIONS_FAILED)
+
+        private fun Plan.automation(saved: SavedAutomation) =
+            Automation(saved.id, this, saved.enabled, saved.runs, saved.lastRunAt?.let(Instant::ofEpochMilli))
+
+        /** What [this] answer arms: an alarm, an event on the phone, or nothing. */
+        private fun NextFire.arming(): Arming? = when (this) {
+            is NextFire.At -> Arming(at.toEpochMilli(), text, Values.toJson(data).toString())
+            is NextFire.Event -> Arming(null, text, Values.toJson(data).toString())
+            is NextFire.Never -> null
+        }
+
+        /** The trigger's answer [this] is armed with when it waits for an event on the phone, or null. */
+        internal fun SavedAutomation.watched(): Map<String, Any?>? =
+            nextData?.takeIf { enabled && nextAt == null }?.let(::data)
+
+        /** A JSON object as Kotlin values, or null when [text] is not one. */
+        internal fun data(text: String): Map<String, Any?>? = try {
+            @Suppress("UNCHECKED_CAST")
+            Values.fromJson(Json.parseToJsonElement(text)) as? Map<String, Any?>
+        } catch (_: SerializationException) {
+            null
+        }
+
+        /** The history entry of [this] run: its steps as JSON, each one's id, tool, status, and what it said. */
+        internal fun AutomationRun.entry() = AutomationRunEntry(
+            automationId = automationId,
+            firedAt = firedAt.toEpochMilli(),
+            outcome = outcome.key,
+            say = say.ifBlank { null },
+            error = error,
+            steps = steps.takeIf { it.isNotEmpty() }?.let(::stepsJson),
+        )
+
+        private fun stepsJson(steps: List<StepReport>): String = JsonArray(
+            steps.map { step ->
+                buildJsonObject {
+                    put("id", step.id)
+                    put("call", step.ranToolId ?: step.call)
+                    put("status", step.status.name.lowercase())
+                    step.say?.let { put("say", it) }
+                    step.error?.let { put("error", it) }
+                }
+            },
+        ).toString()
+    }
+}

@@ -1,6 +1,9 @@
 package io.github.efrul.ozersheli.engine
 
 import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
 
 /*
  * Contracts between the core and the platform. Spec: docs/skills-system/builtins.md, docs/skills-system/plan-ir.md.
@@ -28,7 +31,21 @@ data class BuiltinContext(
     val now: LocalDateTime,
     /** Dry runs (CLI, tests, previews) must not change anything outside the process. */
     val dryRun: Boolean = false,
-)
+    /**
+     * The time zone [now] is in: the device's. Builtins that answer with an instant (a trigger's next time for the
+     * alarm, docs/platform/automation.md §3) need it; the rest read [now] as it is.
+     */
+    val zone: ZoneId = ZoneId.systemDefault(),
+    /**
+     * [now]'s offset from UTC, when the caller knows it. It matters only in the hour that repeats when daylight saving
+     * time ends, where [now] alone could be either of two times an hour apart: a trigger asked in the second of them
+     * must not answer a time in the first, which has passed.
+     */
+    val offset: ZoneOffset? = null,
+) {
+    /** [now] in [zone], at [offset] in the hour that repeats; without [offset], the first of the two. */
+    val zoned: ZonedDateTime get() = ZonedDateTime.ofLocal(now, zone, offset)
+}
 
 data class BuiltinResult(
     val ok: Boolean = true,
@@ -147,6 +164,12 @@ interface AssistantEngine {
 
     /** Undo the last undoable action, if any. */
     suspend fun undo(): Response
+
+    /**
+     * Runs saved automations with this engine's tools ([AutomationRunner]): the app asks it when to arm an automation
+     * and runs the automation when its trigger fires (docs/platform/automation.md). Null when this engine runs none.
+     */
+    suspend fun automations(): AutomationRunner? = null
 
     /**
      * How the request [handle] last answered was understood, for history and its export; null when it was not

@@ -353,7 +353,7 @@ tools:
       text: { type: text, required: false }
     run:
       builtin: reminders.complete
-      args: { text: "{text}" }
+      args: { text: "{text|default:}" }
     confirm: never
     say:
       he: "ביטלתי את התזכורת: {result.text}"

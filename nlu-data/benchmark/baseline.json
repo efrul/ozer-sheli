@@ -1,7 +1,7 @@
 {
     "format": "ozer-bench/1",
     "engine": "rules",
-    "date": "2026-12-19",
+    "date": "2026-12-20",
     "data": "nlu-data/benchmark/he",
     "lines": {
         "core": 464,
@@ -10,15 +10,15 @@
         "noisy": 0
     },
     "metrics": {
-        "intent": 97.0,
+        "intent": 97.2,
         "slotF1": 94.0,
-        "exact": 93.5,
+        "exact": 93.8,
         "rejection": 96.1,
-        "plans": 86.7,
+        "plans": 89.8,
         "noisyIntent": null,
         "futurePlans": 0.0,
-        "latencyP50Ms": 5.75,
-        "latencyP95Ms": 21.85
+        "latencyP50Ms": 4.33,
+        "latencyP95Ms": 17.32
     },
     "intents": {
         "alarm.dismiss": {
@@ -48,8 +48,8 @@
         },
         "apps.open": {
             "lines": 12,
-            "accuracy": 75.0,
-            "exact": 75.0
+            "accuracy": 83.3,
+            "exact": 83.3
         },
         "assistant.help": {
             "lines": 8,
@@ -416,7 +416,7 @@
             "lines": 37,
             "intent": 100.0,
             "exact": 96.8,
-            "plans": 66.7
+            "plans": 83.3
         },
         "asr": {
             "lines": 22,
@@ -427,14 +427,14 @@
         },
         "automation": {
             "lines": 9,
-            "plans": 0.0
+            "plans": 44.4
         },
         "digits": {
             "lines": 75,
             "intent": 100.0,
             "exact": 96.7,
             "rejection": 100.0,
-            "plans": 80.0
+            "plans": 90.0
         },
         "english-mix": {
             "lines": 77,
@@ -448,7 +448,7 @@
             "intent": 98.8,
             "exact": 96.4,
             "rejection": 87.5,
-            "plans": 61.5
+            "plans": 69.2
         },
         "filler": {
             "lines": 17,
@@ -465,7 +465,7 @@
             "plans": 0.0
         },
         "future": {
-            "lines": 9,
+            "lines": 5,
             "plans": 0.0
         },
         "indirect": {
@@ -486,7 +486,7 @@
             "intent": 98.4,
             "exact": 96.1,
             "rejection": 87.0,
-            "plans": 75.0
+            "plans": 87.5
         },
         "near-miss": {
             "lines": 75,
@@ -513,16 +513,16 @@
             "lines": 19,
             "intent": 93.3,
             "exact": 93.3,
-            "plans": 75.0
+            "plans": 100.0
         },
         "sequence": {
             "lines": 45,
-            "plans": 86.7
+            "plans": 88.9
         },
         "short": {
             "lines": 157,
-            "intent": 95.1,
-            "exact": 94.4,
+            "intent": 95.8,
+            "exact": 95.1,
             "rejection": 100.0,
             "plans": 100.0
         },
@@ -580,8 +580,8 @@
             "id": "lst-0011",
             "text": "תוציאו טונה מהרשימה, יש לנו בבית",
             "expected": "lists.remove",
-            "got": "lists.remove 0.71 {\"item\":\"טונה מהרשימה, יש\",\"list\":{\"query\":\"בבית\"}}",
-            "reason": "param 'item': expected \"טונה\", got \"טונה מהרשימה, יש\""
+            "got": "lists.remove 0.78 {\"item\":\"יש לנו בבית\"}",
+            "reason": "param 'item': expected \"טונה\", got \"יש לנו בבית\""
         },
         {
             "id": "msg-0004",
@@ -780,37 +780,9 @@
             "reason": "expected a compound request, but it was not split"
         },
         {
-            "id": "cmp-0018",
-            "text": "אם הסוללה יורדת מתחת ל-20 אחוז תכבה את הפנס ותנמיך את הווליום",
-            "expected": "automation, when battery.below: torch.set → volume.adjust",
-            "got": "not split",
-            "reason": "expected a compound request, but it was not split"
-        },
-        {
-            "id": "cmp-0019",
-            "text": "כל יום שישי בצהריים תוסיף חלות לרשימת הקניות",
-            "expected": "automation, when schedule.weekly: lists.add",
-            "got": "not split",
-            "reason": "expected a compound request, but it was not split"
-        },
-        {
-            "id": "cmp-0020",
-            "text": "כשאני נכנס לאוטו תפתח וייז ותנגן מוזיקה",
-            "expected": "automation, when car.connected: apps.open → media.control",
-            "got": "not split",
-            "reason": "expected a compound request, but it was not split"
-        },
-        {
             "id": "cmp-0021",
             "text": "כשאני יוצא מהעבודה תשלח לנועה בווטסאפ שיצאתי",
             "expected": "automation, when location.leave: whatsapp.send",
-            "got": "not split",
-            "reason": "expected a compound request, but it was not split"
-        },
-        {
-            "id": "cmp-0022",
-            "text": "בכל ערב שבת, שעה לפני הדלקת נרות, תזכיר לי לכבות את הדוד",
-            "expected": "automation, when zmanim.before: reminders.create",
             "got": "not split",
             "reason": "expected a compound request, but it was not split"
         },
@@ -824,9 +796,9 @@
         {
             "id": "cmp-0024",
             "text": "כשאני שם את הטלפון בטעינה בלילה תעשה מיוט ותכבה את הפנס",
-            "expected": "automation, when charger.connected, if time.between: volume.mute → torch.set",
-            "got": "not split",
-            "reason": "expected a compound request, but it was not split"
+            "expected": "automation, when trigger.charging, if condition.time.between: volume.mute → torch.set",
+            "got": "automation: trigger trigger.charging; steps volume.mute → torch.set (0.86)",
+            "reason": "conditions: expected [condition.time.between], got []"
         },
         {
             "id": "cmp-0029",
@@ -855,20 +827,6 @@
             "expected": "immediate: calc.percent → calc.evaluate",
             "got": "not split",
             "reason": "expected a compound request, but it was not split"
-        },
-        {
-            "id": "log-0017",
-            "text": "מחשבון",
-            "expected": "apps.open",
-            "got": "nothing",
-            "reason": "nothing was recognized"
-        },
-        {
-            "id": "log-0033",
-            "text": "תדליקי פנס ואז תכבי אותו",
-            "expected": "immediate: torch.set → torch.set",
-            "got": "immediate: steps torch.set → timer.dismiss (0.78)",
-            "reason": "steps: expected [torch.set, torch.set], got [torch.set, timer.dismiss]"
         },
         {
             "id": "log-0035",

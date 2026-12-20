@@ -244,6 +244,40 @@ class PackValidatorTest {
     }
 
     @Test
+    fun `a template that is only an app slot needs engine 0_4`() {
+        fun errors(engine: String, template: String = "{app}", type: String = "app") = validator
+            .validate(
+                TestEnv.parse(
+                    """
+                    format: ozer-pack/1
+                    id: test.apps
+                    version: 1.0.0
+                    engine: "$engine"
+                    name: { he: "א" }
+                    category: tools
+                    tools:
+                      - id: test.apps.open
+                        name: { he: "כלי" }
+                        params:
+                          app: { type: $type, required: true }
+                        run: { builtin: test.echo }
+                        sentences:
+                          he: ["~open {app}", "$template"]
+                    """.trimIndent(),
+                ),
+            )
+            .errors.filter { it.rule == "engine-feature" }.map { it.path }
+
+        assertEquals(emptyList<String>(), errors(">=0.4.0"))
+        // Engine 0.3 reads it as text, which takes any short request.
+        assertEquals(listOf("$.engine"), errors(">=0.3.0"))
+        assertEquals(listOf("$.engine"), errors(">=0.3.0", template = " {app} "))
+        // A lone slot of another type, or an app slot with words, was always read the same way.
+        assertEquals(emptyList<String>(), errors(">=0.3.0", type = "text"))
+        assertEquals(emptyList<String>(), errors(">=0.3.0", template = "~open את {app}"))
+    }
+
+    @Test
     fun `what an app answered goes on to an intent only after confirmation`() {
         fun warnings(
             confirm: String,

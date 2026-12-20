@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.model.ListItem
+import io.github.efrul.ozersheli.data.repo.ItemQuantity
 import io.github.efrul.ozersheli.designsystem.component.CommandBar
 import io.github.efrul.ozersheli.designsystem.component.WavyProgress
 import io.github.efrul.ozersheli.designsystem.component.segmentShape
@@ -233,8 +234,8 @@ fun ListDetailScreen(
                     ActionIcon(OzerIcons.Share, stringResource(R.string.list_share), {
                         val text = buildString {
                             appendLine(shareText)
-                            state.open.forEach { appendLine("• ${it.text}") }
-                            state.done.forEach { appendLine("✓ ${it.text}") }
+                            state.open.forEach { appendLine("• ${ItemQuantity.inline(it)}") }
+                            state.done.forEach { appendLine("✓ ${ItemQuantity.inline(it)}") }
                         }
                         val send = Intent(
                             Intent.ACTION_SEND,

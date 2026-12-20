@@ -1,5 +1,6 @@
-# Spoken names of common Android apps → package names. Used by the Android app index next to the labels of the
-# installed apps to resolve an `app` slot ("וייז" → com.waze). The recognizer itself captures app names as text.
+# Spoken names of common Android apps → package names, to resolve an `app` slot ("וייז" → com.waze). The CLI also
+# treats every app here as installed, so each name alone is a request that opens it (a lone "{app}" template):
+# list the names people call an app by, not actions ("מצלמה", not "צילום").
 # packages: the usual package first, then vendor variants (Samsung, Google). Packages that are not installed are ignored.
 # Loader: io.github.efrul.ozersheli.nlu.lexicon.AppAliases.
 
@@ -94,7 +95,7 @@ apps:
     en: [google]
   - id: camera
     packages: [com.google.android.GoogleCamera, com.sec.android.app.camera, com.android.camera, com.android.camera2]
-    he: [מצלמה, המצלמה, צילום]
+    he: [מצלמה, המצלמה]
     en: [camera]
   - id: gallery
     packages: [com.google.android.apps.photos, com.sec.android.gallery3d]

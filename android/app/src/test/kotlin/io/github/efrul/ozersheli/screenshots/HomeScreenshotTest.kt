@@ -6,11 +6,15 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.assist.AssistantUiState
 import io.github.efrul.ozersheli.assist.createMenuItems
+import io.github.efrul.ozersheli.data.prefs.HomeSection
 import io.github.efrul.ozersheli.data.prefs.HomeZmanChip
+import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.StylePreset
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.platform.BatteryStatus
+import io.github.efrul.ozersheli.platform.CalendarEntry
 import io.github.efrul.ozersheli.platform.HebrewDates
+import io.github.efrul.ozersheli.ui.automations.AutomationCard
 import io.github.efrul.ozersheli.ui.home.DeviceSnapshot
 import io.github.efrul.ozersheli.ui.home.HomeActions
 import io.github.efrul.ozersheli.ui.home.HomeScreen
@@ -97,6 +101,29 @@ class HomeScreenshotTest {
     @Test
     fun plusOpen() = home("home_plus_open", StylePresets.Expressive, dark = false, plusOpen = true)
 
+    /** "הבא בתור" with a meeting from the calendar that starts in 20 minutes, ahead of the reminders. */
+    @Test
+    fun nextUpCalendar() {
+        val start = SampleData.now.withHour(8).withMinute(50)
+        val meeting = CalendarEntry(
+            title = "ישיבת צוות",
+            start = start,
+            end = start.plusHours(1),
+            eventId = 1,
+            beginMillis = start.atZone(SampleData.zone).toInstant().toEpochMilli(),
+            endMillis = start.plusHours(1).atZone(SampleData.zone).toInstant().toEpochMilli(),
+        )
+        val upcoming = HomeUiState.upcoming(
+            SampleData.now,
+            SampleData.zone,
+            words,
+            SampleData.reminders,
+            alarm = state.device.nextAlarmAt,
+            events = listOf(meeting),
+        )
+        home("home_next_up_calendar", StylePresets.Expressive, dark = false, state = state.copy(upcoming = upcoming))
+    }
+
     @Test
     fun welcome() = home("home_welcome", StylePresets.Dynamic, dark = false, state = state.copy(showWelcome = true))
 
@@ -106,6 +133,43 @@ class HomeScreenshotTest {
     @Test
     @Config(qualifiers = Shots.SMALL_PHONE)
     fun smallPhone() = home("home_small_phone", StylePresets.Expressive, dark = false)
+
+    /**
+     * "אוטומציות" (the end of the sketch's `home-long.png`), moved up in "מראה" so that it is on the first screen: the
+     * badge, and a card for each automation with its switch; the one that is off says so.
+     */
+    @Test
+    fun automations() = home(
+        "home_automations",
+        StylePresets.Expressive,
+        dark = false,
+        state = state.copy(
+            sections = listOf(HomeSection.AUTOMATIONS, HomeSection.UPCOMING),
+            automations = listOf(
+                AutomationCard(
+                    "home",
+                    "הגעה הביתה",
+                    "כשמגיעים הביתה",
+                    null,
+                    "הפעלתי וויי-פיי",
+                    OzerIcons.Home,
+                    true,
+                    "רצה לאחרונה אתמול ב-18:42",
+                ),
+                AutomationCard(
+                    "night",
+                    "כל יום ב-23:00",
+                    null,
+                    null,
+                    "נא לא להפריע",
+                    OzerIcons.Schedule,
+                    true,
+                    "רצה לאחרונה אתמול ב-23:00",
+                ),
+                AutomationCard("charge", "טעינה בלילה", "כשמחברים למטען", null, "", OzerIcons.Battery, false, "כבויה"),
+            ),
+        ),
+    )
 
     /** Before the app is the default assistant, the dashboard asks for it first. */
     @Test

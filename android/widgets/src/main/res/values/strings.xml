@@ -47,13 +47,15 @@
     <string name="widget_notes_recent_hint">לפי העריכה האחרונה</string>
 
     <string name="widget_next_up_label">הבא בתור</string>
-    <string name="widget_next_up_description">התזכורות והשעון המעורר הבא. אפשר לסמן תזכורת כבוצעה.</string>
+    <string name="widget_next_up_description">התזכורות, אירועי היומן והשעון המעורר הבא. אפשר לסמן תזכורת כבוצעה.</string>
     <string name="widget_next_up_none">אין משהו קרוב</string>
     <string name="widget_next_up_create">הקשה ליצירת תזכורת</string>
     <string name="widget_next_up_new">תזכורת חדשה</string>
     <string name="widget_next_up_done">סימון כבוצע</string>
     <string name="widget_next_up_alarm">שעון מעורר</string>
     <string name="widget_next_up_reminder">תזכורת</string>
+    <string name="widget_next_up_calendar">יומן</string>
+    <string name="widget_next_up_event">אירוע ביומן</string>
     <string name="widget_today">היום</string>
     <string name="widget_tomorrow">מחר</string>
     <string name="widget_yesterday">אתמול</string>

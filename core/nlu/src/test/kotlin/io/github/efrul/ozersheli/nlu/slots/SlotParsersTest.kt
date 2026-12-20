@@ -295,6 +295,18 @@ class HebrewWeekdaysTest {
     }
 
     @Test
+    fun `shabbat eve is friday`() {
+        assertEquals(setOf(DayOfWeek.FRIDAY), HebrewWeekdays.parse("בכל ערב שבת"))
+        assertEquals(setOf(DayOfWeek.FRIDAY), HebrewWeekdays.parse("בערבי שבת"))
+        assertEquals(setOf(DayOfWeek.THURSDAY, DayOfWeek.FRIDAY), HebrewWeekdays.parse("כל חמישי וערב שבת"))
+        // One evening is a date; "ערב" without "שבת" is a part of the day, left to the time.
+        assertNull(HebrewWeekdays.parse("בערב שבת"))
+        assertNull(HebrewWeekdays.parse("כל ערב"))
+        // Its night is not a day: "בכל מוצאי שבת בשמונה" would read as eight in the morning.
+        assertNull(HebrewWeekdays.parse("כל מוצאי שבת"))
+    }
+
+    @Test
     fun `one day without a word that repeats it is a date, not a set`() {
         assertNull(HebrewWeekdays.parse("ביום חמישי"))
         assertNull(HebrewWeekdays.parse("שלישי"))

@@ -81,6 +81,28 @@ class WidgetContentTest {
     }
 
     @Test
+    fun calendarEventsComeBetweenTheRemindersByTimeWithKeysOfTheirOwn() {
+        val call = reminder(2, "call", at(today, 17, 30))
+        val meeting = WidgetEvent(40, "team", at(today, 11), at(today, 12))
+        // Two occurrences of one repeating event: the same id, so the keys come from their place.
+        val standup = WidgetEvent(41, "standup", at(today.plusDays(1), 9), at(today.plusDays(1), 9, 15))
+        val again = WidgetEvent(41, "standup", at(today.plusDays(2), 9), at(today.plusDays(2), 9, 15))
+
+        val items = nextUpItems(listOf(call), alarm = null, events = listOf(meeting, standup, again))
+
+        assertEquals(
+            listOf(
+                NextUpItem.Event(40, "team", at(today, 11), at(today, 12), key = -2),
+                NextUpItem.Task(2, "call", at(today, 17, 30)),
+                NextUpItem.Event(41, "standup", at(today.plusDays(1), 9), at(today.plusDays(1), 9, 15), key = -3),
+                NextUpItem.Event(41, "standup", at(today.plusDays(2), 9), at(today.plusDays(2), 9, 15), key = -4),
+            ),
+            items,
+        )
+        assertEquals(items.size, items.map { it.key }.toSet().size)
+    }
+
+    @Test
     fun daysNextToATimeReadNaturally() {
         fun day(date: LocalDate) = WidgetDates.day(date, today, tomorrow = "מחר", yesterday = "אתמול")
         assertNull(day(today))

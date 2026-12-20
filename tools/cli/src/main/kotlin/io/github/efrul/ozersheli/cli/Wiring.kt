@@ -5,6 +5,7 @@ import io.github.efrul.ozersheli.nlu.Lexicon
 import io.github.efrul.ozersheli.nlu.NluConfig
 import io.github.efrul.ozersheli.nlu.Recognizer
 import io.github.efrul.ozersheli.nlu.RuleRecognizer
+import io.github.efrul.ozersheli.nlu.lexicon.AppAliases
 import io.github.efrul.ozersheli.nlu.lexicon.LexiconYaml
 import io.github.efrul.ozersheli.nlu.slots.HebrewNumbers
 import io.github.efrul.ozersheli.skills.LexiconParser
@@ -32,6 +33,7 @@ class RecognizerUnavailableException(message: String) : Exception(message)
  * @property lexicons reads the global lexicon directory (`nlu-data/he`).
  * @property packLexicons reads one pack's `lexicon.he` section (JSON text) into that pack's own [Lexicon].
  * @property numbers reads Hebrew number words for `calc.*` and `convert.unit`.
+ * @property appNames reads the names of the apps in an `apps.yaml` ([AppAliases]).
  * @property engineName the name benchmark results are stored under.
  */
 class NluWiring(
@@ -39,6 +41,7 @@ class NluWiring(
     val lexicons: (Path) -> Lexicon = { dir -> LexiconYaml.loadDir(dir) },
     val packLexicons: LexiconParser = LexiconYaml::parse,
     val numbers: (String) -> Double? = HebrewNumbers::parse,
+    val appNames: (Path) -> List<String> = { file -> AppAliases.load(file).flatMap { it.names } },
     val engineName: String = "rules",
 ) {
     companion object {

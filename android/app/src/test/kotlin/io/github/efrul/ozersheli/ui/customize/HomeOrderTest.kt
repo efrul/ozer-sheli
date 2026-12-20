@@ -73,11 +73,12 @@ class HomeOrderTest {
                 HomeSection.LISTS,
                 HomeSection.NOTES,
                 HomeSection.STATS,
+                HomeSection.AUTOMATIONS,
             ),
             order,
         )
         compose.onNodeWithText("הבא בתור").assert(noAction("הזזה למעלה"))
-        compose.onNodeWithText("במכשיר").assert(noAction("הזזה למטה"))
+        compose.onNodeWithText("אוטומציות").assert(noAction("הזזה למטה"))
     }
 
     @Test
@@ -95,6 +96,7 @@ class HomeOrderTest {
                 HomeSection.SUGGESTED,
                 HomeSection.NOTES,
                 HomeSection.STATS,
+                HomeSection.AUTOMATIONS,
             ),
             order,
         )

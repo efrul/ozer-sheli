@@ -1,17 +1,22 @@
 package io.github.efrul.ozersheli.data.repo
 
 import androidx.room.withTransaction
+import io.github.efrul.ozersheli.data.db.AutomationDao
 import io.github.efrul.ozersheli.data.db.HistoryDao
 import io.github.efrul.ozersheli.data.db.ListDao
 import io.github.efrul.ozersheli.data.db.NoteDao
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.db.ReminderDao
+import io.github.efrul.ozersheli.data.model.Arming
+import io.github.efrul.ozersheli.data.model.AutomationRunEntry
+import io.github.efrul.ozersheli.data.model.AutomationWords
 import io.github.efrul.ozersheli.data.model.HistoryEntry
 import io.github.efrul.ozersheli.data.model.ListItem
 import io.github.efrul.ozersheli.data.model.ListSummary
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
+import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.data.model.TaskList
 import io.github.efrul.ozersheli.data.model.TaskListWithItems
 import kotlinx.coroutines.flow.Flow
@@ -22,6 +27,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZonedDateTime
+import java.util.UUID
 
 class NotesRepository(private val dao: NoteDao, private val clock: Clock) {
     val notes: Flow<List<Note>> = dao.observeAll()
@@ -305,12 +311,16 @@ class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {
         return createList(clean) to true
     }
 
-    /** Adds items at the end of the list, skipping blank ones; returns what was added. */
+    /**
+     * Adds items at the end of the list, skipping blank ones; returns what was added. A quantity said at the start or the
+     * end of an item ("2 חלב", "קילו עגבניות") is kept apart from its text ([ItemQuantity]).
+     */
     suspend fun addItems(listId: Long, texts: List<String>): List<ListItem> = db.withTransaction {
         val start = dao.maxPosition(listId) + 1
         val now = clock.millis()
-        val items = texts.map { it.trim() }.filter { it.isNotEmpty() }.mapIndexed { i, text ->
-            ListItem(listId = listId, text = text, position = start + i, createdAt = now)
+        val items = texts.map { it.trim() }.filter { it.isNotEmpty() }.mapIndexed { i, raw ->
+            val (text, quantity) = ItemQuantity.split(raw)
+            ListItem(listId = listId, text = text, quantity = quantity, position = start + i, createdAt = now)
         }
         val ids = dao.insertItems(items)
         items.zip(ids) { item, id -> item.copy(id = id) }
@@ -339,9 +349,9 @@ class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {
         }
     }
 
-    /** Items of [listId] whose text matches [text] (exact first, then contains). */
+    /** Items of [listId] whose text matches [text] (exact first, then contains), without its quantity ("2 חלב"). */
     suspend fun findItems(listId: Long, text: String): List<ListItem> {
-        val key = HebrewText.normalize(text)
+        val key = HebrewText.normalize(ItemQuantity.split(text).text)
         val items = dao.items(listId)
         val exact = items.filter { HebrewText.normalize(it.text) == key }
         return exact.ifEmpty { items.filter { HebrewText.normalize(it.text).contains(key) } }
@@ -394,4 +404,132 @@ class HistoryRepository(private val dao: HistoryDao, private val clock: Clock) {
     suspend fun deleteOlderThan(days: Long): Int = dao.deleteOlderThan(clock.millis() - days * 86_400_000)
 
     suspend fun clear() = dao.clear()
+}
+
+/**
+ * Saved automations and their run history (docs/platform/automation.md). The app arms them and runs them; this keeps
+ * what they are, their state and what happened each time their trigger fired.
+ */
+class AutomationsRepository(private val db: OzerDatabase, private val clock: Clock) {
+    private val dao: AutomationDao = db.automations()
+
+    /** Every automation, the newest first. */
+    val automations: Flow<List<SavedAutomation>> = dao.observeAll()
+
+    fun observe(id: String): Flow<SavedAutomation?> = dao.observe(id)
+
+    /** Every automation, the oldest first: the order they are armed in. */
+    suspend fun all(): List<SavedAutomation> = dao.all()
+
+    suspend fun get(id: String): SavedAutomation? = dao.get(id)
+
+    /**
+     * The automations that are on and wait for an event on the phone ([Arming] without a time), the oldest first: what
+     * the app listens for.
+     */
+    val watching: Flow<List<SavedAutomation>> = dao.observeWatching()
+
+    /** [watching] as it is now. */
+    suspend fun watchingNow(): List<SavedAutomation> = dao.watching()
+
+    /** Saves a confirmed automation: its [plan] as ozer-plan/1 JSON and what it does in [words]. */
+    suspend fun add(plan: String, words: AutomationWords, id: String = UUID.randomUUID().toString()): SavedAutomation {
+        val now = clock.millis()
+        val automation = SavedAutomation(
+            id = id,
+            title = words.title,
+            plan = plan,
+            createdAt = now,
+            updatedAt = now,
+            whenText = words.whenText,
+            ifText = words.ifText,
+            thenText = words.thenText,
+            triggerTool = words.triggerTool,
+        )
+        dao.insert(automation)
+        return automation
+    }
+
+    /** Saves a confirmed automation: its [plan] as ozer-plan/1 JSON and what it does in words ([title]). */
+    suspend fun add(plan: String, title: String, id: String = UUID.randomUUID().toString()): SavedAutomation =
+        add(plan, AutomationWords(title), id)
+
+    /**
+     * Records what [id] is armed for: [next], or no alarm (null). An automation that is off keeps no alarm whatever
+     * [next] says. Returns the automation as it is now, or null when it is gone.
+     */
+    suspend fun armed(id: String, next: Arming?): SavedAutomation? = db.withTransaction {
+        val automation = dao.get(id) ?: return@withTransaction null
+        val armed = automation.armedFor(next)
+        if (armed != automation) dao.update(armed)
+        armed
+    }
+
+    /** Turns [id] on or off; the caller arms or disarms it. */
+    suspend fun setEnabled(id: String, enabled: Boolean): SavedAutomation? = db.withTransaction {
+        val automation = dao.get(id) ?: return@withTransaction null
+        automation.copy(enabled = enabled, updatedAt = clock.millis()).also { dao.update(it) }
+    }
+
+    /**
+     * Records that [id]'s trigger fired, in one transaction: its state after it ([runs], [lastRunAt], and [enabled],
+     * which turns off after the last run `repeat` allows), the [run], and what it is armed for [next]. A run never
+     * turns on an automation that was turned off while it ran. Returns the automation as it is now, or null when it is
+     * gone (and then records nothing).
+     */
+    suspend fun fired(
+        id: String,
+        runs: Int,
+        lastRunAt: Long?,
+        enabled: Boolean,
+        run: AutomationRunEntry,
+        next: Arming?,
+    ): SavedAutomation? = db.withTransaction {
+        val automation = dao.get(id) ?: return@withTransaction null
+        val state = automation.copy(runs = runs, lastRunAt = lastRunAt, enabled = automation.enabled && enabled)
+        val after = (if (state != automation) state.copy(updatedAt = clock.millis()) else state).armedFor(next)
+        if (after != automation) dao.update(after)
+        dao.insertRun(run.copy(automationId = id))
+        after
+    }
+
+    /** Names [id] ("מצב לילה"); a blank [name] takes its name away. Returns the automation, or null when it is gone. */
+    suspend fun rename(id: String, name: String?): SavedAutomation? = db.withTransaction {
+        val automation = dao.get(id) ?: return@withTransaction null
+        val named = name?.trim()?.ifEmpty { null }
+        if (named == automation.name) return@withTransaction automation
+        automation.copy(name = named, updatedAt = clock.millis()).also { dao.update(it) }
+    }
+
+    /**
+     * Records a [run] that changed nothing of the automation's state, such as one run by hand ("הרצה עכשיו"). Returns
+     * false when the automation is gone, and then records nothing.
+     */
+    suspend fun recordRun(run: AutomationRunEntry): Boolean = db.withTransaction {
+        if (dao.get(run.automationId) == null) return@withTransaction false
+        dao.insertRun(run)
+        true
+    }
+
+    /** Deletes [id] and its run history; the caller disarms it. */
+    suspend fun delete(id: String) = dao.delete(id)
+
+    /** [id]'s run history, the latest first. */
+    fun runs(id: String, limit: Int = RUNS_SHOWN): Flow<List<AutomationRunEntry>> = dao.observeRuns(id, limit)
+
+    /** The latest runs of every automation. */
+    fun recentRuns(limit: Int = RUNS_SHOWN): Flow<List<AutomationRunEntry>> = dao.observeRecentRuns(limit)
+
+    /** Deletes the runs older than [days] days. */
+    suspend fun deleteRunsOlderThan(days: Long): Int = dao.deleteRunsOlderThan(clock.millis() - days * 86_400_000)
+
+    companion object {
+        /** How many runs the history shows. */
+        const val RUNS_SHOWN = 50
+
+        private fun SavedAutomation.armedFor(next: Arming?): SavedAutomation {
+            val armed = next?.takeIf { enabled }
+            return copy(nextAt = armed?.at, nextText = armed?.text, nextData = armed?.data)
+        }
+    }
 }

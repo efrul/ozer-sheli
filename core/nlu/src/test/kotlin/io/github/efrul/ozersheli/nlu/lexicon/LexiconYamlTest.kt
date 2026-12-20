@@ -28,6 +28,7 @@ class LexiconYamlTest {
         assertTrue("כש" in lex.triggerMarkers && "ברגע ש" in lex.triggerMarkers)
         assertTrue("אם" in lex.conditionMarkers)
         assertTrue("תמיד" in lex.repeatMarkers)
+        assertTrue("כל" in lex.recurringWords && "בימי" in lex.recurringWords)
         assertTrue("בית" in lex.traps && "מספר" in lex.traps)
         assertEquals(0.3, lex.confusions.getValue("כח"), 1e-9)
         assertTrue("part_of_day" in lex.rules && "me" in lex.rules)

@@ -104,6 +104,11 @@ A free `text` slot takes whatever is left between its neighbors, so:
   (`ל{contact} [ש]{text}`).
 - Prefer a typed slot at one end of a free one, so the boundary is unambiguous.
 
+One exception, from engine 0.4: a template that is only an `app` slot, `"{app}"`, matches a request that is exactly the
+name of an installed app ("מחשבון", "וואטסאפ בבקשה", "המצלמה") and nothing else. Only fillers and punctuation may come
+with the name. `core.apps` uses it so that an app's name alone opens it; a pack that writes one needs
+`engine: ">=0.4.0"`, because an older engine reads it as free text that takes any short request.
+
 ## 6. Hebrew pitfalls
 
 - **Gender and number of the user's address.** People say תדליק, תדליקי, תדליקו, הדלק, הדליקי, and "להדליק" after

@@ -3,11 +3,26 @@ package io.github.efrul.ozersheli
 import android.content.Context
 import io.github.efrul.ozersheli.assist.DeferredAssistantEngine
 import io.github.efrul.ozersheli.assist.EngineFactory
+import io.github.efrul.ozersheli.automations.AndroidGeofences
+import io.github.efrul.ozersheli.automations.AutomationAlarmScheduler
+import io.github.efrul.ozersheli.automations.AutomationEvents
+import io.github.efrul.ozersheli.automations.AutomationManager
+import io.github.efrul.ozersheli.automations.AutomationManager.Companion.watched
+import io.github.efrul.ozersheli.automations.AutomationNotifications
+import io.github.efrul.ozersheli.automations.AutomationQueue
+import io.github.efrul.ozersheli.automations.BackgroundListening
+import io.github.efrul.ozersheli.automations.PhoneEventWatcher
+import io.github.efrul.ozersheli.automations.PlaceAlerts
+import io.github.efrul.ozersheli.automations.PlacePresenceStore
+import io.github.efrul.ozersheli.automations.WorkAutomationQueue
+import io.github.efrul.ozersheli.builtins.PlacePosition
+import io.github.efrul.ozersheli.builtins.SavedPlaces
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.prefs.SettingsRepository
 import io.github.efrul.ozersheli.data.prefs.settingsDataStore
+import io.github.efrul.ozersheli.data.repo.AutomationsRepository
 import io.github.efrul.ozersheli.data.repo.HistoryRepository
 import io.github.efrul.ozersheli.data.repo.ListsRepository
 import io.github.efrul.ozersheli.data.repo.NotesRepository
@@ -24,18 +39,23 @@ import io.github.efrul.ozersheli.packs.PackKeys
 import io.github.efrul.ozersheli.packs.PackReader
 import io.github.efrul.ozersheli.packs.PackStore
 import io.github.efrul.ozersheli.packs.PackVerifier
+import io.github.efrul.ozersheli.platform.AndroidDeviceState
 import io.github.efrul.ozersheli.platform.AndroidIntentLauncher
 import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.AppIndex
 import io.github.efrul.ozersheli.platform.AppQueries
 import io.github.efrul.ozersheli.platform.AppQueryChannel
+import io.github.efrul.ozersheli.platform.CalendarReader
+import io.github.efrul.ozersheli.platform.CalendarSource
 import io.github.efrul.ozersheli.platform.CapabilityChecker
+import io.github.efrul.ozersheli.platform.DeviceClock
 import io.github.efrul.ozersheli.platform.DeviceInfo
 import io.github.efrul.ozersheli.platform.DeviceSignals
 import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.platform.LocationReader
 import io.github.efrul.ozersheli.platform.MoovidosApi
 import io.github.efrul.ozersheli.platform.NotificationSource
+import io.github.efrul.ozersheli.platform.PositionSource
 import io.github.efrul.ozersheli.platform.RootLog
 import io.github.efrul.ozersheli.platform.RootShell
 import io.github.efrul.ozersheli.platform.ScreenContent
@@ -60,17 +80,22 @@ import io.github.efrul.ozersheli.updates.UpdateStore
 import io.github.efrul.ozersheli.updates.UrlConnectionHttpClient
 import io.github.efrul.ozersheli.updates.WorkUpdateScheduler
 import io.github.efrul.ozersheli.widgets.WidgetDependencies
+import io.github.efrul.ozersheli.widgets.WidgetEvent
 import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.io.File
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDateTime
+import java.time.ZoneId
 
 /**
  * Manual dependency graph (ADR-0008). Created once in [OzerApp]; system components reach it through
@@ -78,7 +103,7 @@ import java.time.LocalDateTime
  */
 open class AppGraph(
     val context: Context,
-    override val clock: Clock = Clock.systemDefaultZone(),
+    override val clock: Clock = DeviceClock,
     databaseFactory: (Context) -> OzerDatabase = OzerDatabase::create,
 ) : WidgetDependencies {
     /** Lives as long as the process: reminders re-arming, widget refreshes, history writes. */
@@ -89,12 +114,83 @@ open class AppGraph(
     override val reminders: RemindersRepository by lazy { RemindersRepository(database.reminders(), clock) }
     override val lists: ListsRepository by lazy { ListsRepository(database, clock) }
     val history: HistoryRepository by lazy { HistoryRepository(database.history(), clock) }
+    val automations: AutomationsRepository by lazy { AutomationsRepository(database, clock) }
     override val settings: SettingsRepository by lazy {
         val versionName = AndroidInstalledApp(context).versionName
         SettingsRepository(context.settingsDataStore, defaultUpdateChannel = UpdateSources.defaultChannel(versionName))
     }
 
     val reminderScheduler: ReminderScheduler by lazy { ReminderScheduler(context, clock) }
+
+    /**
+     * The time zone automations are armed in: the clock's, which is the device's as it is now ([DeviceClock]), since a
+     * time zone change does not restart the process; with a test clock, the clock's.
+     */
+    private val zone: () -> ZoneId = { clock.zone }
+
+    /** Saves, arms and runs automations (docs/platform/automation.md); the engine saves confirmed ones through it. */
+    val automationManager: AutomationManager by lazy {
+        AutomationManager(
+            repository = automations,
+            runner = { engine.automations() },
+            paused = { settings.automationsPaused.first() },
+            alarms = AutomationAlarmScheduler(context),
+            notifier = AutomationNotifications(context),
+            clock = clock,
+            zone = zone,
+        )
+    }
+
+    /** Where the receivers hand automation work that needs the engine: WorkManager. */
+    val automationQueue: AutomationQueue by lazy { WorkAutomationQueue(context) }
+
+    /** Hands events on the phone to the automations that wait for them. */
+    val automationEvents: AutomationEvents by lazy { AutomationEvents(automations, automationQueue) }
+
+    /** The `watch` of each automation that is on and waits for a phone event. */
+    private val watchingEvents: Flow<Set<String>> by lazy {
+        automations.watching.map { all ->
+            all.mapNotNullTo(mutableSetOf()) { saved -> saved.watched()?.get("watch")?.toString() }
+        }
+    }
+
+    /** Listens on the phone for the events automations wait for; started with the process ([OzerApp]). */
+    val phoneEvents: PhoneEventWatcher by lazy {
+        PhoneEventWatcher(
+            context,
+            watching = watchingEvents,
+            deviceState = AndroidDeviceState(context, capabilities),
+            dispatch = { event -> automationEvents.dispatch(event) },
+        )
+    }
+
+    /** Where the saved places are, for `trigger.place`: the positions in the settings. */
+    val savedPlaces: SavedPlaces by lazy {
+        SavedPlaces { place ->
+            settings.placePositions.first()[place]?.let { PlacePosition(it.latitude, it.longitude) }
+        }
+    }
+
+    /** Watches the places automations wait for, with Android's proximity alerts; started with the process ([OzerApp]). */
+    val placeAlerts: PlaceAlerts by lazy {
+        PlaceAlerts(
+            watching = automations.watching.map { all -> all.mapNotNull { saved -> saved.watched() } },
+            geofences = AndroidGeofences(context),
+            store = PlacePresenceStore(context.getSharedPreferences("place_presence", Context.MODE_PRIVATE)),
+            position = { (location.current() as? PositionSource.Result.Found)?.fix },
+        )
+    }
+
+    /** Keeps [phoneEvents] listening while the app is closed, when it is not the default assistant. */
+    val backgroundListening: BackgroundListening by lazy {
+        BackgroundListening(
+            context,
+            watching = watchingEvents,
+            enabled = combine(settings.listenInBackground, settings.automationsPaused) { on, paused -> on && !paused },
+            isAssistant = capabilities::isDefaultAssistant,
+        )
+    }
+
     val stopwatch: Stopwatch by lazy { Stopwatch(PrefsStopwatchStore(context), clock, StopwatchNotifier(context)) }
     val appIndex: AppIndex by lazy { AppIndex(context) }
     val capabilities: CapabilityChecker by lazy { CapabilityChecker(context) }
@@ -178,6 +274,14 @@ open class AppGraph(
         Notifications.cancelReminder(context, id)
     }
 
+    /** The phone's calendars (`READ_CALENDAR`): `calendar.events`, and the meetings of "הבא בתור". */
+    open val calendar: CalendarSource by lazy { CalendarReader(context) }
+
+    override suspend fun upcomingEvents(now: LocalDateTime): List<WidgetEvent> =
+        runCatching { calendar.upcoming(now, UPCOMING_EVENTS) }.getOrDefault(emptyList()).map {
+            WidgetEvent(it.eventId, it.title, Instant.ofEpochMilli(it.beginMillis), Instant.ofEpochMilli(it.endMillis))
+        }
+
     /**
      * Official packs are signed with the project's key (docs/skills-system/security.md). Without
      * `assets/keys/packs.pub` imports still work, but are shown as "cannot verify the signature".
@@ -235,9 +339,19 @@ open class AppGraph(
      * The single place where the engine is built, on a background thread: the packs in the APK and the imported ones,
      * the Hebrew lexicon, the rules recognizer, and the pure and platform builtins ([EngineFactory]).
      */
-    open fun createEngine(): AssistantEngine =
-        EngineFactory(context.assets, packStore).create(builtins, intentLauncher, capabilities, clock, zmanimPlace)
+    open fun createEngine(): AssistantEngine = EngineFactory(context.assets, packStore).create(
+        builtins,
+        intentLauncher,
+        capabilities,
+        clock,
+        zmanimPlace,
+        automations = automationManager,
+        apps = appIndex::installedApps,
+    )
 }
+
+/** How many of the calendar's coming events the next up widget gets: with the reminders, a screenful. */
+private const val UPCOMING_EVENTS = 5
 
 /**
  * The zmanim city with the id chosen in settings, or Jerusalem for none or an id this version does not know. For

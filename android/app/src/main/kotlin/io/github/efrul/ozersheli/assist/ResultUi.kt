@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.assist
 
 import android.Manifest
+import android.annotation.SuppressLint
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
@@ -68,6 +69,31 @@ enum class ResultAction(
         OzerIcons.Call,
         primary = true,
         permission = Manifest.permission.CALL_PHONE,
+    ),
+
+    /**
+     * Automations and conditions that see Bluetooth devices ("כשאני נכנס לאוטו"), from Android 12. Before it the
+     * permission is only a name, and nothing asks for it ([io.github.efrul.ozersheli.platform.CapabilityChecker]).
+     */
+    @SuppressLint("InlinedApi")
+    GRANT_BLUETOOTH(
+        R.string.action_grant_bluetooth,
+        OzerIcons.Bluetooth,
+        primary = true,
+        permission = Manifest.permission.BLUETOOTH_CONNECT,
+    ),
+
+    /**
+     * The name of a Wi-Fi network in the background, after precise location. From Android 11 the request opens the
+     * app's location page in the settings ("לאפשר כל הזמן") instead of a dialog. Before Android 10 location is enough,
+     * and nothing asks for it.
+     */
+    @SuppressLint("InlinedApi")
+    GRANT_BACKGROUND_LOCATION(
+        R.string.action_grant_background_location,
+        OzerIcons.Navigation,
+        primary = true,
+        permission = Manifest.permission.ACCESS_BACKGROUND_LOCATION,
     ),
 
     /** Notification access is a special access: the button opens its system screen, and nothing is asked here. */

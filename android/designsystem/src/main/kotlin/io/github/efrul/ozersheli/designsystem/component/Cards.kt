@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -148,7 +149,8 @@ fun IconContainer(
 
 /**
  * A dashboard section: a header ("הבא בתור" … "הכל ←") and its content. With [container] the content sits in a
- * `surfaceContainerLow` card; otherwise the content draws its own containers (tiles, notes).
+ * `surfaceContainerLow` card; otherwise the content draws its own containers (tiles, notes). A [badge] is a short count
+ * in a tonal pill after the title ("3 פעילות").
  */
 @Composable
 fun SectionCard(
@@ -161,6 +163,7 @@ fun SectionCard(
     /** An (i) beside the title that explains the section, with [infoLabel] for screen readers. */
     onInfo: (() -> Unit)? = null,
     infoLabel: String? = null,
+    badge: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val spacing = OzerTheme.spacing
@@ -172,24 +175,40 @@ fun SectionCard(
                 .padding(horizontal = spacing.screen),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMediumEmphasized,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
-                    .weight(1f, fill = onInfo == null)
-                    .semantics { heading() },
-            )
-            if (onInfo != null) {
-                IconButton(onClick = onInfo) {
-                    Icon(
-                        painter = painterResource(OzerIcons.Info),
-                        contentDescription = infoLabel,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
-                    )
+            // The title with what sits beside it, so that "הכל" stays at the end however short they are.
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .semantics { heading() },
+                )
+                if (onInfo != null) {
+                    IconButton(onClick = onInfo) {
+                        Icon(
+                            painter = painterResource(OzerIcons.Info),
+                            contentDescription = infoLabel,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
-                Spacer(Modifier.weight(1f))
+                if (badge != null) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(start = 8.dp),
+                    ) {
+                        Text(
+                            text = badge,
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                        )
+                    }
+                }
             }
             if (onAction != null && actionLabel != null) {
                 TextButton(onClick = onAction) {

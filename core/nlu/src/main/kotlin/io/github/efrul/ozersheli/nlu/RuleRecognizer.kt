@@ -22,6 +22,7 @@ import io.github.efrul.ozersheli.nlu.text.KeyboardLayout
 import io.github.efrul.ozersheli.nlu.text.TokenType
 import io.github.efrul.ozersheli.nlu.text.Tokenizer
 import java.util.BitSet
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Stage-1 recognizer: Hebrew sentence templates matched with rules (docs/nlu/stage1-rules.md).
@@ -52,15 +53,24 @@ class RuleRecognizer @JvmOverloads constructor(
     private val intentScope: IntArray
     private val parsers: List<SlotParsers>
     private val templates: List<CompiledTemplate>
+
+    /** [slotKey]s of the templates that cannot be matched in full without a slot ([CompiledTemplate.needsSlot]). */
+    private val slotTemplates: Set<String>
     private val vocabulary: Vocabulary
     private val latticeBuilder: LatticeBuilder
     private val respacer: Respacer
-    private val anchorIndex: Map<String, IntArray>
-    private val skeletonIndex: Map<String, IntArray>
-    private val anchorsByLength: Map<Int, List<String>>
-    private val alwaysCandidates: IntArray
+    private val prefilter: Prefilter
+
+    /**
+     * The prefilter of the templates of some kinds only: a part of a compound request read against the few trigger
+     * tools does not look for the anchors of all the others (fuzzily, the costly part).
+     */
+    private val kindPrefilters = ConcurrentHashMap<Set<IntentKind>, Prefilter>()
     private val compound: CompoundRecognizer
     private val commandForms: Set<String>
+
+    /** Keys of the negation words ("לא", "אל"): a negation before a command is never skipped. */
+    private val negations: Set<String> = lexicon.negations.flatMapTo(HashSet()) { keysOf(it) }
 
     private val kinds: Map<String, IntentKind> = this.intents.associate { it.toolId to it.kind }
 
@@ -105,6 +115,8 @@ class RuleRecognizer @JvmOverloads constructor(
         }
         templates = compiled
         compileErrors = errors
+        slotTemplates = compiled.filter { it.needsSlot }
+            .mapTo(HashSet()) { slotKey(this.intents[it.intentIndex].toolId, it.source) }
 
         // Vocabulary: every word any scope knows.
         val words = HashSet<String>()
@@ -119,8 +131,8 @@ class RuleRecognizer @JvmOverloads constructor(
             for (f in lex.fillers) words += keysOf(f)
             words += parsers[s].vocabulary
         }
-        val markers =
-            lexicon.sequenceConnectors + lexicon.triggerMarkers + lexicon.conditionMarkers + lexicon.repeatMarkers
+        val markers = lexicon.sequenceConnectors + lexicon.triggerMarkers + lexicon.conditionMarkers +
+            lexicon.unlessMarkers + lexicon.negations + lexicon.repeatMarkers + lexicon.recurringWords
         for (m in markers) words += keysOf(m)
         val traps = lexicon.traps.mapTo(HashSet()) { HebrewNormalizer.key(it) }
         words += traps
@@ -129,28 +141,7 @@ class RuleRecognizer @JvmOverloads constructor(
         latticeBuilder = LatticeBuilder(vocabulary, fillerPhrases())
         respacer = Respacer(vocabulary)
 
-        // Prefilter indexes.
-        val index = HashMap<String, MutableList<Int>>()
-        val skeletons = HashMap<String, MutableList<Int>>()
-        val always = ArrayList<Int>()
-        for ((ti, t) in templates.withIndex()) {
-            if (t.alwaysCandidate) {
-                always += ti
-                continue
-            }
-            for (a in t.anchors) {
-                index.getOrPut(a) { ArrayList() } += ti
-                if (a.length >=
-                    MIN_SKELETON_ANCHOR
-                ) {
-                    skeletons.getOrPut(HebrewNormalizer.skeleton(a)) { ArrayList() } += ti
-                }
-            }
-        }
-        anchorIndex = index.mapValues { it.value.distinct().toIntArray() }
-        skeletonIndex = skeletons.mapValues { it.value.distinct().toIntArray() }
-        anchorsByLength = anchorIndex.keys.filter { it.length >= MIN_FUZZY_ANCHOR }.groupBy { it.length }
-        alwaysCandidates = always.toIntArray()
+        prefilter = Prefilter.of(templates) { true }
 
         val startWords = HashSet<String>()
         for (t in templates) startWords += firstWords(t)
@@ -161,7 +152,9 @@ class RuleRecognizer @JvmOverloads constructor(
             infinitives = verbForms - commandForms,
             startWords = startWords,
             kindOf = { toolId -> kinds[toolId] ?: IntentKind.ACTION },
+            needsSlot = { reading -> slotKey(reading.toolId, reading.matchedSentence) in slotTemplates },
             recognizeSpan = { text, context -> recognizeRanked(text, context) },
+            hasTriggers = this.intents.any { it.kind == IntentKind.TRIGGER },
         )
     }
 
@@ -170,7 +163,9 @@ class RuleRecognizer @JvmOverloads constructor(
 
     override fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation? {
         if (text.isBlank()) return null
-        val single = recognizeRanked(text, context)
+        // The compound must beat the best request the text is on its own; a trigger or a condition alone is not one.
+        val kinds = context.kinds?.let { it intersect SINGLE_KINDS } ?: SINGLE_KINDS
+        val single = if (kinds.isEmpty()) emptyList() else recognizeRanked(text, context.copy(kinds = kinds))
         return compound.recognize(text, context, single.firstOrNull())
     }
 
@@ -226,15 +221,16 @@ class RuleRecognizer @JvmOverloads constructor(
     private fun matchAll(text: String, context: RecognitionContext): List<Ranked> {
         val lattice = latticeBuilder.build(text)
         if (lattice.tokens.none { it.type != TokenType.PUNCT }) return emptyList()
-        val ctx = MatchContext(lattice, context.now, parsers, fuzzy, commandForms)
+        val ctx = MatchContext(lattice, context.now, parsers, fuzzy, commandForms, negations, context.apps)
         val matcher = Matcher(ctx)
         val bestByIntent = HashMap<Int, TemplateMatch>()
-        val candidates = candidates(lattice)
+        val candidates = candidates(lattice, prefilterFor(context.kinds))
         var ti = candidates.nextSetBit(0)
         while (ti >= 0) {
             val t = templates[ti]
             val intent = intents[t.intentIndex]
-            if (context.kinds == null || intent.kind in context.kinds) {
+            // A template that is only an app slot reads nothing when the device's apps are not known.
+            if ((context.kinds == null || intent.kind in context.kinds) && !(t.onlyApp && context.apps.isEmpty)) {
                 val m = matcher.match(t)
                 if (m != null) {
                     val prev = bestByIntent[t.intentIndex]
@@ -261,27 +257,76 @@ class RuleRecognizer @JvmOverloads constructor(
         )
     }
 
-    /** Templates worth matching: those with an anchor word in the input (exactly, by skeleton or fuzzily). */
-    private fun candidates(lattice: Lattice): BitSet {
+    /** The prefilter of the templates of [kinds], or of all of them. */
+    private fun prefilterFor(kinds: Set<IntentKind>?): Prefilter {
+        if (kinds == null || intents.all { it.kind in kinds }) return prefilter
+        return kindPrefilters.computeIfAbsent(kinds) { wanted ->
+            Prefilter.of(templates) { intents[it.intentIndex].kind in wanted }
+        }
+    }
+
+    /**
+     * Templates worth matching: those of [filter] with an anchor word in the input (exactly, by skeleton or fuzzily).
+     */
+    private fun candidates(lattice: Lattice, filter: Prefilter): BitSet {
         val set = BitSet(templates.size)
-        for (i in alwaysCandidates) set.set(i)
+        for (i in filter.alwaysCandidates) set.set(i)
         val seen = HashSet<String>()
         for (units in lattice.unitsFrom) {
             for (u in units) {
                 if (u.kind != UnitKind.WORD && u.kind != UnitKind.PROCLITIC) continue
                 if (!seen.add(u.key)) continue
-                anchorIndex[u.key]?.forEach { set.set(it) }
-                if (u.key.length >= MIN_SKELETON_ANCHOR) skeletonIndex[u.skeleton]?.forEach { set.set(it) }
+                filter.anchorIndex[u.key]?.forEach { set.set(it) }
+                if (u.key.length >= MIN_SKELETON_ANCHOR) filter.skeletonIndex[u.skeleton]?.forEach { set.set(it) }
                 if (u.fuzzyEligible && u.key.length >= MIN_FUZZY_ANCHOR) {
                     for (len in u.key.length - 2..u.key.length + 2) {
-                        for (a in anchorsByLength[len].orEmpty()) {
-                            if (fuzzy.penalty(u.key, a) != null) anchorIndex[a]?.forEach { set.set(it) }
+                        for (a in filter.anchorsByLength[len].orEmpty()) {
+                            if (fuzzy.penalty(u.key, a) != null) filter.anchorIndex[a]?.forEach { set.set(it) }
                         }
                     }
                 }
             }
         }
         return set
+    }
+
+    /**
+     * The prefilter indexes of some templates (indices into the recognizer's templates): their anchor words, exactly,
+     * by skeleton and by length for fuzzy lookup, and the templates without anchors, which are always matched.
+     */
+    private class Prefilter(
+        val anchorIndex: Map<String, IntArray>,
+        val skeletonIndex: Map<String, IntArray>,
+        val anchorsByLength: Map<Int, List<String>>,
+        val alwaysCandidates: IntArray,
+    ) {
+        companion object {
+            fun of(templates: List<CompiledTemplate>, include: (CompiledTemplate) -> Boolean): Prefilter {
+                val index = HashMap<String, MutableList<Int>>()
+                val skeletons = HashMap<String, MutableList<Int>>()
+                val always = ArrayList<Int>()
+                for ((ti, t) in templates.withIndex()) {
+                    if (!include(t)) continue
+                    if (t.alwaysCandidate) {
+                        always += ti
+                        continue
+                    }
+                    for (a in t.anchors) {
+                        index.getOrPut(a) { ArrayList() } += ti
+                        if (a.length >= MIN_SKELETON_ANCHOR) {
+                            skeletons.getOrPut(HebrewNormalizer.skeleton(a)) { ArrayList() } += ti
+                        }
+                    }
+                }
+                val anchorIndex = index.mapValues { it.value.distinct().toIntArray() }
+                return Prefilter(
+                    anchorIndex = anchorIndex,
+                    skeletonIndex = skeletons.mapValues { it.value.distinct().toIntArray() },
+                    anchorsByLength = anchorIndex.keys.filter { it.length >= MIN_FUZZY_ANCHOR }.groupBy { it.length },
+                    alwaysCandidates = always.toIntArray(),
+                )
+            }
+        }
     }
 
     private fun rankOrder(context: RecognitionContext): Comparator<Ranked> = Comparator { a, b ->
@@ -358,6 +403,10 @@ class RuleRecognizer @JvmOverloads constructor(
     }
 
     private companion object {
+        val SINGLE_KINDS = setOf(IntentKind.ACTION, IntentKind.QUERY)
+
+        /** A template of a tool, as a reading names it ([Interpretation.matchedSentence]). */
+        fun slotKey(toolId: String, template: String?): String = "$toolId\u0000$template"
         const val MIN_SKELETON_ANCHOR = 4
         const val MIN_FUZZY_ANCHOR = 3
 

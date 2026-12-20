@@ -212,6 +212,13 @@ class PackValidator(
                     "\">=$COMPONENT_SINCE\""
                 error("engine-feature", root.key("engine"), message)
             }
+            // An older engine reads a lone app slot as text, and the template takes any short request.
+            val onlyApp = pack.tools.any { tool -> tool.hebrewSentences.any { isOnlyAppSlot(it, tool) } }
+            if (onlyApp && ONLY_APP_SINCE > lowest) {
+                val message = "a template that is only an app slot (\"{app}\") came in engine $ONLY_APP_SINCE; an " +
+                    "older one reads it as text that takes any short request. Start the range at \">=$ONLY_APP_SINCE\""
+                error("engine-feature", root.key("engine"), message)
+            }
         }
 
         private fun checkManifest() {
@@ -317,7 +324,7 @@ class PackValidator(
                 }
                 case.now?.let { if (!isIsoDateTime(it)) problems += path.key("now") to "'$it' is not an ISO date-time" }
                 case.plan?.let { plan ->
-                    for (id in listOfNotNull(plan.trigger) + plan.conditions + plan.steps) {
+                    for (id in listOfNotNull(plan.trigger) + plan.conditions.map(PackTester::toolOf) + plan.steps) {
                         if (!context.exists(id)) problems += path.key("plan") to "unknown tool '$id'"
                     }
                     if (plan.steps.isEmpty()) problems += path.key("plan").key("steps") to "a plan needs a step"
@@ -742,6 +749,17 @@ class PackValidator(
 
         /** The engine that knows `run.intent.component`. */
         private val COMPONENT_SINCE = SemVer(0, 3, 0)
+
+        /** The engine that reads a template that is only an app slot as an installed app's name (stage1-rules §2.3). */
+        private val ONLY_APP_SINCE = SemVer(0, 4, 0)
+
+        private val LONE_SLOT = Regex("""^\s*\{([A-Za-z_][A-Za-z0-9_]*)\}\s*$""")
+
+        /** Whether [template] is one slot of [tool] alone, and that slot is an app. */
+        fun isOnlyAppSlot(template: String, tool: Tool): Boolean {
+            val name = LONE_SLOT.find(template)?.groupValues?.get(1) ?: return false
+            return tool.params[name]?.type == ParamType.APP
+        }
 
         /** Pack ids under this prefix belong to the project (docs/skills-system/authoring.md). */
         const val RESERVED_PREFIX = "core."

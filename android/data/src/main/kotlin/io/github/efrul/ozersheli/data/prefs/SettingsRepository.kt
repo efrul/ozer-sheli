@@ -22,7 +22,7 @@ enum class AddressForm { PLURAL, MASCULINE, FEMININE }
 enum class HomeZmanChip { NEXT, CANDLES, OFF }
 
 /** The dashboard's sections that can be moved or hidden (docs/design/screens.md §1 and §10), in their default order. */
-enum class HomeSection { SUGGESTED, UPCOMING, LISTS, NOTES, STATS }
+enum class HomeSection { SUGGESTED, UPCOMING, LISTS, NOTES, STATS, AUTOMATIONS }
 
 /** The order of the dashboard's sections and which of them are hidden ("סדר הלוח", docs/design/screens.md §10). */
 data class HomeLayout(val order: List<HomeSection> = HomeSection.entries, val hidden: Set<HomeSection> = emptySet()) {
@@ -118,6 +118,9 @@ data class AssistantSettings(
     val rootActions: Boolean = false,
 )
 
+/** Where a saved place is, in degrees: arriving there or leaving it can start an automation (`trigger.place`). */
+data class SavedPosition(val latitude: Double, val longitude: Double)
+
 val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
 /**
@@ -145,6 +148,8 @@ class SettingsRepository(
         val directCalls = booleanPreferencesKey("calls.direct")
         val homeAddress = stringPreferencesKey("places.home")
         val workAddress = stringPreferencesKey("places.work")
+        val homePosition = stringPreferencesKey("places.home.position")
+        val workPosition = stringPreferencesKey("places.work.position")
         val rootActions = booleanPreferencesKey("device.root_actions")
         val speakReplies = booleanPreferencesKey("assistant.speak_replies")
         val updateChannel = stringPreferencesKey("updates.channel")
@@ -158,6 +163,8 @@ class SettingsRepository(
         val homeHidden = stringPreferencesKey("home.hidden")
         val onboardingDone = booleanPreferencesKey("onboarding.done")
         val notesAsList = booleanPreferencesKey("notes.as_list")
+        val automationsPaused = booleanPreferencesKey("automations.paused")
+        val listenInBackground = booleanPreferencesKey("automations.listen_in_background")
     }
 
     val appearance: Flow<AppearanceSettings> = store.data.map { p ->
@@ -187,6 +194,14 @@ class SettingsRepository(
             workAddress = p[Keys.workAddress],
             rootActions = p[Keys.rootActions] ?: false,
         )
+    }.distinctUntilChanged()
+
+    /** The positions saved for `home` and `work`, by place; a place without one is not in it. */
+    val placePositions: Flow<Map<String, SavedPosition>> = store.data.map { p ->
+        buildMap {
+            p[Keys.homePosition]?.let(::position)?.let { put(HOME, it) }
+            p[Keys.workPosition]?.let(::position)?.let { put(WORK, it) }
+        }
     }.distinctUntilChanged()
 
     val updateChannel: Flow<UpdateChannel> = store.data.map { p ->
@@ -241,6 +256,25 @@ class SettingsRepository(
     val notesAsList: Flow<Boolean> = store.data.map { p -> p[Keys.notesAsList] ?: false }.distinctUntilChanged()
 
     suspend fun setNotesAsList(asList: Boolean) = store.edit { it[Keys.notesAsList] = asList }
+
+    /**
+     * "השהה את כל האוטומציות" (docs/platform/automation.md §6): while it is on, a trigger that fires runs nothing, and
+     * the run is recorded as paused.
+     */
+    val automationsPaused: Flow<Boolean> =
+        store.data.map { p -> p[Keys.automationsPaused] ?: false }.distinctUntilChanged()
+
+    suspend fun setAutomationsPaused(paused: Boolean) = store.edit { it[Keys.automationsPaused] = paused }
+
+    /**
+     * "להאזין לטלפון גם כשהאפליקציה סגורה" (docs/platform/automation.md §2): while an automation waits for the battery,
+     * the charger, headphones or Wi-Fi and the app is not the default assistant, a foreground service with a quiet
+     * notification keeps listening. On unless turned off; off, those events are heard only while the app runs.
+     */
+    val listenInBackground: Flow<Boolean> =
+        store.data.map { p -> p[Keys.listenInBackground] ?: true }.distinctUntilChanged()
+
+    suspend fun setListenInBackground(enabled: Boolean) = store.edit { it[Keys.listenInBackground] = enabled }
 
     /** Whether the user finished or dismissed the onboarding (docs/design/screens.md §11). */
     val onboardingDone: Flow<Boolean> = store.data.map { p -> p[Keys.onboardingDone] ?: false }.distinctUntilChanged()
@@ -313,6 +347,12 @@ class SettingsRepository(
         if (text.isEmpty()) prefs.remove(key) else prefs[key] = text
     }
 
+    /** Saves where `home` or `work` is; null removes it. */
+    suspend fun setPlacePosition(place: String, position: SavedPosition?) = store.edit { prefs ->
+        val key = if (place == WORK) Keys.workPosition else Keys.homePosition
+        if (position == null) prefs.remove(key) else prefs[key] = "${position.latitude},${position.longitude}"
+    }
+
     suspend fun setUpdateChannel(channel: UpdateChannel) = store.edit { it[Keys.updateChannel] = channel.name }
 
     suspend fun setUpdateMode(mode: UpdateMode) = store.edit { it[Keys.updateMode] = mode.name }
@@ -338,6 +378,21 @@ class SettingsRepository(
         } else {
             p[Keys.pinnedSuggestions] =
                 updated.joinToString("\n")
+        }
+    }
+
+    companion object {
+        /** The saved places, as `places.saved` and `trigger.place` name them. */
+        const val HOME = "home"
+        const val WORK = "work"
+
+        /** "latitude,longitude", as [setPlacePosition] keeps it; null for anything else. */
+        internal fun position(text: String): SavedPosition? {
+            val parts = text.split(',')
+            if (parts.size != 2) return null
+            val latitude = parts[0].trim().toDoubleOrNull()?.takeIf { it in -90.0..90.0 } ?: return null
+            val longitude = parts[1].trim().toDoubleOrNull()?.takeIf { it in -180.0..180.0 } ?: return null
+            return SavedPosition(latitude, longitude)
         }
     }
 }

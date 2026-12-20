@@ -10,18 +10,22 @@ import io.github.efrul.ozersheli.data.prefs.HomeSection
 import io.github.efrul.ozersheli.data.prefs.HomeZmanChip
 import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
 import io.github.efrul.ozersheli.platform.BatteryStatus
+import io.github.efrul.ozersheli.platform.CalendarEntry
 import io.github.efrul.ozersheli.platform.HebrewDates
+import io.github.efrul.ozersheli.ui.automations.AutomationCard
 import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 
-/** What a row of "הבא בתור" is: a reminder, a repeating one, or the clock app's next alarm. */
-enum class UpcomingKind { REMINDER, REPEATING, ALARM }
+/** What a row of "הבא בתור" is: a reminder, a repeating one, the clock app's next alarm, or a calendar event. */
+enum class UpcomingKind { REMINDER, REPEATING, ALARM, EVENT }
 
 /**
  * A row of "הבא בתור" (docs/design/screens.md §1): the [time] in large type with its [day] under it ("היום", "מחר"),
- * the text, and what it is ([kind]: "תזכורת", "תזכורת חוזרת", "שעון מעורר").
+ * the text, and what it is ([kind]: "תזכורת", "תזכורת חוזרת", "שעון מעורר", "יומן"). An event that starts within the
+ * hour says in how many minutes ([minutesAway]: "יומן · בעוד 19 דק׳"), and [event] opens it in the calendar app.
  */
 @Immutable
 data class UpcomingItem(
@@ -31,9 +35,15 @@ data class UpcomingItem(
     val text: String,
     val kind: UpcomingKind,
     val overdue: Boolean,
+    val minutesAway: Long? = null,
+    val event: CalendarEventRef? = null,
 ) {
     val repeating: Boolean get() = kind == UpcomingKind.REPEATING
 }
+
+/** A calendar event's occurrence, to open it in the calendar app: its id, and when it begins and ends (epoch ms). */
+@Immutable
+data class CalendarEventRef(val id: Long, val begin: Long, val end: Long)
 
 /**
  * The header's zmanim chip (docs/design/screens.md §1): "שקיעה 16:38", or candle lighting "שישי 16:05". A tap asks the
@@ -111,6 +121,10 @@ data class HomeUiState(
     val showWelcome: Boolean = false,
     /** The sections shown under the header, in the order set in "מראה" (docs/design/screens.md §10). */
     val sections: List<HomeSection> = HomeSection.entries,
+    /** "אוטומציות": a card for each automation, the newest first (docs/design/screens.md §1). */
+    val automations: List<AutomationCard> = emptyList(),
+    /** "השהיית כל האוטומציות" is on: the section's badge says so. */
+    val automationsPaused: Boolean = false,
     val loading: Boolean = true,
 ) {
     companion object {
@@ -132,13 +146,14 @@ data class HomeUiState(
             hebrewDate: String = HebrewDates.hebrewHeader(HebrewDates.dayInfo(now, zone)),
             zmanChip: ZmanChip? = null,
             listItems: Map<Long, List<String>> = emptyMap(),
+            events: List<CalendarEntry> = emptyList(),
         ): HomeUiState = HomeUiState(
             greeting = HebrewDates.greeting(now.toLocalTime()),
             dateLine = HebrewDates.gregorianHeader(now.toLocalDate()),
             hebrewDate = hebrewDate,
             device = device,
             zmanChip = zmanChip,
-            upcoming = upcoming(now, zone, words, reminders, device.nextAlarmAt),
+            upcoming = upcoming(now, zone, words, reminders, device.nextAlarmAt, events),
 
             lists = lists,
             listItems = listItems,
@@ -149,13 +164,17 @@ data class HomeUiState(
             loading = false,
         )
 
-        /** Pending reminders and the next alarm, soonest first (overdue reminders stay, first), at most a few. */
+        /**
+         * Pending reminders, the calendar's coming [events] and the next alarm, soonest first (overdue reminders stay,
+         * first), at most a few.
+         */
         fun upcoming(
             now: LocalDateTime,
             zone: ZoneId,
             words: HebrewDates.DayWords,
             reminders: List<Reminder>,
             alarm: LocalDateTime?,
+            events: List<CalendarEntry> = emptyList(),
         ): List<UpcomingItem> {
             fun item(id: Long, at: LocalDateTime, text: String, kind: UpcomingKind) = UpcomingItem(
                 id = id,
@@ -169,8 +188,18 @@ data class HomeUiState(
                 val at = LocalDateTime.ofInstant(Instant.ofEpochMilli(r.triggerAt), zone)
                 val repeating = r.repeat != io.github.efrul.ozersheli.data.model.ReminderRepeat.NONE
                 at to item(r.id, at, r.text, if (repeating) UpcomingKind.REPEATING else UpcomingKind.REMINDER)
+            } + events.filter { !it.allDay && it.start.isAfter(now) }.map { e ->
+                // Rounded up: 19 minutes and a half is "בעוד 20 דק׳", and half a minute "בעוד דקה".
+                val minutes = (Duration.between(now, e.start).seconds + 59) / 60
+                e.start to item(e.eventId, e.start, e.title, UpcomingKind.EVENT).copy(
+                    minutesAway = minutes.takeIf { it <= SOON_MINUTES },
+                    event = CalendarEventRef(e.eventId, e.beginMillis, e.endMillis),
+                )
             } + listOfNotNull(alarm?.let { it to item(ALARM_ID, it, "", UpcomingKind.ALARM) })
             return rows.sortedBy { it.first }.take(UPCOMING_LIMIT).map { it.second }
         }
+
+        /** An event that starts within this many minutes says in how many ("בעוד 19 דק׳"). */
+        private const val SOON_MINUTES = 60L
     }
 }

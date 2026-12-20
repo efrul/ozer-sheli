@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
+import java.time.ZoneId
 
 class TemplatesTest {
     private val scope = Scope.of(
@@ -180,5 +181,17 @@ class TemplatesTest {
         assertEquals("2.5, אמא", Values.text(listOf(2.5, EntityValue("אמא"))))
         assertEquals(mapOf("query" to "אמא"), Values.plain(EntityValue("אמא"), keepEntities = true))
         assertEquals("2026-12-16T14:00", Values.plain(NowValue(EngineFixtures.NOW)))
+    }
+
+    @Test
+    fun `epoch fields follow the time zone as it is when they are read`() {
+        var zone = ZoneId.of("Asia/Jerusalem")
+        val fields = ValueFields(zone = { zone })
+        assertEquals(1_797_746_400_000L, fields.field("2026-12-20T08:00", "epochMillis"))
+        // The phone moved to another time zone, and the engine was built before.
+        zone = ZoneId.of("America/New_York")
+        assertEquals(1_797_771_600_000L, fields.field("2026-12-20T08:00", "epochMillis"))
+        assertEquals(1_797_771_600L, fields.withHebrewDates { _, _ -> "" }.field("2026-12-20T08:00", "epochSeconds"))
+        assertEquals(ZoneId.of("UTC"), ValueFields(zone = ZoneId.of("UTC")).zone)
     }
 }

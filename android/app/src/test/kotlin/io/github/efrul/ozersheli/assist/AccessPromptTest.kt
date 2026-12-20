@@ -39,6 +39,22 @@ class AccessPromptTest {
             actions("permission android.permission.ACCESS_FINE_LOCATION"),
         )
         assertEquals(listOf(ResultAction.GRANT_PHONE), actions("permission android.permission.CALL_PHONE"))
+        // An automation whose trigger or condition needs a permission to see the phone, before it is saved.
+        assertEquals(
+            listOf(ResultAction.GRANT_BLUETOOTH),
+            actions("missing permissions: android.permission.BLUETOOTH_CONNECT"),
+        )
+        assertEquals(
+            listOf(ResultAction.GRANT_LOCATION),
+            actions(
+                "missing permissions: android.permission.ACCESS_FINE_LOCATION, " +
+                    "android.permission.ACCESS_BACKGROUND_LOCATION",
+            ),
+        )
+        assertEquals(
+            listOf(ResultAction.GRANT_BACKGROUND_LOCATION),
+            actions("condition condition.wifi: permission android.permission.ACCESS_BACKGROUND_LOCATION"),
+        )
         // A permission the app does not ask for, or another failure: retrying is all there is.
         assertEquals(listOf(ResultAction.RETRY), actions("permission android.permission.BODY_SENSORS"))
         assertEquals(listOf(ResultAction.RETRY), actions("no dialer"))

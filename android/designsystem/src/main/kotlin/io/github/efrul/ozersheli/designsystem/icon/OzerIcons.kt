@@ -179,6 +179,9 @@ object OzerIcons {
 
     @DrawableRes val Agenda = R.drawable.ic_view_agenda
 
+    /** An automation ("אוטומציה" in the "+" menu, and an automation whose trigger has no icon of its own). */
+    @DrawableRes val Bolt = R.drawable.ic_bolt
+
     /**
      * Icon for a name used by result cards and suggestions: a tool id ("reminders.create": the part before the dot), a
      * category icon from skills/categories.yaml (a Material Symbols name such as "calendar_month") or a short name.
@@ -217,6 +220,7 @@ object OzerIcons {
         "done", "task_alt" -> Done
         "wifi" -> Wifi
         "bluetooth" -> Bluetooth
+        "automation", "automations", "bolt" -> Bolt
         else -> Sparkle
     }
 }

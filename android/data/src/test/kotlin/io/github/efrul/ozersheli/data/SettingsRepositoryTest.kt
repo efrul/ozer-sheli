@@ -5,6 +5,7 @@ import io.github.efrul.ozersheli.data.prefs.AddressForm
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.data.prefs.HomeLayout
 import io.github.efrul.ozersheli.data.prefs.HomeSection
+import io.github.efrul.ozersheli.data.prefs.SavedPosition
 import io.github.efrul.ozersheli.data.prefs.SettingsRepository
 import io.github.efrul.ozersheli.data.prefs.UpdateChannel
 import io.github.efrul.ozersheli.data.prefs.UpdateMode
@@ -135,14 +136,23 @@ class SettingsRepositoryTest {
         val repo = SettingsRepository(store)
         assertEquals("every section, in the default order", HomeSection.entries, repo.homeLayout.first().visible)
 
-        val order =
-            listOf(HomeSection.NOTES, HomeSection.UPCOMING, HomeSection.SUGGESTED, HomeSection.LISTS, HomeSection.STATS)
+        val order = listOf(
+            HomeSection.NOTES,
+            HomeSection.UPCOMING,
+            HomeSection.SUGGESTED,
+            HomeSection.LISTS,
+            HomeSection.STATS,
+            HomeSection.AUTOMATIONS,
+        )
         repo.setHomeOrder(order)
         repo.setHomeSectionShown(HomeSection.STATS, false)
         repo.setHomeSectionShown(HomeSection.SUGGESTED, false)
         repo.homeLayout.first().let {
             assertEquals(order, it.order)
-            assertEquals(listOf(HomeSection.NOTES, HomeSection.UPCOMING, HomeSection.LISTS), it.visible)
+            assertEquals(
+                listOf(HomeSection.NOTES, HomeSection.UPCOMING, HomeSection.LISTS, HomeSection.AUTOMATIONS),
+                it.visible,
+            )
         }
         repo.setHomeSectionShown(HomeSection.SUGGESTED, true)
         assertEquals(setOf(HomeSection.STATS), repo.homeLayout.first().hidden)
@@ -162,6 +172,7 @@ class SettingsRepositoryTest {
                 HomeSection.SUGGESTED,
                 HomeSection.UPCOMING,
                 HomeSection.STATS,
+                HomeSection.AUTOMATIONS,
             ),
             layout.order,
         )
@@ -219,5 +230,41 @@ class SettingsRepositoryTest {
         assertEquals(listOf("battery"), repo.pinnedSuggestions.first())
         repo.setSuggestionPinned("battery", false)
         assertEquals(emptyList<String>(), repo.pinnedSuggestions.first())
+    }
+
+    @Test
+    fun placePositionsAreKeptApartFromTheAddresses() = runTest(UnconfinedTestDispatcher()) {
+        val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
+            tmp.newFile("places.preferences_pb")
+        }
+        val repo = SettingsRepository(store)
+        assertEquals(emptyMap<String, SavedPosition>(), repo.placePositions.first())
+
+        val home = SavedPosition(31.778012345, 35.235398765)
+        repo.setPlaceAddress("home", "הרצל 10, ירושלים")
+        repo.setPlacePosition("home", home)
+        repo.setPlacePosition("work", SavedPosition(32.0853, 34.781768))
+        assertEquals(home, repo.placePositions.first()["home"])
+        assertEquals(SavedPosition(32.0853, 34.781768), repo.placePositions.first()["work"])
+        assertEquals("the address stays as it was", "הרצל 10, ירושלים", repo.assistant.first().homeAddress)
+
+        repo.setPlacePosition("work", null)
+        assertEquals(setOf("home"), repo.placePositions.first().keys)
+        assertNull(SettingsRepository.position("31.7,"))
+        assertNull(SettingsRepository.position("91,35"))
+        assertEquals(SavedPosition(-33.9, 151.2), SettingsRepository.position("-33.9, 151.2"))
+    }
+
+    @Test
+    fun listeningInTheBackgroundIsOnUntilTurnedOff() = runTest(UnconfinedTestDispatcher()) {
+        val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
+            tmp.newFile("listen.preferences_pb")
+        }
+        val repo = SettingsRepository(store)
+        assertTrue(repo.listenInBackground.first())
+        repo.setListenInBackground(false)
+        assertEquals(false, repo.listenInBackground.first())
     }
 }

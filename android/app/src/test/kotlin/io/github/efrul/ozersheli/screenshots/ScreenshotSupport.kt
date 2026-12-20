@@ -214,17 +214,26 @@ internal object SampleData {
 
     val shopping = TaskListWithItems(
         list = TaskList(id = 1, name = "קניות", icon = "cart", pinned = true, createdAt = created),
+        // Quantities as in the sketch (the design review, D39).
         items = listOf(
-            "חלב" to false,
-            "לחם מחמצת" to false,
-            "עגבניות" to false,
-            "גבינה צהובה" to false,
-            "קפה" to false,
-            "ביצים" to true,
-            "תפוחים" to true,
-            "שמן זית" to true,
-        ).mapIndexed { index, (text, done) ->
-            ListItem(id = index + 1L, listId = 1, text = text, done = done, position = index, createdAt = created)
+            Triple("חלב", false, "×2"),
+            Triple("לחם מחמצת", false, null),
+            Triple("עגבניות", false, "1 ק״ג"),
+            Triple("גבינה צהובה", false, null),
+            Triple("קפה", false, null),
+            Triple("ביצים", true, "12"),
+            Triple("תפוחים", true, null),
+            Triple("שמן זית", true, null),
+        ).mapIndexed { index, (text, done, quantity) ->
+            ListItem(
+                id = index + 1L,
+                listId = 1,
+                text = text,
+                done = done,
+                position = index,
+                createdAt = created,
+                quantity = quantity,
+            )
         },
     )
 }

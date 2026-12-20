@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.time.DayOfWeek
 
 /** Multi-part requests: sequences, immediate conditions and triggers (docs/nlu/stage1-rules.md §5). */
 class CompoundRecognitionTest {
@@ -31,6 +32,34 @@ class CompoundRecognitionTest {
     }
 
     @Test
+    fun `a later part refers back to what the previous one acted on`() {
+        val texts = listOf(
+            "תדליק את הפנס ואז תכבי אותו",
+            "תדליקי פנס ואז תכבי אותו",
+            "תדליק את הפנס, ואחר כך תכבה אותו",
+        )
+        for (text in texts) {
+            val c = compound(text)
+            assertEquals(CompoundKind.IMMEDIATE, c.kind, text)
+            assertEquals(listOf("torch.set", "torch.set"), c.steps.map { it.toolId }, text)
+            assertEquals(listOf("true", "false"), c.steps.map { render(it.params.getValue("state")) }, text)
+        }
+    }
+
+    @Test
+    fun `a part read as the same tool with its pronoun keeps its own words`() {
+        val c = compound("תדליק את הפנס ותזכיר לי בעוד עשר דקות לכבות אותו")
+        assertEquals(listOf("torch.set", "reminders.create"), c.steps.map { it.toolId })
+        assertEquals("לכבות אותו", render(c.steps[1].params.getValue("text")))
+    }
+
+    @Test
+    fun `a pronoun that nothing clear reads stays unread`() {
+        // No tool closes an app: "תסגור את וייז" is not a step, and neither is "תסגור אותו".
+        assertNull(recognizer.recognizeCompound("תפתח את וייז ואז תסגור אותו", context))
+    }
+
+    @Test
     fun `trigger without an end marker`() {
         val c = compound("כשאני מגיע הביתה תזכיר לי לקחת כביסה")
         assertEquals(CompoundKind.AUTOMATION, c.kind)
@@ -50,6 +79,116 @@ class CompoundRecognitionTest {
         assertEquals("20", render(c.conditions[0].params.getValue("level")))
         assertEquals(listOf("settings.open"), c.steps.map { it.toolId })
         assertEquals("battery_saver", render(c.steps[0].params.getValue("setting")))
+    }
+
+    @Test
+    fun `a condition said in the negative`() {
+        for (text in listOf("אם זה לא שבת תדליק את הפנס", "אם אין חג תדליק את הפנס", "תדליק את הפנס אלא אם זה שבת")) {
+            val c = compound(text)
+            assertEquals(CompoundKind.IMMEDIATE, c.kind, text)
+            assertEquals(listOf("condition.is_shabbat"), c.conditions.map { it.toolId }, text)
+            assertTrue(c.conditions.single().negated, text)
+            assertEquals(listOf("torch.set"), c.steps.map { it.toolId }, text)
+            assertEquals("true", render(c.steps[0].params.getValue("state")), text)
+        }
+        // One negation word for each thing the clause names.
+        assertTrue(compound("אם זה לא שבת ולא חג תדליק את הפנס").conditions.single().negated)
+        val automation = compound("כל יום בשבע בבוקר תדליק את הפנס אם זה לא שבת")
+        assertEquals(CompoundKind.AUTOMATION, automation.kind)
+        assertEquals("trigger.time.at", automation.trigger?.toolId)
+        assertTrue(automation.conditions.single().negated)
+        assertEquals(Repeat.ALWAYS, automation.repeat)
+        // Said in the positive, it is not negated.
+        assertTrue(compound("אם זה שבת תדליק את הפנס").conditions.none { it.negated })
+    }
+
+    @Test
+    fun `a negation is never dropped`() {
+        // Without the word these would be read as their own opposite, so they are not read at all.
+        for (text in listOf(
+            "אם זה שבת אל תדליק את הפנס",
+            "תדליק את הפנס אלא אם זה לא שבת",
+            "אם זה שבת ולא חג תדליק את הפנס",
+            "כשאני לא מגיע הביתה תזכיר לי לקחת כביסה",
+        )) {
+            val c = recognizer.recognizeCompound(text, context)
+            assertTrue(c == null || c.conditions.none { it.toolId == "condition.is_shabbat" }, "$text: $c")
+            assertTrue(c?.trigger == null, "$text: $c")
+        }
+        // A negation before a command forbids it: the request is not read as that command, not even as a suggestion.
+        val suggest = NluConfig().suggestThreshold
+        for (text in listOf("אם זה שבת אל תדליק את הפנס", "אל תדליק את הפנס", "תדליק את הפנס ולא תכבה")) {
+            assertNull(recognizer.recognizeCompound(text, context), text)
+            val torch = recognizer.recognize(text, context).filter { it.toolId == "torch.set" && it.score >= suggest }
+            assertTrue(torch.isEmpty(), "$text: $torch")
+        }
+    }
+
+    @Test
+    fun `a negation not before a command is no prohibition`() {
+        // "לא" before an infinitive, and "אל תשכח" inside a reminder's text.
+        val note = recognizer.recognize("תרשום פתק לא לשכוח את המטריה", context).first()
+        assertEquals("notes.create", note.toolId)
+        val reminder = recognizer.recognize("תזכיר לי מחר בשמונה אל תשכח לקנות חלב", context).first()
+        assertEquals("reminders.create", reminder.toolId)
+        assertEquals("אל תשכח לקנות חלב", render(reminder.params.getValue("text")))
+    }
+
+    @Test
+    fun `a condition without any of its params is no condition`() {
+        // "היום" alone matches the start of "[היום] {days}" and leaves the days out: that names no condition.
+        for (text in listOf("אם היום תדליק את הפנס", "אם זה תדליק את הפנס")) {
+            val c = recognizer.recognizeCompound(text, context)
+            assertTrue(c == null || c.conditions.none { it.toolId == "condition.weekday" }, "$text: $c")
+        }
+        val c = compound("אם זה בימי חול תדליק את הפנס")
+        assertEquals(listOf("condition.weekday"), c.conditions.map { it.toolId })
+        assertEquals(listOf("torch.set"), c.steps.map { it.toolId })
+    }
+
+    @Test
+    fun `a condition template without a slot needs no params`() {
+        // "<battery_word> (חלשה|נמוכה)" has no slot to skip: the battery is low by the builtin's own level.
+        val c = compound("אם הסוללה חלשה תדליק את הפנס")
+        assertEquals(listOf("condition.battery.below"), c.conditions.map { it.toolId })
+        assertTrue(c.conditions[0].params.isEmpty())
+        assertEquals(listOf("torch.set"), c.steps.map { it.toolId })
+    }
+
+    @Test
+    fun `the marker chooses between a trigger and a condition that read a clause alike`() {
+        // "כש" says something happens: the moment the phone starts charging.
+        val trigger = compound("כשהטלפון בטעינה תדליק את הפנס")
+        assertEquals(CompoundKind.AUTOMATION, trigger.kind)
+        assertEquals("trigger.charging", trigger.trigger?.toolId)
+        assertTrue(trigger.conditions.isEmpty())
+
+        // "אם" says something is so: checked now.
+        val condition = compound("אם הטלפון בטעינה תדליק את הפנס")
+        assertEquals(CompoundKind.IMMEDIATE, condition.kind)
+        assertNull(condition.trigger)
+        assertEquals(listOf("condition.charging"), condition.conditions.map { it.toolId })
+
+        // A change after "אם" is read by the trigger alone, and stays the trigger.
+        val change = compound("אם אני מחבר את הטלפון לטעינה תדליק את הפנס")
+        assertEquals(CompoundKind.AUTOMATION, change.kind)
+        assertEquals("trigger.charging", change.trigger?.toolId)
+
+        // Each clause as its own marker says.
+        val both = compound("כשאני מחבר אוזניות, אם הטלפון בטעינה תדליק את הפנס")
+        assertEquals("trigger.headphones", both.trigger?.toolId)
+        assertEquals(listOf("condition.charging"), both.conditions.map { it.toolId })
+        assertEquals(listOf("torch.set"), both.steps.map { it.toolId })
+    }
+
+    @Test
+    fun `a clause runs past a word that only might start a new part`() {
+        // "וויפי" could be "ו" + "ויפי", a word a template starts with: that cut is a guess, not the clause's end.
+        for (text in listOf("אם יש וויפי תדליק את הפנס", "אם אין וויפי תדליק את הפנס")) {
+            val c = compound(text)
+            assertEquals(listOf("condition.wifi"), c.conditions.map { it.toolId }, text)
+            assertEquals(listOf("torch.set"), c.steps.map { it.toolId }, text)
+        }
     }
 
     @Test
@@ -86,12 +225,122 @@ class CompoundRecognitionTest {
     }
 
     @Test
+    fun `a trigger clause without a marker at the start`() {
+        val c = compound("כל יום בשבע בבוקר תדליק את הפנס")
+        assertEquals(CompoundKind.AUTOMATION, c.kind)
+        assertEquals("trigger.time.at", c.trigger?.toolId)
+        assertEquals("07:00", render(c.trigger!!.params.getValue("time")))
+        assertEquals(DayOfWeek.entries.toSet(), (c.trigger!!.params.getValue("days") as SlotValue.Weekdays).days)
+        assertEquals(listOf("torch.set"), c.steps.map { it.toolId })
+        // "כל" says it comes every day.
+        assertEquals(Repeat.ALWAYS, c.repeat)
+    }
+
+    @Test
+    fun `a trigger clause without a marker at the end`() {
+        val c = compound("תכבה את הפנס כל ערב בעשר")
+        assertEquals(CompoundKind.AUTOMATION, c.kind)
+        assertEquals("trigger.time.at", c.trigger?.toolId)
+        assertEquals("22:00", render(c.trigger!!.params.getValue("time")))
+        assertEquals(listOf("torch.set"), c.steps.map { it.toolId })
+        assertEquals("false", render(c.steps[0].params.getValue("state")))
+        assertEquals(Repeat.ALWAYS, c.repeat)
+    }
+
+    @Test
+    fun `a zman trigger without a marker runs once unless it says every time`() {
+        val once = compound("חצי שעה לפני כניסת שבת תכבה את הפנס")
+        assertEquals("trigger.zmanim", once.trigger?.toolId)
+        assertEquals("candle_lighting", render(once.trigger!!.params.getValue("event")))
+        assertEquals("1800", render(once.trigger!!.params.getValue("before")))
+        assertEquals(listOf("torch.set"), once.steps.map { it.toolId })
+        assertEquals(Repeat.ONCE, once.repeat)
+
+        val always = compound("בכל צאת שבת תדליק את הפנס")
+        assertEquals("trigger.zmanim", always.trigger?.toolId)
+        assertEquals("havdalah", render(always.trigger!!.params.getValue("event")))
+        assertEquals(Repeat.ALWAYS, always.repeat)
+    }
+
+    @Test
+    fun `a leading clause runs past a comma inside it`() {
+        val c = compound("בכל ערב שבת, שעה לפני הדלקת נרות, תזכיר לי לכבות את הדוד")
+        assertEquals(CompoundKind.AUTOMATION, c.kind)
+        assertEquals("trigger.zmanim", c.trigger?.toolId)
+        assertEquals("3600", render(c.trigger!!.params.getValue("before")))
+        assertEquals(setOf(DayOfWeek.FRIDAY), (c.trigger!!.params.getValue("days") as SlotValue.Weekdays).days)
+        assertEquals(listOf("reminders.create"), c.steps.map { it.toolId })
+        assertEquals("לכבות את הדוד", render(c.steps[0].params.getValue("text")))
+        assertEquals(Repeat.ALWAYS, c.repeat)
+    }
+
+    @Test
+    fun `a leading clause is not the start of free text`() {
+        // "{item} ל <list_word> {list}" could take all that comes before "לרשימת" as the item.
+        val text = "כל יום שישי בצהריים תוסיף חלות לרשימת הקניות"
+        for (reading in recognizer.recognize(text, context)) {
+            val item = reading.params["item"]?.let(::render) ?: continue
+            assertTrue(!item.startsWith("כל"), "${reading.toolId} ${reading.params}")
+        }
+        val c = compound(text)
+        assertEquals(CompoundKind.AUTOMATION, c.kind)
+        assertEquals("trigger.time.at", c.trigger?.toolId)
+        assertEquals(setOf(DayOfWeek.FRIDAY), (c.trigger!!.params.getValue("days") as SlotValue.Weekdays).days)
+        assertEquals(listOf("lists.add"), c.steps.map { it.toolId })
+        assertEquals("חלות", render(c.steps[0].params.getValue("item")))
+        assertEquals(Repeat.ALWAYS, c.repeat)
+        // After the start of the request, a repeat can be the text's own.
+        val note = recognizer.recognize("תרשום פתק כל ערב לנעול את הדלת", context).first()
+        assertEquals("notes.create", note.toolId)
+        assertEquals("כל ערב לנעול את הדלת", render(note.params.getValue("text")))
+    }
+
+    @Test
+    fun `a trigger marker clause still works and repeats only when it says so`() {
+        val c = compound("כשנכנסת שבת תכבה את הפנס")
+        assertEquals("trigger.zmanim", c.trigger?.toolId)
+        assertEquals("candle_lighting", render(c.trigger!!.params.getValue("event")))
+        assertEquals(Repeat.ONCE, c.repeat)
+    }
+
+    @Test
+    fun `a command verb does not start a trigger clause without a marker`() {
+        // "תחבר" is one letter away from the trigger's "מחבר": read as a trigger, two commands became an automation.
+        val lead = recognizer.recognizeCompound("תחבר את האוזניות ותדליק את הפנס", context)
+        assertTrue(lead?.trigger == null, "$lead")
+        val tail = recognizer.recognizeCompound("תדליק את הפנס ותנתק את האוזניות", context)
+        assertTrue(tail?.trigger == null, "$tail")
+        // With a marker it is the trigger.
+        val marked = compound("כשאני מחבר את האוזניות תדליק את הפנס")
+        assertEquals("trigger.headphones", marked.trigger?.toolId)
+        assertEquals("connected", render(marked.trigger!!.params.getValue("state")))
+        assertEquals(listOf("torch.set"), marked.steps.map { it.toolId })
+    }
+
+    @Test
+    fun `a request whose own template has the days and time stays one request`() {
+        // A repeating reminder and an alarm take the time themselves: no automation around them.
+        assertNull(recognizer.recognizeCompound("תזכיר לי כל יום בתשע בערב לקחת כדור", context))
+        assertNull(recognizer.recognizeCompound("כל יום בתשע בערב תזכיר לי לקחת כדור", context))
+        assertNull(recognizer.recognizeCompound("תעיר אותי בשבע", context))
+        assertNull(recognizer.recognizeCompound("תזכיר לי מחר בשמונה לקנות חלב", context))
+    }
+
+    @Test
+    fun `a trigger or a condition alone is not a request`() {
+        assertTrue(recognizer.recognize("כל יום בשבע", context.copy(kinds = setOf(IntentKind.TRIGGER))).isNotEmpty())
+        assertNull(recognizer.recognizeCompound("כל יום בשבע", context))
+    }
+
+    @Test
     fun `single requests have no compound reading`() {
         assertNull(recognizer.recognizeCompound("תדליק את הפנס", context))
         assertNull(recognizer.recognizeCompound("תזכיר לי מחר בשמונה לקנות חלב וביצים", context))
         // "וגם ביצים" is part of the reminder, not a new command.
         assertNull(recognizer.recognizeCompound("תזכיר לי לקנות חלב וגם ביצים", context))
         assertNull(recognizer.recognizeCompound("תוסיף חלב ולחם לרשימת הקניות", context))
+        // "ולהתקשר" is a soft cut: two strong parts do not beat the one reminder that holds both.
+        assertNull(recognizer.recognizeCompound("תזכיר לי לקנות חלב ולהתקשר לאמא", context))
     }
 
     @Test

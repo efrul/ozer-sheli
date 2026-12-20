@@ -1,14 +1,24 @@
 package io.github.efrul.ozersheli.platform
 
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import io.github.efrul.ozersheli.data.repo.HebrewText
+import io.github.efrul.ozersheli.nlu.InstalledApps
+import io.github.efrul.ozersheli.nlu.lexicon.AppAlias
+import io.github.efrul.ozersheli.nlu.lexicon.AppAliases
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.IOException
 
 /** A launchable app with the names people use for it. */
 data class AppEntry(val packageName: String, val activity: String, val label: String, val aliases: List<String>) {
@@ -19,15 +29,55 @@ data class AppMatch(val app: AppEntry, val score: Double)
 
 /**
  * Index of launcher apps for `apps.open` / `apps.find` (docs/skills-system/builtins.md). Matches labels and Hebrew
- * aliases ("וואטסאפ", "מפות"), ignoring niqqud, punctuation and case, with a small typo tolerance.
+ * aliases ("וואטסאפ", "מפות"), ignoring niqqud, punctuation and case, with a small typo tolerance. The aliases are
+ * [ALIASES] and the names in the APK's `nlu/he/apps.yaml`, the same names `ozer test` treats as installed.
+ *
+ * It also gives the recognizer the names of the installed apps ([installedApps]): a request that is only one of them
+ * opens the app (docs/nlu/stage1-rules.md §2.3).
  */
-class AppIndex(private val context: Context) {
+class AppIndex(private val context: Context, private val io: CoroutineDispatcher = Dispatchers.IO) {
     private val mutex = Mutex()
     private var cache: List<AppEntry>? = null
 
+    /** The names of [cache], for the recognizer: none until the index first loads. */
+    @Volatile
+    private var names: InstalledApps = InstalledApps.NONE
+
     suspend fun all(refresh: Boolean = false): List<AppEntry> = mutex.withLock {
-        if (refresh || cache == null) cache = load()
+        if (refresh || cache == null) {
+            val loaded = load()
+            cache = loaded
+            names = namesOf(loaded)
+        }
         cache.orEmpty()
+    }
+
+    /**
+     * The labels and aliases of the installed apps, for every request the assistant reads: the same instance until the
+     * apps change, and none before the index first loads ([start]).
+     */
+    fun installedApps(): InstalledApps = names
+
+    /**
+     * Loads the index in [scope] and keeps it current: installing, updating or removing an app loads it again, so the
+     * next request knows the new name. [io.github.efrul.ozersheli.OzerApp] calls it once.
+     */
+    fun start(scope: CoroutineScope) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                scope.launch { all(refresh = true) }
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_CHANGED)
+            addAction(Intent.ACTION_PACKAGE_REPLACED)
+            addDataScheme("package")
+        }
+        // System broadcasts reach a receiver that is not exported.
+        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        scope.launch { all() }
     }
 
     fun invalidate() {
@@ -56,8 +106,9 @@ class AppIndex(private val context: Context) {
         .setComponent(app.component)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
 
-    private suspend fun load(): List<AppEntry> = withContext(Dispatchers.IO) {
+    private suspend fun load(): List<AppEntry> = withContext(io) {
         val pm = context.packageManager
+        val spoken = spokenNames()
         val main = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         pm.queryIntentActivities(main, PackageManager.MATCH_ALL)
             .filter { it.activityInfo.packageName != context.packageName }
@@ -67,15 +118,41 @@ class AppIndex(private val context: Context) {
                     packageName = pkg,
                     activity = info.activityInfo.name,
                     label = info.loadLabel(pm).toString(),
-                    aliases = ALIASES[pkg].orEmpty(),
+                    aliases = (ALIASES[pkg].orEmpty() + spoken[pkg].orEmpty()).distinct(),
                 )
             }
             .distinctBy { it.packageName to it.activity }
             .sortedBy { it.label }
     }
 
+    /** The names in the APK's `apps.yaml` ([AppAliases]) by package; none when the file cannot be read. */
+    private fun spokenNames(): Map<String, List<String>> = try {
+        val text = context.assets.open(APPS_YAML).use { it.readBytes().decodeToString() }
+        spokenByPackage(AppAliases.parse(text))
+    } catch (_: IOException) {
+        emptyMap()
+    } catch (_: IllegalArgumentException) {
+        emptyMap()
+    }
+
     companion object {
         private const val MIN_SCORE = 0.6
+
+        /** The spoken names of common apps, as the APK has `nlu-data/he/apps.yaml`. */
+        private const val APPS_YAML = "nlu/he/apps.yaml"
+
+        /** Each package of [aliases] with the names of its app. */
+        internal fun spokenByPackage(aliases: List<AppAlias>): Map<String, List<String>> {
+            val byPackage = HashMap<String, MutableList<String>>()
+            for (alias in aliases) {
+                for (pkg in alias.packages) byPackage.getOrPut(pkg) { ArrayList() } += alias.names
+            }
+            return byPackage
+        }
+
+        /** The names the recognizer knows [apps] by: each label and alias. */
+        internal fun namesOf(apps: List<AppEntry>): InstalledApps =
+            InstalledApps(apps.flatMap { listOf(it.label) + it.aliases })
 
         /** Hebrew names for common apps. Packs can add more later (`lexicon`). */
         val ALIASES: Map<String, List<String>> = mapOf(

@@ -45,7 +45,16 @@ interface WidgetDependencies {
      * and is armed again, any other one is disarmed, and its notification is cleared.
      */
     suspend fun completeReminder(id: Long)
+
+    /**
+     * The calendar's events with a time that start after [now], today and tomorrow, the soonest first: "הבא בתור"
+     * shows them with the reminders. None without access to the calendar.
+     */
+    suspend fun upcomingEvents(now: LocalDateTime): List<WidgetEvent> = emptyList()
 }
+
+/** A calendar event for a widget: its [title] (maybe blank), and when this occurrence [begin]s and [end]s. */
+data class WidgetEvent(val id: Long, val title: String, val begin: Instant, val end: Instant)
 
 interface WidgetDependenciesProvider {
     val widgetDependencies: WidgetDependencies

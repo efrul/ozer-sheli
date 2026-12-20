@@ -4,6 +4,9 @@ package io.github.efrul.ozersheli.skills
 object PackPatterns {
     val PACK_ID = Regex("^[a-z0-9]+(\\.[a-z0-9_-]+)+$")
     val TOOL_ID = Regex("^[a-z0-9_]+(\\.[a-z0-9_-]+)+$")
+
+    /** A condition in a test's expected plan: a tool id, or `not ` and one for a condition said in the negative. */
+    val CONDITION = Regex("^(not )?[a-z0-9_]+(\\.[a-z0-9_-]+)+$")
     val CATEGORY = Regex("^[a-z0-9_-]+(/[a-z0-9_-]+)*$")
 
     /** Names usable in sentences and templates: params, lists, verbs, rules, steps. */
@@ -286,7 +289,11 @@ internal object PackSchema {
             mapOf(
                 "kind" to Field(StringShape(values = listOf("immediate", "automation"))),
                 "trigger" to Field(toolId),
-                "conditions" to Field(ListShape(toolId)),
+                "conditions" to Field(
+                    ListShape(
+                        StringShape(PackPatterns.CONDITION, "a tool id such as condition.weekday, or 'not' and one"),
+                    ),
+                ),
                 "steps" to Field(ListShape(toolId)),
             ),
         )

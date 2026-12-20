@@ -1,6 +1,8 @@
 package io.github.efrul.ozersheli
 
 import android.app.Application
+import io.github.efrul.ozersheli.automations.AutomationNotifications
+import io.github.efrul.ozersheli.automations.ListeningService
 import io.github.efrul.ozersheli.reminders.Notifications
 import io.github.efrul.ozersheli.stopwatch.StopwatchNotifier
 import io.github.efrul.ozersheli.updates.AndroidUpdateNotifier
@@ -8,6 +10,7 @@ import io.github.efrul.ozersheli.widgets.WidgetDependencies
 import io.github.efrul.ozersheli.widgets.WidgetDependenciesProvider
 import io.github.efrul.ozersheli.widgets.WidgetPreviews
 import io.github.efrul.ozersheli.widgets.WidgetUpdater
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 /** The application: owns the [AppGraph] (ADR-0008) and starts the few things that run for the whole process. */
@@ -23,12 +26,26 @@ class OzerApp :
         super.onCreate()
         graph = AppGraph(this)
         graph.startEngine()
+        // The installed apps' names, so that a name alone opens its app; installing or removing one reloads them.
+        graph.appIndex.start(graph.appScope)
         Notifications.createChannels(this)
+        AutomationNotifications.createChannel(this)
+        ListeningService.createChannel(this)
         StopwatchNotifier.createChannel(this)
         AndroidUpdateNotifier.createChannel(this)
         graph.appScope.launch {
             graph.settings.assistant.collect { graph.speechEngines.preferred = it.speechEngine }
         }
+        // A zmanim trigger without a city fires at the city in settings: choosing another one moves it.
+        graph.appScope.launch { graph.settings.zmanimCity.drop(1).collect { graph.automationQueue.rearmAll() } }
+        // The battery, the charger, headphones, Wi-Fi and Bluetooth, for the automations that wait for them.
+        graph.phoneEvents.start(graph.appScope)
+        // The saved places they wait for: proximity alerts, set again here since a reboot clears them.
+        graph.placeAlerts.start(graph.appScope)
+        // A place saved somewhere else moves the circle its automations wait for.
+        graph.appScope.launch { graph.settings.placePositions.drop(1).collect { graph.automationQueue.rearmAll() } }
+        // Without the assistant role, a foreground service keeps that listening while the app is closed.
+        graph.backgroundListening.start(graph.appScope)
         WidgetUpdater(this, graph).start(graph.appScope)
         graph.appScope.launch { WidgetPreviews.publishOnce(this@OzerApp) }
         // The daily update check (WorkManager) follows the "עדכונים" setting; "off" cancels it.

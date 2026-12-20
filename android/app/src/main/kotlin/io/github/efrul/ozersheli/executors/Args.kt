@@ -105,12 +105,13 @@ internal object Args {
 
 /**
  * Splits spoken list items: "חלב, ביצים ולחם" → [חלב, ביצים, לחם] (docs/design/screens.md §6). Commas always split.
- * The conjunction ו splits too ("חלב ולחם"), except in words that start with ו ("וניל", "ופלים").
+ * The conjunction ו splits too ("חלב ולחם", "ו-2 לחם"), except in words that start with ו ("וניל", "ופלים") and in
+ * the half of a quantity ("קילו וחצי עגבניות").
  */
 internal object ItemSplitter {
     private val WORDS_STARTING_WITH_VAV = setOf(
         "וניל", "ופל", "ופלים", "ורד", "ורדים", "ויטמין", "ויטמינים", "וודקה", "ויסקי", "וזלין", "ווקום", "וופל",
-        "וופלים", "וריד", "ויילון", "וילון", "וילונות", "ועד", "וטרינר", "ווי",
+        "וופלים", "וריד", "ויילון", "וילון", "וילונות", "ועד", "וטרינר", "ווי", "וחצי", "ורבע",
     )
 
     fun split(text: String): List<String> = text
@@ -127,7 +128,8 @@ internal object ItemSplitter {
             val isConjunction = word.length > 2 && word.startsWith("ו") && word !in WORDS_STARTING_WITH_VAV &&
                 !word.startsWith("וו")
             if (isConjunction) {
-                result += mutableListOf(word.removePrefix("ו"))
+                // "ו-2 לחם": the hyphen after ו before a number or a foreign word is not part of the item.
+                result += mutableListOf(word.removePrefix("ו").trimStart('-', '־'))
             } else {
                 result.last() += word
             }
@@ -140,9 +142,9 @@ internal object ItemSplitter {
 internal fun hebrewPrefix(letter: String, word: String): String =
     if (word.firstOrNull()?.let { it in 'א'..'ת' } == true) letter + word else "$letter-$word"
 
-/** Builds a Hebrew enumeration: "חלב", "חלב ולחם", "חלב, ביצים ולחם". */
+/** Builds a Hebrew enumeration: "חלב", "חלב ולחם", "חלב, ביצים ולחם", and "חלב ו-10 פיתות" before a number. */
 internal fun hebrewJoin(items: List<String>): String = when (items.size) {
     0 -> ""
     1 -> items[0]
-    else -> items.dropLast(1).joinToString(", ") + " ו" + items.last()
+    else -> items.dropLast(1).joinToString(", ") + " " + hebrewPrefix("ו", items.last())
 }
