@@ -6,15 +6,21 @@ import android.content.Intent
 import android.os.Looper
 import android.os.PowerManager
 import android.speech.RecognizerIntent
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.OzerApp
+import io.github.efrul.ozersheli.engine.InputSource
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -30,6 +36,9 @@ class AssistActivityTest {
     private val app: OzerApp = ApplicationProvider.getApplicationContext()
     private val power = shadowOf(app.getSystemService(PowerManager::class.java))
     private val keyguard = shadowOf(app.getSystemService(KeyguardManager::class.java))
+
+    @get:Rule
+    val compose = createEmptyComposeRule()
 
     @Before
     fun setUp() {
@@ -86,6 +95,40 @@ class AssistActivityTest {
     }
 
     @Test
+    fun `over the lock screen a private request unlocks the phone, and then it is answered`() {
+        keyguard.setIsDeviceLocked(true)
+        keyguard.setKeyguardLocked(true)
+        val window = open(Intent.ACTION_VOICE_COMMAND).visible()
+        controller(window).submitText("מה התזכורות שלי", InputSource.VOICE)
+        answer(window) { it.actions == listOf(ResultAction.UNLOCK) }
+
+        compose.onNodeWithText("פתיחת הנעילה").performClick()
+        // The unlock screen comes instead of the window, which waits for it.
+        window.pause().stop()
+        assertFalse(window.get().isFinishing)
+        window.restart().resume()
+        // Android says that it was dismissed before it counts the phone as unlocked.
+        keyguard.setKeyguardLocked(false)
+        keyguard.setIsDeviceLocked(false)
+        answer(window) { it.title?.startsWith("אין תזכורות") == true }
+    }
+
+    @Test
+    fun `a phone that stays locked keeps the card that asked`() {
+        keyguard.setIsDeviceLocked(true)
+        keyguard.setKeyguardLocked(true)
+        val window = open(Intent.ACTION_VOICE_COMMAND).visible()
+        controller(window).submitText("מה התזכורות שלי", InputSource.VOICE)
+        answer(window) { it.actions == listOf(ResultAction.UNLOCK) }
+
+        compose.onNodeWithText("פתיחת הנעילה").performClick()
+        keyguard.setKeyguardLocked(true)
+        pass(seconds = 2)
+        assertFalse(window.get().isFinishing)
+        compose.onNodeWithText("פתיחת הנעילה").assertIsDisplayed()
+    }
+
+    @Test
     fun `it is offered for the button of wired and Bluetooth headsets`() {
         assertEquals(
             setOf(
@@ -103,6 +146,12 @@ class AssistActivityTest {
         }
     }
 
-    private fun phase(window: ActivityController<AssistActivity>) =
-        ViewModelProvider(window.get())[AssistantViewModel::class.java].controller.state.value.phase
+    private fun controller(window: ActivityController<AssistActivity>) =
+        ViewModelProvider(window.get())[AssistantViewModel::class.java].controller
+
+    private fun phase(window: ActivityController<AssistActivity>) = controller(window).state.value.phase
+
+    /** Waits for an answer that is [expected]: the engine is built and runs on threads of its own. */
+    private fun answer(window: ActivityController<AssistActivity>, expected: (ResultUi) -> Boolean) =
+        compose.waitUntil(timeoutMillis = 60_000) { controller(window).state.value.result?.let(expected) == true }
 }

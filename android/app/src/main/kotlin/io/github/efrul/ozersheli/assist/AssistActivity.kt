@@ -40,6 +40,7 @@ import io.github.efrul.ozersheli.widgets.WidgetIntents
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The assistant as a translucent activity (docs/platform/assistant.md): `ACTION_ASSIST`, the button of headsets
@@ -286,21 +287,26 @@ class AssistActivity : ComponentActivity() {
      */
     private fun unlock(request: Request?, handedOver: Boolean = false) {
         unlocking = true
+        fun answered(patience: Long) {
+            lifecycleScope.launch {
+                withTimeoutOrNull(patience) { while (graph.lockedPhone.isClosed()) delay(UNLOCK_POLL_MS) }
+                unlocking = false
+                locked = graph.lockedPhone.isClosed()
+                when {
+                    !locked -> controller.rerun(request)
+                    handedOver -> finish()
+                    else -> finishIfStopped()
+                }
+            }
+        }
         val callback = object : KeyguardManager.KeyguardDismissCallback() {
-            override fun onDismissSucceeded() {
-                unlocking = false
-                locked = false
-                controller.rerun(request)
-            }
+            // Android may say so a moment before it counts the phone as unlocked.
+            override fun onDismissSucceeded() = answered(UNLOCK_MS)
 
-            override fun onDismissCancelled() = stillLocked()
+            override fun onDismissCancelled() = answered(0L)
 
-            override fun onDismissError() = stillLocked()
-
-            private fun stillLocked() {
-                unlocking = false
-                if (handedOver) finish() else finishIfStopped()
-            }
+            // Also when there is nothing left to dismiss: a finger on the sensor unlocked the phone meanwhile.
+            override fun onDismissError() = answered(0L)
         }
         getSystemService(KeyguardManager::class.java).requestDismissKeyguard(this, callback)
     }
@@ -335,6 +341,9 @@ class AssistActivity : ComponentActivity() {
 
         /** Longer than a phone in deep sleep takes to turn its screen on. */
         private const val WAKE_MS = 3_000L
+
+        private const val UNLOCK_MS = 1_000L
+        private const val UNLOCK_POLL_MS = 50L
 
         /**
          * What a press on a headset's button sends: Bluetooth ones the first, and wired ones the others, with the phone
