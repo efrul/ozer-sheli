@@ -1,10 +1,16 @@
 package io.github.efrul.ozersheli.screenshots
 
+import android.content.res.Resources
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -28,6 +34,10 @@ import io.github.efrul.ozersheli.designsystem.theme.StylePreset
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.nlu.ActionLabels
 import io.github.efrul.ozersheli.nlu.lexicon.LexiconYaml
+import org.junit.Assert.assertEquals
+import org.junit.rules.ExternalResource
+import org.junit.runners.model.MultipleFailureException
+import org.robolectric.RuntimeEnvironment
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -45,27 +55,77 @@ internal object Shots {
     /** The small phone of docs/dev/testing.md §3. */
     const val SMALL_PHONE = "he-rIL-ldrtl-w360dp-h640dp-xhdpi"
 
+    /**
+     * The densest phone the app is made for (docs/design/README.md §6): a small screen, with the system font at
+     * [MINI_PHONE_FONT]. What fits here fits on every phone, so every screen and every widget has a shot of it, named
+     * `*_mini_phone`, in which no text may be cut ([ShotDevice]).
+     */
+    const val MINI_PHONE = "he-rIL-ldrtl-w349dp-h597dp-220dpi"
+    const val MINI_PHONE_FONT = 1.31f
+
     const val SDK = 36
 
     private const val DIR = "src/test/screenshots"
 
-    fun path(name: String) = "$DIR/$name.png"
+    /** Whether the running test's device is [MINI_PHONE], the only one at 220 dpi. */
+    val onMiniPhone: Boolean get() = Resources.getSystem().displayMetrics.densityDpi == 220
+
+    /** The reference image of [name] on the test's device. */
+    fun path(name: String) = if (onMiniPhone) "$DIR/${name}_mini_phone.png" else "$DIR/$name.png"
+}
+
+/**
+ * The device of a screenshot test. Its class has it before the Compose rule (a lower `order`), since the activity reads
+ * the font size when it starts.
+ *
+ * On the mini phone it sets the system font size. As on a phone, dialogs, which are windows of their own, get it too,
+ * and text grows along the curve that Compose has for large fonts: small text more than titles.
+ *
+ * A shot that fails (it differs from its reference image, or cuts text) does so when the test ends, after the test's
+ * other shots were taken.
+ */
+internal class ShotDevice : ExternalResource() {
+    override fun before() {
+        failures = mutableListOf()
+        if (Shots.onMiniPhone) RuntimeEnvironment.setFontScale(Shots.MINI_PHONE_FONT)
+    }
+
+    override fun after() {
+        val found = failures.orEmpty()
+        failures = null
+        MultipleFailureException.assertEmpty(found)
+    }
+
+    companion object {
+        /** What failed in the running test; null in a class without this rule. */
+        private var failures: MutableList<Throwable>? = null
+
+        /** Runs [check], keeping its failure for the end of the test. */
+        fun check(check: () -> Unit) {
+            try {
+                check()
+            } catch (e: AssertionError) {
+                failures?.add(e) ?: throw e
+            }
+        }
+    }
 }
 
 /**
  * Sets [content] inside [OzerTheme] without wallpaper colors (the dynamic preset uses its fixed seed). [fontScale]
- * stands in for the system font size setting.
+ * replaces the system font size, in the window's own content only.
  */
 internal fun ComposeContentTestRule.setThemed(
     preset: StylePreset = StylePresets.Expressive,
     dark: Boolean = false,
     shapes: ShapeFamily = preset.shapes,
-    fontScale: Float = 1f,
+    fontScale: Float? = null,
     content: @Composable () -> Unit,
 ) {
     setContent {
-        val density = LocalDensity.current
-        CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+        val system = LocalDensity.current
+        val density = if (fontScale == null) system else Density(system.density, fontScale)
+        CompositionLocalProvider(LocalDensity provides density) {
             OzerTheme(preset = preset, shapeFamily = shapes, darkTheme = dark, dynamicColor = false) { content() }
         }
     }
@@ -77,19 +137,64 @@ internal fun ComposeContentTestRule.capture(
     preset: StylePreset = StylePresets.Expressive,
     dark: Boolean = false,
     shapes: ShapeFamily = preset.shapes,
-    fontScale: Float = 1f,
+    fontScale: Float? = null,
     content: @Composable () -> Unit,
 ) {
     setThemed(preset, dark, shapes, fontScale, content)
-    onRoot().captureRoboImage(Shots.path(name))
+    captureRoot(name)
+}
+
+/** Captures the window as it is now, as [name]. */
+internal fun ComposeContentTestRule.captureRoot(name: String) {
+    ShotDevice.check { onRoot().captureRoboImage(Shots.path(name)) }
+    ShotDevice.check { assertNothingCut(name, cutTexts()) }
 }
 
 /**
  * Captures every window as [name]: a dialog together with the screen under it. A dialog is a window of its own, so
- * [capture], which takes the one Compose root, cannot.
+ * [captureRoot], which takes the one Compose root, cannot.
  */
 @OptIn(ExperimentalRoborazziApi::class)
-internal fun captureScreen(name: String) = captureScreenRoboImage(Shots.path(name))
+internal fun ComposeContentTestRule.captureScreen(name: String) {
+    ShotDevice.check { captureScreenRoboImage(Shots.path(name)) }
+    ShotDevice.check { assertNothingCut(name, cutTexts()) }
+}
+
+/**
+ * On the mini phone, fails when [texts] of shot [name] are cut, other than the ones that may be. A reference image only
+ * shows that something changed; this finds the text that a new screen, or a longer string, cuts.
+ */
+internal fun assertNothingCut(name: String, texts: List<String>) {
+    if (Shots.onMiniPhone) assertEquals("$name: text that is cut", emptyList<String>(), texts - MAY_BE_CUT)
+}
+
+/**
+ * The texts on screen that do not fit their place: they end with "…", they are taller or wider than the room they got,
+ * or a word of theirs is broken between two lines.
+ */
+private fun SemanticsNodeInteractionsProvider.cutTexts(): List<String> =
+    onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
+        .fetchSemanticsNodes()
+        .mapNotNull { it.textLayout() }
+        .filter { it.isCut() }
+        .map { it.layoutInput.text.text }
+
+private fun SemanticsNode.textLayout(): TextLayoutResult? {
+    val results = mutableListOf<TextLayoutResult>()
+    config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+    return results.firstOrNull()
+}
+
+private fun TextLayoutResult.isCut(): Boolean {
+    val text = layoutInput.text.text
+    return hasVisualOverflow || (0 until lineCount).any { line ->
+        val end = getLineEnd(line)
+        isLineEllipsized(line) || (end in 1 until text.length && text[end - 1].isLetter() && text[end].isLetter())
+    }
+}
+
+/** The texts that may be cut on the mini phone. */
+private val MAY_BE_CUT = setOf<String>()
 
 /** The data the screens show: one morning in December, in Israel. */
 internal object SampleData {

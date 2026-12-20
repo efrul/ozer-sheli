@@ -28,7 +28,10 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = Application::class)
 class UpdatesScreenshotTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val device = ShotDevice()
+
+    @get:Rule(order = 1)
     val compose = createComposeRule()
 
     private val checkedAt = SampleData.now.minusMinutes(5).atZone(SampleData.zone).toInstant().toEpochMilli()
@@ -103,4 +106,8 @@ class UpdatesScreenshotTest {
             onBack = {},
         )
     }
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneAvailable() = available()
 }

@@ -7,8 +7,11 @@ import android.app.PendingIntent
 import android.appwidget.AppWidgetHostView
 import android.content.Intent
 import android.graphics.drawable.GradientDrawable
+import android.util.DisplayMetrics
+import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -143,6 +146,9 @@ internal object WidgetShots {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = WidgetShotsApp::class)
 class WidgetScreenshotTest {
+    @get:Rule
+    val device = ShotDevice()
+
     private val app: WidgetShotsApp get() = ApplicationProvider.getApplicationContext()
 
     @Before
@@ -396,6 +402,74 @@ class WidgetScreenshotTest {
         listOf(cell(ListWidget(), 184, 200, WidgetStyle.VIVID), cell(ListWidget(), 184, 200, WidgetStyle.TRANSPARENT)),
         listOf(cell(ListWidget(), 184, 200, WidgetStyle.OUTLINE), cell(ListWidget(), 184, 200, WidgetStyle.APP)),
     )
+
+    // Every widget on the mini phone, in the sizes of the catalog (docs/design/widgets.md) on its five-column grid.
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneCommandBar() = board(
+        "widget_command_bar",
+        listOf(miniCell(CommandBarWidget(), 4, 1)),
+        listOf(miniCell(CommandBarWidget(), 2, 1, WidgetStyle.TONAL), miniCell(CommandBarWidget(), 2, 1)),
+    )
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneQuickCapture() = board(
+        "widget_quick_capture",
+        listOf(miniCell(QuickCaptureWidget(), 1, 1), miniCell(QuickCaptureWidget(), 2, 1)),
+        listOf(miniCell(QuickCaptureWidget(), 2, 2), cell(QuickCaptureWidget(), 124, 170, WidgetStyle.VIVID)),
+    )
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneList() = board(
+        "widget_list",
+        listOf(miniCell(ListWidget(), 4, 2)),
+        listOf(miniCell(ListWidget(), 2, 2), miniCell(ListWidget(), 2, 2, WidgetStyle.TONAL)),
+    )
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneNote() = board(
+        "widget_note",
+        listOf(miniCell(NoteWidget(), 4, 2)),
+        listOf(miniCell(NoteWidget(), 2, 2), miniCell(NoteWidget(), 2, 1)),
+    )
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneNotes() = board(
+        "widget_notes",
+        listOf(miniCell(NotesWidget(), 4, 2)),
+        listOf(miniCell(NotesWidget(), 4, 3)),
+    )
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneNextUp() = board(
+        "widget_next_up",
+        listOf(miniCell(NextUpWidget(), 4, 2)),
+        listOf(miniCell(NextUpWidget(), 4, 1)),
+        listOf(miniCell(NextUpWidget(), 2, 1), miniCell(NextUpWidget(), 2, 1, WidgetStyle.OUTLINE)),
+    )
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneHebrewDate() = board(
+        "widget_hebrew_date",
+        listOf(miniCell(HebrewDateWidget(), 4, 1)),
+        listOf(miniCell(HebrewDateWidget(), 2, 1), miniCell(HebrewDateWidget(), 2, 1, WidgetStyle.TONAL)),
+        listOf(miniCell(HebrewDateWidget(), 2, 2), cell(HebrewDateWidget(), 124, 124, WidgetStyle.VIVID)),
+    )
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneSuggestions() = board(
+        "widget_suggestions",
+        listOf(miniCell(SuggestionsWidget(), 4, 1)),
+        listOf(miniCell(SuggestionsWidget(), 4, 2)),
+    )
 }
 
 /** One widget on the board: [widget] at [width]×[height] dp with [settings]. */
@@ -413,11 +487,23 @@ internal fun cell(
 ) = WidgetCell(widget, DpSize(width.dp, height.dp), settings)
 
 /**
+ * A widget of [columns]×[rows] cells on the mini phone's home screen: with five columns in 349dp, four cells are 261dp
+ * wide and one row is 89dp high, as in the sketches (`design/screenshots/small-phone/widgets-1.png`).
+ */
+private fun miniCell(
+    widget: GlanceAppWidget,
+    columns: Int,
+    rows: Int,
+    style: WidgetStyle = WidgetStyle.SYSTEM,
+) = cell(widget, width = columns * 68 - 11, height = rows * 102 - 13, style)
+
+/**
  * Lays the [rows] of widgets out on a home-screen-like gradient (RTL, as the phone qualifiers say) and captures
  * them as [name].
  */
 internal fun board(name: String, vararg rows: List<WidgetCell>) {
     val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+    if (Shots.onMiniPhone) activity.resources.displayMetrics.scaleTextInStraightLine()
     val density = activity.resources.displayMetrics.density
     fun px(dp: Float) = (dp * density).toInt()
     val root = LinearLayout(activity).apply {
@@ -455,7 +541,32 @@ internal fun board(name: String, vararg rows: List<WidgetCell>) {
             },
         )
     }
-    root.captureRoboImage(Shots.path(name))
+    ShotDevice.check { root.captureRoboImage(Shots.path(name)) }
+    ShotDevice.check { assertNothingCut(name, root.texts().filter { it.isCut() }.map { it.text.toString() }) }
+}
+
+/**
+ * Text in a widget grows with the system font in a straight line until Android 13, and from Android 14 on along a curve
+ * that spares large text. The mini phone's widgets are drawn with the straight line: it is what that phone does, and it
+ * takes more room.
+ */
+private fun DisplayMetrics.scaleTextInStraightLine() {
+    DisplayMetrics::class.java.getField("fontScaleConverter").set(this, null)
+}
+
+private fun View.texts(): List<TextView> = when (this) {
+    is TextView -> listOf(this)
+    is ViewGroup -> (0 until childCount).flatMap { getChildAt(it).texts() }
+    else -> emptyList()
+}
+
+/** Whether the view ends its text with "…", or has less room than the text takes. */
+private fun TextView.isCut(): Boolean {
+    val layout = layout ?: return false
+    val lines = 0 until layout.lineCount
+    return lines.any { layout.getEllipsisCount(it) > 0 } ||
+        layout.height > height - compoundPaddingTop - compoundPaddingBottom ||
+        lines.any { layout.getLineMax(it) > width - compoundPaddingLeft - compoundPaddingRight }
 }
 
 /** The shared configuration screen (docs/design/widgets.md, "הגדרת ווידג'ט") over a wallpaper-like background. */
@@ -463,7 +574,10 @@ internal fun board(name: String, vararg rows: List<WidgetCell>) {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = WidgetShotsApp::class)
 class WidgetConfigScreenshotTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val device = ShotDevice()
+
+    @get:Rule(order = 1)
     val compose = createComposeRule()
 
     private val app: WidgetShotsApp get() = ApplicationProvider.getApplicationContext()
@@ -490,6 +604,10 @@ class WidgetConfigScreenshotTest {
         size = DpSize(170.dp, 170.dp),
         choices = ContentChoices(),
     )
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneTransparentList() = transparentList()
 
     private fun configShot(
         name: String,

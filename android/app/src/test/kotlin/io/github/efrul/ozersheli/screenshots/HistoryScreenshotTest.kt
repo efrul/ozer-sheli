@@ -20,7 +20,10 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = Application::class)
 class HistoryScreenshotTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val device = ShotDevice()
+
+    @get:Rule(order = 1)
     val compose = createComposeRule()
 
     private val state = HistoryUiState(
@@ -67,4 +70,8 @@ class HistoryScreenshotTest {
     fun historyEmpty() = compose.capture("history_empty") {
         HistoryScreen(state = HistoryUiState(loading = false), actions = HistoryActions())
     }
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneHistory() = history()
 }
