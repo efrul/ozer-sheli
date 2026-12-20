@@ -22,9 +22,9 @@ import io.github.efrul.ozersheli.data.model.TaskList
  *
  * Versions: 1, the first; 2 adds `reminders.dayOfMonth` (an automatic migration: a new nullable column); 3 adds
  * `history.understood` and `history.score` (automatic, the same way); 4 adds the saved automations and their run
- * history (`automations`, `automation_runs`; automatic: new tables); 5 adds `list_items.quantity`; 6 adds the parts of
- * an automation's card, `automations.whenText`, `ifText`, `thenText` and `triggerTool` (both automatic: new nullable
- * columns).
+ * history (`automations`, `automation_runs`; automatic: new tables); 5 adds `list_items.quantity`; 6 adds an automation's
+ * name and the parts of its card, `automations.name`, `whenText`, `ifText`, `thenText` and `triggerTool` (both
+ * automatic: new nullable columns).
  */
 @Database(
     entities = [

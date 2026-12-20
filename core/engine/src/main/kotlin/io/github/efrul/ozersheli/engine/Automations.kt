@@ -52,6 +52,12 @@ enum class FireOutcome(val key: String) {
 
     /** It already ran as many times as `options.repeat` allows. */
     DONE("done"),
+
+    /** Run by hand ("הרצה עכשיו", [AutomationRunner.runNow]), and the steps succeeded. Not counted as a run. */
+    MANUAL("manual"),
+
+    /** Run by hand, and one of the steps failed. Not counted as a run. */
+    MANUAL_FAILED("manual_failed"),
 }
 
 /**
@@ -169,6 +175,23 @@ class AutomationRunner(
         val after = counted.copy(enabled = hasRunsLeft(counted))
         val outcome = if (report.ok) FireOutcome.RAN else FireOutcome.FAILED
         return Fired(after, AutomationRun(automation.id, at, outcome, trigger, report.steps, report.say, report.error))
+    }
+
+    /**
+     * Runs [automation]'s steps now, by hand ("הרצה עכשיו", docs/design/screens.md §7): without waiting for its trigger
+     * and without checking its conditions, whether it is on or off, paused, done or in its cooldown, so the user can
+     * see what it does. It is not counted as a run: its `repeat` and cooldown stay as they were. The steps read
+     * `{trigger.…}` from [trigger], the trigger's last answer when the app has one.
+     */
+    suspend fun runNow(
+        automation: Automation,
+        now: ZonedDateTime,
+        trigger: Map<String, Any?> = emptyMap(),
+    ): AutomationRun {
+        val context = BuiltinContext(now.toLocalDateTime(), dryRun = false, now.zone, now.offset)
+        val report = runner.run(automation.plan.copy(trigger = null, conditions = null), context, trigger)
+        val outcome = if (report.ok) FireOutcome.MANUAL else FireOutcome.MANUAL_FAILED
+        return AutomationRun(automation.id, now.toInstant(), outcome, trigger, report.steps, report.say, report.error)
     }
 
     companion object {

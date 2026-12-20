@@ -493,6 +493,24 @@ class AutomationsRepository(private val db: OzerDatabase, private val clock: Clo
         after
     }
 
+    /** Names [id] ("מצב לילה"); a blank [name] takes its name away. Returns the automation, or null when it is gone. */
+    suspend fun rename(id: String, name: String?): SavedAutomation? = db.withTransaction {
+        val automation = dao.get(id) ?: return@withTransaction null
+        val named = name?.trim()?.ifEmpty { null }
+        if (named == automation.name) return@withTransaction automation
+        automation.copy(name = named, updatedAt = clock.millis()).also { dao.update(it) }
+    }
+
+    /**
+     * Records a [run] that changed nothing of the automation's state, such as one run by hand ("הרצה עכשיו"). Returns
+     * false when the automation is gone, and then records nothing.
+     */
+    suspend fun recordRun(run: AutomationRunEntry): Boolean = db.withTransaction {
+        if (dao.get(run.automationId) == null) return@withTransaction false
+        dao.insertRun(run)
+        true
+    }
+
     /** Deletes [id] and its run history; the caller disarms it. */
     suspend fun delete(id: String) = dao.delete(id)
 

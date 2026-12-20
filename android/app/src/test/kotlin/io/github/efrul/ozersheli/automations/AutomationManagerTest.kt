@@ -306,6 +306,24 @@ class AutomationManagerTest {
         assertTrue(events.dispatch(connected).isEmpty())
     }
 
+    @Test
+    fun `run now runs the steps by hand, even when it is off, and records it without changing its state`() = runTest {
+        val saved = confirm("כל יום בשבע בבוקר תדליק את הפנס")
+        val off = manager.setEnabled(saved.id, false)!!
+        assertNull(alarms.armed[saved.id])
+
+        val run = manager.runNow(saved.id)
+        assertEquals(FireOutcome.MANUAL, run?.outcome)
+        assertEquals(1, torch.calls.size)
+        assertEquals(listOf("manual"), repository.runs(saved.id).first().map { it.outcome })
+        assertEquals(off, repository.get(saved.id))
+        assertNull("its alarm stays as it was", alarms.armed[saved.id])
+        assertTrue("a run by hand is not notified", notified.isEmpty())
+        assertNull(manager.runNow("gone"))
+
+        assertEquals("מצב בוקר", manager.rename(saved.id, "מצב בוקר")?.name)
+    }
+
     /** Says [text], confirms the automation the assistant offers, and returns it as it was saved. */
     private suspend fun confirm(text: String): SavedAutomation {
         val before = repository.all().map { it.id }.toSet()

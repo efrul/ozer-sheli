@@ -131,7 +131,8 @@ data class HistoryEntry(
  * [whenText], [ifText] and [thenText] are [title] in the parts its card shows (docs/design/screens.md §7): when it fires
  * ("כל יום ב-07:00"), its conditions ("רק בימי חול", null without any), and its steps ("פנס: תדליק"). [triggerTool] is
  * the id of its trigger's tool ("trigger.place.arrive"), which its icon is chosen by. An automation saved before they
- * were kept (version 6) has none of them, and shows [title] alone.
+ * were kept (version 6) has none of them, and shows [title] alone. [name] is what the user called it ("מצב לילה"),
+ * null until they do.
  */
 @Entity(tableName = "automations")
 data class SavedAutomation(
@@ -150,6 +151,7 @@ data class SavedAutomation(
     val ifText: String? = null,
     val thenText: String? = null,
     val triggerTool: String? = null,
+    val name: String? = null,
 )
 
 /**

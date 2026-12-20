@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.model.Arming
 import io.github.efrul.ozersheli.data.model.AutomationRunEntry
+import io.github.efrul.ozersheli.data.model.AutomationWords
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.data.repo.AutomationsRepository
 import io.github.efrul.ozersheli.data.repo.HebrewText
@@ -355,6 +356,34 @@ class RepositoriesTest {
         assertEquals(false, after?.enabled)
         assertNull(after?.nextAt)
         assertEquals(1, after?.runs)
+    }
+
+    @Test
+    fun automations_aNameAndARunByHand() = runTest {
+        val repo = AutomationsRepository(db, clock)
+        val words = AutomationWords(
+            title = "כל יום ב-23:00: נא לא להפריע: תדליק",
+            whenText = "כל יום ב-23:00",
+            thenText = "נא לא להפריע: תדליק",
+            triggerTool = "trigger.time.at",
+        )
+        val saved = repo.add("{}", words, id = "a1")
+        assertEquals("כל יום ב-23:00", saved.whenText)
+        assertNull(saved.ifText)
+        assertNull(saved.name)
+
+        assertEquals("מצב לילה", repo.rename("a1", "  מצב לילה ")?.name)
+        assertEquals("מצב לילה", repo.get("a1")?.name)
+        assertNull("a blank name takes it away", repo.rename("a1", " ")?.name)
+        assertNull(repo.rename("gone", "שם"))
+
+        // A run by hand is recorded without touching the automation's state.
+        val before = repo.get("a1")
+        val run = AutomationRunEntry(automationId = "a1", firedAt = clock.millis(), outcome = "manual", say = "הדלקתי")
+        assertTrue(repo.recordRun(run))
+        assertEquals(before, repo.get("a1"))
+        assertEquals(listOf("manual"), repo.runs("a1").first().map { it.outcome })
+        assertEquals(false, repo.recordRun(run.copy(automationId = "gone")))
     }
 
     @Test

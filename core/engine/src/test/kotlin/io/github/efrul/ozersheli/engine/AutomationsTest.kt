@@ -228,10 +228,37 @@ class AutomationsTest {
         assertEquals(FireOutcome.DISABLED, off.run.outcome)
         assertEquals(1, notes.calls.size)
         assertEquals(
-            setOf("ran", "failed", "conditions_not_met", "conditions_failed", "paused", "disabled", "cooldown", "done"),
-            FireOutcome.entries.map {
-                it.key
-            }.toSet(),
+            setOf(
+                "ran",
+                "failed",
+                "conditions_not_met",
+                "conditions_failed",
+                "paused",
+                "disabled",
+                "cooldown",
+                "done",
+                "manual",
+                "manual_failed",
+            ),
+            FireOutcome.entries.map { it.key }.toSet(),
         )
+    }
+
+    @Test
+    fun `run now runs the steps without the trigger or the conditions, and counts nothing`() = runTest {
+        battery = 80
+        val conditions = """{ "call": "condition.battery.below", "args": { "percent": 20 } }"""
+        val done = automation(conditions = conditions).copy(enabled = false, runs = 3, lastRun = Instant.EPOCH)
+        val run = runner.runNow(done, at("2026-12-17T12:00"), trigger = mapOf("text" to "כל יום ב-07:00"))
+        assertEquals(FireOutcome.MANUAL, run.outcome)
+        assertEquals(mapOf("text" to "בוקר: כל יום ב-07:00"), notes.calls.single())
+        assertEquals("רשמתי: בוקר: כל יום ב-07:00", run.say)
+        assertEquals(Instant.parse("2026-12-17T10:00:00Z"), run.firedAt)
+        assertTrue(clock.contexts.isEmpty(), "the trigger is not asked")
+        // A step that fails is a manual run that failed.
+        val steps = """[ { "id": "s1", "call": "contacts.find", "args": { "query": "אמא" } } ]"""
+        val failed = runner.runNow(automation(steps = steps), at("2026-12-17T12:00"))
+        assertEquals(FireOutcome.MANUAL_FAILED, failed.outcome)
+        assertEquals("no permission", failed.error)
     }
 }

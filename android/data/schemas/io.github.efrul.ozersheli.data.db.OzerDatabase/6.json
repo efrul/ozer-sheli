@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 6,
-    "identityHash": "21f07faf071654637706049f0f07ed32",
+    "identityHash": "30db03dd51de43c08256429a9af6d001",
     "entities": [
       {
         "tableName": "notes",
@@ -345,7 +345,7 @@
       },
       {
         "tableName": "automations",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `title` TEXT NOT NULL, `plan` TEXT NOT NULL, `enabled` INTEGER NOT NULL, `runs` INTEGER NOT NULL, `lastRunAt` INTEGER, `nextAt` INTEGER, `nextText` TEXT, `nextData` TEXT, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `whenText` TEXT, `ifText` TEXT, `thenText` TEXT, `triggerTool` TEXT, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `title` TEXT NOT NULL, `plan` TEXT NOT NULL, `enabled` INTEGER NOT NULL, `runs` INTEGER NOT NULL, `lastRunAt` INTEGER, `nextAt` INTEGER, `nextText` TEXT, `nextData` TEXT, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `whenText` TEXT, `ifText` TEXT, `thenText` TEXT, `triggerTool` TEXT, `name` TEXT, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -427,6 +427,11 @@
           {
             "fieldPath": "triggerTool",
             "columnName": "triggerTool",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
             "affinity": "TEXT"
           }
         ],
@@ -524,7 +529,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '21f07faf071654637706049f0f07ed32')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '30db03dd51de43c08256429a9af6d001')"
     ]
   }
 }

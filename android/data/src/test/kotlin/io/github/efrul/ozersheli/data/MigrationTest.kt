@@ -118,7 +118,7 @@ class MigrationTest {
     }
 
     @Test
-    fun version5To6_keepsAutomationsWithoutTheirParts() {
+    fun version5To6_keepsAutomationsWithoutTheirPartsOrAName() {
         helper.createDatabase(NAME, 5).use { db ->
             db.execSQL(
                 "INSERT INTO automations (id, title, plan, enabled, runs, createdAt, updatedAt) " +
@@ -126,11 +126,11 @@ class MigrationTest {
             )
         }
         helper.runMigrationsAndValidate(NAME, 6, true).use { db ->
-            val parts = "SELECT title, whenText, ifText, thenText, triggerTool FROM automations WHERE id = 'a'"
+            val parts = "SELECT title, whenText, ifText, thenText, triggerTool, name FROM automations WHERE id = 'a'"
             db.query(parts).use { row ->
                 assertTrue(row.moveToFirst())
                 assertEquals("כל יום ב-07:00: פנס: תדליק", row.getString(0))
-                for (column in 1..4) assertTrue("an old automation has no parts", row.isNull(column))
+                for (column in 1..5) assertTrue("an old automation has no parts and no name", row.isNull(column))
             }
         }
     }

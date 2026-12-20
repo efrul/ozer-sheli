@@ -55,6 +55,7 @@ fun interface AutomationNotifier {
  * - [fire] runs an automation whose alarm went off, or whose event came, when the core's rules allow (on, not paused,
  *   under its repeat, out of its cooldown), records the run together with what it is armed for next, and tells the user
  *   when steps ran.
+ * - [runNow] runs an automation's steps by hand, whatever its trigger, conditions and state, and records the run.
  * - [restoreAlarms] sets again the alarms that are stored, without the engine, and [rearmAll] arms every automation
  *   anew: alarms do not survive a reboot, and a change of clock or time zone moves them.
  *
@@ -167,6 +168,24 @@ class AutomationManager(
             armLocked(id, runner, notBefore = null)
         }
     }
+
+    /**
+     * Runs automation [id]'s steps now, by hand ("הרצה עכשיו", [AutomationRunner.runNow]), with its trigger's last
+     * answer for the steps' `{trigger.…}`, and records the run in its history; its state and alarm stay as they are.
+     * Returns the run, or null when nothing ran: the automation is gone, its plan does not read, or there is no engine.
+     */
+    suspend fun runNow(id: String): AutomationRun? {
+        val runner = runner() ?: return null
+        val saved = repository.get(id) ?: return null
+        val plan = plan(saved) ?: return null
+        val armed = saved.nextData?.let(::data).orEmpty()
+        val run = runner.runNow(plan.automation(saved), ZonedDateTime.ofInstant(clock.instant(), zone()), armed)
+        repository.recordRun(run.entry())
+        return run
+    }
+
+    /** Names automation [id] ("מצב לילה"); a blank [name] takes its name away. */
+    suspend fun rename(id: String, name: String?): SavedAutomation? = repository.rename(id, name)
 
     /** Deletes automation [id] with its history, and its alarm. */
     suspend fun delete(id: String) {
