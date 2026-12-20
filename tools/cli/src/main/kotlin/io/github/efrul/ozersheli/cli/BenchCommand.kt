@@ -64,7 +64,7 @@ class BenchCommand(private val env: CommandEnv) {
                 cases + cases.filter { it.group == BenchGroup.CORE }.mapNotNull(Noise::apply)
         }
         val recognizer = project.recognizer(registry, config)
-        val results = BenchRunner(recognizer, registry, config).run(cases)
+        val results = BenchRunner(recognizer, registry, config, project.installedApps()).run(cases)
         val summary = BenchResults.of(results, env.wiring.engineName, LocalDate.now(), workspace.display(dataDir))
         val regressions = baseline?.let { summary.regressions(it, metrics = packId == null) }.orEmpty()
 

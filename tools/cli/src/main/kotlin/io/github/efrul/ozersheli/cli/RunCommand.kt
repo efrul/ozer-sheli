@@ -55,7 +55,8 @@ class RunCommand(private val env: CommandEnv) {
         val registry = project.registry(project.installedPacks(), project.categories()?.tree, project.lexicon())
         val recognizer = project.recognizer(registry, config)
 
-        val context = RecognitionContext(now, maxResults = MAX_RESULTS)
+        val apps = project.installedApps()
+        val context = RecognitionContext(now, maxResults = MAX_RESULTS, apps = apps)
         val interpretations = recognizer.recognize(text, context).sortedByDescending { it.score }
         val compound = recognizer.recognizeCompound(text, context)
 
@@ -69,7 +70,13 @@ class RunCommand(private val env: CommandEnv) {
             clock = Clock.fixed(now.atZone(zone).toInstant(), zone),
             config = config,
             options = PureBuiltins.engineOptions(
-                EngineOptions(dryRun = true, listener = recorder, automations = recorder, entities = DryRun.entities),
+                EngineOptions(
+                    dryRun = true,
+                    listener = recorder,
+                    automations = recorder,
+                    entities = DryRun.entities,
+                    apps = { apps },
+                ),
             ),
         )
         val turns = runBlocking {

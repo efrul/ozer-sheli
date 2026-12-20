@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.cli
 
 import io.github.efrul.ozersheli.builtins.PureBuiltins
+import io.github.efrul.ozersheli.nlu.InstalledApps
 import io.github.efrul.ozersheli.nlu.Lexicon
 import io.github.efrul.ozersheli.nlu.NluConfig
 import io.github.efrul.ozersheli.nlu.Recognizer
@@ -60,6 +61,9 @@ class Workspace(val workingDir: Path, val root: Path?) {
         const val SKILLS = "skills"
         const val CATEGORIES = "skills/categories.yaml"
         const val LEXICON = "nlu-data/he"
+
+        /** The spoken names of common apps, in the lexicon directory ([Project.installedApps]). */
+        const val APPS = "apps.yaml"
         const val BENCHMARK = "nlu-data/benchmark/he"
         const val BASELINE = "nlu-data/benchmark/baseline.json"
 
@@ -128,6 +132,20 @@ class Project(private val workspace: Workspace, private val wiring: NluWiring, p
             wiring.lexicons(dir)
         } catch (e: IllegalArgumentException) {
             throw CliFailure("cannot read the lexicon: ${e.message}")
+        }
+    }
+
+    /**
+     * The apps `test`, `run` and `bench` treat as installed: every app in the lexicon directory's `apps.yaml`, as if
+     * the phone had them all, so that "מחשבון" alone opens the calculator (docs/nlu/stage1-rules.md §2.3). None when
+     * there is no such file.
+     */
+    fun installedApps(): InstalledApps {
+        val file = lexiconDir?.resolve(Workspace.APPS)?.takeIf { it.isRegularFile() } ?: return InstalledApps.NONE
+        return try {
+            InstalledApps(wiring.appNames(file))
+        } catch (e: IllegalArgumentException) {
+            throw CliFailure("cannot read ${workspace.display(file)}: ${e.message}")
         }
     }
 

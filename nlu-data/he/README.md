@@ -5,7 +5,7 @@
 
 ```kotlin
 val global = LexiconYaml.loadDir(Path.of("nlu-data/he"))      // verbs, fillers, connectors, lexicon, confusions
-val apps = AppAliases.load(Path.of("nlu-data/he/apps.yaml"))   // לאינדקס האפליקציות באנדרואיד
+val apps = AppAliases.load(Path.of("nlu-data/he/apps.yaml"))   // האפליקציות "המותקנות" של ה-CLI
 val recognizer = RuleRecognizer(intents, global)
 ```
 
@@ -18,7 +18,7 @@ val recognizer = RuleRecognizer(intents, global)
 | `connectors.yaml` | `sequence`, `trigger`, `condition`, `unless`, `negation`, `repeat`, `recurring` | מחברים וסמנים של בקשות מורכבות | `recognizeCompound` |
 | `lexicon.yaml` | `traps`, `rules` | מילים שלא מפצלים לאות שימוש + גזע, וכללי הרחבה משותפים (`<part_of_day>`) | הסריג והמהדר |
 | `confusions.yaml` | `confusions` | עלויות של טעויות כתיב והגייה (כ/ח, ט/ת, א/ע…) | ההתאמה העמומה |
-| `apps.yaml` | `apps` | שמות מדוברים של אפליקציות נפוצות ושמות החבילה שלהן | אינדקס האפליקציות באנדרואיד (לא המזהה) |
+| `apps.yaml` | `apps` | שמות מדוברים של אפליקציות נפוצות ושמות החבילה שלהן | ה-CLI, כאפליקציות המותקנות של `ozer test`, `run` ו-`bench` |
 
 כל הקבצים ב-YAML, בקידוד UTF-8, בלי ניקוד. אפשר לכתוב אותיות סופיות כרגיל: ההשוואה מתעלמת מההבדל.
 
@@ -104,7 +104,12 @@ apps:
     en: [waze]
 ```
 
-המזהה לוכד שם אפליקציה כטקסט (משבצת `app`). את הטקסט מפענחים בזמן הביצוע מול האפליקציות המותקנות, ובעזרת הקובץ הזה.
+המזהה לוכד שם אפליקציה כטקסט (משבצת `app`), ואת הטקסט מפענחים בזמן הביצוע מול האפליקציות המותקנות. יוצאת מן הכלל היא
+תבנית שכולה `{app}`: היא מתאימה רק לשם של אפליקציה מותקנת ([stage1-rules.md §2.3](../../docs/nlu/stage1-rules.md#23-שם-של-אפליקציה-לבד-app)).
+באפליקציה השמות באים מאינדקס האפליקציות של הטלפון. ב-CLI (`ozer test`, `ozer run`, `ozer bench`) כל האפליקציות בקובץ הזה
+נחשבות מותקנות, ולכן כל שם בו הוא גם בקשה שפותחת את האפליקציה. כאן כותבים רק שמות שאנשים קוראים בהם לאפליקציה, ולא
+פעולות: "מצלמה" כן, "צילום" לא ("צילום" לבד הוא צילום תמונה).
+
 הטוען: `AppAliases.load(path)`, והחיפוש: `AppAliases.find(aliases, spoken)`.
 
 ## איך מוסיפים

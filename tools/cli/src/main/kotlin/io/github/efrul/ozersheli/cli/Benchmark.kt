@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.cli
 
 import io.github.efrul.ozersheli.nlu.CompoundInterpretation
+import io.github.efrul.ozersheli.nlu.InstalledApps
 import io.github.efrul.ozersheli.nlu.IntentKind
 import io.github.efrul.ozersheli.nlu.Interpretation
 import io.github.efrul.ozersheli.nlu.NluConfig
@@ -260,6 +261,8 @@ class BenchRunner(
     private val recognizer: Recognizer,
     private val registry: SkillRegistry,
     private val config: NluConfig = NluConfig(),
+    /** The apps the benchmark's phone has installed ([Project.installedApps]). */
+    private val apps: InstalledApps = InstalledApps.NONE,
 ) {
     fun run(cases: List<BenchCase>): List<CaseResult> {
         cases.take(WARM_UP).forEach { runCatching { evaluate(it) } }
@@ -280,7 +283,7 @@ class BenchRunner(
     }
 
     private fun context(case: BenchCase, kinds: Set<IntentKind>?) =
-        RecognitionContext(case.now ?: PackTester.DEFAULT_NOW, kinds = kinds, maxResults = MAX_RESULTS)
+        RecognitionContext(case.now ?: PackTester.DEFAULT_NOW, kinds = kinds, maxResults = MAX_RESULTS, apps = apps)
 
     private fun single(case: BenchCase): CaseResult {
         val results = recognizer.recognize(case.text, context(case, SINGLE_KINDS)).sortedByDescending { it.score }

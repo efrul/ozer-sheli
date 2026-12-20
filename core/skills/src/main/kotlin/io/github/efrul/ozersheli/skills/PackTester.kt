@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.skills
 
 import io.github.efrul.ozersheli.nlu.CompoundInterpretation
 import io.github.efrul.ozersheli.nlu.CompoundKind
+import io.github.efrul.ozersheli.nlu.InstalledApps
 import io.github.efrul.ozersheli.nlu.IntentKind
 import io.github.efrul.ozersheli.nlu.Interpretation
 import io.github.efrul.ozersheli.nlu.NluConfig
@@ -78,6 +79,8 @@ class PackTester(
     private val defaultNow: LocalDateTime = DEFAULT_NOW,
     /** Looks up tools of other packs (for `tests.yaml` cases that expect them). */
     private val toolLookup: (String) -> Tool? = { null },
+    /** The apps installed on the phone being imagined: `{app}` alone matches their names (stage1-rules.md §2.3). */
+    private val apps: InstalledApps = InstalledApps.NONE,
 ) {
     fun test(packs: List<LoadedPack>): PackTestReport = PackTestReport(packs.flatMap { test(it).results })
 
@@ -138,14 +141,14 @@ class PackTester(
     private fun example(pack: Pack, tool: Tool, example: Example): TestCaseResult {
         val now = parseNow(example.now)
         val base = TestCaseResult(pack.id, TestCaseKind.EXAMPLE, tool.id, "", example.text, passed = false)
-        val found = recognize(example.text, RecognitionContext(now = now, kinds = kindsOf(tool)))
+        val found = recognize(example.text, RecognitionContext(now = now, kinds = kindsOf(tool), apps = apps))
         return checkSingle(base, tool, example.params, found, now)
     }
 
     private fun negative(pack: Pack, tool: Tool, negative: Negative): TestCaseResult {
         val now = parseNow(negative.now)
         val base = TestCaseResult(pack.id, TestCaseKind.NEGATIVE, tool.id, "", negative.text, passed = false)
-        val found = recognize(negative.text, RecognitionContext(now = now, kinds = kindsOf(tool)))
+        val found = recognize(negative.text, RecognitionContext(now = now, kinds = kindsOf(tool), apps = apps))
         found.exceptionOrNull()?.let {
             return base.copy(message = "recognizer error: ${it.message ?: it::class.simpleName}")
         }
@@ -159,7 +162,7 @@ class PackTester(
 
     private fun testCase(pack: Pack, case: PackTestCase): TestCaseResult {
         val now = parseNow(case.now)
-        val context = RecognitionContext(now = now, lastToolId = case.context?.previousTool)
+        val context = RecognitionContext(now = now, lastToolId = case.context?.previousTool, apps = apps)
         val base =
             TestCaseResult(
                 pack.id,
