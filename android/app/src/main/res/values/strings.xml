@@ -402,6 +402,7 @@
     <string name="onboarding_more_title">עוד כמה דברים</string>
     <string name="onboarding_more_body">לא חובה. אנשי קשר בשביל "התקשר לאמא", ופטור מחיסכון בסוללה כדי שהתזכורות יגיעו בזמן.</string>
     <string name="onboarding_contacts">אנשי קשר</string>
+    <string name="onboarding_more_body_contacts">לא חובה. גישה לאנשי הקשר, בשביל "להתקשר לאמא".</string>
     <string name="onboarding_battery">פטור מחיסכון בסוללה</string>
     <string name="onboarding_style_title">איזה סגנון?</string>
     <string name="onboarding_style_body">אפשר לשנות תמיד במסך "מראה".</string>
