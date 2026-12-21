@@ -283,6 +283,37 @@ class AssistantControllerTest {
     }
 
     @Test
+    fun `listening for one tool sends it with what is said and with the answer to its question, and no further`() =
+        runTest {
+            val engine = FakeEngine()
+            val speech = FakeSpeech()
+            val c = controller(engine, speech, listenAfterQuestion = { false })
+
+            engine.next = Response.NeedsInput("מה לנגן?", "query")
+            c.startListening("music.play")
+            advanceUntilIdle()
+            speech.say("אממ")
+            advanceUntilIdle()
+            c.startListening()
+            advanceUntilIdle()
+            engine.next = Response.Done("ביקשתי מהנגן לנגן את נגה ברק.")
+            speech.say("נגה ברק")
+            advanceUntilIdle()
+            c.startListening()
+            advanceUntilIdle()
+            speech.say("מה השעה")
+            advanceUntilIdle()
+
+            assertEquals(listOf("music.play", "music.play", null), engine.requests.map { it.tool })
+
+            c.startListening("phone.call")
+            c.reset()
+            c.submitText("דנה")
+            advanceUntilIdle()
+            assertEquals("a reset ends it", null, engine.requests.last().tool)
+        }
+
+    @Test
     fun `questions, choices and confirmations stay in the flow`() = runTest {
         val engine = FakeEngine()
         val c = controller(engine)

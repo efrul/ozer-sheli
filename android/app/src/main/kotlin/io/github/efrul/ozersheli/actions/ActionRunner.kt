@@ -49,7 +49,7 @@ suspend fun AppGraph.runAction(
             controller.runPlan(plan, action.label, source, after = actionStates::changed)
         }
 
-        is ActionDoes.Listen -> controller.startListening()
+        is ActionDoes.Listen -> controller.startListening(does.toolId)
 
         is ActionDoes.Say -> controller.submitText(does.text, source)
 

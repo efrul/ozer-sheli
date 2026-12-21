@@ -242,6 +242,8 @@ class DefaultAssistantEngine(
 
             hasPending() && lastOpen != null && isRepeat(text, now) -> askAgain(lastOpen!!)
 
+            request.tool != null -> understandFor(request.tool, request, text, now)
+
             else -> pendingReply(text, now) ?: followUp(request, text, now) ?: understand(request, text, now)
         }
         if (response.isLockedOut()) reopen(before, now)
@@ -416,6 +418,37 @@ class DefaultAssistantEngine(
         val runnerUp = best.results.drop(1).firstOrNull { it.toolId != top.toolId }
         if (config.isClearWinner(top, runnerUp)) return proceed(top, best.text, now, confirmed = false)
         return clarify(best.results, best.text, now)
+    }
+
+    /**
+     * A request for [toolId] only ([Request.tool]): the best reading for that tool among the speech hypotheses runs, as
+     * a confident one would. Without one, the words are the answer to the tool's first question ("שלמה ארצי" is the
+     * song, "אמא" the contact), read as a reply to it would be; and when they are not that either, it asks the question.
+     * A tool that is not installed is read as an ordinary request.
+     */
+    private suspend fun understandFor(toolId: String, request: Request, text: String, now: LocalDateTime): Response {
+        val tool = registry.tool(toolId)?.tool ?: return understand(request, text, now)
+        question = null
+        choice = null
+        lastRun = null
+        val hypotheses = (listOf(text) + request.alternatives.map { it.trim() }).filter { it.isNotEmpty() }.distinct()
+        val context = recognition(now, toolId, maxResults = FOR_TOOL_RESULTS)
+        for (hypothesis in hypotheses) {
+            val read = recognize(hypothesis, context)
+                .firstOrNull { it.toolId == toolId && it.score >= config.suggestThreshold }
+            if (read != null) return proceed(read, hypothesis, now, confirmed = false)
+        }
+        val param = tool.params.entries.firstOrNull { (_, spec) -> spec.required && spec.default == null }?.key
+            ?: return Response.NotUnderstood(Texts.NOT_UNDERSTOOD)
+        val spec = tool.params.getValue(param)
+        val asked = Interpretation(toolId, emptyMap(), score = 1.0, missing = listOf(param))
+        val value = hypotheses.firstNotNullOfOrNull { options.answers.parse(it, spec, listEntries(tool, spec), now) }
+        if (value == null) {
+            remember(asked, now)
+            question = Question(asked, text, param, confirmed = false, now)
+            return ask(tool, param, retry = false)
+        }
+        return proceed(asked.copy(params = mapOf(param to value), missing = emptyList()), text, now, confirmed = false)
     }
 
     /** How a request at [now] is read: after [lastToolId], with the apps installed now ([EngineOptions.apps]). */
@@ -1080,6 +1113,9 @@ class DefaultAssistantEngine(
         const val HELP = "assistant.help"
         const val REPEAT = "assistant.repeat"
         const val MAX_RESULTS = 5
+
+        /** Readings of a request for one tool: enough that its own is among them behind stronger ones of others. */
+        const val FOR_TOOL_RESULTS = 20
         const val MAX_CHOICES = 3
 
         /** Weight of each speech hypothesis by rank (docs/platform/speech.md §5). */
