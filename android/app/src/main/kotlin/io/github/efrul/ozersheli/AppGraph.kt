@@ -73,6 +73,7 @@ import io.github.efrul.ozersheli.stopwatch.PrefsStopwatchStore
 import io.github.efrul.ozersheli.stopwatch.Stopwatch
 import io.github.efrul.ozersheli.stopwatch.StopwatchNotifier
 import io.github.efrul.ozersheli.stt.SpeechEngines
+import io.github.efrul.ozersheli.ui.skills.SkillsIndex
 import io.github.efrul.ozersheli.updates.AndroidApkInspector
 import io.github.efrul.ozersheli.updates.AndroidInstalledApp
 import io.github.efrul.ozersheli.updates.AndroidInstalledPacks
@@ -312,6 +313,9 @@ open class AppGraph(
 
     /** Packs imported from files, after review (docs/platform/updates.md §8). */
     val packStore: PackStore by lazy { PackStore(File(context.filesDir, "packs/imported")) }
+
+    /** What the skills screen shows: the packs in use, their tested sentences and answers (docs/design/screens.md §8). */
+    val skills: SkillsIndex by lazy { SkillsIndex(this) }
 
     /** The updater's notifications ("עדכונים" channel). */
     val updateNotifier: AndroidUpdateNotifier by lazy { AndroidUpdateNotifier(context) }
