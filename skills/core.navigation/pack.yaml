@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.navigation
-version: 0.5.0
+version: 0.6.0
 engine: ">=0.4.0"
 name: { he: "ניווט", en: "Navigation" }
 description: { he: "ניווט ליעד ב-Waze, ואם אינו מותקן ב-Google Maps או באפליקציית מפות אחרת, גם בלי אינטרנט (Organic Maps, OsmAnd). ברגל, באופניים ובתחבורה ציבורית, וממקום למקום, ב-Google Maps." }
@@ -41,6 +41,12 @@ lists:
       he: [בתחבורה ציבורית, בתחבורה הציבורית, תחבורה ציבורית, באוטובוס, באוטובוסים, ברכבת, בתחצ, בתח״צ]
     - id: driving
       he: [ברכב, באוטו, במכונית, ברכב פרטי]
+  # Where a route starts, when it is a place saved in the settings. "מבית שמש" is a city, so only the forms with ה.
+  saved_from:
+    - id: home
+      he: [מהבית, מהבית שלי]
+    - id: work
+      he: [מהעבודה, מהמשרד]
 
 tools:
   - id: navigate.to
@@ -285,6 +291,48 @@ tools:
       - "תנווט הביתה"
       - "מתי האוטובוס הבא"
       - "איך מגיעים מחיפה לתל אביב באוטובוס"
+
+  - id: navigate.route_saved
+    kind: action
+    name: { he: "מסלול מהבית או מהעבודה" }
+    description: { he: "מראה במפות מסלול מהבית או מהעבודה, לפי הכתובת ששמורה בהגדרות, אל יעד שנאמר." }
+    params:
+      from: { type: enum, list: saved_from, required: true }
+      destination: { type: place, required: true, ask: { he: "לאן?" } }
+      mode: { type: enum, list: travel_mode, required: false, default: driving }
+    run:
+      steps:
+        - { call: places.saved, as: p, args: { place: "{from}" } }
+        - call: navigate.route
+          args: { origin: "{p.address}", destination: "{destination.query}", mode: "{mode}" }
+    confirm: never
+    say:
+      he: "פתחתי מסלול מ{p.label} ל{destination}."
+      he.fail: "כדי להראות מסלול מהבית או מהעבודה צריך לשמור את הכתובת בהגדרות, בכתובות שמורות."
+    sentences:
+      he:
+        - "~navigate [אותי|אותנו] {from} ל{destination} [{mode}]"
+        - "איך (מגיעים|להגיע|אני מגיע|אני מגיעה|נוסעים|לנסוע|הולכים|אגיע) {from} ל{destination} [{mode}]"
+        - "(דרך|מסלול|הוראות נסיעה|הוראות) {from} ל{destination} [{mode}]"
+        - "~show [לי|לנו] [את] (הדרך|דרך|מסלול|המסלול) {from} ל{destination} [{mode}]"
+    examples:
+      - text: "מסלול מהבית לקניון הנגב"
+        params: { from: home, destination: "קניון הנגב" }
+      - text: "תנווט מהעבודה לחוף הים"
+        params: { from: work, destination: "חוף הים" }
+      - text: "איך מגיעים מהבית לבית הספר ברגל"
+        params: { from: home, destination: "בית הספר", mode: walking }
+      - "דרך מהבית לשדה התעופה"
+      - "תראה לי את המסלול מהמשרד למרכז העיר"
+      - "הוראות נסיעה מהבית לסבתא"
+      - "איך אני מגיע מהבית לתחנת הרכבת"
+      - "מסלול מהבית שלי לפארק"
+      - "תנווטי מהבית לקניון"
+      - "איך הולכים מהעבודה לגן"
+    negatives:
+      - "מסלול מבית שמש לירושלים"
+      - "תנווט הביתה"
+      - "מסלול מחיפה לתל אביב"
 
   - id: navigate.route
     kind: action
