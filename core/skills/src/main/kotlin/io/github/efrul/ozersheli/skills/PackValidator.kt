@@ -212,6 +212,10 @@ class PackValidator(
                     "\">=$COMPONENT_SINCE\""
                 error("engine-feature", root.key("engine"), message)
             }
+            if (pack.tools.any { it.rows != null } && ROWS_SINCE > lowest) {
+                val message = "`rows` came in engine $ROWS_SINCE; start the range at \">=$ROWS_SINCE\""
+                error("engine-feature", root.key("engine"), message)
+            }
             if (pack.summary != null && SUMMARY_SINCE > lowest) {
                 val message = "`summary` came in engine $SUMMARY_SINCE; an older one refuses the pack. Start the " +
                     "range at \">=$SUMMARY_SINCE\""
@@ -794,6 +798,9 @@ class PackValidator(
 
         /** The engine that reads a template that is only an app slot as an installed app's name (stage1-rules §2.3). */
         private val ONLY_APP_SINCE = SemVer(0, 4, 0)
+
+        /** `rows` (§5.10). */
+        private val ROWS_SINCE = SemVer(0, 5, 0)
 
         /** The engine that knows `prefer: calendar` on a date param (stage1-rules §4, U24). */
         private val CALENDAR_SINCE = SemVer(0, 5, 0)

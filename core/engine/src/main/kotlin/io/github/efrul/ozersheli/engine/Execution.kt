@@ -100,6 +100,8 @@ data class ToolOutcome(
     val say: String? = null,
     /** The rendered `followups` of the tool that ran, after a success; not yet checked against the recognizer. */
     val followUps: List<FollowUp> = emptyList(),
+    /** The rendered `rows` of the tool that ran, after a success (pack-format.md §5.10). */
+    val rows: List<ResultRow> = emptyList(),
     val intents: List<ResolvedIntent> = emptyList(),
     /** Set when the tool (and its fallbacks) could not run on this device. */
     val missing: MissingCapability? = null,
@@ -124,6 +126,7 @@ data class StepReport(
     val undoable: Boolean = false,
     val say: String? = null,
     val followUps: List<FollowUp> = emptyList(),
+    val rows: List<ResultRow> = emptyList(),
     val intents: List<ResolvedIntent> = emptyList(),
     /** Set when the step's tool could not run on this device. */
     val missing: MissingCapability? = null,
@@ -150,6 +153,11 @@ data class RunReport(
 
 /** Renders `say` texts. `he.variants` rotate per tool, so repeated requests do not sound the same. */
 class SayRenderer(private val filters: TemplateFilters = TemplateFilters.STANDARD) {
+    private companion object {
+        /** More rows than this are a list to open in an app, not an answer. */
+        const val MAX_ROWS = 20
+    }
+
     private val turns = HashMap<String, Int>()
     private val cache = HashMap<String, Template?>()
 
@@ -181,6 +189,27 @@ class SayRenderer(private val filters: TemplateFilters = TemplateFilters.STANDAR
         val label = complete(spec.label.text, scope) ?: return@mapNotNull null
         val request = spec.request?.let { complete(it.text, scope) ?: return@mapNotNull null }
         FollowUp(label, request ?: label, spec.prefill)
+    }
+
+    /**
+     * The `rows` of [tool] after a success (pack-format.md §5.10): one for each item of its list, up to [MAX_ROWS],
+     * with the item as `item`. An item whose title has a placeholder without a value gives no row.
+     */
+    fun rows(tool: Tool, scope: Scope): List<ResultRow> {
+        val spec = tool.rows ?: return emptyList()
+        val items = scope.lookup(spec.each.split('.')) as? List<*> ?: return emptyList()
+        return items.asSequence().mapNotNull { item ->
+            val at = scope.with("item", item)
+            val title = spec.title.he?.let { complete(it, at) } ?: return@mapNotNull null
+            ResultRow(
+                title = title,
+                detail = spec.detail?.he?.let { complete(it, at) },
+                value = spec.value?.he?.let { complete(it, at) },
+                badge = spec.badge?.let { complete(it, at) },
+                icon = spec.icon?.let { complete(it, at) },
+                request = spec.request?.he?.let { complete(it, at) },
+            )
+        }.take(MAX_ROWS).toList()
     }
 
     /** Renders [text] as a template; text that does not parse is returned as it is. */
@@ -300,7 +329,11 @@ class ToolInvoker(
             }
         val sayScope = scope.with(outcome.stepValues).with("result", outcome.data)
         if (outcome.ok) {
-            return outcome.copy(say = say.success(tool, sayScope), followUps = say.followUps(tool, sayScope))
+            return outcome.copy(
+                say = say.success(tool, sayScope),
+                followUps = say.followUps(tool, sayScope),
+                rows = say.rows(tool, sayScope),
+            )
         }
         val retry = outcome.missing != null || outcome.error == NO_HANDLER
         if (retry) {
@@ -444,6 +477,7 @@ class ToolInvoker(
                     undoable = outcome.undo != null,
                     say = outcome.say,
                     followUps = outcome.followUps,
+                    rows = outcome.rows,
                     intents = outcome.intents,
                     missing = outcome.missing,
                 )
