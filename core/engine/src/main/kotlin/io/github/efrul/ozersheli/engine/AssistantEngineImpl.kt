@@ -378,7 +378,12 @@ class DefaultAssistantEngine(
         val top = best.results.firstOrNull()
         if (top == null || top.score < config.executeThreshold) {
             val compound = runCatching { recognizer.recognizeCompound(best.text, context) }.getOrNull()
-            if (compound != null && compound.steps.isNotEmpty() && (top == null || compound.score > top.score)) {
+            // A compound reading that lacks a required value does not beat a single reading that has them all (U48):
+            // "שעון מעורר לשבת בשבע וחצי" is no automation that sets an alarm without an hour.
+            val beatsTop =
+                top == null ||
+                    compound?.let { it.score > top.score && (complete(it) || top.missing.isNotEmpty()) } == true
+            if (compound != null && compound.steps.isNotEmpty() && beatsTop) {
                 return handleCompound(compound, best.text, now)
             }
         }
@@ -391,6 +396,10 @@ class DefaultAssistantEngine(
         if (config.isClearWinner(top, runnerUp)) return proceed(top, best.text, now, confirmed = false)
         return clarify(best.results, best.text, now)
     }
+
+    /** Whether every part of [compound] has its required values. */
+    private fun complete(compound: CompoundInterpretation): Boolean =
+        (listOfNotNull(compound.trigger) + compound.conditions + compound.steps).all { it.missing.isEmpty() }
 
     /** How a request at [now] is read: after [lastToolId], with the apps installed now ([EngineOptions.apps]). */
     private fun recognition(now: LocalDateTime, lastToolId: String? = null, maxResults: Int = MAX_RESULTS) =

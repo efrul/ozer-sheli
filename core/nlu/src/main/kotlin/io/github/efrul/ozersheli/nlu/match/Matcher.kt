@@ -230,6 +230,35 @@ internal class MatchContext(
         return next.type == TokenType.WORD && next.key in commandForms
     }
 
+    /**
+     * Whether a number or time slot at [node] would start with a weekday after "יום": "שני" of "יום שני" is Monday,
+     * never two o'clock or the number 2 (U47, U48).
+     */
+    fun weekdayAsNumber(type: SlotType, node: Int): Boolean {
+        if (type != SlotType.TIME && type != SlotType.NUMBER && type != SlotType.INTEGER && type != SlotType.DURATION) {
+            return false
+        }
+        val tokens = lattice.tokens
+        val first = lattice.tokenOf(node)
+        if (lattice.offsetOf(node) != 0 || first >= tokens.size) return false
+        if (HebrewWeekdays.parseWords(listOf(tokens[first].text), oneDay = true) == null) return false
+        var k = first - 1
+        while (k >= 0 && tokens[k].type == TokenType.PUNCT) k--
+        return k >= 0 && HebrewNormalizer.key(tokens[k].text).let { it in DAY || it in DAY_WITH_PROCLITIC }
+    }
+
+    /**
+     * Whether a time slot that ends at [node] is followed by a unit of time: "עשרים" of "עשרים דקות לפני הנץ" is a
+     * number of minutes, never eight in the evening (U48).
+     */
+    fun numberBeforeUnit(type: SlotType, node: Int): Boolean {
+        if (type != SlotType.TIME && type != SlotType.DATETIME) return false
+        if (lattice.offsetOf(node) != 0) return false
+        var k = lattice.tokenOf(node)
+        while (k < lattice.tokens.size && lattice.tokens[k].type == TokenType.PUNCT) k++
+        return k < lattice.tokens.size && HebrewNormalizer.key(lattice.tokens[k].text) in TIME_UNITS
+    }
+
     /** Whether the two words before [node] are "כל שבוע", "בכל שבוע" or "פעם בשבוע". */
     private fun afterEveryWeek(node: Int): Boolean {
         val tokens = lattice.tokens
@@ -399,6 +428,11 @@ internal class MatchContext(
 
         /** The day of "כל יום". */
         val DAY: Set<String> = setOf("יום").mapTo(HashSet()) { HebrewNormalizer.key(it) }
+        val TIME_UNITS: Set<String> = setOf("דקות", "דקה", "שניות", "שנייה", "שניה", "שעות", "דק׳", "דק")
+            .mapTo(HashSet()) { HebrewNormalizer.key(it) }
+        val DAY_WITH_PROCLITIC: Set<String> = setOf("ביום", "ליום", "מיום", "וביום").mapTo(HashSet()) {
+            HebrewNormalizer.key(it)
+        }
 
         /** Punctuation that ends a sentence: an entity does not run on past it. */
         val SENTENCE_END: Set<Char> = setOf('.', '?', '!')
@@ -636,6 +670,7 @@ internal class Matcher(private val ctx: MatchContext) {
                 val cost = EDGE_FILLER_COST * edgeFillers(l, m)
                 best = offer(best, rest, uT = cost, freeWords = words, capture = CaptureRef(node, l, m, words, null))
             } else {
+                if (ctx.weekdayAsNumber(spec.type, l) || ctx.numberBeforeUnit(spec.type, m)) continue
                 val parsed = ctx.parseTyped(scope, l, m, spec) ?: continue
                 val rest = solve(node.id, m) ?: continue
                 val w = TYPED_SLOT_WEIGHT * (1.0 - parsed.penalty)

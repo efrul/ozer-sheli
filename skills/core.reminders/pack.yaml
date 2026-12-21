@@ -163,6 +163,9 @@ tools:
         - "~remind [לי|לנו|אותי|אותנו] (כל שבוע|בכל שבוע|פעם בשבוע) [{at}] [ש]{text}"
         - "~remind [לי|לנו|אותי|אותנו] [ש]{text} (כל שבוע|בכל שבוע|פעם בשבוע) [{at}]"
         - "{days} {at} ~remind [לי|לנו|אותי|אותנו] [ש]{text}"
+        # The reminder word at the end ("כל יום שני להוציא את הפח תזכורת"): a weekly reminder, and the hour is asked
+        # for (U47).
+        - "{days} [{at}] [ש]{text} (תזכורת|רימיינדר)"
         - "(רימיינדר|תזכורת) (שבועי|שבועית) {days} {at} [על] [ש]{text}"
         - "~do [לי|לנו] (רימיינדר|תזכורת) (שבועי|שבועית) {days} {at} [על] [ש]{text}"
         # Without the hour: it is asked for ("באיזו שעה?").

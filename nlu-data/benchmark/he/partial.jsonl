@@ -12,3 +12,8 @@
 {"id": "part-0012", "text": "מה התכניות שלי מחר", "tool": "calendar.events", "params": {"date": "2026-12-17"}, "tags": ["indirect"], "now": "2026-12-16T10:00"}
 {"id": "part-0013", "text": "תזכירו לי ביום ראשון עוד שלושה שבועות להתקשר לבנק", "tool": "reminders.create", "params": {"text": "להתקשר לבנק", "when": "2027-01-03T09:00"}, "tags": ["plural", "relative-time"], "now": "2026-12-16T10:00"}
 {"id": "part-0014", "text": "תקראו לנו למד״א", "tool": "phone.emergency", "params": {"service": "101"}, "tags": ["plural"], "now": "2026-12-16T10:00"}
+{"id": "part-0015", "text": "כל יום שני להוציא את הפח תזכורת", "tool": "reminders.repeat", "params": {"days": [2], "text": "להוציא את הפח"}, "tags": ["short"], "now": "2026-12-21T10:15"}
+{"id": "part-0016", "text": "שעון מעורר לשבת בשבע וחצי", "tool": null, "tags": ["near-miss"], "now": "2026-12-21T10:15"}
+{"id": "part-0017", "text": "תעיר אותי ביום שני בשש", "tool": null, "tags": ["near-miss", "masc"], "now": "2026-12-21T10:15"}
+{"id": "part-0018", "text": "תזכיר לי עוד עשרים שניות לכבות את הגז", "tool": "reminders.create", "params": {"text": "לכבות את הגז", "when": "2026-12-21T10:16:10"}, "tags": ["masc", "relative-time"], "now": "2026-12-21T10:15:50"}
+{"id": "part-0019", "text": "תזכירי לי בעוד עשר דקות להוציא את העוגה", "tool": "reminders.create", "params": {"text": "להוציא את העוגה", "when": "2026-12-21T10:25:50"}, "tags": ["fem", "relative-time"], "now": "2026-12-21T10:15:50"}

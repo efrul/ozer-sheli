@@ -548,3 +548,28 @@ private object HebrewYears {
         return out.toString()
     }
 }
+
+/** U49: a time from now counts from now itself, seconds included, and never comes early. */
+class RelativeTimeSecondsTest {
+    private val now: LocalDateTime = LocalDateTime.of(2026, 12, 21, 10, 15, 50)
+
+    @Test
+    fun `a date and time from now keeps the seconds`() {
+        assertEquals(LocalDateTime.of(2026, 12, 21, 10, 16, 10), HebrewDateTimes.parse("בעוד עשרים שניות", now))
+        assertEquals(LocalDateTime.of(2026, 12, 21, 10, 16, 10), HebrewDateTimes.parse("עוד עשרים שניות", now))
+        assertEquals(LocalDateTime.of(2026, 12, 21, 10, 25, 50), HebrewDateTimes.parse("בעוד עשר דקות", now))
+        // A part of a second rounds up.
+        val later = now.plusNanos(300_000_000)
+        assertEquals(LocalDateTime.of(2026, 12, 21, 10, 16, 11), HebrewDateTimes.parse("בעוד עשרים שניות", later))
+        // Days keep the minute.
+        assertEquals(LocalDateTime.of(2026, 12, 23, 10, 15), HebrewDateTimes.parse("בעוד יומיים", now))
+    }
+
+    @Test
+    fun `a time of day from now rounds up to the next minute`() {
+        assertEquals(java.time.LocalTime.of(10, 36), HebrewTimes.parse("בעוד עשרים דקות", now))
+        assertEquals(java.time.LocalTime.of(10, 17), HebrewTimes.parse("בעוד דקה", now))
+        // On the minute itself it is exact.
+        assertEquals(java.time.LocalTime.of(10, 35), HebrewTimes.parse("בעוד עשרים דקות", now.withSecond(0)))
+    }
+}

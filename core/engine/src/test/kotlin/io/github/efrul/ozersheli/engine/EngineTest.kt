@@ -345,6 +345,22 @@ class EngineTest {
     }
 
     @Test
+    fun `a compound reading that lacks a value does not beat a complete single one`() = runTest {
+        val text = "פנס בשבת"
+        val single = Interpretation("torch.set", mapOf("state" to on), 0.78, unparsed = listOf("שבת"))
+        val lacking = CompoundInterpretation(
+            kind = CompoundKind.AUTOMATION,
+            trigger = interpretation("trigger.location.arrive", "place" to SlotValue.Entity(SlotType.PLACE, "הבית")),
+            steps = listOf(Interpretation("notes.create", emptyMap(), 0.89, missing = listOf("text"))),
+            score = 0.89,
+        )
+        val engine = engine(recognizer = TableRecognizer(mapOf(text to listOf(single)), mapOf(text to lacking)))
+        val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request(text)))
+        assertTrue(asked.summary.contains("שבת"), asked.summary)
+        assertTrue(notes.calls.isEmpty())
+    }
+
+    @Test
     fun `a request with a part no slot took says what it understood and asks`() = runTest {
         val engine = engine()
         val asked = assertInstanceOf(
