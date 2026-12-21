@@ -85,7 +85,7 @@ lists:
     - id: nfc
       he: [nfc, אן אף סי]
     - id: internet
-      he: [אינטרנט, נתונים, גלישה, נתונים סלולריים]
+      he: [אינטרנט, נתונים, גלישה, נתונים סלולריים, נתונים ניידים, חבילת גלישה]
     - id: volume
       he: [צלילים, צליל, עוצמות]
     - id: display
@@ -108,7 +108,8 @@ lists:
       he: [התראות]
     - id: apps
       he: [אפליקציות, יישומים]
-  # The switches that a name alone turns over (U8): "וויפי" switches Wi-Fi, "מצב טיסה" airplane mode.
+  # The switches that a name alone turns over (U8, U56): "וויפי" switches Wi-Fi, "מצב כהה" dark mode. Not "מיקום" or
+  # "אינטרנט" alone, which ask where the phone is and what the web says.
   switch:
     - id: wifi
       he: [וויפי, ווי פיי, וויי פיי, wifi]
@@ -116,6 +117,18 @@ lists:
       he: [בלוטות׳, בלוטוס, בלוטוט, bluetooth]
     - id: airplane
       he: [מצב טיסה, מצב מטוס]
+    - id: dark_mode
+      he: [מצב כהה, ערכת נושא כהה, dark mode]
+    - id: nfc
+      he: [nfc, אן אף סי]
+    - id: hotspot
+      he: [נקודה חמה, נקודה חמה ניידת, נקודת גישה, hotspot, הוטספוט, הוט ספוט, שיתוף אינטרנט]
+    - id: battery_saver
+      he: [חיסכון בסוללה, חסכון בסוללה, מצב חיסכון]
+    - id: night_light
+      he: [אור לילה, מסנן אור כחול, night light]
+    - id: internet
+      he: [נתונים ניידים, נתונים סלולריים, חבילת גלישה]
 
 tools:
   - id: torch.set
@@ -436,7 +449,7 @@ tools:
   - id: setting.toggle
     kind: action
     name: { he: "החלפת מצב של הגדרה" }
-    description: { he: "\"וויפי\", \"בלוטות׳\" או \"מצב טיסה\" לבד מחליפים את המצב: מדליקים כשההגדרה כבויה, ומכבים כשהיא דלוקה. כשאי אפשר לדעת את המצב, או בלי פעולות רוט, נפתח הלוח של ההגדרה." }
+    description: { he: "\"וויפי\", \"בלוטות׳\", \"מצב טיסה\", \"מצב כהה\", NFC, נקודה חמה, חיסכון בסוללה, אור לילה או נתונים ניידים לבד מחליפים את המצב: מדליקים כשההגדרה כבויה, ומכבים כשהיא דלוקה. כשאי אפשר לדעת את המצב, או בלי פעולות רוט, נפתח הלוח של ההגדרה (נקודה חמה תמיד)." }
     params:
       setting: { type: enum, list: switch, required: true }
     run:
@@ -463,12 +476,26 @@ tools:
       - "מצב מטוס"
       - "wifi"
       - "וויפי בבקשה"
+      - text: "מצב כהה"
+        params: { setting: dark_mode }
+      - text: "שיתוף אינטרנט"
+        params: { setting: hotspot }
+      - text: "nfc"
+        params: { setting: nfc }
+      - text: "נתונים ניידים"
+        params: { setting: internet }
+      - text: "חיסכון בסוללה"
+        params: { setting: battery_saver }
+      - text: "אור לילה"
+        params: { setting: night_light }
     negatives:
       - "תדליק את הוויפי"
       - "תכבי את הבלוטות׳"
       - "פנס"
       - "הגדרות בלוטות׳"
       - "וויפי כבוי"
+      - "מיקום"
+      - "תכבו את מצב כהה"
 
   - id: setting.switch
     kind: action
