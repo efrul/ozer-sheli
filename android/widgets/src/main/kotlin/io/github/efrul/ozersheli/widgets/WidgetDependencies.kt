@@ -1,12 +1,18 @@
 package io.github.efrul.ozersheli.widgets
 
 import android.content.Context
+import io.github.efrul.ozersheli.data.action.Action
+import io.github.efrul.ozersheli.data.action.ActionCatalog
+import io.github.efrul.ozersheli.data.action.Switch
+import io.github.efrul.ozersheli.data.action.SwitchState
 import io.github.efrul.ozersheli.data.prefs.SettingsRepository
 import io.github.efrul.ozersheli.data.repo.ListsRepository
 import io.github.efrul.ozersheli.data.repo.NotesRepository
 import io.github.efrul.ozersheli.data.repo.RemindersRepository
 import io.github.efrul.ozersheli.data.suggest.SuggestionFeed
 import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDateTime
@@ -51,6 +57,21 @@ interface WidgetDependencies {
      * shows them with the reminders. None without access to the calendar.
      */
     suspend fun upcomingEvents(now: LocalDateTime): List<WidgetEvent> = emptyList()
+
+    /**
+     * The actions "הפעולות שלי" can show and its configuration offers (ADR-0019): the app's, and with U17 also the
+     * user's own.
+     */
+    val actions: Flow<List<Action>> get() = flowOf(ActionCatalog.all)
+
+    /** The state of every switch (`ActionStates`), read now and again when one may have changed. */
+    fun switchStates(): Flow<Map<Switch, SwitchState>> = flowOf(emptyMap())
+
+    /**
+     * Runs action [id] from a widget without opening a window, through `runAction`: only a switch whose state is known
+     * and that the app can turn over itself. False, having done nothing, for any other action: the assistant runs it.
+     */
+    suspend fun runInPlace(id: String): Boolean = false
 }
 
 /** A calendar event for a widget: its [title] (maybe blank), and when this occurrence [begin]s and [end]s. */

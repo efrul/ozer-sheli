@@ -35,6 +35,9 @@ object WidgetIntents {
     /** The id of a suggested action to run ([MODE_RUN]); never request text, which only the app's ranking holds. */
     const val EXTRA_SUGGESTION_ID = "io.github.efrul.ozersheli.extra.SUGGESTION_ID"
 
+    /** The id of an action of the app's catalog, or of the user's, to run ([MODE_ACTION]); never request text. */
+    const val EXTRA_ACTION_ID = "io.github.efrul.ozersheli.extra.ACTION_ID"
+
     /** The assistant's usual opening (it listens if the settings say so). */
     const val MODE_OPEN = "open"
 
@@ -49,6 +52,9 @@ object WidgetIntents {
 
     /** Run the suggested action [EXTRA_SUGGESTION_ID], if the ranking still offers it. */
     const val MODE_RUN = "run"
+
+    /** Run the action [EXTRA_ACTION_ID] ("הפעולות שלי"), if it is still there. */
+    const val MODE_ACTION = "action"
 
     const val SOURCE_WIDGET = "widget"
     const val SOURCE_TILE = "tile"
@@ -70,6 +76,18 @@ object WidgetIntents {
         .setPackage(context.packageName)
         .putExtra(EXTRA_MODE, MODE_RUN)
         .putExtra(EXTRA_SUGGESTION_ID, id)
+        .putExtra(EXTRA_SOURCE, SOURCE_WIDGET)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        .explicit(context)
+
+    /**
+     * Opens the assistant to run action [id] of "הפעולות שלי" (ADR-0019). The app looks the id up among its actions, so
+     * this intent cannot make the assistant run text of its own.
+     */
+    fun runAction(context: Context, id: String): Intent = Intent(ACTION_OPEN_ASSISTANT)
+        .setPackage(context.packageName)
+        .putExtra(EXTRA_MODE, MODE_ACTION)
+        .putExtra(EXTRA_ACTION_ID, id)
         .putExtra(EXTRA_SOURCE, SOURCE_WIDGET)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         .explicit(context)
