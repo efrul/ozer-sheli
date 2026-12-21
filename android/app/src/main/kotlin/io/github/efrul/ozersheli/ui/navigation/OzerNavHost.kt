@@ -26,6 +26,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -61,6 +62,7 @@ import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.data.prefs.HomeLayout
+import io.github.efrul.ozersheli.data.prefs.HomeStat
 import io.github.efrul.ozersheli.designsystem.component.CommandBarState
 import io.github.efrul.ozersheli.designsystem.theme.ColorSource
 import io.github.efrul.ozersheli.designsystem.theme.ContrastLevel
@@ -68,6 +70,7 @@ import io.github.efrul.ozersheli.designsystem.theme.MotionStyle
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.engine.InputSource
 import io.github.efrul.ozersheli.platform.AndroidNotifications
+import io.github.efrul.ozersheli.platform.ScreenTime
 import io.github.efrul.ozersheli.platform.SystemSettings
 import io.github.efrul.ozersheli.stt.SpeechError
 import io.github.efrul.ozersheli.ui.automations.AutomationActions
@@ -110,6 +113,7 @@ import io.github.efrul.ozersheli.ui.settings.PackImportDialog
 import io.github.efrul.ozersheli.ui.settings.SettingsActions
 import io.github.efrul.ozersheli.ui.settings.SettingsScreen
 import io.github.efrul.ozersheli.ui.settings.SettingsViewModel
+import io.github.efrul.ozersheli.ui.stopwatch.StopwatchDestination
 import io.github.efrul.ozersheli.ui.toPreset
 import io.github.efrul.ozersheli.ui.updates.UpdatesActions
 import io.github.efrul.ozersheli.ui.updates.UpdatesScreen
@@ -241,6 +245,9 @@ fun OzerNavHost(
         composable<AutomationsRoute> { AutomationsDestination(graph, assistant, nav) }
         composable<AutomationRoute> { entry -> AutomationDestination(graph, entry.toRoute<AutomationRoute>().id, nav) }
         composable<AutomationRunsRoute> { AutomationRunsDestination(graph, nav) }
+        composable<StopwatchRoute> { entry ->
+            StopwatchDestination(graph, entry.toRoute<StopwatchRoute>().tab, onBack = { nav.navigateUp() })
+        }
     }
     // When a shortcut, a widget or a notification starts the app, its screen goes over the dashboard before anything is
     // drawn. NavHost sets the controller up in the same way, but only then could the screen be opened, from a dashboard
@@ -369,6 +376,7 @@ private fun HistoryDestination(graph: AppGraph, assistant: AssistantController, 
 @Composable
 private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav: NavController) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val vm = viewModel { HomeViewModel(graph) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -456,6 +464,29 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
             onOpenNote = { nav.navigate(NoteRoute(it)) },
             onNewNote = { nav.navigate(NoteRoute()) },
             onBatteryChip = { SystemSettings.openBattery(context) },
+            onStat = { stat ->
+                when (stat) {
+                    HomeStat.BATTERY -> SystemSettings.openBattery(context)
+
+                    HomeStat.STORAGE -> SystemSettings.openStorage(context)
+
+                    HomeStat.SCREEN_TIME -> SystemSettings.openScreenTime(
+                        context,
+                        granted = ScreenTime(context) { graph.clock.zone }.granted(),
+                    )
+
+                    HomeStat.REMINDERS_TODAY -> nav.navigate(RemindersRoute())
+
+                    HomeStat.LIST_ITEMS -> nav.navigate(ListsRoute())
+
+                    HomeStat.NOTES -> nav.navigate(NotesRoute)
+
+                    HomeStat.MISSED_CALLS -> SystemSettings.openCallLog(context)
+
+                    HomeStat.DAF_YOMI -> assistant.submitText(resources.getString(R.string.stat_daf_yomi_ask))
+                }
+            },
+            onSetStats = vm::setStats,
             onAlarms = { SystemSettings.openAlarms(context) },
             onOpenEvent = { event ->
                 runCatching {
