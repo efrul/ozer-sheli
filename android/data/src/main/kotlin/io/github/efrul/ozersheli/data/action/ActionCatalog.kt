@@ -25,6 +25,8 @@ object ActionCatalog {
     const val LISTS = "lists"
     const val AUTOMATIONS = "automations"
     const val HISTORY = "history"
+    const val ZMANIM = "zmanim"
+    const val STOPWATCH = "stopwatch"
 
     val note = Action(NOTE, "פתק", "note", ActionDoes.OpenScreen(AppScreen.NEW_NOTE))
     val reminder = Action(REMINDER, "תזכורת", "reminder", ActionDoes.OpenScreen(AppScreen.NEW_REMINDER))
@@ -39,6 +41,10 @@ object ActionCatalog {
     /** Until the zmanim screen (U23) it asks, and the card answers. */
     val shabbat = Action(SHABBAT, "זמני שבת", "candle", ActionDoes.Say("מתי כניסת שבת?"))
 
+    /** Until the zmanim screen (U23), it asks. */
+    val zmanim = Action(ZMANIM, "זמני היום", "zmanim", ActionDoes.Say("זמני היום"))
+    val stopwatch = Action(STOPWATCH, "סטופר", "timer", ActionDoes.OpenScreen(AppScreen.STOPWATCH))
+
     val wifi = Action(WIFI, "וויפי", "wifi", ActionDoes.Toggle(Switch.WIFI))
     val bluetooth = Action(BLUETOOTH, "בלוטות׳", "bluetooth", ActionDoes.Toggle(Switch.BLUETOOTH))
     val airplane = Action(AIRPLANE, "מצב טיסה", "airplane", ActionDoes.Toggle(Switch.AIRPLANE))
@@ -51,9 +57,18 @@ object ActionCatalog {
 
     /** Every action of the app, for an editor to pick from and for an id to be found by. */
     val all: List<Action> = listOf(
-        note, reminder, timer, shopping, torch, battery, agenda, alarm, media, shabbat,
+        note, reminder, timer, shopping, torch, battery, agenda, alarm, media, shabbat, zmanim, stopwatch,
         wifi, bluetooth, airplane, notes, reminders, lists, automations, history,
     )
+
+    /**
+     * "גישה מהירה" until the user chooses (docs/design/screens.md §17): the tiles of the sketch `home-next` that the app
+     * has. "שקט לשעה" comes with personal actions and "בסיום" (U17, U42).
+     */
+    val QUICK_DEFAULT: List<String> = listOf(TORCH, BLUETOOTH, NOTE, ZMANIM, STOPWATCH, REMINDER)
+
+    /** How many actions "גישה מהירה" holds. */
+    const val QUICK_MAX = 8
 
     private val byId = all.associateBy { it.id }
 

@@ -455,7 +455,15 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
                     }
                 }
             },
-            onTogglePin = vm::togglePin,
+            onHideSuggestion = vm::hide,
+            onQuick = { action ->
+                scope.launch {
+                    graph.runAction(assistant, action, InputSource.TYPED) { screen ->
+                        nav.navigate(graph.routeOf(context, screen))
+                    }
+                }
+            },
+            onSetQuick = vm::setQuick,
             onOpenReminders = { nav.navigate(RemindersRoute()) },
             onCompleteReminder = vm::completeReminder,
             onNewReminder = { nav.navigate(RemindersRoute(create = true)) },
