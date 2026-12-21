@@ -22,6 +22,7 @@ import io.github.efrul.ozersheli.builtins.PlacePosition
 import io.github.efrul.ozersheli.builtins.SavedPlaces
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
+import io.github.efrul.ozersheli.data.action.PersonalActions
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
 import io.github.efrul.ozersheli.data.db.OzerDatabase
@@ -137,6 +138,9 @@ open class AppGraph(
     override val notes: NotesRepository by lazy { NotesRepository(database.notes(), clock) }
     override val reminders: RemindersRepository by lazy { RemindersRepository(database.reminders(), clock) }
     override val lists: ListsRepository by lazy { ListsRepository(database, clock) }
+
+    /** The user's own actions (U17, ADR-0019). */
+    val personalActions: PersonalActions by lazy { PersonalActions(database.actions(), clock) }
     val history: HistoryRepository by lazy { HistoryRepository(database.history(), clock) }
     val automations: AutomationsRepository by lazy { AutomationsRepository(database, clock) }
     override val settings: SettingsRepository by lazy {
@@ -342,6 +346,7 @@ open class AppGraph(
             clock = clock,
             ranker = SuggestionRanker(labeler = { text -> runCatching { actionLabels.of(text) }.getOrDefault(text) }),
             hidden = settings.hiddenSuggestions,
+            personal = personalActions.actions,
         )
     }
 

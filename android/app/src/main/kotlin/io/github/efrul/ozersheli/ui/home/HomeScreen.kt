@@ -128,6 +128,10 @@ data class HomeActions(
     val onHideSuggestion: (RankedSuggestion) -> Unit = {},
     /** A tile of "גישה מהירה" does its action. */
     val onQuick: (Action) -> Unit = {},
+    /** "פעולה חדשה" in "עריכה" of "גישה מהירה" (U17). */
+    val onNewAction: () -> Unit = {},
+    /** The pencil of one of the user's own actions. */
+    val onEditAction: (String) -> Unit = {},
     /** "עריכה" of "גישה מהירה" chose these action ids, in order. */
     val onSetQuick: (List<String>) -> Unit = {},
     val onOpenReminders: () -> Unit = {},
@@ -534,11 +538,20 @@ private fun QuickSection(state: HomeUiState, actions: HomeActions) {
     if (editing) {
         QuickPicker(
             chosen = state.quick,
+            personal = state.personal,
             onSave = {
                 editing = false
                 actions.onSetQuick(it)
             },
             onDismiss = { editing = false },
+            onNew = {
+                editing = false
+                actions.onNewAction()
+            },
+            onEdit = {
+                editing = false
+                actions.onEditAction(it)
+            },
         )
     }
 }
@@ -607,12 +620,21 @@ private fun ActionPill(
 
 /**
  * "עריכה" of "גישה מהירה": the chosen actions first, in order, each with an arrow that moves it up one place; then
- * the rest of the app's actions. Up to [ActionCatalog.QUICK_MAX].
+ * the user's own actions, each with a pencil that opens its editor, and the rest of the app's. Up to
+ * [ActionCatalog.QUICK_MAX]. "פעולה חדשה" opens the editor of a new one (U17).
  */
 @Composable
-private fun QuickPicker(chosen: List<Action>, onSave: (List<String>) -> Unit, onDismiss: () -> Unit) {
+private fun QuickPicker(
+    chosen: List<Action>,
+    personal: List<Action>,
+    onSave: (List<String>) -> Unit,
+    onDismiss: () -> Unit,
+    onNew: () -> Unit,
+    onEdit: (String) -> Unit,
+) {
     var picked by remember { mutableStateOf(chosen) }
-    val rest = (chosen + ActionCatalog.all).distinctBy { it.id }.filter { it !in picked }
+    val mine = personal.map { it.id }.toSet()
+    val rest = (chosen + personal + ActionCatalog.all).distinctBy { it.id }.filter { it !in picked }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.home_quick_pick_title)) },
@@ -643,6 +665,14 @@ private fun QuickPicker(chosen: List<Action>, onSave: (List<String>) -> Unit, on
                             Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
                             Text(action.label, Modifier.padding(start = 8.dp))
                         }
+                        if (action.id in mine) {
+                            IconButton(onClick = { onEdit(action.id) }) {
+                                Icon(
+                                    painter = painterResource(OzerIcons.Edit),
+                                    contentDescription = stringResource(R.string.home_quick_edit_action, action.label),
+                                )
+                            }
+                        }
                         if (index > 0) {
                             IconButton(
                                 onClick = {
@@ -662,7 +692,12 @@ private fun QuickPicker(chosen: List<Action>, onSave: (List<String>) -> Unit, on
         confirmButton = {
             TextButton(onClick = { onSave(picked.map { it.id }) }) { Text(stringResource(R.string.action_save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        dismissButton = {
+            Row {
+                TextButton(onClick = onNew) { Text(stringResource(R.string.home_quick_new_action)) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+            }
+        },
     )
 }
 
