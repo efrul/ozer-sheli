@@ -118,6 +118,8 @@ ozer-sheli/
 | לשנות מה עובד בטלפון נעול | `android/app/.../platform/LockedPhone.kt` + [assistant.md §3.1](platform/assistant.md#31-אוזניות-מסך-כבוי-וטלפון-נעול) |
 | לשנות איך אוטומציות נשמרות, מחומשות ורצות | `android/app/.../automations` + [automation.md](platform/automation.md) |
 | לשנות איך תזכורות נקבעות ומצלצלות, ומה חוזר אחרי עצירה בכוח | `android/app/.../reminders` + [automation.md §2](platform/automation.md#2-מי-מריץ-את-המנוע) |
+| לשנות את היומן ואת מסך האירוע | `android/app/.../ui/calendar` + `EventsRepository` ב-`android/data/.../repo` + `EventDates` ב-`core/builtins/.../EventDates.kt` + [screens.md §14](design/screens.md#14-יומן-מתוכנן) |
+| לשנות את מסך זמני היום | `android/app/.../ui/zmanim` + `DayZmanim.day` ב-`core/builtins/.../Zmanim.kt` + [screens.md §15](design/screens.md#15-זמני-היום-מתוכנן) |
 | לשנות את הסטופר או את הטיימרים | `android/app/.../stopwatch` + `ui/stopwatch` (המסך) + `executors/StopwatchBuiltins.kt` + [builtins.md](skills-system/builtins.md#מכשיר-פלטפורמה) + [screens.md §16](design/screens.md#16-סטופר-וטיימרים-מתוכנן) |
 | לעדכן את רשימת היישובים של "איפה אני" | `python3 tools/places/build_localities.py` → `core/builtins/src/main/resources/…/localities.tsv` + [builtins.md](skills-system/builtins.md#מכשיר-פלטפורמה) |
 | לשנות את מסך הכישורים: מה מוצג, אילו משפטים, ומה יקרה מתחת להם | `android/app/.../ui/skills` + [screens.md §8](design/screens.md#8-כישורים-ניהול-חבילות) |
