@@ -27,9 +27,9 @@ class LockedPhone(private val context: Context, private val privateToo: suspend 
 
     companion object {
         /**
-         * The private builtins, and two tools. `contacts.number` says a number, while `contacts.find` alone is also how
-         * "תתקשרו לאמא" finds her, which has to work with the phone in a pocket. `macro.run` is an intent to another
-         * app, with no builtin to hold it back by.
+         * The private builtins, and three tools. `contacts.number` and `contacts.show` say a number, while
+         * `contacts.find` alone is also how "תתקשרו לאמא" finds her, which has to work with the phone in a pocket.
+         * `macro.run` is an intent to another app, with no builtin to hold it back by.
          */
         val PRIVATE: Set<String> = setOf(
             "notes.search",
@@ -43,6 +43,8 @@ class LockedPhone(private val context: Context, private val privateToo: suspend 
             "calllog.last",
             "calllog.find",
             "contacts.number",
+            // It says a number, like contacts.number, and not only through the call log it reads.
+            "contacts.show",
             "notifications.read",
             "notifications.reply",
             "sms.send",
