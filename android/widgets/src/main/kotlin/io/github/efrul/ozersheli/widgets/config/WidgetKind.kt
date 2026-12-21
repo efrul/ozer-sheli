@@ -8,6 +8,8 @@ import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import io.github.efrul.ozersheli.widgets.R
+import io.github.efrul.ozersheli.widgets.actions.MyActionsWidget
+import io.github.efrul.ozersheli.widgets.actions.MyActionsWidgetReceiver
 import io.github.efrul.ozersheli.widgets.capture.QuickCaptureWidget
 import io.github.efrul.ozersheli.widgets.capture.QuickCaptureWidgetReceiver
 import io.github.efrul.ozersheli.widgets.commandbar.CommandBarWidget
@@ -95,6 +97,15 @@ enum class WidgetKind(
         label = R.string.widget_suggestions_label,
         previewSize = DpSize(300.dp, 96.dp),
         create = ::SuggestionsWidget,
+    ),
+
+    // Home screen only, as the suggested actions: a tap runs an action.
+    MY_ACTIONS(
+        receiver = MyActionsWidgetReceiver::class,
+        label = R.string.widget_actions_label,
+        previewSize = DpSize(170.dp, 170.dp),
+        defaultShape = WidgetShape.COOKIE,
+        create = ::MyActionsWidget,
     ),
     ;
 

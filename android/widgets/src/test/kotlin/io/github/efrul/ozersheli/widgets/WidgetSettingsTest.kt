@@ -32,6 +32,7 @@ class WidgetSettingsTest {
             noteId = 3,
             notesSource = NotesSource.RECENT,
             captureAction = CaptureAction.VOICE,
+            actionIds = listOf("torch", "personal.12", "note"),
         )
         assertEquals(settings, WidgetSettings.from(settings.toPreferences()))
     }

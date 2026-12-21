@@ -29,12 +29,16 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.data.action.ActionCatalog
+import io.github.efrul.ozersheli.data.action.Switch
+import io.github.efrul.ozersheli.data.action.SwitchState
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.platform.CalendarEntry
 import io.github.efrul.ozersheli.platform.CalendarSource
 import io.github.efrul.ozersheli.widgets.WidgetDependencies
 import io.github.efrul.ozersheli.widgets.WidgetDependenciesProvider
+import io.github.efrul.ozersheli.widgets.actions.MyActionsWidget
 import io.github.efrul.ozersheli.widgets.capture.QuickCaptureWidget
 import io.github.efrul.ozersheli.widgets.commandbar.CommandBarWidget
 import io.github.efrul.ozersheli.widgets.config.CaptureAction
@@ -51,7 +55,9 @@ import io.github.efrul.ozersheli.widgets.nextup.NextUpWidget
 import io.github.efrul.ozersheli.widgets.note.NoteWidget
 import io.github.efrul.ozersheli.widgets.note.NotesWidget
 import io.github.efrul.ozersheli.widgets.suggest.SuggestionsWidget
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
@@ -80,6 +86,8 @@ class WidgetShotsApp :
         object : AppGraph(this, WidgetShots.clock, OzerDatabase::inMemory) {
             override val clock: Clock get() = this@WidgetShotsApp.clock
             override val calendar: CalendarSource = WidgetShots.calendar
+
+            override fun switchStates(): Flow<Map<Switch, SwitchState>> = flowOf(WidgetShots.switches)
         }
     }
 
@@ -93,6 +101,13 @@ internal object WidgetShots {
     val clock: Clock = clockAt(LocalDateTime.of(2026, 12, 16, 8, 30))
 
     fun clockAt(now: LocalDateTime): Clock = Clock.fixed(now.atZone(zone).toInstant(), zone)
+
+    /** The switches of the sketch `widgets-act`: the torch on, Bluetooth off; Wi-Fi on, and switched in its settings. */
+    val switches = mapOf(
+        Switch.TORCH to SwitchState(on = true),
+        Switch.BLUETOOTH to SwitchState(on = false),
+        Switch.WIFI to SwitchState(on = true, opensSettings = true),
+    )
 
     /** The calendar of the sketches' Wednesday: a team meeting at 11:00. */
     val calendar = object : CalendarSource {
@@ -394,6 +409,28 @@ class WidgetScreenshotTest {
         listOf(cell(SuggestionsWidget(), 560, 184)),
     )
 
+    /** "הפעולות שלי": 1×1 in a few shapes and states, 2×2 as in the sketch, and 4×2, in the five styles. */
+    @Test
+    fun myActions() = board(
+        "widget_my_actions",
+        listOf(
+            cell(MyActionsWidget(), 84, 84),
+            cell(MyActionsWidget(), 84, 84, settings = actions(WidgetStyle.TONAL, WidgetShape.CIRCLE, BLUETOOTH)),
+            cell(MyActionsWidget(), 84, 84, settings = actions(WidgetStyle.VIVID, WidgetShape.ARCH, NOTE)),
+            cell(MyActionsWidget(), 84, 84, settings = actions(WidgetStyle.TRANSPARENT, WidgetShape.ROUNDED, WIFI)),
+        ),
+        listOf(cell(MyActionsWidget(), 184, 184), cell(MyActionsWidget(), 184, 184, WidgetStyle.OUTLINE)),
+        listOf(cell(MyActionsWidget(), 380, 160, WidgetStyle.TONAL)),
+        listOf(cell(MyActionsWidget(), 380, 160, WidgetStyle.VIVID)),
+    )
+
+    @Test
+    fun myActionsSizes() = board(
+        "widget_sizes_my_actions",
+        listOf(cell(MyActionsWidget(), 84, 84), cell(MyActionsWidget(), 184, 184)),
+        listOf(cell(MyActionsWidget(), 380, 184)),
+    )
+
     /** The six styles side by side, like design/screenshots/…/widget-styles.png. */
     @Test
     fun styles() = board(
@@ -471,7 +508,22 @@ class WidgetScreenshotTest {
         listOf(miniCell(SuggestionsWidget(), 4, 1)),
         listOf(miniCell(SuggestionsWidget(), 4, 2)),
     )
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneMyActions() = board(
+        "widget_my_actions",
+        listOf(miniCell(MyActionsWidget(), 1, 1), miniCell(MyActionsWidget(), 2, 2)),
+        listOf(miniCell(MyActionsWidget(), 4, 2)),
+    )
 }
+
+private val BLUETOOTH = listOf(ActionCatalog.BLUETOOTH)
+private val NOTE = listOf(ActionCatalog.NOTE)
+private val WIFI = listOf(ActionCatalog.WIFI)
+
+private fun actions(style: WidgetStyle, shape: WidgetShape, ids: List<String>) =
+    WidgetSettings(style = style, shape = shape, actionIds = ids)
 
 /** One widget on the board: [widget] at [width]×[height] dp with [settings]. */
 internal class WidgetCell(val widget: GlanceAppWidget, val size: DpSize, val settings: WidgetSettings)
@@ -605,6 +657,17 @@ class WidgetConfigScreenshotTest {
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneTransparentList() = transparentList()
+
+    /** "הפעולות שלי": a check for each action, in the order chosen, and the 1×1 shape. */
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneMyActions() = configShot(
+        name = "widget_config_actions",
+        kind = WidgetKind.MY_ACTIONS,
+        settings = WidgetSettings(actionIds = listOf("torch", "bluetooth", "note", "shabbat")),
+        size = DpSize(170.dp, 170.dp),
+        choices = ContentChoices(actions = ActionCatalog.all),
+    )
 
     private fun configShot(
         name: String,

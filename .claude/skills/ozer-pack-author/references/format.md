@@ -107,6 +107,7 @@ tools:
     confirm: never                   # §8
     say: { he: "…" }                 # §8
     followups: [ ... ]               # §8.1, optional: chips under the result card
+    rows: { ... }                    # §8.2, optional: the answer as rows
     requires: { ... }                # §9
     fallback: [youtube.search_web]   # §9
     sentences: { he: [ ... ] }       # required for tools that are spoken; see sentences.md
@@ -296,6 +297,27 @@ followups:
 - Write labels and requests in the infinitive ("להתקשר", "להוסיף"): the request is shown on the next card as what was
   heard, and the understanding knows the infinitive of every lexicon verb.
 
+### 8.2 Rows (`rows`, engine 0.5)
+
+An answer of several items (calls, lines, departures) is shown as rows under the first sentence of `say`, not as text.
+One row for each item of a list in the result:
+
+```yaml
+rows:
+  each: result.items                          # the list: a field of the result, or of a step (c.items)
+  title: { he: "{item.name}" }                # required
+  detail: { he: "{item.day} ב-{item.time}" }  # a smaller line under the title
+  value: { he: "{item.eta}" }                 # at the row's end, emphasized ("4 דק׳")
+  badge: "{item.line}"                        # a short text on a colored tile at the start, such as a line number
+  icon: call_missed                           # a Material Symbols name, or a template that gives one
+  request: { he: "להתקשר {item.callTo}" }     # a tap sends it, as a follow-up chip does
+```
+
+- Templates use the names of `say` and `item`. A row whose title has a placeholder without a value is left out; in the
+  other fields such a placeholder leaves the field empty. At most 20 rows.
+- `say` stays the whole answer, and only it is spoken: write a head line, up to 3 items and "ועוד N" there.
+- A tapped `request` is not checked against the recognizer first, unlike a follow-up: write it so it is understood.
+
 ## 9. `requires` and `fallback`
 
 ```yaml
@@ -379,5 +401,6 @@ A `plan` checks the compound reading: `kind`, `trigger`, `conditions` and `steps
   fails. A builtin a tool lists in `requires.builtins` is exempt: older apps leave that tool out.
 - `format: ozer-pack/1` changes only when the format itself breaks.
 - A pack that uses `followups` or the `|day` filter needs `engine: ">=0.3.0"`: older engines refuse the unknown field.
+  The same for `rows`, from `engine: ">=0.5.0"`.
 - Engine 0.4: an optional param that was not said reaches a builtin as no value, not as the text `{param}` (§7). A
   pack that must also run on older engines writes `"{param|default:}"`.
