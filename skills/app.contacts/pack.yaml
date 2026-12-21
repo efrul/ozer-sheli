@@ -1,9 +1,10 @@
 format: ozer-pack/1
 id: app.contacts
-version: 0.1.0
-engine: ">=0.3.0"
+version: 0.1.1
+engine: ">=0.5.0"
 name: { he: "איש קשר חדש", en: "New contact" }
 description: { he: "פותח כרטיס של איש קשר חדש באפליקציית אנשי הקשר, עם השם והמספר שנאמרו. השמירה עצמה נעשית שם. חיוג ומספר של איש קשר קיים: החבילה \"שיחות\"." }
+summary: { he: "לשמור איש קשר חדש, עם השם והמספר שנאמרו" }
 category: communication/contacts
 tags: [contacts, phone]
 author: ozer-sheli

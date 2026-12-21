@@ -26,13 +26,14 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 REFS = os.path.normpath(os.path.join(HERE, '..', 'references'))
 
-PACK_KEYS = {'format', 'id', 'version', 'engine', 'name', 'description', 'category', 'tags', 'author', 'license',
+PACK_KEYS = {'format', 'id', 'version', 'engine', 'name', 'description', 'summary', 'category', 'tags', 'author', 'license',
              'homepage', 'permissions', 'overrides', 'lexicon', 'lists', 'tools'}
 TOOL_KEYS = {'id', 'kind', 'name', 'description', 'category', 'tags', 'params', 'returns', 'run', 'confirm', 'say',
              'requires', 'fallback', 'sentences', 'examples', 'negatives', 'followups', 'rows'}
 FOLLOWUP_KEYS = {'label', 'request', 'prefill', 'if'}
 ROWS_KEYS = {'each', 'title', 'detail', 'value', 'badge', 'icon', 'request'}
 MAX_FOLLOWUPS = 3
+MAX_SUMMARY = 80
 PARAM_KEYS = {'type', 'required', 'prefer', 'ask', 'suggest', 'default', 'list'}
 PARAM_TYPES = {'text', 'number', 'integer', 'percent', 'duration', 'time', 'date', 'datetime', 'weekdays', 'boolean',
                'enum', 'contact', 'app', 'place', 'list', 'phone', 'url', 'expression'}
@@ -321,6 +322,7 @@ def normalize(pack, r):
     want(pack, 'overrides', list, 'pack', 'a list')
     text_map(pack, 'name', 'pack')
     text_map(pack, 'description', 'pack')
+    text_map(pack, 'summary', 'pack')
     lex = pack.get('lexicon') or {}
     want(lex, 'he', dict, 'lexicon', 'a mapping with verbs, rules and fillers')
     he_lex = lex.get('he') or {}
@@ -673,6 +675,17 @@ def check(pack, path, strict):
             r.error(W, f'engine "{pack.get("engine")}" admits app {".".join(map(str, floor))}, which does not have '
                        f'{", ".join(f"{b} ({builtin_since[b]})" for b in newer)}: start it at '
                        f'">={need[0]}.{need[1]}.0", or list the builtin in the tool\'s requires.builtins')
+
+    # summary: one line for the skills screen, like a store's short description (ozer validate: summary), and an
+    # engine older than 0.5 refuses the field (ozer validate: engine-feature).
+    summary = pack.get('summary')
+    if isinstance(summary, dict):
+        for lang, text in summary.items():
+            if isinstance(text, str) and len(text) > MAX_SUMMARY:
+                r.warn(W, f'summary.{lang} is {len(text)} characters; keep it to {MAX_SUMMARY}, one line that says '
+                          f'what can be done with the pack')
+        if floor is not None and floor < (0, 5, 0):
+            r.error(W, 'summary came in engine 0.5.0; start engine at ">=0.5.0"')
 
     # A template that is only "{app}" is an installed app's name from engine 0.4; an older engine reads it as free text
     # that takes any short request (ozer validate: engine-feature).

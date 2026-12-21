@@ -43,6 +43,7 @@ version: 0.1.0                   # required: SemVer
 engine: ">=0.1.0"                # required: compatible engine versions
 name: { he: "יוטיוב", en: "YouTube" }   # required (he required)
 description: { he: "חיפוש וניגון ביוטיוב." }
+summary: { he: "לחפש ולנגן סרטונים ביוטיוב" }   # optional, engine 0.5.0: one line, at most 80 characters
 category: media                  # default category for the tools; must exist in skills/categories.yaml
 tags: [video, search]
 author: "your-name"
@@ -54,6 +55,10 @@ lexicon: { ... }                 # §3
 lists: { ... }                   # §4
 tools: [ ... ]                   # §5, required, at least one
 ```
+
+`summary` (optional, engine 0.5.0): one line for someone who doesn't know the pack yet, saying what can be done with it.
+The skills screen shows it under the name, like a store's short description. At most 80 characters (`ozer validate`
+warns, so `--strict` fails). Without it the screen shows `description`, which stays the full text that search reads.
 
 ## 3. Lexicon
 
@@ -380,7 +385,8 @@ A `plan` checks the compound reading: `kind`, `trigger`, `conditions` and `steps
 | `content.query` reads a provider whose authority is written out in `uri`, not the user's messages, calls, contacts, calendar or settings, with its own args only (`content-query`) | error |
 | A tool that sends, calls or deletes, or passes what it read from another app (`app.query`, `content.query`) on to an intent, uses `confirm: always` (`confirm-sensitive`) | warning |
 | `engine` starts at the app version that has every builtin the pack runs (`engine-builtin`) | error |
-| `engine` starts at the engine that knows every format field the pack uses: `component` needs 0.3.0, a template that is only `{app}` 0.4.0 (`engine-feature`) | error |
+| `engine` starts at the engine that knows every format field the pack uses: `component` needs 0.3.0, a template that is only `{app}` 0.4.0, `prefer: calendar` and `summary` 0.5.0 (`engine-feature`) | error |
+| `summary` longer than 80 characters (`summary`) | warning |
 | At least 3 examples for every tool with `sentences` | error |
 | At least 10 examples and 3 negatives for every tool with `sentences` | warning |
 | At most 3 `followups` per tool; their templates and conditions are valid | error |
@@ -402,5 +408,6 @@ A `plan` checks the compound reading: `kind`, `trigger`, `conditions` and `steps
 - `format: ozer-pack/1` changes only when the format itself breaks.
 - A pack that uses `followups` or the `|day` filter needs `engine: ">=0.3.0"`: older engines refuse the unknown field.
   The same for `rows`, from `engine: ">=0.5.0"`.
+- A pack with a `summary` needs `engine: ">=0.5.0"`: older engines refuse the unknown field.
 - Engine 0.4: an optional param that was not said reaches a builtin as no value, not as the text `{param}` (§7). A
   pack that must also run on older engines writes `"{param|default:}"`.
