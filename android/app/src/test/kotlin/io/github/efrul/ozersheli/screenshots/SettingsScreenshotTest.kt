@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -132,8 +134,9 @@ class SettingsScreenshotTest {
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("כפתור האוזניות"))
         compose.onNodeWithText("בלוטות׳: אין ברירת מחדל · חוטיות: חיפוש קולי").performClick()
         compose.captureScreen("settings_headset")
-        compose.onNodeWithText("בחירה").performClick()
-        compose.onNodeWithText("שינוי").performClick()
+        // In the dialog, which is the last window: the card of the default assistant has a "שינוי" too.
+        compose.onAllNodesWithText("בחירה").onLast().performClick()
+        compose.onAllNodesWithText("שינוי").onLast().performClick()
         assertEquals(listOf(HeadsetPress.BLUETOOTH, HeadsetPress.WIRED), chosen)
     }
 
