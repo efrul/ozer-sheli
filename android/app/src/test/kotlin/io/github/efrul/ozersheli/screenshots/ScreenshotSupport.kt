@@ -156,6 +156,8 @@ internal fun ComposeContentTestRule.captureRoot(name: String) {
  */
 @OptIn(ExperimentalRoborazziApi::class)
 internal fun ComposeContentTestRule.captureScreen(name: String) {
+    // This capture does not wait for a dialog that is just opening, as the one of a Compose root does.
+    waitForIdle()
     ShotDevice.check { captureScreenRoboImage(Shots.path(name)) }
     ShotDevice.check { assertNothingCut(name, cutTexts()) }
 }
