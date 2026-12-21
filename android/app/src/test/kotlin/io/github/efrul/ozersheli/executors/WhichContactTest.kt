@@ -137,6 +137,13 @@ class WhichContactTest {
     }
 
     @Test
+    fun `a clear contact comes with its card, and an unclear one without (U55)`() = runTest {
+        assertEquals("יעל ברק: נייד 054-444-5555.", find("יעל")["card"])
+        assertEquals("אלון שחר: 054-666-7777.", find("נוני")["card"])
+        assertNull(find("נועם")["card"])
+    }
+
+    @Test
     fun `a remembered contact that the name no longer fits is not called without asking`() = runTest {
         // As after a backup to a new phone, where contact 3 is someone else.
         memory.picks["נועם"] = 3L
