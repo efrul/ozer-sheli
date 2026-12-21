@@ -343,6 +343,15 @@
 
     <!-- Settings (screens.md §12) -->
     <string name="settings_title">הגדרות</string>
+    <!-- The phone force-stopped the app (docs/platform/automation.md §2): the card on top, and what its button explains. -->
+    <string name="settings_stopped_title">תזכורות בסיכון</string>
+    <string name="settings_stopped_body">הטלפון עצר את האפליקציה, וכשזה קורה תזכורות ואוטומציות עלולות ללכת לאיבוד. קבעתי אותן מחדש, אבל כדי שזה לא יקרה שוב צריך להחריג את האפליקציה בהגדרות הטלפון.</string>
+    <string name="settings_stopped_action">איך מחריגים</string>
+    <string name="settings_stopped_how">איך מחריגים את עוזר שלי</string>
+    <string name="settings_stopped_battery">בפרטי האפליקציה, תחת „סוללה”, לבחור „ללא הגבלות”. עד אנדרואיד 11 זה נקרא „אל תבצע אופטימיזציה”.</string>
+    <string name="settings_stopped_maker">בטלפונים שעוצרים אפליקציות יש בדרך כלל גם רשימה של היצרן, כמו „App blocker”, „הפעלה אוטומטית” או „אפליקציות מוגנות”, בהגדרות הסוללה או באפליקציית האבטחה. גם שם צריך לאשר ל„עוזר שלי” לפעול ברקע.</string>
+    <string name="settings_stopped_until">האזהרה נעלמת אחרי שהטלפון מפסיק לעצור את האפליקציה.</string>
+    <string name="settings_stopped_open">פרטי האפליקציה</string>
     <string name="settings_default_title">עוזר ברירת מחדל</string>
     <string name="settings_default_yes">אני עוזר ברירת המחדל במכשיר.</string>
     <string name="settings_default_no">עוד לא: עוזר אחר מוגדר כברירת מחדל.</string>

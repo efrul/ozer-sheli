@@ -31,12 +31,13 @@ object Notifications {
         manager.createNotificationChannel(reminders)
     }
 
-    fun showReminder(context: Context, reminder: Reminder) {
+    /** Shows [reminder]; false when the app may not show notifications, and nothing came. */
+    fun showReminder(context: Context, reminder: Reminder): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
         ) {
-            return
+            return false
         }
         val id = reminder.id
         val open = PendingIntent.getActivity(
@@ -72,7 +73,9 @@ object Notifications {
                 action(context, ReminderReceiver.ACTION_TOMORROW, id),
             )
             .build()
-        NotificationManagerCompat.from(context).notify(notificationId(id), notification)
+        val manager = NotificationManagerCompat.from(context)
+        manager.notify(notificationId(id), notification)
+        return manager.areNotificationsEnabled()
     }
 
     fun cancelReminder(context: Context, id: Long) {

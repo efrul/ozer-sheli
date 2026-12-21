@@ -72,6 +72,7 @@
 | VIS | `VoiceInteractionService`: השירות שהופך אפליקציה לעוזר ברירת המחדל |
 | `ROLE_ASSISTANT` | תפקיד עוזר ברירת המחדל במערכת |
 | FGS | שירות חזית (Foreground Service), עם התראה |
+| עצירה בכוח | Force stop: המשתמש, היצרן או `adb` עוצרים את האפליקציה, וכל ה-alarms וההתראות שלה נמחקים ([automation.md §2](platform/automation.md#2-מי-מריץ-את-המנוע)) |
 | WIU | While-in-use: הרשאות שתקפות רק כשהאפליקציה "בשימוש" |
 | ECM | Enhanced Confirmation Mode: "הגדרות מוגבלות" באנדרואיד 15+ |
 | Glance | ספריית Jetpack לבניית ווידג'טים בסגנון Compose |
