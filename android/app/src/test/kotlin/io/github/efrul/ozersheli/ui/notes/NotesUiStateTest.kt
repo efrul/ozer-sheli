@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.ui.notes
 
 import io.github.efrul.ozersheli.data.model.Note
+import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.stt.SpeechError
 import io.github.efrul.ozersheli.stt.SpeechEvent
 import io.github.efrul.ozersheli.stt.SpeechPort
@@ -33,6 +34,32 @@ class NotesUiStateTest {
         assertTrue(state.sections)
         assertEquals(listOf(1L), state.pinned.map { it.id })
         assertEquals(listOf(2L, 3L, 4L), state.others.map { it.id })
+    }
+
+    @Test
+    fun `checklists, notes with a reminder and labels are chips, and filter`() {
+        val withExtras = listOf(
+            notes[0].copy(reminderId = 5),
+            notes[1].copy(checklist = true),
+            notes[2],
+            notes[3],
+        )
+        val items = mapOf(2L to listOf(NoteItem(id = 1, noteId = 2, text = "חלה")))
+        val labels = mapOf(2L to listOf("שבת"), 3L to listOf("מתכונים", "שבת"))
+        fun of(filter: NotesFilter, query: String = "") =
+            NotesUiState.build(withExtras, query, filter, asList = false, items = items, labels = labels)
+
+        val all = of(NotesFilter.All)
+        assertTrue(all.hasChecklists && all.hasReminders)
+        assertEquals(listOf("מתכונים", "שבת"), all.labels)
+        assertEquals(listOf(2L), of(NotesFilter.Checklists).notes.map { it.id })
+        assertEquals(listOf(1L), of(NotesFilter.WithReminder).notes.map { it.id })
+        assertEquals(listOf(2L, 3L), of(NotesFilter.Label("שבת")).notes.map { it.id })
+        // A label that no note has any more shows all notes.
+        assertEquals(NotesFilter.All, of(NotesFilter.Label("עבודה")).filter)
+        // Search finds a row of a checklist, and a label.
+        assertEquals(listOf(2L), of(NotesFilter.All, query = "חלה").notes.map { it.id })
+        assertEquals(listOf(3L), of(NotesFilter.All, query = "מתכונים").notes.map { it.id })
     }
 
     @Test

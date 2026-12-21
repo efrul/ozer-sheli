@@ -261,6 +261,12 @@ object Fixtures {
             lexicon = devicePack,
         ),
         IntentSpec(
+            "condition.time.between",
+            kind = IntentKind.CONDITION,
+            sentences = listOf("[השעה] בין {from} (ל|עד ){to}"),
+            slots = mapOf("from" to spec(SlotType.TIME), "to" to spec(SlotType.TIME)),
+        ),
+        IntentSpec(
             "condition.wifi",
             kind = IntentKind.CONDITION,
             sentences = listOf("[(יש|עם)] (וויפי|ויפי|רשת)"),

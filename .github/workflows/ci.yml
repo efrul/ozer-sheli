@@ -167,6 +167,7 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-build
+        id: setup
         with:
           android: true
 
@@ -217,3 +218,20 @@ jobs:
       - name: Test results
         if: ${{ !cancelled() }}
         run: python3 tools/github/junit_summary.py --title "Android tests" 'android/*/build/test-results/**/*.xml'
+
+      # The Android job's own Gradle cache (.github/actions/setup-build, with the same paths): saved from main after a
+      # green build, when the build files changed since the last save. PRs and tags only read it.
+      - name: Stop Gradle before saving its cache
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.setup.outputs.gradle-cache-hit != 'true' }}
+        run: ./gradlew --stop
+
+      - name: Save the Gradle cache
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.setup.outputs.gradle-cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+            !~/.gradle/caches/build-cache-1
+          key: ${{ steps.setup.outputs.gradle-cache-key }}
