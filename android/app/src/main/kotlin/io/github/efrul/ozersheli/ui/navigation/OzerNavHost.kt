@@ -112,6 +112,7 @@ import io.github.efrul.ozersheli.ui.settings.SettingsScreen
 import io.github.efrul.ozersheli.ui.settings.SettingsViewModel
 import io.github.efrul.ozersheli.ui.skills.SkillsRoute
 import io.github.efrul.ozersheli.ui.skills.skillsScreens
+import io.github.efrul.ozersheli.ui.stopwatch.StopwatchDestination
 import io.github.efrul.ozersheli.ui.toPreset
 import io.github.efrul.ozersheli.ui.updates.UpdatesActions
 import io.github.efrul.ozersheli.ui.updates.UpdatesScreen
@@ -243,6 +244,9 @@ fun OzerNavHost(
         composable<AutomationsRoute> { AutomationsDestination(graph, assistant, nav) }
         composable<AutomationRoute> { entry -> AutomationDestination(graph, entry.toRoute<AutomationRoute>().id, nav) }
         composable<AutomationRunsRoute> { AutomationRunsDestination(graph, nav) }
+        composable<StopwatchRoute> { entry ->
+            StopwatchDestination(graph, entry.toRoute<StopwatchRoute>().tab, onBack = { nav.navigateUp() })
+        }
         skillsScreens(graph, assistant, nav)
     }
     // When a shortcut, a widget or a notification starts the app, its screen goes over the dashboard before anything is

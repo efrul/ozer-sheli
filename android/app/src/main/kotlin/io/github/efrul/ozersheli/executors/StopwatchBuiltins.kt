@@ -11,13 +11,14 @@ private fun spoken(elapsedMillis: Long): String = HebrewText.duration(elapsedMil
 
 /**
  * `stopwatch.start` → `started` (false when it was running already), `seconds` and `text` ("הפעלתי סטופר.", or
- * "הסטופר כבר פועל: 3 דקות."). Undo of a start stops it as if it never ran.
+ * "הסטופר כבר פועל: 3 דקות."). A paused stopwatch goes on. Undo puts it back as it was: off, or paused.
  */
 class StopwatchStart(private val stopwatch: Stopwatch) : Builtin {
     override val id = "stopwatch.start"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
         if (context.dryRun) return BuiltinResult(data = mapOf("started" to true, "seconds" to 0L, "text" to STARTED))
+        val before = stopwatch.state.value
         if (!stopwatch.start()) {
             val elapsed = stopwatch.elapsedMillis() ?: 0L
             return BuiltinResult(
@@ -30,7 +31,7 @@ class StopwatchStart(private val stopwatch: Stopwatch) : Builtin {
         }
         return BuiltinResult(
             data = mapOf("started" to true, "seconds" to 0L, "text" to STARTED),
-            undo = { stopwatch.cancel() },
+            undo = { stopwatch.set(before) },
         )
     }
 
@@ -41,13 +42,14 @@ class StopwatchStart(private val stopwatch: Stopwatch) : Builtin {
 
 /**
  * `stopwatch.stop` → `stopped`, `seconds`, `clock` ("05:12") and `text` ("עצרתי את הסטופר: 5 דקות ו-12 שניות.", or
- * "הסטופר לא פועל." when there was nothing to stop). Undo runs it on from its first start.
+ * "הסטופר לא פועל." when there was nothing to stop). Undo puts it back as it was, running or paused, with its laps.
  */
 class StopwatchStop(private val stopwatch: Stopwatch) : Builtin {
     override val id = "stopwatch.stop"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
-        val start = stopwatch.startedAt ?: return BuiltinResult(data = mapOf("stopped" to false, "text" to NOT_RUNNING))
+        val before = stopwatch.state.value
+        if (!before.active) return BuiltinResult(data = mapOf("stopped" to false, "text" to NOT_RUNNING))
         if (context.dryRun) return BuiltinResult(data = mapOf("stopped" to true))
         val elapsed = stopwatch.stop() ?: return BuiltinResult(data = mapOf("stopped" to false, "text" to NOT_RUNNING))
         return BuiltinResult(
@@ -57,12 +59,15 @@ class StopwatchStop(private val stopwatch: Stopwatch) : Builtin {
                 "clock" to Stopwatch.clockText(elapsed),
                 "text" to "עצרתי את הסטופר: ${spoken(elapsed)}.",
             ),
-            undo = { stopwatch.resume(start) },
+            undo = { stopwatch.set(before) },
         )
     }
 }
 
-/** `stopwatch.status` → `running`, `seconds`, `clock` and `text` ("הסטופר פועל: 3 דקות ו-12 שניות."). */
+/**
+ * `stopwatch.status` → `running` (also while paused: it is on), `paused`, `seconds`, `clock` and `text` ("הסטופר פועל: 3
+ * דקות ו-12 שניות.", "הסטופר מושהה על 3 דקות.").
+ */
 class StopwatchStatus(private val stopwatch: Stopwatch) : Builtin {
     override val id = "stopwatch.status"
 
@@ -72,9 +77,14 @@ class StopwatchStatus(private val stopwatch: Stopwatch) : Builtin {
         return BuiltinResult(
             data = mapOf(
                 "running" to true,
+                "paused" to !stopwatch.running,
                 "seconds" to elapsed / 1000,
                 "clock" to Stopwatch.clockText(elapsed),
-                "text" to "הסטופר פועל: ${spoken(elapsed)}.",
+                "text" to if (stopwatch.running) {
+                    "הסטופר פועל: ${spoken(elapsed)}."
+                } else {
+                    "הסטופר מושהה על ${spoken(elapsed)}."
+                },
             ),
         )
     }
