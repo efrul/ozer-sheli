@@ -6,10 +6,12 @@ import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.MainActivity
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.assist.AssistantController
+import io.github.efrul.ozersheli.assist.sayText
 import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.action.AppScreen
 import io.github.efrul.ozersheli.engine.InputSource
+import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.ui.navigation.AutomationsRoute
 import io.github.efrul.ozersheli.ui.navigation.HistoryRoute
 import io.github.efrul.ozersheli.ui.navigation.ListRoute
@@ -17,7 +19,9 @@ import io.github.efrul.ozersheli.ui.navigation.ListsRoute
 import io.github.efrul.ozersheli.ui.navigation.NoteRoute
 import io.github.efrul.ozersheli.ui.navigation.NotesRoute
 import io.github.efrul.ozersheli.ui.navigation.RemindersRoute
+import io.github.efrul.ozersheli.ui.navigation.StopwatchRoute
 import io.github.efrul.ozersheli.widgets.WidgetIntents
+import java.time.LocalDateTime
 
 /**
  * Runs [action] from any surface, with the same code everywhere (ADR-0019): the dashboard's tiles, the assistant
@@ -34,7 +38,9 @@ suspend fun AppGraph.runAction(
         is ActionDoes.OpenScreen -> open(does.screen)
 
         is ActionDoes.Toggle -> {
-            val plan = ActionPlans.toggle(does.switch, actionStates.read(does.switch).on, action.label)
+            // Turning it on is switching it over from off; switching it over reads where it is now.
+            val now = does.set?.let { !it } ?: actionStates.read(does.switch).on
+            val plan = ActionPlans.toggle(does.switch, now, action.label)
             controller.runPlan(plan, action.label, source, quiet = true, after = actionStates::changed)
         }
 
@@ -50,6 +56,25 @@ suspend fun AppGraph.runAction(
     }
 }
 
+/**
+ * "ניסיון" in the action editor (U17): runs [action] without saving it, and returns what the assistant said. A switch
+ * and steps run as a plan, words as a request; a screen is not opened from here (it opens when the action is tapped),
+ * and gives null.
+ */
+suspend fun AppGraph.tryAction(action: Action): String? = when (val does = action.does) {
+    is ActionDoes.Toggle -> {
+        val now = does.set?.let { !it } ?: actionStates.read(does.switch).on
+        engine.run(ActionPlans.toggle(does.switch, now, action.label), action.label).sayText()
+            .also { actionStates.changed() }
+    }
+
+    is ActionDoes.RunPlan -> ActionPlans.parse(does.plan)?.let { engine.run(it, action.label).sayText() }
+
+    is ActionDoes.Say -> engine.handle(Request(does.text, now = LocalDateTime.now(clock))).sayText()
+
+    is ActionDoes.OpenScreen, is ActionDoes.Listen, is ActionDoes.Type -> null
+}
+
 /** The dashboard's route for [screen]: the shopping list is found, or made, by its name. */
 suspend fun AppGraph.routeOf(context: Context, screen: AppScreen): Any = when (screen) {
     AppScreen.NEW_NOTE -> NoteRoute()
@@ -60,6 +85,8 @@ suspend fun AppGraph.routeOf(context: Context, screen: AppScreen): Any = when (s
     AppScreen.LISTS -> ListsRoute()
     AppScreen.AUTOMATIONS -> AutomationsRoute
     AppScreen.HISTORY -> HistoryRoute
+    AppScreen.STOPWATCH -> StopwatchRoute(tab = 0)
+    AppScreen.TIMERS -> StopwatchRoute(tab = 1)
 }
 
 /** The intent that opens [screen] in the app, from outside it: the assistant window, a widget. */
@@ -72,6 +99,8 @@ suspend fun AppGraph.intentOf(context: Context, screen: AppScreen): Intent = whe
     AppScreen.LISTS -> main(context, MainActivity.ACTION_OPEN_LISTS)
     AppScreen.AUTOMATIONS -> main(context, MainActivity.ACTION_OPEN_AUTOMATIONS)
     AppScreen.HISTORY -> main(context, MainActivity.ACTION_OPEN_HISTORY)
+    AppScreen.STOPWATCH -> main(context, MainActivity.ACTION_OPEN_STOPWATCH).putExtra(MainActivity.EXTRA_TAB, 0)
+    AppScreen.TIMERS -> main(context, MainActivity.ACTION_OPEN_STOPWATCH).putExtra(MainActivity.EXTRA_TAB, 1)
 }
 
 private suspend fun AppGraph.shoppingListId(context: Context): Long =
