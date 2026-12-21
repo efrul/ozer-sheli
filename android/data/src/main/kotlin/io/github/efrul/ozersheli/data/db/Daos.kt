@@ -3,15 +3,21 @@ package io.github.efrul.ozersheli.data.db
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
+import io.github.efrul.ozersheli.data.model.AutomationRestore
 import io.github.efrul.ozersheli.data.model.AutomationRunEntry
+import io.github.efrul.ozersheli.data.model.CalendarEvent
 import io.github.efrul.ozersheli.data.model.HistoryEntry
 import io.github.efrul.ozersheli.data.model.ListItem
 import io.github.efrul.ozersheli.data.model.ListSummary
 import io.github.efrul.ozersheli.data.model.Note
+import io.github.efrul.ozersheli.data.model.NoteItem
+import io.github.efrul.ozersheli.data.model.NoteLabel
 import io.github.efrul.ozersheli.data.model.OpenListItem
+import io.github.efrul.ozersheli.data.model.PersonalAction
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.data.model.TaskList
@@ -46,6 +52,40 @@ interface NoteDao {
 
     @Query("DELETE FROM notes WHERE id = :id")
     suspend fun delete(id: Long)
+
+    @Query("SELECT * FROM note_items WHERE noteId = :noteId ORDER BY done, position, id")
+    fun observeItems(noteId: Long): Flow<List<NoteItem>>
+
+    @Query("SELECT * FROM note_items WHERE noteId = :noteId ORDER BY done, position, id")
+    suspend fun items(noteId: Long): List<NoteItem>
+
+    @Insert
+    suspend fun insertItems(items: List<NoteItem>): List<Long>
+
+    @Update
+    suspend fun updateItem(item: NoteItem)
+
+    @Query("DELETE FROM note_items WHERE id = :id")
+    suspend fun deleteItem(id: Long)
+
+    /** Every label in use, each once, for the filter chips. */
+    @Query("SELECT DISTINCT label FROM note_labels ORDER BY label")
+    fun observeLabels(): Flow<List<String>>
+
+    @Query("SELECT label FROM note_labels WHERE noteId = :noteId ORDER BY label")
+    suspend fun labels(noteId: Long): List<String>
+
+    @Query(
+        "SELECT n.* FROM notes n JOIN note_labels l ON l.noteId = n.id WHERE l.label = :label " +
+            "ORDER BY n.pinned DESC, n.updatedAt DESC, n.id DESC",
+    )
+    fun observeWithLabel(label: String): Flow<List<Note>>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertLabels(labels: List<NoteLabel>)
+
+    @Query("DELETE FROM note_labels WHERE noteId = :noteId AND label = :label")
+    suspend fun deleteLabel(noteId: Long, label: String)
 }
 
 @Dao
@@ -215,4 +255,68 @@ interface AutomationDao {
 
     @Query("DELETE FROM automation_runs WHERE firedAt < :before")
     suspend fun deleteRunsOlderThan(before: Long): Int
+
+    @Insert
+    suspend fun insertRestores(restores: List<AutomationRestore>): List<Long>
+
+    @Query("SELECT * FROM automation_restores WHERE automationId = :id ORDER BY id")
+    suspend fun restores(id: String): List<AutomationRestore>
+
+    @Query("DELETE FROM automation_restores WHERE automationId = :id")
+    suspend fun deleteRestores(id: String)
+}
+
+@Dao
+interface ActionDao {
+    @Query("SELECT * FROM actions ORDER BY position, createdAt, id")
+    fun observeAll(): Flow<List<PersonalAction>>
+
+    @Query("SELECT * FROM actions ORDER BY position, createdAt, id")
+    suspend fun all(): List<PersonalAction>
+
+    @Query("SELECT * FROM actions WHERE id = :id")
+    suspend fun get(id: String): PersonalAction?
+
+    @Insert
+    suspend fun insert(action: PersonalAction)
+
+    @Update
+    suspend fun update(action: PersonalAction)
+
+    @Query("DELETE FROM actions WHERE id = :id")
+    suspend fun delete(id: String)
+}
+
+@Dao
+interface EventDao {
+    /**
+     * Events that start in [from, to), and every repeating one, whose times the caller works out (a Hebrew yearly
+     * event needs the Hebrew calendar, which is not in SQL).
+     */
+    @Query(
+        "SELECT * FROM events WHERE (startAt >= :from AND startAt < :to) OR repeat != 'NONE' " +
+            "ORDER BY startAt, id",
+    )
+    fun observeBetween(from: Long, to: Long): Flow<List<CalendarEvent>>
+
+    @Query(
+        "SELECT * FROM events WHERE (startAt >= :from AND startAt < :to) OR repeat != 'NONE' " +
+            "ORDER BY startAt, id",
+    )
+    suspend fun between(from: Long, to: Long): List<CalendarEvent>
+
+    @Query("SELECT * FROM events WHERE id = :id")
+    suspend fun get(id: Long): CalendarEvent?
+
+    @Query("SELECT * FROM events ORDER BY startAt, id")
+    suspend fun all(): List<CalendarEvent>
+
+    @Insert
+    suspend fun insert(event: CalendarEvent): Long
+
+    @Update
+    suspend fun update(event: CalendarEvent)
+
+    @Query("DELETE FROM events WHERE id = :id")
+    suspend fun delete(id: Long)
 }
