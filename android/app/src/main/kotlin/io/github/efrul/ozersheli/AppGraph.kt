@@ -19,10 +19,12 @@ import io.github.efrul.ozersheli.automations.PlaceAlerts
 import io.github.efrul.ozersheli.automations.PlacePresenceStore
 import io.github.efrul.ozersheli.automations.WorkAutomationQueue
 import io.github.efrul.ozersheli.builtins.DayZmanim
+import io.github.efrul.ozersheli.builtins.HebrewYearly
 import io.github.efrul.ozersheli.builtins.PlacePosition
 import io.github.efrul.ozersheli.builtins.SavedPlaces
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
+import io.github.efrul.ozersheli.data.action.PersonalActions
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
 import io.github.efrul.ozersheli.data.db.OzerDatabase
@@ -31,6 +33,8 @@ import io.github.efrul.ozersheli.data.prefs.SettingsRepository
 import io.github.efrul.ozersheli.data.prefs.reminderRingsDataStore
 import io.github.efrul.ozersheli.data.prefs.settingsDataStore
 import io.github.efrul.ozersheli.data.repo.AutomationsRepository
+import io.github.efrul.ozersheli.data.repo.EventsRepository
+import io.github.efrul.ozersheli.data.repo.HebrewYearlyCalendar
 import io.github.efrul.ozersheli.data.repo.HistoryRepository
 import io.github.efrul.ozersheli.data.repo.ListsRepository
 import io.github.efrul.ozersheli.data.repo.NotesRepository
@@ -76,6 +80,7 @@ import io.github.efrul.ozersheli.platform.SecureSettings
 import io.github.efrul.ozersheli.platform.SuShell
 import io.github.efrul.ozersheli.platform.SwitchStates
 import io.github.efrul.ozersheli.platform.TransitApi
+import io.github.efrul.ozersheli.platform.VoiceOutputs
 import io.github.efrul.ozersheli.reminders.AlarmRestorer
 import io.github.efrul.ozersheli.reminders.Notifications
 import io.github.efrul.ozersheli.reminders.ReminderScheduler
@@ -89,6 +94,7 @@ import io.github.efrul.ozersheli.stopwatch.Timers
 import io.github.efrul.ozersheli.stt.AndroidListeningCue
 import io.github.efrul.ozersheli.stt.ListeningCue
 import io.github.efrul.ozersheli.stt.SpeechEngines
+import io.github.efrul.ozersheli.ui.skills.SkillsIndex
 import io.github.efrul.ozersheli.updates.AndroidApkInspector
 import io.github.efrul.ozersheli.updates.AndroidInstalledApp
 import io.github.efrul.ozersheli.updates.AndroidInstalledPacks
@@ -137,9 +143,17 @@ open class AppGraph(
 
     val database: OzerDatabase by lazy { databaseFactory(context) }
     override val notes: NotesRepository by lazy { NotesRepository(database.notes(), clock) }
-    override val reminders: RemindersRepository by lazy { RemindersRepository(database.reminders(), clock) }
+    override val reminders: RemindersRepository by lazy {
+        RemindersRepository(database.reminders(), clock, HebrewYearlyDates)
+    }
     override val lists: ListsRepository by lazy { ListsRepository(database, clock) }
+
+    /** The user's own actions (U17, ADR-0019). */
+    val personalActions: PersonalActions by lazy { PersonalActions(database.actions(), clock) }
     val history: HistoryRepository by lazy { HistoryRepository(database.history(), clock) }
+
+    /** The events of the assistant's own calendar (ADR-0020). */
+    val events: EventsRepository by lazy { EventsRepository(database.events(), clock) }
     val automations: AutomationsRepository by lazy { AutomationsRepository(database, clock) }
     override val settings: SettingsRepository by lazy {
         val versionName = AndroidInstalledApp(context).versionName
@@ -245,6 +259,7 @@ open class AppGraph(
     }
     val appIndex: AppIndex by lazy { AppIndex(context) }
     val capabilities: CapabilityChecker by lazy { CapabilityChecker(context) }
+    val voiceOutputs: VoiceOutputs by lazy { VoiceOutputs(context, capabilities) }
     val deviceInfo: DeviceInfo by lazy { DeviceInfo(context) }
     val speechEngines: SpeechEngines by lazy { SpeechEngines(context) }
 
@@ -343,6 +358,8 @@ open class AppGraph(
             signals = suggestionSignals,
             clock = clock,
             ranker = SuggestionRanker(labeler = { text -> runCatching { actionLabels.of(text) }.getOrDefault(text) }),
+            hidden = settings.hiddenSuggestions,
+            personal = personalActions.actions,
         )
     }
 
@@ -353,13 +370,16 @@ open class AppGraph(
     override fun hebrewDay(now: LocalDateTime, city: String?): HebrewDayInfo =
         HebrewDates.dayInfo(now, clock.zone, zmanimPlaceFor(city))
 
-    /** The day's zmanim from `:core:builtins` (KosherJava), moved from the place's time zone to the phone's. */
+    /**
+     * The day's zmanim from `:core:builtins` (KosherJava), as the zmanim screen has them, each at its last time (the
+     * Gra's where there are two), moved from the place's time zone to the phone's.
+     */
     override fun dayZmanim(date: LocalDate, city: String?): List<WidgetZman> {
         val place = zmanimPlaceFor(city)
         return DayZmanim.day(date, place).map { zman ->
-            val here = zman.at.atZone(place.zone).withZoneSameInstant(clock.zone).toLocalDateTime()
+            val here = date.atTime(zman.last).atZone(place.zone).withZoneSameInstant(clock.zone).toLocalDateTime()
             WidgetZman(zman.id, zman.name, here)
-        }
+        }.sortedBy { it.at }
     }
 
     override fun zmanimPlaceName(city: String?): String? = zmanimPlaceFor(city).name.takeIf { it.isNotBlank() }
@@ -388,6 +408,9 @@ open class AppGraph(
 
     /** Packs imported from files, after review (docs/platform/updates.md §8). */
     val packStore: PackStore by lazy { PackStore(File(context.filesDir, "packs/imported")) }
+
+    /** What the skills screen shows: the packs in use, their tested sentences and answers (docs/design/screens.md §8). */
+    val skills: SkillsIndex by lazy { SkillsIndex(this) }
 
     /** The updater's notifications ("עדכונים" channel). */
     val updateNotifier: AndroidUpdateNotifier by lazy { AndroidUpdateNotifier(context) }
@@ -458,3 +481,11 @@ private const val UPCOMING_EVENTS = 5
  * "לפי המיקום" use [AppGraph.zmanimPlaceFor], which knows the position.
  */
 fun zmanimPlaceOf(id: String?): ZmanimPlace = id?.let(ZmanimPlaces::find) ?: ZmanimPlaces.JERUSALEM
+
+/** [HebrewYearly] of core:builtins, for yearly Hebrew reminders in android/data. */
+internal object HebrewYearlyDates : HebrewYearlyCalendar {
+    override fun of(date: LocalDate): Pair<Int, Int> = HebrewYearly.of(date)
+
+    override fun next(day: Int, month: Int, rule: String?, from: LocalDate): LocalDate =
+        HebrewYearly.next(day, month, rule, from)
+}

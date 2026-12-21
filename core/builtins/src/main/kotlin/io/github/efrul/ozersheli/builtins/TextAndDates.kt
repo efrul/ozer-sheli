@@ -118,6 +118,16 @@ class DateDiff : Builtin {
 }
 
 /**
+ * `assistant.say {}` → nothing, and changes nothing. A tool that only answers, with its `say`, runs it: "מה מזג האוויר" is
+ * answered that the assistant has no internet, with a chip that searches the web (the use review, U74).
+ */
+class AssistantSay : Builtin {
+    override val id: String = "assistant.say"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = BuiltinResult()
+}
+
+/**
  * `time.now {}` → `time` (`HH:mm`), `date` (`yyyy-MM-dd`), `datetime`, `weekday` ("רביעי") and `text` ("יום רביעי, 16
  * בדצמבר"). It is the request's own time ([BuiltinContext.now]), so a reply, a test and a dry run agree.
  */
@@ -140,8 +150,10 @@ class TimeNow : Builtin {
 }
 
 /**
- * `date.add { date, duration }` → `date` (`yyyy-MM-dd`), and `datetime` when [date] has a time. `duration` is in
- * seconds, or ISO-8601 (`P3D`, `PT2H`, `-P1W`); `date` defaults to now.
+ * `date.add { date, duration, past }` → `date` (`yyyy-MM-dd`), and `datetime` when [date] has a time. `duration` is in
+ * seconds, or ISO-8601 (`P3D`, `PT2H`, `-P1W`); `date` defaults to now. With `past: true` a [date] after today is the
+ * last one before it, for a question about what was (U76): a weekday a week earlier ("כמה צעדים עשיתי ביום ראשון",
+ * said on Monday, is yesterday), any other date a year earlier.
  */
 class DateAdd : Builtin {
     override val id: String = "date.add"
@@ -151,7 +163,7 @@ class DateAdd : Builtin {
         val start: LocalDateTime = when {
             text == null -> context.now
             else -> Values.parseDateTime(text) ?: Args.date(args, "date", context.now)!!.atStartOfDay()
-        }
+        }.let { if (Values.truthy(args["past"])) lastBefore(it, context.now.toLocalDate()) else it }
         val hasTime = text == null || Values.parseDateTime(text) != null
         val result = add(start, args["duration"] ?: throw ArgumentException("'duration' is missing"))
         val data = mutableMapOf<String, Any?>("date" to result.toLocalDate().toString())
@@ -161,6 +173,13 @@ class DateAdd : Builtin {
             context.now.toLocalDate(),
         )
         BuiltinResult(data = data)
+    }
+
+    /** [at] when it is not after [today], else the last time before today that it could mean. */
+    private fun lastBefore(at: LocalDateTime, today: java.time.LocalDate): LocalDateTime = when {
+        !at.toLocalDate().isAfter(today) -> at
+        at.toLocalDate().isBefore(today.plusDays(DAYS_IN_WEEK)) -> at.minusWeeks(1)
+        else -> at.minusYears(1)
     }
 
     private fun add(start: LocalDateTime, duration: Any): LocalDateTime {
@@ -189,6 +208,10 @@ class DateAdd : Builtin {
         } catch (e: java.time.format.DateTimeParseException) {
             throw ArgumentException("'duration' is not seconds or an ISO-8601 duration: '$text'")
         }
+    }
+
+    private companion object {
+        const val DAYS_IN_WEEK = 7L
     }
 }
 

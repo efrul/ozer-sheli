@@ -76,8 +76,8 @@ interface WidgetDependencies {
     suspend fun runInPlace(id: String): Boolean = false
 
     /**
-     * The zmanim of [date] at [city] (`SettingsRepository.zmanimCity`), in order and in the phone's time zone, as
-     * "זמני היום" shows them (`DayZmanim.day`); none when they cannot be known there.
+     * All the zmanim of [date] at [city] (`SettingsRepository.zmanimCity`), in order and in the phone's time zone, each
+     * at its last time (`DayZmanim.day`, as the zmanim screen lists them); none when they cannot be known there.
      */
     fun dayZmanim(date: LocalDate, city: String?): List<WidgetZman> = emptyList()
 

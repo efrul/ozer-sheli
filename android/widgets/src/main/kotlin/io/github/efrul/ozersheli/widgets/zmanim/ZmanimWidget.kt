@@ -41,6 +41,7 @@ import androidx.glance.state.GlanceStateDefinition
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
+import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.widgets.R
@@ -82,7 +83,7 @@ internal data class ZmanimDay(
 )
 
 /**
- * "זמני היום" (U34, docs/design/widgets.md; sketch `widgets-cal`): at 4×2 and 5×2 all the day's zmanim in two columns,
+ * "זמני היום" (U34, docs/design/widgets.md; sketch `widgets-cal`): at 4×2 and 5×2 the day's zmanim in two columns,
  * at 2×2 the next and the three after it. The next is marked, and what passed is in the secondary color. It redraws
  * when the next one passes, and when the clock, the time zone or the city for zmanim changes.
  */
@@ -106,7 +107,7 @@ class ZmanimWidget : GlanceAppWidget() {
                         date = date,
                         place = deps.zmanimPlaceName(city),
                         hebrewDate = deps.hebrewDay(date.atTime(NOON), city).dayAndMonth,
-                        zmanim = deps.dayZmanim(date, city),
+                        zmanim = deps.dayZmanim(date, city).filter { it.id in ZmanimWidget.SHOWN },
                     )
                 }
             }
@@ -131,6 +132,15 @@ class ZmanimWidget : GlanceAppWidget() {
     internal companion object {
         val SQUARE = DpSize(110.dp, 110.dp)
         val WIDE = DpSize(250.dp, 110.dp)
+
+        /**
+         * The zmanim it shows, of all the day's (`DayZmanim.day`, as on the zmanim screen): the ten of the sketch
+         * `widgets-cal`, from dawn to nightfall, and candle lighting on its days.
+         */
+        val SHOWN = setOf(
+            "alot", "sunrise", "sof_shma", "sof_tefila", "chatzot",
+            "mincha_gedola", "mincha_ketana", "plag", "sunset", "tzeit", "candle_lighting",
+        )
 
         /** What 2×2 shows: the next zman and the three after it; with large text two after it, each name over its time. */
         const val SQUARE_ROWS = 4
@@ -201,8 +211,8 @@ internal fun WidgetZman.shortName(context: Context): String = when (id) {
 private fun ZmanimContent(day: ZmanimDay, next: WidgetZman?, now: LocalDateTime) {
     val context = LocalContext.current
     val size = LocalSize.current
-    // Until the zmanim screen (U23), the app, as the Hebrew date widget does.
-    val open = actionStartActivity(WidgetIntents.openApp(context))
+    // The zmanim screen (U23), through the catalog's action for it, by its id only.
+    val open = actionStartActivity(WidgetIntents.runAction(context, ActionCatalog.ZMANIM))
     WidgetFrame(
         GlanceModifier.tapTarget(open, context.getString(R.string.widget_zmanim_label))
             .padding(horizontal = 10.dp, vertical = 8.dp),

@@ -73,6 +73,9 @@ import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.ScreenTime
 import io.github.efrul.ozersheli.platform.SystemSettings
 import io.github.efrul.ozersheli.stt.SpeechError
+import io.github.efrul.ozersheli.ui.actions.ActionEditActions
+import io.github.efrul.ozersheli.ui.actions.ActionEditScreen
+import io.github.efrul.ozersheli.ui.actions.ActionEditViewModel
 import io.github.efrul.ozersheli.ui.automations.AutomationActions
 import io.github.efrul.ozersheli.ui.automations.AutomationRunsScreen
 import io.github.efrul.ozersheli.ui.automations.AutomationScreen
@@ -80,6 +83,8 @@ import io.github.efrul.ozersheli.ui.automations.AutomationViewModel
 import io.github.efrul.ozersheli.ui.automations.AutomationsActions
 import io.github.efrul.ozersheli.ui.automations.AutomationsScreen
 import io.github.efrul.ozersheli.ui.automations.AutomationsViewModel
+import io.github.efrul.ozersheli.ui.calendar.CalendarDestination
+import io.github.efrul.ozersheli.ui.calendar.EventDestination
 import io.github.efrul.ozersheli.ui.customize.CustomizeActions
 import io.github.efrul.ozersheli.ui.customize.CustomizeScreen
 import io.github.efrul.ozersheli.ui.customize.CustomizeUiState
@@ -96,8 +101,7 @@ import io.github.efrul.ozersheli.ui.lists.ListDetailScreen
 import io.github.efrul.ozersheli.ui.lists.ListDetailViewModel
 import io.github.efrul.ozersheli.ui.lists.ListsScreen
 import io.github.efrul.ozersheli.ui.lists.ListsViewModel
-import io.github.efrul.ozersheli.ui.notes.NoteEditorScreen
-import io.github.efrul.ozersheli.ui.notes.NoteEditorViewModel
+import io.github.efrul.ozersheli.ui.notes.NoteEditorDestination
 import io.github.efrul.ozersheli.ui.notes.NotesScreen
 import io.github.efrul.ozersheli.ui.notes.NotesViewModel
 import io.github.efrul.ozersheli.ui.notes.VoiceSearch
@@ -113,11 +117,14 @@ import io.github.efrul.ozersheli.ui.settings.PackImportDialog
 import io.github.efrul.ozersheli.ui.settings.SettingsActions
 import io.github.efrul.ozersheli.ui.settings.SettingsScreen
 import io.github.efrul.ozersheli.ui.settings.SettingsViewModel
+import io.github.efrul.ozersheli.ui.skills.SkillsRoute
+import io.github.efrul.ozersheli.ui.skills.skillsScreens
 import io.github.efrul.ozersheli.ui.stopwatch.StopwatchDestination
 import io.github.efrul.ozersheli.ui.toPreset
 import io.github.efrul.ozersheli.ui.updates.UpdatesActions
 import io.github.efrul.ozersheli.ui.updates.UpdatesScreen
 import io.github.efrul.ozersheli.ui.updates.UpdatesViewModel
+import io.github.efrul.ozersheli.ui.zmanim.ZmanimDestination
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -171,15 +178,7 @@ fun OzerNavHost(
             )
         }
         composable<NoteRoute> { entry ->
-            val id = entry.toRoute<NoteRoute>().id
-            val vm = viewModel { NoteEditorViewModel(graph, id) }
-            val draft by vm.draft.collectAsStateWithLifecycle()
-            NoteEditorScreen(
-                draft = draft,
-                onChange = vm::update,
-                onDelete = { vm.delete { nav.navigateUp() } },
-                onBack = { nav.navigateUp() },
-            )
+            NoteEditorDestination(graph, entry.toRoute<NoteRoute>().id, onBack = { nav.navigateUp() })
         }
         composable<RemindersRoute> { entry -> RemindersDestination(graph, entry.toRoute<RemindersRoute>().create, nav) }
         composable<ListsRoute> { entry ->
@@ -245,9 +244,28 @@ fun OzerNavHost(
         composable<AutomationsRoute> { AutomationsDestination(graph, assistant, nav) }
         composable<AutomationRoute> { entry -> AutomationDestination(graph, entry.toRoute<AutomationRoute>().id, nav) }
         composable<AutomationRunsRoute> { AutomationRunsDestination(graph, nav) }
+        composable<ActionEditRoute> { entry -> ActionEditDestination(graph, entry.toRoute<ActionEditRoute>().id, nav) }
         composable<StopwatchRoute> { entry ->
             StopwatchDestination(graph, entry.toRoute<StopwatchRoute>().tab, onBack = { nav.navigateUp() })
         }
+        composable<ZmanimRoute> {
+            ZmanimDestination(graph, onBack = { nav.navigateUp() }, onPlace = { nav.navigate(SettingsRoute) })
+        }
+        composable<CalendarRoute> {
+            CalendarDestination(
+                graph,
+                onBack = { nav.navigateUp() },
+                onAdd = { nav.navigate(EventRoute(date = it.toString())) },
+                onEdit = { nav.navigate(EventRoute(id = it)) },
+                onReminders = { nav.navigate(RemindersRoute()) },
+            )
+        }
+        composable<EventRoute> { entry ->
+            val route = entry.toRoute<EventRoute>()
+            val date = route.date.takeIf { it.isNotEmpty() }?.let(java.time.LocalDate::parse)
+            EventDestination(graph, route.id, date, onClose = { nav.navigateUp() })
+        }
+        skillsScreens(graph, assistant, nav)
     }
     // When a shortcut, a widget or a notification starts the app, its screen goes over the dashboard before anything is
     // drawn. NavHost sets the controller up in the same way, but only then could the screen be opened, from a dashboard
@@ -321,6 +339,29 @@ private fun AutomationsDestination(graph: AppGraph, assistant: AssistantControll
 
 /** One automation; deleting it goes back. */
 @Composable
+private fun ActionEditDestination(graph: AppGraph, id: String?, nav: NavController) {
+    val vm = viewModel(key = "action-${id ?: "new"}") { ActionEditViewModel(graph, id) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.done) { if (state.done) nav.popBackStack() }
+    ActionEditScreen(
+        draft = state,
+        actions = ActionEditActions(
+            onName = vm::setName,
+            onChoose = vm::choose,
+            onRequest = vm::setRequest,
+            onSwitchMode = vm::setSwitchMode,
+            onInQuick = vm::setInQuick,
+            onShowWhen = vm::setShowWhen,
+            onTry = vm::tryIt,
+            onTried = vm::clearTried,
+            onSave = vm::save,
+            onDelete = vm::delete,
+            onClose = { nav.popBackStack() },
+        ),
+    )
+}
+
+@Composable
 private fun AutomationDestination(graph: AppGraph, id: String, nav: NavController) {
     val vm = viewModel(key = "automation-$id") { AutomationViewModel(graph, id) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -363,7 +404,7 @@ private fun HistoryDestination(graph: AppGraph, assistant: AssistantController, 
     HistoryScreen(
         state = state,
         actions = HistoryActions(
-            onRunAgain = { row -> backHome { assistant.submitText(row.text) } },
+            onRunAgain = { row -> backHome { assistant.runAgain(row.text, row.toolId) } },
             onFix = { row -> backHome { assistant.startTyping(row.text) } },
             onDelete = { row -> vm.delete(row.id) },
             onExport = { scope.launch { context.startActivity(vm.export()) } },
@@ -452,7 +493,17 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
                     }
                 }
             },
-            onTogglePin = vm::togglePin,
+            onHideSuggestion = vm::hide,
+            onQuick = { action ->
+                scope.launch {
+                    graph.runAction(assistant, action, InputSource.TYPED) { screen ->
+                        nav.navigate(graph.routeOf(context, screen))
+                    }
+                }
+            },
+            onSetQuick = vm::setQuick,
+            onNewAction = { nav.navigate(ActionEditRoute()) },
+            onEditAction = { nav.navigate(ActionEditRoute(it)) },
             onOpenReminders = { nav.navigate(RemindersRoute()) },
             onCompleteReminder = vm::completeReminder,
             onNewReminder = { nav.navigate(RemindersRoute(create = true)) },
@@ -592,6 +643,8 @@ private fun RemindersDestination(graph: AppGraph, create: Boolean, nav: NavContr
                 date = row.at.toLocalDate(),
                 time = row.at.toLocalTime(),
                 repeat = row.repeat,
+                priority = row.priority,
+                hebrewRule = row.hebrewRule,
             )
         },
         onDelete = { vm.delete(it.id) },
@@ -613,7 +666,7 @@ private fun RemindersDestination(graph: AppGraph, create: Boolean, nav: NavContr
             initial = draft,
             now = LocalDateTime.now(graph.clock),
             onSave = { saved ->
-                vm.save(saved.id, saved.text, saved.at, saved.repeat)
+                vm.save(saved)
                 editing = null
             },
             onDismiss = { editing = null },
@@ -736,6 +789,8 @@ private fun SettingsDestination(
         onImportHandled()
     }
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refresh() }
+    val bluetoothPermission =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refresh() }
     // Zmanim "לפי המיקום" needs location access: asked when it is chosen, and saved once either kind is granted.
     val activity = LocalActivity.current
     val locationPrompt = remember { AccessPrompt() }
@@ -777,7 +832,9 @@ private fun SettingsDestination(
             onSetDefaultAssistant = { SystemSettings.openDefaultAssistant(context) },
             onEngine = vm::setEngine,
             onAutoListen = vm::setAutoListen,
-            onSpeakReplies = vm::setSpeakReplies,
+            onVoiceReplies = vm::setVoiceReplies,
+            onVoiceDevice = vm::setVoiceDevice,
+            onGrantBluetooth = { bluetoothPermission.launch(Manifest.permission.BLUETOOTH_CONNECT) },
             onListenAfterQuestion = vm::setListenAfterQuestion,
             onListeningSound = vm::setListeningSound,
             onListeningVibration = vm::setListeningVibration,
@@ -807,6 +864,7 @@ private fun SettingsDestination(
             onPauseAutomations = vm::setAutomationsPaused,
             onUpdates = { nav.navigate(UpdatesRoute()) },
             onCustomize = { nav.navigate(CustomizeRoute) },
+            onOpenSkills = { nav.navigate(SkillsRoute) },
             onImportPack = { picker.launch(arrayOf("*/*")) },
             onRemovePack = vm::removePack,
             onRollbackPack = vm::rollbackPack,

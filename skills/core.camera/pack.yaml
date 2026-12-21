@@ -1,9 +1,10 @@
 format: ozer-pack/1
 id: core.camera
-version: 0.1.1
-engine: ">=0.1.0"
+version: 0.1.3
+engine: ">=0.5.0"
 name: { he: "מצלמה", en: "Camera" }
 description: { he: "פותח את אפליקציית המצלמה של הטלפון מוכנה לצילום: תמונה, סלפי או וידאו. בלי אינטרנט." }
+summary: { he: "לפתוח את המצלמה לתמונה, לסלפי או לווידאו" }
 category: media
 tags: [camera, offline]
 author: ozer-sheli
@@ -62,6 +63,8 @@ tools:
       - "תפתח את המצלמה"
       - "צילום מסך"
       - "תצלם את המסך"
+      - "צלם מסך"
+      - "תעשה צילום מסך"
       - "תצלם וידאו"
       - "תעשה סלפי"
       - "תפתח את הגלריה"

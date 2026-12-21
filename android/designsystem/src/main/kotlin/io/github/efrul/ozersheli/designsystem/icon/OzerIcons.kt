@@ -86,6 +86,10 @@ object OzerIcons {
 
     @DrawableRes val Bluetooth = R.drawable.ic_bluetooth
 
+    @DrawableRes val Headphones = R.drawable.ic_headphones
+
+    @DrawableRes val Car = R.drawable.ic_directions_car
+
     @DrawableRes val Home = R.drawable.ic_home
 
     @DrawableRes val Work = R.drawable.ic_work
@@ -102,6 +106,9 @@ object OzerIcons {
     @DrawableRes val ArrowForward = R.drawable.ic_arrow_forward
 
     @DrawableRes val ExpandMore = R.drawable.ic_expand_more
+
+    /** Moves an item up one place in a list that is ordered by hand. */
+    @DrawableRes val ArrowUp = R.drawable.ic_arrow_upward
 
     @DrawableRes val More = R.drawable.ic_more_vert
 

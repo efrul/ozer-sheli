@@ -1,9 +1,10 @@
 format: ozer-pack/1
 id: core.calendar
-version: 0.2.1
-engine: ">=0.3.0"
+version: 0.3.0
+engine: ">=0.5.0"
 name: { he: "יומן", en: "Calendar" }
 description: { he: "היומן של הטלפון: מה יש בו ביום מסוים, והוספת אירוע (אפליקציית היומן נפתחת עם הכותרת והשעה, והשמירה בלחיצה שם). בלי אינטרנט." }
+summary: { he: "לשאול מה יש ביומן, ולהוסיף אירוע" }
 category: time/calendar
 tags: [calendar, offline]
 author: ozer-sheli
@@ -19,6 +20,15 @@ lexicon:
       what_word: "(מה|מה יש|מה כתוב|מה רשום|מה מחכה|מה קורה)"
       fix_verb: "(תקבע|תקבעי|תקבעו|קבע|קבעי|קבעו|לקבוע)"
 
+lists:
+  # The calendar app a new event opens in, chosen in the assistant's settings ("ברירות מחדל"); without a choice,
+  # Android's default or its chooser. The ids are the packages.
+  cal_app:
+    - { id: com.google.android.calendar, he: [ביומן גוגל, גוגל קלנדר, יומן גוגל] }
+    - { id: com.samsung.android.calendar, he: [ביומן של סמסונג, יומן סמסונג] }
+    - { id: org.fossify.calendar, he: [בפוסיפיי, פוסיפיי] }
+    - { id: ws.xsoh.etar, he: [באטאר, אטאר, etar] }
+
 tools:
   - id: calendar.add
     kind: action
@@ -32,11 +42,14 @@ tools:
         prefer: daytime
         ask: { he: "מתי?" }
         suggest: ["מחר בעשר", "ביום שישי בשבע בערב"]
+      # Never said: the app chosen in "ברירות מחדל" (docs/skills-system/pack-format.md §5.1).
+      app: { type: enum, list: cal_app, required: false }
     run:
       intent:
         action: android.intent.action.INSERT
         data: "content://com.android.calendar/events"
         type: vnd.android.cursor.dir/event
+        package: "{app|default:}"
         extras:
           title: "{title}"
           beginTime: { long: "{when.epochMillis}" }
@@ -59,6 +72,9 @@ tools:
         - "(<fix_verb>|~schedule) [לי|לנו] (פגישה|אירוע) [עם|אצל|ל|של] [{title}] {when}"
         - "(~put|~write) (ב|ל) <cal_word> [ש|את]{title} {when}"
     examples:
+      - text: "תוסיף ליומן צום י״ז בתמוז"
+        now: "2026-12-21T10:15"
+        params: { title: "צום י״ז בתמוז", when: "2027-07-22T09:00" }
       - text: "תוסיף ליומן ארוחת שישי בשבע בערב"
         now: "2026-12-16T10:00"
         params: { title: "ארוחת שישי", when: "2026-12-18T19:00" }
@@ -121,12 +137,22 @@ tools:
         - "(מה|אילו|איזה) <events_word> (יש לי|יש) [{date}]"
         - "(יש לי|יש) (משהו|<event_word>|<events_word>) (ב|ל)<cal_word> [{date}]"
         - "(יש לי|יש) <events_word> [{date}]"
+        # "מה התוכניות שלי להיום": plans are the calendar, not a list named "התוכניות שלי להיום" (U13).
+        - "(מה|אילו|איזה) [הם|הן] (התוכניות|התכניות|התוכנית|התכנית) [שלי|שלנו] [{date}]"
+        - "(מה|איך) (נראה|נראית|נראים) (היום|המחר|השבוע) שלי"
         - "(~read|~show) [את] <cal_word> [שלי] [של] [{date}]"
         - "(~read|~show) [לי] [את] <events_word> [שלי] [של] [{date}]"
         - "(מה|מתי) [<event_word>] (הבא|הבאה|הקרוב|הקרובה) [שלי]"
         - "(מה|מתי) (הפגישה|האירוע|התור) (הבא|הבאה|הקרוב|הקרובה) [שלי]"
         - "(מה|מה יש) (מתוכנן|בתוכנית) [לי] [ל]{date}"
     examples:
+      - text: "מה התוכניות שלי להיום"
+        now: "2026-12-16T10:00"
+        params: { date: "2026-12-16" }
+      - text: "מה התכניות שלנו מחר"
+        now: "2026-12-16T10:00"
+        params: { date: "2026-12-17" }
+      - "איך נראה המחר שלי"
       - text: "מה יש לי מחר ביומן"
         now: "2026-12-16T14:00"
         params: { date: "2026-12-17" }

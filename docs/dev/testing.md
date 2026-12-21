@@ -1,6 +1,6 @@
 # בדיקות
 
-> עודכן: 2026-12-19
+> עודכן: 2026-12-21
 
 ## 1. השכבות
 
@@ -9,6 +9,7 @@
 | ליבה | נרמול, תבניות, משבצות, ציון, תוכניות, builtins | JUnit 5 | `core/*/src/test` | שניות |
 | חבילות | כל `examples` ו-`negatives` של כל כלי, ו-`tests.yaml` | `ozer test` | `skills/*` | שניות |
 | מבחן ההבנה | דיוק מול `nlu-data/benchmark/he/` | `ozer bench` | CI | עשרות שניות |
+| המבחן העיוור | דיוק מול `nlu-data/benchmark/blind/`, הבקשות של העוזר הקודם, עם בסיס משלו | `ozer bench --data nlu-data/benchmark/blind` | CI | עשרות שניות |
 | אנדרואיד (לוגיקה) | Room ומיגרציות שלו (`MigrationTest`), מבצעים, חימוש התראות | Robolectric | `android/*/src/test` | דקה |
 | צילומי מסך | מסכים, חלון העוזר, ווידג'טים, בסגנונות שונים | Roborazzi | `android/*/src/test` | דקות |
 | הרצת ה-APK | פתיחה, בקשות מוקלדות ובדיקת התשובות, צילומי מסך | APK-Runner (Robolectric) | בסשן: `tools/apk-run/run.sh` | פחות מדקה, אחרי הבנייה |
@@ -87,7 +88,7 @@ ozer bench --report build/bench.md       # דוח Markdown (ה-CI מצרף או�
 
 | Workflow | מתי | מה |
 |---|---|---|
-| `ci.yml` | כל PR ודחיפה ל-`main` | תיעוד (קישורים, מפת פרויקט), ליבה, חבילות, מבחן, אנדרואיד (הבדיקות של `app`, `data`, `widgets` ו-`designsystem`, כולל `MigrationTest`), צילומי מסך, APK כ-artifact, ובניית גרסת השחרור (R8) |
+| `ci.yml` | כל PR ודחיפה ל-`main` | תיעוד (קישורים, מפת פרויקט), ליבה, חבילות, מבחן ההבנה והמבחן העיוור (כל אחד מול הבסיס שלו), אנדרואיד (הבדיקות של `app`, `data`, `widgets` ו-`designsystem`, כולל `MigrationTest`), lint של `app`, צילומי מסך, APK כ-artifact, ובניית גרסת השחרור (R8) |
 | `release.yml` | תגית `v*`, או Run workflow עם גרסה | בנייה חתומה, `update.json`, `catalog.json`, חבילות, Release |
 
 תוצאות JUnit מוצגות בסיכום העבודה (Job Summary), ודוחות Roborazzi ומבחן ההבנה עולים כ-artifacts.
@@ -96,3 +97,11 @@ ozer bench --report build/bench.md       # דוח Markdown (ה-CI מצרף או�
 אחרי 429, אבל כברירת מחדל שלוש פעמים בתוך כשלוש שניות, ואז העבודה נכשלת. ב-CI הפעולה `.github/actions/setup-build`
 מגדירה שישה ניסיונות, עם המתנה של 5, 10, 20, 40 ו-80 שניות (`org.gradle.internal.repository.max.tentatives`
 ו-`initial.backoff`). בנייה מקומית נשארת עם ברירות המחדל של Gradle.
+
+**המטמון של Gradle:** הספריות שהורדו נשמרות במטמון של GitHub Actions, מ-`main` בלבד. PR ותגיות רק קוראים ממנו.
+לעבודות של הליבה והחבילות יש מטמון אחד, של `setup-gradle`: המפתח שלו הוא גיבוב של קובצי הבנייה, אותו מפתח לכל
+העבודות, והעבודה שמסיימת ראשונה ב-`main` שומרת אותו. לכן לעבודת האנדרואיד יש מטמון משלה (`actions/cache`, מפתח
+`gradle-android-...`), עם קובצי האנדרואיד של Robolectric (`~/.m2/repository/org/robolectric`) ובלי מטמון התוצרים של
+Gradle, כדי שהבדיקות ירוצו תמיד. העבודה שומרת אותו בסוף ריצה ירוקה ב-`main`, כשקובצי הבנייה השתנו מאז השמירה
+הקודמת. כשאין מפתח זהה, נטען המטמון האחרון של האנדרואיד. קודם עבודת האנדרואיד קיבלה מטמון בלי ספריות האנדרואיד,
+הורידה את כולן בכל ריצה, ונתקלה ב-429.

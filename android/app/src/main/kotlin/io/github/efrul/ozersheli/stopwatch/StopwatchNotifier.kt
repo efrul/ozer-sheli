@@ -45,11 +45,16 @@ private fun Context.actionIntent(action: String, timerId: String? = null): Pendi
     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
 )
 
-private fun Context.mayNotify(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-    ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-
+/** Shows [notification], unless the app may not post notifications (Android 13 and up without the permission). */
 private fun Context.post(id: Int, notification: Notification) {
-    if (mayNotify()) NotificationManagerCompat.from(this).notify(id, notification)
+    // The check is here, next to notify(), where lint's MissingPermission sees it.
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
+        PackageManager.PERMISSION_GRANTED
+    ) {
+        return
+    }
+    NotificationManagerCompat.from(this).notify(id, notification)
 }
 
 /**

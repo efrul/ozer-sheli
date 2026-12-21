@@ -7,7 +7,9 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import io.github.efrul.ozersheli.data.action.ActionCatalog
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -21,8 +23,11 @@ enum class AddressForm { PLURAL, MASCULINE, FEMININE }
 /** The zmanim chip in the dashboard's header (docs/design/screens.md §1): the day's next zman, candle lighting, or none. */
 enum class HomeZmanChip { NEXT, CANDLES, OFF }
 
-/** The dashboard's sections that can be moved or hidden (docs/design/screens.md §1 and §10), in their default order. */
-enum class HomeSection { SUGGESTED, UPCOMING, LISTS, NOTES, STATS, AUTOMATIONS }
+/**
+ * The dashboard's sections that can be moved or hidden (docs/design/screens.md §1 and §10), in their default order.
+ * [QUICK] ("גישה מהירה", U19) came in 0.5, and goes right after [SUGGESTED].
+ */
+enum class HomeSection { SUGGESTED, QUICK, UPCOMING, LISTS, NOTES, STATS, AUTOMATIONS }
 
 /** The order of the dashboard's sections and which of them are hidden ("סדר הלוח", docs/design/screens.md §10). */
 data class HomeLayout(val order: List<HomeSection> = HomeSection.entries, val hidden: Set<HomeSection> = emptySet()) {
@@ -35,7 +40,15 @@ data class HomeLayout(val order: List<HomeSection> = HomeSection.entries, val hi
             fun names(value: String?) = value.orEmpty().split(',').mapNotNull { name ->
                 HomeSection.entries.firstOrNull { it.name == name }
             }
-            val stored = names(order).distinct()
+            val stored = names(order).distinct().let { names ->
+                // A layout stored before "גישה מהירה" gets it right after "מתאים לעכשיו", where the actions were.
+                val after = names.indexOf(HomeSection.SUGGESTED)
+                if (HomeSection.QUICK in names || after < 0) {
+                    names
+                } else {
+                    names.take(after + 1) + HomeSection.QUICK + names.drop(after + 1)
+                }
+            }
             return HomeLayout(
                 order = stored + HomeSection.entries.filter {
                     it !in stored
@@ -133,8 +146,12 @@ data class AssistantSettings(
     val speechEngine: String? = null,
     /** Start listening when the assistant opens by voice gesture. */
     val autoListen: Boolean = true,
-    /** Read the answer aloud when the request was spoken (docs/platform/speech.md §8). */
+    /** Read the answer aloud when the request was spoken (docs/platform/speech.md §8): false when [voiceReplies] is NEVER. */
     val speakReplies: Boolean = true,
+    /** "תשובה בקול": always, only when one of [voiceDevices] is connected, or never (U29, speech.md §8). */
+    val voiceReplies: VoiceReplies = VoiceReplies.ALWAYS,
+    /** The outputs chosen for [VoiceReplies.DEVICES], as [VoiceReplies.WIRED] and [VoiceReplies.bluetoothKey] name them. */
+    val voiceDevices: Set<String> = emptySet(),
     /** "הקשבה אחרי שאלה": the microphone opens after a question, when the request was spoken (speech.md §8). */
     val listenAfterQuestion: Boolean = true,
     /** A sound when listening starts and ends; with the phone on silent there is none (speech.md §4.1). */
@@ -191,6 +208,8 @@ class SettingsRepository(
         val workPosition = stringPreferencesKey("places.work.position")
         val rootActions = booleanPreferencesKey("device.root_actions")
         val speakReplies = booleanPreferencesKey("assistant.speak_replies")
+        val voiceReplies = stringPreferencesKey("assistant.voice_replies")
+        val voiceDevices = stringSetPreferencesKey("assistant.voice_devices")
         val listenAfterQuestion = booleanPreferencesKey("assistant.listen_after_question")
         val listeningSound = booleanPreferencesKey("speech.listening_sound")
         val listeningVibration = booleanPreferencesKey("speech.listening_vibration")
@@ -200,6 +219,8 @@ class SettingsRepository(
         val updateWifiOnly = booleanPreferencesKey("updates.wifi_only")
         val updateSource = stringPreferencesKey("updates.source")
         val pinnedSuggestions = stringPreferencesKey("suggestions.pinned")
+        val quickActions = stringPreferencesKey("home.quick_actions")
+        val hiddenSuggestions = stringPreferencesKey("suggestions.hidden")
         val keptAnswers = stringPreferencesKey("assistant.kept_answers")
         val zmanimCity = stringPreferencesKey("zmanim.city")
         val homeZmanChip = stringPreferencesKey("home.zman_chip")
@@ -233,6 +254,10 @@ class SettingsRepository(
             speechEngine = p[Keys.speechEngine],
             autoListen = p[Keys.autoListen] ?: true,
             speakReplies = p[Keys.speakReplies] ?: true,
+            // Before 0.5 there was only the switch: off is "never", on is "always".
+            voiceReplies = p[Keys.voiceReplies]?.let { v -> VoiceReplies.entries.firstOrNull { it.name == v } }
+                ?: if (p[Keys.speakReplies] == false) VoiceReplies.NEVER else VoiceReplies.ALWAYS,
+            voiceDevices = p[Keys.voiceDevices] ?: emptySet(),
             listenAfterQuestion = p[Keys.listenAfterQuestion] ?: true,
             listeningSound = p[Keys.listeningSound] ?: true,
             listeningVibration = p[Keys.listeningVibration] ?: false,
@@ -397,7 +422,19 @@ class SettingsRepository(
 
     suspend fun setAutoListen(enabled: Boolean) = store.edit { it[Keys.autoListen] = enabled }
 
-    suspend fun setSpeakReplies(enabled: Boolean) = store.edit { it[Keys.speakReplies] = enabled }
+    suspend fun setSpeakReplies(enabled: Boolean) =
+        setVoiceReplies(if (enabled) VoiceReplies.ALWAYS else VoiceReplies.NEVER)
+
+    /** Also keeps the switch of before 0.5 in step, so going back to an older version keeps what was chosen. */
+    suspend fun setVoiceReplies(mode: VoiceReplies) = store.edit {
+        it[Keys.voiceReplies] = mode.name
+        it[Keys.speakReplies] = mode != VoiceReplies.NEVER
+    }
+
+    suspend fun setVoiceDevice(key: String, chosen: Boolean) = store.edit {
+        val now = it[Keys.voiceDevices] ?: emptySet()
+        it[Keys.voiceDevices] = if (chosen) now + key else now - key
+    }
 
     suspend fun setListenAfterQuestion(enabled: Boolean) = store.edit { it[Keys.listenAfterQuestion] = enabled }
 
@@ -441,6 +478,36 @@ class SettingsRepository(
     suspend fun setZmanimCity(id: String?) = store.edit {
         if (id.isNullOrBlank()) it.remove(Keys.zmanimCity) else it[Keys.zmanimCity] = id
     }
+
+    /**
+     * "גישה מהירה" (U19), in order. Until the user chooses, what was pinned before 0.5 comes first and then the defaults
+     * ([ActionCatalog.QUICK_DEFAULT]): what the user pinned stays in reach.
+     */
+    val quickActions: Flow<List<String>> = store.data.map { p ->
+        p[Keys.quickActions]?.let(::lines) ?: (lines(p[Keys.pinnedSuggestions]) + ActionCatalog.QUICK_DEFAULT)
+            .distinct()
+            .take(ActionCatalog.QUICK_MAX)
+    }.distinctUntilChanged()
+
+    /**
+     * Chooses "גישה מהירה". They are the pinned actions too, which the assistant window and the widget put first, so the
+     * two stay one choice.
+     */
+    suspend fun setQuickActions(ids: List<String>) = store.edit { p ->
+        val chosen = ids.distinct().take(ActionCatalog.QUICK_MAX)
+        p[Keys.quickActions] = chosen.joinToString("\n")
+        p[Keys.pinnedSuggestions] = chosen.joinToString("\n")
+    }
+
+    /** Actions the user asked not to be suggested ("לא להציע", U19). */
+    val hiddenSuggestions: Flow<Set<String>> =
+        store.data.map { p -> lines(p[Keys.hiddenSuggestions]).toSet() }.distinctUntilChanged()
+
+    suspend fun hideSuggestion(id: String) = store.edit { p ->
+        p[Keys.hiddenSuggestions] = (lines(p[Keys.hiddenSuggestions]) - id + id).joinToString("\n")
+    }
+
+    private fun lines(value: String?): List<String> = value?.split('\n')?.filter { it.isNotBlank() }.orEmpty()
 
     /** Pins or unpins a suggested action. A new pin goes last. Ids never contain a line break. */
     suspend fun setSuggestionPinned(id: String, pinned: Boolean) = store.edit { p ->
