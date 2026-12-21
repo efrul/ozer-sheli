@@ -156,6 +156,7 @@ data class SettingsActions(
     val onPlaceAddress: (String, String?) -> Unit = { _, _ -> },
     val onUpdates: () -> Unit = {},
     val onCustomize: () -> Unit = {},
+    val onOpenSkills: () -> Unit = {},
     val onImportPack: () -> Unit = {},
     val onRemovePack: (String) -> Unit = {},
     val onRollbackPack: (String) -> Unit = {},
@@ -411,9 +412,9 @@ fun SettingsScreen(
             item("packs-title") { SectionTitle(stringResource(R.string.settings_packs)) }
             item("packs-builtin") {
                 SettingRow(
-                    title = stringResource(R.string.settings_packs_builtin),
-                    body = stringResource(R.string.settings_packs_builtin_body, state.builtinPacks),
-                    onClick = null,
+                    title = stringResource(R.string.skills_all_skills),
+                    body = stringResource(R.string.settings_packs_all_body, state.builtinPacks),
+                    onClick = actions.onOpenSkills,
                 )
             }
             items(state.importedPacks, key = { "pack-" + it.id }) { pack ->

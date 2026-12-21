@@ -83,6 +83,15 @@ class EngineTest {
         "תשלח לאבא שלום" to listOf(
             interpretation("sms.send", "number" to SlotValue.Text("0521234567"), "text" to SlotValue.Text("שלום")),
         ),
+        "תשלח שלום" to listOf(
+            interpretation(
+                "sms.send",
+                "number" to SlotValue.Text("0521234567"),
+                "text" to SlotValue.Text("שלום"),
+                score = 0.75,
+            ),
+            interpretation("notes.create", "text" to SlotValue.Text("תשלח שלום"), score = 0.7),
+        ),
         "בטל את הפעולה" to listOf(interpretation("assistant.undo")),
         "לא תודה" to listOf(interpretation("assistant.undo", score = 0.65)),
         "מה אמרת" to listOf(interpretation("assistant.repeat")),
@@ -180,6 +189,23 @@ class EngineTest {
         engine.confirm(asked.token)
         assertEquals(1, sms.calls.size)
         assertInstanceOf(Response.Failed::class.java, engine.run(Plan(emptyList()), "ריק"))
+    }
+
+    @Test
+    fun `holds says whether a plan's conditions hold now, and runs no step`() = runTest {
+        var friday = true
+        val weekday = FakeBuiltin("condition.weekday") { BuiltinResult(data = mapOf("value" to friday)) }
+        val engine = engine(builtins = listOf(weekday))
+        val days = ConditionNode.Call(PlanCall("condition.weekday", mapOf("days" to JsonPrimitive("fri"))))
+        val torchOn = PlanStep("s1", "torch.set", mapOf("state" to JsonPrimitive("on")))
+        val plan = Plan(listOf(torchOn), conditions = days)
+        assertEquals(true, engine.holds(plan))
+        friday = false
+        assertEquals(false, engine.holds(plan))
+        assertEquals("off", torchState)
+        assertEquals(true, engine.holds(Plan(emptyList())), "no conditions: always")
+        val broken = FakeBuiltin("condition.weekday") { BuiltinResult.fail("no access") }
+        assertEquals(null, engine(builtins = listOf(broken)).holds(plan), "could not be checked: no guess")
     }
 
     @Test
@@ -331,6 +357,38 @@ class EngineTest {
         assertEquals("הפנס on.", done.say)
         assertEquals("on", torchState)
         assertTrue(notes.calls.isEmpty())
+    }
+
+    @Test
+    fun `a picked option reads the original words as its tool, also once the choice is gone`() = runTest {
+        // U54: an option used to be sent as its label, which "נסו שוב", history and a second tap read as a new request.
+        val engine = engine()
+        val options = assertInstanceOf(Response.DidYouMean::class.java, engine.handle(request("קרוב"))).options
+        assertEquals(listOf("קרוב", "קרוב"), options.map { it.text })
+        val note = options.single { it.toolId == "notes.create" }
+
+        val first = Request(note.text, now = NOW, tool = note.toolId)
+        assertEquals("רשמתי: קרוב", assertInstanceOf(Response.Done::class.java, engine.handle(first)).say)
+        assertEquals("notes.create", engine.lastUnderstood()?.toolId)
+        // Sent again with nothing open: the same words, as the same tool, and not the torch that reads them best.
+        assertInstanceOf(Response.Done::class.java, engine.handle(first.copy(now = NOW.plusMinutes(5))))
+        assertEquals(listOf(mapOf("text" to "קרוב"), mapOf("text" to "קרוב")), notes.calls)
+        assertEquals("off", torchState)
+    }
+
+    @Test
+    fun `a pick settles what was meant, and a tool that always asks still asks`() = runTest {
+        val engine = engine()
+        assertInstanceOf(Response.DidYouMean::class.java, engine.handle(request("תשלח שלום")))
+        assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request("הראשון")))
+        assertTrue(sms.calls.isEmpty())
+
+        assertInstanceOf(Response.DidYouMean::class.java, engine.handle(request("תשלח שלום")))
+        val picked = Request("תשלח שלום", now = NOW, tool = "sms.send")
+        assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(picked))
+        // Sent again from history, with no choice open: it asks again.
+        assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(picked))
+        assertTrue(sms.calls.isEmpty())
     }
 
     @Test

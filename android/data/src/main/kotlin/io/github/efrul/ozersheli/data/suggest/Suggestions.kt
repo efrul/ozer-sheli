@@ -24,6 +24,9 @@ data class SuggestionReason(
         TIME_OF_DAY,
         DAY_OF_WEEK,
         STARTER,
+
+        /** A personal action's "מתי להציג" holds now (U17). */
+        CONDITION,
     }
 }
 
