@@ -9,6 +9,7 @@ import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
 import io.github.efrul.ozersheli.widgets.actions.MyActionsWidget
 import io.github.efrul.ozersheli.widgets.actions.actionTiles
+import io.github.efrul.ozersheli.widgets.listen.Listening
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -24,38 +25,51 @@ import org.robolectric.annotation.Config
 class MyActionsTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
+    /** What the user put in "גישה מהירה", a personal action among them. */
+    private val quick = listOf("my:1", "torch", "note")
+
+    /** The app's actions and the user's own, as the app offers them. */
+    private val withMine = ActionCatalog.all + Action("my:1", "ערב טוב", "sun", ActionDoes.Say("ערב טוב"))
+
     @Test
     fun theChosenActionsInTheirOrder() {
-        val tiles = actionTiles(listOf("note", "torch", "agenda"), ActionCatalog.all, emptyMap(), context)
+        val tiles = actionTiles(listOf("note", "torch", "agenda"), quick, ActionCatalog.all, emptyMap(), context)
 
         assertEquals(listOf("note", "torch", "agenda"), tiles.map { it.id })
         assertEquals(listOf("פתק", "פנס", "סדר היום"), tiles.map { it.label })
     }
 
     @Test
-    fun noneChosenShowsTheDefaults() {
-        val tiles = actionTiles(emptyList(), ActionCatalog.all, emptyMap(), context)
+    fun noneChosenShowsWhatQuickAccessShows() {
+        val tiles = actionTiles(emptyList(), quick, withMine, emptyMap(), context)
 
-        assertEquals(MyActionsWidget.DEFAULT_ACTIONS, tiles.map { it.id })
+        assertEquals(quick, tiles.map { it.id })
+    }
+
+    @Test
+    fun withoutQuickAccessEitherTheAppsChoiceForIt() {
+        val tiles = actionTiles(emptyList(), listOf("my:gone"), ActionCatalog.all, emptyMap(), context)
+
+        assertEquals(ActionCatalog.QUICK_DEFAULT, tiles.map { it.id })
     }
 
     @Test
     fun anActionThatIsGoneIsLeftOutAndOnlyGoneOnesMeanTheDefaults() {
         assertEquals(
             listOf("torch"),
-            actionTiles(listOf("personal.3", "torch"), ActionCatalog.all, emptyMap(), context).map { it.id },
+            actionTiles(listOf("my:3", "torch"), quick, ActionCatalog.all, emptyMap(), context).map { it.id },
         )
         assertEquals(
-            MyActionsWidget.DEFAULT_ACTIONS,
-            actionTiles(listOf("personal.3"), ActionCatalog.all, emptyMap(), context).map { it.id },
+            quick,
+            actionTiles(listOf("my:3"), quick, withMine, emptyMap(), context).map { it.id },
         )
     }
 
     @Test
     fun aPersonalActionOfferedByTheAppIsShown() {
-        val mine = Action("personal.7", "בוקר טוב", "sun", ActionDoes.Say("בוקר טוב"))
+        val mine = Action("my:7", "בוקר טוב", "sun", ActionDoes.Say("בוקר טוב"))
 
-        val tiles = actionTiles(listOf("personal.7"), ActionCatalog.all + mine, emptyMap(), context)
+        val tiles = actionTiles(listOf("my:7"), quick, ActionCatalog.all + mine, emptyMap(), context)
 
         assertEquals(listOf("בוקר טוב"), tiles.map { it.label })
         assertFalse(tiles.single().inPlace)
@@ -67,6 +81,7 @@ class MyActionsTest {
 
         val (torch, bluetooth, note) = actionTiles(
             listOf("torch", "bluetooth", "note"),
+            quick,
             ActionCatalog.all,
             states,
             context,
@@ -86,7 +101,7 @@ class MyActionsTest {
     fun aSwitchThatOnlyOpensItsSettingsOrIsUnknownOpensTheAssistant() {
         val states = mapOf(Switch.WIFI to SwitchState(on = true, opensSettings = true))
 
-        val (wifi, torch) = actionTiles(listOf("wifi", "torch"), ActionCatalog.all, states, context)
+        val (wifi, torch) = actionTiles(listOf("wifi", "torch"), quick, ActionCatalog.all, states, context)
 
         assertEquals("דולק", wifi.state)
         assertFalse(wifi.inPlace)
@@ -100,6 +115,21 @@ class MyActionsTest {
     fun atMostEight() {
         val all = ActionCatalog.all.map { it.id }
 
-        assertEquals(MyActionsWidget.MAX_ACTIONS, actionTiles(all, ActionCatalog.all, emptyMap(), context).size)
+        assertEquals(MyActionsWidget.MAX_ACTIONS, actionTiles(all, quick, ActionCatalog.all, emptyMap(), context).size)
+    }
+
+    @Test
+    fun theWidgetsThatListenRunTheCatalogsActionsForTheirTools() {
+        val tools = Listening.entries.associate { listening ->
+            val does = ActionCatalog.find(listening.actionId)?.does
+            listening to (does as ActionDoes.Listen).toolId
+        }
+
+        assertEquals(
+            mapOf(Listening.DICTATE to "notes.create", Listening.DIAL to "phone.call", Listening.SONG to "music.play"),
+            tools,
+        )
+        // Only the id goes in the intent: the app finds the tool by it.
+        assertEquals("song", Listening.SONG.intent(context).getStringExtra(WidgetIntents.EXTRA_ACTION_ID))
     }
 }

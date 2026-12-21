@@ -14,6 +14,7 @@ import io.github.efrul.ozersheli.assist.AssistantUiState
 import io.github.efrul.ozersheli.assist.toChips
 import io.github.efrul.ozersheli.assist.toResultUi
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
+import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.engine.FollowUp
 import io.github.efrul.ozersheli.engine.PrivacyGate
@@ -60,6 +61,22 @@ class AssistantScreenshotTest {
     /** Opened by tap: the pill with the suggested actions above it, ranked on the device (screens.md §3). */
     @Test
     fun idle() = overlay("assistant_idle", AssistantUiState(), suggestions = SampleData.suggestions.toChips())
+
+    /**
+     * Opened over a chat whose text the phone shares (U33, screens.md §3, the sketch overlay-idle): save it as a note,
+     * a reminder about it, go to the address on it, read it aloud. The address is made up.
+     */
+    @Test
+    fun idleOverScreen() = overlay(
+        "assistant_idle_screen",
+        AssistantUiState(),
+        suggestions = listOf(
+            ChipItem("שמירה כפתק", OzerIcons.Note, "say:לשמור את מה שעל המסך כפתק"),
+            ChipItem("תזכורת על זה", OzerIcons.Alarm, "say:להזכיר לי על זה"),
+            ChipItem("ניווט לרחוב הרצל 12, רמת גן", OzerIcons.Navigation, "say:לנווט לרחוב הרצל 12, רמת גן"),
+            ChipItem("להקריא את המסך", OzerIcons.Voice, "say:להקריא את המסך"),
+        ),
+    )
 
     @Test
     fun listening() = overlay(
@@ -138,6 +155,58 @@ class AssistantScreenshotTest {
                 followUps = listOf(
                     FollowUp("להתקשר", "להתקשר ליעל כהן", toolId = "phone.call"),
                     FollowUp("יומן השיחות", "לפתוח את יומן השיחות", toolId = "calls.log"),
+                ),
+            ).toResultUi(OTHER),
+        ),
+    )
+
+    /**
+     * A stop's departures in rows (screens.md §18, the sketch transit-stop), as app.moovidos gives them: the line on a
+     * tile, its direction, the next one after it, and how soon at the end. Moovidos has the timetable only.
+     */
+    @Test
+    fun resultTransit() = overlay(
+        "assistant_result_transit",
+        AssistantUiState(
+            phase = AssistantPhase.RESULT,
+            heard = "מה יוצא מתחנה 2186",
+            heardByVoice = true,
+            result = Response.Done(
+                say = "בתחנה סילבר/הדקל:\nקו 71 לגילה: בעוד 4 דקות (08:04), ואחריו ב-08:19\nקו 12 לגבעת רם: בעוד 7 " +
+                    "דקות (08:07)\nקו 480 לתל אביב: ב-08:35\nקו 74 לרמות: מחר ב-05:42",
+                card = ResultCard(title = "זמני יציאה בתחנה", toolId = "moovidos.stop", icon = "navigation"),
+                rows = listOf(
+                    ResultRow("לגילה", "לפי הלוח · ואז 08:19", "4 דק׳", badge = "71", request = "קו 71 תחנה 2186"),
+                    ResultRow("לגבעת רם", "לפי הלוח", "7 דק׳", badge = "12", request = "קו 12 תחנה 2186"),
+                    ResultRow("לתל אביב", "לפי הלוח", "08:35", badge = "480", request = "קו 480 תחנה 2186"),
+                    ResultRow("לרמות", "לפי הלוח", "מחר 05:42", badge = "74", request = "קו 74 תחנה 2186"),
+                ),
+                followUps = listOf(
+                    FollowUp("לפתוח במובידוס", "לפתוח במובידוס את תחנה 2186", toolId = "moovidos.open_stop"),
+                    FollowUp("להתקשר למוקד", "להתקשר למוקד הקווים של תחנה 2186", toolId = "moovidos.call"),
+                ),
+            ).toResultUi(OTHER),
+        ),
+    )
+
+    /**
+     * "לאיזה נועם?" (U7, screens.md §18, the sketch overlay-disambig): a row for each contact the name fits, with its
+     * kind of number and the number; a tap calls it. Names and numbers are made up.
+     */
+    @Test
+    fun whichContact() = overlay(
+        "assistant_which_contact",
+        AssistantUiState(
+            phase = AssistantPhase.RESULT,
+            heard = "תתקשר לנועם",
+            heardByVoice = true,
+            result = Response.Done(
+                say = "לאיזה נועם? נועם לוי, נועם כהן או נועם ומיכל?",
+                card = ResultCard(title = "התקשרות לאיש קשר", toolId = "phone.call", icon = "call"),
+                rows = listOf(
+                    ResultRow("נועם לוי", "נייד · 052-111-2222", icon = "person", request = "להתקשר לנועם לוי"),
+                    ResultRow("נועם כהן", "בית · 03-555-3333", icon = "person", request = "להתקשר לנועם כהן"),
+                    ResultRow("נועם ומיכל", "נייד · 054-666-7777", icon = "person", request = "להתקשר לנועם ומיכל"),
                 ),
             ).toResultUi(OTHER),
         ),
@@ -252,6 +321,10 @@ class AssistantScreenshotTest {
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneIdleOverScreen() = idleOverScreen()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneListening() = listening()
 
     @Test
@@ -265,6 +338,14 @@ class AssistantScreenshotTest {
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneResultRows() = resultRows()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneResultTransit() = resultTransit()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneWhichContact() = whichContact()
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)

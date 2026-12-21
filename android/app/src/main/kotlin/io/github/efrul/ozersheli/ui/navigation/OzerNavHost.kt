@@ -83,6 +83,8 @@ import io.github.efrul.ozersheli.ui.automations.AutomationViewModel
 import io.github.efrul.ozersheli.ui.automations.AutomationsActions
 import io.github.efrul.ozersheli.ui.automations.AutomationsScreen
 import io.github.efrul.ozersheli.ui.automations.AutomationsViewModel
+import io.github.efrul.ozersheli.ui.calendar.CalendarDestination
+import io.github.efrul.ozersheli.ui.calendar.EventDestination
 import io.github.efrul.ozersheli.ui.customize.CustomizeActions
 import io.github.efrul.ozersheli.ui.customize.CustomizeScreen
 import io.github.efrul.ozersheli.ui.customize.CustomizeUiState
@@ -99,8 +101,7 @@ import io.github.efrul.ozersheli.ui.lists.ListDetailScreen
 import io.github.efrul.ozersheli.ui.lists.ListDetailViewModel
 import io.github.efrul.ozersheli.ui.lists.ListsScreen
 import io.github.efrul.ozersheli.ui.lists.ListsViewModel
-import io.github.efrul.ozersheli.ui.notes.NoteEditorScreen
-import io.github.efrul.ozersheli.ui.notes.NoteEditorViewModel
+import io.github.efrul.ozersheli.ui.notes.NoteEditorDestination
 import io.github.efrul.ozersheli.ui.notes.NotesScreen
 import io.github.efrul.ozersheli.ui.notes.NotesViewModel
 import io.github.efrul.ozersheli.ui.notes.VoiceSearch
@@ -123,6 +124,7 @@ import io.github.efrul.ozersheli.ui.toPreset
 import io.github.efrul.ozersheli.ui.updates.UpdatesActions
 import io.github.efrul.ozersheli.ui.updates.UpdatesScreen
 import io.github.efrul.ozersheli.ui.updates.UpdatesViewModel
+import io.github.efrul.ozersheli.ui.zmanim.ZmanimDestination
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -176,15 +178,7 @@ fun OzerNavHost(
             )
         }
         composable<NoteRoute> { entry ->
-            val id = entry.toRoute<NoteRoute>().id
-            val vm = viewModel { NoteEditorViewModel(graph, id) }
-            val draft by vm.draft.collectAsStateWithLifecycle()
-            NoteEditorScreen(
-                draft = draft,
-                onChange = vm::update,
-                onDelete = { vm.delete { nav.navigateUp() } },
-                onBack = { nav.navigateUp() },
-            )
+            NoteEditorDestination(graph, entry.toRoute<NoteRoute>().id, onBack = { nav.navigateUp() })
         }
         composable<RemindersRoute> { entry -> RemindersDestination(graph, entry.toRoute<RemindersRoute>().create, nav) }
         composable<ListsRoute> { entry ->
@@ -253,6 +247,23 @@ fun OzerNavHost(
         composable<ActionEditRoute> { entry -> ActionEditDestination(graph, entry.toRoute<ActionEditRoute>().id, nav) }
         composable<StopwatchRoute> { entry ->
             StopwatchDestination(graph, entry.toRoute<StopwatchRoute>().tab, onBack = { nav.navigateUp() })
+        }
+        composable<ZmanimRoute> {
+            ZmanimDestination(graph, onBack = { nav.navigateUp() }, onPlace = { nav.navigate(SettingsRoute) })
+        }
+        composable<CalendarRoute> {
+            CalendarDestination(
+                graph,
+                onBack = { nav.navigateUp() },
+                onAdd = { nav.navigate(EventRoute(date = it.toString())) },
+                onEdit = { nav.navigate(EventRoute(id = it)) },
+                onReminders = { nav.navigate(RemindersRoute()) },
+            )
+        }
+        composable<EventRoute> { entry ->
+            val route = entry.toRoute<EventRoute>()
+            val date = route.date.takeIf { it.isNotEmpty() }?.let(java.time.LocalDate::parse)
+            EventDestination(graph, route.id, date, onClose = { nav.navigateUp() })
         }
         skillsScreens(graph, assistant, nav)
     }
@@ -395,7 +406,7 @@ private fun HistoryDestination(graph: AppGraph, assistant: AssistantController, 
     HistoryScreen(
         state = state,
         actions = HistoryActions(
-            onRunAgain = { row -> backHome { assistant.submitText(row.text) } },
+            onRunAgain = { row -> backHome { assistant.runAgain(row.text, row.toolId) } },
             onFix = { row -> backHome { assistant.startTyping(row.text) } },
             onDelete = { row -> vm.delete(row.id) },
             onExport = { scope.launch { context.startActivity(vm.export()) } },
@@ -634,6 +645,8 @@ private fun RemindersDestination(graph: AppGraph, create: Boolean, nav: NavContr
                 date = row.at.toLocalDate(),
                 time = row.at.toLocalTime(),
                 repeat = row.repeat,
+                priority = row.priority,
+                hebrewRule = row.hebrewRule,
             )
         },
         onDelete = { vm.delete(it.id) },
@@ -655,7 +668,7 @@ private fun RemindersDestination(graph: AppGraph, create: Boolean, nav: NavContr
             initial = draft,
             now = LocalDateTime.now(graph.clock),
             onSave = { saved ->
-                vm.save(saved.id, saved.text, saved.at, saved.repeat)
+                vm.save(saved)
                 editing = null
             },
             onDismiss = { editing = null },
@@ -778,6 +791,8 @@ private fun SettingsDestination(
         onImportHandled()
     }
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refresh() }
+    val bluetoothPermission =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refresh() }
     // Zmanim "לפי המיקום" needs location access: asked when it is chosen, and saved once either kind is granted.
     val activity = LocalActivity.current
     val locationPrompt = remember { AccessPrompt() }
@@ -819,7 +834,9 @@ private fun SettingsDestination(
             onSetDefaultAssistant = { SystemSettings.openDefaultAssistant(context) },
             onEngine = vm::setEngine,
             onAutoListen = vm::setAutoListen,
-            onSpeakReplies = vm::setSpeakReplies,
+            onVoiceReplies = vm::setVoiceReplies,
+            onVoiceDevice = vm::setVoiceDevice,
+            onGrantBluetooth = { bluetoothPermission.launch(Manifest.permission.BLUETOOTH_CONNECT) },
             onListenAfterQuestion = vm::setListenAfterQuestion,
             onListeningSound = vm::setListeningSound,
             onListeningVibration = vm::setListeningVibration,

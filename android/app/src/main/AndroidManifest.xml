@@ -170,7 +170,8 @@
             </intent-filter>
             <!--
               From widgets and shortcuts: open a list, a note or a screen (WidgetIntents). OPEN_AUTOMATIONS also from
-              the automations.open tool of core.automation, an intent restricted to this package.
+              the automations.open tool of core.automation, and OPEN_SKILLS from skills.open of core.assistant: intents
+              restricted to this package.
             -->
             <intent-filter>
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_LIST" />
@@ -178,6 +179,7 @@
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_NOTES" />
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_REMINDERS" />
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_AUTOMATIONS" />
+                <action android:name="io.github.efrul.ozersheli.action.OPEN_SKILLS" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
             <!--

@@ -13,6 +13,7 @@ import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.data.prefs.HomeZmanChip
+import io.github.efrul.ozersheli.data.prefs.VoiceReplies
 import io.github.efrul.ozersheli.packs.BuiltinPacks
 import io.github.efrul.ozersheli.packs.InstalledPack
 import io.github.efrul.ozersheli.packs.PackCandidate
@@ -84,7 +85,11 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
             engines = graph.speechEngines.installed(),
             engine = assistant.speechEngine,
             autoListen = assistant.autoListen,
-            speakReplies = assistant.speakReplies,
+            voiceReplies = assistant.voiceReplies,
+            voiceDevices = assistant.voiceDevices,
+            voiceOutputs = graph.voiceOutputs.choices(),
+            // Before Android 9 there is nothing to ask for: the devices are not offered at all.
+            bluetoothListed = !graph.voiceOutputs.canMatchBluetooth() || graph.voiceOutputs.canListBluetooth(),
             listenAfterQuestion = assistant.listenAfterQuestion,
             listeningSound = assistant.listeningSound,
             listeningVibration = assistant.listeningVibration,
@@ -136,8 +141,12 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         viewModelScope.launch { graph.settings.setAutoListen(enabled) }
     }
 
-    fun setSpeakReplies(enabled: Boolean) {
-        viewModelScope.launch { graph.settings.setSpeakReplies(enabled) }
+    fun setVoiceReplies(mode: VoiceReplies) {
+        viewModelScope.launch { graph.settings.setVoiceReplies(mode) }
+    }
+
+    fun setVoiceDevice(key: String, chosen: Boolean) {
+        viewModelScope.launch { graph.settings.setVoiceDevice(key, chosen) }
     }
 
     fun setListenAfterQuestion(enabled: Boolean) {

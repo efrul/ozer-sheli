@@ -26,7 +26,10 @@ sealed interface ActionDoes {
     /** Runs steps in `ozer-plan/1` ([plan], JSON), as the "אז" of an automation, and shows what happened. */
     data class RunPlan(val plan: String) : ActionDoes
 
-    /** Listens for a request to [toolId] ("הכתבה לפתק"); until the engine can listen for one tool, it just listens. */
+    /**
+     * Listens for a request to [toolId] only ("הכתבה לפתק", "שיר", "חיוג"): what is said goes to that tool
+     * (`Request.tool`), so a singer's name is not read as a contact or an app.
+     */
     data class Listen(val toolId: String) : ActionDoes
 
     /** Sends [text] to the assistant as if it was said: the engine still asks to confirm sensitive tools. */
@@ -38,7 +41,7 @@ sealed interface ActionDoes {
 
 /**
  * Screens an action can open. [id] is how a personal action stores it (`{"screen": "note.new"}`) and must not change.
- * More come with their screens (zmanim U23, stopwatch U25).
+ * More come with their screens (stopwatch U25).
  */
 enum class AppScreen(val id: String) {
     NEW_NOTE("note.new"),
@@ -51,6 +54,12 @@ enum class AppScreen(val id: String) {
     HISTORY("history"),
     STOPWATCH("stopwatch"),
     TIMERS("timers"),
+
+    /** The zmanim of the day (U23). */
+    ZMANIM("zmanim"),
+
+    /** The calendar (U21). */
+    CALENDAR("calendar"),
     ;
 
     companion object {
