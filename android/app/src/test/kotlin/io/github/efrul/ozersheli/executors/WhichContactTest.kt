@@ -62,10 +62,20 @@ class WhichContactTest {
         assertEquals("לאיזה נועם? נועם לוי או נועם כהן?", data["text"])
         assertEquals(
             listOf(
-                mapOf("name" to "נועם לוי", "kind" to "נייד", "phone" to "052-111-2222",
-                    "detail" to "נייד · 052-111-2222", "request" to "להתקשר לנועם לוי"),
-                mapOf("name" to "נועם כהן", "kind" to "בית", "phone" to "03-555-3333",
-                    "detail" to "בית · 03-555-3333", "request" to "להתקשר לנועם כהן"),
+                mapOf(
+                    "name" to "נועם לוי",
+                    "kind" to "נייד",
+                    "phone" to "052-111-2222",
+                    "detail" to "נייד · 052-111-2222",
+                    "request" to "להתקשר לנועם לוי",
+                ),
+                mapOf(
+                    "name" to "נועם כהן",
+                    "kind" to "בית",
+                    "phone" to "03-555-3333",
+                    "detail" to "בית · 03-555-3333",
+                    "request" to "להתקשר לנועם כהן",
+                ),
             ),
             data["items"],
         )
