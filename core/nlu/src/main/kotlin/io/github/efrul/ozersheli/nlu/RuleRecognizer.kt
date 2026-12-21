@@ -271,6 +271,9 @@ class RuleRecognizer @JvmOverloads constructor(
             if (names.distance(words) != null) found++ else unknown++
         }
         if (found == 0 && unknown == 0) return m
+        // A word of the tool's own besides the verb ("תפעילו את האוטומציה…", "את המאקרו…") says what was meant: an
+        // unknown name lowers only a reading that is the verb and the name.
+        if (found == 0 && m.literalWords > NAME_ONLY_WORDS) return m
         return TemplateMatch(
             template = m.template,
             score = if (unknown > 0) m.score * UNKNOWN_NAME else m.score,
@@ -539,7 +542,10 @@ class RuleRecognizer @JvmOverloads constructor(
             m.captures.count { !it.free && it.value is SlotValue.Enum } + m.knownNames
 
         /** The score of a reading whose value is no name of its kind, of those the device knows (U64). */
-        const val UNKNOWN_NAME = 0.85
+        const val UNKNOWN_NAME = 0.95
+
+        /** Template words of a reading that is only a verb and a name ("תפעילו את …"). */
+        private const val NAME_ONLY_WORDS = 2
 
         val ORDER: Comparator<Ranked> = Comparator { a, b -> compareMatches(a.match, b.match) }
     }

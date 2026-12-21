@@ -137,12 +137,6 @@ class Project(private val workspace: Workspace, private val wiring: NluWiring, p
     }
 
     /**
-     * The apps `test`, `run` and `bench` treat as installed: every app in the lexicon directory's `apps.yaml`, as if
-     * the phone had them all, so that "מחשבון" alone opens the calculator (docs/nlu/stage1-rules.md §2.3). None when
-     * there is no such file.
-     */
-
-    /**
      * The other names `test`, `run` and `bench` treat as known on the device, by kind: the lexicon directory's
      * `known.yaml` (U64). None when there is no such file.
      */
@@ -155,6 +149,11 @@ class Project(private val workspace: Workspace, private val wiring: NluWiring, p
         }
     }
 
+    /**
+     * The apps `test`, `run` and `bench` treat as installed: every app in the lexicon directory's `apps.yaml`, as if
+     * the phone had them all, so that "מחשבון" alone opens the calculator (docs/nlu/stage1-rules.md §2.3). None when
+     * there is no such file.
+     */
     fun installedApps(): InstalledApps {
         val file = lexiconDir?.resolve(Workspace.APPS)?.takeIf { it.isRegularFile() } ?: return InstalledApps.NONE
         return try {

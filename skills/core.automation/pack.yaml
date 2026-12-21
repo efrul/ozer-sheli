@@ -481,7 +481,7 @@ tools:
         - "(הפעלה|הרצה|הפעלת|הרצת) [של] אוטומציה [(בשם|שנקראת|של)] {name}"
         # "תפעילו את בוקר טוב": a saved automation's name ranks above music and apps, and a name that is none ranks
         # below them (`known: automations`, U64).
-        - "~activate_automation [עכשיו] את {name}"
+        - "~activate_automation את {name}"
     examples:
       - text: "תפעילו את בוקר טוב"
         params: { name: "בוקר טוב" }

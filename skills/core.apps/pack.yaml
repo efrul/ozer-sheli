@@ -40,9 +40,9 @@ tools:
         - "~open ב{app}"
         - "~enter (ל|אל ){app}"
         - "~run_app [את] {app}"
-        - "~start [את] (אפליקציה|אפליקציית) {app}"
+        - "~start [את] (אפליקציה|אפליקציית|האפליקציה) [של] {app}"
         # "תפעילו את וייז": an installed app ranks above music, and a name that is none ranks below (U64).
-        - "~start [את] {app}"
+        - "~start את {app}"
         - "(תכניס|תכניסי|תכניסו|הכנס|הכניסי) אותי ל{app}"
         - "{app}"                         # only an installed app's name, alone ("מחשבון")
     examples:
