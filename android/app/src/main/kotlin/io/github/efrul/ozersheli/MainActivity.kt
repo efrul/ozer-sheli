@@ -37,6 +37,7 @@ import io.github.efrul.ozersheli.ui.navigation.RemindersRoute
 import io.github.efrul.ozersheli.ui.navigation.SettingsRoute
 import io.github.efrul.ozersheli.ui.navigation.StopwatchRoute
 import io.github.efrul.ozersheli.ui.navigation.UpdatesRoute
+import io.github.efrul.ozersheli.ui.skills.SkillsRoute
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 
 /**
@@ -116,6 +117,9 @@ class MainActivity : ComponentActivity() {
         const val ACTION_OPEN_SETTINGS = "io.github.efrul.ozersheli.action.OPEN_SETTINGS"
         const val ACTION_OPEN_UPDATES = "io.github.efrul.ozersheli.action.OPEN_UPDATES"
 
+        /** The skills screen (docs/design/screens.md §8), from the skills.open tool of core.assistant (U71). */
+        const val ACTION_OPEN_SKILLS = "io.github.efrul.ozersheli.action.OPEN_SKILLS"
+
         /** History, for an action that opens it (ADR-0019). */
         const val ACTION_OPEN_HISTORY = "io.github.efrul.ozersheli.action.OPEN_HISTORY"
 
@@ -152,6 +156,8 @@ class MainActivity : ComponentActivity() {
             ACTION_OPEN_UPDATES -> UpdatesRoute()
 
             ACTION_OPEN_HISTORY -> HistoryRoute
+
+            ACTION_OPEN_SKILLS -> SkillsRoute
 
             // With EXTRA_AUTOMATION_ID, that automation (the tap on its notification).
             ACTION_OPEN_AUTOMATIONS ->

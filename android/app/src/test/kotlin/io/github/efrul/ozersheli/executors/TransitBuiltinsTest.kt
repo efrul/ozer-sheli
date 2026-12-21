@@ -167,6 +167,66 @@ class TransitBuiltinsTest {
     }
 
     @Test
+    fun `the items behind the rows of departures, nearby stops, a route and a line`() = runTest {
+        val departures = TransitDepartures(FakeMoovidos(mapOf("stop" to stop))).invoke(mapOf("stop" to "2186"), context)
+        assertEquals(
+            listOf(
+                mapOf(
+                    "line" to "71",
+                    "headsign" to "גילה",
+                    "to" to "לגילה",
+                    "eta" to "4 דק׳",
+                    "detail" to "לפי הלוח · ואז 08:19",
+                ),
+                mapOf("line" to "74", "headsign" to "רמות", "to" to "לרמות", "eta" to "09:10", "detail" to "לפי הלוח"),
+                mapOf(
+                    "line" to "71",
+                    "headsign" to "רמות",
+                    "to" to "לרמות",
+                    "eta" to "מחר 05:42",
+                    "detail" to "לפי הלוח",
+                ),
+            ),
+            departures.data["items"],
+        )
+        val nearby = """{"ok":true,"data":{"stops":[{"code":"1","name":"יפו/כיכר ציון","distance_m":118,"lines":["1","3"]},
+            {"code":"2","name":"בן יהודה","distance_m":1430}]}}"""
+        val stops = TransitNearby(FakeMoovidos(mapOf("nearby" to nearby)))
+            .invoke(mapOf("lat" to "31.78", "lon" to "35.22"), context)
+        assertEquals(
+            listOf(
+                mapOf("code" to "1", "name" to "יפו/כיכר ציון", "detail" to "120 מ׳ · קווים 1 ו-3"),
+                mapOf("code" to "2", "name" to "בן יהודה", "detail" to "1.4 ק״מ"),
+            ),
+            stops.data["items"],
+        )
+        val route = """{"ok":true,"data":{"to":{"name":"הר הצופים"},"journeys":[{"departure":"08:10","arrival":"08:53",
+            "duration_minutes":43,"transfers":1,"legs":[{"type":"walk"},
+            {"type":"ride","line":"71","from":{"name":"סילבר"},"departure":"08:14"},
+            {"type":"ride","line":"68","from":{"name":"המרכז"},"departure":"08:31"}]}]}}"""
+        val trip = TransitRoute(FakeMoovidos(mapOf("route" to route)))
+            .invoke(mapOf("to" to "הר הצופים", "from" to "סילבר"), context)
+        assertEquals(
+            listOf(
+                mapOf("line" to "71", "from" to "סילבר", "departure" to "08:14"),
+                mapOf("line" to "68", "from" to "המרכז", "departure" to "08:31"),
+            ),
+            trip.data["items"],
+        )
+        val two = """{"ok":true,"data":{"routes":[
+            {"line":"1","agency":"אגד","directions":[{"headsign":"הר נוף"}]},
+            {"line":"1","agency":"דן","directions":[{"headsign":"בני ברק"}]}]}}"""
+        val line = TransitLine(FakeMoovidos(mapOf("line" to two))).invoke(mapOf("line" to "1"), context)
+        assertEquals(
+            listOf(
+                mapOf("line" to "1", "headsign" to "הר נוף", "to" to "להר נוף", "agency" to "אגד"),
+                mapOf("line" to "1", "headsign" to "בני ברק", "to" to "לבני ברק", "agency" to "דן"),
+            ),
+            line.data["items"],
+        )
+    }
+
+    @Test
     fun `a line's directions, and every company's when several run it`() = runTest {
         val one = """{"ok":true,"data":{"routes":[{"line":"71","agency":"סופרבוס",
             "directions":[{"headsign":"גילה"},{"headsign":"רמות"}]}]}}"""

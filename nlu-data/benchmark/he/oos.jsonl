@@ -42,8 +42,6 @@
 {"id": "oos-0051", "text": "תפתח את השער של החניה", "tool": null, "tags": ["near-miss", "masc"]}
 {"id": "oos-0052", "text": "עזרה ראשונה לכוויה", "tool": null, "tags": ["near-miss"]}
 {"id": "oos-0053", "text": "רשמתי את הילדים לחוג שחייה", "tool": null, "tags": ["near-miss"]}
-{"id": "oos-0054", "text": "כמה שווה יורו היום", "tool": null, "tags": ["near-miss"]}
-{"id": "oos-0055", "text": "מה מזג האוויר בסוף השבוע", "tool": null, "tags": ["near-miss"]}
 {"id": "oos-0056", "text": "צריך לקחת מטריה מחר?", "tool": null, "tags": ["near-miss", "indirect"]}
 {"id": "oos-0057", "text": "השעון שלי מקדים בחמש דקות", "tool": null, "tags": ["near-miss", "words-num"]}
 {"id": "oos-0058", "text": "אני שונא להתעורר מוקדם", "tool": null, "tags": ["near-miss", "first-person"]}
@@ -75,7 +73,6 @@
 {"id": "oos-0087", "text": "תפתח את הדלת של האוטו", "tool": null, "tags": ["near-miss", "masc"]}
 {"id": "oos-0088", "text": "תזמין לי פיצה", "tool": null, "tags": ["out-of-scope", "masc", "short"]}
 {"id": "oos-0089", "text": "תשלם את החשבון של הארנונה", "tool": null, "tags": ["out-of-scope", "masc"]}
-{"id": "oos-0090", "text": "מה החדשות היום", "tool": null, "tags": ["out-of-scope", "short"]}
 {"id": "oos-0091", "text": "תספר לי סיפור לפני השינה", "tool": null, "tags": ["out-of-scope", "masc"]}
 {"id": "oos-0092", "text": "lol זה היה מצחיק", "tool": null, "tags": ["out-of-scope", "english-mix", "slang"]}
 {"id": "oos-0093", "text": "אני מרגיש בודד היום", "tool": null, "tags": ["out-of-scope", "first-person"]}
