@@ -64,7 +64,7 @@ adb shell am start -n io.github.efrul.ozersheli/.assist.AssistActivity \
 - **ענף של סשן אחר:** ממזגים אותו (`merge`), לא עושים לו rebase, ולא דוחפים אליו.
 - **קבצים משותפים** (מפצל הבקשות, מסד הנתונים, מספר הגרסה של המסד): רק סשן אחד משנה אותם בכל פעם.
 
-**המסלולים של 0.5** מוגדרים ב[מפת הדרכים](../roadmap.md#05-סביבה): בסיס אחד, וחמישה מסלולים שכל אחד מהם הוא סשן. ההוראות לכל סשן
+**המסלולים של 0.5** מוגדרים ב[מפת הדרכים](../roadmap.md#05-סביבה): בסיס אחד, ושישה מסלולים (ו אחרי א ו-ב), שכל אחד מהם הוא סשן. ההוראות לכל סשן
 ב[המסלולים של 0.5](tracks-0.5.md). מי שלוקח מסלול נרשם כאן.
 
 | סשן | ענף | מה | קבצים |
@@ -75,6 +75,7 @@ adb shell am start -n io.github.efrul.ozersheli/.assist.AssistActivity \
 | מסלול ג (ענן) | `ci/android-module-tests` (#72, מוזג), ‏`feat/db-v7` (#75, מוזג), ‏`feat/u25-stopwatch` (#80) | הבדיקות של `android/data`, ‏`widgets` ו-`designsystem` ב-CI, מסד 7, ואחריהם U25 ועורכי הפתקים והתזכורות | `ci.yml`, ‏`OzerDatabase.kt` והישויות, ‏`ui/notes`, ‏`ui/reminders`, ‏`stopwatch` |
 | מסלול ד (ענן) | `feat/skills-screen` (#73), ‏`feat/onboarding-fits` (#81) | U26 ו-U46, ואחריהם U30, ‏U27, ‏U28 ו-U29 | `ui/skills`, ‏`ui/onboarding`, ‏`ui/settings`, ‏`schemas/` |
 | מסלול ה (ענן) | `feat/calls-questions` (#76, מוזג), ‏`feat/transit-rows` (#82), ‏`feat/transit-answers` (#86) | U32 ו-U7, ואחריהם U31, "לאיזה?" ו-U33 | `assist/`, ‏`skills/core.calls`, ‏`skills/app.moovidos`, ‏`ContactsDirectory.kt` |
+| מסלול ו (ענן) | נפתח (2026-12-21) | U35 ("הפעולות שלי", "הכתבה", "חיוג", "שיר"), ואחריו U34 ("זמני היום", "חודש") | `android/widgets` |
 
 ## 4. העברה אחרי 0.4 (2026-12-20)
 
