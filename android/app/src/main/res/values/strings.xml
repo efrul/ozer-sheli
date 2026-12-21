@@ -28,6 +28,9 @@
 
     <!-- Common actions -->
     <string name="action_cancel">ביטול</string>
+    <string name="rows_times">זמנים</string>
+    <string name="rows_lines">קווים</string>
+    <string name="rows_then">ואז %1$s</string>
     <string name="assistant_failed">משהו השתבש. נסו שוב.</string>
     <string name="action_close">סגירה</string>
     <string name="action_confirm">אישור</string>

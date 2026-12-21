@@ -190,6 +190,14 @@ class TransitBuiltinsTest {
             ),
             departures.data["items"],
         )
+        // The "זמנים" of the stop: a row for each departure, the soonest first.
+        assertEquals(
+            listOf("71 08:04 4 דק׳", "71 08:19 19 דק׳", "74 09:10 09:10", "71 05:42 מחר 05:42"),
+            (departures.data["departures"] as List<*>).map {
+                val d = it as Map<*, *>
+                "${d["line"]} ${d["time"]} ${d["eta"]}"
+            },
+        )
         val nearby = """{"ok":true,"data":{"stops":[{"code":"1","name":"יפו/כיכר ציון","distance_m":118,"lines":["1","3"]},
             {"code":"2","name":"בן יהודה","distance_m":1430}]}}"""
         val stops = TransitNearby(FakeMoovidos(mapOf("nearby" to nearby)))
@@ -213,6 +221,16 @@ class TransitBuiltinsTest {
                 mapOf("line" to "68", "from" to "המרכז", "departure" to "08:31"),
             ),
             trip.data["items"],
+        )
+        // The trip on a time line: the walk from when it leaves, each ride, and the arrival.
+        assertEquals(
+            listOf(
+                mapOf("kind" to "walk", "time" to "08:10", "title" to "הליכה לסילבר"),
+                mapOf("kind" to "ride", "line" to "71", "time" to "08:14", "title" to "קו 71 מסילבר"),
+                mapOf("kind" to "ride", "line" to "68", "time" to "08:31", "title" to "קו 68 מהמרכז"),
+                mapOf("kind" to "arrive", "time" to "08:53", "title" to "הר הצופים"),
+            ),
+            trip.data["steps"],
         )
         val two = """{"ok":true,"data":{"routes":[
             {"line":"1","agency":"אגד","directions":[{"headsign":"הר נוף"}]},

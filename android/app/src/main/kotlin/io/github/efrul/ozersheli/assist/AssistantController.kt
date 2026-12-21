@@ -38,6 +38,8 @@ data class AssistantUiState(
     val createOpen: Boolean = false,
     /** The answer is being read aloud. */
     val speaking: Boolean = false,
+    /** The card a row was tapped on, which [ResultAction.BACK] brings back (docs/design/screens.md §18). */
+    val back: AssistantUiState? = null,
 ) {
     /**
      * Whether [result] is on screen: an answer, or what was asked while its answer is listened to. The question of a
@@ -258,8 +260,18 @@ class AssistantController(
     fun onChip(chip: ChipItem) {
         when {
             chip.key.startsWith(ChipKeys.SAY) -> submitText(chip.key.removePrefix(ChipKeys.SAY))
+
+            // Into a row, in the same sheet: the card it was on is kept for "חזרה".
+            chip.key.startsWith(ChipKeys.ROW) -> {
+                val text = chip.key.removePrefix(ChipKeys.ROW).trim()
+                val from = state.value.takeIf { it.showsResult }?.copy(speaking = false)
+                if (text.isNotBlank()) submit(request(text, InputSource.TYPED), back = from)
+            }
+
             chip.key.startsWith(ChipKeys.TYPE) -> startTyping(chip.key.removePrefix(ChipKeys.TYPE))
+
             chip.key == ChipKeys.OTHER -> startTyping("")
+
             else -> submitText(chip.label)
         }
     }
@@ -298,6 +310,13 @@ class AssistantController(
             }
 
             ResultAction.CANCEL -> reset()
+
+            ResultAction.BACK -> {
+                val back = state.value.back ?: return true
+                job?.cancel()
+                hush()
+                mutableState.value = back
+            }
 
             // As if it were asked now, and once: a tap while it runs is not another request.
             ResultAction.RETRY -> {
@@ -389,10 +408,10 @@ class AssistantController(
     private fun request(text: String, source: InputSource) =
         Request(text = text, source = source, now = LocalDateTime.now(clock), tool = listenFor)
 
-    private fun submit(request: Request) {
+    private fun submit(request: Request, back: AssistantUiState? = null) {
         lastRequest = request
         if (request.source == InputSource.VOICE) handsFree = true
-        runEngine(request) { engine.handle(request) }
+        runEngine(request, back = back) { engine.handle(request) }
     }
 
     /**
@@ -417,6 +436,7 @@ class AssistantController(
         request: Request?,
         quiet: Boolean = false,
         after: () -> Unit = {},
+        back: AssistantUiState? = null,
         call: suspend () -> Response,
     ) {
         job?.cancel()
@@ -442,13 +462,16 @@ class AssistantController(
                 if (request != null) scope.launch { orElse(Unit) { onHandled(request, response) } }
                 return@launch
             }
-            val shown = response.toResultUi(otherLabel)
+            val answer = response.toResultUi(otherLabel)
+            // An answer to a tapped row can go back to the card it was on, one card at a time.
+            val shown = if (back == null) answer else answer.copy(actions = listOf(ResultAction.BACK) + answer.actions)
             mutableState.value = AssistantUiState(
                 phase = AssistantPhase.RESULT,
                 text = "",
                 result = shown,
                 heard = request?.text?.takeIf { it.isNotBlank() },
                 heardByVoice = request?.source == InputSource.VOICE,
+                back = back,
             )
             // On its own, so that whatever comes next does not cut it off.
             if (request != null) scope.launch { orElse(Unit) { onHandled(request, response) } }
