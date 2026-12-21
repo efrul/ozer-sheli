@@ -5,6 +5,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.assist.AssistantUiState
@@ -13,6 +15,7 @@ import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
 import io.github.efrul.ozersheli.data.prefs.HomeSection
+import io.github.efrul.ozersheli.data.prefs.HomeStat
 import io.github.efrul.ozersheli.data.prefs.HomeZmanChip
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.StylePreset
@@ -160,6 +163,26 @@ class HomeScreenshotTest {
         )
         home("home_next_up_calendar", StylePresets.Expressive, dark = false, state = state.copy(upcoming = upcoming))
     }
+
+    /** "נתונים" alone, with a word for a value (the daf) beside numbers, and then its "עריכה" (U20). */
+    private fun stats(name: String) {
+        val stats = state.copy(
+            sections = listOf(HomeSection.STATS),
+            stats = listOf(HomeStat.BATTERY, HomeStat.MISSED_CALLS, HomeStat.REMINDERS_TODAY, HomeStat.DAF_YOMI),
+            dafYomi = "בבא מציעא קי״ט",
+            device = state.device.copy(missedCallsToday = 2),
+        )
+        home(name, StylePresets.Expressive, dark = false, state = stats)
+        compose.onNodeWithText("עריכה").performClick()
+        compose.captureScreen("${name}_edit")
+    }
+
+    @Test
+    fun statsTiles() = stats("home_stats")
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneStatsTiles() = stats("home_stats")
 
     /** The torch first, and on: a filled tile that says "דולק" (ADR-0019). */
     @Test

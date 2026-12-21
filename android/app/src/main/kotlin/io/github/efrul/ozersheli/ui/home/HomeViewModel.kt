@@ -4,8 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.data.prefs.HomeStat
 import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
 import io.github.efrul.ozersheli.data.suggest.SuggestionFeed
+import io.github.efrul.ozersheli.platform.CallKind
+import io.github.efrul.ozersheli.platform.CallLogReader
 import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.ui.automations.AutomationsUiState
 import io.github.efrul.ozersheli.ui.automations.automationStrings
@@ -115,14 +118,15 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         dashboard,
         suggestedWithState,
         onboardingDone,
-        graph.settings.homeLayout,
+        combine(graph.settings.homeLayout, graph.settings.homeStats) { layout, stats -> layout to stats },
         automations,
     ) { home, (ranked, states), done, layout, auto ->
         home.copy(
+            stats = layout.second,
             suggested = ranked.take(HomeUiState.SUGGESTED_LIMIT),
             switches = states,
             showWelcome = !done,
-            sections = layout.visible,
+            sections = layout.first.visible,
             automations = auto.cards,
             automationsPaused = auto.paused,
         )
@@ -145,8 +149,26 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
             nextAlarm = alarm?.let { HebrewDates.time(it.toLocalTime()) },
             nextAlarmAt = alarm,
             isDefaultAssistant = graph.capabilities.isDefaultAssistant(),
+            missedCallsToday = device.value.missedCallsToday,
         )
         refreshes.tryEmit(Unit)
+        viewModelScope.launch {
+            val missed = runCatching { missedCallsToday() }.getOrNull()
+            device.value = device.value.copy(missedCallsToday = missed)
+        }
+    }
+
+    /** Calls missed today, for "נתונים"; null without access to the call log. */
+    private suspend fun missedCallsToday(): Int? {
+        val calls = CallLogReader(graph.context) { graph.clock.zone }
+        if (!calls.canRead()) return null
+        val today = LocalDateTime.now(graph.clock).toLocalDate()
+        return calls.recent(MISSED_LOOKBACK).count { it.kind == CallKind.MISSED && it.at.toLocalDate() == today }
+    }
+
+    /** Chooses the tiles of "נתונים" (U20). */
+    fun setStats(stats: List<HomeStat>) {
+        viewModelScope.launch { graph.settings.setHomeStats(stats) }
     }
 
     /** "אחר כך" on the welcome card: the onboarding stays a tap away in settings. */
@@ -168,5 +190,8 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
 
     private companion object {
         const val MINUTE_MS = 60_000L
+
+        /** How many calls are read to count today's missed ones. */
+        const val MISSED_LOOKBACK = 50
     }
 }

@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.AlarmClock
+import android.provider.CallLog
 import android.provider.Settings
 
 /** System settings screens the app sends the user to. Each has fallbacks, because OEMs hide or rename screens. */
@@ -54,6 +55,20 @@ object SystemSettings {
 
     /** The clock app's alarms, from the dashboard's alarm chip and the alarm in "הבא בתור". */
     fun openAlarms(context: Context): Boolean = open(context, Intent(AlarmClock.ACTION_SHOW_ALARMS))
+
+    /** Storage: what takes the space, for the storage tile of "נתונים". */
+    fun openStorage(context: Context): Boolean = open(
+        context,
+        Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS),
+        Intent(Settings.ACTION_SETTINGS),
+    )
+
+    /** The phone app's call log, for the missed calls tile of "נתונים". */
+    fun openCallLog(context: Context): Boolean = open(
+        context,
+        Intent(Intent.ACTION_VIEW, CallLog.Calls.CONTENT_URI),
+        Intent(Intent.ACTION_DIAL),
+    )
 
     private fun open(context: Context, vararg intents: Intent): Boolean {
         for (intent in intents) {
