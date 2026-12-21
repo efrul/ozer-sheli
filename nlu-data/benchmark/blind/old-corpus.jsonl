@@ -464,10 +464,10 @@
 {"id": "old-o485", "text": "הדלק פנס", "tool": "torch.set", "params": {"state": "on"}, "tags": ["short"]}
 {"id": "old-o486", "text": "תדליק את הפנס", "tool": "torch.set", "params": {"state": "on"}, "tags": []}
 {"id": "old-o487", "text": "תדליקי פנס", "tool": "torch.set", "params": {"state": "on"}, "tags": ["short"]}
-{"id": "old-o488", "text": "פנס", "tool": "torch.set", "params": {"state": "on"}, "tags": ["short"]}
+{"id": "old-o488", "text": "פנס", "tool": "torch.toggle", "params": {}, "tags": ["short"]}
 {"id": "old-o489", "text": "תפעיל פנס", "tool": "torch.set", "params": {"state": "on"}, "tags": ["short"]}
 {"id": "old-o490", "text": "אני צריך אור", "tool": "torch.set", "params": {"state": "on"}, "tags": []}
-{"id": "old-o491", "text": "פנס בבקשה", "tool": "torch.set", "params": {"state": "on"}, "tags": ["short"]}
+{"id": "old-o491", "text": "פנס בבקשה", "tool": "torch.toggle", "params": {}, "tags": ["short"]}
 {"id": "old-o492", "text": "תפתח את הפנס", "tool": "torch.set", "params": {"state": "on"}, "tags": []}
 {"id": "old-o493", "text": "הפעל את הפנס", "tool": "torch.set", "params": {"state": "on"}, "tags": []}
 {"id": "old-o494", "text": "תדליק פנס בבקשה", "tool": "torch.set", "params": {"state": "on"}, "tags": []}
