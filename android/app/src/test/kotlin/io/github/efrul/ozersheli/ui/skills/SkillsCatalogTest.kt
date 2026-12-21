@@ -1,0 +1,148 @@
+package io.github.efrul.ozersheli.ui.skills
+
+import io.github.efrul.ozersheli.builtins.PureBuiltins
+import io.github.efrul.ozersheli.nlu.Lexicon
+import io.github.efrul.ozersheli.nlu.NluConfig
+import io.github.efrul.ozersheli.nlu.RuleRecognizer
+import io.github.efrul.ozersheli.nlu.VerbForms
+import io.github.efrul.ozersheli.nlu.lexicon.LexiconYaml
+import io.github.efrul.ozersheli.skills.CategoriesLoader
+import io.github.efrul.ozersheli.skills.InstalledPack
+import io.github.efrul.ozersheli.skills.PackLoader
+import io.github.efrul.ozersheli.skills.PackSource
+import io.github.efrul.ozersheli.skills.PackTester
+import io.github.efrul.ozersheli.skills.SkillRegistry
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Which sentences a skill shows (docs/design/screens.md §8): only examples that pass, as `ozer test` runs them. */
+class SkillsCatalogTest {
+    private val categories = CategoriesLoader.parse(
+        """
+        format: ozer-categories/1
+        categories:
+          - { id: time, he: "זמן", icon: schedule }
+          - { id: time/alarms, he: "שעונים", icon: alarm }
+          - { id: info, he: "מידע", icon: lightbulb }
+        """.trimIndent(),
+    ).tree!!
+
+    private val pack = PackLoader.parsePack(
+        """
+        format: ozer-pack/1
+        id: test.clock
+        version: 1.0.0
+        engine: ">=0.5.0"
+        name: { he: "שעון" }
+        summary: { he: "לשאול מה השעה, ולכוון שעון" }
+        description: { he: "תיאור ארוך יותר, שהמסך לא מציג כשיש שורה אחת." }
+        category: time/alarms
+        tools:
+          - id: test.clock.now
+            kind: query
+            name: { he: "השעה" }
+            run: { builtin: time.now }
+            sentences:
+              he: ["מה השעה", "כמה השעה"]
+            examples:
+              - "בננה ירוקה"
+              - "מה השעה"
+              - "כמה השעה"
+          - id: test.clock.set
+            name: { he: "שעון חדש" }
+            run: { builtin: time.now }
+            sentences:
+              he: ["~set שעון"]
+            examples: ["תכוון שעון"]
+          - id: test.clock.order
+            name: { he: "מונית" }
+            run: { builtin: time.now }
+            sentences:
+              he: ["תזמין מונית"]
+            examples: ["תזמין מונית"]
+          - id: test.clock.when
+            kind: trigger
+            name: { he: "בשעה" }
+            run: { builtin: time.now }
+            sentences:
+              he: ["בשעה עגולה"]
+            examples: ["בשעה עגולה"]
+          - id: test.clock.never
+            kind: query
+            name: { he: "אף פעם" }
+            run: { builtin: time.now }
+            sentences:
+              he: ["משהו שלא נאמר"]
+            examples: ["דבר אחר לגמרי", "ועוד אחד", "ועוד", "זה כבר הרביעי"]
+        """.trimIndent(),
+        "pack.yaml",
+    ).pack!!
+
+    private val lexicon = Lexicon(
+        verbs = mapOf(
+            "set" to VerbForms(fut = listOf("תכוון", "תכווני", "תכוונו")),
+            // A "plural" that the pack does not know, as if the lexicon had a form its templates never say.
+            "order" to VerbForms(fut = listOf("תזמין", "תזמיני", "אבטיח צהוב וגדול")),
+        ),
+    )
+
+    private val catalog: SkillsCatalog = run {
+        val registry = SkillRegistry.build(
+            packs = listOf(InstalledPack(pack, PackSource.IMPORTED)),
+            categories = categories,
+            globalLexicon = lexicon,
+            builtins = PureBuiltins.catalog,
+            lexiconParser = LexiconYaml::parse,
+        )
+        val recognizer = RuleRecognizer(registry.intentSpecs(), registry.globalLexicon, NluConfig(), strict = false)
+        SkillsCatalog.build(registry.packs, registry.categories, PackTester(recognizer), PluralSentences(lexicon))
+    }
+
+    @Test
+    fun `a tool's sentence is its first example that passes, in the plural when that passes too`() {
+        val skill = catalog.skill("test.clock")!!
+        // "בננה ירוקה" does not pass, and a tool none of whose first examples pass has no sentence. The plural of
+        // "תזמין מונית" does not pass, so the example stays as written. A trigger's example is part of an automation,
+        // and not a request.
+        assertEquals(listOf("מה השעה", "תכוונו שעון", "תזמין מונית"), skill.sentences.map { it.text })
+        assertEquals(SentenceEffect.ANSWER, skill.sentences.first().effect)
+        assertTrue(skill.sentences.drop(1).all { it.effect == SentenceEffect.CHANGE })
+    }
+
+    @Test
+    fun `the plural of a request`() {
+        val plural = PluralSentences(lexicon)
+        assertEquals("תכוונו שעון לשבע", plural.of("תכוון שעון לשבע"))
+        assertEquals("מה אתם יודעים לעשות?", plural.of("מה אתה יודע לעשות?"))
+        assertEquals("מה אתם יכולים לעשות", plural.of("מה את יכולה לעשות"))
+        assertEquals("תכוונו?", plural.of("תכוון?"))
+        // Only the first word, whole, and what is already plural or neutral stays.
+        assertEquals("מה השעה, ומי תכוון", plural.of("מה השעה, ומי תכוון"))
+        assertEquals("תכוונו", plural.of("תכוונו"))
+        assertEquals("אתמול", plural.of("אתמול"))
+        assertEquals("תכוונון", plural.of("תכוונון"))
+    }
+
+    @Test
+    fun `a skill shows its line, its topic's icon, and where it comes from`() {
+        val skill = catalog.skill("test.clock")!!
+        assertEquals("לשאול מה השעה, ולכוון שעון", skill.summary)
+        assertEquals("time", skill.topic)
+        assertEquals("alarm", skill.icon)
+        assertEquals(SkillOrigin.IMPORTED, skill.origin)
+        assertEquals(listOf(SkillTopic("time", "זמן", "schedule", listOf("test.clock"))), catalog.topics)
+    }
+
+    @Test
+    fun `only a sentence that reads is offered to try at once`() {
+        assertEquals(listOf("מה השעה"), catalog.featured.map { it.sentence.text })
+    }
+
+    @Test
+    fun `search looks in names, lines and sentences`() {
+        assertEquals(listOf("test.clock"), catalog.search("תכוון").map { it.id })
+        assertEquals(listOf("test.clock"), catalog.search("  השעה ").map { it.id })
+        assertEquals(emptyList<String>(), catalog.search("מזג אוויר").map { it.id })
+    }
+}
