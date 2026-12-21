@@ -244,8 +244,8 @@ class PackValidatorTest {
     }
 
     @Test
-    fun `a summary is one line, and needs engine 0_4`() {
-        fun issues(summary: String, engine: String = ">=0.4.0") = validator
+    fun `a summary is one line, and needs engine 0_5`() {
+        fun issues(summary: String, engine: String = ">=0.5.0") = validator
             .validate(
                 TestEnv.parse(
                     """
@@ -272,8 +272,8 @@ class PackValidatorTest {
             listOf(Severity.WARNING to "$.summary.he"),
             issues("א".repeat(PackValidator.MAX_SUMMARY + 1)),
         )
-        // Engine 0.3 does not know the field, and would refuse the pack.
-        assertEquals(listOf(Severity.ERROR to "$.engine"), issues(line, engine = ">=0.3.0"))
+        // Engine 0.4 does not know the field, and would refuse the pack.
+        assertEquals(listOf(Severity.ERROR to "$.engine"), issues(line, engine = ">=0.4.0"))
     }
 
     @Test

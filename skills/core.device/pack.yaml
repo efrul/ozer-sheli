@@ -1,10 +1,10 @@
 format: ozer-pack/1
 id: core.device
-version: 0.3.1
-engine: ">=0.4.0"                         # device.toggle came in app 0.3
+version: 0.4.1
+engine: ">=0.5.0"
 name: { he: "מכשיר", en: "Device" }
 description: { he: "פנס, עוצמת קול, מצב שקט ונא לא להפריע, בהירות, סוללה, מדיה, הדלקה וכיבוי של וויפי, בלוטות׳ ועוד, ומעבר מהיר להגדרות." }
-summary: { he: "פנס, עוצמת קול, מצב שקט, בהירות, וויפי ובלוטות׳" }
+summary: { he: "פנס, וויפי ובלוטות׳ בלי פועל, עוצמת קול, מצב שקט ובהירות" }
 category: device/settings
 tags: [device]
 author: ozer-sheli
@@ -108,6 +108,14 @@ lists:
       he: [התראות]
     - id: apps
       he: [אפליקציות, יישומים]
+  # The switches that a name alone turns over (U8): "וויפי" switches Wi-Fi, "מצב טיסה" airplane mode.
+  switch:
+    - id: wifi
+      he: [וויפי, ווי פיי, וויי פיי, wifi]
+    - id: bluetooth
+      he: [בלוטות׳, בלוטוס, בלוטוט, bluetooth]
+    - id: airplane
+      he: [מצב טיסה, מצב מטוס]
 
 tools:
   - id: torch.set
@@ -121,19 +129,21 @@ tools:
       args: { state: "{state}" }
     confirm: never
     say:
-      he: "בוצע."
+      he: "{result.text}"
       he.fail: "לא הצלחתי להפעיל את הפנס. אולי המצלמה בשימוש?"
     sentences:
       he:
         - "{state} [לי] [את] <torch_word> [של <phone_word>]"
         - "<torch_word> {state}"
-        - "<torch_word>"
         - "{state} [את] אור"
         - "{state} עם <torch_word>"
         - "~make_light [לי] אור"
         - "~give [לי] אור"
         - "(האר|האירי|האירו|תאיר|תאירי|תאירו|להאיר) [לי]"
         - "(אני צריך|צריך|אני צריכה) (פנס|אור) [מהפנס]"
+        # Asking for it says "on", even with no verb; only the name alone switches it over (torch.toggle).
+        - "(אפשר|אני רוצה|תן לי|תני לי|תנו לי) [את] <torch_word>"
+        - "<torch_word> (עכשיו|מהר|דחוף)"
     examples:
       - text: "תדליק את הפנס"
         params: { state: "on" }
@@ -149,10 +159,13 @@ tools:
       - "תכבה פנס"
       - "תדליקי פנס"
       - "תעשה אור"
-      - "פלאש"
       - text: "תדליק פלאשלייט"
         params: { state: "on" }
       - "תעשי לי אור"
+      - text: "אפשר את הפנס"
+        params: { state: "on" }
+      - text: "פלאש עכשיו"
+        params: { state: "on" }
       - "אפשר לעשות אור"
       - text: "תכבי את הפלאשלייט"
         params: { state: "off" }
@@ -387,6 +400,75 @@ tools:
       - "כמה סוללה יש לי"
       - "תפתח את וואטסאפ"
       - "תדליק את הוויפי"
+
+  - id: torch.toggle
+    kind: action
+    name: { he: "פנס" }
+    description: { he: "\"פנס\" לבד מחליף את המצב: מדליק כשהוא כבוי, ומכבה כשהוא דלוק." }
+    run:
+      builtin: torch.set
+      args: { state: toggle }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי להפעיל את הפנס. אולי המצלמה בשימוש?"
+    sentences:
+      he:
+        - "<torch_word> [של <phone_word>]"
+        - "[את] <torch_word> [בבקשה]"
+    examples:
+      - "פנס"
+      - "הפנס"
+      - "פלאש"
+      - "פנס בבקשה"
+      - "את הפנס"
+      - "הפלאש"
+      - "פלאשלייט"
+      - "פלאש לייט"
+      - "flashlight"
+      - "אור הפנס"
+    negatives:
+      - "תדליק את הפנס"
+      - "תכבי את הפנס"
+      - "וויפי"
+      - "פנס כבוי"
+
+  - id: setting.toggle
+    kind: action
+    name: { he: "החלפת מצב של הגדרה" }
+    description: { he: "\"וויפי\", \"בלוטות׳\" או \"מצב טיסה\" לבד מחליפים את המצב: מדליקים כשההגדרה כבויה, ומכבים כשהיא דלוקה. כשאי אפשר לדעת את המצב, או בלי פעולות רוט, נפתח הלוח של ההגדרה." }
+    params:
+      setting: { type: enum, list: switch, required: true }
+    run:
+      builtin: device.toggle
+      args: { setting: "{setting}", on: toggle }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לשנות את ההגדרה, וגם לא לפתוח אותה."
+    sentences:
+      he:
+        - "[את] {setting} [בבקשה]"
+    examples:
+      - text: "וויפי"
+        params: { setting: wifi }
+      - text: "בלוטות׳"
+        params: { setting: bluetooth }
+      - text: "מצב טיסה"
+        params: { setting: airplane }
+      - "בלוטוס"
+      - "ווי פיי"
+      - "את הוויפי"
+      - "הבלוטות׳"
+      - "מצב מטוס"
+      - "wifi"
+      - "וויפי בבקשה"
+    negatives:
+      - "תדליק את הוויפי"
+      - "תכבי את הבלוטות׳"
+      - "פנס"
+      - "הגדרות בלוטות׳"
+      - "וויפי כבוי"
 
   - id: setting.switch
     kind: action

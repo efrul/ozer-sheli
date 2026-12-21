@@ -676,15 +676,15 @@ def check(pack, path, strict):
                        f'">={need[0]}.{need[1]}.0", or list the builtin in the tool\'s requires.builtins')
 
     # summary: one line for the skills screen, like a store's short description (ozer validate: summary), and an
-    # engine older than 0.4 refuses the field (ozer validate: engine-feature).
+    # engine older than 0.5 refuses the field (ozer validate: engine-feature).
     summary = pack.get('summary')
     if isinstance(summary, dict):
         for lang, text in summary.items():
             if isinstance(text, str) and len(text) > MAX_SUMMARY:
                 r.warn(W, f'summary.{lang} is {len(text)} characters; keep it to {MAX_SUMMARY}, one line that says '
                           f'what can be done with the pack')
-        if floor is not None and floor < (0, 4, 0):
-            r.error(W, 'summary came in engine 0.4.0; start engine at ">=0.4.0"')
+        if floor is not None and floor < (0, 5, 0):
+            r.error(W, 'summary came in engine 0.5.0; start engine at ">=0.5.0"')
 
     # A template that is only "{app}" is an installed app's name from engine 0.4; an older engine reads it as free text
     # that takes any short request (ozer validate: engine-feature).

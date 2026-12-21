@@ -91,7 +91,7 @@ Start from `references/example-pack.yaml` or a similar tool in `skills/`, and fi
 - `name` and `description` in Hebrew. The description tells both the UI and the understanding model when to use the
   tool, so say what it does and, if there is a near neighbor, how it differs ("בלי זמן; עם זמן זו תזכורת").
 - The pack's `summary`: one line of at most 80 characters, for someone who doesn't know the pack, saying what can be
-  done with it ("לחפש ולנגן סרטונים ביוטיוב"). Neutral wording, no gender. It needs `engine: ">=0.4.0"`.
+  done with it ("לחפש ולנגן סרטונים ביוטיוב"). Neutral wording, no gender. It needs `engine: ">=0.5.0"`.
 - `kind`: `action` changes something, `query` only answers; `trigger` and `condition` are for automations.
 - `params`, each with a `type`, `required`, and an `ask` question when required. Use typed slots (`time`, `duration`,
   `number`, `date`, `contact`, `app`, `place`, `enum`) whenever the value has structure: they parse Hebrew numbers and
