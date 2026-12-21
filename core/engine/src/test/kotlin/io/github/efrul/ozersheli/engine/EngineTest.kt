@@ -480,7 +480,8 @@ class EngineTest {
     fun `thanks after an action undoes nothing, and undo right after it still undoes the action`() = runTest {
         val engine = engine()
         engine.handle(request("תדליק את הפנס"))
-        assertInstanceOf(Response.NotUnderstood::class.java, engine.handle(request("לא תודה")))
+        // "לא תודה" declines (#114): "בסדר.", and nothing is undone.
+        assertEquals(Response.Done("בסדר."), engine.handle(request("לא תודה")))
         assertEquals("on", torchState)
         engine.handle(request("תודה"))
         val undone = assertInstanceOf(Response.Done::class.java, engine.handle(request("בטל את הפעולה")))
