@@ -69,6 +69,14 @@ internal object HebrewCalendarDates {
     /** Keys of the month words (for the lattice's "known stem" check). */
     val vocabulary: Set<String> = months.keys + monthPrefixes + monthWord + yearWord
 
+    /** Whether all of [text] is a Hebrew date ("י״ז בתמוז", "בי״ז בתמוז"). */
+    fun isHebrewDate(text: String): Boolean {
+        val words = SlotWords.words(text)
+        var p = 0
+        while (p < words.size - 1 && SlotWords.isBareProclitic(words[p])) p++
+        return words.isNotEmpty() && parse(words, p, ANY_DAY) != null
+    }
+
     /** The Hebrew month that [word] names, with or without a leading ב or ל ("בטבת"). */
     fun monthOf(word: String): Month? {
         val k = SlotWords.key(word)
@@ -231,6 +239,9 @@ internal object HebrewCalendarDates {
             JewishDate(year, jewishMonth, day).localDate
         }.getOrNull()
     }
+
+    /** Any day: only whether the words are a date matters. */
+    private val ANY_DAY: LocalDate = LocalDate.of(2026, 1, 1)
 
     private const val MARKS = "״׳\"'"
 

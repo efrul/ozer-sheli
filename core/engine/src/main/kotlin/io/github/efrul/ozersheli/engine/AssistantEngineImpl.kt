@@ -233,7 +233,12 @@ class DefaultAssistantEngine(
 
             hasPending() && lastOpen != null && isRepeat(text, now) -> askAgain(lastOpen!!)
 
-            else -> pendingReply(text, now) ?: followUp(request, text, now) ?: understand(request, text, now)
+            else -> pendingReply(text, now)
+                // "לא תודה" with nothing asked declines, and is no request to undo or to turn something off (U13).
+                // It ends the context, as a new request would.
+                ?: declined(text)
+                ?: followUp(request, text, now)
+                ?: understand(request, text, now)
         }
         if (response.isLockedOut()) reopen(before, now)
         response.also(::rememberSaid)
@@ -397,6 +402,13 @@ class DefaultAssistantEngine(
         return clarify(best.results, best.text, now)
     }
 
+    /** "לא" or "לא תודה" with nothing asked: "בסדר.", and the last run is no longer open to corrections. */
+    private fun declined(text: String): Response? {
+        if (!Words.isNo(text)) return null
+        lastRun = null
+        return Response.Done(Texts.OK)
+    }
+
     /** Whether every part of [compound] has its required values. */
     private fun complete(compound: CompoundInterpretation): Boolean =
         (listOfNotNull(compound.trigger) + compound.conditions + compound.steps).all { it.missing.isEmpty() }
@@ -433,9 +445,15 @@ class DefaultAssistantEngine(
 
     /** Medium confidence: confirm the only candidate, or offer the candidates. */
     private suspend fun clarify(results: List<Interpretation>, utterance: String, now: LocalDateTime): Response {
-        val candidates = results.filter { it.score >= config.suggestThreshold && it.toolId in registry }
+        val offered = results.filter { it.score >= config.suggestThreshold && it.toolId in registry }
             .distinctBy { it.toolId }
-            .take(MAX_CHOICES)
+        // A reading that lacks a required value is offered only as the best one, alone: "תתקשר" may be a call to
+        // someone, and is never offered as an emergency call to a service nobody named (U13).
+        val candidates = when {
+            offered.isEmpty() -> offered
+            offered.first().missing.isNotEmpty() -> offered.take(1)
+            else -> offered.filter { it.missing.isEmpty() }
+        }.take(MAX_CHOICES)
         candidates.firstOrNull()?.let { remember(it, now) }
         if (candidates.isEmpty()) return Response.NotUnderstood(Texts.NOT_UNDERSTOOD)
         val locked = lockedOut()
@@ -1226,6 +1244,7 @@ internal object Texts {
     const val PARTS_MISSING = "לא הבנתי את כל חלקי הבקשה. אפשר לבקש כל חלק בנפרד."
     const val CANCELLED = "בסדר, ביטלתי."
     const val NOT_DONE = "בסדר, לא עשיתי כלום."
+    const val OK = "בסדר."
     const val DONE = "בוצע."
     const val FAILED = "לא הצלחתי לבצע את הבקשה."
     const val EXPIRED = "הבקשה כבר לא בתוקף. אפשר לבקש שוב."

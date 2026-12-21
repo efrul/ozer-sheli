@@ -7,11 +7,13 @@ import io.github.efrul.ozersheli.nlu.SlotValue
 import io.github.efrul.ozersheli.nlu.lattice.Lattice
 import io.github.efrul.ozersheli.nlu.lattice.LatticeUnit
 import io.github.efrul.ozersheli.nlu.lattice.UnitKind
+import io.github.efrul.ozersheli.nlu.slots.HebrewCalendarDates
 import io.github.efrul.ozersheli.nlu.slots.HebrewNumbers
 import io.github.efrul.ozersheli.nlu.slots.HebrewWeekdays
 import io.github.efrul.ozersheli.nlu.slots.MeaningfulWords
 import io.github.efrul.ozersheli.nlu.slots.ParsedSlot
 import io.github.efrul.ozersheli.nlu.slots.SlotParsers
+import io.github.efrul.ozersheli.nlu.slots.SlotWords
 import io.github.efrul.ozersheli.nlu.template.CompiledTemplate
 import io.github.efrul.ozersheli.nlu.template.NodeKind
 import io.github.efrul.ozersheli.nlu.template.TemplateNode
@@ -752,6 +754,17 @@ internal class Matcher(private val ctx: MatchContext) {
         val first = lattice.tokenOf(next.start)
         if (lattice.tokenOf(ref.end) != first || first >= tokens.size) return null
         val last = lattice.spanWords(ref.start, ref.end).lastOrNull() ?: return null
+        // A fast is named by its Hebrew date: "צום י״ז בתמוז" is the title, and the date is also when (U76).
+        if (HebrewNormalizer.key(last) in FAST_NOUNS) {
+            val date = lattice.spanText(next.start, next.end)
+            if (!HebrewCalendarDates.isHebrewDate(date)) return null
+            return SlotCapture(
+                capture.name,
+                SlotValue.Text("${text.value} $date", "${text.raw} ${lattice.spanRaw(next.start, next.end)}"),
+                free = true,
+                words = capture.words + SlotWords.words(date).size,
+            )
+        }
         if (HebrewNormalizer.key(last) !in CONSTRUCT_NOUNS) return null
         val weekday = tokens[first].text
         if (HebrewNormalizer.key(weekday) !in BARE_WEEKDAYS) return null
@@ -989,6 +1002,9 @@ internal class Matcher(private val ctx: MatchContext) {
         ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
 
         private val ZERO = Best(0.0, 0.0, 0.0, 0.0, 0.0, 0, 0, 0, null, null)
+
+        /** Nouns named by the Hebrew date that follows them: "צום י״ז בתמוז", "תענית אסתר". */
+        private val FAST_NOUNS: Set<String> = setOf("צום", "תענית").mapTo(HashSet()) { HebrewNormalizer.key(it) }
 
         /**
          * Event nouns in construct state whose next word, when it is a weekday, is the day of the event: "ארוחת

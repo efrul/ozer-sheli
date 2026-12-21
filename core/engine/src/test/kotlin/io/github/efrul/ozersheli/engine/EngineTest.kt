@@ -345,6 +345,23 @@ class EngineTest {
     }
 
     @Test
+    fun `no thanks with nothing asked declines`() = runTest {
+        val engine = engine()
+        assertEquals(Response.Done("בסדר."), engine.handle(request("לא תודה")))
+        assertEquals(Response.Done("בסדר."), engine.handle(request("לא")))
+    }
+
+    @Test
+    fun `did you mean offers no reading that lacks a value next to one that has them all`() = runTest {
+        val text = "מה מצב"
+        val lists = interpretation("notes.create", "text" to milk, score = 0.74)
+        val emergency = Interpretation("torch.set", emptyMap(), 0.70, missing = listOf("state"))
+        val engine = engine(recognizer = TableRecognizer(mapOf(text to listOf(lists, emergency)), emptyMap()))
+        val asked = engine.handle(request(text))
+        assertInstanceOf(Response.NeedsConfirmation::class.java, asked)
+    }
+
+    @Test
     fun `a compound reading that lacks a value does not beat a complete single one`() = runTest {
         val text = "פנס בשבת"
         val single = Interpretation("torch.set", mapOf("state" to on), 0.78, unparsed = listOf("שבת"))

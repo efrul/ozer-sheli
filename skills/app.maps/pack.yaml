@@ -310,12 +310,15 @@ tools:
         - "כמה זמן (נוסעים|הולכים) [מפה|מכאן] (ל|עד ){destination} [{mode}]"
         # "כמה זמן הולכים ברגל לים": the way, before the destination.
         - "כמה זמן (נוסעים|הולכים) {mode} [מפה|מכאן] (ל|עד ){destination}"
+        - "כמה (דקות|שעות) {mode} [מפה|מכאן] (ל|עד ){destination}"
         - "[תוך] כמה זמן (מגיע|מגיעה|מגיעים|מגיעות|אגיע|נגיע) ל{destination} [{mode}]"
         - "(<distance>|<how_far>|<how_many_km>) [יש|זה] [מפה|מכאן] (ל|עד ){destination}"
         - "<how_far> [מפה|מכאן] [זה|נמצא|נמצאת] {destination}"
         - "כמהזה (רחוק|רחוקה) [מפה|מכאן] (ל|עד ){destination}"
         - "[האם] יש <congestion> [עכשיו] (בדרך|בנסיעה) ל{destination}"
     examples:
+      - text: "כמה דקות ברגל לתחנה"
+        params: { destination: "תחנה", mode: w }
       - text: "כמה זמן הולכים ברגל לים"
         params: { destination: "ים", mode: w }
       - text: "כמה זמן לוקח לנסוע לחיפה"
