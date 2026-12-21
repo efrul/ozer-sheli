@@ -85,7 +85,7 @@ class ListAddController(
 
                 is SpeechEvent.Error -> ui = ui.copy(bar = CommandBarState.IDLE, text = "", error = event.error.message)
 
-                SpeechEvent.Ready, SpeechEvent.Speaking -> Unit
+                SpeechEvent.Ready, SpeechEvent.Speaking, SpeechEvent.Ended -> Unit
             }
         }
     }
