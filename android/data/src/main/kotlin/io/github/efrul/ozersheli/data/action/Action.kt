@@ -49,6 +49,8 @@ enum class AppScreen(val id: String) {
     LISTS("lists"),
     AUTOMATIONS("automations"),
     HISTORY("history"),
+    STOPWATCH("stopwatch"),
+    TIMERS("timers"),
     ;
 
     companion object {
