@@ -95,7 +95,7 @@ class SettingsScreenshotTest {
         compose.captureRoot("settings_listen")
     }
 
-    /** "פרטיות", from its title: private requests on a locked phone, off until they are let in, and the history. */
+    /** "פרטיות": private requests on a locked phone, off until the user lets them run, and the history under them. */
     @Test
     fun settingsPrivacy() {
         compose.setThemed {
