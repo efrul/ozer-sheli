@@ -91,8 +91,10 @@ enum class ReminderRepeat { NONE, DAILY, WEEKDAYS, WEEKLY, MONTHLY }
  *
  * Since version 7 (docs/design/screens.md §5): [priority] is [PRIORITY_LOW], [PRIORITY_NORMAL] or [PRIORITY_HIGH].
  * [hebrewDay] and [hebrewMonth] are the Hebrew date a reminder repeats on every year, kept like [dayOfMonth] because
- * the Gregorian date moves; months are numbered as in KosherJava's `JewishCalendar` (Nisan 1 … Adar 12, Adar II 13).
- * [hebrewRule] is the answer to the question asked once when that date is not in every year: see [HebrewDateRule].
+ * the Gregorian date moves; months are numbered as in KosherJava's `JewishCalendar` (Nisan 1 … Adar 12, Adar II 13):
+ * a date in the Adar of a common year is 12, and in a leap year 12 (Adar I) or 13 (Adar II). [hebrewRule] is the
+ * answer to the question asked once when that date is not in every year, which says what it is in the other kind of
+ * year: see [HebrewDateRule].
  * All three are null for any other reminder.
  */
 @Entity(tableName = "reminders", indices = [Index("triggerAt"), Index("done")])
@@ -383,8 +385,10 @@ enum class HebrewDateRule { ADAR_I, ADAR_II, BOTH_ADARS, DAY_29, NEXT_DAY }
 /**
  * An event of the assistant's own calendar (ADR-0020, docs/design/screens.md §14). [startAt] and [endAt] are epoch
  * milliseconds; an [allDay] event starts at local midnight of its day. [dateBasis] says which calendar the user chose
- * it by ("gregorian" or "hebrew"); a Hebrew one keeps its Hebrew date in [hebrewDay], [hebrewMonth] (numbered as in
- * KosherJava's `JewishCalendar`, Nisan 1 … Adar II 13) and [hebrewYear], with [hebrewRule] when the date needed it.
+ * it by ("gregorian" or "hebrew"); a Hebrew one keeps its Hebrew date in [hebrewDay], [hebrewMonth] and [hebrewYear],
+ * with [hebrewRule] when the date needed it. Months are numbered as in KosherJava's `JewishCalendar` (Nisan 1 … Adar
+ * 12, Adar II 13): Adar of a common year is 12, and in a leap year 12 (Adar I) or 13 (Adar II); [hebrewRule] says what
+ * it is in the other kind of year.
  * [reminders] is how long before it to remind, in minutes, comma-separated ("1440,30"), and [location] and [note]
  * are free text.
  */
