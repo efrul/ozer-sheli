@@ -75,9 +75,13 @@ import io.github.efrul.ozersheli.platform.TransitApi
 import io.github.efrul.ozersheli.reminders.AlarmRestorer
 import io.github.efrul.ozersheli.reminders.Notifications
 import io.github.efrul.ozersheli.reminders.ReminderScheduler
+import io.github.efrul.ozersheli.stopwatch.AndroidTimerAlarms
 import io.github.efrul.ozersheli.stopwatch.PrefsStopwatchStore
+import io.github.efrul.ozersheli.stopwatch.PrefsTimerStore
 import io.github.efrul.ozersheli.stopwatch.Stopwatch
 import io.github.efrul.ozersheli.stopwatch.StopwatchNotifier
+import io.github.efrul.ozersheli.stopwatch.TimerNotifier
+import io.github.efrul.ozersheli.stopwatch.Timers
 import io.github.efrul.ozersheli.stt.AndroidListeningCue
 import io.github.efrul.ozersheli.stt.ListeningCue
 import io.github.efrul.ozersheli.stt.SpeechEngines
@@ -145,6 +149,7 @@ open class AppGraph(
             automationManager,
             automationQueue,
             stopwatch,
+            timers,
             wasForceStopped = lastExit::wasForceStop,
         )
     }
@@ -221,7 +226,14 @@ open class AppGraph(
         )
     }
 
-    val stopwatch: Stopwatch by lazy { Stopwatch(PrefsStopwatchStore(context), clock, StopwatchNotifier(context)) }
+    val stopwatch: Stopwatch by lazy {
+        Stopwatch(PrefsStopwatchStore(context), clock, StopwatchNotifier(context, clock))
+    }
+
+    /** The assistant's own timers (docs/design/screens.md §16). */
+    val timers: Timers by lazy {
+        Timers(PrefsTimerStore(context), clock, TimerNotifier(context, clock), AndroidTimerAlarms(context))
+    }
     val appIndex: AppIndex by lazy { AppIndex(context) }
     val capabilities: CapabilityChecker by lazy { CapabilityChecker(context) }
     val deviceInfo: DeviceInfo by lazy { DeviceInfo(context) }

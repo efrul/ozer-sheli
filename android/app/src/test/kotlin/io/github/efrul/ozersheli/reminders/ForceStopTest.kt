@@ -74,13 +74,13 @@ class ForceStopTest {
             app.graph.automations.armed("torch", Arming(at.toEpochMilli(), "כל יום ב-07:00", "{}"))
         }
         app.graph.stopwatch.start()
-        val startedAt = app.graph.stopwatch.startedAt
-        assertEquals(listOf("סטופר"), shown().map { it.title })
+        val startedAt = app.graph.stopwatch.state.value.runningSince
+        assertEquals(listOf("הסטופר פועל"), shown().map { it.title })
 
         forceStop()
         app.onCreate()
         await("the automation's alarm") { automationAlarms() == listOf(at.toEpochMilli()) }
-        await("the stopwatch's notification") { shown().map { it.title } == listOf("סטופר") }
+        await("the stopwatch's notification") { shown().map { it.title } == listOf("הסטופר פועל") }
         assertEquals("it runs from its first start", startedAt, shown().single().`when`)
     }
 
