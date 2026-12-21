@@ -38,7 +38,7 @@ const WIDGETS = ['widgets-1', 'widgets-2', 'widgets-3', 'widget-styles'];
 const ALL = [...PHONES, ...WIDGETS];
 // next.html: the screens planned for 0.5
 const NEXT = [
-  'cal-month', 'cal-add', 'zmanim', 'home-next', 'action-edit', 'auto-when', 'auto-then', 'notif', 'stopwatch',
+  'cal-month', 'cal-add', 'zmanim', 'home-next', 'action-edit', 'auto-when', 'auto-then', 'auto-end', 'notif', 'stopwatch',
   'transit-line', 'transit-stop', 'transit-trip', 'skills-store', 'skill-detail', 'settings', 'settings-voice',
   'widgets-cal', 'widgets-act',
 ];
