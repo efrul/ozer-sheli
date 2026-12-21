@@ -13,6 +13,7 @@ import io.github.efrul.ozersheli.data.action.AppScreen
 import io.github.efrul.ozersheli.engine.InputSource
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.ui.navigation.AutomationsRoute
+import io.github.efrul.ozersheli.ui.navigation.CalendarRoute
 import io.github.efrul.ozersheli.ui.navigation.HistoryRoute
 import io.github.efrul.ozersheli.ui.navigation.ListRoute
 import io.github.efrul.ozersheli.ui.navigation.ListsRoute
@@ -89,6 +90,7 @@ suspend fun AppGraph.routeOf(context: Context, screen: AppScreen): Any = when (s
     AppScreen.STOPWATCH -> StopwatchRoute(tab = 0)
     AppScreen.TIMERS -> StopwatchRoute(tab = 1)
     AppScreen.ZMANIM -> ZmanimRoute
+    AppScreen.CALENDAR -> CalendarRoute
 }
 
 /** The intent that opens [screen] in the app, from outside it: the assistant window, a widget. */
@@ -104,6 +106,7 @@ suspend fun AppGraph.intentOf(context: Context, screen: AppScreen): Intent = whe
     AppScreen.STOPWATCH -> main(context, MainActivity.ACTION_OPEN_STOPWATCH).putExtra(MainActivity.EXTRA_TAB, 0)
     AppScreen.TIMERS -> main(context, MainActivity.ACTION_OPEN_STOPWATCH).putExtra(MainActivity.EXTRA_TAB, 1)
     AppScreen.ZMANIM -> main(context, MainActivity.ACTION_OPEN_ZMANIM)
+    AppScreen.CALENDAR -> main(context, MainActivity.ACTION_OPEN_CALENDAR)
 }
 
 private suspend fun AppGraph.shoppingListId(context: Context): Long =

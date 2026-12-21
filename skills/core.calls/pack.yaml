@@ -58,13 +58,24 @@ tools:
           args: { query: "{contact.query}" }
           as: c
         - call: phone.dial
-          args: { number: "{c.phone}" }
-          if: "c.found"
+          args: { number: "{c.phone}", name: "{c.name}" }
+          if: "c.found && !c.ambiguous"
           as: d
+        # "לאיזה נועם?": a row for each contact that the name fits as well, and a tap calls it (U7).
+        - call: contacts.find
+          args: { query: "{contact.query}" }
+          if: "c.ambiguous"
+          as: which
     confirm: ambiguous
     say:
-      he: "{d.action} ל{c.name}."
+      he: "{result.text}"
       he.fail: "לא מצאתי את {contact} באנשי הקשר."
+    rows:
+      each: result.items
+      icon: person
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "{item.request}" }
     sentences:
       he:
         - "~call ל{contact}"
@@ -314,6 +325,7 @@ tools:
       icon: call
       title: { he: "{item.name}" }
       detail: { he: "{item.detail}" }
+      request: { he: "{item.request}" }
     followups:
       - label: { he: "להתקשר" }
         request: { he: "להתקשר {result.callTo}" }
@@ -461,6 +473,71 @@ tools:
       - "תתקשר בחזרה לאמא"
       - "למי התקשרתי לאחרונה"
 
+  - id: contacts.show
+    kind: query
+    name: { he: "איש קשר" }
+    description: { he: "מי זה איש קשר: השם המלא, סוג המספר והמספר, והשיחות האחרונות איתו. כשכמה אנשי קשר מתאימים, שואל לאיזה. לא מחפש ברשת." }
+    params:
+      contact: { type: contact, required: true, ask: { he: "מי?" } }
+    run:
+      steps:
+        - call: contacts.find
+          args: { query: "{contact.query}", require: true }
+          as: c
+        # The calls with them, when the call log can be read; without it, the card alone.
+        - call: calllog.find
+          args: { contact: "{c.name}" }
+          if: "!c.ambiguous"
+          onError: continue
+          as: l
+        - call: contacts.find
+          args: { query: "{contact.query}" }
+          if: "c.ambiguous"
+          as: which
+    say:
+      he: "{which.text|default:}{c.card|default:} {l.text|default:}"
+      he.fail: "לא מצאתי את {contact} באנשי הקשר. כדי לחפש ברשת אפשר לומר \"תחפש ברשת {contact}\"."
+    rows:
+      each: result.items
+      icon: "{item.icon|default:person}"
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "{item.request}" }
+    followups:
+      - label: { he: "להתקשר" }
+        request: { he: "להתקשר ל{c.name}" }
+        if: "!c.ambiguous"
+      - label: { he: "לשלוח הודעה" }
+        request: { he: "לשלוח הודעה ל{c.name}" }
+        prefill: true
+        if: "!c.ambiguous"
+    sentences:
+      he:
+        - "(מי זה|מי זאת) {contact}"
+        - "(~show|~find|~open) [לי|לנו] [את] (איש הקשר|אשת הקשר|כרטיס איש הקשר|הכרטיס של|פרטי הקשר של|הפרטים של) {contact}"
+        - "(איש הקשר|אשת הקשר|כרטיס איש הקשר|פרטי הקשר של) {contact}"
+        - "(מה|מה יש|מה כתוב) (על|אצל) {contact} (באנשי הקשר|בקשרים)"
+    examples:
+      - text: "מי זה אלון"
+        params: { contact: "אלון" }
+      - text: "תראה לי את איש הקשר מיכל"
+        params: { contact: "מיכל" }
+      - text: "מי זאת נועה ברק"
+        params: { contact: "נועה ברק" }
+      - "תפתחי את הכרטיס של דני"
+      - "תראי לי את הפרטים של שירה"
+      - "כרטיס איש הקשר יוסי"
+      - "תמצא לי את איש הקשר אורי"
+      - "מה יש על רותם באנשי הקשר"
+      - "מי זה עידו"
+      - "פרטי הקשר של רחל"
+    negatives:
+      - "מי התקשר אליי"
+      - "מה המספר של אמא"
+      - "תתקשר לאלון"
+      - "מי היה הרצל"
+      - "מה זה פוטוסינתזה"
+
   - id: contacts.number
     kind: query
     name: { he: "המספר של איש קשר" }
@@ -485,6 +562,8 @@ tools:
         - "(מספר|מספר טלפון|טלפון) (של|אצל) {contact} [בבקשה]"
         - "(~search|~find) [לי] (באנשי הקשר|בקשרים) [את] {contact}"
         - "איך (משיגים|להשיג|אפשר להשיג) את {contact}"
+        # "אורי שגיא מספר", "נועה ברק טלפון": the name, then what of it (U70).
+        - "{contact} (מספר|מספר טלפון|טלפון|נייד|הטלפון|המספר)"
     examples:
       - text: "מה המספר של אמא"
         params: { contact: "אמא" }
@@ -504,7 +583,12 @@ tools:
       - "המספר של אחי בבקשה"
       - "תחפש באנשי הקשר את יוסי"
       - "איך משיגים את משה"
+      - text: "אורי שגיא מספר"
+        params: { contact: "אורי שגיא" }
+      - text: "נועה ברק טלפון"
+        params: { contact: "נועה ברק" }
     negatives:
+      - "מה המספר של קפה נמרוד במפות"
       - "תתקשר לאמא"
       - "תחייג 0541234567"
       - "מי התקשר אליי"
