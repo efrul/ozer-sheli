@@ -1304,8 +1304,8 @@
 {"id": "old-v-silent-x-plain-1304", "text": "שקט", "tool": "ringer.set", "tags": ["short"]}
 {"id": "old-v-silent-x-plain-1305", "text": "על שקט בבקשה", "tool": "ringer.set", "tags": ["short"]}
 {"id": "old-v-silent-x-plain-1306", "text": "בלי צלצול", "tool": "ringer.set", "tags": ["short"]}
-{"id": "old-v-flashlight_on-x-plain-1307", "text": "פנס", "tool": "torch.set", "params": {"state": "on"}, "tags": ["short"]}
-{"id": "old-v-flashlight_on-x-plain-1308", "text": "פנס בבקשה", "tool": "torch.set", "params": {"state": "on"}, "tags": ["short"]}
+{"id": "old-v-flashlight_on-x-plain-1307", "text": "פנס", "tool": "torch.toggle", "params": {}, "tags": ["short"]}
+{"id": "old-v-flashlight_on-x-plain-1308", "text": "פנס בבקשה", "tool": "torch.toggle", "params": {}, "tags": ["short"]}
 {"id": "old-v-flashlight_on-x-plain-1309", "text": "אני צריך פנס", "tool": "torch.set", "params": {"state": "on"}, "tags": ["short"]}
 {"id": "old-v-flashlight_on-x-plain-1310", "text": "אני צריכה פנס", "tool": "torch.set", "params": {"state": "on"}, "tags": ["short"]}
 {"id": "old-v-flashlight_on-x-plain-1311", "text": "צריך אור מהפנס", "tool": "torch.set", "params": {"state": "on"}, "tags": ["short"]}
