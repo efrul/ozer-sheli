@@ -26,6 +26,7 @@ import io.github.efrul.ozersheli.platform.HebrewLocale
 import io.github.efrul.ozersheli.ui.OzerAppTheme
 import io.github.efrul.ozersheli.ui.navigation.AutomationRoute
 import io.github.efrul.ozersheli.ui.navigation.AutomationsRoute
+import io.github.efrul.ozersheli.ui.navigation.HistoryRoute
 import io.github.efrul.ozersheli.ui.navigation.HomeRoute
 import io.github.efrul.ozersheli.ui.navigation.ListRoute
 import io.github.efrul.ozersheli.ui.navigation.ListsRoute
@@ -114,6 +115,9 @@ class MainActivity : ComponentActivity() {
         const val ACTION_OPEN_SETTINGS = "io.github.efrul.ozersheli.action.OPEN_SETTINGS"
         const val ACTION_OPEN_UPDATES = "io.github.efrul.ozersheli.action.OPEN_UPDATES"
 
+        /** History, for an action that opens it (ADR-0019). */
+        const val ACTION_OPEN_HISTORY = "io.github.efrul.ozersheli.action.OPEN_HISTORY"
+
         /** The automations screen, or with [EXTRA_AUTOMATION_ID] one automation (a run's notification). */
         const val ACTION_OPEN_AUTOMATIONS = "io.github.efrul.ozersheli.action.OPEN_AUTOMATIONS"
         const val EXTRA_AUTOMATION_ID = "io.github.efrul.ozersheli.extra.AUTOMATION_ID"
@@ -142,6 +146,8 @@ class MainActivity : ComponentActivity() {
             ACTION_OPEN_SETTINGS -> SettingsRoute
 
             ACTION_OPEN_UPDATES -> UpdatesRoute()
+
+            ACTION_OPEN_HISTORY -> HistoryRoute
 
             // With EXTRA_AUTOMATION_ID, that automation (the tap on its notification).
             ACTION_OPEN_AUTOMATIONS ->

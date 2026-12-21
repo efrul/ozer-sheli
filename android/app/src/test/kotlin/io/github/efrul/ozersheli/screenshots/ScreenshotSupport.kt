@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.model.HistoryEntry
 import io.github.efrul.ozersheli.data.model.ListItem
 import io.github.efrul.ozersheli.data.model.ListSummary
@@ -24,7 +25,6 @@ import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.data.model.TaskList
 import io.github.efrul.ozersheli.data.model.TaskListWithItems
 import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
-import io.github.efrul.ozersheli.data.suggest.SuggestionCatalog
 import io.github.efrul.ozersheli.data.suggest.SuggestionRanker
 import io.github.efrul.ozersheli.data.suggest.SuggestionSignals
 import io.github.efrul.ozersheli.data.suggest.UpcomingReminder
@@ -326,7 +326,7 @@ internal object SampleData {
         now = now.atZone(zone).toInstant(),
         zone = zone,
         history = history,
-        pinned = listOf(SuggestionCatalog.NOTE),
+        pinned = listOf(ActionCatalog.NOTE),
         signals = SuggestionSignals(
             nextReminder = UpcomingReminder(
                 text = "לקחת את הכביסה מהמייבש",

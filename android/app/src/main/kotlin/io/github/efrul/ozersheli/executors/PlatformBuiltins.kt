@@ -7,7 +7,6 @@ import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.platform.AndroidDeviceState
 import io.github.efrul.ozersheli.platform.AndroidSms
-import io.github.efrul.ozersheli.platform.AndroidSwitchStates
 import io.github.efrul.ozersheli.platform.AppActions
 import io.github.efrul.ozersheli.platform.CallLogReader
 import io.github.efrul.ozersheli.platform.ContactsDirectory
@@ -38,7 +37,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         ListsShow(graph.lists),
         ListsCreate(graph.lists),
         ListsClearDone(graph.lists),
-        TorchSet(TorchController(context)),
+        TorchSet(graph.torch),
         VolumeSet(context),
         VolumeAdjust(context),
         RingerSet(context),
@@ -76,7 +75,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
             secure = graph.secureSettings,
             rootEnabled = { graph.settings.assistant.first().rootActions },
             openPanel = { panel -> SettingsOpen.open(context, panel) },
-            states = AndroidSwitchStates(context),
+            states = graph.switchStates,
         ),
         PlacesSaved {
             graph.settings.assistant.first().let { mapOf("home" to it.homeAddress, "work" to it.workAddress) }
