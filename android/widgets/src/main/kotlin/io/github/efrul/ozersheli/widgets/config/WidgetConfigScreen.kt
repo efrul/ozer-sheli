@@ -246,7 +246,7 @@ private fun LazyListScope.contentSection(
         WidgetKind.DIAL -> contactsSection(settings, onChange, onAddContact)
 
         WidgetKind.COMMAND_BAR, WidgetKind.NEXT_UP, WidgetKind.HEBREW_DATE, WidgetKind.SUGGESTIONS,
-        WidgetKind.DICTATE, WidgetKind.SONG,
+        WidgetKind.DICTATE, WidgetKind.SONG, WidgetKind.ZMANIM,
         -> Unit
     }
 }

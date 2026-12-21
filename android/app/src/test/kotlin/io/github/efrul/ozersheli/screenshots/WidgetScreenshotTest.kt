@@ -59,6 +59,7 @@ import io.github.efrul.ozersheli.widgets.nextup.NextUpWidget
 import io.github.efrul.ozersheli.widgets.note.NoteWidget
 import io.github.efrul.ozersheli.widgets.note.NotesWidget
 import io.github.efrul.ozersheli.widgets.suggest.SuggestionsWidget
+import io.github.efrul.ozersheli.widgets.zmanim.ZmanimWidget
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -469,6 +470,34 @@ class WidgetScreenshotTest {
         listOf(cell(DialWidget(), 380, 170)),
     )
 
+    /** "זמני היום" on the sketches' Wednesday at 08:30, in Jerusalem: 4×2 in the five styles, 5×2 and 2×2. */
+    @Test
+    fun zmanim() = board(
+        "widget_zmanim",
+        listOf(cell(ZmanimWidget(), 380, 190)),
+        listOf(cell(ZmanimWidget(), 380, 190, WidgetStyle.TONAL)),
+        listOf(cell(ZmanimWidget(), 380, 190, WidgetStyle.VIVID)),
+        listOf(
+            cell(ZmanimWidget(), 184, 184, WidgetStyle.TRANSPARENT),
+            cell(ZmanimWidget(), 184, 184, WidgetStyle.OUTLINE),
+        ),
+    )
+
+    @Test
+    fun zmanimSizes() = board(
+        "widget_sizes_zmanim",
+        listOf(cell(ZmanimWidget(), 184, 184)),
+        listOf(cell(ZmanimWidget(), 380, 190)),
+        listOf(cell(ZmanimWidget(), 460, 190)),
+    )
+
+    /** After nightfall it is tomorrow's day, with the first zman marked. */
+    @Test
+    fun zmanimAtNight() {
+        app.clock = WidgetShots.clockAt(LocalDateTime.of(2026, 12, 16, 20, 0))
+        board("widget_zmanim_night", listOf(cell(ZmanimWidget(), 380, 190)))
+    }
+
     @Test
     fun dictateSizes() = board("widget_sizes_dictate", listOf(cell(DictateWidget(), 84, 84)))
 
@@ -581,6 +610,14 @@ class WidgetScreenshotTest {
         listOf(miniCell(SongWidget(), 4, 1)),
         listOf(miniCell(DialWidget(), 4, 1, WidgetStyle.TONAL)),
         listOf(miniCell(DictateWidget(), 1, 1), miniCell(DialWidget(), 1, 1)),
+    )
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneZmanim() = board(
+        "widget_zmanim",
+        listOf(miniCell(ZmanimWidget(), 4, 2)),
+        listOf(miniCell(ZmanimWidget(), 2, 2), miniCell(ZmanimWidget(), 2, 2, WidgetStyle.TONAL)),
     )
 
     @Test

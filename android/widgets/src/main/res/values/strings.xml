@@ -95,6 +95,11 @@
     <string name="widget_song_label">שיר</string>
     <string name="widget_song_description">הקשה פותחת הקשבה לשם של שיר, אמן או אלבום, ומנגנת אותו בנגן.</string>
     <string name="widget_song_prompt">איזה שיר לנגן?</string>
+    <string name="widget_zmanim_label">זמני היום</string>
+    <string name="widget_zmanim_description">כל זמני היום במקום שנבחר בהגדרות. הזמן הבא מודגש.</string>
+    <string name="widget_zmanim_sof_shma">סוף שמע</string>
+    <string name="widget_zmanim_sof_tefila">סוף תפילה</string>
+    <string name="widget_zmanim_sample_place">ירושלים</string>
     <string name="widget_config_actions">פעולות</string>
     <string name="widget_config_actions_hint">נבחרו %1$d מתוך %2$d לכל היותר. ב-1×1 מוצגת הראשונה, ב-2×2 ארבע הראשונות, וב-4×2 כולן.</string>
 
@@ -157,6 +162,19 @@
     <string-array name="widget_sample_reminders">
         <item>להוציא את הכביסה</item>
         <item>להתקשר לסבתא</item>
+    </string-array>
+    <!-- The zmanim of the picker preview, as in the sketch widgets-cal. -->
+    <string-array name="widget_sample_zmanim">
+        <item>עלות השחר</item>
+        <item>זריחה</item>
+        <item>סוף שמע</item>
+        <item>סוף תפילה</item>
+        <item>חצות היום</item>
+        <item>מנחה גדולה</item>
+        <item>מנחה קטנה</item>
+        <item>פלג המנחה</item>
+        <item>שקיעה</item>
+        <item>צאת הכוכבים</item>
     </string-array>
     <!-- Made-up contacts for the picker preview, as in the sketch widgets-act. -->
     <string-array name="widget_sample_contacts">

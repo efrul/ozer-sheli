@@ -11,10 +11,12 @@ import io.github.efrul.ozersheli.data.repo.NotesRepository
 import io.github.efrul.ozersheli.data.repo.RemindersRepository
 import io.github.efrul.ozersheli.data.suggest.SuggestionFeed
 import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
+import io.github.efrul.ozersheli.widgets.zmanim.WidgetZman
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 /**
@@ -72,6 +74,15 @@ interface WidgetDependencies {
      * and that the app can turn over itself. False, having done nothing, for any other action: the assistant runs it.
      */
     suspend fun runInPlace(id: String): Boolean = false
+
+    /**
+     * All the zmanim of [date] at [city] (`SettingsRepository.zmanimCity`), in order and in the phone's time zone, each
+     * at its last time (`DayZmanim.day`, as the zmanim screen lists them); none when they cannot be known there.
+     */
+    fun dayZmanim(date: LocalDate, city: String?): List<WidgetZman> = emptyList()
+
+    /** The name of the place of [city]'s zmanim, as the widgets write it ("ירושלים"), or null. */
+    fun zmanimPlaceName(city: String?): String? = null
 }
 
 /** A calendar event for a widget: its [title] (maybe blank), and when this occurrence [begin]s and [end]s. */
