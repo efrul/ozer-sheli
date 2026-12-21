@@ -208,7 +208,8 @@ class CallLogFind(private val calls: CallHistory) : Builtin {
                 "kind" to first?.kind?.name?.lowercase(),
                 "time" to first?.let { HebrewDates.time(it.at.toLocalTime()) },
                 "day" to first?.let { Agenda.dayLabel(it.at.toLocalDate(), today) },
-                "items" to shown.take(MAX_ITEMS).map { (call, times) ->
+                "items" to shown.take(MAX_ITEMS).map { shownCall ->
+                    val (call, times) = shownCall
                     mapOf(
                         "name" to CallLines.who(call),
                         "number" to call.number,
@@ -217,6 +218,8 @@ class CallLogFind(private val calls: CallHistory) : Builtin {
                         "day" to Agenda.dayLabel(call.at.toLocalDate(), today),
                         "calls" to times,
                         "callTo" to call.takeIf { it.name != null || it.number != null }?.let(CallLines::to),
+                        // The row under the name (pack-format.md §5.10): "היום ב-14:32 · לא נענתה".
+                        "detail" to CallFindLines.detail(shownCall, type, withDay = day == null, today),
                     )
                 },
                 "text" to text,
@@ -339,6 +342,15 @@ internal object CallFindLines {
 
     /** "יעל כהן, היום ב-14:32, לא נענתה." The direction only when the question did not already say it. */
     private fun line(shown: Shown, type: String, withName: Boolean, withDay: Boolean, today: LocalDate): String {
+        val parts = listOfNotNull(CallLines.who(shown.call).takeIf { withName }) + parts(shown, type, withDay, today)
+        return parts.joinToString(", ") + "."
+    }
+
+    /** A row's line under the name: "היום ב-14:32 · לא נענתה". */
+    fun detail(shown: Shown, type: String, withDay: Boolean, today: LocalDate): String =
+        parts(shown, type, withDay, today).joinToString(" · ")
+
+    private fun parts(shown: Shown, type: String, withDay: Boolean, today: LocalDate): List<String> {
         val call = shown.call
         val at = if (withDay) CallLines.whenSaid(call, today) else "ב-" + HebrewDates.time(call.at.toLocalTime())
         val how = when {
@@ -349,8 +361,7 @@ internal object CallFindLines {
             type == "any" && call.kind == CallKind.INCOMING -> "נכנסת" + duration(call)
             else -> CallLines.duration(call.durationSeconds)
         }
-        val parts = listOfNotNull(CallLines.who(call).takeIf { withName }, at, how)
-        return parts.joinToString(", ") + "."
+        return listOfNotNull(at, how)
     }
 
     private fun duration(call: CallEntry): String = CallLines.duration(call.durationSeconds)?.let { ", $it" }.orEmpty()
