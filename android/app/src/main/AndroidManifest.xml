@@ -34,6 +34,11 @@
     <!-- calllog.last ("מי התקשר אליי"). The assistant role grants it on Android 10 and later (AOSP roles.xml); before
          that, and when the app is not the assistant, the result card asks for it. -->
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <!-- Screen time today, for the tile of "נתונים" on the dashboard (U20). Usage access is turned on by the user in the
+         system settings; a tap on the tile opens that screen while it is off. -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
     <!-- sms.send ("תשלחו SMS לאמא: …", always confirmed). The assistant role grants it on Android 10 and later; without
          it the message opens ready in the messaging app. -->
     <uses-permission android:name="android.permission.SEND_SMS" />
@@ -364,7 +369,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- [עצירה] in the stopwatch's notification. -->
+        <!-- The buttons of the stopwatch and timer notifications, and the timers' alarms. -->
         <receiver
             android:name=".stopwatch.StopwatchReceiver"
             android:exported="false" />
