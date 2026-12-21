@@ -8,7 +8,9 @@ import io.github.efrul.ozersheli.actions.ActionPlans
 import io.github.efrul.ozersheli.assist.sayText
 import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.ActionDoes
+import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.engine.AutomationCheck
+import io.github.efrul.ozersheli.engine.AutomationEnd
 import io.github.efrul.ozersheli.engine.AutomationTool
 import io.github.efrul.ozersheli.engine.ConditionNode
 import io.github.efrul.ozersheli.engine.Plan
@@ -75,6 +77,13 @@ data class AutomationDraft(
     /** Why the last request in words was not added, or why saving failed. */
     val problem: String? = null,
     val saving: Boolean = false,
+    /**
+     * When the trigger ends, and which steps can be put back then (U42), or null when it has no end; "בסיום" shows only
+     * with one.
+     */
+    val end: AutomationEnd? = null,
+    /** "בסיום": [SavedAutomation.END_KEEP] or [SavedAutomation.END_RESTORE]. */
+    val onEnd: String = SavedAutomation.END_KEEP,
     /** Saved: the editor closes. */
     val done: Boolean = false,
 ) {
@@ -157,7 +166,25 @@ class AutomationEditViewModel(private val graph: AppGraph, private val idea: Str
         val trigger = draft.value.trigger?.takeIf { it.complete } ?: return
         val text = runCatching { graph.engine.describe(trigger.call()) }.getOrNull()
         draft.update { d -> if (d.trigger == trigger) d.copy(trigger = trigger.copy(text = text)) else d }
+        findEnd()
     }
+
+    /** Whether the trigger has an end, and what of the steps can be put back then (U42, the run side's [AutomationEnd]). */
+    private suspend fun findEnd() {
+        val d = draft.value
+        val trigger = d.trigger?.takeIf { it.complete }
+        val plan = trigger?.let {
+            Plan(steps = d.steps.map { s -> s.step }, kind = PlanKind.AUTOMATION, trigger = it.call())
+        }
+        val end = plan?.let { runCatching { graph.automationManager.end(it) }.getOrNull() }
+        draft.update { now ->
+            if (now.trigger != d.trigger || now.steps != d.steps) return@update now
+            now.copy(end = end, onEnd = if (end == null) SavedAutomation.END_KEEP else now.onEnd)
+        }
+    }
+
+    /** "בסיום": keep what the steps did, or put it back when the trigger ends. */
+    fun setOnEnd(onEnd: String) = draft.update { it.copy(onEnd = onEnd) }
 
     /** "אם" took [tool]: it is checked now, once it has the values it needs. */
     fun addCondition(tool: AutomationTool) {
@@ -233,13 +260,15 @@ class AutomationEditViewModel(private val graph: AppGraph, private val idea: Str
         }
     }
 
-    private fun add(step: DraftStep) = draft.update { d ->
+    private fun add(step: DraftStep) {
         // Steps are named s1, s2, … in their order, as the engine names them.
-        d.copy(steps = renumber(d.steps + step), problem = null)
+        draft.update { d -> d.copy(steps = renumber(d.steps + step), problem = null) }
+        viewModelScope.launch { findEnd() }
     }
 
-    fun removeStep(index: Int) = draft.update { d ->
-        d.copy(steps = renumber(d.steps.filterIndexed { i, _ -> i != index }))
+    fun removeStep(index: Int) {
+        draft.update { d -> d.copy(steps = renumber(d.steps.filterIndexed { i, _ -> i != index })) }
+        viewModelScope.launch { findEnd() }
     }
 
     fun clearProblem() = draft.update { it.copy(problem = null) }
@@ -263,7 +292,7 @@ class AutomationEditViewModel(private val graph: AppGraph, private val idea: Str
             when (checked) {
                 is AutomationCheck.Ok -> {
                     val saved = runCatching {
-                        graph.automationManager.save(checked.plan, checked.text)
+                        graph.automationManager.save(checked.plan, checked.text) && keepOnEnd(d)
                     }.getOrDefault(false)
                     draft.update { if (saved) it.copy(done = true) else it.copy(saving = false, problem = failed) }
                 }
@@ -273,6 +302,16 @@ class AutomationEditViewModel(private val graph: AppGraph, private val idea: Str
                 null -> draft.update { it.copy(saving = false, problem = failed) }
             }
         }
+    }
+
+    /**
+     * "בסיום" of the automation just saved (U42): the newest, since saving gives no id back. Keeping is the default,
+     * so only "להחזיר למה שהיה" is set.
+     */
+    private suspend fun keepOnEnd(d: AutomationDraft): Boolean {
+        if (d.end == null || d.onEnd == SavedAutomation.END_KEEP) return true
+        val saved = graph.automations.all().maxByOrNull { it.createdAt } ?: return false
+        return graph.automationManager.setOnEnd(saved.id, d.onEnd) != null
     }
 
     private fun renumber(steps: List<DraftStep>): List<DraftStep> =

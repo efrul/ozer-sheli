@@ -228,9 +228,9 @@ data class AutomationDetailUiState(
             automation = automation,
             outcome = run.outcome,
             tone = when (run.outcome) {
-                "ran" -> RunTone.RAN
+                "ran", "restored" -> RunTone.RAN
                 "manual" -> RunTone.MANUAL
-                "failed", "conditions_failed", "manual_failed" -> RunTone.FAILED
+                "failed", "conditions_failed", "manual_failed", "restore_failed" -> RunTone.FAILED
                 else -> RunTone.SKIPPED
             },
             time = strings.moment(Instant.ofEpochMilli(run.firedAt), today, zone),

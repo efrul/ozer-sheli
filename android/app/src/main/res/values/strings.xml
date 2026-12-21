@@ -322,6 +322,14 @@
     <string name="automation_edit_add_condition">הוספת תנאי</string>
     <string name="automation_edit_which_condition">איזה תנאי?</string>
     <string name="automation_edit_holds">מתקיים עכשיו</string>
+    <!-- "בסיום" (U42): %1$s is when the trigger ends ("כשמנתקים אוזניות"), %2$s the steps that are put back. -->
+    <string name="automation_edit_end">בסיום</string>
+    <string name="automation_edit_end_keep">להשאיר</string>
+    <string name="automation_edit_end_restore">להחזיר למה שהיה</string>
+    <string name="automation_edit_end_keeps">%1$s, מה שנעשה נשאר.</string>
+    <string name="automation_edit_end_restores">%1$s, יחזרו למה שהיו: %2$s.</string>
+    <string name="automation_edit_end_nothing">%1$s לא יחזור דבר: אף פעולה כאן לא ניתנת להחזרה.</string>
+    <string name="automation_edit_end_cannot">אי אפשר להחזיר: %1$s.</string>
     <string name="automation_edit_holds_not">לא מתקיים עכשיו</string>
     <string name="automation_edit_holds_unknown">אי אפשר לבדוק עכשיו</string>
     <string name="automation_edit_choose_trigger">בחירת מה מפעיל</string>
@@ -334,7 +342,7 @@
     <string name="automation_edit_not_a_step">את הבקשה הזו לא הבנתי כפעולה אחת שלמה. אפשר לנסח אותה אחרת, עם כל הפרטים.</string>
     <string name="automation_edit_failed">לא הצלחתי לשמור את האוטומציה.</string>
     <string name="automation_edit_time">שעה</string>
-    <string name="automation_edit_later">\"בסיום\" יגיע בהמשך. אחרי השמירה אפשר לתת לה שם בעמוד שלה.</string>
+    <string name="automation_edit_later">אחרי השמירה אפשר לתת לה שם בעמוד שלה.</string>
     <!-- Ready ideas on the automations screen (U44). Each sentence is in core.automation's tests.yaml. -->
     <string name="automation_ideas">רעיונות</string>
     <string name="automation_idea_home_title">כשמגיעים הביתה</string>
@@ -394,6 +402,8 @@
     <string name="automation_outcome_ran">רצה</string>
     <string name="automation_outcome_failed">רצה, וצעד נכשל</string>
     <string name="automation_outcome_conditions_not_met">התנאים לא התקיימו</string>
+    <string name="automation_outcome_restored">הוחזר למה שהיה</string>
+    <string name="automation_outcome_restore_failed">לא הצלחתי להחזיר</string>
     <string name="automation_outcome_conditions_failed">לא הצלחתי לבדוק תנאי</string>
     <string name="automation_outcome_paused">האוטומציות היו מושהות</string>
     <string name="automation_outcome_disabled">הייתה כבויה</string>

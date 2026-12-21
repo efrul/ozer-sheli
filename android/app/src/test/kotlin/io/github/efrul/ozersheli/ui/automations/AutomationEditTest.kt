@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.engine.AutomationCheck
 import io.github.efrul.ozersheli.engine.Plan
 import io.github.efrul.ozersheli.engine.PlanCall
@@ -145,5 +146,28 @@ class AutomationEditTest {
         idleUntil { vm.state.value.trigger?.text != null && vm.state.value.steps.isNotEmpty() }
         assertEquals("trigger.place.arrive", vm.state.value.trigger?.tool?.id)
         assertEquals(listOf("setting.switch"), vm.state.value.steps.map { it.step.call })
+    }
+
+    /** "בסיום" (U42): a trigger with an end offers it, one without does not, and "להחזיר למה שהיה" is saved. */
+    @Test
+    fun anEndIsOfferedAndSaved() {
+        val vm = AutomationEditViewModel(graph)
+        idleUntil { vm.state.value.triggers.isNotEmpty() }
+        vm.chooseTrigger(vm.state.value.triggers.single { it.id == "trigger.battery.full" })
+        vm.addSwitch("torch", on = true, said = "הדלקה")
+        idleUntil { vm.state.value.steps.isNotEmpty() && vm.state.value.trigger?.text != null }
+        assertNull("a full battery has no end", vm.state.value.end)
+
+        vm.chooseTrigger(vm.state.value.triggers.single { it.id == "trigger.headphones" })
+        vm.setValue("state", JsonPrimitive("connected"))
+        idleUntil { vm.state.value.end != null }
+        val end = vm.state.value.end!!
+        assertEquals(listOf("s1"), end.restorable)
+        vm.setOnEnd(SavedAutomation.END_RESTORE)
+
+        vm.save(failed = "נכשל")
+        idleUntil { vm.state.value.done || vm.state.value.problem != null }
+        assertNull(vm.state.value.problem)
+        assertEquals(SavedAutomation.END_RESTORE, runBlocking { graph.automations.all() }.single().onEnd)
     }
 }

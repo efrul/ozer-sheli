@@ -432,5 +432,7 @@ internal fun outcomeLabel(outcome: String): Int = when (outcome) {
     "done" -> R.string.automation_outcome_done
     "manual" -> R.string.automation_outcome_manual
     "manual_failed" -> R.string.automation_outcome_manual_failed
+    "restored" -> R.string.automation_outcome_restored
+    "restore_failed" -> R.string.automation_outcome_restore_failed
     else -> R.string.automation_outcome_ran
 }

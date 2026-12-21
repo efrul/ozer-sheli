@@ -347,6 +347,7 @@ private fun AutomationEditDestination(graph: AppGraph, idea: String?, nav: NavCo
             onRemoveCondition = vm::removeCondition,
             onTryStep = vm::tryStep,
             onTried = vm::clearTried,
+            onEnd = vm::setOnEnd,
             onSave = { vm.save(failed) },
             onClose = { nav.navigateUp() },
         ),

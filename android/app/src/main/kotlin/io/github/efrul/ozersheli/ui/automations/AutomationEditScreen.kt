@@ -44,8 +44,10 @@ import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.ActionDoes
+import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
+import io.github.efrul.ozersheli.engine.AutomationEnd
 import io.github.efrul.ozersheli.engine.AutomationParam
 import io.github.efrul.ozersheli.engine.AutomationTool
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
@@ -67,6 +69,7 @@ data class AutomationEditActions(
     val onRemoveCondition: (Int) -> Unit = {},
     val onTryStep: (Int) -> Unit = {},
     val onTried: () -> Unit = {},
+    val onEnd: (String) -> Unit = {},
     val onSave: () -> Unit = {},
     val onClose: () -> Unit = {},
 )
@@ -167,6 +170,8 @@ fun AutomationEditScreen(draft: AutomationDraft, actions: AutomationEditActions)
                 modifier = Modifier.padding(horizontal = 8.dp),
             ) { Text(stringResource(R.string.automation_edit_add_step)) }
 
+            draft.end?.let { end -> EndChoice(draft, end, actions.onEnd) }
+
             draft.problem?.let { problem ->
                 Text(
                     problem,
@@ -254,6 +259,51 @@ private fun TriggerPicker(triggers: List<AutomationTool>, onPick: (AutomationToo
         },
         confirmButton = {},
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+/**
+ * "בסיום" (U42, sketch `auto-end`): shown when the trigger has an end. "להשאיר" or "להחזיר למה שהיה", and under them
+ * what will happen ("כשמנתקים אוזניות, יחזרו למה שהיו: פנס: הדלקה") and which steps cannot be put back.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun EndChoice(draft: AutomationDraft, end: AutomationEnd, onEnd: (String) -> Unit) {
+    val restore = draft.onEnd == SavedAutomation.END_RESTORE
+    SectionTitle(stringResource(R.string.automation_edit_end))
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
+    ) {
+        FilterChip(
+            selected = !restore,
+            onClick = { onEnd(SavedAutomation.END_KEEP) },
+            label = { Text(stringResource(R.string.automation_edit_end_keep)) },
+        )
+        FilterChip(
+            selected = restore,
+            onClick = { onEnd(SavedAutomation.END_RESTORE) },
+            label = { Text(stringResource(R.string.automation_edit_end_restore)) },
+        )
+    }
+    fun said(ids: List<String>) = draft.steps.filter { it.step.id in ids }.joinToString(", ") { it.summary }
+    val back = said(end.restorable)
+    val stays = said(end.notRestorable)
+    val lines = buildList {
+        add(
+            when {
+                !restore -> stringResource(R.string.automation_edit_end_keeps, end.text)
+                back.isEmpty() -> stringResource(R.string.automation_edit_end_nothing, end.text)
+                else -> stringResource(R.string.automation_edit_end_restores, end.text, back)
+            },
+        )
+        if (restore && stays.isNotEmpty()) add(stringResource(R.string.automation_edit_end_cannot, stays))
+    }
+    Text(
+        lines.joinToString(" "),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen, vertical = 4.dp),
     )
 }
 

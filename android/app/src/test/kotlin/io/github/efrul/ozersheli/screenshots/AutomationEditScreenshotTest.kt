@@ -4,7 +4,10 @@ import android.app.Application
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.data.model.SavedAutomation
+import io.github.efrul.ozersheli.engine.AutomationEnd
 import io.github.efrul.ozersheli.engine.AutomationParam
 import io.github.efrul.ozersheli.engine.AutomationTool
 import io.github.efrul.ozersheli.engine.PlanStep
@@ -90,6 +93,13 @@ class AutomationEditScreenshotTest {
                 checked = true,
             ),
         ),
+        end = AutomationEnd(
+            "כשמנתקים אוזניות",
+            emptyMap(),
+            restorable = listOf("s1", "s2"),
+            notRestorable = emptyList(),
+        ),
+        onEnd = SavedAutomation.END_RESTORE,
         steps = listOf(
             DraftStep(PlanStep("s1", "torch.set"), "פנס: הדלקה"),
             DraftStep(PlanStep("s2", "dnd.set"), "מצב שקט (תדליק)"),
@@ -101,7 +111,12 @@ class AutomationEditScreenshotTest {
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
-    fun miniPhoneEditor() = editor()
+    fun miniPhoneEditor() {
+        editor()
+        // "בסיום" (U42), below the fold on this phone.
+        compose.onNodeWithText("יחזרו למה שהיו", substring = true).performScrollTo()
+        compose.captureRoot("automation_edit_end")
+    }
 
     @Test
     fun whatTriggers() {
