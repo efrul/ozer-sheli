@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.widgets.actions
 
 import android.content.Context
+import android.util.Log
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -61,6 +62,7 @@ import io.github.efrul.ozersheli.widgets.style.largeText
 import io.github.efrul.ozersheli.widgets.style.tapTarget
 import io.github.efrul.ozersheli.widgets.style.widgetPalette
 import io.github.efrul.ozersheli.widgets.widgetDependencies
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import io.github.efrul.ozersheli.data.action.Action as OzerAction
 
@@ -141,12 +143,21 @@ class MyActionsWidgetReceiver : GlanceAppWidgetReceiver() {
 class RunActionCallback : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val id = parameters[ActionIdKey] ?: return
-        if (!context.widgetDependencies().runInPlace(id)) context.startActivity(WidgetIntents.runAction(context, id))
+        val ran = try {
+            context.widgetDependencies().runInPlace(id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Running $id in place failed", e)
+            false
+        }
+        if (!ran) context.startActivity(WidgetIntents.runAction(context, id))
         MyActionsWidget().update(context, glanceId)
     }
 
     companion object {
         val ActionIdKey = ActionParameters.Key<String>("action_id")
+        private const val TAG = "MyActionsWidget"
     }
 }
 
