@@ -1,10 +1,12 @@
 package io.github.efrul.ozersheli.data.suggest
 
 import io.github.efrul.ozersheli.data.action.Action
+import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.model.HistoryEntry
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -34,6 +36,13 @@ class SuggestionFeed(
         }
             .map { rank(it.history, it.pins, it.hidden, it.personal) }
             .distinctUntilChangedBy { list -> list.map { Triple(it.action, it.explanation, it.pinned) } }
+
+    /** The suggestions the user hid ("לא להציע"), newest first, with their names; ids this version cannot name are left out. */
+    fun observeHidden(): Flow<List<Action>> = combine(hidden, personal) { off, own ->
+        off.toList().asReversed().mapNotNull { id ->
+            ranker.labelOf(id, own)?.let { Action(id, it, icon = "", does = ActionDoes.Say(it)) }
+        }
+    }.distinctUntilChanged()
 
     /** The ranked list now. */
     suspend fun current(): List<RankedSuggestion> =

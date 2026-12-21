@@ -132,6 +132,8 @@ data class HomeUiState(
     val openListItems: Int = 0,
     /** "פעולות מומלצות", ranked on the device (docs/design/screens.md §1). */
     val suggested: List<RankedSuggestion> = emptyList(),
+    /** What "לא להציע" took out of "מתאים לעכשיו", newest first, to bring back. */
+    val hiddenSuggestions: List<Action> = emptyList(),
     /** "גישה מהירה" (U19): the actions the user chose, in order. */
     val quick: List<Action> = emptyList(),
     /** The user's own actions (U17), for "עריכה" of "גישה מהירה". */

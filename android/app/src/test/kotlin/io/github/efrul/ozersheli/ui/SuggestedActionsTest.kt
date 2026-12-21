@@ -11,6 +11,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.assist.AssistantUiState
+import io.github.efrul.ozersheli.data.action.Action
+import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
@@ -50,13 +52,15 @@ class SuggestedActionsTest {
         onHide: (RankedSuggestion) -> Unit = {},
         switches: Map<Switch, SwitchState> = emptyMap(),
         list: List<RankedSuggestion> = suggested,
+        hidden: List<Action> = emptyList(),
+        onUnhide: (String) -> Unit = {},
     ) = compose.setContent {
         OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
             HomeScreen(
-                state = HomeUiState(suggested = list, switches = switches, loading = false),
+                state = HomeUiState(suggested = list, switches = switches, hiddenSuggestions = hidden, loading = false),
                 assistant = AssistantUiState(),
                 level = { 0f },
-                actions = HomeActions(onSuggestion = onRun, onHideSuggestion = onHide),
+                actions = HomeActions(onSuggestion = onRun, onHideSuggestion = onHide, onUnhideSuggestion = onUnhide),
                 onAssistantEvent = {},
             )
         }
@@ -80,6 +84,22 @@ class SuggestedActionsTest {
         compose.onAllNodesWithText("שעות הבוקר").assertCountEquals(2)
         compose.onNodeWithText("לא להציע").performClick()
         assertEquals("agenda", hidden?.id)
+    }
+
+    @Test
+    fun nothingHiddenShowsNoHiddenButton() {
+        show()
+        compose.onAllNodesWithText("מוסתרות", substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun aHiddenSuggestionIsBroughtBack() {
+        var back: String? = null
+        show(hidden = listOf(ActionCatalog.find("agenda")!!), onUnhide = { back = it })
+        compose.onNodeWithText("מוסתרות: 1").performClick()
+        compose.onNodeWithText("הצעות מוסתרות").assertIsDisplayed()
+        compose.onNodeWithText("להחזיר").performClick()
+        assertEquals("agenda", back)
     }
 
     @Test

@@ -507,6 +507,11 @@ class SettingsRepository(
         p[Keys.hiddenSuggestions] = (lines(p[Keys.hiddenSuggestions]) - id + id).joinToString("\n")
     }
 
+    /** Suggests [id] again: "להחזיר" in "הצעות מוסתרות". */
+    suspend fun showSuggestion(id: String) = store.edit { p ->
+        p[Keys.hiddenSuggestions] = (lines(p[Keys.hiddenSuggestions]) - id).joinToString("\n")
+    }
+
     private fun lines(value: String?): List<String> = value?.split('\n')?.filter { it.isNotBlank() }.orEmpty()
 
     /** Pins or unpins a suggested action. A new pin goes last. Ids never contain a line break. */
