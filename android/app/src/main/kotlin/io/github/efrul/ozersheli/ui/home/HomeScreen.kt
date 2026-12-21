@@ -126,6 +126,8 @@ data class HomeActions(
     val onSuggestion: (RankedSuggestion) -> Unit = {},
     /** "לא להציע" on a tile of "מתאים לעכשיו". */
     val onHideSuggestion: (RankedSuggestion) -> Unit = {},
+    /** "להחזיר" in "הצעות מוסתרות": the suggestion with this id is suggested again. */
+    val onUnhideSuggestion: (String) -> Unit = {},
     /** A tile of "גישה מהירה" does its action. */
     val onQuick: (Action) -> Unit = {},
     /** "פעולה חדשה" in "עריכה" of "גישה מהירה" (U17). */
@@ -331,14 +333,22 @@ private fun Modifier.above(gap: Dp): Modifier = layout { measurable, constraints
     layout(content.width, 0) { content.placeRelative(0, -content.height - gap.roundToPx()) }
 }
 
-/** "פעולות מומלצות", with (i) explaining why they are suggested. */
+/**
+ * "מתאים לעכשיו", with (i) explaining why they are suggested, and, once something was hidden ("לא להציע"), "מוסתרות"
+ * to bring it back.
+ */
 @Composable
 private fun SuggestedSection(state: HomeUiState, actions: HomeActions) {
     var why by remember { mutableStateOf(false) }
+    var hidden by remember { mutableStateOf(false) }
+    val hiddenCount = state.hiddenSuggestions.size
     SectionCard(
         title = stringResource(R.string.home_suggested),
         onInfo = { why = true },
         infoLabel = stringResource(R.string.home_suggested_why),
+        actionLabel = if (hiddenCount > 0) stringResource(R.string.home_hidden_action, hiddenCount) else null,
+        onAction = if (hiddenCount > 0) ({ hidden = true }) else null,
+        actionIcon = OzerIcons.Edit,
     ) {
         SuggestedRow(state.suggested, state.switches, actions)
     }
@@ -352,6 +362,43 @@ private fun SuggestedSection(state: HomeUiState, actions: HomeActions) {
             },
         )
     }
+    if (hidden && hiddenCount > 0) {
+        HiddenSuggestions(state.hiddenSuggestions, actions.onUnhideSuggestion, onDismiss = { hidden = false })
+    }
+}
+
+/** "הצעות מוסתרות": what "לא להציע" took out of "מתאים לעכשיו", each with "להחזיר". */
+@Composable
+private fun HiddenSuggestions(hidden: List<Action>, onUnhide: (String) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.home_hidden_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    stringResource(R.string.home_hidden_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                hidden.forEach { action ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
+                    ) {
+                        Text(action.label, Modifier.weight(1f))
+                        TextButton(onClick = { onUnhide(action.id) }) {
+                            Text(stringResource(R.string.home_hidden_unhide))
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
+        },
+    )
 }
 
 @Composable

@@ -37,6 +37,17 @@ class SuggestionRanker(
     private val catalog: List<CatalogEntry> = SuggestionCatalog.entries,
     private val labeler: (String) -> String = { it },
 ) {
+    /**
+     * The name of suggestion [id] when it is not ranked, for the list of hidden ones: an action of the catalog, one of
+     * [personal], or one learned from history. Null for an id this version does not know.
+     */
+    fun labelOf(id: String, personal: List<Action> = emptyList()): String? =
+        catalog.firstOrNull { it.action.id == id }?.action?.label
+            ?: personal.firstOrNull { it.id == id }?.label
+            ?: ActionCatalog.find(id)?.label
+            ?: ActionCatalog.candles("").label.takeIf { id == ActionCatalog.CANDLES }
+            ?: id.takeIf { it.startsWith(LEARNED_PREFIX) }?.let { labeler(it.removePrefix(LEARNED_PREFIX)) }
+
     private val bySayText: Map<String, CatalogEntry> = catalog
         .mapNotNull { entry ->
             (entry.action.does as? ActionDoes.Say)?.let { HebrewText.normalize(it.text) to entry }

@@ -11,7 +11,9 @@ import androidx.compose.ui.test.performScrollToKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.assist.AssistantUiState
 import io.github.efrul.ozersheli.assist.createMenuItems
+import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionCatalog
+import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
 import io.github.efrul.ozersheli.data.prefs.HomeSection
@@ -208,6 +210,25 @@ class HomeScreenshotTest {
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneSwitchOn() = switchOn()
+
+    /** After "לא להציע": "מוסתרות: 2" beside "מתאים לעכשיו", and the list it opens, each with "להחזיר". */
+    @Test
+    fun hiddenSuggestions() {
+        val hidden = state.copy(
+            sections = listOf(HomeSection.SUGGESTED, HomeSection.QUICK),
+            hiddenSuggestions = listOf(
+                Action("say:תתקשר לאמא", "להתקשר לאמא", "", ActionDoes.Say("תתקשר לאמא")),
+                ActionCatalog.find("agenda")!!,
+            ),
+        )
+        home("home_hidden", StylePresets.Expressive, dark = false, state = hidden)
+        compose.onNodeWithText("מוסתרות: 2").performClick()
+        compose.captureScreen("home_hidden_list")
+    }
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneHiddenSuggestions() = hiddenSuggestions()
 
     @Test
     fun welcome() = home("home_welcome", StylePresets.Dynamic, dark = false, state = state.copy(showWelcome = true))

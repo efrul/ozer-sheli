@@ -280,7 +280,10 @@ class SettingsRepositoryTest {
 
         repo.hideSuggestion("battery")
         repo.hideSuggestion("battery")
-        assertEquals(setOf("battery"), repo.hiddenSuggestions.first())
+        repo.hideSuggestion("torch")
+        assertEquals(setOf("battery", "torch"), repo.hiddenSuggestions.first())
+        repo.showSuggestion("battery")
+        assertEquals("להחזיר", setOf("torch"), repo.hiddenSuggestions.first())
     }
 
     @Test

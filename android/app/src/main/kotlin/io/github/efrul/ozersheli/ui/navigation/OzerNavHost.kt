@@ -483,6 +483,7 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
                 }
             },
             onHideSuggestion = vm::hide,
+            onUnhideSuggestion = vm::unhide,
             onQuick = { action ->
                 scope.launch {
                     graph.runAction(assistant, action, InputSource.TYPED) { screen ->

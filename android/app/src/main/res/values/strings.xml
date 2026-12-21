@@ -146,6 +146,11 @@
     <string name="action_edit_delete_title">למחוק את %1$s?</string>
     <string name="home_now_none">אין כרגע הצעות</string>
     <string name="suggest_hide">לא להציע</string>
+    <!-- "מתאים לעכשיו" once something was hidden: how many, opening the list to bring them back. -->
+    <string name="home_hidden_action">מוסתרות: %1$d</string>
+    <string name="home_hidden_title">הצעות מוסתרות</string>
+    <string name="home_hidden_hint">הצעה שמחזירים חוזרת ל\"מתאים לעכשיו\" כשהיא מתאימה.</string>
+    <string name="home_hidden_unhide">להחזיר</string>
     <string name="suggest_pin">הצמדה</string>
     <string name="suggest_unpin">ביטול הצמדה</string>
     <string name="suggest_pinned">מוצמד</string>
