@@ -636,6 +636,8 @@ private fun RemindersDestination(graph: AppGraph, create: Boolean, nav: NavContr
                 date = row.at.toLocalDate(),
                 time = row.at.toLocalTime(),
                 repeat = row.repeat,
+                priority = row.priority,
+                hebrewRule = row.hebrewRule,
             )
         },
         onDelete = { vm.delete(it.id) },
@@ -657,7 +659,7 @@ private fun RemindersDestination(graph: AppGraph, create: Boolean, nav: NavContr
             initial = draft,
             now = LocalDateTime.now(graph.clock),
             onSave = { saved ->
-                vm.save(saved.id, saved.text, saved.at, saved.repeat)
+                vm.save(saved)
                 editing = null
             },
             onDismiss = { editing = null },
