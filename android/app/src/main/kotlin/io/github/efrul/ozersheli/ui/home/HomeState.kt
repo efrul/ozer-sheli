@@ -9,6 +9,7 @@ import io.github.efrul.ozersheli.data.model.ListSummary
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.prefs.HomeSection
+import io.github.efrul.ozersheli.data.prefs.HomeStat
 import io.github.efrul.ozersheli.data.prefs.HomeZmanChip
 import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
 import io.github.efrul.ozersheli.platform.BatteryStatus
@@ -20,6 +21,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
+import io.github.efrul.ozersheli.builtins.HebrewDates as CoreHebrewDates
 
 /** What a row of "הבא בתור" is: a reminder, a repeating one, the clock app's next alarm, or a calendar event. */
 enum class UpcomingKind { REMINDER, REPEATING, ALARM, EVENT }
@@ -98,6 +100,10 @@ data class DeviceSnapshot(
     val nextAlarm: String? = null,
     val nextAlarmAt: LocalDateTime? = null,
     val isDefaultAssistant: Boolean = true,
+    /** Calls missed today, from the call log; null without access to it. */
+    val missedCallsToday: Int? = null,
+    /** Minutes of screen time today; null without usage access. */
+    val screenMinutesToday: Int? = null,
 )
 
 /** Everything the dashboard shows (docs/design/screens.md §1), already formatted. */
@@ -116,6 +122,12 @@ data class HomeUiState(
     val notes: List<Note> = emptyList(),
     val notesCount: Int = 0,
     val pendingReminders: Int = 0,
+    /** Open reminders due today, for "נתונים" (U20). */
+    val remindersToday: Int = 0,
+    /** Today's daf, "ערכין כ״ט", for "נתונים". */
+    val dafYomi: String? = null,
+    /** The tiles of "נתונים", in order (U20). */
+    val stats: List<HomeStat> = HomeStat.DEFAULT,
     val openListItems: Int = 0,
     /** "פעולות מומלצות", ranked on the device (docs/design/screens.md §1). */
     val suggested: List<RankedSuggestion> = emptyList(),
@@ -164,6 +176,11 @@ data class HomeUiState(
             notes = notes.take(NOTES_LIMIT),
             notesCount = notes.size,
             pendingReminders = reminders.size,
+            remindersToday = reminders.count { reminder ->
+                !reminder.done &&
+                    Instant.ofEpochMilli(reminder.triggerAt).atZone(zone).toLocalDate() == now.toLocalDate()
+            },
+            dafYomi = runCatching { DafYomi.of(now.toLocalDate()) }.getOrNull(),
             openListItems = lists.sumOf { it.total - it.doneCount },
             loading = false,
         )
@@ -206,4 +223,11 @@ data class HomeUiState(
         /** An event that starts within this many minutes says in how many ("בעוד 19 דק׳"). */
         private const val SOON_MINUTES = 60L
     }
+}
+
+/** Today's daf yomi (Bavli), from KosherJava in `:core:builtins`. */
+internal object DafYomi {
+    private val dates by lazy { CoreHebrewDates() }
+
+    fun of(date: java.time.LocalDate): String? = dates.dafYomi(date)
 }
