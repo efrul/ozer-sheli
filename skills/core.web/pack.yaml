@@ -132,7 +132,9 @@ tools:
         request: { he: "לחפש בגוגל שער {currency}" }
     sentences:
       he:
-        - "<ask_now> [ה]שער [של] [ה]{currency} [היום|עכשיו]"
+        # A question word, or "שער" first: "<ask_now>" alone, all of it optional, let "תגיד לו ש…" pass as a rate.
+        - "[~tell [לי|לנו]] (מה|כמה) [(הוא|זה)] [ה]שער [של] [ה]{currency} [היום|עכשיו]"
+        - "[ה]שער [של] [ה]{currency} [היום|עכשיו]"
         - "כמה שווה [ה]{currency} [היום|עכשיו] [בשקלים]"
         - "[מה] [ה]שער [ה]יציג [של] [ה]{currency}"
     examples:
@@ -157,6 +159,8 @@ tools:
       - "כמה זה 100 דולר בשקלים"
       - "כמה עולה החשמל"
       - "תפתח את השער"
+      - "תגיד לו שאני בדרך"
+      - "אפשר להגיד לי את רשימת הקניות"
 
   - id: web.news
     kind: query
