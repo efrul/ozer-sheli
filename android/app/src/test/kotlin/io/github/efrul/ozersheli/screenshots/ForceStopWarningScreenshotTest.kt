@@ -1,0 +1,62 @@
+package io.github.efrul.ozersheli.screenshots
+
+import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import io.github.efrul.ozersheli.ui.settings.SettingsActions
+import io.github.efrul.ozersheli.ui.settings.SettingsScreen
+import io.github.efrul.ozersheli.ui.settings.SettingsUiState
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** The settings after the phone force-stopped the app (docs/design/screens.md §12): a warning above everything else. */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = Application::class)
+class ForceStopWarningScreenshotTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val stopped =
+        SettingsUiState(forceStopped = true, isDefaultAssistant = true, micGranted = true, version = "0.4.0")
+
+    /** In the app the screen opens a moment before its state is read, and the warning has to be in view all the same. */
+    @Test
+    fun warning() {
+        var state by mutableStateOf(SettingsUiState())
+        compose.setThemed { SettingsScreen(state = state, actions = SettingsActions(), onBack = {}) }
+        compose.runOnIdle { state = stopped }
+        compose.onNodeWithText("תזכורות בסיכון").assertIsDisplayed()
+        compose.onRoot().captureRoboImage(Shots.path("settings_force_stopped"))
+    }
+
+    /** What its button explains, and the button there that opens the app's page in the system settings. */
+    @OptIn(ExperimentalRoborazziApi::class)
+    @Test
+    fun explanation() {
+        var opened = false
+        val actions = SettingsActions(onAppDetails = { opened = true })
+        compose.setThemed { SettingsScreen(state = stopped, actions = actions, onBack = {}) }
+        compose.onNodeWithText("איך מחריגים").performClick()
+        compose.onNodeWithText("איך מחריגים את עוזר שלי").assertExists()
+        captureScreenRoboImage(Shots.path("settings_force_stopped_how"))
+
+        compose.onNodeWithText("פרטי האפליקציה").performClick()
+        assertTrue(opened)
+        compose.onNodeWithText("איך מחריגים את עוזר שלי").assertDoesNotExist()
+    }
+}

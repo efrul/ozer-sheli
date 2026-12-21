@@ -1,38 +1,28 @@
 package io.github.efrul.ozersheli.data
 
 import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.prefs.ReminderRings
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 import java.io.IOException
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class ReminderRingsTest {
-    @get:Rule
-    val tmp = TemporaryFolder()
-
-    private fun TestScope.store(): DataStore<Preferences> =
-        PreferenceDataStoreFactory.create(scope = backgroundScope) { tmp.newFile("rings.preferences_pb") }
+    private val store = MemoryStore()
+    private val rings = ReminderRings(store)
 
     private fun reminder(id: Long, at: Long) = Reminder(id = id, text = "לשתות מים", triggerAt = at, createdAt = 0)
 
     @Test
-    fun aRingCountsOnlyForTheTimeItRangFor() = runTest(UnconfinedTestDispatcher()) {
-        val rings = ReminderRings(store())
+    fun aRingCountsOnlyForTheTimeItRangFor() = runTest {
         val reminder = reminder(id = 7, at = 1_000)
         assertFalse(rings.rang(reminder))
 
@@ -47,9 +37,7 @@ class ReminderRingsTest {
     }
 
     @Test
-    fun onlyTheRingsOfOpenRemindersAreKept() = runTest(UnconfinedTestDispatcher()) {
-        val store = store()
-        val rings = ReminderRings(store)
+    fun onlyTheRingsOfOpenRemindersAreKept() = runTest {
         val open = reminder(id = 1, at = 1_000)
         val moved = reminder(id = 2, at = 1_000)
         val gone = reminder(id = 3, at = 1_000)
@@ -59,12 +47,12 @@ class ReminderRingsTest {
         assertTrue(rings.rang(open))
         assertFalse(rings.rang(moved))
         assertFalse(rings.rang(gone))
-        assertEquals("the file does not grow", 1, store.data.first().asMap().size)
+        assertEquals("the file does not grow", 1, store.data.value.asMap().size)
     }
 
     /** A reminder that rings twice is better than one that does not ring. */
     @Test
-    fun aFileThatFailsSaysThatNothingRang() = runTest(UnconfinedTestDispatcher()) {
+    fun aFileThatFailsSaysThatNothingRang() = runTest {
         val broken = object : DataStore<Preferences> {
             override val data: Flow<Preferences> = flow { throw IOException("unreadable") }
 
@@ -76,5 +64,12 @@ class ReminderRingsTest {
         rings.record(reminder)
         rings.retain(listOf(reminder))
         assertFalse(rings.rang(reminder))
+    }
+
+    private class MemoryStore : DataStore<Preferences> {
+        override val data = MutableStateFlow(emptyPreferences())
+
+        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
+            transform(data.value).also { data.value = it }
     }
 }
