@@ -152,7 +152,13 @@ class AssistActivityTest {
 
     private fun phase(window: ActivityController<AssistActivity>) = controller(window).state.value.phase
 
-    /** Waits for an answer that is [expected]: the engine is built and runs on threads of its own. */
+    /**
+     * Waits for an answer that is [expected]. The engine is built, and reads the reminders, on threads of its own. What
+     * they hand back to the main thread waits in its queue, which [compose] does not run while it waits.
+     */
     private fun answer(window: ActivityController<AssistActivity>, expected: (ResultUi) -> Boolean) =
-        compose.waitUntil(timeoutMillis = 60_000) { controller(window).state.value.result?.let(expected) == true }
+        compose.waitUntil(timeoutMillis = 60_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            controller(window).state.value.result?.let(expected) == true
+        }
 }
