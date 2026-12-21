@@ -167,6 +167,8 @@ ozer bench --pack core.reminders     # רק הכלים של חבילה אחת
 | 2026-12-18 | `cmp-0019`, `cmp-0022` | נכנסו הטריגרים של שעה ושל זמני היום: `schedule.weekly` הוא `trigger.time.at`, ו-`zmanim.before` הוא `trigger.zmanim`. השורות כבר לא `future` (נרשם כאן באיחור: התיוג השתנה יחד עם החבילה `core.automation`) |
 | 2026-12-18 | `cmp-0018`, `cmp-0020`, `cmp-0024` | נכנסו הטריגרים של הטלפון: `battery.below` הוא `trigger.battery.below`, `car.connected` הוא `trigger.car`, `charger.connected` הוא `trigger.charging`, ו-`time.between` הוא `condition.time.between`. `cmp-0018` ו-`cmp-0020` כבר לא `future`; `cmp-0024` נשארת `future`, כי "בלילה" בלי "אם" עוד לא נקרא כתנאי |
 | 2026-12-20 | `log-0043`, `log-0103` | נוספו כלים שעונים עליהן: "איש קשר חדש" הוא `contacts.new`, ו"תתרגם לי את זה לאנגלית" הוא `translate.screen` |
+| 2026-12-21 | `oos-0054`, `oos-0055`, `oos-0090`, `log-0040` | שער מטבע, מזג אוויר וחדשות מקבלים תשובה שהעוזר עובד בלי אינטרנט, והצעה לחפש ברשת ([U74](../../docs/design/review-2026-12-use.md#תיקונים-מהשימוש-בעוזר)): `web.rates`, ‏`web.weather` ו-`web.news`. שלוש השורות של `oos-` עברו ל-`he/core.jsonl` |
+| 2026-12-21 | `log-0102` | נוסף כלי שעונה עליה: "תעשה צילום מסך" הוא `screen.capture`, שהיה עד עכשיו מחוץ לתחום |
 
 ## מגבלה ידועה
 
