@@ -12,13 +12,13 @@
     "metrics": {
         "intent": 98.5,
         "slotF1": 99.8,
-        "exact": 98.4,
+        "exact": 98.5,
         "rejection": 96.3,
         "plans": 95.0,
         "noisyIntent": null,
         "futurePlans": 10.0,
-        "latencyP50Ms": 5.88,
-        "latencyP95Ms": 17.81
+        "latencyP50Ms": 5.74,
+        "latencyP95Ms": 17.51
     },
     "intents": {
         "alarm.next": {
@@ -91,10 +91,20 @@
             "accuracy": 66.7,
             "exact": 66.7
         },
+        "calls.day": {
+            "lines": 1,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
         "calls.last": {
-            "lines": 16,
-            "accuracy": 87.5,
-            "exact": 87.5
+            "lines": 13,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "calls.log": {
+            "lines": 2,
+            "accuracy": 100.0,
+            "exact": 100.0
         },
         "camera.photo": {
             "lines": 26,
@@ -322,7 +332,12 @@
             "exact": 100.0
         },
         "torch.set": {
-            "lines": 172,
+            "lines": 168,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "torch.toggle": {
+            "lines": 4,
             "accuracy": 100.0,
             "exact": 100.0
         },
@@ -427,8 +442,8 @@
         },
         "short": {
             "lines": 353,
-            "intent": 97.3,
-            "exact": 97.3,
+            "intent": 97.9,
+            "exact": 97.9,
             "rejection": 100.0
         }
     },
@@ -507,8 +522,8 @@
             "id": "old-o73",
             "text": "מתי השקיעה בתל אביב",
             "expected": "zmanim.get",
-            "got": "moovidos.stop_named 0.61 {\"stop\":\"השקיעה בתל אביב\"}",
-            "reason": "expected zmanim.get (ranked #2)"
+            "got": "calls.from 0.65 {\"contact\":{\"query\":\"השקיעה בתל אביב\"}}",
+            "reason": "expected zmanim.get (ranked #4)"
         },
         {
             "id": "old-o85",
@@ -529,7 +544,7 @@
             "text": "מה יש לי היום",
             "expected": "calendar.events",
             "got": "reminders.list 1.00 {\"range\":\"today\"}",
-            "reason": "expected calendar.events (ranked #3)"
+            "reason": "expected calendar.events (ranked #4)"
         },
         {
             "id": "old-o127",
@@ -600,13 +615,6 @@
             "expected": "sms.compose",
             "got": "notes.create 0.95 {\"text\":\"הודעה לרחל\"}",
             "reason": "expected sms.compose (ranked #2)"
-        },
-        {
-            "id": "old-o274",
-            "text": "שיחות אחרונות",
-            "expected": "calls.last",
-            "got": "calls.log 1.00",
-            "reason": "expected calls.last (ranked #2)"
         },
         {
             "id": "old-o299",
@@ -781,7 +789,7 @@
             "text": "מה יש לי היום",
             "expected": "calendar.events",
             "got": "reminders.list 1.00 {\"range\":\"today\"}",
-            "reason": "expected calendar.events (ranked #3)"
+            "reason": "expected calendar.events (ranked #4)"
         },
         {
             "id": "old-v-agenda-x-plain-1230",
@@ -802,14 +810,7 @@
             "text": "תראי לי מה יש לי היום",
             "expected": "calendar.events",
             "got": "reminders.list 0.86 {\"range\":\"today\"}",
-            "reason": "expected calendar.events (ranked #3)"
-        },
-        {
-            "id": "old-v-calls_log-x-plain-1248",
-            "text": "שיחות שלא נענו",
-            "expected": "calls.last",
-            "got": "calls.log 1.00",
-            "reason": "expected calls.last (ranked #2)"
+            "reason": "expected calendar.events (ranked #4)"
         },
         {
             "id": "old-w-shop_show-אמור-inf-1866",

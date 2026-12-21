@@ -62,7 +62,8 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 פתקים."). כשהביטוי כולו לא נמצא, החיפוש מחפש כל מילה שלו שאומרת משהו, בלי ה׳ הידיעה ובלי מילים כמו "של", בכל סדר:
 "הקוד של האזעקה" מוצא "קוד אזעקה: 4521".
 
-`notes.delete` (מומש באפליקציה מ-0.3) מקבל `id`, או `note`: הכותרת או מילים מהפתק ("החניה"), ומוחק פתק אחד. הוא מחזיר
+`notes.delete` (מומש באפליקציה מ-0.3) מקבל `id`, או `note`: הכותרת או מילים מהפתק ("החניה"), ומוחק פתק אחד. "האחרון"
+או "הפתק האחרון" (מ-0.5) הם הפתק שנכתב אחרון, ולא פתק שהמילה כתובה בו. הוא מחזיר
 `id`, `title` ו-`text` של הפתק שנמחק, וביטול (`assistant.undo`) מחזיר אותו. כשאף פתק לא מתאים, הוא נכשל ולא מוחק פתק
 אחר. כלי שמשתמש בו מבקש אישור (`confirm: always`) ומצהיר `requires: { builtins: [notes.delete] }`, כי בגרסאות קודמות
 של האפליקציה הוא לא היה.
@@ -98,7 +99,8 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 בנפרד ממנו ומוצגת בצד השורה: "2 חלב" הוא "חלב" עם "×2", ו"קילו עגבניות" הוא "עגבניות" עם "1 ק״ג"
 ([screens.md §6](../design/screens.md#6-רשימות)). הפריטים שהכלים מחזירים (`items` של `lists.add`, `items`, `done`
 ו-`summary` של `lists.show`, ו-`removed` של `lists.remove`) אומרים את הכמות לפני הפריט, כמו שאומרים אותה: "2 חלב",
-"קילו עגבניות". `lists.remove` מוצא את "חלב" גם כשמבקשים להוריד "2 חלב".
+"קילו עגבניות". `lists.remove` מוצא את "חלב" גם כשמבקשים להוריד "2 חלב", ומ-0.5 גם פריט שכל המילים שלו נאמרו:
+"לקנות ביצים" מוצא את "ביצים".
 
 | `lists.add`, `lists.remove`, `lists.show`, `lists.create`, `lists.clear_done` | 0.1 |
 | `history.last`, `assistant.undo`, `assistant.help` | 0.1 |
@@ -179,7 +181,7 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | `phone.dial` | `number`, `direct` → `ACTION_DIAL` (בלי הרשאה), או `ACTION_CALL` כש-`direct` אמת, או בלי `direct` כשההגדרה "חיוג ישיר" מופעלת; `direct: false` תמיד חייגן (חירום) → `number`, `direct`, `action` ("התקשרתי" או "פתחתי חיוג", ל-`say`) | `CALL_PHONE` לחיוג ישיר: בלעדיה נכשל עם `permission android.permission.CALL_PHONE`, והכרטיס מבקש אותה | 0.1 |
 | `sms.send` | `SmsManager.sendMultipartTextMessage`: `number`, `text`, `name` (לתשובה) → `sent`, `opened`, `text` ("שלחתי לאמא: אני בדרך"). מחכה עד 20 שניות לאישור שההודעה יצאה. בלי ההרשאה, או כשהשליחה נכשלת, פותח את ההודעה מוכנה באפליקציית ההודעות (`SENDTO smsto:`). בקטלוג `confirm: always` | `SEND_SMS` (תפקיד העוזר מעניק אותה מאנדרואיד 10, לפי `roles.xml` ב-AOSP) | 0.3 |
 | `calllog.last` | `CallLog.Calls`: `type` (`any`, ברירת המחדל, `missed`, `incoming`, `outgoing`) → `found`, `name` (איש הקשר, או המספר בקבוצות: "050-123-4567"), `number`, `callback`, `callTo` ("לאמא"; אין למספר חסוי), `kind`, `time`, `day`, `count`, `items`, `text`. ב-`missed` השיחות שלא נענו בשבוע האחרון, עד 3, שורה לכל אחת; אחרת השיחה האחרונה מהסוג הזה, עם משך השיחה. השם מהמטמון של החייגן, בלי הרשאה לאנשי הקשר | `READ_CALL_LOG` (תפקיד העוזר מעניק אותה מאנדרואיד 10, לפי `roles.xml` ב-AOSP; בלעדיו הכרטיס מבקש אותה) | 0.3 |
-| `calllog.find` | `CallLog.Calls` ([המסכים §18](../design/screens.md#18-תשובות-עם-שורות-מתוכנן), U32): `contact` (רשות: השיחות עם מישהו, לפי השם שהחייגן שמר, בדירוג של `contacts.find`), `type` (`any`, ברירת המחדל, `from`: נכנסות, שלא נענו ונדחו; `to`: יוצאות; `missed`; `unreturned`: מספר שהשיחה האחרונה שלו בשבוע האחרון לא נענתה או נדחתה, ואין אחריה שום שיחה), `day` (`any`, `today`, `yesterday`) → `found`, `count`, `name`, `number`, `callback`, `callTo`, `kind`, `time`, `day`, `items` (`name`, `number`, `kind`, `time`, `day`, `calls`, `callTo`; עד 20, מהחדשה לישנה), `text` (שורת פתיחה, עד 3 שורות, ו"ועוד N."). כשלא נמצא כלום זה לא כישלון | `READ_CALL_LOG` | 0.4 |
+| `calllog.find` | `CallLog.Calls` ([המסכים §18](../design/screens.md#18-תשובות-עם-שורות-מתוכנן), U32): `contact` (רשות: השיחות עם מישהו, לפי השם שהחייגן שמר, בדירוג של `contacts.find`), `type` (`any`, ברירת המחדל, `from`: נכנסות, שלא נענו ונדחו; `to`: יוצאות; `missed`; `unreturned`: מספר שהשיחה האחרונה שלו בשבוע האחרון לא נענתה או נדחתה, ואין אחריה שום שיחה), `day` (`any`, `today`, `yesterday`) → `found`, `count`, `name`, `number`, `callback`, `callTo`, `kind`, `time`, `day`, `items` (`name`, `number`, `kind`, `time`, `day`, `calls`, `callTo`, ו-`detail` לשורה: "היום ב-14:32 · לא נענתה"; עד 20, מהחדשה לישנה), `text` (שורת פתיחה, עד 3 שורות, ו"ועוד N."). כשלא נמצא כלום זה לא כישלון | `READ_CALL_LOG` | 0.4 |
 | `calendar.events` | `CalendarContract.Instances` (לפי יום, כך שאירוע חוזר מופיע כמו ביומן; רק יומנים מוצגים, בלי הזמנות שנדחו): `date` (רשות; בלעדיו היום) → `count`, `items` (`title`, `time`, `end`, `allDay`, `location`), `date`, `day` ("מחר", "ביום שלישי"), `text` (משפט עם המספר ושורה לכל אירוע, של כל היום קודם, עד 8). בלי ההרשאה נכשל עם `permission android.permission.READ_CALENDAR` | `READ_CALENDAR` | 0.3 |
 | `notifications.read` | `NotificationListenerService.getActiveNotifications` (מאזין ההתראות של העוזר, אחרי שהמשתמש נתן לו גישה להתראות): `app` (חבילה, או חלק משם האפליקציה), `from` (מי שכתב: חלק מהכותרת או מהטקסט), `limit` (5, עד 10) → `count`, `items` (`app`, `title`, `text`, `time`), `first`, `text` ("יש 2 התראות:" ושורה לכל אחת, החדשה ראשונה: "וואטסאפ · אמא: אני בדרך"; בלי התראות "אין התראות."). התראות קבועות, סיכומי קבוצה וההתראות של העוזר לא נכנסות. שום דבר לא נשמר. בלי גישה נכשל עם `permission android.permission.BIND_NOTIFICATION_LISTENER_SERVICE`, והכרטיס פותח את המסך שלה | גישה להתראות | 0.3 |
 | `notifications.reply` | הפעולה עם `RemoteInput` שבהתראה: `from`, `text`, `app` → עונה להתראה החדשה ביותר מ-`from` שיש בה תשובה בכתב, והאפליקציה שלה שולחת → `to`, `app`, `text`. בקטלוג `confirm: always`. בלי התראה כזו נכשל עם `notifications.reply: not_found` | גישה להתראות | 0.3 |
