@@ -185,6 +185,27 @@ class BuiltinsTest {
     }
 
     @Test
+    fun `undo of a deleted note brings back its rows and labels, without a reminder deleted meanwhile`() = runTest {
+        val notes = NotesRepository(db.notes(), clock)
+        val reminders = RemindersRepository(db.reminders(), clock)
+        val note = notes.create("קניות לשבת", "חלה\nיין")
+        notes.setChecklist(note.id, true)
+        notes.setLabels(note.id, listOf("שבת"))
+        val reminder = reminders.create("קניות לשבת", Instant.parse("2026-12-24T08:00:00Z"))
+        notes.setReminder(note.id, reminder.id)
+
+        val deleted = NotesDelete(notes).invoke(mapOf("note" to "קניות לשבת"), BuiltinContext(now))
+        assertTrue(deleted.ok)
+        assertTrue(notes.items(note.id).isEmpty())
+        reminders.delete(reminder.id)
+        deleted.undo!!.invoke()
+
+        assertEquals(listOf("חלה", "יין"), notes.items(note.id).map { it.text })
+        assertEquals(listOf("שבת"), notes.labels(note.id))
+        assertEquals(null, notes.get(note.id)!!.reminderId)
+    }
+
+    @Test
     fun `a dry run changes nothing`() = runTest {
         val lists = ListsRepository(db, clock)
         val notes = NotesRepository(db.notes(), clock)

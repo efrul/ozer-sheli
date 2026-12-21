@@ -53,6 +53,29 @@ class CalendarTest {
     }
 
     @Test
+    fun `a day's zmanim are listed in order, with both opinions and the same times as zmanim get`() = runTest {
+        val wednesday = LocalDate.of(2026, 12, 16)
+        val day = DayZmanim.day(wednesday)
+        assertEquals(
+            listOf(
+                "alot", "misheyakir", "sunrise", "sof_shma", "sof_tefila", "chatzot", "mincha_gedola", "mincha_ketana",
+                "plag", "sunset", "tzeit", "tzeit_rt", "chatzot_layla",
+            ),
+            day.map { it.id },
+        )
+        assertTrue(day.zipWithNext().all { (a, b) -> !a.first.isAfter(b.first) })
+        val tefila = day.single { it.id == "sof_tefila" }
+        assertEquals(listOf("מג״א", "גר״א"), tefila.times.map { it.by })
+        val given = ZmanimGet().invoke(mapOf("which" to "sof_tefila"), BuiltinContext(wednesday.atTime(5, 0))).data
+        assertEquals(given["mga"], tefila.times[0].time.toString())
+        assertEquals(given["gra"], tefila.times[1].time.toString())
+        assertEquals("16:37", day.single { it.id == "sunset" }.first.toString())
+        // A Friday has candle lighting, before sunset.
+        val friday = DayZmanim.day(LocalDate.of(2026, 12, 18)).map { it.id }
+        assertTrue(friday.indexOf("candle_lighting") in 0 until friday.indexOf("sunset"), "$friday")
+    }
+
+    @Test
     fun `the Hebrew day begins at sunset`() = runTest {
         val wednesday = LocalDate.of(2026, 12, 16)
         // Sunset in Jerusalem, rounded down as zmanim.get gives it.

@@ -86,6 +86,12 @@
     <string name="widget_dial_label">חיוג</string>
     <string name="widget_dial_description">הקשה פותחת הקשבה לשם של איש קשר, ורק לו.</string>
     <string name="widget_dial_prompt">למי להתקשר?</string>
+    <string name="widget_dial_choose">אפשר לבחור עד 5 אנשי קשר בהגדרה של הווידג׳ט</string>
+    <string name="widget_dial_contact">חיוג ל%1$s</string>
+    <string name="widget_config_contacts">אנשי קשר</string>
+    <string name="widget_config_contacts_hint">עד %1$d, בשורה מתחת לסרגל ב-4×2. נגיעה מחייגת, ועם \"חיוג ישיר\" מתקשרת מיד.</string>
+    <string name="widget_config_contacts_add">הוספת איש קשר</string>
+    <string name="widget_config_contacts_remove">הסרת %1$s</string>
     <string name="widget_song_label">שיר</string>
     <string name="widget_song_description">הקשה פותחת הקשבה לשם של שיר, אמן או אלבום, ומנגנת אותו בנגן.</string>
     <string name="widget_song_prompt">איזה שיר לנגן?</string>
@@ -151,6 +157,14 @@
     <string-array name="widget_sample_reminders">
         <item>להוציא את הכביסה</item>
         <item>להתקשר לסבתא</item>
+    </string-array>
+    <!-- Made-up contacts for the picker preview, as in the sketch widgets-act. -->
+    <string-array name="widget_sample_contacts">
+        <item>אמא</item>
+        <item>דנה</item>
+        <item>נועה</item>
+        <item>סבא</item>
+        <item>רוני</item>
     </string-array>
     <string-array name="widget_sample_suggestions">
         <item>טיימר</item>

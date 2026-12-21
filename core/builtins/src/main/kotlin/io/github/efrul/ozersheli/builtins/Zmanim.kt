@@ -447,6 +447,21 @@ internal enum class Zman(
 data class NamedTime(val name: String, val at: LocalDateTime)
 
 /**
+ * One of a day's zmanim on the zmanim screen (U23): its `zmanim.get` [id], its Hebrew [name], and its time, or both
+ * opinions' ([times] holds one time, or the Magen Avraham's and then the Gra's).
+ */
+data class DayTime(val id: String, val name: String, val times: List<OpinionTime>) {
+    /** The last of its times: the zman has passed only once all of them have. */
+    val last: LocalTime get() = times.maxOf { it.time }
+
+    /** The first of its times, which the screen counts down to. */
+    val first: LocalTime get() = times.minOf { it.time }
+}
+
+/** One opinion's time: [by] is "מג״א" or "גר״א", or null when the zman has one time. */
+data class OpinionTime(val by: String?, val time: LocalTime)
+
+/**
  * The zmanim the app shows on its own surfaces (the Hebrew date widget, suggested actions), with the same calculation
  * and rounding as `zmanim.get`. Every time, given or returned, is in the place's time zone.
  */
@@ -501,8 +516,20 @@ object DayZmanim {
             .mapNotNull { date -> sunset(date, place)?.let(date::atTime) }
             .firstOrNull { it.isAfter(now) }
 
-    private fun sunset(date: LocalDate, place: ZmanimPlace): LocalTime? =
+    /** Sunset on [date] at [place], as `zmanim.get` gives it: the time the Hebrew date turns. */
+    fun sunset(date: LocalDate, place: ZmanimPlace = ZmanimPlaces.JERUSALEM): LocalTime? =
         ZmanimTimes.time(Zman.SUNSET, place, date, HebrewDates(place.inIsrael))
+
+    /**
+     * Havdalah on [date] at [place] when the day ends a Shabbat or holiday ("צאת השבת", "צאת החג"), or null: the
+     * calendar's day list shows it.
+     */
+    fun havdalahOn(date: LocalDate, place: ZmanimPlace = ZmanimPlaces.JERUSALEM): NamedTime? {
+        val dates = HebrewDates(place.inIsrael)
+        if (!dates.calendar(date).isAssurBemelacha || dates.calendar(date.plusDays(1)).isAssurBemelacha) return null
+        val at = ZmanimTimes.time(Zman.HAVDALAH, place, date, dates) ?: return null
+        return NamedTime(ZmanimTimes.havdalahName(date, dates), date.atTime(at))
+    }
 
     /** The next of the day's sunrise, midday, sunset and nightfall after [now] at [place]; null after nightfall. */
     fun next(now: LocalDateTime, place: ZmanimPlace = ZmanimPlaces.JERUSALEM): NamedTime? {
@@ -513,6 +540,24 @@ object DayZmanim {
         }.firstOrNull { it.at.isAfter(now) }
     }
 
+    /**
+     * All of [date]'s zmanim at [place], in the order of the day, from dawn to midnight, as the zmanim screen lists
+     * them; candle lighting too on a day that has it. Same calculation and rounding as `zmanim.get`.
+     */
+    fun day(date: LocalDate, place: ZmanimPlace = ZmanimPlaces.JERUSALEM): List<DayTime> {
+        val dates = HebrewDates(place.inIsrael)
+        val zmanim = if (dates.calendar(date).hasCandleLighting()) LIST + Zman.CANDLE_LIGHTING else LIST
+        return zmanim.mapNotNull { zman ->
+            val opinions = ZmanimTimes.opinions(zman, place, date, dates)
+            if (opinions.isEmpty()) return@mapNotNull null
+            DayTime(zman.id, zman.label, opinions.map { OpinionTime(it.by?.removePrefix("ה"), it.time) })
+        }.sortedBy { it.first }
+    }
+
     private const val WEEK = 7L
     private val DAY = listOf(Zman.SUNRISE, Zman.CHATZOT, Zman.SUNSET, Zman.TZEIT)
+    private val LIST = listOf(
+        Zman.ALOT, Zman.MISHEYAKIR, Zman.SUNRISE, Zman.SOF_SHMA, Zman.SOF_TEFILA, Zman.CHATZOT, Zman.MINCHA_GEDOLA,
+        Zman.MINCHA_KETANA, Zman.PLAG, Zman.SUNSET, Zman.TZEIT, Zman.TZEIT_RT, Zman.CHATZOT_LAYLA,
+    )
 }

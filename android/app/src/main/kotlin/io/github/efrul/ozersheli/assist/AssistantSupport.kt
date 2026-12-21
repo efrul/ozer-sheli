@@ -7,6 +7,7 @@ import io.github.efrul.ozersheli.MainActivity
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.actions.intentOf
 import io.github.efrul.ozersheli.actions.runAction
+import io.github.efrul.ozersheli.builtins.Places
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
@@ -14,12 +15,15 @@ import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.engine.InputSource
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.Response
+import io.github.efrul.ozersheli.platform.voiceReplies
 import io.github.efrul.ozersheli.stt.CuedSpeech
+import io.github.efrul.ozersheli.stt.SpeechHints
 import io.github.efrul.ozersheli.stt.SpeechInput
 import io.github.efrul.ozersheli.stt.SpeechPort
 import io.github.efrul.ozersheli.tts.AndroidSpeaker
 import io.github.efrul.ozersheli.ui.AddressedStrings
 import io.github.efrul.ozersheli.widgets.WidgetIntents
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 
 /** Builds the request flow for a window or screen of the app. */
@@ -40,15 +44,31 @@ fun AppGraph.newAssistantController(
     biasing = ::speechBiasing,
     onHandled = ::recordHistory,
     speaker = if (withSpeech) AndroidSpeaker(context) else null,
-    speakReplies = { settings.assistant.first().speakReplies },
+    speakReplies = { voiceReplies() },
     listenAfterQuestion = { settings.assistant.first().listenAfterQuestion },
 )
 
 /** The microphone, with the sound and the vibration that say when it opens and closes (docs/platform/speech.md §4.1). */
 fun AppGraph.speechInput(context: Context): SpeechPort = CuedSpeech(SpeechInput(context, speechEngines), listeningCue)
 
-/** Words that help the speech engine (docs/platform/speech.md §3): list names now; contacts and apps later. */
-suspend fun AppGraph.speechBiasing(): List<String> = lists.allLists().map { it.name }
+/**
+ * Words that help the speech engine (docs/platform/speech.md §3): list names, saved places, contacts when they may be
+ * read, and app names, at most [SpeechHints.MAX] (U77). Each source that cannot be read is left out, not the rest.
+ */
+suspend fun AppGraph.speechBiasing(): List<String> = SpeechHints.merge(
+    lists = hint { lists.allLists().map { it.name } },
+    places = hint { settings.placePositions.first().keys.mapNotNull { Places.ALL[it]?.name } },
+    contacts = hint { SpeechHints.contactNames(context) },
+    apps = hint { appIndex.all().flatMap { listOf(it.label) + it.aliases } },
+)
+
+private suspend fun hint(read: suspend () -> List<String>): List<String> = try {
+    read()
+} catch (e: CancellationException) {
+    throw e
+} catch (_: Exception) {
+    emptyList()
+}
 
 /** Saves a handled request in history, unless history is off (docs/design/screens.md §13). */
 suspend fun AppGraph.recordHistory(request: Request, response: Response) {

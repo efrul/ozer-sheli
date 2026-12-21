@@ -242,9 +242,14 @@ class DefaultAssistantEngine(
 
             hasPending() && lastOpen != null && isRepeat(text, now) -> askAgain(lastOpen!!)
 
-            request.tool != null -> understandFor(request.tool, request, text, now)
+            request.tool != null -> picked(request.tool, text, now) ?: understandFor(request.tool, request, text, now)
 
-            else -> pendingReply(text, now) ?: followUp(request, text, now) ?: understand(request, text, now)
+            else -> pendingReply(text, now)
+                // "לא תודה" with nothing asked declines, and is no request to undo or to turn something off (U13).
+                // It ends the context, as a new request would.
+                ?: declined(text)
+                ?: followUp(request, text, now)
+                ?: understand(request, text, now)
         }
         if (response.isLockedOut()) reopen(before, now)
         // "תודה" after an action is about it: "בטל" right after still undoes it.
@@ -385,7 +390,8 @@ class DefaultAssistantEngine(
             val index = pendingChoice.indexOf(text)
             if (index != null) {
                 choice = null
-                return proceed(pendingChoice.options[index], pendingChoice.utterance, now, confirmed = true)
+                // Picking settles what was meant, not whether to do it: a tool that always asks still asks.
+                return proceed(pendingChoice.options[index], pendingChoice.utterance, now, confirmed = false)
             }
         }
         val pendingQuestion = question ?: return null
@@ -410,15 +416,35 @@ class DefaultAssistantEngine(
         val top = best.results.firstOrNull()
         if (top == null || top.score < config.executeThreshold) {
             val compound = runCatching { recognizer.recognizeCompound(best.text, context) }.getOrNull()
-            if (compound != null && compound.steps.isNotEmpty() && (top == null || compound.score > top.score)) {
+            // A compound reading that lacks a required value does not beat a single reading that has them all (U48):
+            // "שעון מעורר לשבת בשבע וחצי" is no automation that sets an alarm without an hour.
+            val beatsTop =
+                top == null ||
+                    compound?.let { it.score > top.score && (complete(it) || top.missing.isNotEmpty()) } == true
+            if (compound != null && compound.steps.isNotEmpty() && beatsTop) {
                 return handleCompound(compound, best.text, now)
             }
         }
         if (top == null || top.score < config.suggestThreshold) return Response.NotUnderstood(Texts.NOT_UNDERSTOOD)
         val runnerUp = best.results.drop(1).firstOrNull { it.toolId != top.toolId }
+        // Part of the request carries a value no slot took ("לעשרים דקות"): say what was understood, and ask (U12).
+        if (top.unparsed.isNotEmpty() && top.toolId in registry && runnerUp?.score?.let { it < top.score } != false) {
+            return partly(top, best.text, now)
+        }
         if (config.isClearWinner(top, runnerUp)) return proceed(top, best.text, now, confirmed = false)
         return clarify(best.results, best.text, now)
     }
+
+    /** "לא" or "לא תודה" with nothing asked: "בסדר.", and the last run is no longer open to corrections. */
+    private fun declined(text: String): Response? {
+        if (!Words.isNo(text)) return null
+        lastRun = null
+        return Response.Done(Texts.OK)
+    }
+
+    /** Whether every part of [compound] has its required values. */
+    private fun complete(compound: CompoundInterpretation): Boolean =
+        (listOfNotNull(compound.trigger) + compound.conditions + compound.steps).all { it.missing.isEmpty() }
 
     /**
      * A request for [toolId] only ([Request.tool]): the best reading for that tool among the speech hypotheses runs, as
@@ -451,6 +477,18 @@ class DefaultAssistantEngine(
         return proceed(asked.copy(params = mapOf(param to value), missing = emptyList()), text, now, confirmed = false)
     }
 
+    /**
+     * [toolId] picked from the "did you mean" that is open for the same words (U54): that option goes on. Null when no
+     * such choice is open: then the words are read for that tool ([understandFor]), as "נסו שוב", history and a second
+     * tap send them once the choice is gone.
+     */
+    private suspend fun picked(toolId: String, text: String, now: LocalDateTime): Response? {
+        val open = choice?.takeIf { it.utterance == text } ?: return null
+        val option = open.options.firstOrNull { it.toolId == toolId } ?: return null
+        choice = null
+        return proceed(option, open.utterance, now, confirmed = false)
+    }
+
     /** How a request at [now] is read: after [lastToolId], with the apps installed now ([EngineOptions.apps]). */
     private fun recognition(now: LocalDateTime, lastToolId: String? = null, maxResults: Int = MAX_RESULTS) =
         RecognitionContext(now, lastToolId = lastToolId, maxResults = maxResults, apps = options.apps())
@@ -467,11 +505,31 @@ class DefaultAssistantEngine(
         emptyList()
     }
 
+    /**
+     * A reading that left out part of the request ([Interpretation.unparsed]): it is not run as it is. The answer says
+     * what was understood and what was not, and "כן" runs it without that part.
+     */
+    private suspend fun partly(top: Interpretation, utterance: String, now: LocalDateTime): Response {
+        remember(top, now)
+        val locked = lockedOut()
+        if (locked != null && isPrivate(top.toolId)) return locked
+        aboutPrivate = locked == null && isPrivate(top.toolId)
+        val summary = texts.interpretation(top, now)
+        val token = remember(Action.Proceed(top, utterance), now)
+        return Response.NeedsConfirmation(Texts.partly(summary, top.unparsed), texts.card(top.toolId, summary), token)
+    }
+
     /** Medium confidence: confirm the only candidate, or offer the candidates. */
     private suspend fun clarify(results: List<Interpretation>, utterance: String, now: LocalDateTime): Response {
-        val candidates = results.filter { it.score >= config.suggestThreshold && it.toolId in registry }
+        val offered = results.filter { it.score >= config.suggestThreshold && it.toolId in registry }
             .distinctBy { it.toolId }
-            .take(MAX_CHOICES)
+        // A reading that lacks a required value is offered only as the best one, alone: "תתקשר" may be a call to
+        // someone, and is never offered as an emergency call to a service nobody named (U13).
+        val candidates = when {
+            offered.isEmpty() -> offered
+            offered.first().missing.isNotEmpty() -> offered.take(1)
+            else -> offered.filter { it.missing.isEmpty() }
+        }.take(MAX_CHOICES)
         candidates.firstOrNull()?.let { remember(it, now) }
         if (candidates.isEmpty()) return Response.NotUnderstood(Texts.NOT_UNDERSTOOD)
         val locked = lockedOut()
@@ -487,7 +545,7 @@ class DefaultAssistantEngine(
         }
         val labels = candidates.map { texts.interpretation(it, now) }
         choice = Choice(candidates, labels, utterance, now)
-        return Response.DidYouMean(candidates.mapIndexed { i, c -> Suggestion(labels[i], c.toolId, labels[i]) })
+        return Response.DidYouMean(candidates.mapIndexed { i, c -> Suggestion(labels[i], c.toolId, utterance) })
     }
 
     /** Asks for a missing value, confirms, or runs [interpretation]. */
@@ -535,20 +593,34 @@ class DefaultAssistantEngine(
     /** The list [spec] asks from, in the pack of [tool]: tools that ask from the same list share the kept answer. */
     private fun choiceKey(tool: Tool, spec: ParamSpec) = "${registry.tool(tool.id)?.pack?.id ?: tool.id}/${spec.list}"
 
-    /** [read] with the answers the user keeps, in place of the questions it would lead to. */
+    /**
+     * A param a kept answer fills when the request does not say it: a [isChoice] question, or an enum from a list that
+     * has a default or is optional, as the app a pack opens (U28, "ברירות מחדל"). There the kept answer wins over the
+     * default, and [ChoiceStore.ASK] asks the param's question instead.
+     */
+    private fun isKeepable(spec: ParamSpec) =
+        spec.type == ParamType.ENUM && spec.list != null && (isChoice(spec) || !spec.required || spec.default != null)
+
+    /** [read] with the answers the user keeps, in place of the questions it would lead to, or the defaults. */
     private suspend fun withKeptAnswers(read: Interpretation, tool: Tool): Interpretation {
         val kept = LinkedHashMap<String, SlotValue>()
+        val asked = mutableListOf<String>()
         for ((name, spec) in tool.params) {
-            if (read.params[name] != null || !isChoice(spec)) continue
+            if (read.params[name] != null || !isKeepable(spec)) continue
             val key = choiceKey(tool, spec)
             val id = options.choices.get(key) ?: continue
+            if (id == ChoiceStore.ASK) {
+                // Without a question to ask, the default stays.
+                if (spec.ask != null && !isChoice(spec)) asked += name
+                continue
+            }
             // A pack update may have dropped the answer: then the question is asked again.
             if (listEntries(tool, spec).none { it.id == id }) continue
             kept[name] = SlotValue.Enum(id, id)
             lastKept = key
         }
-        if (kept.isEmpty()) return read
-        return read.copy(params = read.params + kept, missing = read.missing.filter { it !in kept })
+        if (kept.isEmpty() && asked.isEmpty()) return read
+        return read.copy(params = read.params + kept, missing = read.missing.filter { it !in kept } + asked)
     }
 
     /** Keeps [id] as the answer to the question of [spec], and returns how to say so ("מעכשיו תמיד בפרדס."). */
@@ -565,10 +637,11 @@ class DefaultAssistantEngine(
      */
     private suspend fun keepOrForget(text: String, now: LocalDateTime): Response? {
         val tool = lastRun?.let { registry.tool(it.interpretation.toolId)?.tool }
-        val spec = tool?.params?.values?.firstOrNull(::isChoice)
+        val spec = tool?.params?.values?.firstOrNull { isKeepable(it) && it.ask != null }
         if (DialogWords.asksEachTime(text)) {
             val key = (if (tool != null && spec != null) choiceKey(tool, spec) else lastKept) ?: return null
-            options.choices.set(key, null)
+            // A question that is asked anyway forgets the answer; one with a default asks from now on.
+            options.choices.set(key, if (spec != null && !isChoice(spec)) ChoiceStore.ASK else null)
             return Response.Done(Texts.ASKING_EACH_TIME)
         }
         if (tool == null || spec == null) return null
@@ -736,7 +809,7 @@ class DefaultAssistantEngine(
     private suspend fun answer(pending: Question, text: String, now: LocalDateTime): Response? {
         val tool = registry.tool(pending.interpretation.toolId)?.tool ?: return null
         val spec = tool.params.getValue(pending.param)
-        if (isChoice(spec)) {
+        if (isKeepable(spec)) {
             // One of the answers it asked for is the answer, also when it is a request on its own: "פרדס" opens the
             // app of that name.
             val always = DialogWords.always(text)
@@ -1313,6 +1386,7 @@ internal object Texts {
     const val PARTS_MISSING = "לא הבנתי את כל חלקי הבקשה. אפשר לבקש כל חלק בנפרד."
     const val CANCELLED = "בסדר, ביטלתי."
     const val NOT_DONE = "בסדר, לא עשיתי כלום."
+    const val OK = "בסדר."
     const val DONE = "בוצע."
     const val FAILED = "לא הצלחתי לבצע את הבקשה."
     const val EXPIRED = "הבקשה כבר לא בתוקף. אפשר לבקש שוב."
@@ -1336,6 +1410,10 @@ internal object Texts {
     const val LOCKED = "הטלפון נעול. לבקשה הזו צריך קודם לפתוח את הנעילה."
 
     fun didYouMean(summary: String): String = "התכוונתם לזה: $summary?"
+
+    /** What was understood of a request and the part that was not (U12): "…, אבל לא את "לעשרים דקות". לעשות בלי זה?" */
+    fun partly(summary: String, unparsed: List<String>): String =
+        "הבנתי: $summary, אבל לא את " + unparsed.joinToString(" ואת ") { "\"$it\"" } + ". לעשות בלי זה?"
 
     fun undone(label: String): String = "ביטלתי: $label."
 

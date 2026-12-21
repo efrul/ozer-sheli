@@ -14,6 +14,8 @@ import io.github.efrul.ozersheli.data.model.HistoryEntry
 import io.github.efrul.ozersheli.data.model.ListItem
 import io.github.efrul.ozersheli.data.model.ListSummary
 import io.github.efrul.ozersheli.data.model.Note
+import io.github.efrul.ozersheli.data.model.NoteItem
+import io.github.efrul.ozersheli.data.model.NoteLabel
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.data.model.SavedAutomation
@@ -55,6 +57,16 @@ class NotesRepository(private val dao: NoteDao, private val clock: Clock) {
         return updated
     }
 
+    /**
+     * Sets the fields the editor edits (title, body, color, pin) and nothing else: the reminder may have been deleted
+     * since the editor read the note, and writing its old id back would break the foreign key. Returns the note as
+     * stored, or null if it does not exist.
+     */
+    suspend fun updateContent(id: Long, title: String, body: String, color: String?, pinned: Boolean): Note? {
+        dao.updateContent(id, title, body, color, pinned, clock.millis())
+        return dao.get(id)
+    }
+
     /** Appends a line to the note body; returns the updated note, or null if it does not exist. */
     suspend fun append(id: Long, text: String): Note? {
         val note = dao.get(id) ?: return null
@@ -64,12 +76,107 @@ class NotesRepository(private val dao: NoteDao, private val clock: Clock) {
 
     suspend fun delete(id: Long) = dao.delete(id)
 
+    /** Every note's checklist rows by note id, each note's in its order (docs/design/screens.md §4). */
+    val items: Flow<Map<Long, List<NoteItem>>> = dao.observeAllItems().map { rows -> rows.groupBy { it.noteId } }
+
+    /** Every note's labels by note id. */
+    val labels: Flow<Map<Long, List<String>>> = dao.observeAllLabels().map { rows ->
+        rows.groupBy({ it.noteId }, { it.label })
+    }
+
+    fun observeItems(noteId: Long): Flow<List<NoteItem>> = dao.observeItems(noteId)
+
+    suspend fun items(noteId: Long): List<NoteItem> = dao.items(noteId)
+
+    suspend fun labels(noteId: Long): List<String> = dao.labels(noteId)
+
+    /**
+     * Turns checklist mode on or off. On: each line of the body becomes a row, and the body is emptied. Off: the rows
+     * go back to the end of the body, one per line, and are deleted. Returns the updated note.
+     */
+    suspend fun setChecklist(id: Long, on: Boolean): Note? {
+        val note = dao.get(id) ?: return null
+        if (note.checklist == on) return note
+        return if (on) {
+            val lines = note.body.lines().map {
+                it.trim().removePrefix("-").removePrefix("•").trim()
+            }.filter { it.isNotEmpty() }
+            dao.insertItems(lines.mapIndexed { i, text -> NoteItem(noteId = id, text = text, position = i) })
+            update(note.copy(checklist = true, body = ""))
+        } else {
+            val rows = dao.items(id).sortedBy { it.position }.map { it.text }
+            val body = (listOf(note.body.trimEnd()).filter { it.isNotEmpty() } + rows).joinToString("\n")
+            // The body first: if the process dies in between, the rows are in both places rather than in neither.
+            val updated = update(note.copy(checklist = false, body = body))
+            dao.deleteItems(id)
+            updated
+        }
+    }
+
+    /** Adds a row at the end of a checklist; blank text adds nothing. */
+    suspend fun addItem(noteId: Long, text: String): NoteItem? {
+        val clean = text.trim().ifEmpty { return null }
+        val item = NoteItem(noteId = noteId, text = clean, position = dao.maxItemPosition(noteId) + 1)
+        val id = dao.insertItems(listOf(item)).single()
+        touch(noteId)
+        return item.copy(id = id)
+    }
+
+    suspend fun updateItem(item: NoteItem) {
+        dao.updateItem(item)
+        touch(item.noteId)
+    }
+
+    suspend fun deleteItem(item: NoteItem) {
+        dao.deleteItem(item.id)
+        touch(item.noteId)
+    }
+
+    /** Sets a note's labels to [labels]: trimmed, each once, blank ones left out. */
+    suspend fun setLabels(noteId: Long, labels: Collection<String>) {
+        val clean = labels.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        dao.deleteLabels(noteId)
+        dao.insertLabels(clean.map { NoteLabel(noteId, it) })
+        touch(noteId)
+    }
+
+    /** Sets or clears the reminder on a note. */
+    suspend fun setReminder(noteId: Long, reminderId: Long?): Note? {
+        val note = dao.get(noteId) ?: return null
+        return update(note.copy(reminderId = reminderId))
+    }
+
+    private suspend fun touch(noteId: Long) {
+        dao.get(noteId)?.let { update(it) }
+    }
+
     /** The note written last: the one created last, and of those the one with the highest id. */
     suspend fun latest(): Note? = dao.all().maxWithOrNull(compareBy<Note>({ it.createdAt }, { it.id }))
 
     /** Puts a deleted note back with its id (undo). */
     suspend fun restore(note: Note) {
-        if (dao.get(note.id) == null) dao.insert(note) else dao.update(note)
+        if (dao.get(note.id) == null) dao.insert(withLiveReminder(note)) else dao.update(withLiveReminder(note))
+    }
+
+    /** A note with its checklist rows and labels, as it was before it was deleted, so that undo puts all of it back. */
+    data class Snapshot(val note: Note, val items: List<NoteItem>, val labels: List<String>)
+
+    suspend fun snapshot(id: Long): Snapshot? = dao.get(id)?.let { Snapshot(it, dao.items(id), dao.labels(id)) }
+
+    /** Puts a deleted note back with its rows and labels (undo of a delete, which takes them with the note). */
+    suspend fun restore(snapshot: Snapshot) {
+        restore(snapshot.note)
+        val id = snapshot.note.id
+        dao.deleteItems(id)
+        dao.insertItems(snapshot.items)
+        dao.deleteLabels(id)
+        dao.insertLabels(snapshot.labels.map { NoteLabel(id, it) })
+    }
+
+    /** [note], without its reminder if that was deleted meanwhile: its id would break the foreign key. */
+    private suspend fun withLiveReminder(note: Note): Note {
+        val reminderId = note.reminderId ?: return note
+        return if (dao.reminderExists(reminderId)) note else note.copy(reminderId = null)
     }
 
     /**
@@ -104,7 +211,22 @@ class NotesRepository(private val dao: NoteDao, private val clock: Clock) {
     }
 }
 
-class RemindersRepository(private val dao: ReminderDao, private val clock: Clock) {
+/**
+ * The Hebrew calendar for yearly Hebrew reminders: [of] is the Hebrew day and month of a date, and [next] the first date
+ * on or after `from` that is that day and month by the rule (`HebrewDateRule`). The app gives `HebrewYearly` of
+ * core:builtins, which android/data does not depend on.
+ */
+interface HebrewYearlyCalendar {
+    fun of(date: LocalDate): Pair<Int, Int>
+
+    fun next(day: Int, month: Int, rule: String?, from: LocalDate): LocalDate
+}
+
+class RemindersRepository(
+    private val dao: ReminderDao,
+    private val clock: Clock,
+    private val hebrew: HebrewYearlyCalendar? = null,
+) {
     /** Pending reminders, soonest first. */
     val pending: Flow<List<Reminder>> = dao.observePending()
     val done: Flow<List<Reminder>> = dao.observeDone()
@@ -125,26 +247,44 @@ class RemindersRepository(private val dao: ReminderDao, private val clock: Clock
         at: Instant,
         repeat: ReminderRepeat = ReminderRepeat.NONE,
         dayOfMonth: Int? = null,
+        priority: Int = Reminder.PRIORITY_NORMAL,
+        hebrewRule: String? = null,
     ): Reminder {
+        val hebrewDate = hebrewDateOf(repeat, at)
         val reminder = Reminder(
             text = text.trim(),
             triggerAt = at.toEpochMilli(),
             repeat = repeat,
             createdAt = clock.millis(),
             dayOfMonth = if (repeat == ReminderRepeat.MONTHLY) dayOfMonth ?: localDate(at).dayOfMonth else null,
+            priority = priority,
+            hebrewDay = hebrewDate?.first,
+            hebrewMonth = hebrewDate?.second,
+            hebrewRule = hebrewRule.takeIf { hebrewDate != null },
         )
         return reminder.copy(id = dao.insert(reminder))
     }
+
+    /** The Hebrew day and month a yearly Hebrew reminder repeats on: those of [at]. Null for any other. */
+    private fun hebrewDateOf(repeat: ReminderRepeat, at: Instant): Pair<Int, Int>? =
+        if (repeat == ReminderRepeat.HEBREW_YEARLY) hebrew?.of(localDate(at)) else null
 
     suspend fun update(reminder: Reminder) = dao.update(reminder)
 
     /**
      * Sets a reminder's text, time and repeat, as the editor does, and makes it pending again. A monthly reminder then
      * repeats on the day of [at], unless [at] is on the date it was already due, which keeps its day: the editor shows
-     * "ב-31" as February 28th, and saving another change must not make it the 28th. Returns null if [id] does not
-     * exist.
+     * "ב-31" as February 28th, and saving another change must not make it the 28th. A yearly Hebrew reminder keeps
+     * its Hebrew day and month the same way. Returns null if [id] does not exist.
      */
-    suspend fun edit(id: Long, text: String, at: Instant, repeat: ReminderRepeat): Reminder? {
+    suspend fun edit(
+        id: Long,
+        text: String,
+        at: Instant,
+        repeat: ReminderRepeat,
+        priority: Int? = null,
+        hebrewRule: String? = null,
+    ): Reminder? {
         val current = dao.get(id) ?: return null
         val sameDate = localDate(at) == localDate(Instant.ofEpochMilli(current.triggerAt))
         val day = when {
@@ -152,6 +292,11 @@ class RemindersRepository(private val dao: ReminderDao, private val clock: Clock
             sameDate && current.repeat == ReminderRepeat.MONTHLY -> current.dayOfMonth
             else -> localDate(at).dayOfMonth
         }
+        // Like the monthly day: an occurrence its rule moved (Adar II of a leap year, the 29th of a short Kislev) keeps
+        // the Hebrew date it was set with when it is saved on the same date.
+        val keepsHebrewDate = sameDate && current.repeat == ReminderRepeat.HEBREW_YEARLY &&
+            repeat == ReminderRepeat.HEBREW_YEARLY && current.hebrewDay != null && current.hebrewMonth != null
+        val hebrewDate = if (keepsHebrewDate) current.hebrewDay!! to current.hebrewMonth!! else hebrewDateOf(repeat, at)
         val updated = current.copy(
             text = text.trim(),
             triggerAt = at.toEpochMilli(),
@@ -159,6 +304,10 @@ class RemindersRepository(private val dao: ReminderDao, private val clock: Clock
             done = false,
             doneAt = null,
             dayOfMonth = day,
+            priority = priority ?: current.priority,
+            hebrewDay = hebrewDate?.first,
+            hebrewMonth = hebrewDate?.second,
+            hebrewRule = hebrewRule.takeIf { repeat == ReminderRepeat.HEBREW_YEARLY },
         )
         dao.update(updated)
         return updated
@@ -237,6 +386,19 @@ class RemindersRepository(private val dao: ReminderDao, private val clock: Clock
                     // On its day, or the month's last day when the month is shorter: 31 → Feb 28 → Mar 31.
                     val month = YearMonth.from(t).plusMonths(1)
                     t.with(month.atDay(minOf(reminder.dayOfMonth ?: t.dayOfMonth, month.lengthOfMonth())))
+                }
+
+                ReminderRepeat.HEBREW_YEARLY -> {
+                    // On its Hebrew date the next year it comes, at the same time of day. Without the calendar (a
+                    // test that gave none), on the same Gregorian date.
+                    val day = reminder.hebrewDay
+                    val month = reminder.hebrewMonth
+                    val calendar = hebrew
+                    if (calendar == null || day == null || month == null) {
+                        t.plusYears(1)
+                    } else {
+                        t.with(calendar.next(day, month, reminder.hebrewRule, t.toLocalDate().plusDays(1)))
+                    }
                 }
 
                 ReminderRepeat.WEEKDAYS -> {

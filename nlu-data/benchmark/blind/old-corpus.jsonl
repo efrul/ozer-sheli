@@ -407,7 +407,7 @@
 {"id": "old-o423", "text": "הצג את רשימת הקניות", "tool": "lists.show", "tags": []}
 {"id": "old-o429", "text": "מי היה הרמב\"ם", "tool": "web.search", "tags": []}
 {"id": "old-o430", "text": "מה זה פוטוסינתזה", "tool": "web.search", "tags": []}
-{"id": "old-o431", "text": "מי זה בן גוריון", "tool": "web.search", "tags": []}
+{"id": "old-o431", "text": "מי זה בן גוריון", "tool": "contacts.show", "tags": []}
 {"id": "old-o432", "text": "מה זאת דמוקרטיה", "tool": "web.search", "tags": []}
 {"id": "old-o433", "text": "מה פירוש המילה אמביוולנטי", "tool": "web.search", "tags": []}
 {"id": "old-o434", "text": "ספר לי על ירושלים", "tool": "web.search", "tags": []}
@@ -623,15 +623,15 @@
 {"id": "old-o678", "text": "תתקשר למד\"א", "tool": "phone.emergency", "tags": ["short"]}
 {"id": "old-o679", "text": "תתקשר למשטרה", "tool": "phone.emergency", "tags": ["short"]}
 {"id": "old-o680", "text": "תזמין אמבולנס", "tool": "phone.emergency", "tags": ["short"]}
-{"id": "old-o681", "text": "מה מזג האוויר מחר", "tool": null, "tags": ["out-of-scope"]}
-{"id": "old-o682", "text": "יירד גשם היום?", "tool": null, "tags": ["out-of-scope"]}
-{"id": "old-o683", "text": "מה החדשות", "tool": null, "tags": ["out-of-scope", "short"]}
-{"id": "old-o684", "text": "מה שער הדולר", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o681", "text": "מה מזג האוויר מחר", "tool": "web.weather", "tags": []}
+{"id": "old-o682", "text": "יירד גשם היום?", "tool": "web.weather", "tags": []}
+{"id": "old-o683", "text": "מה החדשות", "tool": "web.news", "tags": ["short"]}
+{"id": "old-o684", "text": "מה שער הדולר", "tool": "web.rates", "tags": []}
 {"id": "old-o685", "text": "ספר לי בדיחה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "old-o686", "text": "תזמין לי מונית", "tool": null, "tags": ["out-of-scope"]}
 {"id": "old-o687", "text": "תזמין פיצה", "tool": null, "tags": ["out-of-scope", "short"]}
 {"id": "old-o688", "text": "מה המצב בבורסה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "old-o689", "text": "מי ניצח במשחק אתמול", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o689", "text": "מי ניצח במשחק אתמול", "tool": "web.news", "tags": []}
 {"id": "old-o690", "text": "תשלח מייל לבוס", "tool": null, "tags": ["out-of-scope"]}
 {"id": "old-o691", "text": "תפרסם בפייסבוק", "tool": null, "tags": ["out-of-scope", "short"]}
 {"id": "old-o692", "text": "תמליץ לי על סרט", "tool": null, "tags": ["out-of-scope"]}

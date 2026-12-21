@@ -10,8 +10,11 @@ import io.github.efrul.ozersheli.nlu.lattice.Vocabulary
 import io.github.efrul.ozersheli.nlu.match.HebrewFuzzy
 import io.github.efrul.ozersheli.nlu.match.MatchContext
 import io.github.efrul.ozersheli.nlu.match.Matcher
+import io.github.efrul.ozersheli.nlu.match.SlotCapture
 import io.github.efrul.ozersheli.nlu.match.TemplateMatch
 import io.github.efrul.ozersheli.nlu.slots.HebrewBooleans
+import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
+import io.github.efrul.ozersheli.nlu.slots.MeaningfulWords
 import io.github.efrul.ozersheli.nlu.slots.SlotParsers
 import io.github.efrul.ozersheli.nlu.template.CompiledTemplate
 import io.github.efrul.ozersheli.nlu.template.NodeKind
@@ -184,7 +187,9 @@ class RuleRecognizer @JvmOverloads constructor(
         return all.sortedWith(rankOrder(context))
             .filter { it.interpretation.score >= config.minScore }
             .take(context.maxResults.coerceAtLeast(1))
-            .map { it.interpretation }
+            // What was left out is read only for the readings returned: every tool has a best reading, and parsing
+            // their skipped words as values for all of them costs more than the matching itself.
+            .map { r -> r.interpretation.copy(unparsed = r.match.skipped.mapNotNull { meaningful(it) }) }
     }
 
     /**
@@ -213,6 +218,7 @@ class RuleRecognizer @JvmOverloads constructor(
                 match.typedSlots,
                 match.freeWords,
                 match.literalWords,
+                match.skipped,
             )
             return Ranked(interpretation.copy(score = score), m, intent)
         }
@@ -245,6 +251,7 @@ class RuleRecognizer @JvmOverloads constructor(
     private fun toInterpretation(intent: IntentSpec, m: TemplateMatch): Interpretation {
         val params = LinkedHashMap<String, SlotValue>()
         for (c in m.captures) params[c.name] = c.value
+        sharePartOfDay(m.captures, params)
         val missing = intent.slots.filter { (name, spec) -> spec.required && name !in params }.keys.toList()
         return Interpretation(
             toolId = intent.toolId,
@@ -260,6 +267,42 @@ class RuleRecognizer @JvmOverloads constructor(
                 listItems = listItems(m),
             ),
         )
+    }
+
+    /**
+     * A range of two times with a part of day said once, at its end ("בין שבע לתשע בערב"): the part of day is the
+     * first one's too, 19:00 to 21:00, and not 07:00 to 21:00. The first takes the reading that comes closest before
+     * the second ("בין עשר לשתים עשרה בלילה" is 22:00 to midnight).
+     */
+    private fun sharePartOfDay(captures: List<SlotCapture>, params: MutableMap<String, SlotValue>) {
+        val times = captures.filter { it.value is SlotValue.Time }
+        for ((a, b) in times.zipWithNext()) {
+            val first = a.value as SlotValue.Time
+            val second = b.value as SlotValue.Time
+            val clock = HebrewTimes.parseClock(first.raw) ?: continue
+            if (!clock.ambiguous || HebrewTimes.parseClock(second.raw)?.ambiguous != false) continue
+            val end = second.time
+            val closest = HebrewTimes.candidates(clock).minByOrNull {
+                val gap = java.time.Duration.between(it, end).toMinutes()
+                if (gap > 0) gap else gap + MINUTES_IN_DAY
+            } ?: continue
+            params[a.name] = first.copy(time = closest)
+        }
+    }
+
+    /**
+     * The part of a skipped run of words that carries a value (U12): a duration, a time, a date or a number
+     * ("לעשרים דקות", "בשמונה", "ביום ראשון", "3"), as said. Null when the run is only words with no value.
+     */
+    private fun meaningful(run: List<String>): String? {
+        for (len in run.size downTo 1) {
+            for (from in 0..run.size - len) {
+                val words = run.subList(from, from + len)
+                val text = words.joinToString(" ")
+                if (MeaningfulWords.isValue(text)) return text
+            }
+        }
+        return null
     }
 
     /** The prefilter of the templates of [kinds], or of all of them. */
@@ -408,6 +451,8 @@ class RuleRecognizer @JvmOverloads constructor(
     }
 
     private companion object {
+        private const val MINUTES_IN_DAY = 24 * 60L
+
         val SINGLE_KINDS = setOf(IntentKind.ACTION, IntentKind.QUERY)
 
         /** A template of a tool, as a reading names it ([Interpretation.matchedSentence]). */
