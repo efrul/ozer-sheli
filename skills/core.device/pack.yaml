@@ -539,7 +539,8 @@ tools:
       he: "בוצע."
     sentences:
       he:
-        - "{command} [לי] [על|את|עם] [קצת|איזה|עוד] <media_word> [הזה]"
+        # "תשמיע מוזיקה שקטה": a kind of music is still the player's own, not a song of that name.
+        - "{command} [לי] [על|את|עם] [קצת|איזה|עוד] <media_word> [(הזה|שקטה|רגועה|שמחה|קצבית|נעימה|ברקע)]"
         - "<media_word> {command}"
         - "{command}"
         - "(~turn_on|~put|~start) [לי] [את] [קצת|איזה|עוד] <media_word>"
@@ -584,6 +585,8 @@ tools:
       - text: "עצור מוסיקה"
         params: { command: pause }
       - "תעצרי את המוסיקה"
+      - "תשמיע מוזיקה שקטה"
+      - "תשמיעי לי מוזיקה רגועה"
     negatives:
       - "תנגן לעידן רייכל"
       - "תעצור את הטיימר"
