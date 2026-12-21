@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.efrul.ozersheli.widgets.config.CaptureAction
 import io.github.efrul.ozersheli.widgets.config.NotesSource
+import io.github.efrul.ozersheli.widgets.config.WidgetContact
 import io.github.efrul.ozersheli.widgets.config.WidgetSettings
 import io.github.efrul.ozersheli.widgets.config.WidgetShape
 import io.github.efrul.ozersheli.widgets.config.WidgetStyle
@@ -33,6 +34,7 @@ class WidgetSettingsTest {
             notesSource = NotesSource.RECENT,
             captureAction = CaptureAction.VOICE,
             actionIds = listOf("torch", "personal.12", "note"),
+            contacts = listOf(WidgetContact("אמא", "0501234567"), WidgetContact("דנה כהן", "+972521112233")),
         )
         assertEquals(settings, WidgetSettings.from(settings.toPreferences()))
     }
@@ -69,5 +71,16 @@ class WidgetSettingsTest {
         assertNull(settings.listId)
         assertNull(settings.noteId)
         assertNull(settings.shape)
+    }
+
+    @Test
+    fun aContactFromThePickerIsCleanedAndOneThatCannotBeDialedIsDropped() {
+        assertEquals(
+            WidgetContact("נועה", "050-1234567".filter(Char::isDigit)),
+            WidgetContact.of(" נועה\n", "050-1234567"),
+        )
+        assertEquals("+97250123", WidgetContact.of("סבא", "+972 (50) 123")?.number)
+        assertNull(WidgetContact.of("", "0501234567"))
+        assertNull(WidgetContact.of("רוני", "אין"))
     }
 }

@@ -71,6 +71,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         NotificationsReply(graph.notifications),
         MediaSession(graph.notifications),
         ScreenRead(graph.screen),
+        ScreenCapture(context, graph.screen),
         DeviceToggle(
             root = graph.root,
             secure = graph.secureSettings,

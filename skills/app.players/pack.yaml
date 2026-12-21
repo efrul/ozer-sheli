@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: app.players
-version: 0.1.1
+version: 0.2.0
 engine: ">=0.5.0"
 name: { he: "נגן לפי שם", en: "Player by name" }
 description: { he: "נגינה, עצירה, השיר הבא והקודם בנגן שנאמר בשמו, גם כשנגן אחר ניגן אחרון. ניגון שיר לפי שם: החבילה \"מוזיקה בטלפון\"." }
@@ -13,6 +13,8 @@ homepage: https://github.com/efrul/ozer-sheli
 lexicon:
   he:
     # Skipped, not matched: "כבי לי את המוזיקה" names no player, and is media.control.
+    rules:
+      radio: "(רדיו|הרדיו|רדיו fm|הרדיו fm|רדיו אף אם|הרדיו אף אם)"
     fillers: [לי, לנו, את, על, השיר, שיר, המוזיקה, מוזיקה, הניגון, הנגן, הסרטון, הפרק, התחנה, השידור, מה, איזה, זה, כרגע]
 
 lists:
@@ -106,6 +108,44 @@ tools:
       - "תחפש ביוטיוב שירים של עומר אדם"
       - "מה מתנגן עכשיו"
       - "תעצור את הטיימר"
+
+  - id: radio.on
+    kind: action
+    name: { he: "הדלקת הרדיו" }
+    description: { he: "פותח את אפליקציית הרדיו של הטלפון: \"תפעיל רדיו\", \"תדליק את הרדיו\". עצירה, נגינה ותחנה הבאה ברדיו שכבר פתוח: player.control." }
+    params: {}
+    run:
+      builtin: apps.open
+      args: { app: "רדיו" }
+    confirm: never
+    say:
+      he: "פתחתי את הרדיו."
+      he.fail: "לא מצאתי בטלפון אפליקציה בשם רדיו."
+    sentences:
+      he:
+        # U73: "תפעיל רדיו" was read as brightness, and "תדליק רדיו" as the next station.
+        - "(~turn_on|~start|~play|~open) [לי] [את] <radio>"
+        - "<radio> ~turn_on"
+        - "(אני רוצה|בא לי) [לשמוע] <radio>"
+    examples:
+      - "תפעיל רדיו"
+      - "תדליק את הרדיו"
+      - "תדליקי רדיו"
+      - "תפעילו את הרדיו"
+      - "להדליק רדיו"
+      - "תפתח את הרדיו"
+      - "תנגן רדיו"
+      - "הפעל רדיו"
+      - "בא לי לשמוע רדיו"
+      - "אני רוצה רדיו"
+      - "תדליק לי את הרדיו אף אם"
+    negatives:
+      - "תכבה את הרדיו"
+      - "התחנה הבאה ברדיו"
+      - "מה מתנגן ברדיו עכשיו"
+      - "תפעיל את הפנס"
+      - "תוריד את הבהירות"
+      - "תפתח את ספוטיפיי"
 
   - id: player.now
     kind: query

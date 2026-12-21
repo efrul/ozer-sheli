@@ -29,9 +29,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
@@ -58,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.glance.appwidget.compose
 import io.github.efrul.ozersheli.data.action.Action
+import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.model.ListSummary
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
@@ -70,11 +73,15 @@ import kotlinx.coroutines.withContext
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** What the content section can offer: the user's lists and notes, and the actions of "הפעולות שלי". */
+/**
+ * What the content section can offer: the user's lists and notes, and the actions of "הפעולות שלי" with those of
+ * "גישה מהירה" ([quickActions]), which it shows until others are chosen.
+ */
 data class ContentChoices(
     val lists: List<ListSummary> = emptyList(),
     val notes: List<Note> = emptyList(),
     val actions: List<Action> = emptyList(),
+    val quickActions: List<String> = ActionCatalog.QUICK_DEFAULT,
 )
 
 /**
@@ -82,6 +89,7 @@ data class ContentChoices(
  * wallpaper, then content, style, opacity and shape. Stateless, so tests and screenshots drive it directly.
  *
  * @param opacityFloor the transparent style's contrast floor (0..100); the slider stops there.
+ * @param onAddContact opens the system's contact picker, for "חיוג".
  * @param preview the live preview; the activity renders the widget itself into it.
  */
 @Composable
@@ -94,6 +102,7 @@ fun WidgetConfigScreen(
     onSave: () -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
+    onAddContact: () -> Unit = {},
     preview: @Composable () -> Unit,
 ) {
     Column(modifier.fillMaxSize()) {
@@ -126,7 +135,7 @@ fun WidgetConfigScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    contentSection(kind, settings, choices, onChange)
+                    contentSection(kind, settings, choices, onChange, onAddContact)
                     styleSection(settings, opacityFloor, onChange)
                     if (kind.defaultShape != null) shapeSection(kind, settings, onChange)
                 }
@@ -170,6 +179,7 @@ private fun LazyListScope.contentSection(
     settings: WidgetSettings,
     choices: ContentChoices,
     onChange: (WidgetSettings) -> Unit,
+    onAddContact: () -> Unit,
 ) {
     when (kind) {
         WidgetKind.LIST -> {
@@ -236,30 +246,70 @@ private fun LazyListScope.contentSection(
             }
         }
 
-        WidgetKind.MY_ACTIONS -> actionsSection(settings, choices.actions, onChange)
+        WidgetKind.MY_ACTIONS -> actionsSection(settings, choices.actions, choices.quickActions, onChange)
+
+        WidgetKind.DIAL -> contactsSection(settings, onChange, onAddContact)
 
         WidgetKind.COMMAND_BAR, WidgetKind.NEXT_UP, WidgetKind.HEBREW_DATE, WidgetKind.SUGGESTIONS,
-        WidgetKind.DICTATE, WidgetKind.DIAL, WidgetKind.SONG,
+        WidgetKind.DICTATE, WidgetKind.SONG, WidgetKind.ZMANIM,
         -> Unit
     }
 }
 
+/** The contacts of "חיוג", in their order, each with a way to remove it, and the picker for one more. */
+private fun LazyListScope.contactsSection(
+    settings: WidgetSettings,
+    onChange: (WidgetSettings) -> Unit,
+    onAddContact: () -> Unit,
+) {
+    sectionTitle("content", R.string.widget_config_contacts)
+    item(key = "contacts-hint") {
+        Text(
+            text = stringResource(R.string.widget_config_contacts_hint, WidgetSettings.MAX_CONTACTS),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+    }
+    items(settings.contacts, key = { "contact-${it.name}-${it.number}" }) { contact ->
+        ListItem(
+            headlineContent = { Text(contact.name) },
+            supportingContent = { Text(contact.number) },
+            trailingContent = {
+                IconButton(onClick = { onChange(settings.copy(contacts = settings.contacts - contact)) }) {
+                    Icon(
+                        painterResource(OzerIcons.Close),
+                        contentDescription = stringResource(R.string.widget_config_contacts_remove, contact.name),
+                    )
+                }
+            },
+            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        )
+    }
+    item(key = "contacts-add") {
+        OutlinedButton(
+            onClick = onAddContact,
+            enabled = settings.contacts.size < WidgetSettings.MAX_CONTACTS,
+            modifier = Modifier.padding(top = 4.dp),
+        ) {
+            Icon(painterResource(OzerIcons.Add), contentDescription = null, Modifier.size(18.dp))
+            Text(stringResource(R.string.widget_config_contacts_add), Modifier.padding(start = 8.dp))
+        }
+    }
+}
+
 /**
- * The actions of "הפעולות שלי": a check for each, in the order they were chosen, up to [MyActionsWidget.MAX_ACTIONS].
- * Until one is changed, its defaults are the ones checked.
+ * The actions of "הפעולות שלי", the app's and the user's own: a check for each, in the order they were chosen, up to
+ * [MyActionsWidget.MAX_ACTIONS]. Until one is changed, those of "גישה מהירה" ([defaults]) are the ones checked.
  */
 private fun LazyListScope.actionsSection(
     settings: WidgetSettings,
     actions: List<Action>,
+    defaults: List<String>,
     onChange: (WidgetSettings) -> Unit,
 ) {
     val known = actions.map { it.id }.toSet()
-    val chosen = settings.actionIds.filter { it in known }.ifEmpty {
-        MyActionsWidget.DEFAULT_ACTIONS.filter {
-            it in
-                known
-        }
-    }
+    val chosen = settings.actionIds.filter { it in known }.ifEmpty { defaults.filter { it in known } }
     sectionTitle("content", R.string.widget_config_actions)
     item(key = "actions-hint") {
         Text(
