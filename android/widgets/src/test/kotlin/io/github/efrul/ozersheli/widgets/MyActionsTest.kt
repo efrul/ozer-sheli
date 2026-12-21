@@ -9,6 +9,7 @@ import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
 import io.github.efrul.ozersheli.widgets.actions.MyActionsWidget
 import io.github.efrul.ozersheli.widgets.actions.actionTiles
+import io.github.efrul.ozersheli.widgets.listen.Listening
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -101,5 +102,20 @@ class MyActionsTest {
         val all = ActionCatalog.all.map { it.id }
 
         assertEquals(MyActionsWidget.MAX_ACTIONS, actionTiles(all, ActionCatalog.all, emptyMap(), context).size)
+    }
+
+    @Test
+    fun theWidgetsThatListenRunTheCatalogsActionsForTheirTools() {
+        val tools = Listening.entries.associate { listening ->
+            val does = ActionCatalog.find(listening.actionId)?.does
+            listening to (does as ActionDoes.Listen).toolId
+        }
+
+        assertEquals(
+            mapOf(Listening.DICTATE to "notes.create", Listening.DIAL to "phone.call", Listening.SONG to "music.play"),
+            tools,
+        )
+        // Only the id goes in the intent: the app finds the tool by it.
+        assertEquals("song", Listening.SONG.intent(context).getStringExtra(WidgetIntents.EXTRA_ACTION_ID))
     }
 }

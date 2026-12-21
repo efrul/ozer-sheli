@@ -183,6 +183,23 @@ class EngineTest {
     }
 
     @Test
+    fun `holds says whether a plan's conditions hold now, and runs no step`() = runTest {
+        var friday = true
+        val weekday = FakeBuiltin("condition.weekday") { BuiltinResult(data = mapOf("value" to friday)) }
+        val engine = engine(builtins = listOf(weekday))
+        val days = ConditionNode.Call(PlanCall("condition.weekday", mapOf("days" to JsonPrimitive("fri"))))
+        val torchOn = PlanStep("s1", "torch.set", mapOf("state" to JsonPrimitive("on")))
+        val plan = Plan(listOf(torchOn), conditions = days)
+        assertEquals(true, engine.holds(plan))
+        friday = false
+        assertEquals(false, engine.holds(plan))
+        assertEquals("off", torchState)
+        assertEquals(true, engine.holds(Plan(emptyList())), "no conditions: always")
+        val broken = FakeBuiltin("condition.weekday") { BuiltinResult.fail("no access") }
+        assertEquals(null, engine(builtins = listOf(broken)).holds(plan), "could not be checked: no guess")
+    }
+
+    @Test
     fun `every request is read with the apps installed at the time`() = runTest {
         val recognizer = TableRecognizer(mapOf("תרשום פתק לקנות חלב" to listOf(interpretation("notes.create"))))
         var installed = InstalledApps(listOf("מחשבון"))

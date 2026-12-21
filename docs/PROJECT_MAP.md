@@ -1,7 +1,7 @@
 # מפת הפרויקט
 
 > מה נמצא איפה. **חובה לעדכן** כשמוסיפים, מעבירים או מוחקים תיקייה או מודול ([חובת תיעוד](dev/documentation.md)).
-> ה-CI בודק שכל תיקייה ברמה העליונה וכל מודול Gradle מופיעים כאן. עודכן: 2026-12-18
+> ה-CI בודק שכל תיקייה ברמה העליונה וכל מודול Gradle מופיעים כאן. עודכן: 2026-12-21
 
 ## מבט על
 
@@ -110,7 +110,7 @@ ozer-sheli/
 | לשפר את ההבנה העברית | `core/nlu` + `nlu-data/he` + מבחן ב-`nlu-data/benchmark` |
 | לשנות צבע, צורה או גופן | `android/designsystem` + [שפת העיצוב](design/README.md) |
 | לשנות מסך | `android/app/.../ui/<screen>` + [screens.md](design/screens.md) + צילומי הייחוס ב-`android/app/src/test/screenshots/` |
-| להוסיף פעולה לאריחים, לשבבים ולווידג'ט, או לשנות מה נגיעה עושה | `android/data/.../data/action` (`Action`, ‏`ActionCatalog`) + `android/app/.../actions` + [ADR-0019](adr/0019-one-action-model.md) |
+| להוסיף פעולה לאריחים, לשבבים ולווידג'ט, או לשנות מה נגיעה עושה | `android/data/.../data/action` (`Action`, ‏`ActionCatalog`, ‏`PersonalActions`) + `android/app/.../actions` + העורך ב-`android/app/.../ui/actions` + [ADR-0019](adr/0019-one-action-model.md) |
 | להוסיף ווידג'ט | `android/widgets` + [widgets.md](design/widgets.md) |
 | לשנות את התשובה הקולית | `android/app/.../tts` + [speech.md §8](platform/speech.md#8-תגובה-קולית-tts) |
 | לשנות את הצליל והרטט של ההקשבה | `android/app/.../stt/ListeningCue.kt` + [speech.md §4.1](platform/speech.md#41-סימן-להקשבה) |
@@ -120,6 +120,7 @@ ozer-sheli/
 | לשנות איך תזכורות נקבעות ומצלצלות, ומה חוזר אחרי עצירה בכוח | `android/app/.../reminders` + [automation.md §2](platform/automation.md#2-מי-מריץ-את-המנוע) |
 | לשנות את הסטופר או את הטיימרים | `android/app/.../stopwatch` + `ui/stopwatch` (המסך) + `executors/StopwatchBuiltins.kt` + [builtins.md](skills-system/builtins.md#מכשיר-פלטפורמה) + [screens.md §16](design/screens.md#16-סטופר-וטיימרים-מתוכנן) |
 | לעדכן את רשימת היישובים של "איפה אני" | `python3 tools/places/build_localities.py` → `core/builtins/src/main/resources/…/localities.tsv` + [builtins.md](skills-system/builtins.md#מכשיר-פלטפורמה) |
+| לשנות את מסך הכישורים: מה מוצג, אילו משפטים, ומה יקרה מתחת להם | `android/app/.../ui/skills` + [screens.md §8](design/screens.md#8-כישורים-ניהול-חבילות) |
 | לשנות את בודק העדכונים | `android/app/.../updates` + המסך ב-`android/app/.../ui/updates` + [updates.md](platform/updates.md) |
 | לשנות תהליך שחרור | `.github/workflows/release.yml` + `tools/release` + [release.md](dev/release.md) |
 | לשנות את בדיקות ה-CI | `.github/workflows/ci.yml` + `tools/docs-check` + [testing.md](dev/testing.md) |
