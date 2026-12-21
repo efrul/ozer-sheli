@@ -166,6 +166,22 @@ class SettingsScreenshotTest {
         assertEquals(listOf("core.navigation/nav_app" to "organic"), picked)
     }
 
+    /** Opened at a topic ("התאמה" on a skill's page), back leaves settings instead of showing the list. */
+    @Test
+    fun backFromATopicOpenedDirectly() {
+        var left = 0
+        compose.setThemed {
+            SettingsScreen(
+                state = SettingsUiState(isDefaultAssistant = true, micGranted = true, version = "0.5.0"),
+                actions = SettingsActions(),
+                onBack = { left++ },
+                initialTopic = SettingsTopic.DEFAULTS,
+            )
+        }
+        compose.onNodeWithContentDescription("חזרה").performClick()
+        assertEquals(1, left)
+    }
+
     /** A search finds a setting by a word of its explanation, and opens its topic. */
     @Test
     fun settingsSearch() {

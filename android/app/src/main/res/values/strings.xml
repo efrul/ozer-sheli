@@ -769,6 +769,7 @@
     <string name="skills_none_title">לא מצאתי כישור כזה</string>
     <string name="skills_none_body">אפשר לחפש במילה אחרת, או לבחור נושא.</string>
     <string name="skills_open_screen">פתיחת המסך</string>
+    <string name="skills_tune">התאמה: %1$s</string>
     <string name="skills_origin_builtin">מגיע עם האפליקציה</string>
     <string name="skills_origin_official">רשמי, חתום בידי הפרויקט</string>
     <string name="skills_origin_imported">מיובא, לא מאומת</string>

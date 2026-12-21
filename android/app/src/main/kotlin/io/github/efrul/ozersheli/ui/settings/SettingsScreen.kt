@@ -219,8 +219,14 @@ fun SettingsScreen(
 ) {
     var topic by rememberSaveable { mutableStateOf(initialTopic) }
     var query by rememberSaveable { mutableStateOf("") }
+
+    // Opened at a topic ("התאמה" on a skill's page), back from it leaves settings, to where it was opened from.
+    fun up() {
+        val shown = topic
+        if (shown != null && shown == initialTopic) onBack() else topic = shown?.parent
+    }
     BackHandler(enabled = topic != null || query.isNotEmpty()) {
-        if (query.isNotEmpty()) query = "" else topic = topic?.parent
+        if (query.isNotEmpty()) query = "" else up()
     }
     var explainStop by remember { mutableStateOf(false) }
     var pickEngine by remember { mutableStateOf(false) }
@@ -240,7 +246,7 @@ fun SettingsScreen(
             if (shown == null) {
                 SettingsSearchBar(query = query, onQuery = { query = it }, onBack = onBack)
             } else {
-                OzerTopBar(title = stringResource(shown.title), onBack = { topic = shown.parent })
+                OzerTopBar(title = stringResource(shown.title), onBack = ::up)
             }
         },
     ) { padding ->

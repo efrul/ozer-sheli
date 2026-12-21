@@ -114,6 +114,8 @@ import io.github.efrul.ozersheli.ui.reminders.RemindersViewModel
 import io.github.efrul.ozersheli.ui.settings.PackImportDialog
 import io.github.efrul.ozersheli.ui.settings.SettingsActions
 import io.github.efrul.ozersheli.ui.settings.SettingsScreen
+import io.github.efrul.ozersheli.ui.settings.SettingsTopic
+import io.github.efrul.ozersheli.ui.settings.SettingsTopicRoute
 import io.github.efrul.ozersheli.ui.settings.SettingsViewModel
 import io.github.efrul.ozersheli.ui.skills.SkillsRoute
 import io.github.efrul.ozersheli.ui.skills.skillsScreens
@@ -236,6 +238,10 @@ fun OzerNavHost(
         composable<OnboardingRoute> { OnboardingDestination(graph, nav) }
         composable<SettingsRoute> { entry ->
             SettingsDestination(graph, nav, entry, currentImport, currentOnImportHandled)
+        }
+        composable<SettingsTopicRoute> { entry ->
+            val topic = SettingsTopic.entries.firstOrNull { it.name == entry.toRoute<SettingsTopicRoute>().topic }
+            SettingsDestination(graph, nav, entry, currentImport, currentOnImportHandled, initialTopic = topic)
         }
         composable<UpdatesRoute> { entry -> UpdatesDestination(graph, entry.toRoute<UpdatesRoute>().install, nav) }
         composable<HistoryRoute> { HistoryDestination(graph, assistant, nav) }
@@ -760,6 +766,7 @@ private fun SettingsDestination(
     entry: NavBackStackEntry,
     pendingImport: Uri?,
     onImportHandled: () -> Unit,
+    initialTopic: SettingsTopic? = null,
 ) {
     val context = LocalContext.current
     val vm = viewModel { SettingsViewModel(graph) }
@@ -868,6 +875,7 @@ private fun SettingsDestination(
         ),
         onBack = { nav.navigateUp() },
         packImport = packImport,
+        initialTopic = initialTopic,
     )
 }
 
