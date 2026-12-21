@@ -1,0 +1,144 @@
+package io.github.efrul.ozersheli.screenshots
+
+import android.app.Application
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.builtins.DayZmanim
+import io.github.efrul.ozersheli.builtins.HebrewDates
+import io.github.efrul.ozersheli.ui.calendar.CalendarActions
+import io.github.efrul.ozersheli.ui.calendar.CalendarModel
+import io.github.efrul.ozersheli.ui.calendar.CalendarScreen
+import io.github.efrul.ozersheli.ui.calendar.CalendarView
+import io.github.efrul.ozersheli.ui.calendar.DayEntry
+import io.github.efrul.ozersheli.ui.calendar.DayMark
+import io.github.efrul.ozersheli.ui.calendar.EntrySource
+import io.github.efrul.ozersheli.ui.calendar.EventContext
+import io.github.efrul.ozersheli.ui.calendar.EventDraft
+import io.github.efrul.ozersheli.ui.calendar.EventScreen
+import io.github.efrul.ozersheli.ui.calendar.MonthBasis
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
+import java.time.LocalTime
+
+/**
+ * The calendar (docs/design/screens.md §14, sketches `cal-month`, `cal-add` and `cal-add-2`) on the mini phone, on
+ * Sunday 20.12.2026 as in the sketch: December by the Gregorian month, Tevet by the Hebrew one, and a new event by a
+ * Hebrew date after sunset, with the question asked on a date in Adar.
+ */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [Shots.SDK], qualifiers = Shots.MINI_PHONE, application = Application::class)
+class CalendarScreenshotTest {
+    @get:Rule(order = 0)
+    val device = ShotDevice()
+
+    @get:Rule(order = 1)
+    val compose = createComposeRule()
+
+    private val today = LocalDate.of(2026, 12, 20)
+    private val dates = HebrewDates()
+
+    private val marks: (LocalDate) -> List<DayMark> = { day ->
+        when (day.dayOfMonth) {
+            today.dayOfMonth -> listOf(DayMark.HEBREW, DayMark.EVENT)
+            16 -> listOf(DayMark.EVENT, DayMark.EVENT, DayMark.EVENT)
+            18, 22, 29 -> listOf(DayMark.EVENT)
+            else -> emptyList()
+        }
+    }
+
+    private val entries = listOf(
+        DayEntry("צום עשרה בטבת", EntrySource.HOLIDAY, hebrew = true),
+        DayEntry("ארוחה אצל סבתא", EntrySource.OURS, time = LocalTime.of(18, 0), repeat = "NONE", id = 1),
+        DayEntry("יום ההולדת של נגה", EntrySource.OURS, hebrew = true, repeat = "HEBREW_YEARLY", id = 2),
+        DayEntry("ישיבת צוות", EntrySource.DEVICE, time = LocalTime.of(9, 30), until = LocalTime.of(10, 15), id = 3),
+    )
+
+    private fun view(basis: MonthBasis) = CalendarView(
+        month = CalendarModel.month(basis, today, dates, marks),
+        selected = today,
+        selectedHebrew = dates.format(today, withYear = true),
+        today = today,
+        entries = CalendarModel.sorted(entries),
+    )
+
+    @Test
+    fun gregorian() = compose.capture("calendar") { Month(MonthBasis.GREGORIAN) }
+
+    @Test
+    fun hebrew() = compose.capture("calendar_hebrew") { Month(MonthBasis.HEBREW) }
+
+    @Test
+    fun list() {
+        compose.setThemed { Month(MonthBasis.GREGORIAN) }
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("ישיבת צוות"))
+        compose.captureScreen("calendar_day")
+    }
+
+    @Test
+    fun newEvent() = compose.capture("calendar_add") {
+        Event(
+            EventDraft(
+                title = "חתונה של רוני",
+                hebrew = true,
+                date = LocalDate.of(2027, 1, 5),
+                start = LocalTime.of(19, 0),
+                end = LocalTime.of(23, 30),
+                repeat = "NONE",
+            ),
+        )
+    }
+
+    @Test
+    fun adarQuestion() {
+        // י״ד באדר תשפ״ח, a common year: a yearly event asks where it falls in a leap year.
+        val draft =
+            EventDraft(
+                title = "פורים",
+                hebrew = true,
+                date = LocalDate.of(2028, 3, 12),
+                allDay = true,
+                repeat = "HEBREW_YEARLY",
+            )
+        compose.setThemed { Event(draft) }
+        compose.onNodeWithText("שמירה").performClick()
+        compose.captureScreen("calendar_add_adar")
+    }
+
+    @Composable
+    private fun Month(basis: MonthBasis) = CalendarScreen(view = view(basis), actions = NoActions, onBack = {})
+
+    @Composable
+    private fun Event(draft: EventDraft) = EventScreen(
+        draft = draft,
+        context = EventContext(today = today, sunset = DayZmanim.sunset(draft.date), dates = dates),
+        onChange = {},
+        onSave = {},
+        onDelete = null,
+        onClose = {},
+    )
+
+    private object NoActions : CalendarActions {
+        override fun move(months: Int) = Unit
+
+        override fun today() = Unit
+
+        override fun basis(basis: MonthBasis) = Unit
+
+        override fun select(date: LocalDate) = Unit
+
+        override fun add() = Unit
+
+        override fun open(entry: DayEntry) = Unit
+    }
+}

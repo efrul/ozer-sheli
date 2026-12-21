@@ -99,7 +99,7 @@
 {"id": "log-0099", "text": "תדליק נקודה חמה", "tool": "setting.switch", "params": {"setting": "hotspot", "state": "on"}, "tags": ["masc", "short"]}
 {"id": "log-0100", "text": "תתקשר לסבתא. מה?", "tool": "phone.call", "params": {"contact": "סבתא"}, "tags": ["masc", "asr"]}
 {"id": "log-0101", "text": "תפעילי את המזגן בסלון", "tool": null, "tags": ["out-of-scope", "near-miss", "fem"]}
-{"id": "log-0102", "text": "תעשה צילום מסך", "tool": null, "tags": ["out-of-scope", "masc"]}
+{"id": "log-0102", "text": "תעשה צילום מסך", "tool": "screen.capture", "tags": ["masc"]}
 {"id": "log-0103", "text": "תתרגם לי את זה לאנגלית", "tool": "translate.screen", "params": {"lang": "en"}, "tags": ["masc"]}
 {"id": "log-0104", "text": "תודה רבה לך", "tool": "assistant.thanks", "tags": ["polite"]}
 {"id": "log-0105", "text": "כמה עולה דולר היום", "tool": null, "tags": ["out-of-scope", "near-miss"]}

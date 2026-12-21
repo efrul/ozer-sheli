@@ -1,0 +1,47 @@
+package io.github.efrul.ozersheli.widgets
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import io.github.efrul.ozersheli.widgets.zmanim.WidgetZman
+import io.github.efrul.ozersheli.widgets.zmanim.ZmanimDay
+import io.github.efrul.ozersheli.widgets.zmanim.shortName
+import io.github.efrul.ozersheli.widgets.zmanim.zmanimDay
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.time.LocalDate
+
+/** Which day "זמני היום" shows, and how it names the zmanim. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class ZmanimWidgetTest {
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val wednesday = LocalDate.of(2026, 12, 16)
+
+    private fun day(date: LocalDate) = ZmanimDay(
+        date = date,
+        place = "ירושלים",
+        hebrewDate = "",
+        zmanim = listOf(
+            WidgetZman("sunrise", "זריחה", date.atTime(6, 33)),
+            WidgetZman("tzeit", "צאת הכוכבים", date.atTime(17, 17)),
+        ),
+    )
+
+    @Test
+    fun todayWhileOneIsStillToComeAndTomorrowAfterTheLast() {
+        assertEquals(wednesday, zmanimDay(wednesday.atTime(17, 16), ::day).date)
+        assertEquals(wednesday.plusDays(1), zmanimDay(wednesday.atTime(17, 17), ::day).date)
+        assertEquals(wednesday.plusDays(1), zmanimDay(wednesday.atTime(23, 0), ::day).date)
+    }
+
+    @Test
+    fun theLongNamesAreShortened() {
+        val at = wednesday.atTime(9, 3)
+        assertEquals("סוף שמע", WidgetZman("sof_shma", "סוף זמן קריאת שמע", at).shortName(context))
+        assertEquals("סוף תפילה", WidgetZman("sof_tefila", "סוף זמן תפילה", at).shortName(context))
+        assertEquals("פלג המנחה", WidgetZman("plag", "פלג המנחה", at).shortName(context))
+    }
+}

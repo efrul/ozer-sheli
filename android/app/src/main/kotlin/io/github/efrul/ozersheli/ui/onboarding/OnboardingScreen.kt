@@ -30,10 +30,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.designsystem.component.IconContainer
 import io.github.efrul.ozersheli.designsystem.component.WavyProgress
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
@@ -67,6 +70,12 @@ data class OnboardingUiState(
     val notificationsGranted: Boolean = false,
     val contactsGranted: Boolean = false,
     val batteryExempt: Boolean = false,
+    /**
+     * Whether this phone needs the battery exemption for reminders to come on time: its maker stops apps in the
+     * background, or it already stopped this one ([OnboardingGrants.needsBatteryExemption]). Without it the row is not
+     * shown (docs/design/screens.md §11, U30).
+     */
+    val batteryNeeded: Boolean = true,
     val preset: PresetId = PresetId.DYNAMIC,
     val dark: Boolean = false,
     /** Wallpaper colors in the style previews; off in screenshot tests. */
@@ -99,6 +108,8 @@ fun OnboardingScreen(
 ) {
     val spacing = OzerTheme.spacing
     val total = OnboardingStep.entries.size
+    // A low screen, in text lines: the illustration gives its place to the rows and buttons (U30).
+    val compact = LocalConfiguration.current.screenHeightDp / LocalDensity.current.fontScale < COMPACT_HEIGHT
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Column(
             modifier = Modifier
@@ -118,13 +129,35 @@ fun OnboardingScreen(
                     .weight(1f)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(top = 40.dp),
+                    .padding(top = if (compact) 20.dp else 40.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                OnboardingIllustration(step)
-                Text(stringResource(step.title), style = MaterialTheme.typography.headlineMediumEmphasized)
+                val title = stringResource(step.title)
+                if (compact) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        IconContainer(
+                            icon = step.icon,
+                            size = 48.dp,
+                            iconSize = 24.dp,
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                        Text(title, style = MaterialTheme.typography.headlineMediumEmphasized)
+                    }
+                } else {
+                    OnboardingIllustration(step)
+                    Text(title, style = MaterialTheme.typography.headlineMediumEmphasized)
+                }
+                val body = if (step == OnboardingStep.MORE && !state.batteryNeeded) {
+                    R.string.onboarding_more_body_contacts
+                } else {
+                    step.body
+                }
                 Text(
-                    addressedString(step.body),
+                    addressedString(body),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -197,7 +230,14 @@ private fun StepContent(step: OnboardingStep, state: OnboardingUiState, actions:
                 state.contactsGranted,
                 onClick = actions.onGrantContacts,
             )
-            GrantRow(OzerIcons.Battery, R.string.onboarding_battery, state.batteryExempt, onClick = actions.onBattery)
+            if (state.batteryNeeded) {
+                GrantRow(
+                    OzerIcons.Battery,
+                    R.string.onboarding_battery,
+                    state.batteryExempt,
+                    onClick = actions.onBattery,
+                )
+            }
         }
 
         OnboardingStep.STYLE -> LazyRow(
@@ -268,3 +308,6 @@ private fun GrantRow(
         }
     }
 }
+
+/** Below this height in text lines (dp divided by the font size), the onboarding has no room for its illustration. */
+private const val COMPACT_HEIGHT = 600f
