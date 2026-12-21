@@ -80,6 +80,9 @@ interface NoteDao {
     @Query("DELETE FROM note_labels WHERE noteId = :noteId")
     suspend fun deleteLabels(noteId: Long)
 
+    @Query("SELECT EXISTS(SELECT 1 FROM reminders WHERE id = :id)")
+    suspend fun reminderExists(id: Long): Boolean
+
     @Query("SELECT * FROM note_items WHERE noteId = :noteId ORDER BY done, position, id")
     suspend fun items(noteId: Long): List<NoteItem>
 

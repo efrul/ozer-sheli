@@ -105,9 +105,11 @@ class NotesRepository(private val dao: NoteDao, private val clock: Clock) {
             update(note.copy(checklist = true, body = ""))
         } else {
             val rows = dao.items(id).sortedBy { it.position }.map { it.text }
-            dao.deleteItems(id)
             val body = (listOf(note.body.trimEnd()).filter { it.isNotEmpty() } + rows).joinToString("\n")
-            update(note.copy(checklist = false, body = body))
+            // The body first: if the process dies in between, the rows are in both places rather than in neither.
+            val updated = update(note.copy(checklist = false, body = body))
+            dao.deleteItems(id)
+            updated
         }
     }
 
@@ -153,7 +155,28 @@ class NotesRepository(private val dao: NoteDao, private val clock: Clock) {
 
     /** Puts a deleted note back with its id (undo). */
     suspend fun restore(note: Note) {
-        if (dao.get(note.id) == null) dao.insert(note) else dao.update(note)
+        if (dao.get(note.id) == null) dao.insert(withLiveReminder(note)) else dao.update(withLiveReminder(note))
+    }
+
+    /** A note with its checklist rows and labels, as it was before it was deleted, so that undo puts all of it back. */
+    data class Snapshot(val note: Note, val items: List<NoteItem>, val labels: List<String>)
+
+    suspend fun snapshot(id: Long): Snapshot? = dao.get(id)?.let { Snapshot(it, dao.items(id), dao.labels(id)) }
+
+    /** Puts a deleted note back with its rows and labels (undo of a delete, which takes them with the note). */
+    suspend fun restore(snapshot: Snapshot) {
+        restore(snapshot.note)
+        val id = snapshot.note.id
+        dao.deleteItems(id)
+        dao.insertItems(snapshot.items)
+        dao.deleteLabels(id)
+        dao.insertLabels(snapshot.labels.map { NoteLabel(id, it) })
+    }
+
+    /** [note], without its reminder if that was deleted meanwhile: its id would break the foreign key. */
+    private suspend fun withLiveReminder(note: Note): Note {
+        val reminderId = note.reminderId ?: return note
+        return if (dao.reminderExists(reminderId)) note else note.copy(reminderId = null)
     }
 
     /**
