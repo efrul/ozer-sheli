@@ -1,10 +1,11 @@
 format: ozer-pack/1
 id: app.moovidos
-version: 0.4.0
-engine: ">=0.3.0"
+version: 0.5.0
+engine: ">=0.5.0"
 name: { he: "מובידוס", en: "Moovidos" }
 description:
   he: "תחבורה ציבורית ממובידוס, בלי אינטרנט: העוזר עונה על זמני יציאה בתחנה, תחנות קרובות, מסלול באוטובוס וברכבת וכיווני קו, ופותח את המסך המתאים במובידוס."
+summary: { he: "מתי יוצא האוטובוס, מה התחנות הקרובות ואיך מגיעים, ממובידוס" }
 category: navigation
 tags: [transit, bus, train, offline]
 author: ozer-sheli
@@ -66,6 +67,11 @@ tools:
     followups:
       - label: { he: "לפתוח במובידוס" }
         request: { he: "לפתוח במובידוס את המסלול ל{destination}" }
+    rows:
+      each: r.items
+      badge: "{item.line}"
+      title: { he: "עולים ב{item.from}" }
+      value: { he: "{item.departure}" }
     sentences:
       he:
         - "איך <get_there> ל{destination} <transit_or_app>"
@@ -122,6 +128,11 @@ tools:
     say:
       he: "{result.text}"
       he.fail: "לא קיבלתי ממובידוס מסלול מ{origin} ל{destination}. אם מובידוס שאלה אם לאשר את העוזר, צריך לאשר ולבקש שוב."
+    rows:
+      each: result.items
+      badge: "{item.line}"
+      title: { he: "עולים ב{item.from}" }
+      value: { he: "{item.departure}" }
     sentences:
       he:
         - "איך <get_there> מ{origin} ל{destination} <transit_or_app>"
@@ -175,6 +186,11 @@ tools:
     say:
       he: "{r.text}"
       he.fail: "לא קיבלתי ממובידוס מסלול ל{destination}. צריך שהמיקום יהיה מופעל, ושהעוזר יאושר במובידוס: בפעם הראשונה היא שואלת."
+    rows:
+      each: r.items
+      badge: "{item.line}"
+      title: { he: "עולים ב{item.from}" }
+      value: { he: "{item.departure}" }
     sentences:
       he:
         - "איך <get_there> ל{destination} <transit_or_app> {when}"
@@ -237,6 +253,11 @@ tools:
     say:
       he: "{r.text}"
       he.fail: "לא קיבלתי ממובידוס מסלול ל{destination}. צריך שהמיקום יהיה מופעל, ושהעוזר יאושר במובידוס: בפעם הראשונה היא שואלת."
+    rows:
+      each: r.items
+      badge: "{item.line}"
+      title: { he: "עולים ב{item.from}" }
+      value: { he: "{item.departure}" }
     sentences:
       he:
         - "איך <get_there> ל{destination} (עד|לפני) {when} <transit_or_app>"
@@ -296,6 +317,13 @@ tools:
         request: { he: "לפתוח במובידוס את תחנה {code}" }
       - label: { he: "להתקשר למוקד" }
         request: { he: "להתקשר למוקד הקווים של תחנה {code}" }
+    rows:
+      each: result.items
+      badge: "{item.line}"
+      title: { he: "{item.to}" }
+      detail: { he: "{item.detail}" }
+      value: { he: "{item.eta}" }
+      request: { he: "קו {item.line} תחנה {result.code}" }
     sentences:
       he:
         - "<stop_word> [מספר] {code}"
@@ -347,6 +375,13 @@ tools:
     followups:
       - label: { he: "להתקשר למוקד" }
         request: { he: "להתקשר למוקד הקווים של קו {line} בתחנה {code}" }
+    rows:
+      each: result.items
+      badge: "{item.line}"
+      title: { he: "{item.to}" }
+      detail: { he: "{item.detail}" }
+      value: { he: "{item.eta}" }
+      request: { he: "קו {item.line} תחנה {result.code}" }
     sentences:
       he:
         - "(מתי|באיזו שעה) [יוצא|עובר|מגיע|יש] <line_word> {line} [<next_word>] (ב|מ|ל) <stop_word> [מספר] {code}"
@@ -397,6 +432,13 @@ tools:
     followups:
       - label: { he: "לפתוח במובידוס" }
         request: { he: "לפתוח במובידוס את תחנה {result.code}" }
+    rows:
+      each: result.items
+      badge: "{item.line}"
+      title: { he: "{item.to}" }
+      detail: { he: "{item.detail}" }
+      value: { he: "{item.eta}" }
+      request: { he: "קו {item.line} תחנה {result.code}" }
     sentences:
       he:
         - "(~show|~check|~find) [לי] [את] (זמני היציאה של|הזמנים של|לוח הזמנים של) <stop_word> {stop}"
@@ -418,6 +460,7 @@ tools:
       - "מה מגיע עכשיו לתחנה המרכזית"
       - "תבדקי את הזמנים של תחנת הדקל"
     negatives:
+      - "מתי יום ההולדת של יעל"
       - "מתי האוטובוס הבא בתחנה 2186"
       - "קו 32 בתחנה הדקל"
       - "תחנות קרובות"
@@ -444,6 +487,13 @@ tools:
     followups:
       - label: { he: "להתקשר למוקד" }
         request: { he: "להתקשר למוקד הקווים של קו {line} בתחנה {result.code}" }
+    rows:
+      each: result.items
+      badge: "{item.line}"
+      title: { he: "{item.to}" }
+      detail: { he: "{item.detail}" }
+      value: { he: "{item.eta}" }
+      request: { he: "קו {item.line} תחנה {result.code}" }
     sentences:
       he:
         - "<line_word> {line} (ב|מ) <stop_word> {stop}"
@@ -687,6 +737,12 @@ tools:
     followups:
       - label: { he: "לפתוח במובידוס" }
         request: { he: "לפתוח במובידוס את קו {line}" }
+    rows:
+      each: result.items
+      badge: "{item.line}"
+      title: { he: "{item.to}" }
+      detail: { he: "{item.agency}" }
+      request: { he: "קו {item.line} {item.to} במובידוס" }
     sentences:
       he:
         - "<line_word> {line}"
@@ -833,6 +889,12 @@ tools:
         request: { he: "מתי האוטובוס הבא בתחנה {result.code}" }
       - label: { he: "לפתוח במובידוס" }
         request: { he: "לפתוח במובידוס את התחנות ליד {place}" }
+    rows:
+      each: result.items
+      icon: navigation
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "תחנה {item.code}" }
     sentences:
       he:
         - "<stops_word> [<close_word>] (ליד|באזור|בסביבת|בסביבה של) {place}"
@@ -884,6 +946,12 @@ tools:
     followups:
       - label: { he: "זמני יציאה" }
         request: { he: "מתי האוטובוס הבא בתחנה {n.code}" }
+    rows:
+      each: n.items
+      icon: navigation
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      request: { he: "תחנה {item.code}" }
     sentences:
       he:
         - "<stops_word> <close_word> [אליי|אלינו|לכאן|לפה]"

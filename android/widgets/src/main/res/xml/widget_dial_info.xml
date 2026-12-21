@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Dial (U35): 1x1 (a shaped button) or 4x1 (a bar that asks whom to call). Both open the assistant listening for
+  a contact only. Home screen only.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="io.github.efrul.ozersheli.widgets.config.WidgetConfigActivity"
+    android:description="@string/widget_dial_description"
+    android:initialLayout="@layout/glance_default_loading_layout"
+    android:minWidth="40dp"
+    android:minHeight="40dp"
+    android:minResizeWidth="40dp"
+    android:minResizeHeight="40dp"
+    android:maxResizeHeight="110dp"
+    android:previewImage="@drawable/widget_preview_command_bar_image"
+    android:previewLayout="@layout/widget_dial_preview"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="1"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable|configuration_optional" />

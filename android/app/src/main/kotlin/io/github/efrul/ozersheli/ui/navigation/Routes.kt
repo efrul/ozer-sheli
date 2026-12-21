@@ -48,6 +48,10 @@ data object AutomationsRoute
 @Serializable
 data class AutomationRoute(val id: String)
 
+/** The editor of a personal action (U17); without [id], a new one. */
+@Serializable
+data class ActionEditRoute(val id: String? = null)
+
 /** The log of the latest runs of every automation. */
 @Serializable
 data object AutomationRunsRoute

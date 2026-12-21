@@ -73,6 +73,9 @@ import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.ScreenTime
 import io.github.efrul.ozersheli.platform.SystemSettings
 import io.github.efrul.ozersheli.stt.SpeechError
+import io.github.efrul.ozersheli.ui.actions.ActionEditActions
+import io.github.efrul.ozersheli.ui.actions.ActionEditScreen
+import io.github.efrul.ozersheli.ui.actions.ActionEditViewModel
 import io.github.efrul.ozersheli.ui.automations.AutomationActions
 import io.github.efrul.ozersheli.ui.automations.AutomationRunsScreen
 import io.github.efrul.ozersheli.ui.automations.AutomationScreen
@@ -113,6 +116,8 @@ import io.github.efrul.ozersheli.ui.settings.PackImportDialog
 import io.github.efrul.ozersheli.ui.settings.SettingsActions
 import io.github.efrul.ozersheli.ui.settings.SettingsScreen
 import io.github.efrul.ozersheli.ui.settings.SettingsViewModel
+import io.github.efrul.ozersheli.ui.skills.SkillsRoute
+import io.github.efrul.ozersheli.ui.skills.skillsScreens
 import io.github.efrul.ozersheli.ui.stopwatch.StopwatchDestination
 import io.github.efrul.ozersheli.ui.zmanim.ZmanimDestination
 import io.github.efrul.ozersheli.ui.toPreset
@@ -246,12 +251,14 @@ fun OzerNavHost(
         composable<AutomationsRoute> { AutomationsDestination(graph, assistant, nav) }
         composable<AutomationRoute> { entry -> AutomationDestination(graph, entry.toRoute<AutomationRoute>().id, nav) }
         composable<AutomationRunsRoute> { AutomationRunsDestination(graph, nav) }
+        composable<ActionEditRoute> { entry -> ActionEditDestination(graph, entry.toRoute<ActionEditRoute>().id, nav) }
         composable<StopwatchRoute> { entry ->
             StopwatchDestination(graph, entry.toRoute<StopwatchRoute>().tab, onBack = { nav.navigateUp() })
         }
         composable<ZmanimRoute> {
             ZmanimDestination(graph, onBack = { nav.navigateUp() }, onPlace = { nav.navigate(SettingsRoute) })
         }
+        skillsScreens(graph, assistant, nav)
     }
     // When a shortcut, a widget or a notification starts the app, its screen goes over the dashboard before anything is
     // drawn. NavHost sets the controller up in the same way, but only then could the screen be opened, from a dashboard
@@ -325,6 +332,29 @@ private fun AutomationsDestination(graph: AppGraph, assistant: AssistantControll
 
 /** One automation; deleting it goes back. */
 @Composable
+private fun ActionEditDestination(graph: AppGraph, id: String?, nav: NavController) {
+    val vm = viewModel(key = "action-${id ?: "new"}") { ActionEditViewModel(graph, id) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.done) { if (state.done) nav.popBackStack() }
+    ActionEditScreen(
+        draft = state,
+        actions = ActionEditActions(
+            onName = vm::setName,
+            onChoose = vm::choose,
+            onRequest = vm::setRequest,
+            onSwitchMode = vm::setSwitchMode,
+            onInQuick = vm::setInQuick,
+            onShowWhen = vm::setShowWhen,
+            onTry = vm::tryIt,
+            onTried = vm::clearTried,
+            onSave = vm::save,
+            onDelete = vm::delete,
+            onClose = { nav.popBackStack() },
+        ),
+    )
+}
+
+@Composable
 private fun AutomationDestination(graph: AppGraph, id: String, nav: NavController) {
     val vm = viewModel(key = "automation-$id") { AutomationViewModel(graph, id) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -367,7 +397,7 @@ private fun HistoryDestination(graph: AppGraph, assistant: AssistantController, 
     HistoryScreen(
         state = state,
         actions = HistoryActions(
-            onRunAgain = { row -> backHome { assistant.submitText(row.text) } },
+            onRunAgain = { row -> backHome { assistant.runAgain(row.text, row.toolId) } },
             onFix = { row -> backHome { assistant.startTyping(row.text) } },
             onDelete = { row -> vm.delete(row.id) },
             onExport = { scope.launch { context.startActivity(vm.export()) } },
@@ -456,7 +486,17 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
                     }
                 }
             },
-            onTogglePin = vm::togglePin,
+            onHideSuggestion = vm::hide,
+            onQuick = { action ->
+                scope.launch {
+                    graph.runAction(assistant, action, InputSource.TYPED) { screen ->
+                        nav.navigate(graph.routeOf(context, screen))
+                    }
+                }
+            },
+            onSetQuick = vm::setQuick,
+            onNewAction = { nav.navigate(ActionEditRoute()) },
+            onEditAction = { nav.navigate(ActionEditRoute(it)) },
             onOpenReminders = { nav.navigate(RemindersRoute()) },
             onCompleteReminder = vm::completeReminder,
             onNewReminder = { nav.navigate(RemindersRoute(create = true)) },
@@ -811,6 +851,7 @@ private fun SettingsDestination(
             onPauseAutomations = vm::setAutomationsPaused,
             onUpdates = { nav.navigate(UpdatesRoute()) },
             onCustomize = { nav.navigate(CustomizeRoute) },
+            onOpenSkills = { nav.navigate(SkillsRoute) },
             onImportPack = { picker.launch(arrayOf("*/*")) },
             onRemovePack = vm::removePack,
             onRollbackPack = vm::rollbackPack,

@@ -1,9 +1,10 @@
 format: ozer-pack/1
 id: core.calc
-version: 0.3.1
-engine: ">=0.1.0"
+version: 0.3.3
+engine: ">=0.5.0"
 name: { he: "חישובים", en: "Calculations" }
 description: { he: "מחשבון בדיבור: ארבע פעולות, חזקות, שורשים, אחוזים, המרת יחידות וגימטריה." }
+summary: { he: "לחשב בדיבור: חשבון, אחוזים, המרת יחידות וגימטריה" }
 category: info/calc
 tags: [calc, offline]
 author: ozer-sheli
@@ -251,6 +252,7 @@ tools:
         params: { text: "יוסף" }
       - "כמה זה יין בגימטריה"
     negatives:
+      - "כמה זמן הולכים ברגל מהבית לספרייה"
       - "כמה זה 15 כפול 4"
       - "כמה זה 20 אחוז מ-300"
       - "מה התאריך העברי"
