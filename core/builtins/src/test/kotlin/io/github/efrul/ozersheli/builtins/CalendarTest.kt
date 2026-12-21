@@ -317,6 +317,30 @@ class CalendarTest {
     }
 
     @Test
+    fun `the whole day's zmanim, in order, with candle lighting on its day`() = runTest {
+        val wednesday = LocalDate.of(2026, 12, 16)
+        val day = DayZmanim.day(wednesday)
+        assertEquals(
+            listOf(
+                "alot", "sunrise", "sof_shma", "sof_tefila", "chatzot",
+                "mincha_gedola", "mincha_ketana", "plag", "sunset", "tzeit",
+            ),
+            day.map { it.id },
+        )
+        assertEquals(day.sortedBy { it.at }, day)
+        // The same times zmanim.get gives, the Gra's where it gives two.
+        suspend fun given(which: String) =
+            ZmanimGet().invoke(mapOf("which" to which), BuiltinContext(wednesday.atTime(4, 0))).data
+        assertEquals(given("sunset")["time"], day.single { it.id == "sunset" }.at.toLocalTime().toString())
+        val shma = day.single { it.id == "sof_shma" }.at.toLocalTime().toString()
+        assertTrue(shma in given("sof_shma")["text"].toString(), "$shma is one of the times given")
+
+        val friday = DayZmanim.day(wednesday.plusDays(2))
+        assertEquals(LocalTime.of(15, 57), friday.single { it.id == "candle_lighting" }.at.toLocalTime())
+        assertEquals("sunset", friday[friday.indexOfFirst { it.id == "candle_lighting" } + 1].id)
+    }
+
+    @Test
     fun `the next candle lighting and the end of Shabbat`() {
         val friday = LocalDate.of(2026, 12, 18)
         val saturday = friday.plusDays(1)

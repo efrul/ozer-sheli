@@ -513,6 +513,38 @@ object DayZmanim {
         }.firstOrNull { it.at.isAfter(now) }
     }
 
+    /**
+     * The zmanim of [date] at [place], in the order of the day, as the zmanim widget shows them (and the zmanim screen
+     * can): dawn to nightfall, with the Gra's time for the end of Shema and of prayer, as `zmanim.get` gives it second.
+     * Candle lighting joins them on its days. Each has its `zmanim.get` id, for a surface that names it shorter.
+     */
+    fun day(date: LocalDate, place: ZmanimPlace = ZmanimPlaces.JERUSALEM): List<DayZman> {
+        val dates = HebrewDates(place.inIsrael)
+        val day = FULL_DAY.mapNotNull { zman ->
+            val time = ZmanimTimes.opinions(zman, place, date, dates).lastOrNull()?.time ?: return@mapNotNull null
+            DayZman(zman.id, zman.label, date.atTime(time))
+        }
+        val candles = candleLighting(date, place)?.let {
+            DayZman(Zman.CANDLE_LIGHTING.id, Zman.CANDLE_LIGHTING.label, date.atTime(it))
+        }
+        return (day + listOfNotNull(candles)).sortedBy { it.at }
+    }
+
     private const val WEEK = 7L
     private val DAY = listOf(Zman.SUNRISE, Zman.CHATZOT, Zman.SUNSET, Zman.TZEIT)
+    private val FULL_DAY = listOf(
+        Zman.ALOT,
+        Zman.SUNRISE,
+        Zman.SOF_SHMA,
+        Zman.SOF_TEFILA,
+        Zman.CHATZOT,
+        Zman.MINCHA_GEDOLA,
+        Zman.MINCHA_KETANA,
+        Zman.PLAG,
+        Zman.SUNSET,
+        Zman.TZEIT,
+    )
 }
+
+/** One of the day's zmanim ([DayZmanim.day]): its `zmanim.get` [id], its Hebrew [name] and when it is. */
+data class DayZman(val id: String, val name: String, val at: LocalDateTime)
