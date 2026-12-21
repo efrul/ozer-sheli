@@ -8,8 +8,25 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Relation
 
-/** A note. [color] is a note-tint id from the design system ("primary", "yellow"…), so it follows the preset. */
-@Entity(tableName = "notes")
+/**
+ * A note. [color] is a note-tint id from the design system ("primary", "yellow"…), so it follows the preset.
+ *
+ * Since version 7 (docs/design/screens.md §4): [checklist] shows it as a checklist, whose rows are its [NoteItem]s (the
+ * body stays, above them); [reminderId] is the reminder set on it, which goes back to null when that reminder is
+ * deleted. Its labels are [NoteLabel] rows.
+ */
+@Entity(
+    tableName = "notes",
+    foreignKeys = [
+        ForeignKey(
+            entity = Reminder::class,
+            parentColumns = ["id"],
+            childColumns = ["reminderId"],
+            onDelete = ForeignKey.SET_NULL,
+        ),
+    ],
+    indices = [Index("reminderId")],
+)
 data class Note(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
@@ -18,7 +35,49 @@ data class Note(
     val pinned: Boolean = false,
     val createdAt: Long,
     val updatedAt: Long,
+    @ColumnInfo(defaultValue = "0") val checklist: Boolean = false,
+    val reminderId: Long? = null,
 )
+
+/** A row of a note in checklist mode (since version 7). Goes with its note. */
+@Entity(
+    tableName = "note_items",
+    foreignKeys = [
+        ForeignKey(
+            entity = Note::class,
+            parentColumns = ["id"],
+            childColumns = ["noteId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("noteId")],
+)
+data class NoteItem(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val noteId: Long,
+    val text: String,
+    val done: Boolean = false,
+    val position: Int = 0,
+)
+
+/**
+ * A label on a note ("עבודה", "מתכונים"), one row per note and label (since version 7). [label] is kept as it was
+ * written; the notes screen filters by it.
+ */
+@Entity(
+    tableName = "note_labels",
+    primaryKeys = ["noteId", "label"],
+    foreignKeys = [
+        ForeignKey(
+            entity = Note::class,
+            parentColumns = ["id"],
+            childColumns = ["noteId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("label")],
+)
+data class NoteLabel(val noteId: Long, val label: String)
 
 enum class ReminderRepeat { NONE, DAILY, WEEKDAYS, WEEKLY, MONTHLY }
 
@@ -29,6 +88,14 @@ enum class ReminderRepeat { NONE, DAILY, WEEKDAYS, WEEKLY, MONTHLY }
  * [dayOfMonth] is the day a monthly reminder repeats on (1–31), kept apart from [triggerAt] because a short month
  * moves that one time to its last day ("ב-31" is February 28th, then March 31st again). It is null for every other
  * reminder, and for monthly ones made before schema version 2, which repeat on the day of [triggerAt].
+ *
+ * Since version 7 (docs/design/screens.md §5): [priority] is [PRIORITY_LOW], [PRIORITY_NORMAL] or [PRIORITY_HIGH].
+ * [hebrewDay] and [hebrewMonth] are the Hebrew date a reminder repeats on every year, kept like [dayOfMonth] because
+ * the Gregorian date moves; months are numbered as in KosherJava's `JewishCalendar` (Nisan 1 … Adar 12, Adar II 13):
+ * a date in the Adar of a common year is 12, and in a leap year 12 (Adar I) or 13 (Adar II). [hebrewRule] is the
+ * answer to the question asked once when that date is not in every year, which says what it is in the other kind of
+ * year: see [HebrewDateRule].
+ * All three are null for any other reminder.
  */
 @Entity(tableName = "reminders", indices = [Index("triggerAt"), Index("done")])
 data class Reminder(
@@ -40,7 +107,17 @@ data class Reminder(
     val doneAt: Long? = null,
     val createdAt: Long,
     val dayOfMonth: Int? = null,
-)
+    @ColumnInfo(defaultValue = "0") val priority: Int = PRIORITY_NORMAL,
+    val hebrewDay: Int? = null,
+    val hebrewMonth: Int? = null,
+    val hebrewRule: String? = null,
+) {
+    companion object {
+        const val PRIORITY_LOW = -1
+        const val PRIORITY_NORMAL = 0
+        const val PRIORITY_HIGH = 1
+    }
+}
 
 /** A user list ("קניות", "מטלות"). Named TaskList to avoid clashing with kotlin.collections.List. */
 @Entity(tableName = "lists", indices = [Index("name")])
@@ -133,6 +210,11 @@ data class HistoryEntry(
  * the id of its trigger's tool ("trigger.place.arrive"), which its icon is chosen by. An automation saved before they
  * were kept (version 6) has none of them, and shows [title] alone. [name] is what the user called it ("מצב לילה"),
  * null until they do.
+ *
+ * Since version 7 (ADR-0019, docs/design/screens.md §7): [onEnd] is what happens when a trigger that has an end ends
+ * (disconnecting, leaving a place, the end of a time range): [END_KEEP] or [END_RESTORE]. [notifyAfterRun] shows the
+ * notification after it runs, as before version 7; [askFirst] asks before running instead. An automation whose plan has
+ * no trigger is the steps of a personal action ([PersonalAction.automationId]).
  */
 @Entity(tableName = "automations")
 data class SavedAutomation(
@@ -152,7 +234,18 @@ data class SavedAutomation(
     val thenText: String? = null,
     val triggerTool: String? = null,
     val name: String? = null,
-)
+    @ColumnInfo(defaultValue = "'keep'") val onEnd: String = END_KEEP,
+    @ColumnInfo(defaultValue = "1") val notifyAfterRun: Boolean = true,
+    @ColumnInfo(defaultValue = "0") val askFirst: Boolean = false,
+) {
+    companion object {
+        /** When the trigger ends, nothing changes back. */
+        const val END_KEEP = "keep"
+
+        /** When the trigger ends, the steps that can be undone go back to the values in `automation_restores`. */
+        const val END_RESTORE = "restore"
+    }
+}
 
 /**
  * A confirmed automation in words: all of it in one line ([title]), and in the parts its card shows ([SavedAutomation]'s
@@ -199,3 +292,127 @@ data class AutomationRunEntry(
     val error: String? = null,
     val steps: String? = null,
 )
+
+/**
+ * What a step changed when its automation fired, kept so that [SavedAutomation.END_RESTORE] can put it back when the
+ * trigger ends, even after the process was stopped (ADR-0019: the undo of a run lives in memory only). [previous] is the
+ * value before the step as JSON, in the form the step's tool reads (`{"on": true}`, `{"level": 7}`). Rows are deleted
+ * once restored, and go with their automation.
+ */
+@Entity(
+    tableName = "automation_restores",
+    foreignKeys = [
+        ForeignKey(
+            entity = SavedAutomation::class,
+            parentColumns = ["id"],
+            childColumns = ["automationId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("automationId")],
+)
+data class AutomationRestore(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val automationId: String,
+    val stepId: String,
+    val toolId: String,
+    val previous: String,
+    val savedAt: Long,
+)
+
+/**
+ * A personal action (ADR-0019, docs/design/screens.md §17): its [name], which is also what to say to run it, its [icon]
+ * (an icon id of the design system), and what a tap does ([kind], one of the `KIND_` values, with [target] as JSON):
+ *
+ * - [KIND_RUN_PLAN]: steps in ozer-plan/1. They are kept once, in the automation [automationId], whose plan has no
+ *   trigger until "להפעיל לבד" adds one; [target] is null.
+ * - [KIND_OPEN_SCREEN]: `{"screen": "zmanim", "args": {…}}`. [KIND_TOGGLE]: `{"tool": "torch.set", "args": {…}}`.
+ *   [KIND_LISTEN]: `{"tool": "notes.create"}`. [KIND_SAY], [KIND_TYPE]: `{"text": "…"}`.
+ *
+ * A value left to "לשאול בכל פעם" is a slot missing from the arguments or the plan, so the assistant asks for it.
+ * [showWhen] is when it is suggested, as ozer-plan/1 conditions in JSON (`{"if": […]}`), null for always. [places] is
+ * where the user put it, comma-separated `PLACE_` values. [position] orders it among the user's own actions.
+ */
+@Entity(
+    tableName = "actions",
+    foreignKeys = [
+        ForeignKey(
+            entity = SavedAutomation::class,
+            parentColumns = ["id"],
+            childColumns = ["automationId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("automationId")],
+)
+data class PersonalAction(
+    @PrimaryKey val id: String,
+    val name: String,
+    val icon: String? = null,
+    val kind: String,
+    val target: String? = null,
+    val automationId: String? = null,
+    val showWhen: String? = null,
+    @ColumnInfo(defaultValue = "''") val places: String = "",
+    @ColumnInfo(defaultValue = "0") val position: Int = 0,
+    val createdAt: Long,
+    val updatedAt: Long,
+) {
+    companion object {
+        const val KIND_OPEN_SCREEN = "open_screen"
+        const val KIND_TOGGLE = "toggle"
+        const val KIND_RUN_PLAN = "run_plan"
+        const val KIND_LISTEN = "listen"
+        const val KIND_SAY = "say"
+        const val KIND_TYPE = "type"
+
+        const val PLACE_HOME = "home"
+        const val PLACE_WIDGET = "widget"
+        const val PLACE_QUICK_SETTINGS = "quick_settings"
+        const val PLACE_SHORTCUT = "shortcut"
+    }
+}
+
+enum class EventRepeat { NONE, DAILY, WEEKLY, MONTHLY, YEARLY, HEBREW_YEARLY }
+
+/**
+ * The answer to the question asked once when an event or reminder falls on a Hebrew date that not every year has
+ * (ADR-0020), stored as its [name] (`hebrewRule`): Adar in a leap year ([ADAR_I], [ADAR_II], [BOTH_ADARS]), and the
+ * 30th of Cheshvan or Kislev in a year where the month is short ([DAY_29], [NEXT_DAY]).
+ */
+enum class HebrewDateRule { ADAR_I, ADAR_II, BOTH_ADARS, DAY_29, NEXT_DAY }
+
+/**
+ * An event of the assistant's own calendar (ADR-0020, docs/design/screens.md §14). [startAt] and [endAt] are epoch
+ * milliseconds; an [allDay] event starts at local midnight of its day. [dateBasis] says which calendar the user chose
+ * it by ("gregorian" or "hebrew"); a Hebrew one keeps its Hebrew date in [hebrewDay], [hebrewMonth] and [hebrewYear],
+ * with [hebrewRule] when the date needed it. Months are numbered as in KosherJava's `JewishCalendar` (Nisan 1 … Adar
+ * 12, Adar II 13): Adar of a common year is 12, and in a leap year 12 (Adar I) or 13 (Adar II); [hebrewRule] says what
+ * it is in the other kind of year.
+ * [reminders] is how long before it to remind, in minutes, comma-separated ("1440,30"), and [location] and [note]
+ * are free text.
+ */
+@Entity(tableName = "events", indices = [Index("startAt")])
+data class CalendarEvent(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val title: String,
+    val startAt: Long,
+    val endAt: Long? = null,
+    val allDay: Boolean = false,
+    val repeat: EventRepeat = EventRepeat.NONE,
+    val dateBasis: String = BASIS_GREGORIAN,
+    val hebrewDay: Int? = null,
+    val hebrewMonth: Int? = null,
+    val hebrewYear: Int? = null,
+    val hebrewRule: String? = null,
+    val location: String? = null,
+    val note: String? = null,
+    val reminders: String? = null,
+    val createdAt: Long,
+    val updatedAt: Long,
+) {
+    companion object {
+        const val BASIS_GREGORIAN = "gregorian"
+        const val BASIS_HEBREW = "hebrew"
+    }
+}
