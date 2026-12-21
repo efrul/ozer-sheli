@@ -12,11 +12,14 @@ import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.platform.AppActions
 import io.github.efrul.ozersheli.platform.AppEntry
 import io.github.efrul.ozersheli.platform.AppIndex
+import io.github.efrul.ozersheli.platform.ContactMatch
+import io.github.efrul.ozersheli.platform.ContactPhone
 import io.github.efrul.ozersheli.platform.ContactsDirectory
 import io.github.efrul.ozersheli.platform.DeclaredActions
 import io.github.efrul.ozersheli.platform.MissingAccess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.time.LocalDateTime
 
 /** `apps.open`: `app` (an app object with `package`, a package name, or a spoken name) → `package`, `label`. */
 class AppsOpen(private val context: Context, private val apps: AppIndex) : Builtin {
@@ -107,7 +110,11 @@ class PhoneDial(private val context: Context, private val directCalls: suspend (
         if (direct && !CallMode.allowed(this.context)) {
             return BuiltinResult.fail(MissingAccess.reason(Manifest.permission.CALL_PHONE))
         }
-        val result = mapOf("number" to number, "direct" to direct, "action" to CallMode.action(direct))
+        val action = CallMode.action(direct)
+        // "פתחתי חיוג לנועם לוי.": the answer when the tool calls a contact by name (since 0.5).
+        val text = Args.string(args, "name")?.let { "$action ${hebrewPrefix("ל", it)}." }
+            ?: "$action ${hebrewPrefix("ל", CallLines.number(number))}."
+        val result = mapOf("number" to number, "direct" to direct, "action" to action, "text" to text)
         if (context.dryRun) return BuiltinResult(data = result)
         val intent = Intent(if (direct) Intent.ACTION_CALL else Intent.ACTION_DIAL, Uri.fromParts("tel", number, null))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -138,10 +145,19 @@ internal object CallMode {
  * `contacts.find`: `query` (a name, nickname or family word such as "אמא"), optional `limit` → `found`, `name`,
  * `phone`, `phoneDigits`, `intl`, `count`, `matches`. With `require: true` (since 0.3) no match is a failure, so a
  * tool that only answers with the contact ("מה המספר של…") says its `he.fail`. Needs `READ_CONTACTS`.
+ *
+ * Since 0.5 (U7, docs/design/screens.md §18): `ambiguous` when several contacts fit the name as well
+ * ([ContactsDirectory.ambiguous]), with `text` ("לאיזה נועם? נועם לוי, נועם כהן או נועם ומיכל?") and `items`, a row
+ * for each (`name`, `kind`, `phone`, `detail` "נייד · 050-123-4567", `request` "להתקשר לנועם לוי"). When the next
+ * search, within [PICK_WINDOW_MINUTES], is one of them by its full name, it is remembered as that name's contact.
+ * And `card`, the contact in one line ("יעל כהן: נייד 052-111-2222."), when it is clear who.
  */
 class ContactsFind(private val contacts: ContactsDirectory) : Builtin {
     override val id = "contacts.find"
     override val permissions: Set<String> = setOf(Manifest.permission.READ_CONTACTS)
+
+    /** The last "לאיזה…?": the name, the contacts it offered, and when. */
+    private var asked: Triple<String, Set<Long>, LocalDateTime>? = null
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
         val query =
@@ -150,6 +166,10 @@ class ContactsFind(private val contacts: ContactsDirectory) : Builtin {
         val matches = contacts.find(query, Args.int(args, "limit")?.coerceIn(1, 20) ?: 5)
         val best = matches.firstOrNull()?.phone
         if (best == null && Args.bool(args, "require") == true) return BuiltinResult.fail("no contact matches $query")
+        val ambiguous = ContactsDirectory.ambiguous(matches)
+        val shown = if (ambiguous) matches.filter { it.score >= matches[0].score - AMBIGUOUS_RANGE } else emptyList()
+        remember(query, best, ambiguous, shown, context.now)
+        val sameNames = shown.groupingBy { it.phone.name }.eachCount()
         return BuiltinResult(
             data = mapOf(
                 "found" to (best != null),
@@ -159,7 +179,61 @@ class ContactsFind(private val contacts: ContactsDirectory) : Builtin {
                 "intl" to best?.international,
                 "count" to matches.size,
                 "matches" to matches.map { mapOf("name" to it.phone.name, "phone" to it.phone.number) },
+                "ambiguous" to ambiguous,
+                "text" to if (ambiguous) question(query, shown.map { it.phone.name }.distinct()) else null,
+                // "מי זה אלון?" (U55): the contact in one line, when it is clear who.
+                "card" to best?.takeIf { !ambiguous }?.let(::card),
+                "items" to shown.map { match ->
+                    val phone = match.phone
+                    val number = CallLines.number(phone.number)
+                    // Two contacts by the same full name are told apart by their numbers.
+                    val target = if ((sameNames[phone.name] ?: 0) > 1) number else phone.name
+                    mapOf(
+                        "name" to phone.name,
+                        "kind" to phone.kind,
+                        "phone" to number,
+                        "detail" to listOfNotNull(phone.kind, number).joinToString(" · "),
+                        "request" to "להתקשר ${hebrewPrefix("ל", target)}",
+                    )
+                },
             ),
         )
+    }
+
+    /** Asked now, or picked by its full name right after being asked: then [query]'s contact is remembered. */
+    private fun remember(
+        query: String,
+        best: ContactPhone?,
+        ambiguous: Boolean,
+        shown: List<ContactMatch>,
+        now: LocalDateTime,
+    ) {
+        if (ambiguous) {
+            asked = Triple(query, shown.map { it.phone.contactId }.toSet(), now)
+            return
+        }
+        val (name, offered, at) = asked ?: return
+        if (best == null || now.isAfter(at.plusMinutes(PICK_WINDOW_MINUTES))) return
+        val byFullName = ContactsDirectory.normalize(best.name) == ContactsDirectory.normalize(query)
+        if (best.contactId in offered && byFullName) {
+            contacts.pick(name, best.contactId)
+            asked = null
+        }
+    }
+
+    /** "יעל כהן: נייד 052-111-2222." */
+    private fun card(phone: ContactPhone): String {
+        val number = listOfNotNull(phone.kind, CallLines.number(phone.number)).joinToString(" ")
+        return "${phone.name}: $number."
+    }
+
+    private fun question(query: String, names: List<String>): String =
+        "לאיזה ${query.trim()}? " + names.dropLast(1).joinToString(", ") + " או " + names.last() + "?"
+
+    private companion object {
+        const val PICK_WINDOW_MINUTES = 10L
+
+        /** Contacts this close to the best are offered with it. */
+        const val AMBIGUOUS_RANGE = 0.05
     }
 }

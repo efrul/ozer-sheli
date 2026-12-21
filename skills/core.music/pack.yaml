@@ -1,9 +1,10 @@
 format: ozer-pack/1
 id: core.music
-version: 0.2.1
-engine: ">=0.3.0"
+version: 0.2.2
+engine: ">=0.5.0"
 name: { he: "מוזיקה בטלפון", en: "Music on the phone" }
 description: { he: "ניגון שיר, אמן, אלבום או פלייליסט לפי שם, בנגן המוזיקה של הטלפון. בלי אינטרנט כשהשירים שמורים בטלפון." }
+summary: { he: "לנגן שיר, אמן, אלבום או פלייליסט לפי השם" }
 category: media
 tags: [music, offline]
 author: ozer-sheli

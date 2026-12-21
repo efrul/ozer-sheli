@@ -218,6 +218,7 @@ internal object Transit {
 /** Moovidos's answers in words. */
 internal object TransitText {
     private const val MAX_ROWS = 6
+    private const val MAX_ITEMS = 20
     private const val SOON_MINUTES = 60
 
     private data class Departure(val time: String, val inMinutes: Int)
@@ -263,8 +264,26 @@ internal object TransitText {
             "dial" to data.optJSONObject("dial")?.optString("uri"),
             "count" to rows.size,
             "next" to rows.firstOrNull()?.first?.time,
+            // A row for each line and direction (docs/design/screens.md §18): Moovidos has the timetable only.
+            "items" to rows.take(MAX_ITEMS).map { row ->
+                mapOf(
+                    "line" to row.line,
+                    "headsign" to row.headsign,
+                    "to" to hebrewPrefix("ל", row.headsign),
+                    "eta" to eta(row.first, minutesLeft),
+                    "detail" to listOfNotNull("לפי הלוח", row.next?.let { "ואז ${it.time}" }).joinToString(" · "),
+                )
+            },
             "text" to text,
         )
+    }
+
+    /** At a row's end: "עכשיו", "4 דק׳", "09:52", "מחר 05:42". */
+    private fun eta(departure: Departure, minutesLeft: Int): String = when {
+        departure.inMinutes <= 0 -> "עכשיו"
+        departure.inMinutes < SOON_MINUTES -> "${departure.inMinutes} דק׳"
+        departure.inMinutes > minutesLeft -> "מחר ${departure.time}"
+        else -> departure.time
     }
 
     private fun whenLeaves(departure: Departure, minutesLeft: Int): String = when {
@@ -290,6 +309,15 @@ internal object TransitText {
             "address" to first.optString("address"),
             "distance" to first.optInt("distance_m"),
             "count" to list.size,
+            "items" to list.map { stop ->
+                val lines = lines(stop.optJSONArray("lines"))
+                mapOf(
+                    "code" to stop.optString("code"),
+                    "name" to stop.optString("name"),
+                    "detail" to listOf(distance(stop.optInt("distance_m")), lines).filter { it.isNotBlank() }
+                        .joinToString(" · "),
+                )
+            },
             "text" to text,
         )
     }
@@ -331,8 +359,9 @@ internal object TransitText {
         }
         val minutes = journey.optInt("duration_minutes")
         val took = HebrewText.duration(minutes * 60L)
-        val day = data.optString("date").takeIf { it.length == 8 }
+        val serviceDay = data.optString("date").takeIf { it.length == 8 }
             ?.let { runCatching { LocalDate.parse(it, DateTimeFormatter.BASIC_ISO_DATE) }.getOrNull() }
+        val day = serviceDay?.let { departureDay(it, journey.optString("departure"), today) }
             ?.takeIf { it != today }
             ?.let { " ${HebrewText.relativeDay(it, today)}" }
             .orEmpty()
@@ -354,6 +383,14 @@ internal object TransitText {
                 "\nמגיעים ב-${journey.optString("arrival")}, אחרי $took, $transfers$walk."
         }
         return mapOf(
+            // A row for each ride: its line, where to get on, and when.
+            "items" to rides.map { leg ->
+                mapOf(
+                    "line" to leg.optString("line"),
+                    "from" to leg.optJSONObject("from")?.optString("name").orEmpty(),
+                    "departure" to leg.optString("departure"),
+                )
+            },
             "departure" to journey.optString("departure"),
             "arrival" to journey.optString("arrival"),
             "minutes" to minutes,
@@ -363,6 +400,24 @@ internal object TransitText {
             "text" to text,
         )
     }
+
+    /**
+     * The day a trip leaves (U75). Moovidos gives the service day, which runs past midnight: a trip at 00:40 belongs to
+     * the day before, and its time may be written "24:40". Such a trip leaves the next calendar day.
+     */
+    fun departureDay(serviceDay: LocalDate, departure: String, today: LocalDate): LocalDate {
+        val hour = departure.substringBefore(':').toIntOrNull() ?: return serviceDay
+        return when {
+            hour >= HOURS_IN_DAY -> serviceDay.plusDays(1)
+            hour < SERVICE_DAY_ENDS && serviceDay.isBefore(today) -> serviceDay.plusDays(1)
+            else -> serviceDay
+        }
+    }
+
+    private const val HOURS_IN_DAY = 24
+
+    /** A service day's trips after midnight leave before this hour. */
+    private const val SERVICE_DAY_ENDS = 5
 
     /** A line's directions: one sentence, or a line per company when several run a line by that number. */
     fun line(data: JSONObject, number: String): Map<String, Any?>? {
@@ -392,6 +447,19 @@ internal object TransitText {
             "line" to number,
             "agency" to list[0].optString("agency"),
             "count" to list.size,
+            // A row for each direction of each company's line.
+            "items" to list.flatMap { route ->
+                val directions = route.optJSONArray("directions") ?: JSONArray()
+                (0 until directions.length()).mapNotNull { directions.optJSONObject(it)?.optString("headsign") }
+                    .filter { it.isNotBlank() }.distinct().map { headsign ->
+                        mapOf(
+                            "line" to number,
+                            "headsign" to headsign,
+                            "to" to hebrewPrefix("ל", headsign),
+                            "agency" to route.optString("agency"),
+                        )
+                    }
+            },
             "text" to text,
         )
     }

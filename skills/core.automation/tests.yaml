@@ -23,6 +23,10 @@ tests:
     plan: { kind: automation, trigger: trigger.zmanim, steps: [reminders.create] }
   - text: "בשקיעה תדליק את הפנס"
     plan: { kind: automation, trigger: trigger.zmanim, steps: [torch.set] }
+  - text: "כשמגיעה השקיעה תזכיר לי להדליק נרות"
+    plan: { kind: automation, trigger: trigger.zmanim, steps: [reminders.create] }
+  - text: "כשמגיע הזמן של צאת השבת תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.zmanim, steps: [torch.set] }
 
   # Conditions: checked now, or when the trigger fires.
   - text: "אם זה שבת תשתיק את הטלפון"

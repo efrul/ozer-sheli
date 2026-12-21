@@ -45,8 +45,9 @@ python3 -I tools/nlu-eval/old_corpus.py <התיקייה של ozer.tsv ו-compoun
 | `messages_read` | `notifications.read` | |
 | `wifi`, `bluetooth` | `setting.switch` | |
 | `silent`, `vibrate` | `ringer.set` | |
-| `calls_log` | `calls.last` | |
+| `calls_log` | `calls.day` כשיש יום ("מי התקשר היום"), `calls.log` לרשימה לבד ("שיחות אחרונות", "שיחות שלא נענו"), אחרת `calls.last` | מ-2026-12-21, אחרי `core.calls` 0.5: הכלים החדשים מדויקים יותר מהתווית הישנה |
 | `navigate` | `navigate.home` כשיש "הביתה", אחרת `navigate.to` | |
+| `wiki` | `contacts.show` ב"מי זה …" ו"מי זאת …", אחרת `web.search` | מ-2026-12-21 (U55): שם לא הולך לרשת בלי בקשה, ו-`contacts.show` אומר איך לחפש כשאין איש קשר כזה |
 | `oos` | `null` | בקשה שאסור שתפעיל כלי |
 | `note_delete` | לא נכנסה | 12 שורות. כשהן נכתבו לא היה כלי שמוחק פתק. `notes.delete` נוסף ב-2026-12-19, והן ייכנסו בהרצה הבאה של המחולל, שלא נמצא במאגר |
 

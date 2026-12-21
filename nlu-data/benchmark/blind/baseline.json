@@ -12,13 +12,13 @@
     "metrics": {
         "intent": 98.5,
         "slotF1": 99.8,
-        "exact": 98.4,
+        "exact": 98.5,
         "rejection": 96.3,
         "plans": 95.0,
         "noisyIntent": null,
         "futurePlans": 10.0,
-        "latencyP50Ms": 5.88,
-        "latencyP95Ms": 17.81
+        "latencyP50Ms": 6.39,
+        "latencyP95Ms": 19.39
     },
     "intents": {
         "alarm.next": {
@@ -63,8 +63,8 @@
         },
         "brightness.set": {
             "lines": 127,
-            "accuracy": 100.0,
-            "exact": 100.0
+            "accuracy": 99.2,
+            "exact": 99.2
         },
         "calc.evaluate": {
             "lines": 31,
@@ -91,10 +91,20 @@
             "accuracy": 66.7,
             "exact": 66.7
         },
+        "calls.day": {
+            "lines": 1,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
         "calls.last": {
-            "lines": 16,
-            "accuracy": 87.5,
-            "exact": 87.5
+            "lines": 13,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "calls.log": {
+            "lines": 2,
+            "accuracy": 100.0,
+            "exact": 100.0
         },
         "camera.photo": {
             "lines": 26,
@@ -108,6 +118,11 @@
         },
         "contacts.number": {
             "lines": 56,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "contacts.show": {
+            "lines": 1,
             "accuracy": 100.0,
             "exact": 100.0
         },
@@ -322,7 +337,12 @@
             "exact": 100.0
         },
         "torch.set": {
-            "lines": 172,
+            "lines": 168,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "torch.toggle": {
+            "lines": 4,
             "accuracy": 100.0,
             "exact": 100.0
         },
@@ -347,9 +367,9 @@
             "exact": 100.0
         },
         "web.search": {
-            "lines": 18,
-            "accuracy": 72.2,
-            "exact": 72.2
+            "lines": 17,
+            "accuracy": 70.6,
+            "exact": 70.6
         },
         "whatsapp.send": {
             "lines": 8,
@@ -385,8 +405,8 @@
         },
         "fem": {
             "lines": 781,
-            "intent": 99.4,
-            "exact": 99.4,
+            "intent": 99.3,
+            "exact": 99.3,
             "rejection": 95.8
         },
         "future": {
@@ -427,8 +447,8 @@
         },
         "short": {
             "lines": 353,
-            "intent": 97.3,
-            "exact": 97.3,
+            "intent": 97.9,
+            "exact": 97.9,
             "rejection": 100.0
         }
     },
@@ -507,8 +527,8 @@
             "id": "old-o73",
             "text": "מתי השקיעה בתל אביב",
             "expected": "zmanim.get",
-            "got": "moovidos.stop_named 0.61 {\"stop\":\"השקיעה בתל אביב\"}",
-            "reason": "expected zmanim.get (ranked #2)"
+            "got": "calls.from 0.65 {\"contact\":{\"query\":\"השקיעה בתל אביב\"}}",
+            "reason": "expected zmanim.get (ranked #4)"
         },
         {
             "id": "old-o85",
@@ -529,7 +549,7 @@
             "text": "מה יש לי היום",
             "expected": "calendar.events",
             "got": "reminders.list 1.00 {\"range\":\"today\"}",
-            "reason": "expected calendar.events (ranked #3)"
+            "reason": "expected calendar.events (ranked #4)"
         },
         {
             "id": "old-o127",
@@ -602,13 +622,6 @@
             "reason": "expected sms.compose (ranked #2)"
         },
         {
-            "id": "old-o274",
-            "text": "שיחות אחרונות",
-            "expected": "calls.last",
-            "got": "calls.log 1.00",
-            "reason": "expected calls.last (ranked #2)"
-        },
-        {
             "id": "old-o299",
             "text": "תחזיר לה הודעה שאני עסוק",
             "expected": "notifications.reply",
@@ -641,7 +654,7 @@
             "text": "מי כתב את התנ\"ך",
             "expected": "web.search",
             "got": "notifications.read 0.67",
-            "reason": "expected web.search (ranked #2)"
+            "reason": "expected web.search (ranked #3)"
         },
         {
             "id": "old-o440",
@@ -669,7 +682,7 @@
             "text": "מי המציא את הטלפון",
             "expected": "web.search",
             "got": "contacts.number 0.67",
-            "reason": "expected web.search (ranked #2)"
+            "reason": "expected web.search (ranked #3)"
         },
         {
             "id": "old-o483",
@@ -781,7 +794,7 @@
             "text": "מה יש לי היום",
             "expected": "calendar.events",
             "got": "reminders.list 1.00 {\"range\":\"today\"}",
-            "reason": "expected calendar.events (ranked #3)"
+            "reason": "expected calendar.events (ranked #4)"
         },
         {
             "id": "old-v-agenda-x-plain-1230",
@@ -802,14 +815,14 @@
             "text": "תראי לי מה יש לי היום",
             "expected": "calendar.events",
             "got": "reminders.list 0.86 {\"range\":\"today\"}",
-            "reason": "expected calendar.events (ranked #3)"
+            "reason": "expected calendar.events (ranked #4)"
         },
         {
-            "id": "old-v-calls_log-x-plain-1248",
-            "text": "שיחות שלא נענו",
-            "expected": "calls.last",
-            "got": "calls.log 1.00",
-            "reason": "expected calls.last (ranked #2)"
+            "id": "old-w-brightness-חזק-impf-1741",
+            "text": "חזקי את בהירות הטלפון",
+            "expected": "brightness.set",
+            "got": "contacts.number 0.95 {\"contact\":{\"query\":\"חזקי את בהירות\"}}",
+            "reason": "expected brightness.set (ranked #2)"
         },
         {
             "id": "old-w-shop_show-אמור-inf-1866",
