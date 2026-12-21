@@ -127,5 +127,18 @@
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
         </activity>
+
+        <!-- My actions 1x1 to 4x2 (U35): the chosen actions; a switch turns over in place. -->
+        <receiver
+            android:name=".actions.MyActionsWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_actions_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_actions_info" />
+        </receiver>
     </application>
 </manifest>
