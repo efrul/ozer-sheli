@@ -242,7 +242,7 @@ class DefaultAssistantEngine(
 
             hasPending() && lastOpen != null && isRepeat(text, now) -> askAgain(lastOpen!!)
 
-            request.tool != null -> understandFor(request.tool, request, text, now)
+            request.tool != null -> picked(request.tool, text, now) ?: understandFor(request.tool, request, text, now)
 
             else -> pendingReply(text, now) ?: followUp(request, text, now) ?: understand(request, text, now)
         }
@@ -385,7 +385,8 @@ class DefaultAssistantEngine(
             val index = pendingChoice.indexOf(text)
             if (index != null) {
                 choice = null
-                return proceed(pendingChoice.options[index], pendingChoice.utterance, now, confirmed = true)
+                // Picking settles what was meant, not whether to do it: a tool that always asks still asks.
+                return proceed(pendingChoice.options[index], pendingChoice.utterance, now, confirmed = false)
             }
         }
         val pendingQuestion = question ?: return null
@@ -451,6 +452,18 @@ class DefaultAssistantEngine(
         return proceed(asked.copy(params = mapOf(param to value), missing = emptyList()), text, now, confirmed = false)
     }
 
+    /**
+     * [toolId] picked from the "did you mean" that is open for the same words (U54): that option goes on. Null when no
+     * such choice is open: then the words are read for that tool ([understandFor]), as "נסו שוב", history and a second
+     * tap send them once the choice is gone.
+     */
+    private suspend fun picked(toolId: String, text: String, now: LocalDateTime): Response? {
+        val open = choice?.takeIf { it.utterance == text } ?: return null
+        val option = open.options.firstOrNull { it.toolId == toolId } ?: return null
+        choice = null
+        return proceed(option, open.utterance, now, confirmed = false)
+    }
+
     /** How a request at [now] is read: after [lastToolId], with the apps installed now ([EngineOptions.apps]). */
     private fun recognition(now: LocalDateTime, lastToolId: String? = null, maxResults: Int = MAX_RESULTS) =
         RecognitionContext(now, lastToolId = lastToolId, maxResults = maxResults, apps = options.apps())
@@ -487,7 +500,7 @@ class DefaultAssistantEngine(
         }
         val labels = candidates.map { texts.interpretation(it, now) }
         choice = Choice(candidates, labels, utterance, now)
-        return Response.DidYouMean(candidates.mapIndexed { i, c -> Suggestion(labels[i], c.toolId, labels[i]) })
+        return Response.DidYouMean(candidates.mapIndexed { i, c -> Suggestion(labels[i], c.toolId, utterance) })
     }
 
     /** Asks for a missing value, confirms, or runs [interpretation]. */
