@@ -387,6 +387,42 @@ class RepositoriesTest {
     }
 
     @Test
+    fun notes_checklistLabelsAndReminder() = runTest {
+        val notes = NotesRepository(db.notes(), clock)
+        val reminders = RemindersRepository(db.reminders(), clock)
+        val note = notes.create("שקשוקה", "6 עגבניות\n- 4 ביצים\n\n  בצל ושום ")
+
+        // Each line of the body becomes a row; the body is emptied.
+        notes.setChecklist(note.id, true)
+        assertEquals(listOf("6 עגבניות", "4 ביצים", "בצל ושום"), notes.items(note.id).map { it.text })
+        assertEquals("", notes.get(note.id)!!.body)
+        assertTrue(notes.get(note.id)!!.checklist)
+        val pepper = notes.addItem(note.id, " פלפל אדום ")!!
+        assertNull("a blank row is not added", notes.addItem(note.id, "  "))
+        notes.updateItem(pepper.copy(done = true))
+        assertEquals("done rows go last", "פלפל אדום", notes.items(note.id).last().text)
+        assertEquals(4, notes.items.first()[note.id]!!.size)
+
+        notes.setLabels(note.id, listOf("מתכונים", " מתכונים ", "", "ארוחת ערב"))
+        assertEquals(listOf("ארוחת ערב", "מתכונים"), notes.labels(note.id))
+        assertEquals(mapOf(note.id to listOf("ארוחת ערב", "מתכונים")), notes.labels.first())
+
+        val reminder = reminders.create("שקשוקה", Instant.parse("2026-12-17T16:00:00Z"))
+        notes.setReminder(note.id, reminder.id)
+        assertEquals(reminder.id, notes.get(note.id)!!.reminderId)
+        reminders.delete(reminder.id)
+        assertNull("deleting the reminder leaves the note without one", notes.get(note.id)!!.reminderId)
+
+        // Off again: the rows go back to the body, one per line.
+        notes.setChecklist(note.id, false)
+        assertEquals("6 עגבניות\n4 ביצים\nבצל ושום\nפלפל אדום", notes.get(note.id)!!.body)
+        assertTrue(notes.items(note.id).isEmpty())
+
+        notes.delete(note.id)
+        assertTrue(notes.labels.first().isEmpty())
+    }
+
+    @Test
     fun hebrewText_listKeys() {
         assertEquals("קניות", HebrewText.listKey("רשימת הקניות"))
         assertEquals("קניות", HebrewText.listKey("רשימת קניות"))
