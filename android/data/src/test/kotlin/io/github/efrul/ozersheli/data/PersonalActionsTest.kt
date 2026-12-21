@@ -7,6 +7,7 @@ import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.action.AppScreen
 import io.github.efrul.ozersheli.data.action.PersonalActions
 import io.github.efrul.ozersheli.data.action.PersonalActions.Companion.toAction
+import io.github.efrul.ozersheli.data.action.ShowWhen
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.model.PersonalAction
@@ -23,6 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalTime
 import java.time.ZoneId
 
 /** The user's own actions (U17): stored in the `actions` table of version 7, and read back as actions. */
@@ -61,6 +63,33 @@ class PersonalActionsTest {
         assertEquals("נסיעה לעבודה", repo.get(work)?.label)
         repo.delete(note)
         assertEquals(3, repo.all().size)
+    }
+
+    @Test
+    fun showWhenIsStoredAsPlanConditionsAndReadBack() = runTest {
+        val evening = ShowWhen.Hours(LocalTime.of(19, 0), LocalTime.of(23, 0))
+        assertEquals(
+            """{"if":[{"call":"condition.time.between","args":{"from":"19:00","to":"23:00"}}]}""",
+            evening.toJson(),
+        )
+        assertEquals("""{"call":"condition.time.between","args":{"from":"19:00","to":"23:00"}}""", evening.condition())
+        assertEquals(evening, ShowWhen.parse(evening.toJson()))
+        assertEquals(ShowWhen.Headphones, ShowWhen.parse(ShowWhen.Headphones.toJson()))
+        assertEquals(ShowWhen.Car, ShowWhen.parse(ShowWhen.Car.toJson()))
+        assertEquals(ShowWhen.Always, ShowWhen.parse(null))
+        assertNull(ShowWhen.Always.condition())
+        val two = """{"if":[{"call":"condition.headphones"},{"call":"condition.charging"}]}"""
+        assertEquals("kept as it is", ShowWhen.Other(two), ShowWhen.parse(two))
+        assertEquals(
+            """{"all":[{"call":"condition.headphones"},{"call":"condition.charging"}]}""",
+            ShowWhen.Other(two).condition(),
+        )
+
+        val repo = PersonalActions(db.actions(), clock)
+        val id = repo.save(Action("", "מוזיקה", "music", ActionDoes.Say("המשך לנגן")), ShowWhen.Headphones)
+        repo.save(Action("", "פנס", "torch", ActionDoes.Toggle(Switch.TORCH)))
+        assertEquals(mapOf(id to ShowWhen.Headphones), repo.showWhen.first())
+        assertEquals(ShowWhen.Headphones, repo.showWhenOf(id))
     }
 
     @Test

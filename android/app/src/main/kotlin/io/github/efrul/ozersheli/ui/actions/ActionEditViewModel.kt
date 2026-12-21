@@ -9,6 +9,7 @@ import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.action.PersonalActions
+import io.github.efrul.ozersheli.data.action.ShowWhen
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,6 +29,8 @@ data class ActionDraft(
     /** The app's action it was made from, for its icon and its name on the card ("פנס"). */
     val from: Action? = null,
     val inQuick: Boolean = true,
+    /** "מתי להציג": when it goes up to "מתאים לעכשיו". */
+    val showWhen: ShowWhen = ShowWhen.Always,
     val loaded: Boolean = false,
     /** What [ActionEditViewModel.tryIt] said ("הדלקתי את הפנס."), shown for a moment. */
     val tried: String? = null,
@@ -61,6 +64,7 @@ class ActionEditViewModel(private val graph: AppGraph, id: String?) : ViewModel(
                         does = action.does,
                         from = fromCatalog(action.does),
                         inQuick = id in quick,
+                        showWhen = graph.personalActions.showWhenOf(id),
                         loaded = true,
                     )
                 }
@@ -86,6 +90,8 @@ class ActionEditViewModel(private val graph: AppGraph, id: String?) : ViewModel(
 
     fun setInQuick(inQuick: Boolean) = draft.update { it.copy(inQuick = inQuick) }
 
+    fun setShowWhen(showWhen: ShowWhen) = draft.update { it.copy(showWhen = showWhen) }
+
     /** "ניסיון": runs it without saving, and says what happened. */
     fun tryIt() {
         val action = draft.value.action() ?: return
@@ -101,7 +107,7 @@ class ActionEditViewModel(private val graph: AppGraph, id: String?) : ViewModel(
         val d = draft.value
         val action = d.action()?.takeIf { d.canSave } ?: return
         viewModelScope.launch {
-            val id = graph.personalActions.save(action)
+            val id = graph.personalActions.save(action, d.showWhen)
             val quick = graph.settings.quickActions.first()
             val updated = when {
                 d.inQuick && id !in quick -> quick + id

@@ -126,6 +126,21 @@
     <string name="action_edit_name">שם</string>
     <string name="action_edit_name_hint">מתחת לאייקון במסך הבית נכנסים בערך 10 תווים.</string>
     <string name="action_edit_where">איפה להציג</string>
+    <string name="action_edit_when">מתי להציג</string>
+    <string name="action_when_always">תמיד</string>
+    <string name="action_when_hours">בשעות</string>
+    <string name="action_when_headphones">באוזניות</string>
+    <string name="action_when_car">ברכב</string>
+    <string name="action_when_other">תנאי אחר</string>
+    <string name="action_when_from">מהשעה</string>
+    <string name="action_when_to">עד</string>
+    <string name="action_when_hint">כשהתנאי מתקיים, הפעולה עולה ל\"מתאים לעכשיו\" בלוח הבית.</string>
+    <string name="action_when_other_hint">התנאי נבנה בגרסה אחרת, ונשמר כמו שהוא.</string>
+    <!-- The line under a personal action in "מתאים לעכשיו": why it is there now. -->
+    <string name="action_when_hours_short">עד %1$s</string>
+    <string name="action_when_headphones_short">אוזניות מחוברות</string>
+    <string name="action_when_car_short">ברכב</string>
+    <string name="action_when_other_short">התנאי מתקיים</string>
     <string name="action_edit_in_quick">בגישה מהירה, בלוח הבית</string>
     <string name="action_edit_delete">מחיקה</string>
     <string name="action_edit_delete_title">למחוק את %1$s?</string>
