@@ -1,7 +1,7 @@
 format: ozer-pack/1
 id: app.players
-version: 0.1.0
-engine: ">=0.4.0"
+version: 0.1.1
+engine: ">=0.5.0"
 name: { he: "נגן לפי שם", en: "Player by name" }
 description: { he: "נגינה, עצירה, השיר הבא והקודם בנגן שנאמר בשמו, גם כשנגן אחר ניגן אחרון. ניגון שיר לפי שם: החבילה \"מוזיקה בטלפון\"." }
 summary: { he: "לנגן, לעצור ולדלג בנגן שנאמר בשמו" }

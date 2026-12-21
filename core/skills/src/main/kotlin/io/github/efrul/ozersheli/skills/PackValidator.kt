@@ -771,7 +771,7 @@ class PackValidator(
         private val COMPONENT_SINCE = SemVer(0, 3, 0)
 
         /** The engine that knows the pack's `summary`. */
-        private val SUMMARY_SINCE = SemVer(0, 4, 0)
+        private val SUMMARY_SINCE = SemVer(0, 5, 0)
 
         /** The longest `summary`, in characters: a store's short description (docs/skills-system/pack-format.md §2). */
         const val MAX_SUMMARY = 80

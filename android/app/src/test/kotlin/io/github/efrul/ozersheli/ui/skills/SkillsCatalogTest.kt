@@ -33,7 +33,7 @@ class SkillsCatalogTest {
         format: ozer-pack/1
         id: test.clock
         version: 1.0.0
-        engine: ">=0.4.0"
+        engine: ">=0.5.0"
         name: { he: "שעון" }
         summary: { he: "לשאול מה השעה, ולכוון שעון" }
         description: { he: "תיאור ארוך יותר, שהמסך לא מציג כשיש שורה אחת." }
