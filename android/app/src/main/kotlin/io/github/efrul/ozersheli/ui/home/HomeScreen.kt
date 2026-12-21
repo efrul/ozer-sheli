@@ -31,7 +31,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -47,6 +51,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,6 +65,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -78,6 +84,7 @@ import io.github.efrul.ozersheli.data.action.SwitchState
 import io.github.efrul.ozersheli.data.model.ListSummary
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.prefs.HomeSection
+import io.github.efrul.ozersheli.data.prefs.HomeStat
 import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
 import io.github.efrul.ozersheli.designsystem.component.CreateMenu
@@ -100,6 +107,10 @@ import io.github.efrul.ozersheli.ui.notes.NoteCard
 /** Dashboard callbacks. */
 @Immutable
 data class HomeActions(
+    /** A tile of "נתונים" opens its source (U20). */
+    val onStat: (HomeStat) -> Unit = {},
+    /** "עריכה" of "נתונים" chose these tiles. */
+    val onSetStats: (List<HomeStat>) -> Unit = {},
     val onSettings: () -> Unit = {},
     val onCustomize: () -> Unit = {},
     val onHistory: () -> Unit = {},
@@ -227,9 +238,7 @@ private fun HomeContent(
                         }
                     }
 
-                    HomeSection.STATS -> item("stats") {
-                        SectionCard(title = stringResource(R.string.home_stats)) { StatsGrid(state) }
-                    }
+                    HomeSection.STATS -> item("stats") { StatsSection(state, actions) }
 
                     // Only once there is an automation: the "+" menu and settings lead to the first one.
                     HomeSection.AUTOMATIONS -> if (state.automations.isNotEmpty()) {
@@ -885,40 +894,158 @@ private fun NotesGrid(notes: List<Note>, actions: HomeActions) {
     }
 }
 
-/** "במכשיר", two by two: in one row of four, the labels did not fit under the numbers. */
+/**
+ * "נתונים" (U20): four tiles, two by two (in one row of four the labels did not fit), each opening its source; "עריכה" chooses which four, in order
+ * (docs/design/screens.md §1).
+ */
 @Composable
-private fun StatsGrid(state: HomeUiState) {
-    FlowRow(
-        modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        maxItemsInEachRow = 2,
+private fun StatsSection(state: HomeUiState, actions: HomeActions) {
+    var editing by rememberSaveable { mutableStateOf(false) }
+    SectionCard(
+        title = stringResource(R.string.home_stats),
+        actionLabel = stringResource(R.string.home_stats_edit),
+        onAction = { editing = true },
+        actionIcon = OzerIcons.Edit,
     ) {
-        StatTile(
-            OzerIcons.Battery,
-            state.device.battery?.let { "${it.percent}%" } ?: "–",
-            stringResource(R.string.stat_battery),
-            Modifier.weight(1f),
-        )
-        StatTile(
-            OzerIcons.Storage,
-            state.device.storageUsedPercent?.let { "$it%" } ?: "–",
-            stringResource(R.string.stat_storage),
-            Modifier.weight(1f),
-        )
-        StatTile(OzerIcons.Note, state.notesCount.toString(), stringResource(R.string.stat_notes), Modifier.weight(1f))
-        StatTile(
-            OzerIcons.Alarm,
-            state.pendingReminders.toString(),
-            stringResource(R.string.stat_reminders),
-            Modifier.weight(1f),
+        FlowRow(
+            modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            maxItemsInEachRow = 2,
+        ) {
+            state.stats.forEach { stat ->
+                val (icon, value, label) = statContent(stat, state)
+                StatTile(icon, value, label, Modifier.weight(1f), onClick = { actions.onStat(stat) })
+            }
+        }
+    }
+    if (editing) {
+        StatsPicker(
+            chosen = state.stats,
+            onSave = {
+                editing = false
+                actions.onSetStats(it)
+            },
+            onDismiss = { editing = false },
         )
     }
 }
 
+/** What a tile of "נתונים" shows: its icon, its value ("–" when unknown) and what the value is. */
 @Composable
-private fun StatTile(@DrawableRes icon: Int, value: String, label: String, modifier: Modifier = Modifier) {
+private fun statContent(stat: HomeStat, state: HomeUiState): Triple<Int, String, String> = when (stat) {
+    HomeStat.BATTERY -> Triple(
+        OzerIcons.Battery,
+        state.device.battery?.let { "${it.percent}%" } ?: NO_VALUE,
+        stringResource(R.string.stat_battery),
+    )
+
+    HomeStat.STORAGE -> Triple(
+        OzerIcons.Storage,
+        state.device.storageUsedPercent?.let { "$it%" } ?: NO_VALUE,
+        stringResource(R.string.stat_storage),
+    )
+
+    HomeStat.SCREEN_TIME -> Triple(
+        OzerIcons.Smartphone,
+        state.device.screenMinutesToday?.let { screenTime(it) } ?: NO_VALUE,
+        stringResource(R.string.stat_screen_time),
+    )
+
+    HomeStat.REMINDERS_TODAY ->
+        Triple(OzerIcons.Alarm, state.remindersToday.toString(), stringResource(R.string.stat_reminders_today))
+
+    HomeStat.LIST_ITEMS ->
+        Triple(OzerIcons.Checklist, state.openListItems.toString(), stringResource(R.string.stat_list_items))
+
+    HomeStat.NOTES -> Triple(OzerIcons.Note, state.notesCount.toString(), stringResource(R.string.stat_notes))
+
+    HomeStat.MISSED_CALLS -> Triple(
+        OzerIcons.Call,
+        state.device.missedCallsToday?.toString() ?: NO_VALUE,
+        stringResource(R.string.stat_missed_calls),
+    )
+
+    HomeStat.DAF_YOMI -> Triple(OzerIcons.Today, state.dafYomi ?: NO_VALUE, stringResource(R.string.stat_daf_yomi))
+}
+
+/** Screen time: "52 דק׳" under an hour, "2:14 שע׳" from an hour. */
+@Composable
+private fun screenTime(minutes: Int): String = if (minutes < 60) {
+    stringResource(R.string.stat_minutes, minutes)
+} else {
+    stringResource(R.string.stat_hours, minutes / 60, "%02d".format(minutes % 60))
+}
+
+/** The names of the tiles in the picker, as on the tiles. */
+@Composable
+private fun statName(stat: HomeStat): String = stringResource(
+    when (stat) {
+        HomeStat.BATTERY -> R.string.stat_battery
+        HomeStat.STORAGE -> R.string.stat_storage
+        HomeStat.SCREEN_TIME -> R.string.stat_screen_time
+        HomeStat.REMINDERS_TODAY -> R.string.stat_reminders_today
+        HomeStat.LIST_ITEMS -> R.string.stat_list_items
+        HomeStat.NOTES -> R.string.stat_notes
+        HomeStat.MISSED_CALLS -> R.string.stat_missed_calls
+        HomeStat.DAF_YOMI -> R.string.stat_daf_yomi
+    },
+)
+
+/** "עריכה" of "נתונים": up to [HomeStat.COUNT] tiles, in the order they were checked. */
+@Composable
+private fun StatsPicker(chosen: List<HomeStat>, onSave: (List<HomeStat>) -> Unit, onDismiss: () -> Unit) {
+    var picked by remember { mutableStateOf(chosen) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.home_stats_pick_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    stringResource(R.string.home_stats_pick_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                HomeStat.entries.forEach { stat ->
+                    val checked = stat in picked
+                    val enabled = checked || picked.size < HomeStat.COUNT
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .toggleable(
+                                value = checked,
+                                enabled = enabled,
+                                role = Role.Checkbox,
+                                onValueChange = { on -> picked = if (on) picked + stat else picked - stat },
+                            ),
+                    ) {
+                        Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
+                        Text(statName(stat), Modifier.padding(start = 8.dp))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(picked) }, enabled = picked.size == HomeStat.COUNT) {
+                Text(stringResource(R.string.action_save))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+@Composable
+private fun StatTile(
+    @DrawableRes icon: Int,
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     Surface(
+        onClick = onClick,
         shape = OzerTheme.shapes.tile,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = modifier.semantics(mergeDescendants = true) {},
@@ -930,7 +1057,17 @@ private fun StatTile(@DrawableRes icon: Int, value: String, label: String, modif
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp),
             )
-            Text(value, style = MaterialTheme.typography.titleLargeEmphasized, maxLines = 1)
+            // A number is large; a word, such as the daf, is smaller, and may take a second line.
+            val short = value.length <= SHORT_VALUE
+            Text(
+                value,
+                style = if (short) {
+                    MaterialTheme.typography.titleLargeEmphasized
+                } else {
+                    MaterialTheme.typography.titleMediumEmphasized
+                },
+                maxLines = if (short) 1 else 2,
+            )
             Text(
                 label,
                 style = MaterialTheme.typography.labelMedium,
@@ -941,6 +1078,12 @@ private fun StatTile(@DrawableRes icon: Int, value: String, label: String, modif
         }
     }
 }
+
+/** What a tile of "נתונים" shows when its value can't be read. */
+private const val NO_VALUE = "–"
+
+/** Values up to this long are shown large, on one line. */
+private const val SHORT_VALUE = 5
 
 /** Below this screen height the suggested tiles show no reason line (a small phone, the design review D16). */
 private const val HINT_MIN_HEIGHT_DP = 700

@@ -115,4 +115,13 @@ class WhichContactTest {
         assertEquals("אלון שחר: 054-666-7777.", find("נוני")["card"])
         assertNull(find("נועם")["card"])
     }
+
+    @Test
+    fun `a remembered contact that the name no longer fits is not called without asking`() = runTest {
+        // As after a backup to a new phone, where contact 3 is someone else.
+        memory.picks["נועם"] = 3L
+        val data = find("נועם")
+        assertEquals(true, data["ambiguous"])
+        assertEquals(listOf("נועם לוי", "נועם כהן"), (data["items"] as List<*>).map { (it as Map<*, *>)["name"] })
+    }
 }

@@ -5,6 +5,7 @@ import io.github.efrul.ozersheli.data.prefs.AddressForm
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.data.prefs.HomeLayout
 import io.github.efrul.ozersheli.data.prefs.HomeSection
+import io.github.efrul.ozersheli.data.prefs.HomeStat
 import io.github.efrul.ozersheli.data.prefs.SavedPosition
 import io.github.efrul.ozersheli.data.prefs.SettingsRepository
 import io.github.efrul.ozersheli.data.prefs.UpdateChannel
@@ -207,6 +208,21 @@ class SettingsRepositoryTest {
 
         repo.setPreset("CALM")
         assertEquals("a preset does not touch the dashboard", order, repo.homeLayout.first().order)
+    }
+
+    @Test
+    fun theStatsTilesAreFourInTheirOrder() = runTest(UnconfinedTestDispatcher()) {
+        val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
+            tmp.newFile("stats.preferences_pb")
+        }
+        val repo = SettingsRepository(store)
+        assertEquals(HomeStat.DEFAULT, repo.homeStats.first())
+        val chosen = listOf(HomeStat.DAF_YOMI, HomeStat.BATTERY, HomeStat.MISSED_CALLS, HomeStat.LIST_ITEMS)
+        repo.setHomeStats(chosen + HomeStat.NOTES)
+        assertEquals("at most four, in order", chosen, repo.homeStats.first())
+        assertEquals(listOf(HomeStat.NOTES), HomeStat.parse("GONE,NOTES,NOTES"))
+        assertEquals(HomeStat.DEFAULT, HomeStat.parse("GONE"))
     }
 
     @Test
