@@ -75,6 +75,9 @@ class EngineTest {
             interpretation("notes.create", "text" to SlotValue.Text("תדליק"), score = 0.7),
         ),
         "פנס" to listOf(interpretation("torch.set", score = 0.7)),
+        "תדליק את הפנס לחמש דקות" to listOf(
+            Interpretation("torch.set", mapOf("state" to on), 0.95, unparsed = listOf("לחמש דקות")),
+        ),
         "קרוב" to listOf(
             interpretation("torch.set", "state" to on, score = 0.9),
             interpretation("notes.create", "text" to SlotValue.Text("קרוב"), score = 0.86),
@@ -401,6 +404,53 @@ class EngineTest {
     }
 
     @Test
+    fun `no thanks with nothing asked declines`() = runTest {
+        val engine = engine()
+        assertEquals(Response.Done("בסדר."), engine.handle(request("לא תודה")))
+        assertEquals(Response.Done("בסדר."), engine.handle(request("לא")))
+    }
+
+    @Test
+    fun `did you mean offers no reading that lacks a value next to one that has them all`() = runTest {
+        val text = "מה מצב"
+        val lists = interpretation("notes.create", "text" to milk, score = 0.74)
+        val emergency = Interpretation("torch.set", emptyMap(), 0.70, missing = listOf("state"))
+        val engine = engine(recognizer = TableRecognizer(mapOf(text to listOf(lists, emergency)), emptyMap()))
+        val asked = engine.handle(request(text))
+        assertInstanceOf(Response.NeedsConfirmation::class.java, asked)
+    }
+
+    @Test
+    fun `a compound reading that lacks a value does not beat a complete single one`() = runTest {
+        val text = "פנס בשבת"
+        val single = Interpretation("torch.set", mapOf("state" to on), 0.78, unparsed = listOf("שבת"))
+        val lacking = CompoundInterpretation(
+            kind = CompoundKind.AUTOMATION,
+            trigger = interpretation("trigger.location.arrive", "place" to SlotValue.Entity(SlotType.PLACE, "הבית")),
+            steps = listOf(Interpretation("notes.create", emptyMap(), 0.89, missing = listOf("text"))),
+            score = 0.89,
+        )
+        val engine = engine(recognizer = TableRecognizer(mapOf(text to listOf(single)), mapOf(text to lacking)))
+        val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request(text)))
+        assertTrue(asked.summary.contains("שבת"), asked.summary)
+        assertTrue(notes.calls.isEmpty())
+    }
+
+    @Test
+    fun `a request with a part no slot took says what it understood and asks`() = runTest {
+        val engine = engine()
+        val asked = assertInstanceOf(
+            Response.NeedsConfirmation::class.java,
+            engine.handle(request("תדליק את הפנס לחמש דקות")),
+        )
+        assertTrue(asked.summary.startsWith("הבנתי: "), asked.summary)
+        assertTrue(asked.summary.endsWith("אבל לא את \"לחמש דקות\". לעשות בלי זה?"), asked.summary)
+        assertEquals("off", torchState)
+        assertInstanceOf(Response.Done::class.java, engine.handle(request("כן")))
+        assertEquals("on", torchState)
+    }
+
+    @Test
     fun `a single medium candidate is confirmed first`() = runTest {
         val engine = engine()
         val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request("פנס")))
@@ -488,7 +538,8 @@ class EngineTest {
     fun `thanks after an action undoes nothing, and undo right after it still undoes the action`() = runTest {
         val engine = engine()
         engine.handle(request("תדליק את הפנס"))
-        assertInstanceOf(Response.NotUnderstood::class.java, engine.handle(request("לא תודה")))
+        // "לא תודה" declines (#114): "בסדר.", and nothing is undone.
+        assertEquals(Response.Done("בסדר."), engine.handle(request("לא תודה")))
         assertEquals("on", torchState)
         engine.handle(request("תודה"))
         val undone = assertInstanceOf(Response.Done::class.java, engine.handle(request("בטל את הפעולה")))
