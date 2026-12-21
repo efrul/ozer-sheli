@@ -103,6 +103,9 @@ object OzerIcons {
 
     @DrawableRes val ExpandMore = R.drawable.ic_expand_more
 
+    /** Moves an item up one place in a list that is ordered by hand. */
+    @DrawableRes val ArrowUp = R.drawable.ic_arrow_upward
+
     @DrawableRes val More = R.drawable.ic_more_vert
 
     @DrawableRes val Share = R.drawable.ic_share
@@ -213,6 +216,7 @@ object OzerIcons {
         "storage" -> Storage
         "volume" -> Volume
         "media", "music", "play_circle" -> Music
+        "mic", "dictation" -> Mic
         "settings", "smartphone" -> Settings
         "apps", "app" -> Apps
         "phone", "call", "calls" -> Call

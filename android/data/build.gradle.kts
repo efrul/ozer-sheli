@@ -49,6 +49,8 @@ dependencies {
     api(libs.androidx.datastore.preferences)
     api(libs.kotlinx.coroutines.core)
     implementation(libs.androidx.room.ktx)
+    // The targets of personal actions are JSON (data/action/PersonalActions.kt); only the JsonElement API, no plugin.
+    implementation(libs.kotlinx.serialization.json)
     ksp(libs.androidx.room.compiler)
 
     testImplementation(libs.junit4)

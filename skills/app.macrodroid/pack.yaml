@@ -1,9 +1,10 @@
 format: ozer-pack/1
 id: app.macrodroid
-version: 0.1.0
-engine: ">=0.3.0"
+version: 0.1.1
+engine: ">=0.5.0"
 name: { he: "MacroDroid", en: "MacroDroid" }
 description: { he: "הפעלת מאקרו של MacroDroid לפי השם שלו. כך אפשר לבקש מהעוזר כל מה שמאקרו יודע לעשות." }
+summary: { he: "להפעיל מאקרו של MacroDroid לפי השם שלו" }
 category: automation
 tags: [macro, automation]
 author: ozer-sheli

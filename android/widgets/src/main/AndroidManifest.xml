@@ -140,5 +140,44 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_actions_info" />
         </receiver>
+
+        <!-- Dictation 1x1 (U35): listens for a new note only. -->
+        <receiver
+            android:name=".listen.DictateWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_dictate_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_dictate_info" />
+        </receiver>
+
+        <!-- Dial 1x1 and 4x1 (U35): listens for a contact only. -->
+        <receiver
+            android:name=".listen.DialWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_dial_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_dial_info" />
+        </receiver>
+
+        <!-- Song 4x1 (U35): listens for a song, a singer or an album only. -->
+        <receiver
+            android:name=".listen.SongWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_song_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_song_info" />
+        </receiver>
     </application>
 </manifest>
