@@ -577,7 +577,16 @@ tools:
         # "באיזה תאריך יוצא ח׳ בסיון" and "באיזה יום" are hebcal.convert, which says the date and the weekday.
         - "מתי [יוצא|חל|יהיה|זה] {date} [השנה|הבא|הקרוב]"
         - "{date} (מתי|יוצא מתי|זה מתי)"
+        # A day of a month said alone ("כ״ה באדר"): when it is and how long until it (U76). prefer: calendar keeps
+        # "מחר" or "שבת" out.
+        - "{date}"
     examples:
+      - text: "כ״ה באדר"
+        now: "2026-12-21T10:15"
+        params: { date: "2027-04-03" }
+      - text: "עוד כמה זמן עד יב' שבט"
+        now: "2026-12-21T10:15"
+        params: { date: "2027-01-20" }
       - text: "כמה ימים נשארו עד ג׳ בתמוז"
         now: "2026-12-16T10:00"
         params: { date: "2027-07-08" }

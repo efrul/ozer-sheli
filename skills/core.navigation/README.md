@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| גרסה | 0.5.0 |
+| גרסה | 0.5.2 |
 | מנוע | `>=0.4.0` (ה-builtins `location.here` ו-`places.saved` נוספו ב-0.3, ו-`places.remember` ב-0.4) |
 | קטגוריה | `navigation` |
 | הרשאות | `android.permission.ACCESS_FINE_LOCATION`, ל"איפה אני" ולשמירת המיקום של מקום. מבקשים אותה מכרטיס התשובה בבקשה הראשונה |
