@@ -244,7 +244,7 @@ fun OzerNavHost(
     var startedOnLink by remember(nav) {
         nav.setViewModelStore(viewModels)
         nav.graph = nav.createGraph(startDestination = HomeRoute, builder = screens)
-        if (deepLink != null) nav.navigate(deepLink)
+        if (deepLink != null) nav.openOverDashboard(deepLink)
         mutableStateOf(deepLink != null)
     }
     // The entry of the last screen asked for while the app was open: it takes the place of the one shown at once.
@@ -254,10 +254,7 @@ fun OzerNavHost(
         if (startedOnLink) {
             startedOnLink = false
         } else {
-            nav.navigate(route) {
-                popUpTo<HomeRoute>()
-                launchSingleTop = true
-            }
+            nav.openOverDashboard(route)
             fromOutside = nav.currentBackStackEntry?.id
         }
         onDeepLinkHandled()
@@ -270,6 +267,12 @@ fun OzerNavHost(
         popEnterTransition = { screenFadeIn },
         popExitTransition = { screenFadeOut },
     )
+}
+
+/** Opens [route] with only the dashboard under it, where "back" leads. */
+private fun NavController.openOverDashboard(route: Any) = navigate(route) {
+    popUpTo<HomeRoute>()
+    launchSingleTop = true
 }
 
 /** One screen fades into another, as NavHost does by default. */

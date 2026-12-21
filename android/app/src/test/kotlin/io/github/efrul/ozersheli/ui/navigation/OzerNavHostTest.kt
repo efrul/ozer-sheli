@@ -22,6 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import org.junit.After
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
@@ -85,6 +86,13 @@ class OzerNavHostTest {
     }
 
     @Test
+    fun aLinkToTheDashboardDoesNotOpenItTwice() {
+        start(HomeRoute)
+        dashboard.assertIsDisplayed()
+        compose.runOnIdle { assertFalse("back leaves the app", back.hasEnabledCallbacks()) }
+    }
+
+    @Test
     fun aScreenAskedForWhileTheAppIsOpenIsThereAtOnce() {
         start(null)
         dashboard.assertIsDisplayed()
@@ -92,17 +100,21 @@ class OzerNavHostTest {
         // Twice, as a shortcut that is tapped again after going back.
         repeat(2) {
             compose.runOnIdle { deepLink = NotesRoute }
-            // The link reaches the host, the host navigates, the screen is drawn: far from a transition of 700ms.
-            repeat(4) {
-                compose.waitForIdle()
-                compose.mainClock.advanceTimeByFrame()
-            }
+            // The link reaches the host, the host navigates, and the screen is drawn over the dashboard.
+            advanceFrames(4)
             notes.assertIsDisplayed()
+            // The dashboard leaves some frames later. In the 700ms of a transition it would still be there.
+            advanceFrames(16)
             dashboard.assertDoesNotExist()
 
             compose.runOnIdle { back.onBackPressed() }
             compose.mainClock.advanceTimeBy(2_000)
             dashboard.assertIsDisplayed()
         }
+    }
+
+    private fun advanceFrames(count: Int) = repeat(count) {
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeByFrame()
     }
 }
