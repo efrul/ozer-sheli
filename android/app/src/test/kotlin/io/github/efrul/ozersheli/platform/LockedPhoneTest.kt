@@ -66,8 +66,14 @@ class LockedPhoneTest {
         "תפעיל את המאקרו שינה",
         // Not asked "איזה פתק למחוק?" first, only to hear after the answer that the phone is locked.
         "תמחק פתק",
-        // Its summary reads the reminders.
+        // Tools of the packs, by what they do inside: they read the reminders, a place that was saved as a note, or the
+        // screen, and send an SMS.
         "בוקר טוב",
+        "איפה חניתי",
+        "איפה המקום ששמרתי בשם הבריכה",
+        "תתקשר למספר שעל המסך",
+        "תתרגם את המסך",
+        "תשלח לאמא את המיקום שלי",
         // Saved, they would go on doing it on a locked phone.
         "כל יום בשבע בבוקר תשלח לאמא SMS אני בדרך",
         "כל יום בשבע בבוקר תקריא לי את התזכורות",
@@ -80,7 +86,10 @@ class LockedPhoneTest {
 
             override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
                 ran += name
-                return BuiltinResult(data = mapOf("found" to true, "phone" to "0501234567", "text" to "הנה") + args)
+                val here = mapOf("lat" to 31.77, "lon" to 35.21)
+                return BuiltinResult(
+                    data = mapOf("found" to true, "phone" to "0501234567", "text" to "הנה") + here + args,
+                )
             }
         }
     }
@@ -129,7 +138,7 @@ class LockedPhoneTest {
             // The next request is not an answer to what this one asked.
             ask("ביטול")
         }
-        assertTrue("$ran", ran.containsAll(listOf("reminders.list", "lists.show", "notes.search")))
+        assertTrue("$ran", ran.containsAll(listOf("reminders.list", "lists.show", "notes.search", "screen.read")))
 
         // Turned off, the next request waits again.
         privateToo = false
@@ -147,6 +156,8 @@ class LockedPhoneTest {
             "תוסיף חלב לרשימת הקניות",
             "תתקשר לאמא",
             "איפה אני",
+            // Written down there, and shown only on an unlocked phone.
+            "תזכור איפה חניתי",
         )
         for (text in open) {
             val answer = ask(text)
