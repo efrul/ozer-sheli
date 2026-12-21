@@ -88,6 +88,7 @@ data class AutomationText(
  * @property entities resolves entity params (saved places, apps, lists) when a tool runs; null leaves only `query`.
  * @property apps the apps installed now, asked for every request: a request that is only one's name opens it
  *   (docs/nlu/stage1-rules.md §2.3). The app returns the same [InstalledApps] until its apps change.
+ * @property choices the answers the user asked to keep ("תמיד בפרדס"); the app stores them.
  */
 data class EngineOptions(
     val filters: TemplateFilters = TemplateFilters.STANDARD,
@@ -101,6 +102,7 @@ data class EngineOptions(
     val listener: InvocationListener? = null,
     val entities: EntityResolver? = null,
     val apps: () -> InstalledApps = { InstalledApps.NONE },
+    val choices: ChoiceStore = MemoryChoiceStore(),
 )
 
 /**
@@ -113,7 +115,8 @@ data class EngineOptions(
  *   ([NluConfig.isClearWinner]): run. Between suggest and execute, or a small margin: one candidate is confirmed
  *   (`NeedsConfirmation`), several become `DidYouMean`. Below suggest: `NotUnderstood`.
  * - A missing required value gives `NeedsInput` with the param's `ask` and `suggest`; the next request answers it
- *   within [EngineOptions.dialogTimeout]. "בטל" or "עזוב" drops the question.
+ *   within [EngineOptions.dialogTimeout]. "בטל" or "עזוב" drops the question. An answer from a list may be kept
+ *   ("תמיד בפרדס"), and is then not asked for again ([EngineOptions.choices]).
  * - `confirm: always` tools and automations give `NeedsConfirmation`; [confirm] runs or saves them.
  * - Undo: every undoable run is pushed on a stack; [undo] and the `assistant.undo` builtin pop it.
  * - Within [EngineOptions.dialogTimeout] of a single action, a correction ("לא, בתשע") undoes it and runs it again
@@ -147,6 +150,9 @@ class DefaultAssistantEngine(
     private var lastTool: Pair<String, LocalDateTime>? = null
     private var lastRun: LastRun? = null
     private var lastUndo: UndoEntry? = null
+
+    /** The question a kept answer last answered, for "תשאלו אותי בכל פעם" when no action is open any more. */
+    private var lastKept: String? = null
 
     /** What the assistant last said or asked, for `assistant.repeat` ("חזור על זה"). */
     private var lastSaid: String? = null
@@ -340,13 +346,14 @@ class DefaultAssistantEngine(
 
     /** Asks for a missing value, confirms, or runs [interpretation]. */
     private suspend fun proceed(
-        interpretation: Interpretation,
+        read: Interpretation,
         utterance: String,
         now: LocalDateTime,
         confirmed: Boolean,
     ): Response {
-        val tool = registry.tool(interpretation.toolId)?.tool
-            ?: return Response.Failed(Texts.FAILED, "unknown tool '${interpretation.toolId}'")
+        val tool = registry.tool(read.toolId)?.tool
+            ?: return Response.Failed(Texts.FAILED, "unknown tool '${read.toolId}'")
+        val interpretation = withKeptAnswers(read, tool)
         remember(interpretation, now)
         val absent = tool.params.filter { (name, spec) ->
             spec.required && spec.default == null && interpretation.params[name] == null
@@ -369,8 +376,58 @@ class DefaultAssistantEngine(
         return response
     }
 
+    /** A question with a closed list of answers, the only kind whose answer is kept ("תמיד בפרדס"). */
+    private fun isChoice(spec: ParamSpec) =
+        spec.required && spec.default == null && spec.type == ParamType.ENUM && spec.ask != null
+
+    /** The list [spec] asks from, in the pack of [tool]: tools that ask from the same list share the kept answer. */
+    private fun choiceKey(tool: Tool, spec: ParamSpec) = "${registry.tool(tool.id)?.pack?.id ?: tool.id}/${spec.list}"
+
+    /** [read] with the answers the user keeps, in place of the questions it would lead to. */
+    private suspend fun withKeptAnswers(read: Interpretation, tool: Tool): Interpretation {
+        val kept = LinkedHashMap<String, SlotValue>()
+        for ((name, spec) in tool.params) {
+            if (read.params[name] != null || !isChoice(spec)) continue
+            val key = choiceKey(tool, spec)
+            val id = options.choices.get(key) ?: continue
+            // A pack update may have dropped the answer: then the question is asked again.
+            if (listEntries(tool, spec).none { it.id == id }) continue
+            kept[name] = SlotValue.Enum(id, id)
+            lastKept = key
+        }
+        if (kept.isEmpty()) return read
+        return read.copy(params = read.params + kept, missing = read.missing.filter { it !in kept })
+    }
+
+    /** Keeps [id] as the answer to the question of [spec], and returns how to say so ("מעכשיו תמיד בפרדס."). */
+    private suspend fun keep(tool: Tool, spec: ParamSpec, id: String): String {
+        val key = choiceKey(tool, spec)
+        options.choices.set(key, id)
+        lastKept = key
+        return Texts.kept(listEntries(tool, spec).firstOrNull { it.id == id }?.synonyms?.firstOrNull() ?: id)
+    }
+
+    /**
+     * "תמיד בספריא" after an action keeps that answer to its question from the next time on, and "תשאלו אותי בכל פעם"
+     * forgets the kept one, also when nothing is open; null for any other text.
+     */
+    private suspend fun keepOrForget(text: String, now: LocalDateTime): Response? {
+        val tool = lastRun?.let { registry.tool(it.interpretation.toolId)?.tool }
+        val spec = tool?.params?.values?.firstOrNull(::isChoice)
+        if (DialogWords.asksEachTime(text)) {
+            val key = (if (tool != null && spec != null) choiceKey(tool, spec) else lastKept) ?: return null
+            options.choices.set(key, null)
+            return Response.Done(Texts.ASKING_EACH_TIME)
+        }
+        if (tool == null || spec == null) return null
+        val always = DialogWords.always(text) ?: return null
+        val picked = options.answers.parse(always, spec, listEntries(tool, spec), now) as? SlotValue.Enum ?: return null
+        return Response.Done(keep(tool, spec, picked.id))
+    }
+
     /** A correction or a continuation of the last single action; null when [text] is neither, or nothing is open. */
     private suspend fun followUp(request: Request, text: String, now: LocalDateTime): Response? {
+        keepOrForget(text, now)?.let { return it }
         val last = lastRun ?: return null
         val tool = registry.tool(last.interpretation.toolId)?.tool ?: return null
         if (Words.isNo(text) || Words.isYes(text)) return null
@@ -524,6 +581,14 @@ class DefaultAssistantEngine(
     /** The reply to a pending question; null when the reply is a new, confident request. */
     private suspend fun answer(pending: Question, text: String, now: LocalDateTime): Response? {
         val tool = registry.tool(pending.interpretation.toolId)?.tool ?: return null
+        val spec = tool.params.getValue(pending.param)
+        if (isChoice(spec)) {
+            // One of the answers it asked for is the answer, also when it is a request on its own: "פרדס" opens the
+            // app of that name.
+            val always = DialogWords.always(text)
+            val picked = options.answers.parse(always ?: text, spec, listEntries(tool, spec), now) as? SlotValue.Enum
+            if (picked != null) return answered(pending, tool, spec, picked, always != null, text, now)
+        }
         val context = recognition(now, tool.id)
         val fresh = recognize(text, context).firstOrNull()
         if (fresh != null && fresh.toolId != tool.id && fresh.score >= config.executeThreshold) {
@@ -535,7 +600,6 @@ class DefaultAssistantEngine(
             val params = pending.interpretation.params.filterKeys { it !in fresh.params } + fresh.params
             return proceed(fresh.copy(params = params), text, now, pending.confirmed)
         }
-        val spec = tool.params.getValue(pending.param)
         val combined = "${pending.utterance} $text"
         val again = recognize(combined, context).firstOrNull { it.toolId == tool.id }
         val value = again?.params?.get(pending.param)
@@ -550,6 +614,26 @@ class DefaultAssistantEngine(
         val params = known + extra + (pending.param to value)
         val next = pending.interpretation.copy(params = params, missing = emptyList())
         return proceed(next, combined, now, pending.confirmed)
+    }
+
+    /** Goes on with [picked] as the answer to [pending], and keeps it for the next times when it came with [always]. */
+    private suspend fun answered(
+        pending: Question,
+        tool: Tool,
+        spec: ParamSpec,
+        picked: SlotValue.Enum,
+        always: Boolean,
+        text: String,
+        now: LocalDateTime,
+    ): Response {
+        question = null
+        val params = pending.interpretation.params + (pending.param to picked)
+        val next = pending.interpretation.copy(params = params, missing = emptyList())
+        val response = proceed(next, "${pending.utterance} $text", now, pending.confirmed)
+        // An answer that did not work ("האפליקציה לא מותקנת") is not one to keep.
+        if (!always || response is Response.Failed) return response
+        val said = keep(tool, spec, picked.id)
+        return if (response is Response.Done) response.copy(say = "${response.say} $said") else response
     }
 
     private suspend fun handleCompound(
@@ -990,6 +1074,7 @@ internal object Texts {
     const val UNDONE = "ביטלתי את הפעולה האחרונה."
     const val NOTHING_TO_UNDO = "אין פעולה שאפשר לבטל."
     const val UNDO_FAILED = "לא הצלחתי לבטל את הפעולה."
+    const val ASKING_EACH_TIME = "בסדר, אשאל בכל פעם."
     const val CORRECTED = "תיקנתי. "
     const val CORRECTION_UNCLEAR = "לא הבנתי מה לתקן. אפשר לומר למשל \"לא, בתשע\", או לבקש מחדש."
     const val CANNOT_CORRECT = "את הפעולה הזו אי אפשר לתקן. אפשר לבקש מחדש."
@@ -1005,6 +1090,8 @@ internal object Texts {
     const val AUTOMATION_NEVER = "לא מצאתי מתי האוטומציה תופעל: אולי הזמן שלה כבר עבר."
 
     fun didYouMean(summary: String): String = "התכוונתם לזה: $summary?"
+
+    fun kept(answer: String): String = "מעכשיו תמיד $answer."
 
     fun confirm(summary: String): String = "$summary. לבצע?"
 

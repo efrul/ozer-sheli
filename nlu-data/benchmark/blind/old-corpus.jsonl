@@ -642,7 +642,7 @@
 {"id": "old-o697", "text": "תקנה לי כרטיס לרכבת", "tool": null, "tags": ["out-of-scope"]}
 {"id": "old-o698", "text": "שחק איתי משחק", "tool": null, "tags": ["out-of-scope"]}
 {"id": "old-o699", "text": "אתה אוהב אותי?", "tool": null, "tags": ["out-of-scope"]}
-{"id": "old-o700", "text": "תתרגם לאנגלית שלום", "tool": null, "tags": ["out-of-scope"]}
+{"id": "old-o700", "text": "תתרגם לאנגלית שלום", "tool": "translate.to", "tags": []}
 {"id": "old-o701", "text": "מה הטמפרטורה בחוץ", "tool": null, "tags": ["out-of-scope"]}
 {"id": "old-o702", "text": "יש התרעות צבע אדום?", "tool": null, "tags": ["out-of-scope"]}
 {"id": "old-o703", "text": "מתי האוטובוס הבא בקו 480", "tool": null, "tags": ["out-of-scope", "digits"]}

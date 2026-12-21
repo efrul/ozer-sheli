@@ -1,0 +1,953 @@
+format: ozer-pack/1
+id: app.maps
+version: 0.1.0
+engine: ">=0.3.0"
+name: { he: "מפות ומקומות", en: "Maps and places" }
+description: { he: "מקום במפה, חיפוש בסביבה, זמן נסיעה, פקקים, ניווט בלי כבישי אגרה, שליחת המיקום, מקום החניה ומקומות שנשמרו, והקלטת מסלול ב-OsmAnd. ניווט רגיל: החבילה \"ניווט\"." }
+category: navigation
+tags: [maps, places, parking, location]
+author: ozer-sheli
+homepage: https://github.com/efrul/ozer-sheli
+permissions:
+  - android.permission.ACCESS_FINE_LOCATION
+  - android.permission.READ_CONTACTS
+  - android.permission.SEND_SMS
+
+lexicon:
+  he:
+    # Skipped, not matched: in a template, "את" would count as a word that fits, and "תמצא את רות" is not about a map.
+    # The rest only introduces a place: "אני צריכה לקנות ביצים" has none.
+    fillers: [את, אני, אנחנו, צריך, צריכה, צריכים, מחפש, מחפשת, מחפשים]
+    rules:
+      gmaps: "(גוגל מפות|גוגל מאפס|מפות גוגל|מפות של גוגל|google maps)"
+      map_word: "(מפה|מפות)"
+      my_location: "(מיקום|המיקום|המיקוםשלי|המיקוםשלנו|המיקוםהנוכחי|המיקוםהנוכחי שלי|איפהאני|איפהאנחנו|איפהאני נמצא|איפהאני נמצאת|איפהאנחנו נמצאים|איפהאנחנו נמצאות)"
+      # Two words written as one match only together ("הכי קרוב" is read as "הכיקרוב"). Half of such a phrase ("הכי",
+      # "שלי", "פה") is in too many other requests to count as a match.
+      closest: "(הכיקרוב|הכיקרובה|הכיקרובים|הכיקרובות)"
+      close_by: "(קרוב|קרובה|קרובים|קרובות|הקרוב|הקרובה|הקרובים|הקרובות|הכיקרוב|הכיקרובה|הכיקרובים|הכיקרובות)"
+      to_me: "(אליי|אלי|אלינו|לפה|לכאן|למיקוםשלי|למקוםשלי)"
+      where_is: "(איפה|היכן|איפהיש|איפהנמצא|איפהנמצאת|איפהנמצאים|איפהנמצאות)"
+      fuel: "(תחנתדלק|תחנתהדלק|תחנותדלק|תחנותהדלק)"
+      around: "(לידי|לידנו|לידינו|פהליד|כאןליד|באזור|באזורשלי|באזורשלנו|באזורהזה|פהבאזור|כאןבאזור|בסביבה|בסביבהשלי|בסביבהשלנו|בסביבההזאת|פהבסביבה|כאןבסביבה|בקרבה|בקרבתי|בקרבתמקום)"
+      trip: "(הנסיעה|נסיעה|הדרך|ההליכה|הליכה)"
+      distance: "(מההמרחק|מהוהמרחק|מהמרחק|מהומרחק)"
+      how_far: "(כמהרחוק|כמהרחוקה|כמהרחוקים)"
+      how_many_km: "(כמהקילומטר|כמהקילומטרים|כמהקמ)"
+      congestion: "(פקק|פקקים|הפקקים|עומס|עומסים|עומס תנועה|עומסי תנועה|פקק תנועה|פקקי תנועה)"
+      traffic_word: "(התנועה|תנועה|מצבהתנועה|מצבהכבישים|הפקקים|עומסיהתנועה|תנאיהתנועה)"
+      sms_word: "(הודעה|סמס|מסרון|הודעתסמס|הודעתטקסט|sms)"
+      car: "(האוטו|הרכב|המכונית|האוטושלי|הרכבשלי|המכוניתשלי|האוטושלנו|הרכבשלנו|המכוניתשלנו)"
+      to_car: "(אוטו|רכב|מכונית|אוטו שלי|רכב שלי|מכונית שלי|אוטו שלנו|רכב שלנו)"
+      parking_spot: "(החניה|החניהשלי|החניהשלנו|מקוםהחניה|מיקוםהחניה|מקוםחניה|איפההחניה|המקום של החניה|המיקום של החניה)"
+      parked: "(חניתי|חנינו|החניתי|החנינו|השארתי|השארנו|אני חונה|אנחנו חונים)"
+      this_place: "(המקום הזה|המיקום הזה|המקום|המיקום|המיקום שלי|המיקום הנוכחי|הנקודה הזאת|הנקודה|את זה)"
+      named: "(בשם|בתור|תחת השם|ותקרא לו|ותקראי לו)"
+      track: "(מסלול|המסלול|המסלול שלי|המסלול של הטיול|מסלול הליכה|מסלול טיול|מסלול נסיעה|הטיול|הטיול שלי|טיול)"
+
+lists:
+  saved_place:
+    - id: home
+      he: [הביתה, לבית, הבית, לבית שלי]
+    - id: work
+      he: [לעבודה, העבודה, למשרד, המשרד, לעבודה שלי]
+  # The `dirflg` letters of Google Maps links.
+  travel_mode:
+    - id: w
+      he: [ברגל, רגלית, בהליכה, הליכה]
+    - id: b
+      he: [באופניים, אופניים, ברכיבה]
+    - id: r
+      he: [בתחבורה ציבורית, בתחבורה הציבורית, תחבורה ציבורית, באוטובוס, באוטובוסים, ברכבת]
+    - id: d
+      he: [ברכב, באוטו, במכונית, ברכב פרטי]
+  # What a route may avoid: the `avoid` letters of google.navigation
+  # (https://developer.android.com/guide/components/google-maps-intents).
+  avoid_road:
+    - id: t
+      he: [כבישי אגרה, כביש אגרה, כביש 6, כביש שש, אגרה, תשלום, כבישים בתשלום, מנהרות הכרמל]
+    - id: h
+      he: [כבישים מהירים, כביש מהיר, הכביש המהיר, הכבישים המהירים, אוטוסטרדות, אוטוסטרדה]
+    - id: f
+      he: [מעבורות, מעבורת]
+
+tools:
+  - id: map.show
+    kind: action
+    name: { he: "מקום במפה" }
+    description: { he: "מראה מקום, כתובת או יישוב במפה, בלי להתחיל ניווט. המיקום הנוכחי: location.map. מה יש בסביבה: map.nearby." }
+    params:
+      destination: { type: place, required: true, ask: { he: "איזה מקום להראות?" } }
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "geo:0,0?q={destination.query|url}"
+        package: com.google.android.apps.maps
+        flags: [NEW_TASK]
+    fallback: [map.any]
+    confirm: never
+    say:
+      he: "פתחתי במפה: {destination}."
+      he.fail: "לא מצאתי אפליקציית מפות."
+    followups:
+      - label: { he: "לנווט לשם" }
+        request: { he: "לנווט ל{destination}" }
+    sentences:
+      he:
+        - "(~show|~find|~search) [לי|לנו] [איפה|איפה זה|איפה נמצא|איפה נמצאת] {destination} (ב|על) (<map_word>|<gmaps>)"
+        - "(~show|~find|~search) [לי|לנו] (ב|על) <map_word> [איפה] {destination}"
+        # Without "לי": "תפתח לי את הדלת" is not a map, and every extra word that fits brings it closer.
+        - "~open {destination} (ב|על) <map_word>"
+        - "~open (ב|על) <map_word> את {destination}"
+        # Not with "תפתח": "תפתח מפות של גוגל לכנרת" is the way there (navigate.maps).
+        - "(~show|~find|~search) [לי|לנו] ב <gmaps> [את|איפה] {destination}"
+        - "(איפה|היכן) (נמצא|נמצאת|נמצאים|נמצאות|ממוקם|ממוקמת) {destination} [(ב|על) <map_word>]"
+        - "(איפה|היכן) [זה] {destination} (נמצא|נמצאת|נמצאים|נמצאות|ממוקם|ממוקמת) [(ב|על) <map_word>]"
+        - "(איפה|היכן) [זה] {destination} (ב|על) <map_word>"
+        - "[~show] [לי|לנו] (מפה|המפה) של {destination}"
+    examples:
+      - text: "תראה לי את תל אביב במפה"
+        params: { destination: "תל אביב" }
+      - text: "תפתחי במפה את רחוב הרצל 10 חיפה"
+        params: { destination: "רחוב הרצל 10 חיפה" }
+      - text: "איפה נמצא הר מירון"
+        params: { destination: "הר מירון" }
+      - "תראי לנו איפה זה נחל דן על המפה"
+      - "איפה קיסריה נמצאת"
+      - "מפה של ירושלים"
+      - text: "תראו לי מפה של הגליל"
+        params: { destination: "הגליל" }
+      - "להראות את קניון מלחה בגוגל מפות"
+      - "איפה זה מצפה רמון במפה"
+      - "תמצא לי את בית החולים סורוקה במפות"
+      - "איפה נמצאת מערת המכפלה"
+      - "חפשי בגוגל מפות את פארק הירקון"
+      - "אפשר לראות איפה נמצא קיבוץ לביא על המפה"
+    negatives:
+      - "תפתח את המיקום שלי במפה"
+      - "תפתח את גוגל מפות"
+      - "איפה אני נמצא"
+      - "תנווט לתל אביב"
+      - "תראה לי את מצפה רמון באורגניק מאפס"
+      - "איפה הטלפון שלי"
+      - "תראי לי את הדרך לחיפה"
+
+  - id: map.any
+    kind: action
+    name: { he: "מקום בכל אפליקציית מפות" }
+    description: { he: "כלי פנימי: פותח את המקום באפליקציית המפות שבטלפון, כשאין Google Maps." }
+    params:
+      destination: { type: place, required: true }
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "geo:0,0?q={destination.query|url}"
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי במפה: {destination}."
+      he.fail: "לא מצאתי אפליקציית מפות."
+
+  - id: map.nearby
+    kind: action
+    name: { he: "חיפוש בסביבה" }
+    description: { he: "מחפש במפה מקומות ליד המיקום הנוכחי, או ביישוב שנאמר: בית מרקחת, מסעדות, כספומט. תחנת דלק: map.fuel. תחנות אוטובוס ורכבת: מובידוס." }
+    params:
+      what: { type: place, required: true, ask: { he: "מה לחפש בסביבה?" } }
+      # Another town or a landmark to search around.
+      near: { type: place, required: false }
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        # Without a location, Google Maps looks for the category near the phone.
+        data: "geo:0,0?q={what.query|url}%20{near.query|url|default:}"
+        package: com.google.android.apps.maps
+        flags: [NEW_TASK]
+    fallback: [map.nearby_any]
+    confirm: never
+    say:
+      he: "פתחתי חיפוש במפה: {what}."
+      he.fail: "לא מצאתי אפליקציית מפות."
+    sentences:
+      he:
+        - "(~find|~search|~show) [לי|לנו] {what} (<around>|<close_by> [<to_me>])"
+        - "(~find|~search|~show) [לי|לנו] <around> {what}"
+        - "<where_is> [פה|כאן] {what} (<around>|<close_by> [<to_me>])"
+        - "איפהיש (<around>|פה|כאן) {what}"
+        - "איפהיש {what} (ב|ליד |על יד ){near}"
+        - "(איזה|אילו|איזו) {what} יש (<around>|פה|כאן)"
+        - "(יש|האםיש) [פה|כאן] {what} <around>"
+        - "(יש|האםיש) <around> {what}"
+        - "(מה|מהי|מהו) {what} <closest> [<to_me>]"
+        - "{what} (<around>|<closest> [<to_me>])"
+        # Not "קרוב" alone: "אירועים קרובים", "החג הקרוב" and "להחליף צמיגים בקרוב" are not places.
+    examples:
+      - text: "תמצא לי בית מרקחת באזור"
+        params: { what: "בית מרקחת" }
+      - text: "מסעדות כשרות לידי"
+        params: { what: "מסעדות כשרות" }
+      - "איפה החניה הכי קרובה"
+      - text: "תמצאי לי את הסופר הכי קרוב"
+        params: { what: "הסופר" }
+      - "תחפשי כספומט קרוב"
+      - "איזה חנויות יש פה"
+      - text: "יש מכולת בסביבה?"
+        params: { what: "מכולת" }
+      - "מה הפיצרייה הכי קרובה אליי"
+      - "חפש מאפייה ללא גלוטן לידי"
+      - "אני מחפשת מספרה באזור"
+      - "איפה יש פה בית כנסת"
+      - "תראו לנו בתי קפה קרובים"
+      - "בית חולים הכי קרוב"
+      - "תמצאי לי באזור שטיפת רכב"
+      - text: "מסעדות חלביות באזור שלי"
+        params: { what: "מסעדות חלביות" }
+      - "יש חניון פה ליד?"
+      - text: "איפה יש מכון כושר בגבעתיים"
+        params: { what: "מכון כושר", near: "גבעתיים" }
+      - text: "איפה יש חניה ליד הכותל"
+        params: { what: "חניה", near: "הכותל" }
+    negatives:
+      - "איפה התחנה הכי קרובה"
+      - "תחנות אוטובוס לידי"
+      - "מה האירוע הקרוב"
+      - "מתי החג הקרוב"
+      - "תנווט לבית המרקחת הקרוב"
+      - "איזו פרשה בשבת הקרובה"
+      - "איפה אני"
+      - "איפה תחנת הדלק הכי קרובה"
+      - "מה קורה באזור שלי"
+      - "האם יש לי פגישה היום"
+      - "איפה יש לי פגישה"
+
+  - id: map.nearby_any
+    kind: action
+    name: { he: "חיפוש בסביבה בכל אפליקציית מפות" }
+    description: { he: "כלי פנימי: מחפש בסביבה באפליקציית המפות שבטלפון, כשאין Google Maps." }
+    params:
+      what: { type: place, required: true }
+      near: { type: place, required: false }
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "geo:0,0?q={what.query|url}%20{near.query|url|default:}"
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי חיפוש במפה: {what}."
+      he.fail: "לא מצאתי אפליקציית מפות."
+
+  - id: map.fuel
+    kind: action
+    name: { he: "תחנת דלק קרובה" }
+    description: { he: "מחפש במפה תחנות דלק ליד המיקום הנוכחי. מקומות אחרים: map.nearby." }
+    # Its own tool: "הדלק" is also a command word ("הדלק את האור"), and a place may not hold one.
+    params: {}
+    run:
+      steps:
+        - { call: map.nearby, args: { what: "תחנת דלק" } }
+    confirm: never
+    say:
+      he: "פתחתי חיפוש במפה: תחנות דלק."
+      he.fail: "לא מצאתי אפליקציית מפות."
+    sentences:
+      he:
+        - "[<where_is>|~find|~search|~show] [לי|לנו] [פה|כאן] <fuel> (<around>|<close_by> [<to_me>])"
+        - "[<where_is>|~find|~search|~show] [לי|לנו] [פה|כאן] <fuel>"
+        - "(יש|האםיש) [פה|כאן|<around>] <fuel> [<around>]"
+        # "אני צריך" is skipped. With "דלק" the two words are one: "אני צריך עזרה" is not about fuel.
+        - "[איפה|איפהאפשר|חייב|חייבת|חייבים] (לתדלק|מתדלקים|צריךדלק|צריכהדלק|צריכיםדלק)"
+        - "(נגמרהדלק|נגמרלי הדלק|נגמרלנו הדלק) [לי|לנו] [באוטו|ברכב]"
+    examples:
+      - "איפה תחנת הדלק הכי קרובה"
+      - "תחנת דלק קרובה"
+      - "תמצא לי תחנת דלק"
+      - "תחפשי תחנת דלק באזור"
+      - "יש פה תחנת דלק?"
+      - "אני צריך לתדלק"
+      - "איפה אפשר לתדלק"
+      - "תראו לנו תחנות דלק לידנו"
+      - "אני מחפשת תחנת דלק"
+      - "איפה יש תחנת דלק"
+      - "נגמר לי הדלק"
+      - "אנחנו חייבים לתדלק"
+    negatives:
+      - "איפה התחנה הכי קרובה"
+      - "הדלק את הפנס"
+      - "תוסיף דלק לרשימת הקניות"
+      - "איפה בית המרקחת הכי קרוב"
+      - "נגמרה הסוללה"
+
+  - id: map.eta
+    kind: action
+    name: { he: "זמן ומרחק ליעד" }
+    description: { he: "פותח ב-Google Maps את הדרך ליעד, עם זמן הנסיעה והמרחק. העוזר לא אומר את הזמן בעצמו. הביתה או לעבודה: map.eta_saved. בין שני מקומות: map.eta_between." }
+    params:
+      destination: { type: place, required: true, ask: { he: "לאן?" } }
+      mode: { type: enum, list: travel_mode, required: false }
+    requires:
+      apps: [com.google.android.apps.maps]
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        # The classic link. It also works without a network, from the maps on the phone (checked 2026-12-20); the
+        # newer one (google.com/maps/dir/?api=1) then says it cannot connect.
+        data: "https://maps.google.com/maps?daddr={destination.query|url}&dirflg={mode|default:d}"
+        package: com.google.android.apps.maps
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי בגוגל מפות את הדרך ל{destination}. הזמן והמרחק כתובים שם."
+      he.fail: "לא הצלחתי לפתוח את גוגל מפות."
+    followups:
+      - label: { he: "לנווט לשם" }
+        request: { he: "לנווט ל{destination}" }
+    sentences:
+      he:
+        # "מפה" is not optional on purpose: without it "כמה זמן לוקח להכין לזניה" would score high enough to run.
+        - "כמה זמן (לוקח|ייקח|יקח|זה לוקח|זה ייקח) [לי|לנו] (להגיע|לנסוע|ללכת) (מפה|מכאן) (ל|עד ){destination} [{mode}]"
+        - "כמה זמן [לוקחת|תיקח|אורכת] <trip> [יש|זה] [מפה|מכאן] (ל|עד ){destination} [{mode}]"
+        - "כמה זמן (נוסעים|הולכים) [מפה|מכאן] (ל|עד ){destination} [{mode}]"
+        - "[תוך] כמה זמן (מגיע|מגיעה|מגיעים|מגיעות|אגיע|נגיע) ל{destination} [{mode}]"
+        - "(<distance>|<how_far>|<how_many_km>) [יש|זה] [מפה|מכאן] (ל|עד ){destination}"
+        - "<how_far> [מפה|מכאן] [זה|נמצא|נמצאת] {destination}"
+        - "כמהזה (רחוק|רחוקה) [מפה|מכאן] (ל|עד ){destination}"
+        - "[האם] יש <congestion> [עכשיו] (בדרך|בנסיעה) ל{destination}"
+    examples:
+      - text: "כמה זמן לוקח לנסוע לחיפה"
+        params: { destination: "חיפה" }
+      - text: "כמה זמן לוקח ללכת לכותל ברגל"
+        params: { destination: "כותל", mode: w }
+      - text: "כמה זמן הנסיעה מפה לבאר שבע"
+        params: { destination: "באר שבע" }
+      - "כמה זמן ייקח לנו להגיע לצפת"
+      - "מה המרחק לאילת"
+      - "כמה קילומטר לטבריה"
+      - "כמה רחוק מפה הכינרת"
+      - "תוך כמה זמן אנחנו מגיעים לאשדוד"
+      - text: "יש פקקים בדרך לתל אביב?"
+        params: { destination: "תל אביב" }
+      - text: "כמה זמן נוסעים לרחובות באוטובוס"
+        params: { destination: "רחובות", mode: r }
+      - "כמה זמן הליכה מכאן לשוק מחנה יהודה"
+      - "תגיד לי כמה זמן לוקח להגיע לקריית שמונה"
+    negatives:
+      - "כמה זמן נשאר לשבת"
+      - "כמה זמן נשאר לטיימר"
+      - "כמה זמן לוקח להגיע הביתה"
+      - "תנווט לחיפה"
+      - "יש פקקים עכשיו"
+      - "מה המרחק מתל אביב לירושלים"
+
+  - id: map.eta_between
+    kind: action
+    name: { he: "זמן ומרחק בין שני מקומות" }
+    description: { he: "פותח ב-Google Maps את הדרך ממקום אחד לאחר, עם זמן הנסיעה והמרחק. מהמיקום הנוכחי: map.eta. ניווט או הוראות הגעה: navigate.route." }
+    params:
+      # No question for either: without one of them the request is map.eta, from here.
+      origin: { type: place, required: true }
+      destination: { type: place, required: true }
+      mode: { type: enum, list: travel_mode, required: false }
+    requires:
+      apps: [com.google.android.apps.maps]
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "https://maps.google.com/maps?saddr={origin.query|url}&daddr={destination.query|url}&dirflg={mode|default:d}"
+        package: com.google.android.apps.maps
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי בגוגל מפות את הדרך מ{origin} ל{destination}. הזמן והמרחק כתובים שם."
+      he.fail: "לא הצלחתי לפתוח את גוגל מפות."
+    sentences:
+      he:
+        - "כמה זמן (לוקח|ייקח|יקח|זה לוקח|זה ייקח) [לי|לנו] (להגיע|לנסוע|ללכת) מ{origin} (ל|עד ){destination} [{mode}]"
+        - "כמה זמן [לוקחת|תיקח|אורכת] <trip> מ{origin} (ל|עד ){destination} [{mode}]"
+        - "כמה זמן (נוסעים|הולכים) מ{origin} (ל|עד ){destination} [{mode}]"
+        - "(<distance>|<how_many_km>) [יש|זה] מ{origin} (ל|עד ){destination}"
+        - "(<distance>|<how_many_km>) [יש] בין {origin} (ל|לבין |ו){destination}"
+        - "<how_far> [זה] {destination} מ{origin}"
+    examples:
+      - text: "מה המרחק מנתניה לעפולה"
+        params: { origin: "נתניה", destination: "עפולה" }
+      - text: "כמה זמן לוקח לנסוע מאשדוד לצפת"
+        params: { origin: "אשדוד", destination: "צפת" }
+      - text: "כמה זמן הנסיעה מבאר שבע לאילת"
+        params: { origin: "באר שבע", destination: "אילת" }
+      - text: "מה המרחק בין חיפה לעכו"
+        params: { origin: "חיפה", destination: "עכו" }
+      - "כמה קילומטרים מטבריה לקריית שמונה"
+      - text: "כמה זמן הולכים מהתחנה המרכזית לכותל ברגל"
+        params: { origin: "התחנה המרכזית", destination: "כותל", mode: w }
+      - "תגידי לי כמה זמן ייקח להגיע מלוד למודיעין"
+      - "כמה קילומטר יש בין רמלה לבין חדרה"
+      - text: "כמה רחוקה אילת מירושלים"
+        params: { origin: "ירושלים", destination: "אילת" }
+      - "מהו המרחק מהבית של סבא עד הים"
+      - text: "כמה זמן נוסעים מבית שמש לרחובות באוטובוס"
+        params: { origin: "בית שמש", destination: "רחובות", mode: r }
+    negatives:
+      - "מה המרחק לאילת"
+      - "כמה זמן לוקח לנסוע מפה לחיפה"
+      - "תנווט מחיפה לתל אביב"
+      - "כמה זמן לוקח להגיע הביתה"
+      - "מה ההבדל בין חיטה לשעורה"
+
+  - id: map.eta_saved
+    kind: action
+    name: { he: "זמן הביתה או לעבודה" }
+    description: { he: "פותח ב-Google Maps את הדרך לכתובת של הבית או העבודה ששמורה בהגדרות, עם זמן הנסיעה." }
+    params:
+      place: { type: enum, list: saved_place, required: true, ask: { he: "הביתה או לעבודה?" } }
+      mode: { type: enum, list: travel_mode, required: false }
+    requires:
+      apps: [com.google.android.apps.maps]
+    run:
+      steps:
+        - { call: places.saved, as: p, args: { place: "{place}" } }
+        - { call: map.eta, args: { destination: "{p.address}", mode: "{mode|default:d}" } }
+    confirm: never
+    say:
+      he: "פתחתי בגוגל מפות את הדרך {p.to}. הזמן והמרחק כתובים שם."
+      he.fail: "צריך לשמור קודם את הכתובת של הבית או העבודה בהגדרות, בקטע \"מקומות\"."
+    sentences:
+      he:
+        - "כמה זמן (לוקח|ייקח|יקח|זה לוקח|זה ייקח) [לי|לנו] (להגיע|לנסוע|ללכת) (מפה|מכאן) {place} [{mode}]"
+        - "כמה זמן [לוקחת|תיקח|אורכת] <trip> [יש|זה] [מפה|מכאן] {place} [{mode}]"
+        - "כמה זמן (נוסעים|הולכים) [מפה|מכאן] {place} [{mode}]"
+        - "(מתי|באיזו שעה|באיזה שעה|תוך כמה זמן|כמה זמן) (אגיע|נגיע|מגיע|מגיעה|מגיעים) {place}"
+        - "(<distance>|<how_far>|<how_many_km>) [יש|זה] [מפה|מכאן] {place}"
+        - "[האם] יש <congestion> [עכשיו] [בדרך|בנסיעה|בכביש] {place}"
+    examples:
+      - text: "כמה זמן לוקח להגיע לעבודה"
+        params: { place: work }
+      - text: "כמה זמן לוקח להגיע הביתה"
+        params: { place: home }
+      - "כמה זמן נסיעה הביתה"
+      - "כמה זמן ייקח לי להגיע למשרד"
+      - "מתי אגיע הביתה"
+      - "תוך כמה זמן אנחנו מגיעים הביתה"
+      - "יש פקקים בדרך לעבודה"
+      - text: "כמה זמן לוקח ללכת הביתה ברגל"
+        params: { place: home, mode: w }
+      - "מה המרחק לעבודה"
+      - "יש עומס בדרך הביתה?"
+      - "באיזו שעה אני מגיעה לעבודה"
+    negatives:
+      - "תנווט הביתה"
+      - "תזכיר לי כשאני מגיע הביתה"
+      - "כמה זמן לוקח לנסוע לחיפה"
+      - "מתי אני צריך לצאת לעבודה"
+
+  - id: map.traffic
+    kind: action
+    name: { he: "מצב התנועה" }
+    description: { he: "פותח את מפת הפקקים ב-Google Maps. דורש אינטרנט. בדרך למקום מסוים: map.eta." }
+    params: {}
+    requires:
+      apps: [com.google.android.apps.maps]
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "https://www.google.com/maps/@?api=1&map_action=map&layer=traffic"
+        package: com.google.android.apps.maps
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי את מפת הפקקים בגוגל מפות."
+      he.fail: "לא הצלחתי לפתוח את גוגל מפות."
+    sentences:
+      he:
+        - "[האם|אם] יש [עכשיו|כרגע|היום] <congestion> [עכשיו|כרגע|היום] [בכבישים|בדרכים|בכביש|בדרך|במסלול שלי|באזור] [עכשיו|כרגע|היום]"
+        - "(מה|איך) (המצבבכבישים|המצבבדרכים|המצבבכביש) [עכשיו|כרגע|היום]"
+        - "מה (קורה|המצב) עם (התנועה|הפקקים|העומסים) [עכשיו|כרגע|היום]"
+        - "(מה|איך) (מצבהתנועה|התנועה|נראית התנועה|העומס) [עכשיו|כרגע|היום] (בכבישים|בדרכים|בכביש|על הכביש)"
+        - "(מה|איך|מהו) <traffic_word> [הנוכחי|הנוכחית] [עכשיו|כרגע|היום] [בעיר|באזור|בסביבה|בכבישים]"
+        - "~show [לי|לנו] (<congestion>|<traffic_word>|מפת הפקקים) [(ב|על) (<map_word>|<gmaps>)]"
+        - "(איפה|היכן) [יש] <congestion> [עכשיו|כרגע]"
+        - "(דיווחי תנועה|דיווח תנועה|מצב התנועה|מצב הכבישים|תנועת כבישים|עומסי תנועה|מפת הפקקים|מפת פקקים)"
+        - "~check [לי|לנו] [אם יש] (<congestion>|<traffic_word>) [בכבישים|בדרכים|בכביש|בדרך]"
+    examples:
+      - "יש פקקים?"
+      - "מה המצב בכבישים"
+      - "תראה לי את הפקקים"
+      - "איך התנועה עכשיו"
+      - "מה מצב התנועה"
+      - "תבדקי לי אם יש פקקים בכבישים"
+      - "איפה יש פקקים עכשיו"
+      - "תראי לי את מפת הפקקים"
+      - "האם יש פקק תנועה במסלול שלי"
+      - "דיווחי תנועה"
+      - "תראו לנו את מצב הכבישים במפה"
+      - "יש עומס בכביש היום?"
+      - "איך התנועה בעיר"
+      - "מה קורה עם הפקקים"
+    negatives:
+      - "תשלח לדני הודעה שאני בפקק"
+      - "יש פקקים בדרך לחיפה"
+      - "תוציא את הפקק מהבקבוק"
+      - "מה מצב הסוללה"
+
+  - id: map.send
+    kind: action
+    name: { he: "שליחת המיקום בהודעה" }
+    description: { he: "שולח לאיש קשר ב-SMS את המיקום הנוכחי: היישוב וקישור למפה, אחרי אישור. שיתוף באפליקציה אחרת: map.share." }
+    params:
+      contact: { type: contact, required: true, ask: { he: "למי לשלוח את המיקום?" } }
+    run:
+      steps:
+        - { call: contacts.find, as: c, args: { query: "{contact.query}", require: true } }
+        - { call: location.here, as: h }
+        - call: sms.send
+          as: m
+          args: { number: "{c.phone}", text: "{h.text} https://maps.google.com/?q={h.lat},{h.lon}", name: "{c.name}" }
+    # Where the user is, sent to another person: always a preview first.
+    confirm: always
+    say:
+      he: "{m.text}"
+      he.fail: "לא הצלחתי לשלוח את המיקום. צריך ש-{contact} יהיה באנשי הקשר, ושהמיקום יהיה מופעל בטלפון."
+    sentences:
+      he:
+        - "~send ל{contact} [ב] [<sms_word>] [עם] <my_location>"
+        - "~send <my_location> ל{contact} [ב <sms_word>]"
+        - "~send <sms_word> ל{contact} עם <my_location>"
+        - "~send <sms_word> עם <my_location>"
+        - "(~share|תעביר|תעבירי|תעבירו|העבר|העבירי|להעביר) <my_location> (ל|עם ){contact} [ב <sms_word>]"
+        - "(~share|תעביר|תעבירי|תעבירו|העבר|העבירי|להעביר) (ל|עם ){contact} <my_location> [ב <sms_word>]"
+        - "(~tell|תודיע|תודיעי|תודיעו|הודע|להודיע) ל{contact} איפה (אני|אנחנו) [נמצא|נמצאת|נמצאים|נמצאות]"
+        - "~send <my_location>"
+    examples:
+      - text: "תשלח לאמא את המיקום שלי"
+        params: { contact: "אמא" }
+      - text: "תשלחי את המיקום שלי לדני"
+        params: { contact: "דני" }
+      - text: "תשלח לאבא הודעה עם המיקום שלי"
+        params: { contact: "אבא" }
+      - "תודיע לרונית איפה אני"
+      - "שלחו לסבתא את המיקום שלנו"
+      - text: "תשתף את המיקום שלי עם יוסי"
+        params: { contact: "יוסי" }
+      - "תעבירי לאחי את המיקום הנוכחי שלי"
+      - "לשלוח מיקום לאשתי"
+      - "תשלח סמס לבוס עם המיקום שלי"
+      - "תגידי לאמא איפה אנחנו נמצאים"
+      - "שלח מיקום לאח שלי"
+    negatives:
+      - "תשלח לאמא הודעה שאני בדרך"
+      - "איפה אני"
+      - "תפתח את המיקום שלי במפה"
+      - "תשלח לאמא בוואטסאפ שאני בדרך"
+
+  - id: map.share
+    kind: action
+    name: { he: "שיתוף המיקום" }
+    description: { he: "פותח את תפריט השיתוף עם המיקום הנוכחי, ושם בוחרים אפליקציה ונמען. ישר לאיש קשר ב-SMS: map.send." }
+    params: {}
+    run:
+      steps:
+        - { call: location.here, as: h }
+        - { call: map.share_text, args: { text: "{h.text} https://maps.google.com/?q={h.lat},{h.lon}" } }
+    confirm: never
+    say:
+      he: "פתחתי שיתוף של המיקום."
+      he.fail: "לא הצלחתי למצוא את המיקום. צריך שהמיקום יהיה מופעל בטלפון, ושלעוזר תהיה גישה אליו."
+    sentences:
+      he:
+        - "~share [לי] <my_location>"
+        - "(שיתוף מיקום|שיתוף המיקום|שיתוף המיקום שלי)"
+        - "~do [לי] (שיתוף מיקום|שיתוף של המיקום)"
+    examples:
+      - "תשתף את המיקום שלי"
+      - "תשתפי מיקום"
+      - "שיתוף מיקום"
+      - "לשתף את המיקום הנוכחי"
+      - "שתפו את המיקום שלנו"
+      - "תעשה שיתוף מיקום"
+      - "אני רוצה לשתף איפה אני"
+      - "שתף מיקום"
+      - "אפשר לשתף את המיקום שלי"
+      - "תשתפי איפה אנחנו נמצאים"
+    negatives:
+      - "תשתף את המיקום שלי עם יוסי"
+      - "מה המיקום שלי"
+      - "תכבה את המיקום"
+      - "תפתח את המיקום שלי במפה"
+
+  - id: map.share_text
+    kind: action
+    name: { he: "תפריט השיתוף" }
+    description: { he: "כלי פנימי: פותח את תפריט השיתוף של אנדרואיד עם טקסט." }
+    params:
+      text: { type: text, required: true }
+    run:
+      intent:
+        action: android.intent.action.SEND
+        type: text/plain
+        extras:
+          android.intent.extra.TEXT: "{text}"
+        flags: [NEW_TASK]
+    confirm: never
+
+  - id: parking.save
+    kind: action
+    name: { he: "שמירת מקום החניה" }
+    description: { he: "שומר את המיקום הנוכחי כמקום החניה, בפתק \"מיקום החניה\". למצוא אותו אחר כך: parking.find. פרט אחר על החניה (קומה, מספר) הוא פתק רגיל." }
+    params: {}
+    run:
+      steps:
+        - { call: location.here, as: h }
+        # The whole note is the point as a geo: link takes it, "lat,lon(label)". parking.find reads it back as it is.
+        - { call: notes.create, args: { text: "{h.lat},{h.lon}(מיקום החניה)" } }
+    confirm: never
+    say:
+      he: "שמרתי את מקום החניה. אפשר לשאול \"איפה חניתי\"."
+      he.fail: "לא הצלחתי למצוא את המיקום, ולכן לא שמרתי את החניה. צריך שהמיקום יהיה מופעל בטלפון."
+    sentences:
+      he:
+        - "(~remember|~save|~write|~mark) [לי|לנו] (<parking_spot> [שלי|שלנו]|המקום של <car>|המיקום של <car>)"
+        - "(~remember|~save|~write|~mark) [לי|לנו] איפה <parked> [<car>]"
+        - "(~remember|~save|~write|~mark) [לי|לנו] איפה <car> [חונה|נמצא|נמצאת|עומד|עומדת]"
+        - "<parked> [<car>] (פה|כאן)"
+        - "<car> (חונה|נמצא|נמצאת|עומד|עומדת) (פה|כאן)"
+        - "<parked> (פה|כאן) (~remember|~save) [לי] [המקום|המיקום]"
+    examples:
+      - "תזכור איפה חניתי"
+      - "תשמור את מקום החניה"
+      - "חניתי פה"
+      - "תזכרי איפה השארתי את האוטו"
+      - "תרשום איפה החניתי את הרכב"
+      - "שמרו את המיקום של האוטו"
+      - "האוטו חונה כאן"
+      - "תשמרי את מיקום החניה"
+      - "לשמור את החניה"
+      - "תסמני איפה האוטו חונה"
+      - "תזכור את מקום החניה שלי"
+    negatives:
+      - "איפה חניתי"
+      - "תרשמי לי שהחניה בקומה מינוס שתיים"
+      - "תמחק את הפתק על החניה"
+      - "איפה החניה הכי קרובה"
+      - "תשמור פתק: מספר החניה 42"
+
+  - id: parking.find
+    kind: action
+    name: { he: "איפה חניתי" }
+    description: { he: "פותח במפה את מקום החניה האחרון שנשמר עם parking.save." }
+    params: {}
+    run:
+      steps:
+        - { call: notes.search, as: n, args: { query: "(מיקום החניה)" } }
+        # The search falls back to single words, so another note about parking may come first: it is not a point.
+        - call: map.point
+          args: { point: "{n.items.0.text}" }
+          if: "n.count > 0 && '(מיקום החניה)' in n.items.0.text"
+    confirm: never
+    say:
+      he: "פתחתי במפה את מקום החניה."
+      he.fail: "לא מצאתי מקום חניה שמור. כשחונים אפשר לומר \"תזכור איפה חניתי\"."
+    sentences:
+      he:
+        - "(איפה|היכן) <parked> [<car>]"
+        - "(איפה|היכן) [נמצא|נמצאת|חונה] <car>"
+        - "(איפה|היכן) <car> [נמצא|נמצאת|חונה|עומד|עומדת]"
+        - "(~show|~find) [לי|לנו] (<parking_spot>|<car>) [(ב|על) <map_word>]"
+        - "(~show|~tell) [לי|לנו] איפה (<parked>|<car>) [נמצא|נמצאת|חונה] [(ב|על) <map_word>]"
+        - "(~navigate|~bring|תחזיר|תחזירי|תחזירו|החזר|להחזיר) [אותי|אותנו] (ל|אל) <to_car>"
+        - "איך (חוזרים|מגיעים|אני חוזר|אני חוזרת|אני מגיע|אני מגיעה) (ל|אל) <to_car>"
+    examples:
+      - "איפה חניתי"
+      - "איפה האוטו שלי"
+      - "איפה השארתי את הרכב"
+      - "תראה לי איפה חניתי"
+      - "תנווט לאוטו"
+      - "תחזירי אותי לרכב"
+      - "תמצא את האוטו שלי"
+      - "איפה חנינו"
+      - "תראי לי את מקום החניה במפה"
+      - "איך חוזרים לאוטו"
+      - "קחו אותנו לרכב"
+      - "איפה המכונית שלי נמצאת"
+    negatives:
+      - "תזכור איפה חניתי"
+      - "איפה החניה הכי קרובה"
+      - "תפתח את השער של החניה"
+      - "חפש בפתקים חניה"
+      - "איפה הטלפון שלי"
+
+  - id: place.save
+    kind: action
+    name: { he: "שמירת מקום" }
+    description: { he: "שומר את המיקום הנוכחי בשם שנאמר, בפתק. למצוא אותו אחר כך: place.find. חניה: parking.save. הבית והעבודה נשמרים בהגדרות." }
+    params:
+      name: { type: text, required: true, ask: { he: "באיזה שם לשמור את המקום?" } }
+    run:
+      steps:
+        - { call: location.here, as: h }
+        - { call: notes.create, args: { text: "{h.lat},{h.lon}(מקום: {name})" } }
+    confirm: never
+    say:
+      he: "שמרתי את המקום בשם \"{name}\"."
+      he.fail: "לא הצלחתי למצוא את המיקום, ולכן לא שמרתי אותו. צריך שהמיקום יהיה מופעל בטלפון."
+    sentences:
+      he:
+        - "(~save|~remember|~mark) [לי|לנו] <this_place> <named> {name}"
+        - "(~save|~remember|~mark) [לי|לנו] (המקום הזה|המיקום הזה|הנקודה הזאת)"
+    examples:
+      - text: "תשמור את המקום הזה בשם המעיין"
+        params: { name: "המעיין" }
+      - text: "תשמרי את המיקום שלי בתור נקודת מפגש"
+        params: { name: "נקודת מפגש" }
+      - "שמרו את הנקודה הזאת בשם תחילת המסלול"
+      - "תזכור את המקום הזה בשם הבריכה"
+      - "לשמור את המיקום הנוכחי בשם המחנה"
+      - "תסמן את המקום הזה בתור הצימר"
+      - "תשמור את המקום הזה"
+      - "תזכרי את המיקום הזה בשם המכולת הזולה"
+      - "שמור לי את המיקום בשם הפינה של סבא"
+      - "סמני את הנקודה בשם עץ התות"
+    negatives:
+      - "תשמור פתק לקנות חלב"
+      - "תשמור את מקום החניה"
+      - "תראה לי את המקום ששמרתי בשם המעיין"
+      - "תשתף את המיקום שלי"
+
+  - id: place.find
+    kind: action
+    name: { he: "מקום שמור" }
+    description: { he: "פותח במפה מקום שנשמר עם place.save, לפי השם שלו." }
+    params:
+      name: { type: text, required: true, ask: { he: "איזה מקום שמור?" } }
+    run:
+      steps:
+        - { call: notes.search, as: n, args: { query: "(מקום: {name})" } }
+        - { call: map.point, args: { point: "{n.items.0.text}" }, if: "n.count > 0 && '(מקום: ' in n.items.0.text" }
+    confirm: never
+    say:
+      he: "פתחתי במפה את \"{name}\"."
+      he.fail: "לא מצאתי מקום שמור בשם \"{name}\". אפשר לשמור עם \"תשמור את המקום הזה בשם…\"."
+    sentences:
+      he:
+        - "(~show|~open|~find|~search) [לי|לנו] (המקום|המיקום|הנקודה) (ששמרתי|ששמרנו|השמור|השמורה) [<named>] {name} [(ב|על) <map_word>]"
+        - "(איפה|היכן) [נמצא|נמצאת] (המקום|המיקום|הנקודה) (ששמרתי|ששמרנו|השמור|השמורה) [<named>] {name}"
+        - "(~navigate|~bring|תחזיר|תחזירי|תחזירו|להחזיר) [אותי|אותנו] (למקום|למיקום|לנקודה) (ששמרתי|ששמרנו|השמור|השמורה) [<named>] {name}"
+    examples:
+      - text: "תראה לי את המקום ששמרתי בשם המעיין"
+        params: { name: "המעיין" }
+      - text: "איפה המקום ששמרתי בשם הבריכה"
+        params: { name: "הבריכה" }
+      - "תנווטי אותי למקום ששמרתי בתור נקודת מפגש"
+      - "תפתח את המיקום ששמרתי בשם תחילת המסלול"
+      - "תמצאי את הנקודה ששמרתי בשם עץ התות"
+      - "קח אותי למקום ששמרתי בשם הצימר"
+      - "תראו לנו את המקום ששמרנו בשם המחנה במפה"
+      - "איפה הנקודה ששמרנו בשם תצפית"
+      - "להראות את המקום השמור המכולת הזולה"
+      - "תחזיר אותי לנקודה ששמרתי בשם החוף"
+    negatives:
+      - "תשמור את המקום הזה בשם המעיין"
+      - "איפה חניתי"
+      - "תראה לי את תל אביב במפה"
+      - "תנווט לבריכה"
+
+  - id: map.point
+    kind: action
+    name: { he: "נקודה שמורה ב-Organic Maps" }
+    description: { he: "כלי פנימי: פותח נקודה (\"קו רוחב,קו אורך(שם)\") ב-Organic Maps, שעובדת בלי אינטרנט." }
+    params:
+      point: { type: text, required: true }
+    requires:
+      apps: [app.organicmaps]
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        # Organic Maps finds the label by its bare parentheses, so the point is not encoded here.
+        data: "geo:0,0?q={point}"
+        package: app.organicmaps
+        flags: [NEW_TASK]
+    fallback: [map.point_google, map.point_any]
+    confirm: never
+
+  - id: map.point_google
+    kind: action
+    name: { he: "נקודה שמורה ב-Google Maps" }
+    description: { he: "כלי פנימי: פותח נקודה ב-Google Maps, כשאין Organic Maps." }
+    params:
+      point: { type: text, required: true }
+    requires:
+      apps: [com.google.android.apps.maps]
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "geo:0,0?q={point|url}"
+        package: com.google.android.apps.maps
+        flags: [NEW_TASK]
+    confirm: never
+
+  - id: map.point_any
+    kind: action
+    name: { he: "נקודה שמורה במפה" }
+    description: { he: "כלי פנימי: פותח נקודה בכל אפליקציית מפות." }
+    params:
+      point: { type: text, required: true }
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "geo:0,0?q={point}"
+        flags: [NEW_TASK]
+    confirm: never
+
+  - id: navigate.avoid
+    kind: action
+    name: { he: "ניווט בלי כבישי אגרה" }
+    description: { he: "מתחיל ניווט ב-Google Maps שנמנע מכבישי אגרה, מכבישים מהירים או ממעבורות. ניווט רגיל: navigate.to." }
+    params:
+      destination: { type: place, required: true, ask: { he: "לאן לנווט?" } }
+      avoid: { type: enum, list: avoid_road, required: true, ask: { he: "בלי מה?" }, suggest: ["כבישי אגרה", "כבישים מהירים"] }
+    requires:
+      apps: [com.google.android.apps.maps]
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "google.navigation:q={destination.query|url}&avoid={avoid}"
+        package: com.google.android.apps.maps
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי בגוגל מפות ניווט ל{destination}, בלי הכבישים שביקשתם."
+      he.fail: "לא הצלחתי לפתוח את גוגל מפות."
+    sentences:
+      he:
+        - "(~navigate|~bring|~drive) [אותי|אותנו] ל{destination} [אבל] (בלי|ללא|לא דרך|שלא דרך|לא על) [לעבור ב|לנסוע ב|דרך] {avoid}"
+        - "(~navigate|~bring|~drive) [אותי|אותנו] (בלי|ללא) {avoid} ל{destination}"
+        - "(דרך|מסלול|ניווט|איך מגיעים|איך להגיע|איך נוסעים) ל{destination} [אבל] (בלי|ללא|לא דרך) {avoid}"
+    examples:
+      - text: "תנווט לחיפה בלי כבישי אגרה"
+        params: { destination: "חיפה", avoid: t }
+      - text: "תנווטי אותי לנתניה בלי כביש 6"
+        params: { destination: "נתניה", avoid: t }
+      - text: "קח אותי לאשקלון ללא כבישים מהירים"
+        params: { destination: "אשקלון", avoid: h }
+      - "ניווט לבאר שבע בלי כביש אגרה"
+      - "תנווט בלי כבישי אגרה לחדרה"
+      - "איך מגיעים לעפולה בלי כביש שש"
+      - "סעי לטבריה אבל בלי כבישי אגרה"
+      - "תנווטו אותנו ליוקנעם בלי מנהרות הכרמל"
+      - "לנווט לצפת ללא אגרה"
+      - "מסלול לירושלים בלי הכביש המהיר"
+    negatives:
+      - "תנווט לחיפה"
+      - "תנווט לכביש 6"
+      - "תנווט לחיפה בתחבורה ציבורית"
+      - "תכבה את הוויפי"
+
+  - id: track.start
+    kind: action
+    name: { he: "הקלטת מסלול" }
+    description: { he: "מתחיל להקליט מסלול (GPX) ב-OsmAnd, בלי אינטרנט. דורש שהתוסף להקלטת מסלולים יהיה פעיל ב-OsmAnd. הקלטת קול: recorder.start." }
+    params: {}
+    requires:
+      anyApp: [net.osmand.plus, net.osmand]
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "osmand.api://start_gpx_rec"
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "ביקשתי מ-OsmAnd להתחיל להקליט מסלול. זה עובד כשהתוסף \"הקלטת מסלול\" פעיל בו."
+      he.fail: "לא הצלחתי לפתוח את OsmAnd."
+    followups:
+      - label: { he: "לסיים את ההקלטה" }
+        request: { he: "להפסיק להקליט את המסלול" }
+    sentences:
+      he:
+        - "~start [לי|לנו] (להקליט|הקלטת|הקלטה של) <track>"
+        - "~record [לי|לנו] <track>"
+        - "(הקלטת|הקלטה של) <track>"
+    examples:
+      - "תתחיל להקליט מסלול"
+      - "תקליט את המסלול שלי"
+      - "תתחילי הקלטת מסלול"
+      - "תקליטי לי את הטיול"
+      - "הקלטת מסלול"
+      - "להקליט מסלול הליכה"
+      - "תתחילו להקליט את הטיול שלי"
+      - "הקלט את המסלול של הטיול"
+      - "אני רוצה להקליט מסלול"
+      - "תפעיל הקלטת מסלול"
+    negatives:
+      - "תקליט"
+      - "תתחיל הקלטה"
+      - "תפסיק להקליט את המסלול"
+      - "תעשה לי מסלול לאילת"
+
+  - id: track.stop
+    kind: action
+    name: { he: "סיום הקלטת מסלול" }
+    description: { he: "מסיים את הקלטת המסלול ב-OsmAnd, והמסלול נשמר שם." }
+    params: {}
+    requires:
+      anyApp: [net.osmand.plus, net.osmand]
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "osmand.api://stop_gpx_rec"
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "ביקשתי מ-OsmAnd לסיים את הקלטת המסלול."
+      he.fail: "לא הצלחתי לפתוח את OsmAnd."
+    sentences:
+      he:
+        - "(~stop|~finish|תסיים|תסיימי|תסיימו|סיים|סיימי|לסיים) [לי|לנו] (להקליט|ההקלטה של|הקלטת) <track>"
+    examples:
+      - "תפסיק להקליט את המסלול"
+      - "תעצרי את הקלטת המסלול"
+      - "תסיים את הקלטת המסלול"
+      - "תפסיקי להקליט את הטיול"
+      - "עצור הקלטת מסלול"
+      - "לסיים את ההקלטה של הטיול"
+      - "תפסיקו להקליט מסלול"
+      - "סיימי להקליט את המסלול"
+      - "להפסיק להקליט את המסלול"
+      - "תעצור את ההקלטה של המסלול"
+    negatives:
+      - "תתחיל להקליט מסלול"
+      - "תפסיק לנגן"
+      - "תעצור את הטיימר"
+
+  - id: map.call
+    kind: action
+    name: { he: "חיוג למקום שעל המסך" }
+    description: { he: "כשכרטיס של מקום פתוח במפות, פותח את החייגן עם מספר הטלפון שכתוב בו. עובד רק כשהעוזר נפתח מעל האפליקציה. ניסיוני." }
+    params: {}
+    run:
+      steps:
+        - { call: screen.read, as: s }
+        # The dialer, never a call: the number came from the screen, and the user sees it there first.
+        - { call: phone.dial, as: d, args: { number: "{s.numbers.0}", direct: false }, if: "s.numbers.size > 0" }
+    confirm: never
+    say:
+      he: "פתחתי חיוג למספר {d.number}."
+      he.fail: "לא מצאתי מספר טלפון על המסך. צריך לפתוח את העוזר מעל כרטיס המקום במפות, וההגדרה של אנדרואיד \"שימוש בטקסט מהמסך\" צריכה להיות מופעלת."
+    sentences:
+      he:
+        - "(~call|~dial) (אליהם|לשם|למקום הזה|לעסק הזה|לחנות הזאת|לחנות הזו|למסעדה הזאת|למסעדה הזו)"
+        - "(~call|~dial) (ל|את ה|אל ה)מספר (הזה|שעל המסך|שבמסך|שמופיע|שמופיע פה|שמופיע במסך|שכתוב פה|שכתוב כאן|שכתוב על המסך)"
+    examples:
+      - "תתקשר אליהם"
+      - "תתקשרי למקום הזה"
+      - "תתקשר למספר שעל המסך"
+      - "תחייג למספר הזה"
+      - "תתקשר לעסק הזה"
+      - "להתקשר למסעדה הזאת"
+      - "תתקשרו לשם"
+      - "תחייגי למספר שמופיע פה"
+      - "תתקשרי למספר שכתוב על המסך"
+      - "תתקשר לחנות הזו"
+    negatives:
+      - "תתקשר לאמא"
+      - "תתקשר ל-0501234567"
+      - "תקריא את המסך"
+      - "תתקשר למשטרה"

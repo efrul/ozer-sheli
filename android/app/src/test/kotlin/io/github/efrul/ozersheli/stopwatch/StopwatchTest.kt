@@ -105,6 +105,21 @@ class StopwatchTest {
     }
 
     @Test
+    fun `a new process shows it again while it runs, and nothing once it was stopped`() {
+        stopwatch.start()
+        // A force stop took the notification, and the process that comes back knows only the stored start.
+        val shown = RecordingDisplay()
+        val reopened = Stopwatch(store, clock, shown)
+        reopened.restore()
+        assertEquals(listOf("running 1000000"), shown.shown)
+
+        reopened.stop()
+        shown.shown.clear()
+        reopened.restore()
+        assertTrue(shown.shown.isEmpty())
+    }
+
+    @Test
     fun `a dry run changes nothing`() = runTest {
         val dry = BuiltinContext(LocalDateTime.parse("2026-12-18T10:00"), dryRun = true)
         StopwatchStart(stopwatch).invoke(emptyMap(), dry)

@@ -24,7 +24,7 @@
 {"id": "old-c26", "text": "תזכיר לי להתקשר לדוד שעה לפני הפגישה עם משה", "plan": {"kind": "immediate", "steps": ["calendar.events", "reminders.create"]}, "tags": ["sequence", "future"]}
 {"id": "old-c27", "text": "מתי נכנסת שבת? תקבע לי תזכורת חצי שעה לפני", "plan": {"kind": "immediate", "steps": ["zmanim.get", "reminders.create"]}, "tags": ["sequence", "future"]}
 {"id": "old-c28", "text": "תשלח לאמא מתי נכנסת שבת", "plan": {"kind": "immediate", "steps": ["zmanim.get", "sms.compose"]}, "tags": ["sequence", "future"]}
-{"id": "old-c29", "text": "תשלח לאבא את המיקום שלי", "plan": {"kind": "immediate", "steps": ["location.here", "sms.compose"]}, "tags": ["sequence", "future"]}
+{"id": "old-c29", "text": "תשלח לאבא את המיקום שלי", "tool": "map.send", "tags": []}
 {"id": "old-c30", "text": "תעיר אותי שעה לפני הזריחה", "plan": {"kind": "immediate", "steps": ["zmanim.get", "alarm.set"]}, "tags": ["sequence", "future"]}
 {"id": "old-c32", "text": "כמה זמן נשאר עד השקיעה? תשים טיימר לזה", "plan": {"kind": "immediate", "steps": ["zmanim.get", "timer.set"]}, "tags": ["sequence", "future"]}
 {"id": "old-c33", "text": "מה המספר של יוסי? תשלח אותו לרחל", "plan": {"kind": "immediate", "steps": ["contacts.number", "sms.compose"]}, "tags": ["sequence", "future"]}

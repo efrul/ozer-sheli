@@ -742,6 +742,7 @@ private fun SettingsDestination(
     SettingsScreen(
         state = state,
         actions = SettingsActions(
+            onAppDetails = { SystemSettings.openAppDetails(context) },
             onSetDefaultAssistant = { SystemSettings.openDefaultAssistant(context) },
             onEngine = vm::setEngine,
             onAutoListen = vm::setAutoListen,

@@ -35,6 +35,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.io.File
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -185,9 +186,12 @@ class AutomationManagerTest {
             )
             assertEquals(1, noEngine.restoreAlarms())
             assertEquals(mapOf(daily.id to Instant.parse("2026-12-17T05:00:00Z")), alarms.armed.toMap())
+            assertTrue("the evening one was missed an hour ago", noEngine.missed(Duration.ofHours(1)))
+            assertFalse(noEngine.missed(Duration.ofHours(2)))
 
             // With the engine, the evening one is armed for the next evening, and did not run late.
             manager.rearmAll()
+            assertFalse(manager.missed(Duration.ZERO))
             assertEquals(Instant.parse("2026-12-17T20:00:00Z"), alarms.armed[evening.id])
             assertNull(alarms.armed[off.id])
             assertTrue(torch.calls.isEmpty())

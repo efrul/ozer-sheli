@@ -1,0 +1,176 @@
+format: ozer-pack/1
+id: app.players
+version: 0.1.0
+engine: ">=0.3.0"
+name: { he: "נגן לפי שם", en: "Player by name" }
+description: { he: "נגינה, עצירה, השיר הבא והקודם בנגן שנאמר בשמו, גם כשנגן אחר ניגן אחרון. ניגון שיר לפי שם: החבילה \"מוזיקה בטלפון\"." }
+category: media
+tags: [music, media, players]
+author: ozer-sheli
+homepage: https://github.com/efrul/ozer-sheli
+
+lexicon:
+  he:
+    # Skipped, not matched: "כבי לי את המוזיקה" names no player, and is media.control.
+    fillers: [לי, לנו, את, על, השיר, שיר, המוזיקה, מוזיקה, הניגון, הנגן, הסרטון, הפרק, התחנה, השידור, מה, איזה, זה, כרגע]
+
+lists:
+  # The ids are packages: media.session takes one as `app`.
+  player:
+    - id: com.sec.android.app.music
+      he: [סמסונג, סמסונג מיוזיק, סמסונג מוזיק, הנגן של סמסונג, samsung music, samsung]
+    - id: in.krosbits.musicolet
+      he: [מוזיקולט, מיוזיקולט, musicolet]
+    - id: com.spotify.music
+      he: [ספוטיפיי, ספוטיפי, ספוטיפאי, הספוטיפיי, spotify]
+    - id: com.google.android.apps.youtube.music
+      he: [יוטיוב מיוזיק, יוטיוב מוזיק, יוטיוב מוזיקה, youtube music]
+    - id: com.google.android.youtube
+      he: [יוטיוב, יו טיוב, youtube]
+    - id: org.videolan.vlc
+      he: [vlc, וי אל סי]
+    - id: com.android.fmradio
+      he: [רדיו, הרדיו, רדיו fm, רדיו אף אם]
+    - id: au.com.shiftyjelly.pocketcasts
+      he: [פוקט קאסטס, pocket casts]
+    - id: de.danoeh.antennapod
+      he: [אנטנה פוד, אנטנהפוד, antennapod]
+  command:
+    - id: play
+      he: [נגן, נגני, תנגן, תנגני, תנגנו, לנגן, תמשיך, תמשיכי, תמשיכו, המשך, המשיכי, להמשיך, תמשיך לנגן, תמשיכי לנגן,
+           להמשיך לנגן, פליי, play]
+    - id: pause
+      he: [עצור, עצרי, תעצור, תעצרי, תעצרו, לעצור, השהה, השהי, תשהה, תשהי, תשהו, להשהות, תפסיק, תפסיקי, תפסיקו, הפסק,
+           הפסיקי, להפסיק, תכבה, תכבי, תכבו, כבה, כבי, לכבות, פאוז, pause]
+    - id: next
+      he: [הבא, הבאה, השיר הבא, שיר הבא, השיר הבא בתור, התחנה הבאה, תחנה הבאה, הפרק הבא, דלג, דלגי, תדלג, תדלגי, תדלגו,
+           לדלג, תעביר, תעבירי, תעבירו, העבר, להעביר, תעביר שיר, תעבירי שיר, תעבור לשיר הבא, תעברי לשיר הבא,
+           לעבור לשיר הבא, סקיפ, skip]
+    - id: previous
+      he: [הקודם, הקודמת, השיר הקודם, שיר קודם, התחנה הקודמת, תחנה קודמת, הפרק הקודם, אחורה]
+
+tools:
+  - id: player.control
+    kind: action
+    name: { he: "שליטה בנגן לפי שם" }
+    description: { he: "נגינה, עצירה, הבא והקודם בנגן מסוים: ספוטיפיי, סמסונג, מוזיקולט, הרדיו. בלי שם של נגן: media.control. שיר לפי שם: music.play." }
+    params:
+      command: { type: enum, list: command, required: true, ask: { he: "לנגן, לעצור, או לעבור לשיר הבא?" } }
+      player: { type: enum, list: player, required: true, ask: { he: "באיזה נגן?" } }
+    run:
+      steps:
+        # Samsung Music takes the command as a broadcast, so it works without notification access.
+        - call: player.samsung
+          args: { command: "{command}" }
+          if: "player == 'com.sec.android.app.music'"
+        - call: media.session
+          args: { app: "{player}", command: "{command}" }
+          if: "player != 'com.sec.android.app.music'"
+    confirm: never
+    say:
+      he: "בוצע."
+      he.fail: "לא הצלחתי לשלוט בנגן הזה. הוא צריך להיות פתוח, ולעוזר צריכה להיות גישה להתראות."
+    sentences:
+      he:
+        - "{command} (ב|דרך) {player}"
+        - "{command} {player}"
+        - "(ב|עם) {player} {command}"
+        - "~do {command} (ב|עם) {player}"
+        - "(תחזור|תחזרי|תחזרו|חזור|לחזור) [ל|אל ]{command} (ב|דרך) {player}"
+    examples:
+      - text: "תעצור את ספוטיפיי"
+        params: { command: pause, player: com.spotify.music }
+      - text: "השיר הבא בסמסונג מיוזיק"
+        params: { command: next, player: com.sec.android.app.music }
+      - text: "תמשיכי במוזיקולט"
+        params: { command: play, player: in.krosbits.musicolet }
+      - text: "תכבה את הרדיו"
+        params: { command: pause, player: com.android.fmradio }
+      - "תנגן בספוטיפיי"
+      - "תשהה את המוזיקה ביוטיוב מיוזיק"
+      - "תחזור לשיר הקודם בסמסונג"
+      - "תעשי פאוז בספוטיפיי"
+      - "תדלגי על השיר במוזיקולט"
+      - "בספוטיפיי תעבור לשיר הבא"
+      - "תפסיקו את יוטיוב"
+      - "התחנה הבאה ברדיו"
+      - "להמשיך לנגן בסמסונג מיוזיק"
+      - text: "שיר קודם בספוטיפיי"
+        params: { command: previous, player: com.spotify.music }
+    negatives:
+      - "תפתח את ספוטיפיי"
+      - "תעצור את המוזיקה"
+      - "השיר הבא"
+      - "תנגן את עומר אדם בסמסונג"
+      - "תחפש ביוטיוב שירים של עומר אדם"
+      - "מה מתנגן עכשיו"
+      - "תעצור את הטיימר"
+
+  - id: player.now
+    kind: query
+    name: { he: "מה מתנגן בנגן מסוים" }
+    description: { he: "אומר מה מתנגן בנגן שנאמר בשמו. בלי שם של נגן: media.now. דורש גישה להתראות." }
+    params:
+      player: { type: enum, list: player, required: true, ask: { he: "באיזה נגן?" } }
+    run:
+      builtin: media.session
+      args: { app: "{player}" }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "כדי לדעת מה מתנגן צריך לתת לעוזר גישה להתראות."
+    sentences:
+      he:
+        # Two words written as one match only together ("איזה שיר" is read as "איזהשיר"): without a player, the
+        # question is media.now, and half of it must not count here.
+        - "[איזהשיר] (מתנגן|מנגן|מנגנים|שומעים|משמיעים) (ב|על) {player}"
+        - "(איזהשיר|מההשיר) (ב|של) {player}"
+        - "(מישר|מישרה|מישרים) ב{player}"
+        - "(איזותחנה|איזהתחנה|מההתחנה) [זאת|זו] (ב|של) {player}"
+    examples:
+      - text: "מה מתנגן בספוטיפיי"
+        params: { player: com.spotify.music }
+      - text: "איזה שיר מתנגן עכשיו בסמסונג"
+        params: { player: com.sec.android.app.music }
+      - "מה מנגן במוזיקולט"
+      - "איזה שיר זה בספוטיפיי"
+      - "מה מתנגן ברדיו עכשיו"
+      - "מי שר בספוטיפיי"
+      - "מה שומעים ביוטיוב מיוזיק"
+      - "איזה שיר מנגנים ברדיו"
+      - "מה השיר בסמסונג מיוזיק"
+      - "מי שרה עכשיו ביוטיוב"
+      - "איזו תחנה זאת ברדיו"
+    negatives:
+      - "מה מתנגן עכשיו"
+      - "תנגן בספוטיפיי"
+      - "איזה שיר זה"
+      - "מה השעה"
+
+  - id: player.samsung
+    kind: action
+    name: { he: "פקודה ל-Samsung Music" }
+    description: { he: "כלי פנימי: מתרגם את הפקודה לשם שלה ב-Samsung Music ושולח אותה." }
+    params:
+      command: { type: enum, list: command, required: true }
+    requires:
+      apps: [com.sec.android.app.music]
+    run:
+      steps:
+        - { call: player.samsung_send, args: { name: "{command}" }, if: "command == 'play' || command == 'pause'" }
+        - { call: player.samsung_send, args: { name: "playnext" }, if: "command == 'next'" }
+        - { call: player.samsung_send, args: { name: "playprevious" }, if: "command == 'previous'" }
+    confirm: never
+
+  - id: player.samsung_send
+    kind: action
+    name: { he: "שידור ל-Samsung Music" }
+    description: { he: "כלי פנימי: שולח ל-Samsung Music את השידור של פקודה אחת (play, pause, playnext, playprevious)." }
+    params:
+      name: { type: text, required: true }
+    run:
+      intent:
+        action: "com.sec.android.app.music.musicservicecommand.{name}"
+        package: com.sec.android.app.music
+        target: broadcast
+    confirm: never

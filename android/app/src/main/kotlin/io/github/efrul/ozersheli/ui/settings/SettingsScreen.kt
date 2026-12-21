@@ -15,7 +15,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -58,11 +60,14 @@ import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.packs.InstalledPack
 import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
 import io.github.efrul.ozersheli.stt.SpeechEngine
+import io.github.efrul.ozersheli.ui.common.NoticeCard
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import io.github.efrul.ozersheli.ui.common.SectionTitle
 
 @Immutable
 data class SettingsUiState(
+    /** The app was force-stopped, and its alarms cleared (docs/platform/automation.md §2): a warning on top. */
+    val forceStopped: Boolean = false,
     val isDefaultAssistant: Boolean = false,
     val engines: List<SpeechEngine> = emptyList(),
     val engine: String? = null,
@@ -113,6 +118,8 @@ data class SettingsUiState(
 
 @Immutable
 data class SettingsActions(
+    /** Opens the app's own page in the system settings, where its use of the battery is. */
+    val onAppDetails: () -> Unit = {},
     val onSetDefaultAssistant: () -> Unit = {},
     val onEngine: (String?) -> Unit = {},
     val onAutoListen: (Boolean) -> Unit = {},
@@ -154,6 +161,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     packImport: PackImportUi? = null,
 ) {
+    var explainStop by remember { mutableStateOf(false) }
     var pickEngine by remember { mutableStateOf(false) }
     var pickCity by remember { mutableStateOf(false) }
     var pickChip by remember { mutableStateOf(false) }
@@ -173,7 +181,12 @@ fun SettingsScreen(
             contentPadding = PaddingValues(bottom = 32.dp),
         ) {
             item("assistant") {
-                DefaultAssistantCard(state.isDefaultAssistant, actions.onSetDefaultAssistant)
+                Column {
+                    // One item with the card under it: the state is read after the screen opens, and a list keeps its
+                    // first item in place when one comes before it, which would leave the warning above the screen.
+                    if (state.forceStopped) ForceStopWarning(onExplain = { explainStop = true })
+                    DefaultAssistantCard(state.isDefaultAssistant, actions.onSetDefaultAssistant)
+                }
             }
             item("speech-title") { SectionTitle(stringResource(R.string.settings_speech)) }
             item("engine") {
@@ -439,6 +452,15 @@ fun SettingsScreen(
             }
         }
     }
+    if (explainStop) {
+        ForceStopDialog(
+            onAppDetails = {
+                explainStop = false
+                actions.onAppDetails()
+            },
+            onDismiss = { explainStop = false },
+        )
+    }
     if (pickEngine) {
         EngineDialog(
             engines = state.engines,
@@ -564,6 +586,42 @@ fun SettingsScreen(
             },
         )
     }
+}
+
+@Composable
+private fun ForceStopWarning(onExplain: () -> Unit) {
+    NoticeCard(
+        icon = OzerIcons.Notifications,
+        title = stringResource(R.string.settings_stopped_title),
+        body = stringResource(R.string.settings_stopped_body),
+        actionLabel = stringResource(R.string.settings_stopped_action),
+        onAction = onExplain,
+        modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen, vertical = 8.dp),
+        warning = true,
+    )
+}
+
+/** How to keep the phone from stopping the app: Android's own setting, and the list that many manufacturers add. */
+@Composable
+private fun ForceStopDialog(onAppDetails: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_stopped_how)) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(stringResource(R.string.settings_stopped_battery))
+                Text(stringResource(R.string.settings_stopped_maker))
+                Text(stringResource(R.string.settings_stopped_until))
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onAppDetails) { Text(stringResource(R.string.settings_stopped_open)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
+    )
 }
 
 @Composable

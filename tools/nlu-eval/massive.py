@@ -26,6 +26,25 @@ OUT_OF_SCOPE = {
     "iot_wemo_on", "iot_wemo_off", "iot_hue_lightchange",
 }
 
+# Out-of-scope requests that a tool added later answers, read one by one (2026-12-20, app.maps and app.contacts): a kind
+# of place around the user or in a town, the traffic, and a new contact. Events, films and taxis stay out of scope.
+LATER = {
+    **dict.fromkeys(
+        (
+            11607, 11628, 11665, 11678, 11700, 11706, 11751, 11778, 11802, 11825, 11903, 11916, 11922, 11942, 11947,
+            11953, 11954, 11959, 12004, 12019, 12020, 12051, 12066, 13031,
+        ),
+        "map.nearby",
+    ),
+    **dict.fromkeys((6353, 12409), "map.fuel"),
+    **dict.fromkeys(
+        (12182, 12254, 12256, 12289, 12413, 12442, 12672, 12675, 12685, 12717, 12736, 12789, 12838, 12869),
+        "map.traffic",
+    ),
+    12693: "map.eta_saved",
+    11146: "contacts.new",
+}
+
 REMIND = re.compile(r"תזכ|להזכיר|הזכר")
 
 
@@ -95,6 +114,10 @@ def main(source: str, out: str) -> None:
         if r["partition"] != "test":
             continue
         intent, text = r["intent"], r["utt"].strip()
+        later = LATER.get(int(r["id"]))
+        if later:
+            lines.append({"id": f"massive-{r['id']}", "text": text, "tool": later, "tags": []})
+            continue
         if intent in OUT_OF_SCOPE:
             lines.append({"id": f"massive-{r['id']}", "text": text, "tool": None, "tags": ["out-of-scope"]})
             continue

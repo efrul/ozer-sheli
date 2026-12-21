@@ -87,7 +87,7 @@ run:
 
 ## 6. אפליקציות שנבדקו במכשיר
 
-Intents שאפשר לכתוב בחבילה כבר היום. הם נבדקו ב-2026-12-18 בטלפון אחד, והפירוט, כולל מה שעוד לא עובד, נמצא
+Intents שאפשר לכתוב בחבילה כבר היום. הם נבדקו ב-2026-12-18 וב-2026-12-20 בטלפון אחד, והפירוט, כולל מה שעוד לא עובד, נמצא
 ב[מחקר](../research/app-integrations.md). קישור שלא מתועד אצל האפליקציה עלול להשתנות בעדכון שלה, ולכן כלי שמשתמש בו צריך
 `fallback`.
 
@@ -99,9 +99,16 @@ Intents שאפשר לכתוב בחבילה כבר היום. הם נבדקו ב-2
 | AnkiDroid | כרטיסייה חדשה | `org.openintents.action.CREATE_FLASHCARD` + `SOURCE_TEXT`, `TARGET_TEXT`; חבילה `com.ichi2.anki` | עבד. נשמרת רק בלחיצה על שמירה |
 | AnkiDroid | חזרה | `VIEW` בלי כתובת; חבילה `com.ichi2.anki` | עבד |
 | Google Translate | תרגום טקסט | `PROCESS_TEXT`, סוג `text/plain`, ‏`android.intent.extra.PROCESS_TEXT` ו-`android.intent.extra.PROCESS_TEXT_READONLY` (`bool`); חבילה `com.google.android.apps.translate` | עבד: חלון תרגום צף |
-| ספריא | פתיחת מקור | `VIEW https://www.sefaria.org/{ref}` (למשל `Berakhot.2a`); חבילה `org.sefaria.sefaria` | עבד |
-| פרדס | חיפוש | `VIEW zayit://search?q={query\|url}` | עבד |
+| Google Translate | תרגום לשפה מסוימת | `VIEW https://translate.google.com/m/translate?sl={from}&tl={to}&q={text\|url}` (`auto`, `en`, `iw`); אותה חבילה | עבד. לא מתועד אצל Google |
+| ספריא | פתיחת מקור | `VIEW https://www.sefaria.org/{ref}` (למשל `Berakhot.2a`, `Psalms.20`, `Genesis.1.3`); חבילה `org.sefaria.sefaria` | עבד. שם עברי עובד רק עם אינטרנט |
+| ספריא | חיפוש | `VIEW https://www.sefaria.org/search?q={query\|url}`; אותה חבילה | עבד |
+| פרדס | חיפוש | `VIEW zayit://search?q={query\|url}`; חבילה `io.github.efrul.pardes` | עבד |
 | מובידוס | קו | `VIEW moovidos://line/{line}` | עבד |
 | מפות Google | מקום | `VIEW geo:0,0?q={place\|url}`; חבילה `com.google.android.apps.maps` | עבד. הטלפון והשעות של המקום זמינים רק בטקסט המסך |
+| מפות Google | זמן ומרחק | `VIEW https://maps.google.com/maps?saddr={from\|url}&daddr={to\|url}&dirflg=d` (בלי `saddr`: מהמיקום הנוכחי); אותה חבילה | עבד, גם בלי אינטרנט כשהאזור הורד. הקישור המתועד (`maps/dir/?api=1`) לא נפתח בלי אינטרנט |
+| מפות Google | ניווט בלי כבישי אגרה | `VIEW google.navigation:q={place\|url}&avoid=t`; אותה חבילה | עבד, גם בלי אינטרנט |
+| Organic Maps | נקודה עם שם | `VIEW geo:0,0?q={lat},{lon}({name})`; חבילה `app.organicmaps` | עבד, בלי אינטרנט |
+| OsmAnd | הקלטת מסלול | `VIEW osmand.api://start_gpx_rec`, ‏`stop_gpx_rec` | בלי התוסף "הקלטת מסלול" הבקשה נבלעת, בלי הודעה |
+| אנשי קשר | כרטיס חדש | `INSERT`, סוג `vnd.android.cursor.dir/contact`, ‏`name`, ‏`phone` | עבד (Google Contacts). נשמר רק בלחיצה על שמירה |
 | MacroDroid | הרצת מאקרו | `VIEW macrodroid://googleassistactions?macro={name\|url}` | הבקשה התקבלה. מאקרו אמיתי לא הורץ |
 | LibrePods | ביטול רעשים | `me.kavishdevar.librepods.SET_ANC_MODE` + `mode`: `off`, `anc`, `adaptive`, `transparency`; חבילה `me.kavishdevar.librepods` | לא הורץ |

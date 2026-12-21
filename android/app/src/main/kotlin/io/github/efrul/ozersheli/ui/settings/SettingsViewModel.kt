@@ -78,6 +78,7 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         val imported = graph.packStore.installed()
         val builtin = BuiltinPacks.summaries(graph.context.assets, PackReader(graph.packVerifier))
         SettingsUiState(
+            forceStopped = graph.lastExit.wasForceStop(),
             isDefaultAssistant = graph.capabilities.isDefaultAssistant(),
             engines = graph.speechEngines.installed(),
             engine = assistant.speechEngine,
