@@ -84,7 +84,7 @@
     <string name="greeting_night">לילה טוב</string>
     <string name="home_battery_chip">סוללה: %1$d%%</string>
     <string name="home_suggested_why">למה זה מוצע?</string>
-    <string name="home_suggested_why_body">הפעולות מסודרות לפי מה שאתם עושים בדרך כלל, בשעה הזו וביום הזה, ולפי מה שקורה בטלפון: טעינה, אוזניות, תזכורת קרובה או הדלקת נרות. הכל מחושב בטלפון. מתחת לכל פעולה כתובה הסיבה העיקרית, ולחיצה ארוכה עליה מסבירה יותר ומאפשרת להצמיד אותה ראשונה.</string>
+    <string name="home_suggested_why_body">הפעולות כאן מסודרות לפי מה שאתם עושים בדרך כלל, בשעה הזו וביום הזה, ולפי מה שקורה בטלפון: טעינה, אוזניות, תזכורת קרובה או הדלקת נרות. הכל מחושב בטלפון. מתחת לכל פעולה כתובה הסיבה העיקרית, ולחיצה ארוכה עליה מסבירה יותר ומאפשרת לא להציע אותה. מה שבחרתם בעצמכם נמצא ב\"גישה מהירה\", ולא זז.</string>
     <string name="home_alarm_chip">שעון מעורר: %1$s</string>
     <string name="home_zman_chip">%1$s. הקשה מציגה את הזמנים</string>
     <string name="home_candles_chip">הדלקת נרות: %1$s</string>
@@ -101,7 +101,14 @@
     <string name="home_default_title">עוד לא הוגדרתי כעוזר ברירת המחדל</string>
     <string name="home_default_body">כך אפשר לפתוח אותי בלחיצה ארוכה על הבית או בתנועת העוזר, מכל מקום.</string>
     <string name="home_default_action">הגדרה כעוזר ברירת מחדל</string>
-    <string name="home_suggested">פעולות מומלצות</string>
+    <string name="home_suggested">מתאים לעכשיו</string>
+    <string name="home_quick">גישה מהירה</string>
+    <string name="home_quick_edit">עריכה</string>
+    <string name="home_quick_pick_title">מה יהיה ב\"גישה מהירה\"</string>
+    <string name="home_quick_pick_hint">עד שמונה. החץ מעלה פעולה מקום אחד.</string>
+    <string name="home_quick_move_up">להעלות את %1$s</string>
+    <string name="home_now_none">אין כרגע הצעות</string>
+    <string name="suggest_hide">לא להציע</string>
     <string name="suggest_pin">הצמדה</string>
     <string name="suggest_unpin">ביטול הצמדה</string>
     <string name="suggest_pinned">מוצמד</string>

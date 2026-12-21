@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.prefs.HomeStat
 import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
 import io.github.efrul.ozersheli.data.suggest.SuggestionFeed
@@ -50,7 +51,14 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         .observe(ticks = merge(SuggestionFeed.minuteTicks(graph.clock), refreshes))
         .catch { emit(emptyMap()) }
 
-    private val suggestedWithState = combine(suggested, switches) { ranked, states -> ranked to states }
+    /**
+     * "מתאים לעכשיו" without what is in "גישה מהירה", and "גישה מהירה" itself (U19). A learned action keeps the name the
+     * ranking gives it; one the app no longer has is left out.
+     */
+    private val suggestedWithState = combine(suggested, switches, graph.settings.quickActions) { ranked, states, ids ->
+        val quick = ids.mapNotNull { id -> ranked.firstOrNull { it.id == id }?.action ?: ActionCatalog.find(id) }
+        Triple(ranked.filter { it.id !in ids }, states, quick)
+    }
 
     /** The minute, with the city for zmanim and the chip's choice, so the Hebrew line and the chip follow them. */
     private val moment = combine(clock, graph.settings.zmanimCity, graph.settings.homeZmanChip) { now, city, chip ->
@@ -120,8 +128,9 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         onboardingDone,
         combine(graph.settings.homeLayout, graph.settings.homeStats) { layout, stats -> layout to stats },
         automations,
-    ) { home, (ranked, states), done, layout, auto ->
+    ) { home, (ranked, states, quick), done, layout, auto ->
         home.copy(
+            quick = quick,
             stats = layout.second,
             suggested = ranked.take(HomeUiState.SUGGESTED_LIMIT),
             switches = states,
@@ -176,9 +185,14 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         viewModelScope.launch { graph.settings.setOnboardingDone(true) }
     }
 
-    /** Pins a suggested action to the front, or unpins it ("למה זה מוצע?" → הצמדה). */
-    fun togglePin(suggestion: RankedSuggestion) {
-        viewModelScope.launch { graph.settings.setSuggestionPinned(suggestion.id, !suggestion.pinned) }
+    /** "לא להציע", from "למה זה מוצע?" on a tile of "מתאים לעכשיו". */
+    fun hide(suggestion: RankedSuggestion) {
+        viewModelScope.launch { graph.settings.hideSuggestion(suggestion.id) }
+    }
+
+    /** "עריכה" of "גישה מהירה" chose these actions, in order. */
+    fun setQuick(ids: List<String>) {
+        viewModelScope.launch { graph.settings.setQuickActions(ids) }
     }
 
     fun completeReminder(id: Long) {

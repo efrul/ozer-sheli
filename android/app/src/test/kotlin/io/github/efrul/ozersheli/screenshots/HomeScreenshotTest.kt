@@ -71,7 +71,10 @@ class HomeScreenshotTest {
             words,
         ) { null },
     ).copy(
-        suggested = SampleData.suggestions.take(HomeUiState.SUGGESTED_LIMIT),
+        // "גישה מהירה" as on a new install, and "מתאים לעכשיו" without what is in it (U19).
+        quick = ActionCatalog.QUICK_DEFAULT.mapNotNull(ActionCatalog::find),
+        suggested = SampleData.suggestions.filter { it.id !in ActionCatalog.QUICK_DEFAULT }
+            .take(HomeUiState.SUGGESTED_LIMIT),
         // The torch is on: its tile is filled and says so (ADR-0019).
         switches = mapOf(Switch.TORCH to SwitchState(on = true)),
     )
@@ -184,15 +187,21 @@ class HomeScreenshotTest {
     @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneStatsTiles() = stats("home_stats")
 
-    /** The torch first, and on: a filled tile that says "דולק" (ADR-0019). */
+    /**
+     * "מתאים לעכשיו" and "גישה מהירה" at the top, as in the sketch `home-next`: the torch is on, a filled tile that says
+     * "דולק", and Bluetooth, which the app can't switch without root, says "פותח הגדרות" (ADR-0019, U19).
+     */
     @Test
     fun switchOn() = home(
         "home_switch_on",
         StylePresets.Expressive,
         dark = false,
         state = state.copy(
-            suggested = SampleData.suggestions.sortedByDescending { it.id == ActionCatalog.TORCH }
-                .take(HomeUiState.SUGGESTED_LIMIT),
+            sections = listOf(HomeSection.SUGGESTED, HomeSection.QUICK, HomeSection.STATS),
+            switches = mapOf(
+                Switch.TORCH to SwitchState(on = true),
+                Switch.BLUETOOTH to SwitchState(on = false, opensSettings = true),
+            ),
         ),
     )
 

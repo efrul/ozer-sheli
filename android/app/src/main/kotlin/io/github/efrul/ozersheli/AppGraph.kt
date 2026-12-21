@@ -311,6 +311,7 @@ open class AppGraph(
             signals = suggestionSignals,
             clock = clock,
             ranker = SuggestionRanker(labeler = { text -> runCatching { actionLabels.of(text) }.getOrDefault(text) }),
+            hidden = settings.hiddenSuggestions,
         )
     }
 
