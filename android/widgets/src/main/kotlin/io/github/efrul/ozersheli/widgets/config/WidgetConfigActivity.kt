@@ -77,12 +77,13 @@ class WidgetConfigActivity : ComponentActivity() {
                 val look by deps.settings.appearance.collectAsState(appearance)
                 val lists by deps.lists.summaries.collectAsState(emptyList())
                 val notes by deps.notes.notes.collectAsState(emptyList())
+                val actions by deps.actions.collectAsState(emptyList())
                 var settings by remember { mutableStateOf(stored) }
                 AppStyleTheme(look) {
                     WidgetConfigScreen(
                         kind = kind,
                         settings = settings,
-                        choices = ContentChoices(lists = lists, notes = notes),
+                        choices = ContentChoices(lists = lists, notes = notes, actions = actions),
                         opacityFloor = floor,
                         onChange = { settings = it },
                         onSave = { save(kind, glanceId, settings) },
