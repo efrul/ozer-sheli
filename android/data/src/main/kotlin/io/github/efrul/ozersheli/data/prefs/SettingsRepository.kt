@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -102,8 +103,12 @@ data class AssistantSettings(
     val speechEngine: String? = null,
     /** Start listening when the assistant opens by voice gesture. */
     val autoListen: Boolean = true,
-    /** Read the answer aloud when the request was spoken (docs/platform/speech.md §8). */
+    /** Read the answer aloud when the request was spoken (docs/platform/speech.md §8): false when [voiceReplies] is NEVER. */
     val speakReplies: Boolean = true,
+    /** "תשובה בקול": always, only when one of [voiceDevices] is connected, or never (U29, speech.md §8). */
+    val voiceReplies: VoiceReplies = VoiceReplies.ALWAYS,
+    /** The outputs chosen for [VoiceReplies.DEVICES], as [VoiceReplies.WIRED] and [VoiceReplies.bluetoothKey] name them. */
+    val voiceDevices: Set<String> = emptySet(),
     /** "הקשבה אחרי שאלה": the microphone opens after a question, when the request was spoken (speech.md §8). */
     val listenAfterQuestion: Boolean = true,
     /** A sound when listening starts and ends; with the phone on silent there is none (speech.md §4.1). */
@@ -160,6 +165,8 @@ class SettingsRepository(
         val workPosition = stringPreferencesKey("places.work.position")
         val rootActions = booleanPreferencesKey("device.root_actions")
         val speakReplies = booleanPreferencesKey("assistant.speak_replies")
+        val voiceReplies = stringPreferencesKey("assistant.voice_replies")
+        val voiceDevices = stringSetPreferencesKey("assistant.voice_devices")
         val listenAfterQuestion = booleanPreferencesKey("assistant.listen_after_question")
         val listeningSound = booleanPreferencesKey("speech.listening_sound")
         val listeningVibration = booleanPreferencesKey("speech.listening_vibration")
@@ -201,6 +208,10 @@ class SettingsRepository(
             speechEngine = p[Keys.speechEngine],
             autoListen = p[Keys.autoListen] ?: true,
             speakReplies = p[Keys.speakReplies] ?: true,
+            // Before 0.5 there was only the switch: off is "never", on is "always".
+            voiceReplies = p[Keys.voiceReplies]?.let { v -> VoiceReplies.entries.firstOrNull { it.name == v } }
+                ?: if (p[Keys.speakReplies] == false) VoiceReplies.NEVER else VoiceReplies.ALWAYS,
+            voiceDevices = p[Keys.voiceDevices] ?: emptySet(),
             listenAfterQuestion = p[Keys.listenAfterQuestion] ?: true,
             listeningSound = p[Keys.listeningSound] ?: true,
             listeningVibration = p[Keys.listeningVibration] ?: false,
@@ -356,7 +367,19 @@ class SettingsRepository(
 
     suspend fun setAutoListen(enabled: Boolean) = store.edit { it[Keys.autoListen] = enabled }
 
-    suspend fun setSpeakReplies(enabled: Boolean) = store.edit { it[Keys.speakReplies] = enabled }
+    suspend fun setSpeakReplies(enabled: Boolean) =
+        setVoiceReplies(if (enabled) VoiceReplies.ALWAYS else VoiceReplies.NEVER)
+
+    /** Also keeps the switch of before 0.5 in step, so going back to an older version keeps what was chosen. */
+    suspend fun setVoiceReplies(mode: VoiceReplies) = store.edit {
+        it[Keys.voiceReplies] = mode.name
+        it[Keys.speakReplies] = mode != VoiceReplies.NEVER
+    }
+
+    suspend fun setVoiceDevice(key: String, chosen: Boolean) = store.edit {
+        val now = it[Keys.voiceDevices] ?: emptySet()
+        it[Keys.voiceDevices] = if (chosen) now + key else now - key
+    }
 
     suspend fun setListenAfterQuestion(enabled: Boolean) = store.edit { it[Keys.listenAfterQuestion] = enabled }
 

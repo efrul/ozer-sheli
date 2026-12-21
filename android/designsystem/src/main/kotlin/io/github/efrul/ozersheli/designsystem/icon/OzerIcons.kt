@@ -86,6 +86,10 @@ object OzerIcons {
 
     @DrawableRes val Bluetooth = R.drawable.ic_bluetooth
 
+    @DrawableRes val Headphones = R.drawable.ic_headphones
+
+    @DrawableRes val Car = R.drawable.ic_directions_car
+
     @DrawableRes val Home = R.drawable.ic_home
 
     @DrawableRes val Work = R.drawable.ic_work

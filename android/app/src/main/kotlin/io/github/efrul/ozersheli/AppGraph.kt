@@ -72,6 +72,7 @@ import io.github.efrul.ozersheli.platform.SecureSettings
 import io.github.efrul.ozersheli.platform.SuShell
 import io.github.efrul.ozersheli.platform.SwitchStates
 import io.github.efrul.ozersheli.platform.TransitApi
+import io.github.efrul.ozersheli.platform.VoiceOutputs
 import io.github.efrul.ozersheli.reminders.AlarmRestorer
 import io.github.efrul.ozersheli.reminders.Notifications
 import io.github.efrul.ozersheli.reminders.ReminderScheduler
@@ -237,6 +238,7 @@ open class AppGraph(
     }
     val appIndex: AppIndex by lazy { AppIndex(context) }
     val capabilities: CapabilityChecker by lazy { CapabilityChecker(context) }
+    val voiceOutputs: VoiceOutputs by lazy { VoiceOutputs(context, capabilities) }
     val deviceInfo: DeviceInfo by lazy { DeviceInfo(context) }
     val speechEngines: SpeechEngines by lazy { SpeechEngines(context) }
 

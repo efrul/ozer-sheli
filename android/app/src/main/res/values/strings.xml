@@ -455,8 +455,17 @@
     <string name="onboarding_finish_title">אפשר להתחיל</string>
     <string name="onboarding_finish_body">נסו להגיד או להקליד:</string>
     <string name="onboarding_finish_examples">\"תזכיר לי מחר בשמונה לקנות חלב\"\n\"תוסיף חלב וביצים לרשימת קניות\"\n\"איזה תאריך עברי היום\"</string>
-    <string name="settings_speak_replies">תשובה קולית</string>
+    <string name="settings_speak_replies">תשובה בקול</string>
     <string name="settings_speak_replies_body">לקרוא את התשובה בקול כשהבקשה נאמרה בדיבור</string>
+    <string name="settings_voice_always">תמיד</string>
+    <string name="settings_voice_devices">רק כשמחובר אחד מהמכשירים</string>
+    <string name="settings_voice_devices_body">ברכב או באוזניות, ולא מהרמקול של הטלפון</string>
+    <string name="settings_voice_never">אף פעם</string>
+    <string name="settings_voice_never_body">התשובה מוצגת על המסך בלבד</string>
+    <string name="settings_voice_wired">כל אוזניות בחוט</string>
+    <string name="settings_voice_connected">יש חיבור עכשיו</string>
+    <string name="settings_voice_bluetooth">מכשירי בלוטות׳</string>
+    <string name="settings_voice_bluetooth_body">כדי להציג את המכשירים שמותאמים לטלפון, צריך גישה לבלוטות׳</string>
     <string name="settings_listen_after_question">הקשבה אחרי שאלה</string>
     <string name="settings_listen_after_question_body">\"לאיזו שעה?\" והמיקרופון נפתח לתשובה, כשהבקשה נאמרה בדיבור</string>
     <string name="settings_listening_sound">צליל בהקשבה</string>
@@ -532,6 +541,7 @@
     <string name="settings_topic_voice">דיבור והקשבה</string>
     <string name="settings_topic_voice_replies">תשובה בקול, צליל בהתחלה, כפתור האוזניות</string>
     <string name="settings_topic_voice_silent">בלי תשובה בקול, צליל בהתחלה, כפתור האוזניות</string>
+    <string name="settings_topic_voice_devices">תשובה בקול ברכב ובאוזניות, צליל בהתחלה, כפתור האוזניות</string>
     <string name="settings_topic_defaults">ברירות מחדל</string>
     <string name="settings_topic_defaults_body">חיוג, הבית והעבודה</string>
     <string name="settings_topic_defaults_direct">חיוג ישיר, הבית והעבודה</string>

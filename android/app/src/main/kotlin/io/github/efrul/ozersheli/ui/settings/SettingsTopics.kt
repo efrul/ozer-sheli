@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.prefs.UpdateMode
+import io.github.efrul.ozersheli.data.prefs.VoiceReplies
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
 import io.github.efrul.ozersheli.ui.skills.normalizeForSearch
@@ -36,7 +37,11 @@ enum class SettingsTopic(@DrawableRes val icon: Int, @StringRes val title: Int, 
 @Composable
 fun topicSummary(topic: SettingsTopic, state: SettingsUiState): String = when (topic) {
     SettingsTopic.VOICE -> stringResource(
-        if (state.speakReplies) R.string.settings_topic_voice_replies else R.string.settings_topic_voice_silent,
+        when (state.voiceReplies) {
+            VoiceReplies.ALWAYS -> R.string.settings_topic_voice_replies
+            VoiceReplies.DEVICES -> R.string.settings_topic_voice_devices
+            VoiceReplies.NEVER -> R.string.settings_topic_voice_silent
+        },
     )
 
     SettingsTopic.DEFAULTS -> stringResource(
@@ -93,6 +98,7 @@ val SETTINGS_SEARCH: List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry(R.string.settings_engine, null, SettingsTopic.VOICE),
     SettingsSearchEntry(R.string.settings_auto_listen, R.string.settings_auto_listen_body, SettingsTopic.VOICE),
     SettingsSearchEntry(R.string.settings_speak_replies, R.string.settings_speak_replies_body, SettingsTopic.VOICE),
+    SettingsSearchEntry(R.string.settings_voice_devices, R.string.settings_voice_devices_body, SettingsTopic.VOICE),
     SettingsSearchEntry(
         R.string.settings_listen_after_question,
         R.string.settings_listen_after_question_body,
