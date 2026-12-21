@@ -1245,7 +1245,7 @@
 {"id": "old-v-calls_log-x-plain-1245", "text": "מי התקשר", "tool": "calls.last", "tags": ["short"]}
 {"id": "old-v-calls_log-x-plain-1246", "text": "מי התקשר אליי", "tool": "calls.last", "tags": ["short"]}
 {"id": "old-v-calls_log-x-plain-1247", "text": "מי חיפש אותי", "tool": "calls.last", "tags": ["short"]}
-{"id": "old-v-calls_log-x-plain-1248", "text": "שיחות שלא נענו", "tool": "calls.last", "tags": ["short"]}
+{"id": "old-v-calls_log-x-plain-1248", "text": "שיחות שלא נענו", "tool": "calls.log", "tags": ["short"]}
 {"id": "old-v-calls_log-x-plain-1249", "text": "יש שיחות שלא נענו", "tool": "calls.last", "tags": ["short"]}
 {"id": "old-v-calls_log-x-plain-1250", "text": "מי צלצל", "tool": "calls.last", "tags": ["short"]}
 {"id": "old-v-where_am_i-x-plain-1251", "text": "איפה אני", "tool": "location.here", "tags": ["short"]}

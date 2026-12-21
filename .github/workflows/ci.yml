@@ -133,15 +133,28 @@ jobs:
           fi
           ozer bench "${args[@]}"
 
+      # The blind test (requests written for the previous assistant, docs/nlu/evaluation.md) is compared with its own
+      # baseline.json. It runs even when the main benchmark failed, so that both drops are seen in one run.
+      - name: Blind NLU benchmark
+        if: ${{ !cancelled() && hashFiles('nlu-data/benchmark/blind/baseline.json') != '' }}
+        run: |
+          mkdir -p build
+          ozer bench --data nlu-data/benchmark/blind --report build/bench-blind.md
+
       - name: Benchmark report in the job summary
         if: ${{ !cancelled() && hashFiles('build/bench.md') != '' }}
-        run: cat build/bench.md >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          cat build/bench.md >> "$GITHUB_STEP_SUMMARY"
+          if [ -f build/bench-blind.md ]; then
+            printf '\n## Blind test\n\n' >> "$GITHUB_STEP_SUMMARY"
+            cat build/bench-blind.md >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && hashFiles('build/bench.md') != '' }}
         with:
           name: nlu-bench-report
-          path: build/bench.md
+          path: build/bench*.md
           retention-days: 14
 
   android:
@@ -159,12 +172,14 @@ jobs:
 
       # assembleRelease runs R8 (android/app/proguard-rules.pro), so a shrinking problem shows up here, not at release.
       # The library modules' own tests (Room migrations, settings, widgets, theme) run here too: :android:app's tests
-      # do not reach them.
-      - name: Build, unit tests and screenshot tests
+      # do not reach them. lintDebug fails on a lint error (abortOnError); assembleRelease alone runs only the fatal
+      # checks, which let a MissingPermission through.
+      - name: Build, unit tests, lint and screenshot tests
         run: >-
           ./gradlew --continue
           :android:app:assembleDebug :android:app:testDebugUnitTest :android:app:verifyRoborazziDebug
           :android:data:testDebugUnitTest :android:widgets:testDebugUnitTest :android:designsystem:testDebugUnitTest
+          :android:app:lintDebug
           :android:app:assembleRelease
 
       - name: Collect the APK
