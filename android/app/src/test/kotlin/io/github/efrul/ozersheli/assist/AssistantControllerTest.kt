@@ -77,16 +77,16 @@ class AssistantControllerTest {
         val said = mutableListOf<String>()
         var stops = 0
         var released = false
-        private var onDone: (() -> Unit)? = null
+        private var onDone: ((Boolean) -> Unit)? = null
 
-        override fun speak(text: String, onDone: () -> Unit) {
+        override fun speak(text: String, onDone: (cutOff: Boolean) -> Unit) {
             said += text
             this.onDone = onDone
         }
 
-        /** The voice reached the end of what it was given last, unless it was cut off. */
-        fun finish() {
-            onDone?.invoke()
+        /** The voice reached the end of what it was given last, or another app [cutOff] what it said. */
+        fun finish(cutOff: Boolean = false) {
+            onDone?.invoke(cutOff)
             onDone = null
         }
 

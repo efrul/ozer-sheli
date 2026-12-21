@@ -21,6 +21,7 @@ import java.util.Locale
 class AndroidSpeakerTest {
     private val speaker = AndroidSpeaker(ApplicationProvider.getApplicationContext())
     private val done = mutableListOf<String>()
+    private val cut = mutableListOf<String>()
 
     @After
     fun tearDown() = speaker.release()
@@ -29,7 +30,7 @@ class AndroidSpeakerTest {
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
-    private fun say(text: String) = speaker.speak(text) { done += text }
+    private fun say(text: String) = speaker.speak(text) { cutOff -> (if (cutOff) cut else done) += text }
 
     @Test
     fun `an answer is done once it was said, and not when it is cut off`() {
@@ -46,6 +47,25 @@ class AndroidSpeakerTest {
         speaker.stop()
         idle()
         assertEquals("cut off", listOf("לאיזו שעה?"), done)
+        assertEquals("by the assistant itself", emptyList<String>(), cut)
+    }
+
+    @Test
+    fun `an answer that another app cuts off is over, and says so`() {
+        ShadowTextToSpeech.addLanguageAvailability(Locale.forLanguageTag("he-IL"))
+        say("לאיזו שעה?")
+        engine().onInitListener.onInit(TextToSpeech.SUCCESS)
+        idle()
+        done.clear()
+
+        // The engine tells of every text that was stopped, whoever stopped it: these are the second one and the third.
+        say("מתי להזכיר?")
+        say("על מה להזכיר?")
+        engine().utteranceProgressListener.onStop("ozer-reply-1", true)
+        engine().utteranceProgressListener.onStop("ozer-reply-2", true)
+        idle()
+        assertEquals("a screen reader speaks instead", listOf("על מה להזכיר?"), cut)
+        assertEquals("and it was not said to its end", emptyList<String>(), done)
     }
 
     @Test

@@ -11,9 +11,10 @@ import java.util.Locale
 interface SpeakerPort {
     /**
      * Speaks [text], cutting off whatever was being said. [onDone] follows on the main thread once it was said, or at
-     * once when it cannot be (no Hebrew voice); not when it is cut off.
+     * once when it cannot be (no Hebrew voice); not when [stop] or another text cut it off. Its `cutOff` says that
+     * another app did, as a screen reader that speaks with the same engine.
      */
-    fun speak(text: String, onDone: () -> Unit = {})
+    fun speak(text: String, onDone: (cutOff: Boolean) -> Unit = {})
 
     /** Stops speaking, for example when the user starts a new request. */
     fun stop()
@@ -27,7 +28,7 @@ interface SpeakerPort {
  * shows the answer.
  */
 class AndroidSpeaker(private val context: Context) : SpeakerPort {
-    private class Reply(val id: String, val text: String, val onDone: () -> Unit)
+    private class Reply(val id: String, val text: String, val onDone: (cutOff: Boolean) -> Unit)
 
     private enum class Engine { NONE, STARTING, READY, SILENT }
 
@@ -39,7 +40,7 @@ class AndroidSpeaker(private val context: Context) : SpeakerPort {
     /** What is being said, or waits for the engine to start. */
     private var current: Reply? = null
 
-    override fun speak(text: String, onDone: () -> Unit) {
+    override fun speak(text: String, onDone: (cutOff: Boolean) -> Unit) {
         val reply = Reply("$UTTERANCE-${count++}", text, onDone)
         current = reply
         when (engine) {
@@ -74,11 +75,11 @@ class AndroidSpeaker(private val context: Context) : SpeakerPort {
     }
 
     /** [id] was said, or never will be. The engine answers on a thread of its own. */
-    private fun finished(id: String?) {
+    private fun finished(id: String?, cutOff: Boolean = false) {
         handler.post {
             val reply = current?.takeIf { it.id == id } ?: return@post
             current = null
-            reply.onDone()
+            reply.onDone(cutOff)
         }
     }
 
@@ -91,6 +92,9 @@ class AndroidSpeaker(private val context: Context) : SpeakerPort {
         override fun onError(utteranceId: String?) = finished(utteranceId)
 
         override fun onError(utteranceId: String?, errorCode: Int) = finished(utteranceId)
+
+        /** Also after [stop] and a new text, when it is no longer the [current] one. */
+        override fun onStop(utteranceId: String?, interrupted: Boolean) = finished(utteranceId, cutOff = true)
     }
 
     override fun stop() {

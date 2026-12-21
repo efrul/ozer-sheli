@@ -397,9 +397,10 @@ class AssistantController(
         if (!handsFree || !orElse(false) { speakReplies() }) return false
         val text = SpokenText.of(response.sayText()).ifEmpty { return false }
         mutableState.update { it.copy(speaking = true) }
-        speaker.speak(text) {
+        speaker.speak(text) { cutOff ->
             mutableState.update { it.copy(speaking = false) }
-            then()
+            // What another app says now would be heard as the answer.
+            if (!cutOff) then()
         }
         return true
     }
