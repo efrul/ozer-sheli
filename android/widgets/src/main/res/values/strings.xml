@@ -73,6 +73,16 @@
     <string name="widget_suggestions_none">אין עכשיו פעולות להציע</string>
     <string name="widget_suggestions_open">הקשה פותחת את העוזר</string>
 
+    <string name="widget_actions_label">הפעולות שלי</string>
+    <string name="widget_actions_description">הפעולות שנבחרו, בהקשה אחת. מתג מתחלף במקום, והמצב שלו כתוב עליו.</string>
+    <string name="widget_action_on">דולק</string>
+    <string name="widget_action_off">כבוי</string>
+    <string name="widget_action_opens_settings">פותח הגדרות</string>
+    <string name="widget_preview_actions_torch">פנס</string>
+    <string name="widget_preview_actions_bluetooth">בלוטות׳</string>
+    <string name="widget_config_actions">פעולות</string>
+    <string name="widget_config_actions_hint">נבחרו %1$d מתוך %2$d לכל היותר. ב-1×1 מוצגת הראשונה, ב-2×2 ארבע הראשונות, וב-4×2 כולן.</string>
+
     <!-- The shared configuration screen (docs/design/widgets.md, "הגדרת ווידג'ט"). -->
     <string name="widget_config_title">התאמת ווידג׳ט</string>
     <string name="widget_config_preview">תצוגה מקדימה של הווידג׳ט</string>
