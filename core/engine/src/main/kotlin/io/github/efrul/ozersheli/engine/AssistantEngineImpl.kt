@@ -283,6 +283,13 @@ class DefaultAssistantEngine(
 
     override suspend fun undo(): Response = mutex.withLock { undoLast() }
 
+    override suspend fun holds(plan: Plan): Boolean? {
+        if (plan.conditions == null) return true
+        val context = BuiltinContext(LocalDateTime.now(clock), options.dryRun, options.fields.zone)
+        val report = runner.run(plan.copy(steps = emptyList()), context)
+        return if (report.error != null) null else report.conditionsMet
+    }
+
     override suspend fun run(plan: Plan, label: String): Response = mutex.withLock {
         val now = LocalDateTime.now(clock)
         expire(now)

@@ -174,6 +174,13 @@ interface AssistantEngine {
     suspend fun run(plan: Plan, label: String): Response = Response.Failed("לא הצלחתי.", "no plans here")
 
     /**
+     * Whether the conditions of [plan] hold now, with the tools of automations: "מתי להציג" of a personal action
+     * (ADR-0019). True when it has none; null when one could not be checked (a permission was taken away), so that
+     * nothing is shown on a guess. No step runs.
+     */
+    suspend fun holds(plan: Plan): Boolean? = null
+
+    /**
      * Runs saved automations with this engine's tools ([AutomationRunner]): the app asks it when to arm an automation
      * and runs the automation when its trigger fires (docs/platform/automation.md). Null when this engine runs none.
      */
