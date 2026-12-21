@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performScrollToKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.assist.AssistantUiState
 import io.github.efrul.ozersheli.assist.createMenuItems
+import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
 import io.github.efrul.ozersheli.data.prefs.HomeSection
@@ -159,6 +160,22 @@ class HomeScreenshotTest {
         )
         home("home_next_up_calendar", StylePresets.Expressive, dark = false, state = state.copy(upcoming = upcoming))
     }
+
+    /** The torch first, and on: a filled tile that says "דולק" (ADR-0019). */
+    @Test
+    fun switchOn() = home(
+        "home_switch_on",
+        StylePresets.Expressive,
+        dark = false,
+        state = state.copy(
+            suggested = SampleData.suggestions.sortedByDescending { it.id == ActionCatalog.TORCH }
+                .take(HomeUiState.SUGGESTED_LIMIT),
+        ),
+    )
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneSwitchOn() = switchOn()
 
     @Test
     fun welcome() = home("home_welcome", StylePresets.Dynamic, dark = false, state = state.copy(showWelcome = true))

@@ -426,7 +426,7 @@ private fun StatusChip(@DrawableRes icon: Int, text: String, description: String
 /**
  * "פעולות מומלצות": tiles ranked on the device. A tap does the action; a long press explains the choice ("למה זה
  * מוצע?") and pins or unpins it (docs/design/screens.md §1, §17). A switch says its state in words on every screen
- * size, and is a filled tile while it is on (ADR-0019).
+ * size, and is a filled tile in the primary color while it is on (ADR-0019, the sketch `home-next`).
  */
 @Composable
 private fun SuggestedRow(suggested: List<RankedSuggestion>, switches: Map<Switch, SwitchState>, actions: HomeActions) {
@@ -456,7 +456,7 @@ private fun SuggestedRow(suggested: List<RankedSuggestion>, switches: Map<Switch
                 Surface(
                     onClick = { actions.onSuggestion(suggestion) },
                     shape = OzerTheme.shapes.tile,
-                    color = if (on) colors.primaryContainer else colors.surfaceContainerLow,
+                    color = if (on) colors.primary else colors.surfaceContainerLow,
                     modifier = Modifier
                         .width(112.dp)
                         .semantics { stateLine?.let { stateDescription = it } },
@@ -469,8 +469,8 @@ private fun SuggestedRow(suggested: List<RankedSuggestion>, switches: Map<Switch
                                 size = 48.dp,
                                 iconSize = 24.dp,
                                 shape = OzerTheme.shapes.suggestedIcon(index),
-                                containerColor = container,
-                                contentColor = content,
+                                containerColor = if (on) colors.onPrimary else container,
+                                contentColor = if (on) colors.primary else content,
                             )
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
@@ -485,7 +485,7 @@ private fun SuggestedRow(suggested: List<RankedSuggestion>, switches: Map<Switch
                                     Text(
                                         text = line,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (on) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                                        color = if (on) colors.onPrimary else colors.onSurfaceVariant,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
