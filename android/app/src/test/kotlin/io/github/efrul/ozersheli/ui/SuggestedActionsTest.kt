@@ -11,6 +11,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.assist.AssistantUiState
+import io.github.efrul.ozersheli.data.action.ActionDoes
+import io.github.efrul.ozersheli.data.action.Switch
+import io.github.efrul.ozersheli.data.action.SwitchState
 import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
 import io.github.efrul.ozersheli.data.suggest.SuggestionRanker
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
@@ -40,18 +43,24 @@ class SuggestedActionsTest {
         history = emptyList(),
     )
 
-    private fun show(onRun: (RankedSuggestion) -> Unit = {}, onPin: (RankedSuggestion) -> Unit = {}) =
-        compose.setContent {
-            OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
-                HomeScreen(
-                    state = HomeUiState(suggested = suggested, loading = false),
-                    assistant = AssistantUiState(),
-                    level = { 0f },
-                    actions = HomeActions(onSuggestion = onRun, onTogglePin = onPin),
-                    onAssistantEvent = {},
-                )
-            }
+    private val torchFirst = suggested.sortedByDescending { it.id == "torch" }
+
+    private fun show(
+        onRun: (RankedSuggestion) -> Unit = {},
+        onPin: (RankedSuggestion) -> Unit = {},
+        switches: Map<Switch, SwitchState> = emptyMap(),
+        list: List<RankedSuggestion> = suggested,
+    ) = compose.setContent {
+        OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
+            HomeScreen(
+                state = HomeUiState(suggested = list, switches = switches, loading = false),
+                assistant = AssistantUiState(),
+                level = { 0f },
+                actions = HomeActions(onSuggestion = onRun, onTogglePin = onPin),
+                onAssistantEvent = {},
+            )
         }
+    }
 
     @Test
     fun tapRunsTheAction() {
@@ -71,5 +80,21 @@ class SuggestedActionsTest {
         compose.onAllNodesWithText("שעות הבוקר").assertCountEquals(2)
         compose.onNodeWithText("הצמדה").performClick()
         assertEquals("agenda", pinned?.id)
+    }
+
+    @Test
+    fun aSwitchSaysItsStateInWords() {
+        var ran: RankedSuggestion? = null
+        show(onRun = { ran = it }, switches = mapOf(Switch.TORCH to SwitchState(on = true)), list = torchFirst)
+        compose.onNodeWithText("דולק").assertIsDisplayed()
+        compose.onNodeWithText("פנס").performClick()
+        assertEquals(ActionDoes.Toggle(Switch.TORCH), ran?.action?.does)
+    }
+
+    @Test
+    fun aSwitchWhoseStateIsUnknownDoesNotGuess() {
+        show(switches = mapOf(Switch.TORCH to SwitchState(on = null)), list = torchFirst)
+        compose.onAllNodesWithText("דולק").assertCountEquals(0)
+        compose.onAllNodesWithText("כבוי").assertCountEquals(0)
     }
 }

@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli
 
 import android.content.Context
+import io.github.efrul.ozersheli.actions.ActionStates
 import io.github.efrul.ozersheli.assist.DeferredAssistantEngine
 import io.github.efrul.ozersheli.assist.EngineFactory
 import io.github.efrul.ozersheli.assist.SettingsChoices
@@ -36,6 +37,7 @@ import io.github.efrul.ozersheli.data.suggest.SuggestionSignalsSource
 import io.github.efrul.ozersheli.engine.AssistantEngine
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.IntentLauncher
+import io.github.efrul.ozersheli.executors.TorchController
 import io.github.efrul.ozersheli.executors.platformBuiltins
 import io.github.efrul.ozersheli.nlu.ActionLabels
 import io.github.efrul.ozersheli.packs.PackKeys
@@ -45,6 +47,7 @@ import io.github.efrul.ozersheli.packs.PackVerifier
 import io.github.efrul.ozersheli.platform.AndroidDeviceState
 import io.github.efrul.ozersheli.platform.AndroidIntentLauncher
 import io.github.efrul.ozersheli.platform.AndroidNotifications
+import io.github.efrul.ozersheli.platform.AndroidSwitchStates
 import io.github.efrul.ozersheli.platform.AppIndex
 import io.github.efrul.ozersheli.platform.AppQueries
 import io.github.efrul.ozersheli.platform.AppQueryChannel
@@ -67,6 +70,7 @@ import io.github.efrul.ozersheli.platform.RootShell
 import io.github.efrul.ozersheli.platform.ScreenContent
 import io.github.efrul.ozersheli.platform.SecureSettings
 import io.github.efrul.ozersheli.platform.SuShell
+import io.github.efrul.ozersheli.platform.SwitchStates
 import io.github.efrul.ozersheli.platform.TransitApi
 import io.github.efrul.ozersheli.reminders.AlarmRestorer
 import io.github.efrul.ozersheli.reminders.Notifications
@@ -277,6 +281,22 @@ open class AppGraph(
     /** Charger, headphones, the next alarm and reminder, and candle lighting, for the suggested actions. */
     val suggestionSignals: SuggestionSignalsSource by lazy {
         DeviceSignals(context, deviceInfo, reminders, zmanimPlace)
+    }
+
+    /** The flashlight, shared by `torch.set` and the torch tile, which shows its state. */
+    val torch: TorchController by lazy { TorchController(context) }
+
+    /** Whether Wi-Fi, Bluetooth, airplane mode and the other switches are on now (U8, ADR-0019). */
+    val switchStates: SwitchStates by lazy { AndroidSwitchStates(context) }
+
+    /** The live state of the switches that actions turn over, for their tiles (ADR-0019). */
+    val actionStates: ActionStates by lazy {
+        ActionStates(
+            switches = switchStates,
+            torchOn = { torch.isOn.takeIf { torch.available } },
+            torchChanges = torch.state,
+            direct = { settings.assistant.first().rootActions && root.available() },
+        )
     }
 
     /** Neutral names for actions learned from history ("תתקשר לאמא" → "להתקשר לאמא"), from the Hebrew lexicon. */

@@ -105,6 +105,10 @@
     <string name="suggest_pin">הצמדה</string>
     <string name="suggest_unpin">ביטול הצמדה</string>
     <string name="suggest_pinned">מוצמד</string>
+    <!-- The state of a switch on its tile (ADR-0019): always in words, not only by color. -->
+    <string name="action_state_on">דולק</string>
+    <string name="action_state_off">כבוי</string>
+    <string name="action_opens_settings">פותח הגדרות</string>
     <string name="home_upcoming">הבא בתור</string>
     <string name="home_upcoming_empty">אין תזכורות קרובות.</string>
     <string name="home_new_reminder">תזכורת חדשה</string>
