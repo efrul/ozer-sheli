@@ -14,6 +14,7 @@ import io.github.efrul.ozersheli.assist.AssistantUiState
 import io.github.efrul.ozersheli.assist.toChips
 import io.github.efrul.ozersheli.assist.toResultUi
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
+import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.engine.FollowUp
 import io.github.efrul.ozersheli.engine.PrivacyGate
@@ -60,6 +61,22 @@ class AssistantScreenshotTest {
     /** Opened by tap: the pill with the suggested actions above it, ranked on the device (screens.md §3). */
     @Test
     fun idle() = overlay("assistant_idle", AssistantUiState(), suggestions = SampleData.suggestions.toChips())
+
+    /**
+     * Opened over a chat whose text the phone shares (U33, screens.md §3, the sketch overlay-idle): save it as a note,
+     * a reminder about it, go to the address on it, read it aloud. The address is made up.
+     */
+    @Test
+    fun idleOverScreen() = overlay(
+        "assistant_idle_screen",
+        AssistantUiState(),
+        suggestions = listOf(
+            ChipItem("שמירה כפתק", OzerIcons.Note, "say:לשמור את מה שעל המסך כפתק"),
+            ChipItem("תזכורת על זה", OzerIcons.Alarm, "say:להזכיר לי על זה"),
+            ChipItem("ניווט לרחוב הרצל 12, רמת גן", OzerIcons.Navigation, "say:לנווט לרחוב הרצל 12, רמת גן"),
+            ChipItem("להקריא את המסך", OzerIcons.Voice, "say:להקריא את המסך"),
+        ),
+    )
 
     @Test
     fun listening() = overlay(
@@ -167,6 +184,29 @@ class AssistantScreenshotTest {
                 followUps = listOf(
                     FollowUp("לפתוח במובידוס", "לפתוח במובידוס את תחנה 2186", toolId = "moovidos.open_stop"),
                     FollowUp("להתקשר למוקד", "להתקשר למוקד הקווים של תחנה 2186", toolId = "moovidos.call"),
+                ),
+            ).toResultUi(OTHER),
+        ),
+    )
+
+    /**
+     * "לאיזה נועם?" (U7, screens.md §18, the sketch overlay-disambig): a row for each contact the name fits, with its
+     * kind of number and the number; a tap calls it. Names and numbers are made up.
+     */
+    @Test
+    fun whichContact() = overlay(
+        "assistant_which_contact",
+        AssistantUiState(
+            phase = AssistantPhase.RESULT,
+            heard = "תתקשר לנועם",
+            heardByVoice = true,
+            result = Response.Done(
+                say = "לאיזה נועם? נועם לוי, נועם כהן או נועם ומיכל?",
+                card = ResultCard(title = "התקשרות לאיש קשר", toolId = "phone.call", icon = "call"),
+                rows = listOf(
+                    ResultRow("נועם לוי", "נייד · 052-111-2222", icon = "person", request = "להתקשר לנועם לוי"),
+                    ResultRow("נועם כהן", "בית · 03-555-3333", icon = "person", request = "להתקשר לנועם כהן"),
+                    ResultRow("נועם ומיכל", "נייד · 054-666-7777", icon = "person", request = "להתקשר לנועם ומיכל"),
                 ),
             ).toResultUi(OTHER),
         ),
@@ -281,6 +321,10 @@ class AssistantScreenshotTest {
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneIdleOverScreen() = idleOverScreen()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneListening() = listening()
 
     @Test
@@ -298,6 +342,10 @@ class AssistantScreenshotTest {
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneResultTransit() = resultTransit()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneWhichContact() = whichContact()
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)

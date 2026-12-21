@@ -1,7 +1,10 @@
 package io.github.efrul.ozersheli.widgets
 
 import android.content.Context
+import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
+import io.github.efrul.ozersheli.widgets.config.WidgetContact
+import io.github.efrul.ozersheli.widgets.listen.callIntent
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,5 +43,14 @@ class WidgetIntentsTest {
             setOf(WidgetIntents.EXTRA_MODE, WidgetIntents.EXTRA_SUGGESTION_ID, WidgetIntents.EXTRA_SOURCE),
             intent.extras?.keySet(),
         )
+    }
+
+    @Test
+    fun aChosenContactIsCalledAtOnceOnlyWithDirectCalls() {
+        val mom = WidgetContact("אמא", "0501234567")
+
+        assertEquals(Intent.ACTION_DIAL, callIntent(mom, direct = false).action)
+        assertEquals("tel:0501234567", callIntent(mom, direct = false).dataString)
+        assertEquals(Intent.ACTION_CALL, callIntent(mom, direct = true).action)
     }
 }

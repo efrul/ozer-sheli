@@ -9,8 +9,14 @@ import io.github.efrul.ozersheli.data.repo.HebrewText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** A phone number of a contact. */
-data class ContactPhone(val contactId: Long, val name: String, val number: String, val primary: Boolean) {
+/** A phone number of a contact, with its [kind] as the contact card says it ("נייד", "בית", or the user's label). */
+data class ContactPhone(
+    val contactId: Long,
+    val name: String,
+    val number: String,
+    val primary: Boolean,
+    val kind: String? = null,
+) {
     /** Digits only, keeping a leading "+" ("0541234567", "+972541234567"). */
     val digits: String
         get() {
@@ -28,80 +34,65 @@ data class ContactPhone(val contactId: Long, val name: String, val number: Strin
     }
 }
 
-data class ContactMatch(val phone: ContactPhone, val score: Double)
+/** A contact that [ContactsDirectory.find] found, and how well; [remembered] when it was the user's pick for the name. */
+data class ContactMatch(val phone: ContactPhone, val score: Double, val remembered: Boolean = false)
 
 /**
  * Looks up contacts for `contacts.find` (`READ_CONTACTS`): by display name, nickname, first name, and family
  * words ("אמא" also finds "Mom" and "אמא שלי"). The full name said exactly wins over a nickname, and a nickname over
  * the first word of a longer name, so "נועם" calls "נועם" and not "נועם ומיכל" ([rank]).
  */
-class ContactsDirectory(private val context: Context) {
-    fun canRead(): Boolean = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) ==
-        PackageManager.PERMISSION_GRANTED
+class ContactsDirectory(private val source: ContactSource, private val choices: ContactChoices) {
+    constructor(context: Context) : this(ProviderContacts(context), PrefsContactChoices(context))
+
+    fun canRead(): Boolean = source.canRead()
 
     suspend fun find(query: String, limit: Int = 5): List<ContactMatch> = withContext(Dispatchers.IO) {
         if (!canRead()) return@withContext emptyList()
         val key = normalize(query)
         if (key.isEmpty()) return@withContext emptyList()
-        val nicknames = nicknames()
+        val nicknames = source.nicknames()
         val keys = listOf(key) + RELATIONS.firstOrNull { key in it }.orEmpty()
-        phones()
+        // The contact picked before for this very name, after "לאיזה נועם?" (U7), comes first, but only while the name
+        // still fits it: a contact id can name someone else, such as on a new phone that the choice came to in a
+        // backup, and then the assistant would call them without asking.
+        val picked = choices.picked(key)
+        source.phones()
             .map { phone ->
                 val nicks = nicknames[phone.contactId].orEmpty()
-                ContactMatch(phone, keys.maxOf { rank(it, phone.name, nicks) })
+                val score = keys.maxOf { rank(it, phone.name, nicks) }
+                val remembered = phone.contactId == picked && score >= FIRST_WORD
+                ContactMatch(phone, if (remembered) FULL_NAME else score, remembered)
             }
             .filter { it.score >= MIN_SCORE }
-            .sortedWith(compareByDescending<ContactMatch> { it.score }.thenByDescending { it.phone.primary })
+            .sortedWith(
+                compareByDescending<ContactMatch> { it.remembered }
+                    .thenByDescending { it.score }
+                    .thenByDescending { it.phone.primary },
+            )
             .distinctBy { it.phone.contactId }
             .take(limit)
     }
 
-    private fun phones(): List<ContactPhone> {
-        val projection = arrayOf(
-            ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
-            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME_PRIMARY,
-            ContactsContract.CommonDataKinds.Phone.NUMBER,
-            ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY,
-        )
-        val result = mutableListOf<ContactPhone>()
-        context.contentResolver.query(
-            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-            projection,
-            null,
-            null,
-            null,
-        )?.use { c ->
-            while (c.moveToNext()) {
-                val number = c.getString(2) ?: continue
-                result += ContactPhone(
-                    contactId = c.getLong(0),
-                    name = c.getString(1).orEmpty(),
-                    number = number,
-                    primary = c.getInt(3) != 0,
-                )
-            }
-        }
-        return result
-    }
-
-    private fun nicknames(): Map<Long, List<String>> {
-        val map = mutableMapOf<Long, MutableList<String>>()
-        context.contentResolver.query(
-            ContactsContract.Data.CONTENT_URI,
-            arrayOf(ContactsContract.Data.CONTACT_ID, ContactsContract.CommonDataKinds.Nickname.NAME),
-            "${ContactsContract.Data.MIMETYPE} = ?",
-            arrayOf(ContactsContract.CommonDataKinds.Nickname.CONTENT_ITEM_TYPE),
-            null,
-        )?.use { c ->
-            while (c.moveToNext()) {
-                val name = c.getString(1) ?: continue
-                map.getOrPut(c.getLong(0)) { mutableListOf() } += name
-            }
-        }
-        return map
-    }
+    /** Remembers that [query] means the contact [contactId], picked after "לאיזה…?". */
+    fun pick(query: String, contactId: Long) = choices.pick(normalize(query), contactId)
 
     companion object {
+        /**
+         * Whether the best of [matches] is not clear enough to call without asking "לאיזה…?" (U7): a full name said
+         * exactly, or a remembered pick, is; two contacts that the name fits as well, such as two whose first name it is,
+         * are not.
+         */
+        fun ambiguous(matches: List<ContactMatch>): Boolean {
+            val best = matches.firstOrNull() ?: return false
+            val second = matches.getOrNull(1) ?: return false
+            if (best.remembered || best.score >= FULL_NAME) return false
+            return second.score >= best.score - CLOSE
+        }
+
+        /** Scores this close are the same answer to the name. */
+        private const val CLOSE = 0.015
+
         /** The lowest score that counts as a match. */
         const val MIN_SCORE = 0.7
 
@@ -138,5 +129,102 @@ class ContactsDirectory(private val context: Context) {
 
         /** The NLU passes the name without its preposition ("תתקשרו לאמא" → "אמא"), so only text is normalized. */
         fun normalize(text: String): String = HebrewText.normalize(text)
+    }
+}
+
+/** The contact the user picked for a name after "לאיזה…?" (U7), kept across requests. */
+interface ContactChoices {
+    fun picked(key: String): Long?
+
+    fun pick(key: String, contactId: Long)
+}
+
+/** [ContactChoices] in the app's private preferences. Only the normalized name and a contact id are kept. */
+class PrefsContactChoices(context: Context) : ContactChoices {
+    private val prefs = context.getSharedPreferences("contact_choices", Context.MODE_PRIVATE)
+
+    override fun picked(key: String): Long? = prefs.getLong(key, -1L).takeIf { it >= 0 }
+
+    override fun pick(key: String, contactId: Long) {
+        prefs.edit().putLong(key, contactId).apply()
+    }
+}
+
+/** Where [ContactsDirectory] reads contacts from: the phone's contacts, or a fake in tests. */
+interface ContactSource {
+    fun canRead(): Boolean
+
+    /** Every phone number of every contact. */
+    fun phones(): List<ContactPhone>
+
+    /** The nicknames of each contact, by contact id. */
+    fun nicknames(): Map<Long, List<String>>
+}
+
+/** The phone's contacts (`ContactsContract`, `READ_CONTACTS`). */
+class ProviderContacts(private val context: Context) : ContactSource {
+    override fun canRead(): Boolean = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) ==
+        PackageManager.PERMISSION_GRANTED
+
+    override fun phones(): List<ContactPhone> {
+        val projection = arrayOf(
+            ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
+            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME_PRIMARY,
+            ContactsContract.CommonDataKinds.Phone.NUMBER,
+            ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY,
+            ContactsContract.CommonDataKinds.Phone.TYPE,
+            ContactsContract.CommonDataKinds.Phone.LABEL,
+        )
+        val result = mutableListOf<ContactPhone>()
+        context.contentResolver.query(
+            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+            projection,
+            null,
+            null,
+            null,
+        )?.use { c ->
+            while (c.moveToNext()) {
+                val number = c.getString(2) ?: continue
+                result += ContactPhone(
+                    contactId = c.getLong(0),
+                    name = c.getString(1).orEmpty(),
+                    number = number,
+                    primary = c.getInt(3) != 0,
+                    kind = kindOf(c.getInt(4), c.getString(5)),
+                )
+            }
+        }
+        return result
+    }
+
+    override fun nicknames(): Map<Long, List<String>> {
+        val map = mutableMapOf<Long, MutableList<String>>()
+        context.contentResolver.query(
+            ContactsContract.Data.CONTENT_URI,
+            arrayOf(ContactsContract.Data.CONTACT_ID, ContactsContract.CommonDataKinds.Nickname.NAME),
+            "${ContactsContract.Data.MIMETYPE} = ?",
+            arrayOf(ContactsContract.CommonDataKinds.Nickname.CONTENT_ITEM_TYPE),
+            null,
+        )?.use { c ->
+            while (c.moveToNext()) {
+                val name = c.getString(1) ?: continue
+                map.getOrPut(c.getLong(0)) { mutableListOf() } += name
+            }
+        }
+        return map
+    }
+
+    private fun kindOf(type: Int, label: String?): String? = when (type) {
+        ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE -> "נייד"
+
+        ContactsContract.CommonDataKinds.Phone.TYPE_HOME -> "בית"
+
+        ContactsContract.CommonDataKinds.Phone.TYPE_WORK,
+        ContactsContract.CommonDataKinds.Phone.TYPE_WORK_MOBILE,
+        -> "עבודה"
+
+        ContactsContract.CommonDataKinds.Phone.TYPE_CUSTOM -> label?.trim()?.takeIf { it.isNotEmpty() }
+
+        else -> null
     }
 }

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The calendar (docs/design/screens.md §14, U21 and U22). -->
+<resources>
+    <string name="calendar_title">יומן</string>
+    <string name="calendar_previous">החודש הקודם</string>
+    <string name="calendar_next">החודש הבא</string>
+    <string name="calendar_today">היום</string>
+    <string name="calendar_add">אירוע חדש</string>
+    <string name="calendar_gregorian">חודש לועזי</string>
+    <string name="calendar_hebrew">חודש עברי</string>
+    <string name="calendar_day_empty">אין כלום ביום הזה.</string>
+    <string name="calendar_all_day">כל היום</string>
+    <string name="calendar_day">יום %1$s, %2$d ב%3$s</string>
+    <string name="calendar_date">יום %1$s, %2$d ב%3$s %4$d</string>
+    <string name="calendar_hebrew_day">יום %1$s, %2$s</string>
+    <string name="calendar_weekday">יום %1$s</string>
+    <string name="calendar_day_description">%1$s, %2$s</string>
+    <string name="calendar_until">עד %1$s</string>
+    <string name="calendar_source_ours">היומן שלי</string>
+    <string name="calendar_source_device">יומן המכשיר</string>
+    <string name="calendar_source_reminder">תזכורת</string>
+    <string name="calendar_source_holiday">הלוח העברי</string>
+    <string name="calendar_candles">הדלקת נרות</string>
+    <string name="calendar_repeat_daily">כל יום</string>
+    <string name="calendar_repeat_weekly">כל שבוע</string>
+    <string name="calendar_repeat_monthly">כל חודש</string>
+    <string name="calendar_repeat_yearly">כל שנה, בלועזי</string>
+    <string name="calendar_repeat_hebrew_yearly">כל שנה, בעברי</string>
+    <plurals name="calendar_marks">
+        <item quantity="one">דבר אחד ביום הזה</item>
+        <item quantity="two">שני דברים ביום הזה</item>
+        <item quantity="other">%1$d דברים ביום הזה</item>
+    </plurals>
+    <string name="event_new">אירוע חדש</string>
+    <string name="event_edit">עריכת אירוע</string>
+    <string name="event_close">סגירה</string>
+    <string name="event_delete">מחיקה</string>
+    <string name="event_save">שמירה</string>
+    <string name="event_title">שם</string>
+    <string name="event_basis">לפי איזה תאריך</string>
+    <string name="event_gregorian">לועזי</string>
+    <string name="event_hebrew">עברי</string>
+    <string name="event_day">יום</string>
+    <string name="event_month">חודש</string>
+    <string name="event_year">שנה</string>
+    <string name="event_ok">אישור</string>
+    <string name="event_cancel">ביטול</string>
+    <string name="event_today">היום</string>
+    <string name="event_all_day">כל היום</string>
+    <string name="event_end">שעת סיום</string>
+    <string name="event_no_end">בלי סיום</string>
+    <string name="event_after_sunset">השקיעה ב-%1$s, ולכן בשעה הזאת כבר %2$s. האירוע נשאר ב%3$s בערב.</string>
+    <string name="event_repeat">חזרה</string>
+    <string name="event_repeat_once">פעם אחת</string>
+    <string name="event_saved_in">נשמר ביומן שלי, במכשיר בלבד.</string>
+    <string name="event_rule_adar_title">ובשנה מעוברת, שיש בה שני אדר?</string>
+    <string name="event_rule_adar_1">באדר א׳</string>
+    <string name="event_rule_adar_2">באדר ב׳</string>
+    <string name="event_rule_both">בשניהם</string>
+    <string name="event_rule_short_title">ובשנה שבה לחודש הזה יש רק 29 ימים?</string>
+    <string name="event_rule_29">בכ״ט בחודש</string>
+    <string name="event_rule_next">בא׳ בחודש הבא</string>
+    <plurals name="event_in_days">
+        <item quantity="one">מחר</item>
+        <item quantity="two">בעוד יומיים</item>
+        <item quantity="other">בעוד %1$d ימים</item>
+    </plurals>
+    <plurals name="event_days_ago">
+        <item quantity="one">אתמול</item>
+        <item quantity="two">לפני יומיים</item>
+        <item quantity="other">לפני %1$d ימים</item>
+    </plurals>
+</resources>

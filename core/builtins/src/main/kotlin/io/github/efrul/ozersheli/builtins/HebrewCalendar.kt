@@ -31,6 +31,9 @@ class HebrewDates(private val inIsrael: Boolean = true) : HebrewDateFormatter {
         return if (withYear) "$base ${year(calendar.jewishYear)}" else base
     }
 
+    /** The Hebrew month of [date]: `טבת`, `אדר א׳`. */
+    fun month(date: LocalDate): String = formatter.formatMonth(calendar(date))
+
     /** `תשפ״ז` for 5787. */
     fun year(year: Int): String = formatter.formatHebrewNumber(year)
 
