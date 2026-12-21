@@ -46,6 +46,10 @@ class EngineTest {
     }
     private val sms = FakeBuiltin("sms.send")
     private val arrive = FakeBuiltin("trigger.location.arrive")
+    private val charged = FakeBuiltin("trigger.charged") { args ->
+        val text = if (args["state"] == "full") "כשהסוללה מתמלאת" else "כשמחברים את הטלפון לטעינה"
+        BuiltinResult(data = mapOf("watch" to "power", "text" to text))
+    }
     private val launcher = RecordingLauncher()
 
     private val on = SlotValue.Enum("on", "תדליק")
@@ -114,6 +118,11 @@ class EngineTest {
         mapOf(
             "תדליק את הפנס ואז תרשום פתק לקנות חלב" to sequence,
             "כשאגיע הביתה תדליק את הפנס" to automation,
+            "כשהטלפון נטען תדליק את הפנס" to automation.copy(trigger = interpretation("trigger.charged")),
+            "כשהטלפון נטען תזכיר לי לנתק אותו" to automation.copy(
+                trigger = interpretation("trigger.charged"),
+                steps = listOf(interpretation("notes.create", "text" to SlotValue.Text("לנתק אותו"))),
+            ),
         ),
     )
 
@@ -126,7 +135,7 @@ class EngineTest {
     ) = DefaultAssistantEngine(
         recognizer,
         EngineFixtures.registry(),
-        listOf(notes, reminders, torch, sms, contactsFinder(), arrive) + builtins,
+        listOf(notes, reminders, torch, sms, contactsFinder(), arrive, charged) + builtins,
         launcher,
         capabilities,
         clock = clock,
@@ -390,6 +399,24 @@ class EngineTest {
         assertEquals("off", torchState)
         val nothing = assertInstanceOf(Response.Failed::class.java, engine.handle(request("בטל את הפעולה")))
         assertEquals("אין פעולה שאפשר לבטל.", nothing.say)
+    }
+
+    @Test
+    fun `a trigger's choice is taken from the rest of the request, and asked for when it does not say it`() = runTest {
+        // U52: "כשהטלפון נטען" is when charging starts or when the battery is full.
+        val engine = engine(EngineOptions(automations = { true }))
+        val said = engine.handle(request("כשהטלפון נטען תזכיר לי לנתק אותו"))
+        assertEquals("full", charged.calls.last()["state"])
+        assertInstanceOf(Response.NeedsConfirmation::class.java, said)
+
+        val asked =
+            assertInstanceOf(Response.NeedsInput::class.java, engine.handle(request("כשהטלפון נטען תדליק את הפנס")))
+        assertEquals("כשמתחילים לטעון, או כשהסוללה מלאה?", asked.question)
+        val again = assertInstanceOf(Response.NeedsInput::class.java, engine.handle(request("משהו אחר לגמרי")))
+        assertEquals("לא הבנתי. כשמתחילים לטעון, או כשהסוללה מלאה?", again.question)
+        val save = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request("בהתחלה")))
+        assertEquals("connected", charged.calls.last()["state"])
+        assertTrue(save.summary.contains("שמחברים את הטלפון לטעינה"), save.summary)
     }
 
     @Test
