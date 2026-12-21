@@ -158,6 +158,33 @@ class BuiltinsTest {
     }
 
     @Test
+    fun `the last note is the one written last, not one that says last (U68)`() = runTest {
+        val notes = NotesRepository(db.notes(), clock)
+        listOf("השיר האחרון בהופעה", "קוד לשער 4512").forEach {
+            NotesCreate(notes).invoke(mapOf("text" to it), BuiltinContext(now))
+        }
+        val deleted = NotesDelete(notes).invoke(mapOf("note" to "האחרון"), BuiltinContext(now))
+        assertEquals("קוד לשער 4512", deleted.data["text"])
+        assertEquals(listOf("השיר האחרון בהופעה"), notes.notes.first().map { it.body })
+        assertFalse(saysLast("השיר האחרון"))
+        assertTrue(saysLast("הפתק האחרון"))
+    }
+
+    @Test
+    fun `an item said with the verb of buying is still found (U67)`() = runTest {
+        val lists = ListsRepository(db, clock)
+        ListsAdd(lists).invoke(mapOf("items" to "ביצים, חלב 3% ולחם"), BuiltinContext(now))
+        val removed = ListsRemove(lists).invoke(mapOf("list" to "קניות", "item" to "לקנות ביצים"), BuiltinContext(now))
+        assertTrue(removed.ok)
+        assertEquals(listOf("ביצים"), removed.data["removed"])
+        assertFalse(
+            "a word of the item alone does not name it",
+            ListsRemove(lists).invoke(mapOf("list" to "קניות", "item" to "לקנות שוקולד"), BuiltinContext(now)).ok,
+        )
+        assertEquals(listOf("חלב 3%", "לחם"), lists.get(lists.findList("קניות")!!.id)!!.sortedItems.map { it.text })
+    }
+
+    @Test
     fun `a dry run changes nothing`() = runTest {
         val lists = ListsRepository(db, clock)
         val notes = NotesRepository(db.notes(), clock)
