@@ -623,6 +623,7 @@ object BuiltinCatalog {
                 "phoneDigits" to ValueType.TEXT,
                 "intl" to ValueType.TEXT,
                 "ambiguous" to ValueType.BOOLEAN,
+                "card" to ValueType.TEXT,
                 "items" to ValueType.LIST,
                 TEXT to ValueType.TEXT,
             ),

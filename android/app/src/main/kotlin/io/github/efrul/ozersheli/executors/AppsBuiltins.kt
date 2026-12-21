@@ -150,6 +150,7 @@ internal object CallMode {
  * ([ContactsDirectory.ambiguous]), with `text` ("לאיזה נועם? נועם לוי, נועם כהן או נועם ומיכל?") and `items`, a row
  * for each (`name`, `kind`, `phone`, `detail` "נייד · 050-123-4567", `request` "להתקשר לנועם לוי"). When the next
  * search, within [PICK_WINDOW_MINUTES], is one of them by its full name, it is remembered as that name's contact.
+ * And `card`, the contact in one line ("יעל כהן: נייד 052-111-2222."), when it is clear who.
  */
 class ContactsFind(private val contacts: ContactsDirectory) : Builtin {
     override val id = "contacts.find"
@@ -180,6 +181,8 @@ class ContactsFind(private val contacts: ContactsDirectory) : Builtin {
                 "matches" to matches.map { mapOf("name" to it.phone.name, "phone" to it.phone.number) },
                 "ambiguous" to ambiguous,
                 "text" to if (ambiguous) question(query, shown.map { it.phone.name }.distinct()) else null,
+                // "מי זה אלון?" (U55): the contact in one line, when it is clear who.
+                "card" to best?.takeIf { !ambiguous }?.let(::card),
                 "items" to shown.map { match ->
                     val phone = match.phone
                     val number = CallLines.number(phone.number)
@@ -216,6 +219,12 @@ class ContactsFind(private val contacts: ContactsDirectory) : Builtin {
             contacts.pick(name, best.contactId)
             asked = null
         }
+    }
+
+    /** "יעל כהן: נייד 052-111-2222." */
+    private fun card(phone: ContactPhone): String {
+        val number = listOfNotNull(phone.kind, CallLines.number(phone.number)).joinToString(" ")
+        return "${phone.name}: $number."
     }
 
     private fun question(query: String, names: List<String>): String =

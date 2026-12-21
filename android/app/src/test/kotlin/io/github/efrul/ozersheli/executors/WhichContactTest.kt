@@ -108,4 +108,11 @@ class WhichContactTest {
         assertTrue(memory.picks.isEmpty())
         assertFalse(find("נועם")["ambiguous"] == false)
     }
+
+    @Test
+    fun `a clear contact comes with its card, and an unclear one without (U55)`() = runTest {
+        assertEquals("יעל ברק: נייד 054-444-5555.", find("יעל")["card"])
+        assertEquals("אלון שחר: 054-666-7777.", find("נוני")["card"])
+        assertNull(find("נועם")["card"])
+    }
 }
