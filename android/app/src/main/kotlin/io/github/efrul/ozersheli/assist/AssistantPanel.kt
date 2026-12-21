@@ -40,6 +40,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDirection
@@ -79,6 +81,9 @@ sealed interface AssistantEvent {
 
     data class Action(val action: ResultAction) : AssistantEvent
 
+    /** The answer was scrolled: it is being read, so it does not close by itself. */
+    data object Reading : AssistantEvent
+
     data object Dismiss : AssistantEvent
 
     /** A drag up on the assistant window, or a tap on its handle: the app opens (docs/design/screens.md §3). */
@@ -97,6 +102,9 @@ fun AssistantPhase.toBarState(): CommandBarState = when (this) {
  * Used by the assistant window, the assistant activity and the dashboard dock. While "+" is open ([AssistantUiState]
  * `createOpen`), [createItems] stand above the bar as a menu instead of the chips. With [onExpand], a drag up on the
  * result sheet opens the app (the assistant window).
+ *
+ * All of it takes [PANEL_MAX_HEIGHT] of the window at most. The bar and what stands right above it come first, and the
+ * card gets the rest, where a long answer scrolls (the use review, U5 and U14).
  */
 @Composable
 fun AssistantPanel(
@@ -109,10 +117,12 @@ fun AssistantPanel(
     onExpand: (() -> Unit)? = null,
 ) {
     val result = state.result
-    val showResult = result != null && (state.phase == AssistantPhase.RESULT || result.awaitingAnswer)
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val showResult = state.showsResult
+    val most = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * PANEL_MAX_HEIGHT).toDp() }
+    Column(modifier = modifier.heightIn(max = most), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         AnimatedVisibility(
             visible = showResult,
+            modifier = Modifier.weight(1f, fill = false),
             enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
             exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom),
         ) {
@@ -149,7 +159,7 @@ fun AssistantPanel(
             // After something was done the bar asks for the next request (the design review, D25); a question waits for
             // its answer.
             placeholder = stringResource(
-                if (showResult && result.tone == ResultTone.SUCCESS && !result.awaitingAnswer) {
+                if (showResult && result?.tone == ResultTone.SUCCESS) {
                     R.string.assistant_more
                 } else {
                     DsR.string.ds_command_placeholder
@@ -165,6 +175,9 @@ fun AssistantPanel(
         )
     }
 }
+
+/** The most of the window's height that an answer and the bar take together: what is behind them stays in sight. */
+private const val PANEL_MAX_HEIGHT = 0.9f
 
 /**
  * A [ResultUi] drawn with the design-system result card: the [heard] request on top, options as a segmented list, and
@@ -222,6 +235,7 @@ fun AssistantResultCard(
         },
         onDismiss = onDismiss,
         onExpand = onExpand,
+        onScroll = { onEvent(AssistantEvent.Reading) },
         footer = if (result.chips.isEmpty()) {
             null
         } else {
@@ -311,8 +325,7 @@ fun AssistantOverlay(
         }
         // A handle above the panel, whatever it shows, except a result: that is a sheet with its own handle (the design
         // review, D25). Down closes the window, up opens the app.
-        val result = state.result
-        val sheet = result != null && (state.phase == AssistantPhase.RESULT || result.awaitingAnswer)
+        val sheet = state.showsResult
         DragToDismiss(
             onDismiss = dismiss.takeIf { !sheet },
             onExpand = openApp.takeIf { !sheet },

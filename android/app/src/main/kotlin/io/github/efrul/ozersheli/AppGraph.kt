@@ -54,9 +54,11 @@ import io.github.efrul.ozersheli.platform.CapabilityChecker
 import io.github.efrul.ozersheli.platform.DeviceClock
 import io.github.efrul.ozersheli.platform.DeviceInfo
 import io.github.efrul.ozersheli.platform.DeviceSignals
+import io.github.efrul.ozersheli.platform.HeadsetButton
 import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.platform.LastExit
 import io.github.efrul.ozersheli.platform.LocationReader
+import io.github.efrul.ozersheli.platform.LockedPhone
 import io.github.efrul.ozersheli.platform.MoovidosApi
 import io.github.efrul.ozersheli.platform.NotificationSource
 import io.github.efrul.ozersheli.platform.PositionSource
@@ -72,6 +74,8 @@ import io.github.efrul.ozersheli.reminders.ReminderScheduler
 import io.github.efrul.ozersheli.stopwatch.PrefsStopwatchStore
 import io.github.efrul.ozersheli.stopwatch.Stopwatch
 import io.github.efrul.ozersheli.stopwatch.StopwatchNotifier
+import io.github.efrul.ozersheli.stt.AndroidListeningCue
+import io.github.efrul.ozersheli.stt.ListeningCue
 import io.github.efrul.ozersheli.stt.SpeechEngines
 import io.github.efrul.ozersheli.updates.AndroidApkInspector
 import io.github.efrul.ozersheli.updates.AndroidInstalledApp
@@ -218,6 +222,15 @@ open class AppGraph(
     val capabilities: CapabilityChecker by lazy { CapabilityChecker(context) }
     val deviceInfo: DeviceInfo by lazy { DeviceInfo(context) }
     val speechEngines: SpeechEngines by lazy { SpeechEngines(context) }
+
+    /** The sound and the vibration when listening starts and ends, as the switches in settings say. */
+    val listeningCue: ListeningCue by lazy {
+        AndroidListeningCue(context, appScope) { settings.assistant.first() }
+    }
+
+    /** Whether the phone is locked, and which requests wait for it to be unlocked. */
+    val lockedPhone: LockedPhone by lazy { LockedPhone(context) { settings.assistant.first().privateWhileLocked } }
+    val headsetButton: HeadsetButton by lazy { HeadsetButton(context) }
     val intentLauncher: IntentLauncher by lazy { AndroidIntentLauncher(context) }
 
     /** The phone's position, for "איפה אני" and zmanim "לפי המיקום". */
@@ -370,6 +383,7 @@ open class AppGraph(
         automations = automationManager,
         apps = appIndex::installedApps,
         choices = SettingsChoices(settings),
+        privacy = lockedPhone,
     )
 }
 
