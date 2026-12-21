@@ -1,0 +1,217 @@
+package io.github.efrul.ozersheli.ui.navigation
+
+import android.app.Application
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.MainActivity
+import io.github.efrul.ozersheli.assist.newAssistantController
+import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
+import io.github.efrul.ozersheli.designsystem.theme.StylePresets
+import io.github.efrul.ozersheli.screenshots.Shots
+import io.github.efrul.ozersheli.screenshots.WidgetShots
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import org.junit.After
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.util.concurrent.CountDownLatch
+
+/**
+ * A shortcut, a widget or a notification opens its screen at once, not the dashboard and then the screen, and "back"
+ * leads to the dashboard (the use review, U4). A pack file opened with the app is reviewed in settings, also when they
+ * are open already.
+ */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = Application::class)
+class OzerNavHostTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val app = ApplicationProvider.getApplicationContext<Application>()
+    private val graph = AppGraph(app, WidgetShots.clock, OzerDatabase::inMemory)
+    private val scope = CoroutineScope(Dispatchers.Main)
+    private val assistant = graph.newAssistantController(app, scope, withSpeech = false)
+    private var deepLink by mutableStateOf<Any?>(null)
+    private var pendingImport by mutableStateOf<Uri?>(null)
+    private lateinit var back: OnBackPressedDispatcher
+
+    private val dashboard get() = compose.onNodeWithText("מה לעשות?")
+    private val notes get() = compose.onNodeWithText("חיפוש בפתקים")
+    private val settings get() = compose.onNodeWithText("הגדרות")
+
+    @After
+    fun close() {
+        scope.cancel()
+        graph.appScope.cancel()
+    }
+
+    private fun start(route: Any?) {
+        deepLink = route
+        compose.setContent {
+            back = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
+            OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
+                OzerNavHost(
+                    graph = graph,
+                    assistant = assistant,
+                    deepLink = deepLink,
+                    onDeepLinkHandled = { deepLink = null },
+                    pendingImport = pendingImport,
+                    onImportHandled = { pendingImport = null },
+                )
+            }
+        }
+    }
+
+    @Test
+    fun theAppStartsOnTheScreenThatWasAskedFor() {
+        // The clock stands still, so this is the first frame.
+        compose.mainClock.autoAdvance = false
+        start(NotesRoute)
+        notes.assertIsDisplayed()
+        dashboard.assertDoesNotExist()
+        compose.mainClock.advanceTimeBy(100)
+        dashboard.assertDoesNotExist()
+        compose.runOnIdle { assertNull("the link was handled", deepLink) }
+    }
+
+    @Test
+    fun backFromItLeadsToTheDashboard() {
+        start(NotesRoute)
+        compose.runOnIdle { back.onBackPressed() }
+        dashboard.assertIsDisplayed()
+        notes.assertDoesNotExist()
+    }
+
+    @Test
+    fun aLinkToTheDashboardDoesNotOpenItTwice() {
+        start(HomeRoute)
+        dashboard.assertIsDisplayed()
+        compose.runOnIdle { assertFalse("back leaves the app", back.hasEnabledCallbacks()) }
+    }
+
+    @Test
+    fun aScreenAskedForWhileTheAppIsOpenIsThereAtOnce() {
+        start(null)
+        dashboard.assertIsDisplayed()
+        compose.mainClock.autoAdvance = false
+        // Twice, as a shortcut that is tapped again after going back.
+        repeat(2) {
+            compose.runOnIdle { deepLink = NotesRoute }
+            // The link reaches the host, the host navigates, and the screen is drawn over the dashboard.
+            advanceFrames(4)
+            notes.assertIsDisplayed()
+            // The dashboard leaves some frames later. In the 700ms of a transition it would still be there.
+            advanceFrames(16)
+            dashboard.assertDoesNotExist()
+
+            compose.runOnIdle { back.onBackPressed() }
+            compose.mainClock.advanceTimeBy(2_000)
+            dashboard.assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun packsOpenedOneAfterTheOtherAreReviewedInTheSettingsThatAreOpen() {
+        start(null)
+        openPack("מטבח")
+        assertReviewed("מטבח")
+        openPack("גינה")
+        assertReviewed("גינה")
+    }
+
+    @Test
+    fun aPackOpenedWhileTheSettingsCloseIsReviewed() {
+        start(SettingsRoute)
+        settings.assertIsDisplayed()
+        // "Back", and out to the files before the settings have faded: the fade waits for the app to be shown again.
+        compose.mainClock.autoAdvance = false
+        compose.runOnIdle { back.onBackPressed() }
+        advanceFrames(4)
+        settings.assertIsDisplayed()
+        openPack("מטבח")
+        compose.mainClock.autoAdvance = true
+        assertReviewed("מטבח")
+    }
+
+    @Test
+    fun aPackOpenedWhileAnotherIsReadTakesItsPlace() {
+        start(SettingsRoute)
+        // The first comes from a cloud folder, and arrives only when the second is already shown.
+        val arrival = CountDownLatch(1)
+        openPack("מטבח", ready = arrival::await)
+        openPack("גינה")
+        assertReviewed("גינה")
+        arrival.countDown()
+        assertNotReviewed("מטבח")
+        assertReviewed("גינה")
+    }
+
+    @Test
+    fun aPackThatIsCancelledWhileItIsReadIsNotReviewed() {
+        start(SettingsRoute)
+        val arrival = CountDownLatch(1)
+        openPack("מטבח", ready = arrival::await)
+        compose.onNodeWithText("ביטול").performClick()
+        arrival.countDown()
+        assertNotReviewed("מטבח")
+    }
+
+    /** "Open with" from the files app, as [MainActivity] passes it on. The file is ready to read after [ready]. */
+    private fun openPack(name: String, ready: () -> Unit = {}) {
+        val pack = """
+            {"format":"ozer-pack/1","id":"community.pack","version":"1.0.0","engine":">=0.1.0","name":{"he":"$name"},
+             "tools":[{"id":"pack.add","name":{"he":"הוספה"},"run":{"builtin":"lists.add"}}]}
+        """
+        val file = Uri.Builder().scheme("content").authority("files").appendPath(name).build()
+        shadowOf(app.contentResolver).registerInputStreamSupplier(file) {
+            ready()
+            pack.trim().byteInputStream()
+        }
+        val intent = Intent(Intent.ACTION_VIEW).setDataAndType(file, "application/octet-stream")
+        compose.runOnIdle {
+            deepLink = MainActivity.routeFor(intent)
+            pendingImport = MainActivity.importUriFor(intent)
+        }
+    }
+
+    /** The review of the pack opens, and is still there when every transition is over. */
+    private fun assertReviewed(name: String) {
+        compose.waitUntil(10_000) { isShown(name) }
+        compose.waitForIdle()
+        compose.onNodeWithText(name).assertIsDisplayed()
+        compose.runOnIdle { assertNull("the file was taken", pendingImport) }
+    }
+
+    private fun assertNotReviewed(name: String) {
+        assertThrows(ComposeTimeoutException::class.java) { compose.waitUntil(1_000) { isShown(name) } }
+    }
+
+    private fun isShown(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+
+    private fun advanceFrames(count: Int) = repeat(count) {
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeByFrame()
+    }
+}

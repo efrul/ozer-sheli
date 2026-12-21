@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  A long press on the app's icon (docs/platform/assistant.md §6): speak, type, a new note, a new reminder. Launchers show
+  the first four, the first one nearest to the icon. Android starts these with the app's task cleared, so a screen opens as
+  if the app was closed. The assistant in other apps' lists of shortcuts is AssistantShortcutActivity.
+-->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+  <shortcut
+      android:enabled="true"
+      android:icon="@mipmap/ic_shortcut_listen"
+      android:shortcutId="listen"
+      android:shortcutLongLabel="@string/shortcut_listen_label"
+      android:shortcutShortLabel="@string/shortcut_listen">
+    <intent
+        android:action="io.github.efrul.ozersheli.action.OPEN_ASSISTANT"
+        android:targetClass="io.github.efrul.ozersheli.assist.AssistActivity"
+        android:targetPackage="io.github.efrul.ozersheli">
+      <extra
+          android:name="io.github.efrul.ozersheli.extra.MODE"
+          android:value="listen" />
+    </intent>
+  </shortcut>
+  <shortcut
+      android:enabled="true"
+      android:icon="@mipmap/ic_shortcut_type"
+      android:shortcutId="type"
+      android:shortcutLongLabel="@string/shortcut_type_label"
+      android:shortcutShortLabel="@string/shortcut_type">
+    <intent
+        android:action="io.github.efrul.ozersheli.action.OPEN_ASSISTANT"
+        android:targetClass="io.github.efrul.ozersheli.assist.AssistActivity"
+        android:targetPackage="io.github.efrul.ozersheli">
+      <extra
+          android:name="io.github.efrul.ozersheli.extra.MODE"
+          android:value="type" />
+    </intent>
+  </shortcut>
+  <shortcut
+      android:enabled="true"
+      android:icon="@mipmap/ic_shortcut_note"
+      android:shortcutId="note"
+      android:shortcutLongLabel="@string/notes_new"
+      android:shortcutShortLabel="@string/notes_new">
+    <intent
+        android:action="io.github.efrul.ozersheli.action.OPEN_NOTE"
+        android:targetClass="io.github.efrul.ozersheli.MainActivity"
+        android:targetPackage="io.github.efrul.ozersheli" />
+  </shortcut>
+  <shortcut
+      android:enabled="true"
+      android:icon="@mipmap/ic_shortcut_reminder"
+      android:shortcutId="reminder"
+      android:shortcutLongLabel="@string/reminders_new"
+      android:shortcutShortLabel="@string/reminders_new">
+    <intent
+        android:action="io.github.efrul.ozersheli.action.OPEN_REMINDERS"
+        android:targetClass="io.github.efrul.ozersheli.MainActivity"
+        android:targetPackage="io.github.efrul.ozersheli">
+      <extra
+          android:name="io.github.efrul.ozersheli.extra.CREATE"
+          android:value="true" />
+    </intent>
+  </shortcut>
+</shortcuts>
