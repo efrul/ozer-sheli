@@ -87,7 +87,7 @@ ozer bench --report build/bench.md       # דוח Markdown (ה-CI מצרף או�
 
 | Workflow | מתי | מה |
 |---|---|---|
-| `ci.yml` | כל PR ודחיפה ל-`main` | תיעוד (קישורים, מפת פרויקט), ליבה, חבילות, מבחן, אנדרואיד, צילומי מסך, APK כ-artifact, ובניית גרסת השחרור (R8) |
+| `ci.yml` | כל PR ודחיפה ל-`main` | תיעוד (קישורים, מפת פרויקט), ליבה, חבילות, מבחן, אנדרואיד (הבדיקות של `app`, `data`, `widgets` ו-`designsystem`, כולל `MigrationTest`), צילומי מסך, APK כ-artifact, ובניית גרסת השחרור (R8) |
 | `release.yml` | תגית `v*`, או Run workflow עם גרסה | בנייה חתומה, `update.json`, `catalog.json`, חבילות, Release |
 
 תוצאות JUnit מוצגות בסיכום העבודה (Job Summary), ודוחות Roborazzi ומבחן ההבנה עולים כ-artifacts.
