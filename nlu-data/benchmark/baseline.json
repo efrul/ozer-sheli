@@ -17,8 +17,8 @@
         "plans": 89.8,
         "noisyIntent": null,
         "futurePlans": 0.0,
-        "latencyP50Ms": 9.69,
-        "latencyP95Ms": 32.93
+        "latencyP50Ms": 8.97,
+        "latencyP95Ms": 32.04
     },
     "intents": {
         "alarm.dismiss": {
@@ -804,7 +804,7 @@
             "id": "app-0008",
             "text": "אפשר את היוטיוב בבקשה",
             "expected": "apps.open",
-            "got": "time.now 0.66",
+            "got": "setting.toggle 0.71",
             "reason": "expected apps.open"
         },
         {
