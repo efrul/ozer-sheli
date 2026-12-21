@@ -35,7 +35,9 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -230,7 +232,9 @@ fun OzerNavHost(
         }
         composable<CustomizeRoute> { CustomizeDestination(graph, nav) }
         composable<OnboardingRoute> { OnboardingDestination(graph, nav) }
-        composable<SettingsRoute> { SettingsDestination(graph, nav, currentImport, currentOnImportHandled) }
+        composable<SettingsRoute> { entry ->
+            SettingsDestination(graph, nav, entry, currentImport, currentOnImportHandled)
+        }
         composable<UpdatesRoute> { entry -> UpdatesDestination(graph, entry.toRoute<UpdatesRoute>().install, nav) }
         composable<HistoryRoute> { HistoryDestination(graph, assistant, nav) }
         composable<AutomationsRoute> { AutomationsDestination(graph, assistant, nav) }
@@ -269,10 +273,16 @@ fun OzerNavHost(
     )
 }
 
-/** Opens [route] with only the dashboard under it, where "back" leads. */
-private fun NavController.openOverDashboard(route: Any) = navigate(route) {
-    popUpTo<HomeRoute>()
-    launchSingleTop = true
+/**
+ * Opens [route] with only the dashboard under it, where "back" leads. Settings that are already open stay: they take
+ * the file to import, and it would be lost if new ones opened in their place.
+ */
+private fun NavController.openOverDashboard(route: Any) {
+    if (route == SettingsRoute && currentDestination?.hasRoute<SettingsRoute>() == true) return
+    navigate(route) {
+        popUpTo<HomeRoute>()
+        launchSingleTop = true
+    }
 }
 
 /** One screen fades into another, as NavHost does by default. */
@@ -676,13 +686,21 @@ private fun OnboardingDestination(graph: AppGraph, nav: NavController) {
 }
 
 @Composable
-private fun SettingsDestination(graph: AppGraph, nav: NavController, pendingImport: Uri?, onImportHandled: () -> Unit) {
+private fun SettingsDestination(
+    graph: AppGraph,
+    nav: NavController,
+    entry: NavBackStackEntry,
+    pendingImport: Uri?,
+    onImportHandled: () -> Unit,
+) {
     val context = LocalContext.current
     val vm = viewModel { SettingsViewModel(graph) }
     val state by vm.state.collectAsStateWithLifecycle()
     val packImport by vm.packImport.collectAsStateWithLifecycle()
     LaunchedEffect(pendingImport) {
         val uri = pendingImport ?: return@LaunchedEffect
+        // Settings that are fading out leave the file to the ones that open for it.
+        if (entry.id != nav.currentBackStackEntry?.id) return@LaunchedEffect
         vm.importPack(uri)
         onImportHandled()
     }
