@@ -1,7 +1,9 @@
 package io.github.efrul.ozersheli.assist
 
+import io.github.efrul.ozersheli.designsystem.component.ResultTone
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.engine.FollowUp
+import io.github.efrul.ozersheli.engine.PrivacyGate
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.ResultCard
 import org.junit.Assert.assertEquals
@@ -39,10 +41,19 @@ class ResultUiTest {
         val zman = millis("סוף זמן קריאת שמע מחר לפי המג״א: 08:24, ולפי הגר״א: 09:03.")
         assertTrue("$zman", zman in 7_000L..10_000L)
         assertTrue(millis("היום 23 לעומר, שהם שלושה שבועות ושני ימים") < zman)
-        // A very long answer stops at the cap, and the card's body counts too.
-        assertEquals(AUTO_CLOSE_MAX_MS, millis("א".repeat(500)))
+        // The card's body counts too.
         val card = ResultCard("מחשבון", "תוצאה ארוכה ".repeat(5), "calc.evaluate", "calculate")
         assertTrue(Response.Done("60", card).toResultUi("אחר").readingMillis() > millis("60"))
+    }
+
+    @Test
+    fun `an answer that takes long to read stays until it is closed`() {
+        // The use review, U5: a list of times that is scrolled must not close in the middle.
+        assertTrue(Response.Done("השעה 23:18", null).toResultUi("אחר").autoClose)
+        val times = (5..20).joinToString("\n") { "זמן של משהו: ${it.toString().padStart(2, '0')}:00" }
+        val long = Response.Done(times, null).toResultUi("אחר")
+        assertTrue(long.readingMillis() > AUTO_CLOSE_MAX_MS)
+        assertEquals(false, long.autoClose)
     }
 
     @Test
@@ -121,6 +132,33 @@ class ResultUiTest {
         assertEquals(OzerIcons.byName("notifications"), ui.chips[2].icon)
         // Chips are read before one is chosen, so the card stays longer.
         assertTrue(ui.readingMillis() > ui.copy(chips = emptyList()).readingMillis())
+    }
+
+    @Test
+    fun `the answer is in the card once`() {
+        // The use review, U14. The engine's card of an answer without details has the answer as its body, and the chip
+        // read "מה השעה · השעה 12:00." above the title "השעה 12:00".
+        val time = Response.Done("השעה 12:00.", ResultCard("מה השעה", "השעה 12:00.", "time.now")).toResultUi("אחר")
+        assertEquals("מה השעה", time.interpretation)
+        assertEquals("השעה 12:00.", time.title)
+        assertEquals(null, time.body)
+        // The same for an answer of several lines, a detail that the answer says, and a question before doing it.
+        val day = "זמני היום\nזריחה: 06:30\nשקיעה: 16:38"
+        assertEquals("זמני היום", Response.Done(day, ResultCard("זמני היום", day)).toResultUi("אחר").interpretation)
+        assertEquals("מחשבון", Response.Done("זה 60.", ResultCard("מחשבון", "60")).toResultUi("אחר").interpretation)
+        val sms = "שליחת SMS: אמא, אני בדרך"
+        val confirm = Response.NeedsConfirmation("$sms. לבצע?", ResultCard("שליחת SMS", sms), "t").toResultUi("אחר")
+        assertEquals("שליחת SMS", confirm.interpretation)
+    }
+
+    @Test
+    fun `what waits behind the lock offers to unlock the phone`() {
+        val say = "הטלפון נעול. לבקשה הזו צריך קודם לפתוח את הנעילה."
+        val locked = Response.Failed(say, PrivacyGate.LOCKED).toResultUi("אחר")
+        assertEquals(listOf(ResultAction.UNLOCK), locked.actions)
+        assertEquals("nothing went wrong", ResultTone.INFO, locked.tone)
+        assertEquals("הטלפון נעול.", locked.title)
+        assertEquals(listOf("לבקשה הזו צריך קודם לפתוח את הנעילה."), locked.lines)
     }
 
     @Test
