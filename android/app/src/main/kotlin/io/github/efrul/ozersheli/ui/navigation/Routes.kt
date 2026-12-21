@@ -44,6 +44,10 @@ data object HistoryRoute
 @Serializable
 data object AutomationsRoute
 
+/** The manual automation editor (U18): a new automation. */
+@Serializable
+data object AutomationEditRoute
+
 /** One automation: its blocks, its runs, "הרצה עכשיו". */
 @Serializable
 data class AutomationRoute(val id: String)

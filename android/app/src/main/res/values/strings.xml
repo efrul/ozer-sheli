@@ -314,6 +314,26 @@
     <string name="automations_paused_title">כל האוטומציות מושהות</string>
     <string name="automations_resume">להמשיך</string>
     <string name="automations_new">אוטומציה חדשה</string>
+    <!-- The manual automation editor (U18, docs/design/screens.md §7). -->
+    <string name="automation_edit_new">אוטומציה חדשה</string>
+    <string name="automation_edit_when">כאשר · מה מפעיל</string>
+    <string name="automation_edit_then">אז · פעולות, לפי הסדר</string>
+    <string name="automation_edit_choose_trigger">בחירת מה מפעיל</string>
+    <string name="automation_edit_what_triggers">מה מפעיל?</string>
+    <string name="automation_edit_what_to_do">מה לעשות?</string>
+    <string name="automation_edit_add_step">+ הוספת פעולה</string>
+    <string name="automation_edit_remove_step">הסרה</string>
+    <string name="automation_edit_add_request">הוספת הבקשה</string>
+    <string name="automation_edit_request_hint">כמו שאומרים לעוזר: \"תשלח לאמא שיצאתי\", \"מצב שקט\".</string>
+    <string name="automation_edit_not_a_step">את הבקשה הזו לא הבנתי כפעולה אחת שלמה. אפשר לנסח אותה אחרת, עם כל הפרטים.</string>
+    <string name="automation_edit_failed">לא הצלחתי לשמור את האוטומציה.</string>
+    <string name="automation_edit_time">שעה</string>
+    <string name="automation_edit_later">\"אם\" ו\"בסיום\" יגיעו בהמשך. אחרי השמירה אפשר לתת לה שם בעמוד שלה.</string>
+    <string name="automation_group_time">זמן</string>
+    <string name="automation_group_place">מקום</string>
+    <string name="automation_group_connection">חיבור</string>
+    <string name="automation_group_battery">סוללה</string>
+    <string name="automation_group_other">עוד</string>
     <string name="automations_local">רצות במכשיר בלבד.</string>
     <plurals name="automations_active">
         <item quantity="one">אוטומציה אחת פעילה</item>

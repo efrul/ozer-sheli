@@ -318,6 +318,99 @@ class DefaultAssistantEngine(
         return if (report.error != null) null else report.conditionsMet
     }
 
+    override suspend fun automationTools(): List<AutomationTool> = registry.tools.mapNotNull { registered ->
+        val tool = registered.tool
+        val kind = when (tool.kind) {
+            ToolKind.TRIGGER -> AutomationTool.Kind.TRIGGER
+            ToolKind.CONDITION -> AutomationTool.Kind.CONDITION
+            else -> return@mapNotNull null
+        }
+        // An internal tool, without sentences, is not one to choose.
+        if (registered.pack == null || tool.sentences == null) return@mapNotNull null
+        AutomationTool(
+            id = tool.id,
+            kind = kind,
+            name = tool.name.text,
+            icon = texts.icon(tool.id),
+            tags = tool.tags,
+            params = tool.params.map { (name, spec) ->
+                AutomationParam(
+                    name = name,
+                    type = spec.type.name.lowercase(),
+                    required = spec.required,
+                    ask = spec.ask?.text?.ifBlank { null },
+                    suggest = spec.suggest,
+                    choices = registry.listEntries(tool.id, name).orEmpty().map { entry ->
+                        AutomationParam.Choice(entry.id, entry.synonyms.firstOrNull() ?: entry.id)
+                    },
+                )
+            },
+        )
+    }
+
+    override suspend fun step(text: String): AutomationStep? = mutex.withLock {
+        val now = LocalDateTime.now(clock)
+        val results = recognize(text.trim(), recognition(now, null))
+            .filter {
+                registry.tool(it.toolId)?.tool?.kind?.let { k -> k == ToolKind.ACTION || k == ToolKind.QUERY } ==
+                    true
+            }
+        val top = results.firstOrNull() ?: return@withLock null
+        val runnerUp = results.drop(1).firstOrNull { it.toolId != top.toolId }
+        if (top.score < config.executeThreshold || top.missing.isNotEmpty() || top.unparsed.isNotEmpty()) {
+            return@withLock null
+        }
+        if (!config.isClearWinner(top, runnerUp)) return@withLock null
+        val step = whenFired(PlanBuilder.single(top, text)).steps.singleOrNull() ?: return@withLock null
+        AutomationStep(step, texts.named(top, now))
+    }
+
+    override suspend fun describe(call: PlanCall): String? = mutex.withLock {
+        val outcome = runCatching { dryRun(call, LocalDateTime.now(clock)) }.getOrNull() ?: return@withLock null
+        if (!outcome.ok) return@withLock null
+        outcome.data["text"]?.let { Values.text(it) }?.ifBlank { null }
+    }
+
+    override suspend fun check(plan: Plan, steps: List<String>): AutomationCheck = mutex.withLock {
+        val now = LocalDateTime.now(clock)
+        if (plan.steps.isEmpty()) return@withLock AutomationCheck.Failed(Texts.NO_STEPS)
+        if (PlanValidator(registry, options.filters).validate(plan).isNotEmpty()) {
+            return@withLock AutomationCheck.Failed(Texts.VALUE_MISSING)
+        }
+        val trigger = plan.trigger?.let { dryRun(it, now) }
+        if (trigger != null && !trigger.ok) {
+            val say = trigger.say?.ifBlank { null } ?: Texts.missing(trigger.missing) ?: Texts.AUTOMATION_NEVER
+            return@withLock AutomationCheck.Failed(say)
+        }
+        val checks = plan.conditions?.calls().orEmpty().map { dryRun(it, now) }
+        checks.firstOrNull { !it.ok }?.let { failed ->
+            val say = failed.say?.ifBlank { null } ?: Texts.missing(failed.missing) ?: Texts.CONDITION_NEVER
+            return@withLock AutomationCheck.Failed(say)
+        }
+        val data = trigger?.data.orEmpty()
+        val event = data["at"] == null && data["watch"] != null
+        val saved = if (event && plan.options.repeat == RepeatOption.Once) {
+            plan.copy(options = plan.options.copy(repeat = RepeatOption.Always))
+        } else {
+            plan
+        }
+        val fires = data["text"]?.let { Values.text(it) }?.ifBlank { null }
+            ?: plan.trigger?.let { texts.toolName(it.call) }
+            ?: Texts.NO_TRIGGER
+        val conditions = checks.mapNotNull { outcome ->
+            outcome.data["text"]?.let { Values.text(it) }?.ifBlank { null }
+        }
+        AutomationCheck.Ok(
+            saved,
+            AutomationText(
+                trigger = fires,
+                conditions = conditions.takeIf { it.isNotEmpty() }?.let { "אם " + it.joinToString(" וגם ") },
+                steps = steps.joinToString(", "),
+                triggerTool = plan.trigger?.call,
+            ),
+        )
+    }
+
     override suspend fun run(plan: Plan, label: String): Response = mutex.withLock {
         val now = LocalDateTime.now(clock)
         openUndoWindow()
@@ -1391,6 +1484,16 @@ internal object Texts {
     const val AUTOMATION_SAVED = "שמרתי את האוטומציה."
     const val AUTOMATION_FAILED = "לא הצלחתי לשמור את האוטומציה."
     const val NO_AUTOMATIONS = "עוד אי אפשר לשמור אוטומציות בגרסה הזו."
+
+    /** An automation built by hand with no step (U18). */
+    const val NO_STEPS = "חסר מה לעשות."
+
+    /** A part of an automation built by hand that lacks a value it needs. */
+    const val VALUE_MISSING = "חסר ערך באחד החלקים."
+
+    /** An automation without a trigger: it runs when tapped or asked for. */
+    const val NO_TRIGGER = "רק בנגיעה או בבקשה"
+
     const val AUTOMATION_NEVER = "לא מצאתי מתי האוטומציה תופעל: אולי הזמן שלה כבר עבר."
     const val LOCKED = "הטלפון נעול. לבקשה הזו צריך קודם לפתוח את הנעילה."
 
