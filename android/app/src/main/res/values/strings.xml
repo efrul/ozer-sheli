@@ -548,6 +548,13 @@
     <string name="onboarding_finish_examples">\"תזכיר לי מחר בשמונה לקנות חלב\"\n\"תוסיף חלב וביצים לרשימת קניות\"\n\"איזה תאריך עברי היום\"</string>
     <string name="settings_speak_replies">תשובה בקול</string>
     <string name="settings_speak_replies_body">לקרוא את התשובה בקול כשהבקשה נאמרה בדיבור</string>
+    <string name="settings_default_apps">אפליקציות</string>
+    <string name="settings_default_navigation">ניווט</string>
+    <string name="settings_default_music">נגן מוזיקה</string>
+    <string name="settings_default_messages">הודעות</string>
+    <string name="settings_default_calendar">יומן</string>
+    <string name="settings_default_ask">לשאול בכל פעם</string>
+    <string name="settings_default_android">ברירת המחדל של אנדרואיד</string>
     <string name="settings_voice_always">תמיד</string>
     <string name="settings_voice_devices">רק כשמחובר אחד מהמכשירים</string>
     <string name="settings_voice_devices_body">ברכב או באוזניות, ולא מהרמקול של הטלפון</string>
@@ -634,8 +641,8 @@
     <string name="settings_topic_voice_silent">בלי תשובה בקול, צליל בהתחלה, כפתור האוזניות</string>
     <string name="settings_topic_voice_devices">תשובה בקול ברכב ובאוזניות, צליל בהתחלה, כפתור האוזניות</string>
     <string name="settings_topic_defaults">ברירות מחדל</string>
-    <string name="settings_topic_defaults_body">חיוג, הבית והעבודה</string>
-    <string name="settings_topic_defaults_direct">חיוג ישיר, הבית והעבודה</string>
+    <string name="settings_topic_defaults_body">אפליקציות, חיוג, הבית והעבודה</string>
+    <string name="settings_topic_defaults_direct">אפליקציות, חיוג ישיר, הבית והעבודה</string>
     <string name="settings_topic_home">לוח הבית ומראה</string>
     <string name="settings_topic_home_body">צבע, גופן, צפיפות ומה מוצג</string>
     <string name="settings_topic_calendar">יומן וזמנים</string>

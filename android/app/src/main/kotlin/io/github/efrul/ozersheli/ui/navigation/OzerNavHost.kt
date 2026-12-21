@@ -817,6 +817,7 @@ private fun SettingsDestination(
             onEngine = vm::setEngine,
             onAutoListen = vm::setAutoListen,
             onVoiceReplies = vm::setVoiceReplies,
+            onDefaultApp = vm::setDefaultApp,
             onVoiceDevice = vm::setVoiceDevice,
             onGrantBluetooth = { bluetoothPermission.launch(Manifest.permission.BLUETOOTH_CONNECT) },
             onListenAfterQuestion = vm::setListenAfterQuestion,

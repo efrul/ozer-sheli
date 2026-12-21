@@ -79,6 +79,7 @@ import io.github.efrul.ozersheli.designsystem.component.IconContainer
 import io.github.efrul.ozersheli.designsystem.component.segmentShape
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
+import io.github.efrul.ozersheli.engine.ChoiceStore
 import io.github.efrul.ozersheli.packs.InstalledPack
 import io.github.efrul.ozersheli.platform.HeadsetAnswer
 import io.github.efrul.ozersheli.platform.HeadsetPress
@@ -98,6 +99,8 @@ data class SettingsUiState(
     val engines: List<SpeechEngine> = emptyList(),
     val engine: String? = null,
     val autoListen: Boolean = true,
+    /** "ברירות מחדל" (U28): which app navigation, music, messages and the calendar open. */
+    val defaultApps: List<DefaultAppChoice> = emptyList(),
     /** "תשובה בקול" (U29): always, only with one of [voiceDevices] connected, or never. */
     val voiceReplies: VoiceReplies = VoiceReplies.ALWAYS,
     val voiceDevices: Set<String> = emptySet(),
@@ -164,6 +167,8 @@ data class SettingsActions(
     val onEngine: (String?) -> Unit = {},
     val onAutoListen: (Boolean) -> Unit = {},
     val onVoiceReplies: (VoiceReplies) -> Unit = {},
+    /** Keeps the app of a "ברירות מחדל" row: an id, [ChoiceStore.ASK], or null for the default. */
+    val onDefaultApp: (key: String, value: String?) -> Unit = { _, _ -> },
     val onVoiceDevice: (key: String, chosen: Boolean) -> Unit = { _, _ -> },
     /** Asks for Bluetooth access, so that the paired devices can be listed. */
     val onGrantBluetooth: () -> Unit = {},
@@ -219,6 +224,7 @@ fun SettingsScreen(
     }
     var explainStop by remember { mutableStateOf(false) }
     var pickEngine by remember { mutableStateOf(false) }
+    var pickApp by remember { mutableStateOf<DefaultAppKind?>(null) }
     var pickHeadset by remember { mutableStateOf(false) }
     var pickCity by remember { mutableStateOf(false) }
     var pickChip by remember { mutableStateOf(false) }
@@ -349,6 +355,16 @@ fun SettingsScreen(
                 }
 
                 SettingsTopic.DEFAULTS -> {
+                    if (state.defaultApps.isNotEmpty()) {
+                        item("apps-title") { SectionTitle(stringResource(R.string.settings_default_apps)) }
+                    }
+                    items(state.defaultApps, key = { "default-app-" + it.kind.name }) { choice ->
+                        SettingRow(
+                            title = stringResource(choice.kind.title),
+                            body = defaultAppLabel(choice.current),
+                            onClick = { pickApp = choice.kind },
+                        )
+                    }
                     item("calls-title") { SectionTitle(stringResource(R.string.settings_calls)) }
                     item("direct-calls") {
                         SwitchRow(
@@ -629,6 +645,16 @@ fun SettingsScreen(
             onDismiss = { explainStop = false },
         )
     }
+    state.defaultApps.firstOrNull { it.kind == pickApp }?.let { choice ->
+        DefaultAppDialog(
+            choice = choice,
+            onPick = { value ->
+                actions.onDefaultApp(choice.key, value)
+                pickApp = null
+            },
+            onDismiss = { pickApp = null },
+        )
+    }
     if (pickEngine) {
         EngineDialog(
             engines = state.engines,
@@ -898,6 +924,44 @@ private fun EngineDialog(
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(top = 8.dp),
                     )
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
+    )
+}
+
+/** The second line of a "ברירות מחדל" row. */
+@Composable
+private fun defaultAppLabel(current: DefaultAppChoice.Current): String = when (current) {
+    is DefaultAppChoice.Current.App -> current.label
+    DefaultAppChoice.Current.Asks -> stringResource(R.string.settings_default_ask)
+    DefaultAppChoice.Current.Android -> stringResource(R.string.settings_default_android)
+}
+
+/**
+ * The apps of one kind. A pack with a default lists it among them; one without starts with Android's own choice. "לשאול
+ * בכל פעם" only where the pack has a question to ask.
+ */
+@Composable
+private fun DefaultAppDialog(choice: DefaultAppChoice, onPick: (String?) -> Unit, onDismiss: () -> Unit) {
+    val chosen = choice.chosen?.takeIf { id -> id == ChoiceStore.ASK || choice.options.any { it.id == id } }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(choice.kind.title)) },
+        text = {
+            Column {
+                if (choice.defaultId == null) {
+                    RadioRow(stringResource(R.string.settings_default_android), chosen == null) { onPick(null) }
+                }
+                choice.options.forEach { option ->
+                    val selected = chosen == option.id || (chosen == null && option.id == choice.defaultId)
+                    RadioRow(option.label, selected) { onPick(option.id) }
+                }
+                if (choice.canAsk) {
+                    RadioRow(stringResource(R.string.settings_default_ask), chosen == ChoiceStore.ASK) {
+                        onPick(ChoiceStore.ASK)
+                    }
                 }
             }
         },
