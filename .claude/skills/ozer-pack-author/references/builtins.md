@@ -21,7 +21,7 @@ dry-run stubs.
 | `calc.gematria` | `text` (a Hebrew word or phrase) | `value`, `word`, `text` ("שלום בגימטריה: 376"); final letters count as plain ones | 0.3 |
 | `text.match` | `query`, `items[]`, `limit`: fuzzy Hebrew matching | `matches[]` | 0.1 |
 | `date.diff` | `from`, `to` | `days`, `text` ("עוד 12 ימים") | 0.1 |
-| `date.add` | `date`, `duration` | `date` | 0.1 |
+| `date.add` | `date`, `duration`, `past` (optional: a date after today is the last one before it) | `date` | 0.1 |
 | `time.now` | – | `time` ("08:00"), `date`, `datetime`, `weekday` ("רביעי"), `text` ("יום רביעי, 16 בדצמבר") | 0.1 |
 | `convert.unit` | `value`, `from`, `to`: length, weight, volume (cups and spoons too), temperature, time | `value`, `text` | 0.1 |
 | `list.filter` | `items[]`, `where` | `items[]` | 0.2 |
@@ -123,11 +123,11 @@ first use they open it and fail, so give the tool a `he.fail` that says what to 
 
 | Id | Args | Returns | Permission | Since |
 |---|---|---|---|---|
-| `contacts.find` | `query`: a name or nickname ("אמא"); `limit` (1–20, default 5); since 0.3 `require: true` makes "no match" a failure, so the tool says its `he.fail` | `found`, `name`, `phone`, `phoneDigits`, `intl` (972…) | `android.permission.READ_CONTACTS` | 0.1 |
-| `phone.dial` | `number`; `direct`: `true` calls right away, `false` always opens the dialer (emergency numbers); without it the user's "חיוג ישיר" setting decides | `number`, `direct`, `action` ("התקשרתי" or "פתחתי חיוג", for `say`) | none for the dialer; `android.permission.CALL_PHONE` for a direct call (without it the tool fails and the card asks for it) | 0.1 |
+| `contacts.find` | `query`: a name or nickname ("אמא"); `limit` (1–20, default 5); since 0.3 `require: true` makes "no match" a failure, so the tool says its `he.fail` | `found`, `name`, `phone`, `phoneDigits`, `intl` (972…), `ambiguous`, `text` ("לאיזה נועם? …"), `items` (rows to ask with; since 0.5) | `android.permission.READ_CONTACTS` | 0.1 |
+| `phone.dial` | `number`; `direct`: `true` calls right away, `false` always opens the dialer (emergency numbers); without it the user's "חיוג ישיר" setting decides; since 0.5 `name`, for `text` | `number`, `direct`, `action` ("התקשרתי" or "פתחתי חיוג", for `say`), `text` ("פתחתי חיוג לנועם לוי."; since 0.5) | none for the dialer; `android.permission.CALL_PHONE` for a direct call (without it the tool fails and the card asks for it) | 0.1 |
 | `sms.send` | `number`, `text`, `name` (for the answer). Opens the message in the SMS app when it cannot send. `confirm: always` | `sent`, `opened`, `text` | `android.permission.SEND_SMS` | 0.3 |
 | `calllog.last` | `type`: `any` (default), `missed`, `incoming`, `outgoing` | `found`, `name`, `number`, `callTo` ("לאמא"), `time`, `day`, `count`, `items`, `text` | `android.permission.READ_CALL_LOG` | 0.3 |
-| `calllog.find` | `contact` (optional, a name); `type`: `any` (default), `from`, `to`, `missed`, `unreturned` (numbers whose latest call of the last week was missed); `day`: `any` (default), `today`, `yesterday` | `found`, `count`, `name`, `number`, `callTo`, `kind`, `time`, `day`, `items` (`name`, `number`, `kind`, `time`, `day`, `calls`, `callTo`), `text` | `android.permission.READ_CALL_LOG` | 0.4 |
+| `calllog.find` | `contact` (optional, a name); `type`: `any` (default), `from`, `to`, `missed`, `unreturned` (numbers whose latest call of the last week was missed); `day`: `any` (default), `today`, `yesterday` | `found`, `count`, `name`, `number`, `callTo`, `kind`, `time`, `day`, `items` (`name`, `number`, `kind`, `time`, `day`, `calls`, `callTo`, `detail` for a row), `text` | `android.permission.READ_CALL_LOG` | 0.4 |
 | `calendar.events` | `date` (optional; today without it) | `count`, `items` (`title`, `time`, `end`, `allDay`, `location`), `day`, `text` | `android.permission.READ_CALENDAR` | 0.3 |
 
 | `notifications.read` | `app`, `from` (who wrote: part of the title or text), `limit` (5, at most 10) | `count`, `items` (`app`, `title`, `text`, `time`), `first`, `text` ("יש 2 התראות:" and a line each) | notification access (a special access the user gives in the system settings; nothing to declare) | 0.3 |

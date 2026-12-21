@@ -65,6 +65,11 @@ internal class TemplateChecks(private val filters: TemplateFilters, private val 
         }
     }
 
+    /** Adds an error of [rule] at [path]. */
+    fun error(rule: String, path: JsonPath, message: String, toolId: String? = null) {
+        out += issue(rule, message, path, toolId)
+    }
+
     private fun issue(rule: String, message: String, path: JsonPath, toolId: String?) =
         ValidationIssue(Severity.ERROR, rule, message, path.value, toolId = toolId)
 }
@@ -126,6 +131,23 @@ class EngineChecks(private val filters: TemplateFilters = TemplateFilters.STANDA
             }
             followUp.condition?.let { checks.expression(it, sayNames, at.key("if"), EXPRESSION, tool.id) }
         }
+        // Rows too, with each item of their list as `item` (pack-format.md §5.10).
+        tool.rows?.let { rows ->
+            val at = path.key("rows")
+            val list = rows.each.split('.')
+            if (list.size < 2 || list.first() !in RESULT + stepNames || list.any { it.isEmpty() }) {
+                val message = "`each` names a list of the result or of a step, such as result.items: '${rows.each}'"
+                checks.error(TEMPLATE, at.key("each"), message, tool.id)
+            }
+            val rowNames = sayNames + ITEM
+            val texts = listOf("title" to rows.title, "detail" to rows.detail, "value" to rows.value) +
+                listOf("request" to rows.request)
+            texts.forEach { (key, text) ->
+                text?.he?.let { checks.template(it, rowNames, at.key(key).key("he"), TEMPLATE, tool.id) }
+            }
+            rows.badge?.let { checks.template(it, rowNames, at.key("badge"), TEMPLATE, tool.id) }
+            rows.icon?.let { checks.template(it, rowNames, at.key("icon"), TEMPLATE, tool.id) }
+        }
     }
 
     private companion object {
@@ -133,6 +155,7 @@ class EngineChecks(private val filters: TemplateFilters = TemplateFilters.STANDA
         const val EXPRESSION = "expression"
         val NOW = setOf("now")
         val RESULT = setOf("result")
+        val ITEM = setOf("item")
     }
 }
 
