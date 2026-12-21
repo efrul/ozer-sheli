@@ -5,7 +5,7 @@
 
 | | |
 |---|---|
-| גרסה | 0.4.1 |
+| גרסה | 0.4.2 |
 | מנוע | `>=0.5.0` (בגלל `summary`) |
 | קטגוריה | `device/settings` |
 | הרשאות | `ACCESS_NOTIFICATION_POLICY` (מצב שקט ונא לא להפריע), `WRITE_SETTINGS` (בהירות) |

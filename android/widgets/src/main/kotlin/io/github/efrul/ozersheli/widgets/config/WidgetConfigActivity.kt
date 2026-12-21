@@ -1,13 +1,17 @@
 package io.github.efrul.ozersheli.widgets.config
 
 import android.appwidget.AppWidgetManager
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
+import android.provider.ContactsContract
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -23,6 +27,7 @@ import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.lifecycle.lifecycleScope
+import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
@@ -32,8 +37,10 @@ import io.github.efrul.ozersheli.widgets.style.WallpaperTone
 import io.github.efrul.ozersheli.widgets.style.stylePreset
 import io.github.efrul.ozersheli.widgets.style.transparentFloor
 import io.github.efrul.ozersheli.widgets.widgetDependencies
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The one configuration screen of every widget (docs/design/widgets.md, "הגדרת ווידג'ט"). Opened when a widget is
@@ -42,6 +49,23 @@ import kotlinx.coroutines.launch
  */
 class WidgetConfigActivity : ComponentActivity() {
     private var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+
+    /** The choices not saved yet: the screen edits them, and so does the contact picker. */
+    private var draft by mutableStateOf(WidgetSettings())
+
+    /**
+     * The system's contact picker, for "חיוג": it returns one phone number with its name, which the app may read once
+     * without `READ_CONTACTS`. Both are kept in the widget's state.
+     */
+    private val pickContact = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val uri = result.data?.data ?: return@registerForActivityResult
+        lifecycleScope.launch {
+            val contact = withContext(Dispatchers.IO) { readContact(uri) } ?: return@launch
+            if (contact !in draft.contacts && draft.contacts.size < WidgetSettings.MAX_CONTACTS) {
+                draft = draft.copy(contacts = draft.contacts + contact)
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val wallpaper = WallpaperTone.read(this)
@@ -73,26 +97,47 @@ class WidgetConfigActivity : ComponentActivity() {
                 )
             }.getOrDefault(WidgetSettings())
             val appearance = deps.settings.appearance.first()
+            draft = stored
             setContent {
                 val look by deps.settings.appearance.collectAsState(appearance)
                 val lists by deps.lists.summaries.collectAsState(emptyList())
                 val notes by deps.notes.notes.collectAsState(emptyList())
                 val actions by deps.actions.collectAsState(emptyList())
-                var settings by remember { mutableStateOf(stored) }
+                val quick by deps.settings.quickActions.collectAsState(ActionCatalog.QUICK_DEFAULT)
                 AppStyleTheme(look) {
                     WidgetConfigScreen(
                         kind = kind,
-                        settings = settings,
-                        choices = ContentChoices(lists = lists, notes = notes, actions = actions),
+                        settings = draft,
+                        choices = ContentChoices(lists = lists, notes = notes, actions = actions, quickActions = quick),
                         opacityFloor = floor,
-                        onChange = { settings = it },
-                        onSave = { save(kind, glanceId, settings) },
+                        onChange = { draft = it },
+                        onSave = { save(kind, glanceId, draft) },
                         onCancel = ::finish,
-                    ) { WidgetLivePreview(kind, settings, size) }
+                        onAddContact = ::addContact,
+                    ) { WidgetLivePreview(kind, draft, size) }
                 }
             }
         }
     }
+
+    private fun addContact() {
+        val pick = Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI)
+        // A phone without a contacts app has no picker: the button then does nothing.
+        try {
+            pickContact.launch(pick)
+        } catch (_: ActivityNotFoundException) {
+        }
+    }
+
+    private fun readContact(uri: Uri): WidgetContact? = runCatching {
+        val columns = arrayOf(
+            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+            ContactsContract.CommonDataKinds.Phone.NUMBER,
+        )
+        contentResolver.query(uri, columns, null, null, null)?.use { row ->
+            if (row.moveToFirst()) WidgetContact.of(row.getString(0), row.getString(1)) else null
+        }
+    }.getOrNull()
 
     private fun save(kind: WidgetKind, glanceId: GlanceId, settings: WidgetSettings) {
         lifecycleScope.launch {

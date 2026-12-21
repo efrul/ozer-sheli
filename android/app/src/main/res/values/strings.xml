@@ -865,4 +865,10 @@
     <string name="screen_read_chip">להקריא את המסך</string>
     <string name="screen_call_chip">להתקשר ל-%1$s</string>
     <string name="screen_call_request" translatable="false">להתקשר למספר %1$s</string>
+    <string name="screen_note_chip">שמירה כפתק</string>
+    <string name="screen_note_request" translatable="false">לשמור את מה שעל המסך כפתק</string>
+    <string name="screen_remind_chip">תזכורת על זה</string>
+    <string name="screen_remind_request" translatable="false">להזכיר לי על זה</string>
+    <string name="screen_navigate_chip">ניווט ל%1$s</string>
+    <string name="screen_navigate_request" translatable="false">לנווט ל%1$s</string>
 </resources>
