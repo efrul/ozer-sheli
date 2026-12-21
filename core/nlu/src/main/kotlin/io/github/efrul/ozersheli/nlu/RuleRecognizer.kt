@@ -131,7 +131,7 @@ class RuleRecognizer @JvmOverloads constructor(
                 for (f in forms.all) verbForms += keysOf(f)
                 for (f in forms.fut + forms.imp) commandForms += keysOf(f)
             }
-            for (f in lex.fillers) words += keysOf(f)
+            for (f in lex.fillers + lex.leadingFillers + lex.trailingFillers) words += keysOf(f)
             words += parsers[s].vocabulary
         }
         val markers = lexicon.sequenceConnectors + lexicon.triggerMarkers + lexicon.conditionMarkers +
@@ -426,7 +426,20 @@ class RuleRecognizer @JvmOverloads constructor(
         }
         for (f in lexicon.fillers) add(f, null)
         for (s in 1 until scopeLexicons.size) for (f in scopeLexicons[s].fillers - lexicon.fillers) add(f, s)
-        return owners.map { (keys, o) -> FillerPhrase(keys, proclitic[keys] == true, o.first, o.second.toIntArray()) }
+        val phrases = owners.map { (keys, o) ->
+            FillerPhrase(keys, proclitic[keys] == true, o.first, o.second.toIntArray())
+        }
+
+        // A filler that is also anywhere-skippable stays so; the leading ones only start a request, and the trailing
+        // ones only end it.
+        fun placed(fillers: Set<String>, leading: Boolean) = fillers.mapNotNull { f ->
+            val tokens = Tokenizer.tokenize(f).filter { it.type != TokenType.PUNCT }
+            val keys = tokens.map { it.key }
+            if (tokens.isEmpty() || keys in owners || tokens.last().type == TokenType.PROCLITIC) return@mapNotNull null
+            FillerPhrase(keys, false, global = true, scopes = IntArray(0), leading = leading, trailing = !leading)
+        }.distinctBy { it.keys }
+        return phrases + placed(lexicon.leadingFillers, leading = true) +
+            placed(lexicon.trailingFillers, leading = false)
     }
 
     /** Keys a template can start with (first literal or enum words after optional parts), for compound boundaries. */

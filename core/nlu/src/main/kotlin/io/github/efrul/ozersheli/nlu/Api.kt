@@ -108,6 +108,16 @@ data class Lexicon(
     val rules: Map<String, String> = emptyMap(),
     /** Skippable words and phrases ("בבקשה", "אני רוצה ש"). */
     val fillers: Set<String> = emptySet(),
+    /**
+     * Fillers that are skipped only at the start of a request, before anything but other fillers and punctuation:
+     * "טוב, תזכירו לי…", "היי עוזר". Elsewhere they are words ("יום טוב", "כשאני אומר שלום"). Global only.
+     */
+    val leadingFillers: Set<String> = emptySet(),
+    /**
+     * Fillers that are skipped only at the end of a request, after which come only fillers and punctuation: "…, תודה".
+     * Elsewhere they are words ("תכתבו תודה רבה לדנה"). Global only.
+     */
+    val trailingFillers: Set<String> = emptySet(),
     /** Enum lists for [SlotType.ENUM] slots. */
     val lists: Map<String, List<ListEntry>> = emptyMap(),
     /** Sequence connectors: "ואז", "ואחר כך", "וגם". */
@@ -174,6 +184,8 @@ data class Lexicon(
         },
         rules = rules + other.rules,
         fillers = fillers + other.fillers,
+        leadingFillers = leadingFillers + other.leadingFillers,
+        trailingFillers = trailingFillers + other.trailingFillers,
         lists = lists + other.lists,
         sequenceConnectors = (sequenceConnectors + other.sequenceConnectors).distinct(),
         triggerMarkers = (triggerMarkers + other.triggerMarkers).distinct(),

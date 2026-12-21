@@ -41,13 +41,16 @@ internal class Vocabulary(
 /**
  * A filler word or phrase ("בבקשה", "אני רוצה ש"). [keys] are its token keys; when [lastIsProclitic] the last key is
  * a proclitic glued to the next word ("אני רוצה ש" + "תזכיר"). It may be skipped by templates of every scope when
- * [global], otherwise only by the listed [scopes] (pack fillers, docs/nlu/stage1-rules.md §2.2).
+ * [global], otherwise only by the listed [scopes] (pack fillers, docs/nlu/stage1-rules.md §2.2). A [leading] one is a
+ * filler only at the start of the request ("טוב", "שלום"), and a [trailing] one only at its end ("תודה").
  */
 internal class FillerPhrase(
     val keys: List<String>,
     val lastIsProclitic: Boolean,
     val global: Boolean,
     val scopes: IntArray,
+    val leading: Boolean = false,
+    val trailing: Boolean = false,
 ) {
     fun ownedBy(scope: Int): Boolean = global || scopes.contains(scope)
 }
