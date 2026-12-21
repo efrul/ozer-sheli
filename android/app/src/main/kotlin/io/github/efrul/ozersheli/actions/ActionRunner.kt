@@ -11,7 +11,6 @@ import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.action.AppScreen
 import io.github.efrul.ozersheli.engine.InputSource
-import io.github.efrul.ozersheli.ui.navigation.ZmanimRoute
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.ui.navigation.AutomationsRoute
 import io.github.efrul.ozersheli.ui.navigation.HistoryRoute
@@ -21,6 +20,7 @@ import io.github.efrul.ozersheli.ui.navigation.NoteRoute
 import io.github.efrul.ozersheli.ui.navigation.NotesRoute
 import io.github.efrul.ozersheli.ui.navigation.RemindersRoute
 import io.github.efrul.ozersheli.ui.navigation.StopwatchRoute
+import io.github.efrul.ozersheli.ui.navigation.ZmanimRoute
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import java.time.LocalDateTime
 

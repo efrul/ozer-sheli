@@ -36,8 +36,8 @@ import io.github.efrul.ozersheli.ui.navigation.OzerNavHost
 import io.github.efrul.ozersheli.ui.navigation.RemindersRoute
 import io.github.efrul.ozersheli.ui.navigation.SettingsRoute
 import io.github.efrul.ozersheli.ui.navigation.StopwatchRoute
-import io.github.efrul.ozersheli.ui.navigation.ZmanimRoute
 import io.github.efrul.ozersheli.ui.navigation.UpdatesRoute
+import io.github.efrul.ozersheli.ui.navigation.ZmanimRoute
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 
 /**

@@ -24,8 +24,8 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -159,10 +159,21 @@ fun ZmanimScreen(
                 ) {
                     day.candles?.let { candles ->
                         AssistChip(
-                            onClick = { actions.day(Duration.between(day.date.atStartOfDay(), candles.toLocalDate().atStartOfDay()).toDays()) },
+                            onClick = {
+                                actions.day(
+                                    Duration.between(
+                                        day.date.atStartOfDay(),
+                                        candles.toLocalDate().atStartOfDay(),
+                                    ).toDays(),
+                                )
+                            },
                             label = {
                                 Text(
-                                    stringResource(R.string.zmanim_candles, HebrewText.weekday(candles.toLocalDate()), hm(candles.toLocalTime())),
+                                    stringResource(
+                                        R.string.zmanim_candles,
+                                        HebrewText.weekday(candles.toLocalDate()),
+                                        hm(candles.toLocalTime()),
+                                    ),
                                     maxLines = 1,
                                 )
                             },
@@ -226,8 +237,14 @@ private fun NextCard(next: DayTime, now: LocalDateTime, times: List<DayTime>) {
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(stringResource(R.string.zmanim_sunrise_at, hm(sunrise)), style = MaterialTheme.typography.bodyMedium)
-                    Text(stringResource(R.string.zmanim_sunset_at, hm(sunset)), style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        stringResource(R.string.zmanim_sunrise_at, hm(sunrise)),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        stringResource(R.string.zmanim_sunset_at, hm(sunset)),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                 }
             }
         }
@@ -268,7 +285,11 @@ private fun SunArc(sunrise: LocalTime, sunset: LocalTime, now: LocalTime, times:
             }
         }
         drawPath(done, color, style = Stroke(width = 6f))
-        drawPath(todo, color.copy(alpha = 0.6f), style = Stroke(width = 4f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 12f))))
+        drawPath(
+            todo,
+            color.copy(alpha = 0.6f),
+            style = Stroke(width = 4f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 12f))),
+        )
         for (m in marks) drawCircle(color, radius = 7f, center = point(m), style = Stroke(width = 3f))
         if (nowFraction > 0f && nowFraction < 1f) drawCircle(color, radius = 16f, center = point(nowFraction))
     }
@@ -287,11 +308,18 @@ private fun DayRow(day: ZmanimDay, actions: ZmanimActions) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         // In a right-to-left layout the first icon is on the right: the day before, as on a calendar.
         IconButton(onClick = { actions.day(-1) }) {
-            Icon(painterResource(OzerIcons.ChevronStart), contentDescription = stringResource(R.string.zmanim_previous_day))
+            Icon(
+                painterResource(OzerIcons.ChevronStart),
+                contentDescription = stringResource(R.string.zmanim_previous_day),
+            )
         }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text(day.hebrewDate, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                day.hebrewDate,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         IconButton(onClick = { actions.day(1) }) {
             Icon(painterResource(OzerIcons.Forward), contentDescription = stringResource(R.string.zmanim_next_day))
@@ -335,7 +363,12 @@ private fun TimeRow(time: DayTime, kind: Kind, reminder: Int?, actions: ZmanimAc
         Kind.PASSED -> colors.surfaceContainerLow to colors.onSurfaceVariant
         Kind.AHEAD -> colors.surfaceContainer to colors.onSurface
     }
-    Surface(shape = MaterialTheme.shapes.medium, color = container, contentColor = content, modifier = Modifier.fillMaxWidth()) {
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = container,
+        contentColor = content,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
         Row(
             Modifier
                 .heightIn(min = OzerTheme.spacing.listItemMinHeight)

@@ -119,11 +119,11 @@ import io.github.efrul.ozersheli.ui.settings.SettingsViewModel
 import io.github.efrul.ozersheli.ui.skills.SkillsRoute
 import io.github.efrul.ozersheli.ui.skills.skillsScreens
 import io.github.efrul.ozersheli.ui.stopwatch.StopwatchDestination
-import io.github.efrul.ozersheli.ui.zmanim.ZmanimDestination
 import io.github.efrul.ozersheli.ui.toPreset
 import io.github.efrul.ozersheli.ui.updates.UpdatesActions
 import io.github.efrul.ozersheli.ui.updates.UpdatesScreen
 import io.github.efrul.ozersheli.ui.updates.UpdatesViewModel
+import io.github.efrul.ozersheli.ui.zmanim.ZmanimDestination
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch

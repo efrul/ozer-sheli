@@ -102,11 +102,15 @@ private fun remindersByZman(
     reminders: List<Reminder>,
     date: LocalDate,
     zone: ZoneId,
-) = times.mapNotNull { time ->
-        val reminder = reminders.firstOrNull { matches(context, it, time, date, zone) } ?: return@mapNotNull null
+): Map<String, Int> {
+    val found = mutableMapOf<String, Int>()
+    for (time in times) {
+        val reminder = reminders.firstOrNull { matches(context, it, time, date, zone) } ?: continue
         val at = date.atTime(time.first).atZone(zone).toInstant().toEpochMilli()
-        time.id to ((at - reminder.triggerAt) / MINUTE_MS).toInt()
-    }.toMap()
+        found[time.id] = ((at - reminder.triggerAt) / MINUTE_MS).toInt()
+    }
+    return found
+}
 
 /** Whether [reminder] is one the bell set on [time]: with its text, and up to an hour before it. */
 private fun matches(context: Context, reminder: Reminder, time: DayTime, date: LocalDate, zone: ZoneId): Boolean {
