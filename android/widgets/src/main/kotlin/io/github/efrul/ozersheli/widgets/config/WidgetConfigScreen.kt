@@ -288,6 +288,50 @@ private fun LazyListScope.actionsSection(
     }
 }
 
+/**
+ * The actions of "הפעולות שלי": a check for each, in the order they were chosen, up to [MyActionsWidget.MAX_ACTIONS].
+ * Until one is changed, its defaults are the ones checked.
+ */
+private fun LazyListScope.actionsSection(
+    settings: WidgetSettings,
+    actions: List<Action>,
+    onChange: (WidgetSettings) -> Unit,
+) {
+    val known = actions.map { it.id }.toSet()
+    val chosen = settings.actionIds.filter { it in known }.ifEmpty {
+        MyActionsWidget.DEFAULT_ACTIONS.filter {
+            it in
+                known
+        }
+    }
+    sectionTitle("content", R.string.widget_config_actions)
+    item(key = "actions-hint") {
+        Text(
+            text = stringResource(R.string.widget_config_actions_hint, chosen.size, MyActionsWidget.MAX_ACTIONS),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+    }
+    items(actions, key = { "action-${it.id}" }) { action ->
+        val checked = action.id in chosen
+        val full = !checked && chosen.size >= MyActionsWidget.MAX_ACTIONS
+        ListItem(
+            selected = checked,
+            enabled = !full,
+            onClick = {
+                val next = if (checked) chosen - action.id else chosen + action.id
+                onChange(settings.copy(actionIds = next))
+            },
+            leadingContent = { Checkbox(checked = checked, onCheckedChange = null, enabled = !full) },
+            trailingContent = {
+                Icon(painterResource(OzerIcons.byName(action.icon)), contentDescription = null, Modifier.size(20.dp))
+            },
+            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        ) { Text(action.label) }
+    }
+}
+
 private fun LazyListScope.styleSection(settings: WidgetSettings, floor: Int, onChange: (WidgetSettings) -> Unit) {
     sectionTitle("style-title", R.string.widget_config_style)
     item(key = "styles") {
