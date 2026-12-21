@@ -73,6 +73,9 @@ import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.ScreenTime
 import io.github.efrul.ozersheli.platform.SystemSettings
 import io.github.efrul.ozersheli.stt.SpeechError
+import io.github.efrul.ozersheli.ui.actions.ActionEditActions
+import io.github.efrul.ozersheli.ui.actions.ActionEditScreen
+import io.github.efrul.ozersheli.ui.actions.ActionEditViewModel
 import io.github.efrul.ozersheli.ui.automations.AutomationActions
 import io.github.efrul.ozersheli.ui.automations.AutomationRunsScreen
 import io.github.efrul.ozersheli.ui.automations.AutomationScreen
@@ -244,6 +247,7 @@ fun OzerNavHost(
         composable<AutomationsRoute> { AutomationsDestination(graph, assistant, nav) }
         composable<AutomationRoute> { entry -> AutomationDestination(graph, entry.toRoute<AutomationRoute>().id, nav) }
         composable<AutomationRunsRoute> { AutomationRunsDestination(graph, nav) }
+        composable<ActionEditRoute> { entry -> ActionEditDestination(graph, entry.toRoute<ActionEditRoute>().id, nav) }
     }
     // When a shortcut, a widget or a notification starts the app, its screen goes over the dashboard before anything is
     // drawn. NavHost sets the controller up in the same way, but only then could the screen be opened, from a dashboard
@@ -316,6 +320,28 @@ private fun AutomationsDestination(graph: AppGraph, assistant: AssistantControll
 }
 
 /** One automation; deleting it goes back. */
+@Composable
+private fun ActionEditDestination(graph: AppGraph, id: String?, nav: NavController) {
+    val vm = viewModel(key = "action-${id ?: "new"}") { ActionEditViewModel(graph, id) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.done) { if (state.done) nav.popBackStack() }
+    ActionEditScreen(
+        draft = state,
+        actions = ActionEditActions(
+            onName = vm::setName,
+            onChoose = vm::choose,
+            onRequest = vm::setRequest,
+            onSwitchMode = vm::setSwitchMode,
+            onInQuick = vm::setInQuick,
+            onTry = vm::tryIt,
+            onTried = vm::clearTried,
+            onSave = vm::save,
+            onDelete = vm::delete,
+            onClose = { nav.popBackStack() },
+        ),
+    )
+}
+
 @Composable
 private fun AutomationDestination(graph: AppGraph, id: String, nav: NavController) {
     val vm = viewModel(key = "automation-$id") { AutomationViewModel(graph, id) }
@@ -457,6 +483,8 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
                 }
             },
             onSetQuick = vm::setQuick,
+            onNewAction = { nav.navigate(ActionEditRoute()) },
+            onEditAction = { nav.navigate(ActionEditRoute(it)) },
             onOpenReminders = { nav.navigate(RemindersRoute()) },
             onCompleteReminder = vm::completeReminder,
             onNewReminder = { nav.navigate(RemindersRoute(create = true)) },

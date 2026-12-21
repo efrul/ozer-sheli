@@ -1,0 +1,270 @@
+package io.github.efrul.ozersheli.ui.actions
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.data.action.Action
+import io.github.efrul.ozersheli.data.action.ActionCatalog
+import io.github.efrul.ozersheli.data.action.ActionDoes
+import io.github.efrul.ozersheli.designsystem.component.IconContainer
+import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
+import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
+import io.github.efrul.ozersheli.ui.common.ConnectedChoice
+import io.github.efrul.ozersheli.ui.common.OzerTopBar
+import io.github.efrul.ozersheli.ui.common.SectionTitle
+
+/** What the editor does with its buttons. */
+data class ActionEditActions(
+    val onName: (String) -> Unit = {},
+    val onChoose: (Action) -> Unit = {},
+    val onRequest: (String) -> Unit = {},
+    val onSwitchMode: (Boolean?) -> Unit = {},
+    val onInQuick: (Boolean) -> Unit = {},
+    val onTry: () -> Unit = {},
+    val onTried: () -> Unit = {},
+    val onSave: () -> Unit = {},
+    val onDelete: () -> Unit = {},
+    val onClose: () -> Unit = {},
+)
+
+/**
+ * The editor of a personal action (U17, docs/design/screens.md §17, sketch `action-edit`): what happens, with
+ * "ניסיון" that runs it without saving; its name; and where it is shown. "מתי להציג", the other places and a name
+ * that is also a request come next (U17, U45).
+ */
+@Composable
+fun ActionEditScreen(draft: ActionDraft, actions: ActionEditActions) {
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    var deleting by rememberSaveable { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(draft.tried) {
+        val tried = draft.tried ?: return@LaunchedEffect
+        snackbar.showSnackbar(tried)
+        actions.onTried()
+    }
+    Scaffold(
+        topBar = {
+            OzerTopBar(
+                title = stringResource(if (draft.id == null) R.string.action_edit_new else R.string.action_edit_title),
+                onBack = actions.onClose,
+                actions = {
+                    Button(
+                        onClick = actions.onSave,
+                        enabled = draft.canSave,
+                        modifier = Modifier.padding(end = 8.dp),
+                    ) { Text(stringResource(R.string.action_save)) }
+                },
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
+    ) { padding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .imePadding()
+                .verticalScroll(rememberScrollState()),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SectionTitle(stringResource(R.string.action_edit_what), Modifier.weight(1f))
+                TextButton(
+                    onClick = actions.onTry,
+                    enabled = draft.does != null,
+                    modifier = Modifier.padding(end = 8.dp),
+                ) { Text(stringResource(R.string.action_edit_try)) }
+            }
+            WhatCard(draft, onChange = { choosing = true })
+            when (val does = draft.does) {
+                is ActionDoes.Toggle -> ConnectedChoice(
+                    options = listOf(null, true, false),
+                    selected = does.set,
+                    label = { set ->
+                        stringResource(
+                            when (set) {
+                                null -> R.string.action_edit_switch_over
+                                true -> R.string.action_edit_switch_on
+                                false -> R.string.action_edit_switch_off
+                            },
+                        )
+                    },
+                    onSelect = actions.onSwitchMode,
+                    modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen, vertical = 8.dp),
+                )
+
+                is ActionDoes.Say -> if (draft.from == null) {
+                    OutlinedTextField(
+                        value = does.text,
+                        onValueChange = actions.onRequest,
+                        label = { Text(stringResource(R.string.action_edit_request)) },
+                        supportingText = { Text(stringResource(R.string.action_edit_request_hint)) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = OzerTheme.spacing.screen, vertical = 8.dp),
+                    )
+                }
+
+                else -> Unit
+            }
+
+            SectionTitle(stringResource(R.string.action_edit_name))
+            OutlinedTextField(
+                value = draft.name,
+                onValueChange = actions.onName,
+                singleLine = true,
+                supportingText = { Text(stringResource(R.string.action_edit_name_hint)) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = OzerTheme.spacing.screen),
+            )
+
+            SectionTitle(stringResource(R.string.action_edit_where))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .toggleable(value = draft.inQuick, role = Role.Checkbox, onValueChange = actions.onInQuick)
+                    .padding(horizontal = OzerTheme.spacing.screen),
+            ) {
+                Checkbox(checked = draft.inQuick, onCheckedChange = null)
+                Text(stringResource(R.string.action_edit_in_quick), Modifier.padding(start = 12.dp))
+            }
+
+            if (draft.id != null) {
+                TextButton(
+                    onClick = { deleting = true },
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 16.dp),
+                ) { Text(stringResource(R.string.action_edit_delete), color = MaterialTheme.colorScheme.error) }
+            }
+        }
+    }
+    if (choosing) {
+        WhatPicker(
+            onPick = {
+                choosing = false
+                actions.onChoose(it)
+            },
+            onRequest = {
+                choosing = false
+                actions.onRequest("")
+            },
+            onDismiss = { choosing = false },
+        )
+    }
+    if (deleting) {
+        AlertDialog(
+            onDismissRequest = { deleting = false },
+            title = { Text(stringResource(R.string.action_edit_delete_title, draft.name)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleting = false
+                    actions.onDelete()
+                }) { Text(stringResource(R.string.action_edit_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
+}
+
+/** "מה יקרה": the chosen action with "החלפה", or a prompt to choose one. */
+@Composable
+private fun WhatCard(draft: ActionDraft, onChange: () -> Unit) {
+    val does = draft.does
+    val title = when {
+        draft.from != null -> draft.from.label
+        does is ActionDoes.Say -> stringResource(R.string.action_edit_request_title)
+        else -> stringResource(R.string.action_edit_choose)
+    }
+    Surface(
+        onClick = onChange,
+        shape = OzerTheme.shapes.tile,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = OzerTheme.spacing.screen),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(16.dp),
+        ) {
+            IconContainer(icon = OzerIcons.byName(draft.from?.icon ?: "lightbulb"), size = 40.dp)
+            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(
+                stringResource(if (does == null) R.string.action_edit_pick else R.string.action_edit_change),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
+}
+
+/** The app's actions to choose from, and "בקשה במילים" for anything the assistant understands. */
+@Composable
+private fun WhatPicker(onPick: (Action) -> Unit, onRequest: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.action_edit_what)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                PickRow(stringResource(R.string.action_edit_request_title), "lightbulb", onRequest)
+                ActionCatalog.all.forEach { action -> PickRow(action.label, action.icon) { onPick(action) } }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+@Composable
+private fun PickRow(label: String, icon: String, onClick: () -> Unit) {
+    Surface(onClick = onClick, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .padding(vertical = 4.dp),
+        ) {
+            Icon(painterResource(OzerIcons.byName(icon)), contentDescription = null)
+            Text(label)
+        }
+    }
+}
