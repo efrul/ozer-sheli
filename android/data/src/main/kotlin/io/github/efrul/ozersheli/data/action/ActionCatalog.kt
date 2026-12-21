@@ -41,11 +41,11 @@ object ActionCatalog {
     val alarm = Action(ALARM, "שעון מעורר", "alarm", ActionDoes.Type("שעון מעורר ל"))
     val media = Action(MEDIA, "מוזיקה", "music", ActionDoes.Say("המשך לנגן"))
 
-    /** Until the zmanim screen (U23) it asks, and the card answers. */
-    val shabbat = Action(SHABBAT, "זמני שבת", "candle", ActionDoes.Say("מתי כניסת שבת?"))
+    /** The zmanim screen (U23), which shows the coming candle lighting too. */
+    val shabbat = Action(SHABBAT, "זמני שבת", "candle", ActionDoes.OpenScreen(AppScreen.ZMANIM))
 
-    /** Until the zmanim screen (U23), it asks. */
-    val zmanim = Action(ZMANIM, "זמני היום", "zmanim", ActionDoes.Say("זמני היום"))
+    /** The zmanim of the day (U23). */
+    val zmanim = Action(ZMANIM, "זמני היום", "zmanim", ActionDoes.OpenScreen(AppScreen.ZMANIM))
     val stopwatch = Action(STOPWATCH, "סטופר", "timer", ActionDoes.OpenScreen(AppScreen.STOPWATCH))
 
     val wifi = Action(WIFI, "וויפי", "wifi", ActionDoes.Toggle(Switch.WIFI))

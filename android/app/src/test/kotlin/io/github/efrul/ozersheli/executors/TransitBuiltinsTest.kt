@@ -31,6 +31,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 /** The `transit.*` builtins over a fake Moovidos that answers as its API describes (interface version 1). */
@@ -224,6 +225,22 @@ class TransitBuiltinsTest {
             ),
             line.data["items"],
         )
+    }
+
+    @Test
+    fun `a trip after midnight is today's, though Moovidos gives the service day before (U75)`() {
+        val today = LocalDate.parse("2026-12-21")
+        val yesterday = today.minusDays(1)
+        assertEquals(today, TransitText.departureDay(yesterday, "00:40", today))
+        assertEquals(today, TransitText.departureDay(yesterday, "24:40", yesterday))
+        assertEquals(today.plusDays(1), TransitText.departureDay(today, "24:15", today))
+        assertEquals(today, TransitText.departureDay(today, "08:10", today))
+        assertEquals(today.plusDays(1), TransitText.departureDay(today.plusDays(1), "09:00", today))
+        val route = """{"ok":true,"data":{"to":{"name":"הר הצופים"},"date":"20261220",
+            "journeys":[{"departure":"00:40","arrival":"01:05","duration_minutes":25,"transfers":0,
+            "legs":[{"type":"ride","line":"71","from":{"name":"סילבר"},"departure":"00:40"}]}]}}"""
+        val text = TransitText.route(JSONObject(route).getJSONObject("data"), today)?.get("text") as String
+        assertTrue(text, text.startsWith("הדרך המומלצת:\n"))
     }
 
     @Test
