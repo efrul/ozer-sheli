@@ -218,6 +218,7 @@ internal object Transit {
 /** Moovidos's answers in words. */
 internal object TransitText {
     private const val MAX_ROWS = 6
+    private const val MAX_ITEMS = 20
     private const val SOON_MINUTES = 60
 
     private data class Departure(val time: String, val inMinutes: Int)
@@ -263,8 +264,26 @@ internal object TransitText {
             "dial" to data.optJSONObject("dial")?.optString("uri"),
             "count" to rows.size,
             "next" to rows.firstOrNull()?.first?.time,
+            // A row for each line and direction (docs/design/screens.md §18): Moovidos has the timetable only.
+            "items" to rows.take(MAX_ITEMS).map { row ->
+                mapOf(
+                    "line" to row.line,
+                    "headsign" to row.headsign,
+                    "to" to hebrewPrefix("ל", row.headsign),
+                    "eta" to eta(row.first, minutesLeft),
+                    "detail" to listOfNotNull("לפי הלוח", row.next?.let { "ואז ${it.time}" }).joinToString(" · "),
+                )
+            },
             "text" to text,
         )
+    }
+
+    /** At a row's end: "עכשיו", "4 דק׳", "09:52", "מחר 05:42". */
+    private fun eta(departure: Departure, minutesLeft: Int): String = when {
+        departure.inMinutes <= 0 -> "עכשיו"
+        departure.inMinutes < SOON_MINUTES -> "${departure.inMinutes} דק׳"
+        departure.inMinutes > minutesLeft -> "מחר ${departure.time}"
+        else -> departure.time
     }
 
     private fun whenLeaves(departure: Departure, minutesLeft: Int): String = when {
@@ -290,6 +309,15 @@ internal object TransitText {
             "address" to first.optString("address"),
             "distance" to first.optInt("distance_m"),
             "count" to list.size,
+            "items" to list.map { stop ->
+                val lines = lines(stop.optJSONArray("lines"))
+                mapOf(
+                    "code" to stop.optString("code"),
+                    "name" to stop.optString("name"),
+                    "detail" to listOf(distance(stop.optInt("distance_m")), lines).filter { it.isNotBlank() }
+                        .joinToString(" · "),
+                )
+            },
             "text" to text,
         )
     }
@@ -354,6 +382,14 @@ internal object TransitText {
                 "\nמגיעים ב-${journey.optString("arrival")}, אחרי $took, $transfers$walk."
         }
         return mapOf(
+            // A row for each ride: its line, where to get on, and when.
+            "items" to rides.map { leg ->
+                mapOf(
+                    "line" to leg.optString("line"),
+                    "from" to leg.optJSONObject("from")?.optString("name").orEmpty(),
+                    "departure" to leg.optString("departure"),
+                )
+            },
             "departure" to journey.optString("departure"),
             "arrival" to journey.optString("arrival"),
             "minutes" to minutes,
@@ -392,6 +428,19 @@ internal object TransitText {
             "line" to number,
             "agency" to list[0].optString("agency"),
             "count" to list.size,
+            // A row for each direction of each company's line.
+            "items" to list.flatMap { route ->
+                val directions = route.optJSONArray("directions") ?: JSONArray()
+                (0 until directions.length()).mapNotNull { directions.optJSONObject(it)?.optString("headsign") }
+                    .filter { it.isNotBlank() }.distinct().map { headsign ->
+                        mapOf(
+                            "line" to number,
+                            "headsign" to headsign,
+                            "to" to hebrewPrefix("ל", headsign),
+                            "agency" to route.optString("agency"),
+                        )
+                    }
+            },
             "text" to text,
         )
     }
