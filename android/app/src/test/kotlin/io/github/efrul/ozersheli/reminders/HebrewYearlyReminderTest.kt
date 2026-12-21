@@ -97,4 +97,81 @@ class HebrewYearlyReminderTest {
         )
         assertNull(asked.copy(repeat = ReminderRepeat.MONTHLY).withHebrewRule().hebrewRule)
     }
+
+    /**
+     * An occurrence the rule moved (Adar II of a leap year with "both", the 29th of a short Kislev), opened and saved with
+     * no change to its date, keeps the date and rule it was set with, and so the times after it.
+     */
+    @Test
+    fun `saving an occurrence that the rule moved keeps the date it was set with`() = runTest {
+        // 14 Adar of a common year, in both Adars of a leap year.
+        val adar = HebrewYearly.dates(14, HebrewYearly.ADAR, null, 5788).single()
+        assertEditKeeps(adar, HebrewYearly.BOTH_ADARS) { HebrewYearly.of(it).second == HebrewYearly.ADAR_2 }
+        // The 30th of a long Kislev, on the 29th in a short one.
+        val kislev30 = (5787..5800).map { HebrewYearly.dates(30, KISLEV, null, it).single() }
+            .first { HebrewYearly.of(it).first == 30 }
+        assertEditKeeps(kislev30, HebrewYearly.DAY_29) { HebrewYearly.of(it).first == 29 }
+    }
+
+    private suspend fun assertEditKeeps(first: LocalDate, rule: String, moved: (LocalDate) -> Boolean) {
+        val draft = ReminderDraft(text = "יום הולדת", date = first, time = LocalTime.of(10, 0))
+            .copy(repeat = ReminderRepeat.HEBREW_YEARLY, hebrewRule = rule)
+        val created = reminders.create(
+            draft.text,
+            at(draft.date),
+            draft.repeat,
+            hebrewRule = draft.withHebrewRule().hebrewRule,
+        )
+        // Move it on to an occurrence that its rule moved.
+        var current = created
+        while (!moved(Instant.ofEpochMilli(current.triggerAt).atZone(zone).toLocalDate())) {
+            current =
+                current.copy(
+                    triggerAt = reminders.nextOccurrence(
+                        current,
+                        Instant.ofEpochMilli(current.triggerAt),
+                    ).toEpochMilli(),
+                )
+        }
+        reminders.update(current)
+        val before = occurrences(current)
+
+        // The editor opens it as it is, and it is saved with a new text only.
+        val opened = ReminderDraft(
+            id = current.id,
+            text = current.text,
+            date = Instant.ofEpochMilli(current.triggerAt).atZone(zone).toLocalDate(),
+            time = LocalTime.of(10, 0),
+            repeat = current.repeat,
+            priority = current.priority,
+            hebrewRule = current.hebrewRule,
+        )
+        val saved = opened.copy(text = "יום הולדת לסבתא").withHebrewRule(initial = opened)
+        val edited = reminders.edit(
+            current.id,
+            saved.text,
+            at(saved.date),
+            saved.repeat,
+            saved.priority,
+            saved.hebrewRule,
+        )!!
+        assertEquals(created.hebrewDay to created.hebrewMonth, edited.hebrewDay to edited.hebrewMonth)
+        assertEquals(rule, edited.hebrewRule)
+        assertEquals(before, occurrences(edited))
+    }
+
+    private companion object {
+        /** Kislev in `JewishCalendar`'s numbering. */
+        const val KISLEV = 9
+    }
+
+    /** The next ten times of [reminder] from its own. */
+    private fun occurrences(reminder: Reminder): List<Instant> {
+        var current = reminder
+        return List(10) {
+            val next = reminders.nextOccurrence(current, Instant.ofEpochMilli(current.triggerAt))
+            current = current.copy(triggerAt = next.toEpochMilli())
+            next
+        }
+    }
 }

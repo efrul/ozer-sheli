@@ -402,7 +402,7 @@ fun ReminderEditorDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(draft.withHebrewRule()) }, enabled = valid) {
+            TextButton(onClick = { onSave(draft.withHebrewRule(initial)) }, enabled = valid) {
                 Text(stringResource(R.string.action_save))
             }
         },
@@ -449,10 +449,18 @@ fun ReminderEditorDialog(
 
 /**
  * The rule the saved draft keeps: what was chosen for the question its date asks, the rule its date needs without one
- * (Adar I of a leap year), or none. A rule chosen for another date, before the date changed, is dropped.
+ * (Adar I of a leap year), or none. A rule chosen for another date, before the date changed, is dropped. A reminder
+ * opened from [initial] and saved on the same date with no question keeps its rule: that date may be an occurrence the
+ * rule moved (Adar II with "both", the 29th of a short Kislev), which says nothing of the date it was set on.
  */
-internal fun ReminderDraft.withHebrewRule(): ReminderDraft {
+internal fun ReminderDraft.withHebrewRule(initial: ReminderDraft? = null): ReminderDraft {
     if (repeat != ReminderRepeat.HEBREW_YEARLY) return copy(hebrewRule = null)
+    val asks = HebrewYearly.asksAdar(date) || HebrewYearly.asksShortMonth(date)
+    if (initial != null && initial.id != 0L && initial.repeat == ReminderRepeat.HEBREW_YEARLY &&
+        initial.date == date && !asks
+    ) {
+        return copy(hebrewRule = initial.hebrewRule)
+    }
     val asked = when {
         HebrewYearly.asksAdar(date) -> hebrewRule.takeIf { it in ADAR_RULES }
         HebrewYearly.asksShortMonth(date) -> hebrewRule.takeIf { it in SHORT_MONTH_RULES }

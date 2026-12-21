@@ -167,8 +167,8 @@ class RemindersRepository(
     /**
      * Sets a reminder's text, time and repeat, as the editor does, and makes it pending again. A monthly reminder then
      * repeats on the day of [at], unless [at] is on the date it was already due, which keeps its day: the editor shows
-     * "ב-31" as February 28th, and saving another change must not make it the 28th. Returns null if [id] does not
-     * exist.
+     * "ב-31" as February 28th, and saving another change must not make it the 28th. A yearly Hebrew reminder keeps
+     * its Hebrew day and month the same way. Returns null if [id] does not exist.
      */
     suspend fun edit(
         id: Long,
@@ -185,6 +185,11 @@ class RemindersRepository(
             sameDate && current.repeat == ReminderRepeat.MONTHLY -> current.dayOfMonth
             else -> localDate(at).dayOfMonth
         }
+        // Like the monthly day: an occurrence its rule moved (Adar II of a leap year, the 29th of a short Kislev) keeps
+        // the Hebrew date it was set with when it is saved on the same date.
+        val keepsHebrewDate = sameDate && current.repeat == ReminderRepeat.HEBREW_YEARLY &&
+            repeat == ReminderRepeat.HEBREW_YEARLY && current.hebrewDay != null && current.hebrewMonth != null
+        val hebrewDate = if (keepsHebrewDate) current.hebrewDay!! to current.hebrewMonth!! else hebrewDateOf(repeat, at)
         val updated = current.copy(
             text = text.trim(),
             triggerAt = at.toEpochMilli(),
@@ -193,8 +198,8 @@ class RemindersRepository(
             doneAt = null,
             dayOfMonth = day,
             priority = priority ?: current.priority,
-            hebrewDay = hebrewDateOf(repeat, at)?.first,
-            hebrewMonth = hebrewDateOf(repeat, at)?.second,
+            hebrewDay = hebrewDate?.first,
+            hebrewMonth = hebrewDate?.second,
             hebrewRule = hebrewRule.takeIf { repeat == ReminderRepeat.HEBREW_YEARLY },
         )
         dao.update(updated)
