@@ -30,6 +30,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import io.github.efrul.ozersheli.OzerApp
 import io.github.efrul.ozersheli.actions.runWidgetAction
+import io.github.efrul.ozersheli.actions.widgetAction
+import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.platform.AndroidNotifications
@@ -73,8 +75,12 @@ class AssistActivity : ComponentActivity() {
      */
     private var locked by mutableStateOf(false)
 
+    /** The tool a widget asked to listen for while the microphone permission was asked ([MODE_ACTION]). */
+    private var listenFor: String? = null
+
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) controller.startListening() else controller.showSpeechError(SpeechError.PERMISSION)
+        val tool = listenFor.also { listenFor = null }
+        if (granted) controller.startListening(tool) else controller.showSpeechError(SpeechError.PERMISSION)
     }
 
     private val accessPrompt = AccessPrompt()
@@ -232,7 +238,16 @@ class AssistActivity : ComponentActivity() {
             WidgetIntents.MODE_ACTION -> {
                 controller.reset()
                 val id = intent?.getStringExtra(WidgetIntents.EXTRA_ACTION_ID)
-                lifecycleScope.launch { graph.runWidgetAction(controller, this@AssistActivity, id, opened = ::finish) }
+                lifecycleScope.launch {
+                    // One that listens asks for the microphone first, and then listens for its tool.
+                    val tool = (graph.widgetAction(id)?.does as? ActionDoes.Listen)?.toolId
+                    if (tool != null && !hasMic()) {
+                        listenFor = tool
+                        micPermission.launch(Manifest.permission.RECORD_AUDIO)
+                    } else {
+                        graph.runWidgetAction(controller, this@AssistActivity, id, opened = ::finish)
+                    }
+                }
             }
 
             else -> {

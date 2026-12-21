@@ -306,6 +306,13 @@ class DefaultAssistantEngine(
         justDone = null
     }
 
+    override suspend fun holds(plan: Plan): Boolean? {
+        if (plan.conditions == null) return true
+        val context = BuiltinContext(LocalDateTime.now(clock), options.dryRun, options.fields.zone)
+        val report = runner.run(plan.copy(steps = emptyList()), context)
+        return if (report.error != null) null else report.conditionsMet
+    }
+
     override suspend fun run(plan: Plan, label: String): Response = mutex.withLock {
         val now = LocalDateTime.now(clock)
         openUndoWindow()
@@ -963,7 +970,9 @@ class DefaultAssistantEngine(
         if (report.ok) {
             val say = report.say.ifBlank { Texts.DONE }
             val card = texts.resultCard(plan, report, say)
-            return Response.Done(say, card, undoable = undo != null, followUps = followUps(report, now))
+            // The rows of the answer are those of the last step, whose `say` ends the answer (pack-format.md §5.10).
+            val rows = report.steps.lastOrNull { it.status == StepStatus.OK }?.rows.orEmpty()
+            return Response.Done(say, card, undoable = undo != null, followUps = followUps(report, now), rows = rows)
         }
         val failed = report.steps.lastOrNull { it.status == StepStatus.FAILED }
         val say = failed?.say?.takeIf { it.isNotBlank() } ?: Texts.missing(failed?.missing) ?: Texts.FAILED

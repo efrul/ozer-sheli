@@ -52,6 +52,8 @@ class SuggestionRanker(
         history: List<HistoryEntry>,
         pinned: List<String> = emptyList(),
         signals: SuggestionSignals = SuggestionSignals(),
+        /** The user's own actions: a pinned one is ranked first, as any pin; the others are not suggested yet. */
+        personal: List<Action> = emptyList(),
     ): List<RankedSuggestion> {
         val local = LocalDateTime.ofInstant(now, zone)
         val uses = usesFrom(history, now)
@@ -105,7 +107,13 @@ class SuggestionRanker(
             }
         }
         candlesCandidate(now, zone, signals)?.let(candidates::add)
+        val own = personal.associateBy { it.id }
         for (id in pinned) {
+            val mine = own[id]
+            if (mine != null && candidates.none { it.action.id == id }) {
+                candidates += Candidate(mine, prior = 0.0, tools = emptySet(), uses = emptyList(), order = catalog.size)
+                continue
+            }
             if (candidates.none { it.action.id == id } && id.startsWith(LEARNED_PREFIX)) {
                 val text = id.removePrefix(LEARNED_PREFIX)
                 val action = Action(id, labeler(text), icon = "", does = ActionDoes.Say(text))
