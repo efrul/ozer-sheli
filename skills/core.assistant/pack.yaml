@@ -21,6 +21,10 @@ tools:
       builtin: assistant.help
     say:
       he: "הנה כמה דברים שאפשר לבקש."
+    # The whole list is the skills screen (skills.open, docs/design/screens.md §8).
+    followups:
+      - label: { he: "כל הכישורים" }
+        request: { he: "מסך הכישורים" }
     sentences:
       he:
         - "(מה|מה עוד) [אתה יודע|את יודעת|אתם יודעים|אתה יכול|את יכולה|אתם יכולים] לעשות"

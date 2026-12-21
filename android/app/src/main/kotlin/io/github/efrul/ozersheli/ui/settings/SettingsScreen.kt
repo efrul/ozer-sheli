@@ -90,6 +90,7 @@ import io.github.efrul.ozersheli.ui.common.EmptyState
 import io.github.efrul.ozersheli.ui.common.NoticeCard
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import io.github.efrul.ozersheli.ui.common.SectionTitle
+import io.github.efrul.ozersheli.ui.skills.AlsoSay
 
 @Immutable
 data class SettingsUiState(
@@ -99,6 +100,8 @@ data class SettingsUiState(
     val engines: List<SpeechEngine> = emptyList(),
     val engine: String? = null,
     val autoListen: Boolean = true,
+    /** "אפשר גם לומר" at the end of a topic: a sentence that passes its pack's tests (docs/design/screens.md §8). */
+    val alsoSay: Map<SettingsTopic, String> = emptyMap(),
     /** "ברירות מחדל" (U28): which app navigation, music, messages and the calendar open. */
     val defaultApps: List<DefaultAppChoice> = emptyList(),
     /** "תשובה בקול" (U29): always, only with one of [voiceDevices] connected, or never. */
@@ -640,6 +643,7 @@ fun SettingsScreen(
                     }
                 }
             }
+            topic?.let { shown -> item("also-say") { AlsoSay(state.alsoSay[shown]) } }
         }
     }
     if (explainStop) {

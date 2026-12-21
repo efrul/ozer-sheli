@@ -25,6 +25,7 @@ import io.github.efrul.ozersheli.platform.HeadsetPress
 import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
 import io.github.efrul.ozersheli.platform.SecureSettings
 import io.github.efrul.ozersheli.skills.SkillRegistry
+import io.github.efrul.ozersheli.ui.skills.AlsoSayTools
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -145,6 +147,16 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         loaded = revision to registry
         return registry
     }
+
+    /** "אפשר גם לומר" of each topic: read once, from the sentences that pass their packs' tests. */
+    val alsoSay: StateFlow<Map<SettingsTopic, String>> = flow {
+        emit(
+            AlsoSayTools.SETTINGS.mapNotNull { (name, tool) ->
+                val topic = SettingsTopic.entries.firstOrNull { it.name == name } ?: return@mapNotNull null
+                graph.skills.sentenceFor(tool)?.let { topic to it }
+            }.toMap(),
+        )
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** Keeps [value] as the app of [key] ("ברירות מחדל"): an id, [ChoiceStore.ASK], or null for the default. */
     fun setDefaultApp(key: String, value: String?) {

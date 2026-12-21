@@ -770,7 +770,9 @@ private fun SettingsDestination(
 ) {
     val context = LocalContext.current
     val vm = viewModel { SettingsViewModel(graph) }
-    val state by vm.state.collectAsStateWithLifecycle()
+    val settings by vm.state.collectAsStateWithLifecycle()
+    val alsoSay by vm.alsoSay.collectAsStateWithLifecycle()
+    val state = settings.copy(alsoSay = alsoSay)
     val packImport by vm.packImport.collectAsStateWithLifecycle()
     LaunchedEffect(pendingImport) {
         val uri = pendingImport ?: return@LaunchedEffect

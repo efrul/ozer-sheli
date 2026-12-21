@@ -761,6 +761,7 @@
     <string name="skills_try">ניסיון</string>
     <string name="skills_try_named">ניסיון: „%1$s”</string>
     <string name="skills_say">אפשר לומר</string>
+    <string name="skills_also_say">אפשר גם לומר: „%1$s”</string>
     <string name="skills_quoted">„%1$s”</string>
     <string name="skills_effect_change">%1$s, אחרי אישור</string>
     <string name="skills_confirm_title">לנסות את „%1$s”?</string>
