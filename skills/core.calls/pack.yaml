@@ -4,6 +4,7 @@ version: 0.6.0
 engine: ">=0.5.0"
 name: { he: "שיחות", en: "Calls" }
 description: { he: "חיוג לאנשי קשר, למספרים ולמוקדי חירום, המספר של איש קשר, ומי התקשר לאחרונה. נפתח מסך החייגן, וההתקשרות עצמה בלחיצה." }
+summary: { he: "להתקשר, ולשאול מי התקשר, מתי מישהו התקשר ולמי לא חזרתם" }
 category: communication/calls
 tags: [calls, needs-contact]
 author: ozer-sheli
