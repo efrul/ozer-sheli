@@ -168,8 +168,12 @@ internal class LatticeBuilder(private val vocabulary: Vocabulary, fillers: List<
         val n = tokens.size
         val offsets = Array(n + 1) { TreeSet<Int>().apply { add(0) } }
         val raw = ArrayList<RawUnit>()
+        // The tokens that the request still starts at: after nothing but fillers and punctuation (leading fillers).
+        val lead = BooleanArray(n + 1).also { it[0] = true }
+        val tail = tail(tokens)
         for (i in 0 until n) {
             val t = tokens[i]
+            if (lead[i] && t.type == TokenType.PUNCT) lead[i + 1] = true
             val kind = when (t.type) {
                 TokenType.PUNCT -> UnitKind.PUNCT
                 TokenType.PROCLITIC -> UnitKind.PROCLITIC
@@ -182,7 +186,7 @@ internal class LatticeBuilder(private val vocabulary: Vocabulary, fillers: List<
                 if (!split) missingSpace(i, t, offsets[i], raw)
             }
             joins(i, tokens, raw)
-            fillers(i, tokens, offsets, raw)
+            fillers(i, tokens, offsets, raw, lead, tail)
             if (isRepeat(tokens, i)) {
                 raw += RawUnit(
                     i, 0, i + 1, 0, UnitKind.FILLER, t.text, t.key, null,
@@ -191,6 +195,24 @@ internal class LatticeBuilder(private val vocabulary: Vocabulary, fillers: List<
             }
         }
         return assemble(normalized, tokens, offsets, raw)
+    }
+
+    /**
+     * The tokens after which the request has nothing but fillers and punctuation, from the end back (trailing
+     * fillers): `tail[i]` is true when tokens i… are all such.
+     */
+    private fun tail(tokens: List<Token>): BooleanArray {
+        val n = tokens.size
+        val tail = BooleanArray(n + 1).also { it[n] = true }
+        for (i in n - 1 downTo 0) {
+            val t = tokens[i]
+            tail[i] = (t.type == TokenType.PUNCT && tail[i + 1]) ||
+                fillersByFirst[t.key].orEmpty().any { phrase ->
+                    !phrase.leading && !phrase.lastIsProclitic && i + phrase.keys.size <= n &&
+                        phrase.keys.indices.all { tokens[i + it].key == phrase.keys[it] } && tail[i + phrase.keys.size]
+                }
+        }
+        return tail
     }
 
     /** Adds proclitic splits of token [i]; true when at least one has a known stem. */
@@ -348,14 +370,21 @@ internal class LatticeBuilder(private val vocabulary: Vocabulary, fillers: List<
         )
     }
 
-    private fun fillers(i: Int, tokens: List<Token>, offsets: Array<TreeSet<Int>>, raw: MutableList<RawUnit>) {
+    private fun fillers(
+        i: Int,
+        tokens: List<Token>,
+        offsets: Array<TreeSet<Int>>,
+        raw: MutableList<RawUnit>,
+        lead: BooleanArray,
+        tail: BooleanArray,
+    ) {
         val t = tokens[i]
         // A one-word filler after a split proclitic ("ובבקשה").
         for (o in offsets[i]) {
             if (o == 0) continue
             val rest = t.key.substring(o)
             for (phrase in fillersByFirst[rest].orEmpty()) {
-                if (phrase.keys.size == 1 && !phrase.lastIsProclitic) {
+                if (phrase.keys.size == 1 && !phrase.lastIsProclitic && !phrase.leading && !phrase.trailing) {
                     raw += RawUnit(
                         i, o, i + 1, 0, UnitKind.FILLER, t.text.substring(o), rest, null,
                         surface = false, known = true, filler = phrase,
@@ -364,6 +393,7 @@ internal class LatticeBuilder(private val vocabulary: Vocabulary, fillers: List<
             }
         }
         for (phrase in fillersByFirst[t.key].orEmpty()) {
+            if (phrase.leading && !lead[i]) continue
             var j = i
             var endToken = -1
             var endOffset = 0
@@ -387,7 +417,9 @@ internal class LatticeBuilder(private val vocabulary: Vocabulary, fillers: List<
                 if (k == m - 1) endToken = j
             }
             if (endToken < 0) continue
+            if (phrase.trailing && (endOffset > 0 || !tail[endToken])) continue
             if (endOffset > 0) offsets[endToken] += endOffset
+            if (lead[i] && endOffset == 0) lead[endToken] = true
             raw += RawUnit(
                 i, 0, endToken, endOffset, UnitKind.FILLER,
                 phrase.keys.joinToString(

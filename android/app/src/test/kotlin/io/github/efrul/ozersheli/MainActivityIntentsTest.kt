@@ -7,15 +7,19 @@ import android.content.Intent
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.ui.navigation.CalendarRoute
+import io.github.efrul.ozersheli.ui.navigation.EventRoute
 import io.github.efrul.ozersheli.ui.navigation.SettingsRoute
 import io.github.efrul.ozersheli.ui.navigation.UpdatesRoute
 import io.github.efrul.ozersheli.ui.skills.SkillsRoute
+import io.github.efrul.ozersheli.widgets.WidgetIntents
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import java.time.LocalDate
 
 /** Intents that open the app on a screen: "open with" and "share" (docs/platform/updates.md §8), update notifications. */
 @RunWith(AndroidJUnit4::class)
@@ -70,5 +74,22 @@ class MainActivityIntentsTest {
     fun `update notifications open the updates screen`() {
         assertEquals(UpdatesRoute(), MainActivity.routeFor(Intent(MainActivity.ACTION_OPEN_UPDATES)))
         assertEquals(UpdatesRoute(install = true), MainActivity.routeFor(Intent(MainActivity.ACTION_INSTALL_UPDATE)))
+    }
+
+    @Test
+    fun `the month widget opens the calendar on a day, or a new event on it, and nothing else`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val day = LocalDate.of(2026, 12, 24)
+
+        assertEquals(CalendarRoute("2026-12-24"), MainActivity.routeFor(WidgetIntents.openCalendar(context, day)))
+        assertEquals(
+            EventRoute(date = "2026-12-24"),
+            MainActivity.routeFor(WidgetIntents.openCalendar(context, day, create = true)),
+        )
+        // A date that is not one opens the calendar on today, as the app's own action does.
+        val wrong = Intent(MainActivity.ACTION_OPEN_CALENDAR).putExtra(WidgetIntents.EXTRA_DATE, "מחר")
+        assertEquals(CalendarRoute(), MainActivity.routeFor(wrong))
+        // The intent resolves to the app, as a widget's must.
+        assertEquals(context.packageName, WidgetIntents.openCalendar(context, day).component?.packageName)
     }
 }

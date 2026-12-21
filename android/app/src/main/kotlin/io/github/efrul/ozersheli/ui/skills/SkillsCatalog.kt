@@ -56,6 +56,11 @@ data class Skill(
     val tried: Boolean = false,
     /** Every tool id of the pack, for [tried]. */
     val toolIds: List<String> = sentences.map { it.toolId },
+    /**
+     * Every tool's sentence, also past the [SkillsCatalog.SENTENCES_PER_SKILL] that [sentences] shows: "אפשר גם לומר"
+     * ([SkillsCatalog.sentenceFor]) can name any tool of the pack.
+     */
+    val allSentences: List<SkillSentence> = sentences,
 ) {
     /** The words a search looks in: name, summary, tools and sentences. */
     internal val searchText: String = (listOf(name, summary) + tools + sentences.map { it.text })
@@ -90,6 +95,13 @@ class SkillsCatalog(val skills: List<Skill>, val topics: List<SkillTopic>) {
 
     /** "עוד לא נוסו": skills with a sentence to say, that no request in history used. */
     val untried: List<Skill> = skills.filter { !it.tried && it.sentences.isNotEmpty() }
+
+    /**
+     * The sentence of the tool [toolId], one that passes its pack's tests ("אפשר גם לומר"), also for a tool past the
+     * sentences its skill shows; null when none does.
+     */
+    fun sentenceFor(toolId: String): SkillSentence? =
+        skills.firstNotNullOfOrNull { skill -> skill.allSentences.firstOrNull { it.toolId == toolId } }
 
     fun inTopic(id: String): List<Skill> = topics.firstOrNull { it.id == id }?.skills.orEmpty().mapNotNull(byId::get)
 
@@ -164,6 +176,9 @@ class SkillsCatalog(val skills: List<Skill>, val topics: List<SkillTopic>) {
             val pack = installed.pack
             val category = pack.category ?: pack.tools.firstNotNullOfOrNull { it.category }
             val lineage = category?.let(categories::lineage).orEmpty()
+            val all = pack.tools.mapNotNull { tool ->
+                sentences[tool.id]?.let { SkillSentence(it, tool.id, tool.name.text, effectOf(tool)) }
+            }
             return Skill(
                 id = pack.id,
                 name = pack.name.text,
@@ -178,12 +193,9 @@ class SkillsCatalog(val skills: List<Skill>, val topics: List<SkillTopic>) {
                 version = pack.version,
                 permissions = pack.permissions,
                 tools = pack.tools.filter { it.hebrewSentences.isNotEmpty() }.map { it.name.text },
-                sentences = pack.tools
-                    .mapNotNull { tool ->
-                        sentences[tool.id]?.let { SkillSentence(it, tool.id, tool.name.text, effectOf(tool)) }
-                    }
-                    .take(SENTENCES_PER_SKILL),
+                sentences = all.take(SENTENCES_PER_SKILL),
                 toolIds = pack.tools.map(Tool::id),
+                allSentences = all,
             )
         }
 

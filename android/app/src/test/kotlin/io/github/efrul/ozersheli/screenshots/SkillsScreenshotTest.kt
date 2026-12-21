@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.ui.settings.SettingsTopic
 import io.github.efrul.ozersheli.ui.skills.SentenceEffect
 import io.github.efrul.ozersheli.ui.skills.Skill
 import io.github.efrul.ozersheli.ui.skills.SkillDetailActions
@@ -187,6 +188,24 @@ class SkillsScreenshotTest {
         assertEquals(listOf("תזכירו לי מחר בשמונה לקנות חלב"), tried)
     }
 
+    /** "התאמה": a skill with settings of its own opens their topic; one without has no button. */
+    @Test
+    fun tune() {
+        val tuned = mutableListOf<SettingsTopic>()
+        compose.setThemed {
+            SkillDetailScreen(SkillDetailUiState(music), SkillDetailActions(onTune = { tuned += it }))
+        }
+        compose.captureRoot("skill_detail_tune")
+        compose.onNodeWithText("התאמה: ברירות מחדל").performClick()
+        assertEquals(listOf(SettingsTopic.DEFAULTS), tuned)
+    }
+
+    @Test
+    fun noTune() {
+        compose.setThemed { SkillDetailScreen(SkillDetailUiState(calc), SkillDetailActions()) }
+        compose.onNodeWithText("התאמה", substring = true).assertDoesNotExist()
+    }
+
     /** A sentence that only reads runs at once. */
     @Test
     fun answerRunsAtOnce() {
@@ -221,4 +240,8 @@ class SkillsScreenshotTest {
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneConfirmation() = confirmation()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneTune() = tune()
 }

@@ -223,7 +223,13 @@ internal object TransitText {
 
     private data class Departure(val time: String, val inMinutes: Int)
 
-    private data class Row(val line: String, val headsign: String, val first: Departure, val next: Departure?)
+    private data class Row(
+        val line: String,
+        val headsign: String,
+        val first: Departure,
+        val next: Departure?,
+        val all: List<Departure> = listOfNotNull(first, next),
+    )
 
     /** A stop's departures: a title, then a line per line and direction, the soonest first. */
     fun departures(data: JSONObject, now: LocalDateTime, line: String?): Map<String, Any?> {
@@ -242,7 +248,7 @@ internal object TransitText {
                         .map { Departure(it.optString("time"), it.optInt("in_minutes")) }
                 }
                 if (times.isEmpty()) continue
-                rows += Row(number, direction.optString("headsign"), times[0], times.getOrNull(1))
+                rows += Row(number, direction.optString("headsign"), times[0], times.getOrNull(1), times)
             }
         }
         rows.sortBy { it.first.inMinutes }
@@ -274,9 +280,26 @@ internal object TransitText {
                     "detail" to listOfNotNull("לפי הלוח", row.next?.let { "ואז ${it.time}" }).joinToString(" · "),
                 )
             },
+            // A row for each departure, the soonest first: the "זמנים" of a stop (screens.md §18, transit-stop). The
+            // card groups them by line and direction for its "קווים".
+            "departures" to rows.flatMap { row -> row.all.take(DEPARTURES_PER_DIRECTION).map { row to it } }
+                .sortedBy { (_, departure) -> departure.inMinutes }
+                .take(MAX_ITEMS)
+                .map { (row, departure) ->
+                    mapOf(
+                        "line" to row.line,
+                        "headsign" to row.headsign,
+                        "to" to hebrewPrefix("ל", row.headsign),
+                        "eta" to eta(departure, minutesLeft),
+                        "time" to departure.time,
+                        "detail" to "לפי הלוח",
+                    )
+                },
             "text" to text,
         )
     }
+
+    private const val DEPARTURES_PER_DIRECTION = 3
 
     /** At a row's end: "עכשיו", "4 דק׳", "09:52", "מחר 05:42". */
     private fun eta(departure: Departure, minutesLeft: Int): String = when {
@@ -391,6 +414,7 @@ internal object TransitText {
                     "departure" to leg.optString("departure"),
                 )
             },
+            "steps" to steps(journey, legs, data.optJSONObject("to")?.optString("name")),
             "departure" to journey.optString("departure"),
             "arrival" to journey.optString("arrival"),
             "minutes" to minutes,
@@ -399,6 +423,39 @@ internal object TransitText {
             "to" to data.optJSONObject("to")?.optString("name"),
             "text" to text,
         )
+    }
+
+    /**
+     * The trip on a time line (screens.md §18, transit-trip): a step for each walk and ride, and the arrival. A ride has
+     * its line, where to get on and when; a walk has the time it starts when Moovidos gives it, or when the trip leaves
+     * if it is the first step. What Moovidos leaves out of a leg is left out of its step.
+     */
+    private fun steps(journey: JSONObject, legs: JSONArray, to: String?): List<Map<String, Any?>> {
+        val list = (0 until legs.length()).mapNotNull { legs.optJSONObject(it) }
+        val steps = list.mapIndexed { i, leg ->
+            val time = leg.optString("departure").ifBlank { if (i == 0) journey.optString("departure") else "" }
+            if (leg.optString("type") == "ride") {
+                val from = leg.optJSONObject("from")?.optString("name").orEmpty()
+                val until = leg.optJSONObject("to")?.optString("name").orEmpty()
+                val line = leg.optString("line")
+                val title = listOfNotNull(
+                    "קו $line",
+                    hebrewPrefix("מ", from).takeIf { from.isNotBlank() },
+                    until.takeIf { it.isNotBlank() }?.let { "עד $it" },
+                ).joinToString(" ")
+                mapOf("kind" to "ride", "line" to line, "time" to time, "title" to title)
+            } else {
+                val next = list.getOrNull(i + 1)?.optJSONObject("from")?.optString("name").orEmpty()
+                val minutes = leg.optInt("minutes").takeIf { it > 0 }?.let { " $it דק׳" }.orEmpty()
+                mapOf(
+                    "kind" to "walk",
+                    "time" to time,
+                    "title" to ("הליכה" + minutes + if (next.isNotBlank()) " ${hebrewPrefix("ל", next)}" else ""),
+                )
+            }
+        }
+        val arrive = mapOf("kind" to "arrive", "time" to journey.optString("arrival"), "title" to (to ?: "הגעה"))
+        return steps + arrive
     }
 
     /**

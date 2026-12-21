@@ -1,0 +1,12 @@
+# Names the CLI treats as known on the device, by kind (U64, docs/nlu/stage1-rules.md §2.3). On the phone the app gives
+# the real ones. A `known: automations` param ranks a saved automation's name above music or an app of the same words,
+# and a name that is none of them lower: "תפעילו את בוקר טוב" runs the automation, "תפעילו את עידן רייכל" plays music.
+# Loader: io.github.efrul.ozersheli.nlu.lexicon.KnownNames. The names are made up, as in the packs' examples.
+
+automations:
+  - בוקר טוב
+  - ניקיון יומי
+  - מצב לילה
+  - יציאה מהבית
+  - שינה
+  - הגעה הביתה

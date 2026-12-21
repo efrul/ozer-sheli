@@ -8,6 +8,7 @@ import io.github.efrul.ozersheli.engine.Plan
 import io.github.efrul.ozersheli.engine.PlanStep
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.Response
+import io.github.efrul.ozersheli.engine.ResultRow
 import io.github.efrul.ozersheli.engine.Suggestion
 import io.github.efrul.ozersheli.stt.SpeechError
 import io.github.efrul.ozersheli.stt.SpeechEvent
@@ -113,6 +114,7 @@ class AssistantControllerTest {
         speaker: SpeakerPort? = null,
         speakReplies: () -> Boolean = { true },
         listenAfterQuestion: () -> Boolean = { true },
+        byName: suspend (Request) -> Response? = { null },
     ) = AssistantController(
         engine = engine,
         scope = this,
@@ -125,9 +127,37 @@ class AssistantControllerTest {
         speaker = speaker,
         speakReplies = speakReplies,
         listenAfterQuestion = listenAfterQuestion,
+        byName = byName,
     )
 
     private fun FakeSpeech.say(text: String) = onEvent!!(SpeechEvent.Final(listOf(text), emptyList()))
+
+    @Test
+    fun `a personal action's name runs it, but not as the answer to a question`() = runTest {
+        val engine = FakeEngine()
+        val asked = mutableListOf<String>()
+        val c = controller(engine, byName = { request ->
+            asked += request.text
+            if (request.text == "שלום בית") Response.Done("התקשרתי לנועה.") else null
+        })
+
+        c.submitText("שלום בית")
+        advanceUntilIdle()
+        assertEquals("התקשרתי לנועה.", c.state.value.result?.title)
+        assertEquals("the engine did not see it", emptyList<Request>(), engine.requests)
+
+        c.submitText("מה השעה")
+        advanceUntilIdle()
+        assertEquals(listOf("מה השעה"), engine.requests.map { it.text })
+
+        engine.next = Response.NeedsInput("מה לרשום?", "text", emptyList())
+        c.submitText("תרשום פתק")
+        advanceUntilIdle()
+        c.submitText("שלום בית")
+        advanceUntilIdle()
+        assertEquals("an answer goes to the question", "שלום בית", engine.requests.last().text)
+        assertEquals(listOf("שלום בית", "מה השעה", "תרשום פתק"), asked)
+    }
 
     @Test
     fun `a spoken conversation is answered aloud, a typed one is not`() = runTest {
@@ -170,6 +200,58 @@ class AssistantControllerTest {
 
         c.release()
         assertTrue(speaker.released)
+    }
+
+    @Test
+    fun `a tapped row answers in the same sheet, and back brings the card it was on (screens 18)`() = runTest {
+        val engine = FakeEngine()
+        val c = controller(engine)
+        val row = ResultRow("לגילה", value = "4 דק׳", badge = "71", request = "קו 71 תחנה 2186")
+        engine.next = Response.Done("בתחנה סילבר/הדקל:\nקו 71 לגילה: בעוד 4 דקות", rows = listOf(row))
+        c.submitText("תחנה 2186")
+        advanceUntilIdle()
+        val stop = c.state.value
+        assertFalse("a first answer has nowhere to go back to", ResultAction.BACK in stop.result!!.actions)
+
+        engine.next = Response.Done("קו 71 בתחנה סילבר/הדקל: בעוד 4 דקות.")
+        c.onChip(ChipItem(label = row.title, key = ChipKeys.row(row.request!!)))
+        advanceUntilIdle()
+        assertEquals("קו 71 תחנה 2186", engine.requests.last().text)
+        assertEquals(ResultAction.BACK, c.state.value.result!!.actions.first())
+
+        assertTrue(c.onAction(ResultAction.BACK))
+        assertEquals(stop, c.state.value)
+
+        // A request that is not a row starts over.
+        c.submitText("מה השעה")
+        advanceUntilIdle()
+        assertNull(c.state.value.back)
+        assertFalse(ResultAction.BACK in c.state.value.result!!.actions)
+    }
+
+    @Test
+    fun `try again after an action that failed runs the action again, not its name as a request`() = runTest {
+        val engine = FakeEngine()
+        val c = controller(engine)
+        val plan = Plan(steps = listOf(PlanStep(id = "s1", call = "torch.set")))
+        engine.nextRun = Response.Failed("לא הצלחתי.")
+        c.runPlan(plan, "פנס")
+        advanceUntilIdle()
+
+        engine.nextRun = Response.Done("הדלקתי את הפנס.")
+        assertTrue(c.onAction(ResultAction.RETRY))
+        advanceUntilIdle()
+        assertEquals(listOf("פנס", "פנס"), engine.ran)
+        assertTrue("its name is not sent as a request", engine.requests.isEmpty())
+
+        // A request after it is tried again as a request.
+        engine.next = Response.Failed("לא הצלחתי.")
+        c.submitText("תדליק את הפנס")
+        advanceUntilIdle()
+        c.onAction(ResultAction.RETRY)
+        advanceUntilIdle()
+        assertEquals(2, engine.requests.size)
+        assertEquals(2, engine.ran.size)
     }
 
     @Test

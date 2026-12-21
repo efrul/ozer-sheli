@@ -92,6 +92,7 @@ class SkillRegistry private constructor(
                         required = p.required,
                         list = p.list,
                         prefer = p.prefer?.preference ?: TimePreference.FUTURE,
+                        known = p.known?.key,
                     )
                 },
                 priority = registered.priority,

@@ -9,8 +9,6 @@ fillers:
   - בבקשה
   - בבקשה בבקשה
   - אם אפשר
-  - תודה
-  - תודה רבה
   - נא
   - אנא
   - בטובך
@@ -24,12 +22,6 @@ fillers:
   - אהה
   - אהמ
   - הממ
-  - אוקיי
-  - אוקי
-  - טוב
-  - טוב אז
-  - אז ככה
-  - יאללה
   - נו
   - בעצם
   - פשוט
@@ -47,21 +39,10 @@ fillers:
   - יו
   - יא
   # Calling the assistant
-  - היי
-  - הי
-  - הלו
-  - שלום
-  - עוזר
-  - עוזרת
-  - עוזר שלי
-  - העוזר שלי
   - שמע
   - שמעי
   - תשמע
   - תשמעי
-  - אחי
-  - חבר
-  - מותק
   # Indirect requests
   - אפשר
   - אפשר בבקשה
@@ -103,3 +84,32 @@ fillers:
   - לנו
   - בשבילי
   - בשבילנו
+
+# Skipped only at the start of a request, before anything but other fillers and punctuation (U59): "טוב, תזכירו
+# לי…", "היי עוזר, …". Elsewhere they are words: "תרגום של יום טוב", "כשאני אומר שלום בית תתקשרו לנועה".
+leading_fillers:
+  # Discourse
+  - אוקיי
+  - אוקי
+  - טוב
+  - טוב אז
+  - אז ככה
+  - יאללה
+  # Calling the assistant
+  - היי
+  - הי
+  - הלו
+  - שלום
+  - עוזר
+  - עוזרת
+  - עוזר שלי
+  - העוזר שלי
+  - אחי
+  - חבר
+  - מותק
+
+# Skipped only at the end of a request, after which come only fillers and punctuation (U59): "…, תודה". Elsewhere they
+# are words: "תכתבו תודה רבה לדנה".
+trailing_fillers:
+  - תודה
+  - תודה רבה

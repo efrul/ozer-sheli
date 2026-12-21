@@ -26,3 +26,13 @@
 {"id": "part-0026", "text": "מסלול בהליכה לפארק הירקון", "tool": "navigate.mode", "params": {"destination": "פארק הירקון", "mode": "walking"}, "tags": ["short"], "now": "2026-12-21T10:15"}
 {"id": "part-0027", "text": "תוסיף ליומן צום י״ז בתמוז", "tool": "calendar.add", "params": {"title": "צום י״ז בתמוז", "when": "2027-07-22T09:00"}, "tags": ["masc"], "now": "2026-12-21T10:15"}
 {"id": "part-0028", "text": "מה מצב הטלפון", "tool": null, "tags": ["short", "near-miss"], "now": "2026-12-21T10:15"}
+{"id": "part-0029", "text": "תרגום של יום טוב", "tool": "translate.text", "params": {"text": "יום טוב"}, "tags": ["filler"], "now": "2026-12-16T10:00"}
+{"id": "part-0030", "text": "טוב, תזכירו לי מחר בשמונה לקנות חלב", "tool": "reminders.create", "params": {"text": "לקנות חלב"}, "tags": ["filler", "plural"], "now": "2026-12-16T10:00"}
+{"id": "part-0031", "text": "תרשום פתק שלום לכולם", "tool": "notes.create", "params": {"text": "שלום לכולם"}, "tags": ["filler", "masc"], "now": "2026-12-16T10:00"}
+{"id": "part-0032", "text": "תכתבי תודה רבה לדנה", "tool": "notes.create", "params": {"text": "תודה רבה לדנה"}, "tags": ["filler", "fem"], "now": "2026-12-16T10:00"}
+{"id": "part-0033", "text": "היי עוזר, תדליק את הפנס בבקשה תודה", "tool": "torch.set", "tags": ["filler", "masc"], "now": "2026-12-16T10:00"}
+{"id": "part-0034", "text": "תזכיר לי מחר לברך חג שמח וערב טוב", "tool": "reminders.create", "params": {"text": "לברך חג שמח וערב טוב"}, "tags": ["filler", "masc"], "now": "2026-12-16T10:00"}
+{"id": "part-0035", "text": "תפעילו את עידן רייכל", "tool": null, "tags": ["near-miss", "plural"], "now": "2026-12-16T10:00"}
+{"id": "part-0036", "text": "תפעיל את וייז", "tool": "apps.open", "params": {"app": "וייז"}, "tags": ["masc"], "now": "2026-12-16T10:00"}
+{"id": "part-0037", "text": "תפעילי את בוקר טוב", "tool": "automations.run", "params": {"name": "בוקר טוב"}, "tags": ["fem"], "now": "2026-12-16T10:00"}
+{"id": "part-0038", "text": "תפעילו את האוטומציה ניקיון יומי", "tool": "automations.run", "params": {"name": "ניקיון יומי"}, "tags": ["plural"], "now": "2026-12-16T10:00"}

@@ -69,14 +69,14 @@ adb shell am start -n io.github.efrul.ozersheli/.assist.AssistActivity \
 
 | סשן | ענף | מה | קבצים |
 |---|---|---|---|
-| מתאם (ענן) | `claude/keen-cannon-l8xsrg` | המיזוגים והגרסאות של 0.5, באישור של בעל המאגר ([לכולם](tracks-0.5.md#לכולם)), הטבלה הזאת ו[המסלולים](tracks-0.5.md). 0.4.0-beta.2 (#85), ‏`VERSION` 0.5.0, ‏0.5.0-alpha.1 (#94), ‏0.5.0-alpha.2 (#126), בדיקת ה-CHANGELOG ב-`docs-check` (#98), התיקונים מהשימוש (#102), המבחן העיוור ו-lint ב-CI (#122), מטמון Gradle לעבודת האנדרואיד (#124), ‏[תור המיזוגים](#תור-המיזוגים) עם PR מאוחד אחד לכל מסלול, ושתי בדיקות חדשות ב-`docs-check`: התנגשות שנשארה, וגרסת החבילה ב-README (#137). אחריהם 0.5.0-beta.1 | `docs/dev/agent-sessions.md` §3, ‏`docs/dev/tracks-0.5.md` |
-| מסלול א (ענן) | `fix/toggle-state` (#74, מוזג), ‏`feat/action-model` (#78, מוזג), ‏`feat/home-stats` (#84, מוזג), ‏`feat/home-now` (#87, מוזג), ‏`feat/action-editor` (#91, מוזג), ‏`feat/action-when` (#96, מוזג), ‏`fix/toggle-more` (#108, מוזג), ‏`feat/automation-end` (#140, המאוחד: ‏#125, ‏#128, ‏#129, ‏#133, ‏#135 ו-#136 בתוכו) | U8, ‏U16, ואחריהם U20, ‏U19, ‏U17, ‏U45, ‏U18, ‏U43 ו-U44, והשורה "בסיום" של U42 בעורך. מהשימוש: U56 ו-U57 | `ui/home`, ‏`ui/automations`, ‏`data/suggest` |
-| מסלול ב (ענן) | `feat/date-slot` (#79, מוזג), ‏`fix/partial-understanding` (#109, מוזג), ‏`fix/dates-times` (#114, מוזג), ‏`feat/zmanim-screen` (#130, מוזג), ‏`feat/calendar` (#132, מוזג), ‏`fix/activate` (#143, המאוחד: ‏#141 בתוכו) | U24, ‏U12, ‏U13 ו-U23, ואחריהם U21 ו-U22. מהשימוש: U47 עד U49, ‏U76, ו-U59 ו-U64 ממסלול ז | `core/nlu`, ‏`nlu-data/`, ‏`ui/calendar`, ‏`ui/zmanim` |
-| מסלול ג (ענן) | `ci/android-module-tests` (#72, מוזג), ‏`feat/db-v7` (#75, מוזג), ‏`feat/u25-stopwatch` (#80, מוזג), ‏`feat/notes-editor` (#90, מוזג), ‏`feat/reminders-editor` (#99, מוזג), ‏`fix/skills-track-c-requests` (#106, מוזג), ‏`feat/automation-auto-end` (#138, המאוחד: ‏#131 ו-#134 בתוכו) | הבדיקות של `android/data`, ‏`widgets` ו-`designsystem` ב-CI, מסד 7, ‏U25, ועורכי הפתקים והתזכורות. אחריהם הצד של ההרצה ב-U42 ("בסיום", #138). מהשימוש: U58, ‏U67 ו-U68. ענפי הגיבוי `fix/track-c-wip-notes-editor` ו-`fix/track-c-wip-reminders-editor` כבר ב-`main`, ובעל המאגר יכול למחוק אותם | `ci.yml`, ‏`OzerDatabase.kt` והישויות, ‏`ui/notes`, ‏`ui/reminders`, ‏`stopwatch`, ‏`automation/` |
-| מסלול ד (ענן) | `feat/skills-screen` (#73, מוזג), ‏`fix/use-skills-online` (#113, מוזג), ‏`feat/onboarding-fits` (#81, מוזג), ‏`feat/settings-topics` (#104, מוזג), ‏`feat/voice-replies-devices` (#116, מוזג), ‏`feat/default-apps` (#118, מוזג), ‏`feat/default-apps-2` (#120, מוזג), ‏`feat/skills-tune-and-hints` (#142, המאוחד: ‏#139, השורות של U28 ב"ברירות מחדל", בתוכו) | U26 ו-U46, ואחריהם U30, ‏U27, ‏U28 ו-U29. מהשימוש: U71 ו-U74 | `ui/skills`, ‏`ui/onboarding`, ‏`ui/settings`, ‏`schemas/` |
-| מסלול ה (ענן) | `feat/calls-questions` (#76, מוזג), ‏`feat/transit-rows` (#82, מוזג), ‏`feat/transit-answers` (#86, מוזג), ‏`fix/transit-usage` (#107, מוזג), ‏`feat/which-contact` (#93, מוזג), ‏`feat/screen-actions` (#95, מוזג), ‏`fix/contacts-usage` (#111, מוזג), ‏`feat/screenshot` (#112, מוזג), ‏`feat/transit-sheet` (#144) | U32 ו-U7, ואחריהם U31, "לאיזה?" ו-U33. מהשימוש: U51, ‏U53, ‏U55, ‏U61, ‏U63, ‏U65, ‏U70 ו-U75 | `assist/`, ‏`skills/core.calls`, ‏`skills/app.moovidos`, ‏`ContactsDirectory.kt` |
-| מסלול ו (ענן) | `feat/widgets-actions` (#92, מוזג), ‏`feat/widgets-listen` (#97, מוזג), ‏`feat/widgets-dial-contacts` (#100, מוזג), ‏`feat/widgets-zmanim` (#101, מוזג), ‏`feat/widgets-my-quick` (#127, מוזג), ‏`feat/widgets-month` (#145) | U35 ("הפעולות שלי", "הכתבה", "חיוג"; "שיר" מחכה ל-U28), ואחריו U34 ("זמני היום", "חודש") | `android/widgets` |
-| מסלול ז (ענן) | `fix/use-undo` (#103, מוזג), ‏`fix/use-pick` (#105, מוזג), ‏`fix/use-speech-hints` (#110, מוזג), ‏`fix/use-packs-steps-radio` (#115, מוזג), ‏`fix/use-charging` (#117, מוזג), ‏`fix/use-music` (#119, מוזג), ‏`fix/use-sources` (#121, מוזג), ‏`fix/use-greetings` (#123, מוזג), ‏`fix/use-retry-action` (#146) | התיקונים מהשימוש שלא שייכים לאף מסלול: U50, ‏U54 ו-U77, ואחרי #73 ‏U52, ‏U60, ‏U62, ‏U66, ‏U69, ‏U72 ו-U73. ‏U59 ו-U64 עברו למסלול ב | `core/engine`, ‏`assist/`, ‏`stt/`, וחבילות |
+| מתאם (ענן) | `claude/keen-cannon-l8xsrg` | המיזוגים והגרסאות של 0.5, באישור של בעל המאגר ([לכולם](tracks-0.5.md#לכולם)), הטבלה הזאת ו[המסלולים](tracks-0.5.md). 0.4.0-beta.2 (#85), ‏`VERSION` 0.5.0, ‏0.5.0-alpha.1 (#94), ‏0.5.0-alpha.2 (#126), בדיקת ה-CHANGELOG ב-`docs-check` (#98), התיקונים מהשימוש (#102), המבחן העיוור ו-lint ב-CI (#122), מטמון Gradle לעבודת האנדרואיד (#124), ‏[תור המיזוגים](#תור-המיזוגים) עם PR מאוחד אחד לכל מסלול, ושתי בדיקות חדשות ב-`docs-check`: התנגשות שנשארה, וגרסת החבילה ב-README (#137). ששת ה-PR האחרונים יחד (#147), ו-0.5.0-beta.1 | `docs/dev/agent-sessions.md` §3, ‏`docs/dev/tracks-0.5.md` |
+| מסלול א (ענן) | `fix/toggle-state` (#74, מוזג), ‏`feat/action-model` (#78, מוזג), ‏`feat/home-stats` (#84, מוזג), ‏`feat/home-now` (#87, מוזג), ‏`feat/action-editor` (#91, מוזג), ‏`feat/action-when` (#96, מוזג), ‏`fix/toggle-more` (#108, מוזג), ‏`feat/automation-end` (#140, נכנס ב-#147, המאוחד: ‏#125, ‏#128, ‏#129, ‏#133, ‏#135 ו-#136 בתוכו) | U8, ‏U16, ואחריהם U20, ‏U19, ‏U17, ‏U45, ‏U18, ‏U43 ו-U44, והשורה "בסיום" של U42 בעורך. מהשימוש: U56 ו-U57 | `ui/home`, ‏`ui/automations`, ‏`data/suggest` |
+| מסלול ב (ענן) | `feat/date-slot` (#79, מוזג), ‏`fix/partial-understanding` (#109, מוזג), ‏`fix/dates-times` (#114, מוזג), ‏`feat/zmanim-screen` (#130, מוזג), ‏`feat/calendar` (#132, מוזג), ‏`fix/activate` (#143, נכנס ב-#147, המאוחד: ‏#141 בתוכו) | U24, ‏U12, ‏U13 ו-U23, ואחריהם U21 ו-U22. מהשימוש: U47 עד U49, ‏U76, ו-U59 ו-U64 ממסלול ז | `core/nlu`, ‏`nlu-data/`, ‏`ui/calendar`, ‏`ui/zmanim` |
+| מסלול ג (ענן) | `ci/android-module-tests` (#72, מוזג), ‏`feat/db-v7` (#75, מוזג), ‏`feat/u25-stopwatch` (#80, מוזג), ‏`feat/notes-editor` (#90, מוזג), ‏`feat/reminders-editor` (#99, מוזג), ‏`fix/skills-track-c-requests` (#106, מוזג), ‏`feat/automation-auto-end` (#138, מוזג, המאוחד: ‏#131 ו-#134 בתוכו) | הבדיקות של `android/data`, ‏`widgets` ו-`designsystem` ב-CI, מסד 7, ‏U25, ועורכי הפתקים והתזכורות. אחריהם הצד של ההרצה ב-U42 ("בסיום", #138). מהשימוש: U58, ‏U67 ו-U68. ענפי הגיבוי `fix/track-c-wip-notes-editor` ו-`fix/track-c-wip-reminders-editor` כבר ב-`main`, ובעל המאגר יכול למחוק אותם | `ci.yml`, ‏`OzerDatabase.kt` והישויות, ‏`ui/notes`, ‏`ui/reminders`, ‏`stopwatch`, ‏`automation/` |
+| מסלול ד (ענן) | `feat/skills-screen` (#73, מוזג), ‏`fix/use-skills-online` (#113, מוזג), ‏`feat/onboarding-fits` (#81, מוזג), ‏`feat/settings-topics` (#104, מוזג), ‏`feat/voice-replies-devices` (#116, מוזג), ‏`feat/default-apps` (#118, מוזג), ‏`feat/default-apps-2` (#120, מוזג), ‏`feat/skills-tune-and-hints` (#142, נכנס ב-#147, המאוחד: ‏#139, השורות של U28 ב"ברירות מחדל", בתוכו) | U26 ו-U46, ואחריהם U30, ‏U27, ‏U28 ו-U29. מהשימוש: U71 ו-U74 | `ui/skills`, ‏`ui/onboarding`, ‏`ui/settings`, ‏`schemas/` |
+| מסלול ה (ענן) | `feat/calls-questions` (#76, מוזג), ‏`feat/transit-rows` (#82, מוזג), ‏`feat/transit-answers` (#86, מוזג), ‏`fix/transit-usage` (#107, מוזג), ‏`feat/which-contact` (#93, מוזג), ‏`feat/screen-actions` (#95, מוזג), ‏`fix/contacts-usage` (#111, מוזג), ‏`feat/screenshot` (#112, מוזג), ‏`feat/transit-sheet` (#144, נכנס ב-#147) | U32 ו-U7, ואחריהם U31, "לאיזה?" ו-U33. מהשימוש: U51, ‏U53, ‏U55, ‏U61, ‏U63, ‏U65, ‏U70 ו-U75 | `assist/`, ‏`skills/core.calls`, ‏`skills/app.moovidos`, ‏`ContactsDirectory.kt` |
+| מסלול ו (ענן) | `feat/widgets-actions` (#92, מוזג), ‏`feat/widgets-listen` (#97, מוזג), ‏`feat/widgets-dial-contacts` (#100, מוזג), ‏`feat/widgets-zmanim` (#101, מוזג), ‏`feat/widgets-my-quick` (#127, מוזג), ‏`feat/widgets-month` (#145, נכנס ב-#147) | U35 ("הפעולות שלי", "הכתבה", "חיוג"; "שיר" מחכה ל-U28), ואחריו U34 ("זמני היום", "חודש") | `android/widgets` |
+| מסלול ז (ענן) | `fix/use-undo` (#103, מוזג), ‏`fix/use-pick` (#105, מוזג), ‏`fix/use-speech-hints` (#110, מוזג), ‏`fix/use-packs-steps-radio` (#115, מוזג), ‏`fix/use-charging` (#117, מוזג), ‏`fix/use-music` (#119, מוזג), ‏`fix/use-sources` (#121, מוזג), ‏`fix/use-greetings` (#123, מוזג), ‏`fix/use-retry-action` (#146, נכנס ב-#147) | התיקונים מהשימוש שלא שייכים לאף מסלול: U50, ‏U54 ו-U77, ואחרי #73 ‏U52, ‏U60, ‏U62, ‏U66, ‏U69, ‏U72 ו-U73. ‏U59 ו-U64 עברו למסלול ב | `core/engine`, ‏`assist/`, ‏`stt/`, וחבילות |
 
 ### תור המיזוגים
 
@@ -85,8 +85,9 @@ adb shell am start -n io.github.efrul.ozersheli/.assist.AssistActivity \
 ב-squash, וממזג את הבא רק כש-`main` ירוק.
 
 כבר נכנסו: של ה (‏#93, ‏#95, ‏#111, ‏#112), של ו (‏#100, ‏#101, ‏#127) ושל ז (‏#115, ‏#117, ‏#119, ‏#121, ‏#123). הסדר מכאן
-(2026-12-21): ‏#137 של המתאם, ‏#138 של ג, ‏#140 של א, ‏#143 של ב, ‏#142 של ד, ‏#144 של ה, ‏#145 של ו ו-‏#146 של ז. אחריהם יוצאת
-0.5.0-beta.1. איך מכינים PR לתור, ומה עושים אחרי squash: [לכולם](tracks-0.5.md#לכולם).
+(2026-12-21): ‏#137 של המתאם ו-#138 של ג. כדי לחסוך עוד ריצות CI, ששת האחרים (‏#140, ‏#143, ‏#142, ‏#144, ‏#145, ‏#146) נכנסו
+יחד ב-#147: כל מסלול דחף פעם אחת את מה שבדק מקומית, והמתאם מיזג את השישה ופתר את ההתנגשויות. אחריו יצאה 0.5.0-beta.1. איך
+מכינים PR לתור, ומה עושים אחרי squash: [לכולם](tracks-0.5.md#לכולם).
 
 ## 4. העברה אחרי 0.4 (2026-12-20)
 
@@ -117,7 +118,24 @@ adb shell am start -n io.github.efrul.ozersheli/.assist.AssistActivity \
 **כלים שנשארו מחוץ למאגר:** הסקריפטים ב-`tools/nlu-eval/` שבונים את המבחן העיוור צריכים את חומרי הידע של בעל
 המאגר, שלא נמצאים במאגר. הקבצים שנבנו מהם (`nlu-data/benchmark/blind/`) כבר בו.
 
-## 5. מספרים
+## 5. העברה אחרי 0.5.0-beta.1 (2026-12-21)
+
+**נכנס:** כל המסלולים של 0.5, עד #147, ו-0.5.0-beta.1. הפירוט בבלוק "מצב" של 0.5 ב[מפת הדרכים](../roadmap.md).
+
+**פתוח:**
+- בדיקה בטלפון: "בסיום" באוטומציה עם אוזניות, ווידג'ט החודש, האריחים בהגדרות המהירות, ומה שכתוב בכל PR תחת "לא נבדק".
+- "מי ראש ממשלת רוסיה" ושאר שאלות "מי…" על אנשים מפורסמים לא מבוצעות: העוזר שואל "התכוונתם לזה: איש קשר", כי "מי זה אלון"
+  הוא איש קשר (U55). ב-MASSIVE ‏`web.search` הוא 26.3, ולפני #111 היה 29.3. הפתרון ב-`core/nlu`: שמות אנשי הקשר כשמות
+  שהמכשיר מכיר, כמו "תפעילו את…" ב-#143, או כלל במתאם.
+- "שיר" בווידג'טים (U35) מחכה לנגן שנבחר ב"ברירות מחדל" (U28).
+- תחנות הרדיו ברמזים לזיהוי הדיבור (מסלול ז).
+- U61 ו-U36 בסקירה של השימוש.
+- ענפי הגיבוי של מסלול ג (`fix/track-c-wip-*`): המחיקה מסשן בענן נחסמת, ובעל המאגר יכול למחוק אותם בממשק של GitHub.
+
+**למתאם הבא:** מסלול אחד או שניים במקביל, ו-PR אחד לכל מסלול מההתחלה. כל ריצה של CI לוקחת כ-11 דקות, וכל הודעה מעירה
+סשן שקורא מחדש את כל השיחה שלו, ולכן פחות PR ופחות הודעות חוסכים גם זמן וגם מכסה.
+
+## 6. מספרים
 
 המספרים של מבחן ההבנה נמצאים ב-`baseline.json` של כל תיקייה, ו-`ozer bench` מדפיס אותם. מסמך שמביא מספר כותב אותו
 כפי שהיה בזמן השינוי, ולא מעדכנים אותו אחר כך ([חובת התיעוד](documentation.md#מספרים)).

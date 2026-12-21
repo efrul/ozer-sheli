@@ -70,7 +70,22 @@ data class SlotSpec(
     /** For [SlotType.ENUM]: key in [Lexicon.lists] (core:skills qualifies pack lists as "<packId>/<name>"). */
     val list: String? = null,
     val prefer: TimePreference = TimePreference.FUTURE,
+    /**
+     * The kind of names the value is ([Known]): with names of that kind in [RecognitionContext.known], a reading whose
+     * value is one of them ranks above an equal one, and a reading whose value is none of them ranks lower (U64,
+     * docs/nlu/stage1-rules.md §2.3). An [SlotType.APP] slot is [Known.APPS] without saying so.
+     */
+    val known: String? = null,
 )
+
+/** Kinds of names the device knows, for [SlotSpec.known]. */
+object Known {
+    /** The installed apps ([RecognitionContext.apps]). */
+    const val APPS = "apps"
+
+    /** The names of the saved automations. */
+    const val AUTOMATIONS = "automations"
+}
 
 /** One tool as the recognizer sees it. */
 data class IntentSpec(
@@ -108,6 +123,16 @@ data class Lexicon(
     val rules: Map<String, String> = emptyMap(),
     /** Skippable words and phrases ("בבקשה", "אני רוצה ש"). */
     val fillers: Set<String> = emptySet(),
+    /**
+     * Fillers that are skipped only at the start of a request, before anything but other fillers and punctuation:
+     * "טוב, תזכירו לי…", "היי עוזר". Elsewhere they are words ("יום טוב", "כשאני אומר שלום"). Global only.
+     */
+    val leadingFillers: Set<String> = emptySet(),
+    /**
+     * Fillers that are skipped only at the end of a request, after which come only fillers and punctuation: "…, תודה".
+     * Elsewhere they are words ("תכתבו תודה רבה לדנה"). Global only.
+     */
+    val trailingFillers: Set<String> = emptySet(),
     /** Enum lists for [SlotType.ENUM] slots. */
     val lists: Map<String, List<ListEntry>> = emptyMap(),
     /** Sequence connectors: "ואז", "ואחר כך", "וגם". */
@@ -174,6 +199,8 @@ data class Lexicon(
         },
         rules = rules + other.rules,
         fillers = fillers + other.fillers,
+        leadingFillers = leadingFillers + other.leadingFillers,
+        trailingFillers = trailingFillers + other.trailingFillers,
         lists = lists + other.lists,
         sequenceConnectors = (sequenceConnectors + other.sequenceConnectors).distinct(),
         triggerMarkers = (triggerMarkers + other.triggerMarkers).distinct(),
@@ -273,6 +300,11 @@ data class RecognitionContext(
     val maxResults: Int = 5,
     /** The apps installed on the device: a template that is only an app slot (`{app}`) matches one of their names. */
     val apps: InstalledApps = InstalledApps.NONE,
+    /**
+     * Other names the device knows, by kind ([Known]): the saved automations. A kind that is missing is not known; a
+     * kind with no names is known to have none.
+     */
+    val known: Map<String, InstalledApps> = emptyMap(),
 )
 
 /**

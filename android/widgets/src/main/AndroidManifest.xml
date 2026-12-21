@@ -194,5 +194,21 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_zmanim_info" />
         </receiver>
+
+        <!-- Month 4x3 and 5x3 (U34): the calendar's month; it redraws at midnight and when the clock changes. -->
+        <receiver
+            android:name=".month.MonthWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_month_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_month_info" />
+        </receiver>
     </application>
 </manifest>

@@ -145,4 +145,39 @@ class SkillsCatalogTest {
         assertEquals(listOf("test.clock"), catalog.search("  השעה ").map { it.id })
         assertEquals(emptyList<String>(), catalog.search("מזג אוויר").map { it.id })
     }
+
+    @Test
+    fun `a tool past the sentences a skill shows still has its sentence for also-say`() {
+        // Seven tools, each with words of its own: the skill shows six sentences, and the seventh is still found.
+        val words = listOf("פרח אדום", "ספר כחול", "כוס ירוקה", "שולחן לבן", "חלון שחור", "דלת צהובה", "מנורה סגולה")
+        val tools = words.mapIndexed { i, w ->
+            """
+              - id: test.many.t$i
+                kind: query
+                name: { he: "כלי $i" }
+                run: { builtin: time.now }
+                sentences:
+                  he: ["$w"]
+                examples: ["$w"]
+            """.trimIndent().prependIndent("  ")
+        }.joinToString("\n")
+        val many = PackLoader.parsePack(
+            "format: ozer-pack/1\nid: test.many\nversion: 1.0.0\nengine: \">=0.5.0\"\nname: { he: \"הרבה\" }\n" +
+                "category: info\ntools:\n" + tools,
+            "pack.yaml",
+        ).pack!!
+        val registry = SkillRegistry.build(
+            packs = listOf(InstalledPack(many, PackSource.IMPORTED)),
+            categories = categories,
+            globalLexicon = lexicon,
+            builtins = PureBuiltins.catalog,
+            lexiconParser = LexiconYaml::parse,
+        )
+        val recognizer = RuleRecognizer(registry.intentSpecs(), registry.globalLexicon, NluConfig(), strict = false)
+        val built =
+            SkillsCatalog.build(registry.packs, registry.categories, PackTester(recognizer), PluralSentences(lexicon))
+
+        assertEquals(SkillsCatalog.SENTENCES_PER_SKILL, built.skill("test.many")!!.sentences.size)
+        assertEquals("מנורה סגולה", built.sentenceFor("test.many.t6")?.text)
+    }
 }

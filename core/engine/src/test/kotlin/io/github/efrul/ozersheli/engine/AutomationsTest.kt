@@ -44,7 +44,9 @@ class AutomationsTest {
     private var battery: Int? = 80
     private val batteryBelow = FakeBuiltin("condition.battery.below") { args ->
         val level = battery ?: return@FakeBuiltin BuiltinResult.fail("the battery did not say")
-        BuiltinResult(data = mapOf("value" to (level < (args["percent"] as Number).toInt())))
+        BuiltinResult(
+            data = mapOf("value" to (level < (args["percent"] as Number).toInt()), "text" to "כשהסוללה נמוכה"),
+        )
     }
     private val arrive = FakeBuiltin("trigger.location.arrive") { args ->
         BuiltinResult(data = mapOf("watch" to "place", "place" to args["place"], "text" to "כשמגיעים הביתה"))
@@ -214,6 +216,8 @@ class AutomationsTest {
         val low = automation("null", conditions)
         val blocked = runner.fire(low, at("2026-12-17T07:00"))
         assertEquals(FireOutcome.CONDITIONS_NOT_MET, blocked.run.outcome)
+        // The run log says which condition stopped it (U43).
+        assertEquals("לא התקיים: כשהסוללה נמוכה", blocked.run.say)
         assertEquals(listOf(StepStatus.NOT_RUN), blocked.run.steps.map { it.status })
         assertEquals(low, blocked.automation)
         // Later the battery is low: it runs, with no cooldown from the time the conditions did not hold.

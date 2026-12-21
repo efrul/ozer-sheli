@@ -16,7 +16,8 @@ import io.github.efrul.ozersheli.ui.navigation.HomeRoute
 import io.github.efrul.ozersheli.ui.navigation.ListsRoute
 import io.github.efrul.ozersheli.ui.navigation.NotesRoute
 import io.github.efrul.ozersheli.ui.navigation.RemindersRoute
-import io.github.efrul.ozersheli.ui.navigation.SettingsRoute
+import io.github.efrul.ozersheli.ui.settings.SettingsTopic
+import io.github.efrul.ozersheli.ui.settings.SettingsTopicRoute
 import kotlinx.serialization.Serializable
 
 /** The skills screen (docs/design/screens.md §8). */
@@ -88,7 +89,8 @@ fun NavGraphBuilder.skillsScreens(graph: AppGraph, assistant: AssistantControlle
                         },
                     )
                 },
-                onManage = { nav.navigate(SettingsRoute) },
+                onManage = { nav.navigate(SettingsTopicRoute(SettingsTopic.SKILLS.name)) },
+                onTune = { topic -> nav.navigate(SettingsTopicRoute(topic.name)) },
             ),
         )
     }

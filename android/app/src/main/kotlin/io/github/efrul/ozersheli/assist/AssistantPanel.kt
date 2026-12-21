@@ -5,18 +5,22 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -29,15 +33,25 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -235,7 +249,7 @@ fun AssistantResultCard(
             }
 
             result.rows.isNotEmpty() -> {
-                { AnswerRows(result.rows, onTap = { onEvent(AssistantEvent.Chip(it)) }) }
+                { AnswerRows(result.rows, result.rowsLayout, onTap = { onEvent(AssistantEvent.Chip(it)) }) }
             }
 
             else -> null
@@ -257,12 +271,104 @@ fun AssistantResultCard(
     )
 }
 
+/** The rows of an answer in their [layout]: a list, a stop's "זמנים" and "קווים", or a trip on a time line. */
+@Composable
+private fun AnswerRows(rows: List<ResultRow>, layout: RowsLayout, onTap: (ChipItem) -> Unit) {
+    when (layout) {
+        RowsLayout.LIST -> RowList(rows, onTap)
+        RowsLayout.STOP -> StopRows(rows, onTap)
+        RowsLayout.TRIP -> TripLine(rows)
+    }
+}
+
 /**
- * The rows of an answer (docs/design/screens.md §18): a badge (a line number on a tile) or an icon, a title, a detail
- * under it, and a value at the end. A row with a request sends it when tapped, as a follow-up chip does.
+ * A stop (the sketch transit-stop): "זמנים", a row for each departure, and "קווים", a row for each line and direction
+ * with its next departure after the first. With one departure for each, there is nothing to tell apart: just the rows.
  */
 @Composable
-private fun AnswerRows(rows: List<ResultRow>, onTap: (ChipItem) -> Unit) {
+private fun StopRows(rows: List<ResultRow>, onTap: (ChipItem) -> Unit) {
+    val then = stringResource(R.string.rows_then)
+    val lines = remember(rows, then) { RowGroups.lines(rows) { then.format(it) } }
+    if (lines.size == rows.size) {
+        RowList(rows, onTap)
+        return
+    }
+    var tab by rememberSaveable(rows) { mutableIntStateOf(0) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            listOf(R.string.rows_times, R.string.rows_lines).forEachIndexed { index, label ->
+                SegmentedButton(
+                    selected = tab == index,
+                    onClick = { tab = index },
+                    shape = SegmentedButtonDefaults.itemShape(index, 2),
+                    label = { Text(stringResource(label), maxLines = 1) },
+                )
+            }
+        }
+        RowList(if (tab == 0) rows else lines, onTap)
+    }
+}
+
+/**
+ * A trip on a time line (the sketch transit-trip): the time of each step at its start, a dot, and what to do. A ride,
+ * which has a line, is joined to the next step by a full line; a walk by a dotted one.
+ */
+@Composable
+private fun TripLine(rows: List<ResultRow>) {
+    val color = MaterialTheme.colorScheme.primary
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            rows.forEachIndexed { index, row ->
+                Row(Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = row.value.orEmpty(),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.width(52.dp),
+                    )
+                    val ride = row.badge != null
+                    val last = index == rows.lastIndex
+                    Canvas(
+                        Modifier
+                            .width(20.dp)
+                            .fillMaxHeight(),
+                    ) {
+                        val x = size.width / 2
+                        val y = size.height / 2
+                        val radius = 5.dp.toPx()
+                        if (!last) {
+                            drawLine(
+                                color = color,
+                                start = Offset(x, y + radius),
+                                end = Offset(x, size.height + radius),
+                                strokeWidth = (if (ride) 4.dp else 2.dp).toPx(),
+                                pathEffect = if (ride) null else PathEffect.dashPathEffect(floatArrayOf(6f, 6f)),
+                            )
+                        }
+                        drawCircle(color = color, radius = radius, center = Offset(x, y), style = Stroke(2.dp.toPx()))
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = row.title,
+                        style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(vertical = 8.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The rows of an answer (docs/design/screens.md §18): a badge (a line number on a tile) or an icon, a title, a detail
+ * under it, and a value at the end. A row with a request sends it when tapped, and its answer comes in the same sheet,
+ * with "חזרה" to this one.
+ */
+@Composable
+private fun RowList(rows: List<ResultRow>, onTap: (ChipItem) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         rows.forEachIndexed { index, row ->
             val request = row.request
@@ -276,7 +382,7 @@ private fun AnswerRows(rows: List<ResultRow>, onTap: (ChipItem) -> Unit) {
                 Surface(shape = shape, color = color, modifier = modifier, content = content)
             } else {
                 Surface(
-                    onClick = { onTap(ChipItem(label = row.title, key = ChipKeys.say(request))) },
+                    onClick = { onTap(ChipItem(label = row.title, key = ChipKeys.row(request))) },
                     shape = shape,
                     color = color,
                     modifier = modifier,

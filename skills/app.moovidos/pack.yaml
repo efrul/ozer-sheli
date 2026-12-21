@@ -81,11 +81,13 @@ tools:
     followups:
       - label: { he: "לפתוח במובידוס" }
         request: { he: "לפתוח במובידוס את המסלול ל{destination}" }
+    # The trip on a time line (screens.md §18): a step for each walk and ride, and the arrival.
     rows:
-      each: r.items
+      each: r.steps
       badge: "{item.line}"
-      title: { he: "עולים ב{item.from}" }
-      value: { he: "{item.departure}" }
+      icon: navigation
+      title: { he: "{item.title}" }
+      value: { he: "{item.time}" }
     sentences:
       he:
         - "איך <get_there> ל{destination} <transit_or_app>"
@@ -148,11 +150,13 @@ tools:
     say:
       he: "{result.text}"
       he.fail: "לא קיבלתי ממובידוס מסלול מ{origin} ל{destination}. אם מובידוס שאלה אם לאשר את העוזר, צריך לאשר ולבקש שוב."
+    # The trip on a time line (screens.md §18): a step for each walk and ride, and the arrival.
     rows:
-      each: result.items
+      each: result.steps
       badge: "{item.line}"
-      title: { he: "עולים ב{item.from}" }
-      value: { he: "{item.departure}" }
+      icon: navigation
+      title: { he: "{item.title}" }
+      value: { he: "{item.time}" }
     sentences:
       he:
         - "איך <get_there> מ{origin} ל{destination} <transit_or_app>"
@@ -206,11 +210,13 @@ tools:
     say:
       he: "{r.text}"
       he.fail: "לא קיבלתי ממובידוס מסלול ל{destination}. צריך שהמיקום יהיה מופעל, ושהעוזר יאושר במובידוס: בפעם הראשונה היא שואלת."
+    # The trip on a time line (screens.md §18): a step for each walk and ride, and the arrival.
     rows:
-      each: r.items
+      each: r.steps
       badge: "{item.line}"
-      title: { he: "עולים ב{item.from}" }
-      value: { he: "{item.departure}" }
+      icon: navigation
+      title: { he: "{item.title}" }
+      value: { he: "{item.time}" }
     sentences:
       he:
         - "איך <get_there> ל{destination} <transit_or_app> {when}"
@@ -273,11 +279,13 @@ tools:
     say:
       he: "{r.text}"
       he.fail: "לא קיבלתי ממובידוס מסלול ל{destination}. צריך שהמיקום יהיה מופעל, ושהעוזר יאושר במובידוס: בפעם הראשונה היא שואלת."
+    # The trip on a time line (screens.md §18): a step for each walk and ride, and the arrival.
     rows:
-      each: r.items
+      each: r.steps
       badge: "{item.line}"
-      title: { he: "עולים ב{item.from}" }
-      value: { he: "{item.departure}" }
+      icon: navigation
+      title: { he: "{item.title}" }
+      value: { he: "{item.time}" }
     sentences:
       he:
         - "איך <get_there> ל{destination} (עד|לפני) {when} <transit_or_app>"
@@ -334,11 +342,13 @@ tools:
     say:
       he: "{r.text}"
       he.fail: "כדי לחשב מסלול מהבית או מהעבודה צריך לשמור את הכתובת בהגדרות, בכתובות שמורות."
+    # The trip on a time line (screens.md §18): a step for each walk and ride, and the arrival.
     rows:
-      each: r.items
+      each: r.steps
       badge: "{item.line}"
-      title: { he: "עולים ב{item.from}" }
-      value: { he: "{item.departure}" }
+      icon: navigation
+      title: { he: "{item.title}" }
+      value: { he: "{item.time}" }
     sentences:
       he:
         - "<trip_word> <transit_or_app> {from} ל{destination}"
@@ -389,11 +399,13 @@ tools:
     say:
       he: "{r.text}"
       he.fail: "כדי לחשב מסלול הביתה או לעבודה צריך את המיקום, ואת הכתובת ששמורה בהגדרות, בכתובות שמורות."
+    # The trip on a time line (screens.md §18): a step for each walk and ride, and the arrival.
     rows:
-      each: r.items
+      each: r.steps
       badge: "{item.line}"
-      title: { he: "עולים ב{item.from}" }
-      value: { he: "{item.departure}" }
+      icon: navigation
+      title: { he: "{item.title}" }
+      value: { he: "{item.time}" }
     sentences:
       he:
         - "איך <get_there> {to} <transit_or_app>"
@@ -490,8 +502,9 @@ tools:
         request: { he: "לפתוח במובידוס את תחנה {code}" }
       - label: { he: "להתקשר למוקד" }
         request: { he: "להתקשר למוקד הקווים של תחנה {code}" }
+    # A row for each departure: the card shows them as "זמנים", and by line and direction as "קווים" (screens.md §18).
     rows:
-      each: result.items
+      each: result.departures
       badge: "{item.line}"
       title: { he: "{item.to}" }
       detail: { he: "{item.detail}" }
@@ -548,8 +561,9 @@ tools:
     followups:
       - label: { he: "להתקשר למוקד" }
         request: { he: "להתקשר למוקד הקווים של קו {line} בתחנה {code}" }
+    # A row for each departure: the card shows them as "זמנים", and by line and direction as "קווים" (screens.md §18).
     rows:
-      each: result.items
+      each: result.departures
       badge: "{item.line}"
       title: { he: "{item.to}" }
       detail: { he: "{item.detail}" }
@@ -605,8 +619,9 @@ tools:
     followups:
       - label: { he: "לפתוח במובידוס" }
         request: { he: "לפתוח במובידוס את תחנה {result.code}" }
+    # A row for each departure: the card shows them as "זמנים", and by line and direction as "קווים" (screens.md §18).
     rows:
-      each: result.items
+      each: result.departures
       badge: "{item.line}"
       title: { he: "{item.to}" }
       detail: { he: "{item.detail}" }
@@ -660,8 +675,9 @@ tools:
     followups:
       - label: { he: "להתקשר למוקד" }
         request: { he: "להתקשר למוקד הקווים של קו {line} בתחנה {result.code}" }
+    # A row for each departure: the card shows them as "זמנים", and by line and direction as "קווים" (screens.md §18).
     rows:
-      each: result.items
+      each: result.departures
       badge: "{item.line}"
       title: { he: "{item.to}" }
       detail: { he: "{item.detail}" }

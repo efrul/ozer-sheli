@@ -83,7 +83,35 @@ interface WidgetDependencies {
 
     /** The name of the place of [city]'s zmanim, as the widgets write it ("ירושלים"), or null. */
     fun zmanimPlaceName(city: String?): String? = null
+
+    /**
+     * The month of [today] as the calendar shows it (U21), in the kind of month last chosen there, with both dates and
+     * the dots of each day; null when it cannot be made.
+     */
+    suspend fun month(today: LocalDate): WidgetMonth? = null
+
+    /** Changes to what the month shows (our events); the widget is drawn again after each. */
+    val calendarChanges: Flow<Any> get() = flowOf(Unit)
 }
+
+/**
+ * A month for the month widget (U34): its [title] in the calendar it follows and [subtitle] in the other, and its weeks,
+ * Sunday first.
+ */
+data class WidgetMonth(val title: String, val subtitle: String, val hebrew: Boolean, val weeks: List<List<WidgetDay>>)
+
+/**
+ * A day of [WidgetMonth]: [main] is its date in the calendar the month follows, [other] in the other one; [inMonth] is
+ * false for the days of the months around it. [event] and [hebrewMark] are its dots, as on the calendar.
+ */
+data class WidgetDay(
+    val date: LocalDate,
+    val main: String,
+    val other: String,
+    val inMonth: Boolean,
+    val event: Boolean = false,
+    val hebrewMark: Boolean = false,
+)
 
 /** A calendar event for a widget: its [title] (maybe blank), and when this occurrence [begin]s and [end]s. */
 data class WidgetEvent(val id: Long, val title: String, val begin: Instant, val end: Instant)

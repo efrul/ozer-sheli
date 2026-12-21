@@ -9,6 +9,10 @@ apps:
     packages: [com.whatsapp, com.whatsapp.w4b]
     he: [וואטסאפ, ווטסאפ, וואצאפ, ווצאפ, ואטסאפ, וואטסאפ ביזנס]
     en: [whatsapp]
+  - id: ankidroid
+    packages: [com.ichi2.anki]
+    he: [אנקי, אנקידרויד, אנקי דרויד]
+    en: [anki, ankidroid]
   - id: waze
     packages: [com.waze]
     he: [וייז, ווייז, וויז, ויז]

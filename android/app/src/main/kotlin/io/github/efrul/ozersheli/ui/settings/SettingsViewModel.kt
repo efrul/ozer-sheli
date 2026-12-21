@@ -11,9 +11,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.assist.EngineFactory
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.data.prefs.HomeZmanChip
 import io.github.efrul.ozersheli.data.prefs.VoiceReplies
+import io.github.efrul.ozersheli.engine.ChoiceStore
 import io.github.efrul.ozersheli.packs.BuiltinPacks
 import io.github.efrul.ozersheli.packs.InstalledPack
 import io.github.efrul.ozersheli.packs.PackCandidate
@@ -22,6 +24,8 @@ import io.github.efrul.ozersheli.packs.PackReader
 import io.github.efrul.ozersheli.platform.HeadsetPress
 import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
 import io.github.efrul.ozersheli.platform.SecureSettings
+import io.github.efrul.ozersheli.skills.SkillRegistry
+import io.github.efrul.ozersheli.ui.skills.AlsoSayTools
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +33,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -73,10 +78,13 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         graph.settings.updates,
         graph.settings.zmanimCity,
         graph.settings.homeZmanChip,
-        combine(refreshes, graph.settings.listenInBackground, graph.settings.automationsPaused) { _, listen, paused ->
-            listen to paused
-        },
-    ) { assistant, updates, city, chip, (listenInBackground, automationsPaused) ->
+        combine(
+            refreshes,
+            graph.settings.listenInBackground,
+            graph.settings.automationsPaused,
+            graph.settings.keptAnswers,
+        ) { _, listen, paused, kept -> Triple(listen, paused, kept) },
+    ) { assistant, updates, city, chip, (listenInBackground, automationsPaused, kept) ->
         val imported = graph.packStore.installed()
         val builtin = BuiltinPacks.summaries(graph.context.assets, PackReader(graph.packVerifier))
         SettingsUiState(
@@ -125,8 +133,35 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
             zmanimCity = graph.zmanimPlaceFor(city),
             zmanimHere = city == ZmanimPlaces.HERE,
             homeZmanChip = chip,
+            defaultApps = DefaultAppChoice.of(registry(), kept),
         )
     }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
+
+    /** The packs' tools and lists, for "ברירות מחדל": loaded once per change of the installed packs. */
+    private var loaded: Pair<Int, SkillRegistry>? = null
+
+    private fun registry(): SkillRegistry {
+        val revision = graph.packStore.revision.value
+        loaded?.takeIf { it.first == revision }?.let { return it.second }
+        val registry = EngineFactory(graph.context.assets, graph.packStore).loadRegistry().registry
+        loaded = revision to registry
+        return registry
+    }
+
+    /** "אפשר גם לומר" of each topic: read once, from the sentences that pass their packs' tests. */
+    val alsoSay: StateFlow<Map<SettingsTopic, String>> = flow {
+        emit(
+            AlsoSayTools.SETTINGS.mapNotNull { (name, tool) ->
+                val topic = SettingsTopic.entries.firstOrNull { it.name == name } ?: return@mapNotNull null
+                graph.skills.sentenceFor(tool)?.let { topic to it }
+            }.toMap(),
+        )
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** Keeps [value] as the app of [key] ("ברירות מחדל"): an id, [ChoiceStore.ASK], or null for the default. */
+    fun setDefaultApp(key: String, value: String?) {
+        viewModelScope.launch { graph.settings.setKeptAnswer(key, value) }
+    }
 
     /** Re-reads what can change outside the app: the default assistant, who answers a headset, the mic permission. */
     fun refresh() {

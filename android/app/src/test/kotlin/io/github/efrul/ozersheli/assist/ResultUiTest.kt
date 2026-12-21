@@ -6,11 +6,38 @@ import io.github.efrul.ozersheli.engine.FollowUp
 import io.github.efrul.ozersheli.engine.PrivacyGate
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.ResultCard
+import io.github.efrul.ozersheli.engine.ResultRow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ResultUiTest {
+    @Test
+    fun `a stop's departures are grouped by line and direction, with the next one after the first`() {
+        val rows = listOf(
+            ResultRow("לגילה", "לפי הלוח", "4 דק׳", badge = "71"),
+            ResultRow("לרמות", "לפי הלוח", "7 דק׳", badge = "12"),
+            ResultRow("לגילה", "לפי הלוח", "09:58", badge = "71"),
+            ResultRow("לגילה", "לפי הלוח", "10:20", badge = "71"),
+        )
+        assertEquals(
+            listOf(
+                ResultRow("לגילה", "לפי הלוח · ואז 09:58", "4 דק׳", badge = "71"),
+                ResultRow("לרמות", "לפי הלוח", "7 דק׳", badge = "12"),
+            ),
+            RowGroups.lines(rows) { "ואז $it" },
+        )
+    }
+
+    @Test
+    fun `transit answers have the forms of their sketches, by the tool that answered`() {
+        assertEquals(RowsLayout.STOP, RowsLayout.of("moovidos.stop_named"))
+        assertEquals(RowsLayout.TRIP, RowsLayout.of("moovidos.route_from_saved"))
+        assertEquals(RowsLayout.LIST, RowsLayout.of("moovidos.nearby"))
+        assertEquals(RowsLayout.LIST, RowsLayout.of("calls.day"))
+        assertEquals(RowsLayout.LIST, RowsLayout.of(null))
+    }
+
     @Test
     fun `a card shows its tool's icon, else its category's`() {
         // The engine fills ResultCard.icon with the category's icon (skills/categories.yaml).

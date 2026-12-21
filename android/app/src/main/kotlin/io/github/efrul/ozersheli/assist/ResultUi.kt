@@ -108,6 +108,9 @@ enum class ResultAction(
 
     /** The request waits for the phone to be unlocked ([PrivacyGate.LOCKED]), and runs once it is. */
     UNLOCK(R.string.action_unlock, OzerIcons.LockOpen, primary = true),
+
+    /** Back to the card a row was tapped on, in the same sheet (docs/design/screens.md §18). */
+    BACK(R.string.nav_back, OzerIcons.Back, back = true),
     HELP(R.string.action_help, OzerIcons.Help),
     ;
 
@@ -144,6 +147,8 @@ data class ResultUi(
     val options: List<Suggestion> = emptyList(),
     /** The answer's items, one a row, in place of [lines] (docs/design/screens.md §18). */
     val rows: List<ResultRow> = emptyList(),
+    /** How [rows] are drawn: a list, a stop's times and lines, or a trip on a time line. */
+    val rowsLayout: RowsLayout = RowsLayout.LIST,
     /** Ready answers for a question ("07:00", "08:00", "אחר…"). */
     val chips: List<ChipItem> = emptyList(),
     val actions: List<ResultAction> = emptyList(),
@@ -204,11 +209,53 @@ object AnswerParts {
 }
 
 /**
+ * How an answer's rows are drawn (docs/design/screens.md §18). The rows are the same data in each; the transit answers
+ * of app.moovidos have the forms of their sketches, by the tool that answered. A field of the pack format could say it
+ * instead, once an engine that knows it is out: an app of 0.5.0-alpha.2 refuses a pack with a key it does not know.
+ */
+enum class RowsLayout {
+    LIST,
+
+    /** A stop (transit-stop): "זמנים", a row a departure, and "קווים", a row a line and direction. */
+    STOP,
+
+    /** A trip (transit-trip): its steps on a time line, the time at the start of each. */
+    TRIP,
+    ;
+
+    companion object {
+        fun of(toolId: String?): RowsLayout = when {
+            toolId == null -> LIST
+            toolId.startsWith("moovidos.stop") -> STOP
+            toolId.startsWith("moovidos.route") -> TRIP
+            else -> LIST
+        }
+    }
+}
+
+/** The rows of a stop, by line and direction (docs/design/screens.md §18, the sketch transit-stop). */
+object RowGroups {
+    /**
+     * A row for each line and direction (its badge and title), where [rows] has one for each departure: the first, and
+     * after its detail the value of the next one, as [then] says it ("ואז 09:58").
+     */
+    fun lines(rows: List<ResultRow>, then: (String) -> String): List<ResultRow> =
+        rows.groupBy { it.badge to it.title }.values.map { same ->
+            val first = same.first()
+            val next = same.getOrNull(1)?.value?.let(then)
+            first.copy(detail = listOfNotNull(first.detail, next).joinToString(" · ").ifEmpty { null })
+        }
+}
+
+/**
  * Chip keys: "say:<text>" sends the text, "type:<text>" opens the keyboard with it, "other" opens the keyboard, and
  * "new_list" (the "+" menu) opens the app's new-list dialog, which the host does.
  */
 object ChipKeys {
     const val SAY = "say:"
+
+    /** A tapped row's request: its answer comes in the same sheet, with [ResultAction.BACK] to the card it was on. */
+    const val ROW = "row:"
     const val TYPE = "type:"
     const val OTHER = "other"
     const val NEW_LIST = "new_list"
@@ -217,6 +264,8 @@ object ChipKeys {
     const val ACTION = "action:"
 
     fun say(text: String) = SAY + text
+
+    fun row(text: String) = ROW + text
 
     fun type(prefill: String) = TYPE + prefill
 
@@ -247,6 +296,7 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
             // The rows show the rest of the answer, which is said aloud as text (pack-format.md §5.10).
             lines = if (rows.isEmpty()) parts.drop(1) else emptyList(),
             rows = rows,
+            rowsLayout = RowsLayout.of(card?.toolId),
             body = card?.body?.takeUnless { say.contains(it) },
             interpretation = card.interpretation(said = say),
             // What was done can be undone, and opened where it lives, or else edited (the design review, D7).

@@ -69,4 +69,13 @@ class SkillsIndexTest {
         // Those not tried come first among the sentences to try.
         assertTrue(catalog.featured.first().skill.id != "core.calc")
     }
+
+    /** "אפשר גם לומר" in settings and on the skills screen: every tool named there has a sentence that passes. */
+    @Test
+    fun `every screen's also-say tool has a sentence`() = runTest {
+        for (tool in AlsoSayTools.SETTINGS.values + AlsoSayTools.SKILLS) {
+            val sentence = graph.skills.sentenceFor(tool)
+            assertNotNull("no sentence of $tool passes", sentence)
+        }
+    }
 }

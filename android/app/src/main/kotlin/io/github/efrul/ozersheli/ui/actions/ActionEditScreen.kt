@@ -63,6 +63,8 @@ data class ActionEditActions(
     val onRequest: (String) -> Unit = {},
     val onSwitchMode: (Boolean?) -> Unit = {},
     val onInQuick: (Boolean) -> Unit = {},
+    val onInTile: (Boolean) -> Unit = {},
+    val onInShortcut: (Boolean) -> Unit = {},
     val onShowWhen: (ShowWhen) -> Unit = {},
     val onTry: () -> Unit = {},
     val onTried: () -> Unit = {},
@@ -165,17 +167,29 @@ fun ActionEditScreen(draft: ActionDraft, actions: ActionEditActions) {
             WhenChoice(draft.showWhen, actions.onShowWhen)
 
             SectionTitle(stringResource(R.string.action_edit_where))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .toggleable(value = draft.inQuick, role = Role.Checkbox, onValueChange = actions.onInQuick)
-                    .padding(horizontal = OzerTheme.spacing.screen),
-            ) {
-                Checkbox(checked = draft.inQuick, onCheckedChange = null)
-                Text(stringResource(R.string.action_edit_in_quick), Modifier.padding(start = 12.dp))
+            PlaceRow(stringResource(R.string.action_edit_in_quick), draft.inQuick, onChange = actions.onInQuick)
+            val tileNote = when {
+                !draft.canTile -> stringResource(R.string.action_edit_tile_screen)
+                draft.tilesFull && !draft.inTile -> stringResource(R.string.action_edit_tile_full)
+                else -> null
             }
+            PlaceRow(
+                stringResource(R.string.action_edit_in_tile),
+                draft.inTile && draft.canTile,
+                enabled = tileNote == null,
+                note = tileNote,
+                onChange = actions.onInTile,
+            )
+            if (draft.canPin) {
+                PlaceRow(
+                    stringResource(R.string.action_edit_in_shortcut),
+                    draft.inShortcut,
+                    // A shortcut that is there is removed on the home screen itself.
+                    enabled = !draft.pinned,
+                    onChange = actions.onInShortcut,
+                )
+            }
+            Hint(stringResource(R.string.action_edit_widget_hint))
 
             if (draft.id != null) {
                 TextButton(
@@ -214,6 +228,47 @@ fun ActionEditScreen(draft: ActionDraft, actions: ActionEditActions) {
         )
     }
 }
+
+/** One place of "איפה להציג", a checkbox with its name, and why it cannot be chosen when it cannot. */
+@Composable
+private fun PlaceRow(
+    label: String,
+    checked: Boolean,
+    enabled: Boolean = true,
+    note: String? = null,
+    onChange: (Boolean) -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onChange)
+            .padding(horizontal = OzerTheme.spacing.screen),
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
+        Column(Modifier.padding(start = 12.dp)) {
+            Text(
+                label,
+                color = if (enabled) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_ALPHA)
+                },
+            )
+            if (note != null) {
+                Text(
+                    note,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/** The text of a place that cannot be chosen, as Material dims a disabled control. */
+private const val DISABLED_ALPHA = 0.38f
 
 /** "מה יקרה": the chosen action with "החלפה", or a prompt to choose one. */
 @Composable

@@ -69,6 +69,7 @@ import io.github.efrul.ozersheli.platform.DeviceInfo
 import io.github.efrul.ozersheli.platform.DeviceSignals
 import io.github.efrul.ozersheli.platform.HeadsetButton
 import io.github.efrul.ozersheli.platform.HebrewDates
+import io.github.efrul.ozersheli.platform.KnownNamesIndex
 import io.github.efrul.ozersheli.platform.LastExit
 import io.github.efrul.ozersheli.platform.LocationReader
 import io.github.efrul.ozersheli.platform.LockedPhone
@@ -96,6 +97,9 @@ import io.github.efrul.ozersheli.stopwatch.Timers
 import io.github.efrul.ozersheli.stt.AndroidListeningCue
 import io.github.efrul.ozersheli.stt.ListeningCue
 import io.github.efrul.ozersheli.stt.SpeechEngines
+import io.github.efrul.ozersheli.ui.calendar.DayMark
+import io.github.efrul.ozersheli.ui.calendar.MonthBasis
+import io.github.efrul.ozersheli.ui.calendar.markedMonth
 import io.github.efrul.ozersheli.ui.skills.SkillsIndex
 import io.github.efrul.ozersheli.updates.AndroidApkInspector
 import io.github.efrul.ozersheli.updates.AndroidInstalledApp
@@ -108,8 +112,10 @@ import io.github.efrul.ozersheli.updates.UpdateSources
 import io.github.efrul.ozersheli.updates.UpdateStore
 import io.github.efrul.ozersheli.updates.UrlConnectionHttpClient
 import io.github.efrul.ozersheli.updates.WorkUpdateScheduler
+import io.github.efrul.ozersheli.widgets.WidgetDay
 import io.github.efrul.ozersheli.widgets.WidgetDependencies
 import io.github.efrul.ozersheli.widgets.WidgetEvent
+import io.github.efrul.ozersheli.widgets.WidgetMonth
 import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
 import io.github.efrul.ozersheli.widgets.zmanim.WidgetZman
 import kotlinx.coroutines.CancellationException
@@ -152,6 +158,10 @@ open class AppGraph(
 
     /** The user's own actions (U17, ADR-0019). */
     val personalActions: PersonalActions by lazy { PersonalActions(database.actions(), clock) }
+
+    /** The words of the latest request, as typed or heard: "כשאני אומר…" opens the editor with them (U57). */
+    @Volatile
+    var lastRequestText: String? = null
     val history: HistoryRepository by lazy { HistoryRepository(database.history(), clock) }
 
     /** The events of the assistant's own calendar (ADR-0020). */
@@ -401,6 +411,32 @@ open class AppGraph(
         }.sortedBy { it.at }
     }
 
+    /** The calendar's month (`markedMonth`, as the calendar screen draws it) for the month widget. */
+    override suspend fun month(today: LocalDate): WidgetMonth? = runCatching {
+        val month = markedMonth(today)
+        val hebrew = month.basis == MonthBasis.HEBREW
+        WidgetMonth(
+            title = month.title,
+            subtitle = month.subtitle,
+            hebrew = hebrew,
+            weeks = month.weeks.map { week ->
+                week.map { day ->
+                    WidgetDay(
+                        date = day.date,
+                        main = if (hebrew) day.hebrew else day.gregorian,
+                        other = if (hebrew) day.gregorian else day.hebrew,
+                        inMonth = day.inMonth,
+                        event = DayMark.EVENT in day.marks,
+                        hebrewMark = DayMark.HEBREW in day.marks,
+                    )
+                }
+            },
+        )
+    }.getOrNull()
+
+    override val calendarChanges: Flow<Any>
+        get() = events.observeBetween(Instant.EPOCH, Instant.ofEpochMilli(Long.MAX_VALUE / 2))
+
     override fun zmanimPlaceName(city: String?): String? = zmanimPlaceFor(city).name.takeIf { it.isNotBlank() }
 
     override fun nextAlarm(): Instant? = runCatching { deviceInfo.nextAlarm() }.getOrNull()?.let(Instant::ofEpochMilli)
@@ -461,6 +497,9 @@ open class AppGraph(
     /** Platform builtins (docs/skills-system/builtins.md): notes, reminders, lists, device, apps, phone. */
     val builtins: List<Builtin> by lazy { platformBuiltins(this) }
 
+    /** The saved automations' names, for "תפעילו את …" (U64). */
+    private val knownNames: KnownNamesIndex by lazy { KnownNamesIndex(automations.automations, appScope) }
+
     private val deferredEngine: DeferredAssistantEngine by lazy { DeferredAssistantEngine(appScope) { createEngine() } }
 
     /**
@@ -487,6 +526,7 @@ open class AppGraph(
         zmanimPlace,
         automations = automationManager,
         apps = appIndex::installedApps,
+        known = knownNames::known,
         choices = SettingsChoices(settings),
         privacy = lockedPhone,
     )

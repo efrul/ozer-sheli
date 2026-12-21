@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.data
 
+import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.action.AppScreen
@@ -268,5 +269,23 @@ class SuggestionRankerTest {
         assertTrue("a pinned one stays", hidden.any { it.id == "battery" })
         assertNotNull(feed.find("media"))
         assertNull(feed.find("say:משהו אחר"))
+    }
+
+    @Test
+    fun hiddenSuggestionsAreNamedNewestFirst() = runTest {
+        val mine = Action("my:1", "שלום בית", "lightbulb", ActionDoes.Say("תתקשר לנועה"))
+        val feed = SuggestionFeed(
+            history = flowOf(emptyList()),
+            pinned = flowOf(emptyList()),
+            signals = { SuggestionSignals() },
+            clock = Clock.fixed(now, zone),
+            ranker = SuggestionRanker(labeler = { "ל" + it.removePrefix("ת") }),
+            hidden = flowOf(linkedSetOf("battery", "say:תתקשר לאמא", "my:1", "candles", "something:new")),
+            personal = flowOf(listOf(mine)),
+        )
+        val hidden = feed.observeHidden().first()
+        assertEquals(listOf("candles", "my:1", "say:תתקשר לאמא", "battery"), hidden.map { it.id })
+        assertEquals("שלום בית", hidden[1].label)
+        assertEquals("a learned one is named as the ranking names it", "לתקשר לאמא", hidden[2].label)
     }
 }

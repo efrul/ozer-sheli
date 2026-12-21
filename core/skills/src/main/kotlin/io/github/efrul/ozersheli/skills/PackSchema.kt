@@ -97,6 +97,7 @@ internal object PackSchema {
                 "suggest" to Field(ListShape(text)),
                 "default" to Field(AnyShape),
                 "list" to Field(StringShape(PackPatterns.LIST_REF, "a list name")),
+                "known" to Field(StringShape(values = KnownKind.entries.map { it.name.lowercase() })),
             ),
         )
 

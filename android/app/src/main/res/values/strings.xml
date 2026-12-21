@@ -28,6 +28,9 @@
 
     <!-- Common actions -->
     <string name="action_cancel">ביטול</string>
+    <string name="rows_times">זמנים</string>
+    <string name="rows_lines">קווים</string>
+    <string name="rows_then">ואז %1$s</string>
     <string name="assistant_failed">משהו השתבש. נסו שוב.</string>
     <string name="action_close">סגירה</string>
     <string name="action_confirm">אישור</string>
@@ -111,6 +114,18 @@
     <string name="home_quick_new_action">פעולה חדשה</string>
     <!-- The editor of a personal action (U17, docs/design/screens.md §17). -->
     <string name="action_edit_new">פעולה חדשה</string>
+    <!-- A personal action said by its name opened its screen (U17). -->
+    <string name="action_opened">פתחתי: %1$s</string>
+    <!-- "איפה להציג" in the action editor (U45). -->
+    <string name="action_edit_in_tile">הגדרות מהירות</string>
+    <string name="action_edit_in_shortcut">קיצור במסך הבית</string>
+    <string name="action_edit_tile_full">שלושת האריחים כבר תפוסים.</string>
+    <string name="action_edit_tile_screen">פתיחת מסך לא מוצעת כאריח.</string>
+    <string name="action_edit_widget_hint">בווידג\'ט \"הפעולות שלי\" בוחרים פעולות בהגדרות שלו.</string>
+    <!-- A shortcut of a personal action that was deleted. -->
+    <string name="action_gone">הפעולה נמחקה</string>
+    <!-- A personal tile in Quick Settings, in the system's list before it shows its action. -->
+    <string name="tile_action_label">פעולה שלי</string>
     <string name="action_edit_title">עריכת פעולה</string>
     <string name="action_edit_what">מה יקרה</string>
     <string name="action_edit_try">ניסיון</string>
@@ -124,7 +139,7 @@
     <string name="action_edit_request">מה לבקש</string>
     <string name="action_edit_request_hint">כמו שאומרים לעוזר: \"תנווט לעבודה\", \"מצב שקט\".</string>
     <string name="action_edit_name">שם</string>
-    <string name="action_edit_name_hint">מתחת לאייקון במסך הבית נכנסים בערך 10 תווים.</string>
+    <string name="action_edit_name_hint">מתחת לאייקון במסך הבית נכנסים בערך 10 תווים. את השם אפשר גם לומר לעוזר.</string>
     <string name="action_edit_where">איפה להציג</string>
     <string name="action_edit_when">מתי להציג</string>
     <string name="action_when_always">תמיד</string>
@@ -146,6 +161,11 @@
     <string name="action_edit_delete_title">למחוק את %1$s?</string>
     <string name="home_now_none">אין כרגע הצעות</string>
     <string name="suggest_hide">לא להציע</string>
+    <!-- "מתאים לעכשיו" once something was hidden: how many, opening the list to bring them back. -->
+    <string name="home_hidden_action">מוסתרות: %1$d</string>
+    <string name="home_hidden_title">הצעות מוסתרות</string>
+    <string name="home_hidden_hint">הצעה שמחזירים חוזרת ל\"מתאים לעכשיו\" כשהיא מתאימה.</string>
+    <string name="home_hidden_unhide">להחזיר</string>
     <string name="suggest_pin">הצמדה</string>
     <string name="suggest_unpin">ביטול הצמדה</string>
     <string name="suggest_pinned">מוצמד</string>
@@ -321,6 +341,50 @@
     <string name="automations_paused_title">כל האוטומציות מושהות</string>
     <string name="automations_resume">להמשיך</string>
     <string name="automations_new">אוטומציה חדשה</string>
+    <!-- The manual automation editor (U18, docs/design/screens.md §7). -->
+    <string name="automation_edit_new">אוטומציה חדשה</string>
+    <string name="automation_edit_when">כאשר · מה מפעיל</string>
+    <string name="automation_edit_then">אז · פעולות, לפי הסדר</string>
+    <string name="automation_edit_if">אם · תנאים, לא חובה</string>
+    <string name="automation_edit_add_condition">הוספת תנאי</string>
+    <string name="automation_edit_which_condition">איזה תנאי?</string>
+    <string name="automation_edit_holds">מתקיים עכשיו</string>
+    <!-- "בסיום" (U42): %1$s is when the trigger ends ("כשמנתקים אוזניות"), %2$s the steps that are put back. -->
+    <string name="automation_edit_end">בסיום</string>
+    <string name="automation_edit_end_keep">להשאיר</string>
+    <string name="automation_edit_end_restore">להחזיר למה שהיה</string>
+    <string name="automation_edit_end_keeps">%1$s, מה שנעשה נשאר.</string>
+    <string name="automation_edit_end_restores">%1$s, יחזרו למה שהיו: %2$s.</string>
+    <string name="automation_edit_end_nothing">%1$s לא יחזור דבר: אף פעולה כאן לא ניתנת להחזרה.</string>
+    <string name="automation_edit_end_cannot">אי אפשר להחזיר: %1$s.</string>
+    <string name="automation_edit_holds_not">לא מתקיים עכשיו</string>
+    <string name="automation_edit_holds_unknown">אי אפשר לבדוק עכשיו</string>
+    <string name="automation_edit_choose_trigger">בחירת מה מפעיל</string>
+    <string name="automation_edit_what_triggers">מה מפעיל?</string>
+    <string name="automation_edit_what_to_do">מה לעשות?</string>
+    <string name="automation_edit_add_step">+ הוספת פעולה</string>
+    <string name="automation_edit_remove_step">הסרה</string>
+    <string name="automation_edit_add_request">הוספת הבקשה</string>
+    <string name="automation_edit_request_hint">כמו שאומרים לעוזר: \"תשלח לאמא שיצאתי\", \"מצב שקט\".</string>
+    <string name="automation_edit_not_a_step">את הבקשה הזו לא הבנתי כפעולה אחת שלמה. אפשר לנסח אותה אחרת, עם כל הפרטים.</string>
+    <string name="automation_edit_failed">לא הצלחתי לשמור את האוטומציה.</string>
+    <string name="automation_edit_time">שעה</string>
+    <string name="automation_edit_later">אחרי השמירה אפשר לתת לה שם בעמוד שלה.</string>
+    <!-- Ready ideas on the automations screen (U44). Each sentence is in core.automation's tests.yaml. -->
+    <string name="automation_ideas">רעיונות</string>
+    <string name="automation_idea_home_title">כשמגיעים הביתה</string>
+    <string name="automation_idea_home">כשמגיעים הביתה תדליק את הוויפי</string>
+    <string name="automation_idea_night_title">לפני השינה</string>
+    <string name="automation_idea_night">כל לילה באחת עשרה תעבור למצב שקט</string>
+    <string name="automation_idea_car_title">בנסיעה</string>
+    <string name="automation_idea_car">כשנכנסים לרכב תדליק את הבלוטות\'</string>
+    <string name="automation_idea_shabbat_title">לקראת שבת</string>
+    <string name="automation_idea_shabbat">שעה לפני הדלקת נרות תזכיר לי לכבות את הדוד</string>
+    <string name="automation_group_time">זמן</string>
+    <string name="automation_group_place">מקום</string>
+    <string name="automation_group_connection">חיבור</string>
+    <string name="automation_group_battery">סוללה</string>
+    <string name="automation_group_other">עוד</string>
     <string name="automations_local">רצות במכשיר בלבד.</string>
     <plurals name="automations_active">
         <item quantity="one">אוטומציה אחת פעילה</item>
@@ -365,6 +429,8 @@
     <string name="automation_outcome_ran">רצה</string>
     <string name="automation_outcome_failed">רצה, וצעד נכשל</string>
     <string name="automation_outcome_conditions_not_met">התנאים לא התקיימו</string>
+    <string name="automation_outcome_restored">הוחזר למה שהיה</string>
+    <string name="automation_outcome_restore_failed">לא הצלחתי להחזיר</string>
     <string name="automation_outcome_conditions_failed">לא הצלחתי לבדוק תנאי</string>
     <string name="automation_outcome_paused">האוטומציות היו מושהות</string>
     <string name="automation_outcome_disabled">הייתה כבויה</string>
@@ -555,6 +621,13 @@
     <string name="onboarding_finish_examples">\"תזכיר לי מחר בשמונה לקנות חלב\"\n\"תוסיף חלב וביצים לרשימת קניות\"\n\"איזה תאריך עברי היום\"</string>
     <string name="settings_speak_replies">תשובה בקול</string>
     <string name="settings_speak_replies_body">לקרוא את התשובה בקול כשהבקשה נאמרה בדיבור</string>
+    <string name="settings_default_apps">אפליקציות</string>
+    <string name="settings_default_navigation">ניווט</string>
+    <string name="settings_default_music">נגן מוזיקה</string>
+    <string name="settings_default_messages">הודעות</string>
+    <string name="settings_default_calendar">יומן</string>
+    <string name="settings_default_ask">לשאול בכל פעם</string>
+    <string name="settings_default_android">ברירת המחדל של אנדרואיד</string>
     <string name="settings_voice_always">תמיד</string>
     <string name="settings_voice_devices">רק כשמחובר אחד מהמכשירים</string>
     <string name="settings_voice_devices_body">ברכב או באוזניות, ולא מהרמקול של הטלפון</string>
@@ -641,8 +714,8 @@
     <string name="settings_topic_voice_silent">בלי תשובה בקול, צליל בהתחלה, כפתור האוזניות</string>
     <string name="settings_topic_voice_devices">תשובה בקול ברכב ובאוזניות, צליל בהתחלה, כפתור האוזניות</string>
     <string name="settings_topic_defaults">ברירות מחדל</string>
-    <string name="settings_topic_defaults_body">חיוג, הבית והעבודה</string>
-    <string name="settings_topic_defaults_direct">חיוג ישיר, הבית והעבודה</string>
+    <string name="settings_topic_defaults_body">אפליקציות, חיוג, הבית והעבודה</string>
+    <string name="settings_topic_defaults_direct">אפליקציות, חיוג ישיר, הבית והעבודה</string>
     <string name="settings_topic_home">לוח הבית ומראה</string>
     <string name="settings_topic_home_body">צבע, גופן, צפיפות ומה מוצג</string>
     <string name="settings_topic_calendar">יומן וזמנים</string>
@@ -761,6 +834,7 @@
     <string name="skills_try">ניסיון</string>
     <string name="skills_try_named">ניסיון: „%1$s”</string>
     <string name="skills_say">אפשר לומר</string>
+    <string name="skills_also_say">אפשר גם לומר: „%1$s”</string>
     <string name="skills_quoted">„%1$s”</string>
     <string name="skills_effect_change">%1$s, אחרי אישור</string>
     <string name="skills_confirm_title">לנסות את „%1$s”?</string>
@@ -769,6 +843,7 @@
     <string name="skills_none_title">לא מצאתי כישור כזה</string>
     <string name="skills_none_body">אפשר לחפש במילה אחרת, או לבחור נושא.</string>
     <string name="skills_open_screen">פתיחת המסך</string>
+    <string name="skills_tune">התאמה: %1$s</string>
     <string name="skills_origin_builtin">מגיע עם האפליקציה</string>
     <string name="skills_origin_official">רשמי, חתום בידי הפרויקט</string>
     <string name="skills_origin_imported">מיובא, לא מאומת</string>

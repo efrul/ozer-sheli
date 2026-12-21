@@ -44,13 +44,20 @@ data object HistoryRoute
 @Serializable
 data object AutomationsRoute
 
+/** The manual automation editor (U18): a new automation, filled with [idea] when it starts from one (U44). */
+@Serializable
+data class AutomationEditRoute(val idea: String? = null)
+
 /** One automation: its blocks, its runs, "הרצה עכשיו". */
 @Serializable
 data class AutomationRoute(val id: String)
 
-/** The editor of a personal action (U17); without [id], a new one. */
+/**
+ * The editor of a personal action (U17); without [id], a new one. [said] is what followed "כשאני אומר" (U57): a name
+ * and a request, for the new action.
+ */
 @Serializable
-data class ActionEditRoute(val id: String? = null)
+data class ActionEditRoute(val id: String? = null, val said: String? = null)
 
 /** The log of the latest runs of every automation. */
 @Serializable
@@ -64,9 +71,9 @@ data class StopwatchRoute(val tab: Int = 0)
 @Serializable
 data object ZmanimRoute
 
-/** The calendar (screens.md §14, U21). */
+/** The calendar (screens.md §14, U21), on [date] (ISO, "" for today): a day tapped in the month widget (U34). */
 @Serializable
-data object CalendarRoute
+data class CalendarRoute(val date: String = "")
 
 /** A new event of our calendar on [date] (ISO, "" for today), or the one with [id] (screens.md §14, U22). */
 @Serializable

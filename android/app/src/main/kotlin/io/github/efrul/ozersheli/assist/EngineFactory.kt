@@ -99,6 +99,7 @@ class EngineFactory(
         place: suspend () -> ZmanimPlace = { ZmanimPlaces.JERUSALEM },
         automations: AutomationSink? = null,
         apps: () -> InstalledApps = { InstalledApps.NONE },
+        known: () -> Map<String, InstalledApps> = { emptyMap() },
         choices: ChoiceStore = MemoryChoiceStore(),
         privacy: PrivacyGate? = null,
     ): AssistantEngine {
@@ -120,6 +121,7 @@ class EngineFactory(
                     fields = ValueFields(zone = { clock.zone }),
                     automations = automations,
                     apps = apps,
+                    known = known,
                     choices = choices,
                     privacy = privacy,
                 ),

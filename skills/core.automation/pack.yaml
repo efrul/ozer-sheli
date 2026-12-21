@@ -469,7 +469,7 @@ tools:
     description: { he: "מריץ עכשיו את הצעדים של אוטומציה שמורה לפי השם שלה ('תפעילו את האוטומציה בוקר טוב'), בלי לחכות לטריגר ובלי לבדוק את התנאים, כמו 'הרצה עכשיו' בעמוד שלה. אוטומציה בלי שם נמצאת גם לפי מה שהיא עושה ('האוטומציה של הפנס'). חידוש של כל האוטומציות אחרי השהיה הוא 'חידוש האוטומציות'." }
     tags: [automation]
     params:
-      name: { type: text, required: true, ask: { he: "איזו אוטומציה להפעיל?" } }
+      name: { type: text, required: true, known: automations, ask: { he: "איזו אוטומציה להפעיל?" } }
     run: { builtin: automations.run }
     confirm: ambiguous
     say:
@@ -479,7 +479,12 @@ tools:
       he:
         - "(~activate_automation|~run_automation) [עכשיו] [את] אוטומציה [(בשם|שנקראת|של)] {name}"
         - "(הפעלה|הרצה|הפעלת|הרצת) [של] אוטומציה [(בשם|שנקראת|של)] {name}"
+        # "תפעילו את בוקר טוב": a saved automation's name ranks above music and apps, and a name that is none ranks
+        # below them (`known: automations`, U64).
+        - "~activate_automation את {name}"
     examples:
+      - text: "תפעילו את בוקר טוב"
+        params: { name: "בוקר טוב" }
       - "תפעיל את האוטומציה בוקר טוב"
       - text: "תפעיל את האוטומציה ניקיון יומי"
         params: { name: "ניקיון יומי" }
@@ -496,6 +501,7 @@ tools:
       - "הרצת אוטומציה בוקר טוב"
       - "תפעילי את האוטומציה שנקראת חזרה הביתה"
     negatives:
+      - "תפעיל את עידן רייכל"
       - "תפעיל את האוטומציות"
       - "תפעיל את הפנס"
       - "תשהה את האוטומציות"

@@ -186,17 +186,22 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         dashboard,
         suggestedWithState,
         onboardingDone,
-        combine(graph.settings.homeLayout, graph.settings.homeStats) { layout, stats -> layout to stats },
+        combine(
+            graph.settings.homeLayout,
+            graph.settings.homeStats,
+            graph.suggestions.observeHidden().catch { emit(emptyList()) },
+        ) { layout, stats, hidden -> Triple(layout, stats, hidden) },
         automations,
-    ) { home, (ranked, states, quick, own), done, layout, auto ->
+    ) { home, (ranked, states, quick, own), done, (layout, stats, hidden), auto ->
         home.copy(
             quick = quick,
             personal = own,
-            stats = layout.second,
+            stats = stats,
+            hiddenSuggestions = hidden,
             suggested = ranked.take(HomeUiState.SUGGESTED_LIMIT),
             switches = states,
             showWelcome = !done,
-            sections = layout.first.visible,
+            sections = layout.visible,
             automations = auto.cards,
             automationsPaused = auto.paused,
         )
@@ -251,6 +256,11 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
     /** "לא להציע", from "למה זה מוצע?" on a tile of "מתאים לעכשיו". */
     fun hide(suggestion: RankedSuggestion) {
         viewModelScope.launch { graph.settings.hideSuggestion(suggestion.id) }
+    }
+
+    /** "להחזיר" in "הצעות מוסתרות": [id] is suggested again. */
+    fun unhide(id: String) {
+        viewModelScope.launch { graph.settings.showSuggestion(id) }
     }
 
     /** "עריכה" of "גישה מהירה" chose these actions, in order. */

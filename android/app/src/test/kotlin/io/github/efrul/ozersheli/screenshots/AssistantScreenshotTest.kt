@@ -11,6 +11,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.assist.AssistantOverlay
 import io.github.efrul.ozersheli.assist.AssistantPhase
 import io.github.efrul.ozersheli.assist.AssistantUiState
+import io.github.efrul.ozersheli.assist.ResultAction
 import io.github.efrul.ozersheli.assist.toChips
 import io.github.efrul.ozersheli.assist.toResultUi
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
@@ -161,8 +162,9 @@ class AssistantScreenshotTest {
     )
 
     /**
-     * A stop's departures in rows (screens.md §18, the sketch transit-stop), as app.moovidos gives them: the line on a
-     * tile, its direction, the next one after it, and how soon at the end. Moovidos has the timetable only.
+     * A stop's departures in rows (screens.md §18, the sketch transit-stop), as app.moovidos gives them: "זמנים", a row
+     * for each departure with the line on a tile, its direction and how soon at the end, and "קווים" by line and
+     * direction. Moovidos has the timetable only.
      */
     @Test
     fun resultTransit() = overlay(
@@ -176,8 +178,9 @@ class AssistantScreenshotTest {
                     "דקות (08:07)\nקו 480 לתל אביב: ב-08:35\nקו 74 לרמות: מחר ב-05:42",
                 card = ResultCard(title = "זמני יציאה בתחנה", toolId = "moovidos.stop", icon = "navigation"),
                 rows = listOf(
-                    ResultRow("לגילה", "לפי הלוח · ואז 08:19", "4 דק׳", badge = "71", request = "קו 71 תחנה 2186"),
+                    ResultRow("לגילה", "לפי הלוח", "4 דק׳", badge = "71", request = "קו 71 תחנה 2186"),
                     ResultRow("לגבעת רם", "לפי הלוח", "7 דק׳", badge = "12", request = "קו 12 תחנה 2186"),
+                    ResultRow("לגילה", "לפי הלוח", "08:19", badge = "71", request = "קו 71 תחנה 2186"),
                     ResultRow("לתל אביב", "לפי הלוח", "08:35", badge = "480", request = "קו 480 תחנה 2186"),
                     ResultRow("לרמות", "לפי הלוח", "מחר 05:42", badge = "74", request = "קו 74 תחנה 2186"),
                 ),
@@ -188,6 +191,33 @@ class AssistantScreenshotTest {
             ).toResultUi(OTHER),
         ),
     )
+
+    /**
+     * A trip on a time line (screens.md §18, the sketch transit-trip): the time of each step, a dot, and what to do; a
+     * ride joined by a full line, a walk by a dotted one. It was opened from a row, so "חזרה" brings that card back.
+     */
+    @Test
+    fun resultTrip() {
+        val trip = Response.Done(
+            say = "הדרך המומלצת:\nקו 71 מסילבר ב-08:14\nואז קו 68 מהמרכז ב-08:31\nמגיעים ב-08:53, אחרי 43 דקות.",
+            card = ResultCard(title = "מסלול בתחבורה ציבורית", toolId = "moovidos.route", icon = "navigation"),
+            rows = listOf(
+                ResultRow("הליכה לסילבר", value = "08:10", icon = "navigation"),
+                ResultRow("קו 71 מסילבר", value = "08:14", badge = "71"),
+                ResultRow("קו 68 מהמרכז", value = "08:31", badge = "68"),
+                ResultRow("הר הצופים", value = "08:53", icon = "navigation"),
+            ),
+        ).toResultUi(OTHER)
+        overlay(
+            "assistant_result_trip",
+            AssistantUiState(
+                phase = AssistantPhase.RESULT,
+                heard = "איך מגיעים להר הצופים באוטובוס",
+                result = trip.copy(actions = listOf(ResultAction.BACK) + trip.actions),
+                back = AssistantUiState(),
+            ),
+        )
+    }
 
     /**
      * "לאיזה נועם?" (U7, screens.md §18, the sketch overlay-disambig): a row for each contact the name fits, with its
@@ -342,6 +372,10 @@ class AssistantScreenshotTest {
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneResultTransit() = resultTransit()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneResultTrip() = resultTrip()
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)

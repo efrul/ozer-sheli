@@ -5,7 +5,9 @@ MASSIVE (Amazon, CC BY 4.0) is a set of assistant requests in 51 languages, loca
 script reads the Hebrew file of release 1.1 (amazon-massive-dataset-1.1.tar.gz, 1.1/data/he-IL.jsonl), keeps the test
 partition, maps its 60 intents to our tools, and writes nlu-data/benchmark/massive/massive-he-test.jsonl.
 
-What we have no tool for and must not run (weather, news, email, smart home, jokes…) is out of scope (`"tool": null`).
+What we have no tool for and must not run (email, smart home, jokes…) is out of scope (`"tool": null`). Weather, news
+and currency rates have tools since #113 (web.weather, web.news, web.rates), which answer that there is no internet and
+offer a web search.
 Intents that one of our tools could plausibly take, but that are not ours, are left out (turning off the room lights
 is not the torch; "next train" needs a stop; a radio station needs a radio), and so are the few we cannot tell apart
 from the text, and the time in another city. A podcast or an audiobook is music.play: a player can play it.
@@ -18,10 +20,10 @@ import sys
 from collections import Counter
 
 OUT_OF_SCOPE = {
-    "weather_query", "news_query", "general_quirky", "general_joke", "general_greet", "email_query",
+    "general_quirky", "general_joke", "general_greet", "email_query",
     "email_sendemail", "social_post", "social_query", "cooking_recipe", "cooking_query", "play_game",
     "recommendation_events", "recommendation_locations",
-    "recommendation_movies", "qa_currency", "qa_stock", "music_likeness", "music_dislikeness", "takeaway_query",
+    "recommendation_movies", "qa_stock", "music_likeness", "music_dislikeness", "takeaway_query",
     "takeaway_order", "transport_ticket", "transport_taxi", "transport_traffic", "iot_coffee", "iot_cleaning",
     "iot_wemo_on", "iot_wemo_off", "iot_hue_lightchange",
 }
@@ -104,6 +106,9 @@ INTENTS = {
     "qa_definition": ("web.search", None),
     "qa_maths": ("calc.evaluate", None),
     "email_querycontact": (contact, None),
+    "weather_query": ("web.weather", None),
+    "news_query": ("web.news", None),
+    "qa_currency": ("web.rates", None),
 }
 
 
