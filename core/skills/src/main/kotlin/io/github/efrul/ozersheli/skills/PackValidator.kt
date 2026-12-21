@@ -758,7 +758,7 @@ class PackValidator(
         private val ONLY_APP_SINCE = SemVer(0, 4, 0)
 
         /** `rows` (§5.10). */
-        private val ROWS_SINCE = SemVer(0, 4, 0)
+        private val ROWS_SINCE = SemVer(0, 5, 0)
 
         private val LONE_SLOT = Regex("""^\s*\{([A-Za-z_][A-Za-z0-9_]*)\}\s*$""")
 

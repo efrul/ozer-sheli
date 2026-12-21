@@ -297,7 +297,7 @@
     },
     "rows": {
       "type": "object",
-      "description": "The answer as rows (engine 0.4.0): one for each item of a list in the result, rendered after a success with the item as item. A row whose title has a placeholder without a value is left out.",
+      "description": "The answer as rows (engine 0.5.0): one for each item of a list in the result, rendered after a success with the item as item. A row whose title has a placeholder without a value is left out.",
       "required": ["each", "title"],
       "additionalProperties": false,
       "patternProperties": { "^x-": true },
