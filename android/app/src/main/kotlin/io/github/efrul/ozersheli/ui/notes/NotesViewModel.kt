@@ -6,8 +6,8 @@ import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.data.model.Reminder
-import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.data.repo.HebrewText
+import io.github.efrul.ozersheli.ui.reminders.ReminderDraft
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.time.LocalDateTime
 
 /**
  * A filter chip of the notes screen (the design review, D10): all notes, checklists, notes with a reminder, one label,
@@ -281,12 +280,22 @@ class NoteEditorViewModel(private val graph: AppGraph, noteId: Long) : ViewModel
         d.copy(body = if (d.body.isBlank()) text else d.body.trimEnd() + "\n" + text)
     }
 
-    /** Sets the reminder on the note, in place of the one it had. */
-    fun setReminder(text: String, at: LocalDateTime, repeat: ReminderRepeat) = withNote { id ->
+    /**
+     * Sets the reminder on the note, in place of the one it had: all of what the reminder dialog edits, its priority and
+     * the rule of a yearly Hebrew one included (the dialog has worked out the rule).
+     */
+    fun setReminder(draft: ReminderDraft) = withNote { id ->
         val d = mutableDraft.value
-        val instant = at.atZone(graph.clock.zone).toInstant()
-        val reminder = d.reminder?.let { graph.reminders.edit(it.id, text, instant, repeat) }
-            ?: graph.reminders.create(text, instant, repeat)
+        val instant = draft.at.atZone(graph.clock.zone).toInstant()
+        val reminder = d.reminder?.let {
+            graph.reminders.edit(it.id, draft.text, instant, draft.repeat, draft.priority, draft.hebrewRule)
+        } ?: graph.reminders.create(
+            draft.text,
+            instant,
+            draft.repeat,
+            priority = draft.priority,
+            hebrewRule = draft.hebrewRule,
+        )
         graph.reminderScheduler.schedule(reminder)
         saved = graph.notes.setReminder(id, reminder.id)
         mutableDraft.value = mutableDraft.value.copy(reminder = reminder)

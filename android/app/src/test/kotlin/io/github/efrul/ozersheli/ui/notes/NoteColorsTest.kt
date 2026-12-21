@@ -9,6 +9,7 @@ import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
+import io.github.efrul.ozersheli.ui.reminders.ReminderDraft
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Rule
@@ -54,7 +55,7 @@ class NoteColorsTest {
 
                         override fun removeLabel(label: String) = Unit
 
-                        override fun setReminder(text: String, at: LocalDateTime, repeat: ReminderRepeat) = Unit
+                        override fun setReminder(draft: ReminderDraft) = Unit
 
                         override fun removeReminder() = Unit
 

@@ -20,6 +20,7 @@ import io.github.efrul.ozersheli.ui.notes.NoteEditorScreen
 import io.github.efrul.ozersheli.ui.notes.NotesFilter
 import io.github.efrul.ozersheli.ui.notes.NotesScreen
 import io.github.efrul.ozersheli.ui.notes.NotesUiState
+import io.github.efrul.ozersheli.ui.reminders.ReminderDraft
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -200,7 +201,7 @@ class NotesListsScreenshotTest {
 
         override fun removeLabel(label: String) = Unit
 
-        override fun setReminder(text: String, at: LocalDateTime, repeat: ReminderRepeat) = Unit
+        override fun setReminder(draft: ReminderDraft) = Unit
 
         override fun removeReminder() = Unit
 

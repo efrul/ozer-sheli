@@ -51,7 +51,6 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.model.NoteItem
-import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.platform.HebrewDates
@@ -79,7 +78,8 @@ interface NoteEditorActions {
 
     fun removeLabel(label: String)
 
-    fun setReminder(text: String, at: LocalDateTime, repeat: ReminderRepeat)
+    /** The reminder dialog's draft, as it was saved (with its priority and the rule of a yearly Hebrew repeat). */
+    fun setReminder(draft: ReminderDraft)
 
     fun removeReminder()
 
@@ -231,6 +231,8 @@ fun NoteEditorScreen(
                                 date = at.toLocalDate(),
                                 time = at.toLocalTime(),
                                 repeat = reminder.repeat,
+                                priority = reminder.priority,
+                                hebrewRule = reminder.hebrewRule,
                             )
                         },
                         label = { Text(HebrewDates.relative(at, now, tomorrow), maxLines = 1) },
@@ -293,7 +295,7 @@ fun NoteEditorScreen(
             now = now,
             onSave = {
                 editingReminder = null
-                actions.setReminder(it.text, it.at, it.repeat)
+                actions.setReminder(it)
             },
             onDismiss = { editingReminder = null },
         )

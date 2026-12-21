@@ -17,7 +17,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.assist.speechInput
 import io.github.efrul.ozersheli.data.model.NoteItem
-import io.github.efrul.ozersheli.data.model.ReminderRepeat
+import io.github.efrul.ozersheli.ui.reminders.ReminderDraft
 import java.time.LocalDateTime
 
 /** The note editor in the app: its view model, dictation with the microphone permission, and back. */
@@ -58,8 +58,7 @@ fun NoteEditorDestination(graph: AppGraph, noteId: Long, onBack: () -> Unit) {
 
             override fun removeLabel(label: String) = vm.removeLabel(label)
 
-            override fun setReminder(text: String, at: LocalDateTime, repeat: ReminderRepeat) =
-                vm.setReminder(text, at, repeat)
+            override fun setReminder(draft: ReminderDraft) = vm.setReminder(draft)
 
             override fun removeReminder() = vm.removeReminder()
 
