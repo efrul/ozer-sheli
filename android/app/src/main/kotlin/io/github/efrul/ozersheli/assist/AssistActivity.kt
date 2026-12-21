@@ -63,8 +63,8 @@ class AssistActivity : ComponentActivity() {
      */
     private var wakingUntil = 0L
 
-    /** The system's unlock screen is up, over this window or in its place. */
-    private var unlocking = false
+    /** What the system's unlock screen was asked for, while it is up over this window or in its place. */
+    private var unlocking: Any? = null
 
     /** Over the lock screen the suggested actions, which name people and reminders, are not shown. */
     private var locked by mutableStateOf(false)
@@ -160,7 +160,7 @@ class AssistActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-        if (isChangingConfigurations || unlocking) return
+        if (isChangingConfigurations || unlocking != null) return
         val waking = wakingUntil - SystemClock.elapsedRealtime()
         if (waking > 0) {
             // The use review, U6: closed here, a headset's press opened the window for a tenth of a second.
@@ -194,6 +194,7 @@ class AssistActivity : ComponentActivity() {
         val now = SystemClock.elapsedRealtime()
         if (now - lastHandled < DEBOUNCE_MS) return
         lastHandled = now
+        unlocking = null
         if (intent?.action in HEADSET_ACTIONS) wakeScreen()
         when (modeOf(intent)) {
             WidgetIntents.MODE_LISTEN -> listen()
@@ -286,11 +287,16 @@ class AssistActivity : ComponentActivity() {
      * with nothing to go back to ([handedOver] by the assistant window) the activity closes.
      */
     private fun unlock(request: Request?, handedOver: Boolean = false) {
-        unlocking = true
+        // A second tap on the button, before the unlock screen is there.
+        if (unlocking != null) return
+        val asked = Any()
+        unlocking = asked
         fun answered(patience: Long) {
             lifecycleScope.launch {
                 withTimeoutOrNull(patience) { while (graph.lockedPhone.isClosed()) delay(UNLOCK_POLL_MS) }
-                unlocking = false
+                // The window was opened again meanwhile, for something else.
+                if (unlocking !== asked) return@launch
+                unlocking = null
                 locked = graph.lockedPhone.isClosed()
                 when {
                     !locked -> controller.rerun(request)

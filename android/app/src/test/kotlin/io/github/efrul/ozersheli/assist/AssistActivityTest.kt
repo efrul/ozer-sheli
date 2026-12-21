@@ -115,6 +115,26 @@ class AssistActivityTest {
     }
 
     @Test
+    fun `a second tap on the unlock button does not close the window under the unlock screen`() {
+        keyguard.setIsDeviceLocked(true)
+        keyguard.setKeyguardLocked(true)
+        val window = open(Intent.ACTION_VOICE_COMMAND).visible()
+        controller(window).submitText("מה התזכורות שלי", InputSource.VOICE)
+        answer(window) { it.actions == listOf(ResultAction.UNLOCK) }
+
+        // Android refuses a second request while the first is on, as if there were nothing to unlock.
+        repeat(2) { compose.onNodeWithText("פתיחת הנעילה").performClick() }
+        pass(seconds = 1)
+        window.pause().stop()
+        assertFalse(window.get().isFinishing)
+        window.restart().resume()
+        keyguard.setKeyguardLocked(false)
+        keyguard.setIsDeviceLocked(false)
+        pass(seconds = 1)
+        answer(window) { it.title?.startsWith("אין תזכורות") == true }
+    }
+
+    @Test
     fun `a phone that stays locked keeps the card that asked`() {
         keyguard.setIsDeviceLocked(true)
         keyguard.setKeyguardLocked(true)
