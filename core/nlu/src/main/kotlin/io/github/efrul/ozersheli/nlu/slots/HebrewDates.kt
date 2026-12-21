@@ -9,6 +9,8 @@ internal data class DateMatch(
     val date: LocalDate,
     /** A weekday said without "הבא" that falls on today: a time already past today moves it a week ahead. */
     val weekdayToday: Boolean = false,
+    /** A day of a month ("כ״ו בטבת", "5 בינואר", "15/1", "ב-20 לחודש"), not a weekday or a relative day. */
+    val calendar: Boolean = false,
 )
 
 /**
@@ -82,7 +84,7 @@ object HebrewDates {
 
     /** Keys of every date word (for the lattice's "known stem" check). */
     val vocabulary: Set<String> = relativeDays.keys + weekdays.keys + months.keys + nextWords + nearestWords + dayWord +
-        weekWord + inWords + ofMonth + weekendPhrases.flatten()
+        weekWord + inWords + ofMonth + weekendPhrases.flatten() + HebrewCalendarDates.vocabulary
 
     /** Parses [text] as a date relative to [today]; null unless all of [text] is a date. */
     fun parse(text: String, today: LocalDate): LocalDate? = parseWords(SlotWords.words(text), today)?.date
@@ -90,7 +92,11 @@ object HebrewDates {
     internal fun parseWords(words: List<String>, today: LocalDate): DateMatch? {
         if (words.isEmpty()) return null
         var p = 0
-        while (p < words.size - 1 && SlotWords.key(words[p]) in leading) p++
+        while (true) {
+            // A Hebrew date first: its day can look like a leading word ("ה׳ בטבת") or a number ("20 בכסלו").
+            HebrewCalendarDates.parse(words, p, today)?.let { return it }
+            if (p < words.size - 1 && SlotWords.key(words[p]) in leading) p++ else break
+        }
         return parseFrom(words, p, today)
     }
 
@@ -113,8 +119,8 @@ object HebrewDates {
         ) {
             return DateMatch(today.plusWeeks(1))
         }
-        // "בעוד שלושה ימים", "בעוד שבוע".
-        if (k in inWords) return relative(words, p + 1, today)
+        // "בעוד שלושה ימים", "בעוד שבוע"; "בעוד שבועיים ביום חמישי".
+        if (k in inWords) return relative(words, p + 1, today) ?: weeksThenWeekday(words, p + 1, today)
         // A day of the month said as an ordinal: "בראשון לחודש", "העשירי בינואר". Before the weekday, which shares the
         // words ראשון…שישי: followed by "לחודש" or a month, "ראשון" is the 1st and not Sunday.
         HebrewNumbers.ordinal(words[p])?.let { day -> dayOf(day, words, p + 1, today)?.let { return it } }
@@ -145,7 +151,7 @@ object HebrewDates {
                 d =
                     today.plusMonths(1).withDayOfMonth(minOf(day, today.plusMonths(1).lengthOfMonth()))
             }
-            return DateMatch(d)
+            return DateMatch(d, calendar = true)
         }
         var mk = SlotWords.key(words[q])
         if ((mk == "ב" || mk == "ל") && q + 1 < n) {
@@ -176,11 +182,11 @@ object HebrewDates {
 
     private fun dayMonth(day: Int, month: Int, year: Int?, today: LocalDate): DateMatch? {
         if (month !in 1..12 || day !in 1..31) return null
-        if (year != null) return runCatching { DateMatch(LocalDate.of(year, month, day)) }.getOrNull()
+        if (year != null) return runCatching { DateMatch(LocalDate.of(year, month, day), calendar = true) }.getOrNull()
         val md = runCatching { MonthDay.of(month, day) }.getOrNull() ?: return null
         var d = md.atYear(today.year)
         if (d.isBefore(today)) d = md.atYear(today.year + 1)
-        return DateMatch(d)
+        return DateMatch(d, calendar = true)
     }
 
     private fun weekday(words: List<String>, start: Int, today: LocalDate): DateMatch? {
@@ -220,6 +226,13 @@ object HebrewDates {
                     modifier = Modifier.NEXT_WEEK
                     p += 3
                 }
+
+                // "יום חמישי עוד שבועיים", "חמישי בעוד שלושה שבועות".
+                k in inWords -> {
+                    val weeks = weeksAt(words, p + 1) ?: return null
+                    if (weeks.second != n) return null
+                    return inWeeks(dayFound, weeks.first, today)
+                }
             }
         }
         if (p != n) return null
@@ -232,6 +245,28 @@ object HebrewDates {
             Modifier.NEXT_WEEK -> DateMatch(today.plusDays((7 - todayIdx + target).toLong()))
         }
     }
+
+    /** "שבועיים ביום חמישי" after "בעוד": that weekday in the week that many weeks after this one. */
+    private fun weeksThenWeekday(words: List<String>, p: Int, today: LocalDate): DateMatch? {
+        val (weeks, end) = weeksAt(words, p) ?: return null
+        if (end >= words.size) return null
+        val day = weekday(words, end, today) ?: return null
+        // Only a bare weekday: "בעוד שבוע ביום שלישי הבא" says the week twice.
+        if (words.size - end > 2) return null
+        return inWeeks(day.date.dayOfWeek, weeks, today)
+    }
+
+    /** A number of whole weeks at [p] ("שבועיים", "שלושה שבועות"), with the index after it. */
+    private fun weeksAt(words: List<String>, p: Int): Pair<Int, Int>? {
+        if (p >= words.size) return null
+        val d = HebrewDurations.parsePrefix(words, p) ?: return null
+        if (d.largestUnit != HebrewDurations.WEEK || d.seconds % HebrewDurations.WEEK != 0L) return null
+        return (d.seconds / HebrewDurations.WEEK).toInt() to d.end
+    }
+
+    /** [day] in the Sunday-based week [weeks] weeks after this one: "חמישי בעוד שבוע" is "חמישי בשבוע הבא". */
+    private fun inWeeks(day: DayOfWeek, weeks: Int, today: LocalDate): DateMatch =
+        DateMatch(today.plusDays((7L * weeks - today.dayOfWeek.sunday0() + day.sunday0())))
 
     /** "שלושה ימים", "שבוע", "יומיים", "חודש", "שנתיים" after "בעוד". */
     private fun relative(words: List<String>, p: Int, today: LocalDate): DateMatch? {

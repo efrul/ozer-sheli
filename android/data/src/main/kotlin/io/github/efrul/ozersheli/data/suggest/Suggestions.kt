@@ -1,33 +1,7 @@
 package io.github.efrul.ozersheli.data.suggest
 
+import io.github.efrul.ozersheli.data.action.Action
 import java.time.Instant
-
-/** What a suggestion does when tapped. Every surface runs it through the normal request flow. */
-sealed interface SuggestionRun {
-    /** Sends [text] to the assistant as if it was typed: the engine still asks to confirm sensitive tools. */
-    data class Say(val text: String) : SuggestionRun
-
-    /** Opens the assistant's keyboard with [prefill], for requests that need a few more words ("תזכורת …"). */
-    data class Type(val prefill: String) : SuggestionRun
-}
-
-/** Screens of the app that a suggestion may open instead of its [SuggestionRun] when the app is already in front. */
-enum class SuggestionScreen { NEW_NOTE, NEW_REMINDER, SHOPPING_LIST }
-
-/**
- * An action that can be suggested.
- *
- * [icon] is an icon name for `OzerIcons.byName` (a tool id such as "phone.call", or a name such as "cart").
- * [screen], when set, is what the dashboard opens instead of [run]: there a full editor is one tap away, while the
- * assistant window and the widgets stay with the quick [run].
- */
-data class SuggestedAction(
-    val id: String,
-    val label: String,
-    val icon: String,
-    val run: SuggestionRun,
-    val screen: SuggestionScreen? = null,
-)
 
 /** Why a suggestion is where it is. [text] is one short Hebrew line for "למה זה מוצע?". */
 data class SuggestionReason(
@@ -53,9 +27,9 @@ data class SuggestionReason(
     }
 }
 
-/** A ranked suggestion. [explanation] joins the strongest one or two reasons. */
+/** A ranked suggestion: an [Action] and why it is offered. [explanation] joins the strongest one or two reasons. */
 data class RankedSuggestion(
-    val action: SuggestedAction,
+    val action: Action,
     val score: Double,
     val reasons: List<SuggestionReason>,
     val pinned: Boolean = false,

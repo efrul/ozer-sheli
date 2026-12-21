@@ -156,6 +156,32 @@ class EngineTest {
     }
 
     @Test
+    fun `an action runs its plan as a request would, asks first for a sensitive tool, and can be undone`() = runTest {
+        val engine = engine()
+        val torchOn = Plan(listOf(PlanStep("s1", "torch.set", mapOf("state" to JsonPrimitive("on")))))
+        assertInstanceOf(Response.Done::class.java, engine.run(torchOn, "פנס"))
+        assertEquals("on", torchState)
+        assertEquals(Understood("torch.set", "פנס", 1.0), engine.lastUnderstood())
+        assertInstanceOf(Response.Done::class.java, engine.undo())
+        assertEquals("off", torchState)
+
+        val text = Plan(
+            listOf(
+                PlanStep(
+                    "s1",
+                    "sms.send",
+                    mapOf("number" to JsonPrimitive("0500000000"), "text" to JsonPrimitive("בדרך")),
+                ),
+            ),
+        )
+        val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.run(text, "הודעה לדני"))
+        assertTrue(sms.calls.isEmpty())
+        engine.confirm(asked.token)
+        assertEquals(1, sms.calls.size)
+        assertInstanceOf(Response.Failed::class.java, engine.run(Plan(emptyList()), "ריק"))
+    }
+
+    @Test
     fun `every request is read with the apps installed at the time`() = runTest {
         val recognizer = TableRecognizer(mapOf("תרשום פתק לקנות חלב" to listOf(interpretation("notes.create"))))
         var installed = InstalledApps(listOf("מחשבון"))
