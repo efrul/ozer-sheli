@@ -356,7 +356,7 @@ private fun HistoryDestination(graph: AppGraph, assistant: AssistantController, 
     HistoryScreen(
         state = state,
         actions = HistoryActions(
-            onRunAgain = { row -> backHome { assistant.submitText(row.text) } },
+            onRunAgain = { row -> backHome { assistant.runAgain(row.text, row.toolId) } },
             onFix = { row -> backHome { assistant.startTyping(row.text) } },
             onDelete = { row -> vm.delete(row.id) },
             onExport = { scope.launch { context.startActivity(vm.export()) } },

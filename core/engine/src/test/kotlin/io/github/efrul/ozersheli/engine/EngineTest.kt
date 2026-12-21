@@ -333,6 +333,35 @@ class EngineTest {
     }
 
     @Test
+    fun `a picked option reads the original words as its tool, also once the choice is gone`() = runTest {
+        // U54: an option used to be sent as its label, which "נסו שוב", history and a second tap read as a new request.
+        val engine = engine()
+        val options = assertInstanceOf(Response.DidYouMean::class.java, engine.handle(request("קרוב"))).options
+        assertEquals(listOf("קרוב", "קרוב"), options.map { it.text })
+        val note = options.single { it.toolId == "notes.create" }
+
+        val first = Request(note.text, now = NOW, pick = note.toolId)
+        assertEquals("רשמתי: קרוב", assertInstanceOf(Response.Done::class.java, engine.handle(first)).say)
+        assertEquals("notes.create", engine.lastUnderstood()?.toolId)
+        // Sent again with nothing open: the same words, as the same tool, and not the torch that reads them best.
+        assertInstanceOf(Response.Done::class.java, engine.handle(first.copy(now = NOW.plusMinutes(5))))
+        assertEquals(listOf(mapOf("text" to "קרוב"), mapOf("text" to "קרוב")), notes.calls)
+        assertEquals("off", torchState)
+    }
+
+    @Test
+    fun `a pick sent again asks before a tool that always asks, and other words are a request`() = runTest {
+        val engine = engine()
+        val again = Request("תשלח לאבא שלום", now = NOW, pick = "sms.send")
+        assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(again))
+        assertTrue(sms.calls.isEmpty())
+        val other = engine.handle(Request("תדליק את הפנס", now = NOW, pick = "notes.create"))
+        assertInstanceOf(Response.Done::class.java, other)
+        assertEquals("on", torchState)
+        assertTrue(notes.calls.isEmpty())
+    }
+
+    @Test
     fun `a high score with a small margin is not run without asking`() = runTest {
         val engine = engine()
         val options = assertInstanceOf(Response.DidYouMean::class.java, engine.handle(request("קרוב"))).options

@@ -110,6 +110,12 @@ data class Request(
     val alternatives: List<String> = emptyList(),
     val source: InputSource = InputSource.TYPED,
     val now: LocalDateTime? = null,
+    /**
+     * The tool the user picked for [text] from a "did you mean" ([Response.DidYouMean]): [text] is read as that tool,
+     * not as a new request. "נסו שוב", "עריכה" and history send it again as it is: the label of an option is the
+     * engine's own words, never a request.
+     */
+    val pick: String? = null,
 )
 
 /** A result card shown in the overlay or the home screen (ADR-0010: cards, not chat bubbles). */
@@ -121,6 +127,10 @@ data class ResultCard(
     val actions: List<String> = emptyList(),
 )
 
+/**
+ * An option of a "did you mean": [label] on its button, [toolId] the tool it is, and [text] the words of the request it
+ * reads. A tap sends [text] with [Request.pick] = [toolId].
+ */
 data class Suggestion(val label: String, val toolId: String, val text: String)
 
 /**

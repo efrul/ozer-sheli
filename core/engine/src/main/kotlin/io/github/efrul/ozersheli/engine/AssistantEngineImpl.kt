@@ -226,6 +226,8 @@ class DefaultAssistantEngine(
         val response = when {
             text.isEmpty() && request.alternatives.isEmpty() -> Response.NotUnderstood(Texts.EMPTY)
 
+            request.pick != null -> picked(request, request.pick, now)
+
             hasPending() && Words.isCancel(text) -> {
                 clearPending()
                 Response.Done(Texts.CANCELLED)
@@ -424,7 +426,34 @@ class DefaultAssistantEngine(
         }
         val labels = candidates.map { texts.interpretation(it, now) }
         choice = Choice(candidates, labels, utterance, now)
-        return Response.DidYouMean(candidates.mapIndexed { i, c -> Suggestion(labels[i], c.toolId, labels[i]) })
+        return Response.DidYouMean(candidates.mapIndexed { i, c -> Suggestion(labels[i], c.toolId, utterance) })
+    }
+
+    /**
+     * [request] as the tool [toolId] the user picked from a "did you mean" (U54): the option of the choice that is open,
+     * or, once it is not ("נסו שוב", history, a second tap), the reading of the same words as that tool, when it is one
+     * the choice could have offered. That one runs as a request would, with its confirmation: a request from history
+     * that sends a message still asks first. Words that the tool does not read, or that are several requests in one,
+     * are understood as any request.
+     */
+    private suspend fun picked(request: Request, toolId: String, now: LocalDateTime): Response {
+        val text = request.text.trim()
+        val open = choice
+        val option = open?.options?.firstOrNull { it.toolId == toolId }
+        if (open != null && option != null && open.utterance == text) {
+            choice = null
+            return proceed(option, open.utterance, now, confirmed = true)
+        }
+        val context = recognition(now, lastTool?.first)
+        val read = recognize(text, context).firstOrNull { it.toolId == toolId && it.score >= config.suggestThreshold }
+            ?: return understand(request, text, now)
+        val compound = runCatching { recognizer.recognizeCompound(text, context) }.getOrNull()
+        if (compound != null && compound.steps.size > 1 && compound.score > read.score) {
+            return understand(request, text, now)
+        }
+        clearPending()
+        lastRun = null
+        return proceed(read, text, now, confirmed = false)
     }
 
     /** Asks for a missing value, confirms, or runs [interpretation]. */
