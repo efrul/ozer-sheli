@@ -59,6 +59,7 @@ class OzerNavHostTest {
 
     private val dashboard get() = compose.onNodeWithText("מה לעשות?")
     private val notes get() = compose.onNodeWithText("חיפוש בפתקים")
+
     // The top of settings is their search (docs/design/screens.md §12).
     private val settings get() = compose.onNodeWithText("חיפוש בהגדרות")
 
