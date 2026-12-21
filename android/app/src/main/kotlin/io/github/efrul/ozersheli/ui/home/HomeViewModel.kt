@@ -4,13 +4,16 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.actions.ActionPlans
 import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionCatalog
+import io.github.efrul.ozersheli.data.action.ShowWhen
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
 import io.github.efrul.ozersheli.data.prefs.HomeStat
 import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
 import io.github.efrul.ozersheli.data.suggest.SuggestionFeed
+import io.github.efrul.ozersheli.data.suggest.SuggestionReason
 import io.github.efrul.ozersheli.platform.CallKind
 import io.github.efrul.ozersheli.platform.CallLogReader
 import io.github.efrul.ozersheli.platform.HebrewDates
@@ -56,6 +59,30 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         .catch { emit(emptyMap()) }
 
     /**
+     * The user's own actions whose "מתי להציג" holds now (U17), checked by the engine with the tools of automations,
+     * again on every tick and on resume; each with why, for the line under its name.
+     */
+    private val fitting = combine(
+        graph.personalActions.actions,
+        graph.personalActions.showWhen,
+        merge(SuggestionFeed.minuteTicks(graph.clock), refreshes),
+    ) { own, shows, _ -> own to shows }
+        .map { (own, shows) ->
+            own.mapNotNull { action ->
+                val show = shows[action.id] ?: return@mapNotNull null
+                val plan = ActionPlans.conditions(show) ?: return@mapNotNull null
+                if (graph.engine.holds(plan) != true) return@mapNotNull null
+                val why = whyNow(show)
+                RankedSuggestion(
+                    action,
+                    FITTING_SCORE,
+                    listOf(SuggestionReason(SuggestionReason.Kind.CONDITION, why, 0.0)),
+                )
+            }
+        }
+        .catch { emit(emptyList()) }
+
+    /**
      * "מתאים לעכשיו" without what is in "גישה מהירה", and "גישה מהירה" itself (U19). A learned action keeps the name the
      * ranking gives it; one the app no longer has is left out.
      */
@@ -64,12 +91,33 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         switches,
         graph.settings.quickActions,
         graph.personalActions.actions,
-    ) { ranked, states, ids, own ->
+        fitting,
+    ) { ranked, states, ids, own, now ->
         val mine = own.associateBy { it.id }
         val quick = ids.mapNotNull { id ->
             mine[id] ?: ranked.firstOrNull { it.id == id }?.action ?: ActionCatalog.find(id)
         }
-        HomeActionsState(ranked.filter { it.id !in ids }, states, quick, own)
+        // What the user set to show now comes first, then the smart suggestions (docs/design/screens.md §17).
+        val first = now.filter { it.id !in ids }
+        HomeActionsState(
+            first + ranked.filter {
+                it.id !in ids && first.none { f -> f.id == it.id }
+            },
+            states,
+            quick,
+            own,
+        )
+    }
+
+    /** Why a personal action is in "מתאים לעכשיו": its "מתי להציג" in a few words. */
+    private fun whyNow(show: ShowWhen): String {
+        val context = graph.context
+        return when (show) {
+            is ShowWhen.Hours -> context.getString(R.string.action_when_hours_short, HebrewDates.time(show.to))
+            ShowWhen.Headphones -> context.getString(R.string.action_when_headphones_short)
+            ShowWhen.Car -> context.getString(R.string.action_when_car_short)
+            ShowWhen.Always, is ShowWhen.Other -> context.getString(R.string.action_when_other_short)
+        }
     }
 
     /** The minute, with the city for zmanim and the chip's choice, so the Hebrew line and the chip follow them. */
@@ -222,6 +270,9 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
 
         /** How many calls are read to count today's missed ones. */
         const val MISSED_LOOKBACK = 50
+
+        /** A personal action that fits now is first, whatever the smart suggestions score. */
+        const val FITTING_SCORE = 100.0
     }
 }
 

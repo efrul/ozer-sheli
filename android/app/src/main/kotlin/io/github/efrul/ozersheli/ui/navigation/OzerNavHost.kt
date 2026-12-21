@@ -333,6 +333,7 @@ private fun ActionEditDestination(graph: AppGraph, id: String?, nav: NavControll
             onRequest = vm::setRequest,
             onSwitchMode = vm::setSwitchMode,
             onInQuick = vm::setInQuick,
+            onShowWhen = vm::setShowWhen,
             onTry = vm::tryIt,
             onTried = vm::clearTried,
             onSave = vm::save,

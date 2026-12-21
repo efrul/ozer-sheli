@@ -1,7 +1,10 @@
 package io.github.efrul.ozersheli.ui.actions
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -23,6 +27,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,12 +46,15 @@ import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.ActionDoes
+import io.github.efrul.ozersheli.data.action.ShowWhen
 import io.github.efrul.ozersheli.designsystem.component.IconContainer
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
+import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.ui.common.ConnectedChoice
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import io.github.efrul.ozersheli.ui.common.SectionTitle
+import java.time.LocalTime
 
 /** What the editor does with its buttons. */
 data class ActionEditActions(
@@ -54,6 +63,7 @@ data class ActionEditActions(
     val onRequest: (String) -> Unit = {},
     val onSwitchMode: (Boolean?) -> Unit = {},
     val onInQuick: (Boolean) -> Unit = {},
+    val onShowWhen: (ShowWhen) -> Unit = {},
     val onTry: () -> Unit = {},
     val onTried: () -> Unit = {},
     val onSave: () -> Unit = {},
@@ -150,6 +160,9 @@ fun ActionEditScreen(draft: ActionDraft, actions: ActionEditActions) {
                     .fillMaxWidth()
                     .padding(horizontal = OzerTheme.spacing.screen),
             )
+
+            SectionTitle(stringResource(R.string.action_edit_when))
+            WhenChoice(draft.showWhen, actions.onShowWhen)
 
             SectionTitle(stringResource(R.string.action_edit_where))
             Row(
@@ -268,3 +281,80 @@ private fun PickRow(label: String, icon: String, onClick: () -> Unit) {
         }
     }
 }
+
+/**
+ * "מתי להציג" (docs/design/screens.md §17): always, in hours, with headphones, in the car. A condition this version can't
+ * edit is kept, and shown as "תנאי אחר". Zmanim and a place come with their conditions.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WhenChoice(show: ShowWhen, onChange: (ShowWhen) -> Unit) {
+    var picking by remember { mutableStateOf<Boolean?>(null) }
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
+    ) {
+        WhenChip(R.string.action_when_always, show == ShowWhen.Always) { onChange(ShowWhen.Always) }
+        WhenChip(R.string.action_when_hours, show is ShowWhen.Hours) {
+            if (show !is ShowWhen.Hours) onChange(ShowWhen.Hours(DEFAULT_FROM, DEFAULT_TO))
+        }
+        WhenChip(R.string.action_when_headphones, show == ShowWhen.Headphones) { onChange(ShowWhen.Headphones) }
+        WhenChip(R.string.action_when_car, show == ShowWhen.Car) { onChange(ShowWhen.Car) }
+        if (show is ShowWhen.Other) WhenChip(R.string.action_when_other, selected = true) {}
+    }
+    when (show) {
+        is ShowWhen.Hours -> Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
+        ) {
+            Text(stringResource(R.string.action_when_from))
+            TextButton(onClick = { picking = true }) { Text(HebrewDates.time(show.from)) }
+            Text(stringResource(R.string.action_when_to))
+            TextButton(onClick = { picking = false }) { Text(HebrewDates.time(show.to)) }
+        }
+
+        is ShowWhen.Other -> Hint(stringResource(R.string.action_when_other_hint))
+
+        else -> Unit
+    }
+    if (show != ShowWhen.Always) Hint(stringResource(R.string.action_when_hint))
+    val from = picking
+    if (show is ShowWhen.Hours && from != null) {
+        val start = if (from) show.from else show.to
+        val state = rememberTimePickerState(start.hour, start.minute, is24Hour = true)
+        AlertDialog(
+            onDismissRequest = { picking = null },
+            confirmButton = {
+                TextButton(onClick = {
+                    val time = LocalTime.of(state.hour, state.minute)
+                    onChange(if (from) show.copy(from = time) else show.copy(to = time))
+                    picking = null
+                }) { Text(stringResource(R.string.action_ok)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { picking = null }) { Text(stringResource(R.string.action_cancel)) }
+            },
+            text = { TimePicker(state = state) },
+        )
+    }
+}
+
+@Composable
+private fun WhenChip(@StringRes label: Int, selected: Boolean, onClick: () -> Unit) {
+    FilterChip(selected = selected, onClick = onClick, label = { Text(stringResource(label)) })
+}
+
+@Composable
+private fun Hint(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen, vertical = 4.dp),
+    )
+}
+
+/** "בשעות" starts as the evening, as in the sketch. */
+private val DEFAULT_FROM: LocalTime = LocalTime.of(19, 0)
+private val DEFAULT_TO: LocalTime = LocalTime.of(23, 0)
