@@ -3,9 +3,10 @@
 format: ozer-pack/1
 id: app.youtube
 version: 0.1.0
-engine: ">=0.1.0"
+engine: ">=0.5.0"
 name: { he: "יוטיוב", en: "YouTube" }
 description: { he: "חיפוש סרטונים ביוטיוב בדיבור. בלי יוטיוב, נפתח חיפוש בדפדפן." }
+summary: { he: "לחפש ולנגן סרטונים ביוטיוב" }
 category: media
 tags: [video, search]
 author: ozer-sheli

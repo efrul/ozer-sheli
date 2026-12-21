@@ -110,6 +110,12 @@ data class Request(
     val alternatives: List<String> = emptyList(),
     val source: InputSource = InputSource.TYPED,
     val now: LocalDateTime? = null,
+    /**
+     * The one tool this request is for, when it was said after listening for that tool (an action that listens,
+     * `Listen` in ADR-0019: "שיר", "חיוג", "הכתבה"). No other tool is considered, so a singer's name is not read as a
+     * contact or an app. Null for an ordinary request.
+     */
+    val tool: String? = null,
 )
 
 /** A result card shown in the overlay or the home screen (ADR-0010: cards, not chat bubbles). */
@@ -121,6 +127,10 @@ data class ResultCard(
     val actions: List<String> = emptyList(),
 )
 
+/**
+ * An option of a "did you mean": [label] on its button, [toolId] the tool it is, and [text] the words of the request it
+ * reads. A tap sends [text] with [Request.tool] = [toolId]; the label is never sent as a request (U54).
+ */
 data class Suggestion(val label: String, val toolId: String, val text: String)
 
 /**
@@ -136,13 +146,30 @@ data class FollowUp(
     val icon: String? = null,
 )
 
+/**
+ * One row of an answer (pack-format.md §5.10, docs/design/screens.md §18): a [badge] (a line number on a tile) or an
+ * [icon], a [title], a [detail] under it and a [value] at its end. A tap sends [request], when there is one.
+ */
+data class ResultRow(
+    val title: String,
+    val detail: String? = null,
+    val value: String? = null,
+    val badge: String? = null,
+    val icon: String? = null,
+    val request: String? = null,
+)
+
 sealed interface Response {
-    /** Done, with [followUps]: chips for what people often ask next (pack-format.md §5.9). */
+    /**
+     * Done, with [followUps]: chips for what people often ask next (pack-format.md §5.9), and [rows]: the answer's
+     * items, one a row, under the first line of [say] (§5.10).
+     */
     data class Done(
         val say: String,
         val card: ResultCard? = null,
         val undoable: Boolean = false,
         val followUps: List<FollowUp> = emptyList(),
+        val rows: List<ResultRow> = emptyList(),
     ) : Response
 
     /** Show a preview; call [AssistantEngine.confirm] with [token] to run it. */
@@ -172,6 +199,13 @@ interface AssistantEngine {
      * Engines that run no plans answer [Response.Failed].
      */
     suspend fun run(plan: Plan, label: String): Response = Response.Failed("לא הצלחתי.", "no plans here")
+
+    /**
+     * Whether the conditions of [plan] hold now, with the tools of automations: "מתי להציג" of a personal action
+     * (ADR-0019). True when it has none; null when one could not be checked (a permission was taken away), so that
+     * nothing is shown on a guess. No step runs.
+     */
+    suspend fun holds(plan: Plan): Boolean? = null
 
     /**
      * Runs saved automations with this engine's tools ([AutomationRunner]): the app asks it when to arm an automation

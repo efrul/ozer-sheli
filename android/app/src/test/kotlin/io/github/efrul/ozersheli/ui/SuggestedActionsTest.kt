@@ -29,7 +29,7 @@ import org.robolectric.annotation.Config
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
-/** "פעולות מומלצות" on the dashboard: a tap runs the action, a long press explains it and pins it. */
+/** "מתאים לעכשיו" on the dashboard: a tap runs the action, a long press explains it and offers not to suggest it. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36], qualifiers = "he-rIL-ldrtl-w411dp-h891dp-xhdpi", application = Application::class)
 class SuggestedActionsTest {
@@ -47,7 +47,7 @@ class SuggestedActionsTest {
 
     private fun show(
         onRun: (RankedSuggestion) -> Unit = {},
-        onPin: (RankedSuggestion) -> Unit = {},
+        onHide: (RankedSuggestion) -> Unit = {},
         switches: Map<Switch, SwitchState> = emptyMap(),
         list: List<RankedSuggestion> = suggested,
     ) = compose.setContent {
@@ -56,7 +56,7 @@ class SuggestedActionsTest {
                 state = HomeUiState(suggested = list, switches = switches, loading = false),
                 assistant = AssistantUiState(),
                 level = { 0f },
-                actions = HomeActions(onSuggestion = onRun, onTogglePin = onPin),
+                actions = HomeActions(onSuggestion = onRun, onHideSuggestion = onHide),
                 onAssistantEvent = {},
             )
         }
@@ -71,15 +71,15 @@ class SuggestedActionsTest {
     }
 
     @Test
-    fun longPressExplainsAndPins() {
-        var pinned: RankedSuggestion? = null
-        show(onPin = { pinned = it })
+    fun longPressExplainsAndOffersNotToSuggest() {
+        var hidden: RankedSuggestion? = null
+        show(onHide = { hidden = it })
         compose.onNodeWithText("סדר היום").performTouchInput { longClick() }
         compose.onNodeWithText("למה זה מוצע?").assertIsDisplayed()
         // The reason is under the tile's name too (the design review, D16), and in the tooltip.
         compose.onAllNodesWithText("שעות הבוקר").assertCountEquals(2)
-        compose.onNodeWithText("הצמדה").performClick()
-        assertEquals("agenda", pinned?.id)
+        compose.onNodeWithText("לא להציע").performClick()
+        assertEquals("agenda", hidden?.id)
     }
 
     @Test

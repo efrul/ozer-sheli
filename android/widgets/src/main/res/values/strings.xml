@@ -80,6 +80,15 @@
     <string name="widget_action_opens_settings">פותח הגדרות</string>
     <string name="widget_preview_actions_torch">פנס</string>
     <string name="widget_preview_actions_bluetooth">בלוטות׳</string>
+    <string name="widget_dictate_label">הכתבה</string>
+    <string name="widget_dictate_description">הקשה פותחת הקשבה לפתק חדש, וכל מה שנאמר נרשם בו.</string>
+    <string name="widget_dictate_prompt">מה לרשום?</string>
+    <string name="widget_dial_label">חיוג</string>
+    <string name="widget_dial_description">הקשה פותחת הקשבה לשם של איש קשר, ורק לו.</string>
+    <string name="widget_dial_prompt">למי להתקשר?</string>
+    <string name="widget_song_label">שיר</string>
+    <string name="widget_song_description">הקשה פותחת הקשבה לשם של שיר, אמן או אלבום, ומנגנת אותו בנגן.</string>
+    <string name="widget_song_prompt">איזה שיר לנגן?</string>
     <string name="widget_config_actions">פעולות</string>
     <string name="widget_config_actions_hint">נבחרו %1$d מתוך %2$d לכל היותר. ב-1×1 מוצגת הראשונה, ב-2×2 ארבע הראשונות, וב-4×2 כולן.</string>
 
