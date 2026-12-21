@@ -110,6 +110,12 @@ data class Request(
     val alternatives: List<String> = emptyList(),
     val source: InputSource = InputSource.TYPED,
     val now: LocalDateTime? = null,
+    /**
+     * The one tool this request is for, when it was said after listening for that tool (an action that listens,
+     * `Listen` in ADR-0019: "שיר", "חיוג", "הכתבה"). No other tool is considered, so a singer's name is not read as a
+     * contact or an app. Null for an ordinary request.
+     */
+    val tool: String? = null,
 )
 
 /** A result card shown in the overlay or the home screen (ADR-0010: cards, not chat bubbles). */
