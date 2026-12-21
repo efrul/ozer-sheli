@@ -9,7 +9,8 @@ Rules:
   skills     every skills/<pack>/ directory has a README.md.
   adr        every docs/adr/NNNN-*.md (except 0000-template.md) has a "**סטטוס:**" line.
   changelog  only with --changelog-base REF: files under core/ android/ skills/ tools/ nlu-data/
-             changed since REF, but CHANGELOG.md did not.
+             changed since REF, but CHANGELOG.md did not; or a section of CHANGELOG.md for a version that
+             was already released at the merge base with REF changed (its lines belong under [Unreleased]).
 
 Output: one "path:line: message" per problem. Exit status: 0 clean, 1 problems found, 2 usage or git error.
 Python 3.11+, standard library only.
@@ -583,11 +584,92 @@ def changed_files(root: Path, base: str, head: str = "HEAD") -> list[str]:
     return [p for p in result.stdout.decode("utf-8", "replace").split("\0") if p]
 
 
+# The heading of a released version, "## [0.4.0-beta.2] - 2026-12-21". "## [Unreleased]" has no date.
+RELEASED_HEADING_RE = re.compile(r"^## \[(?P<version>[^\]]+)\] - ")
+
+
+def released_sections(text: str) -> dict[str, tuple[int, list[str]]]:
+    """The sections of released versions in a CHANGELOG, by version: the line number of the heading, and the lines
+    from the heading up to the next "## [" heading, without trailing blank lines."""
+    sections: dict[str, tuple[int, list[str]]] = {}
+    current: list[str] | None = None
+    for number, line in enumerate(text.splitlines(), 1):
+        if line.startswith("## ["):
+            match = RELEASED_HEADING_RE.match(line)
+            current = None
+            if match and match["version"] not in sections:
+                current = [line]
+                sections[match["version"]] = (number, current)
+        elif current is not None:
+            current.append(line)
+    for _, lines in sections.values():
+        while lines and not lines[-1].strip():
+            lines.pop()
+    return sections
+
+
+def git_show(root: Path, revision: str, path: str) -> str | None:
+    """The text of `path` at `revision`, or None when it is not there."""
+    command = ["git", "-C", str(root), "show", f"{revision}:{path}"]
+    try:
+        result = subprocess.run(command, capture_output=True, check=False)
+    except OSError as e:
+        raise GitError(str(e)) from e
+    return result.stdout.decode("utf-8", "replace") if result.returncode == 0 else None
+
+
+def merge_base(root: Path, base: str, head: str = "HEAD") -> str:
+    command = ["git", "-C", str(root), "merge-base", base, head]
+    try:
+        result = subprocess.run(command, capture_output=True, check=False)
+    except OSError as e:
+        raise GitError(str(e)) from e
+    if result.returncode != 0:
+        raise GitError(result.stderr.decode("utf-8", "replace").strip() or f"exit {result.returncode}")
+    return result.stdout.decode().strip()
+
+
+def check_released_sections(root: Path, base: str) -> list[Problem]:
+    """A version released at the merge base keeps its CHANGELOG section as it was. After a release, a merge of main
+    puts a line written before it into the released section without a conflict, so it has to be moved by hand."""
+    path = root / CHANGELOG
+    old_text = git_show(root, merge_base(root, base), CHANGELOG)
+    if old_text is None or not path.is_file():
+        return []
+    new = released_sections(read_text(path))
+    problems = []
+    for version, (_, old_lines) in released_sections(old_text).items():
+        if version not in new:
+            problems.append(
+                Problem(CHANGELOG, 0, f"the section of [{version}], a version already released, is gone")
+            )
+            continue
+        start, new_lines = new[version]
+        if new_lines == old_lines:
+            continue
+        offset = next(
+            (i for i, (a, b) in enumerate(zip(old_lines, new_lines)) if a != b),
+            min(len(old_lines), len(new_lines)),
+        )
+        problems.append(
+            Problem(
+                CHANGELOG,
+                start + offset,
+                f"the section of [{version}] changed, but that version was already released: lines of this PR "
+                "belong under [Unreleased]. After a release, a merge of main puts lines written before it into the "
+                "released section without a conflict. To fix a released section on purpose, label the PR "
+                "skip-changelog.",
+            )
+        )
+    return problems
+
+
 def check_changelog(root: Path, base: str) -> list[Problem]:
     files = changed_files(root, base)
+    problems = check_released_sections(root, base) if CHANGELOG in files else []
     code = [f for f in files if f.startswith(CHANGELOG_PATHS)]
     if not code or CHANGELOG in files:
-        return []
+        return problems
     example = ", ".join(code[:3]) + (", ..." if len(code) > 3 else "")
     return [
         Problem(
@@ -643,7 +725,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--changelog-base",
         metavar="GIT_REF",
-        help="also fail when code changed since GIT_REF (e.g. origin/main) but CHANGELOG.md did not",
+        help="also fail when code changed since GIT_REF (e.g. origin/main) but CHANGELOG.md did not, or when a "
+        "section of CHANGELOG.md for a version released at the merge base changed",
     )
     args = parser.parse_args(argv)
     root = args.root.resolve()
