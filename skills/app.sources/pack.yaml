@@ -207,7 +207,13 @@ tools:
     description: { he: "פותח ספר, פרק או פסוק בתנ״ך (\"בראשית כג\"), בפרדס או בספריא. דף גמרא: source.daf. חיפוש מילים: pardes.search, sefaria.search." }
     params:
       book: { type: enum, list: book, required: true, ask: { he: "איזה ספר?" } }
-      app: { type: enum, list: reader, required: true, ask: { he: "בפרדס או בספריא?" }, suggest: [pardes, sefaria] }
+      # "תמיד" keeps the answer (docs/skills-system/pack-format.md §5.1).
+      app:
+        type: enum
+        list: reader
+        required: true
+        ask: { he: "בפרדס או בספריא?" }
+        suggest: [pardes, sefaria, "תמיד בפרדס", "תמיד בספריא"]
       chapter: { type: integer, required: false }
       verse: { type: integer, required: false }
       # The same two, said in letters.
@@ -291,7 +297,12 @@ tools:
       tractate: { type: enum, list: tractate, required: false }
       # The names that are not also ordinary words: these may come with a number alone ("סנהדרין לז").
       known_tractate: { type: enum, list: known_tractate, required: false }
-      app: { type: enum, list: reader, required: true, ask: { he: "בפרדס או בספריא?" }, suggest: [pardes, sefaria] }
+      app:
+        type: enum
+        list: reader
+        required: true
+        ask: { he: "בפרדס או בספריא?" }
+        suggest: [pardes, sefaria, "תמיד בפרדס", "תמיד בספריא"]
       daf: { type: integer, required: false }
       daf_letters: { type: enum, list: letters, required: false }
       daf_said: { type: enum, list: lone_daf, required: false }

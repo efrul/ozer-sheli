@@ -65,6 +65,26 @@ internal object DialogWords {
         return stripped.joinToString(" ").trimEnd('.', '!', '?').ifBlank { null }
     }
 
+    /** Words that ask to keep an answer from now on. */
+    private val ALWAYS = setOf("תמיד", "מעכשיו", "קבוע")
+
+    /** The answer in [text] when it is to be kept ("תמיד בפרדס" → "בפרדס"), or null. */
+    fun always(text: String): String? {
+        val words = words(text)
+        val rest = words.filterNot { it in ALWAYS }
+        if (rest.size == words.size) return null
+        return rest.joinToString(" ").trimEnd('.', '!', '?').ifBlank { null }
+    }
+
+    private val ASK = setOf("תשאל", "תשאלי", "תשאלו", "שאל", "שאלי", "שאלו", "לשאול")
+
+    /** "תשאלו אותי בכל פעם": forget the answer that was kept. */
+    fun asksEachTime(text: String): Boolean {
+        val words = words(text).map { it.trimEnd('.', '!', '?') }
+        val eachTime = words.zipWithNext().any { (a, b) -> (a == "כל" || a == "בכל") && b == "פעם" }
+        return eachTime && words.any { it in ASK }
+    }
+
     /** Whether [text] names a day, so a corrected date and time is not only a time. */
     fun mentionsDate(text: String): Boolean {
         val normalized = ParamValues.normalizeText(text)
