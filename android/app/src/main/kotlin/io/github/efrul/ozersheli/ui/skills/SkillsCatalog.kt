@@ -91,6 +91,10 @@ class SkillsCatalog(val skills: List<Skill>, val topics: List<SkillTopic>) {
     /** "עוד לא נוסו": skills with a sentence to say, that no request in history used. */
     val untried: List<Skill> = skills.filter { !it.tried && it.sentences.isNotEmpty() }
 
+    /** The sentence shown for the tool [toolId], one that passes its pack's tests ("אפשר גם לומר"); null when none does. */
+    fun sentenceFor(toolId: String): SkillSentence? =
+        skills.firstNotNullOfOrNull { skill -> skill.sentences.firstOrNull { it.toolId == toolId } }
+
     fun inTopic(id: String): List<Skill> = topics.firstOrNull { it.id == id }?.skills.orEmpty().mapNotNull(byId::get)
 
     /** Skills whose name, line, tools or sentences have every word of [query]; all skills for a blank query. */

@@ -210,6 +210,7 @@ private fun Store(catalog: SkillsCatalog, actions: SkillsActions, onTry: (SkillS
                 }
             }
         }
+        item("also-say") { AlsoSay(catalog.sentenceFor(AlsoSayTools.SKILLS)?.text) }
     }
 }
 

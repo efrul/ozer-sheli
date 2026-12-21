@@ -15,9 +15,13 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.data.prefs.VoiceReplies
+import io.github.efrul.ozersheli.engine.ChoiceStore
 import io.github.efrul.ozersheli.platform.HeadsetAnswer
 import io.github.efrul.ozersheli.platform.HeadsetPress
 import io.github.efrul.ozersheli.platform.VoiceOutput
+import io.github.efrul.ozersheli.ui.settings.DefaultAppChoice
+import io.github.efrul.ozersheli.ui.settings.DefaultAppKind
+import io.github.efrul.ozersheli.ui.settings.DefaultAppOption
 import io.github.efrul.ozersheli.ui.settings.SettingsActions
 import io.github.efrul.ozersheli.ui.settings.SettingsScreen
 import io.github.efrul.ozersheli.ui.settings.SettingsTopic
@@ -132,6 +136,54 @@ class SettingsScreenshotTest {
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("מכשירי בלוטות׳"))
         compose.onNodeWithText("מכשירי בלוטות׳").performClick()
         assertEquals(true, asked)
+    }
+
+    /**
+     * "ברירות מחדל" (U28): the app of each kind, with what is chosen now. Navigation was chosen, messages ask each time,
+     * and the calendar is left to Android.
+     */
+    @Test
+    fun settingsDefaults() {
+        val picked = mutableListOf<Pair<String, String?>>()
+        compose.setThemed {
+            SettingsScreen(
+                state = SettingsUiState(
+                    isDefaultAssistant = true,
+                    micGranted = true,
+                    version = "0.5.0",
+                    defaultApps = DEFAULT_APPS,
+                    alsoSay = mapOf(SettingsTopic.DEFAULTS to "תנווטו לקניון עזריאלי"),
+                ),
+                actions = SettingsActions(onDefaultApp = { key, value -> picked += key to value }),
+                onBack = {},
+                initialTopic = SettingsTopic.DEFAULTS,
+            )
+        }
+        compose.onNodeWithText("לשאול בכל פעם").assertExists()
+        compose.captureRoot("settings_defaults")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("אפשר גם לומר", substring = true))
+        compose.captureRoot("settings_defaults_end")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("ניווט"))
+        compose.onNodeWithText("ניווט").performClick()
+        compose.captureScreen("settings_defaults_navigation")
+        compose.onNodeWithText("אורגניק מאפס").performClick()
+        assertEquals(listOf("core.navigation/nav_app" to "organic"), picked)
+    }
+
+    /** Opened at a topic ("התאמה" on a skill's page), back leaves settings instead of showing the list. */
+    @Test
+    fun backFromATopicOpenedDirectly() {
+        var left = 0
+        compose.setThemed {
+            SettingsScreen(
+                state = SettingsUiState(isDefaultAssistant = true, micGranted = true, version = "0.5.0"),
+                actions = SettingsActions(),
+                onBack = { left++ },
+                initialTopic = SettingsTopic.DEFAULTS,
+            )
+        }
+        compose.onNodeWithContentDescription("חזרה").performClick()
+        assertEquals(1, left)
     }
 
     /** A search finds a setting by a word of its explanation, and opens its topic. */
@@ -331,6 +383,10 @@ class SettingsScreenshotTest {
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneSettingsDefaults() = settingsDefaults()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneSettingsSearch() = settingsSearch()
 
     @Test
@@ -342,6 +398,44 @@ class SettingsScreenshotTest {
     fun miniPhoneSettingsAbout() = settingsAbout()
 
     private companion object {
+        val DEFAULT_APPS = listOf(
+            DefaultAppChoice(
+                DefaultAppKind.NAVIGATION,
+                "core.navigation/nav_app",
+                listOf(
+                    DefaultAppOption("waze", "וויז"),
+                    DefaultAppOption("gmaps", "גוגל מפות"),
+                    DefaultAppOption("organic", "אורגניק מאפס"),
+                    DefaultAppOption("osmand", "אוסמאנד"),
+                ),
+                defaultId = "waze",
+                canAsk = true,
+                chosen = "gmaps",
+            ),
+            DefaultAppChoice(
+                DefaultAppKind.MUSIC,
+                "core.music/music_player",
+                listOf(DefaultAppOption("com.sec.android.app.music", "סמסונג")),
+                defaultId = null,
+                canAsk = false,
+            ),
+            DefaultAppChoice(
+                DefaultAppKind.MESSAGES,
+                "core.messages/msg_app",
+                listOf(DefaultAppOption("sms", "הודעה"), DefaultAppOption("whatsapp", "וואטסאפ")),
+                defaultId = "sms",
+                canAsk = true,
+                chosen = ChoiceStore.ASK,
+            ),
+            DefaultAppChoice(
+                DefaultAppKind.CALENDAR,
+                "core.calendar/cal_app",
+                listOf(DefaultAppOption("com.google.android.calendar", "יומן גוגל")),
+                defaultId = null,
+                canAsk = false,
+            ),
+        )
+
         val BUDS = VoiceReplies.bluetoothKey("00:00:5E:00:53:01")
         val CAR = VoiceReplies.bluetoothKey("00:00:5E:00:53:02")
     }

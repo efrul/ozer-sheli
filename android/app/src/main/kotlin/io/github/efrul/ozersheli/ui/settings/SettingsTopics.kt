@@ -10,6 +10,7 @@ import io.github.efrul.ozersheli.data.prefs.VoiceReplies
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
 import io.github.efrul.ozersheli.ui.skills.normalizeForSearch
+import kotlinx.serialization.Serializable
 
 /**
  * The topics of settings (docs/design/screens.md §12, "הגדרות לפי נושאים", U27), in the order of the list. Each is a page
@@ -30,6 +31,20 @@ enum class SettingsTopic(@DrawableRes val icon: Int, @StringRes val title: Int, 
     companion object {
         /** The topics of the list, without the pages inside them. */
         val listed: List<SettingsTopic> = entries.filter { it.parent == null }
+
+        /**
+         * Where the settings of a pack are ("התאמה" on a skill's page, docs/design/screens.md §8): the apps it opens,
+         * the city of its times, the access it needs. Null for a pack with no settings of its own.
+         */
+        fun ofPack(id: String): SettingsTopic? = when (id) {
+            "core.navigation", "core.music", "core.messages", "core.calendar", "core.calls" -> DEFAULTS
+            "core.hebcal" -> CALENDAR
+            "core.automation", "core.automation.device" -> AUTOMATIONS
+            "core.notifications" -> PRIVACY
+            "core.device" -> ADVANCED
+            "core.assistant" -> VOICE
+            else -> null
+        }
     }
 }
 
@@ -112,6 +127,10 @@ val SETTINGS_SEARCH: List<SettingsSearchEntry> = listOf(
     ),
     SettingsSearchEntry(R.string.settings_headset, null, SettingsTopic.VOICE),
     SettingsSearchEntry(R.string.settings_mic, R.string.settings_mic_body, SettingsTopic.VOICE),
+    SettingsSearchEntry(R.string.settings_default_navigation, R.string.settings_default_apps, SettingsTopic.DEFAULTS),
+    SettingsSearchEntry(R.string.settings_default_music, R.string.settings_default_apps, SettingsTopic.DEFAULTS),
+    SettingsSearchEntry(R.string.settings_default_messages, R.string.settings_default_apps, SettingsTopic.DEFAULTS),
+    SettingsSearchEntry(R.string.settings_default_calendar, R.string.settings_default_apps, SettingsTopic.DEFAULTS),
     SettingsSearchEntry(R.string.settings_direct_calls, R.string.settings_direct_calls_body, SettingsTopic.DEFAULTS),
     SettingsSearchEntry(R.string.settings_place_home, null, SettingsTopic.DEFAULTS),
     SettingsSearchEntry(R.string.settings_place_work, null, SettingsTopic.DEFAULTS),
@@ -153,3 +172,7 @@ fun searchSettings(query: String, text: (Int) -> String): List<SettingsSearchEnt
         words.all { it in haystack }
     }
 }
+
+/** Settings opened at one topic ([SettingsTopic.name]): "התאמה" on a skill's page. */
+@Serializable
+data class SettingsTopicRoute(val topic: String)

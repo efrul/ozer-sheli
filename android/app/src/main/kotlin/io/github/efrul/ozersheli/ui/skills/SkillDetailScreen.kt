@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -38,6 +39,7 @@ import io.github.efrul.ozersheli.designsystem.component.segmentShape
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
+import io.github.efrul.ozersheli.ui.settings.SettingsTopic
 
 /** An app screen that a skill's sentences fill (docs/design/screens.md §8, [פתיחת המסך]). */
 enum class SkillScreen { NOTES, REMINDERS, LISTS, AUTOMATIONS }
@@ -60,6 +62,8 @@ data class SkillDetailActions(
     val onTry: (SkillSentence) -> Unit = {},
     val onOpenScreen: (SkillScreen) -> Unit = {},
     val onManage: () -> Unit = {},
+    /** "התאמה": opens the skill's topic in settings. */
+    val onTune: (SettingsTopic) -> Unit = {},
 )
 
 /**
@@ -100,6 +104,17 @@ fun SkillDetailScreen(state: SkillDetailUiState, actions: SkillDetailActions, mo
                             .padding(horizontal = OzerTheme.spacing.screen, vertical = 8.dp)
                             .heightIn(min = 48.dp),
                     ) { Text(stringResource(R.string.skills_open_screen)) }
+                }
+            }
+            SettingsTopic.ofPack(skill.id)?.let { topic ->
+                item("tune") {
+                    FilledTonalButton(
+                        onClick = { actions.onTune(topic) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = OzerTheme.spacing.screen, vertical = 4.dp)
+                            .heightIn(min = 48.dp),
+                    ) { Text(stringResource(R.string.skills_tune, stringResource(topic.title))) }
                 }
             }
             if (skill.sentences.isNotEmpty()) {

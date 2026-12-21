@@ -47,6 +47,9 @@ class SkillsIndex(private val graph: AppGraph, private val config: NluConfig = N
         return base.withHistory(used)
     }
 
+    /** The sentence for "אפשר גם לומר" of the tool [toolId], without the history; null when none passes its tests. */
+    suspend fun sentenceFor(toolId: String): String? = load().catalog.sentenceFor(toolId)?.text
+
     /** [skill] with the answers of its sentences that only read, where they can be worked out here. */
     suspend fun withAnswers(skill: Skill): Skill {
         val answers = load().answers
