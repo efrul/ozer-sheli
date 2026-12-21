@@ -1,5 +1,7 @@
 package io.github.efrul.ozersheli.data.suggest
 
+import io.github.efrul.ozersheli.data.action.Action
+import io.github.efrul.ozersheli.data.action.ActionCatalog
 import java.time.DayOfWeek
 import java.time.LocalDateTime
 
@@ -8,11 +10,16 @@ import java.time.LocalDateTime
  * install), the tools whose use counts for it, and when in the day or week it tends to help.
  */
 class CatalogEntry(
-    val action: SuggestedAction,
+    val action: Action,
     val prior: Double,
     val toolIds: Set<String>,
     /** Any phrasing of these tools does the same, so a phrasing learned from history replaces this action. */
     val replacedByLearned: Boolean = false,
+    /**
+     * The action does what these tools do without words (a switch, a screen): a request to them said again and again
+     * counts as a use of this action, and is not learned as an action of its own.
+     */
+    val absorbsLearned: Boolean = false,
     val contexts: List<TimeContext> = emptyList(),
 )
 
@@ -34,50 +41,17 @@ class TimeContext(
     }
 }
 
-/** The starter actions (docs/design/screens.md §1). Labels and texts are the UI copy, in Hebrew. */
+/**
+ * What the ranker knows of the starter actions (docs/design/screens.md §1) before any history. The actions themselves
+ * are in [ActionCatalog]; their ids, and so what was pinned, are the same as before 0.5.
+ */
 object SuggestionCatalog {
-    const val AGENDA = "agenda"
-    const val ALARM = "alarm"
-    const val BATTERY = "battery"
-    const val CANDLES = "candles"
-    const val MEDIA = "media"
-    const val NOTE = "note"
-    const val REMINDER = "reminder"
-    const val SHABBAT = "shabbat"
-    const val SHOPPING = "shopping"
-    const val TIMER = "timer"
-    const val TORCH = "torch"
-
     val entries: List<CatalogEntry> = listOf(
+        CatalogEntry(ActionCatalog.note, prior = 0.50, toolIds = setOf("notes.create")),
+        CatalogEntry(ActionCatalog.reminder, prior = 0.48, toolIds = setOf("reminders.create")),
+        CatalogEntry(ActionCatalog.timer, prior = 0.46, toolIds = setOf("timer.set")),
         CatalogEntry(
-            SuggestedAction(NOTE, "פתק", "note", SuggestionRun.Type("פתק: "), SuggestionScreen.NEW_NOTE),
-            prior = 0.50,
-            toolIds = setOf("notes.create"),
-        ),
-        CatalogEntry(
-            SuggestedAction(
-                REMINDER,
-                "תזכורת",
-                "reminder",
-                SuggestionRun.Type("תזכורת "),
-                SuggestionScreen.NEW_REMINDER,
-            ),
-            prior = 0.48,
-            toolIds = setOf("reminders.create"),
-        ),
-        CatalogEntry(
-            SuggestedAction(TIMER, "טיימר", "timer", SuggestionRun.Type("טיימר ל")),
-            prior = 0.46,
-            toolIds = setOf("timer.set"),
-        ),
-        CatalogEntry(
-            SuggestedAction(
-                SHOPPING,
-                "קניות",
-                "cart",
-                SuggestionRun.Say("מה ברשימת הקניות?"),
-                SuggestionScreen.SHOPPING_LIST,
-            ),
+            ActionCatalog.shopping,
             prior = 0.44,
             toolIds = setOf("lists.show", "lists.add"),
             contexts = listOf(
@@ -89,23 +63,24 @@ object SuggestionCatalog {
                 ),
             ),
         ),
+        // A tap switches it over, so "תדליק את הפנס" said again and again counts for this tile instead of a new one.
         CatalogEntry(
-            SuggestedAction(TORCH, "פנס", "torch", SuggestionRun.Say("להדליק את הפנס")),
+            ActionCatalog.torch,
             prior = 0.42,
-            toolIds = setOf("torch.set"),
-            replacedByLearned = true,
+            toolIds = setOf("torch.set", "torch.toggle"),
+            absorbsLearned = true,
             contexts = listOf(
                 TimeContext(0.5, "שעות החשכה", SuggestionReason.Kind.TIME_OF_DAY, hours = 19..5),
             ),
         ),
         CatalogEntry(
-            SuggestedAction(BATTERY, "סוללה", "battery", SuggestionRun.Say("כמה סוללה נשארה?")),
+            ActionCatalog.battery,
             prior = 0.40,
             toolIds = setOf("battery.status"),
             replacedByLearned = true,
         ),
         CatalogEntry(
-            SuggestedAction(AGENDA, "סדר היום", "agenda", SuggestionRun.Say("מה יש לי לעשות היום?")),
+            ActionCatalog.agenda,
             prior = 0.38,
             toolIds = setOf("reminders.list"),
             replacedByLearned = true,
@@ -114,21 +89,16 @@ object SuggestionCatalog {
             ),
         ),
         CatalogEntry(
-            SuggestedAction(ALARM, "שעון מעורר", "alarm", SuggestionRun.Type("שעון מעורר ל")),
+            ActionCatalog.alarm,
             prior = 0.36,
             toolIds = setOf("alarm.set", "alarms.show"),
             contexts = listOf(
                 TimeContext(0.5, "שעות הערב", SuggestionReason.Kind.TIME_OF_DAY, hours = 20..23),
             ),
         ),
+        CatalogEntry(ActionCatalog.media, prior = 0.20, toolIds = setOf("media.control"), replacedByLearned = true),
         CatalogEntry(
-            SuggestedAction(MEDIA, "מוזיקה", "music", SuggestionRun.Say("המשך לנגן")),
-            prior = 0.20,
-            toolIds = setOf("media.control"),
-            replacedByLearned = true,
-        ),
-        CatalogEntry(
-            SuggestedAction(SHABBAT, "זמני שבת", "candle", SuggestionRun.Say("מתי כניסת שבת?")),
+            ActionCatalog.shabbat,
             prior = 0.18,
             toolIds = setOf("zmanim.get", "hebcal.parsha"),
             contexts = listOf(
@@ -140,13 +110,5 @@ object SuggestionCatalog {
                 ),
             ),
         ),
-    )
-
-    /** The reminder to light candles, offered only while candle lighting is a few hours away. */
-    fun candlesAction(reminderTime: String): SuggestedAction = SuggestedAction(
-        id = CANDLES,
-        label = "תזכורת לנרות",
-        icon = "candle",
-        run = SuggestionRun.Say("תזכורת להדליק נרות ב-$reminderTime"),
     )
 }
