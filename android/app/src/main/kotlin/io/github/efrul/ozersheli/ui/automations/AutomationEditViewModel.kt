@@ -292,7 +292,7 @@ class AutomationEditViewModel(private val graph: AppGraph, private val idea: Str
             when (checked) {
                 is AutomationCheck.Ok -> {
                     val saved = runCatching {
-                        graph.automationManager.save(checked.plan, checked.text) && keepOnEnd(d)
+                        graph.automationManager.save(checked.plan, checked.text, d.onEnd) != null
                     }.getOrDefault(false)
                     draft.update { if (saved) it.copy(done = true) else it.copy(saving = false, problem = failed) }
                 }
@@ -302,16 +302,6 @@ class AutomationEditViewModel(private val graph: AppGraph, private val idea: Str
                 null -> draft.update { it.copy(saving = false, problem = failed) }
             }
         }
-    }
-
-    /**
-     * "בסיום" of the automation just saved (U42): the newest, since saving gives no id back. Keeping is the default,
-     * so only "להחזיר למה שהיה" is set.
-     */
-    private suspend fun keepOnEnd(d: AutomationDraft): Boolean {
-        if (d.end == null || d.onEnd == SavedAutomation.END_KEEP) return true
-        val saved = graph.automations.all().maxByOrNull { it.createdAt } ?: return false
-        return graph.automationManager.setOnEnd(saved.id, d.onEnd) != null
     }
 
     private fun renumber(steps: List<DraftStep>): List<DraftStep> =
