@@ -36,6 +36,12 @@ class VoiceOutputs(
     @SuppressLint("InlinedApi")
     fun canListBluetooth(): Boolean = capabilities.hasPermission(Manifest.permission.BLUETOOTH_CONNECT)
 
+    /**
+     * Whether a connected Bluetooth output can be told apart: Android gives its address from Android 9. Before that a
+     * paired device could be chosen but would never count as connected, so none is offered.
+     */
+    fun canMatchBluetooth(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+
     /** The keys of the outputs connected now. */
     fun connected(): Set<String> {
         val audio = context.getSystemService(AudioManager::class.java) ?: return emptySet()
@@ -53,7 +59,7 @@ class VoiceOutputs(
     fun choices(): List<VoiceOutput> {
         val connected = connected()
         val wired = VoiceOutput(VoiceReplies.WIRED, null, "headphones", VoiceReplies.WIRED in connected)
-        if (!canListBluetooth()) return listOf(wired)
+        if (!canMatchBluetooth() || !canListBluetooth()) return listOf(wired)
         val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter ?: return listOf(wired)
         val paired = try {
             adapter.bondedDevices.orEmpty()

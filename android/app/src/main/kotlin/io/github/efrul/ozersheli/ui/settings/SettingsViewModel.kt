@@ -88,7 +88,8 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
             voiceReplies = assistant.voiceReplies,
             voiceDevices = assistant.voiceDevices,
             voiceOutputs = graph.voiceOutputs.choices(),
-            bluetoothListed = graph.voiceOutputs.canListBluetooth(),
+            // Before Android 9 there is nothing to ask for: the devices are not offered at all.
+            bluetoothListed = !graph.voiceOutputs.canMatchBluetooth() || graph.voiceOutputs.canListBluetooth(),
             listenAfterQuestion = assistant.listenAfterQuestion,
             listeningSound = assistant.listeningSound,
             listeningVibration = assistant.listeningVibration,
