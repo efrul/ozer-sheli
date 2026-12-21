@@ -51,6 +51,7 @@ import io.github.efrul.ozersheli.platform.CapabilityChecker
 import io.github.efrul.ozersheli.platform.DeviceClock
 import io.github.efrul.ozersheli.platform.DeviceInfo
 import io.github.efrul.ozersheli.platform.DeviceSignals
+import io.github.efrul.ozersheli.platform.HeadsetButton
 import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.platform.LocationReader
 import io.github.efrul.ozersheli.platform.LockedPhone
@@ -207,6 +208,7 @@ open class AppGraph(
 
     /** Whether the phone is locked, and which requests wait for it to be unlocked. */
     val lockedPhone: LockedPhone by lazy { LockedPhone(context) }
+    val headsetButton: HeadsetButton by lazy { HeadsetButton(context) }
     val intentLauncher: IntentLauncher by lazy { AndroidIntentLauncher(context) }
 
     /** The phone's position, for "איפה אני" and zmanim "לפי המיקום". */

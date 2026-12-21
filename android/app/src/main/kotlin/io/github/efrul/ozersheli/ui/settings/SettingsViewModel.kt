@@ -18,6 +18,7 @@ import io.github.efrul.ozersheli.packs.InstalledPack
 import io.github.efrul.ozersheli.packs.PackCandidate
 import io.github.efrul.ozersheli.packs.PackImportException
 import io.github.efrul.ozersheli.packs.PackReader
+import io.github.efrul.ozersheli.platform.HeadsetPress
 import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
 import io.github.efrul.ozersheli.platform.SecureSettings
 import kotlinx.coroutines.Dispatchers
@@ -84,6 +85,7 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
             listenAfterQuestion = assistant.listenAfterQuestion,
             listeningSound = assistant.listeningSound,
             listeningVibration = assistant.listeningVibration,
+            headset = HeadsetPress.entries.associateWith(graph.headsetButton::answer),
             micGranted = graph.capabilities.canRecordAudio(),
             historyEnabled = assistant.historyEnabled,
             directCalls = assistant.directCalls && ContextCompat.checkSelfPermission(
@@ -117,7 +119,7 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         )
     }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
-    /** Re-reads what can change outside the app: the default assistant, the mic permission, speech engines. */
+    /** Re-reads what can change outside the app: the default assistant, who answers a headset, the mic permission. */
     fun refresh() {
         refreshes.update { it + 1 }
     }

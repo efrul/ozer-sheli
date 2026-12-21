@@ -688,6 +688,7 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, pendingImpo
             onListenAfterQuestion = vm::setListenAfterQuestion,
             onListeningSound = vm::setListeningSound,
             onListeningVibration = vm::setListeningVibration,
+            onHeadset = { press -> graph.headsetButton.choose(context, press) },
             onOnboarding = { nav.navigate(OnboardingRoute) },
             onGrantMic = { micPermission.launch(Manifest.permission.RECORD_AUDIO) },
             onHistory = vm::setHistory,

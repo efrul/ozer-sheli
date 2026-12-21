@@ -9,9 +9,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
+import io.github.efrul.ozersheli.platform.HeadsetAnswer
+import io.github.efrul.ozersheli.platform.HeadsetPress
 import io.github.efrul.ozersheli.ui.settings.SettingsActions
 import io.github.efrul.ozersheli.ui.settings.SettingsScreen
 import io.github.efrul.ozersheli.ui.settings.SettingsUiState
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -104,11 +107,45 @@ class SettingsScreenshotTest {
         compose.captureRoot("settings_about")
     }
 
+    /**
+     * "כפתור האוזניות" when another app may answer it: with no default, what to choose in Android's question, and with
+     * another app chosen, where to clear it (docs/platform/assistant.md §3.1).
+     */
+    @Test
+    fun settingsHeadset() {
+        val chosen = mutableListOf<HeadsetPress>()
+        compose.setThemed {
+            SettingsScreen(
+                state = SettingsUiState(
+                    isDefaultAssistant = true,
+                    micGranted = true,
+                    version = "0.4.0",
+                    headset = mapOf(
+                        HeadsetPress.BLUETOOTH to HeadsetAnswer.Asks,
+                        HeadsetPress.WIRED to HeadsetAnswer.Other("com.example.voice", "חיפוש קולי"),
+                    ),
+                ),
+                actions = SettingsActions(onHeadset = chosen::add),
+                onBack = {},
+            )
+        }
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("כפתור האוזניות"))
+        compose.onNodeWithText("בלוטות׳: אין ברירת מחדל · חוטיות: חיפוש קולי").performClick()
+        compose.captureScreen("settings_headset")
+        compose.onNodeWithText("בחירה").performClick()
+        compose.onNodeWithText("שינוי").performClick()
+        assertEquals(listOf(HeadsetPress.BLUETOOTH, HeadsetPress.WIRED), chosen)
+    }
+
     // The same, on the mini phone.
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneSettings() = settings()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneSettingsHeadset() = settingsHeadset()
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
@@ -119,20 +156,25 @@ class SettingsScreenshotTest {
     fun miniPhoneSettingsListen() = settingsListen()
 
     /**
-     * The switches of "דיבור" that [settings] shows on a larger phone: listening after a question, and the sound and the
-     * vibration of listening (the use review, U9 and U10).
+     * The rest of "דיבור", which [settings] shows on a larger phone: listening after a question, the sound and the
+     * vibration of listening (the use review, U9 and U10), and a headset's button that Android asks about at every press.
      */
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneSettingsListening() {
         compose.setThemed {
             SettingsScreen(
-                state = SettingsUiState(isDefaultAssistant = true, micGranted = true, version = "0.4.0"),
+                state = SettingsUiState(
+                    isDefaultAssistant = true,
+                    micGranted = true,
+                    version = "0.4.0",
+                    headset = HeadsetPress.entries.associateWith { HeadsetAnswer.Asks },
+                ),
                 actions = SettingsActions(),
                 onBack = {},
             )
         }
-        // The first of the three goes to the top of the list, and the others follow it.
+        // The first of them goes to the top of the list, and the others follow it.
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("הקשבה אחרי שאלה"))
         compose.captureRoot("settings_listening")
     }

@@ -395,6 +395,17 @@
     <string name="settings_listening_sound_body">בתחילת ההקשבה ובסופה, גם באוזניות. במצב שקט נשאר רק הרטט</string>
     <string name="settings_listening_vibration">רטט בהקשבה</string>
     <string name="settings_listening_vibration_body">בתחילת ההקשבה ובסופה</string>
+    <string name="settings_headset">כפתור האוזניות</string>
+    <string name="settings_headset_ours">פותח אותי, גם כשהמסך כבוי</string>
+    <string name="settings_headset_asks">אין ברירת מחדל: אנדרואיד שואל בכל לחיצה את מי לפתוח, וכשהמסך כבוי לא רואים את השאלה</string>
+    <string name="settings_headset_other">פותח את %1$s</string>
+    <string name="settings_headset_kind">%1$s: %2$s</string>
+    <string name="settings_headset_bluetooth">בלוטות׳</string>
+    <string name="settings_headset_wired">חוטיות</string>
+    <string name="settings_headset_none">אין ברירת מחדל</string>
+    <string name="settings_headset_how">אנדרואיד שואל בכל לחיצה את מי לפתוח, וכשהמסך כבוי לא רואים את השאלה. כדאי לענות עליה כאן, פעם אחת: „עוזר שלי”, ואז „תמיד”.</string>
+    <string name="settings_headset_how_other">„שינוי” פותח את הדף של האפליקציה שעונה היום. שם, תחת „פתיחה כברירת מחדל”, מנקים את הבחירה, וחוזרים לכאן.</string>
+    <string name="settings_headset_choose">בחירה</string>
     <string name="settings_mic">הרשאת מיקרופון</string>
     <string name="settings_mic_body">בלי מיקרופון אפשר רק להקליד</string>
     <string name="settings_appearance">מראה</string>

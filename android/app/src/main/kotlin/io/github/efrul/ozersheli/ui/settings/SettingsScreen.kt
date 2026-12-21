@@ -56,6 +56,8 @@ import io.github.efrul.ozersheli.designsystem.component.IconContainer
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.packs.InstalledPack
+import io.github.efrul.ozersheli.platform.HeadsetAnswer
+import io.github.efrul.ozersheli.platform.HeadsetPress
 import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
 import io.github.efrul.ozersheli.stt.SpeechEngine
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
@@ -72,6 +74,8 @@ data class SettingsUiState(
     val listenAfterQuestion: Boolean = true,
     val listeningSound: Boolean = true,
     val listeningVibration: Boolean = false,
+    /** "כפתור האוזניות": which app each kind of headset opens (docs/platform/assistant.md §3.1). */
+    val headset: Map<HeadsetPress, HeadsetAnswer> = HeadsetPress.entries.associateWith { HeadsetAnswer.Ours },
     val micGranted: Boolean = false,
     val historyEnabled: Boolean = true,
     /** "חיוג ישיר": on only with the setting and `CALL_PHONE` both. */
@@ -124,6 +128,8 @@ data class SettingsActions(
     val onListenAfterQuestion: (Boolean) -> Unit = {},
     val onListeningSound: (Boolean) -> Unit = {},
     val onListeningVibration: (Boolean) -> Unit = {},
+    /** Opens what chooses who answers this kind of headset. */
+    val onHeadset: (HeadsetPress) -> Unit = {},
     val onOnboarding: () -> Unit = {},
     val onGrantMic: () -> Unit = {},
     val onHistory: (Boolean) -> Unit = {},
@@ -162,6 +168,7 @@ fun SettingsScreen(
     packImport: PackImportUi? = null,
 ) {
     var pickEngine by remember { mutableStateOf(false) }
+    var pickHeadset by remember { mutableStateOf(false) }
     var pickCity by remember { mutableStateOf(false) }
     var pickChip by remember { mutableStateOf(false) }
     var editPlace by remember { mutableStateOf<String?>(null) }
@@ -230,6 +237,14 @@ fun SettingsScreen(
                     body = stringResource(R.string.settings_listening_vibration_body),
                     checked = state.listeningVibration,
                     onChange = actions.onListeningVibration,
+                )
+            }
+            item("headset") {
+                val ours = state.headset.values.all { it == HeadsetAnswer.Ours }
+                SettingRow(
+                    title = stringResource(R.string.settings_headset),
+                    body = headsetSummary(state.headset),
+                    onClick = if (ours) null else ({ pickHeadset = true }),
                 )
             }
             if (!state.micGranted) {
@@ -481,6 +496,10 @@ fun SettingsScreen(
             },
             onDismiss = { pickEngine = false },
         )
+    }
+    if (pickHeadset) {
+        // It stays open while Android asks, and then shows who was chosen.
+        HeadsetDialog(state.headset, onChoose = actions.onHeadset, onDismiss = { pickHeadset = false })
     }
     if (pickChip) {
         AlertDialog(
