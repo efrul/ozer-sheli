@@ -36,7 +36,7 @@
 {"id": "call-0009", "text": "חייגי אפס חמש ארבע, שש שבע שמונה, תשע אפס אחת שתיים", "tool": "phone.dial_number", "params": {"number": "0546789012"}, "tags": ["fem", "words-num"]}
 {"id": "call-0010", "text": "אפשר לחייג ל-1-700-500-500?", "tool": "phone.dial_number", "params": {"number": "1700500500"}, "tags": ["indirect", "infinitive", "digits"]}
 {"id": "call-0011", "text": "תחייגו מאה ואחת", "tool": "phone.dial_number", "params": {"number": "101"}, "tags": ["plural", "short", "words-num"]}
-{"id": "dev-0001", "text": "פנס", "tool": "torch.set", "tags": ["short"]}
+{"id": "dev-0001", "text": "פנס", "tool": "torch.toggle", "tags": ["short"]}
 {"id": "dev-0002", "text": "תדליקי את הפנס", "tool": "torch.set", "params": {"state": "on"}, "tags": ["fem", "short"]}
 {"id": "dev-0003", "text": "תכבה אתהפנס", "tool": "torch.set", "params": {"state": "off"}, "tags": ["masc", "short", "typo"]}
 {"id": "dev-0004", "text": "תעשה אור עם הטלפון, אני לא רואה כלום", "tool": "torch.set", "params": {"state": "on"}, "tags": ["masc", "slang"]}
@@ -313,7 +313,7 @@
 {"id": "call-0022", "text": "תחייג לי 050-765-4321", "tool": "phone.dial_number", "params": {"number": "0507654321"}, "tags": ["masc", "digits"]}
 {"id": "call-0023", "text": "תתקשרי למספר אפס שלוש שש אחד שתיים שלוש ארבע חמש שש", "tool": "phone.dial_number", "params": {"number": "036123456"}, "tags": ["fem", "words-num"]}
 {"id": "call-0024", "text": "מה המספר של דני", "tool": "contacts.number", "params": {"contact": "דני"}, "tags": ["short"]}
-{"id": "dev-0064", "text": "flashlight", "tool": "torch.set", "tags": ["short", "english-mix"]}
+{"id": "dev-0064", "text": "flashlight", "tool": "torch.toggle", "tags": ["short", "english-mix"]}
 {"id": "dev-0065", "text": "פנס כבה", "tool": "torch.set", "params": {"state": "off"}, "tags": ["short"]}
 {"id": "dev-0066", "text": "תדליק את הפנס של הטלפון בבקשה", "tool": "torch.set", "params": {"state": "on"}, "tags": ["masc", "polite"]}
 {"id": "dev-0067", "text": "יותר בשקט", "tool": "volume.adjust", "params": {"direction": "down"}, "tags": ["short", "slang"]}

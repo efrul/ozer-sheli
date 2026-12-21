@@ -462,9 +462,14 @@
             "exact": 100.0
         },
         "torch.set": {
-            "lines": 9,
-            "accuracy": 88.9,
-            "exact": 88.9
+            "lines": 7,
+            "accuracy": 85.7,
+            "exact": 85.7
+        },
+        "torch.toggle": {
+            "lines": 2,
+            "accuracy": 100.0,
+            "exact": 100.0
         },
         "track.start": {
             "lines": 1,
