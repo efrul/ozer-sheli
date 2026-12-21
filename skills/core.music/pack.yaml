@@ -56,6 +56,9 @@ tools:
         - "~play [את] [<song_word> [של]] {query} (ב|עם|דרך) {player}"
         - "~play (ב|עם|דרך) {player} [את] [<song_word> [של]] {query}"
         - "~put [את] <song_word> [של] {query}"
+        # "תפעילו את עידן רייכל": "תפעיל" with a name is music when it is no app or saved automation, whose readings
+        # know the device's names and rank above this one for theirs (U64, stage1-rules §2.3).
+        - "(תפעיל|תפעילי|תפעילו|הפעל|הפעילי|הפעילו) [לי] את {query}"
         # "לשמוע" is the anchor; "אני רוצה" is a filler, and as a word of the template it would take "אני רוצה
         # שהטלפון לא יפריע".
         - "[בא לי] לשמוע [את] [<song_word> [של]] {query}"
@@ -73,6 +76,10 @@ tools:
       - text: "תשים לי את האלבום החדש של הדג נחש"
         params: { query: "החדש של הדג נחש" }
       - "בא לי לשמוע את ישי ריבו"
+      - text: "תפעיל את עידן רייכל"
+        params: { query: "עידן רייכל" }
+      - text: "תפעילי לי את שלמה ארצי"
+        params: { query: "שלמה ארצי" }
       - "אני רוצה לשמוע שירים של שלמה ארצי"
       - "נגן את הפלייליסט של הבוקר"
       - "תנגן בנגן את מזמור לדוד"
@@ -97,6 +104,8 @@ tools:
         params: { query: "ירושלים של זהב", player: com.sec.android.app.music }
       - "תחפש שירים בנגן"
     negatives:
+      - "תפעיל את וייז"
+      - "תפעילו את בוקר טוב"
       - "תנגן"
       - "תמשיכי לנגן"
       - "תנגני את המוזיקה"

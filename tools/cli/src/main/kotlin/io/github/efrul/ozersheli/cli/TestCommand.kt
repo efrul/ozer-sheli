@@ -26,6 +26,7 @@ class TestCommand(private val env: CommandEnv) {
             config,
             toolLookup = { registry.tool(it)?.tool },
             apps = project.installedApps(),
+            known = project.knownNames(),
         )
 
         var loadErrors = 0

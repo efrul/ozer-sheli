@@ -235,6 +235,13 @@ class PackValidator(
                     "\">=$CALENDAR_SINCE\""
                 error("engine-feature", root.key("engine"), message)
             }
+            val known = pack.tools.any { tool -> tool.params.values.any { it.known != null } }
+            if (known && KNOWN_SINCE > lowest) {
+                val message =
+                    "`known` came in engine $KNOWN_SINCE; an older one refuses the pack. Start the range at " +
+                        "\">=$KNOWN_SINCE\""
+                error("engine-feature", root.key("engine"), message)
+            }
         }
 
         private fun checkManifest() {
@@ -600,6 +607,9 @@ class PackValidator(
                         "`prefer: ${prefer.name.lowercase()}` only affects time and datetime params",
                     )
                 }
+                if (spec.known != null && spec.type != ParamType.TEXT) {
+                    warning("param", at.key("known"), "`known` only affects text params")
+                }
                 if (spec.required && spec.default != null) {
                     warning("param", at.key("default"), "a required param with a default is never asked")
                 }
@@ -804,6 +814,9 @@ class PackValidator(
 
         /** The engine that knows `prefer: calendar` on a date param (stage1-rules §4, U24). */
         private val CALENDAR_SINCE = SemVer(0, 5, 0)
+
+        /** The engine that knows a param's `known`. */
+        private val KNOWN_SINCE = SemVer(0, 5, 0)
 
         private val LONE_SLOT = Regex("""^\s*\{([A-Za-z_][A-Za-z0-9_]*)\}\s*$""")
 

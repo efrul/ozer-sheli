@@ -81,6 +81,8 @@ class PackTester(
     private val toolLookup: (String) -> Tool? = { null },
     /** The apps installed on the phone being imagined: `{app}` alone matches their names (stage1-rules.md §2.3). */
     private val apps: InstalledApps = InstalledApps.NONE,
+    /** Other names the imagined phone knows, by kind: the saved automations (U64). */
+    private val known: Map<String, InstalledApps> = emptyMap(),
 ) {
     fun test(packs: List<LoadedPack>): PackTestReport = PackTestReport(packs.flatMap { test(it).results })
 
@@ -141,14 +143,16 @@ class PackTester(
     private fun example(pack: Pack, tool: Tool, example: Example): TestCaseResult {
         val now = parseNow(example.now)
         val base = TestCaseResult(pack.id, TestCaseKind.EXAMPLE, tool.id, "", example.text, passed = false)
-        val found = recognize(example.text, RecognitionContext(now = now, kinds = kindsOf(tool), apps = apps))
+        val found =
+            recognize(example.text, RecognitionContext(now = now, kinds = kindsOf(tool), apps = apps, known = known))
         return checkSingle(base, tool, example.params, found, now)
     }
 
     private fun negative(pack: Pack, tool: Tool, negative: Negative): TestCaseResult {
         val now = parseNow(negative.now)
         val base = TestCaseResult(pack.id, TestCaseKind.NEGATIVE, tool.id, "", negative.text, passed = false)
-        val found = recognize(negative.text, RecognitionContext(now = now, kinds = kindsOf(tool), apps = apps))
+        val found =
+            recognize(negative.text, RecognitionContext(now = now, kinds = kindsOf(tool), apps = apps, known = known))
         found.exceptionOrNull()?.let {
             return base.copy(message = "recognizer error: ${it.message ?: it::class.simpleName}")
         }
@@ -162,7 +166,7 @@ class PackTester(
 
     private fun testCase(pack: Pack, case: PackTestCase): TestCaseResult {
         val now = parseNow(case.now)
-        val context = RecognitionContext(now = now, lastToolId = case.context?.previousTool, apps = apps)
+        val context = RecognitionContext(now = now, lastToolId = case.context?.previousTool, apps = apps, known = known)
         val base =
             TestCaseResult(
                 pack.id,

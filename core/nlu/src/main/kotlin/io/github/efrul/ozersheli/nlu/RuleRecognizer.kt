@@ -237,7 +237,7 @@ class RuleRecognizer @JvmOverloads constructor(
             val intent = intents[t.intentIndex]
             // A template that is only an app slot reads nothing when the device's apps are not known.
             if ((context.kinds == null || intent.kind in context.kinds) && !(t.onlyApp && context.apps.isEmpty)) {
-                val m = matcher.match(t)
+                val m = matcher.match(t)?.let { known(it, intent, context) }
                 if (m != null) {
                     val prev = bestByIntent[t.intentIndex]
                     if (prev == null || compareMatches(m, prev) < 0) bestByIntent[t.intentIndex] = m
@@ -246,6 +246,43 @@ class RuleRecognizer @JvmOverloads constructor(
             ti = candidates.nextSetBit(ti + 1)
         }
         return bestByIntent.map { (i, m) -> Ranked(toInterpretation(intents[i], m), m, intents[i]) }
+    }
+
+    /**
+     * [m] with its values checked against the names the device knows (U64): one that is a known name counts as a list
+     * item, and one that is none lowers the score by [UNKNOWN_NAME]. A template that is only an app slot already
+     * matches installed apps only.
+     */
+    private fun known(m: TemplateMatch, intent: IntentSpec, context: RecognitionContext): TemplateMatch {
+        if (m.template.onlyApp) return m
+        var found = 0
+        var unknown = 0
+        for (c in m.captures) {
+            val spec = intent.slots[c.name] ?: continue
+            val kind = spec.known ?: if (spec.type == SlotType.APP) Known.APPS else continue
+            val names = (if (kind == Known.APPS) context.apps else context.known[kind]) ?: continue
+            if (names.isEmpty) continue
+            val text = when (val v = c.value) {
+                is SlotValue.Text -> v.value
+                is SlotValue.Entity -> v.query
+                else -> continue
+            }
+            val words = Tokenizer.tokenize(text).filter { it.type != TokenType.PUNCT }.map { it.text }
+            if (names.distance(words) != null) found++ else unknown++
+        }
+        if (found == 0 && unknown == 0) return m
+        return TemplateMatch(
+            template = m.template,
+            score = if (unknown > 0) m.score * UNKNOWN_NAME else m.score,
+            captures = m.captures,
+            userCoverage = m.userCoverage,
+            refCoverage = m.refCoverage,
+            typedSlots = m.typedSlots,
+            freeWords = m.freeWords,
+            literalWords = m.literalWords,
+            skipped = m.skipped,
+            knownNames = found,
+        )
     }
 
     private fun toInterpretation(intent: IntentSpec, m: TemplateMatch): Interpretation {
@@ -484,8 +521,12 @@ class RuleRecognizer @JvmOverloads constructor(
             return listItems(b).compareTo(listItems(a))
         }
 
-        /** Typed values that are items of a closed list: a holiday by its name ranks above a date that reads it. */
-        fun listItems(m: TemplateMatch): Int = m.captures.count { !it.free && it.value is SlotValue.Enum }
+        /** Typed values that are items of a closed list (a holiday by its name ranks above a date that reads it), and known names. */
+        fun listItems(m: TemplateMatch): Int =
+            m.captures.count { !it.free && it.value is SlotValue.Enum } + m.knownNames
+
+        /** The score of a reading whose value is no name of its kind, of those the device knows (U64). */
+        const val UNKNOWN_NAME = 0.85
 
         val ORDER: Comparator<Ranked> = Comparator { a, b -> compareMatches(a.match, b.match) }
     }

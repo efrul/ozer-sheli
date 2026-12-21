@@ -41,9 +41,13 @@ tools:
         - "~enter (ל|אל ){app}"
         - "~run_app [את] {app}"
         - "~start [את] (אפליקציה|אפליקציית) {app}"
+        # "תפעילו את וייז": an installed app ranks above music, and a name that is none ranks below (U64).
+        - "~start [את] {app}"
         - "(תכניס|תכניסי|תכניסו|הכנס|הכניסי) אותי ל{app}"
         - "{app}"                         # only an installed app's name, alone ("מחשבון")
     examples:
+      - text: "תפעיל את וייז"
+        params: { app: "וייז" }
       - text: "תפתח את וייז"
         params: { app: "וייז" }
       - text: "תפתחי וואטסאפ"
@@ -77,6 +81,7 @@ tools:
         params: { app: "גוגל מפות" }
       - "ספוטיפי"
     negatives:
+      - "תפעיל את עידן רייכל"
       - "תפתח הגדרות וויפי"
       - "תפתח את השעונים"
       - "תנווט לעבודה"

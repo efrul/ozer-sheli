@@ -231,6 +231,13 @@ enum class TimePrefer(val preference: TimePreference) {
     CALENDAR(TimePreference.CALENDAR),
 }
 
+/** Kinds of names the device knows that a text param's value can be (`known:`, U64). */
+@Serializable
+enum class KnownKind(val key: String) {
+    @SerialName("automations")
+    AUTOMATIONS(io.github.efrul.ozersheli.nlu.Known.AUTOMATIONS),
+}
+
 /** A typed tool parameter. */
 @Serializable
 data class ParamSpec(
@@ -245,6 +252,8 @@ data class ParamSpec(
     val default: JsonElement? = null,
     /** For `enum` params: a list name from the pack's `lists` (or a global lexicon list). */
     val list: String? = null,
+    /** For `text` params: the names the value is one of, when the device knows them (`automations`). */
+    val known: KnownKind? = null,
 )
 
 /** Types of returned fields: the param types plus generic containers. */

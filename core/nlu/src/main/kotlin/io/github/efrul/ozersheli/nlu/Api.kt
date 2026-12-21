@@ -70,7 +70,22 @@ data class SlotSpec(
     /** For [SlotType.ENUM]: key in [Lexicon.lists] (core:skills qualifies pack lists as "<packId>/<name>"). */
     val list: String? = null,
     val prefer: TimePreference = TimePreference.FUTURE,
+    /**
+     * The kind of names the value is ([Known]): with names of that kind in [RecognitionContext.known], a reading whose
+     * value is one of them ranks above an equal one, and a reading whose value is none of them ranks lower (U64,
+     * docs/nlu/stage1-rules.md §2.3). An [SlotType.APP] slot is [Known.APPS] without saying so.
+     */
+    val known: String? = null,
 )
+
+/** Kinds of names the device knows, for [SlotSpec.known]. */
+object Known {
+    /** The installed apps ([RecognitionContext.apps]). */
+    const val APPS = "apps"
+
+    /** The names of the saved automations. */
+    const val AUTOMATIONS = "automations"
+}
 
 /** One tool as the recognizer sees it. */
 data class IntentSpec(
@@ -273,6 +288,8 @@ data class RecognitionContext(
     val maxResults: Int = 5,
     /** The apps installed on the device: a template that is only an app slot (`{app}`) matches one of their names. */
     val apps: InstalledApps = InstalledApps.NONE,
+    /** Other names the device knows, by kind ([Known]): the saved automations. None of a kind: not known. */
+    val known: Map<String, InstalledApps> = emptyMap(),
 )
 
 /**

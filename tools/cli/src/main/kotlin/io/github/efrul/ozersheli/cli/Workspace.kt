@@ -64,6 +64,7 @@ class Workspace(val workingDir: Path, val root: Path?) {
 
         /** The spoken names of common apps, in the lexicon directory ([Project.installedApps]). */
         const val APPS = "apps.yaml"
+        const val KNOWN = "known.yaml"
         const val BENCHMARK = "nlu-data/benchmark/he"
         const val BASELINE = "nlu-data/benchmark/baseline.json"
 
@@ -140,6 +141,20 @@ class Project(private val workspace: Workspace, private val wiring: NluWiring, p
      * the phone had them all, so that "מחשבון" alone opens the calculator (docs/nlu/stage1-rules.md §2.3). None when
      * there is no such file.
      */
+
+    /**
+     * The other names `test`, `run` and `bench` treat as known on the device, by kind: the lexicon directory's
+     * `known.yaml` (U64). None when there is no such file.
+     */
+    fun knownNames(): Map<String, InstalledApps> {
+        val file = lexiconDir?.resolve(Workspace.KNOWN)?.takeIf { it.isRegularFile() } ?: return emptyMap()
+        return try {
+            wiring.knownNames(file)
+        } catch (e: IllegalArgumentException) {
+            throw CliFailure("cannot read ${workspace.display(file)}: ${e.message}")
+        }
+    }
+
     fun installedApps(): InstalledApps {
         val file = lexiconDir?.resolve(Workspace.APPS)?.takeIf { it.isRegularFile() } ?: return InstalledApps.NONE
         return try {
