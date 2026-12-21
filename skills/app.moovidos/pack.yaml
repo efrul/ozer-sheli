@@ -5,6 +5,7 @@ engine: ">=0.5.0"
 name: { he: "מובידוס", en: "Moovidos" }
 description:
   he: "תחבורה ציבורית ממובידוס, בלי אינטרנט: העוזר עונה על זמני יציאה בתחנה, תחנות קרובות, מסלול באוטובוס וברכבת וכיווני קו, ופותח את המסך המתאים במובידוס."
+summary: { he: "מתי יוצא האוטובוס, מה התחנות הקרובות ואיך מגיעים, ממובידוס" }
 category: navigation
 tags: [transit, bus, train, offline]
 author: ozer-sheli

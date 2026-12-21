@@ -141,7 +141,9 @@ data class EngineOptions(
  *   ("תמיד בפרדס"), and is then not asked for again ([EngineOptions.choices]).
  * - `confirm: always` tools and automations give `NeedsConfirmation`; [confirm] runs or saves them, and "כן" or "לא"
  *   answers the last one asked.
- * - Undo: every undoable run is pushed on a stack; [undo] and the `assistant.undo` builtin pop it.
+ * - Undo: every undoable run is pushed on a stack, with what it was. [undo] (the card's button) pops it. "בטל" undoes it
+ *   at once only while it is the last thing that happened, within [EngineOptions.confirmationTimeout]: after any other
+ *   request, a question or a failure, it asks first which action it would undo. Either says what was undone.
  * - Within [EngineOptions.dialogTimeout] of a single action, a correction ("לא, בתשע") undoes it and runs it again
  *   with the value changed, and a continuation ("ותוסיף גם לחם", "וגם ביצים") runs the same tool again with the
  *   values it does not say taken from the last run ([DialogWords]).
@@ -173,6 +175,12 @@ class DefaultAssistantEngine(
     private var lastTool: Pair<String, LocalDateTime>? = null
     private var lastRun: LastRun? = null
     private var lastUndo: UndoEntry? = null
+
+    /** The action the last call did, which "בטל" undoes without asking; set by [execute], taken by the next call. */
+    private var justDone: UndoEntry? = null
+
+    /** [justDone] as the call that is being handled found it: what "בטל" in it may undo at once. */
+    private var undoWindow: UndoEntry? = null
 
     /** The question a kept answer last answered, for "תשאלו אותי בכל פעם" when no action is open any more. */
     private var lastKept: String? = null
@@ -220,6 +228,7 @@ class DefaultAssistantEngine(
         val now = request.now ?: LocalDateTime.now(clock)
         understood = null
         aboutPrivate = false
+        openUndoWindow()
         expire(now)
         val before = OpenDialog(question, choice, confirmations.toMap(), lastRun)
         val text = request.text.trim()
@@ -233,15 +242,20 @@ class DefaultAssistantEngine(
 
             hasPending() && lastOpen != null && isRepeat(text, now) -> askAgain(lastOpen!!)
 
+            request.tool != null -> picked(request.tool, text, now) ?: understandFor(request.tool, request, text, now)
+
             else -> pendingReply(text, now) ?: followUp(request, text, now) ?: understand(request, text, now)
         }
         if (response.isLockedOut()) reopen(before, now)
+        // "תודה" after an action is about it: "בטל" right after still undoes it.
+        if (Words.isThanks(text) && justDone == null) justDone = undoWindow
         response.also(::rememberSaid)
     }
 
     override suspend fun confirm(token: String): Response = mutex.withLock {
         val now = LocalDateTime.now(clock)
         aboutPrivate = false
+        openUndoWindow()
         expire(now)
         val pending = confirmations.remove(token) ?: return@withLock Response.Failed(Texts.EXPIRED, "unknown token")
         runPending(pending, now).also(::rememberSaid)
@@ -281,10 +295,27 @@ class DefaultAssistantEngine(
         lastOpenPrivate = aboutPrivate
     }
 
-    override suspend fun undo(): Response = mutex.withLock { undoLast() }
+    override suspend fun undo(): Response = mutex.withLock {
+        openUndoWindow()
+        undoLast()
+    }
+
+    /** What the last call did can be undone by words in this one, and in no later one ([undoByWords]). */
+    private fun openUndoWindow() {
+        undoWindow = justDone
+        justDone = null
+    }
+
+    override suspend fun holds(plan: Plan): Boolean? {
+        if (plan.conditions == null) return true
+        val context = BuiltinContext(LocalDateTime.now(clock), options.dryRun, options.fields.zone)
+        val report = runner.run(plan.copy(steps = emptyList()), context)
+        return if (report.error != null) null else report.conditionsMet
+    }
 
     override suspend fun run(plan: Plan, label: String): Response = mutex.withLock {
         val now = LocalDateTime.now(clock)
+        openUndoWindow()
         expire(now)
         clearPending()
         lastRun = null
@@ -292,10 +323,10 @@ class DefaultAssistantEngine(
         understood = Understood(last.call, label, 1.0)
         val asks = plan.steps.any { registry.tool(it.call)?.tool?.effectiveConfirm == ConfirmPolicy.ALWAYS }
         val response = if (asks) {
-            val token = remember(Action.Run(plan), now)
+            val token = remember(Action.Run(plan, label), now)
             Response.NeedsConfirmation(Texts.confirm(label), texts.card(last.call, label), token)
         } else {
-            execute(plan, now)
+            execute(plan, now, label)
         }
         response.also(::rememberSaid)
     }
@@ -354,7 +385,8 @@ class DefaultAssistantEngine(
             val index = pendingChoice.indexOf(text)
             if (index != null) {
                 choice = null
-                return proceed(pendingChoice.options[index], pendingChoice.utterance, now, confirmed = true)
+                // Picking settles what was meant, not whether to do it: a tool that always asks still asks.
+                return proceed(pendingChoice.options[index], pendingChoice.utterance, now, confirmed = false)
             }
         }
         val pendingQuestion = question ?: return null
@@ -371,7 +403,8 @@ class DefaultAssistantEngine(
             .distinct()
             .take(RANK_WEIGHTS.size)
         val readings = hypotheses.mapIndexed { i, hypothesis ->
-            val results = recognize(hypothesis, context)
+            // "לא תודה" is no undo, whatever else it may be read as (U50).
+            val results = recognize(hypothesis, context).filterNot { it.toolId == UNDO && Words.isThanks(hypothesis) }
             Reading(hypothesis, results, results.firstOrNull()?.let { 0.8 * it.score + 0.2 * RANK_WEIGHTS[i] })
         }
         val best = readings.filter { it.rank != null }.maxByOrNull { it.rank!! } ?: readings.first()
@@ -386,6 +419,49 @@ class DefaultAssistantEngine(
         val runnerUp = best.results.drop(1).firstOrNull { it.toolId != top.toolId }
         if (config.isClearWinner(top, runnerUp)) return proceed(top, best.text, now, confirmed = false)
         return clarify(best.results, best.text, now)
+    }
+
+    /**
+     * A request for [toolId] only ([Request.tool]): the best reading for that tool among the speech hypotheses runs, as
+     * a confident one would. Without one, the words are the answer to the tool's first question ("שלמה ארצי" is the
+     * song, "אמא" the contact), read as a reply to it would be; and when they are not that either, it asks the question.
+     * A tool that is not installed is read as an ordinary request.
+     */
+    private suspend fun understandFor(toolId: String, request: Request, text: String, now: LocalDateTime): Response {
+        val tool = registry.tool(toolId)?.tool ?: return understand(request, text, now)
+        question = null
+        choice = null
+        lastRun = null
+        val hypotheses = (listOf(text) + request.alternatives.map { it.trim() }).filter { it.isNotEmpty() }.distinct()
+        val context = recognition(now, toolId, maxResults = FOR_TOOL_RESULTS)
+        for (hypothesis in hypotheses) {
+            val read = recognize(hypothesis, context)
+                .firstOrNull { it.toolId == toolId && it.score >= config.suggestThreshold }
+            if (read != null) return proceed(read, hypothesis, now, confirmed = false)
+        }
+        val param = tool.params.entries.firstOrNull { (_, spec) -> spec.required && spec.default == null }?.key
+            ?: return Response.NotUnderstood(Texts.NOT_UNDERSTOOD)
+        val spec = tool.params.getValue(param)
+        val asked = Interpretation(toolId, emptyMap(), score = 1.0, missing = listOf(param))
+        val value = hypotheses.firstNotNullOfOrNull { options.answers.parse(it, spec, listEntries(tool, spec), now) }
+        if (value == null) {
+            remember(asked, now)
+            question = Question(asked, text, param, confirmed = false, now)
+            return ask(tool, param, retry = false)
+        }
+        return proceed(asked.copy(params = mapOf(param to value), missing = emptyList()), text, now, confirmed = false)
+    }
+
+    /**
+     * [toolId] picked from the "did you mean" that is open for the same words (U54): that option goes on. Null when no
+     * such choice is open: then the words are read for that tool ([understandFor]), as "נסו שוב", history and a second
+     * tap send them once the choice is gone.
+     */
+    private suspend fun picked(toolId: String, text: String, now: LocalDateTime): Response? {
+        val open = choice?.takeIf { it.utterance == text } ?: return null
+        val option = open.options.firstOrNull { it.toolId == toolId } ?: return null
+        choice = null
+        return proceed(option, open.utterance, now, confirmed = false)
     }
 
     /** How a request at [now] is read: after [lastToolId], with the apps installed now ([EngineOptions.apps]). */
@@ -424,7 +500,7 @@ class DefaultAssistantEngine(
         }
         val labels = candidates.map { texts.interpretation(it, now) }
         choice = Choice(candidates, labels, utterance, now)
-        return Response.DidYouMean(candidates.mapIndexed { i, c -> Suggestion(labels[i], c.toolId, labels[i]) })
+        return Response.DidYouMean(candidates.mapIndexed { i, c -> Suggestion(labels[i], c.toolId, utterance) })
     }
 
     /** Asks for a missing value, confirms, or runs [interpretation]. */
@@ -440,6 +516,7 @@ class DefaultAssistantEngine(
         // Before anything else: a request that is held back changes nothing, and whoever answered its questions would hear
         // only then that the phone is locked.
         heldBack(listOf(tool.id))?.let { return it }
+        if (tool.id == UNDO) return undoByWords(now)
         val interpretation = withKeptAnswers(read, tool)
         remember(interpretation, now)
         val absent = tool.params.filter { (name, spec) ->
@@ -453,12 +530,13 @@ class DefaultAssistantEngine(
         }
         val plan = PlanBuilder.single(interpretation, utterance)
         options.listener?.onPlan(plan)
+        val label = texts.named(interpretation, now)
         if (!confirmed && tool.effectiveConfirm == ConfirmPolicy.ALWAYS) {
             val summary = texts.interpretation(interpretation, now)
-            val token = remember(Action.Run(plan), now)
+            val token = remember(Action.Run(plan, label), now)
             return Response.NeedsConfirmation(Texts.confirm(summary), texts.card(tool.id, summary), token)
         }
-        val response = execute(plan, now)
+        val response = execute(plan, now, label)
         lastRun = if (response is Response.Done) LastRun(interpretation, utterance, now, lastUndo) else null
         return response
     }
@@ -742,10 +820,10 @@ class DefaultAssistantEngine(
             plan.steps.any { registry.tool(it.call)?.tool?.effectiveConfirm == ConfirmPolicy.ALWAYS }
         if (needsConfirm) {
             val summary = texts.sequence(compound, now)
-            val token = remember(Action.Run(plan), now)
+            val token = remember(Action.Run(plan, texts.namedSequence(compound, now)), now)
             return Response.NeedsConfirmation(Texts.confirm(summary), ResultCard(Texts.SEQUENCE_TITLE, summary), token)
         }
-        return execute(plan, now)
+        return execute(plan, now, texts.namedSequence(compound, now))
     }
 
     /**
@@ -821,9 +899,14 @@ class DefaultAssistantEngine(
 
     private suspend fun runPending(pending: Pending, now: LocalDateTime): Response =
         when (val action = pending.action) {
-            is Action.Run -> execute(action.plan, now)
+            is Action.Run -> execute(action.plan, now, action.label)
+
             is Action.Proceed -> proceed(action.interpretation, action.utterance, now, confirmed = true)
+
             is Action.Save -> heldBack(action.plan) ?: save(action)
+
+            // Asked about while it was still the last one: anything undone since leaves nothing to undo here.
+            is Action.Undo -> if (undoStack.remove(action.entry)) undone(action.entry) else nothing()
         }
 
     private suspend fun save(automation: Action.Save): Response {
@@ -864,7 +947,8 @@ class DefaultAssistantEngine(
         return calls.any { isPrivate(it, gate, seen + id) }
     }
 
-    private suspend fun execute(plan: Plan, now: LocalDateTime): Response {
+    /** Runs [plan]; an action it does is pushed on the undo stack as [label] ("תזכורת חדשה (לקנות חלב, מחר ב-08:00)"). */
+    private suspend fun execute(plan: Plan, now: LocalDateTime, label: String): Response {
         heldBack(plan)?.let { return it }
         val report = runner.run(plan, BuiltinContext(now, options.dryRun, options.fields.zone))
         val last = plan.steps.lastOrNull()?.call
@@ -872,7 +956,8 @@ class DefaultAssistantEngine(
         val undo = report.undo
         lastUndo = null
         if (report.ok && undo != null) {
-            undoStack.addLast(UndoEntry(undo).also { lastUndo = it })
+            undoStack.addLast(UndoEntry(undo, label, now).also { lastUndo = it })
+            justDone = lastUndo
             while (undoStack.size > options.maxUndo) undoStack.removeFirst()
         }
         if (!report.conditionsMet) {
@@ -911,17 +996,38 @@ class DefaultAssistantEngine(
         }
     }
 
-    private suspend fun undoLast(): Response {
-        val entry = undoStack.removeLastOrNull() ?: return Response.Failed(Texts.NOTHING_TO_UNDO, "nothing to undo")
-        return try {
-            entry.undo()
-            Response.Done(Texts.UNDONE)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Response.Failed(Texts.UNDO_FAILED, e.message)
+    private suspend fun undoLast(): Response = undoStack.removeLastOrNull()?.let { undone(it) } ?: nothing()
+
+    /**
+     * "בטל" in words: the action the last call did is undone at once, while it is fresh. Any other action on the stack
+     * is older than something else that happened since (a question, a failure), so the user is asked first which
+     * action it is (U50).
+     */
+    private suspend fun undoByWords(now: LocalDateTime): Response {
+        val entry = undoStack.lastOrNull() ?: return nothing()
+        if (isFresh(entry, now)) {
+            undoStack.removeLast()
+            return undone(entry)
         }
+        val token = remember(Action.Undo(entry), now)
+        return Response.NeedsConfirmation(Texts.askUndo(entry.label), texts.card(UNDO, entry.label), token)
     }
+
+    /** Whether "בטל" may undo [entry] without asking: the last call did it, a short time before [now]. */
+    private fun isFresh(entry: UndoEntry, now: LocalDateTime): Boolean =
+        entry === undoWindow && !entry.at.plus(options.confirmationTimeout).isBefore(now)
+
+    /** Undoes [entry], already off the stack, and says what it was. */
+    private suspend fun undone(entry: UndoEntry): Response = try {
+        entry.undo()
+        Response.Done(Texts.undone(entry.label))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Response.Failed(Texts.UNDO_FAILED, e.message)
+    }
+
+    private fun nothing(): Response = Response.Failed(Texts.NOTHING_TO_UNDO, "nothing to undo")
 
     private fun remember(action: Action, now: LocalDateTime): String {
         val token = UUID.randomUUID().toString()
@@ -929,14 +1035,19 @@ class DefaultAssistantEngine(
         return token
     }
 
-    /** `assistant.undo`: pops the engine's undo stack. */
+    /**
+     * `assistant.undo` as a step of a plan: undoes the action the last call did, while it is fresh, and nothing older.
+     * The request "בטל" on its own does not get here: [undoByWords] answers it, and asks about an older action.
+     */
     private inner class UndoBuiltin : Builtin {
         override val id: String = UNDO
 
         override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
-            val entry = undoStack.removeLastOrNull() ?: return BuiltinResult.fail("nothing to undo")
+            val entry = undoStack.lastOrNull()?.takeIf { isFresh(it, context.now) }
+                ?: return BuiltinResult.fail("nothing to undo")
+            undoStack.removeLast()
             entry.undo()
-            return BuiltinResult()
+            return BuiltinResult(data = mapOf("text" to entry.label))
         }
     }
 
@@ -987,16 +1098,20 @@ class DefaultAssistantEngine(
     )
 
     private sealed interface Action {
-        data class Run(val plan: Plan) : Action
+        data class Run(val plan: Plan, val label: String) : Action
 
         data class Proceed(val interpretation: Interpretation, val utterance: String) : Action
 
         data class Save(val plan: Plan, val text: AutomationText) : Action
+
+        /** "בטל" asked about [entry] first: it was no longer the last thing that happened. */
+        class Undo(val entry: UndoEntry) : Action
     }
 
     private class Pending(val action: Action, val at: LocalDateTime)
 
-    private class UndoEntry(val undo: suspend () -> Unit)
+    /** An action that can be undone: [label] says what it was, [at] when it was done. */
+    private class UndoEntry(val undo: suspend () -> Unit, val label: String, val at: LocalDateTime)
 
     /** The last single action that ran, for a correction or a continuation; [undo] is its entry on the undo stack. */
     private class LastRun(
@@ -1011,6 +1126,9 @@ class DefaultAssistantEngine(
         const val HELP = "assistant.help"
         const val REPEAT = "assistant.repeat"
         const val MAX_RESULTS = 5
+
+        /** Readings of a request for one tool: enough that its own is among them behind stronger ones of others. */
+        const val FOR_TOOL_RESULTS = 20
         const val MAX_CHOICES = 3
 
         /** Weight of each speech hypothesis by rank (docs/platform/speech.md §5). */
@@ -1175,6 +1293,11 @@ internal object Words {
     private val YES =
         setOf("כן", "כן בבקשה", "בטח", "אישור", "מאשר", "מאשרת", "נכון", "יאללה", "סבבה", "אוקיי", "ok", "yes")
     private val NO = setOf("לא", "לא תודה", "לא צריך", "no")
+
+    /** Said after an answer, about it: never an undo, and "בטל" right after one still undoes the action before it. */
+    private val THANKS = setOf(
+        "תודה", "תודה רבה", "תודה לך", "תודה רבה לך", "לא תודה", "לא צריך", "סבבה", "אחלה", "יופי", "מעולה",
+    )
     private val CANCEL =
         setOf("בטל", "תבטל", "תבטלי", "תבטלו", "ביטול", "עזוב", "עזבי", "עזבו", "לא משנה", "די", "cancel")
     private val ORDINALS = listOf(
@@ -1188,6 +1311,8 @@ internal object Words {
     fun isYes(text: String): Boolean = key(text) in YES
 
     fun isNo(text: String): Boolean = key(text) in NO
+
+    fun isThanks(text: String): Boolean = key(text) in THANKS
 
     fun isCancel(text: String): Boolean = key(text) in CANCEL
 
@@ -1205,7 +1330,6 @@ internal object Texts {
     const val FAILED = "לא הצלחתי לבצע את הבקשה."
     const val EXPIRED = "הבקשה כבר לא בתוקף. אפשר לבקש שוב."
     const val RETRY = "לא הבנתי."
-    const val UNDONE = "ביטלתי את הפעולה האחרונה."
     const val NOTHING_TO_UNDO = "אין פעולה שאפשר לבטל."
     const val UNDO_FAILED = "לא הצלחתי לבטל את הפעולה."
     const val ASKING_EACH_TIME = "בסדר, אשאל בכל פעם."
@@ -1225,6 +1349,10 @@ internal object Texts {
     const val LOCKED = "הטלפון נעול. לבקשה הזו צריך קודם לפתוח את הנעילה."
 
     fun didYouMean(summary: String): String = "התכוונתם לזה: $summary?"
+
+    fun undone(label: String): String = "ביטלתי: $label."
+
+    fun askUndo(label: String): String = "הפעולה האחרונה שאפשר לבטל: $label. לבטל אותה?"
 
     fun kept(answer: String): String = "מעכשיו תמיד $answer."
 
@@ -1272,6 +1400,16 @@ internal class Summaries(private val registry: SkillRegistry) {
         val name = toolName(interpretation.toolId)
         return if (values.isEmpty()) name else "$name: ${values.joinToString(", ")}"
     }
+
+    /** `תזכורת חדשה (לקנות חלב, מחר ב-08:00)`: what an action was, for "ביטלתי: …". */
+    fun named(interpretation: Interpretation, now: LocalDateTime): String {
+        val summary = interpretation(interpretation, now)
+        val name = toolName(interpretation.toolId)
+        return if (summary == name) name else "$name (${summary.removePrefix("$name: ")})"
+    }
+
+    fun namedSequence(compound: CompoundInterpretation, now: LocalDateTime): String =
+        compound.steps.joinToString(", ואז ") { named(it, now) }
 
     fun sequence(compound: CompoundInterpretation, now: LocalDateTime): String =
         compound.steps.joinToString(", ואז ") { interpretation(it, now) }

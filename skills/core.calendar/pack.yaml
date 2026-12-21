@@ -1,9 +1,10 @@
 format: ozer-pack/1
 id: core.calendar
-version: 0.2.1
-engine: ">=0.3.0"
+version: 0.2.2
+engine: ">=0.5.0"
 name: { he: "יומן", en: "Calendar" }
 description: { he: "היומן של הטלפון: מה יש בו ביום מסוים, והוספת אירוע (אפליקציית היומן נפתחת עם הכותרת והשעה, והשמירה בלחיצה שם). בלי אינטרנט." }
+summary: { he: "לשאול מה יש ביומן, ולהוסיף אירוע" }
 category: time/calendar
 tags: [calendar, offline]
 author: ozer-sheli

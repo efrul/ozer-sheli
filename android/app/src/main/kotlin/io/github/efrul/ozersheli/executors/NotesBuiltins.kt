@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.executors
 
 import io.github.efrul.ozersheli.data.model.Note
+import io.github.efrul.ozersheli.data.repo.HebrewText
 import io.github.efrul.ozersheli.data.repo.NotesRepository
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.BuiltinContext
@@ -52,16 +53,27 @@ class NotesAppend(private val notes: NotesRepository) : Builtin {
     }
 }
 
+/** "האחרון", "הפתק האחרון": the note written last, rather than one with that word in it (U68). */
+internal fun saysLast(note: String): Boolean =
+    HebrewText.normalize(note).split(' ').filter { it.isNotEmpty() }.let { words ->
+        words.isNotEmpty() && words.all { it in LAST_WORDS }
+    }
+
+private val LAST_WORDS = setOf("האחרון", "האחרונה", "אחרון", "אחרונה", "הפתק", "פתק", "שכתבתי", "ששמרתי")
+
 /**
- * `notes.delete`: the note — `id`, or `note` (its title or words from it, "החניה") → `id`, `title`, `text` of the note
- * it deleted. Undo puts it back. Fails when no note matches, rather than deleting another.
+ * `notes.delete`: the note — `id`, or `note` (its title or words from it, "החניה", or "האחרון" for the one written
+ * last) → `id`, `title`, `text` of the note it deleted. Undo puts it back. Fails when no note matches, rather than
+ * deleting another.
  */
 class NotesDelete(private val notes: NotesRepository) : Builtin {
     override val id = "notes.delete"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val note = Args.string(args, "note")
         val target = Args.long(args, "id")?.let { notes.get(it) }
-            ?: Args.string(args, "note")?.let { notes.findByTitle(it) ?: notes.search(it).firstOrNull() }
+            ?: note?.takeIf(::saysLast)?.let { notes.latest() }
+            ?: note?.let { notes.findByTitle(it) ?: notes.search(it).firstOrNull() }
             ?: return BuiltinResult.fail("note not found")
         if (context.dryRun) return BuiltinResult(data = target.toData())
         notes.delete(target.id)

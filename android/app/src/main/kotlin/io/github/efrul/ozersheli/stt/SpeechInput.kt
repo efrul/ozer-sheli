@@ -146,7 +146,7 @@ class SpeechInput(private val context: Context, private val engines: SpeechEngin
             if (!active) return
             active = false
             val texts = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
-                .map { it.trim() }
+                .map(SpeechHints::withoutTrailingFillers)
                 .filter { it.isNotEmpty() }
             val scores = results?.getFloatArray(SpeechRecognizer.CONFIDENCE_SCORES)?.toList().orEmpty()
             if (texts.isEmpty()) {
