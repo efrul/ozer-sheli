@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.glance.appwidget.compose
 import io.github.efrul.ozersheli.data.action.Action
+import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.model.ListSummary
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
@@ -72,11 +73,15 @@ import kotlinx.coroutines.withContext
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** What the content section can offer: the user's lists and notes, and the actions of "הפעולות שלי". */
+/**
+ * What the content section can offer: the user's lists and notes, and the actions of "הפעולות שלי" with those of
+ * "גישה מהירה" ([quickActions]), which it shows until others are chosen.
+ */
 data class ContentChoices(
     val lists: List<ListSummary> = emptyList(),
     val notes: List<Note> = emptyList(),
     val actions: List<Action> = emptyList(),
+    val quickActions: List<String> = ActionCatalog.QUICK_DEFAULT,
 )
 
 /**
@@ -241,12 +246,12 @@ private fun LazyListScope.contentSection(
             }
         }
 
-        WidgetKind.MY_ACTIONS -> actionsSection(settings, choices.actions, onChange)
+        WidgetKind.MY_ACTIONS -> actionsSection(settings, choices.actions, choices.quickActions, onChange)
 
         WidgetKind.DIAL -> contactsSection(settings, onChange, onAddContact)
 
         WidgetKind.COMMAND_BAR, WidgetKind.NEXT_UP, WidgetKind.HEBREW_DATE, WidgetKind.SUGGESTIONS,
-        WidgetKind.DICTATE, WidgetKind.SONG,
+        WidgetKind.DICTATE, WidgetKind.SONG, WidgetKind.ZMANIM,
         -> Unit
     }
 }
@@ -294,21 +299,17 @@ private fun LazyListScope.contactsSection(
 }
 
 /**
- * The actions of "הפעולות שלי": a check for each, in the order they were chosen, up to [MyActionsWidget.MAX_ACTIONS].
- * Until one is changed, its defaults are the ones checked.
+ * The actions of "הפעולות שלי", the app's and the user's own: a check for each, in the order they were chosen, up to
+ * [MyActionsWidget.MAX_ACTIONS]. Until one is changed, those of "גישה מהירה" ([defaults]) are the ones checked.
  */
 private fun LazyListScope.actionsSection(
     settings: WidgetSettings,
     actions: List<Action>,
+    defaults: List<String>,
     onChange: (WidgetSettings) -> Unit,
 ) {
     val known = actions.map { it.id }.toSet()
-    val chosen = settings.actionIds.filter { it in known }.ifEmpty {
-        MyActionsWidget.DEFAULT_ACTIONS.filter {
-            it in
-                known
-        }
-    }
+    val chosen = settings.actionIds.filter { it in known }.ifEmpty { defaults.filter { it in known } }
     sectionTitle("content", R.string.widget_config_actions)
     item(key = "actions-hint") {
         Text(

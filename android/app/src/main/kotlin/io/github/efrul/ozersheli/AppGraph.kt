@@ -18,11 +18,14 @@ import io.github.efrul.ozersheli.automations.PhoneEventWatcher
 import io.github.efrul.ozersheli.automations.PlaceAlerts
 import io.github.efrul.ozersheli.automations.PlacePresenceStore
 import io.github.efrul.ozersheli.automations.WorkAutomationQueue
+import io.github.efrul.ozersheli.builtins.DayZmanim
 import io.github.efrul.ozersheli.builtins.HebrewYearly
 import io.github.efrul.ozersheli.builtins.PlacePosition
 import io.github.efrul.ozersheli.builtins.SavedPlaces
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
+import io.github.efrul.ozersheli.data.action.Action
+import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.PersonalActions
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
@@ -108,6 +111,7 @@ import io.github.efrul.ozersheli.updates.WorkUpdateScheduler
 import io.github.efrul.ozersheli.widgets.WidgetDependencies
 import io.github.efrul.ozersheli.widgets.WidgetEvent
 import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
+import io.github.efrul.ozersheli.widgets.zmanim.WidgetZman
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -332,6 +336,15 @@ open class AppGraph(
         )
     }
 
+    /** The app's actions and then the user's own, for "הפעולות שלי"; the app's alone when the user's cannot be read. */
+    override val actions: Flow<List<Action>>
+        get() = personalActions.actions
+            .map { own -> ActionCatalog.all + own }
+            .catch { e ->
+                if (e is CancellationException) throw e
+                emit(ActionCatalog.all)
+            }
+
     /**
      * For the widgets, which collect it in the process's scope: a state that cannot be read is unknown, never an
      * exception that would end the collection (or, in tests, surface in the next one).
@@ -367,6 +380,20 @@ open class AppGraph(
      */
     override fun hebrewDay(now: LocalDateTime, city: String?): HebrewDayInfo =
         HebrewDates.dayInfo(now, clock.zone, zmanimPlaceFor(city))
+
+    /**
+     * The day's zmanim from `:core:builtins` (KosherJava), as the zmanim screen has them, each at its last time (the
+     * Gra's where there are two), moved from the place's time zone to the phone's.
+     */
+    override fun dayZmanim(date: LocalDate, city: String?): List<WidgetZman> {
+        val place = zmanimPlaceFor(city)
+        return DayZmanim.day(date, place).map { zman ->
+            val here = date.atTime(zman.last).atZone(place.zone).withZoneSameInstant(clock.zone).toLocalDateTime()
+            WidgetZman(zman.id, zman.name, here)
+        }.sortedBy { it.at }
+    }
+
+    override fun zmanimPlaceName(city: String?): String? = zmanimPlaceFor(city).name.takeIf { it.isNotBlank() }
 
     override fun nextAlarm(): Instant? = runCatching { deviceInfo.nextAlarm() }.getOrNull()?.let(Instant::ofEpochMilli)
 

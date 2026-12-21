@@ -27,6 +27,7 @@ import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.lifecycle.lifecycleScope
+import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
@@ -102,11 +103,12 @@ class WidgetConfigActivity : ComponentActivity() {
                 val lists by deps.lists.summaries.collectAsState(emptyList())
                 val notes by deps.notes.notes.collectAsState(emptyList())
                 val actions by deps.actions.collectAsState(emptyList())
+                val quick by deps.settings.quickActions.collectAsState(ActionCatalog.QUICK_DEFAULT)
                 AppStyleTheme(look) {
                     WidgetConfigScreen(
                         kind = kind,
                         settings = draft,
-                        choices = ContentChoices(lists = lists, notes = notes, actions = actions),
+                        choices = ContentChoices(lists = lists, notes = notes, actions = actions, quickActions = quick),
                         opacityFloor = floor,
                         onChange = { draft = it },
                         onSave = { save(kind, glanceId, draft) },

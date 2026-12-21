@@ -13,6 +13,7 @@
 | `suggest/SuggestionsWidget` | פעולות מומלצות (4×1, 4×2): הדירוג של לוח הבית; הקשה שולחת לעוזר רק את מזהה הפעולה |
 | `actions/MyActionsWidget` | הפעולות שלי (1×1, 2×2, 4×2): הפעולות שנבחרו מ-`ActionCatalog`; מתג מתחלף במקום דרך `RunActionCallback`, וכל השאר נשלח לעוזר לפי המזהה |
 | `listen/ListenWidgets` | הכתבה (1×1), חיוג (1×1, 4×1, ו-4×2 עם אנשי קשר) ושיר (4×1): פותחים את העוזר מקשיב לכלי אחד, דרך הפעולה `Listen` שלהם בקטלוג |
+| `zmanim/ZmanimWidget` | זמני היום (2×2 עד 5×2): עשרה מהזמנים של היום (`dayZmanim`, מ-`DayZmanim.day` של מסך זמני היום), הבא מודגש; נגיעה פותחת את המסך; מצויר מחדש כשהבא עובר |
 | `WidgetDates` | שעות וימים בעברית: "היום", "מחר", "יום רביעי", "16.12" |
 | `config/WidgetSettings` | ההגדרות של מופע: סגנון, שקיפות, צורה ותוכן. נשמרות במצב של Glance לכל `appWidgetId` |
 | `config/WidgetKind` | הקטלוג: ה-receiver, השם, הצורה והגודל של התצוגה המקדימה של כל ווידג'ט |
@@ -25,7 +26,8 @@
 - **נתונים:** המודול לא יוצר מסד משלו. האפליקציה מממשת את `WidgetDependenciesProvider`, ו-`AppGraph` מממש את
   `WidgetDependencies`: רשימות, פתקים, תזכורות, הגדרות, הפעולות המומלצות (`SuggestionFeed`), שעון, התאריך העברי של
   יום (`hebrewDay`), השעון המעורר הבא, האירועים הקרובים ביומן (`upcomingEvents`, ריק בלי גישה ליומן), סימון תזכורת
-  כבוצעה, הפעולות שאפשר לבחור (`actions`), המצב של המתגים (`switchStates`) והחלפה של מתג בלי חלון (`runInPlace`). כך המודול לא תלוי ב-`:android:app`.
+  כבוצעה, הפעולות שאפשר לבחור (`actions`), המצב של המתגים (`switchStates`), החלפה של מתג בלי חלון (`runInPlace`), וזמני
+  היום והמקום שלהם (`dayZmanim`, ‏`zmanimPlaceName`). כך המודול לא תלוי ב-`:android:app`.
 - **פתיחת האפליקציה:** `WidgetIntents` בונה intents מפורשים (`OPEN_ASSISTANT` עם `open`, `listen`, `type`, `create`
   `run` או `action`, `OPEN_LIST`, `OPEN_NOTE`, `OPEN_NOTES` ו-`OPEN_REMINDERS`), שהאפליקציה מטפלת בהם, ואירוע ביומן
   (`openCalendarEvent`), שנפתח באפליקציית היומן. `run` נושא רק את מזהה
