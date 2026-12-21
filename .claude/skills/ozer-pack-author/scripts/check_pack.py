@@ -34,7 +34,7 @@ FOLLOWUP_KEYS = {'label', 'request', 'prefill', 'if'}
 ROWS_KEYS = {'each', 'title', 'detail', 'value', 'badge', 'icon', 'request'}
 MAX_FOLLOWUPS = 3
 MAX_SUMMARY = 80
-PARAM_KEYS = {'type', 'required', 'prefer', 'ask', 'suggest', 'default', 'list'}
+PARAM_KEYS = {'type', 'required', 'prefer', 'ask', 'suggest', 'default', 'list', 'known'}
 PARAM_TYPES = {'text', 'number', 'integer', 'percent', 'duration', 'time', 'date', 'datetime', 'weekdays', 'boolean',
                'enum', 'contact', 'app', 'place', 'list', 'phone', 'url', 'expression'}
 # Types whose slot takes any words: they need literal anchors and URL-encoding.
@@ -686,6 +686,19 @@ def check(pack, path, strict):
                           f'what can be done with the pack')
         if floor is not None and floor < (0, 5, 0):
             r.error(W, 'summary came in engine 0.5.0; start engine at ">=0.5.0"')
+
+    # known: the names the device knows (saved automations), from engine 0.5; only on text params (ozer validate:
+    # engine-feature, param).
+    for t in tools:
+        for name, p in ((t.get('params') or {}).items() if isinstance(t.get('params'), dict) else []):
+            if not isinstance(p, dict) or 'known' not in p:
+                continue
+            if p.get('known') != 'automations':
+                r.error(W, f'tool {t.get("id")}: params.{name}.known must be "automations"')
+            elif p.get('type') != 'text':
+                r.warn(W, f'tool {t.get("id")}: params.{name}.known only affects text params')
+            if floor is not None and floor < (0, 5, 0):
+                r.error(W, f'tool {t.get("id")}: known came in engine 0.5.0; start engine at ">=0.5.0"')
 
     # A template that is only "{app}" is an installed app's name from engine 0.4; an older engine reads it as free text
     # that takes any short request (ozer validate: engine-feature).

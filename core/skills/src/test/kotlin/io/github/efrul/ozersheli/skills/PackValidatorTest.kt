@@ -307,6 +307,36 @@ class PackValidatorTest {
     }
 
     @Test
+    fun `known names need engine 0_5 and a text param`() {
+        fun issues(engine: String, type: String = "text") = validator
+            .validate(
+                TestEnv.parse(
+                    """
+                    format: ozer-pack/1
+                    id: test.known
+                    version: 1.0.0
+                    engine: "$engine"
+                    name: { he: "א" }
+                    category: tools
+                    tools:
+                      - id: test.known.run
+                        name: { he: "כלי" }
+                        params:
+                          name: { type: $type, required: true, known: automations }
+                        run: { builtin: test.echo }
+                    """.trimIndent(),
+                ),
+            )
+            .issues.filter { it.rule == "engine-feature" || it.rule == "param" }.map { it.rule }
+
+        assertEquals(emptyList<String>(), issues(">=0.5.0"))
+        // Engine 0.4 does not know the field, and would refuse the pack.
+        assertEquals(listOf("engine-feature"), issues(">=0.4.0"))
+        // On a number param it does nothing.
+        assertEquals(listOf("param"), issues(">=0.5.0", type = "number"))
+    }
+
+    @Test
     fun `a template that is only an app slot needs engine 0_4`() {
         fun errors(engine: String, template: String = "{app}", type: String = "app") = validator
             .validate(

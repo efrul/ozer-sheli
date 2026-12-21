@@ -56,7 +56,8 @@ class RunCommand(private val env: CommandEnv) {
         val recognizer = project.recognizer(registry, config)
 
         val apps = project.installedApps()
-        val context = RecognitionContext(now, maxResults = MAX_RESULTS, apps = apps)
+        val known = project.knownNames()
+        val context = RecognitionContext(now, maxResults = MAX_RESULTS, apps = apps, known = known)
         val interpretations = recognizer.recognize(text, context).sortedByDescending { it.score }
         val compound = recognizer.recognizeCompound(text, context)
 
@@ -76,6 +77,7 @@ class RunCommand(private val env: CommandEnv) {
                     automations = recorder,
                     entities = DryRun.entities,
                     apps = { apps },
+                    known = { known },
                 ),
             ),
         )

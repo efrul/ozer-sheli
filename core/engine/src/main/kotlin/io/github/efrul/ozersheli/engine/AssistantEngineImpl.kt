@@ -123,6 +123,8 @@ data class EngineOptions(
     val listener: InvocationListener? = null,
     val entities: EntityResolver? = null,
     val apps: () -> InstalledApps = { InstalledApps.NONE },
+    /** Other names the device knows, by kind (`Known`): the saved automations (U64). The same instances until they change. */
+    val known: () -> Map<String, InstalledApps> = { emptyMap() },
     val choices: ChoiceStore = MemoryChoiceStore(),
     val privacy: PrivacyGate? = null,
 )
@@ -630,7 +632,13 @@ class DefaultAssistantEngine(
 
     /** How a request at [now] is read: after [lastToolId], with the apps installed now ([EngineOptions.apps]). */
     private fun recognition(now: LocalDateTime, lastToolId: String? = null, maxResults: Int = MAX_RESULTS) =
-        RecognitionContext(now, lastToolId = lastToolId, maxResults = maxResults, apps = options.apps())
+        RecognitionContext(
+            now,
+            lastToolId = lastToolId,
+            maxResults = maxResults,
+            apps = options.apps(),
+            known = options.known(),
+        )
 
     /**
      * Single-tool readings of [text]: actions and queries. A trigger or a condition is only ever part of a compound

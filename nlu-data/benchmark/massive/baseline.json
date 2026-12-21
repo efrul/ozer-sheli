@@ -1,30 +1,30 @@
 {
     "format": "ozer-bench/1",
     "engine": "rules",
-    "date": "2026-12-20",
-    "data": "nlu-data\\benchmark\\massive",
+    "date": "2026-12-21",
+    "data": "nlu-data/benchmark/massive",
     "lines": {
-        "core": 1237,
-        "outOfScope": 1329,
+        "core": 1556,
+        "outOfScope": 1010,
         "compound": 0,
         "noisy": 0
     },
     "metrics": {
-        "intent": 47.5,
+        "intent": 44.0,
         "slotF1": 73.7,
-        "exact": 47.5,
-        "rejection": 93.1,
+        "exact": 44.0,
+        "rejection": 91.7,
         "plans": null,
         "noisyIntent": null,
         "futurePlans": null,
-        "latencyP50Ms": 14.88,
-        "latencyP95Ms": 52.27
+        "latencyP50Ms": 14.59,
+        "latencyP95Ms": 54.45
     },
     "intents": {
         "alarm.next": {
             "lines": 5,
-            "accuracy": 20.0,
-            "exact": 20.0
+            "accuracy": 0.0,
+            "exact": 0.0
         },
         "alarm.set": {
             "lines": 41,
@@ -38,18 +38,18 @@
         },
         "calc.evaluate": {
             "lines": 25,
-            "accuracy": 48.0,
-            "exact": 48.0
+            "accuracy": 52.0,
+            "exact": 52.0
         },
         "calendar.add": {
             "lines": 112,
-            "accuracy": 29.5,
-            "exact": 29.5
+            "accuracy": 28.6,
+            "exact": 28.6
         },
         "calendar.events": {
             "lines": 109,
-            "accuracy": 26.6,
-            "exact": 26.6
+            "accuracy": 30.3,
+            "exact": 30.3
         },
         "contacts.new": {
             "lines": 1,
@@ -63,8 +63,8 @@
         },
         "date.today": {
             "lines": 25,
-            "accuracy": 32.0,
-            "exact": 32.0
+            "accuracy": 28.0,
+            "exact": 28.0
         },
         "lists.add": {
             "lines": 38,
@@ -78,8 +78,8 @@
         },
         "lists.show": {
             "lines": 51,
-            "accuracy": 49.0,
-            "exact": 49.0
+            "accuracy": 47.1,
+            "exact": 47.1
         },
         "map.eta_saved": {
             "lines": 1,
@@ -98,8 +98,8 @@
         },
         "map.traffic": {
             "lines": 14,
-            "accuracy": 92.9,
-            "exact": 92.9
+            "accuracy": 85.7,
+            "exact": 85.7
         },
         "media.control": {
             "lines": 7,
@@ -113,8 +113,8 @@
         },
         "music.play": {
             "lines": 273,
-            "accuracy": 59.7,
-            "exact": 59.7
+            "accuracy": 60.4,
+            "exact": 60.4
         },
         "reminders.cancel": {
             "lines": 2,
@@ -123,8 +123,8 @@
         },
         "reminders.create": {
             "lines": 97,
-            "accuracy": 90.7,
-            "exact": 90.7
+            "accuracy": 88.7,
+            "exact": 88.7
         },
         "reminders.list": {
             "lines": 17,
@@ -146,20 +146,35 @@
             "accuracy": 21.9,
             "exact": 21.9
         },
+        "web.news": {
+            "lines": 124,
+            "accuracy": 10.5,
+            "exact": 10.5
+        },
+        "web.rates": {
+            "lines": 39,
+            "accuracy": 41.0,
+            "exact": 41.0
+        },
         "web.search": {
             "lines": 198,
-            "accuracy": 30.8,
-            "exact": 30.8
+            "accuracy": 29.3,
+            "exact": 29.3
+        },
+        "web.weather": {
+            "lines": 156,
+            "accuracy": 45.5,
+            "exact": 45.5
         },
         "(out-of-scope)": {
-            "lines": 1329,
-            "accuracy": 93.1
+            "lines": 1010,
+            "accuracy": 91.7
         }
     },
     "tags": {
         "out-of-scope": {
-            "lines": 1329,
-            "rejection": 93.1
+            "lines": 1010,
+            "rejection": 91.7
         }
     },
     "failures": [
@@ -181,7 +196,7 @@
             "id": "massive-63",
             "text": "ספר לי מה ההתראות שלי",
             "expected": "alarms.show",
-            "got": "web.search 0.85 {\"query\":\"ההתראות שלי\"}",
+            "got": "web.rates 0.85 {\"currency\":\"התראות שלי\"}",
             "reason": "expected alarms.show"
         },
         {
@@ -189,14 +204,28 @@
             "text": "תגיד לי את התאריך של היום",
             "expected": "date.today",
             "got": "zmanim.day 0.83",
-            "reason": "expected date.today (ranked #3)"
+            "reason": "expected date.today (ranked #4)"
+        },
+        {
+            "id": "massive-100",
+            "text": "מה התחזית של השבוע",
+            "expected": "web.weather",
+            "got": "hebcal.parsha 0.75",
+            "reason": "expected web.weather (ranked #3)"
         },
         {
             "id": "massive-177",
             "text": "ספרי לי על חדשות בכלכלה",
-            "expected": "not executed",
+            "expected": "web.news",
             "got": "web.search 0.98 {\"query\":\"חדשות בכלכלה\"}",
-            "reason": "executed web.search"
+            "reason": "expected web.news (ranked #2)"
+        },
+        {
+            "id": "massive-219",
+            "text": "כדאי לי להביא מטריה מחר",
+            "expected": "web.weather",
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-250",
@@ -220,25 +249,39 @@
             "reason": "nothing was recognized"
         },
         {
+            "id": "massive-281",
+            "text": "מה שער ההמרה של דולר אמריקאי ללירה שטרלינג",
+            "expected": "web.news",
+            "got": "web.rates 0.98 {\"currency\":\"המרה של דולר אמריקאי ללירה שטרלינג\"}",
+            "reason": "expected web.news"
+        },
+        {
             "id": "massive-310",
             "text": "באיזה יום הסילבסטר השנה",
             "expected": "date.today",
             "got": "hebcal.next 0.80",
-            "reason": "expected date.today (ranked #3)"
+            "reason": "expected date.today (ranked #2)"
         },
         {
             "id": "massive-315",
             "text": "תהי בשקט עוד שעה בבקשה",
             "expected": "volume.mute",
-            "got": "volume.adjust 0.61 {\"direction\":\"down\"}",
-            "reason": "expected volume.mute"
+            "got": "volume.adjust 0.54 {\"direction\":\"down\"}",
+            "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "massive-317",
             "text": "אל תדברי היום",
             "expected": "volume.mute",
-            "got": "nothing",
-            "reason": "nothing was recognized"
+            "got": "web.rates 0.65 {\"currency\":\"אל תדברי\"}",
+            "reason": "expected volume.mute"
+        },
+        {
+            "id": "massive-319",
+            "text": "תגיד לי מה מזג האוויר בתל אביב יומיים מעכשיו",
+            "expected": "web.weather",
+            "got": "web.rates 0.85 {\"currency\":\"מזג האוויר בתל אביב יומיים\"}",
+            "reason": "expected web.weather (ranked #3)"
         },
         {
             "id": "massive-329",
@@ -248,6 +291,13 @@
             "reason": "nothing was recognized"
         },
         {
+            "id": "massive-334",
+            "text": "הלוואי שהייתי יודעת מה מזג האוויר בתל אביב",
+            "expected": "web.weather",
+            "got": "web.weather 0.56",
+            "reason": "nothing scored 0.6 or more"
+        },
+        {
             "id": "massive-355",
             "text": "איזה יום בשבוע זה הראשון באפריל",
             "expected": "date.today",
@@ -255,18 +305,46 @@
             "reason": "expected date.today (ranked #3)"
         },
         {
+            "id": "massive-366",
+            "text": "תגיד לי את החדשות האחרונות בבקשה",
+            "expected": "web.news",
+            "got": "web.search 0.77 {\"query\":\"את החדשות האחרונות\"}",
+            "reason": "expected web.news (ranked #2)"
+        },
+        {
+            "id": "massive-385",
+            "text": "מה החדשות המרעישות בידיעות אחרונות",
+            "expected": "web.news",
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"החדשות המרעישות בידיעות אחרונות\"}}",
+            "reason": "expected web.news (ranked #4)"
+        },
+        {
             "id": "massive-400",
             "text": "תתחילי לנגן",
             "expected": "music.play",
-            "got": "apps.open 0.65 {\"app\":{\"query\":\"לנגן\"}}",
+            "got": "apps.open 0.61 {\"app\":{\"query\":\"לנגן\"}}",
             "reason": "expected music.play"
         },
         {
             "id": "massive-437",
             "text": "תפתחי תיקייה אביטר בנאי",
             "expected": "music.play",
-            "got": "apps.open 0.95 {\"app\":{\"query\":\"תיקייה אביטר בנאי\"}}",
+            "got": "apps.open 0.90 {\"app\":{\"query\":\"תיקייה אביטר בנאי\"}}",
             "reason": "expected music.play"
+        },
+        {
+            "id": "massive-441",
+            "text": "מה כותרות החדשות האחרונות",
+            "expected": "web.news",
+            "got": "lists.show 0.74 {\"list\":{\"query\":\"כותרות החדשות האחרונות\"}}",
+            "reason": "expected web.news (ranked #2)"
+        },
+        {
+            "id": "massive-451",
+            "text": "תשיג לי את מחיר המניה של תל אביב טק העדכני ביותר",
+            "expected": "web.news",
+            "got": "phone.call 0.59 {\"contact\":{\"query\":\"מחיר המניה של תל\"}}",
+            "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "massive-508",
@@ -276,11 +354,25 @@
             "reason": "expected alarms.show"
         },
         {
+            "id": "massive-512",
+            "text": "על ידי קבלת סימנים",
+            "expected": "web.weather",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
             "id": "massive-533",
             "text": "כווני התראה לתשע בבוקר",
             "expected": "alarm.set",
             "got": "reminders.create 0.73 {\"text\":\"התראה\",\"when\":\"2026-12-17T09:00\"}",
             "reason": "expected alarm.set (ranked #2)"
+        },
+        {
+            "id": "massive-585",
+            "text": "תציגי את החדשות האחרונות",
+            "expected": "web.news",
+            "got": "lists.show 0.78 {\"list\":{\"query\":\"החדשות האחרונות\"}}",
+            "reason": "expected web.news"
         },
         {
             "id": "massive-608",
@@ -293,15 +385,43 @@
             "id": "massive-612",
             "text": "תשמיעי בבקשה את צליל השעון המעורר בשמונה בבוקר יום שבת הבא",
             "expected": "alarm.set",
-            "got": "alarm.dismiss_at 0.54 {\"time\":\"08:00\"}",
+            "got": "alarm.dismiss_at 0.51 {\"time\":\"08:00\"}",
             "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "massive-614",
             "text": "התחל פלייליסט",
             "expected": "music.play",
-            "got": "apps.open 0.65 {\"app\":{\"query\":\"פלייליסט\"}}",
+            "got": "apps.open 0.61 {\"app\":{\"query\":\"פלייליסט\"}}",
             "reason": "expected music.play"
+        },
+        {
+            "id": "massive-631",
+            "text": "תגדירי התראה לחדשות על המוביל הארצי",
+            "expected": "web.news",
+            "got": "reminders.create 0.65 {\"text\":\"התראה לחדשות על המוביל הארצי\"}",
+            "reason": "expected web.news"
+        },
+        {
+            "id": "massive-680",
+            "text": "תמשיכי לעדכן אותי על מחיר הביטקוין",
+            "expected": "web.news",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-712",
+            "text": "אני רוצא לשמוע את חדשות האחרונות מרדיו חיפה",
+            "expected": "web.news",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-726",
+            "text": "תסכמי פרטי מזג האוויר של השבוע",
+            "expected": "web.weather",
+            "got": "web.weather 0.52",
+            "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "massive-751",
@@ -318,11 +438,53 @@
             "reason": "expected media.now (ranked #2)"
         },
         {
+            "id": "massive-765",
+            "text": "תוכלי לתת לי בבקשה את הכותרות הראשיות מהספק הכי חדש",
+            "expected": "web.news",
+            "got": "calls.with 0.67 {\"contact\":{\"query\":\"הכותרות הראשיות מהספק הכי\"}}",
+            "reason": "expected web.news"
+        },
+        {
+            "id": "massive-767",
+            "text": "אתה יכול בבקשה למצוא לי את החדשות העדכניות ממקור שאני לא הולך אליו בדרך כלל",
+            "expected": "web.news",
+            "got": "moovidos.search 0.79 {\"query\":\"החדשות העדכניות ממקור שאני לא הולך אליו בדרך כלל\"}",
+            "reason": "expected web.news"
+        },
+        {
+            "id": "massive-768",
+            "text": "מה החדשות האחרונות בנושא פוליטיקה",
+            "expected": "web.news",
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"החדשות האחרונות בנושא פוליטיקה\"}}",
+            "reason": "expected web.news (ranked #4)"
+        },
+        {
+            "id": "massive-790",
+            "text": "מזג האוויר רגוע או סוער",
+            "expected": "web.weather",
+            "got": "web.weather 0.59",
+            "reason": "nothing scored 0.6 or more"
+        },
+        {
             "id": "massive-796",
             "text": "אשרי את הגדרת ההתראה שלי",
             "expected": "alarms.show",
             "got": "lists.remove 0.70 {\"item\":\"הגדרת\",\"list\":{\"query\":\"ההתראה שלי\"}}",
             "reason": "expected alarms.show"
+        },
+        {
+            "id": "massive-826",
+            "text": "מה הטמפרטורה הנוכחית בחוץ",
+            "expected": "web.weather",
+            "got": "lists.show 0.74 {\"list\":{\"query\":\"הטמפרטורה הנוכחית בחוץ\"}}",
+            "reason": "expected web.weather"
+        },
+        {
+            "id": "massive-837",
+            "text": "מה התחזיות של מדגם כאן אחת עשרה לבחירות הקרובות לכנסת",
+            "expected": "web.news",
+            "got": "translate.text 0.66 {\"text\":\"מדגם כאן אחת עשרה לבחירות הקרובות לכנסת\"}",
+            "reason": "expected web.news"
         },
         {
             "id": "massive-861",
@@ -342,15 +504,22 @@
             "id": "massive-939",
             "text": "התקן את ההתראה שלי לשעה שבע בבוקר",
             "expected": "alarm.set",
-            "got": "notifications.read 0.54",
-            "reason": "nothing scored 0.6 or more"
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-940",
             "text": "תפעילי את השעון המעורר של הבוקר",
             "expected": "alarm.set",
-            "got": "alarm.dismiss 0.83",
+            "got": "music.play 0.98 {\"query\":\"השעון המעורר של הבוקר\"}",
             "reason": "expected alarm.set"
+        },
+        {
+            "id": "massive-969",
+            "text": "כתבות חדשות על הנושא הספציפי",
+            "expected": "web.news",
+            "got": "web.search 0.66 {\"query\":\"הנושא הספציפי\"}",
+            "reason": "expected web.news"
         },
         {
             "id": "massive-1042",
@@ -367,11 +536,39 @@
             "reason": "nothing was recognized"
         },
         {
+            "id": "massive-1061",
+            "text": "עדכן אותי בחדשות הספורט",
+            "expected": "web.news",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-1063",
+            "text": "תתריאי אחת לשעה על חדשות הספורט",
+            "expected": "web.news",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-1084",
+            "text": "ידידותי למשתמש",
+            "expected": "web.news",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-1093",
+            "text": "לכי לאתר ידיעות אחרונות",
+            "expected": "web.news",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
             "id": "massive-1098",
             "text": "איזה יום בשבוע החמישה עשר במרץ יוצא",
             "expected": "date.today",
             "got": "hebcal.convert 0.78 {\"date\":\"2027-03-15\"}",
-            "reason": "expected date.today (ranked #2)"
+            "reason": "expected date.today (ranked #3)"
         },
         {
             "id": "massive-1108",
@@ -386,6 +583,13 @@
             "expected": "music.play",
             "got": "nothing",
             "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-1120",
+            "text": "יש משהו מיוחד בפוליטיקה",
+            "expected": "web.news",
+            "got": "lists.show 0.75 {\"list\":{\"query\":\"מיוחד בפוליטיקה\"}}",
+            "reason": "expected web.news"
         },
         {
             "id": "massive-1123",
@@ -409,6 +613,27 @@
             "reason": "nothing scored 0.6 or more"
         },
         {
+            "id": "massive-1156",
+            "text": "חדשות אחרונות על יום האישה הבינלאומי",
+            "expected": "web.news",
+            "got": "reminders.monthly 0.58 {\"text\":\"אחרונות על יום האישה הבינלאומי\"}",
+            "reason": "nothing scored 0.6 or more"
+        },
+        {
+            "id": "massive-1160",
+            "text": "כמה קר יהיה בכל לילה השבוע",
+            "expected": "web.weather",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-1180",
+            "text": "תמצאי כתבות של היום מידיעות אחרונות על ליברמן",
+            "expected": "web.news",
+            "got": "map.show 0.66 {\"destination\":{\"query\":\"כתבות של היום מידיעות אחרונות\"}}",
+            "reason": "expected web.news"
+        },
+        {
             "id": "massive-1238",
             "text": "פנדורה",
             "expected": "music.play",
@@ -430,25 +655,46 @@
             "reason": "nothing scored 0.6 or more"
         },
         {
+            "id": "massive-1294",
+            "text": "עדכן אותי לגבי החדשות מפרסי האקדמיה",
+            "expected": "web.news",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
             "id": "massive-1300",
             "text": "מהר",
             "expected": "volume.adjust",
-            "got": "phone.emergency 0.57",
-            "reason": "nothing scored 0.6 or more"
+            "got": "torch.set 0.67",
+            "reason": "expected volume.adjust"
         },
         {
             "id": "massive-1301",
             "text": "ספר לי על מדיניות החוץ החדשה של טראמפ",
-            "expected": "not executed",
+            "expected": "web.news",
             "got": "web.search 0.98 {\"query\":\"מדיניות החוץ החדשה של טראמפ\"}",
-            "reason": "executed web.search"
+            "reason": "expected web.news (ranked #3)"
         },
         {
             "id": "massive-1318",
             "text": "התחל אפליקציית מוזיקה ונגן שיר בשבילי",
             "expected": "music.play",
-            "got": "apps.open 0.65 {\"app\":{\"query\":\"מוזיקה\"}}",
+            "got": "apps.open 0.61 {\"app\":{\"query\":\"מוזיקה\"}}",
             "reason": "expected music.play"
+        },
+        {
+            "id": "massive-1351",
+            "text": "יהיה נחמד בחוץ השבוע",
+            "expected": "web.weather",
+            "got": "web.weather 0.57",
+            "reason": "nothing scored 0.6 or more"
+        },
+        {
+            "id": "massive-1371",
+            "text": "מה יש בעמוד הראשי של ידיעות אחרונות",
+            "expected": "web.news",
+            "got": "lists.show 0.68 {\"list\":{\"query\":\"הראשי של ידיעות\"}}",
+            "reason": "expected web.news"
         },
         {
             "id": "massive-1372",
@@ -458,11 +704,32 @@
             "reason": "executed web.search"
         },
         {
+            "id": "massive-1400",
+            "text": "אני בדרך כלל שם לב",
+            "expected": "web.weather",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-1401",
+            "text": "אני לעיתים שם לב",
+            "expected": "web.weather",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
             "id": "massive-1423",
             "text": "ספרי לי על בנט",
-            "expected": "not executed",
+            "expected": "web.news",
             "got": "web.search 0.98 {\"query\":\"בנט\"}",
-            "reason": "executed web.search"
+            "reason": "expected web.news"
+        },
+        {
+            "id": "massive-1425",
+            "text": "עדכן אותי כשאתה שומע על צרפת",
+            "expected": "web.news",
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-1483",
@@ -486,11 +753,53 @@
             "reason": "expected volume.mute"
         },
         {
+            "id": "massive-1513",
+            "text": "מה הטמפרטורה בחוץ",
+            "expected": "web.weather",
+            "got": "lists.show 0.74 {\"list\":{\"query\":\"הטמפרטורה בחוץ\"}}",
+            "reason": "expected web.weather (ranked #2)"
+        },
+        {
             "id": "massive-1527",
             "text": "תזכיר לי שאני אוהבת את השיר הזה",
             "expected": "not executed",
             "got": "reminders.create 0.98 {\"text\":\"אני אוהבת את השיר הזה\"}",
             "reason": "executed reminders.create"
+        },
+        {
+            "id": "massive-1542",
+            "text": "השמש מאירה חזק יהיה לנו את מזג האוויר הזה לכל שאר היום",
+            "expected": "web.weather",
+            "got": "web.rates 0.69 {\"currency\":\"שמש מאירה חזק יהיה לנו את מזג האוויר הזה לכל שאר\"}",
+            "reason": "expected web.weather (ranked #2)"
+        },
+        {
+            "id": "massive-1549",
+            "text": "צריך לרדת גשם השבוע",
+            "expected": "web.weather",
+            "got": "lists.add 0.65 {\"item\":\"לרדת גשם השבוע\"}",
+            "reason": "expected web.weather"
+        },
+        {
+            "id": "massive-1593",
+            "text": "תגדירי התראה לחדשות מהעולם",
+            "expected": "web.news",
+            "got": "reminders.create 0.65 {\"text\":\"התראה לחדשות מהעולם\"}",
+            "reason": "expected web.news"
+        },
+        {
+            "id": "massive-1594",
+            "text": "את יכולה להגיד לי את החדשות האחרונות",
+            "expected": "web.news",
+            "got": "web.search 0.75 {\"query\":\"את החדשות האחרונות\"}",
+            "reason": "expected web.news (ranked #2)"
+        },
+        {
+            "id": "massive-1617",
+            "text": "עדכן אותי ברגע שיש חדשות בנושא פוליטיקה",
+            "expected": "web.news",
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-1622",
@@ -503,8 +812,15 @@
             "id": "massive-1635",
             "text": "מתי ההתראות שלי מופעלות",
             "expected": "alarm.next",
-            "got": "moovidos.stop_named 0.61 {\"stop\":\"ההתראות שלי מופעלות\"}",
-            "reason": "expected alarm.next (ranked #2)"
+            "got": "calls.from 0.65 {\"contact\":{\"query\":\"ההתראות שלי מופעלות\"}}",
+            "reason": "expected alarm.next (ranked #3)"
+        },
+        {
+            "id": "massive-1636",
+            "text": "הראה לי את החדשות האחרונות של ידיעות אחרונות",
+            "expected": "web.news",
+            "got": "navigate.organic 0.82 {\"destination\":{\"query\":\"החדשות האחרונות של ידיעות אחרונות\"}}",
+            "reason": "expected web.news"
         },
         {
             "id": "massive-1640",
@@ -521,11 +837,46 @@
             "reason": "expected alarms.show"
         },
         {
+            "id": "massive-1653",
+            "text": "מתי ירד גשם בפעם הבאה",
+            "expected": "web.weather",
+            "got": "calls.from 0.65 {\"contact\":{\"query\":\"ירד גשם בפעם הבאה\"}}",
+            "reason": "expected web.weather (ranked #4)"
+        },
+        {
+            "id": "massive-1655",
+            "text": "ירד שלג מחר בצהריים",
+            "expected": "web.weather",
+            "got": "alarm.set 0.53 {\"time\":\"12:00\"}",
+            "reason": "nothing scored 0.6 or more"
+        },
+        {
             "id": "massive-1658",
             "text": "אני רוצה לראות את כל ההתראות שיש",
             "expected": "alarms.show",
             "got": "lists.show 0.68 {\"list\":{\"query\":\"כל ההתראות שיש\"}}",
             "reason": "expected alarms.show"
+        },
+        {
+            "id": "massive-1666",
+            "text": "וואלה חדשות בשש השעות האחרונות עדכנו ש",
+            "expected": "web.news",
+            "got": "reminders.monthly 0.55 {\"at\":\"18:00\",\"text\":\"השעות האחרונות עדכנו ש\"}",
+            "reason": "nothing scored 0.6 or more"
+        },
+        {
+            "id": "massive-1683",
+            "text": "הטמפרטורה מחר חמה או לא",
+            "expected": "web.weather",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-1684",
+            "text": "הטמפרטורה של מחר אמורה להיות חמה כן או לא",
+            "expected": "web.weather",
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-1692",
@@ -551,9 +902,9 @@
         {
             "id": "massive-1722",
             "text": "מהי הטמפרטורה המינימאלית בתל אביב",
-            "expected": "not executed",
+            "expected": "web.weather",
             "got": "web.search 0.95 {\"query\":\"הטמפרטורה המינימאלית בתל אביב\"}",
-            "reason": "executed web.search"
+            "reason": "expected web.weather"
         },
         {
             "id": "massive-1741",
@@ -563,11 +914,39 @@
             "reason": "expected media.now (ranked #2)"
         },
         {
+            "id": "massive-1759",
+            "text": "תני לי עדכון חדשות על הנשיא טראמפ",
+            "expected": "web.news",
+            "got": "calls.with 0.60 {\"contact\":{\"query\":\"עדכון חדשות על הנשיא\"}}",
+            "reason": "nothing scored 0.6 or more"
+        },
+        {
+            "id": "massive-1760",
+            "text": "החדשות האחרונות בנושא טרור",
+            "expected": "web.news",
+            "got": "reminders.monthly 0.57 {\"text\":\"האחרונות בנושא טרור\"}",
+            "reason": "nothing scored 0.6 or more"
+        },
+        {
             "id": "massive-1777",
             "text": "השיר הבא",
             "expected": "music.play",
             "got": "media.control 1.00 {\"command\":\"next\"}",
             "reason": "expected music.play (ranked #3)"
+        },
+        {
+            "id": "massive-1794",
+            "text": "האם טראמפ יבקר ברוסיה בקרוב",
+            "expected": "web.news",
+            "got": "calls.from 0.65 {\"contact\":{\"query\":\"טראמפ יבקר ברוסיה בקרוב\"}}",
+            "reason": "expected web.news"
+        },
+        {
+            "id": "massive-1803",
+            "text": "איזה קבוצות משחקות היום בליגה האנגלית",
+            "expected": "web.news",
+            "got": "moovidos.route 0.54 {\"destination\":{\"query\":\"קבוצות משחקות היום בליגה האנגלית\"}}",
+            "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "massive-1807",
@@ -580,8 +959,8 @@
             "id": "massive-1808",
             "text": "כותרת",
             "expected": "media.now",
-            "got": "nothing",
-            "reason": "nothing was recognized"
+            "got": "web.news 0.60",
+            "reason": "expected media.now"
         },
         {
             "id": "massive-1811",
@@ -601,8 +980,8 @@
             "id": "massive-1862",
             "text": "מתי ההתראה שלי מופעלת",
             "expected": "alarm.next",
-            "got": "moovidos.stop_named 0.61 {\"stop\":\"ההתראה שלי מופעלת\"}",
-            "reason": "expected alarm.next (ranked #2)"
+            "got": "calls.from 0.65 {\"contact\":{\"query\":\"ההתראה שלי מופעלת\"}}",
+            "reason": "expected alarm.next (ranked #3)"
         },
         {
             "id": "massive-1874",
@@ -610,6 +989,20 @@
             "expected": "not executed",
             "got": "lists.add 0.98 {\"item\":\"שיר\",\"list\":{\"query\":\"ריצה\"}}",
             "reason": "executed lists.add"
+        },
+        {
+            "id": "massive-1904",
+            "text": "עדכן אותי על אירועי המשחק",
+            "expected": "web.news",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-1933",
+            "text": "האם תהיה ירידה בטמפרטורה הלילה",
+            "expected": "web.weather",
+            "got": "calls.from 0.65 {\"contact\":{\"query\":\"תהיה ירידה בטמפרטורה הלילה\"}}",
+            "reason": "expected web.weather"
         },
         {
             "id": "massive-1962",
@@ -629,7 +1022,7 @@
             "id": "massive-1994",
             "text": "תוכל לפתוח את ה itunes שלי",
             "expected": "music.play",
-            "got": "apps.open 0.95 {\"app\":{\"query\":\"ה itunes שלי\"}}",
+            "got": "apps.open 0.90 {\"app\":{\"query\":\"ה itunes שלי\"}}",
             "reason": "expected music.play"
         },
         {
@@ -675,11 +1068,25 @@
             "reason": "nothing scored 0.6 or more"
         },
         {
+            "id": "massive-2098",
+            "text": "מה קורה בעולם בימים אלה",
+            "expected": "web.news",
+            "got": "lists.show 0.69 {\"list\":{\"query\":\"עולם בימים אלה\"}}",
+            "reason": "expected web.news"
+        },
+        {
             "id": "massive-2113",
             "text": "ספרי לי על כל האירועים שמתקיימים בעיר שלי",
             "expected": "not executed",
             "got": "web.search 0.98 {\"query\":\"כל האירועים שמתקיימים בעיר שלי\"}",
             "reason": "executed web.search"
+        },
+        {
+            "id": "massive-2146",
+            "text": "מה תאריך אמצע החורף שנתיים מעכשיו",
+            "expected": "date.today",
+            "got": "web.rates 0.74 {\"currency\":\"תאריך אמצע החורף שנתיים\"}",
+            "reason": "expected date.today (ranked #2)"
         },
         {
             "id": "massive-2166",
@@ -699,15 +1106,29 @@
             "id": "massive-2198",
             "text": "איזה יום בשבוע היה הארבעה בדצמבר אלף תשע מאות שמונים ושתים",
             "expected": "date.today",
-            "got": "hebcal.convert 0.64 {\"date\":\"2027-12-04\"}",
-            "reason": "expected date.today"
+            "got": "hebcal.convert 0.56 {\"date\":\"2027-12-04\"}",
+            "reason": "nothing scored 0.6 or more"
+        },
+        {
+            "id": "massive-2201",
+            "text": "כותרות כאן אחת עשרה",
+            "expected": "web.news",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-2203",
+            "text": "חדשות שתים עשרה כותרות",
+            "expected": "web.news",
+            "got": "reminders.monthly 0.68 {\"at\":\"12:00\",\"text\":\"כותרות\"}",
+            "reason": "expected web.news"
         },
         {
             "id": "massive-2205",
             "text": "שקט לשעתיים",
             "expected": "volume.mute",
-            "got": "ringer.set 0.67",
-            "reason": "expected volume.mute"
+            "got": "ringer.set 0.57",
+            "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "massive-2206",
@@ -724,6 +1145,34 @@
             "reason": "expected volume.mute (ranked #2)"
         },
         {
+            "id": "massive-2237",
+            "text": "תקריא לי חדשות בינלאומיות חדשות",
+            "expected": "web.news",
+            "got": "lists.show 0.78 {\"list\":{\"query\":\"חדשות בינלאומיות חדשות\"}}",
+            "reason": "expected web.news (ranked #4)"
+        },
+        {
+            "id": "massive-2258",
+            "text": "האם אני צריך סוודר היום",
+            "expected": "web.weather",
+            "got": "reminders.list 0.79",
+            "reason": "expected web.weather"
+        },
+        {
+            "id": "massive-2296",
+            "text": "תעדכני אותי בתוצאות הכדורסל של היום",
+            "expected": "web.news",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-2316",
+            "text": "אלכסה תני לי את כותרות החדשות",
+            "expected": "web.news",
+            "got": "calls.with 0.69 {\"contact\":{\"query\":\"כותרות החדשות\"}}",
+            "reason": "expected web.news"
+        },
+        {
             "id": "massive-2334",
             "text": "תוסיפי התראה לשש בבוקר מחר",
             "expected": "alarm.set",
@@ -734,7 +1183,7 @@
             "id": "massive-2354",
             "text": "איזה סוג מוסיקה זאת",
             "expected": "media.now",
-            "got": "apps.actions 0.54 {\"app\":{\"query\":\"סוג מוסיקה זאת\"}}",
+            "got": "moovidos.route 0.54 {\"destination\":{\"query\":\"סוג מוסיקה זאת\"}}",
             "reason": "nothing scored 0.6 or more"
         },
         {
@@ -759,11 +1208,53 @@
             "reason": "expected media.now"
         },
         {
+            "id": "massive-2384",
+            "text": "מה קורה ברחבי העולם",
+            "expected": "web.news",
+            "got": "lists.show 0.74 {\"list\":{\"query\":\"קורה ברחבי העולם\"}}",
+            "reason": "expected web.news"
+        },
+        {
+            "id": "massive-2386",
+            "text": "תני לי את החדשות האחרונות",
+            "expected": "web.news",
+            "got": "calls.with 0.78 {\"contact\":{\"query\":\"החדשות האחרונות\"}}",
+            "reason": "expected web.news"
+        },
+        {
+            "id": "massive-2396",
+            "text": "תתחיל את השירים של שרית חדד",
+            "expected": "music.play",
+            "got": "apps.open 0.75 {\"app\":{\"query\":\"השירים של שרית\"}}",
+            "reason": "expected music.play (ranked #2)"
+        },
+        {
+            "id": "massive-2423",
+            "text": "בבקשה תתני לי את התחזית של היום לתל אביב",
+            "expected": "web.weather",
+            "got": "contacts.number 0.78 {\"contact\":{\"query\":\"היום לתל אביב\"}}",
+            "reason": "expected web.weather"
+        },
+        {
+            "id": "massive-2438",
+            "text": "שלח חדשות טכנולוגיה",
+            "expected": "web.news",
+            "got": "notifications.from 0.65 {\"from\":{\"query\":\"חדשות טכנולוגיה\"}}",
+            "reason": "expected web.news (ranked #5)"
+        },
+        {
             "id": "massive-2480",
             "text": "צלצל לטייק אאוט",
             "expected": "not executed",
             "got": "phone.call 0.96 {\"contact\":{\"query\":\"טייק אאוט\"}}",
             "reason": "executed phone.call"
+        },
+        {
+            "id": "massive-2548",
+            "text": "משהו מעניין מעיתון הארץ",
+            "expected": "web.news",
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-2560",
@@ -780,16 +1271,58 @@
             "reason": "expected alarm.set"
         },
         {
+            "id": "massive-2588",
+            "text": "מה החדשות האחרונות של כאן אחת עשרה",
+            "expected": "web.news",
+            "got": "notifications.from 0.65 {\"from\":{\"query\":\"כאן אחת עשרה\"}}",
+            "reason": "expected web.news (ranked #4)"
+        },
+        {
             "id": "massive-2594",
             "text": "ספר לי על החדשות הסביבתיות האחרונות",
-            "expected": "not executed",
+            "expected": "web.news",
             "got": "web.search 0.98 {\"query\":\"החדשות הסביבתיות האחרונות\"}",
-            "reason": "executed web.search"
+            "reason": "expected web.news (ranked #2)"
+        },
+        {
+            "id": "massive-2615",
+            "text": "אני אצטרך ללבוש ג'קט ביום רביעי הבא",
+            "expected": "web.weather",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-2638",
+            "text": "הראה לי חדשות על ביבי",
+            "expected": "web.news",
+            "got": "lists.show 0.78 {\"list\":{\"query\":\"חדשות על ביבי\"}}",
+            "reason": "expected web.news"
+        },
+        {
+            "id": "massive-2639",
+            "text": "הראה לי חדשות על הסביבה",
+            "expected": "web.news",
+            "got": "lists.show 0.78 {\"list\":{\"query\":\"חדשות על הסביבה\"}}",
+            "reason": "expected web.news"
+        },
+        {
+            "id": "massive-2651",
+            "text": "החדשות האחרונות מהאזור",
+            "expected": "web.news",
+            "got": "reminders.monthly 0.57 {\"text\":\"האחרונות מהאזור\"}",
+            "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "massive-2673",
             "text": "האם כוונתי התראה לאירוע התור הבא אצל הרופא",
             "expected": "alarm.next",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-2679",
+            "text": "הטמפרטורה תישאר בערך ככה או שיהיה קר יותר",
+            "expected": "web.weather",
             "got": "nothing",
             "reason": "nothing was recognized"
         },
@@ -801,10 +1334,24 @@
             "reason": "nothing was recognized"
         },
         {
+            "id": "massive-2724",
+            "text": "תני לי חדשות מידיעות אחרונות",
+            "expected": "web.news",
+            "got": "calls.with 0.70 {\"contact\":{\"query\":\"חדשות מידיעות אחרונות\"}}",
+            "reason": "expected web.news (ranked #3)"
+        },
+        {
+            "id": "massive-2777",
+            "text": "אני צריך לקחת היום מטריה",
+            "expected": "web.weather",
+            "got": "navigate.to 0.69 {\"destination\":{\"query\":\"היום מטריה\"}}",
+            "reason": "expected web.weather (ranked #4)"
+        },
+        {
             "id": "massive-2840",
             "text": "יום הבוחר יוצא באיזה יום",
             "expected": "date.today",
-            "got": "hebcal.next 0.53",
+            "got": "hebcal.next 0.50",
             "reason": "nothing scored 0.6 or more"
         },
         {
@@ -815,6 +1362,20 @@
             "reason": "expected alarms.show"
         },
         {
+            "id": "massive-2887",
+            "text": "תראי לי מאמרים קשורים למזג האוויר בחדשות הבוקר",
+            "expected": "web.news",
+            "got": "map.nearby 0.78 {\"what\":{\"query\":\"מאמרים קשורים למזג האוויר בחדשות הבוקר\"}}",
+            "reason": "expected web.news"
+        },
+        {
+            "id": "massive-2898",
+            "text": "האם יש איזשהם עדכונים בנוגע לבחירות",
+            "expected": "web.news",
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"איזשהם עדכונים בנוגע לבחירות\"}}",
+            "reason": "expected web.news"
+        },
+        {
             "id": "massive-2906",
             "text": "בהירות תשעים אחוז",
             "expected": "not executed",
@@ -822,11 +1383,46 @@
             "reason": "executed brightness.set"
         },
         {
+            "id": "massive-2921",
+            "text": "מה הם החדשות באתר ידיעות אחרונות",
+            "expected": "web.news",
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"הם החדשות באתר ידיעות אחרונות\"}}",
+            "reason": "expected web.news"
+        },
+        {
             "id": "massive-2957",
             "text": "האם יש התראה לעשר בבוקר",
             "expected": "alarms.show",
             "got": "notifications.from 0.83 {\"from\":{\"query\":\"לעשר בבוקר\"}}",
             "reason": "expected alarms.show"
+        },
+        {
+            "id": "massive-3034",
+            "text": "תגיד לי את הטמפרטורה",
+            "expected": "web.weather",
+            "got": "web.search 0.78 {\"query\":\"את הטמפרטורה\"}",
+            "reason": "expected web.weather"
+        },
+        {
+            "id": "massive-3037",
+            "text": "כתבות דף ראשי בבקשה",
+            "expected": "web.news",
+            "got": "source.daf 0.63 {\"tractate\":\"Ketubot\"}",
+            "reason": "expected web.news"
+        },
+        {
+            "id": "massive-3099",
+            "text": "תראה לי כמה אירועים אקטואליים",
+            "expected": "web.news",
+            "got": "calendar.events 0.75",
+            "reason": "expected web.news"
+        },
+        {
+            "id": "massive-3101",
+            "text": "הולי תדליקי חדשות",
+            "expected": "web.news",
+            "got": "web.news 0.50",
+            "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "massive-3161",
@@ -878,11 +1474,32 @@
             "reason": "expected alarm.set"
         },
         {
+            "id": "massive-3214",
+            "text": "מה מצב החקירה על פרשת הצוללות של ביבי",
+            "expected": "web.news",
+            "got": "web.search 0.65 {\"query\":\"מצב החקירה על פרשת הצוללות של ביבי\"}",
+            "reason": "expected web.news"
+        },
+        {
             "id": "massive-3228",
             "text": "באיזה יום בשבוע חג המולד נופל השנה",
             "expected": "date.today",
-            "got": "hebcal.next 0.70 {\"event\":\"holiday\"}",
+            "got": "hebcal.next 0.68 {\"event\":\"holiday\"}",
             "reason": "expected date.today (ranked #2)"
+        },
+        {
+            "id": "massive-3253",
+            "text": "אנחנו צריכים לצפות לגשם אחר הצהריים",
+            "expected": "web.weather",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-3329",
+            "text": "אני רוצה לראות את החדשות",
+            "expected": "web.news",
+            "got": "notifications.read 0.77",
+            "reason": "expected web.news"
         },
         {
             "id": "massive-3330",
@@ -890,6 +1507,13 @@
             "expected": "not executed",
             "got": "music.play 0.87 {\"query\":\"בדיחה\"}",
             "reason": "executed music.play"
+        },
+        {
+            "id": "massive-3337",
+            "text": "דוח מזג אוויר לשלושת אלפים שבע מאות שבעים וארבע",
+            "expected": "web.weather",
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-3349",
@@ -902,7 +1526,7 @@
             "id": "massive-3361",
             "text": "מה התאריך ליום שלישי הבא",
             "expected": "date.today",
-            "got": "hebcal.convert 0.84 {\"date\":\"2026-12-22\"}",
+            "got": "hebcal.convert 0.85 {\"date\":\"2026-12-22\"}",
             "reason": "expected date.today"
         },
         {
@@ -911,6 +1535,27 @@
             "expected": "alarm.set",
             "got": "reminders.create 0.71 {\"text\":\"את ההתראה שלי\",\"when\":\"2026-12-16T17:00\"}",
             "reason": "expected alarm.set"
+        },
+        {
+            "id": "massive-3406",
+            "text": "מה התחזית לעשרה ימים",
+            "expected": "web.weather",
+            "got": "lists.show 0.74 {\"list\":{\"query\":\"התחזית לעשרה ימים\"}}",
+            "reason": "expected web.weather (ranked #5)"
+        },
+        {
+            "id": "massive-3407",
+            "text": "האם יש איזשהן תחזיות של גשם או שלג השבוע",
+            "expected": "web.weather",
+            "got": "map.eta 0.52 {\"destination\":{\"query\":\"איזשהן תחזיות של גשם או שלג\"}}",
+            "reason": "nothing scored 0.6 or more"
+        },
+        {
+            "id": "massive-3426",
+            "text": "כמה מעלות יש בחוץ",
+            "expected": "web.weather",
+            "got": "automations.list 0.57",
+            "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "massive-3433",
@@ -948,6 +1593,13 @@
             "reason": "expected music.play (ranked #2)"
         },
         {
+            "id": "massive-3507",
+            "text": "האם יש שלג בתחזית",
+            "expected": "web.weather",
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"שלג בתחזית\"}}",
+            "reason": "expected web.weather"
+        },
+        {
             "id": "massive-3550",
             "text": "תשים קצת אייל גולן",
             "expected": "music.play",
@@ -958,15 +1610,15 @@
             "id": "massive-3562",
             "text": "הפעל חורף באוטו",
             "expected": "music.play",
-            "got": "apps.open 0.65 {\"app\":{\"query\":\"חורף באוטו\"}}",
-            "reason": "expected music.play"
+            "got": "macro.run 0.65 {\"macro\":\"חורף באוטו\"}",
+            "reason": "expected music.play (ranked #2)"
         },
         {
             "id": "massive-3576",
             "text": "מה הכתבה האחרונה בחדשות שתיים עשרה",
-            "expected": "not executed",
+            "expected": "web.news",
             "got": "notifications.from 0.96 {\"from\":{\"query\":\"האחרונה בחדשות שתיים עשרה\"}}",
-            "reason": "executed notifications.from"
+            "reason": "expected web.news"
         },
         {
             "id": "massive-3581",
@@ -974,6 +1626,41 @@
             "expected": "volume.mute",
             "got": "media.control 0.91 {\"command\":\"pause\"}",
             "reason": "expected volume.mute"
+        },
+        {
+            "id": "massive-3603",
+            "text": "מה החדשות האחרונות על סוכנות הידיעות הסינית",
+            "expected": "web.news",
+            "got": "translate.to 0.70 {\"lang\":\"zh-CN\",\"text\":\"החדשות האחרונות על סוכנות הידיעות\"}",
+            "reason": "expected web.news"
+        },
+        {
+            "id": "massive-3605",
+            "text": "מה החדשות האחרון מערוץ אחת עשרה",
+            "expected": "web.news",
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"החדשות האחרון מערוץ אחת עשרה\"}}",
+            "reason": "expected web.news"
+        },
+        {
+            "id": "massive-3614",
+            "text": "יום שמשי היום נכון",
+            "expected": "web.weather",
+            "got": "date.today 0.57",
+            "reason": "nothing scored 0.6 or more"
+        },
+        {
+            "id": "massive-3623",
+            "text": "מה קורה היום בעולם",
+            "expected": "web.news",
+            "got": "lists.show 0.74 {\"list\":{\"query\":\"קורה היום בעולם\"}}",
+            "reason": "expected web.news"
+        },
+        {
+            "id": "massive-3624",
+            "text": "חדשות מכאן אחת עשרה",
+            "expected": "web.news",
+            "got": "reminders.monthly 0.58 {\"text\":\"מכאן אחת עשרה\"}",
+            "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "massive-3631",
@@ -1004,18 +1691,18 @@
             "reason": "expected alarms.show"
         },
         {
-            "id": "massive-3714",
-            "text": "הפעל את הפלייליסט שלי החל מהסוף",
-            "expected": "music.play",
-            "got": "automations.run 0.78 {\"name\":\"הפלייליסט שלי החל מהסוף\"}",
-            "reason": "expected music.play (ranked #3)"
-        },
-        {
             "id": "massive-3742",
             "text": "אתה יודע את שם השיר שמתנגן עכשיו",
             "expected": "media.now",
             "got": "web.search 0.65 {\"query\":\"את שם השיר שמתנגן\"}",
             "reason": "expected media.now (ranked #2)"
+        },
+        {
+            "id": "massive-3750",
+            "text": "אולי אם יש חדשות בנוגע לשטפון תוכל לעדכן אותי מיד",
+            "expected": "web.news",
+            "got": "moovidos.call_named 0.51 {\"lines\":\"יש חדשות\",\"stop\":\"נוגע לשטפון תוכל לעדכן אותי\"}",
+            "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "massive-3771",
@@ -1025,6 +1712,13 @@
             "reason": "expected alarms.show"
         },
         {
+            "id": "massive-3784",
+            "text": "תן לי את דיווח מזג האוויר באילת",
+            "expected": "web.weather",
+            "got": "calls.with 0.78 {\"contact\":{\"query\":\"דיווח מזג האוויר באילת\"}}",
+            "reason": "expected web.weather (ranked #3)"
+        },
+        {
             "id": "massive-3812",
             "text": "השתק לחמש עשרה דקות",
             "expected": "volume.mute",
@@ -1032,11 +1726,25 @@
             "reason": "nothing was recognized"
         },
         {
+            "id": "massive-3822",
+            "text": "תמצאי לי מידע על מכוניות",
+            "expected": "web.news",
+            "got": "contacts.number 0.78 {\"contact\":{\"query\":\"מידע על מכוניות\"}}",
+            "reason": "expected web.news"
+        },
+        {
             "id": "massive-3838",
             "text": "כבה את הצלילים",
             "expected": "volume.mute",
             "got": "setting.switch 1.00 {\"setting\":\"volume\",\"state\":\"off\"}",
             "reason": "expected volume.mute"
+        },
+        {
+            "id": "massive-3852",
+            "text": "איזה סוג של מזג אוויר יש להם במרכז עכשיו",
+            "expected": "web.weather",
+            "got": "contacts.number 0.56 {\"contact\":{\"query\":\"מזג אוויר יש להם\"}}",
+            "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "massive-3870",
@@ -1074,6 +1782,13 @@
             "reason": "nothing scored 0.6 or more"
         },
         {
+            "id": "massive-3936",
+            "text": "מה הטמפרטורה",
+            "expected": "web.weather",
+            "got": "lists.show 0.74 {\"list\":{\"query\":\"הטמפרטורה\"}}",
+            "reason": "expected web.weather"
+        },
+        {
             "id": "massive-3967",
             "text": "ראפ",
             "expected": "music.play",
@@ -1095,11 +1810,18 @@
             "reason": "expected date.today (ranked #2)"
         },
         {
+            "id": "massive-4001",
+            "text": "מה קרה במתים המהלכים",
+            "expected": "web.news",
+            "got": "lists.show 0.74 {\"list\":{\"query\":\"קרה במתים המהלכים\"}}",
+            "reason": "expected web.news"
+        },
+        {
             "id": "massive-4023",
             "text": "מה בחדשות",
-            "expected": "not executed",
+            "expected": "web.news",
             "got": "lists.show 0.96 {\"list\":{\"query\":\"חדשות\"}}",
-            "reason": "executed lists.show"
+            "reason": "expected web.news (ranked #2)"
         },
         {
             "id": "massive-4024",
@@ -1127,7 +1849,7 @@
             "text": "איזה יום זה החמישי",
             "expected": "date.today",
             "got": "hebcal.convert 0.71 {\"date\":\"2026-12-17\"}",
-            "reason": "expected date.today (ranked #4)"
+            "reason": "expected date.today (ranked #3)"
         },
         {
             "id": "massive-4081",
@@ -1137,6 +1859,20 @@
             "reason": "expected alarm.set"
         },
         {
+            "id": "massive-4119",
+            "text": "אני רוצה לדעת על כל מבזק חדשות על התפרצות הסכר בקליפורניה",
+            "expected": "web.news",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-4121",
+            "text": "לאיזה שעה הגדרת את ההתראה",
+            "expected": "alarm.next",
+            "got": "alarm.next 0.58",
+            "reason": "nothing scored 0.6 or more"
+        },
+        {
             "id": "massive-4130",
             "text": "האם התראת התזכורת שלי לשיעור ריקוד מוגדרת",
             "expected": "alarms.show",
@@ -1144,11 +1880,32 @@
             "reason": "expected alarms.show"
         },
         {
+            "id": "massive-4132",
+            "text": "תן לי את אחוזי הסיכוי לגשם ביבנה היום",
+            "expected": "web.weather",
+            "got": "calls.with 0.69 {\"contact\":{\"query\":\"אחוזי הסיכוי לגשם ביבנה\"}}",
+            "reason": "expected web.weather"
+        },
+        {
             "id": "massive-4145",
             "text": "איזה התראות מוגדרות היום",
             "expected": "alarms.show",
             "got": "notifications.read 0.75",
             "reason": "expected alarms.show"
+        },
+        {
+            "id": "massive-4177",
+            "text": "תני לי את הכותרות הפוליטיות האחרונות ברחבי העולם",
+            "expected": "web.news",
+            "got": "calls.with 0.69 {\"contact\":{\"query\":\"הכותרות הפוליטיות האחרונות ברחבי\"}}",
+            "reason": "expected web.news"
+        },
+        {
+            "id": "massive-4178",
+            "text": "האם יש איזשהן חדשות על הנשיאות",
+            "expected": "web.news",
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"איזשהן חדשות על הנשיאות\"}}",
+            "reason": "expected web.news"
         },
         {
             "id": "massive-4183",
@@ -1165,6 +1922,13 @@
             "reason": "expected media.now"
         },
         {
+            "id": "massive-4212",
+            "text": "אני אוכל לכסח את הדשא הערב",
+            "expected": "web.weather",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
             "id": "massive-4241",
             "text": "בבקשה תפסיקי לדבר",
             "expected": "volume.mute",
@@ -1174,15 +1938,36 @@
         {
             "id": "massive-4266",
             "text": "מהו מזג האוויר היום",
-            "expected": "not executed",
+            "expected": "web.weather",
             "got": "web.search 0.95 {\"query\":\"מזג האוויר היום\"}",
-            "reason": "executed web.search"
+            "reason": "expected web.weather (ranked #2)"
+        },
+        {
+            "id": "massive-4290",
+            "text": "אני צריך להביא ג'קט איתי הערב",
+            "expected": "web.weather",
+            "got": "navigate.to 0.51 {\"destination\":{\"query\":\"ג׳קט איתי הערב\"}}",
+            "reason": "nothing scored 0.6 or more"
+        },
+        {
+            "id": "massive-4312",
+            "text": "האם מזג האוויר יהיה פחות מעשר מעלות בחיפה",
+            "expected": "web.weather",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-4355",
+            "text": "איך מזג האוויר איפה שאני נמצא",
+            "expected": "web.weather",
+            "got": "map.send 0.69 {\"contact\":{\"query\":\"מזג האוויר\"}}",
+            "reason": "expected web.weather (ranked #2)"
         },
         {
             "id": "massive-4361",
             "text": "תן לי קצת צלילים טובים",
             "expected": "music.play",
-            "got": "contacts.number 0.66 {\"contact\":{\"query\":\"קצת צלילים טובים\"}}",
+            "got": "calls.with 0.70 {\"contact\":{\"query\":\"קצת צלילים טובים\"}}",
             "reason": "expected music.play"
         },
         {
@@ -1193,11 +1978,53 @@
             "reason": "nothing was recognized"
         },
         {
+            "id": "massive-4376",
+            "text": "איך בחוץ היום",
+            "expected": "web.weather",
+            "got": "map.traffic 0.67",
+            "reason": "expected web.weather (ranked #3)"
+        },
+        {
+            "id": "massive-4391",
+            "text": "מה הכותרות של כאן אחת עשרה",
+            "expected": "web.news",
+            "got": "contacts.number 0.66 {\"contact\":{\"query\":\"כאן אחת עשרה\"}}",
+            "reason": "expected web.news (ranked #4)"
+        },
+        {
+            "id": "massive-4400",
+            "text": "מה המאמרים המובילים בידיעות אחרונות",
+            "expected": "web.news",
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"המאמרים המובילים בידיעות אחרונות\"}}",
+            "reason": "expected web.news"
+        },
+        {
+            "id": "massive-4402",
+            "text": "אני אצטרך לסחוב מטריה היום",
+            "expected": "web.weather",
+            "got": "web.rates 0.65 {\"currency\":\"אני אצטרך לסחוב מטריה\"}",
+            "reason": "expected web.weather"
+        },
+        {
             "id": "massive-4428",
             "text": "זהי שיר",
             "expected": "media.now",
             "got": "media.control 0.57",
             "reason": "nothing scored 0.6 or more"
+        },
+        {
+            "id": "massive-4436",
+            "text": "איזה ג'קט כדאי ללבוש היום",
+            "expected": "web.weather",
+            "got": "web.rates 0.65 {\"currency\":\"איזה ג'קט כדאי ללבוש\"}",
+            "reason": "expected web.weather"
+        },
+        {
+            "id": "massive-4449",
+            "text": "הולך לרדת גשם היום באחת בצהריים",
+            "expected": "web.weather",
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-4477",
@@ -1207,11 +2034,46 @@
             "reason": "expected music.play (ranked #2)"
         },
         {
+            "id": "massive-4482",
+            "text": "האם אני צריך לפנות את החניה שלי הבוקר",
+            "expected": "web.weather",
+            "got": "alarm.dismiss 0.58",
+            "reason": "nothing scored 0.6 or more"
+        },
+        {
+            "id": "massive-4491",
+            "text": "מה החדשות האחרונות על ביבי נתניהו",
+            "expected": "web.news",
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"החדשות האחרונות על ביבי נתניהו\"}}",
+            "reason": "expected web.news"
+        },
+        {
+            "id": "massive-4492",
+            "text": "מה נתוניי הפשיעה האחרונות של אזורי",
+            "expected": "web.news",
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"נתוניי הפשיעה האחרונות של אזורי\"}}",
+            "reason": "expected web.news"
+        },
+        {
+            "id": "massive-4496",
+            "text": "מה פרסם היום עיתון לאישה",
+            "expected": "web.news",
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"פרסם היום עיתון לאישה\"}}",
+            "reason": "expected web.news"
+        },
+        {
             "id": "massive-4547",
             "text": "התחל פלייליסט טיול עם הכלב",
             "expected": "music.play",
             "got": "track.start 0.50",
             "reason": "nothing scored 0.6 or more"
+        },
+        {
+            "id": "massive-4567",
+            "text": "תקראי לי את הכותרות האחרונות מוואי נט נקודה קו נקודה איי אל",
+            "expected": "web.news",
+            "got": "notifications.from 0.62 {\"from\":{\"query\":\"וואי נט נקודה קו\"}}",
+            "reason": "expected web.news"
         },
         {
             "id": "massive-4589",
@@ -1226,6 +2088,20 @@
             "expected": "alarm.set",
             "got": "web.search 0.78 {\"query\":\"כשהשעה חמש אחר הצהריים\"}",
             "reason": "expected alarm.set"
+        },
+        {
+            "id": "massive-4606",
+            "text": "מצא מידע על המניות של היום",
+            "expected": "web.news",
+            "got": "notes.search 0.66 {\"query\":\"המניות של היום\"}",
+            "reason": "expected web.news"
+        },
+        {
+            "id": "massive-4614",
+            "text": "האם מחר יהיה מעל שלושים מעלות",
+            "expected": "web.weather",
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-4653",
@@ -1249,11 +2125,25 @@
             "reason": "nothing was recognized"
         },
         {
+            "id": "massive-4662",
+            "text": "את החדשות מכאן אחת עשרה אלכסה",
+            "expected": "web.news",
+            "got": "notifications.from 0.68 {\"from\":{\"query\":\"כאן אחת עשרה אלכסה\"}}",
+            "reason": "expected web.news"
+        },
+        {
             "id": "massive-4673",
             "text": "תכיני רשימה של כל ההתראות שלי",
             "expected": "alarms.show",
             "got": "lists.add 0.93 {\"item\":\"תכיני\",\"list\":{\"query\":\"כל ההתראות שלי\"}}",
             "reason": "expected alarms.show"
+        },
+        {
+            "id": "massive-4680",
+            "text": "האם לנעול סנדלים או נעליים וגרביים",
+            "expected": "web.weather",
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-4702",
@@ -1267,7 +2157,21 @@
             "text": "באיזה יום חנוכה יוצא השנה",
             "expected": "date.today",
             "got": "hebcal.next 0.88 {\"event\":\"chanukah\"}",
-            "reason": "expected date.today (ranked #4)"
+            "reason": "expected date.today (ranked #3)"
+        },
+        {
+            "id": "massive-4764",
+            "text": "האם הולך לרדת גשם ביום שני",
+            "expected": "web.weather",
+            "got": "web.weather 0.59 {\"when\":\"2026-12-21\"}",
+            "reason": "nothing scored 0.6 or more"
+        },
+        {
+            "id": "massive-4767",
+            "text": "האם יש מידע חדש בנוגע לגדר ההפרדה בגבול עזה",
+            "expected": "web.news",
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-4776",
@@ -1280,8 +2184,15 @@
             "id": "massive-4780",
             "text": "באיזה יום יוצא יום ההולדת שלי הזני בעשרים ושבע ביוני",
             "expected": "date.today",
-            "got": "hebcal.convert 0.64 {\"date\":\"2027-06-27\"}",
+            "got": "hebcal.convert 0.61 {\"date\":\"2027-06-27\"}",
             "reason": "expected date.today"
+        },
+        {
+            "id": "massive-4784",
+            "text": "אני צריך ג'קט",
+            "expected": "web.weather",
+            "got": "torch.set 0.67",
+            "reason": "expected web.weather"
         },
         {
             "id": "massive-4809",
@@ -1296,6 +2207,13 @@
             "expected": "volume.mute",
             "got": "lists.remove 0.65 {\"item\":\"נתונים\"}",
             "reason": "expected volume.mute"
+        },
+        {
+            "id": "massive-4837",
+            "text": "האם יש איזשהן חדשות הולי",
+            "expected": "web.news",
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"איזשהן חדשות הולי\"}}",
+            "reason": "expected web.news"
         },
         {
             "id": "massive-4851",
@@ -1315,7 +2233,7 @@
             "id": "massive-4874",
             "text": "כנס אל הצעות לשיר",
             "expected": "not executed",
-            "got": "apps.open 0.98 {\"app\":{\"query\":\"הצעות לשיר\"}}",
+            "got": "apps.open 0.93 {\"app\":{\"query\":\"הצעות לשיר\"}}",
             "reason": "executed apps.open"
         },
         {
@@ -1326,18 +2244,32 @@
             "reason": "expected calendar.add"
         },
         {
+            "id": "massive-4917",
+            "text": "טמפרטורה בחוץ",
+            "expected": "web.weather",
+            "got": "web.weather 0.50",
+            "reason": "nothing scored 0.6 or more"
+        },
+        {
             "id": "massive-4930",
             "text": "הפעילי התראה לשעה שלוש וחצי בצהריים היום",
             "expected": "alarm.set",
-            "got": "automations.run 0.65 {\"name\":\"התראה לשעה שלוש וחצי בצהריים היום\"}",
+            "got": "macro.run 0.65 {\"macro\":\"התראה לשעה שלוש וחצי בצהריים היום\"}",
             "reason": "expected alarm.set"
+        },
+        {
+            "id": "massive-4953",
+            "text": "חדשות לגבי תאונת הרכבת",
+            "expected": "web.news",
+            "got": "reminders.monthly 0.58 {\"text\":\"לגבי תאונת הרכבת\"}",
+            "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "massive-4957",
             "text": "איזה יום בשבוע זה העשרים ושלושה בחודש",
             "expected": "date.today",
             "got": "hebcal.convert 0.78 {\"date\":\"2026-12-23\"}",
-            "reason": "expected date.today (ranked #4)"
+            "reason": "expected date.today"
         },
         {
             "id": "massive-4960",
@@ -1361,6 +2293,20 @@
             "reason": "expected alarms.show"
         },
         {
+            "id": "massive-5009",
+            "text": "האם אצטרך מטרייה השבוע",
+            "expected": "web.weather",
+            "got": "calls.from 0.65 {\"contact\":{\"query\":\"אצטרך מטרייה השבוע\"}}",
+            "reason": "expected web.weather"
+        },
+        {
+            "id": "massive-5016",
+            "text": "ספר לי חדשות על עליות וירידות בשוק המניות",
+            "expected": "web.news",
+            "got": "web.search 0.85 {\"query\":\"עליות וירידות בשוק המניות\"}",
+            "reason": "expected web.news (ranked #4)"
+        },
+        {
             "id": "massive-5043",
             "text": "תגדירי את ההתראה שלי לשתיים עשרה בצהריים",
             "expected": "alarm.set",
@@ -1371,15 +2317,8 @@
             "id": "massive-5082",
             "text": "התראה חדשה לשש בבוקר",
             "expected": "alarm.set",
-            "got": "notifications.read 0.57",
+            "got": "notifications.from 0.54 {\"from\":{\"query\":\"חדשה לשש בבוקר\"}}",
             "reason": "nothing scored 0.6 or more"
-        },
-        {
-            "id": "massive-5118",
-            "text": "שיר לשלום",
-            "expected": "music.play",
-            "got": "media.control 0.69",
-            "reason": "expected music.play (ranked #3)"
         },
         {
             "id": "massive-5122",
@@ -1387,6 +2326,27 @@
             "expected": "alarms.show",
             "got": "nothing",
             "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-5127",
+            "text": "הנה האמת לגבי ארוחות על גלגלים בתקציב של מישהו",
+            "expected": "web.news",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-5176",
+            "text": "לאיזה מזג אוויר אני צריך לצפות השבוע",
+            "expected": "web.weather",
+            "got": "web.weather 0.56",
+            "reason": "nothing scored 0.6 or more"
+        },
+        {
+            "id": "massive-5196",
+            "text": "אני רוצה לדעת על ההתנתקות",
+            "expected": "web.news",
+            "got": "media.control 0.50",
+            "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "massive-5199",
@@ -1406,8 +2366,15 @@
             "id": "massive-5225",
             "text": "מה התאריך ביום רביעי הבא",
             "expected": "date.today",
-            "got": "hebcal.convert 0.84 {\"date\":\"2026-12-23\"}",
+            "got": "hebcal.convert 0.85 {\"date\":\"2026-12-23\"}",
             "reason": "expected date.today"
+        },
+        {
+            "id": "massive-5245",
+            "text": "תגדירי התראה לחדשות הסביבה",
+            "expected": "web.news",
+            "got": "reminders.create 0.65 {\"text\":\"התראה לחדשות הסביבה\"}",
+            "reason": "expected web.news"
         },
         {
             "id": "massive-5261",
@@ -1417,6 +2384,20 @@
             "reason": "expected media.now"
         },
         {
+            "id": "massive-5270",
+            "text": "מה מבזק החדשות הנוכחי",
+            "expected": "web.news",
+            "got": "lists.show 0.74 {\"list\":{\"query\":\"מבזק החדשות הנוכחי\"}}",
+            "reason": "expected web.news (ranked #2)"
+        },
+        {
+            "id": "massive-5286",
+            "text": "הצג חדשות כאן על הגירה",
+            "expected": "web.news",
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"חדשות כאן על הגירה\"}}",
+            "reason": "expected web.news"
+        },
+        {
             "id": "massive-5292",
             "text": "קבע התראה",
             "expected": "alarm.set",
@@ -1424,9 +2405,37 @@
             "reason": "expected alarm.set"
         },
         {
+            "id": "massive-5296",
+            "text": "הולי תעדכני אותי בעיקרי החדשות של כאן אחת עשרה",
+            "expected": "web.news",
+            "got": "navigate.to 0.58 {\"destination\":{\"query\":\"בעיקרי החדשות של כאן אחת עשרה\"}}",
+            "reason": "nothing scored 0.6 or more"
+        },
+        {
+            "id": "massive-5297",
+            "text": "תני לי את החדשות המרכזיות של כאן אחת עשרה",
+            "expected": "web.news",
+            "got": "contacts.number 0.72 {\"contact\":{\"query\":\"כאן אחת עשרה\"}}",
+            "reason": "expected web.news"
+        },
+        {
+            "id": "massive-5321",
+            "text": "הראה לי את התחזית",
+            "expected": "web.weather",
+            "got": "lists.show 0.85 {\"list\":{\"query\":\"התחזית\"}}",
+            "reason": "expected web.weather"
+        },
+        {
             "id": "massive-5328",
             "text": "רוק",
             "expected": "music.play",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-5339",
+            "text": "תנאי קירור נמוכים",
+            "expected": "web.weather",
             "got": "nothing",
             "reason": "nothing was recognized"
         },
@@ -1438,11 +2447,32 @@
             "reason": "nothing scored 0.6 or more"
         },
         {
+            "id": "massive-5370",
+            "text": "מה המחלוקת האחרונה של בנט",
+            "expected": "web.news",
+            "got": "notifications.from 0.65 {\"from\":{\"query\":\"בנט\"}}",
+            "reason": "expected web.news"
+        },
+        {
             "id": "massive-5378",
             "text": "ס",
             "expected": "music.play",
             "got": "source.book 0.67 {\"chapter_letters\":\"60\"}",
             "reason": "expected music.play"
+        },
+        {
+            "id": "massive-5410",
+            "text": "תקריאי לי את הכותרות הראשיות של הארץ",
+            "expected": "web.news",
+            "got": "notifications.from 0.78 {\"from\":{\"query\":\"הכותרות הראשיות של הארץ\"}}",
+            "reason": "expected web.news"
+        },
+        {
+            "id": "massive-5411",
+            "text": "מה הסיפורים המובילים בכאן תאגיד השידור",
+            "expected": "web.news",
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"הסיפורים המובילים בכאן תאגיד השידור\"}}",
+            "reason": "expected web.news"
         },
         {
             "id": "massive-5414",
@@ -1452,11 +2482,39 @@
             "reason": "expected music.play (ranked #2)"
         },
         {
+            "id": "massive-5433",
+            "text": "הולך לרדת גשם מאוחר יותר",
+            "expected": "web.weather",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-5465",
+            "text": "אני יכול ללבוש את הסנדלים שלי היום",
+            "expected": "web.weather",
+            "got": "web.rates 0.65 {\"currency\":\"אני יכול ללבוש את הסנדלים שלי\"}",
+            "reason": "expected web.weather"
+        },
+        {
+            "id": "massive-5468",
+            "text": "אני צריך לקחת משקפי שמש",
+            "expected": "web.weather",
+            "got": "navigate.route 0.73 {\"destination\":{\"query\":\"שמש\"},\"origin\":{\"query\":\"שקפי\"}}",
+            "reason": "expected web.weather"
+        },
+        {
             "id": "massive-5525",
             "text": "השתק למשך שעה",
             "expected": "volume.mute",
-            "got": "volume.mute 0.50",
-            "reason": "nothing scored 0.6 or more"
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-5529",
+            "text": "במתי כדאי לי לצאת לטיול",
+            "expected": "web.weather",
+            "got": "calls.from 0.63 {\"contact\":{\"query\":\"לצאת לטיול\"}}",
+            "reason": "expected web.weather"
         },
         {
             "id": "massive-5544",
@@ -1494,11 +2552,25 @@
             "reason": "expected alarm.set"
         },
         {
+            "id": "massive-5577",
+            "text": "אני אצטרך מעיל מלא אם סוער מדי בערב",
+            "expected": "web.weather",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-5578",
+            "text": "אני אצטרך גרביים חמות בחורף בבוקר",
+            "expected": "web.weather",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
             "id": "massive-5590",
             "text": "פתח טמפרטורה",
-            "expected": "not executed",
-            "got": "apps.open 0.95 {\"app\":{\"query\":\"טמפרטורה\"}}",
-            "reason": "executed apps.open"
+            "expected": "web.weather",
+            "got": "apps.open 0.90 {\"app\":{\"query\":\"טמפרטורה\"}}",
+            "reason": "expected web.weather"
         },
         {
             "id": "massive-5614",
@@ -1511,8 +2583,8 @@
             "id": "massive-5615",
             "text": "מה שם הקטע שאתה מנגן",
             "expected": "media.now",
-            "got": "calc.gematria 0.65 {\"text\":\"שם הקטע שאתה מנגן\"}",
-            "reason": "expected media.now (ranked #5)"
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"שם הקטע שאתה מנגן\"}}",
+            "reason": "expected media.now (ranked #4)"
         },
         {
             "id": "massive-5623",
@@ -1529,16 +2601,58 @@
             "reason": "expected date.today"
         },
         {
+            "id": "massive-5661",
+            "text": "אני צריכה לקחת איתי עכשיו את מעיל הגשם",
+            "expected": "web.weather",
+            "got": "navigate.to 0.69 {\"destination\":{\"query\":\"איתי עכשיו את מעיל הגשם\"}}",
+            "reason": "expected web.weather"
+        },
+        {
             "id": "massive-5678",
             "text": "החמישה עשר באוגוסט הוא איזה יום בשבוע",
             "expected": "date.today",
-            "got": "date.today 0.55",
+            "got": "date.today 0.50",
             "reason": "nothing scored 0.6 or more"
+        },
+        {
+            "id": "massive-5688",
+            "text": "ספרי לי בבקשה את עיקרי החדשות",
+            "expected": "web.news",
+            "got": "web.search 0.77 {\"query\":\"את עיקרי החדשות\"}",
+            "reason": "expected web.news (ranked #2)"
         },
         {
             "id": "massive-5707",
             "text": "הקשב למועדפים שלי",
             "expected": "music.play",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-5721",
+            "text": "הראה לי תחזית של מחר באיזור זה",
+            "expected": "web.weather",
+            "got": "map.nearby 0.82 {\"what\":{\"query\":\"תחזית של מחר\"}}",
+            "reason": "expected web.weather"
+        },
+        {
+            "id": "massive-5722",
+            "text": "תציגי תחזית שבועית לשבוע הזה",
+            "expected": "web.weather",
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"תחזית שבועית לשבוע הזה\"}}",
+            "reason": "expected web.weather"
+        },
+        {
+            "id": "massive-5732",
+            "text": "אני צריכה להחליף צמידים במכונית לצמיגי שלג בקרוב",
+            "expected": "web.weather",
+            "got": "map.nearby 0.61 {\"what\":{\"query\":\"להחליף צמידים במכונית לצמיגי שלג\"}}",
+            "reason": "expected web.weather"
+        },
+        {
+            "id": "massive-5797",
+            "text": "האם אני צריך ללבוש מעיל גשם לפני שאני יוצא החוצה",
+            "expected": "web.weather",
             "got": "nothing",
             "reason": "nothing was recognized"
         },
@@ -1564,6 +2678,27 @@
             "reason": "expected volume.adjust"
         },
         {
+            "id": "massive-5837",
+            "text": "תגיד לי מה מזג האוויר של השבוע",
+            "expected": "web.weather",
+            "got": "web.rates 0.85 {\"currency\":\"מזג האוויר של השבוע\"}",
+            "reason": "expected web.weather (ranked #3)"
+        },
+        {
+            "id": "massive-5871",
+            "text": "איך האקלים ביבנה היום",
+            "expected": "web.weather",
+            "got": "translate.text 0.65 {\"text\":\"האקלים ביבנה היום\"}",
+            "reason": "expected web.weather"
+        },
+        {
+            "id": "massive-5886",
+            "text": "נושא חם",
+            "expected": "web.news",
+            "got": "web.weather 0.67",
+            "reason": "expected web.news"
+        },
+        {
             "id": "massive-5888",
             "text": "תכבה בבקשה",
             "expected": "not executed",
@@ -1576,6 +2711,34 @@
             "expected": "alarms.show",
             "got": "notifications.from 0.69 {\"from\":{\"query\":\"לשש בבוקר\"}}",
             "reason": "expected alarms.show"
+        },
+        {
+            "id": "massive-5919",
+            "text": "מה העדכון האחרון לגבי הצעת החוק החדשה",
+            "expected": "web.news",
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"העדכון האחרון לגבי הצעת החוק החדשה\"}}",
+            "reason": "expected web.news"
+        },
+        {
+            "id": "massive-5930",
+            "text": "האם מבזק מיוחד בחדשות שתיים עשרה",
+            "expected": "web.news",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-5953",
+            "text": "האם העיר היא זולה או יקרה יותר לחיות",
+            "expected": "web.weather",
+            "got": "notes.create 0.64 {\"text\":\"היא זולה או יקרה יותר לחיות\"}",
+            "reason": "expected web.weather"
+        },
+        {
+            "id": "massive-5955",
+            "text": "not relevant",
+            "expected": "web.weather",
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-5958",
@@ -1599,11 +2762,46 @@
             "reason": "nothing was recognized"
         },
         {
+            "id": "massive-5985",
+            "text": "הראה לי את החדשות האחרונות מהאום",
+            "expected": "web.news",
+            "got": "lists.show 0.85 {\"list\":{\"query\":\"החדשות האחרונות מהאום\"}}",
+            "reason": "expected web.news"
+        },
+        {
+            "id": "massive-5996",
+            "text": "אני אצטרך את מגפי השלג שלי אחר הצהריים",
+            "expected": "web.weather",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
             "id": "massive-6013",
             "text": "מי זה ברדיו",
             "expected": "media.now",
             "got": "web.search 0.98 {\"query\":\"ברדיו\"}",
             "reason": "expected media.now"
+        },
+        {
+            "id": "massive-6023",
+            "text": "יהיה לח הלילה",
+            "expected": "web.weather",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-6024",
+            "text": "כדאי לי לקחת סוודר או מעיל לעבודה היום",
+            "expected": "web.weather",
+            "got": "web.rates 0.65 {\"currency\":\"כדאי לי לקחת סוודר או מעיל לעבודה\"}",
+            "reason": "expected web.weather"
+        },
+        {
+            "id": "massive-6025",
+            "text": "האם אני צריך קרם הגנה אחר הצהריים",
+            "expected": "web.weather",
+            "got": "calls.from 0.61 {\"contact\":{\"query\":\"קרם הגנה אחר הצהריים\"}}",
+            "reason": "expected web.weather"
         },
         {
             "id": "massive-6045",
@@ -1613,6 +2811,13 @@
             "reason": "expected music.play (ranked #2)"
         },
         {
+            "id": "massive-6050",
+            "text": "אטרך קרם הגנה מהשמש מאוחר יותר",
+            "expected": "web.weather",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
             "id": "massive-6064",
             "text": "אל תדברי שעה",
             "expected": "volume.mute",
@@ -1620,11 +2825,18 @@
             "reason": "nothing was recognized"
         },
         {
+            "id": "massive-6069",
+            "text": "צפויות סערות היום",
+            "expected": "web.weather",
+            "got": "web.rates 0.65 {\"currency\":\"צפויות סערות\"}",
+            "reason": "expected web.weather"
+        },
+        {
             "id": "massive-6077",
             "text": "אני רוצה לשמוע את החדשות האחרונות של היום מהעולם",
-            "expected": "not executed",
+            "expected": "web.news",
             "got": "music.play 0.93 {\"query\":\"החדשות האחרונות של היום מהעולם\"}",
-            "reason": "executed music.play"
+            "reason": "expected web.news (ranked #2)"
         },
         {
             "id": "massive-6083",
@@ -1634,11 +2846,39 @@
             "reason": "expected alarm.set (ranked #3)"
         },
         {
+            "id": "massive-6093",
+            "text": "האם כדי לי לפתוח את גג השמש",
+            "expected": "web.weather",
+            "got": "map.show 0.62 {\"destination\":{\"query\":\"גג השמש\"}}",
+            "reason": "expected web.weather"
+        },
+        {
             "id": "massive-6101",
             "text": "האם יש התראות כלשהן מוגדרות כרגע",
             "expected": "alarms.show",
             "got": "notifications.read 0.62",
             "reason": "expected alarms.show"
+        },
+        {
+            "id": "massive-6116",
+            "text": "מידע על מזג האוויר השבוע",
+            "expected": "web.weather",
+            "got": "web.search 0.78 {\"query\":\"מזג האוויר השבוע\"}",
+            "reason": "expected web.weather (ranked #2)"
+        },
+        {
+            "id": "massive-6127",
+            "text": "את ממליצה על מטריות",
+            "expected": "web.weather",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-6129",
+            "text": "תשאיר אותי מעודכן בחדשות העולם",
+            "expected": "web.news",
+            "got": "lists.remove 0.69 {\"item\":\"אותי\",\"list\":{\"query\":\"עודכן בחדשות העולם\"}}",
+            "reason": "expected web.news"
         },
         {
             "id": "massive-6134",
@@ -1655,6 +2895,34 @@
             "reason": "nothing was recognized"
         },
         {
+            "id": "massive-6172",
+            "text": "האם משקפי שמש הם בחירה טובה להיום",
+            "expected": "web.weather",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-6177",
+            "text": "אני אצטרך מטרייה היום",
+            "expected": "web.weather",
+            "got": "web.rates 0.65 {\"currency\":\"אני אצטרך מטרייה\"}",
+            "reason": "expected web.weather (ranked #2)"
+        },
+        {
+            "id": "massive-6178",
+            "text": "האם כדאי לי ללבוש ג'קט",
+            "expected": "web.weather",
+            "got": "calls.from 0.65 {\"contact\":{\"query\":\"כדאי לי ללבוש ג׳קט\"}}",
+            "reason": "expected web.weather"
+        },
+        {
+            "id": "massive-6322",
+            "text": "תגידי לי מה התוצאה של המשחק",
+            "expected": "not executed",
+            "got": "web.news 1.00",
+            "reason": "executed web.news"
+        },
+        {
             "id": "massive-6331",
             "text": "קניתי כרטיסים למשחקי טרום עונה בכדורגל",
             "expected": "not executed",
@@ -1669,11 +2937,11 @@
             "reason": "executed web.search"
         },
         {
-            "id": "massive-6370",
-            "text": "איך נראה השבוע הקרוב שלי",
-            "expected": "calendar.events",
-            "got": "translate.text 0.65 {\"text\":\"נראה השבוע הקרוב שלי\"}",
-            "reason": "expected calendar.events"
+            "id": "massive-6372",
+            "text": "חדשות על עולם הטבעונות",
+            "expected": "web.news",
+            "got": "reminders.monthly 0.75 {\"text\":\"עולם הטבעונות\"}",
+            "reason": "expected web.news"
         },
         {
             "id": "massive-6376",
@@ -1681,6 +2949,13 @@
             "expected": "not executed",
             "got": "web.search 0.95 {\"query\":\"סרט אירני טוב מאלפיים ושש עשרה\"}",
             "reason": "executed web.search"
+        },
+        {
+            "id": "massive-6410",
+            "text": "מה קורה היום בצרפת",
+            "expected": "web.news",
+            "got": "lists.show 0.74 {\"list\":{\"query\":\"קורה היום בצרפת\"}}",
+            "reason": "expected web.news"
         },
         {
             "id": "massive-6539",
@@ -1702,6 +2977,20 @@
             "expected": "not executed",
             "got": "web.search 0.93 {\"query\":\"מידע\"}",
             "reason": "executed web.search"
+        },
+        {
+            "id": "massive-6682",
+            "text": "הבחירות בדרך",
+            "expected": "web.news",
+            "got": "navigate.home 0.53",
+            "reason": "nothing scored 0.6 or more"
+        },
+        {
+            "id": "massive-6683",
+            "text": "עניינים כלכליים",
+            "expected": "web.news",
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-6722",
@@ -1750,7 +3039,7 @@
             "text": "הצג לי אירוע בלוח השנה שלי יום שישי זה אחר הצהריים",
             "expected": "calendar.events",
             "got": "calendar.add 0.77 {\"title\":\"שלי יום שישי זה\",\"when\":\"2026-12-16T16:00\"}",
-            "reason": "expected calendar.events (ranked #2)"
+            "reason": "expected calendar.events (ranked #3)"
         },
         {
             "id": "massive-6819",
@@ -1784,14 +3073,14 @@
             "id": "massive-6892",
             "text": "אתה יכול לתת לי את לוח הזמנים של הסרט",
             "expected": "calendar.events",
-            "got": "moovidos.stop_named 0.75 {\"stop\":\"הסרט\"}",
+            "got": "calls.with 0.76 {\"contact\":{\"query\":\"לוח הזמנים של הסרט\"}}",
             "reason": "expected calendar.events"
         },
         {
             "id": "massive-6909",
             "text": "מה קורה אחרי אחת ולפני שלוש אחר הצהריים",
             "expected": "calendar.events",
-            "got": "calc.gematria 0.65 {\"text\":\"קורה אחרי אחת ולפני שלוש אחר הצהריים\"}",
+            "got": "web.search 0.65 {\"query\":\"קורה אחרי אחת ולפני שלוש אחר הצהריים\"}",
             "reason": "expected calendar.events"
         },
         {
@@ -1805,7 +3094,7 @@
             "id": "massive-6962",
             "text": "אני יכול לדעת מה יש לי לעשות ביום שבת הבא בשש בערב",
             "expected": "calendar.add",
-            "got": "reminders.list 0.55 {\"range\":\"today\"}",
+            "got": "reminders.list 0.52 {\"range\":\"today\"}",
             "reason": "nothing scored 0.6 or more"
         },
         {
@@ -1833,7 +3122,7 @@
             "id": "massive-6980",
             "text": "תן לי את רשימת המטלות",
             "expected": "calendar.events",
-            "got": "lists.show 0.74 {\"list\":{\"query\":\"המטלות\"}}",
+            "got": "calls.with 0.78 {\"contact\":{\"query\":\"רשימת המטלות\"}}",
             "reason": "expected calendar.events"
         },
         {
@@ -1841,7 +3130,7 @@
             "text": "תן לי את לוח הזמנים לאירועים של היום",
             "expected": "calendar.events",
             "got": "assistant.morning 0.71",
-            "reason": "expected calendar.events (ranked #4)"
+            "reason": "expected calendar.events (ranked #5)"
         },
         {
             "id": "massive-7039",
@@ -1896,8 +3185,8 @@
             "id": "massive-7141",
             "text": "האם התוכנית הזו ביומן",
             "expected": "calendar.events",
-            "got": "calendar.add 0.59 {\"title\":\"התוכנית הזו\"}",
-            "reason": "nothing scored 0.6 or more"
+            "got": "calls.from 0.65 {\"contact\":{\"query\":\"התוכנית הזו ביומן\"}}",
+            "reason": "expected calendar.events"
         },
         {
             "id": "massive-7170",
@@ -1928,6 +3217,13 @@
             "reason": "expected calendar.add (ranked #2)"
         },
         {
+            "id": "massive-7216",
+            "text": "רושם ראשוני טוב",
+            "expected": "not executed",
+            "got": "notes.create 0.86 {\"text\":\"ראשוני טוב\"}",
+            "reason": "executed notes.create"
+        },
+        {
             "id": "massive-7219",
             "text": "קבעת את התזכורת על הפגישה מחר",
             "expected": "reminders.list",
@@ -1938,8 +3234,8 @@
             "id": "massive-7224",
             "text": "איפה ההיכל אירועים בה תתרחש חתונה של טל",
             "expected": "calendar.events",
-            "got": "pardes.search 0.61 {\"query\":\"ההיכל אירועים בה תתרחש חתונה של טל\"}",
-            "reason": "expected calendar.events"
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-7266",
@@ -1952,7 +3248,7 @@
             "id": "massive-7291",
             "text": "חסום שעה אחת מעשר מחר בבוקר",
             "expected": "calendar.add",
-            "got": "alarm.next 0.55",
+            "got": "alarm.next 0.52",
             "reason": "nothing scored 0.6 or more"
         },
         {
@@ -1966,7 +3262,7 @@
             "id": "massive-7319",
             "text": "מה קורה היום בין שתיים לארבע אחר הצהריים",
             "expected": "calendar.events",
-            "got": "calc.gematria 0.65 {\"text\":\"קורה היום בין שתיים לארבע אחר הצהריים\"}",
+            "got": "web.search 0.65 {\"query\":\"קורה היום בין שתיים לארבע אחר הצהריים\"}",
             "reason": "expected calendar.events"
         },
         {
@@ -1995,7 +3291,7 @@
             "text": "תן לי את זמנם של האירועים",
             "expected": "calendar.events",
             "got": "contacts.number 0.79 {\"contact\":{\"query\":\"האירועים\"}}",
-            "reason": "expected calendar.events (ranked #5)"
+            "reason": "expected calendar.events"
         },
         {
             "id": "massive-7499",
@@ -2022,8 +3318,8 @@
             "id": "massive-7524",
             "text": "כמה מוכן מנדל להשקיע בחברה שלי בפגישה שתתקיים היום בחמש ועשרים אחר הצהריים",
             "expected": "calendar.events",
-            "got": "calc.gematria 0.65 {\"text\":\"מוכן מנדל להשקיע בחברה שלי בפגישה שתתקיים היום בחמש ועשרים אחר הצהריים\"}",
-            "reason": "expected calendar.events"
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-7528",
@@ -2054,18 +3350,11 @@
             "reason": "nothing scored 0.6 or more"
         },
         {
-            "id": "massive-7569",
-            "text": "תוכנית למחר",
-            "expected": "calendar.events",
-            "got": "calendar.events 0.59 {\"date\":\"2026-12-17\"}",
+            "id": "massive-7583",
+            "text": "אירוע הוספת חבר ביומן שלך",
+            "expected": "calendar.add",
+            "got": "calendar.add 0.59 {\"title\":\"שלך\"}",
             "reason": "nothing scored 0.6 or more"
-        },
-        {
-            "id": "massive-7570",
-            "text": "מה התכנית להיום",
-            "expected": "calendar.events",
-            "got": "lists.show 0.74 {\"list\":{\"query\":\"התכנית להיום\"}}",
-            "reason": "expected calendar.events"
         },
         {
             "id": "massive-7606",
@@ -2078,7 +3367,7 @@
             "id": "massive-7654",
             "text": "סמן את העשרים באפריל כיום ההולדת של אחי",
             "expected": "calendar.add",
-            "got": "lists.remove 0.75 {\"item\":\"העשרים באפריל כיום ההולדת של אחי\"}",
+            "got": "lists.remove 0.78 {\"item\":\"העשרים באפריל כיום ההולדת של אחי\"}",
             "reason": "expected calendar.add"
         },
         {
@@ -2086,7 +3375,7 @@
             "text": "תוכלי להכין רשימה של הפגישות שלי היום",
             "expected": "calendar.events",
             "got": "lists.add 0.91 {\"item\":\"להכין\",\"list\":{\"query\":\"הפגישות שלי היום\"}}",
-            "reason": "expected calendar.events (ranked #5)"
+            "reason": "expected calendar.events"
         },
         {
             "id": "massive-7664",
@@ -2114,7 +3403,7 @@
             "text": "האם יש לי משהו מתוכנן לעשרים ואחד",
             "expected": "calendar.events",
             "got": "lists.show 0.73 {\"list\":{\"query\":\"מתוכנן לעשרים ואחד\"}}",
-            "reason": "expected calendar.events (ranked #3)"
+            "reason": "expected calendar.events (ranked #4)"
         },
         {
             "id": "massive-7711",
@@ -2138,6 +3427,13 @@
             "reason": "nothing scored 0.6 or more"
         },
         {
+            "id": "massive-7726",
+            "text": "אני צריך לעשות משהו בכל יום שני הוסף לזה תזכורת",
+            "expected": "reminders.create",
+            "got": "reminders.repeat 0.71 {\"text\":\"לעשות משהו בכל יום שני הוסף לזה\"}",
+            "reason": "expected reminders.create (ranked #2)"
+        },
+        {
             "id": "massive-7730",
             "text": "אני צריך שתסמן את יום שני הבא",
             "expected": "calendar.add",
@@ -2148,7 +3444,7 @@
             "id": "massive-7751",
             "text": "הזכר לי בכל יום שני להוציא את האשפה",
             "expected": "reminders.create",
-            "got": "reminders.repeat 0.98 {\"at\":\"14:00\",\"days\":[1,2,3,4,5,6,7],\"text\":\"להוציא את האשפה\"}",
+            "got": "reminders.repeat 0.98 {\"days\":[2],\"text\":\"להוציא את האשפה\"}",
             "reason": "expected reminders.create (ranked #2)"
         },
         {
@@ -2162,8 +3458,8 @@
             "id": "massive-7817",
             "text": "זה נכון לגבי היום",
             "expected": "calendar.events",
-            "got": "calls.last 0.50",
-            "reason": "nothing scored 0.6 or more"
+            "got": "web.rates 0.66 {\"currency\":\"נכון לגבי\"}",
+            "reason": "expected calendar.events"
         },
         {
             "id": "massive-7843",
@@ -2180,6 +3476,13 @@
             "reason": "nothing scored 0.6 or more"
         },
         {
+            "id": "massive-7876",
+            "text": "מה התרחש בחודשיים האחרונים",
+            "expected": "web.news",
+            "got": "lists.show 0.74 {\"list\":{\"query\":\"התרחש בחודשיים האחרונים\"}}",
+            "reason": "expected web.news"
+        },
+        {
             "id": "massive-7889",
             "text": "באיזו שעה יתקיים משחק הכדורגל הערב",
             "expected": "calendar.events",
@@ -2190,7 +3493,7 @@
             "id": "massive-7894",
             "text": "תן לי עדכון על הבחירות בעוד שעה",
             "expected": "calendar.add",
-            "got": "contacts.number 0.56 {\"contact\":{\"query\":\"עדכון על הבחירות בעוד\"}}",
+            "got": "calls.with 0.56 {\"contact\":{\"query\":\"עדכון על הבחירות בעוד\"}}",
             "reason": "nothing scored 0.6 or more"
         },
         {
@@ -2254,7 +3557,7 @@
             "text": "אילו תזכורות קבעתי לפני מחר בצהריים",
             "expected": "reminders.list",
             "got": "moovidos.route_by 0.75 {\"destination\":{\"query\":\"תזכורות קבעתי\"},\"when\":\"2026-12-17T12:00\"}",
-            "reason": "expected reminders.list (ranked #4)"
+            "reason": "expected reminders.list (ranked #5)"
         },
         {
             "id": "massive-7980",
@@ -2295,15 +3598,15 @@
             "id": "massive-8042",
             "text": "כמה אנשים מתכוונים להגיע לפגישה הקרובה שלי",
             "expected": "calendar.events",
-            "got": "calc.gematria 0.65 {\"text\":\"אנשים מתכוונים להגיע לפגישה הקרובה שלי\"}",
-            "reason": "expected calendar.events (ranked #2)"
+            "got": "calendar.events 0.53",
+            "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "massive-8044",
             "text": "מה הלוז שלי להיום",
             "expected": "calendar.events",
             "got": "lists.show 0.74 {\"list\":{\"query\":\"הלוז שלי להיום\"}}",
-            "reason": "expected calendar.events (ranked #2)"
+            "reason": "expected calendar.events (ranked #3)"
         },
         {
             "id": "massive-8084",
@@ -2344,8 +3647,8 @@
             "id": "massive-8148",
             "text": "האם השארתי לעצמי תזכורות כלשהן",
             "expected": "reminders.list",
-            "got": "nothing",
-            "reason": "nothing was recognized"
+            "got": "calls.from 0.65 {\"contact\":{\"query\":\"השארתי לעצמי תזכורות כלשהן\"}}",
+            "reason": "expected reminders.list"
         },
         {
             "id": "massive-8165",
@@ -2372,7 +3675,7 @@
             "id": "massive-8230",
             "text": "כמה זמן תהיה פגישת ארוחת הצהריים שלי ביום שלישי",
             "expected": "calendar.events",
-            "got": "calc.gematria 0.65 {\"text\":\"זמן תהיה פגישת ארוחת הצהריים שלי ביום שלישי\"}",
+            "got": "map.eta_between 0.63 {\"destination\":{\"query\":\"פגישת ארוחת הצהריים שלי ביום שלישי\"},\"origin\":{\"query\":\"תהיה\"}}",
             "reason": "expected calendar.events"
         },
         {
@@ -2411,11 +3714,18 @@
             "reason": "expected calendar.add (ranked #2)"
         },
         {
+            "id": "massive-8308",
+            "text": "על מה היתה המחאה אתמול בצהריים בכיכר רבין",
+            "expected": "web.news",
+            "got": "web.search 0.65 {\"query\":\"מה היתה המחאה אתמול בצהריים בכיכר רבין\"}",
+            "reason": "expected web.news"
+        },
+        {
             "id": "massive-8336",
             "text": "מתי ארוחת הבוקר המאוחרת שלי עם גילה",
             "expected": "calendar.events",
-            "got": "moovidos.stop_named 0.61 {\"stop\":\"ארוחת הבוקר המאוחרת שלי עם גילה\"}",
-            "reason": "expected calendar.events"
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-8345",
@@ -2429,7 +3739,7 @@
             "text": "מה מתרחש ברביעי לדצמבר",
             "expected": "calendar.events",
             "got": "lists.show 0.74 {\"list\":{\"query\":\"מתרחש ברביעי לדצמבר\"}}",
-            "reason": "expected calendar.events"
+            "reason": "expected calendar.events (ranked #5)"
         },
         {
             "id": "massive-8366",
@@ -2437,6 +3747,13 @@
             "expected": "calendar.add",
             "got": "reminders.create 0.65 {\"text\":\"את השמונה עשר במרץ מפגש חוזר ליום ההולדת של פנינה\"}",
             "reason": "expected calendar.add"
+        },
+        {
+            "id": "massive-8388",
+            "text": "אני רוצה לעשות כביסה בשמונה בערב צור תזכורת",
+            "expected": "reminders.create",
+            "got": "reminders.repeat 0.71 {\"text\":\"לעשות כביסה בשמונה בערב צור\"}",
+            "reason": "expected reminders.create (ranked #2)"
         },
         {
             "id": "massive-8394",
@@ -2474,17 +3791,10 @@
             "reason": "expected calendar.add (ranked #2)"
         },
         {
-            "id": "massive-8461",
-            "text": "מהן התכניות שלי לחודש מאי",
-            "expected": "calendar.events",
-            "got": "nothing",
-            "reason": "nothing was recognized"
-        },
-        {
             "id": "massive-8466",
             "text": "יש לי פגישת תשע בבוקר ביום רביעי שלח לי תזכורת",
             "expected": "reminders.create",
-            "got": "calendar.events 0.61 {\"date\":\"2026-12-16\"}",
+            "got": "reminders.repeat 0.74 {\"text\":\"יש לי פגישת תשע בבוקר ביום רביעי שלח\"}",
             "reason": "expected reminders.create"
         },
         {
@@ -2492,7 +3802,7 @@
             "text": "איך היומן שלי נראה היום",
             "expected": "calendar.events",
             "got": "calendar.add 0.73 {\"title\":\"שלי נראה\",\"when\":\"2026-12-16T13:00\"}",
-            "reason": "expected calendar.events (ranked #3)"
+            "reason": "expected calendar.events (ranked #2)"
         },
         {
             "id": "massive-8498",
@@ -2596,8 +3906,8 @@
             "id": "massive-8681",
             "text": "האם היום יום ההולדת למישהו",
             "expected": "calendar.events",
-            "got": "hebcal.today 0.50",
-            "reason": "nothing scored 0.6 or more"
+            "got": "calls.from 0.65 {\"contact\":{\"query\":\"היום יום ההולדת למישהו\"}}",
+            "reason": "expected calendar.events"
         },
         {
             "id": "massive-8694",
@@ -2624,7 +3934,7 @@
             "id": "massive-8762",
             "text": "תגידי לי מה הלוז שלי להיום אחר הצהריים",
             "expected": "calendar.events",
-            "got": "web.search 0.85 {\"query\":\"הלוז שלי להיום אחר הצהריים\"}",
+            "got": "web.rates 0.85 {\"currency\":\"לוז שלי להיום אחר הצהריים\"}",
             "reason": "expected calendar.events"
         },
         {
@@ -2680,7 +3990,7 @@
             "id": "massive-8867",
             "text": "הולי תגדירי התראת תזכורת",
             "expected": "alarm.set",
-            "got": "reminders.create 0.67",
+            "got": "reminders.repeat 0.77 {\"text\":\"הולי תגדירי התראת\"}",
             "reason": "expected alarm.set"
         },
         {
@@ -2716,7 +4026,7 @@
             "text": "תן לי את אירועי היומן של היום אחרי שש בערב",
             "expected": "calendar.events",
             "got": "contacts.number 0.72 {\"contact\":{\"query\":\"היום אחרי שש בערב\"}}",
-            "reason": "expected calendar.events (ranked #3)"
+            "reason": "expected calendar.events (ranked #5)"
         },
         {
             "id": "massive-8914",
@@ -2729,8 +4039,8 @@
             "id": "massive-8916",
             "text": "מה הלוז שלי להמשך היום",
             "expected": "calendar.events",
-            "got": "calc.gematria 0.65 {\"text\":\"הלוז שלי להמשך היום\"}",
-            "reason": "expected calendar.events (ranked #5)"
+            "got": "web.rates 0.80 {\"currency\":\"לוז שלי להמשך\"}",
+            "reason": "expected calendar.events"
         },
         {
             "id": "massive-8939",
@@ -2750,7 +4060,7 @@
             "id": "massive-8958",
             "text": "תפתחי זמן פגישות",
             "expected": "calendar.events",
-            "got": "apps.open 0.95 {\"app\":{\"query\":\"זמן פגישות\"}}",
+            "got": "apps.open 0.90 {\"app\":{\"query\":\"זמן פגישות\"}}",
             "reason": "expected calendar.events"
         },
         {
@@ -2771,8 +4081,8 @@
             "id": "massive-8978",
             "text": "רק תני לי לדעת את הפגישות החשובות עם המנהל שלי במשך השבוע",
             "expected": "calendar.add",
-            "got": "nothing",
-            "reason": "nothing was recognized"
+            "got": "calls.with 0.66 {\"contact\":{\"query\":\"המנהל שלי במשך השבוע\"}}",
+            "reason": "expected calendar.add"
         },
         {
             "id": "massive-8990",
@@ -2869,7 +4179,7 @@
             "id": "massive-9116",
             "text": "אתה יכול להזיז את הפגישה שלי",
             "expected": "calendar.events",
-            "got": "recorder.start 0.56",
+            "got": "skills.open 0.58",
             "reason": "nothing scored 0.6 or more"
         },
         {
@@ -2897,8 +4207,8 @@
             "id": "massive-9138",
             "text": "מתי מתחיל המונדיאל באופן רשמי",
             "expected": "web.search",
-            "got": "moovidos.stop_named 0.61 {\"stop\":\"מתחיל המונדיאל באופן רשמי\"}",
-            "reason": "expected web.search"
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-9149",
@@ -2933,7 +4243,7 @@
             "text": "מה יש לי מתוכנן לשבוע זה",
             "expected": "calendar.events",
             "got": "reminders.list 0.84 {\"range\":\"week\"}",
-            "reason": "expected calendar.events (ranked #4)"
+            "reason": "expected calendar.events (ranked #3)"
         },
         {
             "id": "massive-9592",
@@ -2974,7 +4284,7 @@
             "id": "massive-9691",
             "text": "פתח את האודיו בוק היסטוריית רומא",
             "expected": "music.play",
-            "got": "apps.open 0.78 {\"app\":{\"query\":\"האודיו בוק היסטוריית\"}}",
+            "got": "map.show 0.75 {\"destination\":{\"query\":\"האודיו בוק היסטוריית רומא\"}}",
             "reason": "expected music.play"
         },
         {
@@ -3016,14 +4326,7 @@
             "id": "massive-9732",
             "text": "פתח את ספר האודיו קוד דה וינצ'י",
             "expected": "music.play",
-            "got": "apps.open 0.66 {\"app\":{\"query\":\"האודיו קוד דה\"}}",
-            "reason": "expected music.play"
-        },
-        {
-            "id": "massive-9746",
-            "text": "תפעילי את גאווה ודעה קדומה",
-            "expected": "music.play",
-            "got": "apps.open 0.78 {\"app\":{\"query\":\"גאווה ודעה קדומה\"}}",
+            "got": "map.show 0.63 {\"destination\":{\"query\":\"האודיו קוד דה וינצ׳י\"}}",
             "reason": "expected music.play"
         },
         {
@@ -3100,7 +4403,7 @@
             "id": "massive-9855",
             "text": "התחל הפעלת שמע של שחקן שוב",
             "expected": "music.play",
-            "got": "automations.run 0.65 {\"name\":\"שחקן שוב\"}",
+            "got": "apps.open 0.61 {\"app\":{\"query\":\"שחקן שוב\"}}",
             "reason": "expected music.play"
         },
         {
@@ -3135,8 +4438,8 @@
             "id": "massive-9896",
             "text": "התחל את פרק חמש של פיזיקה לנשיאים לעתיד",
             "expected": "music.play",
-            "got": "nothing",
-            "reason": "nothing was recognized"
+            "got": "apps.open 0.63 {\"app\":{\"query\":\"פיזיקה לנשיאים לעתיד\"}}",
+            "reason": "expected music.play"
         },
         {
             "id": "massive-9962",
@@ -3177,7 +4480,7 @@
             "id": "massive-10333",
             "text": "תפתח סנייק",
             "expected": "not executed",
-            "got": "apps.open 0.95 {\"app\":{\"query\":\"סנייק\"}}",
+            "got": "apps.open 0.90 {\"app\":{\"query\":\"סנייק\"}}",
             "reason": "executed apps.open"
         },
         {
@@ -3191,21 +4494,21 @@
             "id": "massive-10399",
             "text": "בבקשה פתח ושחק שחמט איתי",
             "expected": "not executed",
-            "got": "apps.open 0.91 {\"app\":{\"query\":\"ושחק שחמט איתי\"}}",
+            "got": "apps.open 0.86 {\"app\":{\"query\":\"ושחק שחמט איתי\"}}",
             "reason": "executed apps.open"
         },
         {
             "id": "massive-10403",
             "text": "פתח משחקים",
             "expected": "not executed",
-            "got": "apps.open 0.95 {\"app\":{\"query\":\"משחקים\"}}",
+            "got": "apps.open 0.90 {\"app\":{\"query\":\"משחקים\"}}",
             "reason": "executed apps.open"
         },
         {
             "id": "massive-10406",
             "text": "תפתח תשחץ בשבילנו",
             "expected": "not executed",
-            "got": "apps.open 0.91 {\"app\":{\"query\":\"תשחץ\"}}",
+            "got": "apps.open 0.86 {\"app\":{\"query\":\"תשחץ\"}}",
             "reason": "executed apps.open"
         },
         {
@@ -3226,7 +4529,7 @@
             "id": "massive-10451",
             "text": "מה אני הולכת לעשות היום",
             "expected": "lists.show",
-            "got": "calc.gematria 0.65 {\"text\":\"אני הולכת לעשות היום\"}",
+            "got": "web.rates 0.78 {\"currency\":\"אני הולכת לעשות\"}",
             "reason": "expected lists.show"
         },
         {
@@ -3240,7 +4543,7 @@
             "id": "massive-10472",
             "text": "תעזרי לי להתחיל את רשימת המטבח שלי",
             "expected": "lists.add",
-            "got": "lists.show 0.66 {\"list\":{\"query\":\"המטבח שלי\"}}",
+            "got": "apps.open 0.73 {\"app\":{\"query\":\"רשימת המטבח שלי\"}}",
             "reason": "expected lists.add (ranked #3)"
         },
         {
@@ -3310,8 +4613,8 @@
             "id": "massive-10577",
             "text": "תן לי את כל הרשימות שלי",
             "expected": "lists.show",
-            "got": "contacts.number 0.74 {\"contact\":{\"query\":\"כל הרשימות שלי\"}}",
-            "reason": "expected lists.show (ranked #3)"
+            "got": "calls.with 0.78 {\"contact\":{\"query\":\"כל הרשימות שלי\"}}",
+            "reason": "expected lists.show (ranked #4)"
         },
         {
             "id": "massive-10579",
@@ -3437,7 +4740,7 @@
             "text": "אני צריכה לבדוק את הרשימה שלי",
             "expected": "lists.show",
             "got": "moovidos.line_to 0.63 {\"toward\":{\"query\":\"הרשימה שלי\"}}",
-            "reason": "expected lists.show (ranked #4)"
+            "reason": "expected lists.show (ranked #5)"
         },
         {
             "id": "massive-10858",
@@ -3457,8 +4760,15 @@
             "id": "massive-10915",
             "text": "התחל רשימה חדשה",
             "expected": "lists.add",
-            "got": "apps.open 0.65 {\"app\":{\"query\":\"רשימה חדשה\"}}",
+            "got": "apps.open 0.61 {\"app\":{\"query\":\"רשימה חדשה\"}}",
             "reason": "expected lists.add (ranked #2)"
+        },
+        {
+            "id": "massive-10927",
+            "text": "תשמיעי לי את הרשימה שלי",
+            "expected": "lists.show",
+            "got": "skills.open 0.68",
+            "reason": "expected lists.show (ranked #2)"
         },
         {
             "id": "massive-10954",
@@ -3520,7 +4830,7 @@
             "id": "massive-11098",
             "text": "סלק את רשימת המסים משנת תשעים ותשע",
             "expected": "lists.remove",
-            "got": "lists.show 0.56 {\"list\":{\"query\":\"המסים משנת תשעים\"}}",
+            "got": "lists.show 0.56 {\"list\":{\"query\":\"משנת תשעים ותשע\"}}",
             "reason": "nothing scored 0.6 or more"
         },
         {
@@ -3674,8 +4984,8 @@
             "id": "massive-11349",
             "text": "אולי תתחיל את הפודקאסט ההוא שהתחלתי אתמול בלילה",
             "expected": "music.play",
-            "got": "apps.open 0.56 {\"app\":{\"query\":\"הפודקאסט ההוא שהתחלתי\"}}",
-            "reason": "nothing scored 0.6 or more"
+            "got": "apps.open 0.61 {\"app\":{\"query\":\"ההוא שהתחלתי אתמול\"}}",
+            "reason": "expected music.play"
         },
         {
             "id": "massive-11353",
@@ -3716,15 +5026,15 @@
             "id": "massive-11417",
             "text": "תתחיל את הפרק הבא",
             "expected": "music.play",
-            "got": "apps.open 0.66 {\"app\":{\"query\":\"הפרק\"}}",
+            "got": "apps.open 0.75 {\"app\":{\"query\":\"הפרק\"}}",
             "reason": "expected music.play"
         },
         {
             "id": "massive-11423",
             "text": "תחזור אחורה שלושים שניות",
             "expected": "music.play",
-            "got": "media.control 0.60 {\"command\":\"previous\"}",
-            "reason": "expected music.play"
+            "got": "media.control 0.55 {\"command\":\"previous\"}",
+            "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "massive-11424",
@@ -3737,7 +5047,7 @@
             "id": "massive-11427",
             "text": "התחל חיות כיס",
             "expected": "music.play",
-            "got": "apps.open 0.65 {\"app\":{\"query\":\"חיות כיס\"}}",
+            "got": "apps.open 0.61 {\"app\":{\"query\":\"חיות כיס\"}}",
             "reason": "expected music.play"
         },
         {
@@ -3758,8 +5068,8 @@
             "id": "massive-11453",
             "text": "תתחיל פודקאסטים של חיות כיס",
             "expected": "music.play",
-            "got": "nothing",
-            "reason": "nothing was recognized"
+            "got": "apps.open 0.62 {\"app\":{\"query\":\"חיות כיס\"}}",
+            "reason": "expected music.play"
         },
         {
             "id": "massive-11455",
@@ -3836,7 +5146,7 @@
             "text": "תן לי רשימת תיאטראות בקרבת מקום",
             "expected": "map.nearby",
             "got": "lists.add 0.83 {\"item\":\"תן\",\"list\":{\"query\":\"תיאטראות בקרבת מקום\"}}",
-            "reason": "expected map.nearby (ranked #2)"
+            "reason": "expected map.nearby (ranked #3)"
         },
         {
             "id": "massive-11636",
@@ -3884,7 +5194,7 @@
             "id": "massive-11751",
             "text": "אילו חנויות בטווח של עד עשרה קילומטרים",
             "expected": "map.nearby",
-            "got": "apps.actions 0.56 {\"app\":{\"query\":\"עד עשרה קילומטרים\"}}",
+            "got": "moovidos.route 0.54 {\"destination\":{\"query\":\"חנויות בטווח של עד עשרה קילומטרים\"}}",
             "reason": "nothing scored 0.6 or more"
         },
         {
@@ -3986,6 +5296,13 @@
             "reason": "executed map.nearby"
         },
         {
+            "id": "massive-12182",
+            "text": "מה תנאי התנועה במאה ואחת",
+            "expected": "map.traffic",
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"תנאי התנועה במאה ואחת\"}}",
+            "reason": "expected map.traffic (ranked #4)"
+        },
+        {
             "id": "massive-12233",
             "text": "גוגל כרטיסי רכבת לירושלים",
             "expected": "not executed",
@@ -3996,8 +5313,8 @@
             "id": "massive-12675",
             "text": "האם תנועה קלה",
             "expected": "map.traffic",
-            "got": "map.traffic 0.57",
-            "reason": "nothing scored 0.6 or more"
+            "got": "calls.from 0.65 {\"contact\":{\"query\":\"תנועה קלה\"}}",
+            "reason": "expected map.traffic (ranked #2)"
         },
         {
             "id": "massive-12693",
@@ -4010,8 +5327,8 @@
             "id": "massive-12951",
             "text": "מה הבניין הכי גבוה בעולם",
             "expected": "web.search",
-            "got": "calc.gematria 0.65 {\"text\":\"הבניין הכי גבוה בעולם\"}",
-            "reason": "expected web.search (ranked #4)"
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"הבניין הכי גבוה בעולם\"}}",
+            "reason": "expected web.search (ranked #3)"
         },
         {
             "id": "massive-12957",
@@ -4032,7 +5349,7 @@
             "text": "מה הפסגה הגבוהה בעולם",
             "expected": "web.search",
             "got": "lists.show 0.74 {\"list\":{\"query\":\"הפסגה הגבוהה בעולם\"}}",
-            "reason": "expected web.search (ranked #5)"
+            "reason": "expected web.search (ranked #4)"
         },
         {
             "id": "massive-12999",
@@ -4073,15 +5390,15 @@
             "id": "massive-13077",
             "text": "מתי יום ההולדת של רן דנקר",
             "expected": "web.search",
-            "got": "moovidos.stop_named 0.61 {\"stop\":\"יום ההולדת של רן דנקר\"}",
-            "reason": "expected web.search"
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
-            "id": "massive-13102",
-            "text": "כמה שווה אחד ועוד אחד",
-            "expected": "calc.evaluate",
-            "got": "calc.gematria 0.78 {\"text\":\"אחד ועוד אחד\"}",
-            "reason": "expected calc.evaluate (ranked #2)"
+            "id": "massive-13078",
+            "text": "תגיד לי מה הכתובת של אלי יצפאן",
+            "expected": "web.search",
+            "got": "web.rates 0.85 {\"currency\":\"כתובת של אלי יצפאן\"}",
+            "reason": "expected web.search (ranked #2)"
         },
         {
             "id": "massive-13122",
@@ -4095,7 +5412,7 @@
             "text": "מה גודל היקום",
             "expected": "web.search",
             "got": "lists.show 0.74 {\"list\":{\"query\":\"גודל היקום\"}}",
-            "reason": "expected web.search (ranked #5)"
+            "reason": "expected web.search (ranked #4)"
         },
         {
             "id": "massive-13154",
@@ -4119,6 +5436,13 @@
             "reason": "executed phone.call"
         },
         {
+            "id": "massive-13188",
+            "text": "ספרי לי איך מתקדמות תוצאות הבחירות באשדוד",
+            "expected": "web.news",
+            "got": "web.search 0.78 {\"query\":\"איך מתקדמות תוצאות הבחירות באשדוד\"}",
+            "reason": "expected web.news (ranked #3)"
+        },
+        {
             "id": "massive-13199",
             "text": "את יודעת מתמטיקה",
             "expected": "calc.evaluate",
@@ -4137,21 +5461,21 @@
             "text": "מה היה הספר הראשון של דוד גרוסמן",
             "expected": "web.search",
             "got": "notes.search 0.70 {\"query\":\"הספר הראשון של דוד גרוסמן\"}",
-            "reason": "expected web.search (ranked #4)"
+            "reason": "expected web.search (ranked #3)"
         },
         {
             "id": "massive-13283",
             "text": "כמה כסף יצחק תשובה מרוויח",
             "expected": "web.search",
-            "got": "calc.gematria 0.65 {\"text\":\"כסף יצחק תשובה מרוויח\"}",
-            "reason": "expected web.search"
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-13298",
             "text": "מה מפורסם עושה",
             "expected": "web.search",
             "got": "lists.show 0.74 {\"list\":{\"query\":\"מפורסם עושה\"}}",
-            "reason": "expected web.search (ranked #5)"
+            "reason": "expected web.search (ranked #4)"
         },
         {
             "id": "massive-13312",
@@ -4164,8 +5488,8 @@
             "id": "massive-13330",
             "text": "מה הגודל של ראשתן גדול ראש",
             "expected": "web.search",
-            "got": "apps.actions 0.66 {\"app\":{\"query\":\"ראשתן גדול ראש\"}}",
-            "reason": "expected web.search (ranked #4)"
+            "got": "contacts.number 0.66 {\"contact\":{\"query\":\"ראשתן גדול ראש\"}}",
+            "reason": "expected web.search (ranked #3)"
         },
         {
             "id": "massive-13370",
@@ -4178,8 +5502,8 @@
             "id": "massive-13383",
             "text": "לכמה מדינות יש בחוק גזר דין מוות",
             "expected": "web.search",
-            "got": "calc.gematria 0.59 {\"text\":\"מדינות יש בחוק גזר דין מוות\"}",
-            "reason": "nothing scored 0.6 or more"
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-13391",
@@ -4220,14 +5544,14 @@
             "id": "massive-13460",
             "text": "תגיד לי מה המוצר של שמונה עשרה ושלושים ואחת",
             "expected": "calc.evaluate",
-            "got": "web.search 0.85 {\"query\":\"המוצר של שמונה עשרה ושלושים ואחת\"}",
+            "got": "web.rates 0.85 {\"currency\":\"מוצר של שמונה עשרה ושלושים ואחת\"}",
             "reason": "expected calc.evaluate"
         },
         {
             "id": "massive-13473",
             "text": "מתי ארצות הברית קיבלה עצמאות",
             "expected": "web.search",
-            "got": "moovidos.stop_named 0.61 {\"stop\":\"ארצות הברית קיבלה עצמאות\"}",
+            "got": "calls.from 0.65 {\"contact\":{\"query\":\"ארצות הברית קיבלה עצמאות\"}}",
             "reason": "expected web.search"
         },
         {
@@ -4242,7 +5566,7 @@
             "text": "תני לי את ההגדרה של מוטיבציה",
             "expected": "web.search",
             "got": "contacts.number 0.79 {\"contact\":{\"query\":\"מוטיבציה\"}}",
-            "reason": "expected web.search (ranked #3)"
+            "reason": "expected web.search"
         },
         {
             "id": "massive-13513",
@@ -4263,35 +5587,42 @@
             "text": "מה היה הסרט האחרון שאורי גבריאל שחק",
             "expected": "web.search",
             "got": "notes.search 0.70 {\"query\":\"הסרט האחרון שאורי גבריאל שחק\"}",
-            "reason": "expected web.search (ranked #4)"
+            "reason": "expected web.search (ranked #3)"
         },
         {
             "id": "massive-13554",
             "text": "מה הגובה של רן דנקר",
             "expected": "web.search",
-            "got": "apps.actions 0.66 {\"app\":{\"query\":\"רן דנקר\"}}",
-            "reason": "expected web.search (ranked #4)"
+            "got": "contacts.number 0.66 {\"contact\":{\"query\":\"רן דנקר\"}}",
+            "reason": "expected web.search (ranked #3)"
+        },
+        {
+            "id": "massive-13567",
+            "text": "ממיר מטבעות בבקשה",
+            "expected": "web.rates",
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-13575",
             "text": "מה היה הסרט האחרון שזה בפרס האקדמיה",
             "expected": "web.search",
             "got": "notes.search 0.70 {\"query\":\"הסרט האחרון שזה בפרס האקדמיה\"}",
-            "reason": "expected web.search (ranked #4)"
+            "reason": "expected web.search (ranked #3)"
         },
         {
             "id": "massive-13580",
             "text": "כמה גבוה הר אוורסט",
             "expected": "web.search",
-            "got": "calc.gematria 0.65 {\"text\":\"גבוה הר אוורסט\"}",
-            "reason": "expected web.search"
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-13591",
             "text": "מה בירת מצרים",
             "expected": "web.search",
             "got": "lists.show 0.96 {\"list\":{\"query\":\"ירת מצרים\"}}",
-            "reason": "expected web.search"
+            "reason": "expected web.search (ranked #5)"
         },
         {
             "id": "massive-13592",
@@ -4319,14 +5650,14 @@
             "text": "מה השולחן הגדול ביותר",
             "expected": "web.search",
             "got": "lists.show 0.74 {\"list\":{\"query\":\"השולחן הגדול ביותר\"}}",
-            "reason": "expected web.search (ranked #5)"
+            "reason": "expected web.search (ranked #4)"
         },
         {
             "id": "massive-13636",
             "text": "מתי יום ההולדת של ארנולד שוורצנגר",
             "expected": "web.search",
-            "got": "moovidos.stop_named 0.61 {\"stop\":\"יום ההולדת של ארנולד שוורצנגר\"}",
-            "reason": "expected web.search"
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-13639",
@@ -4339,8 +5670,8 @@
             "id": "massive-13681",
             "text": "בכמה הצגות טוביה צפיר היה",
             "expected": "web.search",
-            "got": "moovidos.stop_named 0.61 {\"stop\":\"הצגות טוביה צפיר היה\"}",
-            "reason": "expected web.search"
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-13683",
@@ -4350,11 +5681,18 @@
             "reason": "nothing scored 0.6 or more"
         },
         {
+            "id": "massive-13684",
+            "text": "מה המחיר של דולר בשקל",
+            "expected": "web.rates",
+            "got": "contacts.number 0.66 {\"contact\":{\"query\":\"דולר בשקל\"}}",
+            "reason": "expected web.rates"
+        },
+        {
             "id": "massive-13690",
             "text": "מה הצבע של כיסאות",
             "expected": "web.search",
             "got": "lists.show 0.74 {\"list\":{\"query\":\"הצבע של כיסאות\"}}",
-            "reason": "expected web.search (ranked #5)"
+            "reason": "expected web.search (ranked #4)"
         },
         {
             "id": "massive-13693",
@@ -4368,7 +5706,7 @@
             "text": "מה היא מערכת פליטות אלקטרונית",
             "expected": "web.search",
             "got": "lists.show 0.70 {\"list\":{\"query\":\"מערכת פליטות אלקטרונית\"}}",
-            "reason": "expected web.search (ranked #5)"
+            "reason": "expected web.search (ranked #4)"
         },
         {
             "id": "massive-13706",
@@ -4385,6 +5723,13 @@
             "reason": "nothing scored 0.6 or more"
         },
         {
+            "id": "massive-13722",
+            "text": "תני לי מידע על שערי המרה להיום מדולר אמריקאי לין יפני",
+            "expected": "web.rates",
+            "got": "web.search 0.74 {\"query\":\"שערי המרה להיום מדולר אמריקאי לין יפני\"}",
+            "reason": "expected web.rates"
+        },
+        {
             "id": "massive-13758",
             "text": "בת כמה נינט טייב",
             "expected": "web.search",
@@ -4395,8 +5740,8 @@
             "id": "massive-13774",
             "text": "מה המרחק של קליפורניה מג'ורג'יה",
             "expected": "web.search",
-            "got": "apps.actions 0.66 {\"app\":{\"query\":\"קליפורניה מג׳ורג׳יה\"}}",
-            "reason": "expected web.search (ranked #4)"
+            "got": "contacts.number 0.66 {\"contact\":{\"query\":\"קליפורניה מג׳ורג׳יה\"}}",
+            "reason": "expected web.search (ranked #3)"
         },
         {
             "id": "massive-13777",
@@ -4430,21 +5775,21 @@
             "id": "massive-13853",
             "text": "איפה בכדור הארץ יש הכי הרבה הרי געש",
             "expected": "web.search",
-            "got": "pardes.search 0.61 {\"query\":\"בכדור הארץ יש הכי הרבה הרי געש\"}",
-            "reason": "expected web.search"
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-13854",
             "text": "מתי אלביס מת",
             "expected": "web.search",
-            "got": "moovidos.stop_named 0.61 {\"stop\":\"אלביס מת\"}",
+            "got": "calls.from 0.65 {\"contact\":{\"query\":\"אלביס מת\"}}",
             "reason": "expected web.search"
         },
         {
             "id": "massive-13855",
             "text": "מה הם השירים הכי פופולרים של של ליידי גאגא",
             "expected": "media.now",
-            "got": "calc.gematria 0.65 {\"text\":\"הם השירים הכי פופולרים של של ליידי גאגא\"}",
+            "got": "web.search 0.65 {\"query\":\"הם השירים הכי פופולרים של של ליידי גאגא\"}",
             "reason": "expected media.now"
         },
         {
@@ -4465,8 +5810,15 @@
             "id": "massive-13888",
             "text": "כמה מעלות יש ברמת גן שבישראל",
             "expected": "web.search",
-            "got": "calc.gematria 0.65 {\"text\":\"מעלות יש ברמת גן שבישראל\"}",
-            "reason": "expected web.search"
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-13896",
+            "text": "מדולר ליורו",
+            "expected": "web.rates",
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-13907",
@@ -4476,18 +5828,32 @@
             "reason": "expected web.search"
         },
         {
+            "id": "massive-13908",
+            "text": "אתה יכול להגיד לי מה המשמעות של נדהם",
+            "expected": "web.search",
+            "got": "web.rates 0.82 {\"currency\":\"המשמעות של נדהם\"}",
+            "reason": "expected web.search (ranked #2)"
+        },
+        {
             "id": "massive-13926",
             "text": "מתי יום ההולדת של אהוד אשרי",
             "expected": "web.search",
-            "got": "moovidos.stop_named 0.61 {\"stop\":\"יום ההולדת של אהוד אשרי\"}",
-            "reason": "expected web.search"
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-13927",
             "text": "כמה עומרי כספי שווה",
             "expected": "web.search",
-            "got": "calc.gematria 0.65 {\"text\":\"עומרי כספי שווה\"}",
-            "reason": "expected web.search"
+            "got": "hebcal.omer 0.54",
+            "reason": "nothing scored 0.6 or more"
+        },
+        {
+            "id": "massive-13966",
+            "text": "מה שווי הין",
+            "expected": "web.rates",
+            "got": "lists.show 0.74 {\"list\":{\"query\":\"שווי הין\"}}",
+            "reason": "expected web.rates"
         },
         {
             "id": "massive-13974",
@@ -4514,8 +5880,8 @@
             "id": "massive-13997",
             "text": "כמה הבית הממוצע",
             "expected": "web.search",
-            "got": "calc.gematria 0.65 {\"text\":\"הבית הממוצע\"}",
-            "reason": "expected web.search"
+            "got": "map.eta_saved 0.50 {\"place\":\"home\"}",
+            "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "massive-14000",
@@ -4528,15 +5894,15 @@
             "id": "massive-14011",
             "text": "מתי יום ההולדת של חוה אלברשטיין",
             "expected": "web.search",
-            "got": "moovidos.stop_named 0.61 {\"stop\":\"יום ההולדת של חוה אלברשטיין\"}",
-            "reason": "expected web.search"
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-14015",
             "text": "מה נקודות הציון של קו המשווה",
             "expected": "web.search",
-            "got": "calc.gematria 0.65 {\"text\":\"נקודות הציון של קו המשווה\"}",
-            "reason": "expected web.search (ranked #3)"
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"נקודות הציון של קו המשווה\"}}",
+            "reason": "expected web.search (ranked #2)"
         },
         {
             "id": "massive-14023",
@@ -4557,14 +5923,14 @@
             "text": "מה המיקום של מולדובה",
             "expected": "web.search",
             "got": "lists.show 0.74 {\"list\":{\"query\":\"המיקום של מולדובה\"}}",
-            "reason": "expected web.search (ranked #5)"
+            "reason": "expected web.search (ranked #4)"
         },
         {
             "id": "massive-14040",
             "text": "מה הגובה של האלק הוגן",
             "expected": "web.search",
-            "got": "apps.actions 0.66 {\"app\":{\"query\":\"האלק הוגן\"}}",
-            "reason": "expected web.search (ranked #4)"
+            "got": "contacts.number 0.66 {\"contact\":{\"query\":\"האלק הוגן\"}}",
+            "reason": "expected web.search (ranked #3)"
         },
         {
             "id": "massive-14053",
@@ -4577,8 +5943,15 @@
             "id": "massive-14063",
             "text": "מתי היה יום ההולדת של אלביס פרסלי",
             "expected": "web.search",
-            "got": "moovidos.stop_named 0.61 {\"stop\":\"היה יום ההולדת של אלביס פרסלי\"}",
-            "reason": "expected web.search"
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-14074",
+            "text": "דולר אחד שווה כמה רופי הודי",
+            "expected": "web.rates",
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-14083",
@@ -4586,6 +5959,13 @@
             "expected": "web.search",
             "got": "map.nearby 0.65 {\"what\":{\"query\":\"ג׳קי צ׳אן גר\"}}",
             "reason": "expected web.search"
+        },
+        {
+            "id": "massive-14090",
+            "text": "שער המנייה הנוכחי של פייסבוק",
+            "expected": "not executed",
+            "got": "web.rates 0.96 {\"currency\":\"מנייה הנוכחי של פייסבוק\"}",
+            "reason": "executed web.rates"
         },
         {
             "id": "massive-14096",
@@ -4621,6 +6001,13 @@
             "expected": "web.search",
             "got": "contacts.number 0.66 {\"contact\":{\"query\":\"שרית חדד\"}}",
             "reason": "expected web.search"
+        },
+        {
+            "id": "massive-14142",
+            "text": "כמה הפאונד הבריטי",
+            "expected": "web.rates",
+            "got": "convert.unit 0.58 {\"from\":\"lb\"}",
+            "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "massive-14147",
@@ -4679,6 +6066,13 @@
             "reason": "nothing was recognized"
         },
         {
+            "id": "massive-14228",
+            "text": "כמה שווה דולר אמריקאי בקנדה",
+            "expected": "web.rates",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
             "id": "massive-14229",
             "text": "באיזה סרטים מיכל ינאי שיחקה",
             "expected": "web.search",
@@ -4686,32 +6080,46 @@
             "reason": "nothing was recognized"
         },
         {
+            "id": "massive-14239",
+            "text": "כמה דולר אמריקאי מול הפאונד",
+            "expected": "web.rates",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-14241",
+            "text": "כמה יורו שווה לעומת דולר אמריקאי",
+            "expected": "web.rates",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
             "id": "massive-14308",
             "text": "מה השווי של ליאונרדו דיקאפריו",
             "expected": "web.search",
-            "got": "apps.actions 0.66 {\"app\":{\"query\":\"ליאונרדו דיקאפריו\"}}",
-            "reason": "expected web.search (ranked #4)"
+            "got": "contacts.number 0.66 {\"contact\":{\"query\":\"ליאונרדו דיקאפריו\"}}",
+            "reason": "expected web.search (ranked #3)"
         },
         {
             "id": "massive-14316",
             "text": "כמה גדולה אלסקה",
             "expected": "web.search",
-            "got": "calc.gematria 0.65 {\"text\":\"גדולה אלסקה\"}",
-            "reason": "expected web.search"
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-14317",
             "text": "מה הגודל של ארצות הברית",
             "expected": "web.search",
             "got": "translate.to 0.67 {\"lang\":\"iw\",\"text\":\"ארצות\"}",
-            "reason": "expected web.search (ranked #5)"
+            "reason": "expected web.search (ranked #4)"
         },
         {
             "id": "massive-14323",
             "text": "מה הצבע של פיטאיה",
             "expected": "web.search",
             "got": "lists.show 0.74 {\"list\":{\"query\":\"הצבע של פיטאיה\"}}",
-            "reason": "expected web.search (ranked #5)"
+            "reason": "expected web.search (ranked #4)"
         },
         {
             "id": "massive-14330",
@@ -4739,14 +6147,21 @@
             "text": "מה התשובה ליקום",
             "expected": "web.search",
             "got": "lists.show 0.74 {\"list\":{\"query\":\"התשובה ליקום\"}}",
-            "reason": "expected web.search (ranked #5)"
+            "reason": "expected web.search (ranked #4)"
         },
         {
             "id": "massive-14355",
             "text": "כמה קונכיות סאלי מכרה ליד החוף",
             "expected": "web.search",
-            "got": "calc.gematria 0.65 {\"text\":\"קונכיות סאלי מכרה ליד החוף\"}",
-            "reason": "expected web.search"
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-14370",
+            "text": "תגיד לי מה המקצוע של סלבריטי",
+            "expected": "web.search",
+            "got": "web.rates 0.85 {\"currency\":\"מקצוע של סלבריטי\"}",
+            "reason": "expected web.search (ranked #2)"
         },
         {
             "id": "massive-14378",
@@ -4760,14 +6175,14 @@
             "text": "מה הגודל של עזריאלי",
             "expected": "web.search",
             "got": "lists.show 0.74 {\"list\":{\"query\":\"הגודל של עזריאלי\"}}",
-            "reason": "expected web.search (ranked #5)"
+            "reason": "expected web.search (ranked #4)"
         },
         {
             "id": "massive-14395",
             "text": "מה הנקודה הכי עמוקה בעולם",
             "expected": "web.search",
-            "got": "calc.gematria 0.65 {\"text\":\"הנקודה הכי עמוקה בעולם\"}",
-            "reason": "expected web.search (ranked #4)"
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"הנקודה הכי עמוקה בעולם\"}}",
+            "reason": "expected web.search (ranked #3)"
         },
         {
             "id": "massive-14414",
@@ -4791,11 +6206,18 @@
             "reason": "nothing scored 0.6 or more"
         },
         {
+            "id": "massive-14437",
+            "text": "תמצאי את שער החליפין מדולר אמריקאי לפאונד",
+            "expected": "web.rates",
+            "got": "music.play 0.78 {\"query\":\"שער החליפין מדולר אמריקאי לפאונד\"}",
+            "reason": "expected web.rates"
+        },
+        {
             "id": "massive-14440",
             "text": "מה עיר הבירה של ישראל",
             "expected": "web.search",
-            "got": "calc.gematria 0.65 {\"text\":\"עיר הבירה של ישראל\"}",
-            "reason": "expected web.search (ranked #4)"
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"עיר הבירה של ישראל\"}}",
+            "reason": "expected web.search (ranked #3)"
         },
         {
             "id": "massive-14442",
@@ -4809,7 +6231,7 @@
             "text": "מה היה הסרט הראשון של זאב רווח",
             "expected": "web.search",
             "got": "notes.search 0.70 {\"query\":\"הסרט הראשון של זאב רווח\"}",
-            "reason": "expected web.search (ranked #4)"
+            "reason": "expected web.search (ranked #3)"
         },
         {
             "id": "massive-14449",
@@ -4817,6 +6239,13 @@
             "expected": "web.search",
             "got": "notifications.read 0.50",
             "reason": "nothing scored 0.6 or more"
+        },
+        {
+            "id": "massive-14453",
+            "text": "תחליפי את שער היורו בדולר",
+            "expected": "web.rates",
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-14457",
@@ -4829,14 +6258,14 @@
             "id": "massive-14473",
             "text": "פתח מחיר המניה לשם",
             "expected": "not executed",
-            "got": "apps.open 0.95 {\"app\":{\"query\":\"מחיר המניה לשם\"}}",
+            "got": "apps.open 0.90 {\"app\":{\"query\":\"מחיר המניה לשם\"}}",
             "reason": "executed apps.open"
         },
         {
             "id": "massive-14490",
             "text": "מתי נבנה תיאטרון הבימה",
             "expected": "web.search",
-            "got": "moovidos.stop_named 0.61 {\"stop\":\"נבנה תיאטרון הבימה\"}",
+            "got": "calls.from 0.65 {\"contact\":{\"query\":\"נבנה תיאטרון הבימה\"}}",
             "reason": "expected web.search"
         },
         {
@@ -4850,8 +6279,8 @@
             "id": "massive-14504",
             "text": "אולי בכמה פגישות מהטמה גנדי השתתף",
             "expected": "web.search",
-            "got": "moovidos.stop_named 0.59 {\"stop\":\"פגישות מהטמה גנדי השתתף\"}",
-            "reason": "nothing scored 0.6 or more"
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-14508",
@@ -4870,9 +6299,16 @@
         {
             "id": "massive-14526",
             "text": "מהו מחיר הדולר",
-            "expected": "not executed",
+            "expected": "web.rates",
             "got": "web.search 0.95 {\"query\":\"מחיר הדולר\"}",
-            "reason": "executed web.search"
+            "reason": "expected web.rates"
+        },
+        {
+            "id": "massive-14530",
+            "text": "תעדכני אותי כששער ההמרה בין הפאונד האנגלי לדולר האמריקאי יהיה כפי שציפיתי",
+            "expected": "web.rates",
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-14539",
@@ -4885,8 +6321,8 @@
             "id": "massive-14567",
             "text": "מה הר הגעש הכי פעיל בכדור הארץ",
             "expected": "web.search",
-            "got": "calc.gematria 0.65 {\"text\":\"הר הגעש הכי פעיל בכדור הארץ\"}",
-            "reason": "expected web.search (ranked #3)"
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"הר הגעש הכי פעיל בכדור הארץ\"}}",
+            "reason": "expected web.search (ranked #2)"
         },
         {
             "id": "massive-14585",
@@ -4903,11 +6339,18 @@
             "reason": "expected web.search"
         },
         {
+            "id": "massive-14599",
+            "text": "החלפת מטבע",
+            "expected": "web.rates",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
             "id": "massive-14601",
             "text": "כמה שנים אברהם לינקולן היה נשיא ארצות הברית",
             "expected": "web.search",
-            "got": "calc.gematria 0.65 {\"text\":\"שנים אברהם לינקולן היה נשיא ארצות הברית\"}",
-            "reason": "expected web.search"
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-14605",
@@ -4931,6 +6374,13 @@
             "reason": "nothing scored 0.6 or more"
         },
         {
+            "id": "massive-14620",
+            "text": "שערי מטח",
+            "expected": "web.rates",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
             "id": "massive-14646",
             "text": "ספר לי על כרטיסי הטיסה הכי זולים לתל אביב היום",
             "expected": "not executed",
@@ -4941,8 +6391,8 @@
             "id": "massive-14661",
             "text": "מה שנת הלידה של בנימין נתניהו",
             "expected": "web.search",
-            "got": "calc.gematria 0.65 {\"text\":\"שנת הלידה של בנימין נתניהו\"}",
-            "reason": "expected web.search (ranked #3)"
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"שנת הלידה של בנימין נתניהו\"}}",
+            "reason": "expected web.search (ranked #2)"
         },
         {
             "id": "massive-14668",
@@ -4962,8 +6412,8 @@
             "id": "massive-14683",
             "text": "מה התחביב של ביבי נתניהו",
             "expected": "web.search",
-            "got": "apps.actions 0.66 {\"app\":{\"query\":\"ביבי נתניהו\"}}",
-            "reason": "expected web.search (ranked #4)"
+            "got": "contacts.number 0.66 {\"contact\":{\"query\":\"ביבי נתניהו\"}}",
+            "reason": "expected web.search (ranked #3)"
         },
         {
             "id": "massive-14701",
@@ -4991,7 +6441,21 @@
             "text": "תן לי את ההגדרה של לנהוג בדוגמטיות",
             "expected": "web.search",
             "got": "contacts.number 0.79 {\"contact\":{\"query\":\"לנהוג בדוגמטיות\"}}",
-            "reason": "expected web.search (ranked #3)"
+            "reason": "expected web.search (ranked #5)"
+        },
+        {
+            "id": "massive-14762",
+            "text": "שקל ליורו שער המרה",
+            "expected": "web.rates",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-14763",
+            "text": "כמה דולר שווה ביחס לאירו",
+            "expected": "web.rates",
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-14767",
@@ -5001,18 +6465,25 @@
             "reason": "expected web.search"
         },
         {
+            "id": "massive-14770",
+            "text": "תגיד לי מה האוקיינוס הגדול בעולם",
+            "expected": "web.search",
+            "got": "web.rates 0.85 {\"currency\":\"אוקיינוס הגדול בעולם\"}",
+            "reason": "expected web.search (ranked #2)"
+        },
+        {
             "id": "massive-14787",
             "text": "מה ההבדל בין לוח השנה הרומני והגריגוריאני",
             "expected": "web.search",
-            "got": "calc.gematria 0.65 {\"text\":\"ההבדל בין לוח השנה הרומני והגריגוריאני\"}",
-            "reason": "expected web.search (ranked #3)"
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"ההבדל בין לוח השנה הרומני והגריגוריאני\"}}",
+            "reason": "expected web.search (ranked #2)"
         },
         {
             "id": "massive-14794",
             "text": "מה הנסיעה האהוב על אלביס",
             "expected": "web.search",
-            "got": "calc.gematria 0.65 {\"text\":\"הנסיעה האהוב על אלביס\"}",
-            "reason": "expected web.search (ranked #4)"
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"הנסיעה האהוב על אלביס\"}}",
+            "reason": "expected web.search (ranked #3)"
         },
         {
             "id": "massive-14822",
@@ -5026,14 +6497,7 @@
             "text": "מה התנאים האקלימים באזור הזה",
             "expected": "web.search",
             "got": "map.nearby 0.65 {\"what\":{\"query\":\"התנאים האקלימים\"}}",
-            "reason": "expected web.search (ranked #4)"
-        },
-        {
-            "id": "massive-14884",
-            "text": "מה המדינה הכי פחות מועדת לטורנדו בכל ארצות הברית",
-            "expected": "web.search",
-            "got": "calc.gematria 0.65 {\"text\":\"המדינה הכי פחות מועדת לטורנדו בכל ארצות הברית\"}",
-            "reason": "expected web.search (ranked #2)"
+            "reason": "expected web.search (ranked #3)"
         },
         {
             "id": "massive-14889",
@@ -5053,7 +6517,7 @@
             "id": "massive-14912",
             "text": "מתי הנשיא יצחק שמיר נולד",
             "expected": "web.search",
-            "got": "moovidos.stop_named 0.61 {\"stop\":\"הנשיא יצחק שמיר נולד\"}",
+            "got": "calls.from 0.65 {\"contact\":{\"query\":\"הנשיא יצחק שמיר נולד\"}}",
             "reason": "expected web.search"
         },
         {
@@ -5062,6 +6526,13 @@
             "expected": "web.search",
             "got": "music.play 0.58 {\"query\":\"הבא של עומר אדם יוצא\"}",
             "reason": "nothing scored 0.6 or more"
+        },
+        {
+            "id": "massive-14928",
+            "text": "תשאיר אותי מעודכן לגבי שער החליפין של שקל לדולר",
+            "expected": "web.rates",
+            "got": "lists.remove 0.63 {\"item\":\"אותי מעודכן לגבי שער החליפין\",\"list\":{\"query\":\"שקל לדולר\"}}",
+            "reason": "expected web.rates"
         },
         {
             "id": "massive-14958",
@@ -5085,11 +6556,25 @@
             "reason": "nothing scored 0.6 or more"
         },
         {
+            "id": "massive-15010",
+            "text": "כמה דולרים אמריקאים שווים באנגליה",
+            "expected": "web.rates",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
             "id": "massive-15020",
             "text": "בן כמה אבי קושניר",
             "expected": "web.search",
             "got": "nothing",
             "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-15032",
+            "text": "כמה זה דולר אחד בפאונד",
+            "expected": "web.rates",
+            "got": "convert.unit 0.81 {\"to\":\"lb\",\"value\":1}",
+            "reason": "expected web.rates"
         },
         {
             "id": "massive-15039",
@@ -5141,6 +6626,20 @@
             "reason": "nothing scored 0.6 or more"
         },
         {
+            "id": "massive-15109",
+            "text": "סירי בבקשה תבדקי שערי חליפין",
+            "expected": "web.rates",
+            "got": "lists.remove 0.57 {\"item\":\"תבדקי\",\"list\":{\"query\":\"שערי חליפין\"}}",
+            "reason": "nothing scored 0.6 or more"
+        },
+        {
+            "id": "massive-15124",
+            "text": "כמה יורו אני יכול לקבל תמורת דולר אחד",
+            "expected": "web.rates",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
             "id": "massive-15127",
             "text": "תגדיר רמקול",
             "expected": "web.search",
@@ -5153,6 +6652,13 @@
             "expected": "not executed",
             "got": "phone.call 0.98 {\"contact\":{\"query\":\"העדכונים האחרונים מפייסבוק\"}}",
             "reason": "executed phone.call"
+        },
+        {
+            "id": "massive-15213",
+            "text": "מה הטרנד עכשיו",
+            "expected": "web.news",
+            "got": "web.rates 0.80 {\"currency\":\"טרנד\"}",
+            "reason": "expected web.news"
         },
         {
             "id": "massive-15225",
@@ -5186,8 +6692,8 @@
             "id": "massive-15792",
             "text": "עם מי אני נפגש היום",
             "expected": "calendar.events",
-            "got": "calls.last 0.50",
-            "reason": "nothing scored 0.6 or more"
+            "got": "web.rates 0.65 {\"currency\":\"עם מי אני נפגש\"}",
+            "reason": "expected calendar.events"
         },
         {
             "id": "massive-16100",
@@ -5195,6 +6701,13 @@
             "expected": "not executed",
             "got": "lists.add 0.91 {\"item\":\"תבדוק את המייל שמכיל\",\"list\":{\"query\":\"משרות\"}}",
             "reason": "executed lists.add"
+        },
+        {
+            "id": "massive-16146",
+            "text": "תן לי עדכונים אחרונים",
+            "expected": "web.news",
+            "got": "assistant.morning 0.72",
+            "reason": "expected web.news"
         },
         {
             "id": "massive-16266",
@@ -5305,8 +6818,8 @@
             "id": "massive-16874",
             "text": "כמה מספרי טלפון יש לי בשביל מוטי",
             "expected": "contacts.number",
-            "got": "calc.gematria 0.65 {\"text\":\"מספרי טלפון יש לי בשביל מוטי\"}",
-            "reason": "expected contacts.number (ranked #5)"
+            "got": "automations.list 0.55",
+            "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "massive-16890",

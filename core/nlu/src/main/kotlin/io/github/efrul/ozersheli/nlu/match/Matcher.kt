@@ -36,6 +36,8 @@ internal class TemplateMatch(
     val literalWords: Int,
     /** Runs of input the reading skipped (words and proclitics, not fillers), each as its words, left to right. */
     val skipped: List<List<String>> = emptyList(),
+    /** Values that are names the device knows ([io.github.efrul.ozersheli.nlu.SlotSpec.known]). */
+    val knownNames: Int = 0,
 )
 
 /**

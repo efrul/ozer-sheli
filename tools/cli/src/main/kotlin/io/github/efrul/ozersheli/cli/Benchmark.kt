@@ -263,6 +263,8 @@ class BenchRunner(
     private val config: NluConfig = NluConfig(),
     /** The apps the benchmark's phone has installed ([Project.installedApps]). */
     private val apps: InstalledApps = InstalledApps.NONE,
+    /** Other names the benchmark's phone knows ([Project.knownNames]). */
+    private val known: Map<String, InstalledApps> = emptyMap(),
 ) {
     fun run(cases: List<BenchCase>): List<CaseResult> {
         cases.take(WARM_UP).forEach { runCatching { evaluate(it) } }
@@ -282,8 +284,13 @@ class BenchRunner(
         return result.copy(nanos = System.nanoTime() - start)
     }
 
-    private fun context(case: BenchCase, kinds: Set<IntentKind>?) =
-        RecognitionContext(case.now ?: PackTester.DEFAULT_NOW, kinds = kinds, maxResults = MAX_RESULTS, apps = apps)
+    private fun context(case: BenchCase, kinds: Set<IntentKind>?) = RecognitionContext(
+        case.now ?: PackTester.DEFAULT_NOW,
+        kinds = kinds,
+        maxResults = MAX_RESULTS,
+        apps = apps,
+        known = known,
+    )
 
     private fun single(case: BenchCase): CaseResult {
         val results = recognizer.recognize(case.text, context(case, SINGLE_KINDS)).sortedByDescending { it.score }

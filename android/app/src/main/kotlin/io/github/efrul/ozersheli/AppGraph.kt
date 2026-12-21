@@ -69,6 +69,7 @@ import io.github.efrul.ozersheli.platform.DeviceInfo
 import io.github.efrul.ozersheli.platform.DeviceSignals
 import io.github.efrul.ozersheli.platform.HeadsetButton
 import io.github.efrul.ozersheli.platform.HebrewDates
+import io.github.efrul.ozersheli.platform.KnownNamesIndex
 import io.github.efrul.ozersheli.platform.LastExit
 import io.github.efrul.ozersheli.platform.LocationReader
 import io.github.efrul.ozersheli.platform.LockedPhone
@@ -465,6 +466,9 @@ open class AppGraph(
     /** Platform builtins (docs/skills-system/builtins.md): notes, reminders, lists, device, apps, phone. */
     val builtins: List<Builtin> by lazy { platformBuiltins(this) }
 
+    /** The saved automations' names, for "תפעילו את …" (U64). */
+    private val knownNames: KnownNamesIndex by lazy { KnownNamesIndex(automations.automations, appScope) }
+
     private val deferredEngine: DeferredAssistantEngine by lazy { DeferredAssistantEngine(appScope) { createEngine() } }
 
     /**
@@ -491,6 +495,7 @@ open class AppGraph(
         zmanimPlace,
         automations = automationManager,
         apps = appIndex::installedApps,
+        known = knownNames::known,
         choices = SettingsChoices(settings),
         privacy = lockedPhone,
     )

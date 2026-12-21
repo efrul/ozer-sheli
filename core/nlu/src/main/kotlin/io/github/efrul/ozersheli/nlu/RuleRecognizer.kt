@@ -131,7 +131,7 @@ class RuleRecognizer @JvmOverloads constructor(
                 for (f in forms.all) verbForms += keysOf(f)
                 for (f in forms.fut + forms.imp) commandForms += keysOf(f)
             }
-            for (f in lex.fillers) words += keysOf(f)
+            for (f in lex.fillers + lex.leadingFillers + lex.trailingFillers) words += keysOf(f)
             words += parsers[s].vocabulary
         }
         val markers = lexicon.sequenceConnectors + lexicon.triggerMarkers + lexicon.conditionMarkers +
@@ -237,7 +237,7 @@ class RuleRecognizer @JvmOverloads constructor(
             val intent = intents[t.intentIndex]
             // A template that is only an app slot reads nothing when the device's apps are not known.
             if ((context.kinds == null || intent.kind in context.kinds) && !(t.onlyApp && context.apps.isEmpty)) {
-                val m = matcher.match(t)
+                val m = matcher.match(t)?.let { known(it, intent, context) }
                 if (m != null) {
                     val prev = bestByIntent[t.intentIndex]
                     if (prev == null || compareMatches(m, prev) < 0) bestByIntent[t.intentIndex] = m
@@ -246,6 +246,47 @@ class RuleRecognizer @JvmOverloads constructor(
             ti = candidates.nextSetBit(ti + 1)
         }
         return bestByIntent.map { (i, m) -> Ranked(toInterpretation(intents[i], m), m, intents[i]) }
+    }
+
+    /**
+     * [m] with its values checked against the names the device knows (U64): one that is a known name counts as a list
+     * item, and one that is none lowers the score by [UNKNOWN_NAME]. A template that is only an app slot already
+     * matches installed apps only.
+     */
+    private fun known(m: TemplateMatch, intent: IntentSpec, context: RecognitionContext): TemplateMatch {
+        if (m.template.onlyApp) return m
+        var found = 0
+        var unknown = 0
+        for (c in m.captures) {
+            val spec = intent.slots[c.name] ?: continue
+            val kind = spec.known ?: if (spec.type == SlotType.APP) Known.APPS else continue
+            // No apps means they are not known; a kind given with no names (no automation saved) is known and empty.
+            val names = (if (kind == Known.APPS) context.apps.takeUnless { it.isEmpty } else context.known[kind])
+                ?: continue
+            val text = when (val v = c.value) {
+                is SlotValue.Text -> v.value
+                is SlotValue.Entity -> v.query
+                else -> continue
+            }
+            val words = Tokenizer.tokenize(text).filter { it.type != TokenType.PUNCT }.map { it.text }
+            if (names.distance(words) != null) found++ else unknown++
+        }
+        if (found == 0 && unknown == 0) return m
+        // A word of the tool's own besides the verb ("תפעילו את האוטומציה…", "את המאקרו…") says what was meant: an
+        // unknown name lowers only a reading that is the verb and the name.
+        if (found == 0 && m.literalWords > NAME_ONLY_WORDS) return m
+        return TemplateMatch(
+            template = m.template,
+            score = if (unknown > 0) m.score * UNKNOWN_NAME else m.score,
+            captures = m.captures,
+            userCoverage = m.userCoverage,
+            refCoverage = m.refCoverage,
+            typedSlots = m.typedSlots,
+            freeWords = m.freeWords,
+            literalWords = m.literalWords,
+            skipped = m.skipped,
+            knownNames = found,
+        )
     }
 
     private fun toInterpretation(intent: IntentSpec, m: TemplateMatch): Interpretation {
@@ -426,7 +467,20 @@ class RuleRecognizer @JvmOverloads constructor(
         }
         for (f in lexicon.fillers) add(f, null)
         for (s in 1 until scopeLexicons.size) for (f in scopeLexicons[s].fillers - lexicon.fillers) add(f, s)
-        return owners.map { (keys, o) -> FillerPhrase(keys, proclitic[keys] == true, o.first, o.second.toIntArray()) }
+        val phrases = owners.map { (keys, o) ->
+            FillerPhrase(keys, proclitic[keys] == true, o.first, o.second.toIntArray())
+        }
+
+        // A filler that is also anywhere-skippable stays so; the leading ones only start a request, and the trailing
+        // ones only end it.
+        fun placed(fillers: Set<String>, leading: Boolean) = fillers.mapNotNull { f ->
+            val tokens = Tokenizer.tokenize(f).filter { it.type != TokenType.PUNCT }
+            val keys = tokens.map { it.key }
+            if (tokens.isEmpty() || keys in owners || tokens.last().type == TokenType.PROCLITIC) return@mapNotNull null
+            FillerPhrase(keys, false, global = true, scopes = IntArray(0), leading = leading, trailing = !leading)
+        }.distinctBy { it.keys }
+        return phrases + placed(lexicon.leadingFillers, leading = true) +
+            placed(lexicon.trailingFillers, leading = false)
     }
 
     /** Keys a template can start with (first literal or enum words after optional parts), for compound boundaries. */
@@ -484,8 +538,15 @@ class RuleRecognizer @JvmOverloads constructor(
             return listItems(b).compareTo(listItems(a))
         }
 
-        /** Typed values that are items of a closed list: a holiday by its name ranks above a date that reads it. */
-        fun listItems(m: TemplateMatch): Int = m.captures.count { !it.free && it.value is SlotValue.Enum }
+        /** Typed values that are items of a closed list (a holiday by its name ranks above a date that reads it), and known names. */
+        fun listItems(m: TemplateMatch): Int =
+            m.captures.count { !it.free && it.value is SlotValue.Enum } + m.knownNames
+
+        /** The score of a reading whose value is no name of its kind, of those the device knows (U64). */
+        const val UNKNOWN_NAME = 0.95
+
+        /** Template words of a reading that is only a verb and a name ("תפעילו את …"). */
+        private const val NAME_ONLY_WORDS = 2
 
         val ORDER: Comparator<Ranked> = Comparator { a, b -> compareMatches(a.match, b.match) }
     }

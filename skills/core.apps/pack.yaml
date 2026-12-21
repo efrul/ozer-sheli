@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.apps
-version: 0.3.1
+version: 0.3.2
 engine: ">=0.5.0"
 name: { he: "אפליקציות", en: "Apps" }
 description: { he: "פתיחת כל אפליקציה מותקנת בשמה, בעברית או באנגלית." }
@@ -40,10 +40,14 @@ tools:
         - "~open ב{app}"
         - "~enter (ל|אל ){app}"
         - "~run_app [את] {app}"
-        - "~start [את] (אפליקציה|אפליקציית) {app}"
+        - "~start [את] (אפליקציה|אפליקציית|האפליקציה) [של] {app}"
+        # "תפעילו את וייז": an installed app ranks above music, and a name that is none ranks below (U64).
+        - "~start את {app}"
         - "(תכניס|תכניסי|תכניסו|הכנס|הכניסי) אותי ל{app}"
         - "{app}"                         # only an installed app's name, alone ("מחשבון")
     examples:
+      - text: "תפעיל את וייז"
+        params: { app: "וייז" }
       - text: "תפתח את וייז"
         params: { app: "וייז" }
       - text: "תפתחי וואטסאפ"
@@ -77,6 +81,7 @@ tools:
         params: { app: "גוגל מפות" }
       - "ספוטיפי"
     negatives:
+      - "תפעיל את עידן רייכל"
       - "תפתח הגדרות וויפי"
       - "תפתח את השעונים"
       - "תנווט לעבודה"
