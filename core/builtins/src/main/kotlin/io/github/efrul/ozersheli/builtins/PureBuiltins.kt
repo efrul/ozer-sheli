@@ -486,10 +486,17 @@ object BuiltinCatalog {
             "screen.read",
             "הקראת המסך",
             emptyMap(),
-            r("text" to ValueType.TEXT, "numbers" to ValueType.LIST),
+            r(
+                "text" to ValueType.TEXT,
+                "numbers" to ValueType.LIST,
+                "addresses" to ValueType.LIST,
+                "address" to ValueType.TEXT,
+                "gist" to ValueType.TEXT,
+            ),
             ToolKind.QUERY,
             description = "The text of the screen the assistant was opened over, from onHandleAssist when \"use text " +
-                "from screen\" is on, and the phone numbers in it. Kept in memory for the open window only.",
+                "from screen\" is on, and the phone numbers in it. Kept in memory for the open window only. Since " +
+                "0.5 also the street addresses in it, and gist: the line a reminder about it is for.",
             since = "0.3",
         ),
         spec("notes.delete", "מחיקת פתק", null, undoable = true),
