@@ -67,7 +67,7 @@ ozer-sheli/
 │   ├── widgets/              :android:widgets       ווידג'טים ב-Glance, סגנון לכל מופע ומסך הגדרה משותף
 │   └── app/                  :android:app           מסכים, חלון העוזר (VIS), דיבור, מבצעים, חבילות, עדכונים
 │       ├── src/main/kotlin/…/updates/   בודק העדכונים: update.json, catalog.json, הורדה, אימות, PackageInstaller
-│       └── src/main/kotlin/…/stopwatch/ הסטופר של העוזר: זמן ההתחלה, וההתראה עם השעון הרץ וכפתור העצירה
+│       └── src/main/kotlin/…/stopwatch/ הסטופר והטיימרים של העוזר: המצב שנשמר (השהיות, הקפות), ה-alarm של כל טיימר, וההתראות עם הפעולות
 │
 ├── skills/                   חבילות הכישורים (נתונים). categories.yaml = עץ הקטגוריות
 │   └── <pack-id>/            pack.yaml · README.md · CHANGELOG.md · tests.yaml
@@ -116,7 +116,7 @@ ozer-sheli/
 | לשנות מה עובד בטלפון נעול | `android/app/.../platform/LockedPhone.kt` + [assistant.md §3.1](platform/assistant.md#31-אוזניות-מסך-כבוי-וטלפון-נעול) |
 | לשנות איך אוטומציות נשמרות, מחומשות ורצות | `android/app/.../automations` + [automation.md](platform/automation.md) |
 | לשנות איך תזכורות נקבעות ומצלצלות, ומה חוזר אחרי עצירה בכוח | `android/app/.../reminders` + [automation.md §2](platform/automation.md#2-מי-מריץ-את-המנוע) |
-| לשנות את הסטופר | `android/app/.../stopwatch` + `executors/StopwatchBuiltins.kt` + [builtins.md](skills-system/builtins.md#מכשיר-פלטפורמה) |
+| לשנות את הסטופר או את הטיימרים | `android/app/.../stopwatch` + `ui/stopwatch` (המסך) + `executors/StopwatchBuiltins.kt` + [builtins.md](skills-system/builtins.md#מכשיר-פלטפורמה) + [screens.md §16](design/screens.md#16-סטופר-וטיימרים-מתוכנן) |
 | לעדכן את רשימת היישובים של "איפה אני" | `python3 tools/places/build_localities.py` → `core/builtins/src/main/resources/…/localities.tsv` + [builtins.md](skills-system/builtins.md#מכשיר-פלטפורמה) |
 | לשנות את בודק העדכונים | `android/app/.../updates` + המסך ב-`android/app/.../ui/updates` + [updates.md](platform/updates.md) |
 | לשנות תהליך שחרור | `.github/workflows/release.yml` + `tools/release` + [release.md](dev/release.md) |
