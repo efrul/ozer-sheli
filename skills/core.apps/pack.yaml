@@ -4,6 +4,7 @@ version: 0.3.0
 engine: ">=0.4.0"                         # a lone {app} template is an installed app's name from app 0.4
 name: { he: "אפליקציות", en: "Apps" }
 description: { he: "פתיחת כל אפליקציה מותקנת בשמה, בעברית או באנגלית." }
+summary: { he: "לפתוח כל אפליקציה בשמה, בעברית או באנגלית" }
 category: device/apps
 tags: [apps]
 author: ozer-sheli

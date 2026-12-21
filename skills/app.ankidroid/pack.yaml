@@ -1,9 +1,10 @@
 format: ozer-pack/1
 id: app.ankidroid
 version: 0.1.0
-engine: ">=0.3.0"
+engine: ">=0.4.0"
 name: { he: "AnkiDroid", en: "AnkiDroid" }
 description: { he: "כרטיסיות לימוד ב-AnkiDroid: פתיחת החזרה, וכרטיסייה חדשה עם שני הצדדים. בלי אינטרנט." }
+summary: { he: "לפתוח את החזרה ב-AnkiDroid, או להוסיף כרטיסייה חדשה" }
 category: info
 tags: [learning, flashcards, offline]
 author: ozer-sheli

@@ -1,9 +1,10 @@
 format: ozer-pack/1
 id: app.sources
 version: 0.1.0
-engine: ">=0.3.0"
+engine: ">=0.4.0"
 name: { he: "מקורות: ספריא ופרדס", en: "Sources: Sefaria and Pardes" }
 description: { he: "פתיחת פרק או פסוק בתנ״ך ודף גמרא לפי השם (\"בראשית כג\"), בפרדס או בספריא, וחיפוש בשתיהן. כשלא אומרים איפה, העוזר שואל. בלי האפליקציה של ספריא נפתח האתר." }
+summary: { he: "לפתוח פרק, פסוק או דף גמרא בספריא או בפרדס" }
 category: info
 tags: [learning, torah, talmud, tanakh]
 author: ozer-sheli

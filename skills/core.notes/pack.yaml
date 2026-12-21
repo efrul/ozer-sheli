@@ -1,9 +1,10 @@
 format: ozer-pack/1
 id: core.notes
 version: 0.3.0
-engine: ">=0.3.0"                         # notes.search without a query came in app 0.3
+engine: ">=0.4.0"                         # notes.search without a query came in app 0.3
 name: { he: "פתקים", en: "Notes" }
 description: { he: "רישום פתקים מהירים, חיפוש בפתקים ומחיקת פתק." }
+summary: { he: "לרשום פתק מהיר, ולחפש בפתקים" }
 category: productivity/notes
 tags: [notes, capture]
 author: ozer-sheli

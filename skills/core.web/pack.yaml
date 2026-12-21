@@ -1,9 +1,10 @@
 format: ozer-pack/1
 id: core.web
 version: 0.1.2
-engine: ">=0.1.0"
+engine: ">=0.4.0"
 name: { he: "חיפוש ברשת", en: "Web search" }
 description: { he: "פותח חיפוש ברשת בדפדפן או באפליקציית החיפוש. העוזר עצמו לא ניגש לרשת." }
+summary: { he: "לחפש ברשת בדפדפן" }
 category: web
 tags: [web, search]
 author: ozer-sheli

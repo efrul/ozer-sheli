@@ -1,9 +1,10 @@
 format: ozer-pack/1
 id: core.assistant
 version: 0.5.0
-engine: ">=0.3.0"
+engine: ">=0.4.0"
 name: { he: "העוזר", en: "Assistant" }
 description: { he: "עזרה, ביטול הפעולה האחרונה, חזרה על התשובה, סיכום בוקר, הקראת המסך, פתיחת העוזר, ומה העוזר יודע לעשות." }
+summary: { he: "לבטל את הפעולה האחרונה, לשמוע סיכום בוקר, ולשאול מה העוזר יודע" }
 category: assistant
 tags: [assistant]
 author: ozer-sheli

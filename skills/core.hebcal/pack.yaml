@@ -1,9 +1,10 @@
 format: ozer-pack/1
 id: core.hebcal
 version: 0.5.1
-engine: ">=0.3.0"
+engine: ">=0.4.0"
 name: { he: "לוח עברי וזמנים", en: "Hebrew calendar & zmanim" }
 description: { he: "השעה והתאריך, התאריך העברי, פרשת השבוע, הדף היומי, ספירת העומר, חגים, כמה ימים עד תאריך עברי, וכל זמני היום, אחד אחד או כולם יחד: מעלות השחר ועד חצות הלילה, סוף זמן קריאת שמע ותפילה לפי המג\"א ולפי הגר\"א, הדלקת נרות, צאת שבת והצומות. בלי אינטרנט." }
+summary: { he: "התאריך העברי, זמני היום, פרשת השבוע, הדף היומי וכמה ימים עד חג" }
 category: time/calendar
 tags: [hebcal, shabbat, offline]
 author: ozer-sheli

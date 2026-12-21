@@ -1,9 +1,10 @@
 format: ozer-pack/1
 id: core.messages
 version: 0.2.1
-engine: ">=0.3.0"
+engine: ">=0.4.0"
 name: { he: "הודעות", en: "Messages" }
 description: { he: "שליחת SMS לאיש קשר, תמיד אחרי אישור, ופתיחת הודעת וואטסאפ מוכנה. בלי הרשאה לשלוח SMS, ההודעה נפתחת מוכנה באפליקציית ההודעות." }
+summary: { he: "לשלוח הודעה לאיש קשר ב-SMS או בוואטסאפ" }
 category: communication/messages
 tags: [messages, needs-contact]
 author: ozer-sheli

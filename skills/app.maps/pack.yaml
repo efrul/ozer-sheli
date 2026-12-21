@@ -1,9 +1,10 @@
 format: ozer-pack/1
 id: app.maps
 version: 0.1.0
-engine: ">=0.3.0"
+engine: ">=0.4.0"
 name: { he: "מפות ומקומות", en: "Maps and places" }
 description: { he: "מקום במפה, חיפוש בסביבה, זמן נסיעה, פקקים, ניווט בלי כבישי אגרה, שליחת המיקום, מקום החניה ומקומות שנשמרו, והקלטת מסלול ב-OsmAnd. ניווט רגיל: החבילה \"ניווט\"." }
+summary: { he: "למצוא מקום במפה, מה יש בסביבה, כמה זמן הנסיעה ואיפה החניה" }
 category: navigation
 tags: [maps, places, parking, location]
 author: ozer-sheli

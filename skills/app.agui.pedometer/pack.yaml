@@ -1,9 +1,10 @@
 format: ozer-pack/1
 id: app.agui.pedometer
 version: 0.1.0
-engine: ">=0.3.0"
+engine: ">=0.4.0"
 name: { he: "מונה הצעדים של הטלפון", en: "Phone step counter" }
 description: { he: "כמה צעדים נספרו היום, אתמול או ביום אחר, ממונה הצעדים שהיצרן התקין בטלפון (הספק com.agui.providers.pedometer). בלי אינטרנט ובלי הרשאה." }
+summary: { he: "כמה צעדים נספרו היום, אתמול או ביום אחר" }
 category: device/info
 tags: [steps, health]
 author: ozer-sheli

@@ -4,6 +4,7 @@ version: 0.5.0
 engine: ">=0.4.0"
 name: { he: "ניווט", en: "Navigation" }
 description: { he: "ניווט ליעד ב-Waze, ואם אינו מותקן ב-Google Maps או באפליקציית מפות אחרת, גם בלי אינטרנט (Organic Maps, OsmAnd). ברגל, באופניים ובתחבורה ציבורית, וממקום למקום, ב-Google Maps." }
+summary: { he: "לנווט ליעד ב-Waze או במפות, גם ברגל ובתחבורה ציבורית" }
 category: navigation
 tags: [navigation, car]
 author: ozer-sheli

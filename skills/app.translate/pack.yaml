@@ -1,9 +1,10 @@
 format: ozer-pack/1
 id: app.translate
 version: 0.1.0
-engine: ">=0.3.0"
+engine: ">=0.4.0"
 name: { he: "תרגום", en: "Translate" }
 description: { he: "תרגום של מילה, משפט או הטקסט שעל המסך, ב-Google Translate. בלי האפליקציה נפתח דף התרגום בדפדפן. בלי אינטרנט מתורגמות רק שפות שהורדו באפליקציה." }
+summary: { he: "לתרגם מילה, משפט או את מה שעל המסך" }
 category: info
 tags: [translate, languages]
 author: ozer-sheli
