@@ -128,7 +128,7 @@ tools:
       args: { state: "{state}" }
     confirm: never
     say:
-      he: "בוצע."
+      he: "{result.text}"
       he.fail: "לא הצלחתי להפעיל את הפנס. אולי המצלמה בשימוש?"
     sentences:
       he:
