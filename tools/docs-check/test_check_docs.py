@@ -311,6 +311,78 @@ class ChangelogTest(RepoTestCase):
         self.git("commit", "-q", "-m", "docs")
         self.assertEqual(self.problems("main"), [])
 
+    def commit(self, message: str) -> None:
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", message)
+
+    def test_released_sections(self) -> None:
+        text = (
+            "# יומן\n\n## [Unreleased]\n\n- חדש\n\n## [0.2.0] - 2026-02-01\n\nגרסה.\n\n- א\n\n\n"
+            "## [0.1.0] - 2026-01-01\n\n- ישן\n"
+        )
+        sections = cd.released_sections(text)
+        self.assertEqual(list(sections), ["0.2.0", "0.1.0"])
+        self.assertEqual(sections["0.2.0"], (7, ["## [0.2.0] - 2026-02-01", "", "גרסה.", "", "- א"]))
+        self.assertEqual(sections["0.1.0"], (14, ["## [0.1.0] - 2026-01-01", "", "- ישן"]))
+
+    def test_line_moved_into_a_release_by_a_merge_fails(self) -> None:
+        head = "# יומן שינויים\n\n## [Unreleased]\n\n"
+        old = "## [0.1.0] - 2026-01-01\n\n- ישן\n"
+        self.git("checkout", "-q", "main")
+        write(self.root, "CHANGELOG.md", head + "### נוסף\n\n- א\n\n" + old)
+        self.commit("a line on main")
+        self.git("checkout", "-q", "-B", "feature")
+        write(self.root, "core/nlu/src/A.kt", "class A\n")
+        write(self.root, "CHANGELOG.md", head + "### נוסף\n\n- א\n- ב\n\n" + old)
+        self.commit("the branch adds its line")
+        # main releases 0.2.0, and the branch merges main: git puts "- ב" into 0.2.0 without a conflict.
+        self.git("checkout", "-q", "main")
+        release = "## [0.2.0] - 2026-02-01\n\nגרסה.\n\n### נוסף\n\n- א\n\n"
+        write(self.root, "CHANGELOG.md", head + release + old)
+        self.commit("release 0.2.0")
+        self.git("checkout", "-q", "feature")
+        self.git("merge", "-q", "--no-edit", "main")
+        self.assertEqual((self.root / "CHANGELOG.md").read_text(encoding="utf-8").splitlines()[11], "- ב")
+        problems = self.problems("main")
+        self.assertEqual(len(problems), 1, problems)
+        self.assertTrue(problems[0].startswith("CHANGELOG.md:12: the section of [0.2.0] changed"), problems[0])
+        # Moved under [Unreleased], it passes.
+        write(
+            self.root,
+            "CHANGELOG.md",
+            head + "### נוסף\n\n- ב\n\n" + release + old,
+        )
+        self.commit("move the line")
+        self.assertEqual(self.problems("main"), [])
+
+    def test_release_and_unreleased_lines_pass(self) -> None:
+        old = "## [0.1.0] - 2026-01-01\n\n- ישן\n"
+        self.git("checkout", "-q", "main")
+        write(self.root, "CHANGELOG.md", "# יומן שינויים\n\n## [Unreleased]\n\n- א\n\n" + old)
+        self.commit("a line on main")
+        self.git("checkout", "-q", "-B", "feature")
+        released = "# יומן שינויים\n\n## [Unreleased]\n\n## [0.2.0] - 2026-02-01\n\n- א\n\n" + old
+        write(self.root, "CHANGELOG.md", released)
+        self.commit("release 0.2.0")
+        self.assertEqual(self.problems("main"), [])
+        write(self.root, "core/nlu/src/A.kt", "class A\n")
+        write(self.root, "CHANGELOG.md", released.replace("## [Unreleased]\n", "## [Unreleased]\n\n- ב\n"))
+        self.commit("a line after the release")
+        self.assertEqual(self.problems("main"), [])
+
+    def test_released_section_removed_fails(self) -> None:
+        self.git("checkout", "-q", "main")
+        released = "# יומן שינויים\n\n## [Unreleased]\n\n## [0.1.0] - 2026-01-01\n\n- ישן\n"
+        write(self.root, "CHANGELOG.md", released)
+        self.commit("a release on main")
+        self.git("checkout", "-q", "-B", "feature")
+        write(self.root, "CHANGELOG.md", "# יומן שינויים\n\n## [Unreleased]\n\n- ישן\n")
+        self.commit("drop the section")
+        self.assertEqual(
+            self.problems("main"),
+            ["CHANGELOG.md: the section of [0.1.0], a version already released, is gone"],
+        )
+
     def test_bad_ref_is_a_usage_error(self) -> None:
         with contextlib.redirect_stderr(io.StringIO()) as err, contextlib.redirect_stdout(io.StringIO()):
             status = cd.main(["--root", str(self.root), "--changelog-base", "no-such-ref"])
