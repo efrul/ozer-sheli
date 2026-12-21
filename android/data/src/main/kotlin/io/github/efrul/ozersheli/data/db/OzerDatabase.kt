@@ -7,10 +7,16 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
+import io.github.efrul.ozersheli.data.model.AutomationRestore
 import io.github.efrul.ozersheli.data.model.AutomationRunEntry
+import io.github.efrul.ozersheli.data.model.CalendarEvent
+import io.github.efrul.ozersheli.data.model.EventRepeat
 import io.github.efrul.ozersheli.data.model.HistoryEntry
 import io.github.efrul.ozersheli.data.model.ListItem
 import io.github.efrul.ozersheli.data.model.Note
+import io.github.efrul.ozersheli.data.model.NoteItem
+import io.github.efrul.ozersheli.data.model.NoteLabel
+import io.github.efrul.ozersheli.data.model.PersonalAction
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.data.model.SavedAutomation
@@ -25,6 +31,12 @@ import io.github.efrul.ozersheli.data.model.TaskList
  * history (`automations`, `automation_runs`; automatic: new tables); 5 adds `list_items.quantity`; 6 adds an automation's
  * name and the parts of its card, `automations.name`, `whenText`, `ifText`, `thenText` and `triggerTool` (both
  * automatic: new nullable columns).
+ *
+ * 7 is the one migration of 0.5 (docs/roadmap.md, 0.5), automatic as well: new tables for the calendar's events
+ * (`events`, ADR-0020), personal actions (`actions`, ADR-0019), a step's value before an automation changed it
+ * (`automation_restores`), and a note's checklist rows and labels (`note_items`, `note_labels`); and new columns with
+ * defaults: `notes.checklist` and `reminderId`, `reminders.priority`, `hebrewDay`, `hebrewMonth` and `hebrewRule`, and
+ * `automations.onEnd`, `notifyAfterRun` and `askFirst`. The new foreign key of `notes` makes Room copy that table.
  */
 @Database(
     entities = [
@@ -35,8 +47,13 @@ import io.github.efrul.ozersheli.data.model.TaskList
         HistoryEntry::class,
         SavedAutomation::class,
         AutomationRunEntry::class,
+        NoteItem::class,
+        NoteLabel::class,
+        AutomationRestore::class,
+        PersonalAction::class,
+        CalendarEvent::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
@@ -44,6 +61,7 @@ import io.github.efrul.ozersheli.data.model.TaskList
         AutoMigration(from = 3, to = 4),
         AutoMigration(from = 4, to = 5),
         AutoMigration(from = 5, to = 6),
+        AutoMigration(from = 6, to = 7),
     ],
 )
 @TypeConverters(Converters::class)
@@ -57,6 +75,10 @@ abstract class OzerDatabase : RoomDatabase() {
     abstract fun history(): HistoryDao
 
     abstract fun automations(): AutomationDao
+
+    abstract fun actions(): ActionDao
+
+    abstract fun events(): EventDao
 
     companion object {
         const val NAME = "ozer.db"
@@ -79,4 +101,11 @@ class Converters {
     @TypeConverter
     fun stringToRepeat(value: String): ReminderRepeat =
         ReminderRepeat.entries.firstOrNull { it.name == value } ?: ReminderRepeat.NONE
+
+    @TypeConverter
+    fun eventRepeatToString(value: EventRepeat): String = value.name
+
+    @TypeConverter
+    fun stringToEventRepeat(value: String): EventRepeat =
+        EventRepeat.entries.firstOrNull { it.name == value } ?: EventRepeat.NONE
 }
