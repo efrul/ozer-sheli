@@ -171,6 +171,9 @@ class DefaultAssistantEngine(
     private val confirmations = LinkedHashMap<String, Pending>()
     private val undoStack = ArrayDeque<UndoEntry>()
     private var question: Question? = null
+
+    /** The choice an automation's trigger is asked for ("כשמתחילים לטעון, או כשהסוללה מלאה?"), while it is open. */
+    private var compoundQuestion: CompoundQuestion? = null
     private var choice: Choice? = null
     private var lastTool: Pair<String, LocalDateTime>? = null
     private var lastRun: LastRun? = null
@@ -230,7 +233,7 @@ class DefaultAssistantEngine(
         aboutPrivate = false
         openUndoWindow()
         expire(now)
-        val before = OpenDialog(question, choice, confirmations.toMap(), lastRun)
+        val before = OpenDialog(question, choice, confirmations.toMap(), lastRun, compoundQuestion)
         val text = request.text.trim()
         val response = when {
             text.isEmpty() && request.alternatives.isEmpty() -> Response.NotUnderstood(Texts.EMPTY)
@@ -350,10 +353,12 @@ class DefaultAssistantEngine(
     suspend fun pendingPlan(token: String): Plan? =
         mutex.withLock { (confirmations[token]?.action as? Action.Run)?.plan }
 
-    private fun hasPending(): Boolean = question != null || choice != null || confirmations.isNotEmpty()
+    private fun hasPending(): Boolean =
+        question != null || choice != null || compoundQuestion != null || confirmations.isNotEmpty()
 
     private fun clearPending() {
         question = null
+        compoundQuestion = null
         choice = null
         confirmations.clear()
     }
@@ -368,10 +373,12 @@ class DefaultAssistantEngine(
         confirmations.clear()
         before.confirmations.forEach { (token, pending) -> confirmations[token] = Pending(pending.action, now) }
         lastRun = before.lastRun?.run { LastRun(interpretation, utterance, now, undo) }
+        compoundQuestion = before.compoundQuestion?.copy(at = now)
     }
 
     private fun expire(now: LocalDateTime) {
         if (question?.let { it.at.plus(options.dialogTimeout) < now } == true) question = null
+        if (compoundQuestion?.let { it.at.plus(options.dialogTimeout) < now } == true) compoundQuestion = null
         if (choice?.let { it.at.plus(options.dialogTimeout) < now } == true) choice = null
         if (lastTool?.let { it.second.plus(options.dialogTimeout) < now } == true) lastTool = null
         if (lastRun?.let { it.at.plus(options.dialogTimeout) < now } == true) lastRun = null
@@ -394,12 +401,36 @@ class DefaultAssistantEngine(
                 return proceed(pendingChoice.options[index], pendingChoice.utterance, now, confirmed = false)
             }
         }
+        compoundQuestion?.let { asked -> answerCompound(asked, text, now)?.let { return it } }
         val pendingQuestion = question ?: return null
         return answer(pendingQuestion, text, now)
     }
 
+    /**
+     * The reply to the choice an automation's trigger was asked for: the automation goes on with it. Null when the reply
+     * is a confident new request, which drops the question.
+     */
+    private suspend fun answerCompound(asked: CompoundQuestion, text: String, now: LocalDateTime): Response? {
+        val trigger = asked.compound.trigger ?: return null
+        val tool = registry.tool(trigger.toolId)?.tool ?: return null
+        val spec = tool.params.getValue(asked.param)
+        val picked = options.answers.parse(text, spec, listEntries(tool, spec), now) as? SlotValue.Enum
+        if (picked == null) {
+            val fresh = recognize(text, recognition(now)).firstOrNull()
+            if (fresh != null && fresh.score >= config.executeThreshold) {
+                compoundQuestion = null
+                return null
+            }
+            compoundQuestion = asked.copy(at = now)
+            return ask(tool, asked.param, retry = true)
+        }
+        compoundQuestion = null
+        return handleCompound(asked.compound.withTrigger(asked.param, picked), asked.utterance, now)
+    }
+
     private suspend fun understand(request: Request, text: String, now: LocalDateTime): Response {
         question = null
+        compoundQuestion = null
         choice = null
         lastRun = null
         val context = recognition(now, lastTool?.first)
@@ -868,6 +899,7 @@ class DefaultAssistantEngine(
         utterance: String,
         now: LocalDateTime,
     ): Response {
+        triggerChoice(compound, utterance, now)?.let { return it }
         val automation = compound.kind == CompoundKind.AUTOMATION
         val plan = PlanBuilder.compound(compound, utterance).let { if (automation) whenFired(it) else it }
         options.listener?.onPlan(plan)
@@ -884,6 +916,46 @@ class DefaultAssistantEngine(
             return Response.NeedsConfirmation(Texts.confirm(summary), ResultCard(Texts.SEQUENCE_TITLE, summary), token)
         }
         return execute(plan, now, texts.namedSequence(compound, now))
+    }
+
+    /**
+     * An automation whose trigger has a choice it was not given ("כשהטלפון נטען": when charging starts, or when the
+     * battery is full; U52): the rest of the request may say it ("…לנתק אותו מהחשמל" is a full battery), and the
+     * automation goes on with it; otherwise the trigger's question is asked, and its answer goes on with it. Null when
+     * the trigger has no such choice.
+     */
+    private suspend fun triggerChoice(
+        compound: CompoundInterpretation,
+        utterance: String,
+        now: LocalDateTime,
+    ): Response? {
+        if (compound.kind != CompoundKind.AUTOMATION) return null
+        val trigger = compound.trigger ?: return null
+        val tool = registry.tool(trigger.toolId)?.tool ?: return null
+        val (param, spec) = tool.params.entries.firstOrNull { (name, spec) ->
+            isChoice(spec) && trigger.params[name] == null
+        }?.toPair() ?: return null
+        said(utterance, listEntries(tool, spec))?.let {
+            return handleCompound(compound.withTrigger(param, it), utterance, now)
+        }
+        compoundQuestion = CompoundQuestion(compound, utterance, param, now)
+        return ask(tool, param, retry = false)
+    }
+
+    /** The one entry of [list] that [utterance] says in so many words; null for none, or for more than one. */
+    private fun said(utterance: String, list: List<ListEntry>): SlotValue.Enum? {
+        val words = " ${ParamValues.normalizeText(utterance)} "
+        val found = list.mapNotNull { entry ->
+            entry.synonyms.firstOrNull {
+                " ${ParamValues.normalizeText(it)} " in words
+            }?.let { SlotValue.Enum(entry.id, it) }
+        }
+        return found.singleOrNull()
+    }
+
+    private fun CompoundInterpretation.withTrigger(param: String, value: SlotValue): CompoundInterpretation {
+        val read = trigger ?: return this
+        return copy(trigger = read.copy(params = read.params + (param to value), missing = read.missing - param))
     }
 
     /**
@@ -1131,6 +1203,13 @@ class DefaultAssistantEngine(
         val at: LocalDateTime,
     )
 
+    private data class CompoundQuestion(
+        val compound: CompoundInterpretation,
+        val utterance: String,
+        val param: String,
+        val at: LocalDateTime,
+    )
+
     private class Choice(
         val options: List<Interpretation>,
         val labels: List<String>,
@@ -1155,6 +1234,7 @@ class DefaultAssistantEngine(
         val choice: Choice?,
         val confirmations: Map<String, Pending>,
         val lastRun: LastRun?,
+        val compoundQuestion: CompoundQuestion?,
     )
 
     private sealed interface Action {
