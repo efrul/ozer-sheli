@@ -32,6 +32,7 @@ import io.github.efrul.ozersheli.data.prefs.SettingsRepository
 import io.github.efrul.ozersheli.data.prefs.reminderRingsDataStore
 import io.github.efrul.ozersheli.data.prefs.settingsDataStore
 import io.github.efrul.ozersheli.data.repo.AutomationsRepository
+import io.github.efrul.ozersheli.data.repo.EventsRepository
 import io.github.efrul.ozersheli.data.repo.HebrewYearlyCalendar
 import io.github.efrul.ozersheli.data.repo.HistoryRepository
 import io.github.efrul.ozersheli.data.repo.ListsRepository
@@ -147,6 +148,9 @@ open class AppGraph(
     /** The user's own actions (U17, ADR-0019). */
     val personalActions: PersonalActions by lazy { PersonalActions(database.actions(), clock) }
     val history: HistoryRepository by lazy { HistoryRepository(database.history(), clock) }
+
+    /** The events of the assistant's own calendar (ADR-0020). */
+    val events: EventsRepository by lazy { EventsRepository(database.events(), clock) }
     val automations: AutomationsRepository by lazy { AutomationsRepository(database, clock) }
     override val settings: SettingsRepository by lazy {
         val versionName = AndroidInstalledApp(context).versionName

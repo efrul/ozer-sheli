@@ -57,6 +57,9 @@ enum class AppScreen(val id: String) {
 
     /** The zmanim of the day (U23). */
     ZMANIM("zmanim"),
+
+    /** The calendar (U21). */
+    CALENDAR("calendar"),
     ;
 
     companion object {

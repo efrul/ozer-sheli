@@ -144,3 +144,30 @@ class EventDatesTest {
         }
     }
 }
+
+class HebrewDatePartsTest {
+    @Test
+    fun `parts go to a date and back, and a leap year has both Adars`() {
+        val date = LocalDate.of(2027, 1, 5)
+        val parts = HebrewDateParts.of(date)
+        assertEquals(HebrewDateParts(26, JewishCalendar.TEVES, 5787), parts)
+        assertEquals(date, parts.date)
+        assertEquals("טבת", HebrewDateParts.monthName(5787, JewishCalendar.TEVES))
+        assertEquals(13, HebrewDateParts.months(5787).size)
+        assertEquals("אדר א׳", HebrewDateParts.monthName(5787, JewishCalendar.ADAR))
+        assertEquals(12, HebrewDateParts.months(5788).size)
+        assertEquals(JewishCalendar.TISHREI, HebrewDateParts.months(5788).first())
+        // A day the month lacks falls on its last.
+        val short = HebrewDateParts(30, JewishCalendar.CHESHVAN, 5787)
+        assertEquals(HebrewDateParts.daysIn(5787, JewishCalendar.CHESHVAN), HebrewDateParts.of(short.date).day)
+    }
+
+    @Test
+    fun `havdalah is on the day that ends Shabbat, and sunset turns the date`() {
+        val friday = LocalDate.of(2026, 12, 18)
+        assertEquals(null, DayZmanim.havdalahOn(friday))
+        val havdalah = DayZmanim.havdalahOn(friday.plusDays(1))
+        assertEquals("צאת השבת", havdalah?.name)
+        assertTrue(havdalah!!.at.toLocalTime().isAfter(DayZmanim.sunset(friday.plusDays(1))))
+    }
+}

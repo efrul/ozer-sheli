@@ -106,3 +106,34 @@ object HebrewMonths {
     /** The first day of the Hebrew month before the one [date] is in. */
     fun previous(date: LocalDate): LocalDate = of(of(date).start.minusDays(1)).start
 }
+
+/**
+ * A Hebrew date in parts, for choosing one (the new event screen, docs/design/screens.md §14). Months are numbered as
+ * in `JewishCalendar` (Nisan 1 … Adar 12, Adar II 13), and listed in the order of the year, from Tishrei.
+ */
+data class HebrewDateParts(val day: Int, val month: Int, val year: Int) {
+    val date: LocalDate get() = JewishCalendar(year, month, minOf(day, daysIn(year, month))).localDate
+
+    companion object {
+        fun of(date: LocalDate): HebrewDateParts {
+            val calendar = JewishCalendar(date)
+            return HebrewDateParts(calendar.jewishDayOfMonth, calendar.jewishMonth, calendar.jewishYear)
+        }
+
+        /** The months of [year], from Tishrei to Elul: Adar I and Adar II in a leap year. */
+        fun months(year: Int): List<Int> {
+            val adar = if (JewishCalendar.isJewishLeapYear(year)) {
+                listOf(JewishCalendar.ADAR, JewishCalendar.ADAR_II)
+            } else {
+                listOf(JewishCalendar.ADAR)
+            }
+            return (JewishCalendar.TISHREI..JewishCalendar.SHEVAT) + adar + (JewishCalendar.NISSAN..JewishCalendar.ELUL)
+        }
+
+        fun daysIn(year: Int, month: Int): Int = JewishCalendar(year, month, 1).daysInJewishMonth
+
+        /** The name of [month] in [year]: `טבת`, `אדר א׳`. */
+        fun monthName(year: Int, month: Int, dates: HebrewDates = HebrewDates()): String =
+            dates.month(JewishCalendar(year, month, 1).localDate)
+    }
+}

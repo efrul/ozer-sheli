@@ -1,0 +1,106 @@
+package io.github.efrul.ozersheli.ui.calendar
+
+import io.github.efrul.ozersheli.builtins.HebrewDateParts
+import io.github.efrul.ozersheli.builtins.HebrewDates
+import io.github.efrul.ozersheli.builtins.HebrewYearly
+import io.github.efrul.ozersheli.data.model.CalendarEvent
+import io.github.efrul.ozersheli.data.model.EventRepeat
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+
+/** The month view and the events of the calendar (U21, U22). */
+class CalendarModelTest {
+    private val dates = HebrewDates()
+    private val zone = ZoneId.of("Asia/Jerusalem")
+    private val day = LocalDate.of(2026, 12, 20)
+
+    @Test
+    fun `a Gregorian month has whole weeks from Sunday, and both titles`() {
+        val month = CalendarModel.month(MonthBasis.GREGORIAN, day, dates)
+        assertEquals("דצמבר 2026", month.title)
+        assertEquals("כסלו–טבת תשפ״ז", month.subtitle)
+        assertEquals(DayOfWeek.SUNDAY, month.first.dayOfWeek)
+        assertEquals(DayOfWeek.SATURDAY, month.last.dayOfWeek)
+        assertEquals(31, month.weeks.flatten().count { it.inMonth })
+        val twentieth = month.weeks.flatten().single { it.date == day }
+        assertEquals("20", twentieth.gregorian)
+        assertEquals("י׳", twentieth.hebrew)
+    }
+
+    @Test
+    fun `a Hebrew month starts on its 1st, and moves by Hebrew months`() {
+        val month = CalendarModel.month(MonthBasis.HEBREW, day, dates)
+        assertEquals("טבת תשפ״ז", month.title)
+        assertEquals("דצמבר 2026–ינואר 2027", month.subtitle)
+        val days = month.weeks.flatten().filter { it.inMonth }
+        assertEquals("א׳", days.first().hebrew)
+        assertEquals(29, days.size)
+        val next = CalendarModel.move(MonthBasis.HEBREW, day, 1)
+        assertEquals("שבט תשפ״ז", CalendarModel.month(MonthBasis.HEBREW, next, dates).title)
+        val back = CalendarModel.move(MonthBasis.HEBREW, day, -2)
+        assertEquals("חשון תשפ״ז", CalendarModel.month(MonthBasis.HEBREW, back, dates).title)
+    }
+
+    @Test
+    fun `an event by a Hebrew date is stored with it, and falls on it each year`() {
+        val draft = EventDraft(
+            title = " חתונה של רוני ",
+            hebrew = true,
+            date = LocalDate.of(2027, 1, 5),
+            start = LocalTime.of(19, 0),
+            end = LocalTime.of(1, 0),
+            repeat = "HEBREW_YEARLY",
+        )
+        val event = eventOf(draft, null, zone).copy(id = 7)
+        assertEquals("חתונה של רוני", event.title)
+        assertEquals(EventRepeat.HEBREW_YEARLY, event.repeat)
+        assertEquals(CalendarEvent.BASIS_HEBREW, event.dateBasis)
+        assertEquals(26, event.hebrewDay)
+        assertEquals(5787, event.hebrewYear)
+        assertTrue("an end before the start is the next day", event.endAt!! > event.startAt)
+
+        val back = draftOf(event, zone)
+        assertEquals(draft.copy(id = 7, title = "חתונה של רוני"), back)
+
+        val later = CalendarModel.occurrences(listOf(event), LocalDate.of(2028, 1, 1), LocalDate.of(2028, 2, 1), zone)
+        assertEquals(1, later.size)
+        val entry = CalendarModel.entry(event, zone)
+        assertEquals(LocalTime.of(19, 0), entry.time)
+        assertTrue(entry.hebrew)
+    }
+
+    @Test
+    fun `a yearly Hebrew date not in every year asks once, and only then`() {
+        val adar = EventDraft(date = LocalDate.of(2028, 3, 12), repeat = "HEBREW_YEARLY") // י״ד באדר תשפ״ח
+        assertEquals(RuleQuestion.ADAR, questionFor(adar))
+        assertNull(questionFor(adar.copy(repeat = "NONE")))
+        val adarI = EventDraft(date = LocalDate.of(2027, 2, 21), repeat = "HEBREW_YEARLY") // י״ד באדר א׳ תשפ״ז
+        assertNull(questionFor(adarI))
+        assertEquals(HebrewYearly.ADAR_I, ruleFor(adarI))
+        val year = (5787..5795).first { HebrewDateParts.daysIn(it, CHESHVAN) == 30 }
+        val cheshvan30 = EventDraft(date = HebrewDateParts(30, CHESHVAN, year).date, repeat = "HEBREW_YEARLY")
+        assertEquals(RuleQuestion.SHORT_MONTH, questionFor(cheshvan30))
+    }
+
+    @Test
+    fun `the day list puts all-day lines first, then by time`() {
+        val sorted = CalendarModel.sorted(
+            listOf(
+                DayEntry("ב", EntrySource.OURS, time = LocalTime.of(18, 0)),
+                DayEntry("א", EntrySource.DEVICE, time = LocalTime.of(9, 0)),
+                DayEntry("צום", EntrySource.HOLIDAY),
+            ),
+        )
+        assertEquals(listOf("צום", "א", "ב"), sorted.map { it.title })
+    }
+
+    private companion object {
+        const val CHESHVAN = 8
+    }
+}
