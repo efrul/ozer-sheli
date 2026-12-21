@@ -1,13 +1,20 @@
 package io.github.efrul.ozersheli.tts
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import java.util.Locale
 
 /** Reads answers aloud (docs/platform/speech.md §8). The controller talks to this, so tests can use a fake. */
 interface SpeakerPort {
-    /** Speaks [text], cutting off whatever was being said. */
-    fun speak(text: String)
+    /**
+     * Speaks [text], cutting off whatever was being said. [onDone] follows on the main thread once it was said, or at
+     * once when it cannot be (no Hebrew voice); not when [stop] or another text cut it off. Its `cutOff` says that
+     * another app did, as a screen reader that speaks with the same engine.
+     */
+    fun speak(text: String, onDone: (cutOff: Boolean) -> Unit = {})
 
     /** Stops speaking, for example when the user starts a new request. */
     fun stop()
@@ -21,41 +28,85 @@ interface SpeakerPort {
  * shows the answer.
  */
 class AndroidSpeaker(private val context: Context) : SpeakerPort {
-    private var tts: TextToSpeech? = null
-    private var ready = false
-    private var pending: String? = null
+    private class Reply(val id: String, val text: String, val onDone: (cutOff: Boolean) -> Unit)
 
-    override fun speak(text: String) {
-        if (text.isBlank()) return
-        val engine = tts
-        if (engine == null) {
-            pending = text
-            tts = TextToSpeech(context.applicationContext) { status -> onInit(status) }
-            return
+    private enum class Engine { NONE, STARTING, READY, SILENT }
+
+    private val handler = Handler(Looper.getMainLooper())
+    private var tts: TextToSpeech? = null
+    private var engine = Engine.NONE
+    private var count = 0
+
+    /** What is being said, or waits for the engine to start. */
+    private var current: Reply? = null
+
+    override fun speak(text: String, onDone: (cutOff: Boolean) -> Unit) {
+        val reply = Reply("$UTTERANCE-${count++}", text, onDone)
+        current = reply
+        when (engine) {
+            Engine.NONE -> {
+                engine = Engine.STARTING
+                tts = TextToSpeech(context.applicationContext) { status -> onInit(status) }
+            }
+
+            Engine.STARTING -> Unit
+
+            Engine.READY, Engine.SILENT -> say(reply)
         }
-        if (ready) engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, UTTERANCE) else pending = text
     }
 
     private fun onInit(status: Int) {
-        val engine = tts ?: return
-        if (status != TextToSpeech.SUCCESS) return
-        val result = engine.setLanguage(HEBREW)
-        ready = result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED
-        val text = pending
-        pending = null
-        if (ready && text != null) engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, UTTERANCE)
+        if (engine != Engine.STARTING) return
+        // Null on a phone without any engine: that answer comes from within the constructor.
+        val speech = tts?.takeIf { status == TextToSpeech.SUCCESS && it.hasHebrew() }
+        speech?.setAudioAttributes(AssistantAudio.SPEECH)
+        speech?.setOnUtteranceProgressListener(progress)
+        engine = if (speech != null) Engine.READY else Engine.SILENT
+        current?.let(::say)
+    }
+
+    private fun TextToSpeech.hasHebrew(): Boolean =
+        setLanguage(HEBREW).let { it != TextToSpeech.LANG_MISSING_DATA && it != TextToSpeech.LANG_NOT_SUPPORTED }
+
+    private fun say(reply: Reply) {
+        val said = engine == Engine.READY && reply.text.isNotBlank() &&
+            tts?.speak(reply.text, TextToSpeech.QUEUE_FLUSH, null, reply.id) == TextToSpeech.SUCCESS
+        if (!said) finished(reply.id)
+    }
+
+    /** [id] was said, or never will be. The engine answers on a thread of its own. */
+    private fun finished(id: String?, cutOff: Boolean = false) {
+        handler.post {
+            val reply = current?.takeIf { it.id == id } ?: return@post
+            current = null
+            reply.onDone(cutOff)
+        }
+    }
+
+    private val progress = object : UtteranceProgressListener() {
+        override fun onStart(utteranceId: String?) = Unit
+
+        override fun onDone(utteranceId: String?) = finished(utteranceId)
+
+        @Deprecated("Android 5 and later call onError(String, Int)")
+        override fun onError(utteranceId: String?) = finished(utteranceId)
+
+        override fun onError(utteranceId: String?, errorCode: Int) = finished(utteranceId)
+
+        /** Also after [stop] and a new text, when it is no longer the [current] one. */
+        override fun onStop(utteranceId: String?, interrupted: Boolean) = finished(utteranceId, cutOff = true)
     }
 
     override fun stop() {
-        pending = null
+        current = null
         tts?.stop()
     }
 
     override fun release() {
-        pending = null
+        current = null
         tts?.shutdown()
         tts = null
-        ready = false
+        engine = Engine.NONE
     }
 
     private companion object {

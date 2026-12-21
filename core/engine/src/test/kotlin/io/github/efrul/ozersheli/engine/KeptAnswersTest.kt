@@ -173,4 +173,55 @@ class KeptAnswersTest {
         choices.set("test.sources/reader", "another")
         asked(engine.say("בראשית כג"))
     }
+
+    /** A phone on which opening a source waits for it to be unlocked ([PrivacyGate]). */
+    private class Phone : PrivacyGate {
+        var locked = true
+
+        override fun isPrivate(id: String): Boolean = id == "source.book"
+
+        override suspend fun isClosed(): Boolean = locked
+    }
+
+    private fun engine(phone: Phone) = DefaultAssistantEngine(
+        recognizer,
+        registry,
+        emptyList(),
+        launcher,
+        options = EngineOptions(choices = choices, privacy = phone),
+    )
+
+    private fun held(response: Response) =
+        assertEquals(PrivacyGate.LOCKED, assertInstanceOf(Response.Failed::class.java, response).reason)
+
+    @Test
+    fun `always on a locked phone is not kept, and is answered as usual once it is unlocked`() = runTest {
+        val phone = Phone().apply { locked = false }
+        val engine = engine(phone)
+        asked(engine.say("בראשית כג"))
+
+        phone.locked = true
+        held(engine.say("תמיד בפרדס"))
+        assertNull(choices.get("test.sources/reader"))
+        assertEquals(emptyList<String?>(), opened())
+
+        phone.locked = false
+        assertEquals("פתחתי את המקור. מעכשיו תמיד בפרדס.", done(engine.say("תמיד בפרדס")).say)
+        assertEquals("pardes", choices.get("test.sources/reader"))
+        assertEquals(listOf("zayit://ref/Genesis.23"), opened())
+    }
+
+    @Test
+    fun `a request that a locked phone holds back does not read the kept answer`() = runTest {
+        val phone = Phone()
+        val engine = engine(phone)
+        choices.set("test.sources/reader", "pardes")
+        held(engine.say("בראשית כג"))
+        // Nothing was answered with it here, so these words are not about it.
+        assertInstanceOf(Response.NotUnderstood::class.java, engine.say("תשאלו אותי בכל פעם"))
+        assertEquals("pardes", choices.get("test.sources/reader"))
+
+        phone.locked = false
+        assertEquals("פתחתי את המקור.", done(engine.say("בראשית כג")).say)
+    }
 }

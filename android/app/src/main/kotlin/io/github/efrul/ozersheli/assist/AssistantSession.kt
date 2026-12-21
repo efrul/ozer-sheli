@@ -48,6 +48,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import android.service.voice.VoiceInteractionSession as PlatformSession
 
@@ -80,6 +81,12 @@ class AssistantSession(context: Context) :
     /** Chips from the screen the window was opened over: read it aloud, and call a number on it (0.3, experimental). */
     private val screenChips = MutableStateFlow<List<ChipItem>>(emptyList())
 
+    /**
+     * Opened over the lock screen: the suggested actions, which name people and reminders, are not shown, unless the user
+     * lets private requests run there too.
+     */
+    private val locked = MutableStateFlow(false)
+
     override fun onCreate() {
         super.onCreate()
         savedStateController.performAttach()
@@ -106,11 +113,12 @@ class AssistantSession(context: Context) :
                     val level by controller.level.collectAsStateWithLifecycle()
                     val ranked by remember { graph.suggestions.observe() }.collectAsStateWithLifecycle(emptyList())
                     val fromScreen by screenChips.collectAsStateWithLifecycle()
+                    val isLocked by locked.collectAsStateWithLifecycle()
                     val create = remember { createMenuItems(context) }
                     AssistantOverlay(
                         state = state,
                         level = { level },
-                        suggestions = fromScreen + ranked.toChips(),
+                        suggestions = if (isLocked) emptyList() else fromScreen + ranked.toChips(),
                         onEvent = ::onEvent,
                         scrim = false,
                         createItems = create,
@@ -143,6 +151,9 @@ class AssistantSession(context: Context) :
         super.onShow(args, showFlags)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+        // Nothing private shows before the user's switch is read.
+        locked.value = graph.lockedPhone.isLocked()
+        scope.launch { locked.value = graph.lockedPhone.isClosed() }
         controller.reset()
         val mode = args?.getString(AssistantService.EXTRA_MODE)
         val listen = mode == WidgetIntents.MODE_LISTEN || (mode == null && assistantSettings.value.autoListen)
@@ -239,9 +250,11 @@ class AssistantSession(context: Context) :
 
             is AssistantEvent.Action -> handleAction(event.action)
 
+            AssistantEvent.Reading -> controller.keepOpen()
+
             AssistantEvent.Dismiss -> hide()
 
-            AssistantEvent.OpenApp -> launch(openIntentFor(context, controller.state.value.result?.toolId))
+            AssistantEvent.OpenApp -> launch(controller.openAppIntent(context))
         }
     }
 
@@ -256,14 +269,17 @@ class AssistantSession(context: Context) :
             ResultAction.SPEECH_SETTINGS -> launch(speechSettingsIntent(context))
             ResultAction.GRANT_MIC -> openActivity(WidgetIntents.MODE_LISTEN)
             ResultAction.NOTIFICATION_ACCESS -> launch(AndroidNotifications.accessIntent(context))
-            else -> grant(action.permission)
+            ResultAction.UNLOCK -> handOver(permission = null)
+            else -> action.permission?.let(::handOver)
         }
     }
 
-    /** The window cannot ask for a permission: the activity asks, and runs the request once it is granted. */
-    private fun grant(permission: String?) {
-        val request = controller.lastAsked
-        if (permission == null || request == null) return
+    /**
+     * The window can neither ask for a [permission] nor, with null, to unlock the phone: the activity does, and then
+     * runs the request.
+     */
+    private fun handOver(permission: String?) {
+        val request = controller.lastAsked ?: return
         AccessHandoff.put(permission, request)
         openActivity(AssistActivity.MODE_GRANT)
     }
