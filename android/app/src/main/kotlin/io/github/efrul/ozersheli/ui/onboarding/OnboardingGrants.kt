@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.ui.onboarding
 
 import android.Manifest
+import android.os.Build
 import android.os.PowerManager
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.designsystem.theme.PresetId
@@ -12,6 +13,7 @@ data class OnboardingGrants(
     val notificationsGranted: Boolean,
     val contactsGranted: Boolean,
     val batteryExempt: Boolean,
+    val batteryNeeded: Boolean,
 ) {
     fun toUiState(preset: PresetId, dark: Boolean) = OnboardingUiState(
         isDefaultAssistant = isDefaultAssistant,
@@ -19,6 +21,7 @@ data class OnboardingGrants(
         notificationsGranted = notificationsGranted,
         contactsGranted = contactsGranted,
         batteryExempt = batteryExempt,
+        batteryNeeded = batteryNeeded,
         preset = preset,
         dark = dark,
     )
@@ -33,7 +36,22 @@ data class OnboardingGrants(
                 notificationsGranted = capabilities.canPostNotifications(),
                 contactsGranted = capabilities.hasPermission(Manifest.permission.READ_CONTACTS),
                 batteryExempt = power?.isIgnoringBatteryOptimizations(graph.context.packageName) == true,
+                batteryNeeded = needsBatteryExemption(Build.MANUFACTURER, graph.lastExit.wasForceStop()),
             )
         }
+
+        /**
+         * Whether reminders need the battery exemption on this phone: its maker is known to stop apps in the
+         * background (the makers of dontkillmyapp.com that do so by default), or this app was already stopped by force
+         * (U1). Elsewhere exact alarms come on time without it, and the onboarding does not ask (U30).
+         */
+        fun needsBatteryExemption(manufacturer: String?, forceStopped: Boolean): Boolean =
+            forceStopped || manufacturer?.lowercase()?.trim() in STOPPING_MAKERS
+
+        private val STOPPING_MAKERS = setOf(
+            "xiaomi", "redmi", "poco", "huawei", "honor", "oneplus", "oppo", "realme", "vivo", "samsung", "meizu",
+            "asus", "lenovo", "motorola", "sony", "nokia", "hmd global", "wiko", "tecno", "infinix", "itel",
+            "blackview", "ulefone", "doogee", "zte", "nubia",
+        )
     }
 }

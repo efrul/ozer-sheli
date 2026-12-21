@@ -44,6 +44,7 @@ object PureBuiltins {
         DateDiff(),
         DateAdd(),
         TimeNow(),
+        AssistantSay(),
         HebcalToday(place),
         HebcalConvert(hebrewDates),
         HebcalNext(hebrewDates),
@@ -186,6 +187,7 @@ object BuiltinCatalog {
             ToolKind.QUERY,
             pure = true,
         ),
+        spec("assistant.say", "תשובה בלבד", emptyMap(), kind = ToolKind.QUERY, pure = true, since = "0.5"),
         spec(
             "time.now",
             "השעה והתאריך",
