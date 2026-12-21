@@ -1,6 +1,7 @@
 # Shared build setup for ci.yml and release.yml, used after actions/checkout:
 # JDK 21, Gradle (wrapper validation, dependency cache) and, with `android: true`, the Android SDK packages the app
-# compiles against. Docs: docs/dev/setup.md (versions), docs/dev/testing.md §6 (CI).
+# compiles against and a dependency cache of the Android job's own. Docs: docs/dev/setup.md (versions),
+# docs/dev/testing.md §6 (CI).
 name: Set up the build
 description: JDK 21 (Temurin), Gradle with its cache, and optionally Android SDK platform 36 and build-tools 36.1.0.
 
@@ -9,6 +10,14 @@ inputs:
     description: "'true' to make sure Android SDK platform 36, build-tools 36.1.0 and platform-tools are installed."
     required: false
     default: "false"
+
+outputs:
+  gradle-cache-key:
+    description: "With android: 'true', the key to save the Android job's Gradle cache under (ci.yml saves it on main)."
+    value: ${{ steps.android-cache.outputs.cache-primary-key }}
+  gradle-cache-hit:
+    description: "With android: 'true', 'true' when that key was restored exactly, so there is nothing new to save."
+    value: ${{ steps.android-cache.outputs.cache-hit }}
 
 runs:
   using: composite
@@ -24,6 +33,27 @@ runs:
         # The default 'enhanced' provider is proprietary and only a free preview for private repositories.
         # The cache is saved on main only; other refs (PRs, tags) read it.
         cache-provider: basic
+        # The basic provider gives every job the same key (a hash of the build files) and no fallback, and the job
+        # that finishes first on main saves it: a cache without the Android libraries, so the Android job downloaded
+        # them all on every run and met Maven Central's 429s. The Android job keeps its own cache, below.
+        cache-disabled: ${{ inputs.android == 'true' }}
+
+    # The Android job's own Gradle cache, with Robolectric's Android jars (which Robolectric downloads into ~/.m2 when
+    # the tests start), and without Gradle's build cache, so that the app's tests always run. When the build files
+    # change, the newest older entry is restored. ci.yml saves it on main, after a green build; the paths there must
+    # stay the same as here.
+    - name: Restore the Android job's Gradle cache
+      id: android-cache
+      if: inputs.android == 'true'
+      uses: actions/cache/restore@v6
+      with:
+        path: |
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+          ~/.m2/repository/org/robolectric
+          !~/.gradle/caches/build-cache-1
+        key: gradle-android-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', 'gradle/*.versions.toml') }}
+        restore-keys: gradle-android-${{ runner.os }}-
 
     - name: Retry downloads that Maven Central turns away
       shell: bash
