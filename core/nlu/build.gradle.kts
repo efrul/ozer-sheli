@@ -7,4 +7,5 @@ plugins {
 dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kaml) // lexicon files: nlu-data/he/*.yaml and pack `lexicon:` sections
+    implementation(libs.zmanim) // Hebrew calendar arithmetic for Hebrew dates in the date slot (U24)
 }
