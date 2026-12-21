@@ -41,4 +41,14 @@ class ScreenCaptureTest {
         screen.clear()
         assertNull(screen.screenshot)
     }
+
+    @Test
+    @Config(sdk = [28])
+    fun `before Android 10 it fails without touching the gallery`() = runTest {
+        val screen = ScreenContent()
+        screen.update(Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888))
+        val result = ScreenCapture(app, screen).invoke(emptyMap(), BuiltinContext(now))
+        assertFalse(result.ok)
+        assertEquals("needs android 10", result.error)
+    }
 }
