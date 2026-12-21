@@ -24,6 +24,7 @@ import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.platform.HebrewLocale
 import io.github.efrul.ozersheli.ui.OzerAppTheme
+import io.github.efrul.ozersheli.ui.navigation.ActionEditRoute
 import io.github.efrul.ozersheli.ui.navigation.AutomationRoute
 import io.github.efrul.ozersheli.ui.navigation.AutomationsRoute
 import io.github.efrul.ozersheli.ui.navigation.CalendarRoute
@@ -139,6 +140,10 @@ class MainActivity : ComponentActivity() {
         const val ACTION_OPEN_CALENDAR = "io.github.efrul.ozersheli.action.OPEN_CALENDAR"
         const val ACTION_INSTALL_UPDATE = "io.github.efrul.ozersheli.action.INSTALL_UPDATE"
 
+        // A new personal action, named and with a request from EXTRA_TEXT (core.assistant's action.create).
+        const val ACTION_NEW_ACTION = "io.github.efrul.ozersheli.action.NEW_ACTION"
+        const val EXTRA_TEXT = "io.github.efrul.ozersheli.extra.TEXT"
+
         private val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
         private val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
 
@@ -176,6 +181,9 @@ class MainActivity : ComponentActivity() {
             ACTION_OPEN_ZMANIM -> ZmanimRoute
 
             ACTION_OPEN_CALENDAR -> CalendarRoute
+
+            // "כשאני אומר שלום בית תתקשר לנועה" (U57): a new action, with what followed "אומר".
+            ACTION_NEW_ACTION -> ActionEditRoute(said = intent.getStringExtra(EXTRA_TEXT)?.takeIf { it.isNotBlank() })
 
             Intent.ACTION_VIEW, Intent.ACTION_SEND -> if (importUriFor(intent) != null) SettingsRoute else null
 

@@ -77,6 +77,9 @@ import io.github.efrul.ozersheli.ui.actions.ActionEditActions
 import io.github.efrul.ozersheli.ui.actions.ActionEditScreen
 import io.github.efrul.ozersheli.ui.actions.ActionEditViewModel
 import io.github.efrul.ozersheli.ui.automations.AutomationActions
+import io.github.efrul.ozersheli.ui.automations.AutomationEditActions
+import io.github.efrul.ozersheli.ui.automations.AutomationEditScreen
+import io.github.efrul.ozersheli.ui.automations.AutomationEditViewModel
 import io.github.efrul.ozersheli.ui.automations.AutomationRunsScreen
 import io.github.efrul.ozersheli.ui.automations.AutomationScreen
 import io.github.efrul.ozersheli.ui.automations.AutomationViewModel
@@ -241,10 +244,16 @@ fun OzerNavHost(
         }
         composable<UpdatesRoute> { entry -> UpdatesDestination(graph, entry.toRoute<UpdatesRoute>().install, nav) }
         composable<HistoryRoute> { HistoryDestination(graph, assistant, nav) }
-        composable<AutomationsRoute> { AutomationsDestination(graph, assistant, nav) }
+        composable<AutomationsRoute> { AutomationsDestination(graph, nav) }
+        composable<AutomationEditRoute> { entry ->
+            AutomationEditDestination(graph, entry.toRoute<AutomationEditRoute>().idea, nav)
+        }
         composable<AutomationRoute> { entry -> AutomationDestination(graph, entry.toRoute<AutomationRoute>().id, nav) }
         composable<AutomationRunsRoute> { AutomationRunsDestination(graph, nav) }
-        composable<ActionEditRoute> { entry -> ActionEditDestination(graph, entry.toRoute<ActionEditRoute>().id, nav) }
+        composable<ActionEditRoute> { entry ->
+            val route = entry.toRoute<ActionEditRoute>()
+            ActionEditDestination(graph, route.id, route.said, nav)
+        }
         composable<StopwatchRoute> { entry ->
             StopwatchDestination(graph, entry.toRoute<StopwatchRoute>().tab, onBack = { nav.navigateUp() })
         }
@@ -317,8 +326,7 @@ private val screenFadeOut = fadeOut(tween(700))
 
 /** The automations: "אוטומציה חדשה" goes back to the dashboard and starts one in the command bar ("כש…"). */
 @Composable
-private fun AutomationsDestination(graph: AppGraph, assistant: AssistantController, nav: NavController) {
-    val prefill = stringResource(R.string.suggest_automation_prefill)
+private fun AutomationsDestination(graph: AppGraph, nav: NavController) {
     val vm = viewModel { AutomationsViewModel(graph) }
     val state by vm.state.collectAsStateWithLifecycle()
     AutomationsScreen(
@@ -328,19 +336,47 @@ private fun AutomationsDestination(graph: AppGraph, assistant: AssistantControll
             onToggle = { card, on -> vm.setEnabled(card.id, on) },
             onPause = vm::setPaused,
             onRuns = { nav.navigate(AutomationRunsRoute) },
-            onNew = {
-                if (!nav.popBackStack(HomeRoute, inclusive = false)) nav.navigate(HomeRoute)
-                assistant.startTyping(prefill)
-            },
+            onNew = { nav.navigate(AutomationEditRoute()) },
+            onIdea = { nav.navigate(AutomationEditRoute(idea = it)) },
             onBack = { nav.navigateUp() },
+        ),
+    )
+}
+
+/** The manual automation editor (U18); saving goes back to the automations. */
+@Composable
+private fun AutomationEditDestination(graph: AppGraph, idea: String?, nav: NavController) {
+    val vm = viewModel(key = "automation-edit-${idea.orEmpty()}") { AutomationEditViewModel(graph, idea) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.done) { if (state.done) nav.popBackStack() }
+    val on = stringResource(R.string.action_edit_switch_on)
+    val off = stringResource(R.string.action_edit_switch_off)
+    val notUnderstood = stringResource(R.string.automation_edit_not_a_step)
+    val failed = stringResource(R.string.automation_edit_failed)
+    AutomationEditScreen(
+        draft = state,
+        actions = AutomationEditActions(
+            onChooseTrigger = vm::chooseTrigger,
+            onValue = vm::setValue,
+            onAddSwitch = { id, turnOn -> vm.addSwitch(id, turnOn, if (turnOn) on else off) },
+            onAddRequest = { vm.addRequest(it, notUnderstood) },
+            onRemoveStep = vm::removeStep,
+            onAddCondition = vm::addCondition,
+            onConditionValue = vm::setConditionValue,
+            onRemoveCondition = vm::removeCondition,
+            onTryStep = vm::tryStep,
+            onTried = vm::clearTried,
+            onEnd = vm::setOnEnd,
+            onSave = { vm.save(failed) },
+            onClose = { nav.navigateUp() },
         ),
     )
 }
 
 /** One automation; deleting it goes back. */
 @Composable
-private fun ActionEditDestination(graph: AppGraph, id: String?, nav: NavController) {
-    val vm = viewModel(key = "action-${id ?: "new"}") { ActionEditViewModel(graph, id) }
+private fun ActionEditDestination(graph: AppGraph, id: String?, said: String?, nav: NavController) {
+    val vm = viewModel(key = "action-${id ?: "new"}-${said.orEmpty()}") { ActionEditViewModel(graph, id, said) }
     val state by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.done) { if (state.done) nav.popBackStack() }
     ActionEditScreen(
@@ -351,6 +387,8 @@ private fun ActionEditDestination(graph: AppGraph, id: String?, nav: NavControll
             onRequest = vm::setRequest,
             onSwitchMode = vm::setSwitchMode,
             onInQuick = vm::setInQuick,
+            onInTile = vm::setInTile,
+            onInShortcut = vm::setInShortcut,
             onShowWhen = vm::setShowWhen,
             onTry = vm::tryIt,
             onTried = vm::clearTried,
@@ -494,6 +532,7 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
                 }
             },
             onHideSuggestion = vm::hide,
+            onUnhideSuggestion = vm::unhide,
             onQuick = { action ->
                 scope.launch {
                     graph.runAction(assistant, action, InputSource.TYPED) { screen ->

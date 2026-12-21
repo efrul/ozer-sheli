@@ -2,6 +2,7 @@
 
 package io.github.efrul.ozersheli.ui.automations
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -18,6 +19,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
@@ -63,8 +66,25 @@ data class AutomationsActions(
     val onPause: (Boolean) -> Unit = {},
     val onRuns: () -> Unit = {},
     val onNew: () -> Unit = {},
+    /** A ready idea (U44): the editor, filled with its sentence. */
+    val onIdea: (String) -> Unit = {},
     val onBack: () -> Unit = {},
 )
+
+/**
+ * Ready ideas by situation (U44, docs/design/screens.md §7): each is a sentence the assistant understands as an
+ * automation, and fills the editor. `core.automation`'s tests.yaml has each of them, so `ozer test` checks them.
+ */
+internal enum class AutomationIdea(
+    @StringRes val title: Int,
+    @StringRes val sentence: Int,
+    @DrawableRes val icon: Int,
+) {
+    HOME(R.string.automation_idea_home_title, R.string.automation_idea_home, OzerIcons.Home),
+    NIGHT(R.string.automation_idea_night_title, R.string.automation_idea_night, OzerIcons.Schedule),
+    CAR(R.string.automation_idea_car_title, R.string.automation_idea_car, OzerIcons.Bluetooth),
+    SHABBAT(R.string.automation_idea_shabbat_title, R.string.automation_idea_shabbat, OzerIcons.Candle),
+}
 
 /**
  * The automations (docs/design/screens.md §7): a card for each one, "כאשר ← אם ← אז", with its switch and when it last
@@ -135,15 +155,55 @@ fun AutomationsScreen(state: AutomationsUiState, actions: AutomationsActions, mo
                         onAction = actions.onNew,
                     )
                 }
+                item("ideas") { Ideas(actions.onIdea) }
             } else if (!state.loading) {
                 item("summary") { Summary(state) }
                 itemsIndexed(state.cards, key = { _, card -> card.id }) { index, card ->
                     AutomationCardItem(card, index, actions)
                 }
+                item("ideas") { Ideas(actions.onIdea) }
             }
         }
     }
 }
+
+/** "רעיונות": a row of ready ideas by situation; a tap opens the editor filled with the idea (U44). */
+@Composable
+private fun Ideas(onIdea: (String) -> Unit) {
+    Column(Modifier.padding(top = 16.dp)) {
+        Text(
+            stringResource(R.string.automation_ideas),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen, vertical = 8.dp),
+        )
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = OzerTheme.spacing.screen),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(AutomationIdea.entries) { idea ->
+                val sentence = stringResource(idea.sentence)
+                Surface(
+                    onClick = { onIdea(sentence) },
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.width(IDEA_WIDTH),
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Icon(painterResource(idea.icon), contentDescription = null)
+                        Text(stringResource(idea.title), style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            sentence,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private val IDEA_WIDTH = 200.dp
 
 /** "3 פעילות, אחת כבויה. רצות במכשיר בלבד." */
 @Composable
@@ -372,5 +432,7 @@ internal fun outcomeLabel(outcome: String): Int = when (outcome) {
     "done" -> R.string.automation_outcome_done
     "manual" -> R.string.automation_outcome_manual
     "manual_failed" -> R.string.automation_outcome_manual_failed
+    "restored" -> R.string.automation_outcome_restored
+    "restore_failed" -> R.string.automation_outcome_restore_failed
     else -> R.string.automation_outcome_ran
 }

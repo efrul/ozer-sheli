@@ -1,6 +1,8 @@
 package io.github.efrul.ozersheli.ui.actions
 
 import android.app.Application
+import android.content.ComponentName
+import android.content.pm.PackageManager
 import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertIsEnabled
@@ -14,9 +16,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.actions.ActionPlaces
 import io.github.efrul.ozersheli.actions.ActionPlans
+import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.ActionDoes
+import io.github.efrul.ozersheli.data.action.AppScreen
 import io.github.efrul.ozersheli.data.action.ShowWhen
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.db.OzerDatabase
@@ -26,6 +31,7 @@ import io.github.efrul.ozersheli.screenshots.WidgetShots
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -47,6 +53,16 @@ class ActionEditTest {
 
     private val app = ApplicationProvider.getApplicationContext<Application>()
     private val graph = AppGraph(app, WidgetShots.clock, OzerDatabase::inMemory)
+
+    @Test
+    fun saidWithItsNameItOpensWithTheNameAndTheRequest() {
+        // "כשאני אומר שלום בית תתקשר לנועה" (U57): understanding skipped "שלום", the request still has it.
+        graph.lastRequestText = "כשאני אומר שלום בית תתקשר לנועה"
+        val draft = ActionEditViewModel(graph, null, said = "בית תתקשר לנועה").state.value
+        assertEquals("שלום בית", draft.name)
+        assertEquals(ActionDoes.Say("תתקשר לנועה"), draft.does)
+        assertTrue(draft.canSave)
+    }
 
     @Test
     fun aNewActionIsSavedIntoQuickAccess() {
@@ -111,5 +127,51 @@ class ActionEditTest {
         assertEquals(ShowWhen.Hours(java.time.LocalTime.of(19, 0), java.time.LocalTime.of(23, 0)), chosen)
         compose.onNodeWithText("באוזניות").performClick()
         assertEquals(ShowWhen.Headphones, chosen)
+    }
+
+    private fun idleUntil(done: () -> Boolean) {
+        val until = System.currentTimeMillis() + WAIT_MS
+        while (!done() && System.currentTimeMillis() < until) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(STEP_MS)
+        }
+    }
+
+    private fun tileEnabled(slot: Int): Boolean = app.packageManager.getComponentEnabledSetting(
+        ComponentName(app, ActionPlaces.TILES[slot]),
+    ) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+
+    /** "הגדרות מהירות" (U45): saving puts it on the first free tile, which is then listed; deleting frees it. */
+    @Test
+    fun aTileIsTakenOnSavingAndFreedOnDeleting() {
+        val first = ActionEditViewModel(graph, null)
+        idleUntil { first.state.value.loaded }
+        first.choose(ActionCatalog.find("torch")!!)
+        first.setName("פנס במדרגות")
+        first.setInTile(true)
+        first.save()
+        idleUntil { first.state.value.done }
+        val id = runBlocking { graph.personalActions.all() }.single().id
+        assertEquals(listOf(id, null, null), runBlocking { graph.settings.actionTiles.first() })
+        assertTrue(tileEnabled(0))
+        assertFalse(tileEnabled(1))
+
+        val again = ActionEditViewModel(graph, id)
+        idleUntil { again.state.value.loaded }
+        assertTrue("it says it is on a tile", again.state.value.inTile)
+        again.delete()
+        idleUntil { again.state.value.done }
+        assertEquals(listOf<String?>(null, null, null), runBlocking { graph.settings.actionTiles.first() })
+        assertFalse(tileEnabled(0))
+    }
+
+    /** A screen does not open from a tile, and three taken tiles leave none for a fourth. */
+    @Test
+    fun aTileIsNotOfferedForAScreenOrWhenAllAreTaken() {
+        assertFalse(ActionDraft(does = ActionDoes.OpenScreen(AppScreen.NEW_NOTE)).canTile)
+        runBlocking { graph.settings.setActionTiles(listOf("my:a", "my:b", "my:c")) }
+        val vm = ActionEditViewModel(graph, null)
+        idleUntil { vm.state.value.tilesFull }
+        assertTrue(vm.state.value.tilesFull)
     }
 }

@@ -82,13 +82,14 @@ object WidgetIntents {
 
     /**
      * Opens the assistant to run action [id] of "הפעולות שלי" (ADR-0019). The app looks the id up among its actions, so
-     * this intent cannot make the assistant run text of its own.
+     * this intent cannot make the assistant run text of its own. A personal action's tile and its shortcut on the home
+     * screen open it too, with their [source].
      */
-    fun runAction(context: Context, id: String): Intent = Intent(ACTION_OPEN_ASSISTANT)
+    fun runAction(context: Context, id: String, source: String = SOURCE_WIDGET): Intent = Intent(ACTION_OPEN_ASSISTANT)
         .setPackage(context.packageName)
         .putExtra(EXTRA_MODE, MODE_ACTION)
         .putExtra(EXTRA_ACTION_ID, id)
-        .putExtra(EXTRA_SOURCE, SOURCE_WIDGET)
+        .putExtra(EXTRA_SOURCE, source)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         .explicit(context)
 

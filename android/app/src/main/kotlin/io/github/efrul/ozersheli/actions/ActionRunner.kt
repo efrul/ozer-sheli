@@ -12,6 +12,7 @@ import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.action.AppScreen
 import io.github.efrul.ozersheli.engine.InputSource
 import io.github.efrul.ozersheli.engine.Request
+import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.ui.navigation.AutomationsRoute
 import io.github.efrul.ozersheli.ui.navigation.CalendarRoute
 import io.github.efrul.ozersheli.ui.navigation.HistoryRoute
@@ -75,6 +76,34 @@ suspend fun AppGraph.tryAction(action: Action): String? = when (val does = actio
     is ActionDoes.Say -> engine.handle(Request(does.text, now = LocalDateTime.now(clock))).sayText()
 
     is ActionDoes.OpenScreen, is ActionDoes.Listen, is ActionDoes.Type -> null
+}
+
+/**
+ * A personal action whose name is [request]'s words (U17: "שלום בית"), run in its place, with its answer; null when no
+ * action has that name, or when it listens or types, which only the window can do. A screen opens over everything.
+ */
+suspend fun AppGraph.runByName(context: Context, request: Request): Response? {
+    lastRequestText = request.text
+    val action = personalActions.named(request.text) ?: return null
+    return when (val does = action.does) {
+        is ActionDoes.Toggle -> {
+            val now = does.set?.let { !it } ?: actionStates.read(does.switch).on
+            engine.run(ActionPlans.toggle(does.switch, now, action.label), action.label).also { actionStates.changed() }
+        }
+
+        is ActionDoes.RunPlan -> ActionPlans.parse(does.plan)?.let { plan ->
+            engine.run(plan, action.label).also { actionStates.changed() }
+        }
+
+        is ActionDoes.Say -> engine.handle(request.copy(text = does.text, alternatives = emptyList()))
+
+        is ActionDoes.OpenScreen -> {
+            context.startActivity(intentOf(context, does.screen))
+            Response.Done(context.getString(R.string.action_opened, action.label))
+        }
+
+        is ActionDoes.Listen, is ActionDoes.Type -> null
+    }
 }
 
 /** The dashboard's route for [screen]: the shopping list is found, or made, by its name. */

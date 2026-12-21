@@ -216,6 +216,34 @@ interface AssistantEngine {
      */
     suspend fun holds(plan: Plan): Boolean? = null
 
+    /** The triggers and conditions automations are built from by hand (U18); none for engines that run no plans. */
+    suspend fun automationTools(): List<AutomationTool> = emptyList()
+
+    /**
+     * [text] understood as one step of an automation, without running it: its call and how it is said ("פנס (תדליק)").
+     * Null when it is not one complete request, such as one that lacks a value or that could be read two ways.
+     */
+    suspend fun step(text: String): AutomationStep? = null
+
+    /**
+     * How a trigger or a condition [call] says itself ("כשמחברים אוזניות"), from a dry run; null when it cannot say
+     * (a value is missing, a place was not saved).
+     */
+    suspend fun describe(call: PlanCall): String? = null
+
+    /**
+     * [text] understood as a whole automation ("כשמגיעים הביתה תדליק את הוויפי"), without saving or running it: what an
+     * idea fills the editor with (U44). Null when it is not understood as one, or a part lacks a value.
+     */
+    suspend fun draft(text: String): AutomationDraftParts? = null
+
+    /**
+     * Whether [plan], an automation built by hand, can be saved, as a request for one is checked: its trigger and
+     * conditions are asked as dry runs, and say why when they cannot be ("צריך לשמור קודם איפה הבית"). [steps] say its
+     * steps, one each. Nothing runs and nothing is saved.
+     */
+    suspend fun check(plan: Plan, steps: List<String>): AutomationCheck = AutomationCheck.Failed("לא הצלחתי.")
+
     /**
      * Runs saved automations with this engine's tools ([AutomationRunner]): the app asks it when to arm an automation
      * and runs the automation when its trigger fires (docs/platform/automation.md). Null when this engine runs none.

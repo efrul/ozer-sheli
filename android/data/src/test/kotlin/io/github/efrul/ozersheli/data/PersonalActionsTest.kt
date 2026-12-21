@@ -66,6 +66,19 @@ class PersonalActionsTest {
     }
 
     @Test
+    fun anActionIsFoundByItsNameAsSaidOrTyped() = runTest {
+        val repo = PersonalActions(db.actions(), clock)
+        repo.save(Action("", "שלום בית", "lightbulb", ActionDoes.Say("תתקשר לנועה")))
+        repo.save(Action("", "Good Night!", "torch", ActionDoes.Toggle(Switch.TORCH, set = false)))
+
+        assertEquals("שלום בית", repo.named("שלום  בית.")?.label)
+        assertEquals("Good Night!", repo.named("good night")?.label)
+        assertNull(repo.named("שלום"))
+        assertNull(repo.named("שלום בית תתקשר לנועה"))
+        assertNull(repo.named(" ? "))
+    }
+
+    @Test
     fun showWhenIsStoredAsPlanConditionsAndReadBack() = runTest {
         val evening = ShowWhen.Hours(LocalTime.of(19, 0), LocalTime.of(23, 0))
         assertEquals(
