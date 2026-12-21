@@ -384,6 +384,10 @@ class DefaultAssistantEngine(
         }
         if (top == null || top.score < config.suggestThreshold) return Response.NotUnderstood(Texts.NOT_UNDERSTOOD)
         val runnerUp = best.results.drop(1).firstOrNull { it.toolId != top.toolId }
+        // Part of the request carries a value no slot took ("לעשרים דקות"): say what was understood, and ask (U12).
+        if (top.unparsed.isNotEmpty() && top.toolId in registry && runnerUp?.score?.let { it < top.score } != false) {
+            return partly(top, best.text, now)
+        }
         if (config.isClearWinner(top, runnerUp)) return proceed(top, best.text, now, confirmed = false)
         return clarify(best.results, best.text, now)
     }
@@ -402,6 +406,20 @@ class DefaultAssistantEngine(
         throw e
     } catch (_: Exception) {
         emptyList()
+    }
+
+    /**
+     * A reading that left out part of the request ([Interpretation.unparsed]): it is not run as it is. The answer says
+     * what was understood and what was not, and "כן" runs it without that part.
+     */
+    private suspend fun partly(top: Interpretation, utterance: String, now: LocalDateTime): Response {
+        remember(top, now)
+        val locked = lockedOut()
+        if (locked != null && isPrivate(top.toolId)) return locked
+        aboutPrivate = locked == null && isPrivate(top.toolId)
+        val summary = texts.interpretation(top, now)
+        val token = remember(Action.Proceed(top, utterance), now)
+        return Response.NeedsConfirmation(Texts.partly(summary, top.unparsed), texts.card(top.toolId, summary), token)
     }
 
     /** Medium confidence: confirm the only candidate, or offer the candidates. */
@@ -1223,6 +1241,10 @@ internal object Texts {
     const val LOCKED = "הטלפון נעול. לבקשה הזו צריך קודם לפתוח את הנעילה."
 
     fun didYouMean(summary: String): String = "התכוונתם לזה: $summary?"
+
+    /** What was understood of a request and the part that was not (U12): "…, אבל לא את "לעשרים דקות". לעשות בלי זה?" */
+    fun partly(summary: String, unparsed: List<String>): String =
+        "הבנתי: $summary, אבל לא את " + unparsed.joinToString(" ואת ") { "\"$it\"" } + ". לעשות בלי זה?"
 
     fun kept(answer: String): String = "מעכשיו תמיד $answer."
 

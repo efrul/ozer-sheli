@@ -12,6 +12,7 @@ import io.github.efrul.ozersheli.nlu.match.MatchContext
 import io.github.efrul.ozersheli.nlu.match.Matcher
 import io.github.efrul.ozersheli.nlu.match.TemplateMatch
 import io.github.efrul.ozersheli.nlu.slots.HebrewBooleans
+import io.github.efrul.ozersheli.nlu.slots.MeaningfulWords
 import io.github.efrul.ozersheli.nlu.slots.SlotParsers
 import io.github.efrul.ozersheli.nlu.template.CompiledTemplate
 import io.github.efrul.ozersheli.nlu.template.NodeKind
@@ -213,6 +214,7 @@ class RuleRecognizer @JvmOverloads constructor(
                 match.typedSlots,
                 match.freeWords,
                 match.literalWords,
+                match.skipped,
             )
             return Ranked(interpretation.copy(score = score), m, intent)
         }
@@ -253,6 +255,7 @@ class RuleRecognizer @JvmOverloads constructor(
             source = Source.RULES,
             matchedSentence = m.template.source,
             missing = missing,
+            unparsed = m.skipped.mapNotNull { meaningful(it) },
             specificity = Specificity(
                 m.typedSlots,
                 m.freeWords,
@@ -260,6 +263,21 @@ class RuleRecognizer @JvmOverloads constructor(
                 listItems = listItems(m),
             ),
         )
+    }
+
+    /**
+     * The part of a skipped run of words that carries a value (U12): a duration, a time, a date or a number
+     * ("לעשרים דקות", "בשמונה", "ביום ראשון", "3"), as said. Null when the run is only words with no value.
+     */
+    private fun meaningful(run: List<String>): String? {
+        for (len in run.size downTo 1) {
+            for (from in 0..run.size - len) {
+                val words = run.subList(from, from + len)
+                val text = words.joinToString(" ")
+                if (MeaningfulWords.isValue(text)) return text
+            }
+        }
+        return null
     }
 
     /** The prefilter of the templates of [kinds], or of all of them. */
