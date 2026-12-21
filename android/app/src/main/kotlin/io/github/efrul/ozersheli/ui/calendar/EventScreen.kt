@@ -79,6 +79,7 @@ data class EventDraft(
     val end: LocalTime? = null,
     val repeat: String = "NONE",
     val rule: String? = null,
+    val savedDate: LocalDate? = null,
 )
 
 /**
@@ -129,7 +130,11 @@ fun EventScreen(
                     Button(
                         onClick = {
                             val asked = questionFor(draft)
-                            if (asked != null) question = asked else onSave(draft.copy(rule = ruleFor(draft)))
+                            when {
+                                asked != null -> question = asked
+                                keepsRule(draft) -> onSave(draft)
+                                else -> onSave(draft.copy(rule = ruleFor(draft)))
+                            }
                         },
                         enabled = draft.title.isNotBlank(),
                         modifier = Modifier.padding(end = OzerTheme.spacing.item),
@@ -230,9 +235,7 @@ private fun GregorianDateButton(draft: EventDraft, onChange: (EventDraft) -> Uni
     OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
         Icon(painterResource(OzerIcons.Event), contentDescription = null)
         Text(
-            "יום ${HebrewText.weekday(
-                draft.date,
-            )}, ${draft.date.dayOfMonth} ב${monthName(draft.date)} ${draft.date.year}",
+            gregorianDate(draft.date),
             modifier = Modifier.padding(start = OzerTheme.spacing.item),
             maxLines = 1,
         )
@@ -322,9 +325,13 @@ private fun Choice(
 private fun WhenCard(draft: EventDraft, context: EventContext) {
     val days = ChronoUnit.DAYS.between(context.today, draft.date).toInt()
     val other = if (draft.hebrew) {
-        "יום ${HebrewText.weekday(draft.date)}, ${draft.date.dayOfMonth} ב${monthName(draft.date)} ${draft.date.year}"
+        gregorianDate(draft.date)
     } else {
-        "יום ${HebrewText.weekday(draft.date)}, ${context.dates.format(draft.date, withYear = true)}"
+        stringResource(
+            R.string.calendar_hebrew_day,
+            HebrewText.weekday(draft.date),
+            context.dates.format(draft.date, withYear = true),
+        )
     }
     Surface(
         color = MaterialTheme.colorScheme.secondaryContainer,
@@ -390,7 +397,7 @@ private fun TimeRow(draft: EventDraft, context: EventContext, onChange: (EventDr
                         R.string.event_after_sunset,
                         hm(sunset),
                         next,
-                        "יום ${HebrewText.weekday(draft.date)}",
+                        stringResource(R.string.calendar_weekday, HebrewText.weekday(draft.date)),
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -426,11 +433,15 @@ internal enum class RuleQuestion { ADAR, SHORT_MONTH }
 
 /** The question [draft] needs before it is saved, or null. Only an event that repeats by the Hebrew date asks. */
 internal fun questionFor(draft: EventDraft): RuleQuestion? = when {
-    draft.repeat != "HEBREW_YEARLY" -> null
+    draft.repeat != "HEBREW_YEARLY" || keepsRule(draft) -> null
     HebrewYearly.asksAdar(draft.date) -> RuleQuestion.ADAR
     HebrewYearly.asksShortMonth(draft.date) -> RuleQuestion.SHORT_MONTH
     else -> null
 }
+
+/** Whether [draft] keeps the answer given when it was saved: its date has not changed since. */
+internal fun keepsRule(draft: EventDraft): Boolean =
+    draft.repeat == "HEBREW_YEARLY" && draft.rule != null && draft.date == draft.savedDate
 
 /** The rule a date needs without a question (Adar I of a leap year), or null. */
 internal fun ruleFor(draft: EventDraft): String? =

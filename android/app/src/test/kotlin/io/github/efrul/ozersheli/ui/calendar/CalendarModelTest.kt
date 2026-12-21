@@ -66,7 +66,7 @@ class CalendarModelTest {
         assertTrue("an end before the start is the next day", event.endAt!! > event.startAt)
 
         val back = draftOf(event, zone)
-        assertEquals(draft.copy(id = 7, title = "חתונה של רוני"), back)
+        assertEquals(draft.copy(id = 7, title = "חתונה של רוני", savedDate = draft.date), back)
 
         val later = CalendarModel.occurrences(listOf(event), LocalDate.of(2028, 1, 1), LocalDate.of(2028, 2, 1), zone)
         assertEquals(1, later.size)
@@ -86,6 +86,11 @@ class CalendarModelTest {
         val year = (5787..5795).first { HebrewDateParts.daysIn(it, CHESHVAN) == 30 }
         val cheshvan30 = EventDraft(date = HebrewDateParts(30, CHESHVAN, year).date, repeat = "HEBREW_YEARLY")
         assertEquals(RuleQuestion.SHORT_MONTH, questionFor(cheshvan30))
+        // Once answered, a saved event keeps its answer until its date changes.
+        val saved = adar.copy(rule = HebrewYearly.BOTH_ADARS, savedDate = adar.date)
+        assertNull(questionFor(saved))
+        assertTrue(keepsRule(saved))
+        assertEquals(RuleQuestion.ADAR, questionFor(saved.copy(date = adar.date.plusDays(1))))
     }
 
     @Test

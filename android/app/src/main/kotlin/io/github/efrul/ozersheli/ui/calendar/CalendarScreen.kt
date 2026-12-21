@@ -296,7 +296,7 @@ private fun DayCell(
 
 @Composable
 private fun dayDescription(day: CalendarDay): String {
-    val date = "יום ${HebrewText.weekday(day.date)}, ${day.date.dayOfMonth} ב${monthName(day.date)}, ${day.hebrew}"
+    val date = stringResource(R.string.calendar_day_description, gregorianDay(day.date), day.hebrew)
     if (day.marks.isEmpty()) return date
     return date + ", " + pluralStringResource(R.plurals.calendar_marks, day.marks.size, day.marks.size)
 }
@@ -310,7 +310,7 @@ private fun DayHeading(date: LocalDate, hebrew: String) {
             .semantics(mergeDescendants = true) { heading() },
     ) {
         Text(
-            "יום ${HebrewText.weekday(date)}, ${date.dayOfMonth} ב${monthName(date)}",
+            gregorianDay(date),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
         )
@@ -396,6 +396,16 @@ internal fun repeatLabel(repeat: String): String? = when (repeat) {
     "HEBREW_YEARLY" -> stringResource(R.string.calendar_repeat_hebrew_yearly)
     else -> null
 }
+
+/** "יום ראשון, 20 בדצמבר". */
+@Composable
+internal fun gregorianDay(date: LocalDate): String =
+    stringResource(R.string.calendar_day, HebrewText.weekday(date), date.dayOfMonth, monthName(date))
+
+/** "יום ראשון, 20 בדצמבר 2026". */
+@Composable
+internal fun gregorianDate(date: LocalDate): String =
+    stringResource(R.string.calendar_date, HebrewText.weekday(date), date.dayOfMonth, monthName(date), date.year)
 
 internal fun monthName(date: LocalDate): String = date.month.getDisplayName(TextStyle.FULL_STANDALONE, HEBREW)
 

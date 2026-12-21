@@ -83,6 +83,7 @@ internal fun draftOf(event: CalendarEvent, zone: ZoneId): EventDraft {
         end = event.endAt?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalTime() },
         repeat = event.repeat.name,
         rule = event.hebrewRule,
+        savedDate = start.toLocalDate(),
     )
 }
 
