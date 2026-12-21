@@ -523,6 +523,7 @@ internal const val HOME_HANDLE_TAG = "home-order-handle-"
 @StringRes
 internal fun HomeSection.label(): Int = when (this) {
     HomeSection.SUGGESTED -> R.string.home_suggested
+    HomeSection.QUICK -> R.string.home_quick
     HomeSection.UPCOMING -> R.string.home_upcoming
     HomeSection.LISTS -> R.string.home_lists
     HomeSection.NOTES -> R.string.home_notes
