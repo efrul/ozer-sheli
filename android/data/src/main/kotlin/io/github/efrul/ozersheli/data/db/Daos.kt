@@ -56,6 +56,23 @@ interface NoteDao {
     @Query("SELECT * FROM note_items WHERE noteId = :noteId ORDER BY done, position, id")
     fun observeItems(noteId: Long): Flow<List<NoteItem>>
 
+    /** The checklist rows of every note, each note's in its order: for the cards and the "רשימות סימון" filter. */
+    @Query("SELECT * FROM note_items ORDER BY noteId, done, position, id")
+    fun observeAllItems(): Flow<List<NoteItem>>
+
+    /** Every note's labels: for the cards and the label filters. */
+    @Query("SELECT * FROM note_labels ORDER BY noteId, label")
+    fun observeAllLabels(): Flow<List<NoteLabel>>
+
+    @Query("SELECT COALESCE(MAX(position), -1) FROM note_items WHERE noteId = :noteId")
+    suspend fun maxItemPosition(noteId: Long): Int
+
+    @Query("DELETE FROM note_items WHERE noteId = :noteId")
+    suspend fun deleteItems(noteId: Long)
+
+    @Query("DELETE FROM note_labels WHERE noteId = :noteId")
+    suspend fun deleteLabels(noteId: Long)
+
     @Query("SELECT * FROM note_items WHERE noteId = :noteId ORDER BY done, position, id")
     suspend fun items(noteId: Long): List<NoteItem>
 

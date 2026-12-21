@@ -14,6 +14,8 @@ import io.github.efrul.ozersheli.data.model.HistoryEntry
 import io.github.efrul.ozersheli.data.model.ListItem
 import io.github.efrul.ozersheli.data.model.ListSummary
 import io.github.efrul.ozersheli.data.model.Note
+import io.github.efrul.ozersheli.data.model.NoteItem
+import io.github.efrul.ozersheli.data.model.NoteLabel
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.data.model.SavedAutomation
@@ -63,6 +65,78 @@ class NotesRepository(private val dao: NoteDao, private val clock: Clock) {
     }
 
     suspend fun delete(id: Long) = dao.delete(id)
+
+    /** Every note's checklist rows by note id, each note's in its order (docs/design/screens.md §4). */
+    val items: Flow<Map<Long, List<NoteItem>>> = dao.observeAllItems().map { rows -> rows.groupBy { it.noteId } }
+
+    /** Every note's labels by note id. */
+    val labels: Flow<Map<Long, List<String>>> = dao.observeAllLabels().map { rows ->
+        rows.groupBy({ it.noteId }, { it.label })
+    }
+
+    fun observeItems(noteId: Long): Flow<List<NoteItem>> = dao.observeItems(noteId)
+
+    suspend fun items(noteId: Long): List<NoteItem> = dao.items(noteId)
+
+    suspend fun labels(noteId: Long): List<String> = dao.labels(noteId)
+
+    /**
+     * Turns checklist mode on or off. On: each line of the body becomes a row, and the body is emptied. Off: the rows
+     * go back to the end of the body, one per line, and are deleted. Returns the updated note.
+     */
+    suspend fun setChecklist(id: Long, on: Boolean): Note? {
+        val note = dao.get(id) ?: return null
+        if (note.checklist == on) return note
+        return if (on) {
+            val lines = note.body.lines().map {
+                it.trim().removePrefix("-").removePrefix("•").trim()
+            }.filter { it.isNotEmpty() }
+            dao.insertItems(lines.mapIndexed { i, text -> NoteItem(noteId = id, text = text, position = i) })
+            update(note.copy(checklist = true, body = ""))
+        } else {
+            val rows = dao.items(id).sortedBy { it.position }.map { it.text }
+            dao.deleteItems(id)
+            val body = (listOf(note.body.trimEnd()).filter { it.isNotEmpty() } + rows).joinToString("\n")
+            update(note.copy(checklist = false, body = body))
+        }
+    }
+
+    /** Adds a row at the end of a checklist; blank text adds nothing. */
+    suspend fun addItem(noteId: Long, text: String): NoteItem? {
+        val clean = text.trim().ifEmpty { return null }
+        val item = NoteItem(noteId = noteId, text = clean, position = dao.maxItemPosition(noteId) + 1)
+        val id = dao.insertItems(listOf(item)).single()
+        touch(noteId)
+        return item.copy(id = id)
+    }
+
+    suspend fun updateItem(item: NoteItem) {
+        dao.updateItem(item)
+        touch(item.noteId)
+    }
+
+    suspend fun deleteItem(item: NoteItem) {
+        dao.deleteItem(item.id)
+        touch(item.noteId)
+    }
+
+    /** Sets a note's labels to [labels]: trimmed, each once, blank ones left out. */
+    suspend fun setLabels(noteId: Long, labels: Collection<String>) {
+        val clean = labels.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        dao.deleteLabels(noteId)
+        dao.insertLabels(clean.map { NoteLabel(noteId, it) })
+        touch(noteId)
+    }
+
+    /** Sets or clears the reminder on a note. */
+    suspend fun setReminder(noteId: Long, reminderId: Long?): Note? {
+        val note = dao.get(noteId) ?: return null
+        return update(note.copy(reminderId = reminderId))
+    }
+
+    private suspend fun touch(noteId: Long) {
+        dao.get(noteId)?.let { update(it) }
+    }
 
     /** Puts a deleted note back with its id (undo). */
     suspend fun restore(note: Note) {
