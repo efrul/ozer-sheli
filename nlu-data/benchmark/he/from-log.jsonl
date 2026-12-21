@@ -37,7 +37,7 @@
 {"id": "log-0037", "text": "מה נשמע", "tool": null, "tags": ["out-of-scope", "short", "slang"]}
 {"id": "log-0038", "text": "ספר לי בדיחה", "tool": null, "tags": ["out-of-scope", "masc"]}
 {"id": "log-0039", "text": "מה השעה בלונדון", "tool": null, "tags": ["out-of-scope", "near-miss"]}
-{"id": "log-0040", "text": "מה שער היורו היום", "tool": null, "tags": ["out-of-scope", "near-miss"]}
+{"id": "log-0040", "text": "מה שער היורו היום", "tool": "web.rates", "params": {"currency": "יורו"}, "tags": ["out-of-scope", "near-miss"]}
 {"id": "log-0041", "text": "תתחבר לאוזניות", "tool": null, "tags": ["out-of-scope", "near-miss", "masc"]}
 {"id": "log-0042", "text": "מה הווליום עכשיו", "tool": null, "tags": ["out-of-scope", "near-miss"]}
 {"id": "log-0043", "text": "איש קשר חדש", "tool": "contacts.new", "tags": ["short"]}
