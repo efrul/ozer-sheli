@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.actions
 
+import io.github.efrul.ozersheli.data.action.ShowWhen
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.engine.Plan
 import io.github.efrul.ozersheli.engine.PlanFormatException
@@ -35,6 +36,12 @@ object ActionPlans {
             }
         }
         return Plan(listOf(step), source = PlanSource(utterance = label))
+    }
+
+    /** "מתי להציג" as a plan with no steps, for `AssistantEngine.holds`; null for none, or one that does not read. */
+    fun conditions(show: ShowWhen): Plan? {
+        val condition = show.condition() ?: return null
+        return parse("""{"ir": "${Plan.IR}", "steps": [], "conditions": $condition}""")
     }
 
     /** [json] as a plan, or null when it does not read (an action saved by a newer version). */
