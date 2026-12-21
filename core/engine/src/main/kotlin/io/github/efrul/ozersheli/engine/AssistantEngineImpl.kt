@@ -136,7 +136,8 @@ data class EngineOptions(
  *   (`NeedsConfirmation`), several become `DidYouMean`. Below suggest: `NotUnderstood`.
  * - A missing required value gives `NeedsInput` with the param's `ask` and `suggest`; the next request answers it
  *   within [EngineOptions.dialogTimeout]. "בטל" or "עזוב" drops the question.
- * - `confirm: always` tools and automations give `NeedsConfirmation`; [confirm] runs or saves them.
+ * - `confirm: always` tools and automations give `NeedsConfirmation`; [confirm] runs or saves them, and "כן" or "לא"
+ *   answers the last one asked.
  * - Undo: every undoable run is pushed on a stack; [undo] and the `assistant.undo` builtin pop it.
  * - Within [EngineOptions.dialogTimeout] of a single action, a correction ("לא, בתשע") undoes it and runs it again
  *   with the value changed, and a continuation ("ותוסיף גם לחם", "וגם ביצים") runs the same tool again with the
@@ -320,10 +321,11 @@ class DefaultAssistantEngine(
 
     /** A reply to the pending confirmation, choice or question; null when [text] is a new request. */
     private suspend fun pendingReply(text: String, now: LocalDateTime): Response? {
-        if (confirmations.size == 1 && (Words.isYes(text) || Words.isNo(text))) {
-            val (token, pending) = confirmations.entries.single()
-            confirmations.remove(token)
-            return if (Words.isYes(text)) runPending(pending, now) else Response.Done(Texts.NOT_DONE)
+        val asked = confirmations.values.lastOrNull()
+        if (asked != null && (Words.isYes(text) || Words.isNo(text))) {
+            // The last one asked, and the same question from before: a request that got no answer is said again.
+            confirmations.values.removeIf { it.action == asked.action }
+            return if (Words.isYes(text)) runPending(asked, now) else Response.Done(Texts.NOT_DONE)
         }
         choice?.let { pendingChoice ->
             val index = pendingChoice.indexOf(text)

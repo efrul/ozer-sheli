@@ -390,6 +390,26 @@ class EngineTest {
     }
 
     @Test
+    fun `yes and no answer the last confirmation asked, also when the request was said again`() = runTest {
+        // The use review, U10: nothing was heard after "לבצע?", so the request is said once more.
+        val engine = engine()
+        engine.handle(request("תשלח לאבא שלום"))
+        engine.handle(request("תשלח לאבא שלום"))
+        assertEquals("שלחתי.", assertInstanceOf(Response.Done::class.java, engine.handle(request("כן"))).say)
+        assertEquals(1, sms.calls.size)
+        // The first question was the same one: nothing is left to confirm.
+        assertInstanceOf(Response.NotUnderstood::class.java, engine.handle(request("כן")))
+
+        val torchFirst = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request("פנס")))
+        engine.handle(request("תשלח לאבא שלום"))
+        assertEquals(Response.Done("בסדר, לא עשיתי כלום."), engine.handle(request("לא")))
+        assertEquals(1, sms.calls.size)
+        // Another question that was left open keeps its buttons.
+        assertInstanceOf(Response.Done::class.java, engine.confirm(torchFirst.token))
+        assertEquals("on", torchState)
+    }
+
+    @Test
     fun `a tool that runs steps shows its own answer on the card`() = runTest {
         // Found on the emulator: "בוקר טוב" showed "הסוללה ב-100%, בטעינה" under the whole summary.
         val battery = FakeBuiltin("battery.status") {
