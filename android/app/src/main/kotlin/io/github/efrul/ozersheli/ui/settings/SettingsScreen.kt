@@ -58,6 +58,8 @@ import io.github.efrul.ozersheli.designsystem.component.IconContainer
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.packs.InstalledPack
+import io.github.efrul.ozersheli.platform.HeadsetAnswer
+import io.github.efrul.ozersheli.platform.HeadsetPress
 import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
 import io.github.efrul.ozersheli.stt.SpeechEngine
 import io.github.efrul.ozersheli.ui.common.NoticeCard
@@ -73,7 +75,15 @@ data class SettingsUiState(
     val engine: String? = null,
     val autoListen: Boolean = true,
     val speakReplies: Boolean = true,
+    /** "הקשבה אחרי שאלה", and the signs that listening started and ended (docs/platform/speech.md §4.1 and §8). */
+    val listenAfterQuestion: Boolean = true,
+    val listeningSound: Boolean = true,
+    val listeningVibration: Boolean = false,
+    /** "כפתור האוזניות": which app each kind of headset opens (docs/platform/assistant.md §3.1). */
+    val headset: Map<HeadsetPress, HeadsetAnswer> = HeadsetPress.entries.associateWith { HeadsetAnswer.Ours },
     val micGranted: Boolean = false,
+    /** "בקשות פרטיות בטלפון נעול" (docs/platform/assistant.md §3.1). */
+    val privateWhileLocked: Boolean = false,
     val historyEnabled: Boolean = true,
     /** "חיוג ישיר": on only with the setting and `CALL_PHONE` both. */
     val directCalls: Boolean = false,
@@ -124,8 +134,14 @@ data class SettingsActions(
     val onEngine: (String?) -> Unit = {},
     val onAutoListen: (Boolean) -> Unit = {},
     val onSpeakReplies: (Boolean) -> Unit = {},
+    val onListenAfterQuestion: (Boolean) -> Unit = {},
+    val onListeningSound: (Boolean) -> Unit = {},
+    val onListeningVibration: (Boolean) -> Unit = {},
+    /** Opens what chooses who answers this kind of headset. */
+    val onHeadset: (HeadsetPress) -> Unit = {},
     val onOnboarding: () -> Unit = {},
     val onGrantMic: () -> Unit = {},
+    val onPrivateWhileLocked: (Boolean) -> Unit = {},
     val onHistory: (Boolean) -> Unit = {},
     val onClearHistory: () -> Unit = {},
     val onOpenHistory: () -> Unit = {},
@@ -164,6 +180,7 @@ fun SettingsScreen(
 ) {
     var explainStop by remember { mutableStateOf(false) }
     var pickEngine by remember { mutableStateOf(false) }
+    var pickHeadset by remember { mutableStateOf(false) }
     var pickCity by remember { mutableStateOf(false) }
     var pickChip by remember { mutableStateOf(false) }
     var editPlace by remember { mutableStateOf<String?>(null) }
@@ -213,6 +230,38 @@ fun SettingsScreen(
                     body = stringResource(R.string.settings_speak_replies_body),
                     checked = state.speakReplies,
                     onChange = actions.onSpeakReplies,
+                )
+            }
+            item("listen-after-question") {
+                SwitchRow(
+                    title = stringResource(R.string.settings_listen_after_question),
+                    body = stringResource(R.string.settings_listen_after_question_body),
+                    checked = state.listenAfterQuestion,
+                    onChange = actions.onListenAfterQuestion,
+                )
+            }
+            item("listening-sound") {
+                SwitchRow(
+                    title = stringResource(R.string.settings_listening_sound),
+                    body = stringResource(R.string.settings_listening_sound_body),
+                    checked = state.listeningSound,
+                    onChange = actions.onListeningSound,
+                )
+            }
+            item("listening-vibration") {
+                SwitchRow(
+                    title = stringResource(R.string.settings_listening_vibration),
+                    body = stringResource(R.string.settings_listening_vibration_body),
+                    checked = state.listeningVibration,
+                    onChange = actions.onListeningVibration,
+                )
+            }
+            item("headset") {
+                val ours = state.headset.values.all { it == HeadsetAnswer.Ours }
+                SettingRow(
+                    title = stringResource(R.string.settings_headset),
+                    body = headsetSummary(state.headset),
+                    onClick = if (ours) null else ({ pickHeadset = true }),
                 )
             }
             if (!state.micGranted) {
@@ -385,6 +434,14 @@ fun SettingsScreen(
                 )
             }
             item("privacy-title") { SectionTitle(stringResource(R.string.settings_privacy)) }
+            item("private-while-locked") {
+                SwitchRow(
+                    title = stringResource(R.string.settings_private_locked),
+                    body = stringResource(R.string.settings_private_locked_body),
+                    checked = state.privateWhileLocked,
+                    onChange = actions.onPrivateWhileLocked,
+                )
+            }
             item("history") {
                 SwitchRow(
                     title = stringResource(R.string.settings_history),
@@ -440,7 +497,8 @@ fun SettingsScreen(
             item("version") {
                 SettingRow(
                     title = stringResource(R.string.settings_version),
-                    body = state.version,
+                    // "0.4.0-beta.1" starts in digits and goes on in Latin letters: Hebrew text would turn it around.
+                    body = ltr(state.version),
                     onClick = null,
                 )
             }
@@ -472,6 +530,10 @@ fun SettingsScreen(
             },
             onDismiss = { pickEngine = false },
         )
+    }
+    if (pickHeadset) {
+        // It stays open while Android asks, and then shows who was chosen.
+        HeadsetDialog(state.headset, onChoose = actions.onHeadset, onDismiss = { pickHeadset = false })
     }
     if (pickChip) {
         AlertDialog(

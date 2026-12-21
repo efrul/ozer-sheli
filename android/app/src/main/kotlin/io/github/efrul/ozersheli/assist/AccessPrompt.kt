@@ -45,19 +45,20 @@ class AccessPrompt(private val clock: () -> Long = SystemClock::elapsedRealtime)
 
 /**
  * A permission to ask for, and the request that needs it, which the assistant window (`AssistantSession`) hands to
- * [AssistActivity]: the window cannot ask for a permission, the activity can. Both stay in the process, and the
+ * [AssistActivity]: the window cannot ask for a permission, the activity can. Without a permission, the request waits
+ * for the phone to be unlocked ([ResultAction.UNLOCK]), which also takes an activity. Both stay in the process, and the
  * intent carries only the mode ([AssistActivity.MODE_GRANT]): the activity is exported, and request text in an intent
  * would let any app run a request, as the suggestion widget sends only an id (`WidgetIntents.MODE_RUN`).
  */
 object AccessHandoff {
     private const val TTL_MS = 60_000L
 
-    class Pending(val permission: String, val request: Request, internal val at: Long)
+    class Pending(val permission: String?, val request: Request, internal val at: Long)
 
     private var pending: Pending? = null
 
     @Synchronized
-    fun put(permission: String, request: Request, now: Long = SystemClock.elapsedRealtime()) {
+    fun put(permission: String?, request: Request, now: Long = SystemClock.elapsedRealtime()) {
         pending = Pending(permission, request, now)
     }
 
