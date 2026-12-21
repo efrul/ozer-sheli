@@ -11,6 +11,7 @@
 | `nextup/NextUpWidget` | הבא בתור (2×1, 4×1, 4×2): תזכורות והשעון המעורר הבא, "בוצע" דרך `CompleteReminderAction` |
 | `hebrewdate/HebrewDateWidget` | תאריך עברי (2×1, 4×1, 2×2 בצורה); `HebrewDayInfo` עם פרשה, חג, נרות וזמן כשהם ידועים |
 | `suggest/SuggestionsWidget` | פעולות מומלצות (4×1, 4×2): הדירוג של לוח הבית; הקשה שולחת לעוזר רק את מזהה הפעולה |
+| `actions/MyActionsWidget` | הפעולות שלי (1×1, 2×2, 4×2): הפעולות שנבחרו מ-`ActionCatalog`; מתג מתחלף במקום דרך `RunActionCallback`, וכל השאר נשלח לעוזר לפי המזהה |
 | `WidgetDates` | שעות וימים בעברית: "היום", "מחר", "יום רביעי", "16.12" |
 | `config/WidgetSettings` | ההגדרות של מופע: סגנון, שקיפות, צורה ותוכן. נשמרות במצב של Glance לכל `appWidgetId` |
 | `config/WidgetKind` | הקטלוג: ה-receiver, השם, הצורה והגודל של התצוגה המקדימה של כל ווידג'ט |
@@ -22,12 +23,13 @@
 
 - **נתונים:** המודול לא יוצר מסד משלו. האפליקציה מממשת את `WidgetDependenciesProvider`, ו-`AppGraph` מממש את
   `WidgetDependencies`: רשימות, פתקים, תזכורות, הגדרות, הפעולות המומלצות (`SuggestionFeed`), שעון, התאריך העברי של
-  יום (`hebrewDay`), השעון המעורר הבא, האירועים הקרובים ביומן (`upcomingEvents`, ריק בלי גישה ליומן) וסימון תזכורת
-  כבוצעה. כך המודול לא תלוי ב-`:android:app`.
+  יום (`hebrewDay`), השעון המעורר הבא, האירועים הקרובים ביומן (`upcomingEvents`, ריק בלי גישה ליומן), סימון תזכורת
+  כבוצעה, הפעולות שאפשר לבחור (`actions`), המצב של המתגים (`switchStates`) והחלפה של מתג בלי חלון (`runInPlace`). כך המודול לא תלוי ב-`:android:app`.
 - **פתיחת האפליקציה:** `WidgetIntents` בונה intents מפורשים (`OPEN_ASSISTANT` עם `open`, `listen`, `type`, `create`
-  או `run`, `OPEN_LIST`, `OPEN_NOTE`, `OPEN_NOTES` ו-`OPEN_REMINDERS`), שהאפליקציה מטפלת בהם, ואירוע ביומן
+  `run` או `action`, `OPEN_LIST`, `OPEN_NOTE`, `OPEN_NOTES` ו-`OPEN_REMINDERS`), שהאפליקציה מטפלת בהם, ואירוע ביומן
   (`openCalendarEvent`), שנפתח באפליקציית היומן. `run` נושא רק את מזהה
-  הפעולה המומלצת (`EXTRA_SUGGESTION_ID`), אף פעם לא טקסט של בקשה.
+  הפעולה המומלצת (`EXTRA_SUGGESTION_ID`), ו-`action` רק את מזהה הפעולה של "הפעולות שלי" (`EXTRA_ACTION_ID`), אף פעם לא
+  טקסט של בקשה.
 - **זמן:** "הבא בתור", "תאריך עברי" ו"פעולות מומלצות" מתעדכנים כל חצי שעה. ה-receivers של שני הראשונים מרעננים
   כשהשעון המעורר הבא, השעה או אזור הזמן משתנים. "תאריך עברי" מצטייר מחדש גם כשהזמן שהוא מציג עובר ובשקיעה, שבה מתחלף
   התאריך העברי (`HebrewDayInfo.evening`, `turnsAt`).
