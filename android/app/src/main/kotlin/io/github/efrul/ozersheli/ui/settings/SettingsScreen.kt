@@ -15,7 +15,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -56,18 +58,29 @@ import io.github.efrul.ozersheli.designsystem.component.IconContainer
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.packs.InstalledPack
+import io.github.efrul.ozersheli.platform.HeadsetAnswer
+import io.github.efrul.ozersheli.platform.HeadsetPress
 import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
 import io.github.efrul.ozersheli.stt.SpeechEngine
+import io.github.efrul.ozersheli.ui.common.NoticeCard
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import io.github.efrul.ozersheli.ui.common.SectionTitle
 
 @Immutable
 data class SettingsUiState(
+    /** The app was force-stopped, and its alarms cleared (docs/platform/automation.md §2): a warning on top. */
+    val forceStopped: Boolean = false,
     val isDefaultAssistant: Boolean = false,
     val engines: List<SpeechEngine> = emptyList(),
     val engine: String? = null,
     val autoListen: Boolean = true,
     val speakReplies: Boolean = true,
+    /** "הקשבה אחרי שאלה", and the signs that listening started and ended (docs/platform/speech.md §4.1 and §8). */
+    val listenAfterQuestion: Boolean = true,
+    val listeningSound: Boolean = true,
+    val listeningVibration: Boolean = false,
+    /** "כפתור האוזניות": which app each kind of headset opens (docs/platform/assistant.md §3.1). */
+    val headset: Map<HeadsetPress, HeadsetAnswer> = HeadsetPress.entries.associateWith { HeadsetAnswer.Ours },
     val micGranted: Boolean = false,
     val historyEnabled: Boolean = true,
     /** "חיוג ישיר": on only with the setting and `CALL_PHONE` both. */
@@ -113,10 +126,17 @@ data class SettingsUiState(
 
 @Immutable
 data class SettingsActions(
+    /** Opens the app's own page in the system settings, where its use of the battery is. */
+    val onAppDetails: () -> Unit = {},
     val onSetDefaultAssistant: () -> Unit = {},
     val onEngine: (String?) -> Unit = {},
     val onAutoListen: (Boolean) -> Unit = {},
     val onSpeakReplies: (Boolean) -> Unit = {},
+    val onListenAfterQuestion: (Boolean) -> Unit = {},
+    val onListeningSound: (Boolean) -> Unit = {},
+    val onListeningVibration: (Boolean) -> Unit = {},
+    /** Opens what chooses who answers this kind of headset. */
+    val onHeadset: (HeadsetPress) -> Unit = {},
     val onOnboarding: () -> Unit = {},
     val onGrantMic: () -> Unit = {},
     val onHistory: (Boolean) -> Unit = {},
@@ -154,7 +174,9 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     packImport: PackImportUi? = null,
 ) {
+    var explainStop by remember { mutableStateOf(false) }
     var pickEngine by remember { mutableStateOf(false) }
+    var pickHeadset by remember { mutableStateOf(false) }
     var pickCity by remember { mutableStateOf(false) }
     var pickChip by remember { mutableStateOf(false) }
     var editPlace by remember { mutableStateOf<String?>(null) }
@@ -173,7 +195,12 @@ fun SettingsScreen(
             contentPadding = PaddingValues(bottom = 32.dp),
         ) {
             item("assistant") {
-                DefaultAssistantCard(state.isDefaultAssistant, actions.onSetDefaultAssistant)
+                Column {
+                    // One item with the card under it: the state is read after the screen opens, and a list keeps its
+                    // first item in place when one comes before it, which would leave the warning above the screen.
+                    if (state.forceStopped) ForceStopWarning(onExplain = { explainStop = true })
+                    DefaultAssistantCard(state.isDefaultAssistant, actions.onSetDefaultAssistant)
+                }
             }
             item("speech-title") { SectionTitle(stringResource(R.string.settings_speech)) }
             item("engine") {
@@ -199,6 +226,38 @@ fun SettingsScreen(
                     body = stringResource(R.string.settings_speak_replies_body),
                     checked = state.speakReplies,
                     onChange = actions.onSpeakReplies,
+                )
+            }
+            item("listen-after-question") {
+                SwitchRow(
+                    title = stringResource(R.string.settings_listen_after_question),
+                    body = stringResource(R.string.settings_listen_after_question_body),
+                    checked = state.listenAfterQuestion,
+                    onChange = actions.onListenAfterQuestion,
+                )
+            }
+            item("listening-sound") {
+                SwitchRow(
+                    title = stringResource(R.string.settings_listening_sound),
+                    body = stringResource(R.string.settings_listening_sound_body),
+                    checked = state.listeningSound,
+                    onChange = actions.onListeningSound,
+                )
+            }
+            item("listening-vibration") {
+                SwitchRow(
+                    title = stringResource(R.string.settings_listening_vibration),
+                    body = stringResource(R.string.settings_listening_vibration_body),
+                    checked = state.listeningVibration,
+                    onChange = actions.onListeningVibration,
+                )
+            }
+            item("headset") {
+                val ours = state.headset.values.all { it == HeadsetAnswer.Ours }
+                SettingRow(
+                    title = stringResource(R.string.settings_headset),
+                    body = headsetSummary(state.headset),
+                    onClick = if (ours) null else ({ pickHeadset = true }),
                 )
             }
             if (!state.micGranted) {
@@ -426,7 +485,8 @@ fun SettingsScreen(
             item("version") {
                 SettingRow(
                     title = stringResource(R.string.settings_version),
-                    body = state.version,
+                    // "0.4.0-beta.1" starts in digits and goes on in Latin letters: Hebrew text would turn it around.
+                    body = ltr(state.version),
                     onClick = null,
                 )
             }
@@ -439,6 +499,15 @@ fun SettingsScreen(
             }
         }
     }
+    if (explainStop) {
+        ForceStopDialog(
+            onAppDetails = {
+                explainStop = false
+                actions.onAppDetails()
+            },
+            onDismiss = { explainStop = false },
+        )
+    }
     if (pickEngine) {
         EngineDialog(
             engines = state.engines,
@@ -449,6 +518,10 @@ fun SettingsScreen(
             },
             onDismiss = { pickEngine = false },
         )
+    }
+    if (pickHeadset) {
+        // It stays open while Android asks, and then shows who was chosen.
+        HeadsetDialog(state.headset, onChoose = actions.onHeadset, onDismiss = { pickHeadset = false })
     }
     if (pickChip) {
         AlertDialog(
@@ -564,6 +637,42 @@ fun SettingsScreen(
             },
         )
     }
+}
+
+@Composable
+private fun ForceStopWarning(onExplain: () -> Unit) {
+    NoticeCard(
+        icon = OzerIcons.Notifications,
+        title = stringResource(R.string.settings_stopped_title),
+        body = stringResource(R.string.settings_stopped_body),
+        actionLabel = stringResource(R.string.settings_stopped_action),
+        onAction = onExplain,
+        modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen, vertical = 8.dp),
+        warning = true,
+    )
+}
+
+/** How to keep the phone from stopping the app: Android's own setting, and the list that many manufacturers add. */
+@Composable
+private fun ForceStopDialog(onAppDetails: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_stopped_how)) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(stringResource(R.string.settings_stopped_battery))
+                Text(stringResource(R.string.settings_stopped_maker))
+                Text(stringResource(R.string.settings_stopped_until))
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onAppDetails) { Text(stringResource(R.string.settings_stopped_open)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
+    )
 }
 
 @Composable

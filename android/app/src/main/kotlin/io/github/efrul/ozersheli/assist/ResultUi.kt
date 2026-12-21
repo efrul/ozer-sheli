@@ -10,6 +10,7 @@ import io.github.efrul.ozersheli.designsystem.component.ChipItem
 import io.github.efrul.ozersheli.designsystem.component.ResultTone
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.engine.FollowUp
+import io.github.efrul.ozersheli.engine.PrivacyGate
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.ResultCard
 import io.github.efrul.ozersheli.engine.Suggestion
@@ -103,6 +104,9 @@ enum class ResultAction(
         primary = true,
         permission = AndroidNotifications.ACCESS,
     ),
+
+    /** The request waits for the phone to be unlocked ([PrivacyGate.LOCKED]), and runs once it is. */
+    UNLOCK(R.string.action_unlock, OzerIcons.LockOpen, primary = true),
     HELP(R.string.action_help, OzerIcons.Help),
     ;
 
@@ -149,18 +153,31 @@ data class ResultUi(
     val awaitingAnswer: Boolean = false,
     /** A tap on the interpretation chip edits the request (the design review, D22). */
     val editable: Boolean = false,
-)
+) {
+    /**
+     * The assistant asked something that can be answered by voice: a question, a confirmation ("כן"), or a choice
+     * ("השני"). Such a card stays on screen while the answer is listened to (the use review, U10).
+     */
+    val asks: Boolean get() = awaitingAnswer || token != null || options.isNotEmpty()
+}
 
 /**
- * How long a card that closes by itself stays open (docs/design/screens.md §3): long enough to read it. A short answer
- * ("השעה 23:18") stays [AUTO_CLOSE_MIN_MS], and a long one ("סוף זמן קריאת שמע לפי המג״א: 08:24, ולפי הגר״א: 09:03")
- * gets a tenth of a second for each character, up to [AUTO_CLOSE_MAX_MS]. Follow-up chips count as text to read.
+ * How long it takes to read a card, and so how long one that closes by itself stays open (docs/design/screens.md §3). A
+ * short answer ("השעה 23:18") stays [AUTO_CLOSE_MIN_MS], and a long one ("סוף זמן קריאת שמע לפי המג״א: 08:24, ולפי
+ * הגר״א: 09:03") gets a tenth of a second for each character. Follow-up chips count as text to read. An answer that takes
+ * more than [AUTO_CLOSE_MAX_MS] does not close by itself ([closingWhenRead]).
  */
 fun ResultUi.readingMillis(): Long {
     // Follow-up chips are read too, before one is chosen.
     val chars = (title?.length ?: 0) + (body?.length ?: 0) + lines.sumOf { it.length } + chips.sumOf { it.label.length }
-    return (READING_BASE_MS + chars * READING_PER_CHAR_MS).coerceIn(AUTO_CLOSE_MIN_MS, AUTO_CLOSE_MAX_MS)
+    return (READING_BASE_MS + chars * READING_PER_CHAR_MS).coerceAtLeast(AUTO_CLOSE_MIN_MS)
 }
+
+/**
+ * This card, closing by itself once it can have been read. A long answer is read at its own pace, and scrolled, so it
+ * stays until it is closed (the use review, U5).
+ */
+private fun ResultUi.closingWhenRead(): ResultUi = copy(autoClose = readingMillis() <= AUTO_CLOSE_MAX_MS)
 
 const val AUTO_CLOSE_MIN_MS = 4_000L
 const val AUTO_CLOSE_MAX_MS = 15_000L
@@ -198,11 +215,13 @@ object ChipKeys {
 
 /**
  * The interpretation chip: the card's title, then the first line of its body, as in "תזכורת · מחר 08:00 · לקנות חלב"
- * (the design review, D22).
+ * (the design review, D22). A line that the card says anyway ([said], its answer or question) is left out: the body of
+ * an answer without details is the answer itself, which was then in the card twice (the use review, U14).
  */
-internal fun ResultCard?.interpretation(): String? {
+internal fun ResultCard?.interpretation(said: String = ""): String? {
     val title = this?.title ?: return null
-    val detail = body?.lineSequence()?.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() && it != title }
+    val detail = body?.lineSequence()?.firstOrNull()?.trim()
+        ?.takeIf { it.isNotEmpty() && it != title && it !in said }
     return if (detail == null) title else "$title · $detail"
 }
 
@@ -217,7 +236,7 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
             title = parts.first(),
             lines = parts.drop(1),
             body = card?.body?.takeUnless { say.contains(it) },
-            interpretation = card.interpretation(),
+            interpretation = card.interpretation(said = say),
             // What was done can be undone, and opened where it lives, or else edited (the design review, D7).
             actions = buildList {
                 val open = card?.actions?.contains("open") == true
@@ -232,8 +251,7 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
             chips = followUps.map { it.toChip() },
             editable = card?.toolId != null,
             toolId = card?.toolId,
-            autoClose = true,
-        )
+        ).closingWhenRead()
     }
 
     is Response.NeedsConfirmation -> ResultUi(
@@ -241,7 +259,7 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
         icon = card.iconRes(),
         title = summary,
         body = card?.body?.takeUnless { summary.contains(it) },
-        interpretation = card.interpretation(),
+        interpretation = card.interpretation(said = summary),
         actions = listOf(ResultAction.CANCEL, ResultAction.CONFIRM),
         token = token,
         toolId = card?.toolId,
@@ -276,15 +294,22 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
         )
     }
 
-    // A request that failed for want of a permission offers it, and runs again once it is granted; retrying alone
-    // would fail the same way.
     is Response.Failed -> AnswerParts.of(say).let { parts ->
+        // Nothing went wrong when the phone is locked: the request waits for it to be unlocked.
+        val locked = reason == PrivacyGate.LOCKED
         ResultUi(
-            tone = ResultTone.PROBLEM,
-            icon = OzerIcons.Report,
+            tone = if (locked) ResultTone.INFO else ResultTone.PROBLEM,
+            icon = if (locked) OzerIcons.Lock else OzerIcons.Report,
             title = parts.first(),
             lines = parts.drop(1),
-            actions = listOf(ResultAction.granting(MissingAccess.permission(reason)) ?: ResultAction.RETRY),
+            // A request that failed for want of a permission offers it, and runs again once it is granted; retrying
+            // alone would fail the same way.
+            actions = listOf(
+                when {
+                    locked -> ResultAction.UNLOCK
+                    else -> ResultAction.granting(MissingAccess.permission(reason)) ?: ResultAction.RETRY
+                },
+            ),
         )
     }
 }

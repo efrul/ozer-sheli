@@ -104,6 +104,12 @@ data class AssistantSettings(
     val autoListen: Boolean = true,
     /** Read the answer aloud when the request was spoken (docs/platform/speech.md §8). */
     val speakReplies: Boolean = true,
+    /** "הקשבה אחרי שאלה": the microphone opens after a question, when the request was spoken (speech.md §8). */
+    val listenAfterQuestion: Boolean = true,
+    /** A sound when listening starts and ends; with the phone on silent there is none (speech.md §4.1). */
+    val listeningSound: Boolean = true,
+    /** A vibration when listening starts and ends. */
+    val listeningVibration: Boolean = false,
     val historyEnabled: Boolean = true,
     /**
      * "חיוג ישיר": calls go out at once (`ACTION_CALL`) instead of opening the dialer. Only with `CALL_PHONE`; emergency
@@ -152,6 +158,9 @@ class SettingsRepository(
         val workPosition = stringPreferencesKey("places.work.position")
         val rootActions = booleanPreferencesKey("device.root_actions")
         val speakReplies = booleanPreferencesKey("assistant.speak_replies")
+        val listenAfterQuestion = booleanPreferencesKey("assistant.listen_after_question")
+        val listeningSound = booleanPreferencesKey("speech.listening_sound")
+        val listeningVibration = booleanPreferencesKey("speech.listening_vibration")
         val updateChannel = stringPreferencesKey("updates.channel")
         val updateMode = stringPreferencesKey("updates.mode")
         val updateWifiOnly = booleanPreferencesKey("updates.wifi_only")
@@ -189,6 +198,9 @@ class SettingsRepository(
             speechEngine = p[Keys.speechEngine],
             autoListen = p[Keys.autoListen] ?: true,
             speakReplies = p[Keys.speakReplies] ?: true,
+            listenAfterQuestion = p[Keys.listenAfterQuestion] ?: true,
+            listeningSound = p[Keys.listeningSound] ?: true,
+            listeningVibration = p[Keys.listeningVibration] ?: false,
             historyEnabled = p[Keys.history] ?: true,
             directCalls = p[Keys.directCalls] ?: false,
             homeAddress = p[Keys.homeAddress],
@@ -341,6 +353,12 @@ class SettingsRepository(
     suspend fun setAutoListen(enabled: Boolean) = store.edit { it[Keys.autoListen] = enabled }
 
     suspend fun setSpeakReplies(enabled: Boolean) = store.edit { it[Keys.speakReplies] = enabled }
+
+    suspend fun setListenAfterQuestion(enabled: Boolean) = store.edit { it[Keys.listenAfterQuestion] = enabled }
+
+    suspend fun setListeningSound(enabled: Boolean) = store.edit { it[Keys.listeningSound] = enabled }
+
+    suspend fun setListeningVibration(enabled: Boolean) = store.edit { it[Keys.listeningVibration] = enabled }
 
     suspend fun setHistoryEnabled(enabled: Boolean) = store.edit { it[Keys.history] = enabled }
 

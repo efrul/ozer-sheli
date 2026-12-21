@@ -35,7 +35,20 @@ data class AssistantUiState(
     val heardByVoice: Boolean = false,
     /** The menu that "+" opens is shown ([AssistantController.onPlus]). */
     val createOpen: Boolean = false,
-)
+    /** The answer is being read aloud. */
+    val speaking: Boolean = false,
+) {
+    /**
+     * Whether [result] is on screen: an answer, or what was asked while its answer is listened to. The question of a
+     * missing value also stays while it is typed and handled; a card with buttons goes then, so none is pressed twice.
+     */
+    val showsResult: Boolean
+        get() = result != null &&
+            (phase == AssistantPhase.RESULT || phase == AssistantPhase.LISTENING || result.awaitingAnswer)
+}
+
+/** A card on screen and the request it answers: what the assistant window hands to the app it opens ([AnswerHandoff]). */
+class ShownAnswer(val state: AssistantUiState, val request: Request?)
 
 /**
  * One request flow (docs/design/screens.md §2–3): typing or listening → thinking → a result card. Shared by the
@@ -43,7 +56,8 @@ data class AssistantUiState(
  *
  * Answers are read aloud by [speaker] while the conversation is spoken (docs/platform/speech.md §8): from a request
  * that came by voice until the user starts typing or the flow is reset, so a chip or "אישור" tapped in the middle
- * keeps the voice on.
+ * keeps the voice on. After a question in such a conversation the microphone opens for its answer, once the question was
+ * said ([listenAfterQuestion], "הקשבה אחרי שאלה"); hearing nothing closes it and leaves the question as it was.
  */
 class AssistantController(
     private val engine: AssistantEngine,
@@ -57,6 +71,7 @@ class AssistantController(
     private val onHandled: suspend (Request, Response) -> Unit = { _, _ -> },
     private val speaker: SpeakerPort? = null,
     private val speakReplies: suspend () -> Boolean = { true },
+    private val listenAfterQuestion: suspend () -> Boolean = { true },
 ) {
     private val mutableState = MutableStateFlow(AssistantUiState())
     val state: StateFlow<AssistantUiState> = mutableState.asStateFlow()
@@ -71,9 +86,15 @@ class AssistantController(
     /** The request the card on screen answers, for a host that runs it again elsewhere ([AccessHandoff]). */
     val lastAsked: Request? get() = lastRequest
 
+    /**
+     * Whether the card can be seen, for a host that goes on living behind another screen or app: the microphone does
+     * not open by itself after a question there.
+     */
+    var inSight: Boolean = true
+
     fun startTyping(prefill: String? = null) {
         speech?.cancel()
-        speaker?.stop()
+        hush()
         handsFree = false
         mutableLevel.value = 0f
         mutableState.update { s ->
@@ -125,31 +146,39 @@ class AssistantController(
             return
         }
         job?.cancel()
-        speaker?.stop()
+        hush()
         mutableLevel.value = 0f
         mutableState.update { s ->
             s.copy(
                 phase = AssistantPhase.LISTENING,
                 text = "",
-                result = s.result?.takeIf { it.awaitingAnswer },
+                result = s.result?.takeIf { it.asks },
                 createOpen = false,
             )
         }
         scope.launch {
-            val words = try {
-                biasing()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                emptyList()
-            }
+            val words = orElse(emptyList()) { biasing() }
             if (state.value.phase == AssistantPhase.LISTENING) mic.start(words, ::onSpeech)
+        }
+    }
+
+    /**
+     * The microphone opens for the answer to [asked], now that it was said, if it is still on screen and the
+     * conversation still spoken.
+     */
+    private fun listenForAnswer(asked: ResultUi) {
+        if (speech == null || !asked.asks || !handsFree) return
+        scope.launch {
+            if (!orElse(false) { listenAfterQuestion() }) return@launch
+            val s = state.value
+            val waiting = inSight && s.phase == AssistantPhase.RESULT && s.result == asked && !s.createOpen
+            if (handsFree && waiting) startListening()
         }
     }
 
     fun showSpeechError(error: SpeechError) {
         mutableLevel.value = 0f
-        mutableState.update { it.copy(phase = AssistantPhase.RESULT, result = error.toResultUi(), createOpen = false) }
+        mutableState.value = AssistantUiState(phase = AssistantPhase.RESULT, result = error.toResultUi())
     }
 
     /**
@@ -175,10 +204,34 @@ class AssistantController(
         mutableState.update { it.copy(createOpen = false) }
     }
 
+    /** The answer on screen is being read: it does not close by itself any more. */
+    fun keepOpen() {
+        mutableState.update { it.copy(result = it.result?.copy(autoClose = false)) }
+    }
+
+    /** The answer on screen, to [show] in the app that opens in place of this window; null when there is none. */
+    fun shownAnswer(): ShownAnswer? {
+        val s = state.value
+        // A speech error answers no request.
+        if (!s.showsResult || s.heard == null) return null
+        val card = s.result?.copy(autoClose = false)
+        return ShownAnswer(
+            AssistantUiState(AssistantPhase.RESULT, result = card, heard = s.heard, heardByVoice = s.heardByVoice),
+            lastRequest,
+        )
+    }
+
+    /** Goes on from an [answer] that was on screen elsewhere: its buttons and chips work as they did there. */
+    fun show(answer: ShownAnswer) {
+        reset()
+        lastRequest = answer.request
+        mutableState.value = answer.state
+    }
+
     /** Back to the start: nothing typed, no result, not listening. */
     fun reset() {
         speech?.cancel()
-        speaker?.stop()
+        hush()
         handsFree = false
         job?.cancel()
         mutableLevel.value = 0f
@@ -204,7 +257,7 @@ class AssistantController(
 
     /**
      * Runs [request] (by default the last one) again, as if it were made now: after a permission it needed was granted
-     * ([ResultAction.permission]).
+     * ([ResultAction.permission]), or the phone was unlocked for it ([ResultAction.UNLOCK]).
      */
     fun rerun(request: Request? = lastRequest) {
         val again = request ?: return
@@ -213,7 +266,7 @@ class AssistantController(
 
     /**
      * Card buttons that stay in the flow. Returns false for the ones the host handles: open, settings, and the ones that
-     * ask for a permission, which only an activity can.
+     * ask for a permission or to unlock the phone, which only an activity can.
      */
     fun onAction(action: ResultAction): Boolean {
         when (action) {
@@ -247,6 +300,7 @@ class AssistantController(
             ResultAction.GRANT_BLUETOOTH,
             ResultAction.GRANT_BACKGROUND_LOCATION,
             ResultAction.NOTIFICATION_ACCESS,
+            ResultAction.UNLOCK,
             -> return false
         }
         return true
@@ -274,9 +328,15 @@ class AssistantController(
         }
     }
 
+    /** Stops reading aloud. */
+    private fun hush() {
+        speaker?.stop()
+        mutableState.update { it.copy(speaking = false) }
+    }
+
     private fun onSpeech(event: SpeechEvent) {
         when (event) {
-            SpeechEvent.Ready, SpeechEvent.Speaking -> Unit
+            SpeechEvent.Ready, SpeechEvent.Speaking, SpeechEvent.Ended -> Unit
 
             is SpeechEvent.Level -> mutableLevel.value = event.value
 
@@ -289,7 +349,13 @@ class AssistantController(
                 )
             }
 
-            is SpeechEvent.Error -> showSpeechError(event.error)
+            is SpeechEvent.Error -> if (event.error == SpeechError.NO_MATCH && state.value.result != null) {
+                // No answer to the question on screen: it stays, with its chips, and nothing went wrong.
+                mutableLevel.value = 0f
+                mutableState.update { it.copy(phase = AssistantPhase.RESULT, text = "") }
+            } else {
+                showSpeechError(event.error)
+            }
         }
     }
 
@@ -317,36 +383,42 @@ class AssistantController(
             } catch (e: Exception) {
                 Response.Failed(failedSay(), e.message)
             }
+            val shown = response.toResultUi(otherLabel)
             mutableState.value = AssistantUiState(
                 phase = AssistantPhase.RESULT,
                 text = "",
-                result = response.toResultUi(otherLabel),
+                result = shown,
                 heard = request?.text?.takeIf { it.isNotBlank() },
                 heardByVoice = request?.source == InputSource.VOICE,
             )
-            speak(response)
-            if (request != null) {
-                try {
-                    onHandled(request, response)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                }
-            }
+            // On its own, so that whatever comes next does not cut it off.
+            if (request != null) scope.launch { orElse(Unit) { onHandled(request, response) } }
+            // With the voice off the question is only read, so its answer is listened to at once.
+            if (!speak(response) { listenForAnswer(shown) }) listenForAnswer(shown)
         }
     }
 
-    private suspend fun speak(response: Response) {
-        val speaker = speaker ?: return
-        if (!handsFree) return
-        val enabled = try {
-            speakReplies()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            false
+    /** Reads [response] aloud in a spoken conversation, and [then] goes on. False when there is nothing to say. */
+    private suspend fun speak(response: Response, then: () -> Unit): Boolean {
+        val speaker = speaker ?: return false
+        if (!handsFree || !orElse(false) { speakReplies() }) return false
+        val text = SpokenText.of(response.sayText()).ifEmpty { return false }
+        mutableState.update { it.copy(speaking = true) }
+        speaker.speak(text) { cutOff ->
+            mutableState.update { it.copy(speaking = false) }
+            // What another app says now would be heard as the answer.
+            if (!cutOff) then()
         }
-        if (enabled) SpokenText.of(response.sayText()).takeIf { it.isNotEmpty() }?.let(speaker::speak)
+        return true
+    }
+
+    /** What [read] gives, or [fallback] when it fails: a setting or a word list that cannot be read stops nothing. */
+    private suspend fun <T> orElse(fallback: T, read: suspend () -> T): T = try {
+        read()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        fallback
     }
 
     companion object {

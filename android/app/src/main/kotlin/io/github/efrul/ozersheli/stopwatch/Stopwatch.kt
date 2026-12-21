@@ -78,6 +78,12 @@ class Stopwatch(private val store: StopwatchStore, private val clock: Clock, pri
         display.showRunning(startedAt)
     }
 
+    /** Shows its notification again if it is running: a force stop and a reboot take it away, and the start is kept. */
+    @Synchronized
+    fun restore() {
+        store.startedAt?.let(display::showRunning)
+    }
+
     companion object {
         /** "05:12", or "1:05:12" past an hour: how the notification shows a stopped time. */
         fun clockText(elapsedMillis: Long): String {

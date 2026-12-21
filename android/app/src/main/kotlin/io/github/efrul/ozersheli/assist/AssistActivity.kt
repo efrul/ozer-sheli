@@ -1,13 +1,17 @@
 package io.github.efrul.ozersheli.assist
 
 import android.Manifest
+import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.os.SystemClock
+import android.speech.RecognizerIntent
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -15,9 +19,13 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import io.github.efrul.ozersheli.OzerApp
@@ -32,17 +40,34 @@ import io.github.efrul.ozersheli.widgets.WidgetIntents
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * The assistant as a translucent activity (docs/platform/assistant.md): `ACTION_ASSIST`, `VOICE_COMMAND`, widgets,
- * the quick-settings tile, and typing from the assistant window (`startAssistantActivity`), which cannot show a
- * keyboard reliably. Shows over the lock screen. Repeated launches within 100 ms are ignored. The suggested actions
- * widget sends only an action's id ([WidgetIntents.MODE_RUN]), which [runSuggestion] looks up in the ranking.
+ * The assistant as a translucent activity (docs/platform/assistant.md): `ACTION_ASSIST`, the button of headsets
+ * ([HEADSET_ACTIONS]), widgets, the quick-settings tile, and typing from the assistant window
+ * (`startAssistantActivity`), which cannot show a keyboard reliably. Shows over the lock screen, where private requests
+ * ask to unlock the phone ([ResultAction.UNLOCK]); a headset also turns the screen on. Repeated launches within 100 ms
+ * are ignored. The suggested actions widget sends only an action's id ([WidgetIntents.MODE_RUN]), which [runSuggestion]
+ * looks up in the ranking.
  */
 class AssistActivity : ComponentActivity() {
     private val viewModel: AssistantViewModel by viewModels()
     private val controller get() = viewModel.controller
+    private val graph get() = (application as OzerApp).graph
     private var lastHandled = 0L
+
+    /**
+     * Until then ([SystemClock.elapsedRealtime]) a stop is the screen still turning on, and nothing that covers the
+     * window: an activity opened while the screen is off is started, stopped with the sleeping screen a moment later, and
+     * started again once the screen is on.
+     */
+    private var wakingUntil = 0L
+
+    /** What the system's unlock screen was asked for, while it is up over this window or in its place. */
+    private var unlocking: Any? = null
+
+    /** Over the lock screen the suggested actions, which name people and reminders, are not shown. */
+    private var locked by mutableStateOf(false)
 
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) controller.startListening() else controller.showSpeechError(SpeechError.PERMISSION)
@@ -81,8 +106,12 @@ class AssistActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) setShowWhenLocked(true)
-        val graph = (application as OzerApp).graph
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(true)
+        } else {
+            @Suppress("DEPRECATION")
+            window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
+        }
         setContent {
             val appearance by graph.settings.appearance.collectAsStateWithLifecycle(AppearanceSettings())
             OzerAppTheme(appearance) {
@@ -90,10 +119,14 @@ class AssistActivity : ComponentActivity() {
                 val level by controller.level.collectAsStateWithLifecycle()
                 val ranked by remember { graph.suggestions.observe() }.collectAsStateWithLifecycle(emptyList())
                 val create = remember { createMenuItems(this@AssistActivity) }
+                // Whoever asks from a headset touches nothing: the screen stays on until they were heard and answered.
+                val talking = state.speaking || state.phase == AssistantPhase.LISTENING ||
+                    state.phase == AssistantPhase.THINKING
+                SideEffect { window.decorView.keepScreenOn = talking }
                 AssistantOverlay(
                     state = state,
                     level = { level },
-                    suggestions = ranked.toChips(),
+                    suggestions = if (locked) emptyList() else ranked.toChips(),
                     onEvent = ::onEvent,
                     createItems = create,
                 )
@@ -114,16 +147,55 @@ class AssistActivity : ComponentActivity() {
         handle(intent)
     }
 
+    override fun onStart() {
+        super.onStart()
+        locked = graph.lockedPhone.isClosed()
+    }
+
+    override fun onRestart() {
+        super.onRestart()
+        // The screen is on: from here on a stop means that something covers the window.
+        wakingUntil = 0L
+    }
+
     override fun onStop() {
         super.onStop()
-        // The overlay belongs to the moment: once something else covers it, it is done.
-        if (!isChangingConfigurations) finish()
+        if (isChangingConfigurations || unlocking != null) return
+        val waking = wakingUntil - SystemClock.elapsedRealtime()
+        if (waking > 0) {
+            // The use review, U6: closed here, a headset's press opened the window for a tenth of a second.
+            lifecycleScope.launch {
+                delay(waking)
+                finishIfStopped()
+            }
+        } else {
+            // The overlay belongs to the moment: once something else covers it, it is done.
+            finish()
+        }
+    }
+
+    private fun finishIfStopped() {
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) finish()
+    }
+
+    /** Turns the screen on for a headset's press, over the lock screen too, and lets it take its time. */
+    private fun wakeScreen() {
+        if (getSystemService(PowerManager::class.java).isInteractive) return
+        wakingUntil = SystemClock.elapsedRealtime() + WAKE_MS
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setTurnScreenOn(true)
+        } else {
+            @Suppress("DEPRECATION")
+            window.addFlags(WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
+        }
     }
 
     private fun handle(intent: Intent?) {
         val now = SystemClock.elapsedRealtime()
         if (now - lastHandled < DEBOUNCE_MS) return
         lastHandled = now
+        unlocking = null
+        if (intent?.action in HEADSET_ACTIONS) wakeScreen()
         when (modeOf(intent)) {
             WidgetIntents.MODE_LISTEN -> listen()
 
@@ -135,21 +207,23 @@ class AssistActivity : ComponentActivity() {
             MODE_GRANT -> {
                 controller.reset()
                 val pending = AccessHandoff.take() ?: return
-                handedOver = pending.request
-                accessPrompt.ask(pending.permission) { access.launch(ResultAction.request(it)) }
+                if (pending.permission == null) {
+                    unlock(pending.request, handedOver = true)
+                } else {
+                    handedOver = pending.request
+                    accessPrompt.ask(pending.permission) { access.launch(ResultAction.request(it)) }
+                }
             }
 
             // An id that is no longer suggested leaves the window open with today's suggestions.
             WidgetIntents.MODE_RUN -> {
                 controller.reset()
                 val id = intent?.getStringExtra(WidgetIntents.EXTRA_SUGGESTION_ID)
-                val graph = (application as OzerApp).graph
                 lifecycleScope.launch { controller.runSuggestion(graph.suggestions, id) }
             }
 
             else -> {
                 controller.reset()
-                val graph = (application as OzerApp).graph
                 lifecycleScope.launch {
                     if (graph.settings.assistant.first().autoListen && hasMic()) controller.startListening()
                 }
@@ -158,7 +232,7 @@ class AssistActivity : ComponentActivity() {
     }
 
     private fun modeOf(intent: Intent?): String? = when (intent?.action) {
-        Intent.ACTION_VOICE_COMMAND -> WidgetIntents.MODE_LISTEN
+        in HEADSET_ACTIONS -> WidgetIntents.MODE_LISTEN
         WidgetIntents.ACTION_OPEN_ASSISTANT -> intent.getStringExtra(WidgetIntents.EXTRA_MODE)
         else -> intent?.getStringExtra(WidgetIntents.EXTRA_MODE)
     }
@@ -197,13 +271,50 @@ class AssistActivity : ComponentActivity() {
 
             is AssistantEvent.Action -> if (!controller.onAction(event.action)) hostAction(event.action)
 
+            AssistantEvent.Reading -> controller.keepOpen()
+
             AssistantEvent.Dismiss -> finish()
 
             AssistantEvent.OpenApp -> {
-                startActivity(openIntentFor(this, controller.state.value.result?.toolId))
+                startActivity(controller.openAppIntent(this))
                 finish()
             }
         }
+    }
+
+    /**
+     * Asks Android to unlock the phone, and then runs [request]. When it stays locked, the card that asked stays too;
+     * with nothing to go back to ([handedOver] by the assistant window) the activity closes.
+     */
+    private fun unlock(request: Request?, handedOver: Boolean = false) {
+        // A second tap on the button, before the unlock screen is there.
+        if (unlocking != null) return
+        val asked = Any()
+        unlocking = asked
+        fun answered(patience: Long) {
+            lifecycleScope.launch {
+                withTimeoutOrNull(patience) { while (graph.lockedPhone.isClosed()) delay(UNLOCK_POLL_MS) }
+                // The window was opened again meanwhile, for something else.
+                if (unlocking !== asked) return@launch
+                unlocking = null
+                locked = graph.lockedPhone.isClosed()
+                when {
+                    !locked -> controller.rerun(request)
+                    handedOver -> finish()
+                    else -> finishIfStopped()
+                }
+            }
+        }
+        val callback = object : KeyguardManager.KeyguardDismissCallback() {
+            // Android may say so a moment before it counts the phone as unlocked.
+            override fun onDismissSucceeded() = answered(UNLOCK_MS)
+
+            override fun onDismissCancelled() = answered(0L)
+
+            // Also when there is nothing left to dismiss: a finger on the sensor unlocked the phone meanwhile.
+            override fun onDismissError() = answered(0L)
+        }
+        getSystemService(KeyguardManager::class.java).requestDismissKeyguard(this, callback)
     }
 
     private fun hostAction(action: ResultAction) {
@@ -225,6 +336,8 @@ class AssistActivity : ComponentActivity() {
                 finish()
             }
 
+            ResultAction.UNLOCK -> unlock(controller.lastAsked)
+
             else -> action.permission?.let { p -> accessPrompt.ask(p) { access.launch(ResultAction.request(it)) } }
         }
     }
@@ -232,10 +345,26 @@ class AssistActivity : ComponentActivity() {
     companion object {
         private const val DEBOUNCE_MS = 100L
 
+        /** Longer than a phone in deep sleep takes to turn its screen on. */
+        private const val WAKE_MS = 3_000L
+
+        private const val UNLOCK_MS = 1_000L
+        private const val UNLOCK_POLL_MS = 50L
+
+        /**
+         * What a press on a headset's button sends: Bluetooth ones the first, and wired ones the others, with the phone
+         * unlocked and its screen on, and otherwise (`MediaSessionService` in Android).
+         */
+        val HEADSET_ACTIONS = setOf(
+            Intent.ACTION_VOICE_COMMAND,
+            RecognizerIntent.ACTION_WEB_SEARCH,
+            RecognizerIntent.ACTION_VOICE_SEARCH_HANDS_FREE,
+        )
+
         /** Text to start typing with ("פתק: "). */
         const val EXTRA_PREFILL = "io.github.efrul.ozersheli.extra.PREFILL"
 
-        /** Ask for the permission that the assistant window handed over ([AccessHandoff]), then run its request. */
+        /** Ask for what the assistant window handed over ([AccessHandoff]), then run its request. */
         const val MODE_GRANT = "grant"
     }
 }

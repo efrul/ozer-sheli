@@ -18,9 +18,11 @@ import io.github.efrul.ozersheli.packs.InstalledPack
 import io.github.efrul.ozersheli.packs.PackCandidate
 import io.github.efrul.ozersheli.packs.PackImportException
 import io.github.efrul.ozersheli.packs.PackReader
+import io.github.efrul.ozersheli.platform.HeadsetPress
 import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
 import io.github.efrul.ozersheli.platform.SecureSettings
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -63,6 +65,7 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     private val rootRefused = MutableStateFlow(false)
     private val mutableImport = MutableStateFlow<PackImportUi?>(null)
     val packImport: StateFlow<PackImportUi?> = mutableImport.asStateFlow()
+    private var reading: Job? = null
 
     val state: StateFlow<SettingsUiState> = combine(
         graph.settings.assistant,
@@ -76,11 +79,16 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         val imported = graph.packStore.installed()
         val builtin = BuiltinPacks.summaries(graph.context.assets, PackReader(graph.packVerifier))
         SettingsUiState(
+            forceStopped = graph.lastExit.wasForceStop(),
             isDefaultAssistant = graph.capabilities.isDefaultAssistant(),
             engines = graph.speechEngines.installed(),
             engine = assistant.speechEngine,
             autoListen = assistant.autoListen,
             speakReplies = assistant.speakReplies,
+            listenAfterQuestion = assistant.listenAfterQuestion,
+            listeningSound = assistant.listeningSound,
+            listeningVibration = assistant.listeningVibration,
+            headset = HeadsetPress.entries.associateWith(graph.headsetButton::answer),
             micGranted = graph.capabilities.canRecordAudio(),
             historyEnabled = assistant.historyEnabled,
             directCalls = assistant.directCalls && ContextCompat.checkSelfPermission(
@@ -114,7 +122,7 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         )
     }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
-    /** Re-reads what can change outside the app: the default assistant, the mic permission, speech engines. */
+    /** Re-reads what can change outside the app: the default assistant, who answers a headset, the mic permission. */
     fun refresh() {
         refreshes.update { it + 1 }
     }
@@ -129,6 +137,18 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
 
     fun setSpeakReplies(enabled: Boolean) {
         viewModelScope.launch { graph.settings.setSpeakReplies(enabled) }
+    }
+
+    fun setListenAfterQuestion(enabled: Boolean) {
+        viewModelScope.launch { graph.settings.setListenAfterQuestion(enabled) }
+    }
+
+    fun setListeningSound(enabled: Boolean) {
+        viewModelScope.launch { graph.settings.setListeningSound(enabled) }
+    }
+
+    fun setListeningVibration(enabled: Boolean) {
+        viewModelScope.launch { graph.settings.setListeningVibration(enabled) }
     }
 
     fun setZmanimCity(id: String) {
@@ -178,9 +198,11 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         viewModelScope.launch { graph.history.clear() }
     }
 
+    /** Reads the pack at [uri] for its review. One that is still being read, from the cloud for example, gives way. */
     fun importPack(uri: Uri) {
+        reading?.cancel()
         mutableImport.value = PackImportUi.Reading
-        viewModelScope.launch {
+        reading = viewModelScope.launch {
             mutableImport.value = withContext(Dispatchers.IO) {
                 try {
                     val bytes =
@@ -229,6 +251,7 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     }
 
     fun dismissImport() {
+        reading?.cancel()
         mutableImport.value = null
     }
 

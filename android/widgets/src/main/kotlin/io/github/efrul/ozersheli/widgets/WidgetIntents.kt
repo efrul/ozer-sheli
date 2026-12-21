@@ -52,6 +52,7 @@ object WidgetIntents {
 
     const val SOURCE_WIDGET = "widget"
     const val SOURCE_TILE = "tile"
+    const val SOURCE_SHORTCUT = "shortcut"
 
     fun openAssistant(context: Context, mode: String, source: String = SOURCE_WIDGET): Intent =
         Intent(ACTION_OPEN_ASSISTANT)

@@ -27,6 +27,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -57,7 +58,8 @@ fun interface AutomationNotifier {
  *   when steps ran.
  * - [runNow] runs an automation's steps by hand, whatever its trigger, conditions and state, and records the run.
  * - [restoreAlarms] sets again the alarms that are stored, without the engine, and [rearmAll] arms every automation
- *   anew: alarms do not survive a reboot, and a change of clock or time zone moves them.
+ *   anew: alarms do not survive a reboot or a force stop, and a change of clock or time zone moves them. [missed] tells
+ *   whether one lost its alarm before it went off.
  *
  * Times are read in [zone], the device's time zone at that moment: "כל יום ב-07:00" is 07:00 where the phone is.
  * Changes of one automation's state are made one at a time, but never while steps run, which may take a while.
@@ -140,9 +142,9 @@ class AutomationManager(
     }
 
     /**
-     * Sets again every alarm that is stored and still to come, without the engine: after a reboot, which clears them,
-     * they are back at once, even when the engine takes long to build or does not. A time that passed while the phone
-     * was off is not run late; [rearmAll] arms the one after it. Returns how many alarms were set.
+     * Sets again every alarm that is stored and still to come, without the engine: after a reboot or a force stop
+     * cleared them, they are back at once, even when the engine takes long to build or does not. A time that passed
+     * while the phone was off is not run late; [rearmAll] arms the one after it. Returns how many alarms were set.
      */
     suspend fun restoreAlarms(): Int = lock.withLock {
         val now = clock.millis()
@@ -151,6 +153,15 @@ class AutomationManager(
             alarms.set(saved.id, Instant.ofEpochMilli(at))
             true
         }
+    }
+
+    /**
+     * Whether an automation that is on is still armed for a time that passed [ago] or more: its alarm was cleared
+     * before it went off, and since a run arms the next time, only [rearmAll] brings it back.
+     */
+    suspend fun missed(ago: Duration): Boolean {
+        val before = clock.millis() - ago.toMillis()
+        return repository.all().any { saved -> saved.enabled && saved.nextAt?.let { it <= before } == true }
     }
 
     /** Arms every automation anew, and drops runs older than [RUNS_KEPT_DAYS] from the history. */

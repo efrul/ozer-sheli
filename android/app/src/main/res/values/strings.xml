@@ -13,6 +13,18 @@
     <!-- The automations tile: "אוטומציות" with its state under it. -->
     <string name="tile_automations_on">פעילות</string>
     <string name="tile_automations_paused">מושהות</string>
+    <!-- Shortcuts to the assistant: a long press on the app's icon (xml/shortcuts.xml), and the choice that other apps'
+         lists of shortcuts lead to (AssistantShortcutActivity). The labels name the shortcut where it is put. -->
+    <string name="shortcut_title">מה הקיצור יפתח?</string>
+    <string name="shortcut_listen">דיבור</string>
+    <string name="shortcut_listen_body">ההאזנה מתחילה מיד</string>
+    <string name="shortcut_listen_label">דיבור לעוזר</string>
+    <string name="shortcut_type">הקלדה</string>
+    <string name="shortcut_type_body">המקלדת נפתחת מיד</string>
+    <string name="shortcut_type_label">הקלדה לעוזר</string>
+    <string name="shortcut_create">תפריט היצירה</string>
+    <string name="shortcut_create_body">פתק, תזכורת, רשימה או אוטומציה</string>
+    <string name="shortcut_create_label">יצירה בעוזר</string>
 
     <!-- Common actions -->
     <string name="action_cancel">ביטול</string>
@@ -41,6 +53,7 @@
     <string name="action_speech_settings">הגדרות דיבור</string>
     <string name="action_type_instead">הקלדה במקום</string>
     <string name="action_undo">ביטול</string>
+    <string name="action_unlock">פתיחת הנעילה</string>
     <string name="nav_back">חזרה</string>
 
     <!-- Request flow -->
@@ -343,6 +356,15 @@
 
     <!-- Settings (screens.md §12) -->
     <string name="settings_title">הגדרות</string>
+    <!-- The phone force-stopped the app (docs/platform/automation.md §2): the card on top, and what its button explains. -->
+    <string name="settings_stopped_title">תזכורות בסיכון</string>
+    <string name="settings_stopped_body">הטלפון עצר את האפליקציה, וכשזה קורה תזכורות ואוטומציות עלולות ללכת לאיבוד. קבעתי אותן מחדש, אבל כדי שזה לא יקרה שוב צריך להחריג את האפליקציה בהגדרות הטלפון.</string>
+    <string name="settings_stopped_action">איך מחריגים</string>
+    <string name="settings_stopped_how">איך מחריגים את עוזר שלי</string>
+    <string name="settings_stopped_battery">בפרטי האפליקציה, תחת „סוללה”, לבחור „ללא הגבלות”. עד אנדרואיד 11 זה נקרא „אל תבצע אופטימיזציה”.</string>
+    <string name="settings_stopped_maker">בטלפונים שעוצרים אפליקציות יש בדרך כלל גם רשימה של היצרן, כמו „App blocker”, „הפעלה אוטומטית” או „אפליקציות מוגנות”, בהגדרות הסוללה או באפליקציית האבטחה. גם שם צריך לאשר ל„עוזר שלי” לפעול ברקע.</string>
+    <string name="settings_stopped_until">האזהרה נעלמת אחרי שהטלפון מפסיק לעצור את האפליקציה.</string>
+    <string name="settings_stopped_open">פרטי האפליקציה</string>
     <string name="settings_default_title">עוזר ברירת מחדל</string>
     <string name="settings_default_yes">אני עוזר ברירת המחדל במכשיר.</string>
     <string name="settings_default_no">עוד לא: עוזר אחר מוגדר כברירת מחדל.</string>
@@ -388,6 +410,23 @@
     <string name="onboarding_finish_examples">\"תזכיר לי מחר בשמונה לקנות חלב\"\n\"תוסיף חלב וביצים לרשימת קניות\"\n\"איזה תאריך עברי היום\"</string>
     <string name="settings_speak_replies">תשובה קולית</string>
     <string name="settings_speak_replies_body">לקרוא את התשובה בקול כשהבקשה נאמרה בדיבור</string>
+    <string name="settings_listen_after_question">הקשבה אחרי שאלה</string>
+    <string name="settings_listen_after_question_body">\"לאיזו שעה?\" והמיקרופון נפתח לתשובה, כשהבקשה נאמרה בדיבור</string>
+    <string name="settings_listening_sound">צליל בהקשבה</string>
+    <string name="settings_listening_sound_body">בתחילת ההקשבה ובסופה, גם באוזניות. במצב שקט נשאר רק הרטט</string>
+    <string name="settings_listening_vibration">רטט בהקשבה</string>
+    <string name="settings_listening_vibration_body">בתחילת ההקשבה ובסופה</string>
+    <string name="settings_headset">כפתור האוזניות</string>
+    <string name="settings_headset_ours">פותח אותי, גם כשהמסך כבוי</string>
+    <string name="settings_headset_asks">אין ברירת מחדל: כשהמסך כבוי, לחיצה לא פותחת כלום</string>
+    <string name="settings_headset_other">פותח את %1$s</string>
+    <string name="settings_headset_kind">%1$s: %2$s</string>
+    <string name="settings_headset_bluetooth">בלוטות׳</string>
+    <string name="settings_headset_wired">חוטיות</string>
+    <string name="settings_headset_none">אין ברירת מחדל</string>
+    <string name="settings_headset_how">אנדרואיד שואל בכל לחיצה את מי לפתוח, וכשהמסך כבוי לא רואים את השאלה. כדאי לענות עליה כאן, פעם אחת: „עוזר שלי”, ואז „תמיד”.</string>
+    <string name="settings_headset_how_other">„שינוי” פותח את הדף של האפליקציה שעונה היום. שם, תחת „פתיחה כברירת מחדל”, מנקים את הבחירה, וחוזרים לכאן.</string>
+    <string name="settings_headset_choose">בחירה</string>
     <string name="settings_mic">הרשאת מיקרופון</string>
     <string name="settings_mic_body">בלי מיקרופון אפשר רק להקליד</string>
     <string name="settings_appearance">מראה</string>

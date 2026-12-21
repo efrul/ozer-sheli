@@ -33,6 +33,8 @@ class OzerApp :
         ListeningService.createChannel(this)
         StopwatchNotifier.createChannel(this)
         AndroidUpdateNotifier.createChannel(this)
+        // The alarms and the stopwatch's notification go when the phone force-stops the app: set again at every start.
+        graph.appScope.launch { graph.alarmRestorer.onProcessStart() }
         graph.appScope.launch {
             graph.settings.assistant.collect { graph.speechEngines.preferred = it.speechEngine }
         }
