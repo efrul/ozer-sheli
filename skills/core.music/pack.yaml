@@ -19,7 +19,7 @@ lexicon:
     verbs:
       sound:                            # "תשמיע לי את…": pack-local, so a specific name
         fut: [תשמיע, תשמיעי, תשמיעו]
-        imp: [השמע, השמיעי, השמיעו]
+        imp: [השמיעי, השמיעו]             # not "השמע": it is "the sound" in "עוצמת השמע"
         inf: [להשמיע]
 
 lists:
