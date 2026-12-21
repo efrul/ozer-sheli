@@ -82,6 +82,33 @@ class WhichContactTest {
     }
 
     @Test
+    fun `two contacts by the same full name are told apart by where, not with a broken question`() = runTest {
+        val twice = listOf(
+            ContactPhone(1, "נועם לוי", "0521112222", primary = false, kind = "נייד"),
+            ContactPhone(5, "נועם לוי", "035553333", primary = false, kind = "בית"),
+        )
+        val data = ContactsFind(ContactsDirectory(Contacts(twice), Memory()))
+            .invoke(mapOf("query" to "נועם"), BuiltinContext(now)).data
+        assertEquals(true, data["ambiguous"])
+        assertEquals("לאיזה נועם לוי? יש שני מספרים, בנייד ובבית.", data["text"])
+        val requests = (data["items"] as List<*>).map { (it as Map<*, *>)["request"] }
+        assertEquals(listOf("להתקשר ל-052-111-2222", "להתקשר ל-03-555-3333"), requests)
+
+        val more = twice + ContactPhone(2, "נועם כהן", "0544445555", primary = false)
+        val withOther = ContactsFind(ContactsDirectory(Contacts(more), Memory()))
+            .invoke(mapOf("query" to "נועם"), BuiltinContext(now)).data
+        assertEquals("לאיזה נועם? נועם לוי בנייד, נועם לוי בבית או נועם כהן?", withOther["text"])
+
+        val noKind = listOf(
+            ContactPhone(1, "נועם לוי", "0521112222", primary = false),
+            ContactPhone(5, "נועם לוי", "035553333", primary = false),
+        )
+        val byNumber = ContactsFind(ContactsDirectory(Contacts(noKind), Memory()))
+            .invoke(mapOf("query" to "נועם"), BuiltinContext(now)).data
+        assertEquals("לאיזה נועם לוי? יש שני מספרים, במספר 052-111-2222 ובמספר 03-555-3333.", byNumber["text"])
+    }
+
+    @Test
     fun `one contact by that name, a full name or a nickname is not asked about`() = runTest {
         assertEquals(false, find("יעל")["ambiguous"])
         assertEquals(false, find("נועם כהן")["ambiguous"])

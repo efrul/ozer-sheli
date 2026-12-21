@@ -179,7 +179,7 @@ class ContactsFind(private val contacts: ContactsDirectory) : Builtin {
                 "count" to matches.size,
                 "matches" to matches.map { mapOf("name" to it.phone.name, "phone" to it.phone.number) },
                 "ambiguous" to ambiguous,
-                "text" to if (ambiguous) question(query, shown.map { it.phone.name }.distinct()) else null,
+                "text" to if (ambiguous) question(query, shown) else null,
                 "items" to shown.map { match ->
                     val phone = match.phone
                     val number = CallLines.number(phone.number)
@@ -218,8 +218,38 @@ class ContactsFind(private val contacts: ContactsDirectory) : Builtin {
         }
     }
 
-    private fun question(query: String, names: List<String>): String =
-        "לאיזה ${query.trim()}? " + names.dropLast(1).joinToString(", ") + " או " + names.last() + "?"
+    /**
+     * "לאיזה נועם? נועם לוי או נועם כהן?". A name offered twice is told apart by where: "נועם לוי בנייד או נועם לוי
+     * בבית", and when every one has the same name: "לאיזה נועם לוי? יש שני מספרים, בנייד ובבית."
+     */
+    private fun question(query: String, shown: List<ContactMatch>): String {
+        val names = shown.map { it.phone.name }
+        if (names.distinct().size == 1) {
+            val wheres = shown.map { where(it.phone, shown) }
+            return "לאיזה ${names[0]}? יש ${numbers(wheres.size)}, ${hebrewJoin(wheres)}."
+        }
+        val labels = shown.map { match ->
+            val name = match.phone.name
+            if (names.count { it == name } > 1) "$name ${where(match.phone, shown)}" else name
+        }
+        return "לאיזה ${query.trim()}? " + labels.dropLast(1).joinToString(", ") + " או " + labels.last() + "?"
+    }
+
+    /** "בנייד", or "במספר 052-111-2222" when its kind does not tell it from another number of the same name. */
+    private fun where(phone: ContactPhone, shown: List<ContactMatch>): String {
+        val kind = phone.kind?.takeIf { kind ->
+            shown.count { it.phone.name == phone.name && it.phone.kind == kind } == 1
+        }
+        return hebrewPrefix("ב", kind ?: "מספר ${CallLines.number(phone.number)}")
+    }
+
+    private fun numbers(count: Int): String = when (count) {
+        2 -> "שני מספרים"
+        3 -> "שלושה מספרים"
+        4 -> "ארבעה מספרים"
+        5 -> "חמישה מספרים"
+        else -> "$count מספרים"
+    }
 
     private companion object {
         const val PICK_WINDOW_MINUTES = 10L
