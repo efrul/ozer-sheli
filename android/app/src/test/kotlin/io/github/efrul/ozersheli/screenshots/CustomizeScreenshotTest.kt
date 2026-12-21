@@ -4,10 +4,8 @@ import android.app.Application
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollToKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.data.prefs.HomeLayout
 import io.github.efrul.ozersheli.data.prefs.HomeSection
@@ -32,7 +30,10 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = Application::class)
 class CustomizeScreenshotTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val device = ShotDevice()
+
+    @get:Rule(order = 1)
     val compose = createComposeRule()
 
     @Test
@@ -90,7 +91,7 @@ class CustomizeScreenshotTest {
         compose.onNode(
             SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange),
         ).performScrollToKey("presets-title")
-        compose.onRoot().captureRoboImage(Shots.path("customize_color"))
+        compose.captureRoot("customize_color")
     }
 
     /** Assistant instead of Rubik, spacious, and reduced motion: the font, density and motion sections in view. */
@@ -113,7 +114,7 @@ class CustomizeScreenshotTest {
         }
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
             .performScrollToKey("contrast-title")
-        compose.onRoot().captureRoboImage(Shots.path("customize_type"))
+        compose.captureRoot("customize_type")
     }
 
     /** "סדר הלוח": notes moved up, and the device stats hidden. */
@@ -143,6 +144,24 @@ class CustomizeScreenshotTest {
         }
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
             .performScrollToKey("home-title")
-        compose.onRoot().captureRoboImage(Shots.path("customize_home_order"))
+        compose.captureRoot("customize_home_order")
     }
+
+    // The same, on the mini phone.
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneExpressive() = expressive()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneColor() = redMediumContrast()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneType() = assistantSpaciousReducedMotion()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneHomeOrder() = homeOrder()
 }

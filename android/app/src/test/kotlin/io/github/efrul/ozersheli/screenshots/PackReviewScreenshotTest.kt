@@ -26,7 +26,10 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = Application::class)
 class PackReviewScreenshotTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val device = ShotDevice()
+
+    @get:Rule(order = 1)
     val compose = createComposeRule()
 
     private val manifest = """
@@ -46,15 +49,19 @@ class PackReviewScreenshotTest {
         review()
         // The tools are listed with a plain comma, as the review's other lists are: "،" is the Arabic comma.
         compose.onNodeWithText("טיימר לבישול, המרת כמויות, חסר במטבח").assertExists()
-        captureScreen("pack_review")
+        compose.captureScreen("pack_review")
     }
 
     /** Dark, in another preset: the caution must read as one whatever the preset's hues. */
     @Test
     fun packReviewDark() {
         review(StylePresets.Calm, dark = true)
-        captureScreen("pack_review_dark")
+        compose.captureScreen("pack_review_dark")
     }
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhonePackReview() = packReview()
 
     private fun review(preset: StylePreset = StylePresets.Expressive, dark: Boolean = false) {
         val candidate = PackReader(PackVerifier(null)).read(manifest)

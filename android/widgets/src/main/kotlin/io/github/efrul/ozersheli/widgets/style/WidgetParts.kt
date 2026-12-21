@@ -10,6 +10,7 @@ import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.LocalContext
 import androidx.glance.action.Action
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.appWidgetBackground
@@ -266,6 +267,13 @@ internal fun EmptyState(
     }
 }
 
+/**
+ * Whether the system font is so large that the text is tight in a widget, whose cells do not grow with it. What is
+ * secondary then makes room, a header's icon or a line of detail, so that no text is cut (docs/design/widgets.md).
+ */
+@Composable
+internal fun largeText(): Boolean = LocalContext.current.resources.configuration.fontScale >= LARGE_TEXT
+
 /** Makes [this] a tap target described by [description] (TalkBack). */
 internal fun GlanceModifier.tapTarget(onClick: Action, description: String): GlanceModifier =
     clickable(onClick).semantics { contentDescription = description }
@@ -290,3 +298,4 @@ internal object WidgetText {
 
 private val PILL_RADIUS = 100.dp
 private const val ICON_RATIO = 0.5f
+private const val LARGE_TEXT = 1.2f

@@ -66,6 +66,7 @@ import io.github.efrul.ozersheli.widgets.style.WidgetFrame
 import io.github.efrul.ozersheli.widgets.style.WidgetHeader
 import io.github.efrul.ozersheli.widgets.style.WidgetText
 import io.github.efrul.ozersheli.widgets.style.WidgetTheme
+import io.github.efrul.ozersheli.widgets.style.largeText
 import io.github.efrul.ozersheli.widgets.style.tapTarget
 import io.github.efrul.ozersheli.widgets.style.widgetPalette
 import io.github.efrul.ozersheli.widgets.widgetDependencies
@@ -303,8 +304,14 @@ private fun NextUpLine(item: NextUpItem?, today: LocalDate, zone: ZoneId) {
     val context = LocalContext.current
     val palette = widgetPalette
     Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-        ShapedIcon(icon = if (item is NextUpItem.Alarm) OzerIcons.Alarm else OzerIcons.Event, index = 0, size = 40.dp)
-        Spacer(GlanceModifier.width(10.dp))
+        if (largeText()) {
+            // The line under the text says what it is, so the text gets the icon's room.
+            Spacer(GlanceModifier.width(6.dp))
+        } else {
+            val icon = if (item is NextUpItem.Alarm) OzerIcons.Alarm else OzerIcons.Event
+            ShapedIcon(icon = icon, index = 0, size = 40.dp)
+            Spacer(GlanceModifier.width(10.dp))
+        }
         if (item == null) {
             Text(
                 text = context.getString(R.string.widget_next_up_none),
@@ -357,7 +364,7 @@ private fun NextUpFirst(item: NextUpItem?, zone: ZoneId) {
             Column(GlanceModifier.defaultWeight().tapTarget(item.open(context), item.title(context))) {
                 Text(
                     text = WidgetDates.time(item.at.atZone(zone).toLocalTime()),
-                    style = WidgetText.display(palette.content, 22.sp),
+                    style = WidgetText.display(palette.content, if (largeText()) 18.sp else 22.sp),
                     maxLines = 1,
                 )
                 Text(text = item.title(context), style = WidgetText.body(palette.content, 13.sp), maxLines = 2)

@@ -45,6 +45,7 @@ import io.github.efrul.ozersheli.widgets.style.ShapedIcon
 import io.github.efrul.ozersheli.widgets.style.WidgetFrame
 import io.github.efrul.ozersheli.widgets.style.WidgetText
 import io.github.efrul.ozersheli.widgets.style.WidgetTheme
+import io.github.efrul.ozersheli.widgets.style.largeText
 import io.github.efrul.ozersheli.widgets.style.tapTarget
 import io.github.efrul.ozersheli.widgets.style.widgetPalette
 import io.github.efrul.ozersheli.widgets.widgetDependencies
@@ -236,23 +237,29 @@ private fun HebrewDateContent(day: HebrewDayInfo, side: SideTime?, shape: Widget
     }
 }
 
-/** "ו׳ בטבת" over "רביעי, 16.12 · ויגש" (or the holiday on a holiday), and after sunset "רביעי בערב · ויגש". */
+/**
+ * "ו׳ בטבת" over "רביעי, 16.12 · ויגש" (or the holiday on a holiday), and after sunset "רביעי בערב · ויגש". With large
+ * text, "ויגש" has a line of its own.
+ */
 @Composable
 private fun NarrowDate(day: HebrewDayInfo) {
     val context = LocalContext.current
     val palette = widgetPalette
     val civil = if (day.evening) weekday(context, day, WidgetDates.shortWeekday(day.date)) else gregorianShort(day.date)
+    val details = listOfNotNull(civil, day.holiday ?: day.parsha)
     Column(verticalAlignment = Alignment.CenterVertically) {
         Text(text = day.dayAndMonth, style = WidgetText.display(palette.content, 20.sp), maxLines = 1)
-        Text(
-            text = listOfNotNull(civil, day.holiday ?: day.parsha).joinToString(" · "),
-            style = WidgetText.label(palette.contentVariant),
-            maxLines = 1,
-        )
+        (if (largeText()) details else listOf(details.joinToString(" · "))).forEach { line ->
+            Text(text = line, style = WidgetText.label(palette.contentVariant), maxLines = 1)
+        }
     }
 }
 
-/** An icon, the full Hebrew date over the Gregorian one, and at the end candle lighting or the next zman ([SideTime]). */
+/**
+ * An icon, the full Hebrew date over the Gregorian one with the holiday and the parsha, and at the end candle lighting
+ * or the next zman ([SideTime]). With large text the Hebrew date takes two lines, and under it there is only the
+ * holiday or the parsha, if there is one.
+ */
 @Composable
 private fun WideDate(day: HebrewDayInfo, time: SideTime?, today: LocalDate) {
     val context = LocalContext.current
@@ -277,15 +284,20 @@ private fun WideDate(day: HebrewDayInfo, time: SideTime?, today: LocalDate) {
         ShapedIcon(icon = icon, index = 0, size = 44.dp)
         Spacer(GlanceModifier.width(12.dp))
         Column(GlanceModifier.defaultWeight()) {
-            Text(text = day.full, style = WidgetText.title(palette.content, 17.sp), maxLines = 1)
+            val large = largeText()
+            Text(
+                text = day.full,
+                style = WidgetText.title(palette.content, 17.sp),
+                maxLines = if (large) 2 else 1,
+            )
             val extras =
                 listOfNotNull(day.holiday, day.parsha?.let { context.getString(R.string.widget_hebrew_parsha, it) })
+            val short = "${weekday(context, day, WidgetDates.shortWeekday(day.date))}, ${WidgetDates.numeric(day.date)}"
             Text(
-                text = if (extras.isEmpty()) {
-                    "${weekday(context, day, WidgetDates.weekday(day.date))}, ${WidgetDates.dayMonth(day.date)}"
-                } else {
-                    val short = weekday(context, day, WidgetDates.shortWeekday(day.date))
-                    (listOf("$short, ${WidgetDates.numeric(day.date)}") + extras).joinToString(" · ")
+                text = when {
+                    large -> extras.firstOrNull() ?: short
+                    extras.isNotEmpty() -> (listOf(short) + extras).joinToString(" · ")
+                    else -> "${weekday(context, day, WidgetDates.weekday(day.date))}, ${WidgetDates.dayMonth(day.date)}"
                 },
                 style = WidgetText.body(palette.contentVariant, 13.sp),
                 maxLines = 1,
@@ -302,23 +314,28 @@ private fun WideDate(day: HebrewDayInfo, time: SideTime?, today: LocalDate) {
 }
 
 /**
- * A calendar page in a shape: "רביעי 16.12" ("רביעי בערב" after sunset), a large "ו׳", the month, and the holiday or the
- * parsha.
+ * A calendar page in a shape: "רביעי 16.12" ("רביעי בערב" after sunset), a large "ו׳", the month, and the holiday or
+ * the parsha. With large text the last one gives way, since the shape is narrow at its top and bottom.
  */
 @Composable
 private fun SquareDate(day: HebrewDayInfo) {
     val context = LocalContext.current
     val palette = widgetPalette
     val name = WidgetDates.shortWeekday(day.date)
+    val large = largeText()
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = if (day.evening) weekday(context, day, name) else "$name ${WidgetDates.numeric(day.date)}",
             style = WidgetText.label(palette.contentVariant),
             maxLines = 1,
         )
-        Text(text = day.day, style = WidgetText.display(palette.content, 34.sp), maxLines = 1)
+        Text(
+            text = day.day,
+            style = WidgetText.display(palette.content, if (large) 28.sp else 34.sp),
+            maxLines = 1,
+        )
         Text(text = day.month, style = WidgetText.title(palette.content, 16.sp), maxLines = 1)
-        (day.holiday ?: day.parsha)?.let {
+        (day.holiday ?: day.parsha)?.takeUnless { large }?.let {
             Text(text = it, style = WidgetText.label(palette.contentVariant), maxLines = 1)
         }
     }

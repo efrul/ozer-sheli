@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -240,7 +241,8 @@ internal fun FlowKey(step: FlowStep, modifier: Modifier = Modifier) {
     }
     Box(
         modifier = modifier
-            .width(56.dp)
+            // The same width for the three, so that what they say lines up; it grows with the text, or "כאשר" is cut.
+            .width(56.dp * LocalDensity.current.fontScale)
             .heightIn(min = 28.dp)
             .background(container, RoundedCornerShape(50))
             .padding(horizontal = 8.dp, vertical = 4.dp),
