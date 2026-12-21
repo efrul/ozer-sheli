@@ -230,6 +230,31 @@ class AssistantControllerTest {
     }
 
     @Test
+    fun `try again after an action that failed runs the action again, not its name as a request`() = runTest {
+        val engine = FakeEngine()
+        val c = controller(engine)
+        val plan = Plan(steps = listOf(PlanStep(id = "s1", call = "torch.set")))
+        engine.nextRun = Response.Failed("לא הצלחתי.")
+        c.runPlan(plan, "פנס")
+        advanceUntilIdle()
+
+        engine.nextRun = Response.Done("הדלקתי את הפנס.")
+        assertTrue(c.onAction(ResultAction.RETRY))
+        advanceUntilIdle()
+        assertEquals(listOf("פנס", "פנס"), engine.ran)
+        assertTrue("its name is not sent as a request", engine.requests.isEmpty())
+
+        // A request after it is tried again as a request.
+        engine.next = Response.Failed("לא הצלחתי.")
+        c.submitText("תדליק את הפנס")
+        advanceUntilIdle()
+        c.onAction(ResultAction.RETRY)
+        advanceUntilIdle()
+        assertEquals(2, engine.requests.size)
+        assertEquals(2, engine.ran.size)
+    }
+
+    @Test
     fun `an action's plan runs through the engine, quietly when done, with its card when it asks first`() = runTest {
         val engine = FakeEngine()
         val handled = mutableListOf<Pair<Request, Response>>()

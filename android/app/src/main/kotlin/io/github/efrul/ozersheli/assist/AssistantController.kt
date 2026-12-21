@@ -89,6 +89,9 @@ class AssistantController(
 
     private var job: Job? = null
     private var lastRequest: Request? = null
+
+    /** The action the card on screen answers, when it was one ([runPlan]): "נסו שוב" runs it again, not its name. */
+    private var lastPlan: Pair<Plan, String>? = null
     private var handsFree = false
 
     /**
@@ -242,6 +245,7 @@ class AssistantController(
     fun show(answer: ShownAnswer) {
         reset()
         lastRequest = answer.request
+        lastPlan = null
         mutableState.value = answer.state
     }
 
@@ -326,9 +330,12 @@ class AssistantController(
             // As if it were asked now, and once: a tap while it runs is not another request.
             ResultAction.RETRY -> {
                 val again = lastRequest
+                val plan = lastPlan
                 when {
                     again == null -> startListening()
-                    state.value.phase != AssistantPhase.THINKING -> rerun(again)
+                    state.value.phase == AssistantPhase.THINKING -> Unit
+                    plan != null -> runPlan(plan.first, plan.second, again.source)
+                    else -> rerun(again)
                 }
             }
 
@@ -415,6 +422,7 @@ class AssistantController(
 
     private fun submit(request: Request, back: AssistantUiState? = null) {
         lastRequest = request
+        lastPlan = null
         if (request.source == InputSource.VOICE) handsFree = true
         // The answer to a question is that question's, even when it is also an action's name.
         val answering = mutableState.value.result?.awaitingAnswer == true
@@ -436,6 +444,7 @@ class AssistantController(
         val request = request(label, source)
         // "אישור" on a card that asks first shows the action's name as what was asked.
         lastRequest = request
+        lastPlan = plan to label
         runEngine(request, quiet, after) { engine.run(plan, label) }
     }
 
