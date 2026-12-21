@@ -253,7 +253,12 @@ class RuleRecognizer @JvmOverloads constructor(
             source = Source.RULES,
             matchedSentence = m.template.source,
             missing = missing,
-            specificity = Specificity(m.typedSlots, m.freeWords, m.literalWords),
+            specificity = Specificity(
+                m.typedSlots,
+                m.freeWords,
+                m.literalWords,
+                listItems = listItems(m),
+            ),
         )
     }
 
@@ -430,8 +435,12 @@ class RuleRecognizer @JvmOverloads constructor(
             val anchoredA = a.typedSlots + a.literalWords
             val anchoredB = b.typedSlots + b.literalWords
             if (anchoredA != anchoredB) return anchoredB.compareTo(anchoredA)
-            return b.literalWords.compareTo(a.literalWords)
+            if (a.literalWords != b.literalWords) return b.literalWords.compareTo(a.literalWords)
+            return listItems(b).compareTo(listItems(a))
         }
+
+        /** Typed values that are items of a closed list: a holiday by its name ranks above a date that reads it. */
+        fun listItems(m: TemplateMatch): Int = m.captures.count { !it.free && it.value is SlotValue.Enum }
 
         val ORDER: Comparator<Ranked> = Comparator { a, b -> compareMatches(a.match, b.match) }
     }

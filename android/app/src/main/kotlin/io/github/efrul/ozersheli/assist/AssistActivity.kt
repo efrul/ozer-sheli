@@ -224,7 +224,7 @@ class AssistActivity : ComponentActivity() {
             WidgetIntents.MODE_RUN -> {
                 controller.reset()
                 val id = intent?.getStringExtra(WidgetIntents.EXTRA_SUGGESTION_ID)
-                lifecycleScope.launch { controller.runSuggestion(graph.suggestions, id) }
+                lifecycleScope.launch { graph.runSuggestion(controller, this@AssistActivity, id, opened = ::finish) }
             }
 
             else -> {
@@ -265,11 +265,17 @@ class AssistActivity : ComponentActivity() {
                 listen()
             }
 
-            is AssistantEvent.Chip -> if (event.chip.key == ChipKeys.NEW_LIST) {
-                startActivity(newListIntent(this))
-                finish()
-            } else {
-                controller.onChip(event.chip)
+            is AssistantEvent.Chip -> when {
+                event.chip.key == ChipKeys.NEW_LIST -> {
+                    startActivity(newListIntent(this))
+                    finish()
+                }
+
+                event.chip.key.startsWith(ChipKeys.ACTION) -> lifecycleScope.launch {
+                    graph.runChipAction(controller, this@AssistActivity, event.chip, opened = ::finish)
+                }
+
+                else -> controller.onChip(event.chip)
             }
 
             is AssistantEvent.Option -> controller.onOption(event.option)

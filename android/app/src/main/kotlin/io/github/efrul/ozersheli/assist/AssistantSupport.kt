@@ -5,9 +5,10 @@ import android.content.Intent
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.MainActivity
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.actions.intentOf
+import io.github.efrul.ozersheli.actions.runAction
+import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
-import io.github.efrul.ozersheli.data.suggest.SuggestionFeed
-import io.github.efrul.ozersheli.data.suggest.SuggestionRun
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.engine.InputSource
@@ -68,30 +69,49 @@ suspend fun AppGraph.recordHistory(request: Request, response: Response) {
 const val SUGGESTION_CHIPS = 5
 
 /**
- * A ranked suggestion as a chip above the command bar: it sends its words or opens the keyboard with them, and
- * explains itself on long press ("למה זה מוצע?").
+ * A ranked suggestion as a chip above the command bar: words go as words (sent, or opened in the keyboard), and any
+ * other action by its id ([ChipKeys.action], run by [runChipAction]). It explains itself on long press ("למה זה מוצע?").
  */
 fun RankedSuggestion.toChip(): ChipItem = ChipItem(
     label = action.label,
     icon = OzerIcons.byName(action.icon),
-    key = when (val run = action.run) {
-        is SuggestionRun.Say -> ChipKeys.say(run.text)
-        is SuggestionRun.Type -> ChipKeys.type(run.prefill)
+    key = when (val does = action.does) {
+        is ActionDoes.Say -> ChipKeys.say(does.text)
+        is ActionDoes.Type -> ChipKeys.type(does.prefill)
+        else -> ChipKeys.action(action.id)
     },
     hint = explanation,
 )
 
 /**
- * Runs the suggested action [id] that a widget asked for, as its chip would: only an action the ranking offers now,
- * so an intent can never make the assistant run text of its own. Returns false, and does nothing, when [id] is no
- * longer suggested (the widget was drawn before the ranking changed).
+ * Runs the suggested action [id] that a widget or a chip asked for ([runAction]): only an action the ranking offers
+ * now, so an intent can never make the assistant run text of its own. A screen opens in the app. Returns false, and
+ * does nothing, when [id] is no longer suggested (the widget was drawn before the ranking changed).
  */
-suspend fun AssistantController.runSuggestion(feed: SuggestionFeed, id: String?): Boolean {
-    val suggestion = id?.let { feed.find(it) } ?: return false
-    when (val run = suggestion.action.run) {
-        is SuggestionRun.Say -> submitText(run.text, InputSource.WIDGET)
-        is SuggestionRun.Type -> startTyping(run.prefill)
+suspend fun AppGraph.runSuggestion(
+    controller: AssistantController,
+    context: Context,
+    id: String?,
+    source: InputSource = InputSource.WIDGET,
+    opened: () -> Unit = {},
+): Boolean {
+    val suggestion = id?.let { suggestions.find(it) } ?: return false
+    runAction(controller, suggestion.action, source) { screen ->
+        context.startActivity(intentOf(context, screen))
+        opened()
     }
+    return true
+}
+
+/** A chip that names an action ([ChipKeys.ACTION]) runs it; false for any other chip. [opened] after a screen opened. */
+suspend fun AppGraph.runChipAction(
+    controller: AssistantController,
+    context: Context,
+    chip: ChipItem,
+    opened: () -> Unit = {},
+): Boolean {
+    if (!chip.key.startsWith(ChipKeys.ACTION)) return false
+    runSuggestion(controller, context, chip.key.removePrefix(ChipKeys.ACTION), InputSource.TYPED, opened)
     return true
 }
 

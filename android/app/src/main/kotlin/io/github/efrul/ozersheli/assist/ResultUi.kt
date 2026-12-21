@@ -213,9 +213,14 @@ object ChipKeys {
     const val OTHER = "other"
     const val NEW_LIST = "new_list"
 
+    /** A suggested action that is not words (a switch, a screen, steps), by its id. */
+    const val ACTION = "action:"
+
     fun say(text: String) = SAY + text
 
     fun type(prefill: String) = TYPE + prefill
+
+    fun action(id: String) = ACTION + id
 }
 
 /**

@@ -17,16 +17,29 @@ import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.platform.DeviceInfo
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
-/** The flashlight. Tracks its state through the system callback, so "toggle" and undo know where it is. */
+/**
+ * The flashlight. Tracks its state through the system callback, so "toggle" and undo know where it is, and the torch
+ * tile shows it ([state]) even when another app turned it on.
+ */
 class TorchController(context: Context) {
     private val cameras: CameraManager? = context.getSystemService(CameraManager::class.java)
 
-    @Volatile
-    var isOn: Boolean = false
-        private set
+    private val on = MutableStateFlow(false)
+
+    /** Whether the torch is on, as the system last said. */
+    val state: StateFlow<Boolean> = on.asStateFlow()
+
+    var isOn: Boolean
+        get() = on.value
+        private set(value) {
+            on.value = value
+        }
 
     private val cameraId: String? by lazy {
         val manager = cameras ?: return@lazy null

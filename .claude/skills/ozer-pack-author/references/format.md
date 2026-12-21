@@ -131,7 +131,8 @@ params:
   time:
     type: time
     required: true
-    prefer: morning              # time policy: future (default) | morning | daytime ("בערב" alone is 19:00)
+    prefer: morning              # time policy: future (default) | morning | daytime ("בערב" alone is 19:00);
+                                 # on a date param, calendar (engine 0.5): only a day of a month ("כ״ו בטבת", "5 בינואר"), not "שבת" or "מחר"
     ask: { he: "לאיזו שעה?" }    # question when missing
     suggest: ["07:00", "08:00"]  # ready-made answer chips
   label:
@@ -149,7 +150,7 @@ params:
 | `number`, `integer`, `percent` | number | |
 | `duration` | seconds | `{d.minutes}`, `{d.seconds}`, `{d.human}` |
 | `time` | `HH:mm` | `{t.hour}`, `{t.minute}` |
-| `date` | `yyyy-MM-dd` | `{d.weekday}`, `{d.hebrew}` |
+| `date` | `yyyy-MM-dd` | `{d.weekday}`, `{d.hebrew}`. Also said as a Hebrew date ("כ״ו בטבת", "כו טבת") or "יום חמישי עוד שבועיים" |
 | `datetime` | ISO-8601 | `{w.epochMillis}`, `{w.time}`, `{w.date}` |
 | `weekdays` | list of days 1–7 | Sunday = 1. Days that repeat: "כל יום ראשון", "בימי חול", "כל"; one day alone ("ביום חמישי") is a date |
 | `boolean` | `true` / `false` | |
