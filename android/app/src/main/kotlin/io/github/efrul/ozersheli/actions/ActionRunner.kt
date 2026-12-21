@@ -20,6 +20,7 @@ import io.github.efrul.ozersheli.ui.navigation.NoteRoute
 import io.github.efrul.ozersheli.ui.navigation.NotesRoute
 import io.github.efrul.ozersheli.ui.navigation.RemindersRoute
 import io.github.efrul.ozersheli.ui.navigation.StopwatchRoute
+import io.github.efrul.ozersheli.ui.navigation.ZmanimRoute
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import java.time.LocalDateTime
 
@@ -87,6 +88,7 @@ suspend fun AppGraph.routeOf(context: Context, screen: AppScreen): Any = when (s
     AppScreen.HISTORY -> HistoryRoute
     AppScreen.STOPWATCH -> StopwatchRoute(tab = 0)
     AppScreen.TIMERS -> StopwatchRoute(tab = 1)
+    AppScreen.ZMANIM -> ZmanimRoute
 }
 
 /** The intent that opens [screen] in the app, from outside it: the assistant window, a widget. */
@@ -101,6 +103,7 @@ suspend fun AppGraph.intentOf(context: Context, screen: AppScreen): Intent = whe
     AppScreen.HISTORY -> main(context, MainActivity.ACTION_OPEN_HISTORY)
     AppScreen.STOPWATCH -> main(context, MainActivity.ACTION_OPEN_STOPWATCH).putExtra(MainActivity.EXTRA_TAB, 0)
     AppScreen.TIMERS -> main(context, MainActivity.ACTION_OPEN_STOPWATCH).putExtra(MainActivity.EXTRA_TAB, 1)
+    AppScreen.ZMANIM -> main(context, MainActivity.ACTION_OPEN_ZMANIM)
 }
 
 private suspend fun AppGraph.shoppingListId(context: Context): Long =
