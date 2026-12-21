@@ -68,6 +68,8 @@ data class HistoryRow(
     val said: String?,
     val time: String,
     val outcome: HistoryOutcome,
+    /** The tool it ran as, when it was done: "להריץ שוב" runs the same words as it, not as a new choice (U54). */
+    val toolId: String? = null,
 )
 
 data class HistoryGroup(val title: String, val rows: List<HistoryRow>)
@@ -100,6 +102,7 @@ data class HistoryUiState(
                                 said = entry.say,
                                 time = TIME.format(Instant.ofEpochMilli(entry.createdAt).atZone(zone)),
                                 outcome = outcome(entry.outcome),
+                                toolId = entry.toolId.takeIf { outcome(entry.outcome) == HistoryOutcome.DONE },
                             )
                         },
                     )
