@@ -50,6 +50,9 @@ class WidgetUpdater(private val context: Context, private val deps: WidgetDepend
         }
         launch { refreshOn(deps.settings.appearance) { refresh(*WidgetKind.entries.toTypedArray()) } }
         launch { refreshOn(deps.settings.zmanimCity) { refresh(WidgetKind.HEBREW_DATE) } }
+        // A switch turned over from the app, the widget or a request: "הפעולות שלי" says its new state.
+        launch { refreshOn(deps.switchStates()) { refresh(WidgetKind.MY_ACTIONS) } }
+        launch { refreshOn(deps.actions) { refresh(WidgetKind.MY_ACTIONS) } }
     }
 
     /** Runs [action] after each change of [source], skipping the value it starts with. */
