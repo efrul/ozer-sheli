@@ -11,9 +11,9 @@
 {"id": "massive-85", "text": "תגיד לי את התאריך של היום", "tool": "date.today", "tags": []}
 {"id": "massive-86", "text": "מה התאריך היום", "tool": "date.today", "tags": []}
 {"id": "massive-89", "text": "תוכל להזמין סושי לארוחת ערב הלילה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-100", "text": "מה התחזית של השבוע", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-102", "text": "מה מזג האוויר השבוע", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-103", "text": "תגיד לי את מזג האוויר השבוע", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-100", "text": "מה התחזית של השבוע", "tool": "web.weather", "tags": []}
+{"id": "massive-102", "text": "מה מזג האוויר השבוע", "tool": "web.weather", "tags": []}
+{"id": "massive-103", "text": "תגיד לי את מזג האוויר השבוע", "tool": "web.weather", "tags": []}
 {"id": "massive-122", "text": "שלחי חיוך לפנים שלי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-124", "text": "סירי ספרי לי בדיחה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-128", "text": "מה התאריך", "tool": "date.today", "tags": []}
@@ -25,44 +25,44 @@
 {"id": "massive-170", "text": "האם הם עושים משלוחים", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-171", "text": "olly האם הם עושים משלוחים", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-174", "text": "תגדירי השקמה לשבע בבוקר ביום חמישי", "tool": "alarm.set", "tags": []}
-{"id": "massive-177", "text": "ספרי לי על חדשות בכלכלה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-178", "text": "ספרי לי חדשות מהעולם", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-177", "text": "ספרי לי על חדשות בכלכלה", "tool": "web.news", "tags": []}
+{"id": "massive-178", "text": "ספרי לי חדשות מהעולם", "tool": "web.news", "tags": []}
 {"id": "massive-182", "text": "נגן את פלייליסט המזרחית שלי", "tool": "music.play", "tags": []}
 {"id": "massive-185", "text": "הדלק את הפלייליסט שלי ונגן את השיר השלישי בתור", "tool": "music.play", "tags": []}
 {"id": "massive-189", "text": "השתק עוצמת קול", "tool": "volume.mute", "tags": []}
 {"id": "massive-197", "text": "מה השעה", "tool": "time.now", "tags": []}
-{"id": "massive-216", "text": "איך מזג האוויר היום", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-219", "text": "כדאי לי להביא מטריה מחר", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-216", "text": "איך מזג האוויר היום", "tool": "web.weather", "tags": []}
+{"id": "massive-219", "text": "כדאי לי להביא מטריה מחר", "tool": "web.weather", "tags": []}
 {"id": "massive-220", "text": "נגן מוסיקה מרשימת הרוק שלי", "tool": "music.play", "tags": []}
 {"id": "massive-250", "text": "אני מרגיש ג'ז בערך עכשיו מה איתך", "tool": "music.play", "tags": []}
 {"id": "massive-254", "text": "אולי נגן קטע טוב מנגן הג'אז המועדף עליי", "tool": "music.play", "tags": []}
 {"id": "massive-258", "text": "אני לא יכול לשמוע אותך", "tool": "volume.adjust", "params": {"direction": "up"}, "tags": []}
 {"id": "massive-261", "text": "אני בקושי שומע אותך", "tool": "volume.adjust", "params": {"direction": "up"}, "tags": []}
 {"id": "massive-263", "text": "בוא נעשה אורות כחולים", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-279", "text": "מה התחזית להיום בדימונה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-281", "text": "מה שער ההמרה של דולר אמריקאי ללירה שטרלינג", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-279", "text": "מה התחזית להיום בדימונה", "tool": "web.weather", "tags": []}
+{"id": "massive-281", "text": "מה שער ההמרה של דולר אמריקאי ללירה שטרלינג", "tool": "web.news", "tags": []}
 {"id": "massive-290", "text": "הפעל שואב אבק", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-292", "text": "תדליקי שואב אבק", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-296", "text": "נגן את רשימת ההשמעה של נירוונה", "tool": "music.play", "tags": []}
 {"id": "massive-297", "text": "ערבב שירים של אייל גולן", "tool": "music.play", "tags": []}
-{"id": "massive-299", "text": "מה מצב מזג האוויר", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-299", "text": "מה מצב מזג האוויר", "tool": "web.weather", "tags": []}
 {"id": "massive-310", "text": "באיזה יום הסילבסטר השנה", "tool": "date.today", "tags": []}
 {"id": "massive-315", "text": "תהי בשקט עוד שעה בבקשה", "tool": "volume.mute", "tags": []}
 {"id": "massive-317", "text": "אל תדברי היום", "tool": "volume.mute", "tags": []}
-{"id": "massive-319", "text": "תגיד לי מה מזג האוויר בתל אביב יומיים מעכשיו", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-319", "text": "תגיד לי מה מזג האוויר בתל אביב יומיים מעכשיו", "tool": "web.weather", "tags": []}
 {"id": "massive-321", "text": "בטל את הטלוויזיה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-322", "text": "אפשר את המתג שלי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-329", "text": "שני משוגעים", "tool": "music.play", "tags": []}
-{"id": "massive-333", "text": "מה תנאי מזג האויר ביבנה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-334", "text": "הלוואי שהייתי יודעת מה מזג האוויר בתל אביב", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-344", "text": "האם מחר יהיה גשום", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-348", "text": "האם ירד גשם מחר", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-333", "text": "מה תנאי מזג האויר ביבנה", "tool": "web.weather", "tags": []}
+{"id": "massive-334", "text": "הלוואי שהייתי יודעת מה מזג האוויר בתל אביב", "tool": "web.weather", "tags": []}
+{"id": "massive-344", "text": "האם מחר יהיה גשום", "tool": "web.weather", "tags": []}
+{"id": "massive-348", "text": "האם ירד גשם מחר", "tool": "web.weather", "tags": []}
 {"id": "massive-355", "text": "איזה יום בשבוע זה הראשון באפריל", "tool": "date.today", "tags": []}
 {"id": "massive-360", "text": "מה השעה הנוכחית", "tool": "time.now", "tags": []}
 {"id": "massive-362", "text": "נגן את השיר השני של שיר של היי פייב", "tool": "music.play", "tags": []}
-{"id": "massive-366", "text": "תגיד לי את החדשות האחרונות בבקשה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-366", "text": "תגיד לי את החדשות האחרונות בבקשה", "tool": "web.news", "tags": []}
 {"id": "massive-379", "text": "אני רוצה שהמוסיקה תישמר תוכל לעשות זאת עבורי", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-385", "text": "מה החדשות המרעישות בידיעות אחרונות", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-385", "text": "מה החדשות המרעישות בידיעות אחרונות", "tool": "web.news", "tags": []}
 {"id": "massive-389", "text": "תדליק את השקע החכם", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-391", "text": "נגן שיר אקראי מהפלייליסט שלי", "tool": "music.play", "tags": []}
 {"id": "massive-393", "text": "נגן שיר רטרו בפלייליסט שלי", "tool": "music.play", "tags": []}
@@ -71,24 +71,24 @@
 {"id": "massive-407", "text": "תוכל לנגן מוזיקת רוק במשך השעה הקרובה", "tool": "music.play", "tags": []}
 {"id": "massive-411", "text": "את יכולה לספר לי בדיחה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-412", "text": "ספר לי בדיחה מצחיקה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-424", "text": "מה החדשות המתפרצות", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-424", "text": "מה החדשות המתפרצות", "tool": "web.news", "tags": []}
 {"id": "massive-426", "text": "תפעיל את שקע אחד", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-430", "text": "איך מזג האוויר עכשיו", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-430", "text": "איך מזג האוויר עכשיו", "tool": "web.weather", "tags": []}
 {"id": "massive-437", "text": "תפתחי תיקייה אביטר בנאי", "tool": "music.play", "tags": []}
-{"id": "massive-441", "text": "מה כותרות החדשות האחרונות", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-442", "text": "מה קורה בחדשות", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-441", "text": "מה כותרות החדשות האחרונות", "tool": "web.news", "tags": []}
+{"id": "massive-442", "text": "מה קורה בחדשות", "tool": "web.news", "tags": []}
 {"id": "massive-443", "text": "הגבר ווליום", "tool": "volume.adjust", "params": {"direction": "up"}, "tags": []}
 {"id": "massive-448", "text": "הפעל מכונת קפה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-451", "text": "תשיג לי את מחיר המניה של תל אביב טק העדכני ביותר", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-451", "text": "תשיג לי את מחיר המניה של תל אביב טק העדכני ביותר", "tool": "web.news", "tags": []}
 {"id": "massive-456", "text": "שנה את האורות בחדר השינה לירוק", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-473", "text": "נגן את לא תנצחו אותי", "tool": "music.play", "tags": []}
 {"id": "massive-475", "text": "אילו טעויות את נוהגת לעשות", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-484", "text": "מי שר את השיר הזה", "tool": "media.now", "tags": []}
-{"id": "massive-491", "text": "קר בחוץ", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-491", "text": "קר בחוץ", "tool": "web.weather", "tags": []}
 {"id": "massive-494", "text": "ספר לי בדיחה טובה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-506", "text": "תפתח שירים של שלומי שבת", "tool": "music.play", "tags": []}
 {"id": "massive-508", "text": "איזה התראות מוגדרות", "tool": "alarms.show", "tags": []}
-{"id": "massive-512", "text": "על ידי קבלת סימנים", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-512", "text": "על ידי קבלת סימנים", "tool": "web.weather", "tags": []}
 {"id": "massive-525", "text": "תכיני את ההזמנה בהקדם האפשרי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-527", "text": "את מכירה איזשהן בדיחות", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-533", "text": "כווני התראה לתשע בבוקר", "tool": "alarm.set", "tags": []}
@@ -96,38 +96,38 @@
 {"id": "massive-555", "text": "נגן רכבת לילה לקהיר של משינה", "tool": "music.play", "tags": []}
 {"id": "massive-564", "text": "שנה צבע אור", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-576", "text": "נגן את כל הפלייליסט", "tool": "music.play", "tags": []}
-{"id": "massive-585", "text": "תציגי את החדשות האחרונות", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-588", "text": "מה חדש בחדשות היום", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-590", "text": "מה מזג האוויר הנוכחי", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-585", "text": "תציגי את החדשות האחרונות", "tool": "web.news", "tags": []}
+{"id": "massive-588", "text": "מה חדש בחדשות היום", "tool": "web.news", "tags": []}
+{"id": "massive-590", "text": "מה מזג האוויר הנוכחי", "tool": "web.weather", "tags": []}
 {"id": "massive-608", "text": "לאחר מכן בטל השתקה", "tool": "volume.adjust", "params": {"direction": "up"}, "tags": []}
 {"id": "massive-612", "text": "תשמיעי בבקשה את צליל השעון המעורר בשמונה בבוקר יום שבת הבא", "tool": "alarm.set", "tags": []}
 {"id": "massive-614", "text": "התחל פלייליסט", "tool": "music.play", "tags": []}
 {"id": "massive-625", "text": "בבקשה נגן שיר רדיו רמאללה", "tool": "music.play", "tags": []}
-{"id": "massive-631", "text": "תגדירי התראה לחדשות על המוביל הארצי", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-631", "text": "תגדירי התראה לחדשות על המוביל הארצי", "tool": "web.news", "tags": []}
 {"id": "massive-635", "text": "הפעל שואב אבק בבקשה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-668", "text": "אני רוצה שני המבורגרים וקולה אחד תזמיני את זה מהר", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-680", "text": "תמשיכי לעדכן אותי על מחיר הביטקוין", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-680", "text": "תמשיכי לעדכן אותי על מחיר הביטקוין", "tool": "web.news", "tags": []}
 {"id": "massive-686", "text": "מה השעה כרגע באשדוד", "tool": "time.now", "tags": []}
-{"id": "massive-712", "text": "אני רוצא לשמוע את חדשות האחרונות מרדיו חיפה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-726", "text": "תסכמי פרטי מזג האוויר של השבוע", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-738", "text": "כמה קר היום בחוץ", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-712", "text": "אני רוצא לשמוע את חדשות האחרונות מרדיו חיפה", "tool": "web.news", "tags": []}
+{"id": "massive-726", "text": "תסכמי פרטי מזג האוויר של השבוע", "tool": "web.weather", "tags": []}
+{"id": "massive-738", "text": "כמה קר היום בחוץ", "tool": "web.weather", "tags": []}
 {"id": "massive-751", "text": "אל תדבר עד שאני מבקש ממך", "tool": "volume.mute", "tags": []}
 {"id": "massive-761", "text": "אני רוצה לדעת על השיר הזה", "tool": "media.now", "tags": []}
-{"id": "massive-764", "text": "מה תחזית מזג האוויר לשבוע", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-765", "text": "תוכלי לתת לי בבקשה את הכותרות הראשיות מהספק הכי חדש", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-767", "text": "אתה יכול בבקשה למצוא לי את החדשות העדכניות ממקור שאני לא הולך אליו בדרך כלל", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-768", "text": "מה החדשות האחרונות בנושא פוליטיקה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-764", "text": "מה תחזית מזג האוויר לשבוע", "tool": "web.weather", "tags": []}
+{"id": "massive-765", "text": "תוכלי לתת לי בבקשה את הכותרות הראשיות מהספק הכי חדש", "tool": "web.news", "tags": []}
+{"id": "massive-767", "text": "אתה יכול בבקשה למצוא לי את החדשות העדכניות ממקור שאני לא הולך אליו בדרך כלל", "tool": "web.news", "tags": []}
+{"id": "massive-768", "text": "מה החדשות האחרונות בנושא פוליטיקה", "tool": "web.news", "tags": []}
 {"id": "massive-779", "text": "אני רוצה לשמוע בדד של זוהר ארגוב", "tool": "music.play", "tags": []}
 {"id": "massive-781", "text": "נגן שני משוגעים", "tool": "music.play", "tags": []}
 {"id": "massive-782", "text": "נגן שני משוגעים של עומר אדם", "tool": "music.play", "tags": []}
 {"id": "massive-783", "text": "נגן שירי אהבה", "tool": "music.play", "tags": []}
-{"id": "massive-790", "text": "מזג האוויר רגוע או סוער", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-790", "text": "מזג האוויר רגוע או סוער", "tool": "web.weather", "tags": []}
 {"id": "massive-796", "text": "אשרי את הגדרת ההתראה שלי", "tool": "alarms.show", "tags": []}
 {"id": "massive-804", "text": "הי סירי השתיקי את הרמקולים", "tool": "volume.mute", "tags": []}
-{"id": "massive-826", "text": "מה הטמפרטורה הנוכחית בחוץ", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-826", "text": "מה הטמפרטורה הנוכחית בחוץ", "tool": "web.weather", "tags": []}
 {"id": "massive-827", "text": "נגן פלייליסט מאיר אריאל", "tool": "music.play", "tags": []}
-{"id": "massive-832", "text": "היי מה מזג האוויר הצפוי מחר", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-837", "text": "מה התחזיות של מדגם כאן אחת עשרה לבחירות הקרובות לכנסת", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-832", "text": "היי מה מזג האוויר הצפוי מחר", "tool": "web.weather", "tags": []}
+{"id": "massive-837", "text": "מה התחזיות של מדגם כאן אחת עשרה לבחירות הקרובות לכנסת", "tool": "web.news", "tags": []}
 {"id": "massive-843", "text": "הפעל רובוט רומבה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-861", "text": "ההתראות המוגדרות שלי", "tool": "alarms.show", "tags": []}
 {"id": "massive-862", "text": "הגדרות התראות", "tool": "alarms.show", "tags": []}
@@ -140,116 +140,116 @@
 {"id": "massive-936", "text": "פתח ונגן מוזיקה מפלייליסט ג'וגינג שלי", "tool": "music.play", "tags": []}
 {"id": "massive-939", "text": "התקן את ההתראה שלי לשעה שבע בבוקר", "tool": "alarm.set", "tags": []}
 {"id": "massive-940", "text": "תפעילי את השעון המעורר של הבוקר", "tool": "alarm.set", "tags": []}
-{"id": "massive-951", "text": "מה מזג האוויר עכשיו באשדוד", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-951", "text": "מה מזג האוויר עכשיו באשדוד", "tool": "web.weather", "tags": []}
 {"id": "massive-967", "text": "אני יכולה לעשות הזמנה לקחת מבורגר ראנץ", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-969", "text": "כתבות חדשות על הנושא הספציפי", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-969", "text": "כתבות חדשות על הנושא הספציפי", "tool": "web.news", "tags": []}
 {"id": "massive-1007", "text": "נגן תיסלם מרשימת ההשמעה רוק שלי", "tool": "music.play", "tags": []}
 {"id": "massive-1042", "text": "פתח את אפליקציית התיקייה בקשה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-1043", "text": "התקשר למסעדה התאילנדית הכי קרובה עם משלוח", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-1047", "text": "אני זקוקה לבכי טוב נגן לי שירי רוק עצובים", "tool": "music.play", "tags": []}
 {"id": "massive-1048", "text": "תנמיך את הווליום של הרמקול", "tool": "volume.adjust", "params": {"direction": "down"}, "tags": []}
 {"id": "massive-1059", "text": "הפעל את שואב האבק הרובוטי", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-1061", "text": "עדכן אותי בחדשות הספורט", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-1063", "text": "תתריאי אחת לשעה על חדשות הספורט", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-1061", "text": "עדכן אותי בחדשות הספורט", "tool": "web.news", "tags": []}
+{"id": "massive-1063", "text": "תתריאי אחת לשעה על חדשות הספורט", "tool": "web.news", "tags": []}
 {"id": "massive-1076", "text": "אל תנגן רוק מטאל", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-1084", "text": "ידידותי למשתמש", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-1093", "text": "לכי לאתר ידיעות אחרונות", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-1084", "text": "ידידותי למשתמש", "tool": "web.news", "tags": []}
+{"id": "massive-1093", "text": "לכי לאתר ידיעות אחרונות", "tool": "web.news", "tags": []}
 {"id": "massive-1098", "text": "איזה יום בשבוע החמישה עשר במרץ יוצא", "tool": "date.today", "tags": []}
 {"id": "massive-1108", "text": "התשוקה שלי היא לשמוע קצת מוזיקת קאנטרי", "tool": "music.play", "tags": []}
 {"id": "massive-1115", "text": "תתאם כל שירים בז'נר פופ", "tool": "music.play", "tags": []}
-{"id": "massive-1120", "text": "יש משהו מיוחד בפוליטיקה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-1120", "text": "יש משהו מיוחד בפוליטיקה", "tool": "web.news", "tags": []}
 {"id": "massive-1121", "text": "נגן מלאך שטן של זוהר ארגוב", "tool": "music.play", "tags": []}
 {"id": "massive-1123", "text": "השמעה הבאה רוזה של יורם גאון", "tool": "music.play", "tags": []}
 {"id": "massive-1124", "text": "הכן מרגול אבק דרכים להשמעה הבאה", "tool": "music.play", "tags": []}
 {"id": "massive-1127", "text": "נגן כל השירים מתוך ערבב", "tool": "music.play", "tags": []}
 {"id": "massive-1144", "text": "אני צריכה קצת ראפ", "tool": "music.play", "tags": []}
 {"id": "massive-1151", "text": "הפעל שואב אבק", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-1156", "text": "חדשות אחרונות על יום האישה הבינלאומי", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-1156", "text": "חדשות אחרונות על יום האישה הבינלאומי", "tool": "web.news", "tags": []}
 {"id": "massive-1158", "text": "ספרי בדיחה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-1160", "text": "כמה קר יהיה בכל לילה השבוע", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-1160", "text": "כמה קר יהיה בכל לילה השבוע", "tool": "web.weather", "tags": []}
 {"id": "massive-1176", "text": "מי שר את השיר על רכבת לילה לקהיר", "tool": "media.now", "tags": []}
-{"id": "massive-1180", "text": "תמצאי כתבות של היום מידיעות אחרונות על ליברמן", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-1180", "text": "תמצאי כתבות של היום מידיעות אחרונות על ליברמן", "tool": "web.news", "tags": []}
 {"id": "massive-1217", "text": "olly שנה את התאורה לכחול", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-1238", "text": "פנדורה", "tool": "music.play", "tags": []}
 {"id": "massive-1247", "text": "אני צריך לדעת אם פיצה מקפיצה עושים משלוחים", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-1249", "text": "איך אמור להיות מזג האוויר השבוע", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-1249", "text": "איך אמור להיות מזג האוויר השבוע", "tool": "web.weather", "tags": []}
 {"id": "massive-1252", "text": "תגיד לי את השעה כרגע", "tool": "time.now", "tags": []}
 {"id": "massive-1256", "text": "מהי הבדיחה הכי מצחיקה שאת מכירה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-1264", "text": "האם ההתראה שלי מכוונת למחר בבוקר", "tool": "alarms.show", "tags": []}
 {"id": "massive-1276", "text": "אני רוצה קפה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-1294", "text": "עדכן אותי לגבי החדשות מפרסי האקדמיה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-1294", "text": "עדכן אותי לגבי החדשות מפרסי האקדמיה", "tool": "web.news", "tags": []}
 {"id": "massive-1300", "text": "מהר", "tool": "volume.adjust", "params": {"direction": "up"}, "tags": []}
-{"id": "massive-1301", "text": "ספר לי על מדיניות החוץ החדשה של טראמפ", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-1308", "text": "תשיג את תחזית מזג האוויר של היום כאן", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-1301", "text": "ספר לי על מדיניות החוץ החדשה של טראמפ", "tool": "web.news", "tags": []}
+{"id": "massive-1308", "text": "תשיג את תחזית מזג האוויר של היום כאן", "tool": "web.weather", "tags": []}
 {"id": "massive-1318", "text": "התחל אפליקציית מוזיקה ונגן שיר בשבילי", "tool": "music.play", "tags": []}
 {"id": "massive-1336", "text": "אני אוהב את השירים של אבי ביטר בבקשה נגן אותו", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-1351", "text": "יהיה נחמד בחוץ השבוע", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-1351", "text": "יהיה נחמד בחוץ השבוע", "tool": "web.weather", "tags": []}
 {"id": "massive-1352", "text": "בבקשה תנמיכי עוצמת קול ברמקול", "tool": "volume.adjust", "params": {"direction": "down"}, "tags": []}
-{"id": "massive-1371", "text": "מה יש בעמוד הראשי של ידיעות אחרונות", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-1371", "text": "מה יש בעמוד הראשי של ידיעות אחרונות", "tool": "web.news", "tags": []}
 {"id": "massive-1372", "text": "מהי בדיחה טובה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-1374", "text": "תוכל להגביר את עוצמת הקול שלך", "tool": "volume.adjust", "params": {"direction": "up"}, "tags": []}
 {"id": "massive-1379", "text": "האם יש משלוחים לפיצה האט", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-1400", "text": "אני בדרך כלל שם לב", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-1401", "text": "אני לעיתים שם לב", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-1404", "text": "בבקשה תני לי את תחזית מזג האוויר למחר פה בחיפה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-1400", "text": "אני בדרך כלל שם לב", "tool": "web.weather", "tags": []}
+{"id": "massive-1401", "text": "אני לעיתים שם לב", "tool": "web.weather", "tags": []}
+{"id": "massive-1404", "text": "בבקשה תני לי את תחזית מזג האוויר למחר פה בחיפה", "tool": "web.weather", "tags": []}
 {"id": "massive-1413", "text": "אתה יכול להכין לי קצת קפה אולי", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-1423", "text": "ספרי לי על בנט", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-1425", "text": "עדכן אותי כשאתה שומע על צרפת", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-1423", "text": "ספרי לי על בנט", "tool": "web.news", "tags": []}
+{"id": "massive-1425", "text": "עדכן אותי כשאתה שומע על צרפת", "tool": "web.news", "tags": []}
 {"id": "massive-1427", "text": "שני את האורות לכחולים אולי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-1428", "text": "אני אשמח לתאורה אדומה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-1440", "text": "נגן את שירי הרוק החדשים עם דרוג של ארבע ומעלה", "tool": "music.play", "tags": []}
-{"id": "massive-1458", "text": "כמה חם באשדוד", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-1458", "text": "כמה חם באשדוד", "tool": "web.weather", "tags": []}
 {"id": "massive-1467", "text": "נגן איציק קלה", "tool": "music.play", "tags": []}
-{"id": "massive-1474", "text": "מה חדשות הספורט של היום", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-1474", "text": "מה חדשות הספורט של היום", "tool": "web.news", "tags": []}
 {"id": "massive-1483", "text": "איזה התראות אני הפעלתי", "tool": "alarms.show", "tags": []}
 {"id": "massive-1489", "text": "נגן שירים אחרונים של עומר אדם", "tool": "music.play", "tags": []}
 {"id": "massive-1509", "text": "אל תעשה שום רעש עד התראת הבוקר", "tool": "volume.mute", "tags": []}
 {"id": "massive-1510", "text": "מצב שקט עד שאהיה בבית מהעבודה", "tool": "volume.mute", "tags": []}
 {"id": "massive-1511", "text": "הצג לי את הצבעים הזמינים לאורות", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-1513", "text": "מה הטמפרטורה בחוץ", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-1513", "text": "מה הטמפרטורה בחוץ", "tool": "web.weather", "tags": []}
 {"id": "massive-1516", "text": "הזמן חומוס עם פול מחומוס אבו שאקר", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-1527", "text": "תזכיר לי שאני אוהבת את השיר הזה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-1533", "text": "מה החדשות שהיו היום בידיעות אחרונות", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-1542", "text": "השמש מאירה חזק יהיה לנו את מזג האוויר הזה לכל שאר היום", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-1533", "text": "מה החדשות שהיו היום בידיעות אחרונות", "tool": "web.news", "tags": []}
+{"id": "massive-1542", "text": "השמש מאירה חזק יהיה לנו את מזג האוויר הזה לכל שאר היום", "tool": "web.weather", "tags": []}
 {"id": "massive-1546", "text": "נגני את פלייליסט להיטי קיץ", "tool": "music.play", "tags": []}
-{"id": "massive-1547", "text": "מה מזג האוויר למיקום שלי השבוע", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-1549", "text": "צריך לרדת גשם השבוע", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-1547", "text": "מה מזג האוויר למיקום שלי השבוע", "tool": "web.weather", "tags": []}
+{"id": "massive-1549", "text": "צריך לרדת גשם השבוע", "tool": "web.weather", "tags": []}
 {"id": "massive-1551", "text": "תדליק את wemo", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-1575", "text": "הפעל שואב אבק", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-1579", "text": "תמצאי לי בדיחה על כדורגל", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-1589", "text": "האם יהיה שמשי ביום שלישי הבא", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-1593", "text": "תגדירי התראה לחדשות מהעולם", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-1594", "text": "את יכולה להגיד לי את החדשות האחרונות", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-1617", "text": "עדכן אותי ברגע שיש חדשות בנושא פוליטיקה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-1589", "text": "האם יהיה שמשי ביום שלישי הבא", "tool": "web.weather", "tags": []}
+{"id": "massive-1593", "text": "תגדירי התראה לחדשות מהעולם", "tool": "web.news", "tags": []}
+{"id": "massive-1594", "text": "את יכולה להגיד לי את החדשות האחרונות", "tool": "web.news", "tags": []}
+{"id": "massive-1617", "text": "עדכן אותי ברגע שיש חדשות בנושא פוליטיקה", "tool": "web.news", "tags": []}
 {"id": "massive-1622", "text": "פרוש של השיר", "tool": "media.now", "tags": []}
 {"id": "massive-1630", "text": "הגבר את הווליום של המוסיקה הנוכחית", "tool": "volume.adjust", "params": {"direction": "up"}, "tags": []}
 {"id": "massive-1635", "text": "מתי ההתראות שלי מופעלות", "tool": "alarm.next", "tags": []}
-{"id": "massive-1636", "text": "הראה לי את החדשות האחרונות של ידיעות אחרונות", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-1636", "text": "הראה לי את החדשות האחרונות של ידיעות אחרונות", "tool": "web.news", "tags": []}
 {"id": "massive-1639", "text": "בבקשה תורידי את עוצמת הקול", "tool": "volume.adjust", "params": {"direction": "down"}, "tags": []}
 {"id": "massive-1640", "text": "העלה את זה olly", "tool": "volume.adjust", "params": {"direction": "up"}, "tags": []}
 {"id": "massive-1646", "text": "האם יש איזשהן התראות היום", "tool": "alarms.show", "tags": []}
-{"id": "massive-1653", "text": "מתי ירד גשם בפעם הבאה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-1655", "text": "ירד שלג מחר בצהריים", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-1653", "text": "מתי ירד גשם בפעם הבאה", "tool": "web.weather", "tags": []}
+{"id": "massive-1655", "text": "ירד שלג מחר בצהריים", "tool": "web.weather", "tags": []}
 {"id": "massive-1658", "text": "אני רוצה לראות את כל ההתראות שיש", "tool": "alarms.show", "tags": []}
-{"id": "massive-1666", "text": "וואלה חדשות בשש השעות האחרונות עדכנו ש", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-1666", "text": "וואלה חדשות בשש השעות האחרונות עדכנו ש", "tool": "web.news", "tags": []}
 {"id": "massive-1671", "text": "נגן רק את המוזיקה שיצאה בין השנים אלף תשע מאות תשעים לאלפיים", "tool": "music.play", "tags": []}
 {"id": "massive-1677", "text": "איזה מוסיקה מתנגנת עכשיו", "tool": "media.now", "tags": []}
-{"id": "massive-1683", "text": "הטמפרטורה מחר חמה או לא", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-1684", "text": "הטמפרטורה של מחר אמורה להיות חמה כן או לא", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-1683", "text": "הטמפרטורה מחר חמה או לא", "tool": "web.weather", "tags": []}
+{"id": "massive-1684", "text": "הטמפרטורה של מחר אמורה להיות חמה כן או לא", "tool": "web.weather", "tags": []}
 {"id": "massive-1692", "text": "תמצא קצת ג'אז רך בשבילי", "tool": "music.play", "tags": []}
 {"id": "massive-1703", "text": "שואב האבק שלי צריך להתחיל לעבוד בין עשר לאחת עשרה בבוקר כל יום", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-1715", "text": "הנמך ווליום בחמישים אחוז", "tool": "volume.adjust", "params": {"direction": "down"}, "tags": []}
 {"id": "massive-1719", "text": "שים התראה ליום שני בבוקר בשש", "tool": "alarm.set", "tags": []}
-{"id": "massive-1722", "text": "מהי הטמפרטורה המינימאלית בתל אביב", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-1722", "text": "מהי הטמפרטורה המינימאלית בתל אביב", "tool": "web.weather", "tags": []}
 {"id": "massive-1741", "text": "היי אולי בבקשה תאמר לי את שם השיר הזה שמתנגן כרגע", "tool": "media.now", "tags": []}
 {"id": "massive-1744", "text": "מה אתה חושב", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-1745", "text": "אתה אוהב את השיר", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-1759", "text": "תני לי עדכון חדשות על הנשיא טראמפ", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-1760", "text": "החדשות האחרונות בנושא טרור", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-1759", "text": "תני לי עדכון חדשות על הנשיא טראמפ", "tool": "web.news", "tags": []}
+{"id": "massive-1760", "text": "החדשות האחרונות בנושא טרור", "tool": "web.news", "tags": []}
 {"id": "massive-1777", "text": "השיר הבא", "tool": "music.play", "tags": []}
-{"id": "massive-1794", "text": "האם טראמפ יבקר ברוסיה בקרוב", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-1794", "text": "האם טראמפ יבקר ברוסיה בקרוב", "tool": "web.news", "tags": []}
 {"id": "massive-1796", "text": "תאריך היום", "tool": "date.today", "tags": []}
-{"id": "massive-1803", "text": "איזה קבוצות משחקות היום בליגה האנגלית", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-1803", "text": "איזה קבוצות משחקות היום בליגה האנגלית", "tool": "web.news", "tags": []}
 {"id": "massive-1807", "text": "כותרת שיר", "tool": "media.now", "tags": []}
 {"id": "massive-1808", "text": "כותרת", "tool": "media.now", "tags": []}
 {"id": "massive-1811", "text": "התחל פלייליסט ונגן מוסיקה", "tool": "music.play", "tags": []}
@@ -259,13 +259,13 @@
 {"id": "massive-1832", "text": "נגן אלבום של משינה", "tool": "music.play", "tags": []}
 {"id": "massive-1833", "text": "תוכל לשים שוב ושוב פלייליסט נושאים", "tool": "music.play", "tags": []}
 {"id": "massive-1862", "text": "מתי ההתראה שלי מופעלת", "tool": "alarm.next", "tags": []}
-{"id": "massive-1866", "text": "דוח מזג אוויר עכשיו", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-1866", "text": "דוח מזג אוויר עכשיו", "tool": "web.weather", "tags": []}
 {"id": "massive-1872", "text": "שיר טוב לנסיעה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-1874", "text": "הוסף שיר לרשימת ריצה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-1904", "text": "עדכן אותי על אירועי המשחק", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-1904", "text": "עדכן אותי על אירועי המשחק", "tool": "web.news", "tags": []}
 {"id": "massive-1913", "text": "תעירי אותי בחמש בבוקר", "tool": "alarm.set", "tags": []}
 {"id": "massive-1924", "text": "תפעילי את שואב האבק", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-1933", "text": "האם תהיה ירידה בטמפרטורה הלילה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-1933", "text": "האם תהיה ירידה בטמפרטורה הלילה", "tool": "web.weather", "tags": []}
 {"id": "massive-1940", "text": "נגן את שם השיר", "tool": "music.play", "tags": []}
 {"id": "massive-1941", "text": "נקה את הבית", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-1960", "text": "שנה את צבע האור לצבע ורוד", "tool": null, "tags": ["out-of-scope"]}
@@ -283,7 +283,7 @@
 {"id": "massive-2085", "text": "אלכסה אשמח לשמוע כל מוזיקה קלאסית למעט בטהובן או מוצארט", "tool": "music.play", "tags": []}
 {"id": "massive-2093", "text": "תביא לי קצת מוזיקה עדכנית", "tool": "media.now", "tags": []}
 {"id": "massive-2094", "text": "איזו מוסיקה מתנגנת כרגע", "tool": "media.now", "tags": []}
-{"id": "massive-2098", "text": "מה קורה בעולם בימים אלה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-2098", "text": "מה קורה בעולם בימים אלה", "tool": "web.news", "tags": []}
 {"id": "massive-2108", "text": "הבא שנגן שני משוגעים", "tool": "music.play", "tags": []}
 {"id": "massive-2113", "text": "ספרי לי על כל האירועים שמתקיימים בעיר שלי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-2134", "text": "הער אותי", "tool": "alarm.set", "tags": []}
@@ -295,28 +295,28 @@
 {"id": "massive-2166", "text": "תגדירי התראה למחר בשש בבוקר", "tool": "alarm.set", "tags": []}
 {"id": "massive-2167", "text": "תעירי אותי בעוד חצי שעה", "tool": "alarm.set", "tags": []}
 {"id": "massive-2174", "text": "מי הזמר של בדד", "tool": "media.now", "tags": []}
-{"id": "massive-2178", "text": "מה מצב מזג האוויר במקום שלי", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-2178", "text": "מה מצב מזג האוויר במקום שלי", "tool": "web.weather", "tags": []}
 {"id": "massive-2198", "text": "איזה יום בשבוע היה הארבעה בדצמבר אלף תשע מאות שמונים ושתים", "tool": "date.today", "tags": []}
-{"id": "massive-2201", "text": "כותרות כאן אחת עשרה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-2203", "text": "חדשות שתים עשרה כותרות", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-2201", "text": "כותרות כאן אחת עשרה", "tool": "web.news", "tags": []}
+{"id": "massive-2203", "text": "חדשות שתים עשרה כותרות", "tool": "web.news", "tags": []}
 {"id": "massive-2205", "text": "שקט לשעתיים", "tool": "volume.mute", "tags": []}
 {"id": "massive-2206", "text": "מעכשיו על השתק", "tool": "volume.mute", "tags": []}
 {"id": "massive-2207", "text": "להשקיט את הווליום", "tool": "volume.mute", "tags": []}
 {"id": "massive-2208", "text": "יששש", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-2220", "text": "מזג האוויר בירושלים", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-2220", "text": "מזג האוויר בירושלים", "tool": "web.weather", "tags": []}
 {"id": "massive-2225", "text": "נגן דפוק עם תעודות אייל גולן", "tool": "music.play", "tags": []}
-{"id": "massive-2237", "text": "תקריא לי חדשות בינלאומיות חדשות", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-2237", "text": "תקריא לי חדשות בינלאומיות חדשות", "tool": "web.news", "tags": []}
 {"id": "massive-2255", "text": "האם אני יכול להזמין לקחת משל דוד", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-2258", "text": "האם אני צריך סוודר היום", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-2265", "text": "תגיד לי איך מזג האוויר בצפת עכשיו", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-2258", "text": "האם אני צריך סוודר היום", "tool": "web.weather", "tags": []}
+{"id": "massive-2265", "text": "תגיד לי איך מזג האוויר בצפת עכשיו", "tool": "web.weather", "tags": []}
 {"id": "massive-2271", "text": "בקשה נגן שירים שרכשתי והעדפתי", "tool": "music.play", "tags": []}
 {"id": "massive-2283", "text": "אני צריך לשנות את צבע האורות בבית שלי לכחול", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-2288", "text": "התחל קפה בשש בבוקר", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-2296", "text": "תעדכני אותי בתוצאות הכדורסל של היום", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-2315", "text": "מה החדשות היום", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-2316", "text": "אלכסה תני לי את כותרות החדשות", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-2320", "text": "מה מזג האוויר ביום שישי", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-2322", "text": "מה מזג האוויר מחר", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-2296", "text": "תעדכני אותי בתוצאות הכדורסל של היום", "tool": "web.news", "tags": []}
+{"id": "massive-2315", "text": "מה החדשות היום", "tool": "web.news", "tags": []}
+{"id": "massive-2316", "text": "אלכסה תני לי את כותרות החדשות", "tool": "web.news", "tags": []}
+{"id": "massive-2320", "text": "מה מזג האוויר ביום שישי", "tool": "web.weather", "tags": []}
+{"id": "massive-2322", "text": "מה מזג האוויר מחר", "tool": "web.weather", "tags": []}
 {"id": "massive-2334", "text": "תוסיפי התראה לשש בבוקר מחר", "tool": "alarm.set", "tags": []}
 {"id": "massive-2336", "text": "מנה אחת של נודלס לקחת", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-2338", "text": "תזמיני מנה אחת של נודלס לקחת", "tool": null, "tags": ["out-of-scope"]}
@@ -326,20 +326,20 @@
 {"id": "massive-2355", "text": "מאיזה סרטונים ביוטיוב המוזיקה מגיעה מה שם המוזיקה", "tool": "media.now", "tags": []}
 {"id": "massive-2365", "text": "איזה שיר נמצא ברדיו", "tool": "media.now", "tags": []}
 {"id": "massive-2373", "text": "מידע על השיר", "tool": "media.now", "tags": []}
-{"id": "massive-2384", "text": "מה קורה ברחבי העולם", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-2386", "text": "תני לי את החדשות האחרונות", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-2384", "text": "מה קורה ברחבי העולם", "tool": "web.news", "tags": []}
+{"id": "massive-2386", "text": "תני לי את החדשות האחרונות", "tool": "web.news", "tags": []}
 {"id": "massive-2387", "text": "מי כתב את השיר הזה", "tool": "media.now", "tags": []}
 {"id": "massive-2396", "text": "תתחיל את השירים של שרית חדד", "tool": "music.play", "tags": []}
 {"id": "massive-2400", "text": "האין זה שיר נהדר בבקשה שמור אותו בשבילי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-2408", "text": "חפש עוד שירים של משינה", "tool": "music.play", "tags": []}
 {"id": "massive-2414", "text": "ארצה להזמין פיצה מהפיצה של מיכאל", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-2423", "text": "בבקשה תתני לי את התחזית של היום לתל אביב", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-2423", "text": "בבקשה תתני לי את התחזית של היום לתל אביב", "tool": "web.weather", "tags": []}
 {"id": "massive-2432", "text": "מה עם ההזמנה שלי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-2434", "text": "תפעילי את הרומבה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-2438", "text": "שלח חדשות טכנולוגיה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-2438", "text": "שלח חדשות טכנולוגיה", "tool": "web.news", "tags": []}
 {"id": "massive-2447", "text": "בא לי לאכול מרק לארוחת צהריים הזמן לי ממסעדת פיצה האט מרק עוף", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-2480", "text": "צלצל לטייק אאוט", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-2496", "text": "חדשות יומיות", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-2496", "text": "חדשות יומיות", "tool": "web.news", "tags": []}
 {"id": "massive-2497", "text": "מה התאריך היום", "tool": "date.today", "tags": []}
 {"id": "massive-2498", "text": "סירי היום מה התאריך", "tool": "date.today", "tags": []}
 {"id": "massive-2512", "text": "איך אני מגדיר את מכונת הקפה שלי שתכין קפה", "tool": null, "tags": ["out-of-scope"]}
@@ -348,25 +348,25 @@
 {"id": "massive-2531", "text": "אלקסה נגני לי שיר ראפ ורוק אחד אחרי השני", "tool": "music.play", "tags": []}
 {"id": "massive-2540", "text": "תשנה את האור בחדר לכחול", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-2542", "text": "עשה את אורות חדר השינה אדומים ואת אורות המסדרון בצבע טבעי בבקשה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-2545", "text": "איך מזג האוויר", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-2548", "text": "משהו מעניין מעיתון הארץ", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-2545", "text": "איך מזג האוויר", "tool": "web.weather", "tags": []}
+{"id": "massive-2548", "text": "משהו מעניין מעיתון הארץ", "tool": "web.news", "tags": []}
 {"id": "massive-2551", "text": "שנה את האורות בבית שלי לירוקים", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-2560", "text": "נגן מוזיקה אקראית", "tool": "media.control", "tags": []}
 {"id": "massive-2564", "text": "בבקשה שים את ההתראה ליום שישי בשש וחצי בבוקר", "tool": "alarm.set", "tags": []}
 {"id": "massive-2566", "text": "כבה את השקע של אלקטרה שלי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-2573", "text": "תנגן את פליילסיט דאנס של ספוטיפיי שלי", "tool": "music.play", "tags": []}
-{"id": "massive-2588", "text": "מה החדשות האחרונות של כאן אחת עשרה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-2594", "text": "ספר לי על החדשות הסביבתיות האחרונות", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-2588", "text": "מה החדשות האחרונות של כאן אחת עשרה", "tool": "web.news", "tags": []}
+{"id": "massive-2594", "text": "ספר לי על החדשות הסביבתיות האחרונות", "tool": "web.news", "tags": []}
 {"id": "massive-2605", "text": "נגן את המוזיקה המועדפת שלי עכשיו", "tool": "music.play", "tags": []}
 {"id": "massive-2610", "text": "ביטלתי את ההזמנה של פיצה האט האם זה עבר", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-2611", "text": "תחזית מזג האוויר הנוכחית", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-2615", "text": "אני אצטרך ללבוש ג'קט ביום רביעי הבא", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-2638", "text": "הראה לי חדשות על ביבי", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-2639", "text": "הראה לי חדשות על הסביבה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-2651", "text": "החדשות האחרונות מהאזור", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-2611", "text": "תחזית מזג האוויר הנוכחית", "tool": "web.weather", "tags": []}
+{"id": "massive-2615", "text": "אני אצטרך ללבוש ג'קט ביום רביעי הבא", "tool": "web.weather", "tags": []}
+{"id": "massive-2638", "text": "הראה לי חדשות על ביבי", "tool": "web.news", "tags": []}
+{"id": "massive-2639", "text": "הראה לי חדשות על הסביבה", "tool": "web.news", "tags": []}
+{"id": "massive-2651", "text": "החדשות האחרונות מהאזור", "tool": "web.news", "tags": []}
 {"id": "massive-2673", "text": "האם כוונתי התראה לאירוע התור הבא אצל הרופא", "tool": "alarm.next", "tags": []}
-{"id": "massive-2678", "text": "יורד גשם הלילה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-2679", "text": "הטמפרטורה תישאר בערך ככה או שיהיה קר יותר", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-2678", "text": "יורד גשם הלילה", "tool": "web.weather", "tags": []}
+{"id": "massive-2679", "text": "הטמפרטורה תישאר בערך ככה או שיהיה קר יותר", "tool": "web.weather", "tags": []}
 {"id": "massive-2684", "text": "ההזמנה האחרונה מוכנה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-2690", "text": "כבה את השקע", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-2703", "text": "בבקשה נגן קצת מוזיקת פולק", "tool": "music.play", "tags": []}
@@ -375,12 +375,12 @@
 {"id": "massive-2709", "text": "אולי אני צריכה לשמוע קצת שירים עצובים היום", "tool": "music.play", "tags": []}
 {"id": "massive-2717", "text": "אני רוצה לשמוע שני משוגעים", "tool": "music.play", "tags": []}
 {"id": "massive-2721", "text": "האם יש לך בדיחה מצחיקה עבורי", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-2724", "text": "תני לי חדשות מידיעות אחרונות", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-2724", "text": "תני לי חדשות מידיעות אחרונות", "tool": "web.news", "tags": []}
 {"id": "massive-2733", "text": "תפעילי את הקומקום לקפה בבקשה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-2753", "text": "אני צריך כוס קפה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-2770", "text": "אולי נגני מוזיקה מהז'נר ג'ז", "tool": "music.play", "tags": []}
 {"id": "massive-2773", "text": "כמה זמן עד שההזמנה שלי תהיה מוכנה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-2777", "text": "אני צריך לקחת היום מטריה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-2777", "text": "אני צריך לקחת היום מטריה", "tool": "web.weather", "tags": []}
 {"id": "massive-2780", "text": "האם יש הופעות קרובות כל שהן של", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-2781", "text": "בבקשה תנגני מוזיקת ג'אז", "tool": "music.play", "tags": []}
 {"id": "massive-2795", "text": "השתק רמקולים", "tool": "volume.mute", "tags": []}
@@ -392,15 +392,15 @@
 {"id": "massive-2850", "text": "האם יש טייק אווי בפיצה מקפיצה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-2868", "text": "תגרום למכונת קפה להכין לי קצת קפה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-2870", "text": "אולי תגידי לי מה ההתראות שלי", "tool": "alarms.show", "tags": []}
-{"id": "massive-2887", "text": "תראי לי מאמרים קשורים למזג האוויר בחדשות הבוקר", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-2890", "text": "מזג האוויר הנוכחי", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-2898", "text": "האם יש איזשהם עדכונים בנוגע לבחירות", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-2887", "text": "תראי לי מאמרים קשורים למזג האוויר בחדשות הבוקר", "tool": "web.news", "tags": []}
+{"id": "massive-2890", "text": "מזג האוויר הנוכחי", "tool": "web.weather", "tags": []}
+{"id": "massive-2898", "text": "האם יש איזשהם עדכונים בנוגע לבחירות", "tool": "web.news", "tags": []}
 {"id": "massive-2903", "text": "תפעילי את שואב האבק בבקשה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-2906", "text": "בהירות תשעים אחוז", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-2908", "text": "תגידי לי האם אצה עושים משלוחים", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-2914", "text": "אמור לי מה התאריך היום", "tool": "date.today", "tags": []}
-{"id": "massive-2917", "text": "תחזית שבועית", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-2921", "text": "מה הם החדשות באתר ידיעות אחרונות", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-2917", "text": "תחזית שבועית", "tool": "web.weather", "tags": []}
+{"id": "massive-2921", "text": "מה הם החדשות באתר ידיעות אחרונות", "tool": "web.news", "tags": []}
 {"id": "massive-2931", "text": "נגני את שני משוגעים בהמשך", "tool": "music.play", "tags": []}
 {"id": "massive-2957", "text": "האם יש התראה לעשר בבוקר", "tool": "alarms.show", "tags": []}
 {"id": "massive-2959", "text": "הפעל את שואב האבק", "tool": null, "tags": ["out-of-scope"]}
@@ -414,16 +414,16 @@
 {"id": "massive-3029", "text": "אני שונא את השיר הזה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-3030", "text": "אני אוהב את השיר הזה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-3031", "text": "אני רוצה לנגן את השיר שוב", "tool": "music.play", "tags": []}
-{"id": "massive-3034", "text": "תגיד לי את הטמפרטורה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-3037", "text": "כתבות דף ראשי בבקשה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-3039", "text": "מה חדש בחדשות", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-3034", "text": "תגיד לי את הטמפרטורה", "tool": "web.weather", "tags": []}
+{"id": "massive-3037", "text": "כתבות דף ראשי בבקשה", "tool": "web.news", "tags": []}
+{"id": "massive-3039", "text": "מה חדש בחדשות", "tool": "web.news", "tags": []}
 {"id": "massive-3050", "text": "תשני את צבע האור שלי לכחול ותכבי את האור במטבח בבקשה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-3060", "text": "מה החדשות בוואלה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-3060", "text": "מה החדשות בוואלה", "tool": "web.news", "tags": []}
 {"id": "massive-3077", "text": "כבה את השקע", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-3080", "text": "זמן למזון מהיר", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-3096", "text": "איך מזג האוויר בישראל", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-3099", "text": "תראה לי כמה אירועים אקטואליים", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-3101", "text": "הולי תדליקי חדשות", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-3096", "text": "איך מזג האוויר בישראל", "tool": "web.weather", "tags": []}
+{"id": "massive-3099", "text": "תראה לי כמה אירועים אקטואליים", "tool": "web.news", "tags": []}
+{"id": "massive-3101", "text": "הולי תדליקי חדשות", "tool": "web.news", "tags": []}
 {"id": "massive-3103", "text": "אל תנגן שיר זה שוב", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-3114", "text": "אני אוהב את המוסיקה הזאת תוכל בבקשה לשמור אותה על פלייליסט הריקודים שלי וזכור שאני אוהבת אותו", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-3116", "text": "נגן את השיר האהוב עליי משנה שעברה", "tool": "music.play", "tags": []}
@@ -446,23 +446,23 @@
 {"id": "massive-3207", "text": "תזרים אבק דרכים של מרגול", "tool": "music.play", "tags": []}
 {"id": "massive-3212", "text": "הזכר לי לעשות משהו אז", "tool": "reminders.create", "tags": []}
 {"id": "massive-3213", "text": "כווני התראה חדשה לזמן הזה", "tool": "alarm.set", "tags": []}
-{"id": "massive-3214", "text": "מה מצב החקירה על פרשת הצוללות של ביבי", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-3214", "text": "מה מצב החקירה על פרשת הצוללות של ביבי", "tool": "web.news", "tags": []}
 {"id": "massive-3228", "text": "באיזה יום בשבוע חג המולד נופל השנה", "tool": "date.today", "tags": []}
-{"id": "massive-3253", "text": "אנחנו צריכים לצפות לגשם אחר הצהריים", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-3253", "text": "אנחנו צריכים לצפות לגשם אחר הצהריים", "tool": "web.weather", "tags": []}
 {"id": "massive-3264", "text": "נגן מוזיקת רגאיי", "tool": "music.play", "tags": []}
 {"id": "massive-3276", "text": "olly האם הסושיה מבצעת משלוחים", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-3295", "text": "האם הדומינוס הקרוב עושה משלוחים", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-3298", "text": "כבה שקע חכם", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-3305", "text": "מה תחזית מזג האוויר השבוע באילת", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-3306", "text": "מה התחזית לשבוע", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-3305", "text": "מה תחזית מזג האוויר השבוע באילת", "tool": "web.weather", "tags": []}
+{"id": "massive-3306", "text": "מה התחזית לשבוע", "tool": "web.weather", "tags": []}
 {"id": "massive-3320", "text": "תדליק לי את הקומקום שלי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-3321", "text": "תכין לי כוס קפה בבקשה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-3323", "text": "בקשה הדלק את הקומקום הקפה שלי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-3326", "text": "כבה את התקע", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-3329", "text": "אני רוצה לראות את החדשות", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-3329", "text": "אני רוצה לראות את החדשות", "tool": "web.news", "tags": []}
 {"id": "massive-3330", "text": "אני רוצה לשמוע בדיחה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-3337", "text": "דוח מזג אוויר לשלושת אלפים שבע מאות שבעים וארבע", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-3338", "text": "דווחי מה תחזית מזג האוויר בצפת", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-3337", "text": "דוח מזג אוויר לשלושת אלפים שבע מאות שבעים וארבע", "tool": "web.weather", "tags": []}
+{"id": "massive-3338", "text": "דווחי מה תחזית מזג האוויר בצפת", "tool": "web.weather", "tags": []}
 {"id": "massive-3349", "text": "איפה הרכב", "tool": "volume.adjust", "params": {"direction": "up"}, "tags": []}
 {"id": "massive-3361", "text": "מה התאריך ליום שלישי הבא", "tool": "date.today", "tags": []}
 {"id": "massive-3364", "text": "טוק טוק", "tool": null, "tags": ["out-of-scope"]}
@@ -470,25 +470,25 @@
 {"id": "massive-3398", "text": "תגדירי בבקשה את ההתראה שלי לחמש אחר הצהריים", "tool": "alarm.set", "tags": []}
 {"id": "massive-3400", "text": "נגן גרסא חיה של שלמה ארצי", "tool": "music.play", "tags": []}
 {"id": "massive-3401", "text": "נגן את השיר הכי פופולארי של שלמה ארצי", "tool": "music.play", "tags": []}
-{"id": "massive-3406", "text": "מה התחזית לעשרה ימים", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-3407", "text": "האם יש איזשהן תחזיות של גשם או שלג השבוע", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-3408", "text": "האם מזג האוויר יהיה נחמד בסוף השבוע הזה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-3406", "text": "מה התחזית לעשרה ימים", "tool": "web.weather", "tags": []}
+{"id": "massive-3407", "text": "האם יש איזשהן תחזיות של גשם או שלג השבוע", "tool": "web.weather", "tags": []}
+{"id": "massive-3408", "text": "האם מזג האוויר יהיה נחמד בסוף השבוע הזה", "tool": "web.weather", "tags": []}
 {"id": "massive-3413", "text": "את יודעת זמן משוער של ההזמנה שלי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-3418", "text": "את יכול להגדיר את מכונת הקפה שלי כך שתכין לי קפה בשבע בבוקר", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-3426", "text": "כמה מעלות יש בחוץ", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-3426", "text": "כמה מעלות יש בחוץ", "tool": "web.weather", "tags": []}
 {"id": "massive-3433", "text": "מוזיקת פופ חדשה", "tool": "music.play", "tags": []}
 {"id": "massive-3434", "text": "מוזיקת ראפ הכי טובה", "tool": "music.play", "tags": []}
-{"id": "massive-3447", "text": "האם מזג האוויר מרמז על גשם בשבת", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-3447", "text": "האם מזג האוויר מרמז על גשם בשבת", "tool": "web.weather", "tags": []}
 {"id": "massive-3460", "text": "זמן שקט", "tool": "volume.mute", "tags": []}
 {"id": "massive-3474", "text": "בבקשה תנמיכי עוצמת קול", "tool": "volume.adjust", "params": {"direction": "down"}, "tags": []}
 {"id": "massive-3481", "text": "נגן את השיר הכי פופולרי של אמן נתון", "tool": "music.play", "tags": []}
 {"id": "massive-3486", "text": "דברי חלש בבקשה", "tool": "volume.adjust", "params": {"direction": "down"}, "tags": []}
 {"id": "massive-3489", "text": "נגן מוזיקה עכשיו בבקשה", "tool": "music.play", "tags": []}
 {"id": "massive-3492", "text": "בוא ננגן את רשימת השירים הכי מושמעים שלי", "tool": "music.play", "tags": []}
-{"id": "massive-3503", "text": "מה מזג האוויר באילת", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-3507", "text": "האם יש שלג בתחזית", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-3503", "text": "מה מזג האוויר באילת", "tool": "web.weather", "tags": []}
+{"id": "massive-3507", "text": "האם יש שלג בתחזית", "tool": "web.weather", "tags": []}
 {"id": "massive-3513", "text": "נגן רק את הרשימה שלי", "tool": "music.play", "tags": []}
-{"id": "massive-3516", "text": "מה הסיכוי למשקעים במזג האוויר של היום", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-3516", "text": "מה הסיכוי למשקעים במזג האוויר של היום", "tool": "web.weather", "tags": []}
 {"id": "massive-3539", "text": "בבקשה נגן שני משוגעים של עומר אדם", "tool": "music.play", "tags": []}
 {"id": "massive-3542", "text": "שנה את צבע האורות בסלון לירוק ואדום", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-3543", "text": "אני רוצה את האור קצת יותר אדמדם", "tool": null, "tags": ["out-of-scope"]}
@@ -498,18 +498,18 @@
 {"id": "massive-3562", "text": "הפעל חורף באוטו", "tool": "music.play", "tags": []}
 {"id": "massive-3566", "text": "מה השעה כרגע באשדוד", "tool": "time.now", "tags": []}
 {"id": "massive-3568", "text": "תגדירי את מכונת הקפה שלי", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-3576", "text": "מה הכתבה האחרונה בחדשות שתיים עשרה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-3576", "text": "מה הכתבה האחרונה בחדשות שתיים עשרה", "tool": "web.news", "tags": []}
 {"id": "massive-3581", "text": "כבה שמע", "tool": "volume.mute", "tags": []}
 {"id": "massive-3582", "text": "השתק בקשה", "tool": "volume.mute", "tags": []}
-{"id": "massive-3586", "text": "מה מזג האוויר בתל אביב", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-3586", "text": "מה מזג האוויר בתל אביב", "tool": "web.weather", "tags": []}
 {"id": "massive-3590", "text": "תדברי בקול", "tool": "volume.adjust", "params": {"direction": "up"}, "tags": []}
 {"id": "massive-3598", "text": "מה איתך", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-3600", "text": "הזכר לי לאחר עשר דקות", "tool": "reminders.create", "tags": []}
-{"id": "massive-3603", "text": "מה החדשות האחרונות על סוכנות הידיעות הסינית", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-3605", "text": "מה החדשות האחרון מערוץ אחת עשרה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-3614", "text": "יום שמשי היום נכון", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-3623", "text": "מה קורה היום בעולם", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-3624", "text": "חדשות מכאן אחת עשרה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-3603", "text": "מה החדשות האחרונות על סוכנות הידיעות הסינית", "tool": "web.news", "tags": []}
+{"id": "massive-3605", "text": "מה החדשות האחרון מערוץ אחת עשרה", "tool": "web.news", "tags": []}
+{"id": "massive-3614", "text": "יום שמשי היום נכון", "tool": "web.weather", "tags": []}
+{"id": "massive-3623", "text": "מה קורה היום בעולם", "tool": "web.news", "tags": []}
+{"id": "massive-3624", "text": "חדשות מכאן אחת עשרה", "tool": "web.news", "tags": []}
 {"id": "massive-3631", "text": "היי גוגל נגן קצת מוזיקת ג'אז", "tool": "music.play", "tags": []}
 {"id": "massive-3654", "text": "איזה סוג מוסיקה אתה חושב שאני אוהב", "tool": "media.now", "tags": []}
 {"id": "massive-3671", "text": "האם אני יכול לבצע עם המסעדה הזו", "tool": null, "tags": ["out-of-scope"]}
@@ -528,23 +528,23 @@
 {"id": "massive-3734", "text": "תשנה את האורות לצבע אדום", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-3741", "text": "איזה שיר מנוכן כרגע", "tool": "media.now", "tags": []}
 {"id": "massive-3742", "text": "אתה יודע את שם השיר שמתנגן עכשיו", "tool": "media.now", "tags": []}
-{"id": "massive-3750", "text": "אולי אם יש חדשות בנוגע לשטפון תוכל לעדכן אותי מיד", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-3750", "text": "אולי אם יש חדשות בנוגע לשטפון תוכל לעדכן אותי מיד", "tool": "web.news", "tags": []}
 {"id": "massive-3761", "text": "תעירי אותי בשמונה בבוקר", "tool": "alarm.set", "tags": []}
 {"id": "massive-3771", "text": "ספר לי על התראות", "tool": "alarms.show", "tags": []}
 {"id": "massive-3774", "text": "בטל שקע חכם", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-3775", "text": "אני רוצה את השקע החכם כבוי עכשיו", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-3779", "text": "נגן פלייליסט יוטיוב שני משוגעים", "tool": "music.play", "tags": []}
 {"id": "massive-3780", "text": "תנגני פלייליסט מזרחית שלי", "tool": "music.play", "tags": []}
-{"id": "massive-3784", "text": "תן לי את דיווח מזג האוויר באילת", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-3784", "text": "תן לי את דיווח מזג האוויר באילת", "tool": "web.weather", "tags": []}
 {"id": "massive-3809", "text": "תנמיכי עוצמת קול ברמקול", "tool": "volume.adjust", "params": {"direction": "down"}, "tags": []}
 {"id": "massive-3812", "text": "השתק לחמש עשרה דקות", "tool": "volume.mute", "tags": []}
 {"id": "massive-3819", "text": "בבקשה דרג את השיר הזה בחמישה כוכבים", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-3822", "text": "תמצאי לי מידע על מכוניות", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-3822", "text": "תמצאי לי מידע על מכוניות", "tool": "web.news", "tags": []}
 {"id": "massive-3835", "text": "אני רוצה להזמין אוכל סיני לקחת", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-3837", "text": "השתק את המוזיקה", "tool": "volume.mute", "tags": []}
 {"id": "massive-3838", "text": "כבה את הצלילים", "tool": "volume.mute", "tags": []}
 {"id": "massive-3841", "text": "הפעל איי רובוט", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-3852", "text": "איזה סוג של מזג אוויר יש להם במרכז עכשיו", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-3852", "text": "איזה סוג של מזג אוויר יש להם במרכז עכשיו", "tool": "web.weather", "tags": []}
 {"id": "massive-3859", "text": "בבקשה תשים את פלייליסט הראפ המועדף עלי", "tool": "music.play", "tags": []}
 {"id": "massive-3864", "text": "מי שר את השיר שאני שומע כרגע", "tool": "media.now", "tags": []}
 {"id": "massive-3870", "text": "לאיזה שעה מוגדרת ההתראה שלי לקום לטיסה בסוף השבוע הזה", "tool": "alarm.next", "tags": []}
@@ -555,16 +555,16 @@
 {"id": "massive-3911", "text": "אני רוצה לשמוע איזשהם שירים שקיבלו גראמי השנה", "tool": "music.play", "tags": []}
 {"id": "massive-3912", "text": "אני אשמח להקשיב ולשמוע מוזיקה מזרחית", "tool": "music.play", "tags": []}
 {"id": "massive-3915", "text": "זאת מנגינה טובה בבקשה תציין איזה קובץ בהתאם", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-3936", "text": "מה הטמפרטורה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-3936", "text": "מה הטמפרטורה", "tool": "web.weather", "tags": []}
 {"id": "massive-3960", "text": "אמור את השעה", "tool": "time.now", "tags": []}
 {"id": "massive-3967", "text": "ראפ", "tool": "music.play", "tags": []}
 {"id": "massive-3980", "text": "בבקשה נגן אהבתיה של שלמה ארצי", "tool": "music.play", "tags": []}
 {"id": "massive-3982", "text": "בבקשה תבחר את השיר הראשון בספריית אייטונס שלי", "tool": "music.play", "tags": []}
 {"id": "massive-3986", "text": "כוון התראה לשש בבוקר", "tool": "alarm.set", "tags": []}
 {"id": "massive-3995", "text": "אולי איזה יום בשבוע יוצא פורים", "tool": "date.today", "tags": []}
-{"id": "massive-4001", "text": "מה קרה במתים המהלכים", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-4001", "text": "מה קרה במתים המהלכים", "tool": "web.news", "tags": []}
 {"id": "massive-4013", "text": "בואי נשאב את האבק", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-4023", "text": "מה בחדשות", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-4023", "text": "מה בחדשות", "tool": "web.news", "tags": []}
 {"id": "massive-4024", "text": "תכבה בבקשה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4026", "text": "תכבה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4031", "text": "נגן מסיבת שנות התשעים", "tool": "music.play", "tags": []}
@@ -577,34 +577,34 @@
 {"id": "massive-4084", "text": "תכין קפה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4086", "text": "מילים נחמדות", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4090", "text": "תגבירי עוצמת קול ברמקולים שלי", "tool": "volume.adjust", "params": {"direction": "up"}, "tags": []}
-{"id": "massive-4104", "text": "מה הולך להיות מזג האוויר היום בצפת", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-4104", "text": "מה הולך להיות מזג האוויר היום בצפת", "tool": "web.weather", "tags": []}
 {"id": "massive-4116", "text": "נגן לי פלייליסט שאפל בבקשה", "tool": "music.play", "tags": []}
-{"id": "massive-4119", "text": "אני רוצה לדעת על כל מבזק חדשות על התפרצות הסכר בקליפורניה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-4119", "text": "אני רוצה לדעת על כל מבזק חדשות על התפרצות הסכר בקליפורניה", "tool": "web.news", "tags": []}
 {"id": "massive-4121", "text": "לאיזה שעה הגדרת את ההתראה", "tool": "alarm.next", "tags": []}
 {"id": "massive-4125", "text": "איפה אני יכול לקבל שוט טקילה ואוכל מקסיקני כלשהו", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4130", "text": "האם התראת התזכורת שלי לשיעור ריקוד מוגדרת", "tool": "alarms.show", "tags": []}
-{"id": "massive-4132", "text": "תן לי את אחוזי הסיכוי לגשם ביבנה היום", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-4132", "text": "תן לי את אחוזי הסיכוי לגשם ביבנה היום", "tool": "web.weather", "tags": []}
 {"id": "massive-4136", "text": "תוכל בבקשה לנגן מאור כהן", "tool": "music.play", "tags": []}
 {"id": "massive-4137", "text": "אתה יכול לוודא אם שווארמה ראש העיר עושים טייק אוויי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4145", "text": "איזה התראות מוגדרות היום", "tool": "alarms.show", "tags": []}
 {"id": "massive-4152", "text": "בבקשה נגן את השיר שני משוגעים", "tool": "music.play", "tags": []}
 {"id": "massive-4154", "text": "כבה את האינטרנט האלחוטי שלי", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-4168", "text": "תבדוק מה מזג האוויר בכפר סבא בבקשה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-4168", "text": "תבדוק מה מזג האוויר בכפר סבא בבקשה", "tool": "web.weather", "tags": []}
 {"id": "massive-4173", "text": "הפעל את שואב האבק והשתמש בו", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4174", "text": "היי הולי שני את ההגדרות הנוכחיות של התאורה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-4177", "text": "תני לי את הכותרות הפוליטיות האחרונות ברחבי העולם", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-4178", "text": "האם יש איזשהן חדשות על הנשיאות", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-4177", "text": "תני לי את הכותרות הפוליטיות האחרונות ברחבי העולם", "tool": "web.news", "tags": []}
+{"id": "massive-4178", "text": "האם יש איזשהן חדשות על הנשיאות", "tool": "web.news", "tags": []}
 {"id": "massive-4183", "text": "שעה נוכחית ניו יורק", "tool": "time.now", "tags": []}
 {"id": "massive-4186", "text": "היי אולי מה השעה", "tool": "time.now", "tags": []}
 {"id": "massive-4187", "text": "היי siri מה השעה", "tool": "time.now", "tags": []}
 {"id": "massive-4189", "text": "איך היית קורא לסוג המוזיקה שאנחנו שומעים", "tool": "media.now", "tags": []}
 {"id": "massive-4201", "text": "הפעל את וומו", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4205", "text": "אני רוצה לשמוע רוזה של יורם גאון", "tool": "music.play", "tags": []}
-{"id": "massive-4212", "text": "אני אוכל לכסח את הדשא הערב", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-4212", "text": "אני אוכל לכסח את הדשא הערב", "tool": "web.weather", "tags": []}
 {"id": "massive-4216", "text": "ספר לי את הבדיחה הכי מצחיקה שסופרה אי פעם", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4217", "text": "אני אשמח לשמוע כמה בדיחות טובות ומצחיקות", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4224", "text": "מתי האוכל הסיני שלי יגיע", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-4227", "text": "יש גשם בתחזית בשבוע הבא", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-4227", "text": "יש גשם בתחזית בשבוע הבא", "tool": "web.weather", "tags": []}
 {"id": "massive-4232", "text": "נגן לא יכול להוריד ממך את העיניים של מאיר אריאל", "tool": "music.play", "tags": []}
 {"id": "massive-4240", "text": "תדליק את הרומבה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4241", "text": "בבקשה תפסיקי לדבר", "tool": "volume.mute", "tags": []}
@@ -612,76 +612,76 @@
 {"id": "massive-4247", "text": "בית שנה את כל האורות לכחול", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4248", "text": "אורות בית כחולים", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4249", "text": "בית תוכל להפוך את כל אורות בבית לכחולים", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-4258", "text": "מה החדשות האחרונות", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-4266", "text": "מהו מזג האוויר היום", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-4258", "text": "מה החדשות האחרונות", "tool": "web.news", "tags": []}
+{"id": "massive-4266", "text": "מהו מזג האוויר היום", "tool": "web.weather", "tags": []}
 {"id": "massive-4271", "text": "תכין קפה עכשיו", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4272", "text": "הקפה שלי קר בקשה הכן עוד קפה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4273", "text": "נגן שיר שני משוגעים", "tool": "music.play", "tags": []}
-{"id": "massive-4290", "text": "אני צריך להביא ג'קט איתי הערב", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-4290", "text": "אני צריך להביא ג'קט איתי הערב", "tool": "web.weather", "tags": []}
 {"id": "massive-4299", "text": "תשני את התאורה כאן ליותר אדומה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4305", "text": "נגן את השיר שני משוגעים של עומר אדם", "tool": "music.play", "tags": []}
-{"id": "massive-4312", "text": "האם מזג האוויר יהיה פחות מעשר מעלות בחיפה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-4313", "text": "יהיה גשם מחר ברומא", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-4312", "text": "האם מזג האוויר יהיה פחות מעשר מעלות בחיפה", "tool": "web.weather", "tags": []}
+{"id": "massive-4313", "text": "יהיה גשם מחר ברומא", "tool": "web.weather", "tags": []}
 {"id": "massive-4319", "text": "אני צריכה לקום מחר בעשר", "tool": "alarm.set", "tags": []}
 {"id": "massive-4334", "text": "איך נראה דף הבית של הפייסבוק שלי", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-4355", "text": "איך מזג האוויר איפה שאני נמצא", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-4355", "text": "איך מזג האוויר איפה שאני נמצא", "tool": "web.weather", "tags": []}
 {"id": "massive-4361", "text": "תן לי קצת צלילים טובים", "tool": "music.play", "tags": []}
 {"id": "massive-4375", "text": "סקירת כל ההתראות", "tool": "alarms.show", "tags": []}
-{"id": "massive-4376", "text": "איך בחוץ היום", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-4377", "text": "מה מזג האוויר הנוכחי", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-4383", "text": "מה יהיה מזג האוויר מחר", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-4391", "text": "מה הכותרות של כאן אחת עשרה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-4400", "text": "מה המאמרים המובילים בידיעות אחרונות", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-4402", "text": "אני אצטרך לסחוב מטריה היום", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-4412", "text": "מה מזג האוויר ביבנה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-4376", "text": "איך בחוץ היום", "tool": "web.weather", "tags": []}
+{"id": "massive-4377", "text": "מה מזג האוויר הנוכחי", "tool": "web.weather", "tags": []}
+{"id": "massive-4383", "text": "מה יהיה מזג האוויר מחר", "tool": "web.weather", "tags": []}
+{"id": "massive-4391", "text": "מה הכותרות של כאן אחת עשרה", "tool": "web.news", "tags": []}
+{"id": "massive-4400", "text": "מה המאמרים המובילים בידיעות אחרונות", "tool": "web.news", "tags": []}
+{"id": "massive-4402", "text": "אני אצטרך לסחוב מטריה היום", "tool": "web.weather", "tags": []}
+{"id": "massive-4412", "text": "מה מזג האוויר ביבנה", "tool": "web.weather", "tags": []}
 {"id": "massive-4428", "text": "זהי שיר", "tool": "media.now", "tags": []}
-{"id": "massive-4436", "text": "איזה ג'קט כדאי ללבוש היום", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-4439", "text": "איך מזג האוויר בצפת", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-4436", "text": "איזה ג'קט כדאי ללבוש היום", "tool": "web.weather", "tags": []}
+{"id": "massive-4439", "text": "איך מזג האוויר בצפת", "tool": "web.weather", "tags": []}
 {"id": "massive-4442", "text": "תכין קפה בשלוש", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4443", "text": "הפעל מכונת קפה בשלוש", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-4449", "text": "הולך לרדת גשם היום באחת בצהריים", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-4449", "text": "הולך לרדת גשם היום באחת בצהריים", "tool": "web.weather", "tags": []}
 {"id": "massive-4452", "text": "נגן שירים", "tool": "media.control", "tags": []}
 {"id": "massive-4461", "text": "האם בארומה זה רק ישיבה במקום", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4477", "text": "נגן שיר הבא", "tool": "music.play", "tags": []}
-{"id": "massive-4482", "text": "האם אני צריך לפנות את החניה שלי הבוקר", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-4486", "text": "תני לי תחזית מזג האוויר לשבוע הזה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-4487", "text": "האם ירד גשם ביום חמישי", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-4491", "text": "מה החדשות האחרונות על ביבי נתניהו", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-4492", "text": "מה נתוניי הפשיעה האחרונות של אזורי", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-4496", "text": "מה פרסם היום עיתון לאישה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-4482", "text": "האם אני צריך לפנות את החניה שלי הבוקר", "tool": "web.weather", "tags": []}
+{"id": "massive-4486", "text": "תני לי תחזית מזג האוויר לשבוע הזה", "tool": "web.weather", "tags": []}
+{"id": "massive-4487", "text": "האם ירד גשם ביום חמישי", "tool": "web.weather", "tags": []}
+{"id": "massive-4491", "text": "מה החדשות האחרונות על ביבי נתניהו", "tool": "web.news", "tags": []}
+{"id": "massive-4492", "text": "מה נתוניי הפשיעה האחרונות של אזורי", "tool": "web.news", "tags": []}
+{"id": "massive-4496", "text": "מה פרסם היום עיתון לאישה", "tool": "web.news", "tags": []}
 {"id": "massive-4516", "text": "אולי שנה את צבע האורות", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-4524", "text": "אולי מה התחזית להיום", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-4524", "text": "אולי מה התחזית להיום", "tool": "web.weather", "tags": []}
 {"id": "massive-4544", "text": "הזמן לי שתים עשר קומבו כנפיים דבש חרדל עם צ'יפס ברוטב וספרייט כמשקה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4547", "text": "התחל פלייליסט טיול עם הכלב", "tool": "music.play", "tags": []}
 {"id": "massive-4550", "text": "היי אולי אני רוצה מוסיקה של משינה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4554", "text": "את יכולה להכין קצת קפה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4560", "text": "איזה שיר זה", "tool": "media.now", "tags": []}
-{"id": "massive-4567", "text": "תקראי לי את הכותרות האחרונות מוואי נט נקודה קו נקודה איי אל", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-4567", "text": "תקראי לי את הכותרות האחרונות מוואי נט נקודה קו נקודה איי אל", "tool": "web.news", "tags": []}
 {"id": "massive-4587", "text": "נגן את המועדפים שלי", "tool": "music.play", "tags": []}
 {"id": "massive-4589", "text": "הגדר התראה למשחקי ספורט", "tool": "calendar.add", "tags": []}
 {"id": "massive-4601", "text": "תגידי לי כשהשעה חמש אחר הצהריים", "tool": "alarm.set", "tags": []}
-{"id": "massive-4606", "text": "מצא מידע על המניות של היום", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-4614", "text": "האם מחר יהיה מעל שלושים מעלות", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-4606", "text": "מצא מידע על המניות של היום", "tool": "web.news", "tags": []}
+{"id": "massive-4614", "text": "האם מחר יהיה מעל שלושים מעלות", "tool": "web.weather", "tags": []}
 {"id": "massive-4618", "text": "הפעל שקע חכם", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4620", "text": "תדליק שקע חכם חדש", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4653", "text": "שים את הרמקולים על שקט", "tool": "volume.mute", "tags": []}
 {"id": "massive-4654", "text": "הגדירי התראה לשש וחצי בבוקר", "tool": "alarm.set", "tags": []}
 {"id": "massive-4659", "text": "אל תדבר", "tool": "volume.mute", "tags": []}
-{"id": "massive-4662", "text": "את החדשות מכאן אחת עשרה אלכסה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-4662", "text": "את החדשות מכאן אחת עשרה אלכסה", "tool": "web.news", "tags": []}
 {"id": "massive-4667", "text": "השעה הנוכחית ב", "tool": "time.now", "tags": []}
 {"id": "massive-4671", "text": "נהניתי מאוד מהשיר הזה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4672", "text": "זו הלהקה הכי טובה אי פעם", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4673", "text": "תכיני רשימה של כל ההתראות שלי", "tool": "alarms.show", "tags": []}
-{"id": "massive-4680", "text": "האם לנעול סנדלים או נעליים וגרביים", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-4689", "text": "האם את יודעת מה מזג האוויר", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-4680", "text": "האם לנעול סנדלים או נעליים וגרביים", "tool": "web.weather", "tags": []}
+{"id": "massive-4689", "text": "האם את יודעת מה מזג האוויר", "tool": "web.weather", "tags": []}
 {"id": "massive-4692", "text": "נגן לי שיר של אייל גולן", "tool": "music.play", "tags": []}
 {"id": "massive-4702", "text": "בבקשה תדליק את הרמקולים שלי גוגל", "tool": "volume.adjust", "params": {"direction": "up"}, "tags": []}
 {"id": "massive-4710", "text": "באיזה יום חנוכה יוצא השנה", "tool": "date.today", "tags": []}
-{"id": "massive-4764", "text": "האם הולך לרדת גשם ביום שני", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-4767", "text": "האם יש מידע חדש בנוגע לגדר ההפרדה בגבול עזה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-4764", "text": "האם הולך לרדת גשם ביום שני", "tool": "web.weather", "tags": []}
+{"id": "massive-4767", "text": "האם יש מידע חדש בנוגע לגדר ההפרדה בגבול עזה", "tool": "web.news", "tags": []}
 {"id": "massive-4776", "text": "תגידי לי בבקשה איזה התראות פועלות", "tool": "alarms.show", "tags": []}
 {"id": "massive-4780", "text": "באיזה יום יוצא יום ההולדת שלי הזני בעשרים ושבע ביוני", "tool": "date.today", "tags": []}
-{"id": "massive-4784", "text": "אני צריך ג'קט", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-4784", "text": "אני צריך ג'קט", "tool": "web.weather", "tags": []}
 {"id": "massive-4798", "text": "אני רוצה קפה כל יום", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4799", "text": "תדליק שקע של אלקטרה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4803", "text": "שנה את האורות לגוון אחר", "tool": null, "tags": ["out-of-scope"]}
@@ -689,24 +689,24 @@
 {"id": "massive-4826", "text": "תשני את האור לורוד", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4831", "text": "ווליום הרמקול הגבר", "tool": "volume.adjust", "params": {"direction": "up"}, "tags": []}
 {"id": "massive-4833", "text": "תמחקי נתונים", "tool": "volume.mute", "tags": []}
-{"id": "massive-4837", "text": "האם יש איזשהן חדשות הולי", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-4837", "text": "האם יש איזשהן חדשות הולי", "tool": "web.news", "tags": []}
 {"id": "massive-4838", "text": "נגן את כל המוזיקה של עומר אדם", "tool": "music.play", "tags": []}
 {"id": "massive-4848", "text": "הער אותי עוד שלושים דקות", "tool": "alarm.set", "tags": []}
 {"id": "massive-4851", "text": "האם מוגדרת ההתראה שלי", "tool": "alarms.show", "tags": []}
 {"id": "massive-4854", "text": "תכבי את השמע", "tool": "volume.mute", "tags": []}
-{"id": "massive-4871", "text": "איך בחוץ", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-4871", "text": "איך בחוץ", "tool": "web.weather", "tags": []}
 {"id": "massive-4874", "text": "כנס אל הצעות לשיר", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4887", "text": "שמור את הדעה שלי על השיר של אדל", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4890", "text": "הגדר התראות לגבי אסונות מזג אוויר נוכחיים באמריקה", "tool": "calendar.add", "tags": []}
 {"id": "massive-4909", "text": "נגן שירים של המכשפות", "tool": "music.play", "tags": []}
 {"id": "massive-4913", "text": "את מודעת שהבדיחה הזאת", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-4917", "text": "טמפרטורה בחוץ", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-4917", "text": "טמפרטורה בחוץ", "tool": "web.weather", "tags": []}
 {"id": "massive-4928", "text": "נגן את הפסקול שלי", "tool": "music.play", "tags": []}
 {"id": "massive-4930", "text": "הפעילי התראה לשעה שלוש וחצי בצהריים היום", "tool": "alarm.set", "tags": []}
-{"id": "massive-4933", "text": "האם יורד גשם עכשיו", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-4933", "text": "האם יורד גשם עכשיו", "tool": "web.weather", "tags": []}
 {"id": "massive-4934", "text": "באיזה שעה ההזמנה של מדומינוס מצופה להגיע", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4951", "text": "אני אשמח לדעת מה השעה כרגע", "tool": "time.now", "tags": []}
-{"id": "massive-4953", "text": "חדשות לגבי תאונת הרכבת", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-4953", "text": "חדשות לגבי תאונת הרכבת", "tool": "web.news", "tags": []}
 {"id": "massive-4955", "text": "האם ייצא חן בעינייך לראות", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-4957", "text": "איזה יום בשבוע זה העשרים ושלושה בחודש", "tool": "date.today", "tags": []}
 {"id": "massive-4960", "text": "מוזיקת כוורת", "tool": "music.play", "tags": []}
@@ -720,78 +720,78 @@
 {"id": "massive-4994", "text": "בבקשה השתק את הרמקול שלי", "tool": "volume.mute", "tags": []}
 {"id": "massive-4998", "text": "תוסיף את השיר הזה אחרי השיר הבא", "tool": "music.play", "tags": []}
 {"id": "massive-5006", "text": "לאיזה שעות מכוונות ההתראות שלי", "tool": "alarms.show", "tags": []}
-{"id": "massive-5009", "text": "האם אצטרך מטרייה השבוע", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-5009", "text": "האם אצטרך מטרייה השבוע", "tool": "web.weather", "tags": []}
 {"id": "massive-5010", "text": "תכין לי את הקבוע שלי", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-5016", "text": "ספר לי חדשות על עליות וירידות בשוק המניות", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-5016", "text": "ספר לי חדשות על עליות וירידות בשוק המניות", "tool": "web.news", "tags": []}
 {"id": "massive-5017", "text": "את יכולה להכין קפה בבקשה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-5026", "text": "תעשה תאורה טבעית", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-5037", "text": "כמה קר היום", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-5038", "text": "מה מזג האוויר של השבוע", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-5040", "text": "מה מזג האוויר עכשיו", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-5037", "text": "כמה קר היום", "tool": "web.weather", "tags": []}
+{"id": "massive-5038", "text": "מה מזג האוויר של השבוע", "tool": "web.weather", "tags": []}
+{"id": "massive-5040", "text": "מה מזג האוויר עכשיו", "tool": "web.weather", "tags": []}
 {"id": "massive-5043", "text": "תגדירי את ההתראה שלי לשתיים עשרה בצהריים", "tool": "alarm.set", "tags": []}
 {"id": "massive-5050", "text": "כבה את כל המכשירים הפעילים", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-5051", "text": "כוון שעון מעורר חדש", "tool": "alarm.set", "tags": []}
 {"id": "massive-5062", "text": "בבקשה נגן לי שירים משנות השמונים", "tool": "music.play", "tags": []}
-{"id": "massive-5074", "text": "איך היה מזג האוויר השבוע", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-5074", "text": "איך היה מזג האוויר השבוע", "tool": "web.weather", "tags": []}
 {"id": "massive-5082", "text": "התראה חדשה לשש בבוקר", "tool": "alarm.set", "tags": []}
-{"id": "massive-5085", "text": "מה התחזית לשבת", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-5085", "text": "מה התחזית לשבת", "tool": "web.weather", "tags": []}
 {"id": "massive-5118", "text": "שיר לשלום", "tool": "music.play", "tags": []}
 {"id": "massive-5122", "text": "בדוק האם מוגדרת התראה כברירת מחדל", "tool": "alarms.show", "tags": []}
-{"id": "massive-5127", "text": "הנה האמת לגבי ארוחות על גלגלים בתקציב של מישהו", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-5127", "text": "הנה האמת לגבי ארוחות על גלגלים בתקציב של מישהו", "tool": "web.news", "tags": []}
 {"id": "massive-5128", "text": "אשר כרטיס נסיעה לאשדוד", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-5134", "text": "תמצאי שירים מפלייליסט תזמורת ג'ז שלי", "tool": "music.play", "tags": []}
 {"id": "massive-5149", "text": "הפעל את מכונת הקפה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-5158", "text": "בבקשה נגני את השיר האחרון מהאלבום אבעס", "tool": "music.play", "tags": []}
 {"id": "massive-5159", "text": "תוכל בבקשה לנגן את השיר של האמנית מדונה", "tool": "music.play", "tags": []}
 {"id": "massive-5160", "text": "תוכל בבקשה לנגן את השיר של עומר אדם", "tool": "music.play", "tags": []}
-{"id": "massive-5176", "text": "לאיזה מזג אוויר אני צריך לצפות השבוע", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-5196", "text": "אני רוצה לדעת על ההתנתקות", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-5176", "text": "לאיזה מזג אוויר אני צריך לצפות השבוע", "tool": "web.weather", "tags": []}
+{"id": "massive-5196", "text": "אני רוצה לדעת על ההתנתקות", "tool": "web.news", "tags": []}
 {"id": "massive-5198", "text": "תייג את השיר הזה בחמישה כוכבים", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-5199", "text": "הוסף את הדעה שלי על השיר הזה גדול", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-5219", "text": "בבקשה תנמיכי את עוצמת הקול של הרמקול", "tool": "volume.adjust", "params": {"direction": "down"}, "tags": []}
 {"id": "massive-5221", "text": "כבה את הרטט מהרמקול", "tool": "volume.mute", "tags": []}
 {"id": "massive-5225", "text": "מה התאריך ביום רביעי הבא", "tool": "date.today", "tags": []}
 {"id": "massive-5229", "text": "אני אוהב מוזיקה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-5245", "text": "תגדירי התראה לחדשות הסביבה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-5245", "text": "תגדירי התראה לחדשות הסביבה", "tool": "web.news", "tags": []}
 {"id": "massive-5250", "text": "שם השיר", "tool": "media.now", "tags": []}
 {"id": "massive-5258", "text": "שמור את השיר הזה לפלייליסט", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-5261", "text": "האם השיר הזה הוא של מאיה בוסקילה", "tool": "media.now", "tags": []}
-{"id": "massive-5270", "text": "מה מבזק החדשות הנוכחי", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-5270", "text": "מה מבזק החדשות הנוכחי", "tool": "web.news", "tags": []}
 {"id": "massive-5278", "text": "בבקשה נגן רק מוסיקת מיקס פופ", "tool": "music.play", "tags": []}
 {"id": "massive-5279", "text": "בבקשה נגן רק שירי דיכאון בנגן המוזיקה", "tool": "music.play", "tags": []}
-{"id": "massive-5286", "text": "הצג חדשות כאן על הגירה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-5286", "text": "הצג חדשות כאן על הגירה", "tool": "web.news", "tags": []}
 {"id": "massive-5292", "text": "קבע התראה", "tool": "alarm.set", "tags": []}
-{"id": "massive-5296", "text": "הולי תעדכני אותי בעיקרי החדשות של כאן אחת עשרה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-5297", "text": "תני לי את החדשות המרכזיות של כאן אחת עשרה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-5301", "text": "מה יהיה מזג האוויר בעשרים ושתיים במרץ אלפיים ושבע עשרה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-5296", "text": "הולי תעדכני אותי בעיקרי החדשות של כאן אחת עשרה", "tool": "web.news", "tags": []}
+{"id": "massive-5297", "text": "תני לי את החדשות המרכזיות של כאן אחת עשרה", "tool": "web.news", "tags": []}
+{"id": "massive-5301", "text": "מה יהיה מזג האוויר בעשרים ושתיים במרץ אלפיים ושבע עשרה", "tool": "web.weather", "tags": []}
 {"id": "massive-5318", "text": "בבקשה נגן רק את השירים של משינה", "tool": "music.play", "tags": []}
-{"id": "massive-5321", "text": "הראה לי את התחזית", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-5321", "text": "הראה לי את התחזית", "tool": "web.weather", "tags": []}
 {"id": "massive-5324", "text": "היי האם אתם עושים משלוח", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-5328", "text": "רוק", "tool": "music.play", "tags": []}
 {"id": "massive-5330", "text": "תפעיל עכשיו את שואב האבק ותנקה את הסלון", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-5339", "text": "תנאי קירור נמוכים", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-5339", "text": "תנאי קירור נמוכים", "tool": "web.weather", "tags": []}
 {"id": "massive-5341", "text": "בבקשה התריע לי על השעה", "tool": "time.now", "tags": []}
 {"id": "massive-5347", "text": "נגן מוסיקת טכנו", "tool": "music.play", "tags": []}
 {"id": "massive-5365", "text": "כווני שעון לשש בבוקר", "tool": "alarm.set", "tags": []}
-{"id": "massive-5370", "text": "מה המחלוקת האחרונה של בנט", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-5370", "text": "מה המחלוקת האחרונה של בנט", "tool": "web.news", "tags": []}
 {"id": "massive-5378", "text": "ס", "tool": "music.play", "tags": []}
 {"id": "massive-5396", "text": "תכבה שקע בבקשה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-5401", "text": "מוזיקה", "tool": "media.control", "tags": []}
 {"id": "massive-5406", "text": "האם השניצליה עושה טייק אוויי", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-5410", "text": "תקריאי לי את הכותרות הראשיות של הארץ", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-5411", "text": "מה הסיפורים המובילים בכאן תאגיד השידור", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-5410", "text": "תקריאי לי את הכותרות הראשיות של הארץ", "tool": "web.news", "tags": []}
+{"id": "massive-5411", "text": "מה הסיפורים המובילים בכאן תאגיד השידור", "tool": "web.news", "tags": []}
 {"id": "massive-5413", "text": "נגן את המוזיקה", "tool": "media.control", "tags": []}
 {"id": "massive-5414", "text": "תוכל לשים את המוזיקה", "tool": "music.play", "tags": []}
-{"id": "massive-5433", "text": "הולך לרדת גשם מאוחר יותר", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-5439", "text": "אני צריך מטריה ללילה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-5465", "text": "אני יכול ללבוש את הסנדלים שלי היום", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-5468", "text": "אני צריך לקחת משקפי שמש", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-5433", "text": "הולך לרדת גשם מאוחר יותר", "tool": "web.weather", "tags": []}
+{"id": "massive-5439", "text": "אני צריך מטריה ללילה", "tool": "web.weather", "tags": []}
+{"id": "massive-5465", "text": "אני יכול ללבוש את הסנדלים שלי היום", "tool": "web.weather", "tags": []}
+{"id": "massive-5468", "text": "אני צריך לקחת משקפי שמש", "tool": "web.weather", "tags": []}
 {"id": "massive-5475", "text": "אני צריכה שתעירי אותי בשש בבוקר", "tool": "alarm.set", "tags": []}
 {"id": "massive-5481", "text": "תנמיך את הווליום", "tool": "volume.adjust", "params": {"direction": "down"}, "tags": []}
 {"id": "massive-5488", "text": "תזמיני פיצה במשלוח", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-5524", "text": "מזג האוויר ברגע זה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-5524", "text": "מזג האוויר ברגע זה", "tool": "web.weather", "tags": []}
 {"id": "massive-5525", "text": "השתק למשך שעה", "tool": "volume.mute", "tags": []}
-{"id": "massive-5529", "text": "במתי כדאי לי לצאת לטיול", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-5529", "text": "במתי כדאי לי לצאת לטיול", "tool": "web.weather", "tags": []}
 {"id": "massive-5531", "text": "השיר ברקע מגניב", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-5544", "text": "מי המנהל המוזיקלי של השיר הזה", "tool": "media.now", "tags": []}
 {"id": "massive-5550", "text": "אל תעשי שום רעשים", "tool": "volume.mute", "tags": []}
@@ -800,9 +800,9 @@
 {"id": "massive-5557", "text": "אני רוצה רגאיי", "tool": "music.play", "tags": []}
 {"id": "massive-5568", "text": "כווני התראה לתשע בבוקר ביום ראשון הבא", "tool": "alarm.set", "tags": []}
 {"id": "massive-5570", "text": "מצא אוכל להזמנה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-5577", "text": "אני אצטרך מעיל מלא אם סוער מדי בערב", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-5578", "text": "אני אצטרך גרביים חמות בחורף בבוקר", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-5590", "text": "פתח טמפרטורה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-5577", "text": "אני אצטרך מעיל מלא אם סוער מדי בערב", "tool": "web.weather", "tags": []}
+{"id": "massive-5578", "text": "אני אצטרך גרביים חמות בחורף בבוקר", "tool": "web.weather", "tags": []}
+{"id": "massive-5590", "text": "פתח טמפרטורה", "tool": "web.weather", "tags": []}
 {"id": "massive-5593", "text": "נגן נכון להיום של זוהר ארגוב", "tool": "music.play", "tags": []}
 {"id": "massive-5600", "text": "בדוק מחיר המנה כולל הכל", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-5611", "text": "להנמיך את הווליום", "tool": "volume.adjust", "params": {"direction": "down"}, "tags": []}
@@ -813,80 +813,80 @@
 {"id": "massive-5627", "text": "נגן בשבילי מוזיקה של ביטלס", "tool": "music.play", "tags": []}
 {"id": "massive-5635", "text": "תוודאי אני צריכה לקום בשש בבוקר", "tool": "alarm.set", "tags": []}
 {"id": "massive-5640", "text": "הצג תאריך", "tool": "date.today", "tags": []}
-{"id": "massive-5650", "text": "תשאל מה מזג האוויר היום בערב", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-5650", "text": "תשאל מה מזג האוויר היום בערב", "tool": "web.weather", "tags": []}
 {"id": "massive-5652", "text": "כבה שקע תקע wemo", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-5658", "text": "נגן לי את המוזיקה של הביטלס", "tool": "music.play", "tags": []}
-{"id": "massive-5661", "text": "אני צריכה לקחת איתי עכשיו את מעיל הגשם", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-5661", "text": "אני צריכה לקחת איתי עכשיו את מעיל הגשם", "tool": "web.weather", "tags": []}
 {"id": "massive-5678", "text": "החמישה עשר באוגוסט הוא איזה יום בשבוע", "tool": "date.today", "tags": []}
 {"id": "massive-5683", "text": "נגן פלייליסט שירי המסיבה שלי", "tool": "music.play", "tags": []}
-{"id": "massive-5688", "text": "ספרי לי בבקשה את עיקרי החדשות", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-5688", "text": "ספרי לי בבקשה את עיקרי החדשות", "tool": "web.news", "tags": []}
 {"id": "massive-5691", "text": "דעה על פטאביט", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-5697", "text": "תתחיל לשאוב אבק", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-5707", "text": "הקשב למועדפים שלי", "tool": "music.play", "tags": []}
-{"id": "massive-5721", "text": "הראה לי תחזית של מחר באיזור זה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-5722", "text": "תציגי תחזית שבועית לשבוע הזה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-5732", "text": "אני צריכה להחליף צמידים במכונית לצמיגי שלג בקרוב", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-5758", "text": "איך מזג האוויר בעיר הבירה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-5797", "text": "האם אני צריך ללבוש מעיל גשם לפני שאני יוצא החוצה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-5721", "text": "הראה לי תחזית של מחר באיזור זה", "tool": "web.weather", "tags": []}
+{"id": "massive-5722", "text": "תציגי תחזית שבועית לשבוע הזה", "tool": "web.weather", "tags": []}
+{"id": "massive-5732", "text": "אני צריכה להחליף צמידים במכונית לצמיגי שלג בקרוב", "tool": "web.weather", "tags": []}
+{"id": "massive-5758", "text": "איך מזג האוויר בעיר הבירה", "tool": "web.weather", "tags": []}
+{"id": "massive-5797", "text": "האם אני צריך ללבוש מעיל גשם לפני שאני יוצא החוצה", "tool": "web.weather", "tags": []}
 {"id": "massive-5813", "text": "בבקשה שיר שקט", "tool": "music.play", "tags": []}
 {"id": "massive-5820", "text": "תנחם את האוזניים שלי עם מאיר אריאל", "tool": "music.play", "tags": []}
 {"id": "massive-5823", "text": "תפחית עשרים אחוז", "tool": "volume.adjust", "params": {"direction": "down"}, "tags": []}
-{"id": "massive-5837", "text": "תגיד לי מה מזג האוויר של השבוע", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-5837", "text": "תגיד לי מה מזג האוויר של השבוע", "tool": "web.weather", "tags": []}
 {"id": "massive-5840", "text": "אני צריך להזמין קצת אוכל מפאפא ג׳ונס", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-5856", "text": "כבה שקע חכם", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-5871", "text": "איך האקלים ביבנה היום", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-5886", "text": "נושא חם", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-5871", "text": "איך האקלים ביבנה היום", "tool": "web.weather", "tags": []}
+{"id": "massive-5886", "text": "נושא חם", "tool": "web.news", "tags": []}
 {"id": "massive-5888", "text": "תכבה בבקשה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-5902", "text": "בדוק אם יש התראה לשש בבוקר", "tool": "alarms.show", "tags": []}
 {"id": "massive-5917", "text": "תכין קפה בבקשה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-5919", "text": "מה העדכון האחרון לגבי הצעת החוק החדשה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-5930", "text": "האם מבזק מיוחד בחדשות שתיים עשרה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-5919", "text": "מה העדכון האחרון לגבי הצעת החוק החדשה", "tool": "web.news", "tags": []}
+{"id": "massive-5930", "text": "האם מבזק מיוחד בחדשות שתיים עשרה", "tool": "web.news", "tags": []}
 {"id": "massive-5948", "text": "נגן איזה שיר טוב מהפלייליסט שלי", "tool": "music.play", "tags": []}
 {"id": "massive-5952", "text": "ספר לי בדיחה טובה עכשיו", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-5953", "text": "האם העיר היא זולה או יקרה יותר לחיות", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-5955", "text": "not relevant", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-5953", "text": "האם העיר היא זולה או יקרה יותר לחיות", "tool": "web.weather", "tags": []}
+{"id": "massive-5955", "text": "not relevant", "tool": "web.weather", "tags": []}
 {"id": "massive-5958", "text": "את יכולה בבקשה להפסיק לדבר", "tool": "volume.mute", "tags": []}
 {"id": "massive-5966", "text": "אתה יכול בבקשה להזמין קצת אוכל בשבילי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-5970", "text": "אני רוצה שתשמיע לי שני משוגעים", "tool": "music.play", "tags": []}
 {"id": "massive-5974", "text": "האם הגדרתי התראה על נטילת כדורים בצהריים", "tool": "alarms.show", "tags": []}
-{"id": "massive-5985", "text": "הראה לי את החדשות האחרונות מהאום", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-5996", "text": "אני אצטרך את מגפי השלג שלי אחר הצהריים", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-5985", "text": "הראה לי את החדשות האחרונות מהאום", "tool": "web.news", "tags": []}
+{"id": "massive-5996", "text": "אני אצטרך את מגפי השלג שלי אחר הצהריים", "tool": "web.weather", "tags": []}
 {"id": "massive-6013", "text": "מי זה ברדיו", "tool": "media.now", "tags": []}
 {"id": "massive-6014", "text": "איזה אומן זה", "tool": "media.now", "tags": []}
-{"id": "massive-6023", "text": "יהיה לח הלילה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-6024", "text": "כדאי לי לקחת סוודר או מעיל לעבודה היום", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-6025", "text": "האם אני צריך קרם הגנה אחר הצהריים", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-6023", "text": "יהיה לח הלילה", "tool": "web.weather", "tags": []}
+{"id": "massive-6024", "text": "כדאי לי לקחת סוודר או מעיל לעבודה היום", "tool": "web.weather", "tags": []}
+{"id": "massive-6025", "text": "האם אני צריך קרם הגנה אחר הצהריים", "tool": "web.weather", "tags": []}
 {"id": "massive-6027", "text": "תפעילי שירים אהובים", "tool": "media.control", "tags": []}
 {"id": "massive-6034", "text": "קפה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-6039", "text": "יהיה גשום מחר", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-6039", "text": "יהיה גשום מחר", "tool": "web.weather", "tags": []}
 {"id": "massive-6045", "text": "הוסף את השיר הנבחר", "tool": "music.play", "tags": []}
-{"id": "massive-6050", "text": "אטרך קרם הגנה מהשמש מאוחר יותר", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-6050", "text": "אטרך קרם הגנה מהשמש מאוחר יותר", "tool": "web.weather", "tags": []}
 {"id": "massive-6059", "text": "נגני מוזיקת ראפ", "tool": "music.play", "tags": []}
 {"id": "massive-6060", "text": "הפעל את הקומקום בבקשה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-6061", "text": "תכין את הקפה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-6064", "text": "אל תדברי שעה", "tool": "volume.mute", "tags": []}
-{"id": "massive-6069", "text": "צפויות סערות היום", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-6069", "text": "צפויות סערות היום", "tool": "web.weather", "tags": []}
 {"id": "massive-6072", "text": "כמה דקות אני צריך לחכות כדי לאסוף את האוכל שלי מג'פניקה על הדרך", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-6077", "text": "אני רוצה לשמוע את החדשות האחרונות של היום מהעולם", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-6077", "text": "אני רוצה לשמוע את החדשות האחרונות של היום מהעולם", "tool": "web.news", "tags": []}
 {"id": "massive-6083", "text": "צור התראת שעון להיום בעשר בבוקר", "tool": "alarm.set", "tags": []}
-{"id": "massive-6093", "text": "האם כדי לי לפתוח את גג השמש", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-6093", "text": "האם כדי לי לפתוח את גג השמש", "tool": "web.weather", "tags": []}
 {"id": "massive-6101", "text": "האם יש התראות כלשהן מוגדרות כרגע", "tool": "alarms.show", "tags": []}
-{"id": "massive-6103", "text": "היי מה יהיה מזג האוויר היום בתל אביב ישראל", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-6103", "text": "היי מה יהיה מזג האוויר היום בתל אביב ישראל", "tool": "web.weather", "tags": []}
 {"id": "massive-6109", "text": "לאחסן דעה על שיר", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-6112", "text": "היי הזמן כנפיים עם צ'יפס מחנות אוכל סיני", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-6116", "text": "מידע על מזג האוויר השבוע", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-6127", "text": "את ממליצה על מטריות", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-6129", "text": "תשאיר אותי מעודכן בחדשות העולם", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-6116", "text": "מידע על מזג האוויר השבוע", "tool": "web.weather", "tags": []}
+{"id": "massive-6127", "text": "את ממליצה על מטריות", "tool": "web.weather", "tags": []}
+{"id": "massive-6129", "text": "תשאיר אותי מעודכן בחדשות העולם", "tool": "web.news", "tags": []}
 {"id": "massive-6134", "text": "תמצא איזה שיר זה ותאמר לי את השם", "tool": "media.now", "tags": []}
 {"id": "massive-6147", "text": "תמצאי בדיחות מצחיקות", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-6151", "text": "אני רוצה לדעת את מזג האוויר של היום", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-6151", "text": "אני רוצה לדעת את מזג האוויר של היום", "tool": "web.weather", "tags": []}
 {"id": "massive-6159", "text": "נקה את הרצפה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-6166", "text": "בבקשה תשתיקי חמש דקות", "tool": "volume.mute", "tags": []}
-{"id": "massive-6172", "text": "האם משקפי שמש הם בחירה טובה להיום", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-6177", "text": "אני אצטרך מטרייה היום", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-6178", "text": "האם כדאי לי ללבוש ג'קט", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-6172", "text": "האם משקפי שמש הם בחירה טובה להיום", "tool": "web.weather", "tags": []}
+{"id": "massive-6177", "text": "אני אצטרך מטרייה היום", "tool": "web.weather", "tags": []}
+{"id": "massive-6178", "text": "האם כדאי לי ללבוש ג'קט", "tool": "web.weather", "tags": []}
 {"id": "massive-6181", "text": "היי אולי התגעגעתי אלייך", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-6194", "text": "איך מזג האוויר היום", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-6194", "text": "איך מזג האוויר היום", "tool": "web.weather", "tags": []}
 {"id": "massive-6195", "text": "על מה את חושבת", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-6201", "text": "היום שלי היה עמוס בעבודה אולי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-6213", "text": "היי ספר לי עוד על הפגישות שלי היום", "tool": null, "tags": ["out-of-scope"]}
@@ -902,7 +902,7 @@
 {"id": "massive-6268", "text": "אם היית צריכה להרוג מישהו כדי להציל שלושה אנשים היית עושה את זה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-6282", "text": "בואי נצ'וטט", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-6288", "text": "אכלתי איך שקמתי", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-6289", "text": "היי מה המזג האוויר היום", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-6289", "text": "היי מה המזג האוויר היום", "tool": "web.weather", "tags": []}
 {"id": "massive-6290", "text": "מה תמליץ לי לקרוא", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-6293", "text": "היי אולי פגשתי היום חבר כיתה ותיק שלי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-6294", "text": "אולי אני רק עכשיו ניקיתי את המכונית שלי", "tool": null, "tags": ["out-of-scope"]}
@@ -921,7 +921,7 @@
 {"id": "massive-6366", "text": "ספרי לי על המקומות הכי תיירותיים לבקר בהם באמריקה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-6370", "text": "איך נראה השבוע הקרוב שלי", "tool": "calendar.events", "tags": []}
 {"id": "massive-6371", "text": "צמחוניות", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-6372", "text": "חדשות על עולם הטבעונות", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-6372", "text": "חדשות על עולם הטבעונות", "tool": "web.news", "tags": []}
 {"id": "massive-6376", "text": "מהו סרט אירני טוב מאלפיים ושש עשרה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-6378", "text": "מה את עושה עם המידע ועם הפרטים שלי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-6382", "text": "איזה דברים מעניינים בעולם הספורט קרו לאחרונה", "tool": null, "tags": ["out-of-scope"]}
@@ -929,8 +929,8 @@
 {"id": "massive-6388", "text": "היום שלי היה נפלא", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-6402", "text": "תן לי כמה עצות לגבי בריאות", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-6405", "text": "איך נשמע כלב", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-6410", "text": "מה קורה היום בצרפת", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-6411", "text": "מה מזג האוויר ביום רביעי", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-6410", "text": "מה קורה היום בצרפת", "tool": "web.news", "tags": []}
+{"id": "massive-6411", "text": "מה מזג האוויר ביום רביעי", "tool": "web.weather", "tags": []}
 {"id": "massive-6417", "text": "היום שלי עובר בסדר תוסיפי תזכורת", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-6424", "text": "אהלן איך היה היום שלך", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-6426", "text": "טכנולוגיה", "tool": null, "tags": ["out-of-scope"]}
@@ -976,7 +976,7 @@
 {"id": "massive-6615", "text": "הורות", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-6616", "text": "בת כמה את", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-6617", "text": "מה את חושבת לגבי העתיד", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-6618", "text": "ספר חדשות מעניינות", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-6618", "text": "ספר חדשות מעניינות", "tool": "web.news", "tags": []}
 {"id": "massive-6621", "text": "הסרטים האחרונים בקולנוע", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-6623", "text": "מי המפתחים שלך", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-6633", "text": "משחקי וידאו", "tool": null, "tags": ["out-of-scope"]}
@@ -988,8 +988,8 @@
 {"id": "massive-6663", "text": "מקומות חופשה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-6670", "text": "את מכירה דוגמאות סריגה טובות וחינמיות", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-6672", "text": "קדימה תתחנפי אלי", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-6682", "text": "הבחירות בדרך", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-6683", "text": "עניינים כלכליים", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-6682", "text": "הבחירות בדרך", "tool": "web.news", "tags": []}
+{"id": "massive-6683", "text": "עניינים כלכליים", "tool": "web.news", "tags": []}
 {"id": "massive-6694", "text": "היי עובר עלי יום רע היום במה אני יכול לצפות בכדי להתעודד", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-6701", "text": "טיפי בריאות כלליים", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-6708", "text": "עדכוני חבר", "tool": null, "tags": ["out-of-scope"]}
@@ -1150,7 +1150,7 @@
 {"id": "massive-7847", "text": "התראה לי כאשר הרשמה נפתחת", "tool": "calendar.add", "tags": []}
 {"id": "massive-7851", "text": "יש לי פגישה היום בשתיים עשרה בצהריים", "tool": "calendar.add", "tags": []}
 {"id": "massive-7863", "text": "הזכר לי להתחיל ארוחת ערב אחר הצהריים בחמש", "tool": "reminders.create", "tags": []}
-{"id": "massive-7876", "text": "מה התרחש בחודשיים האחרונים", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-7876", "text": "מה התרחש בחודשיים האחרונים", "tool": "web.news", "tags": []}
 {"id": "massive-7879", "text": "מה שלושת האירועים הבאים שלי", "tool": "calendar.events", "tags": []}
 {"id": "massive-7889", "text": "באיזו שעה יתקיים משחק הכדורגל הערב", "tool": "calendar.events", "tags": []}
 {"id": "massive-7894", "text": "תן לי עדכון על הבחירות בעוד שעה", "tool": "calendar.add", "tags": []}
@@ -1213,7 +1213,7 @@
 {"id": "massive-8290", "text": "פתח תזכורת לגבי פגישת המנהלים של השבועות הבאים ביום שלישי", "tool": "reminders.create", "tags": []}
 {"id": "massive-8294", "text": "הוסף ליומן וחזור", "tool": "calendar.add", "tags": []}
 {"id": "massive-8300", "text": "שמור אירוע בין חמש אחר הצהריים לשש בערב בשמונה עשר למרץ", "tool": "calendar.add", "tags": []}
-{"id": "massive-8308", "text": "על מה היתה המחאה אתמול בצהריים בכיכר רבין", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-8308", "text": "על מה היתה המחאה אתמול בצהריים בכיכר רבין", "tool": "web.news", "tags": []}
 {"id": "massive-8320", "text": "אני צריך לדעת עוד על המצעד בסופש הזה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-8322", "text": "אני רוצה לדעת יותר לגבי היריד שמתקיים בסוף השבוע הזה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-8336", "text": "מתי ארוחת הבוקר המאוחרת שלי עם גילה", "tool": "calendar.events", "tags": []}
@@ -1892,7 +1892,7 @@
 {"id": "massive-13178", "text": "תזכיר לי ליצור קשר עם חברים ותיקים שלא דיברתי עימם שישה חודשים לפני שהם חולפים", "tool": "reminders.create", "tags": []}
 {"id": "massive-13181", "text": "תבדקי את המחירים בכל בתי הקולנוע שבאזור וזמינות לסרט הכי חדש", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-13186", "text": "אני צריך לדבר עם אמא", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-13188", "text": "ספרי לי איך מתקדמות תוצאות הבחירות באשדוד", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-13188", "text": "ספרי לי איך מתקדמות תוצאות הבחירות באשדוד", "tool": "web.news", "tags": []}
 {"id": "massive-13192", "text": "מה השורש של שש מאות עשרים וחמש", "tool": "calc.evaluate", "tags": []}
 {"id": "massive-13197", "text": "הלוואי שהיית יכולה לתת לי עצות", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-13199", "text": "את יודעת מתמטיקה", "tool": "calc.evaluate", "tags": []}
@@ -1952,7 +1952,7 @@
 {"id": "massive-13548", "text": "אני רוצה שתדליק את הטלוויזיה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-13552", "text": "כמה זה שש חלקי שתיים", "tool": "calc.evaluate", "tags": []}
 {"id": "massive-13554", "text": "מה הגובה של רן דנקר", "tool": "web.search", "tags": []}
-{"id": "massive-13567", "text": "ממיר מטבעות בבקשה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-13567", "text": "ממיר מטבעות בבקשה", "tool": "web.rates", "tags": []}
 {"id": "massive-13575", "text": "מה היה הסרט האחרון שזה בפרס האקדמיה", "tool": "web.search", "tags": []}
 {"id": "massive-13580", "text": "כמה גבוה הר אוורסט", "tool": "web.search", "tags": []}
 {"id": "massive-13591", "text": "מה בירת מצרים", "tool": "web.search", "tags": []}
@@ -1966,13 +1966,13 @@
 {"id": "massive-13630", "text": "איזה גן חיות הכי קרוב לאיפה שאני נמצא", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-13636", "text": "מתי יום ההולדת של ארנולד שוורצנגר", "tool": "web.search", "tags": []}
 {"id": "massive-13639", "text": "מהי העלייה בערך המניה במהלך שבוע שעבר של disney", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-13666", "text": "כמה פאונד שווה עכשיו", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-13666", "text": "כמה פאונד שווה עכשיו", "tool": "web.rates", "tags": []}
 {"id": "massive-13679", "text": "את יכולה לומר לי כמה קיבות יש לפרה", "tool": "web.search", "tags": []}
 {"id": "massive-13681", "text": "בכמה הצגות טוביה צפיר היה", "tool": "web.search", "tags": []}
 {"id": "massive-13683", "text": "באיזה ספריי לשיער בנימין נתניהו משתמש", "tool": "web.search", "tags": []}
-{"id": "massive-13684", "text": "מה המחיר של דולר בשקל", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-13685", "text": "שער הדולר עלה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-13688", "text": "מה שער ההמרה העדכני ביותר של סין", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-13684", "text": "מה המחיר של דולר בשקל", "tool": "web.rates", "tags": []}
+{"id": "massive-13685", "text": "שער הדולר עלה", "tool": "web.rates", "tags": []}
+{"id": "massive-13688", "text": "מה שער ההמרה העדכני ביותר של סין", "tool": "web.rates", "tags": []}
 {"id": "massive-13689", "text": "מה זה כיסא", "tool": "web.search", "tags": []}
 {"id": "massive-13690", "text": "מה הצבע של כיסאות", "tool": "web.search", "tags": []}
 {"id": "massive-13693", "text": "איפה זה המרידיאן הראשי", "tool": "web.search", "tags": []}
@@ -1981,11 +1981,11 @@
 {"id": "massive-13706", "text": "תתאר רוטור", "tool": "web.search", "tags": []}
 {"id": "massive-13714", "text": "מה זה מנגו", "tool": "web.search", "tags": []}
 {"id": "massive-13717", "text": "האם באמת אתה יכול לראות את רוסיה מאלסקה", "tool": "web.search", "tags": []}
-{"id": "massive-13722", "text": "תני לי מידע על שערי המרה להיום מדולר אמריקאי לין יפני", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-13722", "text": "תני לי מידע על שערי המרה להיום מדולר אמריקאי לין יפני", "tool": "web.rates", "tags": []}
 {"id": "massive-13734", "text": "בכמה מניית terranova נסחרת", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-13738", "text": "מה שער החליפים בין ארצות הברית לסין", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-13740", "text": "מה שער החליפין לסין", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-13741", "text": "מה שער ההמרה של סין", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-13738", "text": "מה שער החליפים בין ארצות הברית לסין", "tool": "web.rates", "tags": []}
+{"id": "massive-13740", "text": "מה שער החליפין לסין", "tool": "web.rates", "tags": []}
+{"id": "massive-13741", "text": "מה שער ההמרה של סין", "tool": "web.rates", "tags": []}
 {"id": "massive-13744", "text": "תביאי לי את ערך הוויקיפדיה על ניפוח זכוכית", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-13754", "text": "תגיד לי את המחיר הנוכחי של מניית exxon mobil", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-13758", "text": "בת כמה נינט טייב", "tool": "web.search", "tags": []}
@@ -1995,12 +1995,12 @@
 {"id": "massive-13774", "text": "מה המרחק של קליפורניה מג'ורג'יה", "tool": "web.search", "tags": []}
 {"id": "massive-13777", "text": "תוכל לתאר כרטיס אשראי", "tool": "web.search", "tags": []}
 {"id": "massive-13780", "text": "עומרי כספי נשוי", "tool": "web.search", "tags": []}
-{"id": "massive-13796", "text": "מה שער החליפין ביו ארהב ומקסיקו", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-13796", "text": "מה שער החליפין ביו ארהב ומקסיקו", "tool": "web.rates", "tags": []}
 {"id": "massive-13798", "text": "כמה קילומטרים רבועים יש במדינה הממוצעת בכדור הארץ", "tool": "web.search", "tags": []}
 {"id": "massive-13799", "text": "מה ההגדרה של כפוף", "tool": "web.search", "tags": []}
 {"id": "massive-13819", "text": "מה קרה למדד הדאו ג'ונס היום", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-13823", "text": "מה המרחק לשמש", "tool": "web.search", "tags": []}
-{"id": "massive-13847", "text": "מה שער החילופין לכסף של מקסיקו", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-13847", "text": "מה שער החילופין לכסף של מקסיקו", "tool": "web.rates", "tags": []}
 {"id": "massive-13853", "text": "איפה בכדור הארץ יש הכי הרבה הרי געש", "tool": "web.search", "tags": []}
 {"id": "massive-13854", "text": "מתי אלביס מת", "tool": "web.search", "tags": []}
 {"id": "massive-13855", "text": "מה הם השירים הכי פופולרים של של ליידי גאגא", "tool": "media.now", "tags": []}
@@ -2012,7 +2012,7 @@
 {"id": "massive-13881", "text": "תני לי מידע על מייקל ג'קסון בבקשה", "tool": "web.search", "tags": []}
 {"id": "massive-13888", "text": "כמה מעלות יש ברמת גן שבישראל", "tool": "web.search", "tags": []}
 {"id": "massive-13895", "text": "את יכולה לספר לי על אייל ברקוביץ", "tool": "web.search", "tags": []}
-{"id": "massive-13896", "text": "מדולר ליורו", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-13896", "text": "מדולר ליורו", "tool": "web.rates", "tags": []}
 {"id": "massive-13900", "text": "ההגדרה של חיים", "tool": "web.search", "tags": []}
 {"id": "massive-13907", "text": "תגדיר נדהם", "tool": "web.search", "tags": []}
 {"id": "massive-13908", "text": "אתה יכול להגיד לי מה המשמעות של נדהם", "tool": "web.search", "tags": []}
@@ -2020,9 +2020,9 @@
 {"id": "massive-13927", "text": "כמה עומרי כספי שווה", "tool": "web.search", "tags": []}
 {"id": "massive-13929", "text": "תני לי מקום שיש בו שלג עכשיו", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-13934", "text": "איך המניה באופן כללי", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-13966", "text": "מה שווי הין", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-13966", "text": "מה שווי הין", "tool": "web.rates", "tags": []}
 {"id": "massive-13974", "text": "איפה לאוס ממוקמת", "tool": "web.search", "tags": []}
-{"id": "massive-13982", "text": "שער הדולר כרגע", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-13982", "text": "שער הדולר כרגע", "tool": "web.rates", "tags": []}
 {"id": "massive-13983", "text": "השלכות הסבל", "tool": "web.search", "tags": []}
 {"id": "massive-13984", "text": "השלכות למעשים", "tool": "web.search", "tags": []}
 {"id": "massive-13986", "text": "מכונית מובילה", "tool": null, "tags": ["out-of-scope"]}
@@ -2034,15 +2034,15 @@
 {"id": "massive-14023", "text": "תאר גיהנום", "tool": "web.search", "tags": []}
 {"id": "massive-14025", "text": "אחד ועוד שתיים שווה", "tool": "calc.evaluate", "tags": []}
 {"id": "massive-14026", "text": "אם עיפרון עולה ארבע דולר וספר עשר דולר כמה אני צריך לשלם אם אני קונה שני עפרונות ושלושה ספרים", "tool": "calc.evaluate", "tags": []}
-{"id": "massive-14029", "text": "מה שער ההמרה של דולר אמריקאי ויורו", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-14029", "text": "מה שער ההמרה של דולר אמריקאי ויורו", "tool": "web.rates", "tags": []}
 {"id": "massive-14033", "text": "תגיד לי מתי נתניהו נולד", "tool": "web.search", "tags": []}
 {"id": "massive-14038", "text": "מה המיקום של מולדובה", "tool": "web.search", "tags": []}
 {"id": "massive-14040", "text": "מה הגובה של האלק הוגן", "tool": "web.search", "tags": []}
-{"id": "massive-14044", "text": "מה שער החליפין באזור הזה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-14044", "text": "מה שער החליפין באזור הזה", "tool": "web.rates", "tags": []}
 {"id": "massive-14053", "text": "באיזו שנה משה איבגי התחיל לשחק", "tool": "web.search", "tags": []}
 {"id": "massive-14063", "text": "מתי היה יום ההולדת של אלביס פרסלי", "tool": "web.search", "tags": []}
 {"id": "massive-14071", "text": "תגידי לי מה לבשתי אתמול", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-14074", "text": "דולר אחד שווה כמה רופי הודי", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-14074", "text": "דולר אחד שווה כמה רופי הודי", "tool": "web.rates", "tags": []}
 {"id": "massive-14083", "text": "איפה ג'קי צ'אן גר", "tool": "web.search", "tags": []}
 {"id": "massive-14090", "text": "שער המנייה הנוכחי של פייסבוק", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14096", "text": "איפה הרי הגולן", "tool": "web.search", "tags": []}
@@ -2054,7 +2054,7 @@
 {"id": "massive-14126", "text": "הצג ביוגרפיה של שרית חדד", "tool": "web.search", "tags": []}
 {"id": "massive-14130", "text": "מה המחיר הנוכחי של גוגל", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14138", "text": "בבקשה תאמר לי מהי ההגדרה למילה צילינדר", "tool": "web.search", "tags": []}
-{"id": "massive-14142", "text": "כמה הפאונד הבריטי", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-14142", "text": "כמה הפאונד הבריטי", "tool": "web.rates", "tags": []}
 {"id": "massive-14147", "text": "הגדר שמיכה", "tool": "web.search", "tags": []}
 {"id": "massive-14150", "text": "מה זה נעלי קונברס", "tool": "web.search", "tags": []}
 {"id": "massive-14151", "text": "איזה סוגי משקפי שמש נחשבים משקפי טייסים", "tool": "web.search", "tags": []}
@@ -2066,17 +2066,17 @@
 {"id": "massive-14189", "text": "מה מחיר המניה של קופיקס", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14190", "text": "כמה עולה מנייה של סטארבקס בימים אלה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14223", "text": "תשובה לשלוש כפול ארב", "tool": "calc.evaluate", "tags": []}
-{"id": "massive-14228", "text": "כמה שווה דולר אמריקאי בקנדה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-14228", "text": "כמה שווה דולר אמריקאי בקנדה", "tool": "web.rates", "tags": []}
 {"id": "massive-14229", "text": "באיזה סרטים מיכל ינאי שיחקה", "tool": "web.search", "tags": []}
-{"id": "massive-14239", "text": "כמה דולר אמריקאי מול הפאונד", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-14241", "text": "כמה יורו שווה לעומת דולר אמריקאי", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-14239", "text": "כמה דולר אמריקאי מול הפאונד", "tool": "web.rates", "tags": []}
+{"id": "massive-14241", "text": "כמה יורו שווה לעומת דולר אמריקאי", "tool": "web.rates", "tags": []}
 {"id": "massive-14243", "text": "פרטים על בן אדם", "tool": "web.search", "tags": []}
 {"id": "massive-14246", "text": "איך אפשר להשיג בזלת", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14253", "text": "כמה המניה של הום סנטר", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14268", "text": "אתה יכול לחשב תשע ועוד שתיים", "tool": "calc.evaluate", "tags": []}
 {"id": "massive-14272", "text": "היי מה זה ספר", "tool": "web.search", "tags": []}
 {"id": "massive-14283", "text": "ספר לי על ג'איפור", "tool": "web.search", "tags": []}
-{"id": "massive-14304", "text": "מה השער בין פזו לשקל", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-14304", "text": "מה השער בין פזו לשקל", "tool": "web.rates", "tags": []}
 {"id": "massive-14306", "text": "הסבר את המיקום הגיאוגרפי של הודו", "tool": "web.search", "tags": []}
 {"id": "massive-14308", "text": "מה השווי של ליאונרדו דיקאפריו", "tool": "web.search", "tags": []}
 {"id": "massive-14315", "text": "הרגע הזה הכי חשוב או הכי פחות חשוב בהיסטוריה", "tool": null, "tags": ["out-of-scope"]}
@@ -2104,12 +2104,12 @@
 {"id": "massive-14418", "text": "מה לפיד עושה ביום יום שלו", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14419", "text": "האם יש לגל סרט חדש השנה", "tool": "web.search", "tags": []}
 {"id": "massive-14429", "text": "מה זה גלימה", "tool": "web.search", "tags": []}
-{"id": "massive-14437", "text": "תמצאי את שער החליפין מדולר אמריקאי לפאונד", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-14437", "text": "תמצאי את שער החליפין מדולר אמריקאי לפאונד", "tool": "web.rates", "tags": []}
 {"id": "massive-14440", "text": "מה עיר הבירה של ישראל", "tool": "web.search", "tags": []}
 {"id": "massive-14442", "text": "איפה זה פיג'י", "tool": "web.search", "tags": []}
 {"id": "massive-14444", "text": "מה היה הסרט הראשון של זאב רווח", "tool": "web.search", "tags": []}
 {"id": "massive-14449", "text": "לנועה קירל יש תינוק חדש", "tool": "web.search", "tags": []}
-{"id": "massive-14453", "text": "תחליפי את שער היורו בדולר", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-14453", "text": "תחליפי את שער היורו בדולר", "tool": "web.rates", "tags": []}
 {"id": "massive-14457", "text": "מצאי נתיב", "tool": "web.search", "tags": []}
 {"id": "massive-14461", "text": "תכונות של גוגל פיקסל", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14473", "text": "פתח מחיר המניה לשם", "tool": null, "tags": ["out-of-scope"]}
@@ -2121,8 +2121,8 @@
 {"id": "massive-14505", "text": "מי ראש הממשלה הנוכחי של ישראל", "tool": "web.search", "tags": []}
 {"id": "massive-14508", "text": "סכמי לי את הספר האחרון בסדרה סיפור על אש וקרח של ג'ורג' אר אר מרטין", "tool": "web.search", "tags": []}
 {"id": "massive-14509", "text": "איפה הבאבא סאלי נולד", "tool": "web.search", "tags": []}
-{"id": "massive-14526", "text": "מהו מחיר הדולר", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-14530", "text": "תעדכני אותי כששער ההמרה בין הפאונד האנגלי לדולר האמריקאי יהיה כפי שציפיתי", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-14526", "text": "מהו מחיר הדולר", "tool": "web.rates", "tags": []}
+{"id": "massive-14530", "text": "תעדכני אותי כששער ההמרה בין הפאונד האנגלי לדולר האמריקאי יהיה כפי שציפיתי", "tool": "web.rates", "tags": []}
 {"id": "massive-14539", "text": "מצא פרטים גיאוגרפיים על המקום הזה", "tool": "web.search", "tags": []}
 {"id": "massive-14544", "text": "תמצא לי בבקשה את מחיר המניה של מיקרוסופט בנאסדק", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14545", "text": "תספר לי על המיקום של הודו", "tool": "web.search", "tags": []}
@@ -2135,18 +2135,18 @@
 {"id": "massive-14591", "text": "תני הסבר על מעגל טלוויזיה", "tool": "web.search", "tags": []}
 {"id": "massive-14592", "text": "תביאי לי תיאור של מעגל חשמלי של סמארטפון", "tool": "web.search", "tags": []}
 {"id": "massive-14597", "text": "מהי אוכלוסיית ניו יורק", "tool": "web.search", "tags": []}
-{"id": "massive-14599", "text": "החלפת מטבע", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-14599", "text": "החלפת מטבע", "tool": "web.rates", "tags": []}
 {"id": "massive-14601", "text": "כמה שנים אברהם לינקולן היה נשיא ארצות הברית", "tool": "web.search", "tags": []}
 {"id": "massive-14605", "text": "נינט טייב עזב את רן דנקר", "tool": "web.search", "tags": []}
 {"id": "massive-14608", "text": "על איזה סרט חדש איילת זורר עובדת", "tool": "web.search", "tags": []}
 {"id": "massive-14615", "text": "חלק מאתיים בארבע", "tool": "calc.evaluate", "tags": []}
-{"id": "massive-14620", "text": "שערי מטח", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-14620", "text": "שערי מטח", "tool": "web.rates", "tags": []}
 {"id": "massive-14622", "text": "תתארי מה זה כדור", "tool": "web.search", "tags": []}
 {"id": "massive-14644", "text": "מחיר מניה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14646", "text": "ספר לי על כרטיסי הטיסה הכי זולים לתל אביב היום", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14648", "text": "מתכון בבקשה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14653", "text": "מהי אוכלוסיית ישראל", "tool": "web.search", "tags": []}
-{"id": "massive-14658", "text": "מה שער החליפים של יורו ודולר", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-14658", "text": "מה שער החליפים של יורו ודולר", "tool": "web.rates", "tags": []}
 {"id": "massive-14661", "text": "מה שנת הלידה של בנימין נתניהו", "tool": "web.search", "tags": []}
 {"id": "massive-14668", "text": "תתארי מוצר xy", "tool": "web.search", "tags": []}
 {"id": "massive-14673", "text": "ספר לי בבקשה על ממלכת החיות ביער האמזונס", "tool": null, "tags": ["out-of-scope"]}
@@ -2157,12 +2157,12 @@
 {"id": "massive-14701", "text": "תאר את משחק הקלפים מלחמה", "tool": "web.search", "tags": []}
 {"id": "massive-14705", "text": "אוקיי גוגל איפה גל גדות גרה", "tool": "web.search", "tags": []}
 {"id": "massive-14706", "text": "איפה גל גדות גרה", "tool": "web.search", "tags": []}
-{"id": "massive-14742", "text": "מה שער היורו והדולר האמריקאי עכשיו", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-14742", "text": "מה שער היורו והדולר האמריקאי עכשיו", "tool": "web.rates", "tags": []}
 {"id": "massive-14746", "text": "מהי בירת קזחסטן", "tool": "web.search", "tags": []}
 {"id": "massive-14757", "text": "תחלקי שבעים ושש לשני חלקים", "tool": "calc.evaluate", "tags": []}
 {"id": "massive-14761", "text": "תן לי את ההגדרה של לנהוג בדוגמטיות", "tool": "web.search", "tags": []}
-{"id": "massive-14762", "text": "שקל ליורו שער המרה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-14763", "text": "כמה דולר שווה ביחס לאירו", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-14762", "text": "שקל ליורו שער המרה", "tool": "web.rates", "tags": []}
+{"id": "massive-14763", "text": "כמה דולר שווה ביחס לאירו", "tool": "web.rates", "tags": []}
 {"id": "massive-14767", "text": "איך היית מתאר כדור", "tool": "web.search", "tags": []}
 {"id": "massive-14770", "text": "תגיד לי מה האוקיינוס הגדול בעולם", "tool": "web.search", "tags": []}
 {"id": "massive-14787", "text": "מה ההבדל בין לוח השנה הרומני והגריגוריאני", "tool": "web.search", "tags": []}
@@ -2174,7 +2174,7 @@
 {"id": "massive-14822", "text": "להשוות באנשים", "tool": "web.search", "tags": []}
 {"id": "massive-14838", "text": "מהו מסנן טבעי והאם כדאי צבעים בהדרגה או בלי הדרגה ובנוסף מה עדיף בין הבורג האחד למרובע", "tool": "web.search", "tags": []}
 {"id": "massive-14857", "text": "את יכולה להסביר לי את המשמעות של מופקע בבקשה", "tool": "web.search", "tags": []}
-{"id": "massive-14859", "text": "מה שער ההמרה של שקל אחד", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-14859", "text": "מה שער ההמרה של שקל אחד", "tool": "web.rates", "tags": []}
 {"id": "massive-14874", "text": "בדוק מחיר המניה של dinky donuts", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14877", "text": "מה התנאים האקלימים באזור הזה", "tool": "web.search", "tags": []}
 {"id": "massive-14879", "text": "המשמעות של", "tool": "web.search", "tags": []}
@@ -2187,19 +2187,19 @@
 {"id": "massive-14919", "text": "איך המניות של megatel הייתה שבוע שעבר", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14925", "text": "האם המחיר של מניית יוחננוף עולה ויורדת", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14926", "text": "כמה עולה מניה של אפל", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-14928", "text": "תשאיר אותי מעודכן לגבי שער החליפין של שקל לדולר", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-14928", "text": "תשאיר אותי מעודכן לגבי שער החליפין של שקל לדולר", "tool": "web.rates", "tags": []}
 {"id": "massive-14933", "text": "תן לי מידע על הגיאוגרפיה של הודו", "tool": "web.search", "tags": []}
 {"id": "massive-14939", "text": "אני צריך קצת פרטים על ברוס לי תעזור בבקשה", "tool": "web.search", "tags": []}
 {"id": "massive-14958", "text": "תחפשי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14963", "text": "אינטרנט בבקשה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-14967", "text": "איך אני יכול להבין מה נשים רוצות", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-14973", "text": "מה שער החליפין הנוכחי של הדולר מול הרופי", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-14973", "text": "מה שער החליפין הנוכחי של הדולר מול הרופי", "tool": "web.rates", "tags": []}
 {"id": "massive-14981", "text": "תיאור של אייפון שבע", "tool": "web.search", "tags": []}
 {"id": "massive-14994", "text": "מהו הסרט הבא של משה איבגי", "tool": "web.search", "tags": []}
 {"id": "massive-14995", "text": "מה המשמעות של מצב", "tool": "web.search", "tags": []}
-{"id": "massive-15010", "text": "כמה דולרים אמריקאים שווים באנגליה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-15010", "text": "כמה דולרים אמריקאים שווים באנגליה", "tool": "web.rates", "tags": []}
 {"id": "massive-15020", "text": "בן כמה אבי קושניר", "tool": "web.search", "tags": []}
-{"id": "massive-15032", "text": "כמה זה דולר אחד בפאונד", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-15032", "text": "כמה זה דולר אחד בפאונד", "tool": "web.rates", "tags": []}
 {"id": "massive-15039", "text": "אולי איפה מתחילים הרי הגולן", "tool": "web.search", "tags": []}
 {"id": "massive-15055", "text": "איזה קוטב קר יותר הדרומי או הצפוני", "tool": "web.search", "tags": []}
 {"id": "massive-15056", "text": "בן כמה החבר החדש של יעל בר זוהר", "tool": "web.search", "tags": []}
@@ -2208,9 +2208,9 @@
 {"id": "massive-15092", "text": "תתארי טלוויזיית סמסונג", "tool": "web.search", "tags": []}
 {"id": "massive-15094", "text": "חפש את מספר האנשים החיים בתל אביב", "tool": "web.search", "tags": []}
 {"id": "massive-15095", "text": "באיזה אזור ממוקמת אילת", "tool": "web.search", "tags": []}
-{"id": "massive-15109", "text": "סירי בבקשה תבדקי שערי חליפין", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-15109", "text": "סירי בבקשה תבדקי שערי חליפין", "tool": "web.rates", "tags": []}
 {"id": "massive-15113", "text": "מה הגיאולוגיה של המקום הזה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-15124", "text": "כמה יורו אני יכול לקבל תמורת דולר אחד", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-15124", "text": "כמה יורו אני יכול לקבל תמורת דולר אחד", "tool": "web.rates", "tags": []}
 {"id": "massive-15127", "text": "תגדיר רמקול", "tool": "web.search", "tags": []}
 {"id": "massive-15133", "text": "איך הולך למחסני חשמל", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-15137", "text": "תהפכי להליקופטר", "tool": null, "tags": ["out-of-scope"]}
@@ -2228,8 +2228,8 @@
 {"id": "massive-15203", "text": "עדכונים חדשים", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-15205", "text": "תני לי עדכון ל facebook שלי כל שלוש שעות", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-15208", "text": "פרסם שלום לכולם בפייסבוק", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-15213", "text": "מה הטרנד עכשיו", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-15214", "text": "מה החדשות היום", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-15213", "text": "מה הטרנד עכשיו", "tool": "web.news", "tags": []}
+{"id": "massive-15214", "text": "מה החדשות היום", "tool": "web.news", "tags": []}
 {"id": "massive-15216", "text": "צייץ משהו למעני", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-15225", "text": "הצג לי את ההתראות האחרונות", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-15229", "text": "האם יש פוסט כלשהו מחבר שלי מייק בפייסבוק", "tool": null, "tags": ["out-of-scope"]}
@@ -2387,7 +2387,7 @@
 {"id": "massive-16120", "text": "עזרה צריך לשלוח רק לדנה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-16131", "text": "האימייל החדש הזה צריך להתווסף לאיש קשר שלי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-16145", "text": "הצג את המיילים האחרונים", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-16146", "text": "תן לי עדכונים אחרונים", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-16146", "text": "תן לי עדכונים אחרונים", "tool": "web.news", "tags": []}
 {"id": "massive-16148", "text": "השב במהירות אל יוסי אז בבקשה שלח מייל", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-16151", "text": "בדוק לוח זמני פגישה במייל של היום", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-16162", "text": "תשלחי תשובה", "tool": null, "tags": ["out-of-scope"]}
