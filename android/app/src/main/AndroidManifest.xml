@@ -364,7 +364,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- [עצירה] in the stopwatch's notification. -->
+        <!-- The buttons of the stopwatch and timer notifications, and the timers' alarms. -->
         <receiver
             android:name=".stopwatch.StopwatchReceiver"
             android:exported="false" />
