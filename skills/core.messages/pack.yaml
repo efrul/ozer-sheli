@@ -26,7 +26,7 @@ lists:
 tools:
   - id: sms.compose
     kind: action
-    name: { he: "הודעת SMS" }
+    name: { he: "הודעה" }
     description: { he: "שולח SMS לאיש קשר עם הטקסט שנאמר, אחרי אישור. בלי הרשאה לשלוח, ההודעה נפתחת מוכנה באפליקציית ההודעות, לשליחה בלחיצה." }
     params:
       contact: { type: contact, required: true, ask: { he: "למי לשלוח?" } }
