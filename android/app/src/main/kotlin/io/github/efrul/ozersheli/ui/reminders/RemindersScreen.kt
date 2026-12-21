@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -282,7 +284,11 @@ fun ReminderEditorDialog(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // On a small screen, or with large text, not all of it fits.
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 OutlinedTextField(
                     value = draft.text,
                     onValueChange = { v -> draft = draft.copy(text = v) },
@@ -398,7 +404,7 @@ fun ReminderEditorDialog(
                 TextButton(onClick = { pickDate = false }) { Text(stringResource(R.string.action_cancel)) }
             },
         ) {
-            DatePicker(state = dateState)
+            DatePicker(state = dateState, modifier = Modifier.verticalScroll(rememberScrollState()))
         }
     }
 }

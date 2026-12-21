@@ -10,6 +10,8 @@ import io.github.efrul.ozersheli.ui.lists.ListDetailScreen
 import io.github.efrul.ozersheli.ui.lists.ListDetailUiState
 import io.github.efrul.ozersheli.ui.lists.ListsScreen
 import io.github.efrul.ozersheli.ui.lists.ListsUiState
+import io.github.efrul.ozersheli.ui.notes.NoteDraft
+import io.github.efrul.ozersheli.ui.notes.NoteEditorScreen
 import io.github.efrul.ozersheli.ui.notes.NotesFilter
 import io.github.efrul.ozersheli.ui.notes.NotesScreen
 import io.github.efrul.ozersheli.ui.notes.NotesUiState
@@ -24,7 +26,10 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = Application::class)
 class NotesListsScreenshotTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val device = ShotDevice()
+
+    @get:Rule(order = 1)
     val compose = createComposeRule()
 
     @Test
@@ -104,4 +109,34 @@ class NotesListsScreenshotTest {
             level = { 0.5f },
         )
     }
+
+    // The same, on the mini phone, and the note editor.
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneNotes() = notes()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneNoteEditor() = compose.capture("note_editor") {
+        val note = SampleData.notes[1]
+        NoteEditorScreen(
+            draft = NoteDraft(note.id, note.title, note.body, note.color, note.pinned, loaded = true),
+            onChange = {},
+            onDelete = {},
+            onBack = {},
+        )
+    }
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneLists() = lists()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneShoppingList() = shoppingList()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneShoppingListListening() = shoppingListListening()
 }

@@ -2,7 +2,10 @@ package io.github.efrul.ozersheli.screenshots
 
 import android.app.Application
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.performScrollToKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.assist.AssistantUiState
 import io.github.efrul.ozersheli.assist.createMenuItems
@@ -31,7 +34,10 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = Application::class)
 class HomeScreenshotTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val device = ShotDevice()
+
+    @get:Rule(order = 1)
     val compose = createComposeRule()
 
     private val words = HebrewDates.DayWords(today = "היום", tomorrow = "מחר", yesterday = "אתמול")
@@ -60,12 +66,36 @@ class HomeScreenshotTest {
         ) { null },
     ).copy(suggested = SampleData.suggestions.take(HomeUiState.SUGGESTED_LIMIT))
 
+    private val automations = listOf(
+        AutomationCard(
+            "home",
+            "הגעה הביתה",
+            "כשמגיעים הביתה",
+            null,
+            "הפעלתי וויי-פיי",
+            OzerIcons.Home,
+            true,
+            "רצה לאחרונה אתמול ב-18:42",
+        ),
+        AutomationCard(
+            "night",
+            "כל יום ב-23:00",
+            null,
+            null,
+            "נא לא להפריע",
+            OzerIcons.Schedule,
+            true,
+            "רצה לאחרונה אתמול ב-23:00",
+        ),
+        AutomationCard("charge", "טעינה בלילה", "כשמחברים למטען", null, "", OzerIcons.Battery, false, "כבויה"),
+    )
+
     private fun home(
         name: String,
         preset: StylePreset,
         dark: Boolean,
         state: HomeUiState = this.state,
-        fontScale: Float = 1f,
+        fontScale: Float? = null,
         plusOpen: Boolean = false,
     ) = compose.capture(name, preset = preset, dark = dark, fontScale = fontScale) {
         // As in the app: no chips over the bar, since the suggested actions are the tiles; "+" opens the create menu.
@@ -134,6 +164,26 @@ class HomeScreenshotTest {
     @Config(qualifiers = Shots.SMALL_PHONE)
     fun smallPhone() = home("home_small_phone", StylePresets.Expressive, dark = false)
 
+    /** The dashboard on the mini phone: what it opens with, and the sections below the fold. */
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhone() {
+        home("home", StylePresets.Dynamic, dark = false, state = state.copy(automations = automations))
+        listOf("lists", "notes", "automations").forEach { section ->
+            compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+                .performScrollToKey(section)
+            compose.captureRoot("home_$section")
+        }
+    }
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhonePlusOpen() = home("home_plus_open", StylePresets.Dynamic, dark = false, plusOpen = true)
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneWelcome() = welcome()
+
     /**
      * "אוטומציות" (the end of the sketch's `home-long.png`), moved up in "מראה" so that it is on the first screen: the
      * badge, and a card for each automation with its switch; the one that is off says so.
@@ -145,29 +195,7 @@ class HomeScreenshotTest {
         dark = false,
         state = state.copy(
             sections = listOf(HomeSection.AUTOMATIONS, HomeSection.UPCOMING),
-            automations = listOf(
-                AutomationCard(
-                    "home",
-                    "הגעה הביתה",
-                    "כשמגיעים הביתה",
-                    null,
-                    "הפעלתי וויי-פיי",
-                    OzerIcons.Home,
-                    true,
-                    "רצה לאחרונה אתמול ב-18:42",
-                ),
-                AutomationCard(
-                    "night",
-                    "כל יום ב-23:00",
-                    null,
-                    null,
-                    "נא לא להפריע",
-                    OzerIcons.Schedule,
-                    true,
-                    "רצה לאחרונה אתמול ב-23:00",
-                ),
-                AutomationCard("charge", "טעינה בלילה", "כשמחברים למטען", null, "", OzerIcons.Battery, false, "כבויה"),
-            ),
+            automations = automations,
         ),
     )
 

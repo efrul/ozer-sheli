@@ -5,11 +5,9 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.ui.settings.SettingsActions
 import io.github.efrul.ozersheli.ui.settings.SettingsScreen
@@ -28,7 +26,10 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = Application::class)
 class SettingsScreenshotTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val device = ShotDevice()
+
+    @get:Rule(order = 1)
     val compose = createComposeRule()
 
     @Test
@@ -67,7 +68,7 @@ class SettingsScreenshotTest {
         compose.mainClock.autoAdvance = false
         compose.onNodeWithText("העבודה").performClick()
         compose.mainClock.advanceTimeBy(1_000)
-        captureScreen("settings_place")
+        compose.captureScreen("settings_place")
     }
 
     /**
@@ -85,6 +86,20 @@ class SettingsScreenshotTest {
         }
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("להאזין לטלפון גם כשהאפליקציה סגורה"))
         compose.onNodeWithText("בזמן ההאזנה מופיעה התראה קבועה", substring = true).assertExists()
-        compose.onRoot().captureRoboImage(Shots.path("settings_listen"))
+        compose.captureRoot("settings_listen")
     }
+
+    // The same, on the mini phone.
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneSettings() = settings()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneSettingsPlace() = settingsPlace()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneSettingsListen() = settingsListen()
 }
