@@ -55,3 +55,7 @@ data class ActionEditRoute(val id: String? = null)
 /** The log of the latest runs of every automation. */
 @Serializable
 data object AutomationRunsRoute
+
+/** Stopwatch and timers (screens.md §16), on [tab]: 0 the stopwatch, 1 the timers. */
+@Serializable
+data class StopwatchRoute(val tab: Int = 0)

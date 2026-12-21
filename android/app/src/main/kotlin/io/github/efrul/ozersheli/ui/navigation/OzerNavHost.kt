@@ -116,6 +116,7 @@ import io.github.efrul.ozersheli.ui.settings.PackImportDialog
 import io.github.efrul.ozersheli.ui.settings.SettingsActions
 import io.github.efrul.ozersheli.ui.settings.SettingsScreen
 import io.github.efrul.ozersheli.ui.settings.SettingsViewModel
+import io.github.efrul.ozersheli.ui.stopwatch.StopwatchDestination
 import io.github.efrul.ozersheli.ui.toPreset
 import io.github.efrul.ozersheli.ui.updates.UpdatesActions
 import io.github.efrul.ozersheli.ui.updates.UpdatesScreen
@@ -248,6 +249,9 @@ fun OzerNavHost(
         composable<AutomationRoute> { entry -> AutomationDestination(graph, entry.toRoute<AutomationRoute>().id, nav) }
         composable<AutomationRunsRoute> { AutomationRunsDestination(graph, nav) }
         composable<ActionEditRoute> { entry -> ActionEditDestination(graph, entry.toRoute<ActionEditRoute>().id, nav) }
+        composable<StopwatchRoute> { entry ->
+            StopwatchDestination(graph, entry.toRoute<StopwatchRoute>().tab, onBack = { nav.navigateUp() })
+        }
     }
     // When a shortcut, a widget or a notification starts the app, its screen goes over the dashboard before anything is
     // drawn. NavHost sets the controller up in the same way, but only then could the screen be opened, from a dashboard
