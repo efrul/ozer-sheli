@@ -495,20 +495,34 @@ class DefaultAssistantEngine(
     /** The list [spec] asks from, in the pack of [tool]: tools that ask from the same list share the kept answer. */
     private fun choiceKey(tool: Tool, spec: ParamSpec) = "${registry.tool(tool.id)?.pack?.id ?: tool.id}/${spec.list}"
 
-    /** [read] with the answers the user keeps, in place of the questions it would lead to. */
+    /**
+     * A param a kept answer fills when the request does not say it: a [isChoice] question, or an enum from a list that
+     * has a default or is optional, as the app a pack opens (U28, "ברירות מחדל"). There the kept answer wins over the
+     * default, and [ChoiceStore.ASK] asks the param's question instead.
+     */
+    private fun isKeepable(spec: ParamSpec) =
+        spec.type == ParamType.ENUM && spec.list != null && (isChoice(spec) || !spec.required || spec.default != null)
+
+    /** [read] with the answers the user keeps, in place of the questions it would lead to, or the defaults. */
     private suspend fun withKeptAnswers(read: Interpretation, tool: Tool): Interpretation {
         val kept = LinkedHashMap<String, SlotValue>()
+        val asked = mutableListOf<String>()
         for ((name, spec) in tool.params) {
-            if (read.params[name] != null || !isChoice(spec)) continue
+            if (read.params[name] != null || !isKeepable(spec)) continue
             val key = choiceKey(tool, spec)
             val id = options.choices.get(key) ?: continue
+            if (id == ChoiceStore.ASK) {
+                // Without a question to ask, the default stays.
+                if (spec.ask != null && !isChoice(spec)) asked += name
+                continue
+            }
             // A pack update may have dropped the answer: then the question is asked again.
             if (listEntries(tool, spec).none { it.id == id }) continue
             kept[name] = SlotValue.Enum(id, id)
             lastKept = key
         }
-        if (kept.isEmpty()) return read
-        return read.copy(params = read.params + kept, missing = read.missing.filter { it !in kept })
+        if (kept.isEmpty() && asked.isEmpty()) return read
+        return read.copy(params = read.params + kept, missing = read.missing.filter { it !in kept } + asked)
     }
 
     /** Keeps [id] as the answer to the question of [spec], and returns how to say so ("מעכשיו תמיד בפרדס."). */
@@ -525,10 +539,11 @@ class DefaultAssistantEngine(
      */
     private suspend fun keepOrForget(text: String, now: LocalDateTime): Response? {
         val tool = lastRun?.let { registry.tool(it.interpretation.toolId)?.tool }
-        val spec = tool?.params?.values?.firstOrNull(::isChoice)
+        val spec = tool?.params?.values?.firstOrNull { isKeepable(it) && it.ask != null }
         if (DialogWords.asksEachTime(text)) {
             val key = (if (tool != null && spec != null) choiceKey(tool, spec) else lastKept) ?: return null
-            options.choices.set(key, null)
+            // A question that is asked anyway forgets the answer; one with a default asks from now on.
+            options.choices.set(key, if (spec != null && !isChoice(spec)) ChoiceStore.ASK else null)
             return Response.Done(Texts.ASKING_EACH_TIME)
         }
         if (tool == null || spec == null) return null
@@ -696,7 +711,7 @@ class DefaultAssistantEngine(
     private suspend fun answer(pending: Question, text: String, now: LocalDateTime): Response? {
         val tool = registry.tool(pending.interpretation.toolId)?.tool ?: return null
         val spec = tool.params.getValue(pending.param)
-        if (isChoice(spec)) {
+        if (isKeepable(spec)) {
             // One of the answers it asked for is the answer, also when it is a request on its own: "פרדס" opens the
             // app of that name.
             val always = DialogWords.always(text)

@@ -19,9 +19,11 @@
 מתחיל ניווט ליעד: כתובת, מקום או עסק.
 
 - סוג: פעולה
-- פרמטרים: `destination` (מקום, חובה)
-- ביצוע: Intent: `android.intent.action.VIEW` לאפליקציה `com.waze`
-- גיבוי: `navigate.maps`, `navigate.geo`
+- פרמטרים: `destination` (מקום, חובה), `app` (מתוך `nav_app`: Waze, ‏Google Maps, ‏Organic Maps או OsmAnd; ברירת מחדל
+  Waze). הוא לא נאמר בבקשה: בקשה שאומרת אפליקציה היא הכלי שלה. מה שנבחר בהגדרות, ב"ברירות מחדל", גובר על ברירת המחדל,
+  ו"לשאול" שואל "באיזו אפליקציה לנווט?" בכל פעם.
+- ביצוע: צעדים: `navigate.waze`, ‏`navigate.maps`, ‏`navigate.organic` או `navigate.osmand`, לפי `app`
+- גיבוי: של כל אפליקציה, ובסוף `navigate.geo`
 - דרישות: אין. בלי Waze ובלי Google Maps, `navigate.geo` פותח את היעד בכל אפליקציית מפות.
 - דוגמאות: "נווט לקניון עזריאלי" · "תנווטי אותי לדיזנגוף סנטר" · "תנווט לבית של סבתא" · "תנווט מהמיקום שלי לחיפה"
 
@@ -104,6 +106,15 @@
 - סוג: פעולה · כלי פנימי
 - פרמטרים: `destination` (מקום, חובה)
 - ביצוע: Intent: `android.intent.action.VIEW` ל-`geo:0,0?q=…`, לאפליקציה `net.osmand`
+
+### `navigate.waze`: ניווט ב-Waze
+
+כלי פנימי: ניווט ליעד ב-Waze. `navigate.to` קורא לו כשהאפליקציה שנבחרה היא Waze.
+
+- סוג: פעולה · כלי פנימי
+- פרמטרים: `destination` (מקום, חובה)
+- ביצוע: Intent: `android.intent.action.VIEW` לאפליקציה `com.waze`
+- גיבוי: `navigate.maps`, `navigate.geo`
 
 ### `navigate.geo`: פתיחה במפות
 

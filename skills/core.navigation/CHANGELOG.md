@@ -2,6 +2,14 @@
 
 שינויים בחבילה `core.navigation`. הפורמט לפי [Keep a Changelog](https://keepachangelog.com/he/1.1.0/), והגרסאות לפי SemVer.
 
+## [0.5.1] - 2026-12-21
+
+### נוסף
+
+- `navigate.to` מנווט באפליקציה שנבחרה בהגדרות, ב"ברירות מחדל": Waze, ‏Google Maps, ‏Organic Maps או OsmAnd, או "לשאול"
+  בכל פעם. בלי בחירה, Waze כמו קודם. הניווט ב-Waze עבר לכלי פנימי, `navigate.waze`, עם אותו גיבוי. במנוע ישן יותר זה
+  תמיד Waze.
+
 ## [0.5.0] - 2026-12-20
 
 ### נוסף

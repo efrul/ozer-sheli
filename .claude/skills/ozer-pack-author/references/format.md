@@ -177,6 +177,12 @@ asked again. Every tool of the pack that asks from the same list shares it; a va
 "תשאלו אותי בכל פעם" forgets it. Where that fits the question, offer it as a chip: `suggest: [pardes, sefaria, "תמיד
 בפרדס"]`. The format did not change: an engine that does not know this takes the answer for that request only.
 
+**An app by choice** (engine 0.5). The same kept answer fills an `enum` param with a `list` and a `default`, or an
+optional one, when the request does not say it, and wins over the `default`: the app `navigate.to` opens, chosen in the
+app's "ברירות מחדל" settings. The value "ask" (`*ask` in the engine, never a list id) asks the param's `ask` each time;
+with no `ask` the default stays. A tool called from `steps` gets the `default`, not the choice. Older engines always take
+the `default`.
+
 ## 7. `run`
 
 Exactly one of `builtin`, `intent`, `steps`.
