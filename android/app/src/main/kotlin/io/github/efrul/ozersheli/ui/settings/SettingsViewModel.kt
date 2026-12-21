@@ -22,6 +22,7 @@ import io.github.efrul.ozersheli.platform.HeadsetPress
 import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
 import io.github.efrul.ozersheli.platform.SecureSettings
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -64,6 +65,7 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     private val rootRefused = MutableStateFlow(false)
     private val mutableImport = MutableStateFlow<PackImportUi?>(null)
     val packImport: StateFlow<PackImportUi?> = mutableImport.asStateFlow()
+    private var reading: Job? = null
 
     val state: StateFlow<SettingsUiState> = combine(
         graph.settings.assistant,
@@ -77,6 +79,7 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         val imported = graph.packStore.installed()
         val builtin = BuiltinPacks.summaries(graph.context.assets, PackReader(graph.packVerifier))
         SettingsUiState(
+            forceStopped = graph.lastExit.wasForceStop(),
             isDefaultAssistant = graph.capabilities.isDefaultAssistant(),
             engines = graph.speechEngines.installed(),
             engine = assistant.speechEngine,
@@ -195,9 +198,11 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         viewModelScope.launch { graph.history.clear() }
     }
 
+    /** Reads the pack at [uri] for its review. One that is still being read, from the cloud for example, gives way. */
     fun importPack(uri: Uri) {
+        reading?.cancel()
         mutableImport.value = PackImportUi.Reading
-        viewModelScope.launch {
+        reading = viewModelScope.launch {
             mutableImport.value = withContext(Dispatchers.IO) {
                 try {
                     val bytes =
@@ -246,6 +251,7 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     }
 
     fun dismissImport() {
+        reading?.cancel()
         mutableImport.value = null
     }
 

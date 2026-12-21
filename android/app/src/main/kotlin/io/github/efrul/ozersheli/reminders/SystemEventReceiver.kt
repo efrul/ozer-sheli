@@ -12,8 +12,9 @@ import kotlinx.coroutines.launch
 
 /**
  * Re-arms reminders and automations after boot, an app update, or a time / time-zone change (alarms do not survive
- * a reboot, and an automation's next time depends on the clock and the zone). The automations' stored alarms are set
- * again right here; arming each one anew needs the engine, and is left to WorkManager ([AutomationQueue.rearmAll]).
+ * a reboot, and an automation's next time depends on the clock and the zone). What is stored is set again right here
+ * ([AlarmRestorer]), also when the process was running already; arming each automation anew needs the engine, and is
+ * left to WorkManager ([AutomationQueue.rearmAll]).
  */
 class SystemEventReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -22,8 +23,7 @@ class SystemEventReceiver : BroadcastReceiver() {
         val pending = goAsync()
         scope.launch {
             try {
-                graph.reminderScheduler.rescheduleAll(graph.reminders)
-                graph.automationManager.restoreAlarms()
+                graph.alarmRestorer.restore()
                 graph.automationQueue.rearmAll()
             } finally {
                 pending.finish()
