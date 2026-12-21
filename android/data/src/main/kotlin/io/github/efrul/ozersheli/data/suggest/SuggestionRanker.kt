@@ -1,5 +1,8 @@
 package io.github.efrul.ozersheli.data.suggest
 
+import io.github.efrul.ozersheli.data.action.Action
+import io.github.efrul.ozersheli.data.action.ActionCatalog
+import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.model.HistoryEntry
 import io.github.efrul.ozersheli.data.repo.HebrewText
 import java.time.DayOfWeek
@@ -36,7 +39,7 @@ class SuggestionRanker(
 ) {
     private val bySayText: Map<String, CatalogEntry> = catalog
         .mapNotNull { entry ->
-            (entry.action.run as? SuggestionRun.Say)?.let { HebrewText.normalize(it.text) to entry }
+            (entry.action.does as? ActionDoes.Say)?.let { HebrewText.normalize(it.text) to entry }
         }
         .toMap()
     private val byTool: Map<String, CatalogEntry> = buildMap {
@@ -61,7 +64,10 @@ class SuggestionRanker(
             val builtIn = bySayText[use.key]
             when {
                 builtIn != null -> credit(builtIn, use)
-                use.ownRequest && learnable(use) -> phrases.getOrPut(use.key) { mutableListOf() } += use
+
+                use.ownRequest && learnable(use) && !absorbed(use) -> phrases.getOrPut(use.key) { mutableListOf() } +=
+                    use
+
                 else -> credit(use.toolId?.let(byTool::get), use)
             }
         }
@@ -77,11 +83,11 @@ class SuggestionRanker(
                 .maxWith(compareBy<Map.Entry<String, Int>> { it.value }.thenBy { it.key }).key
             learnedTools += tool
             val latest = list.last()
-            val action = SuggestedAction(
+            val action = Action(
                 id = LEARNED_PREFIX + key,
                 label = labeler(latest.text.trimEnd('?', '!', '.', ',', ' ')),
                 icon = tool,
-                run = SuggestionRun.Say(latest.text),
+                does = ActionDoes.Say(latest.text),
             )
             candidates += Candidate(action, prior = 0.0, tools = setOf(tool), uses = list, order = catalog.size)
         }
@@ -102,7 +108,7 @@ class SuggestionRanker(
         for (id in pinned) {
             if (candidates.none { it.action.id == id } && id.startsWith(LEARNED_PREFIX)) {
                 val text = id.removePrefix(LEARNED_PREFIX)
-                val action = SuggestedAction(id, labeler(text), icon = "", run = SuggestionRun.Say(text))
+                val action = Action(id, labeler(text), icon = "", does = ActionDoes.Say(text))
                 candidates +=
                     Candidate(action, prior = 0.0, tools = emptySet(), uses = emptyList(), order = catalog.size)
             }
@@ -219,7 +225,7 @@ class SuggestionRanker(
         val reminderAt = candles.minus(CANDLES_REMINDER_BEFORE)
         if (reminderAt < now.plus(CANDLES_MIN_LEAD)) return null
         val reason = candleReason(now, zone, signals, weight = 2.5) ?: return null
-        val action = SuggestionCatalog.candlesAction(LocalDateTime.ofInstant(reminderAt, zone).format(TIME))
+        val action = ActionCatalog.candles(LocalDateTime.ofInstant(reminderAt, zone).format(TIME))
         return Candidate(
             action,
             prior = 0.0,
@@ -249,6 +255,9 @@ class SuggestionRanker(
         )
     }
 
+    /** A use of a tool that an action does without words: it counts for that action ([CatalogEntry.absorbsLearned]). */
+    private fun absorbed(use: Use): Boolean = use.toolId?.let(byTool::get)?.absorbsLearned == true
+
     private fun learnable(use: Use): Boolean {
         val tool = use.toolId ?: return false
         if (tool.substringBefore('.') == "assistant") return false
@@ -268,7 +277,7 @@ class SuggestionRanker(
     }
 
     private class Candidate(
-        val action: SuggestedAction,
+        val action: Action,
         val prior: Double,
         val tools: Set<String>,
         val uses: List<Use>,

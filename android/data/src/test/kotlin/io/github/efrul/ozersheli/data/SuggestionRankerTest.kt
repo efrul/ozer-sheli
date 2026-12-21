@@ -1,11 +1,13 @@
 package io.github.efrul.ozersheli.data
 
+import io.github.efrul.ozersheli.data.action.ActionCatalog
+import io.github.efrul.ozersheli.data.action.ActionDoes
+import io.github.efrul.ozersheli.data.action.AppScreen
+import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.model.HistoryEntry
-import io.github.efrul.ozersheli.data.suggest.SuggestionCatalog
 import io.github.efrul.ozersheli.data.suggest.SuggestionFeed
 import io.github.efrul.ozersheli.data.suggest.SuggestionRanker
 import io.github.efrul.ozersheli.data.suggest.SuggestionReason.Kind
-import io.github.efrul.ozersheli.data.suggest.SuggestionRun
 import io.github.efrul.ozersheli.data.suggest.SuggestionSignals
 import io.github.efrul.ozersheli.data.suggest.UpcomingReminder
 import kotlinx.coroutines.flow.first
@@ -94,7 +96,7 @@ class SuggestionRankerTest {
         val ranked = rank(history)
         val mom = ranked.first { it.id == "say:תתקשר לאמא" }
         assertEquals("תתקשר לאמא", mom.action.label)
-        assertEquals(SuggestionRun.Say("תתקשר לאמא?"), mom.action.run)
+        assertEquals(ActionDoes.Say("תתקשר לאמא?"), mom.action.does)
         assertEquals("phone.call", mom.action.icon)
         assertEquals("השתמשתם בזה 3 פעמים בחודש האחרון", mom.explanation)
         assertEquals("3 פעמים בחודש", mom.hint)
@@ -105,7 +107,7 @@ class SuggestionRankerTest {
             .rank(now, zone, history)
             .first { it.id == "say:תתקשר לאמא" }
         assertEquals("להתקשר לאמא", named.action.label)
-        assertEquals(SuggestionRun.Say("תתקשר לאמא?"), named.action.run)
+        assertEquals(ActionDoes.Say("תתקשר לאמא?"), named.action.does)
     }
 
     @Test
@@ -143,11 +145,33 @@ class SuggestionRankerTest {
 
     @Test
     fun aLearnedPhrasingReplacesTheGenericAction() {
-        val history = (1L..3L).map { entry("תדליק פנס", "torch.set", at(it, 21)) }
+        val history = (1L..3L).map { entry("כמה בטריה יש", "battery.status", at(it, 21)) }
         val ids = rank(history).map { it.id }
-        assertTrue("say:תדליק פנס" in ids)
-        assertFalse("torch" in ids)
-        assertTrue("a pinned action stays", "torch" in rank(history, pinned = listOf("torch")).map { it.id })
+        assertTrue("say:כמה בטריה יש" in ids)
+        assertFalse("battery" in ids)
+        assertTrue("a pinned action stays", "battery" in rank(history, pinned = listOf("battery")).map { it.id })
+    }
+
+    @Test
+    fun aSwitchCountsTheRequestsThatItDoesWithoutWords() {
+        val history = (1L..3L).map { entry("תדליק פנס", "torch.set", at(it, 21)) } +
+            (4L..5L).map { entry("פנס", "torch.toggle", at(it, 21)) }
+        val ranked = rank(history)
+        assertTrue(ranked.none { it.id.startsWith(SuggestionRanker.LEARNED_PREFIX) })
+        val torch = ranked.first()
+        assertEquals(ActionCatalog.TORCH, torch.id)
+        assertEquals(ActionDoes.Toggle(Switch.TORCH), torch.action.does)
+        assertEquals("השתמשתם בזה 5 פעמים בחודש האחרון", torch.explanation)
+    }
+
+    @Test
+    fun pinsOfEveryStarterIdStillFindTheirAction() {
+        // The ids are those of the suggested actions before 0.5: what was pinned then is pinned now.
+        val before = listOf("note", "reminder", "timer", "shopping", "torch", "battery", "agenda", "alarm", "media")
+        val ranked = rank(pinned = before + "shabbat")
+        assertEquals(before + "shabbat", ranked.take(before.size + 1).map { it.id })
+        assertTrue(ranked.take(before.size + 1).all { it.pinned })
+        assertEquals(ActionDoes.OpenScreen(AppScreen.NEW_NOTE), ranked.first().action.does)
     }
 
     @Test
@@ -190,15 +214,15 @@ class SuggestionRankerTest {
         val candles = ZonedDateTime.of(friday, LocalTime.of(16, 5), zone).toInstant()
         val ranked = rank(signals = SuggestionSignals(candleLighting = candles), time = morning)
         val reminder = ranked.first()
-        assertEquals(SuggestionCatalog.CANDLES, reminder.id)
-        assertEquals(SuggestionRun.Say("תזכורת להדליק נרות ב-15:35"), reminder.action.run)
+        assertEquals(ActionCatalog.CANDLES, reminder.id)
+        assertEquals(ActionDoes.Say("תזכורת להדליק נרות ב-15:35"), reminder.action.does)
         assertEquals("הדלקת נרות היום ב-16:05", reminder.explanation)
         val shabbat = ranked.first { it.id == "shabbat" }
         assertEquals(listOf(Kind.CANDLE_LIGHTING, Kind.DAY_OF_WEEK), shabbat.reasons.map { it.kind })
 
         val late = ZonedDateTime.of(friday, LocalTime.of(15, 45), zone).toInstant()
         val lateRanked = rank(signals = SuggestionSignals(candleLighting = candles), time = late)
-        assertTrue("too late for a reminder", lateRanked.none { it.id == SuggestionCatalog.CANDLES })
+        assertTrue("too late for a reminder", lateRanked.none { it.id == ActionCatalog.CANDLES })
         assertEquals("shabbat", lateRanked.first().id)
     }
 
@@ -208,7 +232,7 @@ class SuggestionRankerTest {
         assertEquals(listOf("battery", "say:נווט הביתה"), ranked.take(2).map { it.id })
         assertTrue(ranked.take(2).all { it.pinned })
         assertEquals(SuggestionRanker.PINNED_TEXT, ranked.first().reasons.first().text)
-        assertEquals(SuggestionRun.Say("נווט הביתה"), ranked[1].action.run)
+        assertEquals(ActionDoes.Say("נווט הביתה"), ranked[1].action.does)
     }
 
     @Test

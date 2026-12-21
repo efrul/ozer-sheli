@@ -15,7 +15,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.OzerApp
-import io.github.efrul.ozersheli.data.suggest.SuggestionCatalog
+import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.engine.InputSource
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import kotlinx.coroutines.flow.first
@@ -183,7 +183,7 @@ class AssistActivityTest {
     private fun suggestTorch(privateWhileLocked: Boolean) = runBlocking {
         app.graph.settings.setPrivateWhileLocked(privateWhileLocked)
         app.graph.settings.setAutoListen(false)
-        app.graph.settings.setSuggestionPinned(SuggestionCatalog.TORCH, pinned = true)
+        app.graph.settings.setSuggestionPinned(ActionCatalog.TORCH, pinned = true)
     }
 
     @Test
