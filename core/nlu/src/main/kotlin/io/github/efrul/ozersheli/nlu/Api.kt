@@ -47,8 +47,22 @@ enum class SlotType {
     }
 }
 
-/** How a bare time ("בשמונה") is placed in the day. See docs/nlu/stage1-rules.md §4. */
-enum class TimePreference { FUTURE, MORNING, DAYTIME }
+/**
+ * How a bare time ("בשמונה") is placed in the day, and for a `date` slot which dates it reads. See
+ * docs/nlu/stage1-rules.md §4.
+ */
+enum class TimePreference {
+    FUTURE,
+    MORNING,
+    DAYTIME,
+
+    /**
+     * For [SlotType.DATE]: only a day of a month, Hebrew or Gregorian ("כ״ו בטבת", "5 בינואר", "15/1"), and not a
+     * weekday or a day said relative to today ("שבת", "מחר"). For a question about a date, whose words a named day
+     * ("לשבת") would otherwise read too.
+     */
+    CALENDAR,
+}
 
 data class SlotSpec(
     val type: SlotType,
@@ -217,18 +231,26 @@ data class Interpretation(
  * and so on, [freeWords] input words left to free-text or entity slots, and [literalWords] template words and
  * proclitics matched.
  */
-data class Specificity(val typedSlots: Int = 0, val freeWords: Int = 0, val literalWords: Int = 0) {
+data class Specificity(
+    val typedSlots: Int = 0,
+    val freeWords: Int = 0,
+    val literalWords: Int = 0,
+    /** Typed values that are items of a closed list ("שבת", "ט״ו בשבט" of the holidays), among [typedSlots]. */
+    val listItems: Int = 0,
+) {
     /** Words the template accounts for itself: as template words or as typed values. */
     val anchored: Int get() = typedSlots + literalWords
 
     /**
      * True when this reading is more specific than [other]: it leaves no more words to free text, accounts for at
      * least as many itself, and is ahead on one of these, or else matches more of them as the template's own words
-     * ("מה התאריך העברי היום": the word "היום" written in the template beats a date slot that happens to read it).
+     * ("מה התאריך העברי היום": the word "היום" written in the template beats a date slot that happens to read it), or
+     * as items of a closed list ("מתי ט״ו בשבט": the holiday by its name beats a date slot that reads its date).
      */
     fun dominates(other: Specificity): Boolean {
         if (!covers(other)) return false
-        return freeWords < other.freeWords || anchored > other.anchored || literalWords > other.literalWords
+        return freeWords < other.freeWords || anchored > other.anchored || literalWords > other.literalWords ||
+            listItems > other.listItems
     }
 
     /** True when this reading leaves no more words to free text than [other] and accounts for at least as many. */

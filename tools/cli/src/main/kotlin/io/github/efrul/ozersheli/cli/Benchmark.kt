@@ -98,7 +98,7 @@ object BenchData {
     val TAGS: Set<String> = setOf(
         "masc", "fem", "plural", "infinitive", "first-person", "short", "indirect", "polite", "slang", "filler",
         "english-mix", "asr", "typo", "digits", "words-num", "relative-time", "absolute-time", "out-of-scope",
-        "near-miss", "sequence", "automation", "future",
+        "near-miss", "sequence", "automation", "future", "hebrew-date",
     )
 
     /** Reads [dir]. Throws [CliFailure] naming the file and line of a malformed line or a repeated id. */
