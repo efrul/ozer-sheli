@@ -1,9 +1,10 @@
 format: ozer-pack/1
 id: core.device
 version: 0.4.1
-engine: ">=0.4.0"                         # device.toggle took "toggle" in app 0.4
+engine: ">=0.5.0"
 name: { he: "מכשיר", en: "Device" }
 description: { he: "פנס, עוצמת קול, מצב שקט ונא לא להפריע, בהירות, סוללה, מדיה, הדלקה וכיבוי של וויפי, בלוטות׳ ועוד, ומעבר מהיר להגדרות." }
+summary: { he: "פנס, וויפי ובלוטות׳ בלי פועל, עוצמת קול, מצב שקט ובהירות" }
 category: device/settings
 tags: [device]
 author: ozer-sheli

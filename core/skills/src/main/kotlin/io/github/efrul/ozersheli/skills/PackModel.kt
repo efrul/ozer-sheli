@@ -39,6 +39,11 @@ data class Pack(
     val engine: String,
     val name: LocalizedText,
     val description: LocalizedText? = null,
+    /**
+     * One line, for someone who does not know the pack yet: what can be done with it. The skills screen shows it under
+     * the pack's name; `ozer validate` warns when it is longer than [PackValidator.MAX_SUMMARY] characters.
+     */
+    val summary: LocalizedText? = null,
     /** Default category of the pack's tools; must exist in `skills/categories.yaml`. */
     val category: String? = null,
     val tags: List<String> = emptyList(),
