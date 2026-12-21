@@ -73,6 +73,11 @@ class AssistantController(
     private val speaker: SpeakerPort? = null,
     private val speakReplies: suspend () -> Boolean = { true },
     private val listenAfterQuestion: suspend () -> Boolean = { true },
+    /**
+     * A personal action whose name is the request (U17), run in its place: its answer, or null to understand the
+     * request as usual.
+     */
+    private val byName: suspend (Request) -> Response? = { null },
 ) {
     private val mutableState = MutableStateFlow(AssistantUiState())
     val state: StateFlow<AssistantUiState> = mutableState.asStateFlow()
@@ -366,7 +371,9 @@ class AssistantController(
     private fun submit(request: Request) {
         lastRequest = request
         if (request.source == InputSource.VOICE) handsFree = true
-        runEngine(request) { engine.handle(request) }
+        // The answer to a question is that question's, even when it is also an action's name.
+        val answering = mutableState.value.result?.awaitingAnswer == true
+        runEngine(request) { (if (answering) null else byName(request)) ?: engine.handle(request) }
     }
 
     /**

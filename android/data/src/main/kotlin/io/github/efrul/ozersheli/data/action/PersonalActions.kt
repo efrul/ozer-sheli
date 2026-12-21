@@ -35,6 +35,15 @@ class PersonalActions(private val dao: ActionDao, private val clock: Clock) {
 
     suspend fun get(id: String): Action? = dao.get(id)?.toAction()
 
+    /**
+     * The personal action whose name is [said], as a request in its own words (U17: "שלום בית"), or null. Spaces,
+     * punctuation and letter case do not count, so speech and typing both find it.
+     */
+    suspend fun named(said: String): Action? {
+        val key = nameKey(said).ifEmpty { return null }
+        return all().firstOrNull { nameKey(it.label) == key }
+    }
+
     /** Saves [action], shown [showWhen], under its id, or under a new one when it has none; returns the id. */
     suspend fun save(action: Action, showWhen: ShowWhen = ShowWhen.Always): String {
         val now = clock.millis()
@@ -78,6 +87,11 @@ class PersonalActions(private val dao: ActionDao, private val clock: Clock) {
         const val PREFIX = "my:"
 
         private val json = Json { ignoreUnknownKeys = true }
+
+        private val notInName = Regex("""[\p{P}\s]+""")
+
+        /** [name] as it is compared: words only, one space between them, in lower case. */
+        fun nameKey(name: String): String = name.replace(notInName, " ").trim().lowercase()
 
         /**
          * [row] as an [Action], or null when it does not read: a kind or a target that a newer version wrote, or steps

@@ -7,6 +7,7 @@ import io.github.efrul.ozersheli.MainActivity
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.actions.intentOf
 import io.github.efrul.ozersheli.actions.runAction
+import io.github.efrul.ozersheli.actions.runByName
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
@@ -42,6 +43,7 @@ fun AppGraph.newAssistantController(
     speaker = if (withSpeech) AndroidSpeaker(context) else null,
     speakReplies = { settings.assistant.first().speakReplies },
     listenAfterQuestion = { settings.assistant.first().listenAfterQuestion },
+    byName = { runByName(context, it) },
 )
 
 /** The microphone, with the sound and the vibration that say when it opens and closes (docs/platform/speech.md §4.1). */

@@ -141,6 +141,10 @@ open class AppGraph(
 
     /** The user's own actions (U17, ADR-0019). */
     val personalActions: PersonalActions by lazy { PersonalActions(database.actions(), clock) }
+
+    /** The words of the latest request, as typed or heard: "כשאני אומר…" opens the editor with them (U57). */
+    @Volatile
+    var lastRequestText: String? = null
     val history: HistoryRepository by lazy { HistoryRepository(database.history(), clock) }
     val automations: AutomationsRepository by lazy { AutomationsRepository(database, clock) }
     override val settings: SettingsRepository by lazy {

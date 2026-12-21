@@ -111,6 +111,8 @@
     <string name="home_quick_new_action">פעולה חדשה</string>
     <!-- The editor of a personal action (U17, docs/design/screens.md §17). -->
     <string name="action_edit_new">פעולה חדשה</string>
+    <!-- A personal action said by its name opened its screen (U17). -->
+    <string name="action_opened">פתחתי: %1$s</string>
     <string name="action_edit_title">עריכת פעולה</string>
     <string name="action_edit_what">מה יקרה</string>
     <string name="action_edit_try">ניסיון</string>
@@ -124,7 +126,7 @@
     <string name="action_edit_request">מה לבקש</string>
     <string name="action_edit_request_hint">כמו שאומרים לעוזר: \"תנווט לעבודה\", \"מצב שקט\".</string>
     <string name="action_edit_name">שם</string>
-    <string name="action_edit_name_hint">מתחת לאייקון במסך הבית נכנסים בערך 10 תווים.</string>
+    <string name="action_edit_name_hint">מתחת לאייקון במסך הבית נכנסים בערך 10 תווים. את השם אפשר גם לומר לעוזר.</string>
     <string name="action_edit_where">איפה להציג</string>
     <string name="action_edit_when">מתי להציג</string>
     <string name="action_when_always">תמיד</string>

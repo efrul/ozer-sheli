@@ -24,6 +24,7 @@ import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.platform.HebrewLocale
 import io.github.efrul.ozersheli.ui.OzerAppTheme
+import io.github.efrul.ozersheli.ui.navigation.ActionEditRoute
 import io.github.efrul.ozersheli.ui.navigation.AutomationRoute
 import io.github.efrul.ozersheli.ui.navigation.AutomationsRoute
 import io.github.efrul.ozersheli.ui.navigation.HistoryRoute
@@ -129,6 +130,10 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_TAB = "io.github.efrul.ozersheli.extra.TAB"
         const val ACTION_INSTALL_UPDATE = "io.github.efrul.ozersheli.action.INSTALL_UPDATE"
 
+        // A new personal action, named and with a request from EXTRA_TEXT (core.assistant's action.create).
+        const val ACTION_NEW_ACTION = "io.github.efrul.ozersheli.action.NEW_ACTION"
+        const val EXTRA_TEXT = "io.github.efrul.ozersheli.extra.TEXT"
+
         private val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
         private val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
 
@@ -160,6 +165,9 @@ class MainActivity : ComponentActivity() {
             ACTION_INSTALL_UPDATE -> UpdatesRoute(install = true)
 
             ACTION_OPEN_STOPWATCH -> StopwatchRoute(tab = intent.getIntExtra(EXTRA_TAB, 0))
+
+            // "כשאני אומר שלום בית תתקשר לנועה" (U57): a new action, with what followed "אומר".
+            ACTION_NEW_ACTION -> ActionEditRoute(said = intent.getStringExtra(EXTRA_TEXT)?.takeIf { it.isNotBlank() })
 
             Intent.ACTION_VIEW, Intent.ACTION_SEND -> if (importUriFor(intent) != null) SettingsRoute else null
 

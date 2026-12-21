@@ -250,7 +250,10 @@ fun OzerNavHost(
         composable<AutomationsRoute> { AutomationsDestination(graph, assistant, nav) }
         composable<AutomationRoute> { entry -> AutomationDestination(graph, entry.toRoute<AutomationRoute>().id, nav) }
         composable<AutomationRunsRoute> { AutomationRunsDestination(graph, nav) }
-        composable<ActionEditRoute> { entry -> ActionEditDestination(graph, entry.toRoute<ActionEditRoute>().id, nav) }
+        composable<ActionEditRoute> { entry ->
+            val route = entry.toRoute<ActionEditRoute>()
+            ActionEditDestination(graph, route.id, route.said, nav)
+        }
         composable<StopwatchRoute> { entry ->
             StopwatchDestination(graph, entry.toRoute<StopwatchRoute>().tab, onBack = { nav.navigateUp() })
         }
@@ -328,8 +331,8 @@ private fun AutomationsDestination(graph: AppGraph, assistant: AssistantControll
 
 /** One automation; deleting it goes back. */
 @Composable
-private fun ActionEditDestination(graph: AppGraph, id: String?, nav: NavController) {
-    val vm = viewModel(key = "action-${id ?: "new"}") { ActionEditViewModel(graph, id) }
+private fun ActionEditDestination(graph: AppGraph, id: String?, said: String?, nav: NavController) {
+    val vm = viewModel(key = "action-${id ?: "new"}-${said.orEmpty()}") { ActionEditViewModel(graph, id, said) }
     val state by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.done) { if (state.done) nav.popBackStack() }
     ActionEditScreen(

@@ -46,9 +46,16 @@ data class ActionDraft(
     }
 }
 
-class ActionEditViewModel(private val graph: AppGraph, id: String?) : ViewModel() {
-    private val draft = MutableStateFlow(ActionDraft(id = id, loaded = id == null))
+class ActionEditViewModel(private val graph: AppGraph, id: String?, said: String? = null) : ViewModel() {
+    private val draft = MutableStateFlow(ActionDraft(id = id, loaded = id == null).withSaid(said))
     val state: StateFlow<ActionDraft> = draft.asStateFlow()
+
+    /** A new action from "כשאני אומר [said]" (U57): its name, and the rest as a request in words. */
+    private fun ActionDraft.withSaid(said: String?): ActionDraft {
+        if (id != null || said == null) return this
+        val (name, request) = NamedRequest.split(NamedRequest.recover(graph.lastRequestText, said))
+        return copy(name = name, does = ActionDoes.Say(request))
+    }
 
     init {
         if (id != null) {
