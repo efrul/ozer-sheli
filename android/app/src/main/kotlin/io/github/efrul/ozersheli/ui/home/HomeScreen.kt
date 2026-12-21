@@ -946,6 +946,12 @@ private fun statContent(stat: HomeStat, state: HomeUiState): Triple<Int, String,
         stringResource(R.string.stat_storage),
     )
 
+    HomeStat.SCREEN_TIME -> Triple(
+        OzerIcons.Smartphone,
+        state.device.screenMinutesToday?.let { screenTime(it) } ?: NO_VALUE,
+        stringResource(R.string.stat_screen_time),
+    )
+
     HomeStat.REMINDERS_TODAY ->
         Triple(OzerIcons.Alarm, state.remindersToday.toString(), stringResource(R.string.stat_reminders_today))
 
@@ -963,12 +969,21 @@ private fun statContent(stat: HomeStat, state: HomeUiState): Triple<Int, String,
     HomeStat.DAF_YOMI -> Triple(OzerIcons.Today, state.dafYomi ?: NO_VALUE, stringResource(R.string.stat_daf_yomi))
 }
 
+/** Screen time: "52 דק׳" under an hour, "2:14 שע׳" from an hour. */
+@Composable
+private fun screenTime(minutes: Int): String = if (minutes < 60) {
+    stringResource(R.string.stat_minutes, minutes)
+} else {
+    stringResource(R.string.stat_hours, minutes / 60, "%02d".format(minutes % 60))
+}
+
 /** The names of the tiles in the picker, as on the tiles. */
 @Composable
 private fun statName(stat: HomeStat): String = stringResource(
     when (stat) {
         HomeStat.BATTERY -> R.string.stat_battery
         HomeStat.STORAGE -> R.string.stat_storage
+        HomeStat.SCREEN_TIME -> R.string.stat_screen_time
         HomeStat.REMINDERS_TODAY -> R.string.stat_reminders_today
         HomeStat.LIST_ITEMS -> R.string.stat_list_items
         HomeStat.NOTES -> R.string.stat_notes

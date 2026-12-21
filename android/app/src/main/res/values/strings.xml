@@ -133,6 +133,9 @@
     <string name="stat_notes">פתקים</string>
     <string name="stat_reminders">תזכורות פתוחות</string>
     <string name="stat_reminders_today">תזכורות להיום</string>
+    <string name="stat_screen_time">זמן מסך היום</string>
+    <string name="stat_minutes">%1$d דק׳</string>
+    <string name="stat_hours">%1$d:%2$s שע׳</string>
     <string name="stat_list_items">פריטים ברשימות</string>
     <string name="stat_missed_calls">שיחות שלא נענו</string>
     <string name="stat_daf_yomi">הדף היומי</string>

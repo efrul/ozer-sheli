@@ -63,6 +63,19 @@ object SystemSettings {
         Intent(Settings.ACTION_SETTINGS),
     )
 
+    /**
+     * Screen time: while usage access is off, its screen, where the tile of "נתונים" gets what it needs to count; then
+     * Digital Wellbeing, where the phone has it.
+     */
+    fun openScreenTime(context: Context, granted: Boolean): Boolean = if (granted) {
+        open(context, Intent(DIGITAL_WELLBEING), Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+    } else {
+        open(context, Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS), Intent(Settings.ACTION_SETTINGS))
+    }
+
+    /** Digital Wellbeing's dashboard, on phones that have it (Pixel, Samsung, and others with Google's app). */
+    private const val DIGITAL_WELLBEING = "android.settings.DIGITAL_WELLBEING_SETTINGS"
+
     /** The phone app's call log, for the missed calls tile of "נתונים". */
     fun openCallLog(context: Context): Boolean = open(
         context,

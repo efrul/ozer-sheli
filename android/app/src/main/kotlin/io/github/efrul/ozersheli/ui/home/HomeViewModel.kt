@@ -10,6 +10,7 @@ import io.github.efrul.ozersheli.data.suggest.SuggestionFeed
 import io.github.efrul.ozersheli.platform.CallKind
 import io.github.efrul.ozersheli.platform.CallLogReader
 import io.github.efrul.ozersheli.platform.HebrewDates
+import io.github.efrul.ozersheli.platform.ScreenTime
 import io.github.efrul.ozersheli.ui.automations.AutomationsUiState
 import io.github.efrul.ozersheli.ui.automations.automationStrings
 import kotlinx.coroutines.delay
@@ -150,11 +151,13 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
             nextAlarmAt = alarm,
             isDefaultAssistant = graph.capabilities.isDefaultAssistant(),
             missedCallsToday = device.value.missedCallsToday,
+            screenMinutesToday = device.value.screenMinutesToday,
         )
         refreshes.tryEmit(Unit)
         viewModelScope.launch {
             val missed = runCatching { missedCallsToday() }.getOrNull()
-            device.value = device.value.copy(missedCallsToday = missed)
+            val screen = runCatching { ScreenTime(graph.context) { graph.clock.zone }.minutesToday() }.getOrNull()
+            device.value = device.value.copy(missedCallsToday = missed, screenMinutesToday = screen)
         }
     }
 

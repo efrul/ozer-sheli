@@ -168,9 +168,9 @@ class HomeScreenshotTest {
     private fun stats(name: String) {
         val stats = state.copy(
             sections = listOf(HomeSection.STATS),
-            stats = listOf(HomeStat.BATTERY, HomeStat.MISSED_CALLS, HomeStat.REMINDERS_TODAY, HomeStat.DAF_YOMI),
+            stats = listOf(HomeStat.SCREEN_TIME, HomeStat.MISSED_CALLS, HomeStat.REMINDERS_TODAY, HomeStat.DAF_YOMI),
             dafYomi = "בבא מציעא קי״ט",
-            device = state.device.copy(missedCallsToday = 2),
+            device = state.device.copy(missedCallsToday = 2, screenMinutesToday = 52),
         )
         home(name, StylePresets.Expressive, dark = false, state = stats)
         compose.onNodeWithText("עריכה").performClick()

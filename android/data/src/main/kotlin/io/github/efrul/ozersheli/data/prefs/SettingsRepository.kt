@@ -48,11 +48,12 @@ data class HomeLayout(val order: List<HomeSection> = HomeSection.entries, val hi
 
 /**
  * A tile of "נתונים" on the dashboard (U20, docs/design/screens.md §1): four of these, chosen in "עריכה". Each opens
- * its source. Screen time and steps wait for a permission and an app the assistant does not ask for yet.
+ * its source. Steps wait for an app the assistant does not read yet.
  */
 enum class HomeStat {
     BATTERY,
     STORAGE,
+    SCREEN_TIME,
     REMINDERS_TODAY,
     LIST_ITEMS,
     NOTES,
