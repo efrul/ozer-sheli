@@ -10,6 +10,7 @@ import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.action.AppScreen
 import io.github.efrul.ozersheli.engine.InputSource
+import io.github.efrul.ozersheli.ui.navigation.ZmanimRoute
 import io.github.efrul.ozersheli.ui.navigation.AutomationsRoute
 import io.github.efrul.ozersheli.ui.navigation.HistoryRoute
 import io.github.efrul.ozersheli.ui.navigation.ListRoute
@@ -60,6 +61,7 @@ suspend fun AppGraph.routeOf(context: Context, screen: AppScreen): Any = when (s
     AppScreen.LISTS -> ListsRoute()
     AppScreen.AUTOMATIONS -> AutomationsRoute
     AppScreen.HISTORY -> HistoryRoute
+    AppScreen.ZMANIM -> ZmanimRoute
 }
 
 /** The intent that opens [screen] in the app, from outside it: the assistant window, a widget. */
@@ -72,6 +74,7 @@ suspend fun AppGraph.intentOf(context: Context, screen: AppScreen): Intent = whe
     AppScreen.LISTS -> main(context, MainActivity.ACTION_OPEN_LISTS)
     AppScreen.AUTOMATIONS -> main(context, MainActivity.ACTION_OPEN_AUTOMATIONS)
     AppScreen.HISTORY -> main(context, MainActivity.ACTION_OPEN_HISTORY)
+    AppScreen.ZMANIM -> main(context, MainActivity.ACTION_OPEN_ZMANIM)
 }
 
 private suspend fun AppGraph.shoppingListId(context: Context): Long =

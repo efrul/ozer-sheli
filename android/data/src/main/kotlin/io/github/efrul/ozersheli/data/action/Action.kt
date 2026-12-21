@@ -37,7 +37,7 @@ sealed interface ActionDoes {
 
 /**
  * Screens an action can open. [id] is how a personal action stores it (`{"screen": "note.new"}`) and must not change.
- * More come with their screens (zmanim U23, stopwatch U25).
+ * More come with their screens (stopwatch U25).
  */
 enum class AppScreen(val id: String) {
     NEW_NOTE("note.new"),
@@ -48,6 +48,9 @@ enum class AppScreen(val id: String) {
     LISTS("lists"),
     AUTOMATIONS("automations"),
     HISTORY("history"),
+
+    /** The zmanim of the day (U23). */
+    ZMANIM("zmanim"),
     ;
 
     companion object {

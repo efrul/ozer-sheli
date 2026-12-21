@@ -25,6 +25,7 @@ object ActionCatalog {
     const val LISTS = "lists"
     const val AUTOMATIONS = "automations"
     const val HISTORY = "history"
+    const val ZMANIM = "zmanim"
 
     val note = Action(NOTE, "פתק", "note", ActionDoes.OpenScreen(AppScreen.NEW_NOTE))
     val reminder = Action(REMINDER, "תזכורת", "reminder", ActionDoes.OpenScreen(AppScreen.NEW_REMINDER))
@@ -36,8 +37,8 @@ object ActionCatalog {
     val alarm = Action(ALARM, "שעון מעורר", "alarm", ActionDoes.Type("שעון מעורר ל"))
     val media = Action(MEDIA, "מוזיקה", "music", ActionDoes.Say("המשך לנגן"))
 
-    /** Until the zmanim screen (U23) it asks, and the card answers. */
-    val shabbat = Action(SHABBAT, "זמני שבת", "candle", ActionDoes.Say("מתי כניסת שבת?"))
+    /** The zmanim screen (U23), which shows the coming candle lighting too. */
+    val shabbat = Action(SHABBAT, "זמני שבת", "candle", ActionDoes.OpenScreen(AppScreen.ZMANIM))
 
     val wifi = Action(WIFI, "וויפי", "wifi", ActionDoes.Toggle(Switch.WIFI))
     val bluetooth = Action(BLUETOOTH, "בלוטות׳", "bluetooth", ActionDoes.Toggle(Switch.BLUETOOTH))
@@ -48,11 +49,12 @@ object ActionCatalog {
     val lists = Action(LISTS, "רשימות", "list", ActionDoes.OpenScreen(AppScreen.LISTS))
     val automations = Action(AUTOMATIONS, "אוטומציות", "automation", ActionDoes.OpenScreen(AppScreen.AUTOMATIONS))
     val history = Action(HISTORY, "היסטוריה", "history", ActionDoes.OpenScreen(AppScreen.HISTORY))
+    val zmanim = Action(ZMANIM, "זמני היום", "zmanim", ActionDoes.OpenScreen(AppScreen.ZMANIM))
 
     /** Every action of the app, for an editor to pick from and for an id to be found by. */
     val all: List<Action> = listOf(
         note, reminder, timer, shopping, torch, battery, agenda, alarm, media, shabbat,
-        wifi, bluetooth, airplane, notes, reminders, lists, automations, history,
+        wifi, bluetooth, airplane, notes, reminders, lists, automations, history, zmanim,
     )
 
     private val byId = all.associateBy { it.id }

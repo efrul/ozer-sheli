@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The zmanim screen (screens.md §15, U23). In a file of its own, so that tracks working in parallel do not collide
+     in strings.xml. -->
+<resources>
+    <string name="zmanim_title">זמני היום</string>
+    <string name="zmanim_next_label">הזמן הבא</string>
+    <string name="zmanim_with_opinion">%1$s, %2$s</string>
+    <string name="zmanim_in_minutes">בעוד %d דק׳</string>
+    <string name="zmanim_in_hours">בעוד %1$d שע׳ ו-%2$d דק׳</string>
+    <string name="zmanim_in_hours_only">בעוד %d שע׳</string>
+    <string name="zmanim_sunrise_at">זריחה %s</string>
+    <string name="zmanim_sunset_at">שקיעה %s</string>
+    <string name="zmanim_day_today">היום, %s</string>
+    <string name="zmanim_day_tomorrow">מחר, %s</string>
+    <string name="zmanim_day_yesterday">אתמול, %s</string>
+    <string name="zmanim_day_other">%1$s, %2$s</string>
+    <string name="zmanim_previous_day">היום הקודם</string>
+    <string name="zmanim_next_day">היום הבא</string>
+    <plurals name="zmanim_passed">
+        <item quantity="one">זמן אחד שכבר עבר</item>
+        <item quantity="two">שני זמנים שכבר עברו</item>
+        <item quantity="other">%d זמנים שכבר עברו</item>
+    </plurals>
+    <string name="zmanim_show_passed">הצגת הזמנים שעברו</string>
+    <string name="zmanim_hide_passed">הסתרת הזמנים שעברו</string>
+    <string name="zmanim_reminder_for">תזכורת ל%s</string>
+    <string name="zmanim_remind_at_time">בזמן עצמו</string>
+    <string name="zmanim_remind_before">%d דק׳ לפני</string>
+    <string name="zmanim_reminder_set_at">תזכורת %d דק׳ לפני</string>
+    <string name="zmanim_reminder_set">תזכורת בזמן</string>
+    <string name="zmanim_reminder_cancel">ביטול התזכורת</string>
+    <string name="zmanim_reminder_text">%s</string>
+    <string name="zmanim_reminder_text_before">%1$s בעוד %2$d דקות</string>
+    <string name="zmanim_candles">נרות ב%1$s %2$s</string>
+    <string name="zmanim_methods">שיטות</string>
+    <string name="zmanim_methods_title">השיטות בחישוב</string>
+    <string name="zmanim_methods_text">סוף זמן קריאת שמע ותפילה מוצגים לפי שתי שיטות. לפי המג״א היום נמדד מעלות השחר (16.1° מתחת לאופק) עד צאת הכוכבים באותה זווית, ולפי הגר״א מהזריחה עד השקיעה. הזריחה והשקיעה לפי גובה פני הים, כמו בלוחות בארץ. עלות השחר ב-16.1°, משיכיר ב-11.5°, צאת הכוכבים ב-8.5°, ורבנו תם 72 דקות אחרי השקיעה. כל זמן מעוגל לצד הזהיר.</string>
+    <string name="zmanim_methods_close">סגירה</string>
+    <string name="zmanim_place">מקום: %s</string>
+</resources>

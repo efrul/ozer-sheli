@@ -55,3 +55,7 @@ data object AutomationRunsRoute
 /** Stopwatch and timers (screens.md §16), on [tab]: 0 the stopwatch, 1 the timers. */
 @Serializable
 data class StopwatchRoute(val tab: Int = 0)
+
+/** The zmanim of the day (screens.md §15, U23). */
+@Serializable
+data object ZmanimRoute
