@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.designsystem.component
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,11 +33,20 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -251,6 +262,10 @@ enum class ResultTone { SUCCESS, QUESTION, INFO, PROBLEM }
  * - extra [content] (options, items), and [actions], which fill the card's width;
  * - a [footer], such as follow-up chips.
  *
+ * A card taller than the room it gets scrolls in its middle (the use review, U5): the request stays on top, and the
+ * actions and the footer at the bottom. The text fades out at an edge it goes on past, and [onScroll] is called when it
+ * is scrolled, so a card that closes by itself does not close on its reader. The card needs a limit to its height.
+ *
  * With [onDismiss] the card is a sheet: a handle on top, and a drag down closes it ([DragToDismiss]). With [onExpand]
  * (the assistant window), a drag up or a tap on the handle opens the app. Announced politely to TalkBack.
  */
@@ -272,6 +287,7 @@ fun ResultCard(
     onDismiss: (() -> Unit)? = null,
     footer: (@Composable () -> Unit)? = null,
     onExpand: (() -> Unit)? = null,
+    onScroll: () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     // A success shows a check in a full primary cookie (README §9); the tool's icon moves to the interpretation chip.
@@ -295,7 +311,7 @@ fun ResultCard(
         ) {
             ResultCardContent(
                 title, body, lines, icon, success, iconContainer, iconContent, interpretation, request, requestIcon,
-                onInterpretation, interpretationLabel, actions, content, onDismiss, onExpand, footer,
+                onInterpretation, interpretationLabel, actions, content, onDismiss, onExpand, footer, onScroll,
             )
         }
     }
@@ -320,6 +336,7 @@ private fun ResultCardContent(
     onDismiss: (() -> Unit)?,
     onExpand: (() -> Unit)?,
     footer: (@Composable () -> Unit)?,
+    onScroll: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     // With a handle the card is a sheet (the design review, D25): the handle sits close to the top edge.
@@ -349,6 +366,60 @@ private fun ResultCardContent(
                 )
             }
         }
+        ResultCardMiddle(
+            title, body, lines, icon, success, iconContainer, iconContent, interpretation, onInterpretation,
+            interpretationLabel, content, onScroll, Modifier.weight(1f, fill = false),
+        )
+        if (actions != null) {
+            // The buttons share the card's width (the design review, D7): weight(1f) each fills its share.
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                content = actions,
+            )
+        }
+        // Follow-up chips, inside the sheet (the design review, D20 and D25).
+        footer?.invoke()
+    }
+}
+
+/**
+ * The part of the card that scrolls when the card is taller than its room: the request above it and the buttons below it
+ * stay in sight.
+ */
+@Composable
+private fun ResultCardMiddle(
+    title: String,
+    body: String?,
+    lines: List<String>,
+    @DrawableRes icon: Int,
+    success: Boolean,
+    iconContainer: Color,
+    iconContent: Color,
+    interpretation: String?,
+    onInterpretation: (() -> Unit)?,
+    interpretationLabel: String?,
+    content: (@Composable ColumnScope.() -> Unit)?,
+    onScroll: () -> Unit,
+    modifier: Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    // The next answer starts at its top.
+    val scroll = rememberSaveable(title, lines, body, saver = ScrollState.Saver) { ScrollState(0) }
+    val scrolled by rememberUpdatedState(onScroll)
+    LaunchedEffect(scroll) {
+        // A drag on a card that fits is not a scroll: it moves the sheet.
+        snapshotFlow { scroll.isScrollInProgress && (scroll.canScrollForward || scroll.canScrollBackward) }
+            .collect { if (it) scrolled() }
+    }
+    val iconDrop = with(LocalDensity.current) { 12.dp.roundToPx() }
+    Column(
+        modifier = modifier
+            .fadingEdges(scroll, colors.surfaceContainerHigh)
+            .verticalScroll(scroll),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         if (interpretation != null) {
             val chipModifier = if (onInterpretation != null) {
                 Modifier.clickable(
@@ -390,9 +461,11 @@ private fun ResultCardContent(
                 }
             }
         }
+        // An answer of one long sentence ("זמני היום": all of them) is text to read, and not a title.
+        val text = title.length > TITLE_MAX
         Row(
             // Beside a long answer the icon stays by its title, at the top.
-            verticalAlignment = if (lines.isEmpty()) Alignment.CenterVertically else Alignment.Top,
+            verticalAlignment = if (lines.isEmpty() && !text) CenteredNearTop(iconDrop) else Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             IconContainer(
@@ -404,12 +477,12 @@ private fun ResultCardContent(
                 contentColor = iconContent,
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                val typography = MaterialTheme.typography
+                val style = if (text) typography.bodyLarge else typography.titleLargeEmphasized
                 Text(
                     // A title closes without a period, as headings do; "!" and "?" stay.
                     text = if (title.endsWith(".") && !title.endsWith("..")) title.dropLast(1) else title,
-                    style = MaterialTheme.typography.titleLargeEmphasized.copy(
-                        textDirection = TextDirection.Content,
-                    ),
+                    style = style.copy(textDirection = TextDirection.Content),
                     color = colors.onSurface,
                 )
                 if (lines.isNotEmpty()) {
@@ -438,17 +511,32 @@ private fun ResultCardContent(
             }
         }
         content?.invoke(this)
-        if (actions != null) {
-            // The buttons share the card's width (the design review, D7): weight(1f) each fills its share.
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                content = actions,
-            )
-        }
-        // Follow-up chips, inside the sheet (the design review, D20 and D25).
-        footer?.invoke()
+    }
+}
+
+/** The longest title, in characters: four lines of a phone. */
+private const val TITLE_MAX = 100
+
+/**
+ * Centered, as beside a title of a line or two, but never more than [most] pixels from the top: the icon beside a title
+ * of many lines stays by its first ones.
+ */
+private class CenteredNearTop(private val most: Int) : Alignment.Vertical {
+    override fun align(size: Int, space: Int): Int = ((space - size) / 2).coerceAtMost(most)
+}
+
+/** Fades what scrolls with [scroll] into [color], the one behind it, at an edge that it goes on past. */
+private fun Modifier.fadingEdges(scroll: ScrollState, color: Color): Modifier = drawWithContent {
+    drawContent()
+    val edge = size.copy(height = 24.dp.toPx().coerceAtMost(size.height / 2))
+    val clear = color.copy(alpha = 0f)
+    if (scroll.canScrollBackward) {
+        drawRect(Brush.verticalGradient(listOf(color, clear), endY = edge.height), size = edge)
+    }
+    if (scroll.canScrollForward) {
+        val from = size.height - edge.height
+        val fade = Brush.verticalGradient(listOf(clear, color), startY = from, endY = size.height)
+        drawRect(fade, topLeft = Offset(0f, from), size = edge)
     }
 }
 
