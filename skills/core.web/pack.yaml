@@ -63,9 +63,9 @@ tools:
         - "(תגגל|תגגלי|גגל|גגלי|לגגל) [לי] [את] {query}"
         - "~search ב(גוגל|יוטיוב) {query}"
         - "~do [לי] (חיפוש|סרץ'|סרץ|סרצ') [<web_place>] [על|של|ל] {query}"
-        # "מי זה אלון?" reads as a contact too, and contacts.show, whose slot is a contact, comes first (U55). A "מי…"
-        # question without "זה" is then a question between the two, and runs neither ("מי מנהל את הבנק המרכזי").
-        - "(מה זה|מה זאת|מהו|מהי|מי זה|מי זאת|מי היה|מי הייתה|מי היו) {query}"
+        # "מי זה אלון?" is a contact (contacts.show): a name goes to the web only when asked to (U55). With "מי זה" here
+        # too, the two tie and the assistant asks instead of showing the contact.
+        - "(מה זה|מה זאת|מהו|מהי|מי היה|מי הייתה|מי היו) {query}"
         - "(מה|מהו|מהי) (פירוש המילה|הפירוש של המילה|המשמעות של|ההגדרה של) {query}"
         - "(~tell|~explain) [לי|לנו] (על|מה זה|מי היה) {query}"
         - "מה (אתה יודע|את יודעת) על {query}"
