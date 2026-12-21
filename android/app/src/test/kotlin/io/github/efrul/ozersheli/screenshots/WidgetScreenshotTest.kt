@@ -51,6 +51,9 @@ import io.github.efrul.ozersheli.widgets.config.WidgetShape
 import io.github.efrul.ozersheli.widgets.config.WidgetStyle
 import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDateWidget
 import io.github.efrul.ozersheli.widgets.list.ListWidget
+import io.github.efrul.ozersheli.widgets.listen.DialWidget
+import io.github.efrul.ozersheli.widgets.listen.DictateWidget
+import io.github.efrul.ozersheli.widgets.listen.SongWidget
 import io.github.efrul.ozersheli.widgets.nextup.NextUpWidget
 import io.github.efrul.ozersheli.widgets.note.NoteWidget
 import io.github.efrul.ozersheli.widgets.note.NotesWidget
@@ -431,6 +434,41 @@ class WidgetScreenshotTest {
         listOf(cell(MyActionsWidget(), 380, 184)),
     )
 
+    /** The widgets that listen for one tool: "שיר" and "חיוג" as bars, "הכתבה" and "חיוג" as shaped buttons. */
+    @Test
+    fun listen() = board(
+        "widget_listen",
+        listOf(cell(SongWidget(), 380, 72)),
+        listOf(cell(DialWidget(), 380, 72, WidgetStyle.TONAL)),
+        listOf(cell(SongWidget(), 380, 72, WidgetStyle.VIVID)),
+        listOf(cell(DialWidget(), 380, 72, WidgetStyle.TRANSPARENT)),
+        listOf(cell(SongWidget(), 380, 72, WidgetStyle.OUTLINE)),
+        listOf(
+            cell(DictateWidget(), 84, 84),
+            cell(DictateWidget(), 84, 84, settings = shaped(WidgetStyle.TONAL, WidgetShape.COOKIE)),
+            cell(DialWidget(), 84, 84, WidgetStyle.VIVID),
+            cell(DialWidget(), 84, 84, settings = shaped(WidgetStyle.OUTLINE, WidgetShape.ARCH)),
+        ),
+    )
+
+    @Test
+    fun dictateSizes() = board("widget_sizes_dictate", listOf(cell(DictateWidget(), 84, 84)))
+
+    @Test
+    fun dialSizes() = board(
+        "widget_sizes_dial",
+        listOf(cell(DialWidget(), 84, 84)),
+        listOf(cell(DialWidget(), 280, 72)),
+        listOf(cell(DialWidget(), 380, 72)),
+    )
+
+    @Test
+    fun songSizes() = board(
+        "widget_sizes_song",
+        listOf(cell(SongWidget(), 280, 72)),
+        listOf(cell(SongWidget(), 380, 72)),
+    )
+
     /** The six styles side by side, like design/screenshots/…/widget-styles.png. */
     @Test
     fun styles() = board(
@@ -516,7 +554,18 @@ class WidgetScreenshotTest {
         listOf(miniCell(MyActionsWidget(), 1, 1), miniCell(MyActionsWidget(), 2, 2)),
         listOf(miniCell(MyActionsWidget(), 4, 2)),
     )
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneListen() = board(
+        "widget_listen",
+        listOf(miniCell(SongWidget(), 4, 1)),
+        listOf(miniCell(DialWidget(), 4, 1, WidgetStyle.TONAL)),
+        listOf(miniCell(DictateWidget(), 1, 1), miniCell(DialWidget(), 1, 1)),
+    )
 }
+
+private fun shaped(style: WidgetStyle, shape: WidgetShape) = WidgetSettings(style = style, shape = shape)
 
 private val BLUETOOTH = listOf(ActionCatalog.BLUETOOTH)
 private val NOTE = listOf(ActionCatalog.NOTE)

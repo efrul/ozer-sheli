@@ -79,7 +79,8 @@ data class NoteItem(
 )
 data class NoteLabel(val noteId: Long, val label: String)
 
-enum class ReminderRepeat { NONE, DAILY, WEEKDAYS, WEEKLY, MONTHLY }
+/** How a reminder repeats. [HEBREW_YEARLY] is every year on its Hebrew date (`hebrewDay`, `hebrewMonth`), since 0.5. */
+enum class ReminderRepeat { NONE, DAILY, WEEKDAYS, WEEKLY, MONTHLY, HEBREW_YEARLY }
 
 /**
  * A reminder. Times are epoch milliseconds; the alarm is armed by the app (AlarmManager). A repeating reminder keeps
