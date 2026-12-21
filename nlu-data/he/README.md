@@ -14,11 +14,12 @@ val recognizer = RuleRecognizer(intents, global)
 | קובץ | מפתח עליון | תוכן | מי משתמש |
 |---|---|---|---|
 | `verbs.yaml` | `verbs` | פעלי פקודה לתחביר `~verb`: עתיד, ציווי ומקור | מהדר התבניות |
-| `fillers.yaml` | `fillers` | מילות וביטויי מילוי שאפשר לדלג עליהם ("בבקשה", "אני רוצה ש") | הסריג וההתאמה |
+| `fillers.yaml` | `fillers`, `leading_fillers`, `trailing_fillers` | מילות וביטויי מילוי שאפשר לדלג עליהם ("בבקשה", "אני רוצה ש"), ואלה שרק בתחילת בקשה ("טוב", "שלום") או רק בסופה ("תודה") | הסריג וההתאמה |
 | `connectors.yaml` | `sequence`, `trigger`, `condition`, `unless`, `negation`, `repeat`, `recurring` | מחברים וסמנים של בקשות מורכבות | `recognizeCompound` |
 | `lexicon.yaml` | `traps`, `rules` | מילים שלא מפצלים לאות שימוש + גזע, וכללי הרחבה משותפים (`<part_of_day>`) | הסריג והמהדר |
 | `confusions.yaml` | `confusions` | עלויות של טעויות כתיב והגייה (כ/ח, ט/ת, א/ע…) | ההתאמה העמומה |
 | `apps.yaml` | `apps` | שמות מדוברים של אפליקציות נפוצות ושמות החבילה שלהן | ה-CLI, כאפליקציות המותקנות של `ozer test`, `run` ו-`bench` |
+| `known.yaml` | לפי סוג (`automations`) | שמות שה-CLI מתייחס אליהם כאילו המכשיר מכיר, כמו אוטומציות שמורות (U64) | ה-CLI, ל-`known:` של `ozer test`, `run` ו-`bench` ([stage1-rules §2.4](../../docs/nlu/stage1-rules.md#24-שמות-שהמכשיר-מכיר-known)) |
 
 כל הקבצים ב-YAML, בקידוד UTF-8, בלי ניקוד. אפשר לכתוב אותיות סופיות כרגיל: ההשוואה מתעלמת מההבדל.
 

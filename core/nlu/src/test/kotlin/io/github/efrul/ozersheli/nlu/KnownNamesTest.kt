@@ -68,4 +68,11 @@ class KnownNamesTest {
         val readings = read("תפעיל את עידן רייכל", bare)
         assertTrue(readings.map { it.toolId }.containsAll(listOf("apps.open", "automations.run", "music.play")))
     }
+
+    @Test
+    fun `no automation saved is known too, and leaves music first`() {
+        val none = context.copy(known = mapOf(Known.AUTOMATIONS to InstalledApps(emptyList())))
+        val readings = read("תפעיל את עידן רייכל", none)
+        assertEquals("music.play", readings.first().toolId)
+    }
 }

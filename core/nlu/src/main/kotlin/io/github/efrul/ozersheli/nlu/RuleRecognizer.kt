@@ -260,8 +260,9 @@ class RuleRecognizer @JvmOverloads constructor(
         for (c in m.captures) {
             val spec = intent.slots[c.name] ?: continue
             val kind = spec.known ?: if (spec.type == SlotType.APP) Known.APPS else continue
-            val names = (if (kind == Known.APPS) context.apps else context.known[kind]) ?: continue
-            if (names.isEmpty) continue
+            // No apps means they are not known; a kind given with no names (no automation saved) is known and empty.
+            val names = (if (kind == Known.APPS) context.apps.takeUnless { it.isEmpty } else context.known[kind])
+                ?: continue
             val text = when (val v = c.value) {
                 is SlotValue.Text -> v.value
                 is SlotValue.Entity -> v.query

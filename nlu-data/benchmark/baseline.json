@@ -4,21 +4,21 @@
     "date": "2026-12-21",
     "data": "nlu-data/benchmark/he",
     "lines": {
-        "core": 575,
-        "outOfScope": 114,
+        "core": 582,
+        "outOfScope": 111,
         "compound": 54,
         "noisy": 0
     },
     "metrics": {
-        "intent": 97.7,
-        "slotF1": 95.7,
-        "exact": 95.1,
-        "rejection": 96.5,
+        "intent": 97.9,
+        "slotF1": 95.9,
+        "exact": 95.4,
+        "rejection": 96.4,
         "plans": 89.8,
         "noisyIntent": null,
         "futurePlans": 0.0,
-        "latencyP50Ms": 8.82,
-        "latencyP95Ms": 27.96
+        "latencyP50Ms": 10.47,
+        "latencyP95Ms": 32.94
     },
     "intents": {
         "alarm.dismiss": {
@@ -57,9 +57,9 @@
             "exact": 100.0
         },
         "apps.open": {
-            "lines": 12,
-            "accuracy": 83.3,
-            "exact": 83.3
+            "lines": 13,
+            "accuracy": 84.6,
+            "exact": 84.6
         },
         "assistant.help": {
             "lines": 8,
@@ -83,6 +83,11 @@
         },
         "assistant.undo": {
             "lines": 7,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "automations.run": {
+            "lines": 2,
             "accuracy": 100.0,
             "exact": 100.0
         },
@@ -298,8 +303,8 @@
         },
         "music.play": {
             "lines": 2,
-            "accuracy": 50.0,
-            "exact": 50.0
+            "accuracy": 100.0,
+            "exact": 100.0
         },
         "navigate.avoid": {
             "lines": 2,
@@ -526,10 +531,25 @@
             "accuracy": 100.0,
             "exact": 100.0
         },
+        "web.news": {
+            "lines": 1,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "web.rates": {
+            "lines": 2,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
         "web.search": {
             "lines": 9,
             "accuracy": 88.9,
             "exact": 88.9
+        },
+        "web.weather": {
+            "lines": 1,
+            "accuracy": 100.0,
+            "exact": 100.0
         },
         "whatsapp.send": {
             "lines": 8,
@@ -552,8 +572,8 @@
             "exact": 100.0
         },
         "(out-of-scope)": {
-            "lines": 114,
-            "accuracy": 96.5
+            "lines": 111,
+            "accuracy": 96.4
         }
     },
     "tags": {
@@ -589,9 +609,9 @@
             "plans": 73.3
         },
         "fem": {
-            "lines": 127,
-            "intent": 99.0,
-            "exact": 97.1,
+            "lines": 128,
+            "intent": 99.1,
+            "exact": 97.2,
             "rejection": 88.9,
             "plans": 69.2
         },
@@ -632,24 +652,28 @@
             "plans": 100.0
         },
         "masc": {
-            "lines": 213,
-            "intent": 98.7,
-            "exact": 97.5,
+            "lines": 214,
+            "intent": 99.4,
+            "exact": 98.1,
             "rejection": 87.5,
             "plans": 87.5
         },
         "near-miss": {
-            "lines": 88,
-            "rejection": 95.5
+            "lines": 89,
+            "intent": 100.0,
+            "exact": 100.0,
+            "rejection": 95.3
         },
         "out-of-scope": {
             "lines": 38,
+            "intent": 100.0,
+            "exact": 100.0,
             "rejection": 100.0
         },
         "plural": {
-            "lines": 47,
+            "lines": 49,
             "intent": 97.7,
-            "exact": 88.4,
+            "exact": 88.6,
             "rejection": 100.0,
             "plans": 100.0
         },
@@ -672,7 +696,7 @@
         "short": {
             "lines": 179,
             "intent": 96.3,
-            "exact": 95.6,
+            "exact": 95.7,
             "rejection": 100.0,
             "plans": 100.0
         },
@@ -954,8 +978,8 @@
             "id": "cmp-0030",
             "text": "תעצרי את הטיימר ותפעילי עוד אחד לחמש דקות",
             "expected": "immediate: timer.dismiss → timer.set",
-            "got": "immediate: steps timer.dismiss → automations.run (0.77)",
-            "reason": "steps: expected [timer.dismiss, timer.set], got [timer.dismiss, automations.run]"
+            "got": "immediate: steps timer.dismiss → macro.run (0.77)",
+            "reason": "steps: expected [timer.dismiss, timer.set], got [timer.dismiss, macro.run]"
         },
         {
             "id": "cmp-0041",
@@ -977,13 +1001,6 @@
             "expected": "automation, when location.arrive: reminders.create",
             "got": "automation: trigger trigger.place.arrive; steps reminders.create (0.92)",
             "reason": "trigger: expected location.arrive, got trigger.place.arrive"
-        },
-        {
-            "id": "log-0076",
-            "text": "תפעיל את עומר אדם",
-            "expected": "music.play",
-            "got": "apps.open 0.78 {\"app\":{\"query\":\"עומר אדם\"}}",
-            "reason": "expected music.play"
         },
         {
             "id": "log-0085",

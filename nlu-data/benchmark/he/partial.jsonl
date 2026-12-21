@@ -32,3 +32,7 @@
 {"id": "part-0032", "text": "תכתבי תודה רבה לדנה", "tool": "notes.create", "params": {"text": "תודה רבה לדנה"}, "tags": ["filler", "fem"], "now": "2026-12-16T10:00"}
 {"id": "part-0033", "text": "היי עוזר, תדליק את הפנס בבקשה תודה", "tool": "torch.set", "tags": ["filler", "masc"], "now": "2026-12-16T10:00"}
 {"id": "part-0034", "text": "תזכיר לי מחר לברך חג שמח וערב טוב", "tool": "reminders.create", "params": {"text": "לברך חג שמח וערב טוב"}, "tags": ["filler", "masc"], "now": "2026-12-16T10:00"}
+{"id": "part-0035", "text": "תפעילו את עידן רייכל", "tool": null, "tags": ["near-miss", "plural"], "now": "2026-12-16T10:00"}
+{"id": "part-0036", "text": "תפעיל את וייז", "tool": "apps.open", "params": {"app": "וייז"}, "tags": ["masc"], "now": "2026-12-16T10:00"}
+{"id": "part-0037", "text": "תפעילי את בוקר טוב", "tool": "automations.run", "params": {"name": "בוקר טוב"}, "tags": ["fem"], "now": "2026-12-16T10:00"}
+{"id": "part-0038", "text": "תפעילו את האוטומציה ניקיון יומי", "tool": "automations.run", "params": {"name": "ניקיון יומי"}, "tags": ["plural"], "now": "2026-12-16T10:00"}

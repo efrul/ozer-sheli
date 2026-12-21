@@ -140,6 +140,10 @@ params:
                                  # on a date param, calendar (engine 0.5): only a day of a month ("כ״ו בטבת", "5 בינואר"), not "שבת" or "מחר"
     ask: { he: "לאיזו שעה?" }    # question when missing
     suggest: ["07:00", "08:00"]  # ready-made answer chips
+  name:
+    type: text
+    known: automations           # engine 0.5: the value is one of the names the phone knows (saved automations); a known
+                                 # name ranks above an equal reading ("תפעילו את בוקר טוב"), an unknown one a little lower
   label:
     type: text
     required: false
@@ -391,7 +395,7 @@ A `plan` checks the compound reading: `kind`, `trigger`, `conditions` and `steps
 | `content.query` reads a provider whose authority is written out in `uri`, not the user's messages, calls, contacts, calendar or settings, with its own args only (`content-query`) | error |
 | A tool that sends, calls or deletes, or passes what it read from another app (`app.query`, `content.query`) on to an intent, uses `confirm: always` (`confirm-sensitive`) | warning |
 | `engine` starts at the app version that has every builtin the pack runs (`engine-builtin`) | error |
-| `engine` starts at the engine that knows every format field the pack uses: `component` needs 0.3.0, a template that is only `{app}` 0.4.0, `prefer: calendar` and `summary` 0.5.0 (`engine-feature`) | error |
+| `engine` starts at the engine that knows every format field the pack uses: `component` needs 0.3.0, a template that is only `{app}` 0.4.0, `prefer: calendar`, `summary` and `known` 0.5.0 (`engine-feature`) | error |
 | `summary` longer than 80 characters (`summary`) | warning |
 | At least 3 examples for every tool with `sentences` | error |
 | At least 10 examples and 3 negatives for every tool with `sentences` | warning |

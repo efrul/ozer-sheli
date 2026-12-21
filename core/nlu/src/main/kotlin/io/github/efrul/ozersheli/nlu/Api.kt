@@ -300,7 +300,10 @@ data class RecognitionContext(
     val maxResults: Int = 5,
     /** The apps installed on the device: a template that is only an app slot (`{app}`) matches one of their names. */
     val apps: InstalledApps = InstalledApps.NONE,
-    /** Other names the device knows, by kind ([Known]): the saved automations. None of a kind: not known. */
+    /**
+     * Other names the device knows, by kind ([Known]): the saved automations. A kind that is missing is not known; a
+     * kind with no names is known to have none.
+     */
     val known: Map<String, InstalledApps> = emptyMap(),
 )
 
