@@ -174,7 +174,8 @@ class AssistantSession(context: Context) :
 
     /**
      * The screen under the window, when "use text from screen" is on (docs/platform/assistant.md §4.5). Its text stays
-     * in memory for `screen.read` until the window closes, and becomes chips: read it aloud, call a number on it.
+     * in memory for `screen.read` until the window closes, and becomes chips (U33, screens.md §3): save it as a note, a
+     * reminder about it, go to an address on it, call a number on it, read it aloud.
      */
     private fun onScreen(structure: AssistStructure?) {
         val text = structure?.let(ScreenContent::textOf)?.takeIf { it.isNotBlank() }
@@ -183,12 +184,30 @@ class AssistantSession(context: Context) :
     }
 
     private fun screenChipsFor(text: String): List<ChipItem> {
+        val note = ChipItem(
+            context.getString(R.string.screen_note_chip),
+            OzerIcons.Note,
+            ChipKeys.say(context.getString(R.string.screen_note_request)),
+        )
+        // "מתי להזכיר?" comes next, with ready answers.
+        val remind = ChipItem(
+            context.getString(R.string.screen_remind_chip),
+            OzerIcons.Alarm,
+            ChipKeys.say(context.getString(R.string.screen_remind_request)),
+        )
+        val go = ScreenContent.addresses(text, limit = 1).map { address ->
+            ChipItem(
+                context.getString(R.string.screen_navigate_chip, address),
+                OzerIcons.Navigation,
+                ChipKeys.say(context.getString(R.string.screen_navigate_request, address)),
+            )
+        }
         val read = context.getString(R.string.screen_read_chip)
         val calls = ScreenContent.phoneNumbers(text).map { number ->
             val label = context.getString(R.string.screen_call_chip, ScreenContent.display(number))
             ChipItem(label, OzerIcons.Call, ChipKeys.say(context.getString(R.string.screen_call_request, number)))
         }
-        return calls + ChipItem(read, OzerIcons.Voice, ChipKeys.say(read))
+        return listOf(note, remind) + go + calls + ChipItem(read, OzerIcons.Voice, ChipKeys.say(read))
     }
 
     override fun onHide() {

@@ -15,6 +15,7 @@ import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.engine.InputSource
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.Response
+import io.github.efrul.ozersheli.platform.voiceReplies
 import io.github.efrul.ozersheli.stt.CuedSpeech
 import io.github.efrul.ozersheli.stt.SpeechHints
 import io.github.efrul.ozersheli.stt.SpeechInput
@@ -43,7 +44,7 @@ fun AppGraph.newAssistantController(
     biasing = ::speechBiasing,
     onHandled = ::recordHistory,
     speaker = if (withSpeech) AndroidSpeaker(context) else null,
-    speakReplies = { settings.assistant.first().speakReplies },
+    speakReplies = { voiceReplies() },
     listenAfterQuestion = { settings.assistant.first().listenAfterQuestion },
 )
 
