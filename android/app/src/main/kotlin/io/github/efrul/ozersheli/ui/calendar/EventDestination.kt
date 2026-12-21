@@ -44,7 +44,9 @@ fun EventDestination(graph: AppGraph, id: Long, date: LocalDate?, onClose: () ->
     val current = draft ?: return
     val context = EventContext(
         today = today,
-        sunset = remember(where, current.date) { DayZmanim.sunset(current.date, where) },
+        sunset = remember(where, current.date) {
+            DayZmanim.sunset(current.date, where)?.let { CalendarModel.localTime(current.date, it, where.zone, zone) }
+        },
         dates = remember(where) { HebrewDates(where.inIsrael) },
     )
     EventScreen(

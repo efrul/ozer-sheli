@@ -104,3 +104,16 @@ class CalendarModelTest {
         const val CHESHVAN = 8
     }
 }
+
+class PlaceTimeTest {
+    @Test
+    fun `a time at a place in Israel shows at the phone's own hour abroad`() {
+        val friday = LocalDate.of(2026, 12, 18)
+        val israel = ZoneId.of("Asia/Jerusalem")
+        assertEquals(LocalTime.of(16, 0), CalendarModel.localTime(friday, LocalTime.of(16, 0), israel, israel))
+        assertEquals(
+            LocalTime.of(9, 0),
+            CalendarModel.localTime(friday, LocalTime.of(16, 0), israel, ZoneId.of("America/New_York")),
+        )
+    }
+}

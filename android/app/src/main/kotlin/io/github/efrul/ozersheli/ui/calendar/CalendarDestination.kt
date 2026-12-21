@@ -72,7 +72,7 @@ fun CalendarDestination(
         byDay[selected].orEmpty().map { CalendarModel.entry(it, zone) } +
             device +
             others.reminders.filter { it.first == selected }.map { it.second } +
-            hebrewEntries(context, selected, dates, where),
+            hebrewEntries(context, selected, dates, where, zone),
     )
     val view = CalendarView(
         month = month,
@@ -172,18 +172,29 @@ private suspend fun deviceEntries(graph: AppGraph, day: LocalDate): List<DayEntr
 }
 
 /** The holiday or fast of [day], candle lighting on its eve, and the end of Shabbat or a holiday. */
-private fun hebrewEntries(context: Context, day: LocalDate, dates: HebrewDates, place: ZmanimPlace): List<DayEntry> {
+private fun hebrewEntries(
+    context: Context,
+    day: LocalDate,
+    dates: HebrewDates,
+    place: ZmanimPlace,
+    zone: ZoneId,
+): List<DayEntry> {
     val holiday = dates.holiday(day)?.let { DayEntry(title = it, source = EntrySource.HOLIDAY, hebrew = true) }
     val candles = DayZmanim.candleLighting(day, place)?.let {
         DayEntry(
             title = context.getString(R.string.calendar_candles),
             source = EntrySource.SHABBAT,
-            time = it,
+            time = CalendarModel.localTime(day, it, place.zone, zone),
             hebrew = true,
         )
     }
     val havdalah = DayZmanim.havdalahOn(day, place)?.let {
-        DayEntry(title = it.name, source = EntrySource.SHABBAT, time = it.at.toLocalTime(), hebrew = true)
+        DayEntry(
+            title = it.name,
+            source = EntrySource.SHABBAT,
+            time = CalendarModel.localTime(day, it.at.toLocalTime(), place.zone, zone),
+            hebrew = true,
+        )
     }
     return listOfNotNull(holiday, candles, havdalah)
 }

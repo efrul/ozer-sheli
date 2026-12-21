@@ -177,6 +177,13 @@ object CalendarModel {
         )
     }
 
+    /**
+     * [time] on [day] at a place whose zmanim are in [placeZone], as the clock shows it in [zone]: candle lighting in
+     * Jerusalem on a phone abroad is at another hour there.
+     */
+    fun localTime(day: LocalDate, time: LocalTime, placeZone: ZoneId, zone: ZoneId): LocalTime =
+        day.atTime(time).atZone(placeZone).withZoneSameInstant(zone).toLocalTime()
+
     /** The day list, all-day lines first and then by time. */
     fun sorted(entries: List<DayEntry>): List<DayEntry> =
         entries.sortedWith(compareBy<DayEntry>({ it.time != null }, { it.time }, { it.source.ordinal }))
