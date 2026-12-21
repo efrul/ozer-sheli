@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.ActionDoes
@@ -36,6 +37,8 @@ class ActionEditScreenshotTest {
         does = ActionDoes.Toggle(Switch.TORCH, set = true),
         from = ActionCatalog.torch,
         showWhen = ShowWhen.Hours(LocalTime.of(19, 0), LocalTime.of(23, 0)),
+        inTile = true,
+        canPin = true,
         loaded = true,
     )
 
@@ -44,7 +47,12 @@ class ActionEditScreenshotTest {
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
-    fun miniPhoneEditor() = editor()
+    fun miniPhoneEditor() {
+        editor()
+        // "איפה להציג" (U45), below the fold on this phone.
+        compose.onNodeWithText("קיצור במסך הבית").performScrollTo()
+        compose.captureRoot("action_edit_where")
+    }
 
     /** "מה יקרה": a request in words, then the app's actions. */
     @Test

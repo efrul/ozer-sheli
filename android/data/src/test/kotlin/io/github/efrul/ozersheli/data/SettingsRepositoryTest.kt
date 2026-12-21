@@ -278,6 +278,10 @@ class SettingsRepositoryTest {
         repo.setQuickActions(emptyList())
         assertEquals("an empty choice stays empty", emptyList<String>(), repo.quickActions.first())
 
+        assertEquals(listOf<String?>(null, null, null), repo.actionTiles.first())
+        repo.setActionTiles(listOf(null, "my:1"))
+        assertEquals(listOf(null, "my:1", null), repo.actionTiles.first())
+
         repo.hideSuggestion("battery")
         repo.hideSuggestion("battery")
         assertEquals(setOf("battery"), repo.hiddenSuggestions.first())

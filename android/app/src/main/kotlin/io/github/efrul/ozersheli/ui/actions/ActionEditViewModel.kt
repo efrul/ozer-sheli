@@ -4,6 +4,10 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.actions.ActionPlaces
+import io.github.efrul.ozersheli.actions.ActionPlaces.setTile
+import io.github.efrul.ozersheli.actions.ActionPlaces.tileOf
+import io.github.efrul.ozersheli.actions.ActionPlaces.tilesFull
 import io.github.efrul.ozersheli.actions.tryAction
 import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionCatalog
@@ -29,6 +33,16 @@ data class ActionDraft(
     /** The app's action it was made from, for its icon and its name on the card ("פנס"). */
     val from: Action? = null,
     val inQuick: Boolean = true,
+    /** On one of the personal tiles in Quick Settings (U45). */
+    val inTile: Boolean = false,
+    /** Every tile has another action, so this one cannot have one. */
+    val tilesFull: Boolean = false,
+    /** A shortcut on the home screen: asked for on saving, when it has none yet. */
+    val inShortcut: Boolean = false,
+    /** It already has a shortcut, so saving only renames it. */
+    val pinned: Boolean = false,
+    /** The launcher takes shortcuts. */
+    val canPin: Boolean = false,
     /** "מתי להציג": when it goes up to "מתאים לעכשיו". */
     val showWhen: ShowWhen = ShowWhen.Always,
     val loaded: Boolean = false,
@@ -41,16 +55,33 @@ data class ActionDraft(
     val canSave: Boolean
         get() = name.isNotBlank() && does != null && (does !is ActionDoes.Say || does.text.isNotBlank())
 
+    /** A screen does not open from a tile. */
+    val canTile: Boolean get() = does !is ActionDoes.OpenScreen
+
     fun action(): Action? = does?.let {
         Action(id.orEmpty(), name.trim(), from?.icon ?: PersonalActions.iconOf(it), it)
     }
 }
 
 class ActionEditViewModel(private val graph: AppGraph, id: String?) : ViewModel() {
-    private val draft = MutableStateFlow(ActionDraft(id = id, loaded = id == null))
+    private val draft = MutableStateFlow(
+        ActionDraft(
+            id = id,
+            loaded = id == null,
+            canPin = runCatching {
+                ActionPlaces.canPin(graph.context)
+            }.getOrDefault(false),
+        ),
+    )
     val state: StateFlow<ActionDraft> = draft.asStateFlow()
 
     init {
+        if (id == null) {
+            viewModelScope.launch {
+                val full = runCatching { graph.tilesFull(null) }.getOrDefault(false)
+                draft.update { it.copy(tilesFull = full) }
+            }
+        }
         if (id != null) {
             viewModelScope.launch {
                 val action = graph.personalActions.get(id)
@@ -64,6 +95,11 @@ class ActionEditViewModel(private val graph: AppGraph, id: String?) : ViewModel(
                         does = action.does,
                         from = fromCatalog(action.does),
                         inQuick = id in quick,
+                        inTile = graph.tileOf(id) != null,
+                        tilesFull = graph.tilesFull(id),
+                        inShortcut = ActionPlaces.isPinned(graph.context, id),
+                        pinned = ActionPlaces.isPinned(graph.context, id),
+                        canPin = draft.value.canPin,
                         showWhen = graph.personalActions.showWhenOf(id),
                         loaded = true,
                     )
@@ -92,6 +128,10 @@ class ActionEditViewModel(private val graph: AppGraph, id: String?) : ViewModel(
 
     fun setShowWhen(showWhen: ShowWhen) = draft.update { it.copy(showWhen = showWhen) }
 
+    fun setInTile(inTile: Boolean) = draft.update { it.copy(inTile = inTile) }
+
+    fun setInShortcut(inShortcut: Boolean) = draft.update { it.copy(inShortcut = inShortcut) }
+
     /** "ניסיון": runs it without saving, and says what happened. */
     fun tryIt() {
         val action = draft.value.action() ?: return
@@ -115,6 +155,7 @@ class ActionEditViewModel(private val graph: AppGraph, id: String?) : ViewModel(
                 else -> quick
             }
             if (updated != quick) graph.settings.setQuickActions(updated)
+            place(action.copy(id = id), d)
             draft.update { it.copy(done = true) }
         }
     }
@@ -125,7 +166,22 @@ class ActionEditViewModel(private val graph: AppGraph, id: String?) : ViewModel(
             graph.personalActions.delete(id)
             val quick = graph.settings.quickActions.first()
             if (id in quick) graph.settings.setQuickActions(quick - id)
+            runCatching { graph.setTile(graph.context, id, on = false) }
+            ActionPlaces.disable(graph.context, id)
             draft.update { it.copy(done = true) }
+        }
+    }
+
+    /** Its tile and its shortcut, as [d] chose (U45). A new tile is offered to Quick Settings at once. */
+    private suspend fun place(action: Action, d: ActionDraft) {
+        runCatching {
+            val before = graph.tileOf(action.id)
+            val slot = graph.setTile(graph.context, action.id, on = d.inTile && d.canTile)
+            if (slot != null && before == null) ActionPlaces.requestAdd(graph.context, slot, action)
+        }
+        when {
+            d.pinned -> ActionPlaces.update(graph.context, action)
+            d.inShortcut -> ActionPlaces.pin(graph.context, action)
         }
     }
 
