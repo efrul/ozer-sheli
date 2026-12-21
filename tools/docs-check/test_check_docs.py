@@ -243,6 +243,34 @@ class StructureCheckTest(RepoTestCase):
             ["docs/PROJECT_MAP.md: missing (every directory and module must be listed there)"],
         )
 
+    def test_conflict_markers(self) -> None:
+        self.minimal_repo()
+        write(
+            self.root,
+            "docs/merged.md",
+            """
+            # merged
+
+            <<<<<<< HEAD
+            ours
+            =======
+            theirs
+            >>>>>>> main
+
+            ```text
+            <<<<<<< HEAD
+            ```
+            >>>>>>>> not a marker
+            """,
+        )
+        self.assertEqual(
+            self.problems(),
+            [
+                "docs/merged.md:3: merge conflict marker: the conflict was not resolved",
+                "docs/merged.md:7: merge conflict marker: the conflict was not resolved",
+            ],
+        )
+
     def test_skill_readme(self) -> None:
         self.minimal_repo()
         write(self.root, "docs/PROJECT_MAP.md", "docs/ core/ tools/ skills/ :core:nlu :tools:cli\n")

@@ -547,6 +547,20 @@ def check_skill_readmes(root: Path) -> list[Problem]:
     return problems
 
 
+_CONFLICT_RE = re.compile(r"^(<{7}|>{7})(?: |$)")
+
+
+def check_conflict_markers(repo: Repo, files: list[Path]) -> list[Problem]:
+    """A line that opens or closes a side of a merge conflict (`<<<<<<< HEAD`, `>>>>>>> main`), outside code blocks."""
+    problems = []
+    for path in files:
+        masked = mask_fenced_code(read_text(path))
+        for number, line in enumerate(masked.splitlines(), start=1):
+            if _CONFLICT_RE.match(line):
+                problems.append(Problem(repo.rel(path), number, "merge conflict marker: the conflict was not resolved"))
+    return problems
+
+
 def check_adr_status(root: Path) -> list[Problem]:
     adr_dir = root / ADR_DIR
     if not adr_dir.is_dir():
@@ -702,6 +716,7 @@ def run(root: Path, changelog_base: str | None = None) -> tuple[list[Problem], s
     repo = Repo(root)
     files = list(iter_markdown_files(root))
     problems, links = check_links(repo, files)
+    problems += check_conflict_markers(repo, files)
     problems += check_project_map(root)
     problems += check_skill_readmes(root)
     problems += check_adr_status(root)
@@ -713,7 +728,7 @@ def run(root: Path, changelog_base: str | None = None) -> tuple[list[Problem], s
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Check links, anchors, the project map, skill READMEs, ADR status and (optionally) "
+        description="Check links, anchors, conflict markers, the project map, skill READMEs, ADR status and (optionally) "
         "the CHANGELOG rule. Rules: docs/dev/documentation.md."
     )
     parser.add_argument(
