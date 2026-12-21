@@ -1,6 +1,6 @@
 # docs-check: בדיקת התיעוד
 
-> כלי פיתוח. עודכן: 2026-12-16 · המדיניות: [חובת תיעוד](../../docs/dev/documentation.md) · רץ ב-CI: [`ci.yml`](../../.github/workflows/ci.yml) (עבודת `docs`)
+> כלי פיתוח. עודכן: 2026-12-21 · המדיניות: [חובת תיעוד](../../docs/dev/documentation.md) · רץ ב-CI: [`ci.yml`](../../.github/workflows/ci.yml) (עבודת `docs`)
 
 סקריפט Python אחד (3.11 ומעלה, ספרייה סטנדרטית בלבד) שאוכף את כללי התיעוד.
 
@@ -22,7 +22,7 @@ python3 -m unittest discover -s tools/docs-check                      # בדיק
 | מפת הפרויקט | כל תיקייה ברמה העליונה, וכל מודול ב-`settings.gradle.kts` (`:core:nlu` או `core/nlu`), מופיעים ב-[`docs/PROJECT_MAP.md`](../../docs/PROJECT_MAP.md) |
 | חבילות | לכל תיקייה ב-`skills/` יש `README.md` |
 | ADR | לכל `docs/adr/NNNN-*.md` (חוץ מהתבנית) יש שורת `**סטטוס:**` עם ערך |
-| CHANGELOG | רק עם `--changelog-base`: אם השתנו קבצים תחת `core/`, `android/`, `skills/`, `tools/` או `nlu-data/`, גם `CHANGELOG.md` חייב להשתנות |
+| CHANGELOG | רק עם `--changelog-base`: אם השתנו קבצים תחת `core/`, `android/`, `skills/`, `tools/` או `nlu-data/`, גם `CHANGELOG.md` חייב להשתנות. והפרק של גרסה שכבר יצאה (כותרת עם תאריך, `## [0.4.0-beta.2] - 2026-12-21`, שהייתה כבר בבסיס המיזוג) לא משתנה |
 
 **לא נבדקים:** קישורים חיצוניים (`https:` וכו'), קישורים בתוך בלוקי קוד ובתוך `קוד`, הערות HTML, ותיקיות של תוצרי בנייה
 (`build/`, `node_modules/`, `dist/` …) או של מאגרים מקוננים (למשל `.claude/worktrees/`). תיקיות שמתחילות בנקודה לא חייבות
@@ -45,4 +45,8 @@ python3 -m unittest discover -s tools/docs-check                      # בדיק
 ## כלל ה-CHANGELOG ב-PR
 
 ב-CI הכלל רץ מול ענף הבסיס של ה-PR. שינוי שהמשתמש לא מרגיש (refactor, בדיקות, תלויות) מקבל את התווית `skip-changelog`.
+
+אחרי שחרור, מיזוג של `main` מכניס שורה שנכתבה לפני השחרור, בלי התנגשות, לפרק של הגרסה שיצאה, כי ההקשר שלה לא השתנה.
+לכן פרק של גרסה שכבר יצאה לא משתנה ב-PR, וההודעה מצביעה על השורה הראשונה ששונה: מעבירים אותה ל-`[Unreleased]`. תיקון
+מכוון בפרק כזה (טעות כתיב) מקבל `skip-changelog`. ה-PR של השחרור עצמו עובר, כי הוא רק פותח פרק חדש.
 התוויות נקראות בזמן הריצה, ולכן אחרי הוספת התווית מספיק להריץ מחדש את עבודת `docs` (Re-run jobs).
