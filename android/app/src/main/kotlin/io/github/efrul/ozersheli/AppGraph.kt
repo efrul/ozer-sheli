@@ -22,6 +22,8 @@ import io.github.efrul.ozersheli.builtins.PlacePosition
 import io.github.efrul.ozersheli.builtins.SavedPlaces
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
+import io.github.efrul.ozersheli.data.action.Action
+import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.PersonalActions
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
@@ -320,6 +322,15 @@ open class AppGraph(
             direct = { settings.assistant.first().rootActions && root.available() },
         )
     }
+
+    /** The app's actions and then the user's own, for "הפעולות שלי"; the app's alone when the user's cannot be read. */
+    override val actions: Flow<List<Action>>
+        get() = personalActions.actions
+            .map { own -> ActionCatalog.all + own }
+            .catch { e ->
+                if (e is CancellationException) throw e
+                emit(ActionCatalog.all)
+            }
 
     /**
      * For the widgets, which collect it in the process's scope: a state that cannot be read is unknown, never an

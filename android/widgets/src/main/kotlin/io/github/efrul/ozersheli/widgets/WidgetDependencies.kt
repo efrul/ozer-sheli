@@ -59,8 +59,8 @@ interface WidgetDependencies {
     suspend fun upcomingEvents(now: LocalDateTime): List<WidgetEvent> = emptyList()
 
     /**
-     * The actions "הפעולות שלי" can show and its configuration offers (ADR-0019): the app's, and with U17 also the
-     * user's own.
+     * The actions "הפעולות שלי" can show and its configuration offers (ADR-0019): the app's, and the app adds the
+     * user's own (U17, ids that start with "my:").
      */
     val actions: Flow<List<Action>> get() = flowOf(ActionCatalog.all)
 
