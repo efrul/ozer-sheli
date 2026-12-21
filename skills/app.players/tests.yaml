@@ -1,0 +1,14 @@
+# Cross-tool tests for app.players: without a player's name the request stays with core.device, a song with core.music.
+tests:
+  - text: "תעצור את המוזיקה"
+    tool: media.control
+  - text: "השיר הבא"
+    tool: media.control
+  - text: "תנגן את עומר אדם בסמסונג"
+    tool: music.play
+  - text: "מה מתנגן עכשיו"
+    tool: media.now
+  - text: "תפתח את ספוטיפיי"
+    tool: apps.open
+  - text: "תעצור את ספוטיפיי ואז תדליק את הפנס"
+    plan: { steps: [player.control, torch.set] }

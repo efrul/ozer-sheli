@@ -166,6 +166,7 @@ class SettingsRepository(
         val updateWifiOnly = booleanPreferencesKey("updates.wifi_only")
         val updateSource = stringPreferencesKey("updates.source")
         val pinnedSuggestions = stringPreferencesKey("suggestions.pinned")
+        val keptAnswers = stringPreferencesKey("assistant.kept_answers")
         val zmanimCity = stringPreferencesKey("zmanim.city")
         val homeZmanChip = stringPreferencesKey("home.zman_chip")
         val homeOrder = stringPreferencesKey("home.sections")
@@ -235,6 +236,13 @@ class SettingsRepository(
     val pinnedSuggestions: Flow<List<String>> = store.data.map { p ->
         p[Keys.pinnedSuggestions]?.split('\n')?.filter { it.isNotBlank() }.orEmpty()
     }.distinctUntilChanged()
+
+    /**
+     * The answers the user asked to keep for the assistant's questions ("תמיד בפרדס"), by question: the pack and its
+     * list of answers ("app.sources/reader") to the id of the answer. The ids hold no "=" and no line break.
+     */
+    val keptAnswers: Flow<Map<String, String>> =
+        store.data.map { p -> answers(p[Keys.keptAnswers]) }.distinctUntilChanged()
 
     /**
      * The city for zmanim when a request names none: candle lighting, havdalah and the Hebrew date. An id of
@@ -399,7 +407,23 @@ class SettingsRepository(
         }
     }
 
+    /** Keeps [answer] for [question], in place of the one kept before; null forgets it, and the question is asked. */
+    suspend fun setKeptAnswer(question: String, answer: String?) = store.edit { p ->
+        val current = answers(p[Keys.keptAnswers])
+        val updated = if (answer == null) current - question else current + (question to answer)
+        if (updated.isEmpty()) {
+            p.remove(Keys.keptAnswers)
+        } else {
+            p[Keys.keptAnswers] = updated.entries.joinToString("\n") { "${it.key}=${it.value}" }
+        }
+    }
+
     companion object {
+        /** [text] as [setKeptAnswer] keeps it, one "question=answer" on each line. */
+        private fun answers(text: String?): Map<String, String> = text.orEmpty().lines()
+            .filter { '=' in it }
+            .associate { it.substringBefore('=') to it.substringAfter('=') }
+
         /** The saved places, as `places.saved` and `trigger.place` name them. */
         const val HOME = "home"
         const val WORK = "work"

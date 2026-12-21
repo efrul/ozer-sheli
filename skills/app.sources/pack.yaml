@@ -1,0 +1,528 @@
+format: ozer-pack/1
+id: app.sources
+version: 0.1.0
+engine: ">=0.3.0"
+name: { he: "מקורות: ספריא ופרדס", en: "Sources: Sefaria and Pardes" }
+description: { he: "פתיחת פרק או פסוק בתנ״ך ודף גמרא לפי השם (\"בראשית כג\"), בפרדס או בספריא, וחיפוש בשתיהן. כשלא אומרים איפה, העוזר שואל. בלי האפליקציה של ספריא נפתח האתר." }
+category: info
+tags: [learning, torah, talmud, tanakh]
+author: ozer-sheli
+homepage: https://github.com/efrul/ozer-sheli
+
+lexicon:
+  he:
+    # Skipped, not matched: in a template these would count as words that fit, and "תמצא את רות" is not a source.
+    fillers: [את, לי, לנו, תפתח, תפתחי, תפתחו, פתח, פתחי, פתחו, לפתוח, תראה, תראי, תראו, הראה, הראי, הראו, להראות, תציג,
+              תציגי, תציגו, הצג, הציגי, הציגו, להציג, תקרא, תקראי, תקראו, תקריא, תקריאי, תקריאו, קרא, קראי, קראו, לקרוא,
+              להקריא, תמצא, תמצאי, תמצאו, מצא, מצאי, מצאו, למצוא]
+    rules:
+      sefaria: "(ספריא|ספרייה|ספריה|sefaria)"
+      pardes: "(פרדס|הפרדס|אפליקציית פרדס|pardes)"
+      # Where the rest says enough by itself, the verb counts too, or "תפתח" with any words (apps.open) would win.
+      open_word: "(~open|~show|~read|~find)"
+
+lists:
+  # The two apps. The first name is the chip under the question, so it says "ב": from engine 0.4 an app's name alone
+  # ("פרדס") is a request of its own, which opens the app.
+  reader:
+    - { id: pardes, he: [בפרדס, עם פרדס, פרדס, באפליקציית פרדס, pardes] }
+    - { id: sefaria, he: [בספריא, עם ספריא, ספריא, בספרייה, בספריה, באפליקציית ספריא, sefaria] }
+  # The ids are the titles in Sefaria's links, with "_" for a space (checked in the open data of Sefaria-Export).
+  tractate:
+    - { id: Berakhot, he: [ברכות] }
+    - { id: Shabbat, he: [שבת] }
+    - { id: Eruvin, he: [עירובין, ערובין] }
+    - { id: Pesachim, he: [פסחים] }
+    - { id: Yoma, he: [יומא] }
+    - { id: Sukkah, he: [סוכה] }
+    - { id: Beitzah, he: [ביצה] }
+    - { id: Rosh_Hashanah, he: [ראש השנה, ר״ה] }
+    - { id: Taanit, he: [תענית] }
+    # Written short on purpose: a known word "מגילה" would not be split any more in "איך מגיעים מגילה לרמות".
+    - { id: Megillah, he: [מגלה] }
+    - { id: Moed_Katan, he: [מועד קטן, מו״ק] }
+    - { id: Chagigah, he: [חגיגה] }
+    - { id: Yevamot, he: [יבמות] }
+    - { id: Ketubot, he: [כתובות] }
+    - { id: Nedarim, he: [נדרים] }
+    - { id: Nazir, he: [נזיר] }
+    - { id: Sotah, he: [סוטה] }
+    - { id: Gittin, he: [גיטין] }
+    - { id: Kiddushin, he: [קידושין, קדושין] }
+    - { id: Bava_Kamma, he: [בבא קמא, ב״ק] }
+    - { id: Bava_Metzia, he: [בבא מציעא, ב״מ] }
+    - { id: Bava_Batra, he: [בבא בתרא, ב״ב] }
+    - { id: Sanhedrin, he: [סנהדרין] }
+    - { id: Makkot, he: [מכות] }
+    - { id: Shevuot, he: [שבועות] }
+    - { id: Avodah_Zarah, he: [עבודה זרה, ע״ז] }
+    - { id: Horayot, he: [הוריות] }
+    - { id: Zevachim, he: [זבחים] }
+    - { id: Menachot, he: [מנחות] }
+    - { id: Chullin, he: [חולין] }
+    - { id: Bekhorot, he: [בכורות] }
+    - { id: Arakhin, he: [ערכין] }
+    - { id: Temurah, he: [תמורה] }
+    - { id: Keritot, he: [כריתות] }
+    - { id: Meilah, he: [מעילה] }
+    - { id: Tamid, he: [תמיד] }
+    - { id: Niddah, he: [נידה, נדה] }
+  # The tractates whose names are not also ordinary words, days or things.
+  known_tractate:
+    - { id: Eruvin, he: [עירובין, ערובין] }
+    - { id: Pesachim, he: [פסחים] }
+    - { id: Moed_Katan, he: [מועד קטן, מו״ק] }
+    - { id: Yevamot, he: [יבמות] }
+    - { id: Nazir, he: [נזיר] }
+    - { id: Sotah, he: [סוטה] }
+    - { id: Gittin, he: [גיטין] }
+    - { id: Kiddushin, he: [קידושין, קדושין] }
+    - { id: Bava_Kamma, he: [בבא קמא, ב״ק] }
+    - { id: Bava_Metzia, he: [בבא מציעא, ב״מ] }
+    - { id: Bava_Batra, he: [בבא בתרא, ב״ב] }
+    - { id: Sanhedrin, he: [סנהדרין] }
+    - { id: Avodah_Zarah, he: [עבודה זרה, ע״ז] }
+    - { id: Horayot, he: [הוריות] }
+    - { id: Keritot, he: [כריתות] }
+  amud:
+    - id: a
+      he: [עמוד א, עמוד א׳, ע״א, עמוד ראשון]
+    - id: b
+      he: [עמוד ב, עמוד ב׳, ע״ב, עמוד שני]
+  book:
+    - { id: Genesis, he: [בראשית] }
+    - { id: Exodus, he: [שמות] }
+    - { id: Leviticus, he: [ויקרא] }
+    - { id: Numbers, he: [במדבר] }
+    - { id: Deuteronomy, he: [דברים] }
+    - { id: Joshua, he: [יהושע] }
+    - { id: Judges, he: [שופטים] }
+    - { id: I_Samuel, he: [שמואל א, שמואל א׳] }
+    - { id: II_Samuel, he: [שמואל ב, שמואל ב׳] }
+    - { id: I_Kings, he: [מלכים א, מלכים א׳] }
+    - { id: II_Kings, he: [מלכים ב, מלכים ב׳] }
+    - { id: Isaiah, he: [ישעיהו, ישעיה] }
+    - { id: Jeremiah, he: [ירמיהו, ירמיה] }
+    - { id: Ezekiel, he: [יחזקאל] }
+    - { id: Hosea, he: [הושע] }
+    - { id: Joel, he: [יואל] }
+    - { id: Amos, he: [עמוס] }
+    - { id: Obadiah, he: [עובדיה] }
+    - { id: Jonah, he: [יונה] }
+    - { id: Micah, he: [מיכה] }
+    - { id: Nahum, he: [נחום] }
+    - { id: Habakkuk, he: [חבקוק] }
+    - { id: Zephaniah, he: [צפניה] }
+    - { id: Haggai, he: [חגי] }
+    - { id: Zechariah, he: [זכריה] }
+    - { id: Malachi, he: [מלאכי] }
+    - { id: Psalms, he: [תהילים, תהלים] }
+    - { id: Proverbs, he: [משלי] }
+    - { id: Job, he: [איוב] }
+    - { id: Song_of_Songs, he: [שיר השירים] }
+    - { id: Ruth, he: [רות, מגילת רות] }
+    - { id: Lamentations, he: [איכה, מגילת איכה] }
+    - { id: Ecclesiastes, he: [קהלת, מגילת קהלת] }
+    - { id: Esther, he: [אסתר, מגילת אסתר] }
+    - { id: Daniel, he: [דניאל] }
+    - { id: Ezra, he: [עזרא] }
+    - { id: Nehemiah, he: [נחמיה] }
+    - { id: I_Chronicles, he: [דברי הימים א, דברי הימים א׳] }
+    - { id: II_Chronicles, he: [דברי הימים ב, דברי הימים ב׳] }
+  # Numbers said in letters. An integer takes digits, number words and, from engine 0.4, letters with a geresh ("כ״ג").
+  # `letters` adds the bare ones ("דף כג"), up to 176: the pages of Bava Batra and the verses of Psalm 119. A lone ב, ה,
+  # ו, כ, ל or מ is read as a prefix, so those six are listed together with the word before them ("דף ב").
+  letters:
+    [
+      { id: "1", he: [א] }, { id: "3", he: [ג] }, { id: "4", he: [ד] }, { id: "7", he: [ז] }, { id: "8", he: [ח] },
+      { id: "9", he: [ט] }, { id: "10", he: [י] }, { id: "11", he: [יא] }, { id: "12", he: [יב] },
+      { id: "13", he: [יג] }, { id: "14", he: [יד] }, { id: "15", he: [טו] }, { id: "16", he: [טז] },
+      { id: "17", he: [יז] }, { id: "18", he: [יח] }, { id: "19", he: [יט] }, { id: "21", he: [כא] },
+      { id: "22", he: [כב] }, { id: "23", he: [כג] }, { id: "24", he: [כד] }, { id: "25", he: [כה] },
+      { id: "26", he: [כו] }, { id: "27", he: [כז] }, { id: "28", he: [כח] }, { id: "29", he: [כט] },
+      { id: "31", he: [לא] }, { id: "32", he: [לב] }, { id: "33", he: [לג] }, { id: "34", he: [לד] },
+      { id: "35", he: [לה] }, { id: "36", he: [לו] }, { id: "37", he: [לז] }, { id: "38", he: [לח] },
+      { id: "39", he: [לט] }, { id: "41", he: [מא] }, { id: "42", he: [מב] }, { id: "43", he: [מג] },
+      { id: "44", he: [מד] }, { id: "45", he: [מה] }, { id: "46", he: [מו] }, { id: "47", he: [מז] },
+      { id: "48", he: [מח] }, { id: "49", he: [מט] }, { id: "50", he: [נ] }, { id: "51", he: [נא] },
+      { id: "52", he: [נב] }, { id: "53", he: [נג] }, { id: "54", he: [נד] }, { id: "55", he: [נה] },
+      { id: "56", he: [נו] }, { id: "57", he: [נז] }, { id: "58", he: [נח] }, { id: "59", he: [נט] },
+      { id: "60", he: [ס] }, { id: "61", he: [סא] }, { id: "62", he: [סב] }, { id: "63", he: [סג] },
+      { id: "64", he: [סד] }, { id: "65", he: [סה] }, { id: "66", he: [סו] }, { id: "67", he: [סז] },
+      { id: "68", he: [סח] }, { id: "69", he: [סט] }, { id: "70", he: [ע] }, { id: "71", he: [עא] },
+      { id: "72", he: [עב] }, { id: "73", he: [עג] }, { id: "74", he: [עד] }, { id: "75", he: [עה] },
+      { id: "76", he: [עו] }, { id: "77", he: [עז] }, { id: "78", he: [עח] }, { id: "79", he: [עט] },
+      { id: "80", he: [פ] }, { id: "81", he: [פא] }, { id: "82", he: [פב] }, { id: "83", he: [פג] },
+      { id: "84", he: [פד] }, { id: "85", he: [פה] }, { id: "86", he: [פו] }, { id: "87", he: [פז] },
+      { id: "88", he: [פח] }, { id: "89", he: [פט] }, { id: "90", he: [צ] }, { id: "91", he: [צא] },
+      { id: "92", he: [צב] }, { id: "93", he: [צג] }, { id: "94", he: [צד] }, { id: "95", he: [צה] },
+      { id: "96", he: [צו] }, { id: "97", he: [צז] }, { id: "98", he: [צח] }, { id: "99", he: [צט] },
+      { id: "100", he: [ק] }, { id: "101", he: [קא] }, { id: "102", he: [קב] }, { id: "103", he: [קג] },
+      { id: "104", he: [קד] }, { id: "105", he: [קה] }, { id: "106", he: [קו] }, { id: "107", he: [קז] },
+      { id: "108", he: [קח] }, { id: "109", he: [קט] }, { id: "110", he: [קי] }, { id: "111", he: [קיא] },
+      { id: "112", he: [קיב] }, { id: "113", he: [קיג] }, { id: "114", he: [קיד] }, { id: "115", he: [קטו] },
+      { id: "116", he: [קטז] }, { id: "117", he: [קיז] }, { id: "118", he: [קיח] }, { id: "119", he: [קיט] },
+      { id: "120", he: [קכ] }, { id: "121", he: [קכא] }, { id: "122", he: [קכב] }, { id: "123", he: [קכג] },
+      { id: "124", he: [קכד] }, { id: "125", he: [קכה] }, { id: "126", he: [קכו] }, { id: "127", he: [קכז] },
+      { id: "128", he: [קכח] }, { id: "129", he: [קכט] }, { id: "130", he: [קל] }, { id: "131", he: [קלא] },
+      { id: "132", he: [קלב] }, { id: "133", he: [קלג] }, { id: "134", he: [קלד] }, { id: "135", he: [קלה] },
+      { id: "136", he: [קלו] }, { id: "137", he: [קלז] }, { id: "138", he: [קלח] }, { id: "139", he: [קלט] },
+      { id: "140", he: [קמ] }, { id: "141", he: [קמא] }, { id: "142", he: [קמב] }, { id: "143", he: [קמג] },
+      { id: "144", he: [קמד] }, { id: "145", he: [קמה] }, { id: "146", he: [קמו] }, { id: "147", he: [קמז] },
+      { id: "148", he: [קמח] }, { id: "149", he: [קמט] }, { id: "150", he: [קנ] }, { id: "151", he: [קנא] },
+      { id: "152", he: [קנב] }, { id: "153", he: [קנג] }, { id: "154", he: [קנד] }, { id: "155", he: [קנה] },
+      { id: "156", he: [קנו] }, { id: "157", he: [קנז] }, { id: "158", he: [קנח] }, { id: "159", he: [קנט] },
+      { id: "160", he: [קס] }, { id: "161", he: [קסא] }, { id: "162", he: [קסב] }, { id: "163", he: [קסג] },
+      { id: "164", he: [קסד] }, { id: "165", he: [קסה] }, { id: "166", he: [קסו] }, { id: "167", he: [קסז] },
+      { id: "168", he: [קסח] }, { id: "169", he: [קסט] }, { id: "170", he: [קע] }, { id: "171", he: [קעא] },
+      { id: "172", he: [קעב] }, { id: "173", he: [קעג] }, { id: "174", he: [קעד] }, { id: "175", he: [קעה] },
+      { id: "176", he: [קעו] }
+    ]
+  lone_daf:
+    - { id: "2", he: [דף ב] }
+    - { id: "5", he: [דף ה] }
+    - { id: "6", he: [דף ו] }
+    - { id: "20", he: [דף כ] }
+    - { id: "30", he: [דף ל] }
+    - { id: "40", he: [דף מ] }
+  lone_chapter:
+    - { id: "2", he: [פרק ב, מזמור ב] }
+    - { id: "5", he: [פרק ה, מזמור ה] }
+    - { id: "6", he: [פרק ו, מזמור ו] }
+    - { id: "20", he: [פרק כ, מזמור כ] }
+    - { id: "30", he: [פרק ל, מזמור ל] }
+    - { id: "40", he: [פרק מ, מזמור מ] }
+  lone_verse:
+    - { id: "2", he: [פסוק ב] }
+    - { id: "5", he: [פסוק ה] }
+    - { id: "6", he: [פסוק ו] }
+    - { id: "20", he: [פסוק כ] }
+    - { id: "30", he: [פסוק ל] }
+    - { id: "40", he: [פסוק מ] }
+
+tools:
+  - id: source.book
+    kind: action
+    name: { he: "פרק בתנ״ך" }
+    description: { he: "פותח ספר, פרק או פסוק בתנ״ך (\"בראשית כג\"), בפרדס או בספריא. דף גמרא: source.daf. חיפוש מילים: pardes.search, sefaria.search." }
+    params:
+      book: { type: enum, list: book, required: true, ask: { he: "איזה ספר?" } }
+      # "תמיד" keeps the answer (docs/skills-system/pack-format.md §5.1).
+      app:
+        type: enum
+        list: reader
+        required: true
+        ask: { he: "בפרדס או בספריא?" }
+        suggest: [pardes, sefaria, "תמיד בפרדס", "תמיד בספריא"]
+      chapter: { type: integer, required: false }
+      verse: { type: integer, required: false }
+      # The same two, said in letters.
+      chapter_letters: { type: enum, list: letters, required: false }
+      chapter_said: { type: enum, list: lone_chapter, required: false }
+      verse_letters: { type: enum, list: letters, required: false }
+      verse_said: { type: enum, list: lone_verse, required: false }
+    run:
+      steps:
+        # One of the three has the number, and the other two are empty.
+        - call: source.open
+          args: { app: "{app}", ref: "{book}.{chapter}{chapter_letters}{chapter_said}.{verse}{verse_letters}{verse_said}" }
+          if: "(chapter || chapter_letters || chapter_said) && (verse || verse_letters || verse_said)"
+        - call: source.open
+          args: { app: "{app}", ref: "{book}.{chapter}{chapter_letters}{chapter_said}" }
+          if: "(chapter || chapter_letters || chapter_said) && !verse && !verse_letters && !verse_said"
+        - call: source.open
+          args: { app: "{app}", ref: "{book}" }
+          if: "!chapter && !chapter_letters && !chapter_said"
+    confirm: never
+    say:
+      he: "פתחתי את המקור."
+      he.fail: "לא הצלחתי לפתוח את המקור. בפרדס זה דורש גרסה שפותחת מקור לפי השם שלו."
+    sentences:
+      he:
+        # A book's name is enough only with a number: "תמצא את רות" and "תראה לי את דניאל" are people.
+        - "[ספר|חומש] {book} [פרק|מזמור] ({chapter}|{chapter_letters}) [[פסוק] ({verse}|{verse_letters})|{verse_said}] [{app}]"
+        - "[ספר|חומש] {book} {chapter_said} [[פסוק] ({verse}|{verse_letters})|{verse_said}] [{app}]"
+        - "{app} [ספר|חומש] {book} ([פרק|מזמור] ({chapter}|{chapter_letters})|{chapter_said}) [[פסוק] ({verse}|{verse_letters})|{verse_said}]"
+        - "((פרק|מזמור) ({chapter}|{chapter_letters})|{chapter_said}) (ב|בספר) {book} [{app}]"
+        - "[<open_word>] (ספר|חומש|מגילת) {book} [{app}]"
+        - "[<open_word>] {app} (ספר|חומש|מגילת) {book}"
+    examples:
+      - text: "בראשית כג"
+        params: { book: Genesis, chapter_letters: "23" }
+      - text: "תפתח לי שמות יב"
+        params: { book: Exodus, chapter_letters: "12" }
+      - text: "בראשית כ״ג בפרדס"
+        params: { book: Genesis, chapter: 23, app: pardes }
+      - text: "תפתח בראשית פרק ג"
+        params: { book: Genesis, chapter_letters: "3" }
+      - text: "תפתחי לי תהילים פרק כ׳ בספריא"
+        params: { book: Psalms, chapter: 20, app: sefaria }
+      - text: "שמות פרק כ פסוק ב"
+        params: { book: Exodus, chapter_said: "20", verse_said: "2" }
+      - text: "תפתח בספריא את ספר יונה"
+        params: { book: Jonah, app: sefaria }
+      - text: "תראה לי ישעיהו פרק מ׳ פסוק א׳"
+        params: { book: Isaiah, chapter: 40, verse: 1 }
+      - "פתחו חומש דברים פרק ל״ב"
+      - text: "לפתוח את מגילת רות בספריא"
+        params: { book: Ruth, app: sefaria }
+      - "תקרא לי תהילים מזמור 121"
+      - text: "משלי לא בפרדס"
+        params: { book: Proverbs, chapter_letters: "31", app: pardes }
+      - text: "תהילים קיט פסוק ה"
+        params: { book: Psalms, chapter_letters: "119", verse_said: "5" }
+      - "תמצאי לי שיר השירים פרק ב׳"
+      - text: "תפתח פרק ה׳ בספר שופטים"
+        params: { book: Judges, chapter: 5 }
+      - text: "אפשר לפתוח מלכים א׳ פרק י״ח"
+        params: { book: I_Kings, chapter: 18 }
+      - text: "תפתחו בפרדס שמואל ב פרק ז"
+        params: { book: II_Samuel, chapter_letters: "7", app: pardes }
+      - text: "איוב עשרים ושמונה"
+        params: { book: Job, chapter: 28 }
+    negatives:
+      - "תפתח סנהדרין דף לז"
+      - "מה פרשת השבוע"
+      - "תתקשר לרות"
+      - "תפתח את ספריא"
+      - "תנגן את שיר השירים"
+      - "תמצא את רות"
+      - "תחפש בפרדס הלכות שבת"
+
+  - id: source.daf
+    kind: action
+    name: { he: "דף גמרא" }
+    description: { he: "פותח דף בתלמוד הבבלי, לפי המסכת, הדף והעמוד, בפרדס או בספריא. בלי עמוד נפתח עמוד א׳, ובלי דף המסכת. פרק בתנ״ך: source.book. מה הדף היומי: hebcal.daf_yomi." }
+    params:
+      tractate: { type: enum, list: tractate, required: false }
+      # The names that are not also ordinary words: these may come with a number alone ("סנהדרין לז").
+      known_tractate: { type: enum, list: known_tractate, required: false }
+      app:
+        type: enum
+        list: reader
+        required: true
+        ask: { he: "בפרדס או בספריא?" }
+        suggest: [pardes, sefaria, "תמיד בפרדס", "תמיד בספריא"]
+      daf: { type: integer, required: false }
+      daf_letters: { type: enum, list: letters, required: false }
+      daf_said: { type: enum, list: lone_daf, required: false }
+      amud: { type: enum, list: amud, required: false }
+    run:
+      steps:
+        # One of the three has the page, and the other two are empty. So is one of the two tractates.
+        - call: source.open
+          args: { app: "{app}", ref: "{tractate}{known_tractate}.{daf}{daf_letters}{daf_said}{amud|default:a}" }
+          if: "(tractate || known_tractate) && (daf || daf_letters || daf_said)"
+        - call: source.open
+          args: { app: "{app}", ref: "{tractate}{known_tractate}" }
+          if: "(tractate || known_tractate) && !daf && !daf_letters && !daf_said"
+    confirm: never
+    say:
+      he: "פתחתי את הדף."
+      he.fail: "לא הצלחתי לפתוח את הדף. בפרדס זה דורש גרסה שפותחת מקור לפי השם שלו."
+    sentences:
+      he:
+        # Only the names in `known_tractate` may come with a number alone. The others need "דף", "מסכת" or the app:
+        # "שבת בשמונה" answers "מתי?", and "חלון" looks like "חולין".
+        - "[מסכת|גמרא|גמרא מסכת] {tractate} (דף ({daf}|{daf_letters})|{daf_said}) [{amud}] [{app}]"
+        - "{known_tractate} ({daf}|{daf_letters}) [{amud}] [{app}]"
+        - "(מסכת|גמרא|גמרא מסכת) {tractate} ({daf}|{daf_letters}) [{amud}] [{app}]"
+        - "{tractate} ({daf}|{daf_letters}) [{amud}] {app}"
+        - "{app} [מסכת|גמרא|גמרא מסכת] {tractate} ([דף] ({daf}|{daf_letters})|{daf_said}) [{amud}]"
+        - "(דף ({daf}|{daf_letters})|{daf_said}) [{amud}] (ב|במסכת) {tractate} [{app}]"
+        - "[<open_word>] (מסכת|גמרא|גמרא מסכת) {tractate} [{app}]"
+    examples:
+      - text: "תפתח ברכות דף ב בספריא"
+        params: { tractate: Berakhot, daf_said: "2", app: sefaria }
+      - text: "תפתחי לי מסכת שבת דף ל״א עמוד א"
+        params: { tractate: Shabbat, daf: 31, amud: a }
+      - text: "בבא מציעא דף כ״ט עמוד ב"
+        params: { tractate: Bava_Metzia, daf: 29, amud: b }
+      - text: "סנהדרין לז"
+        params: { known_tractate: Sanhedrin, daf_letters: "37" }
+      - text: "בבא קמא פג בספריא"
+        params: { known_tractate: Bava_Kamma, daf_letters: "83", app: sefaria }
+      - text: "תראה לי גמרא סנהדרין דף צ׳ בפרדס"
+        params: { app: pardes }
+      - text: "פתחו בספריא את פסחים ק״ח"
+        params: { tractate: Pesachim, daf: 108, app: sefaria }
+      - "לפתוח את מסכת חולין דף 60"
+      - "תמצא לי עבודה זרה דף י״ט"
+      - text: "סוטה דף כג"
+        params: { tractate: Sotah, daf_letters: "23" }
+      - text: "גיטין נו עמוד ב בפרדס"
+        params: { known_tractate: Gittin, daf_letters: "56", amud: b, app: pardes }
+      - "תפתח דף ח׳ במסכת מגילה"
+      - "תקראי לי כתובות דף קי״ב"
+      - "אפשר לפתוח מועד קטן דף ט״ז"
+      # What the chip "לפתוח בספריא" under the daf yomi answer asks for (core.hebcal).
+      - text: "לפתוח נדה ל״ג בספריא"
+        params: { tractate: Niddah, daf: 33, app: sefaria }
+      - "ב״ק דף פ״ג"
+    negatives:
+      - "מה הדף היומי"
+      - "תפתח את ספריא"
+      - "תוסיף דף לרשימת הקניות"
+      - "מתי נכנסת שבת"
+      - "תפתח בראשית פרק ג"
+      - "תפתח את החלון"
+
+  - id: pardes.search
+    kind: action
+    name: { he: "חיפוש בפרדס" }
+    description: { he: "מחפש מילים בספרים שבפרדס, בלי אינטרנט. פתיחה של פרק או דף: source.book, source.daf. חיפוש ברשת: web.search." }
+    params:
+      query: { type: text, required: true, ask: { he: "מה לחפש בפרדס?" } }
+    requires:
+      apps: [io.github.efrul.pardes]
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "zayit://search?q={query|url}"
+        package: io.github.efrul.pardes
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי חיפוש בפרדס: {query}"
+      he.fail: "לא הצלחתי לפתוח את פרדס."
+    sentences:
+      he:
+        - "(~search|~find) (ב|עם) <pardes> [על] {query}"
+        - "(~search|~find) [על] {query} (ב|עם) <pardes>"
+        - "~do חיפוש (ב|עם) <pardes> [על|של] {query}"
+        - "(איפה|היכן) [כתוב|מופיע|מופיעה|מוזכר|מוזכרת] {query} (ב|עם) <pardes>"
+    examples:
+      - text: "תחפש בפרדס הלכות שבת"
+        params: { query: "הלכות שבת" }
+      - text: "תחפשי את ברכת המזון בפרדס"
+        params: { query: "ברכת המזון" }
+      - "חפש לי בפרדס על תפילת הדרך"
+      - "תמצאו בפרדס שניים אוחזין בטלית"
+      - "לחפש בפרדס אשת חיל"
+      - "תעשי חיפוש בפרדס על נטילת ידיים"
+      - "איפה מופיע פיקוח נפש בפרדס"
+      - "חפשי מעשר כספים בפרדס"
+      - "תחפשו בפרדס את קיצור שולחן ערוך"
+      - "תמצא לי בפרדס את אגרת הרמב״ן"
+    negatives:
+      - "תפתח את פרדס"
+      - "תנווט לפרדס חנה"
+      - "תחפש בספריא ואהבת לרעך כמוך"
+      - "תחפש בגוגל הלכות שבת"
+      - "תפתח בפרדס בראשית כג"
+
+  - id: sefaria.search
+    kind: action
+    name: { he: "חיפוש בספריא" }
+    description: { he: "מחפש מילים במקורות שבספריא. פתיחה של פרק או דף: source.book, source.daf." }
+    params:
+      query: { type: text, required: true, ask: { he: "מה לחפש בספריא?" } }
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "https://www.sefaria.org/search?q={query|url}"
+        package: org.sefaria.sefaria
+        flags: [NEW_TASK]
+    fallback: [sefaria.search_web]
+    confirm: never
+    say:
+      he: "פתחתי חיפוש בספריא: {query}"
+      he.fail: "לא הצלחתי לפתוח את ספריא."
+    sentences:
+      he:
+        - "(~search|~find) (ב|עם) <sefaria> [על] {query}"
+        - "(~search|~find) [על] {query} (ב|עם) <sefaria>"
+        - "~do חיפוש (ב|עם) <sefaria> [על|של] {query}"
+        - "(איפה|היכן) [כתוב|מופיע|מופיעה|מוזכר|מוזכרת] {query} (ב|עם) <sefaria>"
+    examples:
+      - text: "תחפש בספריא ואהבת לרעך כמוך"
+        params: { query: "ואהבת לרעך כמוך" }
+      - text: "תחפשי את הלכות תשובה בספריא"
+        params: { query: "הלכות תשובה" }
+      - "חפש לי בספריא על שילוח הקן"
+      - "תמצאו בספריא תנורו של עכנאי"
+      - "לחפש בספריא צער בעלי חיים"
+      - "תעשה חיפוש בספריא על השבת אבידה"
+      - "איפה כתוב דינא דמלכותא דינא בספריא"
+      - "חפשי שמיטת כספים בספריא"
+      - "תמצא לי בספריא את אלו מציאות"
+      - "אפשר לחפש בספריא ברכת האילנות"
+    negatives:
+      - "תחפש בגוגל ואהבת לרעך כמוך"
+      - "תפתח את ספריא"
+      - "חפש בפתקים כיבוד אב"
+      - "תחפש בפרדס הלכות שבת"
+
+  - id: source.open
+    kind: action
+    name: { he: "פתיחת מקור" }
+    description: { he: "כלי פנימי: פותח מקור לפי ההפניה שלו (Genesis.23, Shabbat.31a) בפרדס או בספריא." }
+    params:
+      app: { type: text, required: true }
+      ref: { type: text, required: true }
+    run:
+      steps:
+        - { call: pardes.open, args: { ref: "{ref}" }, if: "app == 'pardes'" }
+        - { call: sefaria.open, args: { ref: "{ref}" }, if: "app == 'sefaria'" }
+    confirm: never
+
+  - id: pardes.open
+    kind: action
+    name: { he: "פתיחת מקור בפרדס" }
+    description: { he: "כלי פנימי: פותח בפרדס מקור לפי ההפניה שלו, כמו בקישורים של ספריא (Genesis.23, Shabbat.31a)." }
+    params:
+      ref: { type: text, required: true }
+    requires:
+      apps: [io.github.efrul.pardes]
+    run:
+      intent:
+        # Its own action, and not VIEW: a Pardes that does not know links by name would open and show nothing, and this
+        # way the tool fails and says so.
+        action: io.github.efrul.pardes.action.OPEN_REF
+        data: "zayit://ref/{ref}"
+        package: io.github.efrul.pardes
+        flags: [NEW_TASK]
+    confirm: never
+
+  - id: sefaria.open
+    kind: action
+    name: { he: "פתיחת מקור בספריא" }
+    description: { he: "כלי פנימי: פותח מקור לפי ההפניה שלו בקישורים של ספריא (Berakhot.2a, Genesis.3)." }
+    params:
+      ref: { type: text, required: true }
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "https://www.sefaria.org/{ref}"
+        package: org.sefaria.sefaria
+        flags: [NEW_TASK]
+    fallback: [sefaria.open_web]
+    confirm: never
+
+  - id: sefaria.open_web
+    kind: action
+    name: { he: "פתיחת מקור באתר ספריא" }
+    description: { he: "כלי פנימי: פותח את המקור באתר של ספריא, כשהאפליקציה לא מותקנת. דורש אינטרנט." }
+    params:
+      ref: { type: text, required: true }
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "https://www.sefaria.org/{ref}"
+        flags: [NEW_TASK]
+    confirm: never
+
+  - id: sefaria.search_web
+    kind: action
+    name: { he: "חיפוש באתר ספריא" }
+    description: { he: "כלי פנימי: מחפש באתר של ספריא, כשהאפליקציה לא מותקנת. דורש אינטרנט." }
+    params:
+      query: { type: text, required: true }
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "https://www.sefaria.org/search?q={query|url}"
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי חיפוש באתר ספריא: {query}"

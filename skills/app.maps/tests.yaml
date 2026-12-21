@@ -1,0 +1,18 @@
+# Cross-tool tests for app.maps: what stays with the navigation, transit, contacts and notes packs.
+tests:
+  - text: "תנווט לחיפה"
+    tool: navigate.to
+  - text: "נווט הביתה"
+    tool: navigate.home
+  - text: "איפה אני"
+    tool: location.here
+  - text: "איפה התחנה הקרובה"
+    tool: moovidos.nearby_here
+  - text: "פתק: החניה בקומה מינוס 2"
+    tool: notes.create
+  - text: "תתקשר לאמא"
+    tool: phone.call
+  - text: "כמה זמן נשאר לטיימר"
+    tool: timers.show
+  - text: "תזכור איפה חניתי ואז תדליק את הפנס"
+    plan: { steps: [parking.save, torch.set] }

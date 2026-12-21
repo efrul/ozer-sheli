@@ -2,23 +2,23 @@
     "format": "ozer-bench/1",
     "engine": "rules",
     "date": "2026-12-20",
-    "data": "nlu-data/benchmark/massive",
+    "data": "nlu-data\\benchmark\\massive",
     "lines": {
-        "core": 1196,
-        "outOfScope": 1370,
+        "core": 1237,
+        "outOfScope": 1329,
         "compound": 0,
         "noisy": 0
     },
     "metrics": {
-        "intent": 46.8,
+        "intent": 47.5,
         "slotF1": 73.7,
-        "exact": 46.8,
-        "rejection": 93.7,
+        "exact": 47.5,
+        "rejection": 93.1,
         "plans": null,
         "noisyIntent": null,
         "futurePlans": null,
-        "latencyP50Ms": 6.18,
-        "latencyP95Ms": 22.06
+        "latencyP50Ms": 14.88,
+        "latencyP95Ms": 52.27
     },
     "intents": {
         "alarm.next": {
@@ -51,6 +51,11 @@
             "accuracy": 26.6,
             "exact": 26.6
         },
+        "contacts.new": {
+            "lines": 1,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
         "contacts.number": {
             "lines": 9,
             "accuracy": 77.8,
@@ -62,9 +67,9 @@
             "exact": 32.0
         },
         "lists.add": {
-            "lines": 39,
-            "accuracy": 61.5,
-            "exact": 61.5
+            "lines": 38,
+            "accuracy": 60.5,
+            "exact": 60.5
         },
         "lists.remove": {
             "lines": 52,
@@ -75,6 +80,26 @@
             "lines": 51,
             "accuracy": 49.0,
             "exact": 49.0
+        },
+        "map.eta_saved": {
+            "lines": 1,
+            "accuracy": 0.0,
+            "exact": 0.0
+        },
+        "map.fuel": {
+            "lines": 2,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "map.nearby": {
+            "lines": 24,
+            "accuracy": 62.5,
+            "exact": 62.5
+        },
+        "map.traffic": {
+            "lines": 14,
+            "accuracy": 92.9,
+            "exact": 92.9
         },
         "media.control": {
             "lines": 7,
@@ -88,8 +113,8 @@
         },
         "music.play": {
             "lines": 273,
-            "accuracy": 60.4,
-            "exact": 60.4
+            "accuracy": 59.7,
+            "exact": 59.7
         },
         "reminders.cancel": {
             "lines": 2,
@@ -127,14 +152,14 @@
             "exact": 30.8
         },
         "(out-of-scope)": {
-            "lines": 1370,
-            "accuracy": 93.7
+            "lines": 1329,
+            "accuracy": 93.1
         }
     },
     "tags": {
         "out-of-scope": {
-            "lines": 1370,
-            "rejection": 93.7
+            "lines": 1329,
+            "rejection": 93.1
         }
     },
     "failures": [
@@ -457,8 +482,8 @@
             "id": "massive-1510",
             "text": "מצב שקט עד שאהיה בבית מהעבודה",
             "expected": "volume.mute",
-            "got": "nothing",
-            "reason": "nothing was recognized"
+            "got": "map.eta_between 0.69 {\"destination\":{\"query\":\"שאהיה בבית מהעבודה\"},\"origin\":{\"query\":\"צב שקט\"}}",
+            "reason": "expected volume.mute"
         },
         {
             "id": "massive-1527",
@@ -471,8 +496,8 @@
             "id": "massive-1622",
             "text": "פרוש של השיר",
             "expected": "media.now",
-            "got": "hebcal.parsha 0.57",
-            "reason": "nothing scored 0.6 or more"
+            "got": "translate.to 0.68 {\"text\":\"השיר\"}",
+            "reason": "expected media.now"
         },
         {
             "id": "massive-1635",
@@ -507,7 +532,7 @@
             "text": "תמצא קצת ג'אז רך בשבילי",
             "expected": "music.play",
             "got": "contacts.number 0.63 {\"contact\":{\"query\":\"קצת ג׳אז רך\"}}",
-            "reason": "expected music.play (ranked #2)"
+            "reason": "expected music.play (ranked #3)"
         },
         {
             "id": "massive-1715",
@@ -542,7 +567,7 @@
             "text": "השיר הבא",
             "expected": "music.play",
             "got": "media.control 1.00 {\"command\":\"next\"}",
-            "reason": "expected music.play (ranked #2)"
+            "reason": "expected music.play (ranked #3)"
         },
         {
             "id": "massive-1807",
@@ -703,7 +728,7 @@
             "text": "תוסיפי התראה לשש בבוקר מחר",
             "expected": "alarm.set",
             "got": "lists.add 0.96 {\"item\":\"התראה\",\"list\":{\"query\":\"שש בבוקר מחר\"}}",
-            "reason": "expected alarm.set (ranked #4)"
+            "reason": "expected alarm.set (ranked #5)"
         },
         {
             "id": "massive-2354",
@@ -723,8 +748,8 @@
             "id": "massive-2365",
             "text": "איזה שיר נמצא ברדיו",
             "expected": "media.now",
-            "got": "media.control 0.62",
-            "reason": "expected media.now (ranked #2)"
+            "got": "player.now 0.77 {\"player\":\"com.android.fmradio\"}",
+            "reason": "expected media.now (ranked #3)"
         },
         {
             "id": "massive-2373",
@@ -787,7 +812,7 @@
             "text": "אולי תגידי לי מה ההתראות שלי",
             "expected": "alarms.show",
             "got": "notifications.read 0.94",
-            "reason": "expected alarms.show (ranked #5)"
+            "reason": "expected alarms.show"
         },
         {
             "id": "massive-2906",
@@ -807,8 +832,8 @@
             "id": "massive-3161",
             "text": "האם יש לי התראות קבועות לשש בבוקר מחר",
             "expected": "alarms.show",
-            "got": "notifications.read 0.59",
-            "reason": "nothing scored 0.6 or more"
+            "got": "map.nearby 0.63 {\"what\":{\"query\":\"התראות קבועות לשש בבוקר מחר\"}}",
+            "reason": "expected alarms.show"
         },
         {
             "id": "massive-3162",
@@ -870,8 +895,8 @@
             "id": "massive-3349",
             "text": "איפה הרכב",
             "expected": "volume.adjust",
-            "got": "navigate.to 0.54 {\"destination\":{\"query\":\"הרכב\"}}",
-            "reason": "nothing scored 0.6 or more"
+            "got": "parking.find 1.00",
+            "reason": "expected volume.adjust"
         },
         {
             "id": "massive-3361",
@@ -982,8 +1007,8 @@
             "id": "massive-3714",
             "text": "הפעל את הפלייליסט שלי החל מהסוף",
             "expected": "music.play",
-            "got": "apps.open 0.66 {\"app\":{\"query\":\"הפלייליסט שלי החל\"}}",
-            "reason": "expected music.play (ranked #2)"
+            "got": "automations.run 0.78 {\"name\":\"הפלייליסט שלי החל מהסוף\"}",
+            "reason": "expected music.play (ranked #3)"
         },
         {
             "id": "massive-3742",
@@ -1136,7 +1161,7 @@
             "id": "massive-4189",
             "text": "איך היית קורא לסוג המוזיקה שאנחנו שומעים",
             "expected": "media.now",
-            "got": "navigate.mode 0.62 {\"destination\":{\"query\":\"היית קורא לסוג המוזיקה שאנחנו שומעים\"}}",
+            "got": "translate.text 0.65 {\"text\":\"היית קורא לסוג המוזיקה שאנחנו שומעים\"}",
             "reason": "expected media.now"
         },
         {
@@ -1185,8 +1210,8 @@
             "id": "massive-4547",
             "text": "התחל פלייליסט טיול עם הכלב",
             "expected": "music.play",
-            "got": "nothing",
-            "reason": "nothing was recognized"
+            "got": "track.start 0.50",
+            "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "massive-4589",
@@ -1234,8 +1259,8 @@
             "id": "massive-4702",
             "text": "בבקשה תדליק את הרמקולים שלי גוגל",
             "expected": "volume.adjust",
-            "got": "ringer.set 0.53",
-            "reason": "nothing scored 0.6 or more"
+            "got": "automations.resume 0.66",
+            "reason": "expected volume.adjust"
         },
         {
             "id": "massive-4710",
@@ -1304,8 +1329,8 @@
             "id": "massive-4930",
             "text": "הפעילי התראה לשעה שלוש וחצי בצהריים היום",
             "expected": "alarm.set",
-            "got": "navigate.to 0.54 {\"destination\":{\"query\":\"התראה לשעה שלוש וחצי בצהריים היום\"}}",
-            "reason": "nothing scored 0.6 or more"
+            "got": "automations.run 0.65 {\"name\":\"התראה לשעה שלוש וחצי בצהריים היום\"}",
+            "reason": "expected alarm.set"
         },
         {
             "id": "massive-4957",
@@ -1416,8 +1441,8 @@
             "id": "massive-5378",
             "text": "ס",
             "expected": "music.play",
-            "got": "nothing",
-            "reason": "nothing was recognized"
+            "got": "source.book 0.67 {\"chapter_letters\":\"60\"}",
+            "reason": "expected music.play"
         },
         {
             "id": "massive-5414",
@@ -1487,7 +1512,7 @@
             "text": "מה שם הקטע שאתה מנגן",
             "expected": "media.now",
             "got": "calc.gematria 0.65 {\"text\":\"שם הקטע שאתה מנגן\"}",
-            "reason": "expected media.now (ranked #4)"
+            "reason": "expected media.now (ranked #5)"
         },
         {
             "id": "massive-5623",
@@ -1620,7 +1645,7 @@
             "text": "תמצא איזה שיר זה ותאמר לי את השם",
             "expected": "media.now",
             "got": "music.play 0.78 {\"query\":\"זה ותאמר לי את השם\"}",
-            "reason": "expected media.now (ranked #4)"
+            "reason": "expected media.now"
         },
         {
             "id": "massive-6166",
@@ -1647,8 +1672,8 @@
             "id": "massive-6370",
             "text": "איך נראה השבוע הקרוב שלי",
             "expected": "calendar.events",
-            "got": "navigate.mode 0.62 {\"destination\":{\"query\":\"נראה השבוע הקרוב שלי\"}}",
-            "reason": "expected calendar.events (ranked #4)"
+            "got": "translate.text 0.65 {\"text\":\"נראה השבוע הקרוב שלי\"}",
+            "reason": "expected calendar.events"
         },
         {
             "id": "massive-6376",
@@ -1682,7 +1707,7 @@
             "id": "massive-6722",
             "text": "האם יש משהו שצריך להזכיר לי היום",
             "expected": "reminders.list",
-            "got": "reminders.cancel 0.65 {\"text\":\"היום\"}",
+            "got": "map.traffic 0.65",
             "reason": "expected reminders.list"
         },
         {
@@ -1703,8 +1728,8 @@
             "id": "massive-6747",
             "text": "כמה תזכורות יש לי",
             "expected": "reminders.list",
-            "got": "battery.status 0.75",
-            "reason": "expected reminders.list (ranked #2)"
+            "got": "automations.list 0.75",
+            "reason": "expected reminders.list (ranked #3)"
         },
         {
             "id": "massive-6774",
@@ -1857,7 +1882,7 @@
             "id": "massive-7120",
             "text": "איך הלוז שלי היום",
             "expected": "calendar.events",
-            "got": "navigate.mode 0.62 {\"destination\":{\"query\":\"הלוז שלי היום\"}}",
+            "got": "translate.text 0.65 {\"text\":\"הלוז שלי היום\"}",
             "reason": "expected calendar.events"
         },
         {
@@ -1913,8 +1938,8 @@
             "id": "massive-7224",
             "text": "איפה ההיכל אירועים בה תתרחש חתונה של טל",
             "expected": "calendar.events",
-            "got": "nothing",
-            "reason": "nothing was recognized"
+            "got": "pardes.search 0.61 {\"query\":\"ההיכל אירועים בה תתרחש חתונה של טל\"}",
+            "reason": "expected calendar.events"
         },
         {
             "id": "massive-7266",
@@ -1948,8 +1973,8 @@
             "id": "massive-7380",
             "text": "אנא הצג היום פגישה עם לקוחות",
             "expected": "calendar.events",
-            "got": "navigate.organic 0.59 {\"destination\":{\"query\":\"היום פגישה עם לקוחות\"}}",
-            "reason": "nothing scored 0.6 or more"
+            "got": "map.nearby 0.63 {\"what\":{\"query\":\"היום פגישה עם לקוחות\"}}",
+            "reason": "expected calendar.events"
         },
         {
             "id": "massive-7397",
@@ -1990,8 +2015,8 @@
             "id": "massive-7503",
             "text": "איפה בירושלים הפגישה ביום שישי באחת בצהריים",
             "expected": "calendar.events",
-            "got": "navigate.to 0.54 {\"destination\":{\"query\":\"בירושלים הפגישה ביום שישי באחת בצהריים\"}}",
-            "reason": "nothing scored 0.6 or more"
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"בירושלים הפגישה ביום שישי באחת בצהריים\"}}",
+            "reason": "expected calendar.events"
         },
         {
             "id": "massive-7524",
@@ -2061,14 +2086,14 @@
             "text": "תוכלי להכין רשימה של הפגישות שלי היום",
             "expected": "calendar.events",
             "got": "lists.add 0.91 {\"item\":\"להכין\",\"list\":{\"query\":\"הפגישות שלי היום\"}}",
-            "reason": "expected calendar.events (ranked #4)"
+            "reason": "expected calendar.events (ranked #5)"
         },
         {
             "id": "massive-7664",
             "text": "הוסף ארוחת צהריים עם מיקי",
             "expected": "calendar.add",
             "got": "lists.add 0.74 {\"item\":\"ארוחת\",\"list\":{\"query\":\"צהריים עם מיקי\"}}",
-            "reason": "expected calendar.add (ranked #3)"
+            "reason": "expected calendar.add (ranked #4)"
         },
         {
             "id": "massive-7666",
@@ -2089,7 +2114,7 @@
             "text": "האם יש לי משהו מתוכנן לעשרים ואחד",
             "expected": "calendar.events",
             "got": "lists.show 0.73 {\"list\":{\"query\":\"מתוכנן לעשרים ואחד\"}}",
-            "reason": "expected calendar.events (ranked #2)"
+            "reason": "expected calendar.events (ranked #3)"
         },
         {
             "id": "massive-7711",
@@ -2221,8 +2246,8 @@
             "id": "massive-7975",
             "text": "האם יש שרות חניה באירוע",
             "expected": "calendar.events",
-            "got": "calendar.events 0.53",
-            "reason": "nothing scored 0.6 or more"
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"שרות חניה באירוע\"}}",
+            "reason": "expected calendar.events (ranked #3)"
         },
         {
             "id": "massive-7978",
@@ -2242,7 +2267,7 @@
             "id": "massive-7981",
             "text": "תשלחי התרעה לפני פגישה",
             "expected": "calendar.add",
-            "got": "sms.compose 0.54 {\"contact\":{\"query\":\"התרעה\"},\"text\":\"לפני פגישה\"}",
+            "got": "map.send 0.54 {\"contact\":{\"query\":\"התרעה לפני פגישה\"}}",
             "reason": "nothing scored 0.6 or more"
         },
         {
@@ -2312,8 +2337,8 @@
             "id": "massive-8119",
             "text": "איפה מתקיימת מסיבת יום ההולדת של חגית",
             "expected": "calendar.events",
-            "got": "navigate.to 0.54 {\"destination\":{\"query\":\"מתקיימת מסיבת יום ההולדת של חגית\"}}",
-            "reason": "nothing scored 0.6 or more"
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"מתקיימת מסיבת יום ההולדת של חגית\"}}",
+            "reason": "expected calendar.events"
         },
         {
             "id": "massive-8148",
@@ -2375,7 +2400,7 @@
             "id": "massive-8261",
             "text": "שלח לי התראה שעה לפני הפגישה הבאה שלי",
             "expected": "calendar.add",
-            "got": "notifications.from 0.56 {\"from\":{\"query\":\"התראה שעה לפני הפגישה\"}}",
+            "got": "map.send 0.59 {\"contact\":{\"query\":\"התראה שעה לפני הפגישה\"}}",
             "reason": "nothing scored 0.6 or more"
         },
         {
@@ -2404,7 +2429,7 @@
             "text": "מה מתרחש ברביעי לדצמבר",
             "expected": "calendar.events",
             "got": "lists.show 0.74 {\"list\":{\"query\":\"מתרחש ברביעי לדצמבר\"}}",
-            "reason": "expected calendar.events (ranked #5)"
+            "reason": "expected calendar.events"
         },
         {
             "id": "massive-8366",
@@ -2467,7 +2492,7 @@
             "text": "איך היומן שלי נראה היום",
             "expected": "calendar.events",
             "got": "calendar.add 0.73 {\"title\":\"שלי נראה\",\"when\":\"2026-12-16T13:00\"}",
-            "reason": "expected calendar.events (ranked #2)"
+            "reason": "expected calendar.events (ranked #3)"
         },
         {
             "id": "massive-8498",
@@ -2550,15 +2575,15 @@
             "id": "massive-8672",
             "text": "איפה זה הקונצרט של איפה הילד",
             "expected": "calendar.events",
-            "got": "nothing",
-            "reason": "nothing was recognized"
+            "got": "map.show 0.78 {\"destination\":{\"query\":\"הקונצרט של איפה הילד\"}}",
+            "reason": "expected calendar.events"
         },
         {
             "id": "massive-8674",
             "text": "היכן הפגישה שלי בתשע בבוקר",
             "expected": "calendar.events",
-            "got": "calendar.add 0.58 {\"title\":\"שלי\",\"when\":\"2026-12-17T09:00\"}",
-            "reason": "nothing scored 0.6 or more"
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"הפגישה שלי בתשע בבוקר\"}}",
+            "reason": "expected calendar.events"
         },
         {
             "id": "massive-8679",
@@ -2600,7 +2625,7 @@
             "text": "תגידי לי מה הלוז שלי להיום אחר הצהריים",
             "expected": "calendar.events",
             "got": "web.search 0.85 {\"query\":\"הלוז שלי להיום אחר הצהריים\"}",
-            "reason": "expected calendar.events (ranked #5)"
+            "reason": "expected calendar.events"
         },
         {
             "id": "massive-8767",
@@ -2705,7 +2730,7 @@
             "text": "מה הלוז שלי להמשך היום",
             "expected": "calendar.events",
             "got": "calc.gematria 0.65 {\"text\":\"הלוז שלי להמשך היום\"}",
-            "reason": "expected calendar.events (ranked #4)"
+            "reason": "expected calendar.events (ranked #5)"
         },
         {
             "id": "massive-8939",
@@ -2732,8 +2757,8 @@
             "id": "massive-8960",
             "text": "אני רוצה שתיצרי התראה בערב על הפגישה הקרובה",
             "expected": "calendar.add",
-            "got": "notes.create 0.60 {\"text\":\"התראה בערב על הפגישה הקרובה\"}",
-            "reason": "nothing scored 0.6 or more"
+            "got": "map.nearby 0.63 {\"what\":{\"query\":\"רוצה שתיצרי התראה בערב על הפגישה\"}}",
+            "reason": "expected calendar.add"
         },
         {
             "id": "massive-8968",
@@ -2851,8 +2876,8 @@
             "id": "massive-9121",
             "text": "איזה ימים מוזמנים יש לי",
             "expected": "calendar.events",
-            "got": "alarms.show 0.67",
-            "reason": "expected calendar.events (ranked #2)"
+            "got": "map.nearby 0.77 {\"what\":{\"query\":\"ימים מוזמנים\"}}",
+            "reason": "expected calendar.events (ranked #4)"
         },
         {
             "id": "massive-9124",
@@ -2909,6 +2934,13 @@
             "expected": "calendar.events",
             "got": "reminders.list 0.84 {\"range\":\"week\"}",
             "reason": "expected calendar.events (ranked #4)"
+        },
+        {
+            "id": "massive-9592",
+            "text": "חפש פודקאסטים שמכסים נושאים של גברים",
+            "expected": "music.play",
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"פודקאסטים שמכסים נושאים של גברים\"}}",
+            "reason": "expected music.play (ranked #2)"
         },
         {
             "id": "massive-9669",
@@ -2970,15 +3002,15 @@
             "id": "massive-9720",
             "text": "המשך חסמבה ספר ארבע",
             "expected": "music.play",
-            "got": "nothing",
-            "reason": "nothing was recognized"
+            "got": "source.book 0.55 {\"chapter\":4}",
+            "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "massive-9726",
             "text": "עצור ספר אודיו",
             "expected": "music.play",
-            "got": "nothing",
-            "reason": "nothing was recognized"
+            "got": "player.control 0.55 {\"command\":\"pause\",\"player\":\"com.android.fmradio\"}",
+            "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "massive-9732",
@@ -3033,8 +3065,8 @@
             "id": "massive-9795",
             "text": "המשך את שני משוגעים",
             "expected": "music.play",
-            "got": "nothing",
-            "reason": "nothing was recognized"
+            "got": "automations.resume 0.57",
+            "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "massive-9812",
@@ -3068,7 +3100,7 @@
             "id": "massive-9855",
             "text": "התחל הפעלת שמע של שחקן שוב",
             "expected": "music.play",
-            "got": "apps.actions 0.61 {\"app\":{\"query\":\"שחקן שוב\"}}",
+            "got": "automations.run 0.65 {\"name\":\"שחקן שוב\"}",
             "reason": "expected music.play"
         },
         {
@@ -3089,14 +3121,14 @@
             "id": "massive-9878",
             "text": "בבקשה המשיכי את הספר הקולי שלי",
             "expected": "music.play",
-            "got": "nothing",
-            "reason": "nothing was recognized"
+            "got": "automations.resume 0.66",
+            "reason": "expected music.play"
         },
         {
             "id": "massive-9881",
             "text": "תפתח ספר אודיו",
             "expected": "music.play",
-            "got": "apps.open 0.65 {\"app\":{\"query\":\"אודיו\"}}",
+            "got": "source.book 0.73",
             "reason": "expected music.play"
         },
         {
@@ -3432,7 +3464,7 @@
             "id": "massive-10954",
             "text": "כמה רשימות יש לי באנשי הקשר",
             "expected": "lists.show",
-            "got": "calc.gematria 0.65 {\"text\":\"רשימות יש לי באנשי הקשר\"}",
+            "got": "contacts.new 0.77 {\"name\":\"כמה רשימות יש\"}",
             "reason": "expected lists.show"
         },
         {
@@ -3474,7 +3506,7 @@
             "id": "massive-11075",
             "text": "כמה רשימות יש לי",
             "expected": "lists.show",
-            "got": "battery.status 0.75",
+            "got": "automations.list 0.75",
             "reason": "expected lists.show"
         },
         {
@@ -3590,6 +3622,13 @@
             "reason": "expected music.play"
         },
         {
+            "id": "massive-11267",
+            "text": "תמצא פודקאסט מעניין על זוכי פרס רכטר",
+            "expected": "music.play",
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"פודקאסט מעניין על זוכי פרס רכטר\"}}",
+            "reason": "expected music.play (ranked #2)"
+        },
+        {
             "id": "massive-11279",
             "text": "לך לפודקאסט ונגן את הפרק הבא ברמזור",
             "expected": "music.play",
@@ -3656,7 +3695,7 @@
             "id": "massive-11366",
             "text": "תחזור אל הפרק הקודם בבודקאסט",
             "expected": "music.play",
-            "got": "media.control 0.71 {\"command\":\"previous\"}",
+            "got": "player.control 0.75 {\"command\":\"previous\"}",
             "reason": "expected music.play"
         },
         {
@@ -3747,8 +3786,8 @@
             "id": "massive-11474",
             "text": "המשך את הפודקאסט סדרה",
             "expected": "music.play",
-            "got": "nothing",
-            "reason": "nothing was recognized"
+            "got": "automations.resume 0.57",
+            "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "massive-11502",
@@ -3793,11 +3832,39 @@
             "reason": "nothing was recognized"
         },
         {
+            "id": "massive-11607",
+            "text": "תן לי רשימת תיאטראות בקרבת מקום",
+            "expected": "map.nearby",
+            "got": "lists.add 0.83 {\"item\":\"תן\",\"list\":{\"query\":\"תיאטראות בקרבת מקום\"}}",
+            "reason": "expected map.nearby (ranked #2)"
+        },
+        {
+            "id": "massive-11636",
+            "text": "איזה סרטים קורים באיזור",
+            "expected": "not executed",
+            "got": "map.nearby 0.86 {\"what\":{\"query\":\"איזה סרטים קורים\"}}",
+            "reason": "executed map.nearby"
+        },
+        {
             "id": "massive-11644",
             "text": "הראה לי אירועים ביבנה",
             "expected": "not executed",
             "got": "calendar.events 0.86",
             "reason": "executed calendar.events"
+        },
+        {
+            "id": "massive-11665",
+            "text": "הולי אני מחפשת לראות שמלות תוכלי למצוא חנויות בגדים ברדיוס של קילומטר",
+            "expected": "map.nearby",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
+            "id": "massive-11678",
+            "text": "אני רוצה לדעת איזה פאבים באזור מדורגים הכי גבוה",
+            "expected": "map.nearby",
+            "got": "moovidos.nearby 0.55 {\"place\":{\"query\":\"מדורגים הכי גבוה\"}}",
+            "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "massive-11681",
@@ -3807,11 +3874,39 @@
             "reason": "executed web.search"
         },
         {
+            "id": "massive-11685",
+            "text": "אשמח שתעדכני אותי באירועים באזור שלנו",
+            "expected": "not executed",
+            "got": "map.nearby 0.95 {\"what\":{\"query\":\"אשמח שתעדכני אותי באירועים\"}}",
+            "reason": "executed map.nearby"
+        },
+        {
+            "id": "massive-11751",
+            "text": "אילו חנויות בטווח של עד עשרה קילומטרים",
+            "expected": "map.nearby",
+            "got": "apps.actions 0.56 {\"app\":{\"query\":\"עד עשרה קילומטרים\"}}",
+            "reason": "nothing scored 0.6 or more"
+        },
+        {
             "id": "massive-11798",
             "text": "מהו האירוע הבא בספרייה",
             "expected": "not executed",
             "got": "web.search 0.95 {\"query\":\"האירוע הבא בספרייה\"}",
             "reason": "executed web.search"
+        },
+        {
+            "id": "massive-11825",
+            "text": "מחפש קניון בגדי נשים בהרצליה",
+            "expected": "map.nearby",
+            "got": "contacts.number 0.59 {\"contact\":{\"query\":\"קניון בגדי נשים בהרצליה\"}}",
+            "reason": "nothing scored 0.6 or more"
+        },
+        {
+            "id": "massive-11841",
+            "text": "יש ירידי אמנות שמתקיימים באזור הזה",
+            "expected": "not executed",
+            "got": "map.nearby 0.98 {\"what\":{\"query\":\"ירידי אמנות שמתקיימים\"}}",
+            "reason": "executed map.nearby"
         },
         {
             "id": "massive-11860",
@@ -3828,6 +3923,69 @@
             "reason": "executed web.search"
         },
         {
+            "id": "massive-11871",
+            "text": "המלץ לי על סרט המוקרן באזור שלי",
+            "expected": "not executed",
+            "got": "map.nearby 0.95 {\"what\":{\"query\":\"המלץ לי על סרט המוקרן\"}}",
+            "reason": "executed map.nearby"
+        },
+        {
+            "id": "massive-11875",
+            "text": "האם יש באזור הזה פסטיבל אוכל",
+            "expected": "not executed",
+            "got": "map.nearby 0.98 {\"what\":{\"query\":\"פסטיבל אוכל\"}}",
+            "reason": "executed map.nearby"
+        },
+        {
+            "id": "massive-11903",
+            "text": "חפש חנויות מקומיות",
+            "expected": "map.nearby",
+            "got": "contacts.number 0.65 {\"contact\":{\"query\":\"חנויות מקומיות\"}}",
+            "reason": "expected map.nearby (ranked #2)"
+        },
+        {
+            "id": "massive-11922",
+            "text": "תחפשי בבקשה מסעדות שפתוחות עכשיו",
+            "expected": "map.nearby",
+            "got": "contacts.number 0.61 {\"contact\":{\"query\":\"מסעדות שפתוחות\"}}",
+            "reason": "expected map.nearby (ranked #2)"
+        },
+        {
+            "id": "massive-11969",
+            "text": "האם קורה משהו מיוחד באזור",
+            "expected": "not executed",
+            "got": "map.nearby 0.91 {\"what\":{\"query\":\"קורה משהו מיוחד\"}}",
+            "reason": "executed map.nearby"
+        },
+        {
+            "id": "massive-11987",
+            "text": "מחפש סרטים בקרבה",
+            "expected": "not executed",
+            "got": "map.nearby 0.91 {\"what\":{\"query\":\"סרטים\"}}",
+            "reason": "executed map.nearby"
+        },
+        {
+            "id": "massive-12020",
+            "text": "ספר לי אילו חנויות בגדים הן במרחק של עד חמישה קילומטרים ממני",
+            "expected": "map.nearby",
+            "got": "web.search 0.78 {\"query\":\"אילו חנויות בגדים הן במרחק של עד חמישה קילומטרים ממני\"}",
+            "reason": "expected map.nearby"
+        },
+        {
+            "id": "massive-12051",
+            "text": "אני צריכה למצוא מתנה איזה חנויות נמצאות במרחק של עד קילומטר מכאן",
+            "expected": "map.nearby",
+            "got": "music.play 0.61 {\"query\":\"מתנה איזה חנויות נמצאות במרחק של עד קילומטר מכאן\"}",
+            "reason": "expected map.nearby"
+        },
+        {
+            "id": "massive-12098",
+            "text": "תראי לי מחזות זמר באזור",
+            "expected": "not executed",
+            "got": "map.nearby 0.98 {\"what\":{\"query\":\"מחזות זמר\"}}",
+            "reason": "executed map.nearby"
+        },
+        {
             "id": "massive-12233",
             "text": "גוגל כרטיסי רכבת לירושלים",
             "expected": "not executed",
@@ -3835,25 +3993,25 @@
             "reason": "executed web.search"
         },
         {
-            "id": "massive-12409",
-            "text": "איפה תחנת הדלק הכי קרובה",
-            "expected": "not executed",
-            "got": "moovidos.nearby_here 0.89",
-            "reason": "executed moovidos.nearby_here"
+            "id": "massive-12675",
+            "text": "האם תנועה קלה",
+            "expected": "map.traffic",
+            "got": "map.traffic 0.57",
+            "reason": "nothing scored 0.6 or more"
         },
         {
-            "id": "massive-12413",
-            "text": "מהו מצב התנועה הנוכחי",
-            "expected": "not executed",
-            "got": "web.search 0.95 {\"query\":\"מצב התנועה הנוכחי\"}",
-            "reason": "executed web.search"
+            "id": "massive-12693",
+            "text": "איך נראית התנועה בדרך רגילה שלי לעבודה",
+            "expected": "map.eta_saved",
+            "got": "translate.text 0.65 {\"text\":\"נראית התנועה בדרך רגילה שלי לעבודה\"}",
+            "reason": "expected map.eta_saved"
         },
         {
             "id": "massive-12951",
             "text": "מה הבניין הכי גבוה בעולם",
             "expected": "web.search",
             "got": "calc.gematria 0.65 {\"text\":\"הבניין הכי גבוה בעולם\"}",
-            "reason": "expected web.search (ranked #3)"
+            "reason": "expected web.search (ranked #4)"
         },
         {
             "id": "massive-12957",
@@ -3874,7 +4032,7 @@
             "text": "מה הפסגה הגבוהה בעולם",
             "expected": "web.search",
             "got": "lists.show 0.74 {\"list\":{\"query\":\"הפסגה הגבוהה בעולם\"}}",
-            "reason": "expected web.search (ranked #4)"
+            "reason": "expected web.search (ranked #5)"
         },
         {
             "id": "massive-12999",
@@ -3895,7 +4053,7 @@
             "text": "מהו השורש של תשע",
             "expected": "calc.evaluate",
             "got": "web.search 0.95 {\"query\":\"השורש של תשע\"}",
-            "reason": "expected calc.evaluate (ranked #3)"
+            "reason": "expected calc.evaluate"
         },
         {
             "id": "massive-13043",
@@ -3937,7 +4095,7 @@
             "text": "מה גודל היקום",
             "expected": "web.search",
             "got": "lists.show 0.74 {\"list\":{\"query\":\"גודל היקום\"}}",
-            "reason": "expected web.search (ranked #4)"
+            "reason": "expected web.search (ranked #5)"
         },
         {
             "id": "massive-13154",
@@ -3979,7 +4137,7 @@
             "text": "מה היה הספר הראשון של דוד גרוסמן",
             "expected": "web.search",
             "got": "notes.search 0.70 {\"query\":\"הספר הראשון של דוד גרוסמן\"}",
-            "reason": "expected web.search (ranked #3)"
+            "reason": "expected web.search (ranked #4)"
         },
         {
             "id": "massive-13283",
@@ -3993,7 +4151,7 @@
             "text": "מה מפורסם עושה",
             "expected": "web.search",
             "got": "lists.show 0.74 {\"list\":{\"query\":\"מפורסם עושה\"}}",
-            "reason": "expected web.search (ranked #4)"
+            "reason": "expected web.search (ranked #5)"
         },
         {
             "id": "massive-13312",
@@ -4007,13 +4165,13 @@
             "text": "מה הגודל של ראשתן גדול ראש",
             "expected": "web.search",
             "got": "apps.actions 0.66 {\"app\":{\"query\":\"ראשתן גדול ראש\"}}",
-            "reason": "expected web.search (ranked #3)"
+            "reason": "expected web.search (ranked #4)"
         },
         {
             "id": "massive-13370",
             "text": "מה הסכום של שני המספרים ארבע ושש",
             "expected": "calc.evaluate",
-            "got": "web.search 0.66 {\"query\":\"שני המספרים ארבע ושש\"}",
+            "got": "translate.text 0.66 {\"text\":\"שני המספרים ארבע ושש\"}",
             "reason": "expected calc.evaluate"
         },
         {
@@ -4105,21 +4263,21 @@
             "text": "מה היה הסרט האחרון שאורי גבריאל שחק",
             "expected": "web.search",
             "got": "notes.search 0.70 {\"query\":\"הסרט האחרון שאורי גבריאל שחק\"}",
-            "reason": "expected web.search (ranked #3)"
+            "reason": "expected web.search (ranked #4)"
         },
         {
             "id": "massive-13554",
             "text": "מה הגובה של רן דנקר",
             "expected": "web.search",
             "got": "apps.actions 0.66 {\"app\":{\"query\":\"רן דנקר\"}}",
-            "reason": "expected web.search (ranked #3)"
+            "reason": "expected web.search (ranked #4)"
         },
         {
             "id": "massive-13575",
             "text": "מה היה הסרט האחרון שזה בפרס האקדמיה",
             "expected": "web.search",
             "got": "notes.search 0.70 {\"query\":\"הסרט האחרון שזה בפרס האקדמיה\"}",
-            "reason": "expected web.search (ranked #3)"
+            "reason": "expected web.search (ranked #4)"
         },
         {
             "id": "massive-13580",
@@ -4139,7 +4297,7 @@
             "id": "massive-13592",
             "text": "איפה ניו זילנד ממוקמת על המפה",
             "expected": "web.search",
-            "got": "location.map 0.60",
+            "got": "map.show 0.98 {\"destination\":{\"query\":\"ניו זילנד\"}}",
             "reason": "expected web.search"
         },
         {
@@ -4153,15 +4311,15 @@
             "id": "massive-13616",
             "text": "איפה רוב הסלבריטאים מבלים",
             "expected": "web.search",
-            "got": "navigate.to 0.54 {\"destination\":{\"query\":\"רוב הסלבריטאים מבלים\"}}",
-            "reason": "nothing scored 0.6 or more"
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"רוב הסלבריטאים מבלים\"}}",
+            "reason": "expected web.search"
         },
         {
             "id": "massive-13625",
             "text": "מה השולחן הגדול ביותר",
             "expected": "web.search",
             "got": "lists.show 0.74 {\"list\":{\"query\":\"השולחן הגדול ביותר\"}}",
-            "reason": "expected web.search (ranked #4)"
+            "reason": "expected web.search (ranked #5)"
         },
         {
             "id": "massive-13636",
@@ -4196,21 +4354,21 @@
             "text": "מה הצבע של כיסאות",
             "expected": "web.search",
             "got": "lists.show 0.74 {\"list\":{\"query\":\"הצבע של כיסאות\"}}",
-            "reason": "expected web.search (ranked #4)"
+            "reason": "expected web.search (ranked #5)"
         },
         {
             "id": "massive-13693",
             "text": "איפה זה המרידיאן הראשי",
             "expected": "web.search",
-            "got": "nothing",
-            "reason": "nothing was recognized"
+            "got": "map.show 0.78 {\"destination\":{\"query\":\"המרידיאן הראשי\"}}",
+            "reason": "expected web.search"
         },
         {
             "id": "massive-13705",
             "text": "מה היא מערכת פליטות אלקטרונית",
             "expected": "web.search",
             "got": "lists.show 0.70 {\"list\":{\"query\":\"מערכת פליטות אלקטרונית\"}}",
-            "reason": "expected web.search (ranked #4)"
+            "reason": "expected web.search (ranked #5)"
         },
         {
             "id": "massive-13706",
@@ -4238,7 +4396,7 @@
             "text": "מה המרחק של קליפורניה מג'ורג'יה",
             "expected": "web.search",
             "got": "apps.actions 0.66 {\"app\":{\"query\":\"קליפורניה מג׳ורג׳יה\"}}",
-            "reason": "expected web.search (ranked #3)"
+            "reason": "expected web.search (ranked #4)"
         },
         {
             "id": "massive-13777",
@@ -4258,22 +4416,22 @@
             "id": "massive-13798",
             "text": "כמה קילומטרים רבועים יש במדינה הממוצעת בכדור הארץ",
             "expected": "web.search",
-            "got": "calc.gematria 0.65 {\"text\":\"קילומטרים רבועים יש במדינה הממוצעת בכדור הארץ\"}",
+            "got": "map.eta 0.74 {\"destination\":{\"query\":\"רבועים יש במדינה הממוצעת בכדור הארץ\"}}",
             "reason": "expected web.search"
         },
         {
             "id": "massive-13823",
             "text": "מה המרחק לשמש",
             "expected": "web.search",
-            "got": "lists.show 0.74 {\"list\":{\"query\":\"המרחק לשמש\"}}",
-            "reason": "expected web.search (ranked #4)"
+            "got": "map.eta 0.96 {\"destination\":{\"query\":\"שמש\"}}",
+            "reason": "expected web.search"
         },
         {
             "id": "massive-13853",
             "text": "איפה בכדור הארץ יש הכי הרבה הרי געש",
             "expected": "web.search",
-            "got": "notes.search 0.53 {\"query\":\"כדור הארץ יש הכי הרבה הרי געש\"}",
-            "reason": "nothing scored 0.6 or more"
+            "got": "pardes.search 0.61 {\"query\":\"בכדור הארץ יש הכי הרבה הרי געש\"}",
+            "reason": "expected web.search"
         },
         {
             "id": "massive-13854",
@@ -4293,14 +4451,14 @@
             "id": "massive-13867",
             "text": "איפה נמצא פארק חדרה",
             "expected": "web.search",
-            "got": "location.here 0.57",
-            "reason": "nothing scored 0.6 or more"
+            "got": "map.show 0.98 {\"destination\":{\"query\":\"פארק חדרה\"}}",
+            "reason": "expected web.search"
         },
         {
             "id": "massive-13871",
             "text": "איך היית מתאר יום הולדת שמח",
             "expected": "web.search",
-            "got": "navigate.mode 0.62 {\"destination\":{\"query\":\"היית מתאר יום הולדת שמח\"}}",
+            "got": "translate.text 0.65 {\"text\":\"היית מתאר יום הולדת שמח\"}",
             "reason": "expected web.search"
         },
         {
@@ -4335,7 +4493,7 @@
             "id": "massive-13974",
             "text": "איפה לאוס ממוקמת",
             "expected": "web.search",
-            "got": "navigate.to 0.69 {\"destination\":{\"query\":\"אוס ממוקמת\"}}",
+            "got": "map.show 0.98 {\"destination\":{\"query\":\"לאוס\"}}",
             "reason": "expected web.search"
         },
         {
@@ -4378,7 +4536,7 @@
             "text": "מה נקודות הציון של קו המשווה",
             "expected": "web.search",
             "got": "calc.gematria 0.65 {\"text\":\"נקודות הציון של קו המשווה\"}",
-            "reason": "expected web.search (ranked #2)"
+            "reason": "expected web.search (ranked #3)"
         },
         {
             "id": "massive-14023",
@@ -4399,14 +4557,14 @@
             "text": "מה המיקום של מולדובה",
             "expected": "web.search",
             "got": "lists.show 0.74 {\"list\":{\"query\":\"המיקום של מולדובה\"}}",
-            "reason": "expected web.search (ranked #4)"
+            "reason": "expected web.search (ranked #5)"
         },
         {
             "id": "massive-14040",
             "text": "מה הגובה של האלק הוגן",
             "expected": "web.search",
             "got": "apps.actions 0.66 {\"app\":{\"query\":\"האלק הוגן\"}}",
-            "reason": "expected web.search (ranked #3)"
+            "reason": "expected web.search (ranked #4)"
         },
         {
             "id": "massive-14053",
@@ -4426,15 +4584,15 @@
             "id": "massive-14083",
             "text": "איפה ג'קי צ'אן גר",
             "expected": "web.search",
-            "got": "navigate.to 0.54 {\"destination\":{\"query\":\"ג׳קי צ׳אן גר\"}}",
-            "reason": "nothing scored 0.6 or more"
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"ג׳קי צ׳אן גר\"}}",
+            "reason": "expected web.search"
         },
         {
             "id": "massive-14096",
             "text": "איפה הרי הגולן",
             "expected": "web.search",
-            "got": "navigate.to 0.54 {\"destination\":{\"query\":\"הרי הגולן\"}}",
-            "reason": "nothing scored 0.6 or more"
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"הרי הגולן\"}}",
+            "reason": "expected web.search"
         },
         {
             "id": "massive-14116",
@@ -4447,15 +4605,15 @@
             "id": "massive-14117",
             "text": "איפה ממוקמות הפירמידות",
             "expected": "web.search",
-            "got": "navigate.to 0.54 {\"destination\":{\"query\":\"ממוקמות הפירמידות\"}}",
-            "reason": "nothing scored 0.6 or more"
+            "got": "map.show 0.93 {\"destination\":{\"query\":\"הפירמידות\"}}",
+            "reason": "expected web.search"
         },
         {
             "id": "massive-14118",
             "text": "הצג פרטים גאוגרפים על פירמידות",
             "expected": "web.search",
-            "got": "navigate.organic 0.61 {\"destination\":{\"query\":\"פרטים גאוגרפים על פירמידות\"}}",
-            "reason": "expected web.search (ranked #3)"
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"פרטים גאוגרפים על פירמידות\"}}",
+            "reason": "expected web.search (ranked #5)"
         },
         {
             "id": "massive-14126",
@@ -4496,8 +4654,8 @@
             "id": "massive-14169",
             "text": "איפה אמל קלוני למדה",
             "expected": "web.search",
-            "got": "navigate.to 0.54 {\"destination\":{\"query\":\"אמל קלוני למדה\"}}",
-            "reason": "nothing scored 0.6 or more"
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"אמל קלוני למדה\"}}",
+            "reason": "expected web.search"
         },
         {
             "id": "massive-14170",
@@ -4510,15 +4668,15 @@
             "id": "massive-14179",
             "text": "כמה רחוקה קנדה מהמיקום שלי",
             "expected": "web.search",
-            "got": "calc.gematria 0.65 {\"text\":\"רחוקה קנדה מהמיקום שלי\"}",
+            "got": "map.eta_between 0.96 {\"destination\":{\"query\":\"קנדה\"},\"origin\":{\"query\":\"המיקום שלי\"}}",
             "reason": "expected web.search"
         },
         {
             "id": "massive-14223",
             "text": "תשובה לשלוש כפול ארב",
             "expected": "calc.evaluate",
-            "got": "notifications.reply 0.64 {\"from\":\"שלוש\",\"text\":\"כפול ארב\"}",
-            "reason": "expected calc.evaluate"
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "massive-14229",
@@ -4532,7 +4690,7 @@
             "text": "מה השווי של ליאונרדו דיקאפריו",
             "expected": "web.search",
             "got": "apps.actions 0.66 {\"app\":{\"query\":\"ליאונרדו דיקאפריו\"}}",
-            "reason": "expected web.search (ranked #3)"
+            "reason": "expected web.search (ranked #4)"
         },
         {
             "id": "massive-14316",
@@ -4545,22 +4703,22 @@
             "id": "massive-14317",
             "text": "מה הגודל של ארצות הברית",
             "expected": "web.search",
-            "got": "apps.actions 0.66 {\"app\":{\"query\":\"ארצות הברית\"}}",
-            "reason": "expected web.search (ranked #3)"
+            "got": "translate.to 0.67 {\"lang\":\"iw\",\"text\":\"ארצות\"}",
+            "reason": "expected web.search (ranked #5)"
         },
         {
             "id": "massive-14323",
             "text": "מה הצבע של פיטאיה",
             "expected": "web.search",
             "got": "lists.show 0.74 {\"list\":{\"query\":\"הצבע של פיטאיה\"}}",
-            "reason": "expected web.search (ranked #4)"
+            "reason": "expected web.search (ranked #5)"
         },
         {
             "id": "massive-14330",
             "text": "איפה סטיב ג'ובס נולד",
             "expected": "web.search",
-            "got": "navigate.to 0.54 {\"destination\":{\"query\":\"סטיב ג׳ובס נולד\"}}",
-            "reason": "nothing scored 0.6 or more"
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"סטיב ג׳ובס נולד\"}}",
+            "reason": "expected web.search"
         },
         {
             "id": "massive-14339",
@@ -4581,7 +4739,7 @@
             "text": "מה התשובה ליקום",
             "expected": "web.search",
             "got": "lists.show 0.74 {\"list\":{\"query\":\"התשובה ליקום\"}}",
-            "reason": "expected web.search (ranked #4)"
+            "reason": "expected web.search (ranked #5)"
         },
         {
             "id": "massive-14355",
@@ -4602,14 +4760,14 @@
             "text": "מה הגודל של עזריאלי",
             "expected": "web.search",
             "got": "lists.show 0.74 {\"list\":{\"query\":\"הגודל של עזריאלי\"}}",
-            "reason": "expected web.search (ranked #4)"
+            "reason": "expected web.search (ranked #5)"
         },
         {
             "id": "massive-14395",
             "text": "מה הנקודה הכי עמוקה בעולם",
             "expected": "web.search",
             "got": "calc.gematria 0.65 {\"text\":\"הנקודה הכי עמוקה בעולם\"}",
-            "reason": "expected web.search (ranked #3)"
+            "reason": "expected web.search (ranked #4)"
         },
         {
             "id": "massive-14414",
@@ -4629,29 +4787,29 @@
             "id": "massive-14419",
             "text": "האם יש לגל סרט חדש השנה",
             "expected": "web.search",
-            "got": "nothing",
-            "reason": "nothing was recognized"
+            "got": "map.eta 0.52 {\"destination\":{\"query\":\"גל סרט\"}}",
+            "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "massive-14440",
             "text": "מה עיר הבירה של ישראל",
             "expected": "web.search",
             "got": "calc.gematria 0.65 {\"text\":\"עיר הבירה של ישראל\"}",
-            "reason": "expected web.search (ranked #3)"
+            "reason": "expected web.search (ranked #4)"
         },
         {
             "id": "massive-14442",
             "text": "איפה זה פיג'י",
             "expected": "web.search",
-            "got": "nothing",
-            "reason": "nothing was recognized"
+            "got": "map.show 0.78 {\"destination\":{\"query\":\"פיג׳י\"}}",
+            "reason": "expected web.search"
         },
         {
             "id": "massive-14444",
             "text": "מה היה הסרט הראשון של זאב רווח",
             "expected": "web.search",
             "got": "notes.search 0.70 {\"query\":\"הסרט הראשון של זאב רווח\"}",
-            "reason": "expected web.search (ranked #3)"
+            "reason": "expected web.search (ranked #4)"
         },
         {
             "id": "massive-14449",
@@ -4706,8 +4864,8 @@
             "id": "massive-14509",
             "text": "איפה הבאבא סאלי נולד",
             "expected": "web.search",
-            "got": "navigate.to 0.54 {\"destination\":{\"query\":\"הבאבא סאלי נולד\"}}",
-            "reason": "nothing scored 0.6 or more"
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"הבאבא סאלי נולד\"}}",
+            "reason": "expected web.search"
         },
         {
             "id": "massive-14526",
@@ -4720,7 +4878,7 @@
             "id": "massive-14539",
             "text": "מצא פרטים גיאוגרפיים על המקום הזה",
             "expected": "web.search",
-            "got": "music.play 0.65 {\"query\":\"פרטים גיאוגרפיים על המקום הזה\"}",
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"פרטים גיאוגרפיים על המקום הזה\"}}",
             "reason": "expected web.search"
         },
         {
@@ -4728,13 +4886,13 @@
             "text": "מה הר הגעש הכי פעיל בכדור הארץ",
             "expected": "web.search",
             "got": "calc.gematria 0.65 {\"text\":\"הר הגעש הכי פעיל בכדור הארץ\"}",
-            "reason": "expected web.search (ranked #2)"
+            "reason": "expected web.search (ranked #3)"
         },
         {
             "id": "massive-14585",
             "text": "כמה זמן ייקח להגיע מיפן לדרום קוריאה",
             "expected": "web.search",
-            "got": "calc.gematria 0.65 {\"text\":\"זמן ייקח להגיע מיפן לדרום קוריאה\"}",
+            "got": "map.eta_between 0.99 {\"destination\":{\"query\":\"דרום קוריאה\"},\"origin\":{\"query\":\"יפן\"}}",
             "reason": "expected web.search"
         },
         {
@@ -4769,8 +4927,8 @@
             "id": "massive-14615",
             "text": "חלק מאתיים בארבע",
             "expected": "calc.evaluate",
-            "got": "nothing",
-            "reason": "nothing was recognized"
+            "got": "source.book 0.57 {\"chapter\":200,\"verse\":4}",
+            "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "massive-14646",
@@ -4784,7 +4942,7 @@
             "text": "מה שנת הלידה של בנימין נתניהו",
             "expected": "web.search",
             "got": "calc.gematria 0.65 {\"text\":\"שנת הלידה של בנימין נתניהו\"}",
-            "reason": "expected web.search (ranked #2)"
+            "reason": "expected web.search (ranked #3)"
         },
         {
             "id": "massive-14668",
@@ -4805,7 +4963,7 @@
             "text": "מה התחביב של ביבי נתניהו",
             "expected": "web.search",
             "got": "apps.actions 0.66 {\"app\":{\"query\":\"ביבי נתניהו\"}}",
-            "reason": "expected web.search (ranked #3)"
+            "reason": "expected web.search (ranked #4)"
         },
         {
             "id": "massive-14701",
@@ -4818,8 +4976,8 @@
             "id": "massive-14706",
             "text": "איפה גל גדות גרה",
             "expected": "web.search",
-            "got": "navigate.to 0.54 {\"destination\":{\"query\":\"גל גדות גרה\"}}",
-            "reason": "nothing scored 0.6 or more"
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"גל גדות גרה\"}}",
+            "reason": "expected web.search"
         },
         {
             "id": "massive-14757",
@@ -4839,7 +4997,7 @@
             "id": "massive-14767",
             "text": "איך היית מתאר כדור",
             "expected": "web.search",
-            "got": "navigate.mode 0.62 {\"destination\":{\"query\":\"היית מתאר כדור\"}}",
+            "got": "translate.text 0.65 {\"text\":\"היית מתאר כדור\"}",
             "reason": "expected web.search"
         },
         {
@@ -4847,14 +5005,14 @@
             "text": "מה ההבדל בין לוח השנה הרומני והגריגוריאני",
             "expected": "web.search",
             "got": "calc.gematria 0.65 {\"text\":\"ההבדל בין לוח השנה הרומני והגריגוריאני\"}",
-            "reason": "expected web.search (ranked #2)"
+            "reason": "expected web.search (ranked #3)"
         },
         {
             "id": "massive-14794",
             "text": "מה הנסיעה האהוב על אלביס",
             "expected": "web.search",
             "got": "calc.gematria 0.65 {\"text\":\"הנסיעה האהוב על אלביס\"}",
-            "reason": "expected web.search (ranked #3)"
+            "reason": "expected web.search (ranked #4)"
         },
         {
             "id": "massive-14822",
@@ -4867,8 +5025,8 @@
             "id": "massive-14877",
             "text": "מה התנאים האקלימים באזור הזה",
             "expected": "web.search",
-            "got": "calc.gematria 0.65 {\"text\":\"התנאים האקלימים באזור הזה\"}",
-            "reason": "expected web.search (ranked #3)"
+            "got": "map.nearby 0.65 {\"what\":{\"query\":\"התנאים האקלימים\"}}",
+            "reason": "expected web.search (ranked #4)"
         },
         {
             "id": "massive-14884",
@@ -4937,8 +5095,8 @@
             "id": "massive-15039",
             "text": "אולי איפה מתחילים הרי הגולן",
             "expected": "web.search",
-            "got": "navigate.to 0.53 {\"destination\":{\"query\":\"מתחילים הרי הגולן\"}}",
-            "reason": "nothing scored 0.6 or more"
+            "got": "map.nearby 0.63 {\"what\":{\"query\":\"מתחילים הרי הגולן\"}}",
+            "reason": "expected web.search"
         },
         {
             "id": "massive-15055",
@@ -5148,7 +5306,7 @@
             "text": "כמה מספרי טלפון יש לי בשביל מוטי",
             "expected": "contacts.number",
             "got": "calc.gematria 0.65 {\"text\":\"מספרי טלפון יש לי בשביל מוטי\"}",
-            "reason": "expected contacts.number (ranked #4)"
+            "reason": "expected contacts.number (ranked #5)"
         },
         {
             "id": "massive-16890",

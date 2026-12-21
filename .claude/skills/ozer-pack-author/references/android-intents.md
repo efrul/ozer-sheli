@@ -79,7 +79,7 @@ intent does nothing still passes `ozer test`, because matching and launching are
 | Voice recording | `MediaStore.Audio.Media.RECORD_SOUND_ACTION` (`android.provider.MediaStore.RECORD_SOUND`) | not every recorder app accepts it; the Android 9 AOSP image has no handler |
 | Settings panels | `android.settings.panel.action.WIFI`, `…INTERNET_CONNECTIVITY`, `…NFC`, `…VOLUME`; `android.settings.BLUETOOTH_SETTINGS`, `android.settings.LOCATION_SOURCE_SETTINGS` | the builtin `settings.open` already wraps these |
 
-**Third-party apps tried on a phone (2026-12-18).** Undocumented links can change in an app update, so give these tools a
+**Third-party apps tried on a phone (2026-12-18 and 2026-12-20).** Undocumented links can change in an app update, so give these tools a
 `fallback`. Details, including what did not work: `docs/research/app-integrations.md` in the repository.
 
 | App | Need | Intent | Result |
@@ -90,9 +90,15 @@ intent does nothing still passes `ozer test`, because matching and launching are
 | AnkiDroid | new card | `org.openintents.action.CREATE_FLASHCARD` + `SOURCE_TEXT`, `TARGET_TEXT`, package `com.ichi2.anki` | worked; saved only when the user taps save |
 | AnkiDroid | review | `VIEW` without data, package `com.ichi2.anki` | worked |
 | Google Translate | translate text | `android.intent.action.PROCESS_TEXT`, type `text/plain`, `android.intent.extra.PROCESS_TEXT`, `android.intent.extra.PROCESS_TEXT_READONLY` (bool), package `com.google.android.apps.translate` | worked; floating translation window |
-| Sefaria | open a source | `VIEW https://www.sefaria.org/{ref}` (e.g. `Berakhot.2a`), package `org.sefaria.sefaria` | worked |
-| Pardes | search | `VIEW zayit://search?q={query|url}` | worked |
+| Google Translate | translate into a given language | `VIEW https://translate.google.com/m/translate?sl={from}&tl={to}&q={text|url}` (`auto`, `en`, `iw`), same package | worked; Google does not document it |
+| Sefaria | open a source | `VIEW https://www.sefaria.org/{ref}` (e.g. `Berakhot.2a`, `Psalms.20`, `Genesis.1.3`), package `org.sefaria.sefaria` | worked; a Hebrew name only with a network |
+| Sefaria | search | `VIEW https://www.sefaria.org/search?q={query|url}`, same package | worked |
+| Pardes | search | `VIEW zayit://search?q={query|url}`, package `io.github.efrul.pardes` | worked |
 | Moovidos | bus line | `VIEW moovidos://line/{line}` | worked |
+| Google Maps | time and distance | `VIEW https://maps.google.com/maps?saddr={from|url}&daddr={to|url}&dirflg=d` (no `saddr`: from here), package `com.google.android.apps.maps` | worked, also without a network in a downloaded area; the documented `maps/dir/?api=1` does not open without one |
+| Google Maps | navigate without toll roads | `VIEW google.navigation:q={place|url}&avoid=t`, same package | worked, also without a network |
+| Organic Maps | a point with a name | `VIEW geo:0,0?q={lat},{lon}({name})`, package `app.organicmaps` | worked, without a network |
+| OsmAnd | record a track | `VIEW osmand.api://start_gpx_rec`, `stop_gpx_rec` | without its "Trip recording" plugin the request is dropped in silence |
 | MacroDroid | run a macro | `VIEW macrodroid://googleassistactions?macro={name|url}` | accepted; no real macro was run |
 | LibrePods | noise control | action `me.kavishdevar.librepods.SET_ANC_MODE` + `mode` (`off`, `anc`, `adaptive`, `transparency`), package `me.kavishdevar.librepods` | not run |
 

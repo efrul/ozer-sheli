@@ -45,6 +45,28 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun answersAreKeptUntilTheyAreForgotten() = runTest(UnconfinedTestDispatcher()) {
+        val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
+            tmp.newFile("answers.preferences_pb")
+        }
+        val repo = SettingsRepository(store)
+        assertEquals(emptyMap<String, String>(), repo.keptAnswers.first())
+
+        repo.setKeptAnswer("app.sources/reader", "pardes")
+        repo.setKeptAnswer("app.players/player", "com.spotify.music")
+        repo.setKeptAnswer("app.sources/reader", "sefaria")
+        val both = mapOf("app.sources/reader" to "sefaria", "app.players/player" to "com.spotify.music")
+        assertEquals(both, repo.keptAnswers.first())
+
+        repo.setKeptAnswer("app.sources/reader", null)
+        repo.setKeptAnswer("app.other/list", null)
+        assertEquals(both - "app.sources/reader", repo.keptAnswers.first())
+        repo.setKeptAnswer("app.players/player", null)
+        assertEquals(emptyMap<String, String>(), repo.keptAnswers.first())
+    }
+
+    @Test
     fun defaultsAndUpdates() = runTest(UnconfinedTestDispatcher()) {
         val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
         val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {

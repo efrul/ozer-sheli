@@ -1,0 +1,279 @@
+format: ozer-pack/1
+id: app.translate
+version: 0.1.0
+engine: ">=0.3.0"
+name: { he: "תרגום", en: "Translate" }
+description: { he: "תרגום של מילה, משפט או הטקסט שעל המסך, ב-Google Translate. בלי האפליקציה נפתח דף התרגום בדפדפן. בלי אינטרנט מתורגמות רק שפות שהורדו באפליקציה." }
+category: info
+tags: [translate, languages]
+author: ozer-sheli
+homepage: https://github.com/efrul/ozer-sheli
+
+lexicon:
+  he:
+    rules:
+      # Two words written as one match only together: "אפשר להגיד את רשימת הקניות" is not a translation.
+      how_to_say: "(איךאומרים|איךאומר|איךאומרת|איךאגיד|איךלהגיד|איךלומר|איךכותבים|איךלכתוב|כיצדאומרים|כיצדלומר|כיצדכותבים)"
+      screen_text: "(זה|המסך|הדף|העמוד|הטקסט|הדף הזה|העמוד הזה|הטקסט הזה|הטקסט שעל המסך|הטקסט שבמסך|מה שעל המסך|מה שבמסך|מה שכתוב|מה שכתוב פה|מה שכתוב כאן|מה שכתוב במסך|מה שכתוב על המסך)"
+
+lists:
+  # The ids are the language codes of translate.google.com (Hebrew is "iw" there).
+  language:
+    - id: iw
+      he: [עברית, לשון הקודש]
+      en: [hebrew]
+    - id: en
+      he: [אנגלית, אנגלית אמריקאית]
+      en: [english]
+    - id: ar
+      he: [ערבית]
+      en: [arabic]
+    - id: ru
+      he: [רוסית]
+      en: [russian]
+    - id: yi
+      he: [יידיש, אידיש]
+      en: [yiddish]
+    - id: fr
+      he: [צרפתית]
+      en: [french]
+    - id: es
+      he: [ספרדית]
+      en: [spanish]
+    - id: de
+      he: [גרמנית]
+      en: [german]
+    - id: it
+      he: [איטלקית]
+      en: [italian]
+    - id: pt
+      he: [פורטוגזית, פורטוגלית]
+      en: [portuguese]
+    - id: am
+      he: [אמהרית]
+      en: [amharic]
+    - id: uk
+      he: [אוקראינית]
+      en: [ukrainian]
+    - id: ro
+      he: [רומנית]
+      en: [romanian]
+    - id: hu
+      he: [הונגרית]
+      en: [hungarian]
+    - id: pl
+      he: [פולנית]
+      en: [polish]
+    - id: nl
+      he: [הולנדית]
+      en: [dutch]
+    - id: el
+      he: [יוונית]
+      en: [greek]
+    - id: tr
+      he: [טורקית, תורכית]
+      en: [turkish]
+    - id: fa
+      he: [פרסית]
+      en: [persian]
+    - id: ka
+      he: [גאורגית, גרוזינית]
+      en: [georgian]
+    - id: la
+      he: [לטינית]
+      en: [latin]
+    - id: hi
+      he: [הינדית, הודית]
+      en: [hindi]
+    - id: th
+      he: [תאילנדית, תאית]
+      en: [thai]
+    - id: zh-CN
+      he: [סינית]
+      en: [chinese]
+    - id: ja
+      he: [יפנית]
+      en: [japanese]
+    - id: ko
+      he: [קוריאנית]
+      en: [korean]
+
+tools:
+  - id: translate.to
+    kind: action
+    name: { he: "תרגום לשפה" }
+    description: { he: "מתרגם מילה או משפט לשפה שנאמרה, ב-Google Translate. בלי שפה: translate.text. טקסט שכבר מופיע על המסך: translate.screen." }
+    params:
+      text: { type: text, required: true, ask: { he: "מה לתרגם?" } }
+      lang: { type: enum, list: language, required: true, ask: { he: "לאיזו שפה?" }, suggest: ["אנגלית", "עברית", "ערבית"] }
+      from: { type: enum, list: language, required: false }
+    # No `requires`: without Google Translate, translate.web opens the same translation in the browser.
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "https://translate.google.com/m/translate?sl={from|default:auto}&tl={lang}&q={text|url}"
+        package: com.google.android.apps.translate
+        flags: [NEW_TASK]
+    fallback: [translate.web]
+    confirm: never
+    say:
+      he: "פתחתי את התרגום של \"{text}\"."
+      he.fail: "לא הצלחתי לפתוח תרגום. צריך את Google Translate או דפדפן."
+    sentences:
+      he:
+        - "~translate [לי|לנו] [את] [המילה|המשפט|הביטוי] {text} ל{lang}"
+        - "~translate [לי|לנו] ל{lang} [את] [המילה|המשפט|הביטוי] {text}"
+        - "~translate [לי|לנו] מ{from} ל{lang} [את] [המילה|המשפט|הביטוי] {text}"
+        - "~translate [לי|לנו] [את] [המילה|המשפט|הביטוי] {text} מ{from} ל{lang}"
+        # No "[את]": in "איך אומרים את יפה באנגלית" it belongs to the text.
+        - "<how_to_say> [אתהמילה|אתהמשפט|המילה|המשפט] {text} ב{lang}"
+        - "<how_to_say> ב{lang} [אתהמילה|אתהמשפט|המילה|המשפט] {text}"
+        - "(מה|מהו) (התרגום|תרגום|הפירוש|פירוש) של [המילה|המשפט|הביטוי] {text} [ל|ב]{lang}"
+        - "מה זה [המילה] {text} ב{lang}"
+        - "(התרגום|תרגום) [של] [המילה|המשפט|הביטוי] {text} ל{lang}"
+        # Asks for the text. The word is required: "שלום" is a filler, so without it "תתרגם שלום לאנגלית" lands here.
+        - "~translate [לי|לנו] (משהו|מילה|משפט|טקסט) ל{lang}"
+    examples:
+      - text: "תתרגם שלום לאנגלית"
+        params: { text: "שלום", lang: en }
+      - text: "תתרגמי לי לאנגלית אני מאחר בעשר דקות"
+        params: { text: "אני מאחר בעשר דקות", lang: en }
+      - text: "איך אומרים כמה זה עולה בערבית"
+        params: { text: "כמה זה עולה", lang: ar }
+      - text: "מה זה butterfly בעברית"
+        params: { text: "butterfly", lang: iw }
+      - text: "תרגם מצרפתית לעברית bonjour"
+        params: { text: "bonjour", from: fr, lang: iw }
+      - "אפשר לתרגם את המשפט איפה התחנה לרוסית"
+      - "איך כותבים יום הולדת שמח ביידיש"
+      - "מה התרגום של המילה serendipity לעברית"
+      - "תתרגמו לנו לספרדית איפה יש בית מרקחת"
+      - "איך להגיד נעים להכיר בצרפתית"
+      - "תרגום של כרטיס רכבת לאיטלקית"
+      - "איך אומרים באנגלית מברג"
+      - "מה הפירוש של weather בעברית"
+      - text: "תתרגמי לי משהו לצרפתית"
+        params: { lang: fr }
+    negatives:
+      - "תתרגם good morning"
+      - "תתרגם לי את זה לאנגלית"
+      - "כמה זה שלום בגימטריה"
+      - "חפש בגוגל תרגום של המילה serendipity"
+      - "תפתח את גוגל טרנסלייט"
+      - "תשלח לאמא הודעה באנגלית"
+      - "מה השעה באנגליה"
+
+  - id: translate.text
+    kind: action
+    name: { he: "תרגום" }
+    description: { he: "מתרגם מילה או משפט בחלון התרגום הצף של Google Translate, לשפה שנבחרה בו. כשנאמרת שפה: translate.to." }
+    params:
+      text: { type: text, required: true, ask: { he: "מה לתרגם?" } }
+    run:
+      intent:
+        action: android.intent.action.PROCESS_TEXT
+        type: text/plain
+        package: com.google.android.apps.translate
+        extras:
+          android.intent.extra.PROCESS_TEXT: "{text}"
+          android.intent.extra.PROCESS_TEXT_READONLY: { bool: "true" }
+        flags: [NEW_TASK]
+    fallback: [translate.web]
+    confirm: never
+    say:
+      he: "פתחתי את התרגום של \"{text}\"."
+      he.fail: "לא הצלחתי לפתוח תרגום. צריך את Google Translate או דפדפן."
+    sentences:
+      he:
+        - "~translate [לי|לנו] [את] [המילה|המשפט|הביטוי] {text}"
+        - "(מה|מהו) (התרגום|תרגום) של [המילה|המשפט|הביטוי] {text}"
+        - "(התרגום|תרגום) של [המילה|המשפט|הביטוי] {text}"
+        - "(איך|כיצד) (מתרגמים|לתרגם) [את] [המילה|המשפט|הביטוי] {text}"
+        # Asks for the text.
+        - "~translate [לי|לנו] (משהו|מילה|משפט|טקסט)"
+    examples:
+      - text: "תתרגם good morning"
+        params: { text: "good morning" }
+      - text: "תתרגמי לי את המילה appointment"
+        params: { text: "appointment" }
+      - "מה התרגום של deadline"
+      - "תרגמו את המשפט where is the station"
+      - "אפשר לתרגם how much does it cost"
+      - text: "תרגום של המילה schedule"
+        params: { text: "schedule" }
+      - "איך מתרגמים see you later"
+      - "תרגם לי bon appetit"
+      - "תתרגמו לנו thank you very much"
+      - "תתרגם את הביטוי piece of cake"
+      - "מה התרגום של המילה receipt"
+      - "תתרגם לי משהו"
+    negatives:
+      - "תתרגם שלום לאנגלית"
+      - "תתרגמי לי משהו לצרפתית"
+      - "תתרגם את המסך"
+      - "תפתח את התרגום"
+      - "תרשום פתק לתרגם את המכתב"
+      - "תזכיר לי לתרגם את המסמך מחר בשמונה"
+
+  - id: translate.screen
+    kind: action
+    name: { he: "תרגום המסך" }
+    description: { he: "מתרגם את הטקסט של המסך שמעליו נפתח העוזר, ב-Google Translate, אחרי אישור. עובד רק כשהעוזר נפתח מעל אפליקציה אחרת. ניסיוני." }
+    params:
+      lang: { type: enum, list: language, required: false }
+    run:
+      steps:
+        - { call: screen.read, as: s }
+        - { call: translate.to, args: { text: "{s.text}", lang: "{lang}" }, if: "lang" }
+        - { call: translate.text, args: { text: "{s.text}" }, if: "!lang" }
+    # The text of another app's screen goes on to the translator: always ask first (docs/skills-system/integrations.md §5).
+    confirm: always
+    say:
+      he: "פתחתי את התרגום של מה שעל המסך."
+      he.fail: "לא קיבלתי את המסך. העוזר רואה אותו רק כשהוא נפתח מעל אפליקציה אחרת, וכשההגדרה של אנדרואיד \"שימוש בטקסט מהמסך\" מופעלת."
+    sentences:
+      he:
+        - "~translate [לי|לנו] [את] <screen_text> [ל{lang}]"
+        - "~translate [לי|לנו] ל{lang} [את] <screen_text>"
+        - "~translate [לי|לנו] [את] <screen_text> מ{lang}"
+        - "מה (כתוב|רשום) (פה|כאן|במסך|על המסך) ב{lang}"
+    examples:
+      - text: "תתרגם לי את זה לאנגלית"
+        params: { lang: en }
+      - "תתרגם את המסך"
+      - "תתרגמי את זה"
+      - text: "תתרגמו לנו את מה שכתוב פה לעברית"
+        params: { lang: iw }
+      - "אפשר לתרגם את מה שעל המסך"
+      - text: "תרגם לעברית את הדף הזה"
+        params: { lang: iw }
+      - "תתרגם לי מה שכתוב כאן"
+      - "תרגמי לי את הטקסט הזה לרוסית"
+      - "תתרגם את העמוד הזה"
+      - text: "מה כתוב פה בעברית"
+        params: { lang: iw }
+      - "לתרגם את הטקסט שעל המסך לאנגלית"
+    negatives:
+      - "תקריא את המסך"
+      - "מה כתוב על המסך"
+      - "תתרגם good morning"
+      - "תתרגם שלום לאנגלית"
+      - "צילום מסך"
+
+  - id: translate.web
+    kind: action
+    name: { he: "תרגום בדפדפן" }
+    description: { he: "כלי פנימי: פותח את דף התרגום של Google בדפדפן, כש-Google Translate לא מותקנת. דורש אינטרנט." }
+    params:
+      text: { type: text, required: true }
+      lang: { type: enum, list: language, required: false }
+      from: { type: enum, list: language, required: false }
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "https://translate.google.com/?sl={from|default:auto}&tl={lang|default:iw}&text={text|url}&op=translate"
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי את דף התרגום בדפדפן."
+      he.fail: "לא הצלחתי לפתוח את הדפדפן."

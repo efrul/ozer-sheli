@@ -1,0 +1,14 @@
+# Cross-tool tests for app.translate: the app's name opens the app, and a web search stays a web search.
+tests:
+  - text: "תפתח את גוגל טרנסלייט"
+    tool: apps.open
+  - text: "חפש בגוגל תרגום של המילה serendipity"
+    tool: web.search
+  - text: "תקריא את המסך"
+    tool: screen.read
+  - text: "כמה זה שלום בגימטריה"
+    tool: calc.gematria
+  - text: "תרשום פתק לתרגם את המכתב"
+    tool: notes.create
+  - text: "תתרגם שלום לאנגלית ואז תדליק את הפנס"
+    plan: { steps: [translate.to, torch.set] }
