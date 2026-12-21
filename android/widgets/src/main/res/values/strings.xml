@@ -100,6 +100,13 @@
     <string name="widget_zmanim_sof_shma">סוף שמע</string>
     <string name="widget_zmanim_sof_tefila">סוף תפילה</string>
     <string name="widget_zmanim_sample_place">ירושלים</string>
+    <string name="widget_month_label">חודש</string>
+    <string name="widget_month_description">החודש כמו ביומן, לועזי או עברי, עם שני התאריכים בכל יום. נגיעה ביום פותחת אותו.</string>
+    <string name="widget_month_open">פתיחת היומן</string>
+    <string name="widget_month_add">אירוע חדש</string>
+    <string name="widget_month_day">%1$s, %2$s</string>
+    <string name="widget_month_sample_title">דצמבר 2026</string>
+    <string name="widget_month_sample_subtitle">כסלו–טבת תשפ״ז</string>
     <string name="widget_config_actions">פעולות</string>
     <string name="widget_config_actions_hint">נבחרו %1$d מתוך %2$d לכל היותר. ב-1×1 מוצגת הראשונה, ב-2×2 ארבע הראשונות, וב-4×2 כולן.</string>
 
@@ -162,6 +169,16 @@
     <string-array name="widget_sample_reminders">
         <item>להוציא את הכביסה</item>
         <item>להתקשר לסבתא</item>
+    </string-array>
+    <!-- The days of the week in the month widget, Sunday first. -->
+    <string-array name="widget_month_weekdays">
+        <item>א׳</item>
+        <item>ב׳</item>
+        <item>ג׳</item>
+        <item>ד׳</item>
+        <item>ה׳</item>
+        <item>ו׳</item>
+        <item>ש׳</item>
     </string-array>
     <!-- The zmanim of the picker preview, as in the sketch widgets-cal. -->
     <string-array name="widget_sample_zmanim">

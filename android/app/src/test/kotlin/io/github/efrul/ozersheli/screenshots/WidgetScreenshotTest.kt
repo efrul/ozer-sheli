@@ -5,6 +5,7 @@ import android.app.AlarmManager.AlarmClockInfo
 import android.app.Application
 import android.app.PendingIntent
 import android.appwidget.AppWidgetHostView
+import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.GradientDrawable
 import android.util.DisplayMetrics
@@ -55,6 +56,7 @@ import io.github.efrul.ozersheli.widgets.list.ListWidget
 import io.github.efrul.ozersheli.widgets.listen.DialWidget
 import io.github.efrul.ozersheli.widgets.listen.DictateWidget
 import io.github.efrul.ozersheli.widgets.listen.SongWidget
+import io.github.efrul.ozersheli.widgets.month.MonthWidget
 import io.github.efrul.ozersheli.widgets.nextup.NextUpWidget
 import io.github.efrul.ozersheli.widgets.note.NoteWidget
 import io.github.efrul.ozersheli.widgets.note.NotesWidget
@@ -113,6 +115,11 @@ internal object WidgetShots {
         Switch.BLUETOOTH to SwitchState(on = false),
         Switch.WIFI to SwitchState(on = true, opensSettings = true),
     )
+
+    /** The kind of month the calendar was last left in ("GREGORIAN", "HEBREW"), which the month widget follows. */
+    fun monthBasis(app: Application, basis: String) {
+        app.getSharedPreferences("calendar", Context.MODE_PRIVATE).edit().putString("month_basis", basis).commit()
+    }
 
     /** The calendar of the sketches' Wednesday: a team meeting at 11:00. */
     val calendar = object : CalendarSource {
@@ -498,6 +505,36 @@ class WidgetScreenshotTest {
         board("widget_zmanim_night", listOf(cell(ZmanimWidget(), 380, 190)))
     }
 
+    /**
+     * "חודש" on the sketches' Wednesday: December, with the team meeting of the phone's calendar and the reminders as
+     * dots, in four styles (the fifth in [monthHebrew]).
+     */
+    @Test
+    fun month() = board(
+        "widget_month",
+        listOf(cell(MonthWidget(), 380, 280)),
+        listOf(cell(MonthWidget(), 380, 280, WidgetStyle.TONAL)),
+        listOf(cell(MonthWidget(), 380, 280, WidgetStyle.VIVID)),
+    )
+
+    /** The Hebrew month, as the calendar was last left in it, in the transparent and the outline styles. */
+    @Test
+    fun monthHebrew() {
+        WidgetShots.monthBasis(app, "HEBREW")
+        board(
+            "widget_month_hebrew",
+            listOf(cell(MonthWidget(), 380, 280, WidgetStyle.TRANSPARENT)),
+            listOf(cell(MonthWidget(), 380, 280, WidgetStyle.OUTLINE)),
+        )
+    }
+
+    @Test
+    fun monthSizes() = board(
+        "widget_sizes_month",
+        listOf(cell(MonthWidget(), 380, 280)),
+        listOf(cell(MonthWidget(), 460, 280)),
+    )
+
     @Test
     fun dictateSizes() = board("widget_sizes_dictate", listOf(cell(DictateWidget(), 84, 84)))
 
@@ -619,6 +656,10 @@ class WidgetScreenshotTest {
         listOf(miniCell(ZmanimWidget(), 4, 2)),
         listOf(miniCell(ZmanimWidget(), 2, 2), miniCell(ZmanimWidget(), 2, 2, WidgetStyle.TONAL)),
     )
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneMonth() = board("widget_month", listOf(miniCell(MonthWidget(), 4, 3)))
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
