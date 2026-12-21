@@ -65,7 +65,10 @@ class TorchController(context: Context) {
     }
 }
 
-/** `torch.set`: `state` (`on`, `off`, `toggle`; default `on`) → `state`. Fails when the camera is busy. Undoable. */
+/**
+ * `torch.set`: `state` (`on`, `off`, `toggle`; default `on`) → `state` and `text` ("כיביתי את הפנס.", which says the
+ * new state, U8). Fails when the camera is busy. Undoable.
+ */
 class TorchSet(private val torch: TorchController) : Builtin {
     override val id = "torch.set"
 
@@ -78,7 +81,10 @@ class TorchSet(private val torch: TorchController) : Builtin {
             "toggle" -> !before
             else -> return BuiltinResult.fail("bad state")
         }
-        val data = mapOf("state" to if (on) "on" else "off")
+        val data = mapOf(
+            "state" to if (on) "on" else "off",
+            "text" to if (on) "הדלקתי את הפנס." else "כיביתי את הפנס.",
+        )
         if (context.dryRun) return BuiltinResult(data = data)
         val ok = withContext(Dispatchers.Main) { torch.set(on) }
         if (!ok) return BuiltinResult.fail("camera in use")
