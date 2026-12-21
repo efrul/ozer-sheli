@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.lists
-version: 0.2.2
+version: 0.2.3
 engine: ">=0.3.0"
 name: { he: "רשימות", en: "Lists" }
 description: { he: "רשימות קניות ומטלות: הוספה, הסרה והקראה." }
@@ -181,6 +181,7 @@ tools:
       - text: "יש משהו ברשימה של הבית?"
         params: { list: "הבית" }
     negatives:
+      - "מה התוכניות שלי להיום"
       - "תוסיף חלב לרשימה"
       - "מה התזכורות שלי"
       - "מה רשמתי על המזגן"

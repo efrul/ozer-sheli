@@ -5,7 +5,7 @@
 
 | | |
 |---|---|
-| גרסה | 0.1.0 |
+| גרסה | 0.1.1 |
 | מנוע | `>=0.3.0` (`location.here`, `screen.read` ו-`sms.send` נוספו ב-0.3) |
 | קטגוריה | `navigation` |
 | הרשאות | `ACCESS_FINE_LOCATION` (המיקום הנוכחי), `READ_CONTACTS` ו-`SEND_SMS` (שליחת המיקום) |
