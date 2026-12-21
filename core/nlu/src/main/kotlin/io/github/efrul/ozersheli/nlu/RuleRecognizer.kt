@@ -187,7 +187,9 @@ class RuleRecognizer @JvmOverloads constructor(
         return all.sortedWith(rankOrder(context))
             .filter { it.interpretation.score >= config.minScore }
             .take(context.maxResults.coerceAtLeast(1))
-            .map { it.interpretation }
+            // What was left out is read only for the readings returned: every tool has a best reading, and parsing
+            // their skipped words as values for all of them costs more than the matching itself.
+            .map { r -> r.interpretation.copy(unparsed = r.match.skipped.mapNotNull { meaningful(it) }) }
     }
 
     /**
@@ -258,7 +260,6 @@ class RuleRecognizer @JvmOverloads constructor(
             source = Source.RULES,
             matchedSentence = m.template.source,
             missing = missing,
-            unparsed = m.skipped.mapNotNull { meaningful(it) },
             specificity = Specificity(
                 m.typedSlots,
                 m.freeWords,
