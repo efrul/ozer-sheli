@@ -132,4 +132,13 @@ class DefaultAppsTest {
         assertInstanceOf(Response.Done::class.java, say("תנגן שיר"))
         assertEquals(null, launcher.launched.last().packageName)
     }
+
+    @Test
+    fun `a name heard for the song widget plays in the kept player`() = runTest {
+        choices.set("test.maps/player", "test.one")
+        val heard = engine.handle(Request("נגה ברק", now = NOW, tool = "music.play"))
+        assertInstanceOf(Response.Done::class.java, heard)
+        assertEquals("play:נגה ברק", opened())
+        assertEquals("test.one", launcher.launched.last().packageName)
+    }
 }
