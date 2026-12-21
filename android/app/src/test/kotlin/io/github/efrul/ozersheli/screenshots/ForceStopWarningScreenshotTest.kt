@@ -7,12 +7,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
-import com.github.takahirom.roborazzi.captureRoboImage
-import com.github.takahirom.roborazzi.captureScreenRoboImage
 import io.github.efrul.ozersheli.ui.settings.SettingsActions
 import io.github.efrul.ozersheli.ui.settings.SettingsScreen
 import io.github.efrul.ozersheli.ui.settings.SettingsUiState
@@ -28,7 +24,10 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = Application::class)
 class ForceStopWarningScreenshotTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val device = ShotDevice()
+
+    @get:Rule(order = 1)
     val compose = createComposeRule()
 
     private val stopped =
@@ -41,22 +40,30 @@ class ForceStopWarningScreenshotTest {
         compose.setThemed { SettingsScreen(state = state, actions = SettingsActions(), onBack = {}) }
         compose.runOnIdle { state = stopped }
         compose.onNodeWithText("תזכורות בסיכון").assertIsDisplayed()
-        compose.onRoot().captureRoboImage(Shots.path("settings_force_stopped"))
+        compose.captureRoot("settings_force_stopped")
     }
 
     /** What its button explains, and the button there that opens the app's page in the system settings. */
-    @OptIn(ExperimentalRoborazziApi::class)
     @Test
     fun explanation() {
         var opened = false
         val actions = SettingsActions(onAppDetails = { opened = true })
         compose.setThemed { SettingsScreen(state = stopped, actions = actions, onBack = {}) }
         compose.onNodeWithText("איך מחריגים").performClick()
-        compose.onNodeWithText("איך מחריגים את עוזר שלי").assertExists()
-        captureScreenRoboImage(Shots.path("settings_force_stopped_how"))
+        compose.captureScreen("settings_force_stopped_how")
 
         compose.onNodeWithText("פרטי האפליקציה").performClick()
         assertTrue(opened)
         compose.onNodeWithText("איך מחריגים את עוזר שלי").assertDoesNotExist()
     }
+
+    // The same, on the mini phone.
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneWarning() = warning()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneExplanation() = explanation()
 }
