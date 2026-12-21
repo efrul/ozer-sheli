@@ -32,7 +32,8 @@ data class ContactMatch(val phone: ContactPhone, val score: Double)
 
 /**
  * Looks up contacts for `contacts.find` (`READ_CONTACTS`): by display name, nickname, first name, and family
- * words ("אמא" also finds "Mom" and "אמא שלי").
+ * words ("אמא" also finds "Mom" and "אמא שלי"). The full name said exactly wins over a nickname, and a nickname over
+ * the first word of a longer name, so "נועם" calls "נועם" and not "נועם ומיכל" ([rank]).
  */
 class ContactsDirectory(private val context: Context) {
     fun canRead(): Boolean = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) ==
@@ -46,12 +47,8 @@ class ContactsDirectory(private val context: Context) {
         val keys = listOf(key) + RELATIONS.firstOrNull { key in it }.orEmpty()
         phones()
             .map { phone ->
-                val names = buildList {
-                    add(normalize(phone.name))
-                    add(normalize(phone.name.substringBefore(' ')))
-                    nicknames[phone.contactId]?.forEach { add(normalize(it)) }
-                }
-                ContactMatch(phone, keys.maxOf { Fuzzy.score(it, names) })
+                val nicks = nicknames[phone.contactId].orEmpty()
+                ContactMatch(phone, keys.maxOf { rank(it, phone.name, nicks) })
             }
             .filter { it.score >= MIN_SCORE }
             .sortedWith(compareByDescending<ContactMatch> { it.score }.thenByDescending { it.phone.primary })
@@ -105,7 +102,31 @@ class ContactsDirectory(private val context: Context) {
     }
 
     companion object {
-        private const val MIN_SCORE = 0.7
+        /** The lowest score that counts as a match. */
+        const val MIN_SCORE = 0.7
+
+        // Exact matches by what was matched (docs/design/review-2026-12-use.md, U7). All of them stay above the best
+        // fuzzy score (0.93, a later word of the name), so a typo never beats a name said right.
+        private const val FULL_NAME = 1.0
+        private const val NICKNAME = 0.98
+        private const val FIRST_WORD = 0.96
+
+        /**
+         * How well [key] (normalized) names a contact called [name] with [nicknames], 0..1: [FULL_NAME] for the whole
+         * display name, then [NICKNAME], then [FIRST_WORD] of a longer name, and below them [Fuzzy.score].
+         */
+        fun rank(key: String, name: String, nicknames: List<String> = emptyList()): Double {
+            val full = normalize(name)
+            val nicks = nicknames.map(::normalize).filter { it.isNotEmpty() }
+            val first = full.substringBefore(' ')
+            return when {
+                key.isEmpty() -> 0.0
+                full == key -> FULL_NAME
+                key in nicks -> NICKNAME
+                first == key -> FIRST_WORD
+                else -> Fuzzy.score(key, listOf(full) + nicks).coerceAtMost(FIRST_WORD - 0.01)
+            }
+        }
 
         /** Family words that name the same person in different ways. */
         val RELATIONS: List<List<String>> = listOf(
