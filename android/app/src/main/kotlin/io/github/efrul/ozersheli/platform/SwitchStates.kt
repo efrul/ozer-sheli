@@ -25,8 +25,11 @@ class AndroidSwitchStates(private val context: Context) : SwitchStates {
     override fun isOn(setting: String): Boolean? = try {
         when (setting) {
             "wifi" -> context.getSystemService(WifiManager::class.java)?.isWifiEnabled
+
             "bluetooth" -> context.getSystemService(BluetoothManager::class.java)?.adapter?.isEnabled
+
             "airplane" -> global(Settings.Global.AIRPLANE_MODE_ON)
+
             "location" -> context.getSystemService(LocationManager::class.java)?.let {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) it.isLocationEnabled else null
             }
@@ -40,7 +43,9 @@ class AndroidSwitchStates(private val context: Context) : SwitchStates {
             }
 
             "battery_saver" -> context.getSystemService(PowerManager::class.java)?.isPowerSaveMode
+
             "night_light" -> Settings.Secure.getInt(context.contentResolver, "night_display_activated", 0) == 1
+
             else -> null
         }
     } catch (_: SecurityException) {
