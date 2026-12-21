@@ -29,8 +29,9 @@ REFS = os.path.normpath(os.path.join(HERE, '..', 'references'))
 PACK_KEYS = {'format', 'id', 'version', 'engine', 'name', 'description', 'category', 'tags', 'author', 'license',
              'homepage', 'permissions', 'overrides', 'lexicon', 'lists', 'tools'}
 TOOL_KEYS = {'id', 'kind', 'name', 'description', 'category', 'tags', 'params', 'returns', 'run', 'confirm', 'say',
-             'requires', 'fallback', 'sentences', 'examples', 'negatives', 'followups'}
+             'requires', 'fallback', 'sentences', 'examples', 'negatives', 'followups', 'rows'}
 FOLLOWUP_KEYS = {'label', 'request', 'prefill', 'if'}
+ROWS_KEYS = {'each', 'title', 'detail', 'value', 'badge', 'icon', 'request'}
 MAX_FOLLOWUPS = 3
 PARAM_KEYS = {'type', 'required', 'prefer', 'ask', 'suggest', 'default', 'list'}
 PARAM_TYPES = {'text', 'number', 'integer', 'percent', 'duration', 'time', 'date', 'datetime', 'weekdays', 'boolean',
@@ -683,6 +684,26 @@ def check(pack, path, strict):
                 r.error(W, f'tool {t.get("id")}: a template that is only an app slot ("{{app}}") came in engine 0.4.0; '
                            f'start engine at ">=0.4.0"')
                 break
+
+    # rows came in engine 0.5 (format.md §8.2); an older engine refuses the unknown field.
+    for t in tools:
+        rows = t.get('rows')
+        if rows is None:
+            continue
+        tw = f'tool {t.get("id")} rows'
+        if not isinstance(rows, dict):
+            r.error(tw, 'rows must be a mapping like { each: result.items, title: { he: "{item.name}" } }')
+            continue
+        for k in rows:
+            if k not in ROWS_KEYS and not str(k).startswith('x-'):
+                r.error(tw, f'unknown key "{k}" (known: {", ".join(sorted(ROWS_KEYS))})')
+        each = rows.get('each')
+        if not isinstance(each, str) or not re.match(r'^[A-Za-z_]\w*(\.[A-Za-z_]\w*)+$', each):
+            r.error(tw, 'each names a list of the result or of a step, such as result.items')
+        if not isinstance(rows.get('title'), dict):
+            r.error(tw, 'title is required, a mapping like { he: "{item.name}" }')
+        if floor is not None and floor < (0, 5, 0):
+            r.error(W, f'tool {t.get("id")}: rows came in engine 0.5.0; start engine at ">=0.5.0"')
 
     if strict:
         r.errors += [f'{w} (--strict)' for w in r.warnings]
