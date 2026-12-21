@@ -96,6 +96,8 @@ data class ToolOutcome(
     val data: Map<String, Any?> = emptyMap(),
     val error: String? = null,
     val undo: (suspend () -> Unit)? = null,
+    /** What puts back the states the tool changed, in the order they were changed ([BuiltinResult.restore]). */
+    val restore: List<Restore> = emptyList(),
     /** The rendered `say` of the tool that ran (`he.fail` on failure), when it has one. */
     val say: String? = null,
     /** The rendered `followups` of the tool that ran, after a success; not yet checked against the recognizer. */
@@ -124,6 +126,8 @@ data class StepReport(
     val error: String? = null,
     val durationMillis: Long = 0,
     val undoable: Boolean = false,
+    /** What puts back the states the step changed ([ToolOutcome.restore]), empty when it changed none or failed. */
+    val restore: List<Restore> = emptyList(),
     val say: String? = null,
     val followUps: List<FollowUp> = emptyList(),
     val rows: List<ResultRow> = emptyList(),
@@ -242,6 +246,15 @@ class ToolInvoker(
     private val listener: InvocationListener? = null,
     private val entities: EntityResolver? = null,
 ) {
+    /**
+     * Whether what [toolId] changes can be put back after the process is gone ([BuiltinResult.restore]): it runs a
+     * builtin whose spec says so (`restorable`). A tool of `steps` or an intent is not.
+     */
+    fun restorable(toolId: String): Boolean {
+        val builtin = registry.tool(toolId)?.tool?.run?.builtin ?: toolId
+        return registry.builtins[builtin]?.restorable == true
+    }
+
     /** Calls [toolId] with [args] (plain values or [EntityValue]s). Never throws, except for cancellation. */
     suspend fun invoke(toolId: String, args: Map<String, Any?>, context: BuiltinContext): ToolOutcome =
         invoke(toolId, args, context, depth = 0, visited = emptySet())
@@ -380,6 +393,7 @@ class ToolInvoker(
                     data = result.data,
                     error = result.error,
                     undo = result.undo,
+                    restore = result.steps.flatMap { it.restore },
                     intents = result.steps.flatMap { it.intents },
                     steps = result.steps,
                     stepValues = result.values,
@@ -404,7 +418,15 @@ class ToolInvoker(
                 BuiltinResult.fail("${builtin.id}: ${e.message ?: e::class.simpleName}")
             }
         val data = result.data.mapValues { (_, v) -> Values.plain(v) }
-        return ToolOutcome(toolId, ok = result.ok, data = data, error = result.error, undo = result.undo)
+        val restore = listOfNotNull(result.restore.takeIf { result.ok && !context.dryRun })
+        return ToolOutcome(
+            toolId,
+            ok = result.ok,
+            data = data,
+            error = result.error,
+            undo = result.undo,
+            restore = restore,
+        )
     }
 
     private suspend fun launch(tool: Tool, template: IntentTemplate, scope: Scope): ToolOutcome {
@@ -475,6 +497,7 @@ class ToolInvoker(
                     error = outcome.error,
                     durationMillis = millis,
                     undoable = outcome.undo != null,
+                    restore = if (outcome.ok) outcome.restore else emptyList(),
                     say = outcome.say,
                     followUps = outcome.followUps,
                     rows = outcome.rows,

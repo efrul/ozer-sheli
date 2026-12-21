@@ -239,6 +239,8 @@ class AutomationsTest {
                 "done",
                 "manual",
                 "manual_failed",
+                "restored",
+                "restore_failed",
             ),
             FireOutcome.entries.map { it.key }.toSet(),
         )
@@ -260,5 +262,29 @@ class AutomationsTest {
         val failed = runner.runNow(automation(steps = steps), at("2026-12-17T12:00"))
         assertEquals(FireOutcome.MANUAL_FAILED, failed.outcome)
         assertEquals("no permission", failed.error)
+    }
+
+    @Test
+    fun `putting back runs the last change first, and one that fails does not stop the rest`() = runTest {
+        val at = ZonedDateTime.of(LocalDateTime.parse("2026-12-16T09:00"), ZoneId.of("Asia/Jerusalem"))
+        val restores = listOf(
+            Restore("notes.create", mapOf("text" to "first")),
+            Restore("contacts.find", mapOf("query" to "x")),
+            Restore("notes.create", mapOf("text" to "last")),
+        )
+        val run = runner.putBack("a1", restores, at)
+        assertEquals(listOf("last", "first"), notes.calls.map { it["text"] })
+        assertEquals(FireOutcome.RESTORE_FAILED, run.outcome)
+        assertEquals(listOf(StepStatus.OK, StepStatus.FAILED, StepStatus.OK), run.steps.map { it.status })
+        assertEquals("no permission", run.error)
+        assertEquals(FireOutcome.RESTORED, runner.putBack("a1", restores.take(1), at).outcome)
+    }
+
+    @Test
+    fun `a trigger's answer tells its end`() {
+        val end = mapOf("watch" to "headphones", "state" to "disconnected", "text" to "כשמנתקים אוזניות")
+        assertEquals("כשמנתקים אוזניות" to end, AutomationRunner.endOf(mapOf("watch" to "headphones", "end" to end)))
+        assertNull(AutomationRunner.endOf(mapOf("watch" to "battery_low")))
+        assertNull(AutomationRunner.endOf(mapOf("end" to mapOf("watch" to "wifi"))), "an end without words")
     }
 }

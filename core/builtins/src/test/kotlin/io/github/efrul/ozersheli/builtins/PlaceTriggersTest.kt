@@ -27,22 +27,27 @@ class PlaceTriggersTest {
     fun `arriving home is watched in a circle around where home was saved`() = runTest {
         val arrive = trigger.answer("place" to "home")
         assertTrue(arrive.ok)
+        val circle = mapOf(
+            "watch" to "place",
+            "place" to "home",
+            "radius" to 150L,
+            "latitude" to home.latitude,
+            "longitude" to home.longitude,
+        )
         assertEquals(
-            mapOf(
-                "watch" to "place",
-                "place" to "home",
+            circle + mapOf(
                 "state" to "arrive",
-                "radius" to 150L,
-                "latitude" to home.latitude,
-                "longitude" to home.longitude,
                 "text" to "כשמגיעים הביתה",
                 "permissions" to listOf(DeviceEvents.FINE_LOCATION, DeviceEvents.BACKGROUND_LOCATION),
+                // Its end, for "בסיום": leaving the same circle.
+                "end" to circle + mapOf("state" to "leave", "text" to "כשיוצאים מהבית"),
             ),
             arrive.data,
         )
         assertNull(arrive.data["at"], "a place trigger never answers a time")
         val leave = trigger.answer("place" to "HOME", "state" to "leave", "radius" to 300)
         assertEquals("כשיוצאים מהבית", leave.data["text"])
+        assertNull(leave.data["end"], "leaving has no end")
         assertEquals("leave", leave.data["state"])
         assertEquals(300L, leave.data["radius"])
         // As a pack's number param may give it.

@@ -299,6 +299,11 @@ data class AutomationRunEntry(
  * trigger ends, even after the process was stopped (ADR-0019: the undo of a run lives in memory only). [previous] is the
  * value before the step as JSON, in the form the step's tool reads (`{"on": true}`, `{"level": 7}`). Rows are deleted
  * once restored, and go with their automation.
+ *
+ * Since 0.5 (docs/platform/automation.md §3.1): [toolId] is the builtin that puts the value back (`volume.set` for a
+ * step of `volume.adjust`), and [previous] its arguments. One row of each automation that has any is [END] rather
+ * than a value: [previous] is then the answer of the trigger's end, which the events are matched against, kept with
+ * the values because an automation that ran its last time is no longer armed.
  */
 @Entity(
     tableName = "automation_restores",
@@ -319,7 +324,12 @@ data class AutomationRestore(
     val toolId: String,
     val previous: String,
     val savedAt: Long,
-)
+) {
+    companion object {
+        /** [toolId] of the row that keeps when the trigger ends. */
+        const val END = "automation.end"
+    }
+}
 
 /**
  * A personal action (ADR-0019, docs/design/screens.md §17): its [name], which is also what to say to run it, its [icon]

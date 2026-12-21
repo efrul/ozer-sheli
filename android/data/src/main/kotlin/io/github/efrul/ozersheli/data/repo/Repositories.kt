@@ -8,6 +8,7 @@ import io.github.efrul.ozersheli.data.db.NoteDao
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.db.ReminderDao
 import io.github.efrul.ozersheli.data.model.Arming
+import io.github.efrul.ozersheli.data.model.AutomationRestore
 import io.github.efrul.ozersheli.data.model.AutomationRunEntry
 import io.github.efrul.ozersheli.data.model.AutomationWords
 import io.github.efrul.ozersheli.data.model.HistoryEntry
@@ -607,6 +608,62 @@ class AutomationsRepository(private val db: OzerDatabase, private val clock: Clo
 
     /** [watching] as it is now. */
     suspend fun watchingNow(): List<SavedAutomation> = dao.watching()
+
+    /**
+     * Keeps what automation [id]'s steps changed, to put back when its trigger ends: [values] as (step id, builtin,
+     * arguments as JSON), the order they were changed in, and [end], the trigger's answer for its end, as JSON.
+     * Values already kept are not replaced: they are what was there before the first of the runs, which is what
+     * goes back. Returns false when nothing was kept.
+     */
+    suspend fun keepRestores(id: String, end: String, values: List<Triple<String, String, String>>): Boolean =
+        db.withTransaction {
+            if (values.isEmpty() || dao.get(id) == null || dao.restores(id).isNotEmpty()) return@withTransaction false
+            val now = clock.millis()
+            val endRow = AutomationRestore(
+                automationId = id,
+                stepId = "",
+                toolId = AutomationRestore.END,
+                previous = end,
+                savedAt = now,
+            )
+            val rows = listOf(endRow) +
+                values.map { (step, builtin, args) ->
+                    AutomationRestore(
+                        automationId = id,
+                        stepId = step,
+                        toolId = builtin,
+                        previous = args,
+                        savedAt = now,
+                    )
+                }
+            dao.insertRestores(rows)
+            true
+        }
+
+    /** The values kept for automation [id] ([keepRestores]), the order they were changed in, without its end. */
+    suspend fun restores(id: String): List<AutomationRestore> =
+        dao.restores(id).filter { it.toolId != AutomationRestore.END }
+
+    /** Takes away what was kept for automation [id]: it was put back, or is no longer to be. */
+    suspend fun dropRestores(id: String) = dao.deleteRestores(id)
+
+    /** The ends that automations wait for to put values back ([AutomationRestore.END] rows), the oldest first. */
+    suspend fun restoreEnds(): List<AutomationRestore> = dao.restoreEnds()
+
+    /** [restoreEnds], as it changes. */
+    val restoreEndsFlow: Flow<List<AutomationRestore>> = dao.observeRestoreEnds()
+
+    /**
+     * Sets what happens to automation [id]'s changes when its trigger ends: [SavedAutomation.END_KEEP] or
+     * [SavedAutomation.END_RESTORE]. Keeping drops what was kept to put back.
+     */
+    suspend fun setOnEnd(id: String, onEnd: String): SavedAutomation? = db.withTransaction {
+        require(onEnd == SavedAutomation.END_KEEP || onEnd == SavedAutomation.END_RESTORE) { "onEnd is '$onEnd'" }
+        val automation = dao.get(id) ?: return@withTransaction null
+        if (onEnd == SavedAutomation.END_KEEP) dao.deleteRestores(id)
+        if (automation.onEnd == onEnd) return@withTransaction automation
+        automation.copy(onEnd = onEnd, updatedAt = clock.millis()).also { dao.update(it) }
+    }
 
     /** Saves a confirmed automation: its [plan] as ozer-plan/1 JSON and what it does in [words]. */
     suspend fun add(plan: String, words: AutomationWords, id: String = UUID.randomUUID().toString()): SavedAutomation {

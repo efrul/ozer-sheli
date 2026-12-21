@@ -9,6 +9,7 @@ import android.provider.Settings
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
+import io.github.efrul.ozersheli.engine.Restore
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.roundToInt
@@ -59,7 +60,11 @@ class RingerSet(private val context: Context) : Builtin {
         }
         return try {
             audio.ringerMode = mode
-            BuiltinResult(data = data, undo = { runCatching { audio.ringerMode = before } })
+            BuiltinResult(
+                data = data,
+                undo = { runCatching { audio.ringerMode = before } },
+                restore = Restore(id, mapOf("mode" to name(before))),
+            )
         } catch (e: SecurityException) {
             this.context.openScreen(this.context.policyAccessScreen())
             BuiltinResult.fail(NO_ACCESS)
@@ -107,7 +112,11 @@ class DndSet(private val context: Context) : Builtin {
         }
         return try {
             manager.setInterruptionFilter(filter)
-            BuiltinResult(data = data, undo = { runCatching { manager.setInterruptionFilter(before) } })
+            BuiltinResult(
+                data = data,
+                undo = { runCatching { manager.setInterruptionFilter(before) } },
+                restore = Restore(id, mapOf("state" to if (wasOn) "on" else "off")),
+            )
         } catch (e: SecurityException) {
             BuiltinResult.fail(NO_ACCESS)
         }

@@ -58,7 +58,26 @@ enum class FireOutcome(val key: String) {
 
     /** Run by hand, and one of the steps failed. Not counted as a run. */
     MANUAL_FAILED("manual_failed"),
+
+    /** The trigger ended, and what the steps changed was put back ("בסיום: להחזיר למה שהיה"). Not counted as a run. */
+    RESTORED("restored"),
+
+    /** The trigger ended, and putting back what the steps changed failed for one of them. Not counted as a run. */
+    RESTORE_FAILED("restore_failed"),
 }
+
+/**
+ * When a trigger ends, and what of the steps can be put back then ("בסיום", docs/platform/automation.md §3.1):
+ * [text] says when it ends ("כשמנתקים אוזניות"), [data] is the trigger's answer for its end, which the app matches
+ * events against like the trigger's own, and the steps' ids are split into those that can be put back
+ * ([restorable]: the torch, the volume, the ringer) and those that cannot ([notRestorable]: a message, opening an app).
+ */
+data class AutomationEnd(
+    val text: String,
+    val data: Map<String, Any?>,
+    val restorable: List<String>,
+    val notRestorable: List<String>,
+)
 
 /**
  * One entry of the run history (automation.md §6): when the trigger fired and with what data, what happened, every
@@ -142,6 +161,46 @@ class AutomationRunner(
     }
 
     /**
+     * How [plan]'s trigger ends, or null when it has none: a time, a low battery, leaving or disconnecting, or no
+     * trigger at all. The trigger's tool answers it as `end` ([NextFire]), and runs as a dry run.
+     */
+    suspend fun end(plan: Plan, now: ZonedDateTime): AutomationEnd? {
+        val next = next(Automation("", plan.copy(options = plan.options.copy(repeat = RepeatOption.Always))), now)
+        val data = when (next) {
+            is NextFire.At -> next.data
+            is NextFire.Event -> next.data
+            is NextFire.Never -> return null
+        }
+        return endOf(data)?.let { (text, end) ->
+            val (can, cannot) = plan.steps.partition { invoker.restorable(it.call) }
+            AutomationEnd(text, end, can.map { it.id }, cannot.map { it.id })
+        }
+    }
+
+    /**
+     * Puts back what an automation's steps changed, now that its trigger ended: each [Restore] runs in the reverse of
+     * the order they were made, without asking, and one that fails does not stop the rest. Returns a step report for
+     * each, with the builtin's id as its id.
+     */
+    suspend fun putBack(automationId: String, restores: List<Restore>, now: ZonedDateTime): AutomationRun {
+        val context = BuiltinContext(now.toLocalDateTime(), dryRun = false, now.zone, now.offset)
+        val steps = restores.asReversed().map { restore ->
+            val outcome = invoker.invoke(restore.builtin, restore.args, context)
+            StepReport(
+                id = restore.builtin,
+                call = restore.builtin,
+                status = if (outcome.ok) StepStatus.OK else StepStatus.FAILED,
+                ranToolId = outcome.ranToolId,
+                data = outcome.data,
+                error = outcome.error,
+            )
+        }
+        val failed = steps.firstOrNull { it.status == StepStatus.FAILED }
+        val outcome = if (failed == null) FireOutcome.RESTORED else FireOutcome.RESTORE_FAILED
+        return AutomationRun(automationId, now.toInstant(), outcome, steps = steps, error = failed?.error)
+    }
+
+    /**
      * [automation]'s trigger fired at [firedAt] with [trigger] data ([NextFire.At.data] for a time trigger). Runs the
      * plan when the rules above allow, with [firedAt] as `now`; [paused] is the "pause all automations" switch.
      */
@@ -195,6 +254,14 @@ class AutomationRunner(
     }
 
     companion object {
+        /** The `end` of a trigger's answer ([NextFire] data) and its text, or null when the trigger has no end. */
+        fun endOf(answer: Map<String, Any?>): Pair<String, Map<String, Any?>>? {
+            @Suppress("UNCHECKED_CAST")
+            val end = answer["end"] as? Map<String, Any?> ?: return null
+            val text = end["text"]?.let { Values.text(it) }?.ifBlank { null } ?: return null
+            return text to end
+        }
+
         /** The cooldown of a plan without `options.cooldown` (automation.md §6). */
         val DEFAULT_COOLDOWN: Duration = Duration.ofMinutes(1)
 

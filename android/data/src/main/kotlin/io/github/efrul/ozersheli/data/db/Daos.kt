@@ -291,6 +291,12 @@ interface AutomationDao {
 
     @Query("DELETE FROM automation_restores WHERE automationId = :id")
     suspend fun deleteRestores(id: String)
+
+    @Query("SELECT * FROM automation_restores WHERE toolId = :end ORDER BY id")
+    suspend fun restoreEnds(end: String = AutomationRestore.END): List<AutomationRestore>
+
+    @Query("SELECT * FROM automation_restores WHERE toolId = :end ORDER BY id")
+    fun observeRestoreEnds(end: String = AutomationRestore.END): Flow<List<AutomationRestore>>
 }
 
 @Dao
