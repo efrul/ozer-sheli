@@ -4,6 +4,7 @@ import io.github.efrul.ozersheli.nlu.Lexicon
 import io.github.efrul.ozersheli.nlu.SlotSpec
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
+import io.github.efrul.ozersheli.nlu.TimePreference
 import io.github.efrul.ozersheli.nlu.match.HebrewFuzzy
 import java.time.LocalDateTime
 import kotlin.math.floor
@@ -74,6 +75,7 @@ internal class SlotParsers(private val lexicon: Lexicon, private val fuzzy: Hebr
                 ?.let { ParsedSlot(SlotValue.Time(it, raw)) }
 
             SlotType.DATE -> HebrewDates.parseWords(words, now.toLocalDate())
+                ?.takeIf { it.calendar || spec.prefer != TimePreference.CALENDAR }
                 ?.let { ParsedSlot(SlotValue.Date(it.date, raw)) }
 
             SlotType.DATETIME -> HebrewDateTimes.parseWords(words, now, spec.prefer)

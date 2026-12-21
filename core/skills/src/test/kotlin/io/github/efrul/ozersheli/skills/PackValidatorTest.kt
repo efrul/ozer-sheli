@@ -277,6 +277,36 @@ class PackValidatorTest {
     }
 
     @Test
+    fun `prefer calendar needs engine 0_5 and a date param`() {
+        fun issues(engine: String, type: String = "date") = validator
+            .validate(
+                TestEnv.parse(
+                    """
+                    format: ozer-pack/1
+                    id: test.dates
+                    version: 1.0.0
+                    engine: "$engine"
+                    name: { he: "א" }
+                    category: tools
+                    tools:
+                      - id: test.dates.until
+                        name: { he: "כלי" }
+                        params:
+                          date: { type: $type, required: true, prefer: calendar }
+                        run: { builtin: test.echo }
+                    """.trimIndent(),
+                ),
+            )
+            .issues.filter { it.rule == "engine-feature" || it.rule == "param" }.map { it.rule }
+
+        assertEquals(emptyList<String>(), issues(">=0.5.0"))
+        // Engine 0.4 does not know the value, and would refuse the pack.
+        assertEquals(listOf("engine-feature"), issues(">=0.4.0"))
+        // On a time param it does nothing.
+        assertEquals(listOf("param"), issues(">=0.5.0", type = "time"))
+    }
+
+    @Test
     fun `a template that is only an app slot needs engine 0_4`() {
         fun errors(engine: String, template: String = "{app}", type: String = "app") = validator
             .validate(

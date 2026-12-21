@@ -135,7 +135,8 @@ params:
   time:
     type: time
     required: true
-    prefer: morning              # time policy: future (default) | morning | daytime ("בערב" alone is 19:00)
+    prefer: morning              # time policy: future (default) | morning | daytime ("בערב" alone is 19:00);
+                                 # on a date param, calendar (engine 0.5): only a day of a month ("כ״ו בטבת", "5 בינואר"), not "שבת" or "מחר"
     ask: { he: "לאיזו שעה?" }    # question when missing
     suggest: ["07:00", "08:00"]  # ready-made answer chips
   label:
@@ -153,7 +154,7 @@ params:
 | `number`, `integer`, `percent` | number | |
 | `duration` | seconds | `{d.minutes}`, `{d.seconds}`, `{d.human}` |
 | `time` | `HH:mm` | `{t.hour}`, `{t.minute}` |
-| `date` | `yyyy-MM-dd` | `{d.weekday}`, `{d.hebrew}` |
+| `date` | `yyyy-MM-dd` | `{d.weekday}`, `{d.hebrew}`. Also said as a Hebrew date ("כ״ו בטבת", "כו טבת") or "יום חמישי עוד שבועיים" |
 | `datetime` | ISO-8601 | `{w.epochMillis}`, `{w.time}`, `{w.date}` |
 | `weekdays` | list of days 1–7 | Sunday = 1. Days that repeat: "כל יום ראשון", "בימי חול", "כל"; one day alone ("ביום חמישי") is a date |
 | `boolean` | `true` / `false` | |
@@ -362,7 +363,7 @@ A `plan` checks the compound reading: `kind`, `trigger`, `conditions` and `steps
 | `content.query` reads a provider whose authority is written out in `uri`, not the user's messages, calls, contacts, calendar or settings, with its own args only (`content-query`) | error |
 | A tool that sends, calls or deletes, or passes what it read from another app (`app.query`, `content.query`) on to an intent, uses `confirm: always` (`confirm-sensitive`) | warning |
 | `engine` starts at the app version that has every builtin the pack runs (`engine-builtin`) | error |
-| `engine` starts at the engine that knows every format field the pack uses: `component` needs 0.3.0, a template that is only `{app}` 0.4.0, `summary` 0.5.0 (`engine-feature`) | error |
+| `engine` starts at the engine that knows every format field the pack uses: `component` needs 0.3.0, a template that is only `{app}` 0.4.0, `prefer: calendar` and `summary` 0.5.0 (`engine-feature`) | error |
 | `summary` longer than 80 characters (`summary`) | warning |
 | At least 3 examples for every tool with `sentences` | error |
 | At least 10 examples and 3 negatives for every tool with `sentences` | warning |
