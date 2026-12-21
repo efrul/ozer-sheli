@@ -17,8 +17,8 @@
         "plans": 95.0,
         "noisyIntent": null,
         "futurePlans": 10.0,
-        "latencyP50Ms": 5.74,
-        "latencyP95Ms": 17.51
+        "latencyP50Ms": 6.39,
+        "latencyP95Ms": 19.39
     },
     "intents": {
         "alarm.next": {
@@ -63,8 +63,8 @@
         },
         "brightness.set": {
             "lines": 127,
-            "accuracy": 100.0,
-            "exact": 100.0
+            "accuracy": 99.2,
+            "exact": 99.2
         },
         "calc.evaluate": {
             "lines": 31,
@@ -118,6 +118,11 @@
         },
         "contacts.number": {
             "lines": 56,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "contacts.show": {
+            "lines": 1,
             "accuracy": 100.0,
             "exact": 100.0
         },
@@ -362,9 +367,9 @@
             "exact": 100.0
         },
         "web.search": {
-            "lines": 18,
-            "accuracy": 72.2,
-            "exact": 72.2
+            "lines": 17,
+            "accuracy": 70.6,
+            "exact": 70.6
         },
         "whatsapp.send": {
             "lines": 8,
@@ -400,8 +405,8 @@
         },
         "fem": {
             "lines": 781,
-            "intent": 99.4,
-            "exact": 99.4,
+            "intent": 99.3,
+            "exact": 99.3,
             "rejection": 95.8
         },
         "future": {
@@ -649,7 +654,7 @@
             "text": "מי כתב את התנ\"ך",
             "expected": "web.search",
             "got": "notifications.read 0.67",
-            "reason": "expected web.search (ranked #2)"
+            "reason": "expected web.search (ranked #3)"
         },
         {
             "id": "old-o440",
@@ -677,7 +682,7 @@
             "text": "מי המציא את הטלפון",
             "expected": "web.search",
             "got": "contacts.number 0.67",
-            "reason": "expected web.search (ranked #2)"
+            "reason": "expected web.search (ranked #3)"
         },
         {
             "id": "old-o483",
@@ -811,6 +816,13 @@
             "expected": "calendar.events",
             "got": "reminders.list 0.86 {\"range\":\"today\"}",
             "reason": "expected calendar.events (ranked #4)"
+        },
+        {
+            "id": "old-w-brightness-חזק-impf-1741",
+            "text": "חזקי את בהירות הטלפון",
+            "expected": "brightness.set",
+            "got": "contacts.number 0.95 {\"contact\":{\"query\":\"חזקי את בהירות\"}}",
+            "reason": "expected brightness.set (ranked #2)"
         },
         {
             "id": "old-w-shop_show-אמור-inf-1866",

@@ -15,7 +15,12 @@ lexicon:
   he:
     rules:
       song_word: "(שיר|שירים|השיר|השירים|אלבום|האלבום|פלייליסט|הפלייליסט|רשימת השמעה|מוזיקה|מוסיקה|להקה|הלהקה|זמר|הזמר|זמרת|הזמרת)"
-      music_app_word: "(בנגן|בנגן המוזיקה|באפליקציית המוזיקה|במוזיקה)"
+      music_app_word: "(בנגן|בנגן המוזיקה|בנגן המוסיקה|באפליקציית המוזיקה|באפליקציית המוסיקה|במוזיקה|במוסיקה)"
+    verbs:
+      sound:                            # "תשמיע לי את…": pack-local, so a specific name
+        fut: [תשמיע, תשמיעי, תשמיעו]
+        imp: [השמיעי, השמיעו]             # not "השמע": it is "the sound" in "עוצמת השמע"
+        inf: [להשמיע]
 
 lists:
   # Players that take a request by name, with the package that receives it, so no chooser opens. Only players seen
@@ -53,6 +58,12 @@ tools:
         # lullaby) a near match.
         - "~play [את] <song_word> [של] {query} [<music_app_word>]"
         - "~play [את] {query} [<music_app_word>]"
+        # "תשמיע לי את שרית חדד" (U64). Not "תפעיל את…": an app, an automation or a macro of that name would be read
+        # as a song, since their names are not known while a request is read.
+        # With "את": "תשמיע מוזיקה שקטה" is the player's play (media.control), not a song named "שקטה".
+        - "~sound את [<song_word> [של]] {query} [<music_app_word>]"
+        # "תנגן לעידן רייכל": play (songs) by the artist (U60).
+        - "~play ל{query} [<music_app_word>]"
         - "~play [את] [<song_word> [של]] {query} (ב|עם|דרך) {player}"
         - "~play (ב|עם|דרך) {player} [את] [<song_word> [של]] {query}"
         - "~put [את] <song_word> [של] {query}"
@@ -103,7 +114,18 @@ tools:
       - text: "תנגן בסמסונג מיוזיק את ירושלים של זהב"
         params: { query: "ירושלים של זהב", player: com.sec.android.app.music }
       - "תחפש שירים בנגן"
+      - text: "תנגן לעידן רייכל"
+        params: { query: "עידן רייכל" }
+      - "תנגני לשלמה ארצי"
+      - text: "תשמיע לי את שרית חדד"
+        params: { query: "שרית חדד" }
+      - "תשמיעי את השירים של עומר אדם"
+      - "להשמיע את ירושלים של זהב"
     negatives:
+      - "תשמיע לי את ההודעות"
+      - "תשמיעי לי את ההודעה האחרונה"
+      - "תשמיע מוזיקה שקטה"
+      - "תפעיל את האוטומציה של הבוקר"
       - "תפעיל את וייז"
       - "תפעילו את בוקר טוב"
       - "תנגן"

@@ -196,8 +196,19 @@ class PackTester(
         found.exceptionOrNull()?.let {
             return base.copy(message = "recognizer error: ${it.message ?: it::class.simpleName}")
         }
-        val candidates = found.getOrThrow()
-        val top = candidates.firstOrNull() ?: return base.copy(message = "nothing was recognized")
+        val ranked = found.getOrThrow()
+        val first = ranked.firstOrNull() ?: return base.copy(message = "nothing was recognized")
+        // A trigger and a condition that read the same words as well are told apart by the marker ("כש", "אם"), not
+        // by their order here: either may come first.
+        val tied = ranked.firstOrNull { it.toolId == toolId && it.score == first.score }
+        val candidates = if (tied != null && first.toolId != toolId &&
+            markerChooses(tool ?: toolLookup(toolId), first)
+        ) {
+            listOf(tied) + (ranked - tied)
+        } else {
+            ranked
+        }
+        val top = candidates.first()
         if (top.toolId != toolId) {
             val rank = candidates.indexOfFirst { it.toolId == toolId }
             val note = if (rank >

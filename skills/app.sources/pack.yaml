@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: app.sources
-version: 0.1.1
+version: 0.2.0
 engine: ">=0.5.0"
 name: { he: "מקורות: ספריא ופרדס", en: "Sources: Sefaria and Pardes" }
 description: { he: "פתיחת פרק או פסוק בתנ״ך ודף גמרא לפי השם (\"בראשית כג\"), בפרדס או בספריא, וחיפוש בשתיהן. כשלא אומרים איפה, העוזר שואל. בלי האפליקציה של ספריא נפתח האתר." }
@@ -23,6 +23,21 @@ lexicon:
       open_word: "(~open|~show|~read|~find)"
 
 lists:
+  # Prayers and texts that are known by name: alone, they open a search in Sefaria (U66). The ids are only names; each
+  # has its own step in sefaria.prayer, with the words to search.
+  prayer:
+    - { id: bedtime_shema, he: [קריאת שמע על המיטה, קריאת שמע שעל המיטה, שמע על המיטה] }
+    - { id: kiddush_levana, he: [ברכת הלבנה, קידוש לבנה, קידוש הלבנה] }
+    - { id: birkat_hamazon, he: [ברכת המזון, בירכת המזון] }
+    - { id: tefilat_haderech, he: [תפילת הדרך] }
+    - { id: asher_yatzar, he: [אשר יצר, ברכת אשר יצר] }
+    - { id: birkat_hagomel, he: [ברכת הגומל] }
+    - { id: birkot_hashachar, he: [ברכות השחר] }
+    - { id: lecha_dodi, he: [לכה דודי] }
+    - { id: al_hamichya, he: [על המחיה, ברכה מעין שלוש, מעין שלוש] }
+    - { id: birkat_hailanot, he: [ברכת האילנות] }
+    - { id: avinu_malkenu, he: [אבינו מלכנו] }
+    - { id: nishmat, he: [נשמת כל חי] }
   # The two apps. The first name is the chip under the question, so it says "ב": from engine 0.4 an app's name alone
   # ("פרדס") is a request of its own, which opens the app.
   reader:
@@ -327,6 +342,10 @@ tools:
         # "שבת בשמונה" answers "מתי?", and "חלון" looks like "חולין".
         - "[מסכת|גמרא|גמרא מסכת] {tractate} (דף ({daf}|{daf_letters})|{daf_said}) [{amud}] [{app}]"
         - "{known_tractate} ({daf}|{daf_letters}) [{amud}] [{app}]"
+        # With the verb, so a tractate beats opening an app of that name ("תפתח בבא מציעא נט", U66).
+        - "<open_word> [את] [מסכת|גמרא] {known_tractate} ({daf}|{daf_letters}) [{amud}] [{app}]"
+        - "<open_word> [את] [מסכת|גמרא] {tractate} דף ({daf}|{daf_letters}) [{amud}] [{app}]"
+        - "<open_word> [את] [מסכת|גמרא] {known_tractate}"
         - "(מסכת|גמרא|גמרא מסכת) {tractate} ({daf}|{daf_letters}) [{amud}] [{app}]"
         - "{tractate} ({daf}|{daf_letters}) [{amud}] {app}"
         - "{app} [מסכת|גמרא|גמרא מסכת] {tractate} ([דף] ({daf}|{daf_letters})|{daf_said}) [{amud}]"
@@ -360,6 +379,10 @@ tools:
       - text: "לפתוח נדה ל״ג בספריא"
         params: { tractate: Niddah, daf: 33, app: sefaria }
       - "ב״ק דף פ״ג"
+      - text: "תפתח בבא מציעא נט"
+        params: { known_tractate: Bava_Metzia, daf_letters: "59" }
+      - "תפתחי את סנהדרין לז בספריא"
+      - "תפתח את בבא קמא"
     negatives:
       - "מה הדף היומי"
       - "תפתח את ספריא"
@@ -453,6 +476,54 @@ tools:
       - "תפתח את ספריא"
       - "חפש בפתקים כיבוד אב"
       - "תחפש בפרדס הלכות שבת"
+
+  - id: sefaria.prayer
+    kind: action
+    name: { he: "תפילה בספריא" }
+    description: { he: "פותח בספריא חיפוש של תפילה או טקסט מוכר לפי השם: \"קריאת שמע על המיטה\", \"ברכת הלבנה\", \"תפילת הדרך\". חיפוש של מילים אחרות: sefaria.search. מתי מגיע זמן: זמני היום." }
+    params:
+      prayer: { type: enum, list: prayer, required: true, ask: { he: "איזו תפילה?" } }
+    run:
+      steps:
+        - { call: sefaria.search, args: { query: "קריאת שמע על המיטה" }, if: "prayer == 'bedtime_shema'" }
+        - { call: sefaria.search, args: { query: "ברכת הלבנה" }, if: "prayer == 'kiddush_levana'" }
+        - { call: sefaria.search, args: { query: "ברכת המזון" }, if: "prayer == 'birkat_hamazon'" }
+        - { call: sefaria.search, args: { query: "תפילת הדרך" }, if: "prayer == 'tefilat_haderech'" }
+        - { call: sefaria.search, args: { query: "אשר יצר" }, if: "prayer == 'asher_yatzar'" }
+        - { call: sefaria.search, args: { query: "ברכת הגומל" }, if: "prayer == 'birkat_hagomel'" }
+        - { call: sefaria.search, args: { query: "ברכות השחר" }, if: "prayer == 'birkot_hashachar'" }
+        - { call: sefaria.search, args: { query: "לכה דודי" }, if: "prayer == 'lecha_dodi'" }
+        - { call: sefaria.search, args: { query: "ברכה מעין שלוש" }, if: "prayer == 'al_hamichya'" }
+        - { call: sefaria.search, args: { query: "ברכת האילנות" }, if: "prayer == 'birkat_hailanot'" }
+        - { call: sefaria.search, args: { query: "אבינו מלכנו" }, if: "prayer == 'avinu_malkenu'" }
+        - { call: sefaria.search, args: { query: "נשמת כל חי" }, if: "prayer == 'nishmat'" }
+    confirm: never
+    say:
+      he: "פתחתי בספריא את {prayer}."
+      he.fail: "לא הצלחתי לפתוח את ספריא."
+    sentences:
+      he:
+        - "[<open_word>] [את] [(תפילת|ברכת|נוסח|הנוסח של|את הנוסח של)] {prayer} [(ב|עם) <sefaria>]"
+        - "(מה|איך) (הנוסח|נוסח) של {prayer}"
+    examples:
+      - text: "קריאת שמע על המיטה"
+        params: { prayer: bedtime_shema }
+      - text: "תפתח ברכת הלבנה"
+        params: { prayer: kiddush_levana }
+      - "תפתחי את ברכת המזון"
+      - "תפילת הדרך"
+      - "תראה לי את אשר יצר"
+      - "הנוסח של ברכת הגומל"
+      - "ברכות השחר בספריא"
+      - "לכה דודי"
+      - "מה הנוסח של על המחיה"
+      - "תפתחו את קידוש לבנה בספריא"
+      - "איך נוסח של תפילת הדרך"
+    negatives:
+      - "מתי הבדלה"
+      - "תזכיר לי לברך ברכת המזון"
+      - "תחפש בגוגל תפילת הדרך"
+      - "מתי אפשר לקדש לבנה"
 
   - id: source.open
     kind: action

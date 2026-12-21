@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.platform
 
 import android.app.assist.AssistStructure
+import android.graphics.Bitmap
 
 /**
  * The text of the screen the assistant was opened over (docs/platform/assistant.md §4.5): what Android hands the
@@ -12,12 +13,25 @@ class ScreenContent {
     var text: String? = null
         private set
 
+    /**
+     * The screenshot of that screen, from `onHandleScreenshot`, when "use screenshot" is on in the phone's assistant
+     * settings (U65). In memory only, like [text], until `screen.capture` saves it or the window closes.
+     */
+    @Volatile
+    var screenshot: Bitmap? = null
+        private set
+
     fun update(text: String?) {
         this.text = text?.takeIf { it.isNotBlank() }
     }
 
+    fun update(screenshot: Bitmap?) {
+        this.screenshot = screenshot
+    }
+
     fun clear() {
         text = null
+        screenshot = null
     }
 
     companion object {
@@ -58,6 +72,35 @@ class ScreenContent {
             .distinct()
             .take(limit)
             .toList()
+
+        // A street word, the street's name (one to four words), a house number, and maybe ", city" after it.
+        private val ADDRESS = Regex(
+            """(?<![א-ת])[בל]?((?:רחוב|רח['׳]|שדרות|שד['׳]|דרך|סמטת|כיכר)\s+[א-ת"׳'-]+(?:\s+[א-ת"׳'-]+){0,3}""" +
+                """\s+\d{1,4}[א-ת]?(?:\s*,\s*(?!קומה|דירה|כניסה)[א-ת][א-ת-]*(?:\s+[א-ת][א-ת-]*){0,2})?)""",
+        )
+
+        /**
+         * Street addresses in [text] ("רחוב הרצל 12, רמת גן"), first seen first, at most [limit] (U33). Only an address
+         * that starts with a street word, so that "קו 71" or "בעוד 5 דקות" is not one.
+         */
+        fun addresses(text: String, limit: Int = 2): List<String> = ADDRESS.findAll(text)
+            .map { it.groupValues[1].replace(Regex("\\s+"), " ").trim().trimEnd(',') }
+            .distinct()
+            .take(limit)
+            .toList()
+
+        /** The shortest line that says something: a clock ("08:31") or a word or two ("היום") does not. */
+        private const val MIN_GIST = 12
+        private const val MAX_GIST = 80
+
+        /**
+         * What a reminder "על זה" is about (U33): the last line of [text] long enough to say something, such as a
+         * chat's latest message, cut at [MAX_GIST] characters; null when there is none.
+         */
+        fun gist(text: String): String? = text.lines()
+            .map { it.trim() }
+            .lastOrNull { line -> line.length >= MIN_GIST && line.any { it in 'א'..'ת' || it.isLetter() } }
+            ?.let { if (it.length <= MAX_GIST) it else it.take(MAX_GIST).substringBeforeLast(' ') + "…" }
 
         /** "0501234567" as it is said and shown: "050-1234567", or "02-1234567" for a two-digit area code. */
         fun display(number: String): String = when {
