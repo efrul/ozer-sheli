@@ -212,8 +212,6 @@ private val MAY_BE_CUT = setOf(
     "טיימר ל-10 דקות",
     "לנווט הביתה",
     "להתקשר לאמא",
-    // The command bar is squeezed under a long answer (U14 in docs/design/review-2026-12-use.md).
-    "עוד משהו?",
 )
 
 /** The data the screens show: one morning in December, in Israel. */

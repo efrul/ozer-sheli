@@ -14,6 +14,7 @@ import io.github.efrul.ozersheli.engine.DefaultAssistantEngine
 import io.github.efrul.ozersheli.engine.EngineOptions
 import io.github.efrul.ozersheli.engine.IntentLauncher
 import io.github.efrul.ozersheli.engine.MemoryChoiceStore
+import io.github.efrul.ozersheli.engine.PrivacyGate
 import io.github.efrul.ozersheli.engine.ValueFields
 import io.github.efrul.ozersheli.nlu.InstalledApps
 import io.github.efrul.ozersheli.nlu.Lexicon
@@ -87,7 +88,8 @@ class EngineFactory(
      * The engine for [Loaded.registry]. [platformBuiltins] are the app's (notes, reminders, lists, device, apps,
      * phone); [place] is where zmanim are calculated when a request names no city; [automations] keeps the automations
      * the user confirms (none: they cannot be saved); [apps] are the apps installed now, whose names alone open them.
-     * [choices] keeps the answers the user asks to keep ("תמיד בפרדס").
+     * [choices] keeps the answers the user asks to keep ("תמיד בפרדס"); [privacy] holds private requests back while the
+     * phone is locked.
      */
     fun create(
         platformBuiltins: List<Builtin>,
@@ -98,6 +100,7 @@ class EngineFactory(
         automations: AutomationSink? = null,
         apps: () -> InstalledApps = { InstalledApps.NONE },
         choices: ChoiceStore = MemoryChoiceStore(),
+        privacy: PrivacyGate? = null,
     ): AssistantEngine {
         val loaded = loadRegistry()
         val registry = loaded.registry
@@ -118,6 +121,7 @@ class EngineFactory(
                     automations = automations,
                     apps = apps,
                     choices = choices,
+                    privacy = privacy,
                 ),
             ),
         )

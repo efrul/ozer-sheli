@@ -53,6 +53,7 @@
     <string name="action_speech_settings">הגדרות דיבור</string>
     <string name="action_type_instead">הקלדה במקום</string>
     <string name="action_undo">ביטול</string>
+    <string name="action_unlock">פתיחת הנעילה</string>
     <string name="nav_back">חזרה</string>
 
     <!-- Request flow -->
@@ -409,6 +410,23 @@
     <string name="onboarding_finish_examples">\"תזכיר לי מחר בשמונה לקנות חלב\"\n\"תוסיף חלב וביצים לרשימת קניות\"\n\"איזה תאריך עברי היום\"</string>
     <string name="settings_speak_replies">תשובה קולית</string>
     <string name="settings_speak_replies_body">לקרוא את התשובה בקול כשהבקשה נאמרה בדיבור</string>
+    <string name="settings_listen_after_question">הקשבה אחרי שאלה</string>
+    <string name="settings_listen_after_question_body">\"לאיזו שעה?\" והמיקרופון נפתח לתשובה, כשהבקשה נאמרה בדיבור</string>
+    <string name="settings_listening_sound">צליל בהקשבה</string>
+    <string name="settings_listening_sound_body">בתחילת ההקשבה ובסופה, גם באוזניות. במצב שקט נשאר רק הרטט</string>
+    <string name="settings_listening_vibration">רטט בהקשבה</string>
+    <string name="settings_listening_vibration_body">בתחילת ההקשבה ובסופה</string>
+    <string name="settings_headset">כפתור האוזניות</string>
+    <string name="settings_headset_ours">פותח אותי, גם כשהמסך כבוי</string>
+    <string name="settings_headset_asks">אין ברירת מחדל: כשהמסך כבוי, לחיצה לא פותחת כלום</string>
+    <string name="settings_headset_other">פותח את %1$s</string>
+    <string name="settings_headset_kind">%1$s: %2$s</string>
+    <string name="settings_headset_bluetooth">בלוטות׳</string>
+    <string name="settings_headset_wired">חוטיות</string>
+    <string name="settings_headset_none">אין ברירת מחדל</string>
+    <string name="settings_headset_how">אנדרואיד שואל בכל לחיצה את מי לפתוח, וכשהמסך כבוי לא רואים את השאלה. כדאי לענות עליה כאן, פעם אחת: „עוזר שלי”, ואז „תמיד”.</string>
+    <string name="settings_headset_how_other">„שינוי” פותח את הדף של האפליקציה שעונה היום. שם, תחת „פתיחה כברירת מחדל”, מנקים את הבחירה, וחוזרים לכאן.</string>
+    <string name="settings_headset_choose">בחירה</string>
     <string name="settings_mic">הרשאת מיקרופון</string>
     <string name="settings_mic_body">בלי מיקרופון אפשר רק להקליד</string>
     <string name="settings_appearance">מראה</string>
@@ -431,6 +449,8 @@
     <string name="settings_packs_import_body">ozpack, ‏pack.json או pack.yaml, עם סקירה לפני ההתקנה</string>
     <string name="settings_packs_no_key">בגרסה הזו אין מפתח לאימות חתימות, ולכן חבילה מיובאת תוצג כלא מאומתת.</string>
     <string name="settings_privacy">פרטיות</string>
+    <string name="settings_private_locked">בקשות פרטיות בטלפון נעול</string>
+    <string name="settings_private_locked_body">כל מי שמחזיק את הטלפון יוכל לבקש פתקים, תזכורות והודעות, בלי לפתוח את הנעילה</string>
     <string name="settings_history">היסטוריית בקשות</string>
     <string name="settings_history_body">שמירה במכשיר בלבד, כדי לחזור על בקשות ולתקן אותן</string>
     <string name="settings_clear_history">מחיקת ההיסטוריה</string>

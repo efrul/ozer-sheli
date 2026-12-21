@@ -173,6 +173,10 @@ object OzerIcons {
 
     @DrawableRes val Shield = R.drawable.ic_shield
 
+    @DrawableRes val Lock = R.drawable.ic_lock
+
+    @DrawableRes val LockOpen = R.drawable.ic_lock_open
+
     @DrawableRes val Label = R.drawable.ic_label
 
     @DrawableRes val Grid = R.drawable.ic_grid_view

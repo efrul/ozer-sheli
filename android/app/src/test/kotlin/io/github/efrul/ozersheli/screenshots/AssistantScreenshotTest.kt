@@ -16,6 +16,7 @@ import io.github.efrul.ozersheli.assist.toResultUi
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.engine.FollowUp
+import io.github.efrul.ozersheli.engine.PrivacyGate
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.ResultCard
 import io.github.efrul.ozersheli.engine.Suggestion
@@ -113,6 +114,58 @@ class AssistantScreenshotTest {
         ),
     )
 
+    /**
+     * The longest answer there is, as core.hebcal gives it: on the mini phone its text scrolls, between a request, a
+     * follow-up and a bar that stay (the use review, U5 and U14).
+     */
+    @Test
+    fun longAnswer() {
+        val say = "זמני היום בירושלים, ו׳ בטבת תשפ״ז: עלות השחר 05:04, משיכיר 05:32, זריחה 06:31, סוף זמן קריאת שמע " +
+            "08:24 לפי המג״א ו-09:03 לפי הגר״א, סוף זמן תפילה 09:31 לפי המג״א ו-09:54 לפי הגר״א, חצות 11:36, מנחה " +
+            "גדולה 12:01, מנחה קטנה 14:32, פלג המנחה 15:35, שקיעה 16:38, צאת הכוכבים 17:06."
+        overlay(
+            "assistant_long_answer",
+            AssistantUiState(
+                phase = AssistantPhase.RESULT,
+                heard = "מה זמני היום",
+                heardByVoice = true,
+                result = Response.Done(
+                    say = say,
+                    card = ResultCard(title = "כל זמני היום", body = say, toolId = "zmanim.day"),
+                    followUps = listOf(FollowUp("זמני שבת", "זמני שבת", toolId = "zmanim.shabbat")),
+                ).toResultUi(OTHER),
+            ),
+        )
+    }
+
+    /** A question of a spoken conversation, while its answer is listened to (the use review, U10). */
+    @Test
+    fun question() = overlay(
+        "assistant_question",
+        AssistantUiState(
+            phase = AssistantPhase.LISTENING,
+            heard = "תזכיר לי לקנות חלב",
+            heardByVoice = true,
+            result = Response.NeedsInput("מתי להזכיר?", "when", listOf("בעוד שעה", "הערב", "מחר בבוקר"))
+                .toResultUi(OTHER),
+        ),
+    )
+
+    /** Over the lock screen, a request that shows what is saved on the phone (the use review, U6). */
+    @Test
+    fun locked() = overlay(
+        "assistant_locked",
+        AssistantUiState(
+            phase = AssistantPhase.RESULT,
+            heard = "מה התזכורות שלי",
+            heardByVoice = true,
+            result = Response.Failed(
+                say = "הטלפון נעול. לבקשה הזו צריך קודם לפתוח את הנעילה.",
+                reason = PrivacyGate.LOCKED,
+            ).toResultUi(OTHER),
+        ),
+    )
+
     /** A request that needs a permission not yet granted: the card asks for it (screens.md §2, item 7). */
     @Test
     fun access() = overlay(
@@ -179,6 +232,18 @@ class AssistantScreenshotTest {
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneResultLines() = resultLines()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneLongAnswer() = longAnswer()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneQuestion() = question()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneLocked() = locked()
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)

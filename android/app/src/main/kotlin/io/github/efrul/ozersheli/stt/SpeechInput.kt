@@ -11,11 +11,14 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 
-/** What a listening session reports, in order: Ready → Speaking → Level/Partial… → Final, or Error. */
+/** What a listening session reports, in order: Ready → Speaking → Level/Partial… → Ended → Final, or Error. */
 sealed interface SpeechEvent {
     data object Ready : SpeechEvent
 
     data object Speaking : SpeechEvent
+
+    /** The engine heard the end and stopped listening; the words are on their way. Not every engine says so. */
+    data object Ended : SpeechEvent
 
     /** Input level, 0..1. */
     data class Level(val value: Float) : SpeechEvent
@@ -113,7 +116,7 @@ class SpeechInput(private val context: Context, private val engines: SpeechEngin
 
         override fun onBufferReceived(buffer: ByteArray?) = Unit
 
-        override fun onEndOfSpeech() = Unit
+        override fun onEndOfSpeech() = emit(SpeechEvent.Ended)
 
         override fun onError(error: Int) {
             if (!active) return
