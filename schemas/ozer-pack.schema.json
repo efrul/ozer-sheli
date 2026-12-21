@@ -22,6 +22,7 @@
         "engine": { "type": "string", "minLength": 1, "description": "Compatible engine versions, such as \">=0.1.0\" or \">=0.2.0 <1.0.0\"." },
         "name": { "$ref": "#/$defs/localizedText", "description": "Display name (he is required)." },
         "description": { "$ref": "#/$defs/localizedText", "description": "Short description for people." },
+        "summary": { "$ref": "#/$defs/localizedText", "description": "One line for someone who does not know the pack yet: what can be done with it. The skills screen shows it under the name. Up to 80 characters (ozer validate warns). Engine 0.4.0 and later." },
         "category": { "$ref": "#/$defs/category", "description": "Default category of the pack's tools; must be in skills/categories.yaml." },
         "tags": { "type": "array", "items": { "$ref": "#/$defs/tag" }, "description": "Free tags for search." },
         "author": { "type": "string" },

@@ -244,6 +244,39 @@ class PackValidatorTest {
     }
 
     @Test
+    fun `a summary is one line, and needs engine 0_4`() {
+        fun issues(summary: String, engine: String = ">=0.4.0") = validator
+            .validate(
+                TestEnv.parse(
+                    """
+                    format: ozer-pack/1
+                    id: test.summary
+                    version: 1.0.0
+                    engine: "$engine"
+                    name: { he: "א" }
+                    summary: { he: "$summary" }
+                    category: tools
+                    tools:
+                      - id: test.summary.run
+                        name: { he: "כלי" }
+                        run: { builtin: test.echo }
+                    """.trimIndent(),
+                ),
+            )
+            .issues.filter { it.rule == "summary" || it.rule == "engine-feature" }.map { it.severity to it.path }
+
+        val line = "לשאול מתי השקיעה, כמה ימים עד חג, ומה הדף היומי"
+        assertEquals(emptyList<Pair<Severity, String>>(), issues(line))
+        assertEquals(emptyList<Pair<Severity, String>>(), issues("א".repeat(PackValidator.MAX_SUMMARY)))
+        assertEquals(
+            listOf(Severity.WARNING to "$.summary.he"),
+            issues("א".repeat(PackValidator.MAX_SUMMARY + 1)),
+        )
+        // Engine 0.3 does not know the field, and would refuse the pack.
+        assertEquals(listOf(Severity.ERROR to "$.engine"), issues(line, engine = ">=0.3.0"))
+    }
+
+    @Test
     fun `a template that is only an app slot needs engine 0_4`() {
         fun errors(engine: String, template: String = "{app}", type: String = "app") = validator
             .validate(

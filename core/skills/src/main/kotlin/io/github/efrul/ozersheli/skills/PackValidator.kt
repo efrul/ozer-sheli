@@ -212,6 +212,11 @@ class PackValidator(
                     "\">=$COMPONENT_SINCE\""
                 error("engine-feature", root.key("engine"), message)
             }
+            if (pack.summary != null && SUMMARY_SINCE > lowest) {
+                val message = "`summary` came in engine $SUMMARY_SINCE; an older one refuses the pack. Start the " +
+                    "range at \">=$SUMMARY_SINCE\""
+                error("engine-feature", root.key("engine"), message)
+            }
             // An older engine reads a lone app slot as text, and the template takes any short request.
             val onlyApp = pack.tools.any { tool -> tool.hebrewSentences.any { isOnlyAppSlot(it, tool) } }
             if (onlyApp && ONLY_APP_SINCE > lowest) {
@@ -243,6 +248,7 @@ class PackValidator(
                 error("pack-id", root.key("id"), message)
             }
             pack.category?.let { checkCategory(it, root.key("category"), null) }
+            checkSummary()
             if (pack.tools.isEmpty() && pack.lexicon == null && pack.lists.isEmpty()) {
                 val message = "a pack needs at least one tool (a language pack needs a lexicon)"
                 error("tools", root.key("tools"), message)
@@ -251,6 +257,20 @@ class PackValidator(
                 if (otherDefinitions(id).isEmpty()) {
                     val message = "'$id' overrides no tool of another pack"
                     warning("override-unused", root.key("overrides").index(i), message)
+                }
+            }
+        }
+
+        /** The skills screen shows the summary in one line, as a store's short description (screens.md §8). */
+        private fun checkSummary() {
+            val summary = pack.summary ?: return
+            listOf("he" to summary.he, "en" to summary.en).forEach { (lang, text) ->
+                if (text == null) return@forEach
+                val length = text.codePointCount(0, text.length)
+                if (length > MAX_SUMMARY) {
+                    val message = "summary.$lang is $length characters; keep it to $MAX_SUMMARY, one line that says " +
+                        "what can be done with the pack"
+                    warning("summary", root.key("summary").key(lang), message)
                 }
             }
         }
@@ -749,6 +769,12 @@ class PackValidator(
 
         /** The engine that knows `run.intent.component`. */
         private val COMPONENT_SINCE = SemVer(0, 3, 0)
+
+        /** The engine that knows the pack's `summary`. */
+        private val SUMMARY_SINCE = SemVer(0, 4, 0)
+
+        /** The longest `summary`, in characters: a store's short description (docs/skills-system/pack-format.md §2). */
+        const val MAX_SUMMARY = 80
 
         /** The engine that reads a template that is only an app slot as an installed app's name (stage1-rules §2.3). */
         private val ONLY_APP_SINCE = SemVer(0, 4, 0)
