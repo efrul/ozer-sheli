@@ -38,6 +38,6 @@ class HomeSectionsTest {
         val upcoming = compose.onNodeWithText("הבא בתור").fetchSemanticsNode().boundsInRoot.top
         assertTrue("notes first, then next up", notes < upcoming)
         compose.onNodeWithText("רשימות").assertDoesNotExist()
-        compose.onNodeWithText("במכשיר").assertDoesNotExist()
+        compose.onNodeWithText("נתונים").assertDoesNotExist()
     }
 }
