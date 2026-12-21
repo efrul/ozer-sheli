@@ -844,8 +844,11 @@ class DefaultAssistantEngine(
     private suspend fun runPending(pending: Pending, now: LocalDateTime): Response =
         when (val action = pending.action) {
             is Action.Run -> execute(action.plan, now, action.label)
+
             is Action.Proceed -> proceed(action.interpretation, action.utterance, now, confirmed = true)
+
             is Action.Save -> heldBack(action.plan) ?: save(action)
+
             // Asked about while it was still the last one: anything undone since leaves nothing to undo here.
             is Action.Undo -> if (undoStack.remove(action.entry)) undone(action.entry) else nothing()
         }
