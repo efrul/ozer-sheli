@@ -75,6 +75,9 @@ class EngineTest {
             interpretation("notes.create", "text" to SlotValue.Text("תדליק"), score = 0.7),
         ),
         "פנס" to listOf(interpretation("torch.set", score = 0.7)),
+        "תדליק את הפנס לחמש דקות" to listOf(
+            Interpretation("torch.set", mapOf("state" to on), 0.95, unparsed = listOf("לחמש דקות")),
+        ),
         "קרוב" to listOf(
             interpretation("torch.set", "state" to on, score = 0.9),
             interpretation("notes.create", "text" to SlotValue.Text("קרוב"), score = 0.86),
@@ -398,6 +401,20 @@ class EngineTest {
         assertEquals(listOf("torch.set", "notes.create"), options.map { it.toolId })
         assertInstanceOf(Response.Done::class.java, engine.handle(request("פתק חדש: קרוב")))
         assertEquals(mapOf("text" to "קרוב"), notes.calls.single())
+    }
+
+    @Test
+    fun `a request with a part no slot took says what it understood and asks`() = runTest {
+        val engine = engine()
+        val asked = assertInstanceOf(
+            Response.NeedsConfirmation::class.java,
+            engine.handle(request("תדליק את הפנס לחמש דקות")),
+        )
+        assertTrue(asked.summary.startsWith("הבנתי: "), asked.summary)
+        assertTrue(asked.summary.endsWith("אבל לא את \"לחמש דקות\". לעשות בלי זה?"), asked.summary)
+        assertEquals("off", torchState)
+        assertInstanceOf(Response.Done::class.java, engine.handle(request("כן")))
+        assertEquals("on", torchState)
     }
 
     @Test
