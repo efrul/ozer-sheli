@@ -202,6 +202,20 @@ internal object PackSchema {
             ),
         )
 
+    val rows =
+        ObjectShape(
+            "rows",
+            mapOf(
+                "each" to Field(nonEmptyText, required = true),
+                "title" to Field(localizedText, required = true),
+                "detail" to Field(localizedText),
+                "value" to Field(localizedText),
+                "badge" to Field(nonEmptyText),
+                "icon" to Field(nonEmptyText),
+                "request" to Field(localizedText),
+            ),
+        )
+
     private val requires =
         ObjectShape(
             "requires",
@@ -254,6 +268,7 @@ internal object PackSchema {
                 "examples" to Field(ListShape(example)),
                 "negatives" to Field(ListShape(negative)),
                 "followups" to Field(ListShape(followup)),
+                "rows" to Field(rows),
             ),
         )
 
