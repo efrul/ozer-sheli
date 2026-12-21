@@ -645,6 +645,8 @@ private fun RemindersDestination(graph: AppGraph, create: Boolean, nav: NavContr
                 repeat = row.repeat,
                 priority = row.priority,
                 hebrewRule = row.hebrewRule,
+                hebrewDay = row.hebrewDay,
+                hebrewMonth = row.hebrewMonth,
             )
         },
         onDelete = { vm.delete(it.id) },

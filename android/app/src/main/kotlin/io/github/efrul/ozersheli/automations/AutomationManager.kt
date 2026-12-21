@@ -8,6 +8,7 @@ import io.github.efrul.ozersheli.data.model.AutomationWords
 import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.data.repo.AutomationsRepository
 import io.github.efrul.ozersheli.engine.Automation
+import io.github.efrul.ozersheli.engine.AutomationEnd
 import io.github.efrul.ozersheli.engine.AutomationRun
 import io.github.efrul.ozersheli.engine.AutomationRunner
 import io.github.efrul.ozersheli.engine.AutomationSink
@@ -17,6 +18,7 @@ import io.github.efrul.ozersheli.engine.NextFire
 import io.github.efrul.ozersheli.engine.Plan
 import io.github.efrul.ozersheli.engine.PlanFormatException
 import io.github.efrul.ozersheli.engine.PlanJson
+import io.github.efrul.ozersheli.engine.Restore
 import io.github.efrul.ozersheli.engine.StepReport
 import io.github.efrul.ozersheli.engine.Values
 import kotlinx.coroutines.sync.Mutex
@@ -57,6 +59,9 @@ fun interface AutomationNotifier {
  *   under its repeat, out of its cooldown), records the run together with what it is armed for next, and tells the user
  *   when steps ran.
  * - [runNow] runs an automation's steps by hand, whatever its trigger, conditions and state, and records the run.
+ * - "בסיום" (§3.1): when an automation set to [SavedAutomation.END_RESTORE] runs on a trigger that has an end, what its
+ *   steps changed is kept in Room ([AutomationsRepository.keepRestores]) with that end, and when the end comes, [fire]
+ *   puts it back and records it. [end] tells the editor whether a trigger has an end, and [setOnEnd] keeps the choice.
  * - [restoreAlarms] sets again the alarms that are stored, without the engine, and [rearmAll] arms every automation
  *   anew: alarms do not survive a reboot or a force stop, and a change of clock or time zone moves them. [missed] tells
  *   whether one lost its alarm before it went off.
@@ -80,14 +85,25 @@ class AutomationManager(
     override suspend fun save(plan: Plan, text: AutomationText): Boolean =
         save(plan, AutomationWords(text.title, text.trigger, text.conditions, text.steps, text.triggerTool))
 
-    private suspend fun save(plan: Plan, words: AutomationWords): Boolean {
+    private suspend fun save(plan: Plan, words: AutomationWords): Boolean =
+        add(plan, words, SavedAutomation.END_KEEP) != null
+
+    /**
+     * Saves a confirmed automation from the editor with what happens when its trigger ends ([onEnd]:
+     * [SavedAutomation.END_KEEP] or [SavedAutomation.END_RESTORE], "בסיום"), and arms it. Returns it as saved, or null
+     * when the database refused it.
+     */
+    suspend fun save(plan: Plan, text: AutomationText, onEnd: String): SavedAutomation? =
+        add(plan, AutomationWords(text.title, text.trigger, text.conditions, text.steps, text.triggerTool), onEnd)
+
+    private suspend fun add(plan: Plan, words: AutomationWords, onEnd: String): SavedAutomation? {
         val saved = try {
             repository.add(PlanJson.encode(plan), words)
         } catch (_: SQLException) {
-            return false
+            return null
         }
-        arm(saved.id)
-        return true
+        if (onEnd != SavedAutomation.END_KEEP) repository.setOnEnd(saved.id, onEnd)
+        return arm(saved.id)
     }
 
     /**
@@ -115,10 +131,12 @@ class AutomationManager(
                 armLocked(id, runner, notBefore = armedAt)
                 return null
             }
+            // The end of the trigger it ran on, with values to put back: no run, but those values go back.
+            if (event != null && endMatches(id, event)) return@withLock null
             // Not waiting for this event any more: turned off, done, or armed for another one since.
             if (event != null && saved.watched()?.let { DeviceEvents.matches(it, event) } != true) return null
             saved
-        }
+        } ?: return putBack(id, runner)
         val plan = plan(saved) ?: return null.also { arm(id) }
         val now = clock.instant()
         val armed = saved.nextData?.let(::data).orEmpty()
@@ -135,9 +153,57 @@ class AutomationManager(
         }
         if (recorded == null) {
             alarms.cancel(id)
-        } else if (run.outcome in NOTIFIED) {
-            notifier.ran(recorded, run)
+        } else {
+            if (saved.onEnd == SavedAutomation.END_RESTORE) keepRestores(id, armed, run)
+            if (run.outcome in NOTIFIED) notifier.ran(recorded, run)
         }
+        return run
+    }
+
+    /**
+     * How [plan]'s trigger ends and which of its steps can be put back then, or null when it has no end or there is no
+     * engine: what the editor shows under "בסיום".
+     */
+    suspend fun end(plan: Plan): AutomationEnd? = runner()?.end(plan, ZonedDateTime.ofInstant(clock.instant(), zone()))
+
+    /**
+     * Sets what happens when automation [id]'s trigger ends: [SavedAutomation.END_KEEP] or
+     * [SavedAutomation.END_RESTORE]. Returns the automation, or null when it is gone.
+     */
+    suspend fun setOnEnd(id: String, onEnd: String): SavedAutomation? = lock.withLock { repository.setOnEnd(id, onEnd) }
+
+    /**
+     * Keeps what [run]'s steps changed, with the end of the trigger they ran on ([armed], its answer), to put back
+     * then. Nothing is kept when the trigger has no end, or no step changed a state that can be put back.
+     */
+    private suspend fun keepRestores(id: String, armed: Map<String, Any?>, run: AutomationRun) {
+        if (run.outcome != FireOutcome.RAN && run.outcome != FireOutcome.FAILED) return
+        val (_, end) = AutomationRunner.endOf(armed) ?: return
+        val values = run.steps.flatMap { step ->
+            step.restore.map { Triple(step.id, it.builtin, Values.toJson(it.args).toString()) }
+        }
+        lock.withLock { repository.keepRestores(id, Values.toJson(end).toString(), values) }
+    }
+
+    /** Whether [event] is the end that automation [id] waits for to put values back. Called holding [lock]. */
+    private suspend fun endMatches(id: String, event: Map<String, Any?>): Boolean = repository.restoreEnds().any {
+        it.automationId == id &&
+            data(it.previous)?.let { end -> DeviceEvents.matches(end, event) } == true
+    }
+
+    /**
+     * Puts back the values kept for automation [id], now that its trigger ended, takes them away, and records it in
+     * the history; tells the user only when one of them failed. Returns the record, or null when nothing was kept.
+     */
+    private suspend fun putBack(id: String, runner: AutomationRunner): AutomationRun? {
+        val restores = lock.withLock {
+            repository.restores(id).also { repository.dropRestores(id) }
+        }
+        if (restores.isEmpty()) return null
+        val calls = restores.map { Restore(it.toolId, data(it.previous).orEmpty()) }
+        val run = runner.putBack(id, calls, ZonedDateTime.ofInstant(clock.instant(), zone()))
+        repository.recordRun(run.entry())
+        if (run.outcome == FireOutcome.RESTORE_FAILED) repository.get(id)?.let { notifier.ran(it, run) }
         return run
     }
 

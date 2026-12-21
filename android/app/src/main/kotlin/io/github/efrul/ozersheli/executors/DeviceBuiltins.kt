@@ -15,6 +15,7 @@ import android.view.KeyEvent
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
+import io.github.efrul.ozersheli.engine.Restore
 import io.github.efrul.ozersheli.platform.DeviceInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -101,7 +102,11 @@ class TorchSet(private val torch: TorchController) : Builtin {
         if (context.dryRun) return BuiltinResult(data = data)
         val ok = withContext(Dispatchers.Main) { torch.set(on) }
         if (!ok) return BuiltinResult.fail("camera in use")
-        return BuiltinResult(data = data, undo = { withContext(Dispatchers.Main) { torch.set(before) } })
+        return BuiltinResult(
+            data = data,
+            undo = { withContext(Dispatchers.Main) { torch.set(before) } },
+            restore = Restore(id, mapOf("state" to if (before) "on" else "off")),
+        )
     }
 }
 
@@ -111,6 +116,24 @@ private fun streamOf(name: String?): Int = when (name?.lowercase()) {
     "notification", "notifications" -> AudioManager.STREAM_NOTIFICATION
     "call", "voice" -> AudioManager.STREAM_VOICE_CALL
     else -> AudioManager.STREAM_MUSIC
+}
+
+/** The stream's name as `stream` takes it. */
+private fun nameOf(stream: Int): String = when (stream) {
+    AudioManager.STREAM_RING -> "ring"
+    AudioManager.STREAM_ALARM -> "alarm"
+    AudioManager.STREAM_NOTIFICATION -> "notification"
+    AudioManager.STREAM_VOICE_CALL -> "call"
+    else -> "media"
+}
+
+/**
+ * `volume.set` back to [index] of [stream]: the level as an exact percentage, which `volume.set` rounds back to the
+ * same index.
+ */
+private fun AudioManager.restore(stream: Int, index: Int): Restore {
+    val max = getStreamMaxVolume(stream).coerceAtLeast(1)
+    return Restore("volume.set", mapOf("level" to index * 100.0 / max, "stream" to nameOf(stream)))
 }
 
 private fun AudioManager.percent(stream: Int): Int {
@@ -138,6 +161,7 @@ class VolumeSet(private val context: Context) : Builtin {
             BuiltinResult(
                 data = mapOf("level" to audio.percent(stream)),
                 undo = { audio.setStreamVolume(stream, before, AudioManager.FLAG_SHOW_UI) },
+                restore = audio.restore(stream, before),
             )
         } catch (e: SecurityException) {
             BuiltinResult.fail("not allowed: ${e.message}")
@@ -173,6 +197,7 @@ class VolumeAdjust(private val context: Context) : Builtin {
             BuiltinResult(
                 data = mapOf("level" to audio.percent(stream)),
                 undo = { audio.setStreamVolume(stream, before, AudioManager.FLAG_SHOW_UI) },
+                restore = audio.restore(stream, before),
             )
         } catch (e: SecurityException) {
             BuiltinResult.fail("not allowed: ${e.message}")

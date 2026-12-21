@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.builtins
 
+import com.kosherjava.zmanim.hebrewcalendar.HebrewDateFormatter
 import com.kosherjava.zmanim.hebrewcalendar.JewishCalendar
 import java.time.LocalDate
 
@@ -51,6 +52,26 @@ object HebrewYearly {
         return if (calendar.jewishMonth == ADAR && calendar.isJewishLeapYear) ADAR_I else null
     }
 
+    /**
+     * The day and month a reminder was set on, as saved, without a year: "י״ד באדר", "ל׳ בכסלו", "ה׳ באדר ב׳". [ADAR] is
+     * written as the Adar of a common year, since in a leap year the rule says which Adar it is.
+     */
+    fun dayMonth(day: Int, month: Int): String {
+        val leap = month == ADAR_2
+        val from = JewishCalendar(LocalDate.of(2026, 1, 1)).jewishYear
+        val year = (from until from + 19).first { year ->
+            JewishCalendar.isJewishLeapYear(year) == leap && day <= JewishCalendar(year, month, 1).daysInJewishMonth
+        }
+        val calendar = JewishCalendar(year, month, day)
+        return "${formatter.formatHebrewNumber(day)} ב${formatter.formatMonth(calendar)}"
+    }
+
+    /** Whether a date saved as [month] asks which Adar of a leap year it falls in: it is in [ADAR]. */
+    fun asksAdar(month: Int): Boolean = month == ADAR
+
+    /** Whether a date saved as [day] of [month] asks about a short month: the 30th of Cheshvan or Kislev. */
+    fun asksShortMonth(day: Int, month: Int): Boolean = day == 30 && month in SHORT_MONTHS
+
     /** The first date on or after [from] that is [day] of [month] by [rule]. */
     fun next(day: Int, month: Int, rule: String?, from: LocalDate): LocalDate {
         val startYear = JewishCalendar(from).jewishYear
@@ -87,4 +108,9 @@ object HebrewYearly {
     }
 
     private val SHORT_MONTHS = setOf(JewishCalendar.CHESHVAN, JewishCalendar.KISLEV)
+
+    private val formatter = HebrewDateFormatter().apply {
+        isHebrewFormat = true
+        isUseGershGershayim = true
+    }
 }

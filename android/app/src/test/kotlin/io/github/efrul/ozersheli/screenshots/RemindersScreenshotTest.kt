@@ -81,8 +81,9 @@ class RemindersScreenshotTest {
     }
 
     /**
-     * A yearly Hebrew reminder on a date in the Adar of a common year: the Hebrew date, the question about the Adar of a
-     * leap year, and the priority (docs/design/screens.md §5). Scrolled to its end.
+     * A saved yearly Hebrew reminder on 14 Adar, in both Adars of a leap year, opened on its next time, 14 Adar I: the
+     * date it was saved on with its answer ("כל שנה בי״ד באדר, בשני האדרים"), the question about the Adar of a leap
+     * year, and the priority (docs/design/screens.md §5). Scrolled to its end.
      */
     @Test
     fun editorHebrewYearly() {
@@ -92,16 +93,20 @@ class RemindersScreenshotTest {
                 initial = ReminderDraft(
                     id = 3,
                     text = "יום הולדת לסבתא",
-                    date = HebrewYearly.dates(14, HebrewYearly.ADAR, null, 5788).single(),
+                    date = HebrewYearly.dates(14, HebrewYearly.ADAR, HebrewYearly.BOTH_ADARS, 5787).first(),
                     time = LocalTime.of(9, 0),
                     repeat = ReminderRepeat.HEBREW_YEARLY,
                     priority = Reminder.PRIORITY_HIGH,
+                    hebrewRule = HebrewYearly.BOTH_ADARS,
+                    hebrewDay = 14,
+                    hebrewMonth = HebrewYearly.ADAR,
                 ),
                 now = SampleData.now,
                 onSave = {},
                 onDismiss = {},
             )
         }
+        compose.onNodeWithText("כל שנה בי״ד באדר, בשני האדרים").assertExists()
         compose.onNodeWithText("בשניהם").performScrollTo().assertIsDisplayed()
         compose.captureScreen("reminder_editor_hebrew")
     }

@@ -174,4 +174,38 @@ class HebrewYearlyReminderTest {
             next
         }
     }
+
+    /**
+     * A saved reminder opened on an occurrence that is not its saved date (14 Adar I of a leap year, for 14 Adar in both
+     * Adars) asks about its saved date, and keeps the answer chosen for it; on another date it asks about that date.
+     */
+    @Test
+    fun `the editor asks about the saved date while the date is unchanged`() {
+        val adar1 = HebrewYearly.dates(14, HebrewYearly.ADAR, HebrewYearly.BOTH_ADARS, 5787).first()
+        val initial = ReminderDraft(
+            id = 7,
+            text = "פורים",
+            date = adar1,
+            time = LocalTime.NOON,
+            repeat = ReminderRepeat.HEBREW_YEARLY,
+            hebrewRule = HebrewYearly.BOTH_ADARS,
+            hebrewDay = 14,
+            hebrewMonth = HebrewYearly.ADAR,
+        )
+        assertEquals(14 to HebrewYearly.ADAR, initial.storedHebrewDate(initial))
+        assertEquals(HebrewYearly.BOTH_ADARS, initial.withHebrewRule(initial).hebrewRule)
+        assertEquals(
+            "the answer changed in the editor is saved",
+            HebrewYearly.ADAR_II,
+            initial.copy(hebrewRule = HebrewYearly.ADAR_II).withHebrewRule(initial).hebrewRule,
+        )
+        val moved = initial.copy(date = LocalDate.of(2027, 1, 5))
+        assertNull("another date is not the saved one", moved.storedHebrewDate(initial))
+        assertNull(moved.withHebrewRule(initial).hebrewRule)
+        assertNull("a new reminder has no saved date", initial.copy(id = 0).let { it.storedHebrewDate(it) })
+
+        // 30 Kislev, on the 29th in a short year: the short-month question, about the 30th.
+        val kislev = initial.copy(hebrewDay = 30, hebrewMonth = 9, hebrewRule = HebrewYearly.NEXT_DAY)
+        assertEquals(HebrewYearly.NEXT_DAY, kislev.withHebrewRule(kislev).hebrewRule)
+    }
 }

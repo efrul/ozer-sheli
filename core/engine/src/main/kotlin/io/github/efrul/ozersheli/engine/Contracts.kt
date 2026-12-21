@@ -55,11 +55,20 @@ data class BuiltinResult(
     val error: String? = null,
     /** Reverts the action ("בטל"), when possible. */
     val undo: (suspend () -> Unit)? = null,
+    /**
+     * What puts back the state this call changed, as a value that outlives the process: the builtin to call and its
+     * arguments ("בסיום", docs/platform/automation.md §3.1). Only builtins that change a state of the phone (the torch,
+     * the volume, the ringer) give it; null for the rest, and for a dry run.
+     */
+    val restore: Restore? = null,
 ) {
     companion object {
         fun fail(error: String): BuiltinResult = BuiltinResult(ok = false, error = error)
     }
 }
+
+/** A call that puts back a state: [builtin] with [args] ([BuiltinResult.restore]). */
+data class Restore(val builtin: String, val args: Map<String, Any?>)
 
 /** A typed intent extra (`run.intent.extras`). */
 sealed interface ExtraValue {

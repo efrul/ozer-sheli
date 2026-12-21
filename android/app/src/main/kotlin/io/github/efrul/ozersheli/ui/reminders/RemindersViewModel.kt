@@ -37,6 +37,8 @@ data class ReminderRow(
     /** [Reminder.PRIORITY_LOW], [Reminder.PRIORITY_NORMAL] or [Reminder.PRIORITY_HIGH]. */
     val priority: Int = Reminder.PRIORITY_NORMAL,
     val hebrewRule: String? = null,
+    val hebrewDay: Int? = null,
+    val hebrewMonth: Int? = null,
 )
 
 @Immutable
@@ -130,6 +132,8 @@ class RemindersViewModel(private val graph: AppGraph) : ViewModel() {
                 at = at,
                 priority = r.priority,
                 hebrewRule = r.hebrewRule,
+                hebrewDay = r.hebrewDay,
+                hebrewMonth = r.hebrewMonth,
             )
         }
 

@@ -42,7 +42,17 @@ class DeviceTriggersTest {
     @Test
     fun `charging is put on, taken off, or full`() = runTest {
         val on = TriggerCharging().answer().data
-        assertEquals(mapOf("watch" to "power", "state" to "connected", "text" to "כשמחברים את הטלפון לטעינה"), on)
+        val unplugged = mapOf("watch" to "power", "state" to "disconnected", "text" to "כשמנתקים את הטלפון מהטעינה")
+        assertEquals(
+            mapOf(
+                "watch" to "power",
+                "state" to "connected",
+                "text" to "כשמחברים את הטלפון לטעינה",
+                "end" to unplugged,
+            ),
+            on,
+        )
+        assertNull(TriggerCharging().answer("state" to "full").data["end"], "a full battery has no end")
         assertEquals("כשמנתקים את הטלפון מהטעינה", TriggerCharging().answer("state" to "disconnected").data["text"])
         assertEquals("כשהסוללה מתמלאת", TriggerCharging().answer("state" to "FULL").data["text"])
         assertEquals("full", TriggerCharging().answer("state" to "full").data["state"])
@@ -51,11 +61,13 @@ class DeviceTriggersTest {
 
     @Test
     fun `headphones are connected or disconnected`() = runTest {
+        val out = mapOf("watch" to "headphones", "state" to "disconnected", "text" to "כשמנתקים אוזניות")
         assertEquals(
-            mapOf("watch" to "headphones", "state" to "connected", "text" to "כשמחברים אוזניות"),
+            mapOf("watch" to "headphones", "state" to "connected", "text" to "כשמחברים אוזניות", "end" to out),
             TriggerHeadphones().answer().data,
         )
         assertEquals("כשמנתקים אוזניות", TriggerHeadphones().answer("state" to "disconnected").data["text"])
+        assertNull(TriggerHeadphones().answer("state" to "disconnected").data["end"], "disconnecting has no end")
         // Full is a charging state, not a headphones one.
         assertFalse(TriggerHeadphones().answer("state" to "full").ok)
     }
@@ -72,6 +84,10 @@ class DeviceTriggersTest {
         val car = TriggerBluetooth().answer("kind" to "Car").data
         assertEquals("car", car["kind"])
         assertEquals("כשהטלפון מתחבר לרכב בבלוטות'", car["text"])
+        assertEquals(
+            mapOf("watch" to "bluetooth", "state" to "disconnected", "kind" to "car", "text" to "כשהטלפון מתנתק מהרכב"),
+            car["end"],
+        )
         assertEquals(
             "כשהטלפון מתנתק מהרכב",
             TriggerBluetooth().answer("state" to "disconnected", "kind" to "car").data["text"],
@@ -95,7 +111,15 @@ class DeviceTriggersTest {
     @Test
     fun `wifi needs location only to know a network's name`() = runTest {
         val any = TriggerWifi().answer().data
-        assertEquals(mapOf("watch" to "wifi", "state" to "connected", "text" to "כשהטלפון מתחבר לוויפי"), any)
+        assertEquals(
+            mapOf(
+                "watch" to "wifi",
+                "state" to "connected",
+                "text" to "כשהטלפון מתחבר לוויפי",
+                "end" to mapOf("watch" to "wifi", "state" to "disconnected", "text" to "כשהטלפון מתנתק מהוויפי"),
+            ),
+            any,
+        )
         assertEquals("כשהטלפון מתנתק מהוויפי", TriggerWifi().answer("state" to "disconnected").data["text"])
 
         val home = TriggerWifi().answer("network" to "Home").data

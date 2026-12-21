@@ -67,6 +67,35 @@
       ]
     },
     {
+      "name": "typed yearly reminder by the Hebrew date",
+      "steps": [
+        {
+          "op": "launch_main"
+        },
+        {
+          "op": "click",
+          "text": "מה לעשות?"
+        },
+        {
+          "op": "set_text",
+          "desc": "הקלדת בקשה",
+          "value": "תזכירו לי כל שנה בכ״ו בטבת בשמונה להתקשר לדודה רותי"
+        },
+        {
+          "op": "click",
+          "desc": "שליחה"
+        },
+        {
+          "op": "assert_text",
+          "contains": "כיוונתי תזכורת כל שנה בכ״ו בטבת, ב-08:00: להתקשר לדודה רותי"
+        },
+        {
+          "op": "screenshot",
+          "name": "typed-hebrew-yearly"
+        }
+      ]
+    },
+    {
       "name": "typed note",
       "steps": [
         {

@@ -264,8 +264,26 @@ data class ReminderDraft(
     val priority: Int = Reminder.PRIORITY_NORMAL,
     /** The answer about Adar or a short month, for a yearly Hebrew reminder that needs one (`HebrewDateRule`). */
     val hebrewRule: String? = null,
+    /**
+     * The Hebrew day and month a saved yearly Hebrew reminder repeats on. [date] is its next time, which its rule may
+     * have moved (14 Adar II with "both", the 29th of a short Kislev).
+     */
+    val hebrewDay: Int? = null,
+    val hebrewMonth: Int? = null,
 ) {
     val at: LocalDateTime get() = date.atTime(time)
+
+    /**
+     * The saved Hebrew day and month, while this draft is still on the date it was opened with ([initial]): what the
+     * editor shows and asks about, rather than the Hebrew date of [date].
+     */
+    fun storedHebrewDate(initial: ReminderDraft?): Pair<Int, Int>? {
+        if (initial == null || initial.id == 0L || initial.repeat != ReminderRepeat.HEBREW_YEARLY) return null
+        if (repeat != ReminderRepeat.HEBREW_YEARLY || date != initial.date) return null
+        val day = initial.hebrewDay ?: return null
+        val month = initial.hebrewMonth ?: return null
+        return day to month
+    }
 
     companion object {
         /** A new reminder: the next round hour. */
@@ -381,7 +399,7 @@ fun ReminderEditorDialog(
                         )
                     }
                 }
-                if (draft.repeat == ReminderRepeat.HEBREW_YEARLY) HebrewYearlyChoice(draft) { draft = it }
+                if (draft.repeat == ReminderRepeat.HEBREW_YEARLY) HebrewYearlyChoice(draft, initial) { draft = it }
                 Text(stringResource(R.string.reminder_priority), style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(Reminder.PRIORITY_LOW, Reminder.PRIORITY_NORMAL, Reminder.PRIORITY_HIGH).forEach { p ->
@@ -451,10 +469,16 @@ fun ReminderEditorDialog(
  * The rule the saved draft keeps: what was chosen for the question its date asks, the rule its date needs without one
  * (Adar I of a leap year), or none. A rule chosen for another date, before the date changed, is dropped. A reminder
  * opened from [initial] and saved on the same date with no question keeps its rule: that date may be an occurrence the
- * rule moved (Adar II with "both", the 29th of a short Kislev), which says nothing of the date it was set on.
+ * rule moved (Adar II with "both", the 29th of a short Kislev), which says nothing of the date it was set on. When it
+ * knows the day and month it was saved on, the question is that date's ([storedRules]).
  */
 internal fun ReminderDraft.withHebrewRule(initial: ReminderDraft? = null): ReminderDraft {
     if (repeat != ReminderRepeat.HEBREW_YEARLY) return copy(hebrewRule = null)
+    val stored = storedHebrewDate(initial)
+    if (stored != null) {
+        val rules = storedRules(stored) ?: return copy(hebrewRule = initial!!.hebrewRule)
+        return copy(hebrewRule = hebrewRule.takeIf { it in rules } ?: rules.first())
+    }
     val asks = HebrewYearly.asksAdar(date) || HebrewYearly.asksShortMonth(date)
     if (initial != null && initial.id != 0L && initial.repeat == ReminderRepeat.HEBREW_YEARLY &&
         initial.date == date && !asks
@@ -472,19 +496,45 @@ internal fun ReminderDraft.withHebrewRule(initial: ReminderDraft? = null): Remin
 private val ADAR_RULES = listOf(HebrewYearly.ADAR_II, HebrewYearly.ADAR_I, HebrewYearly.BOTH_ADARS)
 private val SHORT_MONTH_RULES = listOf(HebrewYearly.DAY_29, HebrewYearly.NEXT_DAY)
 
-/** The Hebrew date of a yearly Hebrew reminder, and the question it needs, if any, with the usual answer first. */
+/** The answers a saved Hebrew day and month ask for, the usual one first, or null when they ask nothing. */
+private fun storedRules(stored: Pair<Int, Int>): List<String>? = when {
+    HebrewYearly.asksAdar(stored.second) -> ADAR_RULES
+    HebrewYearly.asksShortMonth(stored.first, stored.second) -> SHORT_MONTH_RULES
+    else -> null
+}
+
+/**
+ * The Hebrew date of a yearly Hebrew reminder, and the question it needs, if any, with the usual answer first. A saved
+ * reminder still on its date shows the day and month it was saved on, with the answer ("כל שנה בי״ד באדר, בשני
+ * האדרים"), and not the Hebrew date its next time falls on.
+ */
 @Composable
-private fun HebrewYearlyChoice(draft: ReminderDraft, onChange: (ReminderDraft) -> Unit) {
-    Text(
-        stringResource(R.string.reminder_hebrew_every_year, HebrewDates.hebrewDate(draft.date)),
-        style = MaterialTheme.typography.bodyMedium,
-    )
-    val (question, rules) = when {
-        HebrewYearly.asksAdar(draft.date) -> R.string.reminder_hebrew_adar_question to ADAR_RULES
-        HebrewYearly.asksShortMonth(draft.date) -> R.string.reminder_hebrew_short_question to SHORT_MONTH_RULES
-        else -> return
+private fun HebrewYearlyChoice(draft: ReminderDraft, initial: ReminderDraft, onChange: (ReminderDraft) -> Unit) {
+    val stored = draft.storedHebrewDate(initial)
+    val rules = if (stored != null) {
+        storedRules(stored)
+    } else {
+        when {
+            HebrewYearly.asksAdar(draft.date) -> ADAR_RULES
+            HebrewYearly.asksShortMonth(draft.date) -> SHORT_MONTH_RULES
+            else -> null
+        }
     }
-    val chosen = draft.hebrewRule.takeIf { it in rules } ?: rules.first()
+    val chosen = rules?.let { draft.hebrewRule.takeIf { rule -> rule in it } ?: it.first() }
+    val dateText = if (stored != null) {
+        val date = HebrewYearly.dayMonth(stored.first, stored.second)
+        val answer = chosen?.let { stringResource(rulePhrase(it)) }
+        val withRule = answer?.let { stringResource(R.string.reminder_hebrew_with_rule, date, it) } ?: date
+        stringResource(R.string.reminder_hebrew_stored, withRule)
+    } else {
+        stringResource(R.string.reminder_hebrew_every_year, HebrewDates.hebrewDate(draft.date))
+    }
+    Text(dateText, style = MaterialTheme.typography.bodyMedium)
+    if (rules == null) return
+    val question = when (rules) {
+        ADAR_RULES -> R.string.reminder_hebrew_adar_question
+        else -> R.string.reminder_hebrew_short_question
+    }
     Text(stringResource(question), style = MaterialTheme.typography.labelLarge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         rules.forEach { rule ->
@@ -495,6 +545,15 @@ private fun HebrewYearlyChoice(draft: ReminderDraft, onChange: (ReminderDraft) -
             )
         }
     }
+}
+
+/** The answer as it follows the saved date: "בשני האדרים", "ובחודש קצר בכ״ט". */
+private fun rulePhrase(rule: String): Int = when (rule) {
+    HebrewYearly.ADAR_I -> R.string.hebrew_rule_phrase_adar_1
+    HebrewYearly.BOTH_ADARS -> R.string.hebrew_rule_phrase_both_adars
+    HebrewYearly.DAY_29 -> R.string.hebrew_rule_phrase_day_29
+    HebrewYearly.NEXT_DAY -> R.string.hebrew_rule_phrase_next_day
+    else -> R.string.hebrew_rule_phrase_adar_2
 }
 
 private fun ruleLabel(rule: String): Int = when (rule) {
