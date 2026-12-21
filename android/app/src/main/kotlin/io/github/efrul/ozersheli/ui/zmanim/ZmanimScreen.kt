@@ -24,6 +24,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -380,9 +381,11 @@ private fun Bell(time: DayTime, reminder: Int?, actions: ZmanimActions) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) {
+            // A bell, in the accent color once a reminder is set on the zman.
             Icon(
-                painterResource(if (reminder != null) OzerIcons.Notifications else OzerIcons.Alarm),
+                painterResource(OzerIcons.Notifications),
                 contentDescription = stringResource(R.string.zmanim_reminder_for, time.name),
+                tint = if (reminder != null) MaterialTheme.colorScheme.primary else LocalContentColor.current,
             )
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {

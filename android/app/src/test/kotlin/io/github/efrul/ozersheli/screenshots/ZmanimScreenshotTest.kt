@@ -3,9 +3,12 @@ package io.github.efrul.ozersheli.screenshots
 import android.app.Application
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.builtins.DayTime
 import io.github.efrul.ozersheli.builtins.DayZmanim
@@ -72,6 +75,7 @@ class ZmanimScreenshotTest {
     @Test
     fun methods() {
         compose.setThemed { Screen(day()) }
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("שיטות"))
         compose.onNodeWithText("שיטות").performClick()
         compose.captureScreen("zmanim_methods")
     }
