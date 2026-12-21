@@ -144,6 +144,29 @@ class AssistantScreenshotTest {
     )
 
     /**
+     * "לאיזה נועם?" (U7, screens.md §18, the sketch overlay-disambig): a row for each contact the name fits, with its
+     * kind of number and the number; a tap calls it. Names and numbers are made up.
+     */
+    @Test
+    fun whichContact() = overlay(
+        "assistant_which_contact",
+        AssistantUiState(
+            phase = AssistantPhase.RESULT,
+            heard = "תתקשר לנועם",
+            heardByVoice = true,
+            result = Response.Done(
+                say = "לאיזה נועם? נועם לוי, נועם כהן או נועם ומיכל?",
+                card = ResultCard(title = "התקשרות לאיש קשר", toolId = "phone.call", icon = "call"),
+                rows = listOf(
+                    ResultRow("נועם לוי", "נייד · 052-111-2222", icon = "person", request = "להתקשר לנועם לוי"),
+                    ResultRow("נועם כהן", "בית · 03-555-3333", icon = "person", request = "להתקשר לנועם כהן"),
+                    ResultRow("נועם ומיכל", "נייד · 054-666-7777", icon = "person", request = "להתקשר לנועם ומיכל"),
+                ),
+            ).toResultUi(OTHER),
+        ),
+    )
+
+    /**
      * The longest answer there is, as core.hebcal gives it: on the mini phone its text scrolls, between a request, a
      * follow-up and a bar that stay (the use review, U5 and U14).
      */
@@ -265,6 +288,10 @@ class AssistantScreenshotTest {
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneResultRows() = resultRows()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneWhichContact() = whichContact()
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
