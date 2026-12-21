@@ -499,6 +499,15 @@ object BuiltinCatalog {
                 "0.5 also the street addresses in it, and gist: the line a reminder about it is for.",
             since = "0.3",
         ),
+        spec(
+            "screen.capture",
+            "צילום מסך",
+            emptyMap(),
+            r("name" to ValueType.TEXT, "uri" to ValueType.URL, TEXT to ValueType.TEXT),
+            description = "Saves the screenshot of the screen the assistant was opened over, from onHandleScreenshot " +
+                "when \"use screenshot\" is on, to Pictures/Screenshots. Never the camera.",
+            since = "0.5",
+        ),
         spec("notes.delete", "מחיקת פתק", null, undoable = true),
         spec(
             "reminders.create",
