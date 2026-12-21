@@ -79,7 +79,7 @@ ozer-sheli/
 │
 ├── tools/
 │   ├── cli/                  :tools:cli  הכלי ozer: validate, test, run, pack, bench
-│   ├── nlu-eval/             סקריפטי Python להערכת מודלים ולבניית מבחנים
+│   ├── nlu-eval/             סקריפטי Python להערכת מודלים, להכנת המודל של 0.6 ולבניית מבחנים
 │   ├── docs-check/           בדיקת התיעוד ב-CI (קישורים, עוגנים, מפת פרויקט, CHANGELOG)
 │   ├── places/               בונה את רשימת היישובים של "איפה אני" מ-GeoNames (CC BY 4.0) לקובץ ב-core/builtins
 │   ├── release/              גרסה ו-versionCode, הערות שחרור, update.json ו-catalog.json, יצירת מפתחות

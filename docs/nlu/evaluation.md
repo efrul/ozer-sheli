@@ -93,3 +93,16 @@ python3 -I tools/nlu-eval/compare_encoders.py --model e5-small=models/e5-small -
 `--ozer` מסמן בעזרת הכללים אילו מה-`negatives` הן בקשות של כלי אחר. התוצאות של 2026-12-20:
 [שלב 2, §2.1](stage2-model.md#21-השוואת-שלושת-המקודדים). `weights_overlap.py` בודק אם מודל נבנה ממשקלים של מודל אחר
 (שם: harrier ו-Gemma 3).
+
+כדי למדוד את **הכללים והמודל יחד**, כמו שהאפליקציה תשתמש בהם, יש `rules_and_model.py`. הוא מריץ את `ozer bench --rows` על
+שלושת המבחנים, מאמן שכבת סיווג, ומשווה כמה מדיניויות: מודל שרק מציע, שגם מרסן את הכללים, או שגם מבצע. `trim_vocab.py`
+חותך את אוצר המילים של e5-small לעברית ולאנגלית, `to_litert.py` ממיר אותו ל-LiteRT ב-int8 ונכשל אם הדיוק ירד ביותר
+מנקודה, ו-`find_values.py` מודד חילוץ של טקסט חופשי:
+
+```bash
+./gradlew :tools:cli:installDist
+python3 -I tools/nlu-eval/trim_vocab.py models/e5-small models/e5-small-he-en --check nlu-data/benchmark/he
+python3 -I tools/nlu-eval/rules_and_model.py --model e5-small-he-en=models/e5-small-he-en --massive data/he-IL.jsonl
+```
+
+התוצאות של 2026-12-21: [שלב 2, §2.2](stage2-model.md#22-לפני-הבנייה-מה-המודל-מוסיף-לכללים).
