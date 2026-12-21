@@ -10,6 +10,7 @@ import io.github.efrul.ozersheli.data.repo.AutomationsRepository
 import io.github.efrul.ozersheli.engine.AllCapabilities
 import io.github.efrul.ozersheli.engine.AssistantEngine
 import io.github.efrul.ozersheli.engine.AutomationRun
+import io.github.efrul.ozersheli.engine.AutomationText
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
@@ -136,6 +137,17 @@ class AutomationEndTest {
         assertTrue(app.repository.restoreEnds().isEmpty())
         assertNull(app.manager.fire(saved.id, event = disconnected))
         assertTrue(torchOn)
+    }
+
+    @Test
+    fun `the editor saves an automation with its choice, armed`() = runTest {
+        val plan = PlanJson.parse(app.confirm("כשאני מחבר אוזניות תדליק את הפנס").plan)
+        val text = AutomationText(trigger = "כשמחברים אוזניות", conditions = null, steps = "פנס: תדליק")
+        val saved = app.manager.save(plan, text, SavedAutomation.END_RESTORE)!!
+        assertEquals(SavedAutomation.END_RESTORE, saved.onEnd)
+        assertEquals("כשמחברים אוזניות", saved.nextText)
+        assertEquals(FireOutcome.RAN, app.manager.fire(saved.id, event = connected)?.outcome)
+        assertEquals(1, app.repository.restores(saved.id).size)
     }
 
     @Test

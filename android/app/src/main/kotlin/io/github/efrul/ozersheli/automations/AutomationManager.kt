@@ -85,14 +85,25 @@ class AutomationManager(
     override suspend fun save(plan: Plan, text: AutomationText): Boolean =
         save(plan, AutomationWords(text.title, text.trigger, text.conditions, text.steps, text.triggerTool))
 
-    private suspend fun save(plan: Plan, words: AutomationWords): Boolean {
+    private suspend fun save(plan: Plan, words: AutomationWords): Boolean =
+        add(plan, words, SavedAutomation.END_KEEP) != null
+
+    /**
+     * Saves a confirmed automation from the editor with what happens when its trigger ends ([onEnd]:
+     * [SavedAutomation.END_KEEP] or [SavedAutomation.END_RESTORE], "בסיום"), and arms it. Returns it as saved, or null
+     * when the database refused it.
+     */
+    suspend fun save(plan: Plan, text: AutomationText, onEnd: String): SavedAutomation? =
+        add(plan, AutomationWords(text.title, text.trigger, text.conditions, text.steps, text.triggerTool), onEnd)
+
+    private suspend fun add(plan: Plan, words: AutomationWords, onEnd: String): SavedAutomation? {
         val saved = try {
             repository.add(PlanJson.encode(plan), words)
         } catch (_: SQLException) {
-            return false
+            return null
         }
-        arm(saved.id)
-        return true
+        if (onEnd != SavedAutomation.END_KEEP) repository.setOnEnd(saved.id, onEnd)
+        return arm(saved.id)
     }
 
     /**
