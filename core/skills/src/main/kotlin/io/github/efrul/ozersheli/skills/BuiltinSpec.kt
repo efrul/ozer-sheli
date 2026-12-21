@@ -20,6 +20,11 @@ data class BuiltinSpec(
     val returns: Map<String, ReturnSpec> = emptyMap(),
     val permissions: Set<String> = emptySet(),
     val undoable: Boolean = false,
+    /**
+     * Whether what it changes can be put back after the process is gone: it changes a state of the phone and answers
+     * a `restore` (the torch, the volume), so an automation can return it "בסיום" (docs/platform/automation.md §3.1).
+     */
+    val restorable: Boolean = false,
     val pure: Boolean = false,
     /** Confirmation when the builtin is called directly from a plan; null = the default of [kind]. */
     val confirm: ConfirmPolicy? = null,

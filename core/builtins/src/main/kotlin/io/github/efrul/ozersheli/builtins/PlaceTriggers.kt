@@ -118,6 +118,7 @@ class TriggerPlace(private val places: SavedPlaces) : Builtin {
                 "longitude" to position.longitude,
             ),
             listOf(DeviceEvents.FINE_LOCATION, DeviceEvents.BACKGROUND_LOCATION),
+            DeviceArgs.TriggerEnd(DeviceEvents.LEAVE, "כשיוצאים ${words.from}").takeIf { state == DeviceEvents.ARRIVE },
         )
     }
 

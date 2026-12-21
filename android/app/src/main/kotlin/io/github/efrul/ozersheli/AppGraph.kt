@@ -198,11 +198,19 @@ open class AppGraph(
     /** Hands events on the phone to the automations that wait for them. */
     val automationEvents: AutomationEvents by lazy { AutomationEvents(automations, automationQueue) }
 
-    /** The `watch` of each automation that is on and waits for a phone event. */
-    private val watchingEvents: Flow<Set<String>> by lazy {
-        automations.watching.map { all ->
-            all.mapNotNullTo(mutableSetOf()) { saved -> saved.watched()?.get("watch")?.toString() }
+    /**
+     * What automations wait for on the phone: the trigger's answer of each one that is on and waits for an event, and
+     * the end of each trigger whose changes wait to be put back ("בסיום"), which [DeviceEvents.matches] reads alike.
+     */
+    private val awaited: Flow<List<Map<String, Any?>>> by lazy {
+        combine(automations.watching, automations.restoreEndsFlow) { all, ends ->
+            all.mapNotNull { saved -> saved.watched() } + ends.mapNotNull { AutomationManager.data(it.previous) }
         }
+    }
+
+    /** The `watch` of each thing automations wait for on the phone ([awaited]). */
+    private val watchingEvents: Flow<Set<String>> by lazy {
+        awaited.map { all -> all.mapNotNullTo(mutableSetOf()) { it["watch"]?.toString() } }
     }
 
     /** Listens on the phone for the events automations wait for; started with the process ([OzerApp]). */
@@ -225,7 +233,7 @@ open class AppGraph(
     /** Watches the places automations wait for, with Android's proximity alerts; started with the process ([OzerApp]). */
     val placeAlerts: PlaceAlerts by lazy {
         PlaceAlerts(
-            watching = automations.watching.map { all -> all.mapNotNull { saved -> saved.watched() } },
+            watching = awaited,
             geofences = AndroidGeofences(context),
             store = PlacePresenceStore(context.getSharedPreferences("place_presence", Context.MODE_PRIVATE)),
             position = { (location.current() as? PositionSource.Result.Found)?.fix },

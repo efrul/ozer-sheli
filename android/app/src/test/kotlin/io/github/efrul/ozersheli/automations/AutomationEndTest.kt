@@ -1,0 +1,227 @@
+package io.github.efrul.ozersheli.automations
+
+import android.app.Application
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.assist.EngineFactory
+import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.data.model.SavedAutomation
+import io.github.efrul.ozersheli.data.repo.AutomationsRepository
+import io.github.efrul.ozersheli.engine.AllCapabilities
+import io.github.efrul.ozersheli.engine.AssistantEngine
+import io.github.efrul.ozersheli.engine.AutomationRun
+import io.github.efrul.ozersheli.engine.Builtin
+import io.github.efrul.ozersheli.engine.BuiltinContext
+import io.github.efrul.ozersheli.engine.BuiltinResult
+import io.github.efrul.ozersheli.engine.FireOutcome
+import io.github.efrul.ozersheli.engine.IntentLauncher
+import io.github.efrul.ozersheli.engine.LaunchResult
+import io.github.efrul.ozersheli.engine.PlanJson
+import io.github.efrul.ozersheli.engine.Request
+import io.github.efrul.ozersheli.engine.ResolvedIntent
+import io.github.efrul.ozersheli.engine.Response
+import io.github.efrul.ozersheli.engine.Restore
+import io.github.efrul.ozersheli.packs.PackStore
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import java.io.File
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+/**
+ * "בסיום: להחזיר למה שהיה" (U42, docs/platform/automation.md §3.1): what the steps changed is kept in Room when the
+ * automation runs, and put back when its trigger ends, also after the process was killed in between.
+ */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [36], application = Application::class)
+class AutomationEndTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private val context = ApplicationProvider.getApplicationContext<Application>()
+    private val zone = ZoneId.of("Asia/Jerusalem")
+    private val clock = Clock.fixed(Instant.parse("2026-12-16T06:00:00Z"), zone)
+    private val now = LocalDateTime.of(2026, 12, 16, 8, 0)
+
+    /** The phone's torch, which outlives the process. */
+    private var torchOn = false
+
+    private lateinit var app: Process
+
+    private val connected = mapOf("watch" to "headphones", "state" to "connected")
+    private val disconnected = mapOf("watch" to "headphones", "state" to "disconnected")
+
+    @Before
+    fun setUp() {
+        context.deleteDatabase(OzerDatabase.NAME)
+        app = Process()
+    }
+
+    @After
+    fun tearDown() {
+        app.db.close()
+        context.deleteDatabase(OzerDatabase.NAME)
+    }
+
+    @Test
+    fun `the end of the trigger and the steps that can go back are told before saving`() = runTest {
+        val saved = app.confirm("כשאני מחבר אוזניות תדליק את הפנס ותפתח את יוטיוב")
+        val end = app.manager.end(PlanJson.parse(saved.plan))!!
+        assertEquals("כשמנתקים אוזניות", end.text)
+        assertEquals(1, end.restorable.size)
+        assertEquals(1, end.notRestorable.size)
+
+        val daily = app.confirm("כל יום בשבע בבוקר תדליק את הפנס")
+        assertNull("a time has no end", app.manager.end(PlanJson.parse(daily.plan)))
+        val unplugged = app.confirm("כשאני מנתק אוזניות תדליק את הפנס")
+        assertNull("disconnecting has no end", app.manager.end(PlanJson.parse(unplugged.plan)))
+    }
+
+    @Test
+    fun `what the steps changed goes back when the trigger ends, also after the process was killed`() = runTest {
+        val saved = app.confirm("כשאני מחבר אוזניות תדליק את הפנס")
+        assertEquals(SavedAutomation.END_KEEP, saved.onEnd)
+        assertEquals(SavedAutomation.END_RESTORE, app.manager.setOnEnd(saved.id, SavedAutomation.END_RESTORE)?.onEnd)
+
+        assertEquals(FireOutcome.RAN, app.manager.fire(saved.id, event = connected)?.outcome)
+        assertTrue(torchOn)
+        val kept = app.repository.restores(saved.id)
+        assertEquals(listOf("torch.set"), kept.map { it.toolId })
+        assertTrue(kept.single().previous, kept.single().previous.contains("\"off\""))
+
+        // The process is killed while the headphones are in; a new one starts over the same database.
+        app.db.close()
+        app = Process()
+
+        val queue = RecordingQueue()
+        assertEquals(listOf(saved.id), AutomationEvents(app.repository, queue).dispatch(disconnected))
+        val restored = app.manager.fire(saved.id, event = disconnected)
+        assertEquals(FireOutcome.RESTORED, restored?.outcome)
+        assertFalse("the torch is back off", torchOn)
+        assertTrue(app.repository.restores(saved.id).isEmpty())
+        assertTrue(app.repository.restoreEnds().isEmpty())
+        assertEquals(listOf("restored", "ran"), app.repository.runs(saved.id).first().map { it.outcome })
+        assertTrue("only a failure is told", app.notified.none { it.outcome == FireOutcome.RESTORED })
+
+        // Nothing waits any more: the next disconnection puts nothing back.
+        assertNull(app.manager.fire(saved.id, event = disconnected))
+        assertTrue(AutomationEvents(app.repository, RecordingQueue()).dispatch(disconnected).isEmpty())
+    }
+
+    @Test
+    fun `values kept are those before the first run, and keeping drops them`() = runTest {
+        val saved = app.confirm("כשאני מחבר אוזניות תדליק את הפנס")
+        app.manager.setOnEnd(saved.id, SavedAutomation.END_RESTORE)
+        app.manager.fire(saved.id, event = connected)
+        // Connected again before the end was heard (it was lost): the torch was already on, but off goes back.
+        app.clock.now = app.clock.now.plusSeconds(120)
+        app.manager.fire(saved.id, event = connected)
+        assertEquals(1, app.repository.restores(saved.id).size)
+        assertTrue(app.repository.restores(saved.id).single().previous.contains("\"off\""))
+
+        app.manager.setOnEnd(saved.id, SavedAutomation.END_KEEP)
+        assertTrue(app.repository.restoreEnds().isEmpty())
+        assertNull(app.manager.fire(saved.id, event = disconnected))
+        assertTrue(torchOn)
+    }
+
+    @Test
+    fun `an automation set to keep keeps nothing to put back`() = runTest {
+        val saved = app.confirm("כשאני מחבר אוזניות תדליק את הפנס")
+        app.manager.fire(saved.id, event = connected)
+        assertTrue(app.repository.restores(saved.id).isEmpty())
+        assertNull(app.manager.fire(saved.id, event = disconnected))
+        assertTrue(torchOn)
+    }
+
+    /** One run of the app: the database, the automations and the engine, as a new process builds them. */
+    private inner class Process {
+        val db = OzerDatabase.create(context)
+        val clock = TestClock(this@AutomationEndTest.clock.instant(), zone)
+        val repository = AutomationsRepository(db, clock)
+        val notified = mutableListOf<AutomationRun>()
+        lateinit var engine: AssistantEngine
+        val manager = AutomationManager(
+            repository = repository,
+            runner = { engine.automations() },
+            paused = { false },
+            alarms = NoAlarms,
+            notifier = { _, run -> notified += run },
+            clock = clock,
+        )
+
+        init {
+            val store = PackStore(File(folder.root, "imported"))
+            engine = EngineFactory(context.assets, store)
+                .create(listOf(Torch()), NoLauncher, AllCapabilities, clock, automations = manager)
+        }
+
+        /** Says [text], confirms the automation the assistant offers, and returns it as it was saved. */
+        suspend fun confirm(text: String): SavedAutomation {
+            val before = repository.all().map { it.id }.toSet()
+            val asked = engine.handle(Request(text, now = now)) as Response.NeedsConfirmation
+            assertEquals(Response.Done("שמרתי את האוטומציה."), engine.confirm(asked.token))
+            return repository.all().single { it.id !in before }
+        }
+    }
+
+    /** `torch.set` on [torchOn], which answers how to put it back, as the app's does. */
+    private inner class Torch : Builtin {
+        override val id = "torch.set"
+
+        override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+            val before = torchOn
+            val on = args["state"]?.toString() != "off"
+            if (context.dryRun) return BuiltinResult(data = mapOf("state" to if (on) "on" else "off"))
+            torchOn = on
+            return BuiltinResult(
+                data = mapOf("state" to if (on) "on" else "off"),
+                undo = { torchOn = before },
+                restore = Restore(id, mapOf("state" to if (before) "on" else "off")),
+            )
+        }
+    }
+
+    private class TestClock(var now: Instant, private val zone: ZoneId) : Clock() {
+        override fun getZone(): ZoneId = zone
+
+        override fun withZone(zone: ZoneId): Clock = TestClock(now, zone)
+
+        override fun instant(): Instant = now
+    }
+
+    private class RecordingQueue : AutomationQueue {
+        val fired = mutableListOf<Pair<String, Map<String, Any?>?>>()
+
+        override suspend fun fire(id: String, armedAt: Instant?, event: Map<String, Any?>?) {
+            fired += id to event
+        }
+
+        override suspend fun rearmAll() = Unit
+
+        override suspend fun runNow(id: String) = Unit
+    }
+
+    private object NoAlarms : AutomationAlarms {
+        override fun set(id: String, at: Instant) = Unit
+
+        override fun cancel(id: String) = Unit
+    }
+
+    private object NoLauncher : IntentLauncher {
+        override suspend fun launch(intent: ResolvedIntent): LaunchResult = LaunchResult.Launched
+    }
+}

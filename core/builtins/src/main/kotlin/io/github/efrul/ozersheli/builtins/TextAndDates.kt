@@ -118,6 +118,16 @@ class DateDiff : Builtin {
 }
 
 /**
+ * `assistant.say {}` → nothing, and changes nothing. A tool that only answers, with its `say`, runs it: "מה מזג האוויר" is
+ * answered that the assistant has no internet, with a chip that searches the web (the use review, U74).
+ */
+class AssistantSay : Builtin {
+    override val id: String = "assistant.say"
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = BuiltinResult()
+}
+
+/**
  * `time.now {}` → `time` (`HH:mm`), `date` (`yyyy-MM-dd`), `datetime`, `weekday` ("רביעי") and `text` ("יום רביעי, 16
  * בדצמבר"). It is the request's own time ([BuiltinContext.now]), so a reply, a test and a dry run agree.
  */

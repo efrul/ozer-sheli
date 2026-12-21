@@ -177,20 +177,54 @@ internal object DeviceArgs {
         return number.toInt()
     }
 
-    /** The answer of a device trigger: `watch`, [values], `text` and, when the app needs any, `permissions`. */
+    /**
+     * The answer of a device trigger: `watch`, [values], `text` and, when the app needs any, `permissions`. A trigger
+     * that has an end (the headphones are disconnected again, the phone leaves the place it came to) answers it too,
+     * as `end`: the answer of the trigger for that end, with its `state` and `text` ("כשמנתקים אוזניות"), which
+     * [DeviceEvents.matches] reads like the trigger's own (docs/platform/automation.md §3.1).
+     */
     fun answer(
         watch: String,
         text: String,
         values: Map<String, Any?> = emptyMap(),
         permissions: List<String> = emptyList(),
+        end: TriggerEnd? = null,
     ) = BuiltinResult(
         data = buildMap {
             put("watch", watch)
             putAll(values.filterValues { it != null })
             put("text", text)
             if (permissions.isNotEmpty()) put("permissions", permissions)
+            if (end != null) {
+                put(
+                    "end",
+                    buildMap {
+                        put("watch", watch)
+                        putAll(values.filterValues { it != null })
+                        put("state", end.state)
+                        put("text", end.text)
+                    },
+                )
+            }
         },
     )
+
+    /** How a trigger ends: the `state` of the event that ends it, and the words for it. */
+    data class TriggerEnd(val state: String, val text: String)
+
+    fun bluetoothText(connected: Boolean, kind: String?, device: String?): String {
+        val noun = kind?.let { DeviceEvents.BLUETOOTH_KINDS.getValue(it) }
+        return when {
+            device != null -> if (connected) "כשהטלפון מתחבר ל-$device" else "כשהטלפון מתנתק מ-$device"
+            noun != null -> if (connected) "כשהטלפון מתחבר ל$noun בבלוטות'" else "כשהטלפון מתנתק מה$noun"
+            else -> if (connected) "כשהטלפון מתחבר לבלוטות'" else "כשהטלפון מתנתק מהבלוטות'"
+        }
+    }
+
+    fun wifiText(connected: Boolean, network: String?): String = when {
+        network != null -> if (connected) "כשהטלפון מתחבר לרשת $network" else "כשהטלפון מתנתק מהרשת $network"
+        else -> if (connected) "כשהטלפון מתחבר לוויפי" else "כשהטלפון מתנתק מהוויפי"
+    }
 }
 
 /**
@@ -227,7 +261,9 @@ class TriggerCharging : Builtin {
             DeviceEvents.DISCONNECTED -> "כשמנתקים את הטלפון מהטעינה"
             else -> "כשהסוללה מתמלאת"
         }
-        DeviceArgs.answer(DeviceEvents.POWER, text, mapOf("state" to state))
+        val end = DeviceArgs.TriggerEnd(DeviceEvents.DISCONNECTED, "כשמנתקים את הטלפון מהטעינה")
+            .takeIf { state == DeviceEvents.CONNECTED }
+        DeviceArgs.answer(DeviceEvents.POWER, text, mapOf("state" to state), end = end)
     }
 }
 
@@ -242,7 +278,9 @@ class TriggerHeadphones : Builtin {
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
         val state = DeviceArgs.state(args, DeviceEvents.CONNECTED, DeviceEvents.DISCONNECTED)
         val text = if (state == DeviceEvents.CONNECTED) "כשמחברים אוזניות" else "כשמנתקים אוזניות"
-        DeviceArgs.answer(DeviceEvents.HEADPHONES, text, mapOf("state" to state))
+        val end = DeviceArgs.TriggerEnd(DeviceEvents.DISCONNECTED, "כשמנתקים אוזניות")
+            .takeIf { state == DeviceEvents.CONNECTED }
+        DeviceArgs.answer(DeviceEvents.HEADPHONES, text, mapOf("state" to state), end = end)
     }
 }
 
@@ -260,18 +298,15 @@ class TriggerBluetooth : Builtin {
         val state = DeviceArgs.state(args, DeviceEvents.CONNECTED, DeviceEvents.DISCONNECTED)
         val kind = DeviceArgs.kind(args)
         val device = Args.text(args, "device")
-        val noun = kind?.let { DeviceEvents.BLUETOOTH_KINDS.getValue(it) }
         val connected = state == DeviceEvents.CONNECTED
-        val text = when {
-            device != null -> if (connected) "כשהטלפון מתחבר ל-$device" else "כשהטלפון מתנתק מ-$device"
-            noun != null -> if (connected) "כשהטלפון מתחבר ל$noun בבלוטות'" else "כשהטלפון מתנתק מה$noun"
-            else -> if (connected) "כשהטלפון מתחבר לבלוטות'" else "כשהטלפון מתנתק מהבלוטות'"
-        }
+        val end = DeviceArgs.TriggerEnd(DeviceEvents.DISCONNECTED, DeviceArgs.bluetoothText(false, kind, device))
+            .takeIf { connected }
         DeviceArgs.answer(
             DeviceEvents.BLUETOOTH,
-            text,
+            DeviceArgs.bluetoothText(connected, kind, device),
             mapOf("state" to state, "kind" to kind, "device" to device),
             listOf(DeviceEvents.BLUETOOTH_CONNECT),
+            end,
         )
     }
 }
@@ -289,12 +324,16 @@ class TriggerWifi : Builtin {
         val state = DeviceArgs.state(args, DeviceEvents.CONNECTED, DeviceEvents.DISCONNECTED)
         val network = Args.text(args, "network")
         val connected = state == DeviceEvents.CONNECTED
-        val text = when {
-            network != null -> if (connected) "כשהטלפון מתחבר לרשת $network" else "כשהטלפון מתנתק מהרשת $network"
-            else -> if (connected) "כשהטלפון מתחבר לוויפי" else "כשהטלפון מתנתק מהוויפי"
-        }
         val permissions =
             if (network != null) listOf(DeviceEvents.FINE_LOCATION, DeviceEvents.BACKGROUND_LOCATION) else emptyList()
-        DeviceArgs.answer(DeviceEvents.WIFI, text, mapOf("state" to state, "network" to network), permissions)
+        val end = DeviceArgs.TriggerEnd(DeviceEvents.DISCONNECTED, DeviceArgs.wifiText(false, network))
+            .takeIf { connected }
+        DeviceArgs.answer(
+            DeviceEvents.WIFI,
+            DeviceArgs.wifiText(connected, network),
+            mapOf("state" to state, "network" to network),
+            permissions,
+            end,
+        )
     }
 }

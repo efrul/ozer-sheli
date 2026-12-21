@@ -359,8 +359,9 @@ internal object TransitText {
         }
         val minutes = journey.optInt("duration_minutes")
         val took = HebrewText.duration(minutes * 60L)
-        val day = data.optString("date").takeIf { it.length == 8 }
+        val serviceDay = data.optString("date").takeIf { it.length == 8 }
             ?.let { runCatching { LocalDate.parse(it, DateTimeFormatter.BASIC_ISO_DATE) }.getOrNull() }
+        val day = serviceDay?.let { departureDay(it, journey.optString("departure"), today) }
             ?.takeIf { it != today }
             ?.let { " ${HebrewText.relativeDay(it, today)}" }
             .orEmpty()
@@ -399,6 +400,24 @@ internal object TransitText {
             "text" to text,
         )
     }
+
+    /**
+     * The day a trip leaves (U75). Moovidos gives the service day, which runs past midnight: a trip at 00:40 belongs to
+     * the day before, and its time may be written "24:40". Such a trip leaves the next calendar day.
+     */
+    fun departureDay(serviceDay: LocalDate, departure: String, today: LocalDate): LocalDate {
+        val hour = departure.substringBefore(':').toIntOrNull() ?: return serviceDay
+        return when {
+            hour >= HOURS_IN_DAY -> serviceDay.plusDays(1)
+            hour < SERVICE_DAY_ENDS && serviceDay.isBefore(today) -> serviceDay.plusDays(1)
+            else -> serviceDay
+        }
+    }
+
+    private const val HOURS_IN_DAY = 24
+
+    /** A service day's trips after midnight leave before this hour. */
+    private const val SERVICE_DAY_ENDS = 5
 
     /** A line's directions: one sentence, or a line per company when several run a line by that number. */
     fun line(data: JSONObject, number: String): Map<String, Any?>? {
