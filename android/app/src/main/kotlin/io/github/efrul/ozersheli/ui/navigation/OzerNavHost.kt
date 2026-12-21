@@ -345,7 +345,9 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
 
     LifecycleResumeEffect(Unit) {
         vm.refreshDevice()
-        onPauseOrDispose { }
+        // Behind another screen or app the card cannot be seen, and the microphone does not open for it.
+        assistant.inSight = true
+        onPauseOrDispose { assistant.inSight = false }
     }
     LaunchedEffect(assistantState.result) {
         val result = assistantState.result

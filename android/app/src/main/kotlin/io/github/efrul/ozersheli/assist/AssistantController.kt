@@ -86,6 +86,12 @@ class AssistantController(
     /** The request the card on screen answers, for a host that runs it again elsewhere ([AccessHandoff]). */
     val lastAsked: Request? get() = lastRequest
 
+    /**
+     * Whether the card can be seen, for a host that goes on living behind another screen or app: the microphone does
+     * not open by itself after a question there.
+     */
+    var inSight: Boolean = true
+
     fun startTyping(prefill: String? = null) {
         speech?.cancel()
         hush()
@@ -165,7 +171,8 @@ class AssistantController(
         scope.launch {
             if (!orElse(false) { listenAfterQuestion() }) return@launch
             val s = state.value
-            if (handsFree && s.phase == AssistantPhase.RESULT && s.result == asked && !s.createOpen) startListening()
+            val waiting = inSight && s.phase == AssistantPhase.RESULT && s.result == asked && !s.createOpen
+            if (handsFree && waiting) startListening()
         }
     }
 

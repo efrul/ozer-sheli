@@ -484,6 +484,37 @@ class AssistantControllerTest {
     }
 
     @Test
+    fun `nor when the question cannot be seen, or another app speaks over it`() = runTest {
+        val engine = FakeEngine()
+        val speech = FakeSpeech()
+        val speaker = FakeSpeaker()
+        val c = controller(engine, speech, speaker = speaker)
+        engine.next = Response.NeedsInput("מתי להזכיר?", "when", listOf("בעוד שעה"))
+        c.startListening()
+        advanceUntilIdle()
+        speech.say("תזכיר לי לקנות חלב")
+        advanceUntilIdle()
+        // The settings were opened while it was being said: the dashboard, with its card, is behind them.
+        c.inSight = false
+        speaker.finish()
+        advanceUntilIdle()
+        assertEquals(AssistantPhase.RESULT, c.state.value.phase)
+        assertEquals(1, speech.starts)
+
+        c.inSight = true
+        c.startListening()
+        advanceUntilIdle()
+        speech.say("תזכיר לי לקנות חלב")
+        advanceUntilIdle()
+        // A screen reader reads the card with the same engine. The microphone would hear it as the answer.
+        speaker.finish(cutOff = true)
+        advanceUntilIdle()
+        assertEquals(AssistantPhase.RESULT, c.state.value.phase)
+        assertFalse("nothing is being said any more", c.state.value.speaking)
+        assertEquals(2, speech.starts)
+    }
+
+    @Test
     fun `with the voice off the question is only read, so its answer is listened to at once`() = runTest {
         val engine = FakeEngine()
         val speech = FakeSpeech()

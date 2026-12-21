@@ -21,15 +21,11 @@ import io.github.efrul.ozersheli.ui.AddressedStrings
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import kotlinx.coroutines.flow.first
 
-/**
- * Builds the request flow for a window or screen of the app. [inSight] is false while it is behind something else: a
- * microphone does not open by itself there.
- */
+/** Builds the request flow for a window or screen of the app. */
 fun AppGraph.newAssistantController(
     context: Context,
     scope: kotlinx.coroutines.CoroutineScope,
     withSpeech: Boolean = true,
-    inSight: () -> Boolean = { true },
 ): AssistantController = AssistantController(
     engine = engine,
     scope = scope,
@@ -44,7 +40,7 @@ fun AppGraph.newAssistantController(
     onHandled = ::recordHistory,
     speaker = if (withSpeech) AndroidSpeaker(context) else null,
     speakReplies = { settings.assistant.first().speakReplies },
-    listenAfterQuestion = { settings.assistant.first().listenAfterQuestion && inSight() },
+    listenAfterQuestion = { settings.assistant.first().listenAfterQuestion },
 )
 
 /** The microphone, with the sound and the vibration that say when it opens and closes (docs/platform/speech.md §4.1). */

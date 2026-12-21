@@ -60,7 +60,6 @@ class MainActivity : ComponentActivity() {
             pendingImport = importUriFor(intent)
             takeAnswer()
         }
-        assistant.follow(lifecycle)
         setContent {
             val appearance by graph.settings.appearance.collectAsStateWithLifecycle(AppearanceSettings())
             val dark = when (appearance.darkMode) {
