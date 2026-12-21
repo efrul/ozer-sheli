@@ -14,6 +14,7 @@ import io.github.efrul.ozersheli.assist.AssistantUiState
 import io.github.efrul.ozersheli.assist.toChips
 import io.github.efrul.ozersheli.assist.toResultUi
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
+import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.engine.FollowUp
 import io.github.efrul.ozersheli.engine.PrivacyGate
@@ -60,6 +61,22 @@ class AssistantScreenshotTest {
     /** Opened by tap: the pill with the suggested actions above it, ranked on the device (screens.md §3). */
     @Test
     fun idle() = overlay("assistant_idle", AssistantUiState(), suggestions = SampleData.suggestions.toChips())
+
+    /**
+     * Opened over a chat whose text the phone shares (U33, screens.md §3, the sketch overlay-idle): save it as a note,
+     * a reminder about it, go to the address on it, read it aloud. The address is made up.
+     */
+    @Test
+    fun idleOverScreen() = overlay(
+        "assistant_idle_screen",
+        AssistantUiState(),
+        suggestions = listOf(
+            ChipItem("שמירה כפתק", OzerIcons.Note, "say:לשמור את מה שעל המסך כפתק"),
+            ChipItem("תזכורת על זה", OzerIcons.Alarm, "say:להזכיר לי על זה"),
+            ChipItem("ניווט לרחוב הרצל 12, רמת גן", OzerIcons.Navigation, "say:לנווט לרחוב הרצל 12, רמת גן"),
+            ChipItem("להקריא את המסך", OzerIcons.Voice, "say:להקריא את המסך"),
+        ),
+    )
 
     @Test
     fun listening() = overlay(
@@ -301,6 +318,10 @@ class AssistantScreenshotTest {
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneIdle() = idle()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneIdleOverScreen() = idleOverScreen()
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
