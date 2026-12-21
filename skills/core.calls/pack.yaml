@@ -1,7 +1,7 @@
 format: ozer-pack/1
 id: core.calls
 version: 0.5.0
-engine: ">=0.3.0"
+engine: ">=0.4.0"
 name: { he: "שיחות", en: "Calls" }
 description: { he: "חיוג לאנשי קשר, למספרים ולמוקדי חירום, המספר של איש קשר, ומי התקשר לאחרונה. נפתח מסך החייגן, וההתקשרות עצמה בלחיצה." }
 category: communication/calls
@@ -254,6 +254,12 @@ tools:
         request: { he: "להתקשר {result.callTo}" }
       - label: { he: "יומן השיחות" }
         request: { he: "לפתוח את יומן השיחות" }
+    rows:
+      each: result.items
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      icon: call
+      request: { he: "להתקשר {item.callTo}" }
     sentences:
       he:
         - "מתי [בפעם האחרונה] {contact} {way} [אליי|אלי|לי|אלינו|לנו|אותי|אותנו] [בטלפון] [בפעם האחרונה|לאחרונה]"
@@ -313,6 +319,12 @@ tools:
         request: { he: "להתקשר {result.callTo}" }
       - label: { he: "יומן השיחות" }
         request: { he: "לפתוח את יומן השיחות" }
+    rows:
+      each: result.items
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      icon: call
+      request: { he: "להתקשר {item.callTo}" }
     sentences:
       he:
         - "(מי|מי זה|מי עוד) {way} [אליי|אלי|לי|אלינו|לנו|אותי|אותנו] [בטלפון] {day}"
@@ -366,6 +378,12 @@ tools:
         request: { he: "להתקשר {result.callTo}" }
       - label: { he: "יומן השיחות" }
         request: { he: "לפתוח את יומן השיחות" }
+    rows:
+      each: result.items
+      title: { he: "{item.name}" }
+      detail: { he: "{item.detail}" }
+      icon: call
+      request: { he: "להתקשר {item.callTo}" }
     sentences:
       he:
         - "(למי|אל מי|למי עוד) [עוד] לא (חזרתי|חזרנו|התקשרתי בחזרה|התקשרנו בחזרה|החזרתי שיחה|החזרנו שיחה) [אליו|אליה|אליהם]"
