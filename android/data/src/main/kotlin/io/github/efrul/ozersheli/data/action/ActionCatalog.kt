@@ -41,9 +41,9 @@ object ActionCatalog {
     /** Until the zmanim screen (U23) it asks, and the card answers. */
     val shabbat = Action(SHABBAT, "זמני שבת", "candle", ActionDoes.Say("מתי כניסת שבת?"))
 
-    /** Until the zmanim screen (U23) and the stopwatch screen (U25), they ask. */
+    /** Until the zmanim screen (U23), it asks. */
     val zmanim = Action(ZMANIM, "זמני היום", "zmanim", ActionDoes.Say("זמני היום"))
-    val stopwatch = Action(STOPWATCH, "סטופר", "timer", ActionDoes.Say("תפעיל סטופר"))
+    val stopwatch = Action(STOPWATCH, "סטופר", "timer", ActionDoes.OpenScreen(AppScreen.STOPWATCH))
 
     val wifi = Action(WIFI, "וויפי", "wifi", ActionDoes.Toggle(Switch.WIFI))
     val bluetooth = Action(BLUETOOTH, "בלוטות׳", "bluetooth", ActionDoes.Toggle(Switch.BLUETOOTH))
