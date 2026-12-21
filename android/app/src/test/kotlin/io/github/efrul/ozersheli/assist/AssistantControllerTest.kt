@@ -113,6 +113,7 @@ class AssistantControllerTest {
         speaker: SpeakerPort? = null,
         speakReplies: () -> Boolean = { true },
         listenAfterQuestion: () -> Boolean = { true },
+        byName: suspend (Request) -> Response? = { null },
     ) = AssistantController(
         engine = engine,
         scope = this,
@@ -125,9 +126,37 @@ class AssistantControllerTest {
         speaker = speaker,
         speakReplies = speakReplies,
         listenAfterQuestion = listenAfterQuestion,
+        byName = byName,
     )
 
     private fun FakeSpeech.say(text: String) = onEvent!!(SpeechEvent.Final(listOf(text), emptyList()))
+
+    @Test
+    fun `a personal action's name runs it, but not as the answer to a question`() = runTest {
+        val engine = FakeEngine()
+        val asked = mutableListOf<String>()
+        val c = controller(engine, byName = { request ->
+            asked += request.text
+            if (request.text == "שלום בית") Response.Done("התקשרתי לנועה.") else null
+        })
+
+        c.submitText("שלום בית")
+        advanceUntilIdle()
+        assertEquals("התקשרתי לנועה.", c.state.value.result?.title)
+        assertEquals("the engine did not see it", emptyList<Request>(), engine.requests)
+
+        c.submitText("מה השעה")
+        advanceUntilIdle()
+        assertEquals(listOf("מה השעה"), engine.requests.map { it.text })
+
+        engine.next = Response.NeedsInput("מה לרשום?", "text", emptyList())
+        c.submitText("תרשום פתק")
+        advanceUntilIdle()
+        c.submitText("שלום בית")
+        advanceUntilIdle()
+        assertEquals("an answer goes to the question", "שלום בית", engine.requests.last().text)
+        assertEquals(listOf("שלום בית", "מה השעה", "תרשום פתק"), asked)
+    }
 
     @Test
     fun `a spoken conversation is answered aloud, a typed one is not`() = runTest {

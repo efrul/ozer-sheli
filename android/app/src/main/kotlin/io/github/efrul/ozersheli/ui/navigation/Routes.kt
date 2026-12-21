@@ -52,9 +52,12 @@ data class AutomationEditRoute(val idea: String? = null)
 @Serializable
 data class AutomationRoute(val id: String)
 
-/** The editor of a personal action (U17); without [id], a new one. */
+/**
+ * The editor of a personal action (U17); without [id], a new one. [said] is what followed "כשאני אומר" (U57): a name
+ * and a request, for the new action.
+ */
 @Serializable
-data class ActionEditRoute(val id: String? = null)
+data class ActionEditRoute(val id: String? = null, val said: String? = null)
 
 /** The log of the latest runs of every automation. */
 @Serializable
