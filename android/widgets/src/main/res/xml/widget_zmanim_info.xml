@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Zmanim (U34): 4x2 by default with all the day's zmanim in two columns, down to 2x2 (the next and three after it) and
+  up to 5x2. On the home screen and the lock screen. It redraws when the next zman passes and every half hour.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="io.github.efrul.ozersheli.widgets.config.WidgetConfigActivity"
+    android:description="@string/widget_zmanim_description"
+    android:initialLayout="@layout/glance_default_loading_layout"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="110dp"
+    android:previewImage="@drawable/widget_preview_next_up_image"
+    android:previewLayout="@layout/widget_zmanim_preview"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen|keyguard"
+    android:widgetFeatures="reconfigurable|configuration_optional" />
