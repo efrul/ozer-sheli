@@ -19,8 +19,9 @@ class LockedPhone(private val context: Context) : PrivacyGate {
 
     companion object {
         /**
-         * The private builtins, and one tool: `contacts.number` says a number, while `contacts.find` alone is also how
-         * "תתקשרו לאמא" finds her, which has to work with the phone in a pocket.
+         * The private builtins, and two tools. `contacts.number` says a number, while `contacts.find` alone is also how
+         * "תתקשרו לאמא" finds her, which has to work with the phone in a pocket. `macro.run` is an intent to another
+         * app, with no builtin to hold it back by.
          */
         val PRIVATE: Set<String> = setOf(
             "notes.search",
@@ -39,9 +40,10 @@ class LockedPhone(private val context: Context) : PrivacyGate {
             "screen.read",
             "history.last",
             "automations.list",
-            // It does whatever it was built to, reading and sending too. Resuming asks on the tile as well.
+            // They do whatever they were built to, reading and sending too. Resuming asks on the tile as well.
             "automations.run",
             "automations.resume",
+            "macro.run",
         )
     }
 }

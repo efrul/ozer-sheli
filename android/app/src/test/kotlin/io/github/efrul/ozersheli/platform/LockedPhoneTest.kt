@@ -61,7 +61,10 @@ class LockedPhoneTest {
     }
 
     private val launcher = object : IntentLauncher {
-        override suspend fun launch(intent: ResolvedIntent): LaunchResult = LaunchResult.Launched
+        override suspend fun launch(intent: ResolvedIntent): LaunchResult {
+            ran += intent.data ?: intent.action
+            return LaunchResult.Launched
+        }
     }
 
     private val engine by lazy {
@@ -90,6 +93,8 @@ class LockedPhoneTest {
             "תשלח לאמא SMS אני בדרך",
             // Its summary reads the reminders.
             "בוקר טוב",
+            // It does whatever the user built it to.
+            "תפעיל את המאקרו שינה",
             // Not asked "איזה פתק למחוק?" first, only to hear after the answer that the phone is locked.
             "תמחק פתק",
             // Saved, they would go on doing it on a locked phone.
@@ -101,7 +106,7 @@ class LockedPhoneTest {
             assertEquals("$text: $held", PrivacyGate.LOCKED, (held as? Response.Failed)?.reason)
             assertEquals(text, listOf(ResultAction.UNLOCK), held.toResultUi("אחר").actions)
         }
-        assertEquals("nothing was read", emptyList<String>(), ran)
+        assertEquals("nothing was read or started", emptyList<String>(), ran)
 
         // Unlocked, the same request is answered.
         keyguard.setIsDeviceLocked(false)
