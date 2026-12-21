@@ -82,6 +82,8 @@ data class SettingsUiState(
     /** "כפתור האוזניות": which app each kind of headset opens (docs/platform/assistant.md §3.1). */
     val headset: Map<HeadsetPress, HeadsetAnswer> = HeadsetPress.entries.associateWith { HeadsetAnswer.Ours },
     val micGranted: Boolean = false,
+    /** "בקשות פרטיות בטלפון נעול" (docs/platform/assistant.md §3.1). */
+    val privateWhileLocked: Boolean = false,
     val historyEnabled: Boolean = true,
     /** "חיוג ישיר": on only with the setting and `CALL_PHONE` both. */
     val directCalls: Boolean = false,
@@ -139,6 +141,7 @@ data class SettingsActions(
     val onHeadset: (HeadsetPress) -> Unit = {},
     val onOnboarding: () -> Unit = {},
     val onGrantMic: () -> Unit = {},
+    val onPrivateWhileLocked: (Boolean) -> Unit = {},
     val onHistory: (Boolean) -> Unit = {},
     val onClearHistory: () -> Unit = {},
     val onOpenHistory: () -> Unit = {},
@@ -430,6 +433,14 @@ fun SettingsScreen(
                 )
             }
             item("privacy-title") { SectionTitle(stringResource(R.string.settings_privacy)) }
+            item("private-while-locked") {
+                SwitchRow(
+                    title = stringResource(R.string.settings_private_locked),
+                    body = stringResource(R.string.settings_private_locked_body),
+                    checked = state.privateWhileLocked,
+                    onChange = actions.onPrivateWhileLocked,
+                )
+            }
             item("history") {
                 SwitchRow(
                     title = stringResource(R.string.settings_history),

@@ -85,8 +85,8 @@ interface PrivacyGate {
     /** Whether the tool or builtin [id] shows what the user wrote or received, or sends something in their name. */
     fun isPrivate(id: String): Boolean
 
-    /** Whether private requests wait now. Asked for each one. */
-    fun isClosed(): Boolean
+    /** Whether private requests wait now. Asked for each one: the phone, or the user's setting, may have changed. */
+    suspend fun isClosed(): Boolean
 
     companion object {
         /** The [Response.Failed.reason] of a request that waits for the phone to be unlocked. */
@@ -254,7 +254,7 @@ class DefaultAssistantEngine(
     }
 
     /** The [open] question again, unless it is about something private and the phone was locked meanwhile. */
-    private fun askAgain(open: Response): Response {
+    private suspend fun askAgain(open: Response): Response {
         aboutPrivate = lastOpenPrivate
         return (if (lastOpenPrivate) lockedOut() else null) ?: open
     }
@@ -388,7 +388,7 @@ class DefaultAssistantEngine(
     }
 
     /** Medium confidence: confirm the only candidate, or offer the candidates. */
-    private fun clarify(results: List<Interpretation>, utterance: String, now: LocalDateTime): Response {
+    private suspend fun clarify(results: List<Interpretation>, utterance: String, now: LocalDateTime): Response {
         val candidates = results.filter { it.score >= config.suggestThreshold && it.toolId in registry }
             .distinctBy { it.toolId }
             .take(MAX_CHOICES)
@@ -817,15 +817,15 @@ class DefaultAssistantEngine(
     }
 
     /** The answer in place of something private while the phone is locked; null while it is not. */
-    private fun lockedOut(): Response.Failed? =
+    private suspend fun lockedOut(): Response.Failed? =
         if (options.privacy?.isClosed() == true) Response.Failed(Texts.LOCKED, PrivacyGate.LOCKED) else null
 
     private fun Response.isLockedOut(): Boolean = this is Response.Failed && reason == PrivacyGate.LOCKED
 
-    private fun heldBack(plan: Plan): Response.Failed? = heldBack(plan.steps.map { it.call })
+    private suspend fun heldBack(plan: Plan): Response.Failed? = heldBack(plan.steps.map { it.call })
 
     /** What is said in place of going on with [calls], when one is private and the phone locked; null to go on. */
-    private fun heldBack(calls: List<String>): Response.Failed? {
+    private suspend fun heldBack(calls: List<String>): Response.Failed? {
         if (calls.none(::isPrivate)) return null
         aboutPrivate = true
         return lockedOut()

@@ -110,6 +110,8 @@ data class AssistantSettings(
     val listeningSound: Boolean = true,
     /** A vibration when listening starts and ends. */
     val listeningVibration: Boolean = false,
+    /** Private requests run on a locked phone too, without unlocking it first (docs/platform/assistant.md §3.1). */
+    val privateWhileLocked: Boolean = false,
     val historyEnabled: Boolean = true,
     /**
      * "חיוג ישיר": calls go out at once (`ACTION_CALL`) instead of opening the dialer. Only with `CALL_PHONE`; emergency
@@ -161,6 +163,7 @@ class SettingsRepository(
         val listenAfterQuestion = booleanPreferencesKey("assistant.listen_after_question")
         val listeningSound = booleanPreferencesKey("speech.listening_sound")
         val listeningVibration = booleanPreferencesKey("speech.listening_vibration")
+        val privateWhileLocked = booleanPreferencesKey("assistant.private_while_locked")
         val updateChannel = stringPreferencesKey("updates.channel")
         val updateMode = stringPreferencesKey("updates.mode")
         val updateWifiOnly = booleanPreferencesKey("updates.wifi_only")
@@ -201,6 +204,7 @@ class SettingsRepository(
             listenAfterQuestion = p[Keys.listenAfterQuestion] ?: true,
             listeningSound = p[Keys.listeningSound] ?: true,
             listeningVibration = p[Keys.listeningVibration] ?: false,
+            privateWhileLocked = p[Keys.privateWhileLocked] ?: false,
             historyEnabled = p[Keys.history] ?: true,
             directCalls = p[Keys.directCalls] ?: false,
             homeAddress = p[Keys.homeAddress],
@@ -359,6 +363,8 @@ class SettingsRepository(
     suspend fun setListeningSound(enabled: Boolean) = store.edit { it[Keys.listeningSound] = enabled }
 
     suspend fun setListeningVibration(enabled: Boolean) = store.edit { it[Keys.listeningVibration] = enabled }
+
+    suspend fun setPrivateWhileLocked(enabled: Boolean) = store.edit { it[Keys.privateWhileLocked] = enabled }
 
     suspend fun setHistoryEnabled(enabled: Boolean) = store.edit { it[Keys.history] = enabled }
 

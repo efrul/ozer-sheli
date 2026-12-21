@@ -449,6 +449,8 @@
     <string name="settings_packs_import_body">ozpack, ‏pack.json או pack.yaml, עם סקירה לפני ההתקנה</string>
     <string name="settings_packs_no_key">בגרסה הזו אין מפתח לאימות חתימות, ולכן חבילה מיובאת תוצג כלא מאומתת.</string>
     <string name="settings_privacy">פרטיות</string>
+    <string name="settings_private_locked">בקשות פרטיות בטלפון נעול</string>
+    <string name="settings_private_locked_body">כל מי שמחזיק את הטלפון יוכל לבקש פתקים, תזכורות והודעות, בלי לפתוח את הנעילה</string>
     <string name="settings_history">היסטוריית בקשות</string>
     <string name="settings_history_body">שמירה במכשיר בלבד, כדי לחזור על בקשות ולתקן אותן</string>
     <string name="settings_clear_history">מחיקת ההיסטוריה</string>

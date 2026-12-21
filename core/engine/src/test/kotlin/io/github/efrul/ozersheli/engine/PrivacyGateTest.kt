@@ -85,7 +85,7 @@ class PrivacyGateTest {
 
         override fun isPrivate(id: String): Boolean = id in private
 
-        override fun isClosed(): Boolean = locked
+        override suspend fun isClosed(): Boolean = locked
     }
 
     private fun engine(phone: Phone) = DefaultAssistantEngine(

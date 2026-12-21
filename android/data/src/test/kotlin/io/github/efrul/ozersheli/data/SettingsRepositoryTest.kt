@@ -92,6 +92,9 @@ class SettingsRepositoryTest {
 
         repo.setSpeechEngine("com.example/.Stt")
         assertEquals("com.example/.Stt", repo.assistant.first().speechEngine)
+        assertFalse("private requests wait for the phone to be unlocked", repo.assistant.first().privateWhileLocked)
+        repo.setPrivateWhileLocked(true)
+        assertTrue(repo.assistant.first().privateWhileLocked)
         repo.setUpdateChannel(UpdateChannel.BETA)
         assertEquals(UpdateChannel.BETA, repo.updateChannel.first())
 

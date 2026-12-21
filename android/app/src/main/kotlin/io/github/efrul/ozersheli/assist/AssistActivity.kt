@@ -66,7 +66,10 @@ class AssistActivity : ComponentActivity() {
     /** What the system's unlock screen was asked for, while it is up over this window or in its place. */
     private var unlocking: Any? = null
 
-    /** Over the lock screen the suggested actions, which name people and reminders, are not shown. */
+    /**
+     * Over the lock screen the suggested actions, which name people and reminders, are not shown, unless the user lets
+     * private requests run there too.
+     */
     private var locked by mutableStateOf(false)
 
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -149,7 +152,9 @@ class AssistActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        locked = graph.lockedPhone.isClosed()
+        // Nothing private shows before the user's switch is read.
+        locked = graph.lockedPhone.isLocked()
+        lifecycleScope.launch { locked = graph.lockedPhone.isClosed() }
     }
 
     override fun onRestart() {
