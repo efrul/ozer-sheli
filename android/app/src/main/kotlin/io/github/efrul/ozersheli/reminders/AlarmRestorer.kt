@@ -5,13 +5,14 @@ import io.github.efrul.ozersheli.automations.AutomationManager
 import io.github.efrul.ozersheli.automations.AutomationQueue
 import io.github.efrul.ozersheli.data.repo.RemindersRepository
 import io.github.efrul.ozersheli.stopwatch.Stopwatch
+import io.github.efrul.ozersheli.stopwatch.Timers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import java.time.Duration
 
 /**
  * Sets again what Android clears without telling the app: the alarms of the reminders and the automations, and the
- * notification of a running stopwatch. A reboot clears them, and so does a force stop, which some manufacturers do to
+ * notifications of the stopwatch and the timers, and the timers' alarms. A reboot clears them, and so does a force stop, which some manufacturers do to
  * every app whose window closes or a few minutes after the screen goes off (docs/platform/automation.md §2).
  */
 class AlarmRestorer(
@@ -20,6 +21,7 @@ class AlarmRestorer(
     private val automations: AutomationManager,
     private val queue: AutomationQueue,
     private val stopwatch: Stopwatch,
+    private val timers: Timers,
     private val wasForceStopped: () -> Boolean,
 ) {
     /**
@@ -48,6 +50,7 @@ class AlarmRestorer(
         part("the reminders") { scheduler.rescheduleAll(reminders) }
         part("the automations") { automations.restoreAlarms() }
         part("the stopwatch") { stopwatch.restore() }
+        part("the timers") { timers.restore() }
     }
 
     /** A part that fails is only logged: every start of the process comes here, and the app would not open again. */
