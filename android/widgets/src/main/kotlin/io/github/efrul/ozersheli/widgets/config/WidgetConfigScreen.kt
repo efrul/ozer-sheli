@@ -238,7 +238,9 @@ private fun LazyListScope.contentSection(
 
         WidgetKind.MY_ACTIONS -> actionsSection(settings, choices.actions, onChange)
 
-        WidgetKind.COMMAND_BAR, WidgetKind.NEXT_UP, WidgetKind.HEBREW_DATE, WidgetKind.SUGGESTIONS -> Unit
+        WidgetKind.COMMAND_BAR, WidgetKind.NEXT_UP, WidgetKind.HEBREW_DATE, WidgetKind.SUGGESTIONS,
+        WidgetKind.DICTATE, WidgetKind.DIAL, WidgetKind.SONG,
+        -> Unit
     }
 }
 

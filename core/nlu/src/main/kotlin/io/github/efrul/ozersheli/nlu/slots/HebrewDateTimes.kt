@@ -36,7 +36,8 @@ object HebrewDateTimes {
         if (n == 0) return null
         val base = now.truncatedTo(ChronoUnit.MINUTES)
         if (n == 1 && SlotWords.key(words[0]) == this.now) return base
-        relative(words, base, prefer)?.let { return it }
+        // A time from now counts from now itself, with its seconds (U49): at 10:15:50, "בעוד עשרים שניות" is 10:16:10.
+        relative(words, upToSecond(now), prefer)?.let { return it }
         val today = base.toLocalDate()
         // Date only, time only, date + time, time + date.
         for (k in 0..n) {
@@ -72,6 +73,8 @@ object HebrewDateTimes {
     private fun relative(words: List<String>, now: LocalDateTime, prefer: TimePreference): LocalDateTime? {
         if (SlotWords.key(words[0]) !in inWords || words.size < 2) return null
         val d = HebrewDurations.parsePrefix(words, 1) ?: return null
+        // Days and longer keep the minute ("בעוד יומיים" at 10:15:50 is 10:15); less than a day keeps the second.
+        val now = if (d.largestUnit >= HebrewDurations.DAY) now.truncatedTo(ChronoUnit.MINUTES) else now
         val shifted = when {
             d.largestUnit == HebrewDurations.YEAR && d.seconds % HebrewDurations.YEAR == 0L ->
                 now.plusYears(d.seconds / HebrewDurations.YEAR)
@@ -155,6 +158,12 @@ object HebrewDateTimes {
             PartOfDay.MIDNIGHT -> return null
         }
         return if (next.hour in window) next else null
+    }
+
+    /** [now] to the whole second, rounded up. */
+    private fun upToSecond(now: LocalDateTime): LocalDateTime {
+        val second = now.truncatedTo(ChronoUnit.SECONDS)
+        return if (second == now) second else second.plusSeconds(1)
     }
 
     private fun nextFullHour(now: LocalDateTime): LocalDateTime = now.truncatedTo(ChronoUnit.HOURS).plusHours(1)

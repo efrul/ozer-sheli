@@ -77,6 +77,13 @@ class TextAndDatesTest {
             DateAdd().invoke(mapOf("date" to "2026-12-16T08:00", "duration" to "P1DT2H30M"), context).data["datetime"],
         )
         assertFalse(DateAdd().invoke(mapOf("duration" to "שבוע"), context).ok)
+        // A question about what was: a weekday ahead is last week's, another date ahead last year's (U76).
+        suspend fun past(date: String) =
+            DateAdd().invoke(mapOf("date" to date, "duration" to 0, "past" to true), context).data["date"]
+        assertEquals("2026-12-13", past("2026-12-20"))
+        assertEquals("2026-12-16", past("2026-12-16"))
+        assertEquals("2026-12-10", past("2026-12-10"))
+        assertEquals("2026-01-15", past("2027-01-15"))
     }
 
     @Test

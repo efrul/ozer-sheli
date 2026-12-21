@@ -18,14 +18,18 @@ sealed interface ActionDoes {
 
     /**
      * Switches [switch] over, and shows its state now ("דולק", "כבוי"). The run is a plan of the switch's tool with
-     * the direction read from the live state, so the history says what was done.
+     * the direction read from the live state, so the history says what was done. With [set], it only turns it on
+     * (true) or off (false), as a personal action may ("אור למדרגות": הדלקה).
      */
-    data class Toggle(val switch: Switch) : ActionDoes
+    data class Toggle(val switch: Switch, val set: Boolean? = null) : ActionDoes
 
     /** Runs steps in `ozer-plan/1` ([plan], JSON), as the "אז" of an automation, and shows what happened. */
     data class RunPlan(val plan: String) : ActionDoes
 
-    /** Listens for a request to [toolId] ("הכתבה לפתק"); until the engine can listen for one tool, it just listens. */
+    /**
+     * Listens for a request to [toolId] only ("הכתבה לפתק", "שיר", "חיוג"): what is said goes to that tool
+     * (`Request.tool`), so a singer's name is not read as a contact or an app.
+     */
     data class Listen(val toolId: String) : ActionDoes
 
     /** Sends [text] to the assistant as if it was said: the engine still asks to confirm sensitive tools. */

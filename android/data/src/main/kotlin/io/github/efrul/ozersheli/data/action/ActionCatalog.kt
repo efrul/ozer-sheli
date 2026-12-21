@@ -27,6 +27,9 @@ object ActionCatalog {
     const val HISTORY = "history"
     const val ZMANIM = "zmanim"
     const val STOPWATCH = "stopwatch"
+    const val DICTATE = "dictate"
+    const val DIAL = "dial"
+    const val SONG = "song"
 
     val note = Action(NOTE, "פתק", "note", ActionDoes.OpenScreen(AppScreen.NEW_NOTE))
     val reminder = Action(REMINDER, "תזכורת", "reminder", ActionDoes.OpenScreen(AppScreen.NEW_REMINDER))
@@ -55,10 +58,15 @@ object ActionCatalog {
     val automations = Action(AUTOMATIONS, "אוטומציות", "automation", ActionDoes.OpenScreen(AppScreen.AUTOMATIONS))
     val history = Action(HISTORY, "היסטוריה", "history", ActionDoes.OpenScreen(AppScreen.HISTORY))
 
+    /** They listen for one tool (U35): what is said is the note, the contact or the song, and nothing else. */
+    val dictate = Action(DICTATE, "הכתבה", "mic", ActionDoes.Listen("notes.create"))
+    val dial = Action(DIAL, "חיוג", "call", ActionDoes.Listen("phone.call"))
+    val song = Action(SONG, "שיר", "music", ActionDoes.Listen("music.play"))
+
     /** Every action of the app, for an editor to pick from and for an id to be found by. */
     val all: List<Action> = listOf(
         note, reminder, timer, shopping, torch, battery, agenda, alarm, media, shabbat, zmanim, stopwatch,
-        wifi, bluetooth, airplane, notes, reminders, lists, automations, history,
+        wifi, bluetooth, airplane, notes, reminders, lists, automations, history, dictate, dial, song,
     )
 
     /**

@@ -251,6 +251,30 @@ class RuleRecognizerTest {
     }
 
     @Test
+    fun `a skipped part that carries a value is not understood, and the reading is not run`() {
+        val top = recognizer.recognize("תדליק את הפנס לחמש דקות", context).first()
+        assertEquals("torch.set", top.toolId)
+        assertEquals(listOf("לחמש דקות"), top.unparsed)
+        assertFalse(NluConfig().isClearWinner(top.copy(score = 1.0), null))
+        // A skipped word with no value, or one that says nothing new, is not a part left out.
+        assertEquals(emptyList<String>(), recognizer.recognize("תדליק את הפנס", context).first().unparsed)
+        assertEquals(emptyList<String>(), recognizer.recognize("תדליק את הפנס עכשיו", context).first().unparsed)
+    }
+
+    @Test
+    fun `a part of day said at the end of a range is the start's too`() {
+        fun range(text: String): Pair<String, String> {
+            val top = recognizer.recognize(text, context.copy(kinds = setOf(IntentKind.CONDITION))).first()
+            assertEquals("condition.time.between", top.toolId)
+            return render(top.params.getValue("from")) to render(top.params.getValue("to"))
+        }
+        assertEquals("19:00" to "21:00", range("בין שבע לתשע בערב"))
+        assertEquals("06:00" to "08:00", range("בין שש לשמונה בבוקר"))
+        assertEquals("22:00" to "00:00", range("בין עשר לשתים עשרה בלילה"))
+        assertEquals("09:00" to "17:00", range("בין 9 ל-17"))
+    }
+
+    @Test
     fun `filters by kind`() {
         val queries = recognizer.recognize("תדליק את הפנס", context.copy(kinds = setOf(IntentKind.QUERY)))
         assertTrue(queries.none { it.toolId == "torch.set" }, "$queries")

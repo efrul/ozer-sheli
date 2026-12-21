@@ -10,6 +10,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.builtins.HebrewYearly
+import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.ui.reminders.ReminderDraft
 import io.github.efrul.ozersheli.ui.reminders.ReminderEditorDialog
@@ -76,6 +78,32 @@ class RemindersScreenshotTest {
         edit(now = SampleData.now.minusYears(1))
         compose.onNodeWithText("תאריך אחר").performClick()
         compose.captureScreen("reminder_editor_date")
+    }
+
+    /**
+     * A yearly Hebrew reminder on a date in the Adar of a common year: the Hebrew date, the question about the Adar of a
+     * leap year, and the priority (docs/design/screens.md §5). Scrolled to its end.
+     */
+    @Test
+    fun editorHebrewYearly() {
+        compose.setThemed {
+            Reminders()
+            ReminderEditorDialog(
+                initial = ReminderDraft(
+                    id = 3,
+                    text = "יום הולדת לסבתא",
+                    date = HebrewYearly.dates(14, HebrewYearly.ADAR, null, 5788).single(),
+                    time = LocalTime.of(9, 0),
+                    repeat = ReminderRepeat.HEBREW_YEARLY,
+                    priority = Reminder.PRIORITY_HIGH,
+                ),
+                now = SampleData.now,
+                onSave = {},
+                onDismiss = {},
+            )
+        }
+        compose.onNodeWithText("בשניהם").performScrollTo().assertIsDisplayed()
+        compose.captureScreen("reminder_editor_hebrew")
     }
 
     private fun edit(now: LocalDateTime = SampleData.now) = compose.setThemed {

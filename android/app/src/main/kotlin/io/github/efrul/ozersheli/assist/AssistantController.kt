@@ -84,6 +84,13 @@ class AssistantController(
     private var lastRequest: Request? = null
     private var handsFree = false
 
+    /**
+     * The one tool the conversation listens for (`ActionDoes.Listen`, ADR-0019): what is said, and the answer to its
+     * question, go to it only ([Request.tool]). Set by [startListening], kept while the tool asks, cleared by any other
+     * answer and by [reset].
+     */
+    private var listenFor: String? = null
+
     /** The request the card on screen answers, for a host that runs it again elsewhere ([AccessHandoff]). */
     val lastAsked: Request? get() = lastRequest
 
@@ -140,7 +147,9 @@ class AssistantController(
         }
     }
 
-    fun startListening() {
+    /** Opens the microphone; with [tool], for that tool only. Listening again keeps the tool of the conversation. */
+    fun startListening(tool: String? = listenFor) {
+        listenFor = tool
         val mic = speech
         if (mic == null) {
             showSpeechError(SpeechError.NO_ENGINE)
@@ -234,6 +243,7 @@ class AssistantController(
         speech?.cancel()
         hush()
         handsFree = false
+        listenFor = null
         job?.cancel()
         mutableLevel.value = 0f
         mutableState.value = AssistantUiState()
@@ -254,7 +264,16 @@ class AssistantController(
         }
     }
 
-    fun onOption(option: Suggestion) = submitText(option.text)
+    /**
+     * An option of "התכוונתם ל…": the words of the request, with the tool that was picked ([Request.tool]). Its label is
+     * not sent: "נסו שוב", "עריכה" and history would read it as a new request (U54).
+     */
+    fun onOption(option: Suggestion) = submit(request(option.text, InputSource.TYPED).copy(tool = option.toolId))
+
+    /** "להריץ שוב" from history: [text] as it was said, as [toolId] when it ran as that tool. */
+    fun runAgain(text: String, toolId: String? = null) {
+        if (text.isNotBlank()) submit(request(text.trim(), InputSource.TYPED).copy(tool = toolId))
+    }
 
     /**
      * Runs [request] (by default the last one) again, as if it were made now: after a permission it needed was granted
@@ -280,7 +299,14 @@ class AssistantController(
 
             ResultAction.CANCEL -> reset()
 
-            ResultAction.RETRY -> lastRequest?.let { submit(it) } ?: startListening()
+            // As if it were asked now, and once: a tap while it runs is not another request.
+            ResultAction.RETRY -> {
+                val again = lastRequest
+                when {
+                    again == null -> startListening()
+                    state.value.phase != AssistantPhase.THINKING -> rerun(again)
+                }
+            }
 
             ResultAction.TYPE_INSTEAD -> startTyping("")
 
@@ -361,7 +387,7 @@ class AssistantController(
     }
 
     private fun request(text: String, source: InputSource) =
-        Request(text = text, source = source, now = LocalDateTime.now(clock))
+        Request(text = text, source = source, now = LocalDateTime.now(clock), tool = listenFor)
 
     private fun submit(request: Request) {
         lastRequest = request
@@ -410,6 +436,8 @@ class AssistantController(
                 Response.Failed(failedSay(), e.message)
             }
             after()
+            // The tool listened for keeps the conversation only while it asks for what it needs.
+            if (response !is Response.NeedsInput) listenFor = null
             if (quiet && response is Response.Done) {
                 if (request != null) scope.launch { orElse(Unit) { onHandled(request, response) } }
                 return@launch
