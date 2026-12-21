@@ -218,6 +218,9 @@ class RunCommand(private val env: CommandEnv) {
                         "  missing: ",
                     ).append(interpretation.missing.joinToString())
                 }
+                if (interpretation.unparsed.isNotEmpty()) {
+                    append("  not understood: ").append(interpretation.unparsed.joinToString { "\"$it\"" })
+                }
             }
         }
 
@@ -297,6 +300,7 @@ class RunCommand(private val env: CommandEnv) {
             put("source", interpretation.source.name.lowercase())
             put("params", JsonObject(ParamValues.toJson(interpretation.params)))
             put("missing", JsonArray(interpretation.missing.map(::JsonPrimitive)))
+            put("unparsed", JsonArray(interpretation.unparsed.map(::JsonPrimitive)))
             interpretation.matchedSentence?.let { put("sentence", it) }
             if (interpretation.negated) put("negated", true)
         }

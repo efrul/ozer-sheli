@@ -334,6 +334,7 @@ class AssistantControllerTest {
         c.onOption(choices.options.single())
         advanceUntilIdle()
         assertEquals("מה ברשימת הקניות", engine.requests.last().text)
+        assertEquals("lists.show", engine.requests.last().tool)
 
         engine.next = Response.NeedsConfirmation("לשלוח לאמא: אני בדרך", card = null, token = "t-1")
         c.submitText("תשלח לאמא שאני בדרך")
@@ -343,6 +344,51 @@ class AssistantControllerTest {
         advanceUntilIdle()
         assertEquals(listOf("t-1"), engine.confirmed)
     }
+
+    @Test
+    fun `a picked option is sent as its words and tool, and try again sends that again, as of now and once`() =
+        runTest {
+            // U54: the option went as its label, which "נסו שוב", "עריכה" and history read as a new request.
+            val engine = FakeEngine()
+            var instant = Instant.parse("2026-12-16T10:00:00Z")
+            val moving = object : Clock() {
+                override fun getZone(): ZoneId = ZoneId.of("Asia/Jerusalem")
+
+                override fun withZone(zone: ZoneId?): Clock = this
+
+                override fun instant(): Instant = instant
+            }
+            val c = AssistantController(engine, this, null, moving, "אחר…", { FAILED })
+            val words = "איך מגיעים מהתחנה המרכזית לטכניון"
+            engine.next = Response.DidYouMean(
+                listOf(Suggestion("מסלול בתחבורה ציבורית: התחנה המרכזית, הטכניון", "transit.route", words)),
+            )
+            c.submitText(words)
+            advanceUntilIdle()
+            engine.next = Response.Failed("לא הצלחתי.")
+            c.onOption(c.state.value.result!!.options.single())
+            advanceUntilIdle()
+            val picked = engine.requests.last()
+            assertEquals(words, picked.text)
+            assertEquals("transit.route", picked.tool)
+            assertEquals(words, c.state.value.heard)
+
+            instant = instant.plusSeconds(600)
+            assertTrue(c.onAction(ResultAction.RETRY))
+            // A second tap while it runs is not another request.
+            c.onAction(ResultAction.RETRY)
+            advanceUntilIdle()
+            assertEquals(3, engine.requests.size)
+            assertEquals(picked.copy(now = picked.now!!.plusMinutes(10)), engine.requests.last())
+
+            c.onAction(ResultAction.EDIT)
+            advanceUntilIdle()
+            assertEquals(words, c.state.value.text)
+
+            c.runAgain(words, "transit.route")
+            advanceUntilIdle()
+            assertEquals("transit.route", engine.requests.last().tool)
+        }
 
     @Test
     fun `edit undoes what was done and opens the request in the keyboard`() = runTest {

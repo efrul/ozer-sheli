@@ -4,7 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.data.model.Note
+import io.github.efrul.ozersheli.data.model.NoteItem
+import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.repo.HebrewText
+import io.github.efrul.ozersheli.ui.reminders.ReminderDraft
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,12 +15,24 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
-/** A filter chip of the notes screen (the design review, D10): all notes, the pinned ones, or one color. */
+/**
+ * A filter chip of the notes screen (the design review, D10): all notes, checklists, notes with a reminder, one label,
+ * the pinned ones, or one color.
+ */
 sealed interface NotesFilter {
     data object All : NotesFilter
+
+    data object Checklists : NotesFilter
+
+    data object WithReminder : NotesFilter
+
+    data class Label(val name: String) : NotesFilter
 
     data object Pinned : NotesFilter
 
@@ -35,6 +50,13 @@ data class NotesUiState(
     val hasPinned: Boolean = false,
     /** A list rather than a grid (the toggle in the top bar, D30). */
     val asList: Boolean = false,
+    /** Each note's checklist rows and labels, by note id, for the cards. */
+    val items: Map<Long, List<NoteItem>> = emptyMap(),
+    val labelsByNote: Map<Long, List<String>> = emptyMap(),
+    /** The labels in use, for their chips. */
+    val labels: List<String> = emptyList(),
+    val hasChecklists: Boolean = false,
+    val hasReminders: Boolean = false,
 ) {
     val pinned: List<Note> get() = notes.filter { it.pinned }
     val others: List<Note> get() = notes.filterNot { it.pinned }
@@ -43,14 +65,29 @@ data class NotesUiState(
     val sections: Boolean get() = filter != NotesFilter.Pinned && pinned.isNotEmpty() && others.isNotEmpty()
 
     companion object {
-        /** [notes] searched for [query] (the Hebrew normalized text of title and body) and filtered by [filter]. */
-        fun build(notes: List<Note>, query: String, filter: NotesFilter, asList: Boolean): NotesUiState {
+        /**
+         * [notes] searched for [query] (the Hebrew normalized text of title, body, rows and labels) and filtered by
+         * [filter].
+         */
+        fun build(
+            notes: List<Note>,
+            query: String,
+            filter: NotesFilter,
+            asList: Boolean,
+            items: Map<Long, List<NoteItem>> = emptyMap(),
+            labels: Map<Long, List<String>> = emptyMap(),
+        ): NotesUiState {
             val key = HebrewText.normalize(query)
             val searched = if (key.isEmpty()) {
                 notes
             } else {
-                notes.filter { HebrewText.normalize(it.title + " " + it.body).contains(key) }
+                notes.filter { note ->
+                    val words = listOf(note.title, note.body) + items[note.id].orEmpty().map { it.text } +
+                        labels[note.id].orEmpty()
+                    HebrewText.normalize(words.joinToString(" ")).contains(key)
+                }
             }
+            val inUse = labels.filterKeys { id -> notes.any { it.id == id } }.values.flatten().distinct().sorted()
             val colors = notes.mapNotNull { it.color }.distinct().sortedBy {
                 NOTE_COLORS.indexOf(it).let { i ->
                     if (i <
@@ -62,10 +99,17 @@ data class NotesUiState(
                     }
                 }
             }
-            // A filter on a color that no note has any more shows all notes.
-            val active = if (filter is NotesFilter.Color && filter.id !in colors) NotesFilter.All else filter
+            // A filter on a color or a label that no note has any more shows all notes.
+            val active = when {
+                filter is NotesFilter.Color && filter.id !in colors -> NotesFilter.All
+                filter is NotesFilter.Label && filter.name !in inUse -> NotesFilter.All
+                else -> filter
+            }
             val shown = when (active) {
                 NotesFilter.All -> searched
+                NotesFilter.Checklists -> searched.filter { it.checklist }
+                NotesFilter.WithReminder -> searched.filter { it.reminderId != null }
+                is NotesFilter.Label -> searched.filter { active.name in labels[it.id].orEmpty() }
                 NotesFilter.Pinned -> searched.filter { it.pinned }
                 is NotesFilter.Color -> searched.filter { it.color == active.id }
             }
@@ -77,6 +121,11 @@ data class NotesUiState(
                 colors = colors,
                 hasPinned = notes.any { it.pinned },
                 asList = asList,
+                items = items,
+                labelsByNote = labels,
+                labels = inUse,
+                hasChecklists = notes.any { it.checklist },
+                hasReminders = notes.any { it.reminderId != null },
             )
         }
 
@@ -91,13 +140,16 @@ class NotesViewModel(private val graph: AppGraph) : ViewModel() {
     private val query = MutableStateFlow("")
     private val filter = MutableStateFlow<NotesFilter>(NotesFilter.All)
 
-    val state: StateFlow<NotesUiState> = combine(graph.notes.notes, query, filter, graph.settings.notesAsList) {
-            notes,
-            q,
-            f,
-            asList,
-        ->
-        NotesUiState.build(notes, q, f, asList)
+    private val extras = combine(graph.notes.items, graph.notes.labels) { items, labels -> items to labels }
+
+    val state: StateFlow<NotesUiState> = combine(
+        graph.notes.notes,
+        query,
+        filter,
+        graph.settings.notesAsList,
+        extras,
+    ) { notes, q, f, asList, (items, labels) ->
+        NotesUiState.build(notes, q, f, asList, items, labels)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NotesUiState())
 
     fun setQuery(value: String) {
@@ -121,16 +173,35 @@ data class NoteDraft(
     val color: String? = null,
     val pinned: Boolean = false,
     val loaded: Boolean = false,
+    /** Checklist mode (docs/design/screens.md §4): [items] are its rows. */
+    val checklist: Boolean = false,
+    val items: List<NoteItem> = emptyList(),
+    val labels: List<String> = emptyList(),
+    /** The reminder on the note, while it is pending. */
+    val reminder: Reminder? = null,
 ) {
-    val isEmpty: Boolean get() = title.isBlank() && body.isBlank()
+    val isEmpty: Boolean
+        get() = title.isBlank() && body.isBlank() && items.isEmpty() && labels.isEmpty() && reminder == null
 }
 
-/** Edits one note with autosave: changes are written half a second after typing stops, and when leaving. */
+/**
+ * Edits one note with autosave: title, body, color and pin are written half a second after typing stops, and when
+ * leaving. Checklist rows, labels and the reminder are written at once, on a note that is saved first if it is new.
+ */
 class NoteEditorViewModel(private val graph: AppGraph, noteId: Long) : ViewModel() {
     private val mutableDraft = MutableStateFlow(NoteDraft(id = noteId, loaded = noteId == 0L))
     val draft: StateFlow<NoteDraft> = mutableDraft.asStateFlow()
+
+    /** Every label in use, for the suggestions when adding one. */
+    val allLabels: StateFlow<List<String>> = graph.notes.labels
+        .map { byNote -> byNote.values.flatten().distinct().sorted() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     private var saveJob: Job? = null
     private var saved: Note? = null
+
+    /** A new note is created once, even when two changes come before the first creation returns. */
+    private val creating = Mutex()
 
     init {
         if (noteId != 0L) {
@@ -138,7 +209,18 @@ class NoteEditorViewModel(private val graph: AppGraph, noteId: Long) : ViewModel
                 val note = graph.notes.get(noteId)
                 saved = note
                 mutableDraft.value = note?.let {
-                    NoteDraft(it.id, it.title, it.body, it.color, it.pinned, loaded = true)
+                    NoteDraft(
+                        id = it.id,
+                        title = it.title,
+                        body = it.body,
+                        color = it.color,
+                        pinned = it.pinned,
+                        loaded = true,
+                        checklist = it.checklist,
+                        items = graph.notes.items(it.id),
+                        labels = graph.notes.labels(it.id),
+                        reminder = it.reminderId?.let { r -> graph.reminders.get(r) }?.takeUnless { r -> r.done },
+                    )
                 } ?: NoteDraft(loaded = true)
             }
         }
@@ -153,6 +235,83 @@ class NoteEditorViewModel(private val graph: AppGraph, noteId: Long) : ViewModel
         }
     }
 
+    /** Checklist mode on or off: the lines of the body become rows, or the rows go back to the body. */
+    fun setChecklist(on: Boolean) = withNote { id ->
+        saveNow()
+        val note = graph.notes.setChecklist(id, on) ?: return@withNote
+        saved = note
+        mutableDraft.value = mutableDraft.value.copy(
+            checklist = note.checklist,
+            body = note.body,
+            items = graph.notes.items(id),
+        )
+    }
+
+    /** Adds a row at the end; in checklist mode, dictation adds rows too. */
+    fun addItem(text: String) = withNote { id ->
+        val item = graph.notes.addItem(id, text) ?: return@withNote
+        mutableDraft.value = mutableDraft.value.let { it.copy(items = it.items + item) }
+    }
+
+    /** A row's text or its check: shown at once, written in the background. */
+    fun updateItem(item: NoteItem) {
+        mutableDraft.value =
+            mutableDraft.value.let { d -> d.copy(items = d.items.map { if (it.id == item.id) item else it }) }
+        viewModelScope.launch { graph.notes.updateItem(item) }
+    }
+
+    fun deleteItem(item: NoteItem) {
+        mutableDraft.value = mutableDraft.value.let { d -> d.copy(items = d.items.filterNot { it.id == item.id }) }
+        viewModelScope.launch { graph.notes.deleteItem(item) }
+    }
+
+    fun addLabel(label: String) = setLabels(mutableDraft.value.labels + label.trim())
+
+    fun removeLabel(label: String) = setLabels(mutableDraft.value.labels - label)
+
+    private fun setLabels(labels: List<String>) = withNote { id ->
+        val clean = labels.map { it.trim() }.filter { it.isNotEmpty() }.distinct().sorted()
+        mutableDraft.value = mutableDraft.value.copy(labels = clean)
+        graph.notes.setLabels(id, clean)
+    }
+
+    /** Dictated words, at the end of the body on a line of their own. */
+    fun append(text: String) = update { d ->
+        d.copy(body = if (d.body.isBlank()) text else d.body.trimEnd() + "\n" + text)
+    }
+
+    /**
+     * Sets the reminder on the note, in place of the one it had: all of what the reminder dialog edits, its priority and
+     * the rule of a yearly Hebrew one included (the dialog has worked out the rule).
+     */
+    fun setReminder(draft: ReminderDraft) = withNote { id ->
+        val d = mutableDraft.value
+        val instant = draft.at.atZone(graph.clock.zone).toInstant()
+        val reminder = d.reminder?.let {
+            graph.reminders.edit(it.id, draft.text, instant, draft.repeat, draft.priority, draft.hebrewRule)
+        } ?: graph.reminders.create(
+            draft.text,
+            instant,
+            draft.repeat,
+            priority = draft.priority,
+            hebrewRule = draft.hebrewRule,
+        )
+        graph.reminderScheduler.schedule(reminder)
+        saved = graph.notes.setReminder(id, reminder.id)
+        mutableDraft.value = mutableDraft.value.copy(reminder = reminder)
+    }
+
+    /** Deletes the note's reminder; the note goes back to having none. */
+    fun removeReminder() {
+        val reminder = mutableDraft.value.reminder ?: return
+        mutableDraft.value = mutableDraft.value.copy(reminder = null)
+        saved = saved?.copy(reminderId = null)
+        viewModelScope.launch {
+            graph.reminderScheduler.cancel(reminder.id)
+            graph.reminders.delete(reminder.id)
+        }
+    }
+
     fun delete(onDone: () -> Unit) {
         saveJob?.cancel()
         viewModelScope.launch {
@@ -163,21 +322,42 @@ class NoteEditorViewModel(private val graph: AppGraph, noteId: Long) : ViewModel
         }
     }
 
+    /** Runs [block] on the note's id, saving a new note first, so that rows, labels and a reminder have a note. */
+    private fun withNote(block: suspend (Long) -> Unit) {
+        viewModelScope.launch {
+            if (!mutableDraft.value.loaded) return@launch
+            block(noteId())
+        }
+    }
+
+    /** The note's id, creating the note first if it is new; one creation at a time. */
+    private suspend fun noteId(): Long = creating.withLock {
+        mutableDraft.value.id.takeIf { it != 0L } ?: run {
+            val d = mutableDraft.value
+            val note = graph.notes.create(d.title, d.body, d.color, d.pinned)
+            saved = note
+            mutableDraft.value = mutableDraft.value.copy(id = note.id)
+            note.id
+        }
+    }
+
+    private suspend fun saveNow() {
+        saveJob?.cancel()
+        save()
+    }
+
     /** Debounced save while editing. Leaving the editor is handled in [onCleared]. */
     private suspend fun save() {
         val d = mutableDraft.value
         if (!d.loaded) return
         if (d.id == 0L) {
-            if (d.isEmpty) return
-            val note = graph.notes.create(d.title, d.body, d.color, d.pinned)
-            saved = note
-            mutableDraft.value = mutableDraft.value.copy(id = note.id)
+            if (!d.isEmpty) noteId()
             return
         }
         if (d.isEmpty) return
         val base = saved ?: graph.notes.get(d.id) ?: return
-        if (base.title == d.title && base.body == d.body && base.color == d.color && base.pinned == d.pinned) return
-        saved = graph.notes.update(base.copy(title = d.title, body = d.body, color = d.color, pinned = d.pinned))
+        if (!d.differsFrom(base)) return
+        saved = graph.notes.updateContent(d.id, d.title, d.body, d.color, d.pinned)
     }
 
     /**
@@ -191,14 +371,15 @@ class NoteEditorViewModel(private val graph: AppGraph, noteId: Long) : ViewModel
                 graph.notes.delete(d.id)
             } else if (d.id != 0L) {
                 val base = graph.notes.get(d.id) ?: return@launch
-                if (base.title != d.title || base.body != d.body || base.color != d.color || base.pinned != d.pinned) {
-                    graph.notes.update(base.copy(title = d.title, body = d.body, color = d.color, pinned = d.pinned))
-                }
+                if (d.differsFrom(base)) graph.notes.updateContent(d.id, d.title, d.body, d.color, d.pinned)
             } else if (!d.isEmpty && d.loaded) {
                 graph.notes.create(d.title, d.body, d.color, d.pinned)
             }
         }
     }
+
+    private fun NoteDraft.differsFrom(note: Note): Boolean =
+        note.title != title || note.body != body || note.color != color || note.pinned != pinned
 
     private companion object {
         const val SAVE_DELAY_MS = 500L

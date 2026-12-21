@@ -26,6 +26,7 @@ object ActionCatalog {
     const val AUTOMATIONS = "automations"
     const val HISTORY = "history"
     const val ZMANIM = "zmanim"
+    const val CALENDAR = "calendar"
     const val STOPWATCH = "stopwatch"
     const val DICTATE = "dictate"
     const val DIAL = "dial"
@@ -41,11 +42,11 @@ object ActionCatalog {
     val alarm = Action(ALARM, "שעון מעורר", "alarm", ActionDoes.Type("שעון מעורר ל"))
     val media = Action(MEDIA, "מוזיקה", "music", ActionDoes.Say("המשך לנגן"))
 
-    /** Until the zmanim screen (U23) it asks, and the card answers. */
-    val shabbat = Action(SHABBAT, "זמני שבת", "candle", ActionDoes.Say("מתי כניסת שבת?"))
+    /** The zmanim screen (U23), which shows the coming candle lighting too. */
+    val shabbat = Action(SHABBAT, "זמני שבת", "candle", ActionDoes.OpenScreen(AppScreen.ZMANIM))
 
-    /** Until the zmanim screen (U23), it asks. */
-    val zmanim = Action(ZMANIM, "זמני היום", "zmanim", ActionDoes.Say("זמני היום"))
+    /** The zmanim of the day (U23). */
+    val zmanim = Action(ZMANIM, "זמני היום", "zmanim", ActionDoes.OpenScreen(AppScreen.ZMANIM))
     val stopwatch = Action(STOPWATCH, "סטופר", "timer", ActionDoes.OpenScreen(AppScreen.STOPWATCH))
 
     val wifi = Action(WIFI, "וויפי", "wifi", ActionDoes.Toggle(Switch.WIFI))
@@ -57,6 +58,7 @@ object ActionCatalog {
     val lists = Action(LISTS, "רשימות", "list", ActionDoes.OpenScreen(AppScreen.LISTS))
     val automations = Action(AUTOMATIONS, "אוטומציות", "automation", ActionDoes.OpenScreen(AppScreen.AUTOMATIONS))
     val history = Action(HISTORY, "היסטוריה", "history", ActionDoes.OpenScreen(AppScreen.HISTORY))
+    val calendar = Action(CALENDAR, "יומן", "calendar", ActionDoes.OpenScreen(AppScreen.CALENDAR))
 
     /** They listen for one tool (U35): what is said is the note, the contact or the song, and nothing else. */
     val dictate = Action(DICTATE, "הכתבה", "mic", ActionDoes.Listen("notes.create"))
@@ -66,7 +68,7 @@ object ActionCatalog {
     /** Every action of the app, for an editor to pick from and for an id to be found by. */
     val all: List<Action> = listOf(
         note, reminder, timer, shopping, torch, battery, agenda, alarm, media, shabbat, zmanim, stopwatch,
-        wifi, bluetooth, airplane, notes, reminders, lists, automations, history, dictate, dial, song,
+        wifi, bluetooth, airplane, notes, reminders, lists, automations, history, calendar, dictate, dial, song,
     )
 
     /**

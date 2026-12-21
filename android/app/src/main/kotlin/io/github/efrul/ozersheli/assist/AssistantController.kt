@@ -269,7 +269,16 @@ class AssistantController(
         }
     }
 
-    fun onOption(option: Suggestion) = submitText(option.text)
+    /**
+     * An option of "התכוונתם ל…": the words of the request, with the tool that was picked ([Request.tool]). Its label is
+     * not sent: "נסו שוב", "עריכה" and history would read it as a new request (U54).
+     */
+    fun onOption(option: Suggestion) = submit(request(option.text, InputSource.TYPED).copy(tool = option.toolId))
+
+    /** "להריץ שוב" from history: [text] as it was said, as [toolId] when it ran as that tool. */
+    fun runAgain(text: String, toolId: String? = null) {
+        if (text.isNotBlank()) submit(request(text.trim(), InputSource.TYPED).copy(tool = toolId))
+    }
 
     /**
      * Runs [request] (by default the last one) again, as if it were made now: after a permission it needed was granted
@@ -295,7 +304,14 @@ class AssistantController(
 
             ResultAction.CANCEL -> reset()
 
-            ResultAction.RETRY -> lastRequest?.let { submit(it) } ?: startListening()
+            // As if it were asked now, and once: a tap while it runs is not another request.
+            ResultAction.RETRY -> {
+                val again = lastRequest
+                when {
+                    again == null -> startListening()
+                    state.value.phase != AssistantPhase.THINKING -> rerun(again)
+                }
+            }
 
             ResultAction.TYPE_INSTEAD -> startTyping("")
 

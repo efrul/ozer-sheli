@@ -27,6 +27,7 @@ import io.github.efrul.ozersheli.ui.OzerAppTheme
 import io.github.efrul.ozersheli.ui.navigation.ActionEditRoute
 import io.github.efrul.ozersheli.ui.navigation.AutomationRoute
 import io.github.efrul.ozersheli.ui.navigation.AutomationsRoute
+import io.github.efrul.ozersheli.ui.navigation.CalendarRoute
 import io.github.efrul.ozersheli.ui.navigation.HistoryRoute
 import io.github.efrul.ozersheli.ui.navigation.HomeRoute
 import io.github.efrul.ozersheli.ui.navigation.ListRoute
@@ -38,6 +39,8 @@ import io.github.efrul.ozersheli.ui.navigation.RemindersRoute
 import io.github.efrul.ozersheli.ui.navigation.SettingsRoute
 import io.github.efrul.ozersheli.ui.navigation.StopwatchRoute
 import io.github.efrul.ozersheli.ui.navigation.UpdatesRoute
+import io.github.efrul.ozersheli.ui.navigation.ZmanimRoute
+import io.github.efrul.ozersheli.ui.skills.SkillsRoute
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 
 /**
@@ -117,6 +120,9 @@ class MainActivity : ComponentActivity() {
         const val ACTION_OPEN_SETTINGS = "io.github.efrul.ozersheli.action.OPEN_SETTINGS"
         const val ACTION_OPEN_UPDATES = "io.github.efrul.ozersheli.action.OPEN_UPDATES"
 
+        /** The skills screen (docs/design/screens.md §8), from the skills.open tool of core.assistant (U71). */
+        const val ACTION_OPEN_SKILLS = "io.github.efrul.ozersheli.action.OPEN_SKILLS"
+
         /** History, for an action that opens it (ADR-0019). */
         const val ACTION_OPEN_HISTORY = "io.github.efrul.ozersheli.action.OPEN_HISTORY"
 
@@ -128,6 +134,10 @@ class MainActivity : ComponentActivity() {
         // The stopwatch screen, on the tab in EXTRA_TAB (0 the stopwatch, 1 the timers).
         const val ACTION_OPEN_STOPWATCH = "io.github.efrul.ozersheli.action.OPEN_STOPWATCH"
         const val EXTRA_TAB = "io.github.efrul.ozersheli.extra.TAB"
+
+        /** The zmanim screen (U23), for an action or a widget that opens it. */
+        const val ACTION_OPEN_ZMANIM = "io.github.efrul.ozersheli.action.OPEN_ZMANIM"
+        const val ACTION_OPEN_CALENDAR = "io.github.efrul.ozersheli.action.OPEN_CALENDAR"
         const val ACTION_INSTALL_UPDATE = "io.github.efrul.ozersheli.action.INSTALL_UPDATE"
 
         // A new personal action, named and with a request from EXTRA_TEXT (core.assistant's action.create).
@@ -158,6 +168,8 @@ class MainActivity : ComponentActivity() {
 
             ACTION_OPEN_HISTORY -> HistoryRoute
 
+            ACTION_OPEN_SKILLS -> SkillsRoute
+
             // With EXTRA_AUTOMATION_ID, that automation (the tap on its notification).
             ACTION_OPEN_AUTOMATIONS ->
                 intent.getStringExtra(EXTRA_AUTOMATION_ID)?.let(::AutomationRoute) ?: AutomationsRoute
@@ -165,6 +177,10 @@ class MainActivity : ComponentActivity() {
             ACTION_INSTALL_UPDATE -> UpdatesRoute(install = true)
 
             ACTION_OPEN_STOPWATCH -> StopwatchRoute(tab = intent.getIntExtra(EXTRA_TAB, 0))
+
+            ACTION_OPEN_ZMANIM -> ZmanimRoute
+
+            ACTION_OPEN_CALENDAR -> CalendarRoute
 
             // "כשאני אומר שלום בית תתקשר לנועה" (U57): a new action, with what followed "אומר".
             ACTION_NEW_ACTION -> ActionEditRoute(said = intent.getStringExtra(EXTRA_TEXT)?.takeIf { it.isNotBlank() })
