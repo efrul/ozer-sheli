@@ -171,6 +171,11 @@ placed by `prefer`, "ב-10" or "בעשירי" an integer, "רבע שעה" a dura
 ("באיזה יום בחודש?", then "בעשירי לחודש"). A reply that is clearly another request runs as one, and "עזוב" drops the
 question. Inside the repo, check a dialog with `ozer run "<request>" --reply "<answer>"`.
 
+**Kept answers.** An answer to a required `enum` param said with "תמיד" ("תמיד בפרדס") is kept, and the question is not
+asked again. Every tool of the pack that asks from the same list shares it; a value said in the request goes first, and
+"תשאלו אותי בכל פעם" forgets it. Where that fits the question, offer it as a chip: `suggest: [pardes, sefaria, "תמיד
+בפרדס"]`. The format did not change: an engine that does not know this takes the answer for that request only.
+
 ## 7. `run`
 
 Exactly one of `builtin`, `intent`, `steps`.

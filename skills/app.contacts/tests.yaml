@@ -1,0 +1,10 @@
+# Cross-tool tests for app.contacts: calling, an existing contact's number, notes and lists.
+tests:
+  - text: "תתקשר לדני"
+    tool: phone.call
+  - text: "מה המספר של דני"
+    tool: contacts.number
+  - text: "תרשום פתק הקוד של השער 1234"
+    tool: notes.create
+  - text: "תוסיף חלב לרשימת הקניות"
+    tool: lists.add

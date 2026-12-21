@@ -377,3 +377,49 @@
 {"id": "dev-0078", "text": "מי שר את השיר הזה", "tool": "media.now", "tags": ["indirect"]}
 {"id": "msg-0016", "text": "תקרא לי את ההודעה האחרונה מדני", "tool": "notifications.from", "params": {"from": "דני"}, "tags": ["indirect", "masc"]}
 {"id": "msg-0017", "text": "מי שלח לי וואטסאפ?", "tool": "notifications.read", "tags": ["english-mix"]}
+{"id": "trn-0001", "text": "תתרגם לאנגלית אני אוהב אותך", "tool": "translate.to", "params": {"text": "אני אוהב אותך", "lang": "en"}, "tags": ["masc"]}
+{"id": "trn-0002", "text": "איך אומרים שעון מעורר באנגלית", "tool": "translate.to", "params": {"text": "שעון מעורר", "lang": "en"}, "tags": []}
+{"id": "map-0001", "text": "כמה זמן לוקח לנסוע לחיפה", "tool": "map.eta", "params": {"destination": "חיפה"}, "tags": []}
+{"id": "map-0002", "text": "מה המרחק מתל אביב לירושלים", "tool": "map.eta_between", "params": {"origin": "תל אביב", "destination": "ירושלים"}, "tags": []}
+{"id": "map-0003", "text": "תראי לי איפה זה מודיעין עילית במפה", "tool": "map.show", "params": {"destination": "מודיעין עילית"}, "tags": ["fem"]}
+{"id": "map-0004", "text": "תפתח לי את קבר רחל על המפה", "tool": "map.show", "params": {"destination": "קבר רחל"}, "tags": ["masc"]}
+{"id": "map-0005", "text": "איפה נמצא קיבוץ דגניה", "tool": "map.show", "params": {"destination": "קיבוץ דגניה"}, "tags": ["short"]}
+{"id": "map-0006", "text": "יש פה באזור מכבסה?", "tool": "map.nearby", "params": {"what": "מכבסה"}, "tags": ["short"]}
+{"id": "map-0007", "text": "תמצאי לי כספומט קרוב", "tool": "map.nearby", "params": {"what": "כספומט"}, "tags": ["fem"]}
+{"id": "map-0008", "text": "איפה הסופר הכי קרוב אליי", "tool": "map.nearby", "params": {"what": "הסופר"}, "tags": []}
+{"id": "map-0009", "text": "בתי קפה בסביבה", "tool": "map.nearby", "params": {"what": "בתי קפה"}, "tags": ["short"]}
+{"id": "map-0010", "text": "אני צריך חניון קרוב", "tool": "map.nearby", "params": {"what": "חניון"}, "tags": ["first-person"]}
+{"id": "map-0011", "text": "כמה זמן נסיעה יש מפה לטבריה", "tool": "map.eta", "params": {"destination": "טבריה"}, "tags": []}
+{"id": "map-0012", "text": "תוך כמה זמן אני מגיע לנתניה", "tool": "map.eta", "params": {"destination": "נתניה"}, "tags": ["masc"]}
+{"id": "map-0013", "text": "כמה רחוק מכאן הכותל", "tool": "map.eta", "params": {"destination": "הכותל"}, "tags": ["short"]}
+{"id": "map-0014", "text": "כמה זמן לוקח ללכת לבריכה ברגל", "tool": "map.eta", "params": {"destination": "בריכה", "mode": "w"}, "tags": []}
+{"id": "map-0015", "text": "כמה זמן ייקח לי להגיע הביתה", "tool": "map.eta_saved", "params": {"place": "home"}, "tags": []}
+{"id": "map-0016", "text": "יש פקקים עכשיו?", "tool": "map.traffic", "tags": ["short"]}
+{"id": "map-0017", "text": "מה מצב התנועה בכבישים", "tool": "map.traffic", "tags": []}
+{"id": "map-0018", "text": "תבדקי לי אם יש עומס בדרך", "tool": "map.traffic", "tags": ["fem"]}
+{"id": "map-0019", "text": "שלח לאשתי איפה אני נמצא", "tool": "map.send", "params": {"contact": "אשתי"}, "tags": ["masc"]}
+{"id": "map-0020", "text": "תשלחי את המיקום שלי ליוסי", "tool": "map.send", "params": {"contact": "יוסי"}, "tags": ["fem"]}
+{"id": "map-0021", "text": "תעבירו לאבא את המיקום שלנו בהודעה", "tool": "map.send", "params": {"contact": "אבא"}, "tags": ["plural"]}
+{"id": "map-0022", "text": "תשתפי מיקום", "tool": "map.share", "tags": ["fem", "short"]}
+{"id": "map-0023", "text": "אני רוצה לשתף את המיקום שלי", "tool": "map.share", "tags": ["infinitive", "indirect"]}
+{"id": "map-0024", "text": "תזכרי איפה השארתי את האוטו", "tool": "parking.save", "tags": ["fem"]}
+{"id": "map-0025", "text": "שמור את מקום החניה", "tool": "parking.save", "tags": ["masc"]}
+{"id": "map-0026", "text": "איפה החניתי את הרכב", "tool": "parking.find", "tags": []}
+{"id": "map-0027", "text": "תחזיר אותי לאוטו", "tool": "parking.find", "tags": ["masc"]}
+{"id": "map-0028", "text": "תנווט לאשדוד בלי כביש 6", "tool": "navigate.avoid", "params": {"destination": "אשדוד", "avoid": "t"}, "tags": ["masc", "digits"]}
+{"id": "map-0029", "text": "קח אותי לחיפה אבל בלי כבישי אגרה", "tool": "navigate.avoid", "params": {"destination": "חיפה", "avoid": "t"}, "tags": ["masc"]}
+{"id": "map-0030", "text": "תתחיל להקליט את המסלול של הטיול", "tool": "track.start", "tags": ["masc"]}
+{"id": "map-0031", "text": "תפסיקי את הקלטת המסלול", "tool": "track.stop", "tags": ["fem"]}
+{"id": "plr-0001", "text": "תעצרי את ספוטיפיי", "tool": "player.control", "params": {"command": "pause"}, "tags": ["fem"]}
+{"id": "plr-0002", "text": "שיר הבא בסמסונג מיוזיק", "tool": "player.control", "params": {"command": "next"}, "tags": ["short"]}
+{"id": "plr-0003", "text": "תשהה את המוזיקה במוזיקולט", "tool": "player.control", "params": {"command": "pause"}, "tags": ["masc"]}
+{"id": "lrn-0001", "text": "תפתחי לי בספריא את בראשית פרק ג", "tool": "source.book", "tags": ["fem"]}
+{"id": "lrn-0002", "text": "תפתח מסכת שבת דף ל״א בספריא", "tool": "source.daf", "tags": ["masc"]}
+{"id": "lrn-0003", "text": "תחפש בספריא ואהבת לרעך כמוך", "tool": "sefaria.search", "params": {"query": "ואהבת לרעך כמוך"}, "tags": ["masc"]}
+{"id": "lrn-0004", "text": "תחפשי בפרדס הלכות שבת", "tool": "pardes.search", "params": {"query": "הלכות שבת"}, "tags": ["fem"]}
+{"id": "lrn-0005", "text": "בואי נעשה חזרה באנקי", "tool": "anki.review", "tags": ["fem", "first-person"]}
+{"id": "lrn-0006", "text": "תוסיף כרטיסייה לאנקי", "tool": "anki.add", "tags": ["masc"]}
+{"id": "cnt-0001", "text": "תשמור את המספר 0501234567 בשם רונית כהן", "tool": "contacts.new", "params": {"name": "רונית כהן"}, "tags": ["masc", "digits"]}
+{"id": "cnt-0002", "text": "תוסיפי איש קשר", "tool": "contacts.new", "tags": ["fem", "short"]}
+{"id": "mac-0001", "text": "תריצי את המאקרו לילה טוב", "tool": "macro.run", "tags": ["fem"]}
+{"id": "mac-0002", "text": "תפעיל מאקרו בוקר", "tool": "macro.run", "params": {"macro": "בוקר"}, "tags": ["masc"]}

@@ -1,0 +1,6 @@
+# Cross-tool tests for app.macrodroid: "תפעיל" with anything but a macro.
+tests:
+  - text: "תפתח את מאקרודרויד"
+    tool: apps.open
+  - text: "תפעיל את הפנס"
+    tool: torch.set

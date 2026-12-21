@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli
 import android.content.Context
 import io.github.efrul.ozersheli.assist.DeferredAssistantEngine
 import io.github.efrul.ozersheli.assist.EngineFactory
+import io.github.efrul.ozersheli.assist.SettingsChoices
 import io.github.efrul.ozersheli.automations.AndroidGeofences
 import io.github.efrul.ozersheli.automations.AutomationAlarmScheduler
 import io.github.efrul.ozersheli.automations.AutomationEvents
@@ -368,6 +369,7 @@ open class AppGraph(
         zmanimPlace,
         automations = automationManager,
         apps = appIndex::installedApps,
+        choices = SettingsChoices(settings),
     )
 }
 
