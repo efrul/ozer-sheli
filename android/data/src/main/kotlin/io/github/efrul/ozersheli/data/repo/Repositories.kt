@@ -101,7 +101,22 @@ class NotesRepository(private val dao: NoteDao, private val clock: Clock) {
     }
 }
 
-class RemindersRepository(private val dao: ReminderDao, private val clock: Clock) {
+/**
+ * The Hebrew calendar for yearly Hebrew reminders: [of] is the Hebrew day and month of a date, and [next] the first date
+ * on or after `from` that is that day and month by the rule (`HebrewDateRule`). The app gives `HebrewYearly` of
+ * core:builtins, which android/data does not depend on.
+ */
+interface HebrewYearlyCalendar {
+    fun of(date: LocalDate): Pair<Int, Int>
+
+    fun next(day: Int, month: Int, rule: String?, from: LocalDate): LocalDate
+}
+
+class RemindersRepository(
+    private val dao: ReminderDao,
+    private val clock: Clock,
+    private val hebrew: HebrewYearlyCalendar? = null,
+) {
     /** Pending reminders, soonest first. */
     val pending: Flow<List<Reminder>> = dao.observePending()
     val done: Flow<List<Reminder>> = dao.observeDone()
@@ -122,16 +137,27 @@ class RemindersRepository(private val dao: ReminderDao, private val clock: Clock
         at: Instant,
         repeat: ReminderRepeat = ReminderRepeat.NONE,
         dayOfMonth: Int? = null,
+        priority: Int = Reminder.PRIORITY_NORMAL,
+        hebrewRule: String? = null,
     ): Reminder {
+        val hebrewDate = hebrewDateOf(repeat, at)
         val reminder = Reminder(
             text = text.trim(),
             triggerAt = at.toEpochMilli(),
             repeat = repeat,
             createdAt = clock.millis(),
             dayOfMonth = if (repeat == ReminderRepeat.MONTHLY) dayOfMonth ?: localDate(at).dayOfMonth else null,
+            priority = priority,
+            hebrewDay = hebrewDate?.first,
+            hebrewMonth = hebrewDate?.second,
+            hebrewRule = hebrewRule.takeIf { hebrewDate != null },
         )
         return reminder.copy(id = dao.insert(reminder))
     }
+
+    /** The Hebrew day and month a yearly Hebrew reminder repeats on: those of [at]. Null for any other. */
+    private fun hebrewDateOf(repeat: ReminderRepeat, at: Instant): Pair<Int, Int>? =
+        if (repeat == ReminderRepeat.HEBREW_YEARLY) hebrew?.of(localDate(at)) else null
 
     suspend fun update(reminder: Reminder) = dao.update(reminder)
 
@@ -141,7 +167,14 @@ class RemindersRepository(private val dao: ReminderDao, private val clock: Clock
      * "ב-31" as February 28th, and saving another change must not make it the 28th. Returns null if [id] does not
      * exist.
      */
-    suspend fun edit(id: Long, text: String, at: Instant, repeat: ReminderRepeat): Reminder? {
+    suspend fun edit(
+        id: Long,
+        text: String,
+        at: Instant,
+        repeat: ReminderRepeat,
+        priority: Int? = null,
+        hebrewRule: String? = null,
+    ): Reminder? {
         val current = dao.get(id) ?: return null
         val sameDate = localDate(at) == localDate(Instant.ofEpochMilli(current.triggerAt))
         val day = when {
@@ -156,6 +189,10 @@ class RemindersRepository(private val dao: ReminderDao, private val clock: Clock
             done = false,
             doneAt = null,
             dayOfMonth = day,
+            priority = priority ?: current.priority,
+            hebrewDay = hebrewDateOf(repeat, at)?.first,
+            hebrewMonth = hebrewDateOf(repeat, at)?.second,
+            hebrewRule = hebrewRule.takeIf { repeat == ReminderRepeat.HEBREW_YEARLY },
         )
         dao.update(updated)
         return updated
@@ -234,6 +271,19 @@ class RemindersRepository(private val dao: ReminderDao, private val clock: Clock
                     // On its day, or the month's last day when the month is shorter: 31 → Feb 28 → Mar 31.
                     val month = YearMonth.from(t).plusMonths(1)
                     t.with(month.atDay(minOf(reminder.dayOfMonth ?: t.dayOfMonth, month.lengthOfMonth())))
+                }
+
+                ReminderRepeat.HEBREW_YEARLY -> {
+                    // On its Hebrew date the next year it comes, at the same time of day. Without the calendar (a
+                    // test that gave none), on the same Gregorian date.
+                    val day = reminder.hebrewDay
+                    val month = reminder.hebrewMonth
+                    val calendar = hebrew
+                    if (calendar == null || day == null || month == null) {
+                        t.plusYears(1)
+                    } else {
+                        t.with(calendar.next(day, month, reminder.hebrewRule, t.toLocalDate().plusDays(1)))
+                    }
                 }
 
                 ReminderRepeat.WEEKDAYS -> {

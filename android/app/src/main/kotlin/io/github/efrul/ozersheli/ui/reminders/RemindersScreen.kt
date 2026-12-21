@@ -51,6 +51,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.builtins.HebrewYearly
+import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.designsystem.component.segmentShape
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
@@ -220,6 +222,14 @@ private fun ReminderRowItem(
                             color = colors.onSurfaceVariant,
                         )
                     }
+                    if (row.priority > Reminder.PRIORITY_NORMAL) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.reminder_important),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colors.error,
+                        )
+                    }
                 }
             }
             ActionIcon(OzerIcons.Delete, stringResource(R.string.reminder_delete, row.text), onDelete)
@@ -233,6 +243,14 @@ fun repeatLabel(repeat: ReminderRepeat): Int = when (repeat) {
     ReminderRepeat.WEEKDAYS -> R.string.repeat_weekdays
     ReminderRepeat.WEEKLY -> R.string.repeat_weekly
     ReminderRepeat.MONTHLY -> R.string.repeat_monthly
+    ReminderRepeat.HEBREW_YEARLY -> R.string.repeat_hebrew_yearly
+}
+
+/** "נמוכה", "רגילה", "גבוהה": the reminder's priority (docs/design/screens.md §5). */
+fun priorityLabel(priority: Int): Int = when {
+    priority > Reminder.PRIORITY_NORMAL -> R.string.priority_high
+    priority < Reminder.PRIORITY_NORMAL -> R.string.priority_low
+    else -> R.string.priority_normal
 }
 
 /** What the reminder dialog edits. */
@@ -243,6 +261,9 @@ data class ReminderDraft(
     val date: LocalDate,
     val time: LocalTime,
     val repeat: ReminderRepeat = ReminderRepeat.NONE,
+    val priority: Int = Reminder.PRIORITY_NORMAL,
+    /** The answer about Adar or a short month, for a yearly Hebrew reminder that needs one (`HebrewDateRule`). */
+    val hebrewRule: String? = null,
 ) {
     val at: LocalDateTime get() = date.atTime(time)
 
@@ -255,7 +276,11 @@ data class ReminderDraft(
     }
 }
 
-/** Create or edit a reminder: text, day, time (quick choices or a picker), and repeat. */
+/**
+ * Create or edit a reminder: text, day, time (quick choices or a picker), repeat and priority. A yearly Hebrew repeat
+ * shows the Hebrew date, and asks the one question that date needs, if any: which Adar of a leap year a date in Adar
+ * falls in, or what the 30th of a month is in a year that has only 29 days (ADR-0020).
+ */
 @Composable
 fun ReminderEditorDialog(
     initial: ReminderDraft,
@@ -356,6 +381,17 @@ fun ReminderEditorDialog(
                         )
                     }
                 }
+                if (draft.repeat == ReminderRepeat.HEBREW_YEARLY) HebrewYearlyChoice(draft) { draft = it }
+                Text(stringResource(R.string.reminder_priority), style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(Reminder.PRIORITY_LOW, Reminder.PRIORITY_NORMAL, Reminder.PRIORITY_HIGH).forEach { p ->
+                        FilterChip(
+                            selected = draft.priority == p,
+                            onClick = { draft = draft.copy(priority = p) },
+                            label = { Text(stringResource(priorityLabel(p))) },
+                        )
+                    }
+                }
                 if (draft.text.isNotBlank() && !draft.at.isAfter(now)) {
                     Text(
                         stringResource(R.string.reminder_past),
@@ -366,7 +402,9 @@ fun ReminderEditorDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(draft) }, enabled = valid) { Text(stringResource(R.string.action_save)) }
+            TextButton(onClick = { onSave(draft.withHebrewRule()) }, enabled = valid) {
+                Text(stringResource(R.string.action_save))
+            }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
@@ -407,4 +445,54 @@ fun ReminderEditorDialog(
             DatePicker(state = dateState, modifier = Modifier.verticalScroll(rememberScrollState()))
         }
     }
+}
+
+/**
+ * The rule the saved draft keeps: what was chosen for the question its date asks, the rule its date needs without one
+ * (Adar I of a leap year), or none. A rule chosen for another date, before the date changed, is dropped.
+ */
+internal fun ReminderDraft.withHebrewRule(): ReminderDraft {
+    if (repeat != ReminderRepeat.HEBREW_YEARLY) return copy(hebrewRule = null)
+    val asked = when {
+        HebrewYearly.asksAdar(date) -> hebrewRule.takeIf { it in ADAR_RULES }
+        HebrewYearly.asksShortMonth(date) -> hebrewRule.takeIf { it in SHORT_MONTH_RULES }
+        else -> null
+    }
+    return copy(hebrewRule = asked ?: HebrewYearly.ruleOf(date))
+}
+
+private val ADAR_RULES = listOf(HebrewYearly.ADAR_II, HebrewYearly.ADAR_I, HebrewYearly.BOTH_ADARS)
+private val SHORT_MONTH_RULES = listOf(HebrewYearly.DAY_29, HebrewYearly.NEXT_DAY)
+
+/** The Hebrew date of a yearly Hebrew reminder, and the question it needs, if any, with the usual answer first. */
+@Composable
+private fun HebrewYearlyChoice(draft: ReminderDraft, onChange: (ReminderDraft) -> Unit) {
+    Text(
+        stringResource(R.string.reminder_hebrew_every_year, HebrewDates.hebrewDate(draft.date)),
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    val (question, rules) = when {
+        HebrewYearly.asksAdar(draft.date) -> R.string.reminder_hebrew_adar_question to ADAR_RULES
+        HebrewYearly.asksShortMonth(draft.date) -> R.string.reminder_hebrew_short_question to SHORT_MONTH_RULES
+        else -> return
+    }
+    val chosen = draft.hebrewRule.takeIf { it in rules } ?: rules.first()
+    Text(stringResource(question), style = MaterialTheme.typography.labelLarge)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        rules.forEach { rule ->
+            FilterChip(
+                selected = chosen == rule,
+                onClick = { onChange(draft.copy(hebrewRule = rule)) },
+                label = { Text(stringResource(ruleLabel(rule))) },
+            )
+        }
+    }
+}
+
+private fun ruleLabel(rule: String): Int = when (rule) {
+    HebrewYearly.ADAR_I -> R.string.hebrew_rule_adar_1
+    HebrewYearly.BOTH_ADARS -> R.string.hebrew_rule_both_adars
+    HebrewYearly.DAY_29 -> R.string.hebrew_rule_day_29
+    HebrewYearly.NEXT_DAY -> R.string.hebrew_rule_next_day
+    else -> R.string.hebrew_rule_adar_2
 }
