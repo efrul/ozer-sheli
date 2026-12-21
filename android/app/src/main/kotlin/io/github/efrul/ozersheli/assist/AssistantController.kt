@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.assist
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
 import io.github.efrul.ozersheli.engine.AssistantEngine
 import io.github.efrul.ozersheli.engine.InputSource
+import io.github.efrul.ozersheli.engine.Plan
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.Suggestion
@@ -368,12 +369,37 @@ class AssistantController(
         runEngine(request) { engine.handle(request) }
     }
 
-    private fun runEngine(request: Request?, call: suspend () -> Response) {
+    /**
+     * Runs [plan], an action's (ADR-0019), on the path of a request: [label] stands for the request on the card and in
+     * history. A [quiet] run that is done shows nothing, since a switch shows its state on its own tile; one that asks
+     * first or fails shows its card as any request. [after] runs once the engine answered.
+     */
+    fun runPlan(
+        plan: Plan,
+        label: String,
+        source: InputSource = InputSource.TYPED,
+        quiet: Boolean = false,
+        after: () -> Unit = {},
+    ) {
+        val request = request(label, source)
+        // "אישור" on a card that asks first shows the action's name as what was asked.
+        lastRequest = request
+        runEngine(request, quiet, after) { engine.run(plan, label) }
+    }
+
+    private fun runEngine(
+        request: Request?,
+        quiet: Boolean = false,
+        after: () -> Unit = {},
+        call: suspend () -> Response,
+    ) {
         job?.cancel()
         speech?.cancel()
         mutableLevel.value = 0f
-        mutableState.update {
-            it.copy(phase = AssistantPhase.THINKING, text = request?.text ?: it.text, createOpen = false)
+        if (!quiet) {
+            mutableState.update {
+                it.copy(phase = AssistantPhase.THINKING, text = request?.text ?: it.text, createOpen = false)
+            }
         }
         job = scope.launch {
             val response = try {
@@ -382,6 +408,11 @@ class AssistantController(
                 throw e
             } catch (e: Exception) {
                 Response.Failed(failedSay(), e.message)
+            }
+            after()
+            if (quiet && response is Response.Done) {
+                if (request != null) scope.launch { orElse(Unit) { onHandled(request, response) } }
+                return@launch
             }
             val shown = response.toResultUi(otherLabel)
             mutableState.value = AssistantUiState(

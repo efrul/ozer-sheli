@@ -262,6 +262,10 @@ class AssistantSession(context: Context) :
                     openActivity(WidgetIntents.MODE_TYPE, prefill = event.chip.key.removePrefix(ChipKeys.TYPE))
                 }
 
+                event.chip.key.startsWith(ChipKeys.ACTION) -> scope.launch {
+                    graph.runChipAction(controller, context, event.chip, opened = ::hide)
+                }
+
                 else -> controller.onChip(event.chip)
             }
 

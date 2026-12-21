@@ -63,6 +63,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -71,6 +72,9 @@ import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.assist.AssistantEvent
 import io.github.efrul.ozersheli.assist.AssistantPanel
 import io.github.efrul.ozersheli.assist.AssistantUiState
+import io.github.efrul.ozersheli.data.action.ActionDoes
+import io.github.efrul.ozersheli.data.action.Switch
+import io.github.efrul.ozersheli.data.action.SwitchState
 import io.github.efrul.ozersheli.data.model.ListSummary
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.prefs.HomeSection
@@ -309,7 +313,7 @@ private fun SuggestedSection(state: HomeUiState, actions: HomeActions) {
         onInfo = { why = true },
         infoLabel = stringResource(R.string.home_suggested_why),
     ) {
-        SuggestedRow(state.suggested, actions)
+        SuggestedRow(state.suggested, state.switches, actions)
     }
     if (why) {
         AlertDialog(
@@ -420,11 +424,12 @@ private fun StatusChip(@DrawableRes icon: Int, text: String, description: String
 }
 
 /**
- * "פעולות מומלצות": tiles ranked on the device. A long press explains the choice ("למה זה מוצע?") and pins or
- * unpins the action (docs/design/screens.md §1).
+ * "פעולות מומלצות": tiles ranked on the device. A tap does the action; a long press explains the choice ("למה זה
+ * מוצע?") and pins or unpins it (docs/design/screens.md §1, §17). A switch says its state in words on every screen
+ * size, and is a filled tile in the primary color while it is on (ADR-0019, the sketch `home-next`).
  */
 @Composable
-private fun SuggestedRow(suggested: List<RankedSuggestion>, actions: HomeActions) {
+private fun SuggestedRow(suggested: List<RankedSuggestion>, switches: Map<Switch, SwitchState>, actions: HomeActions) {
     val colors = MaterialTheme.colorScheme
     val containers = listOf(
         colors.primaryContainer to colors.onPrimaryContainer,
@@ -441,6 +446,9 @@ private fun SuggestedRow(suggested: List<RankedSuggestion>, actions: HomeActions
     ) {
         itemsIndexed(suggested, key = { _, s -> s.id }) { index, suggestion ->
             val (container, content) = containers[index % containers.size]
+            val switch = (suggestion.action.does as? ActionDoes.Toggle)?.switch?.let(switches::get)
+            val on = switch?.on == true
+            val stateLine = switch?.let { switchLine(it) }
             WhySuggestedTooltip(
                 explanation = suggestion.explanation,
                 action = TooltipAction(if (suggestion.pinned) unpin else pin) { actions.onTogglePin(suggestion) },
@@ -448,8 +456,10 @@ private fun SuggestedRow(suggested: List<RankedSuggestion>, actions: HomeActions
                 Surface(
                     onClick = { actions.onSuggestion(suggestion) },
                     shape = OzerTheme.shapes.tile,
-                    color = colors.surfaceContainerLow,
-                    modifier = Modifier.width(112.dp),
+                    color = if (on) colors.primary else colors.surfaceContainerLow,
+                    modifier = Modifier
+                        .width(112.dp)
+                        .semantics { stateLine?.let { stateDescription = it } },
                 ) {
                     Box {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -459,8 +469,8 @@ private fun SuggestedRow(suggested: List<RankedSuggestion>, actions: HomeActions
                                 size = 48.dp,
                                 iconSize = 24.dp,
                                 shape = OzerTheme.shapes.suggestedIcon(index),
-                                containerColor = container,
-                                contentColor = content,
+                                containerColor = if (on) colors.onPrimary else container,
+                                contentColor = if (on) colors.primary else content,
                             )
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
@@ -470,11 +480,12 @@ private fun SuggestedRow(suggested: List<RankedSuggestion>, actions: HomeActions
                                     minLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                 )
-                                if (hints && suggestion.hint.isNotEmpty()) {
+                                val line = stateLine ?: suggestion.hint.takeIf { hints && it.isNotEmpty() }
+                                if (line != null) {
                                     Text(
-                                        text = suggestion.hint,
+                                        text = line,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = colors.onSurfaceVariant,
+                                        color = if (on) colors.onPrimary else colors.onSurfaceVariant,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
@@ -497,6 +508,15 @@ private fun SuggestedRow(suggested: List<RankedSuggestion>, actions: HomeActions
             }
         }
     }
+}
+
+/** A switch's state in words: "דולק", "כבוי", "פותח הגדרות" when the app can't switch it, or nothing when unknown. */
+@Composable
+private fun switchLine(state: SwitchState): String? = when {
+    state.opensSettings -> stringResource(R.string.action_opens_settings)
+    state.on == true -> stringResource(R.string.action_state_on)
+    state.on == false -> stringResource(R.string.action_state_off)
+    else -> null
 }
 
 @Composable
