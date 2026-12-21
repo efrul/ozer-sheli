@@ -84,7 +84,7 @@
     <string name="greeting_night">לילה טוב</string>
     <string name="home_battery_chip">סוללה: %1$d%%</string>
     <string name="home_suggested_why">למה זה מוצע?</string>
-    <string name="home_suggested_why_body">הפעולות מסודרות לפי מה שאתם עושים בדרך כלל, בשעה הזו וביום הזה, ולפי מה שקורה בטלפון: טעינה, אוזניות, תזכורת קרובה או הדלקת נרות. הכל מחושב בטלפון. מתחת לכל פעולה כתובה הסיבה העיקרית, ולחיצה ארוכה עליה מסבירה יותר ומאפשרת להצמיד אותה ראשונה.</string>
+    <string name="home_suggested_why_body">הפעולות כאן מסודרות לפי מה שאתם עושים בדרך כלל, בשעה הזו וביום הזה, ולפי מה שקורה בטלפון: טעינה, אוזניות, תזכורת קרובה או הדלקת נרות. הכל מחושב בטלפון. מתחת לכל פעולה כתובה הסיבה העיקרית, ולחיצה ארוכה עליה מסבירה יותר ומאפשרת לא להציע אותה. מה שבחרתם בעצמכם נמצא ב\"גישה מהירה\", ולא זז.</string>
     <string name="home_alarm_chip">שעון מעורר: %1$s</string>
     <string name="home_zman_chip">%1$s. הקשה מציגה את הזמנים</string>
     <string name="home_candles_chip">הדלקת נרות: %1$s</string>
@@ -101,7 +101,14 @@
     <string name="home_default_title">עוד לא הוגדרתי כעוזר ברירת המחדל</string>
     <string name="home_default_body">כך אפשר לפתוח אותי בלחיצה ארוכה על הבית או בתנועת העוזר, מכל מקום.</string>
     <string name="home_default_action">הגדרה כעוזר ברירת מחדל</string>
-    <string name="home_suggested">פעולות מומלצות</string>
+    <string name="home_suggested">מתאים לעכשיו</string>
+    <string name="home_quick">גישה מהירה</string>
+    <string name="home_quick_edit">עריכה</string>
+    <string name="home_quick_pick_title">מה יהיה ב\"גישה מהירה\"</string>
+    <string name="home_quick_pick_hint">עד שמונה. החץ מעלה פעולה מקום אחד.</string>
+    <string name="home_quick_move_up">להעלות את %1$s</string>
+    <string name="home_now_none">אין כרגע הצעות</string>
+    <string name="suggest_hide">לא להציע</string>
     <string name="suggest_pin">הצמדה</string>
     <string name="suggest_unpin">ביטול הצמדה</string>
     <string name="suggest_pinned">מוצמד</string>
@@ -117,7 +124,10 @@
     <string name="home_notes">פתקים</string>
     <string name="home_notes_empty">אין עדיין פתקים. אפשר לבקש: „פתק: לקנות פרחים”.</string>
     <string name="home_new_note">פתק חדש</string>
-    <string name="home_stats">במכשיר</string>
+    <string name="home_stats">נתונים</string>
+    <string name="home_stats_edit">עריכה</string>
+    <string name="home_stats_pick_title">מה להציג ב\"נתונים\"</string>
+    <string name="home_stats_pick_hint">ארבעה, לפי סדר הסימון.</string>
     <string name="home_automations">אוטומציות</string>
     <plurals name="home_automations_active">
         <item quantity="one">אחת פעילה</item>
@@ -129,6 +139,15 @@
     <string name="stat_storage">אחסון בשימוש</string>
     <string name="stat_notes">פתקים</string>
     <string name="stat_reminders">תזכורות פתוחות</string>
+    <string name="stat_reminders_today">תזכורות להיום</string>
+    <string name="stat_screen_time">זמן מסך היום</string>
+    <string name="stat_minutes">%1$d דק׳</string>
+    <string name="stat_hours">%1$d:%2$s שע׳</string>
+    <string name="stat_list_items">פריטים ברשימות</string>
+    <string name="stat_missed_calls">שיחות שלא נענו</string>
+    <string name="stat_daf_yomi">הדף היומי</string>
+    <!-- A tap on the daf tile asks this, and the card has "לפתוח בספריא". -->
+    <string name="stat_daf_yomi_ask">מה הדף היומי</string>
     <string name="time_tomorrow">מחר</string>
     <string name="time_today">היום</string>
     <string name="time_yesterday">אתמול</string>

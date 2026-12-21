@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import io.github.efrul.ozersheli.data.action.ActionCatalog
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -22,8 +23,11 @@ enum class AddressForm { PLURAL, MASCULINE, FEMININE }
 /** The zmanim chip in the dashboard's header (docs/design/screens.md §1): the day's next zman, candle lighting, or none. */
 enum class HomeZmanChip { NEXT, CANDLES, OFF }
 
-/** The dashboard's sections that can be moved or hidden (docs/design/screens.md §1 and §10), in their default order. */
-enum class HomeSection { SUGGESTED, UPCOMING, LISTS, NOTES, STATS, AUTOMATIONS }
+/**
+ * The dashboard's sections that can be moved or hidden (docs/design/screens.md §1 and §10), in their default order.
+ * [QUICK] ("גישה מהירה", U19) came in 0.5, and goes right after [SUGGESTED].
+ */
+enum class HomeSection { SUGGESTED, QUICK, UPCOMING, LISTS, NOTES, STATS, AUTOMATIONS }
 
 /** The order of the dashboard's sections and which of them are hidden ("סדר הלוח", docs/design/screens.md §10). */
 data class HomeLayout(val order: List<HomeSection> = HomeSection.entries, val hidden: Set<HomeSection> = emptySet()) {
@@ -36,7 +40,15 @@ data class HomeLayout(val order: List<HomeSection> = HomeSection.entries, val hi
             fun names(value: String?) = value.orEmpty().split(',').mapNotNull { name ->
                 HomeSection.entries.firstOrNull { it.name == name }
             }
-            val stored = names(order).distinct()
+            val stored = names(order).distinct().let { names ->
+                // A layout stored before "גישה מהירה" gets it right after "מתאים לעכשיו", where the actions were.
+                val after = names.indexOf(HomeSection.SUGGESTED)
+                if (HomeSection.QUICK in names || after < 0) {
+                    names
+                } else {
+                    names.take(after + 1) + HomeSection.QUICK + names.drop(after + 1)
+                }
+            }
             return HomeLayout(
                 order = stored + HomeSection.entries.filter {
                     it !in stored
@@ -44,6 +56,37 @@ data class HomeLayout(val order: List<HomeSection> = HomeSection.entries, val hi
                 hidden = names(hidden).toSet(),
             )
         }
+    }
+}
+
+/**
+ * A tile of "נתונים" on the dashboard (U20, docs/design/screens.md §1): four of these, chosen in "עריכה". Each opens
+ * its source. Steps wait for an app the assistant does not read yet.
+ */
+enum class HomeStat {
+    BATTERY,
+    STORAGE,
+    SCREEN_TIME,
+    REMINDERS_TODAY,
+    LIST_ITEMS,
+    NOTES,
+    MISSED_CALLS,
+    DAF_YOMI,
+    ;
+
+    companion object {
+        /** How many tiles there are: 2×2. */
+        const val COUNT = 4
+
+        /** As before U20: battery, storage, notes, and the reminders (now those of today). */
+        val DEFAULT = listOf(BATTERY, STORAGE, NOTES, REMINDERS_TODAY)
+
+        /** The stored names, unknown ones dropped; [DEFAULT] when none is left. */
+        fun parse(value: String?): List<HomeStat> = value.orEmpty().split(',')
+            .mapNotNull { name -> entries.firstOrNull { it.name == name } }
+            .distinct()
+            .take(COUNT)
+            .ifEmpty { DEFAULT }
     }
 }
 
@@ -176,11 +219,14 @@ class SettingsRepository(
         val updateWifiOnly = booleanPreferencesKey("updates.wifi_only")
         val updateSource = stringPreferencesKey("updates.source")
         val pinnedSuggestions = stringPreferencesKey("suggestions.pinned")
+        val quickActions = stringPreferencesKey("home.quick_actions")
+        val hiddenSuggestions = stringPreferencesKey("suggestions.hidden")
         val keptAnswers = stringPreferencesKey("assistant.kept_answers")
         val zmanimCity = stringPreferencesKey("zmanim.city")
         val homeZmanChip = stringPreferencesKey("home.zman_chip")
         val homeOrder = stringPreferencesKey("home.sections")
         val homeHidden = stringPreferencesKey("home.hidden")
+        val homeStats = stringPreferencesKey("home.stats")
         val onboardingDone = booleanPreferencesKey("onboarding.done")
         val notesAsList = booleanPreferencesKey("notes.as_list")
         val automationsPaused = booleanPreferencesKey("automations.paused")
@@ -276,6 +322,15 @@ class SettingsRepository(
     val homeLayout: Flow<HomeLayout> = store.data.map { p ->
         HomeLayout.parse(p[Keys.homeOrder], p[Keys.homeHidden])
     }.distinctUntilChanged()
+
+    /** The tiles of "נתונים", in order (U20). */
+    val homeStats: Flow<List<HomeStat>> = store.data.map { p ->
+        HomeStat.parse(p[Keys.homeStats])
+    }.distinctUntilChanged()
+
+    suspend fun setHomeStats(stats: List<HomeStat>) = store.edit {
+        it[Keys.homeStats] = stats.distinct().take(HomeStat.COUNT).joinToString(",") { stat -> stat.name }
+    }
 
     suspend fun setHomeOrder(order: List<HomeSection>) = store.edit {
         it[Keys.homeOrder] = order.joinToString(",") { section -> section.name }
@@ -423,6 +478,36 @@ class SettingsRepository(
     suspend fun setZmanimCity(id: String?) = store.edit {
         if (id.isNullOrBlank()) it.remove(Keys.zmanimCity) else it[Keys.zmanimCity] = id
     }
+
+    /**
+     * "גישה מהירה" (U19), in order. Until the user chooses, what was pinned before 0.5 comes first and then the defaults
+     * ([ActionCatalog.QUICK_DEFAULT]): what the user pinned stays in reach.
+     */
+    val quickActions: Flow<List<String>> = store.data.map { p ->
+        p[Keys.quickActions]?.let(::lines) ?: (lines(p[Keys.pinnedSuggestions]) + ActionCatalog.QUICK_DEFAULT)
+            .distinct()
+            .take(ActionCatalog.QUICK_MAX)
+    }.distinctUntilChanged()
+
+    /**
+     * Chooses "גישה מהירה". They are the pinned actions too, which the assistant window and the widget put first, so the
+     * two stay one choice.
+     */
+    suspend fun setQuickActions(ids: List<String>) = store.edit { p ->
+        val chosen = ids.distinct().take(ActionCatalog.QUICK_MAX)
+        p[Keys.quickActions] = chosen.joinToString("\n")
+        p[Keys.pinnedSuggestions] = chosen.joinToString("\n")
+    }
+
+    /** Actions the user asked not to be suggested ("לא להציע", U19). */
+    val hiddenSuggestions: Flow<Set<String>> =
+        store.data.map { p -> lines(p[Keys.hiddenSuggestions]).toSet() }.distinctUntilChanged()
+
+    suspend fun hideSuggestion(id: String) = store.edit { p ->
+        p[Keys.hiddenSuggestions] = (lines(p[Keys.hiddenSuggestions]) - id + id).joinToString("\n")
+    }
+
+    private fun lines(value: String?): List<String> = value?.split('\n')?.filter { it.isNotBlank() }.orEmpty()
 
     /** Pins or unpins a suggested action. A new pin goes last. Ids never contain a line break. */
     suspend fun setSuggestionPinned(id: String, pinned: Boolean) = store.edit { p ->

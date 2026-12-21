@@ -9,12 +9,14 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -31,7 +33,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -41,12 +48,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,6 +69,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -72,12 +82,15 @@ import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.assist.AssistantEvent
 import io.github.efrul.ozersheli.assist.AssistantPanel
 import io.github.efrul.ozersheli.assist.AssistantUiState
+import io.github.efrul.ozersheli.data.action.Action
+import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
 import io.github.efrul.ozersheli.data.model.ListSummary
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.prefs.HomeSection
+import io.github.efrul.ozersheli.data.prefs.HomeStat
 import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
 import io.github.efrul.ozersheli.designsystem.component.CreateMenu
@@ -100,6 +113,10 @@ import io.github.efrul.ozersheli.ui.notes.NoteCard
 /** Dashboard callbacks. */
 @Immutable
 data class HomeActions(
+    /** A tile of "נתונים" opens its source (U20). */
+    val onStat: (HomeStat) -> Unit = {},
+    /** "עריכה" of "נתונים" chose these tiles. */
+    val onSetStats: (List<HomeStat>) -> Unit = {},
     val onSettings: () -> Unit = {},
     val onCustomize: () -> Unit = {},
     val onHistory: () -> Unit = {},
@@ -107,7 +124,12 @@ data class HomeActions(
     val onWelcome: () -> Unit = {},
     val onWelcomeLater: () -> Unit = {},
     val onSuggestion: (RankedSuggestion) -> Unit = {},
-    val onTogglePin: (RankedSuggestion) -> Unit = {},
+    /** "לא להציע" on a tile of "מתאים לעכשיו". */
+    val onHideSuggestion: (RankedSuggestion) -> Unit = {},
+    /** A tile of "גישה מהירה" does its action. */
+    val onQuick: (Action) -> Unit = {},
+    /** "עריכה" of "גישה מהירה" chose these action ids, in order. */
+    val onSetQuick: (List<String>) -> Unit = {},
     val onOpenReminders: () -> Unit = {},
     val onCompleteReminder: (Long) -> Unit = {},
     val onNewReminder: () -> Unit = {},
@@ -202,8 +224,11 @@ private fun HomeContent(
             // The sections in the order set in "מראה", without the hidden ones (docs/design/screens.md §10).
             state.sections.forEach { section ->
                 when (section) {
-                    HomeSection.SUGGESTED -> if (state.suggested.isNotEmpty()) {
-                        item("suggested") { SuggestedSection(state, actions) }
+                    // Always there, even with nothing to suggest, so that "גישה מהירה" stays in its place.
+                    HomeSection.SUGGESTED -> item("suggested") { SuggestedSection(state, actions) }
+
+                    HomeSection.QUICK -> if (state.quick.isNotEmpty()) {
+                        item("quick") { QuickSection(state, actions) }
                     }
 
                     HomeSection.UPCOMING -> item("upcoming") {
@@ -227,9 +252,7 @@ private fun HomeContent(
                         }
                     }
 
-                    HomeSection.STATS -> item("stats") {
-                        SectionCard(title = stringResource(R.string.home_stats)) { StatsGrid(state) }
-                    }
+                    HomeSection.STATS -> item("stats") { StatsSection(state, actions) }
 
                     // Only once there is an automation: the "+" menu and settings lead to the first one.
                     HomeSection.AUTOMATIONS -> if (state.automations.isNotEmpty()) {
@@ -424,90 +447,223 @@ private fun StatusChip(@DrawableRes icon: Int, text: String, description: String
 }
 
 /**
- * "פעולות מומלצות": tiles ranked on the device. A tap does the action; a long press explains the choice ("למה זה
- * מוצע?") and pins or unpins it (docs/design/screens.md §1, §17). A switch says its state in words on every screen
- * size, and is a filled tile in the primary color while it is on (ADR-0019, the sketch `home-next`).
+ * "מתאים לעכשיו" (U19, docs/design/screens.md §17): what fits now, ranked on the device, with the main reason under
+ * each name. One row, always in the same place and of the same height, so "גישה מהירה" under it never moves. A tap
+ * does the action; a long press explains it ("למה זה מוצע?") and offers "לא להציע".
  */
 @Composable
 private fun SuggestedRow(suggested: List<RankedSuggestion>, switches: Map<Switch, SwitchState>, actions: HomeActions) {
     val colors = MaterialTheme.colorScheme
-    val containers = listOf(
-        colors.primaryContainer to colors.onPrimaryContainer,
-        colors.secondaryContainer to colors.onSecondaryContainer,
-        colors.tertiaryContainer to colors.onTertiaryContainer,
-    )
-    val pin = stringResource(R.string.suggest_pin)
-    val unpin = stringResource(R.string.suggest_unpin)
-    // The reason under each name only where there is room for it: not on a short screen (the design review, D16).
-    val hints = LocalConfiguration.current.screenHeightDp >= HINT_MIN_HEIGHT_DP
+    val hide = stringResource(R.string.suggest_hide)
+    if (suggested.isEmpty()) {
+        Text(
+            stringResource(R.string.home_now_none),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.onSurfaceVariant,
+            modifier = Modifier
+                .padding(horizontal = OzerTheme.spacing.screen)
+                .heightIn(min = NOW_ROW_HEIGHT),
+        )
+        return
+    }
     LazyRow(
         contentPadding = PaddingValues(horizontal = OzerTheme.spacing.screen),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         itemsIndexed(suggested, key = { _, s -> s.id }) { index, suggestion ->
-            val (container, content) = containers[index % containers.size]
-            val switch = (suggestion.action.does as? ActionDoes.Toggle)?.switch?.let(switches::get)
-            val on = switch?.on == true
-            val stateLine = switch?.let { switchLine(it) }
+            val state = (suggestion.action.does as? ActionDoes.Toggle)?.switch?.let(switches::get)
             WhySuggestedTooltip(
                 explanation = suggestion.explanation,
-                action = TooltipAction(if (suggestion.pinned) unpin else pin) { actions.onTogglePin(suggestion) },
+                action = TooltipAction(hide) { actions.onHideSuggestion(suggestion) },
             ) {
-                Surface(
+                ActionPill(
+                    action = suggestion.action,
+                    line = state?.let { switchLine(it) } ?: suggestion.hint.takeIf { it.isNotEmpty() },
+                    on = state?.on == true,
+                    index = index,
+                    container = colors.secondaryContainer,
+                    modifier = Modifier.width(NOW_PILL_WIDTH),
                     onClick = { actions.onSuggestion(suggestion) },
-                    shape = OzerTheme.shapes.tile,
-                    color = if (on) colors.primary else colors.surfaceContainerLow,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * "גישה מהירה" (U19): the actions the user chose, in the order chosen, two to a row; "עריכה" chooses them. A switch
+ * says its state in words on every screen size, and is filled in the primary color while it is on (ADR-0019).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun QuickSection(state: HomeUiState, actions: HomeActions) {
+    var editing by rememberSaveable { mutableStateOf(false) }
+    SectionCard(
+        title = stringResource(R.string.home_quick),
+        actionLabel = stringResource(R.string.home_quick_edit),
+        onAction = { editing = true },
+        actionIcon = OzerIcons.Edit,
+    ) {
+        FlowRow(
+            modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            maxItemsInEachRow = 2,
+        ) {
+            state.quick.forEachIndexed { index, action ->
+                val switch = (action.does as? ActionDoes.Toggle)?.switch?.let(state.switches::get)
+                ActionPill(
+                    action = action,
+                    line = switch?.let { switchLine(it) },
+                    on = switch?.on == true,
+                    index = index,
+                    container = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    // Half the width: with large text a name or a state may take a second line, and the other tile
+                    // of the row grows with it.
+                    lines = 2,
                     modifier = Modifier
-                        .width(112.dp)
-                        .semantics { stateLine?.let { stateDescription = it } },
-                ) {
-                    Box {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            IconContainer(
-                                icon = OzerIcons.byName(suggestion.action.icon),
-                                index = index,
-                                size = 48.dp,
-                                iconSize = 24.dp,
-                                shape = OzerTheme.shapes.suggestedIcon(index),
-                                containerColor = if (on) colors.onPrimary else container,
-                                contentColor = if (on) colors.primary else content,
-                            )
-                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(
-                                    text = suggestion.action.label,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    maxLines = 2,
-                                    minLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                val line = stateLine ?: suggestion.hint.takeIf { hints && it.isNotEmpty() }
-                                if (line != null) {
-                                    Text(
-                                        text = line,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = if (on) colors.onPrimary else colors.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                        }
-                        if (suggestion.pinned) {
-                            Icon(
-                                painter = painterResource(OzerIcons.PinFilled),
-                                contentDescription = stringResource(R.string.suggest_pinned),
-                                tint = colors.primary,
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(10.dp)
-                                    .size(16.dp),
-                            )
-                        }
-                    }
+                        .weight(1f)
+                        .fillMaxRowHeight(),
+                    onClick = { actions.onQuick(action) },
+                )
+            }
+            // An odd count keeps the last tile half wide, as in the grid above it.
+            if (state.quick.size % 2 == 1) Spacer(Modifier.weight(1f))
+        }
+    }
+    if (editing) {
+        QuickPicker(
+            chosen = state.quick,
+            onSave = {
+                editing = false
+                actions.onSetQuick(it)
+            },
+            onDismiss = { editing = false },
+        )
+    }
+}
+
+/**
+ * An action as a tile: its icon in a circle, its name, and a line under it when there is one (a switch's state, or why
+ * it is suggested). [on] fills it in the primary color. Every tile is at least [PILL_MIN_HEIGHT] high, with or without
+ * a line, so a row of them keeps its height.
+ */
+@Composable
+private fun ActionPill(
+    action: Action,
+    line: String?,
+    on: Boolean,
+    index: Int,
+    container: Color,
+    modifier: Modifier = Modifier,
+    lines: Int = 1,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        shape = OzerTheme.shapes.tile,
+        color = if (on) colors.primary else colors.surfaceContainerLow,
+        modifier = modifier
+            .heightIn(min = PILL_MIN_HEIGHT)
+            .semantics { line?.let { stateDescription = it } },
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .fillMaxHeight()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+        ) {
+            IconContainer(
+                icon = OzerIcons.byName(action.icon),
+                index = index,
+                size = 40.dp,
+                iconSize = 22.dp,
+                shape = CircleShape,
+                containerColor = if (on) colors.onPrimary else container,
+                contentColor = if (on) colors.primary else contentColorFor(container),
+            )
+            Column {
+                Text(
+                    text = action.label,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = lines,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (line != null) {
+                    Text(
+                        text = line,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (on) colors.onPrimary else colors.onSurfaceVariant,
+                        maxLines = lines,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
     }
+}
+
+/**
+ * "עריכה" of "גישה מהירה": the chosen actions first, in order, each with an arrow that moves it up one place; then
+ * the rest of the app's actions. Up to [ActionCatalog.QUICK_MAX].
+ */
+@Composable
+private fun QuickPicker(chosen: List<Action>, onSave: (List<String>) -> Unit, onDismiss: () -> Unit) {
+    var picked by remember { mutableStateOf(chosen) }
+    val rest = (chosen + ActionCatalog.all).distinctBy { it.id }.filter { it !in picked }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.home_quick_pick_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    stringResource(R.string.home_quick_pick_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                (picked + rest).forEach { action ->
+                    val index = picked.indexOf(action)
+                    val checked = index >= 0
+                    val enabled = checked || picked.size < ActionCatalog.QUICK_MAX
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .toggleable(
+                                    value = checked,
+                                    enabled = enabled,
+                                    role = Role.Checkbox,
+                                    onValueChange = { on -> picked = if (on) picked + action else picked - action },
+                                ),
+                        ) {
+                            Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
+                            Text(action.label, Modifier.padding(start = 8.dp))
+                        }
+                        if (index > 0) {
+                            IconButton(
+                                onClick = {
+                                    picked = picked.toMutableList().apply { add(index - 1, removeAt(index)) }
+                                },
+                            ) {
+                                Icon(
+                                    painter = painterResource(OzerIcons.ArrowUp),
+                                    contentDescription = stringResource(R.string.home_quick_move_up, action.label),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(picked.map { it.id }) }) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }
 
 /** A switch's state in words: "דולק", "כבוי", "פותח הגדרות" when the app can't switch it, or nothing when unknown. */
@@ -885,40 +1041,158 @@ private fun NotesGrid(notes: List<Note>, actions: HomeActions) {
     }
 }
 
-/** "במכשיר", two by two: in one row of four, the labels did not fit under the numbers. */
+/**
+ * "נתונים" (U20): four tiles, two by two (in one row of four the labels did not fit), each opening its source; "עריכה" chooses which four, in order
+ * (docs/design/screens.md §1).
+ */
 @Composable
-private fun StatsGrid(state: HomeUiState) {
-    FlowRow(
-        modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        maxItemsInEachRow = 2,
+private fun StatsSection(state: HomeUiState, actions: HomeActions) {
+    var editing by rememberSaveable { mutableStateOf(false) }
+    SectionCard(
+        title = stringResource(R.string.home_stats),
+        actionLabel = stringResource(R.string.home_stats_edit),
+        onAction = { editing = true },
+        actionIcon = OzerIcons.Edit,
     ) {
-        StatTile(
-            OzerIcons.Battery,
-            state.device.battery?.let { "${it.percent}%" } ?: "–",
-            stringResource(R.string.stat_battery),
-            Modifier.weight(1f),
-        )
-        StatTile(
-            OzerIcons.Storage,
-            state.device.storageUsedPercent?.let { "$it%" } ?: "–",
-            stringResource(R.string.stat_storage),
-            Modifier.weight(1f),
-        )
-        StatTile(OzerIcons.Note, state.notesCount.toString(), stringResource(R.string.stat_notes), Modifier.weight(1f))
-        StatTile(
-            OzerIcons.Alarm,
-            state.pendingReminders.toString(),
-            stringResource(R.string.stat_reminders),
-            Modifier.weight(1f),
+        FlowRow(
+            modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            maxItemsInEachRow = 2,
+        ) {
+            state.stats.forEach { stat ->
+                val (icon, value, label) = statContent(stat, state)
+                StatTile(icon, value, label, Modifier.weight(1f), onClick = { actions.onStat(stat) })
+            }
+        }
+    }
+    if (editing) {
+        StatsPicker(
+            chosen = state.stats,
+            onSave = {
+                editing = false
+                actions.onSetStats(it)
+            },
+            onDismiss = { editing = false },
         )
     }
 }
 
+/** What a tile of "נתונים" shows: its icon, its value ("–" when unknown) and what the value is. */
 @Composable
-private fun StatTile(@DrawableRes icon: Int, value: String, label: String, modifier: Modifier = Modifier) {
+private fun statContent(stat: HomeStat, state: HomeUiState): Triple<Int, String, String> = when (stat) {
+    HomeStat.BATTERY -> Triple(
+        OzerIcons.Battery,
+        state.device.battery?.let { "${it.percent}%" } ?: NO_VALUE,
+        stringResource(R.string.stat_battery),
+    )
+
+    HomeStat.STORAGE -> Triple(
+        OzerIcons.Storage,
+        state.device.storageUsedPercent?.let { "$it%" } ?: NO_VALUE,
+        stringResource(R.string.stat_storage),
+    )
+
+    HomeStat.SCREEN_TIME -> Triple(
+        OzerIcons.Smartphone,
+        state.device.screenMinutesToday?.let { screenTime(it) } ?: NO_VALUE,
+        stringResource(R.string.stat_screen_time),
+    )
+
+    HomeStat.REMINDERS_TODAY ->
+        Triple(OzerIcons.Alarm, state.remindersToday.toString(), stringResource(R.string.stat_reminders_today))
+
+    HomeStat.LIST_ITEMS ->
+        Triple(OzerIcons.Checklist, state.openListItems.toString(), stringResource(R.string.stat_list_items))
+
+    HomeStat.NOTES -> Triple(OzerIcons.Note, state.notesCount.toString(), stringResource(R.string.stat_notes))
+
+    HomeStat.MISSED_CALLS -> Triple(
+        OzerIcons.Call,
+        state.device.missedCallsToday?.toString() ?: NO_VALUE,
+        stringResource(R.string.stat_missed_calls),
+    )
+
+    HomeStat.DAF_YOMI -> Triple(OzerIcons.Today, state.dafYomi ?: NO_VALUE, stringResource(R.string.stat_daf_yomi))
+}
+
+/** Screen time: "52 דק׳" under an hour, "2:14 שע׳" from an hour. */
+@Composable
+private fun screenTime(minutes: Int): String = if (minutes < 60) {
+    stringResource(R.string.stat_minutes, minutes)
+} else {
+    stringResource(R.string.stat_hours, minutes / 60, "%02d".format(minutes % 60))
+}
+
+/** The names of the tiles in the picker, as on the tiles. */
+@Composable
+private fun statName(stat: HomeStat): String = stringResource(
+    when (stat) {
+        HomeStat.BATTERY -> R.string.stat_battery
+        HomeStat.STORAGE -> R.string.stat_storage
+        HomeStat.SCREEN_TIME -> R.string.stat_screen_time
+        HomeStat.REMINDERS_TODAY -> R.string.stat_reminders_today
+        HomeStat.LIST_ITEMS -> R.string.stat_list_items
+        HomeStat.NOTES -> R.string.stat_notes
+        HomeStat.MISSED_CALLS -> R.string.stat_missed_calls
+        HomeStat.DAF_YOMI -> R.string.stat_daf_yomi
+    },
+)
+
+/** "עריכה" of "נתונים": up to [HomeStat.COUNT] tiles, in the order they were checked. */
+@Composable
+private fun StatsPicker(chosen: List<HomeStat>, onSave: (List<HomeStat>) -> Unit, onDismiss: () -> Unit) {
+    var picked by remember { mutableStateOf(chosen) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.home_stats_pick_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    stringResource(R.string.home_stats_pick_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                HomeStat.entries.forEach { stat ->
+                    val checked = stat in picked
+                    val enabled = checked || picked.size < HomeStat.COUNT
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .toggleable(
+                                value = checked,
+                                enabled = enabled,
+                                role = Role.Checkbox,
+                                onValueChange = { on -> picked = if (on) picked + stat else picked - stat },
+                            ),
+                    ) {
+                        Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
+                        Text(statName(stat), Modifier.padding(start = 8.dp))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(picked) }, enabled = picked.size == HomeStat.COUNT) {
+                Text(stringResource(R.string.action_save))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+@Composable
+private fun StatTile(
+    @DrawableRes icon: Int,
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     Surface(
+        onClick = onClick,
         shape = OzerTheme.shapes.tile,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = modifier.semantics(mergeDescendants = true) {},
@@ -930,7 +1204,17 @@ private fun StatTile(@DrawableRes icon: Int, value: String, label: String, modif
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp),
             )
-            Text(value, style = MaterialTheme.typography.titleLargeEmphasized, maxLines = 1)
+            // A number is large; a word, such as the daf, is smaller, and may take a second line.
+            val short = value.length <= SHORT_VALUE
+            Text(
+                value,
+                style = if (short) {
+                    MaterialTheme.typography.titleLargeEmphasized
+                } else {
+                    MaterialTheme.typography.titleMediumEmphasized
+                },
+                maxLines = if (short) 1 else 2,
+            )
             Text(
                 label,
                 style = MaterialTheme.typography.labelMedium,
@@ -941,6 +1225,21 @@ private fun StatTile(@DrawableRes icon: Int, value: String, label: String, modif
         }
     }
 }
+
+/** The least height of an action's tile, with one line under its name or none. */
+private val PILL_MIN_HEIGHT = 64.dp
+
+/** "מתאים לעכשיו" with nothing to suggest keeps the height of a row of tiles. */
+private val NOW_ROW_HEIGHT = PILL_MIN_HEIGHT
+
+/** A tile of "מתאים לעכשיו": wide enough for a name and its reason. */
+private val NOW_PILL_WIDTH = 196.dp
+
+/** What a tile of "נתונים" shows when its value can't be read. */
+private const val NO_VALUE = "–"
+
+/** Values up to this long are shown large, on one line. */
+private const val SHORT_VALUE = 5
 
 /** Below this screen height the suggested tiles show no reason line (a small phone, the design review D16). */
 private const val HINT_MIN_HEIGHT_DP = 700

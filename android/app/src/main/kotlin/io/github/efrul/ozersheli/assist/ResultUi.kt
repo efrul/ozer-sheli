@@ -13,6 +13,7 @@ import io.github.efrul.ozersheli.engine.FollowUp
 import io.github.efrul.ozersheli.engine.PrivacyGate
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.ResultCard
+import io.github.efrul.ozersheli.engine.ResultRow
 import io.github.efrul.ozersheli.engine.Suggestion
 import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.MissingAccess
@@ -141,6 +142,8 @@ data class ResultUi(
     val interpretation: String? = null,
     /** "Did you mean" choices. */
     val options: List<Suggestion> = emptyList(),
+    /** The answer's items, one a row, in place of [lines] (docs/design/screens.md §18). */
+    val rows: List<ResultRow> = emptyList(),
     /** Ready answers for a question ("07:00", "08:00", "אחר…"). */
     val chips: List<ChipItem> = emptyList(),
     val actions: List<ResultAction> = emptyList(),
@@ -169,7 +172,9 @@ data class ResultUi(
  */
 fun ResultUi.readingMillis(): Long {
     // Follow-up chips are read too, before one is chosen.
-    val chars = (title?.length ?: 0) + (body?.length ?: 0) + lines.sumOf { it.length } + chips.sumOf { it.label.length }
+    val chars =
+        (title?.length ?: 0) + (body?.length ?: 0) + lines.sumOf { it.length } + chips.sumOf { it.label.length } +
+            rows.sumOf { it.title.length + (it.detail?.length ?: 0) + (it.value?.length ?: 0) }
     return (READING_BASE_MS + chars * READING_PER_CHAR_MS).coerceAtLeast(AUTO_CLOSE_MIN_MS)
 }
 
@@ -239,7 +244,9 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
             tone = ResultTone.SUCCESS,
             icon = card.iconRes(),
             title = parts.first(),
-            lines = parts.drop(1),
+            // The rows show the rest of the answer, which is said aloud as text (pack-format.md §5.10).
+            lines = if (rows.isEmpty()) parts.drop(1) else emptyList(),
+            rows = rows,
             body = card?.body?.takeUnless { say.contains(it) },
             interpretation = card.interpretation(said = say),
             // What was done can be undone, and opened where it lives, or else edited (the design review, D7).

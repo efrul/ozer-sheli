@@ -29,6 +29,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import io.github.efrul.ozersheli.OzerApp
+import io.github.efrul.ozersheli.actions.runWidgetAction
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.platform.AndroidNotifications
@@ -225,6 +226,13 @@ class AssistActivity : ComponentActivity() {
                 controller.reset()
                 val id = intent?.getStringExtra(WidgetIntents.EXTRA_SUGGESTION_ID)
                 lifecycleScope.launch { graph.runSuggestion(controller, this@AssistActivity, id, opened = ::finish) }
+            }
+
+            // "הפעולות שלי": an action that is gone leaves the window open, as above.
+            WidgetIntents.MODE_ACTION -> {
+                controller.reset()
+                val id = intent?.getStringExtra(WidgetIntents.EXTRA_ACTION_ID)
+                lifecycleScope.launch { graph.runWidgetAction(controller, this@AssistActivity, id, opened = ::finish) }
             }
 
             else -> {
