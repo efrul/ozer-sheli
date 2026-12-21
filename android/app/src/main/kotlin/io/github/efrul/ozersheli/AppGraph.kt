@@ -100,10 +100,12 @@ import io.github.efrul.ozersheli.widgets.WidgetDependencies
 import io.github.efrul.ozersheli.widgets.WidgetEvent
 import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
 import io.github.efrul.ozersheli.widgets.zmanim.WidgetZman
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
@@ -305,7 +307,14 @@ open class AppGraph(
         )
     }
 
-    override fun switchStates(): Flow<Map<Switch, SwitchState>> = actionStates.observe(flowOf(Unit))
+    /**
+     * For the widgets, which collect it in the process's scope: a state that cannot be read is unknown, never an
+     * exception that would end the collection (or, in tests, surface in the next one).
+     */
+    override fun switchStates(): Flow<Map<Switch, SwitchState>> = actionStates.observe(flowOf(Unit)).catch { e ->
+        if (e is CancellationException) throw e
+        emit(emptyMap())
+    }
 
     override suspend fun runInPlace(id: String): Boolean = runWidgetActionInPlace(id)
 
