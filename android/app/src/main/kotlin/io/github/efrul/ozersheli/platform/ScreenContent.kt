@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.platform
 
 import android.app.assist.AssistStructure
+import android.graphics.Bitmap
 
 /**
  * The text of the screen the assistant was opened over (docs/platform/assistant.md §4.5): what Android hands the
@@ -12,12 +13,25 @@ class ScreenContent {
     var text: String? = null
         private set
 
+    /**
+     * The screenshot of that screen, from `onHandleScreenshot`, when "use screenshot" is on in the phone's assistant
+     * settings (U65). In memory only, like [text], until `screen.capture` saves it or the window closes.
+     */
+    @Volatile
+    var screenshot: Bitmap? = null
+        private set
+
     fun update(text: String?) {
         this.text = text?.takeIf { it.isNotBlank() }
     }
 
+    fun update(screenshot: Bitmap?) {
+        this.screenshot = screenshot
+    }
+
     fun clear() {
         text = null
+        screenshot = null
     }
 
     companion object {

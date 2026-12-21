@@ -6,6 +6,7 @@ import android.app.assist.AssistStructure
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
@@ -165,6 +166,11 @@ class AssistantSession(context: Context) :
     @RequiresApi(Build.VERSION_CODES.Q)
     override fun onHandleAssist(state: AssistState) {
         onScreen(state.assistStructure)
+    }
+
+    /** The screen under the window as a picture, when "use screenshot" is on: `screen.capture` saves it (U65). */
+    override fun onHandleScreenshot(screenshot: Bitmap?) {
+        graph.screen.update(screenshot)
     }
 
     @Deprecated("Android 10 and later call onHandleAssist(AssistState)")
