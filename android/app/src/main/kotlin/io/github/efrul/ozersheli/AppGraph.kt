@@ -18,6 +18,7 @@ import io.github.efrul.ozersheli.automations.PhoneEventWatcher
 import io.github.efrul.ozersheli.automations.PlaceAlerts
 import io.github.efrul.ozersheli.automations.PlacePresenceStore
 import io.github.efrul.ozersheli.automations.WorkAutomationQueue
+import io.github.efrul.ozersheli.builtins.DayZmanim
 import io.github.efrul.ozersheli.builtins.PlacePosition
 import io.github.efrul.ozersheli.builtins.SavedPlaces
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
@@ -98,6 +99,7 @@ import io.github.efrul.ozersheli.updates.WorkUpdateScheduler
 import io.github.efrul.ozersheli.widgets.WidgetDependencies
 import io.github.efrul.ozersheli.widgets.WidgetEvent
 import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
+import io.github.efrul.ozersheli.widgets.zmanim.WidgetZman
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -111,6 +113,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -328,6 +331,17 @@ open class AppGraph(
      */
     override fun hebrewDay(now: LocalDateTime, city: String?): HebrewDayInfo =
         HebrewDates.dayInfo(now, clock.zone, zmanimPlaceFor(city))
+
+    /** The day's zmanim from `:core:builtins` (KosherJava), moved from the place's time zone to the phone's. */
+    override fun dayZmanim(date: LocalDate, city: String?): List<WidgetZman> {
+        val place = zmanimPlaceFor(city)
+        return DayZmanim.day(date, place).map { zman ->
+            val here = zman.at.atZone(place.zone).withZoneSameInstant(clock.zone).toLocalDateTime()
+            WidgetZman(zman.id, zman.name, here)
+        }
+    }
+
+    override fun zmanimPlaceName(city: String?): String? = zmanimPlaceFor(city).name.takeIf { it.isNotBlank() }
 
     override fun nextAlarm(): Instant? = runCatching { deviceInfo.nextAlarm() }.getOrNull()?.let(Instant::ofEpochMilli)
 
