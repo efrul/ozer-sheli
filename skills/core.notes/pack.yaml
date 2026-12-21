@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.notes
-version: 0.3.0
+version: 0.3.1
 engine: ">=0.3.0"                         # notes.search without a query came in app 0.3
 name: { he: "פתקים", en: "Notes" }
 description: { he: "רישום פתקים מהירים, חיפוש בפתקים ומחיקת פתק." }
@@ -148,6 +148,9 @@ tools:
         - "(~delete|~remove) [לי] [את] (פתק|פתקית|הערה)"
         # Whole words: a prefix of its own ("(מ|מתוך) פתקים") would take the מ of "מרשימת" when "פתקים" is not said.
         - "(~delete|~remove) (מהפתקים|מההערות) [את] {note}"
+        # The noun forms, as a request is often written or heard: "מחיקת פתק", "הסרת הפתק האחרון" (U68).
+        - "(מחיקת|הסרת) (פתק|פתקית|הערה)"
+        - "(מחיקת|הסרת) (פתק|פתקית|הערה) [על|של|עם|בנושא] {note}"
     examples:
       - text: "תמחק את הפתק על המזגן"
         params: { note: "המזגן" }
@@ -162,6 +165,14 @@ tools:
       - "למחוק את הפתק בנושא החשמלאי"
       - "תמחק מהפתקים את הקוד של הדלת"
       - "בבקשה תמחקי את הפתק על החניה בקניון"
+      - "הסרת פתק"
+      - "מחיקת פתק"
+      - text: "מחיקת הפתק האחרון"
+        params: { note: "האחרון" }
+      - text: "תמחק את הפתק האחרון"
+        params: { note: "האחרון" }
+      - text: "הסרת הפתק על הביטוח"
+        params: { note: "הביטוח" }
     negatives:
       - "תמחק את החלב מרשימת הקניות"
       - "תבטל את התזכורת"
