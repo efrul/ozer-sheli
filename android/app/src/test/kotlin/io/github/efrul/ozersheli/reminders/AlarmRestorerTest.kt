@@ -13,9 +13,15 @@ import io.github.efrul.ozersheli.data.model.Arming
 import io.github.efrul.ozersheli.data.prefs.ReminderRings
 import io.github.efrul.ozersheli.data.repo.AutomationsRepository
 import io.github.efrul.ozersheli.data.repo.RemindersRepository
+import io.github.efrul.ozersheli.stopwatch.AppTimer
 import io.github.efrul.ozersheli.stopwatch.Stopwatch
 import io.github.efrul.ozersheli.stopwatch.StopwatchDisplay
+import io.github.efrul.ozersheli.stopwatch.StopwatchState
 import io.github.efrul.ozersheli.stopwatch.StopwatchStore
+import io.github.efrul.ozersheli.stopwatch.TimerAlarms
+import io.github.efrul.ozersheli.stopwatch.TimerDisplay
+import io.github.efrul.ozersheli.stopwatch.TimerStore
+import io.github.efrul.ozersheli.stopwatch.Timers
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -77,17 +83,34 @@ class AlarmRestorerTest {
 
     private val shown = mutableListOf<Long>()
     private val store = object : StopwatchStore {
-        override var startedAt: Long? = null
+        override var state = StopwatchState.OFF
     }
     private val display = object : StopwatchDisplay {
-        override fun showRunning(startedAt: Long) {
-            shown += startedAt
+        override fun show(state: StopwatchState) {
+            shown += state.runningSince ?: -1L
         }
 
         override fun showStopped(elapsedMillis: Long) = Unit
 
         override fun hide() = Unit
     }
+
+    private val timers = Timers(
+        object : TimerStore {
+            override var timers: List<AppTimer> = emptyList()
+        },
+        clock,
+        object : TimerDisplay {
+            override fun show(timer: AppTimer) = Unit
+
+            override fun hide(id: String) = Unit
+        },
+        object : TimerAlarms {
+            override fun arm(id: String, at: Long) = Unit
+
+            override fun cancel(id: String) = Unit
+        },
+    )
 
     @Before
     fun setUp() {
@@ -103,7 +126,7 @@ class AlarmRestorerTest {
     fun `a start sets everything that is stored, and needs no engine for it`() = runTest {
         reminders.create("כביסה", now + Duration.ofHours(1))
         armed("evening", now + Duration.ofHours(10))
-        store.startedAt = 5_000
+        store.state = StopwatchState(runningSince = 5_000)
         restorer { false }.onProcessStart()
         assertEquals(1, reminderAlarms())
         assertEquals(mapOf("evening" to now + Duration.ofHours(10)), alarms.set)
@@ -149,7 +172,7 @@ class AlarmRestorerTest {
     fun `a part that fails keeps neither the rest nor the app from starting`() = runTest {
         armed("evening", now + Duration.ofHours(10))
         alarms.failing = true
-        store.startedAt = 5_000
+        store.state = StopwatchState(runningSince = 5_000)
         reminders.create("כביסה", now + Duration.ofHours(1))
         restorer { false }.onProcessStart()
         assertEquals(1, reminderAlarms())
@@ -177,6 +200,7 @@ class AlarmRestorerTest {
             ),
             queue,
             Stopwatch(store, clock, display),
+            timers,
             wasForceStopped,
         )
     }
