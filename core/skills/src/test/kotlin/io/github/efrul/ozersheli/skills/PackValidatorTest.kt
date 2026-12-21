@@ -244,7 +244,7 @@ class PackValidatorTest {
     }
 
     @Test
-    fun `prefer calendar needs engine 0_4 and a date param`() {
+    fun `prefer calendar needs engine 0_5 and a date param`() {
         fun issues(engine: String, type: String = "date") = validator
             .validate(
                 TestEnv.parse(
@@ -266,11 +266,11 @@ class PackValidatorTest {
             )
             .issues.filter { it.rule == "engine-feature" || it.rule == "param" }.map { it.rule }
 
-        assertEquals(emptyList<String>(), issues(">=0.4.0"))
-        // Engine 0.3 does not know the value, and would refuse the pack.
-        assertEquals(listOf("engine-feature"), issues(">=0.3.0"))
+        assertEquals(emptyList<String>(), issues(">=0.5.0"))
+        // Engine 0.4 does not know the value, and would refuse the pack.
+        assertEquals(listOf("engine-feature"), issues(">=0.4.0"))
         // On a time param it does nothing.
-        assertEquals(listOf("param"), issues(">=0.4.0", type = "time"))
+        assertEquals(listOf("param"), issues(">=0.5.0", type = "time"))
     }
 
     @Test

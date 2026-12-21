@@ -770,7 +770,7 @@ class PackValidator(
         private val ONLY_APP_SINCE = SemVer(0, 4, 0)
 
         /** The engine that knows `prefer: calendar` on a date param (stage1-rules §4, U24). */
-        private val CALENDAR_SINCE = SemVer(0, 4, 0)
+        private val CALENDAR_SINCE = SemVer(0, 5, 0)
 
         private val LONE_SLOT = Regex("""^\s*\{([A-Za-z_][A-Za-z0-9_]*)\}\s*$""")
 

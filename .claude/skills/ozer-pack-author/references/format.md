@@ -131,7 +131,7 @@ params:
     type: time
     required: true
     prefer: morning              # time policy: future (default) | morning | daytime ("בערב" alone is 19:00);
-                                 # on a date param, calendar (engine 0.4): only a day of a month ("כ״ו בטבת", "5 בינואר"), not "שבת" or "מחר"
+                                 # on a date param, calendar (engine 0.5): only a day of a month ("כ״ו בטבת", "5 בינואר"), not "שבת" or "מחר"
     ask: { he: "לאיזו שעה?" }    # question when missing
     suggest: ["07:00", "08:00"]  # ready-made answer chips
   label:
