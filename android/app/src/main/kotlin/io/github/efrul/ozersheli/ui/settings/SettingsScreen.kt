@@ -21,10 +21,12 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -72,6 +74,7 @@ import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.data.prefs.HomeZmanChip
 import io.github.efrul.ozersheli.data.prefs.UpdateChannel
 import io.github.efrul.ozersheli.data.prefs.UpdateMode
+import io.github.efrul.ozersheli.data.prefs.VoiceReplies
 import io.github.efrul.ozersheli.designsystem.component.IconContainer
 import io.github.efrul.ozersheli.designsystem.component.segmentShape
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
@@ -80,6 +83,7 @@ import io.github.efrul.ozersheli.packs.InstalledPack
 import io.github.efrul.ozersheli.platform.HeadsetAnswer
 import io.github.efrul.ozersheli.platform.HeadsetPress
 import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
+import io.github.efrul.ozersheli.platform.VoiceOutput
 import io.github.efrul.ozersheli.stt.SpeechEngine
 import io.github.efrul.ozersheli.ui.common.EmptyState
 import io.github.efrul.ozersheli.ui.common.NoticeCard
@@ -94,7 +98,13 @@ data class SettingsUiState(
     val engines: List<SpeechEngine> = emptyList(),
     val engine: String? = null,
     val autoListen: Boolean = true,
-    val speakReplies: Boolean = true,
+    /** "תשובה בקול" (U29): always, only with one of [voiceDevices] connected, or never. */
+    val voiceReplies: VoiceReplies = VoiceReplies.ALWAYS,
+    val voiceDevices: Set<String> = emptySet(),
+    /** Wired headphones, then the paired Bluetooth devices, each with whether it is connected now. */
+    val voiceOutputs: List<VoiceOutput> = emptyList(),
+    /** False from Android 12 until Bluetooth access is given: the paired devices cannot be listed. */
+    val bluetoothListed: Boolean = true,
     /** "הקשבה אחרי שאלה", and the signs that listening started and ended (docs/platform/speech.md §4.1 and §8). */
     val listenAfterQuestion: Boolean = true,
     val listeningSound: Boolean = true,
@@ -153,7 +163,10 @@ data class SettingsActions(
     val onSetDefaultAssistant: () -> Unit = {},
     val onEngine: (String?) -> Unit = {},
     val onAutoListen: (Boolean) -> Unit = {},
-    val onSpeakReplies: (Boolean) -> Unit = {},
+    val onVoiceReplies: (VoiceReplies) -> Unit = {},
+    val onVoiceDevice: (key: String, chosen: Boolean) -> Unit = { _, _ -> },
+    /** Asks for Bluetooth access, so that the paired devices can be listed. */
+    val onGrantBluetooth: () -> Unit = {},
     val onListenAfterQuestion: (Boolean) -> Unit = {},
     val onListeningSound: (Boolean) -> Unit = {},
     val onListeningVibration: (Boolean) -> Unit = {},
@@ -272,13 +285,25 @@ fun SettingsScreen(
                             onChange = actions.onAutoListen,
                         )
                     }
-                    item("speak-replies") {
-                        SwitchRow(
-                            title = stringResource(R.string.settings_speak_replies),
-                            body = stringResource(R.string.settings_speak_replies_body),
-                            checked = state.speakReplies,
-                            onChange = actions.onSpeakReplies,
-                        )
+                    item("voice-replies-title") { SectionTitle(stringResource(R.string.settings_speak_replies)) }
+                    items(VoiceReplies.entries, key = { "voice-replies-${it.name}" }) { mode ->
+                        VoiceRepliesRow(mode, selected = state.voiceReplies == mode) { actions.onVoiceReplies(mode) }
+                    }
+                    if (state.voiceReplies == VoiceReplies.DEVICES) {
+                        items(state.voiceOutputs, key = { "voice-device-${it.key}" }) { output ->
+                            VoiceDeviceRow(output, chosen = output.key in state.voiceDevices) { chosen ->
+                                actions.onVoiceDevice(output.key, chosen)
+                            }
+                        }
+                        if (!state.bluetoothListed) {
+                            item("voice-bluetooth") {
+                                SettingRow(
+                                    title = stringResource(R.string.settings_voice_bluetooth),
+                                    body = stringResource(R.string.settings_voice_bluetooth_body),
+                                    onClick = actions.onGrantBluetooth,
+                                )
+                            }
+                        }
                     }
                     item("listen-after-question") {
                         SwitchRow(
@@ -971,6 +996,44 @@ private fun PlaceDialog(place: String, current: String?, onSave: (String?) -> Un
             }
         },
     )
+}
+
+/** One choice of "תשובה בקול", with what it means under it. */
+@Composable
+private fun VoiceRepliesRow(mode: VoiceReplies, selected: Boolean, onClick: () -> Unit) {
+    val (title, body) = when (mode) {
+        VoiceReplies.ALWAYS -> R.string.settings_voice_always to R.string.settings_speak_replies_body
+        VoiceReplies.DEVICES -> R.string.settings_voice_devices to R.string.settings_voice_devices_body
+        VoiceReplies.NEVER -> R.string.settings_voice_never to R.string.settings_voice_never_body
+    }
+    ListItem(
+        modifier = Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+        leadingContent = { RadioButton(selected = selected, onClick = null) },
+        supportingContent = { Text(stringResource(body)) },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    ) { Text(stringResource(title)) }
+}
+
+/** An output "תשובה בקול" can be limited to, chosen by the whole row, and whether it is connected now. */
+@Composable
+private fun VoiceDeviceRow(output: VoiceOutput, chosen: Boolean, onChange: (Boolean) -> Unit) {
+    val icon = when {
+        output.key == VoiceReplies.WIRED -> OzerIcons.Headphones
+        output.kind == "car" -> OzerIcons.Car
+        output.kind == "headphones" -> OzerIcons.Headphones
+        else -> OzerIcons.Bluetooth
+    }
+    ListItem(
+        modifier = Modifier.toggleable(value = chosen, role = Role.Checkbox, onValueChange = onChange),
+        leadingContent = { Checkbox(checked = chosen, onCheckedChange = null) },
+        trailingContent = { Icon(painterResource(icon), contentDescription = null) },
+        supportingContent = if (output.connected) {
+            { Text(stringResource(R.string.settings_voice_connected)) }
+        } else {
+            null
+        },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    ) { Text(output.name ?: stringResource(R.string.settings_voice_wired)) }
 }
 
 @Composable

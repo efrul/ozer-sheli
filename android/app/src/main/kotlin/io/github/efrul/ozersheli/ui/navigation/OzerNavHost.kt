@@ -773,6 +773,8 @@ private fun SettingsDestination(
         onImportHandled()
     }
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refresh() }
+    val bluetoothPermission =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refresh() }
     // Zmanim "לפי המיקום" needs location access: asked when it is chosen, and saved once either kind is granted.
     val activity = LocalActivity.current
     val locationPrompt = remember { AccessPrompt() }
@@ -814,7 +816,9 @@ private fun SettingsDestination(
             onSetDefaultAssistant = { SystemSettings.openDefaultAssistant(context) },
             onEngine = vm::setEngine,
             onAutoListen = vm::setAutoListen,
-            onSpeakReplies = vm::setSpeakReplies,
+            onVoiceReplies = vm::setVoiceReplies,
+            onVoiceDevice = vm::setVoiceDevice,
+            onGrantBluetooth = { bluetoothPermission.launch(Manifest.permission.BLUETOOTH_CONNECT) },
             onListenAfterQuestion = vm::setListenAfterQuestion,
             onListeningSound = vm::setListeningSound,
             onListeningVibration = vm::setListeningVibration,

@@ -14,8 +14,10 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
+import io.github.efrul.ozersheli.data.prefs.VoiceReplies
 import io.github.efrul.ozersheli.platform.HeadsetAnswer
 import io.github.efrul.ozersheli.platform.HeadsetPress
+import io.github.efrul.ozersheli.platform.VoiceOutput
 import io.github.efrul.ozersheli.ui.settings.SettingsActions
 import io.github.efrul.ozersheli.ui.settings.SettingsScreen
 import io.github.efrul.ozersheli.ui.settings.SettingsTopic
@@ -67,11 +69,69 @@ class SettingsScreenshotTest {
             )
         }
         compose.onNodeWithText("דיבור והקשבה").performClick()
-        compose.onNodeWithText("תשובה בקול", substring = true).assertExists()
+        compose.onNodeWithText("תשובה בקול").assertExists()
         compose.captureRoot("settings_voice")
         // Back leads to the list of topics, and not out of settings.
         compose.onNodeWithContentDescription("חזרה").performClick()
         compose.onNodeWithText("ברירות מחדל").assertExists()
+    }
+
+    /**
+     * "תשובה בקול" only with chosen devices (U29): wired headphones and the paired Bluetooth devices, each chosen by the
+     * whole row, and "יש חיבור עכשיו" under the one connected now.
+     */
+    @Test
+    fun settingsVoiceDevices() {
+        val chosen = mutableListOf<Pair<String, Boolean>>()
+        compose.setThemed {
+            SettingsScreen(
+                state = SettingsUiState(
+                    isDefaultAssistant = true,
+                    micGranted = true,
+                    version = "0.5.0",
+                    voiceReplies = VoiceReplies.DEVICES,
+                    voiceDevices = setOf(BUDS, CAR, VoiceReplies.WIRED),
+                    voiceOutputs = listOf(
+                        VoiceOutput(VoiceReplies.WIRED, null, "headphones", connected = false),
+                        VoiceOutput(BUDS, "האוזניות שלי", "headphones", connected = true),
+                        VoiceOutput(CAR, "הרכב", "car", connected = false),
+                    ),
+                ),
+                actions = SettingsActions(onVoiceDevice = { key, on -> chosen += key to on }),
+                onBack = {},
+                initialTopic = SettingsTopic.VOICE,
+            )
+        }
+        // The last device at the bottom, so that the choices and the devices are seen together.
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("הרכב"))
+        compose.onNodeWithText("יש חיבור עכשיו").assertExists()
+        compose.captureRoot("settings_voice_devices")
+        compose.onNodeWithText("הרכב").performClick()
+        assertEquals(listOf(CAR to false), chosen)
+    }
+
+    /** Without Bluetooth access the paired devices cannot be listed: a row asks for it, under wired headphones. */
+    @Test
+    fun settingsVoiceNoBluetooth() {
+        var asked = false
+        compose.setThemed {
+            SettingsScreen(
+                state = SettingsUiState(
+                    isDefaultAssistant = true,
+                    micGranted = true,
+                    version = "0.5.0",
+                    voiceReplies = VoiceReplies.DEVICES,
+                    voiceOutputs = listOf(VoiceOutput(VoiceReplies.WIRED, null, "headphones", connected = true)),
+                    bluetoothListed = false,
+                ),
+                actions = SettingsActions(onGrantBluetooth = { asked = true }),
+                onBack = {},
+                initialTopic = SettingsTopic.VOICE,
+            )
+        }
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("מכשירי בלוטות׳"))
+        compose.onNodeWithText("מכשירי בלוטות׳").performClick()
+        assertEquals(true, asked)
     }
 
     /** A search finds a setting by a word of its explanation, and opens its topic. */
@@ -87,7 +147,7 @@ class SettingsScreenshotTest {
         compose.onNodeWithText("חיפוש בהגדרות").performTextInput("רטט")
         compose.captureRoot("settings_search")
         compose.onNodeWithText("רטט בהקשבה", substring = true).performClick()
-        compose.onNodeWithText("הקשבה אחרי שאלה").assertExists()
+        compose.onNodeWithText("תשובה בקול").assertExists()
     }
 
     /** "גישה מתקדמת": the adb command only here, left to right, with a button that copies it. */
@@ -267,6 +327,10 @@ class SettingsScreenshotTest {
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneSettingsVoiceDevices() = settingsVoiceDevices()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneSettingsSearch() = settingsSearch()
 
     @Test
@@ -276,4 +340,9 @@ class SettingsScreenshotTest {
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneSettingsAbout() = settingsAbout()
+
+    private companion object {
+        val BUDS = VoiceReplies.bluetoothKey("00:00:5E:00:53:01")
+        val CAR = VoiceReplies.bluetoothKey("00:00:5E:00:53:02")
+    }
 }
