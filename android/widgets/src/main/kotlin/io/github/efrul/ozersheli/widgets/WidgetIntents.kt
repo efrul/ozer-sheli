@@ -4,6 +4,7 @@ import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.provider.CalendarContract
+import java.time.LocalDate
 
 /**
  * The contract between surfaces (widgets, tile, shortcuts) and the app's activities. Intents carry an action and
@@ -22,6 +23,12 @@ object WidgetIntents {
     /** Opens the notes screen (`MainActivity`). */
     const val ACTION_OPEN_NOTES = "io.github.efrul.ozersheli.action.OPEN_NOTES"
 
+    /**
+     * Opens the calendar on [EXTRA_DATE] (`MainActivity`); with [EXTRA_CREATE], a new event on that day. From the month
+     * widget (U34).
+     */
+    const val ACTION_OPEN_CALENDAR = "io.github.efrul.ozersheli.action.OPEN_CALENDAR"
+
     /** Opens the reminders screen; with [EXTRA_CREATE], its new-reminder sheet (`MainActivity`). */
     const val ACTION_OPEN_REMINDERS = "io.github.efrul.ozersheli.action.OPEN_REMINDERS"
 
@@ -31,6 +38,9 @@ object WidgetIntents {
     const val EXTRA_FOCUS_ADD = "io.github.efrul.ozersheli.extra.FOCUS_ADD"
     const val EXTRA_NOTE_ID = "io.github.efrul.ozersheli.extra.NOTE_ID"
     const val EXTRA_CREATE = "io.github.efrul.ozersheli.extra.CREATE"
+
+    /** A day, ISO (2026-12-16): the day of the calendar to open ([ACTION_OPEN_CALENDAR]). */
+    const val EXTRA_DATE = "io.github.efrul.ozersheli.extra.DATE"
 
     /** The id of a suggested action to run ([MODE_RUN]); never request text, which only the app's ranking holds. */
     const val EXTRA_SUGGESTION_ID = "io.github.efrul.ozersheli.extra.SUGGESTION_ID"
@@ -105,6 +115,18 @@ object WidgetIntents {
         .apply { if (noteId != null) putExtra(EXTRA_NOTE_ID, noteId) }
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         .explicit(context)
+
+    /** Opens the calendar on [date]; with [create], a new event on that day. */
+    fun openCalendar(context: Context, date: LocalDate, create: Boolean = false): Intent = Intent(ACTION_OPEN_CALENDAR)
+        .setPackage(context.packageName)
+        .putExtra(EXTRA_DATE, date.toString())
+        .putExtra(EXTRA_CREATE, create)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        .explicit(context)
+
+    /** The day of an [openCalendar] intent, or null when it has none, or one that is not a date. */
+    fun dateOf(intent: Intent?): LocalDate? =
+        intent?.getStringExtra(EXTRA_DATE)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
     fun openNotes(context: Context): Intent = Intent(ACTION_OPEN_NOTES)
         .setPackage(context.packageName)

@@ -64,9 +64,9 @@ data class StopwatchRoute(val tab: Int = 0)
 @Serializable
 data object ZmanimRoute
 
-/** The calendar (screens.md §14, U21). */
+/** The calendar (screens.md §14, U21), on [date] (ISO, "" for today): a day tapped in the month widget (U34). */
 @Serializable
-data object CalendarRoute
+data class CalendarRoute(val date: String = "")
 
 /** A new event of our calendar on [date] (ISO, "" for today), or the one with [id] (screens.md §14, U22). */
 @Serializable

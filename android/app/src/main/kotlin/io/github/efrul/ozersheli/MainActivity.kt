@@ -27,6 +27,7 @@ import io.github.efrul.ozersheli.ui.OzerAppTheme
 import io.github.efrul.ozersheli.ui.navigation.AutomationRoute
 import io.github.efrul.ozersheli.ui.navigation.AutomationsRoute
 import io.github.efrul.ozersheli.ui.navigation.CalendarRoute
+import io.github.efrul.ozersheli.ui.navigation.EventRoute
 import io.github.efrul.ozersheli.ui.navigation.HistoryRoute
 import io.github.efrul.ozersheli.ui.navigation.HomeRoute
 import io.github.efrul.ozersheli.ui.navigation.ListRoute
@@ -136,7 +137,7 @@ class MainActivity : ComponentActivity() {
 
         /** The zmanim screen (U23), for an action or a widget that opens it. */
         const val ACTION_OPEN_ZMANIM = "io.github.efrul.ozersheli.action.OPEN_ZMANIM"
-        const val ACTION_OPEN_CALENDAR = "io.github.efrul.ozersheli.action.OPEN_CALENDAR"
+        const val ACTION_OPEN_CALENDAR = WidgetIntents.ACTION_OPEN_CALENDAR
         const val ACTION_INSTALL_UPDATE = "io.github.efrul.ozersheli.action.INSTALL_UPDATE"
 
         private val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
@@ -175,7 +176,19 @@ class MainActivity : ComponentActivity() {
 
             ACTION_OPEN_ZMANIM -> ZmanimRoute
 
-            ACTION_OPEN_CALENDAR -> CalendarRoute
+            // From the month widget (U34): a day it was tapped on, and with EXTRA_CREATE a new event on it.
+            ACTION_OPEN_CALENDAR -> {
+                val date = WidgetIntents.dateOf(intent)?.toString().orEmpty()
+                if (intent.getBooleanExtra(
+                        WidgetIntents.EXTRA_CREATE,
+                        false,
+                    )
+                ) {
+                    EventRoute(date = date)
+                } else {
+                    CalendarRoute(date)
+                }
+            }
 
             Intent.ACTION_VIEW, Intent.ACTION_SEND -> if (importUriFor(intent) != null) SettingsRoute else null
 

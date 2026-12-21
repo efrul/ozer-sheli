@@ -27,7 +27,8 @@ import java.time.ZoneId
 /**
  * The calendar in the app (U21): the month of the date chosen, with the dots of what each day has, and the list of
  * the selected day from our events, the phone's calendar (when it may be read), reminders, holidays and Shabbat. The
- * kind of month (Gregorian or Hebrew) is kept between visits.
+ * kind of month (Gregorian or Hebrew) is kept between visits. It opens on [start], a day the month widget was tapped
+ * on, or on today.
  */
 @Composable
 fun CalendarDestination(
@@ -36,16 +37,17 @@ fun CalendarDestination(
     onAdd: (LocalDate) -> Unit,
     onEdit: (Long) -> Unit,
     onReminders: () -> Unit,
+    start: LocalDate? = null,
 ) {
     val context = LocalContext.current
     val zone = graph.clock.zone
     val today = remember { LocalDate.now(graph.clock) }
-    val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
+    val prefs = remember { CalendarPrefs.of(context) }
     var basis by remember {
-        mutableStateOf(MonthBasis.valueOf(prefs.getString(BASIS, null) ?: MonthBasis.GREGORIAN.name))
+        mutableStateOf(CalendarPrefs.basis(prefs))
     }
-    var anchor by rememberSaveable { mutableStateOf(today) }
-    var selected by rememberSaveable { mutableStateOf(today) }
+    var anchor by rememberSaveable { mutableStateOf(start ?: today) }
+    var selected by rememberSaveable { mutableStateOf(start ?: today) }
     val place by produceState<ZmanimPlace?>(null) { value = graph.zmanimPlace() }
     val where = place ?: return
     val dates = remember(where) { HebrewDates(where.inIsrael) }
@@ -54,15 +56,15 @@ fun CalendarDestination(
     val from = shown.first
     val until = shown.last.plusDays(1)
     val ours by remember(from, until) {
-        graph.events.observeBetween(start(from, zone), start(until, zone))
+        graph.events.observeBetween(dayStart(from, zone), dayStart(until, zone))
     }.collectAsState(initial = emptyList())
     var others by remember(from, until) { mutableStateOf(MonthOthers()) }
     LaunchedEffect(from, until, ours) {
-        others = withContext(Dispatchers.IO) { others(graph, from, until, zone) }
+        others = withContext(Dispatchers.IO) { monthOthers(graph, from, until, zone) }
     }
     val byDay = remember(ours, from, until) { CalendarModel.occurrences(ours, from, until, zone) }
     val month = remember(shown, byDay, others) {
-        CalendarModel.month(basis, anchor, dates) { day -> marks(day, byDay[day].orEmpty(), others, dates) }
+        CalendarModel.month(basis, anchor, dates) { day -> dayMarks(day, byDay[day].orEmpty(), others, dates) }
     }
     var device by remember(selected) { mutableStateOf(emptyList<DayEntry>()) }
     LaunchedEffect(selected) {
@@ -93,7 +95,7 @@ fun CalendarDestination(
         }
 
         override fun basis(basis: MonthBasis) {
-            prefs.edit().putString(BASIS, basis.name).apply()
+            CalendarPrefs.setBasis(prefs, basis)
             anchor = selected
             setBasis(basis)
         }
@@ -126,33 +128,6 @@ fun CalendarDestination(
         }
     }
     CalendarScreen(view = view, actions = actions, onBack = onBack)
-}
-
-/** What the month has besides our events: the days with phone events, and the reminders, by day. */
-private data class MonthOthers(
-    val deviceDays: Set<LocalDate> = emptySet(),
-    val reminders: List<Pair<LocalDate, DayEntry>> = emptyList(),
-)
-
-private suspend fun others(graph: AppGraph, from: LocalDate, until: LocalDate, zone: ZoneId): MonthOthers {
-    val calendar = graph.calendar
-    val deviceDays = if (runCatching { calendar.canRead() }.getOrDefault(false)) {
-        val days = mutableSetOf<LocalDate>()
-        var day = from
-        while (day.isBefore(until)) {
-            if (runCatching { calendar.events(day).isNotEmpty() }.getOrDefault(false)) days += day
-            day = day.plusDays(1)
-        }
-        days
-    } else {
-        emptySet()
-    }
-    val reminders = graph.reminders.between(start(from, zone), start(until, zone)).filter { !it.done }.map {
-        val at = Instant.ofEpochMilli(it.triggerAt).atZone(zone)
-        at.toLocalDate() to
-            DayEntry(title = it.text, source = EntrySource.REMINDER, time = at.toLocalTime(), id = it.id)
-    }
-    return MonthOthers(deviceDays, reminders)
 }
 
 private suspend fun deviceEntries(graph: AppGraph, day: LocalDate): List<DayEntry> {
@@ -198,16 +173,3 @@ private fun hebrewEntries(
     }
     return listOfNotNull(holiday, candles, havdalah)
 }
-
-private fun marks(day: LocalDate, ours: List<CalendarEvent>, others: MonthOthers, dates: HebrewDates): List<DayMark> =
-    ours.map { if (it.dateBasis == CalendarEvent.BASIS_HEBREW) DayMark.HEBREW else DayMark.EVENT } +
-        listOfNotNull(
-            DayMark.EVENT.takeIf { day in others.deviceDays },
-            DayMark.EVENT.takeIf { others.reminders.any { it.first == day } },
-            DayMark.HEBREW.takeIf { dates.holiday(day) != null },
-        )
-
-private fun start(day: LocalDate, zone: ZoneId): Instant = day.atStartOfDay(zone).toInstant()
-
-private const val PREFS = "calendar"
-private const val BASIS = "month_basis"
