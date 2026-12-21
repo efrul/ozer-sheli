@@ -34,6 +34,9 @@ data class ReminderRow(
     val done: Boolean,
     val overdue: Boolean,
     val at: LocalDateTime,
+    /** [Reminder.PRIORITY_LOW], [Reminder.PRIORITY_NORMAL] or [Reminder.PRIORITY_HIGH]. */
+    val priority: Int = Reminder.PRIORITY_NORMAL,
+    val hebrewRule: String? = null,
 )
 
 @Immutable
@@ -74,13 +77,21 @@ class RemindersViewModel(private val graph: AppGraph) : ViewModel() {
         notificationsAllowed.value = graph.capabilities.canPostNotifications()
     }
 
-    fun save(id: Long, text: String, at: LocalDateTime, repeat: ReminderRepeat) {
+    /** Saves what the reminder dialog edited: a new reminder, or the one it opened with. */
+    fun save(draft: ReminderDraft) {
         viewModelScope.launch {
-            val instant = at.atZone(graph.clock.zone).toInstant()
-            val reminder = if (id == 0L) {
-                graph.reminders.create(text, instant, repeat)
+            val instant = draft.at.atZone(graph.clock.zone).toInstant()
+            val reminder = if (draft.id == 0L) {
+                graph.reminders.create(
+                    draft.text,
+                    instant,
+                    draft.repeat,
+                    priority = draft.priority,
+                    hebrewRule = draft.hebrewRule,
+                )
             } else {
-                graph.reminders.edit(id, text, instant, repeat) ?: return@launch
+                graph.reminders.edit(draft.id, draft.text, instant, draft.repeat, draft.priority, draft.hebrewRule)
+                    ?: return@launch
             }
             graph.reminderScheduler.schedule(reminder)
         }
@@ -117,6 +128,8 @@ class RemindersViewModel(private val graph: AppGraph) : ViewModel() {
                 done = r.done,
                 overdue = !r.done && at.isBefore(now),
                 at = at,
+                priority = r.priority,
+                hebrewRule = r.hebrewRule,
             )
         }
 

@@ -28,7 +28,7 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | `text.match` | `query`, `items[]`, `limit` (התאמה עמומה בעברית) | `matches[]` | 0.1 |
 | `list.filter` | `items[]`, `where` (ביטוי) | `items[]` | 0.2 |
 | `date.diff` | `from`, `to` | `days`, `text` ("עוד 12 ימים") | 0.1 |
-| `date.add` | `date`, `duration` | `date` | 0.1 |
+| `date.add` | `date`, `duration`, `past` (רשות: תאריך שאחרי היום הוא האחרון שלפניו) | `date` | 0.1 |
 | `time.now` | – | `time` ("08:00"), `date`, `datetime`, `weekday` ("רביעי"), `text` ("יום רביעי, 16 בדצמבר") | 0.1 |
 | `assistant.say` | – | כלום, ולא משנה כלום. בשביל כלי שכל מה שהוא עושה זה לענות ב-`say` שלו, עם שבבי המשך ("מה מזג האוויר": בלי אינטרנט, ולחפש ברשת) | 0.5 |
 
@@ -194,10 +194,10 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 
 | מזהה | API | הרשאה | גרסה |
 |---|---|---|---|
-| `transit.departures` | שאילתת `stop`: `stop` (מספר התחנה, או שם לחיפוש), `line` (רשות: קו אחד) → `code`, `name`, `address`, `lat`, `lon`, `dial` (קישור החיוג), `count`, `next`, `text` ("בתחנה סילבר/הדקל:" ושורה לכל קו וכיוון: "קו 71 לגילה: בעוד 4 דקות (08:04), ואחריו ב-08:19"; כשאין עוד יציאות היום, "מחר ב-…") | – | 0.3 |
-| `transit.nearby` | שאילתת `nearby`: `lat` ו-`lon` (מ-`location.here`), או `place` (שם, שמובידוס מוצאת בשאילתת `resolve`), `limit` (ברירת מחדל 3) → `code`, `name`, `address`, `distance` (מטרים, אווירי) של הקרובה, `count`, `text` (שורה לכל תחנה: "יפו/כיכר ציון, 120 מ׳: קווים 1, 3 ו-5") | – | 0.3 |
-| `transit.route` | שאילתת `route`: `to` (שם), ו-`from` (שם) או `lat`, `lon`; `time`, `date`, `arrive_by` → `departure`, `arrival`, `minutes`, `transfers`, `from`, `to`, `text` (הדרך המומלצת: שורה לכל נסיעה, ומתי מגיעים). ההגדרות של המשתמש במובידוס (הליכה, החלפות, רכבת) חלות | – | 0.3 |
-| `transit.line` | שאילתת `line`: `line` → `line`, `agency`, `count`, `text` ("לקו 71 של סופרבוס שני כיוונים: לגילה ולרמות."; כמה חברות, שורה לכל אחת) | – | 0.3 |
+| `transit.departures` | שאילתת `stop`: `stop` (מספר התחנה, או שם לחיפוש), `line` (רשות: קו אחד) → `code`, `name`, `address`, `lat`, `lon`, `dial` (קישור החיוג), `count`, `next`, `items` (לכל קו וכיוון: `line`, `headsign`, `to` "לגילה", `eta` "4 דק׳"/"09:52"/"מחר 05:42", `detail` "לפי הלוח · ואז 08:19"), `text` ("בתחנה סילבר/הדקל:" ושורה לכל קו וכיוון: "קו 71 לגילה: בעוד 4 דקות (08:04), ואחריו ב-08:19"; כשאין עוד יציאות היום, "מחר ב-…") | – | 0.3 |
+| `transit.nearby` | שאילתת `nearby`: `lat` ו-`lon` (מ-`location.here`), או `place` (שם, שמובידוס מוצאת בשאילתת `resolve`), `limit` (ברירת מחדל 3) → `code`, `name`, `address`, `distance` (מטרים, אווירי) של הקרובה, `count`, `items` (לכל תחנה: `code`, `name`, `detail` "120 מ׳ · קווים 1 ו-3"), `text` (שורה לכל תחנה: "יפו/כיכר ציון, 120 מ׳: קווים 1, 3 ו-5") | – | 0.3 |
+| `transit.route` | שאילתת `route`: `to` (שם), ו-`from` (שם) או `lat`, `lon`; `time`, `date`, `arrive_by` → `departure`, `arrival`, `minutes`, `transfers`, `from`, `to`, `items` (לכל נסיעה: `line`, `from`, `departure`), `text` (הדרך המומלצת: שורה לכל נסיעה, ומתי מגיעים). ההגדרות של המשתמש במובידוס (הליכה, החלפות, רכבת) חלות | – | 0.3 |
+| `transit.line` | שאילתת `line`: `line` → `line`, `agency`, `count`, `items` (לכל כיוון: `line`, `headsign`, `to`, `agency`), `text` ("לקו 71 של סופרבוס שני כיוונים: לגילה ולרמות."; כמה חברות, שורה לכל אחת) | – | 0.3 |
 | `transit.dial` | שאילתת `dial`: `stop`, `line` (רשות: קו אחד, כמה קווים, "71 ו-74", שנשלחים כ-`71*74`, או בלי, לכל הקווים), `direct` → פותח את החייגן (`ACTION_DIAL`) עם המספר שמובידוס מחייגת, כמו שהוא (עם ההשהיות והמקשים של התחנה והקווים), ועם `direct` מתקשר מיד (`ACTION_CALL`) → `code`, `name`, `number`, `lines` ("קווים 71 ו-74", "כל הקווים"), `direct`. בתחנת רכבת אין מספר | `CALL_PHONE` רק ל-`direct`: בלעדיה נכשל עם `permission android.permission.CALL_PHONE`, והכרטיס מבקש אותה | 0.3 |
 
 **איך שואלים:** דרך חוזה השאילתות בין אפליקציות ([`ozer-app-query/1`](app-query.md)), באותו ערוץ כמו `app.query`.

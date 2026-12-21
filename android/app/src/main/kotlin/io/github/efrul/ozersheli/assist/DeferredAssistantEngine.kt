@@ -54,6 +54,8 @@ class DeferredAssistantEngine(
 
     override suspend fun run(plan: Plan, label: String): Response = engine().also { answered = it }.run(plan, label)
 
+    override suspend fun holds(plan: Plan): Boolean? = engine().holds(plan)
+
     override suspend fun automations(): AutomationRunner? = engine().automations()
 
     override fun lastUnderstood(): Understood? = answered?.lastUnderstood()
