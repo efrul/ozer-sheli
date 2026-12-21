@@ -84,20 +84,23 @@ class MyActionsWidget : GlanceAppWidget() {
         val deps = context.widgetDependencies()
         val initialLook = deps.settings.appearance.first()
         val initialActions = deps.actions.first()
+        val initialQuick = deps.settings.quickActions.first()
         val initialStates = deps.switchStates().first()
         provideContent {
             val settings = WidgetSettings.from(currentState())
             val appearance by deps.settings.appearance.collectAsState(initialLook)
             val actions by deps.actions.collectAsState(initialActions)
+            // Until actions are chosen for it, it shows what "גישה מהירה" on the dashboard shows (U19).
+            val quick by deps.settings.quickActions.collectAsState(initialQuick)
             // Read when it is drawn (ADR-0019), and again when the torch changes or an action ran.
             val states by remember { deps.switchStates() }.collectAsState(initialStates)
-            val tiles = actionTiles(settings.actionIds, actions, states, context)
+            val tiles = actionTiles(settings.actionIds, quick, actions, states, context)
             WidgetTheme(settings, appearance) { MyActionsContent(settings, tiles) }
         }
     }
 
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
-        val tiles = actionTiles(emptyList(), ActionCatalog.all, SAMPLE_STATES, context)
+        val tiles = actionTiles(emptyList(), ActionCatalog.QUICK_DEFAULT, ActionCatalog.all, SAMPLE_STATES, context)
         provideContent {
             WidgetTheme(WidgetSettings(), AppearanceSettings()) { MyActionsContent(WidgetSettings(), tiles) }
         }
@@ -110,18 +113,6 @@ class MyActionsWidget : GlanceAppWidget() {
 
         /** The most actions it shows, and so the most the configuration lets choose: two rows of four at 4×2. */
         const val MAX_ACTIONS = 8
-
-        /** Until some are chosen: the switches of the sketch, then what is made most. */
-        val DEFAULT_ACTIONS = listOf(
-            ActionCatalog.TORCH,
-            ActionCatalog.BLUETOOTH,
-            ActionCatalog.NOTE,
-            ActionCatalog.REMINDER,
-            ActionCatalog.WIFI,
-            ActionCatalog.TIMER,
-            ActionCatalog.SHOPPING,
-            ActionCatalog.AGENDA,
-        )
 
         /** The picker preview's states: the torch on, as in the sketch. */
         private val SAMPLE_STATES = mapOf(
@@ -176,17 +167,21 @@ internal data class ActionTile(
 )
 
 /**
- * The tiles of [ids] in their order, found in [actions]; an id no longer there (a personal action deleted, one of a
- * newer version) is left out. With none chosen, or none left, [MyActionsWidget.DEFAULT_ACTIONS].
+ * The tiles of [ids] in their order, found in [actions] (the app's and the user's own); an id no longer there (a
+ * personal action deleted, one of a newer version) is left out. With none chosen, or none left, [defaults]: what
+ * "גישה מהירה" shows, and the app's choice for it when that leaves none either.
  */
 internal fun actionTiles(
     ids: List<String>,
+    defaults: List<String>,
     actions: List<OzerAction>,
     states: Map<Switch, SwitchState>,
     context: Context,
 ): List<ActionTile> {
     val byId = actions.associateBy { it.id }
-    val chosen = ids.mapNotNull { byId[it] }.ifEmpty { MyActionsWidget.DEFAULT_ACTIONS.mapNotNull { byId[it] } }
+    val chosen = ids.mapNotNull { byId[it] }
+        .ifEmpty { defaults.mapNotNull { byId[it] } }
+        .ifEmpty { ActionCatalog.QUICK_DEFAULT.mapNotNull { byId[it] } }
     return chosen.distinctBy { it.id }.take(MyActionsWidget.MAX_ACTIONS).map { it.toTile(states, context) }
 }
 

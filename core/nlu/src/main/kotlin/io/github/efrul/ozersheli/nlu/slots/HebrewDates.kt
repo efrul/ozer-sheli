@@ -91,6 +91,7 @@ object HebrewDates {
 
     internal fun parseWords(words: List<String>, today: LocalDate): DateMatch? {
         if (words.isEmpty()) return null
+        weekdayThenDate(words, today)?.let { return it }
         var p = 0
         while (true) {
             // A Hebrew date first: its day can look like a leading word ("ה׳ בטבת") or a number ("20 בכסלו").
@@ -244,6 +245,20 @@ object HebrewDates {
             Modifier.NEXT -> DateMatch(today.plusDays(if (delta == 0) 7L else delta.toLong()))
             Modifier.NEXT_WEEK -> DateMatch(today.plusDays((7 - todayIdx + target).toLong()))
         }
+    }
+
+    /**
+     * A weekday said before a day of a month ("ביום שבת העשרים וחמש במרץ", "יום שלישי, כ״ו בטבת"): the date. The weekday
+     * only repeats it.
+     */
+    private fun weekdayThenDate(words: List<String>, today: LocalDate): DateMatch? {
+        for (len in 1..3) {
+            if (len >= words.size) break
+            if (weekday(words.subList(0, len), 0, today) == null) continue
+            val rest = parseWords(words.subList(len, words.size), today) ?: continue
+            if (rest.calendar) return rest
+        }
+        return null
     }
 
     /** "שבועיים ביום חמישי" after "בעוד": that weekday in the week that many weeks after this one. */

@@ -45,16 +45,21 @@ import io.github.efrul.ozersheli.widgets.config.CaptureAction
 import io.github.efrul.ozersheli.widgets.config.ContentChoices
 import io.github.efrul.ozersheli.widgets.config.NotesSource
 import io.github.efrul.ozersheli.widgets.config.WidgetConfigScreen
+import io.github.efrul.ozersheli.widgets.config.WidgetContact
 import io.github.efrul.ozersheli.widgets.config.WidgetKind
 import io.github.efrul.ozersheli.widgets.config.WidgetSettings
 import io.github.efrul.ozersheli.widgets.config.WidgetShape
 import io.github.efrul.ozersheli.widgets.config.WidgetStyle
 import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDateWidget
 import io.github.efrul.ozersheli.widgets.list.ListWidget
+import io.github.efrul.ozersheli.widgets.listen.DialWidget
+import io.github.efrul.ozersheli.widgets.listen.DictateWidget
+import io.github.efrul.ozersheli.widgets.listen.SongWidget
 import io.github.efrul.ozersheli.widgets.nextup.NextUpWidget
 import io.github.efrul.ozersheli.widgets.note.NoteWidget
 import io.github.efrul.ozersheli.widgets.note.NotesWidget
 import io.github.efrul.ozersheli.widgets.suggest.SuggestionsWidget
+import io.github.efrul.ozersheli.widgets.zmanim.ZmanimWidget
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -431,6 +436,87 @@ class WidgetScreenshotTest {
         listOf(cell(MyActionsWidget(), 380, 184)),
     )
 
+    /** The widgets that listen for one tool: "שיר" and "חיוג" as bars, "הכתבה" and "חיוג" as shaped buttons. */
+    @Test
+    fun listen() = board(
+        "widget_listen",
+        listOf(cell(SongWidget(), 380, 72)),
+        listOf(cell(DialWidget(), 380, 72, WidgetStyle.TONAL)),
+        listOf(cell(SongWidget(), 380, 72, WidgetStyle.VIVID)),
+        listOf(cell(DialWidget(), 380, 72, WidgetStyle.TRANSPARENT)),
+        listOf(cell(SongWidget(), 380, 72, WidgetStyle.OUTLINE)),
+        listOf(
+            cell(DictateWidget(), 84, 84),
+            cell(DictateWidget(), 84, 84, settings = shaped(WidgetStyle.TONAL, WidgetShape.COOKIE)),
+            cell(DialWidget(), 84, 84, WidgetStyle.VIVID),
+            cell(DialWidget(), 84, 84, settings = shaped(WidgetStyle.OUTLINE, WidgetShape.ARCH)),
+        ),
+    )
+
+    /** "חיוג" at 4×2 with the sketch's contacts, in the five styles, and without contacts. */
+    @Test
+    fun dialContacts() = board(
+        "widget_dial",
+        listOf(cell(DialWidget(), 380, 190, settings = dial(WidgetStyle.SYSTEM))),
+        listOf(cell(DialWidget(), 380, 190, settings = dial(WidgetStyle.TONAL))),
+        listOf(cell(DialWidget(), 380, 190, settings = dial(WidgetStyle.VIVID))),
+        listOf(cell(DialWidget(), 380, 190, settings = dial(WidgetStyle.TRANSPARENT))),
+    )
+
+    @Test
+    fun dialContactsOutline() = board(
+        "widget_dial_outline",
+        listOf(cell(DialWidget(), 380, 190, settings = dial(WidgetStyle.OUTLINE))),
+        listOf(cell(DialWidget(), 380, 170)),
+    )
+
+    /** "זמני היום" on the sketches' Wednesday at 08:30, in Jerusalem: 4×2 in the five styles, 5×2 and 2×2. */
+    @Test
+    fun zmanim() = board(
+        "widget_zmanim",
+        listOf(cell(ZmanimWidget(), 380, 190)),
+        listOf(cell(ZmanimWidget(), 380, 190, WidgetStyle.TONAL)),
+        listOf(cell(ZmanimWidget(), 380, 190, WidgetStyle.VIVID)),
+        listOf(
+            cell(ZmanimWidget(), 184, 184, WidgetStyle.TRANSPARENT),
+            cell(ZmanimWidget(), 184, 184, WidgetStyle.OUTLINE),
+        ),
+    )
+
+    @Test
+    fun zmanimSizes() = board(
+        "widget_sizes_zmanim",
+        listOf(cell(ZmanimWidget(), 184, 184)),
+        listOf(cell(ZmanimWidget(), 380, 190)),
+        listOf(cell(ZmanimWidget(), 460, 190)),
+    )
+
+    /** After nightfall it is tomorrow's day, with the first zman marked. */
+    @Test
+    fun zmanimAtNight() {
+        app.clock = WidgetShots.clockAt(LocalDateTime.of(2026, 12, 16, 20, 0))
+        board("widget_zmanim_night", listOf(cell(ZmanimWidget(), 380, 190)))
+    }
+
+    @Test
+    fun dictateSizes() = board("widget_sizes_dictate", listOf(cell(DictateWidget(), 84, 84)))
+
+    @Test
+    fun dialSizes() = board(
+        "widget_sizes_dial",
+        listOf(cell(DialWidget(), 84, 84)),
+        listOf(cell(DialWidget(), 280, 72)),
+        listOf(cell(DialWidget(), 380, 72)),
+        listOf(cell(DialWidget(), 380, 190, settings = dial(WidgetStyle.SYSTEM))),
+    )
+
+    @Test
+    fun songSizes() = board(
+        "widget_sizes_song",
+        listOf(cell(SongWidget(), 280, 72)),
+        listOf(cell(SongWidget(), 380, 72)),
+    )
+
     /** The six styles side by side, like design/screenshots/…/widget-styles.png. */
     @Test
     fun styles() = board(
@@ -516,7 +602,41 @@ class WidgetScreenshotTest {
         listOf(miniCell(MyActionsWidget(), 1, 1), miniCell(MyActionsWidget(), 2, 2)),
         listOf(miniCell(MyActionsWidget(), 4, 2)),
     )
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneListen() = board(
+        "widget_listen",
+        listOf(miniCell(SongWidget(), 4, 1)),
+        listOf(miniCell(DialWidget(), 4, 1, WidgetStyle.TONAL)),
+        listOf(miniCell(DictateWidget(), 1, 1), miniCell(DialWidget(), 1, 1)),
+    )
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneZmanim() = board(
+        "widget_zmanim",
+        listOf(miniCell(ZmanimWidget(), 4, 2)),
+        listOf(miniCell(ZmanimWidget(), 2, 2), miniCell(ZmanimWidget(), 2, 2, WidgetStyle.TONAL)),
+    )
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneDial() = board(
+        "widget_dial",
+        listOf(cell(DialWidget(), 4 * 68 - 11, 2 * 102 - 13, settings = dial(WidgetStyle.SYSTEM))),
+        listOf(cell(DialWidget(), 4 * 68 - 11, 2 * 102 - 13, settings = dial(WidgetStyle.TONAL))),
+    )
 }
+
+/** The contacts of the sketch `widgets-act`, made up. */
+private val SKETCH_CONTACTS = listOf("אמא", "דנה", "נועה", "סבא", "רוני").mapIndexed { index, name ->
+    WidgetContact(name, "05000000${index}0")
+}
+
+private fun dial(style: WidgetStyle) = WidgetSettings(style = style, contacts = SKETCH_CONTACTS)
+
+private fun shaped(style: WidgetStyle, shape: WidgetShape) = WidgetSettings(style = style, shape = shape)
 
 private val BLUETOOTH = listOf(ActionCatalog.BLUETOOTH)
 private val NOTE = listOf(ActionCatalog.NOTE)
@@ -657,6 +777,17 @@ class WidgetConfigScreenshotTest {
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneTransparentList() = transparentList()
+
+    /** "חיוג": the chosen contacts, each with a way to remove it, and the picker for one more. */
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneDialContacts() = configShot(
+        name = "widget_config_dial",
+        kind = WidgetKind.DIAL,
+        settings = WidgetSettings(contacts = SKETCH_CONTACTS.take(3)),
+        size = DpSize(300.dp, 190.dp),
+        choices = ContentChoices(),
+    )
 
     /** "הפעולות שלי": a check for each action, in the order chosen, and the 1×1 shape. */
     @Test

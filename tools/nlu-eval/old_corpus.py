@@ -106,9 +106,25 @@ def calls_log(text):
     return "calls.last"
 
 
+def wiki(text):
+    """"מי זה …" is a contact (contacts.show): a name goes to the web only when asked to, and contacts.show says how
+    when there is no such contact (U55, from 2026-12-21). Other questions stay web.search."""
+    return "contacts.show" if re.match(r"מי (זה|זאת) ", text) else "web.search"
+
+
 def out_of_scope(text):
-    """Out of scope in the old assistant. Translation is translate.to from 2026-12-20 (app.translate)."""
-    return "translate.to" if text.startswith("תתרגם ") else None
+    """Out of scope in the old assistant. Translation is translate.to from 2026-12-20 (app.translate). From 2026-12-21
+    the questions that need the internet are answered that the assistant works without it (core.web, U74): the
+    weather, the news, sports results and exchange rates."""
+    if text.startswith("תתרגם "):
+        return "translate.to"
+    if re.search(r"מזג האוויר|גשם", text):
+        return "web.weather"
+    if re.search(r"החדשות|מי ניצח", text):
+        return "web.news"
+    if re.search(r"שער ה", text):
+        return "web.rates"
+    return None
 
 
 def switch(text):
@@ -187,7 +203,7 @@ LABELS = {
     "selfie": ("camera.selfie", None),
     "record": ("recorder.start", None),
     "screen_read": ("screen.read", None),
-    "wiki": ("web.search", None),
+    "wiki": (wiki, None),
     "oos": (out_of_scope, None),
 }
 

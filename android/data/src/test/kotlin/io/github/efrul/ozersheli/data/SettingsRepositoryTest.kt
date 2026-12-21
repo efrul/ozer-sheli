@@ -12,6 +12,7 @@ import io.github.efrul.ozersheli.data.prefs.SettingsRepository
 import io.github.efrul.ozersheli.data.prefs.UpdateChannel
 import io.github.efrul.ozersheli.data.prefs.UpdateMode
 import io.github.efrul.ozersheli.data.prefs.UpdateSettings
+import io.github.efrul.ozersheli.data.prefs.VoiceReplies
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -44,6 +45,42 @@ class SettingsRepositoryTest {
         repo.setUpdateChannel(UpdateChannel.STABLE)
         assertEquals("a choice wins over the default", UpdateChannel.STABLE, repo.updateChannel.first())
         assertEquals(UpdateChannel.STABLE, repo.updates.first().channel)
+    }
+
+    @Test
+    fun voiceRepliesKeepTheSwitchOfBefore() = runTest(UnconfinedTestDispatcher()) {
+        val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
+            tmp.newFile("voice.preferences_pb")
+        }
+        val repo = SettingsRepository(store)
+        assertEquals(VoiceReplies.ALWAYS, repo.assistant.first().voiceReplies)
+
+        // The switch of 0.4, turned off: "never".
+        repo.setSpeakReplies(false)
+        assertEquals(VoiceReplies.NEVER, repo.assistant.first().voiceReplies)
+
+        repo.setVoiceReplies(VoiceReplies.DEVICES)
+        repo.setVoiceDevice(VoiceReplies.WIRED, chosen = true)
+        repo.setVoiceDevice(VoiceReplies.bluetoothKey("00:11:22:aa:bb:cc"), chosen = true)
+        repo.setVoiceDevice(VoiceReplies.WIRED, chosen = false)
+        val now = repo.assistant.first()
+        assertEquals(VoiceReplies.DEVICES, now.voiceReplies)
+        assertTrue("an older version reads the switch as on", now.speakReplies)
+        assertEquals(setOf("bt:00:11:22:AA:BB:CC"), now.voiceDevices)
+    }
+
+    @Test
+    fun devicesSpeakOnlyWhileOneOfThemIsConnected() {
+        val car = VoiceReplies.bluetoothKey("00:00:00:00:00:01")
+        val buds = VoiceReplies.bluetoothKey("00:00:00:00:00:02")
+        val chosen = setOf(car, VoiceReplies.WIRED)
+        assertFalse("the phone's own speaker", VoiceReplies.DEVICES.speaks(chosen, emptySet()))
+        assertFalse("headphones that were not chosen", VoiceReplies.DEVICES.speaks(chosen, setOf(buds)))
+        assertTrue(VoiceReplies.DEVICES.speaks(chosen, setOf(buds, car)))
+        assertTrue(VoiceReplies.DEVICES.speaks(chosen, setOf(VoiceReplies.WIRED)))
+        assertTrue(VoiceReplies.ALWAYS.speaks(emptySet(), emptySet()))
+        assertFalse(VoiceReplies.NEVER.speaks(chosen, setOf(car)))
     }
 
     @Test

@@ -18,6 +18,12 @@ import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDateWidget
 import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDateWidgetReceiver
 import io.github.efrul.ozersheli.widgets.list.ListWidget
 import io.github.efrul.ozersheli.widgets.list.ListWidgetReceiver
+import io.github.efrul.ozersheli.widgets.listen.DialWidget
+import io.github.efrul.ozersheli.widgets.listen.DialWidgetReceiver
+import io.github.efrul.ozersheli.widgets.listen.DictateWidget
+import io.github.efrul.ozersheli.widgets.listen.DictateWidgetReceiver
+import io.github.efrul.ozersheli.widgets.listen.SongWidget
+import io.github.efrul.ozersheli.widgets.listen.SongWidgetReceiver
 import io.github.efrul.ozersheli.widgets.nextup.NextUpWidget
 import io.github.efrul.ozersheli.widgets.nextup.NextUpWidgetReceiver
 import io.github.efrul.ozersheli.widgets.note.NoteWidget
@@ -26,6 +32,8 @@ import io.github.efrul.ozersheli.widgets.note.NotesWidget
 import io.github.efrul.ozersheli.widgets.note.NotesWidgetReceiver
 import io.github.efrul.ozersheli.widgets.suggest.SuggestionsWidget
 import io.github.efrul.ozersheli.widgets.suggest.SuggestionsWidgetReceiver
+import io.github.efrul.ozersheli.widgets.zmanim.ZmanimWidget
+import io.github.efrul.ozersheli.widgets.zmanim.ZmanimWidgetReceiver
 import kotlin.reflect.KClass
 
 /**
@@ -106,6 +114,35 @@ enum class WidgetKind(
         previewSize = DpSize(170.dp, 170.dp),
         defaultShape = WidgetShape.COOKIE,
         create = ::MyActionsWidget,
+    ),
+
+    // The three that listen for one tool (U35): home screen only, since what is said runs.
+    DICTATE(
+        receiver = DictateWidgetReceiver::class,
+        label = R.string.widget_dictate_label,
+        previewSize = DpSize(110.dp, 110.dp),
+        defaultShape = WidgetShape.CIRCLE,
+        create = ::DictateWidget,
+    ),
+    DIAL(
+        receiver = DialWidgetReceiver::class,
+        label = R.string.widget_dial_label,
+        previewSize = DpSize(300.dp, 72.dp),
+        defaultShape = WidgetShape.CIRCLE,
+        create = ::DialWidget,
+    ),
+    SONG(
+        receiver = SongWidgetReceiver::class,
+        label = R.string.widget_song_label,
+        previewSize = DpSize(300.dp, 72.dp),
+        create = ::SongWidget,
+    ),
+    ZMANIM(
+        receiver = ZmanimWidgetReceiver::class,
+        label = R.string.widget_zmanim_label,
+        previewSize = DpSize(300.dp, 190.dp),
+        categories = HOME_AND_LOCK_SCREEN,
+        create = ::ZmanimWidget,
     ),
     ;
 

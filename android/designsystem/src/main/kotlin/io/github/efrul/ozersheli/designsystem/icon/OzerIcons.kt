@@ -86,6 +86,10 @@ object OzerIcons {
 
     @DrawableRes val Bluetooth = R.drawable.ic_bluetooth
 
+    @DrawableRes val Headphones = R.drawable.ic_headphones
+
+    @DrawableRes val Car = R.drawable.ic_directions_car
+
     @DrawableRes val Home = R.drawable.ic_home
 
     @DrawableRes val Work = R.drawable.ic_work
@@ -216,6 +220,7 @@ object OzerIcons {
         "storage" -> Storage
         "volume" -> Volume
         "media", "music", "play_circle" -> Music
+        "mic", "dictation" -> Mic
         "settings", "smartphone" -> Settings
         "apps", "app" -> Apps
         "phone", "call", "calls" -> Call
