@@ -46,6 +46,7 @@ enum class NotesSource { PINNED, RECENT }
  * @property shape the shape of 1×1 and 2×2 layouts; null means the widget's default ([WidgetKind.defaultShape]).
  * @property listId the list widget's list; null means automatic (the first pinned list, or the first list).
  * @property noteId the note widget's note; null means automatic (the latest pinned note, or the latest note).
+ * @property actionIds the actions of "הפעולות שלי", in their order; empty means its defaults.
  */
 data class WidgetSettings(
     val style: WidgetStyle = WidgetStyle.SYSTEM,
@@ -55,6 +56,7 @@ data class WidgetSettings(
     val noteId: Long? = null,
     val notesSource: NotesSource = NotesSource.PINNED,
     val captureAction: CaptureAction = CaptureAction.CREATE,
+    val actionIds: List<String> = emptyList(),
 ) {
     fun writeTo(prefs: MutablePreferences) {
         prefs[StyleKey] = style.name
@@ -64,6 +66,7 @@ data class WidgetSettings(
         if (noteId == null) prefs.remove(NoteIdKey) else prefs[NoteIdKey] = noteId
         prefs[NotesSourceKey] = notesSource.name
         prefs[CaptureActionKey] = captureAction.name
+        prefs.putOrRemove(ActionIdsKey, actionIds.takeIf { it.isNotEmpty() }?.joinToString(ID_SEPARATOR))
     }
 
     fun toPreferences(): Preferences = mutablePreferencesOf().also(::writeTo)
@@ -80,6 +83,10 @@ data class WidgetSettings(
         private val NoteIdKey = longPreferencesKey("note_id")
         private val NotesSourceKey = stringPreferencesKey("notes.source")
         private val CaptureActionKey = stringPreferencesKey("capture.action")
+        private val ActionIdsKey = stringPreferencesKey("actions.ids")
+
+        /** Action ids are words, dots and underscores (`ActionCatalog`, `personal.12`), never a newline. */
+        private const val ID_SEPARATOR = "\n"
 
         fun from(prefs: Preferences): WidgetSettings = WidgetSettings(
             style = enumOf(prefs[StyleKey]) ?: WidgetStyle.SYSTEM,
@@ -89,6 +96,7 @@ data class WidgetSettings(
             noteId = prefs[NoteIdKey],
             notesSource = enumOf(prefs[NotesSourceKey]) ?: NotesSource.PINNED,
             captureAction = enumOf(prefs[CaptureActionKey]) ?: CaptureAction.CREATE,
+            actionIds = prefs[ActionIdsKey]?.split(ID_SEPARATOR)?.filter { it.isNotBlank() }.orEmpty(),
         )
 
         private inline fun <reified E : Enum<E>> enumOf(name: String?): E? =
