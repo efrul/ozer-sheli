@@ -32,6 +32,8 @@ import io.github.efrul.ozersheli.widgets.note.NotesWidget
 import io.github.efrul.ozersheli.widgets.note.NotesWidgetReceiver
 import io.github.efrul.ozersheli.widgets.suggest.SuggestionsWidget
 import io.github.efrul.ozersheli.widgets.suggest.SuggestionsWidgetReceiver
+import io.github.efrul.ozersheli.widgets.zmanim.ZmanimWidget
+import io.github.efrul.ozersheli.widgets.zmanim.ZmanimWidgetReceiver
 import kotlin.reflect.KClass
 
 /**
@@ -134,6 +136,13 @@ enum class WidgetKind(
         label = R.string.widget_song_label,
         previewSize = DpSize(300.dp, 72.dp),
         create = ::SongWidget,
+    ),
+    ZMANIM(
+        receiver = ZmanimWidgetReceiver::class,
+        label = R.string.widget_zmanim_label,
+        previewSize = DpSize(300.dp, 190.dp),
+        categories = HOME_AND_LOCK_SCREEN,
+        create = ::ZmanimWidget,
     ),
     ;
 

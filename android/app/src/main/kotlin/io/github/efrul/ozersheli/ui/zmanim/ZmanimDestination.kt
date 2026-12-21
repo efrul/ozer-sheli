@@ -26,6 +26,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
 
 /**
@@ -35,11 +36,10 @@ import java.time.ZoneId
 @Composable
 fun ZmanimDestination(graph: AppGraph, onBack: () -> Unit, onPlace: () -> Unit) {
     val context = LocalContext.current
-    val zone = graph.clock.zone
     val scope = rememberCoroutineScope()
-    val now by produceState(LocalDateTime.now(graph.clock)) {
+    val instant by produceState(Instant.now(graph.clock)) {
         while (true) {
-            value = LocalDateTime.now(graph.clock)
+            value = Instant.now(graph.clock)
             delay(MINUTE_MS - System.currentTimeMillis() % MINUTE_MS)
         }
     }
@@ -47,6 +47,10 @@ fun ZmanimDestination(graph: AppGraph, onBack: () -> Unit, onPlace: () -> Unit) 
     var changed by remember { mutableIntStateOf(0) }
     val place by produceState<ZmanimPlace?>(null) { value = graph.zmanimPlace() }
     val where = place ?: return
+    // The zmanim are in the place's time zone, and so are "now", "today" and the reminders set by them, also when the
+    // phone is in another one (abroad, with a place in Israel).
+    val zone = where.zone
+    val now = LocalDateTime.ofInstant(instant, zone)
     val today = now.toLocalDate()
     val date = today.plusDays(offset)
     val times = remember(where, date) { DayZmanim.day(date, where) }
@@ -78,7 +82,7 @@ fun ZmanimDestination(graph: AppGraph, onBack: () -> Unit, onPlace: () -> Unit) 
                     graph.reminders.delete(old.id)
                 }
                 if (minutesBefore != null) {
-                    val at = date.atTime(time.first).minusMinutes(minutesBefore.toLong()).atZone(zone).toInstant()
+                    val at = reminderAt(date, time.first, minutesBefore, zone)
                     if (at.isAfter(Instant.now(graph.clock))) {
                         val text = reminderText(context, time.name, minutesBefore)
                         graph.reminderScheduler.schedule(graph.reminders.create(text, at))
@@ -90,6 +94,13 @@ fun ZmanimDestination(graph: AppGraph, onBack: () -> Unit, onPlace: () -> Unit) 
     }
     ZmanimScreen(day = day, now = now, actions = actions, onBack = onBack)
 }
+
+/**
+ * When the bell's reminder [minutesBefore] before a zman at [time] on [date] rings: the zman is in [placeZone], the
+ * place's time zone, whatever the phone's is.
+ */
+internal fun reminderAt(date: LocalDate, time: LocalTime, minutesBefore: Int, placeZone: ZoneId): Instant =
+    date.atTime(time).minusMinutes(minutesBefore.toLong()).atZone(placeZone).toInstant()
 
 /** "שקיעה", or "שקיעה בעוד 20 דקות" for a reminder [minutes] before it. */
 private fun reminderText(context: Context, name: String, minutes: Int): String =

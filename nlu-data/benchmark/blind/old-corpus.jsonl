@@ -407,7 +407,7 @@
 {"id": "old-o423", "text": "הצג את רשימת הקניות", "tool": "lists.show", "tags": []}
 {"id": "old-o429", "text": "מי היה הרמב\"ם", "tool": "web.search", "tags": []}
 {"id": "old-o430", "text": "מה זה פוטוסינתזה", "tool": "web.search", "tags": []}
-{"id": "old-o431", "text": "מי זה בן גוריון", "tool": "web.search", "tags": []}
+{"id": "old-o431", "text": "מי זה בן גוריון", "tool": "contacts.show", "tags": []}
 {"id": "old-o432", "text": "מה זאת דמוקרטיה", "tool": "web.search", "tags": []}
 {"id": "old-o433", "text": "מה פירוש המילה אמביוולנטי", "tool": "web.search", "tags": []}
 {"id": "old-o434", "text": "ספר לי על ירושלים", "tool": "web.search", "tags": []}

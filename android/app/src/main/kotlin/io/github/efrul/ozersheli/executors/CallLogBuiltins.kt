@@ -220,6 +220,10 @@ class CallLogFind(private val calls: CallHistory) : Builtin {
                         "callTo" to call.takeIf { it.name != null || it.number != null }?.let(CallLines::to),
                         // The row under the name (pack-format.md §5.10): "היום ב-14:32 · לא נענתה".
                         "detail" to CallFindLines.detail(shownCall, type, withDay = day == null, today),
+                        // For a row that calls back when tapped (since 0.5).
+                        "icon" to "call",
+                        "request" to call.takeIf { it.name != null || it.number != null }
+                            ?.let { "להתקשר " + CallLines.to(it) },
                     )
                 },
                 "text" to text,
