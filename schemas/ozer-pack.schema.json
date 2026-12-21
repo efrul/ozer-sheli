@@ -175,7 +175,7 @@
           "enum": ["text", "number", "integer", "percent", "duration", "time", "date", "datetime", "weekdays", "boolean", "enum", "contact", "app", "place", "list", "phone", "url", "expression"]
         },
         "required": { "type": "boolean", "description": "A missing required value is asked for (ask)." },
-        "prefer": { "enum": ["future", "morning", "daytime"], "description": "How a bare time is placed in the day (time and datetime params)." },
+        "prefer": { "enum": ["future", "morning", "daytime", "calendar"], "description": "How a bare time is placed in the day (time and datetime params: future, morning, daytime), or calendar: a date param reads only a day of a month, not a weekday or a relative day." },
         "ask": { "$ref": "#/$defs/localizedText", "description": "The question asked when the value is missing." },
         "suggest": { "type": "array", "items": { "type": "string" }, "description": "Ready answers shown as chips." },
         "default": { "description": "Value used when the param is missing." },

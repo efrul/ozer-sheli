@@ -557,8 +557,17 @@ class PackValidator(
             tool.params.forEach { (name, spec) ->
                 val at = path.key("params").key(name)
                 checkList(name, spec, at)
-                if (spec.prefer != null && spec.type != ParamType.TIME && spec.type != ParamType.DATETIME) {
-                    warning("param", at.key("prefer"), "`prefer` only affects time and datetime params")
+                val prefer = spec.prefer
+                if (prefer == TimePrefer.CALENDAR && spec.type != ParamType.DATE) {
+                    warning("param", at.key("prefer"), "`prefer: calendar` only affects date params")
+                } else if (prefer != null && prefer != TimePrefer.CALENDAR && spec.type != ParamType.TIME &&
+                    spec.type != ParamType.DATETIME
+                ) {
+                    warning(
+                        "param",
+                        at.key("prefer"),
+                        "`prefer: ${prefer.name.lowercase()}` only affects time and datetime params",
+                    )
                 }
                 if (spec.required && spec.default != null) {
                     warning("param", at.key("default"), "a required param with a default is never asked")
