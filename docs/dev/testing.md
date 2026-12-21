@@ -33,6 +33,9 @@
   - **טקסט חתוך מכשיל את הבדיקה:** טקסט שנגמר ב-"…", שגבוה או רחב מהמקום שלו, או שמילה בו נשברת באמצע. השוואת תמונות
     מראה רק שמשהו השתנה, ולא שמסך חדש חותך טקסט. מה שמותר לו להיחתך, כמו טקסט שהמשתמש כתב, רשום ב-`MAY_BE_CUT`
     ([`ScreenshotSupport.kt`](../../android/app/src/test/kotlin/io/github/efrul/ozersheli/screenshots/ScreenshotSupport.kt)).
+- **חלון דו-שיח** מצולם ב-`captureScreen`, ברוחב שיש לו בטלפון (320dp לכל היותר). זה תלוי במאפיין
+  `robolectric.windowManager.useRequestedSize` ב-`android/app/build.gradle.kts`: בלעדיו Robolectric פורס אותו על כל רוחב
+  המסך, ובדיקה של חלון עם שדה טקסט נתקעת ([robolectric#8460](https://github.com/robolectric/robolectric/issues/8460)).
 - **שפה:** עברית, RTL. **ערכות:** בהיר, כהה. **סגנונות:** דינמי (צבע מקור קבוע), אקספרסיבי, ניגודיות גבוהה.
 - **גודל גופן:** 100% ו-130%.
 - קבצי הייחוס נשמרים ב-`android/<module>/src/test/screenshots/`. ב-CI מורץ `verify`, ודוח ההשוואה עולה כ-artifact.

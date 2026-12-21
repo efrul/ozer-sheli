@@ -2,9 +2,13 @@ package io.github.efrul.ozersheli.screenshots
 
 import android.app.Application
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.ui.reminders.ReminderDraft
@@ -18,8 +22,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDateTime
+import java.time.LocalTime
 
-/** Reminders (docs/design/screens.md §5) on the mini phone: the list, and the dialog that creates and edits one. */
+/**
+ * Reminders (docs/design/screens.md §5) on the mini phone: the list, the dialog that creates and edits one, and the
+ * pickers that it opens.
+ */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [Shots.SDK], qualifiers = Shots.MINI_PHONE, application = Application::class)
@@ -45,31 +54,44 @@ class RemindersScreenshotTest {
     @Test
     fun reminders() = compose.capture("reminders") { Reminders() }
 
-    /** Editing a reminder that repeats, and the time picker that the button with the hour opens. */
+    /** Editing a reminder that repeats: the dialog is taller than the screen, so its end is reached by scrolling. */
     @Test
     fun editor() {
-        // The dialog's text field keeps a cursor ticking, so the clock moves by hand.
-        compose.mainClock.autoAdvance = false
-        compose.setThemed {
-            Reminders()
-            ReminderEditorDialog(
-                initial = ReminderDraft(
-                    id = 2,
-                    text = "להתקשר לסבתא",
-                    date = SampleData.now.toLocalDate(),
-                    time = SampleData.now.toLocalTime().withHour(17).withMinute(30),
-                    repeat = ReminderRepeat.WEEKLY,
-                ),
-                now = SampleData.now,
-                onSave = {},
-                onDismiss = {},
-            )
-        }
-        compose.mainClock.advanceTimeBy(1_000)
+        edit()
         compose.captureScreen("reminder_editor")
-        compose.onNodeWithText("17:30").performClick()
-        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithText("כל חודש").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun editorTime() {
+        edit()
+        // In the dialog, which is the last window: the list under it has the reminder's time too.
+        compose.onAllNodesWithText("17:30").onLast().performClick()
         compose.captureScreen("reminder_editor_time")
+    }
+
+    @Test
+    fun editorDate() {
+        // The calendar marks the real today, so it is opened on a month that is over.
+        edit(now = SampleData.now.minusYears(1))
+        compose.onNodeWithText("תאריך אחר").performClick()
+        compose.captureScreen("reminder_editor_date")
+    }
+
+    private fun edit(now: LocalDateTime = SampleData.now) = compose.setThemed {
+        Reminders()
+        ReminderEditorDialog(
+            initial = ReminderDraft(
+                id = 2,
+                text = "להתקשר לסבתא",
+                date = now.toLocalDate(),
+                time = LocalTime.of(17, 30),
+                repeat = ReminderRepeat.WEEKLY,
+            ),
+            now = now,
+            onSave = {},
+            onDismiss = {},
+        )
     }
 
     @Composable
