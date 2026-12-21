@@ -29,9 +29,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
@@ -82,6 +84,7 @@ data class ContentChoices(
  * wallpaper, then content, style, opacity and shape. Stateless, so tests and screenshots drive it directly.
  *
  * @param opacityFloor the transparent style's contrast floor (0..100); the slider stops there.
+ * @param onAddContact opens the system's contact picker, for "חיוג".
  * @param preview the live preview; the activity renders the widget itself into it.
  */
 @Composable
@@ -94,6 +97,7 @@ fun WidgetConfigScreen(
     onSave: () -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
+    onAddContact: () -> Unit = {},
     preview: @Composable () -> Unit,
 ) {
     Column(modifier.fillMaxSize()) {
@@ -126,7 +130,7 @@ fun WidgetConfigScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    contentSection(kind, settings, choices, onChange)
+                    contentSection(kind, settings, choices, onChange, onAddContact)
                     styleSection(settings, opacityFloor, onChange)
                     if (kind.defaultShape != null) shapeSection(kind, settings, onChange)
                 }
@@ -170,6 +174,7 @@ private fun LazyListScope.contentSection(
     settings: WidgetSettings,
     choices: ContentChoices,
     onChange: (WidgetSettings) -> Unit,
+    onAddContact: () -> Unit,
 ) {
     when (kind) {
         WidgetKind.LIST -> {
@@ -238,9 +243,53 @@ private fun LazyListScope.contentSection(
 
         WidgetKind.MY_ACTIONS -> actionsSection(settings, choices.actions, onChange)
 
+        WidgetKind.DIAL -> contactsSection(settings, onChange, onAddContact)
+
         WidgetKind.COMMAND_BAR, WidgetKind.NEXT_UP, WidgetKind.HEBREW_DATE, WidgetKind.SUGGESTIONS,
-        WidgetKind.DICTATE, WidgetKind.DIAL, WidgetKind.SONG,
+        WidgetKind.DICTATE, WidgetKind.SONG,
         -> Unit
+    }
+}
+
+/** The contacts of "חיוג", in their order, each with a way to remove it, and the picker for one more. */
+private fun LazyListScope.contactsSection(
+    settings: WidgetSettings,
+    onChange: (WidgetSettings) -> Unit,
+    onAddContact: () -> Unit,
+) {
+    sectionTitle("content", R.string.widget_config_contacts)
+    item(key = "contacts-hint") {
+        Text(
+            text = stringResource(R.string.widget_config_contacts_hint, WidgetSettings.MAX_CONTACTS),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+    }
+    items(settings.contacts, key = { "contact-${it.name}-${it.number}" }) { contact ->
+        ListItem(
+            headlineContent = { Text(contact.name) },
+            supportingContent = { Text(contact.number) },
+            trailingContent = {
+                IconButton(onClick = { onChange(settings.copy(contacts = settings.contacts - contact)) }) {
+                    Icon(
+                        painterResource(OzerIcons.Close),
+                        contentDescription = stringResource(R.string.widget_config_contacts_remove, contact.name),
+                    )
+                }
+            },
+            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        )
+    }
+    item(key = "contacts-add") {
+        OutlinedButton(
+            onClick = onAddContact,
+            enabled = settings.contacts.size < WidgetSettings.MAX_CONTACTS,
+            modifier = Modifier.padding(top = 4.dp),
+        ) {
+            Icon(painterResource(OzerIcons.Add), contentDescription = null, Modifier.size(18.dp))
+            Text(stringResource(R.string.widget_config_contacts_add), Modifier.padding(start = 8.dp))
+        }
     }
 }
 
