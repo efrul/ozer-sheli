@@ -26,6 +26,7 @@ import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.engine.FollowUp
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.ResultCard
+import io.github.efrul.ozersheli.screenshots.Shots
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -142,7 +143,7 @@ class AssistantSheetTest {
     private val asked get() = events.filter { it != AssistantEvent.Reading }
 
     @Test
-    @Config(qualifiers = SMALL_PHONE)
+    @Config(qualifiers = Shots.MINI_PHONE)
     fun aLongAnswerScrollsWhileTheRestStaysInSight() {
         // The use review, U5: the answer was cut, and a drag up opened the app instead of showing the rest of it.
         show(long)
@@ -167,7 +168,7 @@ class AssistantSheetTest {
     }
 
     @Test
-    @Config(qualifiers = SMALL_PHONE)
+    @Config(qualifiers = Shots.MINI_PHONE)
     fun theSheetMovesOnlyWhenTheAnswerIsAtItsEdge() {
         show(long)
         // From the end back towards the top: a scroll, and not a way to close the window.
@@ -187,7 +188,7 @@ class AssistantSheetTest {
     }
 
     @Test
-    @Config(qualifiers = SMALL_PHONE)
+    @Config(qualifiers = Shots.MINI_PHONE)
     fun aDragThatReachesTheEndDoesNotGoOnToOpenTheApp() {
         show(long)
         scrollTheMiddle(toTheEnd = true)
@@ -200,7 +201,7 @@ class AssistantSheetTest {
     }
 
     @Test
-    @Config(qualifiers = SMALL_PHONE)
+    @Config(qualifiers = Shots.MINI_PHONE)
     fun theBarKeepsItsHeightUnderALongAnswer() {
         // The use review, U14: the card took the whole window, and what was left for the bar was a thin strip.
         show(long)
@@ -264,10 +265,5 @@ class AssistantSheetTest {
         val question = Response.NeedsInput("מתי להזכיר?", "when", listOf("מחר בבוקר")).toResultUi("אחר…")
         show(AssistantUiState(phase = AssistantPhase.RESULT, result = question))
         compose.onNodeWithText("מה לעשות?").assertExists()
-    }
-
-    private companion object {
-        /** The phone the use review was written on (docs/design/README.md §6). */
-        const val SMALL_PHONE = "he-rIL-ldrtl-w349dp-h597dp-220dpi"
     }
 }
