@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli
 
 import android.content.Context
 import io.github.efrul.ozersheli.actions.ActionStates
+import io.github.efrul.ozersheli.actions.runWidgetActionInPlace
 import io.github.efrul.ozersheli.assist.DeferredAssistantEngine
 import io.github.efrul.ozersheli.assist.EngineFactory
 import io.github.efrul.ozersheli.assist.SettingsChoices
@@ -21,6 +22,8 @@ import io.github.efrul.ozersheli.builtins.PlacePosition
 import io.github.efrul.ozersheli.builtins.SavedPlaces
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
+import io.github.efrul.ozersheli.data.action.Switch
+import io.github.efrul.ozersheli.data.action.SwitchState
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.prefs.ReminderRings
 import io.github.efrul.ozersheli.data.prefs.SettingsRepository
@@ -102,6 +105,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.io.File
@@ -297,6 +301,10 @@ open class AppGraph(
             direct = { settings.assistant.first().rootActions && root.available() },
         )
     }
+
+    override fun switchStates(): Flow<Map<Switch, SwitchState>> = actionStates.observe(flowOf(Unit))
+
+    override suspend fun runInPlace(id: String): Boolean = runWidgetActionInPlace(id)
 
     /** Neutral names for actions learned from history ("תתקשר לאמא" → "להתקשר לאמא"), from the Hebrew lexicon. */
     private val actionLabels: ActionLabels by lazy {
