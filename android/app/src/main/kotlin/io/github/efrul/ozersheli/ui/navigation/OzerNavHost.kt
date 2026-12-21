@@ -26,7 +26,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -46,6 +45,8 @@ import androidx.navigation.createGraph
 import androidx.navigation.toRoute
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.actions.routeOf
+import io.github.efrul.ozersheli.actions.runAction
 import io.github.efrul.ozersheli.assist.AccessPrompt
 import io.github.efrul.ozersheli.assist.AssistantController
 import io.github.efrul.ozersheli.assist.AssistantEvent
@@ -54,18 +55,18 @@ import io.github.efrul.ozersheli.assist.ChipKeys
 import io.github.efrul.ozersheli.assist.ResultAction
 import io.github.efrul.ozersheli.assist.autoCloseMillis
 import io.github.efrul.ozersheli.assist.createMenuItems
+import io.github.efrul.ozersheli.assist.runChipAction
 import io.github.efrul.ozersheli.assist.speechInput
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.data.prefs.HomeLayout
-import io.github.efrul.ozersheli.data.suggest.SuggestionRun
-import io.github.efrul.ozersheli.data.suggest.SuggestionScreen
 import io.github.efrul.ozersheli.designsystem.component.CommandBarState
 import io.github.efrul.ozersheli.designsystem.theme.ColorSource
 import io.github.efrul.ozersheli.designsystem.theme.ContrastLevel
 import io.github.efrul.ozersheli.designsystem.theme.MotionStyle
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
+import io.github.efrul.ozersheli.engine.InputSource
 import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.SystemSettings
 import io.github.efrul.ozersheli.stt.SpeechError
@@ -368,7 +369,6 @@ private fun HistoryDestination(graph: AppGraph, assistant: AssistantController, 
 @Composable
 private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav: NavController) {
     val context = LocalContext.current
-    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val vm = viewModel { HomeViewModel(graph) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -437,20 +437,10 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
             onWelcome = { nav.navigate(OnboardingRoute) },
             onWelcomeLater = vm::dismissWelcome,
             onSuggestion = { suggestion ->
-                // On the dashboard a full editor is one tap away, so actions that have a screen open it.
-                when (suggestion.action.screen) {
-                    SuggestionScreen.NEW_NOTE -> nav.navigate(NoteRoute())
-
-                    SuggestionScreen.NEW_REMINDER -> nav.navigate(RemindersRoute(create = true))
-
-                    SuggestionScreen.SHOPPING_LIST -> scope.launch {
-                        val (list, _) = graph.lists.findOrCreate(resources.getString(R.string.shopping_list_name))
-                        nav.navigate(ListRoute(list.id, focusAdd = true))
-                    }
-
-                    null -> when (val run = suggestion.action.run) {
-                        is SuggestionRun.Say -> assistant.submitText(run.text)
-                        is SuggestionRun.Type -> assistant.startTyping(run.prefill)
+                // The same code as the window's chips and the widgets (ADR-0019); a screen opens over the dashboard.
+                scope.launch {
+                    graph.runAction(assistant, suggestion.action, InputSource.TYPED) { screen ->
+                        nav.navigate(graph.routeOf(context, screen))
                     }
                 }
             },
@@ -493,11 +483,17 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
                     micPermission.launch(Manifest.permission.RECORD_AUDIO)
                 }
 
-                is AssistantEvent.Chip -> if (event.chip.key == ChipKeys.NEW_LIST) {
-                    assistant.reset()
-                    nav.navigate(ListsRoute(create = true))
-                } else {
-                    assistant.onChip(event.chip)
+                is AssistantEvent.Chip -> when {
+                    event.chip.key == ChipKeys.NEW_LIST -> {
+                        assistant.reset()
+                        nav.navigate(ListsRoute(create = true))
+                    }
+
+                    event.chip.key.startsWith(ChipKeys.ACTION) -> scope.launch {
+                        graph.runChipAction(assistant, context, event.chip)
+                    }
+
+                    else -> assistant.onChip(event.chip)
                 }
 
                 is AssistantEvent.Option -> assistant.onOption(event.option)

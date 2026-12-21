@@ -150,7 +150,8 @@ object HebrewTimes {
 
             TimePreference.DAYTIME -> LocalTime.of(daytimeHour(clock.hour), clock.minute)
 
-            TimePreference.FUTURE -> {
+            // CALENDAR is for dates; a time under it is placed as FUTURE.
+            TimePreference.FUTURE, TimePreference.CALENDAR -> {
                 val nowTime = now.toLocalTime()
                 candidates(clock).minByOrNull { untilNext(nowTime, it) }!!
             }

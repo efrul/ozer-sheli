@@ -209,7 +209,7 @@ enum class ParamType(val slotType: SlotType) {
     }
 }
 
-/** Time placement policy of `time`/`datetime` params (`prefer:`). */
+/** Time placement policy of `time`/`datetime` params, or `calendar` for a `date` param (`prefer:`). */
 @Serializable
 enum class TimePrefer(val preference: TimePreference) {
     @SerialName("future")
@@ -220,6 +220,10 @@ enum class TimePrefer(val preference: TimePreference) {
 
     @SerialName("daytime")
     DAYTIME(TimePreference.DAYTIME),
+
+    /** A `date` param reads only a day of a month, not "שבת" or "מחר". */
+    @SerialName("calendar")
+    CALENDAR(TimePreference.CALENDAR),
 }
 
 /** A typed tool parameter. */

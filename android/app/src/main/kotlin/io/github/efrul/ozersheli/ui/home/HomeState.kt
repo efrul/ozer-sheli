@@ -3,6 +3,8 @@ package io.github.efrul.ozersheli.ui.home
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.data.action.Switch
+import io.github.efrul.ozersheli.data.action.SwitchState
 import io.github.efrul.ozersheli.data.model.ListSummary
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.model.Reminder
@@ -117,6 +119,8 @@ data class HomeUiState(
     val openListItems: Int = 0,
     /** "פעולות מומלצות", ranked on the device (docs/design/screens.md §1). */
     val suggested: List<RankedSuggestion> = emptyList(),
+    /** The live state of the switches that suggested actions turn over (ADR-0019). */
+    val switches: Map<Switch, SwitchState> = emptyMap(),
     /** The welcome card, until the onboarding is finished or put off (docs/design/screens.md §11). */
     val showWelcome: Boolean = false,
     /** The sections shown under the header, in the order set in "מראה" (docs/design/screens.md §10). */
