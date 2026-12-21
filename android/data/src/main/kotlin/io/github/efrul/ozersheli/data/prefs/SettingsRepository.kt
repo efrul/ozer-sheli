@@ -46,6 +46,37 @@ data class HomeLayout(val order: List<HomeSection> = HomeSection.entries, val hi
     }
 }
 
+/**
+ * A tile of "נתונים" on the dashboard (U20, docs/design/screens.md §1): four of these, chosen in "עריכה". Each opens
+ * its source. Steps wait for an app the assistant does not read yet.
+ */
+enum class HomeStat {
+    BATTERY,
+    STORAGE,
+    SCREEN_TIME,
+    REMINDERS_TODAY,
+    LIST_ITEMS,
+    NOTES,
+    MISSED_CALLS,
+    DAF_YOMI,
+    ;
+
+    companion object {
+        /** How many tiles there are: 2×2. */
+        const val COUNT = 4
+
+        /** As before U20: battery, storage, notes, and the reminders (now those of today). */
+        val DEFAULT = listOf(BATTERY, STORAGE, NOTES, REMINDERS_TODAY)
+
+        /** The stored names, unknown ones dropped; [DEFAULT] when none is left. */
+        fun parse(value: String?): List<HomeStat> = value.orEmpty().split(',')
+            .mapNotNull { name -> entries.firstOrNull { it.name == name } }
+            .distinct()
+            .take(COUNT)
+            .ifEmpty { DEFAULT }
+    }
+}
+
 /** Update channel (docs/platform/updates.md §2). */
 enum class UpdateChannel { STABLE, BETA }
 
@@ -174,6 +205,7 @@ class SettingsRepository(
         val homeZmanChip = stringPreferencesKey("home.zman_chip")
         val homeOrder = stringPreferencesKey("home.sections")
         val homeHidden = stringPreferencesKey("home.hidden")
+        val homeStats = stringPreferencesKey("home.stats")
         val onboardingDone = booleanPreferencesKey("onboarding.done")
         val notesAsList = booleanPreferencesKey("notes.as_list")
         val automationsPaused = booleanPreferencesKey("automations.paused")
@@ -265,6 +297,15 @@ class SettingsRepository(
     val homeLayout: Flow<HomeLayout> = store.data.map { p ->
         HomeLayout.parse(p[Keys.homeOrder], p[Keys.homeHidden])
     }.distinctUntilChanged()
+
+    /** The tiles of "נתונים", in order (U20). */
+    val homeStats: Flow<List<HomeStat>> = store.data.map { p ->
+        HomeStat.parse(p[Keys.homeStats])
+    }.distinctUntilChanged()
+
+    suspend fun setHomeStats(stats: List<HomeStat>) = store.edit {
+        it[Keys.homeStats] = stats.distinct().take(HomeStat.COUNT).joinToString(",") { stat -> stat.name }
+    }
 
     suspend fun setHomeOrder(order: List<HomeSection>) = store.edit {
         it[Keys.homeOrder] = order.joinToString(",") { section -> section.name }

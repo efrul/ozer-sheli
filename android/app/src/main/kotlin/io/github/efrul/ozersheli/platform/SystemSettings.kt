@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.AlarmClock
+import android.provider.CallLog
 import android.provider.Settings
 
 /** System settings screens the app sends the user to. Each has fallbacks, because OEMs hide or rename screens. */
@@ -54,6 +55,33 @@ object SystemSettings {
 
     /** The clock app's alarms, from the dashboard's alarm chip and the alarm in "הבא בתור". */
     fun openAlarms(context: Context): Boolean = open(context, Intent(AlarmClock.ACTION_SHOW_ALARMS))
+
+    /** Storage: what takes the space, for the storage tile of "נתונים". */
+    fun openStorage(context: Context): Boolean = open(
+        context,
+        Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS),
+        Intent(Settings.ACTION_SETTINGS),
+    )
+
+    /**
+     * Screen time: while usage access is off, its screen, where the tile of "נתונים" gets what it needs to count; then
+     * Digital Wellbeing, where the phone has it.
+     */
+    fun openScreenTime(context: Context, granted: Boolean): Boolean = if (granted) {
+        open(context, Intent(DIGITAL_WELLBEING), Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+    } else {
+        open(context, Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS), Intent(Settings.ACTION_SETTINGS))
+    }
+
+    /** Digital Wellbeing's dashboard, on phones that have it (Pixel, Samsung, and others with Google's app). */
+    private const val DIGITAL_WELLBEING = "android.settings.DIGITAL_WELLBEING_SETTINGS"
+
+    /** The phone app's call log, for the missed calls tile of "נתונים". */
+    fun openCallLog(context: Context): Boolean = open(
+        context,
+        Intent(Intent.ACTION_VIEW, CallLog.Calls.CONTENT_URI),
+        Intent(Intent.ACTION_DIAL),
+    )
 
     private fun open(context: Context, vararg intents: Intent): Boolean {
         for (intent in intents) {
