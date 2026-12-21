@@ -99,7 +99,7 @@ class SuggestionsWidgetReceiver : GlanceAppWidgetReceiver() {
 internal data class SuggestionTile(val id: String, val label: String, @DrawableRes val icon: Int, val why: String)
 
 /** The widget's actions, best first: one per request (as the chips), at most [SuggestionsWidget.MAX_ACTIONS]. */
-internal fun List<RankedSuggestion>.forWidget(): List<SuggestionTile> = distinctBy { it.action.run }
+internal fun List<RankedSuggestion>.forWidget(): List<SuggestionTile> = distinctBy { it.action.does }
     .take(SuggestionsWidget.MAX_ACTIONS)
     .map { SuggestionTile(it.id, it.action.label, OzerIcons.byName(it.action.icon), it.explanation) }
 

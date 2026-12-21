@@ -166,6 +166,14 @@ interface AssistantEngine {
     suspend fun undo(): Response
 
     /**
+     * Runs [plan] as an action (ADR-0019): a tile, a chip or a widget that does something without words. It takes the
+     * path of an understood request: a tool that always asks first still asks ([Response.NeedsConfirmation]), an
+     * undoable step can be undone, and [lastUnderstood] names it [label] for history. An open question is dropped.
+     * Engines that run no plans answer [Response.Failed].
+     */
+    suspend fun run(plan: Plan, label: String): Response = Response.Failed("לא הצלחתי.", "no plans here")
+
+    /**
      * Runs saved automations with this engine's tools ([AutomationRunner]): the app asks it when to arm an automation
      * and runs the automation when its trigger fires (docs/platform/automation.md). Null when this engine runs none.
      */

@@ -42,6 +42,13 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         .observe(ticks = merge(SuggestionFeed.minuteTicks(graph.clock), refreshes))
         .catch { emit(emptyList()) }
 
+    /** The switches' state for their tiles ("דולק", "כבוי"), read again on the same ticks and after every run. */
+    private val switches = graph.actionStates
+        .observe(ticks = merge(SuggestionFeed.minuteTicks(graph.clock), refreshes))
+        .catch { emit(emptyMap()) }
+
+    private val suggestedWithState = combine(suggested, switches) { ranked, states -> ranked to states }
+
     /** The minute, with the city for zmanim and the chip's choice, so the Hebrew line and the chip follow them. */
     private val moment = combine(clock, graph.settings.zmanimCity, graph.settings.homeZmanChip) { now, city, chip ->
         Triple(now, city, chip)
@@ -106,13 +113,14 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
 
     val state: StateFlow<HomeUiState> = combine(
         dashboard,
-        suggested,
+        suggestedWithState,
         onboardingDone,
         graph.settings.homeLayout,
         automations,
-    ) { home, ranked, done, layout, auto ->
+    ) { home, (ranked, states), done, layout, auto ->
         home.copy(
             suggested = ranked.take(HomeUiState.SUGGESTED_LIMIT),
+            switches = states,
             showWelcome = !done,
             sections = layout.visible,
             automations = auto.cards,

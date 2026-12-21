@@ -1,12 +1,11 @@
 package io.github.efrul.ozersheli.assist
 
-import io.github.efrul.ozersheli.data.suggest.SuggestionCatalog
-import io.github.efrul.ozersheli.data.suggest.SuggestionFeed
-import io.github.efrul.ozersheli.data.suggest.SuggestionSignals
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
 import io.github.efrul.ozersheli.designsystem.component.ResultTone
 import io.github.efrul.ozersheli.engine.AssistantEngine
 import io.github.efrul.ozersheli.engine.InputSource
+import io.github.efrul.ozersheli.engine.Plan
+import io.github.efrul.ozersheli.engine.PlanStep
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.Suggestion
@@ -14,7 +13,6 @@ import io.github.efrul.ozersheli.stt.SpeechError
 import io.github.efrul.ozersheli.stt.SpeechEvent
 import io.github.efrul.ozersheli.stt.SpeechPort
 import io.github.efrul.ozersheli.tts.SpeakerPort
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -49,6 +47,14 @@ class AssistantControllerTest {
         override suspend fun undo(): Response {
             undos++
             return Response.Done("ביטלתי.")
+        }
+
+        val ran = mutableListOf<String>()
+        var nextRun: Response = Response.Done("הדלקתי את הפנס.")
+
+        override suspend fun run(plan: Plan, label: String): Response {
+            ran += label
+            return nextRun
         }
     }
 
@@ -167,29 +173,30 @@ class AssistantControllerTest {
     }
 
     @Test
-    fun `a widget's suggested action runs by its id, and an id no longer suggested runs nothing`() = runTest {
+    fun `an action's plan runs through the engine, quietly when done, with its card when it asks first`() = runTest {
         val engine = FakeEngine()
-        val c = controller(engine)
-        val feed = SuggestionFeed(
-            history = flowOf(emptyList()),
-            pinned = flowOf(emptyList()),
-            signals = { SuggestionSignals() },
-            clock = clock,
-        )
+        val handled = mutableListOf<Pair<Request, Response>>()
+        val c = controller(engine, handled = handled)
+        var after = 0
+        val plan = Plan(listOf(PlanStep("s1", "torch.set")))
 
-        assertTrue(c.runSuggestion(feed, SuggestionCatalog.AGENDA))
+        c.runPlan(plan, "פנס", InputSource.WIDGET, quiet = true) { after++ }
         advanceUntilIdle()
-        assertEquals("מה יש לי לעשות היום?", engine.requests.single().text)
-        assertEquals(InputSource.WIDGET, engine.requests.single().source)
+        assertEquals(listOf("פנס"), engine.ran)
+        assertEquals("a switch shows its state on its tile, not a card", AssistantPhase.IDLE, c.state.value.phase)
+        assertEquals(1, after)
+        assertEquals("פנס", handled.single().first.text)
+        assertEquals(InputSource.WIDGET, handled.single().first.source)
+        assertTrue(engine.requests.isEmpty())
 
-        assertTrue(c.runSuggestion(feed, SuggestionCatalog.TIMER))
-        assertEquals(AssistantPhase.TYPING, c.state.value.phase)
-        assertEquals("טיימר ל", c.state.value.text)
-
-        assertFalse(c.runSuggestion(feed, "say:תתקשר לאמא"))
-        assertFalse(c.runSuggestion(feed, null))
+        engine.nextRun = Response.NeedsConfirmation("לשלוח הודעה לדני?", null, "t1")
+        c.runPlan(plan, "הודעה לדני", quiet = true)
         advanceUntilIdle()
-        assertEquals(1, engine.requests.size)
+        assertEquals(AssistantPhase.RESULT, c.state.value.phase)
+        assertEquals("הודעה לדני", c.state.value.heard)
+        c.onAction(ResultAction.CONFIRM)
+        advanceUntilIdle()
+        assertEquals(listOf("t1"), engine.confirmed)
     }
 
     @Test
