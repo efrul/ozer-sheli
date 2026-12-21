@@ -73,6 +73,9 @@ import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.ScreenTime
 import io.github.efrul.ozersheli.platform.SystemSettings
 import io.github.efrul.ozersheli.stt.SpeechError
+import io.github.efrul.ozersheli.ui.actions.ActionEditActions
+import io.github.efrul.ozersheli.ui.actions.ActionEditScreen
+import io.github.efrul.ozersheli.ui.actions.ActionEditViewModel
 import io.github.efrul.ozersheli.ui.automations.AutomationActions
 import io.github.efrul.ozersheli.ui.automations.AutomationRunsScreen
 import io.github.efrul.ozersheli.ui.automations.AutomationScreen
@@ -96,8 +99,7 @@ import io.github.efrul.ozersheli.ui.lists.ListDetailScreen
 import io.github.efrul.ozersheli.ui.lists.ListDetailViewModel
 import io.github.efrul.ozersheli.ui.lists.ListsScreen
 import io.github.efrul.ozersheli.ui.lists.ListsViewModel
-import io.github.efrul.ozersheli.ui.notes.NoteEditorScreen
-import io.github.efrul.ozersheli.ui.notes.NoteEditorViewModel
+import io.github.efrul.ozersheli.ui.notes.NoteEditorDestination
 import io.github.efrul.ozersheli.ui.notes.NotesScreen
 import io.github.efrul.ozersheli.ui.notes.NotesViewModel
 import io.github.efrul.ozersheli.ui.notes.VoiceSearch
@@ -173,15 +175,7 @@ fun OzerNavHost(
             )
         }
         composable<NoteRoute> { entry ->
-            val id = entry.toRoute<NoteRoute>().id
-            val vm = viewModel { NoteEditorViewModel(graph, id) }
-            val draft by vm.draft.collectAsStateWithLifecycle()
-            NoteEditorScreen(
-                draft = draft,
-                onChange = vm::update,
-                onDelete = { vm.delete { nav.navigateUp() } },
-                onBack = { nav.navigateUp() },
-            )
+            NoteEditorDestination(graph, entry.toRoute<NoteRoute>().id, onBack = { nav.navigateUp() })
         }
         composable<RemindersRoute> { entry -> RemindersDestination(graph, entry.toRoute<RemindersRoute>().create, nav) }
         composable<ListsRoute> { entry ->
@@ -247,6 +241,7 @@ fun OzerNavHost(
         composable<AutomationsRoute> { AutomationsDestination(graph, assistant, nav) }
         composable<AutomationRoute> { entry -> AutomationDestination(graph, entry.toRoute<AutomationRoute>().id, nav) }
         composable<AutomationRunsRoute> { AutomationRunsDestination(graph, nav) }
+        composable<ActionEditRoute> { entry -> ActionEditDestination(graph, entry.toRoute<ActionEditRoute>().id, nav) }
         composable<StopwatchRoute> { entry ->
             StopwatchDestination(graph, entry.toRoute<StopwatchRoute>().tab, onBack = { nav.navigateUp() })
         }
@@ -324,6 +319,29 @@ private fun AutomationsDestination(graph: AppGraph, assistant: AssistantControll
 
 /** One automation; deleting it goes back. */
 @Composable
+private fun ActionEditDestination(graph: AppGraph, id: String?, nav: NavController) {
+    val vm = viewModel(key = "action-${id ?: "new"}") { ActionEditViewModel(graph, id) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.done) { if (state.done) nav.popBackStack() }
+    ActionEditScreen(
+        draft = state,
+        actions = ActionEditActions(
+            onName = vm::setName,
+            onChoose = vm::choose,
+            onRequest = vm::setRequest,
+            onSwitchMode = vm::setSwitchMode,
+            onInQuick = vm::setInQuick,
+            onShowWhen = vm::setShowWhen,
+            onTry = vm::tryIt,
+            onTried = vm::clearTried,
+            onSave = vm::save,
+            onDelete = vm::delete,
+            onClose = { nav.popBackStack() },
+        ),
+    )
+}
+
+@Composable
 private fun AutomationDestination(graph: AppGraph, id: String, nav: NavController) {
     val vm = viewModel(key = "automation-$id") { AutomationViewModel(graph, id) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -366,7 +384,7 @@ private fun HistoryDestination(graph: AppGraph, assistant: AssistantController, 
     HistoryScreen(
         state = state,
         actions = HistoryActions(
-            onRunAgain = { row -> backHome { assistant.submitText(row.text) } },
+            onRunAgain = { row -> backHome { assistant.runAgain(row.text, row.toolId) } },
             onFix = { row -> backHome { assistant.startTyping(row.text) } },
             onDelete = { row -> vm.delete(row.id) },
             onExport = { scope.launch { context.startActivity(vm.export()) } },
@@ -464,6 +482,8 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
                 }
             },
             onSetQuick = vm::setQuick,
+            onNewAction = { nav.navigate(ActionEditRoute()) },
+            onEditAction = { nav.navigate(ActionEditRoute(it)) },
             onOpenReminders = { nav.navigate(RemindersRoute()) },
             onCompleteReminder = vm::completeReminder,
             onNewReminder = { nav.navigate(RemindersRoute(create = true)) },
@@ -603,6 +623,8 @@ private fun RemindersDestination(graph: AppGraph, create: Boolean, nav: NavContr
                 date = row.at.toLocalDate(),
                 time = row.at.toLocalTime(),
                 repeat = row.repeat,
+                priority = row.priority,
+                hebrewRule = row.hebrewRule,
             )
         },
         onDelete = { vm.delete(it.id) },
@@ -624,7 +646,7 @@ private fun RemindersDestination(graph: AppGraph, create: Boolean, nav: NavContr
             initial = draft,
             now = LocalDateTime.now(graph.clock),
             onSave = { saved ->
-                vm.save(saved.id, saved.text, saved.at, saved.repeat)
+                vm.save(saved)
                 editing = null
             },
             onDismiss = { editing = null },

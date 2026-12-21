@@ -117,8 +117,11 @@ object HebrewTimes {
         if (words.size < 2 || SlotWords.key(words[0]) !in inWords) return null
         val d = HebrewDurations.parsePrefix(words, 1) ?: return null
         if (d.end != words.size || d.largestUnit >= HebrewDurations.DAY || d.seconds <= 0) return null
-        val minutes = (d.seconds + 59) / 60
-        return now.truncatedTo(ChronoUnit.MINUTES).plusMinutes(minutes).toLocalTime()
+        // From now itself, seconds included, and up to the next whole minute: at 10:15:50, "בעוד עשרים דקות" is 10:36,
+        // never 10:35, which comes before twenty minutes have passed (U49).
+        val at = now.plusSeconds(d.seconds)
+        val minute = at.truncatedTo(ChronoUnit.MINUTES)
+        return (if (minute == at) minute else minute.plusMinutes(1)).toLocalTime()
     }
 
     /** Parses [text] as a clock time without deciding AM/PM. */
