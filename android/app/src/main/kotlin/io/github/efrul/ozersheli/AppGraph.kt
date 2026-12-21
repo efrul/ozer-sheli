@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli
 
 import android.content.Context
 import io.github.efrul.ozersheli.actions.ActionStates
+import io.github.efrul.ozersheli.actions.runWidgetActionInPlace
 import io.github.efrul.ozersheli.assist.DeferredAssistantEngine
 import io.github.efrul.ozersheli.assist.EngineFactory
 import io.github.efrul.ozersheli.assist.SettingsChoices
@@ -22,6 +23,8 @@ import io.github.efrul.ozersheli.builtins.SavedPlaces
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.data.action.PersonalActions
+import io.github.efrul.ozersheli.data.action.Switch
+import io.github.efrul.ozersheli.data.action.SwitchState
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.prefs.ReminderRings
 import io.github.efrul.ozersheli.data.prefs.SettingsRepository
@@ -86,6 +89,7 @@ import io.github.efrul.ozersheli.stopwatch.Timers
 import io.github.efrul.ozersheli.stt.AndroidListeningCue
 import io.github.efrul.ozersheli.stt.ListeningCue
 import io.github.efrul.ozersheli.stt.SpeechEngines
+import io.github.efrul.ozersheli.ui.skills.SkillsIndex
 import io.github.efrul.ozersheli.updates.AndroidApkInspector
 import io.github.efrul.ozersheli.updates.AndroidInstalledApp
 import io.github.efrul.ozersheli.updates.AndroidInstalledPacks
@@ -100,13 +104,16 @@ import io.github.efrul.ozersheli.updates.WorkUpdateScheduler
 import io.github.efrul.ozersheli.widgets.WidgetDependencies
 import io.github.efrul.ozersheli.widgets.WidgetEvent
 import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.io.File
@@ -314,6 +321,17 @@ open class AppGraph(
         )
     }
 
+    /**
+     * For the widgets, which collect it in the process's scope: a state that cannot be read is unknown, never an
+     * exception that would end the collection (or, in tests, surface in the next one).
+     */
+    override fun switchStates(): Flow<Map<Switch, SwitchState>> = actionStates.observe(flowOf(Unit)).catch { e ->
+        if (e is CancellationException) throw e
+        emit(emptyMap())
+    }
+
+    override suspend fun runInPlace(id: String): Boolean = runWidgetActionInPlace(id)
+
     /** Neutral names for actions learned from history ("תתקשר לאמא" → "להתקשר לאמא"), from the Hebrew lexicon. */
     private val actionLabels: ActionLabels by lazy {
         ActionLabels(EngineFactory(context.assets, packStore).globalLexicon())
@@ -363,6 +381,9 @@ open class AppGraph(
 
     /** Packs imported from files, after review (docs/platform/updates.md §8). */
     val packStore: PackStore by lazy { PackStore(File(context.filesDir, "packs/imported")) }
+
+    /** What the skills screen shows: the packs in use, their tested sentences and answers (docs/design/screens.md §8). */
+    val skills: SkillsIndex by lazy { SkillsIndex(this) }
 
     /** The updater's notifications ("עדכונים" channel). */
     val updateNotifier: AndroidUpdateNotifier by lazy { AndroidUpdateNotifier(context) }

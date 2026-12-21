@@ -546,8 +546,6 @@
     <string name="settings_home_chip_candles">הדלקת נרות</string>
     <string name="settings_home_chip_off">בלי שבב</string>
     <string name="settings_packs">חבילות כישורים</string>
-    <string name="settings_packs_builtin">חבילות מובנות</string>
-    <string name="settings_packs_builtin_body">חבילות שמגיעות עם האפליקציה: %1$d</string>
     <string name="settings_packs_import">ייבוא חבילה מקובץ</string>
     <string name="settings_packs_import_body">ozpack, ‏pack.json או pack.yaml, עם סקירה לפני ההתקנה</string>
     <string name="settings_packs_no_key">בגרסה הזו אין מפתח לאימות חתימות, ולכן חבילה מיובאת תוצג כלא מאומתת.</string>
@@ -671,6 +669,42 @@
     <string name="pack_rollback_title">לחזור לגרסה %1$s של „%2$s”?</string>
     <string name="pack_rollback_body">הגרסה המותקנת (%1$s) תוסר. אפשר יהיה לעדכן שוב ממסך העדכונים.</string>
     <string name="pack_rolled_back">חזרתי לגרסה %1$s של „%2$s”</string>
+
+    <!-- Skills screen (docs/design/screens.md §8, "מסך שמלמד") -->
+    <string name="skills_title">כישורים</string>
+    <string name="skills_search">מה אפשר לעשות?</string>
+    <string name="skills_search_clear">ניקוי החיפוש</string>
+    <string name="skills_featured">שווה לנסות</string>
+    <string name="skills_untried">עוד לא נוסו</string>
+    <string name="skills_topics">לפי נושא</string>
+    <string name="skills_all">הצגת הכול</string>
+    <string name="skills_all_skills">כל הכישורים</string>
+    <string name="skills_try">ניסיון</string>
+    <string name="skills_try_named">ניסיון: „%1$s”</string>
+    <string name="skills_say">אפשר לומר</string>
+    <string name="skills_quoted">„%1$s”</string>
+    <string name="skills_effect_change">%1$s, אחרי אישור</string>
+    <string name="skills_confirm_title">לנסות את „%1$s”?</string>
+    <string name="skills_confirm_body">%1$s: זו בקשה אמיתית, והיא תתבצע כמו כל בקשה.</string>
+    <string name="skills_confirm">לנסות</string>
+    <string name="skills_none_title">לא מצאתי כישור כזה</string>
+    <string name="skills_none_body">אפשר לחפש במילה אחרת, או לבחור נושא.</string>
+    <string name="skills_open_screen">פתיחת המסך</string>
+    <string name="skills_origin_builtin">מגיע עם האפליקציה</string>
+    <string name="skills_origin_official">רשמי, חתום בידי הפרויקט</string>
+    <string name="skills_origin_imported">מיובא, לא מאומת</string>
+    <string name="skills_fact_tools">יכולות</string>
+    <string name="skills_fact_sentences">משפטים לנסות</string>
+    <string name="skills_fact_permissions">הרשאות</string>
+    <string name="skills_fact_no_permissions">בלי</string>
+    <string name="skills_manage">גרסה וניהול</string>
+    <string name="skills_version">גרסה %1$s</string>
+    <string name="skills_tools">מה יש בו</string>
+    <string name="skills_permissions_body">%1$d הרשאות של אנדרואיד, שמתבקשות כשצריך אותן</string>
+    <string name="skills_permissions_none">לא צריך אף הרשאה</string>
+    <string name="skills_manage_settings">הסרה וחזרה לגרסה קודמת</string>
+    <string name="skills_manage_settings_body">בהגדרות, תחת "חבילות כישורים"</string>
+    <string name="settings_packs_all_body">מה אפשר לבקש, עם משפטים לנסות. %1$d חבילות מגיעות עם האפליקציה.</string>
 
     <!-- Updates (docs/platform/updates.md, screens.md §12) -->
     <string name="channel_updates">עדכונים</string>

@@ -84,6 +84,7 @@ class EngineTest {
             interpretation("sms.send", "number" to SlotValue.Text("0521234567"), "text" to SlotValue.Text("שלום")),
         ),
         "בטל את הפעולה" to listOf(interpretation("assistant.undo")),
+        "לא תודה" to listOf(interpretation("assistant.undo", score = 0.65)),
         "מה אמרת" to listOf(interpretation("assistant.repeat")),
         "תנווט לדיזנגוף" to listOf(
             interpretation("navigate.to", "destination" to SlotValue.Entity(SlotType.PLACE, "דיזנגוף")),
@@ -397,16 +398,72 @@ class EngineTest {
         assertTrue(done.undoable)
         assertEquals(listOf("ביטול"), done.card?.actions)
         assertEquals("on", torchState)
-        assertEquals(Response.Done("ביטלתי את הפעולה האחרונה."), engine.undo())
+        assertEquals(Response.Done("ביטלתי: פנס (תדליק)."), engine.undo())
         assertEquals("off", torchState)
         assertEquals(Response.Failed("אין פעולה שאפשר לבטל.", "nothing to undo"), engine.undo())
 
         engine.handle(request("תדליק את הפנס"))
         val undone = assertInstanceOf(Response.Done::class.java, engine.handle(request("בטל את הפעולה")))
-        assertEquals("ביטלתי.", undone.say)
+        assertEquals("ביטלתי: פנס (תדליק).", undone.say)
         assertEquals("off", torchState)
         val nothing = assertInstanceOf(Response.Failed::class.java, engine.handle(request("בטל את הפעולה")))
         assertEquals("אין פעולה שאפשר לבטל.", nothing.say)
+    }
+
+    @Test
+    fun `undo in words after a question asks first which action it undoes, and says what it undid`() = runTest {
+        // U50: "בטל" after "מה אמרת?" used to remove the reminder set before it, with only "ביטלתי.".
+        var undone = 0
+        val reminders = FakeBuiltin("reminders.create") { BuiltinResult(undo = { undone++ }) }
+        val engine = engine(builtins = listOf(reminders))
+        assertInstanceOf(Response.Done::class.java, engine.handle(request("תזכיר לי לקנות חלב מחר בשמונה")))
+        assertInstanceOf(Response.Done::class.java, engine.handle(request("מה אמרת")))
+
+        val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request("בטל את הפעולה")))
+        assertEquals(0, undone)
+        assertEquals(
+            "הפעולה האחרונה שאפשר לבטל: תזכורת חדשה (לקנות חלב, מחר ב-08:00). לבטל אותה?",
+            asked.summary,
+        )
+        val done = assertInstanceOf(Response.Done::class.java, engine.handle(request("כן")))
+        assertEquals("ביטלתי: תזכורת חדשה (לקנות חלב, מחר ב-08:00).", done.say)
+        assertEquals(1, undone)
+        val nothing = assertInstanceOf(Response.Failed::class.java, engine.handle(request("בטל את הפעולה")))
+        assertEquals("אין פעולה שאפשר לבטל.", nothing.say)
+    }
+
+    @Test
+    fun `undo in words after a request not understood undoes nothing without asking`() = runTest {
+        val engine = engine()
+        engine.handle(request("תדליק את הפנס"))
+        assertInstanceOf(Response.NotUnderstood::class.java, engine.handle(request("משהו אחר לגמרי")))
+        assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request("בטל את הפעולה")))
+        assertEquals("on", torchState)
+        assertInstanceOf(Response.Done::class.java, engine.handle(request("לא")))
+        assertEquals("on", torchState)
+    }
+
+    @Test
+    fun `thanks after an action undoes nothing, and undo right after it still undoes the action`() = runTest {
+        val engine = engine()
+        engine.handle(request("תדליק את הפנס"))
+        assertInstanceOf(Response.NotUnderstood::class.java, engine.handle(request("לא תודה")))
+        assertEquals("on", torchState)
+        engine.handle(request("תודה"))
+        val undone = assertInstanceOf(Response.Done::class.java, engine.handle(request("בטל את הפעולה")))
+        assertEquals("ביטלתי: פנס (תדליק).", undone.say)
+        assertEquals("off", torchState)
+    }
+
+    @Test
+    fun `undo in words long after the action asks first`() = runTest {
+        var now = NOW
+        val engine = engine()
+        engine.handle(Request("תדליק את הפנס", now = now))
+        now = now.plusMinutes(10)
+        val asked = engine.handle(Request("בטל את הפעולה", now = now))
+        assertInstanceOf(Response.NeedsConfirmation::class.java, asked)
+        assertEquals("on", torchState)
     }
 
     @Test
