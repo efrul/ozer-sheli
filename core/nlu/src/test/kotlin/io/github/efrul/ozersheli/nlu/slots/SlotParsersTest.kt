@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.nlu.slots
 
+import com.kosherjava.zmanim.hebrewcalendar.JewishDate
 import io.github.efrul.ozersheli.nlu.ListEntry
 import io.github.efrul.ozersheli.nlu.TimePreference
 import io.github.efrul.ozersheli.nlu.match.HebrewFuzzy
@@ -459,5 +460,90 @@ class HebrewExpressionsTest {
     fun `operator words are known to the lattice`() {
         assertTrue(SlotWords.key("כפול") in HebrewExpressions.vocabulary)
         assertTrue(SlotWords.key("בחזקת") in HebrewExpressions.vocabulary)
+    }
+}
+
+/** U24: Hebrew dates and "a weekday in N weeks". Today is ו׳ בטבת תשפ״ז, a Wednesday. */
+class HebrewCalendarDatesTest {
+    private val today: LocalDate = NOW.toLocalDate()
+
+    @ParameterizedTest(name = "{0} → {1}")
+    @CsvSource(
+        delimiter = '|',
+        value = [
+            "כ״ו בטבת|2027-01-05", "כו בטבת|2027-01-05", "כו טבת|2027-01-05", "בכ״ו בטבת|2027-01-05",
+            "בכו בטבת|2027-01-05", "ב-כ״ו בטבת|2027-01-05", "עד כו טבת|2027-01-05", "לכ״ו בטבת|2027-01-05",
+            "ט״ו בשבט|2027-01-23", "טו בשבט|2027-01-23", "ט\"ו בשבט|2027-01-23", "26 בטבת|2027-01-05",
+            "עשרים ושישה בטבת|2027-01-05", "הראשון בניסן|2027-04-08", "א׳ בניסן|2027-04-08",
+            "ו׳ בטבת|2026-12-16", "ה׳ בטבת|2028-01-04", "כ״ו בטבת תשפ״ז|2027-01-05", "כו טבת תשפז|2027-01-05",
+            "כ״ו בטבת ה׳תשפ״ז|2027-01-05", "כ״ו בטבת בשנת תשפ״ח|2028-01-25", "י״ב בחודש ניסן|2027-04-19",
+            "יג במר חשוון|2027-11-13", "ט׳ במנחם אב|2027-08-12", "יד באדר|2027-03-23", "יד באדר ב׳|2027-03-23",
+            "יד באדר א׳|2027-02-21", "יד באדר א|2027-02-21", "יד באדר ראשון|2027-02-21", "ג תמוז|2027-07-08",
+            "בכ בטבת|2026-12-30", "בא׳ בניסן|2027-04-08", "בג׳ בתמוז|2027-07-08",
+        ],
+    )
+    fun `reads a Hebrew date`(text: String, expected: String) {
+        assertEquals(expected, HebrewDates.parse(text, today).toString())
+    }
+
+    @Test
+    fun `adar I and II are plain adar in a common year`() {
+        // 5788 is a common year: Purim is יד באדר, 2028-03-12.
+        val inCommonYear = LocalDate.of(2027, 12, 1)
+        for (t in listOf("יד באדר", "יד באדר א׳", "יד באדר ב׳")) {
+            assertEquals("2028-03-12", HebrewDates.parse(t, inCommonYear).toString(), t)
+        }
+    }
+
+    @Test
+    fun `a day the month lacks this year moves to the next year that has it`() {
+        // Kislev has 29 days in some years: ל׳ בכסלו falls in the next year whose Kislev has 30.
+        val date = HebrewDates.parse("ל׳ בכסלו", today)!!
+        val jewish = JewishDate(date)
+        assertEquals(30, jewish.jewishDayOfMonth)
+        val short = (5788..5800).first { JewishDate(it, JewishDate.KISLEV, 1).daysInJewishMonth == 29 }
+        assertTrue(jewish.jewishYear <= short)
+        assertNull(HebrewDates.parse("ל׳ בכסלו ה׳ ${HebrewYears.letters(short)}", today))
+    }
+
+    @Test
+    fun `letters without a month or a single unmarked letter are not a date`() {
+        for (t in listOf("כו", "טו", "ב טבת", "ה בטבת", "יה בשבט", "לא בטבת", "ב״א בטבת", "כו׳ בטבת")) {
+            assertNull(HebrewDates.parse(t, today), t)
+        }
+    }
+
+    @ParameterizedTest(name = "{0} → {1}")
+    @CsvSource(
+        delimiter = '|',
+        value = [
+            "יום חמישי עוד שבועיים|2026-12-31", "ביום חמישי בעוד שבועיים|2026-12-31", "חמישי עוד שבוע|2026-12-24",
+            "בעוד שבועיים ביום חמישי|2026-12-31", "עוד שבוע ביום ראשון|2026-12-20",
+            "ביום שני בעוד שלושה שבועות|2027-01-04", "יום ראשון עוד שבועיים|2026-12-27",
+        ],
+    )
+    fun `reads a weekday in some weeks`(text: String, expected: String) {
+        assertEquals(expected, HebrewDates.parse(text, today).toString())
+    }
+}
+
+/** Hebrew years in letters, for the tests: 5789 → "תשפט". */
+private object HebrewYears {
+    private val LETTERS = listOf(
+        400 to 'ת', 300 to 'ש', 200 to 'ר', 100 to 'ק', 90 to 'צ', 80 to 'פ', 70 to 'ע', 60 to 'ס',
+        50 to 'נ', 40 to 'מ', 30 to 'ל', 20 to 'כ', 10 to 'י', 9 to 'ט', 8 to 'ח', 7 to 'ז',
+        6 to 'ו', 5 to 'ה', 4 to 'ד', 3 to 'ג', 2 to 'ב', 1 to 'א',
+    )
+
+    fun letters(year: Int): String {
+        var n = year % 1000
+        val out = StringBuilder()
+        for ((v, c) in LETTERS) {
+            while (n >= v) {
+                out.append(c)
+                n -= v
+            }
+        }
+        return out.toString()
     }
 }

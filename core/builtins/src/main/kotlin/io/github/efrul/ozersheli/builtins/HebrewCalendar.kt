@@ -149,7 +149,8 @@ class HebcalConvert(private val dates: HebrewDates = HebrewDates()) : Builtin {
 /**
  * `hebcal.next { event }` → `date`, `daysLeft`, `text` ("עוד 12 ימים"), `name`, `hebrew`, `weekday`. [event] is
  * `shabbat`, `rosh_chodesh`, `holiday` (the next holiday of any kind), a holiday by id or Hebrew name (`chanukah`,
- * "פסח"), or a day of a Hebrew month: "23 shvat", "כ״ג בשבט", "ג׳ תמוז" (its `name` is then the date, "כ״ג בשבט").
+ * "פסח"), a day of a Hebrew month: "23 shvat", "כ״ג בשבט", "ג׳ תמוז" (its `name` is then the date, "כ״ג בשבט"), or a
+ * date as the date slot gives it, `2027-01-05` (its `name` is its Hebrew date; a date that has passed fails).
  * Today counts: during Chanukah, the next Chanukah is today.
  */
 class HebcalNext(private val dates: HebrewDates = HebrewDates()) : Builtin {
@@ -157,12 +158,18 @@ class HebcalNext(private val dates: HebrewDates = HebrewDates()) : Builtin {
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
         val event = Args.requireText(args, "event")
-        val test = Events.find(event) ?: throw ArgumentException("unknown event '$event'")
         val today = context.now.toLocalDate()
-        val date = generateSequence(today) { it.plusDays(1) }
-            .take(MAX_DAYS)
-            .firstOrNull { test(it, dates.calendar(it)) }
-            ?: throw ArgumentException("no '$event' within a year")
+        // A date the date slot already read ("כ״ו בטבת", "5 בינואר"): count the days to it, however far.
+        val exact = runCatching { LocalDate.parse(event.trim()) }.getOrNull()
+        val date = if (exact != null) {
+            exact.takeIf { !it.isBefore(today) } ?: throw ArgumentException("'$event' has passed")
+        } else {
+            val test = Events.find(event) ?: throw ArgumentException("unknown event '$event'")
+            generateSequence(today) { it.plusDays(1) }
+                .take(MAX_DAYS)
+                .firstOrNull { test(it, dates.calendar(it)) }
+                ?: throw ArgumentException("no '$event' within a year")
+        }
         val days = ChronoUnit.DAYS.between(today, date)
         BuiltinResult(
             data = mapOf(
@@ -172,6 +179,7 @@ class HebcalNext(private val dates: HebrewDates = HebrewDates()) : Builtin {
                 // "The next holiday" names the day it found, a day of a month is its date, and a named event keeps
                 // its own name.
                 "name" to when {
+                    exact != null -> dates.format(date, withYear = date.isAfter(today.plusYears(1)))
                     Events.isDayOfMonth(event) -> dates.format(date, withYear = false)
                     else -> dates.holiday(date)?.takeIf { Events.isGeneric(event) } ?: Events.label(event)
                 },

@@ -1,0 +1,42 @@
+{"id": "date-0001", "text": "מה התאריך הלועזי של ט״ו בשבט", "tool": "hebcal.convert", "params": {"date": "2027-01-23"}, "tags": ["hebrew-date"], "now": "2026-12-16T10:00"}
+{"id": "date-0002", "text": "מה התאריך הלועזי של טו בשבט", "tool": "hebcal.convert", "params": {"date": "2027-01-23"}, "tags": ["hebrew-date", "asr"], "now": "2026-12-16T10:00"}
+{"id": "date-0003", "text": "איזה תאריך לועזי יוצא כ״ג בשבט", "tool": "hebcal.convert", "params": {"date": "2027-01-31"}, "tags": ["hebrew-date"], "now": "2026-12-16T10:00"}
+{"id": "date-0004", "text": "כ״ה באלול זה איזה תאריך לועזי", "tool": "hebcal.convert", "params": {"date": "2027-09-27"}, "tags": ["hebrew-date"], "now": "2026-12-16T10:00"}
+{"id": "date-0005", "text": "באיזה יום בשבוע יוצא יד באדר ב", "tool": "hebcal.convert", "params": {"date": "2027-03-23"}, "tags": ["hebrew-date", "asr"], "now": "2026-12-16T10:00"}
+{"id": "date-0006", "text": "מתי יוצא ה׳ באייר בלועזי", "tool": "hebcal.convert", "params": {"date": "2027-05-12"}, "tags": ["hebrew-date"], "now": "2026-12-16T10:00"}
+{"id": "date-0007", "text": "תמירי לי את י״ח באייר ללועזי", "tool": "hebcal.convert", "params": {"date": "2027-05-25"}, "tags": ["hebrew-date", "fem"], "now": "2026-12-16T10:00"}
+{"id": "date-0008", "text": "מה התאריך האזרחי של כו טבת", "tool": "hebcal.convert", "params": {"date": "2027-01-05"}, "tags": ["hebrew-date", "asr"], "now": "2026-12-16T10:00"}
+{"id": "date-0009", "text": "איזה יום יוצא ראש השנה א׳ בתשרי תשפ״ח", "tool": "hebcal.convert", "params": {"date": "2027-10-02"}, "tags": ["hebrew-date", "indirect"], "now": "2026-12-16T10:00"}
+{"id": "date-0010", "text": "כמה ימים נשארו עד כ׳ בטבת", "tool": "hebcal.until", "params": {"date": "2026-12-30"}, "tags": ["hebrew-date"], "now": "2026-12-16T10:00"}
+{"id": "date-0011", "text": "כמה זמן עד כו טבת", "tool": "hebcal.until", "params": {"date": "2027-01-05"}, "tags": ["hebrew-date", "asr", "short"], "now": "2026-12-16T10:00"}
+{"id": "date-0012", "text": "עוד כמה זמן ליב בניסן", "tool": "hebcal.until", "params": {"date": "2027-04-19"}, "tags": ["hebrew-date", "asr"], "now": "2026-12-16T10:00"}
+{"id": "date-0013", "text": "עוד כמה ימים לי״א במרחשוון", "tool": "hebcal.until", "params": {"date": "2027-11-11"}, "tags": ["hebrew-date"], "now": "2026-12-16T10:00"}
+{"id": "date-0014", "text": "כמה שבועות נשארו עד ג תמוז", "tool": "hebcal.until", "params": {"date": "2027-07-08"}, "tags": ["hebrew-date", "asr"], "now": "2026-12-16T10:00"}
+{"id": "date-0015", "text": "מתי יוצא ט׳ במנחם אב השנה", "tool": "hebcal.until", "params": {"date": "2027-08-12"}, "tags": ["hebrew-date", "indirect"], "now": "2026-12-16T10:00"}
+{"id": "date-0016", "text": "כמה ימים יש עד כ״ה בכסלו", "tool": "hebcal.until", "params": {"date": "2027-12-25"}, "tags": ["hebrew-date"], "now": "2026-12-16T10:00"}
+{"id": "date-0017", "text": "עוד כמה זמן עד יז בתמוז", "tool": "hebcal.until", "params": {"date": "2027-07-22"}, "tags": ["hebrew-date", "asr"], "now": "2026-12-16T10:00"}
+{"id": "date-0018", "text": "תזכיר לי בכ״ו בטבת לשלם ארנונה", "tool": "reminders.create", "params": {"text": "לשלם ארנונה", "when": "2027-01-05T09:00"}, "tags": ["hebrew-date", "masc"], "now": "2026-12-16T10:00"}
+{"id": "date-0019", "text": "תזכירי לי בכו טבת בשמונה בערב להתקשר לסבתא", "tool": "reminders.create", "params": {"text": "להתקשר לסבתא", "when": "2027-01-05T20:00"}, "tags": ["hebrew-date", "fem", "asr"], "now": "2026-12-16T10:00"}
+{"id": "date-0020", "text": "תזכורת ביב ניסן לקנות מצות", "tool": "reminders.create", "params": {"text": "לקנות מצות", "when": "2027-04-19T09:00"}, "tags": ["hebrew-date", "short", "asr"], "now": "2026-12-16T10:00"}
+{"id": "date-0021", "text": "תזכירו לי לשלוח ברכה בי״ג באדר א׳", "tool": "reminders.create", "params": {"text": "לשלוח ברכה", "when": "2027-02-20T09:00"}, "tags": ["hebrew-date", "plural"], "now": "2026-12-16T10:00"}
+{"id": "date-0022", "text": "להזכיר לי בא׳ בניסן בעשר בבוקר לבדוק את הדוד", "tool": "reminders.create", "params": {"text": "לבדוק את הדוד", "when": "2027-04-08T10:00"}, "tags": ["hebrew-date", "infinitive"], "now": "2026-12-16T10:00"}
+{"id": "date-0023", "text": "תזכיר לי לקנות פרחים בכ״ט בטבת", "tool": "reminders.create", "params": {"text": "לקנות פרחים", "when": "2027-01-08T09:00"}, "tags": ["hebrew-date", "masc"], "now": "2026-12-16T10:00"}
+{"id": "date-0024", "text": "תזכיר לי בי׳ בשבט בתשע לחדש את המנוי", "tool": "reminders.create", "params": {"text": "לחדש את המנוי", "when": "2027-01-18T09:00"}, "tags": ["hebrew-date", "masc"], "now": "2026-12-16T10:00"}
+{"id": "date-0025", "text": "תזכירי לי בא׳ בשבט להחליף מסנן", "tool": "reminders.create", "params": {"when": "2027-01-09T09:00"}, "tags": ["hebrew-date", "fem"], "now": "2026-12-16T10:00"}
+{"id": "date-0026", "text": "תוסיף ליומן פגישה בכ״ו בטבת בשבע בערב", "tool": "calendar.add", "params": {"title": "פגישה", "when": "2027-01-05T19:00"}, "tags": ["hebrew-date", "masc"], "now": "2026-12-16T10:00"}
+{"id": "date-0027", "text": "תרשמי ביומן חתונה של מיכל בכג שבט בשמונה בערב", "tool": "calendar.add", "params": {"title": "חתונה של מיכל", "when": "2027-01-31T20:00"}, "tags": ["hebrew-date", "fem", "asr"], "now": "2026-12-16T10:00"}
+{"id": "date-0028", "text": "תכניסו ליומן ארוחה משפחתית בט״ו בניסן", "tool": "calendar.add", "params": {"title": "ארוחה משפחתית", "when": "2027-04-22T09:00"}, "tags": ["hebrew-date", "plural"], "now": "2026-12-16T10:00"}
+{"id": "date-0029", "text": "תוסיף ליומן יום הולדת לאבא בח׳ בסיון", "tool": "calendar.add", "params": {"title": "יום הולדת לאבא", "when": "2027-06-13T09:00"}, "tags": ["hebrew-date", "masc"], "now": "2026-12-16T10:00"}
+{"id": "date-0030", "text": "תרשום ביומן ישיבת ועד בית בי״ד באדר בשש בערב", "tool": "calendar.add", "params": {"title": "ישיבת ועד בית", "when": "2027-03-23T18:00"}, "tags": ["hebrew-date", "masc"], "now": "2026-12-16T10:00"}
+{"id": "date-0031", "text": "תוסיפי ליומן טיול בחמשה עשר באב", "tool": "calendar.add", "params": {"title": "טיול", "when": "2027-08-18T09:00"}, "tags": ["hebrew-date", "fem", "words-num"], "now": "2026-12-16T10:00"}
+{"id": "date-0032", "text": "תכניס ליומן בר מצווה של יואב בכה אלול בשבע בערב", "tool": "calendar.add", "params": {"title": "בר מצווה של יואב", "when": "2027-09-27T19:00"}, "tags": ["hebrew-date", "masc", "asr"], "now": "2026-12-16T10:00"}
+{"id": "date-0033", "text": "מה יש לי ביומן בכ״ו בטבת", "tool": "calendar.events", "params": {"date": "2027-01-05"}, "tags": ["hebrew-date"], "now": "2026-12-16T10:00"}
+{"id": "date-0034", "text": "מה ביומן בטו שבט", "tool": "calendar.events", "params": {"date": "2027-01-23"}, "tags": ["hebrew-date", "asr", "short"], "now": "2026-12-16T10:00"}
+{"id": "date-0035", "text": "מה מתוכנן לי בי״ב בניסן", "tool": "calendar.events", "params": {"date": "2027-04-19"}, "tags": ["hebrew-date", "indirect"], "now": "2026-12-16T10:00"}
+{"id": "date-0036", "text": "מה יש ביומן בכ בטבת", "tool": "calendar.events", "params": {"date": "2026-12-30"}, "tags": ["hebrew-date", "asr"], "now": "2026-12-16T10:00"}
+{"id": "date-0037", "text": "תזכיר לי ביום חמישי עוד שבועיים לקנות חלב", "tool": "reminders.create", "params": {"text": "לקנות חלב", "when": "2026-12-31T09:00"}, "tags": ["masc", "relative-time"], "now": "2026-12-16T10:00"}
+{"id": "date-0038", "text": "תזכירי לי בעוד שבועיים ביום שלישי להתקשר לרופאה", "tool": "reminders.create", "params": {"text": "להתקשר לרופאה", "when": "2026-12-29T09:00"}, "tags": ["fem", "relative-time"], "now": "2026-12-16T10:00"}
+{"id": "date-0039", "text": "תזכורת ליום ראשון בעוד שבוע בשמונה לשים את הפח", "tool": "reminders.create", "params": {"text": "לשים את הפח", "when": "2026-12-20T08:00"}, "tags": ["short", "relative-time"], "now": "2026-12-16T10:00"}
+{"id": "date-0040", "text": "תוסיף ליומן פגישה עם רוני ביום שני עוד שלושה שבועות בעשר", "tool": "calendar.add", "params": {"title": "פגישה עם רוני", "when": "2027-01-04T10:00"}, "tags": ["masc", "relative-time"], "now": "2026-12-16T10:00"}
+{"id": "date-0041", "text": "מה יש לי ביומן ביום שישי בעוד שבוע", "tool": "calendar.events", "params": {"date": "2026-12-25"}, "tags": ["relative-time"], "now": "2026-12-16T10:00"}
+{"id": "date-0042", "text": "תזכירו לי חמישי עוד שבועיים בשבע בערב לסגור את החשבון", "tool": "reminders.create", "params": {"text": "לסגור את החשבון", "when": "2026-12-31T19:00"}, "tags": ["plural", "relative-time"], "now": "2026-12-16T10:00"}
