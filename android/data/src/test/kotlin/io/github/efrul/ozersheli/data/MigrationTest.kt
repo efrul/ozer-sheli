@@ -219,10 +219,29 @@ class MigrationTest {
         }
     }
 
-    /** Every version a phone can have opens as the last one, with its notes, reminders, lists and history. */
+    // Every version a phone can have opens as the last one, with its data: one test each, so the CI log names them.
+
     @Test
-    fun everyVersionOpensAsTheLastWithItsData() {
-        for (from in 1 until LAST) {
+    fun version1To7_keepsItsData() = opensAsTheLastWithItsData(from = 1)
+
+    @Test
+    fun version2To7_keepsItsData() = opensAsTheLastWithItsData(from = 2)
+
+    @Test
+    fun version3To7_keepsItsData() = opensAsTheLastWithItsData(from = 3)
+
+    @Test
+    fun version4To7_keepsItsData() = opensAsTheLastWithItsData(from = 4)
+
+    @Test
+    fun version5To7_keepsItsData() = opensAsTheLastWithItsData(from = 5)
+
+    @Test
+    fun version6To7_keepsItsData() = opensAsTheLastWithItsData(from = 6)
+
+    /** Notes, reminders, lists and history, and from version 4 an automation with a run, all kept at [LAST]. */
+    private fun opensAsTheLastWithItsData(from: Int) {
+        run {
             val name = "migration-from-$from.db"
             helper.createDatabase(name, from).use { db ->
                 db.execSQL(
