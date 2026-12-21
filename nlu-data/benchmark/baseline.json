@@ -4,21 +4,21 @@
     "date": "2026-12-21",
     "data": "nlu-data/benchmark/he",
     "lines": {
-        "core": 560,
-        "outOfScope": 109,
+        "core": 569,
+        "outOfScope": 114,
         "compound": 54,
         "noisy": 0
     },
     "metrics": {
         "intent": 97.7,
-        "slotF1": 95.3,
-        "exact": 94.8,
-        "rejection": 96.3,
+        "slotF1": 95.5,
+        "exact": 94.9,
+        "rejection": 96.5,
         "plans": 89.8,
         "noisyIntent": null,
         "futurePlans": 0.0,
-        "latencyP50Ms": 9.96,
-        "latencyP95Ms": 30.98
+        "latencyP50Ms": 9.68,
+        "latencyP95Ms": 30.07
     },
     "intents": {
         "alarm.dismiss": {
@@ -107,7 +107,7 @@
             "exact": 100.0
         },
         "calendar.add": {
-            "lines": 8,
+            "lines": 9,
             "accuracy": 100.0,
             "exact": 100.0
         },
@@ -182,7 +182,7 @@
             "exact": 100.0
         },
         "hebcal.until": {
-            "lines": 11,
+            "lines": 14,
             "accuracy": 100.0,
             "exact": 100.0
         },
@@ -207,7 +207,7 @@
             "exact": 100.0
         },
         "map.eta": {
-            "lines": 6,
+            "lines": 7,
             "accuracy": 100.0,
             "exact": 100.0
         },
@@ -317,7 +317,7 @@
             "exact": 71.4
         },
         "navigate.mode": {
-            "lines": 1,
+            "lines": 2,
             "accuracy": 100.0,
             "exact": 100.0
         },
@@ -392,9 +392,9 @@
             "exact": 83.3
         },
         "reminders.create": {
-            "lines": 25,
-            "accuracy": 96.0,
-            "exact": 96.0
+            "lines": 27,
+            "accuracy": 96.3,
+            "exact": 96.3
         },
         "reminders.list": {
             "lines": 9,
@@ -407,9 +407,9 @@
             "exact": 100.0
         },
         "reminders.repeat": {
-            "lines": 10,
-            "accuracy": 80.0,
-            "exact": 70.0
+            "lines": 11,
+            "accuracy": 81.8,
+            "exact": 72.7
         },
         "ringer.set": {
             "lines": 9,
@@ -547,8 +547,8 @@
             "exact": 100.0
         },
         "(out-of-scope)": {
-            "lines": 109,
-            "accuracy": 96.3
+            "lines": 114,
+            "accuracy": 96.5
         }
     },
     "tags": {
@@ -559,9 +559,9 @@
             "plans": 83.3
         },
         "asr": {
-            "lines": 35,
-            "intent": 97.0,
-            "exact": 93.9,
+            "lines": 37,
+            "intent": 97.1,
+            "exact": 94.3,
             "rejection": 100.0,
             "plans": 0.0
         },
@@ -584,7 +584,7 @@
             "plans": 73.3
         },
         "fem": {
-            "lines": 125,
+            "lines": 126,
             "intent": 99.0,
             "exact": 97.1,
             "rejection": 88.9,
@@ -614,9 +614,9 @@
             "exact": 100.0
         },
         "indirect": {
-            "lines": 90,
+            "lines": 92,
             "intent": 96.6,
-            "exact": 90.8,
+            "exact": 91.0,
             "rejection": 100.0,
             "plans": 0.0
         },
@@ -627,15 +627,15 @@
             "plans": 100.0
         },
         "masc": {
-            "lines": 207,
+            "lines": 210,
             "intent": 98.7,
-            "exact": 96.7,
-            "rejection": 87.0,
+            "exact": 96.8,
+            "rejection": 87.5,
             "plans": 87.5
         },
         "near-miss": {
-            "lines": 83,
-            "rejection": 95.2
+            "lines": 88,
+            "rejection": 95.5
         },
         "out-of-scope": {
             "lines": 38,
@@ -655,9 +655,9 @@
             "rejection": 100.0
         },
         "relative-time": {
-            "lines": 26,
-            "intent": 95.5,
-            "exact": 95.5,
+            "lines": 28,
+            "intent": 95.8,
+            "exact": 95.8,
             "plans": 100.0
         },
         "sequence": {
@@ -665,9 +665,9 @@
             "plans": 88.9
         },
         "short": {
-            "lines": 172,
-            "intent": 96.2,
-            "exact": 95.5,
+            "lines": 179,
+            "intent": 96.3,
+            "exact": 95.6,
             "rejection": 100.0,
             "plans": 100.0
         },

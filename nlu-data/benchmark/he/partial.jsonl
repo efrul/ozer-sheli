@@ -17,3 +17,12 @@
 {"id": "part-0017", "text": "תעיר אותי ביום שני בשש", "tool": null, "tags": ["near-miss", "masc"], "now": "2026-12-21T10:15"}
 {"id": "part-0018", "text": "תזכיר לי עוד עשרים שניות לכבות את הגז", "tool": "reminders.create", "params": {"text": "לכבות את הגז", "when": "2026-12-21T10:16:10"}, "tags": ["masc", "relative-time"], "now": "2026-12-21T10:15:50"}
 {"id": "part-0019", "text": "תזכירי לי בעוד עשר דקות להוציא את העוגה", "tool": "reminders.create", "params": {"text": "להוציא את העוגה", "when": "2026-12-21T10:25:50"}, "tags": ["fem", "relative-time"], "now": "2026-12-21T10:15:50"}
+{"id": "part-0020", "text": "עוד כמה זמן עד יב' שבט", "tool": "hebcal.until", "params": {"date": "2027-01-20"}, "tags": ["asr", "indirect"], "now": "2026-12-21T10:15"}
+{"id": "part-0021", "text": "עוד כמה זמן עד י ב בשבט", "tool": "hebcal.until", "params": {"date": "2027-01-20"}, "tags": ["asr", "indirect"], "now": "2026-12-21T10:15"}
+{"id": "part-0022", "text": "כ״ה באדר", "tool": "hebcal.until", "params": {"date": "2027-04-03"}, "tags": ["short"], "now": "2026-12-21T10:15"}
+{"id": "part-0023", "text": "לא תודה", "tool": null, "tags": ["short", "near-miss"], "now": "2026-12-21T10:15"}
+{"id": "part-0024", "text": "תתקשר", "tool": null, "tags": ["short", "near-miss"], "now": "2026-12-21T10:15"}
+{"id": "part-0025", "text": "כמה דקות ברגל לתחנה", "tool": "map.eta", "params": {"destination": "תחנה", "mode": "w"}, "tags": ["short"], "now": "2026-12-21T10:15"}
+{"id": "part-0026", "text": "מסלול בהליכה לפארק הירקון", "tool": "navigate.mode", "params": {"destination": "פארק הירקון", "mode": "walking"}, "tags": ["short"], "now": "2026-12-21T10:15"}
+{"id": "part-0027", "text": "תוסיף ליומן צום י״ז בתמוז", "tool": "calendar.add", "params": {"title": "צום י״ז בתמוז", "when": "2027-07-22T09:00"}, "tags": ["masc"], "now": "2026-12-21T10:15"}
+{"id": "part-0028", "text": "מה מצב הטלפון", "tool": null, "tags": ["short", "near-miss"], "now": "2026-12-21T10:15"}
