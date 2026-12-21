@@ -274,7 +274,7 @@ class AssistantControllerTest {
         c.onOption(choices.options.single())
         advanceUntilIdle()
         assertEquals("מה ברשימת הקניות", engine.requests.last().text)
-        assertEquals("lists.show", engine.requests.last().pick)
+        assertEquals("lists.show", engine.requests.last().tool)
 
         engine.next = Response.NeedsConfirmation("לשלוח לאמא: אני בדרך", card = null, token = "t-1")
         c.submitText("תשלח לאמא שאני בדרך")
@@ -310,7 +310,7 @@ class AssistantControllerTest {
             advanceUntilIdle()
             val picked = engine.requests.last()
             assertEquals(words, picked.text)
-            assertEquals("transit.route", picked.pick)
+            assertEquals("transit.route", picked.tool)
             assertEquals(words, c.state.value.heard)
 
             instant = instant.plusSeconds(600)
@@ -327,7 +327,7 @@ class AssistantControllerTest {
 
             c.runAgain(words, "transit.route")
             advanceUntilIdle()
-            assertEquals("transit.route", engine.requests.last().pick)
+            assertEquals("transit.route", engine.requests.last().tool)
         }
 
     @Test

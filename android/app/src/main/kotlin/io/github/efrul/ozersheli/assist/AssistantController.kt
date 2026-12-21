@@ -255,14 +255,14 @@ class AssistantController(
     }
 
     /**
-     * An option of "התכוונתם ל…": the words of the request, with the tool that was picked ([Request.pick]). Its label is
+     * An option of "התכוונתם ל…": the words of the request, with the tool that was picked ([Request.tool]). Its label is
      * not sent: "נסו שוב", "עריכה" and history would read it as a new request (U54).
      */
-    fun onOption(option: Suggestion) = submit(request(option.text, InputSource.TYPED).copy(pick = option.toolId))
+    fun onOption(option: Suggestion) = submit(request(option.text, InputSource.TYPED).copy(tool = option.toolId))
 
     /** "להריץ שוב" from history: [text] as it was said, as [toolId] when it ran as that tool. */
     fun runAgain(text: String, toolId: String? = null) {
-        if (text.isNotBlank()) submit(request(text.trim(), InputSource.TYPED).copy(pick = toolId))
+        if (text.isNotBlank()) submit(request(text.trim(), InputSource.TYPED).copy(tool = toolId))
     }
 
     /**

@@ -127,6 +127,10 @@ data class ResultCard(
     val actions: List<String> = emptyList(),
 )
 
+/**
+ * An option of a "did you mean": [label] on its button, [toolId] the tool it is, and [text] the words of the request it
+ * reads. A tap sends [text] with [Request.tool] = [toolId]; the label is never sent as a request (U54).
+ */
 data class Suggestion(val label: String, val toolId: String, val text: String)
 
 /**

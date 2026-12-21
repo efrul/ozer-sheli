@@ -83,6 +83,15 @@ class EngineTest {
         "תשלח לאבא שלום" to listOf(
             interpretation("sms.send", "number" to SlotValue.Text("0521234567"), "text" to SlotValue.Text("שלום")),
         ),
+        "תשלח שלום" to listOf(
+            interpretation(
+                "sms.send",
+                "number" to SlotValue.Text("0521234567"),
+                "text" to SlotValue.Text("שלום"),
+                score = 0.75,
+            ),
+            interpretation("notes.create", "text" to SlotValue.Text("תשלח שלום"), score = 0.7),
+        ),
         "בטל את הפעולה" to listOf(interpretation("assistant.undo")),
         "מה אמרת" to listOf(interpretation("assistant.repeat")),
         "תנווט לדיזנגוף" to listOf(
@@ -340,7 +349,7 @@ class EngineTest {
         assertEquals(listOf("קרוב", "קרוב"), options.map { it.text })
         val note = options.single { it.toolId == "notes.create" }
 
-        val first = Request(note.text, now = NOW, pick = note.toolId)
+        val first = Request(note.text, now = NOW, tool = note.toolId)
         assertEquals("רשמתי: קרוב", assertInstanceOf(Response.Done::class.java, engine.handle(first)).say)
         assertEquals("notes.create", engine.lastUnderstood()?.toolId)
         // Sent again with nothing open: the same words, as the same tool, and not the torch that reads them best.
@@ -350,15 +359,18 @@ class EngineTest {
     }
 
     @Test
-    fun `a pick sent again asks before a tool that always asks, and other words are a request`() = runTest {
+    fun `a pick settles what was meant, and a tool that always asks still asks`() = runTest {
         val engine = engine()
-        val again = Request("תשלח לאבא שלום", now = NOW, pick = "sms.send")
-        assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(again))
+        assertInstanceOf(Response.DidYouMean::class.java, engine.handle(request("תשלח שלום")))
+        assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request("הראשון")))
         assertTrue(sms.calls.isEmpty())
-        val other = engine.handle(Request("תדליק את הפנס", now = NOW, pick = "notes.create"))
-        assertInstanceOf(Response.Done::class.java, other)
-        assertEquals("on", torchState)
-        assertTrue(notes.calls.isEmpty())
+
+        assertInstanceOf(Response.DidYouMean::class.java, engine.handle(request("תשלח שלום")))
+        val picked = Request("תשלח שלום", now = NOW, tool = "sms.send")
+        assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(picked))
+        // Sent again from history, with no choice open: it asks again.
+        assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(picked))
+        assertTrue(sms.calls.isEmpty())
     }
 
     @Test
