@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.HebrewYearlyDates
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
@@ -328,6 +329,33 @@ class BuiltinsTest {
         for (bad in listOf(0, 32, "עשירי")) {
             assertFalse("$bad", create.invoke(mapOf("text" to "x", "when" to "08:00", "day" to bad), context).ok)
         }
+        assertTrue(reminders.pending.first().isEmpty())
+    }
+
+    @Test
+    fun `reminders create sets a yearly Hebrew reminder on the date said`() = runTest {
+        val reminders = RemindersRepository(db.reminders(), clock, HebrewYearlyDates)
+        val create = RemindersCreate(reminders, FakeAlarms()) { zone }
+        // "כל שנה בכ״ו בטבת בשמונה": the date slot gives 26 Tevet 5787, 2027-01-05.
+        val args = mapOf(
+            "text" to "להתקשר לדודה רותי",
+            "when" to "08:00",
+            "date" to "2027-01-05",
+            "repeat" to "hebrew_yearly",
+        )
+        val result = create.invoke(args, context)
+        assertTrue(result.error, result.ok)
+        val saved = reminders.pending.first().single()
+        assertEquals(ReminderRepeat.HEBREW_YEARLY, saved.repeat)
+        assertEquals("2027-01-05T08:00", local(saved.triggerAt))
+        assertEquals(26 to 10, saved.hebrewDay to saved.hebrewMonth)
+        assertEquals("hebrew_yearly", result.data["repeat"])
+        // The next year on 26 Tevet 5788, 2028-01-25.
+        val next = reminders.nextOccurrence(saved, Instant.ofEpochMilli(saved.triggerAt))
+        assertEquals("2028-01-25T08:00", local(next.toEpochMilli()))
+        result.undo!!.invoke()
+        assertFalse(create.invoke(args + ("date" to "כ״ו בטבת"), context).ok)
+        assertFalse("a date that has passed", create.invoke(args + ("date" to "2026-12-01"), context).ok)
         assertTrue(reminders.pending.first().isEmpty())
     }
 

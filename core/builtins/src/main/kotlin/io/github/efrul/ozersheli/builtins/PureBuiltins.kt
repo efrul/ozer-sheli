@@ -502,6 +502,7 @@ object BuiltinCatalog {
                 "repeat" to p(ParamType.TEXT),
                 "days" to p(ParamType.WEEKDAYS),
                 "day" to p(ParamType.INTEGER),
+                "date" to p(ParamType.DATE),
             ),
             r("id" to ValueType.TEXT),
             undoable = true,

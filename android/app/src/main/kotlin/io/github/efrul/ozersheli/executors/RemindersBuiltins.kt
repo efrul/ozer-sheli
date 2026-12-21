@@ -12,6 +12,7 @@ import io.github.efrul.ozersheli.reminders.ReminderScheduler
 import io.github.efrul.ozersheli.skills.ParamValues
 import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.YearMonth
@@ -48,14 +49,17 @@ private fun repeatOf(value: String?): ReminderRepeat? = when (value?.trim()?.low
     "weekdays", "workdays" -> ReminderRepeat.WEEKDAYS
     "weekly", "week" -> ReminderRepeat.WEEKLY
     "monthly", "month" -> ReminderRepeat.MONTHLY
+    "hebrew_yearly", "hebrew-yearly" -> ReminderRepeat.HEBREW_YEARLY
     else -> null
 }
 
 /**
  * `reminders.create`: `text`, `when` (ISO-8601 date-time, `HH:mm`, or epoch millis), and how it repeats: `repeat`
- * (`none`, `daily`, `weekdays`, `weekly`, `monthly`) or `days` (weekday numbers 1–7, Sunday = 1, as a `weekdays`
- * param holds them). `day` (1–31) moves the first reminder to that day of the month, at the time of `when`
- * ([onDayOfMonth]): with `repeat: monthly`, "ב-10 בכל חודש". → `id`, `text`, `epochMillis`, `time`, `date` of the
+ * (`none`, `daily`, `weekdays`, `weekly`, `monthly`, `hebrew_yearly`) or `days` (weekday numbers 1–7, Sunday = 1, as a
+ * `weekdays` param holds them). `day` (1–31) moves the first reminder to that day of the month, at the time of `when`
+ * ([onDayOfMonth]): with `repeat: monthly`, "ב-10 בכל חודש". `date` (ISO-8601) moves it to that date, at the time of
+ * `when`: with `repeat: hebrew_yearly`, "כל שנה בכ״ו בטבת", and the reminder repeats on that date's Hebrew day and
+ * month. → `id`, `text`, `epochMillis`, `time`, `date` of the
  * first reminder ([reminderSchedule]). Fails for a time more than a minute in the past, or a bad `day`. Undo deletes
  * the reminders and their alarms.
  */
@@ -78,6 +82,11 @@ class RemindersCreate(
         if (day != null) {
             val time = LocalDateTime.ofInstant(at, zone).toLocalTime()
             at = onDayOfMonth(day, time, context.now).atZone(zone).toInstant()
+        }
+        if (args["date"] != null) {
+            val date = Args.string(args, "date")?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() }
+                ?: return BuiltinResult.fail("bad date")
+            at = date.atTime(LocalDateTime.ofInstant(at, zone).toLocalTime()).atZone(zone).toInstant()
         }
         val now = context.now.atZone(zone).toInstant()
         if (at.isBefore(now.minusSeconds(60))) return BuiltinResult.fail("time is in the past")
