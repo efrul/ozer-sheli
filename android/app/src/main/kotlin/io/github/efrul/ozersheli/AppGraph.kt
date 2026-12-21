@@ -22,8 +22,6 @@ import io.github.efrul.ozersheli.builtins.PlacePosition
 import io.github.efrul.ozersheli.builtins.SavedPlaces
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
-import io.github.efrul.ozersheli.data.action.Action
-import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.PersonalActions
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
@@ -333,13 +331,6 @@ open class AppGraph(
     }
 
     override suspend fun runInPlace(id: String): Boolean = runWidgetActionInPlace(id)
-
-    /** The app's actions and then the user's own (U17), for "הפעולות שלי", its configuration and the tiles. */
-    override val actions: Flow<List<Action>>
-        get() = personalActions.actions.map { own -> ActionCatalog.all + own }.catch { e ->
-            if (e is CancellationException) throw e
-            emit(ActionCatalog.all)
-        }
 
     /** Neutral names for actions learned from history ("תתקשר לאמא" → "להתקשר לאמא"), from the Hebrew lexicon. */
     private val actionLabels: ActionLabels by lazy {

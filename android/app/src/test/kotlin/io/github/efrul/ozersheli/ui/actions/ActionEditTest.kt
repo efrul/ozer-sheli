@@ -164,13 +164,4 @@ class ActionEditTest {
         idleUntil { vm.state.value.tilesFull }
         assertTrue(vm.state.value.tilesFull)
     }
-
-    /** "הפעולות שלי" offers the user's own actions after the app's (U17). */
-    @Test
-    fun theWidgetOffersPersonalActions() = runBlocking {
-        graph.personalActions.save(Action("", "שלום בית", "lightbulb", ActionDoes.Say("תתקשר לנועה")))
-        val offered = graph.actions.first()
-        assertEquals(ActionCatalog.all, offered.dropLast(1))
-        assertEquals("שלום בית", offered.last().label)
-    }
 }
