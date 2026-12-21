@@ -76,8 +76,13 @@ class NotesDelete(private val notes: NotesRepository) : Builtin {
             ?: note?.let { notes.findByTitle(it) ?: notes.search(it).firstOrNull() }
             ?: return BuiltinResult.fail("note not found")
         if (context.dryRun) return BuiltinResult(data = target.toData())
+        // The rows and labels go with the note (CASCADE), so undo puts back a snapshot of all of it.
+        val snapshot = notes.snapshot(target.id)
         notes.delete(target.id)
-        return BuiltinResult(data = target.toData(), undo = { notes.restore(target) })
+        return BuiltinResult(data = target.toData(), undo = {
+            snapshot?.let { notes.restore(it) }
+                ?: notes.restore(target)
+        })
     }
 }
 

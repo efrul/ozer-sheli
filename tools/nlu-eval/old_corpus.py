@@ -107,8 +107,18 @@ def calls_log(text):
 
 
 def out_of_scope(text):
-    """Out of scope in the old assistant. Translation is translate.to from 2026-12-20 (app.translate)."""
-    return "translate.to" if text.startswith("תתרגם ") else None
+    """Out of scope in the old assistant. Translation is translate.to from 2026-12-20 (app.translate). From 2026-12-21
+    the questions that need the internet are answered that the assistant works without it (core.web, U74): the
+    weather, the news, sports results and exchange rates."""
+    if text.startswith("תתרגם "):
+        return "translate.to"
+    if re.search(r"מזג האוויר|גשם", text):
+        return "web.weather"
+    if re.search(r"החדשות|מי ניצח", text):
+        return "web.news"
+    if re.search(r"שער ה", text):
+        return "web.rates"
+    return None
 
 
 def switch(text):
