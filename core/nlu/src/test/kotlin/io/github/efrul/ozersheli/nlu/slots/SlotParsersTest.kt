@@ -479,7 +479,8 @@ class HebrewCalendarDatesTest {
             "כ״ו בטבת ה׳תשפ״ז|2027-01-05", "כ״ו בטבת בשנת תשפ״ח|2028-01-25", "י״ב בחודש ניסן|2027-04-19",
             "יג במר חשוון|2027-11-13", "ט׳ במנחם אב|2027-08-12", "יד באדר|2027-03-23", "יד באדר ב׳|2027-03-23",
             "יד באדר א׳|2027-02-21", "יד באדר א|2027-02-21", "יד באדר ראשון|2027-02-21", "ג תמוז|2027-07-08",
-            "בכ בטבת|2026-12-30", "בא׳ בניסן|2027-04-08", "בג׳ בתמוז|2027-07-08",
+            "בכ בטבת|2026-12-30", "בא׳ בניסן|2027-04-08", "בג׳ בתמוז|2027-07-08", "יב' שבט|2027-01-20",
+            "י ב בשבט|2027-01-20", "עד י ב בשבט|2027-01-20", "כ ה באדר|2027-04-03", "כו׳ בטבת|2027-01-05",
         ],
     )
     fun `reads a Hebrew date`(text: String, expected: String) {
@@ -508,7 +509,7 @@ class HebrewCalendarDatesTest {
 
     @Test
     fun `letters without a month or a single unmarked letter are not a date`() {
-        for (t in listOf("כו", "טו", "ב טבת", "ה בטבת", "יה בשבט", "לא בטבת", "ב״א בטבת", "כו׳ בטבת")) {
+        for (t in listOf("כו", "טו", "ב טבת", "ה בטבת", "יה בשבט", "לא בטבת", "ב״א בטבת")) {
             assertNull(HebrewDates.parse(t, today), t)
         }
     }
@@ -520,6 +521,7 @@ class HebrewCalendarDatesTest {
             "יום חמישי עוד שבועיים|2026-12-31", "ביום חמישי בעוד שבועיים|2026-12-31", "חמישי עוד שבוע|2026-12-24",
             "בעוד שבועיים ביום חמישי|2026-12-31", "עוד שבוע ביום ראשון|2026-12-20",
             "ביום שני בעוד שלושה שבועות|2027-01-04", "יום ראשון עוד שבועיים|2026-12-27",
+            "ביום שבת העשרים וחמש במרץ|2027-03-25", "יום שלישי כ״ו בטבת|2027-01-05", "ביום שלישי, 5 בינואר|2027-01-05",
         ],
     )
     fun `reads a weekday in some weeks`(text: String, expected: String) {
@@ -545,5 +547,30 @@ private object HebrewYears {
             }
         }
         return out.toString()
+    }
+}
+
+/** U49: a time from now counts from now itself, seconds included, and never comes early. */
+class RelativeTimeSecondsTest {
+    private val now: LocalDateTime = LocalDateTime.of(2026, 12, 21, 10, 15, 50)
+
+    @Test
+    fun `a date and time from now keeps the seconds`() {
+        assertEquals(LocalDateTime.of(2026, 12, 21, 10, 16, 10), HebrewDateTimes.parse("בעוד עשרים שניות", now))
+        assertEquals(LocalDateTime.of(2026, 12, 21, 10, 16, 10), HebrewDateTimes.parse("עוד עשרים שניות", now))
+        assertEquals(LocalDateTime.of(2026, 12, 21, 10, 25, 50), HebrewDateTimes.parse("בעוד עשר דקות", now))
+        // A part of a second rounds up.
+        val later = now.plusNanos(300_000_000)
+        assertEquals(LocalDateTime.of(2026, 12, 21, 10, 16, 11), HebrewDateTimes.parse("בעוד עשרים שניות", later))
+        // Days keep the minute.
+        assertEquals(LocalDateTime.of(2026, 12, 23, 10, 15), HebrewDateTimes.parse("בעוד יומיים", now))
+    }
+
+    @Test
+    fun `a time of day from now rounds up to the next minute`() {
+        assertEquals(java.time.LocalTime.of(10, 36), HebrewTimes.parse("בעוד עשרים דקות", now))
+        assertEquals(java.time.LocalTime.of(10, 17), HebrewTimes.parse("בעוד דקה", now))
+        // On the minute itself it is exact.
+        assertEquals(java.time.LocalTime.of(10, 35), HebrewTimes.parse("בעוד עשרים דקות", now.withSecond(0)))
     }
 }
