@@ -282,6 +282,7 @@ internal object PackSchema {
                 "engine" to Field(nonEmptyText, required = true),
                 "name" to Field(localizedText, required = true),
                 "description" to Field(localizedText),
+                "summary" to Field(localizedText),
                 "category" to Field(category),
                 "tags" to Field(ListShape(tag)),
                 "author" to Field(text),

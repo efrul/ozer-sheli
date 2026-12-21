@@ -1,9 +1,10 @@
 format: ozer-pack/1
 id: app.maps
-version: 0.1.0
-engine: ">=0.3.0"
+version: 0.1.2
+engine: ">=0.5.0"
 name: { he: "מפות ומקומות", en: "Maps and places" }
 description: { he: "מקום במפה, חיפוש בסביבה, זמן נסיעה, פקקים, ניווט בלי כבישי אגרה, שליחת המיקום, מקום החניה ומקומות שנשמרו, והקלטת מסלול ב-OsmAnd. ניווט רגיל: החבילה \"ניווט\"." }
+summary: { he: "למצוא מקום במפה, מה יש בסביבה, כמה זמן הנסיעה ואיפה החניה" }
 category: navigation
 tags: [maps, places, parking, location]
 author: ozer-sheli
@@ -308,12 +309,19 @@ tools:
         - "כמה זמן (לוקח|ייקח|יקח|זה לוקח|זה ייקח) [לי|לנו] (להגיע|לנסוע|ללכת) (מפה|מכאן) (ל|עד ){destination} [{mode}]"
         - "כמה זמן [לוקחת|תיקח|אורכת] <trip> [יש|זה] [מפה|מכאן] (ל|עד ){destination} [{mode}]"
         - "כמה זמן (נוסעים|הולכים) [מפה|מכאן] (ל|עד ){destination} [{mode}]"
+        # "כמה זמן הולכים ברגל לים": the way, before the destination.
+        - "כמה זמן (נוסעים|הולכים) {mode} [מפה|מכאן] (ל|עד ){destination}"
+        - "כמה (דקות|שעות) {mode} [מפה|מכאן] (ל|עד ){destination}"
         - "[תוך] כמה זמן (מגיע|מגיעה|מגיעים|מגיעות|אגיע|נגיע) ל{destination} [{mode}]"
         - "(<distance>|<how_far>|<how_many_km>) [יש|זה] [מפה|מכאן] (ל|עד ){destination}"
         - "<how_far> [מפה|מכאן] [זה|נמצא|נמצאת] {destination}"
         - "כמהזה (רחוק|רחוקה) [מפה|מכאן] (ל|עד ){destination}"
         - "[האם] יש <congestion> [עכשיו] (בדרך|בנסיעה) ל{destination}"
     examples:
+      - text: "כמה דקות ברגל לתחנה"
+        params: { destination: "תחנה", mode: w }
+      - text: "כמה זמן הולכים ברגל לים"
+        params: { destination: "ים", mode: w }
       - text: "כמה זמן לוקח לנסוע לחיפה"
         params: { destination: "חיפה" }
       - text: "כמה זמן לוקח ללכת לכותל ברגל"
@@ -365,10 +373,16 @@ tools:
         - "כמה זמן (לוקח|ייקח|יקח|זה לוקח|זה ייקח) [לי|לנו] (להגיע|לנסוע|ללכת) מ{origin} (ל|עד ){destination} [{mode}]"
         - "כמה זמן [לוקחת|תיקח|אורכת] <trip> מ{origin} (ל|עד ){destination} [{mode}]"
         - "כמה זמן (נוסעים|הולכים) מ{origin} (ל|עד ){destination} [{mode}]"
+        # "כמה זמן הולכים ברגל מהבית לספרייה": the way, before where from.
+        - "כמה זמן (נוסעים|הולכים|לוקח ללכת|לוקח לנסוע) {mode} מ{origin} (ל|עד ){destination}"
         - "(<distance>|<how_many_km>) [יש|זה] מ{origin} (ל|עד ){destination}"
         - "(<distance>|<how_many_km>) [יש] בין {origin} (ל|לבין |ו){destination}"
         - "<how_far> [זה] {destination} מ{origin}"
     examples:
+      - text: "כמה זמן הולכים ברגל מהבית לספרייה"
+        params: { origin: "הבית", destination: "ספרייה", mode: w }
+      - text: "כמה זמן לוקח לנסוע באופניים מהעבודה לפארק"
+        params: { origin: "העבודה", destination: "פארק", mode: b }
       - text: "מה המרחק מנתניה לעפולה"
         params: { origin: "נתניה", destination: "עפולה" }
       - text: "כמה זמן לוקח לנסוע מאשדוד לצפת"

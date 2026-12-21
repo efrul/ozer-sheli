@@ -228,7 +228,10 @@ private fun SearchField(
     )
 }
 
-/** "הכל", "מוצמדים" and a chip for each color in use (the design review, D10). A selected color chip turns off. */
+/**
+ * "הכל", "רשימות סימון", "עם תזכורת", a chip for each label, "מוצמדים" and a chip for each color in use (the design
+ * review, D10), each only when some note has it. A selected chip turns off.
+ */
 @Composable
 private fun FilterChips(state: NotesUiState, onFilter: (NotesFilter) -> Unit) {
     LazyRow(
@@ -240,6 +243,37 @@ private fun FilterChips(state: NotesUiState, onFilter: (NotesFilter) -> Unit) {
                 selected = state.filter == NotesFilter.All,
                 onClick = { onFilter(NotesFilter.All) },
                 label = { Text(stringResource(R.string.notes_filter_all)) },
+            )
+        }
+        if (state.hasChecklists) {
+            item(key = "checklists") {
+                val selected = state.filter == NotesFilter.Checklists
+                FilterChip(
+                    selected = selected,
+                    onClick = { onFilter(if (selected) NotesFilter.All else NotesFilter.Checklists) },
+                    label = { Text(stringResource(R.string.notes_filter_checklists)) },
+                )
+            }
+        }
+        if (state.hasReminders) {
+            item(key = "reminders") {
+                val selected = state.filter == NotesFilter.WithReminder
+                FilterChip(
+                    selected = selected,
+                    onClick = { onFilter(if (selected) NotesFilter.All else NotesFilter.WithReminder) },
+                    label = { Text(stringResource(R.string.notes_filter_reminders)) },
+                )
+            }
+        }
+        items(state.labels, key = { "label-$it" }) { label ->
+            val selected = state.filter == NotesFilter.Label(label)
+            FilterChip(
+                selected = selected,
+                onClick = { onFilter(if (selected) NotesFilter.All else NotesFilter.Label(label)) },
+                label = { Text(label) },
+                leadingIcon = {
+                    Icon(painterResource(OzerIcons.Label), contentDescription = null, Modifier.size(18.dp))
+                },
             )
         }
         if (state.hasPinned) {
@@ -305,13 +339,31 @@ private fun NotesGrid(state: NotesUiState, onOpen: (Note) -> Unit) {
             item(key = "pinned-header", span = StaggeredGridItemSpan.FullLine) {
                 SectionHeader(R.string.notes_section_pinned)
             }
-            items(state.pinned, key = { it.id }) { note -> NoteCard(note, onClick = { onOpen(note) }) }
+            items(state.pinned, key = {
+                it.id
+            }) { note ->
+                NoteCard(note, onClick = {
+                    onOpen(note)
+                }, items = state.items[note.id].orEmpty(), labels = state.labelsByNote[note.id].orEmpty())
+            }
             item(key = "others-header", span = StaggeredGridItemSpan.FullLine) {
                 SectionHeader(R.string.notes_section_others)
             }
-            items(state.others, key = { it.id }) { note -> NoteCard(note, onClick = { onOpen(note) }) }
+            items(state.others, key = {
+                it.id
+            }) { note ->
+                NoteCard(note, onClick = {
+                    onOpen(note)
+                }, items = state.items[note.id].orEmpty(), labels = state.labelsByNote[note.id].orEmpty())
+            }
         } else {
-            items(state.notes, key = { it.id }) { note -> NoteCard(note, onClick = { onOpen(note) }) }
+            items(state.notes, key = {
+                it.id
+            }) { note ->
+                NoteCard(note, onClick = {
+                    onOpen(note)
+                }, items = state.items[note.id].orEmpty(), labels = state.labelsByNote[note.id].orEmpty())
+            }
         }
     }
 }
@@ -330,110 +382,36 @@ private fun NotesList(state: NotesUiState, onOpen: (Note) -> Unit) {
     ) {
         if (state.sections) {
             item(key = "pinned-header") { SectionHeader(R.string.notes_section_pinned) }
-            items(state.pinned, key = { it.id }) { note -> NoteCard(note, onClick = { onOpen(note) }, maxLines = 3) }
+            items(state.pinned, key = {
+                it.id
+            }) { note ->
+                NoteCard(note, onClick = {
+                    onOpen(note)
+                }, maxLines = 3, items = state.items[note.id].orEmpty(), labels = state.labelsByNote[note.id].orEmpty())
+            }
             item(key = "others-header") { SectionHeader(R.string.notes_section_others) }
-            items(state.others, key = { it.id }) { note -> NoteCard(note, onClick = { onOpen(note) }, maxLines = 3) }
+            items(state.others, key = {
+                it.id
+            }) { note ->
+                NoteCard(note, onClick = {
+                    onOpen(note)
+                }, maxLines = 3, items = state.items[note.id].orEmpty(), labels = state.labelsByNote[note.id].orEmpty())
+            }
         } else {
-            items(state.notes, key = { it.id }) { note -> NoteCard(note, onClick = { onOpen(note) }, maxLines = 3) }
+            items(state.notes, key = {
+                it.id
+            }) { note ->
+                NoteCard(note, onClick = {
+                    onOpen(note)
+                }, maxLines = 3, items = state.items[note.id].orEmpty(), labels = state.labelsByNote[note.id].orEmpty())
+            }
         }
     }
 }
 
-/** The note editor: title, body, color and pin; saves by itself. */
+/** The note colors, one tap each; the last is the neutral one. */
 @Composable
-fun NoteEditorScreen(
-    draft: NoteDraft,
-    onChange: ((NoteDraft) -> NoteDraft) -> Unit,
-    onDelete: () -> Unit,
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val tint = OzerTheme.noteTint(draft.color)
-    var confirmDelete by remember { mutableStateOf(false) }
-    Scaffold(
-        modifier = modifier,
-        containerColor = tint.container,
-        contentColor = tint.content,
-        topBar = {
-            OzerTopBar(
-                title = stringResource(if (draft.id == 0L) R.string.note_new_title else R.string.note_edit_title),
-                onBack = onBack,
-                actions = {
-                    ActionIcon(
-                        icon = if (draft.pinned) OzerIcons.PinFilled else OzerIcons.Pin,
-                        description = stringResource(if (draft.pinned) R.string.note_unpin else R.string.note_pin),
-                        onClick = { onChange { it.copy(pinned = !it.pinned) } },
-                    )
-                    ActionIcon(OzerIcons.Delete, stringResource(R.string.note_delete), { confirmDelete = true })
-                },
-            )
-        },
-        bottomBar = {
-            ColorRow(
-                selected = draft.color,
-                onSelect = { color -> onChange { it.copy(color = color) } },
-                modifier = Modifier
-                    .navigationBarsPadding()
-                    .imePadding(),
-            )
-        },
-    ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 4.dp),
-        ) {
-            val fieldColors = TextFieldDefaults.colors(
-                focusedContainerColor = Color.Transparent,
-                unfocusedContainerColor = Color.Transparent,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-                focusedTextColor = tint.content,
-                unfocusedTextColor = tint.content,
-            )
-            TextField(
-                value = draft.title,
-                onValueChange = { v -> onChange { it.copy(title = v) } },
-                placeholder = {
-                    Text(stringResource(R.string.note_title_hint), style = MaterialTheme.typography.headlineSmall)
-                },
-                textStyle = MaterialTheme.typography.headlineSmall.copy(textDirection = TextDirection.Content),
-                colors = fieldColors,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            TextField(
-                value = draft.body,
-                onValueChange = { v -> onChange { it.copy(body = v) } },
-                placeholder = { Text(stringResource(R.string.note_body_hint)) },
-                textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
-                colors = fieldColors,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-            )
-        }
-    }
-    if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text(stringResource(R.string.note_delete_title)) },
-            text = { Text(stringResource(R.string.note_delete_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmDelete = false
-                    onDelete()
-                }) { Text(stringResource(R.string.action_delete)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.action_cancel)) }
-            },
-        )
-    }
-}
-
-@Composable
-private fun ColorRow(selected: String?, onSelect: (String?) -> Unit, modifier: Modifier = Modifier) {
+internal fun ColorRow(selected: String?, onSelect: (String?) -> Unit, modifier: Modifier = Modifier) {
     val tints = OzerTheme.noteTints
     LazyRow(
         modifier = modifier.fillMaxWidth(),

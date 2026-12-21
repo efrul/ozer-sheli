@@ -144,6 +144,35 @@ class AssistantScreenshotTest {
     )
 
     /**
+     * A stop's departures in rows (screens.md §18, the sketch transit-stop), as app.moovidos gives them: the line on a
+     * tile, its direction, the next one after it, and how soon at the end. Moovidos has the timetable only.
+     */
+    @Test
+    fun resultTransit() = overlay(
+        "assistant_result_transit",
+        AssistantUiState(
+            phase = AssistantPhase.RESULT,
+            heard = "מה יוצא מתחנה 2186",
+            heardByVoice = true,
+            result = Response.Done(
+                say = "בתחנה סילבר/הדקל:\nקו 71 לגילה: בעוד 4 דקות (08:04), ואחריו ב-08:19\nקו 12 לגבעת רם: בעוד 7 " +
+                    "דקות (08:07)\nקו 480 לתל אביב: ב-08:35\nקו 74 לרמות: מחר ב-05:42",
+                card = ResultCard(title = "זמני יציאה בתחנה", toolId = "moovidos.stop", icon = "navigation"),
+                rows = listOf(
+                    ResultRow("לגילה", "לפי הלוח · ואז 08:19", "4 דק׳", badge = "71", request = "קו 71 תחנה 2186"),
+                    ResultRow("לגבעת רם", "לפי הלוח", "7 דק׳", badge = "12", request = "קו 12 תחנה 2186"),
+                    ResultRow("לתל אביב", "לפי הלוח", "08:35", badge = "480", request = "קו 480 תחנה 2186"),
+                    ResultRow("לרמות", "לפי הלוח", "מחר 05:42", badge = "74", request = "קו 74 תחנה 2186"),
+                ),
+                followUps = listOf(
+                    FollowUp("לפתוח במובידוס", "לפתוח במובידוס את תחנה 2186", toolId = "moovidos.open_stop"),
+                    FollowUp("להתקשר למוקד", "להתקשר למוקד הקווים של תחנה 2186", toolId = "moovidos.call"),
+                ),
+            ).toResultUi(OTHER),
+        ),
+    )
+
+    /**
      * "לאיזה נועם?" (U7, screens.md §18, the sketch overlay-disambig): a row for each contact the name fits, with its
      * kind of number and the number; a tap calls it. Names and numbers are made up.
      */
@@ -288,6 +317,10 @@ class AssistantScreenshotTest {
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneResultRows() = resultRows()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneResultTransit() = resultTransit()
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)

@@ -65,11 +65,12 @@ class HomeOrderTest {
     fun talkBackMovesASectionUpOrDown() {
         var order: List<HomeSection>? = null
         show(HomeLayout(), CustomizeActions(onHomeOrder = { order = it }))
-        compose.onNodeWithText("הבא בתור").performCustomAccessibilityActionWithLabel("הזזה למעלה")
+        compose.onNodeWithText("גישה מהירה").performCustomAccessibilityActionWithLabel("הזזה למעלה")
         assertEquals(
             listOf(
-                HomeSection.UPCOMING,
+                HomeSection.QUICK,
                 HomeSection.SUGGESTED,
+                HomeSection.UPCOMING,
                 HomeSection.LISTS,
                 HomeSection.NOTES,
                 HomeSection.STATS,
@@ -77,7 +78,7 @@ class HomeOrderTest {
             ),
             order,
         )
-        compose.onNodeWithText("הבא בתור").assert(noAction("הזזה למעלה"))
+        compose.onNodeWithText("גישה מהירה").assert(noAction("הזזה למעלה"))
         compose.onNodeWithText("אוטומציות").assert(noAction("הזזה למטה"))
     }
 
@@ -86,14 +87,15 @@ class HomeOrderTest {
         var order: List<HomeSection>? = null
         show(HomeLayout(), CustomizeActions(onHomeOrder = { order = it }))
         compose.onNodeWithTag(HOME_HANDLE_TAG + HomeSection.SUGGESTED.name).performTouchInput {
-            // Two rows down: the section passes "הבא בתור" and "רשימות".
+            // Two rows down: the section passes "גישה מהירה" and "הבא בתור".
             swipe(start = center, end = Offset(center.x, center.y + height * 2.2f), durationMillis = 600)
         }
         assertEquals(
             listOf(
+                HomeSection.QUICK,
                 HomeSection.UPCOMING,
-                HomeSection.LISTS,
                 HomeSection.SUGGESTED,
+                HomeSection.LISTS,
                 HomeSection.NOTES,
                 HomeSection.STATS,
                 HomeSection.AUTOMATIONS,

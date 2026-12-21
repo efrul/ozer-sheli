@@ -256,6 +256,16 @@ class SuggestionRankerTest {
         val current = feed.current()
         assertEquals("say:תתקשר לאמא", current.first().id)
         assertEquals(current, feed.observe(ticks = flowOf(Unit)).first())
+
+        val hidden = SuggestionFeed(
+            history = flowOf(history),
+            pinned = flowOf(listOf("battery")),
+            signals = { SuggestionSignals(headphones = true) },
+            clock = clock,
+            hidden = flowOf(setOf("say:תתקשר לאמא", "battery")),
+        ).current()
+        assertTrue("לא להציע", hidden.none { it.id == "say:תתקשר לאמא" })
+        assertTrue("a pinned one stays", hidden.any { it.id == "battery" })
         assertNotNull(feed.find("media"))
         assertNull(feed.find("say:משהו אחר"))
     }
