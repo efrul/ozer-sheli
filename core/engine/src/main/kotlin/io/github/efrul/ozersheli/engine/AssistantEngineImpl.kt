@@ -283,6 +283,23 @@ class DefaultAssistantEngine(
 
     override suspend fun undo(): Response = mutex.withLock { undoLast() }
 
+    override suspend fun run(plan: Plan, label: String): Response = mutex.withLock {
+        val now = LocalDateTime.now(clock)
+        expire(now)
+        clearPending()
+        lastRun = null
+        val last = plan.steps.lastOrNull() ?: return@withLock Response.Failed(Texts.FAILED, "an empty plan")
+        understood = Understood(last.call, label, 1.0)
+        val asks = plan.steps.any { registry.tool(it.call)?.tool?.effectiveConfirm == ConfirmPolicy.ALWAYS }
+        val response = if (asks) {
+            val token = remember(Action.Run(plan), now)
+            Response.NeedsConfirmation(Texts.confirm(label), texts.card(last.call, label), token)
+        } else {
+            execute(plan, now)
+        }
+        response.also(::rememberSaid)
+    }
+
     /** Set by [proceed] and [clarify] while [handle] runs. */
     @Volatile
     private var understood: Understood? = null
