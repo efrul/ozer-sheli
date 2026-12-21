@@ -685,7 +685,7 @@ def check(pack, path, strict):
                            f'start engine at ">=0.4.0"')
                 break
 
-    # rows came in engine 0.4 (format.md §8.2); an older engine refuses the unknown field.
+    # rows came in engine 0.5 (format.md §8.2); an older engine refuses the unknown field.
     for t in tools:
         rows = t.get('rows')
         if rows is None:
@@ -702,8 +702,8 @@ def check(pack, path, strict):
             r.error(tw, 'each names a list of the result or of a step, such as result.items')
         if not isinstance(rows.get('title'), dict):
             r.error(tw, 'title is required, a mapping like { he: "{item.name}" }')
-        if floor is not None and floor < (0, 4, 0):
-            r.error(W, f'tool {t.get("id")}: rows came in engine 0.4.0; start engine at ">=0.4.0"')
+        if floor is not None and floor < (0, 5, 0):
+            r.error(W, f'tool {t.get("id")}: rows came in engine 0.5.0; start engine at ">=0.5.0"')
 
     if strict:
         r.errors += [f'{w} (--strict)' for w in r.warnings]

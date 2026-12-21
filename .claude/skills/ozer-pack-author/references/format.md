@@ -296,7 +296,7 @@ followups:
 - Write labels and requests in the infinitive ("להתקשר", "להוסיף"): the request is shown on the next card as what was
   heard, and the understanding knows the infinitive of every lexicon verb.
 
-### 8.2 Rows (`rows`, engine 0.4)
+### 8.2 Rows (`rows`, engine 0.5)
 
 An answer of several items (calls, lines, departures) is shown as rows under the first sentence of `say`, not as text.
 One row for each item of a list in the result:
@@ -400,6 +400,6 @@ A `plan` checks the compound reading: `kind`, `trigger`, `conditions` and `steps
   fails. A builtin a tool lists in `requires.builtins` is exempt: older apps leave that tool out.
 - `format: ozer-pack/1` changes only when the format itself breaks.
 - A pack that uses `followups` or the `|day` filter needs `engine: ">=0.3.0"`: older engines refuse the unknown field.
-  The same for `rows`, from `engine: ">=0.4.0"`.
+  The same for `rows`, from `engine: ">=0.5.0"`.
 - Engine 0.4: an optional param that was not said reaches a builtin as no value, not as the text `{param}` (§7). A
   pack that must also run on older engines writes `"{param|default:}"`.
