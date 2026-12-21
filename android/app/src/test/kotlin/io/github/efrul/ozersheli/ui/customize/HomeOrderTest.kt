@@ -55,7 +55,7 @@ class HomeOrderTest {
                     s to on
             }),
         )
-        compose.onNodeWithText("במכשיר").assertIsOff()
+        compose.onNodeWithText("נתונים").assertIsOff()
         compose.onNodeWithText("פתקים").assertIsOn().performClick()
         assertEquals(HomeSection.NOTES to false, change)
     }
