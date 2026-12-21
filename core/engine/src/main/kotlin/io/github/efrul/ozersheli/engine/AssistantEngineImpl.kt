@@ -419,6 +419,10 @@ class DefaultAssistantEngine(
     ): Response {
         val tool = registry.tool(read.toolId)?.tool
             ?: return Response.Failed(Texts.FAILED, "unknown tool '${read.toolId}'")
+        remember(read, now)
+        // Before anything else: a request that is held back changes nothing, and whoever answered its questions would hear
+        // only then that the phone is locked.
+        heldBack(listOf(tool.id))?.let { return it }
         val interpretation = withKeptAnswers(read, tool)
         remember(interpretation, now)
         val absent = tool.params.filter { (name, spec) ->
@@ -426,8 +430,6 @@ class DefaultAssistantEngine(
         }.keys
         val missing = (interpretation.missing.filter { interpretation.params[it] == null } + absent).distinct()
             .firstOrNull { it in tool.params }
-        // Before the questions of the request: whoever answered them would hear only then that the phone is locked.
-        heldBack(listOf(tool.id))?.let { return it }
         if (missing != null) {
             question = Question(interpretation, utterance, missing, confirmed, now)
             return ask(tool, missing, retry = false)
