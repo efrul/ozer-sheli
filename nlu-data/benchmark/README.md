@@ -166,6 +166,7 @@ ozer bench --pack core.reminders     # רק הכלים של חבילה אחת
 | 2026-12-18 | `cmp-0019`, `cmp-0022` | נכנסו הטריגרים של שעה ושל זמני היום: `schedule.weekly` הוא `trigger.time.at`, ו-`zmanim.before` הוא `trigger.zmanim`. השורות כבר לא `future` (נרשם כאן באיחור: התיוג השתנה יחד עם החבילה `core.automation`) |
 | 2026-12-18 | `cmp-0018`, `cmp-0020`, `cmp-0024` | נכנסו הטריגרים של הטלפון: `battery.below` הוא `trigger.battery.below`, `car.connected` הוא `trigger.car`, `charger.connected` הוא `trigger.charging`, ו-`time.between` הוא `condition.time.between`. `cmp-0018` ו-`cmp-0020` כבר לא `future`; `cmp-0024` נשארת `future`, כי "בלילה" בלי "אם" עוד לא נקרא כתנאי |
 | 2026-12-20 | `log-0043`, `log-0103` | נוספו כלים שעונים עליהן: "איש קשר חדש" הוא `contacts.new`, ו"תתרגם לי את זה לאנגלית" הוא `translate.screen` |
+| 2026-12-21 | `log-0036`, `log-0037`, `log-0104` | "שלום", "מה נשמע" ו"תודה רבה לך" כבר לא מחוץ לתחום: הם עברו לכלים החדשים `assistant.hello` ו-`assistant.thanks`, שעונים לברכה ולתודה (U62, החלטה מהסקירה). בלי התג `out-of-scope` |
 
 ## מגבלה ידועה
 
