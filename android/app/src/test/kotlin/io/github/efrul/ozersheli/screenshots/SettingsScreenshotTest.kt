@@ -161,12 +161,13 @@ class SettingsScreenshotTest {
         }
         compose.onNodeWithText("לשאול בכל פעם").assertExists()
         compose.captureRoot("settings_defaults")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("אפשר גם לומר", substring = true))
+        compose.captureRoot("settings_defaults_end")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("ניווט"))
         compose.onNodeWithText("ניווט").performClick()
         compose.captureScreen("settings_defaults_navigation")
         compose.onNodeWithText("אורגניק מאפס").performClick()
         assertEquals(listOf("core.navigation/nav_app" to "organic"), picked)
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("אפשר גם לומר", substring = true))
-        compose.captureRoot("settings_defaults_end")
     }
 
     /** Opened at a topic ("התאמה" on a skill's page), back leaves settings instead of showing the list. */
