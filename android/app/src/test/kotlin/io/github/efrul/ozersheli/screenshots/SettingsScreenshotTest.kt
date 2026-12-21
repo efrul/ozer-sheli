@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.screenshots
 
 import android.app.Application
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -94,6 +95,21 @@ class SettingsScreenshotTest {
         compose.captureRoot("settings_listen")
     }
 
+    /** "פרטיות": private requests on a locked phone, off until the user lets them run, and the history under them. */
+    @Test
+    fun settingsPrivacy() {
+        compose.setThemed {
+            SettingsScreen(
+                state = SettingsUiState(isDefaultAssistant = true, micGranted = true, version = "0.4.0"),
+                actions = SettingsActions(),
+                onBack = {},
+            )
+        }
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("פרטיות"))
+        compose.onNodeWithText("בקשות פרטיות בטלפון נעול").assertIsDisplayed()
+        compose.captureRoot("settings_privacy")
+    }
+
     /** The end of the settings: a version reads from left to right, and not "beta.1-0.4.0" (the use review, U14). */
     @Test
     fun settingsAbout() {
@@ -181,6 +197,10 @@ class SettingsScreenshotTest {
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("הקשבה אחרי שאלה"))
         compose.captureRoot("settings_listening")
     }
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneSettingsPrivacy() = settingsPrivacy()
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)

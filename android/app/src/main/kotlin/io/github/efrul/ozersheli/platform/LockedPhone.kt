@@ -10,12 +10,20 @@ import io.github.efrul.ozersheli.engine.PrivacyGate
  * password or owner, a request that shows something the user wrote or received, or sends something in their name, asks to
  * unlock it first. The rest works as it is: writing down a note or a reminder, calling, the time and the day's times, and
  * the phone's own switches.
+ *
+ * @param privateToo the user's switch, "בקשות פרטיות בטלפון נעול": on, nothing waits for the phone to be unlocked. Read
+ *   for each request.
  */
-class LockedPhone(private val context: Context) : PrivacyGate {
+class LockedPhone(private val context: Context, private val privateToo: suspend () -> Boolean) : PrivacyGate {
     override fun isPrivate(id: String): Boolean = id in PRIVATE
 
-    /** Never on a phone without a lock, nor where Android trusts that it is with its owner (Smart Lock). */
-    override fun isClosed(): Boolean = context.getSystemService(KeyguardManager::class.java).isDeviceLocked
+    /**
+     * Whether the phone is locked, whatever the switch says. Never on a phone without a lock, nor where Android trusts
+     * that it is with its owner (Smart Lock).
+     */
+    fun isLocked(): Boolean = context.getSystemService(KeyguardManager::class.java).isDeviceLocked
+
+    override suspend fun isClosed(): Boolean = isLocked() && !privateToo()
 
     companion object {
         /**

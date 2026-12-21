@@ -8,14 +8,18 @@ import android.os.PowerManager
 import android.speech.RecognizerIntent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.OzerApp
+import io.github.efrul.ozersheli.data.suggest.SuggestionCatalog
 import io.github.efrul.ozersheli.engine.InputSource
 import io.github.efrul.ozersheli.widgets.WidgetIntents
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -147,6 +151,39 @@ class AssistActivityTest {
         pass(seconds = 2)
         assertFalse(window.get().isFinishing)
         compose.onNodeWithText("פתיחת הנעילה").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the window over the lock screen is the one of an open phone when the user's switch is on`() {
+        keyguard.setIsDeviceLocked(true)
+        keyguard.setKeyguardLocked(true)
+        val torch = "פנס"
+        suggestTorch(privateWhileLocked = true)
+        val window = open(WidgetIntents.ACTION_OPEN_ASSISTANT).visible()
+        compose.waitUntil(timeoutMillis = 60_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            compose.onAllNodesWithText(torch).fetchSemanticsNodes().isNotEmpty()
+        }
+        controller(window).submitText("מה התזכורות שלי", InputSource.VOICE)
+        answer(window) { it.title?.startsWith("אין תזכורות") == true }
+        window.pause().stop().destroy()
+
+        // Off, as it is until the user turns it on: the suggested actions, which name people and reminders, are not shown.
+        suggestTorch(privateWhileLocked = false)
+        val held = open(WidgetIntents.ACTION_OPEN_ASSISTANT).visible()
+        runBlocking { app.graph.suggestions.observe().first() }
+        pass(seconds = 1)
+        assertEquals(AssistantPhase.IDLE, phase(held))
+        compose.onNodeWithText(torch).assertDoesNotExist()
+        controller(held).submitText("מה התזכורות שלי", InputSource.VOICE)
+        answer(held) { it.actions == listOf(ResultAction.UNLOCK) }
+    }
+
+    /** The settings of a window that opens without listening, and suggests the torch first whatever the hour is. */
+    private fun suggestTorch(privateWhileLocked: Boolean) = runBlocking {
+        app.graph.settings.setPrivateWhileLocked(privateWhileLocked)
+        app.graph.settings.setAutoListen(false)
+        app.graph.settings.setSuggestionPinned(SuggestionCatalog.TORCH, pinned = true)
     }
 
     @Test

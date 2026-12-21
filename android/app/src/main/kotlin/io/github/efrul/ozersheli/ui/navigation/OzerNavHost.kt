@@ -757,6 +757,7 @@ private fun SettingsDestination(
             onHeadset = { press -> graph.headsetButton.choose(context, press) },
             onOnboarding = { nav.navigate(OnboardingRoute) },
             onGrantMic = { micPermission.launch(Manifest.permission.RECORD_AUDIO) },
+            onPrivateWhileLocked = vm::setPrivateWhileLocked,
             onHistory = vm::setHistory,
             onClearHistory = vm::clearHistory,
             onOpenHistory = { nav.navigate(HistoryRoute) },

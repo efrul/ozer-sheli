@@ -48,6 +48,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import android.service.voice.VoiceInteractionSession as PlatformSession
 
@@ -80,7 +81,10 @@ class AssistantSession(context: Context) :
     /** Chips from the screen the window was opened over: read it aloud, and call a number on it (0.3, experimental). */
     private val screenChips = MutableStateFlow<List<ChipItem>>(emptyList())
 
-    /** Opened over the lock screen: the suggested actions, which name people and reminders, are not shown. */
+    /**
+     * Opened over the lock screen: the suggested actions, which name people and reminders, are not shown, unless the user
+     * lets private requests run there too.
+     */
     private val locked = MutableStateFlow(false)
 
     override fun onCreate() {
@@ -147,7 +151,9 @@ class AssistantSession(context: Context) :
         super.onShow(args, showFlags)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
-        locked.value = graph.lockedPhone.isClosed()
+        // Nothing private shows before the user's switch is read.
+        locked.value = graph.lockedPhone.isLocked()
+        scope.launch { locked.value = graph.lockedPhone.isClosed() }
         controller.reset()
         val mode = args?.getString(AssistantService.EXTRA_MODE)
         val listen = mode == WidgetIntents.MODE_LISTEN || (mode == null && assistantSettings.value.autoListen)

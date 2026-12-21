@@ -229,7 +229,7 @@ open class AppGraph(
     }
 
     /** Whether the phone is locked, and which requests wait for it to be unlocked. */
-    val lockedPhone: LockedPhone by lazy { LockedPhone(context) }
+    val lockedPhone: LockedPhone by lazy { LockedPhone(context) { settings.assistant.first().privateWhileLocked } }
     val headsetButton: HeadsetButton by lazy { HeadsetButton(context) }
     val intentLauncher: IntentLauncher by lazy { AndroidIntentLauncher(context) }
 

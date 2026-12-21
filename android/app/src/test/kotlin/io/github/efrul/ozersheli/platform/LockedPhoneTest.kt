@@ -23,6 +23,7 @@ import io.github.efrul.ozersheli.packs.PackStore
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -48,6 +49,36 @@ class LockedPhoneTest {
     private val factory by lazy { EngineFactory(app.assets, PackStore(File(folder.root, "imported"))) }
     private val ran = mutableListOf<String>()
 
+    /** "בקשות פרטיות בטלפון נעול" in the settings. */
+    private var privateToo = false
+
+    /** What waits for the phone to be unlocked. */
+    private val waiting = listOf(
+        "מה התזכורות שלי",
+        "מה ברשימת הקניות",
+        "מה יש לי מחר ביומן",
+        "מי התקשר אליי",
+        "מה המספר של אמא",
+        "מה ההתראות שלי",
+        "מה כתבתי על הביטוח",
+        "תשלח לאמא SMS אני בדרך",
+        // It does whatever the user built it to.
+        "תפעיל את המאקרו שינה",
+        // Not asked "איזה פתק למחוק?" first, only to hear after the answer that the phone is locked.
+        "תמחק פתק",
+        // Tools of the packs, by what they do inside: they read the reminders, a place that was saved as a note, or the
+        // screen, and send an SMS.
+        "בוקר טוב",
+        "איפה חניתי",
+        "איפה המקום ששמרתי בשם הבריכה",
+        "תתקשר למספר שעל המסך",
+        "תתרגם את המסך",
+        "תשלח לאמא את המיקום שלי",
+        // Saved, they would go on doing it on a locked phone.
+        "כל יום בשבע בבוקר תשלח לאמא SMS אני בדרך",
+        "כל יום בשבע בבוקר תקריא לי את התזכורות",
+    )
+
     /** Every platform builtin, answering that it found something. */
     private val builtins = PureBuiltins.catalog.keys.map { name ->
         object : Builtin {
@@ -55,7 +86,10 @@ class LockedPhoneTest {
 
             override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
                 ran += name
-                return BuiltinResult(data = mapOf("found" to true, "phone" to "0501234567", "text" to "הנה") + args)
+                val here = mapOf("lat" to 31.77, "lon" to 35.21)
+                return BuiltinResult(
+                    data = mapOf("found" to true, "phone" to "0501234567", "text" to "הנה") + here + args,
+                )
             }
         }
     }
@@ -73,7 +107,7 @@ class LockedPhoneTest {
             launcher,
             AllCapabilities,
             Clock.fixed(Instant.parse("2026-12-16T06:00:00Z"), ZoneId.of("Asia/Jerusalem")),
-            privacy = LockedPhone(app),
+            privacy = LockedPhone(app) { privateToo },
         )
     }
 
@@ -82,26 +116,7 @@ class LockedPhoneTest {
     @Test
     fun `a request that shows what is saved on the phone asks to unlock it first`() = runTest {
         keyguard.setIsDeviceLocked(true)
-        val private = listOf(
-            "מה התזכורות שלי",
-            "מה ברשימת הקניות",
-            "מה יש לי מחר ביומן",
-            "מי התקשר אליי",
-            "מה המספר של אמא",
-            "מה ההתראות שלי",
-            "מה כתבתי על הביטוח",
-            "תשלח לאמא SMS אני בדרך",
-            // Its summary reads the reminders.
-            "בוקר טוב",
-            // It does whatever the user built it to.
-            "תפעיל את המאקרו שינה",
-            // Not asked "איזה פתק למחוק?" first, only to hear after the answer that the phone is locked.
-            "תמחק פתק",
-            // Saved, they would go on doing it on a locked phone.
-            "כל יום בשבע בבוקר תשלח לאמא SMS אני בדרך",
-            "כל יום בשבע בבוקר תקריא לי את התזכורות",
-        )
-        for (text in private) {
+        for (text in waiting) {
             val held = ask(text)
             assertEquals("$text: $held", PrivacyGate.LOCKED, (held as? Response.Failed)?.reason)
             assertEquals(text, listOf(ResultAction.UNLOCK), held.toResultUi("אחר").actions)
@@ -111,6 +126,23 @@ class LockedPhoneTest {
         // Unlocked, the same request is answered.
         keyguard.setIsDeviceLocked(false)
         assertTrue(ask("מה התזכורות שלי") is Response.Done)
+    }
+
+    @Test
+    fun `with the switch in the settings on, nothing waits for the phone to be unlocked`() = runTest {
+        keyguard.setIsDeviceLocked(true)
+        privateToo = true
+        for (text in waiting) {
+            val answer = ask(text)
+            assertNotEquals("$text: $answer", PrivacyGate.LOCKED, (answer as? Response.Failed)?.reason)
+            // The next request is not an answer to what this one asked.
+            ask("ביטול")
+        }
+        assertTrue("$ran", ran.containsAll(listOf("reminders.list", "lists.show", "notes.search", "screen.read")))
+
+        // Turned off, the next request waits again.
+        privateToo = false
+        assertEquals(PrivacyGate.LOCKED, (ask("מה התזכורות שלי") as? Response.Failed)?.reason)
     }
 
     @Test
@@ -124,6 +156,8 @@ class LockedPhoneTest {
             "תוסיף חלב לרשימת הקניות",
             "תתקשר לאמא",
             "איפה אני",
+            // Written down there, and shown only on an unlocked phone.
+            "תזכור איפה חניתי",
         )
         for (text in open) {
             val answer = ask(text)
@@ -132,10 +166,14 @@ class LockedPhoneTest {
     }
 
     @Test
-    fun `it is closed only while the phone asks for its lock`() {
-        val phone = LockedPhone(app)
+    fun `it is closed only while the phone asks for its lock, and the switch is off`() = runTest {
+        val phone = LockedPhone(app) { privateToo }
         keyguard.setIsDeviceLocked(true)
         assertTrue(phone.isClosed())
+        privateToo = true
+        assertFalse(phone.isClosed())
+        assertTrue("the phone itself is locked all the same", phone.isLocked())
+        privateToo = false
         // The lock screen of a phone without a PIN, or at a trusted place, is only a picture.
         keyguard.setIsDeviceLocked(false)
         keyguard.setKeyguardLocked(true)

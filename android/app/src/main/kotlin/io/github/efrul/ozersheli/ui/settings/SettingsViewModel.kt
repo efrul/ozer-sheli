@@ -88,6 +88,7 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
             listenAfterQuestion = assistant.listenAfterQuestion,
             listeningSound = assistant.listeningSound,
             listeningVibration = assistant.listeningVibration,
+            privateWhileLocked = assistant.privateWhileLocked,
             headset = HeadsetPress.entries.associateWith(graph.headsetButton::answer),
             micGranted = graph.capabilities.canRecordAudio(),
             historyEnabled = assistant.historyEnabled,
@@ -188,6 +189,10 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     /** Saves the address of `home` or `work`; blank removes it. */
     fun setPlaceAddress(place: String, address: String?) {
         viewModelScope.launch { graph.settings.setPlaceAddress(place, address) }
+    }
+
+    fun setPrivateWhileLocked(enabled: Boolean) {
+        viewModelScope.launch { graph.settings.setPrivateWhileLocked(enabled) }
     }
 
     fun setHistory(enabled: Boolean) {

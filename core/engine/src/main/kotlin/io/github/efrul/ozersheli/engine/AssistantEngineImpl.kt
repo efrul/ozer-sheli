@@ -85,8 +85,8 @@ interface PrivacyGate {
     /** Whether the tool or builtin [id] shows what the user wrote or received, or sends something in their name. */
     fun isPrivate(id: String): Boolean
 
-    /** Whether private requests wait now. Asked for each one. */
-    fun isClosed(): Boolean
+    /** Whether private requests wait now. Asked for each one: the phone, or the user's setting, may have changed. */
+    suspend fun isClosed(): Boolean
 
     companion object {
         /** The [Response.Failed.reason] of a request that waits for the phone to be unlocked. */
@@ -254,7 +254,7 @@ class DefaultAssistantEngine(
     }
 
     /** The [open] question again, unless it is about something private and the phone was locked meanwhile. */
-    private fun askAgain(open: Response): Response {
+    private suspend fun askAgain(open: Response): Response {
         aboutPrivate = lastOpenPrivate
         return (if (lastOpenPrivate) lockedOut() else null) ?: open
     }
@@ -388,7 +388,7 @@ class DefaultAssistantEngine(
     }
 
     /** Medium confidence: confirm the only candidate, or offer the candidates. */
-    private fun clarify(results: List<Interpretation>, utterance: String, now: LocalDateTime): Response {
+    private suspend fun clarify(results: List<Interpretation>, utterance: String, now: LocalDateTime): Response {
         val candidates = results.filter { it.score >= config.suggestThreshold && it.toolId in registry }
             .distinctBy { it.toolId }
             .take(MAX_CHOICES)
@@ -419,6 +419,10 @@ class DefaultAssistantEngine(
     ): Response {
         val tool = registry.tool(read.toolId)?.tool
             ?: return Response.Failed(Texts.FAILED, "unknown tool '${read.toolId}'")
+        remember(read, now)
+        // Before anything else: a request that is held back changes nothing, and whoever answered its questions would hear
+        // only then that the phone is locked.
+        heldBack(listOf(tool.id))?.let { return it }
         val interpretation = withKeptAnswers(read, tool)
         remember(interpretation, now)
         val absent = tool.params.filter { (name, spec) ->
@@ -426,8 +430,6 @@ class DefaultAssistantEngine(
         }.keys
         val missing = (interpretation.missing.filter { interpretation.params[it] == null } + absent).distinct()
             .firstOrNull { it in tool.params }
-        // Before the questions of the request: whoever answered them would hear only then that the phone is locked.
-        heldBack(listOf(tool.id))?.let { return it }
         if (missing != null) {
             question = Question(interpretation, utterance, missing, confirmed, now)
             return ask(tool, missing, retry = false)
@@ -817,15 +819,15 @@ class DefaultAssistantEngine(
     }
 
     /** The answer in place of something private while the phone is locked; null while it is not. */
-    private fun lockedOut(): Response.Failed? =
+    private suspend fun lockedOut(): Response.Failed? =
         if (options.privacy?.isClosed() == true) Response.Failed(Texts.LOCKED, PrivacyGate.LOCKED) else null
 
     private fun Response.isLockedOut(): Boolean = this is Response.Failed && reason == PrivacyGate.LOCKED
 
-    private fun heldBack(plan: Plan): Response.Failed? = heldBack(plan.steps.map { it.call })
+    private suspend fun heldBack(plan: Plan): Response.Failed? = heldBack(plan.steps.map { it.call })
 
     /** What is said in place of going on with [calls], when one is private and the phone locked; null to go on. */
-    private fun heldBack(calls: List<String>): Response.Failed? {
+    private suspend fun heldBack(calls: List<String>): Response.Failed? {
         if (calls.none(::isPrivate)) return null
         aboutPrivate = true
         return lockedOut()

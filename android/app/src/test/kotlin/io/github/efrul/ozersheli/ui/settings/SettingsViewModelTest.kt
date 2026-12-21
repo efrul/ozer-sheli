@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.ui.settings
 
+import android.app.KeyguardManager
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -12,13 +13,14 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** The switches of "דיבור" (docs/design/screens.md §12): each is shown as it is saved, and saved as it is turned. */
+/** The switches of the assistant (docs/design/screens.md §12): each is shown as it is saved, and saved as it is turned. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36], application = OzerApp::class)
 class SettingsViewModelTest {
@@ -60,5 +62,18 @@ class SettingsViewModelTest {
             listOf(false, true, false),
             listOf(saved.listeningSound, saved.listeningVibration, saved.listenAfterQuestion),
         )
+    }
+
+    @Test
+    fun `private requests wait on a locked phone until their switch is turned on`() {
+        val locked = shadowOf(graph.context.getSystemService(KeyguardManager::class.java))
+        locked.setIsDeviceLocked(true)
+        vm.state.launchIn(scope)
+        await("off by default") { it.version.isNotEmpty() && !it.privateWhileLocked }
+        assertTrue(runBlocking { graph.lockedPhone.isClosed() })
+
+        vm.setPrivateWhileLocked(true)
+        await("on") { it.privateWhileLocked }
+        assertFalse(runBlocking { graph.lockedPhone.isClosed() })
     }
 }
