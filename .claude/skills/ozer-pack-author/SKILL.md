@@ -186,8 +186,10 @@ and say in your answer that `ozer test` has not been run.
 
 ### 9. Document and version
 
-- `skills/<pack-id>/README.md` in Hebrew: what the pack does, a table with version, category, permissions and apps,
-  then a section per tool (description, params, how it runs, a few examples), and notes on limits.
+- `skills/<pack-id>/README.md` in Hebrew: what the pack does, a table with version, engine, category, permissions and
+  apps, then a section per tool (description, params, how it runs, a few examples), and notes on limits. The "גרסה"
+  and "מנוע" rows give `version` and `engine` exactly as in `pack.yaml` (the engine in backticks, a note after it is
+  fine); in the repo, `docs-check` fails when they differ.
 - `skills/<pack-id>/CHANGELOG.md` with a `## [x.y.z] - YYYY-MM-DD` section listing what was added, changed or fixed.
 - `version` in `pack.yaml` follows SemVer: new sentences or fixes → patch; a new tool → minor; a renamed tool or
   param, or a changed param type → major. Inside the repo a pack is bumped once per app release: if its version already
@@ -212,7 +214,7 @@ and say in your answer that `ozer test` has not been run.
 - [ ] `confirm: always` on anything that sends, deletes or pays.
 - [ ] `say` is first-person past and gender-neutral, with a `he.fail`.
 - [ ] 10+ realistic examples (some with `params`), 3+ near-miss negatives, per tool with sentences.
-- [ ] README and CHANGELOG written, `version` bumped.
+- [ ] README and CHANGELOG written, `version` bumped, and the README's "גרסה" row says the new version.
 - [ ] Validation and tests run, or you said plainly that they could not be run.
 
 ## Safety

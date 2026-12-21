@@ -561,6 +561,40 @@ def check_conflict_markers(repo: Repo, files: list[Path]) -> list[Problem]:
     return problems
 
 
+_PACK_VERSION_RE = re.compile(r"^version:[ \t]*[\"']?([^\"'\s#]+)", re.MULTILINE)
+_PACK_ENGINE_RE = re.compile(r"^engine:[ \t]*[\"']([^\"']+)[\"']", re.MULTILINE)
+_README_ROW_RE = {
+    "version": re.compile(r"^\|[ \t]*גרסה[ \t]*\|[ \t]*`?([^|`]+?)`?[ \t]*\|", re.MULTILINE),
+    "engine": re.compile(r"^\|[ \t]*מנוע[ \t]*\|[ \t]*`([^`]+)`", re.MULTILINE),
+}
+
+
+def check_pack_readme_versions(root: Path) -> list[Problem]:
+    """The table at the top of a pack's README gives the `version` and `engine` of its pack.yaml."""
+    skills = root / "skills"
+    if not skills.is_dir():
+        return []
+    problems = []
+    for entry in sorted(os.scandir(skills), key=lambda e: e.name):
+        pack, readme = Path(entry.path) / "pack.yaml", Path(entry.path) / "README.md"
+        if not entry.is_dir() or not pack.is_file() or not readme.is_file():
+            continue
+        yaml, text = read_text(pack), read_text(readme)
+        line = line_index(text)
+        rel = f"skills/{entry.name}/README.md"
+        for key, pattern, label in (("version", _PACK_VERSION_RE, "גרסה"), ("engine", _PACK_ENGINE_RE, "מנוע")):
+            declared = pattern.search(yaml)
+            if not declared:
+                continue
+            row = _README_ROW_RE[key].search(text)
+            if not row:
+                problems.append(Problem(rel, 0, f"no '| {label} |' row with the pack's {key} ({declared.group(1)})"))
+            elif row.group(1).strip() != declared.group(1).strip():
+                message = f"'| {label} |' says {row.group(1).strip()}, pack.yaml says {declared.group(1).strip()}"
+                problems.append(Problem(rel, line(row.start()), message))
+    return problems
+
+
 def check_adr_status(root: Path) -> list[Problem]:
     adr_dir = root / ADR_DIR
     if not adr_dir.is_dir():
@@ -719,6 +753,7 @@ def run(root: Path, changelog_base: str | None = None) -> tuple[list[Problem], s
     problems += check_conflict_markers(repo, files)
     problems += check_project_map(root)
     problems += check_skill_readmes(root)
+    problems += check_pack_readme_versions(root)
     problems += check_adr_status(root)
     if changelog_base:
         problems += check_changelog(root, changelog_base)
