@@ -224,7 +224,7 @@ class DefaultAssistantEngine(
         understood = null
         aboutPrivate = false
         expire(now)
-        val before = OpenDialog(question, choice, confirmations.toMap(), lastRun)
+        val before = OpenDialog(question, choice, confirmations.toMap(), lastRun, compoundQuestion)
         val text = request.text.trim()
         val response = when {
             text.isEmpty() && request.alternatives.isEmpty() -> Response.NotUnderstood(Texts.EMPTY)
@@ -337,6 +337,7 @@ class DefaultAssistantEngine(
         confirmations.clear()
         before.confirmations.forEach { (token, pending) -> confirmations[token] = Pending(pending.action, now) }
         lastRun = before.lastRun?.run { LastRun(interpretation, utterance, now, undo) }
+        compoundQuestion = before.compoundQuestion?.copy(at = now)
     }
 
     private fun expire(now: LocalDateTime) {
@@ -1060,6 +1061,7 @@ class DefaultAssistantEngine(
         val choice: Choice?,
         val confirmations: Map<String, Pending>,
         val lastRun: LastRun?,
+        val compoundQuestion: CompoundQuestion?,
     )
 
     private sealed interface Action {
