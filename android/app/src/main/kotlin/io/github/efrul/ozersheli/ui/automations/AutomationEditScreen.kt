@@ -21,12 +21,15 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,6 +62,11 @@ data class AutomationEditActions(
     val onAddSwitch: (String, Boolean) -> Unit = { _, _ -> },
     val onAddRequest: (String) -> Unit = {},
     val onRemoveStep: (Int) -> Unit = {},
+    val onAddCondition: (AutomationTool) -> Unit = {},
+    val onConditionValue: (Int, String, JsonElement?) -> Unit = { _, _, _ -> },
+    val onRemoveCondition: (Int) -> Unit = {},
+    val onTryStep: (Int) -> Unit = {},
+    val onTried: () -> Unit = {},
     val onSave: () -> Unit = {},
     val onClose: () -> Unit = {},
 )
@@ -66,13 +74,21 @@ data class AutomationEditActions(
 /**
  * The manual automation editor (U18, docs/design/screens.md §7 "עורך ידני", sketches `auto-when` and `auto-then`):
  * "כאשר" with "מה מפעיל?" grouped as the sketch groups it, and only the values the chosen trigger needs; "אז" with the
- * steps in their order, from the app's switches or a request in words. "אם" and "בסיום" come next (U43, U42).
+ * steps in their order, from the app's switches or a request in words. "אם", with whether each condition holds now (U43), and "ניסיון" of a step. "בסיום" comes next (U42).
  */
 @Composable
 fun AutomationEditScreen(draft: AutomationDraft, actions: AutomationEditActions) {
     var choosing by rememberSaveable { mutableStateOf(false) }
     var adding by rememberSaveable { mutableStateOf(false) }
+    var conditioning by rememberSaveable { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(draft.tried) {
+        val tried = draft.tried ?: return@LaunchedEffect
+        snackbar.showSnackbar(tried)
+        actions.onTried()
+    }
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             OzerTopBar(
                 title = stringResource(R.string.automation_edit_new),
@@ -107,9 +123,37 @@ fun AutomationEditScreen(draft: AutomationDraft, actions: AutomationEditActions)
                 }
             }
 
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SectionTitle(stringResource(R.string.automation_edit_if), Modifier.weight(1f))
+                IconButton(onClick = { conditioning = true }, enabled = draft.conditionTools.isNotEmpty()) {
+                    Icon(
+                        painterResource(OzerIcons.Add),
+                        contentDescription = stringResource(R.string.automation_edit_add_condition),
+                    )
+                }
+            }
+            draft.conditions.forEachIndexed { index, condition ->
+                PickRow(condition.text ?: condition.tool.name, condition.tool.icon ?: "bolt", trailing = {
+                    IconButton(onClick = { actions.onRemoveCondition(index) }) {
+                        Icon(
+                            painterResource(OzerIcons.Close),
+                            contentDescription = stringResource(R.string.automation_edit_remove_step),
+                        )
+                    }
+                }, below = conditionState(condition)) {}
+                condition.tool.params.forEach { param ->
+                    ParamEditor(param, condition.args[param.name], emptyMap()) { name, value ->
+                        actions.onConditionValue(index, name, value)
+                    }
+                }
+            }
+
             SectionTitle(stringResource(R.string.automation_edit_then))
             draft.steps.forEachIndexed { index, step ->
                 PickRow(step.summary, "bolt", trailing = {
+                    TextButton(onClick = { actions.onTryStep(index) }) {
+                        Text(stringResource(R.string.action_edit_try))
+                    }
                     IconButton(onClick = { actions.onRemoveStep(index) }) {
                         Icon(
                             painterResource(OzerIcons.Close),
@@ -147,6 +191,16 @@ fun AutomationEditScreen(draft: AutomationDraft, actions: AutomationEditActions)
                 actions.onChooseTrigger(it)
             },
             onDismiss = { choosing = false },
+        )
+    }
+    if (conditioning) {
+        ConditionPicker(
+            draft.conditionTools,
+            onPick = {
+                conditioning = false
+                actions.onAddCondition(it)
+            },
+            onDismiss = { conditioning = false },
         )
     }
     if (adding) {
@@ -196,6 +250,31 @@ private fun TriggerPicker(triggers: List<AutomationTool>, onPick: (AutomationToo
                     )
                     tools.forEach { tool -> PickRow(tool.name, tool.icon ?: "bolt", inset = false) { onPick(tool) } }
                 }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+/** "מתקיים עכשיו", "לא מתקיים עכשיו", or "אי אפשר לבדוק" under a condition (U43); nothing before it is checked. */
+@Composable
+private fun conditionState(condition: ChosenCondition): String? = when {
+    !condition.checked -> null
+    condition.holds == true -> stringResource(R.string.automation_edit_holds)
+    condition.holds == false -> stringResource(R.string.automation_edit_holds_not)
+    else -> stringResource(R.string.automation_edit_holds_unknown)
+}
+
+/** "אם": the conditions of the packs, in the groups of the triggers. */
+@Composable
+private fun ConditionPicker(tools: List<AutomationTool>, onPick: (AutomationTool) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.automation_edit_which_condition)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                tools.forEach { tool -> PickRow(tool.name, tool.icon ?: "bolt", inset = false) { onPick(tool) } }
             }
         },
         confirmButton = {},
@@ -361,6 +440,7 @@ private fun PickRow(
     icon: String,
     inset: Boolean = true,
     trailing: @Composable () -> Unit = {},
+    below: String? = null,
     onClick: () -> Unit,
 ) {
     Surface(
@@ -379,7 +459,16 @@ private fun PickRow(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
             Icon(painterResource(OzerIcons.byName(icon)), contentDescription = null)
-            Text(label, Modifier.weight(1f))
+            Column(Modifier.weight(1f)) {
+                Text(label)
+                if (below != null) {
+                    Text(
+                        below,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             trailing()
         }
     }

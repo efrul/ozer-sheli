@@ -106,4 +106,29 @@ class AutomationEditTest {
         val plan = Plan(steps = emptyList(), kind = PlanKind.AUTOMATION, trigger = PlanCall("trigger.battery.full"))
         assertTrue(graph.engine.check(plan, emptyList()) is AutomationCheck.Failed)
     }
+
+    /** "אם" (U43): a condition says whether it holds now, is saved with the automation, and a step can be tried. */
+    @Test
+    fun aConditionSaysWhetherItHoldsNowAndIsSaved() {
+        val vm = AutomationEditViewModel(graph)
+        idleUntil { vm.state.value.conditionTools.isNotEmpty() }
+        vm.chooseTrigger(vm.state.value.triggers.single { it.id == "trigger.battery.full" })
+        vm.addCondition(vm.state.value.conditionTools.single { it.id == "condition.charging" })
+        idleUntil { vm.state.value.conditions.single().checked }
+        val condition = vm.state.value.conditions.single()
+        assertTrue("it says itself", condition.text != null)
+        assertTrue("held or not, it was checked", condition.checked)
+
+        vm.addSwitch("torch", on = false, said = "כיבוי")
+        vm.tryStep(0)
+        idleUntil { vm.state.value.tried != null }
+        assertNotNull("ניסיון says what it did", vm.state.value.tried)
+
+        vm.save(failed = "נכשל")
+        idleUntil { vm.state.value.done || vm.state.value.problem != null }
+        assertNull(vm.state.value.problem)
+        val saved = runBlocking { graph.automations.all() }.single()
+        assertTrue(saved.plan, saved.plan.contains("condition.charging"))
+        assertNotNull(saved.ifText)
+    }
 }

@@ -623,7 +623,8 @@ class PlanRunner(private val invoker: ToolInvoker, private val fields: ValueFiel
                 ok = !failed,
                 steps = steps,
                 conditionsMet = false,
-                say = conditions.say.orEmpty(),
+                // Which condition stopped it, for the run log (U43): "לא התקיים: בזמן טעינה".
+                say = conditions.say ?: conditions.text?.let { NOT_MET + it }.orEmpty(),
                 error = conditions.error,
             )
         }
@@ -645,13 +646,16 @@ class PlanRunner(private val invoker: ToolInvoker, private val fields: ValueFiel
 
         is ConditionNode.AnyOf -> combine(node.items, scope, context, decisive = true)
 
-        is ConditionNode.Not -> test(node.item, scope, context).let { if (it.error != null) it else Check(!it.holds) }
+        is ConditionNode.Not -> test(node.item, scope, context).let {
+            if (it.error != null) it else Check(!it.holds, text = it.text?.let { text -> NOT + text })
+        }
 
         is ConditionNode.Call -> {
             val args = node.call.args.mapValues { (_, v) -> invoker.renderArg(v, scope) }
             val outcome = invoker.invoke(node.call.call, args, context)
             if (outcome.ok) {
-                Check(Values.truthy(outcome.data["value"] ?: true))
+                val text = outcome.data["text"]?.let { Values.text(it) }?.ifBlank { null }
+                Check(Values.truthy(outcome.data["value"] ?: true), text = text)
             } else {
                 val why = outcome.error ?: outcome.missing?.toString() ?: "failed"
                 Check(false, "condition ${node.call.call}: $why", outcome.say?.ifBlank { null })
@@ -677,6 +681,19 @@ class PlanRunner(private val invoker: ToolInvoker, private val fields: ValueFiel
         return unchecked ?: Check(!decisive)
     }
 
-    /** A condition's answer: [holds], or, with [error], that it could not be checked; [say] is its tool's `he.fail`. */
-    private class Check(val holds: Boolean, val error: String? = null, val say: String? = null)
+    /**
+     * A condition's answer: [holds], or, with [error], that it could not be checked; [say] is its tool's `he.fail`.
+     * [text] is how the condition says itself ("בזמן טעינה"), when its tool says.
+     */
+    private class Check(
+        val holds: Boolean,
+        val error: String? = null,
+        val say: String? = null,
+        val text: String? = null,
+    )
+
+    private companion object {
+        const val NOT_MET = "לא התקיים: "
+        const val NOT = "לא "
+    }
 }

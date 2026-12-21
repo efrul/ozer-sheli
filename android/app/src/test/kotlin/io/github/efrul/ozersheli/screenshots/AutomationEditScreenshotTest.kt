@@ -11,6 +11,7 @@ import io.github.efrul.ozersheli.engine.PlanStep
 import io.github.efrul.ozersheli.ui.automations.AutomationDraft
 import io.github.efrul.ozersheli.ui.automations.AutomationEditActions
 import io.github.efrul.ozersheli.ui.automations.AutomationEditScreen
+import io.github.efrul.ozersheli.ui.automations.ChosenCondition
 import io.github.efrul.ozersheli.ui.automations.ChosenTrigger
 import io.github.efrul.ozersheli.ui.automations.DraftStep
 import kotlinx.serialization.json.JsonPrimitive
@@ -64,6 +65,31 @@ class AutomationEditScreenshotTest {
         triggers = triggers,
         trigger = ChosenTrigger(headphones, mapOf("state" to JsonPrimitive("connected")), "כשמחברים אוזניות"),
         choiceTexts = mapOf("connected" to "כשמחברים אוזניות", "disconnected" to "כשמנתקים אוזניות"),
+        conditionTools = listOf(
+            AutomationTool(
+                "condition.charging",
+                AutomationTool.Kind.CONDITION,
+                "בזמן טעינה",
+                null,
+                emptyList(),
+                emptyList(),
+            ),
+        ),
+        conditions = listOf(
+            ChosenCondition(
+                AutomationTool(
+                    "condition.time.between",
+                    AutomationTool.Kind.CONDITION,
+                    "בין שעות",
+                    null,
+                    emptyList(),
+                    emptyList(),
+                ),
+                text = "בלילה",
+                holds = false,
+                checked = true,
+            ),
+        ),
         steps = listOf(
             DraftStep(PlanStep("s1", "torch.set"), "פנס: הדלקה"),
             DraftStep(PlanStep("s2", "dnd.set"), "מצב שקט (תדליק)"),

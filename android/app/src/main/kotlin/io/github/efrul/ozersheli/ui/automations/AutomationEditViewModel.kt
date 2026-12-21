@@ -5,10 +5,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.actions.ActionPlans
+import io.github.efrul.ozersheli.assist.sayText
 import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.engine.AutomationCheck
 import io.github.efrul.ozersheli.engine.AutomationTool
+import io.github.efrul.ozersheli.engine.ConditionNode
 import io.github.efrul.ozersheli.engine.Plan
 import io.github.efrul.ozersheli.engine.PlanCall
 import io.github.efrul.ozersheli.engine.PlanKind
@@ -34,6 +36,24 @@ data class ChosenTrigger(
     fun call(): PlanCall = PlanCall(tool.id, args)
 }
 
+/**
+ * A condition of "אם" (U43), with the values given to its params, how it says itself, and whether it holds now: true,
+ * false, or null when it could not be checked ("אי אפשר לבדוק").
+ */
+@Immutable
+data class ChosenCondition(
+    val tool: AutomationTool,
+    val args: Map<String, JsonElement> = emptyMap(),
+    val text: String? = null,
+    val holds: Boolean? = null,
+    /** [holds] was asked for these values: an unchecked condition says nothing yet. */
+    val checked: Boolean = false,
+) {
+    val complete: Boolean get() = tool.params.filter { it.required }.all { it.name in args }
+
+    fun call(): PlanCall = PlanCall(tool.id, args)
+}
+
 /** A step of "אז", and how it is said on its block ("פנס: הדלקה"). */
 @Immutable
 data class DraftStep(val step: PlanStep, val summary: String)
@@ -46,6 +66,11 @@ data class AutomationDraft(
     val trigger: ChosenTrigger? = null,
     /** How each value of the chosen trigger's first choice says itself ("כשמחברים אוזניות"), by value. */
     val choiceTexts: Map<String, String> = emptyMap(),
+    /** The conditions of the loaded packs, for "אם". */
+    val conditionTools: List<AutomationTool> = emptyList(),
+    val conditions: List<ChosenCondition> = emptyList(),
+    /** What "ניסיון" of a step said, shown for a moment. */
+    val tried: String? = null,
     val steps: List<DraftStep> = emptyList(),
     /** Why the last request in words was not added, or why saving failed. */
     val problem: String? = null,
@@ -53,7 +78,8 @@ data class AutomationDraft(
     /** Saved: the editor closes. */
     val done: Boolean = false,
 ) {
-    val canSave: Boolean get() = trigger?.complete == true && steps.isNotEmpty() && !saving
+    val canSave: Boolean
+        get() = trigger?.complete == true && steps.isNotEmpty() && conditions.all { it.complete } && !saving
 }
 
 /**
@@ -68,9 +94,13 @@ class AutomationEditViewModel(private val graph: AppGraph) : ViewModel() {
 
     init {
         viewModelScope.launch {
-            val triggers = runCatching { graph.engine.automationTools() }.getOrDefault(emptyList())
-                .filter { it.kind == AutomationTool.Kind.TRIGGER }
-            draft.update { it.copy(triggers = triggers) }
+            val tools = runCatching { graph.engine.automationTools() }.getOrDefault(emptyList())
+            draft.update { d ->
+                d.copy(
+                    triggers = tools.filter { it.kind == AutomationTool.Kind.TRIGGER },
+                    conditionTools = tools.filter { it.kind == AutomationTool.Kind.CONDITION },
+                )
+            }
         }
     }
 
@@ -103,6 +133,59 @@ class AutomationEditViewModel(private val graph: AppGraph) : ViewModel() {
         val text = runCatching { graph.engine.describe(trigger.call()) }.getOrNull()
         draft.update { d -> if (d.trigger == trigger) d.copy(trigger = trigger.copy(text = text)) else d }
     }
+
+    /** "אם" took [tool]: it is checked now, once it has the values it needs. */
+    fun addCondition(tool: AutomationTool) {
+        draft.update { it.copy(conditions = it.conditions + ChosenCondition(tool), problem = null) }
+        viewModelScope.launch { checkConditions() }
+    }
+
+    fun setConditionValue(index: Int, param: String, value: JsonElement?) {
+        draft.update { d ->
+            val condition = d.conditions.getOrNull(index) ?: return@update d
+            val args = if (value == null) condition.args - param else condition.args + (param to value)
+            val changed = condition.copy(args = args, text = null, holds = null, checked = false)
+            d.copy(conditions = d.conditions.mapIndexed { i, c -> if (i == index) changed else c })
+        }
+        viewModelScope.launch { checkConditions() }
+    }
+
+    fun removeCondition(index: Int) = draft.update { d ->
+        d.copy(conditions = d.conditions.filterIndexed { i, _ -> i != index })
+    }
+
+    /**
+     * Says each complete condition as it says itself, and whether it holds now (U43), with the engine's dry run of the
+     * condition alone: a plan without steps whose only condition it is.
+     */
+    private suspend fun checkConditions() {
+        draft.value.conditions.forEachIndexed { index, condition ->
+            if (!condition.complete || condition.checked) return@forEachIndexed
+            val call = condition.call()
+            val text = runCatching { graph.engine.describe(call) }.getOrNull()
+            val holds = runCatching {
+                graph.engine.holds(Plan(steps = emptyList(), conditions = ConditionNode.Call(call)))
+            }.getOrNull()
+            draft.update { d ->
+                val now = d.conditions.getOrNull(index)
+                if (now?.call() != call) return@update d
+                val updated = now.copy(text = text, holds = holds, checked = true)
+                d.copy(conditions = d.conditions.mapIndexed { i, c -> if (i == index) updated else c })
+            }
+        }
+    }
+
+    /** "ניסיון" of a step: runs it now, without saving anything, as a request does, and keeps what it said. */
+    fun tryStep(index: Int) {
+        val step = draft.value.steps.getOrNull(index) ?: return
+        viewModelScope.launch {
+            val plan = Plan(steps = listOf(step.step))
+            val said = runCatching { graph.engine.run(plan, step.summary) }.getOrNull()?.sayText()
+            draft.update { it.copy(tried = said) }
+        }
+    }
+
+    fun clearTried() = draft.update { it.copy(tried = null) }
 
     /** "פנס", "וויפי": turns the switch [on] or off, as a step. */
     fun addSwitch(actionId: String, on: Boolean, said: String) {
@@ -142,7 +225,15 @@ class AutomationEditViewModel(private val graph: AppGraph) : ViewModel() {
         val trigger = d.trigger?.takeIf { d.canSave } ?: return
         draft.update { it.copy(saving = true, problem = null) }
         viewModelScope.launch {
-            val plan = Plan(steps = d.steps.map { it.step }, kind = PlanKind.AUTOMATION, trigger = trigger.call())
+            val conditions = d.conditions.map { ConditionNode.Call(it.call()) }
+            val plan = Plan(
+                steps = d.steps.map { it.step },
+                kind = PlanKind.AUTOMATION,
+                trigger = trigger.call(),
+                conditions = conditions.singleOrNull() ?: conditions.takeIf {
+                    it.isNotEmpty()
+                }?.let(ConditionNode::All),
+            )
             val checked = runCatching { graph.engine.check(plan, d.steps.map { it.summary }) }.getOrNull()
             when (checked) {
                 is AutomationCheck.Ok -> {

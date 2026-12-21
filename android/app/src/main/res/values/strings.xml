@@ -318,6 +318,12 @@
     <string name="automation_edit_new">אוטומציה חדשה</string>
     <string name="automation_edit_when">כאשר · מה מפעיל</string>
     <string name="automation_edit_then">אז · פעולות, לפי הסדר</string>
+    <string name="automation_edit_if">אם · תנאים, לא חובה</string>
+    <string name="automation_edit_add_condition">הוספת תנאי</string>
+    <string name="automation_edit_which_condition">איזה תנאי?</string>
+    <string name="automation_edit_holds">מתקיים עכשיו</string>
+    <string name="automation_edit_holds_not">לא מתקיים עכשיו</string>
+    <string name="automation_edit_holds_unknown">אי אפשר לבדוק עכשיו</string>
     <string name="automation_edit_choose_trigger">בחירת מה מפעיל</string>
     <string name="automation_edit_what_triggers">מה מפעיל?</string>
     <string name="automation_edit_what_to_do">מה לעשות?</string>
@@ -328,7 +334,7 @@
     <string name="automation_edit_not_a_step">את הבקשה הזו לא הבנתי כפעולה אחת שלמה. אפשר לנסח אותה אחרת, עם כל הפרטים.</string>
     <string name="automation_edit_failed">לא הצלחתי לשמור את האוטומציה.</string>
     <string name="automation_edit_time">שעה</string>
-    <string name="automation_edit_later">\"אם\" ו\"בסיום\" יגיעו בהמשך. אחרי השמירה אפשר לתת לה שם בעמוד שלה.</string>
+    <string name="automation_edit_later">\"בסיום\" יגיע בהמשך. אחרי השמירה אפשר לתת לה שם בעמוד שלה.</string>
     <string name="automation_group_time">זמן</string>
     <string name="automation_group_place">מקום</string>
     <string name="automation_group_connection">חיבור</string>
