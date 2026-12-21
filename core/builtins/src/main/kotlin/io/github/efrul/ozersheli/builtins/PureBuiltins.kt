@@ -556,7 +556,14 @@ object BuiltinCatalog {
             r("examples" to ValueType.LIST, "summary" to ValueType.TEXT),
             ToolKind.QUERY,
         ),
-        spec("torch.set", "פנס", mapOf("state" to p(ParamType.TEXT)), undoable = true),
+        spec(
+            "torch.set",
+            "פנס",
+            mapOf("state" to p(ParamType.TEXT)),
+            r("state" to ValueType.TEXT, TEXT to ValueType.TEXT),
+            undoable = true,
+            description = "Turns the flashlight on, off or over (toggle); text says the new state.",
+        ),
         spec("volume.set", "עוצמת קול", mapOf("level" to p(ParamType.PERCENT, true)), undoable = true),
         spec("volume.adjust", "שינוי עוצמה", mapOf("direction" to p(ParamType.TEXT, true)), undoable = true),
         spec(
