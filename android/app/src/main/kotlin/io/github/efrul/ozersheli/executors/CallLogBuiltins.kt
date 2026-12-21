@@ -7,6 +7,7 @@ import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.platform.CallEntry
 import io.github.efrul.ozersheli.platform.CallHistory
 import io.github.efrul.ozersheli.platform.CallKind
+import io.github.efrul.ozersheli.platform.ContactsDirectory
 import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.platform.MissingAccess
 import java.time.LocalDate
@@ -151,4 +152,206 @@ internal object CallLines {
         val tail = if (more > 0) listOf(if (more == 1) "ועוד אחת." else "ועוד $more.") else emptyList()
         return (listOf(head) + lines + tail).joinToString("\n")
     }
+}
+
+/**
+ * `calllog.find` (docs/design/screens.md §18, U32): questions about calls.
+ *
+ * - `contact` (optional): the calls with someone, by the name the dialer cached, ranked like [ContactsDirectory.rank]
+ *   ("יעל" is "יעל כהן" when no contact is called just "יעל").
+ * - `type`: `any` (default), `from` (incoming, missed and rejected), `to` (outgoing), `missed`, or `unreturned`: the
+ *   numbers whose latest call in the last week was missed or rejected, so nothing came after it, a line each with how
+ *   many times they called.
+ * - `day`: `any` (default), `today` or `yesterday`.
+ *
+ * → `found`, `count`, `name` (the full name of the newest call, else the number), `number`, `callback`, `callTo`,
+ * `kind`, `time`, `day`, `items` (`name`, `number`, `kind`, `time`, `day`, `calls`, `callTo`; newest first, up to 20,
+ * what the answer's rows will show) and `text` (a head line, up to 3 lines and "ועוד N."). Nothing found is not a
+ * failure. Without `READ_CALL_LOG` it fails like `calllog.last`.
+ */
+class CallLogFind(private val calls: CallHistory) : Builtin {
+    override val id = "calllog.find"
+    override val permissions: Set<String> = setOf(Manifest.permission.READ_CALL_LOG)
+
+    override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+        val type = Args.string(args, "type")?.lowercase() ?: "any"
+        if (type !in TYPES) return BuiltinResult.fail("unknown type: $type")
+        val dayArg = Args.string(args, "day")?.lowercase() ?: "any"
+        if (dayArg !in DAYS) return BuiltinResult.fail("unknown day: $dayArg")
+        val contact = Args.string(args, "contact")?.trim()?.takeIf { it.isNotEmpty() }
+        if (!calls.canRead()) return BuiltinResult.fail(MissingAccess.reason(Manifest.permission.READ_CALL_LOG))
+        val today = context.now.toLocalDate()
+        val day = when (dayArg) {
+            "today" -> today
+            "yesterday" -> today.minusDays(1)
+            else -> null
+        }
+        var found = calls.recent(SCAN)
+        if (day != null) found = found.filter { it.at.toLocalDate() == day }
+        if (contact != null) found = byName(found, contact)
+        val shown: List<Shown> = if (type == "unreturned") {
+            unreturned(found.filter { !it.at.toLocalDate().isBefore(today.minusDays(6)) })
+        } else {
+            found.filter { it.kind in kinds(type) }.map { Shown(it, 1) }
+        }
+        val names = shown.map { CallLines.who(it.call) }.distinct()
+        val text = CallFindLines.text(shown, type, day, contact, names, today)
+        val first = shown.firstOrNull()?.call
+        return BuiltinResult(
+            data = mapOf(
+                "found" to (first != null),
+                "count" to shown.size,
+                "name" to first?.let { CallLines.who(it) },
+                "number" to first?.number,
+                "callback" to first?.let { it.name ?: it.number?.let(CallLines::number) },
+                "callTo" to first?.takeIf { it.name != null || it.number != null }?.let(CallLines::to),
+                "kind" to first?.kind?.name?.lowercase(),
+                "time" to first?.let { HebrewDates.time(it.at.toLocalTime()) },
+                "day" to first?.let { Agenda.dayLabel(it.at.toLocalDate(), today) },
+                "items" to shown.take(MAX_ITEMS).map { (call, times) ->
+                    mapOf(
+                        "name" to CallLines.who(call),
+                        "number" to call.number,
+                        "kind" to call.kind.name.lowercase(),
+                        "time" to HebrewDates.time(call.at.toLocalTime()),
+                        "day" to Agenda.dayLabel(call.at.toLocalDate(), today),
+                        "calls" to times,
+                        "callTo" to call.takeIf { it.name != null || it.number != null }?.let(CallLines::to),
+                    )
+                },
+                "text" to text,
+            ),
+        )
+    }
+
+    /** The calls whose cached name ranks best for [query]: all of them when several contacts share that rank. */
+    private fun byName(calls: List<CallEntry>, query: String): List<CallEntry> {
+        val key = ContactsDirectory.normalize(query)
+        val keys = listOf(key) + ContactsDirectory.RELATIONS.firstOrNull { key in it }.orEmpty()
+        val scored = calls.mapNotNull { call ->
+            val name = call.name ?: return@mapNotNull null
+            val score = keys.maxOf { ContactsDirectory.rank(it, name) }
+            if (score >= ContactsDirectory.MIN_SCORE) call to score else null
+        }
+        val best = scored.maxOfOrNull { it.second } ?: return emptyList()
+        return scored.filter { it.second >= best - EPSILON }.map { it.first }
+    }
+
+    /** Per number, newest first: its latest call, when that one was missed or rejected, and how many such in a row. */
+    private fun unreturned(calls: List<CallEntry>): List<Shown> = calls
+        .filter { it.number != null }
+        .groupBy { it.number.orEmpty().filter(Char::isDigit).takeLast(PHONE_TAIL) }
+        .values
+        .mapNotNull { ofNumber ->
+            val waiting = ofNumber.takeWhile { it.kind == CallKind.MISSED || it.kind == CallKind.REJECTED }
+            waiting.firstOrNull()?.let { Shown(it, waiting.size) }
+        }
+        .sortedByDescending { it.call.at }
+
+    private fun kinds(type: String): Set<CallKind> = when (type) {
+        "from" -> setOf(CallKind.INCOMING, CallKind.MISSED, CallKind.REJECTED)
+        "to" -> setOf(CallKind.OUTGOING)
+        "missed" -> setOf(CallKind.MISSED)
+        else -> CallKind.entries.toSet() - CallKind.BLOCKED
+    }
+
+    private companion object {
+        val TYPES = setOf("any", "from", "to", "missed", "unreturned")
+        val DAYS = setOf("any", "today", "yesterday")
+
+        /** Enough of the log for a week, or for the last few calls with one person. */
+        const val SCAN = 300
+        const val MAX_ITEMS = 20
+        const val EPSILON = 1e-6
+
+        /** "054-1234567" and "+972541234567" are the same number: compare the last 9 digits. */
+        const val PHONE_TAIL = 9
+    }
+}
+
+/** A call as one line of the answer, with how many calls it stands for (unreturned calls of one number). */
+internal data class Shown(val call: CallEntry, val times: Int)
+
+/** The words of `calllog.find`'s answer. */
+internal object CallFindLines {
+    private const val MAX_LINES = 3
+
+    fun text(
+        shown: List<Shown>,
+        type: String,
+        day: LocalDate?,
+        contact: String?,
+        names: List<String>,
+        today: LocalDate,
+    ): String {
+        val dayLabel = day?.let { Agenda.dayLabel(it, today) }
+        // One person: the head says who, and the lines only when and how.
+        val one = names.singleOrNull()?.takeIf { contact != null }
+        if (shown.isEmpty()) return none(type, dayLabel, contact)
+        val head = head(type, dayLabel, one, shown.size)
+        val lines = shown.take(MAX_LINES).map { line(it, type, withName = one == null, withDay = day == null, today) }
+        val more = shown.size - lines.size
+        val tail = if (more > 0) listOf(if (more == 1) "ועוד אחת." else "ועוד $more.") else emptyList()
+        return (listOf(head) + lines + tail).joinToString("\n")
+    }
+
+    private fun none(type: String, dayLabel: String?, contact: String?): String {
+        if (type == "unreturned") {
+            val who = contact?.let { " " + hebrewPrefix("מ", it) }.orEmpty()
+            return "אין שיחה$who שמחכה לשיחה חוזרת מהשבוע האחרון."
+        }
+        val calls = when (type) {
+            "from" -> "שיחות נכנסות"
+            "to" -> "שיחות יוצאות"
+            "missed" -> "שיחות שלא נענו"
+            else -> "שיחות"
+        }
+        val who = contact?.let {
+            " " + when (type) {
+                "from", "missed" -> hebrewPrefix("מ", it)
+                "to" -> hebrewPrefix("ל", it)
+                else -> "עם $it"
+            }
+        }.orEmpty()
+        return if (dayLabel != null) "$dayLabel לא היו $calls$who." else "לא מצאתי ביומן השיחות $calls$who."
+    }
+
+    private fun head(type: String, dayLabel: String?, one: String?, count: Int): String {
+        if (type == "unreturned") {
+            return if (count == 1) "אחד מחכה לשיחה חוזרת:" else "$count מחכים לשיחה חוזרת:"
+        }
+        val calls = when (type) {
+            "from" -> if (count == 1) "שיחה נכנסת" else "שיחות נכנסות"
+            "to" -> if (count == 1) "שיחה יוצאת" else "שיחות יוצאות"
+            "missed" -> if (count == 1) "שיחה שלא נענתה" else "שיחות שלא נענו"
+            else -> if (count == 1) "שיחה" else "שיחות"
+        }
+        val who = one?.let {
+            " " + when (type) {
+                "from", "missed" -> hebrewPrefix("מ", it)
+                "to" -> hebrewPrefix("ל", it)
+                else -> "עם $it"
+            }
+        }.orEmpty()
+        val counted = if (count == 1) "$calls אחת" else "$count $calls"
+        return listOfNotNull(dayLabel, counted + who).joinToString(" ") + ":"
+    }
+
+    /** "יעל כהן, היום ב-14:32, לא נענתה." The direction only when the question did not already say it. */
+    private fun line(shown: Shown, type: String, withName: Boolean, withDay: Boolean, today: LocalDate): String {
+        val call = shown.call
+        val at = if (withDay) CallLines.whenSaid(call, today) else "ב-" + HebrewDates.time(call.at.toLocalTime())
+        val how = when {
+            type == "unreturned" -> if (shown.times > 1) "${shown.times} שיחות" else null
+            call.kind == CallKind.MISSED -> "לא נענתה"
+            call.kind == CallKind.REJECTED -> "נדחתה"
+            type == "any" && call.kind == CallKind.OUTGOING -> "יוצאת" + duration(call)
+            type == "any" && call.kind == CallKind.INCOMING -> "נכנסת" + duration(call)
+            else -> CallLines.duration(call.durationSeconds)
+        }
+        val parts = listOfNotNull(CallLines.who(call).takeIf { withName }, at, how)
+        return parts.joinToString(", ") + "."
+    }
+
+    private fun duration(call: CallEntry): String = CallLines.duration(call.durationSeconds)?.let { ", $it" }.orEmpty()
 }
