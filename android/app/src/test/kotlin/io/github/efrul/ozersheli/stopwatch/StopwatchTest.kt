@@ -26,14 +26,14 @@ class StopwatchTest {
     }
 
     private class MemoryStore : StopwatchStore {
-        override var startedAt: Long? = null
+        override var state = StopwatchState.OFF
     }
 
     private class RecordingDisplay : StopwatchDisplay {
         val shown = mutableListOf<String>()
 
-        override fun showRunning(startedAt: Long) {
-            shown += "running $startedAt"
+        override fun show(state: StopwatchState) {
+            shown += if (state.running) "running ${state.runningSince!! - state.banked}" else "paused ${state.banked}"
         }
 
         override fun showStopped(elapsedMillis: Long) {
@@ -70,7 +70,7 @@ class StopwatchTest {
         val stop = StopwatchStop(stopwatch).invoke(emptyMap(), context)
         assertEquals("עצרתי את הסטופר: 3 דקות ו-12 שניות.", stop.data["text"])
         assertEquals("03:12", stop.data["clock"])
-        assertNull(store.startedAt)
+        assertEquals(StopwatchState.OFF, store.state)
         assertEquals("stopped 192400", display.shown.last())
 
         assertEquals("הסטופר לא פועל.", StopwatchStop(stopwatch).invoke(emptyMap(), context).data["text"])
@@ -78,10 +78,10 @@ class StopwatchTest {
     }
 
     @Test
-    fun `undo of a start forgets it, and undo of a stop runs on from the first start`() = runTest {
+    fun `undo of a start forgets it, and undo of a stop runs on as it was`() = runTest {
         val start = StopwatchStart(stopwatch).invoke(emptyMap(), context)
         start.undo!!.invoke()
-        assertNull(store.startedAt)
+        assertEquals(StopwatchState.OFF, store.state)
         assertEquals("hidden", display.shown.last())
 
         StopwatchStart(stopwatch).invoke(emptyMap(), context)
@@ -95,13 +95,13 @@ class StopwatchTest {
 
     @Test
     fun `it runs from the stored start, so a closed app does not lose it`() {
-        store.startedAt = clock.millis - 3_725_000
+        store.state = StopwatchState(runningSince = clock.millis - 3_725_000)
         val reopened = Stopwatch(store, clock, RecordingDisplay())
         assertEquals(3_725_000L, reopened.elapsedMillis())
         assertEquals("1:02:05", Stopwatch.clockText(3_725_000))
         // A clock set back does not give a minus.
-        store.startedAt = clock.millis + 5_000
-        assertEquals(0L, reopened.elapsedMillis())
+        store.state = StopwatchState(runningSince = clock.millis + 5_000)
+        assertEquals(0L, Stopwatch(store, clock, RecordingDisplay()).elapsedMillis())
     }
 
     @Test
@@ -120,10 +120,53 @@ class StopwatchTest {
     }
 
     @Test
+    fun `a pause keeps the time, laps count from the last one, and it goes on after the pause`() = runTest {
+        stopwatch.start()
+        clock.millis += 62_000
+        assertTrue(stopwatch.lap())
+        clock.millis += 10_000
+        assertTrue(stopwatch.pause())
+        assertFalse("a paused stopwatch marks no lap", stopwatch.lap())
+        clock.millis += 600_000 // ten minutes paused: they do not count
+        assertEquals(72_000L, stopwatch.elapsedMillis())
+        assertEquals(
+            "הסטופר מושהה על דקה ו-12 שניות.",
+            StopwatchStatus(stopwatch).invoke(emptyMap(), context).data["text"],
+        )
+
+        val resumed = StopwatchStart(stopwatch).invoke(emptyMap(), context)
+        assertTrue(resumed.data["started"] as Boolean)
+        clock.millis += 8_000
+        stopwatch.lap()
+        assertEquals(listOf(62_000L, 80_000L), store.state.laps)
+        assertEquals(listOf(62_000L, 18_000L), store.state.lapLengths)
+        assertEquals(0L, store.state.currentLap(clock.millis))
+
+        // Undo of the start goes back to the pause, with its laps.
+        resumed.undo!!.invoke()
+        assertFalse(stopwatch.running)
+        assertEquals(72_000L, stopwatch.elapsedMillis())
+        assertEquals(listOf(62_000L), store.state.laps)
+        assertEquals("paused 72000", display.shown.last())
+
+        stopwatch.reset()
+        assertNull(stopwatch.elapsedMillis())
+        assertEquals("hidden", display.shown.last())
+    }
+
+    @Test
+    fun `a stopwatch stored by 0_3, a start alone, runs on`() {
+        store.state = StopwatchState(runningSince = 500_000L)
+        val reopened = Stopwatch(store, clock, RecordingDisplay())
+        assertTrue(reopened.running)
+        assertEquals(500_000L, reopened.elapsedMillis())
+    }
+
+    @Test
     fun `a dry run changes nothing`() = runTest {
         val dry = BuiltinContext(LocalDateTime.parse("2026-12-18T10:00"), dryRun = true)
         StopwatchStart(stopwatch).invoke(emptyMap(), dry)
-        assertNull(store.startedAt)
+        assertEquals(StopwatchState.OFF, store.state)
         assertTrue(display.shown.isEmpty())
     }
 }
