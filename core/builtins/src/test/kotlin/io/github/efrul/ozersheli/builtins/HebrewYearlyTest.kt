@@ -97,4 +97,16 @@ class HebrewYearlyTest {
         assertTrue(HebrewYearly.asksShortMonth(kislev30) || HebrewYearly.of(kislev30).first == 29)
         assertFalse(HebrewYearly.asksShortMonth(LocalDate.of(2027, 1, 5)))
     }
+
+    @Test
+    fun `the saved day and month are written without a year`() {
+        assertEquals("י״ד באדר", HebrewYearly.dayMonth(14, JewishCalendar.ADAR))
+        assertEquals("ה׳ באדר ב׳", HebrewYearly.dayMonth(5, JewishCalendar.ADAR_II))
+        assertEquals("ל׳ בכסלו", HebrewYearly.dayMonth(30, JewishCalendar.KISLEV))
+        assertEquals("כ״ו בטבת", HebrewYearly.dayMonth(26, JewishCalendar.TEVES))
+        assertTrue(HebrewYearly.asksAdar(JewishCalendar.ADAR))
+        assertFalse(HebrewYearly.asksAdar(JewishCalendar.ADAR_II))
+        assertTrue(HebrewYearly.asksShortMonth(30, JewishCalendar.CHESHVAN))
+        assertFalse(HebrewYearly.asksShortMonth(29, JewishCalendar.KISLEV))
+    }
 }

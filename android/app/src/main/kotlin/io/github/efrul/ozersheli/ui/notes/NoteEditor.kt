@@ -233,6 +233,8 @@ fun NoteEditorScreen(
                                 repeat = reminder.repeat,
                                 priority = reminder.priority,
                                 hebrewRule = reminder.hebrewRule,
+                                hebrewDay = reminder.hebrewDay,
+                                hebrewMonth = reminder.hebrewMonth,
                             )
                         },
                         label = { Text(HebrewDates.relative(at, now, tomorrow), maxLines = 1) },
