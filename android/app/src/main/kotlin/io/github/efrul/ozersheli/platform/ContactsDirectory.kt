@@ -81,12 +81,13 @@ class ContactsDirectory(private val source: ContactSource, private val choices: 
         /**
          * Whether the best of [matches] is not clear enough to call without asking "לאיזה…?" (U7): a full name said
          * exactly, or a remembered pick, is; two contacts that the name fits as well, such as two whose first name it is,
-         * are not.
+         * are not. Neither are two separate contacts by the very full name that was said.
          */
         fun ambiguous(matches: List<ContactMatch>): Boolean {
             val best = matches.firstOrNull() ?: return false
             val second = matches.getOrNull(1) ?: return false
-            if (best.remembered || best.score >= FULL_NAME) return false
+            if (best.remembered) return false
+            if (best.score >= FULL_NAME) return second.score >= FULL_NAME
             return second.score >= best.score - CLOSE
         }
 
