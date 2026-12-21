@@ -219,6 +219,13 @@ class PackValidator(
                     "older one reads it as text that takes any short request. Start the range at \">=$ONLY_APP_SINCE\""
                 error("engine-feature", root.key("engine"), message)
             }
+            // An older engine does not know the value, and its schema refuses the pack.
+            val calendar = pack.tools.any { tool -> tool.params.values.any { it.prefer == TimePrefer.CALENDAR } }
+            if (calendar && CALENDAR_SINCE > lowest) {
+                val message = "`prefer: calendar` came in engine $CALENDAR_SINCE; start the range at " +
+                    "\">=$CALENDAR_SINCE\""
+                error("engine-feature", root.key("engine"), message)
+            }
         }
 
         private fun checkManifest() {
@@ -761,6 +768,9 @@ class PackValidator(
 
         /** The engine that reads a template that is only an app slot as an installed app's name (stage1-rules §2.3). */
         private val ONLY_APP_SINCE = SemVer(0, 4, 0)
+
+        /** The engine that knows `prefer: calendar` on a date param (stage1-rules §4, U24). */
+        private val CALENDAR_SINCE = SemVer(0, 4, 0)
 
         private val LONE_SLOT = Regex("""^\s*\{([A-Za-z_][A-Za-z0-9_]*)\}\s*$""")
 
