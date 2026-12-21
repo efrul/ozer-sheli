@@ -39,6 +39,20 @@ lexicon:
       center: "(מוקד|המוקד|מוקד הקווים|מוקד מידע|מוקד המידע)"
       now_word: "(מיד|מיידית|ישר|ישירות|עכשיו|בלי אישור)"
 
+lists:
+  # The places saved in the settings (places.saved), said as where a trip starts or ends. "מבית שמש" is a city, so only
+  # the forms with ה.
+  saved_from:
+    - id: home
+      he: [מהבית, מהבית שלי]
+    - id: work
+      he: [מהעבודה, מהמשרד]
+  saved_to:
+    - id: home
+      he: [הביתה, לבית שלי]
+    - id: work
+      he: [לעבודה, למשרד]
+
 tools:
   - id: moovidos.route
     kind: query
@@ -82,6 +96,8 @@ tools:
         - "(~plan_trip|~show|~find|~search) [לי|אותי|אותנו] [<trip_word>] <transit_or_app> ל{destination}"
         - "<moovidos> ל{destination}"
         - "<which_ride> [<ride_verb>] [אותי|אותנו] ל{destination}"
+        # "אוטובוס לטכניון": a ride to a place, without a line's number, is a trip there (U61).
+        - "<transit> ל{destination}"
     examples:
       - text: "איך מגיעים לגילה באוטובוס"
         params: { destination: "גילה" }
@@ -103,6 +119,10 @@ tools:
       - "איך מגיעים לכותל עם מובי דוס"
       - "דרך לקריית יובל באוטובוסים"
       - "אפשר מסלול בתחבורה ציבורית לתחנה המרכזית"
+      - text: "אוטובוס לטכניון"
+        params: { destination: "טכניון" }
+      - text: "רכבת לחיפה"
+        params: { destination: "חיפה" }
     negatives:
       - "תנווט לגילה"
       - "איך מגיעים לגילה"
@@ -293,6 +313,159 @@ tools:
       - "איך מגיעים לגילה באוטובוס"
       - "אני צריך להגיע לשדה התעופה"
       - "אני צריך לקום מחר בשבע וחמישה"
+
+  - id: moovidos.route_from_saved
+    kind: query
+    name: { he: "מסלול בתחבורה ציבורית מהבית או מהעבודה" }
+    description:
+      he: "אומר את הדרך המומלצת באוטובוס או ברכבת מהבית או מהעבודה, לפי הכתובת ששמורה בהגדרות, אל יעד שנאמר."
+    params:
+      from: { type: enum, list: saved_from, required: true }
+      destination: { type: place, required: true, ask: { he: "לאן?" } }
+    requires:
+      apps: [ari.moovidos.com]
+    run:
+      steps:
+        - { call: places.saved, as: p, args: { place: "{from}" } }
+        - call: transit.route
+          args: { from: "{p.address}", to: "{destination.query}" }
+          as: r
+    confirm: never
+    say:
+      he: "{r.text}"
+      he.fail: "כדי לחשב מסלול מהבית או מהעבודה צריך לשמור את הכתובת בהגדרות, בכתובות שמורות."
+    rows:
+      each: r.items
+      badge: "{item.line}"
+      title: { he: "עולים ב{item.from}" }
+      value: { he: "{item.departure}" }
+    sentences:
+      he:
+        - "<trip_word> <transit_or_app> {from} ל{destination}"
+        - "<trip_word> {from} ל{destination} <transit_or_app>"
+        - "איך <get_there> {from} ל{destination} <transit_or_app>"
+        - "איך <get_there> <transit_or_app> {from} ל{destination}"
+        - "(~plan_trip|~show|~find|~search) [לי] [<trip_word>] <transit_or_app> {from} ל{destination}"
+        - "(~plan_trip|~show|~find|~search) [לי] [<trip_word>] {from} ל{destination} <transit_or_app>"
+        - "<which_ride> [<ride_verb>] [אותי|אותנו] {from} ל{destination}"
+    examples:
+      - text: "מסלול באוטובוס מהבית לטכניון"
+        params: { from: home, destination: "טכניון" }
+      - text: "איך מגיעים מהעבודה לקניון ברכבת"
+        params: { from: work, destination: "קניון" }
+      - text: "איזה אוטובוס נוסע מהבית לתחנה המרכזית"
+        params: { from: home, destination: "תחנה המרכזית" }
+      - "איך אני מגיע באוטובוס מהבית לשוק"
+      - "מסלול מהבית לגן החיות בתחבורה ציבורית"
+      - "תתכנן לי מסלול באוטובוס מהמשרד לבית החולים"
+      - "דרך באוטובוס מהבית לאוניברסיטה"
+      - "איך מגיעים מהבית שלי לים ברכבת"
+      - "תמצא לי מסלול מהעבודה לקניון במובידוס"
+      - "איך נוסעים מהבית לכותל בתחבורה ציבורית"
+    negatives:
+      - "איך אני מגיע מבית שמש לירושלים באוטובוס"
+      - "מסלול באוטובוס מגילה לרמות"
+      - "איך מגיעים הביתה באוטובוס"
+      - "תנווט מהבית לעבודה"
+
+  - id: moovidos.route_to_saved
+    kind: query
+    name: { he: "מסלול בתחבורה ציבורית הביתה או לעבודה" }
+    description:
+      he: "אומר את הדרך המומלצת באוטובוס או ברכבת מהמיקום הנוכחי הביתה או לעבודה, לפי הכתובת ששמורה בהגדרות."
+    params:
+      to: { type: enum, list: saved_to, required: true }
+    requires:
+      apps: [ari.moovidos.com]
+    run:
+      steps:
+        - { call: places.saved, as: p, args: { place: "{to}" } }
+        - call: location.here
+          as: h
+        - call: transit.route
+          args: { to: "{p.address}", lat: "{h.lat}", lon: "{h.lon}" }
+          as: r
+    confirm: never
+    say:
+      he: "{r.text}"
+      he.fail: "כדי לחשב מסלול הביתה או לעבודה צריך את המיקום, ואת הכתובת ששמורה בהגדרות, בכתובות שמורות."
+    rows:
+      each: r.items
+      badge: "{item.line}"
+      title: { he: "עולים ב{item.from}" }
+      value: { he: "{item.departure}" }
+    sentences:
+      he:
+        - "איך <get_there> {to} <transit_or_app>"
+        - "איך <get_there> <transit_or_app> {to}"
+        - "<trip_word> <transit_or_app> {to}"
+        - "<trip_word> {to} <transit_or_app>"
+        - "(~plan_trip|~show|~find|~search) [לי|אותי|אותנו] [<trip_word>] {to} <transit_or_app>"
+        - "<which_ride> [<ride_verb>] [אותי|אותנו] {to}"
+        - "<transit> {to}"
+    examples:
+      - text: "איך מגיעים הביתה באוטובוס"
+        params: { to: home }
+      - text: "איך מגיעים לעבודה ברכבת"
+        params: { to: work }
+      - text: "איזה אוטובוס לוקח אותי הביתה"
+        params: { to: home }
+      - "מסלול באוטובוס הביתה"
+      - "אוטובוס הביתה"
+      - "איך אני מגיעה הביתה בתחבורה ציבורית"
+      - "תמצא לי מסלול לעבודה במובידוס"
+      - "איזה קו מגיע הביתה"
+      - "דרך הביתה ברכבת"
+      - "איך נוסעים למשרד באוטובוס"
+    negatives:
+      - "תנווט הביתה"
+      - "איך מגיעים לטכניון באוטובוס"
+      - "איך מגיעים עם קו 14 הביתה"
+      - "איך מגיעים הביתה"
+
+  - id: moovidos.line_to_saved
+    kind: action
+    name: { he: "קו הביתה או לעבודה במובידוס" }
+    description:
+      he: "פותח במובידוס קו לכיוון הבית או העבודה, לפי הכתובת ששמורה בהגדרות: \"איך מגיעים עם קו 14 הביתה\"."
+    params:
+      line: { type: integer, required: true, ask: { he: "איזה קו?" } }
+      to: { type: enum, list: saved_to, required: true }
+    requires:
+      apps: [ari.moovidos.com]
+    run:
+      steps:
+        - { call: places.saved, as: p, args: { place: "{to}" } }
+        - call: moovidos.line_to
+          args: { line: "{line}", toward: "{p.address}" }
+    confirm: never
+    say:
+      he: "פתחתי במובידוס את קו {line} {p.to}."
+      he.fail: "כדי לחפש קו הביתה או לעבודה צריך לשמור את הכתובת בהגדרות, בכתובות שמורות."
+    sentences:
+      he:
+        - "איך <get_there> (עם|ב) <line_word> {line} {to}"
+        - "<line_word> {line} {to}"
+        - "(~open|~show|~check|~find) [לי] [את] <line_word> {line} {to} [<in_moovidos>]"
+        - "(מתי|באיזו שעה) [יוצא|עובר|יש] <line_word> {line} {to}"
+    examples:
+      - text: "איך מגיעים עם קו 14 הביתה"
+        params: { line: 14, to: home }
+      - text: "קו 5 לעבודה"
+        params: { line: 5, to: work }
+      - text: "קו 71 הביתה"
+        params: { line: 71, to: home }
+      - "תראה לי את קו 18 הביתה"
+      - "מתי יוצא קו 32 הביתה"
+      - "איך אני מגיע בקו 4 לעבודה"
+      - "תפתחי את קו 12 הביתה במובידוס"
+      - "איך נוסעים עם אוטובוס 21 הביתה"
+      - "קו אוטובוס 3 למשרד"
+      - "תבדוק את קו 9 הביתה"
+    negatives:
+      - "קו 14 לגילה"
+      - "איך מגיעים הביתה באוטובוס"
+      - "קו 14 בתחנה 2186"
 
   - id: moovidos.stop
     kind: query
@@ -499,6 +672,9 @@ tools:
         - "<line_word> {line} (ב|מ) <stop_word> {stop}"
         # "קו 12 בגן הוורדים": a stop's name without the word תחנה.
         - "<line_word> {line} ב{stop}"
+        # "קו 14 מרכזית": the line's number, then a place, is the line at that stop (U61). A number alone before
+        # "ב…" is not: "3 בבוקר", "10 בלילה" and "9 בריבוע" are a time and a sum.
+        - "<line_word> {line} {stop}"
         - "(מתי|באיזו שעה) [יוצא|עובר|מגיע|יש] <line_word> {line} [<next_word>] (ב|מ|ל) <stop_word> {stop}"
         - "(מתי|באיזו שעה) <line_word> {line} [<next_word>] (יוצא|עובר|מגיע) (ב|מ|ל) <stop_word> {stop}"
         - "(~check|~show|~find) [לי] [את] <line_word> {line} (ב|מ) <stop_word> {stop}"
@@ -517,7 +693,11 @@ tools:
       - "תראי לי את קו 32 בתחנה כיכר השעון"
       - "מתי קו 66 מגיע לתחנה הדקל"
       - "לוח זמנים של קו 1 בתחנת המרכזית"
+      - text: "קו 14 מרכזית"
+        params: { line: 14, stop: "מרכזית" }
     negatives:
+      - "קו 52 בהדר תחייג"
+      - "3 בבוקר"
       - "קו 18 בתחנה 2186"
       - "קו 71 לגילה"
       - "קו 71"
@@ -608,6 +788,8 @@ tools:
         - "(~call|~dial) [<now_word>] [ל|אל] <center> [של] <stop_word> {stop} [<now_word>]"
         - "<center> (ל|של) (<line_word> {line}|קווים {lines}|כל הקווים) (ב|של|ל) <stop_word> {stop}"
         - "(<line_word> {line}|קווים {lines}|כל הקווים) (ב|של|ל) <stop_word> {stop} (~call|~dial) [<now_word>]"
+        # "קו 52 בהדר תחייג": the stop's name without the word תחנה, and the verb last (U53).
+        - "(<line_word> {line}|קווים {lines}) ב{stop} (~call|~dial) [<now_word>]"
     examples:
       - text: "תחייג לקו 40 בתחנה הדקל"
         params: { line: 40, stop: "הדקל" }
@@ -622,6 +804,8 @@ tools:
       - "מוקד הקווים של קו 66 בתחנת הדקל"
       - "להתקשר עכשיו לקו 25 בתחנת בית החולים"
       - "תצלצל למוקד של תחנת הדקל"
+      - text: "קו 52 בהדר תחייג"
+        params: { line: 52, stop: "הדר" }
     negatives:
       - "תתקשר למוקד של תחנה 2186"
       - "תתקשר לאמא"
@@ -861,6 +1045,7 @@ tools:
       - "מתי עובר קו 71 בכיוון גילה"
       - "תבדקי את קו 405 לירושלים"
     negatives:
+      - "אוטובוס לטכניון"
       - "קו 71"
       - "איזה אוטובוס מגיע לגילה"
       - "איך מגיעים לגילה באוטובוס"
