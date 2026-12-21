@@ -1,6 +1,8 @@
 package io.github.efrul.ozersheli.data
 
+import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
+import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.efrul.ozersheli.data.db.OzerDatabase
@@ -135,7 +137,199 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun version6To7_keepsTheDataAndAddsTheFieldsOf05() {
+        helper.createDatabase(NAME, 6).use { db ->
+            db.execSQL(
+                "INSERT INTO reminders (id, text, triggerAt, repeat, done, doneAt, createdAt, dayOfMonth) " +
+                    "VALUES (4, 'לשלם ארנונה', 1800000000000, 'MONTHLY', 0, NULL, 1700000000000, 15)",
+            )
+            db.execSQL(
+                "INSERT INTO notes (id, title, body, color, pinned, createdAt, updatedAt) " +
+                    "VALUES (3, 'מתכון', 'קמח', 'yellow', 1, 1700000000000, 1700000000001)",
+            )
+            db.execSQL(
+                "INSERT INTO automations (id, title, plan, enabled, runs, createdAt, updatedAt, name) " +
+                    "VALUES ('a', 'כשמחברים אוזניות: עוצמה: 7', '{}', 1, 2, 1, 1, 'אוזניות')",
+            )
+        }
+        helper.runMigrationsAndValidate(NAME, 7, true).use { db ->
+            db.query("SELECT title, body, color, pinned, updatedAt, checklist, reminderId FROM notes WHERE id = 3")
+                .use { row ->
+                    assertTrue(row.moveToFirst())
+                    assertEquals("מתכון", row.getString(0))
+                    assertEquals("קמח", row.getString(1))
+                    assertEquals("yellow", row.getString(2))
+                    assertEquals(1, row.getInt(3))
+                    assertEquals(1700000000001, row.getLong(4))
+                    assertEquals("an old note is not a checklist", 0, row.getInt(5))
+                    assertTrue("an old note has no reminder", row.isNull(6))
+                }
+            db.query(
+                "SELECT text, repeat, dayOfMonth, priority, hebrewDay, hebrewMonth, hebrewRule FROM reminders WHERE id = 4",
+            ).use { row ->
+                assertTrue(row.moveToFirst())
+                assertEquals("לשלם ארנונה", row.getString(0))
+                assertEquals("MONTHLY", row.getString(1))
+                assertEquals(15, row.getInt(2))
+                assertEquals("an old reminder has the normal priority", 0, row.getInt(3))
+                for (column in 4..6) assertTrue("an old reminder has no Hebrew date", row.isNull(column))
+            }
+            db.query("SELECT name, runs, onEnd, notifyAfterRun, askFirst FROM automations WHERE id = 'a'").use { row ->
+                assertTrue(row.moveToFirst())
+                assertEquals("אוזניות", row.getString(0))
+                assertEquals(2, row.getInt(1))
+                assertEquals("an old automation keeps what it changed", "keep", row.getString(2))
+                assertEquals("it still shows the notification after it runs", 1, row.getInt(3))
+                assertEquals(0, row.getInt(4))
+            }
+
+            db.execSQL("PRAGMA foreign_keys = ON")
+            db.execSQL("UPDATE notes SET checklist = 1, reminderId = 4 WHERE id = 3")
+            db.execSQL("INSERT INTO note_items (noteId, text, done, position) VALUES (3, 'סוכר', 0, 0)")
+            db.execSQL("INSERT INTO note_labels (noteId, label) VALUES (3, 'מתכונים')")
+            db.execSQL(
+                "INSERT INTO automation_restores (automationId, stepId, toolId, previous, savedAt) " +
+                    "VALUES ('a', 's1', 'volume.set', '{\"level\": 3}', 2)",
+            )
+            db.execSQL(
+                "INSERT INTO actions (id, name, icon, kind, target, automationId, showWhen, places, position, " +
+                    "createdAt, updatedAt) VALUES ('x', 'אוזניות', 'headphones', 'run_plan', NULL, 'a', NULL, " +
+                    "'home,widget', 0, 1, 1)",
+            )
+            db.execSQL(
+                "INSERT INTO events (title, startAt, endAt, allDay, repeat, dateBasis, hebrewDay, hebrewMonth, " +
+                    "hebrewYear, hebrewRule, location, note, reminders, createdAt, updatedAt) VALUES ('חתונה', " +
+                    "1800000000000, NULL, 0, 'HEBREW_YEARLY', 'hebrew', 26, 10, 5787, NULL, 'אולם', NULL, " +
+                    "'1440', 1, 1)",
+            )
+
+            db.execSQL("DELETE FROM reminders WHERE id = 4")
+            db.query("SELECT reminderId FROM notes WHERE id = 3").use { row ->
+                assertTrue(row.moveToFirst())
+                assertTrue("deleting the reminder leaves the note without one", row.isNull(0))
+            }
+            db.execSQL("DELETE FROM automations WHERE id = 'a'")
+            assertEquals("restores go with their automation", 0, count(db, "automation_restores"))
+            assertEquals("an action's steps go with it", 0, count(db, "actions"))
+            db.execSQL("DELETE FROM notes WHERE id = 3")
+            assertEquals("rows go with their note", 0, count(db, "note_items"))
+            assertEquals("labels go with their note", 0, count(db, "note_labels"))
+            assertEquals(1, count(db, "events"))
+        }
+    }
+
+    // Every version a phone can have opens as the last one, with its data: one test each, so the CI log names them.
+
+    @Test
+    fun version1To7_keepsItsData() = opensAsTheLastWithItsData(from = 1)
+
+    @Test
+    fun version2To7_keepsItsData() = opensAsTheLastWithItsData(from = 2)
+
+    @Test
+    fun version3To7_keepsItsData() = opensAsTheLastWithItsData(from = 3)
+
+    @Test
+    fun version4To7_keepsItsData() = opensAsTheLastWithItsData(from = 4)
+
+    @Test
+    fun version5To7_keepsItsData() = opensAsTheLastWithItsData(from = 5)
+
+    @Test
+    fun version6To7_keepsItsData() = opensAsTheLastWithItsData(from = 6)
+
+    /** Notes, reminders, lists and history, and from version 4 an automation with a run, all kept at [LAST]. */
+    private fun opensAsTheLastWithItsData(from: Int) {
+        run {
+            val name = "migration-from-$from.db"
+            helper.createDatabase(name, from).use { db ->
+                db.execSQL(
+                    "INSERT INTO notes (id, title, body, color, pinned, createdAt, updatedAt) " +
+                        "VALUES (1, 'פתק $from', 'גוף', NULL, 0, 1700000000000, 1700000000000)",
+                )
+                db.execSQL(
+                    "INSERT INTO reminders (id, text, triggerAt, repeat, done, doneAt, createdAt) " +
+                        "VALUES (1, 'תזכורת $from', 1800000000000, 'WEEKLY', 0, NULL, 1700000000000)",
+                )
+                db.execSQL(
+                    "INSERT INTO lists (id, name, icon, pinned, position, createdAt) " +
+                        "VALUES (1, 'קניות', NULL, 1, 0, 1700000000000)",
+                )
+                db.execSQL(
+                    "INSERT INTO list_items (id, listId, text, done, position, createdAt) " +
+                        "VALUES (1, 1, 'לחם', 1, 0, 1700000000000)",
+                )
+                db.execSQL(
+                    "INSERT INTO history (id, text, source, outcome, toolId, say, createdAt) " +
+                        "VALUES (1, 'מה השעה', 'typed', 'done', 'clock.now', 'עכשיו 10:00.', 1700000000000)",
+                )
+                if (from >= 4) {
+                    db.execSQL(
+                        "INSERT INTO automations (id, title, plan, enabled, runs, createdAt, updatedAt) " +
+                            "VALUES ('a', 'כל יום ב-07:00: פנס: תדליק', '{\"v\": 1}', 0, 5, 1, 1)",
+                    )
+                    db.execSQL("INSERT INTO automation_runs (automationId, firedAt, outcome) VALUES ('a', 2, 'ran')")
+                }
+            }
+            helper.runMigrationsAndValidate(name, LAST, true).use { db ->
+                db.query("SELECT title, checklist FROM notes WHERE id = 1").use { row ->
+                    assertTrue("from $from", row.moveToFirst())
+                    assertEquals("פתק $from", row.getString(0))
+                    assertEquals(0, row.getInt(1))
+                }
+                db.query("SELECT text, repeat, triggerAt, priority FROM reminders WHERE id = 1").use { row ->
+                    assertTrue("from $from", row.moveToFirst())
+                    assertEquals("תזכורת $from", row.getString(0))
+                    assertEquals("WEEKLY", row.getString(1))
+                    assertEquals(1800000000000, row.getLong(2))
+                    assertEquals(0, row.getInt(3))
+                }
+                db.query("SELECT l.name, i.text, i.done FROM list_items i JOIN lists l ON l.id = i.listId").use { row ->
+                    assertTrue("from $from", row.moveToFirst())
+                    assertEquals("קניות", row.getString(0))
+                    assertEquals("לחם", row.getString(1))
+                    assertEquals(1, row.getInt(2))
+                }
+                db.query("SELECT text, say FROM history WHERE id = 1").use { row ->
+                    assertTrue("from $from", row.moveToFirst())
+                    assertEquals("מה השעה", row.getString(0))
+                    assertEquals("עכשיו 10:00.", row.getString(1))
+                }
+                if (from >= 4) {
+                    db.query("SELECT plan, enabled, runs, onEnd FROM automations WHERE id = 'a'").use { row ->
+                        assertTrue("from $from", row.moveToFirst())
+                        assertEquals("{\"v\": 1}", row.getString(0))
+                        assertEquals(0, row.getInt(1))
+                        assertEquals(5, row.getInt(2))
+                        assertEquals("keep", row.getString(3))
+                    }
+                    assertEquals("from $from", 1, count(db, "automation_runs"))
+                }
+            }
+        }
+    }
+
+    /** The database the app opens, from the last version's schema, with the entities' defaults. */
+    @Test
+    fun theLastVersionOpensInRoom() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        helper.createDatabase(NAME, LAST).close()
+        val db = Room.databaseBuilder(context, OzerDatabase::class.java, NAME).allowMainThreadQueries().build()
+        try {
+            assertEquals(LAST, db.openHelper.readableDatabase.version)
+        } finally {
+            db.close()
+        }
+    }
+
+    private fun count(db: SupportSQLiteDatabase, table: String): Int = db.query("SELECT COUNT(*) FROM $table").use {
+        it.moveToFirst()
+        it.getInt(0)
+    }
+
     private companion object {
         const val NAME = "migration-test.db"
+        const val LAST = 7
     }
 }
