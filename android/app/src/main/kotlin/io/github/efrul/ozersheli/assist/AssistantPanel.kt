@@ -59,6 +59,7 @@ import io.github.efrul.ozersheli.designsystem.component.ResultTone
 import io.github.efrul.ozersheli.designsystem.component.SuggestionChipsRow
 import io.github.efrul.ozersheli.designsystem.component.segmentShape
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
+import io.github.efrul.ozersheli.engine.ResultRow
 import io.github.efrul.ozersheli.engine.Suggestion
 import io.github.efrul.ozersheli.ui.addressedString
 import io.github.efrul.ozersheli.designsystem.R as DsR
@@ -228,10 +229,16 @@ fun AssistantResultCard(
                 }
             }
         },
-        content = if (result.options.isEmpty()) {
-            null
-        } else {
-            { OptionList(result.options, onPick = { onEvent(AssistantEvent.Option(it)) }) }
+        content = when {
+            result.options.isNotEmpty() -> {
+                { OptionList(result.options, onPick = { onEvent(AssistantEvent.Option(it)) }) }
+            }
+
+            result.rows.isNotEmpty() -> {
+                { AnswerRows(result.rows, onTap = { onEvent(AssistantEvent.Chip(it)) }) }
+            }
+
+            else -> null
         },
         onDismiss = onDismiss,
         onExpand = onExpand,
@@ -248,6 +255,90 @@ fun AssistantResultCard(
             }
         },
     )
+}
+
+/**
+ * The rows of an answer (docs/design/screens.md §18): a badge (a line number on a tile) or an icon, a title, a detail
+ * under it, and a value at the end. A row with a request sends it when tapped, as a follow-up chip does.
+ */
+@Composable
+private fun AnswerRows(rows: List<ResultRow>, onTap: (ChipItem) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        rows.forEachIndexed { index, row ->
+            val request = row.request
+            val shape = segmentShape(index, rows.size)
+            val color = MaterialTheme.colorScheme.surfaceBright
+            val content: @Composable () -> Unit = { AnswerRowContent(row) }
+            val modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+            if (request == null) {
+                Surface(shape = shape, color = color, modifier = modifier, content = content)
+            } else {
+                Surface(
+                    onClick = { onTap(ChipItem(label = row.title, key = ChipKeys.say(request))) },
+                    shape = shape,
+                    color = color,
+                    modifier = modifier,
+                    content = content,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AnswerRowContent(row: ResultRow) {
+    val content = TextDirection.Content
+    Row(
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val badge = row.badge
+        if (badge != null) {
+            Box(
+                modifier = Modifier
+                    .heightIn(min = 36.dp)
+                    .widthIn(min = 44.dp)
+                    .background(MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small)
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = badge,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    maxLines = 1,
+                )
+            }
+        } else {
+            Icon(
+                painter = painterResource(OzerIcons.byName(row.icon)),
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(text = row.title, style = MaterialTheme.typography.bodyLarge.copy(textDirection = content))
+            row.detail?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = content),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        row.value?.let {
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = it,
+                style = MaterialTheme.typography.titleMedium.copy(textDirection = content),
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
 }
 
 @Composable

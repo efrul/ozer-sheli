@@ -19,6 +19,7 @@ import io.github.efrul.ozersheli.engine.FollowUp
 import io.github.efrul.ozersheli.engine.PrivacyGate
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.ResultCard
+import io.github.efrul.ozersheli.engine.ResultRow
 import io.github.efrul.ozersheli.engine.Suggestion
 import org.junit.Rule
 import org.junit.Test
@@ -109,6 +110,34 @@ class AssistantScreenshotTest {
                 followUps = listOf(
                     FollowUp("התזכורות של היום", "אילו תזכורות יש לי היום", toolId = "reminders.list"),
                     FollowUp("הדף היומי", "מה הדף היומי", toolId = "hebcal.daf_yomi"),
+                ),
+            ).toResultUi(OTHER),
+        ),
+    )
+
+    /**
+     * An answer in rows (screens.md §18, pack-format.md §5.10), as core.calls gives "למי לא חזרתי": its first sentence,
+     * then a row for each call, which calls back when tapped. Names and numbers are made up.
+     */
+    @Test
+    fun resultRows() = overlay(
+        "assistant_result_rows",
+        AssistantUiState(
+            phase = AssistantPhase.RESULT,
+            heard = "למי לא חזרתי",
+            heardByVoice = true,
+            result = Response.Done(
+                say = "3 מחכים לשיחה חוזרת:\nיעל כהן, היום ב-14:32, 2 שיחות.\n050-123-4567, היום ב-12:05.\n" +
+                    "נועם ומיכל, ביום שני ב-08:00.",
+                card = ResultCard(title = "שיחות שלא חזרתי אליהן", toolId = "calls.unreturned", icon = "call"),
+                rows = listOf(
+                    ResultRow("יעל כהן", "היום ב-14:32 · 2 שיחות", icon = "call", request = "להתקשר ליעל כהן"),
+                    ResultRow("050-123-4567", "היום ב-12:05", icon = "call", request = "להתקשר ל-050-123-4567"),
+                    ResultRow("נועם ומיכל", "ביום שני ב-08:00", icon = "call", request = "להתקשר לנועם ומיכל"),
+                ),
+                followUps = listOf(
+                    FollowUp("להתקשר", "להתקשר ליעל כהן", toolId = "phone.call"),
+                    FollowUp("יומן השיחות", "לפתוח את יומן השיחות", toolId = "calls.log"),
                 ),
             ).toResultUi(OTHER),
         ),
@@ -232,6 +261,10 @@ class AssistantScreenshotTest {
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneResultLines() = resultLines()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneResultRows() = resultRows()
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
