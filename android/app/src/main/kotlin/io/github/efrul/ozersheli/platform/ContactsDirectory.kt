@@ -53,23 +53,16 @@ class ContactsDirectory(private val source: ContactSource, private val choices: 
         if (key.isEmpty()) return@withContext emptyList()
         val nicknames = source.nicknames()
         val keys = listOf(key) + RELATIONS.firstOrNull { key in it }.orEmpty()
-        // The contact picked before for this very name, after "לאיזה נועם?" (U7), comes first.
+        // The contact picked before for this very name, after "לאיזה נועם?" (U7), comes first, but only while the name
+        // still fits it: a contact id can name someone else, such as on a new phone that the choice came to in a
+        // backup, and then the assistant would call them without asking.
         val picked = choices.picked(key)
         source.phones()
             .map { phone ->
                 val nicks = nicknames[phone.contactId].orEmpty()
-                val remembered = phone.contactId == picked
-                ContactMatch(
-                    phone,
-                    if (remembered) {
-                        FULL_NAME
-                    } else {
-                        keys.maxOf {
-                            rank(it, phone.name, nicks)
-                        }
-                    },
-                    remembered,
-                )
+                val score = keys.maxOf { rank(it, phone.name, nicks) }
+                val remembered = phone.contactId == picked && score >= FIRST_WORD
+                ContactMatch(phone, if (remembered) FULL_NAME else score, remembered)
             }
             .filter { it.score >= MIN_SCORE }
             .sortedWith(
