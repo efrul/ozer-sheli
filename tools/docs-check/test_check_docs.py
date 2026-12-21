@@ -243,6 +243,34 @@ class StructureCheckTest(RepoTestCase):
             ["docs/PROJECT_MAP.md: missing (every directory and module must be listed there)"],
         )
 
+    def test_conflict_markers(self) -> None:
+        self.minimal_repo()
+        write(
+            self.root,
+            "docs/merged.md",
+            """
+            # merged
+
+            <<<<<<< HEAD
+            ours
+            =======
+            theirs
+            >>>>>>> main
+
+            ```text
+            <<<<<<< HEAD
+            ```
+            >>>>>>>> not a marker
+            """,
+        )
+        self.assertEqual(
+            self.problems(),
+            [
+                "docs/merged.md:3: merge conflict marker: the conflict was not resolved",
+                "docs/merged.md:7: merge conflict marker: the conflict was not resolved",
+            ],
+        )
+
     def test_skill_readme(self) -> None:
         self.minimal_repo()
         write(self.root, "docs/PROJECT_MAP.md", "docs/ core/ tools/ skills/ :core:nlu :tools:cli\n")
@@ -251,6 +279,28 @@ class StructureCheckTest(RepoTestCase):
         write(self.root, "skills/timers/pack.yaml", "format: ozer-pack/1\n")
         write(self.root, "skills/categories.yaml", "categories: []\n")
         self.assertEqual(self.problems(), ["skills/timers/: skill pack has no README.md"])
+
+    def test_pack_readme_versions(self) -> None:
+        self.minimal_repo()
+        write(self.root, "docs/PROJECT_MAP.md", "docs/ core/ tools/ skills/ :core:nlu :tools:cli\n")
+        pack = 'format: ozer-pack/1\nid: core.{0}\nversion: "0.3.1"   # bumped once per release\nengine: ">=0.5.0"\n'
+        table = "# {0}\n\n| | |\n|---|---|\n| גרסה | {1} |\n| מנוע | `{2}` (בגלל `rows`) |\n"
+        for name in ("same", "old", "engine", "norows"):
+            write(self.root, f"skills/{name}/pack.yaml", pack.format(name))
+        write(self.root, "skills/same/README.md", table.format("same", "`0.3.1`", ">=0.5.0"))
+        write(self.root, "skills/old/README.md", table.format("old", "0.3.0", ">=0.5.0"))
+        write(self.root, "skills/engine/README.md", table.format("engine", "0.3.1", ">=0.3.0"))
+        write(self.root, "skills/norows/README.md", "# norows\n")
+        write(self.root, "skills/categories.yaml", "categories: []\n")
+        self.assertEqual(
+            self.problems(),
+            [
+                "skills/engine/README.md:6: '| מנוע |' says >=0.3.0, pack.yaml says >=0.5.0",
+                "skills/norows/README.md: no '| גרסה |' row with the pack's version (0.3.1)",
+                "skills/norows/README.md: no '| מנוע |' row with the pack's engine (>=0.5.0)",
+                "skills/old/README.md:5: '| גרסה |' says 0.3.0, pack.yaml says 0.3.1",
+            ],
+        )
 
     def test_adr_status(self) -> None:
         self.minimal_repo()

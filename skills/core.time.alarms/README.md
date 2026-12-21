@@ -6,7 +6,7 @@
 | | |
 |---|---|
 | גרסה | 0.3.2 |
-| מנוע | `>=0.3.0` (ה-builtins של הסטופר ו-`alarm.next` נוספו ב-0.3) |
+| מנוע | `>=0.5.0` (בגלל `summary`) |
 | קטגוריה | `time/alarms` |
 | הרשאות | `com.android.alarm.permission.SET_ALARM` |
 

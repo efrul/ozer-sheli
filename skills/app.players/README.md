@@ -7,7 +7,7 @@
 | | |
 |---|---|
 | גרסה | 0.2.0 |
-| מנוע | `>=0.3.0` (`media.session` נוסף ב-0.3) |
+| מנוע | `>=0.5.0` (בגלל `summary`) |
 | קטגוריה | `media` |
 | הרשאות | אין. לכל הנגנים חוץ מ-Samsung Music צריך גישה להתראות, שמפעילים במסך ההרשאות של העוזר |
 | אפליקציות | Samsung Music, מוזיקולט, Spotify, YouTube Music, YouTube, VLC, רדיו FM, Pocket Casts, AntennaPod. כולן רשות |
