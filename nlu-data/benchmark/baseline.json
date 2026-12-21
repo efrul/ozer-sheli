@@ -1,24 +1,24 @@
 {
     "format": "ozer-bench/1",
     "engine": "rules",
-    "date": "2026-12-20",
-    "data": "nlu-data\\benchmark\\he",
+    "date": "2026-12-21",
+    "data": "nlu-data/benchmark/he",
     "lines": {
-        "core": 512,
+        "core": 554,
         "outOfScope": 101,
         "compound": 54,
         "noisy": 0
     },
     "metrics": {
-        "intent": 97.5,
-        "slotF1": 94.5,
-        "exact": 94.3,
+        "intent": 97.7,
+        "slotF1": 95.2,
+        "exact": 94.8,
         "rejection": 96.0,
         "plans": 89.8,
         "noisyIntent": null,
         "futurePlans": 0.0,
-        "latencyP50Ms": 10.13,
-        "latencyP95Ms": 32.59
+        "latencyP50Ms": 9.69,
+        "latencyP95Ms": 32.93
     },
     "intents": {
         "alarm.dismiss": {
@@ -106,6 +106,16 @@
             "accuracy": 100.0,
             "exact": 100.0
         },
+        "calendar.add": {
+            "lines": 8,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "calendar.events": {
+            "lines": 5,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
         "calls.last": {
             "lines": 3,
             "accuracy": 100.0,
@@ -152,9 +162,9 @@
             "exact": 100.0
         },
         "hebcal.convert": {
-            "lines": 7,
+            "lines": 16,
             "accuracy": 100.0,
-            "exact": 85.7
+            "exact": 93.8
         },
         "hebcal.next": {
             "lines": 10,
@@ -172,7 +182,7 @@
             "exact": 100.0
         },
         "hebcal.until": {
-            "lines": 3,
+            "lines": 11,
             "accuracy": 100.0,
             "exact": 100.0
         },
@@ -377,9 +387,9 @@
             "exact": 83.3
         },
         "reminders.create": {
-            "lines": 12,
-            "accuracy": 91.7,
-            "exact": 91.7
+            "lines": 24,
+            "accuracy": 95.8,
+            "exact": 95.8
         },
         "reminders.list": {
             "lines": 9,
@@ -539,9 +549,9 @@
             "plans": 83.3
         },
         "asr": {
-            "lines": 22,
-            "intent": 95.0,
-            "exact": 90.0,
+            "lines": 35,
+            "intent": 97.0,
+            "exact": 93.9,
             "rejection": 100.0,
             "plans": 0.0
         },
@@ -564,9 +574,9 @@
             "plans": 73.3
         },
         "fem": {
-            "lines": 118,
+            "lines": 124,
             "intent": 99.0,
-            "exact": 96.9,
+            "exact": 97.1,
             "rejection": 87.5,
             "plans": 69.2
         },
@@ -588,23 +598,28 @@
             "lines": 5,
             "plans": 0.0
         },
+        "hebrew-date": {
+            "lines": 36,
+            "intent": 100.0,
+            "exact": 100.0
+        },
         "indirect": {
-            "lines": 82,
-            "intent": 96.3,
-            "exact": 90.0,
+            "lines": 85,
+            "intent": 96.4,
+            "exact": 90.4,
             "rejection": 100.0,
             "plans": 0.0
         },
         "infinitive": {
-            "lines": 26,
+            "lines": 27,
             "intent": 100.0,
-            "exact": 96.0,
+            "exact": 96.2,
             "plans": 100.0
         },
         "masc": {
-            "lines": 196,
-            "intent": 98.6,
-            "exact": 96.5,
+            "lines": 205,
+            "intent": 98.7,
+            "exact": 96.7,
             "rejection": 85.7,
             "plans": 87.5
         },
@@ -617,9 +632,9 @@
             "rejection": 100.0
         },
         "plural": {
-            "lines": 40,
-            "intent": 97.3,
-            "exact": 86.5,
+            "lines": 43,
+            "intent": 97.5,
+            "exact": 87.5,
             "rejection": 100.0,
             "plans": 100.0
         },
@@ -630,9 +645,9 @@
             "rejection": 100.0
         },
         "relative-time": {
-            "lines": 19,
-            "intent": 93.3,
-            "exact": 93.3,
+            "lines": 25,
+            "intent": 95.2,
+            "exact": 95.2,
             "plans": 100.0
         },
         "sequence": {
@@ -640,9 +655,9 @@
             "plans": 88.9
         },
         "short": {
-            "lines": 165,
-            "intent": 96.1,
-            "exact": 95.4,
+            "lines": 169,
+            "intent": 96.2,
+            "exact": 95.5,
             "rejection": 100.0,
             "plans": 100.0
         },
@@ -660,9 +675,9 @@
             "rejection": 100.0
         },
         "words-num": {
-            "lines": 75,
-            "intent": 98.3,
-            "exact": 95.0,
+            "lines": 76,
+            "intent": 98.4,
+            "exact": 95.1,
             "rejection": 100.0,
             "plans": 75.0
         }

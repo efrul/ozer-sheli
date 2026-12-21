@@ -1,8 +1,8 @@
 {
     "format": "ozer-bench/1",
     "engine": "rules",
-    "date": "2026-12-20",
-    "data": "nlu-data\\benchmark\\blind",
+    "date": "2026-12-21",
+    "data": "nlu-data/benchmark/blind",
     "lines": {
         "core": 2908,
         "outOfScope": 322,
@@ -10,15 +10,15 @@
         "noisy": 0
     },
     "metrics": {
-        "intent": 98.4,
+        "intent": 98.5,
         "slotF1": 99.8,
         "exact": 98.4,
         "rejection": 96.3,
         "plans": 95.0,
         "noisyIntent": null,
         "futurePlans": 10.0,
-        "latencyP50Ms": 6.76,
-        "latencyP95Ms": 20.03
+        "latencyP50Ms": 5.88,
+        "latencyP95Ms": 17.81
     },
     "intents": {
         "alarm.next": {
@@ -128,8 +128,8 @@
         },
         "hebcal.convert": {
             "lines": 9,
-            "accuracy": 88.9,
-            "exact": 88.9
+            "accuracy": 100.0,
+            "exact": 100.0
         },
         "hebcal.daf_yomi": {
             "lines": 6,
@@ -514,7 +514,7 @@
             "id": "old-o85",
             "text": "כמה זמן עד שבת",
             "expected": "zmanim.get",
-            "got": "hebcal.next 0.88 {\"event\":\"shabbat\"}",
+            "got": "hebcal.next 1.00 {\"event\":\"shabbat\"}",
             "reason": "expected zmanim.get (ranked #5)"
         },
         {
@@ -670,13 +670,6 @@
             "expected": "web.search",
             "got": "contacts.number 0.67",
             "reason": "expected web.search (ranked #2)"
-        },
-        {
-            "id": "old-o474",
-            "text": "מתי יוצא י\"ח באייר בלועזי",
-            "expected": "hebcal.convert",
-            "got": "hebcal.until 0.82 {\"day\":18,\"month\":\"iyar\"}",
-            "reason": "expected hebcal.convert (ranked #5)"
         },
         {
             "id": "old-o483",
