@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.messages
-version: 0.2.1
+version: 0.2.2
 engine: ">=0.3.0"
 name: { he: "הודעות", en: "Messages" }
 description: { he: "שליחת SMS לאיש קשר, תמיד אחרי אישור, ופתיחת הודעת וואטסאפ מוכנה. בלי הרשאה לשלוח SMS, ההודעה נפתחת מוכנה באפליקציית ההודעות." }
@@ -16,6 +16,13 @@ lexicon:
       whatsapp: "(וואטסאפ|ווטסאפ|וואצאפ|ווצאפ|whatsapp)"
       sms_word: "(הודעה|הודעת סמס|סמס|אסמס|אס אם אס|מסרון|sms)"
 
+lists:
+  # How "תשלח הודעה ל…" goes, chosen in the assistant's settings ("ברירות מחדל"); SMS until one is chosen. The first
+  # name is the chip under the question.
+  msg_app:
+    - { id: sms, he: [בהודעה, בסמס, הודעה, סמס, sms] }
+    - { id: whatsapp, he: [בוואטסאפ, בווטסאפ, וואטסאפ, ווטסאפ, whatsapp] }
+
 tools:
   - id: sms.compose
     kind: action
@@ -24,6 +31,15 @@ tools:
     params:
       contact: { type: contact, required: true, ask: { he: "למי לשלוח?" } }
       text: { type: text, required: true, ask: { he: "מה לכתוב?" } }
+      # Not said: a request that says WhatsApp is whatsapp.send. The answer kept in "ברירות מחדל" wins over the default,
+      # and "לשאול" asks (docs/skills-system/pack-format.md §5.1).
+      app:
+        type: enum
+        list: msg_app
+        required: false
+        default: sms
+        ask: { he: "בהודעה או בוואטסאפ?" }
+        suggest: [sms, whatsapp, "תמיד בהודעה", "תמיד בוואטסאפ"]
     run:
       steps:
         - call: contacts.find
@@ -31,12 +47,15 @@ tools:
           as: c
         - call: sms.send
           args: { number: "{c.phone}", text: "{text}", name: "{c.name}" }
-          if: "c.found"
+          if: "c.found && app == 'sms'"
           as: m
+        - call: whatsapp.open_chat
+          args: { phone: "{c.intl}", text: "{text}" }
+          if: "c.found && app == 'whatsapp'"
     # A message that went out cannot be taken back: always a preview first, [ביטול] [אישור].
     confirm: always
     say:
-      he: "{m.text}"
+      he: "{m.text|default:פתחתי וואטסאפ עם ההודעה.}"
       he.fail: "לא מצאתי את {contact} באנשי הקשר."
     sentences:
       he:
