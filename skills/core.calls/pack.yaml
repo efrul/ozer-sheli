@@ -324,6 +324,7 @@ tools:
       icon: call
       title: { he: "{item.name}" }
       detail: { he: "{item.detail}" }
+      request: { he: "{item.request}" }
     followups:
       - label: { he: "להתקשר" }
         request: { he: "להתקשר {result.callTo}" }
