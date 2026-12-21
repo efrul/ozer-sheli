@@ -97,6 +97,9 @@ import io.github.efrul.ozersheli.stopwatch.Timers
 import io.github.efrul.ozersheli.stt.AndroidListeningCue
 import io.github.efrul.ozersheli.stt.ListeningCue
 import io.github.efrul.ozersheli.stt.SpeechEngines
+import io.github.efrul.ozersheli.ui.calendar.DayMark
+import io.github.efrul.ozersheli.ui.calendar.MonthBasis
+import io.github.efrul.ozersheli.ui.calendar.markedMonth
 import io.github.efrul.ozersheli.ui.skills.SkillsIndex
 import io.github.efrul.ozersheli.updates.AndroidApkInspector
 import io.github.efrul.ozersheli.updates.AndroidInstalledApp
@@ -109,8 +112,10 @@ import io.github.efrul.ozersheli.updates.UpdateSources
 import io.github.efrul.ozersheli.updates.UpdateStore
 import io.github.efrul.ozersheli.updates.UrlConnectionHttpClient
 import io.github.efrul.ozersheli.updates.WorkUpdateScheduler
+import io.github.efrul.ozersheli.widgets.WidgetDay
 import io.github.efrul.ozersheli.widgets.WidgetDependencies
 import io.github.efrul.ozersheli.widgets.WidgetEvent
+import io.github.efrul.ozersheli.widgets.WidgetMonth
 import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
 import io.github.efrul.ozersheli.widgets.zmanim.WidgetZman
 import kotlinx.coroutines.CancellationException
@@ -405,6 +410,32 @@ open class AppGraph(
             WidgetZman(zman.id, zman.name, here)
         }.sortedBy { it.at }
     }
+
+    /** The calendar's month (`markedMonth`, as the calendar screen draws it) for the month widget. */
+    override suspend fun month(today: LocalDate): WidgetMonth? = runCatching {
+        val month = markedMonth(today)
+        val hebrew = month.basis == MonthBasis.HEBREW
+        WidgetMonth(
+            title = month.title,
+            subtitle = month.subtitle,
+            hebrew = hebrew,
+            weeks = month.weeks.map { week ->
+                week.map { day ->
+                    WidgetDay(
+                        date = day.date,
+                        main = if (hebrew) day.hebrew else day.gregorian,
+                        other = if (hebrew) day.gregorian else day.hebrew,
+                        inMonth = day.inMonth,
+                        event = DayMark.EVENT in day.marks,
+                        hebrewMark = DayMark.HEBREW in day.marks,
+                    )
+                }
+            },
+        )
+    }.getOrNull()
+
+    override val calendarChanges: Flow<Any>
+        get() = events.observeBetween(Instant.EPOCH, Instant.ofEpochMilli(Long.MAX_VALUE / 2))
 
     override fun zmanimPlaceName(city: String?): String? = zmanimPlaceFor(city).name.takeIf { it.isNotBlank() }
 

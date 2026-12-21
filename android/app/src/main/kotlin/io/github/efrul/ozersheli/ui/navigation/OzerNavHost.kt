@@ -266,13 +266,14 @@ fun OzerNavHost(
         composable<ZmanimRoute> {
             ZmanimDestination(graph, onBack = { nav.navigateUp() }, onPlace = { nav.navigate(SettingsRoute) })
         }
-        composable<CalendarRoute> {
+        composable<CalendarRoute> { entry ->
             CalendarDestination(
                 graph,
                 onBack = { nav.navigateUp() },
                 onAdd = { nav.navigate(EventRoute(date = it.toString())) },
                 onEdit = { nav.navigate(EventRoute(id = it)) },
                 onReminders = { nav.navigate(RemindersRoute()) },
+                start = entry.toRoute<CalendarRoute>().date.takeIf { it.isNotEmpty() }?.let(java.time.LocalDate::parse),
             )
         }
         composable<EventRoute> { entry ->

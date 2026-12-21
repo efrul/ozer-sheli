@@ -24,6 +24,8 @@ import io.github.efrul.ozersheli.widgets.listen.DictateWidget
 import io.github.efrul.ozersheli.widgets.listen.DictateWidgetReceiver
 import io.github.efrul.ozersheli.widgets.listen.SongWidget
 import io.github.efrul.ozersheli.widgets.listen.SongWidgetReceiver
+import io.github.efrul.ozersheli.widgets.month.MonthWidget
+import io.github.efrul.ozersheli.widgets.month.MonthWidgetReceiver
 import io.github.efrul.ozersheli.widgets.nextup.NextUpWidget
 import io.github.efrul.ozersheli.widgets.nextup.NextUpWidgetReceiver
 import io.github.efrul.ozersheli.widgets.note.NoteWidget
@@ -143,6 +145,14 @@ enum class WidgetKind(
         previewSize = DpSize(300.dp, 190.dp),
         categories = HOME_AND_LOCK_SCREEN,
         create = ::ZmanimWidget,
+    ),
+
+    // Home screen only: it names the user's events by their dots.
+    MONTH(
+        receiver = MonthWidgetReceiver::class,
+        label = R.string.widget_month_label,
+        previewSize = DpSize(300.dp, 270.dp),
+        create = ::MonthWidget,
     ),
     ;
 

@@ -172,7 +172,8 @@
               From widgets and shortcuts: open a list, a note or a screen (WidgetIntents). OPEN_AUTOMATIONS also from
               the automations.open tool of core.automation, and OPEN_SKILLS from skills.open of core.assistant: intents
               restricted to this package. NEW_ACTION from the action.create tool of core.assistant: the action editor
-              with a name and a request; nothing is saved until "שמירה" there.
+              with a name and a request; nothing is saved until "שמירה" there. OPEN_CALENDAR from the month widget,
+              with a date (ISO) and no other data.
             -->
             <intent-filter>
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_LIST" />
@@ -182,6 +183,7 @@
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_AUTOMATIONS" />
                 <action android:name="io.github.efrul.ozersheli.action.NEW_ACTION" />
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_SKILLS" />
+                <action android:name="io.github.efrul.ozersheli.action.OPEN_CALENDAR" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
             <!--
