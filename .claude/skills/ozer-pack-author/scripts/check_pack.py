@@ -26,12 +26,14 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 REFS = os.path.normpath(os.path.join(HERE, '..', 'references'))
 
-PACK_KEYS = {'format', 'id', 'version', 'engine', 'name', 'description', 'category', 'tags', 'author', 'license',
+PACK_KEYS = {'format', 'id', 'version', 'engine', 'name', 'description', 'summary', 'category', 'tags', 'author', 'license',
              'homepage', 'permissions', 'overrides', 'lexicon', 'lists', 'tools'}
 TOOL_KEYS = {'id', 'kind', 'name', 'description', 'category', 'tags', 'params', 'returns', 'run', 'confirm', 'say',
-             'requires', 'fallback', 'sentences', 'examples', 'negatives', 'followups'}
+             'requires', 'fallback', 'sentences', 'examples', 'negatives', 'followups', 'rows'}
 FOLLOWUP_KEYS = {'label', 'request', 'prefill', 'if'}
+ROWS_KEYS = {'each', 'title', 'detail', 'value', 'badge', 'icon', 'request'}
 MAX_FOLLOWUPS = 3
+MAX_SUMMARY = 80
 PARAM_KEYS = {'type', 'required', 'prefer', 'ask', 'suggest', 'default', 'list'}
 PARAM_TYPES = {'text', 'number', 'integer', 'percent', 'duration', 'time', 'date', 'datetime', 'weekdays', 'boolean',
                'enum', 'contact', 'app', 'place', 'list', 'phone', 'url', 'expression'}
@@ -320,6 +322,7 @@ def normalize(pack, r):
     want(pack, 'overrides', list, 'pack', 'a list')
     text_map(pack, 'name', 'pack')
     text_map(pack, 'description', 'pack')
+    text_map(pack, 'summary', 'pack')
     lex = pack.get('lexicon') or {}
     want(lex, 'he', dict, 'lexicon', 'a mapping with verbs, rules and fillers')
     he_lex = lex.get('he') or {}
@@ -673,6 +676,17 @@ def check(pack, path, strict):
                        f'{", ".join(f"{b} ({builtin_since[b]})" for b in newer)}: start it at '
                        f'">={need[0]}.{need[1]}.0", or list the builtin in the tool\'s requires.builtins')
 
+    # summary: one line for the skills screen, like a store's short description (ozer validate: summary), and an
+    # engine older than 0.5 refuses the field (ozer validate: engine-feature).
+    summary = pack.get('summary')
+    if isinstance(summary, dict):
+        for lang, text in summary.items():
+            if isinstance(text, str) and len(text) > MAX_SUMMARY:
+                r.warn(W, f'summary.{lang} is {len(text)} characters; keep it to {MAX_SUMMARY}, one line that says '
+                          f'what can be done with the pack')
+        if floor is not None and floor < (0, 5, 0):
+            r.error(W, 'summary came in engine 0.5.0; start engine at ">=0.5.0"')
+
     # A template that is only "{app}" is an installed app's name from engine 0.4; an older engine reads it as free text
     # that takes any short request (ozer validate: engine-feature).
     if floor is not None and floor < (0, 4, 0):
@@ -683,6 +697,26 @@ def check(pack, path, strict):
                 r.error(W, f'tool {t.get("id")}: a template that is only an app slot ("{{app}}") came in engine 0.4.0; '
                            f'start engine at ">=0.4.0"')
                 break
+
+    # rows came in engine 0.5 (format.md §8.2); an older engine refuses the unknown field.
+    for t in tools:
+        rows = t.get('rows')
+        if rows is None:
+            continue
+        tw = f'tool {t.get("id")} rows'
+        if not isinstance(rows, dict):
+            r.error(tw, 'rows must be a mapping like { each: result.items, title: { he: "{item.name}" } }')
+            continue
+        for k in rows:
+            if k not in ROWS_KEYS and not str(k).startswith('x-'):
+                r.error(tw, f'unknown key "{k}" (known: {", ".join(sorted(ROWS_KEYS))})')
+        each = rows.get('each')
+        if not isinstance(each, str) or not re.match(r'^[A-Za-z_]\w*(\.[A-Za-z_]\w*)+$', each):
+            r.error(tw, 'each names a list of the result or of a step, such as result.items')
+        if not isinstance(rows.get('title'), dict):
+            r.error(tw, 'title is required, a mapping like { he: "{item.name}" }')
+        if floor is not None and floor < (0, 5, 0):
+            r.error(W, f'tool {t.get("id")}: rows came in engine 0.5.0; start engine at ">=0.5.0"')
 
     if strict:
         r.errors += [f'{w} (--strict)' for w in r.warnings]

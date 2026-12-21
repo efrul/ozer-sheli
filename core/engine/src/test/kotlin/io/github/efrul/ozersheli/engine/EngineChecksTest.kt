@@ -90,6 +90,30 @@ class EngineChecksTest {
     }
 
     @Test
+    fun `rows are checked like say, with the item of their list`() {
+        val found = issues(
+            """
+            - id: calls.with
+              name: { he: "שיחות" }
+              params:
+                contact: { type: contact, required: true }
+              run: { builtin: calllog.find }
+              say: { he: "{result.text}" }
+              rows:
+                each: items
+                title: { he: "{item.name} {contact}" }
+                detail: { he: "{row.detail}" }
+                request: { he: "להתקשר {item.callTo|shout}" }
+            """,
+        )
+        val rows = "$.tools[0].rows"
+        assertEquals(
+            listOf("template" to "$rows.each", "template" to "$rows.detail.he", "template" to "$rows.request.he"),
+            found,
+        )
+    }
+
+    @Test
     fun `bad templates, unknown names and broken conditions are reported where they are`() {
         val found = issues(
             """

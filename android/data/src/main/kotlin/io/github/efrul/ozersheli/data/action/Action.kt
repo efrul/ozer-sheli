@@ -18,9 +18,10 @@ sealed interface ActionDoes {
 
     /**
      * Switches [switch] over, and shows its state now ("דולק", "כבוי"). The run is a plan of the switch's tool with
-     * the direction read from the live state, so the history says what was done.
+     * the direction read from the live state, so the history says what was done. With [set], it only turns it on
+     * (true) or off (false), as a personal action may ("אור למדרגות": הדלקה).
      */
-    data class Toggle(val switch: Switch) : ActionDoes
+    data class Toggle(val switch: Switch, val set: Boolean? = null) : ActionDoes
 
     /** Runs steps in `ozer-plan/1` ([plan], JSON), as the "אז" of an automation, and shows what happened. */
     data class RunPlan(val plan: String) : ActionDoes
@@ -40,7 +41,7 @@ sealed interface ActionDoes {
 
 /**
  * Screens an action can open. [id] is how a personal action stores it (`{"screen": "note.new"}`) and must not change.
- * More come with their screens (zmanim U23, stopwatch U25).
+ * More come with their screens (stopwatch U25).
  */
 enum class AppScreen(val id: String) {
     NEW_NOTE("note.new"),
@@ -51,6 +52,11 @@ enum class AppScreen(val id: String) {
     LISTS("lists"),
     AUTOMATIONS("automations"),
     HISTORY("history"),
+    STOPWATCH("stopwatch"),
+    TIMERS("timers"),
+
+    /** The zmanim of the day (U23). */
+    ZMANIM("zmanim"),
     ;
 
     companion object {

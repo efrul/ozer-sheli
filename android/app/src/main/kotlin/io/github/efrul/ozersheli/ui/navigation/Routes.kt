@@ -48,6 +48,10 @@ data object AutomationsRoute
 @Serializable
 data class AutomationRoute(val id: String)
 
+/** The editor of a personal action (U17); without [id], a new one. */
+@Serializable
+data class ActionEditRoute(val id: String? = null)
+
 /** The log of the latest runs of every automation. */
 @Serializable
 data object AutomationRunsRoute
@@ -55,3 +59,7 @@ data object AutomationRunsRoute
 /** Stopwatch and timers (screens.md §16), on [tab]: 0 the stopwatch, 1 the timers. */
 @Serializable
 data class StopwatchRoute(val tab: Int = 0)
+
+/** The zmanim of the day (screens.md §15, U23). */
+@Serializable
+data object ZmanimRoute

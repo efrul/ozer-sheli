@@ -1,9 +1,10 @@
 format: ozer-pack/1
 id: app.agui.pedometer
-version: 0.1.0
-engine: ">=0.3.0"
+version: 0.1.2
+engine: ">=0.5.0"
 name: { he: "מונה הצעדים של הטלפון", en: "Phone step counter" }
 description: { he: "כמה צעדים נספרו היום, אתמול או ביום אחר, ממונה הצעדים שהיצרן התקין בטלפון (הספק com.agui.providers.pedometer). בלי אינטרנט ובלי הרשאה." }
+summary: { he: "כמה צעדים נספרו היום, אתמול או ביום אחר" }
 category: device/info
 tags: [steps, health]
 author: ozer-sheli
@@ -24,7 +25,8 @@ tools:
       day: { type: date, required: false }
     run:
       steps:
-        - { call: date.add, as: d, args: { date: "{day|default:}", duration: 0 } }
+        # A day said about steps already taken is one that was: "ביום ראשון" on Monday is yesterday (U76).
+        - { call: date.add, as: d, args: { date: "{day|default:}", duration: 0, past: true } }
         - call: content.query
           as: q
           args:
