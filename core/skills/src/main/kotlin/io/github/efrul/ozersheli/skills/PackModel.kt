@@ -137,6 +137,8 @@ data class Tool(
     val negatives: List<Negative> = emptyList(),
     /** Chips under the result card after the tool succeeded (pack-format.md §5.9). */
     val followups: List<FollowUpSpec> = emptyList(),
+    /** The answer as rows (pack-format.md §5.10), one for each item of a list in the result. */
+    val rows: RowsSpec? = null,
 ) {
     /** `confirm`, or the default by kind: `never` for queries, triggers and conditions, `ambiguous` for actions. */
     val effectiveConfirm: ConfirmPolicy
@@ -454,6 +456,28 @@ data class FollowUpSpec(
     val prefill: Boolean = false,
     /** Shown only when this condition holds (the language of `steps[].if`, plan-ir.md §4). */
     @SerialName("if") val condition: String? = null,
+)
+
+/**
+ * The answer as rows under its first line (pack-format.md §5.10, docs/design/screens.md §18): one row for each item of
+ * the list at [each] (`result.items`, or a step's `c.items`), rendered after a success with that item as `item`. A row
+ * whose [title] has a placeholder without a value is left out; [detail], [value] and [request] are then left empty.
+ */
+@Serializable
+data class RowsSpec(
+    /** The list: `result.<field>` or `<step>.<field>`. */
+    val each: String,
+    val title: LocalizedText,
+    /** The smaller line under the title ("היום ב-14:32"). */
+    val detail: LocalizedText? = null,
+    /** At the row's end, emphasized ("4 דק׳"). */
+    val value: LocalizedText? = null,
+    /** A short text on a colored tile at the row's start, such as a line number; takes the place of an icon. */
+    val badge: String? = null,
+    /** A Material Symbols name, or a template that gives one. */
+    val icon: String? = null,
+    /** A tap sends this request, as a follow-up chip does (§5.9). */
+    val request: LocalizedText? = null,
 )
 
 /** Response texts: `he`, `he.variants` (rotated) and `he.fail`, and the same for `en`. */

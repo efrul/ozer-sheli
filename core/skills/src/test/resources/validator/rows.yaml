@@ -1,0 +1,18 @@
+# expect: error:engine-feature
+format: ozer-pack/1
+id: test.v
+version: 1.0.0
+engine: ">=0.4.0"
+name: { he: "בדיקה" }
+category: tools
+tools:
+  - id: test.v.rows
+    name: { he: "שורות במנוע ישן" }
+    params: { text: { type: text, required: true } }
+    run: { builtin: test.echo }
+    sentences: { he: ["תגיד {text}"] }
+    examples: ["תגיד שלום", "תגיד מה נשמע", "תגיד בוקר טוב"]
+    say: { he: "אמרתי {text}" }
+    rows:
+      each: result.items
+      title: { he: "{item.name}" }
