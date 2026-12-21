@@ -103,6 +103,9 @@ object OzerIcons {
 
     @DrawableRes val ExpandMore = R.drawable.ic_expand_more
 
+    /** Moves an item up one place in a list that is ordered by hand. */
+    @DrawableRes val ArrowUp = R.drawable.ic_arrow_upward
+
     @DrawableRes val More = R.drawable.ic_more_vert
 
     @DrawableRes val Share = R.drawable.ic_share
@@ -185,6 +188,9 @@ object OzerIcons {
 
     /** An automation ("אוטומציה" in the "+" menu, and an automation whose trigger has no icon of its own). */
     @DrawableRes val Bolt = R.drawable.ic_bolt
+
+    /** The phone itself: screen time. */
+    @DrawableRes val Smartphone = R.drawable.ic_smartphone
 
     /** Airplane mode. */
     @DrawableRes val Flight = R.drawable.ic_flight

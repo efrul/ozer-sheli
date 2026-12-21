@@ -262,8 +262,8 @@
 {"id": "old-o271", "text": "היו שיחות שלא עניתי", "tool": "calls.last", "tags": []}
 {"id": "old-o272", "text": "מי חיפש אותי", "tool": "calls.last", "tags": []}
 {"id": "old-o273", "text": "יש שיחות שלא נענו", "tool": "calls.last", "tags": []}
-{"id": "old-o274", "text": "שיחות אחרונות", "tool": "calls.last", "tags": ["short"]}
-{"id": "old-o275", "text": "מי התקשר היום", "tool": "calls.last", "tags": []}
+{"id": "old-o274", "text": "שיחות אחרונות", "tool": "calls.log", "tags": ["short"]}
+{"id": "old-o275", "text": "מי התקשר היום", "tool": "calls.day", "tags": []}
 {"id": "old-o276", "text": "מי זה שהתקשר עכשיו", "tool": "calls.last", "tags": []}
 {"id": "old-o277", "text": "תקריא לי את השיחות האחרונות", "tool": "calls.last", "tags": []}
 {"id": "old-o278", "text": "פספסתי שיחות?", "tool": "calls.last", "tags": ["short"]}

@@ -141,7 +141,7 @@ android {
         }
     }
     lint {
-        // Lint runs in CI through `check`; keep the build green on warnings, fail on errors.
+        // Lint runs in CI (lintDebug in ci.yml) and in `check`; keep the build green on warnings, fail on errors.
         abortOnError = true
         checkDependencies = false
     }

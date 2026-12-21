@@ -5,6 +5,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.assist.AssistantUiState
@@ -13,6 +15,7 @@ import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
 import io.github.efrul.ozersheli.data.prefs.HomeSection
+import io.github.efrul.ozersheli.data.prefs.HomeStat
 import io.github.efrul.ozersheli.data.prefs.HomeZmanChip
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.StylePreset
@@ -68,7 +71,10 @@ class HomeScreenshotTest {
             words,
         ) { null },
     ).copy(
-        suggested = SampleData.suggestions.take(HomeUiState.SUGGESTED_LIMIT),
+        // "גישה מהירה" as on a new install, and "מתאים לעכשיו" without what is in it (U19).
+        quick = ActionCatalog.QUICK_DEFAULT.mapNotNull(ActionCatalog::find),
+        suggested = SampleData.suggestions.filter { it.id !in ActionCatalog.QUICK_DEFAULT }
+            .take(HomeUiState.SUGGESTED_LIMIT),
         // The torch is on: its tile is filled and says so (ADR-0019).
         switches = mapOf(Switch.TORCH to SwitchState(on = true)),
     )
@@ -161,15 +167,41 @@ class HomeScreenshotTest {
         home("home_next_up_calendar", StylePresets.Expressive, dark = false, state = state.copy(upcoming = upcoming))
     }
 
-    /** The torch first, and on: a filled tile that says "דולק" (ADR-0019). */
+    /** "נתונים" alone, with a word for a value (the daf) beside numbers, and then its "עריכה" (U20). */
+    private fun stats(name: String) {
+        val stats = state.copy(
+            sections = listOf(HomeSection.STATS),
+            stats = listOf(HomeStat.SCREEN_TIME, HomeStat.MISSED_CALLS, HomeStat.REMINDERS_TODAY, HomeStat.DAF_YOMI),
+            dafYomi = "בבא מציעא קי״ט",
+            device = state.device.copy(missedCallsToday = 2, screenMinutesToday = 52),
+        )
+        home(name, StylePresets.Expressive, dark = false, state = stats)
+        compose.onNodeWithText("עריכה").performClick()
+        compose.captureScreen("${name}_edit")
+    }
+
+    @Test
+    fun statsTiles() = stats("home_stats")
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneStatsTiles() = stats("home_stats")
+
+    /**
+     * "מתאים לעכשיו" and "גישה מהירה" at the top, as in the sketch `home-next`: the torch is on, a filled tile that says
+     * "דולק", and Bluetooth, which the app can't switch without root, says "פותח הגדרות" (ADR-0019, U19).
+     */
     @Test
     fun switchOn() = home(
         "home_switch_on",
         StylePresets.Expressive,
         dark = false,
         state = state.copy(
-            suggested = SampleData.suggestions.sortedByDescending { it.id == ActionCatalog.TORCH }
-                .take(HomeUiState.SUGGESTED_LIMIT),
+            sections = listOf(HomeSection.SUGGESTED, HomeSection.QUICK, HomeSection.STATS),
+            switches = mapOf(
+                Switch.TORCH to SwitchState(on = true),
+                Switch.BLUETOOTH to SwitchState(on = false, opensSettings = true),
+            ),
         ),
     )
 

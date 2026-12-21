@@ -15,6 +15,19 @@ class WidgetIntentsTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     @Test
+    fun anActionOfMyActionsIsSentByItsIdOnly() {
+        val intent = WidgetIntents.runAction(context, "torch")
+
+        assertEquals(WidgetIntents.ACTION_OPEN_ASSISTANT, intent.action)
+        assertEquals(WidgetIntents.MODE_ACTION, intent.getStringExtra(WidgetIntents.EXTRA_MODE))
+        assertEquals("torch", intent.getStringExtra(WidgetIntents.EXTRA_ACTION_ID))
+        assertEquals(
+            setOf(WidgetIntents.EXTRA_MODE, WidgetIntents.EXTRA_ACTION_ID, WidgetIntents.EXTRA_SOURCE),
+            intent.extras?.keySet(),
+        )
+    }
+
+    @Test
     fun aSuggestedActionIsSentByItsIdOnly() {
         val intent = WidgetIntents.runSuggestion(context, "agenda")
 

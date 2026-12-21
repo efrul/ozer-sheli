@@ -17,6 +17,7 @@ import io.github.efrul.ozersheli.ui.navigation.ListsRoute
 import io.github.efrul.ozersheli.ui.navigation.NoteRoute
 import io.github.efrul.ozersheli.ui.navigation.NotesRoute
 import io.github.efrul.ozersheli.ui.navigation.RemindersRoute
+import io.github.efrul.ozersheli.ui.navigation.StopwatchRoute
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 
 /**
@@ -60,6 +61,8 @@ suspend fun AppGraph.routeOf(context: Context, screen: AppScreen): Any = when (s
     AppScreen.LISTS -> ListsRoute()
     AppScreen.AUTOMATIONS -> AutomationsRoute
     AppScreen.HISTORY -> HistoryRoute
+    AppScreen.STOPWATCH -> StopwatchRoute(tab = 0)
+    AppScreen.TIMERS -> StopwatchRoute(tab = 1)
 }
 
 /** The intent that opens [screen] in the app, from outside it: the assistant window, a widget. */
@@ -72,6 +75,8 @@ suspend fun AppGraph.intentOf(context: Context, screen: AppScreen): Intent = whe
     AppScreen.LISTS -> main(context, MainActivity.ACTION_OPEN_LISTS)
     AppScreen.AUTOMATIONS -> main(context, MainActivity.ACTION_OPEN_AUTOMATIONS)
     AppScreen.HISTORY -> main(context, MainActivity.ACTION_OPEN_HISTORY)
+    AppScreen.STOPWATCH -> main(context, MainActivity.ACTION_OPEN_STOPWATCH).putExtra(MainActivity.EXTRA_TAB, 0)
+    AppScreen.TIMERS -> main(context, MainActivity.ACTION_OPEN_STOPWATCH).putExtra(MainActivity.EXTRA_TAB, 1)
 }
 
 private suspend fun AppGraph.shoppingListId(context: Context): Long =

@@ -1,10 +1,12 @@
 package io.github.efrul.ozersheli.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.prefs.AddressForm
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.data.prefs.HomeLayout
 import io.github.efrul.ozersheli.data.prefs.HomeSection
+import io.github.efrul.ozersheli.data.prefs.HomeStat
 import io.github.efrul.ozersheli.data.prefs.SavedPosition
 import io.github.efrul.ozersheli.data.prefs.SettingsRepository
 import io.github.efrul.ozersheli.data.prefs.UpdateChannel
@@ -188,6 +190,7 @@ class SettingsRepositoryTest {
             HomeSection.NOTES,
             HomeSection.UPCOMING,
             HomeSection.SUGGESTED,
+            HomeSection.QUICK,
             HomeSection.LISTS,
             HomeSection.STATS,
             HomeSection.AUTOMATIONS,
@@ -198,7 +201,13 @@ class SettingsRepositoryTest {
         repo.homeLayout.first().let {
             assertEquals(order, it.order)
             assertEquals(
-                listOf(HomeSection.NOTES, HomeSection.UPCOMING, HomeSection.LISTS, HomeSection.AUTOMATIONS),
+                listOf(
+                    HomeSection.NOTES,
+                    HomeSection.UPCOMING,
+                    HomeSection.QUICK,
+                    HomeSection.LISTS,
+                    HomeSection.AUTOMATIONS,
+                ),
                 it.visible,
             )
         }
@@ -210,6 +219,21 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun theStatsTilesAreFourInTheirOrder() = runTest(UnconfinedTestDispatcher()) {
+        val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
+            tmp.newFile("stats.preferences_pb")
+        }
+        val repo = SettingsRepository(store)
+        assertEquals(HomeStat.DEFAULT, repo.homeStats.first())
+        val chosen = listOf(HomeStat.DAF_YOMI, HomeStat.BATTERY, HomeStat.MISSED_CALLS, HomeStat.LIST_ITEMS)
+        repo.setHomeStats(chosen + HomeStat.NOTES)
+        assertEquals("at most four, in order", chosen, repo.homeStats.first())
+        assertEquals(listOf(HomeStat.NOTES), HomeStat.parse("GONE,NOTES,NOTES"))
+        assertEquals(HomeStat.DEFAULT, HomeStat.parse("GONE"))
+    }
+
+    @Test
     fun aStoredLayoutSurvivesUnknownAndNewSections() {
         val layout = HomeLayout.parse(order = "NOTES,GONE,NOTES,LISTS", hidden = "STATS,GONE")
         assertEquals(
@@ -218,6 +242,7 @@ class SettingsRepositoryTest {
                 HomeSection.NOTES,
                 HomeSection.LISTS,
                 HomeSection.SUGGESTED,
+                HomeSection.QUICK,
                 HomeSection.UPCOMING,
                 HomeSection.STATS,
                 HomeSection.AUTOMATIONS,
@@ -226,6 +251,36 @@ class SettingsRepositoryTest {
         )
         assertEquals(setOf(HomeSection.STATS), layout.hidden)
         assertEquals(HomeLayout(), HomeLayout.parse(null, null))
+        assertEquals(
+            "a layout stored before 0.5 gets \"גישה מהירה\" right after the suggested actions",
+            listOf(HomeSection.UPCOMING, HomeSection.SUGGESTED, HomeSection.QUICK, HomeSection.LISTS),
+            HomeLayout.parse(order = "UPCOMING,SUGGESTED,LISTS", hidden = null).order.take(4),
+        )
+    }
+
+    @Test
+    fun quickAccessStartsWithThePinsThenTheDefaultsAndIsThePins() = runTest(UnconfinedTestDispatcher()) {
+        val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
+            tmp.newFile("quick.preferences_pb")
+        }
+        val repo = SettingsRepository(store)
+        assertEquals(ActionCatalog.QUICK_DEFAULT, repo.quickActions.first())
+
+        // Pinned before 0.5: it stays in reach, first.
+        repo.setSuggestionPinned("say:תתקשר לאמא", true)
+        assertEquals(listOf("say:תתקשר לאמא") + ActionCatalog.QUICK_DEFAULT, repo.quickActions.first())
+
+        repo.setQuickActions(listOf("note", "torch", "note"))
+        assertEquals(listOf("note", "torch"), repo.quickActions.first())
+        // The window and the widget put them first too.
+        assertEquals(listOf("note", "torch"), repo.pinnedSuggestions.first())
+        repo.setQuickActions(emptyList())
+        assertEquals("an empty choice stays empty", emptyList<String>(), repo.quickActions.first())
+
+        repo.hideSuggestion("battery")
+        repo.hideSuggestion("battery")
+        assertEquals(setOf("battery"), repo.hiddenSuggestions.first())
     }
 
     @Test

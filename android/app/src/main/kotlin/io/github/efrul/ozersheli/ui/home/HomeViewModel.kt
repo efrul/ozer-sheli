@@ -4,9 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.data.action.ActionCatalog
+import io.github.efrul.ozersheli.data.prefs.HomeStat
 import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
 import io.github.efrul.ozersheli.data.suggest.SuggestionFeed
+import io.github.efrul.ozersheli.platform.CallKind
+import io.github.efrul.ozersheli.platform.CallLogReader
 import io.github.efrul.ozersheli.platform.HebrewDates
+import io.github.efrul.ozersheli.platform.ScreenTime
 import io.github.efrul.ozersheli.ui.automations.AutomationsUiState
 import io.github.efrul.ozersheli.ui.automations.automationStrings
 import kotlinx.coroutines.delay
@@ -47,7 +52,14 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         .observe(ticks = merge(SuggestionFeed.minuteTicks(graph.clock), refreshes))
         .catch { emit(emptyMap()) }
 
-    private val suggestedWithState = combine(suggested, switches) { ranked, states -> ranked to states }
+    /**
+     * "מתאים לעכשיו" without what is in "גישה מהירה", and "גישה מהירה" itself (U19). A learned action keeps the name the
+     * ranking gives it; one the app no longer has is left out.
+     */
+    private val suggestedWithState = combine(suggested, switches, graph.settings.quickActions) { ranked, states, ids ->
+        val quick = ids.mapNotNull { id -> ranked.firstOrNull { it.id == id }?.action ?: ActionCatalog.find(id) }
+        Triple(ranked.filter { it.id !in ids }, states, quick)
+    }
 
     /** The minute, with the city for zmanim and the chip's choice, so the Hebrew line and the chip follow them. */
     private val moment = combine(clock, graph.settings.zmanimCity, graph.settings.homeZmanChip) { now, city, chip ->
@@ -115,14 +127,16 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         dashboard,
         suggestedWithState,
         onboardingDone,
-        graph.settings.homeLayout,
+        combine(graph.settings.homeLayout, graph.settings.homeStats) { layout, stats -> layout to stats },
         automations,
-    ) { home, (ranked, states), done, layout, auto ->
+    ) { home, (ranked, states, quick), done, layout, auto ->
         home.copy(
+            quick = quick,
+            stats = layout.second,
             suggested = ranked.take(HomeUiState.SUGGESTED_LIMIT),
             switches = states,
             showWelcome = !done,
-            sections = layout.visible,
+            sections = layout.first.visible,
             automations = auto.cards,
             automationsPaused = auto.paused,
         )
@@ -145,8 +159,28 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
             nextAlarm = alarm?.let { HebrewDates.time(it.toLocalTime()) },
             nextAlarmAt = alarm,
             isDefaultAssistant = graph.capabilities.isDefaultAssistant(),
+            missedCallsToday = device.value.missedCallsToday,
+            screenMinutesToday = device.value.screenMinutesToday,
         )
         refreshes.tryEmit(Unit)
+        viewModelScope.launch {
+            val missed = runCatching { missedCallsToday() }.getOrNull()
+            val screen = runCatching { ScreenTime(graph.context) { graph.clock.zone }.minutesToday() }.getOrNull()
+            device.value = device.value.copy(missedCallsToday = missed, screenMinutesToday = screen)
+        }
+    }
+
+    /** Calls missed today, for "נתונים"; null without access to the call log. */
+    private suspend fun missedCallsToday(): Int? {
+        val calls = CallLogReader(graph.context) { graph.clock.zone }
+        if (!calls.canRead()) return null
+        val today = LocalDateTime.now(graph.clock).toLocalDate()
+        return calls.recent(MISSED_LOOKBACK).count { it.kind == CallKind.MISSED && it.at.toLocalDate() == today }
+    }
+
+    /** Chooses the tiles of "נתונים" (U20). */
+    fun setStats(stats: List<HomeStat>) {
+        viewModelScope.launch { graph.settings.setHomeStats(stats) }
     }
 
     /** "אחר כך" on the welcome card: the onboarding stays a tap away in settings. */
@@ -154,9 +188,14 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         viewModelScope.launch { graph.settings.setOnboardingDone(true) }
     }
 
-    /** Pins a suggested action to the front, or unpins it ("למה זה מוצע?" → הצמדה). */
-    fun togglePin(suggestion: RankedSuggestion) {
-        viewModelScope.launch { graph.settings.setSuggestionPinned(suggestion.id, !suggestion.pinned) }
+    /** "לא להציע", from "למה זה מוצע?" on a tile of "מתאים לעכשיו". */
+    fun hide(suggestion: RankedSuggestion) {
+        viewModelScope.launch { graph.settings.hideSuggestion(suggestion.id) }
+    }
+
+    /** "עריכה" of "גישה מהירה" chose these actions, in order. */
+    fun setQuick(ids: List<String>) {
+        viewModelScope.launch { graph.settings.setQuickActions(ids) }
     }
 
     fun completeReminder(id: Long) {
@@ -168,5 +207,8 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
 
     private companion object {
         const val MINUTE_MS = 60_000L
+
+        /** How many calls are read to count today's missed ones. */
+        const val MISSED_LOOKBACK = 50
     }
 }
