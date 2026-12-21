@@ -113,6 +113,16 @@
     <string name="action_edit_new">פעולה חדשה</string>
     <!-- A personal action said by its name opened its screen (U17). -->
     <string name="action_opened">פתחתי: %1$s</string>
+    <!-- "איפה להציג" in the action editor (U45). -->
+    <string name="action_edit_in_tile">הגדרות מהירות</string>
+    <string name="action_edit_in_shortcut">קיצור במסך הבית</string>
+    <string name="action_edit_tile_full">שלושת האריחים כבר תפוסים.</string>
+    <string name="action_edit_tile_screen">פתיחת מסך לא מוצעת כאריח.</string>
+    <string name="action_edit_widget_hint">בווידג\'ט \"הפעולות שלי\" בוחרים פעולות בהגדרות שלו.</string>
+    <!-- A shortcut of a personal action that was deleted. -->
+    <string name="action_gone">הפעולה נמחקה</string>
+    <!-- A personal tile in Quick Settings, in the system's list before it shows its action. -->
+    <string name="tile_action_label">פעולה שלי</string>
     <string name="action_edit_title">עריכת פעולה</string>
     <string name="action_edit_what">מה יקרה</string>
     <string name="action_edit_try">ניסיון</string>

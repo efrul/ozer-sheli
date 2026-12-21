@@ -331,6 +331,44 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.NoDisplay" />
 
+        <!--
+          Up to three personal tiles (U45, ADR-0019): each shows the action chosen for it in the action editor, and is in
+          the system's list of tiles only from then on (ActionPlaces enables it).
+        -->
+        <service
+            android:name=".surfaces.ActionTile1Service"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_automation"
+            android:label="@string/tile_action_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".surfaces.ActionTile2Service"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_automation"
+            android:label="@string/tile_action_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".surfaces.ActionTile3Service"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_automation"
+            android:label="@string/tile_action_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- Pauses and resumes all automations (docs/platform/automation.md §6). -->
         <service
             android:name=".surfaces.AutomationsTileService"

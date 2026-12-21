@@ -221,6 +221,7 @@ class SettingsRepository(
         val pinnedSuggestions = stringPreferencesKey("suggestions.pinned")
         val quickActions = stringPreferencesKey("home.quick_actions")
         val hiddenSuggestions = stringPreferencesKey("suggestions.hidden")
+        val actionTiles = stringPreferencesKey("actions.tiles")
         val keptAnswers = stringPreferencesKey("assistant.kept_answers")
         val zmanimCity = stringPreferencesKey("zmanim.city")
         val homeZmanChip = stringPreferencesKey("home.zman_chip")
@@ -512,6 +513,23 @@ class SettingsRepository(
         p[Keys.hiddenSuggestions] = (lines(p[Keys.hiddenSuggestions]) - id).joinToString("\n")
     }
 
+    /**
+     * The action of each of the personal Quick Settings tiles (U45), by slot: [ACTION_TILES] of them, null for a tile
+     * that has none.
+     */
+    val actionTiles: Flow<List<String?>> =
+        store.data.map { p -> tiles(p[Keys.actionTiles]) }.distinctUntilChanged()
+
+    /** Gives the tiles these actions, by slot; ids past [ACTION_TILES] are dropped. */
+    suspend fun setActionTiles(ids: List<String?>) = store.edit { p ->
+        p[Keys.actionTiles] = List(ACTION_TILES) { ids.getOrNull(it).orEmpty() }.joinToString("\n")
+    }
+
+    private fun tiles(value: String?): List<String?> {
+        val slots = value?.split('\n').orEmpty()
+        return List(ACTION_TILES) { slots.getOrNull(it)?.takeIf { id -> id.isNotBlank() } }
+    }
+
     private fun lines(value: String?): List<String> = value?.split('\n')?.filter { it.isNotBlank() }.orEmpty()
 
     /** Pins or unpins a suggested action. A new pin goes last. Ids never contain a line break. */
@@ -542,6 +560,9 @@ class SettingsRepository(
         private fun answers(text: String?): Map<String, String> = text.orEmpty().lines()
             .filter { '=' in it }
             .associate { it.substringBefore('=') to it.substringAfter('=') }
+
+        /** How many personal Quick Settings tiles there are (ADR-0019: up to three). */
+        const val ACTION_TILES = 3
 
         /** The saved places, as `places.saved` and `trigger.place` name them. */
         const val HOME = "home"
