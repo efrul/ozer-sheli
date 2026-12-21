@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.assist
 
 import io.github.efrul.ozersheli.engine.AssistantEngine
 import io.github.efrul.ozersheli.engine.AutomationCheck
+import io.github.efrul.ozersheli.engine.AutomationDraftParts
 import io.github.efrul.ozersheli.engine.AutomationRunner
 import io.github.efrul.ozersheli.engine.AutomationStep
 import io.github.efrul.ozersheli.engine.AutomationTool
@@ -65,6 +66,8 @@ class DeferredAssistantEngine(
     override suspend fun step(text: String): AutomationStep? = engine().step(text)
 
     override suspend fun describe(call: PlanCall): String? = engine().describe(call)
+
+    override suspend fun draft(text: String): AutomationDraftParts? = engine().draft(text)
 
     override suspend fun check(plan: Plan, steps: List<String>): AutomationCheck = engine().check(plan, steps)
 

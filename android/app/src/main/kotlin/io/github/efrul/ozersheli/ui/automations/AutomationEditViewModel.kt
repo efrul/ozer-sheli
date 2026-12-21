@@ -88,7 +88,7 @@ data class AutomationDraft(
  * it. Saving checks it as a request for an automation is checked ([io.github.efrul.ozersheli.engine.AssistantEngine.check])
  * and saves it through the automations' manager.
  */
-class AutomationEditViewModel(private val graph: AppGraph) : ViewModel() {
+class AutomationEditViewModel(private val graph: AppGraph, private val idea: String? = null) : ViewModel() {
     private val draft = MutableStateFlow(AutomationDraft())
     val state: StateFlow<AutomationDraft> = draft.asStateFlow()
 
@@ -101,7 +101,32 @@ class AutomationEditViewModel(private val graph: AppGraph) : ViewModel() {
                     conditionTools = tools.filter { it.kind == AutomationTool.Kind.CONDITION },
                 )
             }
+            idea?.let { fill(it, tools) }
         }
+    }
+
+    /**
+     * Fills the editor with [idea], a sentence understood as a request for an automation is (U44): its trigger with
+     * its values, its conditions and its steps, each said as the editor says them. A part this editor cannot show
+     * (a trigger not among the packs' own) leaves it as it was.
+     */
+    private suspend fun fill(idea: String, tools: List<AutomationTool>) {
+        val parts = runCatching { graph.engine.draft(idea) }.getOrNull() ?: return
+        val trigger = parts.trigger?.let { call ->
+            tools.firstOrNull { it.id == call.call }?.let { ChosenTrigger(it, call.args) }
+        } ?: return
+        val conditions = parts.conditions.mapNotNull { call ->
+            tools.firstOrNull { it.id == call.call }?.let { ChosenCondition(it, call.args) }
+        }
+        draft.update { d ->
+            d.copy(
+                trigger = trigger,
+                conditions = conditions,
+                steps = renumber(parts.steps.map { DraftStep(it.step, it.summary) }),
+            )
+        }
+        describe()
+        checkConditions()
     }
 
     /** "מה מפעיל?" chose [tool]: its values are asked next, and each value of its choice is said as the trigger says it. */

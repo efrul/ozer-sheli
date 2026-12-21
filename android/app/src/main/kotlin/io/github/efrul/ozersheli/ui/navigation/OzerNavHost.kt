@@ -242,7 +242,9 @@ fun OzerNavHost(
         composable<UpdatesRoute> { entry -> UpdatesDestination(graph, entry.toRoute<UpdatesRoute>().install, nav) }
         composable<HistoryRoute> { HistoryDestination(graph, assistant, nav) }
         composable<AutomationsRoute> { AutomationsDestination(graph, nav) }
-        composable<AutomationEditRoute> { AutomationEditDestination(graph, nav) }
+        composable<AutomationEditRoute> { entry ->
+            AutomationEditDestination(graph, entry.toRoute<AutomationEditRoute>().idea, nav)
+        }
         composable<AutomationRoute> { entry -> AutomationDestination(graph, entry.toRoute<AutomationRoute>().id, nav) }
         composable<AutomationRunsRoute> { AutomationRunsDestination(graph, nav) }
         composable<ActionEditRoute> { entry -> ActionEditDestination(graph, entry.toRoute<ActionEditRoute>().id, nav) }
@@ -311,7 +313,8 @@ private fun AutomationsDestination(graph: AppGraph, nav: NavController) {
             onToggle = { card, on -> vm.setEnabled(card.id, on) },
             onPause = vm::setPaused,
             onRuns = { nav.navigate(AutomationRunsRoute) },
-            onNew = { nav.navigate(AutomationEditRoute) },
+            onNew = { nav.navigate(AutomationEditRoute()) },
+            onIdea = { nav.navigate(AutomationEditRoute(idea = it)) },
             onBack = { nav.navigateUp() },
         ),
     )
@@ -319,8 +322,8 @@ private fun AutomationsDestination(graph: AppGraph, nav: NavController) {
 
 /** The manual automation editor (U18); saving goes back to the automations. */
 @Composable
-private fun AutomationEditDestination(graph: AppGraph, nav: NavController) {
-    val vm = viewModel { AutomationEditViewModel(graph) }
+private fun AutomationEditDestination(graph: AppGraph, idea: String?, nav: NavController) {
+    val vm = viewModel(key = "automation-edit-${idea.orEmpty()}") { AutomationEditViewModel(graph, idea) }
     val state by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.done) { if (state.done) nav.popBackStack() }
     val on = stringResource(R.string.action_edit_switch_on)

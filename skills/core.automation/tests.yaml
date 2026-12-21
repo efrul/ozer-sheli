@@ -57,3 +57,13 @@ tests:
     plan: { kind: immediate, steps: [alarm.set] }
   - text: "תכוון שעון לשש וחצי ואז תדליק את הפנס"
     plan: { kind: immediate, steps: [alarm.set, torch.set] }
+
+  # The ready ideas of the automations screen (U44, AutomationIdea in the app): each must stay an automation.
+  - text: "כשמגיעים הביתה תדליק את הוויפי"
+    plan: { kind: automation, trigger: trigger.place.arrive, steps: [setting.switch] }
+  - text: "כל לילה באחת עשרה תעבור למצב שקט"
+    plan: { kind: automation, trigger: trigger.time.at, steps: [ringer.set] }
+  - text: "כשנכנסים לרכב תדליק את הבלוטות'"
+    plan: { kind: automation, trigger: trigger.car, steps: [setting.switch] }
+  - text: "שעה לפני הדלקת נרות תזכיר לי לכבות את הדוד"
+    plan: { kind: automation, trigger: trigger.zmanim, steps: [reminders.create] }

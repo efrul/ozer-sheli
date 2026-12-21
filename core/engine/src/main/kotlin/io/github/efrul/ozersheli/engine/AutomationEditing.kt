@@ -36,6 +36,16 @@ data class AutomationParam(
 /** A request in words as one step of an automation, understood and not run ([AssistantEngine.step]). */
 data class AutomationStep(val step: PlanStep, val summary: String)
 
+/**
+ * A request for an automation understood and not saved ([AssistantEngine.draft]): "כשמגיעים הביתה תדליק את הוויפי" as
+ * its trigger, its conditions and its steps, for the editor to start from (U44, ideas).
+ */
+data class AutomationDraftParts(
+    val trigger: PlanCall?,
+    val conditions: List<PlanCall>,
+    val steps: List<AutomationStep>,
+)
+
 /** Whether an automation built by hand can be saved ([AssistantEngine.check]). */
 sealed interface AutomationCheck {
     /** It can: [plan] as it is saved (an event repeats), and [text] as its card says it. */

@@ -223,6 +223,12 @@ interface AssistantEngine {
     suspend fun describe(call: PlanCall): String? = null
 
     /**
+     * [text] understood as a whole automation ("כשמגיעים הביתה תדליק את הוויפי"), without saving or running it: what an
+     * idea fills the editor with (U44). Null when it is not understood as one, or a part lacks a value.
+     */
+    suspend fun draft(text: String): AutomationDraftParts? = null
+
+    /**
      * Whether [plan], an automation built by hand, can be saved, as a request for one is checked: its trigger and
      * conditions are asked as dry runs, and say why when they cannot be ("צריך לשמור קודם איפה הבית"). [steps] say its
      * steps, one each. Nothing runs and nothing is saved.

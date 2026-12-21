@@ -335,6 +335,16 @@
     <string name="automation_edit_failed">לא הצלחתי לשמור את האוטומציה.</string>
     <string name="automation_edit_time">שעה</string>
     <string name="automation_edit_later">\"בסיום\" יגיע בהמשך. אחרי השמירה אפשר לתת לה שם בעמוד שלה.</string>
+    <!-- Ready ideas on the automations screen (U44). Each sentence is in core.automation's tests.yaml. -->
+    <string name="automation_ideas">רעיונות</string>
+    <string name="automation_idea_home_title">כשמגיעים הביתה</string>
+    <string name="automation_idea_home">כשמגיעים הביתה תדליק את הוויפי</string>
+    <string name="automation_idea_night_title">לפני השינה</string>
+    <string name="automation_idea_night">כל לילה באחת עשרה תעבור למצב שקט</string>
+    <string name="automation_idea_car_title">בנסיעה</string>
+    <string name="automation_idea_car">כשנכנסים לרכב תדליק את הבלוטות\'</string>
+    <string name="automation_idea_shabbat_title">לקראת שבת</string>
+    <string name="automation_idea_shabbat">שעה לפני הדלקת נרות תזכיר לי לכבות את הדוד</string>
     <string name="automation_group_time">זמן</string>
     <string name="automation_group_place">מקום</string>
     <string name="automation_group_connection">חיבור</string>

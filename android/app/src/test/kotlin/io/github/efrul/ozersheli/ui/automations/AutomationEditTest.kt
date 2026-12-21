@@ -131,4 +131,19 @@ class AutomationEditTest {
         assertTrue(saved.plan, saved.plan.contains("condition.charging"))
         assertNotNull(saved.ifText)
     }
+
+    /** Every ready idea (U44) is understood as an automation, and fills the editor with its parts. */
+    @Test
+    fun everyIdeaFillsTheEditor() {
+        AutomationIdea.entries.forEach { idea ->
+            val sentence = app.getString(idea.sentence)
+            val parts = runBlocking { graph.engine.draft(sentence) }
+            assertNotNull(sentence, parts?.trigger)
+            assertTrue(sentence, parts!!.steps.isNotEmpty())
+        }
+        val vm = AutomationEditViewModel(graph, app.getString(AutomationIdea.HOME.sentence))
+        idleUntil { vm.state.value.trigger?.text != null && vm.state.value.steps.isNotEmpty() }
+        assertEquals("trigger.place.arrive", vm.state.value.trigger?.tool?.id)
+        assertEquals(listOf("setting.switch"), vm.state.value.steps.map { it.step.call })
+    }
 }

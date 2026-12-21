@@ -365,6 +365,21 @@ class DefaultAssistantEngine(
         AutomationStep(step, texts.named(top, now))
     }
 
+    override suspend fun draft(text: String): AutomationDraftParts? = mutex.withLock {
+        val now = LocalDateTime.now(clock)
+        val compound = runCatching { recognizer.recognizeCompound(text, recognition(now, null)) }.getOrNull()
+            ?: return@withLock null
+        if (compound.kind != CompoundKind.AUTOMATION || compound.steps.isEmpty()) return@withLock null
+        val plan = whenFired(PlanBuilder.compound(compound, text))
+        if (PlanValidator(registry, options.filters).validate(plan).isNotEmpty()) return@withLock null
+        if (plan.steps.size != compound.steps.size) return@withLock null
+        AutomationDraftParts(
+            trigger = plan.trigger,
+            conditions = plan.conditions?.calls().orEmpty(),
+            steps = plan.steps.zip(compound.steps) { step, read -> AutomationStep(step, texts.named(read, now)) },
+        )
+    }
+
     override suspend fun describe(call: PlanCall): String? = mutex.withLock {
         val outcome = runCatching { dryRun(call, LocalDateTime.now(clock)) }.getOrNull() ?: return@withLock null
         if (!outcome.ok) return@withLock null
