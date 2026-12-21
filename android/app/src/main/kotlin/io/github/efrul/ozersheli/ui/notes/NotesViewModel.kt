@@ -18,6 +18,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.LocalDateTime
 
 /**
@@ -179,7 +181,8 @@ data class NoteDraft(
     /** The reminder on the note, while it is pending. */
     val reminder: Reminder? = null,
 ) {
-    val isEmpty: Boolean get() = title.isBlank() && body.isBlank() && items.isEmpty() && labels.isEmpty()
+    val isEmpty: Boolean
+        get() = title.isBlank() && body.isBlank() && items.isEmpty() && labels.isEmpty() && reminder == null
 }
 
 /**
@@ -197,6 +200,9 @@ class NoteEditorViewModel(private val graph: AppGraph, noteId: Long) : ViewModel
 
     private var saveJob: Job? = null
     private var saved: Note? = null
+
+    /** A new note is created once, even when two changes come before the first creation returns. */
+    private val creating = Mutex()
 
     init {
         if (noteId != 0L) {
@@ -290,6 +296,7 @@ class NoteEditorViewModel(private val graph: AppGraph, noteId: Long) : ViewModel
     fun removeReminder() {
         val reminder = mutableDraft.value.reminder ?: return
         mutableDraft.value = mutableDraft.value.copy(reminder = null)
+        saved = saved?.copy(reminderId = null)
         viewModelScope.launch {
             graph.reminderScheduler.cancel(reminder.id)
             graph.reminders.delete(reminder.id)
@@ -309,17 +316,19 @@ class NoteEditorViewModel(private val graph: AppGraph, noteId: Long) : ViewModel
     /** Runs [block] on the note's id, saving a new note first, so that rows, labels and a reminder have a note. */
     private fun withNote(block: suspend (Long) -> Unit) {
         viewModelScope.launch {
+            if (!mutableDraft.value.loaded) return@launch
+            block(noteId())
+        }
+    }
+
+    /** The note's id, creating the note first if it is new; one creation at a time. */
+    private suspend fun noteId(): Long = creating.withLock {
+        mutableDraft.value.id.takeIf { it != 0L } ?: run {
             val d = mutableDraft.value
-            if (!d.loaded) return@launch
-            val id = if (d.id != 0L) {
-                d.id
-            } else {
-                val note = graph.notes.create(d.title, d.body, d.color, d.pinned)
-                saved = note
-                mutableDraft.value = mutableDraft.value.copy(id = note.id)
-                note.id
-            }
-            block(id)
+            val note = graph.notes.create(d.title, d.body, d.color, d.pinned)
+            saved = note
+            mutableDraft.value = mutableDraft.value.copy(id = note.id)
+            note.id
         }
     }
 
@@ -333,16 +342,13 @@ class NoteEditorViewModel(private val graph: AppGraph, noteId: Long) : ViewModel
         val d = mutableDraft.value
         if (!d.loaded) return
         if (d.id == 0L) {
-            if (d.isEmpty) return
-            val note = graph.notes.create(d.title, d.body, d.color, d.pinned)
-            saved = note
-            mutableDraft.value = mutableDraft.value.copy(id = note.id)
+            if (!d.isEmpty) noteId()
             return
         }
         if (d.isEmpty) return
         val base = saved ?: graph.notes.get(d.id) ?: return
         if (!d.differsFrom(base)) return
-        saved = graph.notes.update(d.applyTo(base))
+        saved = graph.notes.updateContent(d.id, d.title, d.body, d.color, d.pinned)
     }
 
     /**
@@ -356,7 +362,7 @@ class NoteEditorViewModel(private val graph: AppGraph, noteId: Long) : ViewModel
                 graph.notes.delete(d.id)
             } else if (d.id != 0L) {
                 val base = graph.notes.get(d.id) ?: return@launch
-                if (d.differsFrom(base)) graph.notes.update(d.applyTo(base))
+                if (d.differsFrom(base)) graph.notes.updateContent(d.id, d.title, d.body, d.color, d.pinned)
             } else if (!d.isEmpty && d.loaded) {
                 graph.notes.create(d.title, d.body, d.color, d.pinned)
             }
@@ -365,9 +371,6 @@ class NoteEditorViewModel(private val graph: AppGraph, noteId: Long) : ViewModel
 
     private fun NoteDraft.differsFrom(note: Note): Boolean =
         note.title != title || note.body != body || note.color != color || note.pinned != pinned
-
-    private fun NoteDraft.applyTo(note: Note): Note =
-        note.copy(title = title, body = body, color = color, pinned = pinned)
 
     private companion object {
         const val SAVE_DELAY_MS = 500L

@@ -53,6 +53,13 @@ interface NoteDao {
     @Query("DELETE FROM notes WHERE id = :id")
     suspend fun delete(id: Long)
 
+    /** The editor's fields alone, so a stale copy of the note never writes back its checklist or reminder. */
+    @Query(
+        "UPDATE notes SET title = :title, body = :body, color = :color, pinned = :pinned, updatedAt = :updatedAt " +
+            "WHERE id = :id",
+    )
+    suspend fun updateContent(id: Long, title: String, body: String, color: String?, pinned: Boolean, updatedAt: Long)
+
     @Query("SELECT * FROM note_items WHERE noteId = :noteId ORDER BY done, position, id")
     fun observeItems(noteId: Long): Flow<List<NoteItem>>
 

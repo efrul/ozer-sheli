@@ -57,6 +57,16 @@ class NotesRepository(private val dao: NoteDao, private val clock: Clock) {
         return updated
     }
 
+    /**
+     * Sets the fields the editor edits (title, body, color, pin) and nothing else: the reminder may have been deleted
+     * since the editor read the note, and writing its old id back would break the foreign key. Returns the note as
+     * stored, or null if it does not exist.
+     */
+    suspend fun updateContent(id: Long, title: String, body: String, color: String?, pinned: Boolean): Note? {
+        dao.updateContent(id, title, body, color, pinned, clock.millis())
+        return dao.get(id)
+    }
+
     /** Appends a line to the note body; returns the updated note, or null if it does not exist. */
     suspend fun append(id: Long, text: String): Note? {
         val note = dao.get(id) ?: return null
