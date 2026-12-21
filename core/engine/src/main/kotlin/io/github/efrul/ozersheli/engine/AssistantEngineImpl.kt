@@ -917,7 +917,9 @@ class DefaultAssistantEngine(
         if (report.ok) {
             val say = report.say.ifBlank { Texts.DONE }
             val card = texts.resultCard(plan, report, say)
-            return Response.Done(say, card, undoable = undo != null, followUps = followUps(report, now))
+            // The rows of the answer are those of the last step, whose `say` ends the answer (pack-format.md §5.10).
+            val rows = report.steps.lastOrNull { it.status == StepStatus.OK }?.rows.orEmpty()
+            return Response.Done(say, card, undoable = undo != null, followUps = followUps(report, now), rows = rows)
         }
         val failed = report.steps.lastOrNull { it.status == StepStatus.FAILED }
         val say = failed?.say?.takeIf { it.isNotBlank() } ?: Texts.missing(failed?.missing) ?: Texts.FAILED
