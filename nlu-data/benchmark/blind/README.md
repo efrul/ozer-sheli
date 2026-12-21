@@ -120,6 +120,7 @@ ozer bench --data nlu-data/benchmark/blind
 | 2026-12-18 | 3 של `screen_read` | נכנסו, ל-`screen.read`, כשנוסף הכלי |
 | 2026-12-18 | 15 ב-`old-corpus.jsonl` | לפי ההחלטות שכבר נכנסו לכלים: תאריך של מחר הוא `hebcal.convert`; "חצי מ-90" ו"שליש של 600" הם `calc.percent`; "תשתיק" לבד היא `volume.mute` (כמו `dev-0058`); "תנגן שירים של…" הוא `music.play`; "איך הולכים מפה ל…" הוא `navigate.mode`; "פתח את השעון" הוא `alarms.show` |
 | 2026-12-19 | `old-o65`, `old-o66`, `old-v-zmanim-x-plain-1217`, `old-v-zmanim-x-plain-1218` | "זמני היום" ו"מה זמני היום" עברו מ-`zmanim.get` לכלי החדש `zmanim.day`, שעונה בכל זמני היום יחד. `zmanim.get` עונה על זמן אחד, ובלי זמן הוא שואל "איזה זמן?" |
+| 2026-12-20 | `old-o700`, `old-c29` | נוספו כלים: "תתרגם לאנגלית שלום" הוא `translate.to`, ו"תשלח לאבא את המיקום שלי" הוא בקשה אחת, `map.send`, ולא שרשרת עתידית |
 
 ## מגבלה
 

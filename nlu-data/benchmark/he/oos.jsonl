@@ -6,12 +6,10 @@
 {"id": "oos-0006", "text": "כמה עולה ביטקוין עכשיו", "tool": null, "tags": ["out-of-scope"]}
 {"id": "oos-0007", "text": "מה התוצאה במשחק של מכבי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "oos-0008", "text": "תשירי לי שיר ערש", "tool": null, "tags": ["out-of-scope", "fem"]}
-{"id": "oos-0009", "text": "תתרגם לאנגלית אני אוהב אותך", "tool": null, "tags": ["out-of-scope", "masc"]}
 {"id": "oos-0010", "text": "אתה רובוט או בן אדם?", "tool": null, "tags": ["out-of-scope", "masc"]}
 {"id": "oos-0011", "text": "תודה רבה, אחלה", "tool": null, "tags": ["out-of-scope", "slang"]}
 {"id": "oos-0013", "text": "תקבע לי תור לרופא שיניים", "tool": null, "tags": ["out-of-scope", "masc"]}
 {"id": "oos-0015", "text": "תזמינו לנו שולחן לשמונה בערב במסעדה", "tool": null, "tags": ["out-of-scope", "near-miss", "plural"]}
-{"id": "oos-0016", "text": "כמה זמן לוקח לנסוע לחיפה", "tool": null, "tags": ["near-miss"]}
 {"id": "oos-0017", "text": "איזה שעון כדאי לקנות", "tool": null, "tags": ["near-miss"]}
 {"id": "oos-0018", "text": "הפנס של האופניים נשבר", "tool": null, "tags": ["near-miss"]}
 {"id": "oos-0020", "text": "איך מכוונים שעונ במיקרוגל", "tool": null, "tags": ["near-miss", "typo"]}
@@ -61,7 +59,6 @@
 {"id": "oos-0068", "text": "הרשימה של המוזמנים לחתונה ארוכה מדי", "tool": null, "tags": ["near-miss"]}
 {"id": "oos-0069", "text": "קשה לי לזכור שמות של אנשים", "tool": null, "tags": ["near-miss", "first-person"]}
 {"id": "oos-0070", "text": "תגיד, אתה זוכר מה אמרתי לך אתמול?", "tool": null, "tags": ["near-miss", "masc", "filler"]}
-{"id": "oos-0071", "text": "מה המרחק מתל אביב לירושלים", "tool": null, "tags": ["near-miss"]}
 {"id": "oos-0072", "text": "כמה שקלים זה 50 יורו", "tool": null, "tags": ["near-miss", "digits"]}
 {"id": "oos-0073", "text": "השקט הזה מלחיץ אותי", "tool": null, "tags": ["near-miss"]}
 {"id": "oos-0074", "text": "הילדים לא נותנים לי שקט", "tool": null, "tags": ["near-miss"]}
@@ -75,7 +72,6 @@
 {"id": "oos-0083", "text": "יש סיכוי שירד גשם בשבת?", "tool": null, "tags": ["near-miss"]}
 {"id": "oos-0084", "text": "כמה עולה כרטיס לרכבת", "tool": null, "tags": ["near-miss"]}
 {"id": "oos-0085", "text": "תכתבי לי מייל לבוס שאני חולה", "tool": null, "tags": ["near-miss", "fem", "english-mix"]}
-{"id": "oos-0086", "text": "איך אומרים שעון מעורר באנגלית", "tool": null, "tags": ["near-miss"]}
 {"id": "oos-0087", "text": "תפתח את הדלת של האוטו", "tool": null, "tags": ["near-miss", "masc"]}
 {"id": "oos-0088", "text": "תזמין לי פיצה", "tool": null, "tags": ["out-of-scope", "masc", "short"]}
 {"id": "oos-0089", "text": "תשלם את החשבון של הארנונה", "tool": null, "tags": ["out-of-scope", "masc"]}
@@ -85,3 +81,7 @@
 {"id": "oos-0093", "text": "אני מרגיש בודד היום", "tool": null, "tags": ["out-of-scope", "first-person"]}
 {"id": "oos-0094", "text": "מי ראש הממשלה של צרפת", "tool": null, "tags": ["out-of-scope"]}
 {"id": "oos-0095", "text": "יש לי כאב ראש, מה לקחת?", "tool": null, "tags": ["out-of-scope"]}
+{"id": "oos-0096", "text": "איפה אפשר לקנות מטרייה", "tool": null, "tags": ["near-miss", "out-of-scope"]}
+{"id": "oos-0097", "text": "תוציא את הפקק של האמבטיה", "tool": null, "tags": ["near-miss", "out-of-scope"]}
+{"id": "oos-0098", "text": "תשלח לי את המיקום של הבוס", "tool": null, "tags": ["near-miss", "out-of-scope"]}
+{"id": "oos-0099", "text": "כמה זמן לוקח לאפות לחם", "tool": null, "tags": ["near-miss", "out-of-scope"]}

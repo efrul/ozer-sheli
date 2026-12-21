@@ -1,0 +1,67 @@
+format: ozer-pack/1
+id: app.macrodroid
+version: 0.1.0
+engine: ">=0.3.0"
+name: { he: "MacroDroid", en: "MacroDroid" }
+description: { he: "הפעלת מאקרו של MacroDroid לפי השם שלו. כך אפשר לבקש מהעוזר כל מה שמאקרו יודע לעשות." }
+category: automation
+tags: [macro, automation]
+author: ozer-sheli
+homepage: https://github.com/efrul/ozer-sheli
+
+lexicon:
+  he:
+    # Skipped, not matched: in a template, "את" would count as a word that fits, and "תמצא את רות" is not a macro.
+    fillers: [לי, לנו, את]
+    verbs:
+      run_macro:
+        fut: [תריץ, תריצי, תריצו, תפעיל, תפעילי, תפעילו, תבצע, תבצעי, תבצעו]
+        imp: [הרץ, הריצי, הריצו, הפעל, הפעילי, הפעילו, בצע, בצעי, בצעו]
+        inf: [להריץ, להפעיל, לבצע]
+    rules:
+      # Two words written as one match only together: "את המאקרו" is one match, and "את" alone is none.
+      macro_word: "(מאקרו|המאקרו|אתהמאקרו|מקרו|המקרו|אתהמקרו|macro)"
+
+tools:
+  - id: macro.run
+    kind: action
+    name: { he: "הפעלת מאקרו" }
+    description: { he: "מפעיל ב-MacroDroid את המאקרו שזה השם שלו. השם צריך להיות כמו ב-MacroDroid. פתיחת אפליקציה: apps.open." }
+    params:
+      macro: { type: text, required: true, ask: { he: "איזה מאקרו?" } }
+    requires:
+      apps: [com.arlosoft.macrodroid]
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "macrodroid://googleassistactions?macro={macro|url}"
+        package: com.arlosoft.macrodroid
+        flags: [NEW_TASK]
+    say:
+      he: "ביקשתי מ-MacroDroid להפעיל את המאקרו \"{macro}\"."
+      he.fail: "לא הצלחתי לפנות ל-MacroDroid."
+    sentences:
+      he:
+        - "~run_macro <macro_word> [של|בשם] {macro}"
+        - "~run_macro [ב] (מאקרודרויד|מאקרו דרויד|macrodroid) [<macro_word>] {macro}"
+        - "<macro_word> [בשם] {macro}"
+        - "~run_macro {macro} (ב|עם) (מאקרודרויד|מאקרו דרויד|macrodroid)"
+        - "~run_macro <macro_word>"
+    examples:
+      - text: "תפעיל את המאקרו שינה"
+        params: { macro: "שינה" }
+      - text: "תריצי מאקרו בוקר"
+        params: { macro: "בוקר" }
+      - "מאקרו יציאה מהבית"
+      - "הפעל את המאקרו גיבוי תמונות"
+      - "תפעילו את המקרו מצב נהיגה"
+      - "להריץ את המאקרו דוח יומי"
+      - "תריץ מאקרו"
+      - "תבצעי את המאקרו סגירת יום"
+      - "תפעיל במאקרודרויד את מצב לימוד"
+      - "אפשר להפעיל את המאקרו נעילת מסך"
+    negatives:
+      - "תפתח את מאקרודרויד"
+      - "תפעיל את הפנס"
+      - "תפעיל את ספוטיפיי"
+      - "תפעיל וויפי"

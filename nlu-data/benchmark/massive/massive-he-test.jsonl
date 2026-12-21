@@ -917,7 +917,7 @@
 {"id": "massive-6331", "text": "קניתי כרטיסים למשחקי טרום עונה בכדורגל", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-6337", "text": "סירי אני חייב לספר לך על היום שלי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-6352", "text": "הלכתי לחנות", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-6353", "text": "אני צריך לתדלק", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-6353", "text": "אני צריך לתדלק", "tool": "map.fuel", "tags": []}
 {"id": "massive-6366", "text": "ספרי לי על המקומות הכי תיירותיים לבקר בהם באמריקה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-6370", "text": "איך נראה השבוע הקרוב שלי", "tool": "calendar.events", "tags": []}
 {"id": "massive-6371", "text": "צמחוניות", "tool": null, "tags": ["out-of-scope"]}
@@ -1613,7 +1613,7 @@
 {"id": "massive-11133", "text": "תמחקי את רשימת האורחים שיצרתי שבוע שעבר", "tool": "lists.remove", "tags": []}
 {"id": "massive-11140", "text": "תגדירי רשימה", "tool": "lists.add", "tags": []}
 {"id": "massive-11141", "text": "מצא בבקשה את כל השמות שמתחילים באות א וצור רשימה", "tool": "lists.add", "tags": []}
-{"id": "massive-11146", "text": "תוסיפי אנשי קשר עסקיים לרשימת אנשי הקשר", "tool": "lists.add", "tags": []}
+{"id": "massive-11146", "text": "תוסיפי אנשי קשר עסקיים לרשימת אנשי הקשר", "tool": "contacts.new", "tags": []}
 {"id": "massive-11154", "text": "בדוק את רשימת המטלות שלי", "tool": "lists.show", "tags": []}
 {"id": "massive-11157", "text": "בבקשה תיצור רשימה חדשה", "tool": "lists.add", "tags": []}
 {"id": "massive-11162", "text": "אני רוצה להוציא תפוחים מהרשימה", "tool": "lists.remove", "tags": []}
@@ -1701,11 +1701,11 @@
 {"id": "massive-11585", "text": "איזשהם אירועים תרבותיים בישראל", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-11598", "text": "תעדכני אותי בבקשה על אירועים של תערוכות כלבים בעיר הולדתי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-11600", "text": "באיזה סרט אני יכול לצפות הערב בתל אביב", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-11607", "text": "תן לי רשימת תיאטראות בקרבת מקום", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-11607", "text": "תן לי רשימת תיאטראות בקרבת מקום", "tool": "map.nearby", "tags": []}
 {"id": "massive-11610", "text": "תן לי את רשימת מופעי קרקס שמתקיימים בעיר עכשיו", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-11612", "text": "איזה תערוכות נשק יש בישראל", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-11616", "text": "האם יש איזשהן אירועים שקורים בעיר התחתית הלילה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-11628", "text": "איפה יש בית מרקחת ביבנה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-11628", "text": "איפה יש בית מרקחת ביבנה", "tool": "map.nearby", "tags": []}
 {"id": "massive-11633", "text": "איזה סרטים יש היום בקולנוע", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-11634", "text": "איזה סרט עלי לראות היום", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-11636", "text": "איזה סרטים קורים באיזור", "tool": null, "tags": ["out-of-scope"]}
@@ -1713,30 +1713,30 @@
 {"id": "massive-11644", "text": "הראה לי אירועים ביבנה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-11650", "text": "גם נהגים צעירים וגם נהגים חדשים עושים תאונות לעתים קרובות יותר מנהגים אחרים כיוון שעדיין אין להם מגוון רחב של נסיונות שהם צריכים כדי לנהוג בבטחה בעצמם מחקר הראה שנסיון בנהיגה הוא גורם מרכזי בהפחתת תאונות דרכים ושהזמן הבטוח ביותר לנהגים צעירים הוא כאשר הם נוהגים תחת השגחה בזמן הלמידה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-11664", "text": "הולי אני מחפשת בר את מכירה אחד טוב", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-11665", "text": "הולי אני מחפשת לראות שמלות תוכלי למצוא חנויות בגדים ברדיוס של קילומטר", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-11665", "text": "הולי אני מחפשת לראות שמלות תוכלי למצוא חנויות בגדים ברדיוס של קילומטר", "tool": "map.nearby", "tags": []}
 {"id": "massive-11677", "text": "תכווני אותי למסעדות של אמזון", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-11678", "text": "אני רוצה לדעת איזה פאבים באזור מדורגים הכי גבוה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-11678", "text": "אני רוצה לדעת איזה פאבים באזור מדורגים הכי גבוה", "tool": "map.nearby", "tags": []}
 {"id": "massive-11681", "text": "ספר לי על המרתון באזור שלי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-11685", "text": "אשמח שתעדכני אותי באירועים באזור שלנו", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-11695", "text": "יש לך המלצות כלשהן לסרטי אקשן", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-11700", "text": "הראה לי ביקורות על מתחם האוכל הכי קרוב אלי", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-11700", "text": "הראה לי ביקורות על מתחם האוכל הכי קרוב אלי", "tool": "map.nearby", "tags": []}
 {"id": "massive-11705", "text": "תראי לי תערוכת ציורים באזור המפרץ", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-11706", "text": "איזה חנויות יש כאן בסביבה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-11706", "text": "איזה חנויות יש כאן בסביבה", "tool": "map.nearby", "tags": []}
 {"id": "massive-11720", "text": "שחיה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-11733", "text": "איך הסרט החדש לשחרר את שולי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-11744", "text": "מהם סרטי דרמה חדשים שיוצאים בסוף שבוע הזה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-11751", "text": "אילו חנויות בטווח של עד עשרה קילומטרים", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-11751", "text": "אילו חנויות בטווח של עד עשרה קילומטרים", "tool": "map.nearby", "tags": []}
 {"id": "massive-11764", "text": "אינטל", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-11767", "text": "הולי איזה אירועים יש במוזיאון המדע בסוף השבוע הקרוב", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-11770", "text": "איזשהם אירועים בסוף השבוע בדיזינגוף סנטר", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-11773", "text": "מצא סרט מועמד לאוסקר", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-11778", "text": "איפה יש בר יין טוב בסביבה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-11778", "text": "איפה יש בר יין טוב בסביבה", "tool": "map.nearby", "tags": []}
 {"id": "massive-11782", "text": "האם יש אירועים טובים באיזור שלי בסוף השבוע הזה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-11796", "text": "באיזה בר יש את המשקאות הכי זולים ליד רחוב הרצל", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-11798", "text": "מהו האירוע הבא בספרייה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-11802", "text": "יש פיצריות טובות בסביבה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-11802", "text": "יש פיצריות טובות בסביבה", "tool": "map.nearby", "tags": []}
 {"id": "massive-11812", "text": "איזה סרטים מוקרנים הערב", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-11825", "text": "מחפש קניון בגדי נשים בהרצליה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-11825", "text": "מחפש קניון בגדי נשים בהרצליה", "tool": "map.nearby", "tags": []}
 {"id": "massive-11827", "text": "לאן אני יכול ללכת הלילה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-11839", "text": "מה קורה באזור שלי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-11841", "text": "יש ירידי אמנות שמתקיימים באזור הזה", "tool": null, "tags": ["out-of-scope"]}
@@ -1749,32 +1749,32 @@
 {"id": "massive-11867", "text": "האם יש מחר אירוע ספורט בטבריה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-11871", "text": "המלץ לי על סרט המוקרן באזור שלי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-11875", "text": "האם יש באזור הזה פסטיבל אוכל", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-11903", "text": "חפש חנויות מקומיות", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-11903", "text": "חפש חנויות מקומיות", "tool": "map.nearby", "tags": []}
 {"id": "massive-11904", "text": "מה קורה בסביבה בסוף השבוע הזה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-11905", "text": "הולי ספרי לי על פעילויות בסביבה בסוף השבוע הזה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-11911", "text": "האם קורה משהו טוב כלשהו בסביבה בסוף השבוע הזה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-11914", "text": "אולי אני צריך משקה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-11915", "text": "אני צריך משקה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-11916", "text": "אילו פארקי שעשועים קרובים יש", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-11916", "text": "אילו פארקי שעשועים קרובים יש", "tool": "map.nearby", "tags": []}
 {"id": "massive-11920", "text": "אילו סרטים יצאו השבוע", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-11922", "text": "תחפשי בבקשה מסעדות שפתוחות עכשיו", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-11922", "text": "תחפשי בבקשה מסעדות שפתוחות עכשיו", "tool": "map.nearby", "tags": []}
 {"id": "massive-11932", "text": "במה כדאי לי לצפות היום", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-11942", "text": "תוכלי למצוא לי חנות רהיטים קרובה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-11947", "text": "מה הן מסעדות כלשהן קרוב אלי", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-11953", "text": "איפה המשביר לצרכן הכי קרוב", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-11954", "text": "איזה יש קולנוע באזור שלי", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-11959", "text": "ספר לי איזה חנויות יש בסביבה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-11942", "text": "תוכלי למצוא לי חנות רהיטים קרובה", "tool": "map.nearby", "tags": []}
+{"id": "massive-11947", "text": "מה הן מסעדות כלשהן קרוב אלי", "tool": "map.nearby", "tags": []}
+{"id": "massive-11953", "text": "איפה המשביר לצרכן הכי קרוב", "tool": "map.nearby", "tags": []}
+{"id": "massive-11954", "text": "איזה יש קולנוע באזור שלי", "tool": "map.nearby", "tags": []}
+{"id": "massive-11959", "text": "ספר לי איזה חנויות יש בסביבה", "tool": "map.nearby", "tags": []}
 {"id": "massive-11969", "text": "האם קורה משהו מיוחד באזור", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-11987", "text": "מחפש סרטים בקרבה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-11990", "text": "איזה סרט יש בבתי הקולנוע שהוא לא גרוע", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-11999", "text": "תגיד לי את כל האירועים של היום בעיר שלי", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12004", "text": "הולי תציגי רשימה של חנויות הבגדים הכי טובות באזור", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12004", "text": "הולי תציגי רשימה של חנויות הבגדים הכי טובות באזור", "tool": "map.nearby", "tags": []}
 {"id": "massive-12008", "text": "האם יש אירועים כייפים בלוס אנג׳לס היום", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12019", "text": "חפש מאפייה ללא גלוטן לידי", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12020", "text": "ספר לי אילו חנויות בגדים הן במרחק של עד חמישה קילומטרים ממני", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12051", "text": "אני צריכה למצוא מתנה איזה חנויות נמצאות במרחק של עד קילומטר מכאן", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12019", "text": "חפש מאפייה ללא גלוטן לידי", "tool": "map.nearby", "tags": []}
+{"id": "massive-12020", "text": "ספר לי אילו חנויות בגדים הן במרחק של עד חמישה קילומטרים ממני", "tool": "map.nearby", "tags": []}
+{"id": "massive-12051", "text": "אני צריכה למצוא מתנה איזה חנויות נמצאות במרחק של עד קילומטר מכאן", "tool": "map.nearby", "tags": []}
 {"id": "massive-12054", "text": "מה קורה ברחבי העיר", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12066", "text": "איזה חנויות יש לידי", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12066", "text": "איזה חנויות יש לידי", "tool": "map.nearby", "tags": []}
 {"id": "massive-12070", "text": "מתי נפתח קניון עזריאלי", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12073", "text": "התייחס לאירועים מקומיים נוכחיים", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12098", "text": "תראי לי מחזות זמר באזור", "tool": null, "tags": ["out-of-scope"]}
@@ -1787,17 +1787,17 @@
 {"id": "massive-12161", "text": "תוכל להזמין מונית אחרי שיצאתי למשרד", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12162", "text": "תוכל להזמין כרטיס רכבת", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12166", "text": "תזמין את כרטיס הרכבת שלי מלאס וגאס ללוס אנג'לס", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12182", "text": "מה תנאי התנועה במאה ואחת", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12182", "text": "מה תנאי התנועה במאה ואחת", "tool": "map.traffic", "tags": []}
 {"id": "massive-12212", "text": "קרה למונית לשדה התעופה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12213", "text": "מצא מונית מפה לשדה תעופה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12233", "text": "גוגל כרטיסי רכבת לירושלים", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12235", "text": "תזמיני בבקשה כרטיס רכבת לסוף השבוע הזה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12244", "text": "תזמיני מונית ללכת לסרטים באחד", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12248", "text": "olly מצאי את המונית הקרובה ביותר", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12254", "text": "דווחי לי על התנועה בעיר", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12256", "text": "איך התנועה כרגע קרוב לרחוב הרצל", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12254", "text": "דווחי לי על התנועה בעיר", "tool": "map.traffic", "tags": []}
+{"id": "massive-12256", "text": "איך התנועה כרגע קרוב לרחוב הרצל", "tool": "map.traffic", "tags": []}
 {"id": "massive-12281", "text": "תזמיני בבקשה כרטיס רכבת מתל אביב לאשדוד", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12289", "text": "האם יש פקק תנועה במסלול שלי", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12289", "text": "האם יש פקק תנועה במסלול שלי", "tool": "map.traffic", "tags": []}
 {"id": "massive-12291", "text": "כרטיס לאשדוד", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12293", "text": "כרטיס לאשדוד", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12299", "text": "קרה למונית בשבילי olly", "tool": null, "tags": ["out-of-scope"]}
@@ -1809,9 +1809,9 @@
 {"id": "massive-12377", "text": "תביא לי מונית", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12381", "text": "תזמיני כרטיס רכבת מתל אביב ישראל לחיפה ישראל", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12383", "text": "מצא מונית להזמין", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12409", "text": "איפה תחנת הדלק הכי קרובה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12413", "text": "מהו מצב התנועה הנוכחי", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12442", "text": "מה מצב התנועה ב כביש תשעים", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12409", "text": "איפה תחנת הדלק הכי קרובה", "tool": "map.fuel", "tags": []}
+{"id": "massive-12413", "text": "מהו מצב התנועה הנוכחי", "tool": "map.traffic", "tags": []}
+{"id": "massive-12442", "text": "מה מצב התנועה ב כביש תשעים", "tool": "map.traffic", "tags": []}
 {"id": "massive-12452", "text": "העבר אותי לשדה התעופה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12453", "text": "הזמן את הדיל הטוב ביותר של הרכבת", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12468", "text": "מצאי לי כרטיס רכבת לאשדוד", "tool": null, "tags": ["out-of-scope"]}
@@ -1825,28 +1825,28 @@
 {"id": "massive-12606", "text": "אני צריך להביא כרטיס דרך רכבת ליבנה מאשדוד", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12607", "text": "אני צריך לקנות כרטיס רכבת לאשדוד מחיפה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12608", "text": "קבע איסוף מונית ליום שני בצהריים", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12672", "text": "איך התנועה בעיר", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12675", "text": "האם תנועה קלה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12685", "text": "איך התנועה עכשיו", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12672", "text": "איך התנועה בעיר", "tool": "map.traffic", "tags": []}
+{"id": "massive-12675", "text": "האם תנועה קלה", "tool": "map.traffic", "tags": []}
+{"id": "massive-12685", "text": "איך התנועה עכשיו", "tool": "map.traffic", "tags": []}
 {"id": "massive-12689", "text": "הזמן כרטיס רכבת מכאן ליבנה לשמונה בבוקר היום", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12693", "text": "איך נראית התנועה בדרך רגילה שלי לעבודה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12693", "text": "איך נראית התנועה בדרך רגילה שלי לעבודה", "tool": "map.eta_saved", "tags": []}
 {"id": "massive-12710", "text": "קרה למונית", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12716", "text": "הזמן גט טקסי שתביא אותי למסעדת השף", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12717", "text": "איך התנועה עכשיו", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12717", "text": "איך התנועה עכשיו", "tool": "map.traffic", "tags": []}
 {"id": "massive-12722", "text": "תזמיני כרטיס רכבת ליבנה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12723", "text": "קנה לי כרטיס ליבנה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12724", "text": "תמצאי לי כרטיס רכבת ליבנה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12736", "text": "תנועת כבישים", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12736", "text": "תנועת כבישים", "tool": "map.traffic", "tags": []}
 {"id": "massive-12745", "text": "הזמן מונית להסוף אותי עכשיו", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12779", "text": "תזמיני את האובר הכי קרובה", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12789", "text": "אתה יכול לספר לי מה קורה עם התנועה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12789", "text": "אתה יכול לספר לי מה קורה עם התנועה", "tool": "map.traffic", "tags": []}
 {"id": "massive-12802", "text": "תזמין כרטיס לתל אביב ברכבת", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12813", "text": "בקשה הזמן כרטיס רכבת של רכבת ישראל מאשדוד", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12814", "text": "בקשה הזמן כרטיס יבנה לאשדוד ביום שלישי", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12838", "text": "איך התנועה כרגע", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12838", "text": "איך התנועה כרגע", "tool": "map.traffic", "tags": []}
 {"id": "massive-12844", "text": "הזמן מונית למשרד למעני", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12846", "text": "בקשה הזמן כרטיס רכבת מאשדוד לחיפה למחר בבוקר", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-12869", "text": "מצב התנועה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12869", "text": "מצב התנועה", "tool": "map.traffic", "tags": []}
 {"id": "massive-12873", "text": "כרטיס רכבת", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12874", "text": "כרטיס רכבת בבקשה", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-12883", "text": "הזמן כרטיס רכבת בסוף השבוע של העשרים ושישה תל אביב לירושלים", "tool": null, "tags": ["out-of-scope"]}
@@ -1862,7 +1862,7 @@
 {"id": "massive-12999", "text": "בת כמה שרית חדד", "tool": "web.search", "tags": []}
 {"id": "massive-13016", "text": "חפש את ההגדרה של שגיאה", "tool": "web.search", "tags": []}
 {"id": "massive-13023", "text": "הראה לי מתכונים", "tool": null, "tags": ["out-of-scope"]}
-{"id": "massive-13031", "text": "מה הפיצרייה הכי קרובה", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-13031", "text": "מה הפיצרייה הכי קרובה", "tool": "map.nearby", "tags": []}
 {"id": "massive-13035", "text": "כמה זה מאתיים חלקי עשר", "tool": "calc.evaluate", "tags": []}
 {"id": "massive-13040", "text": "מהו השורש של תשע", "tool": "calc.evaluate", "tags": []}
 {"id": "massive-13043", "text": "אני רוצה פאי בטטה מהמאפייה המקומית", "tool": "lists.add", "tags": []}

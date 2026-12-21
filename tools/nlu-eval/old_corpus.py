@@ -96,6 +96,11 @@ def calc(text):
     return "calc.percent" if re.search(r"אחוז|חצי מ|שליש|רבע מ", text) else "calc.evaluate"
 
 
+def out_of_scope(text):
+    """Out of scope in the old assistant. Translation is translate.to from 2026-12-20 (app.translate)."""
+    return "translate.to" if text.startswith("תתרגם ") else None
+
+
 def switch(text):
     if "הגדרות" in text:
         return "settings.open"
@@ -173,8 +178,12 @@ LABELS = {
     "record": ("recorder.start", None),
     "screen_read": ("screen.read", None),
     "wiki": ("web.search", None),
-    "oos": (None, None),
+    "oos": (out_of_scope, None),
 }
+
+# Chains that one tool does by itself: "תשלח לאבא את המיקום שלי" (app.maps, from 2026-12-20).
+WHOLE = {("location.here", "sms.compose"): "map.send"}
+
 
 def tags(text, tool):
     """This benchmark's tags (nlu-data/benchmark/README.md) that the text shows by itself."""
@@ -246,6 +255,10 @@ def compound(folder, out, skipped):
         steps = [resolve(label, part) for label, part in zip(labels, texts)]
         if not all(ok and tool for ok, tool, _ in steps):
             skipped[kind] += 1
+            continue
+        whole = WHOLE.get(tuple(tool for _, tool, _ in steps))
+        if whole:
+            lines.append({"id": f"old-{group}", "text": text, "tool": whole, "tags": tags(text, whole)})
             continue
         chain = kind == "full-chain"
         line = {
