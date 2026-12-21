@@ -156,9 +156,9 @@ From the Moovidos app's data on the phone, through its query interface. Only for
 
 | Id | Args | Returns | Since |
 |---|---|---|---|
-| `transit.departures` | `stop` (code or name), `line` (optional) | `code`, `name`, `count`, `next`, `text` (a line per line and direction) | 0.3 |
+| `transit.departures` | `stop` (code or name), `line` (optional) | `code`, `name`, `count`, `next`, `items` (per line and direction), `departures` (per departure: `line`, `to`, `eta`, `time`, `detail`), `text` (a line per line and direction) | 0.3 |
 | `transit.nearby` | `lat`, `lon` (from `location.here`) or `place`; `limit` (3) | `code`, `name`, `distance`, `count`, `text` | 0.3 |
-| `transit.route` | `to`; `from` or `lat`, `lon`; `time`, `date`, `arrive_by` | `departure`, `arrival`, `minutes`, `transfers`, `text` | 0.3 |
+| `transit.route` | `to`; `from` or `lat`, `lon`; `time`, `date`, `arrive_by` | `departure`, `arrival`, `minutes`, `transfers`, `items` (per ride), `steps` (the time line: `kind`, `time`, `title`, `line`), `text` | 0.3 |
 | `transit.line` | `line` | `line`, `agency`, `count`, `text` | 0.3 |
 | `transit.dial` | `stop`, `line` (one, several or none for all), `direct` | `code`, `name`, `number`, `lines`, `action`; `android.permission.CALL_PHONE` for `direct` | 0.3 |
 

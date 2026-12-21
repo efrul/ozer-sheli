@@ -109,6 +109,20 @@ class WhichContactTest {
     }
 
     @Test
+    fun `two separate contacts by the very full name that was said are asked about`() = runTest {
+        val twice = listOf(
+            ContactPhone(1, "נועם לוי", "0521112222", primary = false, kind = "נייד"),
+            ContactPhone(5, "נועם לוי", "035553333", primary = false, kind = "בית"),
+            ContactPhone(2, "נועם כהן", "0544445555", primary = false),
+        )
+        val data = ContactsFind(ContactsDirectory(Contacts(twice), Memory()))
+            .invoke(mapOf("query" to "נועם לוי"), BuiltinContext(now)).data
+        assertEquals(true, data["ambiguous"])
+        assertEquals("לאיזה נועם לוי? יש שני מספרים, בנייד ובבית.", data["text"])
+        assertEquals(2, (data["items"] as List<*>).size)
+    }
+
+    @Test
     fun `one contact by that name, a full name or a nickname is not asked about`() = runTest {
         assertEquals(false, find("יעל")["ambiguous"])
         assertEquals(false, find("נועם כהן")["ambiguous"])

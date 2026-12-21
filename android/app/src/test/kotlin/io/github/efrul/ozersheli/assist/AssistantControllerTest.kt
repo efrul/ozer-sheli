@@ -8,6 +8,7 @@ import io.github.efrul.ozersheli.engine.Plan
 import io.github.efrul.ozersheli.engine.PlanStep
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.Response
+import io.github.efrul.ozersheli.engine.ResultRow
 import io.github.efrul.ozersheli.engine.Suggestion
 import io.github.efrul.ozersheli.stt.SpeechError
 import io.github.efrul.ozersheli.stt.SpeechEvent
@@ -199,6 +200,33 @@ class AssistantControllerTest {
 
         c.release()
         assertTrue(speaker.released)
+    }
+
+    @Test
+    fun `a tapped row answers in the same sheet, and back brings the card it was on (screens 18)`() = runTest {
+        val engine = FakeEngine()
+        val c = controller(engine)
+        val row = ResultRow("לגילה", value = "4 דק׳", badge = "71", request = "קו 71 תחנה 2186")
+        engine.next = Response.Done("בתחנה סילבר/הדקל:\nקו 71 לגילה: בעוד 4 דקות", rows = listOf(row))
+        c.submitText("תחנה 2186")
+        advanceUntilIdle()
+        val stop = c.state.value
+        assertFalse("a first answer has nowhere to go back to", ResultAction.BACK in stop.result!!.actions)
+
+        engine.next = Response.Done("קו 71 בתחנה סילבר/הדקל: בעוד 4 דקות.")
+        c.onChip(ChipItem(label = row.title, key = ChipKeys.row(row.request!!)))
+        advanceUntilIdle()
+        assertEquals("קו 71 תחנה 2186", engine.requests.last().text)
+        assertEquals(ResultAction.BACK, c.state.value.result!!.actions.first())
+
+        assertTrue(c.onAction(ResultAction.BACK))
+        assertEquals(stop, c.state.value)
+
+        // A request that is not a row starts over.
+        c.submitText("מה השעה")
+        advanceUntilIdle()
+        assertNull(c.state.value.back)
+        assertFalse(ResultAction.BACK in c.state.value.result!!.actions)
     }
 
     @Test
