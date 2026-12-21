@@ -583,7 +583,9 @@ internal class Matcher(private val ctx: MatchContext) {
                     val content = if (u.key in QUESTION_WORDS) 0 else 1
                     best = offer(best, rest, uM = w, uT = 1.0, rM = w, rT = 1.0, literals = 1, contentWords = content)
                 }
-                solve(s, l)?.let { best = offer(best, it, rT = WORD_WEIGHT, missedWords = 1) }
+                // Only a word that says which tool this is counts as missed ("תחנה", "גימטריה"), not "זה" of "מי זה".
+                val distinctive = if (node.keys.all { it in QUESTION_WORDS }) 0 else 1
+                solve(s, l)?.let { best = offer(best, it, rT = WORD_WEIGHT, missedWords = distinctive) }
             }
 
             NodeKind.PROCLITIC -> {
@@ -945,10 +947,10 @@ internal class Matcher(private val ctx: MatchContext) {
         const val EPS = 1e-9
         const val LIGHT_LETTERS = "והש"
 
-        /** Words that ask, and so say nothing about which tool a request is for. */
+        /** Words that ask, or only link them, and so say nothing about which tool a request is for. */
         private val QUESTION_WORDS: Set<String> = setOf(
             "מתי", "כמה", "מה", "מי", "איזה", "איזו", "אילו", "איפה", "למה", "האם", "באיזה", "באיזו", "בכמה",
-            "לאן", "מאיפה",
+            "לאן", "מאיפה", "זה", "זאת", "יוצא", "יוצאת", "שווה", "יש",
         ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
 
         private val ZERO = Best(0.0, 0.0, 0.0, 0.0, 0.0, 0, 0, 0, null, null)
