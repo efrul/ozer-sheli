@@ -1,6 +1,9 @@
 package io.github.efrul.ozersheli.screenshots
 
 import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.designsystem.theme.PresetId
@@ -20,7 +23,10 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = Application::class)
 class OnboardingScreenshotTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val device = ShotDevice()
+
+    @get:Rule(order = 1)
     val compose = createComposeRule()
 
     private val state = OnboardingUiState(micGranted = true, preset = PresetId.DYNAMIC, dynamicColor = false)
@@ -41,4 +47,18 @@ class OnboardingScreenshotTest {
 
     @Test
     fun finishDark() = step("onboarding_finish_dark", OnboardingStep.FINISH, dark = true)
+
+    /** Every step on the mini phone, where the buttons have to stay in view. */
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhone() {
+        var step by mutableStateOf(OnboardingStep.WELCOME)
+        compose.setThemed(StylePresets.Dynamic) {
+            OnboardingScreen(step = step, state = state, actions = OnboardingActions())
+        }
+        OnboardingStep.entries.forEach {
+            step = it
+            compose.captureRoot("onboarding_${it.name.lowercase()}")
+        }
+    }
 }

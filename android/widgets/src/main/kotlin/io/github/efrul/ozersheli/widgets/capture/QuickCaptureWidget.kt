@@ -51,6 +51,7 @@ import io.github.efrul.ozersheli.widgets.style.Tone
 import io.github.efrul.ozersheli.widgets.style.WidgetFrame
 import io.github.efrul.ozersheli.widgets.style.WidgetText
 import io.github.efrul.ozersheli.widgets.style.WidgetTheme
+import io.github.efrul.ozersheli.widgets.style.largeText
 import io.github.efrul.ozersheli.widgets.style.tapTarget
 import io.github.efrul.ozersheli.widgets.style.widgetPalette
 import io.github.efrul.ozersheli.widgets.widgetDependencies
@@ -183,6 +184,7 @@ private fun CaptureButton(
     val tone = if (filled) Tone(palette.accent) else palette.item
     val color = if (filled) palette.onAccent else palette.onItem
     val label = context.getString(capture.label)
+    val large = largeText()
     ItemSurface(
         modifier = modifier.tapTarget(actionStartActivity(capture.intent(context, lists)), label),
         pill = pill,
@@ -199,18 +201,18 @@ private fun CaptureButton(
         }
         if (pill) {
             Row(
-                modifier = GlanceModifier.fillMaxWidth().padding(horizontal = 16.dp),
+                modifier = GlanceModifier.fillMaxWidth().padding(horizontal = if (large) 10.dp else 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 icon()
-                Spacer(GlanceModifier.width(10.dp))
-                Text(text = label, style = WidgetText.label(color, 15.sp), maxLines = 1)
+                Spacer(GlanceModifier.width(if (large) 6.dp else 10.dp))
+                Text(text = label, style = WidgetText.label(color, if (large) 14.sp else 15.sp), maxLines = 1)
             }
         } else {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalAlignment = Alignment.CenterVertically) {
                 icon()
                 Spacer(GlanceModifier.height(2.dp))
-                Text(text = label, style = WidgetText.label(color, 13.sp), maxLines = 1)
+                Text(text = label, style = WidgetText.label(color, if (large) 12.sp else 13.sp), maxLines = 1)
             }
         }
     }

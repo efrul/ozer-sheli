@@ -126,7 +126,17 @@ android {
                 it.maxHeapSize = "2g"
                 it.systemProperty("user.timezone", "Asia/Jerusalem")
                 it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+                // A dialog gets the size it asks for, as on a phone. Without this Robolectric gives it the whole width
+                // of the screen, and one with a text field is laid out in the two widths in turn, without end
+                // (https://github.com/robolectric/robolectric/issues/8460).
+                it.systemProperty("robolectric.windowManager.useRequestedSize", "true")
                 it.jvmArgs("-Duser.timezone=Asia/Jerusalem", "-Dfile.encoding=UTF-8")
+                // The log says what failed and not only where, as in the JVM modules (the root build.gradle.kts).
+                it.testLogging {
+                    events("failed")
+                    exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+                    showStackTraces = false
+                }
             }
         }
     }

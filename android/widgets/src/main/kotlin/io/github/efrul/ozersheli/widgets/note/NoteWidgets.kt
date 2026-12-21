@@ -54,6 +54,7 @@ import io.github.efrul.ozersheli.widgets.style.WidgetHeader
 import io.github.efrul.ozersheli.widgets.style.WidgetText
 import io.github.efrul.ozersheli.widgets.style.WidgetTheme
 import io.github.efrul.ozersheli.widgets.style.appNoteTints
+import io.github.efrul.ozersheli.widgets.style.largeText
 import io.github.efrul.ozersheli.widgets.style.noteTone
 import io.github.efrul.ozersheli.widgets.style.tapTarget
 import io.github.efrul.ozersheli.widgets.style.widgetPalette
@@ -187,7 +188,10 @@ private fun NoteContent(notes: List<Note>, tints: NoteTints) {
                     .padding(horizontal = 14.dp, vertical = if (square) 12.dp else 6.dp),
                 fill = tint?.first,
                 contentAlignment = if (square) Alignment.TopStart else Alignment.CenterStart,
-            ) { NoteText(first, tint?.second ?: widgetPalette.content, maxLines = if (square) 6 else 1) }
+            ) {
+                val lines = if (largeText()) 5 else 6
+                NoteText(first, tint?.second ?: widgetPalette.content, maxLines = if (square) lines else 1)
+            }
         }
     }
 }
@@ -196,11 +200,14 @@ private fun NoteContent(notes: List<Note>, tints: NoteTints) {
 private fun NotesContent(notes: List<Note>, tints: NoteTints) {
     val context = LocalContext.current
     val size = LocalSize.current
-    val rows = when {
+    val fitting = when {
         size.height >= NotesWidget.THREE_ROWS.height -> 3
         size.height >= NotesWidget.TWO_ROWS.height -> 2
         else -> 1
     }
+    // Large text needs the height of a row, so that a note is not cut in the middle of a line.
+    val rows = if (largeText()) (fitting - 1).coerceAtLeast(1) else fitting
+    val lines = if (largeText() && rows > 1) 2 else 3
     WidgetFrame(GlanceModifier.padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)) {
         Column(GlanceModifier.fillMaxSize()) {
             WidgetHeader(
@@ -225,7 +232,7 @@ private fun NotesContent(notes: List<Note>, tints: NoteTints) {
                         NoteCard(
                             pair[0],
                             tints,
-                            maxLines = 3,
+                            maxLines = lines,
                             modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
                         )
                         Spacer(GlanceModifier.width(6.dp))
@@ -233,7 +240,7 @@ private fun NotesContent(notes: List<Note>, tints: NoteTints) {
                             NoteCard(
                                 pair[1],
                                 tints,
-                                maxLines = 3,
+                                maxLines = lines,
                                 modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
                             )
                         } else {
@@ -260,7 +267,7 @@ private fun NoteCard(note: Note, tints: NoteTints, maxLines: Int, modifier: Glan
     ) { NoteText(note, color, maxLines) }
 }
 
-/** The title (with a pin when pinned) and the body, cut to [maxLines] lines. */
+/** The title (with a pin when pinned), on two lines where a note has room, and the body, cut to [maxLines] lines. */
 @Composable
 private fun NoteText(note: Note, color: ColorProvider, maxLines: Int) {
     Column(GlanceModifier.fillMaxWidth()) {
@@ -269,7 +276,7 @@ private fun NoteText(note: Note, color: ColorProvider, maxLines: Int) {
                 Text(
                     text = note.title,
                     style = WidgetText.title(color, 15.sp),
-                    maxLines = 1,
+                    maxLines = if (maxLines >= 5) 2 else 1,
                     modifier = GlanceModifier.defaultWeight(),
                 )
                 if (note.pinned) {
