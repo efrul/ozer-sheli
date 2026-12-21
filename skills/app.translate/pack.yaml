@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: app.translate
-version: 0.1.1
+version: 0.1.2
 engine: ">=0.5.0"
 name: { he: "תרגום", en: "Translate" }
 description: { he: "תרגום של מילה, משפט או הטקסט שעל המסך, ב-Google Translate. בלי האפליקציה נפתח דף התרגום בדפדפן. בלי אינטרנט מתורגמות רק שפות שהורדו באפליקציה." }
@@ -208,6 +208,12 @@ tools:
       - "תתרגם את הביטוי piece of cake"
       - "מה התרגום של המילה receipt"
       - "תתרגם לי משהו"
+      - text: "תרגום של יום טוב"
+        params: { text: "יום טוב" }
+      - text: "תתרגמי ערב טוב"
+        params: { text: "ערב טוב" }
+      - text: "תרגמו לי לילה טוב"
+        params: { text: "לילה טוב" }
     negatives:
       - "תתרגם שלום לאנגלית"
       - "תתרגמי לי משהו לצרפתית"

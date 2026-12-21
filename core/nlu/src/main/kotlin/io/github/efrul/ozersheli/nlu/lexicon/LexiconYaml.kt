@@ -79,6 +79,9 @@ object LexiconYaml {
             verbs = map.entry("verbs")?.let { verbs(it) } ?: emptyMap(),
             rules = map.entry("rules")?.let { rules(it) } ?: emptyMap(),
             fillers = map.entry("fillers")?.let { strings(it) }?.toSet() ?: emptySet(),
+            leadingFillers = map.first("leading_fillers", "leadingFillers")?.let { strings(it) }?.toSet() ?: emptySet(),
+            trailingFillers = map.first("trailing_fillers", "trailingFillers")?.let { strings(it) }?.toSet()
+                ?: emptySet(),
             lists = map.entry("lists")?.let { lists(it) } ?: emptyMap(),
             sequenceConnectors = map.first("sequence", "sequence_connectors", "sequenceConnectors")
                 ?.let { strings(it) } ?: emptyList(),

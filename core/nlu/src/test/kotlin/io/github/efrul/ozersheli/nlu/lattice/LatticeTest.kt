@@ -109,4 +109,44 @@ class LatticeTest {
         assertEquals(listOf("חלב", "לרשימת"), lattice.spanWords(start, lattice.boundaryNode(3)))
         assertEquals(lattice.size - 1, lattice.end)
     }
+
+    @Test
+    fun `a leading filler is one only at the start of the request, and a trailing one only at its end`() {
+        val placed = LatticeBuilder(
+            vocabulary,
+            fillers + listOf(
+                FillerPhrase(
+                    listOf(HebrewNormalizer.key("טוב")),
+                    lastIsProclitic = false,
+                    global = true,
+                    scopes = IntArray(0),
+                    leading = true,
+                ),
+                FillerPhrase(
+                    listOf(HebrewNormalizer.key("שלום")),
+                    lastIsProclitic = false,
+                    global = true,
+                    scopes = IntArray(0),
+                    leading = true,
+                ),
+                FillerPhrase(
+                    listOf(HebrewNormalizer.key("תודה")),
+                    lastIsProclitic = false,
+                    global = true,
+                    scopes = IntArray(0),
+                    trailing = true,
+                ),
+            ),
+        )
+        fun fillerWords(text: String) =
+            placed.build(text).unitsFrom.flatMap { it }.filter { it.kind == UnitKind.FILLER }.map { it.text }
+
+        assertEquals(listOf(HebrewNormalizer.key("שלום"), "טוב"), fillerWords("שלום, טוב תדליק פנס"))
+        assertEquals(listOf("בבקשה", "טוב"), fillerWords("בבקשה טוב תדליק פנס"))
+        assertEquals(emptyList<String>(), fillerWords("תאריך טוב"))
+        assertEquals(emptyList<String>(), fillerWords("תדליק שלום פנס"))
+        assertEquals(listOf("תודה", "בבקשה"), fillerWords("תדליק פנס תודה בבקשה"))
+        assertEquals(listOf("תודה"), fillerWords("תדליק פנס, תודה."))
+        assertEquals(emptyList<String>(), fillerWords("תודה פנס"))
+    }
 }

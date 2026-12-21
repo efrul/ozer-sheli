@@ -4,21 +4,21 @@
     "date": "2026-12-21",
     "data": "nlu-data/benchmark/he",
     "lines": {
-        "core": 569,
+        "core": 575,
         "outOfScope": 114,
         "compound": 54,
         "noisy": 0
     },
     "metrics": {
         "intent": 97.7,
-        "slotF1": 95.5,
-        "exact": 94.9,
+        "slotF1": 95.7,
+        "exact": 95.1,
         "rejection": 96.5,
         "plans": 89.8,
         "noisyIntent": null,
         "futurePlans": 0.0,
-        "latencyP50Ms": 9.68,
-        "latencyP95Ms": 30.07
+        "latencyP50Ms": 8.82,
+        "latencyP95Ms": 27.96
     },
     "intents": {
         "alarm.dismiss": {
@@ -327,7 +327,7 @@
             "exact": 100.0
         },
         "notes.create": {
-            "lines": 10,
+            "lines": 12,
             "accuracy": 100.0,
             "exact": 100.0
         },
@@ -392,9 +392,9 @@
             "exact": 83.3
         },
         "reminders.create": {
-            "lines": 27,
-            "accuracy": 96.3,
-            "exact": 96.3
+            "lines": 29,
+            "accuracy": 96.6,
+            "exact": 96.6
         },
         "reminders.list": {
             "lines": 9,
@@ -477,9 +477,9 @@
             "exact": 100.0
         },
         "torch.set": {
-            "lines": 7,
-            "accuracy": 85.7,
-            "exact": 85.7
+            "lines": 8,
+            "accuracy": 87.5,
+            "exact": 87.5
         },
         "torch.toggle": {
             "lines": 2,
@@ -497,6 +497,11 @@
             "exact": 100.0
         },
         "translate.screen": {
+            "lines": 1,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "translate.text": {
             "lines": 1,
             "accuracy": 100.0,
             "exact": 100.0
@@ -529,7 +534,7 @@
         "whatsapp.send": {
             "lines": 8,
             "accuracy": 100.0,
-            "exact": 75.0
+            "exact": 87.5
         },
         "zmanim.day": {
             "lines": 3,
@@ -579,19 +584,19 @@
         "english-mix": {
             "lines": 77,
             "intent": 91.5,
-            "exact": 78.0,
+            "exact": 79.7,
             "rejection": 66.7,
             "plans": 73.3
         },
         "fem": {
-            "lines": 126,
+            "lines": 127,
             "intent": 99.0,
             "exact": 97.1,
             "rejection": 88.9,
             "plans": 69.2
         },
         "filler": {
-            "lines": 17,
+            "lines": 23,
             "intent": 100.0,
             "exact": 100.0,
             "rejection": 100.0,
@@ -627,9 +632,9 @@
             "plans": 100.0
         },
         "masc": {
-            "lines": 210,
+            "lines": 213,
             "intent": 98.7,
-            "exact": 96.8,
+            "exact": 97.5,
             "rejection": 87.5,
             "plans": 87.5
         },
@@ -642,9 +647,9 @@
             "rejection": 100.0
         },
         "plural": {
-            "lines": 46,
-            "intent": 97.6,
-            "exact": 88.1,
+            "lines": 47,
+            "intent": 97.7,
+            "exact": 88.4,
             "rejection": 100.0,
             "plans": 100.0
         },
@@ -674,7 +679,7 @@
         "slang": {
             "lines": 52,
             "intent": 93.3,
-            "exact": 91.1,
+            "exact": 93.3,
             "rejection": 100.0,
             "plans": 50.0
         },
@@ -741,13 +746,6 @@
             "expected": "sms.compose",
             "got": "sms.compose 0.97 {\"contact\":{\"query\":\"מיכל\"},\"text\":\"תכתוב לה שאני אאסוף אותה\"}",
             "reason": "param 'text': expected \"אני אאסוף אותה\", got \"תכתוב לה שאני אאסוף אותה\""
-        },
-        {
-            "id": "msg-0008",
-            "text": "שלח whatsapp לרוני: מזל טוב אחי",
-            "expected": "whatsapp.send",
-            "got": "whatsapp.send 0.94 {\"contact\":{\"query\":\"רוני\"},\"text\":\"מזל\"}",
-            "reason": "param 'text': expected \"מזל טוב אחי\", got \"מזל\""
         },
         {
             "id": "msg-0010",
