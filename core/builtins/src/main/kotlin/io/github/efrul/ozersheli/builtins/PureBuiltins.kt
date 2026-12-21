@@ -490,11 +490,27 @@ object BuiltinCatalog {
             "screen.read",
             "הקראת המסך",
             emptyMap(),
-            r("text" to ValueType.TEXT, "numbers" to ValueType.LIST),
+            r(
+                "text" to ValueType.TEXT,
+                "numbers" to ValueType.LIST,
+                "addresses" to ValueType.LIST,
+                "address" to ValueType.TEXT,
+                "gist" to ValueType.TEXT,
+            ),
             ToolKind.QUERY,
             description = "The text of the screen the assistant was opened over, from onHandleAssist when \"use text " +
-                "from screen\" is on, and the phone numbers in it. Kept in memory for the open window only.",
+                "from screen\" is on, and the phone numbers in it. Kept in memory for the open window only. Since " +
+                "0.5 also the street addresses in it, and gist: the line a reminder about it is for.",
             since = "0.3",
+        ),
+        spec(
+            "screen.capture",
+            "צילום מסך",
+            emptyMap(),
+            r("name" to ValueType.TEXT, "uri" to ValueType.URL, TEXT to ValueType.TEXT),
+            description = "Saves the screenshot of the screen the assistant was opened over, from onHandleScreenshot " +
+                "when \"use screenshot\" is on, to Pictures/Screenshots. Never the camera.",
+            since = "0.5",
         ),
         spec("notes.delete", "מחיקת פתק", null, undoable = true),
         spec(
@@ -641,18 +657,34 @@ object BuiltinCatalog {
                 "phone" to ValueType.TEXT,
                 "phoneDigits" to ValueType.TEXT,
                 "intl" to ValueType.TEXT,
+                "ambiguous" to ValueType.BOOLEAN,
+                "card" to ValueType.TEXT,
+                "items" to ValueType.LIST,
+                TEXT to ValueType.TEXT,
             ),
             ToolKind.QUERY,
             permissions = setOf(READ_CONTACTS),
+            description = "Since 0.5, ambiguous when several contacts fit the name as well, with text and " +
+                "items, a row for each; a full name picked right after is remembered for that name.",
         ),
         spec(
             "phone.dial",
             "חיוג",
-            mapOf("number" to p(ParamType.PHONE, true), "direct" to p(ParamType.BOOLEAN)),
-            r("number" to ValueType.TEXT, "direct" to ValueType.BOOLEAN, "action" to ValueType.TEXT),
+            mapOf(
+                "number" to p(ParamType.PHONE, true),
+                "direct" to p(ParamType.BOOLEAN),
+                "name" to p(ParamType.TEXT),
+            ),
+            r(
+                "number" to ValueType.TEXT,
+                "direct" to ValueType.BOOLEAN,
+                "action" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
             description =
             "Opens the dialer on a number, or calls right away when direct is true or the \"חיוג ישיר\" " +
-                "setting is on (needs CALL_PHONE). direct: false always opens the dialer.",
+                "setting is on (needs CALL_PHONE). direct: false always opens the dialer. Since 0.5, text says " +
+                "what was done, to name when given.",
         ),
         spec(
             "calendar.events",

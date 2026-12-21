@@ -67,3 +67,11 @@ data class StopwatchRoute(val tab: Int = 0)
 /** The zmanim of the day (screens.md §15, U23). */
 @Serializable
 data object ZmanimRoute
+
+/** The calendar (screens.md §14, U21). */
+@Serializable
+data object CalendarRoute
+
+/** A new event of our calendar on [date] (ISO, "" for today), or the one with [id] (screens.md §14, U22). */
+@Serializable
+data class EventRoute(val id: Long = 0L, val date: String = "")

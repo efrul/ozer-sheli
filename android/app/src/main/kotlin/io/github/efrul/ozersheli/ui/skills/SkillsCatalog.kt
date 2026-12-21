@@ -60,7 +60,7 @@ data class Skill(
     /** The words a search looks in: name, summary, tools and sentences. */
     internal val searchText: String = (listOf(name, summary) + tools + sentences.map { it.text })
         .joinToString(" ")
-        .let(::normalize)
+        .let(::normalizeForSearch)
 }
 
 /** A top-level category of `skills/categories.yaml` that has skills ("לפי נושא"). */
@@ -95,7 +95,7 @@ class SkillsCatalog(val skills: List<Skill>, val topics: List<SkillTopic>) {
 
     /** Skills whose name, line, tools or sentences have every word of [query]; all skills for a blank query. */
     fun search(query: String): List<Skill> {
-        val words = normalize(query).split(' ').filter { it.isNotEmpty() }
+        val words = normalizeForSearch(query).split(' ').filter { it.isNotEmpty() }
         if (words.isEmpty()) return skills
         return skills.filter { skill -> words.all { it in skill.searchText } }
     }
@@ -196,7 +196,7 @@ class SkillsCatalog(val skills: List<Skill>, val topics: List<SkillTopic>) {
  * Lower case, without niqqud, geresh or punctuation, single spaces, and final letters as the others: what search
  * compares, so that "תכוון" finds "תכוונו".
  */
-internal fun normalize(text: String): String = text
+fun normalizeForSearch(text: String): String = text
     .lowercase()
     .replace(Regex("[\\u0591-\\u05C7]"), "")
     .map { FINAL_LETTERS[it] ?: it }

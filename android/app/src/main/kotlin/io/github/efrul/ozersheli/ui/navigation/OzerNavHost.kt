@@ -86,6 +86,8 @@ import io.github.efrul.ozersheli.ui.automations.AutomationViewModel
 import io.github.efrul.ozersheli.ui.automations.AutomationsActions
 import io.github.efrul.ozersheli.ui.automations.AutomationsScreen
 import io.github.efrul.ozersheli.ui.automations.AutomationsViewModel
+import io.github.efrul.ozersheli.ui.calendar.CalendarDestination
+import io.github.efrul.ozersheli.ui.calendar.EventDestination
 import io.github.efrul.ozersheli.ui.customize.CustomizeActions
 import io.github.efrul.ozersheli.ui.customize.CustomizeScreen
 import io.github.efrul.ozersheli.ui.customize.CustomizeUiState
@@ -254,6 +256,20 @@ fun OzerNavHost(
         }
         composable<ZmanimRoute> {
             ZmanimDestination(graph, onBack = { nav.navigateUp() }, onPlace = { nav.navigate(SettingsRoute) })
+        }
+        composable<CalendarRoute> {
+            CalendarDestination(
+                graph,
+                onBack = { nav.navigateUp() },
+                onAdd = { nav.navigate(EventRoute(date = it.toString())) },
+                onEdit = { nav.navigate(EventRoute(id = it)) },
+                onReminders = { nav.navigate(RemindersRoute()) },
+            )
+        }
+        composable<EventRoute> { entry ->
+            val route = entry.toRoute<EventRoute>()
+            val date = route.date.takeIf { it.isNotEmpty() }?.let(java.time.LocalDate::parse)
+            EventDestination(graph, route.id, date, onClose = { nav.navigateUp() })
         }
         skillsScreens(graph, assistant, nav)
     }
@@ -806,6 +822,8 @@ private fun SettingsDestination(
         onImportHandled()
     }
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refresh() }
+    val bluetoothPermission =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refresh() }
     // Zmanim "לפי המיקום" needs location access: asked when it is chosen, and saved once either kind is granted.
     val activity = LocalActivity.current
     val locationPrompt = remember { AccessPrompt() }
@@ -847,7 +865,9 @@ private fun SettingsDestination(
             onSetDefaultAssistant = { SystemSettings.openDefaultAssistant(context) },
             onEngine = vm::setEngine,
             onAutoListen = vm::setAutoListen,
-            onSpeakReplies = vm::setSpeakReplies,
+            onVoiceReplies = vm::setVoiceReplies,
+            onVoiceDevice = vm::setVoiceDevice,
+            onGrantBluetooth = { bluetoothPermission.launch(Manifest.permission.BLUETOOTH_CONNECT) },
             onListenAfterQuestion = vm::setListenAfterQuestion,
             onListeningSound = vm::setListeningSound,
             onListeningVibration = vm::setListeningVibration,

@@ -139,6 +139,7 @@ class PackTesterTest {
                 name: { he: "כשמחברים טעינה" }
                 run: { builtin: test.echo }
                 sentences: { he: ["הטלפון (בטעינה|נטען)"] }
+                examples: ["הטלפון בטעינה"]
               - id: test.charging.condition
                 kind: condition
                 name: { he: "בזמן טעינה" }
@@ -165,7 +166,8 @@ class PackTesterTest {
         val loaded = TestEnv.parse(device)
         val report = PackTester(recognizer, toolLookup = { loaded.pack?.tool(it) }).test(loaded)
         val byText = report.results.associateBy { it.text }
-        assertTrue(byText.getValue("הטלפון בטעינה").let { it.passed && !it.weak })
+        // Both read "הטלפון בטעינה" equally, and either may be listed first: the example passes for each of them.
+        assertEquals(2, report.results.count { it.text == "הטלפון בטעינה" && it.passed && !it.weak })
         assertTrue(byText.getValue("הטלפון נטען").let { it.passed && it.weak })
     }
 

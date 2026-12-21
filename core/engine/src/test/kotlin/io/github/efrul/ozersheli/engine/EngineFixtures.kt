@@ -32,6 +32,9 @@ object EngineFixtures {
           power:
             - { id: "on", he: [תדליק, הדלק] }
             - { id: "off", he: [תכבה, כבה] }
+          moment:
+            - { id: "connected", he: [כשמתחילים לטעון, בהתחלה] }
+            - { id: "full", he: [כשהסוללה מלאה, לנתק] }
         tools:
           - id: notes.create
             name: { he: "פתק חדש" }
@@ -224,6 +227,13 @@ object EngineFixtures {
               place: { type: place, required: true }
             run: { builtin: trigger.location.arrive }
             say: { he: "{result.text}", he.fail: "צריך לשמור קודם איפה המקום." }
+          - id: trigger.charged
+            kind: trigger
+            name: { he: "כשהטלפון נטען" }
+            params:
+              state: { type: enum, list: moment, required: true, ask: { he: "כשמתחילים לטעון, או כשהסוללה מלאה?" } }
+            run: { builtin: trigger.charged, args: { state: "{state}" } }
+            say: { he: "{result.text}" }
           - id: trigger.bluetooth
             kind: trigger
             name: { he: "חיבור בלוטות'" }
