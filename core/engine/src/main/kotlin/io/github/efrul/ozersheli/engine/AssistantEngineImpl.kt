@@ -245,6 +245,8 @@ class DefaultAssistantEngine(
             else -> pendingReply(text, now) ?: followUp(request, text, now) ?: understand(request, text, now)
         }
         if (response.isLockedOut()) reopen(before, now)
+        // "תודה" after an action is about it: "בטל" right after still undoes it.
+        if (Words.isThanks(text) && justDone == null) justDone = undoWindow
         response.also(::rememberSaid)
     }
 
@@ -391,7 +393,8 @@ class DefaultAssistantEngine(
             .distinct()
             .take(RANK_WEIGHTS.size)
         val readings = hypotheses.mapIndexed { i, hypothesis ->
-            val results = recognize(hypothesis, context)
+            // "לא תודה" is no undo, whatever else it may be read as (U50).
+            val results = recognize(hypothesis, context).filterNot { it.toolId == UNDO && Words.isThanks(hypothesis) }
             Reading(hypothesis, results, results.firstOrNull()?.let { 0.8 * it.score + 0.2 * RANK_WEIGHTS[i] })
         }
         val best = readings.filter { it.rank != null }.maxByOrNull { it.rank!! } ?: readings.first()
@@ -1232,6 +1235,11 @@ internal object Words {
     private val YES =
         setOf("כן", "כן בבקשה", "בטח", "אישור", "מאשר", "מאשרת", "נכון", "יאללה", "סבבה", "אוקיי", "ok", "yes")
     private val NO = setOf("לא", "לא תודה", "לא צריך", "no")
+
+    /** Said after an answer, about it: never an undo, and "בטל" right after one still undoes the action before it. */
+    private val THANKS = setOf(
+        "תודה", "תודה רבה", "תודה לך", "תודה רבה לך", "לא תודה", "לא צריך", "סבבה", "אחלה", "יופי", "מעולה",
+    )
     private val CANCEL =
         setOf("בטל", "תבטל", "תבטלי", "תבטלו", "ביטול", "עזוב", "עזבי", "עזבו", "לא משנה", "די", "cancel")
     private val ORDINALS = listOf(
@@ -1245,6 +1253,8 @@ internal object Words {
     fun isYes(text: String): Boolean = key(text) in YES
 
     fun isNo(text: String): Boolean = key(text) in NO
+
+    fun isThanks(text: String): Boolean = key(text) in THANKS
 
     fun isCancel(text: String): Boolean = key(text) in CANCEL
 

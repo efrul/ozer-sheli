@@ -84,6 +84,7 @@ class EngineTest {
             interpretation("sms.send", "number" to SlotValue.Text("0521234567"), "text" to SlotValue.Text("שלום")),
         ),
         "בטל את הפעולה" to listOf(interpretation("assistant.undo")),
+        "לא תודה" to listOf(interpretation("assistant.undo", score = 0.65)),
         "מה אמרת" to listOf(interpretation("assistant.repeat")),
         "תנווט לדיזנגוף" to listOf(
             interpretation("navigate.to", "destination" to SlotValue.Entity(SlotType.PLACE, "דיזנגוף")),
@@ -423,6 +424,18 @@ class EngineTest {
         assertEquals("on", torchState)
         assertInstanceOf(Response.Done::class.java, engine.handle(request("לא")))
         assertEquals("on", torchState)
+    }
+
+    @Test
+    fun `thanks after an action undoes nothing, and undo right after it still undoes the action`() = runTest {
+        val engine = engine()
+        engine.handle(request("תדליק את הפנס"))
+        assertInstanceOf(Response.NotUnderstood::class.java, engine.handle(request("לא תודה")))
+        assertEquals("on", torchState)
+        engine.handle(request("תודה"))
+        val undone = assertInstanceOf(Response.Done::class.java, engine.handle(request("בטל את הפעולה")))
+        assertEquals("ביטלתי: פנס (תדליק).", undone.say)
+        assertEquals("off", torchState)
     }
 
     @Test
