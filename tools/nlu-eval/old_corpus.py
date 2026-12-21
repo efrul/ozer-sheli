@@ -96,6 +96,16 @@ def calc(text):
     return "calc.percent" if re.search(r"אחוז|חצי מ|שליש|רבע מ", text) else "calc.evaluate"
 
 
+def calls_log(text):
+    """A day's calls ("מי התקשר היום") are calls.day; the bare list ("שיחות אחרונות", "שיחות שלא נענו") opens the call
+    log (calls.log); the rest is the last call (calls.last). From 2026-12-21, after core.calls 0.5."""
+    if re.search(r"(היום|אתמול|הבוקר)", text):
+        return "calls.day"
+    if re.fullmatch(r"(השיחות|שיחות) (אחרונות|האחרונות|שלא נענו)\??", text.strip()):
+        return "calls.log"
+    return "calls.last"
+
+
 def out_of_scope(text):
     """Out of scope in the old assistant. Translation is translate.to from 2026-12-20 (app.translate)."""
     return "translate.to" if text.startswith("תתרגם ") else None
@@ -130,7 +140,7 @@ LABELS = {
     "messages_read": (messages, None),
     "notifs_read": ("notifications.read", None),
     "contact_number": ("contacts.number", None),
-    "calls_log": ("calls.last", None),
+    "calls_log": (calls_log, None),
     "navigate": (navigate, None),
     "where_am_i": ("location.here", None),
     "reminder_add": (reminder, None),

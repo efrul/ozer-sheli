@@ -1,6 +1,6 @@
 # בדיקות
 
-> עודכן: 2026-12-19
+> עודכן: 2026-12-21
 
 ## 1. השכבות
 
@@ -9,6 +9,7 @@
 | ליבה | נרמול, תבניות, משבצות, ציון, תוכניות, builtins | JUnit 5 | `core/*/src/test` | שניות |
 | חבילות | כל `examples` ו-`negatives` של כל כלי, ו-`tests.yaml` | `ozer test` | `skills/*` | שניות |
 | מבחן ההבנה | דיוק מול `nlu-data/benchmark/he/` | `ozer bench` | CI | עשרות שניות |
+| המבחן העיוור | דיוק מול `nlu-data/benchmark/blind/`, הבקשות של העוזר הקודם, עם בסיס משלו | `ozer bench --data nlu-data/benchmark/blind` | CI | עשרות שניות |
 | אנדרואיד (לוגיקה) | Room ומיגרציות שלו (`MigrationTest`), מבצעים, חימוש התראות | Robolectric | `android/*/src/test` | דקה |
 | צילומי מסך | מסכים, חלון העוזר, ווידג'טים, בסגנונות שונים | Roborazzi | `android/*/src/test` | דקות |
 | הרצת ה-APK | פתיחה, בקשות מוקלדות ובדיקת התשובות, צילומי מסך | APK-Runner (Robolectric) | בסשן: `tools/apk-run/run.sh` | פחות מדקה, אחרי הבנייה |
@@ -87,7 +88,7 @@ ozer bench --report build/bench.md       # דוח Markdown (ה-CI מצרף או�
 
 | Workflow | מתי | מה |
 |---|---|---|
-| `ci.yml` | כל PR ודחיפה ל-`main` | תיעוד (קישורים, מפת פרויקט), ליבה, חבילות, מבחן, אנדרואיד (הבדיקות של `app`, `data`, `widgets` ו-`designsystem`, כולל `MigrationTest`), צילומי מסך, APK כ-artifact, ובניית גרסת השחרור (R8) |
+| `ci.yml` | כל PR ודחיפה ל-`main` | תיעוד (קישורים, מפת פרויקט), ליבה, חבילות, מבחן ההבנה והמבחן העיוור (כל אחד מול הבסיס שלו), אנדרואיד (הבדיקות של `app`, `data`, `widgets` ו-`designsystem`, כולל `MigrationTest`), lint של `app`, צילומי מסך, APK כ-artifact, ובניית גרסת השחרור (R8) |
 | `release.yml` | תגית `v*`, או Run workflow עם גרסה | בנייה חתומה, `update.json`, `catalog.json`, חבילות, Release |
 
 תוצאות JUnit מוצגות בסיכום העבודה (Job Summary), ודוחות Roborazzi ומבחן ההבנה עולים כ-artifacts.
