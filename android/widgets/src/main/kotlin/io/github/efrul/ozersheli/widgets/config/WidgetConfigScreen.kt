@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -56,10 +57,12 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.glance.appwidget.compose
+import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.model.ListSummary
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.widgets.R
+import io.github.efrul.ozersheli.widgets.actions.MyActionsWidget
 import io.github.efrul.ozersheli.widgets.style.drawable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -67,8 +70,12 @@ import kotlinx.coroutines.withContext
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** What the content section can offer: the user's lists and notes. */
-data class ContentChoices(val lists: List<ListSummary> = emptyList(), val notes: List<Note> = emptyList())
+/** What the content section can offer: the user's lists and notes, and the actions of "הפעולות שלי". */
+data class ContentChoices(
+    val lists: List<ListSummary> = emptyList(),
+    val notes: List<Note> = emptyList(),
+    val actions: List<Action> = emptyList(),
+)
 
 /**
  * The shared widget configuration screen (docs/design/widgets.md, "הגדרת ווידג'ט"): a live preview on top of the
@@ -229,7 +236,53 @@ private fun LazyListScope.contentSection(
             }
         }
 
+        WidgetKind.MY_ACTIONS -> actionsSection(settings, choices.actions, onChange)
+
         WidgetKind.COMMAND_BAR, WidgetKind.NEXT_UP, WidgetKind.HEBREW_DATE, WidgetKind.SUGGESTIONS -> Unit
+    }
+}
+
+/**
+ * The actions of "הפעולות שלי": a check for each, in the order they were chosen, up to [MyActionsWidget.MAX_ACTIONS].
+ * Until one is changed, its defaults are the ones checked.
+ */
+private fun LazyListScope.actionsSection(
+    settings: WidgetSettings,
+    actions: List<Action>,
+    onChange: (WidgetSettings) -> Unit,
+) {
+    val known = actions.map { it.id }.toSet()
+    val chosen = settings.actionIds.filter { it in known }.ifEmpty {
+        MyActionsWidget.DEFAULT_ACTIONS.filter {
+            it in
+                known
+        }
+    }
+    sectionTitle("content", R.string.widget_config_actions)
+    item(key = "actions-hint") {
+        Text(
+            text = stringResource(R.string.widget_config_actions_hint, chosen.size, MyActionsWidget.MAX_ACTIONS),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+    }
+    items(actions, key = { "action-${it.id}" }) { action ->
+        val checked = action.id in chosen
+        val full = !checked && chosen.size >= MyActionsWidget.MAX_ACTIONS
+        ListItem(
+            selected = checked,
+            enabled = !full,
+            onClick = {
+                val next = if (checked) chosen - action.id else chosen + action.id
+                onChange(settings.copy(actionIds = next))
+            },
+            leadingContent = { Checkbox(checked = checked, onCheckedChange = null, enabled = !full) },
+            trailingContent = {
+                Icon(painterResource(OzerIcons.byName(action.icon)), contentDescription = null, Modifier.size(20.dp))
+            },
+            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        ) { Text(action.label) }
     }
 }
 
