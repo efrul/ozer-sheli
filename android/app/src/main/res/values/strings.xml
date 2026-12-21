@@ -288,6 +288,13 @@
     <string name="priority_high">גבוהה</string>
     <string name="reminder_important">חשוב</string>
     <string name="reminder_hebrew_every_year">%1$s, וכך בכל שנה</string>
+    <string name="reminder_hebrew_stored">כל שנה ב%1$s</string>
+    <string name="reminder_hebrew_with_rule">%1$s, %2$s</string>
+    <string name="hebrew_rule_phrase_adar_2">ובשנה מעוברת באדר ב׳</string>
+    <string name="hebrew_rule_phrase_adar_1">ובשנה מעוברת באדר א׳</string>
+    <string name="hebrew_rule_phrase_both_adars">בשני האדרים</string>
+    <string name="hebrew_rule_phrase_day_29">ובחודש קצר בכ״ט</string>
+    <string name="hebrew_rule_phrase_next_day">ובחודש קצר בא׳ בחודש הבא</string>
     <string name="reminder_hebrew_adar_question">בשנה מעוברת, באיזה אדר?</string>
     <string name="reminder_hebrew_short_question">בשנה שבה בחודש יש 29 ימים:</string>
     <string name="hebrew_rule_adar_2">אדר ב׳</string>
