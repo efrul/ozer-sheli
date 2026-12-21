@@ -69,12 +69,12 @@ adb shell am start -n io.github.efrul.ozersheli/.assist.AssistActivity \
 
 | סשן | ענף | מה | קבצים |
 |---|---|---|---|
-| מתאם (ענן) | `claude/keen-cannon-l8xsrg` | המיזוגים של 0.5, באישור של בעל המאגר, הטבלה הזאת ו[המסלולים](tracks-0.5.md) | `docs/dev/agent-sessions.md` §3, ‏`docs/dev/tracks-0.5.md` |
-| מסלול א (ענן) | `fix/toggle-state` (#74), ‏`feat/action-model` | U8, ‏U16, ואחריהם U20, ‏U19, ‏U17, ‏U45, ‏U18 ו-U42 עד U44 | `ui/home`, ‏`ui/automations`, ‏`data/suggest` |
-| מסלול ב (ענן) | `feat/date-slot` | U24, ואחריו U12, ‏U13, ‏U23, ‏U21 ו-U22 | `core/nlu`, ‏`nlu-data/`, ‏`ui/calendar`, ‏`ui/zmanim` |
-| מסלול ג (ענן) | `ci/android-module-tests` (#72), ‏`feat/db-v7` (#75) | הבדיקות של `android/data`, ‏`widgets` ו-`designsystem` ב-CI, מסד 7, ואחריהם U25 ועורכי הפתקים והתזכורות | `ci.yml`, ‏`OzerDatabase.kt` והישויות, ‏`ui/notes`, ‏`ui/reminders`, ‏`stopwatch` |
-| מסלול ד (ענן) | `feat/skills-screen` (#73) | U26 ו-U46, ואחריהם U30, ‏U27, ‏U28 ו-U29 | `ui/skills`, ‏`ui/onboarding`, ‏`ui/settings`, ‏`schemas/` |
-| מסלול ה (ענן) | `feat/calls-questions` (#76) | U32 ו-U7, ואחריהם U31, "לאיזה?" ו-U33 | `assist/`, ‏`skills/core.calls`, ‏`skills/app.moovidos`, ‏`ContactsDirectory.kt` |
+| מתאם (ענן) | `claude/keen-cannon-l8xsrg` | המיזוגים והגרסאות של 0.5, באישור של בעל המאגר ([לכולם](tracks-0.5.md#לכולם)), הטבלה הזאת ו[המסלולים](tracks-0.5.md) | `docs/dev/agent-sessions.md` §3, ‏`docs/dev/tracks-0.5.md` |
+| מסלול א (ענן) | `fix/toggle-state` (#74, מוזג), ‏`feat/action-model` (#78) | U8, ‏U16, ואחריהם U20, ‏U19, ‏U17, ‏U45, ‏U18 ו-U42 עד U44 | `ui/home`, ‏`ui/automations`, ‏`data/suggest` |
+| מסלול ב (ענן) | `feat/date-slot` (#79) | U24, ואחריו U12, ‏U13, ‏U23, ‏U21 ו-U22 | `core/nlu`, ‏`nlu-data/`, ‏`ui/calendar`, ‏`ui/zmanim` |
+| מסלול ג (ענן) | `ci/android-module-tests` (#72, מוזג), ‏`feat/db-v7` (#75), ‏`feat/u25-stopwatch` (#80) | הבדיקות של `android/data`, ‏`widgets` ו-`designsystem` ב-CI, מסד 7, ואחריהם U25 ועורכי הפתקים והתזכורות | `ci.yml`, ‏`OzerDatabase.kt` והישויות, ‏`ui/notes`, ‏`ui/reminders`, ‏`stopwatch` |
+| מסלול ד (ענן) | `feat/skills-screen` (#73), ‏`feat/onboarding-fits` (#81) | U26 ו-U46, ואחריהם U30, ‏U27, ‏U28 ו-U29 | `ui/skills`, ‏`ui/onboarding`, ‏`ui/settings`, ‏`schemas/` |
+| מסלול ה (ענן) | `feat/calls-questions` (#76, מוזג), ‏`feat/transit-rows` (#82) | U32 ו-U7, ואחריהם U31, "לאיזה?" ו-U33 | `assist/`, ‏`skills/core.calls`, ‏`skills/app.moovidos`, ‏`ContactsDirectory.kt` |
 
 ## 4. העברה אחרי 0.4 (2026-12-20)
 
