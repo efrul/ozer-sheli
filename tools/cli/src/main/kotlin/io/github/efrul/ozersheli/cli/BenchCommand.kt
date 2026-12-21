@@ -84,6 +84,7 @@ class BenchCommand(private val env: CommandEnv) {
                 PRETTY.encodeToString(JsonObject.serializer(), summary.toJson()) + "\n",
             )
         }
+        env.args.value("rows")?.let { write(workspace.path(it), BenchRows.render(results)) }
         return if (regressions.isEmpty()) ExitCode.OK else ExitCode.FAILURE
     }
 

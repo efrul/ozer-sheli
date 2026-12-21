@@ -11,7 +11,7 @@ object Help {
         "pack" to OptionSpec(values = CONTEXT + setOf("out-dir", "sign-key"), aliases = mapOf("-o" to "out-dir")),
         "bench" to OptionSpec(
             flags = setOf("noise", "verbose"),
-            values = CONTEXT + setOf("data", "baseline", "report", "out", "pack"),
+            values = CONTEXT + setOf("data", "baseline", "report", "out", "rows", "pack"),
             aliases = mapOf("-v" to "verbose"),
         ),
     )
@@ -92,7 +92,8 @@ object Help {
             """.trimIndent(),
         "bench" to
             """
-            Usage: ozer bench [--data DIR] [--baseline FILE] [--report FILE] [--out FILE] [--pack ID] [--noise]
+            Usage: ozer bench [--data DIR] [--baseline FILE] [--report FILE] [--out FILE] [--rows FILE] [--pack ID]
+                              [--noise]
 
             Runs the NLU benchmark (docs/nlu/evaluation.md) with all installed packs: intent accuracy, slot F1,
             exact match, correct rejection, plans and latency, by intent and by tag. Compound lines tagged
@@ -104,6 +105,8 @@ object Help {
                                baseline.json in the --data folder; only if present)
               --report FILE    write a Markdown report
               --out FILE       write the results as JSON (to update the baseline, or for nlu-data/benchmark/results/)
+              --rows FILE      write what the rules read in every line but the compound ones, as JSONL
+                               (for tools/nlu-eval/rules_and_model.py)
               --pack ID        only the lines of one pack's tools (and every out-of-scope line)
               --noise          add a noisy variant of every line (typos and speech errors; intent only)
               -v, --verbose    print every failed line

@@ -86,6 +86,8 @@ data class CaseResult(
     val reason: String? = null,
     /** What the recognizer produced, for the report. */
     val actual: String? = null,
+    /** Every reading of a single request, best first (at most five), for `--rows`. Empty for COMPOUND. */
+    val readings: List<Interpretation> = emptyList(),
     val nanos: Long = 0,
 )
 
@@ -304,6 +306,7 @@ class BenchRunner(
             score = top?.score,
             executed = executed,
             actual = top?.let(PackTester::describe),
+            readings = results,
         )
         if (case.group == BenchGroup.OUT_OF_SCOPE) {
             return base.copy(correct = !executed, reason = if (executed) "executed ${top?.toolId}" else null)

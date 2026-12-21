@@ -20,6 +20,7 @@ import java.nio.file.Path
 import kotlin.io.path.copyTo
 import kotlin.io.path.createDirectories
 import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.readLines
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
@@ -276,5 +277,45 @@ class RecognizerCommandsTest {
         assertEquals("4", results["lines"]!!.jsonObject["noisy"]!!.jsonPrimitive.content)
         // The table recognizer knows only the clean texts.
         assertEquals("0.0", results["metrics"]!!.jsonObject["noisyIntent"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun `bench writes what the rules read in every line on request`() {
+        val repo = Fixtures.repo(dir)
+        val partial = note("מונית", score = 0.9).copy(missing = listOf("date"), unparsed = listOf("בשמונה"))
+        val recognizer = FakeRecognizer(
+            table = mapOf(
+                "כמה זה 2 ועוד 3" to listOf(note("2 ועוד 3", score = 0.4), calc("2 ועוד 3")),
+                "תזמין לי מונית" to listOf(partial),
+            ),
+        )
+        val run = runCli(repo, "bench", "--rows", "build/rows.jsonl", wiring = recognizer.wiring())
+        assertEquals(ExitCode.OK, run.code, run.toString())
+        assertTrue(run.out.contains("Wrote build/rows.jsonl"), run.out)
+
+        // One object per line, in the order of the benchmark, without the two compound lines.
+        val rows = repo.resolve("build/rows.jsonl").readLines().map { Json.parseToJsonElement(it).jsonObject }
+        val ids = rows.map { it["id"]!!.jsonPrimitive.content }
+        assertEquals(listOf("calc-1", "calc-2", "note-1", "note-2", "oos-1", "oos-2"), ids)
+        fun row(id: String) = rows[ids.indexOf(id)]
+
+        // Every reading, best first, with its values.
+        assertEquals(
+            """{"id":"calc-1","group":"core","text":"כמה זה 2 ועוד 3","tool":"sample.calc","executed":true,""" +
+                """"readings":[{"tool":"sample.calc","score":0.95,"params":{"expression":"2 ועוד 3"},""" +
+                """"missing":[],"unparsed":[]},{"tool":"sample.note","score":0.4,"params":{"text":"2 ועוד 3"},""" +
+                """"missing":[],"unparsed":[]}]}""",
+            row("calc-1").toString(),
+        )
+        // Nothing was read here: an empty list, and the line is still there.
+        assertEquals("false", row("note-2")["executed"]!!.jsonPrimitive.content)
+        assertTrue(row("note-2")["readings"]!!.jsonArray.isEmpty())
+        // What is missing from a reading, or did not fit in it, is kept: a model must not run such a line either (U12).
+        val taxi = row("oos-2")
+        assertEquals("outOfScope", taxi["group"]!!.jsonPrimitive.content)
+        assertEquals("null", taxi["tool"].toString())
+        val reading = taxi["readings"]!!.jsonArray.single().jsonObject
+        assertEquals("""["date"]""", reading["missing"].toString())
+        assertEquals("""["בשמונה"]""", reading["unparsed"].toString())
     }
 }
