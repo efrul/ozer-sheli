@@ -77,7 +77,9 @@ data class AutomationText(
 
 /**
  * Holds the user's own data back while whoever asks may be someone else: on a locked phone (docs/platform/assistant.md
- * §3.1). A request that would show some fails with [LOCKED] instead of running.
+ * §3.1). A request that would show some fails with [LOCKED] instead of running, before it asks for anything, and
+ * changes nothing: handled again once the phone is unlocked, it is understood as it was the first time, also when it
+ * was the answer to a question.
  */
 interface PrivacyGate {
     /** Whether the tool or builtin [id] shows what the user wrote or received, or sends something in their name. */
@@ -106,7 +108,7 @@ interface PrivacyGate {
  * @property apps the apps installed now, asked for every request: a request that is only one's name opens it
  *   (docs/nlu/stage1-rules.md §2.3). The app returns the same [InstalledApps] until its apps change.
  * @property privacy what does not run on a locked phone; null runs everything. Saved automations are not asked about:
- *   what they do was confirmed when they were saved.
+ *   what they do was confirmed when they were saved, which also takes an unlocked phone.
  */
 data class EngineOptions(
     val filters: TemplateFilters = TemplateFilters.STANDARD,
@@ -171,14 +173,17 @@ class DefaultAssistantEngine(
     /** What the assistant last said or asked, for `assistant.repeat` ("חזור על זה"). */
     private var lastSaid: String? = null
 
-    /** Whether a private request said it ([PrivacyGate]): said again, it is as private. */
+    /** Whether that is about something private ([PrivacyGate]): said again, it is as private. */
     private var lastSaidPrivate = false
-
-    /** Whether the request that is being handled ran something private. */
-    private var ranPrivate = false
 
     /** The last question, confirmation or choice while it is open: "מה אמרת?" asks it again, and it stays open. */
     private var lastOpen: Response? = null
+
+    /** Whether that is about something private: "לשלוח לאבא …?" says to whom, and what. */
+    private var lastOpenPrivate = false
+
+    /** Whether the request that is being handled is about something private: it runs it, or asks before it does. */
+    private var aboutPrivate = false
 
     init {
         val all = LinkedHashMap<String, Builtin>()
@@ -207,8 +212,9 @@ class DefaultAssistantEngine(
     override suspend fun handle(request: Request): Response = mutex.withLock {
         val now = request.now ?: LocalDateTime.now(clock)
         understood = null
-        ranPrivate = false
+        aboutPrivate = false
         expire(now)
+        val before = OpenDialog(question, choice, confirmations.toMap(), lastRun)
         val text = request.text.trim()
         val response = when {
             text.isEmpty() && request.alternatives.isEmpty() -> Response.NotUnderstood(Texts.EMPTY)
@@ -218,16 +224,17 @@ class DefaultAssistantEngine(
                 Response.Done(Texts.CANCELLED)
             }
 
-            hasPending() && lastOpen != null && isRepeat(text, now) -> lastOpen!!
+            hasPending() && lastOpen != null && isRepeat(text, now) -> askAgain(lastOpen!!)
 
             else -> pendingReply(text, now) ?: followUp(request, text, now) ?: understand(request, text, now)
         }
+        if (response.isLockedOut()) reopen(before, now)
         response.also(::rememberSaid)
     }
 
     override suspend fun confirm(token: String): Response = mutex.withLock {
         val now = LocalDateTime.now(clock)
-        ranPrivate = false
+        aboutPrivate = false
         expire(now)
         val pending = confirmations.remove(token) ?: return@withLock Response.Failed(Texts.EXPIRED, "unknown token")
         runPending(pending, now).also(::rememberSaid)
@@ -239,8 +246,16 @@ class DefaultAssistantEngine(
         return top.toolId == REPEAT && top.score >= config.executeThreshold
     }
 
+    /** The [open] question again, unless it is about something private and the phone was locked meanwhile. */
+    private fun askAgain(open: Response): Response {
+        aboutPrivate = lastOpenPrivate
+        return (if (lastOpenPrivate) lockedOut() else null) ?: open
+    }
+
     /** Keeps what [response] says for `assistant.repeat`; a choice between options has nothing to say again. */
     private fun rememberSaid(response: Response) {
+        // "הטלפון נעול" is no answer: once unlocked, "מה אמרת?" is about what was said or asked before it.
+        if (response.isLockedOut()) return
         val said = when (response) {
             is Response.Done -> response.say
             is Response.Failed -> response.say
@@ -249,15 +264,14 @@ class DefaultAssistantEngine(
             is Response.NeedsConfirmation -> response.summary
             is Response.DidYouMean -> null
         }
-        // "הטלפון נעול" is not an answer: once unlocked, "מה אמרת?" is about the one before it.
-        val locked = response is Response.Failed && response.reason == PrivacyGate.LOCKED
-        if (!said.isNullOrBlank() && !locked) {
+        if (!said.isNullOrBlank()) {
             lastSaid = said
-            lastSaidPrivate = ranPrivate
+            lastSaidPrivate = aboutPrivate
         }
         lastOpen = response.takeIf {
             it is Response.NeedsInput || it is Response.NeedsConfirmation || it is Response.DidYouMean
         }
+        lastOpenPrivate = aboutPrivate
     }
 
     override suspend fun undo(): Response = mutex.withLock { undoLast() }
@@ -282,6 +296,18 @@ class DefaultAssistantEngine(
         question = null
         choice = null
         confirmations.clear()
+    }
+
+    /**
+     * A request that is held back leaves what was open [before] it open, from [now]: "המזגן" after "איזה פתק למחוק?" is
+     * still the answer to it once the phone is unlocked, and "כן" still confirms.
+     */
+    private fun reopen(before: OpenDialog, now: LocalDateTime) {
+        question = before.question?.copy(at = now)
+        choice = before.choice?.again(now)
+        confirmations.clear()
+        before.confirmations.forEach { (token, pending) -> confirmations[token] = Pending(pending.action, now) }
+        lastRun = before.lastRun?.run { LastRun(interpretation, utterance, now, undo) }
     }
 
     private fun expire(now: LocalDateTime) {
@@ -360,6 +386,11 @@ class DefaultAssistantEngine(
             .take(MAX_CHOICES)
         candidates.firstOrNull()?.let { remember(it, now) }
         if (candidates.isEmpty()) return Response.NotUnderstood(Texts.NOT_UNDERSTOOD)
+        val locked = lockedOut()
+        // Whichever was meant is private: the phone is unlocked before it is asked.
+        if (locked != null && candidates.all { isPrivate(it.toolId) }) return locked
+        // What was asked over the lock screen may be asked there again.
+        aboutPrivate = locked == null && candidates.any { isPrivate(it.toolId) }
         if (candidates.size == 1) {
             val single = candidates.single()
             val summary = texts.interpretation(single, now)
@@ -386,14 +417,14 @@ class DefaultAssistantEngine(
         }.keys
         val missing = (interpretation.missing.filter { interpretation.params[it] == null } + absent).distinct()
             .firstOrNull { it in tool.params }
+        // Before the questions of the request: whoever answered them would hear only then that the phone is locked.
+        heldBack(listOf(tool.id))?.let { return it }
         if (missing != null) {
             question = Question(interpretation, utterance, missing, confirmed, now)
             return ask(tool, missing, retry = false)
         }
         val plan = PlanBuilder.single(interpretation, utterance)
         options.listener?.onPlan(plan)
-        // Before the confirmation too, which would otherwise be asked for twice.
-        heldBack(plan)?.let { return it }
         if (!confirmed && tool.effectiveConfirm == ConfirmPolicy.ALWAYS) {
             val summary = texts.interpretation(interpretation, now)
             val token = remember(Action.Run(plan), now)
@@ -492,6 +523,8 @@ class DefaultAssistantEngine(
 
     /** Undoes the last action and runs [corrected] in its place; an action that cannot be undone is not run twice. */
     private suspend fun redo(last: LastRun, tool: Tool, corrected: Interpretation, now: LocalDateTime): Response {
+        // Before anything is undone: the first action would be gone, and the corrected one not done.
+        heldBack(listOf(tool.id))?.let { return it }
         lastRun = null
         val undo = last.undo
         if (undo != null && undoStack.remove(undo)) {
@@ -597,8 +630,9 @@ class DefaultAssistantEngine(
         options.listener?.onPlan(plan)
         val incomplete = PlanValidator(registry, options.filters).validate(plan).isNotEmpty()
         if (incomplete) return Response.NotUnderstood(Texts.PARTS_MISSING)
-        if (automation) return askToSave(plan, compound, now)
+        // An automation too: once saved it also runs while the phone is locked, so saving it takes an unlocked one.
         heldBack(plan)?.let { return it }
+        if (automation) return askToSave(plan, compound, now)
         val needsConfirm = compound.score < config.executeThreshold ||
             plan.steps.any { registry.tool(it.call)?.tool?.effectiveConfirm == ConfirmPolicy.ALWAYS }
         if (needsConfirm) {
@@ -683,28 +717,38 @@ class DefaultAssistantEngine(
     private suspend fun runPending(pending: Pending, now: LocalDateTime): Response =
         when (val action = pending.action) {
             is Action.Run -> execute(action.plan, now)
-
             is Action.Proceed -> proceed(action.interpretation, action.utterance, now, confirmed = true)
-
-            is Action.Save -> {
-                val sink = options.automations
-                when {
-                    sink == null -> Response.Failed(Texts.NO_AUTOMATIONS, "no automation sink")
-                    sink.save(action.plan, action.text) -> Response.Done(Texts.AUTOMATION_SAVED)
-                    else -> Response.Failed(Texts.AUTOMATION_FAILED, "the automation was not saved")
-                }
-            }
+            is Action.Save -> heldBack(action.plan) ?: save(action)
         }
 
-    /** The answer in place of running [plan] while the phone is locked and [plan] is private; null to go on. */
-    private fun heldBack(plan: Plan): Response.Failed? {
-        if (options.privacy?.isClosed() != true || !isPrivate(plan)) return null
-        return Response.Failed(Texts.LOCKED, PrivacyGate.LOCKED)
+    private suspend fun save(automation: Action.Save): Response {
+        val sink = options.automations
+        return when {
+            sink == null -> Response.Failed(Texts.NO_AUTOMATIONS, "no automation sink")
+            sink.save(automation.plan, automation.text) -> Response.Done(Texts.AUTOMATION_SAVED)
+            else -> Response.Failed(Texts.AUTOMATION_FAILED, "the automation was not saved")
+        }
     }
 
-    private fun isPrivate(plan: Plan): Boolean {
+    /** The answer in place of something private while the phone is locked; null while it is not. */
+    private fun lockedOut(): Response.Failed? =
+        if (options.privacy?.isClosed() == true) Response.Failed(Texts.LOCKED, PrivacyGate.LOCKED) else null
+
+    private fun Response.isLockedOut(): Boolean = this is Response.Failed && reason == PrivacyGate.LOCKED
+
+    private fun heldBack(plan: Plan): Response.Failed? = heldBack(plan.steps.map { it.call })
+
+    /** What is said in place of going on with [calls], when one is private and the phone locked; null to go on. */
+    private fun heldBack(calls: List<String>): Response.Failed? {
+        if (calls.none(::isPrivate)) return null
+        aboutPrivate = true
+        return lockedOut()
+    }
+
+    /** Whether [call], or anything it may call, is private; an answer said again is as private as it was. */
+    private fun isPrivate(call: String): Boolean {
         val gate = options.privacy ?: return false
-        return plan.steps.any { step -> isPrivate(step.call, gate) || (step.call == REPEAT && lastSaidPrivate) }
+        return isPrivate(call, gate) || (call == REPEAT && lastSaidPrivate)
     }
 
     /** Whether [id], or anything it may call, is private. */
@@ -717,7 +761,6 @@ class DefaultAssistantEngine(
 
     private suspend fun execute(plan: Plan, now: LocalDateTime): Response {
         heldBack(plan)?.let { return it }
-        ranPrivate = isPrivate(plan)
         val report = runner.run(plan, BuiltinContext(now, options.dryRun, options.fields.zone))
         val last = plan.steps.lastOrNull()?.call
         if (last != null && last != UNDO) lastTool = last to now
@@ -823,7 +866,18 @@ class DefaultAssistantEngine(
             options.indexOfFirst { it.toolId == text.trim() }.takeIf { it >= 0 }?.let { return it }
             return Words.ordinal(normalized)?.takeIf { it < options.size }
         }
+
+        /** The same choice, offered again [now]. */
+        fun again(now: LocalDateTime) = Choice(options, labels, utterance, now)
     }
+
+    /** What the next request may be a reply to. */
+    private class OpenDialog(
+        val question: Question?,
+        val choice: Choice?,
+        val confirmations: Map<String, Pending>,
+        val lastRun: LastRun?,
+    )
 
     private sealed interface Action {
         data class Run(val plan: Plan) : Action

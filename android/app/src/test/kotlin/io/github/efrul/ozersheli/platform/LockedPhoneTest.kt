@@ -90,6 +90,11 @@ class LockedPhoneTest {
             "תשלח לאמא SMS אני בדרך",
             // Its summary reads the reminders.
             "בוקר טוב",
+            // Not asked "איזה פתק למחוק?" first, only to hear after the answer that the phone is locked.
+            "תמחק פתק",
+            // Saved, they would go on doing it on a locked phone.
+            "כל יום בשבע בבוקר תשלח לאמא SMS אני בדרך",
+            "כל יום בשבע בבוקר תקריא לי את התזכורות",
         )
         for (text in private) {
             val held = ask(text)
