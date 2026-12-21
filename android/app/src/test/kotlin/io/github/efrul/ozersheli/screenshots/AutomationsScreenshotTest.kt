@@ -29,7 +29,10 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = Application::class)
 class AutomationsScreenshotTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val device = ShotDevice()
+
+    @get:Rule(order = 1)
     val compose = createComposeRule()
 
     private val cards = listOf(
@@ -130,4 +133,18 @@ class AutomationsScreenshotTest {
         val log = runs.mapIndexed { i, run -> run.copy(automation = listOf("הגעה הביתה", "כל יום ב-23:00")[i % 2]) }
         AutomationRunsScreen(state = AutomationRunsUiState(runs = log, loading = false), onBack = {})
     }
+
+    // The same, on the mini phone.
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneAutomations() = automations()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneAutomation() = automation()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneAutomationRuns() = automationRuns()
 }

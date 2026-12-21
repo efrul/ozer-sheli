@@ -221,7 +221,7 @@ private fun HomeContent(
                     }
 
                     HomeSection.STATS -> item("stats") {
-                        SectionCard(title = stringResource(R.string.home_stats)) { StatsRow(state) }
+                        SectionCard(title = stringResource(R.string.home_stats)) { StatsGrid(state) }
                     }
 
                     // Only once there is an automation: the "+" menu and settings lead to the first one.
@@ -857,11 +857,14 @@ private fun NotesGrid(notes: List<Note>, actions: HomeActions) {
     }
 }
 
+/** "במכשיר", two by two: in one row of four, the labels did not fit under the numbers. */
 @Composable
-private fun StatsRow(state: HomeUiState) {
-    Row(
+private fun StatsGrid(state: HomeUiState) {
+    FlowRow(
         modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        maxItemsInEachRow = 2,
     ) {
         StatTile(
             OzerIcons.Battery,
