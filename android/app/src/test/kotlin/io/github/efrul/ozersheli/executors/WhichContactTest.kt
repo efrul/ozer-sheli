@@ -1,0 +1,147 @@
+package io.github.efrul.ozersheli.executors
+
+import android.app.Application
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.engine.BuiltinContext
+import io.github.efrul.ozersheli.platform.ContactChoices
+import io.github.efrul.ozersheli.platform.ContactPhone
+import io.github.efrul.ozersheli.platform.ContactSource
+import io.github.efrul.ozersheli.platform.ContactsDirectory
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import java.time.LocalDateTime
+
+/** "לאיזה נועם?" (U7, docs/design/screens.md §18): asked when several contacts fit a name, and the pick is kept. */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [36], application = Application::class)
+class WhichContactTest {
+    private val now = LocalDateTime.parse("2026-12-16T16:00")
+
+    // Names and numbers are made up.
+    private class Contacts(private val phones: List<ContactPhone>) : ContactSource {
+        override fun canRead() = true
+
+        override fun phones() = phones
+
+        override fun nicknames(): Map<Long, List<String>> = mapOf(4L to listOf("נוני"))
+    }
+
+    private class Memory : ContactChoices {
+        val picks = mutableMapOf<String, Long>()
+
+        override fun picked(key: String) = picks[key]
+
+        override fun pick(key: String, contactId: Long) {
+            picks[key] = contactId
+        }
+    }
+
+    private val phones = listOf(
+        ContactPhone(1, "נועם לוי", "0521112222", primary = false, kind = "נייד"),
+        ContactPhone(2, "נועם כהן", "035553333", primary = false, kind = "בית"),
+        ContactPhone(3, "יעל ברק", "0544445555", primary = false, kind = "נייד"),
+        ContactPhone(4, "אלון שחר", "0546667777", primary = false),
+    )
+
+    private val memory = Memory()
+    private val find = ContactsFind(ContactsDirectory(Contacts(phones), memory))
+
+    private suspend fun find(query: String, at: LocalDateTime = now) =
+        find.invoke(mapOf("query" to query), BuiltinContext(at)).data
+
+    @Test
+    fun `two contacts whose first name it is are asked about, with their kind and number`() = runTest {
+        val data = find("נועם")
+        assertEquals(true, data["ambiguous"])
+        assertEquals("לאיזה נועם? נועם לוי או נועם כהן?", data["text"])
+        assertEquals(
+            listOf(
+                mapOf(
+                    "name" to "נועם לוי",
+                    "kind" to "נייד",
+                    "phone" to "052-111-2222",
+                    "detail" to "נייד · 052-111-2222",
+                    "request" to "להתקשר לנועם לוי",
+                ),
+                mapOf(
+                    "name" to "נועם כהן",
+                    "kind" to "בית",
+                    "phone" to "03-555-3333",
+                    "detail" to "בית · 03-555-3333",
+                    "request" to "להתקשר לנועם כהן",
+                ),
+            ),
+            data["items"],
+        )
+    }
+
+    @Test
+    fun `two contacts by the same full name are told apart by where, not with a broken question`() = runTest {
+        val twice = listOf(
+            ContactPhone(1, "נועם לוי", "0521112222", primary = false, kind = "נייד"),
+            ContactPhone(5, "נועם לוי", "035553333", primary = false, kind = "בית"),
+        )
+        val data = ContactsFind(ContactsDirectory(Contacts(twice), Memory()))
+            .invoke(mapOf("query" to "נועם"), BuiltinContext(now)).data
+        assertEquals(true, data["ambiguous"])
+        assertEquals("לאיזה נועם לוי? יש שני מספרים, בנייד ובבית.", data["text"])
+        val requests = (data["items"] as List<*>).map { (it as Map<*, *>)["request"] }
+        assertEquals(listOf("להתקשר ל-052-111-2222", "להתקשר ל-03-555-3333"), requests)
+
+        val more = twice + ContactPhone(2, "נועם כהן", "0544445555", primary = false)
+        val withOther = ContactsFind(ContactsDirectory(Contacts(more), Memory()))
+            .invoke(mapOf("query" to "נועם"), BuiltinContext(now)).data
+        assertEquals("לאיזה נועם? נועם לוי בנייד, נועם לוי בבית או נועם כהן?", withOther["text"])
+
+        val noKind = listOf(
+            ContactPhone(1, "נועם לוי", "0521112222", primary = false),
+            ContactPhone(5, "נועם לוי", "035553333", primary = false),
+        )
+        val byNumber = ContactsFind(ContactsDirectory(Contacts(noKind), Memory()))
+            .invoke(mapOf("query" to "נועם"), BuiltinContext(now)).data
+        assertEquals("לאיזה נועם לוי? יש שני מספרים, במספר 052-111-2222 ובמספר 03-555-3333.", byNumber["text"])
+    }
+
+    @Test
+    fun `one contact by that name, a full name or a nickname is not asked about`() = runTest {
+        assertEquals(false, find("יעל")["ambiguous"])
+        assertEquals(false, find("נועם כהן")["ambiguous"])
+        assertEquals("אלון שחר", find("נוני")["name"])
+        assertNull(find("יעל")["text"])
+    }
+
+    @Test
+    fun `the contact picked by its full name right after is remembered for the name`() = runTest {
+        find("נועם")
+        assertEquals("נועם כהן", find("נועם כהן", now.plusMinutes(1))["name"])
+        assertEquals(mapOf("נועם" to 2L), memory.picks)
+        val again = find("נועם", now.plusDays(1))
+        assertEquals(false, again["ambiguous"])
+        assertEquals("נועם כהן", again["name"])
+    }
+
+    @Test
+    fun `a full name said long after, or someone not offered, is not a pick`() = runTest {
+        find("נועם")
+        find("נועם כהן", now.plusMinutes(30))
+        find("נועם")
+        find("יעל ברק", now.plusMinutes(1))
+        assertTrue(memory.picks.isEmpty())
+        assertFalse(find("נועם")["ambiguous"] == false)
+    }
+
+    @Test
+    fun `a remembered contact that the name no longer fits is not called without asking`() = runTest {
+        // As after a backup to a new phone, where contact 3 is someone else.
+        memory.picks["נועם"] = 3L
+        val data = find("נועם")
+        assertEquals(true, data["ambiguous"])
+        assertEquals(listOf("נועם לוי", "נועם כהן"), (data["items"] as List<*>).map { (it as Map<*, *>)["name"] })
+    }
+}

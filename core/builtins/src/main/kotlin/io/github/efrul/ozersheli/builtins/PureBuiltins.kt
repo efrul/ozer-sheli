@@ -624,18 +624,33 @@ object BuiltinCatalog {
                 "phone" to ValueType.TEXT,
                 "phoneDigits" to ValueType.TEXT,
                 "intl" to ValueType.TEXT,
+                "ambiguous" to ValueType.BOOLEAN,
+                "items" to ValueType.LIST,
+                TEXT to ValueType.TEXT,
             ),
             ToolKind.QUERY,
             permissions = setOf(READ_CONTACTS),
+            description = "Since 0.5, ambiguous when several contacts fit the name as well, with text and " +
+                "items, a row for each; a full name picked right after is remembered for that name.",
         ),
         spec(
             "phone.dial",
             "חיוג",
-            mapOf("number" to p(ParamType.PHONE, true), "direct" to p(ParamType.BOOLEAN)),
-            r("number" to ValueType.TEXT, "direct" to ValueType.BOOLEAN, "action" to ValueType.TEXT),
+            mapOf(
+                "number" to p(ParamType.PHONE, true),
+                "direct" to p(ParamType.BOOLEAN),
+                "name" to p(ParamType.TEXT),
+            ),
+            r(
+                "number" to ValueType.TEXT,
+                "direct" to ValueType.BOOLEAN,
+                "action" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
             description =
             "Opens the dialer on a number, or calls right away when direct is true or the \"חיוג ישיר\" " +
-                "setting is on (needs CALL_PHONE). direct: false always opens the dialer.",
+                "setting is on (needs CALL_PHONE). direct: false always opens the dialer. Since 0.5, text says " +
+                "what was done, to name when given.",
         ),
         spec(
             "calendar.events",
