@@ -7,7 +7,7 @@
 | | |
 |---|---|
 | גרסה | 0.6.0 |
-| מנוע | `>=0.4.0` (ה-builtins `location.here` ו-`places.saved` נוספו ב-0.3, ו-`places.remember` ב-0.4) |
+| מנוע | `>=0.5.0` (בגלל `summary`) |
 | קטגוריה | `navigation` |
 | הרשאות | `android.permission.ACCESS_FINE_LOCATION`, ל"איפה אני" ולשמירת המיקום של מקום. מבקשים אותה מכרטיס התשובה בבקשה הראשונה |
 | אפליקציות | `com.waze`, `com.google.android.apps.maps`, `app.organicmaps`, `net.osmand.plus` / `net.osmand`, או כל אפליקציית מפות (`geo:`) |

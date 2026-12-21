@@ -6,7 +6,7 @@
 | | |
 |---|---|
 | גרסה | 0.3.0 |
-| מנוע | `>=0.3.0` (ה-builtin `sms.send` נוסף ב-0.3) |
+| מנוע | `>=0.5.0` (בגלל `summary`) |
 | קטגוריה | `communication/messages` |
 | הרשאות | `android.permission.READ_CONTACTS`, ‏`android.permission.SEND_SMS` (תפקיד העוזר נותן אותה מאנדרואיד 10) |
 | אפליקציות | `com.whatsapp` (לפחות אחת, לפי הכלי) |
