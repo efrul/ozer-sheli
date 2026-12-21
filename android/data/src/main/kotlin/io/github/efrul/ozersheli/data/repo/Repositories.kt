@@ -14,6 +14,8 @@ import io.github.efrul.ozersheli.data.model.HistoryEntry
 import io.github.efrul.ozersheli.data.model.ListItem
 import io.github.efrul.ozersheli.data.model.ListSummary
 import io.github.efrul.ozersheli.data.model.Note
+import io.github.efrul.ozersheli.data.model.NoteItem
+import io.github.efrul.ozersheli.data.model.NoteLabel
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.data.model.SavedAutomation
@@ -55,6 +57,16 @@ class NotesRepository(private val dao: NoteDao, private val clock: Clock) {
         return updated
     }
 
+    /**
+     * Sets the fields the editor edits (title, body, color, pin) and nothing else: the reminder may have been deleted
+     * since the editor read the note, and writing its old id back would break the foreign key. Returns the note as
+     * stored, or null if it does not exist.
+     */
+    suspend fun updateContent(id: Long, title: String, body: String, color: String?, pinned: Boolean): Note? {
+        dao.updateContent(id, title, body, color, pinned, clock.millis())
+        return dao.get(id)
+    }
+
     /** Appends a line to the note body; returns the updated note, or null if it does not exist. */
     suspend fun append(id: Long, text: String): Note? {
         val note = dao.get(id) ?: return null
@@ -64,12 +76,107 @@ class NotesRepository(private val dao: NoteDao, private val clock: Clock) {
 
     suspend fun delete(id: Long) = dao.delete(id)
 
+    /** Every note's checklist rows by note id, each note's in its order (docs/design/screens.md §4). */
+    val items: Flow<Map<Long, List<NoteItem>>> = dao.observeAllItems().map { rows -> rows.groupBy { it.noteId } }
+
+    /** Every note's labels by note id. */
+    val labels: Flow<Map<Long, List<String>>> = dao.observeAllLabels().map { rows ->
+        rows.groupBy({ it.noteId }, { it.label })
+    }
+
+    fun observeItems(noteId: Long): Flow<List<NoteItem>> = dao.observeItems(noteId)
+
+    suspend fun items(noteId: Long): List<NoteItem> = dao.items(noteId)
+
+    suspend fun labels(noteId: Long): List<String> = dao.labels(noteId)
+
+    /**
+     * Turns checklist mode on or off. On: each line of the body becomes a row, and the body is emptied. Off: the rows
+     * go back to the end of the body, one per line, and are deleted. Returns the updated note.
+     */
+    suspend fun setChecklist(id: Long, on: Boolean): Note? {
+        val note = dao.get(id) ?: return null
+        if (note.checklist == on) return note
+        return if (on) {
+            val lines = note.body.lines().map {
+                it.trim().removePrefix("-").removePrefix("•").trim()
+            }.filter { it.isNotEmpty() }
+            dao.insertItems(lines.mapIndexed { i, text -> NoteItem(noteId = id, text = text, position = i) })
+            update(note.copy(checklist = true, body = ""))
+        } else {
+            val rows = dao.items(id).sortedBy { it.position }.map { it.text }
+            val body = (listOf(note.body.trimEnd()).filter { it.isNotEmpty() } + rows).joinToString("\n")
+            // The body first: if the process dies in between, the rows are in both places rather than in neither.
+            val updated = update(note.copy(checklist = false, body = body))
+            dao.deleteItems(id)
+            updated
+        }
+    }
+
+    /** Adds a row at the end of a checklist; blank text adds nothing. */
+    suspend fun addItem(noteId: Long, text: String): NoteItem? {
+        val clean = text.trim().ifEmpty { return null }
+        val item = NoteItem(noteId = noteId, text = clean, position = dao.maxItemPosition(noteId) + 1)
+        val id = dao.insertItems(listOf(item)).single()
+        touch(noteId)
+        return item.copy(id = id)
+    }
+
+    suspend fun updateItem(item: NoteItem) {
+        dao.updateItem(item)
+        touch(item.noteId)
+    }
+
+    suspend fun deleteItem(item: NoteItem) {
+        dao.deleteItem(item.id)
+        touch(item.noteId)
+    }
+
+    /** Sets a note's labels to [labels]: trimmed, each once, blank ones left out. */
+    suspend fun setLabels(noteId: Long, labels: Collection<String>) {
+        val clean = labels.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        dao.deleteLabels(noteId)
+        dao.insertLabels(clean.map { NoteLabel(noteId, it) })
+        touch(noteId)
+    }
+
+    /** Sets or clears the reminder on a note. */
+    suspend fun setReminder(noteId: Long, reminderId: Long?): Note? {
+        val note = dao.get(noteId) ?: return null
+        return update(note.copy(reminderId = reminderId))
+    }
+
+    private suspend fun touch(noteId: Long) {
+        dao.get(noteId)?.let { update(it) }
+    }
+
     /** The note written last: the one created last, and of those the one with the highest id. */
     suspend fun latest(): Note? = dao.all().maxWithOrNull(compareBy<Note>({ it.createdAt }, { it.id }))
 
     /** Puts a deleted note back with its id (undo). */
     suspend fun restore(note: Note) {
-        if (dao.get(note.id) == null) dao.insert(note) else dao.update(note)
+        if (dao.get(note.id) == null) dao.insert(withLiveReminder(note)) else dao.update(withLiveReminder(note))
+    }
+
+    /** A note with its checklist rows and labels, as it was before it was deleted, so that undo puts all of it back. */
+    data class Snapshot(val note: Note, val items: List<NoteItem>, val labels: List<String>)
+
+    suspend fun snapshot(id: Long): Snapshot? = dao.get(id)?.let { Snapshot(it, dao.items(id), dao.labels(id)) }
+
+    /** Puts a deleted note back with its rows and labels (undo of a delete, which takes them with the note). */
+    suspend fun restore(snapshot: Snapshot) {
+        restore(snapshot.note)
+        val id = snapshot.note.id
+        dao.deleteItems(id)
+        dao.insertItems(snapshot.items)
+        dao.deleteLabels(id)
+        dao.insertLabels(snapshot.labels.map { NoteLabel(id, it) })
+    }
+
+    /** [note], without its reminder if that was deleted meanwhile: its id would break the foreign key. */
+    private suspend fun withLiveReminder(note: Note): Note {
+        val reminderId = note.reminderId ?: return note
+        return if (dao.reminderExists(reminderId)) note else note.copy(reminderId = null)
     }
 
     /**
