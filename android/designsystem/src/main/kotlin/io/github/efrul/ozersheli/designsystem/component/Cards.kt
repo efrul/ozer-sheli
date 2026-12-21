@@ -169,6 +169,8 @@ fun SectionCard(
     modifier: Modifier = Modifier,
     actionLabel: String? = stringResource(R.string.ds_section_all),
     onAction: (() -> Unit)? = null,
+    /** The icon after [actionLabel]: an arrow for "הכל", a pencil for "עריכה". */
+    @DrawableRes actionIcon: Int = OzerIcons.Forward,
     container: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     /** An (i) beside the title that explains the section, with [infoLabel] for screen readers. */
@@ -226,7 +228,7 @@ fun SectionCard(
                     Text(actionLabel, style = MaterialTheme.typography.labelLarge)
                     Spacer(Modifier.width(4.dp))
                     Icon(
-                        painter = painterResource(OzerIcons.Forward),
+                        painter = painterResource(actionIcon),
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
