@@ -189,6 +189,9 @@ object OzerIcons {
     /** An automation ("אוטומציה" in the "+" menu, and an automation whose trigger has no icon of its own). */
     @DrawableRes val Bolt = R.drawable.ic_bolt
 
+    /** The phone itself: screen time. */
+    @DrawableRes val Smartphone = R.drawable.ic_smartphone
+
     /** Airplane mode. */
     @DrawableRes val Flight = R.drawable.ic_flight
 

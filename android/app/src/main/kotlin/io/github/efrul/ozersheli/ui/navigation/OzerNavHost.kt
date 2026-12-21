@@ -70,6 +70,7 @@ import io.github.efrul.ozersheli.designsystem.theme.MotionStyle
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.engine.InputSource
 import io.github.efrul.ozersheli.platform.AndroidNotifications
+import io.github.efrul.ozersheli.platform.ScreenTime
 import io.github.efrul.ozersheli.platform.SystemSettings
 import io.github.efrul.ozersheli.stt.SpeechError
 import io.github.efrul.ozersheli.ui.automations.AutomationActions
@@ -470,11 +471,22 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
             onStat = { stat ->
                 when (stat) {
                     HomeStat.BATTERY -> SystemSettings.openBattery(context)
+
                     HomeStat.STORAGE -> SystemSettings.openStorage(context)
+
+                    HomeStat.SCREEN_TIME -> SystemSettings.openScreenTime(
+                        context,
+                        granted = ScreenTime(context) { graph.clock.zone }.granted(),
+                    )
+
                     HomeStat.REMINDERS_TODAY -> nav.navigate(RemindersRoute())
+
                     HomeStat.LIST_ITEMS -> nav.navigate(ListsRoute())
+
                     HomeStat.NOTES -> nav.navigate(NotesRoute)
+
                     HomeStat.MISSED_CALLS -> SystemSettings.openCallLog(context)
+
                     HomeStat.DAF_YOMI -> assistant.submitText(resources.getString(R.string.stat_daf_yomi_ask))
                 }
             },

@@ -53,6 +53,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         ContactsFind(ContactsDirectory(context)),
         CalendarEvents(graph.calendar),
         CallLogLast(CallLogReader(context, zone)),
+        CallLogFind(CallLogReader(context, zone)),
         SystemAlarms(context).let { alarms -> AlarmNext(alarms, alarms::label) },
         StopwatchStart(graph.stopwatch),
         StopwatchStop(graph.stopwatch),

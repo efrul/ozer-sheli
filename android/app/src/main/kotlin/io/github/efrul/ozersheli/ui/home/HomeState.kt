@@ -103,6 +103,8 @@ data class DeviceSnapshot(
     val isDefaultAssistant: Boolean = true,
     /** Calls missed today, from the call log; null without access to it. */
     val missedCallsToday: Int? = null,
+    /** Minutes of screen time today; null without usage access. */
+    val screenMinutesToday: Int? = null,
 )
 
 /** Everything the dashboard shows (docs/design/screens.md §1), already formatted. */

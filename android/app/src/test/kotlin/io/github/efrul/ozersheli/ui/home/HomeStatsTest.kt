@@ -76,6 +76,21 @@ class HomeStatsTest {
     }
 
     @Test
+    fun screenTimeIsInMinutesThenInHours() {
+        show(
+            HomeUiState(
+                loading = false,
+                sections = listOf(HomeSection.STATS),
+                stats = listOf(HomeStat.SCREEN_TIME, HomeStat.BATTERY, HomeStat.STORAGE, HomeStat.NOTES),
+                device = DeviceSnapshot(screenMinutesToday = 134),
+            ),
+            HomeActions(),
+        )
+        compose.onNodeWithText("2:14 שע׳").assertExists()
+        compose.onNodeWithText("זמן מסך היום").assertExists()
+    }
+
+    @Test
     fun remindersTodayCountsOnlyToday() {
         val zone = ZoneId.of("Asia/Jerusalem")
         val now = LocalDateTime.of(2026, 12, 16, 8, 30)
