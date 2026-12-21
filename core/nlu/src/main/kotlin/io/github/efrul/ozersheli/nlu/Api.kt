@@ -217,6 +217,12 @@ data class Interpretation(
     val matchedSentence: String? = null,
     /** Required slots that were not found. */
     val missing: List<String> = emptyList(),
+    /**
+     * Parts of the request that carry a value (a time, a duration, a date, a number) and went into no slot, as said
+     * ("לעשרים דקות" in "תשתיקו את הטלפון לעשרים דקות"). Such a reading is not run as it is (U12,
+     * docs/nlu/stage1-rules.md §3.2): the assistant says what it understood and asks about the rest.
+     */
+    val unparsed: List<String> = emptyList(),
     /** How specific the reading is, when the recognizer knows (the rules engine does). */
     val specificity: Specificity? = null,
     /**
@@ -378,6 +384,7 @@ data class NluConfig(
      */
     fun isClearWinner(top: Interpretation, runnerUp: Interpretation?): Boolean {
         if (top.score < executeThreshold) return false
+        if (top.unparsed.isNotEmpty()) return false
         if (runnerUp == null) return true
         val margin = top.score - runnerUp.score
         if (margin >= marginThreshold) return true

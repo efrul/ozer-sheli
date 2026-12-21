@@ -220,6 +220,7 @@ object OzerIcons {
         "storage" -> Storage
         "volume" -> Volume
         "media", "music", "play_circle" -> Music
+        "mic", "dictation" -> Mic
         "settings", "smartphone" -> Settings
         "apps", "app" -> Apps
         "phone", "call", "calls" -> Call

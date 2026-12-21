@@ -126,8 +126,8 @@ class DialogTest {
         assertEquals("2026-12-17T08:00", reminders.calls.last()["when"].toString())
         assertEquals(1, undone)
         engine.handle(request("תזכיר לי מחר בשמונה לקנות חלב"))
-        // "לא" alone is an answer to nothing: not understood, and it ends the context.
-        assertInstanceOf(Response.NotUnderstood::class.java, engine.handle(request("לא")))
+        // "לא" alone answers nothing: it declines ("בסדר."), and it ends the context.
+        assertEquals(Response.Done("בסדר."), engine.handle(request("לא")))
         assertInstanceOf(Response.NotUnderstood::class.java, engine.handle(request("לא, בתשע")))
 
         engine.handle(request("תזכיר לי מחר בשמונה לקנות חלב"))

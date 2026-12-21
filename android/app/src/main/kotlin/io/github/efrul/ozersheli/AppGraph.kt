@@ -18,10 +18,12 @@ import io.github.efrul.ozersheli.automations.PhoneEventWatcher
 import io.github.efrul.ozersheli.automations.PlaceAlerts
 import io.github.efrul.ozersheli.automations.PlacePresenceStore
 import io.github.efrul.ozersheli.automations.WorkAutomationQueue
+import io.github.efrul.ozersheli.builtins.HebrewYearly
 import io.github.efrul.ozersheli.builtins.PlacePosition
 import io.github.efrul.ozersheli.builtins.SavedPlaces
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
+import io.github.efrul.ozersheli.data.action.PersonalActions
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
 import io.github.efrul.ozersheli.data.db.OzerDatabase
@@ -30,6 +32,7 @@ import io.github.efrul.ozersheli.data.prefs.SettingsRepository
 import io.github.efrul.ozersheli.data.prefs.reminderRingsDataStore
 import io.github.efrul.ozersheli.data.prefs.settingsDataStore
 import io.github.efrul.ozersheli.data.repo.AutomationsRepository
+import io.github.efrul.ozersheli.data.repo.HebrewYearlyCalendar
 import io.github.efrul.ozersheli.data.repo.HistoryRepository
 import io.github.efrul.ozersheli.data.repo.ListsRepository
 import io.github.efrul.ozersheli.data.repo.NotesRepository
@@ -119,6 +122,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -136,8 +140,13 @@ open class AppGraph(
 
     val database: OzerDatabase by lazy { databaseFactory(context) }
     override val notes: NotesRepository by lazy { NotesRepository(database.notes(), clock) }
-    override val reminders: RemindersRepository by lazy { RemindersRepository(database.reminders(), clock) }
+    override val reminders: RemindersRepository by lazy {
+        RemindersRepository(database.reminders(), clock, HebrewYearlyDates)
+    }
     override val lists: ListsRepository by lazy { ListsRepository(database, clock) }
+
+    /** The user's own actions (U17, ADR-0019). */
+    val personalActions: PersonalActions by lazy { PersonalActions(database.actions(), clock) }
     val history: HistoryRepository by lazy { HistoryRepository(database.history(), clock) }
     val automations: AutomationsRepository by lazy { AutomationsRepository(database, clock) }
     override val settings: SettingsRepository by lazy {
@@ -344,6 +353,7 @@ open class AppGraph(
             clock = clock,
             ranker = SuggestionRanker(labeler = { text -> runCatching { actionLabels.of(text) }.getOrDefault(text) }),
             hidden = settings.hiddenSuggestions,
+            personal = personalActions.actions,
         )
     }
 
@@ -451,3 +461,11 @@ private const val UPCOMING_EVENTS = 5
  * "לפי המיקום" use [AppGraph.zmanimPlaceFor], which knows the position.
  */
 fun zmanimPlaceOf(id: String?): ZmanimPlace = id?.let(ZmanimPlaces::find) ?: ZmanimPlaces.JERUSALEM
+
+/** [HebrewYearly] of core:builtins, for yearly Hebrew reminders in android/data. */
+internal object HebrewYearlyDates : HebrewYearlyCalendar {
+    override fun of(date: LocalDate): Pair<Int, Int> = HebrewYearly.of(date)
+
+    override fun next(day: Int, month: Int, rule: String?, from: LocalDate): LocalDate =
+        HebrewYearly.next(day, month, rule, from)
+}

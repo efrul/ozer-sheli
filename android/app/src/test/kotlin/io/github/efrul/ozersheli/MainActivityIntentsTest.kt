@@ -9,6 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.ui.navigation.SettingsRoute
 import io.github.efrul.ozersheli.ui.navigation.UpdatesRoute
+import io.github.efrul.ozersheli.ui.skills.SkillsRoute
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -58,6 +59,11 @@ class MainActivityIntentsTest {
                 assertTrue("${intent.action} $type", MainActivity::class.java.name in activities)
             }
         }
+    }
+
+    @Test
+    fun `the skills tool opens the skills screen`() {
+        assertEquals(SkillsRoute, MainActivity.routeFor(Intent(MainActivity.ACTION_OPEN_SKILLS)))
     }
 
     @Test

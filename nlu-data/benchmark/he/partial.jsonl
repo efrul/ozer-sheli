@@ -1,0 +1,28 @@
+{"id": "part-0001", "text": "תשתיקו את הטלפון לעשרים דקות", "tool": null, "tags": ["near-miss", "plural"], "now": "2026-12-16T10:00"}
+{"id": "part-0002", "text": "תדליק את הפנס לחמש דקות", "tool": null, "tags": ["near-miss", "masc"], "now": "2026-12-16T10:00"}
+{"id": "part-0003", "text": "תעבירי לשקט עד שמונה בערב", "tool": null, "tags": ["near-miss", "fem"], "now": "2026-12-16T10:00"}
+{"id": "part-0004", "text": "תפתח את המצלמה בעוד עשר דקות", "tool": null, "tags": ["near-miss", "masc"], "now": "2026-12-16T10:00"}
+{"id": "part-0005", "text": "מתי יום ההולדת של יעל", "tool": null, "tags": ["near-miss", "indirect"], "now": "2026-12-16T10:00"}
+{"id": "part-0006", "text": "תקריאו לי", "tool": null, "tags": ["near-miss", "short"], "now": "2026-12-16T10:00"}
+{"id": "part-0007", "text": "תקרא לי", "tool": null, "tags": ["near-miss", "short"], "now": "2026-12-16T10:00"}
+{"id": "part-0008", "text": "כמה זה יעל", "tool": null, "tags": ["near-miss", "short"], "now": "2026-12-16T10:00"}
+{"id": "part-0009", "text": "כמה זמן הולכים ברגל מהבית לספרייה", "tool": "map.eta_between", "params": {"origin": "הבית", "destination": "ספרייה", "mode": "w"}, "tags": ["indirect"], "now": "2026-12-16T10:00"}
+{"id": "part-0010", "text": "כמה זמן נוסעים באופניים לחוף", "tool": "map.eta", "params": {"destination": "חוף", "mode": "b"}, "tags": ["indirect"], "now": "2026-12-16T10:00"}
+{"id": "part-0011", "text": "מה התוכניות שלי להיום", "tool": "calendar.events", "params": {"date": "2026-12-16"}, "tags": ["indirect"], "now": "2026-12-16T10:00"}
+{"id": "part-0012", "text": "מה התכניות שלי מחר", "tool": "calendar.events", "params": {"date": "2026-12-17"}, "tags": ["indirect"], "now": "2026-12-16T10:00"}
+{"id": "part-0013", "text": "תזכירו לי ביום ראשון עוד שלושה שבועות להתקשר לבנק", "tool": "reminders.create", "params": {"text": "להתקשר לבנק", "when": "2027-01-03T09:00"}, "tags": ["plural", "relative-time"], "now": "2026-12-16T10:00"}
+{"id": "part-0014", "text": "תקראו לנו למד״א", "tool": "phone.emergency", "params": {"service": "101"}, "tags": ["plural"], "now": "2026-12-16T10:00"}
+{"id": "part-0015", "text": "כל יום שני להוציא את הפח תזכורת", "tool": "reminders.repeat", "params": {"days": [2], "text": "להוציא את הפח"}, "tags": ["short"], "now": "2026-12-21T10:15"}
+{"id": "part-0016", "text": "שעון מעורר לשבת בשבע וחצי", "tool": null, "tags": ["near-miss"], "now": "2026-12-21T10:15"}
+{"id": "part-0017", "text": "תעיר אותי ביום שני בשש", "tool": null, "tags": ["near-miss", "masc"], "now": "2026-12-21T10:15"}
+{"id": "part-0018", "text": "תזכיר לי עוד עשרים שניות לכבות את הגז", "tool": "reminders.create", "params": {"text": "לכבות את הגז", "when": "2026-12-21T10:16:10"}, "tags": ["masc", "relative-time"], "now": "2026-12-21T10:15:50"}
+{"id": "part-0019", "text": "תזכירי לי בעוד עשר דקות להוציא את העוגה", "tool": "reminders.create", "params": {"text": "להוציא את העוגה", "when": "2026-12-21T10:25:50"}, "tags": ["fem", "relative-time"], "now": "2026-12-21T10:15:50"}
+{"id": "part-0020", "text": "עוד כמה זמן עד יב' שבט", "tool": "hebcal.until", "params": {"date": "2027-01-20"}, "tags": ["asr", "indirect"], "now": "2026-12-21T10:15"}
+{"id": "part-0021", "text": "עוד כמה זמן עד י ב בשבט", "tool": "hebcal.until", "params": {"date": "2027-01-20"}, "tags": ["asr", "indirect"], "now": "2026-12-21T10:15"}
+{"id": "part-0022", "text": "כ״ה באדר", "tool": "hebcal.until", "params": {"date": "2027-04-03"}, "tags": ["short"], "now": "2026-12-21T10:15"}
+{"id": "part-0023", "text": "לא תודה", "tool": null, "tags": ["short", "near-miss"], "now": "2026-12-21T10:15"}
+{"id": "part-0024", "text": "תתקשר", "tool": null, "tags": ["short", "near-miss"], "now": "2026-12-21T10:15"}
+{"id": "part-0025", "text": "כמה דקות ברגל לתחנה", "tool": "map.eta", "params": {"destination": "תחנה", "mode": "w"}, "tags": ["short"], "now": "2026-12-21T10:15"}
+{"id": "part-0026", "text": "מסלול בהליכה לפארק הירקון", "tool": "navigate.mode", "params": {"destination": "פארק הירקון", "mode": "walking"}, "tags": ["short"], "now": "2026-12-21T10:15"}
+{"id": "part-0027", "text": "תוסיף ליומן צום י״ז בתמוז", "tool": "calendar.add", "params": {"title": "צום י״ז בתמוז", "when": "2027-07-22T09:00"}, "tags": ["masc"], "now": "2026-12-21T10:15"}
+{"id": "part-0028", "text": "מה מצב הטלפון", "tool": null, "tags": ["short", "near-miss"], "now": "2026-12-21T10:15"}
