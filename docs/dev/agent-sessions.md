@@ -64,18 +64,19 @@ adb shell am start -n io.github.efrul.ozersheli/.assist.AssistActivity \
 - **ענף של סשן אחר:** ממזגים אותו (`merge`), לא עושים לו rebase, ולא דוחפים אליו.
 - **קבצים משותפים** (מפצל הבקשות, מסד הנתונים, מספר הגרסה של המסד): רק סשן אחד משנה אותם בכל פעם.
 
-**המסלולים של 0.5** מוגדרים ב[מפת הדרכים](../roadmap.md#05-סביבה): בסיס אחד, ושישה מסלולים (ו אחרי א ו-ב), שכל אחד מהם הוא סשן. ההוראות לכל סשן
+**המסלולים של 0.5** מוגדרים ב[מפת הדרכים](../roadmap.md#05-סביבה): בסיס אחד, ושבעה מסלולים (ו אחרי א ו-ב, ו-ז לתיקונים מהשימוש), שכל אחד מהם הוא סשן. ההוראות לכל סשן
 ב[המסלולים של 0.5](tracks-0.5.md). מי שלוקח מסלול נרשם כאן.
 
 | סשן | ענף | מה | קבצים |
 |---|---|---|---|
-| מתאם (ענן) | `claude/keen-cannon-l8xsrg` | המיזוגים והגרסאות של 0.5, באישור של בעל המאגר ([לכולם](tracks-0.5.md#לכולם)), הטבלה הזאת ו[המסלולים](tracks-0.5.md). 0.4.0-beta.2 (#85), ‏`VERSION` 0.5.0, ו-0.5.0-alpha.1 | `docs/dev/agent-sessions.md` §3, ‏`docs/dev/tracks-0.5.md` |
-| מסלול א (ענן) | `fix/toggle-state` (#74, מוזג), ‏`feat/action-model` (#78), ‏`feat/home-stats` (#84), ‏`feat/home-now` (#87) | U8, ‏U16, ואחריהם U20, ‏U19, ‏U17, ‏U45, ‏U18 ו-U42 עד U44 | `ui/home`, ‏`ui/automations`, ‏`data/suggest` |
-| מסלול ב (ענן) | `feat/date-slot` (#79) | U24, ואחריו U12, ‏U13, ‏U23, ‏U21 ו-U22 | `core/nlu`, ‏`nlu-data/`, ‏`ui/calendar`, ‏`ui/zmanim` |
-| מסלול ג (ענן) | `ci/android-module-tests` (#72, מוזג), ‏`feat/db-v7` (#75, מוזג), ‏`feat/u25-stopwatch` (#80) | הבדיקות של `android/data`, ‏`widgets` ו-`designsystem` ב-CI, מסד 7, ואחריהם U25 ועורכי הפתקים והתזכורות | `ci.yml`, ‏`OzerDatabase.kt` והישויות, ‏`ui/notes`, ‏`ui/reminders`, ‏`stopwatch` |
-| מסלול ד (ענן) | `feat/skills-screen` (#73), ‏`feat/onboarding-fits` (#81) | U26 ו-U46, ואחריהם U30, ‏U27, ‏U28 ו-U29 | `ui/skills`, ‏`ui/onboarding`, ‏`ui/settings`, ‏`schemas/` |
-| מסלול ה (ענן) | `feat/calls-questions` (#76, מוזג), ‏`feat/transit-rows` (#82), ‏`feat/transit-answers` (#86) | U32 ו-U7, ואחריהם U31, "לאיזה?" ו-U33 | `assist/`, ‏`skills/core.calls`, ‏`skills/app.moovidos`, ‏`ContactsDirectory.kt` |
+| מתאם (ענן) | `claude/keen-cannon-l8xsrg` | המיזוגים והגרסאות של 0.5, באישור של בעל המאגר ([לכולם](tracks-0.5.md#לכולם)), הטבלה הזאת ו[המסלולים](tracks-0.5.md). 0.4.0-beta.2 (#85), ‏`VERSION` 0.5.0, ‏0.5.0-alpha.1 (#94), ובדיקת ה-CHANGELOG ב-`docs-check` (#98) | `docs/dev/agent-sessions.md` §3, ‏`docs/dev/tracks-0.5.md` |
+| מסלול א (ענן) | `fix/toggle-state` (#74, מוזג), ‏`feat/action-model` (#78), ‏`feat/home-stats` (#84), ‏`feat/home-now` (#87), ‏`feat/action-editor` (#91) | U8, ‏U16, ואחריהם U20, ‏U19, ‏U17, ‏U45, ‏U18 ו-U42 עד U44. מהשימוש: U56 ו-U57 | `ui/home`, ‏`ui/automations`, ‏`data/suggest` |
+| מסלול ב (ענן) | `feat/date-slot` (#79, מוזג), ‏`fix/partial-understanding` | U24, ואחריו U12, ‏U13, ‏U23, ‏U21 ו-U22. מהשימוש: U47 עד U49 ו-U76 | `core/nlu`, ‏`nlu-data/`, ‏`ui/calendar`, ‏`ui/zmanim` |
+| מסלול ג (ענן) | `ci/android-module-tests` (#72, מוזג), ‏`feat/db-v7` (#75, מוזג), ‏`feat/u25-stopwatch` (#80), ‏`feat/notes-editor` (#90) | הבדיקות של `android/data`, ‏`widgets` ו-`designsystem` ב-CI, מסד 7, ואחריהם U25 ועורכי הפתקים והתזכורות. מהשימוש: U58, ‏U67 ו-U68 | `ci.yml`, ‏`OzerDatabase.kt` והישויות, ‏`ui/notes`, ‏`ui/reminders`, ‏`stopwatch` |
+| מסלול ד (ענן) | `feat/skills-screen` (#73), ‏`feat/onboarding-fits` (#81) | U26 ו-U46, ואחריהם U30, ‏U27, ‏U28 ו-U29. מהשימוש: U71 ו-U74 | `ui/skills`, ‏`ui/onboarding`, ‏`ui/settings`, ‏`schemas/` |
+| מסלול ה (ענן) | `feat/calls-questions` (#76, מוזג), ‏`feat/transit-rows` (#82), ‏`feat/transit-answers` (#86), ‏`feat/which-contact` (#93), ‏`feat/screen-actions` (#95) | U32 ו-U7, ואחריהם U31, "לאיזה?" ו-U33. מהשימוש: U51, ‏U53, ‏U55, ‏U61, ‏U63, ‏U65, ‏U70 ו-U75 | `assist/`, ‏`skills/core.calls`, ‏`skills/app.moovidos`, ‏`ContactsDirectory.kt` |
 | מסלול ו (ענן) | נפתח (2026-12-21) | U35 ("הפעולות שלי", "הכתבה", "חיוג", "שיר"), ואחריו U34 ("זמני היום", "חודש") | `android/widgets` |
+| מסלול ז (ענן) | נפתח (2026-12-21) | התיקונים מהשימוש שלא שייכים לאף מסלול: U50, ‏U54 ו-U77, ואחרי #73 ‏U52, ‏U59, ‏U60, ‏U62, ‏U64, ‏U66, ‏U69, ‏U72 ו-U73 | `core/engine`, ‏`assist/`, ‏`stt/`, וחבילות |
 
 ## 4. העברה אחרי 0.4 (2026-12-20)
 
