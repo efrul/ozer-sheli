@@ -49,4 +49,30 @@ class ScreenReadTest {
         assertEquals("03-1234567", ScreenContent.display("031234567"))
         assertTrue(ScreenContent.phoneNumbers("מספר הזמנה 4567890123").isEmpty())
     }
+
+    // A chat as the sketch overlay-idle shows it (U33). Names and addresses are made up.
+    private val chat = "אמא\nמחוברת\nהיום\nבוקר טוב! מגיעים בשישי לארוחת צהריים?\n08:12\nכן, נגיע בסביבות 13:00\n" +
+        "08:20\nמעולה. דני עבר דירה, זאת הכתובת החדשה:\n08:31\nרחוב הרצל 12, רמת גן, קומה 4\n08:31\n" +
+        "תאספו אותו בדרך? ותביאו עוגה\n08:32"
+
+    @Test
+    fun `finds a street address that starts with a street word, without the floor`() {
+        assertEquals(listOf("רחוב הרצל 12, רמת גן"), ScreenContent.addresses(chat))
+        assertEquals(
+            listOf("שדרות רוטשילד 45", "דרך השלום 7א, גבעתיים"),
+            ScreenContent.addresses("נפגשים בשדרות רוטשילד 45 ואחר כך בדרך השלום 7א, גבעתיים", limit = 5),
+        )
+        assertTrue(ScreenContent.addresses("קו 71 יוצא בעוד 5 דקות מתחנה 2186").isEmpty())
+    }
+
+    @Test
+    fun `the gist is the last line that says something, and screen read gives it with the address`() = runTest {
+        assertEquals("תאספו אותו בדרך? ותביאו עוגה", ScreenContent.gist(chat))
+        assertEquals(null, ScreenContent.gist("08:12\nהיום"))
+        val screen = ScreenContent()
+        screen.update(chat)
+        val data = ScreenRead(screen).invoke(emptyMap(), context).data
+        assertEquals("רחוב הרצל 12, רמת גן", data["address"])
+        assertEquals("תאספו אותו בדרך? ותביאו עוגה", data["gist"])
+    }
 }

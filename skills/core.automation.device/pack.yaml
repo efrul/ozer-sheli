@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.automation.device
-version: 0.1.1
+version: 0.2.0
 engine: ">=0.5.0"
 name: { he: "אוטומציות: מה שקורה בטלפון", en: "Automations: phone events and state" }
 description: { he: "מתי אוטומציה מופעלת ומה היא בודקת, לפי מה שקורה בטלפון. מתי: כשהסוללה יורדת או מתמלאת, כשמחברים או מנתקים טעינה או אוזניות, כשנכנסים לרכב או יוצאים ממנו, כשהטלפון מתחבר לרמקול או לשעון בבלוטות', וכשהוא מתחבר לוויפי או מתנתק ממנו. מה היא בודקת: אם הסוללה חלשה, אם הטלפון בטעינה, אם האוזניות מחוברות, אם אנחנו ברכב, אם יש וויפי ואם הטלפון על שקט. בלי אינטרנט." }
@@ -54,6 +54,14 @@ lexicon:
 
 lists:
   # Connecting and disconnecting the charger: what the person does, and what the phone does.
+  # "כשהטלפון נטען" is either: the words of the rest of the request, or the answer to the question, say which (U52).
+  charge_moment:
+    - id: connected
+      he: [כשמתחילים לטעון, מתחילים לטעון, כשמתחיל להיטען, כשמחברים, מחברים, כשמחברים לטעינה, בהתחלה, בתחילת הטעינה,
+           כשמתחילים, התחלה, בחיבור, כל חיבור]
+    - id: full
+      he: [כשהסוללה מלאה, הסוללה מלאה, מלאה, כשהיא מלאה, בסוף, בסוף הטעינה, כשמסיים, כשמסתיים, כשנגמר, סוף, מלא, לנתק,
+           תנתק, תנתקי, תנתקו, לנתק אותו, לנתק אותה, לנתק את הטלפון, להוציא מהמטען, להוציא אותו מהמטען, מהחשמל, מהמטען]
   charge_state:
     - id: connected
       he: [מחבר, מחברת, מחברים, מחברות, אחבר, נחבר, חיבר, חיברה, חיברו, חיברתי, חיברנו, מתחבר, מתחברת, מתחברים, התחבר,
@@ -197,7 +205,9 @@ tools:
         - "<device_battery> [(היא|תהיה|נמצאת)] (על|ב) (מאה|100) [(אחוז|אחוזים)]"
         - "[(יש|יהיו)] (מאה|100) (אחוז|אחוזים) [(ב|של)] <device_battery>"
         - "<device_phone> (מגיע|הגיע|יגיע) (ל|אל) (מאה|100) [(אחוז|אחוזים)]"
-        - "<device_phone> (סיים|מסיים|גמר|גומר) להיטען"
+        - "<device_phone> (סיים|מסיים|גמר|גומר|יסיים|יגמור) להיטען"
+        # The future, "when it will have charged", is when it is full (U52).
+        - "(<device_phone>|<device_battery>) (תיטען|ייטען|יטען|תטען|תיטעני) [(לגמרי|עד הסוף|במלואו|במלואה)]"
         - "<device_phone> (נטען|טעון|מלא|מתמלא) (לגמרי|עד הסוף|במלואו)"
         - "<device_charging> (מסתיימת|הסתיימה|נגמרת|נגמרה|הושלמה|מושלמת|מלאה|נגמר|הסתיים)"
         - "[(ב|עם)] (סוף|סיום|גמר) <device_charging>"
@@ -215,11 +225,13 @@ tools:
       - "הסוללה מגיעה למאה"
       - "יש מאה אחוז סוללה"
       - "הבטרייה התמלאה"
+      - "הסוללה תיטען"
+      - "הטלפון ייטען"
+      - "הטלפון יסיים להיטען"
     negatives:
       - "הסוללה נגמרת"
       - "הסוללה יורדת ל-20 אחוז"
       - "מחברים את הטלפון לטעינה"
-      - "הסוללה נטענת"
       - "הטלפון מנותק מהמטען"
 
   - id: trigger.charging
@@ -243,8 +255,8 @@ tools:
         - "<device_charger> {state}"
         - "<device_phone> {state} (להיטען|לטעון|לקבל חשמל)"
         - "<device_phone> [(נמצא|מונח|יושב|נח|שוכב)] (ב|על) <device_charger>"
-        - "<device_phone> (נטען|בטעינה)"
-        - "<device_battery> (נטענת|בטעינה)"
+        - "<device_phone> בטעינה"
+        - "<device_battery> בטעינה"
         - "<device_charge_verb> [את] <device_phone>"
     examples:
       - text: "מחברים את הטלפון לטעינה"
@@ -276,6 +288,37 @@ tools:
       - "מחברים אוזניות"
       - "הטלפון מתחבר לבלוטות׳ של הרכב"
       - "הטלפון מתחבר לוויפי"
+
+  - id: trigger.charged
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשהטלפון נטען" }
+    description: { he: "\"כשהטלפון נטען\": כשמתחילים לטעון, או כשהסוללה מלאה. כשהבקשה לא אומרת איזה (\"לנתק אותו מהחשמל\" אומר מלאה), העוזר שואל. חיבור וניתוק בלי ספק: trigger.charging; סוללה מלאה: trigger.battery.full." }
+    tags: [battery, charging]
+    params:
+      state: { type: enum, list: charge_moment, required: true, ask: { he: "כשמתחילים לטעון, או כשהסוללה מלאה?" }, suggest: [connected, full] }
+    run: { builtin: trigger.charging, args: { state: "{state}" } }
+    say:
+      he: "{result.text}"
+    sentences:
+      he:
+        - "(<device_phone>|<device_battery>) [שלי] [של <device_phone>] (נטען|נטענת|נטענים)"
+    examples:
+      - "הטלפון נטען"
+      - "הסוללה נטענת"
+      - "הנייד נטען"
+      - "הבטרייה נטענת"
+      - "הפלאפון נטען"
+      - "המכשיר נטען"
+      - "הסלולרי נטען"
+      - "הטלפון שלי נטען"
+      - "הסוללה של הטלפון נטענת"
+      - "הסמארטפון נטען"
+    negatives:
+      - "הסוללה מלאה"
+      - "מחברים את הטלפון לטעינה"
+      - "הסוללה תיטען"
+      - "הטלפון בטעינה"
 
   - id: trigger.headphones
     kind: trigger

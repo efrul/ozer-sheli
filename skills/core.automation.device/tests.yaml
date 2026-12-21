@@ -11,6 +11,17 @@ tests:
     plan: { kind: automation, trigger: trigger.battery.full, steps: [reminders.create] }
   - text: "כשהטעינה מסתיימת תדליק את הפנס"
     plan: { kind: automation, trigger: trigger.battery.full, steps: [torch.set] }
+  # "נטען" is either (U52): the engine takes "לנתק" from the rest of the request, or asks. The future is a full battery.
+  - text: "כשהטלפון נטען תזכיר לי לנתק אותו מהחשמל"
+    plan: { kind: automation, trigger: trigger.charged, steps: [reminders.create] }
+  - text: "כשהסוללה נטענת תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.charged, steps: [torch.set] }
+  - text: "אם הטלפון נטען תשתיק את הטלפון"
+    plan: { kind: immediate, conditions: [condition.charging], steps: [ringer.set] }
+  - text: "כשהסוללה תיטען תזכיר לי לצאת לריצה"
+    plan: { kind: automation, trigger: trigger.battery.full, steps: [reminders.create] }
+  - text: "כשהטלפון ייטען תדליק את הפנס"
+    plan: { kind: automation, trigger: trigger.battery.full, steps: [torch.set] }
 
   # The charger, connected and disconnected.
   - text: "כשאני מחבר את הטלפון לטעינה תשתיק את הטלפון"

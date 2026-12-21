@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | גרסה | 0.2.5 |
-| מנוע | `>=0.3.0` |
+| מנוע | `>=0.5.0` (בגלל `summary`) |
 | קטגוריה | `productivity/reminders` |
 | הרשאות | `android.permission.POST_NOTIFICATIONS` |
 
