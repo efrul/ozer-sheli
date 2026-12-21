@@ -110,6 +110,7 @@ class AssistActivityTest {
         // Android says that it was dismissed before it counts the phone as unlocked.
         keyguard.setKeyguardLocked(false)
         keyguard.setIsDeviceLocked(false)
+        pass(seconds = 1)
         answer(window) { it.title?.startsWith("אין תזכורות") == true }
     }
 

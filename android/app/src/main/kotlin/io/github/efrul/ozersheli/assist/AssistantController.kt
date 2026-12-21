@@ -38,7 +38,10 @@ data class AssistantUiState(
     /** The answer is being read aloud. */
     val speaking: Boolean = false,
 ) {
-    /** Whether [result] is on screen: an answer, or a question while it is being answered. */
+    /**
+     * Whether [result] is on screen: an answer, or what was asked while its answer is listened to. The question of a
+     * missing value also stays while it is typed and handled; a card with buttons goes then, so none is pressed twice.
+     */
     val showsResult: Boolean
         get() = result != null &&
             (phase == AssistantPhase.RESULT || phase == AssistantPhase.LISTENING || result.awaitingAnswer)
