@@ -64,6 +64,9 @@ class NotesRepository(private val dao: NoteDao, private val clock: Clock) {
 
     suspend fun delete(id: Long) = dao.delete(id)
 
+    /** The note written last: the one created last, and of those the one with the highest id. */
+    suspend fun latest(): Note? = dao.all().maxWithOrNull(compareBy<Note>({ it.createdAt }, { it.id }))
+
     /** Puts a deleted note back with its id (undo). */
     suspend fun restore(note: Note) {
         if (dao.get(note.id) == null) dao.insert(note) else dao.update(note)
@@ -349,12 +352,23 @@ class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {
         }
     }
 
-    /** Items of [listId] whose text matches [text] (exact first, then contains), without its quantity ("2 חלב"). */
+    /**
+     * The items of [listId] that [text] names, without its quantity ("2 חלב"): the same text, else items that hold it
+     * ("חלב" → "חלב 3%"), else items whose every word is in it ("לקנות ביצים" → "ביצים", U67), the longest first.
+     */
     suspend fun findItems(listId: Long, text: String): List<ListItem> {
         val key = HebrewText.normalize(ItemQuantity.split(text).text)
+        if (key.isEmpty()) return emptyList()
         val items = dao.items(listId)
         val exact = items.filter { HebrewText.normalize(it.text) == key }
-        return exact.ifEmpty { items.filter { HebrewText.normalize(it.text).contains(key) } }
+        if (exact.isNotEmpty()) return exact
+        val holding = items.filter { HebrewText.normalize(it.text).contains(key) }
+        if (holding.isNotEmpty()) return holding
+        val said = HebrewText.contentWords(key)
+        return items.filter { item ->
+            val words = HebrewText.contentWords(HebrewText.normalize(item.text))
+            words.isNotEmpty() && words.all { word -> said.any { HebrewText.saysWord(it, word) } }
+        }.sortedByDescending { it.text.length }
     }
 
     suspend fun clearDone(listId: Long): List<ListItem> = db.withTransaction {
