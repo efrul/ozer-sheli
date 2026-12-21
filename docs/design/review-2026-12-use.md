@@ -270,4 +270,4 @@ extra    io.github.efrul.ozersheli.extra.MODE = listen | type | create | open
 - **לפני 0.4.0:** U7, ‏U12 ו-U13.
 - **ל-0.5:** U17 עד U19, ‏U21 עד U23, ‏U26 עד U35, ו-U42 עד U46.
 - **פתוח:** U36.
-- **מהשימוש בעוזר:** U47 עד U77.
+- **מהשימוש בעוזר:** U47 עד U76.
