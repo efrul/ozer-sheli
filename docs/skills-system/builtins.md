@@ -28,7 +28,7 @@ Builtin הוא יכולת שהאפליקציה מממשת בקוד, וחבילו
 | `text.match` | `query`, `items[]`, `limit` (התאמה עמומה בעברית) | `matches[]` | 0.1 |
 | `list.filter` | `items[]`, `where` (ביטוי) | `items[]` | 0.2 |
 | `date.diff` | `from`, `to` | `days`, `text` ("עוד 12 ימים") | 0.1 |
-| `date.add` | `date`, `duration` | `date` | 0.1 |
+| `date.add` | `date`, `duration`, `past` (רשות: תאריך שאחרי היום הוא האחרון שלפניו) | `date` | 0.1 |
 | `time.now` | – | `time` ("08:00"), `date`, `datetime`, `weekday` ("רביעי"), `text` ("יום רביעי, 16 בדצמבר") | 0.1 |
 
 ## לוח עברי וזמנים (טהורים, KosherJava)

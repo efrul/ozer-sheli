@@ -97,6 +97,11 @@ internal object HebrewCalendarDates {
     private fun days(words: List<String>, p: Int): List<Pair<Int, Int>> {
         val out = ArrayList<Pair<Int, Int>>(3)
         val w = words[p]
+        // The letters said one at a time, as speech recognition writes them: "י ב" is י״ב, "כ ה" is כ״ה.
+        if (p + 1 < words.size && w.length == 1 && w[0] in "יכ") {
+            val unit = words[p + 1].singleOrNull()?.let { letterValues[it] }
+            if (unit != null && unit < 10) out += (letterValues.getValue(w[0]) + unit) to p + 2
+        }
         letters(w)?.let { out += it to p + 1 }
         // A proclitic on the letters: "בכ״ו", "לטו", "עד כו" is two words and needs none.
         if (w.length >= 2 && w[0] in "בלמו" && (w.any { it in MARKS } || SlotWords.key(w) !in commonWords)) {
@@ -122,7 +127,9 @@ internal object HebrewCalendarDates {
         if (marks == 1) {
             val at = word.indexOfFirst { it in MARKS }
             val geresh = word[at] == '׳' || word[at] == '\''
-            if (geresh && (at != word.length - 1 || letters.length != 1)) return null
+            // A geresh after two letters is a common way to type gershayim ("יב'"); the two letters are then checked
+            // as tens and units below, so "בא׳" is still ב and א׳.
+            if (geresh && at != word.length - 1) return null
             if (!geresh && (at != word.length - 2 || letters.length != 2)) return null
         }
         // Without a geresh, ב, ה, ו, ל, מ and ש alone are a proclitic or an article ("ב טבת"), and not a day.

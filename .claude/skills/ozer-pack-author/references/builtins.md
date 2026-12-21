@@ -21,7 +21,7 @@ dry-run stubs.
 | `calc.gematria` | `text` (a Hebrew word or phrase) | `value`, `word`, `text` ("שלום בגימטריה: 376"); final letters count as plain ones | 0.3 |
 | `text.match` | `query`, `items[]`, `limit`: fuzzy Hebrew matching | `matches[]` | 0.1 |
 | `date.diff` | `from`, `to` | `days`, `text` ("עוד 12 ימים") | 0.1 |
-| `date.add` | `date`, `duration` | `date` | 0.1 |
+| `date.add` | `date`, `duration`, `past` (optional: a date after today is the last one before it) | `date` | 0.1 |
 | `time.now` | – | `time` ("08:00"), `date`, `datetime`, `weekday` ("רביעי"), `text` ("יום רביעי, 16 בדצמבר") | 0.1 |
 | `convert.unit` | `value`, `from`, `to`: length, weight, volume (cups and spoons too), temperature, time | `value`, `text` | 0.1 |
 | `list.filter` | `items[]`, `where` | `items[]` | 0.2 |
