@@ -251,6 +251,17 @@ class RuleRecognizerTest {
     }
 
     @Test
+    fun `a skipped part that carries a value is not understood, and the reading is not run`() {
+        val top = recognizer.recognize("תדליק את הפנס לחמש דקות", context).first()
+        assertEquals("torch.set", top.toolId)
+        assertEquals(listOf("לחמש דקות"), top.unparsed)
+        assertFalse(NluConfig().isClearWinner(top.copy(score = 1.0), null))
+        // A skipped word with no value, or one that says nothing new, is not a part left out.
+        assertEquals(emptyList<String>(), recognizer.recognize("תדליק את הפנס", context).first().unparsed)
+        assertEquals(emptyList<String>(), recognizer.recognize("תדליק את הפנס עכשיו", context).first().unparsed)
+    }
+
+    @Test
     fun `filters by kind`() {
         val queries = recognizer.recognize("תדליק את הפנס", context.copy(kinds = setOf(IntentKind.QUERY)))
         assertTrue(queries.none { it.toolId == "torch.set" }, "$queries")
