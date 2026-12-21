@@ -556,7 +556,14 @@ object BuiltinCatalog {
             r("examples" to ValueType.LIST, "summary" to ValueType.TEXT),
             ToolKind.QUERY,
         ),
-        spec("torch.set", "פנס", mapOf("state" to p(ParamType.TEXT)), undoable = true),
+        spec(
+            "torch.set",
+            "פנס",
+            mapOf("state" to p(ParamType.TEXT)),
+            r("state" to ValueType.TEXT, TEXT to ValueType.TEXT),
+            undoable = true,
+            description = "Turns the flashlight on, off or over (toggle); text says the new state.",
+        ),
         spec("volume.set", "עוצמת קול", mapOf("level" to p(ParamType.PERCENT, true)), undoable = true),
         spec("volume.adjust", "שינוי עוצמה", mapOf("direction" to p(ParamType.TEXT, true)), undoable = true),
         spec(
@@ -761,6 +768,30 @@ object BuiltinCatalog {
             "type: any (default), missed, incoming or outgoing. The last call of that kind; for missed, " +
                 "the missed calls of the last week, up to 3.",
             since = "0.3",
+        ),
+        spec(
+            "calllog.find",
+            "שאלות על שיחות",
+            mapOf("contact" to p(ParamType.TEXT), "type" to p(ParamType.TEXT), "day" to p(ParamType.TEXT)),
+            r(
+                "found" to ValueType.BOOLEAN,
+                "count" to ValueType.INTEGER,
+                "name" to ValueType.TEXT,
+                "number" to ValueType.TEXT,
+                "callback" to ValueType.TEXT,
+                "callTo" to ValueType.TEXT,
+                "kind" to ValueType.TEXT,
+                "time" to ValueType.TEXT,
+                "day" to ValueType.TEXT,
+                "items" to ValueType.LIST,
+                TEXT to ValueType.TEXT,
+            ),
+            ToolKind.QUERY,
+            permissions = setOf(READ_CALL_LOG),
+            description =
+            "The calls with a contact (by name), of a day (today, yesterday), or not returned: type any (default), " +
+                "from, to, missed or unreturned (the numbers whose latest call of the last week was missed).",
+            since = "0.4",
         ),
         spec(
             "sms.send",

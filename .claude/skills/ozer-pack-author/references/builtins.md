@@ -103,7 +103,7 @@ negation holds, no step runs, and the user is told.
 
 | Id | Args | Returns | Permission | Since |
 |---|---|---|---|---|
-| `torch.set` | `state`: `on` \| `off` | – | – | 0.1 |
+| `torch.set` | `state`: `on` \| `off` \| `toggle` | `state`, `text` (the new state, "כיביתי את הפנס.") | – | 0.1 |
 | `volume.set` | `level`: 0–100 | – | – | 0.1 |
 | `volume.adjust` | `direction`: `up` \| `down` | – | – | 0.1 |
 | `ringer.set` | `mode`: `silent` \| `vibrate` \| `normal` | `mode`, `text` | `android.permission.ACCESS_NOTIFICATION_POLICY` | 0.2 |
@@ -127,6 +127,7 @@ first use they open it and fail, so give the tool a `he.fail` that says what to 
 | `phone.dial` | `number`; `direct`: `true` calls right away, `false` always opens the dialer (emergency numbers); without it the user's "חיוג ישיר" setting decides | `number`, `direct`, `action` ("התקשרתי" or "פתחתי חיוג", for `say`) | none for the dialer; `android.permission.CALL_PHONE` for a direct call (without it the tool fails and the card asks for it) | 0.1 |
 | `sms.send` | `number`, `text`, `name` (for the answer). Opens the message in the SMS app when it cannot send. `confirm: always` | `sent`, `opened`, `text` | `android.permission.SEND_SMS` | 0.3 |
 | `calllog.last` | `type`: `any` (default), `missed`, `incoming`, `outgoing` | `found`, `name`, `number`, `callTo` ("לאמא"), `time`, `day`, `count`, `items`, `text` | `android.permission.READ_CALL_LOG` | 0.3 |
+| `calllog.find` | `contact` (optional, a name); `type`: `any` (default), `from`, `to`, `missed`, `unreturned` (numbers whose latest call of the last week was missed); `day`: `any` (default), `today`, `yesterday` | `found`, `count`, `name`, `number`, `callTo`, `kind`, `time`, `day`, `items` (`name`, `number`, `kind`, `time`, `day`, `calls`, `callTo`), `text` | `android.permission.READ_CALL_LOG` | 0.4 |
 | `calendar.events` | `date` (optional; today without it) | `count`, `items` (`title`, `time`, `end`, `allDay`, `location`), `day`, `text` | `android.permission.READ_CALENDAR` | 0.3 |
 
 | `notifications.read` | `app`, `from` (who wrote: part of the title or text), `limit` (5, at most 10) | `count`, `items` (`app`, `title`, `text`, `time`), `first`, `text` ("יש 2 התראות:" and a line each) | notification access (a special access the user gives in the system settings; nothing to declare) | 0.3 |
@@ -143,7 +144,7 @@ runtime permission fails with `permission <name>`, and the answer card offers a 
 | `places.saved` | `place`: `home` or `work` | `address` (as saved in the settings, "מקומות"), `label` ("הבית"), `to` ("הביתה"), `geo`; fails with `places.saved: none` without an address | none | 0.3 |
 | `places.remember` | `place`: `home` or `work` | saves the phone's position now as the place's, for `trigger.place`: `place`, `label`, `latitude`, `longitude`, `accuracy` (meters), `text` ("שמרתי את המיקום הנוכחי בתור הבית."); fails with `no fresh position` (older than 2 minutes) or `position not precise: <meters>` (over 500); undo puts back the position before | `android.permission.ACCESS_FINE_LOCATION` | 0.4 |
 | `media.session` | `command` (`play`, `pause`, `next`, `previous`, `stop`), `app` | without `command`: `playing`, `title`, `artist`, `app`, `text` ("מתנגן עכשיו ב-…"); with it: `done`, `app` | notification access | 0.3 |
-| `device.toggle` | `setting` (`wifi`, `internet`, `bluetooth`, `airplane`, `location`, `dark_mode`, `battery_saver`, `nfc`, `night_light`), `on` (`on`/`off`) | `via` (`secure`, `root` or `panel`), `label`, `text`. Switches it with secure settings or root when the user allowed them; otherwise opens its panel | none to declare | 0.3 |
+| `device.toggle` | `setting` (`wifi`, `internet`, `bluetooth`, `airplane`, `location`, `dark_mode`, `battery_saver`, `nfc`, `night_light`), `on` (`on`/`off`, or `toggle` from 0.4: reads the current state and switches it over; opens the panel when it can't be read) | `via` (`secure`, `root` or `panel`), `label`, `text`. Switches it with secure settings or root when the user allowed them; otherwise opens its panel | none to declare | 0.3 |
 | `alarm.next` | – | `found`, `time`, `date`, `day` ("מחר"), `in` (within a day), `package`, `app`, `text` ("אין שעון מעורר מכוון." when none; not a failure) | none | 0.3 |
 | `location.here` | – | `place` (the nearest locality), `distanceKm`, `inside`, `lat`, `lon`, `geo` (`geo:` URI for a map chip), `text` | `android.permission.ACCESS_FINE_LOCATION` | 0.3 |
 

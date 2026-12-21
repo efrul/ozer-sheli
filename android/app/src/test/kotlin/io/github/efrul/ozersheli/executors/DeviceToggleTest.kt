@@ -48,10 +48,17 @@ class DeviceToggleTest {
     private val secure = Secure()
     private var rootOn = false
     private val panels = mutableListOf<String>()
-    private val toggle = DeviceToggle(root, secure, rootEnabled = { rootOn }, openPanel = {
-        panels += it
-        true
-    })
+    private val current = mutableMapOf<String, Boolean>()
+    private val toggle = DeviceToggle(
+        root,
+        secure,
+        rootEnabled = { rootOn },
+        openPanel = {
+            panels += it
+            true
+        },
+        states = { current[it] },
+    )
 
     private suspend fun run(setting: String, on: String) =
         toggle.invoke(mapOf("setting" to setting, "on" to on), context)
@@ -98,6 +105,23 @@ class DeviceToggleTest {
         assertEquals(mapOf("night_display_activated" to 1), secure.written)
         assertEquals("הפעלתי אור לילה.", night.data["text"])
         assertEquals("Wi-Fi has no secure setting", "panel", run("wifi", "off").data["via"])
+    }
+
+    @Test
+    fun `toggle switches a setting over, and opens the panel when its state is unknown`() = runTest {
+        rootOn = true
+        current["wifi"] = true
+        current["airplane"] = false
+        assertEquals("כיביתי וויפי.", run("wifi", "toggle").data["text"])
+        assertEquals("הפעלתי מצב טיסה.", run("airplane", "toggle").data["text"])
+        assertEquals(
+            listOf("cmd wifi set-wifi-enabled disabled", "cmd connectivity airplane-mode enable"),
+            root.commands,
+        )
+        val bluetooth = run("bluetooth", "toggle")
+        assertEquals("nothing guesses a direction", "panel", bluetooth.data["via"])
+        assertEquals(listOf("bluetooth"), panels)
+        assertEquals(2, root.commands.size)
     }
 
     @Test

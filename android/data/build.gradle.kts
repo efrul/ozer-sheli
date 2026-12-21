@@ -27,6 +27,8 @@ android {
         unitTests.all {
             it.systemProperty("user.timezone", "Asia/Jerusalem")
             it.jvmArgs("-Duser.timezone=Asia/Jerusalem", "-Dfile.encoding=UTF-8")
+            // Every test by name in the CI log, so a migration test that ran (or did not) can be seen there.
+            it.testLogging { events("passed", "skipped", "failed") }
         }
     }
 }

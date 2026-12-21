@@ -41,6 +41,7 @@ class LockedPhone(private val context: Context, private val privateToo: suspend 
             "lists.show",
             "calendar.events",
             "calllog.last",
+            "calllog.find",
             "contacts.number",
             "notifications.read",
             "notifications.reply",
