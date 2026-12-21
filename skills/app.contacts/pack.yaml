@@ -1,0 +1,74 @@
+format: ozer-pack/1
+id: app.contacts
+version: 0.1.0
+engine: ">=0.3.0"
+name: { he: "איש קשר חדש", en: "New contact" }
+description: { he: "פותח כרטיס של איש קשר חדש באפליקציית אנשי הקשר, עם השם והמספר שנאמרו. השמירה עצמה נעשית שם. חיוג ומספר של איש קשר קיים: החבילה \"שיחות\"." }
+category: communication/contacts
+tags: [contacts, phone]
+author: ozer-sheli
+homepage: https://github.com/efrul/ozer-sheli
+
+lexicon:
+  he:
+    # Skipped, not matched: in a template, "את" would count as a word that fits, and "תמצא את רות" is not a new contact.
+    fillers: [לי, לנו, את]
+    rules:
+      new_contact: "(איש קשר|איש קשר חדש|אשת קשר|אשת קשר חדשה|קשר חדש)"
+      to_contacts: "(לאנשי הקשר|באנשי הקשר|לאנשי קשר|באנשי קשר|לרשימת אנשי הקשר|כאיש קשר|כאשת קשר)"
+      number_word: "(המספר|מספר|מספר טלפון|הטלפון|טלפון|הנייד|נייד)"
+
+tools:
+  - id: contacts.new
+    kind: action
+    name: { he: "איש קשר חדש" }
+    description: { he: "פותח כרטיס של איש קשר חדש עם השם והמספר, לשמירה בלחיצה. המספר של איש קשר קיים: contacts.number." }
+    params:
+      name: { type: text, required: true, ask: { he: "מה השם?" } }
+      phone: { type: phone, required: false }
+    run:
+      intent:
+        action: android.intent.action.INSERT
+        type: vnd.android.cursor.dir/contact
+        extras:
+          name: "{name}"
+          phone: "{phone|default:}"
+        flags: [NEW_TASK]
+    # The contacts app shows the card, and saving it is a press there.
+    confirm: never
+    say:
+      he: "פתחתי כרטיס חדש: {name}. נשאר לשמור אותו באנשי הקשר."
+      he.fail: "לא מצאתי אפליקציה של אנשי קשר."
+    sentences:
+      he:
+        - "(~add|~create|~save|~open|~do) <new_contact> [בשם] {name} [עם] [<number_word>] {phone}"
+        - "(~add|~create|~save|~open|~do) <new_contact> [בשם] {name}"
+        - "(~add|~create|~save|~open|~do) <new_contact>"
+        - "<new_contact> [בשם] {name} [עם] [<number_word>] {phone}"
+        - "(איש קשר חדש|אשת קשר חדשה|קשר חדש) [בשם {name}]"
+        - "(~save|~add|~write) <number_word> {phone} (בשם|של|תחת השם|תחת) {name} [<to_contacts>]"
+        - "(~save|~add|~write) {phone} (בשם|תחת השם) {name} [<to_contacts>]"
+        - "(~save|~add) [את] {name} <to_contacts> [עם] [<number_word>] [{phone}]"
+        - "(~save|~add) <to_contacts> [את] {name} [עם] [<number_word>] [{phone}]"
+    examples:
+      - text: "תוסיף איש קשר חדש דני כהן 0501234567"
+        params: { name: "דני כהן", phone: "0501234567" }
+      - text: "תשמור את המספר 052-1234567 בשם רונית"
+        params: { name: "רונית" }
+      - "איש קשר חדש"
+      - text: "תוסיפי את משה האינסטלטור לאנשי הקשר"
+        params: { name: "משה האינסטלטור" }
+      - "תיצרי איש קשר בשם יעל לוי"
+      - "תוסיפו איש קשר"
+      - "לשמור את המספר 0541234567 בשם החשמלאי"
+      - "תפתח איש קשר חדש"
+      - "שמרי לי 0531234567 בשם המורה של יוסי"
+      - "תוסיף לאנשי הקשר את אבי מהעבודה"
+      - "איש קשר חדש בשם מוסך הצפון עם מספר 0771234567"
+    negatives:
+      - "מה המספר של דני"
+      - "תתקשר לדני"
+      - "תחפש באנשי הקשר את דני"
+      - "תשמור פתק: הקוד של השער 1234"
+      - "תוסיף חלב לרשימת הקניות"
+      - "תתקשר ל-0501234567"

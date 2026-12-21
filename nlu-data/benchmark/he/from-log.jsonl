@@ -40,7 +40,7 @@
 {"id": "log-0040", "text": "מה שער היורו היום", "tool": null, "tags": ["out-of-scope", "near-miss"]}
 {"id": "log-0041", "text": "תתחבר לאוזניות", "tool": null, "tags": ["out-of-scope", "near-miss", "masc"]}
 {"id": "log-0042", "text": "מה הווליום עכשיו", "tool": null, "tags": ["out-of-scope", "near-miss"]}
-{"id": "log-0043", "text": "איש קשר חדש", "tool": null, "tags": ["out-of-scope", "near-miss", "short"]}
+{"id": "log-0043", "text": "איש קשר חדש", "tool": "contacts.new", "tags": ["short"]}
 {"id": "log-0044", "text": "תקריא את מה שכתוב על המסך", "tool": "screen.read", "tags": ["masc"]}
 {"id": "log-0045", "text": "כשאני אומר בית תנווט הביתה", "tool": null, "tags": ["out-of-scope", "near-miss", "first-person"]}
 {"id": "log-0046", "text": "פקודה חדשה", "tool": null, "tags": ["out-of-scope", "short"]}
@@ -100,6 +100,6 @@
 {"id": "log-0100", "text": "תתקשר לסבתא. מה?", "tool": "phone.call", "params": {"contact": "סבתא"}, "tags": ["masc", "asr"]}
 {"id": "log-0101", "text": "תפעילי את המזגן בסלון", "tool": null, "tags": ["out-of-scope", "near-miss", "fem"]}
 {"id": "log-0102", "text": "תעשה צילום מסך", "tool": null, "tags": ["out-of-scope", "masc"]}
-{"id": "log-0103", "text": "תתרגם לי את זה לאנגלית", "tool": null, "tags": ["out-of-scope", "masc"]}
+{"id": "log-0103", "text": "תתרגם לי את זה לאנגלית", "tool": "translate.screen", "params": {"lang": "en"}, "tags": ["masc"]}
 {"id": "log-0104", "text": "תודה רבה לך", "tool": null, "tags": ["out-of-scope", "polite"]}
 {"id": "log-0105", "text": "כמה עולה דולר היום", "tool": null, "tags": ["out-of-scope", "near-miss"]}

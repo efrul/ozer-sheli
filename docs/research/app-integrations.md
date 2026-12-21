@@ -82,8 +82,10 @@
 | "כמה כרטיסים לחזרה היום?" | הספק `content://com.ichi2.anki.flashcards`. הקוד בודק את ההרשאה `com.ichi2.anki.permission.READ_WRITE_DATABASE`, שהעוזר צריך לבקש מהמשתמש | – | קוד |
 | נקודות כניסה נוספות ב-AnkiDroid | `PROCESS_TEXT`, ‏`SEND` עם `text/plain` לעורך המהיר, ו-`anki://x-callback-url/browser` | – | סריקה |
 | תרגום | `PROCESS_TEXT` עם `EXTRA_PROCESS_TEXT` ו-`EXTRA_PROCESS_TEXT_READONLY`, לחבילה `com.google.android.apps.translate` | נפתח חלון התרגום הצף (`TapToTranslateActivity`) | נבדק |
-| מקור בספריא | `VIEW https://www.sefaria.org/Berakhot.2a` עם `package org.sefaria.sefaria` | ספריא נפתחה ישר בדף | נבדק |
-| חיפוש בפרדס | `VIEW zayit://search?q=…` | נפתחו תוצאות החיפוש | נבדק |
+| תרגום לשפה מסוימת | `VIEW https://translate.google.com/m/translate?sl=…&tl=…&q=…`, לאותה חבילה | נפתח מסך התרגום עם הטקסט ועם שתי השפות (2026-12-20). בלי אינטרנט מתורגמות רק שפות שהורדו | נבדק |
+| מקור בספריא | `VIEW https://www.sefaria.org/Berakhot.2a` עם `package org.sefaria.sefaria` | ספריא נפתחה ישר בדף. ב-2026-12-20 גם פרק (`Psalms.20`), פסוק (`Genesis.1.3`) וחיפוש (`search?q=`). שם עברי בקישור עובד רק עם אינטרנט | נבדק |
+| חיפוש בפרדס | `VIEW zayit://search?q=…` | נפתחו תוצאות החיפוש. "בראשית כג" בחיפוש מוצא אזכורים של הפרק, ולא פותח אותו | נבדק |
+| ספר ושורה בפרדס | `VIEW zayit://book/<ספר>/line/<שורה>`, לפי המספרים של הספרייה | נפתח המקום המדויק. המספרים תלויים בגרסת הספרייה, ולכן חבילה לא יכולה להכיל אותם | נבדק |
 | לשונית חדשה בפרדס | קיצור הדרך `NEW_TAB`, שצריך פנייה לרכיב | – | סריקה |
 
 ## 6. זמנים, לוח עברי ותפילה
@@ -110,6 +112,7 @@
 | קו אוטובוס במובידוס | `VIEW moovidos://line/<מספר קו>` | נפתח חיפוש עם הקווים המתאימים | נבדק |
 | שאלות תחבורה למובידוס | מובידוס חושפת ממשק שאילתות, `ari.moovidos.com.action.QUERY`, שמחזיר JSON | – | סריקה |
 | ניווט, סמנים ונקודות שמורות ב-OsmAnd | שירותי ה-AIDL ‏`OsmandAidlService` ו-`OsmandAidlServiceV2` מיוצאים בלי הרשאה. OsmAnd עצמה מבקשת לאשר כל אפליקציה ב"אפליקציות מחוברות" ([Intents §4](../skills-system/android-intents.md#4-קטלוג-קישורים-חבילות-הליבה)) | – | סריקה |
+| זמן ומרחק במפות Google | `https://maps.google.com/maps?daddr=…&dirflg=d`, ועם `saddr=` ממקום אחר | נפתחו הזמן והמרחק, גם בלי אינטרנט (2026-12-20): "לא מקוון, אין נתוני תנועה". הקישור המתועד (`maps/dir/?api=1`) אמר "לא ניתן להתחבר" | נבדק |
 | ניווט ב-Organic Maps | `geo:` או `NAVIGATE`, לחבילה `app.organicmaps`. הכלי `navigate.organic` ב-`core.navigation` כבר משתמש בזה | – | סריקה |
 
 כשאין Waze, הכלי `navigate.home` לא זמין, כי הוא דורש Waze. הכלי `navigate.to` עובר ל-`navigate.maps` ול-`navigate.geo`.

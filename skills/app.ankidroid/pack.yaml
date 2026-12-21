@@ -1,0 +1,107 @@
+format: ozer-pack/1
+id: app.ankidroid
+version: 0.1.0
+engine: ">=0.3.0"
+name: { he: "AnkiDroid", en: "AnkiDroid" }
+description: { he: "כרטיסיות לימוד ב-AnkiDroid: פתיחת החזרה, וכרטיסייה חדשה עם שני הצדדים. בלי אינטרנט." }
+category: info
+tags: [learning, flashcards, offline]
+author: ozer-sheli
+homepage: https://github.com/efrul/ozer-sheli
+
+lexicon:
+  he:
+    rules:
+      anki: "(אנקי|אנקידרויד|אנקי דרויד|anki|ankidroid)"
+      card_word: "(כרטיסייה|כרטיסיה|כרטיס|קלף|כרטיסיית לימוד)"
+      cards_word: "(הכרטיסיות|כרטיסיות|הכרטיסים|כרטיסים|הקלפים|קלפים)"
+      other_side: "(ובצד השני|בצד השני|מאחור|ומאחור|התשובה|והתשובה|תשובה|ותשובה|התשובה היא)"
+
+tools:
+  - id: anki.review
+    kind: action
+    name: { he: "חזרה ב-AnkiDroid" }
+    description: { he: "פותח את החזרה על הכרטיסיות ב-AnkiDroid. כרטיסייה חדשה: anki.add." }
+    params: {}
+    requires:
+      apps: [com.ichi2.anki]
+    run:
+      intent:
+        # Without data the app opens the review itself (docs/research/app-integrations.md §5).
+        action: android.intent.action.VIEW
+        package: com.ichi2.anki
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי את החזרה ב-AnkiDroid."
+      he.fail: "לא הצלחתי לפתוח את AnkiDroid."
+    sentences:
+      he:
+        - "(~start|~open|~do|נעשה|לעשות) [לי|לנו] [את] (חזרה|החזרה|חזרות|החזרות) [על <cards_word>] (ב|עם|של) <anki>"
+        - "(~start|~open|~do|נעשה|לעשות|נתחיל) [לי|לנו] [את] (חזרה|החזרה) על <cards_word> [(ב|עם|של) <anki>]"
+        - "(לחזור|נחזור|חוזרים) על <cards_word> [(ב|עם|של) <anki>]"
+        - "(חזרה|חזרות) (ב|עם) <anki>"
+        - "(ללמוד|נלמד|לומדים) [את <cards_word>] (ב|עם) <anki>"
+    examples:
+      - "תפתח חזרה באנקי"
+      - "תתחילי את החזרה באנקי"
+      - "בואו נחזור על הכרטיסיות"
+      - "חזרה באנקי"
+      - "אני רוצה לחזור על הכרטיסים באנקי"
+      - "תעשה לי חזרה על הכרטיסיות"
+      - "להתחיל חזרה על הקלפים"
+      - "בוא נלמד עם אנקי"
+      - "תפתחו את החזרות של אנקי"
+      - "אפשר לעשות חזרה באנקידרויד"
+    negatives:
+      - "תפתח את אנקי"
+      - "תוסיף כרטיסייה לאנקי"
+      - "תחזור לשיר הקודם"
+      - "תחזור על מה שאמרת"
+
+  - id: anki.add
+    kind: action
+    name: { he: "כרטיסייה חדשה ב-AnkiDroid" }
+    description: { he: "פותח ב-AnkiDroid כרטיסייה חדשה עם שני הצדדים שנאמרו. היא נשמרת רק אחרי שמירה ב-AnkiDroid. חזרה: anki.review." }
+    params:
+      front: { type: text, required: true, ask: { he: "מה כתוב בצד הקדמי?" } }
+      back: { type: text, required: true, ask: { he: "ומה בצד השני?" } }
+    requires:
+      apps: [com.ichi2.anki]
+    run:
+      intent:
+        action: org.openintents.action.CREATE_FLASHCARD
+        package: com.ichi2.anki
+        extras:
+          SOURCE_TEXT: "{front}"
+          TARGET_TEXT: "{back}"
+        flags: [NEW_TASK]
+    confirm: never
+    say:
+      he: "פתחתי כרטיסייה חדשה ב-AnkiDroid. נשאר לשמור אותה שם."
+      he.fail: "לא הצלחתי לפתוח את AnkiDroid."
+    sentences:
+      he:
+        - "(~add|~create|~save|~do) [לי] <card_word> [חדשה|חדש] (ל|ב) <anki> [על|עם] {front} <other_side> {back}"
+        - "(~add|~create|~save|~do) [לי] (ל|ב) <anki> <card_word> [חדשה|חדש] [על|עם] {front} <other_side> {back}"
+        - "<card_word> (חדשה|חדש) (ל|ב) <anki> [על|עם] {front} <other_side> {back}"
+        - "(~add|~create|~do) [לי] <card_word> [חדשה|חדש] (ל|ב) <anki>"
+        - "<card_word> (חדשה|חדש) (ל|ב) <anki>"
+    examples:
+      - text: "תוסיף כרטיסייה לאנקי appointment ובצד השני פגישה"
+        params: { front: "appointment", back: "פגישה" }
+      - text: "תוסיפי לאנקי כרטיס חדש בירת צרפת תשובה פריז"
+        params: { front: "בירת צרפת", back: "פריז" }
+      - "תוסיף כרטיסייה לאנקי"
+      - "כרטיסייה חדשה באנקי"
+      - "תיצור כרטיס באנקי receipt ובצד השני קבלה"
+      - "תעשי לי כרטיסייה חדשה באנקי"
+      - "הוסיפו כרטיסיה לאנקי butterfly ומאחור פרפר"
+      - "להוסיף קלף לאנקי שורש ריבועי של 144 התשובה היא 12"
+      - "כרטיס חדש לאנקי deadline ובצד השני מועד אחרון"
+      - "תשמור כרטיסייה באנקי weather תשובה מזג אוויר"
+    negatives:
+      - "תוסיף חלב לרשימת הקניות"
+      - "תפתח חזרה באנקי"
+      - "תוסיף איש קשר חדש"
+      - "תרשום פתק על אנקי"
