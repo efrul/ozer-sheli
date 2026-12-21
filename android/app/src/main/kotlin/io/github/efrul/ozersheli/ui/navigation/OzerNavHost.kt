@@ -122,6 +122,7 @@ import io.github.efrul.ozersheli.ui.toPreset
 import io.github.efrul.ozersheli.ui.updates.UpdatesActions
 import io.github.efrul.ozersheli.ui.updates.UpdatesScreen
 import io.github.efrul.ozersheli.ui.updates.UpdatesViewModel
+import io.github.efrul.ozersheli.ui.zmanim.ZmanimDestination
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -244,6 +245,9 @@ fun OzerNavHost(
         composable<ActionEditRoute> { entry -> ActionEditDestination(graph, entry.toRoute<ActionEditRoute>().id, nav) }
         composable<StopwatchRoute> { entry ->
             StopwatchDestination(graph, entry.toRoute<StopwatchRoute>().tab, onBack = { nav.navigateUp() })
+        }
+        composable<ZmanimRoute> {
+            ZmanimDestination(graph, onBack = { nav.navigateUp() }, onPlace = { nav.navigate(SettingsRoute) })
         }
         skillsScreens(graph, assistant, nav)
     }

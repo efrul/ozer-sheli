@@ -37,6 +37,7 @@ import io.github.efrul.ozersheli.ui.navigation.RemindersRoute
 import io.github.efrul.ozersheli.ui.navigation.SettingsRoute
 import io.github.efrul.ozersheli.ui.navigation.StopwatchRoute
 import io.github.efrul.ozersheli.ui.navigation.UpdatesRoute
+import io.github.efrul.ozersheli.ui.navigation.ZmanimRoute
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 
 /**
@@ -127,6 +128,9 @@ class MainActivity : ComponentActivity() {
         // The stopwatch screen, on the tab in EXTRA_TAB (0 the stopwatch, 1 the timers).
         const val ACTION_OPEN_STOPWATCH = "io.github.efrul.ozersheli.action.OPEN_STOPWATCH"
         const val EXTRA_TAB = "io.github.efrul.ozersheli.extra.TAB"
+
+        /** The zmanim screen (U23), for an action or a widget that opens it. */
+        const val ACTION_OPEN_ZMANIM = "io.github.efrul.ozersheli.action.OPEN_ZMANIM"
         const val ACTION_INSTALL_UPDATE = "io.github.efrul.ozersheli.action.INSTALL_UPDATE"
 
         private val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
@@ -160,6 +164,8 @@ class MainActivity : ComponentActivity() {
             ACTION_INSTALL_UPDATE -> UpdatesRoute(install = true)
 
             ACTION_OPEN_STOPWATCH -> StopwatchRoute(tab = intent.getIntExtra(EXTRA_TAB, 0))
+
+            ACTION_OPEN_ZMANIM -> ZmanimRoute
 
             Intent.ACTION_VIEW, Intent.ACTION_SEND -> if (importUriFor(intent) != null) SettingsRoute else null
 
