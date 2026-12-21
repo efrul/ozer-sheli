@@ -7,6 +7,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.ActionDoes
+import io.github.efrul.ozersheli.data.action.ShowWhen
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.ui.actions.ActionDraft
 import io.github.efrul.ozersheli.ui.actions.ActionEditActions
@@ -16,8 +17,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalTime
 
-/** The editor of a personal action (U17, sketch `action-edit`): the torch, turned on, as "אור למדרגות". */
+/** The editor of a personal action (U17, sketch `action-edit`): the torch, turned on, as "אור למדרגות", in the evening. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = Application::class)
@@ -33,6 +35,7 @@ class ActionEditScreenshotTest {
         name = "אור למדרגות",
         does = ActionDoes.Toggle(Switch.TORCH, set = true),
         from = ActionCatalog.torch,
+        showWhen = ShowWhen.Hours(LocalTime.of(19, 0), LocalTime.of(23, 0)),
         loaded = true,
     )
 

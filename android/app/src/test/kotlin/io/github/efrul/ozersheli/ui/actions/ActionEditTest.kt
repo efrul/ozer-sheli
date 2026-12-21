@@ -14,8 +14,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.actions.ActionPlans
 import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.ActionDoes
+import io.github.efrul.ozersheli.data.action.ShowWhen
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
@@ -84,5 +86,30 @@ class ActionEditTest {
         assertEquals(ActionDoes.Toggle(Switch.TORCH, set = true), saved.does)
         val quick = runBlocking { graph.settings.quickActions.first() }
         assertEquals(ActionCatalog.QUICK_DEFAULT + saved.id, quick)
+    }
+
+    /** "מתי להציג" reaches the engine as plan conditions, checked by the tools of automations in the real packs. */
+    @Test
+    fun aConditionIsCheckedByTheEngine() = runBlocking {
+        val now = java.time.LocalTime.now(graph.clock)
+        val around = ShowWhen.Hours(now.minusHours(1), now.plusHours(1))
+        val later = ShowWhen.Hours(now.plusHours(2), now.plusHours(3))
+        assertEquals(true, graph.engine.holds(ActionPlans.conditions(around)!!))
+        assertEquals(false, graph.engine.holds(ActionPlans.conditions(later)!!))
+        assertEquals(null, ActionPlans.conditions(ShowWhen.Always))
+    }
+
+    @Test
+    fun theChipsChooseWhenToShowIt() {
+        var chosen: ShowWhen? = null
+        compose.setContent {
+            OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
+                ActionEditScreen(ActionDraft(loaded = true), ActionEditActions(onShowWhen = { chosen = it }))
+            }
+        }
+        compose.onNodeWithText("בשעות").performClick()
+        assertEquals(ShowWhen.Hours(java.time.LocalTime.of(19, 0), java.time.LocalTime.of(23, 0)), chosen)
+        compose.onNodeWithText("באוזניות").performClick()
+        assertEquals(ShowWhen.Headphones, chosen)
     }
 }

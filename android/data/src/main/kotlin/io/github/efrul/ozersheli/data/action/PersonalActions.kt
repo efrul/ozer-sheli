@@ -23,12 +23,20 @@ class PersonalActions(private val dao: ActionDao, private val clock: Clock) {
     /** Every personal action that reads, as an [Action], in the user's order. */
     val actions: Flow<List<Action>> = dao.observeAll().map { rows -> rows.mapNotNull { it.toAction() } }
 
+    /** "מתי להציג" of each personal action that has a condition, by id. */
+    val showWhen: Flow<Map<String, ShowWhen>> = dao.observeAll().map { rows ->
+        rows.mapNotNull { row -> ShowWhen.parse(row.showWhen).takeIf { it != ShowWhen.Always }?.let { row.id to it } }
+            .toMap()
+    }
+
     suspend fun all(): List<Action> = dao.all().mapNotNull { it.toAction() }
+
+    suspend fun showWhenOf(id: String): ShowWhen = ShowWhen.parse(dao.get(id)?.showWhen)
 
     suspend fun get(id: String): Action? = dao.get(id)?.toAction()
 
-    /** Saves [action] under its id, or under a new one when it has none; returns the id. */
-    suspend fun save(action: Action): String {
+    /** Saves [action], shown [showWhen], under its id, or under a new one when it has none; returns the id. */
+    suspend fun save(action: Action, showWhen: ShowWhen = ShowWhen.Always): String {
         val now = clock.millis()
         val id = action.id.takeIf { it.startsWith(PREFIX) } ?: (PREFIX + UUID.randomUUID())
         val (kind, target) = kindAndTarget(action.does)
@@ -41,6 +49,7 @@ class PersonalActions(private val dao: ActionDao, private val clock: Clock) {
                     icon = action.icon,
                     kind = kind,
                     target = target,
+                    showWhen = showWhen.toJson(),
                     places = PersonalAction.PLACE_HOME,
                     position = dao.all().size,
                     createdAt = now,
@@ -54,6 +63,7 @@ class PersonalActions(private val dao: ActionDao, private val clock: Clock) {
                     icon = action.icon,
                     kind = kind,
                     target = target,
+                    showWhen = showWhen.toJson(),
                     updatedAt = now,
                 ),
             )
