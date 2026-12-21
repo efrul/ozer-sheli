@@ -490,6 +490,7 @@
             </div>
             <div class="fld"><span class="lb">שם, גם לבקשה בקול</span>
               <div class="tf"><span>אור למדרגות</span><span class="car" aria-hidden="true"></span></div>
+              <p class="hint"><m-icon n="info"></m-icon><span>מתחת לאייקון במסך הבית נכנסים בערך 10 תווים.</span></p>
             </div>
             <div class="fld"><span class="lb">מתי להציג</span>
               <div class="chip-wrap" data-pick><button class="chip sl">תמיד</button><button class="chip lead sl"><m-icon n="schedule"></m-icon>בשעות</button><button class="chip lead sl sel"><m-icon n="wb_twilight"></m-icon>לפי זמני היום</button><button class="chip lead sl"><m-icon n="location_on"></m-icon>במקום</button><button class="chip lead sl"><m-icon n="headphones"></m-icon>כשמחובר</button></div>
@@ -502,13 +503,14 @@
               </div>
               <p class="hint"><m-icon n="apps"></m-icon><span>הפעולה תופיע גם ברשימת קיצורי הדרך של אפליקציות אחרות.</span></p>
             </div>
+            <button class="tf" style="border:0"><m-icon n="bolt"></m-icon><span class="grow" style="text-align:start"><span>להפעיל לבד</span><span class="t-bs muted">הוספת ״כאשר״ הופכת אותה לאוטומציה</span></span><m-icon n="chevron_right"></m-icon></button>
           </div>
         </div>
         <div class="bottombar only-tall"><button class="btn md tonal sl">ניסיון</button><button class="btn md filled sl">שמירה</button></div>
         <m-gesture></m-gesture>
       </div></div>
       <figcaption><h3>עורך פעולה</h3>
-      <p>בחירת פעולה, שם, ומתי ואיפה היא מוצגת. התנאים הם אלה של האוטומציות ב-0.4, אז אין כאן מנוע חדש. אותה פעולה משמשת בלוח, בווידג׳ט, באריח, בקיצור דרך ובקול.</p></figcaption>
+      <p>בחירת פעולה, שם, ומתי ואיפה היא מוצגת. התנאים הם אלה של האוטומציות ב-0.4, אז אין כאן מנוע חדש. אותה פעולה משמשת בלוח, בווידג׳ט, באריח, בקיצור דרך ובקול. ״להפעיל לבד״ מוסיף לה מפעיל, והיא נעשית אוטומציה בלי לבנות אותה מחדש.</p></figcaption>
     </figure>
     <figure class="frame" id="f-auto-when" data-shot="auto-when">
       <div class="device"><div class="screen">
@@ -561,6 +563,33 @@
       </div></div>
       <figcaption><h3>אוטומציה ביד: מה לעשות</h3>
       <p>אותה רשימת פעולות של עורך הפעולה, כולל ״הפעולות שלי״. אפשר להוסיף כמה, לסדר בגרירה ולהריץ לבדיקה לפני השמירה. בקשה בקול פותחת את אותו מסך כשהוא כבר מלא.</p></figcaption>
+    </figure>
+
+    <figure class="frame" id="f-auto-end" data-shot="auto-end">
+      <div class="device"><div class="screen">
+        <m-status></m-status>
+        <div class="scroll">
+          <div class="topbar"><button class="ibtn on-surface" aria-label="סגירה"><m-icon n="close"></m-icon></button><h1>אוטומציה חדשה</h1><button class="btn filled sl only-short">שמירה</button></div>
+          <section class="blk-sec when" style="margin-top:4px"><h3><span class="k">כאשר</span>מה מפעיל</h3>
+            <ul class="seg flush"><li class="seg-i"><m-shape s="auto" x="arch" c="primary" i="headphones" class="s40"></m-shape><div class="what"><span class="t-bl">מתחברות אוזניות</span></div><button class="ibtn" aria-label="עריכה"><m-icon n="edit"></m-icon></button></li></ul></section>
+          <section class="blk-sec if"><h3><span class="k">אם</span>תנאים, לא חובה<button class="ibtn sm" style="margin-inline-start:auto;margin-block:-8px" aria-label="הוספת תנאי"><m-icon n="add"></m-icon></button></h3>
+            <ul class="seg flush"><li class="seg-i"><m-shape s="auto" x="cookie4" c="tertiary" i="schedule" class="s40"></m-shape><div class="what"><span class="t-bl">בין <span class="ltr">7:00</span> ל-<span class="ltr">22:00</span></span><span class="t-bs now-ok"><m-icon n="check"></m-icon>מתקיים עכשיו</span></div><button class="ibtn" aria-label="עריכה"><m-icon n="edit"></m-icon></button></li></ul></section>
+          <section class="blk-sec then"><h3><span class="k">אז</span>פעולות, לפי הסדר<button class="ibtn sm" style="margin-inline-start:auto;margin-block:-8px" aria-label="הוספת פעולה"><m-icon n="add"></m-icon></button></h3>
+            <ul class="seg flush">
+              <li class="seg-i"><m-shape s="auto" x="sunny" c="secondary" i="volume_up" class="s40"></m-shape><div class="what"><span class="t-bl">עוצמת השמע: <span class="ltr">40%</span></span></div><button class="ibtn primary" aria-label="ניסיון של הצעד הזה"><m-icon n="play_circle"></m-icon></button></li>
+              <li class="seg-i"><m-shape s="auto" x="clover4" c="secondary" i="music_note" class="s40"></m-shape><div class="what"><span class="t-bl">פתיחת הנגן</span></div><button class="ibtn primary" aria-label="ניסיון של הצעד הזה"><m-icon n="play_circle"></m-icon></button></li>
+            </ul></section>
+          <section class="blk-sec end"><h3><span class="k">בסיום</span>האוזניות מתנתקות</h3>
+            <div class="cgroup full" role="radiogroup" aria-label="מה קורה בסיום" data-radio><button role="radio" aria-checked="true">להחזיר</button><button role="radio" aria-checked="false">להשאיר</button></div>
+            <p class="hint" style="margin-top:8px"><m-icon n="undo"></m-icon><span>העוצמה תחזור למה שהייתה. הנגן יישאר פתוח.</span></p></section>
+          <div class="rowline pad" style="margin-top:8px"><span class="grow"><span class="t-bl">הודעה אחרי כל הרצה</span></span><m-switch on aria-label="הודעה אחרי כל הרצה"></m-switch></div>
+          <div class="only-tall" style="height:96px"></div>
+        </div>
+        <div class="bottombar only-tall"><button class="btn md tonal sl">ניסיון</button><button class="btn md filled sl">שמירה</button></div>
+        <m-gesture></m-gesture>
+      </div></div>
+      <figcaption><h3>אוטומציה ביד: מה קורה בסיום</h3>
+      <p>״בסיום״ מופיע תמיד כשלמפעיל יש סוף, כי בניסוי 33 מתוך 42 איש בנו כלל שמדליק ורק 6 מהם בנו גם כלל שמכבה. ליד כל תנאי כתוב אם הוא מתקיים עכשיו, וליד כל צעד אפשר לנסות אותו לבד. <span class="try">לנסות: להחזיר או להשאיר.</span></p></figcaption>
     </figure>
   </div>
 </section>
@@ -707,12 +736,12 @@
         <m-status></m-status>
         <div class="scroll">
           <div class="search-appbar"><button class="ibtn on-surface" aria-label="חזרה"><m-icon n="arrow_back"></m-icon></button><div class="searchbar"><m-icon n="search"></m-icon><span>מה אפשר לעשות?</span></div></div>
-          <h2 class="group-label t-tm" style="color:var(--md-on-surface);padding-top:8px">שווה לנסות</h2>
+          <div class="sec-h pad"><h2 class="t-tm">שווה לנסות</h2><button class="btn text sl">הצגת הכול</button></div>
           <div class="try-row">
             <div class="try"><span class="q">״כמה זמן עד כ״ו בטבת?״</span><div class="f"><span class="t-bs">זמנים ולוח עברי</span><button class="btn sl"><m-icon n="play_arrow" f></m-icon>ניסיון</button></div></div>
             <div class="try b"><span class="q">״כשאגיע הביתה, להדליק וויפי״</span><div class="f"><span class="t-bs">אוטומציות</span><button class="btn sl"><m-icon n="play_arrow" f></m-icon>ניסיון</button></div></div>
           </div>
-          <h2 class="group-label t-tm" style="color:var(--md-on-surface);padding-top:18px">עוד לא נוסו</h2>
+          <div class="sec-h pad" style="margin-top:12px"><h2 class="t-tm">עוד לא נוסו</h2><button class="btn text sl">הצגת הכול</button></div>
           <div class="icons-row">
             <button><m-shape s="square" c="tertiary" i="document_scanner" fixed></m-shape><span class="t-ts">קריאת המסך</span><span class="t-bs muted">הקראה וחיוג</span></button>
             <button><m-shape s="square" c="secondary" i="calculate" fixed></m-shape><span class="t-ts">חישובים</span><span class="t-bs muted">מידות וגימטריה</span></button>
@@ -743,10 +772,10 @@
           <div class="bgroup pad"><button class="btn filled sl">פתיחת המסך</button><button class="btn tonal sl"><m-icon n="add"></m-icon>ללוח הבית</button></div>
           <h2 class="group-label t-tm" style="color:var(--md-on-surface)">אפשר לומר</h2>
           <div class="tlist pad" style="padding-inline:16px">
-            <button class="phr sl"><span class="grow">״מתי השקיעה?״</span><span class="ibtn primary"><m-icon n="play_circle"></m-icon></span></button>
-            <button class="phr sl"><span class="grow">״מה התאריך הלועזי של כ״ו בטבת?״</span><span class="ibtn primary"><m-icon n="play_circle"></m-icon></span></button>
-            <button class="phr sl"><span class="grow">״תזכירו לי חצי שעה לפני סוף הצום״</span><span class="ibtn primary"><m-icon n="play_circle"></m-icon></span></button>
-            <button class="phr sl"><span class="grow">״מתי החג הבא?״</span><span class="ibtn primary"><m-icon n="play_circle"></m-icon></span></button>
+            <button class="phr sl"><span class="grow">״מתי השקיעה?״<span class="t-bs muted">שקיעה ב-<span class="ltr">16:37</span></span></span><span class="ibtn primary"><m-icon n="play_circle"></m-icon></span></button>
+            <button class="phr sl"><span class="grow">״כמה זמן עד כ״ו בטבת?״<span class="t-bs muted">עוד 20 ימים, ביום שלישי, 5 בינואר</span></span><span class="ibtn primary"><m-icon n="play_circle"></m-icon></span></button>
+            <button class="phr sl"><span class="grow">״כשנכנסת שבת תזכירו לי לכבות את הדוד״<span class="t-bs muted">תיווסף אוטומציה, אחרי אישור</span></span><span class="ibtn primary"><m-icon n="play_circle"></m-icon></span></button>
+            <button class="phr sl"><span class="grow">״מה הדף היומי?״<span class="t-bs muted">ערכין כ״ט</span></span><span class="ibtn primary"><m-icon n="play_circle"></m-icon></span></button>
           </div>
           <h2 class="group-label t-tm" style="color:var(--md-on-surface)">התאמה</h2>
           <ul class="seg">
@@ -758,7 +787,7 @@
         <m-gesture></m-gesture>
       </div></div>
       <figcaption><h3>עמוד של כישור</h3>
-      <p>מה הוא עושה, משפטים שרצים בנגיעה, הקיצור ללוח הבית, וההגדרות שלו. הדוגמאות כבר כתובות בחבילות, כך שהעמוד נבנה מהן לבד.</p></figcaption>
+      <p>מה הוא עושה, ומשפטים שרצים בנגיעה. מתחת לכל משפט כתוב מה יקרה, וכל התשובות כאן הן של העוזר עצמו. משפט שלא עובד לא מוצג.</p></figcaption>
     </figure>
 
     <figure class="frame" id="f-settings" data-shot="settings">
