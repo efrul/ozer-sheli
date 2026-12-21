@@ -99,8 +99,7 @@ import io.github.efrul.ozersheli.ui.lists.ListDetailScreen
 import io.github.efrul.ozersheli.ui.lists.ListDetailViewModel
 import io.github.efrul.ozersheli.ui.lists.ListsScreen
 import io.github.efrul.ozersheli.ui.lists.ListsViewModel
-import io.github.efrul.ozersheli.ui.notes.NoteEditorScreen
-import io.github.efrul.ozersheli.ui.notes.NoteEditorViewModel
+import io.github.efrul.ozersheli.ui.notes.NoteEditorDestination
 import io.github.efrul.ozersheli.ui.notes.NotesScreen
 import io.github.efrul.ozersheli.ui.notes.NotesViewModel
 import io.github.efrul.ozersheli.ui.notes.VoiceSearch
@@ -177,15 +176,7 @@ fun OzerNavHost(
             )
         }
         composable<NoteRoute> { entry ->
-            val id = entry.toRoute<NoteRoute>().id
-            val vm = viewModel { NoteEditorViewModel(graph, id) }
-            val draft by vm.draft.collectAsStateWithLifecycle()
-            NoteEditorScreen(
-                draft = draft,
-                onChange = vm::update,
-                onDelete = { vm.delete { nav.navigateUp() } },
-                onBack = { nav.navigateUp() },
-            )
+            NoteEditorDestination(graph, entry.toRoute<NoteRoute>().id, onBack = { nav.navigateUp() })
         }
         composable<RemindersRoute> { entry -> RemindersDestination(graph, entry.toRoute<RemindersRoute>().create, nav) }
         composable<ListsRoute> { entry ->
@@ -636,6 +627,8 @@ private fun RemindersDestination(graph: AppGraph, create: Boolean, nav: NavContr
                 date = row.at.toLocalDate(),
                 time = row.at.toLocalTime(),
                 repeat = row.repeat,
+                priority = row.priority,
+                hebrewRule = row.hebrewRule,
             )
         },
         onDelete = { vm.delete(it.id) },
@@ -657,7 +650,7 @@ private fun RemindersDestination(graph: AppGraph, create: Boolean, nav: NavContr
             initial = draft,
             now = LocalDateTime.now(graph.clock),
             onSave = { saved ->
-                vm.save(saved.id, saved.text, saved.at, saved.repeat)
+                vm.save(saved)
                 editing = null
             },
             onDismiss = { editing = null },
