@@ -47,6 +47,7 @@ enum class NotesSource { PINNED, RECENT }
  * @property listId the list widget's list; null means automatic (the first pinned list, or the first list).
  * @property noteId the note widget's note; null means automatic (the latest pinned note, or the latest note).
  * @property actionIds the actions of "הפעולות שלי", in their order; empty means its defaults.
+ * @property contacts the contacts of "חיוג" at 4×2, in their order, at most [MAX_CONTACTS].
  */
 data class WidgetSettings(
     val style: WidgetStyle = WidgetStyle.SYSTEM,
@@ -57,6 +58,7 @@ data class WidgetSettings(
     val notesSource: NotesSource = NotesSource.PINNED,
     val captureAction: CaptureAction = CaptureAction.CREATE,
     val actionIds: List<String> = emptyList(),
+    val contacts: List<WidgetContact> = emptyList(),
 ) {
     fun writeTo(prefs: MutablePreferences) {
         prefs[StyleKey] = style.name
@@ -67,6 +69,8 @@ data class WidgetSettings(
         prefs[NotesSourceKey] = notesSource.name
         prefs[CaptureActionKey] = captureAction.name
         prefs.putOrRemove(ActionIdsKey, actionIds.takeIf { it.isNotEmpty() }?.joinToString(ID_SEPARATOR))
+        val lines = contacts.map { "${it.name}$FIELD_SEPARATOR${it.number}" }
+        prefs.putOrRemove(ContactsKey, lines.takeIf { it.isNotEmpty() }?.joinToString(ID_SEPARATOR))
     }
 
     fun toPreferences(): Preferences = mutablePreferencesOf().also(::writeTo)
@@ -84,6 +88,13 @@ data class WidgetSettings(
         private val NotesSourceKey = stringPreferencesKey("notes.source")
         private val CaptureActionKey = stringPreferencesKey("capture.action")
         private val ActionIdsKey = stringPreferencesKey("actions.ids")
+        private val ContactsKey = stringPreferencesKey("dial.contacts")
+
+        /** The most contacts "חיוג" shows, in one row at 4×2. */
+        const val MAX_CONTACTS = 5
+
+        /** Between a contact's name and number: names come cleaned of control characters ([WidgetContact.of]). */
+        private const val FIELD_SEPARATOR = "\t"
 
         /** Action ids are words, dots and underscores (`ActionCatalog`, `personal.12`), never a newline. */
         private const val ID_SEPARATOR = "\n"
@@ -97,6 +108,10 @@ data class WidgetSettings(
             notesSource = enumOf(prefs[NotesSourceKey]) ?: NotesSource.PINNED,
             captureAction = enumOf(prefs[CaptureActionKey]) ?: CaptureAction.CREATE,
             actionIds = prefs[ActionIdsKey]?.split(ID_SEPARATOR)?.filter { it.isNotBlank() }.orEmpty(),
+            contacts = prefs[ContactsKey]?.split(ID_SEPARATOR).orEmpty().mapNotNull { line ->
+                val (name, number) = line.split(FIELD_SEPARATOR).takeIf { it.size == 2 } ?: return@mapNotNull null
+                WidgetContact.of(name, number)
+            }.take(MAX_CONTACTS),
         )
 
         private inline fun <reified E : Enum<E>> enumOf(name: String?): E? =
@@ -104,6 +119,18 @@ data class WidgetSettings(
 
         private fun MutablePreferences.putOrRemove(key: Preferences.Key<String>, value: String?) {
             if (value == null) remove(key) else this[key] = value
+        }
+    }
+}
+
+/** A contact chosen for "חיוג": the [name] shown and the [number] it calls, kept in the widget's own state. */
+data class WidgetContact(val name: String, val number: String) {
+    companion object {
+        /** A contact from what the picker gave, or null without a name or a number that can be dialed. */
+        fun of(name: String?, number: String?): WidgetContact? {
+            val shown = name?.filterNot { it.isISOControl() }?.trim().orEmpty()
+            val digits = number?.filter { it.isDigit() || it == '+' || it == '*' || it == '#' }.orEmpty()
+            return if (shown.isEmpty() || digits.none(Char::isDigit)) null else WidgetContact(shown, digits)
         }
     }
 }
