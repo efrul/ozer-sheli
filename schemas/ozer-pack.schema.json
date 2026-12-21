@@ -162,7 +162,8 @@
           "maxItems": 3,
           "items": { "$ref": "#/$defs/followup" },
           "description": "Chips under the result card after the tool succeeded: what people often ask next."
-        }
+        },
+        "rows": { "$ref": "#/$defs/rows" }
       }
     },
     "param": {
@@ -292,6 +293,22 @@
         "en": { "type": "string", "minLength": 1 },
         "en.variants": { "$ref": "#/$defs/textList" },
         "en.fail": { "type": "string", "minLength": 1 }
+      }
+    },
+    "rows": {
+      "type": "object",
+      "description": "The answer as rows (engine 0.4.0): one for each item of a list in the result, rendered after a success with the item as item. A row whose title has a placeholder without a value is left out.",
+      "required": ["each", "title"],
+      "additionalProperties": false,
+      "patternProperties": { "^x-": true },
+      "properties": {
+        "each": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)+$", "description": "The list: result.<field> or <step>.<field>." },
+        "title": { "$ref": "#/$defs/localizedText", "description": "The row's title." },
+        "detail": { "$ref": "#/$defs/localizedText", "description": "The smaller line under the title." },
+        "value": { "$ref": "#/$defs/localizedText", "description": "At the row's end, emphasized." },
+        "badge": { "type": "string", "minLength": 1, "description": "A short text on a colored tile at the row's start, such as a line number." },
+        "icon": { "type": "string", "minLength": 1, "description": "A Material Symbols name, or a template that gives one." },
+        "request": { "$ref": "#/$defs/localizedText", "description": "The request a tap sends, as a follow-up chip does." }
       }
     },
     "followup": {

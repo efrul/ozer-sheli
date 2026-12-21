@@ -136,13 +136,30 @@ data class FollowUp(
     val icon: String? = null,
 )
 
+/**
+ * One row of an answer (pack-format.md §5.10, docs/design/screens.md §18): a [badge] (a line number on a tile) or an
+ * [icon], a [title], a [detail] under it and a [value] at its end. A tap sends [request], when there is one.
+ */
+data class ResultRow(
+    val title: String,
+    val detail: String? = null,
+    val value: String? = null,
+    val badge: String? = null,
+    val icon: String? = null,
+    val request: String? = null,
+)
+
 sealed interface Response {
-    /** Done, with [followUps]: chips for what people often ask next (pack-format.md §5.9). */
+    /**
+     * Done, with [followUps]: chips for what people often ask next (pack-format.md §5.9), and [rows]: the answer's
+     * items, one a row, under the first line of [say] (§5.10).
+     */
     data class Done(
         val say: String,
         val card: ResultCard? = null,
         val undoable: Boolean = false,
         val followUps: List<FollowUp> = emptyList(),
+        val rows: List<ResultRow> = emptyList(),
     ) : Response
 
     /** Show a preview; call [AssistantEngine.confirm] with [token] to run it. */

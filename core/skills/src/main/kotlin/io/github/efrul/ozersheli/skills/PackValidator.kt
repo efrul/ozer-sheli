@@ -212,6 +212,10 @@ class PackValidator(
                     "\">=$COMPONENT_SINCE\""
                 error("engine-feature", root.key("engine"), message)
             }
+            if (pack.tools.any { it.rows != null } && ROWS_SINCE > lowest) {
+                val message = "`rows` came in engine $ROWS_SINCE; start the range at \">=$ROWS_SINCE\""
+                error("engine-feature", root.key("engine"), message)
+            }
             // An older engine reads a lone app slot as text, and the template takes any short request.
             val onlyApp = pack.tools.any { tool -> tool.hebrewSentences.any { isOnlyAppSlot(it, tool) } }
             if (onlyApp && ONLY_APP_SINCE > lowest) {
@@ -752,6 +756,9 @@ class PackValidator(
 
         /** The engine that reads a template that is only an app slot as an installed app's name (stage1-rules §2.3). */
         private val ONLY_APP_SINCE = SemVer(0, 4, 0)
+
+        /** `rows` (§5.10). */
+        private val ROWS_SINCE = SemVer(0, 4, 0)
 
         private val LONE_SLOT = Regex("""^\s*\{([A-Za-z_][A-Za-z0-9_]*)\}\s*$""")
 
