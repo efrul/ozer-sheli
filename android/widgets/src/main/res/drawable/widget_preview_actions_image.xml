@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Picker preview before Android 12: four action tiles, the first (the torch) on. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="160dp"
+    android:height="160dp"
+    android:viewportWidth="160"
+    android:viewportHeight="160">
+    <path
+        android:fillColor="@color/widget_preview_surface"
+        android:pathData="M24,0h112a24,24 0 0 1 24,24v112a24,24 0 0 1 -24,24h-112a24,24 0 0 1 -24,-24v-112a24,24 0 0 1 24,-24z" />
+    <path
+        android:fillColor="@color/widget_preview_primary"
+        android:pathData="M98,8h38a16,16 0 0 1 16,16v34a16,16 0 0 1 -16,16h-38a16,16 0 0 1 -16,-16v-34a16,16 0 0 1 16,-16z" />
+    <path
+        android:fillColor="@color/widget_preview_container"
+        android:pathData="M24,8h38a16,16 0 0 1 16,16v34a16,16 0 0 1 -16,16h-38a16,16 0 0 1 -16,-16v-34a16,16 0 0 1 16,-16z M24,86h38a16,16 0 0 1 16,16v34a16,16 0 0 1 -16,16h-38a16,16 0 0 1 -16,-16v-34a16,16 0 0 1 16,-16z M98,86h38a16,16 0 0 1 16,16v34a16,16 0 0 1 -16,16h-38a16,16 0 0 1 -16,-16v-34a16,16 0 0 1 16,-16z" />
+    <path
+        android:fillColor="@color/widget_preview_on_primary"
+        android:pathData="M117,41m-8,0a8,8 0 1 1 16,0a8,8 0 1 1 -16,0" />
+    <path
+        android:fillColor="@color/widget_preview_on_surface"
+        android:pathData="M43,41m-8,0a8,8 0 1 1 16,0a8,8 0 1 1 -16,0 M43,119m-8,0a8,8 0 1 1 16,0a8,8 0 1 1 -16,0 M117,119m-8,0a8,8 0 1 1 16,0a8,8 0 1 1 -16,0" />
+</vector>
