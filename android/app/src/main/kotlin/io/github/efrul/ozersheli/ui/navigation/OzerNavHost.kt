@@ -16,6 +16,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -144,8 +145,24 @@ fun OzerNavHost(
     // The graph is built once, so its screens read here what may change later.
     val currentImport by rememberUpdatedState(pendingImport)
     val currentOnImportHandled by rememberUpdatedState(onImportHandled)
+    // The entry of the last screen asked for while the app was open: it takes the place of the one shown at once.
+    var fromOutside by remember { mutableStateOf<String?>(null) }
+    fun atOnce() = nav.currentBackStackEntry?.id == fromOutside
+    val fade = remember { DashboardFade() }
     val screens: NavGraphBuilder.() -> Unit = {
-        composable<HomeRoute> { HomeDestination(graph, assistant, nav) }
+        composable<HomeRoute> {
+            DashboardPlace(fade) { visible ->
+                tween(
+                    if (visible) {
+                        FADE_IN
+                    } else if (atOnce()) {
+                        0
+                    } else {
+                        FADE_OUT
+                    },
+                )
+            }
+        }
         composable<NotesRoute> {
             val vm = viewModel { NotesViewModel(graph) }
             val state by vm.state.collectAsStateWithLifecycle()
@@ -253,8 +270,6 @@ fun OzerNavHost(
         if (deepLink != null) nav.openOverDashboard(deepLink)
         mutableStateOf(deepLink != null)
     }
-    // The entry of the last screen asked for while the app was open: it takes the place of the one shown at once.
-    var fromOutside by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(deepLink) {
         val route = deepLink ?: return@LaunchedEffect
         if (startedOnLink) {
@@ -265,14 +280,25 @@ fun OzerNavHost(
         }
         onDeepLinkHandled()
     }
-    NavHost(
-        navController = nav,
-        graph = nav.graph,
-        enterTransition = { if (targetState.id == fromOutside) EnterTransition.None else screenFadeIn },
-        exitTransition = { if (targetState.id == fromOutside) ExitTransition.None else screenFadeOut },
-        popEnterTransition = { screenFadeIn },
-        popExitTransition = { screenFadeOut },
-    )
+    val look by graph.appearance.collectAsStateWithLifecycle()
+    Box(propagateMinConstraints = true) {
+        KeptDashboard(
+            nav = nav,
+            fade = fade,
+            look = look,
+            // Not with a card open, which has a field, a microphone or a clock of its own. And not under a link: a dialog
+            // of the dashboard is a window, and would stay above the screen that the link opened.
+            stays = { assistant.state.value.let { it.phase == AssistantPhase.IDLE && !it.createOpen } && !atOnce() },
+        ) { HomeDestination(graph, assistant, nav) }
+        NavHost(
+            navController = nav,
+            graph = nav.graph,
+            enterTransition = { if (targetState.id == fromOutside) EnterTransition.None else screenFadeIn },
+            exitTransition = { if (targetState.id == fromOutside) ExitTransition.None else screenFadeOut },
+            popEnterTransition = { screenFadeIn },
+            popExitTransition = { screenFadeOut },
+        )
+    }
 }
 
 /**
@@ -288,8 +314,10 @@ private fun NavController.openOverDashboard(route: Any) {
 }
 
 /** One screen fades into another, quickly: NavHost's own 700 ms kept the last screen in the way of the next. */
-private val screenFadeIn = fadeIn(tween(220))
-private val screenFadeOut = fadeOut(tween(140))
+private const val FADE_IN = 220
+private const val FADE_OUT = 140
+private val screenFadeIn = fadeIn(tween(FADE_IN))
+private val screenFadeOut = fadeOut(tween(FADE_OUT))
 
 /** A button of the user's own, new or saved. */
 @Composable

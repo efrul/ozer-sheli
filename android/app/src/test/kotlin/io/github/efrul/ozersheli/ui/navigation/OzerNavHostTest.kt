@@ -8,6 +8,7 @@ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
@@ -29,7 +31,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Rule
@@ -133,6 +137,34 @@ class OzerNavHostTest {
             compose.mainClock.advanceTimeBy(2_000)
             dashboard.assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun theDashboardIsKeptUnderAScreenThatIsOpenedFromIt() {
+        start(null)
+        val first = dashboard.fetchSemanticsNode().id
+        openSettings()
+        compose.runOnIdle { back.onBackPressed() }
+        assertEquals("the same one", first, dashboard.fetchSemanticsNode().id)
+
+        // With a card open it leaves as every screen does: the card has the keyboard, the microphone or a clock.
+        compose.runOnIdle { assistant.startTyping() }
+        openSettings()
+        compose.runOnIdle { back.onBackPressed() }
+        val second = dashboard.fetchSemanticsNode().id
+        assertNotEquals("a new one", first, second)
+        compose.runOnIdle { assistant.reset() }
+
+        // And under a link: a dialog of the dashboard would stay open above the screen.
+        compose.runOnIdle { deepLink = NotesRoute }
+        notes.assertIsDisplayed()
+        compose.runOnIdle { back.onBackPressed() }
+        assertNotEquals("a new one", second, dashboard.fetchSemanticsNode().id)
+    }
+
+    private fun openSettings() {
+        compose.onNodeWithContentDescription("הגדרות").performSemanticsAction(SemanticsActions.OnClick)
+        dashboard.assertDoesNotExist()
     }
 
     @Test
