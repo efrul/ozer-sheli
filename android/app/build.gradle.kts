@@ -71,6 +71,12 @@ val releaseSigning: Map<String, String>? = when {
     )
 }
 
+/*
+ * -Pozer.beside=true builds an APK that installs beside the app in use, with a name, an id and data of its own, signed
+ * with the debug key: to try a change on a phone before it is released (docs/dev/release.md).
+ */
+val beside = providers.gradleProperty("ozer.beside").orNull == "true"
+
 android {
     namespace = "io.github.efrul.ozersheli"
     // The Compose 1.13 / AndroidX libraries in the catalog need compileSdk 37.1 (their AAR metadata says so).
@@ -106,6 +112,14 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        if (beside) {
+            configureEach {
+                applicationIdSuffix = ".beside"
+                signingConfig = signingConfigs.getByName("debug")
+                // The name of the app, and the package its shortcuts open.
+                sourceSets.getByName(name).res.directories.add("src/beside/res")
+            }
         }
     }
     compileOptions {
