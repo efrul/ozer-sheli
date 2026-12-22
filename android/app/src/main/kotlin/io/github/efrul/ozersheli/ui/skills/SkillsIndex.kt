@@ -13,7 +13,7 @@ import io.github.efrul.ozersheli.engine.ResolvedIntent
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.ValueFields
 import io.github.efrul.ozersheli.nlu.NluConfig
-import io.github.efrul.ozersheli.nlu.RuleRecognizer
+import io.github.efrul.ozersheli.nlu.Recognizer
 import io.github.efrul.ozersheli.nlu.slots.HebrewNumbers
 import io.github.efrul.ozersheli.skills.PackSource
 import io.github.efrul.ozersheli.skills.PackTester
@@ -56,17 +56,13 @@ class SkillsIndex(private val graph: AppGraph, private val config: NluConfig = N
         val revision = graph.packStore.revision.value
         // It may wait here for the engine, which reads the same packs: on a thread that is there to wait.
         loaded?.takeIf { it.revision == revision } ?: withContext(Dispatchers.IO) {
-            Loaded(revision, graph.engineFactory.loadRegistry().registry)
+            Loaded(revision, graph.engineFactory.loadRegistry())
         }.also { loaded = it }
     }
 
-    private inner class Loaded(val revision: Int, private val registry: SkillRegistry) {
+    private inner class Loaded(val revision: Int, private val packs: EngineFactory.Loaded) {
+        private val registry = packs.registry
         private val plural = PluralSentences(registry.globalLexicon)
-
-        /** Reads every template of every pack, so only for what has to be tested or answered. */
-        private val recognizer by lazy {
-            RuleRecognizer(registry.intentSpecs(), registry.globalLexicon, config, strict = false)
-        }
 
         val outline = SkillsCatalog.build(registry.packs, registry.categories, tester = null, plural)
 
@@ -74,12 +70,12 @@ class SkillsIndex(private val graph: AppGraph, private val config: NluConfig = N
             if (registry.packs.all { it.source == PackSource.BUNDLED }) {
                 outline
             } else {
-                val tester = PackTester(recognizer, config, toolLookup = { registry.tool(it)?.tool })
+                val tester = PackTester(packs.recognizer, config, toolLookup = { registry.tool(it)?.tool })
                 SkillsCatalog.build(registry.packs, registry.categories, tester, plural)
             }
         }
 
-        val answers by lazy { Answers(graph, registry, recognizer, config) }
+        val answers by lazy { Answers(graph, registry, packs.recognizer, config) }
     }
 
     /**
@@ -89,7 +85,7 @@ class SkillsIndex(private val graph: AppGraph, private val config: NluConfig = N
     private class Answers(
         graph: AppGraph,
         private val registry: SkillRegistry,
-        recognizer: RuleRecognizer,
+        recognizer: Recognizer,
         config: NluConfig,
     ) {
         private val pure = PureBuiltins.specs.map { it.id }.toSet()

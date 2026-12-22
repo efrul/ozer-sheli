@@ -56,8 +56,16 @@ class EngineFactory(
     private val packStore: PackStore,
     private val config: NluConfig = NluConfig(),
 ) {
-    /** The registry, and what was left out of it: unreadable packs, tool conflicts, templates that did not compile. */
-    class Loaded(val registry: SkillRegistry, val problems: List<String>)
+    /** The registry, and what was left out of it: unreadable packs and tool conflicts. */
+    class Loaded(val registry: SkillRegistry, val problems: List<String>, private val config: NluConfig) {
+        /**
+         * The rules recognizer of the packs. It takes a phone a while to build and several megabytes to hold, so the
+         * engine and "מה אפשר לבקש" have one between them; it keeps nothing of a request.
+         */
+        val recognizer: RuleRecognizer by lazy {
+            RuleRecognizer(registry.intentSpecs(), registry.globalLexicon, config, strict = false)
+        }
+    }
 
     private var last: Pair<Int, Loaded>? = null
 
@@ -104,7 +112,7 @@ class EngineFactory(
             lexiconParser = LexiconYaml::parse,
         )
         registry.issues.forEach { problems += it.message }
-        return Loaded(registry, problems)
+        return Loaded(registry, problems, config)
     }
 
     /**
@@ -128,7 +136,7 @@ class EngineFactory(
     ): AssistantEngine {
         val loaded = loadRegistry()
         val registry = loaded.registry
-        val recognizer = RuleRecognizer(registry.intentSpecs(), registry.globalLexicon, config, strict = false)
+        val recognizer = loaded.recognizer
         val problems = loaded.problems + recognizer.compileErrors.map { "${it.toolId}: ${it.message}" }
         problems.forEach { Log.w(TAG, it) }
         return DefaultAssistantEngine(
