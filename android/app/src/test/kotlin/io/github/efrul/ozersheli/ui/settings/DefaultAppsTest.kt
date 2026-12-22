@@ -1,18 +1,15 @@
 package io.github.efrul.ozersheli.ui.settings
 
 import android.app.Application
-import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.ActivityInfo
-import android.content.pm.ApplicationInfo
-import android.content.pm.PackageInfo
 import android.provider.AlarmClock
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.engine.ChoiceStore
+import io.github.efrul.ozersheli.platform.install
 import io.github.efrul.ozersheli.ui.settings.DefaultAppChoice.Current
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -20,7 +17,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
@@ -34,33 +30,6 @@ class DefaultAppsTest {
     private val graph = AppGraph(app, databaseFactory = OzerDatabase::inMemory)
     private val registry = graph.engineFactory.loadRegistry().registry
 
-    /** Installs [name], whose one screen opens from the launcher and takes [filters]. */
-    private fun install(name: String, label: String, vararg filters: IntentFilter) {
-        val shadow = shadowOf(app.packageManager)
-        val info = ApplicationInfo().apply {
-            packageName = name
-            nonLocalizedLabel = label
-            flags = ApplicationInfo.FLAG_INSTALLED
-        }
-        shadow.installPackage(
-            PackageInfo().apply {
-                packageName = name
-                applicationInfo = info
-            },
-        )
-        val screen = ComponentName(name, "$name.Main")
-        shadow.addOrUpdateActivity(
-            ActivityInfo().apply {
-                packageName = name
-                this.name = screen.className
-                applicationInfo = info
-                nonLocalizedLabel = label
-            },
-        )
-        val launcher = IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) }
-        (filters.toList() + launcher).forEach { shadow.addIntentFilterForActivity(screen, it) }
-    }
-
     private fun takes(action: String, scheme: String? = null, type: String? = null) = IntentFilter(action).apply {
         addCategory(Intent.CATEGORY_DEFAULT)
         scheme?.let(::addDataScheme)
@@ -68,7 +37,7 @@ class DefaultAppsTest {
     }
 
     private fun maps(name: String, label: String, scheme: String = "geo") =
-        install(name, label, takes(Intent.ACTION_VIEW, "geo"), takes(Intent.ACTION_VIEW, scheme))
+        app.install(name, label, takes(Intent.ACTION_VIEW, "geo"), takes(Intent.ACTION_VIEW, scheme))
 
     private fun rows(kept: Map<String, String> = emptyMap()) = runBlocking {
         val names = graph.appIndex.all(refresh = true).associate { it.packageName to it.label }
@@ -84,7 +53,7 @@ class DefaultAppsTest {
         maps("com.google.android.apps.maps", "מפות", "google.navigation")
         maps("ari.moovidos.com", "מובידוס", "moovidos")
         maps("il.co.amudanan", "עמוד ענן")
-        install("com.android.deskclock", "שעון", takes(AlarmClock.ACTION_SET_TIMER))
+        app.install("com.android.deskclock", "שעון", takes(AlarmClock.ACTION_SET_TIMER))
         val rows = rows()
         assertEquals(DefaultAppKind.entries.toSet(), rows.keys)
 
@@ -137,8 +106,8 @@ class DefaultAppsTest {
 
     @Test
     fun `any player or calendar that takes the request can be chosen`() {
-        install("com.example.player", "נגן", takes("android.media.action.MEDIA_PLAY_FROM_SEARCH"))
-        install(
+        app.install("com.example.player", "נגן", takes("android.media.action.MEDIA_PLAY_FROM_SEARCH"))
+        app.install(
             "com.example.calendar",
             "לוח",
             takes(Intent.ACTION_INSERT, "content", "vnd.android.cursor.dir/event"),
@@ -158,7 +127,7 @@ class DefaultAppsTest {
     fun `the kept answer is what the row says, and an app that is gone is the default again`() {
         maps("com.waze", "Waze", "https")
         maps("com.google.android.apps.maps", "מפות", "google.navigation")
-        install("com.whatsapp", "WhatsApp", takes(Intent.ACTION_VIEW, "https"))
+        app.install("com.whatsapp", "WhatsApp", takes(Intent.ACTION_VIEW, "https"))
         val rows = rows(
             mapOf(
                 "core.navigation/nav_app" to "gmaps",

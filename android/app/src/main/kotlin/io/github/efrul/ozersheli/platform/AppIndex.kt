@@ -43,6 +43,10 @@ class AppIndex(private val context: Context, private val io: CoroutineDispatcher
     @Volatile
     private var names: InstalledApps = InstalledApps.NONE
 
+    /** Whether there is a player, by the [names] that were there when it was asked. */
+    @Volatile
+    private var players: Pair<InstalledApps, Boolean>? = null
+
     suspend fun all(refresh: Boolean = false): List<AppEntry> = mutex.withLock {
         if (refresh || cache == null) {
             val loaded = load()
@@ -110,6 +114,20 @@ class AppIndex(private val context: Context, private val io: CoroutineDispatcher
         return all().filter { it.packageName in packages }.distinctBy { it.packageName }
     }
 
+    /** Whether an app of the phone can be told to play: it has a media service, or takes the keys of headphones. */
+    suspend fun hasPlayer(): Boolean {
+        val known = players
+        val apps = installedApps()
+        if (known?.first === apps) return known.second
+        return withContext(io) {
+            val pm = context.packageManager
+            val services = pm.queryIntentServices(Intent(MEDIA_SERVICE), 0).map { it.serviceInfo.packageName }
+            val receivers = pm.queryBroadcastReceivers(Intent(Intent.ACTION_MEDIA_BUTTON), 0)
+                .map { it.activityInfo.packageName }
+            (services + receivers).any { it != context.packageName }
+        }.also { players = apps to it }
+    }
+
     fun launchIntent(app: AppEntry): Intent = Intent(Intent.ACTION_MAIN)
         .addCategory(Intent.CATEGORY_LAUNCHER)
         .setComponent(app.component)
@@ -146,6 +164,9 @@ class AppIndex(private val context: Context, private val io: CoroutineDispatcher
 
     companion object {
         private const val MIN_SCORE = 0.6
+
+        /** The action of a player's service (`MediaBrowserService`). */
+        private const val MEDIA_SERVICE = "android.media.browse.MediaBrowserService"
 
         /** The spoken names of common apps, as the APK has `nlu-data/he/apps.yaml`. */
         private const val APPS = "nlu/he/apps.json"

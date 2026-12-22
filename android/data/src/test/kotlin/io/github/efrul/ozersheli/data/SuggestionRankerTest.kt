@@ -7,12 +7,14 @@ import io.github.efrul.ozersheli.data.action.AppScreen
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.model.HistoryEntry
 import io.github.efrul.ozersheli.data.suggest.SuggestionFeed
+import io.github.efrul.ozersheli.data.suggest.SuggestionFit
 import io.github.efrul.ozersheli.data.suggest.SuggestionRanker
 import io.github.efrul.ozersheli.data.suggest.SuggestionReason.Kind
 import io.github.efrul.ozersheli.data.suggest.SuggestionSignals
 import io.github.efrul.ozersheli.data.suggest.UpcomingReminder
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -269,6 +271,42 @@ class SuggestionRankerTest {
         assertTrue("a pinned one stays", hidden.any { it.id == "battery" })
         assertNotNull(feed.find("media"))
         assertNull(feed.find("say:משהו אחר"))
+    }
+
+    @Test
+    fun whatHasNothingToDoHereIsNotSuggested() = runTest {
+        val history = (1L..3L).flatMap {
+            listOf(entry("תתקשר לאמא", "phone.call", at(it, 8)), entry("תפתח סיגנל", "apps.open", at(it, 9)))
+        }
+        val asked = mutableListOf<String>()
+        val fit = object : SuggestionFit {
+            // What was learned from history takes a while, and the shopping list is known not to be here.
+            override suspend fun known(action: Action): Boolean? =
+                if (action.id.startsWith("say:")) null else action.id != ActionCatalog.SHOPPING
+
+            override suspend fun fits(action: Action): Boolean {
+                asked += action.id
+                return action.id != "say:תפתח סיגנל"
+            }
+        }
+        fun feed(pinned: List<String> = emptyList()) = SuggestionFeed(
+            history = flowOf(history),
+            pinned = flowOf(pinned),
+            signals = { SuggestionSignals() },
+            clock = Clock.fixed(now, zone),
+            fit = fit,
+        )
+        val (first, second) = feed().observe(ticks = flowOf(Unit)).toList().map { list -> list.map { it.id } }
+        assertTrue("$first", "say:תפתח סיגנל" in first && ActionCatalog.SHOPPING !in first)
+        assertEquals("it leaves once that is known", first - "say:תפתח סיגנל", second)
+        assertEquals(listOf("say:תתקשר לאמא", "say:תפתח סיגנל"), asked.sorted().reversed())
+
+        val now = feed().current().map { it.id }
+        assertEquals("the widgets do not wait", first, now)
+        assertNotNull("a tile that was drawn before still runs", feed().find(ActionCatalog.SHOPPING))
+        val pins = listOf(ActionCatalog.SHOPPING, "say:תפתח סיגנל")
+        val kept = feed(pins).observe(ticks = flowOf(Unit)).toList().last().map { it.id }
+        assertEquals("what was pinned stays", pins, kept.take(2))
     }
 
     @Test

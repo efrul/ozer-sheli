@@ -8,6 +8,7 @@ import io.github.efrul.ozersheli.assist.EngineFactory
 import io.github.efrul.ozersheli.assist.Failures
 import io.github.efrul.ozersheli.assist.LearnedLayer
 import io.github.efrul.ozersheli.assist.SettingsChoices
+import io.github.efrul.ozersheli.assist.SuggestionsHere
 import io.github.efrul.ozersheli.automations.AndroidGeofences
 import io.github.efrul.ozersheli.automations.AutomationAlarmScheduler
 import io.github.efrul.ozersheli.automations.AutomationEvents
@@ -410,6 +411,7 @@ open class AppGraph(
             ranker = SuggestionRanker(labeler = { text -> runCatching { actionLabels.of(text) }.getOrDefault(text) }),
             hidden = settings.hiddenSuggestions,
             personal = personalActions.actions,
+            fit = SuggestionsHere(this),
         )
     }
 

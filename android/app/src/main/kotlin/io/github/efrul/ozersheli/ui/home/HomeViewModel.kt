@@ -97,7 +97,7 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         val mine = own.associateBy { it.id }
         val quick = ids.mapNotNull { id ->
             mine[id] ?: ranked.firstOrNull { it.id == id }?.action ?: ActionCatalog.find(id)
-        }
+        }.filterNot { it.id == ActionCatalog.TORCH && !graph.capabilities.hasTorch }
         // What the user set to show now comes first, then the smart suggestions (docs/design/screens.md §17).
         val first = now.filter { it.id !in ids }
         HomeActionsState(
