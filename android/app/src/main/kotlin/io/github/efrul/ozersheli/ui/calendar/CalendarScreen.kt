@@ -18,10 +18,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,10 +71,6 @@ import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.ui.common.ActionIcon
-import io.github.efrul.ozersheli.ui.common.AddBar
-import io.github.efrul.ozersheli.ui.common.AddBarEvent
-import io.github.efrul.ozersheli.ui.common.AddBarUi
-import io.github.efrul.ozersheli.ui.common.OzerSnackbarHost
 import io.github.efrul.ozersheli.ui.common.StepBar
 import io.github.efrul.ozersheli.ui.common.StepLabels
 import java.time.LocalDate
@@ -111,7 +108,7 @@ interface CalendarActions {
 
     fun select(date: LocalDate)
 
-    /** A new event on the selected day, in the full editor. */
+    /** A new event on the selected day. */
     fun add()
 
     /** Opens a line of the day list: our event in the editor, the phone's in its calendar app, a reminder in its own screen. */
@@ -128,20 +125,10 @@ interface CalendarActions {
  * The calendar (docs/design/screens.md §14, U21): a month with both dates on every day, by the Hebrew or the Gregorian
  * month, and under it what the selected day has, by time: our events, the phone's calendar and reminders. The title
  * goes a month back and forward, and opens the choice of a year, a month or a date. The month folds into one week when
- * the list is scrolled, and the day's zmanim have a button of their own. The pill at the bottom adds to the selected
- * day.
+ * the list is scrolled, and the day's zmanim have a button of their own. "+" opens a new event on the selected day.
  */
 @Composable
-fun CalendarScreen(
-    view: CalendarView,
-    actions: CalendarActions,
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier,
-    add: AddBarUi = AddBarUi(),
-    onAddEvent: (AddBarEvent) -> Unit = {},
-    level: () -> Float = { 0f },
-    snackbar: SnackbarHostState = remember { SnackbarHostState() },
-) {
+fun CalendarScreen(view: CalendarView, actions: CalendarActions, onBack: () -> Unit, modifier: Modifier = Modifier) {
     var folded by rememberSaveable { mutableStateOf(false) }
     var picking by rememberSaveable { mutableStateOf(false) }
     val list = rememberLazyListState()
@@ -150,21 +137,11 @@ fun CalendarScreen(
     Scaffold(
         modifier = modifier,
         topBar = { MonthBar(view, actions, onBack, onPick = { picking = true }) },
-        bottomBar = {
-            AddBar(
-                add = add,
-                placeholder = stringResource(R.string.calendar_add_hint, HebrewText.weekday(view.selected)),
-                plusLabel = stringResource(R.string.calendar_add),
-                onEvent = { event ->
-                    // Over the keyboard there is room for a week, and it is the week of the day that is added to.
-                    if (event is AddBarEvent.Field) folded = true
-                    onAddEvent(event)
-                },
-                level = level,
-                onPlus = actions::add,
-            )
+        floatingActionButton = {
+            FloatingActionButton(onClick = actions::add, shape = RoundedCornerShape(18.dp)) {
+                Icon(painterResource(OzerIcons.Add), contentDescription = stringResource(R.string.calendar_add))
+            }
         },
-        snackbarHost = { OzerSnackbarHost(snackbar) },
     ) { padding ->
         Column(
             Modifier
@@ -177,7 +154,8 @@ fun CalendarScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .nestedScroll(fold),
-                contentPadding = PaddingValues(bottom = 16.dp),
+                // The last row can be scrolled above the button.
+                contentPadding = PaddingValues(bottom = 88.dp),
             ) {
                 item(key = "day") { DayLine(view, actions) }
                 item(key = "entries") {

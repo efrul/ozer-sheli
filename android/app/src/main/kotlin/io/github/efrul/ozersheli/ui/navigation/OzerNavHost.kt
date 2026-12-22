@@ -87,6 +87,7 @@ import io.github.efrul.ozersheli.ui.calendar.EventDestination
 import io.github.efrul.ozersheli.ui.calendar.LocalDateAsking
 import io.github.efrul.ozersheli.ui.calendar.rememberDateAsking
 import io.github.efrul.ozersheli.ui.common.LocalAlertStyle
+import io.github.efrul.ozersheli.ui.common.LocalSpeechInput
 import io.github.efrul.ozersheli.ui.common.rememberAccessRequest
 import io.github.efrul.ozersheli.ui.customize.CustomizeActions
 import io.github.efrul.ozersheli.ui.customize.CustomizeScreen
@@ -226,6 +227,7 @@ fun OzerNavHost(
             )
         }
         composable<CalendarRoute> { entry ->
+            val added by entry.savedStateHandle.getStateFlow(ADDED_ON, "").collectAsStateWithLifecycle()
             CalendarDestination(
                 graph,
                 onBack = { nav.navigateUp() },
@@ -235,12 +237,23 @@ fun OzerNavHost(
                 onZmanim = { nav.navigate(ZmanimRoute(date = it.toString())) },
                 onSettings = { nav.openSettings(SettingsTopic.CALENDAR) },
                 start = entry.toRoute<CalendarRoute>().date.takeIf { it.isNotEmpty() }?.let(java.time.LocalDate::parse),
+                added = added.takeIf { it.isNotEmpty() }?.let(java.time.LocalDate::parse),
+                onAddedShown = { entry.savedStateHandle[ADDED_ON] = "" },
             )
         }
         composable<EventRoute> { entry ->
             val route = entry.toRoute<EventRoute>()
             val date = route.date.takeIf { it.isNotEmpty() }?.let(java.time.LocalDate::parse)
-            EventDestination(graph, route.id, date, onClose = { nav.navigateUp() })
+            EventDestination(
+                graph,
+                route.id,
+                date,
+                onClose = { nav.navigateUp() },
+                onSaved = { day ->
+                    nav.previousBackStackEntry?.savedStateHandle?.set(ADDED_ON, day.toString())
+                    nav.navigateUp()
+                },
+            )
         }
         skillsScreens(
             graph,
@@ -273,9 +286,11 @@ fun OzerNavHost(
         onDeepLinkHandled()
     }
     val alertStyle by graph.settings.alertStyle.collectAsStateWithLifecycle(AlertStyle.SOUND)
+    val context = LocalContext.current
     CompositionLocalProvider(
         LocalDateAsking provides rememberDateAsking(graph),
         LocalAlertStyle provides alertStyle,
+        LocalSpeechInput provides remember { { graph.speechInput(context) } },
     ) {
         NavHost(
             navController = nav,
@@ -299,6 +314,9 @@ private fun NavController.openOverDashboard(route: Any) {
         launchSingleTop = true
     }
 }
+
+/** Where the event editor leaves, for the calendar under it, the day of the event it saved. */
+private const val ADDED_ON = "added_on"
 
 /** One screen fades into another, quickly: NavHost's own 700 ms kept the last screen in the way of the next. */
 private val screenFadeIn = fadeIn(tween(220))

@@ -1,8 +1,5 @@
 package io.github.efrul.ozersheli.ui.calendar
 
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -10,32 +7,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import io.github.efrul.ozersheli.AppGraph
-import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.builtins.HebrewDates
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.data.prefs.CalendarDates
-import io.github.efrul.ozersheli.engine.HebrewText
-import io.github.efrul.ozersheli.ui.addressedString
-import io.github.efrul.ozersheli.ui.common.AddBarEvent
-import io.github.efrul.ozersheli.ui.common.rememberAddBar
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
-import java.time.LocalDateTime
 
 /**
  * The calendar in the app (U21): the month of the date chosen, with the marks of what each day has, and the list of
  * the selected day from our events, the phone's calendar (when it may be read) and reminders. The kind of month
  * (Gregorian or Hebrew) is kept between visits. It opens on [start], a day the month widget was tapped on, or on
- * today. [onZmanim] opens the zmanim of the selected day, and [onSettings] what the calendar shows.
+ * today. [onZmanim] opens the zmanim of the selected day, and [onSettings] what the calendar shows. It goes to the day
+ * of an event that was just saved ([added]) once, so that it is seen.
  */
 @Composable
 fun CalendarDestination(
@@ -47,10 +36,10 @@ fun CalendarDestination(
     onZmanim: (LocalDate) -> Unit,
     onSettings: () -> Unit,
     start: LocalDate? = null,
+    added: LocalDate? = null,
+    onAddedShown: () -> Unit = {},
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val snackbar = remember { SnackbarHostState() }
     val zone = graph.clock.zone
     val today = remember { LocalDate.now(graph.clock) }
     val prefs = remember { CalendarPrefs.of(context) }
@@ -139,37 +128,13 @@ fun CalendarDestination(
             }
         }
     }
-    // What is typed or said in the pill is an event on the selected day, saved at once; "עריכה" opens it.
-    val edit = stringResource(R.string.calendar_edit)
-    val add = rememberAddBar(graph, onTyped = { text ->
-        val day = selected
-        scope.launch {
-            val event = QuickEvent.of(text, LocalDateTime.now(graph.clock))
-            val saved = graph.events.save(event.on(day, now, zone))
-            graph.eventAlerts.reschedule()
-            val time = event.time?.let { hm(it) } ?: context.getString(R.string.calendar_all_day)
-            val said = context.getString(R.string.calendar_added, HebrewText.weekday(day), event.title, time)
-            // By default a snackbar with a button stays until it is tapped, and this one covers the day.
-            val answer = snackbar.showSnackbar(said, actionLabel = edit, duration = SnackbarDuration.Long)
-            if (answer == SnackbarResult.ActionPerformed) onEdit(saved.id)
-        }
-    })
-    val error = add.controller.ui.error?.let { addressedString(it) }
-    LaunchedEffect(error) {
-        if (error != null) {
-            snackbar.showSnackbar(error)
-            add.onEvent(AddBarEvent.ErrorShown)
+    LaunchedEffect(added) {
+        if (added != null) {
+            actions.select(added)
+            onAddedShown()
         }
     }
-    CalendarScreen(
-        view = view,
-        actions = actions,
-        onBack = onBack,
-        add = add.controller.ui,
-        onAddEvent = add.onEvent,
-        level = { add.controller.level },
-        snackbar = snackbar,
-    )
+    CalendarScreen(view = view, actions = actions, onBack = onBack)
 }
 
 private suspend fun deviceEntries(graph: AppGraph, day: LocalDate): List<DayEntry> {

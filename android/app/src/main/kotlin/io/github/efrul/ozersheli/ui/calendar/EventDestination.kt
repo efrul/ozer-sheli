@@ -15,36 +15,55 @@ import io.github.efrul.ozersheli.builtins.HebrewDates
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.data.model.CalendarEvent
 import io.github.efrul.ozersheli.data.prefs.CalendarSettings
+import io.github.efrul.ozersheli.ui.common.rememberFreeLine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 
-/** A new event of our calendar on [date], or the event [id] to change or delete (U22). */
+/**
+ * A new event of our calendar on [date], or the event [id] to change or delete (U22). [onSaved] gets the day of the one
+ * that was saved, and closes the screen like [onClose].
+ */
 @Composable
-fun EventDestination(graph: AppGraph, id: Long, date: LocalDate?, onClose: () -> Unit) {
+fun EventDestination(
+    graph: AppGraph,
+    id: Long,
+    date: LocalDate?,
+    onClose: () -> Unit,
+    onSaved: (LocalDate) -> Unit = { onClose() },
+) {
     val zone = graph.clock.zone
     val scope = rememberCoroutineScope()
     val today = remember { LocalDate.now(graph.clock) }
     val place by produceState<ZmanimPlace?>(null) { value = graph.zmanimPlace() }
-    var draft by remember { mutableStateOf<EventDraft?>(null) }
+    var writing by remember { mutableStateOf<EventWriting?>(null) }
     var stored by remember { mutableStateOf<CalendarEvent?>(null) }
     val settings by graph.settings.calendar.collectAsState(CalendarSettings())
     LaunchedEffect(id) {
         if (id == 0L) {
-            draft = newEvent(date ?: today, graph.settings.calendar.first(), EVENING)
+            val now = graph.settings.calendar.first()
+            writing = EventWriting(newEvent(date ?: today, now, EVENING), usual = now.alert)
         } else {
             val event = graph.events.get(id)
             if (event == null) {
                 onClose()
             } else {
                 stored = event
-                draft = draftOf(event, zone)
+                writing = EventWriting(draftOf(event, zone))
             }
         }
     }
+    val line = rememberFreeLine(
+        written = writing?.draft?.title.orEmpty(),
+        free = id == 0L,
+        now = { LocalDateTime.now(graph.clock) },
+        onWritten = { text -> writing = writing?.let { it.copy(draft = it.draft.copy(title = text)) } },
+    )
     val where = place ?: return
-    val current = draft ?: return
+    val event = writing?.copy(said = line.said) ?: return
+    val current = event.shown.copy(title = line.text)
     val context = EventContext(
         today = today,
         sunset = remember(where, current.date) {
@@ -56,12 +75,12 @@ fun EventDestination(graph: AppGraph, id: Long, date: LocalDate?, onClose: () ->
     EventScreen(
         draft = current,
         context = context,
-        onChange = { draft = it },
+        onChange = { writing = event.changed(it) },
         onSave = { saved ->
             scope.launch {
-                graph.events.save(eventOf(saved, stored, zone))
+                graph.events.save(eventOf(saved.copy(title = line.nameIn(saved.title)), stored, zone))
                 graph.eventAlerts.reschedule()
-                onClose()
+                onSaved(saved.date)
             }
         },
         onDelete = stored?.let { event ->
@@ -74,6 +93,7 @@ fun EventDestination(graph: AppGraph, id: Long, date: LocalDate?, onClose: () ->
             }
         },
         onClose = onClose,
+        line = line,
     )
 }
 

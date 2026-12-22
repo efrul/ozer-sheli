@@ -373,6 +373,8 @@
     <string name="reminder_new_title">תזכורת חדשה</string>
     <string name="reminder_edit_title">עריכת תזכורת</string>
     <string name="reminder_text_label">על מה להזכיר?</string>
+    <!-- Under what a new reminder is of: its line says when, too. -->
+    <string name="reminder_free_text">אפשר לכתוב או לומר גם מתי: ״לקנות חלב מחר בשמונה״.</string>
     <string name="reminder_when">מתי</string>
     <string name="reminder_today">היום</string>
     <string name="reminder_in_hour">בעוד שעה</string>

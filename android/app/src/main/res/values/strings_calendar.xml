@@ -6,11 +6,6 @@
     <string name="calendar_next">החודש הבא</string>
     <string name="calendar_today">היום</string>
     <string name="calendar_add">אירוע חדש</string>
-    <!-- %1$s: the weekday, "רביעי". -->
-    <string name="calendar_add_hint">הוספה ליום %1$s</string>
-    <!-- %1$s: the weekday; %2$s: the title; %3$s: the time, or "כל היום". -->
-    <string name="calendar_added">הוספתי ליום %1$s: %2$s, %3$s</string>
-    <string name="calendar_edit">עריכה</string>
     <string name="calendar_pick">בחירת חודש או תאריך</string>
     <string name="calendar_previous_year">השנה הקודמת</string>
     <string name="calendar_next_year">השנה הבאה</string>
@@ -50,6 +45,8 @@
     <string name="event_place">מקום</string>
     <string name="event_note">הערה</string>
     <string name="event_title">שם האירוע</string>
+    <!-- Under the name of a new event: its line says when, too. -->
+    <string name="event_free_text">אפשר לכתוב או לומר גם מתי: ״פגישה עם דני מחר בשתיים״.</string>
     <string name="event_when">מתי</string>
     <string name="event_start">התחלה</string>
     <!-- %1$s: the time it starts, "19:00". -->

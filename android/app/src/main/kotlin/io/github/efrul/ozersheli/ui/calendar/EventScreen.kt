@@ -44,7 +44,6 @@ import io.github.efrul.ozersheli.designsystem.component.GroupSwitchRow
 import io.github.efrul.ozersheli.designsystem.component.GroupTitle
 import io.github.efrul.ozersheli.designsystem.component.RowGroup
 import io.github.efrul.ozersheli.designsystem.component.RowTone
-import io.github.efrul.ozersheli.designsystem.component.TitleField
 import io.github.efrul.ozersheli.designsystem.component.rowDetailStyle
 import io.github.efrul.ozersheli.designsystem.component.rowTitleStyle
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
@@ -54,6 +53,8 @@ import io.github.efrul.ozersheli.ui.common.ActionIcon
 import io.github.efrul.ozersheli.ui.common.AlertPanel
 import io.github.efrul.ozersheli.ui.common.AlertStylePanel
 import io.github.efrul.ozersheli.ui.common.AlertStyleRow
+import io.github.efrul.ozersheli.ui.common.FreeLine
+import io.github.efrul.ozersheli.ui.common.FreeTitleField
 import io.github.efrul.ozersheli.ui.common.HoursDialog
 import io.github.efrul.ozersheli.ui.common.LocalAlertStyle
 import io.github.efrul.ozersheli.ui.common.TOP_BAR_HEIGHT
@@ -77,10 +78,11 @@ data class EventContext(
 
 /**
  * A new event, or one to change (docs/design/screens.md §14, sketches `cal-add` and `cal-add-2`, U22): a name, which
- * calendar the date is chosen by, the date, the time or all day, the repeat, the alerts, a place and a note. By a Hebrew
- * date the Gregorian day
- * shows at once, with how long until it, and a time after sunset says that the Hebrew date has already turned. A date
- * not in every year (Adar, the 30th of a short month) asks once, when it is saved, what happens in other years.
+ * calendar the date is chosen by, the date, the time or all day, the repeat, the alerts, a place and a note. The name
+ * of a new one may say the rest too, typed or dictated ([line]), and [draft] is then with what it said. By a Hebrew date the
+ * Gregorian day shows at once, with how long until it, and a time after sunset says that the Hebrew date has already
+ * turned. A date not in every year (Adar, the 30th of a short month) asks once, when it is saved, what happens in other
+ * years.
  */
 @Composable
 fun EventScreen(
@@ -91,6 +93,7 @@ fun EventScreen(
     onDelete: (() -> Unit)?,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    line: FreeLine = FreeLine(draft.title),
 ) {
     var question by remember { mutableStateOf<RuleQuestion?>(null) }
     var picking by remember { mutableStateOf<Picking?>(null) }
@@ -137,11 +140,12 @@ fun EventScreen(
             contentPadding = PaddingValues(top = 4.dp, bottom = 28.dp),
         ) {
             item(key = "title") {
-                TitleField(
-                    value = draft.title,
+                FreeTitleField(
+                    line = line,
                     label = stringResource(R.string.event_title),
                     onChange = { onChange(draft.copy(title = it)) },
                     focus = draft.id == 0L,
+                    hint = stringResource(R.string.event_free_text).takeIf { draft.id == 0L },
                 )
             }
             item(key = "when") {
@@ -434,4 +438,4 @@ private fun RuleDialog(question: RuleQuestion, onDismiss: () -> Unit, onRule: (S
     )
 }
 
-private val REPEATS = listOf("NONE", "HEBREW_YEARLY", "YEARLY", "WEEKLY")
+private val REPEATS = listOf("NONE", "DAILY", "WEEKLY", "MONTHLY", "HEBREW_YEARLY", "YEARLY")

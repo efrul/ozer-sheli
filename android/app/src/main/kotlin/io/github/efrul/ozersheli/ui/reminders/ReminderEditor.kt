@@ -21,6 +21,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -39,12 +40,12 @@ import io.github.efrul.ozersheli.designsystem.component.FilterPill
 import io.github.efrul.ozersheli.designsystem.component.GroupRow
 import io.github.efrul.ozersheli.designsystem.component.GroupTitle
 import io.github.efrul.ozersheli.designsystem.component.RowGroup
-import io.github.efrul.ozersheli.designsystem.component.TitleField
 import io.github.efrul.ozersheli.designsystem.component.rowDetailStyle
 import io.github.efrul.ozersheli.designsystem.component.rowTitleStyle
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.engine.HebrewText
+import io.github.efrul.ozersheli.nlu.TimePreference
 import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.ui.calendar.DatePanel
 import io.github.efrul.ozersheli.ui.calendar.LocalDateAsking
@@ -52,9 +53,11 @@ import io.github.efrul.ozersheli.ui.calendar.gregorianDate
 import io.github.efrul.ozersheli.ui.common.ActionIcon
 import io.github.efrul.ozersheli.ui.common.AlertStylePanel
 import io.github.efrul.ozersheli.ui.common.AlertStyleRow
+import io.github.efrul.ozersheli.ui.common.FreeTitleField
 import io.github.efrul.ozersheli.ui.common.LocalAlertStyle
 import io.github.efrul.ozersheli.ui.common.TOP_BAR_HEIGHT
 import io.github.efrul.ozersheli.ui.common.TimeDialog
+import io.github.efrul.ozersheli.ui.common.rememberFreeLine
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -105,7 +108,8 @@ data class ReminderDraft(
 
 /**
  * A reminder to create or to change, over the whole screen, like the editor of an event (docs/design/screens.md §5): what
- * to remind of, the day and the time with the usual choices as pills, the repeat, how it alerts, and the priority. A
+ * to remind of, the day and the time with the usual choices as pills, the repeat, how it alerts, and the priority. What
+ * a new one is of may say when, too, typed or dictated ("לקנות חלב מחר בשמונה"). A
  * yearly Hebrew repeat shows the Hebrew date, and asks the one question that date needs, if any: which Adar of a leap
  * year a date in Adar falls in, or what the 30th of a month is in a year that has only 29 days (ADR-0020). The time is
  * asked for right after another date.
@@ -132,7 +136,20 @@ private fun ReminderEditor(
     onSave: (ReminderDraft) -> Unit,
     onClose: () -> Unit,
 ) {
-    var draft by remember(initial) { mutableStateOf(initial) }
+    var writing by remember(initial) { mutableStateOf(ReminderWriting(initial, now)) }
+    // A reminder that is there already, and one that a note gave its name, have only a name.
+    val free = initial.id == 0L && initial.text.isEmpty()
+    val opened = rememberUpdatedState(now)
+    val line = rememberFreeLine(
+        written = writing.draft.text,
+        free = free,
+        now = { opened.value },
+        onWritten = { writing = writing.copy(draft = writing.draft.copy(text = it)) },
+        prefer = TimePreference.FUTURE,
+    )
+    val reminder = writing.copy(said = line.said)
+    val draft = reminder.shown.copy(text = line.text)
+    val change = { to: ReminderDraft -> writing = reminder.changed(to) }
     var picking by remember { mutableStateOf<Picking?>(null) }
     val today = now.toLocalDate()
     val past = !draft.at.isAfter(now)
@@ -151,7 +168,7 @@ private fun ReminderEditor(
                 navigationIcon = { ActionIcon(OzerIcons.Close, stringResource(R.string.action_cancel), onClose) },
                 actions = {
                     Button(
-                        onClick = { onSave(draft.withHebrewRule(initial)) },
+                        onClick = { onSave(draft.copy(text = line.nameIn(draft.text)).withHebrewRule(initial)) },
                         enabled = draft.text.isNotBlank() && !past,
                         modifier = Modifier.padding(end = OzerTheme.spacing.item),
                     ) { Text(stringResource(R.string.action_save)) }
@@ -167,17 +184,17 @@ private fun ReminderEditor(
             contentPadding = PaddingValues(top = 4.dp, bottom = 28.dp),
         ) {
             item(key = "text") {
-                TitleField(
-                    value = draft.text,
+                FreeTitleField(
+                    line = line,
                     label = stringResource(R.string.reminder_text_label),
-                    onChange = { draft = draft.copy(text = it) },
+                    onChange = { change(draft.copy(text = it)) },
                     focus = initial.id == 0L,
-                    singleLine = false,
+                    hint = stringResource(R.string.reminder_free_text).takeIf { free },
                 )
             }
             item(key = "when") {
                 GroupTitle(stringResource(R.string.reminder_when))
-                ReadyTimes(draft, now) { draft = it }
+                ReadyTimes(draft, now, change)
                 WhenGroup(draft, today, onPick = { picking = it })
                 if (draft.text.isNotBlank() && past) {
                     Text(
@@ -193,9 +210,9 @@ private fun ReminderEditor(
             item(key = "repeat") {
                 GroupTitle(stringResource(R.string.reminder_repeat))
                 Pills(ReminderRepeat.entries, draft.repeat, { stringResource(repeatLabel(it)) }) {
-                    draft = draft.copy(repeat = it)
+                    change(draft.copy(repeat = it))
                 }
-                if (draft.repeat == ReminderRepeat.HEBREW_YEARLY) HebrewYearlyChoice(draft, initial) { draft = it }
+                if (draft.repeat == ReminderRepeat.HEBREW_YEARLY) HebrewYearlyChoice(draft, initial, change)
             }
             item(key = "alert") {
                 GroupTitle(stringResource(R.string.alerts_title))
@@ -204,7 +221,7 @@ private fun ReminderEditor(
             item(key = "priority") {
                 GroupTitle(stringResource(R.string.reminder_priority))
                 Pills(PRIORITIES, draft.priority, { stringResource(priorityLabel(it)) }) {
-                    draft = draft.copy(priority = it)
+                    change(draft.copy(priority = it))
                 }
             }
         }
@@ -214,7 +231,7 @@ private fun ReminderEditor(
             start = draft.date,
             today = today,
             onDate = {
-                draft = draft.copy(date = it)
+                change(draft.copy(date = it))
                 picking = Picking.TIME
             },
             onDismiss = { picking = null },
@@ -224,7 +241,7 @@ private fun ReminderEditor(
         Picking.TIME -> TimeDialog(
             time = draft.time,
             onTime = {
-                draft = draft.copy(time = it)
+                change(draft.copy(time = it))
                 picking = null
             },
             onDismiss = { picking = null },
@@ -235,7 +252,7 @@ private fun ReminderEditor(
             chosen = draft.alertStyle,
             usual = LocalAlertStyle.current,
             onPick = {
-                draft = draft.copy(alertStyle = it)
+                change(draft.copy(alertStyle = it))
                 picking = null
             },
             onDismiss = { picking = null },

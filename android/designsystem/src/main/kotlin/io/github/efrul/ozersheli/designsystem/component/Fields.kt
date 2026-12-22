@@ -27,13 +27,22 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 
-/** The name of what an editor makes, in the large field on its top; with [focus] the keyboard opens on it. */
+/**
+ * The name of what an editor makes, in the large field on its top; with [focus] the keyboard opens on it. A field that
+ * reads more than a name out of its words has them [marked], and [trailing] is a button at its end, such as a
+ * microphone. Even when it is not a [singleLine], Enter closes the keyboard.
+ */
 @Composable
 fun TitleField(
     value: String,
@@ -42,17 +51,23 @@ fun TitleField(
     modifier: Modifier = Modifier,
     focus: Boolean = false,
     singleLine: Boolean = true,
+    readOnly: Boolean = false,
+    marked: List<IntRange> = emptyList(),
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val requester = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (focus && value.isEmpty()) runCatching { requester.requestFocus() } }
     val colors = MaterialTheme.colorScheme
     val style = rowTitleStyle.copy(fontSize = 18.sp, lineHeight = 24.sp, color = colors.onSurface)
+    val mark = SpanStyle(color = colors.onPrimaryContainer, background = colors.primaryContainer)
     BasicTextField(
         value = value,
-        onValueChange = onChange,
+        onValueChange = { onChange(if (singleLine) it else it.replace('\n', ' ')) },
+        readOnly = readOnly,
         textStyle = style,
         singleLine = singleLine,
         cursorBrush = SolidColor(colors.primary),
+        visualTransformation = remember(marked, mark) { Marked(marked, mark) },
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.Sentences,
             imeAction = ImeAction.Done,
@@ -63,25 +78,42 @@ fun TitleField(
             .focusRequester(requester)
             .semantics { contentDescription = label },
         decorationBox = { field ->
-            Box(
+            Row(
                 modifier = Modifier
                     .background(colors.surfaceContainerHigh, OzerTheme.shapes.card)
                     .heightIn(min = 60.dp)
-                    .padding(horizontal = 18.dp, vertical = 12.dp),
-                contentAlignment = Alignment.CenterStart,
+                    .padding(start = 18.dp, end = if (trailing == null) 18.dp else 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (value.isEmpty()) {
-                    Text(
-                        label,
-                        style = style,
-                        color = colors.onSurfaceVariant,
-                        modifier = Modifier.clearAndSetSemantics {},
-                    )
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .padding(vertical = 12.dp),
+                    Alignment.CenterStart,
+                ) {
+                    if (value.isEmpty()) {
+                        Text(
+                            label,
+                            style = style,
+                            color = colors.onSurfaceVariant,
+                            modifier = Modifier.clearAndSetSemantics {},
+                        )
+                    }
+                    field()
                 }
-                field()
+                trailing?.invoke()
             }
         },
     )
+}
+
+/** Marks the words at [ranges] with [style]; a range past the end of a text that has just changed is left out. */
+private class Marked(private val ranges: List<IntRange>, private val style: SpanStyle) : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val marked = AnnotatedString.Builder(text)
+        for (range in ranges) if (range.last < text.length) marked.addStyle(style, range.first, range.last + 1)
+        return TransformedText(marked.toAnnotatedString(), OffsetMapping.Identity)
+    }
 }
 
 /** A line of text to fill in, as a row of a [RowGroup]; it grows with its text unless it is a [singleLine]. */
