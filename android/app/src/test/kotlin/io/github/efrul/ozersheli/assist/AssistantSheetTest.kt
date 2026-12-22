@@ -37,12 +37,14 @@ import io.github.efrul.ozersheli.engine.FollowUp
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.ResultCard
 import io.github.efrul.ozersheli.screenshots.Shots
+import io.github.efrul.ozersheli.stt.SpeechError
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * The answer as a sheet (the design review, D20 and D25): a drag down closes it, a drag up or a tap on its handle makes it
@@ -170,6 +172,20 @@ class AssistantSheetTest {
         val bar = compose.onNodeWithText("עוד משהו?").fetchSemanticsNode().boundsInRoot
         val undo = compose.onNodeWithText("ביטול").fetchSemanticsNode().boundsInRoot
         assertTrue("the buttons end above the bar", undo.bottom < bar.top)
+    }
+
+    /** "הרשאת מיקרופון" was cut to "הרשאת" in half of a small phone. */
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE, fontScale = 1.3f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun twoButtonsThatAreTooLongForALineAreOneOverTheOther() {
+        fun top(label: String) = compose.onNodeWithText(label).fetchSemanticsNode().boundsInRoot.top
+        var state by mutableStateOf(result)
+        show { state }
+        assertEquals("side by side", top("ביטול"), top("עריכה"), 1f)
+        state = AssistantUiState(phase = AssistantPhase.RESULT, result = SpeechError.PERMISSION.toResultUi())
+        compose.waitForIdle()
+        assertTrue("one over the other", top("הרשאת מיקרופון") + 40f < top("הקלדה במקום"))
     }
 
     /** An answer of many lines, with a button and a follow-up: far more than fits on the small phone. */

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -23,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -32,6 +34,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.efrul.ozersheli.R
@@ -307,30 +310,68 @@ private fun AnswerRow(row: ResultRow, next: Boolean, onEvent: (AssistantEvent) -
     )
 }
 
-/** The buttons share the width: undo and cancel outlined, as a way back, and the others tonal or filled (D7). */
+/** The buttons: undo and cancel outlined, as a way back, and the others tonal or filled (D7). */
 @Composable
 private fun AnswerActions(actions: List<ResultAction>, onAction: (ResultAction) -> Unit) {
-    FlowRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .padding(top = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        // Two buttons share the width; more wrap at their own size.
-        val share = if (actions.size <= 2) Modifier.weight(1f) else Modifier
-        actions.forEach { action ->
-            val onClick = { onAction(action) }
-            val label: @Composable () -> Unit = {
-                Icon(painterResource(action.icon), contentDescription = null, Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(action.label), maxLines = 1)
+    val place = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 16.dp)
+        .padding(top = 14.dp)
+    val buttons = @Composable { actions.forEach { action -> AnswerButton(action, onClick = { onAction(action) }) } }
+    if (actions.size <= 2) {
+        ButtonPair(place, buttons)
+    } else {
+        // More than two wrap, each at its own size.
+        FlowRow(
+            modifier = place,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) { buttons() }
+    }
+}
+
+@Composable
+private fun AnswerButton(action: ResultAction, onClick: () -> Unit) {
+    val label: @Composable RowScope.() -> Unit = {
+        Icon(painterResource(action.icon), contentDescription = null, Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(action.label), maxLines = 1)
+    }
+    when {
+        action.primary -> Button(onClick = onClick, content = label)
+        action.back -> OutlinedButton(onClick = onClick, content = label)
+        else -> FilledTonalButton(onClick = onClick, content = label)
+    }
+}
+
+/**
+ * One or two buttons over the whole width: side by side, in equal parts when both labels fit in them, or one over the
+ * other when they can't be read in one line ("הרשאת מיקרופון" with "הקלדה במקום" on a small phone).
+ */
+@Composable
+private fun ButtonPair(modifier: Modifier, buttons: @Composable () -> Unit) {
+    Layout(buttons, modifier) { measurables, constraints ->
+        val gap = 8.dp.roundToPx()
+        val room = constraints.maxWidth - gap * (measurables.size - 1)
+        val needed = measurables.map { it.maxIntrinsicWidth(Constraints.Infinity) }
+        val spare = room - needed.sum()
+        val part = room / measurables.size
+        val oneLine = spare >= 0
+        val placeables = measurables.mapIndexed { i, button ->
+            val width = when {
+                !oneLine -> constraints.maxWidth
+                needed.all { it <= part } -> part
+                else -> needed[i] + spare / measurables.size
             }
-            when {
-                action.primary -> Button(onClick = onClick, modifier = share) { label() }
-                action.back -> OutlinedButton(onClick = onClick, modifier = share) { label() }
-                else -> FilledTonalButton(onClick = onClick, modifier = share) { label() }
+            button.measure(Constraints.fixedWidth(width))
+        }
+        // One over the other they are apart by the space that a touch target has around the button itself.
+        val height = if (oneLine) placeables.maxOf { it.height } else placeables.sumOf { it.height }
+        layout(constraints.maxWidth, height) {
+            var at = 0
+            placeables.forEach { button ->
+                if (oneLine) button.placeRelative(at, 0) else button.placeRelative(0, at)
+                at += if (oneLine) button.width + gap else button.height
             }
         }
     }
