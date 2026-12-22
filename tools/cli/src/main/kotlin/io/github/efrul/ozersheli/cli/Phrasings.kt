@@ -11,11 +11,15 @@ import kotlin.io.path.readLines
 
 /**
  * The requests of `nlu-data/phrasings`, which only the learned layer reads (docs/nlu/learned-layer.md §3): those that were
- * written for it, those that no tool answers, and requests of people from a public set. Its README has the formats.
+ * written for it in two ways, those that no tool answers, and requests of people from a public set. Its README has the
+ * formats.
  */
 object Phrasings {
     /** Written for the layer: `{"tool": …, "text": …}` in a line. */
     const val WRITTEN = "tools.jsonl"
+
+    /** Written for the layer as if many different people had asked, each once: the tool and the text. */
+    const val ASKED = "asked.tsv"
 
     /** Requests that no tool answers, one in a line. */
     const val NONE = "none.txt"
@@ -35,13 +39,17 @@ object Phrasings {
                 }
                 read
             }
-        return read(WRITTEN, ::written) + read(NONE) { LearningLine(it.trim(), ToolNet.NONE) } + read(PEOPLE, ::people)
+        return read(WRITTEN, ::written) + read(ASKED, ::asked) +
+            read(NONE) { LearningLine(it.trim(), ToolNet.NONE) } + read(PEOPLE, ::people)
     }
 
     private fun written(line: String): LearningLine {
         val row = Json.parseToJsonElement(line) as JsonObject
         return LearningLine((row["text"] as JsonPrimitive).content, (row["tool"] as JsonPrimitive).content)
     }
+
+    private fun asked(line: String): LearningLine? =
+        line.split('\t').takeIf { it.size == 2 }?.let { (tool, text) -> LearningLine(text, tool) }
 
     private fun people(line: String): LearningLine? =
         line.split('\t').takeIf { it.size == 3 }?.let { (_, tool, text) -> LearningLine(text, tool) }

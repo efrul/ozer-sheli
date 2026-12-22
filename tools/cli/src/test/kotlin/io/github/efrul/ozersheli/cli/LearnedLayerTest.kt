@@ -35,9 +35,11 @@ class LearnedLayerTest {
         )
 
         val lines = repo.resolve("build/learned/lines.tsv").bufferedReader().use(LearningLine::readAll)
-        // An example, a written request, one that no tool answers, one of people, and one made from a sentence.
+        // An example, a request written in each of two ways, one that no tool answers, one of people, and those made from
+        // the sentences.
         assertTrue(LearningLine("כמה זה שבע כפול שש", "sample.calc") in lines, lines.toString())
         assertTrue(LearningLine("שלא אשכח להתקשר לרופא", "sample.note") in lines, lines.toString())
+        assertTrue(LearningLine("יש לי בראש משהו שאסור לשכוח", "sample.note") in lines, lines.toString())
         assertTrue(LearningLine("ספר לי סיפור", ToolNet.NONE) in lines, lines.toString())
         assertTrue(LearningLine("כמה זה עשר ועוד חמש", "sample.calc") in lines, lines.toString())
         assertTrue(lines.count { it.tool == "sample.note" } > 12, lines.toString())
