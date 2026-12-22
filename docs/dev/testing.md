@@ -80,9 +80,11 @@ tools/apk-run/run.sh --apk path/to/app.apk --scenarios my.json
 ozer bench                               # כל המבחן, מול baseline.json
 ozer bench --pack notes --noise          # חבילה אחת, עם רעש
 ozer bench --report build/bench.md       # דוח Markdown (ה-CI מצרף אותו לסיכום העבודה)
+ozer learn -o build/learned && ozer bench --learned build/learned   # גם מה השכבה הלומדת מוסיפה
 ```
 
-הפורמט, המדדים והיעדים: [nlu/evaluation.md](../nlu/evaluation.md).
+הפורמט, המדדים והיעדים: [nlu/evaluation.md](../nlu/evaluation.md). שינוי ב-`nlu-data/phrasings` או בקוד הלמידה מודדים ב-`--learned`, גם על
+`--data nlu-data/benchmark/blind` ו-`--data nlu-data/benchmark/massive`, ומשווים לטבלאות ב-[learned-layer.md §6](../nlu/learned-layer.md#6-מה-נמדד).
 
 ## 6. ב-CI
 
