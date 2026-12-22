@@ -101,6 +101,15 @@ class AppIndex(private val context: Context, private val io: CoroutineDispatcher
         return find(trimmed, limit = 1).firstOrNull()?.app
     }
 
+    /** The apps that take [intent], such as every maps app for a place; this one is not among them. */
+    suspend fun taking(intent: Intent): List<AppEntry> {
+        val packages = withContext(io) {
+            context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+                .mapTo(HashSet()) { it.activityInfo.packageName }
+        }
+        return all().filter { it.packageName in packages }.distinctBy { it.packageName }
+    }
+
     fun launchIntent(app: AppEntry): Intent = Intent(Intent.ACTION_MAIN)
         .addCategory(Intent.CATEGORY_LAUNCHER)
         .setComponent(app.component)

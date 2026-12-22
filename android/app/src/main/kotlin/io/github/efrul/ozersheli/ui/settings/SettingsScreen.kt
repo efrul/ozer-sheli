@@ -377,7 +377,7 @@ fun SettingsScreen(
                                     SettingRow(
                                         title = stringResource(choice.kind.title),
                                         body = defaultAppLabel(choice.current),
-                                        onClick = { pickApp = choice.kind },
+                                        onClick = { pickApp = choice.kind }.takeIf { choice.possible },
                                     )
                                 }
                             }
@@ -991,6 +991,7 @@ private fun defaultAppLabel(current: DefaultAppChoice.Current): String = when (c
     is DefaultAppChoice.Current.App -> current.label
     DefaultAppChoice.Current.Asks -> stringResource(R.string.settings_default_ask)
     DefaultAppChoice.Current.Android -> stringResource(R.string.settings_default_android)
+    DefaultAppChoice.Current.Nothing -> stringResource(R.string.settings_default_nothing)
 }
 
 /**
@@ -1017,6 +1018,12 @@ private fun DefaultAppDialog(choice: DefaultAppChoice, onPick: (String?) -> Unit
                         onPick(ChoiceStore.ASK)
                     }
                 }
+                Text(
+                    stringResource(R.string.settings_default_installed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },

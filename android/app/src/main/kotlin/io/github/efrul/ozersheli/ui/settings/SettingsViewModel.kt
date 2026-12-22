@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -51,6 +52,11 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     private val packs: StateFlow<SkillRegistry?> = graph.packStore.revision.map {
         graph.engineFactory.loadRegistry().registry
     }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The rows of "ברירות מחדל", by the apps that are on the phone now: null until the packs were read. */
+    private val defaultApps = combine(packs, graph.settings.keptAnswers, refreshes) { packs, kept, _ ->
+        packs?.let { DefaultAppChoice.of(it, kept, graph.availability(), otherApps(), appNames()::get) }
+    }.flowOn(Dispatchers.IO)
 
     val state: StateFlow<SettingsUiState> = combine(
         graph.settings.assistant,
@@ -128,9 +134,9 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         state.copy(calendar = calendar, calendarReadable = graph.phoneCalendar.canRead())
     }.combine(graph.settings.alertStyle) { state, style ->
         state.copy(alertStyle = style, fullScreenAllowed = graph.capabilities.canShowFullScreen())
-    }.flowOn(Dispatchers.IO).combine(packs) { state, packs ->
+    }.flowOn(Dispatchers.IO).combine(defaultApps.onStart { emit(null) }) { state, apps ->
         // The packs' files take a while to read: the rest of the screen does not wait for them.
-        if (packs == null) state else state.copy(defaultApps = DefaultAppChoice.of(packs, state.keptAnswers))
+        if (apps == null) state else state.copy(defaultApps = apps)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     /** "אפשר גם לומר" of each topic: read once, from the sentences that pass their packs' tests. */
@@ -142,6 +148,14 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
             }.toMap(),
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    private suspend fun appNames(): Map<String, String> = graph.appIndex.all().associate { it.packageName to it.label }
+
+    /** The apps that take what a default app opens, also those no pack knows. */
+    private suspend fun otherApps(): Map<DefaultAppKind, List<DefaultAppOption>> =
+        DefaultAppKind.entries.associateWith { kind ->
+            kind.opens?.let { graph.appIndex.taking(it()) }.orEmpty().map { DefaultAppOption(it.packageName, it.label) }
+        }
 
     /** Keeps [value] as the app of [key] ("ברירות מחדל"): an id, [ChoiceStore.ASK], or null for the default. */
     fun setDefaultApp(key: String, value: String?) {

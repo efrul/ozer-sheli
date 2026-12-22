@@ -659,6 +659,8 @@
     <string name="settings_default_timer">טיימר</string>
     <string name="settings_default_ask">לשאול בכל פעם</string>
     <string name="settings_default_android">ברירת המחדל של אנדרואיד</string>
+    <string name="settings_default_nothing">אין בטלפון אפליקציה מתאימה</string>
+    <string name="settings_default_installed">כאן מופיע רק מה שמותקן בטלפון.</string>
     <string name="settings_voice_always">תמיד</string>
     <string name="settings_voice_always_body">גם כשהבקשה הוקלדה או נבחרה בנגיעה</string>
     <string name="settings_voice_spoken">כשהבקשה נאמרה בדיבור</string>
