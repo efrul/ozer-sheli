@@ -382,6 +382,9 @@ Write them as if different people asked, each in their own words: a question, a 
 word. Changing only a value or an opening word adds nothing. 40 of them give most of the gain; 200 is the most a tool may
 have, because the phone learns them itself.
 
+The layer already knows how people ask for some things that no tool did yet (coffee, email, a taxi, jokes, games, takeaway,
+a smart plug). It recognizes such a tool by its first 10 `examples`, so make those the most ordinary requests.
+
 Expected param formats: datetime `"YYYY-MM-DDTHH:MM"`, time `"HH:MM"`, date `"YYYY-MM-DD"`, duration in seconds,
 numbers as numbers, enums as their `id`, entities as the spoken text.
 
