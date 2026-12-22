@@ -153,7 +153,7 @@ fun AutomationScreen(
                         onClick = actions.onRunNow,
                         contentPadding = PaddingValues(start = 12.dp, end = 18.dp),
                     ) {
-                        Icon(painterResource(OzerIcons.Play), contentDescription = null, Modifier.size(20.dp))
+                        Icon(painterResource(OzerIcons.Run), contentDescription = null, Modifier.size(20.dp))
                         Text(stringResource(R.string.automation_run_now), Modifier.padding(start = 6.dp))
                     }
                 }
@@ -512,7 +512,7 @@ private fun PagePanel(
         ) {
             GroupRow(
                 title = stringResource(R.string.automation_try),
-                icon = OzerIcons.Play,
+                icon = OzerIcons.Run,
                 onClick = {
                     onDismiss()
                     index?.let(actions.onTryStep)

@@ -10,7 +10,9 @@
   `HorizontalFloatingToolbar`, `SegmentedListItem`, `LinearWavyProgressIndicator`, סגנונות `*Emphasized`.
 - רכיבים שעדיין ניסיוניים (`LoadingIndicator`, `MaterialShapes`) מבודדים במודול `android:designsystem`, כדי ששינוי API יפגע במקום אחד.
 - **RTL מלא:** מתחילים מימין. משתמשים רק ב-start/end. אייקונים כיווניים (חצים, "הבא", התקדמות) מתהפכים.
-  שעון, מדיה, חיפוש ומספרים לא מתהפכים. טקסט מעורב עברית-אנגלית מוצג עם `TextDirection.Content`.
+  שעון, מדיה, חיפוש ומספרים לא מתהפכים. משולש שמריץ או מנסה משהו (משפט ב"מה אפשר לבקש", "הרצה עכשיו") הוא לא של נגן,
+  ולכן הוא מצביע שמאלה (`OzerIcons.Run`, לבקשת בעל המאגר); בסטופר ובנגן הוא נשאר ימינה (`OzerIcons.Play`). טקסט מעורב
+  עברית-אנגלית מוצג עם `TextDirection.Content`.
 
 ## 2. צבע
 

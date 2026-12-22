@@ -49,7 +49,7 @@ fun skillIcon(skill: Skill): Int = when (skill.id) {
     "app.ankidroid" -> OzerIcons.Learn
     "core.automation" -> OzerIcons.Schedule
     "core.automation.device" -> OzerIcons.Bolt
-    "app.macrodroid" -> OzerIcons.Play
+    "app.macrodroid" -> OzerIcons.Run
     "core.assistant" -> OzerIcons.Sparkle
     else -> if (skill.icon == null) OzerIcons.Extension else OzerIcons.byName(skill.icon)
 }

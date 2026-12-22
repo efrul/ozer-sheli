@@ -290,7 +290,7 @@ private fun ListMenu(state: AutomationsUiState, actions: AutomationsActions, onL
         OzerMenu(open = menu, onDismiss = { menu = false }) {
             MenuItem(
                 text = stringResource(if (state.paused) R.string.automations_continue else R.string.automations_pause),
-                icon = if (state.paused) OzerIcons.Play else OzerIcons.Pause,
+                icon = if (state.paused) OzerIcons.Run else OzerIcons.Pause,
             ) {
                 menu = false
                 actions.onPause(!state.paused)

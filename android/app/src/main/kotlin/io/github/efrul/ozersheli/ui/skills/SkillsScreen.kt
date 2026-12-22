@@ -114,7 +114,7 @@ private fun SkillAskRow(skill: Skill, onOpen: () -> Unit, onTry: (SkillSentence)
             {
                 IconButton(onClick = { onTry(it) }) {
                     Icon(
-                        painterResource(OzerIcons.Play),
+                        painterResource(OzerIcons.Run),
                         contentDescription = stringResource(R.string.skills_try_named, it.text),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

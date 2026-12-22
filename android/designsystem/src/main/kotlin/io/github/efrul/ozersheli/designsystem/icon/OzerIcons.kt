@@ -76,7 +76,11 @@ object OzerIcons {
 
     @DrawableRes val Volume = R.drawable.ic_volume_up
 
+    /** A player's or a stopwatch's: points right everywhere. To run or try something, [Run]. */
     @DrawableRes val Play = R.drawable.ic_play_arrow_fill
+
+    /** Runs or tries something, in reading order: points left in RTL. */
+    @DrawableRes val Run = R.drawable.ic_run_fill
 
     @DrawableRes val Pause = R.drawable.ic_pause_fill
 
