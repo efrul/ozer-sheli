@@ -306,10 +306,10 @@ class AssistActivity : ComponentActivity() {
     }
 
     private fun onChip(chip: ChipItem) {
-        val create = createIntent(this, chip)
+        val opens = openIntent(this, chip)
         when {
-            create != null -> {
-                startActivity(create)
+            opens != null -> {
+                startActivity(opens)
                 finish()
             }
 

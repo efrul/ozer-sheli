@@ -108,9 +108,9 @@ data class StopAnswer(val name: String, val code: String, val lines: List<Line>)
     }
 }
 
-private fun Map<*, *>.text(key: String): String? = this[key]?.toString()?.ifBlank { null }
+internal fun Map<*, *>.text(key: String): String? = this[key]?.toString()?.ifBlank { null }
 
 private fun Map<*, *>.number(key: String): Int? = (this[key] as? Number)?.toInt()
 
-private fun Map<*, *>.objects(key: String): List<Map<*, *>> =
+internal fun Map<*, *>.objects(key: String): List<Map<*, *>> =
     (this[key] as? List<*>)?.filterIsInstance<Map<*, *>>().orEmpty()

@@ -31,8 +31,8 @@ import io.github.efrul.ozersheli.assist.AssistantUiState
 import io.github.efrul.ozersheli.assist.ChipKeys
 import io.github.efrul.ozersheli.assist.ResultAction
 import io.github.efrul.ozersheli.assist.autoCloseMillis
-import io.github.efrul.ozersheli.assist.createIntent
 import io.github.efrul.ozersheli.assist.createMenuItems
+import io.github.efrul.ozersheli.assist.openIntent
 import io.github.efrul.ozersheli.assist.runChipAction
 import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.SystemSettings
@@ -103,9 +103,15 @@ internal fun rememberAssistantHost(
     }
 
     fun onChip(event: AssistantEvent.Chip) {
-        val create = createIntent(context, event.chip)
+        val opens = openIntent(context, event.chip)
         when {
-            create != null -> open(MainActivity.routeFor(create))
+            // A screen of the app opens in its place, and an event of the phone's calendar in the calendar app.
+            opens?.component != null -> open(MainActivity.routeFor(opens))
+
+            opens != null -> {
+                runCatching { context.startActivity(opens) }
+                assistant.reset()
+            }
 
             event.chip.key.startsWith(ChipKeys.ACTION) ->
                 scope.launch { graph.runChipAction(assistant, context, event.chip) }

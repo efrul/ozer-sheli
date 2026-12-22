@@ -273,9 +273,9 @@ class AssistantSession(context: Context) :
     }
 
     private fun onChip(chip: ChipItem) {
-        val create = createIntent(context, chip)
+        val opens = openIntent(context, chip)
         when {
-            create != null -> launch(create)
+            opens != null -> launch(opens)
 
             chip.key.startsWith(ChipKeys.TYPE) || chip.key == ChipKeys.OTHER ->
                 openActivity(WidgetIntents.MODE_TYPE, prefill = chip.key.removePrefix(ChipKeys.TYPE))

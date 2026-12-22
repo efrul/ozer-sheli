@@ -107,8 +107,8 @@ private const val WAITING_ALPHA = 0.5f
 
 /**
  * An answer, from the top: the request as it was heard, with a pencil that opens it to be fixed; the answer itself, in
- * large letters when it is short; its rows, the ways of a trip or the lines at a stop; buttons; and what is often asked
- * next. Something that was done is marked with a small check, and an answer to a question is not.
+ * large letters when it is short; its rows, the ways of a trip, the lines at a stop or what there is on a day; buttons;
+ * and what is often asked next. Something that was done is marked with a small check, and an answer to a question is not.
  */
 @Composable
 internal fun AnswerContent(
@@ -132,12 +132,24 @@ internal fun AnswerContent(
         }
         val trips = result.trips
         val stop = result.stop
+        val agenda = result.agenda
         when {
             trips != null -> TripsView(trips, onRemind = { trip, at ->
                 onEvent(AssistantEvent.Option(remind(trip, at)))
             })
 
             stop != null -> StopView(stop)
+
+            agenda != null -> {
+                // That there is nothing is said in words, and so is what is told beside it ("בוקר טוב!").
+                val told = !result.title.isNullOrEmpty()
+                if (told) AnswerWords(result, heard, onEvent)
+                AgendaView(
+                    answer = agenda,
+                    onOpen = { key, label -> onEvent(AssistantEvent.Chip(ChipItem(label, key = key))) },
+                    modifier = if (told && !agenda.isEmpty) Modifier.padding(top = 12.dp) else Modifier,
+                )
+            }
 
             else -> AnswerWords(result, heard, onEvent)
         }

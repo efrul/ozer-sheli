@@ -4,16 +4,22 @@ import android.app.Application
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.provider.CalendarContract
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.assist.AgendaKeys
 import io.github.efrul.ozersheli.assist.ChipKeys
 import io.github.efrul.ozersheli.assist.EngineFactory
-import io.github.efrul.ozersheli.assist.createIntent
 import io.github.efrul.ozersheli.assist.createMenuItems
+import io.github.efrul.ozersheli.assist.openIntent
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
+import io.github.efrul.ozersheli.platform.install
+import io.github.efrul.ozersheli.ui.calendar.DayEntry
+import io.github.efrul.ozersheli.ui.calendar.EntrySource
 import io.github.efrul.ozersheli.ui.navigation.AutomationEditRoute
 import io.github.efrul.ozersheli.ui.navigation.CalendarRoute
 import io.github.efrul.ozersheli.ui.navigation.EventRoute
@@ -27,6 +33,8 @@ import io.github.efrul.ozersheli.ui.navigation.SettingsRoute
 import io.github.efrul.ozersheli.ui.navigation.StopwatchRoute
 import io.github.efrul.ozersheli.ui.navigation.UpdatesRoute
 import io.github.efrul.ozersheli.ui.navigation.ZmanimRoute
+import io.github.efrul.ozersheli.ui.settings.SettingsTopic
+import io.github.efrul.ozersheli.ui.settings.SettingsTopicRoute
 import io.github.efrul.ozersheli.ui.skills.SkillsRoute
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import org.junit.Assert.assertEquals
@@ -122,7 +130,7 @@ class MainActivityIntentsTest {
     @Test
     fun `every item of the create menu opens the screen where it is made`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val routes = createMenuItems(context).associate { it.label to MainActivity.routeFor(createIntent(context, it)) }
+        val routes = createMenuItems(context).associate { it.label to MainActivity.routeFor(openIntent(context, it)) }
         val expected = mapOf(
             "אוטומציה" to AutomationEditRoute(),
             "רשימה" to ListsRoute(create = true),
@@ -131,7 +139,42 @@ class MainActivityIntentsTest {
             "פתק" to NoteRoute(),
         )
         assertEquals(expected, routes)
-        assertNull("any other chip is not one", createIntent(context, ChipItem("אחר…", key = ChipKeys.OTHER)))
+        assertNull("any other chip is not one", openIntent(context, ChipItem("אחר…", key = ChipKeys.OTHER)))
+    }
+
+    /** What is tapped in the answer to "מה יש לי היום" (docs/design/screens.md §18) is what opens. */
+    @Test
+    fun `a tap on an agenda opens the thing itself`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val friday = LocalDate.of(2026, 12, 25)
+        fun entry(source: EntrySource) = DayEntry("רופא", source, id = 7, beginMillis = 1_000, endMillis = 2_000)
+        fun opens(key: String) = MainActivity.routeFor(openIntent(context, ChipItem("רופא", key = key)))
+        assertEquals(EventRoute(id = 7), opens(AgendaKeys.entry(entry(EntrySource.OURS), friday)))
+        assertEquals(RemindersRoute(id = 7), opens(AgendaKeys.entry(entry(EntrySource.REMINDER), friday)))
+        assertEquals(CalendarRoute("2026-12-25"), opens(AgendaKeys.day(friday)))
+        assertEquals(EventRoute(date = "2026-12-25"), opens(AgendaKeys.newEvent(friday)))
+        assertEquals(RemindersRoute(create = true, date = "2026-12-25"), opens(AgendaKeys.newReminder(friday)))
+        assertEquals(SettingsTopicRoute(SettingsTopic.CALENDAR.name), opens(AgendaKeys.CONNECT))
+
+        // An event of the phone's own calendar is the calendar app's, and without one our calendar shows its day.
+        val key = AgendaKeys.entry(entry(EntrySource.DEVICE), friday)
+        assertEquals(CalendarRoute("2026-12-25"), opens(key))
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        app.install(
+            "com.google.android.calendar",
+            "יומן",
+            IntentFilter(Intent.ACTION_VIEW).apply {
+                addCategory(Intent.CATEGORY_DEFAULT)
+                addDataScheme("content")
+                addDataAuthority("com.android.calendar", null)
+            },
+        )
+        val phone = openIntent(context, ChipItem("רופא", key = key))
+        assertNull(phone?.component)
+        assertEquals("content://com.android.calendar/events/7", phone?.dataString)
+        assertEquals(1_000L, phone?.getLongExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, 0))
+        assertNull(openIntent(context, ChipItem("רופא", key = ChipKeys.OPEN + "phone:7")))
+        assertNull(openIntent(context, ChipItem("רופא", key = ChipKeys.OPEN + "moon:7")))
     }
 
     @Test

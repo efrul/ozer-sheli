@@ -143,7 +143,7 @@ fun List<RankedSuggestion>.toChips(limit: Int = SUGGESTION_CHIPS): List<ChipItem
 
 /**
  * The menu that "+" opens (docs/design/screens.md §2, the sketch's FAB menu), nearest to "+" last. Each opens the screen
- * in the app where it is made ([createIntent]); a request in words is for the bar itself.
+ * in the app where it is made ([openIntent]); a request in words is for the bar itself.
  */
 fun createMenuItems(context: Context): List<ChipItem> = listOf(
     ChipItem(context.getString(R.string.create_automation), OzerIcons.Bolt, ChipKeys.CREATE_AUTOMATION),
@@ -153,8 +153,13 @@ fun createMenuItems(context: Context): List<ChipItem> = listOf(
     ChipItem(context.getString(R.string.create_note), OzerIcons.Note, ChipKeys.CREATE_NOTE),
 )
 
-/** The screen of the app where what [chip] of the "+" menu names is made; null for any other chip. */
-fun createIntent(context: Context, chip: ChipItem): Intent? {
+/**
+ * What [chip] opens, when it opens something and is not a request: the screen of the app where what the "+" menu names
+ * is made, or what an answer shows ([AgendaKeys]), which an event of the phone's calendar does in another app. Null for
+ * any other chip.
+ */
+fun openIntent(context: Context, chip: ChipItem): Intent? {
+    if (chip.key.startsWith(ChipKeys.OPEN)) return AgendaKeys.intent(context, chip.key)
     val action = when (chip.key) {
         ChipKeys.CREATE_AUTOMATION -> MainActivity.ACTION_OPEN_AUTOMATIONS
 

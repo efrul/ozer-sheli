@@ -30,6 +30,22 @@
     <string name="calendar_repeat_monthly">כל חודש</string>
     <string name="calendar_repeat_yearly">כל שנה, בלועזי</string>
     <string name="calendar_repeat_hebrew_yearly">כל שנה, בעברי</string>
+
+    <!-- What there is on a day, in an answer. -->
+    <string name="agenda_now">עכשיו</string>
+    <string name="agenda_connect">לחבר את יומן הטלפון</string>
+    <string name="agenda_open_calendar">פתיחת היומן</string>
+    <plurals name="agenda_events">
+        <item quantity="one">אירוע אחד</item>
+        <item quantity="two">2 אירועים</item>
+        <item quantity="other">%1$d אירועים</item>
+    </plurals>
+    <plurals name="agenda_reminders">
+        <item quantity="one">תזכורת אחת</item>
+        <item quantity="two">2 תזכורות</item>
+        <item quantity="other">%1$d תזכורות</item>
+    </plurals>
+
     <plurals name="calendar_marks">
         <item quantity="one">דבר אחד ביום הזה</item>
         <item quantity="two">שני דברים ביום הזה</item>
