@@ -1,8 +1,13 @@
 package io.github.efrul.ozersheli.screenshots
 
 import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -12,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.data.prefs.VoiceReplies
@@ -27,6 +33,7 @@ import io.github.efrul.ozersheli.ui.settings.SettingsScreen
 import io.github.efrul.ozersheli.ui.settings.SettingsTopic
 import io.github.efrul.ozersheli.ui.settings.SettingsUiState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,8 +41,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Settings (docs/design/screens.md §12): the assistant role, speech, appearance, the city for zmanim and listening for
- * automations.
+ * Settings (docs/design/screens.md §12): the topics, and the pages of speech, defaults, privacy and about.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -51,10 +57,12 @@ class SettingsScreenshotTest {
     fun settings() = compose.capture("settings") {
         SettingsScreen(
             state = SettingsUiState(
+                loaded = true,
                 isDefaultAssistant = true,
                 micGranted = true,
                 version = "0.1.0",
-                builtinPacks = 13,
+                packs = 29,
+                automationsOn = 3,
                 zmanimCity = ZmanimPlaces.find("tel_aviv")!!,
             ),
             actions = SettingsActions(),
@@ -62,12 +70,50 @@ class SettingsScreenshotTest {
         )
     }
 
+    /**
+     * The row of the default assistant flashed each time settings opened: the screen drew before the phone was asked,
+     * with "not the default" as what it knew. Until the state is read, nothing is said to be missing.
+     */
+    @Test
+    fun nothingIsMissingBeforeTheStateIsRead() {
+        var state by mutableStateOf(SettingsUiState())
+        compose.setThemed { SettingsScreen(state = state, actions = SettingsActions(), onBack = {}) }
+        compose.onNodeWithText("דיבור והקשבה").assertIsDisplayed()
+        compose.onNodeWithText(SET_DEFAULT).assertDoesNotExist()
+        compose.onNodeWithText("חסר", substring = true).assertDoesNotExist()
+
+        compose.runOnIdle { state = SettingsUiState(loaded = true, isDefaultAssistant = true, micGranted = true) }
+        compose.onNodeWithText(SET_DEFAULT).assertDoesNotExist()
+
+        compose.runOnIdle { state = SettingsUiState(loaded = true, isDefaultAssistant = false, micGranted = true) }
+        compose.onNodeWithText(SET_DEFAULT).assertIsDisplayed()
+    }
+
+    /** The search touched the cards under it: there is room between them, also on a small phone with large text. */
+    @Test
+    fun theSearchDoesNotTouchTheRows() {
+        compose.setThemed {
+            SettingsScreen(
+                state = SettingsUiState(loaded = true, isDefaultAssistant = false, micGranted = true),
+                actions = SettingsActions(),
+                onBack = {},
+            )
+        }
+        val search = compose.onNode(hasSetTextAction()).getUnclippedBoundsInRoot()
+        val first = compose.onNodeWithText(SET_DEFAULT).getUnclippedBoundsInRoot()
+        assertTrue("${first.top} after ${search.bottom}", first.top - search.bottom >= 12.dp)
+    }
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneTheSearchDoesNotTouchTheRows() = theSearchDoesNotTouchTheRows()
+
     /** "דיבור והקשבה", the first topic, as its page opens from the list. */
     @Test
     fun settingsVoice() {
         compose.setThemed {
             SettingsScreen(
-                state = SettingsUiState(isDefaultAssistant = true, micGranted = true, version = "0.5.0"),
+                state = SettingsUiState(loaded = true, isDefaultAssistant = true, micGranted = true, version = "0.5.0"),
                 actions = SettingsActions(),
                 onBack = {},
             )
@@ -90,6 +136,7 @@ class SettingsScreenshotTest {
         compose.setThemed {
             SettingsScreen(
                 state = SettingsUiState(
+                    loaded = true,
                     isDefaultAssistant = true,
                     micGranted = true,
                     version = "0.5.0",
@@ -121,6 +168,7 @@ class SettingsScreenshotTest {
         compose.setThemed {
             SettingsScreen(
                 state = SettingsUiState(
+                    loaded = true,
                     isDefaultAssistant = true,
                     micGranted = true,
                     version = "0.5.0",
@@ -148,6 +196,7 @@ class SettingsScreenshotTest {
         compose.setThemed {
             SettingsScreen(
                 state = SettingsUiState(
+                    loaded = true,
                     isDefaultAssistant = true,
                     micGranted = true,
                     version = "0.5.0",
@@ -176,7 +225,7 @@ class SettingsScreenshotTest {
         var left = 0
         compose.setThemed {
             SettingsScreen(
-                state = SettingsUiState(isDefaultAssistant = true, micGranted = true, version = "0.5.0"),
+                state = SettingsUiState(loaded = true, isDefaultAssistant = true, micGranted = true, version = "0.5.0"),
                 actions = SettingsActions(),
                 onBack = { left++ },
                 initialTopic = SettingsTopic.DEFAULTS,
@@ -191,12 +240,12 @@ class SettingsScreenshotTest {
     fun settingsSearch() {
         compose.setThemed {
             SettingsScreen(
-                state = SettingsUiState(isDefaultAssistant = true, micGranted = true, version = "0.5.0"),
+                state = SettingsUiState(loaded = true, isDefaultAssistant = true, micGranted = true, version = "0.5.0"),
                 actions = SettingsActions(),
                 onBack = {},
             )
         }
-        compose.onNodeWithText("חיפוש בהגדרות").performTextInput("רטט")
+        compose.onNodeWithContentDescription("חיפוש בהגדרות").performTextInput("רטט")
         compose.captureRoot("settings_search")
         compose.onNodeWithText("רטט בהקשבה", substring = true).performClick()
         compose.onNodeWithText("תשובה בקול").assertExists()
@@ -207,6 +256,7 @@ class SettingsScreenshotTest {
     fun settingsAdvanced() = compose.capture("settings_advanced") {
         SettingsScreen(
             state = SettingsUiState(
+                loaded = true,
                 isDefaultAssistant = true,
                 micGranted = true,
                 version = "0.5.0",
@@ -224,6 +274,7 @@ class SettingsScreenshotTest {
         compose.setThemed {
             SettingsScreen(
                 state = SettingsUiState(
+                    loaded = true,
                     isDefaultAssistant = true,
                     micGranted = true,
                     version = "0.3.0",
@@ -243,31 +294,12 @@ class SettingsScreenshotTest {
         compose.captureScreen("settings_place")
     }
 
-    /**
-     * "אוטומציות": listening to the phone while the app is closed, as it reads when Ozer Sheli is not the system's
-     * assistant and so needs a notification to keep listening (docs/platform/automation.md §2).
-     */
-    @Test
-    fun settingsListen() {
-        compose.setThemed {
-            SettingsScreen(
-                state = SettingsUiState(isDefaultAssistant = false, micGranted = true, version = "0.4.0"),
-                actions = SettingsActions(),
-                onBack = {},
-                initialTopic = SettingsTopic.AUTOMATIONS,
-            )
-        }
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("להאזין לטלפון גם כשהאפליקציה סגורה"))
-        compose.onNodeWithText("בזמן ההאזנה מופיעה התראה קבועה", substring = true).assertExists()
-        compose.captureRoot("settings_listen")
-    }
-
     /** "פרטיות": private requests on a locked phone, off until the user lets them run, and the history under them. */
     @Test
     fun settingsPrivacy() {
         compose.setThemed {
             SettingsScreen(
-                state = SettingsUiState(isDefaultAssistant = true, micGranted = true, version = "0.4.0"),
+                state = SettingsUiState(loaded = true, isDefaultAssistant = true, micGranted = true, version = "0.4.0"),
                 actions = SettingsActions(),
                 onBack = {},
                 initialTopic = SettingsTopic.PRIVACY,
@@ -283,7 +315,12 @@ class SettingsScreenshotTest {
     fun settingsAbout() {
         compose.setThemed {
             SettingsScreen(
-                state = SettingsUiState(isDefaultAssistant = true, micGranted = true, version = "0.4.0-beta.1"),
+                state = SettingsUiState(
+                    loaded = true,
+                    isDefaultAssistant = true,
+                    micGranted = true,
+                    version = "0.4.0-beta.1",
+                ),
                 actions = SettingsActions(),
                 onBack = {},
                 initialTopic = SettingsTopic.ABOUT,
@@ -304,6 +341,7 @@ class SettingsScreenshotTest {
         compose.setThemed {
             SettingsScreen(
                 state = SettingsUiState(
+                    loaded = true,
                     isDefaultAssistant = true,
                     micGranted = true,
                     version = "0.4.0",
@@ -340,10 +378,6 @@ class SettingsScreenshotTest {
     @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneSettingsPlace() = settingsPlace()
 
-    @Test
-    @Config(qualifiers = Shots.MINI_PHONE)
-    fun miniPhoneSettingsListen() = settingsListen()
-
     /**
      * The rest of "דיבור", which [settings] shows on a larger phone: listening after a question, the sound and the
      * vibration of listening (the use review, U9 and U10), and a headset's button that Android asks about at every press.
@@ -354,6 +388,7 @@ class SettingsScreenshotTest {
         compose.setThemed {
             SettingsScreen(
                 state = SettingsUiState(
+                    loaded = true,
                     isDefaultAssistant = true,
                     micGranted = true,
                     version = "0.4.0",
@@ -435,6 +470,8 @@ class SettingsScreenshotTest {
                 canAsk = false,
             ),
         )
+
+        const val SET_DEFAULT = "הגדרה כעוזר ברירת מחדל"
 
         val BUDS = VoiceReplies.bluetoothKey("00:00:5E:00:53:01")
         val CAR = VoiceReplies.bluetoothKey("00:00:5E:00:53:02")

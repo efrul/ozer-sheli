@@ -3,16 +3,12 @@ package io.github.efrul.ozersheli.ui.updates
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
-import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.prefs.UpdateChannel
 import io.github.efrul.ozersheli.data.prefs.UpdateMode
-import io.github.efrul.ozersheli.ui.settings.PackImportUi
+import io.github.efrul.ozersheli.ui.packs.PackInstaller
 import io.github.efrul.ozersheli.updates.AppUpdateStatus
-import io.github.efrul.ozersheli.updates.PackPreparation
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
@@ -21,11 +17,9 @@ import kotlinx.coroutines.launch
 /** The "עדכונים" screen: checks once each time it opens (docs/platform/updates.md §4). */
 class UpdatesViewModel(private val graph: AppGraph) : ViewModel() {
     private val manager = graph.updates
-    private val mutableReview = MutableStateFlow<PackImportUi?>(null)
-    private var pending: PackPreparation.Ready? = null
 
-    /** A pack update that needs the user's review, in the same dialog as an import from a file. */
-    val review: StateFlow<PackImportUi?> = mutableReview.asStateFlow()
+    /** Updates the packs; one that needs the user's review is in its `ui`, as a file is. */
+    val installer = PackInstaller(graph, viewModelScope)
 
     val state: StateFlow<UpdatesUiState> = combine(graph.settings.updates, manager.state) { settings, updates ->
         UpdatesUiState(version = manager.currentVersion, settings = settings, updates = updates)
@@ -60,35 +54,7 @@ class UpdatesViewModel(private val graph: AppGraph) : ViewModel() {
         }
     }
 
-    /** Downloads and checks the pack's update; installs it at once unless it needs a review (§6.3). */
-    fun updatePack(id: String) {
-        viewModelScope.launch {
-            val prepared = manager.preparePack(id) as? PackPreparation.Ready ?: return@launch
-            if (prepared.review.isEmpty()) {
-                install(prepared)
-            } else {
-                pending = prepared
-                mutableReview.value = PackImportUi.Review(
-                    candidate = prepared.candidate,
-                    replaces = graph.packStore.find(id),
-                    replacesVersion = prepared.update.installed.version,
-                )
-            }
-        }
-    }
-
-    fun installReviewed() {
-        val prepared = pending ?: return
-        if (!prepared.candidate.installable) return
-        pending = null
-        mutableReview.value = PackImportUi.Reading
-        viewModelScope.launch { install(prepared) }
-    }
-
-    fun dismissReview() {
-        pending = null
-        mutableReview.value = null
-    }
+    fun updatePack(id: String) = installer.update(listOf(id))
 
     fun setMode(mode: UpdateMode) {
         viewModelScope.launch {
@@ -113,15 +79,6 @@ class UpdatesViewModel(private val graph: AppGraph) : ViewModel() {
             val before = graph.settings.updates.first().sourceUrl
             graph.settings.setUpdateSource(url)
             if (graph.settings.updates.first().sourceUrl != before) manager.check()
-        }
-    }
-
-    private suspend fun install(prepared: PackPreparation.Ready) {
-        val installed = manager.installPack(prepared)
-        mutableReview.value = if (installed != null) {
-            PackImportUi.Installed(prepared.candidate.summary.name)
-        } else {
-            PackImportUi.Failed(R.string.pack_error_install)
         }
     }
 }

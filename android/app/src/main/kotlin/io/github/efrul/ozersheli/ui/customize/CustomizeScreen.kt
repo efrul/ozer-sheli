@@ -90,6 +90,7 @@ import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.data.prefs.HomeLayout
 import io.github.efrul.ozersheli.data.prefs.HomeSection
 import io.github.efrul.ozersheli.designsystem.component.IconContainer
+import io.github.efrul.ozersheli.designsystem.component.RowGroup
 import io.github.efrul.ozersheli.designsystem.component.WavyProgress
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.ColorSource
@@ -248,12 +249,14 @@ fun CustomizeScreen(state: CustomizeUiState, actions: CustomizeActions, modifier
                 )
             }
             item("motion") {
-                SwitchRow(
-                    title = stringResource(R.string.customize_reduced_motion),
-                    body = stringResource(R.string.customize_reduced_motion_body),
-                    checked = state.reducedMotion,
-                    onChange = actions.onReducedMotion,
-                )
+                RowGroup(Modifier.padding(top = 10.dp)) {
+                    SwitchRow(
+                        title = stringResource(R.string.customize_reduced_motion),
+                        body = stringResource(R.string.customize_reduced_motion_body),
+                        checked = state.reducedMotion,
+                        onChange = actions.onReducedMotion,
+                    )
+                }
             }
             item("home-title") { SectionTitle(stringResource(R.string.customize_home_order)) }
             item("home") {

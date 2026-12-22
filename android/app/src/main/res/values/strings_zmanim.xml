@@ -3,7 +3,8 @@
      in strings.xml. -->
 <resources>
     <string name="zmanim_title">זמני היום</string>
-    <string name="zmanim_next_label">הזמן הבא</string>
+    <!-- %1$s: the place, "ירושלים". -->
+    <string name="zmanim_next_in">הזמן הבא ב%1$s</string>
     <string name="zmanim_with_opinion">%1$s, %2$s</string>
     <string name="zmanim_in_minutes">בעוד %d דק׳</string>
     <string name="zmanim_in_hours">בעוד %1$d שע׳ ו-%2$d דק׳</string>
@@ -29,12 +30,12 @@
     <string name="zmanim_reminder_set_at">תזכורת %d דק׳ לפני</string>
     <string name="zmanim_reminder_set">תזכורת בזמן</string>
     <string name="zmanim_reminder_cancel">ביטול התזכורת</string>
-    <string name="zmanim_reminder_text">%s</string>
     <string name="zmanim_reminder_text_before">%1$s בעוד %2$d דקות</string>
-    <string name="zmanim_candles">נרות ב%1$s %2$s</string>
-    <string name="zmanim_methods">שיטות</string>
+    <!-- %1$s: the weekday, "שישי"; %2$s: the time. -->
+    <string name="zmanim_candles_at">יום %1$s, %2$s</string>
+    <string name="zmanim_hint">לחיצה על זמן קובעת לו תזכורת.</string>
     <string name="zmanim_methods_title">השיטות בחישוב</string>
     <string name="zmanim_methods_text">סוף זמן קריאת שמע ותפילה מוצגים לפי שתי שיטות. לפי המג״א היום נמדד מעלות השחר, כשהשמש 16.1 מעלות מתחת לאופק, עד צאת הכוכבים באותה זווית, ולפי הגר״א מהזריחה עד השקיעה. הזריחה והשקיעה לפי גובה פני הים, כמו בלוחות בארץ. עלות השחר ב-16.1 מעלות, משיכיר ב-11.5, צאת הכוכבים ב-8.5, ורבנו תם 72 דקות אחרי השקיעה. כל זמן מעוגל לצד הזהיר.</string>
     <string name="zmanim_methods_close">סגירה</string>
-    <string name="zmanim_place">מקום: %s</string>
+    <string name="zmanim_place">המקום</string>
 </resources>
