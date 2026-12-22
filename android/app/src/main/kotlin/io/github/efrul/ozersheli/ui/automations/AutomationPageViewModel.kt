@@ -27,8 +27,11 @@ import io.github.efrul.ozersheli.engine.RepeatOption
 import io.github.efrul.ozersheli.engine.parts
 import io.github.efrul.ozersheli.engine.together
 import io.github.efrul.ozersheli.platform.Access
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,8 +44,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -144,6 +147,10 @@ class AutomationPageViewModel(
     private val tools = MutableStateFlow<List<AutomationTool>>(emptyList())
     private val saving = MutableStateFlow(false)
 
+    /** The automation as it is saved, for its words ([savedRows]), until the engine said its parts once. */
+    @Volatile
+    private var words: SavedAutomation? = null
+
     /** Counts the times to look again at what the phone allows and whether the conditions hold. */
     private val looks = MutableStateFlow(0)
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
@@ -163,7 +170,19 @@ class AutomationPageViewModel(
 
     private val rows: Flow<Pair<Draft, Rows>?> = combine(draft, looks) { draft, look -> draft to look }
         .distinctUntilChanged()
-        .mapLatest { (draft, _) -> draft?.let { it to rows(it) } }
+        .transformLatest { (draft, _) ->
+            if (draft == null) {
+                emit(null)
+            } else {
+                // The engine may still be starting, right after the app.
+                words?.let { savedRows(it, draft) }?.let { emit(draft to it) }
+                val rows = rows(draft)
+                // One that a newer look cut short got no answers, and has nothing to show.
+                currentCoroutineContext().ensureActive()
+                words = null
+                emit(draft to rows)
+            }
+        }
 
     private val runs: Flow<List<RunRow>> = if (id == null) {
         flowOf(emptyList())
@@ -222,7 +241,10 @@ class AutomationPageViewModel(
                 conditions = plan?.conditions.parts(),
                 steps = plan?.steps.orEmpty().mapIndexed { i, step -> Draft.Step(step, said?.get(i)) },
                 restore = saved.onEnd == SavedAutomation.END_RESTORE,
-            ).also { kept.value = it }
+            ).also {
+                kept.value = it
+                words = saved
+            }
         }
         val parts = sentence?.let { runCatching { graph.engine.draft(it) }.getOrNull() } ?: return Draft()
         val trigger = parts.trigger
@@ -261,14 +283,32 @@ class AutomationPageViewModel(
                 preview(call)?.data?.get("text") as? String
                     ?: toolName(call)
             }
-            val piece = pieces.condition(node) { said[it].orEmpty() }
             val holds = runCatching { graph.engine.holds(Plan(steps = emptyList(), conditions = node)) }.getOrNull()
-            val opposite = pieces.condition(if (node is ConditionNode.Not) node.item else ConditionNode.Not(node)) {
-                said[it].orEmpty()
-            }
-            IfRow(node, piece, missing(piece), holds, opposite.text)
+            ifRow(node, holds) { said[it].orEmpty() }
         }
         return Rows(trigger, conditions, steps, end(draft, steps))
+    }
+
+    private fun ifRow(node: ConditionNode, holds: Boolean?, said: (PlanCall) -> String): IfRow {
+        val piece = pieces.condition(node, said)
+        val opposite = pieces.condition(if (node is ConditionNode.Not) node.item else ConditionNode.Not(node), said)
+        return IfRow(node, piece, missing(piece), holds, opposite.text)
+    }
+
+    /**
+     * The parts of [draft] in the words [automation] was saved with, which take no engine. Null when they do not say
+     * each part: another trigger or condition was picked, there is more than one condition, or it is an old one.
+     */
+    private fun savedRows(automation: SavedAutomation, draft: Draft): Rows? {
+        val trigger = draft.trigger?.takeIf { it == kept.value.trigger } ?: return null
+        val fires = pieces.trigger(trigger, AutomationPieces.fires(automation) ?: return null)
+        val conditions = draft.conditions.map { node ->
+            val said = AutomationPieces.condition(automation)
+                ?.takeIf { listOf(node) == kept.value.conditions && node.calls().size == 1 } ?: return null
+            ifRow(node, holds = null) { said }
+        }
+        val steps = draft.steps.map { (step, said) -> pieces.step(step, said).let { DoRow(step, it, missing(it)) } }
+        return Rows(WhenRow(trigger, fires, missing(fires)), conditions, steps)
     }
 
     private suspend fun end(draft: Draft, steps: List<DoRow>): EndRow? {
@@ -296,7 +336,9 @@ class AutomationPageViewModel(
     private fun granted(access: Access): Boolean = access.granted(graph.context, graph.capabilities)
 
     /** What a trigger or a condition says of itself with these values, for the pickers. */
-    suspend fun preview(call: PlanCall): CallPreview? = runCatching { graph.engine.preview(call) }.getOrNull()
+    suspend fun preview(call: PlanCall): CallPreview? = runCatching { graph.engine.preview(call) }
+        .onFailure { if (it is CancellationException) throw it }
+        .getOrNull()
 
     /** Back on the screen: what the phone allows may have changed in its settings, and the time has passed. */
     fun refresh() = looks.update { it + 1 }

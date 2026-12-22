@@ -36,6 +36,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 
 /**
  * The page of an automation (U18, docs/design/screens.md §7) with the real packs and engine: one put together from the
@@ -51,7 +53,8 @@ class AutomationPageTest {
     }
 
     private val app = ApplicationProvider.getApplicationContext<Application>()
-    private val graph = AppGraph(app, WidgetShots.clock, OzerDatabase::inMemory)
+    private val database = OzerDatabase.inMemory(app)
+    private val graph = AppGraph(app, WidgetShots.clock, { database })
     private val scope = CoroutineScope(Dispatchers.Default)
 
     @After
@@ -217,6 +220,50 @@ class AutomationPageTest {
         assertEquals("אוזניות", now.name)
         assertEquals("עוצמה 40%", now.thenText)
         assertEquals("disconnected", PlanJson.parse(now.plan).trigger?.args?.text("state"))
+    }
+
+    /**
+     * A page that opens while the engine is still being built has the words the automation was saved with. Each look
+     * again, as on coming back to the screen, used to leave its rows empty until the engine was ready.
+     */
+    @Test
+    fun beforeTheEngineIsReady_thePageHasTheWordsItWasSavedWith() {
+        val first = page(sentence = "כשמחברים אוזניות תדליק את הפנס")
+        first.setCondition(null, ConditionNode.Not(ConditionNode.Call(PlanCall("condition.is_shabbat"))))
+        idleUntil { first.state.value.complete && first.state.value.conditions.size == 1 }
+        val (automation, _) = saved(first)
+
+        val ready = CountDownLatch(1)
+        val starting = object : AppGraph(app, WidgetShots.clock, { database }) {
+            override fun createEngine() = ready.await().let { super.createEngine() }
+        }
+        val vm = AutomationPageViewModel(starting, automation.id)
+        val seen = CopyOnWriteArrayList<AutomationPage>()
+        scope.launch { vm.state.collect { seen += it } }
+        fun words() = vm.state.value.run {
+            listOfNotNull(trigger?.piece?.text) + conditions.map { it.piece.text } + steps.map { it.piece.text }
+        }
+        val whole = listOf("כשמחברים אוזניות", "לא בשבת או בחג", "להדליק פנס")
+        idleUntil { words() == whole }
+        assertNull("whether it holds is the engine's to say", vm.state.value.conditions.single().holds)
+        assertEquals("בשבת או בחג", vm.state.value.conditions.single().opposite)
+        repeat(3) {
+            vm.refresh()
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(50)
+        }
+        assertEquals(whole, words())
+        vm.removeCondition(0)
+        idleUntil { words() == listOf("כשמחברים אוזניות", "להדליק פנס") }
+        vm.setCondition(null, first.state.value.conditions.single().node)
+
+        ready.countDown()
+        idleUntil { vm.state.value.conditions.singleOrNull()?.holds == true && vm.state.value.end != null }
+        assertEquals(whole, words())
+        assertFalse(vm.state.value.changed)
+        val empty = seen.filter { !it.loading && (it.trigger?.piece?.text.isNullOrBlank() || it.steps.isEmpty()) }
+        assertEquals("no row was ever empty", emptyList<AutomationPage>(), empty)
+        assertTrue(seen.flatMap { it.conditions }.all { it.piece.text == "לא בשבת או בחג" })
     }
 
     /** One that voice saved as once stays so as long as its trigger is not changed. */

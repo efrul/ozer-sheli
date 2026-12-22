@@ -199,6 +199,13 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
 
         private const val EVERY_TIME = "בכל פעם ש"
 
+        /**
+         * What the one condition of [automation] says of itself, as it was said when it was saved: "בזמן טעינה" for
+         * "רק בזמן טעינה", and "בשבת או בחג" for "לא בשבת או בחג", whose "לא" is not the condition's.
+         */
+        fun condition(automation: SavedAutomation): String? =
+            automation.ifText?.removePrefix("רק ")?.removePrefix("לא ")
+
         @DrawableRes
         fun triggerIcon(call: PlanCall): Int = when (call.call) {
             "trigger.time.at" -> {
