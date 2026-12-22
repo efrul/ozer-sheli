@@ -68,6 +68,8 @@ ozer-sheli/
 │   └── app/                  :android:app           מסכים, חלון העוזר (VIS), דיבור, מבצעים, חבילות, עדכונים
 │       ├── src/main/kotlin/…/actions/   הפעולות (ADR-0019): הרצה אחת מכל משטח, תוכניות של מתגים ומצב חי
 │       ├── src/main/kotlin/…/updates/   בודק העדכונים: update.json, catalog.json, הורדה, אימות, PackageInstaller
+│       ├── src/main/assets/licenses/    נוסחי הרישיונות של הספריות ושל GeoNames (אלה של הגופנים והאייקונים: אותה תיקייה ב-designsystem)
+│       ├── src/main/kotlin/…/ui/about/  "רישיונות קוד פתוח": רשימת הרכיבים והנוסח של כל רישיון
 │       ├── src/main/kotlin/…/ui/common/ חלקים שכל המסכים משתמשים בהם: גיליון, תפריט, שורת הוספה, בחירת שעה, בקשת הרשאה
 │       ├── src/beside/res/              השם וקיצורי הדרך של גרסת הניסיון שמותקנת ליד הרגילה (release.md §6)
 │       └── src/main/kotlin/…/stopwatch/ הסטופר והטיימרים של העוזר: המצב שנשמר (השהיות, הקפות), ה-alarm של כל טיימר, וההתראות עם הפעולות

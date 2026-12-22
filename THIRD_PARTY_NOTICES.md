@@ -1,19 +1,31 @@
 # רכיבי צד שלישי
 
-> עודכן: 2026-12-18. כל תלות חדשה נכנסת ל-`gradle/libs.versions.toml` ונרשמת כאן, עם הרישיון שלה (AGENTS.md, כלל 10).
+> עודכן: 2026-12-22. כל תלות חדשה נכנסת ל-`gradle/libs.versions.toml` ונרשמת כאן, עם הרישיון שלה (AGENTS.md, כלל 10).
 
 ## בתוך האפליקציה (מופץ ב-APK)
 
+הרשימה הזו מוצגת גם באפליקציה, עם הנוסח המלא של כל רישיון: הגדרות, "אודות ועדכונים", "רישיונות קוד פתוח"
+([`ui/about/Components.kt`](android/app/src/main/kotlin/io/github/efrul/ozersheli/ui/about/Components.kt)). שורה חדשה
+כאן צריכה גם רכיב שם, באותו שם, ו-`LicensesTest` משווה ביניהן. קובצי הרישיונות נמצאים ב-`assets/licenses/` של
+`:android:app` ושל `:android:designsystem`.
+
 | רכיב | גרסה | רישיון | הערות |
 |---|---|---|---|
-| AndroidX: Compose (UI, Material 3), Activity, Core, Lifecycle, Navigation, Room, DataStore, Glance, Graphics Shapes, WorkManager | לפי `gradle/libs.versions.toml` | Apache-2.0 | Google / AOSP |
-| Kotlin Standard Library, kotlinx.coroutines, kotlinx.serialization | 2.5.0 / 1.11.0 / 1.13.0 | Apache-2.0 | JetBrains |
+| AndroidX, Jetpack Compose, Material 3 | לפי `gradle/libs.versions.toml` | Apache-2.0 | Google / AOSP: Compose (UI, Material 3), Activity, Core, Lifecycle, Navigation, Room, DataStore, Glance, Graphics Shapes, WorkManager |
+| Kotlin, kotlinx.coroutines, kotlinx.serialization, AtomicFU | לפי `gradle/libs.versions.toml` | Apache-2.0 | JetBrains |
 | kaml | 0.104.0 | Apache-2.0 | קריאת YAML של חבילות כישורים |
+| SnakeYAML Engine KMP | דרך kaml | Apache-2.0 | github.com/krzema12/snakeyaml-engine-kmp |
+| Okio | דרך kaml ו-DataStore | Apache-2.0 | Square |
+| UrlEncoder | דרך kaml | Apache-2.0 | github.com/ethauvin/urlencoder |
+| Guava ListenableFuture, JSpecify, JetBrains Annotations, Poko Annotations | דרך הספריות האחרות | Apache-2.0 | ממשק אחד, ותוויות לקומפיילר |
 | KosherJava Zmanim | 3.1.0 | **LGPL-2.1** | לוח עברי וזמני היום (`core:builtins`), ותאריך עברי במשבצת התאריך (`core:nlu`). משמש כספרייה בלי שינויים. קוד המקור: github.com/KosherJava/zmanim |
-| MaterialKolor (`material-color-utilities`) | 6.1.0 | MIT, וחלקים מ-Material Color Utilities של Google ב-Apache-2.0 | ערכות צבע מזרע ומהטפט |
-| Heebo, Rubik, Assistant (גופנים) | – | SIL OFL 1.1 | `android/designsystem/src/main/res/font/`, והרישיונות ב-[`android/designsystem/licenses/`](android/designsystem/licenses/) |
-| Material Symbols (אייקונים) | – | Apache-2.0 | כ-100 אייקונים כ-vector drawables ב-`android/designsystem`, והרישיון באותה תיקייה |
-| GeoNames (רשימת היישובים) | הורדה מ-2026-12-18 | **CC BY 4.0** | השמות העבריים והקואורדינטות של היישובים ל"איפה אני", ב-`core/builtins/src/main/resources/…/localities.tsv`. "Contains data from GeoNames (https://www.geonames.org), licensed under CC BY 4.0". נבנה ב-`tools/places/build_localities.py` |
+| MaterialKolor | 6.1.0 | MIT | ערכות צבע מזרע ומהטפט, מהמודול `material-color-utilities` |
+| Material Color Utilities | בתוך MaterialKolor | Apache-2.0 | Google, החישוב של הצבעים |
+| Heebo | – | SIL OFL 1.1 | גופן, ב-`android/designsystem/src/main/res/font/`, עם [הרישיון](android/designsystem/src/main/assets/licenses/) |
+| Rubik | – | SIL OFL 1.1 | כנ״ל |
+| Assistant | – | SIL OFL 1.1 | כנ״ל |
+| Material Symbols | – | Apache-2.0 | כ-100 אייקונים כ-vector drawables ב-`android/designsystem`, והרישיון באותה תיקייה |
+| GeoNames | הורדה מ-2026-12-18 | **CC BY 4.0** | רשימת היישובים: השמות העבריים והקואורדינטות של היישובים ל"איפה אני", ב-`core/builtins/src/main/resources/…/localities.tsv`. "Contains data from GeoNames (https://www.geonames.org), licensed under CC BY 4.0". נבנה ב-`tools/places/build_localities.py` |
 
 **LGPL-2.1:** הספרייה נכללת כמו שהיא, בלי שינויים, והקוד שלנו רק קורא לה. מי שרוצה להחליף אותה בגרסה אחרת יכול לבנות
 את האפליקציה מהמקור עם הגרסה שלו (`gradle/libs.versions.toml`). אם נשנה את הספרייה עצמה, השינוי יפורסם באותו רישיון.

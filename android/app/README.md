@@ -11,7 +11,7 @@
 |---|---|
 | `AppGraph`, `OzerApp` | DI ידני (ADR-0008): מסד הנתונים, ההגדרות, הדיבור, החבילות, העדכונים. `createEngine()` הוא המקום היחיד שיוצר מנוע |
 | `MainActivity` | edge-to-edge, חזרה חזויה, עברית ו-RTL; קישורים מהווידג'טים, מההתראות ומהאריח; חבילות ב"פתיחה באמצעות" ובשיתוף |
-| `ui/` | בית, פתקים, תזכורות, רשימות, מראה, הגדרות ועדכונים. ניווט type-safe ב-`ui/navigation` |
+| `ui/` | בית, פתקים, תזכורות, רשימות, מראה, הגדרות, עדכונים ורישיונות (`ui/about`, עם הנוסחים ב-`assets/licenses/`). ניווט type-safe ב-`ui/navigation` |
 | `assist/` | `AssistantService` (VIS), `AssistantSessionService` ו-`AssistantSession` (חלון הסשן), `AssistActivity`, `AssistantController` (זרימה של בקשה אחת), כרטיסי התוצאה, ובניית המנוע (`EngineFactory`, `DeferredAssistantEngine`) |
 | `stt/` | `SpeechInput` (‏`SpeechRecognizer`), `RecognitionProxyService`, שגיאות דיבור ([speech.md](../../docs/platform/speech.md)) |
 | `executors/` | ה-builtins של הפלטפורמה. `platformBuiltins(graph)` מחזיר את כולם |

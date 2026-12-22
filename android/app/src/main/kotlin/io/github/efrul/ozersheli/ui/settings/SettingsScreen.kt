@@ -4,8 +4,11 @@ package io.github.efrul.ozersheli.ui.settings
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,6 +18,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -24,6 +29,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -46,9 +52,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -56,6 +64,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
@@ -84,6 +94,7 @@ import io.github.efrul.ozersheli.ui.common.EmptyState
 import io.github.efrul.ozersheli.ui.common.NoticeCard
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import io.github.efrul.ozersheli.ui.skills.AlsoSay
+import io.github.efrul.ozersheli.updates.UpdateSources
 
 @Immutable
 data class SettingsUiState(
@@ -204,6 +215,9 @@ data class SettingsActions(
     /** `home` or `work`, and the address; blank removes it. */
     val onPlaceAddress: (String, String?) -> Unit = { _, _ -> },
     val onUpdates: () -> Unit = {},
+    val onLicenses: () -> Unit = {},
+    /** Opens the code of the app, on the web. */
+    val onSource: () -> Unit = {},
     val onCustomize: () -> Unit = {},
     val onZmanimCity: (String) -> Unit = {},
     val onHomeZmanChip: (HomeZmanChip) -> Unit = {},
@@ -784,13 +798,8 @@ private fun AdvancedPage(state: SettingsUiState, actions: SettingsActions, onRoo
 
 @Composable
 private fun AboutPage(state: SettingsUiState, actions: SettingsActions) {
+    AboutApp(state.version)
     RowGroup {
-        SettingRow(
-            title = stringResource(R.string.settings_version),
-            // "0.4.0-beta.1" starts in digits and goes on in Latin letters: Hebrew text would turn it around.
-            body = ltr(state.version),
-            onClick = null,
-        )
         val channel = stringResource(
             if (state.updateChannel == UpdateChannel.STABLE) {
                 R.string.settings_channel_stable
@@ -823,9 +832,65 @@ private fun AboutPage(state: SettingsUiState, actions: SettingsActions) {
             onClick = actions.onOnboarding,
         )
         SettingRow(
+            title = stringResource(R.string.licenses_title),
+            body = stringResource(R.string.licenses_body),
+            onClick = actions.onLicenses,
+        )
+        GroupRow(
+            title = stringResource(R.string.about_source),
+            detail = ltr(UpdateSources.REPOSITORY.removePrefix("https://")),
+            trailingIcon = OzerIcons.OpenInNew,
+            onClick = actions.onSource,
+        )
+        SettingRow(
             title = stringResource(R.string.settings_offline),
             body = stringResource(R.string.settings_offline_body),
             onClick = null,
+        )
+    }
+}
+
+/** The app itself: its icon, its name, its [version] and what it is. */
+@Composable
+private fun AboutApp(version: String) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = OzerTheme.spacing.screen)
+            .padding(top = 10.dp, bottom = 18.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(72.dp)
+                .clip(CircleShape)
+                .background(colorResource(R.color.launcher_background)),
+            contentAlignment = Alignment.Center,
+        ) {
+            // The picture of an adaptive icon is half as large again as what is seen of it.
+            Image(
+                painterResource(R.drawable.ic_launcher_foreground),
+                contentDescription = null,
+                modifier = Modifier.requiredSize(108.dp),
+            )
+        }
+        Text(
+            stringResource(R.string.app_name),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(top = 10.dp),
+        )
+        // "0.4.0-beta.1" starts in digits and goes on in Latin letters: Hebrew text would turn it around.
+        Text(
+            stringResource(R.string.about_version, ltr(version)),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            stringResource(R.string.about_what),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 8.dp),
         )
     }
 }

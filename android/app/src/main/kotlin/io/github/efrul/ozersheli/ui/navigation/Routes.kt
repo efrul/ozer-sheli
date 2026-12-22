@@ -36,6 +36,14 @@ data object OnboardingRoute
 @Serializable
 data class UpdatesRoute(val install: Boolean = false)
 
+/** What is in the app of others, and the license of each (docs/design/screens.md §12). */
+@Serializable
+data object LicensesRoute
+
+/** The license of the component called [name]. */
+@Serializable
+data class LicenseRoute(val name: String)
+
 /** History (docs/design/screens.md §13). */
 @Serializable
 data object HistoryRoute

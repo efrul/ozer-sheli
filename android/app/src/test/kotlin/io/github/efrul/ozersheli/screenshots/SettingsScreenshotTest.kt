@@ -235,7 +235,7 @@ class SettingsScreenshotTest {
         }
         val topic = "הרשאות ופרטיות"
         // From the end of the list, which moved when it was measured without the search over it.
-        compose.onNodeWithText("עדכונים ומידע").performScrollTo()
+        compose.onNodeWithText("אודות ועדכונים").performScrollTo()
         compose.onNodeWithText("אוטומציות").performTouchInput { swipeUp(startY = 0f, endY = -900f) }
         val before = compose.onNodeWithText(topic).getUnclippedBoundsInRoot().top
         compose.onNodeWithText(topic).performClick()
@@ -335,7 +335,7 @@ class SettingsScreenshotTest {
         compose.captureRoot("settings_privacy")
     }
 
-    /** The end of the settings: a version reads from left to right, and not "beta.1-0.4.0" (the use review, U14). */
+    /** "אודות ועדכונים": a version reads from left to right, and not "beta.1-0.4.0" (the use review, U14). */
     @Test
     fun settingsAbout() {
         compose.setThemed {
@@ -351,8 +351,8 @@ class SettingsScreenshotTest {
                 initialTopic = SettingsTopic.ABOUT,
             )
         }
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("בלי אינטרנט"))
-        compose.onNodeWithText("\u20660.4.0-beta.1\u2069").assertExists()
+        compose.onNodeWithText("גרסה \u20660.4.0-beta.1\u2069").assertIsDisplayed()
+        compose.onNodeWithText("רישיונות קוד פתוח").assertExists()
         compose.captureRoot("settings_about")
     }
 
