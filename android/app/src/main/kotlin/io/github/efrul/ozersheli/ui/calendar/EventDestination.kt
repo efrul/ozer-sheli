@@ -15,6 +15,7 @@ import io.github.efrul.ozersheli.builtins.HebrewDates
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.data.model.CalendarEvent
 import io.github.efrul.ozersheli.data.model.EventRepeat
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -27,10 +28,12 @@ fun EventDestination(graph: AppGraph, id: Long, date: LocalDate?, onClose: () ->
     val scope = rememberCoroutineScope()
     val today = remember { LocalDate.now(graph.clock) }
     val place by produceState<ZmanimPlace?>(null) { value = graph.zmanimPlace() }
-    var draft by remember { mutableStateOf<EventDraft?>(if (id == 0L) EventDraft(date = date ?: today) else null) }
+    var draft by remember { mutableStateOf<EventDraft?>(null) }
     var stored by remember { mutableStateOf<CalendarEvent?>(null) }
     LaunchedEffect(id) {
-        if (id != 0L) {
+        if (id == 0L) {
+            draft = EventDraft(date = date ?: today, hebrew = graph.settings.calendar.first().pickHebrew)
+        } else {
             val event = graph.events.get(id)
             if (event == null) {
                 onClose()

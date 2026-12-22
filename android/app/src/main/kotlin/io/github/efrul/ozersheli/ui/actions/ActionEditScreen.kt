@@ -26,8 +26,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,6 +49,7 @@ import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.ui.common.ConnectedChoice
+import io.github.efrul.ozersheli.ui.common.HoursDialog
 import io.github.efrul.ozersheli.ui.common.OzerSnackbarHost
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import io.github.efrul.ozersheli.ui.common.SectionTitle
@@ -374,23 +373,18 @@ private fun WhenChoice(show: ShowWhen, onChange: (ShowWhen) -> Unit) {
         else -> Unit
     }
     if (show != ShowWhen.Always) Hint(stringResource(R.string.action_when_hint))
-    val from = picking
-    if (show is ShowWhen.Hours && from != null) {
-        val start = if (from) show.from else show.to
-        val state = rememberTimePickerState(start.hour, start.minute, is24Hour = true)
-        AlertDialog(
-            onDismissRequest = { picking = null },
-            confirmButton = {
-                TextButton(onClick = {
-                    val time = LocalTime.of(state.hour, state.minute)
-                    onChange(if (from) show.copy(from = time) else show.copy(to = time))
-                    picking = null
-                }) { Text(stringResource(R.string.action_ok)) }
+    val start = picking
+    if (show is ShowWhen.Hours && start != null) {
+        HoursDialog(
+            start = start,
+            from = show.from,
+            to = show.to,
+            onFrom = { onChange(show.copy(from = it)) },
+            onTo = {
+                picking = null
+                onChange(show.copy(to = it))
             },
-            dismissButton = {
-                TextButton(onClick = { picking = null }) { Text(stringResource(R.string.action_cancel)) }
-            },
-            text = { TimePicker(state = state) },
+            onDismiss = { picking = null },
         )
     }
 }

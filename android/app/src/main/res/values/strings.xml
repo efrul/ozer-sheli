@@ -63,6 +63,14 @@
     <string name="offset_before">%s לפני</string>
     <string name="offset_after">%s אחרי</string>
     <string name="offset_other">זמן אחר…</string>
+    <!-- The hours of an event, or of a condition: from when, and at once until when. -->
+    <string name="hours_start_title">שעת התחלה</string>
+    <string name="hours_end_title">התחלה ב-%1$s, ומתי הסיום?</string>
+    <string name="alert_none">בלי התראה</string>
+    <string name="alert_at_time">בשעת האירוע</string>
+    <string name="alert_day_before">יום לפני</string>
+    <string name="alert_morning">באותו יום, ב-09:00</string>
+    <string name="alert_eve">יום לפני, ב-20:00</string>
     <string name="offset_title">זמן אחר</string>
     <string name="offset_amount">כמה זמן</string>
     <string name="offset_minutes">דקות</string>
@@ -353,6 +361,7 @@
     <string name="reminder_in_hour">בעוד שעה</string>
     <string name="reminder_pick_date">תאריך אחר</string>
     <string name="reminder_pick_time">שעה אחרת</string>
+    <string name="reminder_time_title">באיזו שעה?</string>
     <string name="reminder_repeat">חזרה</string>
     <string name="reminder_past">הזמן הזה כבר עבר.</string>
     <string name="repeat_none">בלי חזרה</string>
@@ -626,7 +635,19 @@
     <string name="settings_mic_body">בלי מיקרופון אפשר רק להקליד</string>
     <string name="settings_appearance">מראה</string>
     <string name="settings_appearance_body">סגנון, צבעים, צורות ומצב כהה</string>
-    <string name="settings_zmanim">לוח עברי וזמנים</string>
+    <string name="settings_calendar_group">לוח שנה</string>
+    <!-- Words that a search of settings finds the dates of the calendar by. -->
+    <string name="settings_calendar_words">עברי, לועזי או שניהם</string>
+    <string name="settings_calendar_dates">התאריכים בלוח</string>
+    <string name="settings_calendar_both">שניהם</string>
+    <string name="settings_calendar_pick">בחירת תאריך לפי</string>
+    <string name="settings_calendar_device">אירועים מיומן הטלפון</string>
+    <string name="settings_calendar_device_body">גם מה שנרשם ביומן אחר בטלפון מופיע בלוח</string>
+    <string name="settings_calendar_device_ask">גם מה שנרשם ביומן אחר בטלפון. ההפעלה מבקשת גישה ליומן</string>
+    <string name="settings_calendar_reminders">תזכורות בלוח</string>
+    <string name="settings_calendar_reminders_body">התזכורות מופיעות בין האירועים של היום</string>
+    <string name="settings_calendar_alert">התראה לאירוע חדש</string>
+    <string name="settings_open_calendar">פתיחת לוח השנה</string>
     <string name="settings_zmanim_city">עיר לזמני היום</string>
     <string name="settings_zmanim_here">לפי המיקום</string>
     <string name="settings_zmanim_here_at">לפי המיקום: %1$s</string>
@@ -675,7 +696,7 @@
     <string name="settings_topic_voice">דיבור והקשבה</string>
     <string name="settings_topic_defaults">ברירות מחדל</string>
     <string name="settings_topic_home">מראה</string>
-    <string name="settings_topic_calendar">זמני היום</string>
+    <string name="settings_topic_calendar">לוח שנה וזמנים</string>
     <string name="settings_topic_automations">אוטומציות</string>
     <string name="settings_topic_automations_on">%1$d פעילות</string>
     <string name="settings_topic_automations_paused">מושהות</string>

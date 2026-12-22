@@ -11,10 +11,12 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.builtins.DayZmanim
 import io.github.efrul.ozersheli.builtins.HebrewDates
+import io.github.efrul.ozersheli.data.prefs.CalendarDates
 import io.github.efrul.ozersheli.ui.calendar.CalendarActions
 import io.github.efrul.ozersheli.ui.calendar.CalendarModel
 import io.github.efrul.ozersheli.ui.calendar.CalendarScreen
 import io.github.efrul.ozersheli.ui.calendar.CalendarView
+import io.github.efrul.ozersheli.ui.calendar.DatePanel
 import io.github.efrul.ozersheli.ui.calendar.DayEntry
 import io.github.efrul.ozersheli.ui.calendar.DayMark
 import io.github.efrul.ozersheli.ui.calendar.EntrySource
@@ -64,13 +66,14 @@ class CalendarScreenshotTest {
         DayEntry("ישיבת צוות", EntrySource.DEVICE, time = LocalTime.of(9, 30), until = LocalTime.of(10, 15), id = 3),
     )
 
-    private fun view(basis: MonthBasis) = CalendarView(
+    private fun view(basis: MonthBasis, shown: CalendarDates = CalendarDates.BOTH) = CalendarView(
         month = CalendarModel.month(basis, today, dates, marks),
         selected = today,
         selectedHebrew = dates.format(today, withYear = false),
         today = today,
         entries = CalendarModel.sorted(entries),
         holiday = dates.holiday(today),
+        shown = shown,
     )
 
     @Test
@@ -78,6 +81,27 @@ class CalendarScreenshotTest {
 
     @Test
     fun hebrew() = compose.capture("calendar_hebrew") { Month(MonthBasis.HEBREW) }
+
+    /** Only the dates of one calendar, as chosen in the settings: the days have one number, and a larger one. */
+    @Test
+    fun hebrewOnly() = compose.capture("calendar_hebrew_only") {
+        CalendarScreen(view = view(MonthBasis.HEBREW, CalendarDates.HEBREW), actions = NoActions(), onBack = {})
+    }
+
+    /** The choice of a date that every screen has: by the Hebrew calendar first, and by a day, a month and a year too. */
+    @Test
+    fun date() {
+        val chosen = mutableListOf<LocalDate>()
+        compose.setThemed {
+            DatePanel(start = today, today = today, onDate = { chosen += it }, onDismiss = {}, earliest = today)
+        }
+        compose.captureScreen("calendar_date")
+        compose.onNodeWithText("לועזי").performClick()
+        compose.onNodeWithText("דצמבר 2026").performClick()
+        compose.captureScreen("calendar_date_parts")
+        compose.onNodeWithText("אישור").performClick()
+        assertEquals(listOf(today), chosen)
+    }
 
     @Test
     fun list() {
@@ -172,5 +196,7 @@ class CalendarScreenshotTest {
         override fun open(entry: DayEntry) = Unit
 
         override fun zmanim() = Unit
+
+        override fun settings() = Unit
     }
 }

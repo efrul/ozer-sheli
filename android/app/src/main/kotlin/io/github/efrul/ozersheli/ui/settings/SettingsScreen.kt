@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
+import io.github.efrul.ozersheli.data.prefs.CalendarSettings
 import io.github.efrul.ozersheli.data.prefs.HomeZmanChip
 import io.github.efrul.ozersheli.data.prefs.UpdateChannel
 import io.github.efrul.ozersheli.data.prefs.UpdateMode
@@ -123,6 +124,9 @@ data class SettingsUiState(
     val voiceReplies: VoiceReplies = VoiceReplies.SPOKEN,
     /** Whether the phone can speak Hebrew; null until it was checked, on the page of speech. */
     val hebrewVoice: HebrewVoice? = null,
+    /** What the calendar shows ("לוח שנה"), and whether the phone's own calendars may be read. */
+    val calendar: CalendarSettings = CalendarSettings(),
+    val calendarReadable: Boolean = false,
     val voiceDevices: Set<String> = emptySet(),
     /** Wired headphones, then the paired Bluetooth devices, each with whether it is connected now. */
     val voiceOutputs: List<VoiceOutput> = emptyList(),
@@ -208,6 +212,10 @@ data class SettingsActions(
     val onGrantNotifications: () -> Unit = {},
     /** The zmanim of the day, from the page of their settings. */
     val onOpenZmanim: () -> Unit = {},
+    val onOpenCalendar: () -> Unit = {},
+    val onCalendar: (CalendarSettings) -> Unit = {},
+    /** Asks to read the phone's own calendars. */
+    val onGrantCalendar: () -> Unit = {},
     /** The packs, with their own search, updates and files (docs/design/screens.md §8). */
     val onOpenPacks: () -> Unit = {},
     val onPrivateWhileLocked: (Boolean) -> Unit = {},
@@ -391,24 +399,8 @@ fun SettingsScreen(
                         }
                     }
 
-                    SettingsTopic.CALENDAR -> item("zmanim") {
-                        RowGroup {
-                            SettingRow(
-                                title = stringResource(R.string.settings_zmanim_city),
-                                body = cityLabel(state),
-                                onClick = { pickCity = true },
-                            )
-                            SettingRow(
-                                title = stringResource(R.string.settings_home_chip),
-                                body = stringResource(chipLabel(state.homeZmanChip)),
-                                onClick = { pickChip = true },
-                            )
-                            SettingRow(
-                                title = stringResource(R.string.settings_open_zmanim),
-                                body = null,
-                                onClick = actions.onOpenZmanim,
-                            )
-                        }
+                    SettingsTopic.CALENDAR -> item("calendar") {
+                        CalendarPage(state, actions, onPickCity = { pickCity = true }, onPickChip = { pickChip = true })
                     }
 
                     // Screens of their own ([open]); a route to one of them goes to its screen too.
@@ -1025,7 +1017,7 @@ private fun DefaultAppDialog(choice: DefaultAppChoice, onPick: (String?) -> Unit
 }
 
 @StringRes
-private fun chipLabel(chip: HomeZmanChip): Int = when (chip) {
+internal fun chipLabel(chip: HomeZmanChip): Int = when (chip) {
     HomeZmanChip.NEXT -> R.string.settings_home_chip_next
     HomeZmanChip.CANDLES -> R.string.settings_home_chip_candles
     HomeZmanChip.OFF -> R.string.settings_home_chip_off

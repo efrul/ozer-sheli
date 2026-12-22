@@ -5,6 +5,8 @@ import android.content.SharedPreferences
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.builtins.HebrewDates
 import io.github.efrul.ozersheli.data.model.CalendarEvent
+import io.github.efrul.ozersheli.data.prefs.CalendarDates
+import io.github.efrul.ozersheli.data.prefs.CalendarSettings
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -20,10 +22,16 @@ internal data class MonthOthers(
     val reminders: List<Pair<LocalDate, DayEntry>> = emptyList(),
 )
 
-/** The phone's events and the pending reminders from [from] until (not including) [until]. */
-internal suspend fun monthOthers(graph: AppGraph, from: LocalDate, until: LocalDate, zone: ZoneId): MonthOthers {
+/** The phone's events and the pending reminders from [from] until (not including) [until], as [shown] says. */
+internal suspend fun monthOthers(
+    graph: AppGraph,
+    from: LocalDate,
+    until: LocalDate,
+    zone: ZoneId,
+    shown: CalendarSettings,
+): MonthOthers {
     val calendar = graph.calendar
-    val deviceDays = if (runCatching { calendar.canRead() }.getOrDefault(false)) {
+    val deviceDays = if (shown.deviceEvents && runCatching { calendar.canRead() }.getOrDefault(false)) {
         val days = mutableSetOf<LocalDate>()
         var day = from
         while (day.isBefore(until)) {
@@ -34,6 +42,7 @@ internal suspend fun monthOthers(graph: AppGraph, from: LocalDate, until: LocalD
     } else {
         emptySet()
     }
+    if (!shown.reminders) return MonthOthers(deviceDays)
     val reminders = graph.reminders.between(dayStart(from, zone), dayStart(until, zone)).filter { !it.done }.map {
         val at = Instant.ofEpochMilli(it.triggerAt).atZone(zone)
         at.toLocalDate() to
@@ -56,8 +65,8 @@ internal fun dayStart(day: LocalDate, zone: ZoneId): Instant = day.atStartOfDay(
  * The month of [today] as the calendar shows it, with its dots, in the kind of month (Gregorian or Hebrew) last chosen
  * on the calendar screen: for the month widget, which reads it when it is drawn.
  */
-suspend fun AppGraph.markedMonth(today: LocalDate): CalendarMonth {
-    val basis = CalendarPrefs.basis(CalendarPrefs.of(context))
+suspend fun AppGraph.markedMonth(today: LocalDate, settings: CalendarSettings): CalendarMonth {
+    val basis = CalendarPrefs.basis(CalendarPrefs.of(context), settings.dates)
     val dates = HebrewDates(zmanimPlace().inIsrael)
     val zone = clock.zone
     val shown = CalendarModel.month(basis, today, dates)
@@ -69,7 +78,7 @@ suspend fun AppGraph.markedMonth(today: LocalDate): CalendarMonth {
         until,
         zone,
     )
-    val others = monthOthers(this, from, until, zone)
+    val others = monthOthers(this, from, until, zone, settings)
     return CalendarModel.month(basis, today, dates) { day -> dayMarks(day, byDay[day].orEmpty(), others) }
 }
 
@@ -80,8 +89,15 @@ internal object CalendarPrefs {
 
     fun of(context: Context): SharedPreferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    fun basis(prefs: SharedPreferences): MonthBasis =
-        MonthBasis.entries.firstOrNull { it.name == prefs.getString(BASIS, null) } ?: MonthBasis.GREGORIAN
+    /** The month last chosen, Hebrew at first; a calendar that shows one kind of dates has only its month. */
+    fun basis(prefs: SharedPreferences, shown: CalendarDates): MonthBasis = when (shown) {
+        CalendarDates.HEBREW -> MonthBasis.HEBREW
+
+        CalendarDates.GREGORIAN -> MonthBasis.GREGORIAN
+
+        CalendarDates.BOTH ->
+            MonthBasis.entries.firstOrNull { it.name == prefs.getString(BASIS, null) } ?: MonthBasis.HEBREW
+    }
 
     fun setBasis(prefs: SharedPreferences, basis: MonthBasis) = prefs.edit().putString(BASIS, basis.name).apply()
 }

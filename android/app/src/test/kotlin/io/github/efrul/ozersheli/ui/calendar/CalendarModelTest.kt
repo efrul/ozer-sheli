@@ -94,6 +94,14 @@ class CalendarModelTest {
     }
 
     @Test
+    fun `an event that starts at another hour stays as long as it was`() {
+        val draft =
+            EventDraft(date = LocalDate.of(2026, 12, 22), start = LocalTime.of(19, 0), end = LocalTime.of(20, 30))
+        assertEquals(LocalTime.of(9, 30), startingAt(draft, LocalTime.of(8, 0)).end)
+        assertEquals(null, startingAt(draft.copy(end = null), LocalTime.of(8, 0)).end)
+    }
+
+    @Test
     fun `the day list puts all-day lines first, then by time`() {
         val sorted = CalendarModel.sorted(
             listOf(

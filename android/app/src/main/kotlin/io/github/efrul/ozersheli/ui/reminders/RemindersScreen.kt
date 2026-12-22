@@ -21,8 +21,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
@@ -36,9 +34,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -61,16 +56,16 @@ import io.github.efrul.ozersheli.designsystem.component.segmentShape
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.platform.HebrewDates
+import io.github.efrul.ozersheli.ui.calendar.DatePanel
 import io.github.efrul.ozersheli.ui.common.ActionIcon
 import io.github.efrul.ozersheli.ui.common.EmptyState
 import io.github.efrul.ozersheli.ui.common.NoticeCard
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
+import io.github.efrul.ozersheli.ui.common.TimeDialog
 import kotlinx.coroutines.launch
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
-import java.time.ZoneOffset
 
 /**
  * Reminders (docs/design/screens.md §5): today, planned and done tabs, and a swipe to the side goes between them; a
@@ -322,7 +317,8 @@ data class ReminderDraft(
 /**
  * Create or edit a reminder: text, day, time (quick choices or a picker), repeat and priority. A yearly Hebrew repeat
  * shows the Hebrew date, and asks the one question that date needs, if any: which Adar of a leap year a date in Adar
- * falls in, or what the 30th of a month is in a year that has only 29 days (ADR-0020).
+ * falls in, or what the 30th of a month is in a year that has only 29 days (ADR-0020). The
+ * time is asked for right after another date.
  */
 @Composable
 fun ReminderEditorDialog(
@@ -445,41 +441,28 @@ fun ReminderEditorDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
     if (pickTime) {
-        val timeState = rememberTimePickerState(draft.time.hour, draft.time.minute, is24Hour = true)
-        AlertDialog(
-            onDismissRequest = { pickTime = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    draft = draft.copy(time = LocalTime.of(timeState.hour, timeState.minute))
-                    pickTime = false
-                }) { Text(stringResource(R.string.action_ok)) }
+        TimeDialog(
+            time = draft.time,
+            onTime = {
+                draft = draft.copy(time = it)
+                pickTime = false
             },
-            dismissButton = {
-                TextButton(onClick = { pickTime = false }) { Text(stringResource(R.string.action_cancel)) }
-            },
-            text = { TimePicker(state = timeState) },
+            onDismiss = { pickTime = false },
+            title = stringResource(R.string.reminder_time_title),
         )
     }
     if (pickDate) {
-        val dateState = rememberDatePickerState(
-            initialSelectedDateMillis = draft.date.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli(),
+        DatePanel(
+            start = draft.date,
+            today = today,
+            onDate = {
+                draft = draft.copy(date = it)
+                pickDate = false
+                pickTime = true
+            },
+            onDismiss = { pickDate = false },
+            earliest = today,
         )
-        DatePickerDialog(
-            onDismissRequest = { pickDate = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    dateState.selectedDateMillis?.let { millis ->
-                        draft = draft.copy(date = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate())
-                    }
-                    pickDate = false
-                }) { Text(stringResource(R.string.action_ok)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { pickDate = false }) { Text(stringResource(R.string.action_cancel)) }
-            },
-        ) {
-            DatePicker(state = dateState, modifier = Modifier.verticalScroll(rememberScrollState()))
-        }
     }
 }
 

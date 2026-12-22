@@ -17,6 +17,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -82,6 +83,8 @@ import io.github.efrul.ozersheli.ui.automations.AutomationPageDestination
 import io.github.efrul.ozersheli.ui.automations.AutomationsDestination
 import io.github.efrul.ozersheli.ui.calendar.CalendarDestination
 import io.github.efrul.ozersheli.ui.calendar.EventDestination
+import io.github.efrul.ozersheli.ui.calendar.LocalDateAsking
+import io.github.efrul.ozersheli.ui.calendar.rememberDateAsking
 import io.github.efrul.ozersheli.ui.common.rememberAccessRequest
 import io.github.efrul.ozersheli.ui.customize.CustomizeActions
 import io.github.efrul.ozersheli.ui.customize.CustomizeScreen
@@ -228,6 +231,7 @@ fun OzerNavHost(
                 onEdit = { nav.navigate(EventRoute(id = it)) },
                 onReminders = { nav.navigate(RemindersRoute()) },
                 onZmanim = { nav.navigate(ZmanimRoute(date = it.toString())) },
+                onSettings = { nav.openSettings(SettingsTopic.CALENDAR) },
                 start = entry.toRoute<CalendarRoute>().date.takeIf { it.isNotEmpty() }?.let(java.time.LocalDate::parse),
             )
         }
@@ -266,14 +270,16 @@ fun OzerNavHost(
         }
         onDeepLinkHandled()
     }
-    NavHost(
-        navController = nav,
-        graph = nav.graph,
-        enterTransition = { if (targetState.id == fromOutside) EnterTransition.None else screenFadeIn },
-        exitTransition = { if (targetState.id == fromOutside) ExitTransition.None else screenFadeOut },
-        popEnterTransition = { screenFadeIn },
-        popExitTransition = { screenFadeOut },
-    )
+    CompositionLocalProvider(LocalDateAsking provides rememberDateAsking(graph)) {
+        NavHost(
+            navController = nav,
+            graph = nav.graph,
+            enterTransition = { if (targetState.id == fromOutside) EnterTransition.None else screenFadeIn },
+            exitTransition = { if (targetState.id == fromOutside) ExitTransition.None else screenFadeOut },
+            popEnterTransition = { screenFadeIn },
+            popExitTransition = { screenFadeOut },
+        )
+    }
 }
 
 /**
@@ -764,6 +770,9 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, initialTopi
             onGrantMic = { request(Access.MICROPHONE) },
             onGrantNotifications = { request(Access.NOTIFICATIONS) },
             onOpenZmanim = { nav.navigate(ZmanimRoute()) },
+            onOpenCalendar = { nav.navigate(CalendarRoute()) },
+            onCalendar = vm::setCalendar,
+            onGrantCalendar = { request(Access.CALENDAR) },
             onOpenPacks = { nav.navigate(PacksRoute) },
             onPrivateWhileLocked = vm::setPrivateWhileLocked,
             onHistory = vm::setHistory,

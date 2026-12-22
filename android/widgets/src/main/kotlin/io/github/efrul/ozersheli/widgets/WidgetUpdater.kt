@@ -57,6 +57,8 @@ class WidgetUpdater(private val context: Context, private val deps: WidgetDepend
         // The month's dots: our events, and the reminders (the phone's calendar is read when it is drawn).
         launch { refreshOn(deps.calendarChanges) { refresh(WidgetKind.MONTH) } }
         launch { refreshOn(deps.reminders.pending) { refresh(WidgetKind.MONTH) } }
+        // Which dates it shows, and whether reminders and the phone's events are among its marks.
+        launch { refreshOn(deps.settings.calendar) { refresh(WidgetKind.MONTH) } }
     }
 
     /** Runs [action] after each change of [source], skipping the value it starts with. */

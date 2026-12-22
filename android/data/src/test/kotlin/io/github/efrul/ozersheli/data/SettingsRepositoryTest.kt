@@ -3,6 +3,8 @@ package io.github.efrul.ozersheli.data
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.prefs.AddressForm
+import io.github.efrul.ozersheli.data.prefs.CalendarDates
+import io.github.efrul.ozersheli.data.prefs.CalendarSettings
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.data.prefs.HomeLayout
 import io.github.efrul.ozersheli.data.prefs.HomeSection
@@ -89,6 +91,30 @@ class SettingsRepositoryTest {
         assertTrue(VoiceReplies.ALWAYS.speaks(spoken = true))
         assertFalse(VoiceReplies.SPOKEN.speaks(spoken = false))
         assertTrue(VoiceReplies.SPOKEN.speaks(spoken = true))
+    }
+
+    @Test
+    fun theCalendarStartsWithBothDatesAndTheHebrewOneFirst() = runTest(UnconfinedTestDispatcher()) {
+        val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
+            tmp.newFile("calendar.preferences_pb")
+        }
+        val repo = SettingsRepository(store)
+        assertEquals(CalendarSettings(), repo.calendar.first())
+        assertTrue(repo.calendar.first().pickHebrew)
+
+        val changed =
+            CalendarSettings(
+                CalendarDates.HEBREW,
+                pickHebrew = false,
+                deviceEvents = false,
+                reminders = false,
+                alert = null,
+            )
+        repo.editCalendar { changed }
+        assertEquals("no alert is a choice too, and not the default", changed, repo.calendar.first())
+        repo.editCalendar { it.copy(alert = 10) }
+        assertEquals(10, repo.calendar.first().alert)
     }
 
     @Test

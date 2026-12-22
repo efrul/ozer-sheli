@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
+import io.github.efrul.ozersheli.data.prefs.CalendarSettings
 import io.github.efrul.ozersheli.data.prefs.HomeZmanChip
 import io.github.efrul.ozersheli.data.prefs.VoiceReplies
 import io.github.efrul.ozersheli.engine.ChoiceStore
@@ -122,6 +123,8 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         state.copy(stopWarningHidden = hidden)
     }.combine(voice) { state, voice ->
         state.copy(hebrewVoice = voice)
+    }.combine(graph.settings.calendar) { state, calendar ->
+        state.copy(calendar = calendar, calendarReadable = graph.calendar.canRead())
     }.flowOn(Dispatchers.IO).combine(packs) { state, packs ->
         // The packs' files take a while to read: the rest of the screen does not wait for them.
         if (packs == null) state else state.copy(defaultApps = DefaultAppChoice.of(packs, state.keptAnswers))
@@ -175,6 +178,10 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
 
     fun setAutoListen(enabled: Boolean) {
         viewModelScope.launch { graph.settings.setAutoListen(enabled) }
+    }
+
+    fun setCalendar(calendar: CalendarSettings) {
+        viewModelScope.launch { graph.settings.editCalendar { calendar } }
     }
 
     fun setVoiceReplies(mode: VoiceReplies) {

@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -23,6 +24,8 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
+import io.github.efrul.ozersheli.data.prefs.CalendarDates
+import io.github.efrul.ozersheli.data.prefs.CalendarSettings
 import io.github.efrul.ozersheli.data.prefs.VoiceReplies
 import io.github.efrul.ozersheli.engine.ChoiceStore
 import io.github.efrul.ozersheli.platform.HeadsetAnswer
@@ -291,6 +294,38 @@ class SettingsScreenshotTest {
             onBack = {},
             initialTopic = SettingsTopic.ADVANCED,
         )
+    }
+
+    /** "לוח שנה וזמנים": the dates shown and chosen by, what is on the calendar, and the alert of a new event. */
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun settingsCalendar() {
+        var calendar by mutableStateOf(CalendarSettings())
+        var asked = 0
+        compose.setThemed {
+            SettingsScreen(
+                state = SettingsUiState(
+                    loaded = true,
+                    isDefaultAssistant = true,
+                    micGranted = true,
+                    calendar = calendar,
+                ),
+                actions = SettingsActions(onCalendar = { calendar = it }, onGrantCalendar = { asked++ }),
+                onBack = {},
+                initialTopic = SettingsTopic.CALENDAR,
+            )
+        }
+        compose.captureRoot("settings_calendar")
+        compose.onAllNodesWithText("עברי").onFirst().performClick()
+        assertEquals(CalendarDates.HEBREW, calendar.dates)
+        // The phone's own calendars are asked for when their events are turned on.
+        compose.onNodeWithText("אירועים מיומן הטלפון").performClick()
+        assertEquals(1, asked)
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("פתיחת לוח השנה"))
+        compose.onNodeWithText("התראה לאירוע חדש").performClick()
+        compose.captureScreen("settings_calendar_alert")
+        compose.onNodeWithText("יום לפני").performClick()
+        assertEquals(24 * 60, calendar.alert)
     }
 
     /** "מקומות": the home address saved, and the work address being written in its dialog. */

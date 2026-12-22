@@ -17,8 +17,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -27,10 +25,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -62,14 +60,11 @@ import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.ui.common.ActionIcon
-import io.github.efrul.ozersheli.ui.common.Panel
-import io.github.efrul.ozersheli.ui.common.PanelButtons
+import io.github.efrul.ozersheli.ui.common.HoursDialog
 import io.github.efrul.ozersheli.ui.common.TOP_BAR_HEIGHT
-import io.github.efrul.ozersheli.ui.common.TimeDialog
-import java.time.Instant
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
 
 /**
@@ -80,7 +75,7 @@ import java.time.temporal.ChronoUnit
 data class EventDraft(
     val id: Long = 0,
     val title: String = "",
-    val hebrew: Boolean = false,
+    val hebrew: Boolean = true,
     val date: LocalDate,
     val allDay: Boolean = false,
     val start: LocalTime = LocalTime.of(19, 0),
@@ -186,23 +181,24 @@ fun EventScreen(
         }
     }
     when (picking) {
-        Picking.DATE -> DateDialog(draft, context, onDismiss = { picking = null }) {
-            picking = null
-            onChange(draft.copy(date = it))
-        }
-
-        Picking.START -> TimeDialog(
-            time = draft.start,
-            onTime = {
+        Picking.DATE -> DatePanel(
+            start = draft.date,
+            today = context.today,
+            asking = DateAsking(context.dates, draft.hebrew),
+            onDate = {
                 picking = null
-                onChange(draft.copy(start = it))
+                onChange(draft.copy(date = it))
             },
             onDismiss = { picking = null },
+            onBasis = { onChange(withBasis(draft, it)) },
         )
 
-        Picking.END -> TimeDialog(
-            time = draft.end ?: draft.start.plusHours(1),
-            onTime = {
+        Picking.START, Picking.END -> HoursDialog(
+            start = picking == Picking.START,
+            from = draft.start,
+            to = draft.end ?: draft.start.plusHours(1),
+            onFrom = { onChange(startingAt(draft, it)) },
+            onTo = {
                 picking = null
                 onChange(draft.copy(end = it))
             },
@@ -346,54 +342,6 @@ private fun Note(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Another date: from Android's calendar by a Gregorian date, or by the parts of a Hebrew one. */
-@Composable
-private fun DateDialog(draft: EventDraft, context: EventContext, onDismiss: () -> Unit, onDate: (LocalDate) -> Unit) {
-    if (draft.hebrew) {
-        var date by remember { mutableStateOf(draft.date) }
-        Panel(
-            onDismiss = onDismiss,
-            full = true,
-            title = stringResource(R.string.calendar_go_to_date_title),
-            detail = gregorianDate(date),
-            footer = {
-                PanelButtons(
-                    confirm = stringResource(R.string.event_ok),
-                    dismiss = stringResource(R.string.event_cancel),
-                    onConfirm = { onDate(date) },
-                    onDismiss = onDismiss,
-                )
-            },
-        ) {
-            DateParts(
-                basis = MonthBasis.HEBREW,
-                date = date,
-                dates = context.dates,
-                onDate = { date = it },
-                modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
-            )
-        }
-        return
-    }
-    val state = rememberDatePickerState(
-        initialSelectedDateMillis = draft.date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-    )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = {
-                val picked = state.selectedDateMillis
-                if (picked == null) {
-                    onDismiss()
-                } else {
-                    onDate(Instant.ofEpochMilli(picked).atZone(ZoneOffset.UTC).toLocalDate())
-                }
-            }) { Text(stringResource(R.string.event_ok)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.event_cancel)) } },
-    ) { DatePicker(state) }
-}
-
 /** The question asked once on save, for a date that not every year has (ADR-0020). */
 internal enum class RuleQuestion { ADAR, SHORT_MONTH }
 
@@ -455,6 +403,12 @@ private fun RuleDialog(question: RuleQuestion, onDismiss: () -> Unit, onRule: (S
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.event_cancel)) } },
     )
 }
+
+/** The draft from another hour: its end moves with it, so that it stays as long as it was. */
+internal fun startingAt(draft: EventDraft, start: LocalTime): EventDraft = draft.copy(
+    start = start,
+    end = draft.end?.plus(Duration.between(draft.start, start)),
+)
 
 /** The draft by the other calendar: an event by a Hebrew date repeats by it, and one by a Gregorian date by that. */
 private fun withBasis(draft: EventDraft, hebrew: Boolean): EventDraft = draft.copy(

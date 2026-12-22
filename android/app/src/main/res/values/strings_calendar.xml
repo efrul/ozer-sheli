@@ -15,7 +15,8 @@
     <string name="calendar_previous_year">השנה הקודמת</string>
     <string name="calendar_next_year">השנה הבאה</string>
     <string name="calendar_go_to_date">מעבר לתאריך</string>
-    <string name="calendar_go">מעבר</string>
+    <string name="calendar_by_parts">בחירה לפי יום, חודש ושנה</string>
+    <string name="calendar_settings">הגדרות לוח השנה</string>
     <string name="calendar_go_to_date_title">בחירת תאריך</string>
     <string name="calendar_fold">כיווץ לשבוע אחד</string>
     <string name="calendar_unfold">הצגת כל החודש</string>
@@ -48,6 +49,7 @@
     <string name="event_title">שם האירוע</string>
     <string name="event_when">מתי</string>
     <string name="event_start">התחלה</string>
+    <!-- %1$s: the time it starts, "19:00". -->
     <string name="event_gregorian">לועזי</string>
     <string name="event_hebrew">עברי</string>
     <string name="event_day">יום</string>

@@ -414,7 +414,7 @@ open class AppGraph(
 
     /** The calendar's month (`markedMonth`, as the calendar screen draws it) for the month widget. */
     override suspend fun month(today: LocalDate): WidgetMonth? = runCatching {
-        val month = markedMonth(today)
+        val month = markedMonth(today, settings.calendar.first())
         val hebrew = month.basis == MonthBasis.HEBREW
         WidgetMonth(
             title = month.title,

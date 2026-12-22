@@ -224,6 +224,11 @@ class SettingsRepository(
         val actionTiles = stringPreferencesKey("actions.tiles")
         val keptAnswers = stringPreferencesKey("assistant.kept_answers")
         val zmanimCity = stringPreferencesKey("zmanim.city")
+        val calendarDates = stringPreferencesKey("calendar.dates")
+        val calendarPickHebrew = booleanPreferencesKey("calendar.pick_hebrew")
+        val calendarDevice = booleanPreferencesKey("calendar.device_events")
+        val calendarReminders = booleanPreferencesKey("calendar.reminders")
+        val calendarAlert = intPreferencesKey("calendar.alert")
         val homeZmanChip = stringPreferencesKey("home.zman_chip")
         val homeOrder = stringPreferencesKey("home.sections")
         val homeHidden = stringPreferencesKey("home.hidden")
@@ -313,6 +318,29 @@ class SettingsRepository(
      * `ZmanimPlaces` in `:core:builtins` ("tel_aviv"); null for the default (Jerusalem).
      */
     val zmanimCity: Flow<String?> = store.data.map { p -> p[Keys.zmanimCity] }.distinctUntilChanged()
+
+    /** What the calendar shows, and how a date is chosen and a new event starts (docs/design/screens.md §14). */
+    val calendar: Flow<CalendarSettings> = store.data.map(::calendar).distinctUntilChanged()
+
+    suspend fun editCalendar(change: (CalendarSettings) -> CalendarSettings) {
+        store.edit { p ->
+            val now = change(calendar(p))
+            p[Keys.calendarDates] = now.dates.name
+            p[Keys.calendarPickHebrew] = now.pickHebrew
+            p[Keys.calendarDevice] = now.deviceEvents
+            p[Keys.calendarReminders] = now.reminders
+            p[Keys.calendarAlert] = now.alert ?: NO_ALERT
+        }
+    }
+
+    private fun calendar(p: Preferences) = CalendarSettings(
+        dates = p[Keys.calendarDates]?.let { v -> CalendarDates.entries.firstOrNull { it.name == v } }
+            ?: CalendarDates.BOTH,
+        pickHebrew = p[Keys.calendarPickHebrew] ?: true,
+        deviceEvents = p[Keys.calendarDevice] ?: true,
+        reminders = p[Keys.calendarReminders] ?: true,
+        alert = (p[Keys.calendarAlert] ?: CalendarSettings.DEFAULT_ALERT).takeIf { it != NO_ALERT },
+    )
 
     /** What the dashboard's zmanim chip shows; the day's next zman by default. */
     val homeZmanChip: Flow<HomeZmanChip> = store.data.map { p ->
@@ -583,6 +611,9 @@ class SettingsRepository(
         /** The saved places, as `places.saved` and `trigger.place` name them. */
         const val HOME = "home"
         const val WORK = "work"
+
+        /** How [editCalendar] keeps "no alert", which is not the default. */
+        private const val NO_ALERT = -1
 
         /** "latitude,longitude", as [setPlacePosition] keeps it; null for anything else. */
         internal fun position(text: String): SavedPosition? {

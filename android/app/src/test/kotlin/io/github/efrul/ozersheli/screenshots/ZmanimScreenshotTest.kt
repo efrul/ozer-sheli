@@ -140,12 +140,12 @@ class ZmanimScreenshotTest {
     @Test
     fun aSwipeGoesToTheDaysAround() {
         compose.setThemed { Screen() }
-        compose.onNodeWithContentDescription("היום").assertDoesNotExist()
+        compose.onNodeWithContentDescription("היום").assertIsNotEnabled()
         compose.onRoot().performTouchInput { swipeRight() }
         compose.onNodeWithText("מחר, ", substring = true).assertIsDisplayed()
         compose.onNodeWithText("היום, ", substring = true).assertIsNotDisplayed()
         inWindow(hasContentDescription("היום הבא")).performClick()
-        compose.onNodeWithText("שישי, ח׳ בטבת").assertIsDisplayed()
+        compose.onNodeWithText("יום שישי, ח׳ בטבת").assertIsDisplayed()
 
         compose.onNodeWithContentDescription("היום").performClick()
         compose.onNodeWithText("היום, ", substring = true).assertIsDisplayed()
@@ -196,7 +196,20 @@ class ZmanimScreenshotTest {
         compose.onNodeWithText("היום, ${HebrewDates().format(today.plusDays(1), withYear = false)}").assertIsDisplayed()
         compose.onNodeWithContentDescription("היום הקודם").performClick()
         time = today.plusDays(2).atTime(0, 1)
-        compose.onNodeWithText(HebrewDates().format(today, withYear = false), substring = true).assertIsDisplayed()
+        compose.onNodeWithText("יום רביעי, ${HebrewDates().format(today, withYear = false)}").assertIsDisplayed()
+    }
+
+    /** The date on top opens the choice of any other day, by its Hebrew date first. */
+    @Test
+    fun theDateOpensTheChoiceOfAnother() {
+        compose.setThemed { Screen() }
+        compose.onNodeWithText("היום, ו׳ בטבת").performClick()
+        compose.onNodeWithContentDescription("30 בדצמבר", substring = true).performClick()
+        compose.onNodeWithText("אישור").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("יום רביעי, כ׳ בטבת").assertIsDisplayed()
+        // The card has both dates of a day that is not today.
+        compose.onNodeWithText("כ׳ בטבת · 30 בדצמבר").assertIsDisplayed()
     }
 
     /**

@@ -76,6 +76,7 @@ import io.github.efrul.ozersheli.engine.PlanCall
 import io.github.efrul.ozersheli.engine.PlanStep
 import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.skills.ParamValues
+import io.github.efrul.ozersheli.ui.common.HoursDialog
 import io.github.efrul.ozersheli.ui.common.LoadingPage
 import io.github.efrul.ozersheli.ui.common.OffsetDialog
 import io.github.efrul.ozersheli.ui.common.Panel
@@ -346,6 +347,8 @@ private fun ColumnScope.ZmanForm(given: Map<String, JsonElement>, preview: Previ
 private fun ColumnScope.HoursForm(given: Map<String, JsonElement>, preview: Preview, onMade: (PlanCall) -> Unit) {
     var from by remember { mutableStateOf(given.time("from") ?: LocalTime.of(17, 0)) }
     var to by remember { mutableStateOf(given.time("to") ?: LocalTime.of(22, 0)) }
+    // The hour being changed: true from the start on, false only the end.
+    var asking by remember { mutableStateOf<Boolean?>(null) }
     val call = PlanCall(
         "condition.time.between",
         mapOf("from" to JsonPrimitive(HebrewDates.time(from)), "to" to JsonPrimitive(HebrewDates.time(to))),
@@ -356,10 +359,7 @@ private fun ColumnScope.HoursForm(given: Map<String, JsonElement>, preview: Prev
             .padding(horizontal = OzerTheme.spacing.screen),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        listOf(
-            Triple(R.string.pick_hours_from, from) { time: LocalTime -> from = time },
-            Triple(R.string.pick_hours_to, to) { time: LocalTime -> to = time },
-        ).forEach { (label, time, onTime) ->
+        listOf(true to R.string.pick_hours_from, false to R.string.pick_hours_to).forEach { (start, label) ->
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     stringResource(label),
@@ -367,9 +367,22 @@ private fun ColumnScope.HoursForm(given: Map<String, JsonElement>, preview: Prev
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 6.dp),
                 )
-                TimeBox(time, onTime, Modifier.fillMaxWidth())
+                TimeTile(if (start) from else to, onClick = { asking = start }, Modifier.fillMaxWidth())
             }
         }
+    }
+    asking?.let { start ->
+        HoursDialog(
+            start = start,
+            from = from,
+            to = to,
+            onFrom = { from = it },
+            onTo = {
+                asking = null
+                to = it
+            },
+            onDismiss = { asking = null },
+        )
     }
     Said(call, preview, once = false, onMade)
 }
@@ -497,8 +510,23 @@ private fun TimeBox(
     big: Boolean = false,
 ) {
     var picking by remember { mutableStateOf(false) }
+    TimeTile(time, onClick = { picking = true }, modifier, big)
+    if (picking) {
+        TimeDialog(
+            time = time,
+            onTime = {
+                picking = false
+                onTime(it)
+            },
+            onDismiss = { picking = false },
+        )
+    }
+}
+
+@Composable
+private fun TimeTile(time: LocalTime, onClick: () -> Unit, modifier: Modifier = Modifier, big: Boolean = false) {
     Surface(
-        onClick = { picking = true },
+        onClick = onClick,
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = modifier.semantics { role = Role.Button },
@@ -514,16 +542,6 @@ private fun TimeBox(
                 modifier = Modifier.padding(horizontal = if (big) 28.dp else 12.dp),
             )
         }
-    }
-    if (picking) {
-        TimeDialog(
-            time = time,
-            onTime = {
-                picking = false
-                onTime(it)
-            },
-            onDismiss = { picking = false },
-        )
     }
 }
 

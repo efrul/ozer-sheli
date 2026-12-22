@@ -19,6 +19,7 @@ import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.builtins.HebrewDates
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
+import io.github.efrul.ozersheli.data.prefs.CalendarDates
 import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.ui.addressedString
 import io.github.efrul.ozersheli.ui.common.AddBarEvent
@@ -34,7 +35,7 @@ import java.time.LocalDateTime
  * The calendar in the app (U21): the month of the date chosen, with the marks of what each day has, and the list of
  * the selected day from our events, the phone's calendar (when it may be read) and reminders. The kind of month
  * (Gregorian or Hebrew) is kept between visits. It opens on [start], a day the month widget was tapped on, or on
- * today. [onZmanim] opens the zmanim of the selected day.
+ * today. [onZmanim] opens the zmanim of the selected day, and [onSettings] what the calendar shows.
  */
 @Composable
 fun CalendarDestination(
@@ -44,6 +45,7 @@ fun CalendarDestination(
     onEdit: (Long) -> Unit,
     onReminders: () -> Unit,
     onZmanim: (LocalDate) -> Unit,
+    onSettings: () -> Unit,
     start: LocalDate? = null,
 ) {
     val context = LocalContext.current
@@ -52,13 +54,14 @@ fun CalendarDestination(
     val zone = graph.clock.zone
     val today = remember { LocalDate.now(graph.clock) }
     val prefs = remember { CalendarPrefs.of(context) }
-    var basis by remember {
-        mutableStateOf(CalendarPrefs.basis(prefs))
-    }
+    val settings by graph.settings.calendar.collectAsState(initial = null)
+    var chosen by remember { mutableStateOf<MonthBasis?>(null) }
     var anchor by rememberSaveable { mutableStateOf(start ?: today) }
     var selected by rememberSaveable { mutableStateOf(start ?: today) }
     val place by produceState<ZmanimPlace?>(null) { value = graph.zmanimPlace() }
     val where = place ?: return
+    val now = settings ?: return
+    val basis = chosen.takeIf { now.dates == CalendarDates.BOTH } ?: CalendarPrefs.basis(prefs, now.dates)
     val dates = remember(where) { HebrewDates(where.inIsrael) }
 
     val shown = remember(basis, anchor, dates) { CalendarModel.month(basis, anchor, dates) }
@@ -68,16 +71,16 @@ fun CalendarDestination(
         graph.events.observeBetween(dayStart(from, zone), dayStart(until, zone))
     }.collectAsState(initial = emptyList())
     var others by remember(from, until) { mutableStateOf(MonthOthers()) }
-    LaunchedEffect(from, until, ours) {
-        others = withContext(Dispatchers.IO) { monthOthers(graph, from, until, zone) }
+    LaunchedEffect(from, until, ours, now) {
+        others = withContext(Dispatchers.IO) { monthOthers(graph, from, until, zone, now) }
     }
     val byDay = remember(ours, from, until) { CalendarModel.occurrences(ours, from, until, zone) }
     val month = remember(shown, byDay, others) {
         CalendarModel.month(basis, anchor, dates) { day -> dayMarks(day, byDay[day].orEmpty(), others) }
     }
     var device by remember(selected) { mutableStateOf(emptyList<DayEntry>()) }
-    LaunchedEffect(selected) {
-        device = withContext(Dispatchers.IO) { deviceEntries(graph, selected) }
+    LaunchedEffect(selected, now) {
+        device = if (now.deviceEvents) withContext(Dispatchers.IO) { deviceEntries(graph, selected) } else emptyList()
     }
     val entries = CalendarModel.sorted(
         byDay[selected].orEmpty().map { CalendarModel.entry(it, zone) } +
@@ -92,6 +95,7 @@ fun CalendarDestination(
         entries = entries,
         holiday = dates.holiday(selected),
         dates = dates,
+        shown = now.dates,
     )
     val actions = object : CalendarActions {
         override fun move(months: Int) {
@@ -107,11 +111,7 @@ fun CalendarDestination(
         override fun basis(basis: MonthBasis) {
             CalendarPrefs.setBasis(prefs, basis)
             anchor = selected
-            setBasis(basis)
-        }
-
-        private fun setBasis(value: MonthBasis) {
-            basis = value
+            chosen = basis
         }
 
         override fun select(date: LocalDate) {
@@ -122,6 +122,8 @@ fun CalendarDestination(
         override fun add() = onAdd(selected)
 
         override fun zmanim() = onZmanim(selected)
+
+        override fun settings() = onSettings()
 
         override fun open(entry: DayEntry) {
             when (entry.source) {
