@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The automations (docs/design/screens.md §7): the list, the one page of an automation, and its pickers. -->
+<resources>
+    <!-- What a step does, on its row and in the list. %1$s: "וויפי", "פנס". -->
+    <string name="automation_turn_on">להדליק %1$s</string>
+    <string name="automation_turn_off">לכבות %1$s</string>
+    <string name="automation_torch">פנס</string>
+    <string name="automation_wifi">וויפי</string>
+    <string name="automation_bluetooth">בלוטות׳</string>
+    <string name="automation_airplane">מצב טיסה</string>
+    <string name="automation_dark_mode">מצב כהה</string>
+    <string name="automation_nfc">NFC</string>
+    <string name="automation_hotspot">נקודה חמה</string>
+    <string name="automation_battery_saver">חיסכון בסוללה</string>
+    <string name="automation_night_light">אור לילה</string>
+    <string name="automation_internet">נתונים ניידים</string>
+    <string name="automation_location">מיקום</string>
+    <string name="automation_silent">לעבור למצב שקט</string>
+    <string name="automation_vibrate">לעבור לרטט</string>
+    <string name="automation_ring">להחזיר את הצלצול</string>
+    <string name="automation_dnd_on">לעבור לנא לא להפריע</string>
+    <string name="automation_dnd_off">לכבות את נא לא להפריע</string>
+    <string name="automation_brightness">בהירות %1$d%%</string>
+    <string name="automation_brightness_full">בהירות מלאה</string>
+    <string name="automation_volume">עוצמה %1$d%%</string>
+    <string name="automation_reminder">תזכורת: %1$s</string>
+    <string name="automation_step">פעולה</string>
+    <!-- A trigger whose place has no position yet. %1$s: "הביתה", "מהעבודה". -->
+    <string name="automation_arrive">כשמגיעים %1$s</string>
+    <string name="automation_leave">כשיוצאים %1$s</string>
+    <!-- Under a step such as "להדליק וויפי", when the phone lets no app switch it. -->
+    <string name="automation_opens_panel">אנדרואיד לא מאפשר לשנות את זה לבד: ייפתח החלון של ההגדרה</string>
+
+    <!-- The list. -->
+    <string name="automation_will_run">תרוץ %1$s</string>
+    <string name="automations_lead">דברים שקורים לבד, בזמן או במקום מסוים. אפשר להתחיל מרעיון, או לכתוב למטה: „כל יום בשבע תדליקו את הפנס”.</string>
+    <string name="automations_history">מה רץ לאחרונה</string>
+    <string name="automations_history_empty">עוד לא רצה אף אוטומציה.</string>
+    <string name="automations_pause">השהיית הכול</string>
+    <string name="automations_continue">המשך</string>
+    <string name="automations_paused_all">הכול מושהה</string>
+    <string name="automations_paused_all_body">שום אוטומציה לא תרוץ עד שממשיכים</string>
+    <string name="automations_step_by_step">אוטומציה חדשה, צעד אחר צעד</string>
+    <string name="automations_not_understood">לא הבנתי מתי, או מה לעשות אז. אפשר לכתוב למשל „כל יום בשבע תדליקו את הפנס”, או לבחור צעד אחר צעד ב-+.</string>
+    <string name="automations_listening">האזנה ברקע</string>
+    <string name="automations_deleted">מחקתי את האוטומציה.</string>
+    <string name="automation_saved">שמרתי את האוטומציה.</string>
+    <!-- %1$s: "מחר ב-07:00". -->
+    <string name="automation_saved_next">שמרתי. תרוץ %1$s.</string>
+    <!-- %1$s: "נא לא להפריע". -->
+    <string name="automation_saved_missing">שמרתי. כדי שזה יקרה חסרה הרשאה: %1$s.</string>
+
+    <!-- Ready ideas: when, and what then. The sentence of each is in core.automation's tests.yaml. -->
+    <string name="automation_idea_home_when">כשמגיעים הביתה</string>
+    <string name="automation_idea_home_do">להחזיר את הצלצול</string>
+    <string name="automation_idea_home">כשמגיעים הביתה תחזיר את הצלצול</string>
+    <string name="automation_idea_night_when">כל יום ב-23:00</string>
+    <string name="automation_idea_night_do">לעבור למצב שקט</string>
+    <string name="automation_idea_night">כל לילה באחת עשרה תעבור למצב שקט</string>
+    <string name="automation_idea_shabbat_when">שעה לפני הדלקת נרות</string>
+    <string name="automation_idea_shabbat_do">תזכורת: לכבות את הדוד</string>
+    <string name="automation_idea_shabbat">שעה לפני הדלקת נרות תזכיר לי לכבות את הדוד</string>
+    <string name="automation_idea_car_when">כשנכנסים לרכב</string>
+    <string name="automation_idea_car_do">עוצמה 80%</string>
+    <string name="automation_idea_car">כשנכנסים לרכב תעביר את העוצמה ל-80 אחוז</string>
+    <string name="automation_idea_headphones_when">כשמחברים אוזניות</string>
+    <string name="automation_idea_headphones_do">עוצמה 40%</string>
+    <string name="automation_idea_headphones">כשמחברים אוזניות תעביר את העוצמה ל-40 אחוז</string>
+    <string name="automation_idea_battery_when">כשהסוללה יורדת ל-20%</string>
+    <string name="automation_idea_battery_do">בהירות 30%</string>
+    <string name="automation_idea_battery">כשהסוללה יורדת ל-20 אחוז תעביר את הבהירות ל-30 אחוז</string>
+
+    <!-- The page of one automation. -->
+    <string name="automation_page_name">שם, לא חובה</string>
+    <string name="automation_page_when">מתי</string>
+    <string name="automation_page_if">רק אם</string>
+    <string name="automation_page_optional">לא חובה</string>
+    <string name="automation_page_do">מה לעשות</string>
+    <string name="automation_page_in_order">לפי הסדר</string>
+    <string name="automation_page_end">בסיום</string>
+    <string name="automation_add_when">זמן, מקום או חיבור</string>
+    <string name="automation_add_if">תנאי</string>
+    <string name="automation_add_do">פעולה</string>
+    <string name="automation_change">שינוי</string>
+    <string name="automation_remove">הסרה: %1$s</string>
+    <string name="automation_restore">להחזיר למה שהיה</string>
+    <!-- %1$s: "כשמנתקים אוזניות", %2$s: "תזכורת: לקחת כביסה". -->
+    <string name="automation_restore_not">%1$s. לא יחזור: %2$s</string>
+    <string name="automation_once">פעם אחת, %1$s</string>
+    <string name="automation_home_unknown">המקום של הבית עוד לא שמור</string>
+    <string name="automation_work_unknown">המקום של העבודה עוד לא שמור</string>
+    <string name="automation_place_how">אפשר לשמור אותו בלחיצה, כשנמצאים שם</string>
+    <string name="automation_place_save">שמירה</string>
+    <!-- A row of a condition's small sheet that turns it over. %1$s: "לא בשבת או בחג". -->
+    <string name="automation_opposite">להפך: %1$s</string>
+    <!-- A condition that must not hold. %1$s: "בשבת או בחג". -->
+    <string name="automation_not">לא %1$s</string>
+    <string name="automation_and">%1$s וגם %2$s</string>
+    <string name="automation_or">%1$s או %2$s</string>
+    <string name="automation_leave_title">לשמור את השינויים?</string>
+    <string name="automation_leave_body">אחרת היא תמשיך לרוץ כמו קודם.</string>
+    <string name="automation_leave_new_title">לשמור את האוטומציה?</string>
+    <string name="automation_leave_new_body">אחרת מה שנבחר כאן יימחק.</string>
+    <string name="automation_leave_discard">לא לשמור</string>
+    <string name="automation_try">ניסיון עכשיו</string>
+    <string name="automation_try_remove">הסרה</string>
+
+    <!-- The pickers. -->
+    <string name="pick_when">מתי?</string>
+    <string name="pick_if">רק אם</string>
+    <string name="pick_do">מה לעשות?</string>
+    <string name="pick_clock">שעה קבועה</string>
+    <string name="pick_clock_title">באיזו שעה?</string>
+    <string name="pick_zman">זמני היום</string>
+    <string name="pick_zman_title">לפי איזה זמן?</string>
+    <string name="pick_arrive">מגיעים</string>
+    <string name="pick_arrive_home">הביתה</string>
+    <string name="pick_arrive_work">לעבודה</string>
+    <string name="pick_leave">יוצאים</string>
+    <string name="pick_leave_home">מהבית</string>
+    <string name="pick_leave_work">מהעבודה</string>
+    <string name="pick_car">רכב</string>
+    <string name="pick_car_in">נכנסים לרכב</string>
+    <string name="pick_car_out">יוצאים מהרכב</string>
+    <string name="pick_headphones">אוזניות</string>
+    <string name="pick_plug">מחברים</string>
+    <string name="pick_unplug">מנתקים</string>
+    <string name="pick_wifi_join">מתחברים לרשת</string>
+    <string name="pick_connect">מתחברים</string>
+    <string name="pick_disconnect">מתנתקים</string>
+    <string name="pick_battery">סוללה</string>
+    <string name="pick_battery_to">יורדת ל-%1$d%%</string>
+    <string name="pick_battery_full">מלאה</string>
+    <string name="pick_charger">מטען</string>
+    <string name="pick_hours">בין שעות</string>
+    <string name="pick_hours_title">בין אילו שעות?</string>
+    <string name="pick_hours_from">מ-</string>
+    <string name="pick_hours_to">עד</string>
+    <string name="pick_days">ימים בשבוע</string>
+    <string name="pick_days_title">באילו ימים?</string>
+    <string name="pick_shabbat">שבת או חג</string>
+    <string name="pick_charging">בטעינה</string>
+    <string name="pick_battery_low">סוללה נמוכה</string>
+    <string name="pick_battery_under">פחות מ-%1$d%%</string>
+    <string name="pick_in_car">ברכב</string>
+    <string name="pick_ringer">צלצול</string>
+    <string name="pick_silent">שקט</string>
+    <string name="pick_vibrate">רטט</string>
+    <string name="pick_ring">צלצול</string>
+    <string name="pick_turn_on">הדלקה</string>
+    <string name="pick_turn_off">כיבוי</string>
+    <string name="pick_quiet">מצב שקט</string>
+    <string name="pick_brightness">בהירות</string>
+    <string name="pick_volume">עוצמה</string>
+    <string name="pick_percent">%1$d%%</string>
+    <string name="pick_reminder">תזכורת</string>
+    <string name="pick_message">הודעה</string>
+    <string name="pick_music">מוזיקה</string>
+    <string name="pick_app">אפליקציה</string>
+    <!-- How a request starts, for the rest to be written: with a space at its end, except after a prefix letter. -->
+    <string name="pick_reminder_words">תזכירו לי\u0020</string>
+    <string name="pick_message_words">תשלחו הודעה ל</string>
+    <string name="pick_music_words">תנגנו את\u0020</string>
+    <string name="pick_app_words">תפתחו את\u0020</string>
+    <string name="pick_words">לכתוב במילים</string>
+    <string name="pick_words_add">הוספה</string>
+    <string name="pick_words_unclear">את זה לא הבנתי כפעולה אחת שלמה. אפשר לנסח אחרת, עם כל הפרטים.</string>
+    <string name="pick_sunrise">זריחה</string>
+    <string name="pick_sunset">שקיעה</string>
+    <string name="pick_candles">הדלקת נרות</string>
+    <string name="pick_havdalah">צאת שבת</string>
+    <string name="pick_tzeit">צאת הכוכבים</string>
+    <string name="pick_on_time">בזמן</string>
+    <string name="pick_quarter_before">רבע שעה לפני</string>
+    <string name="pick_half_before">חצי שעה לפני</string>
+    <string name="pick_hour_before">שעה לפני</string>
+    <!-- %1$s: "מחר ב-07:00". -->
+    <string name="pick_next">בפעם הבאה: %1$s</string>
+
+    <!-- Said on more than one of these screens, and by a run. -->
+    <!-- The automations screens (docs/design/screens.md §7) -->
+    <string name="automations_title">אוטומציות</string>
+    <string name="automations_open">האוטומציות שלי</string>
+    <string name="automations_more">אפשרויות נוספות</string>
+    <string name="automations_pause_all">השהיית כל האוטומציות</string>
+    <string name="automations_pause_all_body">כשטריגר מופעל לא רץ כלום, וההרצה נרשמת ביומן כמושהית.</string>
+    <!-- The manual automation editor (U18, docs/design/screens.md §7). -->
+    <string name="automation_edit_new">אוטומציה חדשה</string>
+    <string name="automation_edit_holds">מתקיים עכשיו</string>
+    <string name="automation_edit_holds_not">לא מתקיים עכשיו</string>
+    <string name="automation_edit_failed">לא הצלחתי לשמור את האוטומציה.</string>
+    <!-- Ready ideas on the automations screen (U44). Each sentence is in core.automation's tests.yaml. -->
+    <string name="automation_ideas">רעיונות</string>
+    <string name="automation_moment">%1$s ב-%2$s</string>
+    <string name="automation_last_run">רצה %1$s</string>
+    <string name="automation_not_yet">עוד לא רצה</string>
+    <string name="automation_off">כבויה</string>
+    <string name="automation_enabled">פעילה</string>
+    <string name="automation_run_now">הרצה עכשיו</string>
+    <string name="automation_add_to_home">הוספה למסך הבית</string>
+    <string name="automation_shortcut_failed">לא הצלחתי להוסיף את האוטומציה למסך הבית.</string>
+    <string name="automation_run_now_done">הרצתי את האוטומציה.</string>
+    <string name="automation_run_now_failed">לא הצלחתי להריץ את האוטומציה.</string>
+    <string name="automation_run_now_nothing">לא הצלחתי להריץ את האוטומציה. אולי היא נמחקה.</string>
+    <string name="automation_delete_title">למחוק את האוטומציה?</string>
+    <string name="automation_delete_body">היא תפסיק לרוץ, וההרצות שלה יימחקו.</string>
+    <string name="automation_runs_title">הרצות אחרונות</string>
+    <string name="automation_gone">האוטומציה הזו נמחקה.</string>
+    <string name="automation_outcome_ran">רצה</string>
+    <string name="automation_outcome_failed">רצה, וצעד נכשל</string>
+    <string name="automation_outcome_conditions_not_met">התנאים לא התקיימו</string>
+    <string name="automation_outcome_restored">הוחזר למה שהיה</string>
+    <string name="automation_outcome_restore_failed">לא הצלחתי להחזיר</string>
+    <string name="automation_outcome_conditions_failed">לא הצלחתי לבדוק תנאי</string>
+    <string name="automation_outcome_paused">האוטומציות היו מושהות</string>
+    <string name="automation_outcome_disabled">הייתה כבויה</string>
+    <string name="automation_outcome_cooldown">רצה ממש לפני כן, ולכן לא שוב</string>
+    <string name="automation_outcome_done">כבר רצה כמה פעמים שאפשר</string>
+    <string name="automation_outcome_manual">הרצה ידנית</string>
+    <string name="automation_outcome_manual_failed">הרצה ידנית, וצעד נכשל</string>
+</resources>
