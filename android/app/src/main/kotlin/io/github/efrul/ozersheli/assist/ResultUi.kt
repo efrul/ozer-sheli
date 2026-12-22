@@ -283,13 +283,14 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
         ResultUi(
             tone = ResultTone.SUCCESS,
             title = if (times == null) parts.first() else times.title ?: card?.title,
-            // The rows show the rest of the answer, which is said aloud as text (pack-format.md §5.10).
+            // The rows show the rest of the answer, which is said aloud as text (pack-format.md §5.10), so neither the
+            // other sentences nor the details of the card are written over them.
             lines = if (rows.isEmpty()) parts.drop(1) else emptyList(),
             done = done,
             rows = times?.rows ?: rows,
             trips = card?.data?.let(TripAnswer::of),
             stop = card?.data?.let(StopAnswer::of),
-            body = card?.body?.takeUnless { say.contains(it) },
+            body = card?.body?.takeUnless { rows.isNotEmpty() || say.contains(it) },
             // What was done can be undone, and opened where it lives, or else edited (the design review, D7).
             actions = buildList {
                 val open = card?.actions?.contains("open") == true

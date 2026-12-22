@@ -187,6 +187,14 @@ class ResultUiTest {
         val confirm = Response.NeedsConfirmation("$sms. לבצע?", ResultCard("שליחת SMS", sms), "t").toResultUi("אחר")
         assertEquals("$sms.", confirm.title)
         assertEquals(null, confirm.body)
+        // The rows of "עזרה" are its sentence, so that is not written over them.
+        val help = Response.Done(
+            "הנה כמה דברים שאפשר לבקש.",
+            ResultCard("עזרה", "אפשר לבקש למשל: \"תתקשרו לאמא\"", "assistant.help"),
+            rows = listOf(ResultRow("תתקשרו לאמא")),
+        ).toResultUi("אחר")
+        assertEquals("הנה כמה דברים שאפשר לבקש.", help.title)
+        assertEquals(null, help.body)
     }
 
     /** The answer sketches: who gets it and what it says are apart, and the button says what will happen. */
