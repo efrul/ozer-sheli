@@ -259,20 +259,7 @@ class AssistantSession(context: Context) :
                 else -> openActivity(WidgetIntents.MODE_LISTEN)
             }
 
-            is AssistantEvent.Chip -> when {
-                event.chip.key == ChipKeys.NEW_LIST -> launch(newListIntent(context))
-
-                event.chip.key.startsWith(ChipKeys.TYPE) || event.chip.key == ChipKeys.OTHER -> {
-                    controller.closeCreate()
-                    openActivity(WidgetIntents.MODE_TYPE, prefill = event.chip.key.removePrefix(ChipKeys.TYPE))
-                }
-
-                event.chip.key.startsWith(ChipKeys.ACTION) -> scope.launch {
-                    graph.runChipAction(controller, context, event.chip, opened = ::hide)
-                }
-
-                else -> controller.onChip(event.chip)
-            }
+            is AssistantEvent.Chip -> onChip(event.chip)
 
             is AssistantEvent.Option -> controller.onOption(event.option)
 
@@ -283,6 +270,21 @@ class AssistantSession(context: Context) :
             AssistantEvent.Dismiss -> hide()
 
             AssistantEvent.OpenApp -> launch(controller.openAppIntent(context))
+        }
+    }
+
+    private fun onChip(chip: ChipItem) {
+        val create = createIntent(context, chip)
+        when {
+            create != null -> launch(create)
+
+            chip.key.startsWith(ChipKeys.TYPE) || chip.key == ChipKeys.OTHER ->
+                openActivity(WidgetIntents.MODE_TYPE, prefill = chip.key.removePrefix(ChipKeys.TYPE))
+
+            chip.key.startsWith(ChipKeys.ACTION) ->
+                scope.launch { graph.runChipAction(controller, context, chip, opened = ::hide) }
+
+            else -> controller.onChip(chip)
         }
     }
 

@@ -145,7 +145,8 @@ fun AssistantPanel(
  * menu when it is open. [onPanelBounds] reports what the assistant takes of the window, so the assistant window can let
  * touches outside it through to the app below. A handle stands above the bar whenever no answer (which has its own) is
  * shown. With either, a drag down closes the window, and a drag up, or a tap on the handle, opens the app
- * ([AssistantEvent.OpenApp]), which goes on with the same answer.
+ * ([AssistantEvent.OpenApp]), which goes on with the same answer. Over a screen of the app itself ([inApp]) there is
+ * nothing to open, and an answer goes up to the whole window as on the dashboard.
  */
 @Composable
 fun AssistantOverlay(
@@ -157,9 +158,10 @@ fun AssistantOverlay(
     scrim: Boolean = true,
     onPanelBounds: (Rect) -> Unit = {},
     createItems: List<ChipItem> = emptyList(),
+    inApp: Boolean = false,
 ) {
     val dismiss = remember(onEvent) { { onEvent(AssistantEvent.Dismiss) } }
-    val openApp = remember(onEvent) { { onEvent(AssistantEvent.OpenApp) } }
+    val openApp = remember(onEvent, inApp) { { onEvent(AssistantEvent.OpenApp) }.takeIf { !inApp } }
     var panelBounds by remember { mutableStateOf<Rect?>(null) }
     var sheetBounds by remember { mutableStateOf<Rect?>(null) }
     var barHeight by remember { mutableIntStateOf(0) }

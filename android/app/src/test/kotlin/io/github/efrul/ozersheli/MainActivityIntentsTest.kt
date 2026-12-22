@@ -8,12 +8,18 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.assist.ChipKeys
 import io.github.efrul.ozersheli.assist.EngineFactory
+import io.github.efrul.ozersheli.assist.createIntent
+import io.github.efrul.ozersheli.assist.createMenuItems
 import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.designsystem.component.ChipItem
+import io.github.efrul.ozersheli.ui.navigation.AutomationEditRoute
 import io.github.efrul.ozersheli.ui.navigation.CalendarRoute
 import io.github.efrul.ozersheli.ui.navigation.EventRoute
 import io.github.efrul.ozersheli.ui.navigation.HistoryRoute
 import io.github.efrul.ozersheli.ui.navigation.ListsRoute
+import io.github.efrul.ozersheli.ui.navigation.NoteRoute
 import io.github.efrul.ozersheli.ui.navigation.NotesRoute
 import io.github.efrul.ozersheli.ui.navigation.PacksRoute
 import io.github.efrul.ozersheli.ui.navigation.RemindersRoute
@@ -109,6 +115,22 @@ class MainActivityIntentsTest {
         }
         val friday = Intent(MainActivity.ACTION_OPEN_ZMANIM).putExtra(WidgetIntents.EXTRA_DATE, "2026-12-25")
         assertEquals(ZmanimRoute("2026-12-25"), MainActivity.routeFor(friday))
+    }
+
+    /** The "+" menu of the assistant's bar (docs/design/screens.md §2): each item opens the screen where it is made. */
+    @Test
+    fun `every item of the create menu opens the screen where it is made`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val routes = createMenuItems(context).associate { it.label to MainActivity.routeFor(createIntent(context, it)) }
+        val expected = mapOf(
+            "אוטומציה" to AutomationEditRoute(),
+            "רשימה" to ListsRoute(create = true),
+            "אירוע ביומן" to EventRoute(),
+            "תזכורת" to RemindersRoute(create = true),
+            "פתק" to NoteRoute(),
+        )
+        assertEquals(expected, routes)
+        assertNull("any other chip is not one", createIntent(context, ChipItem("אחר…", key = ChipKeys.OTHER)))
     }
 
     @Test

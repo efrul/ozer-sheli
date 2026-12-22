@@ -247,7 +247,7 @@ object AnswerParts {
 
 /**
  * Chip keys: "say:<text>" sends the text, "type:<text>" opens the keyboard with it, "other" opens the keyboard, and
- * "new_list" (the "+" menu) opens the app's new-list dialog, which the host does.
+ * "create:<what>" (the "+" menu) opens the screen of the app where that is made, which the host does ([createIntent]).
  */
 object ChipKeys {
     const val SAY = "say:"
@@ -256,7 +256,11 @@ object ChipKeys {
     const val ROW = "row:"
     const val TYPE = "type:"
     const val OTHER = "other"
-    const val NEW_LIST = "new_list"
+    const val CREATE_AUTOMATION = "create:automation"
+    const val CREATE_LIST = "create:list"
+    const val CREATE_EVENT = "create:event"
+    const val CREATE_REMINDER = "create:reminder"
+    const val CREATE_NOTE = "create:note"
 
     /** A suggested action that is not words (a switch, a screen, steps), by its id. */
     const val ACTION = "action:"

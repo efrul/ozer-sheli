@@ -50,13 +50,8 @@ import io.github.efrul.ozersheli.actions.routeOf
 import io.github.efrul.ozersheli.actions.runAction
 import io.github.efrul.ozersheli.assist.AccessPrompt
 import io.github.efrul.ozersheli.assist.AssistantController
-import io.github.efrul.ozersheli.assist.AssistantEvent
-import io.github.efrul.ozersheli.assist.AssistantPhase
-import io.github.efrul.ozersheli.assist.ChipKeys
 import io.github.efrul.ozersheli.assist.ResultAction
-import io.github.efrul.ozersheli.assist.autoCloseMillis
 import io.github.efrul.ozersheli.assist.createMenuItems
-import io.github.efrul.ozersheli.assist.runChipAction
 import io.github.efrul.ozersheli.assist.speechInput
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.data.model.AlertStyle
@@ -73,7 +68,6 @@ import io.github.efrul.ozersheli.platform.Access
 import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.ScreenTime
 import io.github.efrul.ozersheli.platform.SystemSettings
-import io.github.efrul.ozersheli.stt.SpeechError
 import io.github.efrul.ozersheli.ui.about.COMPONENTS
 import io.github.efrul.ozersheli.ui.about.LicenseScreen
 import io.github.efrul.ozersheli.ui.about.LicensesScreen
@@ -129,7 +123,6 @@ import io.github.efrul.ozersheli.ui.updates.UpdatesViewModel
 import io.github.efrul.ozersheli.ui.zmanim.ZmanimDestination
 import io.github.efrul.ozersheli.updates.UpdateSources
 import io.github.efrul.ozersheli.widgets.WidgetIntents
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 
@@ -148,6 +141,7 @@ fun OzerNavHost(
     onImportHandled: () -> Unit = {},
 ) {
     val nav = rememberNavController()
+    val trying = remember(assistant) { AssistantTry(assistant) }
     // The graph is built once, so its screens read here what may change later.
     val currentImport by rememberUpdatedState(pendingImport)
     val currentOnImportHandled by rememberUpdatedState(onImportHandled)
@@ -203,7 +197,7 @@ fun OzerNavHost(
             LicensesScreen(onOpen = { nav.navigate(LicenseRoute(it.name)) }, onBack = { nav.navigateUp() })
         }
         composable<LicenseRoute> { entry -> LicenseDestination(entry.toRoute<LicenseRoute>().name, nav) }
-        composable<HistoryRoute> { HistoryDestination(graph, assistant, nav) }
+        composable<HistoryRoute> { HistoryDestination(graph, trying, nav) }
         composable<AutomationsRoute> { AutomationsDestination(graph, nav) }
         composable<AutomationEditRoute> { entry ->
             AutomationPageDestination(graph, nav, sentence = entry.toRoute<AutomationEditRoute>().idea)
@@ -257,7 +251,7 @@ fun OzerNavHost(
         }
         skillsScreens(
             graph,
-            assistant,
+            trying,
             nav,
             pendingImport = { currentImport },
             onImportHandled = { currentOnImportHandled() },
@@ -280,7 +274,14 @@ fun OzerNavHost(
         if (startedOnLink) {
             startedOnLink = false
         } else {
-            nav.openOverDashboard(route)
+            // A screen that a request tried from another one opened: "back" leads to where it was tried.
+            if (trying.on && route != HomeRoute) {
+                nav.navigate(route) { launchSingleTop = true }
+                trying.leave()
+            } else {
+                nav.openOverDashboard(route)
+                trying.close()
+            }
             fromOutside = nav.currentBackStackEntry?.id
         }
         onDeepLinkHandled()
@@ -300,6 +301,7 @@ fun OzerNavHost(
             popEnterTransition = { screenFadeIn },
             popExitTransition = { screenFadeOut },
         )
+        AssistantHere(graph, assistant, nav, trying)
     }
 }
 
@@ -348,22 +350,18 @@ private fun ActionEditDestination(graph: AppGraph, id: String?, said: String?, n
     )
 }
 
-/** History: a request runs again, or is fixed, in the assistant on the dashboard. */
+/** History: a request runs again, or is fixed, in the assistant over it. */
 @Composable
-private fun HistoryDestination(graph: AppGraph, assistant: AssistantController, nav: NavController) {
+private fun HistoryDestination(graph: AppGraph, trying: AssistantTry, nav: NavController) {
     val context = LocalContext.current
     val vm = viewModel { HistoryViewModel(graph) }
     val state by vm.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    fun backHome(then: () -> Unit) {
-        nav.popBackStack(HomeRoute, inclusive = false)
-        then()
-    }
     HistoryScreen(
         state = state,
         actions = HistoryActions(
-            onRunAgain = { row -> backHome { assistant.runAgain(row.text, row.toolId) } },
-            onFix = { row -> backHome { assistant.startTyping(row.text) } },
+            onRunAgain = { row -> trying.start { runAgain(row.text, row.toolId) } },
+            onFix = { row -> trying.start { startTyping(row.text) } },
             onDelete = { row -> vm.delete(row.id) },
             onExport = { scope.launch { context.startActivity(vm.export()) } },
             onClear = vm::clear,
@@ -379,62 +377,19 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
     val scope = rememberCoroutineScope()
     val vm = viewModel { HomeViewModel(graph) }
     val state by vm.state.collectAsStateWithLifecycle()
-    val assistantState by assistant.state.collectAsStateWithLifecycle()
-    val level by assistant.level.collectAsStateWithLifecycle()
+    val host = rememberAssistantHost(graph, assistant, nav)
     // The suggested actions are the tiles above (docs/design/screens.md §1), so the dock shows no chips of its own;
     // "+" opens the menu of things to create.
     val create = remember { createMenuItems(context) }
-    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) assistant.startListening() else assistant.showSpeechError(SpeechError.PERMISSION)
-    }
-    // A card's access button: once the permission is granted, the request that needed it runs again.
-    val activity = LocalActivity.current
-    val accessPrompt = remember { AccessPrompt() }
-    val access = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
-        // Location asks for precise and approximate together; either one is enough.
-        val granted = answers.values.any { it }
-        val next = accessPrompt.onResult(granted) { permission ->
-            activity != null && ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
-        }
-        when (next) {
-            AccessPrompt.Next.RERUN -> assistant.rerun()
-            AccessPrompt.Next.SETTINGS -> SystemSettings.openAppDetails(context)
-            AccessPrompt.Next.NOTHING -> Unit
-        }
-    }
-    fun hasMic() = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-        PackageManager.PERMISSION_GRANTED
-
     LifecycleResumeEffect(Unit) {
         vm.refreshDevice()
-        // Behind another screen or app the card cannot be seen, and the microphone does not open for it.
-        assistant.inSight = true
-        onPauseOrDispose { assistant.inSight = false }
-    }
-    LaunchedEffect(assistantState.result) {
-        val result = assistantState.result
-        if (result?.autoClose == true) {
-            delay(autoCloseMillis(context, result))
-            assistant.reset()
-        }
-    }
-    BackHandler(enabled = assistantState.phase != AssistantPhase.IDLE || assistantState.createOpen) {
-        assistant.reset()
-    }
-
-    fun openResult(toolId: String?) {
-        when (toolId?.substringBefore('.')) {
-            "notes" -> nav.navigate(NotesRoute)
-            "reminders", "reminder" -> nav.navigate(RemindersRoute())
-            "lists", "list" -> nav.navigate(ListsRoute())
-        }
-        assistant.reset()
+        onPauseOrDispose { }
     }
 
     HomeScreen(
         state = state,
-        assistant = assistantState,
-        level = { level },
+        assistant = host.state,
+        level = host.level,
         createItems = create,
         actions = HomeActions(
             onSettings = { nav.navigate(SettingsRoute) },
@@ -517,67 +472,7 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
             onOpenAutomation = { nav.navigate(AutomationRoute(it)) },
             onToggleAutomation = vm::setAutomationEnabled,
         ),
-        onAssistantEvent = { event ->
-            when (event) {
-                is AssistantEvent.TextChange -> assistant.onTextChange(event.text)
-
-                AssistantEvent.Submit -> assistant.submitTyped()
-
-                AssistantEvent.FieldClick -> assistant.startTyping()
-
-                AssistantEvent.Plus -> assistant.onPlus()
-
-                AssistantEvent.Mic -> if (assistantState.phase == AssistantPhase.LISTENING || hasMic()) {
-                    assistant.onMic()
-                } else {
-                    micPermission.launch(Manifest.permission.RECORD_AUDIO)
-                }
-
-                is AssistantEvent.Chip -> when {
-                    event.chip.key == ChipKeys.NEW_LIST -> {
-                        assistant.reset()
-                        nav.navigate(ListsRoute(create = true))
-                    }
-
-                    event.chip.key.startsWith(ChipKeys.ACTION) -> scope.launch {
-                        graph.runChipAction(assistant, context, event.chip)
-                    }
-
-                    else -> assistant.onChip(event.chip)
-                }
-
-                is AssistantEvent.Option -> assistant.onOption(event.option)
-
-                is AssistantEvent.Action -> if (!assistant.onAction(event.action)) {
-                    when (event.action) {
-                        ResultAction.OPEN -> openResult(assistantState.result?.toolId)
-
-                        ResultAction.SPEECH_SETTINGS -> {
-                            assistant.reset()
-                            nav.navigate(SettingsRoute)
-                        }
-
-                        ResultAction.GRANT_MIC -> micPermission.launch(Manifest.permission.RECORD_AUDIO)
-
-                        ResultAction.NOTIFICATION_ACCESS -> {
-                            assistant.reset()
-                            context.startActivity(AndroidNotifications.accessIntent(context))
-                        }
-
-                        else -> event.action.permission?.let { p ->
-                            accessPrompt.ask(p) { access.launch(ResultAction.request(it)) }
-                        }
-                    }
-                }
-
-                AssistantEvent.Reading -> assistant.keepOpen()
-
-                AssistantEvent.Dismiss -> assistant.reset()
-
-                // The dashboard is the app: nothing to open.
-                AssistantEvent.OpenApp -> Unit
-            }
-        },
+        onAssistantEvent = host.onEvent,
     )
 }
 

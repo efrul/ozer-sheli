@@ -25,6 +25,7 @@ import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.platform.HebrewLocale
 import io.github.efrul.ozersheli.ui.OzerAppTheme
 import io.github.efrul.ozersheli.ui.navigation.ActionEditRoute
+import io.github.efrul.ozersheli.ui.navigation.AutomationEditRoute
 import io.github.efrul.ozersheli.ui.navigation.AutomationRoute
 import io.github.efrul.ozersheli.ui.navigation.AutomationsRoute
 import io.github.efrul.ozersheli.ui.navigation.CalendarRoute
@@ -172,9 +173,12 @@ class MainActivity : ComponentActivity() {
 
             ACTION_OPEN_SKILLS -> SkillsRoute
 
-            // With EXTRA_AUTOMATION_ID, that automation (the tap on its notification).
-            ACTION_OPEN_AUTOMATIONS ->
-                intent.getStringExtra(EXTRA_AUTOMATION_ID)?.let(::AutomationRoute) ?: AutomationsRoute
+            // With EXTRA_AUTOMATION_ID, that automation (the tap on its notification); with EXTRA_CREATE, a new one.
+            ACTION_OPEN_AUTOMATIONS -> {
+                val create = intent.getBooleanExtra(WidgetIntents.EXTRA_CREATE, false)
+                intent.getStringExtra(EXTRA_AUTOMATION_ID)?.let(::AutomationRoute)
+                    ?: if (create) AutomationEditRoute() else AutomationsRoute
+            }
 
             ACTION_INSTALL_UPDATE -> UpdatesRoute(install = true)
 
@@ -186,15 +190,8 @@ class MainActivity : ComponentActivity() {
             // calendar.open of core.calendar, with the day that was said.
             ACTION_OPEN_CALENDAR -> {
                 val date = WidgetIntents.dateOf(intent)?.toString().orEmpty()
-                if (intent.getBooleanExtra(
-                        WidgetIntents.EXTRA_CREATE,
-                        false,
-                    )
-                ) {
-                    EventRoute(date = date)
-                } else {
-                    CalendarRoute(date)
-                }
+                val create = intent.getBooleanExtra(WidgetIntents.EXTRA_CREATE, false)
+                if (create) EventRoute(date = date) else CalendarRoute(date)
             }
 
             // "כשאני אומר שלום בית תתקשר לנועה" (U57): a new action, with what followed "אומר".

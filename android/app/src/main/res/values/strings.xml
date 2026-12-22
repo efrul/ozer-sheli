@@ -138,10 +138,9 @@
     <!-- Request flow -->
     <string name="chip_other">אחר…</string>
     <string name="result_did_you_mean">התכוונתם ל…?</string>
-    <string name="suggest_note_prefill">"פתק: "</string>
-    <string name="suggest_reminder_prefill">"תזכורת "</string>
     <string name="create_note">פתק</string>
     <string name="create_reminder">תזכורת</string>
+    <string name="create_event">אירוע ביומן</string>
     <string name="create_list">רשימה</string>
     <string name="create_menu">יצירה</string>
     <string name="shopping_list_name">קניות</string>
@@ -427,7 +426,6 @@
     <string name="automation_working">הפעלת אוטומציה…</string>
     <string name="automations_arming">תזמון אוטומציות…</string>
     <string name="create_automation">אוטומציה</string>
-    <string name="suggest_automation_prefill">כש</string>
     <string name="channel_listening">האזנה ברקע</string>
     <string name="channel_listening_description">התראה קבועה בזמן שאוטומציות מחכות לסוללה, לטעינה, לאוזניות או לוויפי, כשעוזר שלי אינו העוזר של המערכת</string>
     <string name="listening_title">האזנה לטלפון בשביל אוטומציות</string>
