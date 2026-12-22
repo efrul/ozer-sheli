@@ -40,6 +40,8 @@ internal class TemplateMatch(
     val skipped: List<List<String>> = emptyList(),
     /** Values that are names the device knows ([io.github.efrul.ozersheli.nlu.SlotSpec.known]). */
     val knownNames: Int = 0,
+    /** Everything that the template must have was said: no word, letter or slot of it is missing. */
+    val whole: Boolean = false,
 )
 
 /**
@@ -192,8 +194,9 @@ internal class MatchContext(
             if (command && !(type == SlotType.PLACE && isInPlaceName(keys, i))) return false
         }
         if (type != SlotType.LIST && keys.indices.any { asksIn(keys, it) }) return false
-        if (endsWithWhen(words, start, end, type) && !(type == SlotType.APP && apps.distance(words) != null)) return false
-        if (type == SlotType.PLACE) return !cutsNumberOff(keys.last(), end) && !isWholeNumber(words)
+        val installed = type == SlotType.APP && apps.distance(words) != null
+        if (!installed && endsWithWhen(words, start, end, type)) return false
+        if (type == SlotType.PLACE) return isPlaceName(words, keys, start, end)
         val numeric = setOf(TokenType.NUMBER, TokenType.PHONE, TokenType.TIME, TokenType.DATE, TokenType.URL)
         val tokens = lattice.tokens
         val first = lattice.tokenOf(start)
@@ -201,6 +204,21 @@ internal class MatchContext(
         if (type == SlotType.CONTACT && (first until last).any { tokens[it].type in numeric }) return false
         if ((first until last).all { tokens[it].type in numeric || tokens[it].type == TokenType.PUNCT }) return false
         return HebrewNumbers.parseWords(words) == null
+    }
+
+    /**
+     * Whether [words], with the [keys], from [start] to [end], may be the whole name of a place. "הבאה" of "הרכבת הבאה
+     * לעכו" says which train, "קו 71" of "עם קו 71 לרמות" which bus, and "תחנת" of "תחנת הרכבת" needs the word after it.
+     */
+    private fun isPlaceName(words: List<String>, keys: List<String>, start: Int, end: Int): Boolean {
+        val first = lattice.tokenOf(start)
+        if (HebrewNormalizer.key(lattice.tokens[first].text) in WHICH_ONE) return false
+        if (SlotWords.matches(keys.last(), BEFORE_REST_OF_NAME) && wordFrom(end)) return false
+        val before = lattice.tokens.getOrNull(first - 1)?.let { HebrewNormalizer.key(it.text) }
+        val ofLine = words.indices.any { i ->
+            (if (i == 0) before else keys[i - 1]) == LINE && isWholeNumber(listOf(words[i]))
+        }
+        return !ofLine && !cutsNumberOff(keys.last(), end) && !isWholeNumber(words)
     }
 
     /** "שתיים" and "6" are no place. Two numbers may be one: "32.08, 34.78" is a point on the map. */
@@ -250,7 +268,7 @@ internal class MatchContext(
         return whenCache.getOrPut(kind * lattice.tokens.size + first) {
             val tokens = lattice.tokens
             if (tokens[first].type == TokenType.PUNCT) return@getOrPut emptyList()
-            val before = (first - 1 downTo 0).firstOrNull { tokens[it].type != TokenType.PUNCT }?.let { tokens[it].text }
+            val before = tokens.subList(0, first).lastOrNull { it.type != TokenType.PUNCT }?.text
             (first + 1..minOf(first + WhenWords.MAX_WORDS, tokens.size)).filter { last ->
                 tokens[last - 1].type != TokenType.PUNCT && saysWhen(type, words(first, last), before)
             }
@@ -262,7 +280,7 @@ internal class MatchContext(
 
     /** Whether a place that ends with [last] at [end] leaves out the number of its name: "באר" of "באר שבע בבוקר". */
     private fun cutsNumberOff(last: String, end: Int): Boolean {
-        if (last !in BEFORE_NUMBER_OF_NAME) return false
+        if (!SlotWords.matches(last, BEFORE_NUMBER_OF_NAME)) return false
         val next = lattice.tokens.getOrNull(lattice.tokenOf(end)) ?: return false
         return HebrewNumbers.parseWords(listOf(next.text)) != null
     }
@@ -462,7 +480,7 @@ internal class MatchContext(
         val ENTITY_STOP_FIRST: Set<String> = setOf(
             "את", "אותי", "אותו", "אותה", "אותנו", "אותם", "של", "על", "עם", "אל", "מה", "מי", "זה", "זאת", "זו",
             "כמה", "איך", "למה", "מתי", "איפה", "אם", "כי", "גם", "רק", "אבל", "או", "לי", "לך", "לו", "לה", "לנו",
-            "לכם", "להם", "יש", "אין", "לא", "הזה", "הזאת",
+            "לכם", "להם", "יש", "אין", "לא", "הזה", "הזאת", "אני", "אנחנו",
         ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
 
         /**
@@ -489,6 +507,20 @@ internal class MatchContext(
         /** Words that a number after them completes to a place: "באר שבע", "קריית שמונה", "כביש 6", "טרמינל 3". */
         val BEFORE_NUMBER_OF_NAME: Set<String> = setOf(
             "באר", "קריית", "קרית", "כביש", "מספר", "טרמינל", "שער", "רציף", "בניין", "קומה", "תחנה", "חניון",
+        ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+        /** Words that are no name of a place without the one after them ("תחנת הרכבת", "רמת גן"). */
+        val BEFORE_REST_OF_NAME: Set<String> = setOf(
+            "תחנת", "שכונת", "קריית", "קרית", "רמת", "גבעת", "פסגת", "נחלת", "אוניברסיטת", "מכללת", "ישיבת", "עיריית",
+            "מסעדת", "רחוב",
+        ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+        /** The word before the number of a bus ("קו 71"). */
+        val LINE: String = HebrewNormalizer.key("קו")
+
+        /** What is said of a bus or a branch, and starts no name of a place: "הבאה" of "הרכבת הבאה לעכו". */
+        val WHICH_ONE: Set<String> = setOf(
+            "הבא", "הבאה", "הבאים", "הבאות", "האחרון", "האחרונה", "האחרונים", "האחרונות", "הראשון", "הראשונה",
         ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
 
         /** Words no capture ends with ("השער של", "לשים את הפח כל"). */
@@ -587,8 +619,12 @@ internal class Matcher(private val ctx: MatchContext) {
         val skipped: LatticeUnit? = null,
         /** Words of the template this reading did not find. */
         val missedWords: Int = 0,
-        /** Words of the template this reading found, other than question words ("מתי", "כמה"). */
+        /** Words, other than question words, and typed values that this reading found of those its template must have. */
         val contentWords: Int = 0,
+        /** Words, letters and slots of the template that this reading did not find. */
+        val missed: Int = 0,
+        /** The letter of the template before a name ("ל" of "ל{destination}") that this step did not find. */
+        val lostLead: TemplateNode? = null,
     )
 
     /** A capture made on the best path; materialized into a [SlotCapture] only for the winner. */
@@ -620,8 +656,15 @@ internal class Matcher(private val ctx: MatchContext) {
         val refs = ArrayList<CaptureRef>()
         val skipped = ArrayList<LatticeUnit>()
         var b: Best? = best
+        var lead: TemplateNode? = null
+        var nameWithoutLead = false
         while (b != null) {
-            b.capture?.let { refs += it }
+            b.lostLead?.let { lead = it }
+            b.capture?.let {
+                if (it.parsed == null && lead?.next?.contains(it.node.id) == true) nameWithoutLead = true
+                lead = null
+                refs += it
+            }
             b.skipped?.let { skipped += it }
             b = b.next
         }
@@ -633,11 +676,7 @@ internal class Matcher(private val ctx: MatchContext) {
         // Free text and a question word say nothing about which tool was meant: a reading that finds no other word
         // of its template, misses one ("תחנה", "גימטריה"), and reads nothing but text is not this tool's (U13,
         // stage1-rules §3). "מתי יום ההולדת של יעל" is no stop named "יום ההולדת של יעל".
-        if (best.missedWords > 0 && best.contentWords == 0 && captures.isNotEmpty() &&
-            captures.all { it.free && it.value is SlotValue.Text }
-        ) {
-            return null
-        }
+        if (best.missedWords > 0 && best.contentWords == 0) return null
         // Leaving part of the request to a free-text or entity slot costs once per reading, not per slot.
         val uT = best.uT + if (captures.any { it.free }) CAPTURE_COST else 0.0
         val user = if (uT <= 0.0) 1.0 else (best.uM / uT).coerceAtMost(1.0)
@@ -645,7 +684,7 @@ internal class Matcher(private val ctx: MatchContext) {
         val score = 2 * user * ref / (user + ref)
         return TemplateMatch(
             template,
-            score,
+            if (nameWithoutLead) minOf(score, NAME_WITHOUT_LEAD) else score,
             captures,
             user,
             ref,
@@ -653,6 +692,7 @@ internal class Matcher(private val ctx: MatchContext) {
             best.freeWords,
             best.literals,
             skipped = skippedSpans(skipped),
+            whole = best.missed == 0,
         )
     }
 
@@ -703,12 +743,12 @@ internal class Matcher(private val ctx: MatchContext) {
                     val penalty = wordPenalty(u, node) ?: continue
                     val rest = solve(s, u.to) ?: continue
                     val w = 1.0 - penalty
-                    val content = if (u.key in QUESTION_WORDS) 0 else 1
+                    val content = if (!node.needed || u.key in QUESTION_WORDS) 0 else 1
                     best = offer(best, rest, uM = w, uT = 1.0, rM = w, rT = 1.0, literals = 1, contentWords = content)
                 }
                 // Only a word that says which tool this is counts as missed ("תחנה", "גימטריה"), not "זה" of "מי זה".
                 val distinctive = if (node.keys.all { it in QUESTION_WORDS }) 0 else 1
-                solve(s, l)?.let { best = offer(best, it, rT = WORD_WEIGHT, missedWords = distinctive) }
+                solve(s, l)?.let { best = offer(best, it, rT = WORD_WEIGHT, missedWords = distinctive, missed = 1) }
             }
 
             NodeKind.PROCLITIC -> {
@@ -717,13 +757,14 @@ internal class Matcher(private val ctx: MatchContext) {
                     val w = PROCLITIC_WEIGHT
                     best = offer(best, rest, uM = w, uT = w + extra, rM = w, rT = w, literals = 1)
                 }
-                val skip = if (beforeFreeSlot(node)) SKIPPED_SLOT_PROCLITIC else PROCLITIC_WEIGHT
-                solve(s, l)?.let { best = offer(best, it, rT = skip) }
+                val lead = node.takeIf(::beforeFreeSlot)
+                val skip = if (lead != null) SKIPPED_SLOT_PROCLITIC else PROCLITIC_WEIGHT
+                solve(s, l)?.let { best = offer(best, it, rT = skip, missed = 1, lostLead = lead) }
             }
 
             NodeKind.SLOT -> {
                 best = slot(node, l)
-                solve(s, l)?.let { best = offer(best, it, rT = SKIPPED_SLOT) }
+                solve(s, l)?.let { best = offer(best, it, rT = SKIPPED_SLOT, missed = 1) }
             }
 
             NodeKind.START -> Unit
@@ -773,6 +814,7 @@ internal class Matcher(private val ctx: MatchContext) {
                     rT = TYPED_SLOT_WEIGHT,
                     typed = 1,
                     capture = CaptureRef(node, l, m, words, parsed),
+                    contentWords = if (node.needed && spec.type !in WHEN_TYPES) 1 else 0,
                 )
             }
         }
@@ -1047,9 +1089,26 @@ internal class Matcher(private val ctx: MatchContext) {
         skipped: LatticeUnit? = null,
         missedWords: Int = 0,
         contentWords: Int = 0,
+        missed: Int = 0,
+        lostLead: TemplateNode? = null,
     ): Best? {
         if (best != null && rest.value + MATCH_GAIN * (uM + rM) - TOTAL_COST * (uT + rT) < best.value - EPS) return best
-        val step = extend(rest, uM, uT, rM, rT, typed, freeWords, literals, capture, skipped, missedWords, contentWords)
+        val step = extend(
+            rest,
+            uM,
+            uT,
+            rM,
+            rT,
+            typed,
+            freeWords,
+            literals,
+            capture,
+            skipped,
+            missedWords,
+            contentWords,
+            missed,
+            lostLead,
+        )
         return better(best, step)
     }
 
@@ -1078,6 +1137,8 @@ internal class Matcher(private val ctx: MatchContext) {
         skipped: LatticeUnit? = null,
         missedWords: Int = 0,
         contentWords: Int = 0,
+        missed: Int = 0,
+        lostLead: TemplateNode? = null,
     ): Best = Best(
         value = rest.value + MATCH_GAIN * (uM + rM) - TOTAL_COST * (uT + rT),
         uM = rest.uM + uM,
@@ -1092,6 +1153,8 @@ internal class Matcher(private val ctx: MatchContext) {
         skipped = skipped,
         missedWords = rest.missedWords + missedWords,
         contentWords = rest.contentWords + contentWords,
+        missed = rest.missed + missed,
+        lostLead = lostLead,
     )
 
     internal companion object {
@@ -1104,6 +1167,12 @@ internal class Matcher(private val ctx: MatchContext) {
         const val SKIPPED_SLOT = 0.5
         const val CAPTURE_COST = 0.1
         const val SKIPPED_SLOT_PROCLITIC = 0.6
+
+        /**
+         * The most that a reading scores when it took for a name words with no letter before them that says so: "האחרון"
+         * of "מתי האוטובוס האחרון" for "מתי <transit> ל{destination}". It is asked about, however long the template is.
+         */
+        const val NAME_WITHOUT_LEAD = 0.84
         const val EDGE_FILLER_COST = 0.2
         const val FILLER_COST = 0.1
         const val LIGHT_PROCLITIC = 0.05
@@ -1118,8 +1187,12 @@ internal class Matcher(private val ctx: MatchContext) {
         /** Words that ask, or only link them, and so say nothing about which tool a request is for. */
         private val QUESTION_WORDS: Set<String> = setOf(
             "מתי", "כמה", "מה", "מי", "איזה", "איזו", "אילו", "איפה", "למה", "האם", "באיזה", "באיזו", "בכמה",
-            "לאן", "מאיפה", "זה", "זאת", "יוצא", "יוצאת", "שווה", "יש",
+            "לאן", "מאיפה", "זה", "זאת", "יוצא", "יוצאת", "שווה", "יש", "עוד", "זמן", "דקות", "שעה",
         ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+        /** Values that a request to any tool may have: they do not say which one it is for. */
+        private val WHEN_TYPES: Set<SlotType> =
+            setOf(SlotType.TIME, SlotType.DATE, SlotType.DATETIME, SlotType.WEEKDAYS)
 
         private val ZERO = Best(0.0, 0.0, 0.0, 0.0, 0.0, 0, 0, 0, null, null)
 

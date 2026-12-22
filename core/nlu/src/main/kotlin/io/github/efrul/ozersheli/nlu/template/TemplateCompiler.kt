@@ -26,6 +26,8 @@ internal class TemplateNode(
     val stack: String = "",
     val slotName: String = "",
     val slot: SlotSpec? = null,
+    /** Whether it is outside every optional part: "תחנה" of "[תראה] [לי] תחנה {code}", and not "תראה". */
+    val needed: Boolean = true,
 ) {
     /** Skeleton keys ([HebrewNormalizer.skeleton]) of [keys], for ktiv male/haser variants. */
     val skeletons: Set<String> = keys.mapTo(HashSet()) { HebrewNormalizer.skeleton(it) }
@@ -165,6 +167,9 @@ internal class TemplateCompiler(
         val nodes = ArrayList<TemplateNode>()
         private val edges = ArrayList<MutableSet<Int>>()
 
+        /** How many optional parts the element being compiled is in. */
+        private var optionalDepth = 0
+
         fun add(
             kind: NodeKind,
             keys: Set<String> = emptySet(),
@@ -172,7 +177,7 @@ internal class TemplateCompiler(
             slotName: String = "",
             slot: SlotSpec? = null,
         ): TemplateNode {
-            val node = TemplateNode(nodes.size, kind, keys, stack, slotName, slot)
+            val node = TemplateNode(nodes.size, kind, keys, stack, slotName, slot, needed = optionalDepth == 0)
             nodes += node
             edges.add(LinkedHashSet())
             return node
@@ -271,6 +276,17 @@ internal class TemplateCompiler(
         }
 
         private fun group(
+            element: GroupElement,
+            frontier: List<Int>,
+            procliticGlue: Boolean,
+            rules: List<String>,
+        ): Result {
+            if (!element.optional) return alternatives(element, frontier, procliticGlue, rules)
+            optionalDepth++
+            return alternatives(element, frontier, procliticGlue, rules).also { optionalDepth-- }
+        }
+
+        private fun alternatives(
             element: GroupElement,
             frontier: List<Int>,
             procliticGlue: Boolean,

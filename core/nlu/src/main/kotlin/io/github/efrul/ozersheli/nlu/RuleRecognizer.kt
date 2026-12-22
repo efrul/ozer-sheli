@@ -350,6 +350,7 @@ class RuleRecognizer @JvmOverloads constructor(
                 m.freeWords,
                 m.literalWords,
                 listItems = listItems(m),
+                whole = m.whole,
             ),
         )
     }

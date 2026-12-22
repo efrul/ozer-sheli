@@ -67,7 +67,9 @@ internal class EnumMatcher(entries: List<ListEntry>, private val fuzzy: HebrewFu
             }
             if (total < Double.MAX_VALUE) best = HebrewFuzzy.penaltyFor(total)
         }
-        if (best == null && (keys.size > 1 || phrase.keys.size > 1)) {
+        // One word written as two, or two as one. Phrases of as many words are compared word by word, each as loosely as
+        // its length allows: "לבית שמש" is not "לבית שלי".
+        if (best == null && keys.size != phrase.keys.size) {
             val a = stripArticle(joined)
             val b = stripArticle(phrase.joined)
             val max = fuzzy.maxCost(a, b)

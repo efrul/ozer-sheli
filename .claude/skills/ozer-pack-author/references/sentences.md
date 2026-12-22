@@ -144,6 +144,9 @@ more literal words, then the more specific tool.
 What this means when writing:
 - Templates that are mostly free text score well on everything, which is why they steal requests. Anchor them.
 - An optional word you add only helps when people actually say it; otherwise it changes nothing.
+- Leave outside `[ ]` at least one word that says which tool it is. A request in which only the optional parts, question
+  words ("מתי", "כמה"), names and an hour were found is not taken as this tool's, so `[~check] [לי] אוטובוס ל{place}`
+  does not match "תבדוק את רשימת המטלות".
 - When two tools compete for a request, add it as a negative to the wrong one and a more specific template to the
   right one, then run `ozer test` on both packs.
 

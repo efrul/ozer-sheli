@@ -270,6 +270,8 @@ data class Specificity(
     val literalWords: Int = 0,
     /** Typed values that are items of a closed list ("שבת", "ט״ו בשבט" of the holidays), among [typedSlots]. */
     val listItems: Int = 0,
+    /** All of the tool's sentence was said: no word, letter or value that it must have is missing. */
+    val whole: Boolean = false,
 ) {
     /** Words the template accounts for itself: as template words or as typed values. */
     val anchored: Int get() = typedSlots + literalWords
@@ -424,7 +426,9 @@ data class NluConfig(
      * at least as high and be more specific ([Specificity.dominates]): a generic tool that swallows the same words as
      * free text ("תפתח את {app}" for "תפתח את יומן השיחות") does not make a specific match ambiguous. A complete
      * reading also beats one that lacks a required value, when it accounts for the same words ([Specificity.covers]):
-     * "מה התאריך העברי" is today's date, not a conversion still waiting for its date.
+     * "מה התאריך העברי" is today's date, not a conversion still waiting for its date. When both lack one, so does the
+     * reading whose sentence was said in full ([Specificity.whole]): "מתי הרכבת" is the sentence that asks at which
+     * station, and only a part of "מתי הרכבת הביתה".
      */
     fun isClearWinner(top: Interpretation, runnerUp: Interpretation?): Boolean {
         if (top.score < executeThreshold) return false
@@ -436,7 +440,8 @@ data class NluConfig(
         val mine = top.specificity ?: return false
         val theirs = runnerUp.specificity ?: return false
         if (mine.dominates(theirs)) return true
-        return top.missing.isEmpty() && runnerUp.missing.isNotEmpty() && mine.covers(theirs)
+        if (runnerUp.missing.isEmpty() || !mine.covers(theirs)) return false
+        return top.missing.isEmpty() || (mine.whole && !theirs.whole)
     }
 
     /**

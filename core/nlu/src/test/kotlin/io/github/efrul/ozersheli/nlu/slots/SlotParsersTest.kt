@@ -139,6 +139,14 @@ class HebrewTimesTest {
         assertEquals("08:20", HebrewTimes.parse("שמונה ועשרים דקות", NOW, TimePreference.MORNING).toString())
     }
 
+    @Test
+    fun `fewer than five minutes past an hour are said with their unit`() {
+        assertEquals("07:03", HebrewTimes.parse("שבע ושלוש דקות", NOW, TimePreference.MORNING).toString())
+        assertEquals("07:05", HebrewTimes.parse("שבע וחמש", NOW, TimePreference.MORNING).toString())
+        // The digits of a longer number, one at a time ("קו 1 2 ו-2"), or two things ("מנות אחת ושתיים").
+        for (digits in listOf("2 ו-2", "אחת ושתיים", "שבע ושלוש")) assertNull(HebrewTimes.parse(digits, NOW), digits)
+    }
+
     @ParameterizedTest(name = "{0} → {1}")
     @CsvSource(
         delimiter = '|',
@@ -407,6 +415,16 @@ class EnumMatcherTest {
         assertTrue(matcher.match(listOf("בלוטוט"))!!.penalty > 0.0)
         assertNull(matcher.match(listOf("פנס")))
         assertTrue("מיקומ" in matcher.vocabulary)
+    }
+
+    @Test
+    fun `phrases of as many words are compared word by word`() {
+        val home = EnumMatcher(listOf(ListEntry("home", listOf("הביתה", "לבית שלי"))), HebrewFuzzy())
+        assertEquals("home", home.match(listOf("לבית", "שלי"))?.id)
+        assertEquals("home", home.match(listOf("לביתשלי"))?.id)
+        // Two towns. As one string of eight letters each would be two letters away.
+        assertNull(home.match(listOf("לבית", "שמש")))
+        assertNull(home.match(listOf("לבית", "שאן")))
     }
 }
 

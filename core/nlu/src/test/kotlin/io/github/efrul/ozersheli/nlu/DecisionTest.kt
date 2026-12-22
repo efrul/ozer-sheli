@@ -55,6 +55,39 @@ class DecisionTest {
     }
 
     @Test
+    fun `a whole sentence that asks for its value wins a near tie against a part of another`() {
+        // "מתי הרכבת" is all of the sentence that asks at which station, and only the start of "מתי הרכבת הביתה".
+        val words = Specificity(typedSlots = 0, freeWords = 0, literalWords = 2)
+        val station = reading("train.station", 1.0, words.copy(whole = true), missing = listOf("station"))
+        val home = reading("train.home", 0.93, words, missing = listOf("place"))
+        assertTrue(config.isClearWinner(station, home))
+        // Not when both are whole, not when neither is, and not when the other one has all its values.
+        assertFalse(config.isClearWinner(station, home.copy(specificity = words.copy(whole = true))))
+        assertFalse(config.isClearWinner(station.copy(specificity = words), home))
+        assertFalse(config.isClearWinner(station, home.copy(missing = emptyList())))
+        // The matcher tells which is which.
+        val trains = listOf(
+            IntentSpec(
+                "train.station",
+                sentences = listOf("מתי הרכבת [מ{station}]"),
+                slots = mapOf("station" to SlotSpec(SlotType.PLACE, required = true)),
+            ),
+            IntentSpec(
+                "train.city",
+                sentences = listOf("מתי הרכבת ל{city}"),
+                slots = mapOf("city" to SlotSpec(SlotType.PLACE, required = true)),
+            ),
+        )
+        val recognizer = RuleRecognizer(Fixtures.intents + trains, Fixtures.global)
+        val readings = recognizer.recognize("מתי הרכבת", Fixtures.context)
+        val city = readings.first { it.toolId == "train.city" }
+        assertEquals("train.station", readings.first().toolId)
+        assertTrue(readings.first().specificity!!.whole)
+        assertFalse(city.specificity!!.whole)
+        assertTrue(config.isClearWinner(readings.first(), city))
+    }
+
+    @Test
     fun `dominance needs no more free text and at least as many anchored words`() {
         val base = Specificity(typedSlots = 1, freeWords = 2, literalWords = 3)
         assertTrue(Specificity(1, 1, 3).dominates(base))

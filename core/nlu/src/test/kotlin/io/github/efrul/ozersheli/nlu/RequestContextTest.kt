@@ -155,6 +155,104 @@ class RequestContextTest {
         assertEquals("כפר כמה", named("תנווט לכפר כמה", "navigate.to", "destination"))
     }
 
+    /** Rides to a place, as a pack of a transit app has them. */
+    private val rides: RuleRecognizer by lazy {
+        val place = SlotSpec(SlotType.PLACE, required = true)
+        val ride = "[מתי] [יש] (אוטובוס|אוטובוסים|רכבת|רכבות)"
+        val at = SlotSpec(SlotType.DATETIME, required = false, prefer = TimePreference.DAYTIME)
+        val slots = mapOf("origin" to place, "destination" to place, "when" to at)
+
+        fun trip(tool: String, sentence: String) =
+            IntentSpec(tool, sentences = listOf(sentence), slots = slots.filterKeys { "{$it}" in sentence })
+        val trips = listOf(
+            trip("ride.to", "$ride [הבא|הבאה] ל{destination} [עכשיו]"),
+            trip("ride.from", "$ride מ{origin} ל{destination} [{when}]"),
+            trip("ride.by", "איך מגיעים ל{destination} (רכבת|אוטובוס)"),
+            trip("ride.line", "(איזה|באיזה) קו [אני] [מגיע] ל{destination}"),
+        )
+        RuleRecognizer(Fixtures.intents + trips, Fixtures.global)
+    }
+
+    @Test
+    fun `a name without the letter that leads to it is asked about`() {
+        val execute = NluConfig().executeThreshold
+        assertTrue(read("מתי יש רכבת הבאה לעכו", "ride.to", rides)!!.score >= execute)
+        // The template is long enough to score well without its "ל", and "הביתה" may be no name at all.
+        for (text in listOf("מתי יש רכבת הבאה הביתה", "מתי יש אוטובוסים מיוחדים עכשיו")) {
+            val reading = read(text, "ride.to", rides) ?: continue
+            assertTrue("destination" !in reading.params || reading.score < execute, "$text $reading")
+        }
+        assertEquals("הביתה", named("מתי יש רכבת הבאה הביתה", "ride.to", "destination", rides))
+    }
+
+    @Test
+    fun `which bus it is starts no name of a place`() {
+        for ((text, which) in listOf(
+            "הרכבת הבאה לעכו" to "הבאה",
+            "מתי הרכבת האחרונה לעכו" to "האחרונה",
+            "האוטובוס הראשון לעכו" to "הראשון",
+        )) {
+            for (reading in rides.recognize(text, Fixtures.context.copy(maxResults = 10))) {
+                val names = listOf("origin", "destination").mapNotNull { reading.params[it]?.let(::render) }
+                assertTrue(names.none { it.startsWith(which) }, "$text ${reading.toolId} $names")
+            }
+        }
+        assertEquals("ראשון לציון", named("הרכבת הבאה לראשון לציון", "ride.to", "destination", rides))
+        assertEquals("רמות", named("איך מגיעים עם קו 71 לרמות", "navigate.to", "destination"))
+        assertEquals("רמות", named("באיזה קו אני מגיע לרמות", "ride.line", "destination", rides))
+        // "הרכבת" is what the station is called, and not how to get to a place called "תחנת".
+        assertTrue(named("איך מגיעים לתחנת הרכבת", "ride.by", "destination", rides) != "תחנת")
+        assertEquals("תחנת הרכבת", named("איך מגיעים לתחנת הרכבת", "navigate.to", "destination"))
+    }
+
+    @Test
+    fun `a reading that found nothing its sentence must have is not this tool's`() {
+        val place = SlotSpec(SlotType.PLACE, required = true)
+        val number = spec(SlotType.NUMBER)
+        val tools = listOf(
+            IntentSpec(
+                "bus.to",
+                sentences = listOf(
+                    "[(~show|~find)] [לי] [את] [(מתי|באיזו שעה)] אוטובוס ל{destination} [{when}]",
+                    "[(~show|~find)] [לי] אוטובוס ל{destination} {when}",
+                ),
+                slots = mapOf("destination" to place, "when" to spec(SlotType.DATETIME).copy(required = false)),
+            ),
+            IntentSpec(
+                "calc.percent",
+                sentences = listOf("[כמה] [זה] {percent} אחוז מ{of}"),
+                slots = mapOf("percent" to number, "of" to number),
+            ),
+        )
+        val recognizer = RuleRecognizer(Fixtures.intents + tools, Fixtures.global)
+
+        fun tools(text: String) = recognizer.recognize(text, Fixtures.context.copy(maxResults = 10)).map { it.toolId }
+        assertTrue("bus.to" in tools("תמצא לי אוטובוס לחיפה"))
+        assertTrue("bus.to" in tools("אוטובוסים לחיפה"))
+        // What it did find may be said to any tool: "תמצא לי", how it is asked, a name, and an hour or a day.
+        for (text in listOf("תמצא לי את רשימת המטלות", "באיזו שעה יוצאת השבת", "תמצא לי פגישות מחר בשמונה")) {
+            assertFalse("bus.to" in tools(text), "$text ${tools(text)}")
+        }
+        // Another value says it.
+        assertTrue("calc.percent" in tools("כמה זה 50 מ-90"))
+    }
+
+    @Test
+    fun `a place that ends with a number keeps it after a letter too`() {
+        val station = IntentSpec(
+            "ride.station",
+            sentences = listOf("מתי הרכבת {station} [{when}]"),
+            slots = mapOf(
+                "station" to SlotSpec(SlotType.PLACE, required = true),
+                "when" to spec(SlotType.DATETIME).copy(required = false),
+            ),
+        )
+        val recognizer = RuleRecognizer(Fixtures.intents + station, Fixtures.global)
+        val trip = read("מתי הרכבת לבאר שבע", "ride.station", recognizer)!!
+        assertEquals("לבאר שבע", render(trip.params.getValue("station")))
+        assertEquals(null, trip.params["when"])
+    }
+
     @Test
     fun `a weekday after every day is the day that repeats`() {
         val repeat = IntentSpec(
