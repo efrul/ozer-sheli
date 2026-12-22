@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.data.repo
 
 import io.github.efrul.ozersheli.data.model.ListItem
 import java.math.BigDecimal
+import java.math.RoundingMode
 
 /**
  * The quantity of a list item, said at its start or its end (the design review, D39). [split] takes it out of the
@@ -55,6 +56,73 @@ object ItemQuantity {
 
     /** [item] in one line, its quantity first ([inline]). */
     fun inline(item: ListItem): String = inline(item.text, item.quantity)
+
+    /**
+     * A quantity that was typed for [text], in its written form: "2" is "×2" of "חלב" and "2" of "פיתות", "חצי קילו" is
+     * "0.5 ק״ג", and other words stay as they are ("חבילה גדולה"). One of it, or nothing, is null.
+     */
+    fun typed(text: String, said: String): String? {
+        val raw = said.trim().replace(SIGN_FIRST, "$1")
+        if (raw.isEmpty() || raw == "1") return null
+        val read = split("$raw $text")
+        return if (read.quantity != null && read.text == text.trim()) read.quantity else raw
+    }
+
+    /**
+     * [quantity] of [text] with one step more of it, or with one less when not [up]: none, "×2", "×3"; "10", "11"; "1 ק״ג",
+     * "1.5 ק״ג"; "200 גרם", "250 גרם". Less than the least is null, which is one of it. Words with no number in them stay.
+     */
+    fun step(text: String, quantity: String?, up: Boolean): String? {
+        if (quantity.isNullOrBlank()) return if (up) typed(text, "2") else null
+        val amount = Amount.of(quantity) ?: return quantity
+        val by = when (amount.unit) {
+            in WHOLE_UNITS -> HALF
+            in SMALL_UNITS -> SMALL_STEP
+            else -> BigDecimal.ONE
+        }
+        val next = if (up) amount.number + by else amount.number - by
+        val none = next < by || (amount.unit !in MEASURES && next <= BigDecimal.ONE)
+        return if (none) null else amount.copy(number = next).toString()
+    }
+
+    /** [quantity] without the sign of how many: "2" for "×2"; the rest as it is written. */
+    fun plain(quantity: String?): String = quantity.orEmpty().removePrefix(TIMES)
+
+    /** The unit that [quantity] is in ([UNITS_OFFERED]), or null when it counts pieces. */
+    fun unit(quantity: String?): String? = quantity?.let { Amount.of(it) }?.unit
+
+    /**
+     * [quantity] of [text] in [unit], or in pieces for null. A number that makes no sense in it changes: "×2" in grams is
+     * 100, and "200 גרם" in kilos is one.
+     */
+    fun inUnit(text: String, quantity: String?, unit: String?): String? {
+        val amount = quantity?.let { Amount.of(it) }
+        val small = amount?.unit in SMALL_UNITS
+        val number = when {
+            unit in SMALL_UNITS -> amount?.number?.takeIf { small } ?: HUNDRED
+            amount == null || small -> BigDecimal.ONE
+            unit == null -> amount.number.setScale(0, RoundingMode.UP)
+            else -> amount.number
+        }
+        return if (unit == null) typed(text, format(number)) else Amount("", number, unit).toString()
+    }
+
+    /** A quantity taken apart: "×2", "10", "1.5 ק״ג", "2 חבילות". */
+    private data class Amount(val sign: String, val number: BigDecimal, val unit: String?) {
+        override fun toString(): String = sign + format(number) + unit?.let { " $it" }.orEmpty()
+
+        companion object {
+            private val FORM = Regex("^(×?)(\\d{1,4}(?:[.,]\\d{1,2})?)(?:\\s+(.+))?$")
+
+            fun of(quantity: String): Amount? {
+                val (sign, number, unit) = FORM.find(quantity.trim())?.destructured ?: return null
+                return Amount(sign, number.replace(',', '.').toBigDecimal(), unit.ifEmpty { null })
+            }
+        }
+    }
+
+    /** The units that a quantity is given in by hand, besides pieces. */
+    val UNITS_OFFERED = listOf("ק״ג", "גרם", "ליטר")
 
     /** "קילו עגבניות", "2 קילו עגבניות", "קילו וחצי עגבניות", "200 גרם של גבינה". */
     private fun leadingMeasure(words: List<String>): Split? {
@@ -199,6 +267,9 @@ object ItemQuantity {
     private val DIGITS = Regex("\\d{1,4}([.,]\\d{1,2})?")
     private val HALF = BigDecimal("0.5")
     private val ONE_AND_HALF = BigDecimal("1.5")
+    private val SMALL_STEP = BigDecimal(50)
+    private val HUNDRED = BigDecimal(100)
+    private val SIGN_FIRST = Regex("^[×xX*]\\s*(\\d{1,2})$")
     private const val TIMES = "×"
     private val TIMES_SIGNS = setOf("×", "x", "X", "*")
     private const val HALF_WORD = "חצי"
@@ -222,6 +293,8 @@ object ItemQuantity {
     /** How a written unit is said, and which units are said without "1" and with "חצי" ("קילו", "חצי ליטר"). */
     private val SPOKEN_UNITS = mapOf("ק״ג" to "קילו", "ליטר" to "ליטר", "גרם" to "גרם", "מ״ל" to "מ״ל")
     private val WHOLE_UNITS = setOf("ק״ג", "ליטר")
+    private val SMALL_UNITS = setOf("גרם", "מ״ל")
+    private val MEASURES = WHOLE_UNITS + SMALL_UNITS
 
     /** The numbers one to ten in words, without the construct forms ("שלושת"), which come before a definite noun. */
     private val UNITS = mapOf(

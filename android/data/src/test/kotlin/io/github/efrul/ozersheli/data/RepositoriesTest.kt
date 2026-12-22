@@ -115,6 +115,56 @@ class RepositoriesTest {
     }
 
     @Test
+    fun lists_severalAreCheckedAndUncheckedAtOnce() = runTest {
+        val repo = ListsRepository(db, clock)
+        val list = repo.createList("קניות")
+        val (milk, bread, _) = repo.addItems(list.id, listOf("חלב", "לחם", "ביצים"))
+        repo.setDone(listOf(milk, bread), true)
+        assertEquals(listOf("חלב", "לחם"), repo.get(list.id)!!.items.filter { it.done }.map { it.text })
+        repo.setDone(listOf(milk, bread), false)
+        assertEquals(emptyList<String>(), repo.get(list.id)!!.items.filter { it.done }.map { it.text })
+    }
+
+    @Test
+    fun lists_eachStepOfAQuantityCounts() = runTest {
+        // Two quick taps on "+": the second is one more of what the first made, not of what the screen showed.
+        val repo = ListsRepository(db, clock)
+        val list = repo.createList("קניות")
+        val (milk) = repo.addItems(list.id, listOf("חלב"))
+        repeat(2) { repo.stepQuantity(milk.id, up = true) }
+        assertEquals("×3", repo.get(list.id)!!.items.single().quantity)
+        repeat(2) { repo.stepQuantity(milk.id, up = false) }
+        assertEquals(null, repo.get(list.id)!!.items.single().quantity)
+    }
+
+    @Test
+    fun lists_aNewQuantityTellsTheWidgets() = runTest {
+        // The widget shows "×2" too, so a change of only that has to redraw it.
+        val repo = ListsRepository(db, clock)
+        val list = repo.createList("קניות")
+        val (milk) = repo.addItems(list.id, listOf("חלב"))
+        val before = repo.itemChanges.first()
+        repo.updateItem(milk.copy(quantity = "×2"))
+        assertNotEquals(before, repo.itemChanges.first())
+    }
+
+    @Test
+    fun lists_movedItemsGoToTheEndOfTheOtherList_andBackToTheirPlace() = runTest {
+        val repo = ListsRepository(db, clock)
+        val shopping = repo.createList("קניות")
+        val home = repo.createList("בית")
+        val (milk, bulb, tape) = repo.addItems(shopping.id, listOf("חלב", "נורה", "3 דבק"))
+        repo.addItems(home.id, listOf("וילון"))
+        repo.moveItems(listOf(bulb, tape), home.id)
+        assertEquals(listOf("חלב"), repo.get(shopping.id)!!.sortedItems.map { it.text })
+        assertEquals(listOf("וילון", "נורה", "דבק"), repo.get(home.id)!!.sortedItems.map { it.text })
+        assertEquals("×3", repo.get(home.id)!!.sortedItems.last().quantity)
+        repo.putBack(listOf(bulb, tape))
+        assertEquals(listOf(milk, bulb, tape).map { it.id }, repo.get(shopping.id)!!.sortedItems.map { it.id })
+        assertEquals(listOf("וילון"), repo.get(home.id)!!.sortedItems.map { it.text })
+    }
+
+    @Test
     fun lists_openItemsByListInOrder() = runTest {
         // The items line of the list cards (the design review, D18): open items only, in each list's order.
         val repo = ListsRepository(db, clock)

@@ -24,6 +24,7 @@ import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.data.model.TaskList
 import io.github.efrul.ozersheli.data.model.TaskListWithItems
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import java.time.Clock
 import java.time.DayOfWeek
@@ -440,7 +441,7 @@ class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {
         dao.observeOpenItems().map { rows -> rows.groupBy({ it.listId }, { it.text }) }
 
     /** Emits on every change to list items; used to refresh widgets. */
-    val itemChanges: Flow<Long> = dao.observeItemsDigest()
+    val itemChanges: Flow<Int> = dao.observeItems().map { it.hashCode() }.distinctUntilChanged()
 
     fun observe(id: Long): Flow<TaskListWithItems?> = dao.observeWithItems(id)
 
@@ -508,6 +509,17 @@ class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {
 
     suspend fun setDone(itemId: Long, done: Boolean) = dao.setDone(itemId, done)
 
+    suspend fun setDone(items: List<ListItem>, done: Boolean) = dao.setAllDone(items.map { it.id }, done)
+
+    /** Moves [items] to the end of the list [to], in the order they are in. */
+    suspend fun moveItems(items: List<ListItem>, to: Long) = db.withTransaction {
+        val start = dao.maxPosition(to) + 1
+        items.forEachIndexed { i, item -> dao.updateItem(item.copy(listId = to, position = start + i)) }
+    }
+
+    /** Puts items as they were before a change of theirs: checked or not, their text, their list and their place. */
+    suspend fun putBack(items: List<ListItem>) = db.withTransaction { items.forEach { dao.updateItem(it) } }
+
     suspend fun toggle(itemId: Long): ListItem? {
         val item = dao.getItem(itemId) ?: return null
         dao.setDone(itemId, !item.done)
@@ -515,6 +527,12 @@ class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {
     }
 
     suspend fun updateItem(item: ListItem) = dao.updateItem(item)
+
+    /** One more of an item, or one less when not [up] ([ItemQuantity.step]), from what it has now. */
+    suspend fun stepQuantity(itemId: Long, up: Boolean) = db.withTransaction {
+        val item = dao.getItem(itemId) ?: return@withTransaction
+        dao.updateItem(item.copy(quantity = ItemQuantity.step(item.text, item.quantity, up)))
+    }
 
     suspend fun removeItems(items: List<ListItem>) = dao.deleteItems(items)
 

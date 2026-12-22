@@ -181,9 +181,9 @@ interface ListDao {
     @Query("SELECT * FROM list_items WHERE listId = :listId ORDER BY done, position, id")
     suspend fun items(listId: Long): List<ListItem>
 
-    /** Any change to lists or items; used to refresh widgets. */
-    @Query("SELECT COUNT(*) + COALESCE(SUM(done), 0) * 1000 + COALESCE(MAX(id), 0) * 7 FROM list_items")
-    fun observeItemsDigest(): Flow<Long>
+    /** The items of every list, for what has to know of any change to them. */
+    @Query("SELECT * FROM list_items ORDER BY id")
+    fun observeItems(): Flow<List<ListItem>>
 
     @Query("SELECT COALESCE(MAX(position), -1) FROM list_items WHERE listId = :listId")
     suspend fun maxPosition(listId: Long): Int
@@ -211,6 +211,9 @@ interface ListDao {
 
     @Query("UPDATE list_items SET done = :done WHERE id = :id")
     suspend fun setDone(id: Long, done: Boolean)
+
+    @Query("UPDATE list_items SET done = :done WHERE id IN (:ids)")
+    suspend fun setAllDone(ids: List<Long>, done: Boolean)
 
     @Query("DELETE FROM list_items WHERE listId = :listId AND done = 1")
     suspend fun clearDone(listId: Long): Int
