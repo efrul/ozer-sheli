@@ -24,13 +24,7 @@ internal data class MonthOthers(
 internal suspend fun monthOthers(graph: AppGraph, from: LocalDate, until: LocalDate, zone: ZoneId): MonthOthers {
     val calendar = graph.calendar
     val deviceDays = if (runCatching { calendar.canRead() }.getOrDefault(false)) {
-        val days = mutableSetOf<LocalDate>()
-        var day = from
-        while (day.isBefore(until)) {
-            if (runCatching { calendar.events(day).isNotEmpty() }.getOrDefault(false)) days += day
-            day = day.plusDays(1)
-        }
-        days
+        runCatching { calendar.daysWithEvents(from, until) }.getOrDefault(emptySet())
     } else {
         emptySet()
     }

@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.ContentUris
 import android.content.Context
 import android.content.pm.PackageManager
+import android.database.Cursor
 import android.provider.CalendarContract
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
@@ -35,6 +36,10 @@ interface CalendarSource {
     /** The events that take place on [day], all-day ones included. */
     suspend fun events(day: LocalDate): List<CalendarEntry>
 
+    /** The days from [from] until (not including) [until] that have events, all-day ones included. */
+    suspend fun daysWithEvents(from: LocalDate, until: LocalDate): Set<LocalDate> =
+        days(from, until).filterTo(mutableSetOf()) { events(it).isNotEmpty() }
+
     /**
      * The events with a time that start after [now], today and tomorrow, the soonest first, at most [limit]: the
      * meetings of "הבא בתור" (docs/design/screens.md §1). None without access to the calendar.
@@ -63,17 +68,11 @@ class CalendarReader(private val context: Context) : CalendarSource {
 
     override suspend fun events(day: LocalDate): List<CalendarEntry> = withContext(Dispatchers.IO) {
         if (!canRead()) return@withContext emptyList()
-        val julian = day.toEpochDay() + EPOCH_JULIAN_DAY
-        val uri = CalendarContract.Instances.CONTENT_BY_DAY_URI.buildUpon()
-            .let { ContentUris.appendId(it, julian) }
-            .let { ContentUris.appendId(it, julian) }
-            .build()
         val result = mutableListOf<CalendarEntry>()
-        context.contentResolver.query(
-            uri,
+        query(
+            day,
+            day,
             PROJECTION,
-            "${CalendarContract.Instances.VISIBLE} = 1 AND ${CalendarContract.Instances.SELF_ATTENDEE_STATUS} != ?",
-            arrayOf(CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED.toString()),
             "${CalendarContract.Instances.ALL_DAY} DESC, ${CalendarContract.Instances.START_DAY} ASC, " +
                 "${CalendarContract.Instances.START_MINUTE} ASC",
         )?.use { c ->
@@ -97,6 +96,37 @@ class CalendarReader(private val context: Context) : CalendarSource {
             }
         }
         result
+    }
+
+    /** One query for all the days: a month is up to 42 of them. */
+    override suspend fun daysWithEvents(from: LocalDate, until: LocalDate): Set<LocalDate> =
+        withContext(Dispatchers.IO) {
+            if (!canRead() || !from.isBefore(until)) return@withContext emptySet()
+            val result = mutableSetOf<LocalDate>()
+            query(from, until.minusDays(1), DAYS, sort = null)?.use { c ->
+                while (c.moveToNext()) {
+                    val first = LocalDate.ofEpochDay(c.getLong(0) - EPOCH_JULIAN_DAY)
+                    val last = LocalDate.ofEpochDay(c.getLong(1) - EPOCH_JULIAN_DAY)
+                    // An event over midnight is on each of its days, also when it began before them.
+                    result += days(maxOf(first, from), minOf(last.plusDays(1), until))
+                }
+            }
+            result
+        }
+
+    /** The occurrences on the days from [first] to [last]. */
+    private fun query(first: LocalDate, last: LocalDate, columns: Array<String>, sort: String?): Cursor? {
+        val uri = CalendarContract.Instances.CONTENT_BY_DAY_URI.buildUpon()
+            .let { ContentUris.appendId(it, first.toEpochDay() + EPOCH_JULIAN_DAY) }
+            .let { ContentUris.appendId(it, last.toEpochDay() + EPOCH_JULIAN_DAY) }
+            .build()
+        return context.contentResolver.query(
+            uri,
+            columns,
+            "${CalendarContract.Instances.VISIBLE} = 1 AND ${CalendarContract.Instances.SELF_ATTENDEE_STATUS} != ?",
+            arrayOf(CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED.toString()),
+            sort,
+        )
     }
 
     private fun minuteOfDay(minutes: Int): LocalTime = if (minutes >=
@@ -124,5 +154,11 @@ class CalendarReader(private val context: Context) : CalendarSource {
             CalendarContract.Instances.BEGIN,
             CalendarContract.Instances.END,
         )
+
+        /** What [daysWithEvents] reads. */
+        val DAYS = arrayOf(CalendarContract.Instances.START_DAY, CalendarContract.Instances.END_DAY)
     }
 }
+
+private fun days(from: LocalDate, until: LocalDate): List<LocalDate> =
+    generateSequence(from) { it.plusDays(1) }.takeWhile { it.isBefore(until) }.toList()
