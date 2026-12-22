@@ -1,7 +1,8 @@
 package io.github.efrul.ozersheli.nlu
 
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /** Which tools are asked about when a guess joins the readings of the rules (docs/nlu/learned-layer.md §4). */
@@ -55,11 +56,20 @@ class OffersTest {
     }
 
     @Test
-    fun `only a sure guess of another tool is a doubt`() {
-        assertEquals("x", config.doubts("a", guess("x" to 0.9, "a" to 0.05)))
-        assertNull(config.doubts("a", guess("x" to 0.89, "a" to 0.05)))
-        assertNull(config.doubts("a", guess("a" to 0.99, "x" to 0.01)))
-        assertNull(config.doubts("a", Guess.NOTHING))
-        assertNull(config.doubts("a", null))
+    fun `only a guess that is sure of another tool, or of none, is a doubt`() {
+        assertTrue(config.doubts("a", guess("x" to 0.9, "a" to 0.05)))
+        assertFalse(config.doubts("a", guess("x" to 0.89, "a" to 0.05)))
+        assertFalse(config.doubts("a", guess("a" to 0.99, "x" to 0.01)))
+        assertTrue(config.doubts("a", guess("a" to 0.05, "x" to 0.04).copy(none = 0.9)))
+        assertTrue(config.doubts("a", guess("x" to 0.6, "a" to 0.05).copy(none = 0.35)))
+        assertFalse(config.doubts("a", guess("x" to 0.5, "a" to 0.15).copy(none = 0.35)))
+        assertFalse(config.doubts("a", Guess.NOTHING))
+        assertFalse(config.doubts("a", null))
+    }
+
+    @Test
+    fun `a tool that the guess does not know is doubted only because of another tool`() {
+        assertFalse(config.doubts("new", guess("x" to 0.05, "a" to 0.01).copy(none = 0.94)))
+        assertTrue(config.doubts("new", guess("x" to 0.95, "a" to 0.01).copy(none = 0.04)))
     }
 }

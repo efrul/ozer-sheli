@@ -409,7 +409,7 @@ data class NluConfig(
     val offerThreshold: Double = 0.20,
     /** Any other tool is offered only when a [Guess] that knows it finds it at least this likely. */
     val alsoOfferThreshold: Double = 0.02,
-    /** When a [Guess] is this sure of another tool than the reading that would run, the assistant asks ([doubts]). */
+    /** When a [Guess] is this sure that the reading that would run is not what was meant, the assistant asks ([doubts]). */
     val askThreshold: Double = 0.90,
 ) {
     /**
@@ -454,12 +454,17 @@ data class NluConfig(
     }
 
     /**
-     * The tool that [guess] is sure of, when it is not [toolId], which the rules are about to run: "הוסף אירוע
-     * לאפליקציית היומן" reads as a list named "אפליקציית היומן". The assistant then asks which of the two it is. Null
-     * when there is no such doubt.
+     * Whether [guess] is sure that a request is about another tool than [toolId], which the rules are about to run, or
+     * about none: "הוסף אירוע לאפליקציית היומן" reads as a list named "אפליקציית היומן", and "תעשה לי כוס קפה" as
+     * skipping to the next song. The assistant then asks. That no tool fits is believed only of a guess that knows
+     * [toolId]: a pack that was just installed is still being learned.
      */
-    fun doubts(toolId: String, guess: Guess?): String? =
-        guess?.tools?.firstOrNull()?.takeIf { it.probability >= askThreshold && it.toolId != toolId }?.toolId
+    fun doubts(toolId: String, guess: Guess?): Boolean {
+        if (guess == null) return false
+        val other = guess.tools.firstOrNull { it.toolId != toolId }?.probability ?: 0.0
+        val none = if (guess.tools.any { it.toolId == toolId }) guess.none else 0.0
+        return other + none >= askThreshold
+    }
 
     companion object {
         /** How many tools are offered together. */

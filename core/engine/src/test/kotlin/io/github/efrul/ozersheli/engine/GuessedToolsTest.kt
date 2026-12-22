@@ -79,6 +79,7 @@ class GuessedToolsTest {
             "תרשום לקנות חלב בשמונה" to listOf(
                 interpretation("notes.create", "text" to milk, score = 0.8).copy(unparsed = listOf("בשמונה")),
             ),
+            "תתקשר למשטרה" to listOf(interpretation("phone.emergency", "service" to SlotValue.Text("100"))),
         ),
         guessed = mapOf(
             "אני חייבת לקום בשש" to listOf(
@@ -202,6 +203,35 @@ class GuessedToolsTest {
     }
 
     @Test
+    fun `a tool that would run is asked about when the guess is sure that none fits`() = runTest {
+        guess = likely("torch.set" to 0.001, "notes.create" to 0.001, "reminders.create" to 0.001).copy(none = 0.95)
+        val engine = engine()
+        val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request("תדליק את הפנס")))
+        assertEquals("התכוונתם לזה: פנס: תדליק?", asked.summary)
+        assertTrue(torch.calls.isEmpty())
+        assertInstanceOf(Response.Done::class.java, engine.handle(request("כן")))
+        assertEquals(1, torch.calls.size)
+        guess = guess.copy(none = 0.85)
+        assertInstanceOf(Response.Done::class.java, engine().handle(request("תדליק את הפנס")))
+        // Between another tool and none, it is still not this one.
+        guess = likely("web.search" to 0.5, "torch.set" to 0.01).copy(none = 0.45)
+        assertEquals(listOf("web.search", "torch.set"), offered(engine(), request("תדליק את הפנס")))
+        // It does not know this tool: its pack was just installed, and is still being learned.
+        guess = likely("notes.create" to 0.001).copy(none = 0.95)
+        assertInstanceOf(Response.Done::class.java, engine().handle(request("תדליק את הפנס")))
+        assertEquals(3, torch.calls.size)
+    }
+
+    @Test
+    fun `a call to an emergency service is never held back by a guess`() = runTest {
+        guess = likely("torch.set" to 0.99, "phone.emergency" to 0.01)
+        assertInstanceOf(Response.Done::class.java, engine().handle(request("תתקשר למשטרה")))
+        guess = likely("phone.emergency" to 0.01).copy(none = 0.99)
+        assertInstanceOf(Response.Done::class.java, engine().handle(request("תתקשר למשטרה")))
+        assertEquals(2, launcher.launched.size)
+    }
+
+    @Test
     fun `a tool is not doubted because of another one of its pack`() = runTest {
         guess = likely("alarm.set" to 0.99)
         assertInstanceOf(Response.Done::class.java, engine().handle(request("תדליק את הפנס")))
@@ -213,6 +243,9 @@ class GuessedToolsTest {
         guess = likely("torch.set" to 0.99)
         apps = InstalledApps(listOf("פנס"))
         assertInstanceOf(Response.Done::class.java, engine().handle(request("תפתח את פנס")))
+        guess = likely("apps.open" to 0.01).copy(none = 0.99)
+        assertInstanceOf(Response.Done::class.java, engine().handle(request("תפתח את פנס")))
+        guess = likely("torch.set" to 0.99)
         apps = InstalledApps(listOf("וייז"))
         assertEquals(listOf("torch.set", "apps.open"), offered(engine(), request("תפתח את פנס")))
     }
@@ -240,6 +273,9 @@ class GuessedToolsTest {
     fun `a value that went into no slot is asked about only when the tool is the right one`() = runTest {
         val text = "תרשום לקנות חלב בשמונה"
         guess = likely("notes.create" to 0.6, "reminders.create" to 0.3)
+        assertInstanceOf(Response.NeedsConfirmation::class.java, engine().handle(request(text)))
+            .also { assertTrue("אבל לא את" in it.summary, it.summary) }
+        guess = likely("notes.create" to 0.01).copy(none = 0.98)
         assertInstanceOf(Response.NeedsConfirmation::class.java, engine().handle(request(text)))
             .also { assertTrue("אבל לא את" in it.summary, it.summary) }
         guess = likely("reminders.create" to 0.6, "notes.create" to 0.3)

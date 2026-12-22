@@ -29,8 +29,8 @@ sealed interface Decision {
  * Decides between the readings of the rules and the guess of the learned layer: run, ask, or say that the request was not
  * understood (docs/nlu/stage1-rules.md §3.2, docs/nlu/learned-layer.md §4). Only a reading of the rules runs. What the
  * [guesser] thinks was meant joins the "did you mean", also when nothing was read, what it finds unlikely leaves it
- * ([NluConfig.offers]), and when it is sure of another tool than the one that would run, it is asked which of the two it is
- * ([NluConfig.doubts]).
+ * ([NluConfig.offers]), and when it is sure that a reading that would run is not what was meant, it is asked about, together
+ * with the tool that the guess has instead of it, if any ([NluConfig.doubts]).
  */
 class Decisions(
     private val recognizer: Recognizer,
@@ -45,17 +45,17 @@ class Decisions(
         if (top == null || top.score < config.suggestThreshold) return ask(emptyList(), guess, text, context)
         val runnerUp = results.drop(1).firstOrNull { it.toolId != top.toolId }
         val clear = config.isClearWinner(top, runnerUp)
-        // Another tool that the guess knows better: to ask instead of running takes more than to offer.
-        val doubt = config.doubts(top.toolId, guess)
-            ?.takeIf { mayOffer(it) && !ofOnePack(it, top.toolId) && !isNamed(top, context) }
-        val other = guess?.tools?.firstOrNull()?.takeIf { it.probability >= config.offerThreshold }?.toolId
-        val agreed = doubt == null && (clear || other == null || other == top.toolId || !mayOffer(other))
+        // Another tool that the guess has for the request. To ask instead of running takes more than to offer.
+        val other = guess?.tools?.firstOrNull()
+            ?.takeIf { it.probability >= config.offerThreshold && it.toolId != top.toolId && mayOffer(it.toolId) }
+        val doubted = isDoubted(top, guess, context)
         // Part of the request carries a value no slot took ("לעשרים דקות"): say what was understood, and ask (U12).
         val leads = runnerUp == null || runnerUp.score < top.score
+        val agreed = other == null || (clear && !doubted)
         if (top.unparsed.isNotEmpty() && top.toolId in registry && leads && agreed) return Decision.RunPart(top)
         if (!clear) return ask(results, guess, text, context)
-        if (doubt == null) return Decision.Run(top)
-        return ask(listOf(top), guess?.copy(tools = guess.tools.take(1)), text, context)
+        if (!doubted) return Decision.Run(top)
+        return ask(listOf(top), guess?.copy(tools = listOfNotNull(other)), text, context)
     }
 
     /**
@@ -104,6 +104,17 @@ class Decisions(
             score = guess?.tools?.firstOrNull { it.toolId == toolId }?.probability ?: 0.0,
             missing = read.missing - listOfNotNull(query).toSet(),
         )
+    }
+
+    /**
+     * Whether the [guess] holds [reading] back ([NluConfig.doubts]). A call to an emergency service that was named, and a
+     * name of this device, are read better than they are guessed.
+     */
+    private fun isDoubted(reading: Interpretation, guess: Guess?, context: RecognitionContext): Boolean {
+        if (reading.toolId == EMERGENCY || isNamed(reading, context)) return false
+        val others = guess?.tools.orEmpty()
+            .filter { it.toolId == reading.toolId || (mayOffer(it.toolId) && !ofOnePack(it.toolId, reading.toolId)) }
+        return config.doubts(reading.toolId, guess?.copy(tools = others))
     }
 
     /** Whether [toolId] may be asked about when it was only guessed: installed, and not an emergency call (U13). */
