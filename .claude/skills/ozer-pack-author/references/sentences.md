@@ -82,6 +82,9 @@ of defining a new one. So give pack-local verbs and rules specific names (`order
   transliteration: `wifi: [וויפי, ווי פיי, wifi, אינטרנט אלחוטי]`. The tool receives the id.
 - **Fillers** in a pack's lexicon are skippable words for that pack's tools only (e.g. "דחוף" for reminders). Global
   fillers already cover politeness and hesitation.
+- **Two words that only count together** are written as one: `(הדרך|המסלול) הכי מהירהלהגיע` matches "הדרך הכי מהירה להגיע",
+  and not "הדרך הכי מהירה להירדם". A long template still scores high when one of its words is missing (§7), so a last word
+  that decides what the request means should not stand alone.
 
 ## 5. Slots: typed vs free text
 
@@ -90,7 +93,7 @@ Typed slots parse their own Hebrew and score better, so use them whenever the va
 | Type | Understands |
 |---|---|
 | `time` | "שבע", "7:30", "שבע וחצי", "רבע לשמונה", "בשמונה בערב", "בצהריים" |
-| `duration` | "עשר דקות", "רבע שעה", "שעה וחצי", "90 שניות", "דקה" |
+| `duration` | "עשר דקות", "רבע שעה", "שעה וחצי", "90 שניות", "דקה"; a number alone, up to 180, is minutes ("טיימר 15") |
 | `date` | "מחר", "מחרתיים", "ביום שישי", "ב-25 בדצמבר", "בעוד שבוע" |
 | `datetime` | a date and a time together, or relative: "בעוד עשרים דקות", "מחר בשמונה" |
 | `number`, `percent` | digits and number words, masculine and feminine ("שלוש", "שלושה"), "חצי" |
