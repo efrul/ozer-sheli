@@ -91,6 +91,7 @@ internal class MatchContext(
         val parsed = parse(scope, spec, words, lattice.spanRaw(start, end))
             ?.takeUnless { spec.type == SlotType.WEEKDAYS && loneEvery(words) && !beforePartOfDay(end) }
             ?.takeUnless { spec.type in NUMBERS && continuesNumber(start, words) }
+            ?.takeUnless { spec.type in HOURS && startsWithNumberOfName(start, words) }
         typedCache[key] = parsed ?: NONE
         return parsed
     }
@@ -283,6 +284,19 @@ internal class MatchContext(
         if (!SlotWords.matches(last, BEFORE_NUMBER_OF_NAME)) return false
         val next = lattice.tokens.getOrNull(lattice.tokenOf(end)) ?: return false
         return HebrewNumbers.parseWords(listOf(next.text)) != null
+    }
+
+    /**
+     * Whether [words] start at [start] with the number of the name before them, which is no hour: "לדוד מבאר | שבע",
+     * "חבילה מקומה | 3". With its part of the day or its minutes it is one ("מתחנה | 8 בערב"), but not after a word that
+     * is no name without its number ("לבאר | שבע בבוקר").
+     */
+    private fun startsWithNumberOfName(start: Int, words: List<String>): Boolean {
+        if (!lattice.isBoundary(start) || !WhenWords.isNumber(words.first())) return false
+        val before = lattice.tokens.getOrNull(lattice.tokenOf(start) - 1)?.text ?: return false
+        if (SlotWords.matches(before, ONLY_WITH_NUMBER, NO_ARTICLE)) return true
+        return SlotWords.matches(before, NUMBERED, NO_ARTICLE) &&
+            words.indices.none { WhenWords.isWholeClock(words.subList(0, it + 1)) }
     }
 
     /** Whether the word before [node] is a number ("שלוש", "10"). */
@@ -511,6 +525,19 @@ internal class MatchContext(
         val BEFORE_NUMBER_OF_NAME: Set<String> = setOf(
             "באר", "קריית", "קרית", "כביש", "מספר", "טרמינל", "שער", "רציף", "בניין", "קומה", "תחנה", "חניון",
         ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+        /** Those of them that are no name without it: "באר שבע", "קריית ארבע". */
+        val ONLY_WITH_NUMBER: Set<String> = setOf("באר", "קריית", "קרית").mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+        /** Words whose number says which one it is, of a place or not: "קו 5", "חדר 7", "פרק 3". */
+        val NUMBERED: Set<String> = BEFORE_NUMBER_OF_NAME +
+            setOf("קו", "אוטובוס", "חדר", "דירה", "כיתה", "פרק", "עמוד", "דף", "סעיף").map { HebrewNormalizer.key(it) }
+
+        /** The letters before such a word. After "ה" it has no number: "מהתחנה 8" is at eight. */
+        const val NO_ARTICLE: String = "ובלכמ"
+
+        /** Slots of an hour, which is not the number of a name ([MatchContext.parseTyped]). */
+        val HOURS: Set<SlotType> = setOf(SlotType.TIME, SlotType.DATETIME)
 
         /** Words that are no name of a place without the one after them ("תחנת הרכבת", "רמת גן"). */
         val BEFORE_REST_OF_NAME: Set<String> = setOf(

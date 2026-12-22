@@ -96,7 +96,7 @@ internal object WhenWords {
      * "שמונה בבוקר", "שמונה וחצי", "רבע לשמונה", "שמונה פחות רבע": an hour with its part of the day or its minutes is no
      * bare number. "8 20" may be two of them.
      */
-    private fun isWholeClock(words: List<String>): Boolean {
+    fun isWholeClock(words: List<String>): Boolean {
         val time = HebrewTimes.parseClock(words, 0, words.size) ?: return false
         return time.period != null ||
             (time.minute > 0 && words.drop(1).any { SlotWords.key(it).let { key -> key[0] in "ול" || key == less } })

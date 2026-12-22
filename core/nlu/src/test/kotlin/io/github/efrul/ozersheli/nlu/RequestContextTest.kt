@@ -147,6 +147,33 @@ class RequestContextTest {
     }
 
     @Test
+    fun `the number of a name is no hour`() {
+        val named = listOf(
+            "להתקשר לדוד מבאר שבע", "לנסוע לבאר שבע", "לקנות מתנה לדודה מקריית שמונה", "לאסוף חבילה מקומה 3",
+            "לחכות ברציף שתיים", "להחליף סוללה במכשיר מספר 4", "לחכות לקו 5", "לבדוק את המזגן של חדר 7",
+            "לסיים את פרק 3",
+        )
+        for (text in named) {
+            val alone = read("תזכיר לי $text", "reminders.create")!!
+            assertEquals(text, render(alone.params.getValue("text")))
+            assertEquals(null, alone.params["when"], text)
+            for ((time, hour) in listOf("בתשע" to "21:00", "מחר בתשע" to "09:00", "בתשע בבוקר" to "09:00")) {
+                val timed = read("תזכיר לי $text $time", "reminders.create")!!
+                assertEquals(text, render(timed.params.getValue("text")), time)
+                assertEquals(hour, render(timed.params.getValue("when")).takeLast(5), "$text $time")
+            }
+        }
+        // The part of the day says that it is an hour, but not where the name is none without its number.
+        val hour = read("תזכיר לי לאסוף את הילדים מתחנה 8 בערב", "reminders.create")!!
+        assertEquals("לאסוף את הילדים מתחנה", render(hour.params.getValue("text")))
+        val morning = read("תזכיר לי לנסוע לבאר שבע בבוקר", "reminders.create")!!
+        assertEquals("לנסוע לבאר שבע", render(morning.params.getValue("text")))
+        // And a number after any other word is one, as before.
+        val milk = read("תזכיר לי לקנות חלב שבע", "reminders.create")!!
+        assertEquals("לקנות חלב", render(milk.params.getValue("text")))
+    }
+
+    @Test
     fun `a question is no part of a name`() {
         for (question in listOf("מתי", "מתי מגיעים", "כמה זמן", "איזה כביש")) {
             assertEquals("ירושלים", named("תנווט לירושלים $question", "navigate.to", "destination"), question)
