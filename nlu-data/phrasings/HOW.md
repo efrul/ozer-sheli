@@ -9,9 +9,11 @@ So what counts is variety that sounds like people, not neat sentences.
 
 ## What to write
 
-For every action, 30 new requests, in this mix:
+For every action, 42 new requests, in this mix:
 
-- 8 short ones, 1 to 4 words, as typed or barked at a phone. Some without a verb ("בהירות מקסימום").
+- 20 short ones, 1 to 4 words, as typed or barked at a phone: the thing alone ("פקקים"), a verb and the thing ("תראי
+  פקקים"), a value ("תור לספר מחר"). Many without a verb ("בהירות מקסימום"), and 2 with a typing mistake or a missing
+  space ("חפשבגוגל").
 - 9 everyday commands. Mix who is addressed: masculine (תדליק), feminine (תדליקי), plural (תדליקו), imperative (הדלק),
   infinitive (להדליק). Use different verbs for the same thing, also slang verbs.
 - 6 indirect: a wish, a need, a polite or roundabout question ("אני רוצה ש…", "בא לי…", "יש מצב ש…", "אפשר…", "אני חייב…").
@@ -26,7 +28,7 @@ Values are everyday and varied: names, places, shops, songs, dishes, tasks, hour
 and phone numbers that end in 1234567.
 
 Do not repeat the examples that the action already has. A request must fit this action and not a neighbouring one. If you
-cannot find 30 honest ones for a narrow action, write fewer; do not pad.
+cannot find 42 honest ones for a narrow action, write fewer; do not pad.
 
 ## Requests that no action fits
 

@@ -75,7 +75,7 @@ ozer-sheli/
 ├── schemas/                  סכמות JSON: ozer-pack, ozer-plan, ozer-model, ozer-update, ozer-catalog, ozer-log, ozer-app-query
 ├── nlu-data/
 │   ├── he/                   פעלים, מילות מילוי, מחברים, שמות אפליקציות, בלבולי זיהוי, מלכודות
-│   ├── phrasings/            כ-5,000 ניסוחים כתובים לכל הכלים, שמהם לומדת שכבת הסיווג של מודל ההבנה (0.6)
+│   ├── phrasings/            חומר הלימוד של השכבה הלומדת (0.6): 7,308 בקשות כתובות לכל הכלים, ו-9,516 של אנשים
 │   └── benchmark/            מבחן ההבנה: he/*.jsonl, baseline.json, results/, ומבחנים נפרדים ב-blind/ וב-massive/
 │
 ├── tools/
