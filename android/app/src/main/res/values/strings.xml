@@ -505,11 +505,12 @@
     <string name="list_unpin">ביטול ההצמדה</string>
     <string name="list_delete">מחיקת הרשימה</string>
     <string name="list_empty_title">הרשימה ריקה</string>
-    <string name="list_empty_body">אפשר להוסיף פריטים בשדה שלמטה, כמה בבת אחת עם פסיקים, או בדיבור.</string>
+    <string name="list_empty_body">אפשר להוסיף פריטים בשורה שלמעלה, כמה בבת אחת עם פסיקים, או בדיבור.</string>
     <string name="lists_as_cards">תצוגת כרטיסים</string>
     <string name="lists_as_list">רשימה אחת בכל פעם</string>
     <string name="list_all_done">הכול סומן</string>
     <string name="list_item_checked">סימנתי את „%1$s”</string>
+    <string name="list_item_unchecked">ביטלתי את הסימון של „%1$s”</string>
     <string name="list_done_show">הצגת המסומנים</string>
     <string name="list_done_hide">הסתרת המסומנים</string>
     <string name="list_done_header">סומנו (%1$d)</string>
@@ -520,6 +521,44 @@
     <string name="list_item_move_up">הזזה למעלה</string>
     <string name="list_item_move_down">הזזה למטה</string>
     <string name="list_add">הוספה</string>
+    <string name="list_add_item">הוספת פריט</string>
+    <string name="list_tool_quantity">שינוי כמויות</string>
+    <string name="list_tool_select">בחירת כמה פריטים</string>
+    <string name="list_tool_uncheck">ביטול כל הסימונים</string>
+    <string name="list_check">סימון</string>
+    <string name="list_uncheck">ביטול הסימון</string>
+    <string name="list_move">העברה לרשימה אחרת</string>
+    <string name="list_moved">העברתי ל„%1$s”</string>
+    <plurals name="list_checked">
+        <item quantity="one">סימנתי פריט אחד</item>
+        <item quantity="two">סימנתי שני פריטים</item>
+        <item quantity="other">סימנתי %1$d פריטים</item>
+    </plurals>
+    <plurals name="list_unchecked">
+        <item quantity="one">ביטלתי את הסימון של פריט אחד</item>
+        <item quantity="two">ביטלתי את הסימון של שני פריטים</item>
+        <item quantity="other">ביטלתי את הסימון של %1$d פריטים</item>
+    </plurals>
+    <plurals name="list_items_removed">
+        <item quantity="one">הסרתי פריט אחד</item>
+        <item quantity="two">הסרתי שני פריטים</item>
+        <item quantity="other">הסרתי %1$d פריטים</item>
+    </plurals>
+    <string name="list_item_edit">שינוי השם והכמות</string>
+    <string name="list_item_name">שם הפריט</string>
+    <string name="list_item_quantity">כמות</string>
+    <string name="list_item_pick">בחירה</string>
+    <string name="list_quantity_more">יותר „%1$s”</string>
+    <string name="list_quantity_less">פחות „%1$s”</string>
+    <string name="list_unit_pieces">יחידות</string>
+    <string name="selection_none">בחירת פריטים</string>
+    <plurals name="selection_count">
+        <item quantity="one">אחד נבחר</item>
+        <item quantity="two">2 נבחרו</item>
+        <item quantity="other">%1$d נבחרו</item>
+    </plurals>
+    <string name="selection_all">בחירת הכול</string>
+    <string name="selection_end">סיום הבחירה</string>
     <string name="list_name_label">שם הרשימה</string>
 
     <!-- Appearance (screens.md §10) -->

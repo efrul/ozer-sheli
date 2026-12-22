@@ -17,12 +17,14 @@ import kotlinx.coroutines.launch
 @Immutable
 data class ListsUiState(
     val lists: List<TaskListWithItems> = emptyList(),
-    /** The list that is open, and in both views the one that the pill at the bottom adds to. */
+    /** The list that is open, or was open last. */
     val current: TaskListWithItems? = null,
     /** A card for each list; otherwise one list at a time. */
     val asCards: Boolean = false,
     /** [current] was opened from its card, and "back" returns to the cards. */
     val fromCard: Boolean = false,
+    /** The list whose add row is to open its keyboard: a new one, or one opened to add to it. */
+    val addTo: Long? = null,
     val loading: Boolean = true,
 ) {
     val open: List<ListItem> get() = current?.open.orEmpty()
@@ -32,24 +34,31 @@ data class ListsUiState(
 internal val TaskListWithItems.open: List<ListItem> get() = sortedItems.filterNot { it.done }
 internal val TaskListWithItems.done: List<ListItem> get() = sortedItems.filter { it.done }
 
-/** The lists screen; with [start], opened on that list (from the dashboard, a widget or an answer). */
-class ListsViewModel(private val graph: AppGraph, private val start: Long? = null) : ViewModel() {
+/**
+ * The lists screen; with [start], opened on that list (from the dashboard, a widget or an answer), and with [add] too,
+ * to add to it.
+ */
+class ListsViewModel(private val graph: AppGraph, private val start: Long? = null, add: Boolean = false) : ViewModel() {
     private val selected = MutableStateFlow(start)
 
     /** One list is shown although the cards were chosen: it was opened from its card, or the screen was opened on it. */
     private val opened = MutableStateFlow(start != null)
+
+    private val addTo = MutableStateFlow(start.takeIf { add })
 
     val state: StateFlow<ListsUiState> = combine(
         graph.lists.all,
         graph.settings.listsAsCards,
         selected,
         opened,
-    ) { lists, cards, id, opened ->
+        addTo,
+    ) { lists, cards, id, opened, addTo ->
         ListsUiState(
             lists = lists,
             current = lists.firstOrNull { it.list.id == id } ?: lists.firstOrNull(),
             asCards = cards && !opened,
             fromCard = cards && opened && start == null,
+            addTo = addTo,
             loading = false,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ListsUiState())
@@ -64,19 +73,24 @@ class ListsViewModel(private val graph: AppGraph, private val start: Long? = nul
         selected.value = id
     }
 
-    fun openFromCard(id: Long) {
+    fun openFromCard(id: Long, add: Boolean = false) {
         selected.value = id
         opened.value = true
+        if (add) addTo.value = id
+    }
+
+    fun addShown() {
+        addTo.value = null
     }
 
     fun backToCards() {
         opened.value = false
     }
 
-    /** Opens the list of this name, a new one when there is none. */
+    /** Opens the list of this name, a new one when there is none; what comes next is an item in it. */
     fun create(name: String) {
         if (name.isBlank()) return
-        viewModelScope.launch { openFromCard(graph.lists.findOrCreate(name).first.id) }
+        viewModelScope.launch { openFromCard(graph.lists.findOrCreate(name).first.id, add = true) }
     }
 
     /** Typed items: one per comma or line, as written ("חלב וביצים" stays one item). */
@@ -99,22 +113,46 @@ class ListsViewModel(private val graph: AppGraph, private val start: Long? = nul
         viewModelScope.launch { graph.lists.setDone(item.id, !item.done) }
     }
 
-    fun remove(item: ListItem) {
-        viewModelScope.launch { graph.lists.removeItems(listOf(item)) }
+    fun check(items: List<ListItem>, done: Boolean) {
+        viewModelScope.launch { graph.lists.setDone(items, done) }
     }
 
-    /** Puts a removed item back as it was ("ביטול" in the snackbar). */
-    fun restore(item: ListItem) {
-        viewModelScope.launch { graph.lists.restoreItems(listOf(item)) }
+    fun remove(items: List<ListItem>) {
+        viewModelScope.launch { graph.lists.removeItems(items) }
+    }
+
+    /** Puts removed items back as they were ("ביטול" in the snackbar). */
+    fun restore(items: List<ListItem>) {
+        viewModelScope.launch { graph.lists.restoreItems(items) }
+    }
+
+    /** Puts items as they were before a change ("ביטול" in the snackbar). */
+    fun putBack(items: List<ListItem>) {
+        viewModelScope.launch { graph.lists.putBack(items) }
+    }
+
+    /** One more of [item], or one less. */
+    fun step(item: ListItem, up: Boolean) {
+        viewModelScope.launch { graph.lists.stepQuantity(item.id, up) }
+    }
+
+    /** The new name and quantity of an item. */
+    fun save(item: ListItem) {
+        viewModelScope.launch { graph.lists.updateItem(item) }
+    }
+
+    fun move(items: List<ListItem>, to: Long) {
+        viewModelScope.launch { graph.lists.moveItems(items, to) }
+    }
+
+    fun moveToNew(items: List<ListItem>, name: String) {
+        if (name.isBlank()) return
+        viewModelScope.launch { graph.lists.moveItems(items, graph.lists.findOrCreate(name).first.id) }
     }
 
     /** The open items of the list in their new order, after a drag or a TalkBack move. */
     fun reorder(list: Long, ids: List<Long>) {
         viewModelScope.launch { graph.lists.reorder(list, ids) }
-    }
-
-    fun clearDone(list: Long) {
-        viewModelScope.launch { graph.lists.clearDone(list) }
     }
 
     fun rename(list: Long, name: String) {

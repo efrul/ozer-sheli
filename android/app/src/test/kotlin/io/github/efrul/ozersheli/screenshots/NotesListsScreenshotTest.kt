@@ -1,17 +1,29 @@
 package io.github.efrul.ozersheli.screenshots
 
 import android.app.Application
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.data.model.Reminder
-import io.github.efrul.ozersheli.designsystem.component.CommandBarState
+import io.github.efrul.ozersheli.data.model.TaskListWithItems
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
-import io.github.efrul.ozersheli.ui.common.AddBarUi
+import io.github.efrul.ozersheli.stt.SpeechEvent
+import io.github.efrul.ozersheli.stt.SpeechPort
+import io.github.efrul.ozersheli.ui.common.Dictation
+import io.github.efrul.ozersheli.ui.common.DictationHost
 import io.github.efrul.ozersheli.ui.lists.ListsActions
 import io.github.efrul.ozersheli.ui.lists.ListsScreen
 import io.github.efrul.ozersheli.ui.lists.ListsUiState
+import io.github.efrul.ozersheli.ui.lists.QUANTITY_TAG
 import io.github.efrul.ozersheli.ui.notes.NoteDraft
 import io.github.efrul.ozersheli.ui.notes.NoteEditorActions
 import io.github.efrul.ozersheli.ui.notes.NoteEditorScreen
@@ -76,28 +88,70 @@ class NotesListsScreenshotTest {
         )
     }
 
-    /** A card for each list, checked in place; the first one stands out, as the one the pill adds to. */
+    /** A card for each list, checked in place; the one that was open last stands out. */
     @Test
-    fun lists() = compose.capture("lists") {
-        ListsScreen(state = listsState(asCards = true), actions = ListsActions(), add = AddBarUi(), onAddEvent = {})
+    fun lists() = compose.capture("lists") { ListsScreen(listsState(asCards = true), ListsActions()) }
+
+    /** One list at a time, with a pill for each; the tools float over its end. */
+    @Test
+    fun shoppingList() = compose.capture("list_shopping") { Lists() }
+
+    /** Adding by voice (the design review, D27): what is heard is in the row that adds. */
+    @Test
+    fun shoppingListListening() = compose.capture("list_shopping_listening") { Lists(heard = "חלב, ביצים ולחם") }
+
+    /** Setting quantities: "−" and "+" at the end of every open row. */
+    @Test
+    fun shoppingListQuantities() {
+        compose.setThemed { Lists() }
+        compose.onNodeWithContentDescription("שינוי כמויות").performClick()
+        compose.captureScreen("list_quantities")
     }
 
-    /** One list at a time, with a pill for each. */
+    /** Choosing several: a long press on one, and a tap on another. */
     @Test
-    fun shoppingList() = compose.capture("list_shopping") {
-        ListsScreen(state = listsState(asCards = false), actions = ListsActions(), add = AddBarUi(), onAddEvent = {})
+    fun shoppingListChosen() {
+        compose.setThemed { Lists() }
+        compose.onNodeWithText("חלב").performTouchInput { longClick() }
+        compose.onNodeWithText("קפה").performClick()
+        compose.captureScreen("list_chosen")
     }
 
-    /** Adding by voice (the design review, D27): the pill listens and shows what it hears. */
+    /** A tap on "×2" changes the name and the quantity. */
     @Test
-    fun shoppingListListening() = compose.capture("list_shopping_listening") {
-        ListsScreen(
-            state = listsState(asCards = false),
-            actions = ListsActions(),
-            add = AddBarUi(bar = CommandBarState.LISTENING, text = "חלב, ביצים ולחם"),
-            onAddEvent = {},
-            level = { 0.5f },
-        )
+    fun shoppingListItem() {
+        compose.setThemed { Lists() }
+        compose.onAllNodesWithTag(QUANTITY_TAG, useUnmergedTree = true)[1].performClick()
+        compose.captureScreen("list_item")
+    }
+
+    @Test
+    fun listWithNothing() = compose.capture("list_empty") {
+        val empty = TaskListWithItems(SampleData.shopping.list, emptyList())
+        ListsScreen(ListsUiState(listOf(empty), empty, loading = false), ListsActions())
+    }
+
+    @Composable
+    private fun Lists(heard: String? = null) {
+        val dictation: Dictation = remember { dictation(heard) }
+        ListsScreen(listsState(asCards = false), ListsActions(), dictation = DictationHost(dictation, toggle = {}))
+    }
+
+    private fun dictation(heard: String?): Dictation {
+        val dictation = Dictation(Hearing(heard.orEmpty()), onText = {})
+        if (heard != null) dictation.listen()
+        return dictation
+    }
+
+    /** Has heard [words], and goes on listening. */
+    private class Hearing(private val words: String) : SpeechPort {
+        override fun start(biasing: List<String>, onEvent: (SpeechEvent) -> Unit) = onEvent(SpeechEvent.Partial(words))
+
+        override fun stop() = Unit
+
+        override fun cancel() = Unit
+
+        override fun release() = Unit
     }
 
     private fun listsState(asCards: Boolean) = ListsUiState(
@@ -112,6 +166,18 @@ class NotesListsScreenshotTest {
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneNotes() = notes()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneShoppingListQuantities() = shoppingListQuantities()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneShoppingListChosen() = shoppingListChosen()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneShoppingListItem() = shoppingListItem()
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)

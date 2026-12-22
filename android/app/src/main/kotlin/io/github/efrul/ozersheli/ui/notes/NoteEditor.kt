@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -36,7 +35,6 @@ import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -50,7 +48,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -61,8 +58,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -82,10 +77,16 @@ import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.ui.common.ActionIcon
+import io.github.efrul.ozersheli.ui.common.AddRow
+import io.github.efrul.ozersheli.ui.common.DictateTool
+import io.github.efrul.ozersheli.ui.common.FloatingTools
 import io.github.efrul.ozersheli.ui.common.MenuItem
 import io.github.efrul.ozersheli.ui.common.OzerMenu
 import io.github.efrul.ozersheli.ui.common.Panel
+import io.github.efrul.ozersheli.ui.common.PlainField
+import io.github.efrul.ozersheli.ui.common.TOOLS_ROOM
 import io.github.efrul.ozersheli.ui.common.TOP_BAR_HEIGHT
+import io.github.efrul.ozersheli.ui.common.Tool
 import io.github.efrul.ozersheli.ui.reminders.ReminderDraft
 import io.github.efrul.ozersheli.ui.reminders.ReminderEditorDialog
 import java.time.Instant
@@ -164,7 +165,7 @@ fun NoteEditorScreen(
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
                         // The last line can be scrolled above the tools.
-                        .padding(start = 16.dp, end = 16.dp, bottom = 92.dp),
+                        .padding(start = 16.dp, end = 16.dp, bottom = TOOLS_ROOM),
                 ) {
                     NoteText(draft, actions, paper)
                     if (listening) {
@@ -289,44 +290,9 @@ private fun NoteText(draft: NoteDraft, actions: NoteEditorActions, paper: Color)
         RowGroup(Modifier.padding(top = 10.dp), inset = false) {
             // The checked ones go down, each kind in its order.
             draft.items.sortedBy { it.done }.forEach { item -> ItemRow(item, row, actions) }
-            NewItemRow(row, next, onAdd = actions::addItem)
+            AddRow(row, next, onAdd = actions::addItem)
         }
     }
-}
-
-/** A text field with nothing around it: the note is written on its paper. */
-@Composable
-private fun PlainField(
-    value: String,
-    onValue: (String) -> Unit,
-    hint: String,
-    style: TextStyle,
-    modifier: Modifier = Modifier,
-    singleLine: Boolean = false,
-    minLines: Int = 1,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
-) {
-    val color = LocalContentColor.current
-    BasicTextField(
-        value = value,
-        onValueChange = onValue,
-        textStyle = style.copy(color = color),
-        cursorBrush = SolidColor(color),
-        singleLine = singleLine,
-        minLines = minLines,
-        keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions,
-        modifier = modifier
-            .fillMaxWidth()
-            .semantics { contentDescription = hint },
-        decorationBox = { field ->
-            Box {
-                if (value.isEmpty()) Text(hint, style = style, color = color.copy(alpha = 0.6f), maxLines = 1)
-                field()
-            }
-        },
-    )
 }
 
 @Composable
@@ -368,45 +334,6 @@ private fun ItemRow(item: NoteItem, container: Color, actions: NoteEditorActions
                 tint = content.copy(alpha = 0.65f),
                 modifier = Modifier.size(20.dp),
             )
-        }
-    }
-}
-
-/** The row that adds: the next one is typed right after it. */
-@Composable
-private fun NewItemRow(container: Color, focus: FocusRequester, onAdd: (String) -> Unit) {
-    var text by rememberSaveable { mutableStateOf("") }
-    fun add() {
-        if (text.isBlank()) return
-        onAdd(text)
-        text = ""
-    }
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(OzerTheme.shapes.segmentInner))
-            .background(container)
-            .heightIn(min = 48.dp)
-            .padding(horizontal = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            Icon(painterResource(OzerIcons.Add), contentDescription = null, modifier = Modifier.size(22.dp))
-        }
-        PlainField(
-            value = text,
-            onValue = { text = it },
-            hint = stringResource(R.string.note_item_new),
-            style = rowTitleStyle.copy(textDirection = TextDirection.Content),
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            keyboardActions = KeyboardActions(onNext = { add() }),
-            modifier = Modifier
-                .weight(1f)
-                .focusRequester(focus)
-                .padding(vertical = 8.dp),
-        )
-        if (text.isNotBlank()) {
-            ActionIcon(OzerIcons.Check, stringResource(R.string.list_add), ::add)
         }
     }
 }
@@ -500,61 +427,16 @@ private fun Tools(
     onLabel: () -> Unit,
     onDictate: () -> Unit,
 ) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        shape = CircleShape,
-        color = colors.surfaceBright,
-        contentColor = colors.onSurface,
-        shadowElevation = 3.dp,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            Tool(
-                icon = OzerIcons.Checklist,
-                label = stringResource(
-                    if (draft.checklist) R.string.note_checklist_off else R.string.note_checklist_on,
-                ),
-                on = draft.checklist,
-                onClick = onChecklist,
-            )
-            Tool(OzerIcons.Palette, stringResource(R.string.note_color_tool), palette, onPalette)
-            Tool(OzerIcons.Label, stringResource(R.string.note_label_add), null, onLabel)
-            if (canDictate) {
-                Tool(
-                    icon = if (listening) OzerIcons.Stop else OzerIcons.Mic,
-                    label = stringResource(if (listening) R.string.note_dictate_stop else R.string.note_dictate),
-                    on = listening,
-                    onClick = onDictate,
-                )
-            }
-        }
-    }
-}
-
-/** A tool of the bar; [on] fills it, and null is a tool that only opens something. */
-@Composable
-private fun Tool(@DrawableRes icon: Int, label: String, on: Boolean?, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Box(
-        modifier = Modifier
-            .minimumInteractiveComponentSize()
-            .size(width = 50.dp, height = 46.dp)
-            .clip(CircleShape)
-            .background(if (on == true) colors.primaryContainer else Color.Transparent)
-            .clickable(onClick = onClick, role = Role.Button)
-            .semantics {
-                contentDescription = label
-                if (on != null) toggleableState = ToggleableState(on)
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painter = painterResource(icon),
-            contentDescription = null,
-            tint = if (on == true) colors.onPrimaryContainer else colors.onSurface,
+    FloatingTools {
+        Tool(
+            icon = OzerIcons.Checklist,
+            label = stringResource(if (draft.checklist) R.string.note_checklist_off else R.string.note_checklist_on),
+            on = draft.checklist,
+            onClick = onChecklist,
         )
+        Tool(OzerIcons.Palette, stringResource(R.string.note_color_tool), palette, onPalette)
+        Tool(OzerIcons.Label, stringResource(R.string.note_label_add), null, onLabel)
+        if (canDictate) DictateTool(listening, onDictate)
     }
 }
 

@@ -164,6 +164,16 @@ object OzerIcons {
 
     @DrawableRes val ClearDone = R.drawable.ic_remove_done
 
+    @DrawableRes val Less = R.drawable.ic_remove
+
+    @DrawableRes val Quantity = R.drawable.ic_pin
+
+    @DrawableRes val SelectSeveral = R.drawable.ic_library_add_check
+
+    @DrawableRes val SelectAll = R.drawable.ic_select_all
+
+    @DrawableRes val MoveToList = R.drawable.ic_drive_file_move
+
     @DrawableRes val Calculate = R.drawable.ic_calculate
 
     @DrawableRes val Candle = R.drawable.ic_candle
