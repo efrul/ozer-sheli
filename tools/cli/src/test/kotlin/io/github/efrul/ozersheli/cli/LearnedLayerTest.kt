@@ -67,6 +67,28 @@ class LearnedLayerTest {
     }
 
     @Test
+    fun `bench adds each skill by itself to a network that never learned it`() {
+        val repo = Fixtures.repo(dir)
+        assertEquals(ExitCode.OK, runCli(repo, "learn", "-o", "learned").code)
+        val added = arrayOf("bench", "--added", "nlu-data/benchmark/added")
+        val bench = runCli(repo, *added, "--learned", "learned", "-v")
+        assertEquals(ExitCode.OK, bench.code, bench.toString())
+        assertTrue(bench.out.contains("(nlu-data/benchmark/added): 2, asked for in 3 requests"), bench.out)
+        // Both are asked for in words of their packs, so that also this small network finds them.
+        for ((skill, requests) in listOf("coffee.make" to 2, "plants.water" to 1)) {
+            val found = Regex("$skill +first guess 100\\.0%, offered 100\\.0% of $requests")
+            assertTrue(bench.out.contains(found), bench.out)
+        }
+
+        assertEquals(ExitCode.USAGE, runCli(repo, *added).code)
+        repo.resolve("nlu-data/benchmark/added/asked.jsonl")
+            .appendText("""{"id": "added-4", "text": "תדליק את הדוד", "tool": "boiler.on"}""" + "\n")
+        val unknown = runCli(repo, *added, "--learned", "learned")
+        assertEquals(ExitCode.FAILURE, unknown.code, unknown.toString())
+        assertTrue(unknown.err.contains("no pack here has 'boiler.on'"), unknown.err)
+    }
+
+    @Test
     fun `what cannot be read is said with its line`() {
         val repo = Fixtures.repo(dir)
         val tools = repo.resolve("nlu-data/phrasings/tools.jsonl")

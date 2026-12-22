@@ -1,0 +1,1728 @@
+{"id": "added-162", "text": "תכין לי קפה", "tool": "coffee.make"}
+{"id": "added-448", "text": "הפעל מכונת קפה", "tool": "coffee.make"}
+{"id": "added-710", "text": "תכין קפה", "tool": "coffee.make"}
+{"id": "added-807", "text": "תכין קפה עכשיו", "tool": "coffee.make"}
+{"id": "added-1276", "text": "אני רוצה קפה", "tool": "coffee.make"}
+{"id": "added-1413", "text": "אתה יכול להכין לי קצת קפה אולי", "tool": "coffee.make"}
+{"id": "added-1569", "text": "אפשר אספרסו בבקשה", "tool": "coffee.make"}
+{"id": "added-1812", "text": "תכיני לי קפה בלי ממתיק בבקשה", "tool": "coffee.make"}
+{"id": "added-2026", "text": "הכיני קפה עכשיו", "tool": "coffee.make"}
+{"id": "added-2288", "text": "התחל קפה בשש בבוקר", "tool": "coffee.make"}
+{"id": "added-2444", "text": "תכיני לי קפה", "tool": "coffee.make"}
+{"id": "added-2512", "text": "איך אני מגדיר את מכונת הקפה שלי שתכין קפה", "tool": "coffee.make"}
+{"id": "added-2599", "text": "אני אשמח לקפה עכשיו", "tool": "coffee.make"}
+{"id": "added-2693", "text": "תכין כוס קפה בשבילי", "tool": "coffee.make"}
+{"id": "added-2733", "text": "תפעילי את הקומקום לקפה בבקשה", "tool": "coffee.make"}
+{"id": "added-2749", "text": "הפעל את מכונת הקפה", "tool": "coffee.make"}
+{"id": "added-2753", "text": "אני צריך כוס קפה", "tool": "coffee.make"}
+{"id": "added-2812", "text": "את יכולה להכין לי כוס קפה", "tool": "coffee.make"}
+{"id": "added-2814", "text": "תכין איזה קפה", "tool": "coffee.make"}
+{"id": "added-2868", "text": "תגרום למכונת קפה להכין לי קצת קפה", "tool": "coffee.make"}
+{"id": "added-2971", "text": "בבקשה תתחיל את הקפה", "tool": "coffee.make"}
+{"id": "added-3138", "text": "תכיני לי קפה עם קרם בטעם קרמל מלוח", "tool": "coffee.make"}
+{"id": "added-3196", "text": "היי אולי את יכולה להכין קפה עם קצף", "tool": "coffee.make"}
+{"id": "added-3320", "text": "תדליק לי את הקומקום שלי", "tool": "coffee.make"}
+{"id": "added-3321", "text": "תכין לי כוס קפה בבקשה", "tool": "coffee.make"}
+{"id": "added-3323", "text": "בקשה הדלק את הקומקום הקפה שלי", "tool": "coffee.make"}
+{"id": "added-3418", "text": "את יכול להגדיר את מכונת הקפה שלי כך שתכין לי קפה בשבע בבוקר", "tool": "coffee.make"}
+{"id": "added-3568", "text": "תגדירי את מכונת הקפה שלי", "tool": "coffee.make"}
+{"id": "added-4244", "text": "אולי תדליקים את מכונת הקפה כדי להכין לי איזה קפה", "tool": "coffee.make"}
+{"id": "added-4272", "text": "הקפה שלי קר בקשה הכן עוד קפה", "tool": "coffee.make"}
+{"id": "added-4442", "text": "תכין קפה בשלוש", "tool": "coffee.make"}
+{"id": "added-4443", "text": "הפעל מכונת קפה בשלוש", "tool": "coffee.make"}
+{"id": "added-4554", "text": "את יכולה להכין קצת קפה", "tool": "coffee.make"}
+{"id": "added-4798", "text": "אני רוצה קפה כל יום", "tool": "coffee.make"}
+{"id": "added-4988", "text": "תכין לי כוס קפה", "tool": "coffee.make"}
+{"id": "added-5010", "text": "תכין לי את הקבוע שלי", "tool": "coffee.make"}
+{"id": "added-5017", "text": "את יכולה להכין קפה בבקשה", "tool": "coffee.make"}
+{"id": "added-5150", "text": "אתה יכול להדליק את מכונת הקפה", "tool": "coffee.make"}
+{"id": "added-5917", "text": "תכין קפה בבקשה", "tool": "coffee.make"}
+{"id": "added-5989", "text": "אני רוצה קצת קפה עכשיו", "tool": "coffee.make"}
+{"id": "added-5990", "text": "תכין לי קפה של בוקר", "tool": "coffee.make"}
+{"id": "added-6001", "text": "זה הזמן לקפה", "tool": "coffee.make"}
+{"id": "added-6034", "text": "קפה", "tool": "coffee.make"}
+{"id": "added-6060", "text": "הפעל את הקומקום בבקשה", "tool": "coffee.make"}
+{"id": "added-6061", "text": "תכין את הקפה", "tool": "coffee.make"}
+{"id": "added-11914", "text": "אולי אני צריך משקה", "tool": "coffee.make"}
+{"id": "added-11915", "text": "אני צריך משקה", "tool": "coffee.make"}
+{"id": "added-89", "text": "תוכל להזמין סושי לארוחת ערב הלילה", "tool": "food.order"}
+{"id": "added-130", "text": "הזמן פיצה", "tool": "food.order"}
+{"id": "added-132", "text": "הזמן משלוח", "tool": "food.order"}
+{"id": "added-668", "text": "אני רוצה שני המבורגרים וקולה אחד תזמיני את זה מהר", "tool": "food.order"}
+{"id": "added-1042", "text": "פתח את אפליקציית התיקייה בקשה", "tool": "food.order"}
+{"id": "added-1043", "text": "התקשר למסעדה התאילנדית הכי קרובה עם משלוח", "tool": "food.order"}
+{"id": "added-1210", "text": "הזמן ארוחה ממסעדה נחמדה", "tool": "food.order"}
+{"id": "added-1416", "text": "הזמן קצת אוכל לקחת", "tool": "food.order"}
+{"id": "added-1516", "text": "הזמן חומוס עם פול מחומוס אבו שאקר", "tool": "food.order"}
+{"id": "added-1830", "text": "אני רוצה לאכול משהו חריף", "tool": "food.order"}
+{"id": "added-1831", "text": "הזמן פיצה אחת מפיצה האט", "tool": "food.order"}
+{"id": "added-2255", "text": "האם אני יכול להזמין לקחת משל דוד", "tool": "food.order"}
+{"id": "added-2336", "text": "מנה אחת של נודלס לקחת", "tool": "food.order"}
+{"id": "added-2338", "text": "תזמיני מנה אחת של נודלס לקחת", "tool": "food.order"}
+{"id": "added-2414", "text": "ארצה להזמין פיצה מהפיצה של מיכאל", "tool": "food.order"}
+{"id": "added-2447", "text": "בא לי לאכול מרק לארוחת צהריים הזמן לי ממסעדת פיצה האט מרק עוף", "tool": "food.order"}
+{"id": "added-2478", "text": "הזמן טייק אאוט", "tool": "food.order"}
+{"id": "added-2480", "text": "צלצל לטייק אאוט", "tool": "food.order"}
+{"id": "added-2687", "text": "תאשרי את ההזמנה", "tool": "food.order"}
+{"id": "added-2901", "text": "הזמן לאפה שווארמה כללי לקחת", "tool": "food.order"}
+{"id": "added-3046", "text": "אני ממש חושק באוכל סיני עכשיו בבקשה תן לי להזמין טייק אוויי", "tool": "food.order"}
+{"id": "added-3080", "text": "זמן למזון מהיר", "tool": "food.order"}
+{"id": "added-3082", "text": "אני צריך שתי פיצות זריז", "tool": "food.order"}
+{"id": "added-3134", "text": "באיזה מקומות אני יכול להזמין טייק אאוט באזור", "tool": "food.order"}
+{"id": "added-3528", "text": "הבא לי אוכל טייק אוויי", "tool": "food.order"}
+{"id": "added-3704", "text": "הזמן שתי פיצות גדולות וחתיכות כנפיים מדומינוס", "tool": "food.order"}
+{"id": "added-3835", "text": "אני רוצה להזמין אוכל סיני לקחת", "tool": "food.order"}
+{"id": "added-3843", "text": "הזמן לי אוכל סיני", "tool": "food.order"}
+{"id": "added-4161", "text": "אני רוצה להזמין אוכל סיני הערב מה שנשלח אלי", "tool": "food.order"}
+{"id": "added-4338", "text": "הראה לי משלוח קרוב אלי", "tool": "food.order"}
+{"id": "added-4339", "text": "פתח את האינטרנט", "tool": "food.order"}
+{"id": "added-4544", "text": "הזמן לי שתים עשר קומבו כנפיים דבש חרדל עם צ'יפס ברוטב וספרייט כמשקה", "tool": "food.order"}
+{"id": "added-4545", "text": "בצע הזמנה כפולה של צ'יזבורגר עם בייקון עם בייקון וגבנצ", "tool": "food.order"}
+{"id": "added-4867", "text": "תיצרי קשר עם ג'פניקה להזמנת מוקפץ", "tool": "food.order"}
+{"id": "added-5488", "text": "תזמיני פיצה במשלוח", "tool": "food.order"}
+{"id": "added-5570", "text": "מצא אוכל להזמנה", "tool": "food.order"}
+{"id": "added-5596", "text": "הבורגראנץ' הקרוב ביותר", "tool": "food.order"}
+{"id": "added-5840", "text": "אני צריך להזמין קצת אוכל מפאפא ג׳ונס", "tool": "food.order"}
+{"id": "added-5966", "text": "אתה יכול בבקשה להזמין קצת אוכל בשבילי", "tool": "food.order"}
+{"id": "added-5968", "text": "אני רוצה להזמין אוכל", "tool": "food.order"}
+{"id": "added-6111", "text": "היי הולי תזמיני שתי מנות כנפיים עם צ'יפס מהמסעדה הסינית", "tool": "food.order"}
+{"id": "added-6112", "text": "היי הזמן כנפיים עם צ'יפס מחנות אוכל סיני", "tool": "food.order"}
+{"id": "added-6115", "text": "היי אולי הזמיני פיצה עם תוספת גבינה", "tool": "food.order"}
+{"id": "added-6633", "text": "משחקי וידאו", "tool": "game.play"}
+{"id": "added-10245", "text": "אלכסה שחקי שחמט איתי", "tool": "game.play"}
+{"id": "added-10247", "text": "שחק איתי משחק", "tool": "game.play"}
+{"id": "added-10255", "text": "בא לי לשחק שחמט אתה יכול לשחק את זה", "tool": "game.play"}
+{"id": "added-10256", "text": "התחל סופר מריו", "tool": "game.play"}
+{"id": "added-10260", "text": "שחק שבץ נא איתי", "tool": "game.play"}
+{"id": "added-10263", "text": "פתח את אפליקציית שחמט ותתחיל משחק", "tool": "game.play"}
+{"id": "added-10267", "text": "מה לגבי משחק שחמט", "tool": "game.play"}
+{"id": "added-10268", "text": "בוא ננגן global thermonuclear war", "tool": "game.play"}
+{"id": "added-10273", "text": "שחק סוליטייר", "tool": "game.play"}
+{"id": "added-10276", "text": "בוא נשחק אוניות מלחמה", "tool": "game.play"}
+{"id": "added-10279", "text": "שחק משחק מירוצים", "tool": "game.play"}
+{"id": "added-10285", "text": "בבקשה שחק טמפל ראן", "tool": "game.play"}
+{"id": "added-10286", "text": "בבקשה תתחיל טמפל ראן", "tool": "game.play"}
+{"id": "added-10288", "text": "שחק לי משחק איקס עיגול", "tool": "game.play"}
+{"id": "added-10290", "text": "בוא נשחק פינבול", "tool": "game.play"}
+{"id": "added-10291", "text": "תתחיל לשחק דמקה", "tool": "game.play"}
+{"id": "added-10293", "text": "רוצה לשחק משחק איתי", "tool": "game.play"}
+{"id": "added-10295", "text": "אני רוצה שתשחק את המשחק כדורגל שלי משלב חמש", "tool": "game.play"}
+{"id": "added-10296", "text": "תוכל בבקשה לשחק משחק סנייק בשבילי", "tool": "game.play"}
+{"id": "added-10301", "text": "רוצה לשחק משחק טריוויה", "tool": "game.play"}
+{"id": "added-10302", "text": "להשיק משחק", "tool": "game.play"}
+{"id": "added-10303", "text": "חפש משחק", "tool": "game.play"}
+{"id": "added-10308", "text": "שחק פינג פונג", "tool": "game.play"}
+{"id": "added-10317", "text": "שחק איתי איקס עיגול", "tool": "game.play"}
+{"id": "added-10319", "text": "שחק איתי כדורגל", "tool": "game.play"}
+{"id": "added-10321", "text": "אני רוצה לשחק פיפא שבע עשרה", "tool": "game.play"}
+{"id": "added-10323", "text": "בוא נשחק", "tool": "game.play"}
+{"id": "added-10324", "text": "תשחק איתי סנייק", "tool": "game.play"}
+{"id": "added-10327", "text": "הבה נפתור את הפאזל", "tool": "game.play"}
+{"id": "added-10333", "text": "תפתח סנייק", "tool": "game.play"}
+{"id": "added-10335", "text": "אולי שחקי פוקר איתי", "tool": "game.play"}
+{"id": "added-10338", "text": "שחק איתי את המשחק הארי פוטר וחדר הסודות", "tool": "game.play"}
+{"id": "added-10339", "text": "בבקשה תפתח משחק שחמט אני רוצה לשחק איתך", "tool": "game.play"}
+{"id": "added-10346", "text": "התחל משחק ושחק איתי", "tool": "game.play"}
+{"id": "added-10349", "text": "בוא נשחק אתה תהיה השוער ולא תשנה עמדה אף פעם", "tool": "game.play"}
+{"id": "added-10350", "text": "שחק סנייק", "tool": "game.play"}
+{"id": "added-10351", "text": "תפתח סולמות ונחשים", "tool": "game.play"}
+{"id": "added-10352", "text": "נגן אבא אל תטיף", "tool": "game.play"}
+{"id": "added-10353", "text": "תעלי את סנייק", "tool": "game.play"}
+{"id": "added-10355", "text": "שחק שח", "tool": "game.play"}
+{"id": "added-10357", "text": "שחק משחק", "tool": "game.play"}
+{"id": "added-10364", "text": "תשחק משחקים", "tool": "game.play"}
+{"id": "added-10365", "text": "שחק משחק סנייק בתור שחקן משני", "tool": "game.play"}
+{"id": "added-10366", "text": "בואו נשחק nfs במהירות גבוהה", "tool": "game.play"}
+{"id": "added-10367", "text": "תוכל לשחק את תפקיד האויב במשחק קוק", "tool": "game.play"}
+{"id": "added-10374", "text": "שחק שחמט איתי בבקשה", "tool": "game.play"}
+{"id": "added-10381", "text": "התחל תשבץ תחרותי בשבילנו", "tool": "game.play"}
+{"id": "added-10388", "text": "את יכולה לעשות זהי את השיר", "tool": "game.play"}
+{"id": "added-10397", "text": "תוכל לשחק איתי פוקר", "tool": "game.play"}
+{"id": "added-10399", "text": "בבקשה פתח ושחק שחמט איתי", "tool": "game.play"}
+{"id": "added-10403", "text": "פתח משחקים", "tool": "game.play"}
+{"id": "added-10406", "text": "תפתח תשחץ בשבילנו", "tool": "game.play"}
+{"id": "added-10412", "text": "תן לנו לשחק מי רוצה להיות מליונר", "tool": "game.play"}
+{"id": "added-122", "text": "שלחי חיוך לפנים שלי", "tool": "joke.tell"}
+{"id": "added-124", "text": "סירי ספרי לי בדיחה", "tool": "joke.tell"}
+{"id": "added-411", "text": "את יכולה לספר לי בדיחה", "tool": "joke.tell"}
+{"id": "added-412", "text": "ספר לי בדיחה מצחיקה", "tool": "joke.tell"}
+{"id": "added-494", "text": "ספר לי בדיחה טובה", "tool": "joke.tell"}
+{"id": "added-527", "text": "את מכירה איזשהן בדיחות", "tool": "joke.tell"}
+{"id": "added-638", "text": "האם את יכולה למצוא בדיחת חיות בשבילי", "tool": "joke.tell"}
+{"id": "added-849", "text": "ספר לי בדיחה", "tool": "joke.tell"}
+{"id": "added-1158", "text": "ספרי בדיחה", "tool": "joke.tell"}
+{"id": "added-1256", "text": "מהי הבדיחה הכי מצחיקה שאת מכירה", "tool": "joke.tell"}
+{"id": "added-1257", "text": "תמצא לי את בדיחת הקרש הכי טובה באינטרנט", "tool": "joke.tell"}
+{"id": "added-1372", "text": "מהי בדיחה טובה", "tool": "joke.tell"}
+{"id": "added-1478", "text": "חפש בדיחות חדשות", "tool": "joke.tell"}
+{"id": "added-1579", "text": "תמצאי לי בדיחה על כדורגל", "tool": "joke.tell"}
+{"id": "added-1948", "text": "בדיחה מצחיקה", "tool": "joke.tell"}
+{"id": "added-2196", "text": "היי ספר לי בדיחה כדי לעשות אותי שמח", "tool": "joke.tell"}
+{"id": "added-2721", "text": "האם יש לך בדיחה מצחיקה עבורי", "tool": "joke.tell"}
+{"id": "added-3330", "text": "אני רוצה לשמוע בדיחה", "tool": "joke.tell"}
+{"id": "added-3364", "text": "טוק טוק", "tool": "joke.tell"}
+{"id": "added-4156", "text": "היי אולי תספרי לי בדיחה", "tool": "joke.tell"}
+{"id": "added-4216", "text": "ספר לי את הבדיחה הכי מצחיקה שסופרה אי פעם", "tool": "joke.tell"}
+{"id": "added-4217", "text": "אני אשמח לשמוע כמה בדיחות טובות ומצחיקות", "tool": "joke.tell"}
+{"id": "added-4745", "text": "אני רוצה בדיחה חנונית", "tool": "joke.tell"}
+{"id": "added-4775", "text": "את יכולה לספר לי בדיחה נחמדה", "tool": "joke.tell"}
+{"id": "added-4908", "text": "ספר כמה בדיחות מגניבות", "tool": "joke.tell"}
+{"id": "added-4911", "text": "ספרי לי בדיחה", "tool": "joke.tell"}
+{"id": "added-4913", "text": "את מודעת שהבדיחה הזאת", "tool": "joke.tell"}
+{"id": "added-4982", "text": "מה הבדיחה הכי מצחיקה בעולם", "tool": "joke.tell"}
+{"id": "added-5952", "text": "ספר לי בדיחה טובה עכשיו", "tool": "joke.tell"}
+{"id": "added-6136", "text": "תיהי מצחיקה בשבילי", "tool": "joke.tell"}
+{"id": "added-6147", "text": "תמצאי בדיחות מצחיקות", "tool": "joke.tell"}
+{"id": "added-6490", "text": "בדיחות ציניות", "tool": "joke.tell"}
+{"id": "added-6607", "text": "בדיחות", "tool": "joke.tell"}
+{"id": "added-8", "text": "ורוד זה כל מה שאנחנו צריכים", "tool": "light.color"}
+{"id": "added-263", "text": "בוא נעשה אורות כחולים", "tool": "light.color"}
+{"id": "added-415", "text": "תשני את האור בחדר שלי שאוכל לישון בכיף", "tool": "light.color"}
+{"id": "added-456", "text": "שנה את האורות בחדר השינה לירוק", "tool": "light.color"}
+{"id": "added-564", "text": "שנה צבע אור", "tool": "light.color"}
+{"id": "added-897", "text": "עשה את אורות הבית בצבע ענבר בשעה שש בערב", "tool": "light.color"}
+{"id": "added-1215", "text": "אולי תעשה את הסלון כחול", "tool": "light.color"}
+{"id": "added-1216", "text": "תעשה את הסלון כחול", "tool": "light.color"}
+{"id": "added-1217", "text": "olly שנה את התאורה לכחול", "tool": "light.color"}
+{"id": "added-1357", "text": "שנה להגדרת אור לילה", "tool": "light.color"}
+{"id": "added-1427", "text": "שני את האורות לכחולים אולי", "tool": "light.color"}
+{"id": "added-1428", "text": "אני אשמח לתאורה אדומה", "tool": "light.color"}
+{"id": "added-1511", "text": "הצג לי את הצבעים הזמינים לאורות", "tool": "light.color"}
+{"id": "added-1960", "text": "שנה את צבע האור לצבע ורוד", "tool": "light.color"}
+{"id": "added-2118", "text": "תעשה אווירה בבקשה", "tool": "light.color"}
+{"id": "added-2120", "text": "תהפוך את האורות לכחולים", "tool": "light.color"}
+{"id": "added-2122", "text": "שנה את האור בסלון לאדום", "tool": "light.color"}
+{"id": "added-2282", "text": "תגדירי את כל האורות בבית לצבע כחול", "tool": "light.color"}
+{"id": "added-2283", "text": "אני צריך לשנות את צבע האורות בבית שלי לכחול", "tool": "light.color"}
+{"id": "added-2350", "text": "שים צבעים כהים במקום הבהירים יותר בבית", "tool": "light.color"}
+{"id": "added-2351", "text": "אולי שימי צבעים כהים במקום הבהירים בבית", "tool": "light.color"}
+{"id": "added-2540", "text": "תשנה את האור בחדר לכחול", "tool": "light.color"}
+{"id": "added-2542", "text": "עשה את אורות חדר השינה אדומים ואת אורות המסדרון בצבע טבעי בבקשה", "tool": "light.color"}
+{"id": "added-2551", "text": "שנה את האורות בבית שלי לירוקים", "tool": "light.color"}
+{"id": "added-2816", "text": "הגדר את אורות הסלון לחמישים אחוז", "tool": "light.color"}
+{"id": "added-2821", "text": "שנה את צבעי האורות מכחול ללבן", "tool": "light.color"}
+{"id": "added-2822", "text": "עשה את האורות בבית אדומים", "tool": "light.color"}
+{"id": "added-2841", "text": "קבע את אורות הסלון לאדומים", "tool": "light.color"}
+{"id": "added-2906", "text": "בהירות תשעים אחוז", "tool": "light.color"}
+{"id": "added-2975", "text": "שנה את צבעי האור לאדום בבקשה", "tool": "light.color"}
+{"id": "added-3050", "text": "תשני את צבע האור שלי לכחול ותכבי את האור במטבח בבקשה", "tool": "light.color"}
+{"id": "added-3387", "text": "תעשה שיהיה כאן אדום", "tool": "light.color"}
+{"id": "added-3542", "text": "שנה את צבע האורות בסלון לירוק ואדום", "tool": "light.color"}
+{"id": "added-3543", "text": "אני רוצה את האור קצת יותר אדמדם", "tool": "light.color"}
+{"id": "added-3674", "text": "אני רוצה שהאור במטבח יהיה בצבע שונה", "tool": "light.color"}
+{"id": "added-3700", "text": "אורות באחוזים", "tool": "light.color"}
+{"id": "added-3734", "text": "תשנה את האורות לצבע אדום", "tool": "light.color"}
+{"id": "added-4174", "text": "היי הולי שני את ההגדרות הנוכחיות של התאורה", "tool": "light.color"}
+{"id": "added-4175", "text": "היי סירי שני את הגדרות האור הנוכחיות", "tool": "light.color"}
+{"id": "added-4247", "text": "בית שנה את כל האורות לכחול", "tool": "light.color"}
+{"id": "added-4248", "text": "אורות בית כחולים", "tool": "light.color"}
+{"id": "added-4249", "text": "בית תוכל להפוך את כל אורות בבית לכחולים", "tool": "light.color"}
+{"id": "added-4299", "text": "תשני את התאורה כאן ליותר אדומה", "tool": "light.color"}
+{"id": "added-4494", "text": "תשנה את האורות שלי לאיזה צבע אקראי", "tool": "light.color"}
+{"id": "added-4516", "text": "אולי שנה את צבע האורות", "tool": "light.color"}
+{"id": "added-4803", "text": "שנה את האורות לגוון אחר", "tool": "light.color"}
+{"id": "added-4826", "text": "תשני את האור לורוד", "tool": "light.color"}
+{"id": "added-4827", "text": "את יכולה לשנות את האורות לירוק", "tool": "light.color"}
+{"id": "added-4955", "text": "האם ייצא חן בעינייך לראות", "tool": "light.color"}
+{"id": "added-5025", "text": "הראה לנו אדום", "tool": "light.color"}
+{"id": "added-5026", "text": "תעשה תאורה טבעית", "tool": "light.color"}
+{"id": "added-5063", "text": "שנה את שקיפות האור", "tool": "light.color"}
+{"id": "added-5064", "text": "החלף את הצבע מבהיר לכהה", "tool": "light.color"}
+{"id": "added-5476", "text": "שנה את הצבע של האורות", "tool": "light.color"}
+{"id": "added-5478", "text": "olly הפעל צבע אור אחר", "tool": "light.color"}
+{"id": "added-5479", "text": "תשני את צבע האור", "tool": "light.color"}
+{"id": "added-16", "text": "אולי תעמעם את האורות במסדרון", "tool": "light.dim"}
+{"id": "added-17", "text": "עמעם את האורות במסדרון", "tool": "light.dim"}
+{"id": "added-22", "text": "עמעם את האורות במטבח אולי", "tool": "light.dim"}
+{"id": "added-23", "text": "עמעם את האורות במטבח", "tool": "light.dim"}
+{"id": "added-24", "text": "תעשה את החדר חשוך יותר", "tool": "light.dim"}
+{"id": "added-156", "text": "תוריד את הבהירות", "tool": "light.dim"}
+{"id": "added-157", "text": "הנמך את הבהירות", "tool": "light.dim"}
+{"id": "added-158", "text": "עמעם את האורות", "tool": "light.dim"}
+{"id": "added-159", "text": "הנמך בהירות", "tool": "light.dim"}
+{"id": "added-161", "text": "אולי תעמעם את האורות", "tool": "light.dim"}
+{"id": "added-468", "text": "שנה את האורות לעמומים", "tool": "light.dim"}
+{"id": "added-664", "text": "תוריד את האורות קצת", "tool": "light.dim"}
+{"id": "added-665", "text": "את יכולה להנמיך את האורות", "tool": "light.dim"}
+{"id": "added-666", "text": "אני צריך להנמיך את האורות", "tool": "light.dim"}
+{"id": "added-667", "text": "תנמיך בהירות", "tool": "light.dim"}
+{"id": "added-702", "text": "היי אתה יכול להנמיך את האורות יותר בבקשה", "tool": "light.dim"}
+{"id": "added-703", "text": "אני רוצה את האורות בהירים יותר", "tool": "light.dim"}
+{"id": "added-704", "text": "בבקשה אורות פחות בהירים", "tool": "light.dim"}
+{"id": "added-857", "text": "עמעם אורות", "tool": "light.dim"}
+{"id": "added-924", "text": "עמעם את האורות קצת", "tool": "light.dim"}
+{"id": "added-925", "text": "תנמיך את האורות קצת בבקשה", "tool": "light.dim"}
+{"id": "added-926", "text": "הנמך את האורות קצת יותר", "tool": "light.dim"}
+{"id": "added-963", "text": "עמעם את האורות בבקשה", "tool": "light.dim"}
+{"id": "added-964", "text": "אני רוצה אורות עמומים יותר", "tool": "light.dim"}
+{"id": "added-1028", "text": "תחליש את האורות בבקשה", "tool": "light.dim"}
+{"id": "added-1029", "text": "מואר כאן מדי תעמעם את האורות", "tool": "light.dim"}
+{"id": "added-1030", "text": "עמעם את האורות בסלון", "tool": "light.dim"}
+{"id": "added-1031", "text": "עמעם את אורות הסלון", "tool": "light.dim"}
+{"id": "added-1073", "text": "תנמיך את האורות בסלון", "tool": "light.dim"}
+{"id": "added-1074", "text": "עמעם את האורות מעל הראש בבקשה", "tool": "light.dim"}
+{"id": "added-1075", "text": "תוכל להנמיך את האורות בעשרים אחוז", "tool": "light.dim"}
+{"id": "added-1355", "text": "מערכת עמעמי אורות לכחול דהוי בבקשה", "tool": "light.dim"}
+{"id": "added-1476", "text": "תחלישי את האור", "tool": "light.dim"}
+{"id": "added-1477", "text": "אורות למינימום", "tool": "light.dim"}
+{"id": "added-1613", "text": "זמן שבו האור צריך להיות על עמעום", "tool": "light.dim"}
+{"id": "added-1737", "text": "הנמך אור של הפרוזדור אחוז", "tool": "light.dim"}
+{"id": "added-1738", "text": "עמעם את אור הגינה בחצי", "tool": "light.dim"}
+{"id": "added-1778", "text": "תעמעם את האורות בבקשה", "tool": "light.dim"}
+{"id": "added-1852", "text": "בהיר כאן מדי", "tool": "light.dim"}
+{"id": "added-1853", "text": "אשמח לחדר פחות מואר", "tool": "light.dim"}
+{"id": "added-1888", "text": "תן לי תאורה חלשה במטבח", "tool": "light.dim"}
+{"id": "added-1905", "text": "תחליש את האור לארבעים אחוז", "tool": "light.dim"}
+{"id": "added-2015", "text": "עמעם את האורות בשירותים", "tool": "light.dim"}
+{"id": "added-2016", "text": "הנמך אורות במטבח", "tool": "light.dim"}
+{"id": "added-2045", "text": "האור הוא יותר מדי", "tool": "light.dim"}
+{"id": "added-2128", "text": "צבע אור צריך להיות בהיר עמום", "tool": "light.dim"}
+{"id": "added-2176", "text": "הנמך את רמת האור בבית שלי", "tool": "light.dim"}
+{"id": "added-2263", "text": "תראה לי את הצבע העמום", "tool": "light.dim"}
+{"id": "added-2310", "text": "תנמיך את האורות לשבע", "tool": "light.dim"}
+{"id": "added-2311", "text": "alexa הנמיכי את האורות לשבע", "tool": "light.dim"}
+{"id": "added-2312", "text": "הולי תחלישי את התאורה לשבע", "tool": "light.dim"}
+{"id": "added-2313", "text": "תוריד אורות לשבע", "tool": "light.dim"}
+{"id": "added-2314", "text": "אלקסה תחלישי את האורות", "tool": "light.dim"}
+{"id": "added-2317", "text": "הנמך עוצמת אור", "tool": "light.dim"}
+{"id": "added-2318", "text": "מזער את עוצמת האור", "tool": "light.dim"}
+{"id": "added-2319", "text": "תוריד את עוצמת האור", "tool": "light.dim"}
+{"id": "added-2405", "text": "זה הזמן להנמיך את האורות במטבח", "tool": "light.dim"}
+{"id": "added-2483", "text": "אולי תעמעם את כל האורות", "tool": "light.dim"}
+{"id": "added-2484", "text": "תנמיך את האורות בבית", "tool": "light.dim"}
+{"id": "added-2576", "text": "עמעם את האורות בחדר השינה בבקשה", "tool": "light.dim"}
+{"id": "added-2711", "text": "כבה את האורות", "tool": "light.dim"}
+{"id": "added-2774", "text": "כבה אורות", "tool": "light.dim"}
+{"id": "added-2804", "text": "הנמך בהירות אורות", "tool": "light.dim"}
+{"id": "added-2978", "text": "תחליש את האורות", "tool": "light.dim"}
+{"id": "added-2979", "text": "מצב זמן לילה", "tool": "light.dim"}
+{"id": "added-3084", "text": "גוון בהיר יותר באורות בבקשה", "tool": "light.dim"}
+{"id": "added-3173", "text": "האורות האלו בהירים מדי תנמיך אותם בבקשה", "tool": "light.dim"}
+{"id": "added-3222", "text": "אני רוצה אור חלש יותר", "tool": "light.dim"}
+{"id": "added-3223", "text": "תחליש אורות בקשה", "tool": "light.dim"}
+{"id": "added-3277", "text": "תנמיך את התאורה", "tool": "light.dim"}
+{"id": "added-3278", "text": "עמעם את האורות בחדר השינה שלי", "tool": "light.dim"}
+{"id": "added-3279", "text": "תעמעמי את התאורה בסלון שלי", "tool": "light.dim"}
+{"id": "added-3280", "text": "תחלישי את התאורה בבקשה", "tool": "light.dim"}
+{"id": "added-3281", "text": "אולי הנמך אורות בבקשה", "tool": "light.dim"}
+{"id": "added-3282", "text": "אולי אורות כהים בבקשה", "tool": "light.dim"}
+{"id": "added-3283", "text": "אורות עמומים יותר בבקשה", "tool": "light.dim"}
+{"id": "added-3377", "text": "החלש תאורה", "tool": "light.dim"}
+{"id": "added-3672", "text": "תעמעם בבקשה את האורות בחדרי השינה", "tool": "light.dim"}
+{"id": "added-3701", "text": "זה מואר מדי", "tool": "light.dim"}
+{"id": "added-3834", "text": "תחליש אורות", "tool": "light.dim"}
+{"id": "added-4009", "text": "תעשה את האורות פחות חזקים", "tool": "light.dim"}
+{"id": "added-4010", "text": "תחשיך את האורות בבקשה", "tool": "light.dim"}
+{"id": "added-4440", "text": "עמעם את כל אורות הפנים", "tool": "light.dim"}
+{"id": "added-4621", "text": "החלש את האורות עכשיו", "tool": "light.dim"}
+{"id": "added-4622", "text": "עמעם את האורות לרמה שתיים", "tool": "light.dim"}
+{"id": "added-4643", "text": "אני רוצה שהחדר יהיה פחות בהיר", "tool": "light.dim"}
+{"id": "added-4644", "text": "תנמיך את האורות בבקשה", "tool": "light.dim"}
+{"id": "added-4740", "text": "הנמך את האורות בסלון", "tool": "light.dim"}
+{"id": "added-4896", "text": "תנמיך את האורות מעל הראש", "tool": "light.dim"}
+{"id": "added-4897", "text": "האורות בהירים מדי", "tool": "light.dim"}
+{"id": "added-5044", "text": "אלקסה תחלישי את האורות בסלון", "tool": "light.dim"}
+{"id": "added-5046", "text": "תוריד את האורות לחמישים אחוז בסלון בבקשה", "tool": "light.dim"}
+{"id": "added-5047", "text": "אלקסה תנמיכי את האורות בבית בבקשה", "tool": "light.dim"}
+{"id": "added-5164", "text": "תחשיך קצת את החדר", "tool": "light.dim"}
+{"id": "added-5165", "text": "הנמך את עוצמת האור", "tool": "light.dim"}
+{"id": "added-5201", "text": "תוריד את האורות שלי לרמת בהירות נמוכה יותר", "tool": "light.dim"}
+{"id": "added-5348", "text": "תן לי קצת אור עמום", "tool": "light.dim"}
+{"id": "added-5349", "text": "אולי תן לי קצת אור עמום", "tool": "light.dim"}
+{"id": "added-5383", "text": "הנמך את האורות בחדר", "tool": "light.dim"}
+{"id": "added-5480", "text": "אפשר בבקשה להחליש את האורות", "tool": "light.dim"}
+{"id": "added-5613", "text": "תנמיך את הזוהר של האור", "tool": "light.dim"}
+{"id": "added-5625", "text": "תחשיך", "tool": "light.dim"}
+{"id": "added-5861", "text": "הנמך את עוצמת האורות", "tool": "light.dim"}
+{"id": "added-5918", "text": "הפחת את האורות", "tool": "light.dim"}
+{"id": "added-5988", "text": "שנה את האורות להגדרה נמוכה יותר", "tool": "light.dim"}
+{"id": "added-6015", "text": "תנמיך את הבהירות של האורות", "tool": "light.dim"}
+{"id": "added-11", "text": "כבה את האורות בבקשה", "tool": "light.off"}
+{"id": "added-12", "text": "זמן לישון", "tool": "light.off"}
+{"id": "added-13", "text": "זמן לישון אולי", "tool": "light.off"}
+{"id": "added-15", "text": "כבה את האור בשירותים", "tool": "light.off"}
+{"id": "added-19", "text": "אולי כבה את האורות בחדר השינה", "tool": "light.off"}
+{"id": "added-224", "text": "אולי תכבי אורות", "tool": "light.off"}
+{"id": "added-265", "text": "אולי לילה טוב אורות כבויים", "tool": "light.off"}
+{"id": "added-369", "text": "כבה את האורות", "tool": "light.off"}
+{"id": "added-370", "text": "אני רוצה שהאור יהיה כבוי את יכולה לעשות את זה בשבילי", "tool": "light.off"}
+{"id": "added-383", "text": "תכבי את אורות המוסך", "tool": "light.off"}
+{"id": "added-427", "text": "תכבי את האורות באמבטיה", "tool": "light.off"}
+{"id": "added-428", "text": "כבה את האורות בשירותים", "tool": "light.off"}
+{"id": "added-429", "text": "כבה אורות שירותים", "tool": "light.off"}
+{"id": "added-470", "text": "כבה את המנורה", "tool": "light.off"}
+{"id": "added-529", "text": "באמצעות כיבוי", "tool": "light.off"}
+{"id": "added-530", "text": "לפי חיישן מרחוק", "tool": "light.off"}
+{"id": "added-553", "text": "כבי את האור בסלון", "tool": "light.off"}
+{"id": "added-554", "text": "כבה את האורות בסלון", "tool": "light.off"}
+{"id": "added-579", "text": "כבה אור אחד במרפסת", "tool": "light.off"}
+{"id": "added-580", "text": "כבה את האור בבקשה", "tool": "light.off"}
+{"id": "added-581", "text": "תכבה את המנורה", "tool": "light.off"}
+{"id": "added-651", "text": "כבי את אורות החדר", "tool": "light.off"}
+{"id": "added-652", "text": "שלוט באורות כבה אורות החדר", "tool": "light.off"}
+{"id": "added-872", "text": "כבה אור בחדר השינה", "tool": "light.off"}
+{"id": "added-873", "text": "תכבי את האור במטבח", "tool": "light.off"}
+{"id": "added-874", "text": "כבה את האור בחדר אמבטיה", "tool": "light.off"}
+{"id": "added-914", "text": "כבה אורות בבקשה", "tool": "light.off"}
+{"id": "added-915", "text": "כבה את האורות בחדר שלי", "tool": "light.off"}
+{"id": "added-977", "text": "אתה יכול בבקשה לכבות את האורות בחדר הזה", "tool": "light.off"}
+{"id": "added-997", "text": "כבה את האור של הסלון", "tool": "light.off"}
+{"id": "added-998", "text": "תכבי את האור בחדר הזה", "tool": "light.off"}
+{"id": "added-999", "text": "אתה יכול לכבות את האור", "tool": "light.off"}
+{"id": "added-1154", "text": "כבה את כל האורות במטבח", "tool": "light.off"}
+{"id": "added-1376", "text": "כבה את האור בחדר האמבטיה", "tool": "light.off"}
+{"id": "added-1377", "text": "כבה את האור בחדר של הבן שלי בבקשה", "tool": "light.off"}
+{"id": "added-1499", "text": "כבה את אורות הסלון", "tool": "light.off"}
+{"id": "added-1502", "text": "כבה את האור השמאלי", "tool": "light.off"}
+{"id": "added-1554", "text": "כבה את המנורות", "tool": "light.off"}
+{"id": "added-1612", "text": "הגבלת זמן", "tool": "light.off"}
+{"id": "added-1647", "text": "כל האורות צריכים להיות כבויים במהלך היום", "tool": "light.off"}
+{"id": "added-1648", "text": "כבי את כל האורות במהלך היום", "tool": "light.off"}
+{"id": "added-1649", "text": "במהלך היום כל האורות צריכים להיות כבויים", "tool": "light.off"}
+{"id": "added-1706", "text": "כבה רק את האור בצד ימין", "tool": "light.off"}
+{"id": "added-1717", "text": "הדלק את האור באמבטיה למעלה", "tool": "light.off"}
+{"id": "added-1718", "text": "אני רוצה שהאור במטבח יכבה", "tool": "light.off"}
+{"id": "added-1750", "text": "כבה את כל האורות", "tool": "light.off"}
+{"id": "added-1751", "text": "כבה את כל האורות בצד ימין", "tool": "light.off"}
+{"id": "added-1784", "text": "תכבי בפינת אוכל", "tool": "light.off"}
+{"id": "added-1785", "text": "כבה את המטבח בבקשה", "tool": "light.off"}
+{"id": "added-1786", "text": "כבי את חדר השינה הראשי", "tool": "light.off"}
+{"id": "added-1896", "text": "כבה את האור בחדר שינה", "tool": "light.off"}
+{"id": "added-1898", "text": "שנה את האור במרפסת לכבוי", "tool": "light.off"}
+{"id": "added-1945", "text": "כבה את האור", "tool": "light.off"}
+{"id": "added-1972", "text": "כבה אור מרכזי", "tool": "light.off"}
+{"id": "added-1973", "text": "כבה תאורת לובי", "tool": "light.off"}
+{"id": "added-1974", "text": "כבי אור מוסך", "tool": "light.off"}
+{"id": "added-2043", "text": "אני לא צריך אור", "tool": "light.off"}
+{"id": "added-2044", "text": "אני לא צריך את האורות", "tool": "light.off"}
+{"id": "added-2052", "text": "תכבי את האורות בסלון", "tool": "light.off"}
+{"id": "added-2160", "text": "אני הולך לישון עכשיו", "tool": "light.off"}
+{"id": "added-2185", "text": "כבה את האור בחדר השינה שלי בבקשה", "tool": "light.off"}
+{"id": "added-2186", "text": "אני צריך שתכבה את האור בחדר השינה שלי", "tool": "light.off"}
+{"id": "added-2187", "text": "תוכל בקשה לכבות את האור בחדר השינה שלי", "tool": "light.off"}
+{"id": "added-2188", "text": "אולי את יכולה בבקשה לכבות את האור בחדר השינה שלי", "tool": "light.off"}
+{"id": "added-2230", "text": "כבה את אור המטבח", "tool": "light.off"}
+{"id": "added-2231", "text": "כבה את האור במטבח", "tool": "light.off"}
+{"id": "added-2232", "text": "כבה אורות מטבח", "tool": "light.off"}
+{"id": "added-2243", "text": "כבה בשבילי את אור המטבח בבקשה", "tool": "light.off"}
+{"id": "added-2244", "text": "תוכלי לכבות עבורי את האור במטבח", "tool": "light.off"}
+{"id": "added-2246", "text": "כבה את האור בארון", "tool": "light.off"}
+{"id": "added-2298", "text": "כבה את האורות עכשיו", "tool": "light.off"}
+{"id": "added-2441", "text": "כבה את האור סככה", "tool": "light.off"}
+{"id": "added-2464", "text": "אולי כבה את האורות", "tool": "light.off"}
+{"id": "added-2499", "text": "כבה אורות", "tool": "light.off"}
+{"id": "added-2571", "text": "אתה יכול לכבות את האורות בבקשה", "tool": "light.off"}
+{"id": "added-2577", "text": "כבה אורות במטבח בבקשה", "tool": "light.off"}
+{"id": "added-2578", "text": "כבה את האור במרפסת", "tool": "light.off"}
+{"id": "added-2600", "text": "כבה את המנורה ליד המיטה שלי בבקשה", "tool": "light.off"}
+{"id": "added-2601", "text": "תכבי בבקשה את האור במרפסת", "tool": "light.off"}
+{"id": "added-2660", "text": "כבה אורות בסלון", "tool": "light.off"}
+{"id": "added-2661", "text": "תכבי את אורות המטבח", "tool": "light.off"}
+{"id": "added-2710", "text": "כבה את הזרם", "tool": "light.off"}
+{"id": "added-2775", "text": "הפסק שימוש באורות", "tool": "light.off"}
+{"id": "added-2883", "text": "כבה את האורות במטבח בבקשה", "tool": "light.off"}
+{"id": "added-2884", "text": "כבה את כל האורות בבית בבקשה", "tool": "light.off"}
+{"id": "added-2896", "text": "כבי את המנורה החכמה בסלון", "tool": "light.off"}
+{"id": "added-2944", "text": "אלקסה כבי את המנורה בסלון", "tool": "light.off"}
+{"id": "added-2945", "text": "כבה את המנורה בסלון", "tool": "light.off"}
+{"id": "added-2965", "text": "כבה את האורות המשרד", "tool": "light.off"}
+{"id": "added-2966", "text": "כבה את אורות המשרד", "tool": "light.off"}
+{"id": "added-2967", "text": "כבה אורות משרד", "tool": "light.off"}
+{"id": "added-3053", "text": "כבה אורות בחדר הילדים שנה בבקשה את האורות בחדר שלי לאדום", "tool": "light.off"}
+{"id": "added-3092", "text": "כבה אור אחד בחדר השינה", "tool": "light.off"}
+{"id": "added-3093", "text": "את יכולה לכבות את אחד האורות שלי בחדר האמבטיה שלי", "tool": "light.off"}
+{"id": "added-3098", "text": "תכבה את האורות", "tool": "light.off"}
+{"id": "added-3167", "text": "כבה את האורות בחדר שינה שלי", "tool": "light.off"}
+{"id": "added-3168", "text": "אתה יכול לכבות את האורות שלי באמבטיה", "tool": "light.off"}
+{"id": "added-3341", "text": "כבי את האורות בחדר הזה", "tool": "light.off"}
+{"id": "added-3342", "text": "תכבי את האור בחדר זה", "tool": "light.off"}
+{"id": "added-3378", "text": "אין אורות במטבח", "tool": "light.off"}
+{"id": "added-3386", "text": "תחלישי את האורות לרמה בינונית", "tool": "light.off"}
+{"id": "added-3500", "text": "כבה אורות חדר עכשיו", "tool": "light.off"}
+{"id": "added-3501", "text": "כבה אורות הבית", "tool": "light.off"}
+{"id": "added-3502", "text": "תכבי בבקשה את האורות בחדר השינה", "tool": "light.off"}
+{"id": "added-3509", "text": "כבה אורות במטבח", "tool": "light.off"}
+{"id": "added-3510", "text": "תכבי את האורות בכל חדרי הרחצה", "tool": "light.off"}
+{"id": "added-3521", "text": "כבה את כל האורות בחוץ בבקשה", "tool": "light.off"}
+{"id": "added-3523", "text": "כבה את האורות בחצר הפנימית שלי", "tool": "light.off"}
+{"id": "added-3570", "text": "כבה את האורות בחצר הפנימית", "tool": "light.off"}
+{"id": "added-3571", "text": "כבה את אורות חדר השינה בבקשה", "tool": "light.off"}
+{"id": "added-3572", "text": "כבה את כל האורות בבית שלי בבקשה", "tool": "light.off"}
+{"id": "added-3594", "text": "לילה טובה", "tool": "light.off"}
+{"id": "added-3597", "text": "אני רוצה לישון", "tool": "light.off"}
+{"id": "added-3785", "text": "כבה אור בשירותים", "tool": "light.off"}
+{"id": "added-3786", "text": "כבה אורות בחדר האורחים", "tool": "light.off"}
+{"id": "added-3991", "text": "את יכולה לכבות את האורות", "tool": "light.off"}
+{"id": "added-3993", "text": "תוכלי לגרום לאורות להיעלם", "tool": "light.off"}
+{"id": "added-4037", "text": "סנדל", "tool": "light.off"}
+{"id": "added-4060", "text": "אורות כבה בסלון", "tool": "light.off"}
+{"id": "added-4076", "text": "כבה את האורות בחדר השינה שלי", "tool": "light.off"}
+{"id": "added-4077", "text": "כבה את אורות המטבח", "tool": "light.off"}
+{"id": "added-4082", "text": "כבה את אורות המטבח בבקשה", "tool": "light.off"}
+{"id": "added-4088", "text": "כבה אור מעל הראש", "tool": "light.off"}
+{"id": "added-4171", "text": "כבה את האורות במטבח", "tool": "light.off"}
+{"id": "added-4229", "text": "אתה יכול לכבות את המנורה בחדר השינה שלי", "tool": "light.off"}
+{"id": "added-4276", "text": "כבה את המנורה בבקשה", "tool": "light.off"}
+{"id": "added-4277", "text": "אתה יכול לכבות את מנורת השולחן שלי", "tool": "light.off"}
+{"id": "added-4278", "text": "מנורת שולחן אחת כבויה", "tool": "light.off"}
+{"id": "added-4346", "text": "תכבי את האורות", "tool": "light.off"}
+{"id": "added-4347", "text": "הפסק הפעלת אורות", "tool": "light.off"}
+{"id": "added-4632", "text": "כבה את האורות בחדר השינה", "tool": "light.off"}
+{"id": "added-4633", "text": "אורות חדר שינה כבה עכשיו", "tool": "light.off"}
+{"id": "added-4634", "text": "כבה את אורות חדר השינה בעוד עשר שניות", "tool": "light.off"}
+{"id": "added-4795", "text": "אתה יכול לכבות את אורות חדר השינה שלי", "tool": "light.off"}
+{"id": "added-4862", "text": "חדר שינה שתיים כבה את האורות", "tool": "light.off"}
+{"id": "added-4939", "text": "שים את האורות על מצב כבוי", "tool": "light.off"}
+{"id": "added-5154", "text": "יותר מדי מואר כאן אתה יכול לכבות את האור", "tool": "light.off"}
+{"id": "added-5155", "text": "אולי יותר מדי מואר כאן את יכולה לכבות אור אחד", "tool": "light.off"}
+{"id": "added-5156", "text": "כבה את האור בסלון", "tool": "light.off"}
+{"id": "added-5157", "text": "הולי תכבי את האור בסלון", "tool": "light.off"}
+{"id": "added-5202", "text": "כבה את האור בסלון בבקשה", "tool": "light.off"}
+{"id": "added-5242", "text": "כבה את האורות במקלחת בבקשה", "tool": "light.off"}
+{"id": "added-5243", "text": "סירי תכבי בבקשה את האורות בחדר האמבטיה", "tool": "light.off"}
+{"id": "added-5309", "text": "תכבי את האור", "tool": "light.off"}
+{"id": "added-5346", "text": "תן לי חושך", "tool": "light.off"}
+{"id": "added-5355", "text": "כבה את האור האמצעי בחדר בבקשה", "tool": "light.off"}
+{"id": "added-5356", "text": "כבה את צד ימין של האור", "tool": "light.off"}
+{"id": "added-5364", "text": "סגור את האור", "tool": "light.off"}
+{"id": "added-5390", "text": "כבה את האור הקרוב ביותר", "tool": "light.off"}
+{"id": "added-5518", "text": "תכבי את האור בחדר", "tool": "light.off"}
+{"id": "added-5519", "text": "כבה את האור בחדר", "tool": "light.off"}
+{"id": "added-5559", "text": "כבה את המנורה בחדר שינה", "tool": "light.off"}
+{"id": "added-5560", "text": "כבה את מנורת השולחן שלי", "tool": "light.off"}
+{"id": "added-5584", "text": "עשה אורות כבויים בבקשה", "tool": "light.off"}
+{"id": "added-5592", "text": "כבה אורות בשירותים", "tool": "light.off"}
+{"id": "added-5647", "text": "כבה את כל האורות חוץ מבסלון", "tool": "light.off"}
+{"id": "added-5730", "text": "כבה את האורות בקשה", "tool": "light.off"}
+{"id": "added-5761", "text": "כבה אור", "tool": "light.off"}
+{"id": "added-5796", "text": "שום אורות", "tool": "light.off"}
+{"id": "added-5815", "text": "סגור את האורות", "tool": "light.off"}
+{"id": "added-6040", "text": "היי כבה את האור בבקשה", "tool": "light.off"}
+{"id": "added-6041", "text": "היי אולי תכבי את האורות בבקשה", "tool": "light.off"}
+{"id": "added-6042", "text": "אני רוצה שהאור יהיה כבוי", "tool": "light.off"}
+{"id": "added-6054", "text": "אתה יכול לוודא שהאור במטבח כבוי", "tool": "light.off"}
+{"id": "added-6055", "text": "האם השארתי את האור דולק בחניה", "tool": "light.off"}
+{"id": "added-6056", "text": "כבה אור חדר שינה", "tool": "light.off"}
+{"id": "added-6073", "text": "תכבי את האור במרפסת", "tool": "light.off"}
+{"id": "added-6074", "text": "כבי אור בחדר השינה בתשע וחצי בערב", "tool": "light.off"}
+{"id": "added-80", "text": "תגדיר את בהירות האורות לגבוהה יותר", "tool": "light.up"}
+{"id": "added-81", "text": "תעשה את האורות חזקים יותר", "tool": "light.up"}
+{"id": "added-82", "text": "תגביר את האורות למקסימום בבקשה", "tool": "light.up"}
+{"id": "added-211", "text": "תעשה את החדר מואר יותר", "tool": "light.up"}
+{"id": "added-268", "text": "תעשה את האורות בהירים יותר", "tool": "light.up"}
+{"id": "added-287", "text": "תגביר את הבהירות במנורה שליד הספה", "tool": "light.up"}
+{"id": "added-288", "text": "תבהיר את האור", "tool": "light.up"}
+{"id": "added-313", "text": "הגבר בהירות בעשרים אחוז", "tool": "light.up"}
+{"id": "added-314", "text": "הגדר אורות לעוצמה מלאה", "tool": "light.up"}
+{"id": "added-467", "text": "תגביר את הבהירות של האור בחדר השינה שלי", "tool": "light.up"}
+{"id": "added-645", "text": "הגבר קצת את האור", "tool": "light.up"}
+{"id": "added-646", "text": "הגבר את האור קצת", "tool": "light.up"}
+{"id": "added-647", "text": "תעשי שיראו את האור יותר טוב", "tool": "light.up"}
+{"id": "added-696", "text": "הפוך את החדר למואר יותר", "tool": "light.up"}
+{"id": "added-697", "text": "אתה יכול להבהיר את האורות בבקשה", "tool": "light.up"}
+{"id": "added-730", "text": "כבה את האורות", "tool": "light.up"}
+{"id": "added-851", "text": "הגבר את בהירות האורות", "tool": "light.up"}
+{"id": "added-852", "text": "תדליק את האורות", "tool": "light.up"}
+{"id": "added-853", "text": "אור בהיר יותר", "tool": "light.up"}
+{"id": "added-960", "text": "תדליקי בבקשה את האורות", "tool": "light.up"}
+{"id": "added-961", "text": "תגבירי את הבהירות בחדר הזה בבקשה", "tool": "light.up"}
+{"id": "added-1033", "text": "הגבר את בהירות האורות במרפסת הקדמית", "tool": "light.up"}
+{"id": "added-1070", "text": "תחזקי את התאורה בסלון", "tool": "light.up"}
+{"id": "added-1071", "text": "תבהיר את האורות במסדרון", "tool": "light.up"}
+{"id": "added-1072", "text": "תגביר את בהירות המסך עד הסוף בבקשה", "tool": "light.up"}
+{"id": "added-1089", "text": "תגביר את האורות", "tool": "light.up"}
+{"id": "added-1090", "text": "אתה יכול להגביר את הבהירות בחדר", "tool": "light.up"}
+{"id": "added-1091", "text": "בבקשה תעשה את החדר בהיר יותר", "tool": "light.up"}
+{"id": "added-1360", "text": "בבקשה להעלות את האור לא נוח לי בכך", "tool": "light.up"}
+{"id": "added-1418", "text": "תבהירי בבקשה את האורות", "tool": "light.up"}
+{"id": "added-1419", "text": "עוד אור בבקשה", "tool": "light.up"}
+{"id": "added-1561", "text": "את יכולה להבהיר את האורות בבקשה", "tool": "light.up"}
+{"id": "added-1562", "text": "חשוך כאן מדי תגביר את עוצמת האור", "tool": "light.up"}
+{"id": "added-1756", "text": "תגביר את בהירות האורות", "tool": "light.up"}
+{"id": "added-1757", "text": "alexa תגבירי את הבהירות של האורות", "tool": "light.up"}
+{"id": "added-1804", "text": "יותר אורות בבקשה", "tool": "light.up"}
+{"id": "added-1805", "text": "אני צריכה קצת יותר אורות", "tool": "light.up"}
+{"id": "added-1899", "text": "הגבר את בהירות האור בשבעים אחוז", "tool": "light.up"}
+{"id": "added-1993", "text": "אתה יכול להגביר את האורות", "tool": "light.up"}
+{"id": "added-2075", "text": "אני רוצה עוד אור", "tool": "light.up"}
+{"id": "added-2077", "text": "תעשה עוד אור", "tool": "light.up"}
+{"id": "added-2082", "text": "תעלה את האור", "tool": "light.up"}
+{"id": "added-2083", "text": "תבהירי יותר את האור", "tool": "light.up"}
+{"id": "added-2130", "text": "קצת יותר מואר תודה", "tool": "light.up"}
+{"id": "added-2234", "text": "אני לא יכול לראות תגביר את האורות", "tool": "light.up"}
+{"id": "added-2264", "text": "צבע אור לחדר למידה", "tool": "light.up"}
+{"id": "added-2371", "text": "תדליקי את האורות האורות", "tool": "light.up"}
+{"id": "added-2372", "text": "תגביר את עוצמת התאורה בחדר", "tool": "light.up"}
+{"id": "added-2402", "text": "אני צריך יותר אור", "tool": "light.up"}
+{"id": "added-2403", "text": "תן לי עוד אור", "tool": "light.up"}
+{"id": "added-2469", "text": "תגביר את הבהירות של האורות", "tool": "light.up"}
+{"id": "added-2591", "text": "תגביר את הבהירות", "tool": "light.up"}
+{"id": "added-2646", "text": "פתח הגדרות תאורה", "tool": "light.up"}
+{"id": "added-2808", "text": "היי אולי תגבירי את האורות קצת", "tool": "light.up"}
+{"id": "added-2810", "text": "תבהיר את האורות בסלון", "tool": "light.up"}
+{"id": "added-2811", "text": "תהפוך את החדר הזה לבהיר יותר", "tool": "light.up"}
+{"id": "added-2836", "text": "תשנה את הצבע של האורות בבית", "tool": "light.up"}
+{"id": "added-2837", "text": "שנה את צבעי האור בבית", "tool": "light.up"}
+{"id": "added-3007", "text": "הולי את יכולה לעשות תאורה יותר חזקה בבקשה", "tool": "light.up"}
+{"id": "added-3008", "text": "את יכולה להגביר לי את האורות בבקשה", "tool": "light.up"}
+{"id": "added-3009", "text": "אני צריך שתרים את האורות אתה יכול לעשות את זה", "tool": "light.up"}
+{"id": "added-3010", "text": "אולי תחזירי לי את האור", "tool": "light.up"}
+{"id": "added-3011", "text": "תחזיר לי את האור", "tool": "light.up"}
+{"id": "added-3427", "text": "תוכל להגביר את האורות", "tool": "light.up"}
+{"id": "added-3437", "text": "הגבר אורות בבקשה", "tool": "light.up"}
+{"id": "added-3518", "text": "אני לא יכול לראות תעשה שיהיה מואר יותר", "tool": "light.up"}
+{"id": "added-3519", "text": "אפשר לחזק את התאורה", "tool": "light.up"}
+{"id": "added-3520", "text": "קצת חשוך תגביר את התאורה", "tool": "light.up"}
+{"id": "added-3595", "text": "בהיר יותר", "tool": "light.up"}
+{"id": "added-3762", "text": "תעלה את האורות", "tool": "light.up"}
+{"id": "added-3763", "text": "תעלי את האורות אלקסה", "tool": "light.up"}
+{"id": "added-3871", "text": "תגביר קצת את האור", "tool": "light.up"}
+{"id": "added-3872", "text": "תגביר את האורות לשמונה", "tool": "light.up"}
+{"id": "added-3883", "text": "תעלי את בהירות האורות", "tool": "light.up"}
+{"id": "added-3895", "text": "בבקשה הגבר את האור", "tool": "light.up"}
+{"id": "added-4004", "text": "הבהר את אורות הסלון", "tool": "light.up"}
+{"id": "added-4005", "text": "תגביר את אורות הסלון חצי כוח", "tool": "light.up"}
+{"id": "added-4006", "text": "הגבר אורות לעוצמה מרבית", "tool": "light.up"}
+{"id": "added-4149", "text": "תגביר את האורות בחדר הזה", "tool": "light.up"}
+{"id": "added-4283", "text": "הגבר בהירות בחדר זה", "tool": "light.up"}
+{"id": "added-4286", "text": "תעשה את האור בהיר יותר", "tool": "light.up"}
+{"id": "added-4287", "text": "מעלה אור", "tool": "light.up"}
+{"id": "added-4289", "text": "חשוך מדי כאן תגביר את הבהירות של האור", "tool": "light.up"}
+{"id": "added-4369", "text": "תתחברי לאורות", "tool": "light.up"}
+{"id": "added-4387", "text": "תעלה את אור המנורה", "tool": "light.up"}
+{"id": "added-4388", "text": "תגביר את הנברשת עד הסוף", "tool": "light.up"}
+{"id": "added-4573", "text": "תדליק את האורות כאן בבקשה", "tool": "light.up"}
+{"id": "added-5002", "text": "הגבר את בהירות האור", "tool": "light.up"}
+{"id": "added-5003", "text": "הגבר את האור", "tool": "light.up"}
+{"id": "added-5013", "text": "תבהירי את האור קצת", "tool": "light.up"}
+{"id": "added-5014", "text": "אתה יכול לעשות את החדר מואר יותר", "tool": "light.up"}
+{"id": "added-5317", "text": "הגבר בהירות בחדר", "tool": "light.up"}
+{"id": "added-5471", "text": "הולי תבהירי את האורות", "tool": "light.up"}
+{"id": "added-5472", "text": "תבהירי את התאורה בסלון", "tool": "light.up"}
+{"id": "added-5501", "text": "כבה את כל האורות", "tool": "light.up"}
+{"id": "added-5502", "text": "בבקשה תבצע סידורים לעשות את המסדרון בהיר יותר", "tool": "light.up"}
+{"id": "added-5572", "text": "הגבר את הבהירות של האורות בחדר השינה", "tool": "light.up"}
+{"id": "added-5573", "text": "תגדירי את הבהירות של האור כראוי במטבח", "tool": "light.up"}
+{"id": "added-5574", "text": "הגבר את בהירות האורות בסלון", "tool": "light.up"}
+{"id": "added-5728", "text": "תעלי את העוצמה של כל אור בחדר", "tool": "light.up"}
+{"id": "added-5803", "text": "עוד אור", "tool": "light.up"}
+{"id": "added-5804", "text": "הוסף אור", "tool": "light.up"}
+{"id": "added-5885", "text": "הגבר את עוצמת האור", "tool": "light.up"}
+{"id": "added-6051", "text": "תפזר קצת אור", "tool": "light.up"}
+{"id": "added-6052", "text": "אלקסה הגבירי את בהירות האור קשה לראות כאן", "tool": "light.up"}
+{"id": "added-6053", "text": "הגבר את בהירות האור זה קשה לראות כאן", "tool": "light.up"}
+{"id": "added-6174", "text": "תעשה שיהיה כאן מואר יותר", "tool": "light.up"}
+{"id": "added-7353", "text": "רק תעדכני אותי מה מזג האוויר בשבועות הקרובים בירושלים", "tool": "mail.check"}
+{"id": "added-15753", "text": "מתי קיבלתי מייל מישראל ישראלי על תאונת דרכים", "tool": "mail.check"}
+{"id": "added-15761", "text": "תעדכני אותי אם יש לי מיילים חדשים", "tool": "mail.check"}
+{"id": "added-15763", "text": "בדוק מיילים חדשים", "tool": "mail.check"}
+{"id": "added-15777", "text": "תגיד לי אם יש לי מיילים חדשים", "tool": "mail.check"}
+{"id": "added-15785", "text": "יש חדש במייל שלי", "tool": "mail.check"}
+{"id": "added-15786", "text": "יש איזה שהוא אימייל מעדן", "tool": "mail.check"}
+{"id": "added-15789", "text": "הולי האם יש לי מיילים חדשים כלשהם", "tool": "mail.check"}
+{"id": "added-15798", "text": "בדיקת תיבת דואר נכנס", "tool": "mail.check"}
+{"id": "added-15809", "text": "האם מאור כבר שלח לי אימיילים", "tool": "mail.check"}
+{"id": "added-15839", "text": "נושא", "tool": "mail.check"}
+{"id": "added-15862", "text": "תבדקי אימיילים שהתקבלו מאמא", "tool": "mail.check"}
+{"id": "added-15863", "text": "בדקי אימיילים שלא נקראו מאמא", "tool": "mail.check"}
+{"id": "added-15880", "text": "בבקשה בדוק את המיילים שלי", "tool": "mail.check"}
+{"id": "added-15890", "text": "יש מיילים חדשים מאבא שלי", "tool": "mail.check"}
+{"id": "added-15904", "text": "בדוק את המיילים החדשים שלי ותגיד לי על מה הם", "tool": "mail.check"}
+{"id": "added-15909", "text": "בדקי מיילים מהשעתיים האחרונות", "tool": "mail.check"}
+{"id": "added-15910", "text": "בדוק מיילים משתים עשרה השעות האחרונות", "tool": "mail.check"}
+{"id": "added-15930", "text": "תעדכני אותי אם יש אימיילים חדשים כלשהם מאיביי", "tool": "mail.check"}
+{"id": "added-15933", "text": "איזה אימיילים חדשים יש לי", "tool": "mail.check"}
+{"id": "added-15963", "text": "יש לי מיילים חדשים כל שהם מאברהם", "tool": "mail.check"}
+{"id": "added-15966", "text": "תשלחי תשובה אם זה מאוד חשוב", "tool": "mail.check"}
+{"id": "added-15968", "text": "זה ממקום מאוד מוכר סמני את זה כחשוב", "tool": "mail.check"}
+{"id": "added-15970", "text": "מה היה הנושא של המייל האחרון מאמא", "tool": "mail.check"}
+{"id": "added-15971", "text": "מה היה האימייל האחרון מהעבודה", "tool": "mail.check"}
+{"id": "added-15973", "text": "תבדוק אם הגיע דואר ממוטי בן משה בנושא תקציבים", "tool": "mail.check"}
+{"id": "added-15998", "text": "תבדקי את האימיילים שלי למשהו מרוני", "tool": "mail.check"}
+{"id": "added-16002", "text": "בדוק אימייל חדש", "tool": "mail.check"}
+{"id": "added-16007", "text": "תעדכני אותי אם קרין שלחה לי אימייל", "tool": "mail.check"}
+{"id": "added-16010", "text": "תגיד לי האם יש לי איזשהן הודעות חדשות בתיבת הדואר הנכנס שלי", "tool": "mail.check"}
+{"id": "added-16020", "text": "תעדכני אותי מה הצטבר בתיבת הדואר הנכנס משלוש בצהריים", "tool": "mail.check"}
+{"id": "added-16026", "text": "חפש את המועדים האחרונים של מתי", "tool": "mail.check"}
+{"id": "added-16037", "text": "תרענני בבקשה את תיבת הדואר הנכנס בג'ימייל שלי", "tool": "mail.check"}
+{"id": "added-16038", "text": "הי האם יוסי שלח לי מייל לאחרונה", "tool": "mail.check"}
+{"id": "added-16048", "text": "הראה לי אימיילים אחרונים", "tool": "mail.check"}
+{"id": "added-16050", "text": "תבדקי ג'ימייל", "tool": "mail.check"}
+{"id": "added-16052", "text": "תבדקי את אאוטלוק", "tool": "mail.check"}
+{"id": "added-16061", "text": "האם קיבלתי איזשהם אימיילים בעשר הדקות האחרונות", "tool": "mail.check"}
+{"id": "added-16075", "text": "הצג מיילים אחרונים מיונתן", "tool": "mail.check"}
+{"id": "added-16078", "text": "הצג מייל אחרון מיוסי", "tool": "mail.check"}
+{"id": "added-16083", "text": "הציגי את המיילים האחרונים הולי", "tool": "mail.check"}
+{"id": "added-16089", "text": "האם קיבלתי אימיילים חדשים בעשר הדקות האחרונות", "tool": "mail.check"}
+{"id": "added-16090", "text": "איזשהם אימיילים בחמש דקות האחרונות", "tool": "mail.check"}
+{"id": "added-16096", "text": "האם שירה שלחה לי מיילים כלשהם", "tool": "mail.check"}
+{"id": "added-16098", "text": "תבדקי מיילים שלא נקראו מענת", "tool": "mail.check"}
+{"id": "added-16100", "text": "בבקשה תבדוק את המייל שמכיל רשימה של משרות", "tool": "mail.check"}
+{"id": "added-16140", "text": "תראי לי את כל המיילים הנכנסים לאחרונה עם ציוני זמן", "tool": "mail.check"}
+{"id": "added-16144", "text": "הצג לי אימייל חדש", "tool": "mail.check"}
+{"id": "added-16145", "text": "הצג את המיילים האחרונים", "tool": "mail.check"}
+{"id": "added-16151", "text": "בדוק לוח זמני פגישה במייל של היום", "tool": "mail.check"}
+{"id": "added-16163", "text": "מי שלח לי אימייל אתמול", "tool": "mail.check"}
+{"id": "added-16165", "text": "האם שרון הגיבה", "tool": "mail.check"}
+{"id": "added-16168", "text": "האם הגיעו אימיילים כלשהם ברבע שעה האחרונה", "tool": "mail.check"}
+{"id": "added-16170", "text": "תפתחי דואר נכנס לבדוק אימיילים שלא נקראו", "tool": "mail.check"}
+{"id": "added-16178", "text": "הגיע אימייל כלשהו היום מאמזון", "tool": "mail.check"}
+{"id": "added-16183", "text": "בדוק אימייל לגבי העבודה שלי", "tool": "mail.check"}
+{"id": "added-16214", "text": "מי שלח לי מיילים לאחרונה ומה הנושא של כל מייל", "tool": "mail.check"}
+{"id": "added-16248", "text": "תבדקי בבקשה את הדואר שלי", "tool": "mail.check"}
+{"id": "added-16249", "text": "תעדכני אותי אם אני מקבל אימייל כלשהו בחשבון האימייל שלי", "tool": "mail.check"}
+{"id": "added-16263", "text": "האם קיבלתי מייל חדש כלשהו מרוני", "tool": "mail.check"}
+{"id": "added-16271", "text": "תרענני את תיבת הדואר הנכנס שלי ותעדכני אותי על מיילים חדשים", "tool": "mail.check"}
+{"id": "added-16275", "text": "תיזום סקרים לאימייל חדש", "tool": "mail.check"}
+{"id": "added-16276", "text": "האם יש לי מיילים חדשים", "tool": "mail.check"}
+{"id": "added-16288", "text": "תגידי לי מי שלח את האימייל על הבוס אתמול", "tool": "mail.check"}
+{"id": "added-16289", "text": "מה אמרה המרפאה לגבי הבדיקות שלי", "tool": "mail.check"}
+{"id": "added-16294", "text": "תקריאי את האימיילים שלי שלא קראתי", "tool": "mail.check"}
+{"id": "added-16298", "text": "תבדקי מיילים חדשים", "tool": "mail.check"}
+{"id": "added-16303", "text": "תוכלי לבדוק אם יש לי התראות כלשהן על מיילים", "tool": "mail.check"}
+{"id": "added-16317", "text": "האם קיבלתי אימיילים חדשים משרה", "tool": "mail.check"}
+{"id": "added-16334", "text": "האם יש לי מיילים חדשים כלשהם מיונתן כהן", "tool": "mail.check"}
+{"id": "added-16353", "text": "תבדקי מיילים מסמי", "tool": "mail.check"}
+{"id": "added-16354", "text": "תבדקי אם יש מיילים מהמעסיק שלי", "tool": "mail.check"}
+{"id": "added-16356", "text": "האם שלחתי מייל לתום לגבי נושא שליטה בנשק", "tool": "mail.check"}
+{"id": "added-16357", "text": "האם תום שלחה לי אימייל על תחמושת", "tool": "mail.check"}
+{"id": "added-16361", "text": "האם יש לי מיילים חדשים כלשהם מהשעה האחרונה", "tool": "mail.check"}
+{"id": "added-16372", "text": "האם יש אימיילים כלשהם בנוגע לקידום שלי", "tool": "mail.check"}
+{"id": "added-16373", "text": "קיבלתי מיילים עם מספרי מעקב", "tool": "mail.check"}
+{"id": "added-16384", "text": "היי האם יש לי איזשהם אימיילים חדשים", "tool": "mail.check"}
+{"id": "added-16385", "text": "קרא בבקשה מיילים חדשים", "tool": "mail.check"}
+{"id": "added-16386", "text": "היי תבדקי מיילים", "tool": "mail.check"}
+{"id": "added-16393", "text": "רשימת הנושאים והשולחים של כל האימיילים שקיבלתי בשבוע האחרון", "tool": "mail.check"}
+{"id": "added-16394", "text": "מי שלח לי אימייל בזמן האחרון ומהו התוכן של האימיילים", "tool": "mail.check"}
+{"id": "added-16399", "text": "האם קיבלתי איזשהם אימיילים חדשים", "tool": "mail.check"}
+{"id": "added-16413", "text": "הצג את כל המיילים שנשלחו אליי מהמנהל שלי", "tool": "mail.check"}
+{"id": "added-16421", "text": "כמה מיילים שלא נקראו יש לי", "tool": "mail.check"}
+{"id": "added-16427", "text": "כמה אימיילים חדשים קיבלתי היום", "tool": "mail.check"}
+{"id": "added-16445", "text": "תבדקי בבקשה אימייל לימודים אחרון מהשולח הזה", "tool": "mail.check"}
+{"id": "added-16446", "text": "בדוק מיילים אחרונים מהשולח הזה", "tool": "mail.check"}
+{"id": "added-16448", "text": "תפתחי את חשבון האימייל שלי ותבדקי אם יש דואר חדש", "tool": "mail.check"}
+{"id": "added-16461", "text": "האם יש לי מיילים כלשהם שלא נקראו", "tool": "mail.check"}
+{"id": "added-16462", "text": "איזה הודעות חדשות יש לי", "tool": "mail.check"}
+{"id": "added-16463", "text": "תפתחי את האימיילים החדשים שלי", "tool": "mail.check"}
+{"id": "added-16467", "text": "האם יש לי מיילים חדשים כלשהם מאשת הקשר שלי קרן", "tool": "mail.check"}
+{"id": "added-16471", "text": "תבדקי אימיילים מיוני", "tool": "mail.check"}
+{"id": "added-16478", "text": "תבדקי מיילים משרית", "tool": "mail.check"}
+{"id": "added-16487", "text": "כמה מיילים היום", "tool": "mail.check"}
+{"id": "added-16493", "text": "האם אמא שלי שלחה לי אימייל", "tool": "mail.check"}
+{"id": "added-16525", "text": "תבדוק את כל ה אימיילים מ אריק", "tool": "mail.check"}
+{"id": "added-16543", "text": "הולי תבדקי בבקשה אם קיבלתי מיילים כלשהם מאמא", "tool": "mail.check"}
+{"id": "added-16563", "text": "הולי תבדקי את האימיילים שלי", "tool": "mail.check"}
+{"id": "added-16580", "text": "גוגל תמצא את כתובת המייל החדשה של ברוך שהוספתי ביום שישי", "tool": "mail.check"}
+{"id": "added-16603", "text": "מה נשלח במייל לפני חצי שעה מאמא", "tool": "mail.check"}
+{"id": "added-16609", "text": "תגיד לי אם יש לי מיילים חדשים כלשהם", "tool": "mail.check"}
+{"id": "added-16615", "text": "תגיד לי בבקשה האם גלי שלחה לי מיילים כלשהם", "tool": "mail.check"}
+{"id": "added-16627", "text": "תבדקי את המיילים העדכניים ביותר", "tool": "mail.check"}
+{"id": "added-16641", "text": "אימייל חדש כלשהו מהבוס", "tool": "mail.check"}
+{"id": "added-16642", "text": "תבדקי אם הגיע משהו בדואר משלי", "tool": "mail.check"}
+{"id": "added-16648", "text": "תבדקי עבורי בבקשה את האימיילים שלי", "tool": "mail.check"}
+{"id": "added-16652", "text": "היה קובץ מצורף לאימייל של בן", "tool": "mail.check"}
+{"id": "added-16653", "text": "קיבלתי אימייל כלשהו בשעה האחרונה", "tool": "mail.check"}
+{"id": "added-16662", "text": "האם קיבלתי מיילים חדשים כלשהם מדן", "tool": "mail.check"}
+{"id": "added-16666", "text": "יש לי אימיילים נכנסים", "tool": "mail.check"}
+{"id": "added-16668", "text": "איזשהם מיילים הגיעו מאז ארבע בבוקר היום", "tool": "mail.check"}
+{"id": "added-16669", "text": "קיבלתי אימייל מיוסי", "tool": "mail.check"}
+{"id": "added-16672", "text": "אבי יצר קשר", "tool": "mail.check"}
+{"id": "added-16677", "text": "יש לי מיילים חדשים בתיבת הדואר הנכנס שלי היום", "tool": "mail.check"}
+{"id": "added-16685", "text": "האם אימיילים אישיים כלשהם הגיעו כבר", "tool": "mail.check"}
+{"id": "added-16712", "text": "האם יש לי אימיילים חדשים כלשהם", "tool": "mail.check"}
+{"id": "added-16713", "text": "תבדוק את המיילים שלי בבקשה ותודיע לי אם קיימים אילו שהם מיילים חדשים", "tool": "mail.check"}
+{"id": "added-16719", "text": "תעדכני אותי על כל אימייל חדש שאני מקבל", "tool": "mail.check"}
+{"id": "added-16723", "text": "תראי על מה המייל של רן", "tool": "mail.check"}
+{"id": "added-16726", "text": "אני רוצה למצוא מיילים מיוסי עם נושא שמכיל את המילה פגישה", "tool": "mail.check"}
+{"id": "added-16730", "text": "בבקשה בדקי מייל חדש מאנדי", "tool": "mail.check"}
+{"id": "added-16733", "text": "הראה לי את המיילים האחרונים מאמזון", "tool": "mail.check"}
+{"id": "added-16745", "text": "האם מיקי שלח לי דואר אלקטרוני", "tool": "mail.check"}
+{"id": "added-16749", "text": "יש לי מיילים חדשים היום", "tool": "mail.check"}
+{"id": "added-16750", "text": "תבדוק את האימייל שלי", "tool": "mail.check"}
+{"id": "added-16758", "text": "איזשהו מייל חדש מאז הפעם האחרונה", "tool": "mail.check"}
+{"id": "added-16763", "text": "אימיילים מעשר הדקות האחרונות", "tool": "mail.check"}
+{"id": "added-16765", "text": "מה זמן הראיון מהאימייל של אתמול", "tool": "mail.check"}
+{"id": "added-16766", "text": "בדקי אימייל חדש", "tool": "mail.check"}
+{"id": "added-16769", "text": "חפש אימייל לאיש קשר", "tool": "mail.check"}
+{"id": "added-16770", "text": "מצא איש קשר", "tool": "mail.check"}
+{"id": "added-16772", "text": "הצג את כל האימיילים על הפריצה", "tool": "mail.check"}
+{"id": "added-16774", "text": "תעלה את האימייל שלי", "tool": "mail.check"}
+{"id": "added-16788", "text": "למי שלחתי מייל לאחרונה", "tool": "mail.check"}
+{"id": "added-16795", "text": "מהם שורת הנושא והשולח מתיבת הדואר האלקטרוני הנכנס של היום", "tool": "mail.check"}
+{"id": "added-16799", "text": "האם יש לי מיילים כלשהם מאז הצהריים", "tool": "mail.check"}
+{"id": "added-16801", "text": "האם רותם שלחה לי אימייל כלשהו בקשר לנועם", "tool": "mail.check"}
+{"id": "added-16813", "text": "צפצפי כשאני מקבלת אימייל מיוסי", "tool": "mail.check"}
+{"id": "added-16814", "text": "בדוק מיילים", "tool": "mail.check"}
+{"id": "added-16825", "text": "בדיקת כל האימיילים מ עומרי כספי", "tool": "mail.check"}
+{"id": "added-16833", "text": "היי האם קיבלתם מיילים חדשים כלשהם", "tool": "mail.check"}
+{"id": "added-16843", "text": "תבדקי את המייל שלי", "tool": "mail.check"}
+{"id": "added-16850", "text": "הצגת לא נקרא", "tool": "mail.check"}
+{"id": "added-16851", "text": "התראות דואר אלקטרוני", "tool": "mail.check"}
+{"id": "added-16859", "text": "מה אמרתי לשרה באימייל האחרון שלי", "tool": "mail.check"}
+{"id": "added-16877", "text": "האם יש לי מיילים חדשים בתיבת הדואר הנכנס", "tool": "mail.check"}
+{"id": "added-16888", "text": "מה לגבי דואר חדש", "tool": "mail.check"}
+{"id": "added-16890", "text": "מה יש באימייל החדש", "tool": "mail.check"}
+{"id": "added-16899", "text": "קיבלתי מיילים כלשהם מאת גיורא בכר", "tool": "mail.check"}
+{"id": "added-16914", "text": "האם יש לי מיילים מהשולח הזה", "tool": "mail.check"}
+{"id": "added-16924", "text": "בדוק את הג'ימייל שלי לדואר חדש", "tool": "mail.check"}
+{"id": "added-16930", "text": "תראה את המייל האחרון", "tool": "mail.check"}
+{"id": "added-16945", "text": "איזה דואר יש לי", "tool": "mail.check"}
+{"id": "added-16974", "text": "בדקי את כל האימיילים מרשות המסים", "tool": "mail.check"}
+{"id": "added-16987", "text": "אימייל חדש כל שהוא מיוסי", "tool": "mail.check"}
+{"id": "added-16991", "text": "תבדקי אם יש מיילים מדנה כהן", "tool": "mail.check"}
+{"id": "added-16992", "text": "האם ישראל ישראלי שלח לי אימייל", "tool": "mail.check"}
+{"id": "added-17005", "text": "תבדקי בבקשה דואר חדש", "tool": "mail.check"}
+{"id": "added-17006", "text": "יש אילו שהם מיילים חדשים", "tool": "mail.check"}
+{"id": "added-17009", "text": "תבדקי את תיבת הדואר הנכנס בשבילי", "tool": "mail.check"}
+{"id": "added-17034", "text": "תן לי את כל המיילים האחרונים שלי", "tool": "mail.check"}
+{"id": "added-17035", "text": "מה הפעילות האחרונה במייל שלי", "tool": "mail.check"}
+{"id": "added-17046", "text": "תודיע לי על מיילים חדשים ממיכאל", "tool": "mail.check"}
+{"id": "added-17048", "text": "תעדכני אותי על מיילים חדשים משרה", "tool": "mail.check"}
+{"id": "added-17051", "text": "תראי לי אימייל חדש", "tool": "mail.check"}
+{"id": "added-17052", "text": "חפש ננדי", "tool": "mail.check"}
+{"id": "added-17069", "text": "האם יש אימיילים חדשים כלשהם באאוטלוק", "tool": "mail.check"}
+{"id": "added-17074", "text": "קיבלתי איזה מייל מאז חמש אחר הצהריים", "tool": "mail.check"}
+{"id": "added-17075", "text": "האם התקבלו איזשהם אימיילים חדשים היום אחרי ארבע אחר הצהריים", "tool": "mail.check"}
+{"id": "added-17076", "text": "האם קיבלתי מיילים כלשהם מסמי היום", "tool": "mail.check"}
+{"id": "added-17082", "text": "האם קיבלתי אימיילים חדשים כלשהם מאדווה היום", "tool": "mail.check"}
+{"id": "added-17087", "text": "תבדקי עבורי מיילים חדשים שהתקבלו משרה", "tool": "mail.check"}
+{"id": "added-17098", "text": "הצג מיילים מהשעה האחרונה", "tool": "mail.check"}
+{"id": "added-17107", "text": "בדקי אימיילים חדשים", "tool": "mail.check"}
+{"id": "added-17108", "text": "תראה לי את האימייל האחרון שלי", "tool": "mail.check"}
+{"id": "added-17115", "text": "תקראי רשימה של אימיילים חדשים", "tool": "mail.check"}
+{"id": "added-17116", "text": "הצג רשימה של מיילים אחרונים", "tool": "mail.check"}
+{"id": "added-17119", "text": "תבדוק כל מייל של מאמזון", "tool": "mail.check"}
+{"id": "added-17121", "text": "דווחי על כל אימייל חדש", "tool": "mail.check"}
+{"id": "added-17135", "text": "אימיילים כלשהם על חדשות תאורה", "tool": "mail.check"}
+{"id": "added-17136", "text": "הקראת המיילים החדשים שלי בבקשה", "tool": "mail.check"}
+{"id": "added-17137", "text": "כמה הודעות שלא נקראו יש לי", "tool": "mail.check"}
+{"id": "added-17138", "text": "תעבירי בבקשה את ההודעות שלי שנקראו לארכיון", "tool": "mail.check"}
+{"id": "added-17142", "text": "מה יש בתיבת הדואר הנכנס שלי מהפעם האחרונה שבדקתי", "tool": "mail.check"}
+{"id": "added-17144", "text": "הי בדוק אימייל", "tool": "mail.check"}
+{"id": "added-17153", "text": "האם ברוך כתב לי היום", "tool": "mail.check"}
+{"id": "added-17156", "text": "תבדקי בדואר שלי אם יש לי אימייל חדש כלשהו מגיא", "tool": "mail.check"}
+{"id": "added-17157", "text": "יש לי דואר אלקטרוני חדש כלשהו מגיא", "tool": "mail.check"}
+{"id": "added-17170", "text": "התריאי כשיהושוע שולח לי מייל", "tool": "mail.check"}
+{"id": "added-17179", "text": "האם יוסי שלח לי אימיילים", "tool": "mail.check"}
+{"id": "added-8100", "text": "שלח מייל פגישות שלי לקבוע מחדש", "tool": "mail.send"}
+{"id": "added-8101", "text": "אולי שלחי מייל לקבוע מחדש את הפגישות שלי", "tool": "mail.send"}
+{"id": "added-13024", "text": "שלח מייל לחבר", "tool": "mail.send"}
+{"id": "added-15756", "text": "שלח בבקשה מייל לצוות שלי", "tool": "mail.send"}
+{"id": "added-15765", "text": "ענה למייל של משה", "tool": "mail.send"}
+{"id": "added-15778", "text": "שלח אימייל לאמילי שאומר שאאחר אל תחכי עם ארוחת ערב", "tool": "mail.send"}
+{"id": "added-15795", "text": "בבקשה שלחי אימייל אל עליזה", "tool": "mail.send"}
+{"id": "added-15796", "text": "אימייל ליעל", "tool": "mail.send"}
+{"id": "added-15802", "text": "השב באימייל ליעקב שאני לא אבוא הערב", "tool": "mail.send"}
+{"id": "added-15805", "text": "תשלחי אימייל לדוד על הפגישה מחר עם דוד האם נוכל לקיים את הפגישה אחר הצהריים", "tool": "mail.send"}
+{"id": "added-15825", "text": "השב לאבא תכתוב שאני אאחר", "tool": "mail.send"}
+{"id": "added-15828", "text": "יש כתובת אימייל חדשה להוסיף לאנשי הקשר", "tool": "mail.send"}
+{"id": "added-15829", "text": "לך לאנשי קשר והכנס כתובת דואר אלקטרוני חדשה", "tool": "mail.send"}
+{"id": "added-15836", "text": "פתח את הודעת המייל הכי חדשה שלי ותגיבי", "tool": "mail.send"}
+{"id": "added-15841", "text": "תיצרי אימייל חדש לנועם", "tool": "mail.send"}
+{"id": "added-15845", "text": "איך זה הגיע אלינו", "tool": "mail.send"}
+{"id": "added-15847", "text": "איך אנחנו יכולים לקבל קרדיט", "tool": "mail.send"}
+{"id": "added-15849", "text": "של אימייל לבוס שלי", "tool": "mail.send"}
+{"id": "added-15857", "text": "אנא שלח לכתובת דואר אלקטרוני חדשה שרשומה", "tool": "mail.send"}
+{"id": "added-15858", "text": "של את התוכן הזה במייל", "tool": "mail.send"}
+{"id": "added-15861", "text": "שלח מייל לאמא נושא מזג האוויר מה מזג האוויר שם השבוע", "tool": "mail.send"}
+{"id": "added-15897", "text": "שלח שנה טובה ליוסי שטרודל ג'ימייל נקודה קום", "tool": "mail.send"}
+{"id": "added-15903", "text": "שלח תשובה לחבר שלי על השאלה שלו", "tool": "mail.send"}
+{"id": "added-15906", "text": "השב תודה ליוני", "tool": "mail.send"}
+{"id": "added-15911", "text": "תכיני אימייל לשושנה", "tool": "mail.send"}
+{"id": "added-15939", "text": "שלח במייל את ההודעה הבאה לאיש הקשר הזה בבקשה", "tool": "mail.send"}
+{"id": "added-15942", "text": "תשלחי את האימייל הזה כתשובה למיילים האחרונים", "tool": "mail.send"}
+{"id": "added-15950", "text": "השב לאימייל מפלוני אלמוני", "tool": "mail.send"}
+{"id": "added-15957", "text": "תשלחי אימייל לעליזה לעדכן אותה שאנחנו בדרך", "tool": "mail.send"}
+{"id": "added-15993", "text": "תשלחי לרון את הנושאים הטכנולוגיים האחרונים הזמינים שלו", "tool": "mail.send"}
+{"id": "added-15994", "text": "תשלחי אימייל ליוסי ותשאלי אותו איזה שעה טובה לפגישה", "tool": "mail.send"}
+{"id": "added-15995", "text": "שלח מייל לקרן לגבי ישיבת תקציב", "tool": "mail.send"}
+{"id": "added-16005", "text": "שלח אימייל ליוסף שטרודל ג'ימייל נקודה קום", "tool": "mail.send"}
+{"id": "added-16024", "text": "תשלחי אימייל לרונית שאני עסוקה מחר", "tool": "mail.send"}
+{"id": "added-16025", "text": "תוכלי לשלוח אימייל לחבר שלי רוני שאומר אני עסוקה מחר", "tool": "mail.send"}
+{"id": "added-16027", "text": "הי תתחילי אימייל לקולגה", "tool": "mail.send"}
+{"id": "added-16028", "text": "היי סירי תתחילי אימייל לחבר לעבודה", "tool": "mail.send"}
+{"id": "added-16029", "text": "בבקשה נסח אימייל חדש אל עמית לעבודה", "tool": "mail.send"}
+{"id": "added-16030", "text": "תפתחי מייל חדש לקולגה הזה באימייל הזה", "tool": "mail.send"}
+{"id": "added-16032", "text": "שלח אימייל לשושי לגבי הפגישה של מחר", "tool": "mail.send"}
+{"id": "added-16045", "text": "שלח במייל ליצחק את טבלת שעות הפתיחה במשרד", "tool": "mail.send"}
+{"id": "added-16049", "text": "אני רוצה לשלוח אימייל למשפחה שלי האם אתם צריכים עזרה", "tool": "mail.send"}
+{"id": "added-16056", "text": "השב לאימייל", "tool": "mail.send"}
+{"id": "added-16066", "text": "שלח היי ל", "tool": "mail.send"}
+{"id": "added-16072", "text": "תשלחי אימייל לבוס שלי שאני אאחר היום בגלל מקרה חירום ושאני מצטער שאני מפסיד את הפגישה", "tool": "mail.send"}
+{"id": "added-16081", "text": "תשלחי אימייל למנהל שלי", "tool": "mail.send"}
+{"id": "added-16082", "text": "תשלחי אימייל לשמעון ותשאלי אותו איך הוא עכשיו האם אני יכול לעזור לו איכשהו", "tool": "mail.send"}
+{"id": "added-16085", "text": "שלח אימייל לברק בראון", "tool": "mail.send"}
+{"id": "added-16103", "text": "תשלחי אימייל לאח שלי שאומר יום נישואין", "tool": "mail.send"}
+{"id": "added-16104", "text": "שלח אימייל לחבר שלי עם איחולי יום הולדת", "tool": "mail.send"}
+{"id": "added-16120", "text": "עזרה צריך לשלוח רק לדנה", "tool": "mail.send"}
+{"id": "added-16131", "text": "האימייל החדש הזה צריך להתווסף לאיש קשר שלי", "tool": "mail.send"}
+{"id": "added-16132", "text": "אני רוצה שהאימייל החדש הזה יתווסף לאנשי הקשר שלי", "tool": "mail.send"}
+{"id": "added-16135", "text": "שלח אימייל לאלין אני הולך לשלוח את הקבצין מחר", "tool": "mail.send"}
+{"id": "added-16148", "text": "השב במהירות אל יוסי אז בבקשה שלח מייל", "tool": "mail.send"}
+{"id": "added-16160", "text": "פתח תגובה", "tool": "mail.send"}
+{"id": "added-16161", "text": "השיבי לאימייל הזה", "tool": "mail.send"}
+{"id": "added-16162", "text": "תשלחי תשובה", "tool": "mail.send"}
+{"id": "added-16166", "text": "השיבי לליאת שאני אהיה עסוק עם הפרויקטים במשך שלושת השבועות הבאים", "tool": "mail.send"}
+{"id": "added-16173", "text": "תשלחי אימייל ליעל שסבתא אוהבת אותה ומקווה שיש לה סוף שבוע נפלא", "tool": "mail.send"}
+{"id": "added-16176", "text": "צרי תגובה", "tool": "mail.send"}
+{"id": "added-16201", "text": "תיצרי אימייל חדש לבר ותשלחי הודעה עכשיו", "tool": "mail.send"}
+{"id": "added-16206", "text": "תשלחי את ההודעה הזאת לקבוצת משפחה שמתחילה ב", "tool": "mail.send"}
+{"id": "added-16221", "text": "שלוף את המייל של קטי ותכתוב שאני אודיע לה", "tool": "mail.send"}
+{"id": "added-16232", "text": "אולי אנא הגיבי למייל של גדי בהצהרה שהרעיון שלו פנטסטי", "tool": "mail.send"}
+{"id": "added-16241", "text": "תשלחי אימייל לבוס לפגישת סקירת ביצועים", "tool": "mail.send"}
+{"id": "added-16245", "text": "תשלחי אימייל לדוד שטרודל איי או אל נקודה קום", "tool": "mail.send"}
+{"id": "added-16266", "text": "תכתבי אימייל למשפחה שלי אני אוהב את כולכם", "tool": "mail.send"}
+{"id": "added-16279", "text": "תשלחי באימייל את ההודעה היי תרד למטה לארוחת ערב היום בערב לאחי", "tool": "mail.send"}
+{"id": "added-16280", "text": "תשלחי בבקשה אימייל לרחל שנמצאת ברשימה של משפחה וחברים", "tool": "mail.send"}
+{"id": "added-16282", "text": "שלח מייל לעוזרת שלי קלרה לבטל את כל הפגישות למחר", "tool": "mail.send"}
+{"id": "added-16286", "text": "שלח דואר לגיא בנושא מכירת הסירה תרשום לו שיש לי את הכסף", "tool": "mail.send"}
+{"id": "added-16296", "text": "שלח דואר אלקטרוני לאמא ליידע אותה שמסיבת יום ההולדת של שאול היא ביום ראשון", "tool": "mail.send"}
+{"id": "added-16297", "text": "שלח דואר אלקטרוני לגבי בכדי להגיד לו תודה", "tool": "mail.send"}
+{"id": "added-16305", "text": "תשלחי אימייל עבורי", "tool": "mail.send"}
+{"id": "added-16314", "text": "תשלחי אימייל לרונית", "tool": "mail.send"}
+{"id": "added-16318", "text": "הגב למייל", "tool": "mail.send"}
+{"id": "added-16319", "text": "השב לכולם", "tool": "mail.send"}
+{"id": "added-16320", "text": "אני רוצה להשיב למייל של בני לוי", "tool": "mail.send"}
+{"id": "added-16322", "text": "תגידי לבני שוורץ", "tool": "mail.send"}
+{"id": "added-16330", "text": "תגיבי בתודה", "tool": "mail.send"}
+{"id": "added-16375", "text": "תכיני אימייל לבני", "tool": "mail.send"}
+{"id": "added-16376", "text": "אלכסה תשלחי בבקשה אימייל לאמא", "tool": "mail.send"}
+{"id": "added-16377", "text": "שלח לאמא אימייל עכשיו", "tool": "mail.send"}
+{"id": "added-16396", "text": "תשלחי את האימייל ליונתן", "tool": "mail.send"}
+{"id": "added-16398", "text": "תשלחי בבקשה את האימייל ליוסף", "tool": "mail.send"}
+{"id": "added-16401", "text": "כתוב מייל לדנה היי מה את עושה היום", "tool": "mail.send"}
+{"id": "added-16402", "text": "שלח מייל לדנה לגבי תכניות היום", "tool": "mail.send"}
+{"id": "added-16406", "text": "אלכסה תפתחי אימייל חדש", "tool": "mail.send"}
+{"id": "added-16410", "text": "צור הודעת אימייל", "tool": "mail.send"}
+{"id": "added-16419", "text": "תשלחי אימייל בבקשה לדוד יוני עם ההודעה כן אני יכולה לעשות זאת", "tool": "mail.send"}
+{"id": "added-16423", "text": "שלח מייל לדוד באיזה שעה ארוחת הערב", "tool": "mail.send"}
+{"id": "added-16430", "text": "תשלחי בבקשה אימייל לאמא ואבא ותשאלי מה שלומם", "tool": "mail.send"}
+{"id": "added-16437", "text": "תשלחי בבקשה את האימייל הזה לחבר שלי", "tool": "mail.send"}
+{"id": "added-16438", "text": "אני צריכה שהאימייל הזה יישלח עכשיו", "tool": "mail.send"}
+{"id": "added-16442", "text": "תשלחי אימייל לסלקום שהשירות שלהם גרוע", "tool": "mail.send"}
+{"id": "added-16454", "text": "תשלחי אימייל לבוס שלי שאומר שאאחר", "tool": "mail.send"}
+{"id": "added-16459", "text": "הודעה חדשה לדוארחדש ג'ימייל נקודה קום", "tool": "mail.send"}
+{"id": "added-16479", "text": "השב למייל של מאיר", "tool": "mail.send"}
+{"id": "added-16496", "text": "שלחי מייל תגובה", "tool": "mail.send"}
+{"id": "added-16501", "text": "תשלחי בבקשה אימייל לחברה שלי דליה מה שלומך", "tool": "mail.send"}
+{"id": "added-16506", "text": "תוסיפי כתובת מייל חדשה ותשלחי אימייל", "tool": "mail.send"}
+{"id": "added-16512", "text": "תשלחי אימייל לאמא רוצה ללכת לשופינג מחר", "tool": "mail.send"}
+{"id": "added-16518", "text": "תוסיפי אימייל חדש ליוליה כהן", "tool": "mail.send"}
+{"id": "added-16519", "text": "אני צריך הוסיף אימייל חדש לאנשי הקשר שלי", "tool": "mail.send"}
+{"id": "added-16533", "text": "תעזרי לי לכתוב אימייל ליעל", "tool": "mail.send"}
+{"id": "added-16535", "text": "את יכולה לכתוב מייל לשולה", "tool": "mail.send"}
+{"id": "added-16559", "text": "שלח תגובה למיכאל עם התשובה ארבע מאות ושלושים מהמייל שהוא שלח הבוקר", "tool": "mail.send"}
+{"id": "added-16560", "text": "תגיבי לבוסים שלי במייל עם המלל שאני אהיה שם בארבע בערב", "tool": "mail.send"}
+{"id": "added-16570", "text": "תשלחי אימייל לכל עובדי החברה שלי", "tool": "mail.send"}
+{"id": "added-16573", "text": "הודעת דואר אלקטרוני לכתובת", "tool": "mail.send"}
+{"id": "added-16574", "text": "כתובת חדשה", "tool": "mail.send"}
+{"id": "added-16586", "text": "השב", "tool": "mail.send"}
+{"id": "added-16591", "text": "קיבלתי הרגע מייל מביל אני צריך לענות לו ברגע זה", "tool": "mail.send"}
+{"id": "added-16593", "text": "לאיזה אימייל מהאחרונים שצריך לענות במהירות האפשרית", "tool": "mail.send"}
+{"id": "added-16601", "text": "אני רוצה לשלוח אימייל לג'ק שטרודל ג'ימייל נקודה קום", "tool": "mail.send"}
+{"id": "added-16605", "text": "תכתבי ותשלחי אימייל לבוס שלי", "tool": "mail.send"}
+{"id": "added-16611", "text": "שלחי אימייל לבת שלי ותכתבי אני אוהב אותך", "tool": "mail.send"}
+{"id": "added-16612", "text": "תשלחי אימייל לאמא יום הולדת שמח", "tool": "mail.send"}
+{"id": "added-16613", "text": "שלח מייל למנהל שאומר שאני אאחר", "tool": "mail.send"}
+{"id": "added-16622", "text": "תשלחי אימייל לאיש קשר הזה", "tool": "mail.send"}
+{"id": "added-16624", "text": "אני צריך מייל שישלח לסלקום לגבי בעיות הקליטה שלי", "tool": "mail.send"}
+{"id": "added-16630", "text": "תשלחי תשובה לאימייל האחרון", "tool": "mail.send"}
+{"id": "added-16698", "text": "כתוב תשובה לאימייל של אמא שלי", "tool": "mail.send"}
+{"id": "added-16699", "text": "תפתחי את האימייל של אחותי מאתמול תלחיצי השב ותפעילי פקודות קוליות שאגיב", "tool": "mail.send"}
+{"id": "added-16701", "text": "אני רוצה להשיב לאימייל של שרה", "tool": "mail.send"}
+{"id": "added-16703", "text": "אני רוצה להשיב למייל החדש ביותר", "tool": "mail.send"}
+{"id": "added-16717", "text": "את יכולה לכתוב מייל ליוסי שאני בחופש", "tool": "mail.send"}
+{"id": "added-16729", "text": "תגיב למייל שלי מאסף ליידע אותו שאראה אותו מחר", "tool": "mail.send"}
+{"id": "added-16744", "text": "בבקשה שלח את המייל לאמא שלי", "tool": "mail.send"}
+{"id": "added-16754", "text": "תכתיב אימייל", "tool": "mail.send"}
+{"id": "added-16768", "text": "פתח את האימייל של רותם", "tool": "mail.send"}
+{"id": "added-16780", "text": "שלח אימייל אל משה כהן שטרודל ג'ימייל נקודה קום", "tool": "mail.send"}
+{"id": "added-16791", "text": "תפתחי אימייל חדש אבל יש לי כתובת חדשה הפעם רני שטרודל דוגמא נקודה קום", "tool": "mail.send"}
+{"id": "added-16829", "text": "תשלחי מענה למיכאל", "tool": "mail.send"}
+{"id": "added-16838", "text": "תוכלי לשלוח את האימייל לכתובת המייל החדשה", "tool": "mail.send"}
+{"id": "added-16840", "text": "שלח מייל לנועם", "tool": "mail.send"}
+{"id": "added-16848", "text": "אני צריך לשלוח מייל לשושנה ואברהם", "tool": "mail.send"}
+{"id": "added-16872", "text": "תשלח דואר לשרון מאנשי הקשר שלי", "tool": "mail.send"}
+{"id": "added-16873", "text": "שלח מייל לנועה ליום ההולדת שלה", "tool": "mail.send"}
+{"id": "added-16880", "text": "שלח אימייל לדב לגבי פגישה", "tool": "mail.send"}
+{"id": "added-16881", "text": "תשיב למייל", "tool": "mail.send"}
+{"id": "added-16883", "text": "שלח אימייל לאבי שאל מתי הוא יהיה בבית הלילה", "tool": "mail.send"}
+{"id": "added-16885", "text": "שלחי אמייל לגברת פוקס תשאלי אותה אם דן הגיש את משימת שיעורי הבית האחרונה שלו", "tool": "mail.send"}
+{"id": "added-16886", "text": "השב למייל הזה", "tool": "mail.send"}
+{"id": "added-16891", "text": "תשלחי למשה כהן אימייל", "tool": "mail.send"}
+{"id": "added-16892", "text": "תתחיל לכתוב אימייל לאושר כהן", "tool": "mail.send"}
+{"id": "added-16903", "text": "תשלחי תגובה לאימייל האחרון שלי", "tool": "mail.send"}
+{"id": "added-16916", "text": "הי תענה למייל שקיבלתי", "tool": "mail.send"}
+{"id": "added-16929", "text": "השב למייל של גדעון עם התשובה שש שלושים", "tool": "mail.send"}
+{"id": "added-16938", "text": "השב למייל של משה", "tool": "mail.send"}
+{"id": "added-16944", "text": "תשלחי אימייל לסבתא ותגידי שאנחנו קופצים לביקור בשבת נתראה אז", "tool": "mail.send"}
+{"id": "added-16955", "text": "שלחי אימייל לאיש קשר חדש", "tool": "mail.send"}
+{"id": "added-16956", "text": "תשלחי אימייל לאיש קשר חדש", "tool": "mail.send"}
+{"id": "added-16961", "text": "השיבי עם", "tool": "mail.send"}
+{"id": "added-16971", "text": "אני רוצה להשיב לאימייל של רון", "tool": "mail.send"}
+{"id": "added-16989", "text": "בבקשה השיבי למייל מיונתן אני צריך את הכסף עכשיו זה דחוף", "tool": "mail.send"}
+{"id": "added-16995", "text": "תשלחי אימייל לגילה", "tool": "mail.send"}
+{"id": "added-17011", "text": "תוכל לשלוח אימייל ל", "tool": "mail.send"}
+{"id": "added-17015", "text": "התחיל תגובה", "tool": "mail.send"}
+{"id": "added-17019", "text": "כתוב תשובה למייל האחרון", "tool": "mail.send"}
+{"id": "added-17020", "text": "השב לאימייל האחרון שהתקבל", "tool": "mail.send"}
+{"id": "added-17023", "text": "תשלחי אימייל לאמא ותשאלי איך מזג האוויר שם", "tool": "mail.send"}
+{"id": "added-17042", "text": "תכתבי אימייל לרותי שטרודל ג'ימייל נקודה קום", "tool": "mail.send"}
+{"id": "added-17043", "text": "שלח דואר ליוסי שטרודל וואלה נקודה קום", "tool": "mail.send"}
+{"id": "added-17080", "text": "פרסם מייל לעובד החברה שלי עם מידע הפגישה שנקבעה היום", "tool": "mail.send"}
+{"id": "added-17081", "text": "תיצרי אימייל לעובד חברה שלי עם המסמכים האחרונים ששמרתי", "tool": "mail.send"}
+{"id": "added-17093", "text": "שלח אימייל למרים", "tool": "mail.send"}
+{"id": "added-17113", "text": "צור אימייל אל יוליה", "tool": "mail.send"}
+{"id": "added-17123", "text": "אימייל חדש לסגן המנהל", "tool": "mail.send"}
+{"id": "added-17140", "text": "תשיבי בבקשה לאימייל שהרגע קראתי", "tool": "mail.send"}
+{"id": "added-17143", "text": "הי שלח את האימייל אל יוסי", "tool": "mail.send"}
+{"id": "added-17147", "text": "השב למייל עם התוכן הבא שלום לך", "tool": "mail.send"}
+{"id": "added-17148", "text": "אלכסה השיבי למייל עם התוכן הבא שלום לך", "tool": "mail.send"}
+{"id": "added-17151", "text": "חבר שלי רון שלח לי הזמנה לבית החדש שקנה תגידי לו תודה בכתובת המייל שלו", "tool": "mail.send"}
+{"id": "added-71", "text": "אני אוהב שירים של עומר אדם", "tool": "music.like"}
+{"id": "added-150", "text": "אני אוהב את השיר הזה", "tool": "music.like"}
+{"id": "added-329", "text": "שני משוגעים", "tool": "music.like"}
+{"id": "added-379", "text": "אני רוצה שהמוסיקה תישמר תוכל לעשות זאת עבורי", "tool": "music.like"}
+{"id": "added-870", "text": "שמור דעה", "tool": "music.like"}
+{"id": "added-931", "text": "אני אוהב את השיר הזה בבקשה שמור אותו", "tool": "music.like"}
+{"id": "added-1336", "text": "אני אוהב את השירים של אבי ביטר בבקשה נגן אותו", "tool": "music.like"}
+{"id": "added-1527", "text": "תזכיר לי שאני אוהבת את השיר הזה", "tool": "music.like"}
+{"id": "added-1621", "text": "דירוג", "tool": "music.like"}
+{"id": "added-1744", "text": "מה אתה חושב", "tool": "music.like"}
+{"id": "added-1745", "text": "אתה אוהב את השיר", "tool": "music.like"}
+{"id": "added-1823", "text": "הזמרת האהובה עליי היא מאיה בוסקילה", "tool": "music.like"}
+{"id": "added-1871", "text": "הוסף את השיר הזה לרשימת עשרת האהובים עליי", "tool": "music.like"}
+{"id": "added-1872", "text": "שיר טוב לנסיעה", "tool": "music.like"}
+{"id": "added-1874", "text": "הוסף שיר לרשימת ריצה", "tool": "music.like"}
+{"id": "added-1877", "text": "השיר הזה היה מגניב אתה יכול להפעיל אותו מחדש", "tool": "music.like"}
+{"id": "added-1894", "text": "שמור את השיר הזה ואת התגובה שלי", "tool": "music.like"}
+{"id": "added-1971", "text": "שמור את האינפורמציה שסופקה על ידי עומר אדם על השיר הזה", "tool": "music.like"}
+{"id": "added-2057", "text": "שים שיר זה ברשימת המועדפים שלי", "tool": "music.like"}
+{"id": "added-2303", "text": "אני לעולם היפ הופ", "tool": "music.like"}
+{"id": "added-2400", "text": "האין זה שיר נהדר בבקשה שמור אותו בשבילי", "tool": "music.like"}
+{"id": "added-2780", "text": "האם יש הופעות קרובות כל שהן של", "tool": "music.like"}
+{"id": "added-2949", "text": "אלכסה בבקשה תשמרי את השיר הנוכחי למועדפים", "tool": "music.like"}
+{"id": "added-2955", "text": "אני אוהבת היפ הופ", "tool": "music.like"}
+{"id": "added-3114", "text": "אני אוהב את המוסיקה הזאת תוכל בבקשה לשמור אותה על פלייליסט הריקודים שלי וזכור שאני אוהבת אותו", "tool": "music.like"}
+{"id": "added-3193", "text": "דירוג חמש", "tool": "music.like"}
+{"id": "added-3202", "text": "אתה צריך לדעת שאני אוהב ג'אז", "tool": "music.like"}
+{"id": "added-3203", "text": "בבקשה תבדקי את רשימת ההשמעה שלי", "tool": "music.like"}
+{"id": "added-3204", "text": "בבקשה תציין שאני אוהב ג'אז ושונא דיסקו", "tool": "music.like"}
+{"id": "added-3683", "text": "אולי שמרי את כל השירים שהאזנתי יותר מפעם אחת", "tool": "music.like"}
+{"id": "added-3819", "text": "בבקשה דרג את השיר הזה בחמישה כוכבים", "tool": "music.like"}
+{"id": "added-3915", "text": "זאת מנגינה טובה בבקשה תציין איזה קובץ בהתאם", "tool": "music.like"}
+{"id": "added-3940", "text": "שמור לי את הז'אנר שירים הזה", "tool": "music.like"}
+{"id": "added-3941", "text": "אני רוצה שתזכור שאני אוהב את השיר הזה", "tool": "music.like"}
+{"id": "added-4086", "text": "מילים נחמדות", "tool": "music.like"}
+{"id": "added-4550", "text": "היי אולי אני רוצה מוסיקה של משינה", "tool": "music.like"}
+{"id": "added-4671", "text": "נהניתי מאוד מהשיר הזה", "tool": "music.like"}
+{"id": "added-4672", "text": "זו הלהקה הכי טובה אי פעם", "tool": "music.like"}
+{"id": "added-4809", "text": "תזכור איך הרגשתי לגבי שיר זה", "tool": "music.like"}
+{"id": "added-4874", "text": "כנס אל הצעות לשיר", "tool": "music.like"}
+{"id": "added-4887", "text": "שמור את הדעה שלי על השיר של אדל", "tool": "music.like"}
+{"id": "added-4985", "text": "כן אני אשמח לשמור דיעה על השיר שמנוגן ואיזה נגן תומך בשיר הזה", "tool": "music.like"}
+{"id": "added-5021", "text": "אני אוהב מזרחית", "tool": "music.like"}
+{"id": "added-5180", "text": "הוסף את השיר הזה לפלייליסט המועדפים שלי", "tool": "music.like"}
+{"id": "added-5198", "text": "תייג את השיר הזה בחמישה כוכבים", "tool": "music.like"}
+{"id": "added-5199", "text": "הוסף את הדעה שלי על השיר הזה גדול", "tool": "music.like"}
+{"id": "added-5229", "text": "אני אוהב מוזיקה", "tool": "music.like"}
+{"id": "added-5258", "text": "שמור את השיר הזה לפלייליסט", "tool": "music.like"}
+{"id": "added-5516", "text": "המוזיקה הזאת במועדפים", "tool": "music.like"}
+{"id": "added-5531", "text": "השיר ברקע מגניב", "tool": "music.like"}
+{"id": "added-5691", "text": "דעה על פטאביט", "tool": "music.like"}
+{"id": "added-6109", "text": "לאחסן דעה על שיר", "tool": "music.like"}
+{"id": "added-321", "text": "בטל את הטלוויזיה", "tool": "plug.off"}
+{"id": "added-388", "text": "כבה מתג חכם", "tool": "plug.off"}
+{"id": "added-756", "text": "תוכלי לכבות את תקע שקע וומו", "tool": "plug.off"}
+{"id": "added-2566", "text": "כבה את השקע של אלקטרה שלי", "tool": "plug.off"}
+{"id": "added-2690", "text": "כבה את השקע", "tool": "plug.off"}
+{"id": "added-2946", "text": "אלקסה כבי את המאוורר בחדר השינה הראשי", "tool": "plug.off"}
+{"id": "added-3183", "text": "כוח כבוי הדלק", "tool": "plug.off"}
+{"id": "added-3298", "text": "כבה שקע חכם", "tool": "plug.off"}
+{"id": "added-3326", "text": "כבה את התקע", "tool": "plug.off"}
+{"id": "added-3774", "text": "בטל שקע חכם", "tool": "plug.off"}
+{"id": "added-3775", "text": "אני רוצה את השקע החכם כבוי עכשיו", "tool": "plug.off"}
+{"id": "added-4024", "text": "תכבה בבקשה", "tool": "plug.off"}
+{"id": "added-4026", "text": "תכבה", "tool": "plug.off"}
+{"id": "added-4154", "text": "כבה את האינטרנט האלחוטי שלי", "tool": "plug.off"}
+{"id": "added-4966", "text": "שלום אני רוצה לכבות את תקע וומו", "tool": "plug.off"}
+{"id": "added-4992", "text": "כבה שקעים", "tool": "plug.off"}
+{"id": "added-5050", "text": "כבה את כל המכשירים הפעילים", "tool": "plug.off"}
+{"id": "added-5396", "text": "תכבה שקע בבקשה", "tool": "plug.off"}
+{"id": "added-5652", "text": "כבה שקע תקע wemo", "tool": "plug.off"}
+{"id": "added-322", "text": "אפשר את המתג שלי", "tool": "plug.on"}
+{"id": "added-389", "text": "תדליק את השקע החכם", "tool": "plug.on"}
+{"id": "added-426", "text": "תפעיל את שקע אחד", "tool": "plug.on"}
+{"id": "added-678", "text": "תפעילי את שקע הטלוויזיה כשאני מגיע הביתה", "tool": "plug.on"}
+{"id": "added-1551", "text": "תדליק את wemo", "tool": "plug.on"}
+{"id": "added-3184", "text": "הפסיקי התחילי את המיץ", "tool": "plug.on"}
+{"id": "added-3394", "text": "הפעל בבקשה את השקע החכם של ווימו", "tool": "plug.on"}
+{"id": "added-3804", "text": "תדליק שקע חכם", "tool": "plug.on"}
+{"id": "added-4201", "text": "הפעל את וומו", "tool": "plug.on"}
+{"id": "added-4618", "text": "הפעל שקע חכם", "tool": "plug.on"}
+{"id": "added-4619", "text": "הפעל שקע חכם חדש", "tool": "plug.on"}
+{"id": "added-4620", "text": "תדליק שקע חכם חדש", "tool": "plug.on"}
+{"id": "added-4799", "text": "תדליק שקע של אלקטרה", "tool": "plug.on"}
+{"id": "added-5069", "text": "תפעיל את וואמו", "tool": "plug.on"}
+{"id": "added-5653", "text": "שנה מצב שקע חכם למופעל", "tool": "plug.on"}
+{"id": "added-13548", "text": "אני רוצה שתדליק את הטלוויזיה", "tool": "plug.on"}
+{"id": "added-107", "text": "נגן שני משוגעים", "tool": "radio.play"}
+{"id": "added-912", "text": "נגן לי את תחנת פנדורה המועדפת עליי", "tool": "radio.play"}
+{"id": "added-913", "text": "נגן פנדורה", "tool": "radio.play"}
+{"id": "added-935", "text": "אתה יכול להפעיל את pandora", "tool": "radio.play"}
+{"id": "added-4452", "text": "נגן שירים", "tool": "radio.play"}
+{"id": "added-9199", "text": "נגן רדיו כאן תאגיד השידור", "tool": "radio.play"}
+{"id": "added-9200", "text": "כוון לרדיו כלשהו", "tool": "radio.play"}
+{"id": "added-9201", "text": "בבקשה תתחיל רדיו", "tool": "radio.play"}
+{"id": "added-9202", "text": "נגן את תחנת הרדיו שלי", "tool": "radio.play"}
+{"id": "added-9203", "text": "תדליק איזושהי תחנת רדיו", "tool": "radio.play"}
+{"id": "added-9204", "text": "תתחיל גלגלצ ברדיו", "tool": "radio.play"}
+{"id": "added-9205", "text": "נגן את תחנת הרדיו המועדפת עליי", "tool": "radio.play"}
+{"id": "added-9206", "text": "תדליק רדיו", "tool": "radio.play"}
+{"id": "added-9207", "text": "תפתח גלצ", "tool": "radio.play"}
+{"id": "added-9208", "text": "נגן קצת רדיו", "tool": "radio.play"}
+{"id": "added-9209", "text": "נגן מוזיקה מהרדיו בשבילי", "tool": "radio.play"}
+{"id": "added-9210", "text": "נגן רדיו", "tool": "radio.play"}
+{"id": "added-9211", "text": "רדיו גלצ", "tool": "radio.play"}
+{"id": "added-9212", "text": "מישהו נגני את הרדיו", "tool": "radio.play"}
+{"id": "added-9213", "text": "נגן לי תחנת רוק בפנדורה", "tool": "radio.play"}
+{"id": "added-9214", "text": "תפתח פנדורה ונגן תחנת רוק", "tool": "radio.play"}
+{"id": "added-9215", "text": "תפתח שמונים ושמונה אף אם על רוק", "tool": "radio.play"}
+{"id": "added-9216", "text": "נגן את התחנה שלי", "tool": "radio.play"}
+{"id": "added-9218", "text": "מהם תחנות רדיו רוק החדשות", "tool": "radio.play"}
+{"id": "added-9219", "text": "תבחר תפריט רדיו", "tool": "radio.play"}
+{"id": "added-9220", "text": "תבחר איזו תחנה שאתה רוצה", "tool": "radio.play"}
+{"id": "added-9223", "text": "תפתח רדיו בתשעים ושמונה נקודה שבע", "tool": "radio.play"}
+{"id": "added-9224", "text": "אני צריכה שתדליק רדיו", "tool": "radio.play"}
+{"id": "added-9225", "text": "תוכל בבקשה להדליק את הרדיו", "tool": "radio.play"}
+{"id": "added-9226", "text": "נגן לי תחנת רדיו של מוזיקת טראנס", "tool": "radio.play"}
+{"id": "added-9228", "text": "כוון תחנת רדיו על בדיחות טובות", "tool": "radio.play"}
+{"id": "added-9229", "text": "נגן לי תחנת רדיו מספר אחת", "tool": "radio.play"}
+{"id": "added-9230", "text": "אלכסה בבקשה נגני רדיו פנדורה", "tool": "radio.play"}
+{"id": "added-9231", "text": "אלי בבקשה נגן רדיו פנדורה", "tool": "radio.play"}
+{"id": "added-9232", "text": "תפתח תחנה שמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9233", "text": "תפתח פנדורה", "tool": "radio.play"}
+{"id": "added-9236", "text": "לך לתחנה מאה ושש נקודה תשע", "tool": "radio.play"}
+{"id": "added-9237", "text": "תפתח רדיו ונגן תחנת מאה ושש נקודה תשע", "tool": "radio.play"}
+{"id": "added-9238", "text": "נגן ספוטיפיי", "tool": "radio.play"}
+{"id": "added-9239", "text": "נגני soundcloud", "tool": "radio.play"}
+{"id": "added-9240", "text": "תוכל לנגן מוזיקה אקוסטית ללא פרסומות", "tool": "radio.play"}
+{"id": "added-9242", "text": "נגן את תחנת הרדיו", "tool": "radio.play"}
+{"id": "added-9243", "text": "נגן רדיו שירי מזרחית עם עומר אדם", "tool": "radio.play"}
+{"id": "added-9244", "text": "נגן תחנת רשת גימל", "tool": "radio.play"}
+{"id": "added-9245", "text": "תמצא לי את תחנת רשת גימל", "tool": "radio.play"}
+{"id": "added-9246", "text": "האם דידי הררי באוויר אם כן שים אותו", "tool": "radio.play"}
+{"id": "added-9247", "text": "אני רוצה לשמוע קצת רדיו פופ בבקשה", "tool": "radio.play"}
+{"id": "added-9248", "text": "תעביר לתחנה תשעים ותשע ברדיו", "tool": "radio.play"}
+{"id": "added-9249", "text": "התחל רדיו", "tool": "radio.play"}
+{"id": "added-9250", "text": "אני רוצה להקשיב לרדיו", "tool": "radio.play"}
+{"id": "added-9251", "text": "ברדיו זה זמן טוב למוזיקה טובה", "tool": "radio.play"}
+{"id": "added-9253", "text": "שמונים ושמונה אף אם", "tool": "radio.play"}
+{"id": "added-9254", "text": "בבקשה תכוון רדיו שמונים ושמונה אף אם", "tool": "radio.play"}
+{"id": "added-9255", "text": "תפתח רדיו", "tool": "radio.play"}
+{"id": "added-9256", "text": "תפתח את הרדיו", "tool": "radio.play"}
+{"id": "added-9259", "text": "התחל גלגלצ", "tool": "radio.play"}
+{"id": "added-9260", "text": "אני רוצה לשמוע רדיו גלצ", "tool": "radio.play"}
+{"id": "added-9261", "text": "אני רוצה לשמוע רדיו", "tool": "radio.play"}
+{"id": "added-9263", "text": "פתח את אפליקציית הרדיו", "tool": "radio.play"}
+{"id": "added-9264", "text": "תדליק רדיו בבקשה", "tool": "radio.play"}
+{"id": "added-9265", "text": "הפעל רדיו בבקשה", "tool": "radio.play"}
+{"id": "added-9266", "text": "כוון לתחנת הרדיו המועדפת עליי בבקשה", "tool": "radio.play"}
+{"id": "added-9267", "text": "נגן את להקת radio music", "tool": "radio.play"}
+{"id": "added-9268", "text": "נגן דוקומנטרי של להקת הרדיו", "tool": "radio.play"}
+{"id": "added-9269", "text": "כווני לשמונים ושמונה אף אם", "tool": "radio.play"}
+{"id": "added-9270", "text": "רק תנגן שמונים ושמונה אף אם", "tool": "radio.play"}
+{"id": "added-9271", "text": "תעביר לתחנה שמונים ושמונה אף אם", "tool": "radio.play"}
+{"id": "added-9273", "text": "אני רוצה לשמוע רדיו תדליק את זה בבקשה", "tool": "radio.play"}
+{"id": "added-9274", "text": "נגן את הרדיו בתשעים ותשע אפ אם בלבד", "tool": "radio.play"}
+{"id": "added-9275", "text": "יש לנגן רק שמונים ושמונה אף אם", "tool": "radio.play"}
+{"id": "added-9276", "text": "הרדיו צריך לנגן רק מאה ושלוש אפ אמ", "tool": "radio.play"}
+{"id": "added-9277", "text": "תפתח רדיו ולך למושמעים בשמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9278", "text": "התחל רדיו ולך לתדר תשעים ותשע חמש", "tool": "radio.play"}
+{"id": "added-9279", "text": "תתחילי רדיו ולך לתדירות על תשע מאות עשרים ושבע", "tool": "radio.play"}
+{"id": "added-9280", "text": "בבקשה כווני את ערוץ רדיו", "tool": "radio.play"}
+{"id": "added-9281", "text": "הייתי רוצה לשמוע תחנת רדיו זאת", "tool": "radio.play"}
+{"id": "added-9282", "text": "חפשי תחנת רדיו שנקרא קצב בתדירות אחת", "tool": "radio.play"}
+{"id": "added-9283", "text": "תמצא לי תחנת רדיו שמנגנת מוזיקה קלאסית", "tool": "radio.play"}
+{"id": "added-9284", "text": "נגני אפ אם", "tool": "radio.play"}
+{"id": "added-9285", "text": "נגן ראש בלטה", "tool": "radio.play"}
+{"id": "added-9287", "text": "תחליף לרדיו", "tool": "radio.play"}
+{"id": "added-9288", "text": "תשמיע בקשה את תשעים ותשע נקודה חמש", "tool": "radio.play"}
+{"id": "added-9289", "text": "אני אשמח לשמוע תשעים ותשע נקודה חמש", "tool": "radio.play"}
+{"id": "added-9290", "text": "בבקשה תפתח שמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9291", "text": "שים", "tool": "radio.play"}
+{"id": "added-9292", "text": "זמן לתחנת חזרה הביתה שלי בבקשה", "tool": "radio.play"}
+{"id": "added-9293", "text": "תמצא לי קצת דיבורי רדיו", "tool": "radio.play"}
+{"id": "added-9294", "text": "נגן רשת ב", "tool": "radio.play"}
+{"id": "added-9295", "text": "פתחי רדיו", "tool": "radio.play"}
+{"id": "added-9296", "text": "פתח את אף אם", "tool": "radio.play"}
+{"id": "added-9297", "text": "רדיו שמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9298", "text": "בבקשה התחל תחנת רדיו שמונים ושמונה אף אם", "tool": "radio.play"}
+{"id": "added-9299", "text": "תוכל להתחיל תחנת רדיו שמונים ושמונה אף אם", "tool": "radio.play"}
+{"id": "added-9300", "text": "אני צריכה ממך שתתחיל תחנת רדיו שמונים ושמונה אף אם", "tool": "radio.play"}
+{"id": "added-9301", "text": "נגן שמונים ושמונה אף אם", "tool": "radio.play"}
+{"id": "added-9302", "text": "חפש תחנה הבאה", "tool": "radio.play"}
+{"id": "added-9303", "text": "נגן את תחנת ישנים", "tool": "radio.play"}
+{"id": "added-9304", "text": "אני רוצה לשמוע תחנת ראפ", "tool": "radio.play"}
+{"id": "added-9305", "text": "תעבירי ללהיטים קלאסים", "tool": "radio.play"}
+{"id": "added-9306", "text": "תפעיל את תחנת הרדיו", "tool": "radio.play"}
+{"id": "added-9307", "text": "הדלק את הרדיו", "tool": "radio.play"}
+{"id": "added-9308", "text": "תדליקי את הרדיו בערוץ הזה", "tool": "radio.play"}
+{"id": "added-9309", "text": "אני רוצה לשמוע את תחנת הרדיו הזאת עכשיו", "tool": "radio.play"}
+{"id": "added-9311", "text": "תדליק רדיו בשבילי", "tool": "radio.play"}
+{"id": "added-9312", "text": "הדלק רדיו לשמונים ושמונה אף אם", "tool": "radio.play"}
+{"id": "added-9313", "text": "חפש לי תחנת שמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9314", "text": "נגן רדיו בשבילי", "tool": "radio.play"}
+{"id": "added-9315", "text": "תדליק את הרדיו לרשת גימל", "tool": "radio.play"}
+{"id": "added-9316", "text": "נגן שמונים ושמונה בשבילי", "tool": "radio.play"}
+{"id": "added-9317", "text": "תדליקי את הרדיו עכשיו", "tool": "radio.play"}
+{"id": "added-9319", "text": "בבקשה תפעיל את רדיו איי אם", "tool": "radio.play"}
+{"id": "added-9320", "text": "אני עייף מפנדורה בבקשה תדליק רדיו", "tool": "radio.play"}
+{"id": "added-9321", "text": "תפתח את הרדיו עכשיו", "tool": "radio.play"}
+{"id": "added-9322", "text": "תעשה שהרדיו שלי ידלק", "tool": "radio.play"}
+{"id": "added-9323", "text": "התחל פנדורה", "tool": "radio.play"}
+{"id": "added-9324", "text": "תפתח אפליקציית pandora", "tool": "radio.play"}
+{"id": "added-9325", "text": "תפתח תדר תשע מאות תשעים ושבע", "tool": "radio.play"}
+{"id": "added-9326", "text": "בבקשה נגן רדיו תחנת גלגלצ עכשיו", "tool": "radio.play"}
+{"id": "added-9327", "text": "בבקשה סרוק את רדיו תכנית הבוקר ברגע זה", "tool": "radio.play"}
+{"id": "added-9328", "text": "תפתח פנדורה וחפש תחנת רוק קלאסי", "tool": "radio.play"}
+{"id": "added-9329", "text": "נגן תחנת רדיו רנדומלית", "tool": "radio.play"}
+{"id": "added-9330", "text": "הפעל", "tool": "radio.play"}
+{"id": "added-9331", "text": "נגן לי תחנת מוזיקה מזרחית", "tool": "radio.play"}
+{"id": "added-9332", "text": "תחליף ל", "tool": "radio.play"}
+{"id": "added-9333", "text": "תפתח את הרדיו לשמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9337", "text": "נגן sirius ברדיו לוויני", "tool": "radio.play"}
+{"id": "added-9338", "text": "אני רוצה להקשיב לשמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9339", "text": "תוכל לנגן למעני מזרחית", "tool": "radio.play"}
+{"id": "added-9340", "text": "תדליק תחנת תשעים ואחת אף אם", "tool": "radio.play"}
+{"id": "added-9341", "text": "alexa החליפי את תחנת הרדיו", "tool": "radio.play"}
+{"id": "added-9342", "text": "שנה את תחנת הרדיו", "tool": "radio.play"}
+{"id": "added-9343", "text": "בבקשה נגן רדיו", "tool": "radio.play"}
+{"id": "added-9344", "text": "בבקשה תפתח רדיו תשע מאות שבעים ושלוש אף . אם", "tool": "radio.play"}
+{"id": "added-9345", "text": "בבקשה תדליק רדיו", "tool": "radio.play"}
+{"id": "added-9346", "text": "נגן תחנת רדיו זו בשבילי", "tool": "radio.play"}
+{"id": "added-9347", "text": "תאמר לי את שם תחנת הרדיו שאני רוצה לנגן", "tool": "radio.play"}
+{"id": "added-9348", "text": "התחל תחנת רדיו תשעים ואחת אף אם", "tool": "radio.play"}
+{"id": "added-9349", "text": "נגן תחנת רדיו חדשה", "tool": "radio.play"}
+{"id": "added-9351", "text": "אני רוצה לשמוע קצת מוסיקה שים תחנת רדיו", "tool": "radio.play"}
+{"id": "added-9352", "text": "נגן רדיו בבקשה", "tool": "radio.play"}
+{"id": "added-9353", "text": "התחל לנגן קצת מוזיקה ברדיו", "tool": "radio.play"}
+{"id": "added-9354", "text": "בבקשה תפתח רדיו", "tool": "radio.play"}
+{"id": "added-9355", "text": "רדיו פתוח", "tool": "radio.play"}
+{"id": "added-9356", "text": "אולי תדליק רדיו", "tool": "radio.play"}
+{"id": "added-9358", "text": "הדלק ערוץ רדיו מאה ושלוש אפ אמ", "tool": "radio.play"}
+{"id": "added-9360", "text": "שים רדיו", "tool": "radio.play"}
+{"id": "added-9361", "text": "תקשיב לרדיו", "tool": "radio.play"}
+{"id": "added-9362", "text": "ערוצי רדיו", "tool": "radio.play"}
+{"id": "added-9363", "text": "בוא נשמיע להיטים ברדיו", "tool": "radio.play"}
+{"id": "added-9364", "text": "בוא נשמע להיטים", "tool": "radio.play"}
+{"id": "added-9365", "text": "לך לרדיו", "tool": "radio.play"}
+{"id": "added-9366", "text": "בבקשה נגן קצת מוזיקה", "tool": "radio.play"}
+{"id": "added-9367", "text": "בבקשה נגן קצת שירים לילדים", "tool": "radio.play"}
+{"id": "added-9368", "text": "נגן את תחנת הרדיו האחרונה", "tool": "radio.play"}
+{"id": "added-9369", "text": "לך לתחנת הרדיו המועדפת עליי", "tool": "radio.play"}
+{"id": "added-9370", "text": "קח אותי אל תחנת הרדיו הכי פופולרית", "tool": "radio.play"}
+{"id": "added-9372", "text": "נגן את תחנת הספורט", "tool": "radio.play"}
+{"id": "added-9373", "text": "אני רוצה לשמוע קצת שיחה מקומית ברדיו", "tool": "radio.play"}
+{"id": "added-9374", "text": "חפש לי תחנת ישנים", "tool": "radio.play"}
+{"id": "added-9375", "text": "נגן תשעים ותשע אף אם", "tool": "radio.play"}
+{"id": "added-9377", "text": "תדליק תחנת רשת בית בבקשה", "tool": "radio.play"}
+{"id": "added-9378", "text": "בבקשה החלף את התחנה לרשת בית", "tool": "radio.play"}
+{"id": "added-9379", "text": "בבקשה נגן רשת גימל ברדיו", "tool": "radio.play"}
+{"id": "added-9380", "text": "אני רוצה לעבור לתחנה מאה ושלוש ברדיו", "tool": "radio.play"}
+{"id": "added-9381", "text": "בבקשה ללכת לתוכנית מקומית לדיבורי ספורט ברדיו", "tool": "radio.play"}
+{"id": "added-9382", "text": "נגן רשת בית בבקשה", "tool": "radio.play"}
+{"id": "added-9383", "text": "נגן שמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9384", "text": "נגן מאה ושלוש אפ אמ", "tool": "radio.play"}
+{"id": "added-9386", "text": "אני צריכה שתמצא תחנות טובות לשמוע", "tool": "radio.play"}
+{"id": "added-9387", "text": "תמצא תחנת רוק הטובה ביותר ליד איפה שאני נמצא ונגן אותה", "tool": "radio.play"}
+{"id": "added-9388", "text": "מצא תחנת רוק הכי קרובה", "tool": "radio.play"}
+{"id": "added-9389", "text": "מה יש ברדיו", "tool": "radio.play"}
+{"id": "added-9390", "text": "הדלק את הרדיו ונגן רדיו שתיים", "tool": "radio.play"}
+{"id": "added-9391", "text": "בבקשה תפתח מאה ושלוש אפ אמ ונגן שבת עברית", "tool": "radio.play"}
+{"id": "added-9392", "text": "תוכל למצוא לי את תחנת הרדיו ב spotify שאני הקשבתי לה אתמול", "tool": "radio.play"}
+{"id": "added-9393", "text": "היי אולי תדליק את הרדיו", "tool": "radio.play"}
+{"id": "added-9394", "text": "היי אולי תפתח את הרדיו", "tool": "radio.play"}
+{"id": "added-9395", "text": "היי אולי מה יש ברדיו עכשיו", "tool": "radio.play"}
+{"id": "added-9396", "text": "נגן כאן שמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9397", "text": "נגן רשת גימל בשבילי עכשיו", "tool": "radio.play"}
+{"id": "added-9398", "text": "נגן שמונים ושמונה אף אם ברדיו ברכב", "tool": "radio.play"}
+{"id": "added-9400", "text": "רדיו נגן רדיוס מאה אף אם בבקשה", "tool": "radio.play"}
+{"id": "added-9401", "text": "הפעל רדיו וכוון לשמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9402", "text": "נגן את תחנת הרדיו שמונים ושמונה אף אם", "tool": "radio.play"}
+{"id": "added-9403", "text": "בבקשה כוון רדיו רשת גימל לכאן", "tool": "radio.play"}
+{"id": "added-9404", "text": "אני רוצה להקשיב לתכנית הבוקר המועדפת עליי ברכב בדרך לעבודה בבקשה", "tool": "radio.play"}
+{"id": "added-9405", "text": "אני רוצה לשמוע רדיו תפעיל אותו בשבילי", "tool": "radio.play"}
+{"id": "added-9406", "text": "תדליקי את שמונים ושמונה אף אם", "tool": "radio.play"}
+{"id": "added-9408", "text": "התחל לנגן רדיו", "tool": "radio.play"}
+{"id": "added-9409", "text": "נגן מוזיקה מהרדיו", "tool": "radio.play"}
+{"id": "added-9410", "text": "התחיל לנגן רדיו", "tool": "radio.play"}
+{"id": "added-9411", "text": "שים את חיות כיס ברדיו", "tool": "radio.play"}
+{"id": "added-9412", "text": "אני רוצה להאזין לאולפן שישי", "tool": "radio.play"}
+{"id": "added-9413", "text": "את יכולה לשים פרק הבא בתור מופע של כאן אחד עשרה רדיו", "tool": "radio.play"}
+{"id": "added-9417", "text": "תכוון לכאן", "tool": "radio.play"}
+{"id": "added-9418", "text": "תקשיב לרדיו כאן שמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9420", "text": "נשמע חדשות ספורט", "tool": "radio.play"}
+{"id": "added-9422", "text": "נגן את התחנה הקלאסית ב sirius", "tool": "radio.play"}
+{"id": "added-9423", "text": "פתח אפליקציית sirius ונגן את התחנה הקלאסית", "tool": "radio.play"}
+{"id": "added-9424", "text": "פתח ספוטיפיי ונגן ערוץ אישי", "tool": "radio.play"}
+{"id": "added-9425", "text": "olly אני רוצה לשמוע תחנה שמנגנת מזרחית", "tool": "radio.play"}
+{"id": "added-9426", "text": "אני רוצה לשמוע תחנה שמשמיעה מוסיקה מזרחית", "tool": "radio.play"}
+{"id": "added-9427", "text": "בבקשה תמצא לי תחנת מוזיקה מזרחית", "tool": "radio.play"}
+{"id": "added-9428", "text": "נגני את המשחק כדורגל ברדיו", "tool": "radio.play"}
+{"id": "added-9429", "text": "נגני את משחק מכללות בייסבול", "tool": "radio.play"}
+{"id": "added-9430", "text": "נגן את המשחק של מכבי תל אביב ומכבי חיפה", "tool": "radio.play"}
+{"id": "added-9432", "text": "לכמה מהפודקאסטים שלי על ספורט יש פרקים חדשים שעדיין לא האזנתי להם", "tool": "radio.play"}
+{"id": "added-9434", "text": "נגן תכנית דיבורים על טיפול בילדים", "tool": "radio.play"}
+{"id": "added-9435", "text": "נגן תכנית על הפשיעה בדרום תל אביב", "tool": "radio.play"}
+{"id": "added-9438", "text": "תוכל לנגן לי שיר ראפ ברדיו", "tool": "radio.play"}
+{"id": "added-9439", "text": "אני רוצה לשמוע את הלהיטים של היום", "tool": "radio.play"}
+{"id": "added-9440", "text": "בבקשה נגני ארבעים להיטים מובילים בpandora", "tool": "radio.play"}
+{"id": "added-9441", "text": "תפתח נגן מדיה ונגן את הלהיטים הטובים ביותר", "tool": "radio.play"}
+{"id": "added-9442", "text": "פתח פנדורה ונגן את הלהיטים הכי טובים", "tool": "radio.play"}
+{"id": "added-9446", "text": "נגן תחנת רדיו מאיר אריאל שלי", "tool": "radio.play"}
+{"id": "added-9447", "text": "בבקששה נגן מוזיקה פופולארית בפנדורה", "tool": "radio.play"}
+{"id": "added-9449", "text": "אני רוצה לשמוע את החדש של רן לוי לפרק", "tool": "radio.play"}
+{"id": "added-9451", "text": "נגן עומר אדם ברדיו", "tool": "radio.play"}
+{"id": "added-9452", "text": "קפש את דידי הררי ברדיו", "tool": "radio.play"}
+{"id": "added-9453", "text": "נגן רדיו תשעים ואחת אף אם למעני", "tool": "radio.play"}
+{"id": "added-9454", "text": "תן לי קצת מוזיקה מכאן שמונים ושמונה רדיו", "tool": "radio.play"}
+{"id": "added-9455", "text": "אני רוצה לשמוע כאן בסלון", "tool": "radio.play"}
+{"id": "added-9456", "text": "תוכל בקשה להדליק כאן גימל איפה שאני נמצא", "tool": "radio.play"}
+{"id": "added-9461", "text": "תשמיע לי שיר ברדיו", "tool": "radio.play"}
+{"id": "added-9462", "text": "תפתח חדשות", "tool": "radio.play"}
+{"id": "added-9463", "text": "כוון את הכי טוב של משינה", "tool": "radio.play"}
+{"id": "added-9464", "text": "נגן את תכנית הבריאות בטלפון הנייד שלי", "tool": "radio.play"}
+{"id": "added-9465", "text": "שדר את תכנית הבריאות מהמטבח", "tool": "radio.play"}
+{"id": "added-9467", "text": "הדלק את הפנדורה רדיו שלי", "tool": "radio.play"}
+{"id": "added-9468", "text": "שים פלייליסט הישנים ברדיו שלי", "tool": "radio.play"}
+{"id": "added-9469", "text": "תדליק רדיו מקומי", "tool": "radio.play"}
+{"id": "added-9471", "text": "תדליק תחנת מוזיקה מזרחית", "tool": "radio.play"}
+{"id": "added-9477", "text": "אני רוצה לשמוע שמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9479", "text": "לחץ על נגן ברדיו", "tool": "radio.play"}
+{"id": "added-9480", "text": "נגני את עומר אדם", "tool": "radio.play"}
+{"id": "added-9481", "text": "הדלק גלגלצ", "tool": "radio.play"}
+{"id": "added-9483", "text": "בבקשה שים את שמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9484", "text": "בבקשה נגן שמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9485", "text": "ביגוד", "tool": "radio.play"}
+{"id": "added-9486", "text": "תדליק על חיות כיס", "tool": "radio.play"}
+{"id": "added-9487", "text": "תדליק שמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9488", "text": "התחל לנגן מאה ותשע אף אם", "tool": "radio.play"}
+{"id": "added-9489", "text": "נגן תוכניות מוזיקה ברדיו", "tool": "radio.play"}
+{"id": "added-9490", "text": "תדליק פנדורה", "tool": "radio.play"}
+{"id": "added-9491", "text": "כוון לתחנה הנבחרת שלי", "tool": "radio.play"}
+{"id": "added-9493", "text": "תוכל לנגן את רדיו אפ אמ של תחנה אחת למעני", "tool": "radio.play"}
+{"id": "added-9494", "text": "תוכל בבקשה לנגן תחנת אפ אמ שמנגנת שירים של פופ", "tool": "radio.play"}
+{"id": "added-9495", "text": "בבקשה נגן את ערוץ החדשות כדי שאוכל לשמוע קצת חדשות", "tool": "radio.play"}
+{"id": "added-9496", "text": "נגן את תחנת הג'אז", "tool": "radio.play"}
+{"id": "added-9497", "text": "תן לי תחנת רדיו קלאסית", "tool": "radio.play"}
+{"id": "added-9499", "text": "נגן רדיו תשעים ותשע נקודה חמש", "tool": "radio.play"}
+{"id": "added-9500", "text": "חפש חיות כיס ב sirius", "tool": "radio.play"}
+{"id": "added-9501", "text": "נגן רדיוס מאה אף אם בסיריוס", "tool": "radio.play"}
+{"id": "added-9502", "text": "שים לי עומר אדם ב sirius", "tool": "radio.play"}
+{"id": "added-9503", "text": "תכנית מוקלטת זמינה להאזנה בימים הבאים", "tool": "radio.play"}
+{"id": "added-9504", "text": "אולי אני רוצה להקשיב לשמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9506", "text": "olly הבה נשמע כאן שמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9507", "text": "בבקשה תמצאי תחנת רדיו שמתנגן כרגע דוד לוי", "tool": "radio.play"}
+{"id": "added-9508", "text": "תסרקי את הרדיו עבור אייל גולן", "tool": "radio.play"}
+{"id": "added-9509", "text": "כוון רדיו", "tool": "radio.play"}
+{"id": "added-9510", "text": "תגדיר את התדר של הרדיו", "tool": "radio.play"}
+{"id": "added-9511", "text": "נגן את תחנת הרדיו כאן שמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9512", "text": "נגן תחנה מאה ושלוש אפ אמ שבת עברית", "tool": "radio.play"}
+{"id": "added-9517", "text": "הדלק ספורט חמש לכדור רגל", "tool": "radio.play"}
+{"id": "added-9518", "text": "נגן חדשות באף אם", "tool": "radio.play"}
+{"id": "added-9519", "text": "נגן כל פופ בתחנת אף אם", "tool": "radio.play"}
+{"id": "added-9520", "text": "נגן את הרופא האחרון בשידור רדיו", "tool": "radio.play"}
+{"id": "added-9521", "text": "נגני את פרק ניל ברנן של חכה חכה אל תספר לי", "tool": "radio.play"}
+{"id": "added-9522", "text": "נגני את תשעים ושבע תכנית בוקר של אתמול", "tool": "radio.play"}
+{"id": "added-9523", "text": "בבקשה נגני תוכנית בכאן שמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9524", "text": "תפתח תכנית בשמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9526", "text": "שים רדיו שמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9527", "text": "הדלק רדיו מנגו", "tool": "radio.play"}
+{"id": "added-9528", "text": "הדלק קצת כאן גימל ונגן אותם דרך הרמקולים", "tool": "radio.play"}
+{"id": "added-9529", "text": "נגן קצת רוק רך", "tool": "radio.play"}
+{"id": "added-9530", "text": "שים קצת שירי אהבה", "tool": "radio.play"}
+{"id": "added-9533", "text": "התחל לנגן שמונים ושמונה אף אם באחת בצהריים", "tool": "radio.play"}
+{"id": "added-9535", "text": "נגן את כל התוכניות שקשורות לשירי רוק ברדיו", "tool": "radio.play"}
+{"id": "added-9536", "text": "תשמיע את תחנת האף אם באנגלית הכי קרובה", "tool": "radio.play"}
+{"id": "added-9537", "text": "בבקשה שים מאה ושלוש אפ אמ", "tool": "radio.play"}
+{"id": "added-9538", "text": "אני רוצה מוזיקה", "tool": "radio.play"}
+{"id": "added-9539", "text": "בוא נדליק את הרדיו", "tool": "radio.play"}
+{"id": "added-9540", "text": "חפש רדיו", "tool": "radio.play"}
+{"id": "added-9541", "text": "נגן את השיר שני משוגעים ברדיו", "tool": "radio.play"}
+{"id": "added-9542", "text": "תן לי לשמוע את תכנית החדשות האחרוהב ברדיו", "tool": "radio.play"}
+{"id": "added-9543", "text": "תכוון לראיין סיקרט ברדיו בסלון", "tool": "radio.play"}
+{"id": "added-9544", "text": "שים את החיים האמריקאיים ברדיו ברכב", "tool": "radio.play"}
+{"id": "added-9545", "text": "אני רוצה לשמוע את תכנית דוד לוי", "tool": "radio.play"}
+{"id": "added-9546", "text": "אני חושבת שבוב דילן ברדיו בערך עכשיו", "tool": "radio.play"}
+{"id": "added-9547", "text": "תדליק רדיו לתחנה קלאסית", "tool": "radio.play"}
+{"id": "added-9548", "text": "בבקשה תדליק אחת מהתחנות שהוגדרו מראש", "tool": "radio.play"}
+{"id": "added-9549", "text": "פתח גלגלצ בתשעים ואחד נקודה שמונה אף אם", "tool": "radio.play"}
+{"id": "added-9551", "text": "תריץ שמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9552", "text": "נגן היפ הופ בכאן שמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9554", "text": "נגן מוזיקה רומנטית במאה ושלוש אפ אמ", "tool": "radio.play"}
+{"id": "added-9555", "text": "נגן עומר אדם ברדיו ליד המיטה", "tool": "radio.play"}
+{"id": "added-9556", "text": "העלה עומר אדם ונגן את זה ליד המיטה שלי", "tool": "radio.play"}
+{"id": "added-9557", "text": "מהי התוכנית הנוכחית עם מבחר הצופים המקסימלי בטלוויזיה", "tool": "radio.play"}
+{"id": "added-9558", "text": "תוכל בבקשה לשים מוזיקה", "tool": "radio.play"}
+{"id": "added-9561", "text": "נגן גלצ ברדיו", "tool": "radio.play"}
+{"id": "added-9562", "text": "תוכלי לנגן בבקשה התכנית הזאת בשבילי", "tool": "radio.play"}
+{"id": "added-9563", "text": "נגן לי כאן שמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9564", "text": "הדלק רדיו נגן שני משוגעים כהתראה בבוקר", "tool": "radio.play"}
+{"id": "added-9565", "text": "נגן רדיו עם שירים בלי הפסקה", "tool": "radio.play"}
+{"id": "added-9566", "text": "נגן נועה קירל רדיו", "tool": "radio.play"}
+{"id": "added-9568", "text": "נגן סדרת הופעות חיות של נועה קירל", "tool": "radio.play"}
+{"id": "added-9569", "text": "טוב גווגל נגן שמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9572", "text": "נגן לי את התכנית הכוכב הבא", "tool": "radio.play"}
+{"id": "added-9574", "text": "נגן שם תוכנית רדיו", "tool": "radio.play"}
+{"id": "added-9575", "text": "הפעל תוכנית רדיו", "tool": "radio.play"}
+{"id": "added-9576", "text": "בבקשה כוון את התחנה לשמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9577", "text": "שנה את התחנה לשמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9578", "text": "החלף את התחנה למאה ושלוש אפ אמ", "tool": "radio.play"}
+{"id": "added-9579", "text": "התחל תחנת רדיו פופ", "tool": "radio.play"}
+{"id": "added-9580", "text": "נגן תחנת רדיו של חדשות", "tool": "radio.play"}
+{"id": "added-9581", "text": "נגן לי את התוכנית הכוכב הבא", "tool": "radio.play"}
+{"id": "added-9582", "text": "התחל כאן שמונים ושמונה בתכנית שלוש", "tool": "radio.play"}
+{"id": "added-9583", "text": "תוכנית ברדיוס מאה אף אם", "tool": "radio.play"}
+{"id": "added-9584", "text": "שלום שלום", "tool": "radio.play"}
+{"id": "added-9585", "text": "רדיו", "tool": "radio.play"}
+{"id": "added-9587", "text": "אני רוצה לשמוע חיות כיס", "tool": "radio.play"}
+{"id": "added-9588", "text": "תוכל להתחיל עומר אדם", "tool": "radio.play"}
+{"id": "added-9589", "text": "או קי גוגל אתה יכול להתחיל הארי פוטר", "tool": "radio.play"}
+{"id": "added-9590", "text": "ברדיו לב במדינה תוכלי לנגן מרגיש התכנית", "tool": "radio.play"}
+{"id": "added-9591", "text": "נגן הבוקר בשמונים ושמונה אפ אם", "tool": "radio.play"}
+{"id": "added-9593", "text": "נגן את תחנת המועדפים שלי בתשע בערב", "tool": "radio.play"}
+{"id": "added-9594", "text": "שירים של מאה ושלוש אפ אמ", "tool": "radio.play"}
+{"id": "added-9596", "text": "תשעים ותשע אף אם", "tool": "radio.play"}
+{"id": "added-9597", "text": "נגן גלגלצ ברדיו איי אם", "tool": "radio.play"}
+{"id": "added-9598", "text": "אלכסה נגני שמונים ושמונה אף אם ברדיו", "tool": "radio.play"}
+{"id": "added-9599", "text": "כאן בית", "tool": "radio.play"}
+{"id": "added-9600", "text": "אלכסה תדליקי כאן שמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9601", "text": "נגן רדיו מזרחי", "tool": "radio.play"}
+{"id": "added-9603", "text": "נגן תחנת רדיו מזרחית", "tool": "radio.play"}
+{"id": "added-9604", "text": "אני רוצה שתנגן את הרדיו", "tool": "radio.play"}
+{"id": "added-9605", "text": "תוכל לנגן את הרדיו בבקשה", "tool": "radio.play"}
+{"id": "added-9606", "text": "נגן את התכנית הרצויה של הפאד", "tool": "radio.play"}
+{"id": "added-9608", "text": "תפתח אפליקציית פנדורה ונגן תחנת רדיו כאן שמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9609", "text": "נגן כאן שמונים ושמונה מאפליקצית pandora שלי", "tool": "radio.play"}
+{"id": "added-9610", "text": "פתח פנדורה ונגן כאן שמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9611", "text": "נגן תחנת רדיו מועדפת", "tool": "radio.play"}
+{"id": "added-9612", "text": "איזה תחנות מנגנות מוזיקה טובה הבוקר הזה", "tool": "radio.play"}
+{"id": "added-9613", "text": "מה זה כאן שמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9614", "text": "כוון לתשעים ותשע נקודה חמש אף אם", "tool": "radio.play"}
+{"id": "added-9617", "text": "נגן לי את תכנית הבוקר הזאת בתשעים ואחד נקודה שמונה", "tool": "radio.play"}
+{"id": "added-9618", "text": "תראה לי תכניות קרובות בשמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9619", "text": "נגן משינה ברדיו ברכב", "tool": "radio.play"}
+{"id": "added-9620", "text": "אני יכול להשיג דלילה ברדיו בחדר שינה", "tool": "radio.play"}
+{"id": "added-9621", "text": "אני רוצה את זהבי עצבני ברדיו במטבח", "tool": "radio.play"}
+{"id": "added-9623", "text": "נגני חדשות", "tool": "radio.play"}
+{"id": "added-9624", "text": "בבקשה קראי את מה שקיבלתי במסנגר", "tool": "radio.play"}
+{"id": "added-9625", "text": "נגן פרק אחרון של שירים ושערים", "tool": "radio.play"}
+{"id": "added-9626", "text": "כוון לאגן הים התיכון בבקש", "tool": "radio.play"}
+{"id": "added-9627", "text": "אני רוצה לשמוע הבוקר במאה ושלוש אפ אם", "tool": "radio.play"}
+{"id": "added-9629", "text": "תוכל בבקשה לעזור לי להקשיב לרדיו", "tool": "radio.play"}
+{"id": "added-9630", "text": "נגן רדיוס מאה אף אם בשבילי", "tool": "radio.play"}
+{"id": "added-9631", "text": "כוון את הרדיו ונגן כאן שמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9632", "text": "רדיו בבקשה", "tool": "radio.play"}
+{"id": "added-9633", "text": "כוון מופע של עומר", "tool": "radio.play"}
+{"id": "added-9634", "text": "בקשה נגן את תכנית הבוקר בתשעים ותשע חמש אף אם", "tool": "radio.play"}
+{"id": "added-9635", "text": "תוכל למצוא את תכנית הבוקר ברדיו מורשת", "tool": "radio.play"}
+{"id": "added-9636", "text": "אני רוצה לשמוע זהבי עצבני במאה ושלוש אפ אמ", "tool": "radio.play"}
+{"id": "added-9637", "text": "התחל את הפלייליסט שלי בגלצ", "tool": "radio.play"}
+{"id": "added-9638", "text": "אני רוצה לשמו חיות כיס בכאן שמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9639", "text": "פתח פנדורה ונגן אימון", "tool": "radio.play"}
+{"id": "added-9640", "text": "פתח ספוטיפיי והתחל אימון", "tool": "radio.play"}
+{"id": "added-9641", "text": "אולי תפתח ספוטיפיי ותפתח אימון", "tool": "radio.play"}
+{"id": "added-9642", "text": "נגני את כאן שמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9643", "text": "נגן תחנת רדיו עם מוזיקת רוק", "tool": "radio.play"}
+{"id": "added-9644", "text": "התחל רדיו רשת גימל", "tool": "radio.play"}
+{"id": "added-9645", "text": "נגן את תחנת הרדיו תשעים ואחת אף אם", "tool": "radio.play"}
+{"id": "added-9646", "text": "ברדיו", "tool": "radio.play"}
+{"id": "added-9647", "text": "נגן תחנת רדיו", "tool": "radio.play"}
+{"id": "added-9648", "text": "התחל תחנת רדיו כאן שמונים ושמונה", "tool": "radio.play"}
+{"id": "added-9649", "text": "לך אל סיריוס ונגן את תחנת ההיפ הופ", "tool": "radio.play"}
+{"id": "added-9650", "text": "אני רוצה לשמוע תכנית אחת בגלצ", "tool": "radio.play"}
+{"id": "added-9651", "text": "נגן נטפליקס בפלייסטיישן ארבע שלי", "tool": "radio.play"}
+{"id": "added-9652", "text": "אולי נגן נטפליקס בלפטופ שלי", "tool": "radio.play"}
+{"id": "added-9653", "text": "olly שדרי סרט טוב בטלוויזיה שלי", "tool": "radio.play"}
+{"id": "added-9654", "text": "נגן סרט טוב בטלוויזיה שלי", "tool": "radio.play"}
+{"id": "added-9659", "text": "תשתמש בתוכנה הזאת", "tool": "radio.play"}
+{"id": "added-9660", "text": "נגן את התוכנית הזאת", "tool": "radio.play"}
+{"id": "added-9661", "text": "פתח את התכנית הזאת", "tool": "radio.play"}
+{"id": "added-9663", "text": "אני רוצה לשמוע כאן שמונים ושמונה", "tool": "radio.play"}
+{"id": "added-1012", "text": "קחי אותי לאתר של ידיעות אחרונות", "tool": "social.post"}
+{"id": "added-13400", "text": "תשלחי הודעה מצחיקה לכל החברים שלי", "tool": "social.post"}
+{"id": "added-15155", "text": "תוכל להעלות את הסלפי האחרון שלי בחשבון הפייסבוק שלי", "tool": "social.post"}
+{"id": "added-15166", "text": "תפרסמי את העסק שלי בטוויטר", "tool": "social.post"}
+{"id": "added-15177", "text": "בקשה צייץ מחדש את ההודעה הזו בטוויטר", "tool": "social.post"}
+{"id": "added-15185", "text": "איחולי יום הולדת", "tool": "social.post"}
+{"id": "added-15186", "text": "ברכות חתונה", "tool": "social.post"}
+{"id": "added-15187", "text": "שתף בפוסט לחברים", "tool": "social.post"}
+{"id": "added-15193", "text": "פרסם סטטוס חדש בפייסבוק זמן לחגוג", "tool": "social.post"}
+{"id": "added-15197", "text": "פרסם בטוויטר את הביקור שלי ליפן", "tool": "social.post"}
+{"id": "added-15208", "text": "פרסם שלום לכולם בפייסבוק", "tool": "social.post"}
+{"id": "added-15215", "text": "שים את זה בפייסבוק", "tool": "social.post"}
+{"id": "added-15216", "text": "צייץ משהו למעני", "tool": "social.post"}
+{"id": "added-15219", "text": "המאמר הזה סופר קול תוכל לשתף את הקישור בפייסבוק למעני", "tool": "social.post"}
+{"id": "added-15221", "text": "וידאו שמשודר ביוטיוב", "tool": "social.post"}
+{"id": "added-15231", "text": "התמונות שלי של הטיול לגואה עלו באינסטגרם", "tool": "social.post"}
+{"id": "added-15242", "text": "סטטוס בפייסבוק עסוק היום", "tool": "social.post"}
+{"id": "added-15245", "text": "בבקשה פרסם לשמעון", "tool": "social.post"}
+{"id": "added-15247", "text": "בבקשה שלח סטטוס לפייסבוק", "tool": "social.post"}
+{"id": "added-15269", "text": "נחמד תוכלי לפרסם את זה כפוסט בפייסבוק שלי", "tool": "social.post"}
+{"id": "added-15271", "text": "פרסמי את זה כפוסט בפייסבוק שלי חחח", "tool": "social.post"}
+{"id": "added-15275", "text": "פרסם שאני שמח בפייסבוק", "tool": "social.post"}
+{"id": "added-15276", "text": "פרסם סטטוס חדש בפייסבוק האומר שאני נהנה ממזג האוויר הנחמד", "tool": "social.post"}
+{"id": "added-15289", "text": "פרסם את ההודעה עכשיו", "tool": "social.post"}
+{"id": "added-15318", "text": "אני רוצה להודות לכולם על ברכות יום ההולדת", "tool": "social.post"}
+{"id": "added-15319", "text": "ציוץ חדש", "tool": "social.post"}
+{"id": "added-15337", "text": "פרסם את הסרטון הזה בפייסבוק", "tool": "social.post"}
+{"id": "added-15342", "text": "הבא את פייסבוק ואחל יום הולדת שמח לארץ אמריקה", "tool": "social.post"}
+{"id": "added-15349", "text": "אני לא מרוצה משופרסל עזור לי בבקשה", "tool": "social.post"}
+{"id": "added-15358", "text": "אולי צייצי לאפל שהאייפון שלי לא עובד", "tool": "social.post"}
+{"id": "added-15359", "text": "תפתחי ציוץ לאפל שהסוללה של האייפון שלי תמיד ריקה", "tool": "social.post"}
+{"id": "added-15364", "text": "תוכל ליידע את אמאזון שכיסוי הסלולרי החדש הזה הוא זבל", "tool": "social.post"}
+{"id": "added-15370", "text": "תוכל לצייץ לאסף לאמור שהאפליקציה שלהם קרסה", "tool": "social.post"}
+{"id": "added-15374", "text": "פרסמי את הדברים הבאים כסטטוס בפייסבוק", "tool": "social.post"}
+{"id": "added-15375", "text": "פרסמי בבקשה סטטוס בטוויטר שאומר", "tool": "social.post"}
+{"id": "added-15379", "text": "תשימי את התמונה הזו כפוסט בפייסבוק שלי", "tool": "social.post"}
+{"id": "added-15381", "text": "צייץ ל lfi ותיידע אותם שהאפליקציה שלי נפלה", "tool": "social.post"}
+{"id": "added-15382", "text": "תוכל להתקשר לסמסונג ולהגיד שמכונת הכביסה שלי עולה באש", "tool": "social.post"}
+{"id": "added-15387", "text": "צייצי את המיקום הנוכחי שלי", "tool": "social.post"}
+{"id": "added-15388", "text": "תגיד לקבוצת הפייסבוק שלי שהגעתי", "tool": "social.post"}
+{"id": "added-15396", "text": "בבקשה תגישי תלונה לפוקס", "tool": "social.post"}
+{"id": "added-15397", "text": "תאמר להם שהתורים שלהם היו ארוכים מדי", "tool": "social.post"}
+{"id": "added-15399", "text": "העבר תלונה לפלאפון על בעיות ברשת", "tool": "social.post"}
+{"id": "added-15401", "text": "פתח טוויטר שלח הודעה", "tool": "social.post"}
+{"id": "added-15402", "text": "צייץ שהמוצר הזה עלוב", "tool": "social.post"}
+{"id": "added-15409", "text": "תפתחי טוויטר תקלידי את התלונה שלי ותפרסמי במכון התקנים", "tool": "social.post"}
+{"id": "added-15413", "text": "תשיגי לי בן אדם בהקדם האפשרי", "tool": "social.post"}
+{"id": "added-15421", "text": "תשלח את ההודעה הזו לפלאפון בטוויטר", "tool": "social.post"}
+{"id": "added-15427", "text": "אלכסה פרסמי תמונה מהפלאפון שלי בפייסבוק", "tool": "social.post"}
+{"id": "added-15436", "text": "צייץ תלונה לאתר של שיין", "tool": "social.post"}
+{"id": "added-15444", "text": "שני דיסלייקים לשלמה ארצי בזאפה", "tool": "social.post"}
+{"id": "added-15448", "text": "שלח ציוץ על ענייני ווליום של סוני", "tool": "social.post"}
+{"id": "added-15454", "text": "צייץ לארקיע אני מאוד כועס שאיבדתם את המזוודות שלי", "tool": "social.post"}
+{"id": "added-15455", "text": "שדר ציוץ לארקיע אני כועס איבדתם את התיקים שלי", "tool": "social.post"}
+{"id": "added-15456", "text": "אני רוצה לשלוח ציוץ לאל על אני כועס שאיבדתם את המזודות שלי", "tool": "social.post"}
+{"id": "added-15457", "text": "הייתה לי בעיה עם ההמבורגר אתה יכול לצייץ להמבורג", "tool": "social.post"}
+{"id": "added-15458", "text": "היה לי שירות גרוע בשופרסל אני צריכה לצייץ להם", "tool": "social.post"}
+{"id": "added-15459", "text": "תשלח תלונה בטוויטר", "tool": "social.post"}
+{"id": "added-15460", "text": "תשלחי תלונה דרך שירות לקוחות בטוויטר", "tool": "social.post"}
+{"id": "added-15462", "text": "תוכלי לצייץ תלונה לשירות הלקוחות של חנות הרהיטים", "tool": "social.post"}
+{"id": "added-15464", "text": "לא קיבלתי את המוצר בזמן שלח ציוץ למשביר לצרכן", "tool": "social.post"}
+{"id": "added-15466", "text": "תגיד להוט שאני עדיין על הקו", "tool": "social.post"}
+{"id": "added-15467", "text": "תגיד להוט שאני שונא אותם", "tool": "social.post"}
+{"id": "added-15471", "text": "תכתבי תלונה למחסני חשמל על הטאבלט שקניתי היום", "tool": "social.post"}
+{"id": "added-15472", "text": "צייצי תלונה לחנות הספרים האינטרנטית", "tool": "social.post"}
+{"id": "added-15475", "text": "תיידע את חברת החשמל שאספקת החשמל קרסה שוב", "tool": "social.post"}
+{"id": "added-15478", "text": "חבר את שירות הלקוחות של אמזון בטוויטר", "tool": "social.post"}
+{"id": "added-15487", "text": "צייץ אורבניקה על הניקיון של החנות שלהם", "tool": "social.post"}
+{"id": "added-15488", "text": "תצייצי בבקשה שבשיפודי ציפורה חיכיתי למשלוח שלי ללא מספר לאשמח", "tool": "social.post"}
+{"id": "added-15503", "text": "ציוץ חדש לשירות הלקוחות", "tool": "social.post"}
+{"id": "added-15508", "text": "siri פתח טוויטר וצייץ בנשיא ארהב מבאס", "tool": "social.post"}
+{"id": "added-15514", "text": "צייץ תלונה לסמסונג", "tool": "social.post"}
+{"id": "added-15516", "text": "בקשה בצע ציוץ לחברת דל על השירות הפגום של המחשב הנייד", "tool": "social.post"}
+{"id": "added-15518", "text": "שלחי תלונה דרך טוויטר לארומה", "tool": "social.post"}
+{"id": "added-15531", "text": "צייץ לשופרסל ואמור להם ששירות הלקוחות שלהם איום ונורא", "tool": "social.post"}
+{"id": "added-15532", "text": "olly צייצי לשופרסל ותגידי להם ששירות הלקוחות שלהם נוראה", "tool": "social.post"}
+{"id": "added-15533", "text": "הולי תשלחי ציוץ למחסני חשמל תגידי להם שיש להם את שירות הלקוחות הכי גרוע", "tool": "social.post"}
+{"id": "added-15538", "text": "צייץ תלונה לשירות לקוחות את הבא", "tool": "social.post"}
+{"id": "added-15541", "text": "שלח ציוץ לדומינוס בקשר למישלוח הגרוע", "tool": "social.post"}
+{"id": "added-15546", "text": "צייץ בקשר לפיצה קרה לפאפא ג'ונס", "tool": "social.post"}
+{"id": "added-15548", "text": "צייץ תלונת סלולרי לסמסונג", "tool": "social.post"}
+{"id": "added-15553", "text": "השיבי ציוץ תגובה שלילי לשירות אמישראגז", "tool": "social.post"}
+{"id": "added-15554", "text": "בבקשה צייץ אל פדקס על שירות באיחור", "tool": "social.post"}
+{"id": "added-15556", "text": "בואי נצייץ להתלונן", "tool": "social.post"}
+{"id": "added-15557", "text": "אני צריכה שתצייצי תלונה", "tool": "social.post"}
+{"id": "added-15558", "text": "פרסם בפייסבוק וואו אני חולה", "tool": "social.post"}
+{"id": "added-15559", "text": "פרסם לטמבלר אני נהנה", "tool": "social.post"}
+{"id": "added-15560", "text": "פרסמי פוסט בפייסבוק אני כועסת", "tool": "social.post"}
+{"id": "added-15565", "text": "תוכלי לעדכן את אל על שאני אף פעם לא קונה יותר אצלהם", "tool": "social.post"}
+{"id": "added-15572", "text": "צייץ תלונה לבורגר קינג", "tool": "social.post"}
+{"id": "added-15581", "text": "olly שלחי ציוץ לחברה", "tool": "social.post"}
+{"id": "added-15583", "text": "צייץ תלונה בקשר למקרר שלי לאל ג'י", "tool": "social.post"}
+{"id": "added-15587", "text": "תפתחי גלריה ותפרסמי פוסט שם תמונה", "tool": "social.post"}
+{"id": "added-15588", "text": "פתח גלריה פרסם שם סרטון", "tool": "social.post"}
+{"id": "added-15592", "text": "צייץ תלונה בזאפה", "tool": "social.post"}
+{"id": "added-15593", "text": "צייץ תלונה בבורגר ראנץ", "tool": "social.post"}
+{"id": "added-15596", "text": "תפרסמי בטוויטר יש לי יום עמוס לפני", "tool": "social.post"}
+{"id": "added-15598", "text": "תפתח סופר פארם ותמצא תלונות", "tool": "social.post"}
+{"id": "added-15609", "text": "צייץ לשירות לקוחות שירות לא טוב ליטר לגרם בחשבון הטוויטר שלי", "tool": "social.post"}
+{"id": "added-15610", "text": "פרסם ציוץ בחשבון שלי לא מרוצה מתאגיד השידור", "tool": "social.post"}
+{"id": "added-15618", "text": "צייצי למשביר לצרכן ותגידי להם שהם גרועים", "tool": "social.post"}
+{"id": "added-15625", "text": "תצייצי תלונה", "tool": "social.post"}
+{"id": "added-15626", "text": "תצייצי בבקשה תלונה להוט על שירות לקוחות גרוע", "tool": "social.post"}
+{"id": "added-15632", "text": "אוקי גוגל צייץ ששירות הלקוחות של פטרה הוא נוראי", "tool": "social.post"}
+{"id": "added-15634", "text": "אוקיי גוגל צייץ איזה אידיוט הבעלים של תחנת הדלק", "tool": "social.post"}
+{"id": "added-15635", "text": "צייץ למקדונלדס בקניון עופר יש שירות איום ונורא", "tool": "social.post"}
+{"id": "added-15639", "text": "צייץ למעני את התלונה על חנק ניקוז", "tool": "social.post"}
+{"id": "added-15647", "text": "צייץ תלונה להט", "tool": "social.post"}
+{"id": "added-15651", "text": "שלחי דוח לשירות לקוחות", "tool": "social.post"}
+{"id": "added-15652", "text": "עזרה בתלונה לשירות לקוחות", "tool": "social.post"}
+{"id": "added-15655", "text": "שלח ציוץ לשירות לקוחות של גוגל שהפלאפון נקסוס החדש שלי הפסיק לעבוד עזרה בבקשה", "tool": "social.post"}
+{"id": "added-15656", "text": "צייץ הודעה לקפה לנדוור שאני עדין מחכה למשלוח שלי", "tool": "social.post"}
+{"id": "added-15661", "text": "פרסם את הכניסה האחרונה שלי לטוויטר בנאסא", "tool": "social.post"}
+{"id": "added-15670", "text": "שלח ציוץ תלונה", "tool": "social.post"}
+{"id": "added-15672", "text": "צייץ לאפל בקשר לאי קבלת אייפון ששלחתי לתיקון בשבוע שעבר", "tool": "social.post"}
+{"id": "added-15676", "text": "בקשה הוסף תלונה בקשר לשירות בציוץ למקדולנדס", "tool": "social.post"}
+{"id": "added-15686", "text": "היי הפריט שלי שקניתי ממישהו לא תקין", "tool": "social.post"}
+{"id": "added-15693", "text": "צייץ שהיה חרק בחבילת השוקולד", "tool": "social.post"}
+{"id": "added-15695", "text": "צייץ לשרות צרכנים שאני מאוד מאוכזב מהאינטראקציה האחרונה שלי", "tool": "social.post"}
+{"id": "added-15700", "text": "מוצרים שפג תוקפם בשוק האחרון", "tool": "social.post"}
+{"id": "added-15703", "text": "צייץ להודיס שנגמרים להם המידות מהר מדי", "tool": "social.post"}
+{"id": "added-15706", "text": "צייץ ב", "tool": "social.post"}
+{"id": "added-15707", "text": "בוא נשלח ציוץ", "tool": "social.post"}
+{"id": "added-15708", "text": "תשלח תלונה על השירות הראשון", "tool": "social.post"}
+{"id": "added-15721", "text": "תצייצי פרצוף נגעל לארומה", "tool": "social.post"}
+{"id": "added-15723", "text": "עדכני סטטוס שמח בפייסבוק", "tool": "social.post"}
+{"id": "added-15725", "text": "אני רוצה לפרסם סטטוס בטוויטר", "tool": "social.post"}
+{"id": "added-15731", "text": "הולי צייצי הודעה לסלקום ותגידי להם שאני מקבל שירות גרוע", "tool": "social.post"}
+{"id": "added-15732", "text": "צייץ אל סמסונג ותגיד להם להפסיק להרוג אנשים עם המוצרים שלהם", "tool": "social.post"}
+{"id": "added-15736", "text": "תשלח ביקורת שלילית על החברה", "tool": "social.post"}
+{"id": "added-12121", "text": "תזמין לי מונית לאשדוד לעוד חצי שעה", "tool": "taxi.order"}
+{"id": "added-12144", "text": "אני הולך לצ'יינהטאון בעוד חצי שעה תזמיני לי אובר", "tool": "taxi.order"}
+{"id": "added-12159", "text": "תוכל להזמין מונית למעני", "tool": "taxi.order"}
+{"id": "added-12160", "text": "תוכל להזמין מונית מחר", "tool": "taxi.order"}
+{"id": "added-12161", "text": "תוכל להזמין מונית אחרי שיצאתי למשרד", "tool": "taxi.order"}
+{"id": "added-12174", "text": "תזמיני לי גט טקסי לעכשיו", "tool": "taxi.order"}
+{"id": "added-12181", "text": "שלח אלי מונית ממש עכשיו", "tool": "taxi.order"}
+{"id": "added-12205", "text": "בבקשה תזמיני מונית לבית שלי בעוד חמש עשרה דקות", "tool": "taxi.order"}
+{"id": "added-12206", "text": "אני צריך מונית שתיקח אותי לשדה התעופה בקשה", "tool": "taxi.order"}
+{"id": "added-12212", "text": "קרה למונית לשדה התעופה", "tool": "taxi.order"}
+{"id": "added-12213", "text": "מצא מונית מפה לשדה תעופה", "tool": "taxi.order"}
+{"id": "added-12232", "text": "חפש מונית לחזור הביתה", "tool": "taxi.order"}
+{"id": "added-12236", "text": "תזמן מונית מהבית שלי", "tool": "taxi.order"}
+{"id": "added-12244", "text": "תזמיני מונית ללכת לסרטים באחד", "tool": "taxi.order"}
+{"id": "added-12248", "text": "olly מצאי את המונית הקרובה ביותר", "tool": "taxi.order"}
+{"id": "added-12298", "text": "בואו נקח מונית", "tool": "taxi.order"}
+{"id": "added-12299", "text": "קרה למונית בשבילי olly", "tool": "taxi.order"}
+{"id": "added-12322", "text": "הזמן מונית", "tool": "taxi.order"}
+{"id": "added-12329", "text": "הזמן מוניות הדרום", "tool": "taxi.order"}
+{"id": "added-12352", "text": "תזמיני מונית אל ה שדה תעופה למחר בבוקר", "tool": "taxi.order"}
+{"id": "added-12363", "text": "הזמן את המונית הפנויה הכי קרובה אליי", "tool": "taxi.order"}
+{"id": "added-12377", "text": "תביא לי מונית", "tool": "taxi.order"}
+{"id": "added-12383", "text": "מצא מונית להזמין", "tool": "taxi.order"}
+{"id": "added-12451", "text": "תתפוס טראמפ", "tool": "taxi.order"}
+{"id": "added-12452", "text": "העבר אותי לשדה התעופה", "tool": "taxi.order"}
+{"id": "added-12464", "text": "צריך מונית מחר בשמונה בבוקר", "tool": "taxi.order"}
+{"id": "added-12478", "text": "מצא נהג מונית פנוי הערב אחרי עשר בערב", "tool": "taxi.order"}
+{"id": "added-12527", "text": "השג לי את המספר של שירות מוניות מקומי", "tool": "taxi.order"}
+{"id": "added-12548", "text": "אני צריך הסעה הביתה", "tool": "taxi.order"}
+{"id": "added-12553", "text": "תזמיני לי מונית שהולך למיקום", "tool": "taxi.order"}
+{"id": "added-12554", "text": "אני צריך להגיע למקום תתקשר למונית", "tool": "taxi.order"}
+{"id": "added-12558", "text": "תזמיני לי בבקשה מונית בגט טקסי", "tool": "taxi.order"}
+{"id": "added-12608", "text": "קבע איסוף מונית ליום שני בצהריים", "tool": "taxi.order"}
+{"id": "added-12656", "text": "אני צריכה מונית למחר בשמונה בבוקר שתיקח אותי לעבודה", "tool": "taxi.order"}
+{"id": "added-12710", "text": "קרה למונית", "tool": "taxi.order"}
+{"id": "added-12711", "text": "תזמין גט טקסי", "tool": "taxi.order"}
+{"id": "added-12712", "text": "מצא לי הסעה לקניון שבעת הכוכבים בקשה", "tool": "taxi.order"}
+{"id": "added-12715", "text": "תזמיני מונית שתאסוף אותי עכשיו", "tool": "taxi.order"}
+{"id": "added-12716", "text": "הזמן גט טקסי שתביא אותי למסעדת השף", "tool": "taxi.order"}
+{"id": "added-12745", "text": "הזמן מונית להסוף אותי עכשיו", "tool": "taxi.order"}
+{"id": "added-12779", "text": "תזמיני את האובר הכי קרובה", "tool": "taxi.order"}
+{"id": "added-12781", "text": "בקש מונית ממוניות שירות", "tool": "taxi.order"}
+{"id": "added-12844", "text": "הזמן מונית למשרד למעני", "tool": "taxi.order"}
+{"id": "added-12877", "text": "הזמן מונית להסוף במיקום הנוכחי שלי תוך זמן של שעה אחת", "tool": "taxi.order"}
+{"id": "added-12888", "text": "תזמין לי מונית שתיקח אותי לשדה התעופה ביום שישי בחמש וחצי בבוקר", "tool": "taxi.order"}
+{"id": "added-12904", "text": "בקשה הזמן את המונית הבאה", "tool": "taxi.order"}
+{"id": "added-12905", "text": "בקשה שמור מקום למונית הבאה בתשע בבוקר", "tool": "taxi.order"}
+{"id": "added-12919", "text": "פתח את אפליקציה מונית והשג לי מכונית בקשה", "tool": "taxi.order"}
+{"id": "added-5128", "text": "אשר כרטיס נסיעה לאשדוד", "tool": "ticket.book"}
+{"id": "added-12125", "text": "היי הולי אני רוצה ללכת להתאמן ביבנה ביום רביעי", "tool": "ticket.book"}
+{"id": "added-12127", "text": "אני צריך לנסוע לאשדוד בחמש בבוקר ביום ראשון ברכבת", "tool": "ticket.book"}
+{"id": "added-12149", "text": "הולי תזמיני כרטיס לתל אביב ברכבת ישראל ליום שישי הזה בחמש אחר הצהריים", "tool": "ticket.book"}
+{"id": "added-12150", "text": "הולי תזמיני לי כרטיס לתל אביב ברכבת ישראל בסוף השבוע הזה", "tool": "ticket.book"}
+{"id": "added-12162", "text": "תוכל להזמין כרטיס רכבת", "tool": "ticket.book"}
+{"id": "added-12165", "text": "הזמן את כרטיס רכבת מושב במחלקה הראשונה שלי ממנהטן לניו יורק", "tool": "ticket.book"}
+{"id": "added-12166", "text": "תזמין את כרטיס הרכבת שלי מלאס וגאס ללוס אנג'לס", "tool": "ticket.book"}
+{"id": "added-12217", "text": "הזמן לי כרטיס טיסה", "tool": "ticket.book"}
+{"id": "added-12233", "text": "גוגל כרטיסי רכבת לירושלים", "tool": "ticket.book"}
+{"id": "added-12235", "text": "תזמיני בבקשה כרטיס רכבת לסוף השבוע הזה", "tool": "ticket.book"}
+{"id": "added-12281", "text": "תזמיני בבקשה כרטיס רכבת מתל אביב לאשדוד", "tool": "ticket.book"}
+{"id": "added-12291", "text": "כרטיס לאשדוד", "tool": "ticket.book"}
+{"id": "added-12306", "text": "הזמן כרטיס מחלקה ראשונה לרכבת הבאה לאילת", "tool": "ticket.book"}
+{"id": "added-12307", "text": "חפשי לשני כרטיסי רכבת של יום שלישי אל חיפה", "tool": "ticket.book"}
+{"id": "added-12308", "text": "תזמין לי כרטיס רכבת", "tool": "ticket.book"}
+{"id": "added-12325", "text": "מחלקת עסקים", "tool": "ticket.book"}
+{"id": "added-12339", "text": "הזמן כרטיס רכבת ליחיד כיוון אחד ליום שלישי בתשע בבוקר", "tool": "ticket.book"}
+{"id": "added-12340", "text": "אתה יכול להזמין בבקשה כרטיסי רכבת לשניים ליום שישי", "tool": "ticket.book"}
+{"id": "added-12380", "text": "רכישה חוזרת של כרטיס רכבת אחרון ליבנה", "tool": "ticket.book"}
+{"id": "added-12381", "text": "תזמיני כרטיס רכבת מתל אביב ישראל לחיפה ישראל", "tool": "ticket.book"}
+{"id": "added-12394", "text": "תקני לי כרטיס רכבת להיום לעיר יבנה", "tool": "ticket.book"}
+{"id": "added-12453", "text": "הזמן את הדיל הטוב ביותר של הרכבת", "tool": "ticket.book"}
+{"id": "added-12461", "text": "רכש כרטיס רכבת", "tool": "ticket.book"}
+{"id": "added-12468", "text": "מצאי לי כרטיס רכבת לאשדוד", "tool": "ticket.book"}
+{"id": "added-12469", "text": "קנה כרטיס לניו יורק ברכבת", "tool": "ticket.book"}
+{"id": "added-12470", "text": "תזמין כרטיס לעזוב בבוקר", "tool": "ticket.book"}
+{"id": "added-12488", "text": "תזמיני לי כרטיס רכבת לאשדוד ביום שלישי הבא", "tool": "ticket.book"}
+{"id": "added-12511", "text": "נסיעות הזמן כרטיס רכבת", "tool": "ticket.book"}
+{"id": "added-12536", "text": "תזמיני לי כרטיס רכבת לאשדוד", "tool": "ticket.book"}
+{"id": "added-12537", "text": "מצא לי את כרטיס לרכבת הזול ביותר לבאר שבע", "tool": "ticket.book"}
+{"id": "added-12575", "text": "אני צריך לנסוע לחיפה תזמין כרטיס רכבת", "tool": "ticket.book"}
+{"id": "added-12593", "text": "אולי תקנה לי כרטיס רכבת לחיפה", "tool": "ticket.book"}
+{"id": "added-12606", "text": "אני צריך להביא כרטיס דרך רכבת ליבנה מאשדוד", "tool": "ticket.book"}
+{"id": "added-12607", "text": "אני צריך לקנות כרטיס רכבת לאשדוד מחיפה", "tool": "ticket.book"}
+{"id": "added-12627", "text": "תזמין לי כרטיס רכבת לירושלים למחר בבוקר לפני עשר", "tool": "ticket.book"}
+{"id": "added-12654", "text": "בבקשה תזמיני כרטיס רכבת אחד ללוס אנג'לס", "tool": "ticket.book"}
+{"id": "added-12680", "text": "קני לי כרטיס לרכבת לחיפה", "tool": "ticket.book"}
+{"id": "added-12689", "text": "הזמן כרטיס רכבת מכאן ליבנה לשמונה בבוקר היום", "tool": "ticket.book"}
+{"id": "added-12706", "text": "תזמין כרטיס רכבת לזמן הזה", "tool": "ticket.book"}
+{"id": "added-12722", "text": "תזמיני כרטיס רכבת ליבנה", "tool": "ticket.book"}
+{"id": "added-12723", "text": "קנה לי כרטיס ליבנה", "tool": "ticket.book"}
+{"id": "added-12724", "text": "תמצאי לי כרטיס רכבת ליבנה", "tool": "ticket.book"}
+{"id": "added-12748", "text": "אני צריך לקנות כרטיס רכבת", "tool": "ticket.book"}
+{"id": "added-12764", "text": "הזמן כרטיס רכבת ל", "tool": "ticket.book"}
+{"id": "added-12802", "text": "תזמין כרטיס לתל אביב ברכבת", "tool": "ticket.book"}
+{"id": "added-12813", "text": "בקשה הזמן כרטיס רכבת של רכבת ישראל מאשדוד", "tool": "ticket.book"}
+{"id": "added-12814", "text": "בקשה הזמן כרטיס יבנה לאשדוד ביום שלישי", "tool": "ticket.book"}
+{"id": "added-12834", "text": "השג לי כרטיס רכבת לשיקגו היום", "tool": "ticket.book"}
+{"id": "added-12846", "text": "בקשה הזמן כרטיס רכבת מאשדוד לחיפה למחר בבוקר", "tool": "ticket.book"}
+{"id": "added-12854", "text": "פתח את אפליקציה irctc ועבור להזמנת כרטיס", "tool": "ticket.book"}
+{"id": "added-12872", "text": "הזמן למעני כרטיס רכבת לירושלים הבירה", "tool": "ticket.book"}
+{"id": "added-12873", "text": "כרטיס רכבת", "tool": "ticket.book"}
+{"id": "added-12874", "text": "כרטיס רכבת בבקשה", "tool": "ticket.book"}
+{"id": "added-12883", "text": "הזמן כרטיס רכבת בסוף השבוע של העשרים ושישה תל אביב לירושלים", "tool": "ticket.book"}
+{"id": "added-12886", "text": "תזמין לי כרטיס רכבת לניו יורק", "tool": "ticket.book"}
+{"id": "added-12891", "text": "תביאי לי טראמפ ברכבת מקומית מיבנה לאשדוד", "tool": "ticket.book"}
+{"id": "added-12899", "text": "שמור לי מושב ברכבת העשרים במרץ", "tool": "ticket.book"}
+{"id": "added-14646", "text": "ספר לי על כרטיסי הטיסה הכי זולים לתל אביב היום", "tool": "ticket.book"}
+{"id": "added-26", "text": "תנקי את הדירה", "tool": "vacuum.start"}
+{"id": "added-27", "text": "מלוכלך כאן תעשה קצת רעש", "tool": "vacuum.start"}
+{"id": "added-30", "text": "ניקיון זה טוב אבק זה כל כך גרוע תעשה את ניקיון הקסם שלך על השטיח שלי", "tool": "vacuum.start"}
+{"id": "added-31", "text": "שאב את המסדרון", "tool": "vacuum.start"}
+{"id": "added-290", "text": "הפעל שואב אבק", "tool": "vacuum.start"}
+{"id": "added-292", "text": "תדליקי שואב אבק", "tool": "vacuum.start"}
+{"id": "added-635", "text": "הפעל שואב אבק בבקשה", "tool": "vacuum.start"}
+{"id": "added-843", "text": "הפעל רובוט רומבה", "tool": "vacuum.start"}
+{"id": "added-864", "text": "תפעיל את השואב הרובוטי בסלון עכשיו", "tool": "vacuum.start"}
+{"id": "added-1058", "text": "באחת בצהריים היום תפעיל את שואב האבק הרובוטי", "tool": "vacuum.start"}
+{"id": "added-1059", "text": "הפעל את שואב האבק הרובוטי", "tool": "vacuum.start"}
+{"id": "added-1576", "text": "אולי הפעל את שואב האבק", "tool": "vacuum.start"}
+{"id": "added-1599", "text": "תוכלי להפעיל את הרומבה", "tool": "vacuum.start"}
+{"id": "added-1702", "text": "בין עשר לאחת עשרה בבוקר כל יום הדלק את שואב האבק", "tool": "vacuum.start"}
+{"id": "added-1703", "text": "שואב האבק שלי צריך להתחיל לעבוד בין עשר לאחת עשרה בבוקר כל יום", "tool": "vacuum.start"}
+{"id": "added-1924", "text": "תפעילי את שואב האבק", "tool": "vacuum.start"}
+{"id": "added-1925", "text": "הפעל את שואב האבק הרובוטי שלי", "tool": "vacuum.start"}
+{"id": "added-1941", "text": "נקה את הבית", "tool": "vacuum.start"}
+{"id": "added-1943", "text": "התחל ניקיון בית", "tool": "vacuum.start"}
+{"id": "added-2434", "text": "תפעילי את הרומבה", "tool": "vacuum.start"}
+{"id": "added-2517", "text": "איך אני מפעיל את שואב האבק הרובוטי", "tool": "vacuum.start"}
+{"id": "added-2518", "text": "היי הולי איך אני מפעיל את שואב האבק הרובוטי", "tool": "vacuum.start"}
+{"id": "added-2520", "text": "תעזרי לי בבקשה תפעילי את שואב האבק הרובוטי", "tool": "vacuum.start"}
+{"id": "added-2620", "text": "בקשה התחל שואב אבק", "tool": "vacuum.start"}
+{"id": "added-2621", "text": "הפעל שואב אבק עכשיו", "tool": "vacuum.start"}
+{"id": "added-2834", "text": "תן לשואב האבק לעבוד לשעה אחת", "tool": "vacuum.start"}
+{"id": "added-2903", "text": "תפעילי את שואב האבק בבקשה", "tool": "vacuum.start"}
+{"id": "added-2959", "text": "הפעל את שואב האבק", "tool": "vacuum.start"}
+{"id": "added-3840", "text": "תדליק את הרומבה", "tool": "vacuum.start"}
+{"id": "added-3841", "text": "הפעל איי רובוט", "tool": "vacuum.start"}
+{"id": "added-4012", "text": "יתחיל ניקיון", "tool": "vacuum.start"}
+{"id": "added-4013", "text": "בואי נשאב את האבק", "tool": "vacuum.start"}
+{"id": "added-4043", "text": "תפעיל שואב אבק", "tool": "vacuum.start"}
+{"id": "added-4173", "text": "הפעל את שואב האבק והשתמש בו", "tool": "vacuum.start"}
+{"id": "added-5330", "text": "תפעיל עכשיו את שואב האבק ותנקה את הסלון", "tool": "vacuum.start"}
+{"id": "added-5404", "text": "תגרום לרומבה לנקות את המטבח", "tool": "vacuum.start"}
+{"id": "added-5697", "text": "תתחיל לשאוב אבק", "tool": "vacuum.start"}
+{"id": "added-5854", "text": "הפעל את השואב הרובוטי", "tool": "vacuum.start"}
+{"id": "added-6159", "text": "נקה את הרצפה", "tool": "vacuum.start"}

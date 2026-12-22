@@ -19,6 +19,7 @@
 | `blind/` | מבחן עיוור נפרד: הבקשות של העוזר הקודם, עם `baseline.json` משלו ([README](blind/README.md)) |
 | `massive/` | מבחן נפרד: MASSIVE בעברית, שמופה לכלים שלנו (CC BY 4.0), עם `baseline.json` משלו ([README](massive/README.md)) |
 | `transit/` | מבחן נפרד: אוטובוסים, רכבות וניווט, 230 בקשות, עם `baseline.json` משלו ([README](transit/README.md)) |
+| `added/` | מבחן נפרד: 18 כישורים שאין באפליקציה, שמתווספים לרשת אחד אחד, ו-1,728 בקשות של אנשים אליהם ([README](added/README.md)) |
 | `results/` | תוצאות הרצות לפי תאריך ומנוע, להשוואה בין גרסאות |
 
 ## שורה

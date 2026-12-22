@@ -15,7 +15,7 @@ object Help {
         "pack" to OptionSpec(values = CONTEXT + setOf("out-dir", "sign-key"), aliases = mapOf("-o" to "out-dir")),
         "bench" to OptionSpec(
             flags = setOf("noise", "verbose"),
-            values = CONTEXT + setOf("data", "baseline", "report", "out", "rows", "pack", "learned"),
+            values = CONTEXT + setOf("data", "baseline", "report", "out", "rows", "pack", "learned", "added"),
             aliases = mapOf("-v" to "verbose"),
         ),
         "learn" to OptionSpec(values = CONTEXT + setOf("out-dir", "phrasings"), aliases = mapOf("-o" to "out-dir")),
@@ -101,6 +101,7 @@ object Help {
             """
             Usage: ozer bench [--data DIR] [--baseline FILE] [--report FILE] [--out FILE] [--rows FILE] [--pack ID]
                               [--noise] [--learned DIR]
+                   ozer bench --added DIR --learned DIR [-v]
 
             Runs the NLU benchmark (docs/nlu/evaluation.md) with all installed packs: intent accuracy, slot F1,
             exact match, correct rejection, plans and latency, by intent and by tag. Compound lines tagged
@@ -118,7 +119,9 @@ object Help {
               --noise          add a noisy variant of every line (typos and speech errors; intent only)
               --learned DIR    also report what the assistant does with the learned layer (docs/nlu/learned-layer.md
                                §6): DIR is what `ozer learn` wrote
-              -v, --verbose    print every failed line
+              --added DIR      instead of all that: how well skills are understood that are added to the network of
+                               --learned. DIR has their packs, and requests for them (nlu-data/benchmark/added)
+              -v, --verbose    print every failed line, or every added skill
             """.trimIndent(),
         "learn" to
             """

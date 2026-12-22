@@ -16,7 +16,7 @@ import kotlin.math.sqrt
  */
 class AddedTools internal constructor(
     val tools: List<String>,
-    internal val topics: List<List<String>>,
+    val topics: List<List<String>>,
     private val weights: Weights,
 ) {
     init {
