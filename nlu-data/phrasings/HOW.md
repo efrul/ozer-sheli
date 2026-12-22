@@ -28,6 +28,13 @@ and phone numbers that end in 1234567.
 Do not repeat the examples that the action already has. A request must fit this action and not a neighbouring one. If you
 cannot find 30 honest ones for a narrow action, write fewer; do not pad.
 
+## Requests that no action fits
+
+`none.txt` holds what the assistant cannot serve at all: small talk, half sentences that were not meant for it, and things
+that only another service does ("order me a taxi", "turn on the boiler"). A general question is not one of them ("how do I
+get wine out of a shirt", "how high is Everest"): a web search answers it, so it belongs to `web.search`. Before you write a
+line there, ask of each action whether a person would be content with it.
+
 ## Values
 
 Mark the words of each value, exactly as said and without a joining letter (ל, ב, ה, מ) that is not part of it. Values
