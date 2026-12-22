@@ -3,6 +3,8 @@ package io.github.efrul.ozersheli.ui.skills
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.assist.AnswerParts
 import io.github.efrul.ozersheli.assist.EngineFactory
+import io.github.efrul.ozersheli.assist.PhoneThings
+import io.github.efrul.ozersheli.assist.ThingsHere
 import io.github.efrul.ozersheli.builtins.PureBuiltins
 import io.github.efrul.ozersheli.engine.DefaultAssistantEngine
 import io.github.efrul.ozersheli.engine.EngineOptions
@@ -12,17 +14,24 @@ import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.ResolvedIntent
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.ValueFields
+import io.github.efrul.ozersheli.nlu.InstalledApps
 import io.github.efrul.ozersheli.nlu.NluConfig
 import io.github.efrul.ozersheli.nlu.Recognizer
 import io.github.efrul.ozersheli.nlu.slots.HebrewNumbers
+import io.github.efrul.ozersheli.skills.Example
 import io.github.efrul.ozersheli.skills.PackSource
 import io.github.efrul.ozersheli.skills.PackTester
 import io.github.efrul.ozersheli.skills.SkillRegistry
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The skills screen's view of the packs in use (docs/design/screens.md §8): the catalog, and the answers of sentences
@@ -32,7 +41,11 @@ import java.time.LocalDateTime
  * touches the phone: the answers come from an engine of its own, with only the pure builtins (calculations, dates,
  * zmanim) and no intents, in a dry run.
  */
-class SkillsIndex(private val graph: AppGraph, private val config: NluConfig = NluConfig()) {
+class SkillsIndex(
+    private val graph: AppGraph,
+    private val config: NluConfig = NluConfig(),
+    private val things: PhoneThings = ThingsHere(graph),
+) {
     private val mutex = Mutex()
     private var loaded: Loaded? = null
 
@@ -42,8 +55,24 @@ class SkillsIndex(private val graph: AppGraph, private val config: NluConfig = N
     /** The packs with every sentence that passes its test. */
     suspend fun catalog(): SkillsCatalog = load().let { withContext(Dispatchers.Default) { it.catalog } }
 
-    /** The sentence for "אפשר גם לומר" of the tool [toolId]; null when none passes its tests. */
-    suspend fun sentenceFor(toolId: String): String? = catalog().sentenceFor(toolId)?.text
+    /**
+     * What can be asked on this phone as it is now ([SentencesHere]): the packs whose sentences are known at once, and
+     * then again when those of the other packs were tested.
+     */
+    fun here(): Flow<SkillsCatalog> = flow {
+        val loaded = load()
+        emit(loaded.here(loaded.outline))
+        if (!loaded.tested) emit(loaded.here(loaded.catalog))
+    }.flowOn(Dispatchers.Default)
+
+    /** [skill] with only the sentences that can be asked on this phone, and whether it can do anything here at all. */
+    suspend fun here(skill: Skill): Skill = withContext(Dispatchers.Default) { load().let { it.here(skill, it.fit()) } }
+
+    /** The sentence for "אפשר גם לומר" of the tool [toolId]; null when none passes its tests, or can be asked here. */
+    suspend fun sentenceFor(toolId: String): String? = withContext(Dispatchers.Default) {
+        val loaded = load()
+        loaded.catalog.sentenceFor(toolId)?.let { loaded.fit().of(toolId, loaded.examplesOf(it)) }
+    }
 
     /** [skill] with the answers of its sentences that only read, where they can be worked out here. */
     suspend fun withAnswers(skill: Skill): Skill = withContext(Dispatchers.Default) {
@@ -62,12 +91,15 @@ class SkillsIndex(private val graph: AppGraph, private val config: NluConfig = N
 
     private inner class Loaded(val revision: Int, private val packs: EngineFactory.Loaded) {
         private val registry = packs.registry
-        private val plural = PluralSentences(registry.globalLexicon)
+        private val plural = PluralSentences(registry)
+
+        /** Whether [outline] has every sentence: those of the packs in the app were tested before it was built. */
+        val tested = registry.packs.all { it.source == PackSource.BUNDLED }
 
         val outline = SkillsCatalog.build(registry.packs, registry.categories, tester = null, plural)
 
         val catalog by lazy {
-            if (registry.packs.all { it.source == PackSource.BUNDLED }) {
+            if (tested) {
                 outline
             } else {
                 val tester = PackTester(packs.recognizer, config, toolLookup = { registry.tool(it)?.tool })
@@ -76,6 +108,46 @@ class SkillsIndex(private val graph: AppGraph, private val config: NluConfig = N
         }
 
         val answers by lazy { Answers(graph, registry, packs.recognizer, config) }
+
+        /** Which tools run here, by the apps that were installed when it was asked: asking of all of them is slow. */
+        private var runs: Pair<InstalledApps, ConcurrentHashMap<String, Boolean>>? = null
+
+        /** What can be asked now. It asks the phone, so not on the main thread. */
+        suspend fun fit(): SentencesHere {
+            val apps = graph.appIndex.installedApps()
+            val known = runs?.takeIf { it.first === apps }?.second ?: ConcurrentHashMap<String, Boolean>().also {
+                runs = apps to it
+            }
+            val availability = graph.availability()
+            return SentencesHere(registry, availability, things, graph.settings.keptAnswers.first()) { tool ->
+                known.getOrPut(tool) { availability.runs(tool) }
+            }
+        }
+
+        suspend fun here(catalog: SkillsCatalog): SkillsCatalog = fit().let { fit -> catalog.fitted { here(it, fit) } }
+
+        suspend fun here(skill: Skill, fit: SentencesHere): Skill {
+            val fitting = skill.allSentences.mapNotNull { said ->
+                fit.of(said.toolId, examplesOf(said))?.let { said.copy(text = it) }
+            }
+            return skill.copy(
+                sentences = fitting.take(SkillsCatalog.SENTENCES_PER_SKILL),
+                allSentences = fitting,
+                runsHere = registry.pack(skill.id)?.pack?.tools.orEmpty().any { fit.runs(it.id) },
+            )
+        }
+
+        /**
+         * The examples that [sentence] may be chosen from: the first ones of a tool of the app, and of any other only the
+         * one that passed its test.
+         */
+        fun examplesOf(sentence: SkillSentence): List<Example> {
+            val tool = registry.tool(sentence.toolId) ?: return emptyList()
+            val first = tool.tool.examples.take(SkillsCatalog.EXAMPLES_PER_TOOL)
+            if (tool.source == PackSource.BUNDLED) return first.map { it.copy(text = plural.of(it.text)) }
+            return first.filter { it.text == sentence.text || plural.of(it.text) == sentence.text }.take(1)
+                .map { it.copy(text = sentence.text) }
+        }
     }
 
     /**

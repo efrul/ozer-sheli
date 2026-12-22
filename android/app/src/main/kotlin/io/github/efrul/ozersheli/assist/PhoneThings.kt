@@ -1,0 +1,114 @@
+package io.github.efrul.ozersheli.assist
+
+import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.executors.AutomationNames
+import io.github.efrul.ozersheli.executors.findPending
+import io.github.efrul.ozersheli.platform.AppIndex
+import io.github.efrul.ozersheli.platform.ContactsDirectory
+import io.github.efrul.ozersheli.stt.SpeechHints
+import kotlinx.coroutines.flow.first
+
+/** The kinds of things that a request calls by a name of the user's, and that this phone may not have. */
+enum class Thing { CONTACT, APP, LIST, ITEM, NOTE, AUTOMATION, PLACE, REMINDER }
+
+/**
+ * What there is on this phone to ask about, so that nothing is offered about what is not there: a list that nobody
+ * made, a contact with that name, an app that is not installed (docs/design/screens.md §8).
+ */
+interface PhoneThings {
+    /**
+     * Whether there is a [thing] called [said], as the builtin that gets the name would find it; for a blank one,
+     * whether there is any. [within] is the list of an [Thing.ITEM]. What cannot be known, such as contacts that the
+     * app was not allowed to read, counts as there.
+     */
+    suspend fun has(thing: Thing, said: String, within: String? = null): Boolean
+
+    /** A [thing] that is here, by a name that is good to say in an example; null when there is none. */
+    suspend fun one(thing: Thing, within: String? = null): String?
+}
+
+/** [PhoneThings] of this phone: the app's own data, the installed apps, and the contacts it was allowed to read. */
+class ThingsHere(private val graph: AppGraph) : PhoneThings {
+    private val contacts by lazy { ContactsDirectory(graph.context) }
+
+    override suspend fun has(thing: Thing, said: String, within: String?): Boolean = when (thing) {
+        Thing.CONTACT -> said.isBlank() || !contacts.canRead() || contacts.find(said, limit = 1).isNotEmpty()
+
+        Thing.APP -> said.isBlank() || graph.appIndex.resolve(said) != null
+
+        Thing.LIST -> if (said.isBlank()) graph.lists.allLists().isNotEmpty() else graph.lists.findList(said) != null
+
+        Thing.ITEM -> openItems(within).let { (list, open) ->
+            if (said.isBlank()) open.isNotEmpty() else list != null && graph.lists.findItems(list, said).isNotEmpty()
+        }
+
+        Thing.NOTE ->
+            if (said.isBlank()) {
+                graph.notes.latest() != null
+            } else {
+                graph.notes.findByTitle(said) != null || graph.notes.search(said).isNotEmpty()
+            }
+
+        Thing.AUTOMATION -> graph.automations.all().let { all ->
+            if (said.isBlank()) all.isNotEmpty() else AutomationNames.find(said, all) != AutomationNames.Found.None
+        }
+
+        Thing.PLACE -> said.isBlank() || !addresses()[said].isNullOrBlank()
+
+        Thing.REMINDER ->
+            if (said.isBlank()) {
+                graph.reminders.pendingNow().isNotEmpty()
+            } else {
+                graph.reminders.findPending(mapOf("text" to said), graph.clock.zone) != null
+            }
+    }
+
+    override suspend fun one(thing: Thing, within: String?): String? = when (thing) {
+        // The starred ones come first.
+        Thing.CONTACT -> SpeechHints.contactNames(graph.context, NAMES).pick()
+
+        Thing.APP -> graph.appIndex.all()
+            .sortedBy { app -> KNOWN_APPS.indexOf(app.packageName).takeIf { it >= 0 } ?: KNOWN_APPS.size }
+            .mapNotNull { app -> (app.aliases + app.label).firstOrNull(::isHebrew) }
+            .firstOrNull()
+
+        Thing.LIST -> graph.lists.summaries.first().sortedByDescending {
+            it.total - it.doneCount
+        }.map { it.name }.pick()
+
+        Thing.ITEM -> openItems(within).second.pick()
+
+        Thing.NOTE -> graph.notes.notes.first().map { it.title }.pick()
+
+        Thing.AUTOMATION -> graph.automations.all().filter { it.enabled }.map { it.name.orEmpty() }.pick()
+
+        Thing.PLACE -> null
+
+        Thing.REMINDER -> graph.reminders.pendingNow().map { it.text }.pick()
+    }
+
+    private suspend fun addresses(): Map<String, String?> =
+        graph.settings.assistant.first().let { mapOf("home" to it.homeAddress, "work" to it.workAddress) }
+
+    /** The list called [name], and what is still open in it. */
+    private suspend fun openItems(name: String?): Pair<Long?, List<String>> {
+        val list = name?.let { graph.lists.findList(it)?.id } ?: return null to emptyList()
+        return list to graph.lists.get(list)?.items.orEmpty().filterNot { it.done }.map { it.text }
+    }
+
+    /** The first that reads well inside a sentence: a word or a few, in Hebrew. */
+    private fun List<String>.pick(): String? = map { it.trim() }.firstOrNull { name ->
+        isHebrew(name) && name.length <= LONGEST && name.count { it == ' ' } < WORDS && '\n' !in name
+    }
+
+    private fun isHebrew(name: String): Boolean = name.firstOrNull()?.let { it in 'א'..'ת' } == true
+
+    private companion object {
+        val KNOWN_APPS = AppIndex.ALIASES.keys.toList()
+
+        /** How many contacts are looked at for a name that can be said. */
+        const val NAMES = 30
+        const val WORDS = 3
+        const val LONGEST = 24
+    }
+}

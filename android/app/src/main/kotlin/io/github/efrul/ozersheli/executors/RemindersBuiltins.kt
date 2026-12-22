@@ -228,7 +228,7 @@ class RemindersList(private val reminders: RemindersRepository, private val zone
 }
 
 /** Finds a pending reminder by `id`, or by words of its `text` and its hour in `at`; without them, the next one due. */
-private suspend fun RemindersRepository.findPending(args: Map<String, Any?>, zone: ZoneId): Reminder? {
+internal suspend fun RemindersRepository.findPending(args: Map<String, Any?>, zone: ZoneId): Reminder? {
     Args.long(args, "id")?.let { id -> return get(id)?.takeIf { !it.done } }
     val at = Args.string(args, "at")?.let { ParamValues.parseTime(it) }
     val pending = pendingNow().filter {

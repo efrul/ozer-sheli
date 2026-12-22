@@ -902,6 +902,8 @@
     <string name="skills_search_clear">ניקוי החיפוש</string>
     <string name="skills_try_named">ניסיון: „%1$s”</string>
     <string name="skills_say_all">כל מה שאפשר לבקש</string>
+    <string name="skills_absent">אין כאן אפליקציה שמתאימה</string>
+    <string name="skills_absent_body">הכישור הזה פועל דרך אפליקציה אחרת, והיא לא מותקנת בטלפון.</string>
     <string name="skills_access">הרשאות</string>
     <string name="skills_say">אפשר לבקש</string>
     <string name="skills_also_say">אפשר גם לומר: „%1$s”</string>
