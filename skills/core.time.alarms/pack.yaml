@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.time.alarms
-version: 0.3.2
+version: 0.3.3
 engine: ">=0.5.0"
 name: { he: "שעונים מעוררים וטיימרים", en: "Alarms & timers" }
 description: { he: "כיוון וביטול של שעון מעורר, כיוון ועצירה של טיימר באפליקציית השעון, מעבר לרשימת השעונים, מתי השעון המעורר הבא, וסטופר של העוזר עצמו." }
@@ -245,6 +245,13 @@ tools:
       - text: "סטופר של רבע שעה"
         params: { duration: 900 }
       - "תכווני לי טיימר"
+      # A number alone is minutes, as in the answer to "לכמה זמן?".
+      - text: "טיימר 15"
+        params: { duration: 900 }
+      - text: "תפעילו טיימר לעשרים"
+        params: { duration: 1200 }
+      - text: "טיימר ל-40 שניןת"
+        params: { duration: 40 }
     negatives:
       - "תעיר אותי בשש"
       - "תזכיר לי בעוד עשר דקות להוציא את העוגה"
