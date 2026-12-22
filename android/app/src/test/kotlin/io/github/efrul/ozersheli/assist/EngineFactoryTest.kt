@@ -102,8 +102,10 @@ class EngineFactoryTest {
         val noWaze = object : IntentLauncher {
             val launched = mutableListOf<ResolvedIntent>()
 
+            override fun handles(intent: ResolvedIntent) = intent.packageName != "com.waze"
+
             override suspend fun launch(intent: ResolvedIntent): LaunchResult {
-                if (intent.packageName == "com.waze") return LaunchResult.NoHandler
+                if (!handles(intent)) return LaunchResult.NoHandler
                 launched += intent
                 return LaunchResult.Launched
             }

@@ -1,9 +1,9 @@
 format: ozer-pack/1
 id: core.navigation
-version: 0.6.0
+version: 0.7.0
 engine: ">=0.5.0"
 name: { he: "ניווט", en: "Navigation" }
-description: { he: "ניווט ליעד ב-Waze, ואם אינו מותקן ב-Google Maps או באפליקציית מפות אחרת, גם בלי אינטרנט (Organic Maps, OsmAnd). ברגל, באופניים ובתחבורה ציבורית, וממקום למקום, ב-Google Maps." }
+description: { he: "ניווט ליעד ב-Waze, ואם אינו מותקן ב-Google Maps או באפליקציית מפות אחרת, גם בלי אינטרנט (Organic Maps, OsmAnd), או במובידוס, לפי מה שנבחר בהגדרות. ברגל, באופניים ובתחבורה ציבורית, וממקום למקום, ב-Google Maps." }
 summary: { he: "לנווט ליעד ב-Waze או במפות, גם ברגל ובתחבורה ציבורית" }
 category: navigation
 tags: [navigation, car]
@@ -21,13 +21,15 @@ lexicon:
       here_word: "(המיקום שלי|המקום שלי|כאן|פה)"
 
 lists:
-  # The app "נווט ל…" opens, chosen in the assistant's settings ("ברירות מחדל"); Waze until one is chosen. Its first
-  # name is the chip under the question, so it says "ב".
+  # The app "נווט ל…" opens, chosen in the assistant's settings ("ברירות מחדל"); Waze until one is chosen, or the first
+  # that is installed. Its first name is the chip under the question, so it says "ב". The settings also offer the other
+  # maps apps of the phone, by their package (navigate.geo).
   nav_app:
     - { id: waze, he: [בוויז, בווייז, וויז, ווייז, waze] }
     - { id: gmaps, he: [בגוגל מפות, בגוגל מאפס, גוגל מפות, google maps] }
     - { id: organic, he: [באורגניק מאפס, אורגניק מאפס, organic maps] }
     - { id: osmand, he: [באוסמאנד, אוסמאנד, osmand] }
+    - { id: moovidos, he: [במובידוס, מובידוס, moovidos] }
   saved_place:
     - id: home
       he: [הביתה, לבית, הבית, לבית שלי]
@@ -79,6 +81,10 @@ tools:
         - { call: navigate.maps, args: { destination: "{destination}" }, if: "app == 'gmaps'" }
         - { call: navigate.organic, args: { destination: "{destination}" }, if: "app == 'organic'" }
         - { call: navigate.osmand, args: { destination: "{destination}" }, if: "app == 'osmand'" }
+        - { call: navigate.moovidos, args: { destination: "{destination}" }, if: "app == 'moovidos'" }
+        - call: navigate.geo
+          args: { destination: "{destination}", app: "{app}" }
+          if: "not(app in ['waze', 'gmaps', 'organic', 'osmand', 'moovidos'])"
     confirm: never
     say:
       he: "פתחתי ניווט ל{destination}."
@@ -148,20 +154,25 @@ tools:
   - id: navigate.home
     kind: action
     name: { he: "ניווט הביתה או לעבודה" }
-    description: { he: "ניווט לכתובת הבית או העבודה: ב-Waze לכתובת ששמורה בו, ובלי Waze לכתובת שנשמרה בהגדרות (navigate.saved)." }
+    description: { he: "ניווט לכתובת הבית או העבודה: ב-Waze לכתובת ששמורה בו, ובכל אפליקציה אחרת לכתובת שנשמרה בהגדרות." }
     params:
       place: { type: enum, list: saved_place, required: true, ask: { he: "הביתה או לעבודה?" } }
-    # No `requires`: without Waze, navigate.saved goes to the address saved in the settings.
+      # As in navigate.to: the app of "ברירות מחדל", never said here.
+      app:
+        type: enum
+        list: nav_app
+        required: false
+        default: waze
+        ask: { he: "באיזו אפליקציה לנווט?" }
+        suggest: [waze, gmaps, "תמיד בוויז", "תמיד בגוגל מפות"]
     run:
-      intent:
-        action: android.intent.action.VIEW
-        data: "https://waze.com/ul?favorite={place}&navigate=yes"
-        package: com.waze
-        flags: [NEW_TASK]
-    fallback: [navigate.saved]
+      steps:
+        - { call: navigate.home_waze, args: { place: "{place}" }, if: "app == 'waze'" }
+        - { call: places.saved, as: p, args: { place: "{place}" }, if: "app != 'waze'" }
+        - { call: navigate.to, args: { destination: "{p.address}", app: "{app}" }, if: "app != 'waze'" }
     confirm: never
     say:
-      he: "פתחתי ניווט."
+      he: "פתחתי ניווט {p.to|default:}."
       he.fail: "כדי לנווט הביתה או לעבודה צריך Waze עם כתובת שמורה, או כתובת בהגדרות, בקטע \"מקומות\". אפשר גם לומר את הכתובת עצמה."
     sentences:
       he:
@@ -198,10 +209,29 @@ tools:
       - "תזכיר לי כשאני מגיע הביתה"
       - "מתי אני צריך לצאת לעבודה"
 
+  - id: navigate.home_waze
+    kind: action
+    name: { he: "ניווט הביתה ב-Waze" }
+    description: { he: "פנימי: ניווט לבית או לעבודה ששמורים ב-Waze עצמו. נקרא מ-navigate.home." }
+    params:
+      place: { type: enum, list: saved_place, required: true }
+    # No `requires`: without Waze, navigate.saved goes to the address saved in the settings.
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "https://waze.com/ul?favorite={place}&navigate=yes"
+        package: com.waze
+        flags: [NEW_TASK]
+    fallback: [navigate.saved]
+    confirm: never
+    say:
+      he: "פתחתי ניווט."
+      he.fail: "כדי לנווט הביתה או לעבודה צריך Waze עם כתובת שמורה, או כתובת בהגדרות, בקטע \"מקומות\". אפשר גם לומר את הכתובת עצמה."
+
   - id: navigate.saved
     kind: action
     name: { he: "ניווט לכתובת שמורה" }
-    description: { he: "פנימי: ניווט לכתובת של הבית או העבודה שנשמרה בהגדרות, כשאין Waze. נקרא מ-navigate.home." }
+    description: { he: "פנימי: ניווט לכתובת של הבית או העבודה שנשמרה בהגדרות, כשאין Waze. נקרא מ-navigate.home_waze." }
     params:
       place: { type: enum, list: saved_place, required: true }
     run:
@@ -211,7 +241,7 @@ tools:
     confirm: never
     say:
       he: "פתחתי ניווט {p.to}."
-      he.fail: "כדי לנווט הביתה או לעבודה בלי Waze צריך לשמור את הכתובת בהגדרות, בקטע \"מקומות\". אפשר גם לומר את הכתובת עצמה."
+      he.fail: "כדי לנווט הביתה או לעבודה צריך לשמור את הכתובת בהגדרות, בקטע \"מקומות\". אפשר גם לומר את הכתובת עצמה."
 
   - id: navigate.maps
     kind: action
@@ -259,16 +289,38 @@ tools:
       - "תחפש בגוגל מסעדות"
       - "תנווט לכותל ברגל בגוגל מפות"
 
+  - id: navigate.moovidos
+    kind: action
+    name: { he: "מסלול במובידוס" }
+    description: { he: "כלי פנימי: מסלול בתחבורה ציבורית ליעד, במובידוס. navigate.to קורא לו כשמובידוס נבחר בהגדרות." }
+    params:
+      destination: { type: place, required: true }
+    requires:
+      apps: [ari.moovidos.com]
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "moovidos://route?to={destination.query|url}"
+        package: ari.moovidos.com
+        flags: [NEW_TASK]
+    fallback: [navigate.geo]
+    confirm: never
+    say:
+      he: "פתחתי במובידוס מסלול ל{destination}."
+      he.fail: "לא הצלחתי לפתוח את מובידוס."
+
   - id: navigate.geo
     kind: action
     name: { he: "פתיחה במפות" }
-    description: { he: "כלי פנימי: פותח את היעד בכל אפליקציית מפות שמותקנת." }
+    description: { he: "כלי פנימי: פותח את היעד באפליקציית המפות שנבחרה בהגדרות, או בכל אפליקציית מפות שמותקנת." }
     params:
       destination: { type: place, required: true }
+      app: { type: text, required: false }
     run:
       intent:
         action: android.intent.action.VIEW
         data: "geo:0,0?q={destination.query|url}"
+        package: "{app|default:}"
         flags: [NEW_TASK]
     confirm: never
     say:
