@@ -12,6 +12,7 @@ import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.engine.FollowUp
 import io.github.efrul.ozersheli.engine.PrivacyGate
 import io.github.efrul.ozersheli.engine.Response
+import io.github.efrul.ozersheli.engine.ResultCard
 import io.github.efrul.ozersheli.engine.ResultRow
 import io.github.efrul.ozersheli.engine.Suggestion
 import io.github.efrul.ozersheli.platform.AndroidNotifications
@@ -36,6 +37,10 @@ enum class ResultAction(
     OPEN(R.string.action_open, OzerIcons.OpenInNew),
     CANCEL(R.string.action_cancel, OzerIcons.Close, back = true),
     CONFIRM(R.string.action_confirm, OzerIcons.Check, primary = true),
+
+    /** [CONFIRM] in the words of what it will do, for what cannot be taken back ([confirming]). */
+    SEND(R.string.action_send, OzerIcons.Send, primary = true),
+    DELETE(R.string.action_delete, OzerIcons.Delete, primary = true),
     RETRY(R.string.action_retry, OzerIcons.Restart),
     TYPE_INSTEAD(R.string.action_type_instead, OzerIcons.Keyboard),
     LISTEN_AGAIN(R.string.action_listen_again, OzerIcons.Mic, primary = true),
@@ -114,6 +119,16 @@ enum class ResultAction(
     ;
 
     companion object {
+        private val SENDS = setOf("sms.compose", "sms.send", "map.send", "notifications.reply")
+        private val DELETES = setOf("notes.delete")
+
+        /** The button that lets the tool [toolId] go on, saying what will happen when that is known. */
+        fun confirming(toolId: String?): ResultAction = when (toolId) {
+            in SENDS -> SEND
+            in DELETES -> DELETE
+            else -> CONFIRM
+        }
+
         /** The button that asks for [permission], when the app asks for it at all. */
         fun granting(permission: String?): ResultAction? =
             permission?.let { p -> entries.firstOrNull { it.permission == p } }
@@ -130,6 +145,23 @@ enum class ResultAction(
     }
 }
 
+/**
+ * A message before it goes out: who gets it is small, over what it says, which is what has to be read first
+ * (docs/design/screens.md §3).
+ */
+data class Outgoing(val to: String, val text: String) {
+    companion object {
+        /** From what was said for the params of a tool that sends ([ResultCard.data]); null for any other tool. */
+        fun of(card: ResultCard?): Outgoing? {
+            if (ResultAction.confirming(card?.toolId) != ResultAction.SEND) return null
+            val said = card?.data.orEmpty()
+            val to = (said["contact"] ?: said["from"] ?: said["number"]) as? String ?: return null
+            val text = said["text"] as? String ?: return null
+            return Outgoing(to, text)
+        }
+    }
+}
+
 /** An answer as the sheet draws it ([AnswerSheet]; ADR-0010: cards, not chat bubbles). */
 @Immutable
 data class ResultUi(
@@ -141,6 +173,8 @@ data class ResultUi(
     val lines: List<String> = emptyList(),
     /** Something was done, and not only answered: the sheet says so with a check. */
     val done: Boolean = false,
+    /** A message that waits to be sent, in place of the title. */
+    val outgoing: Outgoing? = null,
     /** "Did you mean" choices. */
     val options: List<Suggestion> = emptyList(),
     /** The answer's items, one a row, in place of [lines] (docs/design/screens.md §18). */
@@ -278,8 +312,10 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
         tone = ResultTone.QUESTION,
         title = summary.removeSuffix(CONFIRM_QUESTION).trimEnd(),
         body = card?.body?.takeUnless { summary.contains(it) },
-        actions = listOf(ResultAction.CANCEL, ResultAction.CONFIRM),
+        outgoing = Outgoing.of(card),
+        actions = listOf(ResultAction.CANCEL, ResultAction.confirming(card?.toolId)),
         token = token,
+        editable = true,
         toolId = card?.toolId,
     )
 
@@ -298,6 +334,7 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
         titleRes = R.string.result_did_you_mean,
         options = options,
         actions = listOf(ResultAction.TYPE_INSTEAD),
+        editable = true,
     )
 
     is Response.NotUnderstood -> AnswerParts.of(say).let { parts ->
@@ -306,6 +343,7 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
             title = parts.first(),
             lines = parts.drop(1),
             actions = listOf(ResultAction.HELP),
+            editable = true,
         )
     }
 
@@ -321,9 +359,11 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
             actions = listOf(
                 when {
                     locked -> ResultAction.UNLOCK
+                    Failures.isInTheWords(reason) -> ResultAction.EDIT
                     else -> ResultAction.granting(MissingAccess.permission(reason)) ?: ResultAction.RETRY
                 },
             ),
+            editable = true,
         )
     }
 }

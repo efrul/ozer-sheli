@@ -753,7 +753,8 @@ class DefaultAssistantEngine(
         if (!confirmed && tool.effectiveConfirm == ConfirmPolicy.ALWAYS) {
             val summary = texts.interpretation(interpretation, now)
             val token = remember(Action.Run(plan, label), now)
-            return Response.NeedsConfirmation(Texts.confirm(summary), texts.card(tool.id, summary), token)
+            val card = texts.card(tool.id, summary).copy(data = texts.values(interpretation, now))
+            return Response.NeedsConfirmation(Texts.confirm(summary), card, token)
         }
         val response = execute(plan, now, label)
         lastRun = if (response is Response.Done) LastRun(interpretation, utterance, now, lastUndo) else null
@@ -1713,6 +1714,10 @@ internal class Summaries(private val registry: SkillRegistry) {
         val name = toolName(interpretation.toolId)
         return if (values.isEmpty()) name else "$name: ${values.joinToString(", ")}"
     }
+
+    /** What was said for each param, by its name, in the words of [interpretation]. */
+    fun values(interpretation: Interpretation, now: LocalDateTime): Map<String, String> =
+        interpretation.params.mapValues { (name, value) -> value(interpretation.toolId, name, value, now) }
 
     /** `תזכורת חדשה (לקנות חלב, מחר ב-08:00)`: what an action was, for "ביטלתי: …". */
     fun named(interpretation: Interpretation, now: LocalDateTime): String {

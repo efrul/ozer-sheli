@@ -313,7 +313,7 @@ class AssistantController(
         when (action) {
             ResultAction.UNDO -> runEngine(lastRequest) { engine.undo() }
 
-            ResultAction.CONFIRM -> {
+            ResultAction.CONFIRM, ResultAction.SEND, ResultAction.DELETE -> {
                 val token = state.value.result?.token ?: return true
                 runEngine(lastRequest) { engine.confirm(token) }
             }

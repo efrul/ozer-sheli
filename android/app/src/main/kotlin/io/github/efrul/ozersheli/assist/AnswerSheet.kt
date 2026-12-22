@@ -133,7 +133,7 @@ internal fun AnswerContent(
 
             stop != null -> StopView(stop)
 
-            else -> AnswerWords(result, onEvent)
+            else -> AnswerWords(result, heard, onEvent)
         }
         if (result.actions.isNotEmpty()) {
             AnswerActions(result.actions, onAction = { onEvent(AssistantEvent.Action(it)) })
@@ -172,15 +172,18 @@ private fun RequestLine(heard: String, onEdit: (() -> Unit)?) {
     }
 }
 
-/** The words of an answer, and its rows. */
+/** The words of an answer to the request [heard], and its rows. */
 @Composable
-private fun AnswerWords(result: ResultUi, onEvent: (AssistantEvent) -> Unit) {
+private fun AnswerWords(result: ResultUi, heard: String?, onEvent: (AssistantEvent) -> Unit) {
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     val inset = Modifier.padding(horizontal = 22.dp)
     val title = result.title ?: result.titleRes?.let { addressedString(it) }.orEmpty()
-    val headline = remember(result, title) {
+    val outgoing = result.outgoing
+    val recipient = outgoing?.let { stringResource(R.string.answer_message_to, it.to) }
+    val headline = remember(result, title, recipient) {
         // The words of a question or of what went wrong are read as they are.
         when {
+            outgoing != null -> Headline(outgoing.text, recipient)
             result.tone == ResultTone.SUCCESS -> Headline.of(title, result.done)
             result.token != null -> Headline.of(title, done = true)
             else -> Headline(title)
@@ -198,7 +201,8 @@ private fun AnswerWords(result: ResultUi, onEvent: (AssistantEvent) -> Unit) {
             modifier = inset.fillMaxWidth(),
         )
     }
-    if (!result.done && headline.label != null && headline.isFigure) {
+    // "17 כפול 23" is not said again under 391 when the request, right above it, said it.
+    if (!result.done && headline.label != null && headline.isFigure && heard?.contains(headline.label) != true) {
         Text(headline.label, style = rowTitleStyle, color = quiet, modifier = inset)
     }
     (listOfNotNull(result.body) + result.lines).forEach { line ->

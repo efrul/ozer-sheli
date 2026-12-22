@@ -136,7 +136,10 @@ data class ResultCard(
     val actions: List<String> = emptyList(),
     /** Something was done, and not only answered. */
     val done: Boolean = false,
-    /** What the tool found, by name, for a card that draws more of it than its words and rows (the ways of a trip). */
+    /**
+     * What the tool found, by name, for a card that draws more of it than its words and rows (the ways of a trip). While
+     * a tool that always asks waits ([Response.NeedsConfirmation]), what was said for each of its params.
+     */
     val data: Map<String, Any?> = emptyMap(),
 )
 

@@ -31,6 +31,7 @@
     <string name="assistant_failed">משהו השתבש. נסו שוב.</string>
     <string name="action_close">סגירה</string>
     <string name="action_confirm">אישור</string>
+    <string name="action_send">שליחה</string>
     <string name="action_delete">מחיקה</string>
     <string name="action_grant_mic">הרשאת מיקרופון</string>
     <string name="action_grant_contacts">גישה לאנשי הקשר</string>
@@ -60,6 +61,8 @@
     <string name="answer_sheet">תשובה</string>
     <string name="answer_edit">עריכת הבקשה</string>
     <string name="answer_done">בוצע</string>
+    <!-- Before a message is sent: who gets it, over what it says. -->
+    <string name="answer_message_to">הודעה אל %1$s</string>
     <string name="rows_then">ואז %1$s</string>
     <string name="stop_code">תחנה %1$s · לפי לוח הזמנים</string>
     <string name="trip_minutes">%1$d דק׳</string>

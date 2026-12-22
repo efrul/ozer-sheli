@@ -515,6 +515,7 @@ class EngineTest {
         val engine = engine()
         val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request("תשלח לאבא שלום")))
         assertEquals("שליחת SMS: 0521234567, שלום. לבצע?", asked.summary)
+        assertEquals(mapOf("number" to "0521234567", "text" to "שלום"), asked.card?.data)
         assertTrue(sms.calls.isEmpty())
         val plan = engine.pendingPlan(asked.token)!!
         assertEquals(listOf("sms.send"), plan.toolIds)

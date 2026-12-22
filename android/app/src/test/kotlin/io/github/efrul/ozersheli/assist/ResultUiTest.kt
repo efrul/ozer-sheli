@@ -189,6 +189,43 @@ class ResultUiTest {
         assertEquals(null, confirm.body)
     }
 
+    /** The answer sketches: who gets it and what it says are apart, and the button says what will happen. */
+    @Test
+    fun `a message is read before it goes out`() {
+        fun ask(tool: String, vararg said: Pair<String, String>) = Response.NeedsConfirmation(
+            "הודעה: אמא, אני בדרך. לבצע?",
+            ResultCard("הודעה", "הודעה: אמא, אני בדרך", tool, data = mapOf(*said)),
+            "t",
+        ).toResultUi("אחר")
+
+        val sms = ask("sms.compose", "contact" to "אמא", "text" to "אני בדרך", "app" to "sms")
+        assertEquals(Outgoing("אמא", "אני בדרך"), sms.outgoing)
+        assertEquals(listOf(ResultAction.CANCEL, ResultAction.SEND), sms.actions)
+        assertTrue("the words can be fixed", sms.editable)
+        assertEquals(Outgoing("דני", "כן"), ask("notifications.reply", "from" to "דני", "text" to "כן").outgoing)
+        // The place of the phone has no words of its own.
+        val place = ask("map.send", "contact" to "אמא")
+        assertEquals(null, place.outgoing)
+        assertEquals(ResultAction.SEND, place.actions.last())
+
+        val delete = ask("notes.delete", "note" to "קוד הכניסה")
+        assertEquals(null, delete.outgoing)
+        assertEquals(ResultAction.DELETE, delete.actions.last())
+        assertEquals(ResultAction.CONFIRM, ask("translate.screen").actions.last())
+    }
+
+    @Test
+    fun `a request that did not work can be fixed, and is tried again only when that can help`() {
+        fun failed(reason: String) = Response.Failed("לא הצלחתי.", reason).toResultUi("אחר")
+        assertEquals(listOf(ResultAction.EDIT), failed("moovidos: to_not_found").actions)
+        assertEquals(listOf(ResultAction.RETRY), failed("moovidos: timeout").actions)
+        assertEquals(listOf(ResultAction.GRANT_LOCATION), failed("permission ACCESS_FINE_LOCATION").actions)
+        assertTrue(failed("moovidos: timeout").editable)
+        assertTrue(Response.NotUnderstood("לא הבנתי.").toResultUi("אחר").editable)
+        // What is typed after a question is its answer, and not the request again.
+        assertEquals(false, Response.NeedsInput("לכמה זמן?", "duration", emptyList()).toResultUi("אחר").editable)
+    }
+
     @Test
     fun `what waits behind the lock offers to unlock the phone`() {
         val say = "הטלפון נעול. לבקשה הזו צריך קודם לפתוח את הנעילה."

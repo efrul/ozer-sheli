@@ -14,6 +14,11 @@ internal object Failures {
 
     private val LOCATION = setOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
 
+    private val WORDS = setOf("${MOOVIDOS}to_not_found", "${MOOVIDOS}from_not_found")
+
+    /** What failed is what was said, a place that nobody knows: the same request again would fail the same way. */
+    fun isInTheWords(reason: String?): Boolean = reason in WORDS
+
     /** The text for a failure's `reason`, or null when the tool's own text is the better one. */
     @StringRes
     fun text(reason: String?): Int? = when {
