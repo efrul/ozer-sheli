@@ -22,13 +22,16 @@ internal enum class NodeKind { START, END, WORDS, PROCLITIC, SLOT }
 internal class TemplateNode(
     val id: Int,
     val kind: NodeKind,
-    val keys: Set<String> = emptySet(),
+    words: NodeWords = NodeWords.NONE,
     val stack: String = "",
     val slotName: String = "",
     val slot: SlotSpec? = null,
-    /** Skeleton keys ([HebrewNormalizer.skeleton]) of [keys], for ktiv male/haser variants. */
-    val skeletons: Set<String> = skeletonsOf(keys),
 ) {
+    val keys: Set<String> = words.keys
+
+    /** Skeleton keys ([HebrewNormalizer.skeleton]) of [keys], for ktiv male/haser variants. */
+    val skeletons: Set<String> = words.skeletons
+
     var next: IntArray = IntArray(0)
 
     /** For a proclitic node: a slot may follow it directly, so it can also take unvalidated ("weak") splits. */
@@ -40,16 +43,20 @@ internal class TemplateNode(
         NodeKind.SLOT -> "{$slotName}"
         else -> kind.name
     }
+}
+
+/** The words of a [TemplateNode]: their [keys], and the skeletons of those. */
+internal class NodeWords(val keys: Set<String>) {
+    val skeletons: Set<String> = keys.mapTo(LinkedHashSet()) { HebrewNormalizer.skeleton(it) }.toSet()
 
     companion object {
-        fun skeletonsOf(keys: Set<String>): Set<String> = keys.mapTo(HashSet()) { HebrewNormalizer.skeleton(it) }
+        val NONE = NodeWords(emptySet())
     }
 }
 
 /**
  * One template compiled for matching.
  *
- * @property anchors keys of words that every useful match contains at least one of (for the prefilter).
  * @property alwaysCandidate true when no anchor set exists (templates made only of typed slots): always matched.
  */
 internal class CompiledTemplate(
@@ -57,9 +64,15 @@ internal class CompiledTemplate(
     val intentIndex: Int,
     val scope: Int,
     val nodes: Array<TemplateNode>,
-    val anchors: Set<String>,
+    anchors: Set<String>,
     val alwaysCandidate: Boolean,
 ) {
+    /** An array and not a set: they are read once, to build the prefilter, and there are over a thousand templates. */
+    private val anchorKeys: Array<String> = anchors.toTypedArray()
+
+    /** Keys of words that every useful match contains at least one of (for the prefilter). */
+    val anchors: Set<String> get() = anchorKeys.toSet()
+
     val start: TemplateNode get() = nodes[0]
     val endId: Int get() = nodes.size - 1
 
@@ -70,7 +83,7 @@ internal class CompiledTemplate(
     val onlyApp: Boolean = nodes.size == 3 && nodes[1].kind == NodeKind.SLOT && nodes[1].slot?.type == SlotType.APP
 
     /** Keys of every literal word in the template. */
-    val literalKeys: Set<String> = nodes.flatMapTo(HashSet()) { it.keys }
+    val literalKeys: Set<String> get() = nodes.flatMapTo(HashSet()) { it.keys }
 
     /**
      * Whether a slot lies on every way through the template, so that a match without any slot value skipped it:
@@ -111,26 +124,32 @@ internal class CompiledTemplate(
  * proclitic node, which matches a split-off prefix ("לרשימת", "בוויז") or a separate one ("ל 0541234567").
  * A word glued to a group of single words is concatenated with them ("תזכורת[ות]"), as in hassil.
  *
- * What templates have in common (a rule, a verb's forms, a word) is worked out once and kept in the compiler; [words]
- * may be shared by the compilers of several lexicons. Not thread-safe.
+ * What templates have in common (a rule, a verb's forms, a word) is worked out once, and held once by all of them;
+ * [words] may be shared by the compilers of several lexicons. Not thread-safe.
  */
 internal class TemplateCompiler(
     private val lexicon: Lexicon,
-    private val words: WordTokens = WordTokens(),
+    private val words: Words = Words(),
     private val slotVocabulary: (SlotSpec) -> Set<String> = { emptySet() },
 ) {
-    /** The word tokens of literal texts, each text tokenized once: the same few words fill all the templates. */
-    class WordTokens {
-        private val byText = HashMap<String, List<Token>>()
+    /** What is made of literal texts, once for each: the same few words fill all the templates. */
+    class Words {
+        private val tokens = HashMap<String, List<Token>>()
+        private val nodes = HashMap<List<String>, NodeWords>()
 
-        fun of(text: String): List<Token> =
-            byText.getOrPut(text) { Tokenizer.tokenize(text).filter { it.type != TokenType.PUNCT } }
+        /** The word tokens of [text]. */
+        fun tokens(text: String): List<Token> =
+            tokens.getOrPut(text) { Tokenizer.tokenize(text).filter { it.type != TokenType.PUNCT } }
+
+        /** A node's words, the same ones for the same [keys] in the same order. */
+        fun node(keys: Collection<String>): NodeWords {
+            val list = keys.toList()
+            return nodes.getOrPut(list) { NodeWords(list.toSet()) }
+        }
     }
 
     /** A verb's forms: the one-word ones, which share a node, and the others word by word. */
-    private class VerbWords(val singles: Set<String>, val multi: List<List<Token>>) {
-        val skeletons: Set<String> = TemplateNode.skeletonsOf(singles)
-    }
+    private class VerbWords(val singles: NodeWords, val multi: List<List<Token>>)
 
     private val parsedRules = HashMap<String, SequenceElement>()
     private val verbWords = HashMap<String, VerbWords>()
@@ -169,7 +188,7 @@ internal class TemplateCompiler(
 
     private class Result(val frontier: List<Int>, val mandatoryLiteral: Boolean)
 
-    private fun wordTokens(text: String): List<Token> = words.of(text)
+    private fun wordTokens(text: String): List<Token> = words.tokens(text)
 
     private fun verbWords(forms: List<String>): VerbWords {
         val singles = LinkedHashSet<String>()
@@ -182,7 +201,7 @@ internal class TemplateCompiler(
                 else -> multi += tokens
             }
         }
-        return VerbWords(singles, multi)
+        return VerbWords(words.node(singles), multi)
     }
 
     /** Whether some reading of the template ([nodes], edges to larger ids) has no literal word but [WEAK_ANCHORS]. */
@@ -204,17 +223,18 @@ internal class TemplateCompiler(
 
         fun add(
             kind: NodeKind,
-            keys: Set<String> = emptySet(),
+            words: NodeWords = NodeWords.NONE,
             stack: String = "",
             slotName: String = "",
             slot: SlotSpec? = null,
-            skeletons: Set<String> = TemplateNode.skeletonsOf(keys),
         ): TemplateNode {
-            val node = TemplateNode(nodes.size, kind, keys, stack, slotName, slot, skeletons)
+            val node = TemplateNode(nodes.size, kind, words, stack, slotName, slot)
             nodes += node
             edges.add(LinkedHashSet())
             return node
         }
+
+        private fun addWords(keys: Collection<String>): TemplateNode = add(NodeKind.WORDS, words.node(keys))
 
         fun link(frontier: List<Int>, to: Int) {
             for (f in frontier) edges[f] += to
@@ -300,7 +320,7 @@ internal class TemplateCompiler(
                     add(NodeKind.PROCLITIC, stack = token.key)
                 } else {
                     mandatory = true
-                    add(NodeKind.WORDS, keys = setOf(token.key))
+                    addWords(listOf(token.key))
                 }
                 link(f, node.id)
                 f = listOf(node.id)
@@ -325,7 +345,7 @@ internal class TemplateCompiler(
                 if (word != null && !isProclitic(word, glue)) singles += word.key else others += alt
             }
             if (singles.isNotEmpty()) {
-                val node = add(NodeKind.WORDS, keys = singles)
+                val node = addWords(singles)
                 link(frontier, node.id)
                 out += node.id
             }
@@ -349,12 +369,12 @@ internal class TemplateCompiler(
                     ?: fail(element.pos, "unknown verb ~${element.name} (not in the lexicon)")
                 verbWords(forms)
             }
-            if (verb.singles.isEmpty() && verb.multi.isEmpty()) {
+            if (verb.singles.keys.isEmpty() && verb.multi.isEmpty()) {
                 fail(element.pos, "verb ~${element.name} has no forms")
             }
             val out = ArrayList<Int>()
-            if (verb.singles.isNotEmpty()) {
-                val node = add(NodeKind.WORDS, keys = verb.singles, skeletons = verb.skeletons)
+            if (verb.singles.keys.isNotEmpty()) {
+                val node = add(NodeKind.WORDS, verb.singles)
                 link(frontier, node.id)
                 out += node.id
             }
@@ -364,7 +384,7 @@ internal class TemplateCompiler(
                     val node = if (token.type == TokenType.PROCLITIC) {
                         add(NodeKind.PROCLITIC, stack = token.key)
                     } else {
-                        add(NodeKind.WORDS, keys = setOf(token.key))
+                        addWords(listOf(token.key))
                     }
                     link(f, node.id)
                     f = listOf(node.id)
@@ -406,14 +426,14 @@ internal class TemplateCompiler(
             if (suffixes.any { it.isNotEmpty() && HebrewLetters.isProcliticStack(it) && it.length == 1 }) return null
             var f = frontier
             for (token in tokens.dropLast(1)) {
-                val node = add(NodeKind.WORDS, keys = setOf(token.key))
+                val node = addWords(listOf(token.key))
                 link(f, node.id)
                 f = listOf(node.id)
             }
             val keys = LinkedHashSet<String>()
             for (suffix in suffixes) keys += HebrewNormalizer.key(last.text + suffix)
             if (group.optional) keys += last.key
-            val node = add(NodeKind.WORDS, keys = keys)
+            val node = addWords(keys)
             link(f, node.id)
             return Result(listOf(node.id), mandatoryLiteral = true)
         }
@@ -427,11 +447,11 @@ internal class TemplateCompiler(
             val keys = LinkedHashSet<String>()
             for (p in prefixes) keys += HebrewNormalizer.key((p?.text ?: "") + first.text)
             if (group.optional) keys += first.key
-            val node = add(NodeKind.WORDS, keys = keys)
+            val node = addWords(keys)
             link(frontier, node.id)
             var f = listOf(node.id)
             for (token in tokens.drop(1)) {
-                val n = add(NodeKind.WORDS, keys = setOf(token.key))
+                val n = addWords(listOf(token.key))
                 link(f, n.id)
                 f = listOf(n.id)
             }

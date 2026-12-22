@@ -99,9 +99,9 @@ class RuleRecognizer @JvmOverloads constructor(
 
         val errors = ArrayList<TemplateSyntaxException>()
         val compiled = ArrayList<CompiledTemplate>()
-        val tokens = TemplateCompiler.WordTokens()
+        val literals = TemplateCompiler.Words()
         val compilers = scopeLexicons.mapIndexed { s, lex ->
-            TemplateCompiler(lex, tokens) { spec -> slotWords(s, spec) }
+            TemplateCompiler(lex, literals) { spec -> slotWords(s, spec) }
         }
         for ((i, intent) in this.intents.withIndex()) {
             val s = intentScope[i]
@@ -149,7 +149,7 @@ class RuleRecognizer @JvmOverloads constructor(
         latticeBuilder = LatticeBuilder(vocabulary, fillerPhrases())
         respacer = Respacer(vocabulary)
 
-        prefilter = Prefilter.of(templates) { true }
+        prefilter = Prefilter.of(templates)
 
         val startWords = HashSet<String>()
         for (t in templates) startWords += firstWords(t)
@@ -355,7 +355,7 @@ class RuleRecognizer @JvmOverloads constructor(
     private fun prefilterFor(kinds: Set<IntentKind>?): Prefilter {
         if (kinds == null || intents.all { it.kind in kinds }) return prefilter
         return kindPrefilters.computeIfAbsent(kinds) { wanted ->
-            Prefilter.of(templates) { intents[it.intentIndex].kind in wanted }
+            prefilter.only { intents[templates[it].intentIndex].kind in wanted }
         }
     }
 
@@ -394,13 +394,20 @@ class RuleRecognizer @JvmOverloads constructor(
         val anchorsByLength: Map<Int, List<String>>,
         val alwaysCandidates: IntArray,
     ) {
+        /** The same indexes, with only the templates that [include] accepts. */
+        fun only(include: (Int) -> Boolean): Prefilter {
+            fun of(index: Map<String, IntArray>) = index.mapValues { (_, templates) -> templates.only(include) }
+                .filterValues { it.isNotEmpty() }
+            val anchors = of(anchorIndex)
+            return Prefilter(anchors, of(skeletonIndex), byLength(anchors.keys), alwaysCandidates.only(include))
+        }
+
         companion object {
-            fun of(templates: List<CompiledTemplate>, include: (CompiledTemplate) -> Boolean): Prefilter {
+            fun of(templates: List<CompiledTemplate>): Prefilter {
                 val index = HashMap<String, MutableList<Int>>()
                 val skeletons = HashMap<String, MutableList<Int>>()
                 val always = ArrayList<Int>()
                 for ((ti, t) in templates.withIndex()) {
-                    if (!include(t)) continue
                     if (t.alwaysCandidate) {
                         always += ti
                         continue
@@ -416,10 +423,15 @@ class RuleRecognizer @JvmOverloads constructor(
                 return Prefilter(
                     anchorIndex = anchorIndex,
                     skeletonIndex = skeletons.mapValues { it.value.distinct().toIntArray() },
-                    anchorsByLength = anchorIndex.keys.filter { it.length >= MIN_FUZZY_ANCHOR }.groupBy { it.length },
+                    anchorsByLength = byLength(anchorIndex.keys),
                     alwaysCandidates = always.toIntArray(),
                 )
             }
+
+            private fun byLength(anchors: Set<String>): Map<Int, List<String>> =
+                anchors.filter { it.length >= MIN_FUZZY_ANCHOR }.groupBy { it.length }
+
+            private fun IntArray.only(include: (Int) -> Boolean): IntArray = filter(include).toIntArray()
         }
     }
 

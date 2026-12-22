@@ -7,6 +7,7 @@ import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.VerbForms
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -70,6 +71,19 @@ class TemplateCompilerTest {
         val words = compile("(תדליק|תפעיל|הדלק) <torch_word>").nodes.filter { it.kind == NodeKind.WORDS }
         assertEquals(2, words.size)
         assertEquals(setOf("תדליק", "תפעיל", "הדלק"), words[0].keys)
+    }
+
+    @Test
+    fun `templates hold the words they have in common once`() {
+        val words = TemplateCompiler.Words()
+        val (first, second) = listOf("~remind (תדליק|הדלק) {text}", "[תדליק|הדלק] {time} ~remind").map { template ->
+            // Each lexicon has its own compiler, and they share the words.
+            TemplateCompiler(lexicon, words).compile(template, intent).nodes.filter { it.kind == NodeKind.WORDS }
+        }
+        for (keys in listOf(setOf("תדליק", "הדלק"), setOf("תזכיר", "תזכירי", "הזכר", "להזכיר"))) {
+            assertSame(first.single { it.keys == keys }.keys, second.single { it.keys == keys }.keys)
+            assertSame(first.single { it.keys == keys }.skeletons, second.single { it.keys == keys }.skeletons)
+        }
     }
 
     @Test
