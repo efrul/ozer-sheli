@@ -19,6 +19,9 @@ lexicon:
         fut: [תתכנן, תתכנני, תתכננו]
         imp: [תכנן, תכנני, תכננו]
         inf: [לתכנן]
+    # "אני צריך" and "אני רוצה" are fillers everywhere. Here the place would take these too: "חייבת להיות בחיפה".
+    fillers: [אני חייב, אני חייבת, אנחנו חייבים, אנחנו חייבות, אנחנו רוצים, אנחנו רוצות, אנחנו צריכים, אנחנו צריכות,
+              חייב, חייבת, חייבים, רוצה, רוצים, צריכה, צריכים]
     rules:
       moovidos: "(מובידוס|מובי דוס|מוביד וס|moovidos)"
       in_moovidos: "(ב|עם) <moovidos>"
@@ -128,7 +131,7 @@ tools:
       value: { he: "{item.time}" }
     sentences:
       he:
-        - "[איך] <get_there> [מכאן|מפה] ל{destination} <transit_or_app>"
+        - "[איך] <get_there> [מכאן|מפה] ל{destination} (<transit_or_app>|<which_ride> [לקחת|לוקחים])"
         - "[איך] <get_there> <transit_or_app> [מכאן|מפה] ל{destination}"
         - "<trip_word> <transit_or_app> ל{destination}"
         - "<trip_word> ל{destination} <transit_or_app>"
@@ -145,6 +148,8 @@ tools:
         - "(כמה|מה) זמן [<takes>] [<get_there>|<trip_word>] <transit_or_app> [מכאן|מפה] ל{destination}"
         - "כמה זמן [<takes>] ל<transit> להגיע [מכאן|מפה] ל{destination}"
     examples:
+      - text: "אנחנו רוצים לנסוע לקיסריה, איזו רכבת לוקחים"
+        params: { destination: "קיסריה" }
       - text: "איך מגיעים לגילה באוטובוס"
         params: { destination: "גילה" }
       - text: "איך מגיעים באוטובוס לקניון מלחה"
@@ -426,10 +431,10 @@ tools:
       value: { he: "{item.time}" }
     sentences:
       he:
-        - "[איך] <get_there> ל{destination} (עד|לפני) {when} <transit_or_app>"
+        - "[איך] <get_there> ל{destination} (עד|לפני) {when} (<transit_or_app>|<which_ride> [לקחת|לוקחים])"
         - "[איך] <get_there> ל{destination} <transit_or_app> (עד|לפני) {when}"
         - "[איך] <get_there> <transit_or_app> ל{destination} (עד|לפני) {when}"
-        - "להיות ב{destination} (עד|לפני) {when} <transit_or_app>"
+        - "להיות ב{destination} (עד|לפני) {when} (<transit_or_app>|<which_ride> [לקחת|לוקחים])"
         - "להיות ב{destination} <transit_or_app> (עד|לפני) {when}"
         - "<trip_word> <transit_or_app> [כדי] [להגיע] ל{destination} (עד|לפני) {when}"
         - "<trip_word> [כדי] [להגיע] ל{destination} (עד|לפני) {when} <transit_or_app>"
@@ -472,6 +477,9 @@ tools:
       - text: "אוטובוס לירושלים עד שמונה בבוקר"
         now: "2026-12-17T14:00"
         params: { destination: "ירושלים", when: "2026-12-18T08:00" }
+      - text: "אני חייבת להיות ברמלה עד עשר איזו רכבת לקחת"
+        now: "2026-12-17T07:00"
+        params: { destination: "רמלה", when: "2026-12-17T10:00" }
       - text: "אני צריכה להיות בחיפה עד מחר בעשר ברכבת"
         now: "2026-12-17T14:00"
         params: { destination: "חיפה", when: "2026-12-18T10:00" }
