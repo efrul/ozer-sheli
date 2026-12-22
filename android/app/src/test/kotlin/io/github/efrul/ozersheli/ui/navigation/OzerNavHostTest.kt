@@ -12,6 +12,7 @@ import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -58,10 +59,10 @@ class OzerNavHostTest {
     private lateinit var back: OnBackPressedDispatcher
 
     private val dashboard get() = compose.onNodeWithText("מה לעשות?")
-    private val notes get() = compose.onNodeWithText("חיפוש בפתקים")
 
-    // The top of settings is their search (docs/design/screens.md §12).
-    private val settings get() = compose.onNodeWithText("חיפוש בהגדרות")
+    // The top of these screens is their search (docs/design/screens.md §12).
+    private val notes get() = compose.onNodeWithContentDescription("חיפוש בפתקים")
+    private val packs get() = compose.onNodeWithContentDescription("חיפוש בחבילות")
 
     @After
     fun close() {
@@ -135,7 +136,7 @@ class OzerNavHostTest {
     }
 
     @Test
-    fun packsOpenedOneAfterTheOtherAreReviewedInTheSettingsThatAreOpen() {
+    fun packsOpenedOneAfterTheOtherAreReviewedOnTheScreenThatIsOpen() {
         start(null)
         openPack("מטבח")
         assertReviewed("מטבח")
@@ -144,14 +145,14 @@ class OzerNavHostTest {
     }
 
     @Test
-    fun aPackOpenedWhileTheSettingsCloseIsReviewed() {
-        start(SettingsRoute)
-        settings.assertIsDisplayed()
-        // "Back", and out to the files before the settings have faded: the fade waits for the app to be shown again.
+    fun aPackOpenedWhileThePacksCloseIsReviewed() {
+        start(PacksRoute)
+        packs.assertIsDisplayed()
+        // "Back", and out to the files before the screen has faded: the fade waits for the app to be shown again.
         compose.mainClock.autoAdvance = false
         compose.runOnIdle { back.onBackPressed() }
         advanceFrames(4)
-        settings.assertIsDisplayed()
+        packs.assertIsDisplayed()
         openPack("מטבח")
         compose.mainClock.autoAdvance = true
         assertReviewed("מטבח")
@@ -202,7 +203,7 @@ class OzerNavHostTest {
     private fun assertReviewed(name: String) {
         compose.waitUntil(10_000) { isShown(name) }
         compose.waitForIdle()
-        compose.onNodeWithText(name).assertIsDisplayed()
+        compose.onNodeWithText(name, substring = true).assertIsDisplayed()
         compose.runOnIdle { assertNull("the file was taken", pendingImport) }
     }
 
@@ -210,7 +211,9 @@ class OzerNavHostTest {
         assertThrows(ComposeTimeoutException::class.java) { compose.waitUntil(1_000) { isShown(name) } }
     }
 
-    private fun isShown(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+    /** The review's title says what will be added, with the pack's name in it. */
+    private fun isShown(name: String) =
+        compose.onAllNodesWithText(name, substring = true).fetchSemanticsNodes().isNotEmpty()
 
     private fun advanceFrames(count: Int) = repeat(count) {
         compose.waitForIdle()

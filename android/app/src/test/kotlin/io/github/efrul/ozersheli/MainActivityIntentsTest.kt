@@ -9,7 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.ui.navigation.CalendarRoute
 import io.github.efrul.ozersheli.ui.navigation.EventRoute
-import io.github.efrul.ozersheli.ui.navigation.SettingsRoute
+import io.github.efrul.ozersheli.ui.navigation.PacksRoute
 import io.github.efrul.ozersheli.ui.navigation.UpdatesRoute
 import io.github.efrul.ozersheli.ui.skills.SkillsRoute
 import io.github.efrul.ozersheli.widgets.WidgetIntents
@@ -31,11 +31,11 @@ class MainActivityIntentsTest {
     fun `a file opened with the app or shared to it goes to the import review`() {
         val view = Intent(Intent.ACTION_VIEW).setDataAndType(file, "application/octet-stream")
         assertEquals(file, MainActivity.importUriFor(view))
-        assertEquals(SettingsRoute, MainActivity.routeFor(view))
+        assertEquals(PacksRoute, MainActivity.routeFor(view))
 
         val share = Intent(Intent.ACTION_SEND).setType("application/zip").putExtra(Intent.EXTRA_STREAM, file)
         assertEquals(file, MainActivity.importUriFor(share))
-        assertEquals(SettingsRoute, MainActivity.routeFor(share))
+        assertEquals(PacksRoute, MainActivity.routeFor(share))
 
         val clip = Intent(Intent.ACTION_SEND).setType("application/zip").apply {
             clipData = ClipData.newRawUri("", file)
