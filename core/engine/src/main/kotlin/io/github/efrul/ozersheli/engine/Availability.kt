@@ -9,6 +9,9 @@ import io.github.efrul.ozersheli.skills.Tool
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 
+/** A builtin that a tool calls, and its arguments as the pack writes them: values, or templates over the params. */
+data class BuiltinCall(val builtin: String, val args: Map<String, JsonElement>)
+
 /**
  * What the tools of [registry] can do on this phone, asked without doing it, so that nothing is offered that cannot be
  * done here (docs/skills-system/pack-format.md §5.6): an app that is not installed, an intent that no app takes, an
@@ -64,6 +67,32 @@ class Availability(
         val default = (spec?.default as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
         if (spec.list == null || takes(toolId, param, default)) return default
         return choices(toolId, param).firstOrNull()?.id ?: default
+    }
+
+    /**
+     * The builtins that [toolId] surely calls here by itself, with their arguments as the pack writes them
+     * (`{contact.query}`): what the request gives to the phone's own things, a contact, a list, a note. [chosen] are the
+     * answers that were kept ([ChoiceStore]), by their key: with Waze chosen, "הביתה" asks nobody where home is.
+     */
+    fun calls(toolId: String, chosen: Map<String, String> = emptyMap()): List<BuiltinCall> {
+        val tool = registry.tool(toolId)?.tool ?: return emptyList()
+        val run = tool.run
+        run.builtin?.let { id ->
+            return listOf(BuiltinCall(id, run.args ?: tool.params.mapValues { (name, _) -> JsonPrimitive("{$name}") }))
+        }
+        val steps = run.steps ?: return emptyList()
+        val choices = tool.params.filterValues { it.list != null }.keys
+            .mapNotNull { param -> choice(toolId, param, chosen)?.let { param to it } }.toMap()
+        val scope = scopeOf(tool, choices)
+        return steps.filter { it.call in builtins && it.runsIf(scope, steps) == true }
+            .map { BuiltinCall(it.call, it.args) }
+    }
+
+    /** What [param] of [toolId] is when the request does not say: what was kept, or the default. */
+    private fun choice(toolId: String, param: String, chosen: Map<String, String>): String? {
+        val found = registry.tool(toolId) ?: return null
+        val kept = chosen["${found.pack?.id ?: toolId}/${found.tool.params[param]?.list}"]
+        return kept?.takeIf { it != ChoiceStore.ASK && takes(toolId, param, it) } ?: default(toolId, param)
     }
 
     /** The packages that choosing [id] for [param] of [toolId] opens or needs; empty when it names none. */

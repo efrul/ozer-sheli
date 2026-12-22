@@ -7,6 +7,7 @@ import io.github.efrul.ozersheli.skills.InstalledPack
 import io.github.efrul.ozersheli.skills.PackLoader
 import io.github.efrul.ozersheli.skills.SkillRegistry
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -66,7 +67,7 @@ class AvailabilityTest {
             run:
               steps:
                 - { call: nav.waze, args: { q: "בית" }, if: "app == 'waze'" }
-                - { call: contact.find, as: c, if: "app != 'waze'" }
+                - { call: contacts.find, as: c, if: "app != 'waze'" }
                 - { call: nav.to, args: { destination: "בית", app: "{app}" }, if: "app != 'waze'" }
           - id: contact.find
             name: { he: "חיפוש" }
@@ -199,6 +200,25 @@ class AvailabilityTest {
         assertTrue(on().runs("timer.set"))
         assertTrue(on().runs("torch.set"))
         assertFalse(on().runs("no.such.tool"))
+    }
+
+    @Test
+    fun `the builtins a tool surely calls are those of the app that is chosen, or of the default one`() {
+        fun Availability.names(tool: String, chosen: Map<String, String> = emptyMap()) =
+            calls(tool, chosen).map { it.builtin }
+        val both = on("test.waze", "test.gmaps")
+        assertEquals(emptyList<String>(), both.names("nav.home"), "Waze knows where home is")
+        assertEquals(listOf("contacts.find"), both.names("nav.home", mapOf("test.apps/nav_app" to "gmaps")))
+        assertEquals(emptyList<String>(), both.names("nav.home", mapOf("test.apps/nav_app" to ChoiceStore.ASK)))
+        assertEquals(listOf("contacts.find"), on("test.gmaps").names("nav.home"))
+        assertEquals(emptyList<String>(), both.names("nav.home", mapOf("test.apps/nav_app" to "osmand")), "it is gone")
+        assertEquals(listOf("timers.start"), on().names("timer.set"))
+        // Without `args` a builtin gets the params as they are.
+        assertEquals(
+            listOf(BuiltinCall("device.torch", mapOf("state" to JsonPrimitive("{state}")))),
+            on().calls("torch.set"),
+        )
+        assertEquals(emptyList<BuiltinCall>(), on().calls("no.such.tool"))
     }
 
     @Test
