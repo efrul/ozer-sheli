@@ -18,6 +18,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
@@ -232,7 +234,9 @@ class SettingsScreenshotTest {
             )
         }
         val topic = "הרשאות ופרטיות"
-        compose.onNodeWithText(topic).performScrollTo()
+        // From the end of the list, which moved when it was measured without the search over it.
+        compose.onNodeWithText("עדכונים ומידע").performScrollTo()
+        compose.onNodeWithText("אוטומציות").performTouchInput { swipeUp(startY = 0f, endY = -900f) }
         val before = compose.onNodeWithText(topic).getUnclippedBoundsInRoot().top
         compose.onNodeWithText(topic).performClick()
         compose.onNodeWithText("מיקרופון").assertIsDisplayed()

@@ -4,7 +4,6 @@ package io.github.efrul.ozersheli.ui.settings
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -252,138 +251,147 @@ fun SettingsScreen(
         modifier = modifier,
         topBar = {
             val shown = topic
-            Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
-                if (shown == null) {
-                    OzerTopBar(title = stringResource(R.string.home_settings), onBack = onBack)
-                    // Its own line, with room under it: the first row never touches the search.
-                    SearchPill(
-                        query = query,
-                        onQuery = { query = it },
-                        placeholder = stringResource(R.string.settings_search),
-                        clearLabel = stringResource(R.string.skills_search_clear),
-                        modifier = Modifier
-                            .padding(horizontal = OzerTheme.spacing.screen)
-                            .padding(bottom = SEARCH_GAP),
-                    )
-                } else {
-                    OzerTopBar(title = stringResource(shown.title), onBack = ::up)
-                }
+            if (shown == null) {
+                OzerTopBar(title = stringResource(R.string.home_settings), onBack = onBack)
+            } else {
+                OzerTopBar(title = stringResource(shown.title), onBack = ::up)
             }
         },
     ) { padding ->
         // A page opens at its top, and back from it the list of topics is where it was.
         val topics = rememberLazyListState()
         val page = rememberSaveable(topic, query, saver = LazyListState.Saver) { LazyListState() }
-        LazyColumn(
-            state = if (topic == null && query.isBlank()) topics else page,
-            modifier = Modifier
+        Column(
+            Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(bottom = 32.dp),
         ) {
-            when (val shown = topic) {
-                null -> if (query.isBlank()) {
-                    // One item with everything in it: the state is read after the screen opens, and a list keeps its first
-                    // item in place when one comes before it, which would leave a warning above the screen.
-                    item("topics") {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            if (state.loaded && (state.forceStopped || !state.isDefaultAssistant)) {
-                                RowGroup {
-                                    if (state.forceStopped) ForceStopWarning(onExplain = { explainStop = true })
-                                    if (!state.isDefaultAssistant) {
-                                        DefaultAssistantRow(false, actions.onSetDefaultAssistant)
+            // Its own line, with room under it: the first row never touches the search. It is measured with the list, and
+            // not in the top bar: there the list of topics was once measured without it on the way back, and moved.
+            if (topic == null) {
+                SearchPill(
+                    query = query,
+                    onQuery = { query = it },
+                    placeholder = stringResource(R.string.settings_search),
+                    clearLabel = stringResource(R.string.skills_search_clear),
+                    modifier = Modifier
+                        .padding(horizontal = OzerTheme.spacing.screen)
+                        .padding(bottom = SEARCH_GAP),
+                )
+            }
+            LazyColumn(
+                state = if (topic == null && query.isBlank()) topics else page,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentPadding = PaddingValues(bottom = 32.dp),
+            ) {
+                when (val shown = topic) {
+                    null -> if (query.isBlank()) {
+                        // One item with everything in it: the state is read after the screen opens, and a list keeps its first
+                        // item in place when one comes before it, which would leave a warning above the screen.
+                        item("topics") {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                if (state.loaded && (state.forceStopped || !state.isDefaultAssistant)) {
+                                    RowGroup {
+                                        if (state.forceStopped) ForceStopWarning(onExplain = { explainStop = true })
+                                        if (!state.isDefaultAssistant) {
+                                            DefaultAssistantRow(false, actions.onSetDefaultAssistant)
+                                        }
                                     }
                                 }
-                            }
-                            SettingsTopic.groups.forEach { group ->
-                                RowGroup { group.forEach { TopicRow(it, state) { open(it) } } }
+                                SettingsTopic.groups.forEach { group ->
+                                    RowGroup { group.forEach { TopicRow(it, state) { open(it) } } }
+                                }
                             }
                         }
+                    } else {
+                        settingsSearchResults(query, ::open)
                     }
-                } else {
-                    settingsSearchResults(query, ::open)
-                }
 
-                SettingsTopic.VOICE -> item("voice") {
-                    VoicePage(
-                        state = state,
-                        actions = actions,
-                        onPickEngine = { pickEngine = true },
-                        onPickHeadset = { pickHeadset = true },
-                    )
-                }
+                    SettingsTopic.VOICE -> item("voice") {
+                        VoicePage(
+                            state = state,
+                            actions = actions,
+                            onPickEngine = { pickEngine = true },
+                            onPickHeadset = { pickHeadset = true },
+                        )
+                    }
 
-                SettingsTopic.DEFAULTS -> item("defaults") {
-                    if (state.defaultApps.isNotEmpty()) {
-                        GroupTitle(stringResource(R.string.settings_default_apps))
+                    SettingsTopic.DEFAULTS -> item("defaults") {
+                        if (state.defaultApps.isNotEmpty()) {
+                            GroupTitle(stringResource(R.string.settings_default_apps))
+                            RowGroup {
+                                state.defaultApps.forEach { choice ->
+                                    SettingRow(
+                                        title = stringResource(choice.kind.title),
+                                        body = defaultAppLabel(choice.current),
+                                        onClick = { pickApp = choice.kind },
+                                    )
+                                }
+                            }
+                        }
+                        GroupTitle(stringResource(R.string.settings_calls))
                         RowGroup {
-                            state.defaultApps.forEach { choice ->
-                                SettingRow(
-                                    title = stringResource(choice.kind.title),
-                                    body = defaultAppLabel(choice.current),
-                                    onClick = { pickApp = choice.kind },
-                                )
-                            }
+                            SwitchRow(
+                                title = stringResource(R.string.settings_direct_calls),
+                                body = stringResource(R.string.settings_direct_calls_body),
+                                checked = state.directCalls,
+                                onChange = actions.onDirectCalls,
+                            )
+                        }
+                        GroupTitle(stringResource(R.string.settings_places))
+                        RowGroup {
+                            SettingRow(
+                                title = stringResource(R.string.settings_place_home),
+                                body = state.homeAddress ?: stringResource(R.string.settings_place_none),
+                                onClick = { editPlace = HOME },
+                            )
+                            SettingRow(
+                                title = stringResource(R.string.settings_place_work),
+                                body = state.workAddress ?: stringResource(R.string.settings_place_none),
+                                onClick = { editPlace = WORK },
+                            )
                         }
                     }
-                    GroupTitle(stringResource(R.string.settings_calls))
-                    RowGroup {
-                        SwitchRow(
-                            title = stringResource(R.string.settings_direct_calls),
-                            body = stringResource(R.string.settings_direct_calls_body),
-                            checked = state.directCalls,
-                            onChange = actions.onDirectCalls,
-                        )
+
+                    SettingsTopic.CALENDAR -> item("zmanim") {
+                        RowGroup {
+                            SettingRow(
+                                title = stringResource(R.string.settings_zmanim_city),
+                                body = cityLabel(state),
+                                onClick = { pickCity = true },
+                            )
+                            SettingRow(
+                                title = stringResource(R.string.settings_home_chip),
+                                body = stringResource(chipLabel(state.homeZmanChip)),
+                                onClick = { pickChip = true },
+                            )
+                            SettingRow(
+                                title = stringResource(R.string.settings_open_zmanim),
+                                body = null,
+                                onClick = actions.onOpenZmanim,
+                            )
+                        }
                     }
-                    GroupTitle(stringResource(R.string.settings_places))
-                    RowGroup {
-                        SettingRow(
-                            title = stringResource(R.string.settings_place_home),
-                            body = state.homeAddress ?: stringResource(R.string.settings_place_none),
-                            onClick = { editPlace = HOME },
-                        )
-                        SettingRow(
-                            title = stringResource(R.string.settings_place_work),
-                            body = state.workAddress ?: stringResource(R.string.settings_place_none),
-                            onClick = { editPlace = WORK },
-                        )
+
+                    // Screens of their own ([open]); a route to one of them goes to its screen too.
+                    SettingsTopic.HOME, SettingsTopic.AUTOMATIONS, SettingsTopic.SKILLS -> Unit
+
+                    SettingsTopic.PRIVACY -> item("privacy") {
+                        PrivacyPage(state, actions, onClear = {
+                            confirmClear = true
+                        }) { topic = SettingsTopic.ADVANCED }
                     }
-                }
 
-                SettingsTopic.CALENDAR -> item("zmanim") {
-                    RowGroup {
-                        SettingRow(
-                            title = stringResource(R.string.settings_zmanim_city),
-                            body = cityLabel(state),
-                            onClick = { pickCity = true },
-                        )
-                        SettingRow(
-                            title = stringResource(R.string.settings_home_chip),
-                            body = stringResource(chipLabel(state.homeZmanChip)),
-                            onClick = { pickChip = true },
-                        )
-                        SettingRow(
-                            title = stringResource(R.string.settings_open_zmanim),
-                            body = null,
-                            onClick = actions.onOpenZmanim,
-                        )
+                    SettingsTopic.ADVANCED -> item("advanced") {
+                        AdvancedPage(state, actions, onRootLog = { showRootLog = true })
                     }
+
+                    SettingsTopic.ABOUT -> item("about") { AboutPage(state, actions) }
                 }
-
-                // Screens of their own ([open]); a route to one of them goes to its screen too.
-                SettingsTopic.HOME, SettingsTopic.AUTOMATIONS, SettingsTopic.SKILLS -> Unit
-
-                SettingsTopic.PRIVACY -> item("privacy") {
-                    PrivacyPage(state, actions, onClear = { confirmClear = true }) { topic = SettingsTopic.ADVANCED }
-                }
-
-                SettingsTopic.ADVANCED -> item("advanced") {
-                    AdvancedPage(state, actions, onRootLog = { showRootLog = true })
-                }
-
-                SettingsTopic.ABOUT -> item("about") { AboutPage(state, actions) }
+                topic?.let { shown -> item("also-say") { AlsoSay(state.alsoSay[shown]) } }
             }
-            topic?.let { shown -> item("also-say") { AlsoSay(state.alsoSay[shown]) } }
         }
     }
     if (explainStop) {
