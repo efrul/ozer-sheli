@@ -74,6 +74,9 @@ class RuleRecognizer @JvmOverloads constructor(
     private val compound: CompoundRecognizer
     private val commandForms: Set<String>
 
+    /** The verbs that each verb form is of, by its key: [MatchContext.isOtherVerb]. */
+    private val verbsOf: Map<String, Set<String>>
+
     /** Keys of the negation words ("לא", "אל"): a negation before a command is never skipped. */
     private val negations: Set<String> = lexicon.negations.flatMapTo(HashSet()) { keysOf(it) }
 
@@ -128,12 +131,14 @@ class RuleRecognizer @JvmOverloads constructor(
         val words = HashSet<String>()
         val verbForms = HashSet<String>()
         val commandForms = HashSet<String>()
+        val verbsOf = HashMap<String, MutableSet<String>>()
         for (t in templates) words += t.literalKeys
         // A scope knows the global lexicon's words and its own pack's (Lexicon.overlay), so each lexicon is read once.
         for (lex in listOf(lexicon) + scopeIds.keys.drop(1)) {
-            for (forms in lex.verbs.values) {
+            for ((verb, forms) in lex.verbs) {
                 for (f in forms.inf) verbForms += keysOf(f)
                 for (f in forms.fut + forms.imp) commandForms += keysOf(f)
+                for (f in forms.all) keysOf(f).singleOrNull()?.let { verbsOf.getOrPut(it, ::HashSet) += verb }
             }
             for (f in lex.fillers) words += keysOf(f)
         }
@@ -148,6 +153,7 @@ class RuleRecognizer @JvmOverloads constructor(
         words += traps
         vocabulary = Vocabulary(words, verbForms, traps)
         this.commandForms = commandForms
+        this.verbsOf = verbsOf
         latticeBuilder = LatticeBuilder(vocabulary, fillerPhrases())
         respacer = Respacer(vocabulary)
 
@@ -295,7 +301,7 @@ class RuleRecognizer @JvmOverloads constructor(
     }
 
     private fun matchContext(lattice: Lattice, context: RecognitionContext) =
-        MatchContext(lattice, context.now, parsers, fuzzy, commandForms, negations, context.apps)
+        MatchContext(lattice, context.now, parsers, fuzzy, commandForms, negations, context.apps, verbsOf)
 
     /**
      * [m] with its values checked against the names the device knows (U64): one that is a known name counts as a list

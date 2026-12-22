@@ -59,6 +59,8 @@ internal class MatchContext(
     private val negations: Set<String> = emptySet(),
     /** The device's apps, for templates that are only an app slot ([installedApp]). */
     val apps: InstalledApps = InstalledApps.NONE,
+    /** The verbs that each verb form is of (keys): see [isOtherVerb]. */
+    private val verbsOf: Map<String, Set<String>> = emptyMap(),
 ) {
     private val typedCache = HashMap<TypedKey, Any>()
     private val valueWords = HashMap<String, Boolean>()
@@ -486,6 +488,16 @@ internal class MatchContext(
 
     /** Whether [input], with the letters of [expected] but for ו and י, may be a way to spell it. */
     fun maySpell(input: String, expected: String): Boolean = fuzzy.maySpell(input, expected)
+
+    /**
+     * Whether [input] and [expected] are forms of two verbs, so that one is no misspelling of the other: "תזמין" (a
+     * flight) is not "תזמן" (a meeting), nor "תיכנסי" "תכניסי".
+     */
+    fun isOtherVerb(input: String, expected: String): Boolean {
+        val said = verbsOf[input] ?: return false
+        val other = verbsOf[expected] ?: return false
+        return said.none { it in other }
+    }
 
     private companion object {
         /** [installedApp]'s cache entry for a span that names no installed app. */
@@ -1080,13 +1092,16 @@ internal class Matcher(private val ctx: MatchContext) {
     private fun wordPenalty(u: LatticeUnit, node: TemplateNode): Double? {
         if (u.key in node.keys) return u.penalty
         if (u.key.length >= MIN_SKELETON && u.skeleton.length >= MIN_SKELETON - 1 && u.skeleton in node.skeletons &&
-            node.keys.any { HebrewNormalizer.skeleton(it) == u.skeleton && ctx.maySpell(u.key, it) }
+            node.keys.any {
+                HebrewNormalizer.skeleton(it) == u.skeleton && ctx.maySpell(u.key, it) && !ctx.isOtherVerb(u.key, it)
+            }
         ) {
             return SKELETON_PENALTY + u.penalty
         }
         if (!u.fuzzyEligible) return null
         var best: Double? = null
         for (k in node.keys) {
+            if (ctx.isOtherVerb(u.key, k)) continue
             val p = ctx.fuzzyPenalty(u.key, k) ?: continue
             if (best == null || p < best) best = p
         }

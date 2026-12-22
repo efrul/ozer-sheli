@@ -108,6 +108,21 @@ class RuleRecognizerTest {
     }
 
     @Test
+    fun `a form of one verb is no misspelling of another`() {
+        val meeting = IntentSpec(
+            "calendar.add",
+            sentences = listOf("~schedule [לי] {title} {when}"),
+            slots = mapOf("title" to SlotSpec(SlotType.TEXT, true), "when" to SlotSpec(SlotType.DATETIME, true)),
+        )
+        val recognizer = RuleRecognizer(listOf(meeting), Fixtures.global)
+        fun reads(text: String) = recognizer.recognize(text, context).firstOrNull()?.score ?: 0.0
+        assertTrue(reads("תזמני לי פגישה מחר בשש") > 0.9)
+        assertTrue(reads("תתזמני לי פגישה מחר בשש") > 0.9)
+        // To order, which has the letters of to schedule but for one.
+        assertTrue(reads("תזמיני לי טיסה מחר בשש") < 0.5)
+    }
+
+    @Test
     fun `free text does not end with a repeat or start with what is left of a duration`() {
         val repeat = recognizer.recognize("תזכיר לי לשים את הפח כל יום ראשון", context).first()
         assertEquals("reminders.create", repeat.toolId)
