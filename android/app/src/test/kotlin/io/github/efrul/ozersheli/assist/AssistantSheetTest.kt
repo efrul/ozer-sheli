@@ -89,7 +89,7 @@ class AssistantSheetTest {
     /** The sheet as a screen of the app shows it: there is nothing to open above it. */
     private fun showInApp(state: () -> AssistantUiState) = compose.setContent {
         OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
-            AnswerSheet(state = state(), onEvent = { events += it }, barHeight = 160)
+            AnswerSheet(state = state(), onEvent = { events += it }, barHeight = { 160 })
         }
     }
 

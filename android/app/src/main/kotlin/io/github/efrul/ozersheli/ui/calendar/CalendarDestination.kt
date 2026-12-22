@@ -2,7 +2,6 @@ package io.github.efrul.ozersheli.ui.calendar
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -10,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.builtins.HebrewDates
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
@@ -43,7 +43,7 @@ fun CalendarDestination(
     val zone = graph.clock.zone
     val today = remember { LocalDate.now(graph.clock) }
     val prefs = remember { CalendarPrefs.of(context) }
-    val settings by graph.settings.calendar.collectAsState(initial = null)
+    val settings by graph.settings.calendar.collectAsStateWithLifecycle(initialValue = null)
     var chosen by remember { mutableStateOf<MonthBasis?>(null) }
     var anchor by rememberSaveable { mutableStateOf(start ?: today) }
     var selected by rememberSaveable { mutableStateOf(start ?: today) }
@@ -58,72 +58,78 @@ fun CalendarDestination(
     val until = shown.last.plusDays(1)
     val ours by remember(from, until) {
         graph.events.observeBetween(dayStart(from, zone), dayStart(until, zone))
-    }.collectAsState(initial = emptyList())
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
     var others by remember(from, until) { mutableStateOf(MonthOthers()) }
     LaunchedEffect(from, until, ours, now) {
         others = withContext(Dispatchers.IO) { monthOthers(graph, from, until, zone, now) }
     }
     val byDay = remember(ours, from, until) { CalendarModel.occurrences(ours, from, until, zone) }
     val month = remember(shown, byDay, others) {
-        CalendarModel.month(basis, anchor, dates) { day -> dayMarks(day, byDay[day].orEmpty(), others) }
+        CalendarModel.marked(shown) { day -> dayMarks(day, byDay[day].orEmpty(), others) }
     }
     var device by remember(selected) { mutableStateOf(emptyList<DayEntry>()) }
     LaunchedEffect(selected, now) {
         device = if (now.deviceEvents) withContext(Dispatchers.IO) { deviceEntries(graph, selected) } else emptyList()
     }
-    val entries = CalendarModel.sorted(
-        byDay[selected].orEmpty().map { CalendarModel.entry(it, zone) } +
-            device +
-            others.reminders.filter { it.first == selected }.map { it.second },
-    )
-    val view = CalendarView(
-        month = month,
-        selected = selected,
-        selectedHebrew = dates.format(selected, withYear = false),
-        today = today,
-        entries = entries,
-        holiday = dates.holiday(selected),
-        dates = dates,
-        shown = now.dates,
-    )
-    val actions = object : CalendarActions {
-        override fun move(months: Int) {
-            anchor = CalendarModel.move(basis, anchor, months)
-            selected = if (today in CalendarModel.range(basis, anchor)) today else anchor
-        }
+    // Both stay the same objects until something in them changes, so that the month and the day's list are not composed
+    // again for anything else.
+    val view = remember(month, selected, byDay, others, device, dates, now.dates) {
+        val entries = CalendarModel.sorted(
+            byDay[selected].orEmpty().map { CalendarModel.entry(it, zone) } +
+                device +
+                others.reminders.filter { it.first == selected }.map { it.second },
+        )
+        CalendarView(
+            month = month,
+            selected = selected,
+            selectedHebrew = dates.format(selected, withYear = false),
+            today = today,
+            entries = entries,
+            holiday = dates.holiday(selected),
+            dates = dates,
+            shown = now.dates,
+        )
+    }
+    val actions = remember(context, prefs, basis, onAdd, onEdit, onReminders, onZmanim, onSettings) {
+        object : CalendarActions {
+            override fun move(months: Int) {
+                anchor = CalendarModel.move(basis, anchor, months)
+                selected = if (today in CalendarModel.range(basis, anchor)) today else anchor
+            }
 
-        override fun today() {
-            anchor = today
-            selected = today
-        }
+            override fun today() {
+                anchor = today
+                selected = today
+            }
 
-        override fun basis(basis: MonthBasis) {
-            CalendarPrefs.setBasis(prefs, basis)
-            anchor = selected
-            chosen = basis
-        }
+            override fun basis(basis: MonthBasis) {
+                CalendarPrefs.setBasis(prefs, basis)
+                anchor = selected
+                chosen = basis
+            }
 
-        override fun select(date: LocalDate) {
-            selected = date
-            if (date !in CalendarModel.range(basis, anchor)) anchor = date
-        }
+            override fun select(date: LocalDate) {
+                selected = date
+                if (date !in CalendarModel.range(basis, anchor)) anchor = date
+            }
 
-        override fun add() = onAdd(selected)
+            override fun add() = onAdd(selected)
 
-        override fun zmanim() = onZmanim(selected)
+            override fun zmanim() = onZmanim(selected)
 
-        override fun settings() = onSettings()
+            override fun settings() = onSettings()
 
-        override fun open(entry: DayEntry) {
-            when (entry.source) {
-                EntrySource.OURS -> onEdit(entry.id)
+            override fun open(entry: DayEntry) {
+                when (entry.source) {
+                    EntrySource.OURS -> onEdit(entry.id)
 
-                EntrySource.REMINDER -> onReminders()
+                    EntrySource.REMINDER -> onReminders()
 
-                EntrySource.DEVICE -> runCatching {
-                    context.startActivity(
-                        WidgetIntents.openCalendarEvent(context, entry.id, entry.beginMillis, entry.endMillis),
-                    )
+                    EntrySource.DEVICE -> runCatching {
+                        context.startActivity(
+                            WidgetIntents.openCalendarEvent(context, entry.id, entry.beginMillis, entry.endMillis),
+                        )
+                    }
                 }
             }
         }

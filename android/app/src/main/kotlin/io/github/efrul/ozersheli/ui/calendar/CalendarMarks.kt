@@ -32,13 +32,7 @@ internal suspend fun monthOthers(
 ): MonthOthers {
     val calendar = graph.phoneCalendar
     val deviceDays = if (shown.deviceEvents && runCatching { calendar.canRead() }.getOrDefault(false)) {
-        val days = mutableSetOf<LocalDate>()
-        var day = from
-        while (day.isBefore(until)) {
-            if (runCatching { calendar.events(day).isNotEmpty() }.getOrDefault(false)) days += day
-            day = day.plusDays(1)
-        }
-        days
+        runCatching { calendar.daysWithEvents(from, until) }.getOrDefault(emptySet())
     } else {
         emptySet()
     }
@@ -79,7 +73,7 @@ suspend fun AppGraph.markedMonth(today: LocalDate, settings: CalendarSettings): 
         zone,
     )
     val others = monthOthers(this, from, until, zone, settings)
-    return CalendarModel.month(basis, today, dates) { day -> dayMarks(day, byDay[day].orEmpty(), others) }
+    return CalendarModel.marked(shown) { day -> dayMarks(day, byDay[day].orEmpty(), others) }
 }
 
 /** Where the calendar keeps the kind of month last chosen, so it opens, and the widget draws, the same one. */

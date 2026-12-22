@@ -30,7 +30,7 @@ data class AppMatch(val app: AppEntry, val score: Double)
 /**
  * Index of launcher apps for `apps.open` / `apps.find` (docs/skills-system/builtins.md). Matches labels and Hebrew
  * aliases ("וואטסאפ", "מפות"), ignoring niqqud, punctuation and case, with a small typo tolerance. The aliases are
- * [ALIASES] and the names in the APK's `nlu/he/apps.yaml`, the same names `ozer test` treats as installed.
+ * [ALIASES] and the names in the APK's `nlu/he/apps.json`, the same names `ozer test` treats as installed.
  *
  * It also gives the recognizer the names of the installed apps ([installedApps]): a request that is only one of them
  * opens the app (docs/nlu/stage1-rules.md §2.3).
@@ -134,9 +134,9 @@ class AppIndex(private val context: Context, private val io: CoroutineDispatcher
             .sortedBy { it.label }
     }
 
-    /** The names in the APK's `apps.yaml` ([AppAliases]) by package; none when the file cannot be read. */
+    /** The names in the APK's `apps.json` ([AppAliases]) by package; none when the file cannot be read. */
     private fun spokenNames(): Map<String, List<String>> = try {
-        val text = context.assets.open(APPS_YAML).use { it.readBytes().decodeToString() }
+        val text = context.assets.open(APPS).use { it.readBytes().decodeToString() }
         spokenByPackage(AppAliases.parse(text))
     } catch (_: IOException) {
         emptyMap()
@@ -148,7 +148,7 @@ class AppIndex(private val context: Context, private val io: CoroutineDispatcher
         private const val MIN_SCORE = 0.6
 
         /** The spoken names of common apps, as the APK has `nlu-data/he/apps.yaml`. */
-        private const val APPS_YAML = "nlu/he/apps.yaml"
+        private const val APPS = "nlu/he/apps.json"
 
         /** Each package of [aliases] with the names of its app. */
         internal fun spokenByPackage(aliases: List<AppAlias>): Map<String, List<String>> {

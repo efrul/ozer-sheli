@@ -32,6 +32,7 @@ import io.github.efrul.ozersheli.data.action.PersonalActions
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
 import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.ReminderRings
 import io.github.efrul.ozersheli.data.prefs.SettingsRepository
 import io.github.efrul.ozersheli.data.prefs.reminderRingsDataStore
@@ -128,12 +129,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
 import java.time.Clock
@@ -175,6 +179,14 @@ open class AppGraph(
     override val settings: SettingsRepository by lazy {
         val versionName = AndroidInstalledApp(context).versionName
         SettingsRepository(context.settingsDataStore, defaultUpdateChannel = UpdateSources.defaultChannel(versionName))
+    }
+
+    /**
+     * The look of the app's windows, read once the process starts ([OzerApp]). A window has the chosen look from its
+     * first frame when it was read by then, and does not work out the default one first.
+     */
+    val appearance: StateFlow<AppearanceSettings> by lazy {
+        settings.appearance.stateIn(appScope, SharingStarted.Eagerly, AppearanceSettings())
     }
 
     val reminderScheduler: ReminderScheduler by lazy {

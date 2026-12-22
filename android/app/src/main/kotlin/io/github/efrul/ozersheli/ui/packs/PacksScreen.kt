@@ -2,6 +2,7 @@
 
 package io.github.efrul.ozersheli.ui.packs
 
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -28,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -161,7 +163,7 @@ private fun PackListRow(row: PackRow, onClick: () -> Unit) {
             missing != null -> stringResource(R.string.access_missing, stringResource(missing.label))
             else -> row.skill.summary
         },
-        detailColor = if (row.broken || missing != null) error else androidx.compose.ui.graphics.Color.Unspecified,
+        detailColor = if (row.broken || missing != null) error else Color.Unspecified,
         icon = skillIcon(row.skill),
         onClick = onClick,
     )
@@ -228,7 +230,7 @@ fun SearchTopBar(query: String, onQuery: (String) -> Unit, placeholder: String, 
 
 /** Opens the system's file picker. A pack is told by its bytes (zip, JSON or YAML), so it shows every file. */
 @Composable
-fun rememberPackPicker(onPicked: (android.net.Uri) -> Unit): () -> Unit {
+fun rememberPackPicker(onPicked: (Uri) -> Unit): () -> Unit {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(onPicked) }
     return { picker.launch(arrayOf("*/*")) }
 }

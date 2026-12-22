@@ -27,8 +27,9 @@ data class ListsUiState(
     val addTo: Long? = null,
     val loading: Boolean = true,
 ) {
-    val open: List<ListItem> get() = current?.open.orEmpty()
-    val done: List<ListItem> get() = current?.done.orEmpty()
+    /** The items of [current], sorted once for a state and not on every read. */
+    val open: List<ListItem> by lazy { current?.open.orEmpty() }
+    val done: List<ListItem> by lazy { current?.done.orEmpty() }
 }
 
 internal val TaskListWithItems.open: List<ListItem> get() = sortedItems.filterNot { it.done }

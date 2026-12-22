@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.designsystem.R
 import kotlinx.coroutines.CoroutineScope
@@ -90,7 +91,8 @@ import kotlin.math.roundToInt
  * [content] at first, up to the whole window when dragged or scrolled up, and closed when dragged down. It is part of the
  * screen and not a window of its own, so it works in the assistant's window too, and what stands over it, like the
  * command bar, stays in its place while the sheet comes and goes behind it: [below] is the height it takes, and the
- * content scrolls clear of it.
+ * content scrolls clear of it. It is read as the sheet is laid out and drawn, so a bar that goes up with the keyboard
+ * does not compose the sheet again on every frame.
  *
  * With [onExpand] there is more above the sheet than its own content, such as the app over the assistant's window: a
  * pull up past [EXPAND], a fling up or a tap on the handle goes on to it. Content that does not all fit keeps the drags
@@ -106,7 +108,7 @@ fun RisingSheet(
     open: Boolean,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    below: Int = 0,
+    below: () -> Int = { 0 },
     dim: Boolean = true,
     title: String? = null,
     contentKey: Any? = null,
@@ -191,15 +193,16 @@ fun RisingSheet(
                         .drawWithContent {
                             drawContent()
                             // What scrolls under the bar fades out behind it.
-                            if (below > 0) {
-                                val top = size.height - below
+                            val bar = below()
+                            if (bar > 0) {
+                                val top = size.height - bar
                                 val fade = Brush.verticalGradient(
                                     0f to surface.copy(alpha = 0f),
                                     0.3f to surface,
                                     startY = top,
                                     endY = size.height,
                                 )
-                                drawRect(fade, Offset(0f, top), Size(size.width, below.toFloat()))
+                                drawRect(fade, Offset(0f, top), Size(size.width, bar.toFloat()))
                             }
                         }
                         .verticalScroll(scroll),
@@ -208,7 +211,13 @@ fun RisingSheet(
                     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
                         content()
                     }
-                    Spacer(Modifier.height(with(density) { below.toDp() }))
+                    Spacer(
+                        Modifier.layout { measurable, constraints ->
+                            val height = constraints.constrainHeight(below())
+                            val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+                            layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                        },
+                    )
                 }
             }
         }

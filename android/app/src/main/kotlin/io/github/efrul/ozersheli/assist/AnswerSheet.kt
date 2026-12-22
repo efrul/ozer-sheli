@@ -65,7 +65,7 @@ import java.time.LocalTime
 fun AnswerSheet(
     state: AssistantUiState,
     onEvent: (AssistantEvent) -> Unit,
-    barHeight: Int,
+    barHeight: () -> Int,
     modifier: Modifier = Modifier,
     dim: Boolean = true,
     onOpenApp: (() -> Unit)? = null,

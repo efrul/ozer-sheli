@@ -59,8 +59,9 @@ class OzerNavHostTest {
     private lateinit var back: OnBackPressedDispatcher
 
     private val dashboard get() = compose.onNodeWithText("מה לעשות?")
-    private val notes get() = compose.onNodeWithContentDescription("חיפוש בפתקים")
 
+    // The top of these screens is their search (docs/design/screens.md §12).
+    private val notes get() = compose.onNodeWithContentDescription("חיפוש בפתקים")
     private val packs get() = compose.onNodeWithContentDescription("חיפוש בחבילות")
 
     @After

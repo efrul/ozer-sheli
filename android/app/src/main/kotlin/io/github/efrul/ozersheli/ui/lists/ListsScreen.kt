@@ -4,6 +4,7 @@ package io.github.efrul.ozersheli.ui.lists
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.Resources
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,6 +34,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -66,6 +68,7 @@ import io.github.efrul.ozersheli.ui.common.OzerSnackbarHost
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import io.github.efrul.ozersheli.ui.common.SelectionTopBar
 import io.github.efrul.ozersheli.ui.common.Tool
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /** What the lists screen does; each goes to [ListsViewModel]. */
@@ -114,7 +117,8 @@ fun ListsScreen(
     var editing by rememberSaveable { mutableStateOf<Long?>(null) }
     var moving by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
-    val does = undoableActions(actions, snackbar)
+    val does = rememberUndoableActions(actions, snackbar)
+    val rows = remember(does) { RowActions(onRemove = { does.onRemove(listOf(it)) }, onEdit = { editing = it.id }) }
     val current = state.current
     BackHandler(enabled = state.fromCard, onBack = actions.onBackToCards)
     val ui = rememberOpenList(current?.list?.id.takeIf { !state.asCards })
@@ -189,7 +193,7 @@ fun ListsScreen(
                         list = current,
                         ui = ui,
                         actions = actions,
-                        rows = RowActions(onRemove = { does.onRemove(listOf(it)) }, onEdit = { editing = it.id }),
+                        rows = rows,
                         onClear = { does.onRemove(state.done) },
                         dictation = dictation,
                     )
@@ -238,54 +242,59 @@ fun ListsScreen(
 }
 
 /** What changes several items at once, or takes one away: it is done at once, with "ביטול" in a snackbar. */
+@Stable
 private class UndoableActions(
-    val onCheck: (List<ListItem>, Boolean) -> Unit,
-    val onRemove: (List<ListItem>) -> Unit,
-    val onMove: (List<ListItem>, TaskList) -> Unit,
-    val onMoveToNew: (List<ListItem>, String) -> Unit,
-)
+    private val actions: ListsActions,
+    private val snackbar: SnackbarHostState,
+    private val scope: CoroutineScope,
+    private val resources: Resources,
+) {
+    fun onCheck(items: List<ListItem>, done: Boolean) {
+        actions.onCheck(items, done)
+        val said = if (done) {
+            said(items, R.string.list_item_checked, R.plurals.list_checked)
+        } else {
+            said(items, R.string.list_item_unchecked, R.plurals.list_unchecked)
+        }
+        undoable(said) { actions.onPutBack(items) }
+    }
 
-@Composable
-private fun undoableActions(actions: ListsActions, snackbar: SnackbarHostState): UndoableActions {
-    val scope = rememberCoroutineScope()
-    val resources = LocalResources.current
-    val undo = stringResource(R.string.action_undo)
-    fun undoable(message: String, onUndo: () -> Unit) {
+    fun onRemove(items: List<ListItem>) {
+        actions.onRemove(items)
+        undoable(said(items, R.string.list_item_removed, R.plurals.list_items_removed)) { actions.onRestore(items) }
+    }
+
+    fun onMove(items: List<ListItem>, list: TaskList) {
+        actions.onMove(items, list.id)
+        undoable(resources.getString(R.string.list_moved, list.name)) { actions.onPutBack(items) }
+    }
+
+    fun onMoveToNew(items: List<ListItem>, name: String) {
+        actions.onMoveToNew(items, name)
+        undoable(resources.getString(R.string.list_moved, name)) { actions.onPutBack(items) }
+    }
+
+    /** One item is called by its name, several are counted. */
+    private fun said(items: List<ListItem>, one: Int, several: Int): String = when (val item = items.singleOrNull()) {
+        null -> resources.getQuantityString(several, items.size, items.size)
+        else -> resources.getString(one, item.text)
+    }
+
+    private fun undoable(message: String, onUndo: () -> Unit) {
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
+            val undo = resources.getString(R.string.action_undo)
             val result = snackbar.showSnackbar(message, actionLabel = undo, duration = SnackbarDuration.Short)
             if (result == SnackbarResult.ActionPerformed) onUndo()
         }
     }
+}
 
-    // One item is called by its name, several are counted.
-    fun said(items: List<ListItem>, one: Int, several: Int): String = when (val item = items.singleOrNull()) {
-        null -> resources.getQuantityString(several, items.size, items.size)
-        else -> resources.getString(one, item.text)
-    }
-    return UndoableActions(
-        onCheck = { items, done ->
-            actions.onCheck(items, done)
-            val said = if (done) {
-                said(items, R.string.list_item_checked, R.plurals.list_checked)
-            } else {
-                said(items, R.string.list_item_unchecked, R.plurals.list_unchecked)
-            }
-            undoable(said) { actions.onPutBack(items) }
-        },
-        onRemove = { items ->
-            actions.onRemove(items)
-            undoable(said(items, R.string.list_item_removed, R.plurals.list_items_removed)) { actions.onRestore(items) }
-        },
-        onMove = { items, list ->
-            actions.onMove(items, list.id)
-            undoable(resources.getString(R.string.list_moved, list.name)) { actions.onPutBack(items) }
-        },
-        onMoveToNew = { items, name ->
-            actions.onMoveToNew(items, name)
-            undoable(resources.getString(R.string.list_moved, name)) { actions.onPutBack(items) }
-        },
-    )
+@Composable
+private fun rememberUndoableActions(actions: ListsActions, snackbar: SnackbarHostState): UndoableActions {
+    val scope = rememberCoroutineScope()
+    val resources = LocalResources.current
+    return remember(actions, snackbar, scope, resources) { UndoableActions(actions, snackbar, scope, resources) }
 }
 
 @Composable
@@ -381,7 +390,7 @@ private fun ListPills(state: ListsUiState, onSelect: (Long) -> Unit, onNew: () -
                 label = list.list.name,
                 selected = list.list.id == state.current?.list?.id,
                 onClick = { onSelect(list.list.id) },
-                count = list.open.size,
+                count = list.items.count { !it.done },
             )
         }
         item(key = "new") {

@@ -34,7 +34,7 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 
-/** The real engine, built from the packs and the lexicon that the APK carries (copyOzerAssets). */
+/** The real engine, built from the packs and the lexicon that the APK carries (prepareOzerAssets). */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36], application = Application::class)
 class EngineFactoryTest {

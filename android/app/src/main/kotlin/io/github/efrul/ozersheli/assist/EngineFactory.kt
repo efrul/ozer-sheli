@@ -32,17 +32,20 @@ import io.github.efrul.ozersheli.skills.InstalledPack
 import io.github.efrul.ozersheli.skills.PackLoader
 import io.github.efrul.ozersheli.skills.PackSource
 import io.github.efrul.ozersheli.skills.PackValidator
+import io.github.efrul.ozersheli.skills.PreparedPacks
 import io.github.efrul.ozersheli.skills.SkillRegistry
 import io.github.efrul.ozersheli.updates.copyInUse
 import kotlinx.coroutines.Dispatchers
+import kotlinx.serialization.SerializationException
 import java.io.File
 import java.io.IOException
 import java.time.Clock
 
 /**
  * Builds the assistant (docs/architecture.md §3) from what ships in the APK and what the user imported:
- * - the packs in `assets/packs/<id>/pack.yaml` and the category tree `assets/packs/categories.yaml`, and the Hebrew
- *   lexicon in `assets/nlu/he/` (all copied from the repository by the copyOzerAssets task);
+ * - the packs in `assets/packs/<id>/pack.json` and the category tree `assets/packs/categories.json`, and the Hebrew
+ *   lexicon in `assets/nlu/he/`: the repository's YAML files, read and checked by the prepareOzerAssets task when the
+ *   app is built (ADR-0022);
  * - the imported packs of [packStore] (checked when they were imported): official when signed with the project's
  *   key, imported otherwise. One with a built-in pack's id is its update, and the copy in use ([inUse]) loads;
  * - the stage-1 rules recognizer and the [LearnedLayer] beside it, the pure builtins of core:builtins and the app's
@@ -55,8 +58,16 @@ class EngineFactory(
     private val packStore: PackStore,
     private val config: NluConfig = NluConfig(),
 ) {
-    /** The registry, and what was left out of it: unreadable packs, tool conflicts, templates that did not compile. */
-    class Loaded(val registry: SkillRegistry, val problems: List<String>)
+    /** The registry, and what was left out of it: unreadable packs and tool conflicts. */
+    class Loaded(val registry: SkillRegistry, val problems: List<String>, private val config: NluConfig) {
+        /**
+         * The rules recognizer of the packs. It takes a phone a while to build and several megabytes to hold, so the
+         * engine and "מה אפשר לבקש" have one between them; it keeps nothing of a request.
+         */
+        val recognizer: RuleRecognizer by lazy {
+            RuleRecognizer(registry.intentSpecs(), registry.globalLexicon, config, strict = false)
+        }
+    }
 
     private var last: Pair<Int, Loaded>? = null
 
@@ -76,14 +87,19 @@ class EngineFactory(
         val problems = ArrayList<String>()
         val packs = ArrayList<InstalledPack>()
         for (id in BuiltinPacks.ids(assets)) {
-            val path = "$PACKS/$id/${PackLoader.PACK_YAML}"
-            readPack(path, problems) { assets.open(path).use { it.readBytes().decodeToString() } }
-                ?.let { packs += InstalledPack(it, PackSource.BUNDLED) }
+            val path = "$PACKS/$id/${PackLoader.PACK_JSON}"
+            try {
+                packs += InstalledPack(PreparedPacks.read(read(path)), PackSource.BUNDLED)
+            } catch (e: IOException) {
+                problems += "$path: ${e.message}"
+            } catch (e: SerializationException) {
+                problems += "$path: ${e.message}"
+            }
         }
         for (record in packStore.installed()) {
             val file = packStore.manifest(record.id) ?: continue
             val source = if (record.trust == PackTrust.OFFICIAL) PackSource.OFFICIAL else PackSource.IMPORTED
-            readPack(file.path, problems) { file.readText() }?.let { packs += InstalledPack(it, source) }
+            readImported(file, problems)?.let { packs += InstalledPack(it, source) }
         }
         val categories = asset("$PACKS/$CATEGORIES")?.let { text ->
             val parsed = CategoriesLoader.parse(text, CATEGORIES)
@@ -98,7 +114,7 @@ class EngineFactory(
             lexiconParser = LexiconYaml::parse,
         )
         registry.issues.forEach { problems += it.message }
-        return Loaded(registry, problems)
+        return Loaded(registry, problems, config)
     }
 
     /** What the tools of the packs in use can do on this phone, for whatever offers them. Not on the main thread. */
@@ -131,7 +147,7 @@ class EngineFactory(
         val loaded = loadRegistry()
         val registry = loaded.registry
         learned?.follow(registry)
-        val recognizer = RuleRecognizer(registry.intentSpecs(), registry.globalLexicon, config, strict = false)
+        val recognizer = loaded.recognizer
         val problems = loaded.problems + recognizer.compileErrors.map { "${it.toolId}: ${it.message}" }
         problems.forEach { Log.w(TAG, it) }
         return DefaultAssistantEngine(
@@ -157,12 +173,12 @@ class EngineFactory(
         )
     }
 
-    private fun readPack(location: String, problems: MutableList<String>, read: () -> String) = try {
-        val parsed = PackLoader.parsePack(read(), File(location).name)
-        if (parsed.pack == null) problems += "$location: ${parsed.issues.joinToString("; ") { it.message }}"
+    private fun readImported(file: File, problems: MutableList<String>) = try {
+        val parsed = PackLoader.parsePack(file.readText(), file.name)
+        if (parsed.pack == null) problems += "${file.path}: ${parsed.issues.joinToString("; ") { it.message }}"
         parsed.pack
     } catch (e: IOException) {
-        problems += "$location: ${e.message}"
+        problems += "${file.path}: ${e.message}"
         null
     }
 
@@ -172,7 +188,8 @@ class EngineFactory(
     /** `nlu-data/he` as the APK has it: the files [LexiconYaml.loadDir] reads, merged in the same order. */
     private fun lexicon(problems: MutableList<String>): Lexicon {
         var lexicon = Lexicon()
-        for (name in LexiconYaml.FILES) {
+        for (file in LexiconYaml.FILES) {
+            val name = file.replace(".yaml", ".json")
             val text = asset("$LEXICON/$name") ?: continue
             try {
                 lexicon = lexicon.merge(LexiconYaml.parse(text))
@@ -183,8 +200,10 @@ class EngineFactory(
         return lexicon
     }
 
+    private fun read(path: String): String = assets.open(path).use { it.readBytes().decodeToString() }
+
     private fun asset(path: String): String? = try {
-        assets.open(path).use { it.readBytes().decodeToString() }
+        read(path)
     } catch (_: IOException) {
         null
     }
@@ -192,7 +211,7 @@ class EngineFactory(
     internal companion object {
         private const val TAG = "OzerEngine"
         private const val PACKS = "packs"
-        private const val CATEGORIES = "categories.yaml"
+        private const val CATEGORIES = "categories.json"
         private const val LEXICON = "nlu/he"
 
         /**

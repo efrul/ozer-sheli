@@ -37,20 +37,12 @@ data class OzerShapes(
     val chip: Shape,
     val button: Shape,
     val bar: Shape,
-    val sheet: Shape,
     val fab: Shape,
     val segmentOuter: Dp,
     val segmentInner: Dp,
     val iconContainers: List<Shape>,
-    /**
-     * The suggested actions' icon containers. In the "rounded" family they keep the M3E shapes, which mark the actions
-     * that stand out (design/README.md, "הערות לעיצוב"); in the other families they are the family's own.
-     */
-    val suggestedIcons: List<Shape> = iconContainers,
 ) {
     fun iconContainer(index: Int = 0): Shape = iconContainers[Math.floorMod(index, iconContainers.size)]
-
-    fun suggestedIcon(index: Int = 0): Shape = suggestedIcons[Math.floorMod(index, suggestedIcons.size)]
 }
 
 private val Pill = RoundedCornerShape(percent = 50)
@@ -96,12 +88,10 @@ fun ozerShapes(family: ShapeFamily): OzerShapes = when (family) {
         chip = Pill,
         button = Pill,
         bar = RoundedCornerShape(28.dp),
-        sheet = RoundedCornerShape(28.dp),
         fab = RoundedCornerShape(16.dp),
         segmentOuter = 16.dp,
         segmentInner = 4.dp,
         iconContainers = listOf(CircleShape),
-        suggestedIcons = expressiveIconShapes(),
     )
 
     ShapeFamily.EXPRESSIVE -> OzerShapes(
@@ -113,7 +103,6 @@ fun ozerShapes(family: ShapeFamily): OzerShapes = when (family) {
         chip = Pill,
         button = Pill,
         bar = RoundedCornerShape(28.dp),
-        sheet = RoundedCornerShape(32.dp),
         fab = RoundedCornerShape(20.dp),
         segmentOuter = 24.dp,
         segmentInner = 6.dp,
@@ -129,7 +118,6 @@ fun ozerShapes(family: ShapeFamily): OzerShapes = when (family) {
         chip = RoundedCornerShape(12.dp),
         button = RoundedCornerShape(12.dp),
         bar = RoundedCornerShape(20.dp),
-        sheet = RoundedCornerShape(24.dp),
         fab = RoundedCornerShape(16.dp),
         segmentOuter = 12.dp,
         segmentInner = 4.dp,
@@ -145,7 +133,6 @@ fun ozerShapes(family: ShapeFamily): OzerShapes = when (family) {
         chip = RoundedCornerShape(8.dp),
         button = RoundedCornerShape(8.dp),
         bar = RoundedCornerShape(12.dp),
-        sheet = RoundedCornerShape(16.dp),
         fab = RoundedCornerShape(12.dp),
         segmentOuter = 8.dp,
         segmentInner = 2.dp,

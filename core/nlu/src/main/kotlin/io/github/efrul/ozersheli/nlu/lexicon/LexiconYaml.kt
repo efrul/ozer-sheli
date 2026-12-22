@@ -1,6 +1,5 @@
 package io.github.efrul.ozersheli.nlu.lexicon
 
-import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlException
 import com.charleskorn.kaml.YamlList
 import com.charleskorn.kaml.YamlMap
@@ -33,13 +32,14 @@ object LexiconYaml {
     /** The files [loadDir] reads, in order. Other files in the directory (apps.yaml, README.md) are not lexicon data. */
     val FILES: List<String> = listOf("verbs.yaml", "fillers.yaml", "connectors.yaml", "lexicon.yaml", "confusions.yaml")
 
-    /** Parses lexicon YAML; throws [IllegalArgumentException] with the YAML path on malformed input. */
-    fun parse(text: String): Lexicon {
-        val root = try {
-            Yaml.default.parseToYamlNode(text)
-        } catch (e: YamlException) {
-            throw IllegalArgumentException("invalid lexicon YAML: ${e.message}", e)
-        }
+    /** Parses lexicon YAML (or JSON); throws [IllegalArgumentException] with the YAML path on malformed input. */
+    fun parse(text: String): Lexicon = try {
+        YamlSource.parse(text, ::lexicon)
+    } catch (e: YamlException) {
+        throw IllegalArgumentException("invalid lexicon YAML: ${e.message}", e)
+    }
+
+    private fun lexicon(root: YamlNode): Lexicon {
         val map = when (val node = root.unwrap()) {
             is YamlMap -> node
             is YamlNull -> return Lexicon()

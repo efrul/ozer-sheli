@@ -174,7 +174,6 @@
     <string name="home_source_calendar_minute">יומן · בעוד דקה</string>
     <string name="home_source_calendar_soon">יומן · בעוד %1$d דק׳</string>
     <string name="home_event_untitled">אירוע ביומן</string>
-    <string name="home_customize">מראה</string>
     <string name="home_settings">הגדרות</string>
     <string name="home_default_title">עוד לא הוגדרתי כעוזר ברירת המחדל</string>
     <string name="home_default_body">כך אפשר לפתוח אותי בלחיצה ארוכה על הבית או בתנועת העוזר, מכל מקום.</string>
@@ -241,9 +240,6 @@
     <string name="home_hidden_title">הצעות מוסתרות</string>
     <string name="home_hidden_hint">הצעה שמחזירים חוזרת ל\"מתאים לעכשיו\" כשהיא מתאימה.</string>
     <string name="home_hidden_unhide">להחזיר</string>
-    <string name="suggest_pin">הצמדה</string>
-    <string name="suggest_unpin">ביטול הצמדה</string>
-    <string name="suggest_pinned">מוצמד</string>
     <!-- The state of a switch on its tile (ADR-0019): always in words, not only by color. -->
     <string name="action_state_on">דולק</string>
     <string name="action_state_off">כבוי</string>
@@ -270,7 +266,6 @@
     <string name="stat_battery">סוללה</string>
     <string name="stat_storage">אחסון בשימוש</string>
     <string name="stat_notes">פתקים</string>
-    <string name="stat_reminders">תזכורות פתוחות</string>
     <string name="stat_reminders_today">תזכורות להיום</string>
     <string name="stat_screen_time">זמן מסך היום</string>
     <string name="stat_minutes">%1$d דק׳</string>
@@ -285,7 +280,6 @@
     <string name="time_yesterday">אתמול</string>
 
     <!-- Notes (screens.md §4) -->
-    <string name="notes_title">פתקים</string>
     <string name="notes_new">פתק חדש</string>
     <string name="notes_empty_title">אין עדיין פתקים</string>
     <string name="notes_empty_body">אפשר ליצור פתק כאן, או לבקש מהעוזר: „פתק: לקנות פרחים”.</string>
@@ -489,7 +483,6 @@
     <string name="lists_new">רשימה חדשה</string>
     <string name="lists_empty_title">אין עדיין רשימות</string>
     <string name="lists_empty_body">אפשר ליצור רשימה כאן, או לבקש מהעוזר: „להוסיף חלב לקניות”.</string>
-    <string name="list_progress">%1$d מתוך %2$d</string>
     <string name="list_progress_description">%1$d מתוך %2$d סומנו</string>
     <string name="list_card_items_more">%1$s ועוד %2$d</string>
     <string name="list_card_add">הוספה ל%1$s</string>
@@ -591,7 +584,6 @@
     <string name="dark_dark">כהה</string>
 
     <!-- Settings (screens.md §12) -->
-    <string name="settings_title">הגדרות</string>
     <!-- The phone force-stopped the app (docs/platform/automation.md §2): the card on top, and what its button explains. -->
     <string name="settings_stopped_title">תזכורות בסיכון</string>
     <string name="settings_stopped_body">הטלפון עצר את האפליקציה, ותזכורות ואוטומציות עלולות ללכת לאיבוד. הפעם קבעתי אותן מחדש.</string>
@@ -611,7 +603,6 @@
     <string name="settings_default_body">כך אפשר לפתוח אותי מכל מקום, בלחיצה ארוכה על כפתור הבית. במסך שייפתח: „עוזר דיגיטלי”, ואז „עוזר שלי”.</string>
     <string name="settings_default_action">הגדרה כעוזר ברירת מחדל</string>
     <string name="settings_default_change">שינוי</string>
-    <string name="settings_speech">דיבור</string>
     <string name="settings_engine">מנוע זיהוי דיבור</string>
     <string name="settings_engine_default">אוטומטי (מומלץ)</string>
     <string name="settings_engine_none">לא מצאתי במכשיר מנועי זיהוי דיבור.</string>
@@ -698,7 +689,6 @@
     <string name="settings_headset_choose">בחירה</string>
     <string name="settings_mic">הרשאת מיקרופון</string>
     <string name="settings_mic_body">בלי מיקרופון אפשר רק להקליד</string>
-    <string name="settings_appearance">מראה</string>
     <string name="settings_appearance_body">סגנון, צבעים, צורות ומצב כהה</string>
     <string name="settings_calendar_group">לוח שנה</string>
     <!-- Words that a search of settings finds the dates of the calendar by. -->
@@ -726,7 +716,6 @@
     <string name="settings_home_chip_next">הזמן הבא של היום</string>
     <string name="settings_home_chip_candles">הדלקת נרות</string>
     <string name="settings_home_chip_off">בלי שבב</string>
-    <string name="settings_packs">חבילות כישורים</string>
     <string name="settings_privacy">פרטיות</string>
     <string name="settings_private_locked">בקשות פרטיות בטלפון נעול</string>
     <string name="settings_private_locked_body">כל מי שמחזיק את הטלפון יוכל לבקש פתקים, תזכורות והודעות, בלי לפתוח את הנעילה</string>
@@ -741,7 +730,6 @@
     <string name="settings_notifications">גישה להתראות</string>
     <string name="settings_notifications_on">מופעלת: \"מה ההתראות שלי\", \"תענה ל…\" ו\"מה מתנגן\" עובדים. ההתראות נקראות רק כשמבקשים, ולא נשמרות</string>
     <string name="settings_notifications_off">כבויה. הקשה פותחת את ההגדרות של אנדרואיד. כשהמתג שם אפור: פרטי האפליקציה ← ⋮ ← \"לאפשר הגדרות מוגבלות\", ואז שוב כאן</string>
-    <string name="settings_automations">אוטומציות</string>
     <string name="settings_listen">להאזין לטלפון גם כשהאפליקציה סגורה</string>
     <string name="settings_listen_body">לאוטומציות לפי סוללה, טעינה, אוזניות או וויפי. בזמן ההאזנה מופיעה התראה קבועה.</string>
     <string name="settings_listen_assistant">עוזר שלי הוא העוזר של המערכת, ולכן הוא שומע את הטלפון גם בלי התראה.</string>

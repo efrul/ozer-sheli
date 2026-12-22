@@ -102,6 +102,7 @@ class MainActivityIntentsTest {
             "notes" to NotesRoute,
             "lists" to ListsRoute(),
             "stopwatch" to StopwatchRoute(),
+            "timers" to StopwatchRoute(tab = 1),
             "history" to HistoryRoute,
             "settings" to SettingsRoute,
         )

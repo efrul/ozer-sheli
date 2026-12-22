@@ -38,8 +38,9 @@
 לבנות את המנוע ברקע כשהאפליקציה עולה, ובקשה שמגיעה לפני שהוא מוכן מחכה לו. אחרי התקנה או הסרה של חבילה
 (`PackStore.revision`) המנוע נבנה מחדש, והחבילה פועלת מיד.
 
-המשימה `copyOzerAssets` מעתיקה בכל בנייה את `skills/<id>/pack.yaml` ואת `skills/categories.yaml` אל `assets/packs/`, ואת
-`nlu-data/he/` אל `assets/nlu/he/`. תיקייה חסרה לא מפילה את הבנייה.
+המשימה `prepareOzerAssets` קוראת ובודקת בבנייה את `skills/<id>/pack.yaml`, את `skills/categories.yaml` ואת `nlu-data/he/`,
+וכותבת אותם כ-JSON אל `assets/packs/` ו-`assets/nlu/he/`, שנקרא מהר יותר בכל הפעלה
+([ADR-0022](../../docs/adr/0022-packs-prepared-at-build-time.md)). חבילה שלא נטענת עוצרת את הבנייה, עם שם הקובץ והמקום בו.
 
 ## builtins של הפלטפורמה
 
@@ -113,6 +114,7 @@
 | `versionCode` | `MAJOR·1,000,000 + MINOR·10,000 + PATCH·100 +` (‏alpha N, beta 30+N, rc 60+N, סופית 99). סיומת לא חוקית עוצרת את הבנייה |
 | חתימת `release` | כשכל ארבעת המאפיינים `ozer.signing.storeFile`, `ozer.signing.storePassword`, `ozer.signing.keyAlias`, `ozer.signing.keyPassword` קיימים. בלי אף אחד מהם ה-APK לא חתום; חלק מהם עוצר את הבנייה |
 | R8 ב-`release` | מסיר קוד ומשאבים שלא בשימוש ומייעל, בלי לשנות שמות (`-dontobfuscate`, [ADR-0013](../../docs/adr/0013-r8-without-obfuscation.md)). הכללים ב-`proguard-rules.pro`: מחלקה שנוצרת רק לפי שם צריכה שם כלל |
+| פרופיל בסיס | `src/main/baseline-prof.txt`: הקוד שאנדרואיד מהדר מראש, בתבניות כלליות. מתי הוא עובד ואיך בודקים שהוא ב-APK: [release.md](../../docs/dev/release.md#פרופיל-הבסיס) |
 | פלט | APK אחד בדיוק לכל סוג בנייה (בלי פיצול לפי ABI או צפיפות) |
 
 ```bash

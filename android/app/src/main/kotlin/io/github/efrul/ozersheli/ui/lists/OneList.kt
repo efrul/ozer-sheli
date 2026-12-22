@@ -111,9 +111,11 @@ internal fun OneList(
     val open = drag.arrange(state.open)
     val latestOpen by rememberUpdatedState(state.open)
     LaunchedEffect(state.open) { drag.settle(state.open) }
-    val onReorder: (List<Long>) -> Unit = { ids -> actions.onReorder(list.list.id, ids) }
+    // Both stay the same when an item changes, for the rows that did not.
+    val listId = list.list.id
+    val onReorder: (List<Long>) -> Unit = { ids -> actions.onReorder(listId, ids) }
     val move: (ListItem, Int) -> Unit = { item, by ->
-        val ids = open.map { it.id }.toMutableList()
+        val ids = drag.arrange(latestOpen).map { it.id }.toMutableList()
         val from = ids.indexOf(item.id)
         val to = (from + by).coerceIn(0, ids.lastIndex)
         if (from >= 0 && to != from) {
@@ -142,10 +144,20 @@ internal fun OneList(
                 }
             }
         }
-        itemsIndexed(open, key = { _, item -> item.id }) { index, item ->
+        itemsIndexed(open, key = { _, item -> item.id }) { index, read ->
+            // One changed item reads them all again. An item that is the same is kept, and its row does not run again.
+            val item = remember(read) { read }
             val dragging = drag.draggingId == item.id
             // The add row is the last of the group.
             val shape = rowShape(index, open.size + if (choosing) 0 else 1)
+            val first = index == 0
+            val last = index == open.lastIndex
+            val moves = remember(item, first, last, still, moveUp, moveDown, move) {
+                listOfNotNull(
+                    action(moveUp) { move(item, -1) }.takeIf { still && !first },
+                    action(moveDown) { move(item, 1) }.takeIf { still && !last },
+                )
+            }
             SwipeToRemove(
                 shape = shape,
                 onRemove = { rows.onRemove(item) },
@@ -164,10 +176,7 @@ internal fun OneList(
                     ui = ui,
                     actions = actions,
                     rows = rows,
-                    moves = listOfNotNull(
-                        action(moveUp) { move(item, -1) }.takeIf { still && index > 0 },
-                        action(moveDown) { move(item, 1) }.takeIf { still && index < open.lastIndex },
-                    ),
+                    moves = moves,
                     onStep = { up: Boolean -> actions.onStep(item, up) }.takeIf { ui.counting && !choosing },
                     dragging = dragging,
                     handle = Modifier.pointerInput(item.id) {
@@ -215,7 +224,8 @@ internal fun OneList(
                 )
             }
             if (ui.showDone) {
-                itemsIndexed(state.done, key = { _, item -> item.id }) { index, item ->
+                itemsIndexed(state.done, key = { _, item -> item.id }) { index, read ->
+                    val item = remember(read) { read }
                     val shape = rowShape(index, state.done.size)
                     SwipeToRemove(
                         shape = shape,

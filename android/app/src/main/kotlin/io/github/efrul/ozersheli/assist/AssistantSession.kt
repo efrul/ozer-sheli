@@ -32,7 +32,6 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import io.github.efrul.ozersheli.OzerApp
 import io.github.efrul.ozersheli.R
-import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.AssistantSettings
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
@@ -107,7 +106,7 @@ class AssistantSession(context: Context) :
             setViewTreeSavedStateRegistryOwner(owner)
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnLifecycleDestroyed(owner))
             setContent {
-                val appearance by graph.settings.appearance.collectAsStateWithLifecycle(AppearanceSettings())
+                val appearance by graph.appearance.collectAsStateWithLifecycle()
                 OzerAppTheme(appearance) {
                     val state by controller.state.collectAsStateWithLifecycle()
                     val level by controller.level.collectAsStateWithLifecycle()

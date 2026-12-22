@@ -77,6 +77,23 @@ gh workflow run release.yml -f version=0.1.0-alpha.1
 ([testing.md §4](testing.md#4-הרצת-האפליקציה-apk-runner)).
 6. אחרי גרסה סופית: מעדכנים את `VERSION` לגרסה הבאה (`0.2.0`) ב-PR.
 
+### פרופיל הבסיס
+
+`android/app/src/main/baseline-prof.txt` אומר לאנדרואיד איזה קוד להדר מראש, במקום לפרש אותו בכל פעם שהוא רץ: הקוד של
+האפליקציה ושל המנוע, וספריות שרצות בפתיחה ואין להן פרופיל משלהן.
+
+- **הוא לא מתיישן.** הוא כתוב בתבניות (`io/github/efrul/ozersheli/**`), ולא כרשימה של מתודות. שורה חדשה צריך רק כשנוספת
+  ספרייה שרצה בפתיחה ואין לה פרופיל.
+- **ב-APK** הוא נמצא ב-`assets/dexopt/baseline.prof`. הבנייה מרחיבה את התבניות, ו-R8 משאיר מהן את מה שנשאר בקוד. בדיקה
+  שהקוד של האפליקציה באמת בפנים, אחרי `assembleRelease` (כמה אלפים; בלי הקובץ, כמאה):
+
+  ```bash
+  grep -c ozersheli android/app/build/intermediates/r8_art_profile/release/minifyReleaseWithR8/baseline-prof.txt
+  ```
+
+- **מתי הוא עובד:** בהתקנה מחוץ ל-Play אנדרואיד מהדר לפיו רק בתחזוקה שלו ברקע,
+  [בדרך כלל בלילה](https://developer.android.com/topic/performance/baselineprofiles/overview). עד אז הקוד רץ כמו בלי פרופיל.
+
 ## 4. חתימה
 
 | סוד ב-GitHub | מה |

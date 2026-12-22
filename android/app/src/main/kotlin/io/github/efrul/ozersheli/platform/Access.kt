@@ -15,7 +15,7 @@ import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 
 /**
  * What the user can allow the app, in the words the screens use for it: a runtime permission, which has a dialog, or a
- * special access, which has a screen of its own in the system's settings ([special]). Packs name them by [permission]
+ * special access, which has a screen of its own in the system's settings ([screen]). Packs name them by [permission]
  * (docs/platform/assistant.md §4).
  */
 @SuppressLint("InlinedApi")
@@ -43,9 +43,6 @@ enum class Access(val permission: String, @StringRes val label: Int, @DrawableRe
     READ_NOTIFICATIONS(AndroidNotifications.ACCESS, R.string.access_read_notifications, OzerIcons.Notifications),
     ;
 
-    /** No dialog asks for it: it is turned on in a screen of the system's settings ([screen]). */
-    val special: Boolean get() = this == DO_NOT_DISTURB || this == WRITE_SETTINGS || this == READ_NOTIFICATIONS
-
     /** Whether the app has it now. */
     fun granted(context: Context, capabilities: CapabilityChecker): Boolean = when (this) {
         DO_NOT_DISTURB ->
@@ -60,7 +57,7 @@ enum class Access(val permission: String, @StringRes val label: Int, @DrawableRe
         else -> capabilities.hasPermission(permission)
     }
 
-    /** The system screen that turns a [special] access on. */
+    /** The system screen that turns a special access on: no dialog asks for it. */
     fun screen(context: Context): Intent? = when (this) {
         DO_NOT_DISTURB -> Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
         WRITE_SETTINGS -> Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + context.packageName))

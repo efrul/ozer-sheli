@@ -32,7 +32,6 @@ import androidx.core.graphics.drawable.IconCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.efrul.ozersheli.OzerApp
 import io.github.efrul.ozersheli.R
-import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.designsystem.component.IconContainer
 import io.github.efrul.ozersheli.designsystem.component.segmentShape
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
@@ -102,9 +101,9 @@ class AssistantShortcutActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        val settings = (application as OzerApp).graph.settings
+        val graph = (application as OzerApp).graph
         setContent {
-            val appearance by settings.appearance.collectAsStateWithLifecycle(AppearanceSettings())
+            val appearance by graph.appearance.collectAsStateWithLifecycle()
             OzerAppTheme(appearance) {
                 AssistantShortcutDialog(
                     onPick = { shortcut ->

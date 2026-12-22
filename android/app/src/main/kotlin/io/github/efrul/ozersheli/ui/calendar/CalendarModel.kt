@@ -109,6 +109,10 @@ object CalendarModel {
         )
     }
 
+    /** [month] with the marks of [marks] on its days: the dates are not worked out again. */
+    fun marked(month: CalendarMonth, marks: (LocalDate) -> List<DayMark>): CalendarMonth =
+        month.copy(weeks = month.weeks.map { days -> days.map { it.copy(marks = marks(it.date).take(MAX_MARKS)) } })
+
     /** The first and last day of the month of [basis] that [anchor] is in. */
     fun range(basis: MonthBasis, anchor: LocalDate): ClosedRange<LocalDate> = when (basis) {
         MonthBasis.GREGORIAN -> YearMonth.from(anchor).let { it.atDay(1)..it.atEndOfMonth() }

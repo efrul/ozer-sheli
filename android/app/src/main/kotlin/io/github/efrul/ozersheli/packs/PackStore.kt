@@ -168,17 +168,17 @@ class PackStore(private val root: File) {
     }
 }
 
-/** The packs inside the APK (`assets/packs/<id>/pack.yaml`, copied by the copyOzerAssets task). No signature needed. */
+/** The packs inside the APK (`assets/packs/<id>/pack.json`, written by prepareOzerAssets). No signature needed. */
 object BuiltinPacks {
     fun ids(assets: AssetManager): List<String> = runCatching { assets.list("packs") }.getOrNull().orEmpty()
-        // A device lists the folders ("core.calc"); Robolectric lists every file below them ("core.calc/pack.yaml").
+        // A device lists the folders ("core.calc"); Robolectric lists every file below them ("core.calc/pack.json").
         .map { it.substringBefore('/') }
         .distinct()
-        .filter { name -> runCatching { assets.open("packs/$name/pack.yaml").close() }.isSuccess }
+        .filter { name -> runCatching { assets.open("packs/$name/pack.json").close() }.isSuccess }
         .sorted()
 
     /** What each built-in pack declares (id, version, permissions, overrides); packs that do not read are left out. */
     fun summaries(assets: AssetManager, reader: PackReader): List<PackSummary> = ids(assets).mapNotNull { name ->
-        runCatching { reader.read(assets.open("packs/$name/pack.yaml").use { it.readBytes() }).summary }.getOrNull()
+        runCatching { reader.read(assets.open("packs/$name/pack.json").use { it.readBytes() }).summary }.getOrNull()
     }
 }

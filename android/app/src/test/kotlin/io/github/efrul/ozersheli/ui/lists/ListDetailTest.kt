@@ -119,6 +119,22 @@ class ListDetailTest {
         assertEquals(listOf("שמן זית"), removed.map { it.text })
     }
 
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun afterAnItemIsChecked_theOtherRowsMoveInTheListAsItIsNow() {
+        // The database reads all the items again. The rows that did not change do not run again, so what they do has to
+        // look at the list when it is used.
+        show()
+        val checked = SampleData.shopping.items.map { it.copy(done = it.done || it.text == "לחם מחמצת") }
+        state = state.copy(current = SampleData.shopping.copy(items = checked))
+        compose.waitForIdle()
+        compose.onNodeWithText("חלב").performCustomAccessibilityActionWithLabel("הזזה למטה")
+        assertEquals(listOf(listOf(3L, 1L, 4L, 5L)), reordered)
+        compose.waitForIdle()
+        compose.onNodeWithText("עגבניות").performCustomAccessibilityActionWithLabel("הזזה למטה")
+        assertEquals(listOf(1L, 3L, 4L, 5L), reordered.last())
+    }
+
     @Test
     fun aQuantityIsAtTheSideOfTheRow_andTalkBackSaysItFirst() {
         // The design review, D39: "חלב" with "×2", "עגבניות" with "1 ק״ג", and "ביצים" (checked) with "12". The

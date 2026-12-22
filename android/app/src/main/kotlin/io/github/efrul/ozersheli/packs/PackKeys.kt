@@ -75,8 +75,6 @@ enum class SignatureStatus {
 
 /** Checks `SIGNATURE` against `pack.json` (docs/skills-system/pack-format.md §1) with the key from [PackKeys]. */
 class PackVerifier(private val publicKey: ByteArray?) {
-    val hasKey: Boolean get() = publicKey != null
-
     /**
      * [signature] is the `SIGNATURE` entry as stored: the 64 raw signature bytes, or their base64 text. A missing
      * signature is [SignatureStatus.UNSIGNED] whether or not this build has a key.
