@@ -57,7 +57,6 @@ import io.github.efrul.ozersheli.assist.createMenuItems
 import io.github.efrul.ozersheli.assist.runChipAction
 import io.github.efrul.ozersheli.assist.speechInput
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
-import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.data.prefs.HomeLayout
 import io.github.efrul.ozersheli.data.prefs.HomeStat
@@ -601,7 +600,7 @@ private fun RemindersDestination(graph: AppGraph, create: Boolean, nav: NavContr
 @Composable
 private fun CustomizeDestination(graph: AppGraph, nav: NavController) {
     val vm = viewModel { CustomizeViewModel(graph.settings) }
-    val appearance by graph.settings.appearance.collectAsStateWithLifecycle(AppearanceSettings())
+    val appearance by graph.appearance.collectAsStateWithLifecycle()
     val homeLayout by graph.settings.homeLayout.collectAsStateWithLifecycle(HomeLayout())
     val look = appearance.toPreset()
     val dark = when (appearance.darkMode) {
@@ -650,7 +649,7 @@ private fun OnboardingDestination(graph: AppGraph, nav: NavController) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val customize = viewModel { CustomizeViewModel(graph.settings) }
-    val appearance by graph.settings.appearance.collectAsStateWithLifecycle(AppearanceSettings())
+    val appearance by graph.appearance.collectAsStateWithLifecycle()
     val dark = when (appearance.darkMode) {
         DarkMode.SYSTEM -> isSystemInDarkTheme()
         DarkMode.LIGHT -> false

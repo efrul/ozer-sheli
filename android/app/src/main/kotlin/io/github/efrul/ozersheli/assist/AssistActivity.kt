@@ -32,7 +32,6 @@ import io.github.efrul.ozersheli.OzerApp
 import io.github.efrul.ozersheli.actions.runWidgetAction
 import io.github.efrul.ozersheli.actions.widgetAction
 import io.github.efrul.ozersheli.data.action.ActionDoes
-import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.HebrewLocale
@@ -123,7 +122,7 @@ class AssistActivity : ComponentActivity() {
             window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
         }
         setContent {
-            val appearance by graph.settings.appearance.collectAsStateWithLifecycle(AppearanceSettings())
+            val appearance by graph.appearance.collectAsStateWithLifecycle()
             OzerAppTheme(appearance) {
                 val state by controller.state.collectAsStateWithLifecycle()
                 val level by controller.level.collectAsStateWithLifecycle()

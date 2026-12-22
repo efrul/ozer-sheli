@@ -20,7 +20,6 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.efrul.ozersheli.assist.AnswerHandoff
 import io.github.efrul.ozersheli.assist.AssistantViewModel
-import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.platform.HebrewLocale
 import io.github.efrul.ozersheli.ui.OzerAppTheme
@@ -69,7 +68,7 @@ class MainActivity : ComponentActivity() {
             takeAnswer()
         }
         setContent {
-            val appearance by graph.settings.appearance.collectAsStateWithLifecycle(AppearanceSettings())
+            val appearance by graph.appearance.collectAsStateWithLifecycle()
             val dark = when (appearance.darkMode) {
                 DarkMode.SYSTEM -> isSystemInDarkTheme()
                 DarkMode.LIGHT -> false

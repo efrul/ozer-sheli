@@ -25,6 +25,8 @@ class OzerApp :
     override fun onCreate() {
         super.onCreate()
         graph = AppGraph(this)
+        // Read before the first window needs it.
+        graph.appearance
         graph.startEngine()
         // The installed apps' names, so that a name alone opens its app; installing or removing one reloads them.
         graph.appIndex.start(graph.appScope)
