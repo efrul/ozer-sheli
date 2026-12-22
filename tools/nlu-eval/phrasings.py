@@ -82,6 +82,18 @@ SCREENS = {
     "7802": "screens.open", "10773": "screens.open", "11011": "screens.open", "11165": "screens.open",
     "11188": "screens.open",
 }
+# Requests for an event that repeats, or for Google's calendar by its name: MASSIVE has them all under "calendar_set".
+EVENTS = {
+    **dict.fromkeys(
+        """
+        6743 6824 6826 6913 6915 7037 7124 7238 7306 7406 7407 7409 7576 7632 7633 7667 7749 7754 7853 7957 8170 8243
+        8292 8293 8312 8326 8352 8353 8424 8452 8499 8614 8620 8661 8869 8994 8996 9028 9064 9146
+        """.split(),
+        "calendar.add.weekly",
+    ),
+    **dict.fromkeys("7002 7405 7408 7410 7575 7623 8121 8841 8877".split(), "calendar.add.yearly"),
+    **dict.fromkeys("7048 7050 7051 7519".split(), "calendar.add.google"),
+}
 
 
 # ------------------------------------------------------------------------------------------------------------ data
@@ -89,8 +101,8 @@ SCREENS = {
 
 def people_label(row):
     """massive_label, but by what our tools do where MASSIVE's intent says something else."""
-    if row["id"] in SCREENS:
-        return SCREENS[row["id"]]
+    if row["id"] in SCREENS or row["id"] in EVENTS:
+        return SCREENS.get(row["id"]) or EVENTS[row["id"]]
     label = FITS.get(row["intent"]) or massive_label(row)
     return "media.control" if label == "music.play" and CONTROL & set(normalize(row["utt"]).split()) else label
 

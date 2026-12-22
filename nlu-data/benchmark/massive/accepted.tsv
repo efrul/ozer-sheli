@@ -1059,7 +1059,7 @@ massive-7122	calendar.add assistant.repeat	assistant.repeat calendar.add reminde
 massive-7140	reminders.create	reminders.create	reminders.create
 massive-7141	calendar.events	calendar.events	calendar.events
 massive-7151	reminders.repeat none	reminders.repeat none	reminders.repeat none
-massive-7152	calendar.add reminders.repeat	reminders.repeat calendar.add	reminders.repeat calendar.add
+massive-7152	calendar.add.weekly reminders.repeat	reminders.repeat calendar.add	reminders.repeat calendar.add
 massive-7161	reminders.create calendar.add	reminders.create calendar.add	reminders.create calendar.add
 massive-7168	web.search	web.search	web.search
 massive-7170	reminders.create reminders.hebrew_yearly calendar.add	reminders.hebrew_yearly calendar.add reminders.create	reminders.create calendar.add reminders.hebrew_yearly
@@ -1162,8 +1162,8 @@ massive-7918	calendar.add	calendar.add	calendar.add none
 massive-7919	calendar.add	calendar.add	calendar.add
 massive-7927	calendar.events reminders.list	calendar.events reminders.list	reminders.list calendar.events
 massive-7946	web.search calendar.events	web.search	web.search calendar.events
-massive-7955	calendar.add	calendar.add	calendar.add reminders.repeat
-massive-7956	calendar.add reminders.repeat	calendar.add reminders.repeat	reminders.repeat calendar.add none
+massive-7955	calendar.add.weekly	calendar.add	calendar.add reminders.repeat
+massive-7956	calendar.add.weekly reminders.repeat	calendar.add reminders.repeat	reminders.repeat calendar.add none
 massive-7966	reminders.list	reminders.list	reminders.list
 massive-7970	reminders.create	reminders.create	reminders.create
 massive-7971	reminders.create	reminders.create	reminders.create
@@ -1212,7 +1212,7 @@ massive-8269	reminders.create	reminders.create	reminders.create
 massive-8280	reminders.create	reminders.create calendar.add	reminders.create
 massive-8289	reminders.create	reminders.create	reminders.create
 massive-8290	reminders.create calendar.events	reminders.create calendar.events reminders.list	reminders.create calendar.add calendar.events
-massive-8294	calendar.add	calendar.add	calendar.add
+massive-8294	calendar.add.weekly	calendar.add	calendar.add
 massive-8300	calendar.add	calendar.add reminders.create	calendar.add
 massive-8308	web.news web.search	web.search web.news	web.search web.news
 massive-8320	web.search	web.search	web.search
@@ -1221,7 +1221,7 @@ massive-8336	calendar.events reminders.list	calendar.events reminders.list notes
 massive-8345	reminders.create calendar.events	reminders.create calendar.events	reminders.create calendar.events
 massive-8347	calendar.events	calendar.events web.search	calendar.events
 massive-8358	reminders.create screen.remind	reminders.create screen.remind	reminders.create screen.remind
-massive-8366	calendar.add reminders.create	calendar.add reminders.create	reminders.create calendar.add
+massive-8366	calendar.add.yearly reminders.create	calendar.add reminders.create	reminders.create calendar.add
 massive-8387	reminders.create	reminders.create	reminders.create
 massive-8388	reminders.create	reminders.create	reminders.create
 massive-8390	reminders.create	reminders.create	reminders.create
@@ -1232,10 +1232,10 @@ massive-8413	reminders.create	none reminders.create	reminders.create alarm.set
 massive-8414	reminders.create calendar.add	reminders.create calendar.add	reminders.create calendar.add
 massive-8415	calendar.add reminders.create	calendar.add reminders.create	calendar.add reminders.create
 massive-8426	calendar.events web.news	calendar.events web.news	web.news web.search
-massive-8436	calendar.add reminders.repeat	calendar.add reminders.repeat	calendar.add reminders.repeat
+massive-8436	calendar.add.weekly reminders.repeat	calendar.add reminders.repeat	calendar.add reminders.repeat
 massive-8442	calendar.add	calendar.add	calendar.add
 massive-8449	reminders.create calendar.add reminders.hebrew_yearly	reminders.create reminders.hebrew_yearly calendar.add	reminders.create calendar.add reminders.hebrew_yearly
-massive-8453	calendar.add reminders.repeat	calendar.add reminders.repeat	calendar.add reminders.repeat
+massive-8453	calendar.add.weekly reminders.repeat	calendar.add reminders.repeat	calendar.add reminders.repeat
 massive-8460	calendar.events	calendar.events	calendar.events
 massive-8461	calendar.events reminders.list	calendar.events reminders.list	calendar.events reminders.list
 massive-8466	reminders.create calendar.add	reminders.create calendar.add	reminders.create calendar.add
