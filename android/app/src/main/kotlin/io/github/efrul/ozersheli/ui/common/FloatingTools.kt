@@ -24,6 +24,8 @@ import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,23 +41,42 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
+import io.github.efrul.ozersheli.designsystem.theme.FloatingColors
+import io.github.efrul.ozersheli.designsystem.theme.OzerColors
+
+/**
+ * The colors of [FloatingTools] over the screen itself. Over a paper of another color they are its own
+ * ([OzerColors.floatingOver]).
+ */
+internal val screenTools: FloatingColors
+    @Composable get() = MaterialTheme.colorScheme.run {
+        FloatingColors(surfaceContainerHigh, onSurface, primaryContainer, onPrimaryContainer)
+    }
+
+/** The colors of the bar that a [Tool] is in. */
+private val LocalToolColors = compositionLocalOf<FloatingColors?> { null }
 
 /** The one bar of tools that floats over the end of what is written: a note, a list (docs/design/screens.md §4, §6). */
 @Composable
-internal fun FloatingTools(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
-    val colors = MaterialTheme.colorScheme
+internal fun FloatingTools(
+    modifier: Modifier = Modifier,
+    colors: FloatingColors = screenTools,
+    content: @Composable RowScope.() -> Unit,
+) {
     Surface(
         modifier = modifier,
         shape = CircleShape,
-        color = colors.surfaceBright,
-        contentColor = colors.onSurface,
+        color = colors.container,
+        contentColor = colors.content,
         shadowElevation = 3.dp,
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
-            content = content,
-        )
+        CompositionLocalProvider(LocalToolColors provides colors) {
+            Row(
+                modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                content = content,
+            )
+        }
     }
 }
 
@@ -65,8 +86,8 @@ internal fun FloatingTools(modifier: Modifier = Modifier, content: @Composable R
  */
 @Composable
 internal fun Tool(@DrawableRes icon: Int, label: String, on: Boolean?, onClick: () -> Unit, enabled: Boolean = true) {
-    val colors = MaterialTheme.colorScheme
-    val tint = if (on == true) colors.onPrimaryContainer else colors.onSurface
+    val colors = LocalToolColors.current ?: screenTools
+    val tint = if (on == true) colors.onChosen else colors.content
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
         tooltip = { PlainTooltip { Text(label) } },
@@ -77,7 +98,7 @@ internal fun Tool(@DrawableRes icon: Int, label: String, on: Boolean?, onClick: 
                 .minimumInteractiveComponentSize()
                 .size(width = 50.dp, height = 46.dp)
                 .clip(CircleShape)
-                .background(if (on == true) colors.primaryContainer else Color.Transparent)
+                .background(if (on == true) colors.chosen else Color.Transparent)
                 .clickable(enabled = enabled, onClick = onClick, role = Role.Button)
                 .semantics {
                     contentDescription = label

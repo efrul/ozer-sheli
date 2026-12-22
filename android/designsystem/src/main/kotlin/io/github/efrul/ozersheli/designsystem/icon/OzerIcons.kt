@@ -166,13 +166,13 @@ object OzerIcons {
 
     @DrawableRes val Less = R.drawable.ic_remove
 
-    @DrawableRes val Quantity = R.drawable.ic_pin
+    @DrawableRes val Quantity = R.drawable.ic_counter_2
 
-    @DrawableRes val SelectSeveral = R.drawable.ic_library_add_check
+    @DrawableRes val SelectSeveral = R.drawable.ic_check_circle
 
     @DrawableRes val SelectAll = R.drawable.ic_select_all
 
-    @DrawableRes val MoveToList = R.drawable.ic_drive_file_move
+    @DrawableRes val MoveToList = R.drawable.ic_move_item
 
     @DrawableRes val Calculate = R.drawable.ic_calculate
 

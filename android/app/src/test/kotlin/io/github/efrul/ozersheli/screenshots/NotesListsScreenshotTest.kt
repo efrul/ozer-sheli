@@ -213,6 +213,35 @@ class NotesListsScreenshotTest {
         )
     }
 
+    /** The tools over a note keep its color: their bar a step lighter than the note, and what is on in it deeper. */
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneNoteEditorTools() {
+        compose.capture("note_editor_tools") { ColoredNote("orange") }
+    }
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneNoteEditorToolsDark() {
+        compose.capture("note_editor_tools_dark", dark = true) { ColoredNote("orange") }
+    }
+
+    @Composable
+    private fun ColoredNote(color: String?) = NoteEditorScreen(
+        draft = NoteDraft(
+            id = CHECKLIST.id,
+            title = CHECKLIST.title,
+            color = color,
+            loaded = true,
+            checklist = true,
+            items = ITEMS,
+            labels = listOf("מתכונים"),
+        ),
+        actions = NoEditorActions,
+        now = SampleData.now,
+        zone = SampleData.zone,
+    )
+
     /** Filtered by a label: its chip is selected, and only its notes show. */
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)

@@ -17,6 +17,7 @@ import com.materialkolor.scheme.SchemeVibrant
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
+import kotlin.math.roundToInt
 
 /**
  * Offline color schemes from a seed color (material-color-utilities, spec 2025), the same math the HTML sketches
@@ -180,6 +181,30 @@ object OzerColors {
         return tints
     }
 
+    /**
+     * The colors of what floats over a [paper] with a color of its own: the same hue, so that it belongs to the paper,
+     * and a step lighter, so that it stands out from it; a step deeper over a paper that is almost white. What is chosen
+     * in it is deeper than the paper, or lighter still in dark colors. Of each, the first step on which the icons can be
+     * seen (WCAG 1.4.11): 3:1, or 4.5:1 where the paper itself has high contrast.
+     */
+    fun floatingOver(paper: NoteTint): FloatingColors {
+        val hct = Hct.fromInt(paper.container.toArgb())
+        val palette = TonalPalette.fromHueAndChroma(hct.hue, hct.chroma)
+        val tone = hct.tone.roundToInt()
+        val needed = if (contrastRatio(paper.content, paper.container) >= 7) 4.5 else 3.0
+        fun step(vararg steps: Int): Color {
+            val colors = steps.map { Color(palette.tone((tone + it).coerceIn(0, 100))) }
+            return colors.firstOrNull { contrastRatio(paper.content, it) >= needed } ?: colors.last()
+        }
+        val lightText = Hct.fromInt(paper.content.toArgb()).tone > hct.tone
+        return FloatingColors(
+            container = if (tone > 93 || (lightText && tone >= 40)) step(-4) else step(if (lightText) 6 else 4, -4),
+            content = paper.content,
+            chosen = if (lightText && tone < 40) step(16, 12, -8) else step(if (tone > 93) -12 else -8, -10),
+            onChosen = paper.content,
+        )
+    }
+
     /** WCAG relative luminance of an ARGB color. */
     fun luminance(argb: Int): Double {
         fun channel(v: Int): Double {
@@ -203,6 +228,10 @@ object OzerColors {
     private const val CUSTOM_CHROMA = 48.0
     private const val CUSTOM_TONE = 50.0
 }
+
+/** What floats over a surface: its [container] and [content], and the same of what is chosen in it. */
+@Immutable
+data class FloatingColors(val container: Color, val content: Color, val chosen: Color, val onChosen: Color)
 
 /** A note color pair. [id] is stored with the note, so tints follow the active preset. */
 @Immutable

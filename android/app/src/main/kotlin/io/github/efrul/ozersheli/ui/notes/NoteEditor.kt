@@ -74,6 +74,8 @@ import io.github.efrul.ozersheli.designsystem.component.RowGroup
 import io.github.efrul.ozersheli.designsystem.component.RowTone
 import io.github.efrul.ozersheli.designsystem.component.rowTitleStyle
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
+import io.github.efrul.ozersheli.designsystem.theme.FloatingColors
+import io.github.efrul.ozersheli.designsystem.theme.OzerColors
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.ui.common.ActionIcon
@@ -87,6 +89,7 @@ import io.github.efrul.ozersheli.ui.common.PlainField
 import io.github.efrul.ozersheli.ui.common.TOOLS_ROOM
 import io.github.efrul.ozersheli.ui.common.TOP_BAR_HEIGHT
 import io.github.efrul.ozersheli.ui.common.Tool
+import io.github.efrul.ozersheli.ui.common.screenTools
 import io.github.efrul.ozersheli.ui.reminders.ReminderDraft
 import io.github.efrul.ozersheli.ui.reminders.ReminderEditorDialog
 import java.time.Instant
@@ -148,6 +151,7 @@ fun NoteEditorScreen(
     val tint = OzerTheme.noteTint(draft.color)
     // A note without a color is written on the screen itself.
     val paper = if (draft.color == null) MaterialTheme.colorScheme.surface else tint.container
+    val floating = if (draft.color == null) screenTools else remember(tint) { OzerColors.floatingOver(tint) }
     var sheet by rememberSaveable { mutableStateOf(NoteSheet.NONE) }
     var palette by rememberSaveable { mutableStateOf(false) }
     CompositionLocalProvider(LocalContentColor provides tint.content) {
@@ -189,10 +193,15 @@ fun NoteEditorScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (palette) {
-                    ColorTray(selected = draft.color, onSelect = { id -> actions.change { it.copy(color = id) } })
+                    ColorTray(
+                        selected = draft.color,
+                        colors = floating,
+                        onSelect = { id -> actions.change { it.copy(color = id) } },
+                    )
                 }
                 Tools(
                     draft = draft,
+                    colors = floating,
                     palette = palette,
                     listening = listening,
                     canDictate = canDictate,
@@ -308,9 +317,11 @@ private fun ItemRow(item: NoteItem, container: Color, actions: NoteEditorActions
         Checkbox(
             checked = item.done,
             onCheckedChange = { actions.updateItem(item.copy(done = it)) },
+            // In the note's own color, as everything that is written on it.
             colors = CheckboxDefaults.colors(
-                checkedColor = MaterialTheme.colorScheme.primary,
+                checkedColor = content.copy(alpha = 0.8f),
                 uncheckedColor = content.copy(alpha = 0.8f),
+                checkmarkColor = container,
             ),
         )
         CompositionLocalProvider(LocalContentColor provides content.copy(alpha = if (item.done) 0.65f else 1f)) {
@@ -419,6 +430,7 @@ private fun NoteChip(
 @Composable
 private fun Tools(
     draft: NoteDraft,
+    colors: FloatingColors,
     palette: Boolean,
     listening: Boolean,
     canDictate: Boolean,
@@ -427,7 +439,7 @@ private fun Tools(
     onLabel: () -> Unit,
     onDictate: () -> Unit,
 ) {
-    FloatingTools {
+    FloatingTools(colors = colors) {
         Tool(
             icon = OzerIcons.Checklist,
             label = stringResource(if (draft.checklist) R.string.note_checklist_off else R.string.note_checklist_on),
@@ -442,12 +454,12 @@ private fun Tools(
 
 /** The note colors, one tap each, over the tools; the last is the neutral one. */
 @Composable
-private fun ColorTray(selected: String?, onSelect: (String?) -> Unit) {
+private fun ColorTray(selected: String?, colors: FloatingColors, onSelect: (String?) -> Unit) {
     val tints = OzerTheme.noteTints
     Surface(
         shape = RoundedCornerShape(26.dp),
-        color = MaterialTheme.colorScheme.surfaceBright,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        color = colors.container,
+        contentColor = colors.content,
         shadowElevation = 3.dp,
     ) {
         FlowRow(
