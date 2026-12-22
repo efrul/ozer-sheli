@@ -114,6 +114,7 @@
 | `versionCode` | `MAJOR·1,000,000 + MINOR·10,000 + PATCH·100 +` (‏alpha N, beta 30+N, rc 60+N, סופית 99). סיומת לא חוקית עוצרת את הבנייה |
 | חתימת `release` | כשכל ארבעת המאפיינים `ozer.signing.storeFile`, `ozer.signing.storePassword`, `ozer.signing.keyAlias`, `ozer.signing.keyPassword` קיימים. בלי אף אחד מהם ה-APK לא חתום; חלק מהם עוצר את הבנייה |
 | R8 ב-`release` | מסיר קוד ומשאבים שלא בשימוש ומייעל, בלי לשנות שמות (`-dontobfuscate`, [ADR-0013](../../docs/adr/0013-r8-without-obfuscation.md)). הכללים ב-`proguard-rules.pro`: מחלקה שנוצרת רק לפי שם צריכה שם כלל |
+| פרופיל בסיס | `src/main/baseline-prof.txt`: הקוד שאנדרואיד מהדר מראש, בתבניות כלליות. מתי הוא עובד ואיך בודקים שהוא ב-APK: [release.md](../../docs/dev/release.md#פרופיל-הבסיס) |
 | פלט | APK אחד בדיוק לכל סוג בנייה (בלי פיצול לפי ABI או צפיפות) |
 
 ```bash
