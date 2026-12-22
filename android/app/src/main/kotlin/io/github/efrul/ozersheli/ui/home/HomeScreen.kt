@@ -80,6 +80,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.assist.AnswerSheet
@@ -197,16 +198,14 @@ private fun HomeContent(
     actions: HomeActions,
     onAssistantEvent: (AssistantEvent) -> Unit,
 ) {
-    val density = LocalDensity.current
+    // Read only where the list and the sheet are laid out: the dock goes up with the keyboard, and with a read here the
+    // whole dashboard would be composed again on every frame.
     var dockHeight by remember { mutableIntStateOf(0) }
     val spacing = OzerTheme.spacing
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp,
-                bottom = with(density) { dockHeight.toDp() } + 16.dp,
-            ),
+            contentPadding = rememberListPadding { dockHeight },
             verticalArrangement = Arrangement.spacedBy(spacing.section),
         ) {
             item("header") { Header(state, actions) }
@@ -300,7 +299,7 @@ private fun HomeContent(
             modifier = Modifier.matchParentSize(),
         )
         // An answer rises behind the bar, which stays where it is.
-        AnswerSheet(state = assistant, onEvent = onAssistantEvent, barHeight = dockHeight)
+        AnswerSheet(state = assistant, onEvent = onAssistantEvent, barHeight = { dockHeight })
         // Opaque enough behind the bar that the list below does not show through it; under the "+" menu, the dim covers
         // it all.
         val surface = MaterialTheme.colorScheme.surface
@@ -341,6 +340,27 @@ private fun HomeContent(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
+        }
+    }
+}
+
+/**
+ * What the list keeps clear: the status bar above it, and below it the dock, which is [dock] pixels tall. Both are read
+ * when the list is measured.
+ */
+@Composable
+private fun rememberListPadding(dock: () -> Int): PaddingValues {
+    val density = LocalDensity.current
+    val statusBars = WindowInsets.statusBars.asPaddingValues()
+    return remember(density, statusBars, dock) {
+        object : PaddingValues {
+            override fun calculateLeftPadding(layoutDirection: LayoutDirection) = 0.dp
+
+            override fun calculateTopPadding() = statusBars.calculateTopPadding() + 8.dp
+
+            override fun calculateRightPadding(layoutDirection: LayoutDirection) = 0.dp
+
+            override fun calculateBottomPadding() = with(density) { dock().toDp() } + 16.dp
         }
     }
 }

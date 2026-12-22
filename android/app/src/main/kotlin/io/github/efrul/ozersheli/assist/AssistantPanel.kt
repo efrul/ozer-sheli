@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -48,6 +49,7 @@ import io.github.efrul.ozersheli.designsystem.component.ListeningGlow
 import io.github.efrul.ozersheli.designsystem.component.ResultTone
 import io.github.efrul.ozersheli.designsystem.component.SuggestionChipsRow
 import io.github.efrul.ozersheli.engine.Suggestion
+import kotlinx.coroutines.flow.filterNotNull
 import io.github.efrul.ozersheli.designsystem.R as DsR
 
 /** Everything the user can do in the assistant panel. */
@@ -164,10 +166,13 @@ fun AssistantOverlay(
     var sheetBounds by remember { mutableStateOf<Rect?>(null) }
     var barHeight by remember { mutableIntStateOf(0) }
     val report by rememberUpdatedState(onPanelBounds)
-    LaunchedEffect(panelBounds, sheetBounds) {
-        val panel = panelBounds ?: return@LaunchedEffect
-        // The sheet stands on the bottom of the window, behind the bar.
-        report(sheetBounds?.takeIf { it.height > 0f } ?: panel)
+    // Read here and not as keys of the effect: they change with every frame in which the sheet rises, and as keys they
+    // would compose the whole window again with each.
+    LaunchedEffect(Unit) {
+        snapshotFlow {
+            // The sheet stands on the bottom of the window, behind the bar.
+            panelBounds?.let { panel -> sheetBounds?.takeIf { it.height > 0f } ?: panel }
+        }.filterNotNull().collect { report(it) }
     }
     Box(modifier = modifier.fillMaxSize()) {
         if (scrim) {
@@ -191,7 +196,7 @@ fun AssistantOverlay(
         AnswerSheet(
             state = state,
             onEvent = onEvent,
-            barHeight = barHeight,
+            barHeight = { barHeight },
             // The window is dark already, or shows the app below it as it is.
             dim = false,
             onBounds = { sheetBounds = it },
