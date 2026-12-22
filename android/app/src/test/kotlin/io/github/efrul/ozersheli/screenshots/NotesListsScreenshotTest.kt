@@ -6,12 +6,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.data.model.Reminder
-import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.designsystem.component.CommandBarState
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
-import io.github.efrul.ozersheli.ui.lists.ListAddUi
-import io.github.efrul.ozersheli.ui.lists.ListDetailScreen
-import io.github.efrul.ozersheli.ui.lists.ListDetailUiState
+import io.github.efrul.ozersheli.ui.common.AddBarUi
+import io.github.efrul.ozersheli.ui.lists.ListsActions
 import io.github.efrul.ozersheli.ui.lists.ListsScreen
 import io.github.efrul.ozersheli.ui.lists.ListsUiState
 import io.github.efrul.ozersheli.ui.notes.NoteDraft
@@ -26,7 +24,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.time.LocalDateTime
 
 /** Notes and lists (docs/design/screens.md §5–6). */
 @RunWith(AndroidJUnit4::class)
@@ -47,6 +44,8 @@ class NotesListsScreenshotTest {
             onOpen = {},
             onNew = {},
             onBack = {},
+            now = SampleData.now,
+            zone = SampleData.zone,
         )
     }
 
@@ -59,6 +58,8 @@ class NotesListsScreenshotTest {
             onOpen = {},
             onNew = {},
             onBack = {},
+            now = SampleData.now,
+            zone = SampleData.zone,
         )
     }
 
@@ -70,52 +71,41 @@ class NotesListsScreenshotTest {
             onOpen = {},
             onNew = {},
             onBack = {},
+            now = SampleData.now,
+            zone = SampleData.zone,
         )
     }
 
+    /** A card for each list, checked in place; the first one stands out, as the one the pill adds to. */
     @Test
     fun lists() = compose.capture("lists") {
-        ListsScreen(
-            state = ListsUiState(lists = SampleData.lists, loading = false, items = SampleData.listItems),
-            onOpen = {},
-            onCreate = {},
-            onBack = {},
-        )
+        ListsScreen(state = listsState(asCards = true), actions = ListsActions(), add = AddBarUi(), onAddEvent = {})
     }
 
+    /** One list at a time, with a pill for each. */
     @Test
     fun shoppingList() = compose.capture("list_shopping") {
-        ListDetailScreen(
-            state = ListDetailUiState(list = SampleData.shopping, loading = false),
-            add = ListAddUi(),
-            onAddEvent = {},
-            onToggle = {},
-            onRemove = {},
-            onClearDone = {},
-            onRename = {},
-            onPin = {},
-            onDelete = {},
-            onBack = {},
-        )
+        ListsScreen(state = listsState(asCards = false), actions = ListsActions(), add = AddBarUi(), onAddEvent = {})
     }
 
     /** Adding by voice (the design review, D27): the pill listens and shows what it hears. */
     @Test
     fun shoppingListListening() = compose.capture("list_shopping_listening") {
-        ListDetailScreen(
-            state = ListDetailUiState(list = SampleData.shopping, loading = false),
-            add = ListAddUi(bar = CommandBarState.LISTENING, text = "חלב, ביצים ולחם"),
+        ListsScreen(
+            state = listsState(asCards = false),
+            actions = ListsActions(),
+            add = AddBarUi(bar = CommandBarState.LISTENING, text = "חלב, ביצים ולחם"),
             onAddEvent = {},
-            onToggle = {},
-            onRemove = {},
-            onClearDone = {},
-            onRename = {},
-            onPin = {},
-            onDelete = {},
-            onBack = {},
             level = { 0.5f },
         )
     }
+
+    private fun listsState(asCards: Boolean) = ListsUiState(
+        lists = listOf(SampleData.shopping) + SampleData.otherLists,
+        current = SampleData.shopping,
+        asCards = asCards,
+        loading = false,
+    )
 
     // The same, on the mini phone, and the note editor.
 
@@ -148,13 +138,7 @@ class NotesListsScreenshotTest {
                 checklist = true,
                 items = ITEMS,
                 labels = listOf("ארוחת ערב", "מתכונים"),
-                reminder = Reminder(
-                    id = 9,
-                    text = CHECKLIST.title,
-                    triggerAt = SampleData.now.plusDays(1).withHour(17).withMinute(30)
-                        .atZone(SampleData.zone).toInstant().toEpochMilli(),
-                    createdAt = 0,
-                ),
+                reminder = REMINDER,
             ),
             actions = NoEditorActions,
             now = SampleData.now,
@@ -173,6 +157,8 @@ class NotesListsScreenshotTest {
             onOpen = {},
             onNew = {},
             onBack = {},
+            now = SampleData.now,
+            zone = SampleData.zone,
         )
     }
 
@@ -184,6 +170,7 @@ class NotesListsScreenshotTest {
         asList = asList,
         items = mapOf(CHECKLIST.id to ITEMS),
         labels = mapOf(CHECKLIST.id to listOf("מתכונים"), 4L to listOf("מתכונים")),
+        pending = listOf(REMINDER),
     )
 
     private object NoEditorActions : NoteEditorActions {
@@ -222,6 +209,13 @@ class NotesListsScreenshotTest {
             reminderId = 9,
             createdAt = 0,
             updatedAt = 0,
+        )
+        val REMINDER = Reminder(
+            id = 9,
+            text = CHECKLIST.title,
+            triggerAt = SampleData.now.plusDays(1).withHour(17).withMinute(30)
+                .atZone(SampleData.zone).toInstant().toEpochMilli(),
+            createdAt = 0,
         )
         val ITEMS = listOf(
             NoteItem(id = 1, noteId = 20, text = "6 עגבניות", position = 0),

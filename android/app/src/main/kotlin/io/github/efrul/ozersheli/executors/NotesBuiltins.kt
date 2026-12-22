@@ -14,13 +14,28 @@ import io.github.efrul.ozersheli.engine.BuiltinResult
 
 private fun Note.toData(): Map<String, Any?> = mapOf("id" to id, "title" to title, "text" to body, "pinned" to pinned)
 
-/** `notes.create`: `text` (or `title` + `body`), optional `color`, `pinned` → `id`, `title`, `text`. Undo deletes it. */
+/**
+ * What was said for a note, as its title and its text: the words before a colon are the title ("קוד הכניסה: 4821"). A
+ * time ("ב-08:30") is not one, nor is a long sentence that has a colon in it.
+ */
+internal fun titled(text: String): Pair<String, String> {
+    val match = TITLED.matchEntire(text.trim()) ?: return "" to text
+    return match.groupValues[1].trim() to match.groupValues[2].trim()
+}
+
+private val TITLED = Regex("""([^:\n]{2,30}):\s+(\S.*)""", RegexOption.DOT_MATCHES_ALL)
+
+/**
+ * `notes.create`: `text` (or `title` + `body`), optional `color`, `pinned` → `id`, `title`, `text`. Without a title, the
+ * words before a colon are it. Undo deletes the note.
+ */
 class NotesCreate(private val notes: NotesRepository) : Builtin {
     override val id = "notes.create"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
-        val title = Args.string(args, "title").orEmpty()
-        val body = Args.string(args, "body") ?: Args.string(args, "text").orEmpty()
+        val text = Args.string(args, "body") ?: Args.string(args, "text").orEmpty()
+        val given = Args.string(args, "title").orEmpty()
+        val (title, body) = if (given.isEmpty()) titled(text) else given to text
         if (title.isEmpty() && body.isEmpty()) return BuiltinResult.fail("missing text")
         if (context.dryRun) return BuiltinResult(data = mapOf("title" to title, "text" to body))
         val note = notes.create(
