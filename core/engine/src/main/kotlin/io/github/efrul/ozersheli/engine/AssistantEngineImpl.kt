@@ -28,6 +28,7 @@ import io.github.efrul.ozersheli.skills.ToolKind
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonPrimitive
 import java.time.Clock
 import java.time.Duration
@@ -35,6 +36,8 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.util.UUID
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 /** Turns the reply to a pending question ("לאיזו שעה?") into a slot value when the NLU cannot. */
 fun interface AnswerParser {
@@ -127,6 +130,11 @@ data class EngineOptions(
     val known: () -> Map<String, InstalledApps> = { emptyMap() },
     val choices: ChoiceStore = MemoryChoiceStore(),
     val privacy: PrivacyGate? = null,
+    /**
+     * Where a request is read: by default where the call came from. On a phone it takes a moment, in which the screen
+     * would stand still, so the app gives a dispatcher in the background. The tools always run where the call came from.
+     */
+    val reading: CoroutineContext = EmptyCoroutineContext,
 )
 
 /**
@@ -272,7 +280,7 @@ class DefaultAssistantEngine(
     }
 
     /** True when [text] asks to hear the last answer again ("מה אמרת?"), and nothing else. */
-    private fun isRepeat(text: String, now: LocalDateTime): Boolean {
+    private suspend fun isRepeat(text: String, now: LocalDateTime): Boolean {
         val top = recognize(text, recognition(now, maxResults = 1)).firstOrNull() ?: return false
         return top.toolId == REPEAT && top.score >= config.executeThreshold
     }
@@ -371,8 +379,7 @@ class DefaultAssistantEngine(
 
     override suspend fun draft(text: String): AutomationDraftParts? = mutex.withLock {
         val now = LocalDateTime.now(clock)
-        val compound = runCatching { recognizer.recognizeCompound(text, recognition(now, null)) }.getOrNull()
-            ?: return@withLock null
+        val compound = recognizeCompound(text, recognition(now, null)) ?: return@withLock null
         if (compound.kind != CompoundKind.AUTOMATION || compound.steps.isEmpty()) return@withLock null
         val plan = whenFired(PlanBuilder.compound(compound, text))
         if (PlanValidator(registry, options.filters).validate(plan).isNotEmpty()) return@withLock null
@@ -565,7 +572,7 @@ class DefaultAssistantEngine(
         val best = readings.filter { it.rank != null }.maxByOrNull { it.rank!! } ?: readings.first()
         val top = best.results.firstOrNull()
         if (top == null || top.score < config.executeThreshold) {
-            val compound = runCatching { recognizer.recognizeCompound(best.text, context) }.getOrNull()
+            val compound = recognizeCompound(best.text, context)
             // A compound reading that lacks a required value does not beat a single reading that has them all (U48):
             // "שעון מעורר לשבת בשבע וחצי" is no automation that sets an alarm without an hour.
             val beatsTop =
@@ -653,12 +660,23 @@ class DefaultAssistantEngine(
      * Single-tool readings of [text]: actions and queries. A trigger or a condition is only ever part of a compound
      * request ("כל יום בשבע תעביר לשקט"); "כל יום בשבע" on its own is not something to run.
      */
-    private fun recognize(text: String, context: RecognitionContext): List<Interpretation> = try {
+    private suspend fun recognize(text: String, context: RecognitionContext): List<Interpretation> = reading {
         recognizer.recognize(text, context.copy(kinds = SINGLE_KINDS)).sortedByDescending { it.score }
+    }.orEmpty()
+
+    /** [text] as a request of several parts, or as an automation; null when it is neither. */
+    private suspend fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation? =
+        reading { recognizer.recognizeCompound(text, context) }
+
+    /** Reads a request in [EngineOptions.reading]; null when the recognizer failed, or went too deep for its thread. */
+    private suspend fun <T> reading(read: () -> T): T? = try {
+        withContext(options.reading) { read() }
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
-        emptyList()
+        null
+    } catch (_: StackOverflowError) {
+        null
     }
 
     /**
@@ -1245,7 +1263,7 @@ class DefaultAssistantEngine(
      * would be: one that sends a request is kept only when it is understood well enough to run, with nothing missing;
      * a prefill, finished in the keyboard, is kept as it is. Each gets the icon of the tool it is understood as.
      */
-    private fun followUps(report: RunReport, now: LocalDateTime): List<FollowUp> {
+    private suspend fun followUps(report: RunReport, now: LocalDateTime): List<FollowUp> {
         val step = report.steps.lastOrNull { it.status == StepStatus.OK } ?: return emptyList()
         if (step.followUps.isEmpty()) return emptyList()
         val context = recognition(now, step.call, maxResults = 1)

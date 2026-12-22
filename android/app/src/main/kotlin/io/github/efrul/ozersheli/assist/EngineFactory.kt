@@ -33,6 +33,7 @@ import io.github.efrul.ozersheli.skills.PackSource
 import io.github.efrul.ozersheli.skills.PackValidator
 import io.github.efrul.ozersheli.skills.SkillRegistry
 import io.github.efrul.ozersheli.updates.copyInUse
+import kotlinx.coroutines.Dispatchers
 import java.io.File
 import java.io.IOException
 import java.time.Clock
@@ -124,6 +125,7 @@ class EngineFactory(
                     known = known,
                     choices = choices,
                     privacy = privacy,
+                    reading = Dispatchers.Default,
                 ),
             ),
         )
