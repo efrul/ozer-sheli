@@ -8,9 +8,9 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
 /**
- * What the learned layer learns [tools] from (docs/nlu/learned-layer.md §3), as their packs have it: the examples, and
- * up to [made] requests for each tool that are made from its sentences. Tools that are not asked for by a request
- * (triggers, conditions, a tool without sentences) have none.
+ * What the learned layer learns [tools] from (docs/nlu/learned-layer.md §3), as their packs have it: the examples, the
+ * phrasings, and up to [made] requests for each tool that are made from its sentences. Tools that are not asked for by a
+ * request (triggers, conditions, a tool without sentences) have none.
  */
 fun SkillRegistry.learningLines(
     made: Int = MADE_REQUESTS,
@@ -20,7 +20,7 @@ fun SkillRegistry.learningLines(
     .flatMap { (registered, intent) ->
         val examples = registered.tool.examples
         val sentences = SampleRequests(intent, globalLexicon, said(intent, examples)).take(made)
-        (examples.map { it.text } + sentences).map { LearningLine(it, registered.id) }
+        (examples.map { it.text } + registered.tool.phrasings + sentences).map { LearningLine(it, registered.id) }
     }
 
 /** Whether a request can mean this tool. */

@@ -29,11 +29,12 @@ REFS = os.path.normpath(os.path.join(HERE, '..', 'references'))
 PACK_KEYS = {'format', 'id', 'version', 'engine', 'name', 'description', 'summary', 'category', 'tags', 'author', 'license',
              'homepage', 'permissions', 'overrides', 'lexicon', 'lists', 'tools'}
 TOOL_KEYS = {'id', 'kind', 'name', 'description', 'category', 'tags', 'params', 'returns', 'run', 'confirm', 'say',
-             'requires', 'fallback', 'sentences', 'examples', 'negatives', 'followups', 'rows'}
+             'requires', 'fallback', 'sentences', 'examples', 'negatives', 'phrasings', 'followups', 'rows'}
 FOLLOWUP_KEYS = {'label', 'request', 'prefill', 'if'}
 ROWS_KEYS = {'each', 'title', 'detail', 'value', 'badge', 'icon', 'request'}
 MAX_FOLLOWUPS = 3
 MAX_SUMMARY = 80
+MAX_PHRASINGS = 200
 PARAM_KEYS = {'type', 'required', 'prefer', 'ask', 'suggest', 'default', 'list', 'known'}
 PARAM_TYPES = {'text', 'number', 'integer', 'percent', 'duration', 'time', 'date', 'datetime', 'weekdays', 'boolean',
                'enum', 'contact', 'app', 'place', 'list', 'phone', 'url', 'expression'}
@@ -345,6 +346,7 @@ def normalize(pack, r):
                                 ('say', dict, 'a mapping like { he: "…" }'),
                                 ('sentences', dict, 'a mapping like { he: [ … ] }'),
                                 ('examples', list, 'a list'), ('negatives', list, 'a list'),
+                                ('phrasings', list, 'a list of requests'),
                                 ('requires', dict, 'a mapping'), ('fallback', list, 'a list of tool ids'),
                                 ('followups', list, 'a list of { label, request, prefill, if }')):
             want(t, key, typ, tw, shape)
@@ -730,6 +732,31 @@ def check(pack, path, strict):
             r.error(tw, 'title is required, a mapping like { he: "{item.name}" }')
         if floor is not None and floor < (0, 5, 0):
             r.error(W, f'tool {t.get("id")}: rows came in engine 0.5.0; start engine at ">=0.5.0"')
+
+    # phrasings: requests for the learned layer only (format.md §10), from engine 0.6 (ozer validate: engine-feature,
+    # phrasings).
+    for t in tools:
+        phrasings = t.get('phrasings') or []
+        if not phrasings:
+            continue
+        tw = f'tool {t.get("id")} phrasings'
+        if not (isinstance(t.get('sentences'), dict) and t['sentences'].get('he')):
+            r.warn(tw, 'a tool without sentences is never learned')
+        if len(phrasings) > MAX_PHRASINGS:
+            r.error(tw, f'{len(phrasings)} phrasings; at most {MAX_PHRASINGS} for a tool')
+        written = {e if isinstance(e, str) else (e or {}).get('text') for e in t.get('examples') or []}
+        never = {n if isinstance(n, str) else (n or {}).get('text') for n in t.get('negatives') or []}
+        for text in phrasings:
+            if not isinstance(text, str) or not text.strip():
+                r.error(tw, 'a phrasing is a request in text')
+                continue
+            if text in never:
+                r.error(tw, f'"{text}" is both a phrasing and a negative')
+            if text in written:
+                r.warn(tw, f'"{text}" is written twice, or is an example already')
+            written.add(text)
+        if floor is not None and floor < (0, 6, 0):
+            r.error(W, f'tool {t.get("id")}: phrasings came in engine 0.6.0; start engine at ">=0.6.0"')
 
     if strict:
         r.errors += [f'{w} (--strict)' for w in r.warnings]

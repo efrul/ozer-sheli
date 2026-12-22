@@ -118,6 +118,7 @@ tools:
     sentences: { he: [ ... ] }       # required for tools that are spoken; see sentences.md
     examples: [ ... ]                # §10
     negatives: [ ... ]               # §10
+    phrasings: [ ... ]               # §10, optional, engine 0.6: more requests, for the learned layer only
 ```
 
 A tool without `sentences` is **internal**: it is only called from another tool's `steps` or `fallback`, and needs no
@@ -362,6 +363,22 @@ negatives:
   - "מה השעה"                                    # must not match this tool
 ```
 
+`phrasings` (optional, engine 0.6) are more requests that people say when they mean this tool, and that the sentences do
+not have to match. Only the learned layer reads them: it learns them when the pack is installed, and such a request then
+reaches the user as an offer ("התכוונתם ל…?"), never as a run. `ozer test` does not check them. A request that the
+sentences match belongs in `examples`.
+
+```yaml
+phrasings:
+  - "אל תתנו לי לישון אחרי שבע"
+  - "יש לי טיסה בחמש, חייבים שאקום"
+  - "השכמה בשש"
+```
+
+Write them as if different people asked, each in their own words: a question, a wish, a reason and then the request, one
+word. Changing only a value or an opening word adds nothing. 40 of them give most of the gain; 200 is the most a tool may
+have, because the phone learns them itself.
+
 Expected param formats: datetime `"YYYY-MM-DDTHH:MM"`, time `"HH:MM"`, date `"YYYY-MM-DD"`, duration in seconds,
 numbers as numbers, enums as their `id`, entities as the spoken text.
 
@@ -395,13 +412,15 @@ A `plan` checks the compound reading: `kind`, `trigger`, `conditions` and `steps
 | `content.query` reads a provider whose authority is written out in `uri`, not the user's messages, calls, contacts, calendar or settings, with its own args only (`content-query`) | error |
 | A tool that sends, calls or deletes, or passes what it read from another app (`app.query`, `content.query`) on to an intent, uses `confirm: always` (`confirm-sensitive`) | warning |
 | `engine` starts at the app version that has every builtin the pack runs (`engine-builtin`) | error |
-| `engine` starts at the engine that knows every format field the pack uses: `component` needs 0.3.0, a template that is only `{app}` 0.4.0, `prefer: calendar`, `summary` and `known` 0.5.0 (`engine-feature`) | error |
+| `engine` starts at the engine that knows every format field the pack uses: `component` needs 0.3.0, a template that is only `{app}` 0.4.0, `prefer: calendar`, `summary` and `known` 0.5.0, `phrasings` 0.6.0 (`engine-feature`) | error |
 | `summary` longer than 80 characters (`summary`) | warning |
 | At least 3 examples for every tool with `sentences` | error |
 | At least 10 examples and 3 negatives for every tool with `sentences` | warning |
 | At most 3 `followups` per tool; their templates and conditions are valid | error |
 | A `prefill` follow-up without a `request` | warning |
 | All examples match and no negative matches (`ozer test`) | error |
+| At most 200 `phrasings` per tool, none of them a negative of the tool (`phrasings`) | error |
+| `phrasings` of a tool without `sentences`, or one that is written twice or is already an example (`phrasings`) | warning |
 | `README.md` exists and mentions every tool | warning |
 
 `ozer validate --strict` (what CI runs) turns every warning into an error.
@@ -418,6 +437,7 @@ A `plan` checks the compound reading: `kind`, `trigger`, `conditions` and `steps
 - `format: ozer-pack/1` changes only when the format itself breaks.
 - A pack that uses `followups` or the `|day` filter needs `engine: ">=0.3.0"`: older engines refuse the unknown field.
   The same for `rows`, from `engine: ">=0.5.0"`.
-- A pack with a `summary` needs `engine: ">=0.5.0"`: older engines refuse the unknown field.
+- A pack with a `summary` needs `engine: ">=0.5.0"`: older engines refuse the unknown field. The same for `phrasings`,
+  from `engine: ">=0.6.0"`.
 - Engine 0.4: an optional param that was not said reaches a builtin as no value, not as the text `{param}` (§7). A
   pack that must also run on older engines writes `"{param|default:}"`.

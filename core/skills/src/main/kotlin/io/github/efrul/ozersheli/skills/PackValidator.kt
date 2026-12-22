@@ -242,6 +242,11 @@ class PackValidator(
                         "\">=$KNOWN_SINCE\""
                 error("engine-feature", root.key("engine"), message)
             }
+            if (pack.tools.any { it.phrasings.isNotEmpty() } && PHRASINGS_SINCE > lowest) {
+                val message = "`phrasings` came in engine $PHRASINGS_SINCE; an older one refuses the pack. Start the " +
+                    "range at \">=$PHRASINGS_SINCE\""
+                error("engine-feature", root.key("engine"), message)
+            }
         }
 
         private fun checkManifest() {
@@ -405,6 +410,7 @@ class PackValidator(
             checkConfirm()
             checkSentences()
             checkExamples()
+            checkPhrasings()
         }
 
         private fun checkCategory() {
@@ -736,6 +742,27 @@ class PackValidator(
             }
         }
 
+        /** What the learned layer learns from beside the examples. It learns only tools that have sentences. */
+        private fun checkPhrasings() {
+            val at = path.key("phrasings")
+            if (tool.phrasings.isEmpty()) return
+            if (tool.hebrewSentences.isEmpty()) {
+                warning("phrasings", at, "phrasings of a tool without sentences are never learned")
+            }
+            if (tool.phrasings.size > MAX_PHRASINGS) {
+                error("phrasings", at, "at most $MAX_PHRASINGS phrasings for a tool (${tool.phrasings.size})")
+            }
+            val seen = tool.examples.mapTo(HashSet()) { ParamValues.normalizeText(it.text) }
+            val negatives = tool.negatives.mapTo(HashSet()) { ParamValues.normalizeText(it.text) }
+            tool.phrasings.forEachIndexed { i, phrasing ->
+                val text = ParamValues.normalizeText(phrasing)
+                if (text in negatives) error("phrasings", at.index(i), "'$phrasing' is both a phrasing and a negative")
+                if (!seen.add(text)) {
+                    warning("phrasings", at.index(i), "'$phrasing' is written twice, or is an example already")
+                }
+            }
+        }
+
         private fun checkExamples() {
             val examplesPath = path.key("examples")
             if (tool.hebrewSentences.isEmpty()) {
@@ -817,6 +844,12 @@ class PackValidator(
 
         /** The engine that knows a param's `known`. */
         private val KNOWN_SINCE = SemVer(0, 5, 0)
+
+        /** The engine that knows a tool's `phrasings`. */
+        private val PHRASINGS_SINCE = SemVer(0, 6, 0)
+
+        /** Requests in the `phrasings` of one tool: more of them only make the phone learn the pack longer. */
+        const val MAX_PHRASINGS = 200
 
         private val LONE_SLOT = Regex("""^\s*\{([A-Za-z_][A-Za-z0-9_]*)\}\s*$""")
 

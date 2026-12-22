@@ -337,6 +337,39 @@ class PackValidatorTest {
     }
 
     @Test
+    fun `phrasings need engine 0_6 and a tool with sentences, and there are at most 200`() {
+        fun issues(engine: String, phrasings: Int = 1, sentences: String = """sentences: { he: ["תגיד שלום"] }""") =
+            validator
+                .validate(
+                    TestEnv.parse(
+                        """
+                        format: ozer-pack/1
+                        id: test.phrasings
+                        version: 1.0.0
+                        engine: "$engine"
+                        name: { he: "א" }
+                        category: tools
+                        tools:
+                          - id: test.phrasings.say
+                            name: { he: "כלי" }
+                            run: { builtin: test.echo }
+                            $sentences
+                            phrasings: [${List(phrasings) { "\"בא לי שלום $it\"" }.joinToString()}]
+                        """.trimIndent(),
+                    ),
+                )
+                .issues.filter { it.rule == "engine-feature" || it.rule == "phrasings" }.map { it.severity to it.rule }
+
+        assertEquals(emptyList<Any>(), issues(">=0.6.0"))
+        assertEquals(emptyList<Any>(), issues(">=0.6.0", phrasings = 200))
+        assertEquals(listOf(Severity.ERROR to "phrasings"), issues(">=0.6.0", phrasings = 201))
+        // Engine 0.5 does not know the field, and would refuse the pack.
+        assertEquals(listOf(Severity.ERROR to "engine-feature"), issues(">=0.5.0"))
+        // Nobody asks for a tool that has no sentences.
+        assertEquals(listOf(Severity.WARNING to "phrasings"), issues(">=0.6.0", sentences = "tags: [say]"))
+    }
+
+    @Test
     fun `a template that is only an app slot needs engine 0_4`() {
         fun errors(engine: String, template: String = "{app}", type: String = "app") = validator
             .validate(
