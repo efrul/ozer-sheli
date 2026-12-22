@@ -12,6 +12,7 @@ import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -40,8 +41,8 @@ import java.util.concurrent.CountDownLatch
 
 /**
  * A shortcut, a widget or a notification opens its screen at once, not the dashboard and then the screen, and "back"
- * leads to the dashboard (the use review, U4). A pack file opened with the app is reviewed in settings, also when they
- * are open already.
+ * leads to the dashboard (the use review, U4). A pack file opened with the app is reviewed on the packs screen, also when
+ * it is open already.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = Application::class)
@@ -58,10 +59,9 @@ class OzerNavHostTest {
     private lateinit var back: OnBackPressedDispatcher
 
     private val dashboard get() = compose.onNodeWithText("מה לעשות?")
-    private val notes get() = compose.onNodeWithText("חיפוש בפתקים")
+    private val notes get() = compose.onNodeWithContentDescription("חיפוש בפתקים")
 
-    // The top of settings is their search (docs/design/screens.md §12).
-    private val settings get() = compose.onNodeWithText("חיפוש בהגדרות")
+    private val packs get() = compose.onNodeWithContentDescription("חיפוש בחבילות")
 
     @After
     fun close() {
@@ -135,7 +135,7 @@ class OzerNavHostTest {
     }
 
     @Test
-    fun packsOpenedOneAfterTheOtherAreReviewedInTheSettingsThatAreOpen() {
+    fun packsOpenedOneAfterTheOtherAreReviewedOnTheScreenThatIsOpen() {
         start(null)
         openPack("מטבח")
         assertReviewed("מטבח")
@@ -144,14 +144,14 @@ class OzerNavHostTest {
     }
 
     @Test
-    fun aPackOpenedWhileTheSettingsCloseIsReviewed() {
-        start(SettingsRoute)
-        settings.assertIsDisplayed()
-        // "Back", and out to the files before the settings have faded: the fade waits for the app to be shown again.
+    fun aPackOpenedWhileThePacksCloseIsReviewed() {
+        start(PacksRoute)
+        packs.assertIsDisplayed()
+        // "Back", and out to the files before the packs have faded: the fade waits for the app to be shown again.
         compose.mainClock.autoAdvance = false
         compose.runOnIdle { back.onBackPressed() }
         advanceFrames(4)
-        settings.assertIsDisplayed()
+        packs.assertIsDisplayed()
         openPack("מטבח")
         compose.mainClock.autoAdvance = true
         assertReviewed("מטבח")
@@ -159,7 +159,7 @@ class OzerNavHostTest {
 
     @Test
     fun aPackOpenedWhileAnotherIsReadTakesItsPlace() {
-        start(SettingsRoute)
+        start(PacksRoute)
         // The first comes from a cloud folder, and arrives only when the second is already shown.
         val arrival = CountDownLatch(1)
         openPack("מטבח", ready = arrival::await)
@@ -172,7 +172,7 @@ class OzerNavHostTest {
 
     @Test
     fun aPackThatIsCancelledWhileItIsReadIsNotReviewed() {
-        start(SettingsRoute)
+        start(PacksRoute)
         val arrival = CountDownLatch(1)
         openPack("מטבח", ready = arrival::await)
         compose.onNodeWithText("ביטול").performClick()
@@ -202,7 +202,7 @@ class OzerNavHostTest {
     private fun assertReviewed(name: String) {
         compose.waitUntil(10_000) { isShown(name) }
         compose.waitForIdle()
-        compose.onNodeWithText(name).assertIsDisplayed()
+        compose.onNodeWithText(name, substring = true).assertIsDisplayed()
         compose.runOnIdle { assertNull("the file was taken", pendingImport) }
     }
 
@@ -210,7 +210,9 @@ class OzerNavHostTest {
         assertThrows(ComposeTimeoutException::class.java) { compose.waitUntil(1_000) { isShown(name) } }
     }
 
-    private fun isShown(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+    /** The name of the pack in the title of its review, "להוסיף את „מטבח”?". */
+    private fun isShown(name: String) =
+        compose.onAllNodesWithText(name, substring = true).fetchSemanticsNodes().isNotEmpty()
 
     private fun advanceFrames(count: Int) = repeat(count) {
         compose.waitForIdle()

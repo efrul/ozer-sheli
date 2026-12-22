@@ -283,11 +283,11 @@ fun OzerNavHost(
 }
 
 /**
- * Opens [route] with only the dashboard under it, where "back" leads. Settings that are already open stay: they take
- * the file to import, and it would be lost if new ones opened in their place.
+ * Opens [route] with only the dashboard under it, where "back" leads. A packs screen that is already open stays: it takes
+ * the file to import, and it would be lost if a new one opened in its place.
  */
 private fun NavController.openOverDashboard(route: Any) {
-    if (route == SettingsRoute && currentDestination?.hasRoute<SettingsRoute>() == true) return
+    if (route == PacksRoute && currentDestination?.hasRoute<PacksRoute>() == true) return
     navigate(route) {
         popUpTo<HomeRoute>()
         launchSingleTop = true
