@@ -166,7 +166,11 @@ fun CalendarScreen(
                 add = add,
                 placeholder = stringResource(R.string.calendar_add_hint, HebrewText.weekday(view.selected)),
                 plusLabel = stringResource(R.string.calendar_add),
-                onEvent = onAddEvent,
+                onEvent = { event ->
+                    // Over the keyboard there is room for a week, and it is the week of the day that is added to.
+                    if (event is AddBarEvent.Field) folded = true
+                    onAddEvent(event)
+                },
                 level = level,
                 onPlus = actions::add,
             )
