@@ -8,7 +8,6 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
-import io.github.efrul.ozersheli.assist.EngineFactory
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.data.prefs.HomeZmanChip
 import io.github.efrul.ozersheli.data.prefs.VoiceReplies
@@ -37,11 +36,11 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     /** Root was asked and said no (or the root manager was not approved): the row says so until it is asked again. */
     private val rootRefused = MutableStateFlow(false)
 
-    /** The packs' tools and lists, for "ברירות מחדל": read once per change of the packs, null until that is done. */
     private val pieces = AutomationPieces(graph.context)
 
+    /** The packs' tools and lists, for "ברירות מחדל": null until they were read. */
     private val packs: StateFlow<SkillRegistry?> = graph.packStore.revision.map {
-        EngineFactory(graph.context.assets, graph.packStore).loadRegistry().registry
+        graph.engineFactory.loadRegistry().registry
     }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val state: StateFlow<SettingsUiState> = combine(

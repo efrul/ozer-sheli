@@ -21,6 +21,7 @@ import io.github.efrul.ozersheli.skills.PackSource
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -194,6 +195,20 @@ class EngineFactoryTest {
         val (unsigned, refused) = calc("999.0.0", "IMPORTED")
         assertEquals("an unsigned core id never takes a built-in pack's place", PackSource.BUNDLED, unsigned.source)
         assertTrue(refused.toString(), refused.any { "reserved id" in it })
+    }
+
+    @Test
+    fun `the packs are read once, and again when the imported ones change`() {
+        val root = File(folder.root, "imported")
+        importCalc(root, "99.0.0", "OFFICIAL")
+        val store = PackStore(root)
+        val factory = factory(store)
+        val first = factory.loadRegistry()
+        assertSame(first, factory.loadRegistry())
+
+        assertTrue(store.remove("core.calc"))
+        val calc = factory.loadRegistry().registry.packs.single { it.pack.id == "core.calc" }
+        assertEquals(PackSource.BUNDLED, calc.source)
     }
 
     /** Writes core.calc [version] into the store at [root] as if it was installed with [trust]. */

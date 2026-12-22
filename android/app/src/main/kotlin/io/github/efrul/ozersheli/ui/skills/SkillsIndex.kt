@@ -26,7 +26,7 @@ import java.time.LocalDateTime
 
 /**
  * The skills screen's view of the packs in use (docs/design/screens.md §8): the catalog, and the answers of sentences
- * that only read. It loads the packs as the engine does ([EngineFactory.loadRegistry]), and again when the imported
+ * that only read. The packs are those the engine loaded ([EngineFactory.loadRegistry]), and again when the imported
  * packs change. The sentences of the packs that came with the app were tested when it was built, so they are there at
  * once; those of other packs are tested here, with the engine's recognizer, which takes a phone a while. Nothing here
  * touches the phone: the answers come from an engine of its own, with only the pure builtins (calculations, dates,
@@ -54,8 +54,9 @@ class SkillsIndex(private val graph: AppGraph, private val config: NluConfig = N
 
     private suspend fun load(): Loaded = mutex.withLock {
         val revision = graph.packStore.revision.value
-        loaded?.takeIf { it.revision == revision } ?: withContext(Dispatchers.Default) {
-            Loaded(revision, EngineFactory(graph.context.assets, graph.packStore, config).loadRegistry().registry)
+        // It may wait here for the engine, which reads the same packs: on a thread that is there to wait.
+        loaded?.takeIf { it.revision == revision } ?: withContext(Dispatchers.IO) {
+            Loaded(revision, graph.engineFactory.loadRegistry().registry)
         }.also { loaded = it }
     }
 

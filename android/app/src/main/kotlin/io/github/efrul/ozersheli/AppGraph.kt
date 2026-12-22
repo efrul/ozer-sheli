@@ -377,7 +377,7 @@ open class AppGraph(
 
     /** Neutral names for actions learned from history ("תתקשר לאמא" → "להתקשר לאמא"), from the Hebrew lexicon. */
     private val actionLabels: ActionLabels by lazy {
-        ActionLabels(EngineFactory(context.assets, packStore).globalLexicon())
+        ActionLabels(engineFactory.globalLexicon())
     }
 
     /** Suggested actions for the dashboard, the assistant window and the widget (docs/design/screens.md §1). */
@@ -465,6 +465,9 @@ open class AppGraph(
     /** Packs imported from files, after review (docs/platform/updates.md §8). */
     val packStore: PackStore by lazy { PackStore(File(context.filesDir, "packs/imported")) }
 
+    /** Reads the packs and builds the engine from them. One for the app, so that the packs are read once. */
+    val engineFactory: EngineFactory by lazy { EngineFactory(context.assets, packStore) }
+
     /** What the skills screen shows: the packs in use, their tested sentences and answers (docs/design/screens.md §8). */
     val skills: SkillsIndex by lazy { SkillsIndex(this) }
 
@@ -523,7 +526,7 @@ open class AppGraph(
      * The single place where the engine is built, on a background thread: the packs in the APK and the imported ones,
      * the Hebrew lexicon, the rules recognizer, and the pure and platform builtins ([EngineFactory]).
      */
-    open fun createEngine(): AssistantEngine = EngineFactory(context.assets, packStore).create(
+    open fun createEngine(): AssistantEngine = engineFactory.create(
         builtins,
         intentLauncher,
         capabilities,
