@@ -37,6 +37,124 @@ class RequestContextTest {
         }
     }
 
+    /** The value of [slot] in the best reading of [text] as [tool]. */
+    private fun named(text: String, tool: String, slot: String, recognizer: RuleRecognizer = Fixtures.recognizer) =
+        read(text, tool, recognizer)?.params?.get(slot)?.let(::render)
+
+    private fun read(text: String, tool: String, recognizer: RuleRecognizer = Fixtures.recognizer) =
+        recognizer.recognize(text, Fixtures.context.copy(maxResults = 10)).firstOrNull { it.toolId == tool }
+
+    @Test
+    fun `when something is done is no part of a name`() {
+        val said = listOf(
+            "בשמונה", "בשמונה בבוקר", "שמונה בבוקר", "ב-7:30", "7:30", "שמונה וחצי", "רבע לשמונה", "לשמונה בבוקר",
+            "בשעה תשע", "עד תשע", "לפני תשע בערב", "אחרי תשע", "סביבות שתיים", "מחר", "מחר בשמונה", "למחר", "היום",
+            "הלילה", "הערב", "אחר הצהריים", "לפנות בוקר", "ביום שישי", "יום שישי בצהריים", "בשבת", "בעוד שעה",
+            "ב-20 לחודש", "עכשיו", "כרגע",
+        )
+        for (time in said) {
+            assertEquals("ירושלים", named("תנווט לירושלים $time", "navigate.to", "destination"), time)
+            assertEquals("דני כהן", named("תתקשר לדני כהן $time", "phone.call", "contact"), time)
+            assertEquals("וייז", named("תפתח את וייז $time", "apps.open", "app"), time)
+        }
+    }
+
+    @Test
+    fun `when that follows a name is one thing left out, and is told`() {
+        for (time in listOf("עד תשע", "לפני תשע בערב", "ביום שישי בשמונה בבוקר", "היום אחרי שמונה", "מחר עד תשע")) {
+            val trip = read("תנווט לירושלים $time", "navigate.to")!!
+            assertEquals(listOf(time), trip.unparsed)
+            // Asked about: neither run without it, nor lost.
+            assertTrue(trip.score in NluConfig().suggestThreshold..NluConfig().executeThreshold, "$time ${trip.score}")
+        }
+        // As a time to run at, it is one ("תדליק את הפנס בשבע"), and not the name of an app.
+        val open = Fixtures.recognizer.recognizeCompound("תפתח את וייז בשבע בבוקר", Fixtures.context)!!
+        assertEquals("trigger.time.at", open.trigger?.toolId)
+        assertEquals("וייז", render(open.steps.single().params.getValue("app")))
+    }
+
+    @Test
+    fun `a name that has a number, a day or a part of the day in it stays whole`() {
+        val places = listOf(
+            "באר שבע", "קריית שמונה", "קריית ארבע", "רחוב הרצל 8", "רחוב הרצל שמונה", "רחוב הרצל 15/1", "כביש 6",
+            "שדה בוקר", "ראשון לציון", "בית שמש", "כיכר השבת", "רחוב כ״ט בנובמבר", "רחוב ה׳ באייר", "מועדון הלילה",
+        )
+        for (place in places) {
+            assertEquals(place, named("תנווט ל$place", "navigate.to", "destination"))
+            assertEquals(place, named("תנווט ל$place מחר בשמונה", "navigate.to", "destination"))
+        }
+        // A newspaper, and a person.
+        assertEquals("ישראל היום", named("תפתח את ישראל היום", "apps.open", "app"))
+        assertEquals("ישראל", named("תתקשר לישראל היום", "phone.call", "contact"))
+        val newspaper = Fixtures.context.copy(apps = InstalledApps(listOf("העולם הערב")))
+        val open = Fixtures.recognizer.recognize("תפתח את העולם הערב", newspaper).first()
+        assertEquals("העולם הערב", render(open.params.getValue("app")))
+    }
+
+    @Test
+    fun `an hour is no place of its own, and no name leads up to one`() {
+        val trip = IntentSpec(
+            "bus.trip",
+            sentences = listOf("אוטובוס מ{origin} ל{destination}"),
+            slots = mapOf(
+                "origin" to SlotSpec(SlotType.PLACE, required = true),
+                "destination" to SlotSpec(SlotType.PLACE, required = true),
+            ),
+        )
+        val recognizer = RuleRecognizer(Fixtures.intents + trip, Fixtures.global)
+        for (time in listOf("סביבות שתיים", "עד תשע", "לפני 8", "בין שמונה לתשע", "משמונה עד תשע", "בערב")) {
+            val text = "אוטובוס מאריאל לפתח תקווה $time"
+            assertEquals("אריאל", named(text, "bus.trip", "origin", recognizer), text)
+            assertEquals("פתח תקווה", named(text, "bus.trip", "destination", recognizer), text)
+        }
+        assertEquals(null, named("תנווט לשתיים", "navigate.to", "destination"))
+        assertEquals("32.08, 34.78", named("תנווט ל-32.08, 34.78", "navigate.to", "destination"))
+    }
+
+    @Test
+    fun `a list may be named for a day, and not for an hour`() {
+        for (list in listOf("המטלות של היום", "קניות לשבת", "דברים לעשות היום", "קניות ליום שישי")) {
+            assertEquals(list, named("תוסיף חלב לרשימת $list", "lists.add", "list"))
+        }
+        assertEquals("הקניות", named("תוסיף חלב לרשימת הקניות מחר בבוקר", "lists.add", "list"))
+        for (hour in listOf("יום שישי בחמש", "שתיים בצהריים מחר")) {
+            assertTrue(named("תוסיף תור לרופא ל$hour", "lists.add", "list") != hour, hour)
+        }
+    }
+
+    @Test
+    fun `a place that ends with a number keeps it before a part of the day`() {
+        val bus = IntentSpec(
+            "bus.at",
+            sentences = listOf("אוטובוס ל{destination} {when}"),
+            slots = mapOf(
+                "destination" to SlotSpec(SlotType.PLACE, required = true),
+                "when" to SlotSpec(SlotType.DATETIME, required = true, prefer = TimePreference.DAYTIME),
+            ),
+        )
+        val recognizer = RuleRecognizer(Fixtures.intents + bus, Fixtures.global)
+        for ((text, place, at) in listOf(
+            Triple("אוטובוס לבאר שבע בבוקר", "באר שבע", "08:00"),
+            Triple("אוטובוס לקריית שמונה בערב", "קריית שמונה", "19:00"),
+            Triple("אוטובוס לטרמינל 3 בבוקר", "טרמינל 3", "08:00"),
+            Triple("אוטובוס לבאר שבע בשבע בבוקר", "באר שבע", "07:00"),
+            Triple("אוטובוס לירושלים שמונה בבוקר", "ירושלים", "08:00"),
+            Triple("אוטובוס לירושלים מחר בשמונה בבוקר", "ירושלים", "08:00"),
+        )) {
+            assertEquals(place, named(text, "bus.at", "destination", recognizer), text)
+            assertEquals(at, named(text, "bus.at", "when", recognizer)?.takeLast(5), text)
+        }
+    }
+
+    @Test
+    fun `a question is no part of a name`() {
+        for (question in listOf("מתי", "מתי מגיעים", "כמה זמן", "איזה כביש")) {
+            assertEquals("ירושלים", named("תנווט לירושלים $question", "navigate.to", "destination"), question)
+            assertEquals("אמא", named("תתקשר לאמא $question", "phone.call", "contact"), question)
+        }
+        assertEquals("כפר כמה", named("תנווט לכפר כמה", "navigate.to", "destination"))
+    }
+
     @Test
     fun `a weekday after every day is the day that repeats`() {
         val repeat = IntentSpec(

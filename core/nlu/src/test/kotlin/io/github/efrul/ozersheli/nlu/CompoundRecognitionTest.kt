@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.nlu
 
+import io.github.efrul.ozersheli.nlu.Fixtures.asking
 import io.github.efrul.ozersheli.nlu.Fixtures.context
 import io.github.efrul.ozersheli.nlu.Fixtures.recognizer
 import io.github.efrul.ozersheli.nlu.RuleRecognizerTest.Companion.render
@@ -12,7 +13,7 @@ import java.time.DayOfWeek
 
 /** Multi-part requests: sequences, immediate conditions and triggers (docs/nlu/stage1-rules.md §5). */
 class CompoundRecognitionTest {
-    private fun compound(text: String): CompoundInterpretation {
+    private fun compound(text: String, recognizer: RuleRecognizer = Fixtures.recognizer): CompoundInterpretation {
         val c = recognizer.recognizeCompound(text, context)
         assertNotNull(c, "no compound reading for \"$text\"")
         return c!!
@@ -315,6 +316,98 @@ class CompoundRecognitionTest {
         assertEquals("trigger.headphones", marked.trigger?.toolId)
         assertEquals("connected", render(marked.trigger!!.params.getValue("state")))
         assertEquals(listOf("torch.set"), marked.steps.map { it.toolId })
+    }
+
+    @Test
+    fun `a number alone is no time to run at`() {
+        // The number of a road, a channel or a song: without a word that says an hour, it starts nothing.
+        val numbers = listOf(
+            "מה המצב בכביש 6",
+            "מה המצב בכביש 6 עכשיו",
+            "איך התנועה בכביש ארבע",
+            "תדליק את הפנס 6",
+            "תדליק את הפנס שתים עשרה",
+            "שבע תדליק את הפנס",
+        )
+        for (text in numbers) assertNull(asking.recognizeCompound(text, context), text)
+        val hours = mapOf(
+            "תדליק את הפנס בשש" to "18:00",
+            "תדליק את הפנס ב-6" to "18:00",
+            "תדליק את הפנס שש בערב" to "18:00",
+            "תדליק את הפנס 7:30" to "07:30",
+            "תדליק את הפנס שמונה וחצי" to "08:30",
+            "תדליק את הפנס השעה שש" to "18:00",
+            "שבע בבוקר תדליק את הפנס" to "07:00",
+        )
+        for ((text, time) in hours) {
+            val c = compound(text)
+            assertEquals("trigger.time.at", c.trigger?.toolId, text)
+            assertEquals(time, render(c.trigger!!.params.getValue("time")), text)
+        }
+        // With its day, a number is an hour.
+        assertEquals("07:00", render(compound("כל יום שבע תדליק את הפנס").trigger!!.params.getValue("time")))
+    }
+
+    @Test
+    fun `a time that says until when or for when is no time to run at`() {
+        val texts = listOf(
+            "תדליק את הפנס עד שבע",
+            "תדליק את הפנס עד שבע בערב",
+            "עד שבע בערב תדליק את הפנס",
+            "תדליק את הפנס לפני שבע בערב",
+            "תדליק את הפנס אחרי שבע בערב",
+            "תדליק את הפנס בין שש לשבע בערב",
+            "תדליק את הפנס לשבע בבוקר",
+            "תדליק את הפנס ל-7:30",
+        )
+        for (text in texts) assertNull(recognizer.recognizeCompound(text, context), text)
+        // "לילה" and "לפנות בוקר" start with the same letter, and say when.
+        assertEquals("trigger.time.at", compound("תדליק את הפנס לפנות בוקר").trigger?.toolId)
+        assertEquals("22:00", render(compound("כל לילה בעשר תדליק את הפנס").trigger!!.params.getValue("time")))
+    }
+
+    @Test
+    fun `the hour of a question is part of the question`() {
+        val questions = listOf(
+            "מה מזג האוויר בשבע בערב",
+            "מה מזג האוויר מחר בערב",
+            "מה יהיה מזג האוויר היום אחר הצהריים",
+            "תגיד לי מה מזג האוויר בשבע בבוקר",
+            "בשבע בערב מה מזג האוויר",
+            "איך התנועה בכביש בשבע בערב",
+            "יש פקקים בכביש בשמונה בבוקר",
+            "איך מגיעים לירושלים בשבע בבוקר",
+        )
+        for (text in questions) assertNull(asking.recognizeCompound(text, context), text)
+        // Said to come again and again, or told to the assistant for later, it is when to ask.
+        for (text in listOf("מה מזג האוויר כל יום בשבע", "כל יום בשבע מה מזג האוויר")) {
+            val c = compound(text, asking)
+            assertEquals("trigger.time.at", c.trigger?.toolId, text)
+            assertEquals(Repeat.ALWAYS, c.repeat, text)
+        }
+        val told = compound("בשבע בבוקר תגיד לי מה מזג האוויר", asking)
+        assertEquals("07:00", render(told.trigger!!.params.getValue("time")))
+        assertEquals(listOf("weather.show"), told.steps.map { it.toolId })
+    }
+
+    @Test
+    fun `a clause without a marker names what happens`() {
+        // The speakers are what is muted: nothing is said to happen to them.
+        assertNull(asking.recognizeCompound("תשתיק את הרמקולים", context))
+        assertNull(asking.recognizeCompound("תשתיקי בבקשה את הרמקול", context))
+        assertEquals("trigger.bluetooth", compound("כשהטלפון מתחבר לרמקולים תדליק את הפנס", asking).trigger?.toolId)
+    }
+
+    @Test
+    fun `an hour that a step lacks is the step's own`() {
+        // Both are one alarm. As an automation they would set one without an hour.
+        for (text in listOf("תעיר אותי ביום שני בשש", "כל יום בשש תעיר אותי")) {
+            assertNull(recognizer.recognizeCompound(text, context), text)
+        }
+        // A reminder's time is the one the automation runs at.
+        val c = compound("חצי שעה לפני כניסת שבת תזכיר לי לכבות את הדוד")
+        assertEquals("trigger.zmanim", c.trigger?.toolId)
+        assertEquals(listOf("when"), c.steps.single().missing)
     }
 
     @Test

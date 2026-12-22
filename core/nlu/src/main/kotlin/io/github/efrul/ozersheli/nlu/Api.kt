@@ -387,7 +387,12 @@ enum class CompoundKind { IMMEDIATE, AUTOMATION }
 
 enum class Repeat { ONCE, ALWAYS }
 
-/** A request with several parts: sequence, immediate condition or trigger. See docs/nlu/stage1-rules.md §5. */
+/**
+ * A request with several parts: sequence, immediate condition or trigger. See docs/nlu/stage1-rules.md §5.
+ *
+ * [marked]: a word says when the steps are done or whether they are ("כשאגיע הביתה", "אם הסוללה חלשה"). Without one it is
+ * only read that way: that "תדליק את הפנס בשבע" waits for an hour, or that a "ו" starts another request.
+ */
 data class CompoundInterpretation(
     val kind: CompoundKind,
     val trigger: Interpretation? = null,
@@ -395,6 +400,7 @@ data class CompoundInterpretation(
     val steps: List<Interpretation>,
     val repeat: Repeat = Repeat.ONCE,
     val score: Double,
+    val marked: Boolean = false,
 )
 
 data class NluConfig(

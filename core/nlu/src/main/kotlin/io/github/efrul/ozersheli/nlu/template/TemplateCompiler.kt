@@ -70,11 +70,11 @@ internal class CompiledTemplate(
     val literalKeys: Set<String> = nodes.flatMapTo(HashSet()) { it.keys }
 
     /**
-     * Whether a slot lies on every way through the template, so that a match without any slot value skipped it:
-     * "[היום] {days}" needs its slot, "<battery_word> (חלשה|נמוכה)" and "[של {kind}]" do not.
+     * The names of the slots that lie on every way through the template, so that a match without a value for one
+     * skipped it: "[היום] {days}" needs its slot, "<battery_word> (חלשה|נמוכה)" and "[של {kind}]" do not.
      */
-    val needsSlot: Boolean by lazy {
-        nodes.any { node -> node.kind == NodeKind.SLOT && !reachesEndWithout(node.id) }
+    val neededSlots: Set<String> by lazy {
+        nodes.filter { it.kind == NodeKind.SLOT && !reachesEndWithout(it.id) }.mapNotNullTo(HashSet()) { it.slotName }
     }
 
     private fun reachesEndWithout(skipped: Int): Boolean {

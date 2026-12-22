@@ -44,6 +44,8 @@ object Fixtures {
           link_state:
             - { id: connected, he: [מחבר, מחברת, מחברים, מתחבר] }
             - { id: disconnected, he: [מנתק, מנתקת, מנתקים, מתנתק] }
+          bt_kind:
+            - { id: speaker, he: [רמקול, רמקולים] }
         """.trimIndent(),
     )
 
@@ -285,4 +287,36 @@ object Fixtures {
     )
 
     val recognizer: RuleRecognizer by lazy { RuleRecognizer(intents, global) }
+
+    /** Tools asked for with an hour, a number or a device that is no trigger: "מזג האוויר בשבע", "כביש 6", "הרמקולים". */
+    private val questions: List<IntentSpec> = listOf(
+        IntentSpec(
+            "weather.show",
+            kind = IntentKind.QUERY,
+            sentences = listOf("[מה] [יהיה] מזג האוויר [{date}]", "~tell [לי] [את|מה] מזג האוויר [{date}]"),
+            slots = mapOf("date" to spec(SlotType.DATE, required = false)),
+        ),
+        IntentSpec(
+            // It opens the map, and is asked for all the same.
+            "traffic.show",
+            sentences = listOf("(מה|איך) (המצב|התנועה) בכביש", "[יש] פקקים [בכביש]"),
+        ),
+        IntentSpec(
+            "volume.mute",
+            sentences = listOf("~mute [את] (הטלפון|הצליל)", "~mute"),
+        ),
+        IntentSpec(
+            "trigger.bluetooth",
+            kind = IntentKind.TRIGGER,
+            sentences = listOf("{state} את {kind}", "[(הטלפון|טלפון)] {state} (ל|מ){kind}"),
+            slots = mapOf(
+                "state" to spec(SlotType.ENUM, required = false, list = "link_state"),
+                "kind" to spec(SlotType.ENUM, required = false, list = "bt_kind"),
+            ),
+            lexicon = automationPack,
+        ),
+    )
+
+    /** [recognizer], with [questions] too. */
+    val asking: RuleRecognizer by lazy { RuleRecognizer(intents + questions, global) }
 }

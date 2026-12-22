@@ -37,6 +37,8 @@ internal object MeaningfulWords {
         return HebrewDurations.parseWords(words) != null ||
             HebrewTimes.parseWords(words, now, TimePreference.FUTURE) != null ||
             HebrewDates.parseWords(words, now.toLocalDate()) != null ||
-            HebrewNumbers.parseWords(words) != null
+            HebrewNumbers.parseWords(words) != null ||
+            // A day and its hour are said as one: "ביום שישי בשמונה בבוקר", "מחר בבוקר".
+            (words.size > 1 && HebrewDateTimes.parseWords(words, now, TimePreference.FUTURE) != null)
     }
 }

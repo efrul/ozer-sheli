@@ -12,8 +12,10 @@ import io.github.efrul.ozersheli.nlu.slots.HebrewNumbers
 import io.github.efrul.ozersheli.nlu.slots.HebrewWeekdays
 import io.github.efrul.ozersheli.nlu.slots.MeaningfulWords
 import io.github.efrul.ozersheli.nlu.slots.ParsedSlot
+import io.github.efrul.ozersheli.nlu.slots.QuestionWords
 import io.github.efrul.ozersheli.nlu.slots.SlotParsers
 import io.github.efrul.ozersheli.nlu.slots.SlotWords
+import io.github.efrul.ozersheli.nlu.slots.WhenWords
 import io.github.efrul.ozersheli.nlu.template.CompiledTemplate
 import io.github.efrul.ozersheli.nlu.template.NodeKind
 import io.github.efrul.ozersheli.nlu.template.TemplateNode
@@ -156,8 +158,13 @@ internal class MatchContext(
      * "חמישי" is not its text. Nor does one start with "תמיד" right after a weekday: "ביום שני תמיד" repeats.
      *
      * An entity does not start with a function word either ("של הבנק", "את השער"), holds no command verb
-     * ("ותכוון"), does not run on past the end of a sentence ("לסבתא. מה?": the contact is "סבתא"), and a contact, app
-     * or list is not just a number ("מאה ואחת", "0541234567"); a contact holds no digits at all.
+     * ("ותכוון"), does not run on past the end of a sentence ("לסבתא. מה?": the contact is "סבתא"), and is not just a
+     * number ("מאה ואחת", "0541234567"); a contact holds no digits at all.
+     *
+     * Nor is when something is done a part of a name ([endsWithWhen]): "לירושלים בשמונה בבוקר" goes to "ירושלים", and "אמא
+     * היום" is no contact. An installed app may be called so, and a list may be named for a day ("קניות לשבת"), not for
+     * an hour. Neither does a name go on into a question ("לירושלים מתי מגיעים"), nor up to a word that leads to an
+     * hour ("חיפה עד" of "חיפה עד תשע").
      */
     fun plausibleCapture(type: SlotType, start: Int, end: Int): Boolean {
         val key = (type.ordinal.toLong() shl 40) or (start.toLong() shl 20) or end.toLong()
@@ -182,9 +189,11 @@ internal class MatchContext(
         val keys = words.map { HebrewNormalizer.key(it) }
         for ((i, k) in keys.withIndex()) {
             val command = k in commandForms || (k.length > 2 && k[0] == 'ו' && k.substring(1) in commandForms)
-            if (command && !(type == SlotType.PLACE && startsPlaceName(keys, i))) return false
+            if (command && !(type == SlotType.PLACE && isInPlaceName(keys, i))) return false
         }
-        if (type == SlotType.PLACE) return true
+        if (type != SlotType.LIST && keys.indices.any { asksIn(keys, it) }) return false
+        if (endsWithWhen(words, start, end, type) && !(type == SlotType.APP && apps.distance(words) != null)) return false
+        if (type == SlotType.PLACE) return !cutsNumberOff(keys.last(), end) && !isWholeNumber(words)
         val numeric = setOf(TokenType.NUMBER, TokenType.PHONE, TokenType.TIME, TokenType.DATE, TokenType.URL)
         val tokens = lattice.tokens
         val first = lattice.tokenOf(start)
@@ -194,15 +203,69 @@ internal class MatchContext(
         return HebrewNumbers.parseWords(words) == null
     }
 
+    /** "שתיים" and "6" are no place. Two numbers may be one: "32.08, 34.78" is a point on the map. */
+    private fun isWholeNumber(words: List<String>): Boolean = HebrewNumbers.parseWords(words)?.let { it % 1.0 } == 0.0
+
     /** Whether [word] is a thing in a house or a car ("הדלת", "חלון"): what is opened there is not an app. */
     private fun isThing(word: String): Boolean {
         val key = HebrewNormalizer.key(word)
         return key in THINGS || (key.length > 2 && key[0] == 'ה' && key.substring(1) in THINGS)
     }
 
-    /** Whether [keys] has, from [i], a place whose name starts with a command word ("פתח תקווה"). */
-    private fun startsPlaceName(keys: List<String>, i: Int): Boolean =
-        i + 1 < keys.size && (keys[i] + " " + keys[i + 1]) in PLACES_LIKE_COMMANDS
+    /** Whether [keys] has at [i] a command word that is of a place's name ("פתח תקווה", "כיכר השבת"). */
+    private fun isInPlaceName(keys: List<String>, i: Int): Boolean =
+        (i + 1 < keys.size && (keys[i] + " " + keys[i + 1]) in PLACES_LIKE_COMMANDS) ||
+            (i > 0 && (keys[i - 1] + " " + keys[i]) in PLACES_LIKE_COMMANDS)
+
+    /** Whether a question starts at [i] of [keys]: "לירושלים | מתי מגיעים", and not "כפר כמה", which is a place. */
+    private fun asksIn(keys: List<String>, i: Int): Boolean =
+        QuestionWords.asks(keys[i]) && !(i > 0 && (keys[i - 1] + " " + keys[i]) in PLACES_LIKE_QUESTIONS)
+
+    /**
+     * Whether a name of [type] that is [words], from [start] to [end], ends with when something is done
+     * ([WhenWords.say]), or is nothing else. For a list only an hour is that ([WhenWords.sayHour]).
+     */
+    private fun endsWithWhen(words: List<String>, start: Int, end: Int, type: SlotType): Boolean {
+        if (WhenWords.leadsToHour(words.last()) || WhenWords.isPartOfDay(words)) return true
+        val last = lattice.tokenOf(end)
+        return (lattice.tokenOf(start) + 1 until last).any { last in whenFrom(type, it) } ||
+            saysWhen(type, words, before = null)
+    }
+
+    /**
+     * Whether [words], after the word [before] of a name of [type], say when something is done. A person is named for no
+     * day: "ישראל היום" is a newspaper, and "תתקשר לישראל היום" a call.
+     */
+    private fun saysWhen(type: SlotType, words: List<String>, before: String?): Boolean = when (type) {
+        SlotType.LIST -> WhenWords.sayHour(words, before)
+        SlotType.CONTACT -> WhenWords.say(words)
+        else -> WhenWords.say(words, before)
+    }
+
+    private val whenCache = HashMap<Int, List<Int>>()
+
+    /** Where words end that start at token [first], after a name of [type] or in it, and say when something is done. */
+    fun whenFrom(type: SlotType, first: Int): List<Int> {
+        val kind = if (type == SlotType.LIST || type == SlotType.CONTACT) type.ordinal else SlotType.PLACE.ordinal
+        return whenCache.getOrPut(kind * lattice.tokens.size + first) {
+            val tokens = lattice.tokens
+            if (tokens[first].type == TokenType.PUNCT) return@getOrPut emptyList()
+            val before = (first - 1 downTo 0).firstOrNull { tokens[it].type != TokenType.PUNCT }?.let { tokens[it].text }
+            (first + 1..minOf(first + WhenWords.MAX_WORDS, tokens.size)).filter { last ->
+                tokens[last - 1].type != TokenType.PUNCT && saysWhen(type, words(first, last), before)
+            }
+        }
+    }
+
+    private fun words(first: Int, last: Int): List<String> =
+        lattice.tokens.subList(first, last).filter { it.type != TokenType.PUNCT }.map { it.text }
+
+    /** Whether a place that ends with [last] at [end] leaves out the number of its name: "באר" of "באר שבע בבוקר". */
+    private fun cutsNumberOff(last: String, end: Int): Boolean {
+        if (last !in BEFORE_NUMBER_OF_NAME) return false
+        val next = lattice.tokens.getOrNull(lattice.tokenOf(end)) ?: return false
+        return HebrewNumbers.parseWords(listOf(next.text)) != null
+    }
 
     /** Whether the word before [node] is a number ("שלוש", "10"). */
     private fun afterNumber(node: Int): Boolean {
@@ -413,11 +476,20 @@ internal class MatchContext(
         ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
 
         /**
-         * Places whose name starts with a word that is also a command ("פתח" is "open"): a place may hold them, though
-         * an entity holds no command verb otherwise.
+         * Places whose name has a word that is also a command ("פתח" is "open", "השבת" is "disable"): a place may hold
+         * them, though an entity holds no command verb otherwise.
          */
-        val PLACES_LIKE_COMMANDS: Set<String> = setOf("פתח תקווה", "פתח תקוה")
+        val PLACES_LIKE_COMMANDS: Set<String> = setOf("פתח תקווה", "פתח תקוה", "כיכר השבת")
             .mapTo(HashSet()) { name -> name.split(' ').joinToString(" ") { HebrewNormalizer.key(it) } }
+
+        /** Places whose name ends with a word that is also a question. */
+        val PLACES_LIKE_QUESTIONS: Set<String> = setOf("כפר כמה")
+            .mapTo(HashSet()) { name -> name.split(' ').joinToString(" ") { HebrewNormalizer.key(it) } }
+
+        /** Words that a number after them completes to a place: "באר שבע", "קריית שמונה", "כביש 6", "טרמינל 3". */
+        val BEFORE_NUMBER_OF_NAME: Set<String> = setOf(
+            "באר", "קריית", "קרית", "כביש", "מספר", "טרמינל", "שער", "רציף", "בניין", "קומה", "תחנה", "חניון",
+        ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
 
         /** Words no capture ends with ("השער של", "לשים את הפח כל"). */
         val STOP_LAST: Set<String> = setOf("את", "של", "על", "עם", "אל", "גם", "או", "אם", "כי", "כל")
@@ -489,7 +561,7 @@ internal class MatchContext(
  * | installed app's name, in a template that is only `{app}` | 1/1 per word (0.9 when only the skeleton matches) | same |
  * | skipped filler | 0/0.1 per word, 0/0.05 per proclitic | – |
  * | skipped proclitic letter | 0/0.05 (ו ה ש), 0/0.3 (others) | – |
- * | skipped input word | 0/1 | – |
+ * | skipped input word | 0/1 (0/1.5 when it is a value; words that say when, right after a name, 0/1 together) | – |
  * | skipped template word / proclitic / slot | – | 0/1, 0/0.2 (0/0.6 before a free slot), 0/0.5 |
  *
  * The DP maximizes the additive surrogate `2·uM − 1.1·uT + 2·rM − 1.1·rT`; the final score of the best path is the
@@ -683,7 +755,8 @@ internal class Matcher(private val ctx: MatchContext) {
             if (!lattice.hasContent(l, m)) continue
             if (free) {
                 if (!ctx.plausibleCapture(spec.type, l, m)) continue
-                val rest = solve(node.id, m) ?: continue
+                val past = if (spec.type.isEntity) pastWhen(node.id, spec.type, k) else null
+                val rest = better(solve(node.id, m), past) ?: continue
                 val cost = EDGE_FILLER_COST * edgeFillers(l, m)
                 best = offer(best, rest, uT = cost, freeWords = words, capture = CaptureRef(node, l, m, words, null))
             } else {
@@ -702,6 +775,31 @@ internal class Matcher(private val ctx: MatchContext) {
                     capture = CaptureRef(node, l, m, words, parsed),
                 )
             }
+        }
+        return best
+    }
+
+    /**
+     * The path from [node] on, past the words at token [first] that say when: after a name of [type] ("תתקשר לאמא | היום
+     * אחרי שמונה") they are one thing that this reading leaves out, however many words it takes to say it, so they cost
+     * as one word. What they say is still told ([TemplateMatch.skipped]).
+     */
+    private fun pastWhen(node: Int, type: SlotType, first: Int): Best? {
+        val tokens = lattice.tokens
+        if (first >= tokens.size) return null
+        var best: Best? = null
+        for (last in ctx.whenFrom(type, first)) {
+            var step = solve(node, lattice.boundaryNode(last)) ?: continue
+            for (k in last - 1 downTo first) {
+                if (tokens[k].type == TokenType.PUNCT) continue
+                val to = lattice.boundaryNode(k + 1)
+                // The "ב" of "ב-20 לחודש" is a token of its own, and no word.
+                val word = lattice.unitsFrom[lattice.boundaryNode(k)]
+                    .firstOrNull { it.to == to && (it.kind == UnitKind.WORD || it.kind == UnitKind.PROCLITIC) }
+                    ?: return best
+                step = extend(step, uT = if (k == first) WORD_WEIGHT else 0.0, skipped = word)
+            }
+            best = better(best, step)
         }
         return best
     }
