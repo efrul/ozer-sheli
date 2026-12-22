@@ -202,10 +202,12 @@ class SkillsCatalog(val skills: List<Skill>, val topics: List<SkillTopic>) {
  */
 fun normalizeForSearch(text: String): String = text
     .lowercase()
-    .replace(Regex("[\\u0591-\\u05C7]"), "")
+    .replace(NIQQUD, "")
     .map { FINAL_LETTERS[it] ?: it }
     .joinToString("")
-    .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
+    .replace(NOT_A_WORD, " ")
     .trim()
 
+private val NIQQUD = Regex("[\\u0591-\\u05C7]")
+private val NOT_A_WORD = Regex("[^\\p{L}\\p{N}]+")
 private val FINAL_LETTERS = mapOf('ך' to 'כ', 'ם' to 'מ', 'ן' to 'נ', 'ף' to 'פ', 'ץ' to 'צ')

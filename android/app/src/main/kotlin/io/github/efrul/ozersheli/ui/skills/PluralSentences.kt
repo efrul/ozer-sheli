@@ -24,7 +24,7 @@ class PluralSentences(lexicon: Lexicon) {
     /** [text] with its masculine requests in the plural; [text] itself when it has none. */
     fun of(text: String): String {
         var result = text
-        for ((singular, plural) in PHRASES) result = result.replace(Regex("(?<![א-ת])$singular(?![א-ת])"), plural)
+        for ((singular, plural) in PHRASES) result = result.replace(singular, plural)
         val bare = result.substringBefore(' ').trimEnd(*PUNCTUATION)
         val plural = plurals[bare] ?: return result
         return plural + result.removePrefix(bare)
@@ -40,6 +40,6 @@ class PluralSentences(lexicon: Lexicon) {
             "אתה יכול" to "אתם יכולים",
             "את יכולה" to "אתם יכולים",
             "אתה" to "אתם",
-        )
+        ).map { (singular, plural) -> Regex("(?<![א-ת])$singular(?![א-ת])") to plural }
     }
 }

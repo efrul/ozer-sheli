@@ -533,7 +533,7 @@ internal object TransitText {
     private fun minutes(leg: JSONObject): Int? = leg.optInt("minutes").takeIf { it > 0 }
 
     /** A time of the service day as a clock shows it: "24:40" is 00:40. Null for what is not a time. */
-    private fun clock(time: String): String? = Regex("""(\d{1,2}):(\d{2})""").matchEntire(time.trim())?.let { m ->
+    private fun clock(time: String): String? = CLOCK.matchEntire(time.trim())?.let { m ->
         "%02d:%s".format(Locale.ROOT, m.groupValues[1].toInt() % HOURS_IN_DAY, m.groupValues[2])
     }
 
@@ -546,6 +546,7 @@ internal object TransitText {
         )
     }
 
+    private val CLOCK = Regex("""(\d{1,2}):(\d{2})""")
     private const val DAY_MINUTES = 24 * 60
 
     /**
