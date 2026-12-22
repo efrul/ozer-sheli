@@ -542,8 +542,15 @@ class SettingsScreenshotTest {
             DefaultAppChoice(
                 DefaultAppKind.CALENDAR,
                 "core.calendar/cal_app",
-                listOf(DefaultAppOption("com.google.android.calendar", "יומן גוגל")),
-                defaultId = null,
+                listOf(DefaultAppOption("own", "יומן העוזר"), DefaultAppOption("phone", "יומן הטלפון")),
+                defaultId = "own",
+                canAsk = false,
+            ),
+            DefaultAppChoice(
+                DefaultAppKind.TIMER,
+                "core.time.alarms/clock_app",
+                listOf(DefaultAppOption("own", "העוזר"), DefaultAppOption("phone", "אפליקציית השעון")),
+                defaultId = "own",
                 canAsk = false,
             ),
         )

@@ -45,6 +45,11 @@ class DefaultAppsTest {
         assertEquals(Current.App("יומן העוזר"), calendar.current)
         assertFalse(calendar.canAsk)
         assertEquals("core.music/music_player", rows.getValue(DefaultAppKind.MUSIC).key)
+
+        val timer = rows.getValue(DefaultAppKind.TIMER)
+        assertEquals("core.time.alarms/clock_app", timer.key)
+        assertEquals(Current.App("העוזר"), timer.current)
+        assertEquals(listOf("העוזר", "אפליקציית השעון"), timer.options.map { it.label })
     }
 
     @Test

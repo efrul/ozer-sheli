@@ -656,6 +656,7 @@
     <string name="settings_default_music">נגן מוזיקה</string>
     <string name="settings_default_messages">הודעות</string>
     <string name="settings_default_calendar">יומן</string>
+    <string name="settings_default_timer">טיימר</string>
     <string name="settings_default_ask">לשאול בכל פעם</string>
     <string name="settings_default_android">ברירת המחדל של אנדרואיד</string>
     <string name="settings_voice_always">תמיד</string>

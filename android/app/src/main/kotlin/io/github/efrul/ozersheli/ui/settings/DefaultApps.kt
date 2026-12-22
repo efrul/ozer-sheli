@@ -16,6 +16,7 @@ enum class DefaultAppKind(val toolId: String, val param: String, @StringRes val 
     MUSIC("music.play", "player", R.string.settings_default_music),
     MESSAGES("sms.compose", "app", R.string.settings_default_messages),
     CALENDAR("calendar.add", "app", R.string.settings_default_calendar),
+    TIMER("timer.set", "app", R.string.settings_default_timer),
 }
 
 /** An app that can be chosen: its id in the pack's list, and its name. */
