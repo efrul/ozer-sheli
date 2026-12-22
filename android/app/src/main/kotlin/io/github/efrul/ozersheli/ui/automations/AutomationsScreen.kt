@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +43,7 @@ import io.github.efrul.ozersheli.ui.common.AddBarEvent
 import io.github.efrul.ozersheli.ui.common.AddBarUi
 import io.github.efrul.ozersheli.ui.common.MenuItem
 import io.github.efrul.ozersheli.ui.common.OzerMenu
+import io.github.efrul.ozersheli.ui.common.OzerSnackbarHost
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import io.github.efrul.ozersheli.ui.common.Panel
 
@@ -181,7 +181,7 @@ fun AutomationsScreen(
                 onPlus = actions.onNew,
             )
         },
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { OzerSnackbarHost(snackbar) },
     ) { padding ->
         if (!state.loading) AutomationList(state, actions, Modifier.padding(padding))
     }

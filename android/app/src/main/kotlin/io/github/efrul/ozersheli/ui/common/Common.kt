@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
@@ -21,6 +22,9 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -52,6 +56,12 @@ import kotlin.math.sign
 
 /** Lower than Material's 64dp: on a small phone the rows need the room (docs/design/README.md §6). */
 val TOP_BAR_HEIGHT = 58.dp
+
+/** What a screen says for a moment ("מחקתי. ביטול"), with corners like the app's cards and not Material's sharp ones. */
+@Composable
+fun OzerSnackbarHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
+    SnackbarHost(state, modifier) { Snackbar(it, shape = RoundedCornerShape(16.dp)) }
+}
 
 /** The top app bar of inner screens: back (mirrored in RTL), title, actions. */
 @Composable

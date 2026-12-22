@@ -32,7 +32,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -92,6 +91,7 @@ import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.ui.common.AddBar
 import io.github.efrul.ozersheli.ui.common.AddBarEvent
 import io.github.efrul.ozersheli.ui.common.AddBarUi
+import io.github.efrul.ozersheli.ui.common.OzerSnackbarHost
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -175,7 +175,7 @@ fun CalendarScreen(
                 onPlus = actions::add,
             )
         },
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { OzerSnackbarHost(snackbar) },
     ) { padding ->
         Column(
             Modifier

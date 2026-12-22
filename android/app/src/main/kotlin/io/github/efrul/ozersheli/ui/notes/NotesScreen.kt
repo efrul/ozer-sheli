@@ -17,7 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,6 +38,7 @@ import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.ui.addressedString
 import io.github.efrul.ozersheli.ui.common.ActionIcon
 import io.github.efrul.ozersheli.ui.common.EmptyState
+import io.github.efrul.ozersheli.ui.common.OzerSnackbarHost
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -85,7 +85,7 @@ fun NotesScreen(
                 onMic = onMic,
             )
         },
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { OzerSnackbarHost(snackbar) },
         floatingActionButton = {
             FloatingActionButton(onClick = onNew, shape = RoundedCornerShape(18.dp)) {
                 Icon(painterResource(OzerIcons.Add), contentDescription = stringResource(R.string.notes_new))

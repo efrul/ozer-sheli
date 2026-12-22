@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.ui.calendar
 
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
@@ -145,7 +146,9 @@ fun CalendarDestination(
             val saved = graph.events.save(event.on(day, zone))
             val time = event.time?.let { hm(it) } ?: context.getString(R.string.calendar_all_day)
             val said = context.getString(R.string.calendar_added, HebrewText.weekday(day), event.title, time)
-            if (snackbar.showSnackbar(said, actionLabel = edit) == SnackbarResult.ActionPerformed) onEdit(saved.id)
+            // By default a snackbar with a button stays until it is tapped, and this one covers the day.
+            val answer = snackbar.showSnackbar(said, actionLabel = edit, duration = SnackbarDuration.Long)
+            if (answer == SnackbarResult.ActionPerformed) onEdit(saved.id)
         }
     })
     val error = add.controller.ui.error?.let { addressedString(it) }
