@@ -76,6 +76,12 @@ CONTROL = set("""
     תעצרי תעצרו לעצור השהה תשהה תשהי להשהות הבא הבאה הקודם הקודמת דלג דלגי תדלג תדלגי לדלג חזור חזרי תחזור תחזרי שוב
     מחדש
 """.split())
+# Requests that only open a screen of the assistant, by their id: MASSIVE has them under what is done there.
+SCREENS = {
+    "7088": "calendar.open", "7089": "calendar.open", "7797": "calendar.open", "8459": "calendar.open",
+    "7802": "screens.open", "10773": "screens.open", "11011": "screens.open", "11165": "screens.open",
+    "11188": "screens.open",
+}
 
 
 # ------------------------------------------------------------------------------------------------------------ data
@@ -83,6 +89,8 @@ CONTROL = set("""
 
 def people_label(row):
     """massive_label, but by what our tools do where MASSIVE's intent says something else."""
+    if row["id"] in SCREENS:
+        return SCREENS[row["id"]]
     label = FITS.get(row["intent"]) or massive_label(row)
     return "media.control" if label == "music.play" and CONTROL & set(normalize(row["utt"]).split()) else label
 

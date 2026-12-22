@@ -302,7 +302,7 @@ massive-10988	lists.remove	lists.remove	lists.remove
 massive-11004	lists.show	lists.show	lists.show
 massive-11014	lists.add	lists.add	lists.add
 massive-11020	lists.remove	lists.remove none	lists.remove
-massive-11045	lists.show	lists.show	lists.show
+massive-11045	lists.show screens.open	lists.show	lists.show
 massive-11070	lists.show	lists.show	lists.show
 massive-11086	lists.add	lists.add	lists.add
 massive-11122	lists.add	lists.add	lists.add

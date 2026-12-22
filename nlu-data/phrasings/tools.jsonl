@@ -4916,7 +4916,6 @@
 {"tool": "zmanim.day", "text": "תנו את כל הזמנים של יום שלישי", "values": {"date": "יום שלישי"}}
 {"tool": "zmanim.day", "text": "להראות את רשימת זמני היום"}
 {"tool": "zmanim.day", "text": "תביא את הזמנים המלאים של ערב ראש השנה", "values": {"date": "ערב ראש השנה"}}
-{"tool": "zmanim.day", "text": "פתח לי את זמני היום ההלכתיים"}
 {"tool": "zmanim.day", "text": "ספר לי את כל הזמנים של מחרתיים", "values": {"date": "מחרתיים"}}
 {"tool": "zmanim.day", "text": "תשלוף את הלוח של היום", "values": {"date": "היום"}}
 {"tool": "zmanim.day", "text": "תעדכני אותי בכל זמני התפילות"}
@@ -7101,7 +7100,6 @@
 {"tool": "reminders.list", "text": "תזכורות השבוע"}
 {"tool": "reminders.list", "text": "מה מתוזכר"}
 {"tool": "reminders.list", "text": "רימיינדרים שלי"}
-{"tool": "reminders.list", "text": "תפתח את רשימת התזכורות"}
 {"tool": "reminders.list", "text": "תראה מה קבעתי שתזכיר לי"}
 {"tool": "reminders.list", "text": "תקריאי לי את התזכורות למחר"}
 {"tool": "reminders.list", "text": "הציגו תזכורות להיום"}

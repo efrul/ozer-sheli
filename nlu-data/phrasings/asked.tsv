@@ -550,7 +550,6 @@ apps.open	תעביר אותי לטוויטר
 apps.open	תפתח את דיסקורד אני צריך לדבר עם החבר'ה
 apps.open	Spotify
 apps.open	תעלי את הקלטות
-apps.open	אפשר בבקשה את הפתקים?
 apps.open	תפתח לי את המשחק של הסוכריות
 apps.open	תריצי את מיינקראפט
 apps.open	אני רוצה להזמין משלוח, תפתח את וולט
@@ -608,7 +607,6 @@ apps.open	סטטוסים בוואטסאפ, תפתח ווטסאפ
 apps.open	תריץ את השחמט
 apps.open	סודוקו
 apps.open	תפתח לי סוליטר, אני ממתינה בתור
-apps.open	פתח לוח שנה
 apps.open	תעלה את אפליקציית היומן
 apps.open	צריך את הווייז, אני כבר באוטו
 apps.open	תפתח אפליקציה של שופרסל
@@ -1589,7 +1587,6 @@ calendar.events	יש משהו מתנגש מחר?
 calendar.events	משמרות מחר
 calendar.events	אני במשמרת היום או לא, תסתכל ביומן
 calendar.events	איזה הרצאות יש לי ביום שלישי
-calendar.events	פתח יומן של מחרתיים
 calendar.events	היומן היום ריק?
 calendar.events	מה הדבר הראשון שיש לי מחר בבוקר
 calendar.events	עד איזו שעה אני תפוסה ביום ראשון
@@ -1670,6 +1667,55 @@ calendar.events	שישי פנוי?
 calendar.events	תקריא יומן
 calendar.events	מה הלאה היום
 calendar.events	מחרתיים, יש משהו?
+calendar.open	לוח חודשי
+calendar.open	קלנדר בבקשה
+calendar.open	תעלה את הלוח של החודש
+calendar.open	אני רוצה לראות את כל החודש מול העיניים
+calendar.open	רוצה לבדוק לבד על איזה יום נופל פורים, תפתחי לוח שנה
+calendar.open	תפתחי את הלוח על תשרי
+calendar.open	מבט חודשי
+calendar.open	תראי לי לוח עם התאריכים העבריים והלועזיים
+calendar.open	יש לך לוח שנה? תראה
+calendar.open	צריך לקבוע חופשה, תעלה לי את אוגוסט בלוח
+calendar.open	כנס ליומן
+calendar.open	להיכנס ליומן של יום ראשון
+calendar.open	תעברי ללוח השנה
+calendar.open	לוח שנה עברי
+calendar.open	אפשר לראות את הלוח?
+calendar.open	תקפוץ לחודש הבא בלוח
+calendar.open	איך נראה חודש אייר השנה, תפתח לוח
+calendar.open	היומן שלכם, לא של גוגל
+calendar.open	איפה לוח השנה שלך
+calendar.open	אני מתכננת אירוע, תני לי לראות את הלוח של יוני
+calendar.open	תפתחו בבקשה את היומן על ה-15 לחודש
+calendar.open	הלוח של כסלו
+calendar.open	אני צריך לספור שבועות, תפתח לוח
+calendar.open	תציג חודש מלא
+calendar.open	תביאי את היומן למסך
+calendar.open	רגע אני בטלפון עם הרופא, תפתח מהר את היומן
+calendar.open	תפתח את הלוח, אני רוצה לעבור על החגים
+calendar.open	לוח שנה של שנה הבאה
+calendar.open	פתיחת יומן
+calendar.open	תפתחי לי את הקלנדר של מרץ
+calendar.open	בא לי להסתכל על הלוח
+calendar.open	אמא רוצה לדפדף בלוח העברי, תפתח לה
+calendar.open	תוציא לוח
+calendar.open	תעשה לי מסך של החודש
+calendar.open	להציג לוח שנה מלא
+calendar.open	מסך לוח שנה
+calendar.open	תעבור לתאריך 3.4 בלוח
+calendar.open	תפתח את היומן על שבוע הבא
+calendar.open	איפה אני רואה את כל החודש
+calendar.open	תחזיר אותי ללוח שנה
+calendar.open	לוח, בבקשה
+calendar.open	היומן של העוזר
+calendar.open	תפתחי את היום של החתונה בלוח, 12 ביוני
+calendar.open	הייתי רוצה לעבור על התאריכים של הקיץ, אפשר את לוח השנה?
+calendar.open	תפתח יומןן
+calendar.open	תן לי את הלוח ואני אמצא לבד
+calendar.open	איזה יום בשבוע יוצא ה-20? תפתח את הלוח על זה
+calendar.open	פתח לוח שנה
+calendar.open	פתח יומן של מחרתיים
 calls.day	טלפנו אליי היום?
 calls.day	מי צלצל אתמול בערב
 calls.day	היה לי יום מטורף, תגיד לי מי התקשר במהלכו
@@ -5978,7 +6024,6 @@ notes.search	יש לי רשום איפה החניתי? תבדוק בפתקים
 notes.search	מה הדברים שרציתי לשאול את הרופאה, רשמתי
 notes.search	חיפוש בפתקים טלוויזיה
 notes.search	תמצא את מה שרשמתי על האלרגיה של נועה
-notes.search	לפתוח פתקים
 notes.search	תעלה את הפתק עם מידות החלון
 notes.search	איפה הפתק עם מספר הפוליסה
 notes.search	כתבתי איזה שמן הרכב צריך, איפה זה
@@ -7470,6 +7515,62 @@ screen.remind	אני יודעת שאשכח לענות לה, תעלי לי את �
 screen.remind	המכירה נפתחת רק בשבוע הבא, תזכיר לי על הדף הזה ביום ראשון
 screen.remind	הבוס ביקש משהו כאן ואני בדיוק יוצא, תזכיר לי את זה בעוד שעה
 screen.remind	זה נשמע חשוב אבל התינוק בוכה, תקפיץ לי את זה שוב אחר הצהריים
+screens.open	מסך תזכורות
+screens.open	תעביר אותי לתזכורות
+screens.open	איפה כל התזכורות שלי, תפתח שם
+screens.open	אני רוצה לערוך תזכורת, תפתחי את המסך שלהן
+screens.open	תפתחי את העמוד של התזכורות
+screens.open	כנס לתזכורות
+screens.open	התזכורות, תפתח לי אותן, אני רוצה למחוק כמה
+screens.open	תקפיצי את רשימת התזכורות על המסך
+screens.open	אבא לא מוצא איפה התזכורות שלו, תפתח לו
+screens.open	תפתח את רשימת התזכורות
+screens.open	תפתח את הפתקים שלי
+screens.open	אפשר בבקשה את הפתקים?
+screens.open	לפתוח פתקים
+screens.open	תיכנסי לפתקים
+screens.open	אני צריכה להוסיף משהו לפתק ישן, תפתח פתקים
+screens.open	דף הפתקים
+screens.open	תעלה פתקים
+screens.open	אני רוצה לעבור על הפתקים שלי אחד אחד, תפתחי
+screens.open	תפתח לי איפה ששמורים כל הפתקים
+screens.open	לפתוח הערות
+screens.open	תביא את מסך ההערות
+screens.open	פתיחת פתקיות
+screens.open	תפתחי תפתקים
+screens.open	אני צריך להגיע לפתקים אבל הידיים שלי רטובות
+screens.open	הרשימות שלי, תפתח
+screens.open	תפתחי את המסך של הרשימות, אני בסופר
+screens.open	תיכנס לרשימות
+screens.open	לעבור לרשימות
+screens.open	מסך רשימות
+screens.open	רוצה לסמן מה כבר קניתי, תפתח את הרשימות
+screens.open	אפשר את כל הרשימות ביחד על המסך
+screens.open	תעשה שיהיו לי הרשימות מול העיניים
+screens.open	תפתח לי את הסטופר בלי להפעיל
+screens.open	מסך סטופר
+screens.open	תיכנסי לשעון עצר
+screens.open	אני עוד רגע מתחיל לרוץ, תפתח סטופר ואני אלחץ לבד
+screens.open	תעלי את שעון העצר על המסך
+screens.open	איפה הסטופר שלך, תראה לי
+screens.open	תעברי למסך של הסטופר
+screens.open	תפתח את ההיסטוריה, אני רוצה לראות מה ביקשתי ממך אתמול
+screens.open	תפתחי את רשימת הבקשות הקודמות
+screens.open	אני רוצה לחזור לבקשה מהבוקר, איפה ההיסטוריה
+screens.open	כניסה להיסטוריה של העוזר
+screens.open	תראה לי את מסך ההיסטוריה
+screens.open	כל מה שאמרתי לך השבוע, תפתח לי את זה
+screens.open	תפתח היסטוריית בקשות
+screens.open	הגדרות שלך
+screens.open	תיכנסי להגדרות של עצמך
+screens.open	אני רוצה לשנות בך דברים, תפתח הגדרות של העוזר
+screens.open	הגדרות עוזר שלי
+screens.open	איך מגדירים אותך, תפתחי את זה
+screens.open	ההגדרות של האפליקציה הזאת
+screens.open	תפתחו את ההגדרות של עוזר שלי, לא של הטלפון
+screens.open	מסך ההגדרות של העוזר
+screens.open	איפה מכבים לך את הצליל? תיכנס להגדרות שלך
+screens.open	בא לי להחליף לך צבעים, תפתחי את ההגדרות של העוזר
 sefaria.prayer	תפתח קריאת שמע שעל המיטה
 sefaria.prayer	אני הולך לישון, תביא לי קריאת שמע
 sefaria.prayer	תראי את הברכה על הלבנה
@@ -9493,6 +9594,42 @@ zmanim.get	הנרות מתי
 zmanim.get	מתי מחשיך ולפי ההלכה יוצאים כוכבים
 zmanim.get	עד מתי מותר להניח תפילין היום, מתי השקיעה
 zmanim.get	זריחה בשעה כמה
+zmanim.open	הדף של זמני היום
+zmanim.open	תעבור למסך הזמנים
+zmanim.open	אני רוצה לראות את כל הזמנים במסך שלהם
+zmanim.open	תפתחי לי את הזמנים של יום חמישי, אני רוצה לעבור עליהם בעצמי
+zmanim.open	זמנים הלכתיים, תפתח את המסך
+zmanim.open	תפתח זמנים
+zmanim.open	פתח זמני יום
+zmanim.open	תיכנסי לזמנים של שבת
+zmanim.open	תקפיץ את מסך הזמנים
+zmanim.open	איפה המסך עם נץ ושקיעה וכל זה
+zmanim.open	אני בבית הכנסת, תפתח לי את המסך עם כל הזמנים
+zmanim.open	אני גבאי, תפתח את זמני היום של יום ראשון הבא
+zmanim.open	להציג את עמוד הזמנים
+zmanim.open	כניסה לזמני היום
+zmanim.open	תפתחו את הזמנים של מחרתיים
+zmanim.open	אפשר להגיע לדף הזמנים?
+zmanim.open	המסך שקובעים בו תזכורת לפי שקיעה
+zmanim.open	תראה לי את עמוד הזמנים המלא
+zmanim.open	תפתח לוח זמנים הלכתי
+zmanim.open	בא לי לדפדף בזמני היום של החודש הבא
+zmanim.open	תפתח את השעות ההלכתיות
+zmanim.open	תעלה זמנים על המסך
+zmanim.open	תפתחי זמני היום ליום הכיפורים
+zmanim.open	לעבור לזמנים
+zmanim.open	תפתח את המסך של חצות ופלג המנחה וכל אלה
+zmanim.open	זמני היום מסך מלא
+zmanim.open	אני מחפש איפה רואים את כל הזמנים, תיכנס לשם
+zmanim.open	פתחי את זמני היום של ראש חודש
+zmanim.open	תפתח זמני היום הילכתיים
+zmanim.open	הזמנים של היום, תפתחי אותם במקום להקריא
+zmanim.open	אל תגידי לי, רק תפתחי את הזמנים
+zmanim.open	לפתוח את הזמנים של הראשון לינואר
+zmanim.open	תביא אותי לזמני היום
+zmanim.open	תפתחו לסבא את הזמנים, הוא רוצה לראות בעצמו
+zmanim.open	הטבלה עם כל הזמנים, תפתח אותה
+zmanim.open	פתח לי את זמני היום ההלכתיים
 zmanim.shabbat	זמני כניסה ויציאה
 zmanim.shabbat	מתי שבת
 zmanim.shabbat	שבת מתי נכנסת ומתי יוצאת
