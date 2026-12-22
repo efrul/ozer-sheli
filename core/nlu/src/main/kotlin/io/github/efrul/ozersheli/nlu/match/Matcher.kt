@@ -194,8 +194,8 @@ internal class MatchContext(
             if (command && !(type == SlotType.PLACE && isInPlaceName(keys, i))) return false
         }
         if (type != SlotType.LIST && keys.indices.any { asksIn(keys, it) }) return false
-        val installed = type == SlotType.APP && apps.distance(words) != null
-        if (!installed && endsWithWhen(words, start, end, type)) return false
+        val installed = { type == SlotType.APP && apps.distance(words) != null }
+        if (endsWithWhen(words, start, end, type) && !installed()) return false
         if (type == SlotType.PLACE) return isPlaceName(words, keys, start, end)
         val numeric = setOf(TokenType.NUMBER, TokenType.PHONE, TokenType.TIME, TokenType.DATE, TokenType.URL)
         val tokens = lattice.tokens
@@ -470,6 +470,9 @@ internal class MatchContext(
         return p
     }
 
+    /** Whether [input], with the letters of [expected] but for ו and י, may be a way to spell it. */
+    fun maySpell(input: String, expected: String): Boolean = fuzzy.maySpell(input, expected)
+
     private companion object {
         /** [installedApp]'s cache entry for a span that names no installed app. */
         const val NOT_AN_APP = -1.0
@@ -673,9 +676,9 @@ internal class Matcher(private val ctx: MatchContext) {
             val capture = materialize(ref)
             captures += refs.getOrNull(i + 1)?.let { withWeekdayComplement(capture, ref, it) } ?: capture
         }
-        // Free text and a question word say nothing about which tool was meant: a reading that finds no other word
-        // of its template, misses one ("תחנה", "גימטריה"), and reads nothing but text is not this tool's (U13,
-        // stage1-rules §3). "מתי יום ההולדת של יעל" is no stop named "יום ההולדת של יעל".
+        // Free text, a question word and a word that the template only allows say nothing about which tool was meant: a
+        // reading that misses a word ("תחנה", "גימטריה"), and finds nothing else that its template must have, is not
+        // this tool's (U13, stage1-rules §3). "מתי יום ההולדת של יעל" is no stop named "יום ההולדת של יעל".
         if (best.missedWords > 0 && best.contentWords == 0) return null
         // Leaving part of the request to a free-text or entity slot costs once per reading, not per slot.
         val uT = best.uT + if (captures.any { it.free }) CAPTURE_COST else 0.0
@@ -1003,7 +1006,9 @@ internal class Matcher(private val ctx: MatchContext) {
 
     private fun wordPenalty(u: LatticeUnit, node: TemplateNode): Double? {
         if (u.key in node.keys) return u.penalty
-        if (u.key.length >= MIN_SKELETON && u.skeleton.length >= MIN_SKELETON - 1 && u.skeleton in node.skeletons) {
+        if (u.key.length >= MIN_SKELETON && u.skeleton.length >= MIN_SKELETON - 1 && u.skeleton in node.skeletons &&
+            node.keys.any { HebrewNormalizer.skeleton(it) == u.skeleton && ctx.maySpell(u.key, it) }
+        ) {
             return SKELETON_PENALTY + u.penalty
         }
         if (!u.fuzzyEligible) return null

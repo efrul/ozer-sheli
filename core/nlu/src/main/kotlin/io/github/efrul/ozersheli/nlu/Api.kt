@@ -162,6 +162,11 @@ data class Lexicon(
      * בשבע"), "בכל" ("בכל ערב שבת"), "בימי" ("בימי חול").
      */
     val recurringWords: List<String> = emptyList(),
+    /**
+     * Words that people say. One of them is what it is, and not a misspelling of a word it resembles: "קניון" is not
+     * "קנינו". Global only. See docs/nlu/stage1-rules.md §3.1.
+     */
+    val words: Set<String> = emptySet(),
 ) {
     /**
      * The lexicon one pack's templates see: this (global) lexicon plus [pack]'s entries. A pack adds and never replaces:
@@ -211,6 +216,7 @@ data class Lexicon(
         confusions = confusions + other.confusions,
         repeatMarkers = (repeatMarkers + other.repeatMarkers).distinct(),
         recurringWords = (recurringWords + other.recurringWords).distinct(),
+        words = words + other.words,
     )
 }
 

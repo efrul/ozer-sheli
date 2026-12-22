@@ -27,11 +27,13 @@ import kotlin.io.path.readText
  *
  * Keys: `verbs` (name → `fut`/`imp`/`inf` lists), `rules` (name → template), `fillers`, `lists`
  * (name → entries `{ id, he: [synonyms] }` or plain strings), `sequence`, `trigger`, `condition`, `repeat`, `traps`,
- * `confusions` (`"כח": 0.3` for a pair, `"ו": 0.25` for an insertion/deletion).
+ * `confusions` (`"כח": 0.3` for a pair, `"ו": 0.25` for an insertion/deletion), `words` (a list, or one text with spaces
+ * between the words).
  */
 object LexiconYaml {
     /** The files [loadDir] reads, in order. Other files in the directory (apps.yaml, README.md) are not lexicon data. */
-    val FILES: List<String> = listOf("verbs.yaml", "fillers.yaml", "connectors.yaml", "lexicon.yaml", "confusions.yaml")
+    val FILES: List<String> =
+        listOf("verbs.yaml", "fillers.yaml", "connectors.yaml", "lexicon.yaml", "confusions.yaml", "words.yaml")
 
     /** Parses lexicon YAML; throws [IllegalArgumentException] with the YAML path on malformed input. */
     fun parse(text: String): Lexicon {
@@ -96,6 +98,8 @@ object LexiconYaml {
             repeatMarkers = map.first("repeat", "repeat_markers", "repeatMarkers")?.let { strings(it) } ?: emptyList(),
             recurringWords = map.first("recurring", "recurring_words", "recurringWords")?.let { strings(it) }
                 ?: emptyList(),
+            words = map.entry("words")?.let { strings(it) }.orEmpty().flatMap { it.split(' ', '\n') }
+                .filterTo(HashSet()) { it.isNotEmpty() },
         )
     }
 

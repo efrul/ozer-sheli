@@ -51,7 +51,7 @@ class RuleRecognizer @JvmOverloads constructor(
     strict: Boolean = true,
 ) : Recognizer {
     private val intents: List<IntentSpec> = intents.toList()
-    private val fuzzy = HebrewFuzzy(lexicon.confusions)
+    private val fuzzy = HebrewFuzzy(lexicon.confusions, lexicon.words)
 
     /** One lexicon scope per distinct pack lexicon (scope 0: the global lexicon alone). */
     private val scopeLexicons: List<Lexicon>

@@ -4,7 +4,7 @@
 האפליקציה, ומשמשים את כל החבילות. המפרט המלא: [docs/nlu/stage1-rules.md](../../docs/nlu/stage1-rules.md).
 
 ```kotlin
-val global = LexiconYaml.loadDir(Path.of("nlu-data/he"))      // verbs, fillers, connectors, lexicon, confusions
+val global = LexiconYaml.loadDir(Path.of("nlu-data/he"))      // verbs, fillers, connectors, lexicon, confusions, words
 val apps = AppAliases.load(Path.of("nlu-data/he/apps.yaml"))   // האפליקציות "המותקנות" של ה-CLI
 val recognizer = RuleRecognizer(intents, global)
 ```
@@ -18,6 +18,7 @@ val recognizer = RuleRecognizer(intents, global)
 | `connectors.yaml` | `sequence`, `trigger`, `condition`, `unless`, `negation`, `repeat`, `recurring` | מחברים וסמנים של בקשות מורכבות | `recognizeCompound` |
 | `lexicon.yaml` | `traps`, `rules` | מילים שלא מפצלים לאות שימוש + גזע, וכללי הרחבה משותפים (`<part_of_day>`) | הסריג והמהדר |
 | `confusions.yaml` | `confusions` | עלויות של טעויות כתיב והגייה (כ/ח, ט/ת, א/ע…) | ההתאמה העמומה |
+| `words.yaml` | `words` | כ-3,800 מילים שאנשים אומרים, שאף אחת מהן אינה שגיאת כתיב של מילה אחרת | ההתאמה העמומה |
 | `apps.yaml` | `apps` | שמות מדוברים של אפליקציות נפוצות ושמות החבילה שלהן | ה-CLI, כאפליקציות המותקנות של `ozer test`, `run` ו-`bench` |
 | `known.yaml` | לפי סוג (`automations`) | שמות שה-CLI מתייחס אליהם כאילו המכשיר מכיר, כמו אוטומציות שמורות (U64) | ה-CLI, ל-`known:` של `ozer test`, `run` ו-`bench` ([stage1-rules §2.4](../../docs/nlu/stage1-rules.md#24-שמות-שהמכשיר-מכיר-known)) |
 
@@ -94,6 +95,24 @@ confusions:
 - כל עריכה שלא מופיעה כאן עולה 1.
 - ספים לפי אורך המילה: עד 3 אותיות רק התאמה מדויקת; 4 עד 6 אותיות עד עלות 1; 7 ומעלה עד עלות 2.
 - הקנס על התאמה עמומה הוא העלות כפול 0.4, בין 0.1 ל-0.5.
+
+## `words.yaml`
+
+```yaml
+words: >-
+  אבא אבדתי אבטחה …
+```
+
+מילה מהרשימה היא מה שהיא, ולא שגיאת כתיב של מילה דומה באיזה משפט: "קניון" אינו "קנינו"
+([stage1-rules.md §3.1](../../docs/nlu/stage1-rules.md#31-התאמה-עמומה-fuzzy)). **לא עורכים את הקובץ ביד:** כותב אותו
+
+```bash
+python3 tools/nlu-eval/words.py     # אחרי שנוספו בקשות ל-nlu-data/phrasings
+```
+
+- נכנסות מילים של 4 אותיות ומעלה, שיש בארבע בקשות לפחות מתוך [חומר הלימוד](../phrasings/README.md).
+- מילה שאנשים אומרים במקום מילה של משפט, כמו "לראות" במקום "להראות", נשארת בחוץ: מוסיפים אותה ל-`SAME_AS_ANOTHER` שבסקריפט.
+- אחרי שינוי מריצים את `ozer test skills/` ואת `ozer bench`: מילה שנכנסה יכולה לבטל קריאה נכונה של שגיאת כתיב.
 
 ## `apps.yaml`
 

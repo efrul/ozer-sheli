@@ -52,14 +52,8 @@ internal class EnumMatcher(entries: List<ListEntry>, private val fuzzy: HebrewFu
             for (i in keys.indices) {
                 val a = stripArticle(keys[i])
                 val b = stripArticle(phrase.keys[i])
-                if (a == b) continue
-                val max = fuzzy.maxCost(a, b)
-                if (max <= 0.0) {
-                    total = Double.MAX_VALUE
-                    break
-                }
-                val c = fuzzy.cost(a, b, max)
-                if (c > max) {
+                val c = fuzzy.distance(a, b)
+                if (c == null) {
                     total = Double.MAX_VALUE
                     break
                 }
@@ -70,13 +64,7 @@ internal class EnumMatcher(entries: List<ListEntry>, private val fuzzy: HebrewFu
         // One word written as two, or two as one. Phrases of as many words are compared word by word, each as loosely as
         // its length allows: "לבית שמש" is not "לבית שלי".
         if (best == null && keys.size != phrase.keys.size) {
-            val a = stripArticle(joined)
-            val b = stripArticle(phrase.joined)
-            val max = fuzzy.maxCost(a, b)
-            if (max > 0.0) {
-                val c = fuzzy.cost(a, b, max)
-                if (c <= max) best = HebrewFuzzy.penaltyFor(c)
-            }
+            best = fuzzy.distance(stripArticle(joined), stripArticle(phrase.joined))?.let(HebrewFuzzy::penaltyFor)
         }
         return best
     }

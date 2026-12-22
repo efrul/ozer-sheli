@@ -844,6 +844,7 @@ tools:
       - "תחנה קרובה"
       - "תחנת דלק"
       - "מתי הרכבת הבאה לחיפה"
+      - "מתי החתונה של דנה"
 
   - id: moovidos.stop_line_named
     kind: query

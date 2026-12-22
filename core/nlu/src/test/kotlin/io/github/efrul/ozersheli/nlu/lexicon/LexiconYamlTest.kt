@@ -94,6 +94,14 @@ class LexiconYamlTest {
     }
 
     @Test
+    fun `reads words that people say, written one after the other`() {
+        val lex = LexiconYaml.parse("words: >-\n  קניון חתונה\n  מסמך\n")
+        assertEquals(setOf("קניון", "חתונה", "מסמך"), lex.words)
+        assertEquals(setOf("קניון"), LexiconYaml.parse("words: [קניון]").words)
+        assertTrue("קניון" in Fixtures.global.words && Fixtures.global.words.size > 3_000)
+    }
+
+    @Test
     fun `reports malformed yaml`() {
         assertThrows<IllegalArgumentException> { LexiconYaml.parse("verbs: [unclosed") }
     }
