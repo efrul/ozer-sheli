@@ -90,7 +90,10 @@ class ZmanimScreenshotTest {
     @Test
     fun tomorrow() = compose.capture("zmanim_tomorrow") { Screen(day(today.plusDays(1))) }
 
-    /** How long until the next time is under its name, on the card and on the row, so that a long name has the row. */
+    /**
+     * The name is on the right and the hour on the left. How long until the next time is under its name, on the card and
+     * on the row, so that a long name has the row.
+     */
     @Test
     fun aLongNameHasTheRowToItself() {
         compose.setThemed(fontScale = 1.3f) { Screen(day(), now = today.atTime(7, 17)) }
@@ -100,6 +103,8 @@ class ZmanimScreenshotTest {
         val under = left[1].getUnclippedBoundsInRoot().top
         assertTrue("$under", under >= name.getUnclippedBoundsInRoot().bottom)
         assertTrue(name.getUnclippedBoundsInRoot().height < 40.dp)
+        val hour = compose.onAllNodesWithText("08:24", useUnmergedTree = true)[1].getUnclippedBoundsInRoot()
+        assertTrue("$hour", hour.right <= name.getUnclippedBoundsInRoot().left)
     }
 
     @Composable

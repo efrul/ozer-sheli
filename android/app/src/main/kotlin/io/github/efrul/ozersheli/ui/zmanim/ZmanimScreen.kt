@@ -390,7 +390,10 @@ private fun PassedRow(count: Int, open: Boolean, onToggle: () -> Unit) {
     )
 }
 
-/** One time: the hour, the zman and whose opinion it is, and under them how long until it when it is the next. */
+/**
+ * One time, as on a printed luach: the zman and whose opinion it is on the right, and the hour on the left. Under the
+ * name of the next one, how long until it.
+ */
 @Composable
 private fun TimeRow(
     row: ZmanRow,
@@ -413,19 +416,20 @@ private fun TimeRow(
         title = row.name,
         titleNote = row.by,
         detail = listOfNotNull(left, reminded).joinToString(" · "),
-        leading = {
-            Text(
-                hm(row.time),
-                style = rowTitleStyle.copy(fontWeight = FontWeight.SemiBold),
-                color = if (passed) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
-                maxLines = 1,
-                modifier = Modifier.widthIn(min = 52.dp),
-            )
-        },
         trailingIcon = when {
             reminder != null -> OzerIcons.Notifications
             row.isCandles && !next -> OzerIcons.Candle
             else -> null
+        },
+        trailing = {
+            Text(
+                hm(row.time),
+                style = rowTitleStyle.copy(fontWeight = FontWeight.SemiBold),
+                color = if (passed) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                modifier = Modifier.widthIn(min = 52.dp),
+            )
         },
         tone = if (next) RowTone.HIGHLIGHT else RowTone.PLAIN,
         faded = passed,
