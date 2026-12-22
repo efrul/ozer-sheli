@@ -24,6 +24,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -146,26 +147,23 @@ fun ListeningGlow(modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val w = size.width
         val h = size.height
-        drawRect(
-            brush = Brush.radialGradient(
-                colors = listOf(primary.copy(alpha = 0.55f * breathe), Color.Transparent),
-                center = Offset(w / 2f, h * 1.08f),
-                radius = w * 0.75f * breathe,
-            ),
-        )
-        drawRect(
-            brush = Brush.radialGradient(
-                colors = listOf(tertiary.copy(alpha = 0.45f * breathe), Color.Transparent),
-                center = Offset(w * 0.06f, h * 1.04f),
-                radius = w * 0.45f,
-            ),
-        )
-        drawRect(
-            brush = Brush.radialGradient(
-                colors = listOf(tertiary.copy(alpha = 0.45f * breathe), Color.Transparent),
-                center = Offset(w * 0.94f, h * 1.04f),
-                radius = w * 0.45f,
-            ),
-        )
+        glow(primary.copy(alpha = 0.55f * breathe), Offset(w / 2f, h * 1.08f), w * 0.75f * breathe)
+        glow(tertiary.copy(alpha = 0.45f * breathe), Offset(w * 0.06f, h * 1.04f), w * 0.45f)
+        glow(tertiary.copy(alpha = 0.45f * breathe), Offset(w * 0.94f, h * 1.04f), w * 0.45f)
     }
+}
+
+/**
+ * Light of [color] around [center]. It is drawn again on every frame while the glow breathes, so it fills only the part
+ * of the window that the light reaches, at its bottom, and not all of it.
+ */
+private fun DrawScope.glow(color: Color, center: Offset, radius: Float) {
+    val left = (center.x - radius).coerceAtLeast(0f)
+    val top = (center.y - radius).coerceIn(0f, size.height)
+    val right = (center.x + radius).coerceAtMost(size.width)
+    drawRect(
+        brush = Brush.radialGradient(listOf(color, Color.Transparent), center, radius),
+        topLeft = Offset(left, top),
+        size = Size(right - left, size.height - top),
+    )
 }
