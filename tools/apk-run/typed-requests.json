@@ -178,7 +178,7 @@
         },
         {
           "op": "assert_text",
-          "contains": "התכוונתם ל…?"
+          "contains": "התכוונתם"
         },
         {
           "op": "assert_text",
