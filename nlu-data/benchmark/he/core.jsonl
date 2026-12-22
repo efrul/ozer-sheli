@@ -286,7 +286,7 @@
 {"id": "tmr-0012", "text": "תפסיקו את הטיימר", "tool": "timer.dismiss", "tags": ["plural", "short"]}
 {"id": "tmr-0013", "text": "כמה זמן נשאר בטיימר?", "tool": "timers.show", "tags": ["indirect"]}
 {"id": "tmr-0014", "text": "תראה לי את הטיימרים", "tool": "timers.show", "tags": ["masc"]}
-{"id": "tmr-0015", "text": "תפתחי את מסך הטיימר", "tool": "timers.show", "tags": ["fem"]}
+{"id": "tmr-0015", "text": "תפתחי את מסך הטיימר", "tool": "screens.open", "params": {"screen": "timers"}, "tags": ["fem"]}
 {"id": "tmr-0016", "text": "עוד כמה דקות נשארו לטיימר של הפסטה", "tool": "timers.show", "tags": ["indirect", "slang"]}
 {"id": "tmr-0017", "text": "טיימרים", "tool": "timers.show", "tags": ["short"]}
 {"id": "tmr-0018", "text": "אפשר לראות את הטיימר שרץ?", "tool": "timers.show", "tags": ["indirect", "infinitive"]}

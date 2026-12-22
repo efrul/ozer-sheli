@@ -7706,6 +7706,16 @@ screens.open	תפתחו את ההגדרות של עוזר שלי, לא של הט
 screens.open	מסך ההגדרות של העוזר
 screens.open	איפה מכבים לך את הצליל? תיכנס להגדרות שלך
 screens.open	בא לי להחליף לך צבעים, תפתחי את ההגדרות של העוזר
+screens.open	תפתח את מסך הטיימר
+screens.open	קח אותי לטיימרים
+screens.open	תפתח את הספירה לאחור שהפעלתי
+screens.open	כניסה למסך טיימרים
+screens.open	תפתחי את הטיימרים, אני רוצה להוסיף להם זמן
+screens.open	מסך הטיימרים
+screens.open	תעבור לטיימרים
+screens.open	לפתוח טיימרים
+screens.open	הטיימרים, תפתחו לי אותם
+screens.open	אני רוצה להשהות טיימר, תיכנס למסך שלהם
 sefaria.prayer	תפתח קריאת שמע שעל המיטה
 sefaria.prayer	אני הולך לישון, תביא לי קריאת שמע
 sefaria.prayer	תראי את הברכה על הלבנה
@@ -8449,6 +8459,18 @@ timer.dismiss	טיימר נגמר, תשתיק
 timer.dismiss	עצור את הספירה שהסתיימה
 timer.dismiss	אני יודע, אני יודע, כבה את הטיימר
 timer.dismiss	יש מצב שתפסיק את הטיימר, הוא מציק
+timer.dismiss	תבטל את הטיימר של האורז, כבר הורדתי מהאש
+timer.dismiss	בסוף לא צריך את הטיימר
+timer.dismiss	תבטלי את כל הטיימרים
+timer.dismiss	עזבו את הטיימר, המרק מוכן
+timer.dismiss	תמחק את הטיימר של הכביסה
+timer.dismiss	לבטל טיימר של עשרים דקות
+timer.dismiss	תעצרי את כולם, כל הטיימרים
+timer.dismiss	הטיימר לביצים מיותר, תבטל
+timer.dismiss	תבטלו את הספירה לאחור
+timer.dismiss	תכבה גם את הטיימר השני, של הלחם
+timer.dismiss	טעיתי בזמן, תבטל את הטיימר
+timer.dismiss	אפשר למחוק את כל הטיימרים שרצים?
 timer.set	תפעיל טיימר לעוגה, 35 דקות
 timer.set	שים לי שלוש דקות לתה
 timer.set	אני מצחצח שיניים, שתי דקות
@@ -8500,7 +8522,6 @@ timers.show	כמה נשאר בטיימר
 timers.show	עוד כמה זמן לעוגה בטיימר
 timers.show	תראה טיימרים
 timers.show	יש טיימר שרץ עכשיו?
-timers.show	תפתח את מסך הטיימר
 timers.show	כמה זמן עוד עד שיצלצל הטיימר
 timers.show	מה נשאר לכביסה בטיימר
 timers.show	אני רוצה לראות את הטיימר
@@ -8519,19 +8540,21 @@ timers.show	תקפיצי את הטיימרים
 timers.show	צריך לבדוק את הטיימר
 timers.show	כמה עוד
 timers.show	תגיד אם נשאר הרבה בטיימר
-timers.show	לפתוח טיימרים בשעון
 timers.show	יש לי שני טיימרים, תראה לי איזה נשאר לו פחות
 timers.show	הילד שואל כמה זמן נשאר לו עם הטאבלט, תראה את הטיימר
 timers.show	תבדקי כמה נשאר עד שהטיימר מצפצף
 timers.show	אני בסלון, כמה זמן עוד לתנור לפי הטיימר
-timers.show	קח אותי לטיימר
-timers.show	תפתח את הספירה לאחור שהפעלתי
 timers.show	אפשר לראות איזה טיימרים פועלים
 timers.show	כמה זמן הטיימר עוד ירוץ
 timers.show	טיימר של הביצים, איפה הוא עומד
-timers.show	כניסה למסך טיימרים
 timers.show	מה השעון אומר על הטיימר, כמה נשאר
 timers.show	להראות את הזמן שנשאר בטיימר
+timers.show	כמה זמן נשאר לטיימר של הבצק
+timers.show	איזה טיימרים יש לי
+timers.show	מתי מצלצל הטיימר של הכביסה
+timers.show	הטיימר של התה, כמה עוד
+timers.show	תגידו כמה נשאר בכל הטיימרים
+timers.show	הטיימרים שלי, מה המצב
 torch.set	לא מוצאת את חור המנעול, תאיר לי
 torch.set	תדליק אור, ירדנו למקלט
 torch.set	תכבה את הפנס, אני רואה כבר
