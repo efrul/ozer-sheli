@@ -44,7 +44,8 @@ import java.time.Clock
  *   lexicon in `assets/nlu/he/` (all copied from the repository by the copyOzerAssets task);
  * - the imported packs of [packStore] (checked when they were imported): official when signed with the project's
  *   key, imported otherwise. One with a built-in pack's id is its update, and the copy in use ([inUse]) loads;
- * - the stage-1 rules recognizer, the pure builtins of core:builtins and the app's platform builtins.
+ * - the stage-1 rules recognizer and the [LearnedLayer] beside it, the pure builtins of core:builtins and the app's
+ *   platform builtins.
  *
  * A pack or template that cannot be read is left out and logged ([Loaded.problems]); it never stops the assistant.
  */
@@ -104,7 +105,8 @@ class EngineFactory(
      * phone); [place] is where zmanim are calculated when a request names no city; [automations] keeps the automations
      * the user confirms (none: they cannot be saved); [apps] are the apps installed now, whose names alone open them.
      * [choices] keeps the answers the user asks to keep ("תמיד בפרדס"); [privacy] holds private requests back while the
-     * phone is locked.
+     * phone is locked; [learned] guesses what was meant where the rules do not understand, and learns the packs that were
+     * imported.
      */
     fun create(
         platformBuiltins: List<Builtin>,
@@ -117,9 +119,11 @@ class EngineFactory(
         known: () -> Map<String, InstalledApps> = { emptyMap() },
         choices: ChoiceStore = MemoryChoiceStore(),
         privacy: PrivacyGate? = null,
+        learned: LearnedLayer? = null,
     ): AssistantEngine {
         val loaded = loadRegistry()
         val registry = loaded.registry
+        learned?.follow(registry)
         val recognizer = RuleRecognizer(registry.intentSpecs(), registry.globalLexicon, config, strict = false)
         val problems = loaded.problems + recognizer.compileErrors.map { "${it.toolId}: ${it.message}" }
         problems.forEach { Log.w(TAG, it) }
@@ -139,6 +143,7 @@ class EngineFactory(
                     known = known,
                     choices = choices,
                     privacy = privacy,
+                    guesser = learned,
                     reading = Dispatchers.Default,
                 ),
             ),

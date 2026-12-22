@@ -6,6 +6,7 @@ import io.github.efrul.ozersheli.actions.runWidgetActionInPlace
 import io.github.efrul.ozersheli.assist.DeferredAssistantEngine
 import io.github.efrul.ozersheli.assist.EngineFactory
 import io.github.efrul.ozersheli.assist.Failures
+import io.github.efrul.ozersheli.assist.LearnedLayer
 import io.github.efrul.ozersheli.assist.SettingsChoices
 import io.github.efrul.ozersheli.automations.AndroidGeofences
 import io.github.efrul.ozersheli.automations.AutomationAlarmScheduler
@@ -504,6 +505,11 @@ open class AppGraph(
     /** The saved automations' names, for "תפעילו את …" (U64). */
     private val knownNames: KnownNamesIndex by lazy { KnownNamesIndex(automations.automations, appScope) }
 
+    /** Guesses what the rules do not understand (docs/nlu/learned-layer.md). It outlives an engine: packs change it too. */
+    private val learnedLayer: LearnedLayer by lazy {
+        LearnedLayer(context.assets, File(context.noBackupFilesDir, "learned"), appScope)
+    }
+
     private val deferredEngine: DeferredAssistantEngine by lazy {
         DeferredAssistantEngine(appScope, explain = { reason -> Failures.text(reason)?.let(context::getString) }) {
             createEngine()
@@ -537,6 +543,7 @@ open class AppGraph(
         known = knownNames::known,
         choices = SettingsChoices(settings),
         privacy = lockedPhone,
+        learned = learnedLayer,
     )
 }
 
