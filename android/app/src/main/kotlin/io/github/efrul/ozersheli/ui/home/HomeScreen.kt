@@ -233,8 +233,9 @@ private fun HomeContent(
                     )
                 }
             }
-            // The sections in the order set in "מראה", without the hidden ones (docs/design/screens.md §10).
-            state.sections.forEach { section ->
+            // The sections in the order set in "מראה", without the hidden ones (docs/design/screens.md §10). None before
+            // the state is read: "אין תזכורות קרובות" would flash on every opening, over what there is.
+            state.sections.filterNot { state.loading }.forEach { section ->
                 when (section) {
                     // Always there, even with nothing to suggest, so that "גישה מהירה" stays in its place.
                     HomeSection.SUGGESTED -> item("suggested") { SuggestedSection(state, actions) }
