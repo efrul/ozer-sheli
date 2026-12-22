@@ -1,6 +1,9 @@
 package io.github.efrul.ozersheli.ui.lists
 
 import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
@@ -37,12 +40,14 @@ class ListDetailTest {
 
     private val toggled = mutableListOf<ListItem>()
 
+    private var shopping by mutableStateOf(SampleData.shopping)
+
     private fun show(cards: Boolean = false) = compose.setContent {
         OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
             ListsScreen(
                 state = ListsUiState(
-                    listOf(SampleData.shopping),
-                    SampleData.shopping,
+                    listOf(shopping),
+                    shopping,
                     asCards = cards,
                     loading = false,
                 ),
@@ -91,6 +96,21 @@ class ListDetailTest {
         showChecked()
         compose.onNodeWithText("שמן זית").performCustomAccessibilityActionWithLabel("הסרת „שמן זית”")
         assertEquals(listOf("שמן זית"), removed.map { it.text })
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun afterAnItemIsChecked_theOtherRowsMoveInTheListAsItIsNow() {
+        // The database reads all the items again. The rows that did not change do not run again, so what they do has to
+        // look at the list when it is used.
+        show()
+        shopping = shopping.copy(items = shopping.items.map { it.copy(done = it.done || it.text == "לחם מחמצת") })
+        compose.waitForIdle()
+        compose.onNodeWithText("חלב").performCustomAccessibilityActionWithLabel("הזזה למטה")
+        assertEquals(listOf(listOf(3L, 1L, 4L, 5L)), reordered)
+        compose.waitForIdle()
+        compose.onNodeWithText("עגבניות").performCustomAccessibilityActionWithLabel("הזזה למטה")
+        assertEquals(listOf(1L, 3L, 4L, 5L), reordered.last())
     }
 
     @Test

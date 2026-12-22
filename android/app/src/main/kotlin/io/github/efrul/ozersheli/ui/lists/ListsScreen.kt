@@ -277,9 +277,11 @@ private fun OneList(
     val open = drag.arrange(state.open)
     val latestOpen by rememberUpdatedState(state.open)
     LaunchedEffect(state.open) { drag.settle(state.open) }
-    val onReorder: (List<Long>) -> Unit = { ids -> actions.onReorder(list.list.id, ids) }
+    // Both stay the same when an item changes, for the rows that did not.
+    val listId = list.list.id
+    val onReorder: (List<Long>) -> Unit = { ids -> actions.onReorder(listId, ids) }
     val move: (ListItem, Int) -> Unit = { item, by ->
-        val ids = open.map { it.id }.toMutableList()
+        val ids = drag.arrange(latestOpen).map { it.id }.toMutableList()
         val from = ids.indexOf(item.id)
         val to = (from + by).coerceIn(0, ids.lastIndex)
         if (from >= 0 && to != from) {
@@ -309,15 +311,21 @@ private fun OneList(
                 RowGroup { GroupRow(title = stringResource(R.string.list_all_done), icon = OzerIcons.Check) }
             }
         }
-        itemsIndexed(open, key = { _, item -> item.id }) { index, item ->
+        itemsIndexed(open, key = { _, item -> item.id }) { index, read ->
+            // One changed item reads them all again. An item that is the same is kept, and its row does not run again.
+            val item = remember(read) { read }
             val dragging = drag.draggingId == item.id
             val shape = rowShape(index, open.size)
             val removeLabel = stringResource(R.string.list_item_remove, item.text)
-            val itemActions = listOfNotNull(
-                action(moveUp) { move(item, -1) }.takeIf { index > 0 },
-                action(moveDown) { move(item, 1) }.takeIf { index < open.lastIndex },
-                action(removeLabel) { onRemove(item) },
-            )
+            val first = index == 0
+            val last = index == open.lastIndex
+            val itemActions = remember(item, first, last, moveUp, moveDown, removeLabel, move, onRemove) {
+                listOfNotNull(
+                    action(moveUp) { move(item, -1) }.takeIf { !first },
+                    action(moveDown) { move(item, 1) }.takeIf { !last },
+                    action(removeLabel) { onRemove(item) },
+                )
+            }
             SwipeToRemove(
                 shape = shape,
                 onRemove = { onRemove(item) },
@@ -360,10 +368,13 @@ private fun OneList(
                 )
             }
             if (showDone) {
-                itemsIndexed(state.done, key = { _, item -> item.id }) { index, item ->
+                itemsIndexed(state.done, key = { _, item -> item.id }) { index, read ->
+                    val item = remember(read) { read }
                     val shape = rowShape(index, state.done.size)
                     val removeLabel = stringResource(R.string.list_item_remove, item.text)
-                    val itemActions = listOf(action(removeLabel) { onRemove(item) })
+                    val itemActions = remember(item, removeLabel, onRemove) {
+                        listOf(action(removeLabel) { onRemove(item) })
+                    }
                     SwipeToRemove(shape = shape, onRemove = { onRemove(item) }, modifier = Modifier.animateItem()) {
                         ItemRow(item = item, shape = shape, onToggle = actions.onToggle, actions = itemActions)
                     }
