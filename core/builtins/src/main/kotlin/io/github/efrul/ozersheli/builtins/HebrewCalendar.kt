@@ -17,11 +17,6 @@ import com.kosherjava.zmanim.hebrewcalendar.HebrewDateFormatter as KosherFormatt
  * Land of Israel calendar unless [inIsrael] is false.
  */
 class HebrewDates(private val inIsrael: Boolean = true) : HebrewDateFormatter {
-    private val formatter = KosherFormatter().apply {
-        isHebrewFormat = true
-        isUseGershGershayim = true
-    }
-
     /** `ו׳ בטבת`, or `ו׳ בטבת תשפ״ז` [withYear]. */
     override fun format(date: LocalDate, withYear: Boolean): String {
         val calendar = calendar(date)
@@ -101,6 +96,15 @@ class HebrewDates(private val inIsrael: Boolean = true) : HebrewDateFormatter {
 
     private companion object {
         const val MAX_WEEKS = 4
+
+        /**
+         * One for all: each new one reads the names of the months and the portions again, and the zmanim of a day make
+         * about fifteen [HebrewDates]. It changes only by its setters, so any thread may use it.
+         */
+        val formatter = KosherFormatter().apply {
+            isHebrewFormat = true
+            isUseGershGershayim = true
+        }
     }
 }
 
