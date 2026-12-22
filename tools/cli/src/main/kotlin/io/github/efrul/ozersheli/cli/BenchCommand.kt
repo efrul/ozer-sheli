@@ -21,6 +21,7 @@ class BenchCommand(private val env: CommandEnv) {
     private val workspace = env.workspace
 
     fun run(): Int {
+        env.args.value("added")?.let { return AddedBench(env, workspace.path(it)).run() }
         val defaultData = workspace.defaultPath(Workspace.BENCHMARK)
         val dataDir = env.args.value("data")?.let(workspace::path) ?: defaultData
         // Another data folder is another test: it is compared with its own baseline.json, if it has one.

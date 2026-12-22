@@ -19,6 +19,7 @@ import io.github.efrul.ozersheli.skills.SkillRegistry
 import io.github.efrul.ozersheli.skills.isAskedFor
 import io.github.efrul.ozersheli.skills.learningLines
 import java.io.IOException
+import java.io.InputStream
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
 import kotlin.io.path.exists
@@ -198,10 +199,19 @@ class Project(private val workspace: Workspace, private val wiring: NluWiring, p
      * The learned layer that `ozer learn` wrote to the folder `--learned`; null without that option. Throws [CliFailure]
      * when it cannot be read.
      */
-    fun learned(): LearnedTools? {
-        val file = args.value("learned")?.let(workspace::path)?.resolve(LearnCommand.NET) ?: return null
+    fun learned(): LearnedTools? = learnedFile(LearnCommand.NET, ToolNet::read)?.let(::LearnedTools)
+
+    /** The network of [learned], and the requests that a phone learns an added tool against. */
+    fun network(): Pair<ToolNet, List<LearningLine>>? {
+        val net = learnedFile(LearnCommand.NET, ToolNet::read) ?: return null
+        val lines = learnedFile(LearnCommand.LINES) { LearningLine.readAll(it.reader()) } ?: return null
+        return net to lines
+    }
+
+    private fun <T> learnedFile(name: String, read: (InputStream) -> T): T? {
+        val file = args.value("learned")?.let(workspace::path)?.resolve(name) ?: return null
         return try {
-            LearnedTools(file.inputStream().buffered().use(ToolNet::read))
+            file.inputStream().buffered().use(read)
         } catch (e: IOException) {
             throw CliFailure("cannot read ${workspace.display(file)}: ${e.message}. Run ozer learn")
         }
