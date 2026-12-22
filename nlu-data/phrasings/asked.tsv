@@ -4174,6 +4174,56 @@ moovidos.home	סבא רוצה את מובידוס, תפתחי לו
 moovidos.home	תחזור למובידוס
 moovidos.home	מובידוס אם אפשר
 moovidos.home	פתיחת מובידוס
+moovidos.last	עד מתי יש אוטובוסים הלילה
+moovidos.last	71 אחרון
+moovidos.last	מתי נגמרים האוטובוסים
+moovidos.last	אני חוזרת מאוחר מחתונה, עד מתי עובד קו 18
+moovidos.last	האחרון של 480 מתי
+moovidos.last	אני לא רוצה לפספס את האחרון של קו 5, מתי הוא
+moovidos.last	קו 32 עד איזו שעה
+moovidos.last	יש אוטובוסים אחרי חצות?
+moovidos.last	באיזה שעה יוצא האחרון של 947
+moovidos.last	אוטובוס אחרון היום
+moovidos.last	אפשר עוד לתפוס את 25 בלילה או שנגמר
+moovidos.last	מתי מפסיק קו 14
+moovidos.last	עד כמה מאוחר נוסע 61
+moovidos.last	ביום שישי מתי האוטובוס האחרון של קו 8
+moovidos.last	מתי האחרון חוזר, קו 417
+moovidos.last	לא רוצה להיתקע פה, מתי האוטובוס האחרון
+moovidos.last	שעת סיום של קו 3
+moovidos.last	אוטובוס אחרון לפני שבת קו 56
+moovidos.last	קו 2 עובד גם בלילה?
+moovidos.last	יש עוד נסיעה של 39 אחרי עשר בלילה?
+moovidos.last	האחרון של 20
+moovidos.last	יציאה אחרונה קו 189
+moovidos.last	עד מתי רצים האוטובוסים של קו 45
+moovidos.last	תבדוק לי מתי האחרון של 67, אני בעבודה עד מאוחר
+moovidos.last	המשמרת נגמרת באחת עשרה, קו 16 עוד נוסע?
+moovidos.last	מה השעה של הנסיעה האחרונה ב-82
+moovidos.last	מתי גומר לעבוד קו 11
+moovidos.last	קו 126 אחרון להיום
+moovidos.last	מתי אין יותר אוטובוסים של 40
+moovidos.last	נסיעה אחרונה 51
+moovidos.last	הבת שלי יוצאת מסרט, מתי האוטובוס האחרון של קו 9
+moovidos.last	עד איזה שעה אפשר לתפוס את 77
+moovidos.last	איזה שעה האחרון בקו 230
+moovidos.last	האם הקו האחרון של 64 כבר יצא
+moovidos.last	מתי יוצא ה-36 הכי מאוחר
+moovidos.last	הכי מאוחר שיש קו 90
+moovidos.last	עד מתי תחבורה ציבורית הלילה
+moovidos.last	בשעה כמה נגמר קו 15
+moovidos.last	תגידי מתי הסיום של קו 72
+moovidos.last	מתי האוטובוס האחרון בערב חג
+moovidos.last	קו 246 האחרון מתי הוא עובר
+moovidos.last	האחרון כבר עבר? קו 13
+moovidos.last	עד מתי אני יכולה לחזור עם קו 21
+moovidos.last	יוצאים לבירה, מתי הקו האחרון של 85
+moovidos.last	תראה לי את היציאה האחרונה של ארבע מאות ושמונים
+moovidos.last	קו 31 מתי מפסיק לעבוד
+moovidos.last	האוטובוס הכי אחרון של 4
+moovidos.last	מחפש את השעה של אוטובוס אחרון קו 57
+moovidos.last	עד איזו שעה עוברים פה אוטובוסים
+moovidos.last	אם אני יוצאת באחת בלילה יש קו 10?
 moovidos.line	לאן הולך ה14
 moovidos.line	קו 27
 moovidos.line	מה הסיפור של קו 33, לאן הוא בכלל נוסע
@@ -4422,6 +4472,106 @@ moovidos.nearby_here	נו איפה התחנה הזאת, יש פה אחת?
 moovidos.nearby_here	יש תחנה כלשהי בסביבה הקרובה שלי
 moovidos.nearby_here	איפה אוטובוסים פה
 moovidos.nearby_here	אני רגל שבורה, איפה התחנה הכי קרובה אליי
+moovidos.next_here	עוד כמה זמן בא משהו לתחנה
+moovidos.next_here	אני בתחנה, מתי יבוא אוטובוס
+moovidos.next_here	כבר רבע שעה אני מחכה פה, מתי מגיע הבא
+moovidos.next_here	יש עוד אוטובוסים הערב מפה?
+moovidos.next_here	אוטובוס בקרוב?
+moovidos.next_here	מה מגיע עכשיו לתחנה שלי
+moovidos.next_here	תגידי כמה דקות לאוטובוס
+moovidos.next_here	אפשר לדעת מתי בא האוטובוס
+moovidos.next_here	פספסתי את האוטובוס, מתי יש עוד אחד
+moovidos.next_here	כמה לחכות פה לאוטובוס
+moovidos.next_here	מה יוצא מכאן בדקות הקרובות
+moovidos.next_here	אני עומד בגשם, בא אוטובוס או לא
+moovidos.next_here	מתי האוטובוס הזה כבר מגיע
+moovidos.next_here	לוח זמנים לתחנה שאני בה
+moovidos.next_here	איזה אוטובוסים מתקרבים אליי
+moovidos.next_here	יש לי זמן לקנות קפה לפני שהאוטובוס בא?
+moovidos.next_here	לרוץ לתחנה או שיש לי זמן
+moovidos.next_here	זמני הגעה פה
+moovidos.next_here	מה הקו הבא שעוצר פה
+moovidos.next_here	תבדקו מה מגיע לתחנה לידי
+moovidos.next_here	עומדת עם עגלה בתחנה, מה הכי מהר מגיע
+moovidos.next_here	האוטובוס איחר, מתי הבא אחריו
+moovidos.next_here	זמן אמת אוטובוסים כאן
+moovidos.next_here	יש משהו שעובר פה בעשר הדקות הקרובות?
+moovidos.next_here	מתי אוטובוס
+moovidos.next_here	אני יוצא עכשיו מהבית, מתי האוטובוס
+moovidos.next_here	כמה זמן עד האוטובוס הקרוב
+moovidos.next_here	תקריא לי את הזמנים של התחנה הכי קרובה
+moovidos.next_here	אילו קווים באים עכשיו
+moovidos.next_here	עוד מעט יש אוטובוס?
+moovidos.next_here	אוטובוסים בזמן אמת מהתחנה לידי
+moovidos.next_here	אנחנו עם הילדים בתחנה, כמה זמן נשאר לחכות
+moovidos.next_here	מתי יוצא משהו מפה
+moovidos.next_here	האם יש עכשיו אוטובוס מהתחנה הזאת
+moovidos.next_here	השלט בתחנה מקולקל, מה מגיע עכשיו
+moovidos.next_here	השלט האלקטרוני כבוי, תגיד לי מתי האוטובוס
+moovidos.next_here	באיזה שעה הקו הקרוב פה
+moovidos.next_here	תראה לי יציאות קרובות מכאן
+moovidos.next_here	שווה לחכות לאוטובוס או ללכת ברגל
+moovidos.next_here	הגעתי לתחנה, מה עכשיו עובר
+moovidos.next_here	האוטובוס בעוד כמה?
+moovidos.next_here	נשאר עוד הרבה לחכות לאוטובוס?
+moovidos.next_here	מתי הגעת האוטובוס לתחנה הקרובה
+moovidos.next_here	איזה אוטובוס יגיע ראשון לתחנה שלי
+moovidos.next_here	בדקי לי אוטובוסים בתחנה הכי קרובה אליי
+moovidos.next_here	קווים שמגיעים לפה בזמן הקרוב
+moovidos.next_here	תוכלי לבדוק אם יש אוטובוס עכשיו
+moovidos.next_here	כמה דקות יש לי עד שעובר אוטובוס
+moovidos.next_here	המונית לא באה, יש אוטובוס בזמן הקרוב?
+moovidos.next_here	אוטובוסס הבא מתי
+moovidos.next_line_here	71 מתי
+moovidos.next_line_here	כמה דקות ל-18
+moovidos.next_line_here	אני מחכה ל-32, הוא בדרך?
+moovidos.next_line_here	קו 5 עוד לא הגיע, מתי הוא אמור
+moovidos.next_line_here	480 מתקרב?
+moovidos.next_line_here	כמה זמן לחכות ל-25
+moovidos.next_line_here	מתי הבא של 67
+moovidos.next_line_here	14 עוד מעט פה?
+moovidos.next_line_here	פספסתי את 417, מתי יש עוד אחד
+moovidos.next_line_here	תבדקי אם 3 מגיע בקרוב
+moovidos.next_line_here	עוד כמה זמן 189
+moovidos.next_line_here	הבן שלי עומד בתחנה, מתי יבוא לו קו 8
+moovidos.next_line_here	זמני קו 39 מכאן
+moovidos.next_line_here	קו 947 עובר פה מתי?
+moovidos.next_line_here	מתי יעבור אצלי 56
+moovidos.next_line_here	כל כמה זמן בא קו 2 לפה
+moovidos.next_line_here	אפשר לדעת מתי מגיע ה-16
+moovidos.next_line_here	יש לי זמן עד שקו 61 מגיע?
+moovidos.next_line_here	82 כמה דקות
+moovidos.next_line_here	קו 20 הקרוב
+moovidos.next_line_here	מתי האוטובוס שלי, קו 45
+moovidos.next_line_here	מתי 126 אמור להגיע אליי לתחנה
+moovidos.next_line_here	אני עומדת בתחנה, קו 40 בא?
+moovidos.next_line_here	הגעתי לתחנה מתי קו 11
+moovidos.next_line_here	זמן הגעה של קו 9
+moovidos.next_line_here	קו 230 איחר, מתי הבא בתור
+moovidos.next_line_here	מתי יש 51 מפה
+moovidos.next_line_here	באיזה שעה עובר ה 77
+moovidos.next_line_here	קו שלוש מתי בא
+moovidos.next_line_here	לרוץ? מתי מגיע 28
+moovidos.next_line_here	בדקו לי את 64, מתי הוא פה
+moovidos.next_line_here	כמה זמן ייקח עד שיבוא קו 350
+moovidos.next_line_here	מתי קו עשרים ושתיים פה
+moovidos.next_line_here	אוטובוס 101 בעוד כמה
+moovidos.next_line_here	יציאות קרובות של קו 6
+moovidos.next_line_here	מה עם קו 90, הוא בא?
+moovidos.next_line_here	תראי לי זמן אמת של 36
+moovidos.next_line_here	רוצה לתפוס את 274, מתי הוא עובר לידי
+moovidos.next_line_here	קו 15 הבא מהתחנה הקרובה
+moovidos.next_line_here	האם 49 עוד לא עבר פה
+moovidos.next_line_here	72 עבר כבר? מתי הבא
+moovidos.next_line_here	מתי יוצא עוד אוטובוס 33 מכאן
+moovidos.next_line_here	עוד מעט קו 13 מגיע?
+moovidos.next_line_here	סבא מחכה ל-21, עוד כמה דקות
+moovidos.next_line_here	אני צריך לדעת מתי 246 מגיע לתחנה לידי
+moovidos.next_line_here	לקו 57 נשאר הרבה זמן?
+moovidos.next_line_here	תחפש מתי מגיע לפה 31
+moovidos.next_line_here	הקו שלי זה 85, מתי הוא פה
+moovidos.next_line_here	בעוד כמה קו 4 מגיע לכאן
+moovidos.next_line_here	קר לי פה, איפה קו 19 ומתי הוא בא
 moovidos.open_line	תפתח לי את קו 27 במובידוס
 moovidos.open_line	מובידוס קו 45
 moovidos.open_line	קו 33 באפליקציה של מובידוס
