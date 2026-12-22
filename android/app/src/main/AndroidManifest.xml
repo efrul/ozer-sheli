@@ -13,6 +13,8 @@
     <!-- Reminders. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- An alert that comes over the whole screen, for whoever chose it so. From Android 14 the user allows it. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission
         android:name="android.permission.SCHEDULE_EXACT_ALARM"
         android:maxSdkVersion="32" />
@@ -28,8 +30,8 @@
         tools:ignore="ProtectedPermissions" />
     <!-- contacts.find ("התקשר לאמא"), asked on first use. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
-    <!-- calendar.events ("מה יש לי מחר ביומן"), asked from the result card on first use. Adding events opens the
-         calendar app (calendar.add), so WRITE_CALENDAR is not needed. -->
+    <!-- The events of the phone's own calendar beside ours, asked when they are turned on in the settings. An event for
+         another calendar opens in its app (calendar.insert), so WRITE_CALENDAR is not needed. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- calllog.last ("מי התקשר אליי"). The assistant role grants it on Android 10 and later (AOSP roles.xml); before
          that, and when the app is not the assistant, the result card asks for it. -->
@@ -265,6 +267,17 @@
                 android:resource="@mipmap/ic_launcher" />
         </activity>
 
+        <!-- A reminder or an event's alert over the whole screen, a locked one too, for whoever chose it so. -->
+        <activity
+            android:name=".alerts.AlertActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:showWhenLocked="true"
+            android:taskAffinity=".alerts"
+            android:theme="@style/Theme.Ozer"
+            android:turnScreenOn="true" />
+
         <!-- VoiceInteractionService: makes the app eligible for the assistant role. -->
         <service
             android:name=".assist.AssistantService"
@@ -397,6 +410,14 @@
 
         <receiver
             android:name=".reminders.ReminderReceiver"
+            android:exported="false" />
+
+        <!-- The alerts of the calendar's events, and an alert whose ring ran out (docs/design/screens.md §5, §14). -->
+        <receiver
+            android:name=".events.EventAlertReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".alerts.AlertReceiver"
             android:exported="false" />
 
         <!-- Runs saved automations when their alarm goes off (docs/platform/automation.md §2). -->

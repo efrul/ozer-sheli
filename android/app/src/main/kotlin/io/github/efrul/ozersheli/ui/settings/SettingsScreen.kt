@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
+import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.prefs.CalendarSettings
 import io.github.efrul.ozersheli.data.prefs.HomeZmanChip
 import io.github.efrul.ozersheli.data.prefs.UpdateChannel
@@ -127,6 +128,9 @@ data class SettingsUiState(
     /** What the calendar shows ("לוח שנה"), and whether the phone's own calendars may be read. */
     val calendar: CalendarSettings = CalendarSettings(),
     val calendarReadable: Boolean = false,
+    /** How reminders and events alert, unless one says otherwise, and whether an alert may take the whole screen. */
+    val alertStyle: AlertStyle = AlertStyle.SOUND,
+    val fullScreenAllowed: Boolean = true,
     val voiceDevices: Set<String> = emptySet(),
     /** Wired headphones, then the paired Bluetooth devices, each with whether it is connected now. */
     val voiceOutputs: List<VoiceOutput> = emptyList(),
@@ -216,6 +220,9 @@ data class SettingsActions(
     val onCalendar: (CalendarSettings) -> Unit = {},
     /** Asks to read the phone's own calendars. */
     val onGrantCalendar: () -> Unit = {},
+    val onAlertStyle: (AlertStyle) -> Unit = {},
+    /** Opens where the phone lets the app show an alert over the whole screen. */
+    val onAllowFullScreen: () -> Unit = {},
     /** The packs, with their own search, updates and files (docs/design/screens.md §8). */
     val onOpenPacks: () -> Unit = {},
     val onPrivateWhileLocked: (Boolean) -> Unit = {},

@@ -47,9 +47,12 @@ data class UpcomingItem(
     val repeating: Boolean get() = kind == UpcomingKind.REPEATING
 }
 
-/** A calendar event's occurrence, to open it in the calendar app: its id, and when it begins and ends (epoch ms). */
+/**
+ * A calendar event's occurrence, to open it: its id, and when it begins and ends (epoch ms). One of our own calendar
+ * ([own]) opens here, and the others in the phone's calendar app.
+ */
 @Immutable
-data class CalendarEventRef(val id: Long, val begin: Long, val end: Long)
+data class CalendarEventRef(val id: Long, val begin: Long, val end: Long, val own: Boolean = false)
 
 /**
  * The header's zmanim chip (docs/design/screens.md §1): "שקיעה 16:38", or candle lighting "שישי 16:05". A tap opens the
@@ -221,7 +224,7 @@ data class HomeUiState(
                 val minutes = (Duration.between(now, e.start).seconds + 59) / 60
                 e.start to item(e.eventId, e.start, e.title, UpcomingKind.EVENT).copy(
                     minutesAway = minutes.takeIf { it <= SOON_MINUTES },
-                    event = CalendarEventRef(e.eventId, e.beginMillis, e.endMillis),
+                    event = CalendarEventRef(e.eventId, e.beginMillis, e.endMillis, e.own),
                 )
             } + listOfNotNull(alarm?.let { it to item(ALARM_ID, it, "", UpcomingKind.ALARM) })
             return rows.sortedBy { it.first }.take(UPCOMING_LIMIT).map { it.second }

@@ -46,6 +46,9 @@
     <string name="event_close">סגירה</string>
     <string name="event_delete">מחיקה</string>
     <string name="event_save">שמירה</string>
+    <string name="event_details">פרטים</string>
+    <string name="event_place">מקום</string>
+    <string name="event_note">הערה</string>
     <string name="event_title">שם האירוע</string>
     <string name="event_when">מתי</string>
     <string name="event_start">התחלה</string>

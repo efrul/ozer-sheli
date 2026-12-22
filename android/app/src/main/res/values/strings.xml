@@ -66,6 +66,22 @@
     <!-- The hours of an event, or of a condition: from when, and at once until when. -->
     <string name="hours_start_title">שעת התחלה</string>
     <string name="hours_end_title">התחלה ב-%1$s, ומתי הסיום?</string>
+    <string name="alerts_title">התראות</string>
+    <string name="alert_when">מתי להתריע</string>
+    <string name="alert_add">הוספת התראה</string>
+    <string name="alert_add_more">עוד התראה</string>
+    <!-- Ways to alert: names of the way, after "איך להתריע". -->
+    <string name="alert_style_title">איך להתריע</string>
+    <string name="alert_style_usual">כמו בהגדרות</string>
+    <string name="alert_style_usual_now">כמו בהגדרות: %1$s</string>
+    <string name="alert_style_quiet">בשקט, רק בווילון</string>
+    <string name="alert_style_quiet_body">בלי צליל, ובלי לקפוץ על המסך</string>
+    <string name="alert_style_sound">עם צליל</string>
+    <string name="alert_style_sound_body">קופצת לרגע בראש המסך, עם צליל קצר</string>
+    <string name="alert_style_ring">בצלצול</string>
+    <string name="alert_style_ring_body">מצלצלת כמו שעון מעורר, עד שעוצרים אותה</string>
+    <string name="alert_style_full">במסך מלא, עם צלצול</string>
+    <string name="alert_style_full_body">ממלאת את המסך, גם כשהטלפון נעול</string>
     <string name="alert_none">בלי התראה</string>
     <string name="alert_at_time">בשעת האירוע</string>
     <string name="alert_day_before">יום לפני</string>
@@ -340,6 +356,7 @@
     <!-- Reminders (screens.md §5) -->
     <string name="reminders_title">תזכורות</string>
     <string name="reminders_new">תזכורת חדשה</string>
+    <string name="reminders_settings">הגדרות של תזכורות</string>
     <string name="reminders_tab_today">היום</string>
     <string name="reminders_tab_planned">מתוכננות</string>
     <string name="reminders_tab_done">בוצעו</string>
@@ -359,8 +376,7 @@
     <string name="reminder_when">מתי</string>
     <string name="reminder_today">היום</string>
     <string name="reminder_in_hour">בעוד שעה</string>
-    <string name="reminder_pick_date">תאריך אחר</string>
-    <string name="reminder_pick_time">שעה אחרת</string>
+    <string name="reminder_time">שעה</string>
     <string name="reminder_time_title">באיזו שעה?</string>
     <string name="reminder_repeat">חזרה</string>
     <string name="reminder_past">הזמן הזה כבר עבר.</string>
@@ -392,6 +408,16 @@
     <string name="hebrew_rule_next_day">בא׳ בחודש הבא</string>
     <string name="channel_reminders">תזכורות</string>
     <string name="channel_reminders_description">התראה כשמגיע הזמן של תזכורת</string>
+    <string name="channel_events">אירועים ביומן</string>
+    <string name="channel_events_description">ההתראה שלפני אירוע בלוח השנה של העוזר</string>
+    <string name="channel_ring">התראות בצלצול</string>
+    <string name="channel_ring_description">תזכורות ואירועים שמצלצלים כמו שעון מעורר, עד שעוצרים אותם</string>
+    <string name="channel_quiet">התראות שקטות</string>
+    <string name="channel_quiet_description">תזכורות ואירועים שמופיעים רק בווילון, בלי צליל</string>
+    <string name="alert_kind_reminder">תזכורת</string>
+    <string name="alert_kind_event">אירוע ביומן</string>
+    <string name="alert_open_app">פתיחה באפליקציה</string>
+    <string name="event_alert_close">סגירה</string>
     <string name="channel_automations">אוטומציות</string>
     <string name="channel_automations_description">התראה שקטה כשאוטומציה רצה, או כשלא הצלחתי להריץ אותה</string>
     <string name="automation_ran">הפעלתי אוטומציה</string>
@@ -647,6 +673,10 @@
     <string name="settings_calendar_reminders">תזכורות בלוח</string>
     <string name="settings_calendar_reminders_body">התזכורות מופיעות בין האירועים של היום</string>
     <string name="settings_calendar_alert">התראה לאירוע חדש</string>
+    <string name="settings_alerts_group">תזכורות והתראות</string>
+    <string name="settings_alerts_words">תזכורות ואירועים: צליל, צלצול, מסך מלא, בשקט</string>
+    <string name="settings_full_screen">להרשות התראה במסך מלא</string>
+    <string name="settings_full_screen_body">בלי ההרשאה ההתראה תצלצל, אבל תופיע רק בראש המסך</string>
     <string name="settings_open_calendar">פתיחת לוח השנה</string>
     <string name="settings_zmanim_city">עיר לזמני היום</string>
     <string name="settings_zmanim_here">לפי המיקום</string>

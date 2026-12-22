@@ -15,18 +15,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.prefs.CalendarDates
 import io.github.efrul.ozersheli.data.prefs.CalendarSettings
 import io.github.efrul.ozersheli.designsystem.component.GroupTitle
 import io.github.efrul.ozersheli.designsystem.component.RowGroup
 import io.github.efrul.ozersheli.designsystem.component.rowTitleStyle
 import io.github.efrul.ozersheli.ui.common.AlertPanel
+import io.github.efrul.ozersheli.ui.common.AlertStylePanel
 import io.github.efrul.ozersheli.ui.common.SideChoice
+import io.github.efrul.ozersheli.ui.common.alertStyleLabel
 import io.github.efrul.ozersheli.ui.common.alertText
 
 /**
  * "לוח שנה וזמנים" (docs/design/screens.md §12): which dates the calendar shows and what it shows beside our events, how
- * a date is chosen and when a new event alerts, and the zmanim.
+ * a date is chosen, how reminders and events alert, and the zmanim.
  */
 @Composable
 internal fun CalendarPage(
@@ -37,6 +40,7 @@ internal fun CalendarPage(
 ) {
     val calendar = state.calendar
     var alerting by rememberSaveable { mutableStateOf(false) }
+    var styling by rememberSaveable { mutableStateOf(false) }
     fun change(now: CalendarSettings) = actions.onCalendar(now)
     GroupTitle(stringResource(R.string.settings_calendar_group))
     RowGroup {
@@ -74,14 +78,29 @@ internal fun CalendarPage(
             onChange = { change(calendar.copy(reminders = it)) },
         )
         SettingRow(
-            title = stringResource(R.string.settings_calendar_alert),
-            body = alertText(calendar.alert),
-            onClick = { alerting = true },
-        )
-        SettingRow(
             title = stringResource(R.string.settings_open_calendar),
             body = null,
             onClick = actions.onOpenCalendar,
+        )
+    }
+    GroupTitle(stringResource(R.string.settings_alerts_group))
+    RowGroup {
+        SettingRow(
+            title = stringResource(R.string.alert_style_title),
+            body = stringResource(alertStyleLabel(state.alertStyle)),
+            onClick = { styling = true },
+        )
+        if (state.alertStyle == AlertStyle.FULL && !state.fullScreenAllowed) {
+            SettingRow(
+                title = stringResource(R.string.settings_full_screen),
+                body = stringResource(R.string.settings_full_screen_body),
+                onClick = actions.onAllowFullScreen,
+            )
+        }
+        SettingRow(
+            title = stringResource(R.string.settings_calendar_alert),
+            body = alertText(calendar.alert),
+            onClick = { alerting = true },
         )
     }
     GroupTitle(stringResource(R.string.zmanim_title))
@@ -93,6 +112,19 @@ internal fun CalendarPage(
             onClick = onPickChip,
         )
         SettingRow(stringResource(R.string.settings_open_zmanim), null, actions.onOpenZmanim)
+    }
+    if (styling) {
+        AlertStylePanel(
+            chosen = state.alertStyle,
+            onPick = { style ->
+                styling = false
+                if (style != null) {
+                    actions.onAlertStyle(style)
+                    if (style == AlertStyle.FULL && !state.fullScreenAllowed) actions.onAllowFullScreen()
+                }
+            },
+            onDismiss = { styling = false },
+        )
     }
     if (alerting) {
         AlertPanel(

@@ -30,7 +30,7 @@ internal suspend fun monthOthers(
     zone: ZoneId,
     shown: CalendarSettings,
 ): MonthOthers {
-    val calendar = graph.calendar
+    val calendar = graph.phoneCalendar
     val deviceDays = if (shown.deviceEvents && runCatching { calendar.canRead() }.getOrDefault(false)) {
         val days = mutableSetOf<LocalDate>()
         var day = from

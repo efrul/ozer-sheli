@@ -629,7 +629,14 @@ private fun NoteSheets(
             onPick = { at ->
                 close()
                 val text = draft.reminder?.text ?: reminderText(draft)
-                actions.setReminder(ReminderDraft(text = text, date = at.toLocalDate(), time = at.toLocalTime()))
+                actions.setReminder(
+                    ReminderDraft(
+                        text = text,
+                        date = at.toLocalDate(),
+                        time = at.toLocalTime(),
+                        alertStyle = draft.reminder?.alertStyle,
+                    ),
+                )
             },
             onOther = { onSheet(NoteSheet.REMINDER_TIME) },
             onRemove = {
@@ -685,6 +692,7 @@ private fun Reminder.draft(zone: ZoneId) = ReminderDraft(
     hebrewRule = hebrewRule,
     hebrewDay = hebrewDay,
     hebrewMonth = hebrewMonth,
+    alertStyle = alertStyle,
 )
 
 /** When to remind of the note: this evening, tomorrow morning or evening, or any other time. */

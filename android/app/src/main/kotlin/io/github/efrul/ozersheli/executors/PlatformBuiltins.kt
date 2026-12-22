@@ -52,6 +52,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         PhoneDial(context, directCalls),
         ContactsFind(ContactsDirectory(context)),
         CalendarEvents(graph.calendar),
+        EventsAdd(graph.events, { graph.settings.calendar.first() }, zone, changed = graph.eventAlerts::reschedule),
         CallLogLast(CallLogReader(context, zone)),
         CallLogFind(CallLogReader(context, zone)),
         SystemAlarms(context).let { alarms -> AlarmNext(alarms, alarms::label) },

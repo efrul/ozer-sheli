@@ -33,6 +33,7 @@ internal fun dayAlertText(minutes: Int?): String = when (minutes) {
 /**
  * The choice of an event's alert: none, a few ready times before it, or any other ([OffsetDialog]). An event for the
  * whole day ([allDay]) has no hour to count from, so its choices are the morning of the day and the evening before it.
+ * For one more alert, [beside] are those the event has: they are not offered again, and neither is "none".
  */
 @Composable
 internal fun AlertPanel(
@@ -41,18 +42,20 @@ internal fun AlertPanel(
     onPick: (Int?) -> Unit,
     onDismiss: () -> Unit,
     allDay: Boolean = false,
+    beside: List<Int>? = null,
 ) {
     var asking by remember { mutableStateOf(false) }
     val ready = if (allDay) DAY_ALERTS else ALERTS
-    val options: List<Int?> = listOf(null) + (ready + listOfNotNull(chosen)).distinct().sorted()
+    val times = (ready + listOfNotNull(chosen)).distinct().sorted() - beside.orEmpty().toSet()
+    val options: List<Int?> = if (beside == null) listOf(null) + times else times
     Panel(onDismiss = onDismiss, full = true, title = title) {
         RowGroup {
             options.forEach { minutes ->
                 GroupRow(
                     title = if (allDay) dayAlertText(minutes) else alertText(minutes),
                     plainIcon = if (minutes == null) OzerIcons.Close else OzerIcons.Notifications,
-                    tone = if (minutes == chosen) RowTone.HIGHLIGHT else RowTone.PLAIN,
-                    trailingIcon = OzerIcons.Check.takeIf { minutes == chosen },
+                    tone = if (minutes == chosen && beside == null) RowTone.HIGHLIGHT else RowTone.PLAIN,
+                    trailingIcon = OzerIcons.Check.takeIf { minutes == chosen && beside == null },
                     onClick = { onPick(minutes) },
                 )
             }

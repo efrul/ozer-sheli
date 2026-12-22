@@ -145,7 +145,8 @@ fun CalendarDestination(
         val day = selected
         scope.launch {
             val event = QuickEvent.of(text, LocalDateTime.now(graph.clock))
-            val saved = graph.events.save(event.on(day, zone))
+            val saved = graph.events.save(event.on(day, now, zone))
+            graph.eventAlerts.reschedule()
             val time = event.time?.let { hm(it) } ?: context.getString(R.string.calendar_all_day)
             val said = context.getString(R.string.calendar_added, HebrewText.weekday(day), event.title, time)
             // By default a snackbar with a button stays until it is tapped, and this one covers the day.
@@ -172,7 +173,7 @@ fun CalendarDestination(
 }
 
 private suspend fun deviceEntries(graph: AppGraph, day: LocalDate): List<DayEntry> {
-    val calendar = graph.calendar
+    val calendar = graph.phoneCalendar
     if (!runCatching { calendar.canRead() }.getOrDefault(false)) return emptyList()
     return runCatching { calendar.events(day) }.getOrDefault(emptyList()).map {
         DayEntry(

@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.ui.calendar
 
 import io.github.efrul.ozersheli.data.model.CalendarEvent
+import io.github.efrul.ozersheli.data.prefs.CalendarSettings
 import io.github.efrul.ozersheli.nlu.TimePreference
 import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
 import java.time.LocalDate
@@ -13,18 +14,9 @@ import java.time.ZoneId
  * ב-17:30", "בחמש וחצי אסיפת הורים"). Without a time it is for the whole day.
  */
 internal data class QuickEvent(val title: String, val time: LocalTime?) {
-    /** The event to save on [day]. */
-    fun on(day: LocalDate, zone: ZoneId): CalendarEvent = eventOf(
-        EventDraft(
-            title = title,
-            date = day,
-            allDay = time == null,
-            start = time ?: LocalTime.MIDNIGHT,
-            repeat = "NONE",
-        ),
-        stored = null,
-        zone = zone,
-    )
+    /** The event to save on [day], with the alert that [settings] give a new one. */
+    fun on(day: LocalDate, settings: CalendarSettings, zone: ZoneId): CalendarEvent =
+        eventOf(newEvent(day, settings, time).copy(title = title), stored = null, zone = zone)
 
     companion object {
         /** The longest time looked for, in words: "ב-8 ועשרים וחמש בערב". */

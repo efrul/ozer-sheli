@@ -39,10 +39,10 @@ class DefaultAppsTest {
         assertEquals("core.messages/msg_app", messages.key)
         assertEquals(Current.App("הודעה"), messages.current)
 
-        // No default and no question: Android chooses, and "לשאול" is not offered.
+        // The assistant's own calendar, with no question: "לשאול" is not offered.
         val calendar = rows.getValue(DefaultAppKind.CALENDAR)
         assertEquals("core.calendar/cal_app", calendar.key)
-        assertEquals(Current.Android, calendar.current)
+        assertEquals(Current.App("יומן העוזר"), calendar.current)
         assertFalse(calendar.canAsk)
         assertEquals("core.music/music_player", rows.getValue(DefaultAppKind.MUSIC).key)
     }
@@ -57,6 +57,6 @@ class DefaultAppsTest {
         val rows = DefaultAppChoice.of(registry, kept).associateBy { it.kind }
         assertEquals(Current.App("גוגל מפות"), rows.getValue(DefaultAppKind.NAVIGATION).current)
         assertEquals(Current.Asks, rows.getValue(DefaultAppKind.MESSAGES).current)
-        assertEquals(Current.Android, rows.getValue(DefaultAppKind.CALENDAR).current)
+        assertEquals(Current.App("יומן העוזר"), rows.getValue(DefaultAppKind.CALENDAR).current)
     }
 }

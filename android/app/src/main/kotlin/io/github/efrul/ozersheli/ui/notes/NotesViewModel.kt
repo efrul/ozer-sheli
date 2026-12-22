@@ -293,13 +293,22 @@ class NoteEditorViewModel(private val graph: AppGraph, noteId: Long) : ViewModel
         val d = mutableDraft.value
         val instant = draft.at.atZone(graph.clock.zone).toInstant()
         val reminder = d.reminder?.let {
-            graph.reminders.edit(it.id, draft.text, instant, draft.repeat, draft.priority, draft.hebrewRule)
+            graph.reminders.edit(
+                it.id,
+                draft.text,
+                instant,
+                draft.repeat,
+                draft.priority,
+                draft.hebrewRule,
+                draft.alertStyle,
+            )
         } ?: graph.reminders.create(
             draft.text,
             instant,
             draft.repeat,
             priority = draft.priority,
             hebrewRule = draft.hebrewRule,
+            alertStyle = draft.alertStyle,
         )
         graph.reminderScheduler.schedule(reminder)
         saved = graph.notes.setReminder(id, reminder.id)

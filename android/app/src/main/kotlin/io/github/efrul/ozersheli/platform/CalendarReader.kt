@@ -13,7 +13,7 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 
 /**
- * An event of the phone's calendars on a day. [start] and [end] are local times; an all-day event starts at midnight
+ * An event of a day, from the phone's calendars or ([own]) from the assistant's own. [start] and [end] are local times; an all-day event starts at midnight
  * of its day and has no [end] that matters. [eventId], [beginMillis] and [endMillis] open this occurrence in the
  * calendar app (`CalendarContract.EXTRA_EVENT_BEGIN_TIME`).
  */
@@ -26,9 +26,10 @@ data class CalendarEntry(
     val eventId: Long = 0,
     val beginMillis: Long = 0,
     val endMillis: Long = 0,
+    val own: Boolean = false,
 )
 
-/** Where `calendar.events` and "הבא בתור" read events from: the phone's calendars, or a fake in tests. */
+/** Where `calendar.events` and "הבא בתור" read events from ([AllEvents]), the phone's calendars, or a fake in tests. */
 interface CalendarSource {
     fun canRead(): Boolean
 

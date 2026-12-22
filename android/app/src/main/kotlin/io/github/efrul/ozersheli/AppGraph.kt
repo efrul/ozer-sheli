@@ -48,6 +48,8 @@ import io.github.efrul.ozersheli.data.suggest.SuggestionSignalsSource
 import io.github.efrul.ozersheli.engine.AssistantEngine
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.IntentLauncher
+import io.github.efrul.ozersheli.events.AllEvents
+import io.github.efrul.ozersheli.events.EventAlerts
 import io.github.efrul.ozersheli.executors.TorchController
 import io.github.efrul.ozersheli.executors.platformBuiltins
 import io.github.efrul.ozersheli.nlu.ActionLabels
@@ -177,6 +179,9 @@ open class AppGraph(
         ReminderScheduler(context, clock, ReminderRings(context.reminderRingsDataStore))
     }
 
+    /** The alerts of our calendar's events; told of every change of an event. */
+    val eventAlerts: EventAlerts by lazy { EventAlerts(context, clock, events, { settings.alertStyle.first() }) }
+
     /** Sets again what a force stop or a reboot clears; [OzerApp] runs it each time the process starts. */
     val alarmRestorer: AlarmRestorer by lazy {
         AlarmRestorer(
@@ -186,6 +191,7 @@ open class AppGraph(
             automationQueue,
             stopwatch,
             timers,
+            events = { eventAlerts.reschedule() },
             wasForceStopped = lastExit::wasForceStop,
         )
     }
@@ -448,12 +454,23 @@ open class AppGraph(
         Notifications.cancelReminder(context, id)
     }
 
-    /** The phone's calendars (`READ_CALENDAR`): `calendar.events`, and the meetings of "הבא בתור". */
-    open val calendar: CalendarSource by lazy { CalendarReader(context) }
+    /** The phone's calendars (`READ_CALENDAR`), beside our own on the calendar screen. */
+    open val phoneCalendar: CalendarSource by lazy { CalendarReader(context) }
+
+    /** The day's events of both calendars: `calendar.events`, and the meetings of "הבא בתור". */
+    open val calendar: CalendarSource by lazy {
+        AllEvents(events, phoneCalendar, { settings.calendar.first() }, zone)
+    }
 
     override suspend fun upcomingEvents(now: LocalDateTime): List<WidgetEvent> =
         runCatching { calendar.upcoming(now, UPCOMING_EVENTS) }.getOrDefault(emptyList()).map {
-            WidgetEvent(it.eventId, it.title, Instant.ofEpochMilli(it.beginMillis), Instant.ofEpochMilli(it.endMillis))
+            WidgetEvent(
+                id = it.eventId,
+                title = it.title,
+                begin = Instant.ofEpochMilli(it.beginMillis),
+                end = Instant.ofEpochMilli(it.endMillis),
+                own = it.own,
+            )
         }
 
     /**

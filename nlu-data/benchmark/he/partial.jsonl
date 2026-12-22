@@ -24,7 +24,7 @@
 {"id": "part-0024", "text": "תתקשר", "tool": null, "tags": ["short", "near-miss"], "now": "2026-12-21T10:15"}
 {"id": "part-0025", "text": "כמה דקות ברגל לתחנה", "tool": "map.eta", "params": {"destination": "תחנה", "mode": "w"}, "tags": ["short"], "now": "2026-12-21T10:15"}
 {"id": "part-0026", "text": "מסלול בהליכה לפארק הירקון", "tool": "navigate.mode", "params": {"destination": "פארק הירקון", "mode": "walking"}, "tags": ["short"], "now": "2026-12-21T10:15"}
-{"id": "part-0027", "text": "תוסיף ליומן צום י״ז בתמוז", "tool": "calendar.add", "params": {"title": "צום י״ז בתמוז", "when": "2027-07-22T09:00"}, "tags": ["masc"], "now": "2026-12-21T10:15"}
+{"id": "part-0027", "text": "תוסיף ליומן צום י״ז בתמוז", "tool": "calendar.add", "params": {"title": "צום י״ז בתמוז", "when": "2027-07-22"}, "tags": ["masc"], "now": "2026-12-21T10:15"}
 {"id": "part-0028", "text": "מה מצב הטלפון", "tool": null, "tags": ["short", "near-miss"], "now": "2026-12-21T10:15"}
 {"id": "part-0029", "text": "תרגום של יום טוב", "tool": "translate.text", "params": {"text": "יום טוב"}, "tags": ["filler"], "now": "2026-12-16T10:00"}
 {"id": "part-0030", "text": "טוב, תזכירו לי מחר בשמונה לקנות חלב", "tool": "reminders.create", "params": {"text": "לקנות חלב"}, "tags": ["filler", "plural"], "now": "2026-12-16T10:00"}

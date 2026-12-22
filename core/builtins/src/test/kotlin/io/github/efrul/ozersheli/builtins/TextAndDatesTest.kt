@@ -98,7 +98,7 @@ class TextAndDatesTest {
         )
         assertTrue(PureBuiltins.catalog.getValue("phone.dial").permissions.isEmpty())
         val calendar = PureBuiltins.catalog.getValue("calendar.events")
-        assertEquals(setOf("android.permission.READ_CALENDAR"), calendar.permissions)
+        assertTrue(calendar.permissions.isEmpty(), "the assistant's own calendar needs no permission")
         assertEquals("0.3", calendar.since)
         assertEquals(
             setOf("android.permission.READ_CALL_LOG"),

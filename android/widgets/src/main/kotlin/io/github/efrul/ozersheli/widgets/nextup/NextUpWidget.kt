@@ -178,13 +178,17 @@ internal sealed interface NextUpItem {
         override val key: Long get() = -1L
     }
 
-    /** A calendar event from [at] to [end]: it opens in the calendar app. [key] counts down from -2, by its place. */
+    /**
+     * A calendar event from [at] to [end]: one of the assistant's own calendar ([own]) opens there, and another in the
+     * phone's calendar app. [key] counts down from -2, by its place.
+     */
     data class Event(
         val eventId: Long,
         val title: String,
         override val at: Instant,
         val end: Instant,
         override val key: Long,
+        val own: Boolean = false,
     ) : NextUpItem
 }
 
@@ -199,7 +203,9 @@ internal fun nextUpItems(
     limit: Int = MAX_ITEMS,
 ): List<NextUpItem> {
     val tasks = reminders.map { NextUpItem.Task(it.id, it.text, Instant.ofEpochMilli(it.triggerAt)) }
-    val meetings = events.mapIndexed { i, e -> NextUpItem.Event(e.id, e.title, e.begin, e.end, key = -2L - i) }
+    val meetings = events.mapIndexed { i, e ->
+        NextUpItem.Event(e.id, e.title, e.begin, e.end, key = -2L - i, own = e.own)
+    }
     return (tasks + meetings + listOfNotNull(alarm?.let { NextUpItem.Alarm(it) })).sortedBy { it.at }.take(limit)
 }
 
@@ -276,7 +282,7 @@ private fun NextUpRow(item: NextUpItem, today: LocalDate, zone: ZoneId) {
         modifier = GlanceModifier
             .fillMaxWidth()
             .padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp)
-            .tapTarget(item.open(context), item.title(context)),
+            .tapTarget(item.open(context, at.toLocalDate()), item.title(context)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text = WidgetDates.time(at.toLocalTime()), style = WidgetText.title(palette.onItem, 16.sp), maxLines = 1)
@@ -323,7 +329,10 @@ private fun NextUpLine(item: NextUpItem?, today: LocalDate, zone: ZoneId) {
         } else {
             val at = item.at.atZone(zone)
             Row(
-                modifier = GlanceModifier.defaultWeight().tapTarget(item.open(context), item.title(context)),
+                modifier = GlanceModifier.defaultWeight().tapTarget(
+                    item.open(context, at.toLocalDate()),
+                    item.title(context),
+                ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -361,9 +370,12 @@ private fun NextUpFirst(item: NextUpItem?, zone: ZoneId) {
             )
             NewReminderButton()
         } else {
-            Column(GlanceModifier.defaultWeight().tapTarget(item.open(context), item.title(context))) {
+            val at = item.at.atZone(zone)
+            Column(
+                GlanceModifier.defaultWeight().tapTarget(item.open(context, at.toLocalDate()), item.title(context)),
+            ) {
                 Text(
-                    text = WidgetDates.time(item.at.atZone(zone).toLocalTime()),
+                    text = WidgetDates.time(at.toLocalTime()),
                     style = WidgetText.display(palette.content, if (largeText()) 18.sp else 22.sp),
                     maxLines = 1,
                 )
@@ -451,13 +463,18 @@ private fun NextUpItem.subtitle(context: Context, date: LocalDate, today: LocalD
 
 /**
  * A reminder opens the reminders screen; the alarm opens the clock app's alarms, or the app when no clock app shows
- * them (the tap would do nothing otherwise); an event opens in the calendar app.
+ * them (the tap would do nothing otherwise); an event opens in the phone's calendar app, and one of ours in our calendar,
+ * on its day.
  */
-private fun NextUpItem.open(context: Context): Action = when (this) {
+private fun NextUpItem.open(context: Context, date: LocalDate): Action = when (this) {
     is NextUpItem.Task -> actionStartActivity(WidgetIntents.openReminders(context))
 
     is NextUpItem.Event -> actionStartActivity(
-        WidgetIntents.openCalendarEvent(context, eventId, at.toEpochMilli(), end.toEpochMilli()),
+        if (own) {
+            WidgetIntents.openCalendar(context, date)
+        } else {
+            WidgetIntents.openCalendarEvent(context, eventId, at.toEpochMilli(), end.toEpochMilli())
+        },
     )
 
     is NextUpItem.Alarm -> {

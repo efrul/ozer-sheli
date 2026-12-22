@@ -24,6 +24,7 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
+import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.prefs.CalendarDates
 import io.github.efrul.ozersheli.data.prefs.CalendarSettings
 import io.github.efrul.ozersheli.data.prefs.VoiceReplies
@@ -301,7 +302,9 @@ class SettingsScreenshotTest {
     @Config(qualifiers = Shots.MINI_PHONE)
     fun settingsCalendar() {
         var calendar by mutableStateOf(CalendarSettings())
+        var style by mutableStateOf(AlertStyle.SOUND)
         var asked = 0
+        var fullScreenAsked = 0
         compose.setThemed {
             SettingsScreen(
                 state = SettingsUiState(
@@ -309,8 +312,15 @@ class SettingsScreenshotTest {
                     isDefaultAssistant = true,
                     micGranted = true,
                     calendar = calendar,
+                    alertStyle = style,
+                    fullScreenAllowed = false,
                 ),
-                actions = SettingsActions(onCalendar = { calendar = it }, onGrantCalendar = { asked++ }),
+                actions = SettingsActions(
+                    onCalendar = { calendar = it },
+                    onGrantCalendar = { asked++ },
+                    onAlertStyle = { style = it },
+                    onAllowFullScreen = { fullScreenAsked++ },
+                ),
                 onBack = {},
                 initialTopic = SettingsTopic.CALENDAR,
             )
@@ -321,8 +331,15 @@ class SettingsScreenshotTest {
         // The phone's own calendars are asked for when their events are turned on.
         compose.onNodeWithText("אירועים מיומן הטלפון").performClick()
         assertEquals(1, asked)
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("פתיחת לוח השנה"))
-        compose.onNodeWithText("התראה לאירוע חדש").performClick()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("התראה לאירוע חדש"))
+        // From Android 14 the full screen needs a permission, which is asked for once it is chosen.
+        compose.onNodeWithText("איך להתריע").performScrollTo().performClick()
+        compose.onNodeWithText("במסך מלא, עם צלצול").performClick()
+        assertEquals(AlertStyle.FULL, style)
+        assertEquals(1, fullScreenAsked)
+        compose.onNodeWithText("להרשות התראה במסך מלא").performScrollTo().performClick()
+        assertEquals(2, fullScreenAsked)
+        compose.onNodeWithText("התראה לאירוע חדש").performScrollTo().performClick()
         compose.captureScreen("settings_calendar_alert")
         compose.onNodeWithText("יום לפני").performClick()
         assertEquals(24 * 60, calendar.alert)

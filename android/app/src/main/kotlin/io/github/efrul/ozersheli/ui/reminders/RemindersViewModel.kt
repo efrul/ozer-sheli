@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.platform.HebrewDates
@@ -39,6 +40,8 @@ data class ReminderRow(
     val hebrewRule: String? = null,
     val hebrewDay: Int? = null,
     val hebrewMonth: Int? = null,
+    /** How it alerts; null for what the settings say. */
+    val alertStyle: AlertStyle? = null,
 )
 
 @Immutable
@@ -84,10 +87,18 @@ class RemindersViewModel(private val graph: AppGraph) : ViewModel() {
                     draft.repeat,
                     priority = draft.priority,
                     hebrewRule = draft.hebrewRule,
+                    alertStyle = draft.alertStyle,
                 )
             } else {
-                graph.reminders.edit(draft.id, draft.text, instant, draft.repeat, draft.priority, draft.hebrewRule)
-                    ?: return@launch
+                graph.reminders.edit(
+                    draft.id,
+                    draft.text,
+                    instant,
+                    draft.repeat,
+                    draft.priority,
+                    draft.hebrewRule,
+                    draft.alertStyle,
+                ) ?: return@launch
             }
             graph.reminderScheduler.schedule(reminder)
         }
@@ -128,6 +139,7 @@ class RemindersViewModel(private val graph: AppGraph) : ViewModel() {
                 hebrewRule = r.hebrewRule,
                 hebrewDay = r.hebrewDay,
                 hebrewMonth = r.hebrewMonth,
+                alertStyle = r.alertStyle,
             )
         }
 

@@ -25,10 +25,10 @@
 {"id": "date-0025", "text": "תזכירי לי בא׳ בשבט להחליף מסנן", "tool": "reminders.create", "params": {"when": "2027-01-09T09:00"}, "tags": ["hebrew-date", "fem"], "now": "2026-12-16T10:00"}
 {"id": "date-0026", "text": "תוסיף ליומן פגישה בכ״ו בטבת בשבע בערב", "tool": "calendar.add", "params": {"title": "פגישה", "when": "2027-01-05T19:00"}, "tags": ["hebrew-date", "masc"], "now": "2026-12-16T10:00"}
 {"id": "date-0027", "text": "תרשמי ביומן חתונה של מיכל בכג שבט בשמונה בערב", "tool": "calendar.add", "params": {"title": "חתונה של מיכל", "when": "2027-01-31T20:00"}, "tags": ["hebrew-date", "fem", "asr"], "now": "2026-12-16T10:00"}
-{"id": "date-0028", "text": "תכניסו ליומן ארוחה משפחתית בט״ו בניסן", "tool": "calendar.add", "params": {"title": "ארוחה משפחתית", "when": "2027-04-22T09:00"}, "tags": ["hebrew-date", "plural"], "now": "2026-12-16T10:00"}
-{"id": "date-0029", "text": "תוסיף ליומן יום הולדת לאבא בח׳ בסיון", "tool": "calendar.add", "params": {"title": "יום הולדת לאבא", "when": "2027-06-13T09:00"}, "tags": ["hebrew-date", "masc"], "now": "2026-12-16T10:00"}
+{"id": "date-0028", "text": "תכניסו ליומן ארוחה משפחתית בט״ו בניסן", "tool": "calendar.add", "params": {"title": "ארוחה משפחתית", "when": "2027-04-22"}, "tags": ["hebrew-date", "plural"], "now": "2026-12-16T10:00"}
+{"id": "date-0029", "text": "תוסיף ליומן יום הולדת לאבא בח׳ בסיון", "tool": "calendar.add", "params": {"title": "יום הולדת לאבא", "when": "2027-06-13"}, "tags": ["hebrew-date", "masc"], "now": "2026-12-16T10:00"}
 {"id": "date-0030", "text": "תרשום ביומן ישיבת ועד בית בי״ד באדר בשש בערב", "tool": "calendar.add", "params": {"title": "ישיבת ועד בית", "when": "2027-03-23T18:00"}, "tags": ["hebrew-date", "masc"], "now": "2026-12-16T10:00"}
-{"id": "date-0031", "text": "תוסיפי ליומן טיול בחמשה עשר באב", "tool": "calendar.add", "params": {"title": "טיול", "when": "2027-08-18T09:00"}, "tags": ["hebrew-date", "fem", "words-num"], "now": "2026-12-16T10:00"}
+{"id": "date-0031", "text": "תוסיפי ליומן טיול בחמשה עשר באב", "tool": "calendar.add", "params": {"title": "טיול", "when": "2027-08-18"}, "tags": ["hebrew-date", "fem", "words-num"], "now": "2026-12-16T10:00"}
 {"id": "date-0032", "text": "תכניס ליומן בר מצווה של יואב בכה אלול בשבע בערב", "tool": "calendar.add", "params": {"title": "בר מצווה של יואב", "when": "2027-09-27T19:00"}, "tags": ["hebrew-date", "masc", "asr"], "now": "2026-12-16T10:00"}
 {"id": "date-0033", "text": "מה יש לי ביומן בכ״ו בטבת", "tool": "calendar.events", "params": {"date": "2027-01-05"}, "tags": ["hebrew-date"], "now": "2026-12-16T10:00"}
 {"id": "date-0034", "text": "מה ביומן בטו שבט", "tool": "calendar.events", "params": {"date": "2027-01-23"}, "tags": ["hebrew-date", "asr", "short"], "now": "2026-12-16T10:00"}

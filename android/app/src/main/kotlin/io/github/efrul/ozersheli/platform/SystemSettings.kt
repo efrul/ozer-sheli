@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.AlarmClock
 import android.provider.CallLog
 import android.provider.Settings
@@ -28,6 +29,17 @@ object SystemSettings {
         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
     )
+
+    /** Whether this app may show an alert over the whole screen (from Android 14, before it nothing asks). */
+    fun openFullScreenAlerts(context: Context): Boolean {
+        val app = Uri.fromParts("package", context.packageName, null)
+        val asked = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT
+        } else {
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS
+        }
+        return open(context, Intent(asked, app), Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app))
+    }
 
     /** The list of apps and their battery optimization, where the user can exempt this app (reminders on time). */
     fun openBatteryOptimization(context: Context): Boolean = open(

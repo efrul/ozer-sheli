@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
+import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.prefs.CalendarSettings
 import io.github.efrul.ozersheli.data.prefs.HomeZmanChip
 import io.github.efrul.ozersheli.data.prefs.VoiceReplies
@@ -124,7 +125,9 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     }.combine(voice) { state, voice ->
         state.copy(hebrewVoice = voice)
     }.combine(graph.settings.calendar) { state, calendar ->
-        state.copy(calendar = calendar, calendarReadable = graph.calendar.canRead())
+        state.copy(calendar = calendar, calendarReadable = graph.phoneCalendar.canRead())
+    }.combine(graph.settings.alertStyle) { state, style ->
+        state.copy(alertStyle = style, fullScreenAllowed = graph.capabilities.canShowFullScreen())
     }.flowOn(Dispatchers.IO).combine(packs) { state, packs ->
         // The packs' files take a while to read: the rest of the screen does not wait for them.
         if (packs == null) state else state.copy(defaultApps = DefaultAppChoice.of(packs, state.keptAnswers))
@@ -182,6 +185,10 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
 
     fun setCalendar(calendar: CalendarSettings) {
         viewModelScope.launch { graph.settings.editCalendar { calendar } }
+    }
+
+    fun setAlertStyle(style: AlertStyle) {
+        viewModelScope.launch { graph.settings.setAlertStyle(style) }
     }
 
     fun setVoiceReplies(mode: VoiceReplies) {

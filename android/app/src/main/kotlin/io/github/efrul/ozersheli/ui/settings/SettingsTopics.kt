@@ -141,6 +141,7 @@ val SETTINGS_SEARCH: List<SettingsSearchEntry> = listOf(
         R.string.settings_calendar_reminders_body,
         SettingsTopic.CALENDAR,
     ),
+    SettingsSearchEntry(R.string.alert_style_title, R.string.settings_alerts_words, SettingsTopic.CALENDAR),
     SettingsSearchEntry(R.string.settings_calendar_alert, null, SettingsTopic.CALENDAR),
     SettingsSearchEntry(R.string.settings_open_calendar, null, SettingsTopic.CALENDAR),
     SettingsSearchEntry(R.string.settings_zmanim_city, null, SettingsTopic.CALENDAR),

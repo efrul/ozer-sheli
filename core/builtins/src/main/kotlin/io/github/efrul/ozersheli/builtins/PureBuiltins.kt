@@ -444,7 +444,6 @@ object BuiltinCatalog {
             "fast_start, fast_end). Jerusalem by default."
 
     private const val READ_CONTACTS = "android.permission.READ_CONTACTS"
-    private const val READ_CALENDAR = "android.permission.READ_CALENDAR"
     private const val READ_CALL_LOG = "android.permission.READ_CALL_LOG"
     private const val SEND_SMS = "android.permission.SEND_SMS"
     private const val BLUETOOTH_CONNECT = DeviceEvents.BLUETOOTH_CONNECT
@@ -688,6 +687,33 @@ object BuiltinCatalog {
                 "what was done, to name when given.",
         ),
         spec(
+            "events.add",
+            "אירוע חדש ביומן של העוזר",
+            mapOf(
+                "title" to p(ParamType.TEXT, true),
+                "when" to p(ParamType.DATETIME),
+                "repeat" to p(ParamType.TEXT),
+                "days" to p(ParamType.WEEKDAYS),
+                "time" to p(ParamType.TIME),
+            ),
+            r(
+                "id" to ValueType.TEXT,
+                "title" to ValueType.TEXT,
+                "date" to ValueType.DATE,
+                "time" to ValueType.TIME,
+                "allDay" to ValueType.BOOLEAN,
+                "hebrew" to ValueType.BOOLEAN,
+                "when" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
+            undoable = true,
+            description = "A new event in the assistant's own calendar, with no calendar app, account or permission. " +
+                "A day without an hour (an as_said param) is an event of the whole day, and one said by its Hebrew " +
+                "date is kept and repeats by it. repeat: yearly, monthly, weekly or daily; or days with an optional " +
+                "time, for an event of every week.",
+            since = "0.5",
+        ),
+        spec(
             "calendar.events",
             "אירועים ביומן",
             mapOf("date" to p(ParamType.DATE)),
@@ -699,8 +725,9 @@ object BuiltinCatalog {
                 TEXT to ValueType.TEXT,
             ),
             ToolKind.QUERY,
-            permissions = setOf(READ_CALENDAR),
-            description = "The events of one day in the phone's calendars (today by default), all-day ones first.",
+            description =
+            "The events of one day (today by default), all-day ones first: of the assistant's own calendar, " +
+                "and of the phone's calendars when they may be read (READ_CALENDAR) and are shown (the settings).",
             since = "0.3",
         ),
         spec(

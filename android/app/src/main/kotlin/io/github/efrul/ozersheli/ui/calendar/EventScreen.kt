@@ -2,19 +2,15 @@
 
 package io.github.efrul.ozersheli.ui.calendar
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,74 +22,63 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.builtins.HebrewDates
 import io.github.efrul.ozersheli.builtins.HebrewYearly
+import io.github.efrul.ozersheli.data.prefs.CalendarSettings
 import io.github.efrul.ozersheli.designsystem.component.FilterPill
+import io.github.efrul.ozersheli.designsystem.component.GroupFieldRow
 import io.github.efrul.ozersheli.designsystem.component.GroupRow
 import io.github.efrul.ozersheli.designsystem.component.GroupSwitchRow
 import io.github.efrul.ozersheli.designsystem.component.GroupTitle
 import io.github.efrul.ozersheli.designsystem.component.RowGroup
+import io.github.efrul.ozersheli.designsystem.component.RowTone
+import io.github.efrul.ozersheli.designsystem.component.TitleField
 import io.github.efrul.ozersheli.designsystem.component.rowDetailStyle
 import io.github.efrul.ozersheli.designsystem.component.rowTitleStyle
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.ui.common.ActionIcon
+import io.github.efrul.ozersheli.ui.common.AlertPanel
+import io.github.efrul.ozersheli.ui.common.AlertStylePanel
+import io.github.efrul.ozersheli.ui.common.AlertStyleRow
 import io.github.efrul.ozersheli.ui.common.HoursDialog
+import io.github.efrul.ozersheli.ui.common.LocalAlertStyle
 import io.github.efrul.ozersheli.ui.common.TOP_BAR_HEIGHT
-import java.time.Duration
+import io.github.efrul.ozersheli.ui.common.alertText
+import io.github.efrul.ozersheli.ui.common.dayAlertText
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 
 /**
- * An event being written. [date] is its (first) Gregorian day whichever calendar it is chosen by ([hebrew]); the
- * Hebrew date comes from it. [repeat] is an `EventRepeat` name and [rule] the answer to the question on a date not
- * every year has (`HebrewDateRule`).
+ * What the new event screen knows about [EventDraft.date]: [today], the [sunset] of that day (null when unknown), and
+ * the Hebrew calendar of the place ([dates]). And when the settings say that a new event alerts ([usual], in minutes
+ * before it; null for never).
  */
-data class EventDraft(
-    val id: Long = 0,
-    val title: String = "",
-    val hebrew: Boolean = true,
-    val date: LocalDate,
-    val allDay: Boolean = false,
-    val start: LocalTime = LocalTime.of(19, 0),
-    val end: LocalTime? = null,
-    val repeat: String = "NONE",
-    val rule: String? = null,
-    val savedDate: LocalDate? = null,
+data class EventContext(
+    val today: LocalDate,
+    val sunset: LocalTime?,
+    val dates: HebrewDates,
+    val usual: Int? = CalendarSettings.DEFAULT_ALERT,
 )
 
 /**
- * What the new event screen knows about [EventDraft.date]: [today], the [sunset] of that day (null when unknown),
- * and the Hebrew calendar of the place ([dates]).
- */
-data class EventContext(val today: LocalDate, val sunset: LocalTime?, val dates: HebrewDates)
-
-/**
  * A new event, or one to change (docs/design/screens.md §14, sketches `cal-add` and `cal-add-2`, U22): a name, which
- * calendar the date is chosen by, the date, the time or all day, and the repeat. By a Hebrew date the Gregorian day
+ * calendar the date is chosen by, the date, the time or all day, the repeat, the alerts, a place and a note. By a Hebrew
+ * date the Gregorian day
  * shows at once, with how long until it, and a time after sunset says that the Hebrew date has already turned. A date
  * not in every year (Adar, the 30th of a short month) asks once, when it is saved, what happens in other years.
  */
@@ -109,6 +94,8 @@ fun EventScreen(
 ) {
     var question by remember { mutableStateOf<RuleQuestion?>(null) }
     var picking by remember { mutableStateOf<Picking?>(null) }
+    // The alert being chosen: one that is there, or a new one (null).
+    var alerting by remember { mutableStateOf<Alerting?>(null) }
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -145,10 +132,18 @@ fun EventScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding)
+                .imePadding(),
             contentPadding = PaddingValues(top = 4.dp, bottom = 28.dp),
         ) {
-            item(key = "title") { TitleField(draft.title, focus = draft.id == 0L) { onChange(draft.copy(title = it)) } }
+            item(key = "title") {
+                TitleField(
+                    value = draft.title,
+                    label = stringResource(R.string.event_title),
+                    onChange = { onChange(draft.copy(title = it)) },
+                    focus = draft.id == 0L,
+                )
+            }
             item(key = "when") {
                 GroupTitle(stringResource(R.string.event_when))
                 BasisChoice(
@@ -175,6 +170,32 @@ fun EventScreen(
                             onClick = { onChange(draft.copy(repeat = repeat)) },
                         )
                     }
+                }
+            }
+            item(key = "alerts") {
+                GroupTitle(stringResource(R.string.alerts_title))
+                AlertsGroup(
+                    draft = draft,
+                    onAlert = { alerting = Alerting(it) },
+                    onStyle = { picking = Picking.STYLE },
+                )
+            }
+            item(key = "details") {
+                GroupTitle(stringResource(R.string.event_details))
+                RowGroup {
+                    GroupFieldRow(
+                        value = draft.place,
+                        label = stringResource(R.string.event_place),
+                        onChange = { onChange(draft.copy(place = it)) },
+                        plainIcon = OzerIcons.Place,
+                        singleLine = true,
+                    )
+                    GroupFieldRow(
+                        value = draft.note,
+                        label = stringResource(R.string.event_note),
+                        onChange = { onChange(draft.copy(note = it)) },
+                        plainIcon = OzerIcons.Text,
+                    )
                 }
             }
             item(key = "saved") { Note(stringResource(R.string.event_saved_in), Modifier.padding(top = 14.dp)) }
@@ -210,7 +231,30 @@ fun EventScreen(
             },
         )
 
+        Picking.STYLE -> AlertStylePanel(
+            chosen = draft.alertStyle,
+            usual = LocalAlertStyle.current,
+            onPick = {
+                picking = null
+                onChange(draft.copy(alertStyle = it))
+            },
+            onDismiss = { picking = null },
+        )
+
         null -> Unit
+    }
+    alerting?.let { alert ->
+        AlertPanel(
+            title = stringResource(if (alert.old == null) R.string.alert_add else R.string.alert_when),
+            chosen = alert.old,
+            onPick = {
+                alerting = null
+                onChange(draft.copy(alerts = draft.alerts.withAlert(alert.old, it)))
+            },
+            onDismiss = { alerting = null },
+            allDay = draft.allDay,
+            beside = draft.alerts.filter { it != alert.old }.takeIf { alert.old == null },
+        )
     }
     question?.let { asked ->
         RuleDialog(asked, onDismiss = { question = null }) { rule ->
@@ -220,50 +264,10 @@ fun EventScreen(
     }
 }
 
-private enum class Picking { DATE, START, END }
+private enum class Picking { DATE, START, END, STYLE }
 
-/** The name of the event, in the large field on top; a new event opens with the keyboard on it. */
-@Composable
-private fun TitleField(title: String, focus: Boolean, onChange: (String) -> Unit) {
-    val requester = remember { FocusRequester() }
-    LaunchedEffect(Unit) { if (focus && title.isEmpty()) runCatching { requester.requestFocus() } }
-    val colors = MaterialTheme.colorScheme
-    val label = stringResource(R.string.event_title)
-    val style = rowTitleStyle.copy(fontSize = 18.sp, lineHeight = 24.sp, color = colors.onSurface)
-    BasicTextField(
-        value = title,
-        onValueChange = onChange,
-        textStyle = style,
-        singleLine = true,
-        cursorBrush = SolidColor(colors.primary),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = OzerTheme.spacing.screen)
-            .focusRequester(requester)
-            .semantics { contentDescription = label },
-        decorationBox = { field ->
-            Box(
-                modifier = Modifier
-                    .background(colors.surfaceContainerHigh, OzerTheme.shapes.card)
-                    .heightIn(min = 60.dp)
-                    .padding(horizontal = 18.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                if (title.isEmpty()) {
-                    Text(
-                        label,
-                        style = style,
-                        color = colors.onSurfaceVariant,
-                        modifier = Modifier.clearAndSetSemantics {
-                        },
-                    )
-                }
-                field()
-            }
-        },
-    )
-}
+/** The alert whose time is being chosen: [old] is the one that changes, or null for one more. */
+private data class Alerting(val old: Int?)
 
 /** The date in both calendars and how long until it, and the hours, or the whole day. */
 @Composable
@@ -295,7 +299,7 @@ private fun WhenGroup(
         GroupSwitchRow(
             title = stringResource(R.string.event_all_day),
             checked = draft.allDay,
-            onChange = { onChange(draft.copy(allDay = it)) },
+            onChange = { onChange(forWholeDay(draft, it, context.usual)) },
             plainIcon = OzerIcons.Sun,
         )
         if (!draft.allDay) {
@@ -326,6 +330,32 @@ private fun WhenGroup(
         )
     }
 }
+
+/** The alerts of the event, each a row that changes it, one more, and how they come. */
+@Composable
+private fun AlertsGroup(draft: EventDraft, onAlert: (Int?) -> Unit, onStyle: () -> Unit) {
+    RowGroup {
+        draft.alerts.forEach { minutes ->
+            GroupRow(
+                title = if (draft.allDay) dayAlertText(minutes) else alertText(minutes),
+                plainIcon = OzerIcons.Notifications,
+                onClick = { onAlert(minutes) },
+            )
+        }
+        if (draft.alerts.size < MOST_ALERTS) {
+            GroupRow(
+                title = stringResource(if (draft.alerts.isEmpty()) R.string.alert_add else R.string.alert_add_more),
+                plainIcon = OzerIcons.Add,
+                tone = RowTone.ACTION,
+                onClick = { onAlert(null) },
+            )
+        }
+        if (draft.alerts.isNotEmpty()) AlertStyleRow(draft.alertStyle, onStyle)
+    }
+}
+
+/** More alerts than these before one event only fill the shade. */
+private const val MOST_ALERTS = 5
 
 @Composable
 private fun Time(text: String) {
@@ -403,21 +433,5 @@ private fun RuleDialog(question: RuleQuestion, onDismiss: () -> Unit, onRule: (S
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.event_cancel)) } },
     )
 }
-
-/** The draft from another hour: its end moves with it, so that it stays as long as it was. */
-internal fun startingAt(draft: EventDraft, start: LocalTime): EventDraft = draft.copy(
-    start = start,
-    end = draft.end?.plus(Duration.between(draft.start, start)),
-)
-
-/** The draft by the other calendar: an event by a Hebrew date repeats by it, and one by a Gregorian date by that. */
-private fun withBasis(draft: EventDraft, hebrew: Boolean): EventDraft = draft.copy(
-    hebrew = hebrew,
-    repeat = when {
-        hebrew && draft.repeat == "YEARLY" -> "HEBREW_YEARLY"
-        !hebrew && draft.repeat == "HEBREW_YEARLY" -> "YEARLY"
-        else -> draft.repeat
-    },
-)
 
 private val REPEATS = listOf("NONE", "HEBREW_YEARLY", "YEARLY", "WEEKLY")

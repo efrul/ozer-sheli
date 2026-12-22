@@ -59,6 +59,7 @@ import io.github.efrul.ozersheli.assist.createMenuItems
 import io.github.efrul.ozersheli.assist.runChipAction
 import io.github.efrul.ozersheli.assist.speechInput
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
+import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.data.prefs.HomeLayout
@@ -85,6 +86,7 @@ import io.github.efrul.ozersheli.ui.calendar.CalendarDestination
 import io.github.efrul.ozersheli.ui.calendar.EventDestination
 import io.github.efrul.ozersheli.ui.calendar.LocalDateAsking
 import io.github.efrul.ozersheli.ui.calendar.rememberDateAsking
+import io.github.efrul.ozersheli.ui.common.LocalAlertStyle
 import io.github.efrul.ozersheli.ui.common.rememberAccessRequest
 import io.github.efrul.ozersheli.ui.customize.CustomizeActions
 import io.github.efrul.ozersheli.ui.customize.CustomizeScreen
@@ -270,7 +272,11 @@ fun OzerNavHost(
         }
         onDeepLinkHandled()
     }
-    CompositionLocalProvider(LocalDateAsking provides rememberDateAsking(graph)) {
+    val alertStyle by graph.settings.alertStyle.collectAsStateWithLifecycle(AlertStyle.SOUND)
+    CompositionLocalProvider(
+        LocalDateAsking provides rememberDateAsking(graph),
+        LocalAlertStyle provides alertStyle,
+    ) {
         NavHost(
             navController = nav,
             graph = nav.graph,
@@ -478,8 +484,14 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
             onSetStats = vm::setStats,
             onAlarms = { SystemSettings.openAlarms(context) },
             onOpenEvent = { event ->
-                runCatching {
-                    context.startActivity(WidgetIntents.openCalendarEvent(context, event.id, event.begin, event.end))
+                if (event.own) {
+                    nav.navigate(EventRoute(event.id))
+                } else {
+                    runCatching {
+                        context.startActivity(
+                            WidgetIntents.openCalendarEvent(context, event.id, event.begin, event.end),
+                        )
+                    }
                 }
             },
             onAsk = { assistant.submitText(it) },
@@ -584,6 +596,7 @@ private fun RemindersDestination(graph: AppGraph, create: Boolean, nav: NavContr
                 hebrewRule = row.hebrewRule,
                 hebrewDay = row.hebrewDay,
                 hebrewMonth = row.hebrewMonth,
+                alertStyle = row.alertStyle,
             )
         },
         onDelete = { vm.delete(it.id) },
@@ -599,6 +612,7 @@ private fun RemindersDestination(graph: AppGraph, create: Boolean, nav: NavContr
             }
         },
         onBack = { nav.navigateUp() },
+        onSettings = { nav.openSettings(SettingsTopic.CALENDAR) },
     )
     editing?.let { draft ->
         ReminderEditorDialog(
@@ -773,6 +787,8 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, initialTopi
             onOpenCalendar = { nav.navigate(CalendarRoute()) },
             onCalendar = vm::setCalendar,
             onGrantCalendar = { request(Access.CALENDAR) },
+            onAlertStyle = vm::setAlertStyle,
+            onAllowFullScreen = { SystemSettings.openFullScreenAlerts(context) },
             onOpenPacks = { nav.navigate(PacksRoute) },
             onPrivateWhileLocked = vm::setPrivateWhileLocked,
             onHistory = vm::setHistory,

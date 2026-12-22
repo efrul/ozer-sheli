@@ -113,8 +113,11 @@ data class WidgetDay(
     val hebrewMark: Boolean = false,
 )
 
-/** A calendar event for a widget: its [title] (maybe blank), and when this occurrence [begin]s and [end]s. */
-data class WidgetEvent(val id: Long, val title: String, val begin: Instant, val end: Instant)
+/**
+ * A calendar event for a widget: its [title] (maybe blank), and when this occurrence [begin]s and [end]s. One of the
+ * assistant's [own] calendar opens there, and the rest in the phone's calendar app.
+ */
+data class WidgetEvent(val id: Long, val title: String, val begin: Instant, val end: Instant, val own: Boolean = false)
 
 interface WidgetDependenciesProvider {
     val widgetDependencies: WidgetDependencies
