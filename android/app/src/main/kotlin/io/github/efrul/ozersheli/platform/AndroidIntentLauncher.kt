@@ -27,6 +27,7 @@ class AndroidIntentLauncher(private val context: Context) : IntentLauncher {
         try {
             when (intent.target) {
                 IntentTarget.ACTIVITY -> {
+                    nameHomeScreen(android)
                     if (!canHandle(android)) return@withContext LaunchResult.NoHandler
                     context.startActivity(android)
                 }
@@ -48,6 +49,17 @@ class AndroidIntentLauncher(private val context: Context) : IntentLauncher {
         } catch (e: IllegalStateException) {
             LaunchResult.Failed(e.message ?: "illegal state")
         }
+    }
+
+    /**
+     * Names the screen in an intent that asks for the home screen of an app (MAIN and LAUNCHER, with its package).
+     * Android starts only screens that declare DEFAULT when the intent does not name one, and home screens do not.
+     */
+    private fun nameHomeScreen(intent: Intent) {
+        val app = intent.`package` ?: return
+        val home = intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)
+        if (!home || intent.component != null) return
+        intent.component = context.packageManager.getLaunchIntentForPackage(app)?.component
     }
 
     private fun canHandle(intent: Intent): Boolean =
