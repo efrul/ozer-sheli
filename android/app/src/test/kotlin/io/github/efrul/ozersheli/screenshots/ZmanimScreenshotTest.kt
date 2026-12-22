@@ -2,12 +2,17 @@ package io.github.efrul.ozersheli.screenshots
 
 import android.app.Application
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.builtins.DayZmanim
 import io.github.efrul.ozersheli.builtins.HebrewDates
@@ -16,6 +21,7 @@ import io.github.efrul.ozersheli.ui.zmanim.ZmanimActions
 import io.github.efrul.ozersheli.ui.zmanim.ZmanimDay
 import io.github.efrul.ozersheli.ui.zmanim.ZmanimScreen
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -84,8 +90,20 @@ class ZmanimScreenshotTest {
     @Test
     fun tomorrow() = compose.capture("zmanim_tomorrow") { Screen(day(today.plusDays(1))) }
 
+    /** How long until the next time is under its name, on the card and on the row, so that a long name has the row. */
+    @Test
+    fun aLongNameHasTheRowToItself() {
+        compose.setThemed(fontScale = 1.3f) { Screen(day(), now = today.atTime(7, 17)) }
+        val left = compose.onAllNodesWithText("בעוד שעה ו-", substring = true, useUnmergedTree = true)
+        left.assertCountEquals(2)
+        val name = compose.onNodeWithText("סוף זמן קריאת שמע  מג״א", useUnmergedTree = true)
+        val under = left[1].getUnclippedBoundsInRoot().top
+        assertTrue("$under", under >= name.getUnclippedBoundsInRoot().bottom)
+        assertTrue(name.getUnclippedBoundsInRoot().height < 40.dp)
+    }
+
     @Composable
-    private fun Screen(day: ZmanimDay, actions: ZmanimActions = NoActions()) =
+    private fun Screen(day: ZmanimDay, actions: ZmanimActions = NoActions(), now: LocalDateTime = this.now) =
         ZmanimScreen(day = day, now = now, actions = actions, onBack = {})
 
     private open class NoActions : ZmanimActions {

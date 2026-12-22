@@ -390,7 +390,7 @@ private fun PassedRow(count: Int, open: Boolean, onToggle: () -> Unit) {
     )
 }
 
-/** One time: the hour, the zman and whose opinion it is, and at the end how long until it when it is the next. */
+/** One time: the hour, the zman and whose opinion it is, and under them how long until it when it is the next. */
 @Composable
 private fun TimeRow(
     row: ZmanRow,
@@ -403,16 +403,16 @@ private fun TimeRow(
     val reminder = day.reminders[row.key]
     val future = day.date.atTime(row.time).isAfter(now)
     val remindLabel = stringResource(R.string.zmanim_reminder_for, row.name)
+    val left = if (next) until(Duration.between(now, day.date.atTime(row.time))) else null
+    val reminded = when (reminder) {
+        null -> null
+        0 -> stringResource(R.string.zmanim_reminder_set)
+        else -> stringResource(R.string.zmanim_reminder_set_at, reminder)
+    }
     GroupRow(
         title = row.name,
         titleNote = row.by,
-        detail = reminder?.let {
-            if (it == 0) {
-                stringResource(R.string.zmanim_reminder_set)
-            } else {
-                stringResource(R.string.zmanim_reminder_set_at, it)
-            }
-        },
+        detail = listOfNotNull(left, reminded).joinToString(" · "),
         leading = {
             Text(
                 hm(row.time),
@@ -422,7 +422,6 @@ private fun TimeRow(
                 modifier = Modifier.widthIn(min = 52.dp),
             )
         },
-        value = if (next) until(Duration.between(now, day.date.atTime(row.time))) else null,
         trailingIcon = when {
             reminder != null -> OzerIcons.Notifications
             row.isCandles && !next -> OzerIcons.Candle
@@ -472,10 +471,11 @@ private fun ReminderPanel(row: ZmanRow, options: List<Int>, set: Int?, onPick: (
 @Composable
 private fun until(left: Duration): String {
     val minutes = left.plusSeconds(HALF_MINUTE).toMinutes().toInt().coerceAtLeast(1)
+    val hours = minutes / 60
     return when {
-        minutes < 60 -> stringResource(R.string.zmanim_in_minutes, minutes)
-        minutes % 60 == 0 -> stringResource(R.string.zmanim_in_hours_only, minutes / 60)
-        else -> stringResource(R.string.zmanim_in_hours, minutes / 60, minutes % 60)
+        minutes < 60 -> pluralStringResource(R.plurals.zmanim_in_minutes, minutes, minutes)
+        minutes % 60 == 0 -> pluralStringResource(R.plurals.zmanim_in_hours_only, hours, hours)
+        else -> pluralStringResource(R.plurals.zmanim_in_hours, hours, hours, minutes % 60)
     }
 }
 

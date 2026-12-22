@@ -6,9 +6,22 @@
     <!-- %1$s: the place, "ירושלים". -->
     <string name="zmanim_next_in">הזמן הבא ב%1$s</string>
     <string name="zmanim_with_opinion">%1$s, %2$s</string>
-    <string name="zmanim_in_minutes">בעוד %d דק׳</string>
-    <string name="zmanim_in_hours">בעוד %1$d שע׳ ו-%2$d דק׳</string>
-    <string name="zmanim_in_hours_only">בעוד %d שע׳</string>
+    <plurals name="zmanim_in_minutes">
+        <item quantity="one">בעוד דקה</item>
+        <item quantity="two">בעוד שתי דקות</item>
+        <item quantity="other">בעוד %d דק׳</item>
+    </plurals>
+    <!-- %1$d: the hours, which the quantity is of; %2$d: the minutes after them. -->
+    <plurals name="zmanim_in_hours">
+        <item quantity="one">בעוד שעה ו-%2$d דק׳</item>
+        <item quantity="two">בעוד שעתיים ו-%2$d דק׳</item>
+        <item quantity="other">בעוד %1$d שע׳ ו-%2$d דק׳</item>
+    </plurals>
+    <plurals name="zmanim_in_hours_only">
+        <item quantity="one">בעוד שעה</item>
+        <item quantity="two">בעוד שעתיים</item>
+        <item quantity="other">בעוד %d שע׳</item>
+    </plurals>
     <string name="zmanim_sunrise_at">זריחה %s</string>
     <string name="zmanim_sunset_at">שקיעה %s</string>
     <string name="zmanim_day_today">היום, %s</string>
