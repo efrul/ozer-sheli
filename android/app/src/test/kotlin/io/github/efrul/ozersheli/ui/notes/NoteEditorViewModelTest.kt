@@ -56,6 +56,21 @@ class NoteEditorViewModelTest {
     }
 
     @Test
+    fun `when the writing ends it is saved at once, and not after a pause`() {
+        val vm = NoteEditorViewModel(graph, 0L)
+        vm.update { it.copy(title = "קוד הכניסה") }
+        vm.saveNow()
+        val end = System.nanoTime() + 20_000_000_000
+        while (!vm.draft.value.saved) {
+            assertTrue("it is saved", System.nanoTime() < end)
+            // Only what is due now: the pause of the typing does not pass.
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(20)
+        }
+        assertEquals("קוד הכניסה", runBlocking { graph.notes.get(vm.draft.value.id) }?.title)
+    }
+
+    @Test
     fun `two quick changes on a new note make one note`() {
         val before = runBlocking { graph.notes.search("") }.size
         val vm = NoteEditorViewModel(graph, 0L)

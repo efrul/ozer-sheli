@@ -60,6 +60,7 @@ import io.github.efrul.ozersheli.ui.common.LocalAlertStyle
 import io.github.efrul.ozersheli.ui.common.TOP_BAR_HEIGHT
 import io.github.efrul.ozersheli.ui.common.alertText
 import io.github.efrul.ozersheli.ui.common.dayAlertText
+import io.github.efrul.ozersheli.ui.common.typingArea
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
@@ -136,7 +137,8 @@ fun EventScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .imePadding(),
+                .imePadding()
+                .typingArea(),
             contentPadding = PaddingValues(top = 4.dp, bottom = 28.dp),
         ) {
             item(key = "title") {

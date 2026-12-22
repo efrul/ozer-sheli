@@ -291,6 +291,8 @@ class NotesListsScreenshotTest {
 
         override fun delete() = Unit
 
+        override fun save() = Unit
+
         override fun back() = Unit
     }
 

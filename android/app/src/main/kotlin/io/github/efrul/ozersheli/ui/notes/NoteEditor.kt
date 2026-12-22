@@ -1,6 +1,9 @@
 package io.github.efrul.ozersheli.ui.notes
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,6 +16,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -89,7 +93,10 @@ import io.github.efrul.ozersheli.ui.common.PlainField
 import io.github.efrul.ozersheli.ui.common.TOOLS_ROOM
 import io.github.efrul.ozersheli.ui.common.TOP_BAR_HEIGHT
 import io.github.efrul.ozersheli.ui.common.Tool
+import io.github.efrul.ozersheli.ui.common.Typing
+import io.github.efrul.ozersheli.ui.common.rememberTyping
 import io.github.efrul.ozersheli.ui.common.screenTools
+import io.github.efrul.ozersheli.ui.common.typingArea
 import io.github.efrul.ozersheli.ui.reminders.ReminderDraft
 import io.github.efrul.ozersheli.ui.reminders.ReminderEditorDialog
 import java.time.Instant
@@ -123,6 +130,9 @@ interface NoteEditorActions {
 
     fun delete()
 
+    /** Writing has ended: it is kept now, without waiting. */
+    fun save()
+
     fun back()
 }
 
@@ -133,6 +143,9 @@ private enum class NoteSheet { NONE, REMINDER, REMINDER_TIME, LABEL, DELETE }
  * The note editor (docs/design/screens.md §4): the whole screen is the note, in its color. A title and text, or a
  * checklist; under them the note's reminder and labels. Its tools float in one bar at the bottom: checklist, color,
  * label and dictation. It saves by itself, and the top bar says so.
+ *
+ * While the keyboard is up the tools are away, since the little room that is left is for the text. One "back", or the
+ * check that stands in place of the arrow, ends the writing and stays in the note ([Typing]).
  *
  * [labelsInUse] are offered when adding a label. [listening] and [heard] are the dictation's state.
  */
@@ -154,6 +167,8 @@ fun NoteEditorScreen(
     val floating = if (draft.color == null) screenTools else remember(tint) { OzerColors.floatingOver(tint) }
     var sheet by rememberSaveable { mutableStateOf(NoteSheet.NONE) }
     var palette by rememberSaveable { mutableStateOf(false) }
+    val typing = rememberTyping(onEnd = actions::save)
+    val keyboard = WindowInsets.isImeVisible
     CompositionLocalProvider(LocalContentColor provides tint.content) {
         Box(
             modifier
@@ -161,15 +176,15 @@ fun NoteEditorScreen(
                 .background(paper)
                 .windowInsetsPadding(WindowInsets.safeDrawing),
         ) {
-            Column(Modifier.fillMaxSize()) {
-                EditorTopBar(draft, actions, onSheet = { sheet = it })
+            Column(Modifier.fillMaxSize().typingArea(typing)) {
+                EditorTopBar(draft, actions, typing, onSheet = { sheet = it })
                 Column(
                     Modifier
                         .weight(1f)
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
                         // The last line can be scrolled above the tools.
-                        .padding(start = 16.dp, end = 16.dp, bottom = TOOLS_ROOM),
+                        .padding(start = 16.dp, end = 16.dp, bottom = if (keyboard) 12.dp else TOOLS_ROOM),
                 ) {
                     NoteText(draft, actions, paper)
                     if (listening) {
@@ -185,31 +200,37 @@ fun NoteEditorScreen(
                     NoteChips(draft, actions, now, zone, paper, onSheet = { sheet = it })
                 }
             }
-            Column(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+            AnimatedVisibility(
+                visible = !keyboard,
+                modifier = Modifier.align(Alignment.BottomCenter),
+                enter = fadeIn(),
+                // At once, or it would be seen going up with the keyboard, over what was tapped.
+                exit = ExitTransition.None,
             ) {
-                if (palette) {
-                    ColorTray(
-                        selected = draft.color,
+                Column(
+                    Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    if (palette) {
+                        ColorTray(
+                            selected = draft.color,
+                            colors = floating,
+                            onSelect = { id -> actions.change { it.copy(color = id) } },
+                        )
+                    }
+                    Tools(
+                        draft = draft,
                         colors = floating,
-                        onSelect = { id -> actions.change { it.copy(color = id) } },
+                        palette = palette,
+                        listening = listening,
+                        canDictate = canDictate,
+                        onChecklist = { actions.setChecklist(!draft.checklist) },
+                        onPalette = { palette = !palette },
+                        onLabel = { sheet = NoteSheet.LABEL },
+                        onDictate = actions::dictate,
                     )
                 }
-                Tools(
-                    draft = draft,
-                    colors = floating,
-                    palette = palette,
-                    listening = listening,
-                    canDictate = canDictate,
-                    onChecklist = { actions.setChecklist(!draft.checklist) },
-                    onPalette = { palette = !palette },
-                    onLabel = { sheet = NoteSheet.LABEL },
-                    onDictate = actions::dictate,
-                )
             }
         }
     }
@@ -217,7 +238,7 @@ fun NoteEditorScreen(
 }
 
 @Composable
-private fun EditorTopBar(draft: NoteDraft, actions: NoteEditorActions, onSheet: (NoteSheet) -> Unit) {
+private fun EditorTopBar(draft: NoteDraft, actions: NoteEditorActions, typing: Typing, onSheet: (NoteSheet) -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier
@@ -226,7 +247,11 @@ private fun EditorTopBar(draft: NoteDraft, actions: NoteEditorActions, onSheet: 
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ActionIcon(OzerIcons.Back, stringResource(R.string.nav_back), actions::back)
+        if (typing.on) {
+            ActionIcon(OzerIcons.Check, stringResource(R.string.note_done), typing::end)
+        } else {
+            ActionIcon(OzerIcons.Back, stringResource(R.string.nav_back), actions::back)
+        }
         Text(
             text = stringResource(
                 when {
@@ -292,6 +317,7 @@ private fun NoteText(draft: NoteDraft, actions: NoteEditorActions, paper: Color)
                 .padding(horizontal = 6.dp, vertical = 6.dp)
                 .then(if (draft.checklist) Modifier else Modifier.focusRequester(next)),
             minLines = if (draft.checklist) 1 else 5,
+            inSight = true,
         )
     }
     if (draft.checklist) {
@@ -299,7 +325,7 @@ private fun NoteText(draft: NoteDraft, actions: NoteEditorActions, paper: Color)
         RowGroup(Modifier.padding(top = 10.dp), inset = false) {
             // The checked ones go down, each kind in its order.
             draft.items.sortedBy { it.done }.forEach { item -> ItemRow(item, row, actions) }
-            AddRow(row, next, onAdd = actions::addItem)
+            AddRow(row, next, onAdd = actions::addItem, after = draft.items.size)
         }
     }
 }
@@ -333,6 +359,7 @@ private fun ItemRow(item: NoteItem, container: Color, actions: NoteEditorActions
                     textDirection = TextDirection.Content,
                     textDecoration = if (item.done) TextDecoration.LineThrough else null,
                 ),
+                inSight = true,
                 modifier = Modifier
                     .weight(1f)
                     .padding(vertical = 8.dp),

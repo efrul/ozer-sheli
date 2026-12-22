@@ -3,20 +3,17 @@ package io.github.efrul.ozersheli.ui.common
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -24,15 +21,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDirection
@@ -42,54 +36,11 @@ import io.github.efrul.ozersheli.designsystem.component.rowTitleStyle
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 
-/** A text field with nothing around it: what is written stands on its paper. */
-@Composable
-internal fun PlainField(
-    value: String,
-    onValue: (String) -> Unit,
-    hint: String,
-    style: TextStyle,
-    modifier: Modifier = Modifier,
-    singleLine: Boolean = false,
-    minLines: Int = 1,
-    readOnly: Boolean = false,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
-) {
-    val color = LocalContentColor.current
-    BasicTextField(
-        value = value,
-        onValueChange = onValue,
-        textStyle = style.copy(color = color),
-        cursorBrush = SolidColor(color),
-        singleLine = singleLine,
-        minLines = minLines,
-        readOnly = readOnly,
-        keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions,
-        modifier = modifier
-            .fillMaxWidth()
-            .semantics { contentDescription = hint },
-        decorationBox = { field ->
-            Box {
-                if (value.isEmpty()) {
-                    Text(
-                        text = hint,
-                        style = style,
-                        color = color.copy(alpha = 0.6f),
-                        maxLines = 1,
-                        modifier = Modifier.clearAndSetSemantics {},
-                    )
-                }
-                field()
-            }
-        },
-    )
-}
-
 /**
- * The row at the end of a list that adds to it: the next one is typed right after it. While nothing is typed, [end] is
- * at its end (a microphone), and while [heard] is not null what is heard is in it instead of what is typed.
+ * The row at the end of a list that adds to it: the next one is typed right after it, and what is in it when the writing
+ * ends is added too, so that it is not lost with the screen. While nothing is typed, [end] is at its end (a microphone),
+ * and while [heard] is not null what is heard is in it instead of what is typed. In a list that is not lazy, [after] is
+ * how many rows stand before it, and it stays in sight as they are added.
  */
 @Composable
 internal fun AddRow(
@@ -99,6 +50,7 @@ internal fun AddRow(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(OzerTheme.shapes.segmentInner),
     heard: String? = null,
+    after: Int? = null,
     end: (@Composable () -> Unit)? = null,
 ) {
     var text by rememberSaveable { mutableStateOf("") }
@@ -107,6 +59,7 @@ internal fun AddRow(
         onAdd(text)
         text = ""
     }
+    var focused by remember { mutableStateOf(false) }
     Row(
         modifier = modifier
             .clip(shape)
@@ -125,6 +78,8 @@ internal fun AddRow(
             style = rowTitleStyle.copy(textDirection = TextDirection.Content),
             singleLine = true,
             readOnly = heard != null,
+            inSight = after != null,
+            after = after,
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Sentences,
                 imeAction = ImeAction.Next,
@@ -132,6 +87,10 @@ internal fun AddRow(
             keyboardActions = KeyboardActions(onNext = { add() }),
             modifier = Modifier
                 .weight(1f)
+                .onFocusChanged {
+                    if (focused && !it.isFocused) add()
+                    focused = it.isFocused
+                }
                 .focusRequester(focus)
                 .padding(vertical = 8.dp),
         )

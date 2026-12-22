@@ -248,9 +248,18 @@ class NoteEditorViewModel(private val graph: AppGraph, noteId: Long) : ViewModel
 
     fun update(transform: (NoteDraft) -> NoteDraft) {
         mutableDraft.value = transform(mutableDraft.value).copy(saved = false)
+        saveAfter(SAVE_DELAY_MS)
+    }
+
+    /** Writes what is not written yet, without waiting for a pause: the writing has ended. */
+    fun saveNow() {
+        if (!mutableDraft.value.saved) saveAfter(0)
+    }
+
+    private fun saveAfter(wait: Long) {
         saveJob?.cancel()
         saveJob = viewModelScope.launch {
-            delay(SAVE_DELAY_MS)
+            delay(wait)
             save()
             mutableDraft.value = mutableDraft.value.copy(saved = true)
         }

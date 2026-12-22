@@ -44,6 +44,8 @@ fun NoteEditorDestination(graph: AppGraph, noteId: Long, onBack: () -> Unit) {
 
             override fun delete() = vm.delete(onBack)
 
+            override fun save() = vm.saveNow()
+
             override fun back() = onBack()
         }
     }

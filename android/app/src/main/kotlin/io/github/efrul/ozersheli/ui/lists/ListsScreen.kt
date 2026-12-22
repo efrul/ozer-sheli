@@ -68,6 +68,8 @@ import io.github.efrul.ozersheli.ui.common.OzerSnackbarHost
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import io.github.efrul.ozersheli.ui.common.SelectionTopBar
 import io.github.efrul.ozersheli.ui.common.Tool
+import io.github.efrul.ozersheli.ui.common.rememberTyping
+import io.github.efrul.ozersheli.ui.common.typingArea
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -121,6 +123,7 @@ fun ListsScreen(
     val rows = remember(does) { RowActions(onRemove = { does.onRemove(listOf(it)) }, onEdit = { editing = it.id }) }
     val current = state.current
     BackHandler(enabled = state.fromCard, onBack = actions.onBackToCards)
+    val typing = rememberTyping()
     val ui = rememberOpenList(current?.list?.id.takeIf { !state.asCards })
     val chosen = current?.sortedItems.orEmpty().filter { it.id in ui.selection }
     Scaffold(
@@ -136,7 +139,7 @@ fun ListsScreen(
                     )
                 }
             } else {
-                ListsTopBar(state, actions)
+                ListsTopBar(state, actions, onLeave = typing::end)
             }
         },
         floatingActionButton = {
@@ -162,6 +165,7 @@ fun ListsScreen(
             .padding(padding)
             .consumeWindowInsets(padding)
             .imePadding()
+            .typingArea(typing)
         when {
             state.loading -> Unit
 
@@ -298,10 +302,13 @@ private fun rememberUndoableActions(actions: ListsActions, snackbar: SnackbarHos
 }
 
 @Composable
-private fun ListsTopBar(state: ListsUiState, actions: ListsActions) {
+private fun ListsTopBar(state: ListsUiState, actions: ListsActions, onLeave: () -> Unit) {
     OzerTopBar(
         title = stringResource(R.string.lists_title),
-        onBack = if (state.fromCard) actions.onBackToCards else actions.onBack,
+        onBack = {
+            onLeave()
+            if (state.fromCard) actions.onBackToCards() else actions.onBack()
+        },
         actions = {
             if (state.lists.isNotEmpty()) {
                 ActionIcon(

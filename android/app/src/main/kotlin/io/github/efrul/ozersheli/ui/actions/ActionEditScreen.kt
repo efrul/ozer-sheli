@@ -53,6 +53,7 @@ import io.github.efrul.ozersheli.ui.common.HoursDialog
 import io.github.efrul.ozersheli.ui.common.OzerSnackbarHost
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import io.github.efrul.ozersheli.ui.common.SectionTitle
+import io.github.efrul.ozersheli.ui.common.typingArea
 import java.time.LocalTime
 
 /** What the editor does with its buttons. */
@@ -108,6 +109,7 @@ fun ActionEditScreen(draft: ActionDraft, actions: ActionEditActions) {
                 .fillMaxSize()
                 .padding(padding)
                 .imePadding()
+                .typingArea()
                 .verticalScroll(rememberScrollState()),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

@@ -77,6 +77,7 @@ import io.github.efrul.ozersheli.ui.common.OzerMenu
 import io.github.efrul.ozersheli.ui.common.OzerSnackbarHost
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import io.github.efrul.ozersheli.ui.common.Panel
+import io.github.efrul.ozersheli.ui.common.typingArea
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
@@ -178,6 +179,7 @@ fun AutomationScreen(
                     .padding(padding)
                     .fillMaxSize()
                     .imePadding()
+                    .typingArea()
                     .verticalScroll(rememberScrollState())
                     .padding(bottom = 24.dp),
             ) {

@@ -63,6 +63,8 @@ class NoteColorsTest {
 
                         override fun delete() = Unit
 
+                        override fun save() = Unit
+
                         override fun back() = Unit
                     },
                     now = LocalDateTime.of(2026, 12, 16, 8, 30),
