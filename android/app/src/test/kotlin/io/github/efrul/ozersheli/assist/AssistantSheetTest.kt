@@ -3,17 +3,22 @@ package io.github.efrul.ozersheli.assist
 import android.app.Application
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -65,10 +70,12 @@ class AssistantSheetTest {
         ChipItem("פתק", key = ChipKeys.type("פתק: ")),
     )
 
-    private fun show(state: AssistantUiState) = compose.setContent {
+    private fun show(state: AssistantUiState) = show { state }
+
+    private fun show(state: () -> AssistantUiState) = compose.setContent {
         OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
             AssistantOverlay(
-                state = state,
+                state = state(),
                 level = { 0f },
                 suggestions = emptyList(),
                 onEvent = { events += it },
@@ -129,6 +136,28 @@ class AssistantSheetTest {
         compose.waitForIdle()
         assertEquals(high, top(), 2f)
         assertEquals(emptyList<AssistantEvent>(), asked)
+    }
+
+    /** A short answer after one that was pulled up to the whole window left most of it empty. */
+    @Test
+    fun theNextAnswerComesAtItsOwnHeight() {
+        var state by mutableStateOf(result)
+        show { state }
+        val low = top()
+        handle.performClick()
+        compose.waitForIdle()
+        assertTrue("pulled up to ${top()}", top() < 200f)
+        // While the next request is handled the answer before it stays as it was, with one handle.
+        state = result.copy(phase = AssistantPhase.THINKING, text = "תזכיר לי מחר בתשע")
+        compose.waitForIdle()
+        assertTrue("still pulled up to ${top()}", top() < 200f)
+        compose.onAllNodesWithContentDescription("ידית גרירה").assertCountEquals(1)
+        state = result.copy(result = done.copy(title = "תזכורת · מחר 09:00"), heard = "תזכיר לי מחר בתשע")
+        compose.waitForIdle()
+        assertEquals(low, top(), 2f)
+        handle.performClick()
+        compose.waitForIdle()
+        assertTrue("pulled up again to ${top()}", top() < 200f)
     }
 
     @Test

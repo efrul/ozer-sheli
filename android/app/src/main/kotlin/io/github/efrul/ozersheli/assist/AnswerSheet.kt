@@ -67,7 +67,7 @@ fun AnswerSheet(
     onBounds: (Rect?) -> Unit = {},
 ) {
     // A request made from the sheet leaves it up until its own answer is there, and does nothing twice.
-    val waits = state.phase == AssistantPhase.THINKING && state.result != null && !state.showsResult
+    val waits = state.waits
     val last = remember { LastShown() }
     if (state.showsResult) last.state = state
     val shown = last.state

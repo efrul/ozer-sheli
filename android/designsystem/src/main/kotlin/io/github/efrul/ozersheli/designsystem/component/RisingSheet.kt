@@ -94,7 +94,7 @@ import kotlin.math.roundToInt
  *
  * [content] is kept while the sheet goes down, so it has to show what it showed when [open] was still true. With [dim]
  * the screen behind it is darker, and a tap there closes it. Another [contentKey] is other content, which starts at its
- * top. [onTouch] is called when the sheet is dragged or scrolled, and [onBounds] with the part of the window it takes.
+ * top and at its own height, also when the sheet was pulled up for what was there before. [onTouch] is called when the sheet is dragged or scrolled, and [onBounds] with the part of the window it takes.
  */
 @Composable
 fun RisingSheet(
@@ -122,6 +122,7 @@ fun RisingSheet(
     state.most = (window * FITTED_MOST).roundToInt()
     state.top = statusBar
     LaunchedEffect(open) { if (open) state.rise() else state.sink() }
+    LaunchedEffect(contentKey) { state.rest() }
     val shown by remember(state) { derivedStateOf { state.position > CLOSED } }
     // Without this the bounds of a sheet that is gone would stay the last ones it had.
     LaunchedEffect(shown) { if (!shown) bounds(null) }
@@ -240,7 +241,7 @@ private fun Modifier.risingHeight(state: RisingSheetState): Modifier = layout { 
     val position = state.position
     if (position > 0f) {
         state.room = room
-        val height = (state.fitted + position * (room - state.fitted)).roundToInt().coerceIn(0, room)
+        val height = state.height.roundToInt().coerceIn(0, room)
         val inset = max(0, state.top - (room - height))
         val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, max(0, height - inset)))
         layout(placeable.width, height) { placeable.place(0, inset) }
@@ -248,8 +249,9 @@ private fun Modifier.risingHeight(state: RisingSheetState): Modifier = layout { 
         val most = min(room, state.most)
         val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = most))
         state.measured(placeable.height, room)
-        val height = (state.fitted * (1f + position)).roundToInt().coerceIn(0, room)
-        layout(placeable.width, height) { placeable.place(0, 0) }
+        val height = state.height.roundToInt().coerceIn(0, room)
+        // On its way down from the whole window ([RisingSheetState.rest]) it is still under the status bar.
+        layout(placeable.width, height) { placeable.place(0, max(0, state.top - (room - height))) }
     }
 }
 
@@ -285,13 +287,13 @@ private class RisingSheetState(
 
     val isFull: Boolean get() = target == FULL
 
+    /** The height that is in sight, in pixels. */
+    val height: Float
+        get() = if (position > 0f) fitted + position * (room - fitted) else fitted * (1f + position)
+
     /** 0 until the sheet touches the status bar, and 1 at the top of the window: its corners are square there. */
     val reachesTop: Float
-        get() {
-            if (position <= 0f || top == 0) return 0f
-            val space = room - (fitted + position * (room - fitted))
-            return (1f - space / top).coerceIn(0f, 1f)
-        }
+        get() = if (top == 0) 0f else (1f - (room - height) / top).coerceIn(0f, 1f)
 
     /** The content is [height] tall now. A sheet in sight goes there, and one that is about to rise starts from it. */
     fun measured(height: Int, room: Int) {
@@ -335,6 +337,16 @@ private class RisingSheetState(
         onDismiss()
     }
 
+    /** Other content came into a sheet that is the whole window: from there it goes to the height of that content. */
+    fun rest() {
+        if (target != FULL) return
+        moving?.cancel()
+        fitted = height
+        fittedTarget = UNKNOWN
+        position = FITTED
+        target = FITTED
+    }
+
     private fun go(to: Float, velocity: Float = 0f) {
         target = to
         moving?.cancel()
@@ -354,11 +366,11 @@ private class RisingSheetState(
         if (target == CLOSED && moving?.isActive == true) return 0f
         moving?.cancel()
         onTouch()
+        val before = height
+        val next = (before - delta).coerceIn(0f, room.toFloat())
         val more = (room - fitted).coerceAtLeast(1f)
-        val height = if (position > 0f) fitted + position * more else fitted * (1f + position)
-        val next = (height - delta).coerceIn(0f, room.toFloat())
         position = if (next > fitted) (next - fitted) / more else next / fitted.coerceAtLeast(1f) - 1f
-        return height - next
+        return before - next
     }
 
     /** The finger let go at [velocity] pixels a second: on to the place in its direction, or back to the nearest one. */
@@ -405,6 +417,9 @@ private class SheetShape(private val radius: Float) : Shape {
             RoundRect(Rect(Offset.Zero, size), topLeft = CornerRadius(radius), topRight = CornerRadius(radius)),
         )
 }
+
+/** No content was measured since the sheet became other content. */
+private const val UNKNOWN = -1
 
 private const val CLOSED = -1f
 private const val FITTED = 0f

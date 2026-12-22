@@ -198,7 +198,7 @@ fun AssistantOverlay(
         )
         // A handle above the bar, whatever it shows, except an answer: its sheet has its own handle (the design review,
         // D25). Down closes the window, up opens the app.
-        val sheet = state.showsResult
+        val sheet = state.showsResult || state.waits
         Box(
             Modifier
                 .align(Alignment.BottomCenter)
