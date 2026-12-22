@@ -1,10 +1,5 @@
 package io.github.efrul.ozersheli.ui.calendar
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -397,12 +392,8 @@ private fun MonthCard(view: CalendarView, actions: CalendarActions, folded: Bool
                 }
             }
             view.month.weeks.forEach { days ->
-                AnimatedVisibility(
-                    visible = !folded || days == week,
-                    enter = expandVertically() + fadeIn(),
-                    exit = shrinkVertically() + fadeOut(),
-                ) {
-                    Row(Modifier.height(cell)) {
+                FoldingWeek(open = !folded || days == week, height = cell) {
+                    Row {
                         days.forEach { day ->
                             if (day.inMonth) {
                                 DayCell(
