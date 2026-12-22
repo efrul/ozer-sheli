@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -83,12 +84,15 @@ fun SkillsScreen(state: SkillsUiState, actions: SkillsActions, modifier: Modifie
                     FilterPill(topic.name, chosen?.id == topic.id, onClick = { topicId = topic.id })
                 }
             }
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-                items(if (chosen == null) catalog.topics else listOf(chosen), key = { it.id }) { topic ->
-                    GroupTitle(topic.name)
-                    RowGroup {
-                        catalog.inTopic(topic.id).forEach { skill ->
-                            SkillAskRow(skill, onOpen = { actions.onOpenSkill(skill) }, onTry = tries::request)
+            // A topic starts from its first row, wherever the list was scrolled to.
+            key(chosen?.id) {
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+                    items(if (chosen == null) catalog.topics else listOf(chosen), key = { it.id }) { topic ->
+                        GroupTitle(topic.name)
+                        RowGroup {
+                            catalog.inTopic(topic.id).forEach { skill ->
+                                SkillAskRow(skill, onOpen = { actions.onOpenSkill(skill) }, onTry = tries::request)
+                            }
                         }
                     }
                 }

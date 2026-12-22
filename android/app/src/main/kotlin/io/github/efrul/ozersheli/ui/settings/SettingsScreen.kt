@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -270,7 +271,11 @@ fun SettingsScreen(
             }
         },
     ) { padding ->
+        // A page opens at its top, and back from it the list of topics is where it was.
+        val topics = rememberLazyListState()
+        val page = rememberSaveable(topic, query, saver = LazyListState.Saver) { LazyListState() }
         LazyColumn(
+            state = if (topic == null && query.isBlank()) topics else page,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),

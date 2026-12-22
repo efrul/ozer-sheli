@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
@@ -217,6 +218,26 @@ class SettingsScreenshotTest {
         compose.captureScreen("settings_defaults_navigation")
         compose.onNodeWithText("אורגניק מאפס").performClick()
         assertEquals(listOf("core.navigation/nav_app" to "organic"), picked)
+    }
+
+    /** A page opened from the end of the list started in its middle: they scroll apart, and back finds the list there. */
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun aTopicOpensAtItsTop() {
+        compose.setThemed {
+            SettingsScreen(
+                state = SettingsUiState(loaded = true, isDefaultAssistant = false, micGranted = true),
+                actions = SettingsActions(),
+                onBack = {},
+            )
+        }
+        val topic = "הרשאות ופרטיות"
+        compose.onNodeWithText(topic).performScrollTo()
+        val before = compose.onNodeWithText(topic).getUnclippedBoundsInRoot().top
+        compose.onNodeWithText(topic).performClick()
+        compose.onNodeWithText("מיקרופון").assertIsDisplayed()
+        compose.onNodeWithContentDescription("חזרה").performClick()
+        assertEquals(before, compose.onNodeWithText(topic).getUnclippedBoundsInRoot().top)
     }
 
     /** Opened at a topic ("התאמה" on a skill's page), back leaves settings instead of showing the list. */

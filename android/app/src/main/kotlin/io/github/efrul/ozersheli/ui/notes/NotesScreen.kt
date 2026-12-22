@@ -21,6 +21,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -114,7 +115,8 @@ fun NotesScreen(
                     body = stringResource(R.string.notes_no_results_body),
                 )
 
-                else -> NoteCards(state, onOpen, now, zone)
+                // Each filter starts from its first note, wherever the one before it was scrolled to.
+                else -> key(state.filter) { NoteCards(state, onOpen, now, zone) }
             }
         }
     }
