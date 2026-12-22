@@ -70,7 +70,7 @@ suspend fun AppGraph.markedMonth(today: LocalDate): CalendarMonth {
         zone,
     )
     val others = monthOthers(this, from, until, zone)
-    return CalendarModel.month(basis, today, dates) { day -> dayMarks(day, byDay[day].orEmpty(), others) }
+    return CalendarModel.marked(shown) { day -> dayMarks(day, byDay[day].orEmpty(), others) }
 }
 
 /** Where the calendar keeps the kind of month last chosen, so it opens, and the widget draws, the same one. */
