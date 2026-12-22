@@ -71,6 +71,7 @@ import io.github.efrul.ozersheli.platform.Access
 import io.github.efrul.ozersheli.ui.common.AccessRow
 import io.github.efrul.ozersheli.ui.common.ActionIcon
 import io.github.efrul.ozersheli.ui.common.EmptyState
+import io.github.efrul.ozersheli.ui.common.LoadingPage
 import io.github.efrul.ozersheli.ui.common.MenuItem
 import io.github.efrul.ozersheli.ui.common.OzerMenu
 import io.github.efrul.ozersheli.ui.common.OzerSnackbarHost
@@ -163,7 +164,7 @@ fun AutomationScreen(
         snackbarHost = { OzerSnackbarHost(snackbar) },
     ) { padding ->
         when {
-            state.loading -> Unit
+            state.loading -> LoadingPage(Modifier.padding(padding))
 
             state.gone -> EmptyState(
                 icon = OzerIcons.Delete,

@@ -4,10 +4,12 @@ package io.github.efrul.ozersheli.ui.common
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -21,6 +23,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
@@ -33,6 +36,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
@@ -51,11 +56,28 @@ import io.github.efrul.ozersheli.designsystem.component.GroupTitle
 import io.github.efrul.ozersheli.designsystem.component.IconContainer
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
+import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 import kotlin.math.sign
 
 /** Lower than Material's 64dp: on a small phone the rows need the room (docs/design/README.md §6). */
 val TOP_BAR_HEIGHT = 58.dp
+
+/** How long a screen is read before it says so ([LoadingPage]). */
+private const val LOADING_AFTER_MS = 400L
+
+/**
+ * A screen whose content is still being read, with an indicator in the middle once that takes a while. Most screens are
+ * ready sooner, and an indicator that is there for a moment only flashes.
+ */
+@Composable
+fun LoadingPage(modifier: Modifier = Modifier) {
+    val long by produceState(false) {
+        delay(LOADING_AFTER_MS)
+        value = true
+    }
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { if (long) LoadingIndicator() }
+}
 
 /** What a screen says for a moment ("מחקתי. ביטול"), with corners like the app's cards and not Material's sharp ones. */
 @Composable

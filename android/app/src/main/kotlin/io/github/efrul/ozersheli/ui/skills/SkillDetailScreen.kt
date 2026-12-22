@@ -47,6 +47,7 @@ import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.platform.Access
 import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
 import io.github.efrul.ozersheli.ui.common.AccessRow
+import io.github.efrul.ozersheli.ui.common.LoadingPage
 import io.github.efrul.ozersheli.ui.common.MenuItem
 import io.github.efrul.ozersheli.ui.common.OzerMenu
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
@@ -122,13 +123,7 @@ fun SkillDetailScreen(state: SkillDetailUiState, actions: SkillDetailActions, mo
     ) { padding ->
         val skill = state.skill
         if (skill == null) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) { if (!state.missing) LoadingIndicator() }
+            if (!state.missing) LoadingPage(Modifier.padding(padding))
             return@Scaffold
         }
         LazyColumn(
