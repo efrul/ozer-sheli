@@ -52,14 +52,8 @@ internal class EnumMatcher(entries: List<ListEntry>, private val fuzzy: HebrewFu
             for (i in keys.indices) {
                 val a = stripArticle(keys[i])
                 val b = stripArticle(phrase.keys[i])
-                if (a == b) continue
-                val max = fuzzy.maxCost(a, b)
-                if (max <= 0.0) {
-                    total = Double.MAX_VALUE
-                    break
-                }
-                val c = fuzzy.cost(a, b, max)
-                if (c > max) {
+                val c = fuzzy.distance(a, b)
+                if (c == null) {
                     total = Double.MAX_VALUE
                     break
                 }
@@ -67,14 +61,12 @@ internal class EnumMatcher(entries: List<ListEntry>, private val fuzzy: HebrewFu
             }
             if (total < Double.MAX_VALUE) best = HebrewFuzzy.penaltyFor(total)
         }
-        if (best == null && (keys.size > 1 || phrase.keys.size > 1)) {
-            val a = stripArticle(joined)
-            val b = stripArticle(phrase.joined)
-            val max = fuzzy.maxCost(a, b)
-            if (max > 0.0) {
-                val c = fuzzy.cost(a, b, max)
-                if (c <= max) best = HebrewFuzzy.penaltyFor(c)
-            }
+        // One word written as two, or two as one, with the same letters but for a small slip: "ווי פיי" is "וויפי", and
+        // "תן לי" is not "תעלי". Phrases of as many words are compared word by word, each as loosely as its length
+        // allows: "לבית שמש" is not "לבית שלי".
+        if (best == null && keys.size != phrase.keys.size) {
+            best = fuzzy.distance(stripArticle(joined), stripArticle(phrase.joined))
+                ?.takeIf { it <= SMALL_SLIP }?.let(HebrewFuzzy::penaltyFor)
         }
         return best
     }
@@ -85,5 +77,8 @@ internal class EnumMatcher(entries: List<ListEntry>, private val fuzzy: HebrewFu
 
     private companion object {
         const val MAX_WORDS = 5
+
+        /** The most that the letters may differ when the spaces do too: a sound-alike letter, or two of ו and י. */
+        const val SMALL_SLIP = 0.5
     }
 }

@@ -170,6 +170,11 @@ data class Lexicon(
      * בשבע"), "בכל" ("בכל ערב שבת"), "בימי" ("בימי חול").
      */
     val recurringWords: List<String> = emptyList(),
+    /**
+     * Words that people say. One of them is what it is, and not a misspelling of a word it resembles: "קניון" is not
+     * "קנינו". Global only. See docs/nlu/stage1-rules.md §3.1.
+     */
+    val words: Set<String> = emptySet(),
 ) {
     /**
      * The lexicon one pack's templates see: this (global) lexicon plus [pack]'s entries. A pack adds and never replaces:
@@ -219,6 +224,7 @@ data class Lexicon(
         confusions = confusions + other.confusions,
         repeatMarkers = (repeatMarkers + other.repeatMarkers).distinct(),
         recurringWords = (recurringWords + other.recurringWords).distinct(),
+        words = words + other.words,
     )
 }
 
@@ -289,6 +295,8 @@ data class Specificity(
     val literalWords: Int = 0,
     /** Typed values that are items of a closed list ("שבת", "ט״ו בשבט" of the holidays), among [typedSlots]. */
     val listItems: Int = 0,
+    /** All of the tool's sentence was said: no word, letter or value that it must have is missing. */
+    val whole: Boolean = false,
 ) {
     /** Words the template accounts for itself: as template words or as typed values. */
     val anchored: Int get() = typedSlots + literalWords
@@ -406,7 +414,12 @@ enum class CompoundKind { IMMEDIATE, AUTOMATION }
 
 enum class Repeat { ONCE, ALWAYS }
 
-/** A request with several parts: sequence, immediate condition or trigger. See docs/nlu/stage1-rules.md §5. */
+/**
+ * A request with several parts: sequence, immediate condition or trigger. See docs/nlu/stage1-rules.md §5.
+ *
+ * [marked]: a word says when the steps are done or whether they are ("כשאגיע הביתה", "אם הסוללה חלשה"). Without one it is
+ * only read that way: that "תדליק את הפנס בשבע" waits for an hour, or that a "ו" starts another request.
+ */
 data class CompoundInterpretation(
     val kind: CompoundKind,
     val trigger: Interpretation? = null,
@@ -414,6 +427,7 @@ data class CompoundInterpretation(
     val steps: List<Interpretation>,
     val repeat: Repeat = Repeat.ONCE,
     val score: Double,
+    val marked: Boolean = false,
 )
 
 data class NluConfig(
@@ -437,7 +451,9 @@ data class NluConfig(
      * at least as high and be more specific ([Specificity.dominates]): a generic tool that swallows the same words as
      * free text ("תפתח את {app}" for "תפתח את יומן השיחות") does not make a specific match ambiguous. A complete
      * reading also beats one that lacks a required value, when it accounts for the same words ([Specificity.covers]):
-     * "מה התאריך העברי" is today's date, not a conversion still waiting for its date.
+     * "מה התאריך העברי" is today's date, not a conversion still waiting for its date. When both lack one, so does the
+     * reading whose sentence was said in full ([Specificity.whole]): "מתי הרכבת" is the sentence that asks at which
+     * station, and only a part of "מתי הרכבת הביתה".
      */
     fun isClearWinner(top: Interpretation, runnerUp: Interpretation?): Boolean {
         if (top.score < executeThreshold) return false
@@ -449,7 +465,8 @@ data class NluConfig(
         val mine = top.specificity ?: return false
         val theirs = runnerUp.specificity ?: return false
         if (mine.dominates(theirs)) return true
-        return top.missing.isEmpty() && runnerUp.missing.isNotEmpty() && mine.covers(theirs)
+        if (runnerUp.missing.isEmpty() || !mine.covers(theirs)) return false
+        return top.missing.isEmpty() || (mine.whole && !theirs.whole)
     }
 
     /**

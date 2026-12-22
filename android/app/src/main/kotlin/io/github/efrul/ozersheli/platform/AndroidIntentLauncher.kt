@@ -27,6 +27,7 @@ class AndroidIntentLauncher(private val context: Context) : IntentLauncher {
         try {
             when (intent.target) {
                 IntentTarget.ACTIVITY -> {
+                    nameHomeScreen(android)
                     if (!canHandle(android)) return@withContext LaunchResult.NoHandler
                     context.startActivity(android)
                 }
@@ -54,7 +55,10 @@ class AndroidIntentLauncher(private val context: Context) : IntentLauncher {
     override fun handles(intent: ResolvedIntent): Boolean {
         val android = runCatching { toAndroidIntent(intent, context.packageName) }.getOrNull() ?: return false
         return when (intent.target) {
-            IntentTarget.ACTIVITY -> canHandle(android)
+            IntentTarget.ACTIVITY -> {
+                nameHomeScreen(android)
+                canHandle(android)
+            }
 
             // Android does not say who listens to a broadcast, so only an app that is named can be missing.
             IntentTarget.BROADCAST -> android.`package`?.let(::isInstalled) ?: true
@@ -65,6 +69,17 @@ class AndroidIntentLauncher(private val context: Context) : IntentLauncher {
 
     private fun isInstalled(packageName: String): Boolean =
         runCatching { context.packageManager.getPackageInfo(packageName, 0) }.isSuccess
+
+    /**
+     * Names the screen in an intent that asks for the home screen of an app (MAIN and LAUNCHER, with its package).
+     * Android starts only screens that declare DEFAULT when the intent does not name one, and home screens do not.
+     */
+    private fun nameHomeScreen(intent: Intent) {
+        val app = intent.`package` ?: return
+        val home = intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)
+        if (!home || intent.component != null) return
+        intent.component = context.packageManager.getLaunchIntentForPackage(app)?.component
+    }
 
     private fun canHandle(intent: Intent): Boolean =
         context.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY) != null ||

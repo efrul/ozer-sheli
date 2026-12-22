@@ -594,7 +594,8 @@ class DefaultAssistantEngine(
                 top == null ||
                     compound?.let { it.score > top.score && (complete(it) || top.missing.isNotEmpty()) } == true
             if (compound != null && compound.steps.isNotEmpty() && beatsTop) {
-                return handleCompound(compound, best.text, now)
+                val one = if (compound.marked) null else asOne(compound, broken = false, best.results, best.text, now)
+                return one ?: handleCompound(compound, best.text, now)
             }
         }
         val understood = top != null && top.score >= config.suggestThreshold
@@ -607,6 +608,19 @@ class DefaultAssistantEngine(
             is Decision.Ask -> offer(decision.options, said, now)
         }
     }
+
+    /**
+     * The question whether one other thing was meant by [utterance] than its parts ([compound]), when the guess is sure of
+     * it ([Decisions.asOne]); null when they are what was meant. As one request it reads as [results].
+     */
+    private suspend fun asOne(
+        compound: CompoundInterpretation,
+        broken: Boolean,
+        results: List<Interpretation>,
+        utterance: String,
+        now: LocalDateTime,
+    ): Response? = reading { decisions.asOne(utterance, compound.steps, broken, results, recognition(now)) }
+        ?.let { offer(it.options, utterance, now) }
 
     /** "לא" or "לא תודה" with nothing asked: "בסדר.", and the last run is no longer open to corrections. */
     private fun declined(text: String): Response? {
@@ -1097,7 +1111,10 @@ class DefaultAssistantEngine(
         val plan = PlanBuilder.compound(compound, utterance).let { if (automation) whenFired(it) else it }
         options.listener?.onPlan(plan)
         val incomplete = PlanValidator(registry, options.filters).validate(plan).isNotEmpty()
-        if (incomplete) return Response.NotUnderstood(Texts.PARTS_MISSING)
+        if (incomplete) {
+            return asOne(compound, broken = true, emptyList(), utterance, now)
+                ?: Response.NotUnderstood(Texts.PARTS_MISSING)
+        }
         // An automation too: once saved it also runs while the phone is locked, so saving it takes an unlocked one.
         heldBack(plan)?.let { return it }
         if (automation) return askToSave(plan, compound, now)

@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.nlu.lattice
 
 import io.github.efrul.ozersheli.nlu.text.HebrewLetters
 import io.github.efrul.ozersheli.nlu.text.HebrewNormalizer
+import io.github.efrul.ozersheli.nlu.text.KeyboardLayout
 import io.github.efrul.ozersheli.nlu.text.NormalizedText
 import io.github.efrul.ozersheli.nlu.text.Token
 import io.github.efrul.ozersheli.nlu.text.TokenType
@@ -163,7 +164,8 @@ internal class LatticeBuilder(private val vocabulary: Vocabulary, fillers: List<
 
     fun build(input: String): Lattice = build(HebrewNormalizer.normalize(input))
 
-    fun build(normalized: NormalizedText): Lattice {
+    fun build(input: NormalizedText): Lattice {
+        val normalized = withoutSlips(input)
         val tokens = Tokenizer.tokenize(normalized)
         val n = tokens.size
         val offsets = Array(n + 1) { TreeSet<Int>().apply { add(0) } }
@@ -196,6 +198,24 @@ internal class LatticeBuilder(private val vocabulary: Vocabulary, fillers: List<
         }
         return assemble(normalized, tokens, offsets, raw)
     }
+
+    /** [input] with each word that has a final letter inside it as the known word that was meant, if there is one. */
+    private fun withoutSlips(input: NormalizedText): NormalizedText {
+        var text = input.text
+        for (t in Tokenizer.tokenize(input)) {
+            if (t.type != TokenType.WORD || t.text.length != t.end - t.start) continue
+            val meant = KeyboardLayout.besideFinal(t.text).firstOrNull { isKnownWord(HebrewNormalizer.key(it)) }
+            if (meant != null) text = text.replaceRange(t.start, t.end, meant)
+        }
+        return input.withText(text)
+    }
+
+    /** Whether [key] is a known word, alone or after proclitic letters. */
+    private fun isKnownWord(key: String): Boolean = vocabulary.isKnown(key) ||
+        HebrewLetters.PROCLITIC_STACKS.any { stack ->
+            key.length - stack.length > MIN_PART && key.startsWith(stack) &&
+                vocabulary.isKnown(key.substring(stack.length))
+        }
 
     /**
      * The tokens after which the request has nothing but fillers and punctuation, from the end back (trailing

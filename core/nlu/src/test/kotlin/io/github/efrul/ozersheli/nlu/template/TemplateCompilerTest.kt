@@ -5,6 +5,7 @@ import io.github.efrul.ozersheli.nlu.Lexicon
 import io.github.efrul.ozersheli.nlu.SlotSpec
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.VerbForms
+import io.github.efrul.ozersheli.nlu.text.HebrewNormalizer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
@@ -185,5 +186,26 @@ class TemplateCompilerTest {
     @Test
     fun `an empty template is an error`() {
         assertEquals("template has no words or slots", assertThrows<TemplateSyntaxException> { compile("  ") }.reason)
+    }
+
+    @Test
+    fun `knows what is outside every optional part`() {
+        val nodes = compiler.compile("[~remind [<me>]] (שעון|פעמון <torch_word>) [ל]{time} [{text}]", intent).nodes
+
+        fun needed(kind: NodeKind) = nodes.filter { it.kind == kind }.map { it.toString() to it.needed }
+
+        fun words(vararg words: String) = words.joinToString("|", "(", ")") { HebrewNormalizer.key(it) }
+        assertEquals(
+            listOf(
+                words("תזכיר", "תזכירי", "הזכר", "להזכיר") to false,
+                words("לי", "לנו") to false,
+                words("שעון") to true,
+                words("פעמון") to true,
+                words("פנס", "הפנס") to true,
+            ),
+            needed(NodeKind.WORDS),
+        )
+        assertEquals(listOf("ל+" to false), needed(NodeKind.PROCLITIC))
+        assertEquals(listOf("{time}" to true, "{text}" to false), needed(NodeKind.SLOT))
     }
 }

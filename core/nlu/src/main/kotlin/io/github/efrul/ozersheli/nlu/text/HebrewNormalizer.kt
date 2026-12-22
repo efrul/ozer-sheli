@@ -32,6 +32,12 @@ class NormalizedText internal constructor(
         }
     }
 
+    /** The same input with [text], of the same length, as its normalized text: the map to the original stays. */
+    internal fun withText(text: String): NormalizedText {
+        require(text.length == this.text.length) { "the text must keep its length" }
+        return if (text == this.text) this else NormalizedText(original, text, offsets)
+    }
+
     override fun toString(): String = text
 }
 

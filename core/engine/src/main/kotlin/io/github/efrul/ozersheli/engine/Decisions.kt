@@ -59,6 +59,26 @@ class Decisions(
     }
 
     /**
+     * What to offer for [text] when it was read as several parts, [steps] being what they do and [results] what it says as
+     * one: "הוסף פגישה ליומן מחר בעשר" is no automation that adds to a list. Null unless the guess is sure of one other
+     * tool than all of theirs. When they are [broken], each of them is doubted: "מתי אגיע לנתניה אם אני יוצא עכשיו" is one
+     * question, and no condition with a step that lacks its place.
+     */
+    fun asOne(
+        text: String,
+        steps: List<Interpretation>,
+        broken: Boolean,
+        results: List<Interpretation>,
+        context: RecognitionContext,
+    ): Decision.Ask? {
+        val guess = guesser?.guess(text) ?: return null
+        val sure = guess.tools.firstOrNull() ?: return null
+        if (sure.probability < config.askThreshold || !mayOffer(sure.toolId)) return null
+        if (steps.any { it.toolId == sure.toolId || !(broken || isDoubted(it, guess, context)) }) return null
+        return ask(results, guess, text, context)
+    }
+
+    /**
      * Of speech [hypotheses] that no sentence reads, the one that is the most like a request, by the same weights as the
      * readings of the rules: [ranks], one for each.
      */

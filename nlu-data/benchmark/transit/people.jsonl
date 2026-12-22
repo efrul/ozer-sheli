@@ -1,0 +1,60 @@
+{"id": "massive-6403", "text": "איך להגיע לאנשהו", "tool": "navigate.to"}
+{"id": "massive-12134", "text": "מתי הרכבת הבאה לאשדוד", "tool": "moovidos.route"}
+{"id": "massive-12136", "text": "מה הדרך הטובה ביותר לחולון", "tool": "navigate.to"}
+{"id": "massive-12185", "text": "איפה תחנת רכבת", "tool": "moovidos.nearby_here"}
+{"id": "massive-12189", "text": "איך אני מגיע לתחנת הרכבת בשביל כרטיס", "tool": "navigate.to"}
+{"id": "massive-12240", "text": "כמו מה התנועה בנסיעה שלי הביתה בחמש", "tool": "map.traffic"}
+{"id": "massive-12245", "text": "מתי הרכבת הבאה ליבנה מאשקלון", "tool": "moovidos.route_from"}
+{"id": "massive-12247", "text": "תוכל בקשה לידע אותי על ארבע הרכבות הבאות המתוכננות לנס ציונה", "tool": "moovidos.route"}
+{"id": "massive-12251", "text": "השג לי את זמני רכבת מקומית ליעד אשדוד", "tool": "moovidos.route"}
+{"id": "massive-12252", "text": "באיזה שעה רכבות לירושלים יוצאות", "tool": "moovidos.route"}
+{"id": "massive-12260", "text": "תשיג לי כרטיס רכבת לאשדוד ליום חמישי הבא כמה שיותר מאוחר יותר טוב", "tool": null, "tags": ["out-of-scope"]}
+{"id": "massive-12261", "text": "ספרי לי מה האפשרויות שלי עבור רכבת לחיפה ביום רביעי או חמישי הבא", "tool": "moovidos.route"}
+{"id": "massive-12284", "text": "מתי הרכבת הבאה לרחוב הירקון", "tool": "moovidos.route"}
+{"id": "massive-12294", "text": "תראי לי את לוח הזמנים של הרכבת אל מוזיאון תל אביב", "tool": "moovidos.route"}
+{"id": "massive-12302", "text": "כווני אותי לתחנת רכבת הקרובה ביותר", "tool": "moovidos.nearby_here"}
+{"id": "massive-12303", "text": "זמן רכבת מיבנה לרחובות", "tool": "moovidos.route_from"}
+{"id": "massive-12354", "text": "תן לי את זמן הרכבת", "tool": "moovidos.next_here"}
+{"id": "massive-12367", "text": "מה הדרל הטובה ביותר לאשדוד", "tool": "navigate.to"}
+{"id": "massive-12368", "text": "איך אני מגיע לאשדוד", "tool": "navigate.to"}
+{"id": "massive-12376", "text": "מה הרכבת הראשונה לירושלים", "tool": "moovidos.last_to"}
+{"id": "massive-12402", "text": "מתי הרכבת הבאה לתל אביב יוצאת מפה", "tool": "moovidos.route"}
+{"id": "massive-12408", "text": "הוראות הגעה לחנות אפל הכי קרובה", "tool": "navigate.to"}
+{"id": "massive-12419", "text": "המסלול הכי מהיר לאשדוד", "tool": "navigate.to"}
+{"id": "massive-12436", "text": "כמה זמן ייקח להגיע לשדה התעופה", "tool": "map.eta"}
+{"id": "massive-12437", "text": "מהי שעת הנסיעה לתיאטרון", "tool": "map.eta"}
+{"id": "massive-12438", "text": "מה הזמני רכבת לנסיעה מאשדוד ליבנה", "tool": "moovidos.route_from"}
+{"id": "massive-12439", "text": "איך אני מגיעה לראש פינה מתל אביב", "tool": "navigate.route"}
+{"id": "massive-12446", "text": "תוכל לומר לי את הזמנים בהם הרכבת עוזבת את נתניה", "tool": "moovidos.stop_named"}
+{"id": "massive-12455", "text": "מהם זמני הרכבת בעשרים ושלושה ליבנה", "tool": "moovidos.route_at"}
+{"id": "massive-12473", "text": "איך אני מגיע הביתה מפה", "tool": "navigate.home"}
+{"id": "massive-12484", "text": "באיזה שעה הרכבת עוזבת את רחובות", "tool": "moovidos.stop_named"}
+{"id": "massive-12504", "text": "באיזה שעה הרכבת עוזבת את אשדוד", "tool": "moovidos.stop_named"}
+{"id": "massive-12505", "text": "מתי רכבת אגד הבא לחיפה", "tool": "moovidos.route"}
+{"id": "massive-12526", "text": "מה הדרך המהירה ביותר להגיע לארומה", "tool": "navigate.to"}
+{"id": "massive-12532", "text": "תוביל את הדרך למקום", "tool": "navigate.to"}
+{"id": "massive-12533", "text": "תני לי הוראות הגעה למקום", "tool": "navigate.to"}
+{"id": "massive-12550", "text": "איך מגיעים ללונה פארק", "tool": "navigate.to"}
+{"id": "massive-12581", "text": "מתי יוצאת היום הרכבת", "tool": "moovidos.next_here"}
+{"id": "massive-12623", "text": "יש לך את זמני הרכבת לחיפה", "tool": "moovidos.route"}
+{"id": "massive-12625", "text": "תוכל לתת לי זמני רכבת לתל אביב", "tool": "moovidos.route"}
+{"id": "massive-12634", "text": "מתי תצא הרכבת הבאה ליבנה", "tool": "moovidos.route"}
+{"id": "massive-12651", "text": "אני רוצה ללכת לבנק לאומי תן לי הכוונה", "tool": "navigate.to"}
+{"id": "massive-12707", "text": "חיפוש ניווט", "tool": "web.search"}
+{"id": "massive-12740", "text": "מה המסלול למקדונלס הכי קרוב", "tool": "navigate.to"}
+{"id": "massive-12741", "text": "איזה רחוב אני לוקח כדי להגיע למרכז העיר", "tool": "navigate.to"}
+{"id": "massive-12797", "text": "לוחות זמני רכבות בסיסת המיקום שלי", "tool": "moovidos.next_here"}
+{"id": "massive-12800", "text": "איפה הספרייה הציבורית", "tool": "map.nearby"}
+{"id": "massive-12817", "text": "איך אני מגיע לקניון", "tool": "navigate.to"}
+{"id": "massive-12824", "text": "רשום את כל זמני הרכבת ליפו", "tool": "moovidos.route"}
+{"id": "massive-12835", "text": "באיזה שעה הרכבת הרכבת למודיעין יוצאת", "tool": "moovidos.route"}
+{"id": "massive-12839", "text": "קח אותי לרוטשילד פינת הרצל", "tool": "navigate.to"}
+{"id": "massive-12840", "text": "מה הדרך הכי מהירה לתחנה מרכזית", "tool": "navigate.to"}
+{"id": "massive-12851", "text": "הראה לי כיווני דרך לבית שלי", "tool": "navigate.home"}
+{"id": "massive-12856", "text": "כיוונים בבקשה", "tool": "navigate.to"}
+{"id": "massive-12892", "text": "האם תוכל לרשום את רשימת הרכבות הנוסעות ליבנה ביום שאחרי", "tool": "moovidos.route"}
+{"id": "massive-12908", "text": "מתי הרכבת מגיעה ליבנה", "tool": "moovidos.route"}
+{"id": "massive-12923", "text": "הי באיזה שעה אני יכול לתפוס את הרכבת הכי קרובה אליי", "tool": "moovidos.next_here"}
+{"id": "massive-12930", "text": "חפשי את המפה לחנויות קרובות אלי", "tool": "map.nearby"}
+{"id": "massive-12932", "text": "אולי אני צריך הוראות הגעה לרחוב הרצל", "tool": "navigate.to"}
+{"id": "massive-13215", "text": "מה הדרך הכי מהירה לעבודה שלי בעיר התחתית בלי להכנס לפקק", "tool": "navigate.home"}

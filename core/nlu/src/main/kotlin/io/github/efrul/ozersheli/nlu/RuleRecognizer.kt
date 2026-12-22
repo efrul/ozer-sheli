@@ -17,6 +17,7 @@ import io.github.efrul.ozersheli.nlu.slots.HebrewBooleans
 import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
 import io.github.efrul.ozersheli.nlu.slots.MeaningfulWords
 import io.github.efrul.ozersheli.nlu.slots.SlotParsers
+import io.github.efrul.ozersheli.nlu.slots.WhenWords
 import io.github.efrul.ozersheli.nlu.template.CompiledTemplate
 import io.github.efrul.ozersheli.nlu.template.NodeKind
 import io.github.efrul.ozersheli.nlu.template.TemplateCompiler
@@ -50,7 +51,7 @@ class RuleRecognizer @JvmOverloads constructor(
     strict: Boolean = true,
 ) : Recognizer {
     private val intents: List<IntentSpec> = intents.toList()
-    private val fuzzy = HebrewFuzzy(lexicon.confusions)
+    private val fuzzy = HebrewFuzzy(lexicon.confusions, lexicon.words)
 
     /** One lexicon scope per distinct pack lexicon (scope 0: the global lexicon alone). */
     private val scopeLexicons: List<Lexicon>
@@ -58,8 +59,8 @@ class RuleRecognizer @JvmOverloads constructor(
     private val parsers: List<SlotParsers>
     private val templates: List<CompiledTemplate>
 
-    /** [slotKey]s of the templates that cannot be matched in full without a slot ([CompiledTemplate.needsSlot]). */
-    private val slotTemplates: Set<String>
+    /** The slots that a template cannot be matched in full without ([CompiledTemplate.neededSlots]), by [slotKey]. */
+    private val neededSlots: Map<String, Set<String>>
     private val vocabulary: Vocabulary
     private val latticeBuilder: LatticeBuilder
     private val respacer: Respacer
@@ -120,8 +121,8 @@ class RuleRecognizer @JvmOverloads constructor(
         }
         templates = compiled
         compileErrors = errors
-        slotTemplates = compiled.filter { it.needsSlot }
-            .mapTo(HashSet()) { slotKey(this.intents[it.intentIndex].toolId, it.source) }
+        neededSlots = compiled.filter { it.neededSlots.isNotEmpty() }
+            .associate { slotKey(this.intents[it.intentIndex].toolId, it.source) to it.neededSlots }
 
         // Vocabulary: every word any scope knows.
         val words = HashSet<String>()
@@ -154,6 +155,8 @@ class RuleRecognizer @JvmOverloads constructor(
 
         val startWords = HashSet<String>()
         for (t in templates) startWords += firstWords(t)
+        val slots = this.intents.associate { it.toolId to it.slots }
+        fun needed(reading: Interpretation) = neededSlots[slotKey(reading.toolId, reading.matchedSentence)].orEmpty()
         compound = CompoundRecognizer(
             lexicon = lexicon,
             config = config,
@@ -161,7 +164,15 @@ class RuleRecognizer @JvmOverloads constructor(
             infinitives = verbForms - commandForms,
             startWords = startWords,
             kindOf = { toolId -> kinds[toolId] ?: IntentKind.ACTION },
-            needsSlot = { reading -> slotKey(reading.toolId, reading.matchedSentence) in slotTemplates },
+            needsSlot = { reading -> needed(reading).isNotEmpty() },
+            leavesOutItem = { reading ->
+                val spec = slots[reading.toolId].orEmpty()
+                needed(reading).any { it !in reading.params && spec[it]?.type == SlotType.ENUM }
+            },
+            isWhole = { reading ->
+                val spec = slots[reading.toolId].orEmpty()
+                reading.missing.all { spec[it]?.type == SlotType.DATETIME }
+            },
             recognizeSpan = { text, context -> recognizeRanked(text, context) },
             hasTriggers = this.intents.any { it.kind == IntentKind.TRIGGER },
         )
@@ -344,6 +355,7 @@ class RuleRecognizer @JvmOverloads constructor(
                 m.freeWords,
                 m.literalWords,
                 listItems = listItems(m),
+                whole = m.whole,
             ),
         )
     }
@@ -371,14 +383,14 @@ class RuleRecognizer @JvmOverloads constructor(
 
     /**
      * The part of a skipped run of words that carries a value (U12): a duration, a time, a date or a number
-     * ("לעשרים דקות", "בשמונה", "ביום ראשון", "3"), as said. Null when the run is only words with no value.
+     * ("לעשרים דקות", "בשמונה", "לפני שמונה", "ביום ראשון", "3"), as said. Null when the run is only words with no value.
      */
     private fun meaningful(run: List<String>): String? {
         for (len in run.size downTo 1) {
             for (from in 0..run.size - len) {
                 val words = run.subList(from, from + len)
                 val text = words.joinToString(" ")
-                if (MeaningfulWords.isValue(text)) return text
+                if (MeaningfulWords.isValue(text) || (len > 1 && WhenWords.say(words))) return text
             }
         }
         return null

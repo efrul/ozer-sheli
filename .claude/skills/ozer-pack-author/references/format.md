@@ -251,6 +251,9 @@ Extra types: `string` (default), `int`, `long`, `bool`, `double`, `stringList`, 
 installed, or no activity resolves the intent, the engine moves to `fallback`. When several apps can handle it and
 there is no `package`, the user's preferred app is used, otherwise a chooser.
 
+The home screen of an app is `action: android.intent.action.MAIN` with `categories: [android.intent.category.LAUNCHER]`
+and its `package`; the assistant fills in the name of the screen.
+
 `component` targets one exported component by name, even when its filter does not declare the action (a shortcut's
 target, a screen with no public action). Write it out, without placeholders, in the same package as `package`; find it
 with `adb shell dumpsys shortcut` or `dumpsys package <package>`. A pack that uses it starts `engine` at `>=0.3.0`.

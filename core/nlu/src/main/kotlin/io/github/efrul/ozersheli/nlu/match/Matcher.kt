@@ -12,8 +12,10 @@ import io.github.efrul.ozersheli.nlu.slots.HebrewNumbers
 import io.github.efrul.ozersheli.nlu.slots.HebrewWeekdays
 import io.github.efrul.ozersheli.nlu.slots.MeaningfulWords
 import io.github.efrul.ozersheli.nlu.slots.ParsedSlot
+import io.github.efrul.ozersheli.nlu.slots.QuestionWords
 import io.github.efrul.ozersheli.nlu.slots.SlotParsers
 import io.github.efrul.ozersheli.nlu.slots.SlotWords
+import io.github.efrul.ozersheli.nlu.slots.WhenWords
 import io.github.efrul.ozersheli.nlu.template.CompiledTemplate
 import io.github.efrul.ozersheli.nlu.template.NodeKind
 import io.github.efrul.ozersheli.nlu.template.TemplateNode
@@ -38,6 +40,8 @@ internal class TemplateMatch(
     val skipped: List<List<String>> = emptyList(),
     /** Values that are names the device knows ([io.github.efrul.ozersheli.nlu.SlotSpec.known]). */
     val knownNames: Int = 0,
+    /** Everything that the template must have was said: no word, letter or slot of it is missing. */
+    val whole: Boolean = false,
 )
 
 /**
@@ -87,6 +91,7 @@ internal class MatchContext(
         val parsed = parse(scope, spec, words, lattice.spanRaw(start, end))
             ?.takeUnless { spec.type == SlotType.WEEKDAYS && loneEvery(words) && !beforePartOfDay(end) }
             ?.takeUnless { spec.type in NUMBERS && continuesNumber(start, words) }
+            ?.takeUnless { spec.type in HOURS && startsWithNumberOfName(start, words) }
         typedCache[key] = parsed ?: NONE
         return parsed
     }
@@ -156,8 +161,13 @@ internal class MatchContext(
      * "חמישי" is not its text. Nor does one start with "תמיד" right after a weekday: "ביום שני תמיד" repeats.
      *
      * An entity does not start with a function word either ("של הבנק", "את השער"), holds no command verb
-     * ("ותכוון"), does not run on past the end of a sentence ("לסבתא. מה?": the contact is "סבתא"), and a contact, app
-     * or list is not just a number ("מאה ואחת", "0541234567"); a contact holds no digits at all.
+     * ("ותכוון"), does not run on past the end of a sentence ("לסבתא. מה?": the contact is "סבתא"), and is not just a
+     * number ("מאה ואחת", "0541234567"); a contact holds no digits at all.
+     *
+     * Nor is when something is done a part of a name ([endsWithWhen]): "לירושלים בשמונה בבוקר" goes to "ירושלים", and "אמא
+     * היום" is no contact. An installed app may be called so, and a list may be named for a day ("קניות לשבת"), not for
+     * an hour. Neither does a name go on into a question ("לירושלים מתי מגיעים"), nor up to a word that leads to an
+     * hour ("חיפה עד" of "חיפה עד תשע").
      */
     fun plausibleCapture(type: SlotType, start: Int, end: Int): Boolean {
         val key = (type.ordinal.toLong() shl 40) or (start.toLong() shl 20) or end.toLong()
@@ -182,9 +192,12 @@ internal class MatchContext(
         val keys = words.map { HebrewNormalizer.key(it) }
         for ((i, k) in keys.withIndex()) {
             val command = k in commandForms || (k.length > 2 && k[0] == 'ו' && k.substring(1) in commandForms)
-            if (command && !(type == SlotType.PLACE && startsPlaceName(keys, i))) return false
+            if (command && !(type == SlotType.PLACE && isInPlaceName(keys, i))) return false
         }
-        if (type == SlotType.PLACE) return true
+        if (type != SlotType.LIST && keys.indices.any { asksIn(keys, it) }) return false
+        val installed = { type == SlotType.APP && apps.distance(words) != null }
+        if (endsWithWhen(words, start, end, type) && !installed()) return false
+        if (type == SlotType.PLACE) return isPlaceName(words, keys, start, end)
         val numeric = setOf(TokenType.NUMBER, TokenType.PHONE, TokenType.TIME, TokenType.DATE, TokenType.URL)
         val tokens = lattice.tokens
         val first = lattice.tokenOf(start)
@@ -194,15 +207,97 @@ internal class MatchContext(
         return HebrewNumbers.parseWords(words) == null
     }
 
+    /**
+     * Whether [words], with the [keys], from [start] to [end], may be the whole name of a place. "הבאה" of "הרכבת הבאה
+     * לעכו" says which train, "קו 71" of "עם קו 71 לרמות" which bus, and "תחנת" of "תחנת הרכבת" needs the word after it.
+     */
+    private fun isPlaceName(words: List<String>, keys: List<String>, start: Int, end: Int): Boolean {
+        val first = lattice.tokenOf(start)
+        if (HebrewNormalizer.key(lattice.tokens[first].text) in WHICH_ONE) return false
+        if (SlotWords.matches(keys.last(), BEFORE_REST_OF_NAME) && wordFrom(end)) return false
+        val before = lattice.tokens.getOrNull(first - 1)?.let { HebrewNormalizer.key(it.text) }
+        val ofLine = words.indices.any { i ->
+            (if (i == 0) before else keys[i - 1]) == LINE && isWholeNumber(listOf(words[i]))
+        }
+        return !ofLine && !cutsNumberOff(keys.last(), end) && !isWholeNumber(words)
+    }
+
+    /** "שתיים" and "6" are no place. Two numbers may be one: "32.08, 34.78" is a point on the map. */
+    private fun isWholeNumber(words: List<String>): Boolean = HebrewNumbers.parseWords(words)?.let { it % 1.0 } == 0.0
+
     /** Whether [word] is a thing in a house or a car ("הדלת", "חלון"): what is opened there is not an app. */
     private fun isThing(word: String): Boolean {
         val key = HebrewNormalizer.key(word)
         return key in THINGS || (key.length > 2 && key[0] == 'ה' && key.substring(1) in THINGS)
     }
 
-    /** Whether [keys] has, from [i], a place whose name starts with a command word ("פתח תקווה"). */
-    private fun startsPlaceName(keys: List<String>, i: Int): Boolean =
-        i + 1 < keys.size && (keys[i] + " " + keys[i + 1]) in PLACES_LIKE_COMMANDS
+    /** Whether [keys] has at [i] a command word that is of a place's name ("פתח תקווה", "כיכר השבת"). */
+    private fun isInPlaceName(keys: List<String>, i: Int): Boolean =
+        (i + 1 < keys.size && (keys[i] + " " + keys[i + 1]) in PLACES_LIKE_COMMANDS) ||
+            (i > 0 && (keys[i - 1] + " " + keys[i]) in PLACES_LIKE_COMMANDS)
+
+    /** Whether a question starts at [i] of [keys]: "לירושלים | מתי מגיעים", and not "כפר כמה", which is a place. */
+    private fun asksIn(keys: List<String>, i: Int): Boolean =
+        QuestionWords.asks(keys[i]) && !(i > 0 && (keys[i - 1] + " " + keys[i]) in PLACES_LIKE_QUESTIONS)
+
+    /**
+     * Whether a name of [type] that is [words], from [start] to [end], ends with when something is done
+     * ([WhenWords.say]), or is nothing else. For a list only an hour is that ([WhenWords.sayHour]).
+     */
+    private fun endsWithWhen(words: List<String>, start: Int, end: Int, type: SlotType): Boolean {
+        if (WhenWords.leadsToHour(words.last()) || WhenWords.isPartOfDay(words)) return true
+        val last = lattice.tokenOf(end)
+        return (lattice.tokenOf(start) + 1 until last).any { last in whenFrom(type, it) } ||
+            saysWhen(type, words, before = null)
+    }
+
+    /**
+     * Whether [words], after the word [before] of a name of [type], say when something is done. A person is named for no
+     * day: "ישראל היום" is a newspaper, and "תתקשר לישראל היום" a call.
+     */
+    private fun saysWhen(type: SlotType, words: List<String>, before: String?): Boolean = when (type) {
+        SlotType.LIST -> WhenWords.sayHour(words, before)
+        SlotType.CONTACT -> WhenWords.say(words)
+        else -> WhenWords.say(words, before)
+    }
+
+    private val whenCache = HashMap<Int, List<Int>>()
+
+    /** Where words end that start at token [first], after a name of [type] or in it, and say when something is done. */
+    fun whenFrom(type: SlotType, first: Int): List<Int> {
+        val kind = if (type == SlotType.LIST || type == SlotType.CONTACT) type.ordinal else SlotType.PLACE.ordinal
+        return whenCache.getOrPut(kind * lattice.tokens.size + first) {
+            val tokens = lattice.tokens
+            if (tokens[first].type == TokenType.PUNCT) return@getOrPut emptyList()
+            val before = tokens.subList(0, first).lastOrNull { it.type != TokenType.PUNCT }?.text
+            (first + 1..minOf(first + WhenWords.MAX_WORDS, tokens.size)).filter { last ->
+                tokens[last - 1].type != TokenType.PUNCT && saysWhen(type, words(first, last), before)
+            }
+        }
+    }
+
+    private fun words(first: Int, last: Int): List<String> =
+        lattice.tokens.subList(first, last).filter { it.type != TokenType.PUNCT }.map { it.text }
+
+    /** Whether a place that ends with [last] at [end] leaves out the number of its name: "באר" of "באר שבע בבוקר". */
+    private fun cutsNumberOff(last: String, end: Int): Boolean {
+        if (!SlotWords.matches(last, BEFORE_NUMBER_OF_NAME)) return false
+        val next = lattice.tokens.getOrNull(lattice.tokenOf(end)) ?: return false
+        return HebrewNumbers.parseWords(listOf(next.text)) != null
+    }
+
+    /**
+     * Whether [words] start at [start] with the number of the name before them, which is no hour: "לדוד מבאר | שבע",
+     * "חבילה מקומה | 3". With its part of the day or its minutes it is one ("מתחנה | 8 בערב"), but not after a word that
+     * is no name without its number ("לבאר | שבע בבוקר").
+     */
+    private fun startsWithNumberOfName(start: Int, words: List<String>): Boolean {
+        if (!lattice.isBoundary(start) || !WhenWords.isNumber(words.first())) return false
+        val before = lattice.tokens.getOrNull(lattice.tokenOf(start) - 1)?.text ?: return false
+        if (SlotWords.matches(before, ONLY_WITH_NUMBER, NO_ARTICLE)) return true
+        return SlotWords.matches(before, NUMBERED, NO_ARTICLE) &&
+            words.indices.none { WhenWords.isWholeClock(words.subList(0, it + 1)) }
+    }
 
     /** Whether the word before [node] is a number ("שלוש", "10"). */
     private fun afterNumber(node: Int): Boolean {
@@ -389,6 +484,9 @@ internal class MatchContext(
         return p
     }
 
+    /** Whether [input], with the letters of [expected] but for ו and י, may be a way to spell it. */
+    fun maySpell(input: String, expected: String): Boolean = fuzzy.maySpell(input, expected)
+
     private companion object {
         /** [installedApp]'s cache entry for a span that names no installed app. */
         const val NOT_AN_APP = -1.0
@@ -399,7 +497,7 @@ internal class MatchContext(
         val ENTITY_STOP_FIRST: Set<String> = setOf(
             "את", "אותי", "אותו", "אותה", "אותנו", "אותם", "של", "על", "עם", "אל", "מה", "מי", "זה", "זאת", "זו",
             "כמה", "איך", "למה", "מתי", "איפה", "אם", "כי", "גם", "רק", "אבל", "או", "לי", "לך", "לו", "לה", "לנו",
-            "לכם", "להם", "יש", "אין", "לא", "הזה", "הזאת",
+            "לכם", "להם", "יש", "אין", "לא", "הזה", "הזאת", "אני", "אנחנו",
         ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
 
         /**
@@ -413,11 +511,47 @@ internal class MatchContext(
         ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
 
         /**
-         * Places whose name starts with a word that is also a command ("פתח" is "open"): a place may hold them, though
-         * an entity holds no command verb otherwise.
+         * Places whose name has a word that is also a command ("פתח" is "open", "השבת" is "disable"): a place may hold
+         * them, though an entity holds no command verb otherwise.
          */
-        val PLACES_LIKE_COMMANDS: Set<String> = setOf("פתח תקווה", "פתח תקוה")
+        val PLACES_LIKE_COMMANDS: Set<String> = setOf("פתח תקווה", "פתח תקוה", "כיכר השבת")
             .mapTo(HashSet()) { name -> name.split(' ').joinToString(" ") { HebrewNormalizer.key(it) } }
+
+        /** Places whose name ends with a word that is also a question. */
+        val PLACES_LIKE_QUESTIONS: Set<String> = setOf("כפר כמה")
+            .mapTo(HashSet()) { name -> name.split(' ').joinToString(" ") { HebrewNormalizer.key(it) } }
+
+        /** Words that a number after them completes to a place: "באר שבע", "קריית שמונה", "כביש 6", "טרמינל 3". */
+        val BEFORE_NUMBER_OF_NAME: Set<String> = setOf(
+            "באר", "קריית", "קרית", "כביש", "מספר", "טרמינל", "שער", "רציף", "בניין", "קומה", "תחנה", "חניון",
+        ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+        /** Those of them that are no name without it: "באר שבע", "קריית ארבע". */
+        val ONLY_WITH_NUMBER: Set<String> = setOf("באר", "קריית", "קרית").mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+        /** Words whose number says which one it is, of a place or not: "קו 5", "חדר 7", "פרק 3". */
+        val NUMBERED: Set<String> = BEFORE_NUMBER_OF_NAME +
+            setOf("קו", "אוטובוס", "חדר", "דירה", "כיתה", "פרק", "עמוד", "דף", "סעיף").map { HebrewNormalizer.key(it) }
+
+        /** The letters before such a word. After "ה" it has no number: "מהתחנה 8" is at eight. */
+        const val NO_ARTICLE: String = "ובלכמ"
+
+        /** Slots of an hour, which is not the number of a name ([MatchContext.parseTyped]). */
+        val HOURS: Set<SlotType> = setOf(SlotType.TIME, SlotType.DATETIME)
+
+        /** Words that are no name of a place without the one after them ("תחנת הרכבת", "רמת גן"). */
+        val BEFORE_REST_OF_NAME: Set<String> = setOf(
+            "תחנת", "שכונת", "קריית", "קרית", "רמת", "גבעת", "פסגת", "נחלת", "אוניברסיטת", "מכללת", "ישיבת", "עיריית",
+            "מסעדת", "רחוב",
+        ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+        /** The word before the number of a bus ("קו 71"). */
+        val LINE: String = HebrewNormalizer.key("קו")
+
+        /** What is said of a bus or a branch, and starts no name of a place: "הבאה" of "הרכבת הבאה לעכו". */
+        val WHICH_ONE: Set<String> = setOf(
+            "הבא", "הבאה", "הבאים", "הבאות", "האחרון", "האחרונה", "האחרונים", "האחרונות", "הראשון", "הראשונה",
+        ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
 
         /** Words no capture ends with ("השער של", "לשים את הפח כל"). */
         val STOP_LAST: Set<String> = setOf("את", "של", "על", "עם", "אל", "גם", "או", "אם", "כי", "כל")
@@ -490,7 +624,7 @@ internal class MatchContext(
  * | installed app's name, in a template that is only `{app}` | 1/1 per word (0.9 when only the skeleton matches) | same |
  * | skipped filler | 0/0.1 per word, 0/0.05 per proclitic | – |
  * | skipped proclitic letter | 0/0.05 (ו ה ש), 0/0.3 (others) | – |
- * | skipped input word | 0/1 | – |
+ * | skipped input word | 0/1 (0/1.5 when it is a value; words that say when, right after a name, 0/1 together) | – |
  * | skipped template word / proclitic / slot | – | 0/1, 0/0.2 (0/0.6 before a free slot), 0/0.5 |
  *
  * The DP maximizes the additive surrogate `2·uM − 1.1·uT + 2·rM − 1.1·rT`; the final score of the best path is the
@@ -516,8 +650,12 @@ internal class Matcher(private val ctx: MatchContext) {
         val skipped: LatticeUnit? = null,
         /** Words of the template this reading did not find. */
         val missedWords: Int = 0,
-        /** Words of the template this reading found, other than question words ("מתי", "כמה"). */
+        /** Words, other than question words, and typed values that this reading found of those its template must have. */
         val contentWords: Int = 0,
+        /** Words, letters and slots of the template that this reading did not find. */
+        val missed: Int = 0,
+        /** The letter of the template before a name ("ל" of "ל{destination}") that this step did not find. */
+        val lostLead: TemplateNode? = null,
     )
 
     /** A capture made on the best path; materialized into a [SlotCapture] only for the winner. */
@@ -549,8 +687,15 @@ internal class Matcher(private val ctx: MatchContext) {
         val refs = ArrayList<CaptureRef>()
         val skipped = ArrayList<LatticeUnit>()
         var b: Best? = best
+        var lead: TemplateNode? = null
+        var nameWithoutLead = false
         while (b != null) {
-            b.capture?.let { refs += it }
+            b.lostLead?.let { lead = it }
+            b.capture?.let {
+                if (it.parsed == null && lead?.next?.contains(it.node.id) == true) nameWithoutLead = true
+                lead = null
+                refs += it
+            }
             b.skipped?.let { skipped += it }
             b = b.next
         }
@@ -559,14 +704,10 @@ internal class Matcher(private val ctx: MatchContext) {
             val capture = materialize(ref)
             captures += refs.getOrNull(i + 1)?.let { withWeekdayComplement(capture, ref, it) } ?: capture
         }
-        // Free text and a question word say nothing about which tool was meant: a reading that finds no other word
-        // of its template, misses one ("תחנה", "גימטריה"), and reads nothing but text is not this tool's (U13,
-        // stage1-rules §3). "מתי יום ההולדת של יעל" is no stop named "יום ההולדת של יעל".
-        if (best.missedWords > 0 && best.contentWords == 0 && captures.isNotEmpty() &&
-            captures.all { it.free && it.value is SlotValue.Text }
-        ) {
-            return null
-        }
+        // Free text, a question word and a word that the template only allows say nothing about which tool was meant: a
+        // reading that misses a word ("תחנה", "גימטריה"), and finds nothing else that its template must have, is not
+        // this tool's (U13, stage1-rules §3). "מתי יום ההולדת של יעל" is no stop named "יום ההולדת של יעל".
+        if (best.missedWords > 0 && best.contentWords == 0) return null
         // Leaving part of the request to a free-text or entity slot costs once per reading, not per slot.
         val uT = best.uT + if (captures.any { it.free }) CAPTURE_COST else 0.0
         val user = if (uT <= 0.0) 1.0 else (best.uM / uT).coerceAtMost(1.0)
@@ -574,7 +715,7 @@ internal class Matcher(private val ctx: MatchContext) {
         val score = 2 * user * ref / (user + ref)
         return TemplateMatch(
             template,
-            score,
+            if (nameWithoutLead) minOf(score, NAME_WITHOUT_LEAD) else score,
             captures,
             user,
             ref,
@@ -582,6 +723,7 @@ internal class Matcher(private val ctx: MatchContext) {
             best.freeWords,
             best.literals,
             skipped = skippedSpans(skipped),
+            whole = best.missed == 0,
         )
     }
 
@@ -632,12 +774,12 @@ internal class Matcher(private val ctx: MatchContext) {
                     val penalty = wordPenalty(u, node) ?: continue
                     val rest = solve(s, u.to) ?: continue
                     val w = 1.0 - penalty
-                    val content = if (u.key in QUESTION_WORDS) 0 else 1
+                    val content = if (!node.needed || u.key in QUESTION_WORDS) 0 else 1
                     best = offer(best, rest, uM = w, uT = 1.0, rM = w, rT = 1.0, literals = 1, contentWords = content)
                 }
                 // Only a word that says which tool this is counts as missed ("תחנה", "גימטריה"), not "זה" of "מי זה".
                 val distinctive = if (node.keys.all { it in QUESTION_WORDS }) 0 else 1
-                solve(s, l)?.let { best = offer(best, it, rT = WORD_WEIGHT, missedWords = distinctive) }
+                solve(s, l)?.let { best = offer(best, it, rT = WORD_WEIGHT, missedWords = distinctive, missed = 1) }
             }
 
             NodeKind.PROCLITIC -> {
@@ -646,8 +788,9 @@ internal class Matcher(private val ctx: MatchContext) {
                     val w = PROCLITIC_WEIGHT
                     best = offer(best, rest, uM = w, uT = w + extra, rM = w, rT = w, literals = 1)
                 }
-                val skip = if (beforeFreeSlot(node)) SKIPPED_SLOT_PROCLITIC else PROCLITIC_WEIGHT
-                solve(s, l)?.let { best = offer(best, it, rT = skip) }
+                val lead = node.takeIf(::beforeFreeSlot)
+                val skip = if (lead != null) SKIPPED_SLOT_PROCLITIC else PROCLITIC_WEIGHT
+                solve(s, l)?.let { best = offer(best, it, rT = skip, missed = 1, lostLead = lead) }
             }
 
             NodeKind.SLOT -> {
@@ -656,7 +799,7 @@ internal class Matcher(private val ctx: MatchContext) {
                 val given = node.keys.isNotEmpty()
                 solve(s, l)?.let {
                     val cost = if (given) WORD_WEIGHT else SKIPPED_SLOT
-                    best = offer(best, it, rT = cost, missedWords = if (given) 1 else 0)
+                    best = offer(best, it, rT = cost, missedWords = if (given) 1 else 0, missed = 1)
                 }
             }
 
@@ -690,7 +833,8 @@ internal class Matcher(private val ctx: MatchContext) {
             if (!lattice.hasContent(l, m)) continue
             if (free) {
                 if (!ctx.plausibleCapture(spec.type, l, m)) continue
-                val rest = solve(node.id, m) ?: continue
+                val past = if (spec.type.isEntity) pastWhen(node.id, spec.type, k) else null
+                val rest = better(solve(node.id, m), past) ?: continue
                 val cost = EDGE_FILLER_COST * edgeFillers(l, m)
                 best = offer(best, rest, uT = cost, freeWords = words, capture = CaptureRef(node, l, m, words, null))
             } else {
@@ -707,6 +851,7 @@ internal class Matcher(private val ctx: MatchContext) {
                     rT = TYPED_SLOT_WEIGHT,
                     typed = 1,
                     capture = CaptureRef(node, l, m, words, parsed),
+                    contentWords = if (node.needed && spec.type !in WHEN_TYPES) 1 else 0,
                 )
             }
         }
@@ -745,9 +890,34 @@ internal class Matcher(private val ctx: MatchContext) {
                     freeWords = words - 1,
                     literals = 1,
                     capture = CaptureRef(node, l, m, words, null),
-                    contentWords = 1,
+                    contentWords = if (node.needed) 1 else 0,
                 )
             }
+        }
+        return best
+    }
+
+    /**
+     * The path from [node] on, past the words at token [first] that say when: after a name of [type] ("תתקשר לאמא | היום
+     * אחרי שמונה") they are one thing that this reading leaves out, however many words it takes to say it, so they cost
+     * as one word. What they say is still told ([TemplateMatch.skipped]).
+     */
+    private fun pastWhen(node: Int, type: SlotType, first: Int): Best? {
+        val tokens = lattice.tokens
+        if (first >= tokens.size) return null
+        var best: Best? = null
+        for (last in ctx.whenFrom(type, first)) {
+            var step = solve(node, lattice.boundaryNode(last)) ?: continue
+            for (k in last - 1 downTo first) {
+                if (tokens[k].type == TokenType.PUNCT) continue
+                val to = lattice.boundaryNode(k + 1)
+                // The "ב" of "ב-20 לחודש" is a token of its own, and no word.
+                val word = lattice.unitsFrom[lattice.boundaryNode(k)]
+                    .firstOrNull { it.to == to && (it.kind == UnitKind.WORD || it.kind == UnitKind.PROCLITIC) }
+                    ?: return best
+                step = extend(step, uT = if (k == first) WORD_WEIGHT else 0.0, skipped = word)
+            }
+            best = better(best, step)
         }
         return best
     }
@@ -909,7 +1079,9 @@ internal class Matcher(private val ctx: MatchContext) {
 
     private fun wordPenalty(u: LatticeUnit, node: TemplateNode): Double? {
         if (u.key in node.keys) return u.penalty
-        if (u.key.length >= MIN_SKELETON && u.skeleton.length >= MIN_SKELETON - 1 && u.skeleton in node.skeletons) {
+        if (u.key.length >= MIN_SKELETON && u.skeleton.length >= MIN_SKELETON - 1 && u.skeleton in node.skeletons &&
+            node.keys.any { HebrewNormalizer.skeleton(it) == u.skeleton && ctx.maySpell(u.key, it) }
+        ) {
             return SKELETON_PENALTY + u.penalty
         }
         if (!u.fuzzyEligible) return null
@@ -995,9 +1167,26 @@ internal class Matcher(private val ctx: MatchContext) {
         skipped: LatticeUnit? = null,
         missedWords: Int = 0,
         contentWords: Int = 0,
+        missed: Int = 0,
+        lostLead: TemplateNode? = null,
     ): Best? {
         if (best != null && rest.value + MATCH_GAIN * (uM + rM) - TOTAL_COST * (uT + rT) < best.value - EPS) return best
-        val step = extend(rest, uM, uT, rM, rT, typed, freeWords, literals, capture, skipped, missedWords, contentWords)
+        val step = extend(
+            rest,
+            uM,
+            uT,
+            rM,
+            rT,
+            typed,
+            freeWords,
+            literals,
+            capture,
+            skipped,
+            missedWords,
+            contentWords,
+            missed,
+            lostLead,
+        )
         return better(best, step)
     }
 
@@ -1026,6 +1215,8 @@ internal class Matcher(private val ctx: MatchContext) {
         skipped: LatticeUnit? = null,
         missedWords: Int = 0,
         contentWords: Int = 0,
+        missed: Int = 0,
+        lostLead: TemplateNode? = null,
     ): Best = Best(
         value = rest.value + MATCH_GAIN * (uM + rM) - TOTAL_COST * (uT + rT),
         uM = rest.uM + uM,
@@ -1040,6 +1231,8 @@ internal class Matcher(private val ctx: MatchContext) {
         skipped = skipped,
         missedWords = rest.missedWords + missedWords,
         contentWords = rest.contentWords + contentWords,
+        missed = rest.missed + missed,
+        lostLead = lostLead,
     )
 
     internal companion object {
@@ -1052,6 +1245,12 @@ internal class Matcher(private val ctx: MatchContext) {
         const val SKIPPED_SLOT = 0.5
         const val CAPTURE_COST = 0.1
         const val SKIPPED_SLOT_PROCLITIC = 0.6
+
+        /**
+         * The most that a reading scores when it took for a name words with no letter before them that says so: "האחרון"
+         * of "מתי האוטובוס האחרון" for "מתי <transit> ל{destination}". It is asked about, however long the template is.
+         */
+        const val NAME_WITHOUT_LEAD = 0.84
         const val EDGE_FILLER_COST = 0.2
         const val FILLER_COST = 0.1
         const val LIGHT_PROCLITIC = 0.05
@@ -1069,8 +1268,12 @@ internal class Matcher(private val ctx: MatchContext) {
         /** Words that ask, or only link them, and so say nothing about which tool a request is for. */
         private val QUESTION_WORDS: Set<String> = setOf(
             "מתי", "כמה", "מה", "מי", "איזה", "איזו", "אילו", "איפה", "למה", "האם", "באיזה", "באיזו", "בכמה",
-            "לאן", "מאיפה", "זה", "זאת", "יוצא", "יוצאת", "שווה", "יש",
+            "לאן", "מאיפה", "זה", "זאת", "יוצא", "יוצאת", "שווה", "יש", "עוד", "זמן", "דקות", "שעה",
         ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+        /** Values that a request to any tool may have: they do not say which one it is for. */
+        private val WHEN_TYPES: Set<SlotType> =
+            setOf(SlotType.TIME, SlotType.DATE, SlotType.DATETIME, SlotType.WEEKDAYS)
 
         private val ZERO = Best(0.0, 0.0, 0.0, 0.0, 0.0, 0, 0, 0, null, null)
 

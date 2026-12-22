@@ -1,21 +1,29 @@
 package io.github.efrul.ozersheli.platform
 
 import android.app.Application
+import android.content.ComponentName
 import android.content.Intent
+import android.content.IntentFilter
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.engine.ExtraValue
 import io.github.efrul.ozersheli.engine.IntentTarget
+import io.github.efrul.ozersheli.engine.LaunchResult
 import io.github.efrul.ozersheli.engine.ResolvedIntent
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36], application = Application::class)
 class AndroidIntentLauncherTest {
+    private val app = ApplicationProvider.getApplicationContext<Application>()
+
     @Test
     fun `builds an activity intent with data, extras and flags`() {
         val intent = AndroidIntentLauncher.toAndroidIntent(
@@ -81,6 +89,38 @@ class AndroidIntentLauncherTest {
             ResolvedIntent(action = Intent.ACTION_VIEW, component = "org.example.app/org.example.ui.Search"),
         )
         assertEquals("org.example.ui.Search", full.component?.className)
+    }
+
+    /** An app whose home screen has the filter that nearly every app has: MAIN and LAUNCHER, without DEFAULT. */
+    private fun installApp(home: ComponentName) {
+        val packages = shadowOf(app.packageManager)
+        packages.addActivityIfNotPresent(home)
+        packages.addIntentFilterForActivity(
+            home,
+            IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) },
+        )
+    }
+
+    private fun openHome(packageName: String) = runBlocking {
+        AndroidIntentLauncher(app).launch(
+            ResolvedIntent(
+                action = Intent.ACTION_MAIN,
+                packageName = packageName,
+                categories = listOf(Intent.CATEGORY_LAUNCHER),
+            ),
+        )
+    }
+
+    @Test
+    fun `opens the home screen of an app by its package`() {
+        val home = ComponentName("com.example.bus", "com.example.bus.Home")
+        installApp(home)
+        assertEquals(LaunchResult.Launched, openHome("com.example.bus"))
+        val started = shadowOf(app).nextStartedActivity
+        // Android looks for a screen with DEFAULT, which this one lacks, unless the intent names it.
+        assertEquals(home, started.component)
+        assertTrue(started.hasCategory(Intent.CATEGORY_LAUNCHER))
+        assertEquals(LaunchResult.NoHandler, openHome("com.example.not.installed"))
     }
 
     @Test

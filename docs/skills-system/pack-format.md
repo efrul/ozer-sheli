@@ -248,6 +248,9 @@ run:
 טיפוסי `extras`: `string` (ברירת מחדל), `int`, `long`, `bool`, `double`, `stringList`, `intList`.
 אם האפליקציה לא מותקנת, או ש-`resolveActivity` לא מוצא מטפל, עוברים ל-`fallback`.
 
+המסך הראשי של אפליקציה: `action: android.intent.action.MAIN`, `categories: [android.intent.category.LAUNCHER]` ו-`package`.
+את שם המסך האפליקציה ממלאת בעצמה, כי אנדרואיד מפעיל בלי שם רק מסך שמצהיר גם על `DEFAULT`, ומסכים ראשיים לא מצהירים.
+
 `component` פונה לרכיב אחד בשמו, גם כשהמסנן שלו לא מצהיר על ה-`action`: יעד של קיצור דרך, או מסך בלי פעולה ציבורית.
 אנדרואיד מאפשר את זה לכל רכיב מיוצא (`exported`). השם כתוב במפורש, בלי מצייני מקום, ומסך הסקירה בייבוא מראה אותו. מוצאים
 את השם ב-`adb shell dumpsys shortcut` או ב-`dumpsys package <package>` ([מחקר §12](../research/app-integrations.md#12-איך-חוזרים-על-הבדיקות)).

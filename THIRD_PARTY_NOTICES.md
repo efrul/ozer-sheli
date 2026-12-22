@@ -55,7 +55,7 @@
 
 | רכיב | רישיון | שימוש |
 |---|---|---|
-| MASSIVE 1.1 (Amazon), חלק he-IL, ובתוכו טקסט מ-SLURP | CC BY 4.0 | שני קבצים, בתוויות שמופו לכלים שלנו: 2,566 בקשות מחלק המבחן הן מבחן נפרד של ההבנה, ב-`nlu-data/benchmark/massive/`, ו-9,608 מחלק האימון הן מחומר הלימוד של השכבה הלומדת, ב-`nlu-data/phrasings/massive.tsv` (ה-README של כל תיקייה מפרט את המקור ואת השינויים). "MASSIVE" by Amazon, from https://github.com/alexa/massive, licensed under CC BY 4.0; localized from SLURP (https://github.com/pswietojanski/slurp), CC BY 4.0 |
+| MASSIVE 1.1 (Amazon), חלק he-IL, ובתוכו טקסט מ-SLURP | CC BY 4.0 | שלושה קבצים, בתוויות שמופו לכלים שלנו: 2,566 בקשות מחלק המבחן הן מבחן נפרד של ההבנה, ב-`nlu-data/benchmark/massive/`, ‏60 על רכבות ודרכים מחלקי המבחן והפיתוח הן ב-`nlu-data/benchmark/transit/people.jsonl`, ו-9,798 מחלק האימון הן מחומר הלימוד של השכבה הלומדת, ב-`nlu-data/phrasings/massive.tsv` (ה-README של כל תיקייה מפרט את המקור ואת השינויים). "MASSIVE" by Amazon, from https://github.com/alexa/massive, licensed under CC BY 4.0; localized from SLURP (https://github.com/pswietojanski/slurp), CC BY 4.0 |
 | multilingual-e5-small | MIT | מועמד למודל שלב 2. יופץ כקובץ נפרד, עם הרישיון בתוך המודל |
 
 מודל או חבילת כישורים שמיובאים מקובץ נושאים את הרישיון שלהם בשדה `license` של המניפסט.

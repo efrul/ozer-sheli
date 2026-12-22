@@ -2,6 +2,8 @@ package io.github.efrul.ozersheli.engine
 
 import io.github.efrul.ozersheli.engine.EngineFixtures.NOW
 import io.github.efrul.ozersheli.engine.EngineFixtures.interpretation
+import io.github.efrul.ozersheli.nlu.CompoundInterpretation
+import io.github.efrul.ozersheli.nlu.CompoundKind
 import io.github.efrul.ozersheli.nlu.Guess
 import io.github.efrul.ozersheli.nlu.InstalledApps
 import io.github.efrul.ozersheli.nlu.Interpretation
@@ -59,10 +61,19 @@ class GuessedToolsTest {
 
     private val torch = FakeBuiltin("torch.set")
     private val notes = FakeBuiltin("notes.create")
+    private val atTime = FakeBuiltin("trigger.time.at") { BuiltinResult(data = mapOf("text" to "ב-07:00")) }
     private val launcher = RecordingLauncher()
+    private val saved = mutableListOf<Plan>()
 
     private val on = SlotValue.Enum("on", "תדליק")
     private val milk = SlotValue.Text("לקנות חלב")
+
+    private val atSeven = CompoundInterpretation(
+        CompoundKind.AUTOMATION,
+        trigger = interpretation("trigger.time.at", "time" to SlotValue.Time(LocalTime.of(7, 0), "בשבע")),
+        steps = listOf(interpretation("notes.create", "text" to SlotValue.Text("פגישה"))),
+        score = 0.9,
+    )
 
     private val recognizer = TableRecognizer(
         single = mapOf(
@@ -80,6 +91,16 @@ class GuessedToolsTest {
                 interpretation("notes.create", "text" to milk, score = 0.8).copy(unparsed = listOf("בשמונה")),
             ),
             "תתקשר למשטרה" to listOf(interpretation("phone.emergency", "service" to SlotValue.Text("100"))),
+        ),
+        compound = mapOf(
+            "מה קורה אם אין חלב" to CompoundInterpretation(
+                CompoundKind.IMMEDIATE,
+                steps = listOf(Interpretation("notes.create", emptyMap(), 0.7, missing = listOf("text"))),
+                score = 0.75,
+                marked = true,
+            ),
+            "תרשום פגישה מחר בשבע" to atSeven,
+            "כשהשעה שבע תרשום פגישה" to atSeven.copy(marked = true),
         ),
         guessed = mapOf(
             "אני חייבת לקום בשש" to listOf(
@@ -101,9 +122,9 @@ class GuessedToolsTest {
             listOf(InstalledPack(EngineFixtures.pack), InstalledPack(more)),
             builtins = EngineFixtures.specs,
         ),
-        listOf(torch, notes),
+        listOf(torch, notes, atTime),
         launcher,
-        options = EngineOptions(guesser = guesser, apps = { apps }, privacy = gate),
+        options = EngineOptions(guesser = guesser, apps = { apps }, privacy = gate, automations = { saved.add(it) }),
     )
 
     private fun request(text: String, vararg alternatives: String) =
@@ -280,6 +301,52 @@ class GuessedToolsTest {
             .also { assertTrue("אבל לא את" in it.summary, it.summary) }
         guess = likely("reminders.create" to 0.6, "notes.create" to 0.3)
         assertEquals(listOf("reminders.create", "notes.create"), offered(engine(), request(text)))
+    }
+
+    @Test
+    fun `parts that lack something are one other request when the guess is sure of it`() = runTest {
+        val text = "מה קורה אם אין חלב"
+        guess = likely("web.search" to 0.95, "notes.create" to 0.01)
+        val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine().handle(request(text)))
+        assertEquals("התכוונתם לזה: חיפוש ברשת: מה קורה אם אין חלב?", asked.summary)
+        // Another tool of the same pack is another one too: the parts say nothing as they are.
+        guess = likely("torch.set" to 0.95)
+        assertInstanceOf(Response.NeedsConfirmation::class.java, engine().handle(request(text)))
+        // Not sure of it, sure of the very part that lacks something, sure that nothing fits, or with no guess at all.
+        val guesses = listOf(
+            likely("web.search" to 0.6, "notes.create" to 0.3),
+            likely("notes.create" to 0.95),
+            likely("notes.create" to 0.01).copy(none = 0.98),
+        )
+        for (one in guesses) {
+            guess = one
+            val answer = assertInstanceOf(Response.NotUnderstood::class.java, engine().handle(request(text)))
+            assertEquals(Texts.PARTS_MISSING, answer.say)
+        }
+        assertInstanceOf(Response.NotUnderstood::class.java, engine(guesser = null).handle(request(text)))
+    }
+
+    @Test
+    fun `an hour makes no automation of a request that the guess is sure is another`() = runTest {
+        val text = "תרשום פגישה מחר בשבע"
+        guess = likely("web.search" to 0.95, "notes.create" to 0.01)
+        val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine().handle(request(text)))
+        assertEquals("התכוונתם לזה: חיפוש ברשת: $text?", asked.summary)
+        assertTrue(saved.isEmpty())
+        // With a word that makes it one it is an automation, and so it is when the guess agrees, is not sure, or is sure
+        // of another tool of that pack.
+        engine().run {
+            handle(request("כשהשעה שבע תרשום פגישה"))
+            handle(request("כן"))
+        }
+        for (one in listOf(likely("notes.create" to 0.95), likely("web.search" to 0.7), likely("alarm.set" to 0.95))) {
+            guess = one
+            val engine = engine()
+            engine.handle(request(text))
+            engine.handle(request("כן"))
+        }
+        assertEquals(4, saved.size)
+        assertEquals(setOf(listOf("notes.create")), saved.map { plan -> plan.steps.map { it.call } }.toSet())
     }
 
     @Test

@@ -63,6 +63,7 @@ internal class SlotParsers(private val lexicon: Lexicon, private val fuzzy: Hebr
             SlotType.PERCENT -> HebrewNumbers.parsePercentWords(words)?.let { ParsedSlot(SlotValue.Number(it, raw)) }
 
             SlotType.DURATION -> HebrewDurations.parseWords(words)?.let { ParsedSlot(SlotValue.Duration(it, raw)) }
+                ?: HebrewDurations.minutesAlone(words)?.let { ParsedSlot(SlotValue.Duration(it, raw), NO_UNIT) }
 
             SlotType.TIME -> HebrewTimes.parseWords(words, now, spec.prefer)
                 ?.let { ParsedSlot(SlotValue.Time(it, raw)) }
@@ -110,6 +111,9 @@ internal class SlotParsers(private val lexicon: Lexicon, private val fuzzy: Hebr
             out += HebrewExpressions.vocabulary
             out
         }
+
+        /** The penalty of a length of time without its unit ("טיימר 15"): any reading that knows the unit is better. */
+        private const val NO_UNIT = 0.1
 
         /** True for slot types whose value is captured as text rather than parsed. */
         fun isFreeText(type: SlotType): Boolean = type == SlotType.TEXT || type.isEntity

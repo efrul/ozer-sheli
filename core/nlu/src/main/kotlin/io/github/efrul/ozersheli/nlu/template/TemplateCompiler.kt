@@ -26,6 +26,8 @@ internal class TemplateNode(
     val stack: String = "",
     val slotName: String = "",
     val slot: SlotSpec? = null,
+    /** Whether it is outside every optional part: "תחנה" of "[תראה] [לי] תחנה {code}", and not "תראה". */
+    val needed: Boolean = true,
 ) {
     val keys: Set<String> = words.keys
 
@@ -86,11 +88,11 @@ internal class CompiledTemplate(
     val literalKeys: Set<String> get() = nodes.flatMapTo(HashSet()) { it.keys }
 
     /**
-     * Whether a slot lies on every way through the template, so that a match without any slot value skipped it:
-     * "[היום] {days}" needs its slot, "<battery_word> (חלשה|נמוכה)" and "[של {kind}]" do not.
+     * The names of the slots that lie on every way through the template, so that a match without a value for one
+     * skipped it: "[היום] {days}" needs its slot, "<battery_word> (חלשה|נמוכה)" and "[של {kind}]" do not.
      */
-    val needsSlot: Boolean by lazy {
-        nodes.any { node -> node.kind == NodeKind.SLOT && !reachesEndWithout(node.id) }
+    val neededSlots: Set<String> by lazy {
+        nodes.filter { it.kind == NodeKind.SLOT && !reachesEndWithout(it.id) }.mapNotNullTo(HashSet()) { it.slotName }
     }
 
     private fun reachesEndWithout(skipped: Int): Boolean {
@@ -221,6 +223,9 @@ internal class TemplateCompiler(
         val nodes = ArrayList<TemplateNode>()
         private val edges = ArrayList<MutableSet<Int>>()
 
+        /** How many optional parts the element being compiled is in. */
+        private var optionalDepth = 0
+
         fun add(
             kind: NodeKind,
             words: NodeWords = NodeWords.NONE,
@@ -228,7 +233,7 @@ internal class TemplateCompiler(
             slotName: String = "",
             slot: SlotSpec? = null,
         ): TemplateNode {
-            val node = TemplateNode(nodes.size, kind, words, stack, slotName, slot)
+            val node = TemplateNode(nodes.size, kind, words, stack, slotName, slot, needed = optionalDepth == 0)
             nodes += node
             edges.add(LinkedHashSet())
             return node
@@ -330,6 +335,17 @@ internal class TemplateCompiler(
         }
 
         private fun group(
+            element: GroupElement,
+            frontier: List<Int>,
+            procliticGlue: Boolean,
+            rules: List<String>,
+        ): Result {
+            if (!element.optional) return alternatives(element, frontier, procliticGlue, rules)
+            optionalDepth++
+            return alternatives(element, frontier, procliticGlue, rules).also { optionalDepth-- }
+        }
+
+        private fun alternatives(
             element: GroupElement,
             frontier: List<Int>,
             procliticGlue: Boolean,

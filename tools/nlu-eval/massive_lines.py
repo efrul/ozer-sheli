@@ -29,7 +29,7 @@ TOPICS = {
     "general_joke": "joke", "play_game": "game", "music_likeness": "like", "music_dislikeness": "dislike",
     "iot_coffee": "coffee", "iot_cleaning": "vacuum", "iot_wemo_on": "plug_on", "iot_wemo_off": "plug_off",
     "iot_hue_lightchange": "light_color", "takeaway_order": "takeaway", "takeaway_query": "takeaway_status",
-    "transport_ticket": "ticket", "transport_taxi": "taxi",
+    "transport_ticket": "ticket", "transport_query": "ticket", "transport_taxi": "taxi",
 }
 # Of the taxi requests, read one by one, those that are not: an app, a phone number, a way to a town.
 NOT_TAXI = {"12804", "12805", "12545"}
