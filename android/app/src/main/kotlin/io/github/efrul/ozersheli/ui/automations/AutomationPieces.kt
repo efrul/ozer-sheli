@@ -208,9 +208,10 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
             }
 
             "trigger.zmanim" -> when (call.args.text("event")) {
-                "sunrise" -> OzerIcons.Sun
-                "sunset", "tzeit", "tzeit_rt" -> OzerIcons.Twilight
-                else -> OzerIcons.Candle
+                "sunset", "tzeit", "tzeit_rt", "plag" -> OzerIcons.Twilight
+                "chatzot_layla" -> OzerIcons.Moon
+                "candle_lighting", "havdalah", "fast_start", "fast_end" -> OzerIcons.Candle
+                else -> OzerIcons.Sun
             }
 
             "trigger.place.arrive" -> if (call.args.text("place") == "work") OzerIcons.Work else OzerIcons.Home

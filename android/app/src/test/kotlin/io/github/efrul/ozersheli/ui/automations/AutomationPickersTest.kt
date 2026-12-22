@@ -81,7 +81,7 @@ class AutomationPickersTest {
         compose.mainClock.advanceTimeBy(1_000)
         waiting().assertIsDisplayed()
         tools = loaded
-        compose.onNodeWithText("הדלקת נרות").assertIsSelected()
+        compose.onNodeWithText("הדלקת נרות").assertIsDisplayed()
         compose.onNodeWithText("שעה לפני").assertIsSelected()
         compose.onNodeWithText("חצי שעה לפני").performClick()
         compose.onNodeWithText("אישור").performClick()

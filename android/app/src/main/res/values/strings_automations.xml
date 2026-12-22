@@ -165,11 +165,31 @@
     <string name="pick_words">לכתוב במילים</string>
     <string name="pick_words_add">הוספה</string>
     <string name="pick_words_unclear">את זה לא הבנתי כפעולה אחת שלמה. אפשר לנסח אחרת, עם כל הפרטים.</string>
-    <string name="pick_sunrise">זריחה</string>
-    <string name="pick_sunset">שקיעה</string>
+    <!-- The times of the day, in the parts that the picker lists them by. -->
+    <string name="pick_zman_shabbat">שבת וחג</string>
     <string name="pick_candles">הדלקת נרות</string>
-    <string name="pick_havdalah">צאת שבת</string>
+    <string name="pick_havdalah">צאת שבת או חג</string>
+    <string name="pick_zman_morning">בבוקר</string>
+    <string name="pick_alot">עלות השחר</string>
+    <string name="pick_misheyakir">משיכיר</string>
+    <string name="pick_sunrise">זריחה</string>
+    <string name="pick_sof_shma">סוף זמן קריאת שמע</string>
+    <string name="pick_sof_tefila">סוף זמן תפילה</string>
+    <string name="pick_zman_noon">בצהריים</string>
+    <string name="pick_chatzot">חצות היום</string>
+    <string name="pick_mincha_gedola">מנחה גדולה</string>
+    <string name="pick_mincha_ketana">מנחה קטנה</string>
+    <string name="pick_plag">פלג המנחה</string>
+    <string name="pick_zman_night">בערב ובלילה</string>
+    <string name="pick_sunset">שקיעה</string>
     <string name="pick_tzeit">צאת הכוכבים</string>
+    <string name="pick_tzeit_rt">צאת הכוכבים לרבנו תם</string>
+    <string name="pick_chatzot_layla">חצות הלילה</string>
+    <string name="pick_zman_fast">צום</string>
+    <string name="pick_fast_start">תחילת הצום</string>
+    <string name="pick_fast_end">סוף הצום</string>
+    <string name="pick_opinion_mga">לפי המג״א</string>
+    <string name="pick_opinion_gra">לפי הגר״א</string>
     <!-- %1$s: "מחר ב-07:00". -->
     <string name="pick_next">בפעם הבאה: %1$s</string>
 

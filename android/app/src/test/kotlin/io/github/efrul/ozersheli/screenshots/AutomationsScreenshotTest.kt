@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -13,8 +14,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.builtins.TriggerZmanim
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.engine.AutomationTool
+import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.CallPreview
 import io.github.efrul.ozersheli.engine.ConditionNode
 import io.github.efrul.ozersheli.engine.PlanCall
@@ -47,6 +50,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDateTime
 
 /**
  * The automations (docs/design/screens.md §7): the list, paused, empty, what ran lately; and the page of one, with its
@@ -232,7 +236,7 @@ class AutomationsScreenshotTest {
         assertEquals("[1,2,3,4,5,6]", call.args["days"].toString())
     }
 
-    /** By one of the day's times: a ready while before it, or any other, which "זמן אחר…" asks for. */
+    /** By one of the day's times: all of them, with the hour of each, then a ready while before it, or any other. */
     @Test
     fun automationWhenZman() {
         val picked = mutableListOf<PlanCall>()
@@ -242,12 +246,13 @@ class AutomationsScreenshotTest {
                 page.name,
                 AutomationActions(
                     onTrigger = { picked += it },
-                    preview = { CallPreview(ok = true, data = mapOf("text" to "40 דקות לפני הדלקת הנרות")) },
+                    preview = { call -> zmanPreview(call) },
                 ),
             )
         }
         compose.onNodeWithText("זמן, מקום או חיבור").performClick()
         compose.onNodeWithText("זמני היום").performClick()
+        compose.captureScreen("automation_when_zmanim")
         compose.onNodeWithText("הדלקת נרות").performClick()
         compose.onNodeWithText("זמן אחר…").performClick()
         compose.captureScreen("automation_when_other")
@@ -271,6 +276,13 @@ class AutomationsScreenshotTest {
         assertEquals(mapOf("event" to "candle_lighting", "after" to "7200"), call.args.mapValues { it.value.text() })
     }
 
+    /** As the engine answers: the trigger itself says when it comes. */
+    private suspend fun zmanPreview(call: PlanCall): CallPreview {
+        val args = call.args.mapValues { (_, value) -> value.text() }
+        val result = TriggerZmanim().invoke(args, BuiltinContext(LocalDateTime.of(2026, 12, 22, 10, 0)))
+        return CallPreview(result.ok, result.data)
+    }
+
     /** One that was saved, or said: its time is on the form, also when it is not one of the ready ones. */
     @Test
     fun aSavedTimeAfterAZmanIsOnTheForm() {
@@ -292,6 +304,10 @@ class AutomationsScreenshotTest {
         }
         compose.onNodeWithText(page.trigger!!.piece.text).performClick()
         compose.onNodeWithText("20 דקות אחרי").assertIsSelected()
+        compose.onNodeWithText("שעה לפני").performClick()
+        // "חזרה" is to all the times, and another one keeps how long before it.
+        compose.onAllNodesWithContentDescription("חזרה").onLast().performClick()
+        compose.onNodeWithText("צאת שבת או חג").assertIsDisplayed().performClick()
         compose.onNodeWithText("שעה לפני").performClick()
         // An hour is opened as minutes, to be changed a little.
         compose.onNodeWithText("זמן אחר…").performClick()

@@ -66,6 +66,10 @@ lists:
       he: [תחילת הצום, כניסת הצום, תחילת התענית, הצום מתחיל, מתחיל הצום, נכנס הצום, הצום נכנס]
     - id: fast_end
       he: [סוף הצום, צאת הצום, יציאת הצום, הצום נגמר, נגמר הצום, יוצא הצום, הצום יוצא, סוף התענית]
+  # Whose opinion a zman with two is by: סוף זמן קריאת שמע and סוף זמן תפילה.
+  zman_opinion:
+    - { id: mga, he: [המג״א, המגא, מג״א, מגן אברהם, המגן אברהם] }
+    - { id: gra, he: [הגר״א, הגרא, גר״א, הגאון מווילנא, הגאון] }
   # Days by name, as condition.weekday takes them. Shabbat is not here: "אם היום שבת" is condition.is_shabbat.
   weekday:
     - { id: sunday, he: [ראשון, יום ראשון, יום א׳] }
@@ -146,16 +150,17 @@ tools:
       before: { type: duration, required: false }
       after: { type: duration, required: false }
       days: { type: weekdays, required: false }
+      opinion: { type: enum, list: zman_opinion, required: false }
     run: { builtin: trigger.zmanim }
     say:
       he: "{result.text}"
       he.fail: "לא הצלחתי לחשב את הזמן. כדאי לבחור עיר בהגדרות."
     sentences:
       he:
-        - "[{days}] {before} לפני [ש]{event}"
-        - "[{days}] {after} (אחרי|לאחר|אחר) [ש]{event}"
-        - "{days} [(ב|עם)] {event}"
-        - "[(כל|בכל)] [(ב|עם)] {event}"
+        - "[{days}] {before} לפני [ש]{event} [לפי {opinion}]"
+        - "[{days}] {after} (אחרי|לאחר|אחר) [ש]{event} [לפי {opinion}]"
+        - "{days} [(ב|עם)] {event} [לפי {opinion}]"
+        - "[(כל|בכל)] [(ב|עם)] {event} [לפי {opinion}]"
         # "כשמגיעה השקיעה", "כשמגיע הזמן של צאת השבת": the zman comes, nobody arrives anywhere (U12).
         - "(מגיע|מגיעה|יגיע|תגיע|מתחיל|מתחילה) [הזמן של|זמן|שעת] {event}"
         - "{event} (מגיע|מגיעה|מתחיל|מתחילה)"
@@ -183,6 +188,10 @@ tools:
       - text: "יוצא הצום"
         params: { event: fast_end }
       - "בחצות הלילה"
+      - text: "עשר דקות לפני סוף זמן קריאת שמע לפי הגר״א"
+        params: { event: sof_shma, before: 600, opinion: gra }
+      - text: "כל יום בפלג המנחה"
+        params: { event: plag }
       - "רבע שעה לפני כניסת שבת"
       - text: "במוצאי שבת"
         params: { event: havdalah }

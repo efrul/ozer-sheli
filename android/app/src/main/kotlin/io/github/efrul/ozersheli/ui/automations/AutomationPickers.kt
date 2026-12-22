@@ -29,7 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -78,11 +78,9 @@ import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.skills.ParamValues
 import io.github.efrul.ozersheli.ui.common.HoursDialog
 import io.github.efrul.ozersheli.ui.common.LoadingPage
-import io.github.efrul.ozersheli.ui.common.OffsetDialog
 import io.github.efrul.ozersheli.ui.common.Panel
 import io.github.efrul.ozersheli.ui.common.PanelButtons
 import io.github.efrul.ozersheli.ui.common.TimeDialog
-import io.github.efrul.ozersheli.ui.common.offsetText
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -210,16 +208,19 @@ private fun PartPanel(
         mutableStateOf(current?.let { call -> tiles?.firstOrNull { it.opens.asksFor(call) } })
     }
     val open = tile
-    val back = { tile = null }
+    // Of the day's times, the one whose form is open. Until one is chosen they are all listed.
+    var zman by remember(tiles == null) { mutableStateOf(ZmanEvent.of(current)) }
+    val listed = open?.opens == Opens.Zman && zman == null
+    val back = { if (open?.opens == Opens.Zman && zman != null) zman = null else tile = null }
     // What the form of a step was last made of; "אישור" picks it.
-    var made by remember(open) { mutableStateOf<PlanCall?>(null) }
-    val form = open != null && open.opens !is Opens.Options
+    var made by remember(open, zman) { mutableStateOf<PlanCall?>(null) }
+    val form = open != null && open.opens !is Opens.Options && !listed
     Panel(
         onDismiss = onDismiss,
         title = when (open?.opens) {
             null -> title
             Opens.Clock -> stringResource(R.string.pick_clock_title)
-            Opens.Zman -> stringResource(R.string.pick_zman_title)
+            Opens.Zman -> stringResource(zman?.label ?: R.string.pick_zman_title)
             Opens.Hours -> stringResource(R.string.pick_hours_title)
             Opens.Days -> stringResource(R.string.pick_days_title)
             else -> open.label.said()
@@ -267,7 +268,10 @@ private fun PartPanel(
 
             Opens.Clock -> ClockForm(given, preview) { made = it }
 
-            Opens.Zman -> ZmanForm(given, preview) { made = it }
+            Opens.Zman -> when (val event = zman) {
+                null -> ZmanList(preview, onPick = { zman = it })
+                else -> key(event) { ZmanForm(event, given, preview) { made = it } }
+            }
 
             Opens.Hours -> HoursForm(given, preview) { made = it }
 
@@ -281,7 +285,7 @@ private fun PartPanel(
 /** Whether this asks for the values of [call], and so changes it in place of starting anew. */
 private fun Opens.asksFor(call: PlanCall): Boolean = when (this) {
     Opens.Clock -> call.call == "trigger.time.at"
-    Opens.Zman -> call.call == "trigger.zmanim" && call.args.text("event") in ZMANIM.map { it.second }
+    Opens.Zman -> ZmanEvent.of(call) != null
     Opens.Hours -> call.call == "condition.time.between" && "period" !in call.args
     Opens.Days -> call.call == "condition.weekday" && "day" !in call.args
     is Opens.Values -> call.call == tool.id
@@ -303,44 +307,6 @@ private fun ColumnScope.ClockForm(given: Map<String, JsonElement>, preview: Prev
     Row(Modifier.fillMaxWidth(), Arrangement.Center) { TimeBox(time, onTime = { time = it }, big = true) }
     WeekdayCircles(days, onDays = { days = it })
     Said(call, preview, once = days.isEmpty(), onMade)
-}
-
-/** One of the day's times, or any while before or after it. */
-@Composable
-private fun ColumnScope.ZmanForm(given: Map<String, JsonElement>, preview: Preview, onMade: (PlanCall) -> Unit) {
-    var event by remember { mutableStateOf(given.text("event") ?: "sunset") }
-    // In seconds, and negative for after the time.
-    var before by remember {
-        mutableIntStateOf(given.seconds("before") - given.seconds("after") - given.seconds("offset"))
-    }
-    var asking by remember { mutableStateOf(false) }
-    val call = PlanCall(
-        "trigger.zmanim",
-        // What this form does not ask about (days, whose opinion) goes on as it was said.
-        given - setOf("before", "after", "offset") + ("event" to JsonPrimitive(event)) + when {
-            before > 0 -> mapOf("before" to JsonPrimitive(before))
-            before < 0 -> mapOf("after" to JsonPrimitive(-before))
-            else -> emptyMap()
-        },
-    )
-    Choices(ZMANIM.map { it.second }, event, { id -> stringResource(ZMANIM.first { it.second == id }.first) }) {
-        event = it
-    }
-    Choices(BEFORE, before, { offsetText(it) }, more = {
-        val other = before !in BEFORE
-        FilterPill(if (other) offsetText(before) else stringResource(R.string.offset_other), other, { asking = true })
-    }) { before = it }
-    Said(call, preview, once = false, onMade)
-    if (asking) {
-        OffsetDialog(
-            before = before / MINUTE,
-            onBefore = {
-                asking = false
-                before = it * MINUTE
-            },
-            onDismiss = { asking = false },
-        )
-    }
 }
 
 @Composable
@@ -467,7 +433,7 @@ private fun FieldLabel(text: String) {
  * long as it does.
  */
 @Composable
-private fun ColumnScope.Said(call: PlanCall, preview: Preview, once: Boolean, onMade: (PlanCall) -> Unit) {
+internal fun ColumnScope.Said(call: PlanCall, preview: Preview, once: Boolean, onMade: (PlanCall) -> Unit) {
     var answer by remember { mutableStateOf<CallPreview?>(null) }
     LaunchedEffect(call) {
         onMade(call)
@@ -583,7 +549,7 @@ private fun WeekdayCircles(days: Set<Int>, onDays: (Set<Int>) -> Unit) {
 
 /** Pills to choose one of, on as many lines as they need, with [more] after them. */
 @Composable
-private fun <T> Choices(
+internal fun <T> Choices(
     options: List<T>,
     chosen: T?,
     label: @Composable (T) -> String,
@@ -651,21 +617,8 @@ private fun WordsField(
     )
 }
 
-private val ZMANIM = listOf(
-    R.string.pick_candles to "candle_lighting",
-    R.string.pick_havdalah to "havdalah",
-    R.string.pick_sunrise to "sunrise",
-    R.string.pick_sunset to "sunset",
-    R.string.pick_tzeit to "tzeit",
-)
-
-private const val MINUTE = 60
-
 /** The room the tiles are waited for in: about half of what they take. */
 private val LOADING_HEIGHT = 180.dp
-
-/** The ready times before a zman, in seconds as the trigger takes them; [OffsetDialog] asks for any other. */
-private val BEFORE = listOf(0, 15, 30, 60).map { it * MINUTE }
 
 /** The days as the triggers count them: 1 is Sunday. */
 private val WEEK = (1..7).toSet()
@@ -677,7 +630,7 @@ private fun Set<Int>.json() = JsonArray(sorted().map { JsonPrimitive(it) })
 private fun Map<String, JsonElement>.days(name: String): Set<Int> =
     (get(name) as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.intOrNull }?.toSet().orEmpty()
 
-private fun Map<String, JsonElement>.seconds(name: String): Int =
+internal fun Map<String, JsonElement>.seconds(name: String): Int =
     get(name)?.let(ParamValues::parseDurationSeconds)?.toInt() ?: 0
 
 private fun Map<String, JsonElement>.time(name: String): LocalTime? =
