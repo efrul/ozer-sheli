@@ -8,6 +8,7 @@ import io.github.efrul.ozersheli.stt.SpeechEvent
 import io.github.efrul.ozersheli.stt.SpeechPort
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -57,6 +58,30 @@ class NotesUiStateTest {
         // Search finds a row of a checklist, and a label.
         assertEquals(listOf(2L), of(NotesFilter.All, query = "חלה").notes.map { it.id })
         assertEquals(listOf(3L), of(NotesFilter.All, query = "מתכונים").notes.map { it.id })
+    }
+
+    @Test
+    fun `the texts of the search stay from letter to letter, and follow a note that changes`() {
+        val texts = NoteTexts()
+        val note = notes[3]
+        val kept = texts.of(note, emptyList(), listOf("רכב"))
+        assertSame(kept, texts.of(note, emptyList(), listOf("רכב")))
+
+        fun found(note: Note, query: String, items: List<NoteItem> = emptyList(), labels: List<String> = emptyList()) =
+            NotesUiState.build(
+                notes = listOf(note),
+                query = query,
+                filter = NotesFilter.All,
+                asList = false,
+                items = mapOf(note.id to items),
+                labels = mapOf(note.id to labels),
+                texts = texts,
+            ).notes.isNotEmpty()
+        assertTrue(found(note, "רכב"))
+        assertFalse(found(note.copy(title = "מספר בית"), "רכב"))
+        assertTrue(found(note.copy(title = "מספר בית"), "רכב", labels = listOf("רכב")))
+        assertTrue(found(note, "חלה", items = listOf(NoteItem(id = 1, noteId = 4, text = "חלה"))))
+        assertFalse(found(note, "חלה"))
     }
 
     @Test

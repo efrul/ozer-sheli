@@ -63,7 +63,7 @@ data class NotesUiState(
     companion object {
         /**
          * [notes] searched for [query] (the Hebrew normalized text of title, body, rows and labels) and filtered by
-         * [filter].
+         * [filter]. [texts] keeps those texts from one letter of the query to the next.
          */
         fun build(
             notes: List<Note>,
@@ -73,18 +73,18 @@ data class NotesUiState(
             items: Map<Long, List<NoteItem>> = emptyMap(),
             labels: Map<Long, List<String>> = emptyMap(),
             pending: List<Reminder> = emptyList(),
+            texts: NoteTexts = NoteTexts(),
         ): NotesUiState {
             val key = HebrewText.normalize(query)
             val searched = if (key.isEmpty()) {
                 notes
             } else {
                 notes.filter { note ->
-                    val words = listOf(note.title, note.body) + items[note.id].orEmpty().map { it.text } +
-                        labels[note.id].orEmpty()
-                    HebrewText.normalize(words.joinToString(" ")).contains(key)
+                    texts.of(note, items[note.id].orEmpty(), labels[note.id].orEmpty()).contains(key)
                 }
             }
-            val inUse = labels.filterKeys { id -> notes.any { it.id == id } }.values.flatten().distinct().sorted()
+            val ids = notes.mapTo(HashSet()) { it.id }
+            val inUse = labels.filterKeys(ids::contains).values.flatten().distinct().sorted()
             val colors = notes.mapNotNull { it.color }.distinct().sortedBy {
                 NOTE_COLORS.indexOf(it).let { i ->
                     if (i <
@@ -136,11 +136,29 @@ data class NotesUiState(
     }
 }
 
+/**
+ * What the search reads of each note, normalized once for as long as the note stays the same: with a few hundred notes,
+ * doing it again for each letter typed takes longer than a frame.
+ */
+class NoteTexts {
+    private data class Source(val note: Note, val rows: List<NoteItem>, val labels: List<String>)
+
+    private val known = HashMap<Long, Pair<Source, String>>()
+
+    fun of(note: Note, rows: List<NoteItem>, labels: List<String>): String {
+        val source = Source(note, rows, labels)
+        known[note.id]?.let { (of, text) -> if (of == source) return text }
+        val words = listOf(note.title, note.body) + rows.map { it.text } + labels
+        return HebrewText.normalize(words.joinToString(" ")).also { known[note.id] = source to it }
+    }
+}
+
 class NotesViewModel(private val graph: AppGraph) : ViewModel() {
     private val query = MutableStateFlow("")
     private val filter = MutableStateFlow<NotesFilter>(NotesFilter.All)
 
     private val extras = combine(graph.notes.items, graph.notes.labels, graph.reminders.pending, ::Triple)
+    private val texts = NoteTexts()
 
     val state: StateFlow<NotesUiState> = combine(
         graph.notes.notes,
@@ -149,7 +167,7 @@ class NotesViewModel(private val graph: AppGraph) : ViewModel() {
         graph.settings.notesAsList,
         extras,
     ) { notes, q, f, asList, (items, labels, pending) ->
-        NotesUiState.build(notes, q, f, asList, items, labels, pending)
+        NotesUiState.build(notes, q, f, asList, items, labels, pending, texts)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NotesUiState())
 
     fun setQuery(value: String) {
