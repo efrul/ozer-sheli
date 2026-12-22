@@ -98,6 +98,7 @@ internal object PackSchema {
                 "default" to Field(AnyShape),
                 "list" to Field(StringShape(PackPatterns.LIST_REF, "a list name")),
                 "known" to Field(StringShape(values = KnownKind.entries.map { it.name.lowercase() })),
+                "as_said" to Field(BooleanShape),
             ),
         )
 

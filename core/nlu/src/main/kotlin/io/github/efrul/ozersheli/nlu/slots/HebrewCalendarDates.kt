@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.nlu.slots
 
 import com.kosherjava.zmanim.hebrewcalendar.JewishDate
+import io.github.efrul.ozersheli.nlu.SaidCalendar
 import java.time.LocalDate
 
 /**
@@ -94,9 +95,9 @@ internal object HebrewCalendarDates {
         if (p >= n) return null
         for ((day, afterDay) in days(words, p)) {
             val (month, afterMonth) = month(words, afterDay) ?: continue
-            if (afterMonth == n) return next(day, month, today)?.let { DateMatch(it, calendar = true) }
+            if (afterMonth == n) return next(day, month, today)?.let { DateMatch(it, said = SaidCalendar.HEBREW) }
             val year = year(words, afterMonth) ?: continue
-            return of(day, month, year)?.let { DateMatch(it, calendar = true) }
+            return of(day, month, year)?.let { DateMatch(it, said = SaidCalendar.HEBREW) }
         }
         return null
     }

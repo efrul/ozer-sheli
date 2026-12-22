@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.nlu.slots
 
 import com.kosherjava.zmanim.hebrewcalendar.JewishDate
 import io.github.efrul.ozersheli.nlu.ListEntry
+import io.github.efrul.ozersheli.nlu.SlotValue
 import io.github.efrul.ozersheli.nlu.TimePreference
 import io.github.efrul.ozersheli.nlu.match.HebrewFuzzy
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -232,6 +233,34 @@ class HebrewDatesTest {
         assertEquals("2026-12-20", HebrewDates.parse("בראשון", today).toString())
         assertEquals("2026-12-20", HebrewDates.parse("ראשון הבא", today).toString())
         assertNull(HebrewDates.parse("עשירי", today), "an ordinal past שישי is no weekday")
+    }
+}
+
+class SaidDateTimeTest {
+    @ParameterizedTest(name = "{0} = {1}")
+    @CsvSource(
+        delimiter = '|',
+        value = [
+            "מחר|2026-12-17T09:00 day",
+            "ביום שלישי|2026-12-22T09:00 day",
+            "בעוד שבוע|2026-12-23T14:00 day",
+            "י״ז בתמוז|2027-07-22T09:00 day HEBREW",
+            "כו טבת בשמונה בערב|2027-01-05T20:00 HEBREW",
+            "ב-5 בינואר|2027-01-05T09:00 day GREGORIAN",
+            "ב-5 בינואר בשלוש|2027-01-05T15:00 GREGORIAN",
+            // A part of a day is a time, and so is a while from now.
+            "הערב|2026-12-16T19:00",
+            "בעוד שעתיים|2026-12-16T16:00",
+            "מחר בשמונה|2026-12-17T08:00",
+        ],
+    )
+    fun `a date and time says how it was said`(text: String, expected: String) {
+        val said = HebrewDateTimes.parseSaid(text, NOW)!!
+        val text = listOfNotNull(said.at.toString(), "day".takeIf { said.dayOnly }, said.calendar?.name)
+        assertEquals(expected, text.joinToString(" "))
+        // Without `as_said` the value is only the date and time, as in every pack that does not ask for more.
+        assertEquals(SlotValue.DateTime(said.at, "x"), said.value("x", asSaid = false))
+        assertEquals(SlotValue.DateTime(said.at, "x", said.dayOnly, said.calendar), said.value("x", asSaid = true))
     }
 }
 

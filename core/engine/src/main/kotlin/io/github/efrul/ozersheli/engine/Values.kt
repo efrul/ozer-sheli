@@ -142,18 +142,32 @@ class ValueFields(val hebrewDates: HebrewDateFormatter? = null, zone: () -> Zone
     }
 
     private fun dateField(date: LocalDate, name: String): Any? = when (name) {
+        "dayOnly" -> true
+
+        // A day alone is its noon, which falls on the same day also in an app that reads it in UTC.
+        "epochMillis" -> date.atTime(LocalTime.NOON).atZone(zone).toInstant().toEpochMilli()
+
         "year" -> date.year.toLong()
+
         "month" -> date.monthValue.toLong()
+
         "day" -> date.dayOfMonth.toLong()
+
         "weekday" -> ParamValues.weekdayNumber(date.dayOfWeek).toLong()
+
         "weekdayName" -> HebrewText.weekday(date)
+
         "hebrew" -> hebrewDates?.format(date, withYear = true)
+
         "hebdate" -> hebrewDates?.format(date, withYear = false)
+
         "date" -> date.toString()
+
         else -> null
     }
 
     private fun dateTimeField(dateTime: LocalDateTime, name: String): Any? = when (name) {
+        "dayOnly" -> false
         "time" -> Values.hm(dateTime.toLocalTime())
         "datetime" -> ParamValues.formatDateTime(dateTime)
         "epochMillis" -> dateTime.atZone(zone).toInstant().toEpochMilli()
@@ -174,16 +188,19 @@ class ValueFields(val hebrewDates: HebrewDateFormatter? = null, zone: () -> Zone
 
 /** Conversions and display of runtime values. */
 object Values {
-    private val dateTimePattern = Regex("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?$")
-    private val datePattern = Regex("^\\d{4}-\\d{2}-\\d{2}$")
+    // With the calendar a date was said by, or without it (`ParamValues.calendarOf`).
+    private val dateTimePattern =
+        Regex("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(\\[u-ca=[a-z]+])?$")
+    private val datePattern = Regex("^\\d{4}-\\d{2}-\\d{2}(\\[u-ca=[a-z]+])?$")
 
     fun parseTime(text: String): LocalTime? = if (text.length in 4..8) ParamValues.parseTime(text) else null
 
-    fun parseDate(text: String): LocalDate? =
-        if (datePattern.matches(text)) runCatching { LocalDate.parse(text) }.getOrNull() else null
+    fun parseDate(text: String): LocalDate? = ParamValues.withoutCalendar(text).takeIf { datePattern.matches(text) }
+        ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
     fun parseDateTime(text: String): LocalDateTime? =
-        if (dateTimePattern.matches(text)) runCatching { LocalDateTime.parse(text) }.getOrNull() else null
+        ParamValues.withoutCalendar(text).takeIf { dateTimePattern.matches(text) }
+            ?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() }
 
     fun hm(time: LocalTime): String = "%02d:%02d".format(time.hour, time.minute)
 

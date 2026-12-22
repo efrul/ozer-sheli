@@ -34,7 +34,7 @@ FOLLOWUP_KEYS = {'label', 'request', 'prefill', 'if'}
 ROWS_KEYS = {'each', 'title', 'detail', 'value', 'badge', 'icon', 'request'}
 MAX_FOLLOWUPS = 3
 MAX_SUMMARY = 80
-PARAM_KEYS = {'type', 'required', 'prefer', 'ask', 'suggest', 'default', 'list', 'known'}
+PARAM_KEYS = {'type', 'required', 'prefer', 'ask', 'suggest', 'default', 'list', 'known', 'as_said'}
 PARAM_TYPES = {'text', 'number', 'integer', 'percent', 'duration', 'time', 'date', 'datetime', 'weekdays', 'boolean',
                'enum', 'contact', 'app', 'place', 'list', 'phone', 'url', 'expression'}
 # Types whose slot takes any words: they need literal anchors and URL-encoding.
@@ -699,6 +699,17 @@ def check(pack, path, strict):
                 r.warn(W, f'tool {t.get("id")}: params.{name}.known only affects text params')
             if floor is not None and floor < (0, 5, 0):
                 r.error(W, f'tool {t.get("id")}: known came in engine 0.5.0; start engine at ">=0.5.0"')
+
+    # as_said: a day said without a time stays a day, from engine 0.5; only on datetime params (ozer validate:
+    # engine-feature, param).
+    for t in tools:
+        for name, p in ((t.get('params') or {}).items() if isinstance(t.get('params'), dict) else []):
+            if not isinstance(p, dict) or not p.get('as_said'):
+                continue
+            if p.get('type') != 'datetime':
+                r.warn(W, f'tool {t.get("id")}: params.{name}.as_said only affects datetime params')
+            if floor is not None and floor < (0, 5, 0):
+                r.error(W, f'tool {t.get("id")}: as_said came in engine 0.5.0; start engine at ">=0.5.0"')
 
     # A template that is only "{app}" is an installed app's name from engine 0.4; an older engine reads it as free text
     # that takes any short request (ozer validate: engine-feature).

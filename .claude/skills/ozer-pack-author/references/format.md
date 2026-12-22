@@ -144,6 +144,10 @@ params:
     type: text
     known: automations           # engine 0.5: the value is one of the names the phone knows (saved automations); a known
                                  # name ranks above an equal reading ("תפעילו את בוקר טוב"), an unknown one a little lower
+  when:
+    type: datetime
+    as_said: true                # engine 0.5: a day said without a time stays a day, and the value names the calendar
+                                 # its date was said by; see below
   label:
     type: text
     required: false
@@ -160,7 +164,7 @@ params:
 | `duration` | seconds | `{d.minutes}`, `{d.seconds}`, `{d.human}` |
 | `time` | `HH:mm` | `{t.hour}`, `{t.minute}` |
 | `date` | `yyyy-MM-dd` | `{d.weekday}`, `{d.hebrew}`. Also said as a Hebrew date ("כ״ו בטבת", "כו טבת") or "יום חמישי עוד שבועיים" |
-| `datetime` | ISO-8601 | `{w.epochMillis}`, `{w.time}`, `{w.date}` |
+| `datetime` | ISO-8601 | `{w.epochMillis}`, `{w.time}`, `{w.date}`. A day without a time is 09:00, and with `as_said` it stays a day |
 | `weekdays` | list of days 1–7 | Sunday = 1. Days that repeat: "כל יום ראשון", "בימי חול", "כל"; one day alone ("ביום חמישי") is a date |
 | `boolean` | `true` / `false` | |
 | `enum` | the list item's `id` | |
@@ -174,6 +178,13 @@ params:
 Entity params (`contact`, `app`, `place`, `list`) are captured as the spoken text and resolved at run time. A
 placeholder without a field (`{contact}`) renders that text; for anything else name the field, e.g.
 `{destination.query|url}`.
+
+**A date as it was said** (`as_said: true` on a `datetime` param, engine 0.5, after 0.5.0-beta.1). A day said without a
+time reaches `run` as a day (`2027-07-22`) instead of 09:00, and a day of a month also says which calendar it was said
+by, in the notation of RFC 9557: `2027-07-22[u-ca=hebrew]` ("י״ז בתמוז"), `2027-01-05T15:00[u-ca=gregory]` ("ב-5 בינואר
+בשלוש"). "מחר" and "ביום שלישי" carry no mark. Every filter and field works on them; `{w.dayOnly}` says whether it is a
+day alone, and then `{w.epochMillis}` is its noon. In examples write the day alone (`when: "2027-07-22"`), without the
+mark. For an event of a calendar: without a time it takes the whole day, and one on a Hebrew date repeats by it.
 
 **Answers to `ask`.** When a required param is missing, the assistant asks its `ask` question and shows the `suggest`
 chips. The reply is first understood together with the request ("תזכיר לי לקנות חלב", then "מחר בשמונה"); when that
@@ -398,7 +409,7 @@ A `plan` checks the compound reading: `kind`, `trigger`, `conditions` and `steps
 | `content.query` reads a provider whose authority is written out in `uri`, not the user's messages, calls, contacts, calendar or settings, with its own args only (`content-query`) | error |
 | A tool that sends, calls or deletes, or passes what it read from another app (`app.query`, `content.query`) on to an intent, uses `confirm: always` (`confirm-sensitive`) | warning |
 | `engine` starts at the app version that has every builtin the pack runs (`engine-builtin`) | error |
-| `engine` starts at the engine that knows every format field the pack uses: `component` needs 0.3.0, a template that is only `{app}` 0.4.0, `prefer: calendar`, `summary` and `known` 0.5.0 (`engine-feature`) | error |
+| `engine` starts at the engine that knows every format field the pack uses: `component` needs 0.3.0, a template that is only `{app}` 0.4.0, `prefer: calendar`, `summary`, `known` and `as_said` 0.5.0 (`engine-feature`) | error |
 | `summary` longer than 80 characters (`summary`) | warning |
 | At least 3 examples for every tool with `sentences` | error |
 | At least 10 examples and 3 negatives for every tool with `sentences` | warning |

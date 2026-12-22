@@ -10,6 +10,7 @@ import io.github.efrul.ozersheli.nlu.Interpretation
 import io.github.efrul.ozersheli.nlu.RecognitionContext
 import io.github.efrul.ozersheli.nlu.Recognizer
 import io.github.efrul.ozersheli.nlu.Repeat
+import io.github.efrul.ozersheli.nlu.SaidCalendar
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
 import io.github.efrul.ozersheli.nlu.Specificity
@@ -1146,6 +1147,20 @@ class EngineTest {
         assertEquals(
             LocalDateTime.of(2026, 12, 17, 8, 0),
             (parse("מחר בשמונה", ParamType.DATETIME) as SlotValue.DateTime).dateTime,
+        )
+    }
+
+    @Test
+    fun `an answer with a day alone stays a day when the param asks how it was said`() {
+        val parser = SimpleAnswerParser()
+        val spec = ParamSpec(type = ParamType.DATETIME, required = true, asSaid = true)
+        fun parse(text: String) = parser.parse(text, spec, emptyList(), NOW) as SlotValue.DateTime
+        assertEquals(true, parse("מחר").dayOnly)
+        assertEquals(false, parse("מחר בשמונה").dayOnly)
+        assertEquals(SaidCalendar.HEBREW, parse("בי״ז בתמוז").calendar)
+        assertEquals(
+            false,
+            (parser.parse("מחר", spec.copy(asSaid = false), emptyList(), NOW) as SlotValue.DateTime).dayOnly,
         )
     }
 

@@ -182,7 +182,8 @@
         "suggest": { "type": "array", "items": { "type": "string" }, "description": "Ready answers shown as chips." },
         "default": { "description": "Value used when the param is missing." },
         "list": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)?$", "description": "For enum params: a list of the pack or of the global lexicon." },
-        "known": { "enum": ["automations"], "description": "For text params: the value is one of these names when the device knows them (the saved automations). A known name ranks above an equal reading, and an unknown one ranks lower. Engine 0.5.0." }
+        "known": { "enum": ["automations"], "description": "For text params: the value is one of these names when the device knows them (the saved automations). A known name ranks above an equal reading, and an unknown one ranks lower. Engine 0.5.0." },
+        "as_said": { "type": "boolean", "description": "For datetime params: a day said without a time stays a day (2027-07-22), and the value says which calendar its date was said by (2027-07-22[u-ca=hebrew]). Engine 0.5.0, after 0.5.0-beta.1." }
       }
     },
     "returnField": {

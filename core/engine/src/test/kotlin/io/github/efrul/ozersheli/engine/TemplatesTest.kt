@@ -184,6 +184,21 @@ class TemplatesTest {
     }
 
     @Test
+    fun `a date as it was said has the fields and filters of any date`() {
+        val fields = ValueFields(zone = { ZoneId.of("Asia/Jerusalem") })
+        val day = "2026-12-20[u-ca=hebrew]"
+        val hour = "2026-12-20T08:00[u-ca=gregory]"
+        assertEquals(true, fields.field(day, "dayOnly"))
+        assertEquals(false, fields.field(hour, "dayOnly"))
+        // The noon of the day: 10:00 in UTC, on the same day there.
+        assertEquals(1_797_760_800_000L, fields.field(day, "epochMillis"))
+        assertEquals(1_797_746_400_000L, fields.field(hour, "epochMillis"))
+        assertEquals("08:00", fields.field(hour, "time"))
+        assertEquals(java.time.LocalDate.of(2026, 12, 20), Values.parseDate(day))
+        assertEquals(null, Values.parseDateTime(day))
+    }
+
+    @Test
     fun `epoch fields follow the time zone as it is when they are read`() {
         var zone = ZoneId.of("Asia/Jerusalem")
         val fields = ValueFields(zone = { zone })

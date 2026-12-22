@@ -894,13 +894,19 @@ class DefaultAssistantEngine(
             val date = if (DialogWords.mentionsDate(rest)) parse(ParamType.DATE) as? SlotValue.Date else null
             when {
                 time != null && date == null && !DialogWords.mentionsDate(rest) -> {
-                    val at = DialogWords.nearest(time.time, old.dateTime.toLocalTime(), rest)
-                    return SlotValue.DateTime(old.dateTime.toLocalDate().atTime(at), rest)
+                    // A day said without a time has no hour to be near to.
+                    val at = if (old.dayOnly) {
+                        time.time
+                    } else {
+                        DialogWords.nearest(time.time, old.dateTime.toLocalTime(), rest)
+                    }
+                    return old.copy(dateTime = old.dateTime.toLocalDate().atTime(at), raw = rest, dayOnly = false)
                 }
 
-                date != null && time == null -> return SlotValue.DateTime(
-                    date.date.atTime(old.dateTime.toLocalTime()),
-                    rest,
+                date != null && time == null -> return old.copy(
+                    dateTime = date.date.atTime(old.dateTime.toLocalTime()),
+                    raw = rest,
+                    calendar = (parse(ParamType.DATETIME) as? SlotValue.DateTime)?.calendar,
                 )
             }
         }
@@ -1512,8 +1518,8 @@ class SimpleAnswerParser(private val numbers: (String) -> Double? = { null }) : 
 
             SlotType.DATE -> date(t, now)?.let { SlotValue.Date(it, t) }
 
-            SlotType.DATETIME -> (HebrewDateTimes.parse(t, now, prefer(spec)) ?: ParamValues.parseDateTime(t, now))
-                ?.let { SlotValue.DateTime(it, t) }
+            SlotType.DATETIME -> HebrewDateTimes.parseSaid(t, now, prefer(spec))?.value(t, spec.asSaid)
+                ?: ParamValues.parseDateTime(t, now)?.let { SlotValue.DateTime(it, t) }
 
             SlotType.BOOLEAN -> when {
                 Words.isYes(t) -> SlotValue.Bool(true, t)
@@ -1857,7 +1863,11 @@ internal class Summaries(private val registry: SkillRegistry) {
 
         is SlotValue.Date -> HebrewText.relativeDay(value.date, now.toLocalDate())
 
-        is SlotValue.DateTime -> HebrewText.dateTime(value.dateTime, now)
+        is SlotValue.DateTime -> if (value.dayOnly) {
+            HebrewText.relativeDay(value.dateTime.toLocalDate(), now.toLocalDate())
+        } else {
+            HebrewText.dateTime(value.dateTime, now)
+        }
 
         is SlotValue.Weekdays -> value.days.sorted().joinToString(", ") {
             HebrewText.WEEKDAYS[ParamValues.weekdayNumber(it) - 1]

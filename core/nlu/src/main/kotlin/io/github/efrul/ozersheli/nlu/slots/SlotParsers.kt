@@ -78,8 +78,8 @@ internal class SlotParsers(private val lexicon: Lexicon, private val fuzzy: Hebr
                 ?.takeIf { it.calendar || spec.prefer != TimePreference.CALENDAR }
                 ?.let { ParsedSlot(SlotValue.Date(it.date, raw)) }
 
-            SlotType.DATETIME -> HebrewDateTimes.parseWords(words, now, spec.prefer)
-                ?.let { ParsedSlot(SlotValue.DateTime(it, raw)) }
+            SlotType.DATETIME -> HebrewDateTimes.saidWords(words, now, spec.prefer)
+                ?.let { ParsedSlot(it.value(raw, spec.asSaid)) }
 
             SlotType.WEEKDAYS -> HebrewWeekdays.parseWords(words)?.let { ParsedSlot(SlotValue.Weekdays(it, raw)) }
 

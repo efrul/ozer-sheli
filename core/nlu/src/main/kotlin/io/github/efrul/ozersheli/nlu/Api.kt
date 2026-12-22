@@ -76,7 +76,15 @@ data class SlotSpec(
      * docs/nlu/stage1-rules.md §2.3). An [SlotType.APP] slot is [Known.APPS] without saying so.
      */
     val known: String? = null,
+    /**
+     * For [SlotType.DATETIME]: the value also says how it was said, [SlotValue.DateTime.dayOnly] and
+     * [SlotValue.DateTime.calendar]. For what differs without a time, like an event of a calendar.
+     */
+    val asSaid: Boolean = false,
 )
+
+/** The calendar a day of a month was said by: "כ״ו בטבת" or "5 בינואר". */
+enum class SaidCalendar { HEBREW, GREGORIAN }
 
 /** Kinds of names the device knows, for [SlotSpec.known]. */
 object Known {
@@ -223,7 +231,18 @@ sealed interface SlotValue {
     data class Duration(val seconds: Long, override val raw: String) : SlotValue
     data class Time(val time: LocalTime, override val raw: String) : SlotValue
     data class Date(val date: LocalDate, override val raw: String) : SlotValue
-    data class DateTime(val dateTime: LocalDateTime, override val raw: String) : SlotValue
+
+    /**
+     * With [SlotSpec.asSaid], [dayOnly] is a day said without a time, whose hour in [dateTime] nobody asked for, and
+     * [calendar] is the one its date was said by, or null for a day said otherwise ("מחר", "ביום שלישי").
+     */
+    data class DateTime(
+        val dateTime: LocalDateTime,
+        override val raw: String,
+        val dayOnly: Boolean = false,
+        val calendar: SaidCalendar? = null,
+    ) : SlotValue
+
     data class Weekdays(val days: Set<DayOfWeek>, override val raw: String) : SlotValue
     data class Bool(val value: Boolean, override val raw: String) : SlotValue
     data class Enum(val id: String, override val raw: String) : SlotValue

@@ -242,6 +242,11 @@ class PackValidator(
                         "\">=$KNOWN_SINCE\""
                 error("engine-feature", root.key("engine"), message)
             }
+            if (pack.tools.any { tool -> tool.params.values.any { it.asSaid } } && AS_SAID_SINCE > lowest) {
+                val message = "`as_said` came in engine $AS_SAID_SINCE; an older one refuses the pack. Start the " +
+                    "range at \">=$AS_SAID_SINCE\""
+                error("engine-feature", root.key("engine"), message)
+            }
         }
 
         private fun checkManifest() {
@@ -610,6 +615,9 @@ class PackValidator(
                 if (spec.known != null && spec.type != ParamType.TEXT) {
                     warning("param", at.key("known"), "`known` only affects text params")
                 }
+                if (spec.asSaid && spec.type != ParamType.DATETIME) {
+                    warning("param", at.key("as_said"), "`as_said` only affects datetime params")
+                }
                 if (spec.required && spec.default != null) {
                     warning("param", at.key("default"), "a required param with a default is never asked")
                 }
@@ -818,6 +826,9 @@ class PackValidator(
         /** The engine that knows a param's `known`. */
         private val KNOWN_SINCE = SemVer(0, 5, 0)
 
+        /** The engine that knows a param's `as_said`. */
+        private val AS_SAID_SINCE = SemVer(0, 5, 0)
+
         private val LONE_SLOT = Regex("""^\s*\{([A-Za-z_][A-Za-z0-9_]*)\}\s*$""")
 
         /** Whether [template] is one slot of [tool] alone, and that slot is an app. */
@@ -852,7 +863,10 @@ object ValueChecks {
 
             ParamType.DATE -> expect(text?.let { ParamValues.parseDate(it, reference) }, "a date such as 2026-12-17")
 
-            ParamType.DATETIME -> expect(text?.let { ParamValues.parseDateTime(it, reference) }, "a date-time")
+            ParamType.DATETIME -> expect(
+                text?.let { ParamValues.parseDateTime(it, reference) ?: ParamValues.parseDate(it, reference) },
+                "a date-time",
+            )
 
             ParamType.DURATION -> expect(ParamValues.parseDurationSeconds(value), "seconds or a duration such as PT10M")
 
