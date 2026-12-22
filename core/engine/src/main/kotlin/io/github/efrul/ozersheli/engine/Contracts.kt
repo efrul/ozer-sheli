@@ -134,6 +134,10 @@ data class ResultCard(
     val toolId: String? = null,
     val icon: String? = null,
     val actions: List<String> = emptyList(),
+    /** Something was done, and not only answered. */
+    val done: Boolean = false,
+    /** What the tool found, by name, for a card that draws more of it than its words and rows (the ways of a trip). */
+    val data: Map<String, Any?> = emptyMap(),
 )
 
 /**
@@ -230,6 +234,9 @@ interface AssistantEngine {
      * (a value is missing, a place was not saved).
      */
     suspend fun describe(call: PlanCall): String? = null
+
+    /** What [call] of a trigger, a condition or a step answers in a dry run, which does nothing; null without tools. */
+    suspend fun preview(call: PlanCall): CallPreview? = null
 
     /**
      * [text] understood as a whole automation ("כשמגיעים הביתה תדליק את הוויפי"), without saving or running it: what an

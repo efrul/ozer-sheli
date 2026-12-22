@@ -96,6 +96,22 @@ class AutomationManager(
     suspend fun save(plan: Plan, text: AutomationText, onEnd: String): SavedAutomation? =
         add(plan, AutomationWords(text.title, text.trigger, text.conditions, text.steps, text.triggerTool), onEnd)
 
+    /**
+     * Changes automation [id] to what the editor made of it, and arms it anew. Returns it as it is now, or null when it
+     * is gone or the database refused the change.
+     */
+    suspend fun change(id: String, plan: Plan, text: AutomationText, onEnd: String): SavedAutomation? {
+        val words = AutomationWords(text.title, text.trigger, text.conditions, text.steps, text.triggerTool)
+        val changed = try {
+            lock.withLock {
+                repository.change(id, PlanJson.encode(plan), words)?.also { repository.setOnEnd(id, onEnd) }
+            }
+        } catch (_: SQLException) {
+            null
+        }
+        return changed?.let { arm(id) }
+    }
+
     private suspend fun add(plan: Plan, words: AutomationWords, onEnd: String): SavedAutomation? {
         val saved = try {
             repository.add(PlanJson.encode(plan), words)

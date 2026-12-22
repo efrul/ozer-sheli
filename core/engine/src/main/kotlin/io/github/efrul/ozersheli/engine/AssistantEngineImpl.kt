@@ -362,9 +362,8 @@ class DefaultAssistantEngine(
             }
         val top = results.firstOrNull() ?: return@withLock null
         val runnerUp = results.drop(1).firstOrNull { it.toolId != top.toolId }
-        if (top.score < config.executeThreshold || top.missing.isNotEmpty() || top.unparsed.isNotEmpty()) {
-            return@withLock null
-        }
+        // "תזכיר לי לקחת כביסה" without a time is a whole step: it reminds when the automation runs ([whenFired]).
+        if (top.missing.any { !isSaidByTheTrigger(top.toolId, it) }) return@withLock null
         if (!config.isClearWinner(top, runnerUp)) return@withLock null
         val step = whenFired(PlanBuilder.single(top, text)).steps.singleOrNull() ?: return@withLock null
         AutomationStep(step, texts.named(top, now))
@@ -382,6 +381,8 @@ class DefaultAssistantEngine(
             trigger = plan.trigger,
             conditions = plan.conditions?.calls().orEmpty(),
             steps = plan.steps.zip(compound.steps) { step, read -> AutomationStep(step, texts.named(read, now)) },
+            condition = plan.conditions,
+            repeat = plan.options.repeat,
         )
     }
 
@@ -389,6 +390,11 @@ class DefaultAssistantEngine(
         val outcome = runCatching { dryRun(call, LocalDateTime.now(clock)) }.getOrNull() ?: return@withLock null
         if (!outcome.ok) return@withLock null
         outcome.data["text"]?.let { Values.text(it) }?.ifBlank { null }
+    }
+
+    override suspend fun preview(call: PlanCall): CallPreview? = mutex.withLock {
+        val outcome = runCatching { dryRun(call, LocalDateTime.now(clock)) }.getOrNull() ?: return@withLock null
+        CallPreview(outcome.ok, outcome.data, (outcome.say?.ifBlank { null } ?: Texts.missing(outcome.missing)))
     }
 
     override suspend fun check(plan: Plan, steps: List<String>): AutomationCheck = mutex.withLock {
@@ -402,8 +408,8 @@ class DefaultAssistantEngine(
             val say = trigger.say?.ifBlank { null } ?: Texts.missing(trigger.missing) ?: Texts.AUTOMATION_NEVER
             return@withLock AutomationCheck.Failed(say)
         }
-        val checks = plan.conditions?.calls().orEmpty().map { dryRun(it, now) }
-        checks.firstOrNull { !it.ok }?.let { failed ->
+        val checks = plan.conditions?.calls().orEmpty().associateWith { dryRun(it, now) }
+        checks.values.firstOrNull { !it.ok }?.let { failed ->
             val say = failed.say?.ifBlank { null } ?: Texts.missing(failed.missing) ?: Texts.CONDITION_NEVER
             return@withLock AutomationCheck.Failed(say)
         }
@@ -415,19 +421,22 @@ class DefaultAssistantEngine(
             plan
         }
         val fires = data["text"]?.let { Values.text(it) }?.ifBlank { null }
+            ?.let { if (saved.options.repeat == RepeatOption.Once) texts.once(it) else it }
             ?: plan.trigger?.let { texts.toolName(it.call) }
             ?: Texts.NO_TRIGGER
-        val conditions = checks.mapNotNull { outcome ->
-            outcome.data["text"]?.let { Values.text(it) }?.ifBlank { null }
-        }
         AutomationCheck.Ok(
             saved,
             AutomationText(
                 trigger = fires,
-                conditions = conditions.takeIf { it.isNotEmpty() }?.let { "אם " + it.joinToString(" וגם ") },
-                steps = steps.joinToString(", "),
+                conditions = texts.conditions(plan.conditions) { call ->
+                    checks[call]?.data?.get("text")?.let { Values.text(it) }?.ifBlank { null }
+                        ?: texts.toolName(call.call)
+                },
+                steps = steps.joinToString(", ואז "),
                 triggerTool = plan.trigger?.call,
             ),
+            permissions = (permissions(data) + checks.values.flatMap { permissions(it.data) }).distinct()
+                .filterNot { capabilities.hasPermission(it) },
         )
     }
 
@@ -1081,12 +1090,16 @@ class DefaultAssistantEngine(
     private fun whenFired(plan: Plan): Plan = plan.copy(
         steps = plan.steps.map { step ->
             val params = registry.tool(step.call)?.tool?.params.orEmpty()
-            val unsaid = params.filter { (name, spec) ->
-                spec.required && spec.default == null && spec.type.slotType == SlotType.DATETIME && name !in step.args
-            }.keys
+            val unsaid = params.keys.filter { it !in step.args && isSaidByTheTrigger(step.call, it) }
             if (unsaid.isEmpty()) step else step.copy(args = step.args + unsaid.associateWith { JsonPrimitive(NOW) })
         },
     )
+
+    /** Whether [param] of [toolId] is a time that a step of an automation goes without: the time it runs at. */
+    private fun isSaidByTheTrigger(toolId: String, param: String): Boolean {
+        val spec = registry.tool(toolId)?.tool?.params?.get(param) ?: return false
+        return spec.required && spec.default == null && spec.type.slotType == SlotType.DATETIME
+    }
 
     /**
      * Asks to save an automation. It says when the automation fires as its trigger says it ("כל יום ב-07:00") and its
@@ -1726,8 +1739,7 @@ internal class Summaries(private val registry: SkillRegistry) {
         val (not, only) = said.partition { compound.conditions[it].negated }
         val unsaid = compound.conditions.filterIndexed { i, _ -> conditions.getOrNull(i) == null }
         val checks = buildList {
-            if (only.isNotEmpty()) add("רק " + only.joinToString(" וגם ") { conditions[it].orEmpty() })
-            if (not.isNotEmpty()) add("לא " + not.joinToString(" ולא ") { conditions[it].orEmpty() })
+            conditions(only.map { conditions[it].orEmpty() }, not.map { conditions[it].orEmpty() })?.let(::add)
             if (unsaid.isNotEmpty()) {
                 add("אם " + unsaid.joinToString(" וגם ") { (if (it.negated) "לא " else "") + interpretation(it, now) })
             }
@@ -1740,6 +1752,27 @@ internal class Summaries(private val registry: SkillRegistry) {
         )
     }
 
+    /**
+     * What a plan's conditions say together, each [said] as it says itself: "רק בזמן טעינה וגם בלילה, לא בשבת". Null
+     * without any.
+     */
+    fun conditions(root: ConditionNode?, said: (PlanCall) -> String): String? {
+        fun text(node: ConditionNode): String = when (node) {
+            is ConditionNode.Call -> said(node.call)
+            is ConditionNode.Not -> text(node.item)
+            is ConditionNode.All -> node.items.joinToString(" וגם ", transform = ::text)
+            is ConditionNode.AnyOf -> node.items.joinToString(" או ", transform = ::text)
+        }
+        val (not, only) = root.parts().partition { it is ConditionNode.Not }
+        return conditions(only.map(::text), not.map(::text))
+    }
+
+    /** "רק בזמן טעינה וגם בלילה, לא בשבת": what has to hold, and what must not. */
+    private fun conditions(only: List<String>, not: List<String>): String? = listOfNotNull(
+        only.takeIf { it.isNotEmpty() }?.joinToString(" וגם ", prefix = "רק "),
+        not.takeIf { it.isNotEmpty() }?.joinToString(" ולא ", prefix = "לא "),
+    ).joinToString(", ").ifEmpty { null }
+
     /** Whether a trigger's text already says that it comes again: "כל יום ב-07:00", "בימי חול ב-07:00". */
     private fun recurs(text: String): Boolean = RECURRING.any { text.startsWith(it) }
 
@@ -1748,7 +1781,7 @@ internal class Summaries(private val registry: SkillRegistry) {
         if (text.startsWith(WHEN)) "בכל פעם ש" + text.removePrefix(WHEN) else "בכל פעם, $text"
 
     /** "בפעם הבאה שמחברים אוזניות" for an event, "פעם אחת, ב-07:00" for a time. */
-    private fun once(text: String): String =
+    fun once(text: String): String =
         if (text.startsWith(WHEN)) "בפעם הבאה ש" + text.removePrefix(WHEN) else "פעם אחת, $text"
 
     fun card(toolId: String, body: String?): ResultCard = ResultCard(toolName(toolId), body, toolId, icon(toolId))
@@ -1760,7 +1793,15 @@ internal class Summaries(private val registry: SkillRegistry) {
         val last = report.steps.lastOrNull { it.status == StepStatus.OK }.takeUnless { composed }
         val detail = last?.data?.let { data -> DETAIL_KEYS.firstNotNullOfOrNull { data[it]?.toString() } }
         val actions = if (report.undoable) listOf("ביטול") else emptyList()
-        return ResultCard(toolName(toolId), detail?.takeIf { it != say } ?: say, toolId, icon(toolId), actions)
+        return ResultCard(
+            title = toolName(toolId),
+            body = detail?.takeIf { it != say } ?: say,
+            toolId = toolId,
+            icon = icon(toolId),
+            actions = actions,
+            done = plan.steps.any { registry.tool(it.call)?.tool?.kind == ToolKind.ACTION },
+            data = report.steps.lastOrNull { it.status == StepStatus.OK }?.data.orEmpty(),
+        )
     }
 
     /** The icon of [toolId]'s category, or of the nearest parent category that has one. */
