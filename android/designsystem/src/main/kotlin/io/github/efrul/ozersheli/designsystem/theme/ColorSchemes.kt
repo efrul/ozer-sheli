@@ -66,8 +66,10 @@ object OzerColors {
             onSecondaryContainer = Color(s.onSecondaryContainer),
             tertiary = Color(s.tertiary),
             onTertiary = Color(s.onTertiary),
-            tertiaryContainer = Color(s.tertiaryContainer),
-            onTertiaryContainer = Color(s.onTertiaryContainer),
+            // In the dark the 2025 spec makes it as light as what is selected, and a week of holidays would outshine the
+            // chosen day. It is dim there like the other containers, as in wallpaper colors.
+            tertiaryContainer = Color(if (dark) s.tertiaryPalette.tone(30) else s.tertiaryContainer),
+            onTertiaryContainer = Color(if (dark) s.tertiaryPalette.tone(90) else s.onTertiaryContainer),
             background = Color(s.background),
             onBackground = Color(s.onBackground),
             surface = Color(s.surface),
