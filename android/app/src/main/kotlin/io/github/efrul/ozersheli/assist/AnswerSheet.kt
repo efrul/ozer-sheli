@@ -1,0 +1,359 @@
+package io.github.efrul.ozersheli.assist
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.builtins.HebrewDates
+import io.github.efrul.ozersheli.designsystem.component.ChipItem
+import io.github.efrul.ozersheli.designsystem.component.GroupRow
+import io.github.efrul.ozersheli.designsystem.component.ResultTone
+import io.github.efrul.ozersheli.designsystem.component.RisingSheet
+import io.github.efrul.ozersheli.designsystem.component.RowGroup
+import io.github.efrul.ozersheli.designsystem.component.RowTone
+import io.github.efrul.ozersheli.designsystem.component.SuggestionChipsRow
+import io.github.efrul.ozersheli.designsystem.component.rowTitleStyle
+import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
+import io.github.efrul.ozersheli.engine.ResultRow
+import io.github.efrul.ozersheli.engine.Suggestion
+import io.github.efrul.ozersheli.ui.addressedString
+import io.github.efrul.ozersheli.ui.common.ActionIcon
+import java.time.LocalDate
+import java.time.LocalTime
+
+/**
+ * The sheet an answer comes in (docs/design/screens.md §3): it rises from the bottom of the window, as wide as it is, and
+ * goes up to the whole of it or down to close. The command bar stays in its place over it, and [barHeight] is the height
+ * that the bar takes with all that is under it. With [dim] the screen behind it is darker.
+ */
+@Composable
+fun AnswerSheet(
+    state: AssistantUiState,
+    onEvent: (AssistantEvent) -> Unit,
+    barHeight: Int,
+    modifier: Modifier = Modifier,
+    dim: Boolean = true,
+    onBounds: (Rect?) -> Unit = {},
+) {
+    // A request made from the sheet leaves it up until its own answer is there, and does nothing twice.
+    val waits = state.phase == AssistantPhase.THINKING && state.result != null && !state.showsResult
+    val last = remember { LastShown() }
+    if (state.showsResult) last.state = state
+    val shown = last.state
+    val result = shown?.result
+    RisingSheet(
+        open = state.showsResult || (waits && result != null),
+        onDismiss = { onEvent(AssistantEvent.Dismiss) },
+        modifier = modifier,
+        below = barHeight,
+        dim = dim,
+        title = stringResource(R.string.answer_sheet),
+        contentKey = result?.copy(autoClose = false),
+        onTouch = { onEvent(AssistantEvent.Reading) },
+        onBounds = onBounds,
+    ) {
+        if (result != null) {
+            AnswerContent(
+                result = result,
+                heard = shown.heard,
+                onEvent = if (state.showsResult) onEvent else ({}),
+                modifier = Modifier.alpha(if (waits) WAITING_ALPHA else 1f),
+            )
+        }
+    }
+}
+
+/** What the sheet shows, which it still does while it goes down. */
+private class LastShown(var state: AssistantUiState? = null)
+
+private const val WAITING_ALPHA = 0.5f
+
+/**
+ * An answer, from the top: the request as it was heard, with a pencil that opens it to be fixed; the answer itself, in
+ * large letters when it is short; its rows, the ways of a trip or the lines at a stop; buttons; and what is often asked
+ * next. Something that was done is marked with a small check, and an answer to a question is not.
+ */
+@Composable
+internal fun AnswerContent(
+    result: ResultUi,
+    heard: String?,
+    onEvent: (AssistantEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .semantics { liveRegion = LiveRegionMode.Polite },
+    ) {
+        if (heard != null) {
+            RequestLine(
+                heard,
+                onEdit = {
+                    onEvent(AssistantEvent.Action(ResultAction.EDIT))
+                }.takeIf { result.editable },
+            )
+        }
+        val trips = result.trips
+        val stop = result.stop
+        when {
+            trips != null -> TripsView(trips, onRemind = { trip, at ->
+                onEvent(AssistantEvent.Option(remind(trip, at)))
+            })
+
+            stop != null -> StopView(stop)
+
+            else -> AnswerWords(result, onEvent)
+        }
+        if (result.actions.isNotEmpty()) {
+            AnswerActions(result.actions, onAction = { onEvent(AssistantEvent.Action(it)) })
+        }
+        if (result.chips.isNotEmpty()) {
+            SuggestionChipsRow(
+                items = result.chips,
+                onClick = { onEvent(AssistantEvent.Chip(it)) },
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                tonal = true,
+                modifier = Modifier.padding(top = 10.dp),
+            )
+        }
+        Spacer(Modifier.size(6.dp))
+    }
+}
+
+@Composable
+private fun RequestLine(heard: String, onEdit: (() -> Unit)?) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 40.dp)
+            .padding(start = 22.dp, end = if (onEdit == null) 22.dp else 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = heard,
+            style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (onEdit != null) ActionIcon(OzerIcons.Edit, stringResource(R.string.answer_edit), onEdit)
+    }
+}
+
+/** The words of an answer, and its rows. */
+@Composable
+private fun AnswerWords(result: ResultUi, onEvent: (AssistantEvent) -> Unit) {
+    val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+    val inset = Modifier.padding(horizontal = 22.dp)
+    val title = result.title ?: result.titleRes?.let { addressedString(it) }.orEmpty()
+    val headline = remember(result, title) {
+        // The words of a question or of what went wrong are read as they are.
+        when {
+            result.tone == ResultTone.SUCCESS -> Headline.of(title, result.done)
+            result.token != null -> Headline.of(title, done = true)
+            else -> Headline(title)
+        }
+    }
+    if (result.done) {
+        DoneLine(headline.label, inset)
+    } else if (headline.label != null && !headline.isFigure) {
+        Text(headline.label, style = rowTitleStyle, color = quiet, modifier = inset)
+    }
+    if (headline.value.isNotEmpty()) {
+        Text(
+            text = headline.value,
+            style = headlineStyle(headline).copy(textDirection = TextDirection.Content),
+            modifier = inset.fillMaxWidth(),
+        )
+    }
+    if (!result.done && headline.label != null && headline.isFigure) {
+        Text(headline.label, style = rowTitleStyle, color = quiet, modifier = inset)
+    }
+    (listOfNotNull(result.body) + result.lines).forEach { line ->
+        Text(
+            text = line,
+            style = rowTitleStyle.copy(textDirection = TextDirection.Content),
+            modifier = inset.padding(top = 6.dp),
+        )
+    }
+    val rows = result.rows
+    when {
+        result.options.isNotEmpty() -> RowGroup(Modifier.padding(top = 10.dp)) {
+            result.options.forEach { option ->
+                GroupRow(
+                    title = option.label,
+                    trailingIcon = OzerIcons.Forward,
+                    onClick = { onEvent(AssistantEvent.Option(option)) },
+                )
+            }
+        }
+
+        rows.isNotEmpty() -> {
+            val next = remember(rows, title) { nextTime(title, rows) }
+            RowGroup(Modifier.padding(top = 10.dp)) {
+                rows.forEachIndexed { i, row -> AnswerRow(row, next = i == next, onEvent) }
+            }
+        }
+    }
+}
+
+/** What was done, with a small check: "✓ כיוונתי תזכורת מחר ב-08:00". Without words, the check stands over the title. */
+@Composable
+private fun DoneLine(text: String?, modifier: Modifier) {
+    Row(
+        modifier.padding(bottom = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        Icon(
+            painter = painterResource(OzerIcons.CheckCircle),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(22.dp),
+        )
+        Text(
+            text = text ?: stringResource(R.string.answer_done),
+            style = rowTitleStyle.copy(fontWeight = FontWeight.Medium),
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
+}
+
+@Composable
+private fun headlineStyle(headline: Headline): TextStyle {
+    val base = MaterialTheme.typography.titleLarge
+    return when {
+        headline.isFigure -> base.copy(fontSize = 38.sp, lineHeight = 44.sp, fontWeight = FontWeight.Medium)
+
+        headline.value.length <= SHORT -> base.copy(
+            fontSize = 21.sp,
+            lineHeight = 27.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+
+        headline.value.length <= SENTENCE -> base.copy(
+            fontSize = 18.sp,
+            lineHeight = 24.sp,
+            fontWeight = FontWeight.Medium,
+        )
+
+        else -> MaterialTheme.typography.bodyLarge
+    }
+}
+
+private const val SHORT = 28
+private const val SENTENCE = 90
+
+/** A tap sends the row's request, and its answer comes in the same sheet, with a button back to this one (§18). */
+@Composable
+private fun AnswerRow(row: ResultRow, next: Boolean, onEvent: (AssistantEvent) -> Unit) {
+    val request = row.request
+    val badge = row.badge
+    GroupRow(
+        title = row.title,
+        detail = row.detail,
+        leading = if (badge != null) ({ LineBadge(badge, 0, large = true) }) else null,
+        icon = row.icon?.let { OzerIcons.byName(it) },
+        tone = if (next) RowTone.HIGHLIGHT else RowTone.PLAIN,
+        trailing = row.value?.let { value ->
+            {
+                Text(
+                    value,
+                    style = rowTitleStyle.copy(fontWeight = FontWeight.SemiBold, textDirection = TextDirection.Content),
+                )
+            }
+        },
+        onClick = if (request == null) {
+            null
+        } else {
+            { onEvent(AssistantEvent.Chip(ChipItem(label = row.title, key = ChipKeys.row(request)))) }
+        },
+    )
+}
+
+/** The buttons share the width: undo and cancel outlined, as a way back, and the others tonal or filled (D7). */
+@Composable
+private fun AnswerActions(actions: List<ResultAction>, onAction: (ResultAction) -> Unit) {
+    FlowRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(top = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        // Two buttons share the width; more wrap at their own size.
+        val share = if (actions.size <= 2) Modifier.weight(1f) else Modifier
+        actions.forEach { action ->
+            val onClick = { onAction(action) }
+            val label: @Composable () -> Unit = {
+                Icon(painterResource(action.icon), contentDescription = null, Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(action.label), maxLines = 1)
+            }
+            when {
+                action.primary -> Button(onClick = onClick, modifier = share) { label() }
+                action.back -> OutlinedButton(onClick = onClick, modifier = share) { label() }
+                else -> FilledTonalButton(onClick = onClick, modifier = share) { label() }
+            }
+        }
+    }
+}
+
+/**
+ * The first of [rows] whose time is still to come, when they are today's times: their [title] has today's Hebrew date
+ * ("זמני היום בירושלים, י״ב בטבת"). -1 when none is.
+ */
+internal fun nextTime(
+    title: String,
+    rows: List<ResultRow>,
+    today: LocalDate = LocalDate.now(),
+    now: LocalTime = LocalTime.now(),
+): Int {
+    if (!title.endsWith(HebrewDates().format(today, withYear = false))) return -1
+    return rows.indexOfFirst { row ->
+        row.value?.let { runCatching { LocalTime.parse(it.padStart(HM_LENGTH, '0')) }.getOrNull() }?.isAfter(now) ==
+            true
+    }
+}
+
+private const val HM_LENGTH = 5
+
+/** The request for a reminder to leave for [trip] at [at], understood as a reminder and nothing else. */
+private fun remind(trip: Trip, at: String): Suggestion {
+    val line = trip.rides.first().line
+    val text = "תזכירו לי ${trip.day ?: "היום"} ב-$at לצאת לקו $line"
+    return Suggestion(label = text, toolId = "reminders.create", text = text)
+}

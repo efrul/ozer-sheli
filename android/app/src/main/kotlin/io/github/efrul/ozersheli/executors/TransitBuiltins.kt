@@ -3,9 +3,7 @@ package io.github.efrul.ozersheli.executors
 import android.Manifest
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
-import androidx.core.content.ContextCompat
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
@@ -47,23 +45,30 @@ class TransitDepartures(private val api: TransitApi) : Builtin {
 
 /**
  * `transit.nearby`: the stops nearest a point (`lat`, `lon`, from `location.here`) or a place Moovidos knows by name
- * (`place`), with their lines and how far they are as the crow flies.
+ * (`place`), with their lines and how far they are as the crow flies. `line` keeps the stops it goes through, among the
+ * [AROUND] nearest ones.
  */
 class TransitNearby(private val api: TransitApi) : Builtin {
     override val id = "transit.nearby"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
-        val limit = (Args.int(args, "limit") ?: 3).coerceIn(1, 10)
+        val limit = (Args.int(args, "limit") ?: 3).coerceIn(1, AROUND)
+        val line = Args.string(args, "line")?.filterNot(Char::isWhitespace)
         val point = Transit.point(api, args) ?: return BuiltinResult.fail(Transit.failure("not_found"))
         val query = JSONObject().put("type", "nearby").put("lat", point.first).put("lon", point.second)
-            .put("limit", limit)
+            .put("limit", if (line == null) limit else AROUND)
         val data = when (val answer = api.query(query)) {
             is TransitAnswer.Failed -> return BuiltinResult.fail(Transit.failure(answer.error))
             is TransitAnswer.Ok -> answer.data
         }
-        val stops = data.optJSONArray("stops") ?: JSONArray()
-        if (stops.length() == 0) return BuiltinResult.fail(Transit.failure("not_found"))
-        return BuiltinResult(data = TransitText.nearby(stops, limit))
+        val stops = TransitText.stopsOf(data, line)
+        if (stops.isEmpty()) return BuiltinResult.fail(Transit.failure(if (line == null) "not_found" else "no_line"))
+        return BuiltinResult(data = TransitText.nearby(stops.take(limit)))
+    }
+
+    private companion object {
+        /** The most stops asked for at once. */
+        const val AROUND = 10
     }
 }
 
@@ -317,9 +322,18 @@ internal object TransitText {
         else -> "ב-${departure.time}"
     }
 
-    /** The nearest stops: a title, then a line per stop with its distance and lines. */
-    fun nearby(stops: JSONArray, limit: Int): Map<String, Any?> {
-        val list = (0 until stops.length()).mapNotNull { stops.optJSONObject(it) }.take(limit)
+    /** The stops of a `nearby` answer, the nearest first; with [line], only those it goes through. */
+    fun stopsOf(data: JSONObject, line: String?): List<JSONObject> {
+        val stops = objects(data.optJSONArray("stops"))
+        if (line == null) return stops
+        return stops.filter { stop ->
+            val lines = stop.optJSONArray("lines")
+            (0 until (lines?.length() ?: 0)).any { lines!!.optString(it) == line }
+        }
+    }
+
+    /** The nearest stops, at least one: a title, then a line per stop with its distance and lines. */
+    fun nearby(list: List<JSONObject>): Map<String, Any?> {
         val first = list.first()
         val text = "התחנות הקרובות:\n" + list.joinToString("\n") { stop ->
             val lines = lines(stop.optJSONArray("lines"))
@@ -415,6 +429,8 @@ internal object TransitText {
                 )
             },
             "steps" to steps(journey, legs, data.optJSONObject("to")?.optString("name")),
+            // Every way Moovidos found, the recommended one first, for the sheet (screens.md §18).
+            "trips" to objects(journeys).map { trip(it, day.trim().ifEmpty { null }) },
             "departure" to journey.optString("departure"),
             "arrival" to journey.optString("arrival"),
             "minutes" to minutes,
@@ -457,6 +473,80 @@ internal object TransitText {
         val arrive = mapOf("kind" to "arrive", "time" to journey.optString("arrival"), "title" to (to ?: "הגעה"))
         return steps + arrive
     }
+
+    /**
+     * One way to go, as the sheet draws it: when it leaves and arrives, its [day] when that is not today, and its walks
+     * and rides. The walk before the first ride and after the last one is worked out from the times when Moovidos does
+     * not say it; what is not known is left out.
+     */
+    private fun trip(journey: JSONObject, day: String?): Map<String, Any?> {
+        val legs = objects(journey.optJSONArray("legs"))
+        val isRide = { leg: JSONObject -> leg.optString("type") == "ride" }
+        val leaves = clock(journey.optString("departure"))
+        val firstRide = legs.firstOrNull(isRide)
+        val before = legs.firstOrNull()?.takeUnless(isRide)?.let(::minutes)
+            ?: firstRide?.let { between(leaves, clock(it.optString("departure"))) }?.takeIf { it > 0 }
+        val middle = legs.drop(1).dropLast(1).filterNot(isRide).sumOf { minutes(it) ?: 0 }
+        val after = legs.lastOrNull()?.takeUnless(isRide)?.let(::minutes)
+            ?: (journey.optInt("walk_minutes") - (before ?: 0) - middle).takeIf { it > 0 }
+        val parts = buildList {
+            if (firstRide == null) return@buildList
+            if (before != null || !isRide(legs.first())) add(walk(before))
+            legs.forEachIndexed { i, leg ->
+                when {
+                    isRide(leg) -> add(ride(leg, legs.getOrNull(i + 1)?.takeIf(isRide)))
+                    i > 0 && i < legs.lastIndex -> add(walk(minutes(leg)))
+                }
+            }
+            if (after != null || !isRide(legs.last())) add(walk(after))
+        }
+        return mapOf(
+            "departure" to leaves,
+            "arrival" to clock(journey.optString("arrival")),
+            "minutes" to journey.optInt("duration_minutes"),
+            "day" to day,
+            "legs" to parts,
+        )
+    }
+
+    private fun walk(minutes: Int?): Map<String, Any?> = mapOf("kind" to "walk", "minutes" to minutes)
+
+    /** A ride, and where it ends: its own stop, or the one that [next] leaves from. */
+    private fun ride(leg: JSONObject, next: JSONObject?): Map<String, Any?> {
+        val departure = clock(leg.optString("departure"))
+        val arrival = clock(leg.optString("arrival"))
+        val to = leg.optJSONObject("to") ?: next?.optJSONObject("from")
+        return mapOf(
+            "kind" to "ride",
+            "line" to leg.optString("line"),
+            "from" to leg.optJSONObject("from")?.optString("name").orEmpty(),
+            "to" to to?.optString("name").orEmpty(),
+            "departure" to departure,
+            "arrival" to arrival,
+            "minutes" to (minutes(leg) ?: between(departure, arrival)?.takeIf { it > 0 }),
+        )
+    }
+
+    private fun objects(array: JSONArray?): List<JSONObject> =
+        (0 until (array?.length() ?: 0)).mapNotNull { array!!.optJSONObject(it) }
+
+    private fun minutes(leg: JSONObject): Int? = leg.optInt("minutes").takeIf { it > 0 }
+
+    /** A time of the service day as a clock shows it: "24:40" is 00:40. Null for what is not a time. */
+    private fun clock(time: String): String? = Regex("""(\d{1,2}):(\d{2})""").matchEntire(time.trim())?.let { m ->
+        "%02d:%s".format(Locale.ROOT, m.groupValues[1].toInt() % HOURS_IN_DAY, m.groupValues[2])
+    }
+
+    /** The minutes from [start] to [end], over midnight too. */
+    private fun between(start: String?, end: String?): Int? {
+        if (start == null || end == null) return null
+        return Math.floorMod(
+            ChronoUnit.MINUTES.between(LocalTime.parse(start), LocalTime.parse(end)).toInt(),
+            DAY_MINUTES,
+        )
+    }
+
+    private const val DAY_MINUTES = 24 * 60
 
     /**
      * The day a trip leaves (U75). Moovidos gives the service day, which runs past midnight: a trip at 00:40 belongs to

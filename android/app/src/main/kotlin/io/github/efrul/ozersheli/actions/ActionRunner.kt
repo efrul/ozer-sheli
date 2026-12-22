@@ -118,7 +118,7 @@ suspend fun AppGraph.routeOf(context: Context, screen: AppScreen): Any = when (s
     AppScreen.HISTORY -> HistoryRoute
     AppScreen.STOPWATCH -> StopwatchRoute(tab = 0)
     AppScreen.TIMERS -> StopwatchRoute(tab = 1)
-    AppScreen.ZMANIM -> ZmanimRoute
+    AppScreen.ZMANIM -> ZmanimRoute()
     AppScreen.CALENDAR -> CalendarRoute()
 }
 

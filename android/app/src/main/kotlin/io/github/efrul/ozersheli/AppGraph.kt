@@ -5,6 +5,7 @@ import io.github.efrul.ozersheli.actions.ActionStates
 import io.github.efrul.ozersheli.actions.runWidgetActionInPlace
 import io.github.efrul.ozersheli.assist.DeferredAssistantEngine
 import io.github.efrul.ozersheli.assist.EngineFactory
+import io.github.efrul.ozersheli.assist.Failures
 import io.github.efrul.ozersheli.assist.SettingsChoices
 import io.github.efrul.ozersheli.automations.AndroidGeofences
 import io.github.efrul.ozersheli.automations.AutomationAlarmScheduler
@@ -426,8 +427,8 @@ open class AppGraph(
                         main = if (hebrew) day.hebrew else day.gregorian,
                         other = if (hebrew) day.gregorian else day.hebrew,
                         inMonth = day.inMonth,
-                        event = DayMark.EVENT in day.marks,
-                        hebrewMark = DayMark.HEBREW in day.marks,
+                        event = day.marks.any { it != DayMark.HEBREW },
+                        hebrewMark = DayMark.HEBREW in day.marks || day.holiday != null,
                     )
                 }
             },
@@ -500,7 +501,11 @@ open class AppGraph(
     /** The saved automations' names, for "תפעילו את …" (U64). */
     private val knownNames: KnownNamesIndex by lazy { KnownNamesIndex(automations.automations, appScope) }
 
-    private val deferredEngine: DeferredAssistantEngine by lazy { DeferredAssistantEngine(appScope) { createEngine() } }
+    private val deferredEngine: DeferredAssistantEngine by lazy {
+        DeferredAssistantEngine(appScope, explain = { reason -> Failures.text(reason)?.let(context::getString) }) {
+            createEngine()
+        }
+    }
 
     /**
      * The only object the UI talks to (docs/architecture.md §3). It is ready at once: the real engine is built off the

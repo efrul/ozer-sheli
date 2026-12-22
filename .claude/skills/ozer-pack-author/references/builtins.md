@@ -86,7 +86,7 @@ negation holds, no step runs, and the user is told.
 
 | Id | Args | Returns | Undo | Since |
 |---|---|---|---|---|
-| `notes.create` | `text` | `id` | yes | 0.1 |
+| `notes.create` | `text` (the words before a colon become the title: "קוד הכניסה: 4821"), or `title` and `body` | `id`, `title`, `text` | yes | 0.1 |
 | `notes.search` | `query`; without it (0.3): every note, the latest first, and a `summary` that counts them | `count`, `items[]`, `summary` | – | 0.1 |
 | `screen.read` | – (experimental: the screen the assistant was opened over, when "use text from screen" is on) | `text`, `numbers[]`; since 0.5 `addresses[]`, `address`, `gist` (the last line that says something) | – | 0.3 |
 | `screen.capture` | – (the screenshot of the screen the assistant was opened over, when "use screenshot" is on; saved to Pictures/Screenshots) | `name`, `uri`, `text` | – | 0.5 |
@@ -157,8 +157,8 @@ From the Moovidos app's data on the phone, through its query interface. Only for
 | Id | Args | Returns | Since |
 |---|---|---|---|
 | `transit.departures` | `stop` (code or name), `line` (optional) | `code`, `name`, `count`, `next`, `items` (per line and direction), `departures` (per departure: `line`, `to`, `eta`, `time`, `detail`), `text` (a line per line and direction) | 0.3 |
-| `transit.nearby` | `lat`, `lon` (from `location.here`) or `place`; `limit` (3) | `code`, `name`, `distance`, `count`, `text` | 0.3 |
-| `transit.route` | `to`; `from` or `lat`, `lon`; `time`, `date`, `arrive_by` | `departure`, `arrival`, `minutes`, `transfers`, `items` (per ride), `steps` (the time line: `kind`, `time`, `title`, `line`), `text` | 0.3 |
+| `transit.nearby` | `lat`, `lon` (from `location.here`) or `place`; `limit` (3); since 0.5 `line`: only stops it goes through, among the ten nearest (else it fails with `moovidos: no_line`) | `code`, `name`, `distance`, `count`, `text` | 0.3 |
+| `transit.route` | `to`; `from` or `lat`, `lon`; `time`, `date`, `arrive_by` | `departure`, `arrival`, `minutes`, `transfers`, `items` (per ride), `steps` (the time line: `kind`, `time`, `title`, `line`), since 0.5 `trips` (every way found, the recommended first: `departure`, `arrival`, `minutes`, `day`, `legs`), `text` | 0.3 |
 | `transit.line` | `line` | `line`, `agency`, `count`, `text` | 0.3 |
 | `transit.dial` | `stop`, `line` (one, several or none for all), `direct` | `code`, `name`, `number`, `lines`, `action`; `android.permission.CALL_PHONE` for `direct` | 0.3 |
 

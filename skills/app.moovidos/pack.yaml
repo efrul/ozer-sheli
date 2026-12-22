@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: app.moovidos
-version: 0.5.0
+version: 0.6.0
 engine: ">=0.5.0"
 name: { he: "מובידוס", en: "Moovidos" }
 description:
@@ -26,7 +26,7 @@ lexicon:
       by_transit: "(ב|עם) <transit>"
       transit_or_app: "(<by_transit>|<in_moovidos>)"
       get_there: "(מגיעים|להגיע|אגיע|נגיע|אני מגיע|אני מגיעה|נוסעים|לנסוע|אני נוסע|אני נוסעת)"
-      trip_word: "(מסלול|דרך|נסיעה)"
+      trip_word: "(מסלול|דרך|נסיעה|הדרך|הנסיעה)"
       which_ride: "(איזה|איזו|אילו) (אוטובוס|אוטובוסים|קו|קווים|רכבת)"
       ride_verb: "(מגיע|מגיעה|מגיעים|נוסע|נוסעת|נוסעים|לוקח|לקחת|לוקחים|לעלות|עולים|יביא|תביא|מביא|צריך לקחת|צריכה לקחת|צריך|צריכה)"
       stop_word: "(תחנה|תחנת) [אוטובוס|רכבת]"
@@ -34,7 +34,15 @@ lexicon:
       bus_word: "(אוטובוס|אוטובוסים|קו|קווים)"
       # Before a line's number: "קו 40", "אוטובוס 40", "קו אוטובוס 40".
       line_word: "(קו|אוטובוס|קו אוטובוס)"
-      next_word: "(הבא|הבאים|הקרוב|הקרובים)"
+      next_word: "(הבא|הבאה|הבאים|הבאות|הקרוב|הקרובה|הקרובים|הקרובות)"
+      when_word: "(מתי|באיזו שעה|באיזה שעה|בכמה|עוד כמה זמן|בעוד כמה זמן|תוך כמה זמן)"
+      # What a bus does at a stop, before its line or after it.
+      comes: "(יוצא|יוצאת|עובר|עוברת|מגיע|מגיעה|בא|באה|יש|יגיע|תגיע|יעבור|יצא)"
+      from_here: "(מכאן|מפה|לכאן|לפה|כאן|פה|לידי|באזור|בתחנה|מהתחנה|לתחנה|בתחנה הקרובה|מהתחנה הקרובה|לתחנה הקרובה)"
+      # Written as one word they match only together: "אני צריך להגיע ל…" alone is a drive (navigate.to). "אני צריך" is a
+      # filler of its own.
+      to_leave: "(לצאת|צריךלצאת|צריכהלצאת|צריכיםלצאת|כדאילצאת|כדאי לילצאת|כדאי לנולצאת)"
+      takes: "(לוקח|לוקחת|ייקח|תיקח|אורך|אורכת|זה לוקח)"
       close_word: "(הכי קרובה|הכי קרובות|קרובה|קרובות|הקרובה|הקרובות|סמוכה|סמוכות)"
       center: "(מוקד|המוקד|מוקד הקווים|מוקד מידע|מוקד המידע)"
       now_word: "(מיד|מיידית|ישר|ישירות|עכשיו|בלי אישור)"
@@ -100,6 +108,8 @@ tools:
         - "<which_ride> [<ride_verb>] [אותי|אותנו] ל{destination}"
         # "אוטובוס לטכניון": a ride to a place, without a line's number, is a trip there (U61).
         - "<transit> ל{destination}"
+        - "כמה זמן [<takes>] [<get_there>|<trip_word>] ל{destination} <transit_or_app>"
+        - "כמה זמן [<takes>] [<get_there>|<trip_word>] <transit_or_app> ל{destination}"
     examples:
       - text: "איך מגיעים לגילה באוטובוס"
         params: { destination: "גילה" }
@@ -125,7 +135,13 @@ tools:
         params: { destination: "טכניון" }
       - text: "רכבת לחיפה"
         params: { destination: "חיפה" }
+      - text: "כמה זמן נסיעה לבני ברק באוטובוס"
+        params: { destination: "בני ברק" }
+      - text: "כמה זמן לוקח להגיע באוטובוס לגילה"
+        params: { destination: "גילה" }
     negatives:
+      - "כמה זמן נסיעה לבני ברק"
+      - "אוטובוס מירושלים לבני ברק"
       - "תנווט לגילה"
       - "איך מגיעים לגילה"
       - "מתי יוצאת הרכבת לחיפה"
@@ -167,7 +183,16 @@ tools:
         - "(~plan_trip|~show|~find|~search) [לי] [<trip_word>] <transit_or_app> מ{origin} ל{destination}"
         - "<moovidos> מ{origin} ל{destination}"
         - "<which_ride> [<ride_verb>] [אותי|אותנו] מ{origin} ל{destination}"
+        - "<transit> מ{origin} ל{destination}"
+        - "כמה זמן [<takes>] [<get_there>|<trip_word>] מ{origin} ל{destination} <transit_or_app>"
+        - "כמה זמן [<takes>] [<get_there>|<trip_word>] <transit_or_app> מ{origin} ל{destination}"
     examples:
+      - text: "אוטובוס מירושלים לבני ברק"
+        params: { origin: "ירושלים", destination: "בני ברק" }
+      - text: "רכבת מחיפה לתל אביב"
+        params: { origin: "חיפה", destination: "תל אביב" }
+      - text: "כמה זמן לוקחת הנסיעה מגילה לרמות באוטובוס"
+        params: { origin: "גילה", destination: "רמות" }
       - text: "איך מגיעים מתל אביב לחיפה ברכבת"
         params: { origin: "תל אביב", destination: "חיפה" }
       - text: "איך מגיעים מגילה לרמות באוטובוס"
@@ -297,7 +322,17 @@ tools:
         - "(~plan_trip|~show|~find|~search) [לי] [<trip_word>] ל{destination} <transit_or_app> (עד|לפני) {when}"
         - "<moovidos> ל{destination} (עד|לפני) {when}"
         - "<which_ride> [<ride_verb>] [אותי|אותנו] ל{destination} (עד|לפני) {when}"
+        # When to leave: the answer starts with it.
+        - "<when_word> [אנחנו] <to_leave> [כדי] להגיע ל{destination} [עד|לפני] {when} [<transit_or_app>]"
+        - "<when_word> [אנחנו] <to_leave> [כדי] להיות ב{destination} [עד|לפני] {when} [<transit_or_app>]"
+        - "<when_word> [אנחנו] <to_leave> ל{destination} [כדי] להגיע [עד|לפני] {when} [<transit_or_app>]"
     examples:
+      - text: "מתי אני צריך לצאת כדי להגיע להר הצופים בתשע"
+        now: "2026-12-17T07:00"
+        params: { destination: "הר הצופים", when: "2026-12-17T09:00" }
+      - text: "באיזו שעה צריך לצאת כדי להיות בגילה עד שמונה"
+        now: "2026-12-17T07:00"
+        params: { destination: "גילה", when: "2026-12-17T08:00" }
       - text: "איך מגיעים לגילה באוטובוס עד שמונה בבוקר"
         now: "2026-12-17T14:00"
         params: { destination: "גילה", when: "2026-12-18T08:00" }
@@ -321,6 +356,7 @@ tools:
       - "איך מגיעים לגילה באוטובוס"
       - "אני צריך להגיע לשדה התעופה"
       - "אני צריך לקום מחר בשבע וחמישה"
+      - "אני צריך להיות רגוע"
 
   - id: moovidos.route_from_saved
     kind: query
@@ -633,7 +669,13 @@ tools:
         - "(מתי|באיזו שעה|בכמה) [יוצא|יוצאים|עובר|עוברים|מגיע|מגיעים|יש] [<bus_word>] [<next_word>] (ב|מ|ל) <stop_word> {stop}"
         - "(זמני|זמנים|לוח זמנים|יציאות) [יציאה|של|ב|מ] <stop_word> {stop}"
         - "מה (יוצא|עובר|יש|מגיע) [עכשיו] (ב|מ|ל) <stop_word> {stop}"
+        # "מתי הרכבת הקלה הבאה": the nearest stop may be a bus stop, so it asks at which one.
+        - "<when_word> [<comes>] (רכבת|רכבת קלה) <next_word> [<comes>]"
+        - "<when_word> [<comes>] (רכבת|רכבת קלה) <next_word> [<comes>] (ב|מ) [<stop_word>] {stop}"
     examples:
+      - "מתי הרכבת הקלה הבאה"
+      - text: "מתי מגיעה הרכבת הקלה הבאה בתחנת יפו מרכז"
+        params: { stop: "יפו מרכז" }
       - text: "מה יוצא עכשיו מתחנת הגפן"
         params: { stop: "הגפן" }
       - text: "זמני יציאה בתחנה כיכר השעון"
@@ -717,6 +759,185 @@ tools:
       - "קו 18 בתחנה 2186"
       - "קו 71 לגילה"
       - "קו 71"
+
+  - id: moovidos.next_here
+    kind: query
+    name: { he: "האוטובוס הבא מכאן" }
+    description:
+      he: >-
+        אומר את היציאות הקרובות בתחנה הכי קרובה למיקום הנוכחי, כששואלים מתי האוטובוס הבא בלי לומר תחנה. בתחנה מסוימת:
+        moovidos.stop או moovidos.stop_named; של קו אחד: moovidos.next_line_here.
+    requires:
+      apps: [ari.moovidos.com]
+    run:
+      steps:
+        - call: location.here
+          as: h
+        - call: transit.nearby
+          args: { lat: "{h.lat}", lon: "{h.lon}", limit: 1 }
+          as: n
+        - call: transit.departures
+          args: { stop: "{n.code}" }
+          as: d
+    confirm: never
+    say:
+      he: "{d.text}"
+      he.fail: "לא קיבלתי ממובידוס את היציאות בתחנה הקרובה. אפשר לומר גם את התחנה, במספר שעל השלט או בשם."
+    followups:
+      - label: { he: "תחנות קרובות" }
+        request: { he: "תחנות קרובות" }
+      - label: { he: "לפתוח במובידוס" }
+        request: { he: "לפתוח במובידוס את תחנה {d.code}" }
+    # A row for each departure: the card shows them as "זמנים", and by line and direction as "קווים" (screens.md §18).
+    rows:
+      each: d.departures
+      badge: "{item.line}"
+      title: { he: "{item.to}" }
+      detail: { he: "{item.detail}" }
+      value: { he: "{item.eta}" }
+      request: { he: "קו {item.line} תחנה {d.code}" }
+    sentences:
+      he:
+        - "<when_word> [<comes>] (אוטובוס|אוטובוסים) [<next_word>] [<comes>] [<from_here>]"
+        - "(אוטובוס|אוטובוסים) <next_word> [<from_here>]"
+        - "(~show|~check|~find) [לי] [את] [<when_word>] [<comes>] (אוטובוס|אוטובוסים) <next_word> [<from_here>]"
+    examples:
+      - "מתי האוטובוס הבא"
+      - "מתי יש אוטובוס"
+      - "עוד כמה זמן מגיע האוטובוס"
+      - "מתי יוצא האוטובוס הבא מכאן"
+      - "באיזו שעה עובר פה אוטובוס"
+      - "האוטובוס הבא"
+      - "תבדוק לי מתי האוטובוס הבא"
+      - "תראי לי את האוטובוסים הקרובים"
+      - "מתי מגיע האוטובוס לתחנה"
+      - "בעוד כמה זמן האוטובוס הקרוב"
+    negatives:
+      - "מתי האוטובוס הבא בתחנה 2186"
+      - "מתי האוטובוס האחרון"
+      - "מתי הפגישה הבאה"
+      - "מתי יוצאת הרכבת לחיפה"
+      - "אוטובוס לטכניון"
+
+  - id: moovidos.next_line_here
+    kind: query
+    name: { he: "מתי קו מגיע לכאן" }
+    description:
+      he: >-
+        אומר מתי קו מסוים יוצא מהתחנה הקרובה ביותר שהוא עובר בה, כששואלים מתי הוא מגיע בלי לומר תחנה. בתחנה מסוימת:
+        moovidos.stop_line; לאן הקו נוסע: moovidos.line.
+    params:
+      line: { type: integer, required: true, ask: { he: "איזה קו?" } }
+    requires:
+      apps: [ari.moovidos.com]
+    run:
+      steps:
+        - call: location.here
+          as: h
+        - call: transit.nearby
+          args: { lat: "{h.lat}", lon: "{h.lon}", line: "{line}", limit: 1 }
+          as: n
+        - call: transit.departures
+          args: { stop: "{n.code}", line: "{line}" }
+          as: d
+    confirm: never
+    say:
+      he: "{d.text}"
+      he.fail: "לא מצאתי את קו {line} בתחנות שקרובות לכאן. אפשר לומר גם את התחנה, במספר שעל השלט או בשם."
+    followups:
+      - label: { he: "לאן נוסע קו {line}" }
+        request: { he: "לאן נוסע קו {line}" }
+      - label: { he: "להתקשר למוקד" }
+        request: { he: "להתקשר למוקד הקווים של קו {line} בתחנה {d.code}" }
+    # A row for each departure: the card shows them as "זמנים", and by line and direction as "קווים" (screens.md §18).
+    rows:
+      each: d.departures
+      badge: "{item.line}"
+      title: { he: "{item.to}" }
+      detail: { he: "{item.detail}" }
+      value: { he: "{item.eta}" }
+      request: { he: "קו {item.line} תחנה {d.code}" }
+    sentences:
+      he:
+        - "<when_word> [<comes>] <line_word> {line} [<next_word>] [<comes>] [<from_here>]"
+        # "מתי 71 מגיע": a number alone is a line only next to what a bus does.
+        - "<when_word> {line} <comes> [<from_here>]"
+        - "<when_word> <comes> {line} [<from_here>]"
+        - "<when_word> [<comes>] אוטובוס [<next_word>] (ב|של) קו {line} [<from_here>]"
+        - "<line_word> {line} <next_word> [<from_here>]"
+        - "(~show|~check|~find) [לי] <when_word> [<comes>] <line_word> {line} [<next_word>] [<comes>] [<from_here>]"
+    examples:
+      - text: "מתי 71 מגיע"
+        params: { line: 71 }
+      - text: "מתי יוצא קו 71"
+        params: { line: 71 }
+      - text: "עוד כמה זמן מגיע קו 4"
+        params: { line: 4 }
+      - text: "מתי האוטובוס הבא של קו 18"
+        params: { line: 18 }
+      - "מתי קו 32 מגיע לכאן"
+      - "באיזו שעה עובר פה קו 74"
+      - "קו 12 הבא"
+      - "תבדקי לי מתי מגיע קו 25"
+      - "מתי הקו שבעים ואחת הבא"
+      - "בעוד כמה זמן יגיע אוטובוס 40"
+    negatives:
+      - "מתי קו 71 מגיע לתחנה 2186"
+      - "מתי האוטובוס האחרון של קו 71"
+      - "לאן נוסע קו 71"
+      - "קו 71"
+      - "מתי האוטובוס הבא"
+      - "מתי 8 בערב"
+
+  - id: moovidos.last
+    kind: action
+    name: { he: "האוטובוס האחרון של קו" }
+    description:
+      he: >-
+        מתי האוטובוס האחרון של קו. מובידוס נותנת לעוזר רק את היציאות הקרובות, ולכן הוא פותח שם את הקו. היציאה הבאה:
+        moovidos.next_line_here.
+    params:
+      line: { type: integer, required: true, ask: { he: "של איזה קו?" } }
+    requires:
+      apps: [ari.moovidos.com]
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        data: "moovidos://line/{line|digits}"
+        package: ari.moovidos.com
+        flags: [NEW_TASK]
+    fallback: [moovidos.open_app]
+    confirm: never
+    say:
+      he: "ממובידוס אני מקבל רק את היציאות הקרובות. פתחתי שם את קו {line}."
+      he.fail: "לא הצלחתי לפתוח את מובידוס. כדאי לבדוק שהיא מותקנת ומעודכנת."
+    sentences:
+      he:
+        - "<when_word> [<comes>] (אוטובוס|נסיעה|קו) (אחרון|אחרונה) (של|ב) קו {line}"
+        - "<when_word> [<comes>] <line_word> {line} (אחרון|אחרונה) [<comes>]"
+        # Without the line: it is asked for.
+        - "<when_word> [<comes>] (אוטובוס|נסיעה|קו) (אחרון|אחרונה) [<comes>] [<from_here>]"
+        - "(אוטובוס|נסיעה) (אחרון|אחרונה) (של|ב) קו {line}"
+        - "עד (מתי|איזו שעה|איזה שעה) [<comes>|נוסע] <line_word> {line} [<comes>|נוסע]"
+    examples:
+      - text: "מתי האוטובוס האחרון של קו 71"
+        params: { line: 71 }
+      - text: "מתי יוצא קו 18 האחרון"
+        params: { line: 18 }
+      - text: "עד מתי נוסע קו 4"
+        params: { line: 4 }
+      - text: "הנסיעה האחרונה של קו 32"
+        params: { line: 32 }
+      - "מתי האוטובוס האחרון"
+      - "באיזו שעה הנסיעה האחרונה בקו 74"
+      - "מתי עובר האוטובוס האחרון של קו 6"
+      - "עד איזו שעה יש קו 1"
+      - "מתי הקו האחרון"
+      - "מתי קו 480 האחרון יוצא"
+    negatives:
+      - "מתי האוטובוס הבא"
+      - "מתי יוצא קו 71"
+      - "השיחה האחרונה"
 
   - id: moovidos.call
     kind: action
@@ -950,7 +1171,6 @@ tools:
         - "(מסלול|תחנות|כיוונים|לוח זמנים|זמנים) [של] <line_word> {line}"
         - "(איפה|לאן|מאיפה) (עובר|נוסע|יוצא|מגיע) <line_word> {line}"
         - "(איפה|לאן|מאיפה) <line_word> {line} (עובר|נוסע|יוצא|מגיע)"
-        - "(מתי|באיזו שעה) [יוצא|עובר|מגיע|יש] <line_word> {line}"
     examples:
       - text: "קו 71"
         params: { line: 71 }
@@ -961,12 +1181,13 @@ tools:
       - "המסלול של קו 74"
       - "תחנות של קו 1"
       - "איפה עובר קו 32"
-      - "מתי יוצא קו 71"
+      - "לאן מגיע קו 25"
       - "תבדוק לי את קו 405"
       - "לוח זמנים של קו 947"
       - "תראי לי את קו 18"
       - "מאיפה יוצא קו 480"
     negatives:
+      - "מתי יוצא קו 71"
       - "קו 71 לגילה"
       - "תחנה 2186"
       - "איזה אוטובוס מגיע לגילה"

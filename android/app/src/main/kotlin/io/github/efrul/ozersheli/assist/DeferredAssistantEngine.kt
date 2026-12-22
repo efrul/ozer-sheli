@@ -6,6 +6,7 @@ import io.github.efrul.ozersheli.engine.AutomationDraftParts
 import io.github.efrul.ozersheli.engine.AutomationRunner
 import io.github.efrul.ozersheli.engine.AutomationStep
 import io.github.efrul.ozersheli.engine.AutomationTool
+import io.github.efrul.ozersheli.engine.CallPreview
 import io.github.efrul.ozersheli.engine.Plan
 import io.github.efrul.ozersheli.engine.PlanCall
 import io.github.efrul.ozersheli.engine.Request
@@ -27,10 +28,14 @@ import java.util.concurrent.atomic.AtomicReference
  *
  * [reload] builds a new engine after packs are installed or removed; requests use it once it is ready, and the
  * dialog state of the old one (a pending question, the undo stack) is dropped with it.
+ *
+ * [explain] gives a clearer text than the tool's own for a failure's reason ([Failures]), or null to keep the tool's;
+ * what is shown and what is said are then the same.
  */
 class DeferredAssistantEngine(
     private val scope: CoroutineScope,
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val explain: (reason: String?) -> String? = { null },
     private val create: () -> AssistantEngine,
 ) : AssistantEngine {
     private val current = AtomicReference(build())
@@ -51,13 +56,15 @@ class DeferredAssistantEngine(
     @Volatile
     private var answered: AssistantEngine? = null
 
-    override suspend fun handle(request: Request): Response = engine().also { answered = it }.handle(request)
+    override suspend fun handle(request: Request): Response =
+        engine().also { answered = it }.handle(request).explained()
 
-    override suspend fun confirm(token: String): Response = engine().confirm(token)
+    override suspend fun confirm(token: String): Response = engine().confirm(token).explained()
 
     override suspend fun undo(): Response = engine().undo()
 
-    override suspend fun run(plan: Plan, label: String): Response = engine().also { answered = it }.run(plan, label)
+    override suspend fun run(plan: Plan, label: String): Response =
+        engine().also { answered = it }.run(plan, label).explained()
 
     override suspend fun holds(plan: Plan): Boolean? = engine().holds(plan)
 
@@ -67,6 +74,8 @@ class DeferredAssistantEngine(
 
     override suspend fun describe(call: PlanCall): String? = engine().describe(call)
 
+    override suspend fun preview(call: PlanCall): CallPreview? = engine().preview(call)
+
     override suspend fun draft(text: String): AutomationDraftParts? = engine().draft(text)
 
     override suspend fun check(plan: Plan, steps: List<String>): AutomationCheck = engine().check(plan, steps)
@@ -74,6 +83,9 @@ class DeferredAssistantEngine(
     override suspend fun automations(): AutomationRunner? = engine().automations()
 
     override fun lastUnderstood(): Understood? = answered?.lastUnderstood()
+
+    private fun Response.explained(): Response =
+        if (this is Response.Failed) explain(reason)?.let { copy(say = it) } ?: this else this
 
     private suspend fun engine(): AssistantEngine {
         val deferred = current.get()
