@@ -4,13 +4,23 @@ import android.app.Application
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.assist.EngineFactory
+import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.ui.navigation.CalendarRoute
 import io.github.efrul.ozersheli.ui.navigation.EventRoute
+import io.github.efrul.ozersheli.ui.navigation.HistoryRoute
+import io.github.efrul.ozersheli.ui.navigation.ListsRoute
+import io.github.efrul.ozersheli.ui.navigation.NotesRoute
+import io.github.efrul.ozersheli.ui.navigation.PacksRoute
+import io.github.efrul.ozersheli.ui.navigation.RemindersRoute
 import io.github.efrul.ozersheli.ui.navigation.SettingsRoute
+import io.github.efrul.ozersheli.ui.navigation.StopwatchRoute
 import io.github.efrul.ozersheli.ui.navigation.UpdatesRoute
+import io.github.efrul.ozersheli.ui.navigation.ZmanimRoute
 import io.github.efrul.ozersheli.ui.skills.SkillsRoute
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import org.junit.Assert.assertEquals
@@ -31,11 +41,11 @@ class MainActivityIntentsTest {
     fun `a file opened with the app or shared to it goes to the import review`() {
         val view = Intent(Intent.ACTION_VIEW).setDataAndType(file, "application/octet-stream")
         assertEquals(file, MainActivity.importUriFor(view))
-        assertEquals(SettingsRoute, MainActivity.routeFor(view))
+        assertEquals(PacksRoute, MainActivity.routeFor(view))
 
         val share = Intent(Intent.ACTION_SEND).setType("application/zip").putExtra(Intent.EXTRA_STREAM, file)
         assertEquals(file, MainActivity.importUriFor(share))
-        assertEquals(SettingsRoute, MainActivity.routeFor(share))
+        assertEquals(PacksRoute, MainActivity.routeFor(share))
 
         val clip = Intent(Intent.ACTION_SEND).setType("application/zip").apply {
             clipData = ClipData.newRawUri("", file)
@@ -68,6 +78,37 @@ class MainActivityIntentsTest {
     @Test
     fun `the skills tool opens the skills screen`() {
         assertEquals(SkillsRoute, MainActivity.routeFor(Intent(MainActivity.ACTION_OPEN_SKILLS)))
+    }
+
+    /**
+     * "תפתחו את היומן", "את הפתקים" and the like (docs/design/screens.md §2): the packs open the app's own screens by an
+     * action, which has to be in the manifest for Android to find it, and to lead to the screen that was asked for.
+     */
+    @Test
+    fun `every screen that the packs open is found, and is the one that was asked for`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val registry = EngineFactory(app.assets, AppGraph(app, databaseFactory = OzerDatabase::inMemory).packStore)
+            .loadRegistry().registry
+        val assistant = registry.packs.map { it.pack }.single { it.id == "core.assistant" }
+        val screens = assistant.lists.getValue("screen").map { it.id }
+        val routes = mapOf(
+            "reminders" to RemindersRoute(),
+            "notes" to NotesRoute,
+            "lists" to ListsRoute(),
+            "stopwatch" to StopwatchRoute(),
+            "history" to HistoryRoute,
+            "settings" to SettingsRoute,
+        )
+        assertEquals(routes.keys, screens.toSet())
+        for ((screen, route) in routes + mapOf("calendar" to CalendarRoute(), "zmanim" to ZmanimRoute())) {
+            val action = "io.github.efrul.ozersheli.action.OPEN_${screen.uppercase()}"
+            val intent = Intent(action).setPackage(app.packageName)
+            val found = app.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
+            assertEquals(screen, MainActivity::class.java.name, found?.activityInfo?.name)
+            assertEquals(screen, route, MainActivity.routeFor(intent))
+        }
+        val friday = Intent(MainActivity.ACTION_OPEN_ZMANIM).putExtra(WidgetIntents.EXTRA_DATE, "2026-12-25")
+        assertEquals(ZmanimRoute("2026-12-25"), MainActivity.routeFor(friday))
     }
 
     @Test
