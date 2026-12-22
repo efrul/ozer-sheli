@@ -148,8 +148,8 @@ data class AssistantSettings(
     val autoListen: Boolean = true,
     /** Read the answer aloud when the request was spoken (docs/platform/speech.md §8): false when [voiceReplies] is NEVER. */
     val speakReplies: Boolean = true,
-    /** "תשובה בקול": always, only when one of [voiceDevices] is connected, or never (U29, speech.md §8). */
-    val voiceReplies: VoiceReplies = VoiceReplies.ALWAYS,
+    /** "תשובה בקול": always, for a spoken request, with one of [voiceDevices] connected, or never (U29, speech.md §8). */
+    val voiceReplies: VoiceReplies = VoiceReplies.SPOKEN,
     /** The outputs chosen for [VoiceReplies.DEVICES], as [VoiceReplies.WIRED] and [VoiceReplies.bluetoothKey] name them. */
     val voiceDevices: Set<String> = emptySet(),
     /** "הקשבה אחרי שאלה": the microphone opens after a question, when the request was spoken (speech.md §8). */
@@ -257,9 +257,9 @@ class SettingsRepository(
             speechEngine = p[Keys.speechEngine],
             autoListen = p[Keys.autoListen] ?: true,
             speakReplies = p[Keys.speakReplies] ?: true,
-            // Before 0.5 there was only the switch: off is "never", on is "always".
+            // Before 0.5 there was only the switch: off is "never", on is every spoken request.
             voiceReplies = p[Keys.voiceReplies]?.let { v -> VoiceReplies.entries.firstOrNull { it.name == v } }
-                ?: if (p[Keys.speakReplies] == false) VoiceReplies.NEVER else VoiceReplies.ALWAYS,
+                ?: if (p[Keys.speakReplies] == false) VoiceReplies.NEVER else VoiceReplies.SPOKEN,
             voiceDevices = p[Keys.voiceDevices] ?: emptySet(),
             listenAfterQuestion = p[Keys.listenAfterQuestion] ?: true,
             listeningSound = p[Keys.listeningSound] ?: true,
@@ -440,7 +440,7 @@ class SettingsRepository(
     suspend fun setAutoListen(enabled: Boolean) = store.edit { it[Keys.autoListen] = enabled }
 
     suspend fun setSpeakReplies(enabled: Boolean) =
-        setVoiceReplies(if (enabled) VoiceReplies.ALWAYS else VoiceReplies.NEVER)
+        setVoiceReplies(if (enabled) VoiceReplies.SPOKEN else VoiceReplies.NEVER)
 
     /** Also keeps the switch of before 0.5 in step, so going back to an older version keeps what was chosen. */
     suspend fun setVoiceReplies(mode: VoiceReplies) = store.edit {

@@ -579,7 +579,7 @@
     <string name="onboarding_finish_body">נסו להגיד או להקליד:</string>
     <string name="onboarding_finish_examples">\"תזכיר לי מחר בשמונה לקנות חלב\"\n\"תוסיף חלב וביצים לרשימת קניות\"\n\"איזה תאריך עברי היום\"</string>
     <string name="settings_speak_replies">תשובה בקול</string>
-    <string name="settings_speak_replies_body">לקרוא את התשובה בקול כשהבקשה נאמרה בדיבור</string>
+    <string name="settings_speak_replies_body">מתי העוזר קורא את התשובה בקול, ודוגמה לקול</string>
     <string name="settings_default_apps">אפליקציות</string>
     <string name="settings_default_navigation">ניווט</string>
     <string name="settings_default_music">נגן מוזיקה</string>
@@ -588,6 +588,15 @@
     <string name="settings_default_ask">לשאול בכל פעם</string>
     <string name="settings_default_android">ברירת המחדל של אנדרואיד</string>
     <string name="settings_voice_always">תמיד</string>
+    <string name="settings_voice_always_body">גם כשהבקשה הוקלדה או נבחרה בנגיעה</string>
+    <string name="settings_voice_spoken">כשהבקשה נאמרה בדיבור</string>
+    <string name="settings_voice_spoken_body">שאלה בקול, תשובה בקול</string>
+    <string name="settings_voice_sample">השמעת דוגמה</string>
+    <string name="settings_voice_sample_text">ככה נשמעות התשובות שלי.</string>
+    <string name="settings_voice_no_engine">אין בטלפון מנוע דיבור</string>
+    <string name="settings_voice_no_engine_body">בלי מנוע דיבור עם קול עברי, התשובות מוצגות ולא נשמעות. נגיעה פותחת את הגדרות הדיבור של הטלפון.</string>
+    <string name="settings_voice_no_hebrew">חסר קול עברי</string>
+    <string name="settings_voice_no_hebrew_body">מנוע הדיבור של הטלפון לא דובר עברית, או שהקול העברי עוד לא ירד. נגיעה פותחת את ההגדרות שלו.</string>
     <string name="settings_voice_devices">רק כשמחובר אחד מהמכשירים</string>
     <string name="settings_voice_devices_body">ברכב או באוזניות, ולא מהרמקול של הטלפון</string>
     <string name="settings_voice_never">אף פעם</string>

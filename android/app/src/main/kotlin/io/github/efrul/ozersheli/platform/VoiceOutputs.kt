@@ -106,9 +106,12 @@ class VoiceOutputs(
     }
 }
 
-/** Whether to read an answer aloud now, by "תשובה בקול" and the outputs connected at this moment (U29). */
-suspend fun AppGraph.voiceReplies(): Boolean {
+/**
+ * Whether to read an answer aloud now, by "תשובה בקול", whether the conversation is a [spoken] one, and the outputs
+ * connected at this moment (U29).
+ */
+suspend fun AppGraph.voiceReplies(spoken: Boolean): Boolean {
     val settings = settings.assistant.first()
-    if (settings.voiceReplies != VoiceReplies.DEVICES) return settings.voiceReplies.speaks(emptySet(), emptySet())
-    return settings.voiceReplies.speaks(settings.voiceDevices, voiceOutputs.connected())
+    if (settings.voiceReplies != VoiceReplies.DEVICES) return settings.voiceReplies.speaks(spoken)
+    return settings.voiceReplies.speaks(spoken, settings.voiceDevices, voiceOutputs.connected())
 }

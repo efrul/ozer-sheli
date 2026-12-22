@@ -45,6 +45,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -90,6 +91,7 @@ import io.github.efrul.ozersheli.platform.HeadsetPress
 import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
 import io.github.efrul.ozersheli.platform.VoiceOutput
 import io.github.efrul.ozersheli.stt.SpeechEngine
+import io.github.efrul.ozersheli.tts.HebrewVoice
 import io.github.efrul.ozersheli.ui.common.EmptyState
 import io.github.efrul.ozersheli.ui.common.NoticeCard
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
@@ -117,8 +119,10 @@ data class SettingsUiState(
     val defaultApps: List<DefaultAppChoice> = emptyList(),
     /** The apps kept for [defaultApps], as saved: `key` → an id, or [ChoiceStore.ASK]. */
     val keptAnswers: Map<String, String> = emptyMap(),
-    /** "תשובה בקול" (U29): always, only with one of [voiceDevices] connected, or never. */
-    val voiceReplies: VoiceReplies = VoiceReplies.ALWAYS,
+    /** "תשובה בקול" (U29): always, to a spoken request, only with one of [voiceDevices] connected, or never. */
+    val voiceReplies: VoiceReplies = VoiceReplies.SPOKEN,
+    /** Whether the phone can speak Hebrew; null until it was checked, on the page of speech. */
+    val hebrewVoice: HebrewVoice? = null,
     val voiceDevices: Set<String> = emptySet(),
     /** Wired headphones, then the paired Bluetooth devices, each with whether it is connected now. */
     val voiceOutputs: List<VoiceOutput> = emptyList(),
@@ -184,6 +188,11 @@ data class SettingsActions(
     val onEngine: (String?) -> Unit = {},
     val onAutoListen: (Boolean) -> Unit = {},
     val onVoiceReplies: (VoiceReplies) -> Unit = {},
+    val onCheckVoice: () -> Unit = {},
+    /** Says a text aloud, as an answer is said. */
+    val onSpeakSample: (String) -> Unit = {},
+    /** Opens the phone's own settings of text-to-speech. */
+    val onSpeechOutput: () -> Unit = {},
     /** Keeps the app of a "ברירות מחדל" row: an id, [ChoiceStore.ASK], or null for the default. */
     val onDefaultApp: (key: String, value: String?) -> Unit = { _, _ -> },
     val onVoiceDevice: (key: String, chosen: Boolean) -> Unit = { _, _ -> },
@@ -642,8 +651,12 @@ private fun VoicePage(
             onClick = onPickEngine,
         )
     }
+    LaunchedEffect(Unit) { actions.onCheckVoice() }
     GroupTitle(stringResource(R.string.settings_speak_replies))
     RowGroup {
+        if (state.voiceReplies != VoiceReplies.NEVER) {
+            HebrewVoiceRow(state.hebrewVoice, actions.onSpeakSample, actions.onSpeechOutput)
+        }
         VoiceReplies.entries.forEach { mode ->
             VoiceRepliesRow(mode, selected = state.voiceReplies == mode) { actions.onVoiceReplies(mode) }
         }
@@ -1104,11 +1117,45 @@ private fun PlaceDialog(place: String, current: String?, onSave: (String?) -> Un
     )
 }
 
+/** Says a sample of the answers' voice, or what the phone is missing for one. Nothing until it was checked. */
+@Composable
+private fun HebrewVoiceRow(voice: HebrewVoice?, onSample: (String) -> Unit, onOpen: () -> Unit) {
+    when (voice) {
+        null -> Unit
+
+        HebrewVoice.READY -> {
+            val sample = stringResource(R.string.settings_voice_sample_text)
+            GroupRow(
+                title = stringResource(R.string.settings_voice_sample),
+                icon = OzerIcons.Volume,
+                onClick = { onSample(sample) },
+            )
+        }
+
+        HebrewVoice.NO_HEBREW, HebrewVoice.NO_ENGINE -> {
+            val none = voice == HebrewVoice.NO_ENGINE
+            GroupRow(
+                title = stringResource(
+                    if (none) R.string.settings_voice_no_engine else R.string.settings_voice_no_hebrew,
+                ),
+                detail = stringResource(
+                    if (none) R.string.settings_voice_no_engine_body else R.string.settings_voice_no_hebrew_body,
+                ),
+                icon = OzerIcons.Report,
+                tone = RowTone.NOTICE,
+                trailingIcon = OzerIcons.Forward,
+                onClick = onOpen,
+            )
+        }
+    }
+}
+
 /** One choice of "תשובה בקול", with what it means under it. */
 @Composable
 private fun VoiceRepliesRow(mode: VoiceReplies, selected: Boolean, onClick: () -> Unit) {
     val (title, body) = when (mode) {
-        VoiceReplies.ALWAYS -> R.string.settings_voice_always to R.string.settings_speak_replies_body
+        VoiceReplies.ALWAYS -> R.string.settings_voice_always to R.string.settings_voice_always_body
+        VoiceReplies.SPOKEN -> R.string.settings_voice_spoken to R.string.settings_voice_spoken_body
         VoiceReplies.DEVICES -> R.string.settings_voice_devices to R.string.settings_voice_devices_body
         VoiceReplies.NEVER -> R.string.settings_voice_never to R.string.settings_voice_never_body
     }

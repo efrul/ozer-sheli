@@ -16,6 +16,9 @@ import io.github.efrul.ozersheli.packs.BuiltinPacks
 import io.github.efrul.ozersheli.platform.HeadsetPress
 import io.github.efrul.ozersheli.platform.SecureSettings
 import io.github.efrul.ozersheli.skills.SkillRegistry
+import io.github.efrul.ozersheli.tts.AndroidSpeaker
+import io.github.efrul.ozersheli.tts.HebrewVoice
+import io.github.efrul.ozersheli.tts.SpeakerPort
 import io.github.efrul.ozersheli.ui.automations.AutomationPieces
 import io.github.efrul.ozersheli.ui.skills.AlsoSayTools
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +40,10 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     private val rootRefused = MutableStateFlow(false)
 
     private val pieces = AutomationPieces(graph.context)
+
+    /** Whether the phone has a Hebrew voice: null until the page of speech asked ([checkVoice]). */
+    private val voice = MutableStateFlow<HebrewVoice?>(null)
+    private var speaker: SpeakerPort? = null
 
     /** The packs' tools and lists, for "ברירות מחדל": null until they were read. */
     private val packs: StateFlow<SkillRegistry?> = graph.packStore.revision.map {
@@ -113,6 +120,8 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         )
     }.combine(graph.settings.stopWarningHidden) { state, hidden ->
         state.copy(stopWarningHidden = hidden)
+    }.combine(voice) { state, voice ->
+        state.copy(hebrewVoice = voice)
     }.flowOn(Dispatchers.IO).combine(packs) { state, packs ->
         // The packs' files take a while to read: the rest of the screen does not wait for them.
         if (packs == null) state else state.copy(defaultApps = DefaultAppChoice.of(packs, state.keptAnswers))
@@ -141,6 +150,23 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     /** Re-reads what can change outside the app: the default assistant, who answers a headset, the mic permission. */
     fun refresh() {
         refreshes.update { it + 1 }
+        // Back from the phone's speech settings, where a voice may have been added.
+        if (voice.value != null) checkVoice()
+    }
+
+    /** Looks for a Hebrew voice. It starts the phone's engine, so only the page of speech does it. */
+    fun checkVoice() {
+        viewModelScope.launch { voice.value = HebrewVoice.check(graph.context) }
+    }
+
+    /** Says [text] as an answer is said. */
+    fun speakSample(text: String) {
+        val speaker = speaker ?: AndroidSpeaker(graph.context).also { speaker = it }
+        speaker.speak(text)
+    }
+
+    override fun onCleared() {
+        speaker?.release()
     }
 
     fun setEngine(flattened: String?) {

@@ -101,6 +101,10 @@
         <intent>
             <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
         </intent>
+        <!-- The engine that reads answers aloud (docs/platform/speech.md §8): without this, Android 11 and up hide it. -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
         <!-- Intents launched by builtins and packs. -->
         <intent>
             <action android:name="android.intent.action.MAIN" />

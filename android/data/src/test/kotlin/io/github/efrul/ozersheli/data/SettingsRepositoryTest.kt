@@ -54,7 +54,7 @@ class SettingsRepositoryTest {
             tmp.newFile("voice.preferences_pb")
         }
         val repo = SettingsRepository(store)
-        assertEquals(VoiceReplies.ALWAYS, repo.assistant.first().voiceReplies)
+        assertEquals(VoiceReplies.SPOKEN, repo.assistant.first().voiceReplies)
 
         // The switch of 0.4, turned off: "never".
         repo.setSpeakReplies(false)
@@ -75,12 +75,20 @@ class SettingsRepositoryTest {
         val car = VoiceReplies.bluetoothKey("00:00:00:00:00:01")
         val buds = VoiceReplies.bluetoothKey("00:00:00:00:00:02")
         val chosen = setOf(car, VoiceReplies.WIRED)
-        assertFalse("the phone's own speaker", VoiceReplies.DEVICES.speaks(chosen, emptySet()))
-        assertFalse("headphones that were not chosen", VoiceReplies.DEVICES.speaks(chosen, setOf(buds)))
-        assertTrue(VoiceReplies.DEVICES.speaks(chosen, setOf(buds, car)))
-        assertTrue(VoiceReplies.DEVICES.speaks(chosen, setOf(VoiceReplies.WIRED)))
-        assertTrue(VoiceReplies.ALWAYS.speaks(emptySet(), emptySet()))
-        assertFalse(VoiceReplies.NEVER.speaks(chosen, setOf(car)))
+        assertFalse("the phone's own speaker", VoiceReplies.DEVICES.speaks(true, chosen, emptySet()))
+        assertFalse("headphones that were not chosen", VoiceReplies.DEVICES.speaks(true, chosen, setOf(buds)))
+        assertTrue(VoiceReplies.DEVICES.speaks(true, chosen, setOf(buds, car)))
+        assertTrue(VoiceReplies.DEVICES.speaks(true, chosen, setOf(VoiceReplies.WIRED)))
+        assertFalse("a typed request", VoiceReplies.DEVICES.speaks(false, chosen, setOf(car)))
+        assertFalse(VoiceReplies.NEVER.speaks(true, chosen, setOf(car)))
+    }
+
+    @Test
+    fun alwaysAnswersATypedRequestAloudToo() {
+        assertTrue(VoiceReplies.ALWAYS.speaks(spoken = false))
+        assertTrue(VoiceReplies.ALWAYS.speaks(spoken = true))
+        assertFalse(VoiceReplies.SPOKEN.speaks(spoken = false))
+        assertTrue(VoiceReplies.SPOKEN.speaks(spoken = true))
     }
 
     @Test

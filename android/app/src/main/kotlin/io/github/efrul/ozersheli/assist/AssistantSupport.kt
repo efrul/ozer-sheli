@@ -45,7 +45,7 @@ fun AppGraph.newAssistantController(
     biasing = ::speechBiasing,
     onHandled = ::recordHistory,
     speaker = if (withSpeech) AndroidSpeaker(context) else null,
-    speakReplies = { voiceReplies() },
+    speakReplies = ::voiceReplies,
     listenAfterQuestion = { settings.assistant.first().listenAfterQuestion },
     byName = { runByName(context, it) },
 )
