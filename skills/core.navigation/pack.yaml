@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.navigation
-version: 0.6.0
+version: 0.6.1
 engine: ">=0.5.0"
 name: { he: "ניווט", en: "Navigation" }
 description: { he: "ניווט ליעד ב-Waze, ואם אינו מותקן ב-Google Maps או באפליקציית מפות אחרת, גם בלי אינטרנט (Organic Maps, OsmAnd). ברגל, באופניים ובתחבורה ציבורית, וממקום למקום, ב-Google Maps." }
@@ -19,6 +19,11 @@ lexicon:
       organic: "(אורגניק מאפס|אורגניק מפות|אורגניק|organic maps)"
       osmand: "(אוסמאנד|אוסמנד|או אס אם אנד|osmand)"
       here_word: "(המיקום שלי|המקום שלי|כאן|פה)"
+      from_here: "(מכאן|מפה|מהמיקום שלי|מהמקום שלי|מאיפה שאני [(נמצא|נמצאת)])"
+      # Two words written as one match only together: "הוראות להכנת עוגה" and "הדרך הכי מהירה להירדם" are no way to a place.
+      directions: "(הוראותהגעה|הוראותנסיעה|הוראותדרך|הוראותניווט|הוראותלהגיע|הנחיותהגעה|הנחיותנסיעה|הנחיותדרך|הנחיותניווט|הנחיותלהגיע|הכוונהלהגיע|הדרכהלהגיע|כיווניםלהגיע|מסלולהגעה|מסלולנסיעה)"
+      hand_me: "(~show|~find|~give|~tell) [לי|לנו] [את]"
+      best_way: "(הדרך|המסלול) (להגיע|הכי (מהירהלהגיע|מהירלהגיע|קצרהלהגיע|קצרלהגיע|טובהלהגיע|נוחהלהגיע|קלהלהגיע)|(המהירה|המהיר|הקצרה|הקצר|הטובה|הנוחה) ביותרלהגיע)"
 
 lists:
   # The app "נווט ל…" opens, chosen in the assistant's settings ("ברירות מחדל"); Waze until one is chosen. Its first
@@ -89,12 +94,15 @@ tools:
         - "~navigate [אותי|אותנו] אל {destination}"
         - "~navigate [אותי|אותנו] מ<here_word> ל{destination}"
         - "~navigate [אותי|אותנו] ל{destination} (ב|עם) <waze>"
-        - "(דרך|מסלול|מסלול נסיעה|הוראות נסיעה|הוראות הגעה|ניווט) ל{destination}"
+        - "[<hand_me>] (דרך|מסלול|<directions>|ניווט) [<from_here>] (ל|אל ){destination}"
+        - "(הוראות|הנחיות|מסלול) (הגעה|נסיעה) [<from_here>] (ל|אל ){destination}"
         - "~bring (אותי|אותנו) (ל|אל ){destination}"
         - "(מהמיקום שלי|מהמקום שלי|מכאן|מפה) (ל|אל ){destination}"
         - "(מה|איפה) (הדרך|המסלול) ל{destination}"
-        - "~show [לי|לנו] [את] (הדרך|דרך|מסלול|המסלול) ל{destination}"
-        - "איך (מגיעים|להגיע|אני מגיע|אני מגיעה|נוסעים) ל{destination}"
+        - "[<hand_me>] (הדרך|המסלול) [<from_here>] (ל|אל ){destination}"
+        - "[<hand_me>|מה|מהי] <best_way> [<from_here>] ל{destination}"
+        - "[<hand_me>] (הוראות|הנחיות|הכוונה|הדרכה|הסבר) איך להגיע [<from_here>] ל{destination}"
+        - "איך (מגיעים|[אני יכול|אני יכולה|אפשר] להגיע|אני מגיע|אני מגיעה|אגיע|נגיע|נוסעים) [<from_here>] ל{destination}"
         - "~drive [אותי] ל{destination}"
         - "<waze> (ל|אל ){destination}"
         - "(~open|~turn_on) <waze> (ל|אל ){destination}"
@@ -117,7 +125,18 @@ tools:
       - text: "תנווט מהמיקום שלי לחיפה"
         params: { destination: "חיפה" }
       - "תפתח וייז לבני ברק"
+      - text: "תני לי הוראות הגעה לאצטדיון"
+        params: { destination: "אצטדיון" }
+      - text: "איך אני מגיע מכאן לכותל"
+        params: { destination: "כותל" }
+      - text: "מה הדרך הכי מהירה להגיע לשדה התעופה"
+        params: { destination: "שדה התעופה" }
+      - "אפשר הנחיות הגעה לבית הספר"
+      - "איך אני יכולה להגיע לדואר"
     negatives:
+      - "הדרך הכי מהירה להירדם"
+      - "תן לי הוראות הפעלה למדיח"
+      - "תני לי הוראות להכנת עוגה"
       - "תפתח את וייז"
       - "תנווט לכותל ברגל"
       - "תנווט מחיפה לתל אביב"
@@ -167,7 +186,7 @@ tools:
       he:
         - "~navigate [אותי|אותנו] {place}"
         - "~drive [אותי|אותנו] {place}"
-        - "(דרך|מסלול|ניווט) {place}"
+        - "[<hand_me>] (דרך|הדרך|מסלול|המסלול|<directions>|ניווט) [<from_here>] {place}"
         - "~navigate [אותי|אותנו] {place} (ב|עם) <waze>"
         - "{place}"
         - "<waze> {place}"
@@ -192,6 +211,8 @@ tools:
       - text: "בואו ניסע הביתה"
         params: { place: home }
       - text: "איך מגיעים מכאן למשרד הכי מהר"
+        params: { place: work }
+      - text: "תראי לי את הדרך למשרד"
         params: { place: work }
     negatives:
       - "תנווט לדיזנגוף סנטר"
@@ -235,6 +256,7 @@ tools:
     sentences:
       he:
         - "~navigate [אותי|אותנו] ל{destination} (ב|עם) <gmaps>"
+        - "~navigate [אותי|אותנו] (ב|עם) <gmaps> ל{destination}"
         - "<gmaps> ל{destination}"
         - "(~open|~show) [לי] (ב|עם) <gmaps> [את] (הדרך|דרך|מסלול|ניווט|איך להגיע) ל{destination}"
         - "(ב|עם) <gmaps> ~show [לי] [את] (הדרך|דרך|איך להגיע) ל{destination}"
@@ -399,8 +421,7 @@ tools:
         - "~navigate [אותי|אותנו] מ{origin} ל{destination} [{mode}]"
         - "~navigate [אותי|אותנו] {mode} מ{origin} ל{destination}"
         - "איך (מגיעים|להגיע|אני מגיע|אני מגיעה|נוסעים|לנסוע|הולכים|אגיע) מ{origin} ל{destination} [{mode}]"
-        - "(דרך|מסלול|הוראות נסיעה|הוראות) מ{origin} ל{destination} [{mode}]"
-        - "~show [לי|לנו] [את] (הדרך|דרך|מסלול|המסלול) מ{origin} ל{destination} [{mode}]"
+        - "[<hand_me>] (דרך|הדרך|מסלול|המסלול|<directions>|הוראות) מ{origin} ל{destination} [{mode}]"
     examples:
       - text: "תנווט מחיפה לתל אביב"
         params: { origin: "חיפה", destination: "תל אביב" }
@@ -415,7 +436,10 @@ tools:
       - "איך אני מגיעה מהשוק לנמל"
       - "דרך מרמת גן לפתח תקווה באופניים"
       - "תנווט אותי מהקניון לבית"
+      - text: "תני לי הוראות הגעה מערד לדימונה"
+        params: { origin: "ערד", destination: "דימונה" }
     negatives:
+      - "מסלול מכאן לכותל"
       - "תנווט לחיפה"
       - "תנווט מהמיקום שלי לחיפה"
       - "איך מגיעים לחיפה בתחבורה ציבורית"

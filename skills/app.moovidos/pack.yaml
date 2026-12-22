@@ -23,12 +23,14 @@ lexicon:
       moovidos: "(מובידוס|מובי דוס|מוביד וס|moovidos)"
       in_moovidos: "(ב|עם) <moovidos>"
       # "רק״ל" is the light rail, and "מטרונית" the buses of Haifa on a lane of their own.
-      rail: "(רכבת|רכבות|רכבת קלה|רכבת ישראל|רקל)"
+      rail: "(רכבת|רכבות|רכבת קלה|רכבת מהירה|רכבת מקומית|רכבת פרברים|רכבת הפרברים|רכבת ישראל|רקל)"
       transit: "(אוטובוס|אוטובוסים|תחבורה ציבורית|מטרונית|<rail>)"
       by_transit: "(ב|עם) <transit>"
       transit_or_app: "(<by_transit>|<in_moovidos>|בלי (רכב|אוטו|מכונית))"
       get_there: "(מגיעים|להגיע|אגיע|נגיע|אני מגיע|אני מגיעה|נוסעים|לנסוע|אני נוסע|אני נוסעת)"
       trip_word: "(מסלול|דרך|נסיעה|הדרך|הנסיעה)"
+      # The last two words are written as one, so they match only together: "הדרך הכי טובה ללמוד אנגלית" is no trip.
+      best_way: "(הדרך|המסלול) (להגיע|הכי (מהירהלהגיע|מהירלהגיע|קצרהלהגיע|קצרלהגיע|טובהלהגיע|נוחהלהגיע|קלהלהגיע)|(המהירה|המהיר|הקצרה|הקצר|הטובה|הנוחה) ביותרלהגיע)"
       which_ride: "(איזה|איזו|אילו) (אוטובוס|אוטובוסים|קו|קווים|רכבת|רכבות) [הכי (מהיר|מהירה|נוח|נוחה|קצר|קצרה|טוב|טובה)|ישיר|ישירה]"
       ride_verb: "(מגיע|מגיעה|מגיעים|נוסע|נוסעת|נוסעים|לוקח|לקחת|לוקחים|לעלות|עולים|יביא|תביא|מביא|צריך לקחת|צריכה לקחת|צריך|צריכה)"
       stop_word: "(תחנה|תחנת) [אוטובוס|רכבת]"
@@ -39,10 +41,10 @@ lexicon:
       next_word: "(הבא|הבאה|הבאים|הבאות|הקרוב|הקרובה|הקרובים|הקרובות)"
       when_word: "(מתי|באיזו שעה|באיזה שעה|באילו שעות|באיזה שעות|בכמה|(עוד|בעוד|תוך) כמה (זמן|דקות))"
       # What a bus does at a stop, before its line or after it.
-      comes: "(יוצא|יוצאת|יוצאים|יוצאות|עובר|עוברת|עוברים|עוברות|מגיע|מגיעה|מגיעים|מגיעות|נוסע|נוסעת|נוסעים|נוסעות|בא|באה|יש|יגיע|תגיע|יעבור|תעבור|יצא|תצא)"
+      comes: "(יוצא|יוצאת|יוצאים|יוצאות|עובר|עוברת|עוברים|עוברות|מגיע|מגיעה|מגיעים|מגיעות|נוסע|נוסעת|נוסעים|נוסעות|עוזב|עוזבת|עוזבים|בא|באה|יש|יגיע|תגיע|יעבור|תעבור|יצא|תצא)"
       times_of: "(זמני|זמנים|לוח זמנים|לוחות זמנים|זמני יציאה|זמני הגעה|שעות) [של]"
       # Before a question: "תבדקו לי מתי…", "תראי לי את זמני…".
-      look: "(~show|~check|~find|~search|~tell) [לי|לנו] [את]"
+      look: "(~show|~check|~find|~search|~tell|~give|~bring) [לי|לנו] [את]"
       # A ride and what is asked of it, before where it goes: "מתי הרכבת הבאה", "יש אוטובוס", "זמני הרכבות", "רכבת ישירה".
       # The answer to all of them is the trip: which line, from where and when.
       ride: "[<look>] [מה|יש [לי|לנו]|<when_word> [<comes>] [לי|לנו]] [<times_of>] <transit> [<next_word>|ישיר|ישירה] [<comes>]"
@@ -51,12 +53,15 @@ lexicon:
       # A trip starts now unless another time is said, and "היום" says no other.
       from_now: "(עכשיו|כרגע|היום)"
       this_day: "(היום|הערב|הלילה|בערב|בלילה)"
-      any_day: "(<this_day>|מחר|מחר בבוקר|מחר בערב|בבוקר)"
-      first_or_last: "(אחרון|אחרונה|ראשון|ראשונה|מאוחר ביותר|מאוחרת ביותר|מוקדם ביותר|מוקדמת ביותר)"
+      week_day: "((ביום|יום) (ראשון|שני|שלישי|רביעי|חמישי|שישי)|(בשבת|שבת|במוצאי שבת|מוצאי שבת|בחמישי|בשישי))"
+      any_day: "(<this_day>|מחר|מחר בבוקר|מחר בערב|בבוקר|<week_day>)"
+      first_or_last: "(אחרון|אחרונה|ראשון|ראשונה|(מאוחר|מאוחרת|מוקדם|מוקדמת) ביותר|הכי (מאוחר|מאוחרת|מוקדם|מוקדמת))"
       until_when: "(מתי|איזו שעה|איזה שעה)"
       # Before the hour a trip starts at, or has to end by.
       leaves_at: "(אחרי|לקראת|החל|ביציאה|יציאה|שיוצא|שיוצאת)"
       arrives_by: "[להגיע|הגעה|בהגעה|שמגיע|שמגיעה|שיגיע|שתגיע] (עד|לפני)"
+      # A stop that is said by where it is, and not by its name.
+      this_stop: "<stop_word> (<close_word>|שלידי|שלידנו|לידי|לידנו|שלי|שלנו|פה|כאן|הזאת|הזו)"
       from_here: "(מכאן|מפה|לכאן|לפה|כאן|פה|לידי|באזור|בתחנה|מהתחנה|לתחנה|בתחנה הקרובה|מהתחנה הקרובה|לתחנה הקרובה)"
       # Written as one word they match only together: "אני צריך להגיע ל…" alone is a drive (navigate.to). "אני צריך" is a
       # filler of its own.
@@ -78,9 +83,9 @@ lists:
       he: [מהעבודה, מהמשרד]
   saved_to:
     - id: home
-      he: [הביתה, לבית שלי]
+      he: [הביתה, לבית שלי, לכיוון הבית, בכיוון הבית]
     - id: work
-      he: [לעבודה, למשרד]
+      he: [לעבודה, למשרד, לכיוון העבודה, בכיוון העבודה]
   # "רכבת מחיפה לתל אביב עד תשע": the hour is when to be there, and not when to leave.
   be_there:
     - id: "yes"
@@ -123,19 +128,22 @@ tools:
       value: { he: "{item.time}" }
     sentences:
       he:
-        - "[איך] <get_there> ל{destination} <transit_or_app>"
-        - "[איך] <get_there> <transit_or_app> ל{destination}"
+        - "[איך] <get_there> [מכאן|מפה] ל{destination} <transit_or_app>"
+        - "[איך] <get_there> <transit_or_app> [מכאן|מפה] ל{destination}"
         - "<trip_word> <transit_or_app> ל{destination}"
         - "<trip_word> ל{destination} <transit_or_app>"
+        - "[<look>|מה|מהי] <best_way> [מכאן|מפה] ל{destination} <transit_or_app>"
+        - "[<look>|מה|מהי] <best_way> <transit_or_app> [מכאן|מפה] ל{destination}"
         - "(~plan_trip|~show|~find|~search) [לי|אותי|אותנו] [<trip_word>] ל{destination} <transit_or_app>"
         - "(~plan_trip|~show|~find|~search) [לי|אותי|אותנו] [<trip_word>] <transit_or_app> ל{destination}"
-        - "<moovidos> ל{destination}"
+        - "<moovidos> [<trip_word>] ל{destination}"
         - "<which_ride> [אני|אנחנו] [<ride_verb>] [אותי|אותנו] [כדי להגיע] ל{destination}"
         # "אוטובוס לטכניון": a ride to a place, without a line's number, is a trip there (U61), and so is a question
         # about it: when the next one leaves is in the answer.
-        - "<ride> [מכאן|מפה] (ל|אל |לכיוון ){destination} [<comes>] [<from_now>]"
-        - "כמה זמן [<takes>] [<get_there>|<trip_word>] ל{destination} <transit_or_app>"
-        - "כמה זמן [<takes>] [<get_there>|<trip_word>] <transit_or_app> ל{destination}"
+        - "<ride> [<from_now>] [מכאן|מפה] (ל|אל |לכיוון ){destination} [<comes>] [<from_now>]"
+        - "(כמה|מה) זמן [<takes>] [<get_there>|<trip_word>] [מכאן|מפה] ל{destination} <transit_or_app>"
+        - "(כמה|מה) זמן [<takes>] [<get_there>|<trip_word>] <transit_or_app> [מכאן|מפה] ל{destination}"
+        - "כמה זמן [<takes>] ל<transit> להגיע [מכאן|מפה] ל{destination}"
     examples:
       - text: "איך מגיעים לגילה באוטובוס"
         params: { destination: "גילה" }
@@ -180,7 +188,18 @@ tools:
       - "באיזו שעה יש רכבת ישירה לבאר שבע"
       - "יש אוטובוסים לצפת"
       - "איזה קו הכי מהיר לגבעתיים"
+      - text: "מה הדרך הכי מהירה להגיע לעפולה ברכבת"
+        params: { destination: "עפולה" }
+      - text: "איך אני מגיעה מכאן לרחובות באוטובוס"
+        params: { destination: "רחובות" }
+      - text: "כמה זמן לוקח לרכבת להגיע לעכו"
+        params: { destination: "עכו" }
+      - text: "תני לי את זמני הרכבת היום לאופקים"
+        params: { destination: "אופקים" }
+      - "הרכבת המהירה לבאר שבע"
     negatives:
+      - "מה הדרך הכי טובה ללמוד אנגלית"
+      - "מה הדרך הכי מהירה להגיע לעפולה"
       - "כמה זמן נסיעה לבני ברק"
       - "אוטובוס מירושלים לבני ברק"
       - "תנווט לגילה"
@@ -234,7 +253,7 @@ tools:
         - "(~plan_trip|~show|~find|~search) [לי] [<trip_word>] <transit_or_app> מ{origin} ל{destination}"
         - "<moovidos> מ{origin} ל{destination}"
         - "<which_ride> [אני|אנחנו] [<ride_verb>] [אותי|אותנו] מ{origin} ל{destination}"
-        - "<ride> מ{origin} (ל|אל |לכיוון ){destination} [<comes>] [<from_now>|[<leaves_at>] {when}|{by} {when}]"
+        - "<ride> [לנסיעה] (מ|בין ){origin} (ל|אל |לכיוון ){destination} [<comes>] [<from_now>|[<leaves_at>] {when}|{by} {when}]"
         - "כמה זמן [<takes>] [<get_there>|<trip_word>] מ{origin} ל{destination} <transit_or_app>"
         - "כמה זמן [<takes>] [<get_there>|<trip_word>] <transit_or_app> מ{origin} ל{destination}"
     examples:
@@ -242,6 +261,8 @@ tools:
         params: { origin: "ירושלים", destination: "בני ברק" }
       - text: "רכבת מחיפה לתל אביב"
         params: { origin: "חיפה", destination: "תל אביב" }
+      - text: "מתי הרכבות בין נתניה לחדרה"
+        params: { origin: "נתניה", destination: "חדרה" }
       - text: "כמה זמן לוקחת הנסיעה מגילה לרמות באוטובוס"
         params: { origin: "גילה", destination: "רמות" }
       - text: "איך מגיעים מתל אביב לחיפה ברכבת"
@@ -322,6 +343,7 @@ tools:
         - "<moovidos> ל{destination} {when}"
         - "<which_ride> [אני|אנחנו] [<ride_verb>] [אותי|אותנו] [כדי להגיע] ל{destination} {when}"
         - "<ride> [מכאן|מפה] (ל|אל |לכיוון ){destination} [<comes>] [<leaves_at>] {when}"
+        - "<ride> ב{when} (ל|אל |לכיוון ){destination}"
         - "{when} <ride> [מכאן|מפה] ל{destination}"
     examples:
       - text: "איך מגיעים לגילה באוטובוס מחר בשמונה"
@@ -357,6 +379,9 @@ tools:
         now: "2026-12-17T14:00"
         params: { destination: "צפת", when: "2026-12-17T22:00" }
       - "זמני רכבות לנתניה ביום ראשון בבוקר"
+      - text: "רכבת מחר בחמש לדימונה"
+        now: "2026-12-17T14:00"
+        params: { destination: "דימונה", when: "2026-12-18T17:00" }
     negatives:
       - "איך מגיעים לגילה באוטובוס"
       - "תזכיר לי מחר בשמונה לנסוע לגילה"
@@ -568,12 +593,13 @@ tools:
       value: { he: "{item.time}" }
     sentences:
       he:
-        - "[איך] <get_there> {to} <transit_or_app>"
-        - "[איך] <get_there> <transit_or_app> {to}"
-        - "<trip_word> <transit_or_app> {to}"
-        - "<trip_word> {to} <transit_or_app>"
+        - "[איך] <get_there> [מכאן|מפה] {to} [[{by}] {when}] <transit_or_app>"
+        - "[איך] <get_there> [מכאן|מפה] {to} <transit_or_app> [[{by}] {when}]"
+        - "[איך] <get_there> <transit_or_app> {to} [[{by}] {when}]"
+        - "<trip_word> <transit_or_app> {to} [[{by}] {when}]"
+        - "<trip_word> {to} <transit_or_app> [[{by}] {when}]"
         - "(~plan_trip|~show|~find|~search) [לי|אותי|אותנו] [<trip_word>] {to} <transit_or_app>"
-        - "<which_ride> [<ride_verb>] [אותי|אותנו] {to}"
+        - "<which_ride> [<ride_verb>] [אותי|אותנו] {to} [[{by}] {when}]"
         - "<ride> {to} [<comes>] [<from_now>|[<leaves_at>] {when}|{by} {when}]"
     examples:
       - text: "איך מגיעים הביתה באוטובוס"
@@ -595,6 +621,10 @@ tools:
         now: "2026-12-17T14:00"
         params: { to: home, when: "2026-12-17T18:00" }
       - "יש רכבת לעבודה עכשיו"
+      - text: "אני צריכה להגיע למשרד עד שמונה וחצי ברכבת"
+        now: "2026-12-17T07:00"
+        params: { to: work, by: "yes", when: "2026-12-17T08:30" }
+      - "איזה קו מגיע לכיוון הבית בעשר בלילה"
     negatives:
       - "תנווט הביתה"
       - "איך מגיעים לטכניון באוטובוס"
@@ -958,6 +988,8 @@ tools:
         - "[<look>] <when_word> [<comes>] (אוטובוס|אוטובוסים) [<next_word>] [<comes>] [<from_here>] [<from_now>]"
         - "[<look>] [מה|<times_of>] (אוטובוס|אוטובוסים) <next_word> [<comes>] [<from_here>] [<from_now>]"
         - "[<look>] [מה] <times_of> (אוטובוס|אוטובוסים) [<comes>] [<from_here>] [<from_now>]"
+        - "[<look>] (מה|מי|(איזה|אילו) <bus_word>) <comes> [<from_now>] (ב|מ|ל) <this_stop> [<from_now>]"
+        - "[<look>] [מה] <times_of> [ב|מ] <this_stop> [<from_now>]"
     examples:
       - "מתי האוטובוס הבא"
       - "מתי יש אוטובוס"
@@ -971,7 +1003,12 @@ tools:
       - "בעוד כמה זמן האוטובוס הקרוב"
       - "מתי יש אוטובוס עכשיו"
       - "מה האוטובוס הבא"
+      - "מה עובר עכשיו בתחנה הזאת"
+      - "איזה אוטובוסים מגיעים לתחנה שלידי"
+      - "תגידי לי את הזמנים בתחנה הקרובה"
     negatives:
+      - "מה יוצא מתחנת גן העיר"
+      - "איזה תחנות יש פה"
       - "מתי האוטובוס הבא בתחנה 2186"
       - "מתי האוטובוס האחרון"
       - "מתי הפגישה הבאה"
@@ -1028,7 +1065,7 @@ tools:
         - "<line_word> {line} <next_word> [<from_here>]"
         # The question after the line: "קו 5 מגיע לפה מתי", "קו 5 מתי הוא מגיע", "אוטובוס 249 מתי".
         - "<line_word> {line} [<next_word>] [<comes>] [<from_here>] <when_word> [הוא|היא] [<comes>] [<from_here>]"
-        - "<line_word> {line} (עוד|עדיין) (פועל|נוסע|עובר|עובד) [<from_now>]"
+        - "[האם] <line_word> {line} (עוד|עדיין) (פועל|נוסע|עובר|עובד) [<from_now>|בשעה (הזאת|הזו|כזאת|כזו)]"
         - "(~show|~check|~find) [לי] <when_word> [<comes>] <line_word> {line} [<next_word>] [<comes>] [<from_here>]"
     examples:
       - text: "מתי 71 מגיע"
@@ -1051,6 +1088,8 @@ tools:
         params: { line: 249 }
       - text: "קו 5 עוד פועל עכשיו"
         params: { line: 5 }
+      - text: "קו 25 עדיין נוסע בשעה כזאת"
+        params: { line: 25 }
     negatives:
       - "מתי קו 71 מגיע לתחנה 2186"
       - "מתי האוטובוס האחרון של קו 71"
@@ -1115,6 +1154,7 @@ tools:
       - "מתי האוטובוס האחרון הלילה"
       - "עד מתי יש אוטובוסים"
     negatives:
+      - "עד מתי יש אוטובוסים לחולון"
       - "מתי האוטובוס הבא"
       - "מתי יוצא קו 71"
       - "השיחה האחרונה"
@@ -1145,7 +1185,9 @@ tools:
     sentences:
       he:
         - "[<look>] [מה|<when_word> [<comes>]] <transit> <first_or_last> [<comes>] ל{destination} [<comes>] [<any_day>]"
+        - "[<look>] [מה|<when_word> [<comes>]] <transit> <first_or_last> [<comes>] <any_day> ל{destination} [<comes>]"
         - "[<look>] [מה] <times_of> <transit> <first_or_last> ל{destination} [<any_day>]"
+        - "עד <until_when> [<comes>] [<any_day>] <transit> [<comes>] ל{destination} [<any_day>]"
         # Without the place it is asked for. The last bus of a line is moovidos.last.
         - "[<look>] [מה|<when_word> [<comes>]] <rail> <first_or_last> [<comes>] [<any_day>]"
     examples:
@@ -1164,7 +1206,15 @@ tools:
       - "תגיד לי מתי הרכבת הראשונה לנתב״ג"
       - "מתי יש אוטובוס אחרון לאילת"
       - "הרכבת הקלה האחרונה לפסגת זאב"
+      - text: "עד מתי יש רכבות לאשקלון ביום שישי"
+        params: { destination: "אשקלון" }
+      - text: "מתי יוצא האוטובוס הראשון בבוקר לערד"
+        params: { destination: "ערד" }
+      - text: "מה הרכבת הכי מוקדמת לנהריה מחר"
+        params: { destination: "נהריה" }
     negatives:
+      - "עד מתי יש אוטובוסים"
+      - "אוטובוס ביום ראשון לנתיבות"
       - "מתי האוטובוס האחרון של קו 71"
       - "מתי האוטובוס האחרון"
       - "מתי הרכבת הבאה לחיפה"
@@ -1579,6 +1629,7 @@ tools:
         - "(~show|~find|~search) [לי] [את] <stops_word> [<close_word>] (ליד|באזור|בסביבת|בסביבה של) {place}"
         - "(~show|~find|~search) [לי] [את] <stops_word> <close_word> ל{place}"
         - "(איזה|אילו) (אוטובוסים|קווים) (עוברים|יש|עוצרים) (ליד|באזור) {place}"
+        - "<moovidos> <stops_word> [<close_word>] (ליד|באזור|בסביבת|בסביבה של) {place}"
     examples:
       - text: "איזה תחנות יש ליד בית ישראל"
         params: { place: "בית ישראל" }
@@ -1593,6 +1644,8 @@ tools:
       - "אילו קווים עוברים ליד הר הצופים"
       - "איפה התחנה הכי קרובה לבית החולים הדסה"
       - "תחנת רכבת ליד הקניון"
+      - text: "מובידוס תחנות ליד הטיילת"
+        params: { place: "הטיילת" }
     negatives:
       - "תחנה 2186"
       - "תנווט לתחנה המרכזית"
@@ -1789,6 +1842,7 @@ tools:
       - "תחפש בגוגל מסעדות בירושלים"
       - "תחפש ביוטיוב שירים"
       - "מובידוס לרמות"
+      - "מובידוס מסלול לרמות"
       - "בבקשה מובידוס"
 
   - id: moovidos.home
