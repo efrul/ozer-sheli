@@ -146,8 +146,8 @@ fun AssistantPanel(
  * the answer behind it, the listening glow, and an optional scrim that closes the window when tapped, or first the "+"
  * menu when it is open. [onPanelBounds] reports what the assistant takes of the window, so the assistant window can let
  * touches outside it through to the app below. A handle stands above the bar whenever no answer (which has its own) is
- * shown: a drag down closes the window, and a drag up, or a tap on the handle, opens the app
- * ([AssistantEvent.OpenApp]).
+ * shown. With either, a drag down closes the window, and a drag up, or a tap on the handle, opens the app
+ * ([AssistantEvent.OpenApp]), which goes on with the same answer.
  */
 @Composable
 fun AssistantOverlay(
@@ -199,6 +199,7 @@ fun AssistantOverlay(
             barHeight = { barHeight },
             // The window is dark already, or shows the app below it as it is.
             dim = false,
+            onOpenApp = openApp,
             onBounds = { sheetBounds = it },
         )
         // A handle above the bar, whatever it shows, except an answer: its sheet has its own handle (the design review,

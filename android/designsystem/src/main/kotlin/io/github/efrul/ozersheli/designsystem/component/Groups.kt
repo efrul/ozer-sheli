@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.designsystem.component
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +37,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -473,13 +475,18 @@ fun FilterPill(
     }
 }
 
-/** [FilterPill]s in a line that scrolls. */
+/**
+ * [FilterPill]s in a line that scrolls. The line moves to have the one at [chosen] in its middle, as Material's
+ * scrollable tabs do: it may have been chosen by a swipe between the pages under the pills.
+ */
 @Composable
 fun PillRow(
     modifier: Modifier = Modifier,
     state: LazyListState = rememberLazyListState(),
+    chosen: Int? = null,
     content: LazyListScope.() -> Unit,
 ) {
+    if (chosen != null) LaunchedEffect(state, chosen) { state.animateToMiddle(chosen) }
     LazyRow(
         modifier = modifier.fillMaxWidth(),
         state = state,
@@ -487,6 +494,13 @@ fun PillRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         content = content,
     )
+}
+
+private suspend fun LazyListState.animateToMiddle(index: Int) {
+    if (layoutInfo.visibleItemsInfo.none { it.index == index }) animateScrollToItem(index)
+    val item = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index } ?: return
+    val middle = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2
+    animateScrollBy((item.offset + item.size / 2 - middle).toFloat())
 }
 
 /**

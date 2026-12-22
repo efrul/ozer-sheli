@@ -390,10 +390,8 @@ internal object TransitText {
         val journeys = data.optJSONArray("journeys") ?: return null
         val journey = journeys.optJSONObject(0) ?: return null
         val legs = journey.optJSONArray("legs") ?: JSONArray()
-        val rides = (0 until legs.length()).mapNotNull { legs.optJSONObject(it) }.filter {
-            it.optString("type") ==
-                "ride"
-        }
+        val rides = (0 until legs.length()).mapNotNull { legs.optJSONObject(it) }
+            .filter { it.optString("type") == "ride" }
         val minutes = journey.optInt("duration_minutes")
         val took = HebrewText.duration(minutes * 60L)
         val serviceDay = data.optString("date").takeIf { it.length == 8 }

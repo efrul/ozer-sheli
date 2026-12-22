@@ -2,9 +2,16 @@ package io.github.efrul.ozersheli.screenshots
 
 import android.app.Application
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.stopwatch.AppTimer
 import io.github.efrul.ozersheli.stopwatch.StopwatchState
@@ -62,6 +69,18 @@ class StopwatchScreenshotTest {
     @Test
     fun timersNone() = compose.capture("timers_none") { Screen(StopwatchState.OFF, emptyList(), StopwatchTab.TIMERS) }
 
+    /** The two are side by side: a swipe goes from one to the other. */
+    @Test
+    fun aSwipeGoesBetweenTheTabs() {
+        compose.setThemed { Screen(StopwatchState.OFF, emptyList(), StopwatchTab.STOPWATCH) }
+        compose.onRoot().performTouchInput { swipeRight() }
+        compose.onNodeWithText("טיימרים").assertIsSelected()
+        compose.onNodeWithText("זמן אחר").assertIsDisplayed()
+        compose.onRoot().performTouchInput { swipeLeft() }
+        compose.onNodeWithText("סטופר").assertIsSelected()
+        compose.onNodeWithText("זמן אחר").assertIsNotDisplayed()
+    }
+
     @Test
     fun newTimer() {
         compose.setThemed { Screen(StopwatchState.OFF, emptyList(), StopwatchTab.TIMERS) }
@@ -75,7 +94,6 @@ class StopwatchScreenshotTest {
         timers = timers,
         now = now,
         tab = tab,
-        onTab = {},
         actions = NoActions,
         onBack = {},
     )

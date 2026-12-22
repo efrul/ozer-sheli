@@ -114,6 +114,7 @@ import io.github.efrul.ozersheli.ui.automations.AutomationCard
 import io.github.efrul.ozersheli.ui.common.ActionIcon
 import io.github.efrul.ozersheli.ui.common.NoticeCard
 import io.github.efrul.ozersheli.ui.notes.NoteCard
+import java.time.LocalDate
 
 /** Dashboard callbacks. */
 @Immutable
@@ -158,6 +159,7 @@ data class HomeActions(
     val onNewNote: () -> Unit = {},
     /** Header chips (docs/design/screens.md §1): each opens what it shows. */
     val onBatteryChip: () -> Unit = {},
+    val onZmanim: (LocalDate) -> Unit = {},
     val onAlarms: () -> Unit = {},
     /** A calendar event of "הבא בתור": opens it in the calendar app. */
     val onOpenEvent: (CalendarEventRef) -> Unit = {},
@@ -514,7 +516,7 @@ private fun Header(state: HomeUiState, actions: HomeActions) {
                         } else {
                             stringResource(R.string.home_zman_chip, zman.text)
                         },
-                        onClick = { actions.onAsk(zman.ask) },
+                        onClick = { actions.onZmanim(zman.date) },
                     )
                 }
             }
@@ -522,7 +524,7 @@ private fun Header(state: HomeUiState, actions: HomeActions) {
     }
 }
 
-/** A header chip: what it shows, and a tap opens it (the battery screen, the alarms, the zman's card). */
+/** A header chip: what it shows, and a tap opens it (the battery screen, the alarms, the zmanim of that day). */
 @Composable
 private fun StatusChip(@DrawableRes icon: Int, text: String, description: String, onClick: () -> Unit) {
     Surface(

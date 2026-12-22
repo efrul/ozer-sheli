@@ -233,6 +233,7 @@ class SettingsRepository(
         val listsAsCards = booleanPreferencesKey("lists.as_cards")
         val automationsPaused = booleanPreferencesKey("automations.paused")
         val listenInBackground = booleanPreferencesKey("automations.listen_in_background")
+        val stopWarningHidden = booleanPreferencesKey("settings.stop_warning_hidden")
     }
 
     val appearance: Flow<AppearanceSettings> = store.data.map { p ->
@@ -372,6 +373,15 @@ class SettingsRepository(
         store.data.map { p -> p[Keys.listenInBackground] ?: true }.distinctUntilChanged()
 
     suspend fun setListenInBackground(enabled: Boolean) = store.edit { it[Keys.listenInBackground] = enabled }
+
+    /**
+     * The warning that the phone stops the app ("תזכורות בסיכון", docs/design/screens.md §12) was hidden: from then on it
+     * is only a row among the accesses.
+     */
+    val stopWarningHidden: Flow<Boolean> =
+        store.data.map { p -> p[Keys.stopWarningHidden] ?: false }.distinctUntilChanged()
+
+    suspend fun setStopWarningHidden(hidden: Boolean) = store.edit { it[Keys.stopWarningHidden] = hidden }
 
     /** Whether the user finished or dismissed the onboarding (docs/design/screens.md §11). */
     val onboardingDone: Flow<Boolean> = store.data.map { p -> p[Keys.onboardingDone] ?: false }.distinctUntilChanged()

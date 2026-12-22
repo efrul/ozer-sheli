@@ -1,16 +1,18 @@
 package io.github.efrul.ozersheli.ui.zmanim
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -20,11 +22,16 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -53,8 +60,12 @@ import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.ui.common.ActionIcon
+import io.github.efrul.ozersheli.ui.common.OffsetDialog
+import io.github.efrul.ozersheli.ui.common.OffsetNote
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import io.github.efrul.ozersheli.ui.common.Panel
+import io.github.efrul.ozersheli.ui.common.offsetText
+import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -84,7 +95,7 @@ data class ZmanRow(val id: String, val name: String, val by: String?, val time: 
  * One day of the zmanim screen: its [rows] at [place] on [date] ([today] is the day it is now), its [hebrewDate] and
  * [holiday], the first zman of the day after it ([tomorrow], for when all of today's have passed), the next candle
  * lighting within a week ([candles]), and the reminders set on the zmanim of that day, by [ZmanRow.key], in minutes
- * before the time ([reminders], 0 at the time itself).
+ * before the time ([reminders]; 0 at the time itself, and negative after it).
  */
 data class ZmanimDay(
     val place: String,
@@ -102,21 +113,18 @@ data class ZmanimDay(
 
 /** What the zmanim screen does; each is one tap. */
 interface ZmanimActions {
-    /** Moves to the day [days] after (or before) the one shown. */
-    fun day(days: Long)
-
-    /** Back to today. */
-    fun today()
-
     /** Opens the choice of the place (the city in settings). */
     fun place()
 
-    /** Sets a reminder [minutesBefore] before [row] (0: at it), or cancels the one set, with null. */
-    fun remind(row: ZmanRow, minutesBefore: Int?)
+    /**
+     * Sets a reminder [minutesBefore] before [row] of [date] (0: at it, negative: after it), or cancels the one set,
+     * with null.
+     */
+    fun remind(date: LocalDate, row: ZmanRow, minutesBefore: Int?)
 }
 
-/** Minutes before a zman that a reminder can be set for. */
-internal val REMIND_BEFORE = listOf(0, 10, 20, 30)
+/** The ready reminders of a zman, in minutes before it; [OffsetDialog] asks for any other. */
+private val REMIND_BEFORE = listOf(0, 10, 20, 30)
 
 /**
  * The zmanim of a day (docs/design/screens.md §15), opened by a tap and not through a request: the next zman on a card
@@ -124,91 +132,79 @@ internal val REMIND_BEFORE = listOf(0, 10, 20, 30)
  * between arrows to the days around it; and one row for each time of the day, both opinions of a zman that has two.
  * What has passed folds into one row and the next one is marked. A tap on a time sets a reminder by it. [now] is the
  * time to show, which the caller moves on every minute.
+ *
+ * It opens on [start], and a swipe to the side goes to the day after or before, whose times [day] gives. All the days
+ * are scrolled up and down as one, so the same time of another day comes in its place.
  */
 @Composable
 fun ZmanimScreen(
-    day: ZmanimDay,
+    start: LocalDate,
     now: LocalDateTime,
+    day: @Composable (LocalDate) -> ZmanimDay,
     actions: ZmanimActions,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var showPassed by rememberSaveable(day.date) { mutableStateOf(false) }
+    val today = now.toLocalDate()
+    val days = rememberPagerState(pageOf(start)) { DAYS }
+    val scope = rememberCoroutineScope()
+    // At once, so that one tap after another on an arrow goes on.
+    val show = { date: LocalDate ->
+        scope.launch { days.scrollToPage(pageOf(date)) }
+        Unit
+    }
+    // At midnight a screen that is on today goes on with it.
+    var openedOn by rememberSaveable { mutableLongStateOf(today.toEpochDay()) }
+    LaunchedEffect(today) {
+        if (openedOn != today.toEpochDay() && dateOf(days.currentPage).toEpochDay() == openedOn) show(today)
+        openedOn = today.toEpochDay()
+    }
+    var scrolled by rememberSaveable { mutableIntStateOf(0) }
     var methods by rememberSaveable { mutableStateOf(false) }
-    var reminding by remember(day.date) { mutableStateOf<ZmanRow?>(null) }
-    val passed = if (day.isToday) day.rows.filter { !it.time.isAfter(now.toLocalTime()) } else emptyList()
-    val ahead = day.rows - passed.toSet()
-    val next = if (day.isToday) ahead.firstOrNull() else null
+    var reminding by remember { mutableStateOf<Pair<LocalDate, ZmanRow>?>(null) }
     Scaffold(
         modifier = modifier,
         topBar = {
             OzerTopBar(title = stringResource(R.string.zmanim_title), onBack = onBack, actions = {
-                if (!day.isToday) ActionIcon(OzerIcons.Today, stringResource(R.string.calendar_today), actions::today)
+                if (dateOf(days.targetPage) != today) {
+                    ActionIcon(OzerIcons.Today, stringResource(R.string.calendar_today), onClick = { show(today) })
+                }
             })
         },
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(bottom = 28.dp),
-        ) {
-            item(key = "next") { NextCard(day, next, now) }
-            item(key = "day") { DayLine(day, actions) }
-            item(key = "times") {
-                RowGroup {
-                    if (passed.isNotEmpty()) PassedRow(passed.size, showPassed) { showPassed = !showPassed }
-                    if (showPassed) passed.forEach { TimeRow(it, day, now, passed = true, next = false) {} }
-                    ahead.forEach { row ->
-                        TimeRow(row, day, now, passed = false, next = row == next) { reminding = row }
-                    }
-                }
-                Text(
-                    stringResource(R.string.zmanim_hint),
-                    style = rowDetailStyle,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .padding(horizontal = OzerTheme.spacing.screen + 6.dp)
-                        .padding(top = 8.dp, bottom = 14.dp),
-                )
-            }
-            item(key = "more") {
-                RowGroup {
-                    day.candles?.takeIf { it.toLocalDate() != day.date }?.let { candles ->
-                        GroupRow(
-                            title = stringResource(R.string.calendar_candles),
-                            plainIcon = OzerIcons.Candle,
-                            value = stringResource(
-                                R.string.zmanim_candles_at,
-                                HebrewText.weekday(candles.toLocalDate()),
-                                hm(candles.toLocalTime()),
-                            ),
-                            onClick = { actions.day(candles.toLocalDate().toEpochDay() - day.date.toEpochDay()) },
-                        )
-                    }
-                    GroupRow(
-                        title = stringResource(R.string.zmanim_place),
-                        plainIcon = OzerIcons.Place,
-                        value = day.place,
-                        onClick = actions::place,
-                    )
-                    GroupRow(
-                        title = stringResource(R.string.zmanim_methods_title),
-                        plainIcon = OzerIcons.Info,
-                        onClick = { methods = true },
-                    )
+        HorizontalPager(days, Modifier.padding(padding)) { page ->
+            val date = dateOf(page)
+            val scroll = remember { ScrollState(scrolled) }
+            val shown = page == days.settledPage
+            LaunchedEffect(shown) {
+                if (shown) {
+                    snapshotFlow { scroll.value }.collect { scrolled = it }
+                } else {
+                    snapshotFlow { scrolled }.collect { scroll.scrollTo(it) }
                 }
             }
+            DayPage(
+                day = day(date),
+                now = now,
+                onDay = show,
+                onRemind = { reminding = date to it },
+                onPlace = actions::place,
+                onMethods = { methods = true },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(scroll),
+            )
         }
     }
-    reminding?.let { row ->
+    reminding?.let { (date, row) ->
         ReminderPanel(
             row = row,
-            options = REMIND_BEFORE.filter { day.date.atTime(row.time).minusMinutes(it.toLong()).isAfter(now) },
-            set = day.reminders[row.key],
+            at = date.atTime(row.time),
+            now = now,
+            set = day(date).reminders[row.key],
             onPick = {
                 reminding = null
-                actions.remind(row, it)
+                actions.remind(date, row, it)
             },
             onDismiss = { reminding = null },
         )
@@ -222,6 +218,67 @@ fun ZmanimScreen(
                 TextButton(onClick = { methods = false }) { Text(stringResource(R.string.zmanim_methods_close)) }
             },
         )
+    }
+}
+
+/** All of [day], from its card to where it is and how it is counted. */
+@Composable
+private fun DayPage(
+    day: ZmanimDay,
+    now: LocalDateTime,
+    onDay: (LocalDate) -> Unit,
+    onRemind: (ZmanRow) -> Unit,
+    onPlace: () -> Unit,
+    onMethods: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var showPassed by rememberSaveable(day.date) { mutableStateOf(false) }
+    val passed = if (day.isToday) day.rows.filter { !it.time.isAfter(now.toLocalTime()) } else emptyList()
+    val ahead = day.rows - passed.toSet()
+    val next = if (day.isToday) ahead.firstOrNull() else null
+    Column(modifier.padding(bottom = 28.dp)) {
+        NextCard(day, next, now)
+        DayLine(day, onDay)
+        RowGroup {
+            if (passed.isNotEmpty()) PassedRow(passed.size, showPassed) { showPassed = !showPassed }
+            if (showPassed) {
+                passed.forEach { TimeRow(it, day, now, passed = true, next = false) { onRemind(it) } }
+            }
+            ahead.forEach { row -> TimeRow(row, day, now, passed = false, next = row == next) { onRemind(row) } }
+        }
+        Text(
+            stringResource(R.string.zmanim_hint),
+            style = rowDetailStyle,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .padding(horizontal = OzerTheme.spacing.screen + 6.dp)
+                .padding(top = 8.dp, bottom = 14.dp),
+        )
+        RowGroup {
+            day.candles?.takeIf { it.toLocalDate() != day.date }?.let { candles ->
+                GroupRow(
+                    title = stringResource(R.string.calendar_candles),
+                    plainIcon = OzerIcons.Candle,
+                    value = stringResource(
+                        R.string.zmanim_candles_at,
+                        HebrewText.weekday(candles.toLocalDate()),
+                        hm(candles.toLocalTime()),
+                    ),
+                    onClick = { onDay(candles.toLocalDate()) },
+                )
+            }
+            GroupRow(
+                title = stringResource(R.string.zmanim_place),
+                plainIcon = OzerIcons.Place,
+                value = day.place,
+                onClick = onPlace,
+            )
+            GroupRow(
+                title = stringResource(R.string.zmanim_methods_title),
+                plainIcon = OzerIcons.Info,
+                onClick = onMethods,
+            )
+        }
     }
 }
 
@@ -335,7 +392,7 @@ private fun SunArc(sunrise: LocalTime, sunset: LocalTime, now: LocalTime?, color
 
 /** The day shown, by the Hebrew date and the civil one, between the arrows to the day before and the day after. */
 @Composable
-private fun DayLine(day: ZmanimDay, actions: ZmanimActions) {
+private fun DayLine(day: ZmanimDay, onDay: (LocalDate) -> Unit) {
     val title = when (day.date) {
         day.today -> stringResource(R.string.zmanim_day_today, day.hebrewDate)
         day.today.plusDays(1) -> stringResource(R.string.zmanim_day_tomorrow, day.hebrewDate)
@@ -349,7 +406,7 @@ private fun DayLine(day: ZmanimDay, actions: ZmanimActions) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // In a right-to-left layout the first icon is on the right: the day before, as on a calendar.
-        IconButton(onClick = { actions.day(-1) }) {
+        IconButton(onClick = { onDay(day.date.minusDays(1)) }) {
             Icon(painterResource(OzerIcons.ChevronStart), stringResource(R.string.zmanim_previous_day))
         }
         Column(
@@ -371,7 +428,7 @@ private fun DayLine(day: ZmanimDay, actions: ZmanimActions) {
                 textAlign = TextAlign.Center,
             )
         }
-        IconButton(onClick = { actions.day(1) }) {
+        IconButton(onClick = { onDay(day.date.plusDays(1)) }) {
             Icon(painterResource(OzerIcons.Forward), stringResource(R.string.zmanim_next_day))
         }
     }
@@ -404,14 +461,11 @@ private fun TimeRow(
     onClick: () -> Unit,
 ) {
     val reminder = day.reminders[row.key]
-    val future = day.date.atTime(row.time).isAfter(now)
+    // A reminder after a time that has passed can still be changed.
+    val tappable = day.date.atTime(row.time).isAfter(now) || reminder != null
     val remindLabel = stringResource(R.string.zmanim_reminder_for, row.name)
     val left = if (next) until(Duration.between(now, day.date.atTime(row.time))) else null
-    val reminded = when (reminder) {
-        null -> null
-        0 -> stringResource(R.string.zmanim_reminder_set)
-        else -> stringResource(R.string.zmanim_reminder_set_at, reminder)
-    }
+    val reminded = reminder?.let { stringResource(R.string.zmanim_reminder_set, offsetText(it * SECONDS)) }
     GroupRow(
         title = row.name,
         titleNote = row.by,
@@ -433,14 +487,27 @@ private fun TimeRow(
         },
         tone = if (next) RowTone.HIGHLIGHT else RowTone.PLAIN,
         faded = passed,
-        modifier = if (future) Modifier.semantics { onClick(remindLabel, null) } else Modifier,
-        onClick = onClick.takeIf { future },
+        modifier = if (tappable) Modifier.semantics { onClick(remindLabel, null) } else Modifier,
+        onClick = onClick.takeIf { tappable },
     )
 }
 
-/** Sets a reminder by [row]: at its time or some minutes before it, whichever are still to come. */
+/**
+ * Sets a reminder by [row], which is [at]: at that time or some minutes before it, whichever are still to come, or any
+ * other time before or after it. The one that is [set] is among them.
+ */
 @Composable
-private fun ReminderPanel(row: ZmanRow, options: List<Int>, set: Int?, onPick: (Int?) -> Unit, onDismiss: () -> Unit) {
+private fun ReminderPanel(
+    row: ZmanRow,
+    at: LocalDateTime,
+    now: LocalDateTime,
+    set: Int?,
+    onPick: (Int?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var asking by remember { mutableStateOf(false) }
+    val options = (REMIND_BEFORE.filter { at.minusMinutes(it.toLong()).isAfter(now) } + listOfNotNull(set))
+        .distinct().sorted()
     Panel(
         onDismiss = onDismiss,
         full = true,
@@ -450,17 +517,18 @@ private fun ReminderPanel(row: ZmanRow, options: List<Int>, set: Int?, onPick: (
         RowGroup {
             options.forEach { minutes ->
                 GroupRow(
-                    title = if (minutes == 0) {
-                        stringResource(R.string.zmanim_remind_at_time)
-                    } else {
-                        stringResource(R.string.zmanim_remind_before, minutes)
-                    },
+                    title = offsetText(minutes * SECONDS),
                     plainIcon = OzerIcons.ReminderAdd,
                     tone = if (minutes == set) RowTone.HIGHLIGHT else RowTone.PLAIN,
                     trailingIcon = OzerIcons.Check.takeIf { minutes == set },
                     onClick = { onPick(minutes) },
                 )
             }
+            GroupRow(
+                title = stringResource(R.string.offset_other),
+                plainIcon = OzerIcons.Edit,
+                onClick = { asking = true },
+            )
             if (set != null) {
                 GroupRow(
                     title = stringResource(R.string.zmanim_reminder_cancel),
@@ -469,6 +537,19 @@ private fun ReminderPanel(row: ZmanRow, options: List<Int>, set: Int?, onPick: (
                 )
             }
         }
+    }
+    if (asking) {
+        val past = stringResource(R.string.reminder_past)
+        OffsetDialog(
+            before = set ?: 0,
+            onBefore = onPick,
+            onDismiss = { asking = false },
+            note = { minutes ->
+                val rings = at.minusMinutes(minutes.toLong())
+                val ahead = rings.isAfter(now)
+                OffsetNote(if (ahead) HebrewText.dateTime(rings, now) else past, possible = ahead)
+            },
+        )
     }
 }
 
@@ -483,10 +564,21 @@ private fun until(left: Duration): String {
     }
 }
 
+/** A page for each day, from the first of January 1900, as far as anyone swipes. */
+private const val DAYS = 200 * 366
+private val FIRST_DAY = LocalDate.of(1900, 1, 1)
+
+private fun pageOf(date: LocalDate): Int = (date.toEpochDay() - FIRST_DAY.toEpochDay()).toInt().coerceIn(0, DAYS - 1)
+
+private fun dateOf(page: Int): LocalDate = FIRST_DAY.plusDays(page.toLong())
+
 private const val SUNRISE = "sunrise"
 private const val SUNSET = "sunset"
 private const val ARC_STEPS = 48
 private const val HALF_MINUTE = 30L
+
+/** In a minute. */
+private const val SECONDS = 60
 
 private val HM: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 

@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
@@ -44,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,6 +66,7 @@ import io.github.efrul.ozersheli.stopwatch.Stopwatch
 import io.github.efrul.ozersheli.stopwatch.StopwatchState
 import io.github.efrul.ozersheli.stopwatch.Timers
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
+import kotlinx.coroutines.launch
 
 /** The two tabs of the screen. */
 enum class StopwatchTab { STOPWATCH, TIMERS }
@@ -95,9 +99,10 @@ private val CompactPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
 internal val QUICK_MINUTES = listOf(1, 3, 5, 10, 15, 30)
 
 /**
- * Stopwatch and timers (docs/design/screens.md §16, sketch `stopwatch`): two tabs. The stopwatch has a ring of one
- * minute, the time, the current lap, [הקפה] [השהיה] [איפוס] and its laps; the timers run several at once, each with a
- * name, what is left, and its own buttons. [now] is the time to show, which the caller moves on while anything runs.
+ * Stopwatch and timers (docs/design/screens.md §16, sketch `stopwatch`): two tabs, opened on [tab], and a swipe to the
+ * side goes between them. The stopwatch has a ring of one minute, the time, the current lap, [הקפה] [השהיה] [איפוס] and
+ * its laps; the timers run several at once, each with a name, what is left, and its own buttons. [now] is the time to
+ * show, which the caller moves on while anything runs.
  */
 @Composable
 fun StopwatchScreen(
@@ -105,11 +110,13 @@ fun StopwatchScreen(
     timers: List<AppTimer>,
     now: Long,
     tab: StopwatchTab,
-    onTab: (StopwatchTab) -> Unit,
     actions: StopwatchActions,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val pages = rememberPagerState(tab.ordinal) { StopwatchTab.entries.size }
+    val scope = rememberCoroutineScope()
+    val show = { to: StopwatchTab -> scope.launch { pages.animateScrollToPage(to.ordinal) } }
     Scaffold(
         modifier = modifier,
         topBar = { OzerTopBar(title = stringResource(R.string.stopwatch_screen_title), onBack = onBack) },
@@ -119,15 +126,15 @@ fun StopwatchScreen(
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            PrimaryTabRow(selectedTabIndex = tab.ordinal) {
+            PrimaryTabRow(selectedTabIndex = pages.targetPage) {
                 Tab(
-                    selected = tab == StopwatchTab.STOPWATCH,
-                    onClick = { onTab(StopwatchTab.STOPWATCH) },
+                    selected = pages.targetPage == StopwatchTab.STOPWATCH.ordinal,
+                    onClick = { show(StopwatchTab.STOPWATCH) },
                     text = { Text(stringResource(R.string.stopwatch_tab)) },
                 )
                 Tab(
-                    selected = tab == StopwatchTab.TIMERS,
-                    onClick = { onTab(StopwatchTab.TIMERS) },
+                    selected = pages.targetPage == StopwatchTab.TIMERS.ordinal,
+                    onClick = { show(StopwatchTab.TIMERS) },
                     text = {
                         if (timers.isEmpty()) {
                             Text(stringResource(R.string.timers_tab))
@@ -142,9 +149,11 @@ fun StopwatchScreen(
                     },
                 )
             }
-            when (tab) {
-                StopwatchTab.STOPWATCH -> StopwatchTabContent(stopwatch, now, actions)
-                StopwatchTab.TIMERS -> TimersTabContent(timers, now, actions)
+            HorizontalPager(pages, Modifier.weight(1f), verticalAlignment = Alignment.Top) { page ->
+                when (StopwatchTab.entries[page]) {
+                    StopwatchTab.STOPWATCH -> StopwatchTabContent(stopwatch, now, actions)
+                    StopwatchTab.TIMERS -> TimersTabContent(timers, now, actions)
+                }
             }
         }
     }

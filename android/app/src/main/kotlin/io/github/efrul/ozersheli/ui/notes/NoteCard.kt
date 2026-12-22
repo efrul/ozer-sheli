@@ -121,9 +121,7 @@ fun NoteCard(
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                     modifier = Modifier.padding(top = 4.dp),
                 ) {
-                    if (reminder !=
-                        null
-                    ) {
+                    if (reminder != null) {
                         CardMark(OzerIcons.Alarm, reminder, stringResource(R.string.note_has_reminder))
                     }
                     labels.forEach { CardMark(OzerIcons.Label, it) }

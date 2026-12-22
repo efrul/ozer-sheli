@@ -94,9 +94,14 @@ import kotlin.math.roundToInt
  * content scrolls clear of it. It is read as the sheet is laid out and drawn, so a bar that goes up with the keyboard
  * does not compose the sheet again on every frame.
  *
+ * With [onExpand] there is more above the sheet than its own content, such as the app over the assistant's window: a
+ * pull up past [EXPAND], a fling up or a tap on the handle goes on to it. Content that does not all fit keeps the drags
+ * that start on it, to grow and be read to its end (the use review, U5); the handle still opens what is above.
+ *
  * [content] is kept while the sheet goes down, so it has to show what it showed when [open] was still true. With [dim]
  * the screen behind it is darker, and a tap there closes it. Another [contentKey] is other content, which starts at its
- * top and at its own height, also when the sheet was pulled up for what was there before. [onTouch] is called when the sheet is dragged or scrolled, and [onBounds] with the part of the window it takes.
+ * top and at its own height, also when the sheet was pulled up for what was there before. [onTouch] is called when the
+ * sheet is dragged or scrolled, and [onBounds] with the part of the window it takes.
  */
 @Composable
 fun RisingSheet(
@@ -107,6 +112,7 @@ fun RisingSheet(
     dim: Boolean = true,
     title: String? = null,
     contentKey: Any? = null,
+    onExpand: (() -> Unit)? = null,
     onTouch: () -> Unit = {},
     onBounds: (Rect?) -> Unit = {},
     content: @Composable () -> Unit,
@@ -114,12 +120,22 @@ fun RisingSheet(
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val dismiss by rememberUpdatedState(onDismiss)
+    val expand by rememberUpdatedState(onExpand)
     val touch by rememberUpdatedState(onTouch)
     val bounds by rememberUpdatedState(onBounds)
+    val scroll = remember(contentKey) { ScrollState(0) }
+    val scrolls by rememberUpdatedState(scroll)
     val window = LocalWindowInfo.current.containerSize.height
     val statusBar = WindowInsets.statusBars.getTop(density)
     val state = remember(density, scope) {
-        RisingSheetState(scope, with(density) { FLING.dp.toPx() }, { dismiss() }, { touch() })
+        RisingSheetState(
+            scope = scope,
+            fling = with(density) { FLING.dp.toPx() },
+            far = with(density) { EXPAND.toPx() },
+            onDismiss = { dismiss() },
+            expand = { expand },
+            onTouch = { touch() },
+        )
     }
     state.most = (window * FITTED_MOST).roundToInt()
     state.top = statusBar
@@ -152,7 +168,7 @@ fun RisingSheet(
                 .pointerInput(state) {
                     awaitEachGesture {
                         awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                        state.touched()
+                        state.touched(contentFits = scrolls.maxValue == 0)
                     }
                 }
                 .nestedScroll(state)
@@ -168,8 +184,7 @@ fun RisingSheet(
                 .risingHeight(state),
         ) {
             Column(Modifier.fillMaxWidth()) {
-                Handle(state)
-                val scroll = remember(contentKey) { ScrollState(0) }
+                Handle(state, onExpand)
                 val surface = MaterialTheme.colorScheme.surface
                 Column(
                     Modifier
@@ -209,18 +224,37 @@ fun RisingSheet(
     }
 }
 
-/** The bar on top of the sheet. A tap makes the sheet as tall as the window, and back; TalkBack can also close it. */
+/**
+ * The bar on top of the sheet. A tap makes the sheet as tall as the window, and back, or opens what is above it
+ * ([onExpand]); TalkBack can also close it.
+ */
 @Composable
-private fun Handle(state: RisingSheetState) {
+private fun Handle(state: RisingSheetState, onExpand: (() -> Unit)?) {
     val description = stringResource(R.string.ds_sheet_handle)
-    val label = stringResource(if (state.isFull) R.string.ds_sheet_shrink else R.string.ds_sheet_grow)
+    val label = stringResource(
+        when {
+            onExpand != null -> R.string.ds_sheet_open_app
+            state.isFull -> R.string.ds_sheet_shrink
+            else -> R.string.ds_sheet_grow
+        },
+    )
     val close = stringResource(R.string.ds_sheet_close)
     Box(
         Modifier
             .fillMaxWidth()
             .height(HANDLE_HEIGHT)
+            .pointerInput(state) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    state.handleTouched()
+                }
+            }
             .clickable(interactionSource = null, indication = null, onClickLabel = label, role = Role.Button) {
-                if (state.isFull) state.fit() else state.fill()
+                when {
+                    onExpand != null -> state.open(onExpand)
+                    state.isFull -> state.fit()
+                    else -> state.fill()
+                }
             }
             .semantics {
                 contentDescription = description
@@ -269,7 +303,11 @@ private fun Modifier.risingHeight(state: RisingSheetState): Modifier = layout { 
 private class RisingSheetState(
     private val scope: CoroutineScope,
     private val fling: Float,
+    /** How far up a sheet is pulled, in pixels, to go on to what is above it. */
+    private val far: Float,
     private val onDismiss: () -> Unit,
+    /** Opens what is above the sheet, or null when the whole window is the most it can be. */
+    private val expand: () -> (() -> Unit)?,
     private val onTouch: () -> Unit,
 ) : NestedScrollConnection {
     /** [CLOSED] (-1), [FITTED] (0) as tall as the content, [FULL] (1) the whole window, and everything between them. */
@@ -293,6 +331,12 @@ private class RisingSheetState(
 
     /** The finger that is down now scrolled the content: going back to its top does not close the sheet (U5). */
     private var scrolled = false
+
+    /** That finger pulls the sheet up to what is above it: it came down on the handle, or on content that all fits. */
+    private var pullsOpen = false
+
+    /** How high the sheet stood when it came down, in pixels. */
+    private var heldAt = 0f
 
     val isFull: Boolean get() = target == FULL
 
@@ -323,8 +367,15 @@ private class RisingSheetState(
     }
 
     /** A finger came down. */
-    fun touched() {
+    fun touched(contentFits: Boolean) {
         scrolled = false
+        pullsOpen = contentFits
+        heldAt = height
+    }
+
+    /** It came down on the handle, which hears of it after the whole sheet did. */
+    fun handleTouched() {
+        pullsOpen = true
     }
 
     fun rise() = go(if (target == FULL) FULL else FITTED)
@@ -344,6 +395,12 @@ private class RisingSheetState(
     fun close() {
         go(CLOSED)
         onDismiss()
+    }
+
+    /** On to what is above the sheet: it fills the window on the way there. */
+    fun open(expand: () -> Unit) {
+        fill()
+        expand()
     }
 
     /** Other content came into a sheet that is the whole window: from there it goes to the height of that content. */
@@ -384,7 +441,9 @@ private class RisingSheetState(
 
     /** The finger let go at [velocity] pixels a second: on to the place in its direction, or back to the nearest one. */
     fun release(velocity: Float) {
+        val above = expand().takeIf { pullsOpen && position > FITTED }
         when {
+            above != null && (velocity < -fling || (velocity <= fling && height - heldAt > far)) -> open(above)
             velocity > fling -> if (position > 0f) go(FITTED) else close()
             velocity < -fling -> go(if (position < 0f) FITTED else FULL)
             position > HALF -> go(FULL)
@@ -392,8 +451,6 @@ private class RisingSheetState(
             else -> go(FITTED)
         }
     }
-
-    private val between: Boolean get() = position != FITTED && position != FULL
 
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
         // Up: the sheet first, until it is the whole window, and then what is in it. Down: a sheet that was pulled down
@@ -413,7 +470,15 @@ private class RisingSheetState(
     }
 
     override suspend fun onPreFling(available: Velocity): Velocity {
-        if (!between) return Velocity.Zero
+        when {
+            position == FITTED -> return Velocity.Zero
+
+            // Pulled to the top of the window: it stays there, and what is in it goes on scrolling.
+            position == FULL && (target == FULL || !pullsOpen || expand() == null) -> {
+                target = FULL
+                return Velocity.Zero
+            }
+        }
         release(available.y)
         return available
     }
@@ -439,6 +504,9 @@ private const val HALF = 0.4f
 
 /** A sheet let go this far down closes. */
 private const val CLOSE_PAST = 0.3f
+
+/** A pull up this far opens what is above the sheet, as the assistant's own handle does ([DragToDismiss]). */
+private val EXPAND = 48.dp
 
 /** The most of the window that a sheet takes by itself: what is behind it stays in sight. */
 private const val FITTED_MOST = 0.86f

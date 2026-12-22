@@ -1,0 +1,7 @@
+Contains data from GeoNames (https://www.geonames.org), licensed under CC BY 4.0.
+
+The Creative Commons Attribution 4.0 International license: https://creativecommons.org/licenses/by/4.0/legalcode
+
+The data was changed: places in Israel, Judea and Samaria that have a Hebrew name were selected, some of the names were corrected, and only the name, the coordinates and the population of each were kept.
+
+The data is provided "as is", without warranty or any representation of accuracy, timeliness or completeness.

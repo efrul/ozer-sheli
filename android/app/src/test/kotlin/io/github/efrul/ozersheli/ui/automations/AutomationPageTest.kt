@@ -63,7 +63,7 @@ class AutomationPageTest {
     private fun page(id: String? = null, sentence: String? = null) =
         AutomationPageViewModel(graph, id, sentence).also { vm ->
             scope.launch { vm.state.collect {} }
-            idleUntil { !vm.state.value.loading && vm.state.value.tools.isNotEmpty() }
+            idleUntil { !vm.state.value.loading && !vm.state.value.tools.isNullOrEmpty() }
         }
 
     private fun idleUntil(done: () -> Boolean) {
@@ -247,6 +247,7 @@ class AutomationPageTest {
         idleUntil { words() == whole }
         assertNull("whether it holds is the engine's to say", vm.state.value.conditions.single().holds)
         assertEquals("בשבת או בחג", vm.state.value.conditions.single().opposite)
+        assertNull("the pickers know that they have to wait", vm.state.value.tools)
         repeat(3) {
             vm.refresh()
             shadowOf(Looper.getMainLooper()).idle()
@@ -259,6 +260,7 @@ class AutomationPageTest {
 
         ready.countDown()
         idleUntil { vm.state.value.conditions.singleOrNull()?.holds == true && vm.state.value.end != null }
+        idleUntil { !vm.state.value.tools.isNullOrEmpty() }
         assertEquals(whole, words())
         assertFalse(vm.state.value.changed)
         val empty = seen.filter { !it.loading && (it.trigger?.piece?.text.isNullOrBlank() || it.steps.isEmpty()) }

@@ -37,7 +37,7 @@ sealed interface Opens {
     /** `trigger.time.at`: a time, and days of the week. */
     data object Clock : Opens
 
-    /** `trigger.zmanim`: one of the day's times, or a while before it. */
+    /** `trigger.zmanim`: one of the day's times, or a while before or after it. */
     data object Zman : Opens
 
     /** `condition.time.between`. */

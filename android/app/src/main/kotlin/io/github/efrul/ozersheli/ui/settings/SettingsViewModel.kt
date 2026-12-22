@@ -111,6 +111,8 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
                 pieces.of(automation).access.any { !it.granted(graph.context, graph.capabilities) }
             },
         )
+    }.combine(graph.settings.stopWarningHidden) { state, hidden ->
+        state.copy(stopWarningHidden = hidden)
     }.flowOn(Dispatchers.IO).combine(packs) { state, packs ->
         // The packs' files take a while to read: the rest of the screen does not wait for them.
         if (packs == null) state else state.copy(defaultApps = DefaultAppChoice.of(packs, state.keptAnswers))
@@ -129,6 +131,11 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     /** Keeps [value] as the app of [key] ("ברירות מחדל"): an id, [ChoiceStore.ASK], or null for the default. */
     fun setDefaultApp(key: String, value: String?) {
         viewModelScope.launch { graph.settings.setKeptAnswer(key, value) }
+    }
+
+    /** "הסתרה" on the warning that the phone stops the app. */
+    fun hideStopWarning() {
+        viewModelScope.launch { graph.settings.setStopWarningHidden(true) }
     }
 
     /** Re-reads what can change outside the app: the default assistant, who answers a headset, the mic permission. */

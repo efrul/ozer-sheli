@@ -135,7 +135,7 @@ class MainActivity : ComponentActivity() {
         const val ACTION_OPEN_STOPWATCH = "io.github.efrul.ozersheli.action.OPEN_STOPWATCH"
         const val EXTRA_TAB = "io.github.efrul.ozersheli.extra.TAB"
 
-        /** The zmanim screen (U23), for an action or a widget that opens it. */
+        /** The zmanim screen (U23), for an action, a widget or zmanim.open, with a day in [WidgetIntents.EXTRA_DATE]. */
         const val ACTION_OPEN_ZMANIM = "io.github.efrul.ozersheli.action.OPEN_ZMANIM"
         const val ACTION_OPEN_CALENDAR = WidgetIntents.ACTION_OPEN_CALENDAR
 
@@ -180,9 +180,10 @@ class MainActivity : ComponentActivity() {
 
             ACTION_OPEN_STOPWATCH -> StopwatchRoute(tab = intent.getIntExtra(EXTRA_TAB, 0))
 
-            ACTION_OPEN_ZMANIM -> ZmanimRoute()
+            ACTION_OPEN_ZMANIM -> ZmanimRoute(date = WidgetIntents.dateOf(intent)?.toString().orEmpty())
 
-            // From the month widget (U34): a day it was tapped on, and with EXTRA_CREATE a new event on it.
+            // From the month widget (U34): a day it was tapped on, and with EXTRA_CREATE a new event on it. From
+            // calendar.open of core.calendar, with the day that was said.
             ACTION_OPEN_CALENDAR -> {
                 val date = WidgetIntents.dateOf(intent)?.toString().orEmpty()
                 if (intent.getBooleanExtra(

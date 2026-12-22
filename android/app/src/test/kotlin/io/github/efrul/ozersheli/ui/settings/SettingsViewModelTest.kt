@@ -65,6 +65,15 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `the warning that the phone stops the app stays hidden once it was`() {
+        vm.state.launchIn(scope)
+        await("shown by default") { it.version.isNotEmpty() && !it.stopWarningHidden }
+        vm.hideStopWarning()
+        await("hidden") { it.stopWarningHidden }
+        assertTrue(runBlocking { graph.settings.stopWarningHidden.first() })
+    }
+
+    @Test
     fun `private requests wait on a locked phone until their switch is turned on`() {
         val locked = shadowOf(graph.context.getSystemService(KeyguardManager::class.java))
         locked.setIsDeviceLocked(true)
