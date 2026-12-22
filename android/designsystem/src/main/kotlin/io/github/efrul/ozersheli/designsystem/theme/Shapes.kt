@@ -42,15 +42,8 @@ data class OzerShapes(
     val segmentOuter: Dp,
     val segmentInner: Dp,
     val iconContainers: List<Shape>,
-    /**
-     * The suggested actions' icon containers. In the "rounded" family they keep the M3E shapes, which mark the actions
-     * that stand out (design/README.md, "הערות לעיצוב"); in the other families they are the family's own.
-     */
-    val suggestedIcons: List<Shape> = iconContainers,
 ) {
     fun iconContainer(index: Int = 0): Shape = iconContainers[Math.floorMod(index, iconContainers.size)]
-
-    fun suggestedIcon(index: Int = 0): Shape = suggestedIcons[Math.floorMod(index, suggestedIcons.size)]
 }
 
 private val Pill = RoundedCornerShape(percent = 50)
@@ -101,7 +94,6 @@ fun ozerShapes(family: ShapeFamily): OzerShapes = when (family) {
         segmentOuter = 16.dp,
         segmentInner = 4.dp,
         iconContainers = listOf(CircleShape),
-        suggestedIcons = expressiveIconShapes(),
     )
 
     ShapeFamily.EXPRESSIVE -> OzerShapes(
