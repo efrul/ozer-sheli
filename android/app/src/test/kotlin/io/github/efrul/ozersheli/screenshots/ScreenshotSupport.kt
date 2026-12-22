@@ -144,6 +144,9 @@ internal fun ComposeContentTestRule.capture(
     captureRoot(name)
 }
 
+/** In the window now, even if a part of it only. The page beside the one that is shown may be there too, out of it. */
+internal val isInWindow = SemanticsMatcher("is in the window") { it.layoutInfo.isPlaced && !it.boundsInRoot.isEmpty }
+
 /** Captures the window as it is now, as [name]. */
 internal fun ComposeContentTestRule.captureRoot(name: String) {
     ShotDevice.check { onRoot().captureRoboImage(Shots.path(name)) }

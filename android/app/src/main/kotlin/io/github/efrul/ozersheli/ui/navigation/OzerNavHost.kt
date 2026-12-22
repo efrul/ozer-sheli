@@ -557,7 +557,6 @@ private fun RemindersDestination(graph: AppGraph, create: Boolean, nav: NavContr
     }
     RemindersScreen(
         state = state,
-        onTab = vm::selectTab,
         onToggle = vm::toggleDone,
         onEdit = { row ->
             editing = ReminderDraft(

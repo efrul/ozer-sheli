@@ -1,14 +1,23 @@
 package io.github.efrul.ozersheli.screenshots
 
 import android.app.Application
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.ui.settings.SettingsTopic
 import io.github.efrul.ozersheli.ui.skills.SentenceEffect
@@ -151,6 +160,24 @@ class SkillsScreenshotTest {
         compose.onNodeWithText("חישובים").assertExists()
         compose.onNodeWithText("לוח עברי וזמנים").assertDoesNotExist()
         compose.captureRoot("skills_topics")
+    }
+
+    /** A swipe goes from all of them to the first topic, and on; the pill of the topic that is shown is in sight. */
+    @Test
+    fun aSwipeGoesBetweenTopics() {
+        compose.setThemed { SkillsScreen(SkillsUiState(catalog), SkillsActions()) }
+        compose.onRoot().performTouchInput { swipeRight() }
+        assertShown("לוח עברי וזמנים", 1)
+        assertShown("תזכורות", 0)
+        repeat(4) { compose.onRoot().performTouchInput { swipeRight() } }
+        assertShown("חישובים", 1)
+        compose.onNode(hasText("מידע") and hasClickAction()).assertIsDisplayed().assertIsSelected()
+        compose.onRoot().performTouchInput { swipeLeft() }
+        assertShown("מוזיקה בטלפון", 1)
+    }
+
+    private fun assertShown(text: String, count: Int) {
+        compose.onAllNodesWithText(text).filter(isInWindow).assertCountEquals(count)
     }
 
     @Test

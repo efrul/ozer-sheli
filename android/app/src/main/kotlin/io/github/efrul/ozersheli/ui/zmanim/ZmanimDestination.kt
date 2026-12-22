@@ -2,16 +2,12 @@ package io.github.efrul.ozersheli.ui.zmanim
 
 import android.content.Context
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.builtins.DayZmanim
@@ -43,9 +39,7 @@ fun ZmanimDestination(graph: AppGraph, onBack: () -> Unit, onPlace: () -> Unit, 
             delay(MINUTE_MS - System.currentTimeMillis() % MINUTE_MS)
         }
     }
-    // The day chosen, or null for today, which moves on at midnight.
-    var chosen by rememberSaveable { mutableStateOf(start) }
-    var changed by remember { mutableIntStateOf(0) }
+    val reminders by graph.reminders.pending.collectAsStateWithLifecycle(emptyList())
     val place by produceState<ZmanimPlace?>(null) { value = graph.zmanimPlace() }
     val where = place ?: return
     // The zmanim are in the place's time zone, and so are "now", "today" and the reminders set by them, also when the
@@ -53,39 +47,13 @@ fun ZmanimDestination(graph: AppGraph, onBack: () -> Unit, onPlace: () -> Unit, 
     val zone = where.zone
     val now = LocalDateTime.ofInstant(instant, zone)
     val today = now.toLocalDate()
-    val date = chosen ?: today
     val dates = remember(where) { HebrewDates(where.inIsrael) }
-    val rows = remember(where, date) { ZmanRow.of(DayZmanim.day(date, where)) }
-    var reminders by remember(date, where) { mutableStateOf(emptyList<Reminder>()) }
-    LaunchedEffect(date, where, changed) {
-        // A reminder can ring up to a day before its zman, or after it.
-        val from = date.minusDays(1).atStartOfDay(zone).toInstant()
-        val to = date.plusDays(2).atStartOfDay(zone).toInstant()
-        reminders = graph.reminders.between(from, to).filter { !it.done }
-    }
-    val day = ZmanimDay(
-        place = where.name,
-        date = date,
-        today = today,
-        hebrewDate = remember(dates, date) { dates.format(date, withYear = false) },
-        rows = rows,
-        holiday = remember(dates, date) { dates.holiday(date) },
-        tomorrow = remember(where, today) { ZmanRow.of(DayZmanim.day(today.plusDays(1), where)).firstOrNull() },
-        candles = remember(where, today) { DayZmanim.nextCandleLighting(today.atStartOfDay(), where) },
-        reminders = remindersByRow(context, rows, reminders, date, zone),
-    )
+    val candles = remember(where, today) { DayZmanim.nextCandleLighting(today.atStartOfDay(), where) }
+    val tomorrow = remember(where, today) { ZmanRow.of(DayZmanim.day(today.plusDays(1), where)).firstOrNull() }
     val actions = object : ZmanimActions {
-        override fun day(days: Long) {
-            chosen = date.plusDays(days).takeIf { it != today }
-        }
-
-        override fun today() {
-            chosen = null
-        }
-
         override fun place() = onPlace()
 
-        override fun remind(row: ZmanRow, minutesBefore: Int?) {
+        override fun remind(date: LocalDate, row: ZmanRow, minutesBefore: Int?) {
             scope.launch {
                 for (old in reminders.filter { minutesBefore(context, it, row, date, zone) != null }) {
                     graph.reminderScheduler.cancel(old.id)
@@ -98,11 +66,29 @@ fun ZmanimDestination(graph: AppGraph, onBack: () -> Unit, onPlace: () -> Unit, 
                         graph.reminderScheduler.schedule(graph.reminders.create(text, at))
                     }
                 }
-                changed++
             }
         }
     }
-    ZmanimScreen(day = day, now = now, actions = actions, onBack = onBack)
+    ZmanimScreen(
+        start = start ?: today,
+        now = now,
+        day = { date ->
+            val rows = remember(where, date) { ZmanRow.of(DayZmanim.day(date, where)) }
+            ZmanimDay(
+                place = where.name,
+                date = date,
+                today = today,
+                hebrewDate = remember(dates, date) { dates.format(date, withYear = false) },
+                rows = rows,
+                holiday = remember(dates, date) { dates.holiday(date) },
+                tomorrow = tomorrow,
+                candles = candles,
+                reminders = remember(rows, reminders, date) { remindersByRow(context, rows, reminders, date, zone) },
+            )
+        },
+        actions = actions,
+        onBack = onBack,
+    )
 }
 
 /**

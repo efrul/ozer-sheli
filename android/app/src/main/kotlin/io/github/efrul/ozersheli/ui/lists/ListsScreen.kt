@@ -241,10 +241,8 @@ fun ListsScreen(
 /** A pill for each list, with the number of its open items, and one that makes a new list. */
 @Composable
 private fun ListPills(state: ListsUiState, onSelect: (Long) -> Unit, onNew: () -> Unit) {
-    val row = rememberLazyListState()
-    val index = state.lists.indexOfFirst { it.list.id == state.current?.list?.id }
-    LaunchedEffect(index) { if (index > 0) row.animateScrollToItem(index) }
-    PillRow(state = row, modifier = Modifier.padding(bottom = 6.dp)) {
+    val current = state.lists.indexOfFirst { it.list.id == state.current?.list?.id }
+    PillRow(Modifier.padding(bottom = 6.dp), chosen = current.takeIf { it >= 0 }) {
         items(state.lists, key = { it.list.id }) { list ->
             FilterPill(
                 label = list.list.name,

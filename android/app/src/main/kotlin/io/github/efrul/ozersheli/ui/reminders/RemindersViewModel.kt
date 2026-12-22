@@ -46,34 +46,28 @@ data class ReminderGroup(val title: String, val items: List<ReminderRow>)
 
 @Immutable
 data class RemindersUiState(
-    val tab: ReminderTab = ReminderTab.TODAY,
-    val groups: List<ReminderGroup> = emptyList(),
+    /** What each tab has. */
+    val groups: Map<ReminderTab, List<ReminderGroup>> = emptyMap(),
     val notificationsAllowed: Boolean = true,
     val loading: Boolean = true,
 )
 
 class RemindersViewModel(private val graph: AppGraph) : ViewModel() {
-    private val tab = MutableStateFlow(ReminderTab.TODAY)
     private val notificationsAllowed = MutableStateFlow(true)
 
     val state: StateFlow<RemindersUiState> = combine(
-        tab,
         graph.reminders.pending,
         graph.reminders.done,
         notificationsAllowed,
-    ) { tab, pending, done, allowed ->
+    ) { pending, done, allowed ->
         val now = LocalDateTime.now(graph.clock)
+        val tomorrow = graph.context.getString(R.string.time_tomorrow)
         RemindersUiState(
-            tab = tab,
-            groups = group(tab, pending, done, now, graph.clock.zone, graph.context.getString(R.string.time_tomorrow)),
+            groups = ReminderTab.entries.associateWith { group(it, pending, done, now, graph.clock.zone, tomorrow) },
             notificationsAllowed = allowed,
             loading = false,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RemindersUiState())
-
-    fun selectTab(value: ReminderTab) {
-        tab.value = value
-    }
 
     fun refreshPermissions() {
         notificationsAllowed.value = graph.capabilities.canPostNotifications()
