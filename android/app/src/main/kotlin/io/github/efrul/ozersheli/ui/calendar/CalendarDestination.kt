@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.ui.calendar
 
-import android.content.Context
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -8,27 +9,31 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
-import io.github.efrul.ozersheli.builtins.DayZmanim
 import io.github.efrul.ozersheli.builtins.HebrewDates
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
-import io.github.efrul.ozersheli.data.model.CalendarEvent
+import io.github.efrul.ozersheli.engine.HebrewText
+import io.github.efrul.ozersheli.ui.addressedString
+import io.github.efrul.ozersheli.ui.common.AddBarEvent
+import io.github.efrul.ozersheli.ui.common.rememberAddBar
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
+import java.time.LocalDateTime
 
 /**
- * The calendar in the app (U21): the month of the date chosen, with the dots of what each day has, and the list of
- * the selected day from our events, the phone's calendar (when it may be read), reminders, holidays and Shabbat. The
- * kind of month (Gregorian or Hebrew) is kept between visits. It opens on [start], a day the month widget was tapped
- * on, or on today.
+ * The calendar in the app (U21): the month of the date chosen, with the marks of what each day has, and the list of
+ * the selected day from our events, the phone's calendar (when it may be read) and reminders. The kind of month
+ * (Gregorian or Hebrew) is kept between visits. It opens on [start], a day the month widget was tapped on, or on
+ * today. [onZmanim] opens the zmanim of the selected day.
  */
 @Composable
 fun CalendarDestination(
@@ -37,9 +42,12 @@ fun CalendarDestination(
     onAdd: (LocalDate) -> Unit,
     onEdit: (Long) -> Unit,
     onReminders: () -> Unit,
+    onZmanim: (LocalDate) -> Unit,
     start: LocalDate? = null,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
     val zone = graph.clock.zone
     val today = remember { LocalDate.now(graph.clock) }
     val prefs = remember { CalendarPrefs.of(context) }
@@ -64,7 +72,7 @@ fun CalendarDestination(
     }
     val byDay = remember(ours, from, until) { CalendarModel.occurrences(ours, from, until, zone) }
     val month = remember(shown, byDay, others) {
-        CalendarModel.month(basis, anchor, dates) { day -> dayMarks(day, byDay[day].orEmpty(), others, dates) }
+        CalendarModel.month(basis, anchor, dates) { day -> dayMarks(day, byDay[day].orEmpty(), others) }
     }
     var device by remember(selected) { mutableStateOf(emptyList<DayEntry>()) }
     LaunchedEffect(selected) {
@@ -73,15 +81,16 @@ fun CalendarDestination(
     val entries = CalendarModel.sorted(
         byDay[selected].orEmpty().map { CalendarModel.entry(it, zone) } +
             device +
-            others.reminders.filter { it.first == selected }.map { it.second } +
-            hebrewEntries(context, selected, dates, where, zone),
+            others.reminders.filter { it.first == selected }.map { it.second },
     )
     val view = CalendarView(
         month = month,
         selected = selected,
-        selectedHebrew = dates.format(selected, withYear = true),
+        selectedHebrew = dates.format(selected, withYear = false),
         today = today,
         entries = entries,
+        holiday = dates.holiday(selected),
+        dates = dates,
     )
     val actions = object : CalendarActions {
         override fun move(months: Int) {
@@ -111,6 +120,8 @@ fun CalendarDestination(
 
         override fun add() = onAdd(selected)
 
+        override fun zmanim() = onZmanim(selected)
+
         override fun open(entry: DayEntry) {
             when (entry.source) {
                 EntrySource.OURS -> onEdit(entry.id)
@@ -122,12 +133,37 @@ fun CalendarDestination(
                         WidgetIntents.openCalendarEvent(context, entry.id, entry.beginMillis, entry.endMillis),
                     )
                 }
-
-                EntrySource.HOLIDAY, EntrySource.SHABBAT -> Unit
             }
         }
     }
-    CalendarScreen(view = view, actions = actions, onBack = onBack)
+    // What is typed or said in the pill is an event on the selected day, saved at once; "עריכה" opens it.
+    val edit = stringResource(R.string.calendar_edit)
+    val add = rememberAddBar(graph, onTyped = { text ->
+        val day = selected
+        scope.launch {
+            val event = QuickEvent.of(text, LocalDateTime.now(graph.clock))
+            val saved = graph.events.save(event.on(day, zone))
+            val time = event.time?.let { hm(it) } ?: context.getString(R.string.calendar_all_day)
+            val said = context.getString(R.string.calendar_added, HebrewText.weekday(day), event.title, time)
+            if (snackbar.showSnackbar(said, actionLabel = edit) == SnackbarResult.ActionPerformed) onEdit(saved.id)
+        }
+    })
+    val error = add.controller.ui.error?.let { addressedString(it) }
+    LaunchedEffect(error) {
+        if (error != null) {
+            snackbar.showSnackbar(error)
+            add.onEvent(AddBarEvent.ErrorShown)
+        }
+    }
+    CalendarScreen(
+        view = view,
+        actions = actions,
+        onBack = onBack,
+        add = add.controller.ui,
+        onAddEvent = add.onEvent,
+        level = { add.controller.level },
+        snackbar = snackbar,
+    )
 }
 
 private suspend fun deviceEntries(graph: AppGraph, day: LocalDate): List<DayEntry> {
@@ -144,32 +180,4 @@ private suspend fun deviceEntries(graph: AppGraph, day: LocalDate): List<DayEntr
             endMillis = it.endMillis,
         )
     }
-}
-
-/** The holiday or fast of [day], candle lighting on its eve, and the end of Shabbat or a holiday. */
-private fun hebrewEntries(
-    context: Context,
-    day: LocalDate,
-    dates: HebrewDates,
-    place: ZmanimPlace,
-    zone: ZoneId,
-): List<DayEntry> {
-    val holiday = dates.holiday(day)?.let { DayEntry(title = it, source = EntrySource.HOLIDAY, hebrew = true) }
-    val candles = DayZmanim.candleLighting(day, place)?.let {
-        DayEntry(
-            title = context.getString(R.string.calendar_candles),
-            source = EntrySource.SHABBAT,
-            time = CalendarModel.localTime(day, it, place.zone, zone),
-            hebrew = true,
-        )
-    }
-    val havdalah = DayZmanim.havdalahOn(day, place)?.let {
-        DayEntry(
-            title = it.name,
-            source = EntrySource.SHABBAT,
-            time = CalendarModel.localTime(day, it.at.toLocalTime(), place.zone, zone),
-            hebrew = true,
-        )
-    }
-    return listOfNotNull(holiday, candles, havdalah)
 }

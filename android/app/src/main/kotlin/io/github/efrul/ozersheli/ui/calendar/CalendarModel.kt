@@ -17,18 +17,29 @@ import java.util.Locale
 /** Which calendar's month the month view shows: it sets where the month starts and ends, and which date is large. */
 enum class MonthBasis { GREGORIAN, HEBREW }
 
-/** A dot under a day: an event, or one in the other colour for a Hebrew date, a holiday or a fast. */
-enum class DayMark { EVENT, HEBREW }
+/** A small bar under a day: one of our events, one of ours by a Hebrew date, the phone's calendar, or a reminder. */
+enum class DayMark { EVENT, HEBREW, DEVICE, REMINDER }
 
-/** A day of the month view, with both its dates. [inMonth] is false for the days of the months around it. */
+/**
+ * A day of the month view, with both its dates. [inMonth] is false for the days of the months around it, and [holiday]
+ * is the holiday, the fast or the Rosh Chodesh it is.
+ */
 data class CalendarDay(
     val date: LocalDate,
     val gregorian: String,
     val hebrew: String,
     val inMonth: Boolean,
+    val holiday: String? = null,
     val marks: List<DayMark> = emptyList(),
 ) {
     val isShabbat: Boolean get() = date.dayOfWeek == DayOfWeek.SATURDAY
+
+    /** Marked in the month: a holiday or a fast. A plain Rosh Chodesh only has its name on the day itself. */
+    val isHoliday: Boolean get() = holiday != null && !holiday.startsWith(ROSH_CHODESH)
+
+    private companion object {
+        const val ROSH_CHODESH = "ראש חודש"
+    }
 }
 
 /** The month view: its title in both calendars, and its weeks, Sunday first. */
@@ -43,8 +54,11 @@ data class CalendarMonth(
     val last: LocalDate get() = weeks.last().last().date
 }
 
-/** Where a line of the day list comes from: our calendar, the phone's, a reminder, or the Hebrew calendar. */
-enum class EntrySource { OURS, DEVICE, REMINDER, HOLIDAY, SHABBAT }
+/** A month to pick: its [name], the months of the other calendar that it covers ([other]), and its [first] day. */
+data class MonthOption(val name: String, val other: String, val first: LocalDate)
+
+/** Where a line of the day list comes from: our calendar, the phone's, or a reminder. */
+enum class EntrySource { OURS, DEVICE, REMINDER }
 
 /**
  * A line of the day list: [time] null for one all day, [until] its end when it has one. [repeat] is our event's
@@ -55,7 +69,6 @@ data class DayEntry(
     val source: EntrySource,
     val time: LocalTime? = null,
     val until: LocalTime? = null,
-    val hebrew: Boolean = false,
     val repeat: String? = null,
     val id: Long = 0,
     val beginMillis: Long = 0,
@@ -81,6 +94,7 @@ object CalendarModel {
                 gregorian = date.dayOfMonth.toString(),
                 hebrew = dates.number(HebrewDateParts.of(date).day),
                 inMonth = date in range,
+                holiday = dates.holiday(date),
                 marks = marks(date).take(MAX_MARKS),
             )
         }.toList()
@@ -111,6 +125,37 @@ object CalendarModel {
             }
         }
         return day
+    }
+
+    /** The year of [basis] that [date] is in. */
+    fun year(basis: MonthBasis, date: LocalDate): Int =
+        if (basis == MonthBasis.HEBREW) HebrewDateParts.of(date).year else date.year
+
+    /** "תשפ״ז" or "2026". */
+    fun yearTitle(basis: MonthBasis, year: Int, dates: HebrewDates): String =
+        if (basis == MonthBasis.HEBREW) dates.year(year) else year.toString()
+
+    /** The months of [year] in the calendar of [basis], to pick from. */
+    fun months(basis: MonthBasis, year: Int, dates: HebrewDates): List<MonthOption> {
+        fun gregorian(date: LocalDate) = date.month.getDisplayName(TextStyle.SHORT_STANDALONE, HEBREW)
+        val firsts = when (basis) {
+            MonthBasis.GREGORIAN -> (1..MONTHS_IN_YEAR).map { LocalDate.of(year, it, 1) }
+            MonthBasis.HEBREW -> HebrewDateParts.months(year).map { HebrewDateParts(1, it, year).date }
+        }
+        return firsts.map { first ->
+            val last = range(basis, first).endInclusive
+            val hebrew = basis == MonthBasis.HEBREW
+            val other = listOf(first, last).map { if (hebrew) gregorian(it) else dates.month(it) }.distinct()
+            MonthOption(
+                name = if (hebrew) {
+                    dates.month(first)
+                } else {
+                    first.month.getDisplayName(TextStyle.FULL_STANDALONE, HEBREW)
+                },
+                other = other.joinToString("–"),
+                first = first,
+            )
+        }
     }
 
     /** "דצמבר 2026", or "דצמבר 2026–ינואר 2027" for a Hebrew month over two. */
@@ -171,7 +216,6 @@ object CalendarModel {
             source = EntrySource.OURS,
             time = start.takeIf { !event.allDay },
             until = end.takeIf { !event.allDay && it != start },
-            hebrew = event.dateBasis == CalendarEvent.BASIS_HEBREW,
             repeat = event.repeat.name,
             id = event.id,
         )
@@ -189,5 +233,6 @@ object CalendarModel {
         entries.sortedWith(compareBy<DayEntry>({ it.time != null }, { it.time }, { it.source.ordinal }))
 
     private const val DAYS_IN_WEEK = 7
+    private const val MONTHS_IN_YEAR = 12
     private const val MAX_MARKS = 3
 }
