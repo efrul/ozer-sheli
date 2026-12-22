@@ -146,15 +146,5 @@ fun CalendarDestination(
 private suspend fun deviceEntries(graph: AppGraph, day: LocalDate): List<DayEntry> {
     val calendar = graph.phoneCalendar
     if (!runCatching { calendar.canRead() }.getOrDefault(false)) return emptyList()
-    return runCatching { calendar.events(day) }.getOrDefault(emptyList()).map {
-        DayEntry(
-            title = it.title,
-            source = EntrySource.DEVICE,
-            time = it.start.toLocalTime().takeIf { _ -> !it.allDay && it.start.toLocalDate() == day },
-            until = it.end?.toLocalTime()?.takeIf { _ -> !it.allDay && it.end.toLocalDate() == day },
-            id = it.eventId,
-            beginMillis = it.beginMillis,
-            endMillis = it.endMillis,
-        )
-    }
+    return runCatching { calendar.events(day) }.getOrDefault(emptyList()).map { CalendarModel.entry(it, day) }
 }

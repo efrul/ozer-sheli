@@ -38,9 +38,8 @@ internal suspend fun monthOthers(
     }
     if (!shown.reminders) return MonthOthers(deviceDays)
     val reminders = graph.reminders.between(dayStart(from, zone), dayStart(until, zone)).filter { !it.done }.map {
-        val at = Instant.ofEpochMilli(it.triggerAt).atZone(zone)
-        at.toLocalDate() to
-            DayEntry(title = it.text, source = EntrySource.REMINDER, time = at.toLocalTime(), id = it.id)
+        val at = Instant.ofEpochMilli(it.triggerAt)
+        at.atZone(zone).toLocalDate() to CalendarModel.entry(it, at, zone)
     }
     return MonthOthers(deviceDays, reminders)
 }

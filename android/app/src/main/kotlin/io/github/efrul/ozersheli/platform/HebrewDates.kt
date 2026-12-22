@@ -28,6 +28,7 @@ object HebrewDates {
     private val locale = HebrewLocale.locale
     private val header = DateTimeFormatter.ofPattern("EEEE, d בMMMM", locale)
     private val dayMonth = DateTimeFormatter.ofPattern("d בMMMM", locale)
+    private val month = DateTimeFormatter.ofPattern("LLLL", locale)
     private val weekday = DateTimeFormatter.ofPattern("EEEE", locale)
     private val time = DateTimeFormatter.ofPattern("HH:mm", locale)
 
@@ -36,6 +37,9 @@ object HebrewDates {
 
     /** "16 בדצמבר". */
     fun dayMonth(date: LocalDate): String = dayMonth.format(date)
+
+    /** "דצמבר". */
+    fun month(date: LocalDate): String = month.format(date)
 
     /** "יום רביעי". */
     fun weekday(date: LocalDate): String = weekday.format(date)

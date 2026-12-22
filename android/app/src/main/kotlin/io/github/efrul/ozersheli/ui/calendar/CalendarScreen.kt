@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -367,13 +368,19 @@ private fun DayLine(view: CalendarView, actions: CalendarActions) {
     }
 }
 
+/** The color of what comes from [source], as its bar in the month. */
+@Composable
+internal fun entryColor(source: EntrySource): Color = markColor(
+    when (source) {
+        EntrySource.OURS -> DayMark.EVENT
+        EntrySource.DEVICE -> DayMark.DEVICE
+        EntrySource.REMINDER -> DayMark.REMINDER
+    },
+)
+
 @Composable
 private fun EntryRow(entry: DayEntry, onClick: () -> Unit) {
-    val color = when (entry.source) {
-        EntrySource.OURS -> markColor(DayMark.EVENT)
-        EntrySource.DEVICE -> markColor(DayMark.DEVICE)
-        EntrySource.REMINDER -> markColor(DayMark.REMINDER)
-    }
+    val color = entryColor(entry.source)
     GroupRow(
         title = entry.title,
         detail = sourceLine(entry),
@@ -399,7 +406,7 @@ private fun EntryRow(entry: DayEntry, onClick: () -> Unit) {
     )
 }
 
-/** "עד 17:09", "יומן המכשיר", "כל שנה, בעברי": what the row does not already say, or null. */
+/** "עד 17:09", "קפה ג'ו", "יומן המכשיר", "כל שנה, בעברי": what the row does not already say, or null. */
 @Composable
 private fun sourceLine(entry: DayEntry): String? {
     val source = when (entry.source) {
@@ -409,12 +416,13 @@ private fun sourceLine(entry: DayEntry): String? {
     }
     val repeat = entry.repeat?.let { repeatLabel(it) }
     val until = entry.until?.let { stringResource(R.string.calendar_until, hm(it)) }
-    return listOfNotNull(until, source, repeat).joinToString(" · ").ifEmpty { null }
+    return listOfNotNull(until, entry.place, source, repeat).joinToString(" · ").ifEmpty { null }
 }
 
 @Composable
 internal fun repeatLabel(repeat: String): String? = when (repeat) {
     "DAILY" -> stringResource(R.string.calendar_repeat_daily)
+    "WEEKDAYS" -> stringResource(R.string.repeat_weekdays)
     "WEEKLY" -> stringResource(R.string.calendar_repeat_weekly)
     "MONTHLY" -> stringResource(R.string.calendar_repeat_monthly)
     "YEARLY" -> stringResource(R.string.calendar_repeat_yearly)

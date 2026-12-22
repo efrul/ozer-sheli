@@ -5,14 +5,19 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.HebrewYearlyDates
+import io.github.efrul.ozersheli.builtins.HebrewDates
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
+import io.github.efrul.ozersheli.data.prefs.CalendarDates
 import io.github.efrul.ozersheli.data.repo.ListsRepository
 import io.github.efrul.ozersheli.data.repo.NotesRepository
 import io.github.efrul.ozersheli.data.repo.RemindersRepository
 import io.github.efrul.ozersheli.engine.BuiltinContext
+import io.github.efrul.ozersheli.events.DayPlans
+import io.github.efrul.ozersheli.platform.CalendarEntry
+import io.github.efrul.ozersheli.platform.CalendarSource
 import io.github.efrul.ozersheli.platform.ContactsDirectory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -28,6 +33,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
@@ -303,7 +309,7 @@ class BuiltinsTest {
         create.invoke(mapOf("text" to "לקנות חלב", "when" to "2026-12-16T18:00:00"), BuiltinContext(now))
         create.invoke(mapOf("text" to "להתקשר לבנק", "when" to "2026-12-17T09:00:00"), BuiltinContext(now))
         create.invoke(mapOf("text" to "לשלם ארנונה", "when" to "2026-12-21T10:00:00"), BuiltinContext(now))
-        val list = RemindersList(reminders) { zone }
+        val list = RemindersList(DayPlans(NoEvents, reminders) { zone }) { DayNames(HebrewDates(), CalendarDates.BOTH) }
         suspend fun count(range: String?) =
             list.invoke(listOfNotNull(range?.let { "range" to it }).toMap(), BuiltinContext(now)).data["count"]
 
@@ -313,6 +319,8 @@ class BuiltinsTest {
         assertEquals(3, count(null))
         val today = list.invoke(mapOf("range" to "today"), BuiltinContext(now)).data
         assertEquals("יש תזכורת אחת: היום 18:00 לקנות חלב", today["summary"])
+        val days = list.invoke(emptyMap(), BuiltinContext(now)).data["days"] as List<*>
+        assertEquals(listOf("היום", "מחר", "יום שני"), days.map { (it as Map<*, *>)["label"] })
     }
 
     @Test
@@ -448,4 +456,10 @@ class BuiltinsTest {
     private val context get() = BuiltinContext(now)
 
     private fun local(millis: Long) = LocalDateTime.ofInstant(Instant.ofEpochMilli(millis), zone).toString()
+}
+
+private object NoEvents : CalendarSource {
+    override fun canRead() = false
+
+    override suspend fun events(day: LocalDate): List<CalendarEntry> = emptyList()
 }

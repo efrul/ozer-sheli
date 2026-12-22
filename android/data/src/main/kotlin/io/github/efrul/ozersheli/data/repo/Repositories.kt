@@ -383,6 +383,21 @@ class RemindersRepository(
         if (dao.get(reminder.id) == null) dao.insert(reminder) else dao.update(reminder)
     }
 
+    /**
+     * The pending reminders that come from [from] until (not including) [until], the soonest first, with each time that a
+     * repeating one comes: "מה יש לי ביום שלישי" has the medicine of every day too.
+     */
+    suspend fun occurrences(from: Instant, until: Instant): List<Pair<Instant, Reminder>> = dao.pending()
+        .flatMap { reminder ->
+            val first = Instant.ofEpochMilli(reminder.triggerAt)
+            val start = if (first < from) nextOccurrence(reminder, from.minusMillis(1)) else first
+            generateSequence(start.takeIf { it >= from }) { at -> nextOccurrence(reminder, at).takeIf { it > at } }
+                .takeWhile { it < until }
+                .map { it to reminder }
+                .toList()
+        }
+        .sortedBy { (at, _) -> at }
+
     /** The first occurrence of a repeating [reminder] strictly after [after]. */
     fun nextOccurrence(reminder: Reminder, after: Instant): Instant {
         var t = ZonedDateTime.ofInstant(Instant.ofEpochMilli(reminder.triggerAt), clock.zone)

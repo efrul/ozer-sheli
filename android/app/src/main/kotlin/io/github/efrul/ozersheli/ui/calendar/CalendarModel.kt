@@ -5,13 +5,17 @@ import io.github.efrul.ozersheli.builtins.HebrewDateParts
 import io.github.efrul.ozersheli.builtins.HebrewDates
 import io.github.efrul.ozersheli.builtins.HebrewMonths
 import io.github.efrul.ozersheli.data.model.CalendarEvent
+import io.github.efrul.ozersheli.data.model.Reminder
+import io.github.efrul.ozersheli.platform.CalendarEntry
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 /** Which calendar's month the month view shows: it sets where the month starts and ends, and which date is large. */
@@ -61,8 +65,9 @@ data class MonthOption(val name: String, val other: String, val first: LocalDate
 enum class EntrySource { OURS, DEVICE, REMINDER }
 
 /**
- * A line of the day list: [time] null for one all day, [until] its end when it has one. [repeat] is our event's
- * repeat (`EventRepeat` name), and [id] our event's, the phone's event or the reminder's id.
+ * A line of the day list: [time] null for one all day, [until] its end when it has one, [place] where it is. [repeat] is
+ * the repeat of our event or of the reminder (the name in `EventRepeat` or `ReminderRepeat`), and [id] our event's, the
+ * phone's event or the reminder's id. [goesOn] is one that began on a day before, and [endsLater] ends on one after.
  */
 data class DayEntry(
     val title: String,
@@ -73,7 +78,29 @@ data class DayEntry(
     val id: Long = 0,
     val beginMillis: Long = 0,
     val endMillis: Long = 0,
-)
+    val place: String? = null,
+    val goesOn: Boolean = false,
+    val endsLater: Boolean = false,
+) {
+    /**
+     * Whether it is behind at [now], as it falls on [day]: after its end, or after its hour when it has none. A reminder
+     * is there for as long as it waits to be done, so its hour does not end it.
+     */
+    fun isOver(day: LocalDate, now: LocalDateTime): Boolean {
+        val today = now.toLocalDate()
+        return when {
+            source == EntrySource.REMINDER -> false
+            day != today -> day.isBefore(today)
+            endsLater -> false
+            until != null -> until <= now.toLocalTime()
+            else -> time != null && time < now.toLocalTime().truncatedTo(ChronoUnit.MINUTES)
+        }
+    }
+
+    /** Whether it has begun by [now] and has not ended. One of the whole day is not "now". */
+    fun isOn(day: LocalDate, now: LocalDateTime): Boolean = day == now.toLocalDate() && (until != null || endsLater) &&
+        (time == null || time <= now.toLocalTime()) && !isOver(day, now)
+}
 
 object CalendarModel {
     private val HEBREW = Locale.forLanguageTag("he")
@@ -222,8 +249,34 @@ object CalendarModel {
             until = end.takeIf { !event.allDay && it != start },
             repeat = event.repeat.name,
             id = event.id,
+            place = event.location?.trim()?.ifEmpty { null },
         )
     }
+
+    /** A line for [event], of the phone's calendar or ours, as it falls on [day]. */
+    fun entry(event: CalendarEntry, day: LocalDate): DayEntry = DayEntry(
+        title = event.title.trim(),
+        source = if (event.own) EntrySource.OURS else EntrySource.DEVICE,
+        time = event.start.toLocalTime().takeIf { !event.allDay && event.start.toLocalDate() == day },
+        until = event.end?.takeIf { !event.allDay && it.toLocalDate() == day }?.toLocalTime(),
+        id = event.eventId,
+        beginMillis = event.beginMillis,
+        endMillis = event.endMillis,
+        place = event.location?.trim()?.ifEmpty { null },
+        goesOn = event.start.toLocalDate().isBefore(day),
+        endsLater = !event.allDay && event.end?.toLocalDate()?.isAfter(day) == true,
+    )
+
+    /** A line for [reminder] when it comes at [at]. */
+    fun entry(reminder: Reminder, at: Instant, zone: ZoneId): DayEntry = DayEntry(
+        title = reminder.text,
+        source = EntrySource.REMINDER,
+        time = at.atZone(zone).toLocalTime(),
+        repeat = reminder.repeat.name,
+        id = reminder.id,
+        beginMillis = at.toEpochMilli(),
+        endMillis = at.toEpochMilli(),
+    )
 
     /**
      * [time] on [day] at a place whose zmanim are in [placeZone], as the clock shows it in [zone]: candle lighting in

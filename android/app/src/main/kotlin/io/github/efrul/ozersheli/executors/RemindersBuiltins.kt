@@ -8,6 +8,7 @@ import io.github.efrul.ozersheli.data.repo.RemindersRepository
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
+import io.github.efrul.ozersheli.events.DayPlans
 import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.reminders.ReminderScheduler
 import io.github.efrul.ozersheli.skills.ParamValues
@@ -187,43 +188,49 @@ private fun nextOn(at: LocalDateTime, days: Set<DayOfWeek>): LocalDateTime {
 private fun LocalDateTime.millis(zone: ZoneId): Long = atZone(zone).toInstant().toEpochMilli()
 
 /**
- * `reminders.list`: optional `range` (`today`, `tomorrow`, `week`, `all`; default `week`) → `count`, `items`, and
- * `summary` when there are any ("יש 2 תזכורות: היום 20:00 להוציא כביסה, מחר 09:00 פגישה").
+ * `reminders.list`: the reminders of `range`: `today`, `tomorrow`, `week` (the default: today and the seven days after
+ * it) or `all`. → `count`, `items` and `days` for the card ([planData]; an item has its words in `text` too), and
+ * `summary`, the first of them in one sentence, only when there are any.
  */
-class RemindersList(private val reminders: RemindersRepository, private val zone: () -> ZoneId) : Builtin {
+class RemindersList(private val plans: DayPlans, private val names: suspend () -> DayNames) : Builtin {
     override val id = "reminders.list"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
-        val zone = zone()
         val today = context.now.toLocalDate()
-        val (from, to) = when (Args.string(args, "range")?.lowercase()) {
-            "today" -> today.atStartOfDay() to today.plusDays(1).atStartOfDay()
-            "tomorrow" -> today.plusDays(1).atStartOfDay() to today.plusDays(2).atStartOfDay()
-            "all" -> LocalDateTime.MIN.plusYears(1) to LocalDateTime.MAX.minusYears(1)
-            else -> today.atStartOfDay() to today.plusDays(8).atStartOfDay()
+        val days = when (Args.string(args, "range")?.lowercase()) {
+            "today" -> listOf(plans.day(today, withEvents = false))
+            "tomorrow" -> listOf(plans.day(today.plusDays(1), withEvents = false))
+            "all" -> plans.reminders()
+            else -> plans.days(today, today.plusDays(DAYS_AHEAD), withEvents = false)
         }
-        val items = reminders.pendingNow().filter { r ->
-            val at = LocalDateTime.ofInstant(Instant.ofEpochMilli(r.triggerAt), zone)
-            !at.isBefore(from) && at.isBefore(to)
-        }
-        val data = mutableMapOf<String, Any?>("count" to items.size, "items" to items.map { it.toData(zone) })
-        if (items.isNotEmpty()) {
-            val lines = items.take(5).map { r ->
-                val at = LocalDateTime.ofInstant(Instant.ofEpochMilli(r.triggerAt), zone)
-                val day = when (at.toLocalDate()) {
-                    today -> "היום"
-                    today.plusDays(1) -> "מחר"
-                    else -> HebrewDates.weekday(at.toLocalDate())
-                }
-                "$day ${HebrewDates.time(at.toLocalTime())} ${r.text}"
+        val shown = planData(days, context.now, names())
+        val items = (shown["items"] as List<*>).filterIsInstance<Map<*, *>>()
+        val data = shown + mapOf(
+            "count" to items.size,
+            "items" to items.map { it + ("text" to it["title"]) },
+            "only" to "reminders",
+        )
+        val told = days.flatMap { plan -> plan.entries.map { plan.date to it } }.take(MAX_TOLD).map { (day, entry) ->
+            val word = when (day) {
+                today -> "היום"
+                today.plusDays(1) -> "מחר"
+                else -> HebrewDates.weekday(day)
             }
-            data["summary"] = if (items.size == 1) {
-                "יש תזכורת אחת: ${lines.first()}"
-            } else {
-                "יש ${items.size} תזכורות: ${lines.joinToString(", ")}"
-            }
+            "$word ${entry.time?.let(HebrewDates::time).orEmpty()} ${entry.title}"
         }
-        return BuiltinResult(data = data)
+        return BuiltinResult(
+            data = when (items.size) {
+                0 -> data
+                1 -> data + ("summary" to "יש תזכורת אחת: ${told.first()}")
+                else -> data + ("summary" to "יש ${items.size} תזכורות: ${told.joinToString(", ")}")
+            },
+        )
+    }
+
+    private companion object {
+        /** Today and the seven days after it. */
+        const val DAYS_AHEAD = 8L
+        const val MAX_TOLD = 5
     }
 }
 

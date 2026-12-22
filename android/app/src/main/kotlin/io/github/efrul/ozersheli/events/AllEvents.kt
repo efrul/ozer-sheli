@@ -38,6 +38,15 @@ class AllEvents(
             .sortedWith(compareBy({ !it.allDay }, { it.start }))
     }
 
+    /** Both are asked once for all the days. */
+    override suspend fun daysWithEvents(from: LocalDate, until: LocalDate): Set<LocalDate> {
+        val zone = zone()
+        val ours = CalendarModel
+            .occurrences(own.between(dayStart(from, zone), dayStart(until, zone)), from, until, zone).keys
+        val theirs = if (settings().deviceEvents && phone.canRead()) phone.daysWithEvents(from, until) else emptySet()
+        return ours + theirs
+    }
+
     private fun CalendarEntry.isSame(other: CalendarEntry) =
         title.trim() == other.title.trim() && allDay == other.allDay && (allDay || start == other.start)
 }

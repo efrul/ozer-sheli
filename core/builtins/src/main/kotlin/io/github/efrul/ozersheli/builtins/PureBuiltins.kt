@@ -531,7 +531,12 @@ object BuiltinCatalog {
             "reminders.list",
             "תזכורות",
             mapOf("range" to p(ParamType.TEXT)),
-            r("items" to ValueType.LIST, "summary" to ValueType.TEXT),
+            r(
+                "count" to ValueType.INTEGER,
+                "items" to ValueType.LIST,
+                "days" to ValueType.LIST,
+                "summary" to ValueType.TEXT,
+            ),
             ToolKind.QUERY,
         ),
         spec("reminders.complete", "סימון תזכורת", null, undoable = true),
@@ -717,18 +722,22 @@ object BuiltinCatalog {
         spec(
             "calendar.events",
             "אירועים ביומן",
-            mapOf("date" to p(ParamType.DATE)),
+            mapOf("date" to p(ParamType.DATE), "range" to p(ParamType.TEXT)),
             r(
                 "count" to ValueType.INTEGER,
+                "reminders" to ValueType.INTEGER,
                 "items" to ValueType.LIST,
+                "days" to ValueType.LIST,
                 "date" to ValueType.DATE,
                 "day" to ValueType.TEXT,
                 TEXT to ValueType.TEXT,
             ),
             ToolKind.QUERY,
             description =
-            "The events of one day (today by default), all-day ones first: of the assistant's own calendar, " +
-                "and of the phone's calendars when they may be read (READ_CALENDAR) and are shown (the settings).",
+            "What there is on one day (today by default), all-day things first: the events of the assistant's own " +
+                "calendar, those of the phone's calendars when they may be read (READ_CALENDAR) and are shown (the " +
+                "settings), and since 0.5 the reminders. range: week is the seven days from it, and next the first " +
+                "event after now.",
             since = "0.3",
         ),
         spec(
