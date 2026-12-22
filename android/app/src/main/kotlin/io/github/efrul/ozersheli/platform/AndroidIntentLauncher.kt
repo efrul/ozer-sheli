@@ -21,7 +21,7 @@ import kotlinx.coroutines.withContext
  */
 class AndroidIntentLauncher(private val context: Context) : IntentLauncher {
     override suspend fun launch(intent: ResolvedIntent): LaunchResult = withContext(Dispatchers.Main.immediate) {
-        val android = runCatching { toAndroidIntent(intent) }.getOrElse {
+        val android = runCatching { toAndroidIntent(intent, context.packageName) }.getOrElse {
             return@withContext LaunchResult.Failed("bad intent: ${it.message}")
         }
         try {
@@ -80,8 +80,15 @@ class AndroidIntentLauncher(private val context: Context) : IntentLauncher {
                 ?: FLAGS[key.removePrefix("FLAG_")]
         }
 
-        /** Converts a rendered pack intent into an Android [Intent]. Unknown flag names are an error. */
-        fun toAndroidIntent(spec: ResolvedIntent): Intent {
+        /** How the packs name this app, to open its screens. */
+        private const val APP = "io.github.efrul.ozersheli"
+
+        /**
+         * Converts a rendered pack intent into an Android [Intent]. Unknown flag names are an error. [self] is the id
+         * of the app that runs, which an APK that installs beside the app in use has of its own (docs/dev/release.md
+         * §7): what the packs open in the assistant opens there, and not in the app beside it.
+         */
+        fun toAndroidIntent(spec: ResolvedIntent, self: String = APP): Intent {
             val intent = Intent(spec.action)
             val data = spec.data?.takeIf { it.isNotBlank() }?.let(Uri::parse)
             val type = spec.type?.takeIf { it.isNotBlank() }
@@ -90,7 +97,7 @@ class AndroidIntentLauncher(private val context: Context) : IntentLauncher {
                 data != null -> intent.data = data
                 type != null -> intent.type = type
             }
-            spec.packageName?.takeIf { it.isNotBlank() }?.let { intent.setPackage(it) }
+            spec.packageName?.takeIf { it.isNotBlank() }?.let { intent.setPackage(if (it == APP) self else it) }
             // An explicit component reaches a screen whose filter does not declare the action (pack-format.md §5.3).
             spec.component?.let(ComponentName::unflattenFromString)?.let { intent.component = it }
             spec.categories.forEach { intent.addCategory(it) }
