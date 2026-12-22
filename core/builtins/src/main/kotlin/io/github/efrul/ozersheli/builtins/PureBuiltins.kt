@@ -573,7 +573,7 @@ object BuiltinCatalog {
         spec(
             "assistant.help",
             "עזרה",
-            emptyMap(),
+            mapOf("examples" to p(ParamType.TEXT)),
             r("examples" to ValueType.LIST, "summary" to ValueType.TEXT),
             ToolKind.QUERY,
         ),

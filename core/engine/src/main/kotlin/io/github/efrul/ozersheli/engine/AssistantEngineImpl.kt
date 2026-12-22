@@ -1429,17 +1429,28 @@ class DefaultAssistantEngine(
     }
 }
 
-/** `assistant.help` when the app does not provide one: one example per category of the registry. */
+/**
+ * `assistant.help`: a few requests to start from, each a `text` and an `icon`: the `examples` that the pack gives in
+ * the call, and without them one of every category of the registry.
+ */
 private class HelpBuiltin(private val registry: SkillRegistry) : Builtin {
     override val id: String = "assistant.help"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
-        val examples = registry.tools
-            .filter { !it.isImplicitBuiltin && it.tool.examples.isNotEmpty() && it.tool.kind != ToolKind.TRIGGER }
-            .distinctBy { it.category }
-            .map { it.tool.examples.first().text }
-        val summary = if (examples.isEmpty()) "" else "אפשר לבקש למשל: " + examples.joinToString(", ") { "\"$it\"" }
+        val given = (args["examples"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>()
+        val examples = given.ifEmpty {
+            registry.tools
+                .filter { !it.isImplicitBuiltin && it.tool.examples.isNotEmpty() && it.tool.kind != ToolKind.TRIGGER }
+                .distinctBy { it.category }
+                .map { mapOf(TEXT to it.tool.examples.first().text) }
+        }
+        val texts = examples.mapNotNull { it[TEXT]?.toString() }
+        val summary = if (texts.isEmpty()) "" else "אפשר לבקש למשל: " + texts.joinToString(", ") { "\"$it\"" }
         return BuiltinResult(data = mapOf("examples" to examples, "summary" to summary))
+    }
+
+    private companion object {
+        const val TEXT = "text"
     }
 }
 
