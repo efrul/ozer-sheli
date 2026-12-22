@@ -59,9 +59,11 @@ import io.github.efrul.ozersheli.ui.common.TOP_BAR_HEIGHT
 import io.github.efrul.ozersheli.ui.common.TimeDialog
 import io.github.efrul.ozersheli.ui.common.rememberFreeLine
 import io.github.efrul.ozersheli.ui.common.typingArea
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 /** What the reminder editor edits. */
@@ -104,6 +106,29 @@ data class ReminderDraft(
             val next = now.plusHours(1).withMinute(0).withSecond(0).withNano(0)
             return ReminderDraft(date = next.toLocalDate(), time = next.toLocalTime())
         }
+
+        /** A new reminder on [date]: today at the next round hour, and on another day in the morning. */
+        fun on(date: LocalDate, now: LocalDateTime): ReminderDraft =
+            if (date > now.toLocalDate()) ReminderDraft(date = date, time = MORNING) else new(now)
+
+        /** [reminder] as it is, to be changed. */
+        fun of(reminder: Reminder, zone: ZoneId): ReminderDraft {
+            val at = Instant.ofEpochMilli(reminder.triggerAt).atZone(zone)
+            return ReminderDraft(
+                id = reminder.id,
+                text = reminder.text,
+                date = at.toLocalDate(),
+                time = at.toLocalTime(),
+                repeat = reminder.repeat,
+                priority = reminder.priority,
+                hebrewRule = reminder.hebrewRule,
+                hebrewDay = reminder.hebrewDay,
+                hebrewMonth = reminder.hebrewMonth,
+                alertStyle = reminder.alertStyle,
+            )
+        }
+
+        private val MORNING = LocalTime.of(9, 0)
     }
 }
 

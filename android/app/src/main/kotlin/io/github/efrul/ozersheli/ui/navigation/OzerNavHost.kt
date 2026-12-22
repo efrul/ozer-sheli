@@ -123,6 +123,7 @@ import io.github.efrul.ozersheli.ui.zmanim.ZmanimDestination
 import io.github.efrul.ozersheli.updates.UpdateSources
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 /**
@@ -176,7 +177,7 @@ fun OzerNavHost(
         composable<NoteRoute> { entry ->
             NoteEditorDestination(graph, entry.toRoute<NoteRoute>().id, onBack = { nav.navigateUp() })
         }
-        composable<RemindersRoute> { entry -> RemindersDestination(graph, entry.toRoute<RemindersRoute>().create, nav) }
+        composable<RemindersRoute> { entry -> RemindersDestination(graph, entry.toRoute(), nav) }
         composable<ListsRoute> { entry ->
             ListsDestination(graph, onBack = { nav.navigateUp() }, create = entry.toRoute<ListsRoute>().create)
         }
@@ -226,7 +227,7 @@ fun OzerNavHost(
                 onBack = { nav.navigateUp() },
                 onAdd = { nav.navigate(EventRoute(date = it.toString())) },
                 onEdit = { nav.navigate(EventRoute(id = it)) },
-                onReminders = { nav.navigate(RemindersRoute()) },
+                onReminder = { nav.navigate(RemindersRoute(id = it)) },
                 onZmanim = { nav.navigate(ZmanimRoute(date = it.toString())) },
                 onSettings = { nav.openSettings(SettingsTopic.CALENDAR) },
                 start = entry.toRoute<CalendarRoute>().date.takeIf { it.isNotEmpty() }?.let(java.time.LocalDate::parse),
@@ -476,19 +477,23 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
 }
 
 @Composable
-private fun RemindersDestination(graph: AppGraph, create: Boolean, nav: NavController) {
+private fun RemindersDestination(graph: AppGraph, route: RemindersRoute, nav: NavController) {
     val context = LocalContext.current
     val vm = viewModel { RemindersViewModel(graph) }
     val state by vm.state.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<ReminderDraft?>(null) }
-    var createHandled by rememberSaveable { mutableStateOf(false) }
+    var opened by rememberSaveable { mutableStateOf(false) }
     val notifications =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshPermissions() }
-    LaunchedEffect(create) {
-        if (create && !createHandled) {
-            createHandled = true
-            editing = ReminderDraft.new(LocalDateTime.now(graph.clock))
+    LaunchedEffect(route) {
+        if (opened) return@LaunchedEffect
+        val now = LocalDateTime.now(graph.clock)
+        val date = runCatching { LocalDate.parse(route.date) }.getOrNull()
+        when {
+            route.create -> editing = if (date == null) ReminderDraft.new(now) else ReminderDraft.on(date, now)
+            route.id > 0L -> editing = graph.reminders.get(route.id)?.let { ReminderDraft.of(it, graph.clock.zone) }
         }
+        opened = true
     }
     LifecycleResumeEffect(Unit) {
         vm.refreshPermissions()

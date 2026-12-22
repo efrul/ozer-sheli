@@ -32,7 +32,7 @@ fun CalendarDestination(
     onBack: () -> Unit,
     onAdd: (LocalDate) -> Unit,
     onEdit: (Long) -> Unit,
-    onReminders: () -> Unit,
+    onReminder: (Long) -> Unit,
     onZmanim: (LocalDate) -> Unit,
     onSettings: () -> Unit,
     start: LocalDate? = null,
@@ -90,7 +90,7 @@ fun CalendarDestination(
             shown = now.dates,
         )
     }
-    val actions = remember(context, prefs, basis, onAdd, onEdit, onReminders, onZmanim, onSettings) {
+    val actions = remember(context, prefs, basis, onAdd, onEdit, onReminder, onZmanim, onSettings) {
         object : CalendarActions {
             override fun move(months: Int) {
                 anchor = CalendarModel.move(basis, anchor, months)
@@ -123,7 +123,7 @@ fun CalendarDestination(
                 when (entry.source) {
                     EntrySource.OURS -> onEdit(entry.id)
 
-                    EntrySource.REMINDER -> onReminders()
+                    EntrySource.REMINDER -> onReminder(entry.id)
 
                     EntrySource.DEVICE -> runCatching {
                         context.startActivity(

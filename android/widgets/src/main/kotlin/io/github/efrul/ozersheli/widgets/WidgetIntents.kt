@@ -38,6 +38,8 @@ object WidgetIntents {
     const val EXTRA_FOCUS_ADD = "io.github.efrul.ozersheli.extra.FOCUS_ADD"
     const val EXTRA_NOTE_ID = "io.github.efrul.ozersheli.extra.NOTE_ID"
     const val EXTRA_CREATE = "io.github.efrul.ozersheli.extra.CREATE"
+    const val EXTRA_EVENT_ID = "io.github.efrul.ozersheli.extra.EVENT_ID"
+    const val EXTRA_REMINDER_ID = "io.github.efrul.ozersheli.extra.REMINDER_ID"
 
     /** A day, ISO (2026-12-16): the day of the calendar to open ([ACTION_OPEN_CALENDAR]). */
     const val EXTRA_DATE = "io.github.efrul.ozersheli.extra.DATE"

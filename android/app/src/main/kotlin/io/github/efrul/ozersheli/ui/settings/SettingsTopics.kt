@@ -189,10 +189,14 @@ fun searchSettings(query: String, text: (Int) -> String): List<SettingsSearchEnt
 @Serializable
 data class SettingsTopicRoute(val topic: String)
 
-/** Opens the settings of [topic]: its page in the settings, or the screen of its own that some topics have. */
-fun NavController.openSettings(topic: SettingsTopic) = when (topic) {
-    SettingsTopic.HOME -> navigate(CustomizeRoute)
-    SettingsTopic.AUTOMATIONS -> navigate(AutomationsRoute)
-    SettingsTopic.SKILLS -> navigate(PacksRoute)
-    else -> navigate(SettingsTopicRoute(topic.name))
-}
+/** Where the settings of a topic are: its page in the settings, or the screen of its own that some topics have. */
+val SettingsTopic.route: Any
+    get() = when (this) {
+        SettingsTopic.HOME -> CustomizeRoute
+        SettingsTopic.AUTOMATIONS -> AutomationsRoute
+        SettingsTopic.SKILLS -> PacksRoute
+        else -> SettingsTopicRoute(name)
+    }
+
+/** Opens the settings of [topic]. */
+fun NavController.openSettings(topic: SettingsTopic) = navigate(topic.route)

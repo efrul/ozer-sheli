@@ -13,8 +13,9 @@ data object NotesRoute
 @Serializable
 data class NoteRoute(val id: Long = 0L)
 
+/** The reminders; with [create] a new one, on [date] (ISO, "" for the next hour), or the one with [id] in its editor. */
 @Serializable
-data class RemindersRoute(val create: Boolean = false)
+data class RemindersRoute(val create: Boolean = false, val id: Long = 0L, val date: String = "")
 
 @Serializable
 data class ListsRoute(val create: Boolean = false)

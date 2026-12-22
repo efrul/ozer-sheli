@@ -42,6 +42,8 @@ import io.github.efrul.ozersheli.ui.navigation.SettingsRoute
 import io.github.efrul.ozersheli.ui.navigation.StopwatchRoute
 import io.github.efrul.ozersheli.ui.navigation.UpdatesRoute
 import io.github.efrul.ozersheli.ui.navigation.ZmanimRoute
+import io.github.efrul.ozersheli.ui.settings.SettingsTopic
+import io.github.efrul.ozersheli.ui.settings.route
 import io.github.efrul.ozersheli.ui.skills.SkillsRoute
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 
@@ -148,6 +150,9 @@ class MainActivity : ComponentActivity() {
         const val ACTION_NEW_ACTION = "io.github.efrul.ozersheli.action.NEW_ACTION"
         const val EXTRA_TEXT = "io.github.efrul.ozersheli.extra.TEXT"
 
+        /** A topic of the settings, by its name in [SettingsTopic]. */
+        const val EXTRA_TOPIC = "io.github.efrul.ozersheli.extra.TOPIC"
+
         private val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
         private val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
 
@@ -155,7 +160,12 @@ class MainActivity : ComponentActivity() {
         fun routeFor(intent: Intent?): Any? = when (intent?.action) {
             ACTION_OPEN_NOTES -> NotesRoute
 
-            ACTION_OPEN_REMINDERS -> RemindersRoute(create = intent.getBooleanExtra(WidgetIntents.EXTRA_CREATE, false))
+            // With EXTRA_CREATE a new reminder, on EXTRA_DATE; with EXTRA_REMINDER_ID, that one in its editor.
+            ACTION_OPEN_REMINDERS -> RemindersRoute(
+                create = intent.getBooleanExtra(WidgetIntents.EXTRA_CREATE, false),
+                id = intent.getLongExtra(WidgetIntents.EXTRA_REMINDER_ID, 0L),
+                date = WidgetIntents.dateOf(intent)?.toString().orEmpty(),
+            )
 
             // A note from a widget; without an id, a new note.
             WidgetIntents.ACTION_OPEN_NOTE -> {
@@ -166,7 +176,9 @@ class MainActivity : ComponentActivity() {
             // With EXTRA_CREATE, the new-list dialog ("רשימה" in the "+" menu of the assistant window).
             ACTION_OPEN_LISTS -> ListsRoute(create = intent.getBooleanExtra(WidgetIntents.EXTRA_CREATE, false))
 
-            ACTION_OPEN_SETTINGS -> SettingsRoute
+            // With EXTRA_TOPIC, the settings of that topic.
+            ACTION_OPEN_SETTINGS -> intent.getStringExtra(EXTRA_TOPIC)
+                ?.let { topic -> SettingsTopic.entries.firstOrNull { it.name == topic } }?.route ?: SettingsRoute
 
             ACTION_OPEN_UPDATES -> UpdatesRoute()
 
@@ -190,11 +202,15 @@ class MainActivity : ComponentActivity() {
             ACTION_OPEN_ZMANIM -> ZmanimRoute(date = WidgetIntents.dateOf(intent)?.toString().orEmpty())
 
             // From the month widget (U34): a day it was tapped on, and with EXTRA_CREATE a new event on it. From
-            // calendar.open of core.calendar, with the day that was said.
+            // calendar.open of core.calendar, with the day that was said. From an answer, an event of ours by its id.
             ACTION_OPEN_CALENDAR -> {
                 val date = WidgetIntents.dateOf(intent)?.toString().orEmpty()
-                val create = intent.getBooleanExtra(WidgetIntents.EXTRA_CREATE, false)
-                if (create) EventRoute(date = date) else CalendarRoute(date)
+                val event = intent.getLongExtra(WidgetIntents.EXTRA_EVENT_ID, 0L)
+                when {
+                    event > 0L -> EventRoute(id = event)
+                    intent.getBooleanExtra(WidgetIntents.EXTRA_CREATE, false) -> EventRoute(date = date)
+                    else -> CalendarRoute(date)
+                }
             }
 
             // "כשאני אומר שלום בית תתקשר לנועה" (U57): a new action, with what followed "אומר".
