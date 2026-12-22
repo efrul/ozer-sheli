@@ -18,8 +18,6 @@ object OzerIcons {
 
     @DrawableRes val MicFilled = R.drawable.ic_mic_fill
 
-    @DrawableRes val MicOff = R.drawable.ic_mic_off
-
     @DrawableRes val Keyboard = R.drawable.ic_keyboard
 
     @DrawableRes val Send = R.drawable.ic_send_fill
@@ -45,8 +43,6 @@ object OzerIcons {
     @DrawableRes val Palette = R.drawable.ic_palette
 
     @DrawableRes val Note = R.drawable.ic_sticky_note_2
-
-    @DrawableRes val NoteFilled = R.drawable.ic_sticky_note_2_fill
 
     @DrawableRes val Checklist = R.drawable.ic_checklist
 
@@ -84,8 +80,6 @@ object OzerIcons {
 
     @DrawableRes val Pause = R.drawable.ic_pause_fill
 
-    @DrawableRes val SkipNext = R.drawable.ic_skip_next
-
     @DrawableRes val Wifi = R.drawable.ic_wifi
 
     @DrawableRes val Bluetooth = R.drawable.ic_bluetooth
@@ -107,8 +101,6 @@ object OzerIcons {
     /** "Forward" in reading order: points left in RTL. */
     @DrawableRes val Forward = R.drawable.ic_chevron_right
 
-    @DrawableRes val ArrowForward = R.drawable.ic_arrow_forward
-
     @DrawableRes val ExpandMore = R.drawable.ic_expand_more
 
     /** Moves an item up one place in a list that is ordered by hand. */
@@ -118,15 +110,11 @@ object OzerIcons {
 
     @DrawableRes val Share = R.drawable.ic_share
 
-    @DrawableRes val LightMode = R.drawable.ic_light_mode
-
     @DrawableRes val DarkMode = R.drawable.ic_dark_mode
 
     @DrawableRes val Contrast = R.drawable.ic_contrast
 
     @DrawableRes val Sparkle = R.drawable.ic_auto_awesome
-
-    @DrawableRes val SparkleFilled = R.drawable.ic_auto_awesome_fill
 
     @DrawableRes val Lightbulb = R.drawable.ic_lightbulb
 
@@ -150,19 +138,11 @@ object OzerIcons {
 
     @DrawableRes val Listening = R.drawable.ic_graphic_eq
 
-    @DrawableRes val Snooze = R.drawable.ic_snooze
-
     @DrawableRes val OpenInNew = R.drawable.ic_open_in_new
 
     @DrawableRes val Shapes = R.drawable.ic_interests
 
-    @DrawableRes val FontSize = R.drawable.ic_format_size
-
     @DrawableRes val Voice = R.drawable.ic_record_voice_over
-
-    @DrawableRes val Widgets = R.drawable.ic_widgets
-
-    @DrawableRes val ClearDone = R.drawable.ic_remove_done
 
     @DrawableRes val Calculate = R.drawable.ic_calculate
 
@@ -183,8 +163,6 @@ object OzerIcons {
     @DrawableRes val Update = R.drawable.ic_update
 
     @DrawableRes val Shield = R.drawable.ic_shield
-
-    @DrawableRes val Lock = R.drawable.ic_lock
 
     @DrawableRes val LockOpen = R.drawable.ic_lock_open
 
@@ -229,10 +207,6 @@ object OzerIcons {
     @DrawableRes val Walk = R.drawable.ic_directions_walk
 
     @DrawableRes val Bus = R.drawable.ic_directions_bus
-
-    @DrawableRes val Tram = R.drawable.ic_tram
-
-    @DrawableRes val Route = R.drawable.ic_route
 
     @DrawableRes val Chat = R.drawable.ic_chat
 

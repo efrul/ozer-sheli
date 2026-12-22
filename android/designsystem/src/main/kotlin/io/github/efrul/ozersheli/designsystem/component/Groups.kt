@@ -589,16 +589,3 @@ fun TileGrid(tiles: List<PickTile>, modifier: Modifier = Modifier) {
         }
     }
 }
-
-/** A short count or state in a tonal pill. */
-@Composable
-fun SmallPill(text: String, modifier: Modifier = Modifier, container: Color, content: Color) {
-    Text(
-        text = text,
-        style = rowDetailStyle,
-        color = content,
-        modifier = modifier
-            .background(container, CircleShape)
-            .padding(horizontal = 12.dp, vertical = 5.dp),
-    )
-}

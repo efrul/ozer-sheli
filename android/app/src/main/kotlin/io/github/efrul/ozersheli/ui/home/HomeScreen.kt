@@ -1374,6 +1374,3 @@ private const val NO_VALUE = "–"
 
 /** Values up to this long are shown large, on one line. */
 private const val SHORT_VALUE = 5
-
-/** Below this screen height the suggested tiles show no reason line (a small phone, the design review D16). */
-private const val HINT_MIN_HEIGHT_DP = 700
