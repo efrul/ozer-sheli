@@ -76,6 +76,7 @@ import io.github.efrul.ozersheli.engine.PlanCall
 import io.github.efrul.ozersheli.engine.PlanStep
 import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.skills.ParamValues
+import io.github.efrul.ozersheli.ui.common.LoadingPage
 import io.github.efrul.ozersheli.ui.common.OffsetDialog
 import io.github.efrul.ozersheli.ui.common.Panel
 import io.github.efrul.ozersheli.ui.common.PanelButtons
@@ -92,10 +93,13 @@ import java.time.LocalTime
 /** What a trigger or a condition says of itself with its values, asked while they are being chosen. */
 typealias Preview = suspend (PlanCall) -> CallPreview?
 
-/** "מתי?": the triggers as tiles, then their values. [current] is the one being changed, whose form opens at once. */
+/**
+ * "מתי?": the triggers as tiles, then their values. [current] is the one being changed, whose form opens at once. Right
+ * after the app started the [tools] are still null, and it waits for them.
+ */
 @Composable
 fun WhenPanel(
-    tools: List<AutomationTool>,
+    tools: List<AutomationTool>?,
     current: PlanCall?,
     preview: Preview,
     onPick: (PlanCall) -> Unit,
@@ -103,7 +107,7 @@ fun WhenPanel(
 ) {
     PartPanel(
         title = stringResource(R.string.pick_when),
-        tiles = remember(tools) { AutomationTiles.triggers(tools) },
+        tiles = remember(tools) { tools?.let(AutomationTiles::triggers) },
         current = current,
         preview = preview,
         onPick = onPick,
@@ -111,10 +115,10 @@ fun WhenPanel(
     )
 }
 
-/** "רק אם": the conditions as tiles, then their values. */
+/** "רק אם": the conditions as tiles, then their values. It waits for the [tools] as [WhenPanel] does. */
 @Composable
 fun IfPanel(
-    tools: List<AutomationTool>,
+    tools: List<AutomationTool>?,
     current: PlanCall?,
     preview: Preview,
     onPick: (PlanCall) -> Unit,
@@ -122,7 +126,7 @@ fun IfPanel(
 ) {
     PartPanel(
         title = stringResource(R.string.pick_if),
-        tiles = remember(tools) { AutomationTiles.conditions(tools) },
+        tiles = remember(tools) { tools?.let(AutomationTiles::conditions) },
         current = current,
         preview = preview,
         onPick = onPick,
@@ -187,12 +191,12 @@ fun DoPanel(onPick: (PlanStep) -> Unit, onWords: suspend (String) -> Boolean, on
 
 /**
  * A [Panel] with [tiles], and after a tap on one of them what it opens. [above] comes over the tiles, and [onWords] gets
- * the start of a request that is finished there.
+ * the start of a request that is finished there. While the [tiles] are null it says that they are on their way.
  */
 @Composable
 private fun PartPanel(
     title: String,
-    tiles: List<PartTile>,
+    tiles: List<PartTile>?,
     current: PlanCall?,
     preview: Preview,
     onPick: (PlanCall) -> Unit,
@@ -200,7 +204,10 @@ private fun PartPanel(
     onWords: (Int) -> Unit = {},
     above: @Composable ColumnScope.() -> Unit = {},
 ) {
-    var tile by remember { mutableStateOf(current?.let { call -> tiles.firstOrNull { it.opens.asksFor(call) } }) }
+    // Only with the tiles is it known what [current] opens, and they may come after the panel.
+    var tile by remember(tiles == null) {
+        mutableStateOf(current?.let { call -> tiles?.firstOrNull { it.opens.asksFor(call) } })
+    }
     val open = tile
     val back = { tile = null }
     // What the form of a step was last made of; "אישור" picks it.
@@ -236,8 +243,9 @@ private fun PartPanel(
         when (val opens = open?.opens) {
             null, is Opens.Part, is Opens.Words -> {
                 above()
+                if (tiles == null) LoadingPage(Modifier.height(LOADING_HEIGHT))
                 TileGrid(
-                    tiles = tiles.map { each ->
+                    tiles = tiles.orEmpty().map { each ->
                         PickTile(each.icon, each.label.said()) {
                             when (val then = each.opens) {
                                 is Opens.Part -> onPick(then.call)
@@ -634,6 +642,9 @@ private val ZMANIM = listOf(
 )
 
 private const val MINUTE = 60
+
+/** The room the tiles are waited for in: about half of what they take. */
+private val LOADING_HEIGHT = 180.dp
 
 /** The ready times before a zman, in seconds as the trigger takes them; [OffsetDialog] asks for any other. */
 private val BEFORE = listOf(0, 15, 30, 60).map { it * MINUTE }

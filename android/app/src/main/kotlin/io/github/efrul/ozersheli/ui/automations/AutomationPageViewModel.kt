@@ -102,8 +102,8 @@ data class AutomationPage(
     /** Its parts are not as they were saved. */
     val changed: Boolean = false,
     val saving: Boolean = false,
-    /** The triggers and conditions of the loaded packs, for the pickers. */
-    val tools: List<AutomationTool> = emptyList(),
+    /** The triggers and conditions of the loaded packs, for the pickers. Null until the engine has started. */
+    val tools: List<AutomationTool>? = null,
 ) {
     /** It has a trigger and something to do. */
     val complete: Boolean get() = trigger != null && steps.isNotEmpty()
@@ -144,7 +144,7 @@ class AutomationPageViewModel(
     private val pieces = AutomationPieces(graph.context)
     private val draft = MutableStateFlow<Draft?>(null)
     private val kept = MutableStateFlow(Draft())
-    private val tools = MutableStateFlow<List<AutomationTool>>(emptyList())
+    private val tools = MutableStateFlow<List<AutomationTool>?>(null)
     private val saving = MutableStateFlow(false)
 
     /** The automation as it is saved, for its words ([savedRows]), until the engine said its parts once. */
