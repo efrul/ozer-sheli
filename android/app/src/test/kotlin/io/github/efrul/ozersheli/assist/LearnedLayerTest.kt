@@ -187,7 +187,7 @@ class LearnedLayerTest {
 
     @Test
     fun `an imported pack is offered in the words of people, which it does not have`() = runTest {
-        val coffee = listOf("אני צריכה קפה דחוף", "תעשה לי כוס קפה", "בא לי הפוך גדול עכשיו")
+        val coffee = listOf("אני צריכה קפה דחוף", "תעשה לי כוס קפה", "תדליקי את מכונת הקפה")
         // Nothing is done for coffee, also when a sentence takes it for something else ("תעשה לי … " is of the media tool).
         for (text in coffee) assertFalse(text, answer(text) is Response.Done)
         install()
