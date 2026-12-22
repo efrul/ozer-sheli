@@ -154,6 +154,43 @@
       ]
     },
     {
+      "name": "typed wording that only the learned layer knows",
+      "steps": [
+        {
+          "op": "launch_main"
+        },
+        {
+          "op": "wait",
+          "ms": 3000
+        },
+        {
+          "op": "click",
+          "text": "מה לעשות?"
+        },
+        {
+          "op": "set_text",
+          "desc": "הקלדת בקשה",
+          "value": "נגמר לנו החלב"
+        },
+        {
+          "op": "click",
+          "desc": "שליחה"
+        },
+        {
+          "op": "assert_text",
+          "contains": "התכוונתם ל…?"
+        },
+        {
+          "op": "assert_text",
+          "contains": "הוספה לרשימה"
+        },
+        {
+          "op": "screenshot",
+          "name": "typed-learned"
+        }
+      ]
+    },
+    {
       "name": "typed automation, saved after the question",
       "steps": [
         {
