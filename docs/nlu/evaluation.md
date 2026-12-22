@@ -1,6 +1,6 @@
 # מבחן ההבנה והערכה
 
-> מסמך תכנון. עודכן: 2026-12-20
+> מסמך תכנון. עודכן: 2026-12-22
 > קשור: [שלב 1](stage1-rules.md) · [שלב 2](stage2-model.md) · [בדיקות](../dev/testing.md)
 
 ## 1. שלוש רמות בדיקה
@@ -97,7 +97,7 @@ python3 -I tools/nlu-eval/compare_encoders.py --model e5-small=models/e5-small -
 כדי למדוד את **הכללים והמודל יחד**, כמו שהאפליקציה תשתמש בהם, יש `rules_and_model.py`. הוא מריץ את `ozer bench --rows` על
 שלושת המבחנים, מאמן שכבת סיווג, ומשווה כמה מדיניויות: מודל שרק מציע, שגם מרסן את הכללים, או שגם מבצע. `trim_vocab.py`
 חותך את אוצר המילים של e5-small לעברית ולאנגלית, `to_litert.py` ממיר אותו ל-LiteRT ב-int8 ונכשל אם הדיוק ירד ביותר
-מנקודה, ו-`find_values.py` מודד חילוץ של טקסט חופשי:
+מנקודה, ו-`find_values.py` מודד חילוץ של טקסט חופשי, ומשווה מקודדים בקשה מול בקשה:
 
 ```bash
 ./gradlew :tools:cli:installDist
@@ -106,3 +106,26 @@ python3 -I tools/nlu-eval/rules_and_model.py --model e5-small-he-en=models/e5-sm
 ```
 
 התוצאות של 2026-12-21: [שלב 2, §2.2](stage2-model.md#22-לפני-הבנייה-מה-המודל-מוסיף-לכללים).
+
+`phrasings.py` עונה על שתי שאלות: מה מוסיפים [הניסוחים הכתובים](../../nlu-data/phrasings/README.md), ומה קורה לכישור שמתווסף
+כשכל האחרים כבר נלמדו. `learn` משווה שכבות לפי מה שהן למדו ממנו, ומראה מה יוצא מכל התנהגות של העוזר (רק מציע, שואל במקום לבצע,
+מציע חיפוש ברשת). `added` מוציא רבע מהכלים ומוסיף אותם אחר כך, כמו בהתקנה של חבילה. ליד הווקטור של המודל השכבה קוראת גם את
+האותיות של הבקשה (`--letters`). `cut_dicta.py` חותך את DictaBERT לשכבות הראשונות ולמילים השכיחות, ומכווץ אותו ל-int8:
+
+```bash
+python3 -I tools/nlu-eval/cut_dicta.py models/dictabert models/dictabert-4 --layers 4
+python3 -I tools/nlu-eval/phrasings.py learn --model e5-small-he-en=models/e5-small-he-en \
+    --model dictabert-4=models/dictabert-4 --massive data/he-IL.jsonl --cache cache
+python3 -I tools/nlu-eval/phrasings.py added --model e5-small-he-en=models/e5-small-he-en --massive data/he-IL.jsonl --cache cache
+python3 -I tools/nlu-eval/phrasings.py rules --massive data/he-IL.jsonl   # בלי מודל: איפה הכללים מבצעים פעולה אחרת
+```
+
+**המדד "קיבל את הפעולה הנכונה"** נמדד על 1,633 בקשות שאנשים ניסחו וצריכות פעולה: באיזה חלק מהן פעולה מתאימה בוצעה או הוצעה.
+המתאימות הן אלה שב-[`accepted.tsv`](../../nlu-data/benchmark/massive/README.md#acceptedtsv-כל-הפעולות-שמתאימות), ולא התווית היחידה
+של MASSIVE. אפשר תמיד להעלות את המדד הזה אם מציעים יותר, ולכן לידו נמדדים גם **ההצעות המיותרות** (כמה מ-387 הבקשות שאף פעולה
+לא מתאימה להן קיבלו הצעה) ו**הביצועים הלא נכונים**.
+
+אותו מדד נמדד גם על 336 מתוך 500 [בקשות חדשות](../../nlu-data/benchmark/massive/README.md#freshtsv-500-בקשות-שלא-שימשו-לשום-החלטה),
+שתויגו אחרי שההחלטות התקבלו. לא מכוונים לפיהן שום דבר: הן בודקות שהתוצאה לא הותאמה למבחן.
+
+התוצאות: [שלב 2, §2.3](stage2-model.md#23-ניסוחים-דיקטה-וכישור-שמתווסף).

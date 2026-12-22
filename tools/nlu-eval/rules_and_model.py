@@ -72,18 +72,18 @@ def massive_label(row):
     return tool(text) if callable(tool) else tool
 
 
-def load_massive(path):
+def load_massive(path, label=massive_label):
     """The train lines as (text, label, fold), and the fold of every line by its benchmark id."""
     with open(path, encoding="utf-8") as f:
         rows = [json.loads(line) for line in f if line.strip()]
     writers = [w for w, _ in Counter(r["worker_id"] for r in rows).most_common()]
     fold = {w: i % FOLDS for i, w in enumerate(writers)}  # by size, so that the groups are close in size
-    train = [(normalize(r["utt"]), massive_label(r), fold[r["worker_id"]]) for r in rows if r["partition"] == "train"]
+    train = [(normalize(r["utt"]), label(r), fold[r["worker_id"]]) for r in rows if r["partition"] == "train"]
     return [t for t in train if t[1]], {f"massive-{r['id']}": fold[r["worker_id"]] for r in rows}
 
 
 def read_rules(ozer, name):
-    """What the rules read in every single request of nlu-data/benchmark/<name>."""
+    """What the rules read in every single request of nlu-data/benchmark/<name>, or of a folder by its full path."""
     with tempfile.TemporaryDirectory() as tmp:
         rows = os.path.join(tmp, "rows.jsonl")
         folder = os.path.join(REPO, "nlu-data", "benchmark", name)

@@ -108,6 +108,13 @@ FAMILIES = {
         "batch": 1,
         "source": "Xenova/bge-m3 (BAAI/bge-m3, MIT)",
     },
+    "dictabert": {
+        "onnx": "onnx/model_quantized.onnx",
+        "prompt": "",
+        "pooling": "mean",
+        "batch": 1,
+        "source": "cut_dicta.py, from dicta-il/dictabert or dictabert-tiny (CC BY 4.0)",
+    },
 }
 
 MAX_TOKENS = 128  # as knn_eval.py; requests are far shorter
@@ -182,7 +189,7 @@ class Encoder:
         self.tok = Tokenizer.from_file(os.path.join(cfg["dir"], "tokenizer.json"))
         self.tok.no_padding()
         self.tok.enable_truncation(max_length=MAX_TOKENS)
-        self.pad = self.tok.token_to_id("<pad>") or 0
+        self.pad = self.tok.token_to_id("<pad>") or self.tok.token_to_id("[PAD]") or 0
         so = ort.SessionOptions()
         so.intra_op_num_threads = threads
         so.inter_op_num_threads = 1

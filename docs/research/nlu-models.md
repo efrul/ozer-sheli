@@ -33,10 +33,10 @@ Research date 2026-12-16. **Verified** means checked against the Hugging Face AP
 jina-embeddings-v3 (68.6 / 78.0) is CC BY-NC. Qwen3-Embedding-0.6B (63.0 / 55.4) is heavy. Ignore codefuse F2LLM: its MASSIVE results are flagged `trained_on`.
 
 **Hebrew-specific encoders** (none has a Hebrew intent benchmark):
-- `dicta-il/neodictabert-bilingual-embed`: 363M, 768-d, CC BY 4.0, Feb 2026. Placed #10 in the Hebrew Semantic Retrieval National Challenge (per its card). Custom NeoBERT code; no ONNX export found.
+- `dicta-il/neodictabert-bilingual-embed`: 363M, 768-d, CC BY 4.0, Feb 2026. Placed #10 in the Hebrew Semantic Retrieval National Challenge (per its card). Custom NeoBERT code; no ONNX export found. **Measured 2026-12-21:** its first 7 layers do as well as all 28 on our requests. Its official code returns NaN under transformers 5.27.1 and works under 4.57.0.
 - `imvladikon/sentence-transformers-alephbert`: 126M. Marked WIP; LaBSE distilled on a private corpus. No license tag, no benchmark.
 - `alphaedge-ai/embeddinggemma-heb-16384`: EmbeddingGemma with the vocabulary trimmed for Hebrew, 308M → 119M parameters. Gemma ToU, not evaluated. The same trimming works on any 250k-vocab encoder, because that table holds most of the size.
-- DictaBERT (184M), DictaBERT-tiny (45M), AlephBERT (126M, Apache-2.0) and HeBERT are fill-in-the-blank (MLM) encoders, not sentence encoders. They need contrastive or SetFit fine-tuning before kNN.
+- DictaBERT (184M), DictaBERT-tiny (45M), AlephBERT (126M, Apache-2.0) and HeBERT are fill-in-the-blank (MLM) encoders, not sentence encoders. They need contrastive or SetFit fine-tuning before kNN. **Measured 2026-12-22:** a trained linear head on their vectors needs no fine-tuning at all. DictaBERT cut to its first 4 layers and 40,714 word pieces (60 MB int8) chooses the tool as well as multilingual-e5-small (33 MB), and finds the free text of a request better: exactly right in 61% against 53% ([stage 2, §2.3](../nlu/stage2-model.md#23-ניסוחים-דיקטה-וכישור-שמתווסף)).
 
 **Takeaway:** small encoders sit in a narrow band (about 50–57% intent accuracy on the 8-shot probe). Example quality and quantity per intent, a trained head, and slot rules matter more than which model is picked.
 

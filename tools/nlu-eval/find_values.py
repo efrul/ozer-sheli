@@ -8,12 +8,16 @@ the highest sum. Nothing is added to the download but the weights of that layer.
 
 A word is described by its first and last piece and by the mean of the sentence, and by the first and last piece of
 the words next to it. The layer trains on the spans that MASSIVE he-IL marks (annot_utt) for the tools that take free
-text, and on the examples of our packs that say their params. Writers are split into three groups as in
-rules_and_model.py: the test lines of a group are read by a layer that saw no line of that group.
+text, on the examples of our packs that say their params, and on the marked values of nlu-data/phrasings. Writers are
+split into three groups as in rules_and_model.py: the test lines of a group are read by a layer that saw no line of that
+group.
 
 Usage:
     python3 -I tools/nlu-eval/find_values.py --model e5-small-he-en=MODELS/e5-small-he-en \\
         --massive DATA/1.1/data/he-IL.jsonl
+
+    --model   more than once compares encoders, request by request: a difference counts (*) when
+              |only A - only B| > 2 * sqrt(only A + only B). Each is measured with and without the written lines.
 
 Deps: pip install onnxruntime "tokenizers<1.0" numpy scikit-learn pyyaml threadpoolctl
 """
@@ -31,6 +35,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I leaves the script's own directory out
 from compare_encoders import Encoder, normalize, parse_model  # noqa: E402
+from phrasings import star  # noqa: E402
 from rules_and_model import FOLDS, REPO, load_massive, massive_label, read_rules  # noqa: E402
 
 # The MASSIVE slots that hold the free text of our tools. Dates, times and numbers are not here: the rules parse them.
@@ -84,42 +89,61 @@ def value_at(words, value):
     return range(0)
 
 
-def pack_lines():
-    """(words, inside) of the packs' examples that say their free-text params."""
+def pack_tools():
+    """Every tool of the packs, with the names of its params that take free text."""
     import yaml
 
-    lines = []
     for path in sorted(glob.glob(str(REPO / "skills" / "*" / "pack.yaml"))):
         with open(path, encoding="utf-8") as f:
-            tools = yaml.safe_load(f).get("tools") or []
-        for tool in tools:
-            free = [name for name, spec in (tool.get("params") or {}).items() if spec.get("type") in FREE_TYPES]
-            for example in tool.get("examples") or []:
-                if not isinstance(example, dict):
-                    continue
-                words = normalize(example["text"]).split()
-                inside = [0] * len(words)
-                for name in free:
-                    value = (example.get("params") or {}).get(name)
-                    value = value.get("query") if isinstance(value, dict) else value
-                    if isinstance(value, str) and value:
-                        for i in value_at(words, normalize(value).split()):
-                            inside[i] = 1
-                if any(inside):
-                    lines.append((words, inside))
-    return lines
+            for tool in yaml.safe_load(f).get("tools") or []:
+                params = (tool.get("params") or {}).items()
+                yield tool, [name for name, spec in params if spec.get("type") in FREE_TYPES]
+
+
+def flagged(text, values):
+    """(words, inside) of a request and the free texts that are said in it."""
+    words = normalize(text).split()
+    inside = [0] * len(words)
+    for value in values:
+        if isinstance(value, str) and value:
+            for i in value_at(words, normalize(value).split()):
+                inside[i] = 1
+    return words, inside
+
+
+def pack_lines():
+    """(words, inside) of the packs' examples that say their free-text params."""
+    lines = []
+    for tool, free in pack_tools():
+        for example in tool.get("examples") or []:
+            if isinstance(example, dict):
+                values = [(example.get("params") or {}).get(name) for name in free]
+                lines.append(flagged(example["text"], [v.get("query") if isinstance(v, dict) else v for v in values]))
+    return [line for line in lines if any(line[1])]
+
+
+def written_lines():
+    """The same for nlu-data/phrasings, where a param that was said more than once has a list."""
+    free, lines = {tool["id"]: names for tool, names in pack_tools()}, []
+    with open(REPO / "nlu-data" / "phrasings" / "tools.jsonl", encoding="utf-8") as f:
+        for row in map(json.loads, f):
+            said = [v for name, v in row.get("values", {}).items() if name in free[row["tool"]]]
+            lines.append(flagged(row["text"], [x for v in said for x in (v if isinstance(v, list) else [v])]))
+    return [line for line in lines if any(line[1])]
 
 
 def word_vectors(np, encoder, words):
     """One row per word: its first and last piece, the mean of the sentence, and the neighbours' pieces."""
-    ids = [0] + encoder.tok.encode(encoder.prompt.strip(), add_special_tokens=False).ids
+    start, end = encoder.tok.encode("").ids
+    unknown = encoder.tok.token_to_id("<unk>") or encoder.tok.token_to_id("[UNK]")
+    ids = [start] + encoder.tok.encode(encoder.prompt.strip(), add_special_tokens=False).ids
     first, last = [], []
     for word in words:
-        pieces = encoder.tok.encode(word, add_special_tokens=False).ids or [encoder.tok.token_to_id("<unk>")]
+        pieces = encoder.tok.encode(word, add_special_tokens=False).ids or [unknown]
         first.append(len(ids))
         ids += pieces
         last.append(len(ids) - 1)
-    ids = np.array([ids + [2]], dtype=np.int64)
+    ids = np.array([ids + [end]], dtype=np.int64)
     feed = {"input_ids": ids, "attention_mask": np.ones_like(ids)}
     if "token_type_ids" in encoder.inputs:
         feed["token_type_ids"] = np.zeros_like(ids)
@@ -166,11 +190,43 @@ def read_fold(job):
         return [best_run(layer.decision_function((V - mean) / deviation)) for V in test], np.float32(layer.coef_).nbytes
 
 
+def found(np, spec, train, ours, packs, test):
+    """
+    How the layer over one encoder does on every test line: {"packs" or "packs and written": [(outcome, words found)]}.
+
+    ours: the lines of the packs and then the written ones; packs: how many of them are the packs'.
+    """
+    encoder = Encoder(parse_model(spec), threads=1)
+    with ThreadPoolExecutor(os.cpu_count() or 1) as pool:
+        def vectors(lines):
+            return list(pool.map(lambda words: word_vectors(np, encoder, words).astype(np.float32), lines))
+
+        T, O, Q = vectors(m[4] for m in train), vectors(w for w, _ in ours), vectors(m[4] for m in test)
+    jobs, plans = [], {"packs": packs, "packs and written": len(ours)}
+    groups = [[i for i, m in enumerate(test) if m[1] == fold] for fold in range(FOLDS)]
+    for size in plans.values():
+        for fold, group in enumerate(groups):
+            known = [i for i, m in enumerate(train) if m[1] != fold]
+            X = np.vstack([T[i] for i in known] + O[:size])
+            y = np.concatenate([train[i][5] for i in known] + [flags for _, flags in ours[:size]])
+            jobs.append((X, y, [Q[i] for i in group]))
+    out = {}
+    with ProcessPoolExecutor(min(4, os.cpu_count() or 1)) as pool:
+        done = pool.map(read_fold, jobs)
+        for name in plans:
+            out[name] = [None] * len(test)
+            for group, (runs, _) in zip(groups, [next(done) for _ in groups]):
+                for i, (first, last) in zip(group, runs):
+                    _, _, _, _, words, inside = test[i]
+                    out[name][i] = outcome(inside, first, last), " ".join(words[first:last + 1])
+    return out
+
+
 def main():
     import numpy as np
 
     parser = argparse.ArgumentParser(description="Find the free text of a request with a small layer on the encoder.")
-    parser.add_argument("--model", required=True, metavar="NAME=DIR")
+    parser.add_argument("--model", action="append", required=True, metavar="NAME=DIR")
     parser.add_argument("--massive", required=True)
     parser.add_argument("--ozer", default=str(REPO / "tools/cli/build/install/ozer/bin/ozer"))
     args = parser.parse_args()
@@ -178,40 +234,30 @@ def main():
     marked = massive_lines(args.massive, folds)
     train = [m for m in marked if m[0] == "train"]
     test = [m for m in marked if m[0] == "test"]
-    ours = pack_lines()
+    packs, written = pack_lines(), written_lines()
     executed = {r["id"]: r["executed"] for r in read_rules(args.ozer, "massive")}
-    encoder = Encoder(parse_model(args.model), threads=1)
-    with ThreadPoolExecutor(os.cpu_count() or 1) as pool:
-        def vectors(lines):
-            return list(pool.map(lambda words: word_vectors(np, encoder, words).astype(np.float32), lines))
-
-        T, O, Q = vectors(m[4] for m in train), vectors(w for w, _ in ours), vectors(m[4] for m in test)
-    jobs, groups = [], []
-    for fold in range(FOLDS):
-        known = [i for i, m in enumerate(train) if m[1] != fold]
-        X = np.vstack([T[i] for i in known] + O)
-        y = np.concatenate([train[i][5] for i in known] + [flags for _, flags in ours])
-        groups.append([i for i, m in enumerate(test) if m[1] == fold])
-        jobs.append((X, y, [Q[i] for i in groups[-1]]))
-    count, wrong = {}, []
-    with ProcessPoolExecutor(FOLDS) as pool:
-        for group, (runs, size) in zip(groups, pool.map(read_fold, jobs)):
-            for i, (first, last) in zip(group, runs):
-                _, _, name, tool, words, inside = test[i]
-                how = outcome(inside, first, last)
-                keys = ["all", tool] + ([] if executed.get(name, True) else ["the rules did not run it"])
-                for key in keys:
-                    count.setdefault(key, Counter())[how] += 1
-                if how in ("part of it", "missed"):
-                    value = " ".join(w for w, flag in zip(words, inside) if flag)
-                    wrong.append(f"{' '.join(words)}  | {value}  | {' '.join(words[first:last + 1])}")
-    print(f"train: {len(train)} lines of MASSIVE and {len(ours)} examples of our packs; the layer is {size / 1e3:.0f}KB")
-    for key, c in sorted(count.items(), key=lambda item: -sum(item[1].values())):
-        total = sum(c.values())
-        print(f"  {key:26} {total:4} lines: " + ", ".join(f"{o} {100 * c[o] / total:.0f}%" for o in OUTCOMES))
-    print("a sample of the wrong ones (request | marked value | found):")
-    for line in random.Random(2).sample(wrong, min(10, len(wrong))):
-        print("  " + line)
+    groups = {"all": list(range(len(test)))}
+    groups["the rules did not run it"] = [i for i, m in enumerate(test) if not executed.get(m[2], True)]
+    for i, m in enumerate(test):
+        groups.setdefault(m[3], []).append(i)
+    print(f"train: {len(train)} lines of MASSIVE, {len(packs)} of the packs and {len(written)} written")
+    base = None
+    for spec in args.model:
+        for plan, got in found(np, spec, train, packs + written, len(packs), test).items():
+            print(f"\n== {spec.split('=')[0]}, {plan}")
+            exact = np.array([how == "exact" for how, _ in got])
+            base = exact if base is None else base
+            for name, group in groups.items():
+                share = Counter(got[i][0] for i in group)
+                a, b = exact[group], base[group]
+                print(f"  {name:26} {len(group):4} lines: "
+                      + ", ".join(f"{o} {100 * share[o] / len(group):.0f}%" for o in OUTCOMES)
+                      + f" | exact in this only {(a & ~b).sum()}, in the first only {(b & ~a).sum()}{star(a, b)}")
+    print("\na sample of the wrong ones of the last (request | marked value | found):")
+    wrong = [i for i, (how, _) in enumerate(got) if how in ("part of it", "missed")]
+    for i in random.Random(2).sample(wrong, min(10, len(wrong))):
+        value = " ".join(w for w, flag in zip(*test[i][4:]) if flag)
+        print(f"  {' '.join(test[i][4])}  | {value}  | {got[i][1]}")
 
 
 if __name__ == "__main__":
