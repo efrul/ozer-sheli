@@ -26,10 +26,9 @@ internal class TemplateNode(
     val stack: String = "",
     val slotName: String = "",
     val slot: SlotSpec? = null,
-) {
     /** Skeleton keys ([HebrewNormalizer.skeleton]) of [keys], for ktiv male/haser variants. */
-    val skeletons: Set<String> = keys.mapTo(HashSet()) { HebrewNormalizer.skeleton(it) }
-
+    val skeletons: Set<String> = skeletonsOf(keys),
+) {
     var next: IntArray = IntArray(0)
 
     /** For a proclitic node: a slot may follow it directly, so it can also take unvalidated ("weak") splits. */
@@ -40,6 +39,10 @@ internal class TemplateNode(
         NodeKind.PROCLITIC -> "$stack+"
         NodeKind.SLOT -> "{$slotName}"
         else -> kind.name
+    }
+
+    companion object {
+        fun skeletonsOf(keys: Set<String>): Set<String> = keys.mapTo(HashSet()) { HebrewNormalizer.skeleton(it) }
     }
 }
 
@@ -107,12 +110,30 @@ internal class CompiledTemplate(
  * its own token ("ל <list_word>") or glued to the next element ("ל{contact}", "ב(גוגל|יוטיוב)", "[ש]{text}") becomes a
  * proclitic node, which matches a split-off prefix ("לרשימת", "בוויז") or a separate one ("ל 0541234567").
  * A word glued to a group of single words is concatenated with them ("תזכורת[ות]"), as in hassil.
+ *
+ * What templates have in common (a rule, a verb's forms, a word) is worked out once and kept in the compiler; [words]
+ * may be shared by the compilers of several lexicons. Not thread-safe.
  */
 internal class TemplateCompiler(
     private val lexicon: Lexicon,
+    private val words: WordTokens = WordTokens(),
     private val slotVocabulary: (SlotSpec) -> Set<String> = { emptySet() },
 ) {
+    /** The word tokens of literal texts, each text tokenized once: the same few words fill all the templates. */
+    class WordTokens {
+        private val byText = HashMap<String, List<Token>>()
+
+        fun of(text: String): List<Token> =
+            byText.getOrPut(text) { Tokenizer.tokenize(text).filter { it.type != TokenType.PUNCT } }
+    }
+
+    /** A verb's forms: the one-word ones, which share a node, and the others word by word. */
+    private class VerbWords(val singles: Set<String>, val multi: List<List<Token>>) {
+        val skeletons: Set<String> = TemplateNode.skeletonsOf(singles)
+    }
+
     private val parsedRules = HashMap<String, SequenceElement>()
+    private val verbWords = HashMap<String, VerbWords>()
 
     /** Compiles [template] of [intent]; throws [TemplateSyntaxException] on any error. */
     fun compile(template: String, intent: IntentSpec, intentIndex: Int = 0, scope: Int = 0): CompiledTemplate {
@@ -148,6 +169,22 @@ internal class TemplateCompiler(
 
     private class Result(val frontier: List<Int>, val mandatoryLiteral: Boolean)
 
+    private fun wordTokens(text: String): List<Token> = words.of(text)
+
+    private fun verbWords(forms: List<String>): VerbWords {
+        val singles = LinkedHashSet<String>()
+        val multi = ArrayList<List<Token>>()
+        for (form in forms) {
+            val tokens = wordTokens(form)
+            when (tokens.size) {
+                0 -> Unit
+                1 -> singles += tokens[0].key
+                else -> multi += tokens
+            }
+        }
+        return VerbWords(singles, multi)
+    }
+
     /** Whether some reading of the template ([nodes], edges to larger ids) has no literal word but [WEAK_ANCHORS]. */
     private fun readsWithoutStrongWords(nodes: Array<TemplateNode>): Boolean {
         val reached = BooleanArray(nodes.size)
@@ -171,8 +208,9 @@ internal class TemplateCompiler(
             stack: String = "",
             slotName: String = "",
             slot: SlotSpec? = null,
+            skeletons: Set<String> = TemplateNode.skeletonsOf(keys),
         ): TemplateNode {
-            val node = TemplateNode(nodes.size, kind, keys, stack, slotName, slot)
+            val node = TemplateNode(nodes.size, kind, keys, stack, slotName, slot, skeletons)
             nodes += node
             edges.add(LinkedHashSet())
             return node
@@ -306,26 +344,21 @@ internal class TemplateCompiler(
         }
 
         private fun verb(element: VerbElement, frontier: List<Int>): Result {
-            val forms = lexicon.verbs[element.name]?.all
-                ?: fail(element.pos, "unknown verb ~${element.name} (not in the lexicon)")
-            val singles = LinkedHashSet<String>()
-            val multi = ArrayList<List<Token>>()
-            for (form in forms) {
-                val tokens = wordTokens(form)
-                when (tokens.size) {
-                    0 -> Unit
-                    1 -> singles += tokens[0].key
-                    else -> multi += tokens
-                }
+            val verb = verbWords.getOrPut(element.name) {
+                val forms = lexicon.verbs[element.name]?.all
+                    ?: fail(element.pos, "unknown verb ~${element.name} (not in the lexicon)")
+                verbWords(forms)
             }
-            if (singles.isEmpty() && multi.isEmpty()) fail(element.pos, "verb ~${element.name} has no forms")
+            if (verb.singles.isEmpty() && verb.multi.isEmpty()) {
+                fail(element.pos, "verb ~${element.name} has no forms")
+            }
             val out = ArrayList<Int>()
-            if (singles.isNotEmpty()) {
-                val node = add(NodeKind.WORDS, keys = singles)
+            if (verb.singles.isNotEmpty()) {
+                val node = add(NodeKind.WORDS, keys = verb.singles, skeletons = verb.skeletons)
                 link(frontier, node.id)
                 out += node.id
             }
-            for (tokens in multi) {
+            for (tokens in verb.multi) {
                 var f = frontier
                 for (token in tokens) {
                     val node = if (token.type == TokenType.PROCLITIC) {
@@ -424,7 +457,5 @@ internal class TemplateCompiler(
             "את", "לי", "לנו", "לך", "אותי", "אותנו", "של", "על", "עם", "אל", "גם", "זה", "זאת", "יש", "אני", "בבקשה",
             "עכשיו", "רק", "כל", "עוד",
         ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
-
-        fun wordTokens(text: String): List<Token> = Tokenizer.tokenize(text).filter { it.type != TokenType.PUNCT }
     }
 }

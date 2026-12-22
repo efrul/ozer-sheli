@@ -99,8 +99,9 @@ class RuleRecognizer @JvmOverloads constructor(
 
         val errors = ArrayList<TemplateSyntaxException>()
         val compiled = ArrayList<CompiledTemplate>()
+        val tokens = TemplateCompiler.WordTokens()
         val compilers = scopeLexicons.mapIndexed { s, lex ->
-            TemplateCompiler(lex) { spec -> slotWords(s, spec) }
+            TemplateCompiler(lex, tokens) { spec -> slotWords(s, spec) }
         }
         for ((i, intent) in this.intents.withIndex()) {
             val s = intentScope[i]
@@ -126,14 +127,18 @@ class RuleRecognizer @JvmOverloads constructor(
         val verbForms = HashSet<String>()
         val commandForms = HashSet<String>()
         for (t in templates) words += t.literalKeys
-        for ((s, lex) in scopeLexicons.withIndex()) {
+        // A scope knows the global lexicon's words and its own pack's (Lexicon.overlay), so each lexicon is read once.
+        for (lex in listOf(lexicon) + scopeIds.keys.drop(1)) {
             for (forms in lex.verbs.values) {
-                for (f in forms.all) verbForms += keysOf(f)
+                for (f in forms.inf) verbForms += keysOf(f)
                 for (f in forms.fut + forms.imp) commandForms += keysOf(f)
             }
-            for (f in lex.fillers + lex.leadingFillers + lex.trailingFillers) words += keysOf(f)
-            words += parsers[s].vocabulary
+            for (f in lex.fillers) words += keysOf(f)
         }
+        verbForms += commandForms
+        for (f in lexicon.leadingFillers + lexicon.trailingFillers) words += keysOf(f)
+        words += SlotParsers.VOCABULARY
+        for (p in parsers) p.addVocabulary(words)
         val markers = lexicon.sequenceConnectors + lexicon.triggerMarkers + lexicon.conditionMarkers +
             lexicon.unlessMarkers + lexicon.negations + lexicon.repeatMarkers + lexicon.recurringWords
         for (m in markers) words += keysOf(m)

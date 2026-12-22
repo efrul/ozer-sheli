@@ -59,6 +59,13 @@ object HebrewNormalizer {
         val src = IntArrayBuilder(input.length + 1)
         var i = 0
         while (i < input.length) {
+            // Most of the text is Hebrew letters, and none of the steps below changes one.
+            if (HebrewLetters.isHebrewLetter(input[i])) {
+                chars.append(input[i])
+                src.add(i)
+                i++
+                continue
+            }
             val cp = input.codePointAt(i)
             val count = Character.charCount(cp)
             // Quote-like characters are kept as they are: NFKD would turn ´ into a space plus a mark.
@@ -117,6 +124,11 @@ object HebrewNormalizer {
             val c = chars[j]
             val prev = if (out.isEmpty()) ' ' else out[out.length - 1]
             when {
+                HebrewLetters.isHebrewLetter(c) -> {
+                    out.append(c)
+                    map.add(src[j])
+                }
+
                 c.isWhitespace() || Character.isSpaceChar(c) -> {
                     if (out.isNotEmpty() && prev != ' ') {
                         out.append(' ')
