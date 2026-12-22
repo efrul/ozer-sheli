@@ -96,6 +96,13 @@ class SecureSettings(private val context: Context) : SecureWriter {
         false
     }
 
+    /**
+     * Takes the permission through [root], so a phone that has root needs no computer for it. The root manager asks the
+     * user the first time. True when the app holds it now.
+     */
+    suspend fun takeWith(root: RootShell): Boolean = granted() ||
+        (root.run("pm grant ${context.packageName} ${Manifest.permission.WRITE_SECURE_SETTINGS}").ok && granted())
+
     /** Adds the assistant's listener to the enabled notification listeners. */
     fun allowNotificationListener(): Boolean {
         if (!granted()) return false

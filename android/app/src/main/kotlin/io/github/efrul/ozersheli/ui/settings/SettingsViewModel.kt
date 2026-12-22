@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -41,6 +42,9 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
 
     /** Root was asked and said no (or the root manager was not approved): the row says so until it is asked again. */
     private val rootRefused = MutableStateFlow(false)
+
+    /** The same for "הגדרות מאובטחות", which root gives. */
+    private val secureRefused = MutableStateFlow(false)
 
     private val pieces = AutomationPieces(graph.context)
 
@@ -102,6 +106,7 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
             rootRefused = rootRefused.value,
             rootLog = graph.rootLog.read().takeLast(ROOT_LOG_SHOWN).reversed(),
             secureSettings = graph.secureSettings.granted(),
+            secureRefused = secureRefused.value,
             grantCommand = SecureSettings.grantCommand(graph.context),
             homeAddress = assistant.homeAddress,
             workAddress = assistant.workAddress,
@@ -246,18 +251,40 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         viewModelScope.launch { graph.settings.setListenInBackground(enabled) }
     }
 
-    /** Turning root actions on asks root once (`id`), so the root manager asks the user now, not mid-request. */
+    /**
+     * Turning root actions on asks root once (`id`), so the root manager asks the user now, not mid-request. What root
+     * was turned on for needs no computer, so the secure settings come with it.
+     */
     fun setRootActions(enabled: Boolean) {
         viewModelScope.launch {
             val allowed = enabled && graph.root.run("id").ok
             rootRefused.value = enabled && !allowed
             graph.settings.setRootActions(allowed)
+            if (allowed) secureRefused.value = !graph.secureSettings.takeWith(graph.root)
             refresh()
         }
     }
 
-    /** With `WRITE_SECURE_SETTINGS` the listener is turned on here; otherwise false, and the system screen opens. */
-    fun allowNotificationsDirectly(): Boolean = graph.secureSettings.allowNotificationListener().also { refresh() }
+    /** "הגדרות מאובטחות" on a phone with root. */
+    fun takeSecureSettings() {
+        viewModelScope.launch {
+            secureRefused.value = !graph.secureSettings.takeWith(graph.root)
+            refresh()
+        }
+    }
+
+    /**
+     * Turns the notification listener on from here with `WRITE_SECURE_SETTINGS`, which root gives when the user turned
+     * root actions on. Without it, [orElse] opens the system screen.
+     */
+    fun allowNotifications(orElse: () -> Unit) {
+        viewModelScope.launch {
+            val secure = graph.secureSettings
+            if (!secure.granted() && graph.settings.assistant.first().rootActions) secure.takeWith(graph.root)
+            if (!secure.allowNotificationListener()) orElse()
+            refresh()
+        }
+    }
 
     /** Saves the address of `home` or `work`; blank removes it. */
     fun setPlaceAddress(place: String, address: String?) {

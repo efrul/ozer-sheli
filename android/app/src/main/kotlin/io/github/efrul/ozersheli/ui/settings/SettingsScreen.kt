@@ -170,6 +170,8 @@ data class SettingsUiState(
     /** Whether the app holds `WRITE_SECURE_SETTINGS`, and the command that gives it. */
     val secureSettings: Boolean = false,
     val grantCommand: String = "",
+    /** Root was asked for it and said no. */
+    val secureRefused: Boolean = false,
     /** The saved addresses "נווט הביתה" and "נווט לעבודה" go to without Waze. */
     val homeAddress: String? = null,
     val workAddress: String? = null,
@@ -233,6 +235,8 @@ data class SettingsActions(
     /** Opens the system screen of notification access. */
     val onNotificationAccess: () -> Unit = {},
     val onRootActions: (Boolean) -> Unit = {},
+    /** Takes `WRITE_SECURE_SETTINGS` through root, with no computer. */
+    val onTakeSecureSettings: () -> Unit = {},
     val onListenInBackground: (Boolean) -> Unit = {},
     val onOpenAutomations: () -> Unit = {},
     val onPauseAutomations: (Boolean) -> Unit = {},
@@ -793,16 +797,22 @@ private fun AdvancedPage(state: SettingsUiState, actions: SettingsActions, onRoo
                 onClick = null,
             )
         }
+        val takes = !state.secureSettings && state.rootAvailable
         SettingRow(
             title = stringResource(R.string.settings_secure),
             body = stringResource(
-                if (state.secureSettings) R.string.settings_secure_on else R.string.settings_secure_off,
+                when {
+                    state.secureSettings -> R.string.settings_secure_on
+                    takes && state.secureRefused -> R.string.settings_root_refused
+                    takes -> R.string.settings_secure_root
+                    else -> R.string.settings_secure_off
+                },
             ),
-            onClick = null,
+            onClick = actions.onTakeSecureSettings.takeIf { takes },
         )
     }
-    // The adb command, only here, with a button that copies it (docs/design/screens.md §12).
-    if (!state.secureSettings && state.grantCommand.isNotEmpty()) {
+    // The adb command, only here and only without root, with a button that copies it (docs/design/screens.md §12).
+    if (!state.secureSettings && !state.rootAvailable && state.grantCommand.isNotEmpty()) {
         Spacer(Modifier.height(8.dp))
         AdbCommand(state.grantCommand)
     }

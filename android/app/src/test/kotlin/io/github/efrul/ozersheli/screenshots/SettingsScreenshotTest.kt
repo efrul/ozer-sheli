@@ -297,6 +297,32 @@ class SettingsScreenshotTest {
         )
     }
 
+    /** With root there is no computer in it: a touch takes the permission, and no command is shown. */
+    @Test
+    fun settingsAdvancedWithRoot() {
+        var taken = 0
+        compose.setThemed {
+            SettingsScreen(
+                state = SettingsUiState(
+                    loaded = true,
+                    isDefaultAssistant = true,
+                    micGranted = true,
+                    version = "0.5.0",
+                    rootAvailable = true,
+                    rootActions = true,
+                    grantCommand = "adb shell pm grant",
+                ),
+                actions = SettingsActions(onTakeSecureSettings = { taken++ }),
+                onBack = {},
+                initialTopic = SettingsTopic.ADVANCED,
+            )
+        }
+        compose.captureRoot("settings_advanced_root")
+        compose.onNodeWithText("adb shell", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("הגדרות מאובטחות").performClick()
+        assertEquals(1, taken)
+    }
+
     /** "לוח שנה וזמנים": the dates shown and chosen by, what is on the calendar, and the alert of a new event. */
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)

@@ -717,9 +717,10 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, initialTopi
             },
             onPlaceAddress = vm::setPlaceAddress,
             onNotificationAccess = {
-                if (!vm.allowNotificationsDirectly()) context.startActivity(AndroidNotifications.accessIntent(context))
+                vm.allowNotifications { context.startActivity(AndroidNotifications.accessIntent(context)) }
             },
             onRootActions = vm::setRootActions,
+            onTakeSecureSettings = vm::takeSecureSettings,
             onListenInBackground = vm::setListenInBackground,
             onOpenAutomations = { nav.navigate(AutomationsRoute) },
             onPauseAutomations = vm::setAutomationsPaused,
