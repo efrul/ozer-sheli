@@ -205,6 +205,12 @@ app's "ברירות מחדל" settings. The value "ask" (`*ask` in the engine, n
 with no `ask` the default stays. A tool called from `steps` gets the `default`, not the choice. Older engines always take
 the `default`.
 
+**Only what can be done here** (engine 0.5). The question's chips and the settings offer only the entries of a list that
+can run on this phone, with nothing to write for it: an `id` that is a package name needs that app; any other is judged by
+the step it chooses with `if` (`app == 'waze'`), by its `requires` and by whether an app takes its intent. A `default`
+that is not installed becomes the first entry that is, and the only one installed is taken without asking. A pack that
+passes the value on as an intent's `package` (`"{app|default:}"`) also gets apps it does not list.
+
 ## 7. `run`
 
 Exactly one of `builtin`, `intent`, `steps`.
@@ -298,6 +304,8 @@ Filters: `|url`, `|digits`, `|upper`, `|lower`, `|hm` (08:00), `|date` (16 בד�
 
 Write a prefix letter before a placeholder with a maqaf: `ל-{duration}`. In replies the engine keeps the maqaf only
 before digits and non-Hebrew text, as Hebrew is written: "ל-10 דקות", but "לרבע שעה".
+An empty value leaves no space of its own in a reply (engine 0.5): "פתחתי ניווט {p.to|default:}." is "פתחתי ניווט." without
+one.
 
 The assistant speaks in first-person past ("כיוונתי", "רשמתי", "פתחתי") and stays gender-neutral toward the user.
 

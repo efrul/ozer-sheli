@@ -22,6 +22,12 @@ class Expression private constructor(val text: String, private val root: Node) {
     /** The truth value of the expression ([Values.truthy]). */
     fun test(scope: Scope): Boolean = Values.truthy(evaluate(scope))
 
+    /**
+     * [test] before the values that [unknown] names are there (the answers of steps that did not run): true or false
+     * when it is so whatever they will be, and null when it depends on them.
+     */
+    fun test(scope: Scope, unknown: Set<String>): Boolean? = truth(root, scope, unknown)
+
     override fun toString(): String = text
 
     private sealed interface Node
@@ -64,6 +70,25 @@ class Expression private constructor(val text: String, private val root: Node) {
         is OrNode -> Values.truthy(eval(node.left, scope)) || Values.truthy(eval(node.right, scope))
         is Compare -> compare(node.op, eval(node.left, scope), eval(node.right, scope))
         is InNode -> contains(eval(node.container, scope), eval(node.item, scope))
+    }
+
+    private fun truth(node: Node, scope: Scope, unknown: Set<String>): Boolean? = when (node) {
+        is NotNode -> truth(node.operand, scope, unknown)?.not()
+
+        is AndNode -> {
+            val sides = listOf(truth(node.left, scope, unknown), truth(node.right, scope, unknown))
+            if (false in sides) false else true.takeIf { null !in sides }
+        }
+
+        is OrNode -> {
+            val sides = listOf(truth(node.left, scope, unknown), truth(node.right, scope, unknown))
+            if (true in sides) true else false.takeIf { null !in sides }
+        }
+
+        else -> {
+            val paths = buildList { collect(node, this) }
+            if (paths.any { it.first() in unknown }) null else Values.truthy(eval(node, scope))
+        }
     }
 
     private fun compare(op: String, a: Any?, b: Any?): Boolean = when (op) {

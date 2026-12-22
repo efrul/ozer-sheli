@@ -7,6 +7,7 @@ import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.engine.AssistantEngine
 import io.github.efrul.ozersheli.engine.AutomationSink
+import io.github.efrul.ozersheli.engine.Availability
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.CapabilityChecker
 import io.github.efrul.ozersheli.engine.ChoiceStore
@@ -98,6 +99,12 @@ class EngineFactory(
         )
         registry.issues.forEach { problems += it.message }
         return Loaded(registry, problems)
+    }
+
+    /** What the tools of the packs in use can do on this phone, for whatever offers them. Not on the main thread. */
+    fun availability(launcher: IntentLauncher, capabilities: CapabilityChecker): Availability {
+        val registry = loadRegistry().registry
+        return Availability(registry, registry.builtins.keys, capabilities, launcher)
     }
 
     /**

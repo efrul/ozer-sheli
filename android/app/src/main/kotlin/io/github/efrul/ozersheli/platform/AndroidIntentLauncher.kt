@@ -50,6 +50,22 @@ class AndroidIntentLauncher(private val context: Context) : IntentLauncher {
         }
     }
 
+    /** The check that [launch] does before it starts one: what it would not find is not offered. */
+    override fun handles(intent: ResolvedIntent): Boolean {
+        val android = runCatching { toAndroidIntent(intent, context.packageName) }.getOrNull() ?: return false
+        return when (intent.target) {
+            IntentTarget.ACTIVITY -> canHandle(android)
+
+            // Android does not say who listens to a broadcast, so only an app that is named can be missing.
+            IntentTarget.BROADCAST -> android.`package`?.let(::isInstalled) ?: true
+
+            IntentTarget.SERVICE -> context.packageManager.resolveService(android, 0) != null
+        }
+    }
+
+    private fun isInstalled(packageName: String): Boolean =
+        runCatching { context.packageManager.getPackageInfo(packageName, 0) }.isSuccess
+
     private fun canHandle(intent: Intent): Boolean =
         context.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY) != null ||
             intent.resolveActivity(context.packageManager) != null

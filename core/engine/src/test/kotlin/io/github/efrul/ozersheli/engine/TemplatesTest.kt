@@ -81,6 +81,17 @@ class TemplatesTest {
     }
 
     @Test
+    fun `in replies an empty value leaves no space of its own`() {
+        fun prose(text: String, value: String) =
+            Template.parse(text).render(Scope(mapOf("to" to value, "n" to "3")), prose = true)
+        assertEquals("פתחתי ניווט.", prose("פתחתי ניווט {to|default:}.", ""))
+        assertEquals("פתחתי ניווט הביתה.", prose("פתחתי ניווט {to|default:}.", "הביתה"))
+        assertEquals("נשארו 3, אתמול", prose("נשארו {n} {to}, אתמול", ""))
+        assertEquals("יש 3 פתקים", prose("יש {n} {to} פתקים", ""))
+        assertEquals("יש  פתקים", Template.parse("יש {to} פתקים").render(Scope(mapOf("to" to ""))), "only in replies")
+    }
+
+    @Test
     fun `whole-value templates keep their type, but entities are text`() {
         assertEquals(600L, value("{duration}"))
         assertEquals(3L, value("{result.count}"))

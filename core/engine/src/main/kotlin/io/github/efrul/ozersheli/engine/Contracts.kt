@@ -108,6 +108,9 @@ sealed interface LaunchResult {
 
 interface IntentLauncher {
     suspend fun launch(intent: ResolvedIntent): LaunchResult
+
+    /** Whether an app here takes [intent], without launching it: what cannot be opened is not offered ([Availability]). */
+    fun handles(intent: ResolvedIntent): Boolean = true
 }
 
 /** How a request arrived. Voice requests may carry n-best alternatives. */

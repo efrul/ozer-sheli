@@ -47,6 +47,7 @@ import io.github.efrul.ozersheli.data.suggest.SuggestionFeed
 import io.github.efrul.ozersheli.data.suggest.SuggestionRanker
 import io.github.efrul.ozersheli.data.suggest.SuggestionSignalsSource
 import io.github.efrul.ozersheli.engine.AssistantEngine
+import io.github.efrul.ozersheli.engine.Availability
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.IntentLauncher
 import io.github.efrul.ozersheli.events.AllEvents
@@ -485,6 +486,12 @@ open class AppGraph(
 
     /** Reads the packs and builds the engine from them. One for the app, so that the packs are read once. */
     val engineFactory: EngineFactory by lazy { EngineFactory(context.assets, packStore) }
+
+    /**
+     * What the assistant can do on this phone, so that only that is offered: apps that are installed, and tools that
+     * have what they need. It asks Android each time, and reads the packs the first time: not on the main thread.
+     */
+    fun availability(): Availability = engineFactory.availability(intentLauncher, capabilities)
 
     /** What the skills screen shows: the packs in use, their tested sentences and answers (docs/design/screens.md §8). */
     val skills: SkillsIndex by lazy { SkillsIndex(this) }

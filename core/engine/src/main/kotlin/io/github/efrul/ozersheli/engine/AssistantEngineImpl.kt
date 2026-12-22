@@ -187,6 +187,7 @@ class DefaultAssistantEngine(
     private val mutex = Mutex()
     private val texts = Summaries(registry)
     private val invoker: ToolInvoker
+    private val availability: Availability
     private val runner: PlanRunner
     private val automationRunner: AutomationRunner
     private val confirmations = LinkedHashMap<String, Pending>()
@@ -243,6 +244,7 @@ class DefaultAssistantEngine(
             options.listener,
             options.entities,
         )
+        availability = Availability(registry, all.keys, capabilities, launcher, options.filters)
         runner = PlanRunner(invoker, options.fields)
         automationRunner = AutomationRunner(invoker, runner, options.fields)
     }
@@ -752,6 +754,11 @@ class DefaultAssistantEngine(
         val missing = (interpretation.missing.filter { interpretation.params[it] == null } + absent).distinct()
             .firstOrNull { it in tool.params }
         if (missing != null) {
+            onlyChoice(tool, missing)?.let { id ->
+                val filled = interpretation.params + (missing to SlotValue.Enum(id, id))
+                val rest = interpretation.missing - missing
+                return proceed(interpretation.copy(params = filled, missing = rest), utterance, now, confirmed)
+            }
             question = Question(interpretation, utterance, missing, confirmed, now)
             return ask(tool, missing, retry = false)
         }
@@ -791,16 +798,22 @@ class DefaultAssistantEngine(
         for ((name, spec) in tool.params) {
             if (read.params[name] != null || !isKeepable(spec)) continue
             val key = choiceKey(tool, spec)
-            val id = options.choices.get(key) ?: continue
-            if (id == ChoiceStore.ASK) {
-                // Without a question to ask, the default stays.
-                if (spec.ask != null && !isChoice(spec)) asked += name
+            val id = options.choices.get(key)
+            if (id == ChoiceStore.ASK && spec.ask != null) {
+                if (!isChoice(spec)) asked += name
                 continue
             }
-            // A pack update may have dropped the answer: then the question is asked again.
-            if (listEntries(tool, spec).none { it.id == id }) continue
-            kept[name] = SlotValue.Enum(id, id)
-            lastKept = key
+            // The app may be gone since, or a pack update may have dropped the answer: then it is as if none was kept.
+            if (id != null && availability.takes(tool.id, name, id)) {
+                kept[name] = SlotValue.Enum(id, id)
+                lastKept = key
+                continue
+            }
+            // The default is an app that is not installed: the first that is.
+            if (spec.default == null) continue
+            availability.default(tool.id, name)
+                ?.takeIf { it != Values.fromJson(spec.default) }
+                ?.let { kept[name] = SlotValue.Enum(it, it) }
         }
         if (kept.isEmpty() && asked.isEmpty()) return read
         return read.copy(params = read.params + kept, missing = read.missing.filter { it !in kept } + asked)
@@ -975,9 +988,31 @@ class DefaultAssistantEngine(
         val spec = tool.params.getValue(param)
         val asked = spec.ask?.he ?: Texts.question(spec.type.slotType)
         val list = listEntries(tool, spec)
-        val suggestions = spec.suggest.map { id -> list.firstOrNull { it.id == id }?.synonyms?.firstOrNull() ?: id }
-            .ifEmpty { list.take(MAX_CHOICES + 2).mapNotNull { it.synonyms.firstOrNull() } }
+        val here = availability.choices(tool.id, param).ifEmpty { list }
+        val suggestions = spec.suggest.mapNotNull { offer(it, spec, list, here) }
+            .ifEmpty { here.take(MAX_CHOICES + 2).mapNotNull { it.synonyms.firstOrNull() } }
         return Response.NeedsInput(if (retry) "${Texts.RETRY} $asked" else asked, param, suggestions)
+    }
+
+    /**
+     * A ready answer of a pack ([ParamSpec.suggest]) as its chip says it: an id of the list by its first name, anything
+     * else as it is written. Null for one that names an entry of [list] that cannot be done [here].
+     */
+    private fun offer(said: String, spec: ParamSpec, list: List<ListEntry>, here: List<ListEntry>): String? {
+        val named = list.firstOrNull { it.id == said }
+        val entry = named ?: (DialogWords.always(said) ?: said).let { words ->
+            (options.answers.parse(words, spec, list, LocalDateTime.now(clock)) as? SlotValue.Enum)
+                ?.let { picked -> list.firstOrNull { it.id == picked.id } }
+        }
+        if (entry != null && entry !in here) return null
+        return named?.let { it.synonyms.firstOrNull() ?: it.id } ?: said
+    }
+
+    /** The one answer that can be given here to a question about an app, when the others are not installed. */
+    private fun onlyChoice(tool: Tool, param: String): String? {
+        val spec = tool.params.getValue(param)
+        if (!isKeepable(spec) || listEntries(tool, spec).size < 2) return null
+        return availability.choices(tool.id, param).singleOrNull()?.id
     }
 
     private fun listEntries(tool: Tool, spec: ParamSpec): List<ListEntry> =
