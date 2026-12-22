@@ -26,7 +26,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -192,10 +194,16 @@ private class SheetDrag(
 /**
  * The small bar on top of a sheet that shows it can be dragged. With [onExpand] a tap on it opens the app, as a drag up
  * does ([DragToDismiss]); TalkBack reads it as a handle whose action does the same, with "סגירה" as a second action.
- * Without it, its action closes the sheet, since a drag is not available in TalkBack.
+ * Without it, its action closes the sheet, since a drag is not available in TalkBack. A [floating] handle
+ * is not on a sheet's own surface but over another app, whatever its colors: white, with a shadow.
  */
 @Composable
-fun DragHandle(onDismiss: (() -> Unit)?, modifier: Modifier = Modifier, onExpand: (() -> Unit)? = null) {
+fun DragHandle(
+    onDismiss: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    onExpand: (() -> Unit)? = null,
+    floating: Boolean = false,
+) {
     val description = stringResource(R.string.ds_sheet_handle)
     val close = stringResource(R.string.ds_sheet_close)
     val open = stringResource(R.string.ds_sheet_open_app)
@@ -243,11 +251,13 @@ fun DragHandle(onDismiss: (() -> Unit)?, modifier: Modifier = Modifier, onExpand
             },
         contentAlignment = Alignment.Center,
     ) {
+        val color = if (floating) Color.White else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
         Box(
             Modifier
                 .padding(vertical = 4.dp)
-                .size(width = 32.dp, height = 4.dp)
-                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f), CircleShape),
+                .size(width = 34.dp, height = 4.dp)
+                .then(if (floating) Modifier.shadow(3.dp, CircleShape) else Modifier)
+                .background(color, CircleShape),
         )
     }
 }
