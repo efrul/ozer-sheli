@@ -61,10 +61,12 @@ internal class EnumMatcher(entries: List<ListEntry>, private val fuzzy: HebrewFu
             }
             if (total < Double.MAX_VALUE) best = HebrewFuzzy.penaltyFor(total)
         }
-        // One word written as two, or two as one. Phrases of as many words are compared word by word, each as loosely as
-        // its length allows: "לבית שמש" is not "לבית שלי".
+        // One word written as two, or two as one, with the same letters but for a small slip: "ווי פיי" is "וויפי", and
+        // "תן לי" is not "תעלי". Phrases of as many words are compared word by word, each as loosely as its length
+        // allows: "לבית שמש" is not "לבית שלי".
         if (best == null && keys.size != phrase.keys.size) {
-            best = fuzzy.distance(stripArticle(joined), stripArticle(phrase.joined))?.let(HebrewFuzzy::penaltyFor)
+            best = fuzzy.distance(stripArticle(joined), stripArticle(phrase.joined))
+                ?.takeIf { it <= SMALL_SLIP }?.let(HebrewFuzzy::penaltyFor)
         }
         return best
     }
@@ -75,5 +77,8 @@ internal class EnumMatcher(entries: List<ListEntry>, private val fuzzy: HebrewFu
 
     private companion object {
         const val MAX_WORDS = 5
+
+        /** The most that the letters may differ when the spaces do too: a sound-alike letter, or two of ו and י. */
+        const val SMALL_SLIP = 0.5
     }
 }

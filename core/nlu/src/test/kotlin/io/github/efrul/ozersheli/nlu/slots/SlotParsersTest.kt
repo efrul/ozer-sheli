@@ -455,6 +455,15 @@ class EnumMatcherTest {
         assertNull(home.match(listOf("לבית", "שמש")))
         assertNull(home.match(listOf("לבית", "שאן")))
     }
+
+    @Test
+    fun `a phrase with other spaces has the same letters`() {
+        val up = EnumMatcher(listOf(ListEntry("up", listOf("תעלי", "בקול רם"))), HebrewFuzzy(mapOf("ו" to 0.25)))
+        assertEquals("up", up.match(listOf("בקולרם"))?.id)
+        assertEquals("up", up.match(listOf("תע", "לי"))?.id)
+        // "give me" is one letter away from "turn up" when the space is left out.
+        assertNull(up.match(listOf("תן", "לי")))
+    }
 }
 
 class HebrewExpressionsTest {
