@@ -11,6 +11,7 @@ import io.github.efrul.ozersheli.nlu.match.HebrewFuzzy
 import io.github.efrul.ozersheli.nlu.match.MatchContext
 import io.github.efrul.ozersheli.nlu.match.Matcher
 import io.github.efrul.ozersheli.nlu.match.SlotCapture
+import io.github.efrul.ozersheli.nlu.match.SpokenValues
 import io.github.efrul.ozersheli.nlu.match.TemplateMatch
 import io.github.efrul.ozersheli.nlu.slots.HebrewBooleans
 import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
@@ -172,6 +173,36 @@ class RuleRecognizer @JvmOverloads constructor(
         return compound.recognize(text, context, single.firstOrNull())
     }
 
+    override fun readAs(toolId: String, text: String, context: RecognitionContext): Interpretation? {
+        val index = intents.indexOfFirst { it.toolId == toolId }
+        val intent = intents.getOrNull(index) ?: return null
+        val values = SpokenValues(matchContext(latticeBuilder.build(text), context), intentScope[index], context.known)
+        val params = values.of(intent.slots)
+        // "תחשיכי את הפנס" is about the flashlight, and which way is not known: it is asked, and the tool's default
+        // ("פנס" alone turns it on) does not answer it. A value that may come instead does ("בהירות 40").
+        val command = commandSlots[toolId]?.takeIf { it !in params }
+            ?.takeIf { params.keys.all { name -> intent.slots.getValue(name).required } }
+        val missing = intent.slots.filter { (name, spec) -> spec.required && name !in params }.keys.toList()
+        return Interpretation(toolId, params, 0.0, Source.MODEL, missing = missing + listOfNotNull(command))
+    }
+
+    /**
+     * The slot of a tool that is the command itself, for the tools that can do without it: the {state} of "{state} [את]
+     * <torch_word>", whose list has "תדליק" and "תכבה".
+     */
+    private val commandSlots: Map<String, String> by lazy {
+        val slots = HashMap<String, String>()
+        for (t in templates) {
+            for (id in t.start.next) {
+                val node = t.nodes[id]
+                val spec = node.slot?.takeIf { it.type == SlotType.ENUM && !it.required } ?: continue
+                val list = parsers[t.scope].enumMatcher(spec.list)?.vocabulary.orEmpty()
+                if (list.any { it in commandForms }) slots.putIfAbsent(intents[t.intentIndex].toolId, node.slotName)
+            }
+        }
+        slots
+    }
+
     /** Ranked interpretations of [text] (keyboard-layout fallback included). */
     private fun recognizeRanked(text: String, context: RecognitionContext): List<Interpretation> {
         if (text.isBlank()) return emptyList()
@@ -227,8 +258,7 @@ class RuleRecognizer @JvmOverloads constructor(
     private fun matchAll(text: String, context: RecognitionContext): List<Ranked> {
         val lattice = latticeBuilder.build(text)
         if (lattice.tokens.none { it.type != TokenType.PUNCT }) return emptyList()
-        val ctx = MatchContext(lattice, context.now, parsers, fuzzy, commandForms, negations, context.apps)
-        val matcher = Matcher(ctx)
+        val matcher = Matcher(matchContext(lattice, context))
         val bestByIntent = HashMap<Int, TemplateMatch>()
         val candidates = candidates(lattice, prefilterFor(context.kinds))
         var ti = candidates.nextSetBit(0)
@@ -247,6 +277,9 @@ class RuleRecognizer @JvmOverloads constructor(
         }
         return bestByIntent.map { (i, m) -> Ranked(toInterpretation(intents[i], m), m, intents[i]) }
     }
+
+    private fun matchContext(lattice: Lattice, context: RecognitionContext) =
+        MatchContext(lattice, context.now, parsers, fuzzy, commandForms, negations, context.apps)
 
     /**
      * [m] with its values checked against the names the device knows (U64): one that is a known name counts as a list

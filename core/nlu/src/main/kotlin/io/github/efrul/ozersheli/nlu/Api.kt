@@ -405,6 +405,12 @@ data class NluConfig(
     val splitPenalty: Double = 0.05,
     /** [Recognizer.recognize] drops interpretations that score below this. */
     val minScore: Double = 0.5,
+    /** The tools of a [Guess] are offered when the first of them is at least this likely ([offers]). */
+    val offerThreshold: Double = 0.20,
+    /** With such a [Guess], another tool is offered only when it is at least this likely. */
+    val alsoOfferThreshold: Double = 0.02,
+    /** When a [Guess] is this sure of another tool than the reading that would run, the assistant asks ([doubts]). */
+    val askThreshold: Double = 0.90,
 ) {
     /**
      * True when [top] can run without asking "did you mean" (docs/nlu/stage1-rules.md §3.2). It must score at least
@@ -426,6 +432,37 @@ data class NluConfig(
         if (mine.dominates(theirs)) return true
         return top.missing.isEmpty() && runnerUp.missing.isNotEmpty() && mine.covers(theirs)
     }
+
+    /**
+     * The tools to ask about ("התכוונתם ל…?") when no reading runs, best first, at most [MAX_OFFERS]
+     * (docs/nlu/learned-layer.md §4). [read] are the tools that the rules would offer, best first.
+     *
+     * A [guess] that is not sure of anything adds nothing. Otherwise its first tool and the first of [read] lead; the
+     * rest are the guess's and then the rules', without those that the guess finds unlikely. A tool that the guess does
+     * not know, of a pack that was just installed, stays.
+     */
+    fun offers(read: List<String>, guess: Guess?): List<String> {
+        val likely = guess?.tools?.takeIf { it.isNotEmpty() && it.first().probability >= offerThreshold }
+            ?: return read.take(MAX_OFFERS)
+        val known = guess.tools.associate { it.toolId to it.probability }
+        fun mayBe(toolId: String) = (known[toolId] ?: 1.0) >= alsoOfferThreshold
+        val guessed = likely.take(MAX_OFFERS).map { it.toolId }
+        val leading = guessed.take(1) + read.take(1)
+        return (leading + (guessed.drop(1) + read.drop(1)).filter(::mayBe)).distinct().take(MAX_OFFERS)
+    }
+
+    /**
+     * The tool that [guess] is sure of, when it is not [toolId], which the rules are about to run: "הוסף אירוע
+     * לאפליקציית היומן" reads as a list named "אפליקציית היומן". The assistant then asks which of the two it is. Null
+     * when there is no such doubt.
+     */
+    fun doubts(toolId: String, guess: Guess?): String? =
+        guess?.tools?.firstOrNull()?.takeIf { it.probability >= askThreshold && it.toolId != toolId }?.toolId
+
+    companion object {
+        /** How many tools are offered together. */
+        const val MAX_OFFERS = 3
+    }
 }
 
 interface Recognizer {
@@ -434,4 +471,36 @@ interface Recognizer {
 
     /** Multi-part reading of [text], or null when the request has a single part. */
     fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation?
+
+    /**
+     * [text] as a request for [toolId], a tool that was guessed ([ToolGuesser]) and whose sentences do not read it: the
+     * values it says in words of their own kind, wherever they stand (a time, a number, an item of a list), and in
+     * [Interpretation.missing] what is left to ask for. A text, a contact or a place is not looked for. The score is 0:
+     * no sentence was matched. Null when the tool is not known.
+     */
+    fun readAs(toolId: String, text: String, context: RecognitionContext): Interpretation? = null
 }
+
+/**
+ * Guesses which tool a request is about, from requests that it learned (docs/nlu/learned-layer.md). Unlike a
+ * [Recognizer] it reads no values, so its tools are only offered: they never run without being asked about.
+ */
+fun interface ToolGuesser {
+    fun guess(text: String): Guess
+}
+
+/**
+ * What a [ToolGuesser] makes of a request.
+ *
+ * @property tools every tool that it knows, the likeliest first. Some may not be installed.
+ * @property none how likely it is that no tool answers the request.
+ */
+data class Guess(val tools: List<LikelyTool>, val none: Double) {
+    companion object {
+        /** Of a request without words. */
+        val NOTHING = Guess(emptyList(), none = 1.0)
+    }
+}
+
+/** A tool and how likely it is, from 0 to 1. */
+data class LikelyTool(val toolId: String, val probability: Double)
