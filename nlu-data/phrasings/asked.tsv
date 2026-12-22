@@ -3842,6 +3842,31 @@ map.traffic	תנועה כבדה איפשהו?
 map.traffic	תציג פקקים
 map.traffic	איפה הפקק מתחיל ואיפה נגמר
 map.traffic	שווה לצאת לכביש עכשיו או לחכות שהעומס ירד? תראה את הפקקים
+map.traffic	מה קורה בכביש 1 בירידה מירושלים
+map.traffic	כביש 6 צפונה זז?
+map.traffic	יש תאונה בכביש 4?
+map.traffic	כביש 443 חסום?
+map.traffic	איילון עכשיו
+map.traffic	שווה לעלות על כביש 531 או להתחרט
+map.traffic	פקק בכביש החוף
+map.traffic	תבדוק לי את כביש 90, שמעתי שסגרו אותו בגלל שיטפון
+map.traffic	כביש 60 פתוח הבוקר?
+map.traffic	איך נראה כביש הבקעה
+map.traffic	מה עם גהה, שוב תקוע?
+map.traffic	אני על סף לעלות על כביש 2, תגיד לי אם זה רעיון רע
+map.traffic	כביש 40 באזור להבים, יש עומס?
+map.traffic	אמרו בחדשות על משאית שהתהפכה בכביש 5, זה עדיין חוסם?
+map.traffic	תראי לי פקקים בכביש 20
+map.traffic	האם כביש ארבעים וארבע פנוי כרגע
+map.traffic	בגין זורם או עומד
+map.traffic	כביש 65 בוואדי ערה איך הוא
+map.traffic	סגרו את כביש 31 בגלל אבק?
+map.traffic	כביש 85 מה המצב
+map.traffic	לפני שאני לוקחת את כביש 7 תבדקי שאין שם בלגן
+map.traffic	עבודות לילה בכביש 70, עדיין עומד שם?
+map.traffic	יש מצב להציץ בכביש 38 כי בעלי תקוע שם
+map.traffic	פקקים בכביש 57
+map.traffic	כביש שלוש אפשר לנסוע בו עכשיו
 media.control	די עם זה
 media.control	לא את זה
 media.control	תעביר
@@ -4270,6 +4295,55 @@ moovidos.last	האוטובוס הכי אחרון של 4
 moovidos.last	מחפש את השעה של אוטובוס אחרון קו 57
 moovidos.last	עד איזו שעה עוברים פה אוטובוסים
 moovidos.last	אם אני יוצאת באחת בלילה יש קו 10?
+moovidos.last_to	אחרון לאילת
+moovidos.last_to	מתי האוטובוס האחרון לבאר שבע הלילה?
+moovidos.last_to	רכבת ראשונה לנתבג
+moovidos.last_to	עד מתי יש אוטובוסים לצפת
+moovidos.last_to	פספסתי את הרכבת האחרונה לחיפה?
+moovidos.last_to	יש עוד אוטובוס לבני ברק בשעה כזאת
+moovidos.last_to	אני בחתונה בקיסריה ואין לי טרמפ, מתי הנסיעה האחרונה לירושלים
+moovidos.last_to	אוטובוס ראשון לטבריה
+moovidos.last_to	טיסה בשש בבוקר, מה הרכבת הכי מוקדמת לשדה התעופה
+moovidos.last_to	במוצאי שבת, מתי יוצא האוטובוס הראשון לאשדוד?
+moovidos.last_to	עד איזו שעה אפשר לתפוס רכבת לנהריה
+moovidos.last_to	הרכבת האחרונה לתל אביב ביום שישי
+moovidos.last_to	תגידי, נשאר עוד משהו שנוסע לאריאל היום?
+moovidos.last_to	מתי נסגרת התחבורה לקריית שמונה לפני החג
+moovidos.last_to	האוטובוס הכי מוקדם לים המלח
+moovidos.last_to	מתי הקו האחרון לכותל בלילה
+moovidos.last_to	אני חייל וצריך לחזור לבסיס, מתי אפשר הכי מוקדם לצאת באוטובוס למצפה רמון
+moovidos.last_to	אחרונה להרצליה
+moovidos.last_to	סבתא רוצה לדעת עד מתי יש אוטובוסים לנתניה בערב שבת
+moovidos.last_to	הסרט נגמר בחצות, יהיה לי עוד אוטובוס לגבעתיים?
+moovidos.last_to	הראשון בבוקר לאוניברסיטה
+moovidos.last_to	יש רכבת אחרי אחת עשרה בלילה למודיעין או שכבר נגמר
+moovidos.last_to	מתי יוצאת הרכבת האחרונה לבאר שבע, שלא אתקע בתל אביב
+moovidos.last_to	האם כבר יצא האוטובוס האחרון לרחובות
+moovidos.last_to	לא רוצה לשלם על מונית, עד מתי יש תחבורה לפתח תקווה
+moovidos.last_to	מתי מתחילים אוטובוסים לירושלים אחרי צאת השבת
+moovidos.last_to	בכמה בבוקר הרכבת הראשונה לעכו
+moovidos.last_to	כמה זמן יש לי עד האוטובוס האחרון לאלעד
+moovidos.last_to	בלג בעומר, מתי יוצא האוטובוס האחרון למירון
+moovidos.last_to	מתי הכי מאוחר אפשר לצאת מפה באוטובוס לקצרין
+moovidos.last_to	הבת שלי עוד במסיבה, מה הרכבת האחרונה לכפר סבא
+moovidos.last_to	צריך להיות בבית חולים בלינסון מוקדם, מה האוטובוס הראשון לשם
+moovidos.last_to	ראשונה לדימונה מחר
+moovidos.last_to	יש עוד אוטובוסים לגוש עציון הלילה או לישון פה
+moovidos.last_to	אפשר לדעת מתי הנסיעה האחרונה לזכרון יעקב, בבקשה
+moovidos.last_to	עד מתי בערב פסח נוסעים אוטובוסים לבית שמש
+moovidos.last_to	מתי אוטובוס אחרון לקניון עזריאלי
+moovidos.last_to	אם אני נשאר בעבודה עד מאוחר, מתי האחרונה לרעננה
+moovidos.last_to	איחרתי לאוטובוס האחרון למעלה אדומים או שעוד יש תקוה
+moovidos.last_to	רכבת אחרונה לבנימינה היום
+moovidos.last_to	אני רוצה לתפוס את הראשון לאשקלון, מתי הוא
+moovidos.last_to	כמה מוקדם אפשר לצאת לשדה בוקר אחרי שבת באוטובוס
+moovidos.last_to	תבדוק לי מתי האחרון לקיבוץ דגניה
+moovidos.last_to	עדיין אפשר להגיע לראשון לציון בתחבורה ציבורית או שזה מאוחר מדי
+moovidos.last_to	רכבות ללוד, מתי האחרונה
+moovidos.last_to	מה השעה הכי מאוחרת לאוטובוס לערד
+moovidos.last_to	מחר טיול שנתי, מה האוטובוס הראשון לתחנה המרכזית
+moovidos.last_to	הרכבות לכרמיאל, מתי מפסיקות בלילה
+moovidos.last_to	תגידו מתי אחרון לקריית גת
 moovidos.line	לאן הולך ה14
 moovidos.line	קו 27
 moovidos.line	מה הסיפור של קו 33, לאן הוא בכלל נוסע
@@ -5017,6 +5091,21 @@ moovidos.route_from	אני אצל ההורים באשקלון, איך מגיעי
 moovidos.route_from	ממירון לבני ברק אחרי ההילולא, מה התחבורה הציבורית
 moovidos.route_from	איך נוסעים מקריית אתא לחיפה באוטובוס
 moovidos.route_from	להגיע מתלפיות לגילה בלי רכב
+moovidos.route_from	אוטובוס מחדרה לעפולה מחר בבוקר
+moovidos.route_from	רכבת מתל אביב לחיפה ביום שישי בצהריים
+moovidos.route_from	צריך להגיע מרחובות לירושלים עד תשע, איזו תחבורה ציבורית
+moovidos.route_from	מנתיבות לאשקלון ביציאה בארבע
+moovidos.route_from	יש רכבת מנהריה לנתבג שמגיעה לפני חמש בבוקר?
+moovidos.route_from	איך אני נוסעת באוטובוס מצפת לבני ברק ביום חמישי אחרי הצהריים
+moovidos.route_from	מבאר שבע לאילת מחר בשבע, אוטובוס
+moovidos.route_from	ביום ראשון אני יוצא מכרמיאל וצריך להיות בטכניון בשמונה וחצי, מה הדרך
+moovidos.route_from	רכבת מרעננה להרצליה בשש בערב
+moovidos.route_from	מטבריה לתל אביב במוצאי שבת באוטובוס
+moovidos.route_from	תמצאי לי אוטובוס מקריית מלאכי לבית שמש שיוצא בעשר
+moovidos.route_from	איך מגיעים בתחבורה ציבורית מאור יהודה לתל השומר עד שבע בבוקר
+moovidos.route_from	מחר בלילה מירושלים למודיעין עילית, מה יוצא בסביבות אחת עשרה
+moovidos.route_from	רכבת מקריית גת ליבנה ביום שלישי בבוקר
+moovidos.route_from	ממגדל העמק לנצרת בשתיים, יש קו?
 moovidos.route_from_saved	מהבית לקניון איילון באוטובוס
 moovidos.route_from_saved	איזה אוטובוס מהבית לבריכה
 moovidos.route_from_saved	מהעבודה לתחנה המרכזית בתחבורה ציבורית
@@ -5063,6 +5152,16 @@ moovidos.route_from_saved	מהבית לגן סאקר ברכבת קלה
 moovidos.route_from_saved	איזה קו לוקח מהבית לקבר רחל
 moovidos.route_from_saved	איך מגיעים מהעבודה לקניון איילון באוטובוסים
 moovidos.route_from_saved	מהבית לבית העלמין איזו תחבורה ציבורית
+moovidos.route_from_saved	מהבית לנתבג מחר בארבע בבוקר ברכבת
+moovidos.route_from_saved	אוטובוס מהעבודה לירושלים בחמש
+moovidos.route_from_saved	ביום ראשון צריך לצאת מהבית ולהגיע לבית המשפט בחיפה עד תשע, מה התחבורה
+moovidos.route_from_saved	מהמשרד לאשדוד ביום חמישי אחרי הצהריים באוטובוס
+moovidos.route_from_saved	איזה קו מהבית לקופת חולים בזבוטינסקי שמגיע לפני עשר
+moovidos.route_from_saved	מהעבודה להופעה בקיסריה בשבע בערב, יש תחבורה ציבורית?
+moovidos.route_from_saved	מחר בשמונה אני יוצאת מהבית לבאר שבע, איזו רכבת
+moovidos.route_from_saved	מהבית לסבתא בפתח תקווה בשישי בבוקר באוטובוסים
+moovidos.route_from_saved	אם אסיים בשש, איך מגיעים מהעבודה לקניון מלחה באוטובוס
+moovidos.route_from_saved	מהבית לתחנה המרכזית בחמש וחצי בבוקר, אוטובוס
 moovidos.route_to_saved	איזה אוטובוס הולך לבית שלי
 moovidos.route_to_saved	איך חוזרים הביתה ברכבת
 moovidos.route_to_saved	גשם ואני בלי אוטו, איזה אוטובוס הביתה
@@ -5113,6 +5212,20 @@ moovidos.route_to_saved	עם תחבורה ציבורית לבית, מה האפש
 moovidos.route_to_saved	שתית קצת, אז אוטובוס הביתה
 moovidos.route_to_saved	איך להגיע לעבודה ברכבת מפה
 moovidos.route_to_saved	יורד לי הטלפון, תגיד מהר איזה אוטובוס הביתה
+moovidos.route_to_saved	מחר אני צריך להיות בעבודה בשבע, איזה אוטובוס
+moovidos.route_to_saved	רכבת הביתה ביום חמישי בערב
+moovidos.route_to_saved	איך אני חוזרת הביתה אם אצא מפה באחת עשרה בלילה, באוטובוס
+moovidos.route_to_saved	תבדוק תחבורה ציבורית לעבודה ביום ראשון בבוקר
+moovidos.route_to_saved	להגיע למשרד עד תשע ברכבת
+moovidos.route_to_saved	ביום שישי אני רוצה להיות בבית לפני שתיים, מה לקחת בתחבורה ציבורית
+moovidos.route_to_saved	אוטובוס לעבודה מחר בשש וחצי
+moovidos.route_to_saved	אם אני יוצאת בעוד שעה, איזה קו יביא אותי הביתה
+moovidos.route_to_saved	מה הרכבת למשרד שמגיעה לפני שמונה ורבע
+moovidos.route_to_saved	הביתה עד כניסת שבת, אוטובוס
+moovidos.route_to_saved	תתכנן לי נסיעה לעבודה למשמרת לילה, להגיע בעשר בערב, בלי רכב
+moovidos.route_to_saved	בארבע אחרי הצהריים איך נוסעים הביתה ברכבת
+moovidos.route_to_saved	מחרתיים בבוקר מסלול אוטובוס לעבודה
+moovidos.route_to_saved	אחרי השיעור בשמונה בערב, מה הקו הביתה
 moovidos.search	תחפש במובידוס קניון איילון
 moovidos.search	מובידוס חיפוש רמב״ם
 moovidos.search	תחפשי לי במובידוס את שוק הכרמל
@@ -5363,6 +5476,21 @@ moovidos.stop_named	מה עולה מתחנת הגבעה הצרפתית
 moovidos.stop_named	מתי האוטובוס מגיע לתחנת בית יעקב
 moovidos.stop_named	מתי יוצא אוטובוס מתחנת הבנק
 moovidos.stop_named	תחנת צומת הטייסים זמנים בבקשה
+moovidos.stop_named	רכבות מתחנת ההגנה
+moovidos.stop_named	מה יוצא עכשיו מתחנת סבידור מרכז
+moovidos.stop_named	לוח זמנים רכבת בנימינה
+moovidos.stop_named	אני על הרציף בלוד, איזה רכבות יוצאות מפה
+moovidos.stop_named	תראה לי יציאות מתחנת יצחק נבון
+moovidos.stop_named	אילו רכבות עוברות עכשיו בתחנת חוף הכרמל
+moovidos.stop_named	זמנים בתחנת כיכר השבת
+moovidos.stop_named	מה קורה בתחנת השלום, מה יוצא בקרוב
+moovidos.stop_named	תחנת מרכזית המפרץ, מה עוזב עכשיו
+moovidos.stop_named	אני מחכה בתחנת גולדה כבר חצי שעה, משהו בכלל אמור לבוא?
+moovidos.stop_named	לוח אוטובוסים של תחנת ויצמן
+moovidos.stop_named	יציאות מרכבת קריית מוצקין
+moovidos.stop_named	מה נוסע בדקות הקרובות מתחנת מחנה שמונים
+moovidos.stop_named	תקריאי את הרכבות מתחנת האוניברסיטה
+moovidos.stop_named	תחנת רוטשילד פינת אלנבי זמנים
 music.play	תנגן חווה אלברשטיין
 music.play	אני מת על השיר תמיד אוהב אותי, תשמיע אותו
 music.play	בוהמיאן רפסודי

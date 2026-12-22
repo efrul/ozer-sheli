@@ -82,6 +82,49 @@ SCREENS = {
     "7802": "screens.open", "10773": "screens.open", "11011": "screens.open", "11165": "screens.open",
     "11188": "screens.open",
 }
+# Requests about trains and ways ("transport_query"), read one by one: MASSIVE has one intent for a trip, a stop's times,
+# a line, the way in a car and the price of a ticket ("none"). Those that are not here could mean two of them.
+TRANSIT = {row: tool for tool, ids in {
+    "location.map": "12391 12858",
+    "map.eta": "7859 12061 12186 12336 12405 12435 12518 12758 14213",
+    "map.eta_between": "12410 12421",
+    "map.eta_saved": "12584",
+    "map.nearby": "12190 12420 12457 12475",
+    "moovidos.last": "12417",
+    "moovidos.last_to": "12153 12454 12530 12879",
+    "moovidos.nearby_here": "12353 12733",
+    "moovidos.next_here": "12922 12924",
+    "moovidos.next_line_here": "12570 12902 12920",
+    "moovidos.route": """
+        12283 12295 12304 12305 12314 12335 12375 12397 12398 12415 12416 12431 12434 12444 12486 12503 12519
+        12521 12529 12531 12586 12588 12620 12676 12682 12683 12822 12823 12825 12859 12860 12861 12881 12926
+        12927 12928
+    """,
+    "moovidos.route_at": "12152 12370 12445 12572 12638 12878",
+    "moovidos.route_by": "12128 12374",
+    "moovidos.route_from": """
+        12210 12211 12246 12349 12385 12406 12425 12509 12539 12540 12541 12619 12624 12697 12770 12771 12796
+        12798 12865
+    """,
+    "moovidos.route_from_saved": "12387",
+    "moovidos.route_to_saved": "12386 12388 12684",
+    "moovidos.stop_named": """
+        12132 12313 12344 12365 12403 12426 12485 12571 12621 12622 12630 12640 12646 12647 12661 12696 12698
+        12731 12760 12765 12766 12785 12786 12836 12880 12903 12910 12921 12925
+    """,
+    "navigate.home": "12580",
+    "navigate.route": "12650 14524",
+    "navigate.route_saved": "12658",
+    "navigate.to": """
+        12135 12137 12201 12203 12219 12220 12221 12238 12239 12273 12274 12275 12369 12411 12456 12458 12525
+        12549 12551 12567 12568 12569 12601 12633 12652 12659 12699 12708 12734 12739 12782 12809 12815 12816
+        12931
+    """,
+    "none": """
+        12227 12262 12279 12280 12286 12384 12433 12447 12499 12508 12564 12566 12591 12603 12663 12742 12743
+        12744 12769 12794 12795 12819 12887 12896 13241
+    """,
+}.items() for row in ids.split()}
 
 
 # ------------------------------------------------------------------------------------------------------------ data
@@ -91,6 +134,8 @@ def people_label(row):
     """massive_label, but by what our tools do where MASSIVE's intent says something else."""
     if row["id"] in SCREENS:
         return SCREENS[row["id"]]
+    if row["intent"] == "transport_query":
+        return TRANSIT.get(row["id"])
     label = FITS.get(row["intent"]) or massive_label(row)
     return "media.control" if label == "music.play" and CONTROL & set(normalize(row["utt"]).split()) else label
 
