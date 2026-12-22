@@ -67,6 +67,21 @@ class RuleRecognizerTest {
     }
 
     @Test
+    fun `a text that starts with ש keeps it, and the ש of a clause comes off`() {
+        // "[ש]{text}": an unknown word used to lose its first letter ("יעור פסנתר").
+        val texts = mapOf(
+            "תזכיר לי מחר בארבע שיעור פסנתר" to "שיעור פסנתר",
+            "תזכירי לי מחר בארבע שיפוצניק בבית" to "שיפוצניק בבית",
+            "תזכיר לי מחר בארבע שדני בא" to "דני בא",
+        )
+        for ((request, text) in texts) {
+            val top = recognizer.recognize(request, context).first()
+            assertEquals("reminders.create", top.toolId, request)
+            assertEquals(text, render(top.params.getValue("text")), request)
+        }
+    }
+
+    @Test
     fun `a place named like a command is a destination`() {
         // "פתח" is also "open": the place used to be skipped and the request asked "did you mean".
         for (city in listOf("פתח תקווה", "פתח תקוה")) {
