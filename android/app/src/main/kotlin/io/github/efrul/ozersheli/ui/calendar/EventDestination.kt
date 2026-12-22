@@ -18,6 +18,7 @@ import io.github.efrul.ozersheli.data.model.EventRepeat
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 
 /** A new event of our calendar on [date], or the event [id] to change or delete (U22). */
@@ -89,7 +90,7 @@ internal fun draftOf(event: CalendarEvent, zone: ZoneId): EventDraft {
 
 /** The event to store for [draft]: a Hebrew one keeps its Hebrew date (ADR-0020). */
 internal fun eventOf(draft: EventDraft, stored: CalendarEvent?, zone: ZoneId): CalendarEvent {
-    val start = draft.date.atTime(if (draft.allDay) java.time.LocalTime.MIDNIGHT else draft.start).atZone(zone)
+    val start = draft.date.atTime(if (draft.allDay) LocalTime.MIDNIGHT else draft.start).atZone(zone)
     val end = draft.end?.takeIf { !draft.allDay }?.let { time ->
         // An end before the start is on the next day.
         val day = if (time.isAfter(draft.start)) draft.date else draft.date.plusDays(1)

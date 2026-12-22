@@ -131,7 +131,6 @@ class MainActivity : ComponentActivity() {
         const val ACTION_OPEN_AUTOMATIONS = "io.github.efrul.ozersheli.action.OPEN_AUTOMATIONS"
         const val EXTRA_AUTOMATION_ID = "io.github.efrul.ozersheli.extra.AUTOMATION_ID"
 
-        /** From the "הקישו להתקנה" notification: install the downloaded version, with the system's confirmation. */
         // The stopwatch screen, on the tab in EXTRA_TAB (0 the stopwatch, 1 the timers).
         const val ACTION_OPEN_STOPWATCH = "io.github.efrul.ozersheli.action.OPEN_STOPWATCH"
         const val EXTRA_TAB = "io.github.efrul.ozersheli.extra.TAB"
@@ -139,6 +138,8 @@ class MainActivity : ComponentActivity() {
         /** The zmanim screen (U23), for an action or a widget that opens it. */
         const val ACTION_OPEN_ZMANIM = "io.github.efrul.ozersheli.action.OPEN_ZMANIM"
         const val ACTION_OPEN_CALENDAR = WidgetIntents.ACTION_OPEN_CALENDAR
+
+        /** From the "הקישו להתקנה" notification: install the downloaded version, with the system's confirmation. */
         const val ACTION_INSTALL_UPDATE = "io.github.efrul.ozersheli.action.INSTALL_UPDATE"
 
         // A new personal action, named and with a request from EXTRA_TEXT (core.assistant's action.create).
