@@ -407,7 +407,7 @@ data class NluConfig(
     val minScore: Double = 0.5,
     /** The tools of a [Guess] are offered when the first of them is at least this likely ([offers]). */
     val offerThreshold: Double = 0.20,
-    /** With such a [Guess], another tool is offered only when it is at least this likely. */
+    /** Any other tool is offered only when a [Guess] that knows it finds it at least this likely. */
     val alsoOfferThreshold: Double = 0.02,
     /** When a [Guess] is this sure of another tool than the reading that would run, the assistant asks ([doubts]). */
     val askThreshold: Double = 0.90,
@@ -437,15 +437,17 @@ data class NluConfig(
      * The tools to ask about ("התכוונתם ל…?") when no reading runs, best first, at most [MAX_OFFERS]
      * (docs/nlu/learned-layer.md §4). [read] are the tools that the rules would offer, best first.
      *
-     * A [guess] that is not sure of anything adds nothing. Otherwise its first tool and the first of [read] lead; the
-     * rest are the guess's and then the rules', without those that the guess finds unlikely. A tool that the guess does
-     * not know, of a pack that was just installed, stays.
+     * The first tool of the [guess] and the first of [read] lead; the rest are the guess's and then the rules', without
+     * those that the guess finds unlikely. A guess that is not sure of anything offers nothing of its own, and what it
+     * finds unlikely is then not offered at all: "ספר לי בדיחה" is like "ספר לי מה בחדשות" to the rules alone. What the
+     * guess does not know stays: a tool of a pack that was just installed, and [named], tools that were read because the
+     * request says a name of this device.
      */
-    fun offers(read: List<String>, guess: Guess?): List<String> {
+    fun offers(read: List<String>, guess: Guess?, named: Set<String> = emptySet()): List<String> {
+        val known = guess?.tools.orEmpty().associate { it.toolId to it.probability }
+        fun mayBe(toolId: String) = toolId in named || (known[toolId] ?: 1.0) >= alsoOfferThreshold
         val likely = guess?.tools?.takeIf { it.isNotEmpty() && it.first().probability >= offerThreshold }
-            ?: return read.take(MAX_OFFERS)
-        val known = guess.tools.associate { it.toolId to it.probability }
-        fun mayBe(toolId: String) = (known[toolId] ?: 1.0) >= alsoOfferThreshold
+            ?: return read.filter(::mayBe).take(MAX_OFFERS)
         val guessed = likely.take(MAX_OFFERS).map { it.toolId }
         val leading = guessed.take(1) + read.take(1)
         return (leading + (guessed.drop(1) + read.drop(1)).filter(::mayBe)).distinct().take(MAX_OFFERS)

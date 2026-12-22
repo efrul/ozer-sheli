@@ -35,6 +35,15 @@ class OffersTest {
     }
 
     @Test
+    fun `a guess that is not sure of anything leaves out the readings that it finds unlikely`() {
+        val guess = guess("x" to 0.1, "a" to 0.03, "b" to 0.001, "c" to 0.001)
+        assertEquals(listOf("a", "new"), config.offers(listOf("a", "b", "new"), guess))
+        assertEquals(emptyList<String>(), config.offers(listOf("b", "c"), guess))
+        // It does not know the names of this device.
+        assertEquals(listOf("c"), config.offers(listOf("b", "c"), guess, named = setOf("c")))
+    }
+
+    @Test
     fun `a tool that the guess does not know stays among the readings`() {
         assertEquals(listOf("x", "a", "new"), config.offers(listOf("a", "new"), guess("x" to 0.95, "a" to 0.01)))
     }

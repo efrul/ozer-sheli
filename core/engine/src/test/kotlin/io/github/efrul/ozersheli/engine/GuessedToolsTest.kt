@@ -75,6 +75,7 @@ class GuessedToolsTest {
                 Interpretation("reminders.create", mapOf("text" to milk), 0.92, missing = listOf("when")),
             ),
             "תפתח את פנס" to listOf(interpretation("apps.open", "app" to SlotValue.Entity(SlotType.APP, "פנס"))),
+            "פנסס" to listOf(interpretation("apps.open", "app" to SlotValue.Entity(SlotType.APP, "פנס"), score = 0.7)),
             "תרשום לקנות חלב בשמונה" to listOf(
                 interpretation("notes.create", "text" to milk, score = 0.8).copy(unparsed = listOf("בשמונה")),
             ),
@@ -151,6 +152,21 @@ class GuessedToolsTest {
         guess = Guess.NOTHING
         assertInstanceOf(Response.NotUnderstood::class.java, engine().handle(request("קר לי")))
         assertInstanceOf(Response.NotUnderstood::class.java, engine(guesser = null).handle(request("קר לי")))
+    }
+
+    @Test
+    fun `a weak reading that the guess finds unlikely was not understood`() = runTest {
+        guess = likely("torch.set" to 0.1, "notes.create" to 0.001, "lists.add" to 0.001, "apps.open" to 0.001)
+        assertInstanceOf(Response.NotUnderstood::class.java, engine().handle(request("תרשום לקנות חלב")))
+        assertEquals(
+            listOf("notes.create", "lists.add"),
+            offered(engine(guesser = null), request("תרשום לקנות חלב")),
+        )
+        // A name of this device is not among the words that it knows.
+        assertInstanceOf(Response.NotUnderstood::class.java, engine().handle(request("פנסס")))
+        apps = InstalledApps(listOf("פנס"))
+        val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine().handle(request("פנסס")))
+        assertEquals("התכוונתם לזה: פתיחת אפליקציה: פנס?", asked.summary)
     }
 
     @Test

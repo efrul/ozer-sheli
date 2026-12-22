@@ -28,8 +28,9 @@ sealed interface Decision {
 /**
  * Decides between the readings of the rules and the guess of the learned layer: run, ask, or say that the request was not
  * understood (docs/nlu/stage1-rules.md §3.2, docs/nlu/learned-layer.md §4). Only a reading of the rules runs. What the
- * [guesser] thinks was meant joins the "did you mean", also when nothing was read ([NluConfig.offers]), and when it is sure
- * of another tool than the one that would run, it is asked which of the two it is ([NluConfig.doubts]).
+ * [guesser] thinks was meant joins the "did you mean", also when nothing was read, what it finds unlikely leaves it
+ * ([NluConfig.offers]), and when it is sure of another tool than the one that would run, it is asked which of the two it is
+ * ([NluConfig.doubts]).
  */
 class Decisions(
     private val recognizer: Recognizer,
@@ -85,8 +86,9 @@ class Decisions(
             else -> offered.filter { it.missing.isEmpty() }
         }
         val known = guess?.copy(tools = guess.tools.filter { mayOffer(it.toolId) })
+        val named = read.filter { isNamed(it, context) }.mapTo(HashSet()) { it.toolId }
         return Decision.Ask(
-            config.offers(read.map { it.toolId }, known).map { toolId ->
+            config.offers(read.map { it.toolId }, known, named).map { toolId ->
                 offered.firstOrNull { it.toolId == toolId } ?: readAs(toolId, text, known, context)
             },
         )
