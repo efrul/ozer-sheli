@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import io.github.efrul.ozersheli.data.action.ActionCatalog
+import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.prefs.AddressForm
 import io.github.efrul.ozersheli.data.prefs.CalendarDates
 import io.github.efrul.ozersheli.data.prefs.CalendarSettings
@@ -435,6 +436,20 @@ class SettingsRepositoryTest {
         assertNull(SettingsRepository.position("31.7,"))
         assertNull(SettingsRepository.position("91,35"))
         assertEquals(SavedPosition(-33.9, 151.2), SettingsRepository.position("-33.9, 151.2"))
+    }
+
+    @Test
+    fun alertsComeWithASoundUntilAnotherWayIsChosen() = runTest(UnconfinedTestDispatcher()) {
+        val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
+        val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
+            tmp.newFile("alerts.preferences_pb")
+        }
+        val repo = SettingsRepository(store)
+        assertEquals(AlertStyle.SOUND, repo.alertStyle.first())
+        for (style in AlertStyle.entries) {
+            repo.setAlertStyle(style)
+            assertEquals(style, repo.alertStyle.first())
+        }
     }
 
     @Test

@@ -7,6 +7,7 @@ import io.github.efrul.ozersheli.data.db.ListDao
 import io.github.efrul.ozersheli.data.db.NoteDao
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.db.ReminderDao
+import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.model.Arming
 import io.github.efrul.ozersheli.data.model.AutomationRestore
 import io.github.efrul.ozersheli.data.model.AutomationRunEntry
@@ -250,6 +251,7 @@ class RemindersRepository(
         dayOfMonth: Int? = null,
         priority: Int = Reminder.PRIORITY_NORMAL,
         hebrewRule: String? = null,
+        alertStyle: AlertStyle? = null,
     ): Reminder {
         val hebrewDate = hebrewDateOf(repeat, at)
         val reminder = Reminder(
@@ -262,6 +264,7 @@ class RemindersRepository(
             hebrewDay = hebrewDate?.first,
             hebrewMonth = hebrewDate?.second,
             hebrewRule = hebrewRule.takeIf { hebrewDate != null },
+            alertStyle = alertStyle,
         )
         return reminder.copy(id = dao.insert(reminder))
     }
@@ -273,7 +276,8 @@ class RemindersRepository(
     suspend fun update(reminder: Reminder) = dao.update(reminder)
 
     /**
-     * Sets a reminder's text, time and repeat, as the editor does, and makes it pending again. A monthly reminder then
+     * Sets a reminder's text, time and repeat, as the editor does, and makes it pending again. [alertStyle] is how it
+     * comes from now on, null as the settings say. A monthly reminder then
      * repeats on the day of [at], unless [at] is on the date it was already due, which keeps its day: the editor shows
      * "ב-31" as February 28th, and saving another change must not make it the 28th. A yearly Hebrew reminder keeps
      * its Hebrew day and month the same way. Returns null if [id] does not exist.
@@ -285,6 +289,7 @@ class RemindersRepository(
         repeat: ReminderRepeat,
         priority: Int? = null,
         hebrewRule: String? = null,
+        alertStyle: AlertStyle? = null,
     ): Reminder? {
         val current = dao.get(id) ?: return null
         val sameDate = localDate(at) == localDate(Instant.ofEpochMilli(current.triggerAt))
@@ -309,6 +314,7 @@ class RemindersRepository(
             hebrewDay = hebrewDate?.first,
             hebrewMonth = hebrewDate?.second,
             hebrewRule = hebrewRule.takeIf { repeat == ReminderRepeat.HEBREW_YEARLY },
+            alertStyle = alertStyle,
         )
         dao.update(updated)
         return updated
@@ -351,7 +357,12 @@ class RemindersRepository(
             dao.update(moved)
             return listOf(moved)
         }
-        val copy = Reminder(text = reminder.text, triggerAt = at.toEpochMilli(), createdAt = clock.millis())
+        val copy = Reminder(
+            text = reminder.text,
+            triggerAt = at.toEpochMilli(),
+            createdAt = clock.millis(),
+            alertStyle = reminder.alertStyle,
+        )
         val changed = mutableListOf(copy.copy(id = dao.insert(copy)))
         if (reminder.triggerAt <= at.toEpochMilli()) {
             val series = reminder.copy(triggerAt = nextOccurrence(reminder, at).toEpochMilli())

@@ -83,6 +83,13 @@ data class NoteLabel(val noteId: Long, val label: String)
 enum class ReminderRepeat { NONE, DAILY, WEEKDAYS, WEEKLY, MONTHLY, HEBREW_YEARLY }
 
 /**
+ * How a reminder or the alert of an event comes (docs/design/screens.md §5): only a line in the notification shade
+ * ([QUIET]), a banner with the notification sound ([SOUND]), ringing like an alarm clock until it is stopped ([RING]),
+ * or ringing over the whole screen, a locked one too ([FULL]).
+ */
+enum class AlertStyle { QUIET, SOUND, RING, FULL }
+
+/**
  * A reminder. Times are epoch milliseconds; the alarm is armed by the app (AlarmManager). A repeating reminder keeps
  * one row whose [triggerAt] is its next time.
  *
@@ -97,6 +104,8 @@ enum class ReminderRepeat { NONE, DAILY, WEEKDAYS, WEEKLY, MONTHLY, HEBREW_YEARL
  * answer to the question asked once when that date is not in every year, which says what it is in the other kind of
  * year: see [HebrewDateRule].
  * All three are null for any other reminder.
+ *
+ * Since version 8: [alertStyle] is how it comes when it is due, or null for what the settings say.
  */
 @Entity(tableName = "reminders", indices = [Index("triggerAt"), Index("done")])
 data class Reminder(
@@ -112,6 +121,7 @@ data class Reminder(
     val hebrewDay: Int? = null,
     val hebrewMonth: Int? = null,
     val hebrewRule: String? = null,
+    val alertStyle: AlertStyle? = null,
 ) {
     companion object {
         const val PRIORITY_LOW = -1
@@ -400,8 +410,9 @@ enum class HebrewDateRule { ADAR_I, ADAR_II, BOTH_ADARS, DAY_29, NEXT_DAY }
  * with [hebrewRule] when the date needed it. Months are numbered as in KosherJava's `JewishCalendar` (Nisan 1 … Adar
  * 12, Adar II 13): Adar of a common year is 12, and in a leap year 12 (Adar I) or 13 (Adar II); [hebrewRule] says what
  * it is in the other kind of year.
- * [reminders] is how long before it to remind, in minutes, comma-separated ("1440,30"), and [location] and [note]
- * are free text.
+ * [reminders] is how long before it to remind, in minutes, comma-separated ("1440,30"): before its start, or before
+ * the midnight an [allDay] one starts at, so that "-540" is nine in its morning. Since version 8, [alertStyle] is how
+ * they come, or null for what the settings say. [location] and [note] are free text.
  */
 @Entity(tableName = "events", indices = [Index("startAt")])
 data class CalendarEvent(
@@ -421,7 +432,12 @@ data class CalendarEvent(
     val reminders: String? = null,
     val createdAt: Long,
     val updatedAt: Long,
+    val alertStyle: AlertStyle? = null,
 ) {
+    /** The minutes of [reminders], the earliest alert first. */
+    val alerts: List<Int>
+        get() = reminders.orEmpty().split(',').mapNotNull { it.trim().toIntOrNull() }.distinct().sortedDescending()
+
     companion object {
         const val BASIS_GREGORIAN = "gregorian"
         const val BASIS_HEBREW = "hebrew"

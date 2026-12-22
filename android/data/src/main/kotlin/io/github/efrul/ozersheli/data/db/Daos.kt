@@ -349,6 +349,13 @@ interface EventDao {
     @Query("SELECT * FROM events ORDER BY startAt, id")
     suspend fun all(): List<CalendarEvent>
 
+    /** The events with an alert that start at [from] or later, and every repeating one with an alert. */
+    @Query(
+        "SELECT * FROM events WHERE reminders IS NOT NULL AND reminders != '' " +
+            "AND (startAt >= :from OR repeat != 'NONE') ORDER BY startAt, id",
+    )
+    suspend fun withAlerts(from: Long): List<CalendarEvent>
+
     @Insert
     suspend fun insert(event: CalendarEvent): Long
 

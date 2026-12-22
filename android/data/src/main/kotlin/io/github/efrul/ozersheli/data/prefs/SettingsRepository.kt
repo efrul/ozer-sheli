@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.efrul.ozersheli.data.action.ActionCatalog
+import io.github.efrul.ozersheli.data.model.AlertStyle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -229,6 +230,7 @@ class SettingsRepository(
         val calendarDevice = booleanPreferencesKey("calendar.device_events")
         val calendarReminders = booleanPreferencesKey("calendar.reminders")
         val calendarAlert = intPreferencesKey("calendar.alert")
+        val alertStyle = stringPreferencesKey("alerts.style")
         val homeZmanChip = stringPreferencesKey("home.zman_chip")
         val homeOrder = stringPreferencesKey("home.sections")
         val homeHidden = stringPreferencesKey("home.hidden")
@@ -331,6 +333,15 @@ class SettingsRepository(
             p[Keys.calendarReminders] = now.reminders
             p[Keys.calendarAlert] = now.alert ?: NO_ALERT
         }
+    }
+
+    /** How reminders and the alerts of events come, those that have no way of their own (docs/design/screens.md §5). */
+    val alertStyle: Flow<AlertStyle> = store.data.map { p ->
+        p[Keys.alertStyle]?.let { v -> AlertStyle.entries.firstOrNull { it.name == v } } ?: AlertStyle.SOUND
+    }.distinctUntilChanged()
+
+    suspend fun setAlertStyle(style: AlertStyle) {
+        store.edit { it[Keys.alertStyle] = style.name }
     }
 
     private fun calendar(p: Preferences) = CalendarSettings(

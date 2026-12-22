@@ -3,11 +3,15 @@ package io.github.efrul.ozersheli.data
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.model.Arming
 import io.github.efrul.ozersheli.data.model.AutomationRunEntry
 import io.github.efrul.ozersheli.data.model.AutomationWords
+import io.github.efrul.ozersheli.data.model.CalendarEvent
+import io.github.efrul.ozersheli.data.model.EventRepeat
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.data.repo.AutomationsRepository
+import io.github.efrul.ozersheli.data.repo.EventsRepository
 import io.github.efrul.ozersheli.data.repo.HebrewText
 import io.github.efrul.ozersheli.data.repo.HistoryRepository
 import io.github.efrul.ozersheli.data.repo.ListsRepository
@@ -18,6 +22,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -243,6 +248,46 @@ class RepositoriesTest {
         assertNull(repo.edit(rent.id, "שכירות", at(2027, 3, 15, 9, 0), ReminderRepeat.DAILY)!!.dayOfMonth)
         assertEquals(moved.copy(repeat = ReminderRepeat.DAILY, dayOfMonth = null), repo.get(rent.id))
         assertNull(repo.edit(-1, "x", at(2027, 3, 15, 9, 0), ReminderRepeat.NONE))
+    }
+
+    /** How a reminder alerts is its own: kept when it is changed, and when it comes again later. */
+    @Test
+    fun reminders_keepTheirWayToAlert() = runTest {
+        val repo = RemindersRepository(db.reminders(), clock)
+        val at = at(2027, 3, 1, 9, 0)
+        assertNull("as the settings say", repo.create("רגילה", at, ReminderRepeat.NONE).alertStyle)
+
+        val pill = repo.create("כדור", at, ReminderRepeat.DAILY, alertStyle = AlertStyle.FULL)
+        val again = repo.remindAgain(pill.id, at.plusSeconds(600)).first()
+        assertNotEquals("the daily one stays, and one more comes today", pill.id, again.id)
+        assertEquals(AlertStyle.FULL, again.alertStyle)
+
+        val changed = repo.edit(pill.id, "כדור", at, ReminderRepeat.DAILY, alertStyle = AlertStyle.RING)!!
+        assertEquals(AlertStyle.RING, changed.alertStyle)
+        assertEquals(AlertStyle.RING, repo.get(pill.id)!!.alertStyle)
+        assertNull(repo.edit(pill.id, "כדור", at, ReminderRepeat.DAILY)!!.alertStyle)
+    }
+
+    /** Which events have an alert to wait for: those that start from now on, and every one that repeats. */
+    @Test
+    fun events_withAlerts() = runTest {
+        val repo = EventsRepository(db.events(), clock)
+        fun event(title: String, at: Instant, reminders: String?, repeat: EventRepeat = EventRepeat.NONE) =
+            CalendarEvent(
+                title = title,
+                startAt = at.toEpochMilli(),
+                repeat = repeat,
+                reminders = reminders,
+                createdAt = 0,
+                updatedAt = 0,
+            )
+        repo.save(event("עבר", at(2027, 1, 1, 9, 0), "30"))
+        repo.save(event("בלי", at(2027, 3, 1, 9, 0), null))
+        repo.save(event("יש", at(2027, 3, 1, 9, 0), "1440, 30,30"))
+        repo.save(event("שבועי", at(2027, 1, 1, 9, 0), "0", EventRepeat.WEEKLY))
+        val found = repo.withAlerts(at(2027, 2, 1, 0, 0))
+        assertEquals(setOf("יש", "שבועי"), found.map { it.title }.toSet())
+        assertEquals("the earliest first, each once", listOf(1440, 30), found.single { it.title == "יש" }.alerts)
     }
 
     @Test

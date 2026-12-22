@@ -21,6 +21,9 @@ class EventsRepository(private val dao: EventDao, private val clock: Clock) {
 
     suspend fun get(id: Long): CalendarEvent? = dao.get(id)
 
+    /** The events with an alert that start at [from] or later, and every repeating one with an alert. */
+    suspend fun withAlerts(from: Instant): List<CalendarEvent> = dao.withAlerts(from.toEpochMilli())
+
     /** Saves [event]: a new one (id 0) gets its id and creation time, an existing one its update time. */
     suspend fun save(event: CalendarEvent): CalendarEvent {
         val now = clock.millis()
