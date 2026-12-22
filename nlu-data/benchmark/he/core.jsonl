@@ -423,6 +423,7 @@
 {"id": "cnt-0002", "text": "תוסיפי איש קשר", "tool": "contacts.new", "tags": ["fem", "short"]}
 {"id": "mac-0001", "text": "תריצי את המאקרו לילה טוב", "tool": "macro.run", "tags": ["fem"]}
 {"id": "mac-0002", "text": "תפעיל מאקרו בוקר", "tool": "macro.run", "params": {"macro": "בוקר"}, "tags": ["masc"]}
+{"id": "oos-0043", "text": "מתי יוצאת הרכבת לחיפה", "tool": "moovidos.route", "params": {"destination": "חיפה"}, "tags": ["near-miss"]}
 {"id": "oos-0054", "text": "כמה שווה יורו היום", "tool": "web.rates", "params": {"currency": "eur"}, "tags": ["near-miss"]}
 {"id": "oos-0055", "text": "מה מזג האוויר בסוף השבוע", "tool": "web.weather", "tags": ["near-miss"]}
 {"id": "oos-0090", "text": "מה החדשות היום", "tool": "web.news", "tags": ["out-of-scope", "short"]}
