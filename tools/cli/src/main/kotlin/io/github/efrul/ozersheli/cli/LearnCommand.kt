@@ -29,7 +29,7 @@ class LearnCommand(private val env: CommandEnv) {
         netFile.outputStream().buffered().use(net::write)
         out.resolve(LINES).bufferedWriter().use { LearningLine.writeAll(lines.few(), it) }
         env.console.out.println(
-            "Learned ${net.tools.count { it != ToolNet.NONE }} tools from ${lines.size} requests in " +
+            "Learned ${net.tools.count { !ToolNet.isNone(it) }} tools from ${lines.size} requests in " +
                 "$seconds s: ${env.workspace.display(netFile)}, ${netFile.fileSize() / KILO} KB",
         )
         return ExitCode.OK

@@ -8,7 +8,7 @@ import kotlin.math.max
 import kotlin.math.sqrt
 
 /**
- * A request, and the tool that answers it or [ToolNet.NONE].
+ * A request, and the tool that answers it, or what stands for no tool ([ToolNet.isNone]).
  *
  * @property heard whether a person asked it. Someone who writes requests for a tool knows what the tool is called.
  */
@@ -37,15 +37,20 @@ data class LearningLine(val text: String, val tool: String, val heard: Boolean =
  * lines, so a pack is learned four times faster (docs/nlu/learned-layer.md §6).
  */
 fun List<LearningLine>.few(): List<LearningLine> {
-    val counts = groupingBy { it.tool }.eachCount()
+    val rows = map { it.withoutTopic().tool }
+    val counts = rows.groupingBy { it }.eachCount()
     val seen = HashMap<String, Int>()
-    return filter { (_, tool) ->
-        val count = counts.getValue(tool)
-        val kept = minOf(count, if (tool == ToolNet.NONE) FEW_OF_NONE else FEW)
-        val before = seen.merge(tool, 1, Int::plus)!! - 1
+    return filterIndexed { line, _ ->
+        val row = rows[line]
+        val count = counts.getValue(row)
+        val kept = minOf(count, if (row == ToolNet.NONE) FEW_OF_NONE else FEW)
+        val before = seen.merge(row, 1, Int::plus)!! - 1
         (before + 1) * kept / count > before * kept / count
     }
 }
+
+/** The line as one of [ToolNet.NONE], when it is of one of its topics. */
+internal fun LearningLine.withoutTopic(): LearningLine = if (ToolNet.isTopic(tool)) copy(tool = ToolNet.NONE) else this
 
 /** A tool with fewer lines counts as one with this many. */
 private const val FEW = 40
@@ -87,7 +92,7 @@ internal fun List<LearningLine>.raises(tools: List<String>): FloatArray {
         val tool = tools[it]
         val common = StrictMath.log(weights.getValue(tool) / most)
         when {
-            tool == ToolNet.NONE -> 0f
+            ToolNet.isNone(tool) -> 0f
             heard.isEmpty() || tool in heard -> -common.toFloat()
             else -> (UNHEARD - common).toFloat()
         }

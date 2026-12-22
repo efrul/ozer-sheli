@@ -19,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -167,21 +168,32 @@ class LearnedLayerTest {
         assertEquals(Guess.NOTHING, layer.guess("תעיר אותי בשבע"))
     }
 
+    /** What the assistant answers to [text], with the packs that are installed now. */
+    private suspend fun answer(text: String): Response = EngineFactory(assets, PackStore(imported)).create(
+        emptyList(),
+        object : IntentLauncher {
+            override suspend fun launch(intent: ResolvedIntent): LaunchResult = LaunchResult.Launched
+        },
+        AllCapabilities,
+        Clock.fixed(Instant.parse("2026-12-16T06:00:00Z"), ZoneId.of("Asia/Jerusalem")),
+        learned = layer(),
+    ).handle(Request(text, now = LocalDateTime.of(2026, 12, 16, 8, 0)))
+
     @Test
     fun `the engine offers what the layer guessed`() = runTest {
-        val zone = ZoneId.of("Asia/Jerusalem")
-        val engine = EngineFactory(assets, PackStore(imported)).create(
-            emptyList(),
-            object : IntentLauncher {
-                override suspend fun launch(intent: ResolvedIntent): LaunchResult = LaunchResult.Launched
-            },
-            AllCapabilities,
-            Clock.fixed(Instant.parse("2026-12-16T06:00:00Z"), zone),
-            learned = layer(),
-        )
-        val now = LocalDateTime.of(2026, 12, 16, 8, 0)
-        val asked = engine.handle(Request(EARLY, now = now)) as Response.DidYouMean
+        val asked = answer(EARLY) as Response.DidYouMean
         assertEquals("alarm.set", asked.options.first().toolId)
+    }
+
+    @Test
+    fun `an imported pack is offered in the words of people, which it does not have`() = runTest {
+        val coffee = listOf("אני צריכה קפה דחוף", "תעשה לי כוס קפה", "בא לי הפוך גדול עכשיו")
+        // Nothing is done for coffee, also when a sentence takes it for something else ("תעשה לי … " is of the media tool).
+        for (text in coffee) assertFalse(text, answer(text) is Response.Done)
+        install()
+        for (text in coffee) {
+            assertEquals(text, "coffee.make", (answer(text) as Response.DidYouMean).options.first().toolId)
+        }
     }
 
     private companion object {

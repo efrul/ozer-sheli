@@ -14,8 +14,11 @@ class LearnedToolsTest {
         Weights.of(FloatArray(ToolNet.WIDTH * scores.size), FloatArray(scores.size) { scores[it].second }),
     )
 
-    private fun added(tool: String, score: Float) =
-        AddedTools(listOf(tool), Weights.of(FloatArray(AddedTools.PLACES), floatArrayOf(score)))
+    private fun added(tool: String, score: Float, vararg topics: String) = AddedTools(
+        listOf(tool),
+        listOf(topics.toList()),
+        Weights.of(FloatArray(AddedTools.PLACES), floatArrayOf(score)),
+    )
 
     private fun ln(x: Double) = kotlin.math.ln(x).toFloat()
 
@@ -40,6 +43,26 @@ class LearnedToolsTest {
             "c" to 0.5,
             "b" to 0.3,
             "a" to 0.05,
+        )
+    }
+
+    @Test
+    fun `a topic is requests that no tool answers, until a tool takes it over`() {
+        val net = net("a" to ln(1.0), "none" to ln(3.0), "none/coffee" to ln(4.0), "none/jokes" to ln(2.0))
+        assertGuess(LearnedTools(net).guess("שלום"), none = 0.9, "a" to 0.1)
+        // It starts from the score of its topic, and the other topic stays what it was.
+        assertGuess(
+            LearnedTools(net, added("coffee.make", ln(3.5), "none/coffee")).guess("שלום"),
+            none = 0.25,
+            "coffee.make" to 0.7,
+            "a" to 0.05,
+        )
+        // A tool may answer what is several topics: it starts from all of them together.
+        assertGuess(
+            LearnedTools(net, added("machine.set", ln(1.0), "none/coffee", "none/jokes")).guess("שלום"),
+            none = 0.3,
+            "machine.set" to 0.6,
+            "a" to 0.1,
         )
     }
 

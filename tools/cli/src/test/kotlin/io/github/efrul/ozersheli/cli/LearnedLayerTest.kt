@@ -30,18 +30,19 @@ class LearnedLayerTest {
         assertTrue(run.out.contains("Learned 2 tools from "), run.out)
         val net = repo.resolve("build/learned/net.bin")
         assertEquals(
-            setOf("sample.calc", "sample.note", ToolNet.NONE),
+            setOf("sample.calc", "sample.note", ToolNet.NONE, "none/coffee"),
             net.inputStream().use(ToolNet::read).tools.toSet(),
         )
 
         val lines = repo.resolve("build/learned/lines.tsv").bufferedReader().use(LearningLine::readAll)
-        // An example, a request written in each of two ways, one that no tool answers, one of people, and those made from
+        // An example, a request written in each of two ways, one that no tool answers, two of people, and those made from
         // the sentences.
         assertTrue(LearningLine("כמה זה שבע כפול שש", "sample.calc") in lines, lines.toString())
         assertTrue(LearningLine("שלא אשכח להתקשר לרופא", "sample.note") in lines, lines.toString())
         assertTrue(LearningLine("יש לי בראש משהו שאסור לשכוח", "sample.note") in lines, lines.toString())
         assertTrue(LearningLine("ספר לי סיפור", ToolNet.NONE) in lines, lines.toString())
         assertTrue(LearningLine("כמה זה עשר ועוד חמש", "sample.calc") in lines, lines.toString())
+        assertTrue(LearningLine("תכין לי קפה", "none/coffee") in lines, lines.toString())
         assertTrue(lines.count { it.tool == "sample.note" } > 12, lines.toString())
 
         assertEquals(ExitCode.OK, runCli(repo, "learn", "-o", "build/again").code)

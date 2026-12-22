@@ -24,7 +24,10 @@ object Phrasings {
     /** Requests that no tool answers, one in a line. */
     const val NONE = "none.txt"
 
-    /** Requests of people: their number in MASSIVE, the tool that answers them, and the text. */
+    /**
+     * Requests of people: their number in MASSIVE, the tool that answers them, and the text. Those that no tool answers
+     * have their topic, when they are of one ([ToolNet.isNone]).
+     */
     const val PEOPLE = "massive.tsv"
 
     /** Reads [dir]. Throws [CliFailure] naming the line that is malformed or whose tool is not one of [tools]. */
@@ -34,7 +37,7 @@ object Phrasings {
             .mapIndexedNotNull { i, line ->
                 if (line.isBlank()) return@mapIndexedNotNull null
                 val read = runCatching { parse(line) }.getOrNull() ?: throw CliFailure("$name:${i + 1}: cannot be read")
-                if (read.tool != ToolNet.NONE && !tools(read.tool)) {
+                if (!ToolNet.isNone(read.tool) && !tools(read.tool)) {
                     throw CliFailure("$name:${i + 1}: no installed pack has '${read.tool}'")
                 }
                 read

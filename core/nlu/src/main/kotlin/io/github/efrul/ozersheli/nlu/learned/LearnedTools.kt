@@ -3,7 +3,6 @@ package io.github.efrul.ozersheli.nlu.learned
 import io.github.efrul.ozersheli.nlu.Guess
 import io.github.efrul.ozersheli.nlu.LikelyTool
 import io.github.efrul.ozersheli.nlu.ToolGuesser
-import kotlin.math.exp
 
 /**
  * The learned layer (docs/nlu/learned-layer.md): the network of the app, and next to it the tools that were added on this
@@ -12,20 +11,19 @@ import kotlin.math.exp
  */
 class LearnedTools(private val net: ToolNet, private val added: AddedTools? = null) : ToolGuesser {
     private val tools = net.tools + added?.tools.orEmpty()
+    private val taken = TakenTopics(net, added?.topics.orEmpty())
 
     override fun guess(text: String): Guess {
         val request = Letters.of(text)
         if (request.places.isEmpty()) return Guess.NOTHING
         val middle = net.middle(request)
-        val scores = net.scores(middle) + (added?.scores(request, middle) ?: FloatArray(0))
-        val top = scores.max()
-        val shares = DoubleArray(scores.size) { exp((scores[it] - top).toDouble()) }
-        val total = shares.sum()
+        val known = net.scores(middle)
+        val own = taken.takeFrom(known)
+        added?.scores(request, middle)?.forEachIndexed { tool, score -> own[tool] += score }
+        val (none, some) = likely(known + own).withIndex().partition { ToolNet.isNone(tools[it.index]) }
         return Guess(
-            tools = tools.indices.filter { tools[it] != ToolNet.NONE }
-                .map { LikelyTool(tools[it], shares[it] / total) }
-                .sortedByDescending { it.probability },
-            none = tools.indexOf(ToolNet.NONE).let { if (it < 0) 0.0 else shares[it] / total },
+            tools = some.map { LikelyTool(tools[it.index], it.value) }.sortedByDescending { it.probability },
+            none = none.sumOf { it.value },
         )
     }
 }
