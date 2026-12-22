@@ -1,0 +1,501 @@
+id	accepted	first	second
+massive-53	web.search	map.nearby web.search	web.search apps.open
+massive-58	map.nearby	map.nearby apps.open	map.nearby web.search
+massive-67	music.play	music.play	music.play
+massive-90	none calendar.events	none calendar.events apps.open	notifications.read none calendar.events
+massive-147	music.play	music.play	music.play
+massive-167	assistant.hello	assistant.hello	assistant.hello
+massive-217	web.weather	web.weather	web.weather
+massive-237	alarms.show alarm.next	alarms.show alarm.next	alarms.show alarm.next
+massive-251	music.play	music.play	music.play
+massive-295	web.news web.search	web.news web.search	web.news web.search
+massive-298	music.play	music.play	music.play
+massive-345	web.weather	web.weather	web.weather
+massive-346	web.weather	web.weather	web.weather
+massive-353	hebcal.convert	hebcal.until hebcal.convert	hebcal.convert
+massive-387	web.news none	web.news none	web.news none
+massive-415	none brightness.set	macro.run brightness.set none	brightness.set none
+massive-523	none	none	none
+massive-595	music.play	music.play	music.play
+massive-626	music.play	music.play	music.play
+massive-678	none macro.run	macro.run none	none macro.run
+massive-691	volume.adjust	volume.adjust volume.set	volume.adjust
+massive-711	web.news apps.open	web.news apps.open	web.news web.search apps.open
+massive-762	web.weather	web.weather	web.weather
+massive-776	web.news web.search	web.news web.search	web.news web.search
+massive-803	volume.mute	volume.mute	volume.mute
+massive-885	alarm.set reminders.create	alarm.set reminders.create	alarm.set reminders.create
+massive-921	music.play	music.play	music.play
+massive-1038	alarms.show reminders.list	reminders.list alarms.show alarm.next	reminders.list alarms.show
+massive-1085	assistant.thanks none	assistant.thanks assistant.hello none	assistant.thanks none
+massive-1094	web.news	web.news web.search	web.news
+massive-1177	web.search	web.search	web.search
+massive-1179	none	none	none
+massive-1197	web.weather	web.weather	web.weather
+massive-1215	none	macro.run none	none
+massive-1223	web.weather	web.weather	web.weather
+massive-1295	web.news web.search	web.news web.search	web.news web.search
+massive-1380	none apps.open	apps.open map.nearby none	apps.open none web.search
+massive-1545	music.play	music.play web.search	music.play
+massive-1548	web.weather	web.weather	web.weather
+massive-1566	music.play media.control	music.play	music.play media.control
+massive-1569	none	none	none
+massive-1576	none macro.run	macro.run none	none macro.run
+massive-1664	web.news web.search	web.news web.search	web.news web.search
+massive-1696	media.now	media.now	media.now player.now
+massive-1770	music.play	music.play	music.play
+massive-1771	music.play	music.play	music.play
+massive-1834	music.play	music.play media.control	music.play apps.open
+massive-1839	music.play apps.open web.search	music.play apps.open web.search	apps.open music.play web.search
+massive-1858	web.news web.search	web.news web.search	web.news web.search
+massive-1871	none	none media.control	none
+massive-1902	web.news web.search	web.search web.news	web.search web.news
+massive-1934	date.today	date.today	date.today time.now
+massive-1948	none web.search	web.search none	none web.search
+massive-1953	media.now	media.now	media.now player.now
+massive-2058	web.weather	web.weather	web.weather
+massive-2073	music.play	music.play	music.play
+massive-2095	web.search	web.search	web.search
+massive-2103	music.play media.control	music.play media.control	music.play media.control
+massive-2118	none music.play	macro.run music.play none	none music.play
+massive-2122	none	macro.run none	none
+massive-2144	hebcal.convert none	hebcal.convert web.search none	hebcal.convert none
+massive-2158	web.weather	web.weather	web.weather
+massive-2196	none web.search	web.search none	none web.search
+massive-2282	none	macro.run none	none
+massive-2431	reminders.list alarms.show notifications.read	reminders.list alarms.show calendar.events notifications.read	reminders.list alarm.next notifications.read
+massive-2495	web.news	web.news web.search	web.news
+massive-2515	web.weather	web.weather	web.weather
+massive-2563	alarm.set	alarm.set	alarm.set
+massive-2590	web.news	web.news web.search	web.news
+massive-2622	volume.mute	volume.mute	volume.mute ringer.set dnd.set
+massive-2643	music.play	music.play	music.play
+massive-2672	alarms.show notifications.read reminders.list	reminders.list alarms.show notifications.read	notifications.read reminders.list
+massive-2699	music.play	music.play	music.play
+massive-2742	none web.search	web.search none	web.search none
+massive-2783	date.today hebcal.convert	hebcal.convert date.today	hebcal.convert date.today
+massive-2797	volume.mute	volume.mute	volume.mute
+massive-2822	none	macro.run none	none
+massive-2825	hebcal.convert	hebcal.until hebcal.convert	hebcal.convert
+massive-2863	none	none macro.run	none
+massive-2949	none	media.control none	none
+massive-2992	web.news web.search	web.news web.search	web.news web.search
+massive-3018	none apps.open	map.nearby apps.open none	none apps.open
+massive-3046	none apps.open map.nearby	apps.open map.nearby none	apps.open none map.nearby
+massive-3121	web.weather	web.weather	web.weather
+massive-3134	map.nearby web.search	map.nearby web.search	map.nearby web.search
+massive-3148	alarm.next alarms.show	alarm.next alarms.show	alarm.next alarms.show
+massive-3160	music.play	music.play	music.play
+massive-3203	music.play	lists.show music.play	apps.open music.play
+massive-3242	alarm.set reminders.create	alarm.set reminders.create	alarm.set reminders.create
+massive-3421	media.now	media.now	media.now player.now
+massive-3439	music.play	music.play	music.play
+massive-3443	hebcal.convert	hebcal.until hebcal.convert	hebcal.convert calendar.events
+massive-3530	music.play media.control	music.play	music.play media.control
+massive-3551	music.play	music.play	music.play
+massive-3589	web.weather	web.weather	web.weather
+massive-3649	web.weather	web.weather	web.weather
+massive-3665	web.weather	web.weather	web.weather
+massive-3704	none apps.open	apps.open map.nearby none	apps.open none web.search
+massive-3705	time.now date.today	date.today time.now	date.today time.now
+massive-3712	music.play media.control	media.control music.play	media.control music.play
+massive-3768	music.play	music.play	music.play
+massive-3875	web.weather	web.weather	web.weather
+massive-3926	web.weather web.search	web.weather web.search	web.weather web.search
+massive-3956	reminders.create timer.set	reminders.create timer.set	reminders.create timer.set
+massive-4129	alarms.show reminders.list	alarms.show reminders.list alarm.next	reminders.list alarms.show notifications.read
+massive-4228	web.weather	web.weather none	web.weather
+massive-4291	web.weather	web.weather	web.weather
+massive-4301	music.play	music.play	music.play
+massive-4318	alarm.set	alarm.set	alarm.set
+massive-4339	apps.open web.search	apps.open web.search	apps.open web.search
+massive-4483	web.weather	web.weather	web.weather
+massive-4545	none apps.open	apps.open none	none apps.open
+massive-4546	music.play	music.play	music.play
+massive-4558	web.weather	web.weather	web.weather
+massive-4603	web.weather	web.weather none	web.weather
+massive-4664	media.now	media.now web.search	media.now player.now
+massive-4687	web.weather	web.weather	web.weather
+massive-4693	alarm.set	alarm.set	alarm.set
+massive-4694	alarm.set reminders.create	alarm.set reminders.create	alarm.set reminders.create
+massive-4696	web.weather	web.weather	web.weather
+massive-4697	web.weather none	none web.weather	web.weather none
+massive-4705	web.weather	web.weather	web.weather
+massive-4723	alarms.show notifications.read reminders.list	reminders.list alarms.show automations.list notifications.read	notifications.read reminders.list
+massive-4730	music.play apps.open media.control	apps.open music.play media.control	apps.open media.control music.play
+massive-4775	none web.search	web.search none	none web.search
+massive-4779	hebcal.convert	hebcal.convert hebcal.until web.search	hebcal.convert
+massive-4823	web.weather	web.weather	web.weather
+massive-4867	none apps.open	apps.open map.nearby none	apps.open web.search none contacts.show
+massive-4892	media.control music.play	media.control music.play	media.control music.play
+massive-4899	media.now web.search	web.search media.now	web.search media.now
+massive-4900	media.now	media.now	media.now player.now
+massive-4941	web.news web.search	web.news web.search	web.news web.search
+massive-5064	none setting.switch	setting.toggle setting.switch none	setting.switch brightness.set none
+massive-5105	volume.adjust	volume.adjust	volume.adjust
+massive-5180	none	media.control none	none
+massive-5186	web.news web.search	web.news web.search	web.news web.search
+massive-5189	web.weather	web.weather	web.weather
+massive-5216	web.news	web.news web.search	web.news
+massive-5267	music.play	music.play	music.play apps.open
+massive-5280	web.news	web.news web.search	web.news apps.open
+massive-5336	alarms.show reminders.list	alarms.show alarm.next reminders.list	reminders.list alarms.show
+massive-5342	web.news web.search	web.news web.search	web.news web.search
+massive-5456	web.news apps.open web.search	web.news apps.open web.search	web.news web.search apps.open
+massive-5478	none	macro.run none	none
+massive-5479	none	macro.run none	none
+massive-5494	web.news web.search	web.search web.news	web.search web.news
+massive-5520	hebcal.convert	hebcal.until hebcal.convert	hebcal.convert
+massive-5526	volume.mute dnd.set ringer.set	volume.mute ringer.set dnd.set	volume.mute ringer.set dnd.set
+massive-5561	web.news	web.news web.search	web.news
+massive-5567	alarm.set reminders.create	reminders.create alarm.set	reminders.create alarm.set
+massive-5581	music.play media.control	media.control music.play	music.play media.control none
+massive-5604	music.play	music.play	music.play
+massive-5621	web.weather	web.weather	web.weather
+massive-5667	none settings.open	none settings.open	settings.open none
+massive-5684	music.play	music.play	music.play
+massive-5726	volume.adjust	volume.adjust	volume.adjust none
+massive-5735	music.play	music.play media.control	music.play
+massive-5744	hebcal.convert calendar.events	hebcal.until hebcal.convert calendar.events	hebcal.convert calendar.events none
+massive-5824	media.control music.play none	media.control none	media.control music.play none
+massive-5882	web.search none	web.search translate.text	web.search none
+massive-5982	alarm.next reminders.list alarms.show	reminders.list alarm.next alarms.show	reminders.list alarms.show alarm.next
+massive-5990	none	none	none
+massive-6009	none calendar.events	none calendar.events reminders.list	none notifications.read calendar.events
+massive-6079	alarm.set reminders.create	reminders.create reminders.list notifications.read alarm.set	alarm.set reminders.create
+massive-6105	web.weather	web.weather	web.weather
+massive-6111	none apps.open	apps.open map.nearby none	apps.open none web.search
+massive-6115	none apps.open	apps.open map.nearby none	apps.open none web.search
+massive-6135	media.now	media.now web.search	media.now player.now
+massive-6136	none	web.search none	none
+massive-6140	web.weather	web.weather	web.weather
+massive-6169	web.weather	web.weather	web.weather
+massive-6209	none map.nearby	map.nearby web.search none	none map.nearby calendar.add
+massive-6236	assistant.hello	assistant.hello	assistant.hello
+massive-6246	none calendar.events	none calendar.events	calendar.events none
+massive-6259	web.weather	web.weather	web.weather
+massive-6265	web.news	web.news web.search	web.news
+massive-6314	assistant.hello	assistant.hello	assistant.hello
+massive-6364	web.search	web.search	web.search
+massive-6381	web.search	web.search	web.search
+massive-6404	notes.create	notes.create	notes.create
+massive-6482	none phone.emergency	none phone.emergency	none phone.emergency
+massive-6490	none web.search	web.search none	none web.search
+massive-6548	none assistant.hello	none assistant.hello	none assistant.hello
+massive-6571	web.news web.search	web.news web.search	web.news web.search
+massive-6603	none	none web.search	none
+massive-6628	web.weather web.search	web.weather web.search	web.weather web.search
+massive-6638	none web.search	web.search none	web.search none
+massive-6741	calendar.add reminders.repeat	calendar.add reminders.repeat	calendar.add reminders.repeat
+massive-6751	calendar.events	calendar.events	calendar.events reminders.list
+massive-6778	calendar.events	calendar.events reminders.list	calendar.events
+massive-6823	reminders.create calendar.add web.search	reminders.create web.search calendar.add	reminders.create calendar.add web.search
+massive-6827	calendar.events	calendar.events reminders.list	calendar.events
+massive-6841	calendar.events calendar.add	calendar.events calendar.add	calendar.events calendar.add reminders.create
+massive-6875	calendar.events	calendar.events	calendar.events
+massive-6912	calendar.events	calendar.events	calendar.events
+massive-6914	calendar.add reminders.repeat	reminders.repeat calendar.add	calendar.add reminders.repeat
+massive-6985	calendar.events	calendar.events	calendar.events
+massive-6990	calendar.events reminders.list	calendar.events web.search reminders.list	calendar.events reminders.list
+massive-6991	calendar.events web.news web.search	web.news calendar.events web.search	calendar.events web.news web.search
+massive-7007	calendar.add reminders.create	calendar.add reminders.create	calendar.add reminders.create
+massive-7134	calendar.events none	none calendar.events	calendar.events none
+massive-7169	calendar.add reminders.repeat	reminders.repeat calendar.add	calendar.add reminders.repeat
+massive-7244	web.news web.search	web.news web.search	web.search web.news
+massive-7260	reminders.create calendar.add	reminders.create calendar.add	reminders.create calendar.add
+massive-7309	calendar.events	calendar.events	calendar.events
+massive-7351	calendar.add reminders.create	calendar.add reminders.create	calendar.add reminders.create
+massive-7373	calendar.events	calendar.events web.search	calendar.events
+massive-7401	calendar.add reminders.create	calendar.add reminders.create	calendar.add reminders.create
+massive-7421	calendar.add reminders.create	calendar.add reminders.create	calendar.add reminders.create
+massive-7458	reminders.create calendar.add	reminders.create calendar.add	reminders.create calendar.add alarm.set
+massive-7646	reminders.list	reminders.list	reminders.list
+massive-7665	calendar.add	calendar.add	calendar.add reminders.create
+massive-7723	calendar.events	calendar.events	calendar.events
+massive-7729	calendar.add reminders.create	reminders.create calendar.add none	calendar.add reminders.create
+massive-7731	calendar.add reminders.create	calendar.add reminders.create	calendar.add reminders.create
+massive-7780	reminders.create calendar.add	reminders.create calendar.add	reminders.create calendar.add
+massive-7871	calendar.events	calendar.events	calendar.events
+massive-7907	calendar.events	calendar.events reminders.list	calendar.events
+massive-7947	web.search	web.search	web.search
+massive-7977	reminders.list	reminders.list	reminders.list
+massive-8046	calendar.events	calendar.events	calendar.events
+massive-8061	calendar.events	calendar.events reminders.list	calendar.events
+massive-8078	reminders.create	reminders.create	reminders.create
+massive-8089	calendar.events	calendar.events	calendar.events reminders.list
+massive-8122	calendar.add reminders.repeat	calendar.add reminders.repeat	reminders.repeat calendar.add
+massive-8132	web.search	web.search moovidos.search	moovidos.route web.search none
+massive-8152	calendar.events web.search	web.search calendar.events	calendar.events web.search
+massive-8192	calendar.events none	web.search calendar.events	calendar.events screen.read none
+massive-8258	web.search	web.search	web.search
+massive-8311	reminders.repeat	reminders.repeat	reminders.repeat
+massive-8385	calendar.events none	none calendar.events	calendar.events none
+massive-8493	calendar.events	calendar.events	calendar.events
+massive-8510	web.search	web.search	web.search
+massive-8594	calendar.add reminders.create	calendar.add reminders.create	calendar.add reminders.create
+massive-8619	reminders.monthly calendar.add	reminders.monthly calendar.add	reminders.monthly calendar.add
+massive-8622	calendar.add	calendar.add	calendar.add reminders.create
+massive-8778	calendar.add reminders.create	calendar.add reminders.create	calendar.add reminders.create
+massive-8800	reminders.list	reminders.list lists.show	reminders.list
+massive-8829	calendar.events none	calendar.events none	calendar.events none
+massive-8847	reminders.create	reminders.create	reminders.create
+massive-8848	reminders.create	reminders.create	reminders.create
+massive-8859	calendar.events	calendar.events	calendar.events
+massive-8938	calendar.add calendar.events none	calendar.add contacts.show calendar.events none	calendar.events reminders.create calendar.add none
+massive-9004	calendar.add reminders.create	calendar.add reminders.create	calendar.add reminders.create
+massive-9069	calendar.events	calendar.events	calendar.events
+massive-9164	calendar.events	calendar.events	calendar.events
+massive-9179	reminders.create calendar.add	reminders.create calendar.add	reminders.create calendar.add
+massive-9189	reminders.create	reminders.create	reminders.create
+massive-9709	media.control	media.control	media.control
+massive-9712	media.control music.play	media.control music.play	media.control
+massive-9743	music.play media.control	media.control music.play	media.control music.play
+massive-9765	media.control music.play	media.control music.play	media.control apps.open
+massive-9822	music.play	music.play	music.play
+massive-9838	music.play	music.play	music.play media.control
+massive-9926	web.search	web.search	web.search
+massive-10017	web.search	web.search	web.search
+massive-10020	web.search	web.search	web.search notes.search
+massive-10041	web.search	web.search	web.search
+massive-10058	convert.unit	convert.unit	convert.unit
+massive-10086	web.search	web.search	web.search
+massive-10135	web.search	web.search	web.search
+massive-10143	web.search	web.search	web.search
+massive-10169	web.search	web.search	web.search notes.search
+massive-10195	web.search	web.search	web.search
+massive-10210	none	none	none
+massive-10237	web.search	web.search	web.search
+massive-10279	none apps.open	apps.open none	apps.open none
+massive-10290	none apps.open	apps.open none	apps.open none
+massive-10291	none apps.open	apps.open none	apps.open none
+massive-10364	none apps.open	apps.open none	apps.open none
+massive-10374	none apps.open	apps.open none	apps.open none
+massive-10397	none apps.open	apps.open none	apps.open none
+massive-10449	calendar.events none reminders.cancel	calendar.events reminders.cancel none	calendar.events reminders.cancel none
+massive-10450	lists.show	lists.show	lists.show
+massive-10457	lists.add	lists.add	lists.add
+massive-10458	lists.remove	lists.remove none	lists.remove
+massive-10470	lists.remove	lists.remove none	lists.remove
+massive-10506	lists.show	lists.show	lists.show
+massive-10520	lists.remove	lists.remove	lists.remove
+massive-10551	lists.show reminders.list	lists.show reminders.list	lists.show reminders.list
+massive-10589	lists.remove	lists.remove none	lists.remove
+massive-10602	music.play none	music.play none	apps.open music.play none
+massive-10614	lists.remove none	lists.remove none	lists.remove none
+massive-10672	lists.show	lists.show	lists.show none
+massive-10685	lists.show	lists.show	lists.show
+massive-10700	lists.add	lists.add	lists.add
+massive-10730	lists.show	lists.show	lists.show
+massive-10732	lists.remove	lists.remove	lists.remove
+massive-10763	lists.add	lists.add	lists.add
+massive-10767	lists.show	lists.show	lists.show
+massive-10830	lists.show	lists.show	lists.show
+massive-10870	lists.add	lists.add	lists.add
+massive-10883	lists.remove	lists.remove none	lists.remove assistant.help
+massive-10886	lists.show	lists.show	lists.show
+massive-10889	lists.show	lists.show	lists.show
+massive-10896	lists.remove	lists.remove	lists.remove
+massive-10952	lists.remove	lists.remove none	lists.remove
+massive-10965	lists.show	lists.show	lists.show reminders.list
+massive-10967	lists.show	lists.show	lists.show
+massive-10988	lists.remove	lists.remove	lists.remove
+massive-11004	lists.show	lists.show	lists.show
+massive-11014	lists.add	lists.add	lists.add
+massive-11020	lists.remove	lists.remove none	lists.remove
+massive-11045	lists.show screens.open	lists.show	lists.show
+massive-11070	lists.show	lists.show	lists.show
+massive-11086	lists.add	lists.add	lists.add
+massive-11122	lists.add	lists.add	lists.add
+massive-11131	lists.remove	lists.remove none	lists.remove
+massive-11245	lists.show	lists.show	lists.show
+massive-11256	lists.show	lists.show	lists.show
+massive-11324	media.control	media.control	media.control
+massive-11338	media.control	media.control	media.control
+massive-11358	media.control	media.control	media.control
+massive-11363	media.control music.play	media.control music.play	media.control
+massive-11377	music.play apps.open	music.play apps.open	apps.open music.play web.search
+massive-11406	media.control	media.control	media.control
+massive-11450	music.play apps.open	music.play apps.open	music.play media.control apps.open
+massive-11463	web.search apps.open	web.search apps.open	web.search apps.open
+massive-11503	none	none	none
+massive-11552	none	none	none
+massive-11557	music.play	music.play apps.open	music.play media.control
+massive-11611	web.search	web.search	web.search
+massive-11617	web.search	web.search	web.search
+massive-11654	map.nearby	map.nearby	map.nearby
+massive-11675	map.nearby	map.nearby	map.nearby
+massive-11729	lists.add notes.create	lists.add notes.create	lists.add notes.create
+massive-11743	web.search	web.search	web.search
+massive-11762	web.search	web.search	web.search
+massive-11851	web.search	web.search	web.search map.nearby
+massive-11906	web.search	web.search	web.search calendar.events
+massive-11933	map.nearby	map.nearby	map.nearby
+massive-11945	map.nearby web.search	map.nearby web.search	map.nearby web.search
+massive-11952	map.nearby	map.nearby	map.nearby
+massive-11962	map.nearby	map.nearby	map.nearby
+massive-11998	web.news web.search	web.news web.search	web.news web.search
+massive-12006	web.news web.search	web.news web.search	web.news web.search
+massive-12144	none apps.open	apps.open none	apps.open none reminders.create
+massive-12177	map.traffic none	map.traffic	map.traffic none
+massive-12181	none apps.open	apps.open none	apps.open none
+massive-12217	none apps.open web.search	apps.open web.search none	apps.open none web.search
+massive-12232	none apps.open	apps.open none	apps.open none navigate.home
+massive-12318	map.eta_saved map.traffic	map.eta_saved map.traffic	map.eta_saved map.traffic
+massive-12325	none web.search	none web.search	web.search none
+massive-12345	map.traffic none	map.traffic	map.traffic none
+massive-12464	none reminders.create apps.open	reminders.create apps.open none	reminders.create apps.open none
+massive-12478	none apps.open	apps.open none	apps.open none
+massive-12575	none apps.open web.search	apps.open web.search moovidos.route none	apps.open none web.search
+massive-12674	map.traffic	map.traffic	map.traffic
+massive-12706	none apps.open web.search	apps.open web.search none	apps.open none web.search
+massive-12711	none apps.open	apps.open none	apps.open none
+massive-12715	none apps.open	apps.open none	apps.open none
+massive-12810	map.traffic	map.traffic	map.traffic
+massive-12877	none apps.open	apps.open none	apps.open none reminders.create
+massive-12885	map.traffic	map.traffic	map.traffic map.eta
+massive-12888	none apps.open reminders.create	apps.open reminders.create none	apps.open none reminders.create
+massive-12899	none apps.open	apps.open web.search none	apps.open none
+massive-12904	none apps.open	apps.open none	apps.open none
+massive-12947	web.search	web.search	web.search
+massive-12977	apps.open web.search	apps.open web.search	web.search apps.open
+massive-13022	web.search	web.search	web.search
+massive-13071	calc.evaluate	calc.evaluate	calc.evaluate
+massive-13084	web.search	web.search translate.text	web.search
+massive-13085	translate.text web.search none	translate.text web.search none	translate.text none
+massive-13139	web.search	web.search	web.search
+massive-13280	web.search	web.search	web.search
+massive-13284	web.search none	web.search none	web.search none
+massive-13353	none	none	none
+massive-13387	web.search	web.search translate.text	web.search
+massive-13469	none	none assistant.hello	none
+massive-13490	none web.search	web.search none	web.search web.weather none
+massive-13496	web.search	web.search	web.search
+massive-13515	web.search	web.search	web.search
+massive-13517	none calendar.add	none calendar.add	calendar.add none reminders.create
+massive-13522	none web.search	web.search none	web.search none
+massive-13533	none	none phone.call	none
+massive-13540	web.search	web.search	web.search
+massive-13544	web.search none	none web.search	none web.search
+massive-13576	calendar.events	calendar.events	calendar.events reminders.list
+massive-13587	none	none	none settings.open
+massive-13645	none navigate.to	navigate.to none	navigate.to none
+massive-13647	web.rates	web.rates	web.rates web.search
+massive-13651	none	none web.search	none
+massive-13667	map.show web.search	map.show web.search	map.show
+massive-13704	web.search	web.search	web.search
+massive-13708	web.rates web.search	web.rates web.search	web.rates web.search
+massive-13710	web.search map.eta_between	map.eta_between web.search	map.eta_between web.search
+massive-13724	web.search	web.search	web.search
+massive-13756	web.search	web.search	web.search
+massive-13788	web.search	web.search	web.search
+massive-13806	web.search	web.search	web.search
+massive-13836	none web.search	web.search none	none web.search
+massive-13842	web.search map.eta_between	map.eta_between web.search	map.eta_between web.search
+massive-13892	none web.search	web.search none	web.search none
+massive-13919	web.search	web.search	web.search
+massive-13924	web.search	web.search	web.search
+massive-14078	web.search	web.search	web.search
+massive-14207	web.search	web.search	web.search
+massive-14267	calc.evaluate	calc.evaluate	calc.evaluate
+massive-14291	web.search	web.search	web.search
+massive-14301	none web.search	none web.search	web.search none
+massive-14358	web.search	web.search	web.search
+massive-14361	web.search	web.search	web.search
+massive-14380	web.search	web.search	web.search
+massive-14384	web.search	web.search	web.search
+massive-14393	web.search web.news	web.news web.search	web.search web.news
+massive-14452	web.search	web.search none	web.search
+massive-14492	web.search translate.text	web.search translate.text	web.search translate.text
+massive-14516	web.search	web.search	web.search
+massive-14527	web.rates	web.rates	web.rates web.search
+massive-14541	web.search none contacts.show	web.search contacts.show none	web.search contacts.show
+massive-14542	web.search none	web.search none	web.search contacts.show
+massive-14565	web.search web.news	web.search web.news	web.search web.news
+massive-14574	web.search	web.search	web.search
+massive-14657	web.search	web.search	web.search
+massive-14708	web.search none apps.open	web.search apps.open	web.search apps.open none
+massive-14737	web.search	web.search	web.search
+massive-14744	web.search	web.search	web.search
+massive-14745	web.search	web.search translate.text	web.search
+massive-14764	web.search	web.search none	web.search
+massive-14775	web.search	web.search	web.search
+massive-14808	web.rates web.search	web.rates web.search	web.rates web.search
+massive-14849	calc.evaluate	calc.evaluate	calc.evaluate
+massive-14852	web.search	web.search	web.search
+massive-14882	web.rates	web.rates	web.rates web.search
+massive-14888	none	none	none
+massive-14918	web.search	web.search	web.search
+massive-14920	web.search	web.search	web.search
+massive-14946	web.search	web.search	web.search
+massive-14950	none	none web.search	none
+massive-14952	web.rates	web.rates	web.rates web.search
+massive-14953	web.search translate.text	web.search translate.text	web.search translate.text
+massive-14971	web.search	web.search	web.search
+massive-15033	web.rates web.search	web.rates web.search	web.rates web.search
+massive-15057	web.search	web.search	web.search
+massive-15064	web.search calc.evaluate none	calc.evaluate web.search none	calc.evaluate web.search none
+massive-15093	web.search	web.search	web.search
+massive-15157	notifications.from	notifications.from calls.from	notifications.from
+massive-15174	none apps.open notifications.read	apps.open notifications.read none	apps.open notifications.read none
+massive-15182	apps.open none web.news	web.news apps.open web.search	apps.open web.news none
+massive-15242	none apps.open	apps.open none	apps.open none
+massive-15245	none apps.open	apps.open none	apps.open none
+massive-15247	none apps.open	apps.open none	apps.open none
+massive-15258	none apps.open	apps.open none	apps.open none web.news
+massive-15294	none apps.open notifications.read	apps.open notifications.read web.news none	apps.open none notifications.read
+massive-15301	web.search none	web.search apps.open none	web.search
+massive-15319	none apps.open	apps.open none	apps.open none
+massive-15342	none apps.open	apps.open none	apps.open none
+massive-15370	none apps.open	apps.open none	apps.open none
+massive-15455	none apps.open	apps.open none	apps.open none
+massive-15471	none apps.open notes.create	apps.open notes.create none	apps.open notes.create none
+massive-15475	none apps.open	none apps.open	none apps.open phone.call
+massive-15478	none apps.open web.search	apps.open web.search none	apps.open web.search none
+massive-15538	none apps.open	apps.open none	apps.open none
+massive-15541	none apps.open	apps.open none	apps.open none
+massive-15596	none apps.open	apps.open none	apps.open none
+massive-15625	none apps.open	apps.open none	apps.open none
+massive-15630	none apps.open	apps.open none	apps.open none
+massive-15632	none apps.open	apps.open none	apps.open none
+massive-15695	none apps.open	apps.open none	apps.open none
+massive-15778	none apps.open	apps.open none	apps.open none
+massive-15798	none apps.open notifications.read	apps.open notifications.read none	apps.open notifications.read none
+massive-15805	none apps.open	apps.open none	apps.open none sms.compose
+massive-15812	calendar.events web.search	calendar.events web.search notifications.from	calendar.events web.search notes.search
+massive-15897	none apps.open	apps.open none	apps.open none
+massive-15910	none apps.open notifications.read	apps.open notifications.read none	apps.open notifications.read none
+massive-16007	none notifications.from apps.open	notifications.from apps.open none	notifications.from none apps.open
+massive-16020	none notifications.read apps.open	notifications.read apps.open none	notifications.read apps.open none
+massive-16025	none apps.open	apps.open none	apps.open none sms.compose
+massive-16083	none apps.open notifications.read	apps.open notifications.read none	apps.open notifications.read none
+massive-16090	none notifications.read apps.open	notifications.read apps.open none	notifications.read apps.open none
+massive-16140	none apps.open notifications.read	apps.open notifications.read none	apps.open notifications.read none
+massive-16173	none apps.open	apps.open none	apps.open none sms.compose
+massive-16214	none apps.open notifications.read	apps.open notifications.read none	apps.open notifications.read none
+massive-16232	none apps.open notifications.reply	apps.open notifications.reply none	apps.open notifications.reply none
+massive-16286	none apps.open	apps.open none	apps.open none sms.compose
+massive-16319	none apps.open	apps.open notifications.reply none	apps.open none
+massive-16386	none apps.open notifications.read	apps.open notifications.read none	apps.open notifications.read none
+massive-16407	none apps.open notifications.read	apps.open notifications.read none	apps.open notifications.read none
+massive-16421	none notifications.read apps.open	notifications.read apps.open none	notifications.read apps.open none
+massive-16442	none apps.open	apps.open none	apps.open none
+massive-16479	none apps.open notifications.reply	apps.open notifications.reply none	apps.open notifications.reply none
+massive-16525	none apps.open notifications.from	apps.open notifications.from none	apps.open notifications.from none
+massive-16573	none apps.open	apps.open none	apps.open none
+massive-16723	none apps.open notifications.from	notifications.from apps.open none	apps.open notifications.from none
+massive-16726	none apps.open	apps.open none	apps.open none
+massive-16745	none notifications.from apps.open	notifications.from apps.open none	notifications.from apps.open none
+massive-16768	none apps.open notifications.from	apps.open notifications.from none	apps.open notifications.from none
+massive-16769	none apps.open	apps.open contacts.show none	apps.open none
+massive-16770	contacts.show	contacts.show	contacts.show contacts.number
+massive-16774	none apps.open	apps.open none	apps.open none
+massive-16788	none apps.open	apps.open none	apps.open none
+massive-16829	apps.open none notifications.reply	apps.open notifications.reply whatsapp.send sms.compose	notifications.reply apps.open none
+massive-16848	none apps.open	apps.open none	apps.open none
+massive-16877	none notifications.read apps.open	notifications.read apps.open none	notifications.read apps.open none
+massive-16903	none apps.open	apps.open none	apps.open notifications.reply none
+massive-16929	none apps.open	apps.open none	apps.open notifications.reply none
+massive-16991	none notifications.from apps.open	notifications.from apps.open none	notifications.from apps.open none
+massive-17006	none notifications.read apps.open	notifications.read apps.open none	notifications.read apps.open none
+massive-17080	none apps.open	apps.open none	apps.open none
+massive-17140	none apps.open notifications.reply	apps.open notifications.reply none	none apps.open notifications.reply

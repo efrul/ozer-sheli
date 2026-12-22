@@ -155,6 +155,10 @@ and blunt, digits and number words, an English app name, a typo or a speech-reco
 `params` on at least two or three, so slot boundaries are tested. Negatives are the near misses from neighboring tools,
 not random sentences: they are what keeps two tools from fighting over the same request.
 
+From engine 0.6 a tool may also have `phrasings`: requests that the sentences do not match, which only the learned layer
+learns from, so that it can offer the tool ("התכוונתם ל…?"). Forty requests in the words of forty different people help a
+lot (`references/format.md` §10). They need `engine: ">=0.6.0"`. In this repo write them in `nlu-data/phrasings` instead.
+
 ### 8. Validate and test
 
 Inside the repo:

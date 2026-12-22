@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.nlu.slots
 
+import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.TimePreference
 import java.time.LocalDateTime
 
@@ -17,13 +18,21 @@ internal object MeaningfulWords {
         "הבא", "הבאה", "הקרוב", "הקרובה", "שבוע", "חודש", "שנה",
     )
 
+    private val today = SlotWords.key("היום")
+
+    /** Whether [words] say no value of [type] alone. "היום" is a date where a date is looked for. */
+    fun isWeak(words: List<String>, type: SlotType? = null): Boolean {
+        val key = SlotWords.key(words.singleOrNull() ?: return false)
+        return key in weak && !(type == SlotType.DATE && key == today)
+    }
+
     /** Any fixed moment: only whether the words read as a value matters, not which. */
     private val NOW: LocalDateTime = LocalDateTime.of(2026, 1, 1, 12, 0)
 
     fun isValue(text: String, now: LocalDateTime = NOW): Boolean {
         val words = SlotWords.words(text)
         if (words.isEmpty()) return false
-        if (words.size == 1 && SlotWords.key(words[0]) in weak) return false
+        if (isWeak(words)) return false
         if (words.all { SlotWords.isBareProclitic(it) }) return false
         return HebrewDurations.parseWords(words) != null ||
             HebrewTimes.parseWords(words, now, TimePreference.FUTURE) != null ||

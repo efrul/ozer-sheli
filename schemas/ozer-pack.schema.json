@@ -158,6 +158,12 @@
           "items": { "$ref": "#/$defs/negative" },
           "description": "Requests that must not match the tool. 3 or more recommended."
         },
+        "phrasings": {
+          "type": "array",
+          "maxItems": 200,
+          "items": { "type": "string", "minLength": 1 },
+          "description": "Requests that the sentences do not have to match: only the learned layer learns from them. Engine 0.6.0."
+        },
         "followups": {
           "type": "array",
           "maxItems": 3,

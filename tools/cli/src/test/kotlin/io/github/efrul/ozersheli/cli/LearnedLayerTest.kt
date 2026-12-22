@@ -1,0 +1,86 @@
+package io.github.efrul.ozersheli.cli
+
+import io.github.efrul.ozersheli.nlu.learned.LearningLine
+import io.github.efrul.ozersheli.nlu.learned.ToolNet
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import org.junit.jupiter.api.Assertions.assertArrayEquals
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+import kotlin.io.path.appendText
+import kotlin.io.path.bufferedReader
+import kotlin.io.path.inputStream
+import kotlin.io.path.readBytes
+import kotlin.io.path.writeText
+
+/** `ozer learn`, and `--learned` of `ozer run` and `ozer bench`, on the fixture repository. */
+class LearnedLayerTest {
+    @TempDir
+    lateinit var dir: Path
+
+    @Test
+    fun `learn writes the network and its lines, the same on every run`() {
+        val repo = Fixtures.repo(dir)
+        val run = runCli(repo, "learn", "-o", "build/learned")
+        assertEquals(ExitCode.OK, run.code, run.toString())
+        assertTrue(run.out.contains("Learned 2 tools from "), run.out)
+        val net = repo.resolve("build/learned/net.bin")
+        assertEquals(
+            setOf("sample.calc", "sample.note", ToolNet.NONE, "none/coffee"),
+            net.inputStream().use(ToolNet::read).tools.toSet(),
+        )
+
+        val lines = repo.resolve("build/learned/lines.tsv").bufferedReader().use(LearningLine::readAll)
+        // An example, a request written in each of two ways, one that no tool answers, two of people, and those made from
+        // the sentences.
+        assertTrue(LearningLine("כמה זה שבע כפול שש", "sample.calc") in lines, lines.toString())
+        assertTrue(LearningLine("שלא אשכח להתקשר לרופא", "sample.note") in lines, lines.toString())
+        assertTrue(LearningLine("יש לי בראש משהו שאסור לשכוח", "sample.note") in lines, lines.toString())
+        assertTrue(LearningLine("ספר לי סיפור", ToolNet.NONE) in lines, lines.toString())
+        assertTrue(LearningLine("כמה זה עשר ועוד חמש", "sample.calc") in lines, lines.toString())
+        assertTrue(LearningLine("תכין לי קפה", "none/coffee") in lines, lines.toString())
+        assertTrue(lines.count { it.tool == "sample.note" } > 12, lines.toString())
+
+        assertEquals(ExitCode.OK, runCli(repo, "learn", "-o", "build/again").code)
+        assertArrayEquals(net.readBytes(), repo.resolve("build/again/net.bin").readBytes())
+    }
+
+    @Test
+    fun `run and bench show what the layer does`() {
+        val repo = Fixtures.repo(dir)
+        assertEquals(ExitCode.OK, runCli(repo, "learn", "-o", "learned").code)
+        val run = runCli(repo, "run", "כמה זה 2 ועוד 3", "--learned", "learned")
+        assertEquals(ExitCode.OK, run.code, run.toString())
+        assertTrue(run.out.contains(Regex("learned layer: sample\\.\\w+ [01]\\.\\d\\d")), run.out)
+        val json = Json.parseToJsonElement(runCli(repo, "run", "כמה זה 2 ועוד 3", "--learned", "learned", "--json").out)
+        assertEquals(2, json.jsonObject["guess"]!!.jsonObject["tools"]!!.jsonArray.size)
+        val without = Json.parseToJsonElement(runCli(repo, "run", "כמה זה 2 ועוד 3", "--json").out)
+        assertTrue("guess" !in without.jsonObject)
+
+        val bench = runCli(repo, "bench", "--learned", "learned")
+        assertTrue(bench.out.contains("What the assistant does, without the learned layer → with it:"), bench.out)
+        assertTrue(bench.out.contains(Regex("runs the tool +\\d+\\.\\d% → \\d+\\.\\d%")), bench.out)
+    }
+
+    @Test
+    fun `what cannot be read is said with its line`() {
+        val repo = Fixtures.repo(dir)
+        val tools = repo.resolve("nlu-data/phrasings/tools.jsonl")
+        tools.appendText("""{"tool": "sample.gone", "text": "משהו"}""" + "\n")
+        val gone = runCli(repo, "learn", "-o", "learned")
+        assertEquals(ExitCode.FAILURE, gone.code, gone.toString())
+        assertTrue(gone.err.contains("tools.jsonl:5: no installed pack has 'sample.gone'"), gone.err)
+        tools.writeText("not a row\n")
+        val broken = runCli(repo, "learn", "-o", "learned")
+        assertTrue(broken.err.contains("tools.jsonl:1: cannot be read"), broken.err)
+
+        assertEquals(ExitCode.USAGE, runCli(repo, "learn").code)
+        val missing = runCli(repo, "run", "כמה זה 2 ועוד 3", "--learned", "nowhere")
+        assertEquals(ExitCode.FAILURE, missing.code, missing.toString())
+        assertTrue(missing.err.contains("Run ozer learn"), missing.err)
+    }
+}

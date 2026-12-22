@@ -1,0 +1,36 @@
+package io.github.efrul.ozersheli.cli
+
+import io.github.efrul.ozersheli.nlu.Interpretation
+import io.github.efrul.ozersheli.skills.ParamValues
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+/**
+ * What `ozer bench --rows FILE` writes: one JSON object for every line but the compound ones, with everything the rules
+ * read in it. tools/nlu-eval/rules_and_model.py puts a model's answer next to it (docs/nlu/evaluation.md §5).
+ */
+object BenchRows {
+    /** The JSONL text of [results], in their order. */
+    fun render(results: List<CaseResult>): String =
+        results.filter { it.case.group != BenchGroup.COMPOUND }.joinToString("") { "${row(it)}\n" }
+
+    private fun row(result: CaseResult): JsonObject = buildJsonObject {
+        put("id", result.case.id)
+        put("group", BenchResults.key(result.case.group))
+        put("text", result.case.text)
+        put("tool", result.case.tool)
+        put("executed", result.executed)
+        put("readings", JsonArray(result.readings.map(::reading)))
+    }
+
+    private fun reading(found: Interpretation): JsonObject = buildJsonObject {
+        put("tool", found.toolId)
+        put("score", found.score)
+        put("params", JsonObject(ParamValues.toJson(found.params)))
+        put("missing", JsonArray(found.missing.map(::JsonPrimitive)))
+        put("unparsed", JsonArray(found.unparsed.map(::JsonPrimitive)))
+    }
+}

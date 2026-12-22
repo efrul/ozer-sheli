@@ -1,0 +1,18 @@
+# expect: error:phrasings
+# expect: warning:phrasings
+# expect: error:engine-feature
+format: ozer-pack/1
+id: test.v
+version: 1.0.0
+engine: ">=0.5.0"
+name: { he: "בדיקה" }
+category: tools
+tools:
+  - id: test.v.phrasings
+    name: { he: "ניסוח שהוא גם שלילית, ואחד שהוא כבר דוגמה, במנוע ישן" }
+    params: { text: { type: text, required: true } }
+    run: { builtin: test.echo }
+    sentences: { he: ["תגיד {text}"] }
+    examples: ["תגיד שלום", "תגיד מה נשמע", "תגיד בוקר טוב"]
+    negatives: ["מה אתה אומר"]
+    phrasings: ["בא לי לשמוע שלום", "מה אתה אומר", "תגיד שלום"]

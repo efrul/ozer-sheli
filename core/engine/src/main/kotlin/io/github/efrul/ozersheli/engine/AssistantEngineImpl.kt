@@ -2,16 +2,20 @@ package io.github.efrul.ozersheli.engine
 
 import io.github.efrul.ozersheli.nlu.CompoundInterpretation
 import io.github.efrul.ozersheli.nlu.CompoundKind
+import io.github.efrul.ozersheli.nlu.Guess
 import io.github.efrul.ozersheli.nlu.InstalledApps
 import io.github.efrul.ozersheli.nlu.IntentKind
 import io.github.efrul.ozersheli.nlu.Interpretation
+import io.github.efrul.ozersheli.nlu.Known
 import io.github.efrul.ozersheli.nlu.ListEntry
 import io.github.efrul.ozersheli.nlu.NluConfig
 import io.github.efrul.ozersheli.nlu.RecognitionContext
 import io.github.efrul.ozersheli.nlu.Recognizer
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
+import io.github.efrul.ozersheli.nlu.Source
 import io.github.efrul.ozersheli.nlu.TimePreference
+import io.github.efrul.ozersheli.nlu.ToolGuesser
 import io.github.efrul.ozersheli.nlu.slots.HebrewDateTimes
 import io.github.efrul.ozersheli.nlu.slots.HebrewDates
 import io.github.efrul.ozersheli.nlu.slots.HebrewDurations
@@ -113,6 +117,9 @@ interface PrivacyGate {
  * @property choices the answers the user asked to keep ("תמיד בפרדס"); the app stores them.
  * @property privacy what does not run on a locked phone; null runs everything. Saved automations are not asked about:
  *   what they do was confirmed when they were saved, which also takes an unlocked phone.
+ * @property guesser which tools a request may be about in words that no sentence has (docs/nlu/learned-layer.md §4). It
+ *   never runs a tool: it adds tools to "did you mean", and stops one that it is sure was not meant. Null when there is
+ *   none.
  */
 data class EngineOptions(
     val filters: TemplateFilters = TemplateFilters.STANDARD,
@@ -130,6 +137,7 @@ data class EngineOptions(
     val known: () -> Map<String, InstalledApps> = { emptyMap() },
     val choices: ChoiceStore = MemoryChoiceStore(),
     val privacy: PrivacyGate? = null,
+    val guesser: ToolGuesser? = null,
     /**
      * Where a request is read: by default where the call came from. On a phone it takes a moment, in which the screen
      * would stand still, so the app gives a dispatcher in the background. The tools always run where the call came from.
@@ -146,6 +154,9 @@ data class EngineOptions(
  * - Score ≥ execute with a margin ≥ marginThreshold over the next tool, or a smaller lead by a more specific reading
  *   ([NluConfig.isClearWinner]): run. Between suggest and execute, or a small margin: one candidate is confirmed
  *   (`NeedsConfirmation`), several become `DidYouMean`. Below suggest: `NotUnderstood`.
+ * - [EngineOptions.guesser] knows more words than the sentences do: what it thinks was meant joins the "did you mean", also
+ *   when nothing was read ([NluConfig.offers]), and when it is sure of another tool than the one that would run, the
+ *   assistant asks which of the two it is ([NluConfig.doubts]).
  * - A missing required value gives `NeedsInput` with the param's `ask` and `suggest`; the next request answers it
  *   within [EngineOptions.dialogTimeout]. "בטל" or "עזוב" drops the question. An answer from a list may be kept
  *   ("תמיד בפרדס"), and is then not asked for again ([EngineOptions.choices]).
@@ -197,6 +208,8 @@ class DefaultAssistantEngine(
 
     /** The question a kept answer last answered, for "תשאלו אותי בכל פעם" when no action is open any more. */
     private var lastKept: String? = null
+
+    private val decisions = Decisions(recognizer, registry, config, options.guesser)
 
     /** What the assistant last said or asked, for `assistant.repeat` ("חזור על זה"). */
     private var lastSaid: String? = null
@@ -582,14 +595,15 @@ class DefaultAssistantEngine(
                 return handleCompound(compound, best.text, now)
             }
         }
-        if (top == null || top.score < config.suggestThreshold) return Response.NotUnderstood(Texts.NOT_UNDERSTOOD)
-        val runnerUp = best.results.drop(1).firstOrNull { it.toolId != top.toolId }
-        // Part of the request carries a value no slot took ("לעשרים דקות"): say what was understood, and ask (U12).
-        if (top.unparsed.isNotEmpty() && top.toolId in registry && runnerUp?.score?.let { it < top.score } != false) {
-            return partly(top, best.text, now)
+        val understood = top != null && top.score >= config.suggestThreshold
+        val said = if (understood) best.text else reading { decisions.likeliest(hypotheses, RANK_WEIGHTS) } ?: best.text
+        val results = if (understood) best.results else emptyList()
+        val decision = reading { decisions.decide(said, results, context) } ?: Decision.Ask(emptyList())
+        return when (decision) {
+            is Decision.Run -> proceed(decision.reading, said, now, confirmed = false)
+            is Decision.RunPart -> partly(decision.reading, said, now)
+            is Decision.Ask -> offer(decision.options, said, now)
         }
-        if (config.isClearWinner(top, runnerUp)) return proceed(top, best.text, now, confirmed = false)
-        return clarify(best.results, best.text, now)
     }
 
     /** "לא" or "לא תודה" with nothing asked: "בסדר.", and the last run is no longer open to corrections. */
@@ -627,6 +641,9 @@ class DefaultAssistantEngine(
         val asked = Interpretation(toolId, emptyMap(), score = 1.0, missing = listOf(param))
         val value = hypotheses.firstNotNullOfOrNull { options.answers.parse(it, spec, listEntries(tool, spec), now) }
         if (value == null) {
+            // Chosen from what was only guessed: what the words do say is kept, and the rest is asked for.
+            val said = reading { recognizer.readAs(toolId, text, context) }
+            if (said != null && said.params.isNotEmpty()) return proceed(said, text, now, confirmed = false)
             remember(asked, now)
             question = Question(asked, text, param, confirmed = false, now)
             return ask(tool, param, retry = false)
@@ -693,17 +710,8 @@ class DefaultAssistantEngine(
         return Response.NeedsConfirmation(Texts.partly(summary, top.unparsed), texts.card(top.toolId, summary), token)
     }
 
-    /** Medium confidence: confirm the only candidate, or offer the candidates. */
-    private suspend fun clarify(results: List<Interpretation>, utterance: String, now: LocalDateTime): Response {
-        val offered = results.filter { it.score >= config.suggestThreshold && it.toolId in registry }
-            .distinctBy { it.toolId }
-        // A reading that lacks a required value is offered only as the best one, alone: "תתקשר" may be a call to
-        // someone, and is never offered as an emergency call to a service nobody named (U13).
-        val candidates = when {
-            offered.isEmpty() -> offered
-            offered.first().missing.isNotEmpty() -> offered.take(1)
-            else -> offered.filter { it.missing.isEmpty() }
-        }.take(MAX_CHOICES)
+    /** Asks which of [candidates] was meant: the only one is confirmed, and several are a choice. */
+    private suspend fun offer(candidates: List<Interpretation>, utterance: String, now: LocalDateTime): Response {
         candidates.firstOrNull()?.let { remember(it, now) }
         if (candidates.isEmpty()) return Response.NotUnderstood(Texts.NOT_UNDERSTOOD)
         val locked = lockedOut()
@@ -1419,6 +1427,7 @@ class DefaultAssistantEngine(
         const val UNDO = "assistant.undo"
         const val HELP = "assistant.help"
         const val REPEAT = "assistant.repeat"
+
         const val MAX_RESULTS = 5
 
         /** Readings of a request for one tool: enough that its own is among them behind stronger ones of others. */

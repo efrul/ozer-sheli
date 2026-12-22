@@ -1,7 +1,7 @@
 # מפת הפרויקט
 
 > מה נמצא איפה. **חובה לעדכן** כשמוסיפים, מעבירים או מוחקים תיקייה או מודול ([חובת תיעוד](dev/documentation.md)).
-> ה-CI בודק שכל תיקייה ברמה העליונה וכל מודול Gradle מופיעים כאן. עודכן: 2026-12-21
+> ה-CI בודק שכל תיקייה ברמה העליונה וכל מודול Gradle מופיעים כאן. עודכן: 2026-12-22
 
 ## מבט על
 
@@ -81,11 +81,12 @@ ozer-sheli/
 ├── schemas/                  סכמות JSON: ozer-pack, ozer-plan, ozer-model, ozer-update, ozer-catalog, ozer-log, ozer-app-query
 ├── nlu-data/
 │   ├── he/                   פעלים, מילות מילוי, מחברים, שמות אפליקציות, בלבולי זיהוי, מלכודות
+│   ├── phrasings/            חומר הלימוד של השכבה הלומדת (0.6): 16,978 בקשות כתובות לכל הכלים, ו-9,608 של אנשים
 │   └── benchmark/            מבחן ההבנה: he/*.jsonl, baseline.json, results/, ומבחנים נפרדים ב-blind/ וב-massive/
 │
 ├── tools/
-│   ├── cli/                  :tools:cli  הכלי ozer: validate, test, run, pack, bench
-│   ├── nlu-eval/             סקריפטי Python להערכת מודלים ולבניית מבחנים
+│   ├── cli/                  :tools:cli  הכלי ozer: validate, test, run, pack, bench, learn
+│   ├── nlu-eval/             סקריפטי Python להערכת מודלים, להכנת המודל של 0.6 ולבניית מבחנים
 │   ├── docs-check/           בדיקת התיעוד ב-CI (קישורים, עוגנים, מפת פרויקט, CHANGELOG)
 │   ├── places/               בונה את רשימת היישובים של "איפה אני" מ-GeoNames (CC BY 4.0) לקובץ ב-core/builtins
 │   ├── release/              גרסה ו-versionCode, הערות שחרור, update.json ו-catalog.json, יצירת מפתחות
@@ -114,6 +115,7 @@ ozer-sheli/
 | לדעת מה אפשר לשלוח לאפליקציה מסוימת או לקבל ממנה | [מחקר: בדיקה במכשיר](research/app-integrations.md) + [חיבור לאפליקציות אחרות](skills-system/integrations.md) |
 | להוסיף יכולת Android חדשה | builtin ב-`android/app/.../executors` + [builtins.md](skills-system/builtins.md) |
 | לשפר את ההבנה העברית | `core/nlu` + `nlu-data/he` + מבחן ב-`nlu-data/benchmark` |
+| לשפר את מה שמוצע כשהכללים לא מבינים | בקשות ב-`nlu-data/phrasings`; הקוד ב-`core/nlu/.../learned`, ההחלטה ב-`Decisions` ב-`core/engine`, והלמידה בטלפון ב-`android/app/.../assist/LearnedLayer.kt` + [learned-layer.md](nlu/learned-layer.md) |
 | לשנות צבע, צורה או גופן | `android/designsystem` + [שפת העיצוב](design/README.md) |
 | לשנות מסך | `android/app/.../ui/<screen>` + [screens.md](design/screens.md) + צילומי הייחוס ב-`android/app/src/test/screenshots/` |
 | להוסיף פעולה לאריחים, לשבבים ולווידג'ט, או לשנות מה נגיעה עושה | `android/data/.../data/action` (`Action`, ‏`ActionCatalog`, ‏`PersonalActions`) + `android/app/.../actions` + העורך ב-`android/app/.../ui/actions` + [ADR-0019](adr/0019-one-action-model.md) |

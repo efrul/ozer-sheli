@@ -269,6 +269,7 @@ internal object PackSchema {
                 "sentences" to Field(sentences),
                 "examples" to Field(ListShape(example)),
                 "negatives" to Field(ListShape(negative)),
+                "phrasings" to Field(ListShape(nonEmptyText)),
                 "followups" to Field(ListShape(followup)),
                 "rows" to Field(rows),
             ),

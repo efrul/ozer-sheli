@@ -135,6 +135,8 @@ data class Tool(
     val sentences: Sentences? = null,
     val examples: List<Example> = emptyList(),
     val negatives: List<Negative> = emptyList(),
+    /** Requests that only the learned layer learns from (pack-format.md §5.8): the sentences do not have to match them. */
+    val phrasings: List<String> = emptyList(),
     /** Chips under the result card after the tool succeeded (pack-format.md §5.9). */
     val followups: List<FollowUpSpec> = emptyList(),
     /** The answer as rows (pack-format.md §5.10), one for each item of a list in the result. */

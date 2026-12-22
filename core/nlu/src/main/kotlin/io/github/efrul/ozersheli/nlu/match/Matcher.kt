@@ -84,12 +84,17 @@ internal class MatchContext(
         val cached = typedCache[key]
         if (cached != null) return cached as? ParsedSlot
         val words = lattice.spanWords(start, end)
-        val at = if (spec.type == SlotType.TIME) startOfTomorrow ?: now else now
-        val parsed = parsers[scope].parse(spec, words, lattice.spanRaw(start, end), at)
+        val parsed = parse(scope, spec, words, lattice.spanRaw(start, end))
             ?.takeUnless { spec.type == SlotType.WEEKDAYS && loneEvery(words) && !beforePartOfDay(end) }
             ?.takeUnless { spec.type in NUMBERS && continuesNumber(start, words) }
         typedCache[key] = parsed ?: NONE
         return parsed
+    }
+
+    /** [words], said as [raw], as a value of [spec]: also words that do not stand together in the request. */
+    fun parse(scope: Int, spec: SlotSpec, words: List<String>, raw: String): ParsedSlot? {
+        val at = if (spec.type == SlotType.TIME) startOfTomorrow ?: now else now
+        return parsers[scope].parse(spec, words, raw, at)
     }
 
     /**
@@ -232,6 +237,14 @@ internal class MatchContext(
         if (!negation || lattice.offsetOf(unit.to) != 0) return false
         val next = lattice.tokens.getOrNull(lattice.tokenOf(unit.to)) ?: return false
         return next.type == TokenType.WORD && next.key in commandForms
+    }
+
+    /** Whether the word before [node] says the word there in the negative ("אל תדליק", "לא שקט"). */
+    fun afterNegation(node: Int): Boolean {
+        var k = lattice.tokenOf(node) - 1
+        while (k >= 0 && lattice.tokens[k].type == TokenType.PUNCT) k--
+        val key = lattice.tokens.getOrNull(k)?.key ?: return false
+        return key in negations || (key.length > 1 && key[0] == 'ו' && key.substring(1) in negations)
     }
 
     /**

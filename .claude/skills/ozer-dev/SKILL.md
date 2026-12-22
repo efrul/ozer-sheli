@@ -26,11 +26,11 @@ The short version:
 | Path | What | Hard rule |
 |---|---|---|
 | `core/{nlu,skills,engine,builtins}` | Pure Kotlin/JVM core | No `android.*` imports (ADR-0003). No network. |
-| `tools/cli` | The `ozer` CLI: `validate`, `test`, `run`, `pack`, `bench` | Runs the same core code as the app |
+| `tools/cli` | The `ozer` CLI: `validate`, `test`, `run`, `pack`, `bench`, `learn` | Runs the same core code as the app |
 | `android/{designsystem,data,widgets,app}` | Compose M3 Expressive app, Room, Glance widgets | `INTERNET` only for the updater |
 | `skills/<pack-id>/` | Skill packs (`pack.yaml`) and `categories.yaml` | Capabilities are data first (ADR-0004) |
 | `schemas/` | JSON Schemas for every format | Formats are contracts |
-| `nlu-data/` | Hebrew lexicon (`he/`) and the NLU benchmark (`benchmark/he/`) | Benchmark is written blind to the templates |
+| `nlu-data/` | Hebrew lexicon (`he/`), what the learned layer learns from (`phrasings/`) and the NLU benchmark (`benchmark/he/`) | Benchmark is written blind to the templates |
 | `docs/` | All documentation, in Hebrew, plus ADRs | Updated in the same PR as the change |
 | `design/` | HTML design sketches and screenshots | |
 

@@ -1,0 +1,318 @@
+package io.github.efrul.ozersheli.engine
+
+import io.github.efrul.ozersheli.engine.EngineFixtures.NOW
+import io.github.efrul.ozersheli.engine.EngineFixtures.interpretation
+import io.github.efrul.ozersheli.nlu.Guess
+import io.github.efrul.ozersheli.nlu.InstalledApps
+import io.github.efrul.ozersheli.nlu.Interpretation
+import io.github.efrul.ozersheli.nlu.LikelyTool
+import io.github.efrul.ozersheli.nlu.SlotType
+import io.github.efrul.ozersheli.nlu.SlotValue
+import io.github.efrul.ozersheli.nlu.ToolGuesser
+import io.github.efrul.ozersheli.skills.InstalledPack
+import io.github.efrul.ozersheli.skills.PackLoader
+import io.github.efrul.ozersheli.skills.SkillRegistry
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import java.time.LocalTime
+
+/**
+ * What the assistant does with tools that were guessed ([EngineOptions.guesser], docs/nlu/learned-layer.md §4): it
+ * offers them, asks instead of running when the guess is sure of another tool, and never runs a guess.
+ */
+class GuessedToolsTest {
+    private val more = PackLoader.parsePack(
+        """
+        format: ozer-pack/1
+        id: test.more
+        version: 1.0.0
+        engine: ">=0.1.0"
+        name: { he: "עוד כלים" }
+        category: tools
+        tools:
+          - id: web.search
+            name: { he: "חיפוש ברשת" }
+            params:
+              query: { type: text, required: true, ask: { he: "מה לחפש?" } }
+            run: { intent: { action: android.intent.action.WEB_SEARCH, extras: { query: "{query}" } } }
+            say: { he: "פתחתי חיפוש: {query}" }
+          - id: apps.open
+            name: { he: "פתיחת אפליקציה" }
+            params:
+              app: { type: app, required: true }
+            run: { intent: { action: android.intent.action.MAIN } }
+            say: { he: "פתחתי את {app}" }
+          - id: phone.emergency
+            name: { he: "חיוג לחירום" }
+            params:
+              service: { type: text, required: true }
+            run: { intent: { action: android.intent.action.DIAL } }
+            say: { he: "חייגתי" }
+        """.trimIndent(),
+    ).let { parsed ->
+        check(parsed.issues.isEmpty()) { parsed.issues.joinToString("\n") { it.format() } }
+        parsed.pack!!
+    }
+
+    private val torch = FakeBuiltin("torch.set")
+    private val notes = FakeBuiltin("notes.create")
+    private val launcher = RecordingLauncher()
+
+    private val on = SlotValue.Enum("on", "תדליק")
+    private val milk = SlotValue.Text("לקנות חלב")
+
+    private val recognizer = TableRecognizer(
+        single = mapOf(
+            "תדליק את הפנס" to listOf(interpretation("torch.set", "state" to on)),
+            "תרשום לקנות חלב" to listOf(
+                interpretation("notes.create", "text" to milk, score = 0.8),
+                interpretation("lists.add", "item" to milk, score = 0.75),
+            ),
+            "תזכיר לי לקנות חלב" to listOf(
+                Interpretation("reminders.create", mapOf("text" to milk), 0.92, missing = listOf("when")),
+            ),
+            "תפתח את פנס" to listOf(interpretation("apps.open", "app" to SlotValue.Entity(SlotType.APP, "פנס"))),
+            "פנסס" to listOf(interpretation("apps.open", "app" to SlotValue.Entity(SlotType.APP, "פנס"), score = 0.7)),
+            "תרשום לקנות חלב בשמונה" to listOf(
+                interpretation("notes.create", "text" to milk, score = 0.8).copy(unparsed = listOf("בשמונה")),
+            ),
+            "תתקשר למשטרה" to listOf(interpretation("phone.emergency", "service" to SlotValue.Text("100"))),
+        ),
+        guessed = mapOf(
+            "אני חייבת לקום בשש" to listOf(
+                interpretation("alarm.set", "time" to SlotValue.Time(LocalTime.of(6, 0), "בשש")),
+                Interpretation("reminders.create", emptyMap(), 0.0, missing = listOf("text", "when")),
+            ),
+        ),
+    )
+
+    private var guess = Guess.NOTHING
+    private var apps = InstalledApps.NONE
+    private var gate: PrivacyGate? = null
+
+    private fun likely(vararg tools: Pair<String, Double>) = Guess(tools.map { LikelyTool(it.first, it.second) }, 0.0)
+
+    private fun engine(guesser: ToolGuesser? = ToolGuesser { guess }) = DefaultAssistantEngine(
+        recognizer,
+        SkillRegistry.build(
+            listOf(InstalledPack(EngineFixtures.pack), InstalledPack(more)),
+            builtins = EngineFixtures.specs,
+        ),
+        listOf(torch, notes),
+        launcher,
+        options = EngineOptions(guesser = guesser, apps = { apps }, privacy = gate),
+    )
+
+    private fun request(text: String, vararg alternatives: String) =
+        Request(text, alternatives = alternatives.toList(), now = NOW)
+
+    private suspend fun offered(engine: AssistantEngine, request: Request): List<String> =
+        assertInstanceOf(Response.DidYouMean::class.java, engine.handle(request)).options.map { it.toolId }
+
+    @Test
+    fun `a request that no sentence reads offers what it may be about`() = runTest {
+        guess = likely("alarm.set" to 0.6, "reminders.create" to 0.2, "torch.set" to 0.05, "notes.create" to 0.01)
+        val engine = engine()
+        val asked = assertInstanceOf(Response.DidYouMean::class.java, engine.handle(request("אני חייבת לקום בשש")))
+        assertEquals(listOf("alarm.set", "reminders.create", "torch.set"), asked.options.map { it.toolId })
+        // The value that was said is on the button, and in the alarm.
+        assertEquals("שעון מעורר: 06:00", asked.options.first().label)
+        assertTrue(launcher.launched.isEmpty())
+        val done = engine.handle(Request(asked.options.first().text, tool = "alarm.set", now = NOW))
+        assertEquals("כיוונתי שעון מעורר ל-06:00", assertInstanceOf(Response.Done::class.java, done).say)
+    }
+
+    @Test
+    fun `what a guessed tool lacks is asked for once it is chosen`() = runTest {
+        guess = likely("reminders.create" to 0.7, "alarm.set" to 0.2)
+        val engine = engine()
+        val asked = assertInstanceOf(Response.DidYouMean::class.java, engine.handle(request("אני חייבת לקום בשש")))
+        assertEquals("תזכורת חדשה", asked.options.first().label)
+        val question = engine.handle(Request(asked.options.first().text, tool = "reminders.create", now = NOW))
+        assertEquals("על מה להזכיר?", assertInstanceOf(Response.NeedsInput::class.java, question).question)
+    }
+
+    @Test
+    fun `one likely tool is asked about, and runs on yes`() = runTest {
+        guess = likely("torch.set" to 0.97, "alarm.set" to 0.01)
+        val engine = engine()
+        val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request("חשוך לי פה")))
+        assertEquals("התכוונתם לזה: פנס?", asked.summary)
+        assertTrue(torch.calls.isEmpty())
+        assertInstanceOf(Response.Done::class.java, engine.handle(request("כן")))
+        assertEquals(1, torch.calls.size)
+    }
+
+    @Test
+    fun `a guess that is not sure of anything is not offered`() = runTest {
+        guess = likely("torch.set" to 0.19, "alarm.set" to 0.1)
+        assertInstanceOf(Response.NotUnderstood::class.java, engine().handle(request("קר לי")))
+        guess = Guess.NOTHING
+        assertInstanceOf(Response.NotUnderstood::class.java, engine().handle(request("קר לי")))
+        assertInstanceOf(Response.NotUnderstood::class.java, engine(guesser = null).handle(request("קר לי")))
+    }
+
+    @Test
+    fun `a weak reading that the guess finds unlikely was not understood`() = runTest {
+        guess = likely("torch.set" to 0.1, "notes.create" to 0.001, "lists.add" to 0.001, "apps.open" to 0.001)
+        assertInstanceOf(Response.NotUnderstood::class.java, engine().handle(request("תרשום לקנות חלב")))
+        assertEquals(
+            listOf("notes.create", "lists.add"),
+            offered(engine(guesser = null), request("תרשום לקנות חלב")),
+        )
+        // A name of this device is not among the words that it knows.
+        assertInstanceOf(Response.NotUnderstood::class.java, engine().handle(request("פנסס")))
+        apps = InstalledApps(listOf("פנס"))
+        val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine().handle(request("פנסס")))
+        assertEquals("התכוונתם לזה: פתיחת אפליקציה: פנס?", asked.summary)
+    }
+
+    @Test
+    fun `the guess leads the readings that do not run`() = runTest {
+        guess = likely("reminders.create" to 0.5, "lists.add" to 0.2, "notes.create" to 0.1)
+        assertEquals(
+            listOf("reminders.create", "notes.create", "lists.add"),
+            offered(engine(), request("תרשום לקנות חלב")),
+        )
+        // A reading that the guess finds unlikely is offered only as the first of them.
+        guess = likely("reminders.create" to 0.5, "torch.set" to 0.2, "notes.create" to 0.01, "lists.add" to 0.01)
+        assertEquals(
+            listOf("reminders.create", "notes.create", "torch.set"),
+            offered(engine(), request("תרשום לקנות חלב")),
+        )
+        guess = likely("torch.set" to 0.1)
+        assertEquals(listOf("notes.create", "lists.add"), offered(engine(), request("תרשום לקנות חלב")))
+    }
+
+    @Test
+    fun `a tool that would run is asked about when the guess is sure of another`() = runTest {
+        guess = likely("web.search" to 0.95, "notes.create" to 0.03)
+        assertEquals(listOf("web.search", "torch.set"), offered(engine(), request("תדליק את הפנס")))
+        assertTrue(torch.calls.isEmpty())
+        guess = likely("web.search" to 0.85)
+        assertInstanceOf(Response.Done::class.java, engine().handle(request("תדליק את הפנס")))
+        guess = likely("torch.set" to 0.95)
+        assertInstanceOf(Response.Done::class.java, engine().handle(request("תדליק את הפנס")))
+        assertEquals(2, torch.calls.size)
+        // A question about what is missing counts as running it.
+        guess = likely("web.search" to 0.95)
+        assertEquals(listOf("web.search", "reminders.create"), offered(engine(), request("תזכיר לי לקנות חלב")))
+    }
+
+    @Test
+    fun `a tool that would run is asked about when the guess is sure that none fits`() = runTest {
+        guess = likely("torch.set" to 0.001, "notes.create" to 0.001, "reminders.create" to 0.001).copy(none = 0.95)
+        val engine = engine()
+        val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request("תדליק את הפנס")))
+        assertEquals("התכוונתם לזה: פנס: תדליק?", asked.summary)
+        assertTrue(torch.calls.isEmpty())
+        assertInstanceOf(Response.Done::class.java, engine.handle(request("כן")))
+        assertEquals(1, torch.calls.size)
+        guess = guess.copy(none = 0.85)
+        assertInstanceOf(Response.Done::class.java, engine().handle(request("תדליק את הפנס")))
+        // Between another tool and none, it is still not this one.
+        guess = likely("web.search" to 0.5, "torch.set" to 0.01).copy(none = 0.45)
+        assertEquals(listOf("web.search", "torch.set"), offered(engine(), request("תדליק את הפנס")))
+        // It does not know this tool: its pack was just installed, and is still being learned.
+        guess = likely("notes.create" to 0.001).copy(none = 0.95)
+        assertInstanceOf(Response.Done::class.java, engine().handle(request("תדליק את הפנס")))
+        assertEquals(3, torch.calls.size)
+    }
+
+    @Test
+    fun `a call to an emergency service is never held back by a guess`() = runTest {
+        guess = likely("torch.set" to 0.99, "phone.emergency" to 0.01)
+        assertInstanceOf(Response.Done::class.java, engine().handle(request("תתקשר למשטרה")))
+        guess = likely("phone.emergency" to 0.01).copy(none = 0.99)
+        assertInstanceOf(Response.Done::class.java, engine().handle(request("תתקשר למשטרה")))
+        assertEquals(2, launcher.launched.size)
+    }
+
+    @Test
+    fun `a tool is not doubted because of another one of its pack`() = runTest {
+        guess = likely("alarm.set" to 0.99)
+        assertInstanceOf(Response.Done::class.java, engine().handle(request("תדליק את הפנס")))
+        assertInstanceOf(Response.NeedsInput::class.java, engine().handle(request("תזכיר לי לקנות חלב")))
+    }
+
+    @Test
+    fun `a name of this device is not doubted`() = runTest {
+        guess = likely("torch.set" to 0.99)
+        apps = InstalledApps(listOf("פנס"))
+        assertInstanceOf(Response.Done::class.java, engine().handle(request("תפתח את פנס")))
+        guess = likely("apps.open" to 0.01).copy(none = 0.99)
+        assertInstanceOf(Response.Done::class.java, engine().handle(request("תפתח את פנס")))
+        guess = likely("torch.set" to 0.99)
+        apps = InstalledApps(listOf("וייז"))
+        assertEquals(listOf("torch.set", "apps.open"), offered(engine(), request("תפתח את פנס")))
+    }
+
+    @Test
+    fun `an emergency call and a tool that is not installed are never guessed`() = runTest {
+        guess = likely("phone.emergency" to 0.9, "torch.set" to 0.05)
+        assertInstanceOf(Response.NotUnderstood::class.java, engine().handle(request("תקריאו לי")))
+        assertInstanceOf(Response.Done::class.java, engine().handle(request("תדליק את הפנס")))
+        guess = likely("no.such.tool" to 0.95, "notes.create" to 0.04)
+        assertInstanceOf(Response.Done::class.java, engine().handle(request("תדליק את הפנס")))
+    }
+
+    @Test
+    fun `a question for the web is searched as it was asked`() = runTest {
+        guess = likely("web.search" to 0.9, "notes.create" to 0.05)
+        val engine = engine()
+        val asked = assertInstanceOf(Response.DidYouMean::class.java, engine.handle(request("כמה גבוה החרמון")))
+        assertEquals("חיפוש ברשת: כמה גבוה החרמון", asked.options.first().label)
+        engine.handle(Request("כמה גבוה החרמון", tool = "web.search", now = NOW))
+        assertEquals(ExtraValue.Str("כמה גבוה החרמון"), launcher.launched.single().extras["query"])
+    }
+
+    @Test
+    fun `a value that went into no slot is asked about only when the tool is the right one`() = runTest {
+        val text = "תרשום לקנות חלב בשמונה"
+        guess = likely("notes.create" to 0.6, "reminders.create" to 0.3)
+        assertInstanceOf(Response.NeedsConfirmation::class.java, engine().handle(request(text)))
+            .also { assertTrue("אבל לא את" in it.summary, it.summary) }
+        guess = likely("notes.create" to 0.01).copy(none = 0.98)
+        assertInstanceOf(Response.NeedsConfirmation::class.java, engine().handle(request(text)))
+            .also { assertTrue("אבל לא את" in it.summary, it.summary) }
+        guess = likely("reminders.create" to 0.6, "notes.create" to 0.3)
+        assertEquals(listOf("reminders.create", "notes.create"), offered(engine(), request(text)))
+    }
+
+    @Test
+    fun `the speech hypothesis that is the most like a request is offered`() = runTest {
+        val guesser = ToolGuesser { text ->
+            if (text == "אני חייבת לקום בשש") likely("alarm.set" to 0.9) else likely("torch.set" to 0.3)
+        }
+        val answer = engine(guesser).handle(request("אני חייבת לקנות גש", "אני חייבת לקום בשש"))
+        val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, answer)
+        assertEquals("התכוונתם לזה: שעון מעורר: 06:00?", asked.summary)
+    }
+
+    @Test
+    fun `on a locked phone nothing private is offered alone`() = runTest {
+        gate = object : PrivacyGate {
+            override fun isPrivate(id: String) = id.startsWith("notes") || id.startsWith("reminders")
+
+            override suspend fun isClosed() = true
+        }
+        guess = likely("notes.create" to 0.6, "reminders.create" to 0.3)
+        val answer = assertInstanceOf(Response.Failed::class.java, engine().handle(request("שלא אשכח חלב")))
+        assertEquals(PrivacyGate.LOCKED, answer.reason)
+        guess = likely("notes.create" to 0.6, "torch.set" to 0.3)
+        assertInstanceOf(Response.DidYouMean::class.java, engine().handle(request("שלא אשכח חלב")))
+    }
+
+    @Test
+    fun `chosen after the choice is gone, the values that were said are kept`() = runTest {
+        guess = likely("alarm.set" to 0.6, "reminders.create" to 0.2)
+        val engine = engine()
+        engine.handle(request("אני חייבת לקום בשש"))
+        val later = NOW.plusMinutes(10)
+        val done = engine.handle(Request("אני חייבת לקום בשש", tool = "alarm.set", now = later))
+        assertEquals("כיוונתי שעון מעורר ל-06:00", assertInstanceOf(Response.Done::class.java, done).say)
+    }
+}
