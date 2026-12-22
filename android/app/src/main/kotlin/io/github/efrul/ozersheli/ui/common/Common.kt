@@ -35,18 +35,23 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.designsystem.component.GroupTitle
 import io.github.efrul.ozersheli.designsystem.component.IconContainer
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import kotlin.math.roundToInt
 import kotlin.math.sign
+
+/** Lower than Material's 64dp: on a small phone the rows need the room (docs/design/README.md §6). */
+val TOP_BAR_HEIGHT = 58.dp
 
 /** The top app bar of inner screens: back (mirrored in RTL), title, actions. */
 @Composable
@@ -58,8 +63,16 @@ fun OzerTopBar(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     TopAppBar(
-        title = { Text(title, style = MaterialTheme.typography.titleLargeEmphasized) },
+        title = {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp, lineHeight = 26.sp),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
         modifier = modifier,
+        expandedHeight = TOP_BAR_HEIGHT,
         navigationIcon = {
             if (onBack != null) {
                 IconButton(onClick = onBack) {
@@ -123,18 +136,10 @@ fun EmptyState(
     }
 }
 
-/** A small section title inside a screen ("סגנון", "דיבור"). */
+/** A small section title inside a screen ("סגנון", "דיבור"), the same as over a group of rows. */
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmallEmphasized,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = OzerTheme.spacing.screen, vertical = 12.dp)
-            .semantics { heading() },
-    )
+    GroupTitle(text, modifier)
 }
 
 /**
