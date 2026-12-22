@@ -38,8 +38,9 @@
 לבנות את המנוע ברקע כשהאפליקציה עולה, ובקשה שמגיעה לפני שהוא מוכן מחכה לו. אחרי התקנה או הסרה של חבילה
 (`PackStore.revision`) המנוע נבנה מחדש, והחבילה פועלת מיד.
 
-המשימה `copyOzerAssets` מעתיקה בכל בנייה את `skills/<id>/pack.yaml` ואת `skills/categories.yaml` אל `assets/packs/`, ואת
-`nlu-data/he/` אל `assets/nlu/he/`. תיקייה חסרה לא מפילה את הבנייה.
+המשימה `prepareOzerAssets` קוראת ובודקת בבנייה את `skills/<id>/pack.yaml`, את `skills/categories.yaml` ואת `nlu-data/he/`,
+וכותבת אותם כ-JSON אל `assets/packs/` ו-`assets/nlu/he/`, שנקרא מהר יותר בכל הפעלה
+([ADR-0021](../../docs/adr/0021-packs-prepared-at-build-time.md)). חבילה שלא נטענת עוצרת את הבנייה, עם שם הקובץ והמקום בו.
 
 ## builtins של הפלטפורמה
 

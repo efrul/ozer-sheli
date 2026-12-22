@@ -99,6 +99,23 @@ class LexiconYamlTest {
     }
 
     @Test
+    fun `reads JSON as it reads YAML`() {
+        val json = """{"he":{"verbs":{"make":{"fut":["תעשה"],"imp":[]}},"fillers":["נו"],"confusions":{"ו":0.25}}}"""
+        val lex = LexiconYaml.parse(json)
+        assertEquals(listOf("תעשה"), lex.verbs.getValue("make").fut)
+        assertEquals(setOf("נו"), lex.fillers)
+        assertEquals(mapOf("ו" to 0.25), lex.confusions)
+        // A YAML document may start with a brace too.
+        assertEquals(setOf("נו"), LexiconYaml.parse("{ he: { fillers: [נו] } }").fillers)
+    }
+
+    @Test
+    fun `reports where malformed JSON is wrong`() {
+        val error = assertThrows<IllegalArgumentException> { LexiconYaml.parse("""{"he":{"verbs":["תעשה"]}}""") }
+        assertTrue("he.verbs" in error.message!!, error.message)
+    }
+
+    @Test
     fun `loads app aliases`() {
         val apps = AppAliases.load(Path.of("../../nlu-data/he/apps.yaml"))
         assertTrue(apps.size >= 40, "apps: ${apps.size}")

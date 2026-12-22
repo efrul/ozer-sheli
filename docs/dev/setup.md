@@ -1,6 +1,6 @@
 # סביבת פיתוח
 
-> עודכן: 2026-12-19
+> עודכן: 2026-12-22
 
 ## דרישות
 
@@ -31,6 +31,7 @@ echo "sdk.dir=$ANDROID_HOME" > local.properties
 | `./gradlew check` | כל הבדיקות והניתוח הסטטי (ליבה, חבילות, אנדרואיד) |
 | `./gradlew :core:nlu:test` | בדיקות של מודול אחד |
 | `./gradlew :android:app:assembleDebug` | בניית APK לדיבוג |
+| `./gradlew :android:app:prepareOzerAssets` | החבילות והלקסיקון כמו שה-APK מקבל אותם ([ADR-0021](../adr/0021-packs-prepared-at-build-time.md)), אל `android/app/build/generated/assets/prepareOzerAssets/`. רצה בכל בנייה של האפליקציה |
 | `./gradlew :android:app:verifyRoborazziDebug` | השוואת צילומי מסך |
 | `./gradlew :android:app:recordRoborazziDebug` | עדכון צילומי המסך (אחרי שינוי עיצוב מכוון) |
 | `./gradlew :tools:cli:installDist` | בניית `ozer` אל `tools/cli/build/install/ozer/bin/ozer` |
