@@ -188,6 +188,7 @@
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_REMINDERS" />
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_LISTS" />
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_STOPWATCH" />
+                <action android:name="io.github.efrul.ozersheli.action.OPEN_TIMERS" />
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_HISTORY" />
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_SETTINGS" />
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_ZMANIM" />

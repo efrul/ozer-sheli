@@ -196,6 +196,7 @@ class LockedPhoneTest {
             "location.here", "places.saved", "places.remember", "alarm.next",
             "transit.departures", "transit.nearby", "transit.route", "transit.line", "transit.dial",
             "app.query", "content.query", "stopwatch.start", "stopwatch.stop", "stopwatch.status",
+            "timers.start", "timers.stop", "timers.left",
             "automations.pause", "trigger.place", "condition.battery.below", "condition.charging",
             "condition.headphones", "condition.bluetooth", "condition.wifi", "condition.ringer",
         )

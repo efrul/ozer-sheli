@@ -349,7 +349,6 @@ private fun TimersTabContent(timers: List<AppTimer>, now: Long, actions: Stopwat
 @Composable
 private fun TimerCard(timer: AppTimer, now: Long, actions: StopwatchActions) {
     val name = timer.label ?: stringResource(R.string.timer_title)
-    val minutes = (timer.totalMillis / Timers.MINUTE).coerceAtLeast(1).toInt()
     Surface(
         shape = MaterialTheme.shapes.large,
         color = if (timer.ringing) {
@@ -371,7 +370,7 @@ private fun TimerCard(timer: AppTimer, now: Long, actions: StopwatchActions) {
                     Text(
                         when {
                             timer.ringing -> stringResource(R.string.timer_ringing)
-                            timer.running -> pluralStringResource(R.plurals.timer_of_minutes, minutes, minutes)
+                            timer.running -> stringResource(R.string.timer_of, timer.length)
                             else -> stringResource(R.string.timer_paused_label)
                         },
                         style = MaterialTheme.typography.bodyMedium,

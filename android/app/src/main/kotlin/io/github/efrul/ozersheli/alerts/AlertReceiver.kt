@@ -8,7 +8,8 @@ import androidx.core.net.toUri
 
 /**
  * An alert's notification is gone without one of its buttons: swiped away, or its ring ran out ([Alerts.RING_FOR_MS]).
- * One whose ring ran out comes back quietly, so that whoever was not near the phone still finds it. Not exported.
+ * One whose ring ran out comes back quietly, so that whoever was not near the phone still finds it. A timer that was
+ * swiped away is stopped. Not exported.
  */
 class AlertReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -18,6 +19,7 @@ class AlertReceiver : BroadcastReceiver() {
             Alerts.hush(context, alert)
         } else {
             Alerts.gone(alert.key)
+            if (alert.kind == AlertKind.TIMER) alert.buttons.firstOrNull()?.action?.send()
         }
     }
 

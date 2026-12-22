@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.executors
 
+import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.data.repo.HebrewText
@@ -59,9 +60,9 @@ private fun repeatOf(value: String?): ReminderRepeat? = when (value?.trim()?.low
  * `weekdays` param holds them). `day` (1–31) moves the first reminder to that day of the month, at the time of `when`
  * ([onDayOfMonth]): with `repeat: monthly`, "ב-10 בכל חודש". `date` (ISO-8601) moves it to that date, at the time of
  * `when`: with `repeat: hebrew_yearly`, "כל שנה בכ״ו בטבת", and the reminder repeats on that date's Hebrew day and
- * month. → `id`, `text`, `epochMillis`, `time`, `date` of the
- * first reminder ([reminderSchedule]). Fails for a time more than a minute in the past, or a bad `day`. Undo deletes
- * the reminders and their alarms.
+ * month. `style` is how it comes (`quiet`, `sound`, `ring`, `full`), instead of the way of the settings. → `id`, `text`,
+ * `epochMillis`, `time`, `date` of the first reminder ([reminderSchedule]). Fails for a time more than a minute in the
+ * past, or a bad `day`. Undo deletes the reminders and their alarms.
  */
 class RemindersCreate(
     private val reminders: RemindersRepository,
@@ -92,14 +93,23 @@ class RemindersCreate(
         if (at.isBefore(now.minusSeconds(60))) return BuiltinResult.fail("time is in the past")
         val schedule = reminderSchedule(args, LocalDateTime.ofInstant(at, zone))
             ?: return BuiltinResult.fail("bad repeat or days")
+        val style = Args.string(args, "style")?.let { said ->
+            AlertStyle.entries.firstOrNull { it.name.equals(said, ignoreCase = true) }
+                ?: return BuiltinResult.fail("bad style")
+        }
         if (context.dryRun) {
             val (first, repeat) = schedule.first()
             val preview = Reminder(text = text, triggerAt = first.millis(zone), repeat = repeat, createdAt = 0)
             return BuiltinResult(data = preview.toData(zone))
         }
         val created = schedule.map { (first, repeat) ->
-            reminders.create(text, Instant.ofEpochMilli(first.millis(zone)), repeat, dayOfMonth = day)
-                .also { alarms.schedule(it) }
+            reminders.create(
+                text,
+                Instant.ofEpochMilli(first.millis(zone)),
+                repeat,
+                dayOfMonth = day,
+                alertStyle = style,
+            ).also { alarms.schedule(it) }
         }
         return BuiltinResult(
             data = created.first().toData(zone),
@@ -217,10 +227,13 @@ class RemindersList(private val reminders: RemindersRepository, private val zone
     }
 }
 
-/** Finds a pending reminder by `id`, or by words of its `text`; without either, the next one due. */
-private suspend fun RemindersRepository.findPending(args: Map<String, Any?>): Reminder? {
+/** Finds a pending reminder by `id`, or by words of its `text` and its hour in `at`; without them, the next one due. */
+private suspend fun RemindersRepository.findPending(args: Map<String, Any?>, zone: ZoneId): Reminder? {
     Args.long(args, "id")?.let { id -> return get(id)?.takeIf { !it.done } }
-    val pending = pendingNow()
+    val at = Args.string(args, "at")?.let { ParamValues.parseTime(it) }
+    val pending = pendingNow().filter {
+        at == null || LocalDateTime.ofInstant(Instant.ofEpochMilli(it.triggerAt), zone).toLocalTime() == at
+    }
     val text = Args.string(args, "text") ?: return pending.firstOrNull()
     val key = HebrewText.normalize(text)
     return pending.firstOrNull { HebrewText.normalize(it.text) == key }
@@ -231,8 +244,8 @@ private suspend fun RemindersRepository.findPending(args: Map<String, Any?>): Re
 }
 
 /**
- * `reminders.complete`: `id` or `text` → `id`, `text`. A repeating reminder moves to its next time. Undo puts the
- * reminder back as it was.
+ * `reminders.complete`: `id`, or `text` and with it the hour `at` (`HH:mm`) → `id`, `text`. A repeating reminder moves to
+ * its next time. Undo puts the reminder back as it was.
  */
 class RemindersComplete(
     private val reminders: RemindersRepository,
@@ -242,7 +255,7 @@ class RemindersComplete(
     override val id = "reminders.complete"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
-        val target = reminders.findPending(args) ?: return BuiltinResult.fail("reminder not found")
+        val target = reminders.findPending(args, zone()) ?: return BuiltinResult.fail("reminder not found")
         if (context.dryRun) return BuiltinResult(data = target.toData(zone()))
         val updated = reminders.complete(target.id) ?: return BuiltinResult.fail("reminder not found")
         if (updated.done) alarms.cancel(updated.id) else alarms.schedule(updated)
@@ -265,7 +278,7 @@ class RemindersSnooze(
     override val id = "reminders.snooze"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
-        val target = reminders.findPending(args) ?: return BuiltinResult.fail("reminder not found")
+        val target = reminders.findPending(args, zone()) ?: return BuiltinResult.fail("reminder not found")
         val minutes = Args.long(args, "minutes")?.takeIf { it > 0 } ?: 10L
         if (context.dryRun) return BuiltinResult(data = target.toData(zone()))
         val changed = reminders.snooze(target.id, minutes)

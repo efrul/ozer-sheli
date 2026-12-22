@@ -472,11 +472,8 @@
     <string name="timers_empty_body">אין טיימרים פועלים. כמה טיימרים יכולים לפעול יחד, כל אחד עם שם משלו.</string>
     <string name="channel_timer_done">טיימר שנגמר</string>
     <string name="channel_timer_done_description">מצלצל כשהזמן של טיימר נגמר, עד שעוצרים אותו</string>
-    <plurals name="timer_of_minutes">
-        <item quantity="one">מתוך דקה</item>
-        <item quantity="two">מתוך שתי דקות</item>
-        <item quantity="other">מתוך %d דק׳</item>
-    </plurals>
+    <!-- מתוך כמה זמן: "מתוך 10 דקות", "מתוך חצי שעה" -->
+    <string name="timer_of">מתוך %1$s</string>
     <plurals name="timer_minutes_short">
         <item quantity="one">דקה</item>
         <item quantity="two">שתי דקות</item>

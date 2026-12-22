@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.HebrewYearlyDates
 import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.data.repo.ListsRepository
@@ -275,6 +276,24 @@ class BuiltinsTest {
         val past = create.invoke(mapOf("text" to "מאוחר", "when" to "2026-12-16T09:00:00"), BuiltinContext(now))
         assertFalse(past.ok)
         assertTrue(alarms.scheduled.size == 1)
+    }
+
+    @Test
+    fun `an alarm clock of the assistant is a reminder over the whole screen, found by its hour`() = runTest {
+        val reminders = RemindersRepository(db.reminders(), clock)
+        val create = RemindersCreate(reminders, FakeAlarms()) { zone }
+        for (time in listOf("06:30", "07:00")) {
+            create.invoke(mapOf("text" to "שעון מעורר ", "when" to time, "style" to "full"), BuiltinContext(now))
+        }
+        assertEquals(listOf(AlertStyle.FULL, AlertStyle.FULL), reminders.pending.first().map { it.alertStyle })
+        assertFalse(create.invoke(mapOf("text" to "א", "when" to "08:00", "style" to "loud"), BuiltinContext(now)).ok)
+
+        val complete = RemindersComplete(reminders, FakeAlarms()) { zone }
+        val seven = mapOf("text" to "שעון מעורר", "at" to "07:00")
+        assertTrue(complete.invoke(seven, BuiltinContext(now)).ok)
+        assertEquals("06:30", local(reminders.pending.first().single().triggerAt).substringAfter('T'))
+        assertFalse("there is none at seven any more", complete.invoke(seven, BuiltinContext(now)).ok)
+        assertTrue(complete.invoke(mapOf("text" to "שעון מעורר", "at" to null), BuiltinContext(now)).ok)
     }
 
     @Test

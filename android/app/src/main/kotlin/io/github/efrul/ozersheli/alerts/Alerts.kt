@@ -89,8 +89,9 @@ object Alerts {
         val manager = NotificationManagerCompat.from(context)
         manager.notify(alert.key, ID, notification(context, alert))
         // While the phone is in use Android turns the full screen into a banner. The screen opens from here where an
-        // app may open one from the background: the default assistant, and an app that is in front.
-        if (alert.style == AlertStyle.FULL) {
+        // app may open one from the background: the default assistant, and an app that is in front. A timer stays a
+        // banner over what the user is doing, as in every clock app.
+        if (alert.style == AlertStyle.FULL && alert.kind != AlertKind.TIMER) {
             runCatching { context.startActivity(AlertActivity.intent(context, alert)) }
                 .onFailure { Log.w(TAG, "The alert's screen could not open", it) }
         }
@@ -101,7 +102,7 @@ object Alerts {
         val channel = when (alert.style) {
             AlertStyle.QUIET -> CHANNEL_QUIET
             AlertStyle.SOUND -> alert.kind.channel
-            AlertStyle.RING, AlertStyle.FULL -> CHANNEL_RING
+            AlertStyle.RING, AlertStyle.FULL -> alert.kind.ringing
         }
         val quiet = alert.style == AlertStyle.QUIET
         val builder = NotificationCompat.Builder(context, channel)

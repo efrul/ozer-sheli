@@ -7,20 +7,32 @@ import androidx.annotation.StringRes
 import androidx.core.os.BundleCompat
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.model.AlertStyle
+import io.github.efrul.ozersheli.stopwatch.TimerNotifier
 import io.github.efrul.ozersheli.designsystem.R as DsR
 
-/** What an alert is about: its icon, its name on the full screen, and the channel of its usual notification. */
-enum class AlertKind(@DrawableRes val icon: Int, @StringRes val label: Int, val channel: String) {
+/**
+ * What an alert is about: its icon, its name on the full screen, the channel of its usual notification, and the channel
+ * it rings in.
+ */
+enum class AlertKind(
+    @DrawableRes val icon: Int,
+    @StringRes val label: Int,
+    val channel: String,
+    val ringing: String = Alerts.CHANNEL_RING,
+) {
     REMINDER(R.drawable.ic_stat_reminder, R.string.alert_kind_reminder, Alerts.CHANNEL_REMINDERS),
     EVENT(DsR.drawable.ic_event, R.string.alert_kind_event, Alerts.CHANNEL_EVENTS),
+
+    /** A timer that ended. It always rings, in a channel of its own. */
+    TIMER(DsR.drawable.ic_timer, R.string.timer_title, TimerNotifier.CHANNEL_RINGING, TimerNotifier.CHANNEL_RINGING),
 }
 
 /** A button of an alert: what it says, and what it does. */
 data class AlertButton(val label: String, val action: PendingIntent)
 
 /**
- * Something whose time came: a reminder, or an event of the calendar (docs/design/screens.md §5). [key] is its own: a
- * second alert with it takes the place of the first. [style] is how it comes, [open] what a tap on it opens, and the
+ * Something whose time came: a reminder, an event of the calendar (docs/design/screens.md §5), or the end of a timer
+ * (§16). [key] is its own: a second alert with it takes the place of the first. [style] is how it comes, [open] what a tap on it opens, and the
  * first of [buttons] is the main one.
  */
 data class Alert(

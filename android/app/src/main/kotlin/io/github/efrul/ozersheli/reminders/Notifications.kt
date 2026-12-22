@@ -2,8 +2,6 @@ package io.github.efrul.ozersheli.reminders
 
 import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
-import io.github.efrul.ozersheli.MainActivity
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.alerts.Alert
 import io.github.efrul.ozersheli.alerts.AlertButton
@@ -27,15 +25,7 @@ object Notifications {
             title = reminder.text,
             text = context.getString(R.string.reminder_notification_text),
             style = reminder.alertStyle ?: usual,
-            open = PendingIntent.getActivity(
-                context,
-                id.toInt(),
-                Intent(context, MainActivity::class.java)
-                    .setAction(MainActivity.ACTION_OPEN_REMINDERS)
-                    .setData(ReminderScheduler.reminderUri(id))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            ),
+            open = ReminderScheduler.openReminders(context, id),
             buttons = listOf(
                 button(R.string.reminder_action_done, ReminderReceiver.ACTION_DONE),
                 button(R.string.reminder_action_snooze, ReminderReceiver.ACTION_SNOOZE),
