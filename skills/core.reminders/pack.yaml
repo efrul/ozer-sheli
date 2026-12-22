@@ -366,7 +366,7 @@ tools:
   - id: reminders.list
     kind: query
     name: { he: "התזכורות שלי" }
-    description: { he: "מציג את התזכורות הקרובות: של היום, של מחר, או של השבוע (בלי יום)." }
+    description: { he: "מציג את התזכורות הקרובות: של היום, של מחר, או של השבוע (בלי יום). לכל מה שיש ביום, עם האירועים, יש את סדר היום." }
     params:
       range: { type: enum, list: reminder_range, required: false, default: week }
     run:
@@ -380,17 +380,9 @@ tools:
         - "(יש לי|יש) תזכורות [{range}]"
         - "~show [לי] [את] תזכורות [שלי] [{range}]"
         - "~read [לי] [את] תזכורות [שלי] [{range}]"
-        - "(מה|מה עוד) (יש לי|נשאר לי) לעשות [{range}]"
-        # "מה יש לי מחר" without the calendar word: the assistant's own reminders, as before there was a calendar tool
-        # ("מה יש לי מחר ביומן" is calendar.events).
-        - "(מה|מה עוד) (יש לי|נשאר לי) {range}"
         - "(תזכורות|התזכורות) [שלי|שלנו] [{range}]"
         - "(מה|מה יש) [לי] ב(רשימת התזכורות|תזכורות) [שלי]"
         - "(על מה|מה) (ביקשתי|ביקשנו) ~remind [לי|לנו]"
-        # "סדר היום" is today's agenda: "היום" there is the range, "סדר היום של מחר" names another.
-        - "סדר {range} [שלי|שלנו]"
-        - "סדר היום [שלי|שלנו] {range}"
-        - "(מה|~show [לי] [את]|~read [לי] [את]) סדר {range} [שלי|שלנו]"
     examples:
       - text: "מה התזכורות שלי"
         params: { range: week }
@@ -400,25 +392,19 @@ tools:
       - "תקרא לי את התזכורות שלי"
       - text: "יש לי תזכורות מחר"
         params: { range: tomorrow }
-      - text: "מה יש לי לעשות היום"
-        params: { range: today }
       - "תראי לי את התזכורות שלי"
       - text: "איזה תזכורות יש לי השבוע"
         params: { range: week }
-      - "מה נשאר לי לעשות היום"
       - "תציג את התזכורות"
       - "מה יש ברשימת התזכורות שלי"
       - "על מה ביקשתי שתזכיר לי"
-      - text: "מה יש לי מחר"
-        params: { range: tomorrow }
-      - text: "תקריא לי את סדר היום"
-        params: { range: today }
-      - text: "סדר היום של מחר"
-        params: { range: tomorrow }
     negatives:
       - "תזכיר לי מחר לקנות חלב"
       - "מה ברשימת הקניות"
       - "מה השעה"
+      # Everything of a day, the reminders too, is calendar.events.
+      - "מה יש לי מחר"
+      - "סדר היום של מחר"
       - "מה יש לי מחר ביומן"
 
   - id: reminders.cancel

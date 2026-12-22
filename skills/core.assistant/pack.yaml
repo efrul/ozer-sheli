@@ -604,7 +604,7 @@ tools:
   - id: assistant.morning
     kind: query
     name: { he: "בוקר טוב" }
-    description: { he: "סיכום בוקר: התאריך העברי ופרשת השבוע, סוף זמן קריאת שמע, התזכורות של היום ומצב הסוללה." }
+    description: { he: "סיכום בוקר: התאריך העברי ופרשת השבוע, סוף זמן קריאת שמע, מצב הסוללה, והאירועים והתזכורות של היום." }
     params: {}
     run:
       steps:
@@ -614,19 +614,19 @@ tools:
           args: { which: sof_shma }
           as: s
           onError: continue
-        - call: reminders.list
-          args: { range: today }
-          as: r
-          onError: continue
         - call: battery.status
           as: b
           onError: continue
+        # The last, because the card shows what the last step found: the day's events and reminders.
+        - call: calendar.events
+          as: c
+          onError: continue
     say:
-      he: "בוקר טוב! היום {t.text}, פרשת {t.parsha}. {s.text}. {r.summary|default:אין תזכורות להיום.} הסוללה ב-{b.percent}%."
+      he: "בוקר טוב! היום {t.text}, פרשת {t.parsha}. {s.text}. הסוללה ב-{b.percent}%. {c.text}"
       he.fail: "בוקר טוב! לא הצלחתי להכין את סיכום הבוקר."
     followups:
-      - label: { he: "התזכורות של היום" }
-        request: { he: "אילו תזכורות יש לי היום" }
+      - label: { he: "ומה מחר?" }
+        request: { he: "מה יש לי מחר" }
       - label: { he: "הדף היומי" }
         request: { he: "מה הדף היומי" }
     sentences:

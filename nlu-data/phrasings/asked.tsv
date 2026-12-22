@@ -1802,6 +1802,26 @@ calendar.events	שישי פנוי?
 calendar.events	תקריא יומן
 calendar.events	מה הלאה היום
 calendar.events	מחרתיים, יש משהו?
+calendar.events	יש משהו שאני צריך לעשות היום?
+calendar.events	שכחתי מה היה לי לעשות, תגיד
+calendar.events	מה הדברים שמחכים לי השבוע
+calendar.events	תעשה לי סדר, מה יש לי להספיק מחר
+calendar.events	יש לי משהו על הראש היום?
+calendar.events	מה בתור
+calendar.events	מה יש היום
+calendar.events	מה נשאר להיום
+calendar.events	השבוע, מה יש
+calendar.events	תבדוק מה יש למחר, אני לא רוצה הפתעות
+calendar.events	יש לי ראש כמו מסננת, מה היום
+calendar.events	מה על הפרק
+calendar.events	תגידי, מחר יש משהו?
+calendar.events	ערב טוב, מה עוד מחכה לי לפני שהיום נגמר
+calendar.events	אני רוצה לעבור על מה שצריך לעשות מחר
+calendar.events	יש לי דברים להיום?
+calendar.events	תגיד לי מה יש לי להיום, אני שותה קפה ומתארגן
+calendar.events	מה נשאר השבוע
+calendar.events	מה היה אמור להיות היום
+calendar.events	היום מה
 calendar.open	לוח חודשי
 calendar.open	קלנדר בבקשה
 calendar.open	תעלה את הלוח של החודש
@@ -7207,18 +7227,12 @@ reminders.hebrew_yearly	תזכורת כל שנה י״ד באייר עשר בבו
 reminders.hebrew_yearly	יום הולדת עברי של עצמי, כ״א בסיוון, תזכורת כל שנה בשבע
 reminders.hebrew_yearly	תזכיר לי כל שנה בב׳ בטבת בתשע להתקשר לגיס
 reminders.list	מה ביקשתי ממך לזכור
-reminders.list	יש משהו שאני צריך לעשות היום?
 reminders.list	על מה את אמורה להזכיר לי
-reminders.list	שכחתי מה היה לי לעשות, תגיד
-reminders.list	מה הדברים שמחכים לי השבוע
 reminders.list	אילו תזכורות עוד לא צלצלו
-reminders.list	תעשה לי סדר, מה יש לי להספיק מחר
 reminders.list	היה משהו עם התרופות היום? תבדוק בתזכורות
 reminders.list	מה רשמתי לעצמי למחר
 reminders.list	הקרא תזכורות
 reminders.list	תזכיר לי מה ביקשתי שתזכיר לי
-reminders.list	יש לי משהו על הראש היום?
-reminders.list	מה בתור
 reminders.list	אפשר לראות את התזכורות הקרובות?
 reminders.list	מה קבעתי להזכיר לעצמי השבוע
 reminders.list	תגיד, ביקשתי ממך משהו להיום בערב?
@@ -7228,7 +7242,6 @@ reminders.list	יש תזכורת על חשבון המים? תציג לי את כ
 reminders.list	כמה תזכורות יש לי היום
 reminders.list	מה אני אמורה לא לשכוח
 reminders.list	רשימת הדברים לזכור
-reminders.list	מה יש היום
 reminders.list	תעברי על מה שמחכה לי השבוע בתזכורות
 reminders.list	אני בטוחה ששמתי תזכורת למחר, מה זה היה
 reminders.list	להציג תזכורות
@@ -7237,20 +7250,14 @@ reminders.list	תקריא לי מה אני צריך לזכור היום
 reminders.list	איזה תזכורות פעילות
 reminders.list	תן לי את הרשימה של מה שביקשתי שתזכיר
 reminders.list	אבא שואל מה יש לו לעשות היום, תקריאי את התזכורות
-reminders.list	מה נשאר להיום
 reminders.list	האם יש תזכורות שמחכות
-reminders.list	השבוע, מה יש
 reminders.list	לאיזה דברים הגדרתי תזכורת
 reminders.list	מתי התזכורת הקרובה ומה היא
 reminders.list	תסקור את התזכורות של השבוע
 reminders.list	לפני שאני יוצאת מהבית, היה משהו שביקשתי לזכור?
 reminders.list	תציגו לי בבקשה את כל התזכורות שלי, תודה
-reminders.list	תבדוק מה יש למחר, אני לא רוצה הפתעות
-reminders.list	יש לי ראש כמו מסננת, מה היום
-reminders.list	מה על הפרק
 reminders.list	להראות לי מה מתוזמן להזכרה
 reminders.list	תזכורות פתוחות
-reminders.list	תגידי, מחר יש משהו?
 reminders.list	מה הטו-דו שלי להיום לפי התזכורות
 reminders.list	תביא תזכורות
 reminders.list	איזה דברים תזכיר לי עוד היום
@@ -7260,21 +7267,17 @@ reminders.list	אשמח לשמוע אילו תזכורות קבעתי
 reminders.list	אפשר סקירה של התזכורות השבועיות
 reminders.list	היום יש תזכורות בכלל?
 reminders.list	תראה לי מה שמתי בתזכורות בזמן האחרון לימים הקרובים
-reminders.list	ערב טוב, מה עוד מחכה לי לפני שהיום נגמר
 reminders.list	מה הולך להזכיר לי הטלפון מחר
 reminders.list	תזכורות שלי להשבוע
 reminders.list	מה יש לי בתזכורות
 reminders.list	קראי תזכורות
-reminders.list	אני רוצה לעבור על מה שצריך לעשות מחר
 reminders.list	האם ביקשתי תזכורת לקניות? תראה לי את הרשימה של התזכורות
 reminders.list	תעדכן אותי לגבי התזכורות להיום
 reminders.list	מה מתוכנן שתצלצל לי היום
 reminders.list	יש תזכורות למחרר
 reminders.list	מה אסור לי לשכוח השבוע
 reminders.list	תציג תזכורות מחר
-reminders.list	יש לי דברים להיום?
 reminders.list	מה המטלות עם תזכורת
-reminders.list	תגיד לי מה יש לי להיום, אני שותה קפה ומתארגן
 reminders.list	לוח תזכורות
 reminders.list	רוצה לראות תזכורות
 reminders.list	מה הזכרות שלי
@@ -7282,14 +7285,11 @@ reminders.list	יש משהו שרשום לי לעשות ולא זכרתי?
 reminders.list	תגידו מה יש לי השבוע לזכור
 reminders.list	מה יש על הצלחת שלי מחר לפי מה שביקשתי להזכיר
 reminders.list	אני יוצא לסידורים, אילו תזכורות יש להיום
-reminders.list	מה נשאר השבוע
 reminders.list	בדוק תזכורות
 reminders.list	יש לי איזה תזכורת קרובה?
 reminders.list	תקרי לי את מה שקבעתי
 reminders.list	כל מה שביקשתי שתזכירי, בבקשה
-reminders.list	מה היה אמור להיות היום
 reminders.list	תזכורות של היום ושל מחר
-reminders.list	היום מה
 reminders.list	תעשי לי תדריך תזכורות
 reminders.list	איפה רואים את התזכורות? תראה לי
 reminders.list	אמרתי לך להזכיר לי להתקשר למישהו, תציג את התזכורות

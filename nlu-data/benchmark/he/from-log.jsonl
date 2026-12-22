@@ -94,7 +94,7 @@
 {"id": "log-0094", "text": "כמה ימים נשארו עד כ״ג בשבט", "tool": "hebcal.until", "tags": []}
 {"id": "log-0095", "text": "עוד כמה זמן לג׳ בתמוז", "tool": "hebcal.until", "tags": []}
 {"id": "log-0096", "text": "מתי יוצא ז׳ באדר השנה", "tool": "hebcal.until", "tags": ["indirect"]}
-{"id": "log-0097", "text": "סדר היום שלי", "tool": "reminders.list", "params": {"range": "today"}, "tags": ["short"]}
+{"id": "log-0097", "text": "סדר היום שלי", "tool": "calendar.events", "params": {"date": "2026-12-16"}, "tags": ["short"], "now": "2026-12-16T10:00"}
 {"id": "log-0098", "text": "תפתחי את ההגדרות של הנקודה החמה", "tool": "settings.open", "params": {"setting": "hotspot"}, "tags": ["fem"]}
 {"id": "log-0099", "text": "תדליק נקודה חמה", "tool": "setting.switch", "params": {"setting": "hotspot", "state": "on"}, "tags": ["masc", "short"]}
 {"id": "log-0100", "text": "תתקשר לסבתא. מה?", "tool": "phone.call", "params": {"contact": "סבתא"}, "tags": ["masc", "asr"]}

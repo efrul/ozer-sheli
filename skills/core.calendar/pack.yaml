@@ -29,6 +29,15 @@ lexicon:
       fix_verb: "(תקבע|תקבעי|תקבעו|קבע|קבעי|קבעו|לקבוע)"
 
 lists:
+  # What "מה יש לי" asks about when it is not said as a date: the coming week, only the next event, or today by a part
+  # of it (the answer tells what is left of the day).
+  agenda_range:
+    - id: today
+      he: [הבוקר, הערב, הלילה, הצהריים, אחר הצהריים, אחה״צ]
+    - id: week
+      he: [השבוע, לשבוע, של השבוע, השבוע הזה, השבוע הקרוב, בשבוע הקרוב, לשבוע הקרוב, בימים הקרובים, לימים הקרובים]
+    - id: next
+      he: [הבא, הבאה, הקרוב, הקרובה]
   # Where a new event goes, chosen in the assistant's settings ("ברירות מחדל"): the assistant's own calendar, the
   # calendar app Android opens, or one app. The ids of the apps are their packages.
   cal_app:
@@ -332,43 +341,57 @@ tools:
 
   - id: calendar.events
     kind: query
-    name: { he: "מה ביומן" }
-    description: { he: "קורא את האירועים של יום אחד: היום, מחר, או תאריך אחר, מהיומן של העוזר ומהיומן של הטלפון. כל אירוע בשורה, עם השעה והמקום. לתזכורות של העוזר יש את התזכורות שלי." }
+    name: { he: "סדר היום" }
+    description: { he: "מה יש היום, מחר, בתאריך אחר או בשבוע הקרוב, לפי השעה: האירועים של היומן של העוזר ושל יומן הטלפון, והתזכורות. גם מה הפגישה הבאה. לתזכורות לבד יש את התזכורות שלי." }
     params:
       date: { type: date, required: false }
+      range: { type: enum, list: agenda_range, required: false }
     run:
       builtin: calendar.events
-      args: { date: "{date|default:}" }
+      args: { date: "{date|default:}", range: "{range|default:}" }
     say:
       he: "{result.text}"
       he.fail: "לא הצלחתי לקרוא את היומן."
     followups:
-      - label: { he: "מה מחר ביומן" }
-        request: { he: "מה יש לי מחר ביומן" }
+      - label: { he: "ומה מחר?" }
+        request: { he: "מה יש לי מחר" }
         if: "result.day == 'היום'"
+      - label: { he: "ומה השבוע?" }
+        request: { he: "מה יש לי השבוע" }
+        if: "result.day == 'היום' || result.day == 'מחר'"
+      # A free day has the buttons for it on its card.
       - label: { he: "להוסיף ליומן" }
         request: { he: "להוסיף ליומן" }
         prefill: true
+        if: "result.count > 0 || result.reminders > 0"
     sentences:
       he:
-        - "<what_word> [לי] (ב|ל)(<cal_word>|<google_word>) [שלי] [{date}]"
-        - "<what_word> [לי] {date} (ב|ל)(<cal_word>|<google_word>) [שלי]"
-        - "(מה|אילו|איזה) [הם] <events_word> [שלי|שיש לי|יש לי] [{date}]"
-        - "(מה|אילו|איזה) <events_word> (יש לי|יש) [{date}]"
-        - "(יש לי|יש) (משהו|<event_word>|<events_word>) (ב|ל)(<cal_word>|<google_word>) [{date}]"
-        - "(יש לי|יש) <events_word> [{date}]"
+        # "מה יש לי מחר" is everything of that day, the reminders too, with or without the calendar's name.
+        - "(מה|מה עוד) (יש|נשאר|מתוכנן) (לי|לנו) [לעשות] ([ל]{date}|{range})"
+        - "(מה|מה עוד) (יש|נשאר) (לי|לנו) לעשות"
+        - "(~show|~read|תגיד|תגידי|תגידו) [לי|לנו] מה (יש|נשאר|מתוכנן) (לי|לנו) [לעשות] ([ל]{date}|{range})"
+        - "(יש לי|יש לנו|יש) משהו ([ל]{date}|{range})"
+        # "סדר היום" is today's agenda: "היום" there is the day, "סדר היום של מחר" names another.
+        - "[מה|~show [לי] [את]|~read [לי] [את]] סדר {date} [שלי|שלנו]"
+        - "[מה|~show [לי] [את]|~read [לי] [את]] סדר היום [שלי|שלנו] ([של|ל]{date}|{range})"
+        - "<what_word> [לי] (ב|ל)(<cal_word>|<google_word>) [שלי] [{date}|{range}]"
+        - "<what_word> [לי] ({date}|{range}) (ב|ל)(<cal_word>|<google_word>) [שלי]"
+        - "(מה|אילו|איזה) [הם] <events_word> [שלי|שיש לי|יש לי] [{date}|{range}]"
+        - "(מה|אילו|איזה) <events_word> (יש לי|יש) [{date}|{range}]"
+        - "(יש לי|יש) (משהו|<event_word>|<events_word>) (ב|ל)(<cal_word>|<google_word>) [{date}|{range}]"
+        - "(יש לי|יש) <events_word> [{date}|{range}]"
         # One, with a day and no hour, is a question ("פגישה היום?"); with an hour it is an event to add.
         - "(יש לי|יש לנו|יש) (<event_word>|תור|ישיבה) {date}"
         - "(<event_word>|ישיבה) {date}"
         # "מה התוכניות שלי להיום": plans are the calendar, not a list named "התוכניות שלי להיום" (U13).
-        - "(מה|אילו|איזה) [הם|הן] (התוכניות|התכניות|התוכנית|התכנית) [שלי|שלנו] [{date}]"
-        - "(מה|איך) (נראה|נראית|נראים) (היום|המחר|השבוע) שלי"
+        - "(מה|אילו|איזה) [הם|הן] (התוכניות|התכניות|התוכנית|התכנית) [שלי|שלנו] [{date}|{range}]"
+        - "(מה|איך) (נראה|נראית|נראים) ({date}|{range}) [שלי|שלנו]"
         - "(~read|~show) [את] (יומן|היומן|קלנדר|הקלנדר|calendar|יומן גוגל|גוגל קלנדר) [שלי] [של] [{date}]"
         - "~read [את] (<cal_word>|<google_word>) [שלי] [של] [{date}]"
-        - "(~read|~show) [לי] [את] <events_word> [שלי] [של] [{date}]"
-        - "(מה|מתי) [<event_word>] (הבא|הבאה|הקרוב|הקרובה) [שלי]"
-        - "(מה|מתי) (הפגישה|האירוע|התור) (הבא|הבאה|הקרוב|הקרובה) [שלי]"
-        - "(מה|מה יש) (מתוכנן|בתוכנית) [לי] [ל]{date}"
+        - "(~read|~show) [לי] [את] <events_word> [שלי] [של] [{date}|{range}]"
+        - "(מה|מתי) [<event_word>|התור|הישיבה] {range} [שלי|שלנו] [ב<cal_word>]"
+        - "(<event_word>|התור|הישיבה) {range} [שלי|שלנו]"
+        - "(מה|מה יש) (מתוכנן|בתוכנית) [לי|לנו] ([ל]{date}|{range})"
     examples:
       - text: "מה התוכניות שלי להיום"
         now: "2026-12-16T10:00"
@@ -376,7 +399,24 @@ tools:
       - text: "מה התכניות שלנו מחר"
         now: "2026-12-16T10:00"
         params: { date: "2026-12-17" }
-      - "איך נראה המחר שלי"
+      - text: "איך נראה השבוע שלי"
+        params: { range: week }
+      - text: "מה יש לי מחר"
+        now: "2026-12-16T14:00"
+        params: { date: "2026-12-17" }
+      - text: "מה יש לי לעשות היום"
+        now: "2026-12-16T14:00"
+        params: { date: "2026-12-16" }
+      - "מה נשאר לי לעשות"
+      - text: "מה יש לי השבוע"
+        params: { range: week }
+      - text: "תקריא לי את סדר היום"
+        now: "2026-12-16T14:00"
+        params: { date: "2026-12-16" }
+      - text: "סדר היום של מחר"
+        now: "2026-12-16T14:00"
+        params: { date: "2026-12-17" }
+      - "יש לנו משהו ביום שני?"
       - text: "מה יש לי מחר ביומן"
         now: "2026-12-16T14:00"
         params: { date: "2026-12-17" }
@@ -391,7 +431,8 @@ tools:
         params: { date: "2026-12-17" }
       - "מה יש לי ביומן"
       - "מה כתוב ביומן מחרתיים"
-      - "אילו אירועים יש לי השבוע ביום חמישי"
+      - text: "אילו אירועים יש לי בשבוע הקרוב"
+        params: { range: week }
       - "יש לי פגישות מחר?"
       - text: "יש לי תור מחר?"
         now: "2026-12-16T14:00"
@@ -405,12 +446,13 @@ tools:
       - "מה יש לי בלוח השנה ב-20 בינואר"
       - "תציג את הפגישות של היום"
       - "מה מתוכנן לי למחר"
-      - "מה הפגישה הבאה שלי"
-      - "מתי הפגישה הבאה"
+      - text: "מה הפגישה הבאה שלי"
+        params: { range: next }
+      - text: "מתי האירוע הקרוב"
+        params: { range: next }
     negatives:
       - "תוסיף ליומן ארוחת שישי בשבע בערב"
       - "תפתח את היומן"
-      - "מה יש לי מחר"
       - "תקבעו לי פגישה מחר"
       - "אילו תזכורות יש לי מחר"
       - "מה יש ברשימת הקניות"
