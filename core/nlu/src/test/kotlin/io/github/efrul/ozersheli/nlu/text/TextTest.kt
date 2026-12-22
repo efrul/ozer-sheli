@@ -109,6 +109,14 @@ class KeyboardLayoutTest {
         assertFalse(KeyboardLayout.looksMistyped("open waze", setOf("waze", "open")))
         assertFalse(KeyboardLayout.looksMistyped("תדליק את הפנס", emptySet()))
     }
+
+    @Test
+    fun `a final letter inside a word is a slip to the key beside it`() {
+        assertEquals(listOf("שניות", "שניית", "שניחת"), KeyboardLayout.besideFinal("שניןת"))
+        for (word in listOf("שעון", "שלום", "תזכיר", "", "ן", "ןםן")) {
+            assertEquals(emptyList<String>(), KeyboardLayout.besideFinal(word), word)
+        }
+    }
 }
 
 class HebrewLettersTest {

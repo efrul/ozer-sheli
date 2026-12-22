@@ -51,6 +51,18 @@ class LatticeTest {
     }
 
     @Test
+    fun `reads a word with a final letter inside it as the known word beside it`() {
+        assertTrue("קניות" in words("רשימת קניןת"))
+        assertTrue("עוצמה" in words("עןצמה"))
+        assertTrue("פנס" in words("הפנס"))
+        // No known word is beside it: the word stays as it was typed.
+        assertTrue("כניןת" in words("כניןת"))
+        val lattice = builder.build("תדליק קניןת")
+        assertEquals("תדליק קניןת", lattice.normalized.original)
+        assertEquals("תדליק קניות", lattice.normalized.text)
+    }
+
+    @Test
     fun `joins a proclitic said apart with the next word`() {
         val joined = units("ל רשימת").filter { it.join }
         assertEquals(listOf("לרשימת"), joined.map { it.text })

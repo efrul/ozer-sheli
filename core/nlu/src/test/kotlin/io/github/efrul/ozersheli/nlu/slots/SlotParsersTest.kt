@@ -1,7 +1,11 @@
 package io.github.efrul.ozersheli.nlu.slots
 
 import com.kosherjava.zmanim.hebrewcalendar.JewishDate
+import io.github.efrul.ozersheli.nlu.Fixtures
 import io.github.efrul.ozersheli.nlu.ListEntry
+import io.github.efrul.ozersheli.nlu.SlotSpec
+import io.github.efrul.ozersheli.nlu.SlotType
+import io.github.efrul.ozersheli.nlu.SlotValue
 import io.github.efrul.ozersheli.nlu.TimePreference
 import io.github.efrul.ozersheli.nlu.match.HebrewFuzzy
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -94,6 +98,31 @@ class HebrewDurationsTest {
     @Test
     fun `rejects bare numbers and other words`() {
         for (t in listOf("עשר", "שלום", "")) assertNull(HebrewDurations.parse(t), t)
+    }
+
+    @ParameterizedTest(name = "{0} = {1}s")
+    @CsvSource(delimiter = '|', value = ["20|1200", "לעשרים|1200", "ל-45|2700", "עשרים וחמש|1500", "180|10800"])
+    fun `a number alone is that many minutes`(text: String, seconds: Long) {
+        assertEquals(seconds, HebrewDurations.minutesAlone(SlotWords.words(text)))
+    }
+
+    @Test
+    fun `a year, a part and other words are no number of minutes`() {
+        for (t in listOf("2026", "181", "0", "3.5", "חצי", "שלום", "עשר דקות", "20 ביצים", "")) {
+            assertNull(HebrewDurations.minutesAlone(SlotWords.words(t)), t)
+        }
+    }
+
+    @Test
+    fun `a slot for a length of time prefers a number with its unit`() {
+        val parsers = SlotParsers(Fixtures.global, HebrewFuzzy())
+        fun parse(text: String) =
+            parsers.parse(SlotSpec(SlotType.DURATION), text.split(' '), text, NOW)!!.let { it.value to it.penalty }
+        val (alone, costly) = parse("20")
+        val (whole, free) = parse("20 דקות")
+        assertEquals(1200L, (alone as SlotValue.Duration).seconds)
+        assertEquals(1200L, (whole as SlotValue.Duration).seconds)
+        assertTrue(costly > free)
     }
 }
 
@@ -499,6 +528,8 @@ class HebrewCalendarDatesTest {
             "יד באדר א׳|2027-02-21", "יד באדר א|2027-02-21", "יד באדר ראשון|2027-02-21", "ג תמוז|2027-07-08",
             "בכ בטבת|2026-12-30", "בא׳ בניסן|2027-04-08", "בג׳ בתמוז|2027-07-08", "יב' שבט|2027-01-20",
             "י ב בשבט|2027-01-20", "עד י ב בשבט|2027-01-20", "כ ה באדר|2027-04-03", "כו׳ בטבת|2027-01-05",
+            "כף טבת|2026-12-30", "בכף בטבת|2026-12-30", "יוד גימל בשבט|2027-01-21", "למד ניסן|2027-05-07",
+            "כף הא באדר|2027-04-03",
         ],
     )
     fun `reads a Hebrew date`(text: String, expected: String) {
