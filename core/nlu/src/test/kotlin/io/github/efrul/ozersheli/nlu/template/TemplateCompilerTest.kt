@@ -24,6 +24,8 @@ class TemplateCompilerTest {
             "loop2" to "(א|<loop>)",
             "broken" to "(א|ב",
             "torch_word" to "(פנס|הפנס)",
+            "meeting" to "(פגישה|(ישיבה|ישיבת))",
+            "phrase" to "(פגישה|יום הולדת)",
         ),
     )
     private val intent = IntentSpec(
@@ -89,6 +91,18 @@ class TemplateCompilerTest {
     }
 
     @Test
+    fun `a text that starts with given words is one node, and its words anchor the template`() {
+        val t = compile("~remind [לי] {text:meeting} {time}")
+        val node = t.nodes.single { it.slotName == "text" }
+        assertEquals(NodeKind.SLOT, node.kind)
+        assertEquals(setOf("פגישה", "ישיבה", "ישיבת"), node.keys)
+        assertTrue(t.anchors.containsAll(node.keys))
+        // Alone it is anchored too: it needs its word.
+        assertFalse(compile("{text:meeting} {time}").alwaysCandidate)
+        assertEquals(emptySet<String>(), compile("~remind {text}").nodes.single { it.kind == NodeKind.SLOT }.keys)
+    }
+
+    @Test
     fun `function words do not anchor when other words exist`() {
         val t = compile("~remind [לי] את {text}")
         assertFalse("את" in t.anchors)
@@ -118,6 +132,9 @@ class TemplateCompilerTest {
             "תפתח {app => '{' is never closed",
             "תפתח {} => empty slot name",
             "תפתח {a b} => invalid slot name",
+            "תפתח {:meeting} => empty slot name",
+            "תפתח {text:} => invalid rule",
+            "תפתח {text:a:b} => invalid rule",
             "~ פנס => '~' must be followed by a verb name",
             "תפתח (את] => expected ')' but found ']'",
         ],
@@ -139,6 +156,9 @@ class TemplateCompilerTest {
             "<nope> {text}|unknown rule <nope>",
             "<loop> {text}|refers to itself",
             "<broken> {text}|rule <broken> is invalid",
+            "תפתח {text:nope}|unknown rule <nope>",
+            "תפתח {text:phrase}|has more than single words",
+            "תפתח {contact:meeting}|only a text starts with given words",
         ],
     )
     fun `reports semantic errors with the tool id`(template: String, reason: String) {

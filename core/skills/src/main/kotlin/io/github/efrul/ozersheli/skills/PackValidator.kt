@@ -247,6 +247,14 @@ class PackValidator(
                     "range at \">=$AS_SAID_SINCE\""
                 error("engine-feature", root.key("engine"), message)
             }
+            val heads = pack.tools.any { tool ->
+                tool.hebrewSentences.any { SentenceSyntax.analyze(it).heads.isNotEmpty() }
+            }
+            if (heads && HEADS_SINCE > lowest) {
+                val message = "a text that starts with given words (\"{title:event_noun}\") came in engine " +
+                    "$HEADS_SINCE; an older one refuses the pack. Start the range at \">=$HEADS_SINCE\""
+                error("engine-feature", root.key("engine"), message)
+            }
             if (pack.tools.any { it.phrasings.isNotEmpty() } && PHRASINGS_SINCE > lowest) {
                 val message = "`phrasings` came in engine $PHRASINGS_SINCE; an older one refuses the pack. Start the " +
                     "range at \">=$PHRASINGS_SINCE\""
@@ -717,8 +725,14 @@ class PackValidator(
                 for (verb in analysis.verbs.filterNot { p.isVerb(it) }.distinct()) {
                     p.undefinedName(at, "undefined verb ~$verb (define it in `lexicon.he.verbs` or nlu-data/he)", id)
                 }
-                for (rule in analysis.rules.filterNot { p.isRule(it) }.distinct()) {
+                val rules = analysis.rules + analysis.heads.map { it.second }
+                for (rule in rules.filterNot { p.isRule(it) }.distinct()) {
                     p.undefinedName(at, "undefined rule <$rule> (define it in `lexicon.he.rules` or nlu-data/he)", id)
+                }
+                for ((slot, rule) in analysis.heads) {
+                    if (tool.params[slot]?.type?.let { it != ParamType.TEXT } == true) {
+                        error("sentence-slot", at, "{$slot:$rule}: only a text starts with given words")
+                    }
                 }
                 checkFreeText(analysis, at)
                 val isCondition = tool.kind == ToolKind.TRIGGER || tool.kind == ToolKind.CONDITION
@@ -855,6 +869,9 @@ class PackValidator(
 
         /** The engine that knows a param's `as_said`. */
         private val AS_SAID_SINCE = SemVer(0, 5, 0)
+
+        /** The engine that knows a text that starts with given words, "{title:event_noun}". */
+        private val HEADS_SINCE = SemVer(0, 5, 0)
 
         /** The engine that knows a tool's `phrasings`. */
         private val PHRASINGS_SINCE = SemVer(0, 6, 0)

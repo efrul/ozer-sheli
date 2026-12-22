@@ -17,7 +17,7 @@ internal enum class NodeKind { START, END, WORDS, PROCLITIC, SLOT }
  *
  * - [NodeKind.WORDS]: one word out of [keys] (single-word alternatives and verb forms are merged into one node).
  * - [NodeKind.PROCLITIC]: a proclitic [stack] ("ל", "ב", "של") written as its own token or glued to the next element.
- * - [NodeKind.SLOT]: the slot [slotName] of type [slot].
+ * - [NodeKind.SLOT]: the slot [slotName] of type [slot]. With [keys], a text that starts with one of these words.
  */
 internal class TemplateNode(
     val id: Int,
@@ -38,7 +38,7 @@ internal class TemplateNode(
     override fun toString(): String = when (kind) {
         NodeKind.WORDS -> keys.joinToString("|", "(", ")")
         NodeKind.PROCLITIC -> "$stack+"
-        NodeKind.SLOT -> "{$slotName}"
+        NodeKind.SLOT -> if (keys.isEmpty()) "{$slotName}" else keys.joinToString("|", "{$slotName:", "}")
         else -> kind.name
     }
 }
@@ -155,7 +155,7 @@ internal class TemplateCompiler(
         for (node in nodes) {
             if (!reached[node.id]) continue
             if (node.kind == NodeKind.END) return true
-            if (node.kind == NodeKind.WORDS && node.keys.none { it in WEAK_ANCHORS }) continue
+            if (node.keys.isNotEmpty() && node.keys.none { it in WEAK_ANCHORS }) continue
             for (n in node.next) reached[n] = true
         }
         return false
@@ -242,9 +242,10 @@ internal class TemplateCompiler(
             is SlotElement -> {
                 val spec = intent.slots[element.name]
                     ?: fail(element.pos, "unknown slot {${element.name}} (not in the tool's params)")
-                val node = add(NodeKind.SLOT, slotName = element.name, slot = spec)
+                val head = element.head?.let { headWords(element, it, spec) }.orEmpty()
+                val node = add(NodeKind.SLOT, keys = head, slotName = element.name, slot = spec)
                 link(frontier, node.id)
-                Result(listOf(node.id), mandatoryLiteral = false)
+                Result(listOf(node.id), mandatoryLiteral = head.isNotEmpty())
             }
 
             is VerbElement -> verb(element, frontier)
@@ -353,15 +354,32 @@ internal class TemplateCompiler(
             ) {
                 fail(element.pos, "rule <$name> refers to itself (${(rules + name).joinToString(" → ")})")
             }
-            val body = lexicon.rules[name] ?: fail(element.pos, "unknown rule <$name> (not in the lexicon)")
-            val seq = parsedRules.getOrPut(name) {
+            return sequence(ruleBody(name, element.pos), frontier, procliticGlue, rules + name)
+        }
+
+        /** The body of rule [name], as one group of its alternatives. */
+        private fun ruleBody(name: String, position: Int): SequenceElement {
+            val body = lexicon.rules[name] ?: fail(position, "unknown rule <$name> (not in the lexicon)")
+            return parsedRules.getOrPut(name) {
                 try {
                     TemplateParser.parse("($body)")
                 } catch (e: TemplateSyntaxException) {
-                    fail(element.pos, "rule <$name> is invalid: ${e.reason} in \"$body\"")
+                    fail(position, "rule <$name> is invalid: ${e.reason} in \"$body\"")
                 }
             }
-            return sequence(seq, frontier, procliticGlue, rules + name)
+        }
+
+        /** The words of rule [name], one of which starts the text of [slot]: "{title:event_noun}". */
+        private fun headWords(slot: SlotElement, name: String, spec: SlotSpec): Set<String> {
+            if (spec.type != SlotType.TEXT) fail(slot.pos, "{${slot.name}:$name}: only a text starts with given words")
+            return singleWords(ruleBody(name, slot.pos))?.toSet()
+                ?: fail(slot.pos, "{${slot.name}:$name}: the rule <$name> has more than single words")
+        }
+
+        /** The keys of the words of [seq] when it is a choice of single words, else null. */
+        private fun singleWords(seq: SequenceElement): List<String>? {
+            val group = seq.elements.singleOrNull() as? GroupElement ?: return singleWord(seq)?.let { listOf(it.key) }
+            return if (group.optional) null else group.alternatives.flatMap { singleWords(it) ?: return null }
         }
 
         /** "תזכורת[ות]": a word glued to a group of single words is concatenated with each of them. */

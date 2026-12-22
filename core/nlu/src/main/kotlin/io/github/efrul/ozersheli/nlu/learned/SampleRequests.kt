@@ -75,7 +75,7 @@ class SampleRequests(private val intent: IntentSpec, lexicon: Lexicon, private v
     private fun part(element: Element): String = when (element) {
         is TextElement -> element.text
 
-        is SlotElement -> intent.slots[element.name]?.let { value(element.name, it) }.orEmpty()
+        is SlotElement -> intent.slots[element.name]?.let { value(element, it) }.orEmpty()
 
         is VerbElement -> draw(lexicon.verbs[element.name]?.all.orEmpty())
 
@@ -92,9 +92,14 @@ class SampleRequests(private val intent: IntentSpec, lexicon: Lexicon, private v
         return sequence(body).also { depth-- }
     }
 
-    private fun value(name: String, spec: SlotSpec): String {
+    private fun value(slot: SlotElement, spec: SlotSpec): String {
         lexicon.lists[spec.list]?.let { entries -> return draw(entries.flatMap { it.synonyms }) }
-        val own = said[name].orEmpty()
+        val own = said[slot.name].orEmpty()
+        // "{title:event_noun}": what the examples say that starts so, or the word alone.
+        slot.head?.let { head ->
+            val word = rule(head)
+            return draw(own.filter { it.startsWith("$word ") }.ifEmpty { listOf(word) })
+        }
         return draw(if (own.isNotEmpty() && random.nextInt(SKIPPED_OF) > 0) own else samples(spec.type))
     }
 

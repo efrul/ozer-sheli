@@ -365,6 +365,38 @@ class PackValidatorTest {
     }
 
     @Test
+    fun `a text that starts with given words needs engine 0_5, a rule and a text param`() {
+        fun issues(engine: String, type: String = "text", rule: String = "noun") = validator
+            .validate(
+                TestEnv.parse(
+                    """
+                    format: ozer-pack/1
+                    id: test.head
+                    version: 1.0.0
+                    engine: "$engine"
+                    name: { he: "א" }
+                    category: tools
+                    lexicon: { he: { rules: { noun: "(פגישה|ישיבה)" } } }
+                    tools:
+                      - id: test.head.run
+                        name: { he: "כלי" }
+                        params:
+                          title: { type: $type, required: true }
+                        run: { builtin: test.echo }
+                        sentences: { he: ["{title:$rule}"] }
+                    """.trimIndent(),
+                ),
+            )
+            .issues.filter { it.severity == Severity.ERROR && it.rule != "examples-min" }.map { it.rule }
+
+        // Its word is one of the sentence's: "{title:noun}" alone does not catch anything, as "{title}" would.
+        assertEquals(emptyList<String>(), issues(">=0.5.0"))
+        assertEquals(listOf("engine-feature"), issues(">=0.4.0"))
+        assertEquals(listOf("sentence-slot"), issues(">=0.5.0", type = "contact"))
+        assertEquals(1, issues(">=0.5.0", rule = "nope").size)
+    }
+
+    @Test
     fun `phrasings need engine 0_6 and a tool with sentences, and there are at most 200`() {
         fun issues(engine: String, phrasings: Int = 1, sentences: String = """sentences: { he: ["תגיד שלום"] }""") =
             validator

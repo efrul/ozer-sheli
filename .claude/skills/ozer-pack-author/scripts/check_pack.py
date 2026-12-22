@@ -259,7 +259,14 @@ def check_brackets(where, t, r):
 
 
 def template_tokens(t):
-    return re.findall(r'\{([a-zA-Z_][a-zA-Z0-9_]*)\}|~([a-zA-Z_][a-zA-Z0-9_]*)|<([a-zA-Z_][a-zA-Z0-9_]*)>', t)
+    """(slot, verb, rule) of each reference; "{title:event_noun}", a text that starts with given words, is a slot and a rule."""
+    found = re.findall(r'\{([a-zA-Z_][a-zA-Z0-9_]*)\}|~([a-zA-Z_][a-zA-Z0-9_]*)|<([a-zA-Z_][a-zA-Z0-9_]*)>', t)
+    return found + [(slot, '', rule) for slot, rule in heads(t)]
+
+
+def heads(t):
+    """[(slot, rule)] of the texts that start with given words, "{title:event_noun}"."""
+    return re.findall(r'\{([a-zA-Z_][a-zA-Z0-9_]*):([a-zA-Z_][a-zA-Z0-9_]*)\}', t)
 
 
 def only_app_slot(t, params):
@@ -712,6 +719,17 @@ def check(pack, path, strict):
                 r.warn(W, f'tool {t.get("id")}: params.{name}.as_said only affects datetime params')
             if floor is not None and floor < (0, 5, 0):
                 r.error(W, f'tool {t.get("id")}: as_said came in engine 0.5.0; start engine at ">=0.5.0"')
+
+    # "{title:event_noun}": a text that starts with given words, from engine 0.5; only a text (ozer validate:
+    # engine-feature, sentence-slot).
+    for t in tools:
+        said = t.get('sentences') if isinstance(t.get('sentences'), dict) else {}
+        given = [h for s in (said.get('he') or []) if isinstance(s, str) for h in heads(s)]
+        for slot, rule in given:
+            if ((t.get('params') or {}).get(slot) or {}).get('type', 'text') != 'text':
+                r.error(W, f'tool {t.get("id")}: {{{slot}:{rule}}}: only a text starts with given words')
+        if given and floor is not None and floor < (0, 5, 0):
+            r.error(W, f'tool {t.get("id")}: {{param:rule}} came in engine 0.5.0; start engine at ">=0.5.0"')
 
     # A template that is only "{app}" is an installed app's name from engine 0.4; an older engine reads it as free text
     # that takes any short request (ozer validate: engine-feature).

@@ -15,8 +15,8 @@ internal data class GroupElement(
     override val pos: Int,
 ) : Element
 
-/** `{name}`. */
-internal data class SlotElement(val name: String, override val pos: Int) : Element
+/** `{name}`, or `{name:rule}`: a text whose first word is one of the words of the rule [head]. */
+internal data class SlotElement(val name: String, override val pos: Int, val head: String? = null) : Element
 
 /** `<name>`. */
 internal data class RuleElement(val name: String, override val pos: Int) : Element
@@ -35,7 +35,7 @@ internal class SequenceElement(val elements: List<Element>, val glued: BooleanAr
 
 /**
  * Parser for `ozer-sentences/1` templates (docs/nlu/stage1-rules.md §2): literals, `(a|b)`, `[a|b]`, `{slot}`,
- * `<rule>` and `~verb`. Produces a syntax tree; [TemplateCompiler] turns it into a matching graph.
+ * `{slot:rule}`, `<rule>` and `~verb`. Produces a syntax tree; [TemplateCompiler] turns it into a matching graph.
  */
 internal class TemplateParser private constructor(private val src: String) {
     private var i = 0
@@ -64,7 +64,7 @@ internal class TemplateParser private constructor(private val src: String) {
             val element = when (c) {
                 '(' -> parseGroup(')', optional = false)
                 '[' -> parseGroup(']', optional = true)
-                '{' -> SlotElement(parseName('{', '}', "slot"), i)
+                '{' -> parseSlot()
                 '<' -> RuleElement(parseName('<', '>', "rule"), i)
                 '~' -> parseVerb()
                 '}', '>' -> fail("unexpected '$c'")
@@ -95,6 +95,16 @@ internal class TemplateParser private constructor(private val src: String) {
         }
         if (alternatives.all { it.isEmpty }) fail("empty group", start)
         return GroupElement(alternatives, optional, start)
+    }
+
+    private fun parseSlot(): SlotElement {
+        val start = i
+        val name = parseName('{', '}', "slot")
+        if (':' !in name) return SlotElement(name, i)
+        val (slot, head) = name.split(':', limit = 2)
+        if (slot.isEmpty()) fail("empty slot name", start)
+        if (head.isEmpty() || ':' in head) fail("invalid rule '$head' of the slot '$slot'", start)
+        return SlotElement(slot, i, head)
     }
 
     private fun parseName(open: Char, close: Char, what: String): String {

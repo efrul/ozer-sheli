@@ -42,6 +42,7 @@ synonyms ("פנס", "אור", "פלאש") and real word-order variants.
 | `{param}` | a slot; its type comes from the tool's `params` | `{time}` |
 | `ל{param}` | a prefix glued to a slot: matches "לאמא", "ל-אמא", "ל אמא" | `ל{contact}` |
 | `[ל\|ב]{param}` | an optional choice of glued prefixes | `[ל\|ב]{time}` |
+| `{param:rule}` | a text whose first word is one of the rule's words, which stays in the value (engine ≥0.5.0) | `{title:event_noun}` |
 | `~verb` | every form of a verb from the lexicon | `~remind` |
 | `<rule>` | a named sub-pattern from the global or the pack's lexicon | `<alarm_word>` |
 

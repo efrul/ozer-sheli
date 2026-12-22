@@ -486,6 +486,7 @@ internal class MatchContext(
  * | proclitic of the template (ל of "ל{contact}") | 0.2/0.2 | 0.2/0.2 |
  * | typed slot (time, number, enum…) | 0.5/0.5 | 0.5/0.5 |
  * | free-text or entity capture | 0/0.2 per filler word at its edges; 0/0.1 once if the reading has any capture | 0/0 |
+ * | first word of a text that starts with given words (`{title:event_noun}`) | 1/1, like a literal | same |
  * | installed app's name, in a template that is only `{app}` | 1/1 per word (0.9 when only the skeleton matches) | same |
  * | skipped filler | 0/0.1 per word, 0/0.05 per proclitic | – |
  * | skipped proclitic letter | 0/0.05 (ו ה ש), 0/0.3 (others) | – |
@@ -651,7 +652,12 @@ internal class Matcher(private val ctx: MatchContext) {
 
             NodeKind.SLOT -> {
                 best = slot(node, l)
-                solve(s, l)?.let { best = offer(best, it, rT = SKIPPED_SLOT) }
+                // Without its first word, a text that starts with given words is a word of the template that is missing.
+                val given = node.keys.isNotEmpty()
+                solve(s, l)?.let {
+                    val cost = if (given) WORD_WEIGHT else SKIPPED_SLOT
+                    best = offer(best, it, rT = cost, missedWords = if (given) 1 else 0)
+                }
             }
 
             NodeKind.START -> Unit
@@ -662,6 +668,7 @@ internal class Matcher(private val ctx: MatchContext) {
     private fun slot(node: TemplateNode, l: Int): Best? {
         val spec = node.slot ?: return null
         if (onlyApp) return installedApp(node, l)
+        if (node.keys.isNotEmpty()) return textFrom(node, l)
         val free = SlotParsers.isFreeText(spec.type)
         val maxWords = when {
             !free -> SlotParsers.maxTypedWords(spec.type)
@@ -700,6 +707,45 @@ internal class Matcher(private val ctx: MatchContext) {
                     rT = TYPED_SLOT_WEIGHT,
                     typed = 1,
                     capture = CaptureRef(node, l, m, words, parsed),
+                )
+            }
+        }
+        return best
+    }
+
+    /**
+     * A text that starts with one of the words of [node] ("פגישה עם דני" of "{title:event_noun}"). That word is weighed
+     * like the template's own, and stays in the text; what comes after it is free. After ש it is a sentence and no name
+     * ("תרשום שהפגישה עברה ליום חמישי").
+     */
+    private fun textFrom(node: TemplateNode, l: Int): Best? {
+        val type = node.slot?.type ?: return null
+        val tokens = lattice.tokens
+        val first = tokens.getOrNull(lattice.tokenOf(l)) ?: return null
+        if (CLAUSE in first.text.take(lattice.offsetOf(l))) return null
+        var best: Best? = null
+        for (u in lattice.unitsFrom[l]) {
+            if (u.kind != UnitKind.WORD) continue
+            val penalty = wordPenalty(u, node) ?: continue
+            var words = 0
+            for (k in lattice.tokenOf(l) + 1..tokens.size) {
+                if (tokens[k - 1].type == TokenType.PUNCT) continue
+                words++
+                val m = lattice.boundaryNode(k)
+                if (m < u.to || !ctx.plausibleCapture(type, l, m)) continue
+                val rest = solve(node.id, m) ?: continue
+                val w = WORD_WEIGHT - penalty
+                best = offer(
+                    best,
+                    rest,
+                    uM = w,
+                    uT = WORD_WEIGHT + EDGE_FILLER_COST * edgeFillers(l, m),
+                    rM = w,
+                    rT = WORD_WEIGHT,
+                    freeWords = words - 1,
+                    literals = 1,
+                    capture = CaptureRef(node, l, m, words, null),
+                    contentWords = 1,
                 )
             }
         }
@@ -1016,6 +1062,9 @@ internal class Matcher(private val ctx: MatchContext) {
         const val TOTAL_COST = 0.9
         const val EPS = 1e-9
         const val LIGHT_LETTERS = "והש"
+
+        /** The letter that starts a clause: "שהפגישה עברה". */
+        const val CLAUSE = 'ש'
 
         /** Words that ask, or only link them, and so say nothing about which tool a request is for. */
         private val QUESTION_WORDS: Set<String> = setOf(

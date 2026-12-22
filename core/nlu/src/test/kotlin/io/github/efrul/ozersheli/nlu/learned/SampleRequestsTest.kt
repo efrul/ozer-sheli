@@ -58,6 +58,18 @@ class SampleRequestsTest {
     }
 
     @Test
+    fun `a text that starts with a given word says one of the examples that do, or the word alone`() {
+        val lexicon = Lexicon(rules = mapOf("meeting" to "פגישה|ישיבה"))
+        val slots = mapOf("title" to SlotSpec(SlotType.TEXT))
+        val tool = IntentSpec("test.tool", sentences = listOf("קבע {title:meeting} מחר"), slots = slots)
+        val said = mapOf("title" to listOf("פגישה עם דני", "יום הולדת"))
+        assertEquals(
+            setOf("קבע פגישה עם דני מחר", "קבע ישיבה מחר"),
+            SampleRequests(tool, lexicon, said).take(100).toSet(),
+        )
+    }
+
+    @Test
     fun `values come from the examples of the tool, and from the lists of its pack`() {
         val slots = mapOf("what" to SlotSpec(SlotType.TEXT), "mode" to SlotSpec(SlotType.ENUM, list = "modes"))
         val pack = Fixtures.devicePack.copy(lists = mapOf("modes" to Fixtures.devicePack.lists.getValue("places")))
