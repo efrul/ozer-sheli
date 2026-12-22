@@ -508,8 +508,13 @@
     <string name="settings_title">הגדרות</string>
     <!-- The phone force-stopped the app (docs/platform/automation.md §2): the card on top, and what its button explains. -->
     <string name="settings_stopped_title">תזכורות בסיכון</string>
-    <string name="settings_stopped_body">הטלפון עצר את האפליקציה, וכשזה קורה תזכורות ואוטומציות עלולות ללכת לאיבוד. קבעתי אותן מחדש, אבל כדי שזה לא יקרה שוב צריך להחריג את האפליקציה בהגדרות הטלפון.</string>
+    <string name="settings_stopped_body">הטלפון עצר את האפליקציה, ותזכורות ואוטומציות עלולות ללכת לאיבוד. הפעם קבעתי אותן מחדש.</string>
     <string name="settings_stopped_action">איך מחריגים</string>
+    <string name="settings_stopped_hide">הסתרה</string>
+    <!-- The same, always, as a row of "הרשאות ופרטיות": its search words are in the body ("סוללה", "תזכורות"). -->
+    <string name="settings_background">פעילות ברקע</string>
+    <string name="settings_background_body">איך מחריגים את האפליקציה מחיסכון בסוללה, כדי שתזכורות ואוטומציות יפעלו גם כשהיא סגורה</string>
+    <string name="settings_background_stopped">הטלפון עצר את האפליקציה, ותזכורות עלולות ללכת לאיבוד. איך מחריגים אותה מחיסכון בסוללה</string>
     <string name="settings_stopped_how">איך מחריגים את עוזר שלי</string>
     <string name="settings_stopped_battery">בפרטי האפליקציה, תחת „סוללה”, לבחור „ללא הגבלות”. עד אנדרואיד 11 זה נקרא „אל תבצע אופטימיזציה”.</string>
     <string name="settings_stopped_maker">בטלפונים שעוצרים אפליקציות יש בדרך כלל גם רשימה של היצרן, כמו „App blocker”, „הפעלה אוטומטית” או „אפליקציות מוגנות”, בהגדרות הסוללה או באפליקציית האבטחה. גם שם צריך לאשר ל„עוזר שלי” לפעול ברקע.</string>

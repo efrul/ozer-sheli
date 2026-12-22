@@ -81,6 +81,7 @@ import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
 import io.github.efrul.ozersheli.platform.VoiceOutput
 import io.github.efrul.ozersheli.stt.SpeechEngine
 import io.github.efrul.ozersheli.ui.common.EmptyState
+import io.github.efrul.ozersheli.ui.common.NoticeCard
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import io.github.efrul.ozersheli.ui.skills.AlsoSay
 
@@ -93,6 +94,8 @@ data class SettingsUiState(
     val loaded: Boolean = false,
     /** The app was force-stopped, and its alarms cleared (docs/platform/automation.md §2): a warning on top. */
     val forceStopped: Boolean = false,
+    /** That warning was hidden: what it says stays only as a row of "הרשאות ופרטיות". */
+    val stopWarningHidden: Boolean = false,
     val isDefaultAssistant: Boolean = false,
     val engines: List<SpeechEngine> = emptyList(),
     val engine: String? = null,
@@ -164,6 +167,8 @@ data class SettingsUiState(
 data class SettingsActions(
     /** Opens the app's own page in the system settings, where its use of the battery is. */
     val onAppDetails: () -> Unit = {},
+    /** Hides the warning that the phone stops the app, for good. */
+    val onHideStopWarning: () -> Unit = {},
     val onSetDefaultAssistant: () -> Unit = {},
     val onEngine: (String?) -> Unit = {},
     val onAutoListen: (Boolean) -> Unit = {},
@@ -292,13 +297,21 @@ fun SettingsScreen(
                         // item in place when one comes before it, which would leave a warning above the screen.
                         item("topics") {
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                if (state.loaded && (state.forceStopped || !state.isDefaultAssistant)) {
-                                    RowGroup {
-                                        if (state.forceStopped) ForceStopWarning(onExplain = { explainStop = true })
-                                        if (!state.isDefaultAssistant) {
-                                            DefaultAssistantRow(false, actions.onSetDefaultAssistant)
-                                        }
-                                    }
+                                if (state.loaded && state.forceStopped && !state.stopWarningHidden) {
+                                    NoticeCard(
+                                        icon = OzerIcons.Notifications,
+                                        title = stringResource(R.string.settings_stopped_title),
+                                        body = stringResource(R.string.settings_stopped_body),
+                                        actionLabel = stringResource(R.string.settings_stopped_action),
+                                        onAction = { explainStop = true },
+                                        dismissLabel = stringResource(R.string.settings_stopped_hide),
+                                        onDismiss = actions.onHideStopWarning,
+                                        warning = true,
+                                        modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
+                                    )
+                                }
+                                if (state.loaded && !state.isDefaultAssistant) {
+                                    RowGroup { DefaultAssistantRow(false, actions.onSetDefaultAssistant) }
                                 }
                                 SettingsTopic.groups.forEach { group ->
                                     RowGroup { group.forEach { TopicRow(it, state) { open(it) } } }
@@ -379,9 +392,13 @@ fun SettingsScreen(
                     SettingsTopic.HOME, SettingsTopic.AUTOMATIONS, SettingsTopic.SKILLS -> Unit
 
                     SettingsTopic.PRIVACY -> item("privacy") {
-                        PrivacyPage(state, actions, onClear = {
-                            confirmClear = true
-                        }) { topic = SettingsTopic.ADVANCED }
+                        PrivacyPage(
+                            state = state,
+                            actions = actions,
+                            onExplainStop = { explainStop = true },
+                            onClear = { confirmClear = true },
+                            onAdvanced = { topic = SettingsTopic.ADVANCED },
+                        )
                     }
 
                     SettingsTopic.ADVANCED -> item("advanced") {
@@ -396,6 +413,7 @@ fun SettingsScreen(
     }
     if (explainStop) {
         ForceStopDialog(
+            warned = state.forceStopped && !state.stopWarningHidden,
             onAppDetails = {
                 explainStop = false
                 actions.onAppDetails()
@@ -501,22 +519,12 @@ fun SettingsScreen(
     }
 }
 
+/**
+ * How to keep the phone from stopping the app: Android's own setting, and the list that many manufacturers add. When it
+ * was opened from the warning ([warned]), also when that goes away.
+ */
 @Composable
-private fun ForceStopWarning(onExplain: () -> Unit) {
-    GroupRow(
-        icon = OzerIcons.Notifications,
-        title = stringResource(R.string.settings_stopped_title),
-        detail = stringResource(R.string.settings_stopped_body),
-        tone = RowTone.ERROR,
-        strong = true,
-        trailing = { RowButton(stringResource(R.string.settings_stopped_action), RowTone.ERROR) },
-        onClick = onExplain,
-    )
-}
-
-/** How to keep the phone from stopping the app: Android's own setting, and the list that many manufacturers add. */
-@Composable
-private fun ForceStopDialog(onAppDetails: () -> Unit, onDismiss: () -> Unit) {
+private fun ForceStopDialog(warned: Boolean, onAppDetails: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.settings_stopped_how)) },
@@ -527,7 +535,7 @@ private fun ForceStopDialog(onAppDetails: () -> Unit, onDismiss: () -> Unit) {
             ) {
                 Text(stringResource(R.string.settings_stopped_battery))
                 Text(stringResource(R.string.settings_stopped_maker))
-                Text(stringResource(R.string.settings_stopped_until))
+                if (warned) Text(stringResource(R.string.settings_stopped_until))
             }
         },
         confirmButton = {
@@ -647,6 +655,7 @@ private fun VoicePage(
 private fun PrivacyPage(
     state: SettingsUiState,
     actions: SettingsActions,
+    onExplainStop: () -> Unit,
     onClear: () -> Unit,
     onAdvanced: () -> Unit,
 ) {
@@ -694,6 +703,13 @@ private fun PrivacyPage(
                 },
             ),
             onClick = actions.onNotificationAccess,
+        )
+        SettingRow(
+            title = stringResource(R.string.settings_background),
+            body = stringResource(
+                if (state.forceStopped) R.string.settings_background_stopped else R.string.settings_background_body,
+            ),
+            onClick = onExplainStop,
         )
     }
     GroupTitle(stringResource(R.string.settings_privacy))

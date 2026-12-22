@@ -737,6 +737,7 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, initialTopi
         state = state,
         actions = SettingsActions(
             onAppDetails = { SystemSettings.openAppDetails(context) },
+            onHideStopWarning = vm::hideStopWarning,
             onSetDefaultAssistant = { SystemSettings.openDefaultAssistant(context) },
             onEngine = vm::setEngine,
             onAutoListen = vm::setAutoListen,
