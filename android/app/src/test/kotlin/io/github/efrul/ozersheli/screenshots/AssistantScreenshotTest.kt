@@ -176,7 +176,22 @@ class AssistantScreenshotTest {
             result = Response.Done(
                 say = "בתחנה סילבר/הדקל:\nקו 71 לגילה: בעוד 4 דקות (08:04), ואחריו ב-08:19\nקו 12 לגבעת רם: בעוד 7 " +
                     "דקות (08:07)\nקו 480 לתל אביב: ב-08:35\nקו 74 לרמות: מחר ב-05:42",
-                card = ResultCard(title = "זמני יציאה בתחנה", toolId = "moovidos.stop", icon = "navigation"),
+                card = ResultCard(
+                    title = "זמני יציאה בתחנה",
+                    toolId = "moovidos.stop",
+                    icon = "navigation",
+                    data = mapOf(
+                        "code" to "2186",
+                        "name" to "סילבר/הדקל",
+                        "departures" to emptyList<Any>(),
+                        "items" to listOf(
+                            departure("71", "גילה", "4 דק׳", "לפי הלוח · ואז 08:19"),
+                            departure("12", "גבעת רם", "7 דק׳"),
+                            departure("480", "תל אביב", "08:35"),
+                            departure("74", "רמות", "מחר 05:42"),
+                        ),
+                    ),
+                ),
                 rows = listOf(
                     ResultRow("לגילה", "לפי הלוח", "4 דק׳", badge = "71", request = "קו 71 תחנה 2186"),
                     ResultRow("לגבעת רם", "לפי הלוח", "7 דק׳", badge = "12", request = "קו 12 תחנה 2186"),
@@ -200,7 +215,23 @@ class AssistantScreenshotTest {
     fun resultTrip() {
         val trip = Response.Done(
             say = "הדרך המומלצת:\nקו 71 מסילבר ב-08:14\nואז קו 68 מהמרכז ב-08:31\nמגיעים ב-08:53, אחרי 43 דקות.",
-            card = ResultCard(title = "מסלול בתחבורה ציבורית", toolId = "moovidos.route", icon = "navigation"),
+            card = ResultCard(
+                title = "מסלול בתחבורה ציבורית",
+                toolId = "moovidos.route",
+                icon = "navigation",
+                data = mapOf(
+                    "to" to "הר הצופים",
+                    "trips" to listOf(
+                        way(
+                            "08:10",
+                            "08:53",
+                            43,
+                            listOf(ride("71", "סילבר", "המרכז", "08:14"), ride("68", "המרכז", "הר הצופים", "08:31")),
+                        ),
+                        way("08:22", "09:14", 52, listOf(ride("4", "סילבר", "הר הצופים", "08:27"))),
+                    ),
+                ),
+            ),
             rows = listOf(
                 ResultRow("הליכה לסילבר", value = "08:10", icon = "navigation"),
                 ResultRow("קו 71 מסילבר", value = "08:14", badge = "71"),
@@ -400,6 +431,22 @@ class AssistantScreenshotTest {
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneDidYouMean() = didYouMean()
+
+    // What `transit.departures` and `transit.route` find, as the sheet reads it (Transit.kt).
+
+    private fun departure(line: String, headsign: String, eta: String, detail: String = "לפי הלוח") =
+        mapOf("line" to line, "headsign" to headsign, "eta" to eta, "detail" to detail)
+
+    private fun way(departure: String, arrival: String, minutes: Int, rides: List<Map<String, Any?>>) = mapOf(
+        "departure" to departure,
+        "arrival" to arrival,
+        "minutes" to minutes,
+        "day" to null,
+        "legs" to listOf(mapOf("kind" to "walk", "minutes" to 4)) + rides + mapOf("kind" to "walk", "minutes" to 6),
+    )
+
+    private fun ride(line: String, from: String, to: String, departure: String) =
+        mapOf("kind" to "ride", "line" to line, "from" to from, "to" to to, "departure" to departure, "minutes" to 15)
 
     private companion object {
         const val OTHER = "אחר…"

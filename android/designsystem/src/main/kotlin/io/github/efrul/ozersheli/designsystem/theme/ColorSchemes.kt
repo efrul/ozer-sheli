@@ -66,8 +66,10 @@ object OzerColors {
             onSecondaryContainer = Color(s.onSecondaryContainer),
             tertiary = Color(s.tertiary),
             onTertiary = Color(s.onTertiary),
-            tertiaryContainer = Color(s.tertiaryContainer),
-            onTertiaryContainer = Color(s.onTertiaryContainer),
+            // In the dark the 2025 spec makes it as light as what is selected, and a week of holidays would outshine the
+            // chosen day. It is dim there like the other containers, as in wallpaper colors.
+            tertiaryContainer = Color(if (dark) s.tertiaryPalette.tone(30) else s.tertiaryContainer),
+            onTertiaryContainer = Color(if (dark) s.tertiaryPalette.tone(90) else s.onTertiaryContainer),
             background = Color(s.background),
             onBackground = Color(s.onBackground),
             surface = Color(s.surface),
@@ -79,8 +81,10 @@ object OzerColors {
             inverseOnSurface = Color(s.inverseOnSurface),
             error = Color(s.error),
             onError = Color(s.onError),
-            errorContainer = Color(s.errorContainer),
-            onErrorContainer = Color(s.onErrorContainer),
+            // The 2025 spec's error container is a loud salmon. What a row says with it ("חסרה הרשאה") is no alarm, so
+            // it keeps the light one of the spec before, which wallpaper colors have too (docs/design/README.md §2).
+            errorContainer = Color(s.errorPalette.tone(if (dark) 30 else 90)),
+            onErrorContainer = Color(s.errorPalette.tone(if (dark) 90 else 20)),
             outline = Color(s.outline),
             outlineVariant = Color(s.outlineVariant),
             scrim = Color(s.scrim),
@@ -171,7 +175,8 @@ object OzerColors {
             }
             tints += NoteTint(id, Color(bg), Color(palette.tone(fgTone)))
         }
-        tints += NoteTint("neutral", scheme.surfaceContainerHighest, scheme.onSurface)
+        // As light as the other cards and rows.
+        tints += NoteTint("neutral", scheme.surfaceContainer, scheme.onSurface)
         return tints
     }
 

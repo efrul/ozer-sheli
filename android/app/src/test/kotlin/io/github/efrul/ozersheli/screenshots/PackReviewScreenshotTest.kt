@@ -8,10 +8,8 @@ import io.github.efrul.ozersheli.designsystem.theme.StylePreset
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.packs.PackReader
 import io.github.efrul.ozersheli.packs.PackVerifier
-import io.github.efrul.ozersheli.ui.settings.PackImportUi
-import io.github.efrul.ozersheli.ui.settings.SettingsActions
-import io.github.efrul.ozersheli.ui.settings.SettingsScreen
-import io.github.efrul.ozersheli.ui.settings.SettingsUiState
+import io.github.efrul.ozersheli.ui.packs.PackImportSheet
+import io.github.efrul.ozersheli.ui.packs.PackImportUi
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,7 +17,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The import review (docs/design/screens.md §8) of a pack.json picked from a file: over the settings screen, with the
+ * The import review (docs/design/screens.md §8) of a pack.json picked from a file, with the
  * warning that it is not signed and what the pack may do.
  */
 @RunWith(AndroidJUnit4::class)
@@ -47,8 +45,7 @@ class PackReviewScreenshotTest {
     @Test
     fun packReview() {
         review()
-        // The tools are listed with a plain comma, as the review's other lists are: "،" is the Arabic comma.
-        compose.onNodeWithText("טיימר לבישול, המרת כמויות, חסר במטבח").assertExists()
+        compose.onNodeWithText("טיימר לבישול · המרת כמויות · חסר במטבח").assertExists()
         compose.captureScreen("pack_review")
     }
 
@@ -66,12 +63,7 @@ class PackReviewScreenshotTest {
     private fun review(preset: StylePreset = StylePresets.Expressive, dark: Boolean = false) {
         val candidate = PackReader(PackVerifier(null)).read(manifest)
         compose.setThemed(preset, dark) {
-            SettingsScreen(
-                state = SettingsUiState(isDefaultAssistant = true, micGranted = true, version = "0.1.0"),
-                actions = SettingsActions(),
-                onBack = {},
-                packImport = PackImportUi.Review(candidate, replaces = null),
-            )
+            PackImportSheet(PackImportUi.Review(candidate, replaces = null), onInstall = {}, onDismiss = {})
         }
     }
 }

@@ -71,6 +71,21 @@ class PlanTest {
     }
 
     @Test
+    fun `the conditions of a plan are rows, and rows are a tree again`() {
+        val conditions = PlanJson.parse(automation).conditions
+        val rows = conditions.parts()
+        assertEquals(2, rows.size)
+        assertEquals(conditions, rows.together())
+        // One condition is not wrapped, and "one or another" is one row.
+        assertEquals(rows.first(), rows.take(1).together())
+        assertEquals(listOf(rows.first()), rows.first().parts())
+        val either = ConditionNode.AnyOf(rows)
+        assertEquals(listOf(either), either.parts())
+        assertEquals(null, emptyList<ConditionNode>().together())
+        assertEquals(emptyList<ConditionNode>(), null.parts())
+    }
+
+    @Test
     fun `the plan-ir examples parse`() {
         val sequence =
             """{ "ir": "ozer-plan/1", "kind": "immediate", "steps": [

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app built with -Pozer.beside=true (build.gradle.kts), as the phone names it. -->
+<resources>
+    <string name="app_name">עוזר שלי, ניסיון</string>
+</resources>

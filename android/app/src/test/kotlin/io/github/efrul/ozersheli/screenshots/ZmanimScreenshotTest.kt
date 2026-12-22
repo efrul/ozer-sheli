@@ -2,20 +2,26 @@ package io.github.efrul.ozersheli.screenshots
 
 import android.app.Application
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import io.github.efrul.ozersheli.builtins.DayTime
 import io.github.efrul.ozersheli.builtins.DayZmanim
 import io.github.efrul.ozersheli.builtins.HebrewDates
+import io.github.efrul.ozersheli.ui.zmanim.ZmanRow
 import io.github.efrul.ozersheli.ui.zmanim.ZmanimActions
 import io.github.efrul.ozersheli.ui.zmanim.ZmanimDay
 import io.github.efrul.ozersheli.ui.zmanim.ZmanimScreen
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,7 +33,7 @@ import java.time.LocalDateTime
 /**
  * The zmanim screen (docs/design/screens.md §15, sketch `zmanim`) on the mini phone, in Jerusalem on Wednesday
  * 16.12.2026 at 9:41, as in the sketch: the next zman on its card and what has passed folded, the passed opened, a
- * reminder 20 minutes before sunset, the bell's menu, tomorrow (no card), and the methods.
+ * reminder 20 minutes before sunset, setting one with a tap on a time, and tomorrow (no card).
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -46,8 +52,8 @@ class ZmanimScreenshotTest {
         place = "ירושלים",
         date = date,
         today = today,
-        hebrewDate = HebrewDates().format(date, withYear = true),
-        times = DayZmanim.day(date),
+        hebrewDate = HebrewDates().format(date, withYear = false),
+        rows = ZmanRow.of(DayZmanim.day(date)),
         candles = LocalDateTime.of(2026, 12, 18, 15, 57),
         reminders = reminders,
     )
@@ -58,36 +64,60 @@ class ZmanimScreenshotTest {
     @Test
     fun passed() {
         compose.setThemed { Screen(day(reminders = mapOf("sunset" to 20))) }
-        compose.onNodeWithText("4 זמנים שכבר עברו").performClick()
+        compose.onNodeWithText("זמנים שכבר עברו", substring = true).performClick()
         compose.captureScreen("zmanim_passed")
     }
 
+    /** A tap on a time still ahead offers a reminder before it, and one set shows on its row. */
     @Test
-    fun bell() {
-        compose.setThemed { Screen(day()) }
-        compose.onNodeWithContentDescription("תזכורת לחצות היום").performClick()
-        compose.captureScreen("zmanim_bell")
+    fun remind() {
+        val set = mutableListOf<Pair<String, Int?>>()
+        val actions = object : NoActions() {
+            override fun remind(row: ZmanRow, minutesBefore: Int?) {
+                set += row.id to minutesBefore
+            }
+        }
+        compose.setThemed { Screen(day(), actions) }
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("שקיעה"))
+        compose.onNodeWithText("שקיעה").performClick()
+        compose.captureScreen("zmanim_remind")
+        compose.onNodeWithText("20 דק׳ לפני").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("sunset"), set.map { it.first }.distinct())
+        assertEquals(20, set.last().second)
     }
 
     @Test
     fun tomorrow() = compose.capture("zmanim_tomorrow") { Screen(day(today.plusDays(1))) }
 
+    /**
+     * The name is on the right and the hour on the left. How long until the next time is under its name, on the card and
+     * on the row, so that a long name has the row.
+     */
     @Test
-    fun methods() {
-        compose.setThemed { Screen(day()) }
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("שיטות"))
-        compose.onNodeWithText("שיטות").performClick()
-        compose.captureScreen("zmanim_methods")
+    fun aLongNameHasTheRowToItself() {
+        compose.setThemed(fontScale = 1.3f) { Screen(day(), now = today.atTime(7, 17)) }
+        val left = compose.onAllNodesWithText("בעוד שעה ו-", substring = true, useUnmergedTree = true)
+        left.assertCountEquals(2)
+        val name = compose.onNodeWithText("סוף זמן קריאת שמע  מג״א", useUnmergedTree = true)
+        val under = left[1].getUnclippedBoundsInRoot().top
+        assertTrue("$under", under >= name.getUnclippedBoundsInRoot().bottom)
+        assertTrue(name.getUnclippedBoundsInRoot().height < 40.dp)
+        val hour = compose.onAllNodesWithText("08:24", useUnmergedTree = true)[1].getUnclippedBoundsInRoot()
+        assertTrue("$hour", hour.right <= name.getUnclippedBoundsInRoot().left)
     }
 
     @Composable
-    private fun Screen(day: ZmanimDay) = ZmanimScreen(day = day, now = now, actions = NoActions, onBack = {})
+    private fun Screen(day: ZmanimDay, actions: ZmanimActions = NoActions(), now: LocalDateTime = this.now) =
+        ZmanimScreen(day = day, now = now, actions = actions, onBack = {})
 
-    private object NoActions : ZmanimActions {
+    private open class NoActions : ZmanimActions {
         override fun day(days: Long) = Unit
+
+        override fun today() = Unit
 
         override fun place() = Unit
 
-        override fun remind(time: DayTime, minutesBefore: Int?) = Unit
+        override fun remind(row: ZmanRow, minutesBefore: Int?) = Unit
     }
 }

@@ -363,6 +363,9 @@ negatives:
   - "מה השעה"                                    # must not match this tool
 ```
 
+A tool's **first** example is also the sentence people see on the phone under "מה אפשר לבקש", in the plural ("תעירו אותי
+בשש וחצי"): make it short, clear and one that needs no "did you mean".
+
 `phrasings` (optional, engine 0.6) are more requests that people say when they mean this tool, and that the sentences do
 not have to match. Only the learned layer reads them: it learns them when the pack is installed, and such a request then
 reaches the user as an offer ("התכוונתם ל…?"), never as a run. `ozer test` does not check them. A request that the

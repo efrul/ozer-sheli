@@ -38,6 +38,8 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.data.model.ListItem
 import io.github.efrul.ozersheli.data.repo.ItemQuantity
+import io.github.efrul.ozersheli.designsystem.component.GroupGap
+import io.github.efrul.ozersheli.designsystem.component.rowTitleStyle
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 
@@ -127,11 +129,13 @@ internal fun SwipeToRemove(
         gesturesEnabled = enabled,
         onDismiss = { onRemove() },
         backgroundContent = {
+            // At rest it would still show as a red line around the row's corners.
+            if (state.dismissDirection == SwipeToDismissBoxValue.Settled) return@SwipeToDismissBox
             val start = state.dismissDirection == SwipeToDismissBoxValue.StartToEnd
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = OzerTheme.spacing.screen, vertical = 1.dp)
+                    .padding(horizontal = OzerTheme.spacing.screen, vertical = GroupGap / 2)
                     .background(colors.errorContainer, shape)
                     .padding(horizontal = 20.dp),
                 contentAlignment = if (start) Alignment.CenterStart else Alignment.CenterEnd,
@@ -161,11 +165,11 @@ internal fun ItemRow(
     Surface(
         onClick = { onToggle(item) },
         shape = shape,
-        color = colors.surfaceContainerLow,
+        color = colors.surfaceContainer,
         shadowElevation = if (dragging) 6.dp else 0.dp,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = OzerTheme.spacing.screen, vertical = 1.dp)
+            .padding(horizontal = OzerTheme.spacing.screen, vertical = GroupGap / 2)
             .heightIn(min = OzerTheme.spacing.listItemMinHeight)
             .semantics { customActions = actions },
     ) {
@@ -174,7 +178,7 @@ internal fun ItemRow(
             val quantity = item.quantity
             Text(
                 text = item.text,
-                style = MaterialTheme.typography.bodyLarge.copy(
+                style = rowTitleStyle.copy(
                     textDecoration = if (item.done) TextDecoration.LineThrough else null,
                     textDirection = TextDirection.Content,
                 ),

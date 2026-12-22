@@ -3,10 +3,10 @@ package io.github.efrul.ozersheli.ui.notes
 import android.app.Application
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.model.NoteItem
-import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.ui.reminders.ReminderDraft
@@ -70,6 +70,8 @@ class NoteColorsTest {
                 )
             }
         }
+        compose.onNodeWithContentDescription("צבע: צהוב").assertDoesNotExist()
+        compose.onNodeWithContentDescription("צבע").performClick()
         compose.onNodeWithContentDescription("צבע: צהוב").assertExists()
         compose.onNodeWithContentDescription("צבע: גוון ראשי").assertExists()
     }

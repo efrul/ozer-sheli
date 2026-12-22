@@ -22,6 +22,7 @@ import io.github.efrul.ozersheli.ui.calendar.EventContext
 import io.github.efrul.ozersheli.ui.calendar.EventDraft
 import io.github.efrul.ozersheli.ui.calendar.EventScreen
 import io.github.efrul.ozersheli.ui.calendar.MonthBasis
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -58,18 +59,18 @@ class CalendarScreenshotTest {
     }
 
     private val entries = listOf(
-        DayEntry("צום עשרה בטבת", EntrySource.HOLIDAY, hebrew = true),
         DayEntry("ארוחה אצל סבתא", EntrySource.OURS, time = LocalTime.of(18, 0), repeat = "NONE", id = 1),
-        DayEntry("יום ההולדת של נגה", EntrySource.OURS, hebrew = true, repeat = "HEBREW_YEARLY", id = 2),
+        DayEntry("יום ההולדת של נגה", EntrySource.OURS, repeat = "HEBREW_YEARLY", id = 2),
         DayEntry("ישיבת צוות", EntrySource.DEVICE, time = LocalTime.of(9, 30), until = LocalTime.of(10, 15), id = 3),
     )
 
     private fun view(basis: MonthBasis) = CalendarView(
         month = CalendarModel.month(basis, today, dates, marks),
         selected = today,
-        selectedHebrew = dates.format(today, withYear = true),
+        selectedHebrew = dates.format(today, withYear = false),
         today = today,
         entries = CalendarModel.sorted(entries),
+        holiday = dates.holiday(today),
     )
 
     @Test
@@ -83,6 +84,35 @@ class CalendarScreenshotTest {
         compose.setThemed { Month(MonthBasis.GREGORIAN) }
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("ישיבת צוות"))
         compose.captureScreen("calendar_day")
+    }
+
+    /** The title opens the choice of a month, and the other calendar's months are one tap away. */
+    @Test
+    fun pick() {
+        val chosen = mutableListOf<LocalDate>()
+        val actions = object : NoActions() {
+            override fun select(date: LocalDate) {
+                chosen += date
+            }
+        }
+        compose.setThemed { CalendarScreen(view = view(MonthBasis.HEBREW), actions = actions, onBack = {}) }
+        compose.onNodeWithText("טבת תשפ״ז").performClick()
+        compose.captureScreen("calendar_pick")
+        compose.onNodeWithText("ניסן").performClick()
+        assertEquals("ניסן תשפ״ז", CalendarModel.month(MonthBasis.HEBREW, chosen.single(), dates).title)
+    }
+
+    @Test
+    fun zmanim() {
+        var opened = 0
+        val actions = object : NoActions() {
+            override fun zmanim() {
+                opened++
+            }
+        }
+        compose.setThemed { CalendarScreen(view = view(MonthBasis.GREGORIAN), actions = actions, onBack = {}) }
+        compose.onNodeWithText("זמני היום").performClick()
+        assertEquals(1, opened)
     }
 
     @Test
@@ -116,7 +146,7 @@ class CalendarScreenshotTest {
     }
 
     @Composable
-    private fun Month(basis: MonthBasis) = CalendarScreen(view = view(basis), actions = NoActions, onBack = {})
+    private fun Month(basis: MonthBasis) = CalendarScreen(view = view(basis), actions = NoActions(), onBack = {})
 
     @Composable
     private fun Event(draft: EventDraft) = EventScreen(
@@ -128,7 +158,7 @@ class CalendarScreenshotTest {
         onClose = {},
     )
 
-    private object NoActions : CalendarActions {
+    private open class NoActions : CalendarActions {
         override fun move(months: Int) = Unit
 
         override fun today() = Unit
@@ -140,5 +170,7 @@ class CalendarScreenshotTest {
         override fun add() = Unit
 
         override fun open(entry: DayEntry) = Unit
+
+        override fun zmanim() = Unit
     }
 }

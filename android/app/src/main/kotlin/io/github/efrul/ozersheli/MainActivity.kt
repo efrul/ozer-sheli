@@ -36,6 +36,7 @@ import io.github.efrul.ozersheli.ui.navigation.ListsRoute
 import io.github.efrul.ozersheli.ui.navigation.NoteRoute
 import io.github.efrul.ozersheli.ui.navigation.NotesRoute
 import io.github.efrul.ozersheli.ui.navigation.OzerNavHost
+import io.github.efrul.ozersheli.ui.navigation.PacksRoute
 import io.github.efrul.ozersheli.ui.navigation.RemindersRoute
 import io.github.efrul.ozersheli.ui.navigation.SettingsRoute
 import io.github.efrul.ozersheli.ui.navigation.StopwatchRoute
@@ -179,7 +180,7 @@ class MainActivity : ComponentActivity() {
 
             ACTION_OPEN_STOPWATCH -> StopwatchRoute(tab = intent.getIntExtra(EXTRA_TAB, 0))
 
-            ACTION_OPEN_ZMANIM -> ZmanimRoute
+            ACTION_OPEN_ZMANIM -> ZmanimRoute()
 
             // From the month widget (U34): a day it was tapped on, and with EXTRA_CREATE a new event on it.
             ACTION_OPEN_CALENDAR -> {
@@ -198,7 +199,7 @@ class MainActivity : ComponentActivity() {
             // "כשאני אומר שלום בית תתקשר לנועה" (U57): a new action, with what followed "אומר".
             ACTION_NEW_ACTION -> ActionEditRoute(said = intent.getStringExtra(EXTRA_TEXT)?.takeIf { it.isNotBlank() })
 
-            Intent.ACTION_VIEW, Intent.ACTION_SEND -> if (importUriFor(intent) != null) SettingsRoute else null
+            Intent.ACTION_VIEW, Intent.ACTION_SEND -> if (importUriFor(intent) != null) PacksRoute else null
 
             WidgetIntents.ACTION_OPEN_LIST -> {
                 val id = intent.getLongExtra(WidgetIntents.EXTRA_LIST_ID, -1)

@@ -44,11 +44,11 @@ data object HistoryRoute
 @Serializable
 data object AutomationsRoute
 
-/** The manual automation editor (U18): a new automation, filled with [idea] when it starts from one (U44). */
+/** The page of a new automation (U18), filled from [idea], a sentence or a ready idea (U44), when it starts from one. */
 @Serializable
 data class AutomationEditRoute(val idea: String? = null)
 
-/** One automation: its blocks, its runs, "הרצה עכשיו". */
+/** The page of one automation, to see and to change it. */
 @Serializable
 data class AutomationRoute(val id: String)
 
@@ -59,17 +59,17 @@ data class AutomationRoute(val id: String)
 @Serializable
 data class ActionEditRoute(val id: String? = null, val said: String? = null)
 
-/** The log of the latest runs of every automation. */
-@Serializable
-data object AutomationRunsRoute
-
 /** Stopwatch and timers (screens.md §16), on [tab]: 0 the stopwatch, 1 the timers. */
 @Serializable
 data class StopwatchRoute(val tab: Int = 0)
 
-/** The zmanim of the day (screens.md §15, U23). */
+/** The zmanim of [date] (ISO, "" for today; screens.md §15, U23): a day of the calendar opens its own. */
 @Serializable
-data object ZmanimRoute
+data class ZmanimRoute(val date: String = "")
+
+/** The skill packs (screens.md §8): what is installed, by topic, updates, and a pack from a file. */
+@Serializable
+data object PacksRoute
 
 /** The calendar (screens.md §14, U21), on [date] (ISO, "" for today): a day tapped in the month widget (U34). */
 @Serializable

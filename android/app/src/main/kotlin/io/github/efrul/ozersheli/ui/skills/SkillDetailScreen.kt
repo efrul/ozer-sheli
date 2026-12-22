@@ -1,48 +1,61 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package io.github.efrul.ozersheli.ui.skills
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
-import io.github.efrul.ozersheli.designsystem.component.IconContainer
-import io.github.efrul.ozersheli.designsystem.component.segmentShape
+import io.github.efrul.ozersheli.designsystem.component.GroupRow
+import io.github.efrul.ozersheli.designsystem.component.GroupTitle
+import io.github.efrul.ozersheli.designsystem.component.RowButton
+import io.github.efrul.ozersheli.designsystem.component.RowGroup
+import io.github.efrul.ozersheli.designsystem.component.RowIcon
+import io.github.efrul.ozersheli.designsystem.component.RowTone
+import io.github.efrul.ozersheli.designsystem.component.rowDetailStyle
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
+import io.github.efrul.ozersheli.platform.Access
+import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
+import io.github.efrul.ozersheli.ui.common.AccessRow
+import io.github.efrul.ozersheli.ui.common.LoadingPage
+import io.github.efrul.ozersheli.ui.common.MenuItem
+import io.github.efrul.ozersheli.ui.common.OzerMenu
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import io.github.efrul.ozersheli.ui.settings.SettingsTopic
+import io.github.efrul.ozersheli.updates.PackUpdateItem
 
 /** An app screen that a skill's sentences fill (docs/design/screens.md §8, [פתיחת המסך]). */
-enum class SkillScreen { NOTES, REMINDERS, LISTS, AUTOMATIONS }
+enum class SkillScreen { NOTES, REMINDERS, LISTS, AUTOMATIONS, CALENDAR }
 
 /** The screen of the pack [id], if it has one. */
 fun screenOf(id: String): SkillScreen? = when (id) {
@@ -50,43 +63,69 @@ fun screenOf(id: String): SkillScreen? = when (id) {
     "core.reminders" -> SkillScreen.REMINDERS
     "core.lists" -> SkillScreen.LISTS
     "core.automation", "core.automation.device" -> SkillScreen.AUTOMATIONS
+    "core.calendar" -> SkillScreen.CALENDAR
     else -> null
 }
 
-/** A skill's page: null while it loads, and [missing] when no pack in use has the id. */
-data class SkillDetailUiState(val skill: Skill? = null, val missing: Boolean = false)
+/** What can be done with an installed pack: it was added by the user, or it updates one that came with the app. */
+data class PackManagement(
+    /** The version in the app, that is back in use once this one is removed; null for a pack the app does not have. */
+    val builtinVersion: String? = null,
+    /** The version the last update replaced, that can be brought back. */
+    val previousVersion: String? = null,
+    /** Nobody signed it, or this build cannot tell who did. */
+    val unsigned: Boolean = false,
+    /** This version of the app does not run it. */
+    val broken: Boolean = false,
+)
 
-/** What a skill's page can do; the host runs sentences, opens the skill's screen and settings. */
+/** A skill's page: null while it loads, and [missing] when no pack in use has the id. */
+data class SkillDetailUiState(
+    val skill: Skill? = null,
+    val missing: Boolean = false,
+    /** What the skill asks for, and whether it was given. */
+    val access: List<Pair<Access, Boolean>> = emptyList(),
+    val update: PackUpdateItem? = null,
+    /** Null for a pack that came with the app and was never updated: there is nothing to manage. */
+    val management: PackManagement? = null,
+)
+
+/** What a skill's page can do; the host runs sentences, opens the skill's screen and settings, and manages the pack. */
 data class SkillDetailActions(
     val onBack: () -> Unit = {},
     val onTry: (SkillSentence) -> Unit = {},
     val onOpenScreen: (SkillScreen) -> Unit = {},
-    val onManage: () -> Unit = {},
     /** "התאמה": opens the skill's topic in settings. */
     val onTune: (SettingsTopic) -> Unit = {},
+    val onGrant: (Access) -> Unit = {},
+    val onUpdate: () -> Unit = {},
+    val onRemove: () -> Unit = {},
+    val onRollback: () -> Unit = {},
 )
 
 /**
- * A skill's page (docs/design/screens.md §8, `skill-detail`): its name, where it comes from and what it does in one
- * line; three facts; [פתיחת המסך] when it has a screen; "אפשר לומר", the sentences that pass its tests, each with what
- * will happen; and, at the end, "גרסה וניהול".
+ * A skill's page (docs/design/screens.md §8): its name, where it comes from and what it does in one line; an update when
+ * there is one; "אפשר לבקש", the sentences that pass its tests, each with what will happen; its own screen and settings;
+ * and what it needs to be allowed. Removing a pack that was added is in the menu.
  */
 @Composable
 fun SkillDetailScreen(state: SkillDetailUiState, actions: SkillDetailActions, modifier: Modifier = Modifier) {
     val tries = rememberTries(actions.onTry)
-    Scaffold(modifier = modifier, topBar = { OzerTopBar(title = "", onBack = actions.onBack) }) { padding ->
+    var all by rememberSaveable { mutableStateOf(false) }
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            OzerTopBar(title = "", onBack = actions.onBack) {
+                val skill = state.skill
+                if (skill != null && state.management != null) ManageMenu(skill, state.management, actions)
+            }
+        },
+    ) { padding ->
         val skill = state.skill
         if (skill == null) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) { if (!state.missing) LoadingIndicator() }
+            if (!state.missing) LoadingPage(Modifier.padding(padding))
             return@Scaffold
         }
-        val rows = manageRows(skill)
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -94,38 +133,55 @@ fun SkillDetailScreen(state: SkillDetailUiState, actions: SkillDetailActions, mo
             contentPadding = PaddingValues(bottom = 24.dp),
         ) {
             item("header") { Header(skill) }
-            item("facts") { Facts(skill) }
-            screenOf(skill.id)?.let { screen ->
+            item("notices") { Notices(state, actions) }
+            val sentences = if (all) skill.allSentences else skill.sentences
+            if (sentences.isNotEmpty()) {
+                item("say") {
+                    GroupTitle(stringResource(R.string.skills_say))
+                    RowGroup {
+                        sentences.forEach { SentenceRow(it, tries::request) }
+                        if (!all && skill.allSentences.size > skill.sentences.size) {
+                            GroupRow(
+                                title = stringResource(R.string.skills_say_all),
+                                plainIcon = OzerIcons.ExpandMore,
+                                tone = RowTone.ACTION,
+                                onClick = { all = true },
+                            )
+                        }
+                    }
+                }
+            }
+            val screen = screenOf(skill.id)
+            val topic = SettingsTopic.ofPack(skill.id)
+            if (screen != null || topic != null) {
                 item("open") {
-                    Button(
-                        onClick = { actions.onOpenScreen(screen) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = OzerTheme.spacing.screen, vertical = 8.dp)
-                            .heightIn(min = 48.dp),
-                    ) { Text(stringResource(R.string.skills_open_screen)) }
+                    RowGroup(Modifier.padding(top = 14.dp)) {
+                        if (screen != null) {
+                            GroupRow(
+                                title = stringResource(R.string.skills_open_screen),
+                                plainIcon = OzerIcons.OpenInNew,
+                                trailingIcon = OzerIcons.Forward,
+                                onClick = { actions.onOpenScreen(screen) },
+                            )
+                        }
+                        if (topic != null) {
+                            GroupRow(
+                                title = stringResource(R.string.skills_tune, stringResource(topic.title)),
+                                plainIcon = OzerIcons.Settings,
+                                trailingIcon = OzerIcons.Forward,
+                                onClick = { actions.onTune(topic) },
+                            )
+                        }
+                    }
                 }
             }
-            SettingsTopic.ofPack(skill.id)?.let { topic ->
-                item("tune") {
-                    FilledTonalButton(
-                        onClick = { actions.onTune(topic) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = OzerTheme.spacing.screen, vertical = 4.dp)
-                            .heightIn(min = 48.dp),
-                    ) { Text(stringResource(R.string.skills_tune, stringResource(topic.title))) }
+            if (state.access.isNotEmpty()) {
+                item("access") {
+                    GroupTitle(stringResource(R.string.skills_access))
+                    RowGroup {
+                        state.access.forEach { (access, granted) -> AccessRow(access, granted, actions.onGrant) }
+                    }
                 }
-            }
-            if (skill.sentences.isNotEmpty()) {
-                item("say-title") { Title(stringResource(R.string.skills_say)) }
-                itemsIndexed(skill.sentences, key = { _, it -> it.toolId }) { index, sentence ->
-                    SentenceRow(sentence, index, skill.sentences.size, tries::request)
-                }
-            }
-            item("manage-title") { Title(stringResource(R.string.skills_manage)) }
-            itemsIndexed(rows, key = { i, _ -> "manage-$i" }) { index, row ->
-                ManageRow(row, index, rows.size, if (row.manage) actions.onManage else null)
             }
         }
     }
@@ -137,27 +193,21 @@ private fun Header(skill: Skill) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = OzerTheme.spacing.screen, vertical = 8.dp),
+            .padding(horizontal = OzerTheme.spacing.screen + 6.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconContainer(
-            icon = OzerIcons.byName(skill.icon),
-            size = 64.dp,
-            iconSize = 32.dp,
-            shape = OzerTheme.shapes.card,
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-        )
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        RowIcon(skillIcon(skill), size = 56.dp)
+        Column(Modifier.weight(1f)) {
             Text(
                 skill.name,
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                 modifier = Modifier.semantics { heading() },
             )
             Text(
-                stringResource(originText(skill.origin)),
-                style = MaterialTheme.typography.bodyMedium,
+                stringResource(R.string.skills_version, ltr(skill.version)) + " · " +
+                    stringResource(originText(skill.origin)),
+                style = rowDetailStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -166,117 +216,117 @@ private fun Header(skill: Skill) {
         Text(
             skill.summary,
             style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen + 6.dp, vertical = 8.dp),
         )
     }
 }
 
-/** Three facts, side by side: what it can do, sentences to try, and permissions. */
+/** An update that waits, and what is worth knowing about a pack that did not come with the app. */
 @Composable
-private fun Facts(skill: Skill) {
-    val permissions = skill.permissions.size
-    val facts = listOf(
-        skill.tools.size.toString() to stringResource(R.string.skills_fact_tools),
-        skill.sentences.size.toString() to stringResource(R.string.skills_fact_sentences),
-        (if (permissions == 0) stringResource(R.string.skills_fact_no_permissions) else permissions.toString()) to
-            stringResource(R.string.skills_fact_permissions),
-    )
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min)
-            .padding(horizontal = OzerTheme.spacing.screen, vertical = 12.dp),
-    ) {
-        facts.forEachIndexed { index, (value, label) ->
-            if (index > 0) VerticalDivider(Modifier.fillMaxHeight())
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(value, style = MaterialTheme.typography.titleLargeEmphasized, textAlign = TextAlign.Center)
-                Text(
-                    label,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-            }
+private fun Notices(state: SkillDetailUiState, actions: SkillDetailActions) {
+    val update = state.update
+    val management = state.management
+    if (update == null && management?.broken != true && management?.unsigned != true) return
+    RowGroup(Modifier.padding(top = 8.dp)) {
+        if (update != null) {
+            GroupRow(
+                title = stringResource(R.string.pack_update_title),
+                detail = if (update.failure != null && !update.busy) {
+                    stringResource(R.string.packs_update_failed)
+                } else {
+                    stringResource(R.string.skills_version, ltr(update.version))
+                },
+                icon = OzerIcons.Download,
+                tone = RowTone.HIGHLIGHT,
+                strong = true,
+                trailing = {
+                    if (update.busy) {
+                        LoadingIndicator()
+                    } else {
+                        RowButton(stringResource(R.string.updates_pack_update), RowTone.HIGHLIGHT)
+                    }
+                },
+                onClick = { if (!update.busy) actions.onUpdate() },
+            )
         }
-    }
-}
-
-@Composable
-private fun Title(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleLargeEmphasized,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = OzerTheme.spacing.screen, end = OzerTheme.spacing.screen, top = 20.dp, bottom = 8.dp)
-            .semantics { heading() },
-    )
-}
-
-private class ManageText(val title: String, val body: String, val manage: Boolean = false)
-
-@Composable
-private fun manageRows(skill: Skill): List<ManageText> = buildList {
-    add(ManageText(stringResource(R.string.skills_version, skill.version), stringResource(originText(skill.origin))))
-    add(ManageText(stringResource(R.string.skills_tools), skill.tools.joinToString(" · ")))
-    val permissions = skill.permissions.size
-    add(
-        ManageText(
-            stringResource(R.string.skills_fact_permissions),
-            if (permissions == 0) {
-                stringResource(R.string.skills_permissions_none)
-            } else {
-                stringResource(R.string.skills_permissions_body, permissions)
-            },
-        ),
-    )
-    if (skill.origin != SkillOrigin.BUILTIN) {
-        add(
-            ManageText(
-                stringResource(R.string.skills_manage_settings),
-                stringResource(R.string.skills_manage_settings_body),
-                manage = true,
-            ),
-        )
-    }
-}
-
-@Composable
-private fun ManageRow(row: ManageText, index: Int, count: Int, onClick: (() -> Unit)?) {
-    val shape = segmentShape(index, count)
-    val content: @Composable () -> Unit = {
-        Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(row.title, style = MaterialTheme.typography.titleMedium)
-            Text(
-                row.body,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        if (management?.broken == true) {
+            GroupRow(
+                title = stringResource(R.string.pack_broken),
+                detail = stringResource(R.string.pack_broken_body),
+                icon = OzerIcons.Report,
+                tone = RowTone.ERROR,
+            )
+        }
+        if (management?.unsigned == true) {
+            GroupRow(
+                title = stringResource(R.string.pack_unsigned),
+                detail = stringResource(R.string.pack_unsigned_body),
+                icon = OzerIcons.Shield,
+                tone = RowTone.NOTICE,
             )
         }
     }
-    val modifier = Modifier
-        .fillMaxWidth()
-        .padding(horizontal = OzerTheme.spacing.screen)
-        .padding(bottom = 2.dp)
-    if (onClick == null) {
-        Surface(modifier = modifier, shape = shape, color = MaterialTheme.colorScheme.surfaceContainer) { content() }
-    } else {
-        Surface(
-            onClick = onClick,
-            modifier = modifier,
-            shape = shape,
-            color = MaterialTheme.colorScheme.surfaceContainer,
-        ) { content() }
+}
+
+@Composable
+private fun ManageMenu(skill: Skill, management: PackManagement, actions: SkillDetailActions) {
+    var open by remember { mutableStateOf(false) }
+    var confirmRemove by rememberSaveable { mutableStateOf(false) }
+    var confirmRollback by rememberSaveable { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(painterResource(OzerIcons.More), contentDescription = stringResource(R.string.action_more))
+        }
+        OzerMenu(open = open, onDismiss = { open = false }) {
+            if (management.previousVersion != null) {
+                MenuItem(stringResource(R.string.pack_rollback), OzerIcons.History) {
+                    open = false
+                    confirmRollback = true
+                }
+            }
+            MenuItem(stringResource(R.string.pack_remove), OzerIcons.Delete) {
+                open = false
+                confirmRemove = true
+            }
+        }
     }
+    if (confirmRemove) {
+        Confirmation(
+            title = stringResource(R.string.pack_remove_title, skill.name),
+            body = management.builtinVersion?.let { stringResource(R.string.pack_remove_body_builtin, ltr(it)) }
+                ?: stringResource(R.string.pack_remove_body),
+            confirm = stringResource(R.string.pack_remove),
+            onConfirm = actions.onRemove,
+            onDismiss = { confirmRemove = false },
+        )
+    }
+    if (confirmRollback && management.previousVersion != null) {
+        Confirmation(
+            title = stringResource(R.string.pack_rollback_title, ltr(management.previousVersion), skill.name),
+            body = stringResource(R.string.pack_rollback_body, ltr(skill.version)),
+            confirm = stringResource(R.string.pack_rollback),
+            onConfirm = actions.onRollback,
+            onDismiss = { confirmRollback = false },
+        )
+    }
+}
+
+@Composable
+private fun Confirmation(title: String, body: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { Text(body) },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onDismiss()
+                    onConfirm()
+                },
+            ) { Text(confirm) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }
 
 private fun originText(origin: SkillOrigin): Int = when (origin) {

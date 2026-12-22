@@ -33,6 +33,7 @@ import io.github.efrul.ozersheli.skills.PackSource
 import io.github.efrul.ozersheli.skills.PackValidator
 import io.github.efrul.ozersheli.skills.SkillRegistry
 import io.github.efrul.ozersheli.updates.copyInUse
+import kotlinx.coroutines.Dispatchers
 import java.io.File
 import java.io.IOException
 import java.time.Clock
@@ -55,7 +56,21 @@ class EngineFactory(
     /** The registry, and what was left out of it: unreadable packs, tool conflicts, templates that did not compile. */
     class Loaded(val registry: SkillRegistry, val problems: List<String>)
 
+    private var last: Pair<Int, Loaded>? = null
+
+    /**
+     * The packs in use. Reading them takes a phone a while, so it happens once for everyone who asks (the engine, "מה
+     * אפשר לבקש", the settings), and again only when the imported packs change ([PackStore.revision]). Whoever comes
+     * while they are being read waits, so not on the main thread.
+     */
+    @Synchronized
     fun loadRegistry(): Loaded {
+        val revision = packStore.revision.value
+        last?.let { (of, loaded) -> if (of == revision) return loaded }
+        return readRegistry().also { last = revision to it }
+    }
+
+    private fun readRegistry(): Loaded {
         val problems = ArrayList<String>()
         val packs = ArrayList<InstalledPack>()
         for (id in BuiltinPacks.ids(assets)) {
@@ -124,6 +139,7 @@ class EngineFactory(
                     known = known,
                     choices = choices,
                     privacy = privacy,
+                    reading = Dispatchers.Default,
                 ),
             ),
         )

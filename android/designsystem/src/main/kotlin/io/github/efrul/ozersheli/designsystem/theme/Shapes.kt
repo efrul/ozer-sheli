@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.designsystem.theme
 
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
@@ -29,7 +30,7 @@ import androidx.graphics.shapes.toPath
 @Immutable
 data class OzerShapes(
     val family: ShapeFamily,
-    val card: Shape,
+    val card: CornerBasedShape,
     val cardLarge: Shape,
     val tile: Shape,
     val note: Shape,

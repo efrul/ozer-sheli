@@ -59,6 +59,17 @@ class TransitBuiltinsTest {
         }
     }
 
+    /** A ride that Moovidos said nothing about but where and when it starts. */
+    private fun ride(line: String, from: String, to: String, departure: String) = mapOf(
+        "kind" to "ride",
+        "line" to line,
+        "from" to from,
+        "to" to to,
+        "departure" to departure,
+        "arrival" to null,
+        "minutes" to null,
+    )
+
     private val stop = """
         {"ok":true,"type":"stop","data":{"code":"2186","name":"סילבר/הדקל","address":"סילבר","lat":31.74,"lon":35.21,
          "dial":{"uri":"tel:033090300,12186%23*%23","number":"033090300,12186#*#"},
@@ -209,6 +220,12 @@ class TransitBuiltinsTest {
             ),
             stops.data["items"],
         )
+        // Only the stops that a line goes through, among the ten nearest; and when there is none, that is what is said.
+        val around = FakeMoovidos(mapOf("nearby" to nearby))
+        val here = mapOf("lat" to "31.78", "lon" to "35.22", "limit" to "1")
+        assertEquals("1", TransitNearby(around).invoke(here + ("line" to "3"), context).data["code"])
+        assertEquals(10, around.asked.single().getInt("limit"))
+        assertEquals("moovidos: no_line", TransitNearby(around).invoke(here + ("line" to "71"), context).error)
         val route = """{"ok":true,"data":{"to":{"name":"הר הצופים"},"journeys":[{"departure":"08:10","arrival":"08:53",
             "duration_minutes":43,"transfers":1,"legs":[{"type":"walk"},
             {"type":"ride","line":"71","from":{"name":"סילבר"},"departure":"08:14"},
@@ -231,6 +248,23 @@ class TransitBuiltinsTest {
                 mapOf("kind" to "arrive", "time" to "08:53", "title" to "הר הצופים"),
             ),
             trip.data["steps"],
+        )
+        // The same as the sheet draws it: a walk that Moovidos gave no minutes for is as long as the wait for the bus.
+        assertEquals(
+            listOf(
+                mapOf(
+                    "departure" to "08:10",
+                    "arrival" to "08:53",
+                    "minutes" to 43,
+                    "day" to null,
+                    "legs" to listOf(
+                        mapOf("kind" to "walk", "minutes" to 4),
+                        ride("71", "סילבר", "המרכז", "08:14"),
+                        ride("68", "המרכז", "", "08:31"),
+                    ),
+                ),
+            ),
+            trip.data["trips"],
         )
         val two = """{"ok":true,"data":{"routes":[
             {"line":"1","agency":"אגד","directions":[{"headsign":"הר נוף"}]},

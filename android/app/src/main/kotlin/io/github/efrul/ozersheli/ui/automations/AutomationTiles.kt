@@ -1,0 +1,279 @@
+package io.github.efrul.ozersheli.ui.automations
+
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.res.stringResource
+import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
+import io.github.efrul.ozersheli.engine.AutomationTool
+import io.github.efrul.ozersheli.engine.PlanCall
+import io.github.efrul.ozersheli.engine.PlanStep
+import kotlinx.serialization.json.JsonPrimitive
+
+/** What a tile is called: one of the app's strings, with a [number] in some, or a pack's own [text]. */
+@Immutable
+data class TileLabel(@param:StringRes val id: Int = 0, val number: Int? = null, val text: String = "") {
+    @Composable
+    fun said(): String = when {
+        id == 0 -> text
+        number != null -> stringResource(id, number)
+        else -> stringResource(id)
+    }
+}
+
+/** One value of a tile ("מחברים"), and what is chosen with it. */
+@Immutable
+data class TileOption(val label: TileLabel, val call: PlanCall, @param:DrawableRes val icon: Int)
+
+/** What comes after a tap on a [PartTile]. */
+sealed interface Opens {
+    /** Nothing more to ask. */
+    data class Part(val call: PlanCall) : Opens
+
+    data class Options(val options: List<TileOption>) : Opens
+
+    /** `trigger.time.at`: a time, and days of the week. */
+    data object Clock : Opens
+
+    /** `trigger.zmanim`: one of the day's times, or a while before it. */
+    data object Zman : Opens
+
+    /** `condition.time.between`. */
+    data object Hours : Opens
+
+    /** `condition.weekday`. */
+    data object Days : Opens
+
+    /** The start of a request, which is finished in words ("תזכירו לי "). */
+    data class Words(@param:StringRes val start: Int) : Opens
+
+    /** A tool of an added pack, without a look of its own here: its params, one under another. */
+    data class Values(val tool: AutomationTool) : Opens
+}
+
+/** A tile of "מתי?", "רק אם" or "מה לעשות?". */
+@Immutable
+data class PartTile(val label: TileLabel, @param:DrawableRes val icon: Int, val opens: Opens)
+
+/**
+ * The tiles of the automation page's pickers (docs/design/screens.md §7). The app's own packs have tiles in words and
+ * icons of their own; a trigger or a condition of any other pack comes after them, under its name in the pack.
+ */
+object AutomationTiles {
+    /** The tiles of "מתי?" for the triggers among [tools]. */
+    fun triggers(tools: List<AutomationTool>): List<PartTile> = of(tools, AutomationTool.Kind.TRIGGER, TRIGGERS)
+
+    /** The tiles of "רק אם" for the conditions among [tools]. */
+    fun conditions(tools: List<AutomationTool>): List<PartTile> = of(tools, AutomationTool.Kind.CONDITION, CONDITIONS)
+
+    private fun of(tools: List<AutomationTool>, kind: AutomationTool.Kind, own: List<Own>): List<PartTile> {
+        val loaded = tools.filter { it.kind == kind }
+        val ids = loaded.mapTo(mutableSetOf()) { it.id }
+        val known = own.flatMapTo(mutableSetOf<String>()) { it.tools.asList() } + SAID_BY_OTHERS
+        return own.filter { it.tools.first() in ids }.map { it.tile } + loaded.filter { it.id !in known }.map { tool ->
+            val icon = tool.icon?.let(OzerIcons::byName) ?: AutomationPieces.triggerIcon(PlanCall(tool.id))
+            val opens = if (tool.params.isEmpty()) Opens.Part(PlanCall(tool.id)) else Opens.Values(tool)
+            PartTile(TileLabel(text = tool.name), icon, opens)
+        }
+    }
+
+    /** The app's own tile for the [tools] it chooses among. */
+    private class Own(val tile: PartTile, vararg val tools: String)
+
+    private fun call(tool: String, vararg args: Pair<String, Any>) = PlanCall(
+        tool,
+        args.associate { (name, value) ->
+            name to if (value is Number) JsonPrimitive(value) else JsonPrimitive(value.toString())
+        },
+    )
+
+    private fun option(@StringRes label: Int, call: PlanCall, icon: Int, number: Int? = null) =
+        TileOption(TileLabel(label, number), call, icon)
+
+    /** A tile whose tool comes and goes: [on] is `connected` and [off] `disconnected`. */
+    private fun connection(@StringRes label: Int, icon: Int, tool: String, @StringRes on: Int, @StringRes off: Int) =
+        Own(
+            PartTile(
+                TileLabel(label),
+                icon,
+                Opens.Options(
+                    listOf(
+                        option(on, call(tool, "state" to "connected"), icon),
+                        option(off, call(tool, "state" to "disconnected"), icon),
+                    ),
+                ),
+            ),
+            tool,
+        )
+
+    private fun place(@StringRes label: Int, icon: Int, tool: String, @StringRes home: Int, @StringRes work: Int) = Own(
+        PartTile(
+            TileLabel(label),
+            icon,
+            Opens.Options(
+                listOf(
+                    option(home, call(tool, "place" to "home"), OzerIcons.Home),
+                    option(work, call(tool, "place" to "work"), OzerIcons.Work),
+                ),
+            ),
+        ),
+        tool,
+    )
+
+    private fun condition(@StringRes label: Int, icon: Int, tool: String) =
+        Own(PartTile(TileLabel(label), icon, Opens.Part(PlanCall(tool))), tool)
+
+    private val TRIGGERS = listOf(
+        Own(PartTile(TileLabel(R.string.pick_clock), OzerIcons.Schedule, Opens.Clock), "trigger.time.at"),
+        Own(PartTile(TileLabel(R.string.pick_zman), OzerIcons.Candle, Opens.Zman), "trigger.zmanim"),
+        place(
+            R.string.pick_arrive,
+            OzerIcons.Home,
+            "trigger.place.arrive",
+            R.string.pick_arrive_home,
+            R.string.pick_arrive_work,
+        ),
+        place(
+            R.string.pick_leave,
+            OzerIcons.Door,
+            "trigger.place.leave",
+            R.string.pick_leave_home,
+            R.string.pick_leave_work,
+        ),
+        connection(R.string.pick_car, OzerIcons.Car, "trigger.car", R.string.pick_car_in, R.string.pick_car_out),
+        connection(
+            R.string.pick_headphones,
+            OzerIcons.Headphones,
+            "trigger.headphones",
+            R.string.pick_plug,
+            R.string.pick_unplug,
+        ),
+        connection(
+            R.string.automation_wifi,
+            OzerIcons.Wifi,
+            "trigger.wifi",
+            R.string.pick_wifi_join,
+            R.string.pick_disconnect,
+        ),
+        connection(
+            R.string.automation_bluetooth,
+            OzerIcons.Bluetooth,
+            "trigger.bluetooth",
+            R.string.pick_connect,
+            R.string.pick_disconnect,
+        ),
+        Own(
+            PartTile(
+                TileLabel(R.string.pick_battery),
+                OzerIcons.Battery,
+                Opens.Options(
+                    listOf(10, 20, 30).map {
+                        option(
+                            R.string.pick_battery_to,
+                            call("trigger.battery.below", "percent" to it),
+                            OzerIcons.Battery,
+                            it,
+                        )
+                    } + option(R.string.pick_battery_full, call("trigger.battery.full"), OzerIcons.Charging),
+                ),
+            ),
+            "trigger.battery.below",
+            "trigger.battery.full",
+        ),
+        connection(
+            R.string.pick_charger,
+            OzerIcons.Charging,
+            "trigger.charging",
+            R.string.pick_plug,
+            R.string.pick_unplug,
+        ),
+    )
+
+    private val CONDITIONS = listOf(
+        Own(PartTile(TileLabel(R.string.pick_hours), OzerIcons.Schedule, Opens.Hours), "condition.time.between"),
+        Own(PartTile(TileLabel(R.string.pick_days), OzerIcons.Today, Opens.Days), "condition.weekday"),
+        condition(R.string.pick_shabbat, OzerIcons.Candle, "condition.is_shabbat"),
+        condition(R.string.pick_charging, OzerIcons.Charging, "condition.charging"),
+        Own(
+            PartTile(
+                TileLabel(R.string.pick_battery_low),
+                OzerIcons.Battery,
+                Opens.Options(
+                    listOf(20, 40).map {
+                        option(
+                            R.string.pick_battery_under,
+                            call("condition.battery.below", "percent" to it),
+                            OzerIcons.Battery,
+                            it,
+                        )
+                    },
+                ),
+            ),
+            "condition.battery.below",
+        ),
+        condition(R.string.pick_in_car, OzerIcons.Car, "condition.car"),
+        condition(R.string.pick_headphones, OzerIcons.Headphones, "condition.headphones"),
+        condition(R.string.automation_wifi, OzerIcons.Wifi, "condition.wifi"),
+        condition(R.string.automation_bluetooth, OzerIcons.Bluetooth, "condition.bluetooth"),
+        Own(ringer(R.string.pick_ringer, OzerIcons.Volume, "condition.ringer"), "condition.ringer"),
+    )
+
+    /** The three modes of the ringer, for the condition and for the action. */
+    private fun ringer(@StringRes label: Int, icon: Int, tool: String) = PartTile(
+        TileLabel(label),
+        icon,
+        Opens.Options(
+            listOf(
+                option(R.string.pick_silent, call(tool, "mode" to "silent"), OzerIcons.DoNotDisturb),
+                option(R.string.pick_vibrate, call(tool, "mode" to "vibrate"), OzerIcons.Smartphone),
+                option(R.string.pick_ring, call(tool, "mode" to "normal"), OzerIcons.Volume),
+            ),
+        ),
+    )
+
+    /** Triggers whose moments the app's own tiles offer already, in other words. */
+    private val SAID_BY_OTHERS = setOf("trigger.place.depart", "trigger.charged")
+
+    /** "הדלקה" and "כיבוי" of [tool]. */
+    private fun switch(@StringRes label: Int, icon: Int, tool: String, vararg args: Pair<String, Any>) = PartTile(
+        TileLabel(label),
+        icon,
+        Opens.Options(
+            listOf(
+                option(R.string.pick_turn_on, call(tool, *args, "state" to "on"), icon),
+                option(R.string.pick_turn_off, call(tool, *args, "state" to "off"), icon),
+            ),
+        ),
+    )
+
+    private fun level(@StringRes label: Int, icon: Int, tool: String, vararg levels: Int) = PartTile(
+        TileLabel(label),
+        icon,
+        Opens.Options(levels.map { option(R.string.pick_percent, call(tool, "level" to it), icon, it) }),
+    )
+
+    private fun words(@StringRes label: Int, icon: Int, @StringRes start: Int) =
+        PartTile(TileLabel(label), icon, Opens.Words(start))
+
+    /**
+     * The tiles of "מה לעשות?": what is done most, and the beginnings of requests in words. Wi-Fi and Bluetooth are
+     * last: Android lets no app switch them by itself, so they only open their panel.
+     */
+    val actions: List<PartTile> = listOf(
+        words(R.string.pick_reminder, OzerIcons.Alarm, R.string.pick_reminder_words),
+        ringer(R.string.pick_quiet, OzerIcons.DoNotDisturb, "ringer.set"),
+        level(R.string.pick_volume, OzerIcons.Volume, "volume.set", 20, 40, 80),
+        level(R.string.pick_brightness, OzerIcons.Brightness, "brightness.set", 30, 60, 100),
+        switch(R.string.automation_torch, OzerIcons.Torch, "torch.set"),
+        words(R.string.pick_music, OzerIcons.Music, R.string.pick_music_words),
+        words(R.string.pick_message, OzerIcons.Chat, R.string.pick_message_words),
+        words(R.string.pick_app, OzerIcons.Apps, R.string.pick_app_words),
+        switch(R.string.automation_wifi, OzerIcons.Wifi, "setting.switch", "setting" to "wifi"),
+        switch(R.string.automation_bluetooth, OzerIcons.Bluetooth, "setting.switch", "setting" to "bluetooth"),
+    )
+
+    /** What a tile of [actions] makes, as a step. */
+    fun step(call: PlanCall): PlanStep = PlanStep(id = "", call = call.call, args = call.args)
+}

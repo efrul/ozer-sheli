@@ -156,6 +156,11 @@ interface ListDao {
     @Query("SELECT listId, text FROM list_items WHERE done = 0 ORDER BY listId, position, id")
     fun observeOpenItems(): Flow<List<OpenListItem>>
 
+    /** Every list with its items, in the order of the lists screen. */
+    @Transaction
+    @Query("SELECT * FROM lists ORDER BY pinned DESC, position, id")
+    fun observeAllWithItems(): Flow<List<TaskListWithItems>>
+
     @Transaction
     @Query("SELECT * FROM lists WHERE id = :id")
     fun observeWithItems(id: Long): Flow<TaskListWithItems?>

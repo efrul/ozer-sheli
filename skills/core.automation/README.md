@@ -12,7 +12,7 @@
 
 | | |
 |---|---|
-| גרסה | 0.1.2 |
+| גרסה | 0.1.3 |
 | מנוע | `>=0.5.0` (בגלל `summary`) |
 | קטגוריה | `automation`: הטריגרים ב-`automation/triggers`, התנאים ב-`automation/conditions`, וניהול האוטומציות ב-`automation` |
 | הרשאות | אין |

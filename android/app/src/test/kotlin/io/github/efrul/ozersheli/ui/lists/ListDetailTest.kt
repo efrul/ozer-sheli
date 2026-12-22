@@ -17,6 +17,7 @@ import io.github.efrul.ozersheli.data.model.ListItem
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.screenshots.SampleData
+import io.github.efrul.ozersheli.ui.common.AddBarUi
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -34,21 +35,25 @@ class ListDetailTest {
     private val removed = mutableListOf<ListItem>()
     private val restored = mutableListOf<ListItem>()
 
-    private fun show() = compose.setContent {
+    private val toggled = mutableListOf<ListItem>()
+
+    private fun show(cards: Boolean = false) = compose.setContent {
         OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
-            ListDetailScreen(
-                state = ListDetailUiState(list = SampleData.shopping, loading = false),
-                add = ListAddUi(),
+            ListsScreen(
+                state = ListsUiState(
+                    listOf(SampleData.shopping),
+                    SampleData.shopping,
+                    asCards = cards,
+                    loading = false,
+                ),
+                actions = ListsActions(
+                    onToggle = { toggled += it },
+                    onRemove = { removed += it },
+                    onRestore = { restored += it },
+                    onReorder = { _, ids -> reordered += ids },
+                ),
+                add = AddBarUi(),
                 onAddEvent = {},
-                onToggle = {},
-                onRemove = { removed += it },
-                onClearDone = {},
-                onRename = {},
-                onPin = {},
-                onDelete = {},
-                onBack = {},
-                onReorder = { reordered += it },
-                onRestore = { restored += it },
             )
         }
     }
@@ -83,6 +88,7 @@ class ListDetailTest {
         show()
         compose.onNodeWithText("חלב").performCustomAccessibilityActionWithLabel("הזזה למטה")
         assertEquals(listOf(listOf(2L, 1L, 3L, 4L, 5L)), reordered)
+        showChecked()
         compose.onNodeWithText("שמן זית").performCustomAccessibilityActionWithLabel("הסרת „שמן זית”")
         assertEquals(listOf("שמן זית"), removed.map { it.text })
     }
@@ -92,8 +98,35 @@ class ListDetailTest {
         // The design review, D39: "חלב" with "×2", "עגבניות" with "1 ק״ג", and "ביצים" (checked) with "12". The
         // quantity itself is out of TalkBack's way (list_shopping.png shows it).
         show()
+        showChecked()
         compose.onAllNodesWithTag(QUANTITY_TAG, useUnmergedTree = true).assertCountEquals(3)
         compose.onNodeWithContentDescription("2 חלב", useUnmergedTree = true).assertExists()
         compose.onNodeWithContentDescription("קילו עגבניות", useUnmergedTree = true).assertExists()
+    }
+
+    /** The checked items are folded under their header until it is tapped. */
+    private fun showChecked() {
+        compose.onNodeWithText("סומנו (", substring = true).performClick()
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun theCheckedItemsAreHiddenUntilTheirHeaderIsTapped() {
+        show()
+        compose.onNodeWithText("ביצים").assertDoesNotExist()
+        showChecked()
+        compose.onNodeWithText("ביצים").assertExists()
+        compose.onNodeWithText("ניקוי המסומנים").assertExists()
+    }
+
+    @Test
+    fun anItemIsCheckedInItsCard_andTheSnackbarUndoesIt() {
+        show(cards = true)
+        compose.onNodeWithText("קפה").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("קפה" to false), toggled.map { it.text to it.done })
+        compose.onNodeWithText("ביטול").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("קפה" to false, "קפה" to true), toggled.map { it.text to it.done })
     }
 }

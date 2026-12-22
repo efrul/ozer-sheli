@@ -18,6 +18,7 @@ import io.github.efrul.ozersheli.platform.CallKind
 import io.github.efrul.ozersheli.platform.CallLogReader
 import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.platform.ScreenTime
+import io.github.efrul.ozersheli.ui.automations.AutomationPieces
 import io.github.efrul.ozersheli.ui.automations.AutomationsUiState
 import io.github.efrul.ozersheli.ui.automations.automationStrings
 import kotlinx.coroutines.delay
@@ -172,6 +173,7 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
     private val onboardingDone = graph.settings.onboardingDone
 
     private val automationStrings = automationStrings(graph.context)
+    private val automationPieces = AutomationPieces(graph.context)
 
     /** The automations' cards, again every minute too, so "רצה לאחרונה היום" turns into "אתמול". */
     private val automations = combine(clock, graph.automations.automations, graph.settings.automationsPaused) {
@@ -179,7 +181,14 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
             saved,
             paused,
         ->
-        AutomationsUiState.build(saved, paused, Instant.now(graph.clock), graph.clock.zone, automationStrings)
+        AutomationsUiState.build(
+            saved,
+            paused,
+            Instant.now(graph.clock),
+            graph.clock.zone,
+            automationStrings,
+            automationPieces,
+        )
     }
 
     val state: StateFlow<HomeUiState> = combine(

@@ -77,6 +77,25 @@ class BuiltinsTest {
     }
 
     @Test
+    fun `the words before a colon are the title of a new note`() = runTest {
+        assertEquals("קוד הכניסה" to "4821", titled("קוד הכניסה: 4821"))
+        assertEquals("רשימת אורחים" to "דנה\nיואב", titled("רשימת אורחים:\nדנה\nיואב"))
+        // A time is no title, nor a sentence with a colon near its end.
+        assertEquals("" to "התור ב-08:30 אצל הרופא", titled("התור ב-08:30 אצל הרופא"))
+        val long = "לדבר עם המתווך על הדירה שראינו ביום שלישי: היא יקרה"
+        assertEquals("" to long, titled(long))
+
+        val notes = NotesRepository(db.notes(), clock)
+        val made = NotesCreate(notes).invoke(mapOf("text" to "קוד הכניסה: 4821"), BuiltinContext(now))
+        assertEquals("קוד הכניסה", made.data["title"])
+        val note = notes.notes.first().single()
+        assertEquals("קוד הכניסה" to "4821", note.title to note.body)
+        // A title that was given stays, colon or not.
+        val given = mapOf("title" to "שער", "body" to "קוד: 12")
+        assertEquals("קוד: 12", NotesCreate(notes).invoke(given, BuiltinContext(now)).data["text"])
+    }
+
+    @Test
     fun `notes search finds by a word, and without one lists every note`() = runTest {
         val notes = NotesRepository(db.notes(), clock)
         val search = NotesSearch(notes)

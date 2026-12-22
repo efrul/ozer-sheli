@@ -1,0 +1,626 @@
+@file:OptIn(ExperimentalLayoutApi::class)
+
+package io.github.efrul.ozersheli.ui.automations
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.designsystem.component.FilterPill
+import io.github.efrul.ozersheli.designsystem.component.GroupRow
+import io.github.efrul.ozersheli.designsystem.component.PickTile
+import io.github.efrul.ozersheli.designsystem.component.RowGroup
+import io.github.efrul.ozersheli.designsystem.component.TileGrid
+import io.github.efrul.ozersheli.designsystem.component.rowDetailStyle
+import io.github.efrul.ozersheli.designsystem.component.rowTitleStyle
+import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
+import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
+import io.github.efrul.ozersheli.engine.AutomationParam
+import io.github.efrul.ozersheli.engine.AutomationTool
+import io.github.efrul.ozersheli.engine.CallPreview
+import io.github.efrul.ozersheli.engine.PlanCall
+import io.github.efrul.ozersheli.engine.PlanStep
+import io.github.efrul.ozersheli.platform.HebrewDates
+import io.github.efrul.ozersheli.ui.common.Panel
+import io.github.efrul.ozersheli.ui.common.PanelButtons
+import io.github.efrul.ozersheli.ui.common.TimeDialog
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
+import java.time.LocalDate
+import java.time.LocalTime
+
+/** What a trigger or a condition says of itself with its values, asked while they are being chosen. */
+typealias Preview = suspend (PlanCall) -> CallPreview?
+
+/** "מתי?": the triggers as tiles, then their values. [current] is the one being changed, whose form opens at once. */
+@Composable
+fun WhenPanel(
+    tools: List<AutomationTool>,
+    current: PlanCall?,
+    preview: Preview,
+    onPick: (PlanCall) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    PartPanel(
+        title = stringResource(R.string.pick_when),
+        tiles = remember(tools) { AutomationTiles.triggers(tools) },
+        current = current,
+        preview = preview,
+        onPick = onPick,
+        onDismiss = onDismiss,
+    )
+}
+
+/** "רק אם": the conditions as tiles, then their values. */
+@Composable
+fun IfPanel(
+    tools: List<AutomationTool>,
+    current: PlanCall?,
+    preview: Preview,
+    onPick: (PlanCall) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    PartPanel(
+        title = stringResource(R.string.pick_if),
+        tiles = remember(tools) { AutomationTiles.conditions(tools) },
+        current = current,
+        preview = preview,
+        onPick = onPick,
+        onDismiss = onDismiss,
+    )
+}
+
+/**
+ * "מה לעשות?": a request in words, which [onWords] adds when it is understood as one step, and tiles for what is done
+ * most.
+ */
+@Composable
+fun DoPanel(onPick: (PlanStep) -> Unit, onWords: suspend (String) -> Boolean, onDismiss: () -> Unit) {
+    var words by remember { mutableStateOf(TextFieldValue()) }
+    var unclear by remember { mutableStateOf(false) }
+    val focus = remember { FocusRequester() }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    PartPanel(
+        title = stringResource(R.string.pick_do),
+        tiles = AutomationTiles.actions,
+        current = null,
+        preview = { null },
+        onPick = { onPick(AutomationTiles.step(it)) },
+        onDismiss = onDismiss,
+        onWords = { start ->
+            val text = context.getString(start)
+            words = TextFieldValue(text, TextRange(text.length))
+            unclear = false
+            runCatching { focus.requestFocus() }
+        },
+    ) {
+        WordsField(
+            value = words,
+            onValue = {
+                words = it
+                unclear = false
+            },
+            onDone = {
+                if (words.text.isNotBlank()) {
+                    scope.launch { if (onWords(words.text.trim())) onDismiss() else unclear = true }
+                }
+            },
+            modifier = Modifier
+                .padding(horizontal = OzerTheme.spacing.screen)
+                .padding(bottom = if (unclear) 4.dp else 12.dp)
+                .focusRequester(focus),
+        )
+        if (unclear) {
+            Text(
+                text = stringResource(R.string.pick_words_unclear),
+                style = rowDetailStyle,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier
+                    .padding(horizontal = OzerTheme.spacing.screen + 6.dp)
+                    .padding(bottom = 12.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+    }
+}
+
+/**
+ * A [Panel] with [tiles], and after a tap on one of them what it opens. [above] comes over the tiles, and [onWords] gets
+ * the start of a request that is finished there.
+ */
+@Composable
+private fun PartPanel(
+    title: String,
+    tiles: List<PartTile>,
+    current: PlanCall?,
+    preview: Preview,
+    onPick: (PlanCall) -> Unit,
+    onDismiss: () -> Unit,
+    onWords: (Int) -> Unit = {},
+    above: @Composable ColumnScope.() -> Unit = {},
+) {
+    var tile by remember { mutableStateOf(current?.let { call -> tiles.firstOrNull { it.opens.asksFor(call) } }) }
+    val open = tile
+    val back = { tile = null }
+    // What the form of a step was last made of; "אישור" picks it.
+    var made by remember(open) { mutableStateOf<PlanCall?>(null) }
+    val form = open != null && open.opens !is Opens.Options
+    Panel(
+        onDismiss = onDismiss,
+        title = when (open?.opens) {
+            null -> title
+            Opens.Clock -> stringResource(R.string.pick_clock_title)
+            Opens.Zman -> stringResource(R.string.pick_zman_title)
+            Opens.Hours -> stringResource(R.string.pick_hours_title)
+            Opens.Days -> stringResource(R.string.pick_days_title)
+            else -> open.label.said()
+        },
+        full = true,
+        onBack = if (open == null) null else back,
+        footer = if (!form) {
+            null
+        } else {
+            {
+                PanelButtons(
+                    confirm = stringResource(R.string.action_ok),
+                    dismiss = null,
+                    onConfirm = { made?.let(onPick) },
+                    onDismiss = onDismiss,
+                    enabled = made != null,
+                )
+            }
+        },
+    ) {
+        val given = current?.takeIf { open?.opens?.asksFor(it) == true }?.args.orEmpty()
+        when (val opens = open?.opens) {
+            null, is Opens.Part, is Opens.Words -> {
+                above()
+                TileGrid(
+                    tiles = tiles.map { each ->
+                        PickTile(each.icon, each.label.said()) {
+                            when (val then = each.opens) {
+                                is Opens.Part -> onPick(then.call)
+                                is Opens.Words -> onWords(then.start)
+                                else -> tile = each
+                            }
+                        }
+                    },
+                    modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
+                )
+            }
+
+            is Opens.Options -> RowGroup {
+                opens.options.forEach { option ->
+                    GroupRow(title = option.label.said(), icon = option.icon, onClick = { onPick(option.call) })
+                }
+            }
+
+            Opens.Clock -> ClockForm(given, preview) { made = it }
+
+            Opens.Zman -> ZmanForm(given, preview) { made = it }
+
+            Opens.Hours -> HoursForm(given, preview) { made = it }
+
+            Opens.Days -> DaysForm(given, preview) { made = it }
+
+            is Opens.Values -> ValuesForm(opens.tool, given, preview) { made = it }
+        }
+    }
+}
+
+/** Whether this asks for the values of [call], and so changes it in place of starting anew. */
+private fun Opens.asksFor(call: PlanCall): Boolean = when (this) {
+    Opens.Clock -> call.call == "trigger.time.at"
+    Opens.Zman -> call.call == "trigger.zmanim" && call.args.text("event") in ZMANIM.map { it.second }
+    Opens.Hours -> call.call == "condition.time.between" && "period" !in call.args
+    Opens.Days -> call.call == "condition.weekday" && "day" !in call.args
+    is Opens.Values -> call.call == tool.id
+    else -> false
+}
+
+/** A time, and the days of the week it comes on; without days it is once. */
+@Composable
+private fun ColumnScope.ClockForm(given: Map<String, JsonElement>, preview: Preview, onMade: (PlanCall) -> Unit) {
+    var time by remember { mutableStateOf(given.time("time") ?: LocalTime.of(7, 0)) }
+    var days by remember { mutableStateOf(if (given.isEmpty()) WEEK else given.days("days")) }
+    val call = PlanCall(
+        "trigger.time.at",
+        buildMap {
+            put("time", JsonPrimitive(HebrewDates.time(time)))
+            if (days.isNotEmpty()) put("days", days.json()) else given["date"]?.let { put("date", it) }
+        },
+    )
+    Row(Modifier.fillMaxWidth(), Arrangement.Center) { TimeBox(time, onTime = { time = it }, big = true) }
+    WeekdayCircles(days, onDays = { days = it })
+    Said(call, preview, once = days.isEmpty(), onMade)
+}
+
+/** One of the day's times, or a while before it. */
+@Composable
+private fun ColumnScope.ZmanForm(given: Map<String, JsonElement>, preview: Preview, onMade: (PlanCall) -> Unit) {
+    var event by remember { mutableStateOf(given.text("event") ?: "sunset") }
+    var before by remember { mutableStateOf(given.text("before")?.toDoubleOrNull()?.toInt() ?: 0) }
+    val call = PlanCall(
+        "trigger.zmanim",
+        // What this form does not ask about (days, an hour after it) goes on as it was said.
+        given - "before" + ("event" to JsonPrimitive(event)) +
+            if (before > 0) mapOf("before" to JsonPrimitive(before)) else emptyMap(),
+    )
+    Choices(ZMANIM.map { it.second }, event, { id -> stringResource(ZMANIM.first { it.second == id }.first) }) {
+        event =
+            it
+    }
+    Choices(BEFORE.map { it.second }, before, { s -> stringResource(BEFORE.first { it.second == s }.first) }) {
+        before =
+            it
+    }
+    Said(call, preview, once = false, onMade)
+}
+
+@Composable
+private fun ColumnScope.HoursForm(given: Map<String, JsonElement>, preview: Preview, onMade: (PlanCall) -> Unit) {
+    var from by remember { mutableStateOf(given.time("from") ?: LocalTime.of(17, 0)) }
+    var to by remember { mutableStateOf(given.time("to") ?: LocalTime.of(22, 0)) }
+    val call = PlanCall(
+        "condition.time.between",
+        mapOf("from" to JsonPrimitive(HebrewDates.time(from)), "to" to JsonPrimitive(HebrewDates.time(to))),
+    )
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = OzerTheme.spacing.screen),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        listOf(
+            Triple(R.string.pick_hours_from, from) { time: LocalTime -> from = time },
+            Triple(R.string.pick_hours_to, to) { time: LocalTime -> to = time },
+        ).forEach { (label, time, onTime) ->
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    stringResource(label),
+                    style = rowTitleStyle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 6.dp),
+                )
+                TimeBox(time, onTime, Modifier.fillMaxWidth())
+            }
+        }
+    }
+    Said(call, preview, once = false, onMade)
+}
+
+@Composable
+private fun ColumnScope.DaysForm(given: Map<String, JsonElement>, preview: Preview, onMade: (PlanCall) -> Unit) {
+    var days by remember { mutableStateOf(given.days("days").ifEmpty { WORKDAYS }) }
+    // A condition on no day at all would never hold: the last one stays.
+    WeekdayCircles(days, onDays = { if (it.isNotEmpty()) days = it })
+    Said(PlanCall("condition.weekday", mapOf("days" to days.json())), preview, once = false, onMade)
+}
+
+/** The values of a tool of an added pack, by the type of each. */
+@Composable
+private fun ColumnScope.ValuesForm(
+    tool: AutomationTool,
+    given: Map<String, JsonElement>,
+    preview: Preview,
+    onMade: (PlanCall) -> Unit,
+) {
+    var args by remember { mutableStateOf(given) }
+    val inset = Modifier.padding(horizontal = OzerTheme.spacing.screen)
+    tool.params.forEach { param ->
+        val value = args.text(param.name)
+        val onValue = { new: JsonElement? -> args = if (new == null) args - param.name else args + (param.name to new) }
+        val label = param.ask ?: tool.name
+        when (param.type) {
+            "enum" -> {
+                if (param.ask != null) FieldLabel(param.ask!!)
+                Choices(param.choices.map { it.id }, value, { id -> param.label(id) }) { onValue(JsonPrimitive(it)) }
+            }
+
+            "time" -> {
+                FieldLabel(label)
+                TimeBox(args.time(param.name) ?: LocalTime.of(7, 0), {
+                    onValue(JsonPrimitive(HebrewDates.time(it)))
+                }, inset)
+            }
+
+            "weekdays" -> WeekdayCircles(args.days(param.name), onDays = {
+                onValue(it.takeIf { d -> d.isNotEmpty() }?.json())
+            })
+
+            "percent", "number", "integer" -> if (param.required || param.ask != null) {
+                OutlinedTextField(
+                    value = value.orEmpty(),
+                    onValueChange = { onValue(it.filter(Char::isDigit).toIntOrNull()?.let(::JsonPrimitive)) },
+                    label = { Text(label) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = inset.fillMaxWidth(),
+                )
+            }
+
+            "text" -> if (param.required || param.ask != null) {
+                OutlinedTextField(
+                    value = value.orEmpty(),
+                    onValueChange = { text -> onValue(text.ifBlank { null }?.let(::JsonPrimitive)) },
+                    label = { Text(label) },
+                    modifier = inset.fillMaxWidth(),
+                )
+            }
+        }
+    }
+    val ready = tool.params.filter { it.required }.all { it.name in args }
+    if (ready) Said(PlanCall(tool.id, args), preview, once = false, onMade)
+}
+
+private fun AutomationParam.label(id: String): String = choices.firstOrNull { it.id == id }?.label ?: id
+
+@Composable
+private fun FieldLabel(text: String) {
+    Text(
+        text,
+        style = rowTitleStyle,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen + 6.dp, vertical = 6.dp),
+    )
+}
+
+/**
+ * How [call] says itself ("כל יום ב-07:00"), when it comes next, or why it does not; and it is what "אישור" picks as
+ * long as it does.
+ */
+@Composable
+private fun ColumnScope.Said(call: PlanCall, preview: Preview, once: Boolean, onMade: (PlanCall) -> Unit) {
+    var answer by remember { mutableStateOf<CallPreview?>(null) }
+    LaunchedEffect(call) {
+        onMade(call)
+        answer = preview(call)
+    }
+    val text = answer?.data?.get("text") as? String
+    val next = answer?.data?.get("nextText") as? String
+    val problem = answer?.takeIf { !it.ok }?.say
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .padding(horizontal = OzerTheme.spacing.screen + 6.dp)
+            .padding(top = 12.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+    ) {
+        if (text != null) {
+            Text(
+                if (once) stringResource(R.string.automation_once, text) else text,
+                style = rowTitleStyle.copy(fontWeight = FontWeight.Medium),
+            )
+        }
+        val more = problem ?: next?.let { stringResource(R.string.pick_next, it) }
+        if (more != null) {
+            Text(
+                more,
+                style = rowDetailStyle,
+                color = MaterialTheme.colorScheme.run { if (problem != null) error else onSurfaceVariant },
+            )
+        }
+    }
+}
+
+/** A time in large digits, which a tap changes. */
+@Composable
+private fun TimeBox(
+    time: LocalTime,
+    onTime: (LocalTime) -> Unit,
+    modifier: Modifier = Modifier,
+    big: Boolean = false,
+) {
+    var picking by remember { mutableStateOf(false) }
+    Surface(
+        onClick = { picking = true },
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = modifier.semantics { role = Role.Button },
+    ) {
+        Box(Modifier.heightIn(min = if (big) 76.dp else 60.dp), Alignment.Center) {
+            Text(
+                HebrewDates.time(time),
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontSize = if (big) 38.sp else 24.sp,
+                    lineHeight = if (big) 44.sp else 30.sp,
+                    fontWeight = FontWeight.SemiBold,
+                ),
+                modifier = Modifier.padding(horizontal = if (big) 28.dp else 12.dp),
+            )
+        }
+    }
+    if (picking) {
+        TimeDialog(
+            time = time,
+            onTime = {
+                picking = false
+                onTime(it)
+            },
+            onDismiss = { picking = false },
+        )
+    }
+}
+
+/** The seven days of the week, each a circle that a tap turns on and off. */
+@Composable
+private fun WeekdayCircles(days: Set<Int>, onDays: (Set<Int>) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = OzerTheme.spacing.screen)
+            .padding(top = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        WEEK.forEach { day ->
+            val on = day in days
+            // 1 January 2023 was a Sunday, the first day of the week here.
+            val name = HebrewDates.weekday(LocalDate.of(2023, 1, day))
+            Surface(
+                onClick = { onDays(if (on) days - day else days + day) },
+                shape = CircleShape,
+                color = if (on) colors.primary else colors.surfaceContainer,
+                contentColor = if (on) colors.onPrimary else colors.onSurface,
+                modifier = Modifier
+                    .size(42.dp)
+                    .semantics {
+                        contentDescription = name
+                        role = Role.Checkbox
+                        toggleableState = ToggleableState(on)
+                    },
+            ) {
+                Box(Modifier.clearAndSetSemantics {}, Alignment.Center) {
+                    Text(LETTERS[day - 1], style = rowTitleStyle.copy(fontSize = 14.sp), maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+/** Pills to choose one of, on as many lines as they need. */
+@Composable
+private fun <T> Choices(options: List<T>, chosen: T?, label: @Composable (T) -> String, onChoose: (T) -> Unit) {
+    FlowRow(
+        modifier = Modifier
+            .padding(horizontal = OzerTheme.spacing.screen)
+            .padding(bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        options.forEach { option -> FilterPill(label(option), option == chosen, { onChoose(option) }) }
+    }
+}
+
+/** A pill to write a request in, with a check at its end that adds it. */
+@Composable
+private fun WordsField(
+    value: TextFieldValue,
+    onValue: (TextFieldValue) -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val placeholder = stringResource(R.string.pick_words)
+    BasicTextField(
+        value = value,
+        onValueChange = onValue,
+        singleLine = true,
+        textStyle = rowTitleStyle.copy(color = colors.onSurface),
+        cursorBrush = SolidColor(colors.primary),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { onDone() }),
+        modifier = modifier.semantics { contentDescription = placeholder },
+        decorationBox = { field ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp)
+                    .background(colors.surfaceContainerHigh, CircleShape)
+                    .padding(start = 20.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f)) {
+                    if (value.text.isEmpty()) {
+                        Text(
+                            placeholder,
+                            style = rowTitleStyle,
+                            color = colors.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.clearAndSetSemantics {},
+                        )
+                    }
+                    field()
+                }
+                IconButton(onClick = onDone, enabled = value.text.isNotBlank()) {
+                    Icon(painterResource(OzerIcons.Check), contentDescription = stringResource(R.string.pick_words_add))
+                }
+            }
+        },
+    )
+}
+
+private val ZMANIM = listOf(
+    R.string.pick_candles to "candle_lighting",
+    R.string.pick_havdalah to "havdalah",
+    R.string.pick_sunrise to "sunrise",
+    R.string.pick_sunset to "sunset",
+    R.string.pick_tzeit to "tzeit",
+)
+private val BEFORE = listOf(
+    R.string.pick_on_time to 0,
+    R.string.pick_quarter_before to 15 * 60,
+    R.string.pick_half_before to 30 * 60,
+    R.string.pick_hour_before to 60 * 60,
+)
+
+/** The days as the triggers count them: 1 is Sunday. */
+private val WEEK = (1..7).toSet()
+private val WORKDAYS = (1..5).toSet()
+private val LETTERS = listOf("א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳")
+
+private fun Set<Int>.json() = JsonArray(sorted().map { JsonPrimitive(it) })
+
+private fun Map<String, JsonElement>.days(name: String): Set<Int> =
+    (get(name) as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.intOrNull }?.toSet().orEmpty()
+
+private fun Map<String, JsonElement>.time(name: String): LocalTime? =
+    text(name)?.let { runCatching { LocalTime.parse(it) }.getOrNull() }

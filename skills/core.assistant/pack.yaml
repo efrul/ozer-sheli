@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.assistant
-version: 0.6.0
+version: 0.6.1
 engine: ">=0.5.0"
 name: { he: "העוזר", en: "Assistant" }
 description: { he: "עזרה, ביטול הפעולה האחרונה, חזרה על התשובה, סיכום בוקר, הקראת המסך, שמירה של מה שעל המסך כפתק או כתזכורת, פתיחת העוזר, פעולה בשם, ומה העוזר יודע לעשות." }
@@ -15,15 +15,26 @@ tools:
   - id: assistant.help
     kind: query
     name: { he: "עזרה" }
-    description: { he: "מציג מה העוזר יודע לעשות, עם דוגמאות לפי קטגוריות." }
+    description: { he: "מציג מה העוזר יודע לעשות, עם כמה דוגמאות." }
     params: {}
     run:
       builtin: assistant.help
+      args:
+        examples:
+          - { text: "תזכירו לי מחר בשמונה לקנות חלב", icon: alarm }
+          - { text: "תוסיפו חלב לרשימת קניות", icon: checklist }
+          - { text: "תתקשרו לאמא", icon: call }
+          - { text: "תנווטו הביתה", icon: navigation }
+          - { text: "מתי כניסת שבת", icon: candle }
     say:
       he: "הנה כמה דברים שאפשר לבקש."
-    # The whole list is the skills screen (skills.open, docs/design/screens.md §8).
+    rows:
+      each: result.examples
+      title: { he: "{item.text}" }
+      icon: "{item.icon}"
+    # The whole list is the screen "מה אפשר לבקש" (skills.open, docs/design/screens.md §8).
     followups:
-      - label: { he: "כל הכישורים" }
+      - label: { he: "כל מה שאפשר לבקש" }
         request: { he: "מסך הכישורים" }
     sentences:
       he:
@@ -60,9 +71,20 @@ tools:
     params: {}
     run:
       builtin: assistant.help
+      args:
+        examples:
+          - { text: "תזכירו לי מחר בשמונה לקנות חלב", icon: alarm }
+          - { text: "תוסיפו חלב לרשימת קניות", icon: checklist }
+          - { text: "תתקשרו לאמא", icon: call }
+          - { text: "תנווטו הביתה", icon: navigation }
+          - { text: "מתי כניסת שבת", icon: candle }
     say:
       # Short to hear; the card under it lists what can be asked, as "עזרה" does.
       he: "שלום! במה אפשר לעזור?"
+    rows:
+      each: result.examples
+      title: { he: "{item.text}" }
+      icon: "{item.icon}"
     sentences:
       he:
         - "(שלום|היי|הי|אהלן|אהלן וסהלן|הלו|יו|שלום לך|היי עוזר|שלום עוזר|אהלן עוזר)"
@@ -92,8 +114,19 @@ tools:
     params: {}
     run:
       builtin: assistant.help
+      args:
+        examples:
+          - { text: "תזכירו לי מחר בשמונה לקנות חלב", icon: alarm }
+          - { text: "תוסיפו חלב לרשימת קניות", icon: checklist }
+          - { text: "תתקשרו לאמא", icon: call }
+          - { text: "תנווטו הביתה", icon: navigation }
+          - { text: "מתי כניסת שבת", icon: candle }
     say:
       he: "בשמחה! אם צריך עוד משהו, אפשר לבקש."
+    rows:
+      each: result.examples
+      title: { he: "{item.text}" }
+      icon: "{item.icon}"
     sentences:
       he:
         - "(תודה|תודה רבה|תודה לך|תודה רבה לך|תודה עוזר|תודה ענקית|יישר כוח|כל הכבוד|אלוף|אלופה)"

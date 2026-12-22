@@ -48,6 +48,9 @@ data class AssistantUiState(
     val showsResult: Boolean
         get() = result != null &&
             (phase == AssistantPhase.RESULT || phase == AssistantPhase.LISTENING || result.awaitingAnswer)
+
+    /** A request made while an answer was on screen is being handled: that answer stays, dimmed, until its own is there. */
+    val waits: Boolean get() = phase == AssistantPhase.THINKING && result != null && !showsResult
 }
 
 /** A card on screen and the request it answers: what the assistant window hands to the app it opens ([AnswerHandoff]). */
@@ -313,7 +316,7 @@ class AssistantController(
         when (action) {
             ResultAction.UNDO -> runEngine(lastRequest) { engine.undo() }
 
-            ResultAction.CONFIRM -> {
+            ResultAction.CONFIRM, ResultAction.SEND, ResultAction.DELETE -> {
                 val token = state.value.result?.token ?: return true
                 runEngine(lastRequest) { engine.confirm(token) }
             }

@@ -60,6 +60,16 @@ class AndroidIntentLauncherTest {
     }
 
     @Test
+    fun `an app installed beside the assistant opens its own screens`() {
+        fun opens(app: String) = AndroidIntentLauncher.toAndroidIntent(
+            ResolvedIntent(action = "io.github.efrul.ozersheli.action.OPEN_SKILLS", packageName = app),
+            self = "io.github.efrul.ozersheli.beside",
+        ).`package`
+        assertEquals("io.github.efrul.ozersheli.beside", opens("io.github.efrul.ozersheli"))
+        assertEquals("com.example.minyan", opens("com.example.minyan"))
+    }
+
+    @Test
     fun `a component reaches one screen, also by a class under the package`() {
         val intent = AndroidIntentLauncher.toAndroidIntent(
             ResolvedIntent(action = "com.example.minyan.action.NEXT", component = "com.example.minyan/.MainActivity"),

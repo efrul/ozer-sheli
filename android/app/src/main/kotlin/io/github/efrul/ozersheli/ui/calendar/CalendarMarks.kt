@@ -11,8 +11,7 @@ import java.time.ZoneId
 
 /*
  * What a day of the month shows under its dates (U21), shared by the calendar screen and the month widget (U34): the
- * same events, reminders, phone events and holidays make the same dots on both. Moved here unchanged from
- * CalendarDestination.
+ * same events, reminders and phone events make the same marks on both.
  */
 
 /** What the month has besides our events: the days with phone events, and the reminders, by day. */
@@ -43,18 +42,13 @@ internal suspend fun monthOthers(graph: AppGraph, from: LocalDate, until: LocalD
     return MonthOthers(deviceDays, reminders)
 }
 
-/** The dots of [day]: one for each of our events on it, and one for phone events, reminders and a holiday. */
-internal fun dayMarks(
-    day: LocalDate,
-    ours: List<CalendarEvent>,
-    others: MonthOthers,
-    dates: HebrewDates,
-): List<DayMark> = ours.map { if (it.dateBasis == CalendarEvent.BASIS_HEBREW) DayMark.HEBREW else DayMark.EVENT } +
-    listOfNotNull(
-        DayMark.EVENT.takeIf { day in others.deviceDays },
-        DayMark.EVENT.takeIf { others.reminders.any { it.first == day } },
-        DayMark.HEBREW.takeIf { dates.holiday(day) != null },
-    )
+/** The marks of [day]: one for each of our events on it, and one for the phone's events and one for reminders. */
+internal fun dayMarks(day: LocalDate, ours: List<CalendarEvent>, others: MonthOthers): List<DayMark> =
+    ours.map { if (it.dateBasis == CalendarEvent.BASIS_HEBREW) DayMark.HEBREW else DayMark.EVENT } +
+        listOfNotNull(
+            DayMark.DEVICE.takeIf { day in others.deviceDays },
+            DayMark.REMINDER.takeIf { others.reminders.any { it.first == day } },
+        )
 
 internal fun dayStart(day: LocalDate, zone: ZoneId): Instant = day.atStartOfDay(zone).toInstant()
 
@@ -76,7 +70,7 @@ suspend fun AppGraph.markedMonth(today: LocalDate): CalendarMonth {
         zone,
     )
     val others = monthOthers(this, from, until, zone)
-    return CalendarModel.month(basis, today, dates) { day -> dayMarks(day, byDay[day].orEmpty(), others, dates) }
+    return CalendarModel.month(basis, today, dates) { day -> dayMarks(day, byDay[day].orEmpty(), others) }
 }
 
 /** Where the calendar keeps the kind of month last chosen, so it opens, and the widget draws, the same one. */

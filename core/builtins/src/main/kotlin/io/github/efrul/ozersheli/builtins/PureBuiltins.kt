@@ -573,7 +573,7 @@ object BuiltinCatalog {
         spec(
             "assistant.help",
             "עזרה",
-            emptyMap(),
+            mapOf("examples" to p(ParamType.TEXT)),
             r("examples" to ValueType.LIST, "summary" to ValueType.TEXT),
             ToolKind.QUERY,
         ),
@@ -927,6 +927,7 @@ object BuiltinCatalog {
                 "lat" to p(ParamType.NUMBER),
                 "lon" to p(ParamType.NUMBER),
                 "place" to p(ParamType.TEXT),
+                "line" to p(ParamType.TEXT),
                 "limit" to p(ParamType.INTEGER),
             ),
             r(
@@ -938,7 +939,9 @@ object BuiltinCatalog {
                 TEXT to ValueType.TEXT,
             ),
             ToolKind.QUERY,
-            description = "The stops nearest a point or a named place, with their lines, from Moovidos.",
+            description =
+            "The stops nearest a point or a named place, with their lines, from Moovidos; with line, only " +
+                "the stops it goes through.",
             since = "0.3",
         ),
         spec(

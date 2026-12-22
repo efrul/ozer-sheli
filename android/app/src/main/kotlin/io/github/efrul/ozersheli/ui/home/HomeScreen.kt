@@ -6,6 +6,8 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +31,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -59,12 +62,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -79,6 +82,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.assist.AnswerSheet
 import io.github.efrul.ozersheli.assist.AssistantEvent
 import io.github.efrul.ozersheli.assist.AssistantPanel
 import io.github.efrul.ozersheli.assist.AssistantUiState
@@ -118,6 +122,10 @@ data class HomeActions(
     /** "עריכה" of "נתונים" chose these tiles. */
     val onSetStats: (List<HomeStat>) -> Unit = {},
     val onSettings: () -> Unit = {},
+    /** The bulb: "מה אפשר לבקש". */
+    val onSkills: () -> Unit = {},
+    /** The date in the header opens the calendar. */
+    val onCalendar: () -> Unit = {},
     val onCustomize: () -> Unit = {},
     val onHistory: () -> Unit = {},
     val onSetDefaultAssistant: () -> Unit = {},
@@ -215,7 +223,7 @@ private fun HomeContent(
                         modifier = Modifier.padding(horizontal = spacing.screen),
                     )
                 }
-            } else if (!state.device.isDefaultAssistant) {
+            } else if (!state.loading && !state.device.isDefaultAssistant) {
                 item("default-assistant") {
                     NoticeCard(
                         icon = OzerIcons.Sparkle,
@@ -227,8 +235,9 @@ private fun HomeContent(
                     )
                 }
             }
-            // The sections in the order set in "מראה", without the hidden ones (docs/design/screens.md §10).
-            state.sections.forEach { section ->
+            // The sections in the order set in "מראה", without the hidden ones (docs/design/screens.md §10). None before
+            // the state is read: "אין תזכורות קרובות" would flash on every opening, over what there is.
+            state.sections.filterNot { state.loading }.forEach { section ->
                 when (section) {
                     // Always there, even with nothing to suggest, so that "גישה מהירה" stays in its place.
                     HomeSection.SUGGESTED -> item("suggested") { SuggestedSection(state, actions) }
@@ -275,6 +284,13 @@ private fun HomeContent(
                 }
             }
         }
+        // What scrolls away goes under the status bar, and not through its clock.
+        Spacer(
+            Modifier
+                .fillMaxWidth()
+                .windowInsetsTopHeight(WindowInsets.statusBars)
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)),
+        )
         // "+" opens the create menu and dims the dashboard, as in the sketch; a tap on the dim closes it. The dim, the
         // items and the fade behind the bar move on one transition, so nothing changes at once when it closes.
         val menu = updateTransition(assistant.createOpen, label = "create menu")
@@ -283,6 +299,8 @@ private fun HomeContent(
             onClose = { onAssistantEvent(AssistantEvent.Plus) },
             modifier = Modifier.matchParentSize(),
         )
+        // An answer rises behind the bar, which stays where it is.
+        AnswerSheet(state = assistant, onEvent = onAssistantEvent, barHeight = dockHeight)
         // Opaque enough behind the bar that the list below does not show through it; under the "+" menu, the dim covers
         // it all.
         val surface = MaterialTheme.colorScheme.surface
@@ -412,21 +430,35 @@ private fun Header(state: HomeUiState, actions: HomeActions) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = stringResource(state.greeting),
+                // Nothing, rather than another hour's greeting, until the state is read.
+                text = if (state.loading) "" else stringResource(state.greeting),
                 style = MaterialTheme.typography.headlineLargeEmphasized,
                 color = colors.onSurface,
                 modifier = Modifier
                     .weight(1f)
                     .semantics { heading() },
             )
+            ActionIcon(OzerIcons.Lightbulb, stringResource(R.string.skills_title), actions.onSkills)
             ActionIcon(OzerIcons.History, stringResource(R.string.home_history), actions.onHistory)
             ActionIcon(OzerIcons.Settings, stringResource(R.string.home_settings), actions.onSettings)
         }
-        if (state.dateLine.isNotEmpty()) {
-            Text(state.dateLine, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
-        }
-        if (state.hebrewDate.isNotEmpty()) {
-            Text(state.hebrewDate, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
+        Column(
+            modifier = Modifier
+                .clip(MaterialTheme.shapes.small)
+                .clickable(
+                    enabled = state.dateLine.isNotEmpty(),
+                    onClickLabel = stringResource(R.string.home_open_calendar),
+                    role = Role.Button,
+                    onClick = actions.onCalendar,
+                ),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            if (state.dateLine.isNotEmpty()) {
+                Text(state.dateLine, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+            }
+            if (state.hebrewDate.isNotEmpty()) {
+                Text(state.hebrewDate, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
+            }
         }
         val battery = state.device.battery
         val alarm = state.device.nextAlarm

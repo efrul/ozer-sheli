@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.ui.notes
 
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.model.NoteItem
+import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.stt.SpeechError
 import io.github.efrul.ozersheli.stt.SpeechEvent
 import io.github.efrul.ozersheli.stt.SpeechPort
@@ -30,10 +31,6 @@ class NotesUiStateTest {
         val state = build()
         assertEquals(listOf("yellow", "teal"), state.colors)
         assertTrue(state.hasPinned)
-        // Both pinned and other notes: "מוצמדים" and "אחרים".
-        assertTrue(state.sections)
-        assertEquals(listOf(1L), state.pinned.map { it.id })
-        assertEquals(listOf(2L, 3L, 4L), state.others.map { it.id })
     }
 
     @Test
@@ -65,12 +62,24 @@ class NotesUiStateTest {
     @Test
     fun `a filter shows pinned notes, or one color`() {
         assertEquals(listOf(1L), build(NotesFilter.Pinned).notes.map { it.id })
-        assertFalse(build(NotesFilter.Pinned).sections)
         assertEquals(listOf(1L, 3L), build(NotesFilter.Color("yellow")).notes.map { it.id })
         // A color that no note has any more falls back to all notes.
         val stale = build(NotesFilter.Color("pink"))
         assertEquals(NotesFilter.All, stale.filter)
         assertEquals(4, stale.notes.size)
+    }
+
+    @Test
+    fun `a card says when its reminder is due, while it is pending`() {
+        val due = Reminder(id = 5, text = "קוד לשער", triggerAt = 1_000, createdAt = 0)
+        val state = NotesUiState.build(
+            listOf(notes[0].copy(reminderId = 5), notes[1].copy(reminderId = 6), notes[2]),
+            query = "",
+            filter = NotesFilter.All,
+            asList = false,
+            pending = listOf(due),
+        )
+        assertEquals(mapOf(1L to 1_000L), state.reminders)
     }
 
     @Test

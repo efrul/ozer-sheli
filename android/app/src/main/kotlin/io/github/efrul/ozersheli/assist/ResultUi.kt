@@ -37,6 +37,10 @@ enum class ResultAction(
     OPEN(R.string.action_open, OzerIcons.OpenInNew),
     CANCEL(R.string.action_cancel, OzerIcons.Close, back = true),
     CONFIRM(R.string.action_confirm, OzerIcons.Check, primary = true),
+
+    /** [CONFIRM] in the words of what it will do, for what cannot be taken back ([confirming]). */
+    SEND(R.string.action_send, OzerIcons.Send, primary = true),
+    DELETE(R.string.action_delete, OzerIcons.Delete, primary = true),
     RETRY(R.string.action_retry, OzerIcons.Restart),
     TYPE_INSTEAD(R.string.action_type_instead, OzerIcons.Keyboard),
     LISTEN_AGAIN(R.string.action_listen_again, OzerIcons.Mic, primary = true),
@@ -115,6 +119,16 @@ enum class ResultAction(
     ;
 
     companion object {
+        private val SENDS = setOf("sms.compose", "sms.send", "map.send", "notifications.reply")
+        private val DELETES = setOf("notes.delete")
+
+        /** The button that lets the tool [toolId] go on, saying what will happen when that is known. */
+        fun confirming(toolId: String?): ResultAction = when (toolId) {
+            in SENDS -> SEND
+            in DELETES -> DELETE
+            else -> CONFIRM
+        }
+
         /** The button that asks for [permission], when the app asks for it at all. */
         fun granting(permission: String?): ResultAction? =
             permission?.let { p -> entries.firstOrNull { it.permission == p } }
@@ -131,24 +145,44 @@ enum class ResultAction(
     }
 }
 
-/** A result card as the overlay and the dashboard draw it (ADR-0010: cards, not chat bubbles). */
+/**
+ * A message before it goes out: who gets it is small, over what it says, which is what has to be read first
+ * (docs/design/screens.md §3).
+ */
+data class Outgoing(val to: String, val text: String) {
+    companion object {
+        /** From what was said for the params of a tool that sends ([ResultCard.data]); null for any other tool. */
+        fun of(card: ResultCard?): Outgoing? {
+            if (ResultAction.confirming(card?.toolId) != ResultAction.SEND) return null
+            val said = card?.data.orEmpty()
+            val to = (said["contact"] ?: said["from"] ?: said["number"]) as? String ?: return null
+            val text = said["text"] as? String ?: return null
+            return Outgoing(to, text)
+        }
+    }
+}
+
+/** An answer as the sheet draws it ([AnswerSheet]; ADR-0010: cards, not chat bubbles). */
 @Immutable
 data class ResultUi(
     val tone: ResultTone,
-    @DrawableRes val icon: Int,
     val title: String? = null,
     @StringRes val titleRes: Int? = null,
     val body: String? = null,
     /** The rest of an answer of several parts, one part a line ([AnswerParts]): the title is its first part. */
     val lines: List<String> = emptyList(),
-    /** "How it was understood": the card title from the engine ("תזכורת · מחר 08:00"). */
-    val interpretation: String? = null,
+    /** Something was done, and not only answered: the sheet says so with a check. */
+    val done: Boolean = false,
+    /** A message that waits to be sent, in place of the title. */
+    val outgoing: Outgoing? = null,
     /** "Did you mean" choices. */
     val options: List<Suggestion> = emptyList(),
     /** The answer's items, one a row, in place of [lines] (docs/design/screens.md §18). */
     val rows: List<ResultRow> = emptyList(),
-    /** How [rows] are drawn: a list, a stop's times and lines, or a trip on a time line. */
-    val rowsLayout: RowsLayout = RowsLayout.LIST,
+    /** The ways of a trip by bus or train, in place of the words and the rows. */
+    val trips: TripAnswer? = null,
+    /** The departures at a stop, in place of the words and the rows. */
+    val stop: StopAnswer? = null,
     /** Ready answers for a question ("07:00", "08:00", "אחר…"). */
     val chips: List<ChipItem> = emptyList(),
     val actions: List<ResultAction> = emptyList(),
@@ -159,7 +193,7 @@ data class ResultUi(
     val autoClose: Boolean = false,
     /** The engine asked a question; the next request answers it. */
     val awaitingAnswer: Boolean = false,
-    /** A tap on the interpretation chip edits the request (the design review, D22). */
+    /** The request can be opened in the keyboard, to be fixed and sent again (the design review, D22). */
     val editable: Boolean = false,
 ) {
     /**
@@ -184,10 +218,13 @@ fun ResultUi.readingMillis(): Long {
 }
 
 /**
- * This card, closing by itself once it can have been read. A long answer is read at its own pace, and scrolled, so it
- * stays until it is closed (the use review, U5).
+ * This card, closing by itself once it can have been read. A long answer is read at its own pace, and scrolled, and a
+ * list or a trip is something to choose from, so they stay until they are closed (the use review, U5).
  */
-private fun ResultUi.closingWhenRead(): ResultUi = copy(autoClose = readingMillis() <= AUTO_CLOSE_MAX_MS)
+private fun ResultUi.closingWhenRead(): ResultUi {
+    val stays = rows.isNotEmpty() || trips != null || stop != null
+    return copy(autoClose = !stays && readingMillis() <= AUTO_CLOSE_MAX_MS)
+}
 
 const val AUTO_CLOSE_MIN_MS = 4_000L
 const val AUTO_CLOSE_MAX_MS = 15_000L
@@ -206,45 +243,6 @@ object AnswerParts {
         val parts = text.split('\n').flatMap { it.split(SENTENCE_END) }.map { it.trim() }.filter { it.isNotEmpty() }
         return parts.ifEmpty { listOf(text.trim()) }
     }
-}
-
-/**
- * How an answer's rows are drawn (docs/design/screens.md §18). The rows are the same data in each; the transit answers
- * of app.moovidos have the forms of their sketches, by the tool that answered. A field of the pack format could say it
- * instead, once an engine that knows it is out: an app of 0.5.0-alpha.2 refuses a pack with a key it does not know.
- */
-enum class RowsLayout {
-    LIST,
-
-    /** A stop (transit-stop): "זמנים", a row a departure, and "קווים", a row a line and direction. */
-    STOP,
-
-    /** A trip (transit-trip): its steps on a time line, the time at the start of each. */
-    TRIP,
-    ;
-
-    companion object {
-        fun of(toolId: String?): RowsLayout = when {
-            toolId == null -> LIST
-            toolId.startsWith("moovidos.stop") -> STOP
-            toolId.startsWith("moovidos.route") -> TRIP
-            else -> LIST
-        }
-    }
-}
-
-/** The rows of a stop, by line and direction (docs/design/screens.md §18, the sketch transit-stop). */
-object RowGroups {
-    /**
-     * A row for each line and direction (its badge and title), where [rows] has one for each departure: the first, and
-     * after its detail the value of the next one, as [then] says it ("ואז 09:58").
-     */
-    fun lines(rows: List<ResultRow>, then: (String) -> String): List<ResultRow> =
-        rows.groupBy { it.badge to it.title }.values.map { same ->
-            val first = same.first()
-            val next = same.getOrNull(1)?.value?.let(then)
-            first.copy(detail = listOfNotNull(first.detail, next).joinToString(" · ").ifEmpty { null })
-        }
 }
 
 /**
@@ -272,33 +270,27 @@ object ChipKeys {
     fun action(id: String) = ACTION + id
 }
 
-/**
- * The interpretation chip: the card's title, then the first line of its body, as in "תזכורת · מחר 08:00 · לקנות חלב"
- * (the design review, D22). A line that the card says anyway ([said], its answer or question) is left out: the body of
- * an answer without details is the answer itself, which was then in the card twice (the use review, U14).
- */
-internal fun ResultCard?.interpretation(said: String = ""): String? {
-    val title = this?.title ?: return null
-    val detail = body?.lineSequence()?.firstOrNull()?.trim()
-        ?.takeIf { it.isNotEmpty() && it != title && it !in said }
-    return if (detail == null) title else "$title · $detail"
-}
+private const val CONFIRM_QUESTION = "לבצע?"
 
 /** Maps an engine response to a card. [otherLabel] is the "אחר…" chip for questions. */
 fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
     is Response.Done -> {
         val card = card
         val parts = AnswerParts.of(say)
+        // An action that asks which one was meant ("לאיזה נועם?") did nothing yet.
+        val done = card?.done == true && rows.isEmpty() && !parts.first().endsWith("?")
+        val times = if (!done && rows.isEmpty()) parts.singleOrNull()?.let(TimesInText::of) else null
         ResultUi(
             tone = ResultTone.SUCCESS,
-            icon = card.iconRes(),
-            title = parts.first(),
-            // The rows show the rest of the answer, which is said aloud as text (pack-format.md §5.10).
+            title = if (times == null) parts.first() else times.title ?: card?.title,
+            // The rows show the rest of the answer, which is said aloud as text (pack-format.md §5.10), so neither the
+            // other sentences nor the details of the card are written over them.
             lines = if (rows.isEmpty()) parts.drop(1) else emptyList(),
-            rows = rows,
-            rowsLayout = RowsLayout.of(card?.toolId),
-            body = card?.body?.takeUnless { say.contains(it) },
-            interpretation = card.interpretation(said = say),
+            done = done,
+            rows = times?.rows ?: rows,
+            trips = card?.data?.let(TripAnswer::of),
+            stop = card?.data?.let(StopAnswer::of),
+            body = card?.body?.takeUnless { rows.isNotEmpty() || say.contains(it) },
             // What was done can be undone, and opened where it lives, or else edited (the design review, D7).
             actions = buildList {
                 val open = card?.actions?.contains("open") == true
@@ -316,20 +308,20 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
         ).closingWhenRead()
     }
 
+    // "לבצע?" is said aloud; on the sheet the buttons ask it.
     is Response.NeedsConfirmation -> ResultUi(
         tone = ResultTone.QUESTION,
-        icon = card.iconRes(),
-        title = summary,
+        title = summary.removeSuffix(CONFIRM_QUESTION).trimEnd(),
         body = card?.body?.takeUnless { summary.contains(it) },
-        interpretation = card.interpretation(said = summary),
-        actions = listOf(ResultAction.CANCEL, ResultAction.CONFIRM),
+        outgoing = Outgoing.of(card),
+        actions = listOf(ResultAction.CANCEL, ResultAction.confirming(card?.toolId)),
         token = token,
+        editable = true,
         toolId = card?.toolId,
     )
 
     is Response.NeedsInput -> ResultUi(
         tone = ResultTone.QUESTION,
-        icon = OzerIcons.Help,
         title = question,
         chips = buildList {
             suggestions.forEach { add(ChipItem(label = it, key = ChipKeys.say(it))) }
@@ -340,19 +332,19 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
 
     is Response.DidYouMean -> ResultUi(
         tone = ResultTone.QUESTION,
-        icon = OzerIcons.Help,
         titleRes = R.string.result_did_you_mean,
         options = options,
         actions = listOf(ResultAction.TYPE_INSTEAD),
+        editable = true,
     )
 
     is Response.NotUnderstood -> AnswerParts.of(say).let { parts ->
         ResultUi(
             tone = ResultTone.INFO,
-            icon = OzerIcons.Lightbulb,
             title = parts.first(),
             lines = parts.drop(1),
             actions = listOf(ResultAction.HELP),
+            editable = true,
         )
     }
 
@@ -361,7 +353,6 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
         val locked = reason == PrivacyGate.LOCKED
         ResultUi(
             tone = if (locked) ResultTone.INFO else ResultTone.PROBLEM,
-            icon = if (locked) OzerIcons.Lock else OzerIcons.Report,
             title = parts.first(),
             lines = parts.drop(1),
             // A request that failed for want of a permission offers it, and runs again once it is granted; retrying
@@ -369,19 +360,18 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
             actions = listOf(
                 when {
                     locked -> ResultAction.UNLOCK
+                    Failures.isInTheWords(reason) -> ResultAction.EDIT
                     else -> ResultAction.granting(MissingAccess.permission(reason)) ?: ResultAction.RETRY
                 },
             ),
+            editable = true,
         )
     }
 }
 
 /** The tool's own icon ("zmanim.get": a candle) when it has one, else its category's ("calendar_month"). */
 @DrawableRes
-internal fun ResultCard?.iconRes(): Int = iconOf(this?.toolId, this?.icon)
-
-@DrawableRes
-private fun iconOf(toolId: String?, icon: String?): Int {
+internal fun iconOf(toolId: String?, icon: String?): Int {
     val byTool = OzerIcons.byName(toolId)
     return if (byTool != OzerIcons.Sparkle) byTool else OzerIcons.byName(icon)
 }
@@ -399,7 +389,6 @@ internal fun FollowUp.toChip(): ChipItem = ChipItem(
 /** A card for a speech error (docs/platform/speech.md §4). */
 fun SpeechError.toResultUi(): ResultUi = ResultUi(
     tone = if (this == SpeechError.NO_MATCH) ResultTone.INFO else ResultTone.PROBLEM,
-    icon = OzerIcons.MicOff,
     titleRes = message,
     actions = buildList {
         if (this@toResultUi == SpeechError.PERMISSION) add(ResultAction.GRANT_MIC)

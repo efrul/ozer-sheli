@@ -87,14 +87,15 @@ class SkillsCatalogTest {
         ),
     )
 
+    private val registry = SkillRegistry.build(
+        packs = listOf(InstalledPack(pack, PackSource.IMPORTED)),
+        categories = categories,
+        globalLexicon = lexicon,
+        builtins = PureBuiltins.catalog,
+        lexiconParser = LexiconYaml::parse,
+    )
+
     private val catalog: SkillsCatalog = run {
-        val registry = SkillRegistry.build(
-            packs = listOf(InstalledPack(pack, PackSource.IMPORTED)),
-            categories = categories,
-            globalLexicon = lexicon,
-            builtins = PureBuiltins.catalog,
-            lexiconParser = LexiconYaml::parse,
-        )
         val recognizer = RuleRecognizer(registry.intentSpecs(), registry.globalLexicon, NluConfig(), strict = false)
         SkillsCatalog.build(registry.packs, registry.categories, PackTester(recognizer), PluralSentences(lexicon))
     }
@@ -135,8 +136,20 @@ class SkillsCatalogTest {
     }
 
     @Test
-    fun `only a sentence that reads is offered to try at once`() {
-        assertEquals(listOf("מה השעה"), catalog.featured.map { it.sentence.text })
+    fun `an imported pack has no sentences until they are tested, and one that came with the app has them at once`() {
+        val own = listOf(InstalledPack(pack, PackSource.BUNDLED))
+        val sentences = SkillsCatalog.build(own, categories, tester = null, PluralSentences(lexicon))
+            .skill("test.clock")!!.sentences
+        // The first example of each tool as it is written, even one that would not pass here: the tests of the app answer
+        // for them ([SkillsIndexTest]).
+        assertEquals("בננה ירוקה", sentences.first().text)
+        assertTrue("a trigger is no request", "בשעה עגולה" !in sentences.map { it.text })
+
+        val outline = SkillsCatalog.build(registry.packs, registry.categories, tester = null, PluralSentences(lexicon))
+        val skill = outline.skill("test.clock")!!
+        assertEquals("לשאול מה השעה, ולכוון שעון", skill.summary)
+        assertEquals(emptyList<SkillSentence>(), skill.sentences)
+        assertEquals(catalog.topics, outline.topics)
     }
 
     @Test

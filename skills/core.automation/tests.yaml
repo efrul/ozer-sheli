@@ -48,6 +48,16 @@ tests:
   - text: "אם אין חג תזכיר לי לקנות לחם"
     plan: { kind: immediate, conditions: [not condition.is_shabbat], steps: [reminders.create] }
 
+  # The ready ideas of the automations screen (AutomationIdea in the app) that no other test here has.
+  - text: "כשמגיעים הביתה תחזיר את הצלצול"
+    plan: { kind: automation, trigger: trigger.place.arrive, steps: [ringer.set] }
+  - text: "כשנכנסים לרכב תעביר את העוצמה ל-80 אחוז"
+    plan: { kind: automation, trigger: trigger.car, steps: [volume.set] }
+  - text: "כשמחברים אוזניות תעביר את העוצמה ל-40 אחוז"
+    plan: { kind: automation, trigger: trigger.headphones, steps: [volume.set] }
+  - text: "כשהסוללה יורדת ל-20 אחוז תעביר את הבהירות ל-30 אחוז"
+    plan: { kind: automation, trigger: trigger.battery.below, steps: [brightness.set] }
+
   # A request whose own tool has the days and the time stays one request.
   - text: "תזכיר לי כל יום בתשע בערב לקחת כדור"
     plan: { kind: immediate, steps: [reminders.repeat] }

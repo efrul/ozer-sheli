@@ -74,6 +74,16 @@ sealed interface ConditionNode {
     }
 }
 
+/** The conditions a plan's tree is made of, which all have to hold: each is a row of its own in the editor. */
+fun ConditionNode?.parts(): List<ConditionNode> = when (this) {
+    null -> emptyList()
+    is ConditionNode.All -> items
+    else -> listOf(this)
+}
+
+/** One tree that holds when all of these do; null when there are none. The other way of [parts]. */
+fun List<ConditionNode>.together(): ConditionNode? = if (size < 2) firstOrNull() else ConditionNode.All(this)
+
 /**
  * One step. [id] is unique in the plan; later templates and conditions read its result as `{id.field}`, or as
  * `{alias.field}` when [alias] (`as`) is set. [condition] (`if`) is an [Expression]; a false condition skips the step.

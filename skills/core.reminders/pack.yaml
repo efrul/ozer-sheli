@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.reminders
-version: 0.2.5
+version: 0.2.6
 engine: ">=0.5.0"
 name: { he: "תזכורות", en: "Reminders" }
 description: { he: "תזכורות בזמן מסוים או קבועות (בימים בשבוע או ביום בחודש), ורשימת התזכורות הקרובות." }
@@ -55,7 +55,8 @@ tools:
         # Without the time: it is asked for ("מתי להזכיר?").
         - "~remind [לי|לנו|אותי|אותנו] [ש|על]{text}"
         - "(תזכורת|תזכורות|רימיינדר) [חדשה] [על] [ש]{text}"
-        # "תזכורת חדשה" asks what to remind of, rather than reminding of "חדשה".
+        # "תזכיר לי" and "תזכורת חדשה" ask what to remind of, rather than reminding of "לי" or of "חדשה".
+        - "~remind (לי|לנו|אותי|אותנו)"
         - "(תזכורת|רימיינדר) חדשה"
         - "(~set|~create|~add|~write|~do) [לי|לנו] (תזכורת|רימיינדר) [חדשה]"
         - "(תזכורת|תזכורות|רימיינדר) [חדשה] [ל]{when} [על] [ש]{text}"
@@ -113,6 +114,7 @@ tools:
         params: { text: "לשלם את החשמל" }
       - "רימיינדר להתקשר לרואה החשבון"
       - "תזכורת חדשה"
+      - "תזכיר לי"
       - "תיצרי לי תזכורת חדשה"
     negatives:
       - "תרשום פתק לקנות חלב"

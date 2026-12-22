@@ -421,6 +421,9 @@ class ListsRepository(private val db: OzerDatabase, private val clock: Clock) {
 
     val summaries: Flow<List<ListSummary>> = dao.observeSummaries()
 
+    /** Every list with its items, pinned lists first (the lists screen). */
+    val all: Flow<List<TaskListWithItems>> = dao.observeAllWithItems()
+
     /** The open items' texts by list id, in list order, for the items line of the list cards. */
     val openItems: Flow<Map<Long, List<String>>> =
         dao.observeOpenItems().map { rows -> rows.groupBy({ it.listId }, { it.text }) }
@@ -686,6 +689,25 @@ class AutomationsRepository(private val db: OzerDatabase, private val clock: Clo
     /** Saves a confirmed automation: its [plan] as ozer-plan/1 JSON and what it does in words ([title]). */
     suspend fun add(plan: String, title: String, id: String = UUID.randomUUID().toString()): SavedAutomation =
         add(plan, AutomationWords(title), id)
+
+    /**
+     * Changes what automation [id] does: its [plan] as ozer-plan/1 JSON, in [words]. Its runs are counted anew, since a
+     * plan that runs once has not run yet; its history, its name and whether it is on stay. The caller arms it. Returns
+     * the automation, or null when it is gone.
+     */
+    suspend fun change(id: String, plan: String, words: AutomationWords): SavedAutomation? = db.withTransaction {
+        val automation = dao.get(id) ?: return@withTransaction null
+        automation.copy(
+            title = words.title,
+            plan = plan,
+            runs = 0,
+            updatedAt = clock.millis(),
+            whenText = words.whenText,
+            ifText = words.ifText,
+            thenText = words.thenText,
+            triggerTool = words.triggerTool,
+        ).also { dao.update(it) }
+    }
 
     /**
      * Records what [id] is armed for: [next], or no alarm (null). An automation that is off keeps no alarm whatever

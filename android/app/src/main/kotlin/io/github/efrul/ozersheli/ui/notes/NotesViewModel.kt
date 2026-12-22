@@ -57,13 +57,9 @@ data class NotesUiState(
     val labels: List<String> = emptyList(),
     val hasChecklists: Boolean = false,
     val hasReminders: Boolean = false,
+    /** When each note's reminder is due, by note id, while it is pending. */
+    val reminders: Map<Long, Long> = emptyMap(),
 ) {
-    val pinned: List<Note> get() = notes.filter { it.pinned }
-    val others: List<Note> get() = notes.filterNot { it.pinned }
-
-    /** "מוצמדים" and "אחרים" headings, when both kinds are shown. */
-    val sections: Boolean get() = filter != NotesFilter.Pinned && pinned.isNotEmpty() && others.isNotEmpty()
-
     companion object {
         /**
          * [notes] searched for [query] (the Hebrew normalized text of title, body, rows and labels) and filtered by
@@ -76,6 +72,7 @@ data class NotesUiState(
             asList: Boolean,
             items: Map<Long, List<NoteItem>> = emptyMap(),
             labels: Map<Long, List<String>> = emptyMap(),
+            pending: List<Reminder> = emptyList(),
         ): NotesUiState {
             val key = HebrewText.normalize(query)
             val searched = if (key.isEmpty()) {
@@ -126,6 +123,9 @@ data class NotesUiState(
                 labels = inUse,
                 hasChecklists = notes.any { it.checklist },
                 hasReminders = notes.any { it.reminderId != null },
+                reminders = pending.associate { it.id to it.triggerAt }.let { due ->
+                    notes.mapNotNull { note -> due[note.reminderId]?.let { note.id to it } }.toMap()
+                },
             )
         }
 
@@ -140,7 +140,7 @@ class NotesViewModel(private val graph: AppGraph) : ViewModel() {
     private val query = MutableStateFlow("")
     private val filter = MutableStateFlow<NotesFilter>(NotesFilter.All)
 
-    private val extras = combine(graph.notes.items, graph.notes.labels) { items, labels -> items to labels }
+    private val extras = combine(graph.notes.items, graph.notes.labels, graph.reminders.pending, ::Triple)
 
     val state: StateFlow<NotesUiState> = combine(
         graph.notes.notes,
@@ -148,8 +148,8 @@ class NotesViewModel(private val graph: AppGraph) : ViewModel() {
         filter,
         graph.settings.notesAsList,
         extras,
-    ) { notes, q, f, asList, (items, labels) ->
-        NotesUiState.build(notes, q, f, asList, items, labels)
+    ) { notes, q, f, asList, (items, labels, pending) ->
+        NotesUiState.build(notes, q, f, asList, items, labels, pending)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NotesUiState())
 
     fun setQuery(value: String) {
@@ -179,6 +179,8 @@ data class NoteDraft(
     val labels: List<String> = emptyList(),
     /** The reminder on the note, while it is pending. */
     val reminder: Reminder? = null,
+    /** What was typed is written in the database. */
+    val saved: Boolean = true,
 ) {
     val isEmpty: Boolean
         get() = title.isBlank() && body.isBlank() && items.isEmpty() && labels.isEmpty() && reminder == null
@@ -227,23 +229,26 @@ class NoteEditorViewModel(private val graph: AppGraph, noteId: Long) : ViewModel
     }
 
     fun update(transform: (NoteDraft) -> NoteDraft) {
-        mutableDraft.value = transform(mutableDraft.value)
+        mutableDraft.value = transform(mutableDraft.value).copy(saved = false)
         saveJob?.cancel()
         saveJob = viewModelScope.launch {
             delay(SAVE_DELAY_MS)
             save()
+            mutableDraft.value = mutableDraft.value.copy(saved = true)
         }
     }
 
     /** Checklist mode on or off: the lines of the body become rows, or the rows go back to the body. */
     fun setChecklist(on: Boolean) = withNote { id ->
-        saveNow()
+        saveJob?.cancel()
+        save()
         val note = graph.notes.setChecklist(id, on) ?: return@withNote
         saved = note
         mutableDraft.value = mutableDraft.value.copy(
             checklist = note.checklist,
             body = note.body,
             items = graph.notes.items(id),
+            saved = true,
         )
     }
 
@@ -339,11 +344,6 @@ class NoteEditorViewModel(private val graph: AppGraph, noteId: Long) : ViewModel
             mutableDraft.value = mutableDraft.value.copy(id = note.id)
             note.id
         }
-    }
-
-    private suspend fun saveNow() {
-        saveJob?.cancel()
-        save()
     }
 
     /** Debounced save while editing. Leaving the editor is handled in [onCleared]. */

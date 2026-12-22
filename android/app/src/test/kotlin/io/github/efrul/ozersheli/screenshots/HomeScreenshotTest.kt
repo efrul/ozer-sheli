@@ -86,7 +86,6 @@ class HomeScreenshotTest {
             "home",
             "הגעה הביתה",
             "כשמגיעים הביתה",
-            null,
             "הפעלתי וויי-פיי",
             OzerIcons.Home,
             true,
@@ -96,13 +95,12 @@ class HomeScreenshotTest {
             "night",
             "כל יום ב-23:00",
             null,
-            null,
             "נא לא להפריע",
             OzerIcons.Schedule,
             true,
             "רצה לאחרונה אתמול ב-23:00",
         ),
-        AutomationCard("charge", "טעינה בלילה", "כשמחברים למטען", null, "", OzerIcons.Battery, false, "כבויה"),
+        AutomationCard("charge", "טעינה בלילה", "כשמחברים למטען", "", OzerIcons.Battery, false, "כבויה"),
     )
 
     private fun home(

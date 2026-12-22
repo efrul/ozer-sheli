@@ -76,7 +76,11 @@ object OzerIcons {
 
     @DrawableRes val Volume = R.drawable.ic_volume_up
 
+    /** A player's or a stopwatch's: points right everywhere. To run or try something, [Run]. */
     @DrawableRes val Play = R.drawable.ic_play_arrow_fill
+
+    /** Runs or tries something, in reading order: points left in RTL. */
+    @DrawableRes val Run = R.drawable.ic_run_fill
 
     @DrawableRes val Pause = R.drawable.ic_pause_fill
 
@@ -198,6 +202,61 @@ object OzerIcons {
 
     /** Airplane mode. */
     @DrawableRes val Flight = R.drawable.ic_flight
+
+    @DrawableRes val ExpandLess = R.drawable.ic_expand_less
+
+    @DrawableRes val Download = R.drawable.ic_download
+
+    @DrawableRes val Month = R.drawable.ic_calendar_month
+
+    @DrawableRes val Moon = R.drawable.ic_bedtime
+
+    @DrawableRes val Sun = R.drawable.ic_sunny
+
+    @DrawableRes val Twilight = R.drawable.ic_wb_twilight
+
+    @DrawableRes val Place = R.drawable.ic_location_on
+
+    /** A skill pack ("חבילות"). */
+    @DrawableRes val Extension = R.drawable.ic_extension
+
+    @DrawableRes val Charging = R.drawable.ic_battery_charging_full
+
+    @DrawableRes val DoNotDisturb = R.drawable.ic_do_not_disturb_on
+
+    @DrawableRes val Door = R.drawable.ic_door_front
+
+    @DrawableRes val Walk = R.drawable.ic_directions_walk
+
+    @DrawableRes val Bus = R.drawable.ic_directions_bus
+
+    @DrawableRes val Tram = R.drawable.ic_tram
+
+    @DrawableRes val Route = R.drawable.ic_route
+
+    @DrawableRes val Chat = R.drawable.ic_chat
+
+    @DrawableRes val Contacts = R.drawable.ic_contacts
+
+    @DrawableRes val PersonAdd = R.drawable.ic_person_add
+
+    @DrawableRes val PlayCircle = R.drawable.ic_play_circle
+
+    @DrawableRes val Text = R.drawable.ic_notes
+
+    @DrawableRes val Document = R.drawable.ic_description
+
+    @DrawableRes val Brightness = R.drawable.ic_brightness_medium
+
+    @DrawableRes val Map = R.drawable.ic_map
+
+    @DrawableRes val ReminderAdd = R.drawable.ic_notification_add
+
+    @DrawableRes val AlarmAdd = R.drawable.ic_alarm_add
+
+    @DrawableRes val Learn = R.drawable.ic_school
+
+    @DrawableRes val Camera = R.drawable.ic_photo_camera
 
     /**
      * Icon for a name used by result cards and suggestions: a tool id ("reminders.create": the part before the dot), a

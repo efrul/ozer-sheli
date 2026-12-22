@@ -190,10 +190,12 @@ private fun SemanticsNode.textLayout(): TextLayoutResult? {
 private fun TextLayoutResult.isCut(): Boolean {
     val text = layoutInput.text.text
     // Not didOverflowWidth: for the semantics the text is laid out again, in all the width that it could have taken.
+    // In a row that scrolls sideways a text takes the width it needs, and what is measured again is a pixel or two off.
+    val limited = layoutInput.constraints.hasBoundedWidth
     return didOverflowHeight || (0 until lineCount).any { line ->
         val end = getLineEnd(line)
         isLineEllipsized(line) ||
-            getLineRight(line) - getLineLeft(line) > size.width + 1 ||
+            (limited && getLineRight(line) - getLineLeft(line) > size.width + 1) ||
             (end in 1 until text.length && text[end - 1].isLetter() && text[end].isLetter())
     }
 }
@@ -356,6 +358,37 @@ internal object SampleData {
                 position = index,
                 createdAt = created,
                 quantity = quantity,
+            )
+        },
+    )
+
+    /** The other two of [lists], with their items. */
+    val otherLists = listOf(
+        items(
+            TaskList(id = 2, name = "משימות לבית", icon = "home", createdAt = created),
+            "להחליף נורה במטבח" to false,
+            "לתקן את הברז" to false,
+            "לסדר את המחסן" to false,
+            "לנקות חלונות" to false,
+            "להזמין טכנאי" to true,
+        ),
+        items(
+            TaskList(id = 3, name = "מתנות לחנוכה", createdAt = created),
+            "ספר לנועם" to true,
+            "פאזל" to true,
+        ),
+    )
+
+    private fun items(list: TaskList, vararg items: Pair<String, Boolean>) = TaskListWithItems(
+        list = list,
+        items = items.mapIndexed { index, (text, done) ->
+            ListItem(
+                id = list.id * 100 + index,
+                listId = list.id,
+                text = text,
+                done = done,
+                position = index,
+                createdAt = created,
             )
         },
     )

@@ -31,7 +31,13 @@ class ForceStopWarningScreenshotTest {
     val compose = createComposeRule()
 
     private val stopped =
-        SettingsUiState(forceStopped = true, isDefaultAssistant = true, micGranted = true, version = "0.4.0")
+        SettingsUiState(
+            loaded = true,
+            forceStopped = true,
+            isDefaultAssistant = true,
+            micGranted = true,
+            version = "0.4.0",
+        )
 
     /** In the app the screen opens a moment before its state is read, and the warning has to be in view all the same. */
     @Test

@@ -7,6 +7,7 @@ import io.github.efrul.ozersheli.nlu.CompoundKind
 import io.github.efrul.ozersheli.nlu.InstalledApps
 import io.github.efrul.ozersheli.nlu.IntentKind
 import io.github.efrul.ozersheli.nlu.Interpretation
+import io.github.efrul.ozersheli.nlu.RecognitionContext
 import io.github.efrul.ozersheli.nlu.Recognizer
 import io.github.efrul.ozersheli.nlu.Repeat
 import io.github.efrul.ozersheli.nlu.SlotType
@@ -16,12 +17,14 @@ import io.github.efrul.ozersheli.skills.LocalizedText
 import io.github.efrul.ozersheli.skills.ParamSpec
 import io.github.efrul.ozersheli.skills.ParamType
 import io.github.efrul.ozersheli.skills.TimePrefer
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.Clock
@@ -32,6 +35,7 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.util.concurrent.Executors
 
 class EngineTest {
     private val zone = ZoneId.of("Asia/Jerusalem")
@@ -157,6 +161,36 @@ class EngineTest {
 
     private fun request(text: String, vararg alternatives: String, now: LocalDateTime = NOW) =
         Request(text, alternatives.toList(), now = now)
+
+    /** Reading a request takes a phone a moment, and a screen that waits for it on its own thread stands still. */
+    @Test
+    fun `a request is read where the options say, and its tool runs where the call came from`() = runTest {
+        val threads = mutableListOf<String>()
+        val table = recognizer
+        val watched = object : Recognizer {
+            override fun recognize(text: String, context: RecognitionContext): List<Interpretation> =
+                table.recognize(text, context).also { threads += Thread.currentThread().name }
+
+            override fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation? =
+                table.recognizeCompound(text, context).also { threads += Thread.currentThread().name }
+        }
+        val caller = Thread.currentThread()
+        var ranOn: Thread? = null
+        val note = object : Builtin {
+            override val id = "notes.create"
+
+            override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
+                ranOn = Thread.currentThread()
+                return BuiltinResult()
+            }
+        }
+        Executors.newSingleThreadExecutor { Thread(it, "reading") }.asCoroutineDispatcher().use { background ->
+            val engine = engine(EngineOptions(reading = background), watched, builtins = listOf(note))
+            assertInstanceOf(Response.Done::class.java, engine.handle(request("תרשום פתק לקנות חלב")))
+        }
+        assertTrue(threads.isNotEmpty() && threads.all { it.startsWith("reading") }, threads.toString())
+        assertSame(caller, ranOn)
+    }
 
     @Test
     fun `a confident request runs and says what was done`() = runTest {
@@ -481,6 +515,7 @@ class EngineTest {
         val engine = engine()
         val asked = assertInstanceOf(Response.NeedsConfirmation::class.java, engine.handle(request("תשלח לאבא שלום")))
         assertEquals("שליחת SMS: 0521234567, שלום. לבצע?", asked.summary)
+        assertEquals(mapOf("number" to "0521234567", "text" to "שלום"), asked.card?.data)
         assertTrue(sms.calls.isEmpty())
         val plan = engine.pendingPlan(asked.token)!!
         assertEquals(listOf("sms.send"), plan.toolIds)
