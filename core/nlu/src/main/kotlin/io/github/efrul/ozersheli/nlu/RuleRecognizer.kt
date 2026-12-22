@@ -17,6 +17,7 @@ import io.github.efrul.ozersheli.nlu.slots.HebrewBooleans
 import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
 import io.github.efrul.ozersheli.nlu.slots.MeaningfulWords
 import io.github.efrul.ozersheli.nlu.slots.SlotParsers
+import io.github.efrul.ozersheli.nlu.slots.WhenInText
 import io.github.efrul.ozersheli.nlu.slots.WhenWords
 import io.github.efrul.ozersheli.nlu.template.CompiledTemplate
 import io.github.efrul.ozersheli.nlu.template.NodeKind
@@ -242,7 +243,8 @@ class RuleRecognizer @JvmOverloads constructor(
             .take(context.maxResults.coerceAtLeast(1))
             // What was left out is read only for the readings returned: every tool has a best reading, and parsing
             // their skipped words as values for all of them costs more than the matching itself.
-            .map { r -> r.interpretation.copy(unparsed = r.match.skipped.mapNotNull { meaningful(it) }) }
+            .map { r -> r.interpretation.copy(unparsed = r.match.skipped.mapNotNull { meaningful(it) }) to r.intent }
+            .map { (reading, intent) -> WhenInText.move(reading, intent.slots, text, context.now) }
     }
 
     /**

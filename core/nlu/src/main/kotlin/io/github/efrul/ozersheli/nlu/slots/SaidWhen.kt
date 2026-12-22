@@ -37,10 +37,15 @@ data class SaidWhen(
     companion object {
         /**
          * Reads [line] at [now]. An hour that may be of the morning or of the evening is placed by [prefer]: as people
-         * are awake for an event, and with [TimePreference.FUTURE] the next one, for a reminder.
+         * are awake for an event, and with [TimePreference.FUTURE] the next one, for a reminder. With [command], the
+         * line may start with a command of its own ("תוסיפי ליומן"), which is no part of the title.
          */
-        fun of(line: String, now: LocalDateTime, prefer: TimePreference = TimePreference.DAYTIME): SaidWhen =
-            WhenReader(line, now, prefer).read()
+        fun of(
+            line: String,
+            now: LocalDateTime,
+            prefer: TimePreference = TimePreference.DAYTIME,
+            command: Boolean = true,
+        ): SaidWhen = WhenReader(line, now, prefer).read(command)
     }
 }
 
@@ -77,8 +82,8 @@ private class WhenReader(
     private var hours: Pair<ClockTime, ClockTime>? = null
     private var length: Duration? = null
 
-    fun read(): SaidWhen {
-        command()
+    fun read(withCommand: Boolean): SaidWhen {
+        if (withCommand) command()
         repeats()
         wholeDay()
         hours()
