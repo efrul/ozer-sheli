@@ -250,7 +250,7 @@ private fun ListPills(state: ListsUiState, onSelect: (Long) -> Unit, onNew: () -
                 label = list.list.name,
                 selected = list.list.id == state.current?.list?.id,
                 onClick = { onSelect(list.list.id) },
-                count = list.open.size,
+                count = list.items.count { !it.done },
             )
         }
         item(key = "new") {
