@@ -312,12 +312,8 @@ class AutomationPageViewModel(
     }
 
     private suspend fun end(draft: Draft, steps: List<DoRow>): EndRow? {
-        val plan = Plan(
-            steps = draft.steps.map { it.step },
-            kind = PlanKind.AUTOMATION,
-            trigger =
-            draft.trigger ?: return null,
-        )
+        val trigger = draft.trigger ?: return null
+        val plan = Plan(steps = draft.steps.map { it.step }, kind = PlanKind.AUTOMATION, trigger = trigger)
         val end = runCatching { graph.automationManager.end(plan) }.getOrNull()?.takeIf { it.restorable.isNotEmpty() }
         return end?.let {
             EndRow(

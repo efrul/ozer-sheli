@@ -315,8 +315,7 @@ private fun ColumnScope.ZmanForm(given: Map<String, JsonElement>, preview: Previ
         },
     )
     Choices(ZMANIM.map { it.second }, event, { id -> stringResource(ZMANIM.first { it.second == id }.first) }) {
-        event =
-            it
+        event = it
     }
     Choices(BEFORE, before, { offsetText(it) }, more = {
         val other = before !in BEFORE

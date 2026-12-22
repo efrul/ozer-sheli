@@ -400,13 +400,7 @@ private fun PartMenu(
                         Text(
                             text,
                             fontWeight = if (key == chosen) FontWeight.Bold else null,
-                            color = if (key ==
-                                chosen
-                            ) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            },
+                            color = MaterialTheme.colorScheme.run { if (key == chosen) primary else onSurface },
                         )
                     },
                     onClick = {

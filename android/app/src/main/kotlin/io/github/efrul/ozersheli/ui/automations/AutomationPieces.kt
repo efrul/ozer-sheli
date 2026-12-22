@@ -128,13 +128,7 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
             )
 
             "dnd.set" -> string(
-                if (args.text("state") ==
-                    OFF
-                ) {
-                    R.string.automation_dnd_off
-                } else {
-                    R.string.automation_dnd_on
-                },
+                if (args.text("state") == OFF) R.string.automation_dnd_off else R.string.automation_dnd_on,
             )
 
             "brightness.set" -> args.percent("level")?.let {
