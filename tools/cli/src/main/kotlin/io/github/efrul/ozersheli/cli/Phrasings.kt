@@ -52,5 +52,5 @@ object Phrasings {
         line.split('\t').takeIf { it.size == 2 }?.let { (tool, text) -> LearningLine(text, tool) }
 
     private fun people(line: String): LearningLine? =
-        line.split('\t').takeIf { it.size == 3 }?.let { (_, tool, text) -> LearningLine(text, tool) }
+        line.split('\t').takeIf { it.size == 3 }?.let { (_, tool, text) -> LearningLine(text, tool, heard = true) }
 }

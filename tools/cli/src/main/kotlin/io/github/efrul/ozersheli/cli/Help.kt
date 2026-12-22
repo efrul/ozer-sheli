@@ -125,9 +125,9 @@ object Help {
             Usage: ozer learn -o DIR [--phrasings DIR]
 
             Learns the network of the learned layer (docs/nlu/learned-layer.md §3) from the examples and sentences
-            of the installed packs and from nlu-data/phrasings. It takes about 20 seconds, and the same input always
-            gives the same files: net.bin, the network, and lines.tsv, the requests it learned from. The build of the
-            app runs it.
+            of the installed packs and from nlu-data/phrasings. It takes about half a minute, and the same input always
+            gives the same files: net.bin, the network, and lines.tsv, a few of the requests of every tool, which a
+            phone learns an added skill against. The build of the app runs it.
 
               -o, --out-dir DIR  where the files are written
               --phrasings DIR    the written requests (default: nlu-data/phrasings)

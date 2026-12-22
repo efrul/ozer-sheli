@@ -5,8 +5,8 @@ import kotlin.math.sqrt
 
 /**
  * Learns on the phone the tools of packs that were added to it (docs/nlu/learned-layer.md §3). The network stays as it is:
- * only the scores of the new tools are learned, against all the lines of the others, so that they take from the others
- * only what is theirs. A few seconds, on one core.
+ * only the scores of the new tools are learned, against lines of all the others ([few]), so that they take from them only
+ * what is theirs. A few seconds, on one core.
  *
  * @param onStep called before each of about a hundred steps; what it throws stops the learning.
  */
@@ -39,7 +39,7 @@ private const val OTHER = -1
 
 /**
  * Lines as the numbers that the scores of added tools are made of ([AddedTools.forEachNumber]), one after the other in the
- * same arrays: a phone holds twenty thousand of them.
+ * same arrays: a phone holds thousands of them.
  */
 private class ReadLines(net: ToolNet, lines: List<LearningLine>) {
     val size = lines.size

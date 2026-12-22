@@ -3,6 +3,7 @@ package io.github.efrul.ozersheli.cli
 import io.github.efrul.ozersheli.nlu.learned.LearningLine
 import io.github.efrul.ozersheli.nlu.learned.NetLearner
 import io.github.efrul.ozersheli.nlu.learned.ToolNet
+import io.github.efrul.ozersheli.nlu.learned.few
 import java.nio.file.Files
 import kotlin.io.path.bufferedWriter
 import kotlin.io.path.fileSize
@@ -10,8 +11,8 @@ import kotlin.io.path.outputStream
 
 /**
  * `ozer learn`: learns the network of the learned layer (docs/nlu/learned-layer.md §3) from the installed packs and from
- * `nlu-data/phrasings`, and writes what the app keeps: the network, and the lines it learned from, which the phone reads
- * again when it learns a skill that was added. The build of the app runs it (android/app/build.gradle.kts).
+ * `nlu-data/phrasings`, and writes what the app keeps: the network, and a few of the lines of every tool, which the phone
+ * reads when it learns a skill that was added. The build of the app runs it (android/app/build.gradle.kts).
  */
 class LearnCommand(private val env: CommandEnv) {
     fun run(): Int {
@@ -26,7 +27,7 @@ class LearnCommand(private val env: CommandEnv) {
         Files.createDirectories(out)
         val netFile = out.resolve(NET)
         netFile.outputStream().buffered().use(net::write)
-        out.resolve(LINES).bufferedWriter().use { LearningLine.writeAll(lines, it) }
+        out.resolve(LINES).bufferedWriter().use { LearningLine.writeAll(lines.few(), it) }
         env.console.out.println(
             "Learned ${net.tools.count { it != ToolNet.NONE }} tools from ${lines.size} requests in " +
                 "$seconds s: ${env.workspace.display(netFile)}, ${netFile.fileSize() / KILO} KB",
@@ -38,7 +39,7 @@ class LearnCommand(private val env: CommandEnv) {
         /** The network ([ToolNet.write]). */
         const val NET = "net.bin"
 
-        /** The requests ([LearningLine.writeAll]). */
+        /** The requests that a phone learns an added tool against ([few], [LearningLine.writeAll]). */
         const val LINES = "lines.tsv"
         private const val NANOS = 1_000_000_000L
         private const val KILO = 1024

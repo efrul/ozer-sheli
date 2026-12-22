@@ -10,7 +10,7 @@ import kotlin.math.sqrt
  *
  * It draws [BATCH] lines at a time, each as often as it counts ([shares]), sees how the network answers them, and moves
  * the weights a little towards the right answers (Adam). A part of the middle layer is left out at random each time, so
- * that no answer hangs on one number of it.
+ * that no answer hangs on one number of it. In the end the scores forget how many lines each tool had ([raises]).
  *
  * @param onStep called now and then with the part that is done, from 0 to 1.
  */
@@ -34,7 +34,7 @@ class NetLearner(private val onStep: (done: Double) -> Unit = {}) {
             net.move(step, rate(step, steps))
             if (step % STEPS_TO_TELL == 0) onStep(step.toDouble() / steps)
         }
-        return net.learned(tools)
+        return net.learned(tools, lines.raises(tools))
     }
 
     /** How far the weights move: more and more at the start, and then less and less. */
@@ -173,11 +173,15 @@ private class Net(private val rows: Int, random: Random) {
         seen = 0
     }
 
-    /** The network as it is kept. A place that no line had says nothing, instead of what was drawn for it at the start. */
-    fun learned(tools: List<String>): ToolNet {
+    /**
+     * The network as it is kept, with the score of each tool raised by its part of [raises]. A place that no line had says
+     * nothing, instead of what was drawn for it at the start.
+     */
+    fun learned(tools: List<String>, raises: FloatArray): ToolNet {
         for (place in 0 until Letters.SIZE) {
             if (place !in known) middle.weights.fill(0f, place * width, (place + 1) * width)
         }
+        for (row in 0 until rows) outputBiases.weights[row] += raises[row]
         return ToolNet(
             tools,
             Weights.of(middle.weights, middleBiases.weights),

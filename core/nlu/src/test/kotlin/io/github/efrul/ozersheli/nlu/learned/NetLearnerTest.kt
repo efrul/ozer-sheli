@@ -33,7 +33,25 @@ class NetLearnerTest {
     fun `the same lines give the same network on every computer`() {
         assertArrayEquals(bytes(net), bytes(NetLearner().learn(lines)))
         // A change here is a change of what the app learns: measure it (docs/nlu/learned-layer.md §6) before you accept it.
-        assertEquals("1a8617f7", CRC32().apply { update(bytes(net)) }.value.toString(16))
+        assertEquals("cebed9f5", CRC32().apply { update(bytes(net)) }.value.toString(16))
+    }
+
+    @Test
+    fun `a tool is not less likely because fewer lines were found for it`() {
+        fun lines(tool: String, count: Int, heard: Boolean) = List(count) { LearningLine("בקשה $it", tool, heard) }
+        val written = lines("torch.set", 10, false) + lines("music.play", 40, false) + lines("web.search", 160, false)
+        val tools = listOf("music.play", ToolNet.NONE, "torch.set", "web.search")
+        val less = StrictMath.log(2.0).toFloat()
+        // Ten lines count as forty, and the requests that nothing answers are not raised.
+        val nothing = lines(ToolNet.NONE, 40, false)
+        assertArrayEquals(floatArrayOf(less, 0f, less, 0f), (written + nothing).raises(tools), SAME)
+        // People were heard asking for music and for a search: the torch gets more, or their requests take its own.
+        val people = lines("music.play", 120, true) + lines("web.search", 480, true)
+        assertArrayEquals(
+            floatArrayOf(less, 0f, StrictMath.log(4.0).toFloat() + 1, 0f),
+            (written + nothing + people).raises(tools),
+            SAME,
+        )
     }
 
     @Test
@@ -70,6 +88,16 @@ class NetLearnerTest {
     }
 
     @Test
+    fun `a phone gets a few lines of every tool, from all that it has`() {
+        fun lines(tool: String, count: Int) = List(count) { LearningLine("בקשה $it", tool) }
+        val few = (lines("music.play", 1000) + lines(ToolNet.NONE, 1000) + lines("torch.set", 7)).few()
+        val counts = few.groupingBy { it.tool }.eachCount()
+        assertEquals(mapOf("music.play" to 40, ToolNet.NONE to 400, "torch.set" to 7), counts)
+        val music = few.filter { it.tool == "music.play" }.map { it.text.removePrefix("בקשה ").toInt() }
+        assertEquals(List(40) { it * 25 + 24 }, music)
+    }
+
+    @Test
     fun `the learning of a tool can be stopped, and only of a tool that is new`() {
         var steps = 0
         assertThrows(IllegalStateException::class.java) {
@@ -81,6 +109,8 @@ class NetLearnerTest {
     }
 
     private companion object {
+        const val SAME = 1e-5f
+
         /** The fixture tools, learned from requests that are made from their sentences. */
         val lines: List<LearningLine> = Fixtures.intents
             .filter { it.kind == IntentKind.ACTION || it.kind == IntentKind.QUERY }
