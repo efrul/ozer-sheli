@@ -163,10 +163,8 @@ fun AutomationsScreen(
         topBar = {
             OzerTopBar(title = stringResource(R.string.automations_title), onBack = actions.onBack) {
                 if (state.cards.isNotEmpty() || extras.history.isNotEmpty()) {
-                    ActionIcon(OzerIcons.History, stringResource(R.string.automations_history), {
-                        open =
-                            ListPanel.HISTORY
-                    })
+                    val history = stringResource(R.string.automations_history)
+                    ActionIcon(OzerIcons.History, history, onClick = { open = ListPanel.HISTORY })
                 }
                 ListMenu(state, actions, onListening = { open = ListPanel.LISTENING })
             }

@@ -18,7 +18,8 @@ Expressive, עברית ו-RTL כברירת מחדל.
 | `component/Indicators.kt` | `ListeningIndicator`, `ThinkingIndicator`, `ListeningGlow`, ו-`WavyProgress` (פס התקדמות גלי שהגל בו נע רק בזמן עבודה שרצה) |
 | `icon/OzerIcons.kt` | כ-100 אייקונים של Material Symbols כ-vector drawables, ו-`byName()` לאייקון לפי שם כלי |
 
-גופנים ב-`src/main/res/font/`, והרישיונות שלהם ב-[licenses/](licenses/) (‏OFL-1.1; ‏Material Symbols ב-Apache-2.0).
+גופנים ב-`src/main/res/font/`, והרישיונות שלהם ב-[`src/main/assets/licenses/`](src/main/assets/licenses/) (‏OFL-1.1; ‏Material
+Symbols ב-Apache-2.0). הם נארזים באפליקציה, ומוצגים ב"רישיונות קוד פתוח" שבהגדרות.
 
 ## שימוש
 

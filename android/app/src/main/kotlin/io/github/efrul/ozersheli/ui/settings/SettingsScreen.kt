@@ -4,8 +4,11 @@ package io.github.efrul.ozersheli.ui.settings
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,6 +18,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -24,6 +29,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -46,9 +52,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -56,6 +64,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
@@ -81,8 +91,10 @@ import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
 import io.github.efrul.ozersheli.platform.VoiceOutput
 import io.github.efrul.ozersheli.stt.SpeechEngine
 import io.github.efrul.ozersheli.ui.common.EmptyState
+import io.github.efrul.ozersheli.ui.common.NoticeCard
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import io.github.efrul.ozersheli.ui.skills.AlsoSay
+import io.github.efrul.ozersheli.updates.UpdateSources
 
 @Immutable
 data class SettingsUiState(
@@ -93,6 +105,8 @@ data class SettingsUiState(
     val loaded: Boolean = false,
     /** The app was force-stopped, and its alarms cleared (docs/platform/automation.md §2): a warning on top. */
     val forceStopped: Boolean = false,
+    /** That warning was hidden: what it says stays only as a row of "הרשאות ופרטיות". */
+    val stopWarningHidden: Boolean = false,
     val isDefaultAssistant: Boolean = false,
     val engines: List<SpeechEngine> = emptyList(),
     val engine: String? = null,
@@ -164,6 +178,8 @@ data class SettingsUiState(
 data class SettingsActions(
     /** Opens the app's own page in the system settings, where its use of the battery is. */
     val onAppDetails: () -> Unit = {},
+    /** Hides the warning that the phone stops the app, for good. */
+    val onHideStopWarning: () -> Unit = {},
     val onSetDefaultAssistant: () -> Unit = {},
     val onEngine: (String?) -> Unit = {},
     val onAutoListen: (Boolean) -> Unit = {},
@@ -199,6 +215,9 @@ data class SettingsActions(
     /** `home` or `work`, and the address; blank removes it. */
     val onPlaceAddress: (String, String?) -> Unit = { _, _ -> },
     val onUpdates: () -> Unit = {},
+    val onLicenses: () -> Unit = {},
+    /** Opens the code of the app, on the web. */
+    val onSource: () -> Unit = {},
     val onCustomize: () -> Unit = {},
     val onZmanimCity: (String) -> Unit = {},
     val onHomeZmanChip: (HomeZmanChip) -> Unit = {},
@@ -292,13 +311,21 @@ fun SettingsScreen(
                         // item in place when one comes before it, which would leave a warning above the screen.
                         item("topics") {
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                if (state.loaded && (state.forceStopped || !state.isDefaultAssistant)) {
-                                    RowGroup {
-                                        if (state.forceStopped) ForceStopWarning(onExplain = { explainStop = true })
-                                        if (!state.isDefaultAssistant) {
-                                            DefaultAssistantRow(false, actions.onSetDefaultAssistant)
-                                        }
-                                    }
+                                if (state.loaded && state.forceStopped && !state.stopWarningHidden) {
+                                    NoticeCard(
+                                        icon = OzerIcons.Notifications,
+                                        title = stringResource(R.string.settings_stopped_title),
+                                        body = stringResource(R.string.settings_stopped_body),
+                                        actionLabel = stringResource(R.string.settings_stopped_action),
+                                        onAction = { explainStop = true },
+                                        dismissLabel = stringResource(R.string.settings_stopped_hide),
+                                        onDismiss = actions.onHideStopWarning,
+                                        warning = true,
+                                        modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
+                                    )
+                                }
+                                if (state.loaded && !state.isDefaultAssistant) {
+                                    RowGroup { DefaultAssistantRow(false, actions.onSetDefaultAssistant) }
                                 }
                                 SettingsTopic.groups.forEach { group ->
                                     RowGroup { group.forEach { TopicRow(it, state) { open(it) } } }
@@ -379,9 +406,13 @@ fun SettingsScreen(
                     SettingsTopic.HOME, SettingsTopic.AUTOMATIONS, SettingsTopic.SKILLS -> Unit
 
                     SettingsTopic.PRIVACY -> item("privacy") {
-                        PrivacyPage(state, actions, onClear = {
-                            confirmClear = true
-                        }) { topic = SettingsTopic.ADVANCED }
+                        PrivacyPage(
+                            state = state,
+                            actions = actions,
+                            onExplainStop = { explainStop = true },
+                            onClear = { confirmClear = true },
+                            onAdvanced = { topic = SettingsTopic.ADVANCED },
+                        )
                     }
 
                     SettingsTopic.ADVANCED -> item("advanced") {
@@ -396,6 +427,7 @@ fun SettingsScreen(
     }
     if (explainStop) {
         ForceStopDialog(
+            warned = state.forceStopped && !state.stopWarningHidden,
             onAppDetails = {
                 explainStop = false
                 actions.onAppDetails()
@@ -501,22 +533,12 @@ fun SettingsScreen(
     }
 }
 
+/**
+ * How to keep the phone from stopping the app: Android's own setting, and the list that many manufacturers add. When it
+ * was opened from the warning ([warned]), also when that goes away.
+ */
 @Composable
-private fun ForceStopWarning(onExplain: () -> Unit) {
-    GroupRow(
-        icon = OzerIcons.Notifications,
-        title = stringResource(R.string.settings_stopped_title),
-        detail = stringResource(R.string.settings_stopped_body),
-        tone = RowTone.ERROR,
-        strong = true,
-        trailing = { RowButton(stringResource(R.string.settings_stopped_action), RowTone.ERROR) },
-        onClick = onExplain,
-    )
-}
-
-/** How to keep the phone from stopping the app: Android's own setting, and the list that many manufacturers add. */
-@Composable
-private fun ForceStopDialog(onAppDetails: () -> Unit, onDismiss: () -> Unit) {
+private fun ForceStopDialog(warned: Boolean, onAppDetails: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.settings_stopped_how)) },
@@ -527,7 +549,7 @@ private fun ForceStopDialog(onAppDetails: () -> Unit, onDismiss: () -> Unit) {
             ) {
                 Text(stringResource(R.string.settings_stopped_battery))
                 Text(stringResource(R.string.settings_stopped_maker))
-                Text(stringResource(R.string.settings_stopped_until))
+                if (warned) Text(stringResource(R.string.settings_stopped_until))
             }
         },
         confirmButton = {
@@ -647,6 +669,7 @@ private fun VoicePage(
 private fun PrivacyPage(
     state: SettingsUiState,
     actions: SettingsActions,
+    onExplainStop: () -> Unit,
     onClear: () -> Unit,
     onAdvanced: () -> Unit,
 ) {
@@ -694,6 +717,13 @@ private fun PrivacyPage(
                 },
             ),
             onClick = actions.onNotificationAccess,
+        )
+        SettingRow(
+            title = stringResource(R.string.settings_background),
+            body = stringResource(
+                if (state.forceStopped) R.string.settings_background_stopped else R.string.settings_background_body,
+            ),
+            onClick = onExplainStop,
         )
     }
     GroupTitle(stringResource(R.string.settings_privacy))
@@ -768,13 +798,8 @@ private fun AdvancedPage(state: SettingsUiState, actions: SettingsActions, onRoo
 
 @Composable
 private fun AboutPage(state: SettingsUiState, actions: SettingsActions) {
+    AboutApp(state.version)
     RowGroup {
-        SettingRow(
-            title = stringResource(R.string.settings_version),
-            // "0.4.0-beta.1" starts in digits and goes on in Latin letters: Hebrew text would turn it around.
-            body = ltr(state.version),
-            onClick = null,
-        )
         val channel = stringResource(
             if (state.updateChannel == UpdateChannel.STABLE) {
                 R.string.settings_channel_stable
@@ -807,9 +832,65 @@ private fun AboutPage(state: SettingsUiState, actions: SettingsActions) {
             onClick = actions.onOnboarding,
         )
         SettingRow(
+            title = stringResource(R.string.licenses_title),
+            body = stringResource(R.string.licenses_body),
+            onClick = actions.onLicenses,
+        )
+        GroupRow(
+            title = stringResource(R.string.about_source),
+            detail = ltr(UpdateSources.REPOSITORY.removePrefix("https://")),
+            trailingIcon = OzerIcons.OpenInNew,
+            onClick = actions.onSource,
+        )
+        SettingRow(
             title = stringResource(R.string.settings_offline),
             body = stringResource(R.string.settings_offline_body),
             onClick = null,
+        )
+    }
+}
+
+/** The app itself: its icon, its name, its [version] and what it is. */
+@Composable
+private fun AboutApp(version: String) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = OzerTheme.spacing.screen)
+            .padding(top = 10.dp, bottom = 18.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(72.dp)
+                .clip(CircleShape)
+                .background(colorResource(R.color.launcher_background)),
+            contentAlignment = Alignment.Center,
+        ) {
+            // The picture of an adaptive icon is half as large again as what is seen of it.
+            Image(
+                painterResource(R.drawable.ic_launcher_foreground),
+                contentDescription = null,
+                modifier = Modifier.requiredSize(108.dp),
+            )
+        }
+        Text(
+            stringResource(R.string.app_name),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(top = 10.dp),
+        )
+        // "0.4.0-beta.1" starts in digits and goes on in Latin letters: Hebrew text would turn it around.
+        Text(
+            stringResource(R.string.about_version, ltr(version)),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            stringResource(R.string.about_what),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 8.dp),
         )
     }
 }

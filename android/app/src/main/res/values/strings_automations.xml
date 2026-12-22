@@ -170,10 +170,6 @@
     <string name="pick_candles">הדלקת נרות</string>
     <string name="pick_havdalah">צאת שבת</string>
     <string name="pick_tzeit">צאת הכוכבים</string>
-    <string name="pick_on_time">בזמן</string>
-    <string name="pick_quarter_before">רבע שעה לפני</string>
-    <string name="pick_half_before">חצי שעה לפני</string>
-    <string name="pick_hour_before">שעה לפני</string>
     <!-- %1$s: "מחר ב-07:00". -->
     <string name="pick_next">בפעם הבאה: %1$s</string>
 

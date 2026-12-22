@@ -2,11 +2,8 @@ package io.github.efrul.ozersheli.ui.stopwatch
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.stopwatch.Stopwatch
@@ -50,9 +47,6 @@ class GraphStopwatchActions(private val stopwatch: Stopwatch, private val timers
 fun StopwatchDestination(graph: AppGraph, initialTab: Int, onBack: () -> Unit) {
     val stopwatch by graph.stopwatch.state.collectAsStateWithLifecycle()
     val timers by graph.timers.timers.collectAsStateWithLifecycle()
-    var tab by rememberSaveable {
-        mutableStateOf(StopwatchTab.entries.getOrElse(initialTab) { StopwatchTab.STOPWATCH })
-    }
     val ticking = stopwatch.running || timers.any { it.running }
     val now by produceState(graph.clock.millis(), ticking, stopwatch, timers) {
         value = graph.clock.millis()
@@ -66,8 +60,7 @@ fun StopwatchDestination(graph: AppGraph, initialTab: Int, onBack: () -> Unit) {
         stopwatch = stopwatch,
         timers = timers,
         now = now,
-        tab = tab,
-        onTab = { tab = it },
+        tab = StopwatchTab.entries.getOrElse(initialTab) { StopwatchTab.STOPWATCH },
         actions = actions,
         onBack = onBack,
     )

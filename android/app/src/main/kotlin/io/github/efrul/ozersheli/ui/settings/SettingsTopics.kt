@@ -138,6 +138,7 @@ val SETTINGS_SEARCH: List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry(R.string.packs_add, null, SettingsTopic.SKILLS),
     SettingsSearchEntry(R.string.onboarding_notifications, null, SettingsTopic.PRIVACY),
     SettingsSearchEntry(R.string.settings_notifications, null, SettingsTopic.PRIVACY),
+    SettingsSearchEntry(R.string.settings_background, R.string.settings_background_body, SettingsTopic.PRIVACY),
     SettingsSearchEntry(R.string.settings_private_locked, R.string.settings_private_locked_body, SettingsTopic.PRIVACY),
     SettingsSearchEntry(R.string.settings_history, R.string.settings_history_body, SettingsTopic.PRIVACY),
     SettingsSearchEntry(R.string.settings_open_history, R.string.settings_open_history_body, SettingsTopic.PRIVACY),
@@ -147,7 +148,8 @@ val SETTINGS_SEARCH: List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry(R.string.settings_secure, null, SettingsTopic.ADVANCED),
     SettingsSearchEntry(R.string.settings_updates_row, null, SettingsTopic.ABOUT),
     SettingsSearchEntry(R.string.settings_onboarding, R.string.settings_onboarding_body, SettingsTopic.ABOUT),
-    SettingsSearchEntry(R.string.settings_version, null, SettingsTopic.ABOUT),
+    SettingsSearchEntry(R.string.licenses_title, R.string.licenses_body, SettingsTopic.ABOUT),
+    SettingsSearchEntry(R.string.about_source, null, SettingsTopic.ABOUT),
     SettingsSearchEntry(R.string.settings_offline, R.string.settings_offline_body, SettingsTopic.ABOUT),
 )
 

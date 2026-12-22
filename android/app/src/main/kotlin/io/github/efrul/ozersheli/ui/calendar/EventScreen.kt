@@ -383,9 +383,7 @@ private fun DateDialog(draft: EventDraft, context: EventContext, onDismiss: () -
         confirmButton = {
             TextButton(onClick = {
                 val picked = state.selectedDateMillis
-                if (picked ==
-                    null
-                ) {
+                if (picked == null) {
                     onDismiss()
                 } else {
                     onDate(Instant.ofEpochMilli(picked).atZone(ZoneOffset.UTC).toLocalDate())

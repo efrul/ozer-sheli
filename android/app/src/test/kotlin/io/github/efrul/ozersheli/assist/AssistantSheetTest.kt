@@ -47,9 +47,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The answer as a sheet (the design review, D20 and D25): a drag down closes it, a drag up or a tap on its handle makes it
- * as high as the window, its follow-up chips run, and after something was done the bar asks "עוד משהו?". A long answer
- * scrolls inside it (the use review, U5).
+ * The answer as a sheet (the design review, D20 and D25): a drag down closes it, its follow-up chips run, and after
+ * something was done the bar asks "עוד משהו?". A long answer scrolls inside it (the use review, U5). A drag up or a tap on
+ * its handle opens the app from the assistant's window, and in the app makes the sheet as high as the window.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36], qualifiers = "he-rIL-ldrtl-w411dp-h891dp-xhdpi", application = Application::class)
@@ -86,6 +86,13 @@ class AssistantSheetTest {
         }
     }
 
+    /** The sheet as a screen of the app shows it: there is nothing to open above it. */
+    private fun showInApp(state: () -> AssistantUiState) = compose.setContent {
+        OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
+            AnswerSheet(state = state(), onEvent = { events += it }, barHeight = 160)
+        }
+    }
+
     private val result = AssistantUiState(phase = AssistantPhase.RESULT, result = done, heard = "תזכיר לי מחר בשמונה")
 
     private val sheet get() = compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "תשובה"))
@@ -119,9 +126,44 @@ class AssistantSheetTest {
         assertEquals(listOf(AssistantEvent.Dismiss), asked)
     }
 
+    /** As the assistant of the phone does: from a window over another app, up is the app itself, with the same answer. */
     @Test
-    fun aDragUpOrATapOnTheHandleFillsTheWindow() {
+    fun aPullUpOnAnAnswerOpensTheApp() {
         show(result)
+        compose.onNodeWithText("לקנות חלב").performTouchInput {
+            swipeUp(startY = centerY, endY = centerY - 300f, durationMillis = 400)
+        }
+        compose.waitForIdle()
+        assertEquals(listOf(AssistantEvent.OpenApp), asked)
+    }
+
+    @Test
+    fun aTapOnTheHandleOfAnAnswerOpensTheApp() {
+        show(result)
+        handle.performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(AssistantEvent.OpenApp), asked)
+    }
+
+    @Test
+    fun aSheetThatIsPulledUpALittleGoesBack() {
+        show(result)
+        val low = top()
+        compose.onNodeWithText("לקנות חלב").performTouchInput {
+            down(center)
+            // 40 of the 48 dp that it takes, and held there before the finger goes: no fling.
+            repeat(8) { moveBy(Offset(0f, -10f), delayMillis = 60) }
+            advanceEventTime(400)
+            up()
+        }
+        compose.waitForIdle()
+        assertEquals(low, top(), 2f)
+        assertEquals(emptyList<AssistantEvent>(), asked)
+    }
+
+    @Test
+    fun inTheAppADragUpOrATapOnTheHandleFillsTheWindow() {
+        showInApp { result }
         val low = top()
         handle.performClick()
         compose.waitForIdle()
@@ -144,7 +186,7 @@ class AssistantSheetTest {
     @Test
     fun theNextAnswerComesAtItsOwnHeight() {
         var state by mutableStateOf(result)
-        show { state }
+        showInApp { state }
         val low = top()
         handle.performClick()
         compose.waitForIdle()
@@ -234,12 +276,26 @@ class AssistantSheetTest {
         val bar = compose.onNodeWithText("עוד משהו?").fetchSemanticsNode().boundsInRoot
         assertTrue("chip ends at ${chip.bottom}, bar starts at ${bar.top}", chip.bottom <= bar.top)
         assertEquals("the app did not open", emptyList<AssistantEvent>(), asked)
+        // The sheet is the whole window by now, and its handle opens the app.
+        handle.performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(AssistantEvent.OpenApp), asked)
+    }
+
+    /** The handle is not part of what is read: up from it is the app, also when the answer does not all fit. */
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun aPullUpOnTheHandleOfALongAnswerOpensTheApp() {
+        show(long)
+        handle.performTouchInput { swipeUp(startY = centerY, endY = centerY - 300f, durationMillis = 200) }
+        compose.waitForIdle()
+        assertEquals(listOf(AssistantEvent.OpenApp), asked)
     }
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
     fun aScrollBackToTheTopDoesNotCloseTheSheet() {
-        show(long)
+        showInApp { long }
         handle.performClick()
         compose.waitForIdle()
         scrollTheMiddle(toTheEnd = true)

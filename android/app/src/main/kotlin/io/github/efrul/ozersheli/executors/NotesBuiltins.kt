@@ -113,7 +113,7 @@ class NotesSearch(private val notes: NotesRepository) : Builtin {
         val query = Args.string(args, "query")
         val found = notes.search(query.orEmpty())
         val data = mutableMapOf<String, Any?>("count" to found.size, "items" to found.map { it.toData() })
-        val names = found.take(3).map { note -> note.title.ifBlank { note.body.lineSequence().first().take(40) } }
+        val names = found.take(3).map { nameOf(it) }
         data["summary"] = when {
             query == null -> when (found.size) {
                 0 -> "אין עדיין פתקים."
@@ -129,5 +129,19 @@ class NotesSearch(private val notes: NotesRepository) : Builtin {
             else -> "מצאתי ${found.size} פתקים: ${hebrewJoin(names)}"
         }
         return BuiltinResult(data = data.filterValues { it != null })
+    }
+
+    /** What to call [note]: its title, or else its first line, which in a checklist is the first row. */
+    private suspend fun nameOf(note: Note): String {
+        if (note.title.isNotBlank()) return note.title
+        val line = note.body.lineSequence().firstOrNull { it.isNotBlank() }
+            ?: notes.items(note.id).firstOrNull { it.text.isNotBlank() }?.text
+            ?: return "פתק ריק"
+        return line.trim().let { if (it.length <= MAX_NAME) it else it.take(MAX_NAME).substringBeforeLast(' ') + "…" }
+    }
+
+    private companion object {
+        /** A longer first line stops at the end of a word, with "…". */
+        const val MAX_NAME = 40
     }
 }

@@ -58,7 +58,8 @@ import java.time.LocalTime
 /**
  * The sheet an answer comes in (docs/design/screens.md §3): it rises from the bottom of the window, as wide as it is, and
  * goes up to the whole of it or down to close. The command bar stays in its place over it, and [barHeight] is the height
- * that the bar takes with all that is under it. With [dim] the screen behind it is darker.
+ * that the bar takes with all that is under it. With [dim] the screen behind it is darker. Over another app, [onOpenApp]
+ * opens this one with the same answer: a pull up, or a tap on the handle.
  */
 @Composable
 fun AnswerSheet(
@@ -67,6 +68,7 @@ fun AnswerSheet(
     barHeight: Int,
     modifier: Modifier = Modifier,
     dim: Boolean = true,
+    onOpenApp: (() -> Unit)? = null,
     onBounds: (Rect?) -> Unit = {},
 ) {
     // A request made from the sheet leaves it up until its own answer is there, and does nothing twice.
@@ -83,6 +85,7 @@ fun AnswerSheet(
         dim = dim,
         title = stringResource(R.string.answer_sheet),
         contentKey = result?.copy(autoClose = false),
+        onExpand = onOpenApp,
         onTouch = { onEvent(AssistantEvent.Reading) },
         onBounds = onBounds,
     ) {

@@ -12,9 +12,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -26,7 +29,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
@@ -42,6 +44,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,17 +65,20 @@ import io.github.efrul.ozersheli.ui.common.ActionIcon
 import io.github.efrul.ozersheli.ui.common.EmptyState
 import io.github.efrul.ozersheli.ui.common.NoticeCard
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneOffset
 
-/** Reminders (docs/design/screens.md §5): today, planned and done tabs; a dialog creates and edits. */
+/**
+ * Reminders (docs/design/screens.md §5): today, planned and done tabs, and a swipe to the side goes between them; a
+ * dialog creates and edits.
+ */
 @Composable
 fun RemindersScreen(
     state: RemindersUiState,
-    onTab: (ReminderTab) -> Unit,
     onToggle: (ReminderRow) -> Unit,
     onEdit: (ReminderRow) -> Unit,
     onDelete: (ReminderRow) -> Unit,
@@ -81,6 +87,8 @@ fun RemindersScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val pages = rememberPagerState { ReminderTab.entries.size }
+    val scope = rememberCoroutineScope()
     Scaffold(
         modifier = modifier,
         topBar = { OzerTopBar(title = stringResource(R.string.reminders_title), onBack = onBack) },
@@ -97,11 +105,12 @@ fun RemindersScreen(
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            PrimaryTabRow(selectedTabIndex = state.tab.ordinal) {
+            // The tabs and the swipes move the same pages.
+            PrimaryTabRow(selectedTabIndex = pages.targetPage) {
                 ReminderTab.entries.forEach { tab ->
                     Tab(
-                        selected = tab == state.tab,
-                        onClick = { onTab(tab) },
+                        selected = tab.ordinal == pages.targetPage,
+                        onClick = { scope.launch { pages.animateScrollToPage(tab.ordinal) } },
                         text = { Text(stringResource(tab.label)) },
                     )
                 }
@@ -116,49 +125,65 @@ fun RemindersScreen(
                     modifier = Modifier.padding(OzerTheme.spacing.screen),
                 )
             }
-            if (!state.loading && state.groups.isEmpty()) {
-                EmptyState(
-                    icon = if (state.tab == ReminderTab.DONE) OzerIcons.CheckCircle else OzerIcons.Alarm,
-                    title = stringResource(
-                        when (state.tab) {
-                            ReminderTab.TODAY -> R.string.reminders_empty_today
-                            ReminderTab.PLANNED -> R.string.reminders_empty_planned
-                            ReminderTab.DONE -> R.string.reminders_empty_done
-                        },
-                    ),
-                    body = stringResource(R.string.reminders_empty_body),
-                )
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 96.dp, top = 8.dp),
-                ) {
-                    state.groups.forEach { group ->
-                        if (group.title.isNotEmpty()) {
-                            item(key = "h-${group.title}") {
-                                Text(
-                                    text = group.title,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(
-                                        horizontal = OzerTheme.spacing.screen,
-                                        vertical = 12.dp,
-                                    ),
-                                )
-                            }
-                        }
-                        itemsIndexed(group.items, key = { _, r -> r.id }) { index, row ->
-                            ReminderRowItem(
-                                row = row,
-                                shapeIndex = index,
-                                count = group.items.size,
-                                onToggle = { onToggle(row) },
-                                onEdit = { onEdit(row) },
-                                onDelete = { onDelete(row) },
-                            )
-                        }
-                    }
+            HorizontalPager(pages, Modifier.weight(1f), verticalAlignment = Alignment.Top) { page ->
+                val tab = ReminderTab.entries[page]
+                val groups = state.groups[tab].orEmpty()
+                if (groups.isEmpty()) {
+                    if (!state.loading) NoReminders(tab)
+                } else {
+                    ReminderGroups(groups, onToggle, onEdit, onDelete)
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NoReminders(tab: ReminderTab) {
+    EmptyState(
+        icon = if (tab == ReminderTab.DONE) OzerIcons.CheckCircle else OzerIcons.Alarm,
+        title = stringResource(
+            when (tab) {
+                ReminderTab.TODAY -> R.string.reminders_empty_today
+                ReminderTab.PLANNED -> R.string.reminders_empty_planned
+                ReminderTab.DONE -> R.string.reminders_empty_done
+            },
+        ),
+        body = stringResource(R.string.reminders_empty_body),
+    )
+}
+
+@Composable
+private fun ReminderGroups(
+    groups: List<ReminderGroup>,
+    onToggle: (ReminderRow) -> Unit,
+    onEdit: (ReminderRow) -> Unit,
+    onDelete: (ReminderRow) -> Unit,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 96.dp, top = 8.dp),
+    ) {
+        groups.forEach { group ->
+            if (group.title.isNotEmpty()) {
+                item(key = "h-${group.title}") {
+                    Text(
+                        text = group.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen, vertical = 12.dp),
+                    )
+                }
+            }
+            itemsIndexed(group.items, key = { _, r -> r.id }) { index, row ->
+                ReminderRowItem(
+                    row = row,
+                    shapeIndex = index,
+                    count = group.items.size,
+                    onToggle = { onToggle(row) },
+                    onEdit = { onEdit(row) },
+                    onDelete = { onDelete(row) },
+                )
             }
         }
     }
@@ -350,29 +375,17 @@ fun ReminderEditorDialog(
                         onClick = { draft = draft.copy(date = today.plusDays(1)) },
                         label = { Text(stringResource(R.string.time_tomorrow)) },
                     )
-                    FilterChip(
-                        selected = draft.date.isAfter(today.plusDays(1)),
+                    val otherDate = draft.date.isAfter(today.plusDays(1))
+                    PickerChip(
+                        chosen = HebrewDates.dayMonth(draft.date).takeIf { otherDate },
+                        label = stringResource(R.string.reminder_pick_date),
                         onClick = { pickDate = true },
-                        label = {
-                            Text(
-                                if (draft.date.isAfter(today.plusDays(1))) {
-                                    HebrewDates.dayMonth(draft.date)
-                                } else {
-                                    stringResource(R.string.reminder_pick_date)
-                                },
-                            )
-                        },
                     )
                 }
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    OutlinedButton(onClick = { pickTime = true }) {
-                        Icon(painterResource(OzerIcons.Schedule), contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text(HebrewDates.time(draft.time))
-                    }
                     FilterChip(
                         selected = false,
                         onClick = {
@@ -381,13 +394,18 @@ fun ReminderEditorDialog(
                         },
                         label = { Text(stringResource(R.string.reminder_in_hour)) },
                     )
-                    listOf(LocalTime.of(8, 0), LocalTime.of(20, 0)).forEach { t ->
+                    READY_TIMES.forEach { t ->
                         FilterChip(
                             selected = draft.time == t,
                             onClick = { draft = draft.copy(time = t) },
                             label = { Text(HebrewDates.time(t)) },
                         )
                     }
+                    PickerChip(
+                        chosen = HebrewDates.time(draft.time).takeIf { draft.time !in READY_TIMES },
+                        label = stringResource(R.string.reminder_pick_time),
+                        onClick = { pickTime = true },
+                    )
                 }
                 Text(stringResource(R.string.reminder_repeat), style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -464,6 +482,21 @@ fun ReminderEditorDialog(
         }
     }
 }
+
+/** The last chip of a row of ready ones: opens a picker for any other value, and then says the [chosen] one. */
+@Composable
+private fun PickerChip(chosen: String?, label: String, onClick: () -> Unit) {
+    FilterChip(
+        selected = chosen != null,
+        onClick = onClick,
+        label = { Text(chosen ?: label) },
+        trailingIcon = {
+            Icon(painterResource(OzerIcons.ExpandMore), contentDescription = null, modifier = Modifier.size(18.dp))
+        },
+    )
+}
+
+private val READY_TIMES = listOf(LocalTime.of(8, 0), LocalTime.of(20, 0))
 
 /**
  * The rule the saved draft keeps: what was chosen for the question its date asks, the rule its date needs without one

@@ -118,6 +118,23 @@ class BuiltinsTest {
     }
 
     @Test
+    fun `a checklist without a title goes by its first row`() = runTest {
+        val notes = NotesRepository(db.notes(), clock)
+        val list = notes.create(title = "", body = "לבדוק את המזגן\nלהזמין טכנאי")
+        notes.setChecklist(list.id, true)
+        assertEquals(
+            "יש פתק אחד: לבדוק את המזגן",
+            NotesSearch(notes).invoke(emptyMap(), BuiltinContext(now)).data["summary"],
+        )
+        // A long line stops at the end of a word.
+        notes.create(title = "", body = "הרופא אמר לקחת את התרופה פעמיים ביום אחרי האוכל")
+        assertEquals(
+            "יש 2 פתקים: לבדוק את המזגן והרופא אמר לקחת את התרופה פעמיים ביום…",
+            NotesSearch(notes).invoke(emptyMap(), BuiltinContext(now)).data["summary"],
+        )
+    }
+
+    @Test
     fun `notes delete removes the note it names and undo brings it back`() = runTest {
         val notes = NotesRepository(db.notes(), clock)
         listOf("החניה בקומה מינוס 2", "לקנות מתנה לדנה").forEach {

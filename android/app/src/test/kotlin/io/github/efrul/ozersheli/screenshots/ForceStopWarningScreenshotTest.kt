@@ -63,6 +63,22 @@ class ForceStopWarningScreenshotTest {
         compose.onNodeWithText("איך מחריגים את עוזר שלי").assertDoesNotExist()
     }
 
+    /** "הסתרה" takes the warning away, and what it says stays as a row of the accesses, with the same explanation. */
+    @Test
+    fun hidden() {
+        var state by mutableStateOf(stopped)
+        val actions = SettingsActions(onHideStopWarning = { state = state.copy(stopWarningHidden = true) })
+        compose.setThemed { SettingsScreen(state = state, actions = actions, onBack = {}) }
+        compose.onNodeWithText("הסתרה").performClick()
+        compose.onNodeWithText("תזכורות בסיכון").assertDoesNotExist()
+
+        compose.onNodeWithText("הרשאות ופרטיות").performClick()
+        compose.onNodeWithText("פעילות ברקע").performClick()
+        compose.onNodeWithText("איך מחריגים את עוזר שלי").assertIsDisplayed()
+        // There is no warning left that would go away.
+        compose.onNodeWithText("האזהרה נעלמת", substring = true).assertDoesNotExist()
+    }
+
     // The same, on the mini phone.
 
     @Test

@@ -20,6 +20,7 @@ import io.github.efrul.ozersheli.ui.automations.AutomationCard
 import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import io.github.efrul.ozersheli.builtins.HebrewDates as CoreHebrewDates
@@ -51,11 +52,11 @@ data class UpcomingItem(
 data class CalendarEventRef(val id: Long, val begin: Long, val end: Long)
 
 /**
- * The header's zmanim chip (docs/design/screens.md §1): "שקיעה 16:38", or candle lighting "שישי 16:05". A tap asks the
- * assistant [ask] ("מתי השקיעה"), so the card shows the time with its opinions.
+ * The header's zmanim chip (docs/design/screens.md §1): "שקיעה 16:38", or candle lighting "שישי 16:05". A tap opens the
+ * zmanim of [date], the day of the time it shows (§15).
  */
 @Immutable
-data class ZmanChip(val text: String, val candles: Boolean, val ask: String) {
+data class ZmanChip(val text: String, val candles: Boolean, val date: LocalDate) {
     companion object {
         /**
          * The chip for [choice]: the next zman of [day] ("שקיעה 16:38"; after nightfall, tomorrow's first from
@@ -74,21 +75,20 @@ data class ZmanChip(val text: String, val candles: Boolean, val ask: String) {
                 HomeZmanChip.OFF -> null
 
                 HomeZmanChip.CANDLES -> day.candleLighting?.let { at ->
-                    ZmanChip("${dayOf(at)} ${HebrewDates.time(at.toLocalTime())}", candles = true, ask = ASK_CANDLES)
+                    val text = "${dayOf(at)} ${HebrewDates.time(at.toLocalTime())}"
+                    ZmanChip(text, candles = true, date = at.toLocalDate())
                 }
 
                 HomeZmanChip.NEXT -> (day.nextZman ?: tomorrow()?.nextZman)?.let { zman ->
                     val time = HebrewDates.time(zman.at.toLocalTime())
                     val today = zman.at.toLocalDate() == now.toLocalDate()
                     val text = if (today) "${zman.name} $time" else "${zman.name} ${dayOf(zman.at)} $time"
-                    val ask = if (today) "מתי ${zman.name}" else "מתי ${zman.name} ${dayOf(zman.at)}"
-                    ZmanChip(text, candles = false, ask = ask)
+                    ZmanChip(text, candles = false, date = zman.at.toLocalDate())
                 }
             }
         }
 
         private const val WEEKDAY_PREFIX = "יום "
-        private const val ASK_CANDLES = "מתי הדלקת נרות"
     }
 }
 

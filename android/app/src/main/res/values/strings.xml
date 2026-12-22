@@ -57,6 +57,20 @@
     <string name="action_listen_again">האזנה מחדש</string>
     <string name="action_ok">אישור</string>
     <string name="action_open">פתיחה</string>
+
+    <!-- How far from a time something comes. %s: "חצי שעה". -->
+    <string name="offset_none">בזמן עצמו</string>
+    <string name="offset_before">%s לפני</string>
+    <string name="offset_after">%s אחרי</string>
+    <string name="offset_other">זמן אחר…</string>
+    <string name="offset_title">זמן אחר</string>
+    <string name="offset_amount">כמה זמן</string>
+    <string name="offset_minutes">דקות</string>
+    <string name="offset_hours">שעות</string>
+    <string name="offset_side_before">לפני</string>
+    <string name="offset_side_after">אחרי</string>
+    <string name="offset_too_far">אפשר עד 24 שעות.</string>
+
     <string name="action_edit">עריכה</string>
     <string name="answer_sheet">תשובה</string>
     <string name="answer_edit">עריכת הבקשה</string>
@@ -338,6 +352,7 @@
     <string name="reminder_today">היום</string>
     <string name="reminder_in_hour">בעוד שעה</string>
     <string name="reminder_pick_date">תאריך אחר</string>
+    <string name="reminder_pick_time">שעה אחרת</string>
     <string name="reminder_repeat">חזרה</string>
     <string name="reminder_past">הזמן הזה כבר עבר.</string>
     <string name="repeat_none">בלי חזרה</string>
@@ -508,8 +523,13 @@
     <string name="settings_title">הגדרות</string>
     <!-- The phone force-stopped the app (docs/platform/automation.md §2): the card on top, and what its button explains. -->
     <string name="settings_stopped_title">תזכורות בסיכון</string>
-    <string name="settings_stopped_body">הטלפון עצר את האפליקציה, וכשזה קורה תזכורות ואוטומציות עלולות ללכת לאיבוד. קבעתי אותן מחדש, אבל כדי שזה לא יקרה שוב צריך להחריג את האפליקציה בהגדרות הטלפון.</string>
+    <string name="settings_stopped_body">הטלפון עצר את האפליקציה, ותזכורות ואוטומציות עלולות ללכת לאיבוד. הפעם קבעתי אותן מחדש.</string>
     <string name="settings_stopped_action">איך מחריגים</string>
+    <string name="settings_stopped_hide">הסתרה</string>
+    <!-- The same, always, as a row of "הרשאות ופרטיות": its search words are in the body ("סוללה", "תזכורות"). -->
+    <string name="settings_background">פעילות ברקע</string>
+    <string name="settings_background_body">איך מחריגים את האפליקציה מחיסכון בסוללה, כדי שתזכורות ואוטומציות יפעלו גם כשהיא סגורה</string>
+    <string name="settings_background_stopped">הטלפון עצר את האפליקציה, ותזכורות עלולות ללכת לאיבוד. איך מחריגים אותה מחיסכון בסוללה</string>
     <string name="settings_stopped_how">איך מחריגים את עוזר שלי</string>
     <string name="settings_stopped_battery">בפרטי האפליקציה, תחת „סוללה”, לבחור „ללא הגבלות”. עד אנדרואיד 11 זה נקרא „אל תבצע אופטימיזציה”.</string>
     <string name="settings_stopped_maker">בטלפונים שעוצרים אפליקציות יש בדרך כלל גם רשימה של היצרן, כמו „App blocker”, „הפעלה אוטומטית” או „אפליקציות מוגנות”, בהגדרות הסוללה או באפליקציית האבטחה. גם שם צריך לאשר ל„עוזר שלי” לפעול ברקע.</string>
@@ -665,7 +685,7 @@
     <string name="settings_access_automation">לאוטומציה אחת חסרה הרשאה, והיא לא תפעל בלעדיה</string>
     <string name="settings_access_automations">ל-%1$d אוטומציות חסרה הרשאה, והן לא יפעלו בלעדיה</string>
     <string name="settings_open_zmanim">הצגת זמני היום</string>
-    <string name="settings_topic_about">עדכונים ומידע</string>
+    <string name="settings_topic_about">אודות ועדכונים</string>
     <string name="settings_places">מקומות</string>
     <string name="settings_place_home">הבית</string>
     <string name="settings_place_work">העבודה</string>
@@ -706,7 +726,6 @@
     <string name="settings_updates_off">כבוי, בלי בדיקות ובלי רשת</string>
     <string name="settings_channel_stable">יציב</string>
     <string name="settings_channel_beta">בטא</string>
-    <string name="settings_version">גרסה</string>
     <string name="settings_offline">בלי אינטרנט</string>
     <string name="settings_offline_body">ההבנה והביצוע קורים במכשיר בלבד.</string>
 

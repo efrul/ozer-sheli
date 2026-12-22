@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.ui.navigation
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -71,6 +72,9 @@ import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.ScreenTime
 import io.github.efrul.ozersheli.platform.SystemSettings
 import io.github.efrul.ozersheli.stt.SpeechError
+import io.github.efrul.ozersheli.ui.about.COMPONENTS
+import io.github.efrul.ozersheli.ui.about.LicenseScreen
+import io.github.efrul.ozersheli.ui.about.LicensesScreen
 import io.github.efrul.ozersheli.ui.actions.ActionEditActions
 import io.github.efrul.ozersheli.ui.actions.ActionEditScreen
 import io.github.efrul.ozersheli.ui.actions.ActionEditViewModel
@@ -117,6 +121,7 @@ import io.github.efrul.ozersheli.ui.updates.UpdatesActions
 import io.github.efrul.ozersheli.ui.updates.UpdatesScreen
 import io.github.efrul.ozersheli.ui.updates.UpdatesViewModel
 import io.github.efrul.ozersheli.ui.zmanim.ZmanimDestination
+import io.github.efrul.ozersheli.updates.UpdateSources
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -188,6 +193,10 @@ fun OzerNavHost(
             SettingsDestination(graph, nav, initialTopic = topic)
         }
         composable<UpdatesRoute> { entry -> UpdatesDestination(graph, entry.toRoute<UpdatesRoute>().install, nav) }
+        composable<LicensesRoute> {
+            LicensesScreen(onOpen = { nav.navigate(LicenseRoute(it.name)) }, onBack = { nav.navigateUp() })
+        }
+        composable<LicenseRoute> { entry -> LicenseDestination(entry.toRoute<LicenseRoute>().name, nav) }
         composable<HistoryRoute> { HistoryDestination(graph, assistant, nav) }
         composable<AutomationsRoute> { AutomationsDestination(graph, nav) }
         composable<AutomationEditRoute> { entry ->
@@ -437,6 +446,7 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
             onOpenNote = { nav.navigate(NoteRoute(it)) },
             onNewNote = { nav.navigate(NoteRoute()) },
             onBatteryChip = { SystemSettings.openBattery(context) },
+            onZmanim = { nav.navigate(ZmanimRoute(date = it.toString())) },
             onStat = { stat ->
                 when (stat) {
                     HomeStat.BATTERY -> SystemSettings.openBattery(context)
@@ -556,7 +566,6 @@ private fun RemindersDestination(graph: AppGraph, create: Boolean, nav: NavContr
     }
     RemindersScreen(
         state = state,
-        onTab = vm::selectTab,
         onToggle = vm::toggleDone,
         onEdit = { row ->
             editing = ReminderDraft(
@@ -736,6 +745,7 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, initialTopi
         state = state,
         actions = SettingsActions(
             onAppDetails = { SystemSettings.openAppDetails(context) },
+            onHideStopWarning = vm::hideStopWarning,
             onSetDefaultAssistant = { SystemSettings.openDefaultAssistant(context) },
             onEngine = vm::setEngine,
             onAutoListen = vm::setAutoListen,
@@ -774,6 +784,8 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, initialTopi
             onOpenAutomations = { nav.navigate(AutomationsRoute) },
             onPauseAutomations = vm::setAutomationsPaused,
             onUpdates = { nav.navigate(UpdatesRoute()) },
+            onLicenses = { nav.navigate(LicensesRoute) },
+            onSource = { openSite(context, UpdateSources.REPOSITORY) },
             onCustomize = { nav.navigate(CustomizeRoute) },
             onZmanimCity = { id ->
                 if (id == ZmanimPlaces.HERE && !graph.location.allowed()) {
@@ -789,6 +801,18 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, initialTopi
         onBack = { nav.navigateUp() },
         initialTopic = initialTopic,
     )
+}
+
+/** Opens [url] in the browser: the user's choice, and not a request of the app, which stays without a network. */
+private fun openSite(context: Context, url: String) {
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
+}
+
+@Composable
+private fun LicenseDestination(name: String, nav: NavController) {
+    val context = LocalContext.current
+    val component = COMPONENTS.flatMap { it.second }.firstOrNull { it.name == name } ?: return
+    LicenseScreen(component, onSite = { openSite(context, it) }, onBack = { nav.navigateUp() })
 }
 
 @Composable
@@ -810,8 +834,7 @@ private fun UpdatesDestination(graph: AppGraph, install: Boolean, nav: NavContro
             onCheckNow = vm::checkNow,
             onDownload = vm::download,
             onInstall = vm::installApp,
-            // The release notes open in the browser: the user's choice, not a request of the app.
-            onNotes = { url -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) } },
+            onNotes = { url -> openSite(context, url) },
             onUpdatePack = vm::updatePack,
             onMode = vm::setMode,
             onChannel = vm::setChannel,

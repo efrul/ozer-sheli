@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.lists
-version: 0.2.4
+version: 0.2.5
 engine: ">=0.5.0"
 name: { he: "רשימות", en: "Lists" }
 description: { he: "רשימות קניות ומטלות: הוספה, הסרה והקראה." }
@@ -166,6 +166,8 @@ tools:
         - "(מה|מה יש|מה כתוב|יש משהו) ברשימה"
         - "~show [לי] [את] <list_word> {list}"
         - "~read [לי] [את] <list_word> {list}"
+        # One list by its name is shown here; "תפתח את הרשימות" is the screen (screens.open of core.assistant).
+        - "~open [לי] [את] <list_word> {list}"
         - "~show [לי] [את] הרשימה"
         - "~read [לי] [את] הרשימה"
         - "מה (צריך|עוד צריך|נשאר) לקנות"
@@ -185,8 +187,12 @@ tools:
       - "מה נשאר לקנות"
       - text: "יש משהו ברשימה של הבית?"
         params: { list: "הבית" }
+      - text: "תפתחי את רשימת הקניות"
+        params: { list: "הקניות" }
+      - "תפתח לי את הרשימה של הסופר"
     negatives:
       - "מה התוכניות שלי להיום"
       - "תוסיף חלב לרשימה"
       - "מה התזכורות שלי"
       - "מה רשמתי על המזגן"
+      - "תפתח את הרשימות"

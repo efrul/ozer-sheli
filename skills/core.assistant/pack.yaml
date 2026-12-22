@@ -1,15 +1,33 @@
 format: ozer-pack/1
 id: core.assistant
-version: 0.6.1
+version: 0.7.0
 engine: ">=0.5.0"
 name: { he: "העוזר", en: "Assistant" }
-description: { he: "עזרה, ביטול הפעולה האחרונה, חזרה על התשובה, סיכום בוקר, הקראת המסך, שמירה של מה שעל המסך כפתק או כתזכורת, פתיחת העוזר, פעולה בשם, ומה העוזר יודע לעשות." }
+description: { he: "עזרה, ביטול הפעולה האחרונה, חזרה על התשובה, סיכום בוקר, הקראת המסך, שמירה של מה שעל המסך כפתק או כתזכורת, פתיחת העוזר והמסכים שלו, פעולה בשם, ומה העוזר יודע לעשות." }
 summary: { he: "לבטל את הפעולה האחרונה, לשמוע סיכום בוקר, ולשאול מה העוזר יודע" }
 category: assistant
 tags: [assistant]
 author: ozer-sheli
 homepage: https://github.com/efrul/ozer-sheli
 permissions: []
+
+lists:
+  # The assistant's own screens. An id ends the name of the action that opens it ("reminders": OPEN_REMINDERS). The
+  # calendar, the zmanim, the skills and the automations have tools of their own.
+  screen:
+    - id: reminders
+      he: [תזכורות, התזכורות, רשימת התזכורות]
+    - id: notes
+      he: [פתקים, הפתקים, הערות, ההערות, פתקיות, הפתקיות]
+    - id: lists
+      he: [רשימות, הרשימות]
+    - id: stopwatch
+      he: [סטופר, הסטופר, שעון עצר, שעון העצר]
+    - id: history
+      he: [היסטוריה, ההיסטוריה, היסטוריית הבקשות, הבקשות הקודמות]
+    - id: settings
+      he: [הגדרות של העוזר, ההגדרות של העוזר, הגדרות העוזר, הגדרות של עוזר שלי, ההגדרות של עוזר שלי, הגדרות של עוזר,
+           ההגדרות שלך, ההגדרות שלכם]
 
 tools:
   - id: assistant.help
@@ -446,6 +464,60 @@ tools:
       - "האוטומציות שלי"
       - "תראה לי את הרשימות"
       - "מה התזכורות שלי"
+
+  - id: screens.open
+    kind: action
+    name: { he: "המסכים של העוזר" }
+    description: { he: "פותח מסך של העוזר: התזכורות, הפתקים, הרשימות, הסטופר, ההיסטוריה או ההגדרות שלו. לשמוע מה יש שם בלי לפתוח מסך: 'מה התזכורות שלי', 'מה ברשימת הקניות'. אפליקציה אחרת נפתחת בפתיחת אפליקציה, וההגדרות של הטלפון בהגדרות." }
+    params:
+      screen: { type: enum, list: screen, required: true }
+    run:
+      intent:
+        action: "io.github.efrul.ozersheli.action.OPEN_{screen|upper}"
+        package: io.github.efrul.ozersheli
+        flags: [NEW_TASK, CLEAR_TOP]
+    confirm: never
+    say:
+      he: "פתחתי את המסך."
+      he.fail: "לא הצלחתי לפתוח את המסך."
+    sentences:
+      he:
+        - "~open [לי|לנו] [את] [מסך] {screen} [שלי|שלנו]"
+        - "~enter (ל|אל ) [מסך] {screen} [שלי|שלנו]"
+        - "~show [לי|לנו] [את] מסך {screen}"
+        - "מסך {screen}"
+    examples:
+      - text: "תפתח את התזכורות"
+        params: { screen: reminders }
+      - text: "תפתחי לי את הפתקים"
+        params: { screen: notes }
+      - text: "תפתחו את הרשימות"
+        params: { screen: lists }
+      - text: "פתח סטופר"
+        params: { screen: stopwatch }
+      - text: "תפתח את ההיסטוריה"
+        params: { screen: history }
+      - text: "תפתחי את ההגדרות של העוזר"
+        params: { screen: settings }
+      - text: "תיכנס לתזכורות שלי"
+        params: { screen: reminders }
+      - text: "מסך הפתקים"
+        params: { screen: notes }
+      - text: "אפשר לפתוח את רשימת התזכורות?"
+        params: { screen: reminders }
+      - text: "לפתוח את הרשימות שלי"
+        params: { screen: lists }
+      - text: "תראה לי את מסך התזכורות"
+        params: { screen: reminders }
+    negatives:
+      - "תפתח את ההגדרות"
+      - "מה התזכורות שלי"
+      - "תראה לי את התזכורות"
+      - "הצג את הפתקים"
+      - "תפעיל סטופר"
+      - "תפתח את היסטוריית השיחות"
+      - "תפתח פתק חדש"
+      - "תפתח רשימה חדשה"
 
   - id: assistant.undo
     kind: action

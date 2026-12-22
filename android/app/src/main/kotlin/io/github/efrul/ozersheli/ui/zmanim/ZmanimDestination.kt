@@ -2,30 +2,27 @@ package io.github.efrul.ozersheli.ui.zmanim
 
 import android.content.Context
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.builtins.DayZmanim
 import io.github.efrul.ozersheli.builtins.HebrewDates
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.data.model.Reminder
+import io.github.efrul.ozersheli.engine.HebrewText
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
+import kotlin.math.abs
 
 /**
  * The zmanim screen in the app (U23): the times of the place chosen in settings, today first, or [start], the day of the
@@ -42,9 +39,7 @@ fun ZmanimDestination(graph: AppGraph, onBack: () -> Unit, onPlace: () -> Unit, 
             delay(MINUTE_MS - System.currentTimeMillis() % MINUTE_MS)
         }
     }
-    // The day chosen, or null for today, which moves on at midnight.
-    var chosen by rememberSaveable { mutableStateOf(start) }
-    var changed by remember { mutableIntStateOf(0) }
+    val reminders by graph.reminders.pending.collectAsStateWithLifecycle(emptyList())
     val place by produceState<ZmanimPlace?>(null) { value = graph.zmanimPlace() }
     val where = place ?: return
     // The zmanim are in the place's time zone, and so are "now", "today" and the reminders set by them, also when the
@@ -52,37 +47,13 @@ fun ZmanimDestination(graph: AppGraph, onBack: () -> Unit, onPlace: () -> Unit, 
     val zone = where.zone
     val now = LocalDateTime.ofInstant(instant, zone)
     val today = now.toLocalDate()
-    val date = chosen ?: today
     val dates = remember(where) { HebrewDates(where.inIsrael) }
-    val rows = remember(where, date) { ZmanRow.of(DayZmanim.day(date, where)) }
-    var reminders by remember(date, where) { mutableStateOf(emptyList<Reminder>()) }
-    LaunchedEffect(date, where, changed) {
-        val from = date.atStartOfDay(zone).toInstant()
-        reminders = graph.reminders.between(from, from.plus(Duration.ofDays(1))).filter { !it.done }
-    }
-    val day = ZmanimDay(
-        place = where.name,
-        date = date,
-        today = today,
-        hebrewDate = remember(dates, date) { dates.format(date, withYear = false) },
-        rows = rows,
-        holiday = remember(dates, date) { dates.holiday(date) },
-        tomorrow = remember(where, today) { ZmanRow.of(DayZmanim.day(today.plusDays(1), where)).firstOrNull() },
-        candles = remember(where, today) { DayZmanim.nextCandleLighting(today.atStartOfDay(), where) },
-        reminders = remindersByRow(context, rows, reminders, date, zone),
-    )
+    val candles = remember(where, today) { DayZmanim.nextCandleLighting(today.atStartOfDay(), where) }
+    val tomorrow = remember(where, today) { ZmanRow.of(DayZmanim.day(today.plusDays(1), where)).firstOrNull() }
     val actions = object : ZmanimActions {
-        override fun day(days: Long) {
-            chosen = date.plusDays(days).takeIf { it != today }
-        }
-
-        override fun today() {
-            chosen = null
-        }
-
         override fun place() = onPlace()
 
-        override fun remind(row: ZmanRow, minutesBefore: Int?) {
+        override fun remind(date: LocalDate, row: ZmanRow, minutesBefore: Int?) {
             scope.launch {
                 for (old in reminders.filter { minutesBefore(context, it, row, date, zone) != null }) {
                     graph.reminderScheduler.cancel(old.id)
@@ -95,11 +66,29 @@ fun ZmanimDestination(graph: AppGraph, onBack: () -> Unit, onPlace: () -> Unit, 
                         graph.reminderScheduler.schedule(graph.reminders.create(text, at))
                     }
                 }
-                changed++
             }
         }
     }
-    ZmanimScreen(day = day, now = now, actions = actions, onBack = onBack)
+    ZmanimScreen(
+        start = start ?: today,
+        now = now,
+        day = { date ->
+            val rows = remember(where, date) { ZmanRow.of(DayZmanim.day(date, where)) }
+            ZmanimDay(
+                place = where.name,
+                date = date,
+                today = today,
+                hebrewDate = remember(dates, date) { dates.format(date, withYear = false) },
+                rows = rows,
+                holiday = remember(dates, date) { dates.holiday(date) },
+                tomorrow = tomorrow,
+                candles = candles,
+                reminders = remember(rows, reminders, date) { remindersByRow(context, rows, reminders, date, zone) },
+            )
+        },
+        actions = actions,
+        onBack = onBack,
+    )
 }
 
 /**
@@ -107,11 +96,17 @@ fun ZmanimDestination(graph: AppGraph, onBack: () -> Unit, onPlace: () -> Unit, 
  * place's time zone, whatever the phone's is.
  */
 internal fun reminderAt(date: LocalDate, time: LocalTime, minutesBefore: Int, placeZone: ZoneId): Instant =
-    date.atTime(time).minusMinutes(minutesBefore.toLong()).atZone(placeZone).toInstant()
+    date.atTime(time).atZone(placeZone).minusMinutes(minutesBefore.toLong()).toInstant()
 
-/** "שקיעה", or "שקיעה בעוד 20 דקות" for a reminder [minutes] before it. */
-private fun reminderText(context: Context, name: String, minutes: Int): String =
-    if (minutes == 0) name else context.getString(R.string.zmanim_reminder_text_before, name, minutes)
+/** "שקיעה", "שקיעה בעוד 20 דקות" for a reminder [minutes] before it, and "20 דקות אחרי שקיעה" for one after it. */
+private fun reminderText(context: Context, name: String, minutes: Int): String {
+    val away = HebrewText.duration(abs(minutes) * MINUTE_MS / 1000)
+    return when {
+        minutes == 0 -> name
+        minutes > 0 -> context.getString(R.string.zmanim_reminder_text_before, name, away)
+        else -> context.getString(R.string.zmanim_reminder_text_after, name, away)
+    }
+}
 
 /** "שקיעה", or "סוף זמן תפילה, גר״א" for one opinion's time. */
 private fun label(context: Context, row: ZmanRow): String =
@@ -131,16 +126,19 @@ private fun remindersByRow(
 }
 
 /**
- * How long before [row] a [reminder] set here rings, or null when it is not one of its reminders: it has the text and
- * the moment of one of them. Reminders of earlier versions have no opinion in their text.
+ * How long before [row] a [reminder] set here rings, or null when it is not one of its reminders: its text says how far
+ * from this zman it is, and that is where it is. Reminders of earlier versions have no opinion in their text, and say
+ * any time in minutes.
  */
-private fun minutesBefore(context: Context, reminder: Reminder, row: ZmanRow, date: LocalDate, zone: ZoneId): Int? =
-    REMIND_BEFORE.firstOrNull { minutes ->
-        reminder.triggerAt == reminderAt(date, row.time, minutes, zone).toEpochMilli() &&
-            (
-                reminder.text == reminderText(context, label(context, row), minutes) ||
-                    reminder.text == reminderText(context, row.name, minutes)
-                )
+internal fun minutesBefore(context: Context, reminder: Reminder, row: ZmanRow, date: LocalDate, zone: ZoneId): Int? {
+    val away = reminderAt(date, row.time, 0, zone).toEpochMilli() - reminder.triggerAt
+    if (away % MINUTE_MS != 0L) return null
+    val minutes = (away / MINUTE_MS).toInt()
+    val texts = listOf(label(context, row), row.name).flatMap { name ->
+        val before = context.getString(R.string.zmanim_reminder_text_minutes, name, minutes)
+        listOf(reminderText(context, name, minutes), before)
     }
+    return minutes.takeIf { reminder.text in texts }
+}
 
 private const val MINUTE_MS = 60_000L

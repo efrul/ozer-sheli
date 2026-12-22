@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -74,9 +75,13 @@ import io.github.efrul.ozersheli.engine.CallPreview
 import io.github.efrul.ozersheli.engine.PlanCall
 import io.github.efrul.ozersheli.engine.PlanStep
 import io.github.efrul.ozersheli.platform.HebrewDates
+import io.github.efrul.ozersheli.skills.ParamValues
+import io.github.efrul.ozersheli.ui.common.LoadingPage
+import io.github.efrul.ozersheli.ui.common.OffsetDialog
 import io.github.efrul.ozersheli.ui.common.Panel
 import io.github.efrul.ozersheli.ui.common.PanelButtons
 import io.github.efrul.ozersheli.ui.common.TimeDialog
+import io.github.efrul.ozersheli.ui.common.offsetText
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -88,10 +93,13 @@ import java.time.LocalTime
 /** What a trigger or a condition says of itself with its values, asked while they are being chosen. */
 typealias Preview = suspend (PlanCall) -> CallPreview?
 
-/** "מתי?": the triggers as tiles, then their values. [current] is the one being changed, whose form opens at once. */
+/**
+ * "מתי?": the triggers as tiles, then their values. [current] is the one being changed, whose form opens at once. Right
+ * after the app started the [tools] are still null, and it waits for them.
+ */
 @Composable
 fun WhenPanel(
-    tools: List<AutomationTool>,
+    tools: List<AutomationTool>?,
     current: PlanCall?,
     preview: Preview,
     onPick: (PlanCall) -> Unit,
@@ -99,7 +107,7 @@ fun WhenPanel(
 ) {
     PartPanel(
         title = stringResource(R.string.pick_when),
-        tiles = remember(tools) { AutomationTiles.triggers(tools) },
+        tiles = remember(tools) { tools?.let(AutomationTiles::triggers) },
         current = current,
         preview = preview,
         onPick = onPick,
@@ -107,10 +115,10 @@ fun WhenPanel(
     )
 }
 
-/** "רק אם": the conditions as tiles, then their values. */
+/** "רק אם": the conditions as tiles, then their values. It waits for the [tools] as [WhenPanel] does. */
 @Composable
 fun IfPanel(
-    tools: List<AutomationTool>,
+    tools: List<AutomationTool>?,
     current: PlanCall?,
     preview: Preview,
     onPick: (PlanCall) -> Unit,
@@ -118,7 +126,7 @@ fun IfPanel(
 ) {
     PartPanel(
         title = stringResource(R.string.pick_if),
-        tiles = remember(tools) { AutomationTiles.conditions(tools) },
+        tiles = remember(tools) { tools?.let(AutomationTiles::conditions) },
         current = current,
         preview = preview,
         onPick = onPick,
@@ -183,12 +191,12 @@ fun DoPanel(onPick: (PlanStep) -> Unit, onWords: suspend (String) -> Boolean, on
 
 /**
  * A [Panel] with [tiles], and after a tap on one of them what it opens. [above] comes over the tiles, and [onWords] gets
- * the start of a request that is finished there.
+ * the start of a request that is finished there. While the [tiles] are null it says that they are on their way.
  */
 @Composable
 private fun PartPanel(
     title: String,
-    tiles: List<PartTile>,
+    tiles: List<PartTile>?,
     current: PlanCall?,
     preview: Preview,
     onPick: (PlanCall) -> Unit,
@@ -196,7 +204,10 @@ private fun PartPanel(
     onWords: (Int) -> Unit = {},
     above: @Composable ColumnScope.() -> Unit = {},
 ) {
-    var tile by remember { mutableStateOf(current?.let { call -> tiles.firstOrNull { it.opens.asksFor(call) } }) }
+    // Only with the tiles is it known what [current] opens, and they may come after the panel.
+    var tile by remember(tiles == null) {
+        mutableStateOf(current?.let { call -> tiles?.firstOrNull { it.opens.asksFor(call) } })
+    }
     val open = tile
     val back = { tile = null }
     // What the form of a step was last made of; "אישור" picks it.
@@ -232,8 +243,9 @@ private fun PartPanel(
         when (val opens = open?.opens) {
             null, is Opens.Part, is Opens.Words -> {
                 above()
+                if (tiles == null) LoadingPage(Modifier.height(LOADING_HEIGHT))
                 TileGrid(
-                    tiles = tiles.map { each ->
+                    tiles = tiles.orEmpty().map { each ->
                         PickTile(each.icon, each.label.said()) {
                             when (val then = each.opens) {
                                 is Opens.Part -> onPick(then.call)
@@ -292,26 +304,42 @@ private fun ColumnScope.ClockForm(given: Map<String, JsonElement>, preview: Prev
     Said(call, preview, once = days.isEmpty(), onMade)
 }
 
-/** One of the day's times, or a while before it. */
+/** One of the day's times, or any while before or after it. */
 @Composable
 private fun ColumnScope.ZmanForm(given: Map<String, JsonElement>, preview: Preview, onMade: (PlanCall) -> Unit) {
     var event by remember { mutableStateOf(given.text("event") ?: "sunset") }
-    var before by remember { mutableStateOf(given.text("before")?.toDoubleOrNull()?.toInt() ?: 0) }
+    // In seconds, and negative for after the time.
+    var before by remember {
+        mutableIntStateOf(given.seconds("before") - given.seconds("after") - given.seconds("offset"))
+    }
+    var asking by remember { mutableStateOf(false) }
     val call = PlanCall(
         "trigger.zmanim",
-        // What this form does not ask about (days, an hour after it) goes on as it was said.
-        given - "before" + ("event" to JsonPrimitive(event)) +
-            if (before > 0) mapOf("before" to JsonPrimitive(before)) else emptyMap(),
+        // What this form does not ask about (days, whose opinion) goes on as it was said.
+        given - setOf("before", "after", "offset") + ("event" to JsonPrimitive(event)) + when {
+            before > 0 -> mapOf("before" to JsonPrimitive(before))
+            before < 0 -> mapOf("after" to JsonPrimitive(-before))
+            else -> emptyMap()
+        },
     )
     Choices(ZMANIM.map { it.second }, event, { id -> stringResource(ZMANIM.first { it.second == id }.first) }) {
-        event =
-            it
+        event = it
     }
-    Choices(BEFORE.map { it.second }, before, { s -> stringResource(BEFORE.first { it.second == s }.first) }) {
-        before =
-            it
-    }
+    Choices(BEFORE, before, { offsetText(it) }, more = {
+        val other = before !in BEFORE
+        FilterPill(if (other) offsetText(before) else stringResource(R.string.offset_other), other, { asking = true })
+    }) { before = it }
     Said(call, preview, once = false, onMade)
+    if (asking) {
+        OffsetDialog(
+            before = before / MINUTE,
+            onBefore = {
+                asking = false
+                before = it * MINUTE
+            },
+            onDismiss = { asking = false },
+        )
+    }
 }
 
 @Composable
@@ -535,9 +563,15 @@ private fun WeekdayCircles(days: Set<Int>, onDays: (Set<Int>) -> Unit) {
     }
 }
 
-/** Pills to choose one of, on as many lines as they need. */
+/** Pills to choose one of, on as many lines as they need, with [more] after them. */
 @Composable
-private fun <T> Choices(options: List<T>, chosen: T?, label: @Composable (T) -> String, onChoose: (T) -> Unit) {
+private fun <T> Choices(
+    options: List<T>,
+    chosen: T?,
+    label: @Composable (T) -> String,
+    more: @Composable () -> Unit = {},
+    onChoose: (T) -> Unit,
+) {
     FlowRow(
         modifier = Modifier
             .padding(horizontal = OzerTheme.spacing.screen)
@@ -546,6 +580,7 @@ private fun <T> Choices(options: List<T>, chosen: T?, label: @Composable (T) -> 
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         options.forEach { option -> FilterPill(label(option), option == chosen, { onChoose(option) }) }
+        more()
     }
 }
 
@@ -605,12 +640,14 @@ private val ZMANIM = listOf(
     R.string.pick_sunset to "sunset",
     R.string.pick_tzeit to "tzeit",
 )
-private val BEFORE = listOf(
-    R.string.pick_on_time to 0,
-    R.string.pick_quarter_before to 15 * 60,
-    R.string.pick_half_before to 30 * 60,
-    R.string.pick_hour_before to 60 * 60,
-)
+
+private const val MINUTE = 60
+
+/** The room the tiles are waited for in: about half of what they take. */
+private val LOADING_HEIGHT = 180.dp
+
+/** The ready times before a zman, in seconds as the trigger takes them; [OffsetDialog] asks for any other. */
+private val BEFORE = listOf(0, 15, 30, 60).map { it * MINUTE }
 
 /** The days as the triggers count them: 1 is Sunday. */
 private val WEEK = (1..7).toSet()
@@ -621,6 +658,9 @@ private fun Set<Int>.json() = JsonArray(sorted().map { JsonPrimitive(it) })
 
 private fun Map<String, JsonElement>.days(name: String): Set<Int> =
     (get(name) as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.intOrNull }?.toSet().orEmpty()
+
+private fun Map<String, JsonElement>.seconds(name: String): Int =
+    get(name)?.let(ParamValues::parseDurationSeconds)?.toInt() ?: 0
 
 private fun Map<String, JsonElement>.time(name: String): LocalTime? =
     text(name)?.let { runCatching { LocalTime.parse(it) }.getOrNull() }
