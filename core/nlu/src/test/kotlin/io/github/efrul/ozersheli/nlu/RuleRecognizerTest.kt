@@ -240,6 +240,16 @@ class RuleRecognizerTest {
         assertEquals("הַקְּנִיּוֹת", list.raw)
     }
 
+    /** "ברק" is a word, although "רק" is a filler and ב a proclitic: a place that ends with it is no worse than another. */
+    @Test
+    fun `a filler inside a word does not cost a place its score`() {
+        val withFiller = recognizer.recognize("איך מגיעים לבני ברק", Fixtures.context).first()
+        val without = recognizer.recognize("איך מגיעים לבאר שבע", Fixtures.context).first()
+        assertEquals("navigate.to", withFiller.toolId)
+        assertEquals("בני ברק", (withFiller.params.getValue("destination") as SlotValue.Entity).query)
+        assertEquals(without.score, withFiller.score, 0.0001)
+    }
+
     @Test
     fun `ranks best first and honors maxResults`() {
         val all = recognizer.recognize("תפתח את הגדרות הוויפי", context.copy(maxResults = 5))

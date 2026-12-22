@@ -788,12 +788,19 @@ internal class Matcher(private val ctx: MatchContext) {
             c++
         }
         for (n in start + 1 until end) {
+            if (!startsWord(n)) continue
             if (lattice.unitsFrom[n].any { it.kind == UnitKind.FILLER && it.to == end && it.filler!!.ownedBy(scope) }) {
                 c++
                 break
             }
         }
         return c
+    }
+
+    /** Whether a word starts at [node], or follows only its ו ("ותודה"): "ברק" in "בני ברק" is a word, not "ב" and "רק". */
+    private fun startsWord(node: Int): Boolean {
+        val offset = lattice.offsetOf(node)
+        return offset == 0 || lattice.tokens[lattice.tokenOf(node)].text.take(offset) == "ו"
     }
 
     /**
