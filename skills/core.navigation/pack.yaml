@@ -269,6 +269,8 @@ tools:
         - "(~open|~show) [לי] (ב|עם) <gmaps> [את] (הדרך|דרך|מסלול|ניווט|איך להגיע) ל{destination}"
         - "(ב|עם) <gmaps> ~show [לי] [את] (הדרך|דרך|איך להגיע) ל{destination}"
     examples:
+      - text: "תנווט לתל אביב בגוגל מפות"
+        params: { destination: "תל אביב" }
       - "תנווט לעבודה בגוגל מפות"
       - text: "תנווטי אותי לחיפה עם גוגל מאפס"
         params: { destination: "חיפה" }

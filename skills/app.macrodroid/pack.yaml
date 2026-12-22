@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: app.macrodroid
-version: 0.1.1
+version: 0.1.2
 engine: ">=0.5.0"
 name: { he: "MacroDroid", en: "MacroDroid" }
 description: { he: "הפעלת מאקרו של MacroDroid לפי השם שלו. כך אפשר לבקש מהעוזר כל מה שמאקרו יודע לעשות." }
@@ -49,6 +49,8 @@ tools:
         - "~run_macro {macro} (ב|עם) (מאקרודרויד|מאקרו דרויד|macrodroid)"
         - "~run_macro <macro_word>"
     examples:
+      # The app cannot see the names of the macros, so what it offers to say is a request without one: it asks which.
+      - "תריץ מאקרו"
       - text: "תפעיל את המאקרו שינה"
         params: { macro: "שינה" }
       - text: "תריצי מאקרו בוקר"
@@ -57,7 +59,6 @@ tools:
       - "הפעל את המאקרו גיבוי תמונות"
       - "תפעילו את המקרו מצב נהיגה"
       - "להריץ את המאקרו דוח יומי"
-      - "תריץ מאקרו"
       - "תבצעי את המאקרו סגירת יום"
       - "תפעיל במאקרודרויד את מצב לימוד"
       - "אפשר להפעיל את המאקרו נעילת מסך"

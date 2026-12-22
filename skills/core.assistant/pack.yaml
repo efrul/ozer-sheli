@@ -407,6 +407,8 @@ tools:
         - "(כש|כאשר|אם|ברגע ש) (אומרים|נגיד|אני מגיד) {phrase}"
         - "(כש|כאשר) (אגיד|תשמע|תשמעי|תשמעו) [ממני] {phrase}"
     examples:
+      - text: "כשאני אומר לילה טוב תכבו את הוויפי"
+        params: { phrase: "לילה טוב תכבו את הוויפי" }
       # "שלום" is a filler, skipped before the slot; the app takes it back from the request (NamedRequest.recover).
       - "כשאני אומר שלום בית תתקשר לנועה"
       - text: "כשאני אומר יוצא מהבית תכבה את הוויפי"

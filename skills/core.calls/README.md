@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| גרסה | 0.6.1 |
+| גרסה | 0.6.2 |
 | מנוע | `>=0.5.0` (בגלל `rows`) |
 | קטגוריה | `communication/calls` |
 | הרשאות | `android.permission.READ_CONTACTS`, ‏`android.permission.READ_CALL_LOG` (לשיחה האחרונה. תפקיד העוזר נותן אותה מאנדרואיד 10, ובלעדיו הכרטיס מבקש אותה). `CALL_PHONE` של האפליקציה, רק ל"חיוג ישיר" |

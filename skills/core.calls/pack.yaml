@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.calls
-version: 0.6.1
+version: 0.6.2
 engine: ">=0.5.0"
 name: { he: "שיחות", en: "Calls" }
 description: { he: "חיוג לאנשי קשר, למספרים ולמוקדי חירום, המספר של איש קשר, ומי התקשר לאחרונה. נפתח מסך החייגן, וההתקשרות עצמה בלחיצה." }
@@ -95,7 +95,8 @@ tools:
         params: { contact: "אמא" }
       - text: "תתקשרי לדני כהן"
         params: { contact: "דני כהן" }
-      - "התקשר לאבא"
+      - text: "התקשר לאבא"
+        params: { contact: "אבא" }
       - "תחייג לסבתא"
       - "תוציא שיחה לרופא"
       - "שיחה לעבודה"
@@ -571,7 +572,8 @@ tools:
     examples:
       - text: "מה המספר של אמא"
         params: { contact: "אמא" }
-      - "מה הטלפון של דני"
+      - text: "מה הטלפון של דני"
+        params: { contact: "דני" }
       - text: "תני לי את המספר של יוסי כהן"
         params: { contact: "יוסי כהן" }
       - text: "איזה מספר יש לשירה"

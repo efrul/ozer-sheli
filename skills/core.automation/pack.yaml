@@ -483,7 +483,8 @@ tools:
         # below them (`known: automations`, U64).
         - "~activate_automation את {name}"
     examples:
-      - "תפעיל את האוטומציה בוקר טוב"
+      - text: "תפעיל את האוטומציה בוקר טוב"
+        params: { name: "בוקר טוב" }
       - text: "תפעילו את בוקר טוב"
         params: { name: "בוקר טוב" }
       - text: "תפעיל את האוטומציה ניקיון יומי"

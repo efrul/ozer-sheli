@@ -382,8 +382,10 @@ negatives:
   - "מה השעה"                                    # must not match this tool
 ```
 
-A tool's **first** example is also the sentence people see on the phone under "מה אפשר לבקש", in the plural ("תעירו אותי
-בשש וחצי"): make it short, clear and one that needs no "did you mean".
+A tool's **first three** examples are also what the phone offers to say under "מה אפשר לבקש", in the plural ("תעירו אותי
+בשש וחצי"), the first one when it can: make them short, clear and ones that need no "did you mean". What they name (a
+contact, an app, a list, a note, an automation, a reminder) is written in their `params` too: the app shows an example
+only when all that it names is on the phone, or with a name from the phone in its place ("תתקשרו לאמא" → "תתקשרו לדני").
 
 `phrasings` (optional, engine 0.6) are more requests that people say when they mean this tool, and that the sentences do
 not have to match. Only the learned layer reads them: it learns them when the pack is installed, and such a request then
