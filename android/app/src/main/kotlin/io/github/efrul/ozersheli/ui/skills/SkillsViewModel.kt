@@ -3,40 +3,78 @@ package io.github.efrul.ozersheli.ui.skills
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.packs.BuiltinPacks
+import io.github.efrul.ozersheli.packs.PackReader
+import io.github.efrul.ozersheli.packs.SignatureStatus
+import io.github.efrul.ozersheli.ui.packs.PackInstaller
+import io.github.efrul.ozersheli.ui.packs.asSkill
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.flow.update
 
-/** The skills screen and its lists (docs/design/screens.md §8): the catalog of [SkillsIndex]. */
-class SkillsViewModel(private val graph: AppGraph) : ViewModel() {
-    private val mutableState = MutableStateFlow(SkillsUiState())
-    val state: StateFlow<SkillsUiState> = mutableState.asStateFlow()
-
-    init {
-        refresh()
-    }
-
-    /** Loads the catalog again: history may have new requests ("עוד לא נוסו"), and packs may have changed. */
-    fun refresh() {
-        viewModelScope.launch { mutableState.value = SkillsUiState(graph.skills.catalog()) }
-    }
+/**
+ * "מה אפשר לבקש" (docs/design/screens.md §8): the packs at once, and their sentences as soon as they were tested
+ * ([SkillsIndex]).
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class SkillsViewModel(graph: AppGraph) : ViewModel() {
+    val state: StateFlow<SkillsUiState> = graph.packStore.revision.transformLatest {
+        emit(SkillsUiState(graph.skills.outline()))
+        emit(SkillsUiState(graph.skills.catalog()))
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SkillsUiState())
 }
 
-/** A skill's page: the skill, then the answers of its sentences that only read. */
+/** A skill's page: what is known of its pack, then its sentences, then the answers of those that only read. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class SkillDetailViewModel(private val graph: AppGraph, private val id: String) : ViewModel() {
-    private val mutableState = MutableStateFlow(SkillDetailUiState())
-    val state: StateFlow<SkillDetailUiState> = mutableState.asStateFlow()
+    val installer = PackInstaller(graph, viewModelScope)
+    private val refreshes = MutableStateFlow(0)
 
-    init {
-        viewModelScope.launch {
-            val skill = graph.skills.catalog().skill(id)
-            if (skill == null) {
-                mutableState.value = SkillDetailUiState(missing = true)
-                return@launch
-            }
-            mutableState.value = SkillDetailUiState(skill)
-            mutableState.value = SkillDetailUiState(graph.skills.withAnswers(skill))
-        }
+    private class Loaded(val skill: Skill?, val management: PackManagement?)
+
+    private val loaded = graph.packStore.revision.transformLatest {
+        val management = managementOf(id)
+        val outline = graph.skills.outline().skill(id) ?: graph.packStore.find(id)?.asSkill()
+        emit(Loaded(outline, management?.copy(broken = graph.skills.outline().skill(id) == null)))
+        emitAll(
+            flow {
+                val tested = graph.skills.catalog().skill(id) ?: return@flow
+                emit(Loaded(tested, management))
+                emit(Loaded(graph.skills.withAnswers(tested), management))
+            },
+        )
+    }
+
+    val state: StateFlow<SkillDetailUiState> =
+        combine(loaded, refreshes, graph.updates.state) { loaded, _, updates ->
+            SkillDetailUiState(
+                skill = loaded.skill,
+                missing = loaded.skill == null,
+                access = loaded.skill?.access.orEmpty().map { it to it.granted(graph.context, graph.capabilities) },
+                update = updates.packs.firstOrNull { it.id == id },
+                management = loaded.management,
+            )
+        }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SkillDetailUiState())
+
+    /** What was allowed may have changed in the system's settings. */
+    fun refresh() = refreshes.update { it + 1 }
+
+    private fun managementOf(id: String): PackManagement? {
+        val installed = graph.packStore.find(id) ?: return null
+        return PackManagement(
+            builtinVersion = BuiltinPacks.summaries(graph.context.assets, PackReader(graph.packVerifier))
+                .firstOrNull { it.id == id }?.version,
+            previousVersion = graph.packStore.previous(id)?.version,
+            unsigned = installed.signature != SignatureStatus.VERIFIED,
+        )
     }
 }

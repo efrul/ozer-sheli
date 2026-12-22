@@ -1,18 +1,7 @@
 package io.github.efrul.ozersheli.ui.skills
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.annotation.DrawableRes
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,16 +10,49 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
-import io.github.efrul.ozersheli.designsystem.component.IconContainer
-import io.github.efrul.ozersheli.designsystem.component.segmentShape
+import io.github.efrul.ozersheli.designsystem.component.GroupRow
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
-import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
+
+/**
+ * The icon of a skill: the packs that come with the app have one each, so that a list of them can be scanned; any other
+ * has its category's. A pack has no icon of its own in its file.
+ */
+@DrawableRes
+fun skillIcon(skill: Skill): Int = when (skill.id) {
+    "core.calls" -> OzerIcons.Call
+    "core.messages" -> OzerIcons.Chat
+    "core.notifications" -> OzerIcons.Notifications
+    "app.contacts" -> OzerIcons.PersonAdd
+    "app.moovidos" -> OzerIcons.Bus
+    "core.navigation" -> OzerIcons.Navigation
+    "app.maps" -> OzerIcons.Map
+    "core.calendar" -> OzerIcons.Month
+    "core.hebcal" -> OzerIcons.Candle
+    "core.time.alarms" -> OzerIcons.Alarm
+    "core.notes" -> OzerIcons.Note
+    "core.lists" -> OzerIcons.Checklist
+    "core.reminders" -> OzerIcons.ReminderAdd
+    "core.device" -> OzerIcons.Smartphone
+    "core.apps" -> OzerIcons.Apps
+    "app.agui.pedometer" -> OzerIcons.Walk
+    "core.music" -> OzerIcons.Music
+    "app.players" -> OzerIcons.PlayCircle
+    "core.camera" -> OzerIcons.Camera
+    "core.recorder" -> OzerIcons.Voice
+    "core.calc" -> OzerIcons.Calculate
+    "app.translate" -> OzerIcons.Translate
+    "core.web" -> OzerIcons.Search
+    "app.sources" -> OzerIcons.Document
+    "app.ankidroid" -> OzerIcons.Learn
+    "core.automation" -> OzerIcons.Schedule
+    "core.automation.device" -> OzerIcons.Bolt
+    "app.macrodroid" -> OzerIcons.Play
+    "core.assistant" -> OzerIcons.Sparkle
+    else -> if (skill.icon == null) OzerIcons.Extension else OzerIcons.byName(skill.icon)
+}
 
 /** The line under a sentence (docs/design/screens.md §8, "מה יקרה"): the answer itself, or what will change. */
 @Composable
@@ -39,96 +61,16 @@ fun outcomeOf(sentence: SkillSentence): String = when (sentence.effect) {
     SentenceEffect.CHANGE -> stringResource(R.string.skills_effect_change, sentence.toolName)
 }
 
-/**
- * A sentence to say, in quotes, with what will happen under it and a play button. A tap anywhere tries it; one that
- * changes something asks first ([TryConfirmation]). [skillName], when given, follows the outcome.
- */
+/** A sentence to say, in quotes, with what will happen under it. A tap tries it ([Tries]). */
 @Composable
-fun SentenceRow(
-    sentence: SkillSentence,
-    index: Int,
-    count: Int,
-    onTry: (SkillSentence) -> Unit,
-    modifier: Modifier = Modifier,
-    skillName: String? = null,
-) {
-    val label = stringResource(R.string.skills_try_named, sentence.text)
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = OzerTheme.spacing.screen)
-            .padding(bottom = 2.dp),
-        shape = segmentShape(index, count),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-        Row(
-            modifier = Modifier
-                .clickable(onClickLabel = label) { onTry(sentence) }
-                .heightIn(min = 64.dp)
-                .padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    stringResource(R.string.skills_quoted, sentence.text),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                val outcome = outcomeOf(sentence)
-                Text(
-                    if (skillName == null) outcome else "$outcome · $skillName",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            IconButton(onClick = { onTry(sentence) }) {
-                Icon(
-                    painterResource(OzerIcons.Play),
-                    contentDescription = label,
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
-        }
-    }
-}
-
-/** A skill in a list: its icon, name and one line. */
-@Composable
-fun SkillRow(skill: Skill, index: Int, count: Int, onOpen: (Skill) -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = OzerTheme.spacing.screen)
-            .padding(bottom = 2.dp),
-        shape = segmentShape(index, count),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-        Row(
-            modifier = Modifier
-                .clickable { onOpen(skill) }
-                .heightIn(min = 64.dp)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            IconContainer(icon = OzerIcons.byName(skill.icon), index = index)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(skill.name, style = MaterialTheme.typography.titleMedium)
-                if (skill.summary.isNotEmpty()) {
-                    Text(
-                        skill.summary,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            Icon(
-                painterResource(OzerIcons.Forward),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-    }
+fun SentenceRow(sentence: SkillSentence, onTry: (SkillSentence) -> Unit, modifier: Modifier = Modifier) {
+    GroupRow(
+        title = stringResource(R.string.skills_quoted, sentence.text),
+        detail = outcomeOf(sentence),
+        plainIcon = OzerIcons.Chat,
+        onClick = { onTry(sentence) },
+        modifier = modifier,
+    )
 }
 
 /**

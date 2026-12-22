@@ -15,6 +15,7 @@ import io.github.efrul.ozersheli.engine.ValueFields
 import io.github.efrul.ozersheli.nlu.NluConfig
 import io.github.efrul.ozersheli.nlu.RuleRecognizer
 import io.github.efrul.ozersheli.nlu.slots.HebrewNumbers
+import io.github.efrul.ozersheli.skills.PackSource
 import io.github.efrul.ozersheli.skills.PackTester
 import io.github.efrul.ozersheli.skills.SkillRegistry
 import kotlinx.coroutines.Dispatchers
@@ -25,48 +26,59 @@ import java.time.LocalDateTime
 
 /**
  * The skills screen's view of the packs in use (docs/design/screens.md §8): the catalog, and the answers of sentences
- * that only read. It loads the packs as the engine does ([EngineFactory.loadRegistry]), tests their examples with the
- * same recognizer, and builds it again when the imported packs change. Nothing here touches the phone: the answers come
- * from an engine of its own, with only the pure builtins (calculations, dates, zmanim) and no intents, in a dry run.
+ * that only read. It loads the packs as the engine does ([EngineFactory.loadRegistry]), and again when the imported
+ * packs change. The sentences of the packs that came with the app were tested when it was built, so they are there at
+ * once; those of other packs are tested here, with the engine's recognizer, which takes a phone a while. Nothing here
+ * touches the phone: the answers come from an engine of its own, with only the pure builtins (calculations, dates,
+ * zmanim) and no intents, in a dry run.
  */
 class SkillsIndex(private val graph: AppGraph, private val config: NluConfig = NluConfig()) {
-    private class Loaded(
-        val revision: Int,
-        val registry: SkillRegistry,
-        val catalog: SkillsCatalog,
-        val answers: Answers,
-    )
-
     private val mutex = Mutex()
     private var loaded: Loaded? = null
 
-    /** The catalog, with [Skill.tried] from history as it is now. */
-    suspend fun catalog(): SkillsCatalog {
-        val base = load().catalog
-        val used = withContext(Dispatchers.IO) { graph.history.all().mapNotNull { it.toolId }.toSet() }
-        return base.withHistory(used)
-    }
+    /** The packs as they are read, without the sentences that wait for a test ([catalog]). */
+    suspend fun outline(): SkillsCatalog = load().outline
 
-    /** The sentence for "אפשר גם לומר" of the tool [toolId], without the history; null when none passes its tests. */
-    suspend fun sentenceFor(toolId: String): String? = load().catalog.sentenceFor(toolId)?.text
+    /** The packs with every sentence that passes its test. */
+    suspend fun catalog(): SkillsCatalog = load().let { withContext(Dispatchers.Default) { it.catalog } }
+
+    /** The sentence for "אפשר גם לומר" of the tool [toolId]; null when none passes its tests. */
+    suspend fun sentenceFor(toolId: String): String? = catalog().sentenceFor(toolId)?.text
 
     /** [skill] with the answers of its sentences that only read, where they can be worked out here. */
-    suspend fun withAnswers(skill: Skill): Skill {
+    suspend fun withAnswers(skill: Skill): Skill = withContext(Dispatchers.Default) {
         val answers = load().answers
-        return skill.copy(sentences = skill.sentences.map { it.copy(answer = answers.of(it)) })
+        val all = skill.allSentences.map { it.copy(answer = answers.of(it)) }
+        skill.copy(sentences = all.take(skill.sentences.size), allSentences = all)
     }
 
     private suspend fun load(): Loaded = mutex.withLock {
         val revision = graph.packStore.revision.value
-        loaded?.takeIf { it.revision == revision }?.let { return it }
-        withContext(Dispatchers.Default) {
-            val registry = EngineFactory(graph.context.assets, graph.packStore, config).loadRegistry().registry
-            val recognizer = RuleRecognizer(registry.intentSpecs(), registry.globalLexicon, config, strict = false)
-            val tester = PackTester(recognizer, config, toolLookup = { registry.tool(it)?.tool })
-            val plural = PluralSentences(registry.globalLexicon)
-            val catalog = SkillsCatalog.build(registry.packs, registry.categories, tester, plural)
-            Loaded(revision, registry, catalog, Answers(graph, registry, recognizer, config))
+        loaded?.takeIf { it.revision == revision } ?: withContext(Dispatchers.Default) {
+            Loaded(revision, EngineFactory(graph.context.assets, graph.packStore, config).loadRegistry().registry)
         }.also { loaded = it }
+    }
+
+    private inner class Loaded(val revision: Int, private val registry: SkillRegistry) {
+        private val plural = PluralSentences(registry.globalLexicon)
+
+        /** Reads every template of every pack, so only for what has to be tested or answered. */
+        private val recognizer by lazy {
+            RuleRecognizer(registry.intentSpecs(), registry.globalLexicon, config, strict = false)
+        }
+
+        val outline = SkillsCatalog.build(registry.packs, registry.categories, tester = null, plural)
+
+        val catalog by lazy {
+            if (registry.packs.all { it.source == PackSource.BUNDLED }) {
+                outline
+            } else {
+                val tester = PackTester(recognizer, config, toolLookup = { registry.tool(it)?.tool })
+                SkillsCatalog.build(registry.packs, registry.categories, tester, plural)
+            }
+        }
+
+        val answers by lazy { Answers(graph, registry, recognizer, config) }
     }
 
     /**

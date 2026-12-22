@@ -362,6 +362,9 @@ negatives:
   - "מה השעה"                                    # must not match this tool
 ```
 
+A tool's **first** example is also the sentence people see on the phone under "מה אפשר לבקש", in the plural ("תעירו אותי
+בשש וחצי"): make it short, clear and one that needs no "did you mean".
+
 Expected param formats: datetime `"YYYY-MM-DDTHH:MM"`, time `"HH:MM"`, date `"YYYY-MM-DD"`, duration in seconds,
 numbers as numbers, enums as their `id`, entities as the spoken text.
 

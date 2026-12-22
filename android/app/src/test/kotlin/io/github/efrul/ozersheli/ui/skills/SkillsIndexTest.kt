@@ -4,10 +4,13 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.assist.EngineFactory
 import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.nlu.NluConfig
+import io.github.efrul.ozersheli.nlu.RuleRecognizer
+import io.github.efrul.ozersheli.skills.PackTester
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -44,11 +47,8 @@ class SkillsIndexTest {
     }
 
     @Test
-    fun `a sentence that only reads is offered to try, and has its answer`() = runTest {
+    fun `a sentence that only reads has its answer`() = runTest {
         val catalog = graph.skills.catalog()
-        val featured = catalog.featured
-        assertTrue(featured.isNotEmpty())
-        assertTrue(featured.all { it.sentence.effect == SentenceEffect.ANSWER })
         val hebcal = graph.skills.withAnswers(catalog.skill("core.hebcal")!!)
         val answered = hebcal.sentences.filter { it.answer != null }
         assertTrue(hebcal.sentences.toString(), answered.isNotEmpty())
@@ -59,15 +59,21 @@ class SkillsIndexTest {
         assertEquals(null, create.answer)
     }
 
+    /**
+     * A phone takes most of a minute to test them all, so the sentences of the packs in the app are shown without that:
+     * this is where they are tested. When one fails here, another example has to be the first of its tool.
+     */
     @Test
-    fun `a skill that history used is no longer untried`() = runTest {
-        assertTrue(graph.skills.catalog().untried.any { it.id == "core.calc" })
-        graph.history.record("כמה זה 2 ועוד 2", "typed", "done", toolId = "calc.evaluate")
-        val catalog = graph.skills.catalog()
-        assertTrue(catalog.skill("core.calc")!!.tried)
-        assertFalse(catalog.untried.any { it.id == "core.calc" })
-        // Those not tried come first among the sentences to try.
-        assertTrue(catalog.featured.first().skill.id != "core.calc")
+    fun `the first example of every tool in the app passes, in the plural`() = runTest {
+        val registry = EngineFactory(app.assets, graph.packStore, NluConfig()).loadRegistry().registry
+        val recognizer = RuleRecognizer(registry.intentSpecs(), registry.globalLexicon, NluConfig(), strict = false)
+        val tester = PackTester(recognizer, toolLookup = { registry.tool(it)?.tool })
+        val plural = PluralSentences(registry.globalLexicon)
+        val shown = graph.skills.outline()
+        for (pack in registry.packs.map { it.pack }) {
+            val sentences = shown.skill(pack.id)?.allSentences.orEmpty().associate { it.toolId to it.text }
+            assertEquals(pack.id, SkillsCatalog.verified(pack, tester, plural), sentences)
+        }
     }
 
     /** "אפשר גם לומר" in settings and on the skills screen: every tool named there has a sentence that passes. */
