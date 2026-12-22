@@ -1,6 +1,8 @@
 package io.github.efrul.ozersheli.screenshots
 
 import android.content.res.Resources
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
@@ -115,6 +117,7 @@ class ShotDevice : ExternalResource() {
  * Sets [content] inside [OzerTheme] without wallpaper colors (the dynamic preset uses its fixed seed). [fontScale]
  * replaces the system font size, in the window's own content only.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 internal fun ComposeContentTestRule.setThemed(
     preset: StylePreset = StylePresets.Expressive,
     dark: Boolean = false,
@@ -126,7 +129,11 @@ internal fun ComposeContentTestRule.setThemed(
         val system = LocalDensity.current
         val density = if (fontScale == null) system else Density(system.density, fontScale)
         CompositionLocalProvider(LocalDensity provides density) {
-            OzerTheme(preset = preset, shapeFamily = shapes, darkTheme = dark, dynamicColor = false) { content() }
+            OzerTheme(preset = preset, shapeFamily = shapes, darkTheme = dark, dynamicColor = false) {
+                // The ripple of a tap spreads by the computer's clock and not by the test's, so a picture taken after a
+                // tap would show another stage of it each time.
+                CompositionLocalProvider(LocalRippleConfiguration provides null) { content() }
+            }
         }
     }
 }
