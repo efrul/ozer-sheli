@@ -38,12 +38,14 @@
     <string name="zmanim_show_passed">הצגת הזמנים שעברו</string>
     <string name="zmanim_hide_passed">הסתרת הזמנים שעברו</string>
     <string name="zmanim_reminder_for">תזכורת ל%s</string>
-    <string name="zmanim_remind_at_time">בזמן עצמו</string>
-    <string name="zmanim_remind_before">%d דק׳ לפני</string>
-    <string name="zmanim_reminder_set_at">תזכורת %d דק׳ לפני</string>
-    <string name="zmanim_reminder_set">תזכורת בזמן</string>
+    <!-- %s: "חצי שעה לפני", "בזמן עצמו". -->
+    <string name="zmanim_reminder_set">תזכורת %s</string>
     <string name="zmanim_reminder_cancel">ביטול התזכורת</string>
-    <string name="zmanim_reminder_text_before">%1$s בעוד %2$d דקות</string>
+    <!-- The text of the reminder itself. %1$s: "שקיעה"; %2$s: "חצי שעה". -->
+    <string name="zmanim_reminder_text_before">%1$s בעוד %2$s</string>
+    <string name="zmanim_reminder_text_after">%2$s אחרי %1$s</string>
+    <!-- As the reminders of earlier versions say it. -->
+    <string name="zmanim_reminder_text_minutes">%1$s בעוד %2$d דקות</string>
     <!-- %1$s: the weekday, "שישי"; %2$s: the time. -->
     <string name="zmanim_candles_at">יום %1$s, %2$s</string>
     <string name="zmanim_hint">לחיצה על זמן קובעת לו תזכורת.</string>

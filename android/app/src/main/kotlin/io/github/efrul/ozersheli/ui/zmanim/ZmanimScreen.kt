@@ -53,8 +53,11 @@ import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.ui.common.ActionIcon
+import io.github.efrul.ozersheli.ui.common.OffsetDialog
+import io.github.efrul.ozersheli.ui.common.OffsetNote
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import io.github.efrul.ozersheli.ui.common.Panel
+import io.github.efrul.ozersheli.ui.common.offsetText
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -84,7 +87,7 @@ data class ZmanRow(val id: String, val name: String, val by: String?, val time: 
  * One day of the zmanim screen: its [rows] at [place] on [date] ([today] is the day it is now), its [hebrewDate] and
  * [holiday], the first zman of the day after it ([tomorrow], for when all of today's have passed), the next candle
  * lighting within a week ([candles]), and the reminders set on the zmanim of that day, by [ZmanRow.key], in minutes
- * before the time ([reminders], 0 at the time itself).
+ * before the time ([reminders]; 0 at the time itself, and negative after it).
  */
 data class ZmanimDay(
     val place: String,
@@ -111,12 +114,12 @@ interface ZmanimActions {
     /** Opens the choice of the place (the city in settings). */
     fun place()
 
-    /** Sets a reminder [minutesBefore] before [row] (0: at it), or cancels the one set, with null. */
+    /** Sets a reminder [minutesBefore] before [row] (0: at it, negative: after it), or cancels the one set, with null. */
     fun remind(row: ZmanRow, minutesBefore: Int?)
 }
 
-/** Minutes before a zman that a reminder can be set for. */
-internal val REMIND_BEFORE = listOf(0, 10, 20, 30)
+/** The ready reminders of a zman, in minutes before it; [OffsetDialog] asks for any other. */
+private val REMIND_BEFORE = listOf(0, 10, 20, 30)
 
 /**
  * The zmanim of a day (docs/design/screens.md §15), opened by a tap and not through a request: the next zman on a card
@@ -204,7 +207,8 @@ fun ZmanimScreen(
     reminding?.let { row ->
         ReminderPanel(
             row = row,
-            options = REMIND_BEFORE.filter { day.date.atTime(row.time).minusMinutes(it.toLong()).isAfter(now) },
+            at = day.date.atTime(row.time),
+            now = now,
             set = day.reminders[row.key],
             onPick = {
                 reminding = null
@@ -404,14 +408,11 @@ private fun TimeRow(
     onClick: () -> Unit,
 ) {
     val reminder = day.reminders[row.key]
-    val future = day.date.atTime(row.time).isAfter(now)
+    // A reminder after a time that has passed can still be changed.
+    val tappable = day.date.atTime(row.time).isAfter(now) || reminder != null
     val remindLabel = stringResource(R.string.zmanim_reminder_for, row.name)
     val left = if (next) until(Duration.between(now, day.date.atTime(row.time))) else null
-    val reminded = when (reminder) {
-        null -> null
-        0 -> stringResource(R.string.zmanim_reminder_set)
-        else -> stringResource(R.string.zmanim_reminder_set_at, reminder)
-    }
+    val reminded = reminder?.let { stringResource(R.string.zmanim_reminder_set, offsetText(it * SECONDS)) }
     GroupRow(
         title = row.name,
         titleNote = row.by,
@@ -433,14 +434,27 @@ private fun TimeRow(
         },
         tone = if (next) RowTone.HIGHLIGHT else RowTone.PLAIN,
         faded = passed,
-        modifier = if (future) Modifier.semantics { onClick(remindLabel, null) } else Modifier,
-        onClick = onClick.takeIf { future },
+        modifier = if (tappable) Modifier.semantics { onClick(remindLabel, null) } else Modifier,
+        onClick = onClick.takeIf { tappable },
     )
 }
 
-/** Sets a reminder by [row]: at its time or some minutes before it, whichever are still to come. */
+/**
+ * Sets a reminder by [row], which is [at]: at that time or some minutes before it, whichever are still to come, or any
+ * other time before or after it. The one that is [set] is among them.
+ */
 @Composable
-private fun ReminderPanel(row: ZmanRow, options: List<Int>, set: Int?, onPick: (Int?) -> Unit, onDismiss: () -> Unit) {
+private fun ReminderPanel(
+    row: ZmanRow,
+    at: LocalDateTime,
+    now: LocalDateTime,
+    set: Int?,
+    onPick: (Int?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var asking by remember { mutableStateOf(false) }
+    val options = (REMIND_BEFORE.filter { at.minusMinutes(it.toLong()).isAfter(now) } + listOfNotNull(set))
+        .distinct().sorted()
     Panel(
         onDismiss = onDismiss,
         full = true,
@@ -450,17 +464,18 @@ private fun ReminderPanel(row: ZmanRow, options: List<Int>, set: Int?, onPick: (
         RowGroup {
             options.forEach { minutes ->
                 GroupRow(
-                    title = if (minutes == 0) {
-                        stringResource(R.string.zmanim_remind_at_time)
-                    } else {
-                        stringResource(R.string.zmanim_remind_before, minutes)
-                    },
+                    title = offsetText(minutes * SECONDS),
                     plainIcon = OzerIcons.ReminderAdd,
                     tone = if (minutes == set) RowTone.HIGHLIGHT else RowTone.PLAIN,
                     trailingIcon = OzerIcons.Check.takeIf { minutes == set },
                     onClick = { onPick(minutes) },
                 )
             }
+            GroupRow(
+                title = stringResource(R.string.offset_other),
+                plainIcon = OzerIcons.Edit,
+                onClick = { asking = true },
+            )
             if (set != null) {
                 GroupRow(
                     title = stringResource(R.string.zmanim_reminder_cancel),
@@ -469,6 +484,19 @@ private fun ReminderPanel(row: ZmanRow, options: List<Int>, set: Int?, onPick: (
                 )
             }
         }
+    }
+    if (asking) {
+        val past = stringResource(R.string.reminder_past)
+        OffsetDialog(
+            before = set ?: 0,
+            onBefore = onPick,
+            onDismiss = { asking = false },
+            note = { minutes ->
+                val rings = at.minusMinutes(minutes.toLong())
+                val ahead = rings.isAfter(now)
+                OffsetNote(if (ahead) HebrewText.dateTime(rings, now) else past, possible = ahead)
+            },
+        )
     }
 }
 
@@ -487,6 +515,9 @@ private const val SUNRISE = "sunrise"
 private const val SUNSET = "sunset"
 private const val ARC_STEPS = 48
 private const val HALF_MINUTE = 30L
+
+/** In a minute. */
+private const val SECONDS = 60
 
 private val HM: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 

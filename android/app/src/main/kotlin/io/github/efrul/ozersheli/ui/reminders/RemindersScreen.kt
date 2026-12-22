@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -26,7 +27,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
@@ -350,29 +350,17 @@ fun ReminderEditorDialog(
                         onClick = { draft = draft.copy(date = today.plusDays(1)) },
                         label = { Text(stringResource(R.string.time_tomorrow)) },
                     )
-                    FilterChip(
-                        selected = draft.date.isAfter(today.plusDays(1)),
+                    val otherDate = draft.date.isAfter(today.plusDays(1))
+                    PickerChip(
+                        chosen = HebrewDates.dayMonth(draft.date).takeIf { otherDate },
+                        label = stringResource(R.string.reminder_pick_date),
                         onClick = { pickDate = true },
-                        label = {
-                            Text(
-                                if (draft.date.isAfter(today.plusDays(1))) {
-                                    HebrewDates.dayMonth(draft.date)
-                                } else {
-                                    stringResource(R.string.reminder_pick_date)
-                                },
-                            )
-                        },
                     )
                 }
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    OutlinedButton(onClick = { pickTime = true }) {
-                        Icon(painterResource(OzerIcons.Schedule), contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text(HebrewDates.time(draft.time))
-                    }
                     FilterChip(
                         selected = false,
                         onClick = {
@@ -381,13 +369,18 @@ fun ReminderEditorDialog(
                         },
                         label = { Text(stringResource(R.string.reminder_in_hour)) },
                     )
-                    listOf(LocalTime.of(8, 0), LocalTime.of(20, 0)).forEach { t ->
+                    READY_TIMES.forEach { t ->
                         FilterChip(
                             selected = draft.time == t,
                             onClick = { draft = draft.copy(time = t) },
                             label = { Text(HebrewDates.time(t)) },
                         )
                     }
+                    PickerChip(
+                        chosen = HebrewDates.time(draft.time).takeIf { draft.time !in READY_TIMES },
+                        label = stringResource(R.string.reminder_pick_time),
+                        onClick = { pickTime = true },
+                    )
                 }
                 Text(stringResource(R.string.reminder_repeat), style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -464,6 +457,21 @@ fun ReminderEditorDialog(
         }
     }
 }
+
+/** The last chip of a row of ready ones: opens a picker for any other value, and then says the [chosen] one. */
+@Composable
+private fun PickerChip(chosen: String?, label: String, onClick: () -> Unit) {
+    FilterChip(
+        selected = chosen != null,
+        onClick = onClick,
+        label = { Text(chosen ?: label) },
+        trailingIcon = {
+            Icon(painterResource(OzerIcons.ExpandMore), contentDescription = null, modifier = Modifier.size(18.dp))
+        },
+    )
+}
+
+private val READY_TIMES = listOf(LocalTime.of(8, 0), LocalTime.of(20, 0))
 
 /**
  * The rule the saved draft keeps: what was chosen for the question its date asks, the rule its date needs without one

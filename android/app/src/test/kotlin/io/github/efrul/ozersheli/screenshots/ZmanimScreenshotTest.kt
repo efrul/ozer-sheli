@@ -3,6 +3,8 @@ package io.github.efrul.ozersheli.screenshots
 import android.app.Application
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -11,6 +13,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -81,10 +84,39 @@ class ZmanimScreenshotTest {
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("שקיעה"))
         compose.onNodeWithText("שקיעה").performClick()
         compose.captureScreen("zmanim_remind")
-        compose.onNodeWithText("20 דק׳ לפני").performClick()
+        compose.onNodeWithText("20 דקות לפני").performClick()
         compose.waitForIdle()
         assertEquals(listOf("sunset"), set.map { it.first }.distinct())
         assertEquals(20, set.last().second)
+    }
+
+    /** Any other time before a zman, or after it, as long as it has not passed. */
+    @Test
+    fun remindAtAnotherTime() {
+        val set = mutableListOf<Int?>()
+        val actions = object : NoActions() {
+            override fun remind(row: ZmanRow, minutesBefore: Int?) {
+                set += minutesBefore
+            }
+        }
+        compose.setThemed { Screen(day(reminders = mapOf("sunset" to 50)), actions) }
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("שקיעה"))
+        // The time that was chosen is on the row, and among the ready ones.
+        compose.onNodeWithText("תזכורת 50 דקות לפני", substring = true).performClick()
+        compose.onNodeWithText("50 דקות לפני").assertIsDisplayed()
+        compose.onNodeWithText("זמן אחר…").performClick()
+        compose.onNodeWithText("היום ב-15:47").assertIsDisplayed()
+        compose.captureScreen("zmanim_remind_other")
+
+        compose.onNodeWithText("50").performTextReplacement("8")
+        compose.onNodeWithText("שעות").performClick()
+        compose.onNodeWithText("הזמן הזה כבר עבר.").assertIsDisplayed()
+        compose.onNodeWithText("אישור").assertIsNotEnabled()
+        compose.onNodeWithText("אחרי").performClick()
+        compose.onNodeWithText("מחר ב-00:37").assertIsDisplayed()
+        compose.onNodeWithText("אישור").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf<Int?>(-8 * 60), set)
     }
 
     @Test

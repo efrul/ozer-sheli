@@ -38,7 +38,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -67,6 +66,8 @@ import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.ui.common.OzerMenu
 import io.github.efrul.ozersheli.ui.common.PanelButtons
+import io.github.efrul.ozersheli.ui.common.SIDE_CHOICE_HEIGHT
+import io.github.efrul.ozersheli.ui.common.SideChoice
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -98,7 +99,7 @@ internal fun MonthPicker(
             Row(
                 modifier = Modifier
                     .weight(1.05f)
-                    .height(CHOICE_HEIGHT)
+                    .height(SIDE_CHOICE_HEIGHT)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -196,36 +197,8 @@ private fun TopPanel(onDismiss: () -> Unit, title: String, content: @Composable 
 /** Hebrew or Gregorian, side by side. */
 @Composable
 internal fun BasisChoice(basis: MonthBasis, onBasis: (MonthBasis) -> Unit, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        modifier = modifier
-            .height(CHOICE_HEIGHT)
-            .background(colors.surfaceContainerHigh, CircleShape)
-            .padding(4.dp),
-    ) {
-        listOf(
-            MonthBasis.HEBREW to R.string.event_hebrew,
-            MonthBasis.GREGORIAN to R.string.event_gregorian,
-        ).forEach { (value, label) ->
-            val chosen = value == basis
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxSize()
-                    .clip(CircleShape)
-                    .background(if (chosen) colors.primary else colors.primary.copy(alpha = 0f))
-                    .clickable(role = Role.Tab) { onBasis(value) }
-                    .semantics { selected = chosen },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    stringResource(label),
-                    style = rowTitleStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
-                    color = if (chosen) colors.onPrimary else colors.onSurface,
-                    maxLines = 1,
-                )
-            }
-        }
+    SideChoice(listOf(MonthBasis.HEBREW, MonthBasis.GREGORIAN), basis, onBasis, modifier) {
+        stringResource(if (it == MonthBasis.HEBREW) R.string.event_hebrew else R.string.event_gregorian)
     }
 }
 
@@ -448,7 +421,6 @@ private fun PartMenu(
     }
 }
 
-private val CHOICE_HEIGHT = 46.dp
 private val MENU_ITEM = 48.dp
 private const val MONTHS_IN_ROW = 3
 private const val YEARS_BACK = 60

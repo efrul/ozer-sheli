@@ -57,6 +57,20 @@
     <string name="action_listen_again">האזנה מחדש</string>
     <string name="action_ok">אישור</string>
     <string name="action_open">פתיחה</string>
+
+    <!-- How far from a time something comes. %s: "חצי שעה". -->
+    <string name="offset_none">בזמן עצמו</string>
+    <string name="offset_before">%s לפני</string>
+    <string name="offset_after">%s אחרי</string>
+    <string name="offset_other">זמן אחר…</string>
+    <string name="offset_title">זמן אחר</string>
+    <string name="offset_amount">כמה זמן</string>
+    <string name="offset_minutes">דקות</string>
+    <string name="offset_hours">שעות</string>
+    <string name="offset_side_before">לפני</string>
+    <string name="offset_side_after">אחרי</string>
+    <string name="offset_too_far">אפשר עד 24 שעות.</string>
+
     <string name="action_edit">עריכה</string>
     <string name="answer_sheet">תשובה</string>
     <string name="answer_edit">עריכת הבקשה</string>
@@ -338,6 +352,7 @@
     <string name="reminder_today">היום</string>
     <string name="reminder_in_hour">בעוד שעה</string>
     <string name="reminder_pick_date">תאריך אחר</string>
+    <string name="reminder_pick_time">שעה אחרת</string>
     <string name="reminder_repeat">חזרה</string>
     <string name="reminder_past">הזמן הזה כבר עבר.</string>
     <string name="repeat_none">בלי חזרה</string>

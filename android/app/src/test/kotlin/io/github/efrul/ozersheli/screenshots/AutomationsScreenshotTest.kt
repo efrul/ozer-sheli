@@ -2,12 +2,16 @@ package io.github.efrul.ozersheli.screenshots
 
 import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.engine.AutomationTool
@@ -33,6 +37,9 @@ import io.github.efrul.ozersheli.ui.automations.RunRow
 import io.github.efrul.ozersheli.ui.automations.RunTone
 import io.github.efrul.ozersheli.ui.automations.WhenRow
 import io.github.efrul.ozersheli.ui.common.AddBarUi
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -225,6 +232,80 @@ class AutomationsScreenshotTest {
         assertEquals("[1,2,3,4,5,6]", call.args["days"].toString())
     }
 
+    /** By one of the day's times: a ready while before it, or any other, which "זמן אחר…" asks for. */
+    @Test
+    fun automationWhenZman() {
+        val picked = mutableListOf<PlanCall>()
+        compose.setThemed {
+            AutomationScreen(
+                page.copy(trigger = null, steps = emptyList()),
+                page.name,
+                AutomationActions(
+                    onTrigger = { picked += it },
+                    preview = { CallPreview(ok = true, data = mapOf("text" to "40 דקות לפני הדלקת הנרות")) },
+                ),
+            )
+        }
+        compose.onNodeWithText("זמן, מקום או חיבור").performClick()
+        compose.onNodeWithText("זמני היום").performClick()
+        compose.onNodeWithText("הדלקת נרות").performClick()
+        compose.onNodeWithText("זמן אחר…").performClick()
+        compose.captureScreen("automation_when_other")
+        compose.onNodeWithText("45").performTextReplacement("40")
+        compose.onAllNodesWithText("אישור").onLast().performClick()
+        // The chosen time takes the place of "זמן אחר…", and opens it again.
+        compose.onNodeWithText("40 דקות לפני").assertIsSelected().performClick()
+        compose.onNodeWithText("40").performTextReplacement("25")
+        compose.onNodeWithText("שעות").performClick()
+        compose.onNodeWithText("אפשר עד 24 שעות.").assertIsDisplayed()
+        compose.onAllNodesWithText("אישור").onLast().assertIsNotEnabled()
+        compose.captureScreen("automation_when_too_far")
+        compose.onNodeWithText("25").performTextReplacement("2")
+        compose.onNodeWithText("אחרי").performClick()
+        compose.onAllNodesWithText("אישור").onLast().performClick()
+        compose.onNodeWithText("שעתיים אחרי").assertIsSelected()
+        compose.captureScreen("automation_when_zman")
+        compose.onNodeWithText("אישור").performClick()
+        val call = picked.single()
+        assertEquals("trigger.zmanim", call.call)
+        assertEquals(mapOf("event" to "candle_lighting", "after" to "7200"), call.args.mapValues { it.value.text() })
+    }
+
+    /** One that was saved, or said: its time is on the form, also when it is not one of the ready ones. */
+    @Test
+    fun aSavedTimeAfterAZmanIsOnTheForm() {
+        val saved = PlanCall(
+            "trigger.zmanim",
+            mapOf(
+                "event" to JsonPrimitive("havdalah"),
+                "after" to JsonPrimitive("PT20M"),
+                "days" to JsonArray(listOf(JsonPrimitive(7))),
+            ),
+        )
+        val picked = mutableListOf<PlanCall>()
+        compose.setThemed {
+            AutomationScreen(
+                page.copy(trigger = page.trigger?.copy(call = saved), steps = emptyList()),
+                page.name,
+                AutomationActions(onTrigger = { picked += it }, preview = { CallPreview(ok = true) }),
+            )
+        }
+        compose.onNodeWithText(page.trigger!!.piece.text).performClick()
+        compose.onNodeWithText("20 דקות אחרי").assertIsSelected()
+        compose.onNodeWithText("שעה לפני").performClick()
+        // An hour is opened as minutes, to be changed a little.
+        compose.onNodeWithText("זמן אחר…").performClick()
+        compose.onNodeWithText("60").assertIsDisplayed()
+        compose.onNodeWithText("ביטול").performClick()
+        compose.onNodeWithText("אישור").performClick()
+        assertEquals(
+            mapOf("event" to "havdalah", "before" to "3600", "days" to "[7]"),
+            picked.single().args.mapValues { it.value.text() },
+        )
+    }
+
+    private fun JsonElement.text() = (this as? JsonPrimitive)?.content ?: toString()
+
     /** Leaving with changes asks; "שמירה" takes the place of "הרצה עכשיו" as soon as there is one. */
     @Test
     fun leavingAChangedAutomationAsks() {
@@ -260,6 +341,10 @@ class AutomationsScreenshotTest {
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneAutomationWhen() = automationWhen()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneAutomationWhenZman() = automationWhenZman()
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
