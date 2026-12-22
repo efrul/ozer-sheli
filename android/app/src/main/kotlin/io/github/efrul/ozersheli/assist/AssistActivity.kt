@@ -143,7 +143,7 @@ class AssistActivity : ComponentActivity() {
                 LaunchedEffect(state.result) {
                     val result = state.result
                     if (result?.autoClose == true) {
-                        delay(autoCloseMillis(this@AssistActivity, result))
+                        awaitRead(this@AssistActivity, result)
                         finish()
                     }
                 }
