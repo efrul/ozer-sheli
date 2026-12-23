@@ -6,7 +6,9 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
@@ -30,7 +32,9 @@ import androidx.navigation.compose.LocalOwnersProvider
  * and up to half a second until Android had compiled the app (docs/architecture.md §6).
  *
  * While it is covered it is not measured, drawn, touched or read out, and the lifecycle of its entry in [nav] stops what
- * it collects. It comes and goes with the transitions that [DashboardPlace] sees, as the other screens do.
+ * it collects. The ripple of the touch that opened the screen stops too: until Android 9 it would go on for most of a
+ * second behind that screen, a frame of the whole window each time. The dashboard comes and goes with the transitions that
+ * [DashboardPlace] sees, as the other screens do.
  *
  * It does not stay when, as it is covered, something in it has the focus or [stays] is false; nor when [look] changes,
  * which would compose all of it again behind the screen where the look is chosen. Then it is composed when it is shown
@@ -59,15 +63,17 @@ fun KeptDashboard(
     }
     kept.shown = shown
     kept.entry?.LocalOwnersProvider(saved) {
-        Layout(
-            content = content,
-            modifier = Modifier
-                .onFocusChanged { kept.hasFocus = it.hasFocus }
-                .then(if (shown) Modifier else Modifier.clearAndSetSemantics { }),
-        ) { measurables, constraints ->
-            val placeables = if (shown) measurables.map { it.measure(constraints) } else emptyList()
-            layout(constraints.maxWidth, constraints.maxHeight) {
-                placeables.forEach { it.placeWithLayer(0, 0) { alpha = fade.value } }
+        CompositionLocalProvider(LocalRippleConfiguration provides LocalRippleConfiguration.current.takeIf { shown }) {
+            Layout(
+                content = content,
+                modifier = Modifier
+                    .onFocusChanged { kept.hasFocus = it.hasFocus }
+                    .then(if (shown) Modifier else Modifier.clearAndSetSemantics { }),
+            ) { measurables, constraints ->
+                val placeables = if (shown) measurables.map { it.measure(constraints) } else emptyList()
+                layout(constraints.maxWidth, constraints.maxHeight) {
+                    placeables.forEach { it.placeWithLayer(0, 0) { alpha = fade.value } }
+                }
             }
         }
     }

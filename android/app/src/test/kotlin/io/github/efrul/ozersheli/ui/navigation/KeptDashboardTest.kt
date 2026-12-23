@@ -13,8 +13,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
+import androidx.compose.material3.LocalRippleConfiguration
+import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +48,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.screenshots.Shots
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -68,16 +73,24 @@ class KeptDashboardTest {
     private var stays = true
     private var keyboard by mutableIntStateOf(0)
     private var composed = 0
+    private var recomposed = 0
     private var measured = 0
     private var taps = 0
     private var lifecycle: Lifecycle? = null
+    private var ripple: RippleConfiguration? = null
 
     private val button get() = compose.onNodeWithText("dashboard, tapped", substring = true)
     private val notes get() = compose.onNodeWithTag("notes")
 
     @Composable
+    private fun Ripple() {
+        ripple = LocalRippleConfiguration.current
+    }
+
+    @Composable
     private fun Dashboard() {
         remember { composed++ }
+        SideEffect { recomposed++ }
         lifecycle = LocalLifecycleOwner.current.lifecycle
         var tapped by rememberSaveable { mutableIntStateOf(0) }
         Column(
@@ -95,6 +108,7 @@ class KeptDashboardTest {
         ) {
             Button(onClick = { taps = ++tapped }) { Text("dashboard, tapped $tapped") }
             BasicTextField(rememberTextFieldState(), Modifier.testTag("field").fillMaxWidth())
+            Ripple()
         }
     }
 
@@ -162,6 +176,20 @@ class KeptDashboardTest {
         back()
         button.assertIsDisplayed()
         assertTrue("it has the room that is left now", measured > before)
+    }
+
+    @Test
+    fun `the ripple of the touch that opened the screen does not go on behind it`() {
+        start()
+        compose.runOnIdle { assertNotNull("shown", ripple) }
+        val before = recomposed
+        open()
+        notes.assertIsDisplayed()
+        compose.runOnIdle { assertNull("covered", ripple) }
+        back()
+        button.assertIsDisplayed()
+        compose.runOnIdle { assertNotNull("shown again", ripple) }
+        assertEquals("the rest of it is not composed for that", before, recomposed)
     }
 
     @Test
