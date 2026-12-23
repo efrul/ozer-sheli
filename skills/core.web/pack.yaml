@@ -13,6 +13,11 @@ permissions: []
 
 lexicon:
   he:
+    verbs:
+      google_it:                        # "תגגלי"; pack-local, so a specific name
+        fut: [תגגל, תגגלי, תגגלו]
+        imp: [גגל, גגלי, גגלו]
+        inf: [לגגל]
     rules:
       web_place: "(בגוגל|ברשת|באינטרנט|בגוגל כרום|בדפדפן)"
       # Questions whose answer is on the internet only: "מה מזג האוויר", "מה שער היורו", "מה החדשות" (U74).
@@ -60,7 +65,7 @@ tools:
       he:
         - "~search <web_place> [על|את] {query}"
         - "~search [לי] [את] {query} <web_place>"
-        - "(תגגל|תגגלי|גגל|גגלי|לגגל) [לי] [את] {query}"
+        - "~google_it [לי] [את] {query}"
         - "~search ב(גוגל|יוטיוב) {query}"
         - "~do [לי] (חיפוש|סרץ'|סרץ|סרצ') [<web_place>] [על|של|ל] {query}"
         # "מי זה אלון?" is a contact (contacts.show): a name goes to the web only when asked to (U55). With "מי זה" here

@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.notifications
-version: 0.1.2
+version: 0.1.3
 engine: ">=0.5.0"
 name: { he: "התראות", en: "Notifications" }
 description: { he: "מה ההתראות שבטלפון, מה כתב מישהו, ותשובה להודעה מתוך ההתראה, תמיד אחרי אישור. דורש גישה להתראות, שנותנים פעם אחת בהגדרות של אנדרואיד." }
@@ -12,6 +12,10 @@ homepage: https://github.com/efrul/ozer-sheli
 
 lexicon:
   he:
+    verbs:
+      respond:                          # "תשיבי לאמא ש…"; pack-local, so a specific name
+        fut: [תשיב, תשיבי, תשיבו]
+        inf: [להשיב]
     rules:
       notif_word: "(התראות|התראה|הודעות|הודעה|נוטיפיקציות)"
       new_word: "(חדשות|חדשה|חדש|שלא קראתי|שלא נקראו)"
@@ -124,9 +128,9 @@ tools:
       he.fail: "לא מצאתי התראה מ{from} שאפשר לענות עליה מכאן."
     sentences:
       he:
-        - "(~answer|~reply|תשיב|תשיבי|תשיבו|להשיב) ל{from} ש{text}"
-        - "(~answer|~reply|תשיב|תשיבי|תשיבו|להשיב) ל{from} (בהודעה|בתשובה) ש{text}"
-        - "(~answer|~reply|תשיב|תשיבי|תשיבו|להשיב) ל{from}: {text}"
+        - "(~answer|~reply|~respond) ל{from} ש{text}"
+        - "(~answer|~reply|~respond) ל{from} (בהודעה|בתשובה) ש{text}"
+        - "(~answer|~reply|~respond) ל{from}: {text}"
     examples:
       - text: "תענה לאמא שאני בדרך"
         params: { from: "אמא", text: "אני בדרך" }
