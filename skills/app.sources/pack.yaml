@@ -306,7 +306,8 @@ tools:
         # A book's name is enough only with a number: "תמצא את רות" and "תראה לי את דניאל" are people.
         - "[ספר|חומש] {book} [פרק|מזמור] ({chapter}|{chapter_letters}) [[פסוק] ({verse}|{verse_letters})|{verse_said}] [{app}]"
         - "[ספר|חומש] {book} {chapter_said} [[פסוק] ({verse}|{verse_letters})|{verse_said}] [{app}]"
-        - "{app} [ספר|חומש] {book} ([פרק|מזמור] ({chapter}|{chapter_letters})|{chapter_said}) [[פסוק] ({verse}|{verse_letters})|{verse_said}]"
+        # With the verb, so a chapter beats the same words as the name of any book ("תפתח בפרדס בראשית כג", pardes.book).
+        - "[<open_word>] {app!} [את] [ספר|חומש] {book} ([פרק|מזמור] ({chapter}|{chapter_letters})|{chapter_said}) [[פסוק] ({verse}|{verse_letters})|{verse_said}]"
         - "((פרק|מזמור) ({chapter}|{chapter_letters})|{chapter_said}) (ב|בספר) {book} [{app}]"
         - "[<open_word>] (ספר|חומש|מגילת) {book} [{app}]"
         - "[<open_word>] {app} [את] (ספר|חומש|מגילת) {book}"
@@ -342,6 +343,8 @@ tools:
         params: { book: I_Kings, chapter: 18 }
       - text: "תפתחו בפרדס שמואל ב פרק ז"
         params: { book: II_Samuel, chapter_letters: "7", app: pardes }
+      - text: "תפתח בפרדס בראשית כג"
+        params: { book: Genesis, chapter_letters: "23", app: pardes }
       - text: "איוב עשרים ושמונה"
         params: { book: Job, chapter: 28 }
     negatives:
@@ -396,7 +399,7 @@ tools:
         - "<open_word> [את] [מסכת|גמרא] {known_tractate!}"
         - "(מסכת|גמרא|גמרא מסכת) {tractate!} ({daf}|{daf_letters}) [{amud}] [{app}]"
         - "{tractate!} ({daf}|{daf_letters}) [{amud}] {app}"
-        - "{app} [מסכת|גמרא|גמרא מסכת] {tractate!} ([דף] ({daf}|{daf_letters})|{daf_said}) [{amud}]"
+        - "[<open_word>] {app!} [את] [מסכת|גמרא|גמרא מסכת] {tractate!} ([דף] ({daf}|{daf_letters})|{daf_said}) [{amud}]"
         - "(דף ({daf}|{daf_letters})|{daf_said}) [{amud}] (ב|במסכת) {tractate!} [{app}]"
         - "[<open_word>] (מסכת|גמרא|גמרא מסכת) {tractate!} [{app}]"
     examples:
@@ -430,6 +433,8 @@ tools:
       - text: "תפתח בבא מציעא נט"
         params: { known_tractate: Bava_Metzia, daf_letters: "59" }
       - "תפתחי את סנהדרין לז בספריא"
+      - text: "תפתחי בפרדס ברכות דף ה"
+        params: { tractate: Berakhot, daf_said: "5", app: pardes }
       - "תפתח את בבא קמא"
     negatives:
       # No tractate.
@@ -553,6 +558,9 @@ tools:
       - "תפתח ספר טלפונים"
       - "תפתח את הדלת"
       - "תקרא לי סיפור לפני השינה"
+      # Words that only look like one: "תניא", "דרך ה׳".
+      - "תמצא לי את תנאי מזג האוויר הנוכחי"
+      - "תמצא דרכי הגעה לתל אביב"
       - "תחפש בפרדס הלכות שבת"
 
   - id: pardes.book
