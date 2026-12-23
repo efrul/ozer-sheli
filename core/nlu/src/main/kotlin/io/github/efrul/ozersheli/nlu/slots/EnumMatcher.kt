@@ -16,7 +16,8 @@ internal data class EnumHit(val id: String, val penalty: Double)
  */
 internal class EnumMatcher(entries: List<ListEntry>, private val fuzzy: HebrewFuzzy) {
     private class Phrase(val id: String, val keys: List<String>) {
-        val joined: String = keys.joinToString("")
+        /** Its letters with no spaces; null when a word of it is one letter: "דרכים" and "הדרכה" are not "דרך ה׳". */
+        val joined: String? = if (keys.size > 1 && keys.any { it.length == 1 }) null else keys.joinToString("")
     }
 
     private val phrases: List<Phrase> = entries.flatMap { entry ->
@@ -45,7 +46,8 @@ internal class EnumMatcher(entries: List<ListEntry>, private val fuzzy: HebrewFu
     private fun penalty(keys: List<String>, phrase: Phrase): Double? {
         if (keys.size == phrase.keys.size && keys.indices.all { sameWord(keys[it], phrase.keys[it]) }) return 0.0
         val joined = keys.joinToString("")
-        if (joined == phrase.joined || stripArticle(joined) == stripArticle(phrase.joined)) return 0.0
+        val asOne = phrase.joined
+        if (asOne != null && (joined == asOne || stripArticle(joined) == stripArticle(asOne))) return 0.0
         var best: Double? = null
         if (keys.size == phrase.keys.size) {
             var total = 0.0
@@ -64,8 +66,8 @@ internal class EnumMatcher(entries: List<ListEntry>, private val fuzzy: HebrewFu
         // One word written as two, or two as one, with the same letters but for a small slip: "ווי פיי" is "וויפי", and
         // "תן לי" is not "תעלי". Phrases of as many words are compared word by word, each as loosely as its length
         // allows: "לבית שמש" is not "לבית שלי".
-        if (best == null && keys.size != phrase.keys.size) {
-            best = fuzzy.distance(stripArticle(joined), stripArticle(phrase.joined))
+        if (best == null && asOne != null && keys.size != phrase.keys.size) {
+            best = fuzzy.distance(stripArticle(joined), stripArticle(asOne))
                 ?.takeIf { it <= SMALL_SLIP }?.let(HebrewFuzzy::penaltyFor)
         }
         return best

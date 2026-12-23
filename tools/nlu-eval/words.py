@@ -24,6 +24,10 @@ WIDTH = 118
 # sentence has ("לראות" for "להראות"), or a word that speech recognition writes for it ("להקליד" for "להקליט").
 SAME_AS_ANOTHER = set("דולק לראות להציץ תקשר תגובה נפתח משמיע ששמור להקליד תקליד חשבון קיצור נדבר תעתיק סירי".split())
 
+# Words that people say too, though fewer of the requests have them, and that were read as a name which they resemble:
+# "תנאי מזג האוויר" opened the book "תניא".
+ALSO_SAID = set("תנאי".split())
+
 FINALS = str.maketrans("ךםןףץ", "כמנפצ")
 HEADER = """\
 # Words that people say. One of them is what it is, and never a misspelling of a word of some sentence that it resembles:
@@ -57,7 +61,9 @@ def main():
             said[key] += 1
             spellings[key][word] += 1
     left_out = {word.translate(FINALS) for word in SAME_AS_ANOTHER}
-    keys = [k for k, n in said.items() if n >= MIN_REQUESTS and len(k) >= MIN_LETTERS and k not in left_out]
+    also = {word.translate(FINALS) for word in ALSO_SAID}
+    often = {k for k, n in said.items() if n >= MIN_REQUESTS or k in also}
+    keys = [k for k in often if len(k) >= MIN_LETTERS and k not in left_out]
     words = sorted(max(sorted(spellings[k]), key=spellings[k].get) for k in keys)
 
     lines = [""]
