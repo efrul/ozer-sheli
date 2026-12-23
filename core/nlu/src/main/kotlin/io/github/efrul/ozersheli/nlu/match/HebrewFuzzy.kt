@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.nlu.match
 
+import io.github.efrul.ozersheli.nlu.text.HebrewLetters
 import io.github.efrul.ozersheli.nlu.text.HebrewNormalizer
 
 /**
@@ -7,30 +8,38 @@ import io.github.efrul.ozersheli.nlu.text.HebrewNormalizer
  *
  * - Weighted Damerau-Levenshtein (optimal string alignment) over [HebrewNormalizer.key]s, so final letters cost 0.
  * - Substitution costs for confusable pairs and insertion/deletion costs per letter come from
- *   [io.github.efrul.ozersheli.nlu.Lexicon.confusions] (two-letter keys are pairs, one-letter keys are indels).
+ *   [io.github.efrul.ozersheli.nlu.Lexicon.confusions] (two-letter keys are pairs, one-letter keys are indels), for
+ *   Hebrew letters.
  *   Without data: ו/י insertion or deletion costs 0.25, every other edit 1, a transposition 0.75.
  * - Inflection: words with the same stem (3+ letters) and different gender/number suffixes
  *   (-, ה, ת, י, ית, ים, ות) cost 0.3 ("מכוונים" / "מכוונות").
  * - Length thresholds: up to 3 letters only exact; 4–6 letters up to cost 1; 7+ up to cost 2.
  */
 class HebrewFuzzy(confusions: Map<String, Double> = emptyMap()) {
-    private val substitution = HashMap<Int, Double>()
-    private val indel = HashMap<Char, Double>()
+    // The cost of each edit, by the places of its letters ([place]). One request compares thousands of pairs of words.
+    private val substitution = DoubleArray(PLACES * PLACES) { 1.0 }
+    private val indel = DoubleArray(PLACES) { 1.0 }
 
     init {
-        indel['ו'] = DEFAULT_VAV_YOD
-        indel['י'] = DEFAULT_VAV_YOD
+        indel[place('ו')] = DEFAULT_VAV_YOD
+        indel[place('י')] = DEFAULT_VAV_YOD
         for ((pair, cost) in confusions) {
             val k = HebrewNormalizer.key(pair)
+            if (!HebrewLetters.isHebrewWord(k)) continue
             when (k.length) {
-                1 -> indel[k[0]] = cost
+                1 -> indel[place(k[0])] = cost
 
                 2 -> {
-                    substitution[pairKey(k[0], k[1])] = cost
-                    substitution[pairKey(k[1], k[0])] = cost
+                    substitution[place(k[0]) * PLACES + place(k[1])] = cost
+                    substitution[place(k[1]) * PLACES + place(k[0])] = cost
                 }
             }
         }
+    }
+
+    /** The cheapest edit of the letter in each place. */
+    private val cheapest = DoubleArray(PLACES) { letter ->
+        minOf(indel[letter], (0 until PLACES).minOf { substitution[letter * PLACES + it] })
     }
 
     /** Largest edit cost allowed between two keys, by the shorter one's length. */
@@ -72,6 +81,8 @@ class HebrewFuzzy(confusions: Map<String, Double> = emptyMap()) {
     }
 
     private fun inflectionCost(a: String, b: String): Double? {
+        // The stem is the start of both, of three letters or more.
+        if (a.length < 3 || b.length < 3 || a[0] != b[0] || a[1] != b[1] || a[2] != b[2]) return null
         for (sa in SUFFIXES) {
             if (!a.endsWith(sa)) continue
             val stemA = a.substring(0, a.length - sa.length)
@@ -85,22 +96,30 @@ class HebrewFuzzy(confusions: Map<String, Double> = emptyMap()) {
     }
 
     private fun editCost(a: String, b: String, max: Double): Double {
+        // Every letter that only one of the words has takes an edit of its own, so most pairs are too far apart already.
+        val inA = letters(a)
+        val inB = letters(b)
+        val least = maxOf(leastCost(inA and inB.inv()), leastCost(inB and inA.inv()))
+        if (least > max + ROUNDING) return least
         val n = a.length
         val m = b.length
         var prev2 = DoubleArray(m + 1)
         var prev = DoubleArray(m + 1)
         var cur = DoubleArray(m + 1)
-        for (j in 1..m) prev[j] = prev[j - 1] + indelCost(b[j - 1])
+        val places = IntArray(m) { place(b[it]) }
+        for (j in 1..m) prev[j] = prev[j - 1] + indel[places[j - 1]]
         for (i in 1..n) {
-            cur[0] = prev[0] + indelCost(a[i - 1])
+            val ca = a[i - 1]
+            val row = place(ca)
+            cur[0] = prev[0] + indel[row]
             var rowMin = cur[0]
             for (j in 1..m) {
-                val ca = a[i - 1]
                 val cb = b[j - 1]
-                var best = prev[j - 1] + subCost(ca, cb)
-                val del = prev[j] + indelCost(ca)
+                val column = places[j - 1]
+                var best = prev[j - 1] + if (ca == cb) 0.0 else substitution[row * PLACES + column]
+                val del = prev[j] + indel[row]
                 if (del < best) best = del
-                val ins = cur[j - 1] + indelCost(cb)
+                val ins = cur[j - 1] + indel[column]
                 if (ins < best) best = ins
                 if (i > 1 && j > 1 && ca == b[j - 2] && a[i - 2] == cb && ca != cb) {
                     val tr = prev2[j - 2] + TRANSPOSITION
@@ -118,15 +137,35 @@ class HebrewFuzzy(confusions: Map<String, Double> = emptyMap()) {
         return prev[m]
     }
 
-    private fun subCost(x: Char, y: Char): Double = if (x == y) 0.0 else substitution[pairKey(x, y)] ?: 1.0
+    /** The least that one edit for each of [letters] costs. */
+    private fun leastCost(letters: Int): Double {
+        var rest = letters
+        var sum = 0.0
+        while (rest != 0) {
+            sum += cheapest[rest.countTrailingZeroBits()]
+            rest = rest and (rest - 1)
+        }
+        return sum
+    }
 
-    private fun indelCost(c: Char): Double = indel[c] ?: 1.0
-
-    private fun pairKey(x: Char, y: Char): Int = (x.code shl 16) or y.code
+    /** The letters of [word], as a bit for each place. */
+    private fun letters(word: String): Int {
+        var out = 0
+        for (c in word) out = out or (1 shl place(c))
+        return out
+    }
 
     companion object {
+        /** The letters from א to ת, after one place for every other character, whose edits cost 1. */
+        private const val PLACES = 'ת' - 'א' + 2
+
+        private fun place(c: Char): Int = if (HebrewLetters.isHebrewLetter(c)) c - 'א' + 1 else 0
+
         private const val DEFAULT_VAV_YOD = 0.25
         private const val TRANSPOSITION = 0.75
+
+        /** Two sums of the same costs in another order can differ by less than this. */
+        private const val ROUNDING = 1e-9
         private const val INFLECTION_COST = 0.3
         private val SUFFIXES = listOf("ימ", "ות", "ית", "ה", "ת", "י", "")
 

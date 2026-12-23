@@ -15,8 +15,14 @@ internal data class EnumHit(val id: String, val penalty: Double)
  * The entry id itself also counts as a synonym ("wifi").
  */
 internal class EnumMatcher(entries: List<ListEntry>, private val fuzzy: HebrewFuzzy) {
+    /** Words as they are compared: without the article, each on its own ([words]) and with no spaces between them ([joined]). */
+    private class Bare(keys: List<String>) {
+        val words: List<String> = keys.map(::stripArticle)
+        val joined: String = stripArticle(keys.joinToString(""))
+    }
+
     private class Phrase(val id: String, val keys: List<String>) {
-        val joined: String = keys.joinToString("")
+        val bare = Bare(keys)
     }
 
     private val phrases: List<Phrase> = entries.flatMap { entry ->
@@ -32,26 +38,24 @@ internal class EnumMatcher(entries: List<ListEntry>, private val fuzzy: HebrewFu
     /** Best entry for [words] (normalized word texts), or null when none is close enough. */
     fun match(words: List<String>): EnumHit? {
         if (words.isEmpty() || words.size > MAX_WORDS) return null
-        val keys = words.map { HebrewNormalizer.key(it) }
+        val said = Bare(words.map { HebrewNormalizer.key(it) })
         var best: EnumHit? = null
         for (phrase in phrases) {
-            val p = penalty(keys, phrase) ?: continue
+            val p = penalty(said, phrase.bare) ?: continue
             if (best == null || p < best.penalty) best = EnumHit(phrase.id, p)
             if (p == 0.0) break
         }
         return best
     }
 
-    private fun penalty(keys: List<String>, phrase: Phrase): Double? {
-        if (keys.size == phrase.keys.size && keys.indices.all { sameWord(keys[it], phrase.keys[it]) }) return 0.0
-        val joined = keys.joinToString("")
-        if (joined == phrase.joined || stripArticle(joined) == stripArticle(phrase.joined)) return 0.0
+    private fun penalty(said: Bare, phrase: Bare): Double? {
+        if (said.words == phrase.words || said.joined == phrase.joined) return 0.0
         var best: Double? = null
-        if (keys.size == phrase.keys.size) {
+        if (said.words.size == phrase.words.size) {
             var total = 0.0
-            for (i in keys.indices) {
-                val a = stripArticle(keys[i])
-                val b = stripArticle(phrase.keys[i])
+            for (i in said.words.indices) {
+                val a = said.words[i]
+                val b = phrase.words[i]
                 if (a == b) continue
                 val max = fuzzy.maxCost(a, b)
                 if (max <= 0.0) {
@@ -67,23 +71,19 @@ internal class EnumMatcher(entries: List<ListEntry>, private val fuzzy: HebrewFu
             }
             if (total < Double.MAX_VALUE) best = HebrewFuzzy.penaltyFor(total)
         }
-        if (best == null && (keys.size > 1 || phrase.keys.size > 1)) {
-            val a = stripArticle(joined)
-            val b = stripArticle(phrase.joined)
-            val max = fuzzy.maxCost(a, b)
+        if (best == null && (said.words.size > 1 || phrase.words.size > 1)) {
+            val max = fuzzy.maxCost(said.joined, phrase.joined)
             if (max > 0.0) {
-                val c = fuzzy.cost(a, b, max)
+                val c = fuzzy.cost(said.joined, phrase.joined, max)
                 if (c <= max) best = HebrewFuzzy.penaltyFor(c)
             }
         }
         return best
     }
 
-    private fun sameWord(a: String, b: String): Boolean = a == b || stripArticle(a) == stripArticle(b)
-
-    private fun stripArticle(k: String): String = if (k.length >= 3 && k[0] == 'ה') k.substring(1) else k
-
     private companion object {
         const val MAX_WORDS = 5
+
+        fun stripArticle(k: String): String = if (k.length >= 3 && k[0] == 'ה') k.substring(1) else k
     }
 }
