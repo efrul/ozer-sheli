@@ -43,8 +43,8 @@
 {"id": "log-0043", "text": "איש קשר חדש", "tool": "contacts.new", "tags": ["short"]}
 {"id": "log-0044", "text": "תקריא את מה שכתוב על המסך", "tool": "screen.read", "tags": ["masc"]}
 {"id": "log-0045", "text": "כשאני אומר בית תנווט הביתה", "tool": "action.create", "tags": ["near-miss", "first-person"]}
-{"id": "log-0046", "text": "פקודה חדשה", "tool": null, "tags": ["out-of-scope", "short"]}
-{"id": "log-0047", "text": "הפקודות שלי", "tool": null, "tags": ["out-of-scope", "short"]}
+{"id": "log-0046", "text": "פקודה חדשה", "tool": "action.create", "tags": ["short"]}
+{"id": "log-0047", "text": "הפקודות שלי", "tool": "commands.list", "tags": ["short"]}
 {"id": "log-0048", "text": "מה זמני היום מחר", "tool": "zmanim.day", "params": {"date": "2026-12-17"}, "now": "2026-12-16T18:00", "tags": ["relative-time"]}
 {"id": "log-0049", "text": "תראי לי את כל הזמנים של היום", "tool": "zmanim.day", "tags": ["fem"]}
 {"id": "log-0050", "text": "זמני היום של שבת", "tool": "zmanim.day", "params": {"date": "2026-12-19"}, "now": "2026-12-16T18:00", "tags": ["short"]}
