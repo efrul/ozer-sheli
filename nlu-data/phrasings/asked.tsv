@@ -5915,7 +5915,6 @@ navigate.maps	עם המאפס, לצומת כביש הערבה
 navigate.mode	ברגל לבית מרקחת הקרוב לסופר
 navigate.mode	איך הולכים מפה לתחנת הרכבת
 navigate.mode	אני ברגל, איך מגיעים לכיכר רבין
-navigate.mode	באופניים לעבודה
 navigate.mode	תראה לי דרך הליכה לקופת חולים
 navigate.mode	אני רוכב לים, תוביל אותי
 navigate.mode	יש לי קורקינט שבור אז ברגל לבית הספר, איך
@@ -6154,6 +6153,53 @@ navigate.route_saved	מהבית לגן שעשועים ברגל
 navigate.route_saved	איך מגיעים מהבית לטבריה
 navigate.route_saved	מסלול מהעבודה למעון
 navigate.route_saved	דרך מהבית לבנק
+navigate.route_to_saved	איך חוזרים הביתה ברגל מהקניון
+navigate.route_to_saved	ברגל הביתה
+navigate.route_to_saved	אני אצל סבתא בפתח תקווה, מה הדרך משם הביתה
+navigate.route_to_saved	מהגן של הילדים לעבודה, איך הכי נכון לנסוע
+navigate.route_to_saved	תפתחי גוגל מפס לעבודה
+navigate.route_to_saved	הביתה בגוגל מפות, לא בוויז
+navigate.route_to_saved	אני רוצה לרכוב לעבודה, תראה לי איפה יש שביל
+navigate.route_to_saved	מהתחנה הביתה ברגל
+navigate.route_to_saved	הולכת הביתה ברגל, תראה לי מאיפה
+navigate.route_to_saved	מסלול מהבריכה לבית
+navigate.route_to_saved	יוצא היום לעבודה באופניים
+navigate.route_to_saved	אחרי החוג של הילדה, מהמתנ״ס הביתה, איך נוסעים
+navigate.route_to_saved	דרך הביתה מבית החולים
+navigate.route_to_saved	תכין לי מסלול מנתב״ג הביתה
+navigate.route_to_saved	האוטו במוסך אז אני הולך לעבודה ברגל, תראי לי את הדרך
+navigate.route_to_saved	מנתניה הביתה במוצאי שבת, תראו לנו את הדרך
+navigate.route_to_saved	תראה לי במפה מסלול מהמשרד הביתה
+navigate.route_to_saved	רכיבה הביתה
+navigate.route_to_saved	ערב טוב, איך הולכים מפה לבית ברגל
+navigate.route_to_saved	מהעבודה לבית
+navigate.route_to_saved	שביל אופניים מהבית למשרד
+navigate.route_to_saved	אם אני יוצאת מהרופא, איך נוסעים משם לעבודה
+navigate.route_to_saved	גוגל מאפס, קח אותי הביתה
+navigate.route_to_saved	מסלול הליכה לעבודה בלי כביש ראשי
+navigate.route_to_saved	הבן שלי חוזר לבד מבית הספר הביתה, באיזה רחובות ללכת
+navigate.route_to_saved	תנווט במפות של גוגל למשרד
+navigate.route_to_saved	אשתי בחיפה, איך היא נוסעת משם הביתה
+navigate.route_to_saved	טיול רגלי הביתה
+navigate.route_to_saved	תבדוק לי איך נוסעים לעבודה מהבית של ההורים
+navigate.route_to_saved	מהשוק הביתה עם עגלה, איפה הכי נוח ללכת
+navigate.route_to_saved	הוויז לא עובד, תפתח לי את הדרך הביתה בגוגל
+navigate.route_to_saved	אופניים הביתה
+navigate.route_to_saved	מהחתונה באשדוד הביתה
+navigate.route_to_saved	נסיעה מהצפון הביתה, תראה מסלול
+navigate.route_to_saved	אני צועד היום הביתה, מה המסלול
+navigate.route_to_saved	יש דרך ללכת ברגל מהרכבת לעבודה?
+navigate.route_to_saved	מבקשת הוראות הליכה הביתה
+navigate.route_to_saved	לעבודה דרך גוגל מפות
+navigate.route_to_saved	מהחניון למשרד ברגל
+navigate.route_to_saved	תשרטט לי את הדרך מהמלון הביתה
+navigate.route_to_saved	נגמרה הסוללה באופניים, איך הולכים מפה הביתה
+navigate.route_to_saved	איך לחזור מאילת הביתה
+navigate.route_to_saved	לרכוב מהבית למשרד, איזה מסלול הכי ישר
+navigate.route_to_saved	תציגי את המסלול מבאר שבע הביתה
+navigate.route_to_saved	המונית הורידה אותי ברחוב הרצל, איך הולכים מפה הביתה
+navigate.route_to_saved	הדרך מהסופר הביתה
+navigate.route_to_saved	באופניים לעבודה
 navigate.to	קח אותי לקניון איילון
 navigate.to	וויז לבית החולים הדסה
 navigate.to	תנווט לרחוב ז'בוטינסקי 45 בבני ברק
@@ -6596,6 +6642,55 @@ pardes.book	פתיחת שערי אורה בפרדס
 pardes.book	תני לי את השם משמואל לתולדות, יש אותו בפרדס
 pardes.book	דרכי משה סימן תקפט בפרדס, מנהגי ראש השנה
 pardes.book	רוצה לקרוא בפרדס תורת הבית של הרשב״א
+pardes.book	שו״ת יביע אומר חלק א בפרדס
+pardes.book	תפתח לי בפרדס את הבן יהוידע על ברכות
+pardes.book	אני רוצה את ספר הישר בפרדס
+pardes.book	פרדס, תביא את שערי קדושה של רבי חיים ויטאל
+pardes.book	בפרדס יש נתיבות שלום? תפתח פרשת שמות
+pardes.book	מהר״ל נתיבות עולם בפרדס
+pardes.book	תראי לי את גור אריה לפרשת בא, בפרדס
+pardes.book	להיכנס בפרדס לספר ציץ אליעזר חלק יד
+pardes.book	קצות החושן סימן לד בפרדס
+pardes.book	אני צריך עכשיו את הש״ך יורה דעה סימן א בפרדס
+pardes.book	תפתחי בפרדס ט״ז אורח חיים סימן תרע
+pardes.book	אבודרהם בפרדס
+pardes.book	סידור הגר״א, תפתח אותו בפרדס
+pardes.book	סבתא ביקשה צאינה וראינה, יש בפרדס, תפתחו
+pardes.book	בפרדס את הריטב״א על יומא
+pardes.book	תעלה לי רשב״א גיטין דף ב בפרדס
+pardes.book	חידושי הר״ן בפרדס בבקשה
+pardes.book	בא לי ללמוד אהבת חסד בפרדס
+pardes.book	תקרא מתוך פרדס את אגרת התשובה לרבנו יונה
+pardes.book	עץ חיים שער א, מפרדס
+pardes.book	פרדס תפתח את ספר חרדים
+pardes.book	כף החיים סימן קנח בפרדס
+pardes.book	אני עם הילדים, פתח לי בפרדס את ספר האגדה
+pardes.book	ילקוט יוסף הלכות ציצית בפרדס
+pardes.book	אפשר לקבל בפרדס את מלבי״ם על ישעיהו א
+pardes.book	תפתח בפרדס מצודת דוד יהושע ב
+pardes.book	רד״ק שופטים ה בפרדס
+pardes.book	רוצה לעיין בפרדס בשב שמעתתא
+pardes.book	ביאור הלכה סימן רסד בפרדס
+pardes.book	נמצא בפרדס מי השילוח? תפתחי לי פרשת לך לך
+pardes.book	ספר חסידים סימן י בפרדס
+pardes.book	חתם סופר על התורה בפרדס, פרשת יתרו
+pardes.book	תפתחי את חכמת אדם כלל סה בפרדס
+pardes.book	פני יהושע כתובות בפרדס
+pardes.book	דגל מחנה אפרים בפרדס
+pardes.book	לפתוח עם פרדס סדר עולם רבה
+pardes.book	תוספתא שביעית פרק א בפרדס
+pardes.book	ספרי דברים בפרדס
+pardes.book	מכילתא פרשת בשלח, בפרדס
+pardes.book	אני אצל חברותא, בפרדס את קובץ שיעורים בבא בתרא
+pardes.book	תביא לי בפרדס את הרא״ש פרק ערבי פסחים
+pardes.book	רי״ף ברכות בפרדס
+pardes.book	מאור עיניים פרשת תולדות מתוך פרדס
+pardes.book	יש שם בפרדס את הספר לב טוב? תפתח אותו
+pardes.book	את אגרת הקודש בפרדס
+pardes.book	ספר העיקרים מאמר ג בפרדס
+pardes.book	תפתחו לנו בפרדס עקידת יצחק שער א
+pardes.book	אמונות ודעות של רב סעדיה גאון, בפרדס
+pardes.book	אבן שלמה פרק א בפרדס
 pardes.search	פרדס מוקצה מחמת חסרון כיס
 pardes.search	תחפש בפרדס כבוד התורה
 pardes.search	בפרדס עירוב חצרות
@@ -8390,6 +8485,53 @@ source.work	תעשה לי טובה ותפתח את הרמב״ן בויקרא י�
 source.work	פרקי אבות פרק חמישי המשנה האחרונה
 source.work	החברותא מחכה, מסכת סוכה במשניות פרק א מהר
 source.work	משנה ברורה חלק ג הלכות מוקצה, רציתי לבדוק משהו על הטלפון
+source.work	רמב״ם הלכות תפילה פרק ד
+source.work	תביא לי את השולחן ערוך סימן תצ
+source.work	אני לומד היום משנה ברורה סימן קסז, תפתח לי
+source.work	איפה עצרתי, מסילת ישרים פרק ז
+source.work	חזרתי מבית הכנסת ובא לי רש״י על פרשת וירא
+source.work	בא לי קצת תניא, פרק יב
+source.work	לפתוח את ספר החינוך מצווה לט
+source.work	צריכה לבדוק משהו בקיצור שולחן ערוך סימן קמג
+source.work	פרקי אבות פרק ה משנה כ
+source.work	תעלי את אור החיים הקדוש פרשת אחרי מות
+source.work	רמב״ן ויקרא יט
+source.work	הרב אמר לעיין באבן עזרא שמות כ
+source.work	אני צריך כלי יקר לפרשת קרח בשביל הדבר תורה
+source.work	בעל הטורים על בראשית א
+source.work	אונקלוס פרשת בלק
+source.work	מורה נבוכים חלק ב פרק לו
+source.work	כוזרי מאמר ראשון
+source.work	את נפש החיים שער ד בבקשה
+source.work	חפץ חיים כלל א
+source.work	לפני השינה אני קוראת שמירת הלשון, תפתח לי אותו
+source.work	ליקוטי מוהר״ן תורה רפב
+source.work	אפשר לראות את ערוך השולחן סימן רסו
+source.work	בן איש חי שנה ראשונה פרשת נצבים
+source.work	תלמוד ירושלמי ברכות פרק א
+source.work	מדרש רבה בראשית פרשה ח
+source.work	תנחומא פרשת נשא
+source.work	ילקוט שמעוני רות
+source.work	עין יעקב מסכת שבת
+source.work	תפתחי לי את ההגדה של פסח, אנחנו מתחילים את הסדר
+source.work	תפתח זוהר פרשת תרומה
+source.work	תוספות קידושין דף כט, תפתחי רגע
+source.work	תראה את הטור יורה דעה סימן רמו
+source.work	תקרא לי בית יוסף אבן העזר סימן א
+source.work	משנה סוכה פרק ד תפתחו
+source.work	דרך השם חלק א פרק ב
+source.work	רמבם יומי, הלכות שכנים פרק ו
+source.work	אורחות צדיקים שער הענווה
+source.work	ספורנו דברים לב
+source.work	אפשר שערי תשובה לרבנו יונה שער שלישי?
+source.work	מה כותב רש״י בבמדבר יב, תראי לי
+source.work	יש לי מבחן על הרמב״ם הלכות מלכים פרק ה
+source.work	אני בשיעור ושכחתי את הספר, משנה ברורה תרנח
+source.work	שולחן ערוך חושן משפט סימן כה
+source.work	סבא שלי אוהב חובות הלבבות, תפתח לו בשער הבחינה
+source.work	פתחו את המסילת ישרים
+source.work	הלכות דעות ברמב״ם
+source.work	סימן שו במשנה ברורה
 steps.day	מה מצב הצעדים
 steps.day	כמה צעדים אני כבר
 steps.day	עברתי את העשרת אלפים?

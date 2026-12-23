@@ -155,6 +155,20 @@ class TransitBuiltinsTest {
     }
 
     @Test
+    fun `an empty start is none, and an empty position too`() = runTest {
+        // The trip home sends both, for only one of them is known (skills/app.moovidos, moovidos.route_to_saved).
+        val moovidos = FakeMoovidos(emptyMap())
+        val trip = TransitRoute(moovidos)
+        trip.invoke(mapOf("from" to "", "to" to "גילה", "lat" to "31.74", "lon" to "35.21", "arrive_by" to ""), context)
+        trip.invoke(mapOf("from" to "אשקלון", "to" to "גילה", "lat" to "", "lon" to "", "time" to ""), context)
+        val (here, there) = moovidos.asked
+        assertEquals(31.74, here.getJSONObject("from").getDouble("lat"), 0.0)
+        assertFalse(here.has("arrive_by"))
+        assertEquals("אשקלון", there.getJSONObject("from").getString("text"))
+        assertFalse(there.has("time"))
+    }
+
+    @Test
     fun `a route on another day says which, and none found fails`() = runTest {
         val tomorrow = """
             {"ok":true,"data":{"date":"20261219","journeys":[{"departure":"09:00","arrival":"09:20",

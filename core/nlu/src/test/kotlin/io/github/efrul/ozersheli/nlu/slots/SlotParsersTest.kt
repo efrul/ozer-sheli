@@ -492,6 +492,14 @@ class EnumMatcherTest {
         // "give me" is one letter away from "turn up" when the space is left out.
         assertNull(up.match(listOf("תן", "לי")))
     }
+
+    @Test
+    fun `a name that has a one-letter word is no single word`() {
+        val books = EnumMatcher(listOf(ListEntry("derech", listOf("דרך השם", "דרך ה׳"))), HebrewFuzzy())
+        assertEquals("derech", books.match(listOf("דרך", "ה׳"))?.id)
+        assertEquals("derech", books.match(listOf("דרך", "השם"))?.id)
+        for (word in listOf("דרכי", "דרכים", "הדרכה")) assertNull(books.match(listOf(word)), word)
+    }
 }
 
 class HebrewExpressionsTest {

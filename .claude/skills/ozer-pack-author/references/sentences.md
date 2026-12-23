@@ -108,6 +108,10 @@ A free `text` slot takes whatever is left between its neighbors, so:
 - Never put two free slots next to each other (`{contact} {text}`): separate them with a literal word or a prefix
   (`ל{contact} [ש]{text}`).
 - Prefer a typed slot at one end of a free one, so the boundary is unambiguous.
+- Where from and where to are said in either order, so write both in the sentence:
+  `(מ{origin} ל{destination}|ל{destination} מ{origin})`. From engine 0.6 the name of a place ends before the start of a
+  trip ("ליבנה | מאשקלון"), by a list of places (`nlu-data/he/places.yaml`), and a name such as "קריית מלאכי" stays
+  whole. A start that the tool can do without is `[מ{origin}]`, and is read only when its מ is said.
 
 A slot or a word that was not said is skipped at a cost, and the assistant asks for it: "תזכיר לי לקנות חלב" has no time.
 That is wrong when the missing part is what says which tool this is and free text stands next to it: `~open [את] {work}

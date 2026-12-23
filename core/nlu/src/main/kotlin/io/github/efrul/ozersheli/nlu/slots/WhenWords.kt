@@ -102,12 +102,29 @@ internal object WhenWords {
             (time.minute > 0 && words.drop(1).any { SlotWords.key(it).let { key -> key[0] in "ול" || key == less } })
     }
 
+    /**
+     * Whether the number that starts [words] stands alone, and may be of a house: not an hour with its part of the day or
+     * its minutes ("8 בערב"), a day ("3 בינואר") or a length of time ("10 דקות").
+     */
+    fun startsWithLoneNumber(words: List<String>): Boolean = isBareNumber(words[0]) && !isDay(words[0]) &&
+        (2..minOf(words.size, MAX_WORDS)).none { n ->
+            val said = words.subList(0, n)
+            HebrewNumbers.parseWords(said)?.takeIf { it % 1.0 == 0.0 } == null &&
+                (
+                    isWholeClock(said) || HebrewDates.parseWords(said, ANY_DAY) != null ||
+                        HebrewDurations.parseWords(said) != null
+                    )
+        }
+
     /** A quick look: whether a time or a date may end with [key]. */
     private fun mayEnd(key: String): Boolean = key in HebrewTimes.vocabulary || key in HebrewDates.vocabulary ||
         key in HebrewDurations.vocabulary || key.any { it.isDigit() } || isNumber(key) || isDay(key) ||
         isValueWithProclitic(key)
 
     fun isNumber(word: String): Boolean = HebrewNumbers.parseWords(listOf(word)) != null
+
+    /** Whether [word] is a number with no letter before it: "שמונה", and not "בשמונה". */
+    fun isBareNumber(word: String): Boolean = isNumber(word) && !isValueWithProclitic(SlotWords.key(word))
 
     /** Whether [word] names a day: "שישי", "ובשבת", "מחר". A number is none ("ווליום 5"). */
     fun isDay(word: String): Boolean = HebrewWeekdays.parseWords(listOf(word), oneDay = true) != null ||

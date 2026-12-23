@@ -268,7 +268,7 @@ class RequestContextTest {
     fun `a place that ends with a number keeps it after a letter too`() {
         val station = IntentSpec(
             "ride.station",
-            sentences = listOf("מתי הרכבת {station} [{when}]"),
+            sentences = listOf("מתי הרכבת [ל]{station} [{when}]"),
             slots = mapOf(
                 "station" to SlotSpec(SlotType.PLACE, required = true),
                 "when" to spec(SlotType.DATETIME).copy(required = false),
@@ -276,7 +276,7 @@ class RequestContextTest {
         )
         val recognizer = RuleRecognizer(Fixtures.intents + station, Fixtures.global)
         val trip = read("מתי הרכבת לבאר שבע", "ride.station", recognizer)!!
-        assertEquals("לבאר שבע", render(trip.params.getValue("station")))
+        assertEquals("באר שבע", render(trip.params.getValue("station")))
         assertEquals(null, trip.params["when"])
     }
 

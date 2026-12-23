@@ -94,6 +94,7 @@ class SkillRegistry private constructor(
                         prefer = p.prefer?.preference ?: TimePreference.FUTURE,
                         known = p.known?.key,
                         asSaid = p.asSaid,
+                        asked = p.ask != null || p.default != null,
                     )
                 },
                 priority = registered.priority,

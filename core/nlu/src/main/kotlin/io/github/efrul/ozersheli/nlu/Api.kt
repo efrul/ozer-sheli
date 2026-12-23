@@ -81,6 +81,11 @@ data class SlotSpec(
      * [SlotValue.DateTime.calendar]. For what differs without a time, like an event of a calendar.
      */
     val asSaid: Boolean = false,
+    /**
+     * Whether the tool has a question for the value. A [required] one without a question has to be in the request: a
+     * reading that lacks it ranks lower ("רכבת מחיפה" is no trip home, though "רכבת מחיפה הביתה" is).
+     */
+    val asked: Boolean = true,
 )
 
 /** The calendar a day of a month was said by: "כ״ו בטבת" or "5 בינואר". */
@@ -178,6 +183,11 @@ data class Lexicon(
      * "קנינו". Global only. See docs/nlu/stage1-rules.md §3.1.
      */
     val words: Set<String> = emptySet(),
+    /**
+     * Names of places that people go to and leave from: "תל אביב", "גילה", "חוף הכרמל". They tell where the name of a
+     * place ends, "ליבנה | מאשקלון", and are not all the places there are. Global only. See docs/nlu/stage1-rules.md §3.
+     */
+    val places: Set<String> = emptySet(),
 ) {
     /**
      * The lexicon one pack's templates see: this (global) lexicon plus [pack]'s entries. A pack adds and never replaces:
@@ -228,6 +238,7 @@ data class Lexicon(
         repeatMarkers = (repeatMarkers + other.repeatMarkers).distinct(),
         recurringWords = (recurringWords + other.recurringWords).distinct(),
         words = words + other.words,
+        places = places + other.places,
     )
 }
 

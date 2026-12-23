@@ -218,4 +218,62 @@ class TemplateCompilerTest {
         assertEquals(listOf("ל+" to false), needed(NodeKind.PROCLITIC))
         assertEquals(listOf("{time}" to true, "{text}" to false), needed(NodeKind.SLOT))
     }
+
+    /** What the places of [template] are in it, by the names of their slots, and which מ is read only when it is said. */
+    private fun roles(template: String): Pair<List<Pair<String?, PlaceRole?>>, List<Boolean>> {
+        val place = SlotSpec(SlotType.PLACE, required = true)
+        val trip = intent.copy(
+            slots = mapOf(
+                "from" to place,
+                "to" to place,
+                "start" to place.copy(required = false),
+                "home" to SlotSpec(SlotType.ENUM, list = "saved"),
+                "mode" to SlotSpec(SlotType.ENUM, list = "modes"),
+            ),
+        )
+        val words = mapOf("saved" to setOf("הביתה", "לעבודה"), "modes" to setOf("ברגל", "ברכב"))
+        val nodes = TemplateCompiler(lexicon) { words[it.list].orEmpty() }.compile(template, trip).nodes
+        return nodes.filter { it.kind == NodeKind.SLOT }.map { it.slotName to it.role } to
+            nodes.filter { it.stack == "מ" }.map { it.said }
+    }
+
+    @Test
+    fun `knows where a trip starts and where it goes by the letters before the places`() {
+        assertEquals(listOf("to" to PlaceRole.PLACE), roles("אוטובוס ל{to}").first)
+        assertEquals(listOf("from" to PlaceRole.START), roles("אוטובוס מ{from}").first)
+        assertEquals(
+            listOf("from" to PlaceRole.START, "to" to PlaceRole.PLACE),
+            roles("אוטובוס מ{from} (ל|אל ){to}").first,
+        )
+        assertEquals(
+            listOf("to" to PlaceRole.PLACE, "from" to PlaceRole.START_AFTER_DESTINATION),
+            roles("אוטובוס ל{to} מ{from}").first,
+        )
+        // Each order has its own two slots.
+        assertEquals(
+            setOf(
+                "from" to PlaceRole.START,
+                "to" to PlaceRole.PLACE,
+                "from" to PlaceRole.START_AFTER_DESTINATION,
+            ),
+            roles("אוטובוס (מ{from} ל{to}|ל{to} מ{from})").first.toSet(),
+        )
+    }
+
+    @Test
+    fun `a list with home in it is a place too, and any other list is not`() {
+        assertEquals(
+            listOf("home" to PlaceRole.PLACE, "from" to PlaceRole.START_AFTER_DESTINATION),
+            roles("אוטובוס {home} מ{from}").first,
+        )
+        assertEquals(listOf("mode" to null, "from" to PlaceRole.START), roles("איך {mode} מ{from}").first)
+        // Its values are known, so after a מ they need no more telling.
+        assertEquals(listOf("home" to null, "to" to PlaceRole.PLACE), roles("אוטובוס מ{home} ל{to}").first)
+    }
+
+    @Test
+    fun `the letter before a start is read as said when the tool can do without the start`() {
+        assertEquals(listOf(true), roles("אוטובוס [מ{start}] {home}").second)
+        assertEquals(listOf(false), roles("אוטובוס מ{from} ל{to}").second)
+    }
 }

@@ -1,6 +1,6 @@
 # מבחן עיוור: הבקשות של העוזר הקודם
 
-> נתונים. עודכן: 2026-12-18 · מפרט: [docs/nlu/evaluation.md](../../../docs/nlu/evaluation.md) · יוצרים:
+> נתונים. עודכן: 2026-12-23 · מפרט: [docs/nlu/evaluation.md](../../../docs/nlu/evaluation.md) · יוצרים:
 > [tools/nlu-eval/old_variants.py](../../../tools/nlu-eval/old_variants.py),
 > [tools/nlu-eval/old_corpus.py](../../../tools/nlu-eval/old_corpus.py)
 
@@ -123,6 +123,7 @@ ozer bench --data nlu-data/benchmark/blind
 | 2026-12-19 | `old-o65`, `old-o66`, `old-v-zmanim-x-plain-1217`, `old-v-zmanim-x-plain-1218` | "זמני היום" ו"מה זמני היום" עברו מ-`zmanim.get` לכלי החדש `zmanim.day`, שעונה בכל זמני היום יחד. `zmanim.get` עונה על זמן אחד, ובלי זמן הוא שואל "איזה זמן?" |
 | 2026-12-20 | `old-o700`, `old-c29` | נוספו כלים: "תתרגם לאנגלית שלום" הוא `translate.to`, ו"תשלח לאבא את המיקום שלי" הוא בקשה אחת, `map.send`, ולא שרשרת עתידית |
 | 2026-12-21 | `old-o681` עד `old-o684`, `old-o689` | נוספו כלים (U74, `core.web`): שאלות שהתשובה עליהן רק ברשת עונות שהעוזר עובד בלי אינטרנט, עם "לחפש ברשת". מזג אוויר וגשם הם `web.weather`, החדשות ותוצאה של משחק `web.news`, ו"שער הדולר" `web.rates` |
+| 2026-12-23 | `old-o619` | "ניווט מתל אביב לירושלים" אומר גם מאיפה, ולכן הוא `navigate.route` ולא `navigate.to`, כמו "נווט מתל אביב לירושלים" |
 
 ## מגבלה
 

@@ -6601,7 +6601,6 @@
 {"tool": "navigate.mode", "text": "האוטו במוסך ואני חייב להגיע לפתח תקווה, בתחבורה ציבורית", "values": {"destination": "פתח תקווה"}}
 {"tool": "navigate.mode", "text": "מזג אוויר מושלם, נטייל ברגל עד מעיין", "values": {"destination": "מעיין"}}
 {"tool": "navigate.mode", "text": "שבת אחרי הצהריים, הולכים ברגל אל בית של ההורים", "values": {"destination": "בית של ההורים"}}
-{"tool": "navigate.mode", "text": "קניתי אופניים חדשות, נבדוק איתן את הדרך לעבודה", "values": {"destination": "עבודה"}}
 {"tool": "navigate.mode", "text": "איך הולכים לתחנת הדלק ברגל"}
 {"tool": "navigate.mode", "text": "תנווט אותי לקניון הגדול באופנים"}
 {"tool": "navigate.mode", "text": "מסלול ברגל לרחוב הגפן שמונה"}
@@ -6661,6 +6660,7 @@
 {"tool": "navigate.route_saved", "text": "מהעבוד לדיזנגוף", "values": {"destination": "דיזנגוף"}}
 {"tool": "navigate.route_saved", "text": "מהבית לחתונה בגדרה", "values": {"destination": "חתונה בגדרה"}}
 {"tool": "navigate.route_saved", "text": "מהמשרד לבילינסון", "values": {"destination": "בילינסון"}}
+{"tool": "navigate.route_to_saved", "text": "קניתי אופניים חדשות, נבדוק איתן את הדרך לעבודה"}
 {"tool": "navigate.route", "text": "מאשקלון לאשדוד", "values": {"origin": "אשקלון", "destination": "אשדוד"}}
 {"tool": "navigate.route", "text": "כרמיאל – עכו", "values": {"origin": "כרמיאל", "destination": "עכו"}}
 {"tool": "navigate.route", "text": "מנתבג לירושלים ברכבת", "values": {"origin": "נתבג", "destination": "ירושלים"}}

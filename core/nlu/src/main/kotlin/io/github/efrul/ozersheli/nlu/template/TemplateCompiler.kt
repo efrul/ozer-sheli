@@ -12,6 +12,18 @@ import io.github.efrul.ozersheli.nlu.text.Tokenizer
 
 internal enum class NodeKind { START, END, WORDS, PROCLITIC, SLOT }
 
+/** What a place is in a template, by whether a מ comes before it. It tells which words the place may be read from. */
+internal enum class PlaceRole {
+    /** No מ comes before it: a word that says where a trip starts is not it ("איך מגיעים מחיפה" is not "לחיפה"). */
+    PLACE,
+
+    /** After a מ, where a trip starts. A word that people say as it is, as "מרכזית" of "קו 14 מרכזית", is not it. */
+    START,
+
+    /** So, after where the trip goes: only a word that is known to say from where, not "מלאכי" of "לקריית מלאכי". */
+    START_AFTER_DESTINATION,
+}
+
 /**
  * A node of a compiled template graph. Edges ([next]) always point to nodes with a larger [id].
  *
@@ -39,7 +51,16 @@ internal class TemplateNode(
     /** For a proclitic node: a slot may follow it directly, so it can also take unvalidated ("weak") splits. */
     var beforeSlot: Boolean = false
 
-    /** For what is written `<rule!>` or `{slot!}`: it is never skipped, so a request without it is no match. */
+    /** For the slot of a place, or of a list that has "הביתה". Null for any other node, and for such a list after a מ. */
+    var role: PlaceRole? = null
+
+    /** For a place: the words of the template right before it, "תחנת" of "תחנת {stop}". A name may start with them. */
+    var wordsBefore: Set<String> = emptySet()
+
+    /**
+     * For what is written `<rule!>` or `{slot!}`, and for the מ before a place that the tool can do without: it is never
+     * skipped, so a request without it is no match.
+     */
     var said: Boolean = false
 
     override fun toString(): String = when (kind) {
@@ -158,6 +179,11 @@ internal class TemplateCompiler(
 
     private val parsedRules = HashMap<String, SequenceElement>()
     private val verbWords = HashMap<String, VerbWords>()
+    private val listsWithHome = HashMap<String?, Boolean>()
+
+    /** Whether [slot] is a place, or a value of a list that has "הביתה". */
+    private fun isPlace(slot: SlotSpec): Boolean = slot.type == SlotType.PLACE ||
+        (slot.type == SlotType.ENUM && listsWithHome.getOrPut(slot.list) { HOME in slotVocabulary(slot) })
 
     /** Compiles [template] of [intent]; throws [TemplateSyntaxException] on any error. */
     fun compile(template: String, intent: IntentSpec, intentIndex: Int = 0, scope: Int = 0): CompiledTemplate {
@@ -255,7 +281,37 @@ internal class TemplateCompiler(
                     node.beforeSlot = node.next.any { nodes[it].kind == NodeKind.SLOT }
                 }
             }
+            val places = nodes.filter { it.slot?.let(::isPlace) == true }
+            for (place in places) {
+                place.role = role(place, places)
+                place.wordsBefore = nodes.filter { place.id in it.next }.flatMapTo(HashSet()) { it.keys }
+            }
             return nodes.toTypedArray()
+        }
+
+        /** The role of [place], one of the [places] of the template. Marks the מ before it ([TemplateNode.said]). */
+        private fun role(place: TemplateNode, places: List<TemplateNode>): PlaceRole? {
+            val before = nodes.filter { place.id in it.next }
+            val from = before.filter { it.stack == FROM }
+            if (from.isEmpty()) return PlaceRole.PLACE
+            // A list says itself what its values are ("מהבית").
+            if (place.slot?.type != SlotType.PLACE) return null
+            if (!place.slot.required) from.forEach { it.said = true }
+            val goes = places.any { to ->
+                nodes.any { to.id in it.next && leadsTo(it) && reaches(place, it) }
+            }
+            val afterDestination = from.size == before.size && places.any { to -> from.any { reaches(to, it) } }
+            return if (afterDestination && !goes) PlaceRole.START_AFTER_DESTINATION else PlaceRole.START
+        }
+
+        private fun leadsTo(node: TemplateNode): Boolean = node.stack == TO || node.keys.any { it in TOWARD }
+
+        /** Whether a reading of the template may come to [to] after [from]. Edges go to larger ids. */
+        private fun reaches(from: TemplateNode, to: TemplateNode): Boolean {
+            val reached = BooleanArray(nodes.size)
+            reached[from.id] = true
+            for (id in from.id..to.id) if (reached[id]) for (n in nodes[id].next) reached[n] = true
+            return from.id < to.id && reached[to.id]
         }
 
         fun sequence(seq: SequenceElement, from: List<Int>, procliticGlue: Boolean, rules: List<String>): Result {
@@ -518,5 +574,11 @@ internal class TemplateCompiler(
             "את", "לי", "לנו", "לך", "אותי", "אותנו", "של", "על", "עם", "אל", "גם", "זה", "זאת", "יש", "אני", "בבקשה",
             "עכשיו", "רק", "כל", "עוד",
         ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
+        /** The letters of where a trip starts and where it goes, and the words that may stand in place of the ל. */
+        const val FROM = "מ"
+        const val TO = "ל"
+        val TOWARD: Set<String> = setOf("אל", "לכיוון", "בכיוון", "עד").mapTo(HashSet()) { HebrewNormalizer.key(it) }
+        val HOME: String = HebrewNormalizer.key("הביתה")
     }
 }

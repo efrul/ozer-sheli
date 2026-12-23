@@ -5,6 +5,7 @@ import io.github.efrul.ozersheli.nlu.Lexicon
 import io.github.efrul.ozersheli.nlu.ListEntry
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.VerbForms
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
@@ -60,6 +61,24 @@ class SkillRegistryTest {
         // One instance per pack, so the recognizer can scope fillers to the pack's tools.
         assertSame(create.lexicon, specs.getValue("test.notes.count").lexicon)
         assertSame(registry.packLexicon("test.notes"), create.lexicon)
+    }
+
+    @Test
+    fun `a value without a question or a default is one the request has to say`() {
+        val tool = pack("test.trips", "test.trips.home").tools.single().copy(
+            params = mapOf(
+                "to" to ParamSpec(ParamType.PLACE, required = true, ask = LocalizedText("לאן?")),
+                "when" to ParamSpec(ParamType.DATETIME, required = true, default = JsonPrimitive("now")),
+                "home" to ParamSpec(ParamType.PLACE, required = true),
+            ),
+        )
+        val registry = SkillRegistry.build(
+            listOf(InstalledPack(pack("test.trips", "test.trips.home").copy(tools = listOf(tool)))),
+            TestEnv.categories,
+            builtins = TestEnv.builtins,
+        )
+        val slots = registry.intentSpecs().single().slots
+        assertEquals(mapOf("to" to true, "when" to true, "home" to false), slots.mapValues { it.value.asked })
     }
 
     @Test

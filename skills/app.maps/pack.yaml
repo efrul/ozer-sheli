@@ -53,6 +53,12 @@ lists:
       he: [הביתה, לבית, הבית, לבית שלי]
     - id: work
       he: [לעבודה, העבודה, למשרד, המשרד, לעבודה שלי]
+  # Where a trip starts, when it is a place saved in the settings. "מבית שמש" is a city, so only the forms with ה.
+  saved_from:
+    - id: home
+      he: [מהבית, מהבית שלי]
+    - id: work
+      he: [מהעבודה, מהמשרד]
   # The `dirflg` letters of Google Maps links.
   travel_mode:
     - id: w
@@ -321,16 +327,16 @@ tools:
     sentences:
       he:
         # "מפה" is not optional on purpose: without it "כמה זמן לוקח להכין לזניה" would score high enough to run.
-        - "כמה זמן (לוקח|ייקח|יקח|זה לוקח|זה ייקח) [לי|לנו] (להגיע|לנסוע|ללכת) (מפה|מכאן) (ל|עד ){destination} [{mode}]"
-        - "כמה זמן [לוקחת|תיקח|אורכת] <trip> [יש|זה] [מפה|מכאן] (ל|עד ){destination} [{mode}]"
-        - "כמה זמן (נוסעים|הולכים) [מפה|מכאן] (ל|עד ){destination} [{mode}]"
+        - "כמה זמן (לוקח|ייקח|יקח|זה לוקח|זה ייקח) [לי|לנו] (להגיע|לנסוע|ללכת) ((מפה|מכאן) (ל|עד ){destination}|(ל|עד ){destination} (מפה|מכאן)) [{mode}]"
+        - "כמה זמן [לוקחת|תיקח|אורכת] <trip> [יש|זה] [מפה|מכאן] (ל|עד ){destination} [מפה|מכאן] [{mode}]"
+        - "כמה זמן (נוסעים|הולכים) [מפה|מכאן] (ל|עד ){destination} [מפה|מכאן] [{mode}]"
         - "[עוד|תוך] כמה זמן [נשאר|יש] (להגיע|נסיעה|עד (שנגיע|שאגיע|שמגיעים)) [מפה|מכאן] ל{destination} [{mode}]"
         # "כמה זמן הולכים ברגל לים": the way, before the destination.
         - "כמה זמן (נוסעים|הולכים) {mode} [מפה|מכאן] (ל|עד ){destination}"
         - "כמה (דקות|שעות) {mode} [מפה|מכאן] (ל|עד ){destination}"
         - "[תוך] כמה זמן (מגיע|מגיעה|מגיעים|מגיעות|אגיע|נגיע) ל{destination} [{mode}]"
-        - "(<distance>|<how_far>|<how_many_km>) [יש|זה] [מפה|מכאן] (ל|עד ){destination}"
-        - "<how_far> [מפה|מכאן] [זה|נמצא|נמצאת] {destination}"
+        - "(<distance>|<how_far>|<how_many_km>) [יש|זה] [מפה|מכאן] (ל|עד ){destination} [מפה|מכאן]"
+        - "<how_far> [מפה|מכאן] [זה|נמצא|נמצאת] {destination} [מפה|מכאן]"
         - "כמהזה (רחוק|רחוקה) [מפה|מכאן] (ל|עד ){destination}"
         - "[האם] יש <congestion> [עכשיו] (בדרך|בנסיעה) ל{destination}"
     examples:
@@ -360,6 +366,10 @@ tools:
         params: { destination: "רחובות", mode: r }
       - "כמה זמן הליכה מכאן לשוק מחנה יהודה"
       - "תגיד לי כמה זמן לוקח להגיע לקריית שמונה"
+      - text: "כמה זמן נסיעה לחיפה מכאן"
+        params: { destination: "חיפה" }
+      - text: "מה המרחק לקריית מלאכי"
+        params: { destination: "קריית מלאכי" }
     negatives:
       - "כמה זמן נשאר לשבת"
       - "כמה זמן נשאר לטיימר"
@@ -367,6 +377,7 @@ tools:
       - "תנווט לחיפה"
       - "יש פקקים עכשיו"
       - "מה המרחק מתל אביב לירושלים"
+      - "כמה זמן נסיעה לאילת מחיפה"
 
   - id: map.eta_between
     kind: action
@@ -374,8 +385,8 @@ tools:
     description: { he: "פותח ב-Google Maps את הדרך ממקום אחד לאחר, עם זמן הנסיעה והמרחק. מהמיקום הנוכחי: map.eta. ניווט או הוראות הגעה: navigate.route." }
     params:
       # No question for either: without one of them the request is map.eta, from here.
-      origin: { type: place, required: true }
-      destination: { type: place, required: true }
+      origin: { type: place, required: true, ask: { he: "מאיפה?" } }
+      destination: { type: place, required: true, ask: { he: "לאן?" } }
       mode: { type: enum, list: travel_mode, required: false }
     requires:
       apps: [com.google.android.apps.maps]
@@ -391,14 +402,16 @@ tools:
       he.fail: "לא הצלחתי לפתוח את גוגל מפות."
     sentences:
       he:
-        - "כמה זמן (לוקח|ייקח|יקח|זה לוקח|זה ייקח) [לי|לנו] (להגיע|לנסוע|ללכת) מ{origin} (ל|עד ){destination} [{mode}]"
-        - "כמה זמן [לוקחת|תיקח|אורכת] <trip> מ{origin} (ל|עד ){destination} [{mode}]"
-        - "כמה זמן (נוסעים|הולכים) מ{origin} (ל|עד ){destination} [{mode}]"
+        # Where from and where to are said in either order: "מחיפה לאילת", "לאילת מחיפה".
+        - "כמה זמן (לוקח|ייקח|יקח|זה לוקח|זה ייקח) [לי|לנו] (להגיע|לנסוע|ללכת) (מ{origin} (ל|עד ){destination}|(ל|עד ){destination} מ{origin}) [{mode}]"
+        - "כמה זמן [לוקחת|תיקח|אורכת] <trip> (מ{origin} (ל|עד ){destination}|(ל|עד ){destination} מ{origin}) [{mode}]"
+        - "כמה זמן (נוסעים|הולכים) (מ{origin} (ל|עד ){destination}|(ל|עד ){destination} מ{origin}) [{mode}]"
         # "כמה זמן הולכים ברגל מהבית לספרייה": the way, before where from.
-        - "כמה זמן (נוסעים|הולכים|לוקח ללכת|לוקח לנסוע) {mode} מ{origin} (ל|עד ){destination}"
-        - "(<distance>|<how_many_km>) [יש|זה] מ{origin} (ל|עד ){destination}"
+        - "כמה זמן (נוסעים|הולכים|לוקח ללכת|לוקח לנסוע) {mode} (מ{origin} (ל|עד ){destination}|(ל|עד ){destination} מ{origin})"
+        - "(<distance>|<how_many_km>) [יש|זה] (מ{origin} (ל|עד ){destination}|(ל|עד ){destination} מ{origin})"
         - "(<distance>|<how_many_km>) [יש] בין {origin} (ל|לבין |ו){destination}"
         - "<how_far> [זה] {destination} מ{origin}"
+        - "[האם] יש <congestion> [עכשיו] (בדרך|בנסיעה) (מ{origin} (ל|עד ){destination}|(ל|עד ){destination} מ{origin})"
     examples:
       - text: "כמה זמן הולכים ברגל מהבית לספרייה"
         params: { origin: "הבית", destination: "ספרייה", mode: w }
@@ -420,26 +433,46 @@ tools:
       - text: "כמה רחוקה אילת מירושלים"
         params: { origin: "ירושלים", destination: "אילת" }
       - "מהו המרחק מהבית של סבא עד הים"
+      - text: "כמה זמן נסיעה לאילת מחיפה"
+        params: { origin: "חיפה", destination: "אילת" }
+      - text: "מה המרחק לחיפה מתל אביב"
+        params: { origin: "תל אביב", destination: "חיפה" }
+      - text: "יש פקקים בדרך לירושלים מתל אביב"
+        params: { origin: "תל אביב", destination: "ירושלים" }
+      - "כמה זמן לוקח להגיע לטבריה מירושלים"
+      - text: "כמה רחוק רומא מפריז"
+        params: { origin: "פריז", destination: "רומא" }
     negatives:
       - "מה המרחק לאילת"
       - "כמה זמן לוקח לנסוע מפה לחיפה"
       - "תנווט מחיפה לתל אביב"
       - "כמה זמן לוקח להגיע הביתה"
       - "מה ההבדל בין חיטה לשעורה"
+      - "מה המרחק לקריית מלאכי"
 
   - id: map.eta_saved
     kind: action
     name: { he: "זמן הביתה או לעבודה" }
-    description: { he: "פותח ב-Google Maps את הדרך לכתובת של הבית או העבודה ששמורה בהגדרות, עם זמן הנסיעה." }
+    description: { he: "פותח ב-Google Maps את הדרך לכתובת של הבית או העבודה ששמורה בהגדרות, עם זמן הנסיעה: מהמיקום הנוכחי, או ממקום שנאמר (\"הביתה מהעבודה\")." }
     params:
-      place: { type: enum, list: saved_place, required: true, ask: { he: "הביתה או לעבודה?" } }
+      place: { type: enum, list: saved_place, required: true }
+      # Where the trip starts, when it is not here: a place saved in the settings, or another one.
+      from: { type: enum, list: saved_from, required: false }
+      origin: { type: place, required: false }
       mode: { type: enum, list: travel_mode, required: false }
     requires:
       apps: [com.google.android.apps.maps]
     run:
       steps:
         - { call: places.saved, as: p, args: { place: "{place}" } }
-        - { call: map.eta, args: { destination: "{p.address}", mode: "{mode|default:d}" } }
+        - { call: places.saved, as: f, args: { place: "{from}" }, if: "from" }
+        - { call: map.eta, args: { destination: "{p.address}", mode: "{mode|default:d}" }, if: "!from && !origin" }
+        - call: map.eta_between
+          args:
+            origin: "{f.address|default:}{origin.query|default:}"
+            destination: "{p.address}"
+            mode: "{mode|default:d}"
+          if: "from || origin"
     confirm: never
     say:
       he: "פתחתי בגוגל מפות את הדרך {p.to}. הזמן והמרחק כתובים שם."
@@ -447,11 +480,12 @@ tools:
     sentences:
       he:
         - "כמה זמן (לוקח|ייקח|יקח|זה לוקח|זה ייקח) [לי|לנו] (להגיע|לנסוע|ללכת) (מפה|מכאן) {place} [{mode}]"
-        - "כמה זמן [לוקחת|תיקח|אורכת] <trip> [יש|זה] [מפה|מכאן] {place} [{mode}]"
-        - "כמה זמן (נוסעים|הולכים) [מפה|מכאן] {place} [{mode}]"
+        - "כמה זמן (לוקח|ייקח|יקח|זה לוקח|זה ייקח) [לי|לנו] (להגיע|לנסוע|ללכת) (({from}|מ{origin}) {place}|{place} ({from}|מ{origin})) [{mode}]"
+        - "כמה זמן [לוקחת|תיקח|אורכת] <trip> [יש|זה] ([מפה|מכאן] {place}|(({from}|מ{origin}) {place}|{place} ({from}|מ{origin}))) [{mode}]"
+        - "כמה זמן (נוסעים|הולכים) [{mode}] ([מפה|מכאן] {place}|(({from}|מ{origin}) {place}|{place} ({from}|מ{origin}))) [{mode}]"
         - "(מתי|באיזו שעה|באיזה שעה|תוך כמה זמן|כמה זמן) (אגיע|נגיע|מגיע|מגיעה|מגיעים) {place}"
-        - "(<distance>|<how_far>|<how_many_km>) [יש|זה] [מפה|מכאן] {place}"
-        - "[האם] יש <congestion> [עכשיו] [בדרך|בנסיעה|בכביש] {place}"
+        - "(<distance>|<how_far>|<how_many_km>) [יש|זה] ([מפה|מכאן] {place}|(({from}|מ{origin}) {place}|{place} ({from}|מ{origin})))"
+        - "[האם] יש <congestion> [עכשיו] [בדרך|בנסיעה|בכביש] ({place}|(({from}|מ{origin}) {place}|{place} ({from}|מ{origin})))"
     examples:
       - text: "כמה זמן לוקח להגיע לעבודה"
         params: { place: work }
@@ -468,11 +502,19 @@ tools:
       - "מה המרחק לעבודה"
       - "יש עומס בדרך הביתה?"
       - "באיזו שעה אני מגיעה לעבודה"
+      - text: "כמה זמן לוקח להגיע לעבודה מהבית"
+        params: { place: work, from: home }
+      - text: "כמה זמן נסיעה מירושלים הביתה"
+        params: { place: home, origin: "ירושלים" }
+      - "יש פקקים בדרך הביתה מהעבודה"
     negatives:
       - "תנווט הביתה"
       - "תזכיר לי כשאני מגיע הביתה"
       - "כמה זמן לוקח לנסוע לחיפה"
       - "מתי אני צריך לצאת לעבודה"
+      - "כמה זמן לוקח לנסוע מהבית לחיפה"
+      - "כמה זמן נסיעה מהבית"
+      - "כמה זמן לוקח להגיע לבית המשפט"
 
   - id: map.traffic
     kind: action

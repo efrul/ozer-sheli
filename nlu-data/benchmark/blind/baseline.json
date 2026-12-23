@@ -1,11 +1,11 @@
 {
     "format": "ozer-bench/1",
     "engine": "rules",
-    "date": "2026-12-21",
+    "date": "2026-12-23",
     "data": "nlu-data/benchmark/blind",
     "lines": {
-        "core": 2908,
-        "outOfScope": 322,
+        "core": 2913,
+        "outOfScope": 317,
         "compound": 30,
         "noisy": 0
     },
@@ -13,12 +13,12 @@
         "intent": 98.5,
         "slotF1": 99.8,
         "exact": 98.5,
-        "rejection": 96.3,
+        "rejection": 95.9,
         "plans": 95.0,
         "noisyIntent": null,
         "futurePlans": 10.0,
-        "latencyP50Ms": 6.39,
-        "latencyP95Ms": 19.39
+        "latencyP50Ms": 8.0,
+        "latencyP95Ms": 32.2
     },
     "intents": {
         "alarm.next": {
@@ -28,8 +28,8 @@
         },
         "alarm.set": {
             "lines": 139,
-            "accuracy": 99.3,
-            "exact": 99.3
+            "accuracy": 98.6,
+            "exact": 98.6
         },
         "alarms.show": {
             "lines": 28,
@@ -38,8 +38,8 @@
         },
         "apps.open": {
             "lines": 108,
-            "accuracy": 88.9,
-            "exact": 88.9
+            "accuracy": 89.8,
+            "exact": 89.8
         },
         "assistant.help": {
             "lines": 7,
@@ -203,8 +203,8 @@
         },
         "music.play": {
             "lines": 3,
-            "accuracy": 66.7,
-            "exact": 66.7
+            "accuracy": 100.0,
+            "exact": 100.0
         },
         "navigate.home": {
             "lines": 4,
@@ -216,8 +216,13 @@
             "accuracy": 100.0,
             "exact": 100.0
         },
+        "navigate.route": {
+            "lines": 1,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
         "navigate.to": {
-            "lines": 85,
+            "lines": 84,
             "accuracy": 100.0,
             "exact": 100.0
         },
@@ -366,10 +371,25 @@
             "accuracy": 100.0,
             "exact": 100.0
         },
+        "web.news": {
+            "lines": 2,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
+        "web.rates": {
+            "lines": 1,
+            "accuracy": 100.0,
+            "exact": 100.0
+        },
         "web.search": {
             "lines": 17,
             "accuracy": 70.6,
             "exact": 70.6
+        },
+        "web.weather": {
+            "lines": 2,
+            "accuracy": 100.0,
+            "exact": 100.0
         },
         "whatsapp.send": {
             "lines": 8,
@@ -392,8 +412,8 @@
             "exact": 100.0
         },
         "(out-of-scope)": {
-            "lines": 322,
-            "accuracy": 96.3
+            "lines": 317,
+            "accuracy": 95.9
         }
     },
     "tags": {
@@ -401,12 +421,12 @@
             "lines": 35,
             "intent": 100.0,
             "exact": 100.0,
-            "rejection": 100.0
+            "rejection": 0.0
         },
         "fem": {
             "lines": 781,
-            "intent": 99.3,
-            "exact": 99.3,
+            "intent": 99.4,
+            "exact": 99.4,
             "rejection": 95.8
         },
         "future": {
@@ -426,8 +446,8 @@
             "rejection": 95.7
         },
         "out-of-scope": {
-            "lines": 322,
-            "rejection": 96.3
+            "lines": 317,
+            "rejection": 95.9
         },
         "plural": {
             "lines": 401,
@@ -457,8 +477,8 @@
             "id": "old-c17",
             "text": "תקריא לי את ההודעות החדשות ואז את ההתראות",
             "expected": "immediate: notifications.read → notifications.read",
-            "got": "not split",
-            "reason": "expected a compound request, but it was not split"
+            "got": "immediate: steps notifications.read → setting.switch (0.87)",
+            "reason": "steps: expected [notifications.read, notifications.read], got [notifications.read, setting.switch]"
         },
         {
             "id": "old-c23",
@@ -499,8 +519,8 @@
             "id": "old-c30",
             "text": "תעיר אותי שעה לפני הזריחה",
             "expected": "immediate: zmanim.get → alarm.set",
-            "got": "automation: trigger trigger.zmanim; steps alarm.set (0.89)",
-            "reason": "kind: expected immediate, got automation; trigger: expected none, got trigger.zmanim; steps: expected [zmanim.get, alarm.set], got [alarm.set]"
+            "got": "not split",
+            "reason": "expected a compound request, but it was not split"
         },
         {
             "id": "old-c32",
@@ -520,15 +540,15 @@
             "id": "old-c34",
             "text": "תמצא את הפגישה של מחר ותנווט לשם",
             "expected": "immediate: calendar.events → navigate.to",
-            "got": "immediate: steps contacts.number → navigate.to (0.82)",
-            "reason": "steps: expected [calendar.events, navigate.to], got [contacts.number, navigate.to]"
+            "got": "immediate: steps music.play → navigate.to (0.82)",
+            "reason": "steps: expected [calendar.events, navigate.to], got [music.play, navigate.to]"
         },
         {
             "id": "old-o73",
             "text": "מתי השקיעה בתל אביב",
             "expected": "zmanim.get",
-            "got": "calls.from 0.65 {\"contact\":{\"query\":\"השקיעה בתל אביב\"}}",
-            "reason": "expected zmanim.get (ranked #4)"
+            "got": "calls.with 0.62 {\"contact\":{\"query\":\"השקיעה בתל אביב\"}}",
+            "reason": "expected zmanim.get (ranked #2)"
         },
         {
             "id": "old-o85",
@@ -542,14 +562,14 @@
             "text": "מה מחכה לי היום",
             "expected": "assistant.morning",
             "got": "calendar.events 0.85 {\"date\":\"2026-12-16\"}",
-            "reason": "expected assistant.morning (ranked #2)"
+            "reason": "expected assistant.morning (ranked #3)"
         },
         {
             "id": "old-o126",
             "text": "מה יש לי היום",
             "expected": "calendar.events",
             "got": "reminders.list 1.00 {\"range\":\"today\"}",
-            "reason": "expected calendar.events (ranked #4)"
+            "reason": "expected calendar.events (ranked #2)"
         },
         {
             "id": "old-o127",
@@ -563,14 +583,14 @@
             "text": "מה יש לי השבוע",
             "expected": "calendar.events",
             "got": "reminders.list 1.00 {\"range\":\"week\"}",
-            "reason": "expected calendar.events (ranked #4)"
+            "reason": "expected calendar.events (ranked #3)"
         },
         {
             "id": "old-o134",
             "text": "אני פנוי מחר בבוקר?",
             "expected": "calendar.events",
-            "got": "alarm.next 0.67",
-            "reason": "expected calendar.events"
+            "got": "nothing",
+            "reason": "nothing was recognized"
         },
         {
             "id": "old-o148",
@@ -590,15 +610,15 @@
             "id": "old-o223",
             "text": "תחזור אליו",
             "expected": "phone.call",
-            "got": "assistant.undo 0.60",
-            "reason": "expected phone.call"
+            "got": "media.control 0.57",
+            "reason": "nothing scored 0.6 or more"
         },
         {
             "id": "old-o226",
             "text": "תחזור לשיחה האחרונה",
             "expected": "phone.call",
             "got": "calls.last 0.75",
-            "reason": "expected phone.call (ranked #3)"
+            "reason": "expected phone.call (ranked #2)"
         },
         {
             "id": "old-o227",
@@ -643,6 +663,13 @@
             "reason": "expected alarm.set (ranked #3)"
         },
         {
+            "id": "old-o321",
+            "text": "תעיר אותי עשר דקות לפני השקיעה",
+            "expected": "alarm.set",
+            "got": "nothing",
+            "reason": "nothing was recognized"
+        },
+        {
             "id": "old-o371",
             "text": "מה הזכרתי לעצמי",
             "expected": "reminders.list",
@@ -654,20 +681,20 @@
             "text": "מי כתב את התנ\"ך",
             "expected": "web.search",
             "got": "notifications.read 0.67",
-            "reason": "expected web.search (ranked #3)"
+            "reason": "expected web.search"
         },
         {
             "id": "old-o440",
             "text": "מה בירת צרפת",
             "expected": "web.search",
             "got": "lists.show 0.96 {\"list\":{\"query\":\"ירת צרפת\"}}",
-            "reason": "expected web.search"
+            "reason": "expected web.search (ranked #3)"
         },
         {
             "id": "old-o441",
             "text": "כמה תושבים יש בישראל",
             "expected": "web.search",
-            "got": "calc.gematria 0.65 {\"text\":\"תושבים יש בישראל\"}",
+            "got": "moovidos.route 0.62 {\"destination\":{\"query\":\"תושבים יש\"}}",
             "reason": "expected web.search"
         },
         {
@@ -682,14 +709,14 @@
             "text": "מי המציא את הטלפון",
             "expected": "web.search",
             "got": "contacts.number 0.67",
-            "reason": "expected web.search (ranked #3)"
+            "reason": "expected web.search"
         },
         {
             "id": "old-o483",
             "text": "כמה זמן נשאר לסוללה",
             "expected": "battery.status",
             "got": "hebcal.next 0.81",
-            "reason": "expected battery.status (ranked #5)"
+            "reason": "expected battery.status (ranked #4)"
         },
         {
             "id": "old-o510",
@@ -699,11 +726,11 @@
             "reason": "param 'mode': expected \"normal\", got \"silent\""
         },
         {
-            "id": "old-o567",
-            "text": "תפעיל את הפלייליסט שלי",
-            "expected": "music.play",
-            "got": "apps.open 0.78 {\"app\":{\"query\":\"הפלייליסט שלי\"}}",
-            "reason": "expected music.play (ranked #4)"
+            "id": "old-o703",
+            "text": "מתי האוטובוס הבא בקו 480",
+            "expected": "not executed",
+            "got": "moovidos.next_line_here 0.99 {\"line\":480}",
+            "reason": "executed moovidos.next_line_here"
         },
         {
             "id": "old-v-oos-נגן-impm-1161",
@@ -794,7 +821,7 @@
             "text": "מה יש לי היום",
             "expected": "calendar.events",
             "got": "reminders.list 1.00 {\"range\":\"today\"}",
-            "reason": "expected calendar.events (ranked #4)"
+            "reason": "expected calendar.events (ranked #2)"
         },
         {
             "id": "old-v-agenda-x-plain-1230",
@@ -815,7 +842,7 @@
             "text": "תראי לי מה יש לי היום",
             "expected": "calendar.events",
             "got": "reminders.list 0.86 {\"range\":\"today\"}",
-            "reason": "expected calendar.events (ranked #4)"
+            "reason": "expected calendar.events (ranked #2)"
         },
         {
             "id": "old-w-brightness-חזק-impf-1741",
@@ -836,84 +863,77 @@
             "text": "היכנס לי את וואטסאפ",
             "expected": "apps.open",
             "got": "lists.add 0.82 {\"item\":\"וואטסאפ\"}",
-            "reason": "expected apps.open (ranked #4)"
+            "reason": "expected apps.open"
         },
         {
             "id": "old-w-app_open-היכנס-impm-2264",
             "text": "היכנס את האפליקציה של יוטיוב",
             "expected": "apps.open",
             "got": "lists.add 0.79 {\"item\":\"האפליקציה\",\"list\":{\"query\":\"יוטיוב\"}}",
-            "reason": "expected apps.open (ranked #5)"
+            "reason": "expected apps.open (ranked #2)"
         },
         {
             "id": "old-w-app_open-היכנס-impf-2265",
             "text": "היכנסי את האפליקציה של יוטיוב",
             "expected": "apps.open",
             "got": "lists.add 0.79 {\"item\":\"האפליקציה\",\"list\":{\"query\":\"יוטיוב\"}}",
-            "reason": "expected apps.open (ranked #5)"
+            "reason": "expected apps.open (ranked #2)"
         },
         {
             "id": "old-w-app_open-היכנס-impf-2266",
             "text": "היכנסי בבקשה את טלגרם",
             "expected": "apps.open",
             "got": "lists.add 0.73 {\"item\":\"טלגרם\"}",
-            "reason": "expected apps.open (ranked #2)"
+            "reason": "expected apps.open (ranked #3)"
         },
         {
             "id": "old-w-app_open-היכנס-futm-2267",
             "text": "תיכנס בבקשה את טלגרם",
             "expected": "apps.open",
-            "got": "lists.add 0.73 {\"item\":\"טלגרם\"}",
+            "got": "skills.open 0.66",
             "reason": "expected apps.open (ranked #2)"
         },
         {
             "id": "old-w-app_open-היכנס-futm-2268",
             "text": "תיכנס לי את וואטסאפ",
             "expected": "apps.open",
-            "got": "lists.add 0.82 {\"item\":\"וואטסאפ\"}",
-            "reason": "expected apps.open (ranked #5)"
+            "got": "skills.open 0.66",
+            "reason": "expected apps.open (ranked #2)"
         },
         {
             "id": "old-w-app_open-היכנס-futf-2269",
             "text": "תיכנסי לי את וואטסאפ",
             "expected": "apps.open",
-            "got": "lists.add 0.82 {\"item\":\"וואטסאפ\"}",
-            "reason": "expected apps.open (ranked #5)"
-        },
-        {
-            "id": "old-w-app_open-היכנס-futf-2270",
-            "text": "תיכנסי את האפליקציה של יוטיוב",
-            "expected": "apps.open",
-            "got": "lists.add 0.79 {\"item\":\"האפליקציה\",\"list\":{\"query\":\"יוטיוב\"}}",
-            "reason": "expected apps.open"
+            "got": "skills.open 0.66",
+            "reason": "expected apps.open (ranked #2)"
         },
         {
             "id": "old-w-app_open-היכנס-futpl-2271",
             "text": "תיכנסו את האפליקציה של יוטיוב",
             "expected": "apps.open",
             "got": "lists.add 0.79 {\"item\":\"האפליקציה\",\"list\":{\"query\":\"יוטיוב\"}}",
-            "reason": "expected apps.open"
+            "reason": "expected apps.open (ranked #2)"
         },
         {
             "id": "old-w-app_open-היכנס-futpl-2272",
             "text": "תיכנסו בבקשה את טלגרם",
             "expected": "apps.open",
             "got": "lists.add 0.73 {\"item\":\"טלגרם\"}",
-            "reason": "expected apps.open (ranked #2)"
+            "reason": "expected apps.open (ranked #3)"
         },
         {
             "id": "old-w-app_open-היכנס-inf-2273",
             "text": "אפשר להיכנס בבקשה את טלגרם",
             "expected": "apps.open",
-            "got": "lists.add 0.72 {\"item\":\"טלגרם\"}",
+            "got": "skills.open 0.65",
             "reason": "expected apps.open (ranked #2)"
         },
         {
             "id": "old-w-app_open-היכנס-inf-2274",
             "text": "אפשר להיכנס לי את וואטסאפ",
             "expected": "apps.open",
-            "got": "lists.add 0.81 {\"item\":\"וואטסאפ\"}",
-            "reason": "expected apps.open"
+            "got": "skills.open 0.65",
+            "reason": "expected apps.open (ranked #5)"
         },
         {
             "id": "old-w-shop_add-x-plain-2565",
