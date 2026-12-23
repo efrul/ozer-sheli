@@ -18,6 +18,7 @@ import io.github.efrul.ozersheli.nlu.slots.SlotWords
 import io.github.efrul.ozersheli.nlu.slots.WhenWords
 import io.github.efrul.ozersheli.nlu.template.CompiledTemplate
 import io.github.efrul.ozersheli.nlu.template.NodeKind
+import io.github.efrul.ozersheli.nlu.template.NodeWords
 import io.github.efrul.ozersheli.nlu.template.PlaceRole
 import io.github.efrul.ozersheli.nlu.template.TemplateNode
 import io.github.efrul.ozersheli.nlu.text.HebrewNormalizer
@@ -853,6 +854,12 @@ internal class Matcher(private val ctx: MatchContext) {
         val parsed: ParsedSlot?,
     )
 
+    /** The [skipCost] of each unit, by the node that it starts at. Every step of every template asks for it. */
+    private val skipCosts: Array<DoubleArray> = Array(lattice.unitsFrom.size) { l ->
+        val units = lattice.unitsFrom[l]
+        DoubleArray(units.size) { skipCost(units[it]) }
+    }
+
     private lateinit var template: CompiledTemplate
     private lateinit var memo: Array<Best?>
     private lateinit var done: BooleanArray
@@ -948,9 +955,12 @@ internal class Matcher(private val ctx: MatchContext) {
             for (s in template.nodes[t].next) best = better(best, advance(template.nodes[s], l))
         }
         // Skip an input unit.
-        for (u in lattice.unitsFrom[l]) {
-            val cost = skipCost(u)
-            if (cost < 0) continue
+        val units = lattice.unitsFrom[l]
+        val costs = skipCosts[l]
+        for (i in units.indices) {
+            val u = units[i]
+            val cost = costs[i]
+            if (cost < 0 || !mayLeaveOut(u)) continue
             val rest = solve(t, u.to) ?: continue
             best =
                 offer(
@@ -976,17 +986,19 @@ internal class Matcher(private val ctx: MatchContext) {
             NodeKind.END -> best = solve(s, l)
 
             NodeKind.WORDS -> {
-                for (u in lattice.unitsFrom[l]) {
+                val units = lattice.unitsFrom[l]
+                for (i in units.indices) {
+                    val u = units[i]
                     if (u.kind != UnitKind.WORD) continue
                     val penalty = wordPenalty(u, node) ?: continue
                     val rest = solve(s, u.to) ?: continue
                     val w = 1.0 - penalty
-                    val content = if (!node.needed || u.key in QUESTION_WORDS) 0 else 1
+                    val content = if (!node.needed || u.key in NodeWords.QUESTION_WORDS) 0 else 1
                     best = offer(best, rest, uM = w, uT = 1.0, rM = w, rT = 1.0, literals = 1, contentWords = content)
                 }
                 if (!skips(node)) return best
                 // Only a word that says which tool this is counts as missed ("תחנה", "גימטריה"), not "זה" of "מי זה".
-                val distinctive = if (node.keys.all { it in QUESTION_WORDS }) 0 else 1
+                val distinctive = if (node.tells) 1 else 0
                 solve(s, l)?.let { best = offer(best, it, rT = WORD_WEIGHT, missedWords = distinctive, missed = 1) }
             }
 
@@ -1349,20 +1361,24 @@ internal class Matcher(private val ctx: MatchContext) {
         return out.filter { it.isNotEmpty() }
     }
 
+    /** Whether this template may skip [u] at its cost: a filler is one only for its own pack, and a name is read whole. */
+    private fun mayLeaveOut(u: LatticeUnit): Boolean = when (u.kind) {
+        UnitKind.PUNCT -> true
+        UnitKind.FILLER -> u.filler!!.ownedBy(scope)
+        UnitKind.PROCLITIC, UnitKind.WORD -> !onlyApp
+    }
+
+    /** What it costs to skip [u], in any template that may ([mayLeaveOut]); below 0 when none may. */
     private fun skipCost(u: LatticeUnit): Double = when (u.kind) {
         UnitKind.PUNCT -> 0.0
 
         UnitKind.FILLER -> {
             val f = u.filler!!
-            if (!f.ownedBy(scope)) {
-                -1.0
-            } else {
-                val proclitics = if (f.lastIsProclitic) 1 else 0
-                FILLER_COST * (f.keys.size - proclitics) + LIGHT_PROCLITIC * proclitics
-            }
+            val proclitics = if (f.lastIsProclitic) 1 else 0
+            FILLER_COST * (f.keys.size - proclitics) + LIGHT_PROCLITIC * proclitics
         }
 
-        UnitKind.PROCLITIC -> if (u.weak || onlyApp) {
+        UnitKind.PROCLITIC -> if (u.weak) {
             -1.0
         } else {
             u.key.sumOf {
@@ -1379,7 +1395,7 @@ internal class Matcher(private val ctx: MatchContext) {
         // A word that carries a value costs more to leave out than one that does not (U12): a reading that skips
         // "לעשרים" or "אתמול" ranks below one that skips a word with no value.
         UnitKind.WORD -> when {
-            onlyApp || u.join || ctx.afterEvery(u.from) || ctx.negatesCommand(u) -> -1.0
+            u.join || ctx.afterEvery(u.from) || ctx.negatesCommand(u) -> -1.0
             ctx.isValueWord(u.text) -> WORD_WEIGHT + VALUE_WORD_EXTRA
             else -> WORD_WEIGHT
         }
@@ -1497,12 +1513,6 @@ internal class Matcher(private val ctx: MatchContext) {
 
         /** The letter that starts a clause: "שהפגישה עברה". */
         const val CLAUSE = 'ש'
-
-        /** Words that ask, or only link them, and so say nothing about which tool a request is for. */
-        private val QUESTION_WORDS: Set<String> = setOf(
-            "מתי", "כמה", "מה", "מי", "איזה", "איזו", "אילו", "איפה", "למה", "האם", "באיזה", "באיזו", "בכמה",
-            "לאן", "מאיפה", "זה", "זאת", "יוצא", "יוצאת", "שווה", "יש", "עוד", "זמן", "דקות", "שעה",
-        ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
 
         /** Values that a request to any tool may have: they do not say which one it is for. */
         private val WHEN_TYPES: Set<SlotType> =

@@ -46,6 +46,9 @@ internal class TemplateNode(
     /** Skeleton keys ([HebrewNormalizer.skeleton]) of [keys], for ktiv male/haser variants. */
     val skeletons: Set<String> = words.skeletons
 
+    /** Whether one of [keys] says which tool a request is for ([NodeWords.tells]). */
+    val tells: Boolean = words.tells
+
     var next: IntArray = IntArray(0)
 
     /** For a proclitic node: a slot may follow it directly, so it can also take unvalidated ("weak") splits. */
@@ -75,7 +78,16 @@ internal class TemplateNode(
 internal class NodeWords(val keys: Set<String>) {
     val skeletons: Set<String> = keys.mapTo(LinkedHashSet()) { HebrewNormalizer.skeleton(it) }.toSet()
 
+    /** Whether one of them is more than a question word. Kept, as every step of the matcher asks it. */
+    val tells: Boolean = keys.any { it !in QUESTION_WORDS }
+
     companion object {
+        /** Words that ask, or only link them, and so say nothing about which tool a request is for. */
+        val QUESTION_WORDS: Set<String> = setOf(
+            "מתי", "כמה", "מה", "מי", "איזה", "איזו", "אילו", "איפה", "למה", "האם", "באיזה", "באיזו", "בכמה",
+            "לאן", "מאיפה", "זה", "זאת", "יוצא", "יוצאת", "שווה", "יש", "עוד", "זמן", "דקות", "שעה",
+        ).mapTo(HashSet()) { HebrewNormalizer.key(it) }
+
         val NONE = NodeWords(emptySet())
     }
 }
