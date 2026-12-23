@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -45,6 +46,7 @@ import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.state.GlanceStateDefinition
 import androidx.glance.state.PreferencesGlanceStateDefinition
+import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import io.github.efrul.ozersheli.data.action.ActionCatalog
@@ -56,11 +58,16 @@ import io.github.efrul.ozersheli.widgets.config.WidgetContact
 import io.github.efrul.ozersheli.widgets.config.WidgetKind
 import io.github.efrul.ozersheli.widgets.config.WidgetSettings
 import io.github.efrul.ozersheli.widgets.style.AccentButton
+import io.github.efrul.ozersheli.widgets.style.CellGrid
 import io.github.efrul.ozersheli.widgets.style.ItemSurface
+import io.github.efrul.ozersheli.widgets.style.TextRoom
+import io.github.efrul.ozersheli.widgets.style.Tiles
 import io.github.efrul.ozersheli.widgets.style.WidgetFrame
+import io.github.efrul.ozersheli.widgets.style.WidgetHeader
 import io.github.efrul.ozersheli.widgets.style.WidgetText
 import io.github.efrul.ozersheli.widgets.style.WidgetTheme
-import io.github.efrul.ozersheli.widgets.style.largeText
+import io.github.efrul.ozersheli.widgets.style.largestText
+import io.github.efrul.ozersheli.widgets.style.rememberTextRoom
 import io.github.efrul.ozersheli.widgets.style.tapTarget
 import io.github.efrul.ozersheli.widgets.style.widgetPalette
 import io.github.efrul.ozersheli.widgets.widgetDependencies
@@ -70,16 +77,37 @@ import kotlinx.coroutines.flow.map
 /**
  * What a widget that listens for one tool listens for (U35, docs/design/widgets.md): the action of the catalog it runs
  * (`ActionDoes.Listen`), so the assistant sends what is said to that tool only, and how it asks.
+ *
+ * @property icon beside its words; [alone], the filled one, is all of a 1×1 widget.
  */
 internal enum class Listening(
     val actionId: String,
     @DrawableRes val icon: Int,
+    @DrawableRes val alone: Int,
     @StringRes val label: Int,
     @StringRes val prompt: Int,
 ) {
-    DICTATE(ActionCatalog.DICTATE, OzerIcons.Note, R.string.widget_dictate_label, R.string.widget_dictate_prompt),
-    DIAL(ActionCatalog.DIAL, OzerIcons.Call, R.string.widget_dial_label, R.string.widget_dial_prompt),
-    SONG(ActionCatalog.SONG, OzerIcons.Music, R.string.widget_song_label, R.string.widget_song_prompt),
+    DICTATE(
+        ActionCatalog.DICTATE,
+        OzerIcons.Dictate,
+        OzerIcons.Dictate,
+        R.string.widget_dictate_label,
+        R.string.widget_dictate_prompt,
+    ),
+    DIAL(
+        ActionCatalog.DIAL,
+        OzerIcons.Call,
+        OzerIcons.CallFilled,
+        R.string.widget_dial_label,
+        R.string.widget_dial_prompt,
+    ),
+    SONG(
+        ActionCatalog.SONG,
+        OzerIcons.Music,
+        OzerIcons.Music,
+        R.string.widget_song_label,
+        R.string.widget_song_prompt,
+    ),
     ;
 
     /** Opens the assistant listening for this tool: only the action's id goes in the intent. */
@@ -89,6 +117,7 @@ internal enum class Listening(
 /** The base of the three: the instance's style, and [content] in it. */
 abstract class ListenWidget internal constructor(private val listening: Listening) : GlanceAppWidget() {
     override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
+    override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val settings = context.widgetDependencies().settings
@@ -108,30 +137,19 @@ abstract class ListenWidget internal constructor(private val listening: Listenin
             WidgetTheme(WidgetSettings(), AppearanceSettings()) { ListenContent(listening, sample, direct = false) }
         }
     }
-
-    internal companion object {
-        val SINGLE = DpSize(40.dp, 40.dp)
-        val BAR = DpSize(180.dp, 40.dp)
-
-        /** "חיוג" with its contacts: a bar and a row of contacts under it need a bit more than two rows' minimum. */
-        val CARD = DpSize(250.dp, 130.dp)
-    }
 }
 
-/** "הכתבה" (1×1): listens for a new note right away. */
-class DictateWidget : ListenWidget(Listening.DICTATE) {
-    override val sizeMode: SizeMode = SizeMode.Responsive(setOf(SINGLE))
-}
+/** "הכתבה": listens for a new note right away. An icon in a shape, with its name where it is wider. */
+class DictateWidget : ListenWidget(Listening.DICTATE)
 
-/** "חיוג" (1×1, 4×1, 4×2): listens for the name of a contact; at 4×2 the contacts chosen in its configuration too. */
-class DialWidget : ListenWidget(Listening.DIAL) {
-    override val sizeMode: SizeMode = SizeMode.Responsive(setOf(SINGLE, BAR, CARD))
-}
+/**
+ * "חיוג": listens for the name of a contact. An icon in a shape, a bar that asks where there is room for the question,
+ * and from two rows of cells the contacts chosen in its configuration too.
+ */
+class DialWidget : ListenWidget(Listening.DIAL)
 
 /** "שיר" (4×1): listens for a song, a singer or an album, to play in the music player. */
-class SongWidget : ListenWidget(Listening.SONG) {
-    override val sizeMode: SizeMode = SizeMode.Responsive(setOf(BAR))
-}
+class SongWidget : ListenWidget(Listening.SONG)
 
 class DictateWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = DictateWidget()
@@ -148,12 +166,18 @@ class SongWidgetReceiver : GlanceAppWidgetReceiver() {
 @Composable
 private fun ListenContent(listening: Listening, settings: WidgetSettings, direct: Boolean) {
     val size = LocalSize.current
-    val card = size.height >= ListenWidget.CARD.height && size.width >= ListenWidget.CARD.width
+    val wide = size.width >= size.height * WIDE
     when {
-        listening == Listening.DIAL && card -> DialCard(settings.contacts, direct)
+        listening == Listening.DIAL && size.width >= CARD.width && size.height >= CARD.height ->
+            DialCard(settings.contacts, direct, size)
 
-        size.width >= ListenWidget.BAR.width ->
-            WidgetFrame(GlanceModifier.padding(horizontal = 4.dp), pill = true) { ListenBar(listening) }
+        listening == Listening.DICTATE && wide -> ListenPill(listening)
+
+        size.width >= BAR -> WidgetFrame(GlanceModifier.padding(horizontal = 4.dp), pill = true) {
+            ListenBar(listening, room = size.width - 8.dp)
+        }
+
+        wide -> ListenPill(listening)
 
         else -> ListenButton(listening, settings)
     }
@@ -169,62 +193,109 @@ internal fun callIntent(contact: WidgetContact, direct: Boolean): Intent =
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
 /**
- * "חיוג" at 4×2, as in the sketch `widgets-act`: its name, the bar that listens for a contact, and the chosen contacts,
- * each a letter in a shape over the name. Without any, a line says where to choose them.
+ * "חיוג" from two rows of cells, as in the sketch `widgets-act`: its name where there is room for it, the bar that listens
+ * for a contact, and the chosen contacts, each a letter in a circle over the name, as large as fits. Without any, a line
+ * says where to choose them.
  */
 @Composable
-private fun DialCard(contacts: List<WidgetContact>, direct: Boolean) {
+private fun DialCard(contacts: List<WidgetContact>, direct: Boolean, size: DpSize) {
     val context = LocalContext.current
     val palette = widgetPalette
-    val large = largeText()
+    val room = rememberTextRoom()
+    val inner = DpSize(size.width - 20.dp, size.height - 16.dp)
+    val names = contacts.take(WidgetSettings.MAX_CONTACTS).map { it.name }
+    val header = room.line(15.sp, FontWeight.Bold) + 6.dp
+    val under = DpSize(inner.width, inner.height - MIC_BAR - 6.dp)
+    val titled = DpSize(under.width, under.height - header)
+    val most = ContactFit.of(names, under, room)
+    val fit = ContactFit.of(names, titled, room)
+    // The title makes room for more contacts, and is not needed where the bar itself says it.
+    val title = asks(Listening.DIAL, inner.width, DIAL_MIC) &&
+        fit.grid.cells.coerceAtMost(names.size) >= most.grid.cells.coerceAtMost(names.size)
+    val shown = if (title) fit else most
     WidgetFrame(GlanceModifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
         Column(GlanceModifier.fillMaxSize()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (!large) {
-                    Image(
-                        provider = ImageProvider(OzerIcons.Call),
-                        contentDescription = null,
-                        modifier = GlanceModifier.size(18.dp),
-                        colorFilter = ColorFilter.tint(palette.content),
-                    )
-                    Spacer(GlanceModifier.width(6.dp))
-                }
-                Text(
-                    text = context.getString(R.string.widget_dial_label),
-                    style = WidgetText.title(palette.content, 15.sp),
-                    maxLines = 1,
+            if (title) {
+                WidgetHeader(
+                    icon = OzerIcons.Call,
+                    title = context.getString(R.string.widget_dial_label),
+                    onClick = actionStartActivity(Listening.DIAL.intent(context)),
+                    room = inner.width,
+                    size = 15,
                 )
+                Spacer(GlanceModifier.height(6.dp))
             }
-            Spacer(GlanceModifier.height(6.dp))
-            ItemSurface(GlanceModifier.fillMaxWidth().height(48.dp), pill = true) {
-                ListenBar(Listening.DIAL, mic = 40.dp, onItem = true)
+            ItemSurface(GlanceModifier.fillMaxWidth().height(MIC_BAR), pill = true) {
+                ListenBar(Listening.DIAL, room = inner.width, mic = DIAL_MIC, onItem = true)
             }
             Spacer(GlanceModifier.height(6.dp))
             if (contacts.isEmpty()) {
+                val choose = context.getString(R.string.widget_dial_choose)
+                val text = largestText(11, 14) {
+                    val height = (if (title) titled else under).height
+                    room.height(choose, it, FontWeight.Medium, inner.width) <= height &&
+                        room.wordWidth(choose, it, FontWeight.Medium) <= inner.width
+                }
                 Box(GlanceModifier.fillMaxWidth().defaultWeight(), contentAlignment = Alignment.Center) {
                     Text(
-                        text = context.getString(R.string.widget_dial_choose),
-                        style = WidgetText.label(palette.contentVariant).copy(textAlign = TextAlign.Center),
-                        maxLines = 2,
+                        text = choose,
+                        style = WidgetText.label(palette.contentVariant, text).copy(textAlign = TextAlign.Center),
                     )
                 }
             } else {
-                Row(GlanceModifier.fillMaxWidth().defaultWeight(), verticalAlignment = Alignment.CenterVertically) {
-                    contacts.take(WidgetSettings.MAX_CONTACTS).forEachIndexed { index, contact ->
-                        ContactButton(contact, index, direct, GlanceModifier.defaultWeight())
-                    }
-                    repeat(WidgetSettings.MAX_CONTACTS - contacts.size.coerceAtMost(WidgetSettings.MAX_CONTACTS)) {
-                        Spacer(GlanceModifier.defaultWeight())
-                    }
+                Tiles(contacts.take(WidgetSettings.MAX_CONTACTS), shown.grid, 4.dp, aligned = true) {
+                        index,
+                        contact,
+                        it,
+                    ->
+                    ContactButton(contact, index, direct, shown, it)
                 }
             }
         }
     }
 }
 
+/** How the contacts are set out: their [grid], the size of a circle and the size of a name. */
+private data class ContactFit(val grid: CellGrid, val circle: Dp, val text: TextUnit) {
+    companion object {
+        /** The most of [names] in [size], whole when they can be, and then with the largest circles. */
+        fun of(names: List<String>, size: DpSize, room: TextRoom): ContactFit {
+            fun whole(text: TextUnit, width: Dp) = names.all { room.width(it, text, FontWeight.Medium) <= width }
+            fun circle(grid: CellGrid, text: TextUnit) = minOf(
+                grid.cell.height - room.line(text, FontWeight.Medium) - UNDER_CIRCLE * 2,
+                grid.cell.width,
+                LARGEST,
+            )
+
+            val count = names.size.coerceAtLeast(1)
+            val grids = CellGrid.choices(count, size, 4.dp).filter { circle(it, LEAST_NAME) >= CIRCLE }
+            val grid = grids.maxWithOrNull(
+                compareBy(
+                    { whole(LEAST_NAME, it.cell.width) },
+                    { it.cells.coerceAtMost(count) },
+                    { circle(it, LEAST_NAME) },
+                    { it.columns },
+                ),
+            ) ?: CellGrid(1, 1, size)
+            val text = largestText(12, 16) { circle(grid, it) >= CIRCLE && whole(it, grid.cell.width) }
+            return ContactFit(grid, circle(grid, text).coerceAtLeast(0.dp), text)
+        }
+
+        private val CIRCLE = 36.dp
+        private val LARGEST = 64.dp
+        private val LEAST_NAME = 12.sp
+    }
+}
+
 /** One contact: the first letter of the name in the [index]-th container color, over the name. */
 @Composable
-private fun ContactButton(contact: WidgetContact, index: Int, direct: Boolean, modifier: GlanceModifier) {
+private fun ContactButton(
+    contact: WidgetContact,
+    index: Int,
+    direct: Boolean,
+    fit: ContactFit,
+    modifier: GlanceModifier,
+) {
     val context = LocalContext.current
     val palette = widgetPalette
     val (tone, onTone) = palette.container(index)
@@ -238,7 +309,7 @@ private fun ContactButton(contact: WidgetContact, index: Int, direct: Boolean, m
     ) {
         Box(
             modifier = GlanceModifier
-                .size(36.dp)
+                .size(fit.circle)
                 .background(
                     imageProvider = ImageProvider(R.drawable.widget_shape_circle),
                     alpha = tone.alpha,
@@ -247,12 +318,13 @@ private fun ContactButton(contact: WidgetContact, index: Int, direct: Boolean, m
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            Text(text = contact.name.take(1), style = WidgetText.title(onTone, 16.sp), maxLines = 1)
+            val letter = (fit.circle.value * LETTER / LocalContext.current.resources.configuration.fontScale).sp
+            Text(text = contact.name.take(1), style = WidgetText.title(onTone, letter), maxLines = 1)
         }
-        Spacer(GlanceModifier.height(2.dp))
+        Spacer(GlanceModifier.height(UNDER_CIRCLE))
         Text(
             text = contact.name,
-            style = WidgetText.label(palette.content, 12.sp).copy(textAlign = TextAlign.Center),
+            style = WidgetText.label(palette.content, fit.text).copy(textAlign = TextAlign.Center),
             maxLines = 1,
         )
     }
@@ -264,11 +336,10 @@ private fun sampleContacts(context: Context): List<WidgetContact> =
         WidgetContact(name, "0500000${index}0")
     }
 
-/** 1×1: the tool's icon in an M3E shape, with a mic, so it is clear that it listens. */
+/** About a square: the tool's icon in an M3E shape, as the icon it can also be on the home screen. */
 @Composable
 private fun ListenButton(listening: Listening, settings: WidgetSettings) {
     val context = LocalContext.current
-    val palette = widgetPalette
     val kind = if (listening == Listening.DIAL) WidgetKind.DIAL else WidgetKind.DICTATE
     WidgetFrame(
         modifier = GlanceModifier.tapTarget(
@@ -278,32 +349,59 @@ private fun ListenButton(listening: Listening, settings: WidgetSettings) {
         shape = settings.shape ?: kind.defaultShape,
         contentAlignment = Alignment.Center,
     ) {
+        Image(
+            provider = ImageProvider(listening.alone),
+            contentDescription = null,
+            modifier = GlanceModifier.size(LocalSize.current.run { minOf(width, height) } * ICON),
+            colorFilter = ColorFilter.tint(widgetPalette.accent),
+        )
+    }
+}
+
+/** Wider than high, with no room for a question: the tool's icon and its name in a pill. */
+@Composable
+private fun ListenPill(listening: Listening) {
+    val context = LocalContext.current
+    val palette = widgetPalette
+    val size = LocalSize.current
+    val room = rememberTextRoom()
+    val label = context.getString(listening.label)
+    val icon = minOf(size.height * PILL_ICON, 40.dp)
+    val text = largestText(12, 24) {
+        room.width(label, it, FontWeight.Bold) <= size.width - icon - 36.dp &&
+            room.line(it) <= size.height * PILL_ICON * 1.5f
+    }
+    WidgetFrame(
+        modifier = GlanceModifier.tapTarget(actionStartActivity(listening.intent(context)), label),
+        pill = true,
+        contentAlignment = Alignment.Center,
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Image(
-                provider = ImageProvider(listening.icon),
+                provider = ImageProvider(listening.alone),
                 contentDescription = null,
-                modifier = GlanceModifier.size(26.dp),
+                modifier = GlanceModifier.size(icon),
                 colorFilter = ColorFilter.tint(palette.accent),
             )
-            Image(
-                provider = ImageProvider(OzerIcons.MicFilled),
-                contentDescription = null,
-                modifier = GlanceModifier.size(16.dp),
-                colorFilter = ColorFilter.tint(palette.accent),
-            )
+            Spacer(GlanceModifier.width(8.dp))
+            Text(text = label, style = WidgetText.title(palette.content, text), maxLines = 1)
         }
     }
 }
 
 /**
- * 4×1: a bar that asks ("איזה שיר לנגן?"), with the tool's icon and the mic, as the command bar, on the pill it is put
- * on: the widget's own, or an item's ([onItem]). The whole bar starts listening. With large text the icon makes room
- * for the question.
+ * A bar that asks ("איזה שיר לנגן?"), with the tool's icon and the mic, as the command bar, on the pill it is put on: the
+ * widget's own, or an item's ([onItem]). The whole bar starts listening. In its [room] the icon makes way for the
+ * question, and the question for the tool's name.
  */
 @Composable
-private fun ListenBar(listening: Listening, mic: Dp = 48.dp, onItem: Boolean = false) {
+private fun ListenBar(listening: Listening, room: Dp, mic: Dp = 48.dp, onItem: Boolean = false) {
     val context = LocalContext.current
     val palette = widgetPalette
+    val texts = rememberTextRoom()
+    val width = room - mic - BAR_SIDES
+    val words = context.getString(if (asks(listening, room, mic)) listening.prompt else listening.label)
+    val size = largestText(13, 16) { texts.width(words, it) <= width }
     val listen = actionStartActivity(listening.intent(context))
     val text = if (onItem) palette.onItem else palette.content
     val icon = if (onItem) palette.onItemVariant else palette.contentVariant
@@ -314,7 +412,7 @@ private fun ListenBar(listening: Listening, mic: Dp = 48.dp, onItem: Boolean = f
             .tapTarget(listen, context.getString(listening.prompt)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (!largeText()) {
+        if (texts.width(words, size) + 30.dp <= width) {
             Spacer(GlanceModifier.width(8.dp))
             Image(
                 provider = ImageProvider(listening.icon),
@@ -325,11 +423,7 @@ private fun ListenBar(listening: Listening, mic: Dp = 48.dp, onItem: Boolean = f
         }
         Spacer(GlanceModifier.width(10.dp))
         Box(GlanceModifier.defaultWeight().fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
-            Text(
-                text = context.getString(listening.prompt),
-                style = WidgetText.body(text, 16.sp),
-                maxLines = 1,
-            )
+            Text(text = words, style = WidgetText.body(text, size), maxLines = 1)
         }
         AccentButton(
             icon = OzerIcons.MicFilled,
@@ -339,3 +433,24 @@ private fun ListenBar(listening: Listening, mic: Dp = 48.dp, onItem: Boolean = f
         )
     }
 }
+
+/** Whether a bar of [room] with a [mic] has room for the question. */
+@Composable
+private fun asks(listening: Listening, room: Dp, mic: Dp): Boolean =
+    rememberTextRoom().width(LocalContext.current.getString(listening.prompt), 13.sp) <= room - mic - BAR_SIDES
+
+/** From this width a bar asks its question, and from this size "חיוג" shows contacts. */
+private val BAR = 180.dp
+private val CARD = DpSize(110.dp, 130.dp)
+private val MIC_BAR = 48.dp
+private val DIAL_MIC = 40.dp
+private val UNDER_CIRCLE = 2.dp
+private val BAR_SIDES = 18.dp
+
+/** So much wider than high, an icon in a shape would leave most of the widget empty. */
+private const val WIDE = 1.3f
+
+/** The icon in a shape, of the shape's side; in a pill, of its height; and the letter in a contact's circle. */
+private const val ICON = 0.46f
+private const val PILL_ICON = 0.36f
+private const val LETTER = 0.44f

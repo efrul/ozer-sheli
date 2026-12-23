@@ -11,6 +11,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.MutablePreferences
@@ -48,6 +50,7 @@ import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.state.GlanceStateDefinition
 import androidx.glance.state.PreferencesGlanceStateDefinition
+import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
@@ -65,6 +68,7 @@ import io.github.efrul.ozersheli.widgets.style.WidgetFrame
 import io.github.efrul.ozersheli.widgets.style.WidgetText
 import io.github.efrul.ozersheli.widgets.style.WidgetTheme
 import io.github.efrul.ozersheli.widgets.style.largeText
+import io.github.efrul.ozersheli.widgets.style.rememberTextRoom
 import io.github.efrul.ozersheli.widgets.style.tapTarget
 import io.github.efrul.ozersheli.widgets.style.widgetPalette
 import io.github.efrul.ozersheli.widgets.widgetDependencies
@@ -209,12 +213,17 @@ private fun MonthContent(month: WidgetMonth?, today: LocalDate) {
                 title = context.getString(R.string.widget_month_label),
                 hint = context.getString(R.string.widget_month_open),
                 onClick = actionStartActivity(WidgetIntents.openCalendar(context, today)),
+                room = LocalSize.current,
             )
         }
         return
     }
-    val room = LocalSize.current.height - PADDING * 2 - HEADER - HEADER_GAP - WEEKDAYS
-    val texts = DayTexts(tile = room / month.weeks.size - DAY_GAP * 2, both = month.subtitle != null)
+    val size = LocalSize.current
+    val days = size.height - PADDING * 2 - HEADER - HEADER_GAP - WEEKDAYS
+    val tile = DpSize((size.width - PADDING * 2) / WEEK - DAY_GAP * 2, days / month.weeks.size - DAY_GAP * 2)
+    val room = rememberTextRoom()
+    val widest = remember(month) { month.weeks.flatten().maxOf { room.aspect(it.main, FontWeight.Bold) } }
+    val texts = DayTexts(tile, both = month.subtitle != null, widest)
     WidgetFrame(GlanceModifier.padding(PADDING)) {
         Column(GlanceModifier.fillMaxSize()) {
             Header(month, today)
@@ -287,6 +296,7 @@ private val HEADER_GAP = 4.dp
 /** As in `layout/widget_month_grid` and `layout/widget_month_day`: the names of the days, and around a day's tile. */
 private val WEEKDAYS = 17.dp
 private val DAY_GAP = 1.dp
+private const val WEEK = 7
 
 /** The picker preview's month, December 2026, with its Hebrew dates, Chanuka and a few events. */
 private fun sampleMonth(context: Context, today: LocalDate): WidgetMonth {

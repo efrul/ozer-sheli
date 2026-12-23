@@ -12,6 +12,7 @@ import android.widget.RemoteViews
 import androidx.annotation.IdRes
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.glance.unit.ColorProvider
@@ -158,13 +159,17 @@ private fun MarkColors.of(mark: WidgetMark): ColorProvider = when (mark) {
 }
 
 /**
- * The sizes of what is written in a day whose tile is [tile] high: parts of it, as on the calendar, whatever the size of
- * the phone's text, so that nothing is cut. Where the two dates of a day do not fit, the main one stays.
+ * The sizes of what is written in a day that has a [tile]: parts of its height, as on the calendar, whatever the size of
+ * the phone's text, so that nothing is cut, and no wider than it. Where the two dates of a day do not fit, the main one
+ * stays.
+ *
+ * @param widest how wide the widest main date is for each unit of its size ("כ״ט" is wider than "29").
  */
-internal class DayTexts(tile: Dp, both: Boolean) {
-    val showOther = both && tile >= LOWEST_FOR_BOTH
-    val main: Dp = (if (showOther) tile * MAIN else tile * ALONE).coerceIn(9.dp, 19.dp)
-    val other: Dp = (tile * OTHER).coerceIn(7.5.dp, 13.dp)
+internal class DayTexts(tile: DpSize, both: Boolean, widest: Float) {
+    val showOther = both && tile.height >= LOWEST_FOR_BOTH
+    val main: Dp = minOf(tile.height * (if (showOther) MAIN else ALONE), tile.width * ACROSS / widest)
+        .coerceIn(9.dp, 19.dp)
+    val other: Dp = (tile.height * OTHER).coerceIn(7.5.dp, 13.dp)
     val weekday: Dp = 11.dp
 
     private companion object {
@@ -172,5 +177,8 @@ internal class DayTexts(tile: Dp, both: Boolean) {
         const val MAIN = 0.37f
         const val OTHER = 0.25f
         const val ALONE = 0.48f
+
+        /** Of the width of a day, so that the dates of two days do not touch. */
+        const val ACROSS = 0.88f
     }
 }

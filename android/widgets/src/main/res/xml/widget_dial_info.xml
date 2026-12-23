@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Dial (U35): 1x1 (a shaped button) or 4x1 (a bar that asks whom to call). Both open the assistant listening for
-  a contact only. Home screen only.
+  Dial (U35): 1x1 (a shaped button), 4x1 (a bar that asks whom to call), and from 2x2 the chosen contacts too. The
+  button and the bar open the assistant listening for a contact only. Home screen only.
 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:configure="io.github.efrul.ozersheli.widgets.config.WidgetConfigActivity"
@@ -11,8 +11,7 @@
     android:minHeight="40dp"
     android:minResizeWidth="40dp"
     android:minResizeHeight="40dp"
-    android:maxResizeHeight="110dp"
-    android:previewImage="@drawable/widget_preview_command_bar_image"
+    android:previewImage="@drawable/widget_preview_dial_image"
     android:previewLayout="@layout/widget_dial_preview"
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="1"

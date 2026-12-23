@@ -9,7 +9,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
@@ -24,19 +23,12 @@ import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.provideContent
 import androidx.glance.currentState
 import androidx.glance.layout.Alignment
-import androidx.glance.layout.Column
-import androidx.glance.layout.Row
-import androidx.glance.layout.Spacer
-import androidx.glance.layout.fillMaxHeight
-import androidx.glance.layout.fillMaxSize
-import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.state.GlanceStateDefinition
 import androidx.glance.state.PreferencesGlanceStateDefinition
-import androidx.glance.text.Text
 import io.github.efrul.ozersheli.data.model.ListSummary
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
@@ -46,25 +38,32 @@ import io.github.efrul.ozersheli.widgets.config.CaptureAction
 import io.github.efrul.ozersheli.widgets.config.WidgetKind
 import io.github.efrul.ozersheli.widgets.config.WidgetSettings
 import io.github.efrul.ozersheli.widgets.list.target
+import io.github.efrul.ozersheli.widgets.style.CellGrid
 import io.github.efrul.ozersheli.widgets.style.ItemSurface
+import io.github.efrul.ozersheli.widgets.style.TileContent
+import io.github.efrul.ozersheli.widgets.style.TileFit
+import io.github.efrul.ozersheli.widgets.style.TileWords
+import io.github.efrul.ozersheli.widgets.style.Tiles
 import io.github.efrul.ozersheli.widgets.style.Tone
 import io.github.efrul.ozersheli.widgets.style.WidgetFrame
-import io.github.efrul.ozersheli.widgets.style.WidgetText
 import io.github.efrul.ozersheli.widgets.style.WidgetTheme
-import io.github.efrul.ozersheli.widgets.style.largeText
+import io.github.efrul.ozersheli.widgets.style.canTouch
+import io.github.efrul.ozersheli.widgets.style.isOneCell
+import io.github.efrul.ozersheli.widgets.style.rememberTextRoom
 import io.github.efrul.ozersheli.widgets.style.tapTarget
+import io.github.efrul.ozersheli.widgets.style.tiles
 import io.github.efrul.ozersheli.widgets.style.widgetPalette
 import io.github.efrul.ozersheli.widgets.widgetDependencies
 import kotlinx.coroutines.flow.first
 
 /**
- * The quick capture widget (1×1, 2×1, 2×2; docs/design/widgets.md): note, reminder, add to a list and speak. At
- * 1×1 it is one icon in an M3E shape that does what the configuration chose; at 2×1 it offers a note and a
- * reminder; at 2×2 all four, as a grid, or as a column of pills when the cell is tall.
+ * The quick capture widget (docs/design/widgets.md): note, reminder, add to a list and speak. At 1×1 it is one icon in an
+ * M3E shape that does what the configuration chose; at any larger size it has as many of the four as fit, in this order,
+ * in rows and columns that suit it.
  */
 class QuickCaptureWidget : GlanceAppWidget() {
     override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
-    override val sizeMode: SizeMode = SizeMode.Responsive(setOf(SINGLE, PAIR, GRID, TALL))
+    override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val deps = context.widgetDependencies()
@@ -82,13 +81,6 @@ class QuickCaptureWidget : GlanceAppWidget() {
         provideContent {
             WidgetTheme(WidgetSettings(), AppearanceSettings()) { CaptureContent(WidgetSettings(), emptyList()) }
         }
-    }
-
-    internal companion object {
-        val SINGLE = DpSize(40.dp, 40.dp)
-        val PAIR = DpSize(110.dp, 40.dp)
-        val GRID = DpSize(110.dp, 110.dp)
-        val TALL = DpSize(110.dp, 180.dp)
     }
 }
 
@@ -115,107 +107,42 @@ internal enum class Capture(@DrawableRes val icon: Int, @StringRes val label: In
 
 @Composable
 private fun CaptureContent(settings: WidgetSettings, lists: List<ListSummary>) {
+    val context = LocalContext.current
     val size = LocalSize.current
-    when {
-        size.height >= QuickCaptureWidget.TALL.height -> WidgetFrame(GlanceModifier.padding(8.dp)) {
-            Column(GlanceModifier.fillMaxSize()) {
-                Capture.entries.forEachIndexed { index, capture ->
-                    if (index > 0) Spacer(GlanceModifier.height(6.dp))
-                    CaptureButton(capture, lists, filled = index == 0, pill = true, GlanceModifier.defaultWeight())
-                }
-            }
+    if (size.isOneCell) {
+        SingleCapture(settings)
+        return
+    }
+    val inner = DpSize(size.width - FRAME * 2, size.height - FRAME * 2)
+    val grid = CellGrid.most(Capture.entries.size, inner, GAP) { it.cell.canTouch } ?: CellGrid(1, 1, inner)
+    val words = Capture.entries.map { TileWords(context.getString(it.label)) }
+    // What the icons mean is clear without their names, where these do not fit.
+    val fit = rememberTextRoom().tiles(words.take(grid.cells), grid.cell, iconFirst = true)
+    WidgetFrame(GlanceModifier.padding(FRAME)) {
+        Tiles(Capture.entries, grid, GAP) { index, capture, modifier ->
+            CaptureButton(capture, lists, filled = index == 0, fit = fit, modifier = modifier)
         }
-
-        size.height >= QuickCaptureWidget.GRID.height -> WidgetFrame(GlanceModifier.padding(8.dp)) {
-            Column(GlanceModifier.fillMaxSize()) {
-                Capture.entries.chunked(2).forEachIndexed { row, pair ->
-                    if (row > 0) Spacer(GlanceModifier.height(6.dp))
-                    Row(GlanceModifier.fillMaxWidth().defaultWeight()) {
-                        pair.forEachIndexed { index, capture ->
-                            if (index > 0) Spacer(GlanceModifier.width(6.dp))
-                            CaptureButton(
-                                capture = capture,
-                                lists = lists,
-                                filled = row == 0 && index == 0,
-                                pill = false,
-                                modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        size.width >= QuickCaptureWidget.PAIR.width -> WidgetFrame(GlanceModifier.padding(6.dp)) {
-            Row(GlanceModifier.fillMaxSize()) {
-                CaptureButton(
-                    Capture.NOTE,
-                    lists,
-                    filled = true,
-                    pill = false,
-                    GlanceModifier.defaultWeight().fillMaxHeight(),
-                )
-                Spacer(GlanceModifier.width(6.dp))
-                CaptureButton(
-                    Capture.REMINDER,
-                    lists,
-                    filled = false,
-                    pill = false,
-                    GlanceModifier.defaultWeight().fillMaxHeight(),
-                )
-            }
-        }
-
-        else -> SingleCapture(settings)
     }
 }
 
-/** One capture button: icon over label, or icon beside label in a [pill]. The first one is [filled] with the accent. */
+/** One capture button, as [fit] says. The first one is [filled] with the accent. */
 @Composable
 private fun CaptureButton(
     capture: Capture,
     lists: List<ListSummary>,
     filled: Boolean,
-    pill: Boolean,
-    modifier: GlanceModifier = GlanceModifier,
+    fit: TileFit,
+    modifier: GlanceModifier,
 ) {
     val context = LocalContext.current
     val palette = widgetPalette
-    val tone = if (filled) Tone(palette.accent) else palette.item
-    val color = if (filled) palette.onAccent else palette.onItem
     val label = context.getString(capture.label)
-    val large = largeText()
     ItemSurface(
         modifier = modifier.tapTarget(actionStartActivity(capture.intent(context, lists)), label),
-        pill = pill,
-        tone = tone,
+        pill = fit.beside,
+        tone = if (filled) Tone(palette.accent) else palette.item,
         contentAlignment = Alignment.Center,
-    ) {
-        val icon = @Composable {
-            Image(
-                provider = ImageProvider(capture.icon),
-                contentDescription = null,
-                modifier = GlanceModifier.size(22.dp),
-                colorFilter = ColorFilter.tint(color),
-            )
-        }
-        if (pill) {
-            Row(
-                modifier = GlanceModifier.fillMaxWidth().padding(horizontal = if (large) 10.dp else 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                icon()
-                Spacer(GlanceModifier.width(if (large) 6.dp else 10.dp))
-                Text(text = label, style = WidgetText.label(color, if (large) 14.sp else 15.sp), maxLines = 1)
-            }
-        } else {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalAlignment = Alignment.CenterVertically) {
-                icon()
-                Spacer(GlanceModifier.height(2.dp))
-                Text(text = label, style = WidgetText.label(color, if (large) 12.sp else 13.sp), maxLines = 1)
-            }
-        }
-    }
+    ) { TileContent(capture.icon, TileWords(label), fit, if (filled) palette.onAccent else palette.onItem) }
 }
 
 /** 1×1: the configured action as one icon in an M3E shape. */
@@ -252,8 +179,14 @@ private fun SingleCapture(settings: WidgetSettings) {
         Image(
             provider = ImageProvider(icon),
             contentDescription = null,
-            modifier = GlanceModifier.size(30.dp),
+            modifier = GlanceModifier.size(LocalSize.current.run { minOf(width, height) } * SINGLE_ICON),
             colorFilter = ColorFilter.tint(palette.accent),
         )
     }
 }
+
+private val FRAME = 6.dp
+private val GAP = 6.dp
+
+/** The icon in a shape, of the shape's side. */
+private const val SINGLE_ICON = 0.46f

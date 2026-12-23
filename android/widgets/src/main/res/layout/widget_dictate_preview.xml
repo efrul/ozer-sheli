@@ -1,31 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Picker preview (Android 12+): a note and a mic in a circle. -->
+<!-- Picker preview (Android 12+): writing by voice, in a circle. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <LinearLayout
+    <ImageView
         android:layout_width="64dp"
         android:layout_height="64dp"
         android:layout_gravity="center"
         android:background="@drawable/widget_shape_circle"
         android:backgroundTint="@color/widget_preview_surface"
-        android:gravity="center"
-        android:layoutDirection="rtl"
-        android:orientation="horizontal">
-
-        <ImageView
-            android:layout_width="26dp"
-            android:layout_height="26dp"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_sticky_note_2"
-            android:tint="@color/widget_preview_primary" />
-
-        <ImageView
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_mic_fill"
-            android:tint="@color/widget_preview_primary" />
-    </LinearLayout>
+        android:contentDescription="@null"
+        android:padding="17dp"
+        android:src="@drawable/ic_speech_to_text"
+        android:tint="@color/widget_preview_primary" />
 </FrameLayout>

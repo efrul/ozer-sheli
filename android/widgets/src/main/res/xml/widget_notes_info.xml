@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Notes: a grid of notes, pinned first or by the last edit, 4x2 by default, up to 4x4.
+  Notes: a grid of notes, pinned first or by the last edit, 4x2 by default, as many as fit from 2x2 up.
 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:configure="io.github.efrul.ozersheli.widgets.config.WidgetConfigActivity"
@@ -8,7 +8,7 @@
     android:initialLayout="@layout/widget_loading"
     android:minWidth="250dp"
     android:minHeight="110dp"
-    android:minResizeWidth="250dp"
+    android:minResizeWidth="110dp"
     android:minResizeHeight="110dp"
     android:previewImage="@drawable/widget_preview_notes_image"
     android:previewLayout="@layout/widget_notes_preview"

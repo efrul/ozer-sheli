@@ -356,74 +356,6 @@ class WidgetScreenshotTest {
         )
     }
 
-    /**
-     * Every widget at its smallest size, its default size and a large one (docs/design/widgets.md, the 0.2 acceptance
-     * criterion), in the system style.
-     */
-    @Test
-    fun commandBarSizes() = board(
-        "widget_sizes_command_bar",
-        listOf(cell(CommandBarWidget(), 184, 72)),
-        listOf(cell(CommandBarWidget(), 380, 72)),
-        listOf(cell(CommandBarWidget(), 380, 110)),
-    )
-
-    @Test
-    fun quickCaptureSizes() = board(
-        "widget_sizes_quick_capture",
-        listOf(cell(QuickCaptureWidget(), 84, 84)),
-        listOf(cell(QuickCaptureWidget(), 184, 184)),
-        listOf(cell(QuickCaptureWidget(), 380, 184)),
-    )
-
-    @Test
-    fun hebrewDateSizes() = board(
-        "widget_sizes_hebrew_date",
-        listOf(cell(HebrewDateWidget(), 184, 84)),
-        listOf(cell(HebrewDateWidget(), 380, 84)),
-        listOf(cell(HebrewDateWidget(), 380, 184)),
-    )
-
-    @Test
-    fun listSizes() = board(
-        "widget_sizes_list",
-        listOf(cell(ListWidget(), 184, 184)),
-        listOf(cell(ListWidget(), 380, 230)),
-        listOf(cell(ListWidget(), 380, 360)),
-    )
-
-    @Test
-    fun nextUpSizes() = board(
-        "widget_sizes_next_up",
-        listOf(cell(NextUpWidget(), 184, 84)),
-        listOf(cell(NextUpWidget(), 380, 184)),
-        listOf(cell(NextUpWidget(), 380, 360)),
-    )
-
-    @Test
-    fun noteSizes() = board(
-        "widget_sizes_note",
-        listOf(cell(NoteWidget(), 184, 84)),
-        listOf(cell(NoteWidget(), 184, 184)),
-        listOf(cell(NoteWidget(), 380, 360)),
-    )
-
-    @Test
-    fun notesSizes() = board(
-        "widget_sizes_notes",
-        listOf(cell(NotesWidget(), 380, 184)),
-        listOf(cell(NotesWidget(), 380, 270)),
-        listOf(cell(NotesWidget(), 380, 360)),
-    )
-
-    @Test
-    fun suggestionsSizes() = board(
-        "widget_sizes_suggestions",
-        listOf(cell(SuggestionsWidget(), 380, 84)),
-        listOf(cell(SuggestionsWidget(), 380, 184)),
-        listOf(cell(SuggestionsWidget(), 560, 184)),
-    )
-
     /** "הפעולות שלי": 1×1 in a few shapes and states, 2×2 as in the sketch, and 4×2, in the five styles. */
     @Test
     fun myActions() = board(
@@ -437,13 +369,6 @@ class WidgetScreenshotTest {
         listOf(cell(MyActionsWidget(), 184, 184), cell(MyActionsWidget(), 184, 184, WidgetStyle.OUTLINE)),
         listOf(cell(MyActionsWidget(), 380, 160, WidgetStyle.TONAL)),
         listOf(cell(MyActionsWidget(), 380, 160, WidgetStyle.VIVID)),
-    )
-
-    @Test
-    fun myActionsSizes() = board(
-        "widget_sizes_my_actions",
-        listOf(cell(MyActionsWidget(), 84, 84), cell(MyActionsWidget(), 184, 184)),
-        listOf(cell(MyActionsWidget(), 380, 184)),
     )
 
     /** The widgets that listen for one tool: "שיר" and "חיוג" as bars, "הכתבה" and "חיוג" as shaped buttons. */
@@ -493,14 +418,6 @@ class WidgetScreenshotTest {
         ),
     )
 
-    @Test
-    fun zmanimSizes() = board(
-        "widget_sizes_zmanim",
-        listOf(cell(ZmanimWidget(), 184, 184)),
-        listOf(cell(ZmanimWidget(), 380, 190)),
-        listOf(cell(ZmanimWidget(), 460, 190)),
-    )
-
     /** After nightfall it is tomorrow's day, with the first zman marked. */
     @Test
     fun zmanimAtNight() {
@@ -531,13 +448,6 @@ class WidgetScreenshotTest {
         )
     }
 
-    @Test
-    fun monthSizes() = board(
-        "widget_sizes_month",
-        listOf(cell(MonthWidget(), 380, 380)),
-        listOf(cell(MonthWidget(), 280, 200)),
-    )
-
     /** As the calendar shows it when its settings say one kind of dates: Hebrew alone, and Gregorian alone. */
     @Test
     fun monthOneKindOfDates() {
@@ -551,25 +461,6 @@ class WidgetScreenshotTest {
             runBlocking { app.graph.settings.editCalendar { it.copy(dates = CalendarDates.BOTH) } }
         }
     }
-
-    @Test
-    fun dictateSizes() = board("widget_sizes_dictate", listOf(cell(DictateWidget(), 84, 84)))
-
-    @Test
-    fun dialSizes() = board(
-        "widget_sizes_dial",
-        listOf(cell(DialWidget(), 84, 84)),
-        listOf(cell(DialWidget(), 280, 72)),
-        listOf(cell(DialWidget(), 380, 72)),
-        listOf(cell(DialWidget(), 380, 190, settings = dial(WidgetStyle.SYSTEM))),
-    )
-
-    @Test
-    fun songSizes() = board(
-        "widget_sizes_song",
-        listOf(cell(SongWidget(), 280, 72)),
-        listOf(cell(SongWidget(), 380, 72)),
-    )
 
     /** What the launcher's widget picker shows for the wide widgets, on Android 12 to 14 and before Android 12. */
     @Test

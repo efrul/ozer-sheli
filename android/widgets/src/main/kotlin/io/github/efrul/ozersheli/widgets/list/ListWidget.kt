@@ -6,19 +6,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
-import androidx.glance.Image
-import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
-import androidx.glance.action.clickable
 import androidx.glance.appwidget.CheckBox
 import androidx.glance.appwidget.CheckboxDefaults
 import androidx.glance.appwidget.GlanceAppWidget
@@ -35,7 +32,6 @@ import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
-import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
@@ -59,12 +55,15 @@ import io.github.efrul.ozersheli.widgets.R
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import io.github.efrul.ozersheli.widgets.config.WidgetSettings
 import io.github.efrul.ozersheli.widgets.style.AddButton
+import io.github.efrul.ozersheli.widgets.style.EmptyState
 import io.github.efrul.ozersheli.widgets.style.ItemPosition
 import io.github.efrul.ozersheli.widgets.style.ItemSurface
 import io.github.efrul.ozersheli.widgets.style.WidgetFrame
+import io.github.efrul.ozersheli.widgets.style.WidgetHeader
 import io.github.efrul.ozersheli.widgets.style.WidgetText
 import io.github.efrul.ozersheli.widgets.style.WidgetTheme
-import io.github.efrul.ozersheli.widgets.style.largeText
+import io.github.efrul.ozersheli.widgets.style.largestText
+import io.github.efrul.ozersheli.widgets.style.rememberTextRoom
 import io.github.efrul.ozersheli.widgets.style.widgetPalette
 import io.github.efrul.ozersheli.widgets.widgetDependencies
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -75,13 +74,13 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 /**
- * The list widget (2×2, 3×2, 4×2 by default, 4×4): a checklist that is checked in place and a "+" that opens the
- * list with the add field focused (docs/design/widgets.md). The list is chosen in the configuration screen; with
- * no choice, the first pinned list (or the first list) is shown. From four cells wide it adds the progress.
+ * The list widget (docs/design/widgets.md): a checklist that is checked in place and a "+" that opens the list with the add
+ * field focused. The list is chosen in the configuration screen; with no choice, the first pinned list (or the first list)
+ * is shown. The rows of a short list are as large as the widget has room for, and where it is wide it adds the progress.
  */
 class ListWidget : GlanceAppWidget() {
     override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
-    override val sizeMode: SizeMode = SizeMode.Responsive(setOf(SMALL, MEDIUM, WIDE, LARGE))
+    override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val deps = context.widgetDependencies()
@@ -100,13 +99,6 @@ class ListWidget : GlanceAppWidget() {
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
         val sample = sampleList(context)
         provideContent { WidgetTheme(WidgetSettings(), AppearanceSettings()) { ListContent(sample) } }
-    }
-
-    private companion object {
-        val SMALL = DpSize(110.dp, 110.dp)
-        val MEDIUM = DpSize(180.dp, 110.dp)
-        val WIDE = DpSize(250.dp, 110.dp)
-        val LARGE = DpSize(250.dp, 250.dp)
     }
 }
 
@@ -182,31 +174,13 @@ private fun ListContent(state: ListWidgetState) {
 @Composable
 private fun NoLists() {
     val context = LocalContext.current
-    val palette = widgetPalette
-    Column(
-        modifier = GlanceModifier
-            .fillMaxSize()
-            .padding(12.dp)
-            .clickable(actionStartActivity(WidgetIntents.openList(context, listId = null, focusAdd = true))),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Image(
-            provider = ImageProvider(OzerIcons.Checklist),
-            contentDescription = null,
-            modifier = GlanceModifier.size(28.dp),
-            colorFilter = ColorFilter.tint(palette.content),
-        )
-        Spacer(GlanceModifier.height(6.dp))
-        Text(
-            text = context.getString(R.string.widget_list_none),
-            style = WidgetText.body(palette.content).copy(textAlign = TextAlign.Center),
-        )
-        Text(
-            text = context.getString(R.string.widget_list_create),
-            style = WidgetText.label(palette.contentVariant).copy(textAlign = TextAlign.Center),
-        )
-    }
+    EmptyState(
+        icon = OzerIcons.Checklist,
+        title = context.getString(R.string.widget_list_none),
+        hint = context.getString(R.string.widget_list_create),
+        onClick = actionStartActivity(WidgetIntents.openList(context, listId = null, focusAdd = true)),
+        room = LocalSize.current,
+    )
 }
 
 @Composable
@@ -214,47 +188,32 @@ private fun ReadyList(list: TaskListWithItems) {
     val context = LocalContext.current
     val palette = widgetPalette
     val size = LocalSize.current
-    val wide = size.width >= 250.dp
-    // Two cells with large text: the list's name needs the room of its icon, and an item may take more than a line.
-    val tight = size.width < 180.dp && largeText()
+    val room = rememberTextRoom()
+    val inner = DpSize(size.width - 20.dp, size.height - 16.dp)
     val items = list.sortedItems
     val done = items.count { it.done }
+    val progress = items.isNotEmpty() && inner.width >= PROGRESS
     Column(GlanceModifier.fillMaxSize().padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)) {
-        Row(
-            modifier = GlanceModifier
-                .fillMaxWidth()
-                .clickable(actionStartActivity(WidgetIntents.openList(context, list.list.id))),
-            verticalAlignment = Alignment.CenterVertically,
+        WidgetHeader(
+            icon = listIcon(list.list.icon),
+            title = list.list.name,
+            onClick = actionStartActivity(WidgetIntents.openList(context, list.list.id)),
+            room = inner.width,
+            size = 18,
+            details = if (progress) {
+                listOf(context.getString(R.string.widget_list_progress, done, items.size), "$done/${items.size}")
+            } else {
+                emptyList()
+            },
+            button = ADD,
         ) {
-            if (!tight) {
-                Image(
-                    provider = ImageProvider(listIcon(list.list.icon)),
-                    contentDescription = null,
-                    modifier = GlanceModifier.size(22.dp),
-                    colorFilter = ColorFilter.tint(palette.content),
-                )
-                Spacer(GlanceModifier.width(8.dp))
-            }
-            Text(
-                text = list.list.name,
-                style = WidgetText.title(palette.content, if (tight) 16.sp else 18.sp),
-                maxLines = 1,
-                modifier = GlanceModifier.defaultWeight(),
-            )
-            if (wide && items.isNotEmpty()) {
-                Text(
-                    text = context.getString(R.string.widget_list_progress, done, items.size),
-                    style = WidgetText.label(palette.contentVariant, 14.sp),
-                    maxLines = 1,
-                )
-                Spacer(GlanceModifier.width(8.dp))
-            }
             AddButton(
                 description = context.getString(R.string.widget_list_add),
                 onClick = actionStartActivity(WidgetIntents.openList(context, list.list.id, focusAdd = true)),
+                size = ADD,
             )
         }
-        if (wide && items.isNotEmpty()) {
+        if (progress) {
             Spacer(GlanceModifier.height(6.dp))
             LinearProgressIndicator(
                 progress = done.toFloat() / items.size,
@@ -272,6 +231,21 @@ private fun ReadyList(list: TaskListWithItems) {
                 )
             }
         } else {
+            val texts = items.map { ItemQuantity.inline(it) }
+            val width = inner.width - 4.dp - ROW_SIDES * 2 - CHECK
+            val left = inner.height - ADD - 8.dp - (if (progress) 10.dp else 0.dp)
+
+            // The rows of a short list are as large as fits, with every item whole; in a narrow widget it is enough that
+            // no word is broken.
+            fun row(text: TextUnit) = maxOf(room.line(text), LEAST_ROW) + rowGap(text) * 2 + 2.dp
+            val text = largestText(13, 19) { text ->
+                if (text.value > 15) {
+                    row(text) * items.size <= left && texts.all { room.width(it, text) <= width }
+                } else {
+                    texts.all { room.wordWidth(it, text) <= width }
+                }
+            }
+            val gap = if (row(text) * items.size <= left) rowGap(text) else 2.dp
             LazyColumn(GlanceModifier.fillMaxSize()) {
                 itemsIndexed(items, itemId = { _, item -> item.id }) { index, item ->
                     Column(GlanceModifier.fillMaxWidth()) {
@@ -284,10 +258,10 @@ private fun ReadyList(list: TaskListWithItems) {
                                 onCheckedChange = actionRunCallback<ToggleItemAction>(
                                     actionParametersOf(ToggleItemAction.ItemIdKey to item.id),
                                 ),
-                                text = ItemQuantity.inline(item),
+                                text = texts[index],
                                 style = WidgetText.body(
                                     color = if (item.done) palette.onItemVariant else palette.onItem,
-                                    size = if (tight) 14.sp else 15.sp,
+                                    size = text,
                                     done = item.done,
                                 ),
                                 colors = if (palette.dynamicColors) {
@@ -298,10 +272,11 @@ private fun ReadyList(list: TaskListWithItems) {
                                         uncheckedColor = palette.onItem,
                                     )
                                 },
-                                maxLines = if (tight) 3 else 1,
+                                // Where the widget is narrow an item is read on more lines, and no word of it is broken.
+                                maxLines = room.lines(texts[index], text, width = width).coerceAtMost(3),
                                 modifier = GlanceModifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = if (tight) 4.dp else 6.dp, vertical = 2.dp),
+                                    .padding(horizontal = ROW_SIDES, vertical = gap),
                             )
                         }
                         Spacer(GlanceModifier.height(2.dp))
@@ -311,6 +286,18 @@ private fun ReadyList(list: TaskListWithItems) {
         }
     }
 }
+
+/** Over and under a row, more when its text is larger. */
+private fun rowGap(text: TextUnit): Dp = (2 + (text.value - 15).coerceAtLeast(0f) * 1.5f).dp
+
+/** From this width there is room for how much of the list is done. */
+private val PROGRESS = 170.dp
+private val ADD = 44.dp
+private val ROW_SIDES = 5.dp
+
+/** The box beside an item, with its gap, and the height it gives to a row. */
+private val CHECK = 32.dp
+private val LEAST_ROW = 32.dp
 
 /** The picker preview's list (Android 15+), from the sketches. */
 private fun sampleList(context: Context): ListWidgetState {
