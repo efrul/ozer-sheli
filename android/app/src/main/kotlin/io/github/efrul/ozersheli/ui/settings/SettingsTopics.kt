@@ -69,7 +69,7 @@ fun topicValue(topic: SettingsTopic, state: SettingsUiState): String? = when (to
         else -> stringResource(R.string.settings_topic_automations_on, state.automationsOn)
     }
 
-    SettingsTopic.CALENDAR -> if (state.loaded) state.zmanimCity.name.takeIf { it.isNotBlank() } else null
+    SettingsTopic.CALENDAR -> state.zmanimCity.name.takeIf { it.isNotBlank() }
 
     SettingsTopic.SKILLS -> state.packs.takeIf { it > 0 }?.toString()
 
@@ -91,13 +91,10 @@ fun topicProblem(topic: SettingsTopic, state: SettingsUiState): String? {
 
 /**
  * How many accesses something in use is waiting for: the microphone, notifications, and what active automations need.
- * What is only offered (reading notifications, secure settings) is not missing. Nothing is, before the state is read.
+ * What is only offered (reading notifications, secure settings) is not missing.
  */
-internal fun missingAccess(state: SettingsUiState): Int = if (!state.loaded) {
-    0
-} else {
+internal fun missingAccess(state: SettingsUiState): Int =
     listOf(!state.micGranted, !state.notificationsAllowed).count { it } + state.automationsMissing
-}
 
 /**
  * A setting a search can find (docs/design/screens.md §12): its title, the words of its explanation, and the topic it is

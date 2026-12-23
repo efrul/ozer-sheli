@@ -96,6 +96,7 @@ import io.github.efrul.ozersheli.platform.VoiceOutput
 import io.github.efrul.ozersheli.stt.SpeechEngine
 import io.github.efrul.ozersheli.tts.HebrewVoice
 import io.github.efrul.ozersheli.ui.common.EmptyState
+import io.github.efrul.ozersheli.ui.common.LoadingPage
 import io.github.efrul.ozersheli.ui.common.NoticeCard
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import io.github.efrul.ozersheli.ui.places.PlaceActions
@@ -107,10 +108,12 @@ import io.github.efrul.ozersheli.updates.UpdateSources
 @Immutable
 data class SettingsUiState(
     /**
-     * False until the settings and the phone's state were read. Nothing that says "missing" shows before that: with the
-     * defaults above the truth, the default-assistant card flashed each time settings opened.
+     * False until the settings and the phone's state were read. Nothing of them shows before that: with the defaults
+     * first, switches turned and rows moved by themselves each time settings opened.
      */
     val loaded: Boolean = false,
+    /** What the page of speech asks other apps ([engines], [voiceOutputs], [headset]) is still being read. */
+    val speechPending: Boolean = false,
     /** The app was force-stopped, and its alarms cleared (docs/platform/automation.md §2): a warning on top. */
     val forceStopped: Boolean = false,
     /** That warning was hidden: what it says stays only as a row of "הרשאות ופרטיות". */
@@ -335,6 +338,10 @@ fun SettingsScreen(
                         .padding(bottom = SEARCH_GAP),
                 )
             }
+            if (!state.loaded || (topic == SettingsTopic.VOICE && state.speechPending)) {
+                LoadingPage()
+                return@Column
+            }
             LazyColumn(
                 state = if (topic == null && query.isBlank()) topics else page,
                 modifier = Modifier
@@ -344,11 +351,11 @@ fun SettingsScreen(
             ) {
                 when (val shown = topic) {
                     null -> if (query.isBlank()) {
-                        // One item with everything in it: the state is read after the screen opens, and a list keeps its first
-                        // item in place when one comes before it, which would leave a warning above the screen.
+                        // One item with everything in it: a warning may come while the screen is open, and a list keeps its
+                        // first item in place when one comes before it, which would leave the warning above the screen.
                         item("topics") {
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                if (state.loaded && state.forceStopped && !state.stopWarningHidden) {
+                                if (state.forceStopped && !state.stopWarningHidden) {
                                     NoticeCard(
                                         icon = OzerIcons.Notifications,
                                         title = stringResource(R.string.settings_stopped_title),
@@ -361,7 +368,7 @@ fun SettingsScreen(
                                         modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
                                     )
                                 }
-                                if (state.loaded && !state.isDefaultAssistant) {
+                                if (!state.isDefaultAssistant) {
                                     RowGroup { DefaultAssistantRow(false, actions.onSetDefaultAssistant) }
                                 }
                                 SettingsTopic.groups.forEach { group ->
@@ -592,15 +599,13 @@ private fun VoicePage(
     onPickHeadset: () -> Unit,
 ) {
     RowGroup {
-        if (state.loaded) {
-            DefaultAssistantRow(state.isDefaultAssistant, actions.onSetDefaultAssistant)
-            if (!state.micGranted) {
-                AccessRow(
-                    title = stringResource(R.string.settings_mic),
-                    detail = stringResource(R.string.settings_mic_body),
-                    onGrant = actions.onGrantMic,
-                )
-            }
+        DefaultAssistantRow(state.isDefaultAssistant, actions.onSetDefaultAssistant)
+        if (!state.micGranted) {
+            AccessRow(
+                title = stringResource(R.string.settings_mic),
+                detail = stringResource(R.string.settings_mic_body),
+                onGrant = actions.onGrantMic,
+            )
         }
     }
     GroupTitle(stringResource(R.string.settings_group_listening))
@@ -684,7 +689,7 @@ private fun PrivacyPage(
             detail = stringResource(
                 if (state.micGranted) R.string.settings_access_mic else R.string.settings_mic_body,
             ),
-            given = state.micGranted || !state.loaded,
+            given = state.micGranted,
             onGrant = actions.onGrantMic,
         )
         AccessRow(
@@ -696,7 +701,7 @@ private fun PrivacyPage(
                     R.string.settings_access_post_missing
                 },
             ),
-            given = state.notificationsAllowed || !state.loaded,
+            given = state.notificationsAllowed,
             onGrant = actions.onGrantNotifications,
         )
         if (state.automationsMissing > 0) {
@@ -1131,13 +1136,14 @@ private fun PlaceRows(places: List<SavedPlace>, onPlace: (SavedPlace?) -> Unit) 
     }
 }
 
-/** Says a sample of the answers' voice, or what the phone is missing for one. Nothing until it was checked. */
+/**
+ * Says a sample of the answers' voice, or what the phone is missing for one. The sample is there while that is checked
+ * ([voice] is null), which takes the phone's engine a while: the rows under it do not move when it answers.
+ */
 @Composable
 private fun HebrewVoiceRow(voice: HebrewVoice?, onSample: (String) -> Unit, onOpen: () -> Unit) {
     when (voice) {
-        null -> Unit
-
-        HebrewVoice.READY -> {
+        null, HebrewVoice.READY -> {
             val sample = stringResource(R.string.settings_voice_sample_text)
             GroupRow(
                 title = stringResource(R.string.settings_voice_sample),

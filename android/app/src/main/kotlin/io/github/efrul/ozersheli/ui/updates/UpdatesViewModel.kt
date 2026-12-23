@@ -22,12 +22,8 @@ class UpdatesViewModel(private val graph: AppGraph) : ViewModel() {
     val installer = PackInstaller(graph, viewModelScope)
 
     val state: StateFlow<UpdatesUiState> = combine(graph.settings.updates, manager.state) { settings, updates ->
-        UpdatesUiState(version = manager.currentVersion, settings = settings, updates = updates)
-    }.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5_000),
-        UpdatesUiState(version = manager.currentVersion, updates = manager.state.value),
-    )
+        UpdatesUiState(loaded = true, version = manager.currentVersion, settings = settings, updates = updates)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UpdatesUiState())
 
     init {
         // A ViewModel lives as long as the screen, so a rotation does not check again. "Off" requests nothing.

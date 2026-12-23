@@ -80,19 +80,21 @@ class SettingsScreenshotTest {
     }
 
     /**
-     * The row of the default assistant flashed each time settings opened: the screen drew before the phone was asked,
-     * with "not the default" as what it knew. Until the state is read, nothing is said to be missing.
+     * The row of the default assistant flashed each time settings opened, and later it was the values that came late: the
+     * screen drew before the phone was asked. Until the state is read there is only the title and the search.
      */
     @Test
-    fun nothingIsMissingBeforeTheStateIsRead() {
+    fun nothingIsShownBeforeTheStateIsRead() {
         var state by mutableStateOf(SettingsUiState())
         compose.setThemed { SettingsScreen(state = state, actions = SettingsActions(), onBack = {}) }
+        compose.onNodeWithText("הגדרות").assertIsDisplayed()
+        compose.onNodeWithText("דיבור והקשבה").assertDoesNotExist()
+        compose.onNodeWithText(SET_DEFAULT).assertDoesNotExist()
+
+        compose.runOnIdle { state = SettingsUiState(loaded = true, isDefaultAssistant = true, micGranted = true) }
         compose.onNodeWithText("דיבור והקשבה").assertIsDisplayed()
         compose.onNodeWithText(SET_DEFAULT).assertDoesNotExist()
         compose.onNodeWithText("חסר", substring = true).assertDoesNotExist()
-
-        compose.runOnIdle { state = SettingsUiState(loaded = true, isDefaultAssistant = true, micGranted = true) }
-        compose.onNodeWithText(SET_DEFAULT).assertDoesNotExist()
 
         compose.runOnIdle { state = SettingsUiState(loaded = true, isDefaultAssistant = false, micGranted = true) }
         compose.onNodeWithText(SET_DEFAULT).assertIsDisplayed()

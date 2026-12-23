@@ -26,19 +26,25 @@ import io.github.efrul.ozersheli.ui.automations.AutomationPieces
 import io.github.efrul.ozersheli.ui.skills.AlsoSayTools
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
+/**
+ * [opened] is the page that the settings open at, or null for the list of topics. What takes a while to read, and only one
+ * page shows, is not read while another opens, but once that is open and still: the first [refresh] comes then.
+ */
+class SettingsViewModel(private val graph: AppGraph, private val opened: SettingsTopic? = null) : ViewModel() {
     private val refreshes = MutableStateFlow(0)
 
     /** Root was asked and said no (or the root manager was not approved): the row says so until it is asked again. */
@@ -59,64 +65,62 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** The rows of "ברירות מחדל", by the apps that are on the phone now: null until the packs were read. */
-    private val defaultApps = combine(packs, graph.settings.keptAnswers, refreshes) { packs, kept, _ ->
+    private val defaultApps = combine(
+        packs,
+        graph.settings.keptAnswers,
+        refreshes.filter { it > 0 || opened == SettingsTopic.DEFAULTS },
+    ) { packs, kept, _ ->
         packs?.let { DefaultAppChoice.of(it, kept, graph.availability(), otherApps(), appNames()::get) }
-    }.flowOn(Dispatchers.IO)
+    }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /**
+     * What the phone says, without what is saved. It is read as soon as the settings open, while the screen is composed,
+     * and again on every [refresh]. What only the page of speech shows is asked of other apps, which takes most of the
+     * time: it comes after the rest, and does not hold it.
+     */
+    private val phone: SharedFlow<SettingsUiState> = flow {
+        var read = SettingsUiState(speechPending = true)
+        refreshes.collect { refresh ->
+            read = withPhone(read)
+            emit(read)
+            if (refresh > 0 || opened == SettingsTopic.VOICE) {
+                read = withSpeech(read)
+                emit(read)
+            }
+        }
+    }.flowOn(Dispatchers.IO).shareIn(viewModelScope, SharingStarted.Eagerly, replay = 1)
 
     val state: StateFlow<SettingsUiState> = combine(
+        phone,
         graph.settings.assistant,
         graph.settings.updates,
-        graph.settings.zmanimCity,
-        graph.settings.homeZmanChip,
+        combine(graph.settings.zmanimCity, graph.settings.homeZmanChip, ::Pair),
         combine(
-            refreshes,
             graph.settings.listenInBackground,
             graph.settings.automationsPaused,
             graph.settings.keptAnswers,
-        ) { _, listen, paused, kept -> Triple(listen, paused, kept) },
-    ) { assistant, updates, city, chip, (listenInBackground, automationsPaused, kept) ->
-        SettingsUiState(
-            loaded = true,
-            forceStopped = graph.lastExit.wasForceStop(),
-            isDefaultAssistant = graph.capabilities.isDefaultAssistant(),
-            engines = graph.speechEngines.installed(),
+            ::Triple,
+        ),
+    ) { phone, assistant, updates, (city, chip), (listenInBackground, automationsPaused, kept) ->
+        phone.copy(
             engine = assistant.speechEngine,
             autoListen = assistant.autoListen,
             voiceReplies = assistant.voiceReplies,
             voiceDevices = assistant.voiceDevices,
-            voiceOutputs = graph.voiceOutputs.choices(),
-            // Before Android 9 there is nothing to ask for: the devices are not offered at all.
-            bluetoothListed = !graph.voiceOutputs.canMatchBluetooth() || graph.voiceOutputs.canListBluetooth(),
             listenAfterQuestion = assistant.listenAfterQuestion,
             listeningSound = assistant.listeningSound,
             listeningVibration = assistant.listeningVibration,
             privateWhileLocked = assistant.privateWhileLocked,
-            headset = HeadsetPress.entries.associateWith(graph.headsetButton::answer),
-            micGranted = graph.capabilities.canRecordAudio(),
-            notificationsAllowed = graph.capabilities.canPostNotifications(),
             historyEnabled = assistant.historyEnabled,
             directCalls = assistant.directCalls && ContextCompat.checkSelfPermission(
                 graph.context,
                 Manifest.permission.CALL_PHONE,
             ) == PackageManager.PERMISSION_GRANTED,
-            notificationAccess = graph.notifications.allowed(),
-            rootAvailable = graph.root.available(),
             rootActions = assistant.rootActions,
             listenInBackground = listenInBackground,
             automationsPaused = automationsPaused,
-            rootRefused = rootRefused.value,
-            rootLog = graph.rootLog.read().takeLast(ROOT_LOG_SHOWN).reversed(),
-            secureSettings = graph.secureSettings.granted(),
-            secureRefused = secureRefused.value,
-            grantCommand = SecureSettings.grantCommand(graph.context),
             updateChannel = updates.channel,
             updateMode = updates.mode,
-            version = versionName(graph.context),
-            packs = (
-                BuiltinPacks.ids(graph.context.assets) + graph.packStore.installed().map {
-                    it.id
-                }
-                ).distinct().size,
             zmanimCity = graph.zmanimPlaceFor(city),
             zmanimHere = city == ZmanimPlaces.HERE,
             homeZmanChip = chip,
@@ -141,13 +145,14 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         state.copy(calendar = calendar, calendarReadable = graph.phoneCalendar.canRead())
     }.combine(graph.settings.alertStyle) { state, style ->
         state.copy(alertStyle = style, fullScreenAllowed = graph.capabilities.canShowFullScreen())
-    }.flowOn(Dispatchers.IO).combine(defaultApps.onStart { emit(null) }) { state, apps ->
+    }.flowOn(Dispatchers.IO).combine(defaultApps) { state, apps ->
         // The packs' files take a while to read: the rest of the screen does not wait for them.
         state.copy(defaultApps = apps)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
-    /** "אפשר גם לומר" of each topic: read once, from the sentences that pass their packs' tests. */
+    /** "אפשר גם לומר" of each topic, at the end of its page: read once, from the sentences that pass their packs' tests. */
     val alsoSay: StateFlow<Map<SettingsTopic, String>> = flow {
+        refreshes.first { it > 0 }
         emit(
             AlsoSayTools.SETTINGS.mapNotNull { (name, tool) ->
                 val topic = SettingsTopic.entries.firstOrNull { it.name == name } ?: return@mapNotNull null
@@ -155,6 +160,39 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
             }.toMap(),
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    init {
+        // While the screen is composed, and not only once it asks: nothing is on it until this is here.
+        viewModelScope.launch { state.first { it.loaded } }
+    }
+
+    /** [state] with what is quick to ask of the phone and of the app itself. */
+    private fun withPhone(state: SettingsUiState) = state.copy(
+        loaded = true,
+        forceStopped = graph.lastExit.wasForceStop(),
+        isDefaultAssistant = graph.capabilities.isDefaultAssistant(),
+        // Before Android 9 there is nothing to ask for: the devices are not offered at all.
+        bluetoothListed = !graph.voiceOutputs.canMatchBluetooth() || graph.voiceOutputs.canListBluetooth(),
+        micGranted = graph.capabilities.canRecordAudio(),
+        notificationsAllowed = graph.capabilities.canPostNotifications(),
+        notificationAccess = graph.notifications.allowed(),
+        rootAvailable = graph.root.available(),
+        rootRefused = rootRefused.value,
+        rootLog = graph.rootLog.read().takeLast(ROOT_LOG_SHOWN).reversed(),
+        secureSettings = graph.secureSettings.granted(),
+        secureRefused = secureRefused.value,
+        grantCommand = SecureSettings.grantCommand(graph.context),
+        version = versionName(graph.context),
+        packs = (BuiltinPacks.ids(graph.context.assets) + graph.packStore.installed().map { it.id }).distinct().size,
+    )
+
+    /** [state] with what other apps say: which of them recognize speech, and who answers a headset. */
+    private fun withSpeech(state: SettingsUiState) = state.copy(
+        speechPending = false,
+        engines = graph.speechEngines.installed(),
+        voiceOutputs = graph.voiceOutputs.choices(),
+        headset = HeadsetPress.entries.associateWith(graph.headsetButton::answer),
+    )
 
     private suspend fun appNames(): Map<String, String> = graph.appIndex.all().associate { it.packageName to it.label }
 

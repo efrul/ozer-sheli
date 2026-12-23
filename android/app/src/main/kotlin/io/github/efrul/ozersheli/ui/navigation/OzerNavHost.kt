@@ -702,7 +702,7 @@ private fun OnboardingDestination(graph: AppGraph, nav: NavController) {
 @Composable
 private fun SettingsDestination(graph: AppGraph, nav: NavController, initialTopic: SettingsTopic? = null) {
     val context = LocalContext.current
-    val vm = viewModel { SettingsViewModel(graph) }
+    val vm = viewModel { SettingsViewModel(graph, opened = initialTopic) }
     val settings by vm.state.collectAsStateWithLifecycle()
     val alsoSay by vm.alsoSay.collectAsStateWithLifecycle()
     val state = settings.copy(alsoSay = alsoSay)

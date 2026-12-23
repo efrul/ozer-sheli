@@ -59,6 +59,7 @@ import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
 import io.github.efrul.ozersheli.ui.common.ConnectedChoice
+import io.github.efrul.ozersheli.ui.common.LoadingPage
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import io.github.efrul.ozersheli.ui.common.SectionTitle
 import io.github.efrul.ozersheli.ui.settings.SettingRow
@@ -79,6 +80,8 @@ import java.time.ZoneId
 /** What [UpdatesScreen] shows. */
 @Immutable
 data class UpdatesUiState(
+    /** False until [settings] were read: with the defaults first, the choices changed by themselves on every opening. */
+    val loaded: Boolean = false,
     val version: String = "",
     val settings: UpdateSettings = UpdateSettings(),
     val updates: UpdatesState = UpdatesState(),
@@ -113,6 +116,10 @@ fun UpdatesScreen(state: UpdatesUiState, actions: UpdatesActions, onBack: () -> 
         modifier = modifier,
         topBar = { OzerTopBar(title = stringResource(R.string.updates_title), onBack = onBack) },
     ) { padding ->
+        if (!state.loaded) {
+            LoadingPage(Modifier.padding(padding))
+            return@Scaffold
+        }
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
