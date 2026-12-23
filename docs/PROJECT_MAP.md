@@ -79,7 +79,7 @@ ozer-sheli/
 ├── schemas/                  סכמות JSON: ozer-pack, ozer-plan, ozer-model, ozer-update, ozer-catalog, ozer-log, ozer-app-query
 ├── nlu-data/
 │   ├── he/                   פעלים, מילות מילוי, מחברים, שמות אפליקציות, שמות מקומות, בלבולי זיהוי, מלכודות
-│   ├── phrasings/            חומר הלימוד של השכבה הלומדת (0.6): 17,152 בקשות כתובות לכל הכלים, ו-9,798 של אנשים
+│   ├── phrasings/            חומר הלימוד של השכבה הלומדת (0.6): 17,249 בקשות כתובות לכל הכלים, ו-9,798 של אנשים
 │   └── benchmark/            מבחן ההבנה: he/*.jsonl, baseline.json, results/, ומבחנים נפרדים ב-blind/, ב-massive/, ב-transit/ וב-added/
 │
 ├── tools/
