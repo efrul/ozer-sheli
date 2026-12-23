@@ -288,7 +288,7 @@ private class UndoableActions(
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
             val undo = resources.getString(R.string.action_undo)
-            val result = snackbar.showSnackbar(message, actionLabel = undo, duration = SnackbarDuration.Short)
+            val result = snackbar.showSnackbar(message, actionLabel = undo, duration = SnackbarDuration.Long)
             if (result == SnackbarResult.ActionPerformed) onUndo()
         }
     }

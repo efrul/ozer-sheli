@@ -78,7 +78,7 @@ fun SuggestionsScreen(state: SuggestionsUiState, actions: SuggestionsActions, mo
             val result = snackbar.showSnackbar(
                 message = resources.getString(R.string.suggestions_removed, row.action.label),
                 actionLabel = resources.getString(R.string.action_undo),
-                duration = SnackbarDuration.Short,
+                duration = SnackbarDuration.Long,
             )
             if (result == SnackbarResult.ActionPerformed) actions.onTiming(row.action, row.choice.timing, false)
         }

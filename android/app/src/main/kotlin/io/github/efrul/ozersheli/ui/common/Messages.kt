@@ -18,11 +18,15 @@ internal class Messages(private val scope: CoroutineScope) {
     val host = SnackbarHostState()
     private var shown: Job? = null
 
-    /** Shows [text] in place of what is shown now, with a button [action] when there is something to do about it. */
+    /**
+     * Shows [text] in place of what is shown now, with a button [action] when there is something to do about it. Then it
+     * stays longer: "ביטול" is all there is against a mistake, since nothing asked before it.
+     */
     fun show(text: String, action: String? = null, onAction: () -> Unit = {}) {
         shown?.cancel()
         shown = scope.launch {
-            val result = host.showSnackbar(text, action, duration = SnackbarDuration.Short)
+            val duration = if (action == null) SnackbarDuration.Short else SnackbarDuration.Long
+            val result = host.showSnackbar(text, action, duration = duration)
             if (result == SnackbarResult.ActionPerformed) onAction()
         }
     }
