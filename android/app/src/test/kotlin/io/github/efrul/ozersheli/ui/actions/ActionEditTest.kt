@@ -9,8 +9,11 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.core.app.ApplicationProvider
@@ -104,7 +107,7 @@ class ActionEditTest {
         assertEquals(ActionCatalog.QUICK_DEFAULT + saved.id, quick)
     }
 
-    /** "מתי להציג" reaches the engine as plan conditions, checked by the tools of automations in the real packs. */
+    /** "מתי להציע" reaches the engine as plan conditions, checked by the tools of automations in the real packs. */
     @Test
     fun aConditionIsCheckedByTheEngine() = runBlocking {
         val now = java.time.LocalTime.now(graph.clock)
@@ -115,18 +118,51 @@ class ActionEditTest {
         assertEquals(null, ActionPlans.conditions(ShowWhen.Always))
     }
 
+    /** "מתי להציע": any condition of the automations, in words, with ✕ that takes it out. */
     @Test
-    fun theChipsChooseWhenToShowIt() {
-        var chosen: ShowWhen? = null
+    fun aConditionIsPickedFromThoseOfAutomationsAndTakenOut() {
+        val vm = ActionEditViewModel(graph, null)
         compose.setContent {
             OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
-                ActionEditScreen(ActionDraft(loaded = true), ActionEditActions(onShowWhen = { chosen = it }))
+                val draft by vm.state.collectAsStateWithLifecycle()
+                val tools by vm.tools.collectAsStateWithLifecycle()
+                ActionEditScreen(
+                    draft = draft,
+                    tools = tools,
+                    actions = ActionEditActions(onShowWhen = vm::setShowWhen, preview = vm::preview),
+                )
             }
         }
-        compose.onNodeWithText("בשעות").performClick()
-        assertEquals(ShowWhen.Hours(java.time.LocalTime.of(19, 0), java.time.LocalTime.of(23, 0)), chosen)
-        compose.onNodeWithText("באוזניות").performClick()
-        assertEquals(ShowWhen.Headphones, chosen)
+        compose.onNodeWithText("לא להציע").performScrollTo().performClick()
+        // The conditions are of the real packs, read on a thread of their own.
+        compose.waitUntil(WAIT_MS) {
+            compose.onAllNodesWithText("אוזניות").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("אוזניות").performClick()
+        assertEquals(ShowWhen.Headphones, vm.state.value.showWhen)
+        idleUntil { vm.state.value.condition != null }
+        compose.onNodeWithText("לא להציע").assertDoesNotExist()
+        compose.onNodeWithText(vm.state.value.condition!!.text).assertExists()
+        compose.onNodeWithContentDescription("הסרת התנאי").performClick()
+        assertEquals(ShowWhen.Always, vm.state.value.showWhen)
+        idleUntil { vm.state.value.condition == null }
+        compose.onNodeWithText("לא להציע").assertExists()
+    }
+
+    /** An action that was hidden ("לא להציע") and then got a condition is suggested again. */
+    @Test
+    fun aConditionBringsBackWhatWasHidden() {
+        val id = runBlocking {
+            graph.personalActions.save(Action("", "אור", "torch", ActionDoes.Toggle(Switch.TORCH)), ShowWhen.Always)
+        }
+        runBlocking { graph.settings.hideSuggestion(id) }
+        val vm = ActionEditViewModel(graph, id)
+        idleUntil { vm.state.value.loaded }
+        vm.setShowWhen(ShowWhen.Headphones)
+        vm.save()
+        idleUntil { vm.state.value.done }
+        assertFalse(id in runBlocking { graph.settings.hiddenSuggestions.first() })
+        assertEquals(ShowWhen.Headphones, runBlocking { graph.personalActions.showWhenOf(id) })
     }
 
     private fun idleUntil(done: () -> Boolean) {

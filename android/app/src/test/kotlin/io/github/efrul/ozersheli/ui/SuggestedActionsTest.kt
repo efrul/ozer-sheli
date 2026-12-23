@@ -6,13 +6,12 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.assist.AssistantUiState
-import io.github.efrul.ozersheli.data.action.Action
-import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.action.SwitchState
@@ -52,15 +51,14 @@ class SuggestedActionsTest {
         onHide: (RankedSuggestion) -> Unit = {},
         switches: Map<Switch, SwitchState> = emptyMap(),
         list: List<RankedSuggestion> = suggested,
-        hidden: List<Action> = emptyList(),
-        onUnhide: (String) -> Unit = {},
+        onEdit: () -> Unit = {},
     ) = compose.setContent {
         OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
             HomeScreen(
-                state = HomeUiState(suggested = list, switches = switches, hiddenSuggestions = hidden, loading = false),
+                state = HomeUiState(suggested = list, switches = switches, loading = false),
                 assistant = AssistantUiState(),
                 level = { 0f },
-                actions = HomeActions(onSuggestion = onRun, onHideSuggestion = onHide, onUnhideSuggestion = onUnhide),
+                actions = HomeActions(onSuggestion = onRun, onHideSuggestion = onHide, onEditSuggestions = onEdit),
                 onAssistantEvent = {},
             )
         }
@@ -87,19 +85,12 @@ class SuggestedActionsTest {
     }
 
     @Test
-    fun nothingHiddenShowsNoHiddenButton() {
-        show()
-        compose.onAllNodesWithText("מוסתרות", substring = true).assertCountEquals(0)
-    }
-
-    @Test
-    fun aHiddenSuggestionIsBroughtBack() {
-        var back: String? = null
-        show(hidden = listOf(ActionCatalog.find("agenda")!!), onUnhide = { back = it })
-        compose.onNodeWithText("מוסתרות: 1").performClick()
-        compose.onNodeWithText("הצעות מוסתרות").assertIsDisplayed()
-        compose.onNodeWithText("להחזיר").performClick()
-        assertEquals("agenda", back)
+    fun editChoosesWhatIsSuggestedAndWhen() {
+        var opened = 0
+        show(onEdit = { opened++ })
+        // The first "עריכה" on the dashboard: "גישה מהירה" and "נתונים" have one each, under it.
+        compose.onAllNodesWithText("עריכה").onFirst().performClick()
+        assertEquals(1, opened)
     }
 
     @Test

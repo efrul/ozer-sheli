@@ -14,10 +14,20 @@ import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.action.PersonalActions
 import io.github.efrul.ozersheli.data.action.ShowWhen
+import io.github.efrul.ozersheli.engine.AutomationTool
+import io.github.efrul.ozersheli.engine.CallPreview
+import io.github.efrul.ozersheli.engine.PlanCall
+import io.github.efrul.ozersheli.platform.Access
+import io.github.efrul.ozersheli.ui.automations.Piece
+import io.github.efrul.ozersheli.ui.home.missing
+import io.github.efrul.ozersheli.ui.home.pieceOf
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -43,8 +53,11 @@ data class ActionDraft(
     val pinned: Boolean = false,
     /** The launcher takes shortcuts. */
     val canPin: Boolean = false,
-    /** "מתי להציג": when it goes up to "מתאים לעכשיו". */
+    /** "מתי להציע": when it goes up to "מתאים לעכשיו". */
     val showWhen: ShowWhen = ShowWhen.Always,
+    /** [showWhen] as its row says it, and what it needs and was not allowed yet. */
+    val condition: Piece? = null,
+    val missing: Access? = null,
     val loaded: Boolean = false,
     /** What [ActionEditViewModel.tryIt] said ("הדלקתי את הפנס."), shown for a moment. */
     val tried: String? = null,
@@ -74,6 +87,11 @@ class ActionEditViewModel(private val graph: AppGraph, id: String?, said: String
         ).withSaid(said),
     )
     val state: StateFlow<ActionDraft> = draft.asStateFlow()
+
+    /** What a condition can be, as the automations offer it; null until it is read. */
+    val tools: StateFlow<List<AutomationTool>?> = flow {
+        emit(runCatching { graph.engine.automationTools() }.getOrDefault(emptyList()))
+    }.stateIn(viewModelScope, SharingStarted.Lazily, null)
 
     /** A new action from "כשאני אומר [said]" (U57): its name, and the rest as a request in words. */
     private fun ActionDraft.withSaid(said: String?): ActionDraft {
@@ -111,6 +129,7 @@ class ActionEditViewModel(private val graph: AppGraph, id: String?, said: String
                         loaded = true,
                     )
                 }
+                refresh()
             }
         }
     }
@@ -133,7 +152,30 @@ class ActionEditViewModel(private val graph: AppGraph, id: String?, said: String
 
     fun setInQuick(inQuick: Boolean) = draft.update { it.copy(inQuick = inQuick) }
 
-    fun setShowWhen(showWhen: ShowWhen) = draft.update { it.copy(showWhen = showWhen) }
+    fun setShowWhen(showWhen: ShowWhen) {
+        draft.update { it.copy(showWhen = showWhen) }
+        refresh()
+    }
+
+    /** Says the condition again: another was chosen, or something may have been allowed since. */
+    fun refresh() {
+        viewModelScope.launch {
+            val show = draft.value.showWhen
+            val piece = graph.pieceOf(show)
+            draft.update {
+                if (it.showWhen ==
+                    show
+                ) {
+                    it.copy(condition = piece, missing = piece?.missing(graph))
+                } else {
+                    it
+                }
+            }
+        }
+    }
+
+    /** What the condition [call] says of itself, while its values are chosen. */
+    suspend fun preview(call: PlanCall): CallPreview? = runCatching { graph.engine.preview(call) }.getOrNull()
 
     fun setInTile(inTile: Boolean) = draft.update { it.copy(inTile = inTile) }
 
@@ -155,6 +197,8 @@ class ActionEditViewModel(private val graph: AppGraph, id: String?, said: String
         val action = d.action()?.takeIf { d.canSave } ?: return
         viewModelScope.launch {
             val id = graph.personalActions.save(action, d.showWhen)
+            // A condition asks for it to be suggested, also after "לא להציע".
+            if (d.showWhen != ShowWhen.Always) graph.settings.showSuggestion(id)
             val quick = graph.settings.quickActions.first()
             val updated = when {
                 d.inQuick && id !in quick -> quick + id

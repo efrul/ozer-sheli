@@ -244,6 +244,12 @@ object OzerIcons {
 
     @DrawableRes val Camera = R.drawable.ic_photo_camera
 
+    /** Out of sight: "לא להציע". */
+    @DrawableRes val Hide = R.drawable.ic_visibility_off
+
+    /** A condition that was set. */
+    @DrawableRes val Tune = R.drawable.ic_tune
+
     /**
      * Icon for a name used by result cards and suggestions: a tool id ("reminders.create": the part before the dot), a
      * category icon from skills/categories.yaml (a Material Symbols name such as "calendar_month") or a short name.

@@ -247,6 +247,8 @@ data class SettingsActions(
     /** Opens the code of the app, on the web. */
     val onSource: () -> Unit = {},
     val onCustomize: () -> Unit = {},
+    /** "המסך הראשי": the dashboard's order, and what is in each part. */
+    val onDashboard: () -> Unit = {},
     val onZmanimCity: (String) -> Unit = {},
     val onHomeZmanChip: (HomeZmanChip) -> Unit = {},
 )
@@ -289,6 +291,7 @@ fun SettingsScreen(
         query = ""
         when (chosen) {
             SettingsTopic.HOME -> actions.onCustomize()
+            SettingsTopic.DASHBOARD -> actions.onDashboard()
             SettingsTopic.AUTOMATIONS -> actions.onOpenAutomations()
             SettingsTopic.SKILLS -> actions.onOpenPacks()
             else -> topic = chosen
@@ -415,7 +418,7 @@ fun SettingsScreen(
                     }
 
                     // Screens of their own ([open]); a route to one of them goes to its screen too.
-                    SettingsTopic.HOME, SettingsTopic.AUTOMATIONS, SettingsTopic.SKILLS -> Unit
+                    SettingsTopic.HOME, SettingsTopic.DASHBOARD, SettingsTopic.AUTOMATIONS, SettingsTopic.SKILLS -> Unit
 
                     SettingsTopic.PRIVACY -> item("privacy") {
                         PrivacyPage(

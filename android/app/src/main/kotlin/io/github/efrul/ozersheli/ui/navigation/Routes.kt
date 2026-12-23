@@ -26,6 +26,14 @@ data class ListRoute(val id: Long, val focusAdd: Boolean = false)
 @Serializable
 data object CustomizeRoute
 
+/** "המסך הראשי" in the settings: the dashboard's order, and what is in each part (screens.md §1). */
+@Serializable
+data object HomeSetupRoute
+
+/** What is suggested in "מתאים לעכשיו", and when (screens.md §1). */
+@Serializable
+data object SuggestionsRoute
+
 @Serializable
 data object SettingsRoute
 

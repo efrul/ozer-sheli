@@ -162,7 +162,7 @@
     <string name="greeting_night">לילה טוב</string>
     <string name="home_battery_chip">סוללה: %1$d%%</string>
     <string name="home_suggested_why">למה זה מוצע?</string>
-    <string name="home_suggested_why_body">הפעולות כאן מסודרות לפי מה שאתם עושים בדרך כלל, בשעה הזו וביום הזה, ולפי מה שקורה בטלפון: טעינה, אוזניות, תזכורת קרובה או הדלקת נרות. הכל מחושב בטלפון. מתחת לכל פעולה כתובה הסיבה העיקרית, ולחיצה ארוכה עליה מסבירה יותר ומאפשרת לא להציע אותה. מה שבחרתם בעצמכם נמצא ב\"גישה מהירה\", ולא זז.</string>
+    <string name="home_suggested_why_body">הפעולות כאן מסודרות לפי מה שאתם עושים בדרך כלל, בשעה הזו וביום הזה, ולפי מה שקורה בטלפון: טעינה, אוזניות, תזכורת קרובה או הדלקת נרות. הכל מחושב בטלפון. מתחת לכל פעולה כתובה הסיבה העיקרית, ולחיצה ארוכה עליה מסבירה יותר ומאפשרת לא להציע אותה. ב\"עריכה\" קובעים מתי להציע כל פעולה, גם לפי תנאי. מה שבחרתם בעצמכם נמצא ב\"גישה מהירה\", ולא זז.</string>
     <string name="home_alarm_chip">שעון מעורר: %1$s</string>
     <string name="home_zman_chip">%1$s. הקשה מציגה את הזמנים</string>
     <string name="home_candles_chip">הדלקת נרות: %1$s</string>
@@ -179,13 +179,23 @@
     <string name="home_default_body">כך אפשר לפתוח אותי בלחיצה ארוכה על הבית או בתנועת העוזר, מכל מקום.</string>
     <string name="home_default_action">הגדרה כעוזר ברירת מחדל</string>
     <string name="home_suggested">מתאים לעכשיו</string>
+    <string name="home_edit">עריכה</string>
     <string name="home_quick">גישה מהירה</string>
-    <string name="home_quick_edit">עריכה</string>
-    <string name="home_quick_pick_title">מה יהיה ב\"גישה מהירה\"</string>
-    <string name="home_quick_pick_hint">עד שמונה. החץ מעלה פעולה מקום אחד.</string>
-    <string name="home_quick_move_up">להעלות את %1$s</string>
+    <string name="home_quick_pick_hint">עד שמונה. הסדר משתנה בגרירה.</string>
     <string name="home_quick_edit_action">עריכה של %1$s</string>
     <string name="home_quick_new_action">פעולה חדשה</string>
+    <string name="home_thing_remove">הסרה של %1$s</string>
+    <string name="home_thing_add">להוספה</string>
+    <string name="home_things_full">יש מקום לשמונה. אחרי הסרה של אחת אפשר להוסיף אחרת.</string>
+    <string name="home_arrange_title">סידור המסך הראשי</string>
+    <string name="home_arrange_hint">גוררים כל חלק למקום שלו. המתג מציג אותו או מסתיר.</string>
+    <string name="home_arrange_done">סיום</string>
+    <!-- Under the name of the one part that is not there until there is something in it. -->
+    <string name="home_section_automations">כשיש לפחות אוטומציה אחת</string>
+    <string name="home_setup_order">סדר החלקים</string>
+    <string name="home_setup_hint">אפשר לסדר גם במסך הראשי עצמו: לחיצה ארוכה על חלק, ואז גרירה.</string>
+    <string name="home_setup_content">מה יש בכל חלק</string>
+    <string name="home_setup_suggested">מה להציע, ומתי</string>
     <!-- The editor of a personal action (U17, docs/design/screens.md §17). -->
     <string name="action_edit_new">פעולה חדשה</string>
     <!-- A personal action said by its name opened its screen (U17). -->
@@ -215,16 +225,10 @@
     <string name="action_edit_name">שם</string>
     <string name="action_edit_name_hint">מתחת לאייקון במסך הבית נכנסים בערך 10 תווים. את השם אפשר גם לומר לעוזר.</string>
     <string name="action_edit_where">איפה להציג</string>
-    <string name="action_edit_when">מתי להציג</string>
-    <string name="action_when_always">תמיד</string>
-    <string name="action_when_hours">בשעות</string>
-    <string name="action_when_headphones">באוזניות</string>
-    <string name="action_when_car">ברכב</string>
-    <string name="action_when_other">תנאי אחר</string>
-    <string name="action_when_from">מהשעה</string>
-    <string name="action_when_to">עד</string>
-    <string name="action_when_hint">כשהתנאי מתקיים, הפעולה עולה ל\"מתאים לעכשיו\" בלוח הבית.</string>
-    <string name="action_when_other_hint">התנאי נבנה בגרסה אחרת, ונשמר כמו שהוא.</string>
+    <string name="action_edit_when">מתי להציע</string>
+    <string name="action_when_none">אפשר לבחור תנאי. כשהוא מתקיים, הפעולה מופיעה ב\"מתאים לעכשיו\".</string>
+    <string name="action_when_clear">הסרת התנאי</string>
+    <string name="action_when_hint">כשהתנאי מתקיים, הפעולה מופיעה ב\"מתאים לעכשיו\" במסך הראשי.</string>
     <!-- The line under a personal action in "מתאים לעכשיו": why it is there now. -->
     <string name="action_when_hours_short">עד %1$s</string>
     <string name="action_when_headphones_short">אוזניות מחוברות</string>
@@ -235,11 +239,21 @@
     <string name="action_edit_delete_title">למחוק את %1$s?</string>
     <string name="home_now_none">אין כרגע הצעות</string>
     <string name="suggest_hide">לא להציע</string>
-    <!-- "מתאים לעכשיו" once something was hidden: how many, opening the list to bring them back. -->
-    <string name="home_hidden_action">מוסתרות: %1$d</string>
-    <string name="home_hidden_title">הצעות מוסתרות</string>
-    <string name="home_hidden_hint">הצעה שמחזירים חוזרת ל\"מתאים לעכשיו\" כשהיא מתאימה.</string>
-    <string name="home_hidden_unhide">להחזיר</string>
+    <!-- The screen of "מתאים לעכשיו": what is suggested, and when. -->
+    <string name="suggestions_new">הצעה חדשה</string>
+    <string name="suggestions_new_body">פעולה שמופיעה כשמתקיים תנאי</string>
+    <string name="suggestions_new_hint">בוחרים מה להציע, ואחר כך מתי.</string>
+    <string name="suggestions_condition">כשמתקיים תנאי</string>
+    <string name="suggestions_condition_body">בשעות מסוימות, באוזניות, בבית ועוד</string>
+    <string name="suggestions_habits">לפי מה שקורה</string>
+    <string name="suggestions_habits_body">לפי השעה, ההרגלים ומה שקורה בטלפון</string>
+    <string name="suggestions_in_quick">נמצאת ב\"גישה מהירה\"</string>
+    <string name="suggestions_in_quick_body">הפעולה נמצאת ב\"גישה מהירה\", ולכן לא מופיעה גם ב\"מתאים לעכשיו\".</string>
+    <string name="suggestions_removed">הפסקתי להציע: %1$s</string>
+    <!-- Over the list of conditions: the action that waits for one. -->
+    <string name="suggestions_pick_condition">מתי להציע: %1$s</string>
+    <string name="suggestions_edit_action">עריכה של הפעולה</string>
+    <string name="when_other">תנאי אחר</string>
     <!-- The state of a switch on its tile (ADR-0019): always in words, not only by color. -->
     <string name="action_state_on">דולק</string>
     <string name="action_state_off">כבוי</string>
@@ -253,9 +267,7 @@
     <string name="home_notes_empty">אין עדיין פתקים. אפשר לבקש: „פתק: לקנות פרחים”.</string>
     <string name="home_new_note">פתק חדש</string>
     <string name="home_stats">נתונים</string>
-    <string name="home_stats_edit">עריכה</string>
-    <string name="home_stats_pick_title">מה להציג ב\"נתונים\"</string>
-    <string name="home_stats_pick_hint">ארבעה, לפי סדר הסימון.</string>
+    <string name="home_stats_pick_hint">הסדר משתנה בגרירה.</string>
     <string name="home_automations">אוטומציות</string>
     <plurals name="home_automations_active">
         <item quantity="one">אחת פעילה</item>
@@ -570,7 +582,6 @@
     <string name="customize_density_motion">צפיפות ותנועה</string>
     <string name="customize_reduced_motion">הפחתת תנועה</string>
     <string name="customize_reduced_motion_body">מעברי שקיפות קצרים במקום קפיצים</string>
-    <string name="customize_home_order">סדר הלוח</string>
     <string name="customize_address">צורת פנייה</string>
     <string name="customize_address_plural">רבים</string>
     <string name="customize_address_masculine">זכר</string>
@@ -754,6 +765,7 @@
     <string name="settings_search_in">%1$s · %2$s</string>
     <string name="settings_topic_voice">דיבור והקשבה</string>
     <string name="settings_topic_defaults">ברירות מחדל</string>
+    <string name="settings_topic_dashboard">המסך הראשי</string>
     <string name="settings_topic_home">מראה</string>
     <string name="settings_topic_calendar">לוח שנה וזמנים</string>
     <string name="settings_topic_automations">אוטומציות</string>

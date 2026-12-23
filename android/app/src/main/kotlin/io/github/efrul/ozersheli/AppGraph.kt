@@ -8,6 +8,7 @@ import io.github.efrul.ozersheli.assist.EngineFactory
 import io.github.efrul.ozersheli.assist.Failures
 import io.github.efrul.ozersheli.assist.LearnedLayer
 import io.github.efrul.ozersheli.assist.SettingsChoices
+import io.github.efrul.ozersheli.assist.SuggestionRulesHere
 import io.github.efrul.ozersheli.assist.SuggestionsHere
 import io.github.efrul.ozersheli.automations.AndroidGeofences
 import io.github.efrul.ozersheli.automations.AutomationAlarmScheduler
@@ -412,6 +413,8 @@ open class AppGraph(
             hidden = settings.hiddenSuggestions,
             personal = personalActions.actions,
             fit = SuggestionsHere(this),
+            rules = combine(settings.suggestionRules, personalActions.showWhen) { app, own -> app + own },
+            checks = SuggestionRulesHere(this),
         )
     }
 

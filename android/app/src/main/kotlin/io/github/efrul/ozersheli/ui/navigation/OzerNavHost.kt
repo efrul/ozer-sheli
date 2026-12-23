@@ -56,7 +56,6 @@ import io.github.efrul.ozersheli.assist.speechInput
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.prefs.DarkMode
-import io.github.efrul.ozersheli.data.prefs.HomeLayout
 import io.github.efrul.ozersheli.data.prefs.HomeStat
 import io.github.efrul.ozersheli.designsystem.theme.ColorSource
 import io.github.efrul.ozersheli.designsystem.theme.ContrastLevel
@@ -91,7 +90,9 @@ import io.github.efrul.ozersheli.ui.history.HistoryScreen
 import io.github.efrul.ozersheli.ui.history.HistoryViewModel
 import io.github.efrul.ozersheli.ui.home.HomeActions
 import io.github.efrul.ozersheli.ui.home.HomeScreen
+import io.github.efrul.ozersheli.ui.home.HomeSetupDestination
 import io.github.efrul.ozersheli.ui.home.HomeViewModel
+import io.github.efrul.ozersheli.ui.home.SuggestionsDestination
 import io.github.efrul.ozersheli.ui.lists.ListsDestination
 import io.github.efrul.ozersheli.ui.notes.NoteEditorDestination
 import io.github.efrul.ozersheli.ui.notes.NotesScreen
@@ -186,6 +187,8 @@ fun OzerNavHost(
             ListsDestination(graph, onBack = { nav.navigateUp() }, start = route.id, focusAdd = route.focusAdd)
         }
         composable<CustomizeRoute> { CustomizeDestination(graph, nav) }
+        composable<HomeSetupRoute> { HomeSetupDestination(graph, nav) }
+        composable<SuggestionsRoute> { SuggestionsDestination(graph, nav) }
         composable<OnboardingRoute> { OnboardingDestination(graph, nav) }
         composable<SettingsRoute> { SettingsDestination(graph, nav) }
         composable<SettingsTopicRoute> { entry ->
@@ -329,9 +332,16 @@ private val screenFadeOut = fadeOut(tween(140))
 private fun ActionEditDestination(graph: AppGraph, id: String?, said: String?, nav: NavController) {
     val vm = viewModel(key = "action-${id ?: "new"}-${said.orEmpty()}") { ActionEditViewModel(graph, id, said) }
     val state by vm.state.collectAsStateWithLifecycle()
+    val tools by vm.tools.collectAsStateWithLifecycle()
+    val grant = rememberAccessRequest(onAnswer = vm::refresh)
+    LifecycleResumeEffect(vm) {
+        vm.refresh()
+        onPauseOrDispose { }
+    }
     LaunchedEffect(state.done) { if (state.done) nav.popBackStack() }
     ActionEditScreen(
         draft = state,
+        tools = tools,
         actions = ActionEditActions(
             onName = vm::setName,
             onChoose = vm::choose,
@@ -341,6 +351,8 @@ private fun ActionEditDestination(graph: AppGraph, id: String?, said: String?, n
             onInTile = vm::setInTile,
             onInShortcut = vm::setInShortcut,
             onShowWhen = vm::setShowWhen,
+            onGrant = grant,
+            preview = vm::preview,
             onTry = vm::tryIt,
             onTried = vm::clearTried,
             onSave = vm::save,
@@ -395,7 +407,6 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
             onSettings = { nav.navigate(SettingsRoute) },
             onSkills = { nav.navigate(SkillsRoute) },
             onCalendar = { nav.navigate(CalendarRoute()) },
-            onCustomize = { nav.navigate(CustomizeRoute) },
             onHistory = { nav.navigate(HistoryRoute) },
             onSetDefaultAssistant = { SystemSettings.openDefaultAssistant(context) },
             onWelcome = { nav.navigate(OnboardingRoute) },
@@ -409,7 +420,7 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
                 }
             },
             onHideSuggestion = vm::hide,
-            onUnhideSuggestion = vm::unhide,
+            onEditSuggestions = { nav.navigate(SuggestionsRoute) },
             onQuick = { action ->
                 scope.launch {
                     graph.runAction(assistant, action, InputSource.TYPED) { screen ->
@@ -455,6 +466,8 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
                 }
             },
             onSetStats = vm::setStats,
+            onSetOrder = vm::setOrder,
+            onShowSection = vm::setShown,
             onAlarms = { SystemSettings.openAlarms(context) },
             onOpenEvent = { event ->
                 if (event.own) {
@@ -548,7 +561,6 @@ private fun RemindersDestination(graph: AppGraph, route: RemindersRoute, nav: Na
 private fun CustomizeDestination(graph: AppGraph, nav: NavController) {
     val vm = viewModel { CustomizeViewModel(graph.settings) }
     val appearance by graph.appearance.collectAsStateWithLifecycle()
-    val homeLayout by graph.settings.homeLayout.collectAsStateWithLifecycle(HomeLayout())
     val look = appearance.toPreset()
     val dark = when (appearance.darkMode) {
         DarkMode.SYSTEM -> isSystemInDarkTheme()
@@ -570,7 +582,6 @@ private fun CustomizeDestination(graph: AppGraph, nav: NavController) {
             font = look.font,
             density = look.spacing,
             reducedMotion = look.motion == MotionStyle.REDUCED,
-            homeLayout = homeLayout,
             addressForm = appearance.addressForm,
         ),
         actions = CustomizeActions(
@@ -582,8 +593,6 @@ private fun CustomizeDestination(graph: AppGraph, nav: NavController) {
             onShapes = vm::setShapes,
             onDensity = vm::setDensity,
             onReducedMotion = vm::setReducedMotion,
-            onHomeOrder = vm::setHomeOrder,
-            onHomeSectionShown = vm::setHomeSectionShown,
             onAddressForm = vm::setAddressForm,
             onDarkMode = vm::setDarkMode,
             onBack = { nav.navigateUp() },
@@ -733,6 +742,7 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, initialTopi
             onLicenses = { nav.navigate(LicensesRoute) },
             onSource = { openSite(context, UpdateSources.REPOSITORY) },
             onCustomize = { nav.navigate(CustomizeRoute) },
+            onDashboard = { nav.navigate(HomeSetupRoute) },
             onZmanimCity = { id ->
                 if (id == ZmanimPlaces.HERE && !graph.location.allowed()) {
                     locationPrompt.ask(Manifest.permission.ACCESS_FINE_LOCATION) {

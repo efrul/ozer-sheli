@@ -114,7 +114,10 @@ fun WhenPanel(
     )
 }
 
-/** "רק אם": the conditions as tiles, then their values. It waits for the [tools] as [WhenPanel] does. */
+/**
+ * "רק אם": the conditions as tiles, then their values. It waits for the [tools] as [WhenPanel] does. [title] says what
+ * the condition is for where that is not an automation.
+ */
 @Composable
 fun IfPanel(
     tools: List<AutomationTool>?,
@@ -122,9 +125,10 @@ fun IfPanel(
     preview: Preview,
     onPick: (PlanCall) -> Unit,
     onDismiss: () -> Unit,
+    title: String = stringResource(R.string.pick_if),
 ) {
     PartPanel(
-        title = stringResource(R.string.pick_if),
+        title = title,
         tiles = remember(tools) { tools?.let(AutomationTiles::conditions) },
         current = current,
         preview = preview,
