@@ -20,7 +20,6 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import io.github.efrul.ozersheli.OzerApp
-import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.platform.HebrewLocale
 import io.github.efrul.ozersheli.ui.OzerAppTheme
 import kotlinx.coroutines.launch
@@ -54,9 +53,9 @@ class AlertActivity : ComponentActivity() {
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         add(intent)
-        val settings = (application as OzerApp).graph.settings
+        val graph = (application as OzerApp).graph
         setContent {
-            val appearance by settings.appearance.collectAsStateWithLifecycle(AppearanceSettings())
+            val appearance by graph.appearance.collectAsStateWithLifecycle()
             OzerAppTheme(appearance) {
                 val alert = waiting.lastOrNull() ?: return@OzerAppTheme
                 BackHandler { Alerts.hush(this, alert) }
