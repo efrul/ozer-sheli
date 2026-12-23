@@ -11,6 +11,12 @@ author: ozer-sheli
 homepage: https://github.com/efrul/ozer-sheli
 permissions: [android.permission.POST_NOTIFICATIONS]
 
+lexicon:
+  he:
+    rules:
+      # Must be said (<dont_forget!>): "אל תתני לי לישון אחרי שבע" has the rest of it.
+      dont_forget: "((אל תיתן|אל תתן|אל תתני|אל תתנו) (לי|לנו) לשכוח|שלא (אשכח|נשכח))"
+
 lists:
   reminder_range:
     - id: today
@@ -65,10 +71,8 @@ tools:
         - "(~set|~create|~add|~write|~do) [לי|לנו] (תזכורת|רימיינדר) [על] [ש]{text} {when}"
         - "(~set|~create|~add|~write|~do) [לי|לנו] (תזכורת|רימיינדר) [חדשה] [על] [ש]{text}"
         - "{when} ~remind [לי|לנו|אותי|אותנו] [ש]{text}"
-        - "(אל תיתן|אל תתני|אל תתנו) (לי|לנו) לשכוח {when} [ש]{text}"
-        - "(אל תיתן|אל תתני|אל תתנו) (לי|לנו) לשכוח [ש]{text} {when}"
-        - "שלא (אשכח|נשכח) {when} [ש]{text}"
-        - "שלא (אשכח|נשכח) [ש]{text} {when}"
+        - "<dont_forget!> {when} [ש]{text}"
+        - "<dont_forget!> [ש]{text} {when}"
     examples:
       - text: "תזכיר לי מחר בשמונה לקנות חלב"
         now: "2026-12-16T14:00"
@@ -131,6 +135,7 @@ tools:
       - "תזכיר לי כל יום ראשון בשמונה לשים את הפח"
       - "תזכירי לי בימי חול בשבע לקחת כדור"
       - "תזכיר לי להוציא את המחזור כל שבוע בשבע"
+      - "אל תתני לי לישון אחרי שבע"
 
   - id: reminders.repeat
     kind: action
