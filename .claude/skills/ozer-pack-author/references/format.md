@@ -176,6 +176,10 @@ Entity params (`contact`, `app`, `place`, `list`) are captured as the spoken tex
 placeholder without a field (`{contact}`) renders that text; for anything else name the field, e.g.
 `{destination.query|url}`.
 
+**A required param with no `ask` and no `default`** has to be said in the request, for the assistant has nothing to ask.
+A request without it scores lower (engine 0.6): it does not run, and another tool that fits comes first. Write a value
+this way when without it the request is another one, like "הביתה" of "אוטובוס הביתה".
+
 **Answers to `ask`.** When a required param is missing, the assistant asks its `ask` question and shows the `suggest`
 chips. The reply is first understood together with the request ("תזכיר לי לקנות חלב", then "מחר בשמונה"); when that
 gives no value, the reply alone is read as a value of the param's type, with the same parsers as slots: "בעשר" is a time

@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.nlu.lattice
 
+import io.github.efrul.ozersheli.nlu.match.PlaceNames
 import io.github.efrul.ozersheli.nlu.text.HebrewLetters
 import io.github.efrul.ozersheli.nlu.text.HebrewNormalizer
 
@@ -11,9 +12,9 @@ import io.github.efrul.ozersheli.nlu.text.HebrewNormalizer
  *
  * A word is split only when it is not known as it is, is at least [MIN_WORD] letters long, and every part is a known
  * word (the last may carry proclitics: "ה" + "פנס"); two parts are preferred over three, and a longer first part over a
- * shorter one.
+ * shorter one. A word of a place that is known is one word: "לאשדוד" is no "לא שדוד".
  */
-internal class Respacer(private val vocabulary: Vocabulary) {
+internal class Respacer(private val vocabulary: Vocabulary, private val places: PlaceNames = PlaceNames.NONE) {
     /** [text] with its glued words written apart, or null when no word needed it. */
     fun respace(text: String): String? {
         var changed = false
@@ -60,9 +61,11 @@ internal class Respacer(private val vocabulary: Vocabulary) {
         return null
     }
 
-    private fun known(key: String): Boolean = vocabulary.isKnownStem(key) || HebrewLetters.PROCLITIC_STACKS.any { st ->
-        key.length - st.length >= MIN_PART && key.startsWith(st) && vocabulary.isKnownStem(key.substring(st.length))
+    private fun known(key: String): Boolean = isWord(key) || HebrewLetters.PROCLITIC_STACKS.any { st ->
+        key.length - st.length >= MIN_PART && key.startsWith(st) && isWord(key.substring(st.length))
     }
+
+    private fun isWord(stem: String): Boolean = vocabulary.isKnownStem(stem) || places.hasWord(stem)
 
     private fun knownWithProclitics(part: String): Boolean = vocabulary.isKnown(part) ||
         HebrewLetters.PROCLITIC_STACKS.any { st ->

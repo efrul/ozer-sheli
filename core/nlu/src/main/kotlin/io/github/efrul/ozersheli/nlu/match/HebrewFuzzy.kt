@@ -83,6 +83,12 @@ class HebrewFuzzy(confusions: Map<String, Double> = emptyMap(), words: Set<Strin
     private fun isAnotherWord(input: String, expected: String): Boolean = isSaid(input) &&
         stems(expected).none { b -> stems(input).any { a -> cost(a, b, SOUND_ALIKE_MAX) <= SOUND_ALIKE_MAX } }
 
+    /** Whether [key] is a word that people say as it is. */
+    fun isWord(key: String): Boolean = key in words
+
+    /** Whether [key] is a noun: people say it both with ה and without ("תחנה" and "התחנה"), unlike a name ("הרצל"). */
+    fun isNoun(key: String): Boolean = key.removePrefix(THE).let { it in words && THE + it in words }
+
     /** Whether [key] is a word that people say, alone or after proclitic letters. */
     private fun isSaid(key: String): Boolean = words.isNotEmpty() && stems(key).any { it in words }
 
@@ -167,6 +173,7 @@ class HebrewFuzzy(confusions: Map<String, Double> = emptyMap(), words: Set<Strin
         private val SUFFIXES = listOf("ימ", "ות", "ית", "ה", "ת", "י", "")
         private const val PROCLITICS = "ובהלמשכ"
         private const val MAX_PROCLITICS = 2
+        private const val THE = "ה"
 
         /** The fewest letters of a word after proclitic letters, so "בית" is not "ב" and "ית". */
         private const val MIN_STEM = 3
