@@ -527,7 +527,7 @@ class ToolInvoker(
         return StepsResult(error == null, reports, data, error, undo, values)
     }
 
-    /** Params with defaults applied; entity params as resolved [EntityValue]s. */
+    /** Params with defaults applied; entity params as resolved [EntityValue]s, and times in words as they are now. */
     private suspend fun bind(tool: Tool, args: Map<String, Any?>, context: BuiltinContext): Map<String, Any?> {
         val values = LinkedHashMap<String, Any?>()
         for ((name, value) in args) values[name] = value
@@ -535,7 +535,12 @@ class ToolInvoker(
             val given = values[name]
             val value = given ?: spec.default?.let { Values.fromJson(it) }
             val type = spec.type.slotType
-            values[name] = if (type.isEntity) entity(value)?.let { resolve(type, it, context) } else value
+            val said = SaidTimes.of(spec, value)
+            values[name] = when {
+                type.isEntity -> entity(value)?.let { resolve(type, it, context) }
+                said != null -> SaidTimes.read(said, spec, context.now)
+                else -> value
+            }
         }
         return values
     }

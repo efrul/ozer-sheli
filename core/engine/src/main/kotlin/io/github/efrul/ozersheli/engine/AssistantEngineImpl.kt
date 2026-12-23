@@ -2,7 +2,6 @@ package io.github.efrul.ozersheli.engine
 
 import io.github.efrul.ozersheli.nlu.CompoundInterpretation
 import io.github.efrul.ozersheli.nlu.CompoundKind
-import io.github.efrul.ozersheli.nlu.Guess
 import io.github.efrul.ozersheli.nlu.InstalledApps
 import io.github.efrul.ozersheli.nlu.IntentKind
 import io.github.efrul.ozersheli.nlu.Interpretation
@@ -13,7 +12,6 @@ import io.github.efrul.ozersheli.nlu.RecognitionContext
 import io.github.efrul.ozersheli.nlu.Recognizer
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
-import io.github.efrul.ozersheli.nlu.Source
 import io.github.efrul.ozersheli.nlu.TimePreference
 import io.github.efrul.ozersheli.nlu.ToolGuesser
 import io.github.efrul.ozersheli.nlu.slots.HebrewDateTimes
@@ -386,8 +384,9 @@ class DefaultAssistantEngine(
         // "תזכיר לי לקחת כביסה" without a time is a whole step: it reminds when the automation runs ([whenFired]).
         if (top.missing.any { !isSaidByTheTrigger(top.toolId, it) }) return@withLock null
         if (!config.isClearWinner(top, runnerUp)) return@withLock null
-        val step = whenFired(PlanBuilder.single(top, text)).steps.singleOrNull() ?: return@withLock null
-        AutomationStep(step, texts.named(top, now))
+        val step = whenFired(PlanBuilder.single(top, text), listOf(top), now).steps.singleOrNull()
+            ?: return@withLock null
+        AutomationStep(step, texts.named(told(top, now), now))
     }
 
     override suspend fun draft(text: String): AutomationDraftParts? = mutex.withLock {
@@ -395,13 +394,15 @@ class DefaultAssistantEngine(
         val compound = recognizeCompound(text, recognition(now, null)) ?: return@withLock null
         if (compound.kind != CompoundKind.AUTOMATION || compound.steps.isEmpty()) return@withLock null
         if (compound.trigger?.toolId == SAID && !saysCommand(compound)) return@withLock null
-        val plan = whenFired(PlanBuilder.compound(compound, text))
+        val plan = whenFired(PlanBuilder.compound(compound, text), compound.steps, now)
         if (PlanValidator(registry, options.filters).validate(plan).isNotEmpty()) return@withLock null
         if (plan.steps.size != compound.steps.size) return@withLock null
         AutomationDraftParts(
             trigger = plan.trigger,
             conditions = plan.conditions?.calls().orEmpty(),
-            steps = plan.steps.zip(compound.steps) { step, read -> AutomationStep(step, texts.named(read, now)) },
+            steps = plan.steps.zip(compound.steps) { step, read ->
+                AutomationStep(step, texts.named(told(read, now), now))
+            },
             condition = plan.conditions,
             repeat = plan.options.repeat,
         )
@@ -1142,7 +1143,8 @@ class DefaultAssistantEngine(
     ): Response {
         triggerChoice(compound, utterance, now)?.let { return it }
         val automation = compound.kind == CompoundKind.AUTOMATION
-        val plan = PlanBuilder.compound(compound, utterance).let { if (automation) whenFired(it) else it }
+        val plan = PlanBuilder.compound(compound, utterance)
+            .let { if (automation) whenFired(it, compound.steps, now) else it }
         options.listener?.onPlan(plan)
         val incomplete = PlanValidator(registry, options.filters).validate(plan).isNotEmpty()
         if (incomplete) {
@@ -1151,7 +1153,7 @@ class DefaultAssistantEngine(
         }
         // An automation too: once saved it also runs while the phone is locked, so saving it takes an unlocked one.
         heldBack(plan)?.let { return it }
-        if (automation) return askToSave(plan, compound, now)
+        if (automation) return askToSave(plan, compound.copy(steps = compound.steps.map { told(it, now) }), now)
         val needsConfirm = compound.score < config.executeThreshold || plan.steps.any { alwaysAsks(it.call) }
         if (needsConfirm) {
             val summary = texts.sequence(compound, now)
@@ -1202,16 +1204,24 @@ class DefaultAssistantEngine(
     }
 
     /**
-     * An automation's step that needs a date and time it was not given ("כשנכנסת שבת תזכירו לי לכבות את הדוד") is done
-     * when the automation fires: `{now}` (docs/platform/automation.md §2).
+     * The steps of an automation, [read] at [now], as they are when it fires (docs/platform/automation.md §2). One that
+     * needs a date and time it was not given ("כשנכנסת שבת תזכירו לי לכבות את הדוד") is done then: `{now}`. One that
+     * says a day or an hour by the moment it is said at ("בעוד שעה", "היום") says it anew each time ([SaidTimes]).
      */
-    private fun whenFired(plan: Plan): Plan = plan.copy(
-        steps = plan.steps.map { step ->
-            val params = registry.tool(step.call)?.tool?.params.orEmpty()
+    private fun whenFired(plan: Plan, read: List<Interpretation>, now: LocalDateTime): Plan = plan.copy(
+        steps = plan.steps.zip(read) { step, said ->
+            val params = params(step.call)
             val unsaid = params.keys.filter { it !in step.args && isSaidByTheTrigger(step.call, it) }
-            if (unsaid.isEmpty()) step else step.copy(args = step.args + unsaid.associateWith { JsonPrimitive(NOW) })
+            val kept = SaidTimes.kept(said, params, now).mapValues { SaidTimes.toJson(it.value) }
+            step.copy(args = step.args + kept + unsaid.associateWith { JsonPrimitive(NOW) })
         },
     )
+
+    /** [read], said at [now], as a step of an automation is told: a day or an hour that it says anew, in its words. */
+    private fun told(read: Interpretation, now: LocalDateTime): Interpretation =
+        SaidTimes.told(read, SaidTimes.kept(read, params(read.toolId), now))
+
+    private fun params(toolId: String): Map<String, ParamSpec> = registry.tool(toolId)?.tool?.params.orEmpty()
 
     /** Whether [param] of [toolId] is a time that a step of an automation goes without: the time it runs at. */
     private fun isSaidByTheTrigger(toolId: String, param: String): Boolean {

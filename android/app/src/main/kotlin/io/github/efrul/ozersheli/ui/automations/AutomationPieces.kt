@@ -19,6 +19,7 @@ import io.github.efrul.ozersheli.engine.PlanStep
 import io.github.efrul.ozersheli.platform.Access
 import io.github.efrul.ozersheli.ui.places.icon
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
@@ -139,8 +140,20 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
 
             "volume.set" -> args.percent("level")?.let { string(R.string.automation_volume, it) }
 
-            "reminders.create" -> args.text("text")?.let { string(R.string.automation_reminder, it) }
+            "reminders.create" -> reminder(args)
 
+            else -> null
+        }
+    }
+
+    /** A reminder when the automation runs, or a while after it. One of a date of its own keeps the engine's words. */
+    private fun reminder(args: Map<String, JsonElement>): String? {
+        val text = args.text("text") ?: return null
+        val time = args["when"]
+        val later = (time as? JsonObject)?.text(SAID)
+        return when {
+            later != null -> string(R.string.automation_reminder_later, later, text)
+            time == null || args.text("when") == NOW -> string(R.string.automation_reminder, text)
             else -> null
         }
     }
@@ -152,6 +165,10 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
 
     companion object {
         private const val OFF = "off"
+
+        /** The times of a plan that are of the moment it runs (docs/skills-system/plan-ir.md §3). */
+        private const val NOW = "{now}"
+        private const val SAID = "said"
         private const val FULL = 100
 
         /** The hours a clock's icon turns into a moon. */

@@ -184,6 +184,11 @@ class PlanTest {
                   { "id": "s1", "call": "torch.set", "args": { "state": "blink" } } ] }""",
             ),
         )
+        // A time may be in words, which have to say one.
+        fun reminding(said: String) = """{ "ir": "ozer-plan/1", "steps": [ { "id": "s1", "call": "reminders.create",
+              "args": { "text": "חלב", "when": { "said": "$said" } } } ] }"""
+        assertEquals(emptyList<Any>(), rules(reminding("בעוד שעה")))
+        assertEquals(listOf("plan-args" to "$.steps[0].args.when"), rules(reminding("מתישהו")))
         assertEquals(
             listOf("plan-expression" to "$.steps[0].if", "plan-template" to "$.steps[0].args.text"),
             rules(

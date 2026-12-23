@@ -12,6 +12,8 @@ import io.github.efrul.ozersheli.engine.PlanJson
 import io.github.efrul.ozersheli.engine.PlanKind
 import io.github.efrul.ozersheli.engine.PlanStep
 import io.github.efrul.ozersheli.platform.Access
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -128,6 +130,20 @@ class AutomationsUiTest {
         assertEquals("כשמחברים אוזניות", card.title)
         assertEquals("לעבור למצב שקט, תזכורת: לקנות חלב", card.thenText)
         assertEquals(OzerIcons.Headphones, card.icon)
+    }
+
+    @Test
+    fun aReminderSaysWhenItComes() {
+        fun said(time: JsonElement?): String {
+            val args = mapOf("text" to JsonPrimitive("לשלם"), "when" to time).filterValues { it != null }
+            val step = PlanStep("s1", "reminders.create", args.mapValues { it.value!! })
+            return pieces.step(step, "תזכורת חדשה: לשלם, ב-5 בינואר ב-9:00").text
+        }
+        assertEquals("תזכורת: לשלם", said(null))
+        assertEquals("תזכורת: לשלם", said(JsonPrimitive("{now}")))
+        val hour = JsonObject(mapOf("said" to JsonPrimitive("בעוד שעה")))
+        assertEquals("תזכורת בעוד שעה: לשלם", said(hour))
+        assertEquals("תזכורת חדשה: לשלם, ב-5 בינואר ב-9:00", said(JsonPrimitive("2027-01-05T09:00")))
     }
 
     @Test

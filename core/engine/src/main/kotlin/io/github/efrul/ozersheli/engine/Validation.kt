@@ -16,6 +16,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.time.Duration
+import java.time.LocalDateTime
 import java.time.format.DateTimeParseException
 
 /** Checks of `{templates}` and `if` expressions, shared by [PlanValidator] and [EngineChecks]. */
@@ -261,6 +262,14 @@ class PlanValidator(
                 }
                 continue
             }
+            val said = SaidTimes.of(spec, value as? JsonObject)
+            if (said != null) {
+                if (SaidTimes.read(said, spec, ANY_TIME) == null) {
+                    val message = "$name: '$said' does not say a ${spec.type.name.lowercase()}"
+                    out += ValidationIssue(Severity.ERROR, "plan-args", message, argsPath.key(name).value)
+                }
+                continue
+            }
             checks.json(value, names, argsPath.key(name), "plan-template")
             val isTemplate = value is JsonPrimitive && value.isString && !Template.isPlain(value.content)
             if (!isTemplate && value !is JsonObject && !(spec.type.slotType.isEntity && value is JsonPrimitive)) {
@@ -286,5 +295,8 @@ class PlanValidator(
     private companion object {
         val ACTIONS = setOf(ToolKind.ACTION, ToolKind.QUERY)
         val RESERVED = setOf("now", "trigger", "result")
+
+        /** Words that say a time say one at any time. */
+        val ANY_TIME: LocalDateTime = LocalDateTime.of(2026, 1, 1, 12, 0)
     }
 }
