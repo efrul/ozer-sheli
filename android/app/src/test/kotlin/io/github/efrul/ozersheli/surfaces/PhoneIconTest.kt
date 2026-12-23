@@ -146,7 +146,7 @@ class PhoneIconTest {
 
     /** A pinned shortcut finds its picture by the resource's name, also after an update. */
     @Test
-    fun `the resource of each drawn icon is named after it`() {
+    fun `the resource of each icon is named after it`() {
         for (icon in ShortcutIcon.entries) {
             assertEquals("ic_shortcut_${icon.id}", app.resources.getResourceEntryName(icon.icon))
             assertEquals("ic_shortcut_${icon.id}_foreground", app.resources.getResourceEntryName(icon.picture))

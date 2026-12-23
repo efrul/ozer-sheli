@@ -4,7 +4,7 @@ import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.repo.HebrewText
 import io.github.efrul.ozersheli.designsystem.icon.ShortcutIcon
 
-/** The drawn icon that fits what the user called an action or an automation: "לילה טוב" has the moon. */
+/** The icon that fits what the user called an action or an automation: "לילה טוב" has the moon. */
 object IconGuess {
     /**
      * The icon of an action of the user's: the one that was chosen for it. One that was saved before there was a choice

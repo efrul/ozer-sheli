@@ -38,7 +38,7 @@ import io.github.efrul.ozersheli.designsystem.icon.ShortcutIcon
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.ui.common.Panel
 
-/** One of [IconGrid]: a drawn icon with its name under it. */
+/** One of [IconGrid]: an icon of the home screen with its name under it. */
 @Immutable
 internal class NamedIcon(val icon: ShortcutIcon, val label: String, val onClick: () -> Unit)
 
@@ -80,7 +80,7 @@ internal fun IconGrid(icons: List<NamedIcon>, modifier: Modifier = Modifier) {
 
 private val CELL = 84.dp
 
-/** Every drawn icon, to choose one for an action or an automation; [chosen] is the one it has, or that fits its name. */
+/** Every icon, to choose one for an action or an automation; [chosen] is the one it has, or that fits its name. */
 @Composable
 internal fun IconPanel(chosen: ShortcutIcon, onPick: (ShortcutIcon) -> Unit, onDismiss: () -> Unit) {
     Panel(onDismiss = onDismiss, title = stringResource(R.string.icon_pick_title), full = true) {

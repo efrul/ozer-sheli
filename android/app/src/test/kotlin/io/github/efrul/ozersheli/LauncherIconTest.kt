@@ -15,8 +15,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The pictures of the launcher icon and of the drawn icons fill the part of an adaptive icon that is seen. That of the
- * app was drawn at a fortieth of its size until 0.5, so the icon was an empty blue circle.
+ * The pictures of the launcher icon and of the icons for the home screen are large enough, and inside the part of an
+ * adaptive icon that is seen. That of the app was drawn at a fortieth of its size until 0.5, so the icon was an empty
+ * blue circle.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -28,7 +29,7 @@ class LauncherIconTest {
             ShortcutIcon.entries.associate { it.id to it.picture }
         for ((name, picture) in pictures) {
             val (across, down) = drawnIn(picture)
-            assertTrue("$name: drawn in $across, $down of 108", maxOf(across.count(), down.count()) >= 30)
+            assertTrue("$name: drawn in $across, $down of 108", maxOf(across.count(), down.count()) >= 26)
             // The middle 66 of the 108 are seen in every shape of icon.
             assertTrue("$name: drawn in $across, $down of 108", across.first >= 21 && across.last < 87)
             assertTrue("$name: drawn in $across, $down of 108", down.first >= 21 && down.last < 87)

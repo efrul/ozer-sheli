@@ -5,28 +5,27 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import io.github.efrul.ozersheli.designsystem.R
 
-/** The hue of a drawn icon: the ground goes from [light] to [deep]. Things of one kind have one hue. */
-enum class IconHue(@param:ColorRes val light: Int, @param:ColorRes val deep: Int) {
-    ASSISTANT(R.color.icon_assistant_light, R.color.icon_assistant_deep),
-    NOTES(R.color.icon_notes_light, R.color.icon_notes_deep),
-    LISTS(R.color.icon_lists_light, R.color.icon_lists_deep),
-    CALENDAR(R.color.icon_calendar_light, R.color.icon_calendar_deep),
-    SKY(R.color.icon_sky_light, R.color.icon_sky_deep),
-    REMINDERS(R.color.icon_reminders_light, R.color.icon_reminders_deep),
-    TIME(R.color.icon_time_light, R.color.icon_time_deep),
-    AUTOMATION(R.color.icon_automation_light, R.color.icon_automation_deep),
-    LIGHT(R.color.icon_light_light, R.color.icon_light_deep),
-    MUSIC(R.color.icon_music_light, R.color.icon_music_deep),
-    PHONE(R.color.icon_phone_light, R.color.icon_phone_deep),
+/** The hue of an icon, as the color of its [container]. Things of one kind have one hue. */
+enum class IconHue(@param:ColorRes val container: Int) {
+    ASSISTANT(R.color.icon_assistant_container),
+    NOTES(R.color.icon_notes_container),
+    LISTS(R.color.icon_lists_container),
+    CALENDAR(R.color.icon_calendar_container),
+    SKY(R.color.icon_sky_container),
+    REMINDERS(R.color.icon_reminders_container),
+    TIME(R.color.icon_time_container),
+    AUTOMATION(R.color.icon_automation_container),
+    LIGHT(R.color.icon_light_container),
+    MUSIC(R.color.icon_music_container),
+    PHONE(R.color.icon_phone_container),
 }
 
 /**
- * The drawn icons (docs/design/README.md §4): what an icon on the phone's home screen looks like, and what the user
- * chooses from for an action or an automation. Each is a Material Symbol in a hue of its kind, its inside filled softly,
- * on a light ground.
+ * The icons for the phone's home screen (docs/design/README.md §4), and what the user chooses from for an action or an
+ * automation. Each is a filled Material Symbol on a flat container, both in the hue of its kind.
  *
- * @property symbol the same symbol as the app's screens draw it, in one colour ([OzerIcons]).
- * @property picture the drawing alone, 108 by 108 with what is seen in the middle 72, as an adaptive icon has it.
+ * @property symbol the same symbol as the app's screens draw it ([OzerIcons]).
+ * @property picture the symbol alone, 108 by 108 with what is seen in the middle 72, as an adaptive icon has it.
  * @property icon the whole icon, for the launcher.
  * @property label what it shows, for screen readers.
  */
