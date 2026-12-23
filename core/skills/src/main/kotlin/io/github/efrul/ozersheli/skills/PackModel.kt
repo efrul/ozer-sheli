@@ -73,9 +73,18 @@ data class LocalizedText(val he: String? = null, val en: String? = null) {
     val text: String get() = he ?: en ?: ""
 }
 
-/** One value of an enum list with its synonyms. */
+/**
+ * One value of an enum list with its synonyms. An item with [known] in place of an [id] stands for the names of that
+ * kind the device knows (the user's saved places): the registry puts one item for each, with the name's own id, said in
+ * the forms of [he], where `{name}` is the name ("ל{name}"). Without such names there is nothing in its place.
+ */
 @Serializable
-data class ListItem(val id: String, val he: List<String> = emptyList(), val en: List<String> = emptyList())
+data class ListItem(
+    val id: String = "",
+    val he: List<String> = emptyList(),
+    val en: List<String> = emptyList(),
+    val known: KnownKind? = null,
+)
 
 @Serializable
 enum class ToolKind(val intentKind: IntentKind) {
@@ -233,11 +242,23 @@ enum class TimePrefer(val preference: TimePreference) {
     CALENDAR(TimePreference.CALENDAR),
 }
 
-/** Kinds of names the device knows that a text param's value can be (`known:`, U64). */
+/** Kinds of names the device knows (`known:`): what the value of a text param can be, or what an item of a list is. */
 @Serializable
-enum class KnownKind(val key: String) {
+enum class KnownKind(val key: String, val ofParams: Boolean) {
+    /** The saved automations, for a text param (U64). */
     @SerialName("automations")
-    AUTOMATIONS(io.github.efrul.ozersheli.nlu.Known.AUTOMATIONS),
+    AUTOMATIONS(io.github.efrul.ozersheli.nlu.Known.AUTOMATIONS, ofParams = true),
+
+    /** The places the user saved besides home and work, for an item of a list. */
+    @SerialName("places")
+    PLACES(io.github.efrul.ozersheli.nlu.Known.PLACES, ofParams = false),
+    ;
+
+    companion object {
+        /** The names of the kinds of params, or of the kinds of list items, as a pack writes them. */
+        internal fun names(ofParams: Boolean): List<String> =
+            entries.filter { it.ofParams == ofParams }.map { it.name.lowercase() }
+    }
 }
 
 /** A typed tool parameter. */

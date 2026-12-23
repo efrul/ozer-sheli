@@ -96,6 +96,21 @@ lists:
 
 The registry qualifies list names as `<pack-id>/<name>`, so two packs can each have a list called `sort`.
 
+An item with `known: places` in place of an `id` stands for the places the user saved in the settings besides home and
+work (engine 0.5). On the phone it becomes an item for each of them: its `id` is the place's, and `{name}`, written once
+in every form, is what the user calls it. After ב, כ or ל a name is also said without its ה ("הסופר" → "לסופר").
+
+```yaml
+lists:
+  saved_place:
+    - { id: home, he: [הביתה, לבית] }
+    - { id: work, he: [לעבודה, למשרד] }
+    - { known: places, he: ["ל{name}", "אל {name}"] }
+```
+
+`places.saved` gives the address or the position of the item's `id`. A tool that is only told where to go does not need
+it: a `place` param finds a saved place by itself (§5).
+
 ## 5. Tool fields
 
 ```yaml
@@ -171,7 +186,7 @@ params:
 | `enum` | the list item's `id` | |
 | `contact` | contact object | `{c.query}` as spoken; after `contacts.find`: `{c.name}`, `{c.phone}`, `{c.phoneDigits}`, `{c.intl}` |
 | `app` | app object | `{a.query}`, `{a.package}`, `{a.label}` |
-| `place` | place object | `{p.query}`, `{p.lat}`, `{p.lon}`, `{p.saved}` |
+| `place` | place object | `{p.query}` is what a map app looks for: the name as spoken, or the address (else the position) of a place saved in the settings. `{p}` alone is always the spoken name. For a saved place also `{p.saved}`, `{p.lat}`, `{p.lon}`; `{p.point}` ("lat,lon") has a value only when the position is all there is |
 | `list` | user list | `{l.query}`, `{l.id}`, `{l.name}` |
 | `phone`, `url` | string | |
 | `expression` | string | Arithmetic: numbers joined by operators ("15 כפול 4", "שורש של 81"). Only arithmetic fills it, so it may stand alone in a template; percentages are not included |
@@ -469,5 +484,6 @@ A `plan` checks the compound reading: `kind`, `trigger`, `conditions` and `steps
   The same for `rows`, from `engine: ">=0.5.0"`.
 - A pack with a `summary` needs `engine: ">=0.5.0"`: older engines refuse the unknown field. The same for `phrasings`,
   from `engine: ">=0.6.0"`.
+- A list item with `known: places` needs `engine: ">=0.5.0"`: in an older engine every item must have an `id`.
 - Engine 0.4: an optional param that was not said reaches a builtin as no value, not as the text `{param}` (§7). A
   pack that must also run on older engines writes `"{param|default:}"`.

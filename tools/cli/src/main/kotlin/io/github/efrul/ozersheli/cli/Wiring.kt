@@ -1,6 +1,5 @@
 package io.github.efrul.ozersheli.cli
 
-import io.github.efrul.ozersheli.nlu.InstalledApps
 import io.github.efrul.ozersheli.nlu.IntentSpec
 import io.github.efrul.ozersheli.nlu.Lexicon
 import io.github.efrul.ozersheli.nlu.NluConfig
@@ -44,7 +43,7 @@ class NluWiring(
     val packLexicons: LexiconParser = LexiconYaml::parse,
     val numbers: (String) -> Double? = HebrewNumbers::parse,
     val appNames: (Path) -> List<String> = { file -> AppAliases.load(file).flatMap { it.names } },
-    val knownNames: (Path) -> Map<String, InstalledApps> = { file -> KnownNames.load(file) },
+    val knownNames: (Path) -> Map<String, List<String>> = { file -> KnownNames.load(file) },
     val engineName: String = "rules",
 ) {
     companion object {

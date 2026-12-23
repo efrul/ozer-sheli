@@ -93,6 +93,9 @@ object Known {
 
     /** The names of the saved automations. */
     const val AUTOMATIONS = "automations"
+
+    /** The names of the places the user saved, besides home and work. */
+    const val PLACES = "places"
 }
 
 /** One tool as the recognizer sees it. */

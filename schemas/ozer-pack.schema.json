@@ -102,12 +102,14 @@
     },
     "listItem": {
       "type": "object",
-      "required": ["id", "he"],
+      "required": ["he"],
+      "oneOf": [{ "required": ["id"] }, { "required": ["known"] }],
       "additionalProperties": false,
       "patternProperties": { "^x-": true },
       "properties": {
         "id": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+$", "description": "The value an enum param gets." },
-        "he": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 }, "description": "Hebrew synonyms." },
+        "known": { "enum": ["places"], "description": "In place of `id`: an item for every name of this kind the device knows (the places the user saved besides home and work), whose value is the name's own id. {name} in each form of `he` is the name. Engine 0.5.0." },
+        "he": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 }, "description": "Hebrew synonyms; with `known`, forms with {name} in them (\"ל{name}\")." },
         "en": { "$ref": "#/$defs/textList" }
       }
     },

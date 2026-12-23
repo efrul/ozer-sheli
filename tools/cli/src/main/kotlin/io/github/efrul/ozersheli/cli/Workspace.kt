@@ -11,6 +11,8 @@ import io.github.efrul.ozersheli.nlu.learned.ToolNet
 import io.github.efrul.ozersheli.skills.CategoriesLoader
 import io.github.efrul.ozersheli.skills.CategoryTree
 import io.github.efrul.ozersheli.skills.InstalledPack
+import io.github.efrul.ozersheli.skills.KnownKind
+import io.github.efrul.ozersheli.skills.KnownName
 import io.github.efrul.ozersheli.skills.LoadedPack
 import io.github.efrul.ozersheli.skills.PackLoader
 import io.github.efrul.ozersheli.skills.PackSource
@@ -149,7 +151,9 @@ class Project(private val workspace: Workspace, private val wiring: NluWiring, p
      * The other names `test`, `run` and `bench` treat as known on the device, by kind: the lexicon directory's
      * `known.yaml` (U64). None when there is no such file.
      */
-    fun knownNames(): Map<String, InstalledApps> {
+    fun knownNames(): Map<String, InstalledApps> = names().mapValues { (_, names) -> InstalledApps(names) }
+
+    private fun names(): Map<String, List<String>> {
         val file = lexiconDir?.resolve(Workspace.KNOWN)?.takeIf { it.isRegularFile() } ?: return emptyMap()
         return try {
             wiring.knownNames(file)
@@ -172,7 +176,10 @@ class Project(private val workspace: Workspace, private val wiring: NluWiring, p
         }
     }
 
-    /** A registry of [packs] (those that loaded), with the builtin catalog and pack lexicons beside the global one. */
+    /**
+     * A registry of [packs] (those that loaded), with the builtin catalog and pack lexicons beside the global one. The
+     * saved places of `known.yaml` are in the lists that take them, each under its name as its id.
+     */
     fun registry(packs: List<LoadedPack>, categories: CategoryTree?, lexicon: Lexicon?): SkillRegistry =
         SkillRegistry.build(
             packs = packs.mapNotNull { loaded ->
@@ -184,6 +191,7 @@ class Project(private val workspace: Workspace, private val wiring: NluWiring, p
             globalLexicon = lexicon ?: Lexicon(),
             builtins = PureBuiltins.catalog,
             lexiconParser = wiring.packLexicons,
+            names = KnownKind.entries.associateWith { kind -> names()[kind.key].orEmpty().map { KnownName(it, it) } },
         )
 
     /**

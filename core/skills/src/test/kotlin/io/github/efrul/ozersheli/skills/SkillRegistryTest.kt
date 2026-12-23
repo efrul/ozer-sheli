@@ -85,6 +85,54 @@ class SkillRegistryTest {
     }
 
     @Test
+    fun `the names the device knows are items of the lists that ask for them`() {
+        val places = pack("test.places", "test.places.go").copy(
+            lists = mapOf(
+                "place" to listOf(
+                    ListItem("home", listOf("הביתה", "לדירה")),
+                    ListItem(he = listOf("ל{name}", "אל {name}"), known = KnownKind.PLACES),
+                    ListItem("work", listOf("לעבודה")),
+                ),
+                "other" to listOf(ListItem("a", listOf("לדירה"))),
+            ),
+        )
+        fun entries(vararg names: Pair<String, String>, list: String = "place"): List<ListEntry> = SkillRegistry.build(
+            listOf(InstalledPack(places)),
+            names = mapOf(KnownKind.PLACES to names.map { (id, name) -> KnownName(id, name) }),
+        ).packLexicon("test.places").lists.getValue(list)
+
+        val home = ListEntry("home", listOf("הביתה", "לדירה"))
+        val work = ListEntry("work", listOf("לעבודה"))
+        assertEquals(listOf(home, work), entries())
+        assertEquals(
+            listOf(home, ListEntry("1", listOf("לסבתא", "אל סבתא")), work),
+            entries("1" to "סבתא"),
+        )
+        // ל takes the article with it, but not every ה is one; a name in other letters may come after a hyphen.
+        assertEquals(listOf("לסופר", "להסופר", "אל הסופר"), entries("1" to "הסופר")[1].synonyms)
+        assertEquals(listOf("ל-IKEA", "לIKEA", "אל IKEA"), entries("1" to "IKEA")[1].synonyms)
+        // What the user calls a place is that place, and no longer another name of home; only in that list.
+        assertEquals(
+            listOf(home.copy(synonyms = listOf("הביתה")), ListEntry("1", listOf("לדירה", "אל דירה")), work),
+            entries("1" to "דירה"),
+        )
+        assertEquals(listOf(ListEntry("a", listOf("לדירה"))), entries("1" to "דירה", list = "other"))
+    }
+
+    @Test
+    fun `the words of the names are known beside the global ones`() {
+        val global = Lexicon(lists = mapOf("days" to listOf(ListEntry("sun", listOf("ראשון")))))
+        fun lists(names: List<KnownName>) =
+            SkillRegistry.build(emptyList(), globalLexicon = global, names = mapOf(KnownKind.PLACES to names))
+                .globalLexicon.lists
+
+        assertEquals(global.lists, lists(emptyList()))
+        // "סטודיו" is a word by itself in "לסטודיו גבעון".
+        val studio = ListEntry("1", listOf("הסטודיו", "סטודיו"))
+        assertEquals(global.lists + ("known/places" to listOf(studio)), lists(listOf(KnownName("1", "הסטודיו"))))
+    }
+
+    @Test
     fun `two packs may define the same rule, and a pack rule extends a global one`() {
         fun withRule(id: String, body: String): Pack {
             val lexicon = buildJsonObject {

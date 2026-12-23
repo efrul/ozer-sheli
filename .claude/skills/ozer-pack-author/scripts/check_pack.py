@@ -444,8 +444,22 @@ def check(pack, path, strict):
         r.hint(W, f'lexicon entry "{name}" has the name of a global one, so it extends it inside this pack. If you '
                   f'meant a new entry, give it a pack-specific name (order_taxi, moovit)')
     for lname, items in lists.items():
-        if not isinstance(items, list) or not all(isinstance(i, dict) and i.get('id') for i in items):
-            r.error(f'list {lname}', 'must be a list of items with an id and he synonyms')
+        if not isinstance(items, list) or not all(isinstance(i, dict) and (i.get('id') or i.get('known'))
+                                                  for i in items):
+            r.error(f'list {lname}', 'must be a list of items with an id (or known) and he synonyms')
+            continue
+        # An item that stands for the names the device knows (format.md §4), from engine 0.5.
+        for item in (i for i in items if i.get('known')):
+            if item['known'] != 'places':
+                r.error(f'list {lname}', 'known of an item must be "places"')
+            if item.get('id'):
+                r.error(f'list {lname}', 'an item with known takes the ids of the names: leave its id out')
+            for form in item.get('he') or []:
+                if str(form).count('{name}') != 1:
+                    r.error(f'list {lname}', f'"{form}" needs {{name}} once, where the name is said')
+            first = lowest_release(pack.get('engine') or '')
+            if first is not None and first < (0, 5, 0):
+                r.error(f'list {lname}', 'known came in engine 0.5.0; start engine at ">=0.5.0"')
 
     # Tools
     tools = [t for t in (pack.get('tools') or []) if isinstance(t, dict)]
@@ -556,7 +570,7 @@ def check(pack, path, strict):
                         r.error(TW, f'step {call} needs {need} in the pack\'s permissions')
                 cond = st.get('if')
                 if cond:
-                    root = re.match(r'\s*!?\s*([a-zA-Z_][a-zA-Z0-9_]*)', str(cond))
+                    root = re.match(r'\s*(?:!|not\s*\()?\s*([a-zA-Z_][a-zA-Z0-9_]*)', str(cond))
                     if root and root.group(1) not in step_names | set(params):
                         r.error(TW, f'step {i}: if "{cond}" refers to "{root.group(1)}", which is not an earlier '
                                     f'step\'s "as" or a param')
@@ -657,8 +671,9 @@ def check(pack, path, strict):
                     if spec is None:
                         r.error(TW, f'example "{text}" expects param "{k}", which the tool doesn\'t have')
                     elif spec.get('type') == 'enum' and spec.get('list') in lists:
-                        ids = {i.get('id') for i in lists[spec['list']] if isinstance(i, dict)}
-                        if v not in ids:
+                        items = [i for i in lists[spec['list']] if isinstance(i, dict)]
+                        # A list that takes the device's names takes any of them.
+                        if not any(i.get('known') for i in items) and v not in {i.get('id') for i in items}:
                             r.error(TW, f'example "{text}": "{v}" is not an id in list {spec["list"]}')
                 if e.get('now') and not NOW_RE.match(str(e['now'])):
                     r.error(TW, f'example "{text}": now must look like 2026-12-16T14:00')

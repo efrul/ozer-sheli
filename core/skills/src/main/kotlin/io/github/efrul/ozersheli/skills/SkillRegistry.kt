@@ -124,6 +124,7 @@ class SkillRegistry private constructor(
          *
          * @param globalLexicon the lexicon of `nlu-data/he`.
          * @param lexiconParser reads each pack's `lexicon.he` section (core:nlu's parser, or [MinimalLexiconParser]).
+         * @param names the names the device knows, for the items of lists that stand for them ([ListItem.known]).
          */
         fun build(
             packs: List<InstalledPack>,
@@ -131,6 +132,7 @@ class SkillRegistry private constructor(
             globalLexicon: Lexicon = Lexicon(),
             builtins: Map<String, BuiltinSpec> = emptyMap(),
             lexiconParser: LexiconParser = MinimalLexiconParser,
+            names: Map<KnownKind, List<KnownName>> = emptyMap(),
         ): SkillRegistry {
             val issues = mutableListOf<ValidationIssue>()
             val kept = packs.filter { installed ->
@@ -140,7 +142,7 @@ class SkillRegistry private constructor(
                     issues += ValidationIssue(Severity.ERROR, "pack-id", message, packId = installed.pack.id)
                 }
                 !reserved
-            }
+            }.map { it.copy(pack = NamedItems.fill(it.pack, names)) }
             val candidates = LinkedHashMap<String, MutableList<RegisteredTool>>()
             for (installed in kept) {
                 for (tool in installed.pack.tools) {
@@ -177,7 +179,8 @@ class SkillRegistry private constructor(
                 if (candidates[id] == null) chosen += RegisteredTool(spec.asTool(), null, null, spec)
             }
             val packLexicons = kept.associate { it.pack.id to PackLexicons.lexiconOf(it.pack, lexiconParser) }
-            return SkillRegistry(chosen, kept, categories, globalLexicon, packLexicons, builtins, issues)
+            val lexicon = NamedItems.known(globalLexicon, names)
+            return SkillRegistry(chosen, kept, categories, lexicon, packLexicons, builtins, issues)
         }
 
         /**
@@ -191,6 +194,7 @@ class SkillRegistry private constructor(
             source: PackSource = PackSource.BUNDLED,
             categoriesFile: Path? = skillsDir.resolve("categories.yaml"),
             lexiconParser: LexiconParser = MinimalLexiconParser,
+            names: Map<KnownKind, List<KnownName>> = emptyMap(),
         ): RegistryLoad {
             val loaded = PackLoader.discover(skillsDir).map { PackLoader.load(it) }
             val categories = categoriesFile?.takeIf { it.isRegularFile() }?.let { CategoriesLoader.load(it) }
@@ -201,6 +205,7 @@ class SkillRegistry private constructor(
                     globalLexicon = globalLexicon,
                     builtins = builtins,
                     lexiconParser = lexiconParser,
+                    names = names,
                 )
             return RegistryLoad(registry, loaded, categories?.issues.orEmpty() + loaded.flatMap { it.issues })
         }

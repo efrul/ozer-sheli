@@ -79,8 +79,8 @@ internal object PackSchema {
                 "id" to
                     Field(
                         StringShape(PackPatterns.LIST_ITEM_ID, "a list item id (letters, digits, ., _ and -)"),
-                        required = true,
                     ),
+                "known" to Field(StringShape(values = KnownKind.names(ofParams = false))),
                 "he" to Field(ListShape(nonEmptyText, minItems = 1), required = true),
                 "en" to Field(textList),
             ),
@@ -97,7 +97,7 @@ internal object PackSchema {
                 "suggest" to Field(ListShape(text)),
                 "default" to Field(AnyShape),
                 "list" to Field(StringShape(PackPatterns.LIST_REF, "a list name")),
-                "known" to Field(StringShape(values = KnownKind.entries.map { it.name.lowercase() })),
+                "known" to Field(StringShape(values = KnownKind.names(ofParams = true))),
                 "as_said" to Field(BooleanShape),
             ),
         )

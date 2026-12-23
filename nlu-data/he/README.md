@@ -20,7 +20,7 @@ val recognizer = RuleRecognizer(intents, global)
 | `confusions.yaml` | `confusions` | עלויות של טעויות כתיב והגייה (כ/ח, ט/ת, א/ע…) | ההתאמה העמומה |
 | `words.yaml` | `words` | כ-3,800 מילים שאנשים אומרים, שאף אחת מהן אינה שגיאת כתיב של מילה אחרת | ההתאמה העמומה |
 | `apps.yaml` | `apps` | שמות מדוברים של אפליקציות נפוצות ושמות החבילה שלהן | ה-CLI, כאפליקציות המותקנות של `ozer test`, `run` ו-`bench` |
-| `known.yaml` | לפי סוג (`automations`) | שמות שה-CLI מתייחס אליהם כאילו המכשיר מכיר, כמו אוטומציות שמורות (U64) | ה-CLI, ל-`known:` של `ozer test`, `run` ו-`bench` ([stage1-rules §2.4](../../docs/nlu/stage1-rules.md#24-שמות-שהמכשיר-מכיר-known)) |
+| `known.yaml` | לפי סוג (`automations`, `places`) | שמות שה-CLI מתייחס אליהם כאילו המכשיר מכיר: אוטומציות שמורות (U64), ומקומות שנוספו בהגדרות | ה-CLI, ל-`known:` של `ozer test`, `run` ו-`bench` ([stage1-rules §2.4](../../docs/nlu/stage1-rules.md#24-שמות-שהמכשיר-מכיר-known)) |
 
 כל הקבצים ב-YAML, בקידוד UTF-8, בלי ניקוד. אפשר לכתוב אותיות סופיות כרגיל: ההשוואה מתעלמת מההבדל.
 

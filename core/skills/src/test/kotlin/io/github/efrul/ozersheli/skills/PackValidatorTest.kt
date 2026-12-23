@@ -337,6 +337,48 @@ class PackValidatorTest {
     }
 
     @Test
+    fun `an item of a list may stand for the names the device knows`() {
+        fun issues(item: String, engine: String = ">=0.5.0"): List<String> {
+            val loaded = TestEnv.parse(
+                """
+                format: ozer-pack/1
+                id: test.places
+                version: 1.0.0
+                engine: "$engine"
+                name: { he: "א" }
+                category: tools
+                lists:
+                  place:
+                    - { id: home, he: [הביתה] }
+                    - $item
+                tools:
+                  - id: test.places.go
+                    name: { he: "כלי" }
+                    params:
+                      place: { type: enum, list: place, required: true }
+                    run: { builtin: test.echo }
+                    examples:
+                      - { text: "לסבתא", params: { place: סבתא } }
+                """.trimIndent(),
+            )
+            return (loaded.issues + (loaded.pack?.let { validator.validate(loaded).issues }.orEmpty()))
+                .filter { it.rule in setOf("engine-feature", "list", "schema") || "is not in list" in it.message }
+                .map { it.rule }.distinct()
+        }
+
+        assertEquals(emptyList<String>(), issues("""{ known: places, he: ["ל{name}", "אל {name}"] }"""))
+        // Engine 0.4 does not know the field, and would refuse the pack.
+        val old = issues("""{ known: places, he: ["ל{name}"] }""", engine = ">=0.4.0")
+        assertEquals(listOf("engine-feature"), old)
+        // Where the name is said is written once in every form, and the names bring their own ids.
+        assertEquals(listOf("list"), issues("""{ known: places, he: ["ל{name}", סבתא] }"""))
+        assertEquals(listOf("list"), issues("""{ id: other, known: places, he: ["ל{name}"] }"""))
+        assertEquals(listOf("list"), issues("{ he: [סבתא] }"))
+        // Automations are names of a text param, not of a list.
+        assertEquals(listOf("schema"), issues("""{ known: automations, he: ["{name}"] }"""))
+    }
+
+    @Test
     fun `a date as it was said needs engine 0_5 and a datetime param`() {
         fun issues(engine: String, type: String = "datetime") = validator
             .validate(

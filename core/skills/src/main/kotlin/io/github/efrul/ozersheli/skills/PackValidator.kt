@@ -153,11 +153,14 @@ class PackValidator(
         /** Packs other than this one that define [toolId]. */
         fun otherDefinitions(toolId: String): List<Pack> = definitions[toolId].orEmpty().filter { it !== pack }
 
-        /** Item ids of the enum list of [spec], looked up in the pack that defines [tool]. */
+        /**
+         * Item ids of the enum list of [spec], looked up in the pack that defines [tool]; null for a list that also takes
+         * the names the device knows, which can be any.
+         */
         fun listIds(tool: Tool, spec: ParamSpec): Set<String>? {
             val name = spec.list ?: return null
             val owner = context.packOf(tool.id) ?: pack
-            return owner.lists[name]?.map { it.id }?.toSet()
+            return owner.lists[name]?.takeIf { items -> items.none { it.known != null } }?.map { it.id }?.toSet()
         }
 
         fun checkCategory(category: String, path: JsonPath, toolId: String?) {
@@ -235,7 +238,8 @@ class PackValidator(
                     "\">=$CALENDAR_SINCE\""
                 error("engine-feature", root.key("engine"), message)
             }
-            val known = pack.tools.any { tool -> tool.params.values.any { it.known != null } }
+            val known = pack.tools.any { tool -> tool.params.values.any { it.known != null } } ||
+                pack.lists.values.any { items -> items.any { it.known != null } }
             if (known && KNOWN_SINCE > lowest) {
                 val message =
                     "`known` came in engine $KNOWN_SINCE; an older one refuses the pack. Start the range at " +
@@ -317,7 +321,13 @@ class PackValidator(
                 val ids = HashSet<String>()
                 val synonyms = HashMap<String, String>()
                 items.forEachIndexed { i, item ->
-                    if (!ids.add(item.id)) {
+                    if (item.known != null) {
+                        checkKnownItem(item, path.index(i))
+                        return@forEachIndexed
+                    }
+                    if (item.id.isEmpty()) {
+                        error("list", path.index(i), "an item needs an `id`, or `known` for the names the device knows")
+                    } else if (!ids.add(item.id)) {
                         error("list", path.index(i).key("id"), "duplicate id '${item.id}' in list '$name'")
                     }
                     for (word in item.he) {
@@ -327,6 +337,20 @@ class PackValidator(
                             warning("list", path.index(i).key("he"), message)
                         }
                     }
+                }
+            }
+        }
+
+        /** An item that stands for the names of a kind: no id of its own, and `{name}` in every form. */
+        private fun checkKnownItem(item: ListItem, path: JsonPath) {
+            if (item.id.isNotEmpty()) error("list", path.key("id"), "an item with `known` takes the ids of the names")
+            item.he.forEachIndexed { i, form ->
+                if (form.split(NamedItems.NAME).size != 2) {
+                    error(
+                        "list",
+                        path.key("he").index(i),
+                        "'$form' needs ${NamedItems.NAME} once, where the name is said",
+                    )
                 }
             }
         }
