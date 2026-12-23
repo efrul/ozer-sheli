@@ -143,7 +143,8 @@ internal class MatchContext(
      * A capture with more of the request after it does not end with a repeat ("כל יום", "כל שבוע", "כל ערב", "כל
      * יום ראשון"): in "לשים את הפח כל שבוע בשמונה" the repeat and the time after it are the schedule. At the end of the
      * request the repeat can be the text's own ("פתק: לבדוק את המים כל יום"). Nor does such a capture end with a lone
-     * proclitic: the "ב" of "כל חודש ב-10" belongs to the number after it. A capture that starts the request does not
+     * proclitic: the "ב" of "כל חודש ב-10" belongs to the number after it, unless the word after it has a proclitic of
+     * its own ("פרק ב בפרדס"). A capture that starts the request does not
      * start with a repeat that more follows ("כל יום שישי בצהריים תוסיף חלות"): there the repeat is when the rest is
      * done, a trigger clause of an automation (stage1-rules.md §5).
      *
@@ -343,12 +344,25 @@ internal class MatchContext(
         return k >= 0
     }
 
-    /** Whether the word before [node] is a lone proclitic, which belongs to the word after it ("ב" of "ב-10"). */
+    /**
+     * Whether the word before [node] is a lone proclitic, which belongs to the word after it ("ב" of "ב-10"). One letter
+     * before a word that has a proclitic of its own is a word by itself: in "פרק ב בפרדס" the "ב" is the number.
+     */
     private fun endsWithProclitic(node: Int): Boolean {
         val tokens = lattice.tokens
         var k = lattice.tokenOf(node) - 1
         while (k >= 0 && tokens[k].type == TokenType.PUNCT) k--
-        return k >= 0 && tokens[k].type == TokenType.PROCLITIC
+        if (k < 0 || tokens[k].type != TokenType.PROCLITIC) return false
+        return tokens[k].text.length > 1 || !startsWithProclitic(node)
+    }
+
+    /** Whether the word at or after [node] is a proclitic, or a known word with one ("בפרדס", "ב-10"). */
+    private fun startsWithProclitic(node: Int): Boolean {
+        val tokens = lattice.tokens
+        var k = lattice.tokenOf(node)
+        while (k < tokens.size && tokens[k].type == TokenType.PUNCT) k++
+        if (k == tokens.size) return false
+        return lattice.unitsFrom[lattice.boundaryNode(k)].any { it.kind == UnitKind.PROCLITIC && !it.weak }
     }
 
     /** Whether a word of the request comes at or after [node]. */

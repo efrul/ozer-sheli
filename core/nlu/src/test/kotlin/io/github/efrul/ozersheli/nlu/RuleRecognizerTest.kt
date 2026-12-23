@@ -204,6 +204,24 @@ class RuleRecognizerTest {
     }
 
     @Test
+    fun `free text keeps its last letter before a word with a proclitic of its own`() {
+        // The letter was left out, and "פרק ב בפרדס" opened the book with no perek.
+        val library = IntentSpec(
+            "library.open",
+            sentences = listOf("~open {text} (ב|עם) (ספרייה|פרדס)", "~open {text} (ב|עם) (ספרייה|פרדס) {when}"),
+            slots = mapOf("text" to SlotSpec(SlotType.TEXT, true), "when" to SlotSpec(SlotType.TIME)),
+        )
+        val withLibrary = RuleRecognizer(listOf(library), Fixtures.global)
+        for (letter in listOf("ב", "ה", "ו", "כ", "ל", "מ", "ש")) {
+            val top = withLibrary.recognize("תפתח הלכות שבת פרק $letter בפרדס", context).first()
+            assertEquals("הלכות שבת פרק $letter", render(top.params.getValue("text")))
+        }
+        val timed = withLibrary.recognize("תפתח הלכות שבת פרק ב בפרדס ב-10", context).first()
+        assertEquals("הלכות שבת פרק ב", render(timed.params.getValue("text")))
+        assertEquals("22:00", render(timed.params.getValue("when")))
+    }
+
+    @Test
     fun `an integer slot reads a number or an ordinal`() {
         val monthly = IntentSpec(
             "reminders.monthly",
