@@ -4,6 +4,7 @@ import io.github.efrul.ozersheli.engine.EngineFixtures.NOW
 import io.github.efrul.ozersheli.engine.EngineFixtures.interpretation
 import io.github.efrul.ozersheli.nlu.Interpretation
 import io.github.efrul.ozersheli.nlu.SlotValue
+import io.github.efrul.ozersheli.skills.Sentences
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -153,6 +154,9 @@ class DialogTest {
         assertTrue(DialogWords.mentionsDate("מחר בערב"))
         assertEquals(false, DialogWords.mentionsDate("בתשע"))
         assertEquals('מ', DialogWords.leadingPrefix("מ-300"))
+        val templates = Sentences(listOf("~go ל{to}", "~go ל{to!}", "~go (ל|אל ){to!}", "~go {to!}"))
+        val tool = EngineFixtures.pack.tools.first().copy(sentences = templates)
+        assertEquals(3, DialogWords.gluedCount(tool, "to", 'ל'), "also before a slot that must be said")
         assertEquals(LocalTime.of(9, 0), DialogWords.nearest(LocalTime.of(21, 0), LocalTime.of(8, 0), "בתשע"))
         assertEquals(LocalTime.of(21, 0), DialogWords.nearest(LocalTime.of(21, 0), LocalTime.of(8, 0), "בתשע בערב"))
         assertEquals(LocalTime.of(21, 0), DialogWords.nearest(LocalTime.of(9, 0), LocalTime.of(20, 0), "בתשע"))

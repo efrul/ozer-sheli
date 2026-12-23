@@ -20,3 +20,30 @@ tests:
     tool: web.search
   - text: "תזכיר לי שבת בשמונה להתקשר לאמא"
     tool: reminders.create
+  # A book said with a place in the Tanakh or a daf is that book, and not the Tanakh or the Gemara.
+  - text: "רש״י בראשית כג בפרדס"
+    tool: source.work
+  - text: "רש״י מסכת שבת דף לא עמוד ב"
+    tool: source.work
+    params: { work: rashi, place: "שבת דף לא עמוד ב" }
+  - text: "רש״י על בראשית פרק כג"
+    tool: source.work
+    params: { work: rashi, place: "בראשית פרק כג" }
+  - text: "רש״י שבת דף לא עמוד ב"
+    tool: source.work
+  - text: "רמב״ם הלכות שבת פרק ב בפרדס"
+    tool: source.work
+    params: { work: rambam, place: "הלכות שבת פרק ב" }
+  - text: "תוספות שבת דף לא עמוד ב בפרדס"
+    tool: pardes.book
+    params: { source: "תוספות שבת דף לא עמוד ב" }
+  - text: "בראשית כג בפרדס"
+    tool: source.book
+  - text: "שבת לא עמוד ב בפרדס"
+    tool: source.daf
+  - text: "תפתח בפרדס את ספר יונה"
+    tool: source.book
+  - text: "תנווט לרמב״ם"
+    tool: navigate.to
+  - text: "תמצא לי בפרדס את אגרת הרמב״ן"
+    tool: pardes.search

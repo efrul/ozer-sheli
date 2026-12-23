@@ -178,7 +178,8 @@ placeholder without a field (`{contact}`) renders that text; for anything else n
 
 **A required param with no `ask` and no `default`** has to be said in the request, for the assistant has nothing to ask.
 A request without it scores lower (engine 0.6): it does not run, and another tool that fits comes first. Write a value
-this way when without it the request is another one, like "הביתה" of "אוטובוס הביתה".
+this way when without it the request is another one, like "הביתה" of "אוטובוס הביתה". For a sentence that must not match
+at all without the value, write `{param!}` in it (sentences.md §5).
 
 **Answers to `ask`.** When a required param is missing, the assistant asks its `ask` question and shows the `suggest`
 chips. The reply is first understood together with the request ("תזכיר לי לקנות חלב", then "מחר בשמונה"); when that
@@ -425,7 +426,7 @@ A `plan` checks the compound reading: `kind`, `trigger`, `conditions` and `steps
 | `content.query` reads a provider whose authority is written out in `uri`, not the user's messages, calls, contacts, calendar or settings, with its own args only (`content-query`) | error |
 | A tool that sends, calls or deletes, or passes what it read from another app (`app.query`, `content.query`) on to an intent, uses `confirm: always` (`confirm-sensitive`) | warning |
 | `engine` starts at the app version that has every builtin the pack runs (`engine-builtin`) | error |
-| `engine` starts at the engine that knows every format field the pack uses: `component` needs 0.3.0, a template that is only `{app}` 0.4.0, `prefer: calendar`, `summary` and `known` 0.5.0, `phrasings` 0.6.0 (`engine-feature`) | error |
+| `engine` starts at the engine that knows every format field the pack uses: `component` needs 0.3.0, a template that is only `{app}` 0.4.0, `prefer: calendar`, `summary`, `known` and the `!` of a sentence 0.5.0, `phrasings` 0.6.0 (`engine-feature`) | error |
 | `summary` longer than 80 characters (`summary`) | warning |
 | At least 3 examples for every tool with `sentences` | error |
 | At least 10 examples and 3 negatives for every tool with `sentences` | warning |
@@ -452,5 +453,7 @@ A `plan` checks the compound reading: `kind`, `trigger`, `conditions` and `steps
   The same for `rows`, from `engine: ">=0.5.0"`.
 - A pack with a `summary` needs `engine: ">=0.5.0"`: older engines refuse the unknown field. The same for `phrasings`,
   from `engine: ">=0.6.0"`.
+- A pack whose sentences use `{param!}` or `<rule!>` (sentences.md §5) needs `engine: ">=0.5.0"`: older engines, and
+  0.5.0-beta.1, read the `!` as a part of the name and refuse the pack.
 - Engine 0.4: an optional param that was not said reaches a builtin as no value, not as the text `{param}` (§7). A
   pack that must also run on older engines writes `"{param|default:}"`.

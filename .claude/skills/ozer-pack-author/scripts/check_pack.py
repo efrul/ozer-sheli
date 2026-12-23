@@ -258,17 +258,23 @@ def check_brackets(where, t, r):
         r.error(where, f'unbalanced brackets in "{t}"')
 
 
+def unmarked(t):
+    """The template without the "!" of what must be said ({param!}, <rule!>), which changes no name."""
+    return re.sub(r'!([}>])', r'\1', t)
+
+
 def template_tokens(t):
-    return re.findall(r'\{([a-zA-Z_][a-zA-Z0-9_]*)\}|~([a-zA-Z_][a-zA-Z0-9_]*)|<([a-zA-Z_][a-zA-Z0-9_]*)>', t)
+    return re.findall(r'\{([a-zA-Z_][a-zA-Z0-9_]*)\}|~([a-zA-Z_][a-zA-Z0-9_]*)|<([a-zA-Z_][a-zA-Z0-9_]*)>', unmarked(t))
 
 
 def only_app_slot(t, params):
     """A template that is one app slot alone ("{app}"): from engine 0.4 it matches only an installed app's name."""
-    m = re.fullmatch(r'\s*\{([a-zA-Z_][a-zA-Z0-9_]*)\}\s*', t)
+    m = re.fullmatch(r'\s*\{([a-zA-Z_][a-zA-Z0-9_]*)\}\s*', unmarked(t))
     return bool(m) and (params.get(m.group(1)) or {}).get('type') == 'app'
 
 
 def lint_template(where, t, params, r):
+    t = unmarked(t)
     if '[ה]' in t or '[ו]' in t:
         r.hint(where, f'"{t}": drop [ה]/[ו]; the matcher strips those prefixes itself')
     fillers = set(re.findall(r'[\u0590-\u05FF]+', t)) & FILLER_WORDS
@@ -712,6 +718,17 @@ def check(pack, path, strict):
                 r.error(W, f'tool {t.get("id")}: a template that is only an app slot ("{{app}}") came in engine 0.4.0; '
                            f'start engine at ">=0.4.0"')
                 break
+
+    # {param!} and <rule!>, what must be said, came in engine 0.5 (sentences.md §5); an older engine reads the mark as a
+    # part of the name (ozer validate: engine-feature).
+    if floor is not None and floor < (0, 5, 0):
+        lexicon = pack.get('lexicon') if isinstance(pack.get('lexicon'), dict) else {}
+        words = lexicon.get('he') if isinstance(lexicon.get('he'), dict) else {}
+        patterns = list(words['rules'].values()) if isinstance(words.get('rules'), dict) else []
+        for t in tools:
+            patterns += ((t.get('sentences') or {}).get('he') or []) if isinstance(t.get('sentences'), dict) else []
+        if any(isinstance(x, str) and unmarked(x) != x for x in patterns):
+            r.error(W, '{param!} and <rule!> came in engine 0.5.0; start engine at ">=0.5.0"')
 
     # rows came in engine 0.5 (format.md §8.2); an older engine refuses the unknown field.
     for t in tools:

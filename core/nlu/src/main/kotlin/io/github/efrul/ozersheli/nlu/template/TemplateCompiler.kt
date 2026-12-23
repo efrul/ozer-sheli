@@ -52,11 +52,14 @@ internal class TemplateNode(
     /** For the slot of a place, or of a list that has "הביתה". Null for any other node, and for such a list after a מ. */
     var role: PlaceRole? = null
 
-    /** For the מ before a place that the tool can do without: it is not read without its letter. */
-    var letterRequired: Boolean = false
-
     /** For a place: the words of the template right before it, "תחנת" of "תחנת {stop}". A name may start with them. */
     var wordsBefore: Set<String> = emptySet()
+
+    /**
+     * For what is written `<rule!>` or `{slot!}`, and for the מ before a place that the tool can do without: it is never
+     * skipped, so a request without it is no match.
+     */
+    var said: Boolean = false
 
     override fun toString(): String = when (kind) {
         NodeKind.WORDS -> keys.joinToString("|", "(", ")")
@@ -228,14 +231,14 @@ internal class TemplateCompiler(
             return nodes.toTypedArray()
         }
 
-        /** The role of [place], one of the [places] of the template. Marks the מ before it ([TemplateNode.letterRequired]). */
+        /** The role of [place], one of the [places] of the template. Marks the מ before it ([TemplateNode.said]). */
         private fun role(place: TemplateNode, places: List<TemplateNode>): PlaceRole? {
             val before = nodes.filter { place.id in it.next }
             val from = before.filter { it.stack == FROM }
             if (from.isEmpty()) return PlaceRole.PLACE
             // A list says itself what its values are ("מהבית").
             if (place.slot?.type != SlotType.PLACE) return null
-            if (!place.slot.required) from.forEach { it.letterRequired = true }
+            if (!place.slot.required) from.forEach { it.said = true }
             val goes = places.any { to ->
                 nodes.any { to.id in it.next && leadsTo(it) && reaches(place, it) }
             }
@@ -304,6 +307,7 @@ internal class TemplateCompiler(
                 val spec = intent.slots[element.name]
                     ?: fail(element.pos, "unknown slot {${element.name}} (not in the tool's params)")
                 val node = add(NodeKind.SLOT, slotName = element.name, slot = spec)
+                node.said = element.said
                 link(frontier, node.id)
                 Result(listOf(node.id), mandatoryLiteral = false)
             }
@@ -433,7 +437,10 @@ internal class TemplateCompiler(
                     fail(element.pos, "rule <$name> is invalid: ${e.reason} in \"$body\"")
                 }
             }
-            return sequence(seq, frontier, procliticGlue, rules + name)
+            val from = nodes.size
+            val result = sequence(seq, frontier, procliticGlue, rules + name)
+            if (element.said) for (id in from until nodes.size) nodes[id].said = true
+            return result
         }
 
         /** "תזכורת[ות]": a word glued to a group of single words is concatenated with each of them. */

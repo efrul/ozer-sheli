@@ -228,6 +228,14 @@ class PackValidator(
                     "older one reads it as text that takes any short request. Start the range at \">=$ONLY_APP_SINCE\""
                 error("engine-feature", root.key("engine"), message)
             }
+            // An older engine reads the mark as a part of the name, and refuses the sentence.
+            val patterns = pack.tools.flatMap { it.hebrewSentences } + PackLexicons.rules(pack).values
+            val said = patterns.any { SentenceSyntax.analyze(it).mustBeSaid }
+            if (said && SAID_SINCE > lowest) {
+                val message = "`{slot!}` and `<rule!>` came in engine $SAID_SINCE; an older one refuses the " +
+                    "sentence. Start the range at \">=$SAID_SINCE\""
+                error("engine-feature", root.key("engine"), message)
+            }
             // An older engine does not know the value, and its schema refuses the pack.
             val calendar = pack.tools.any { tool -> tool.params.values.any { it.prefer == TimePrefer.CALENDAR } }
             if (calendar && CALENDAR_SINCE > lowest) {
@@ -851,7 +859,10 @@ class PackValidator(
         /** Requests in the `phrasings` of one tool: more of them only make the phone learn the pack longer. */
         const val MAX_PHRASINGS = 200
 
-        private val LONE_SLOT = Regex("""^\s*\{([A-Za-z_][A-Za-z0-9_]*)\}\s*$""")
+        /** The engine that knows the mark of what must be said in a sentence (stage1-rules §2.5). */
+        private val SAID_SINCE = SemVer(0, 5, 0)
+
+        private val LONE_SLOT = Regex("""^\s*\{([A-Za-z_][A-Za-z0-9_]*)!?\}\s*$""")
 
         /** Whether [template] is one slot of [tool] alone, and that slot is an app. */
         fun isOnlyAppSlot(template: String, tool: Tool): Boolean {
