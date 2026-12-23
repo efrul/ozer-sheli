@@ -3,13 +3,17 @@ package io.github.efrul.ozersheli.screenshots
 import android.app.Application
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.data.model.Note
 import io.github.efrul.ozersheli.data.model.NoteItem
@@ -20,6 +24,7 @@ import io.github.efrul.ozersheli.stt.SpeechEvent
 import io.github.efrul.ozersheli.stt.SpeechPort
 import io.github.efrul.ozersheli.ui.common.Dictation
 import io.github.efrul.ozersheli.ui.common.DictationHost
+import io.github.efrul.ozersheli.ui.lists.DRAG_HANDLE_TAG
 import io.github.efrul.ozersheli.ui.lists.ListsActions
 import io.github.efrul.ozersheli.ui.lists.ListsScreen
 import io.github.efrul.ozersheli.ui.lists.ListsUiState
@@ -106,6 +111,19 @@ class NotesListsScreenshotTest {
         compose.setThemed { Lists() }
         compose.onNodeWithContentDescription("שינוי כמויות").performClick()
         compose.captureScreen("list_quantities")
+    }
+
+    /** A row that is dragged is lifted over the others, and they are in the shapes of their new places. */
+    @Test
+    fun shoppingListDragged() {
+        compose.setThemed { Lists() }
+        compose.onAllNodesWithTag(DRAG_HANDLE_TAG, useUnmergedTree = true).onFirst().performTouchInput { down(center) }
+        repeat(6) {
+            compose.onRoot().performTouchInput { moveBy(Offset(0f, 14.dp.toPx())) }
+            compose.waitForIdle()
+        }
+        compose.captureRoot("list_drag")
+        compose.onRoot().performTouchInput { up() }
     }
 
     /** Choosing several: a long press on one, and a tap on another. */

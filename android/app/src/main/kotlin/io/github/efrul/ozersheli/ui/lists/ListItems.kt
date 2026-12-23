@@ -183,27 +183,33 @@ internal fun ItemRow(
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        shape = shape,
-        color = if (chosen == true) colors.primaryContainer else colors.surfaceContainer,
+        // Held, it is a card of its own over the others, as the rows of the home screen are.
+        shape = if (dragging) OzerTheme.shapes.card else shape,
+        color = when {
+            chosen == true -> colors.primaryContainer
+            dragging -> colors.surfaceContainerHighest
+            else -> colors.surfaceContainer
+        },
         shadowElevation = if (dragging) 6.dp else 0.dp,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = OzerTheme.spacing.screen, vertical = GroupGap / 2)
-            .clip(shape)
-            .combinedClickable(
-                role = Role.Checkbox,
-                onLongClickLabel = stringResource(R.string.list_item_pick).takeIf { onPick != null },
-                onLongClick = onPick,
-                onClick = onClick,
-            )
-            .semantics {
-                toggleableState = ToggleableState(chosen ?: item.done)
-                customActions = actions
-            },
+            .padding(horizontal = OzerTheme.spacing.screen, vertical = GroupGap / 2),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
+            // The tap is inside the surface: a clip around it would cut its shadow, and before Android 13 it may keep
+            // the corners of the place in the group that the row was dragged from.
             modifier = Modifier
+                .combinedClickable(
+                    role = Role.Checkbox,
+                    onLongClickLabel = stringResource(R.string.list_item_pick).takeIf { onPick != null },
+                    onLongClick = onPick,
+                    onClick = onClick,
+                )
+                .semantics {
+                    toggleableState = ToggleableState(chosen ?: item.done)
+                    customActions = actions
+                }
                 .heightIn(min = OzerTheme.spacing.listItemMinHeight)
                 .padding(horizontal = 4.dp),
         ) {

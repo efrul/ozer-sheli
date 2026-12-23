@@ -81,6 +81,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.assist.AnswerSheet
 import io.github.efrul.ozersheli.assist.AssistantEvent
@@ -111,6 +112,7 @@ import io.github.efrul.ozersheli.ui.addressedString
 import io.github.efrul.ozersheli.ui.automations.AutomationCard
 import io.github.efrul.ozersheli.ui.common.ActionIcon
 import io.github.efrul.ozersheli.ui.common.NoticeCard
+import io.github.efrul.ozersheli.ui.common.Reorder
 import io.github.efrul.ozersheli.ui.common.lifted
 import io.github.efrul.ozersheli.ui.common.rememberReorder
 import io.github.efrul.ozersheli.ui.common.reorderActions
@@ -588,15 +590,19 @@ private fun SuggestedRow(suggested: List<RankedSuggestion>, switches: Map<Switch
 @Composable
 private fun QuickSection(state: HomeUiState, actions: HomeActions) {
     var editing by rememberSaveable { mutableStateOf(false) }
+    val ids = remember(state.quick) { state.quick.map { it.id } }
+    val reorder = rememberReorder(ids, grid = true)
     SectionCard(
         title = stringResource(R.string.home_quick),
+        modifier = Modifier.overOthers(reorder),
         actionLabel = stringResource(R.string.home_edit),
         onAction = { editing = true },
         actionIcon = OzerIcons.Edit,
     ) {
         val byId = remember(state.quick) { state.quick.associateBy { it.id } }
         DraggedTiles(
-            ids = remember(state.quick) { state.quick.map { it.id } },
+            ids = ids,
+            reorder = reorder,
             onOrder = actions.onSetQuick,
             onStay = { editing = true },
         ) { id, held, tile ->
@@ -633,6 +639,9 @@ private fun QuickSection(state: HomeUiState, actions: HomeActions) {
     }
 }
 
+/** Over the sections after this one while the finger holds one of its tiles, which may be taken out of it. */
+private fun Modifier.overOthers(reorder: Reorder<*>): Modifier = zIndex(if (reorder.held != null) 1f else 0f)
+
 /**
  * Tiles of a section of the dashboard, two to a row, in the order of [ids]. A long press on one lifts it, and it is
  * dragged to another place, as an icon on a phone's home screen; without a drag, [onStay] opens what edits them.
@@ -642,11 +651,11 @@ private fun QuickSection(state: HomeUiState, actions: HomeActions) {
 @Composable
 private fun DraggedTiles(
     ids: List<String>,
+    reorder: Reorder<String>,
     onOrder: (List<String>) -> Unit,
     onStay: () -> Unit,
     tile: @Composable (id: String, held: Boolean, modifier: Modifier) -> Unit,
 ) {
-    val reorder = rememberReorder(ids, grid = true)
     FlowRow(
         modifier = Modifier
             .padding(horizontal = OzerTheme.spacing.screen)
@@ -1113,15 +1122,19 @@ private fun NotesGrid(notes: List<Note>, actions: HomeActions) {
 @Composable
 private fun StatsSection(state: HomeUiState, actions: HomeActions) {
     var editing by rememberSaveable { mutableStateOf(false) }
+    val ids = remember(state.stats) { state.stats.map { it.name } }
+    val reorder = rememberReorder(ids, grid = true)
     SectionCard(
         title = stringResource(R.string.home_stats),
+        modifier = Modifier.overOthers(reorder),
         actionLabel = stringResource(R.string.home_edit),
         onAction = { editing = true },
         actionIcon = OzerIcons.Edit,
     ) {
         DraggedTiles(
-            ids = remember(state.stats) { state.stats.map { it.name } },
-            onOrder = { ids -> actions.onSetStats(ids.map(HomeStat::valueOf)) },
+            ids = ids,
+            reorder = reorder,
+            onOrder = { order -> actions.onSetStats(order.map(HomeStat::valueOf)) },
             onStay = { editing = true },
         ) { id, held, tile ->
             val stat = HomeStat.valueOf(id)

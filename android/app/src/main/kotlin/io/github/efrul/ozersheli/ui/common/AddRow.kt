@@ -62,8 +62,9 @@ internal fun AddRow(
     var focused by remember { mutableStateOf(false) }
     Row(
         modifier = modifier
+            // In the shape, and not only clipped to it: before Android 13 a clip may stay in the old one.
+            .background(container, shape)
             .clip(shape)
-            .background(container)
             .heightIn(min = 48.dp)
             .padding(horizontal = 2.dp),
         verticalAlignment = Alignment.CenterVertically,

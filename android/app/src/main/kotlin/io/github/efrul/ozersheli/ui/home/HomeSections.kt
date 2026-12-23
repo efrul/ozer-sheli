@@ -74,8 +74,9 @@ internal fun HomeSections(
                         .reorderItem(reorder, section)
                         .lifted(held, shape)
                         .fillMaxWidth()
-                        .clip(shape)
-                        .background(if (held) colors.surfaceContainerHighest else colors.surfaceContainerLow),
+                        // In the shape, and not only clipped to it: before Android 13 a clip may stay in the old one.
+                        .background(if (held) colors.surfaceContainerHighest else colors.surfaceContainerLow, shape)
+                        .clip(shape),
                 ) {
                     DragHandle(reorder, section, saved, onOrder, tag = HOME_HANDLE_TAG + section.name)
                     val shown = section !in layout.hidden

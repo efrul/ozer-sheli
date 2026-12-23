@@ -22,7 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -149,8 +148,10 @@ private fun ContentPanel(
                             .reorderItem(reorder, id)
                             .lifted(held, shape)
                             .fillMaxWidth()
-                            .clip(shape)
-                            .background(if (held) colors.surfaceContainerHighest else colors.surfaceContainerLow)
+                            .background(
+                                color = if (held) colors.surfaceContainerHighest else colors.surfaceContainerLow,
+                                shape = shape,
+                            )
                             .heightIn(min = 56.dp)
                             .padding(end = 4.dp),
                     ) {
