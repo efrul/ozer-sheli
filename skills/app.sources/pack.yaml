@@ -39,7 +39,7 @@ lists:
     - { id: birkat_hailanot, he: [ברכת האילנות] }
     - { id: avinu_malkenu, he: [אבינו מלכנו] }
     - { id: nishmat, he: [נשמת כל חי] }
-  # Books people ask for by name, without saying where: names that are not also ordinary words. The ids are only names;
+  # Books people ask for by name, without saying where: names that say a book by themselves. The ids are only names;
   # each has its own step in source.work, with the words Pardes gets. Any other book: "... בפרדס" (pardes.book).
   work:
     - { id: rambam, he: [רמב״ם, הרמב״ם, משנה תורה] }
@@ -64,7 +64,7 @@ lists:
     - { id: mishnayot, he: [משניות] }
     - { id: avot, he: [פרקי אבות, מסכת אבות] }
     - { id: ein_yaakov, he: [עין יעקב] }
-    - { id: zohar, he: [הזוהר, הזוהר הקדוש, ספר הזוהר] }
+    - { id: zohar, he: [ספר הזוהר, הזוהר הקדוש, זוהר הקדוש] }
     - { id: tanya, he: [תניא, ספר התניא] }
     - { id: likutei_moharan, he: [ליקוטי מוהר״ן] }
     - { id: mesilat_yesharim, he: [מסילת ישרים] }
@@ -79,6 +79,13 @@ lists:
     - { id: kuzari, he: [הכוזרי, ספר הכוזרי, כוזרי] }
     - { id: moreh_nevuchim, he: [מורה נבוכים] }
     - { id: haggadah, he: [הגדה של פסח, ההגדה של פסח] }
+  # Names that are also a person ("זוהר כהן") or an ordinary word: these need "תפתח".
+  common_work:
+    - { id: zohar, he: [הזוהר] }
+    - { id: tosafot, he: [תוספות] }
+    - { id: mishna, he: [משנה] }
+    - { id: tur, he: [הטור, טור] }
+    - { id: beit_yosef, he: [בית יוסף] }
   # The two apps. The first name is the chip under the question, so it says "ב": from engine 0.4 an app's name alone
   # ("פרדס") is a request of its own, which opens the app.
   reader:
@@ -381,17 +388,17 @@ tools:
       he:
         # Only the names in `known_tractate` may come with a number alone. The others need "דף", "מסכת" or the app:
         # "שבת בשמונה" answers "מתי?", and "חלון" looks like "חולין".
-        - "[מסכת|גמרא|גמרא מסכת] {tractate} (דף ({daf}|{daf_letters})|{daf_said}) [{amud}] [{app}]"
-        - "{known_tractate} ({daf}|{daf_letters}) [{amud}] [{app}]"
+        - "[מסכת|גמרא|גמרא מסכת] {tractate!} (דף ({daf}|{daf_letters})|{daf_said}) [{amud}] [{app}]"
+        - "{known_tractate!} ({daf}|{daf_letters}) [{amud}] [{app}]"
         # With the verb, so a tractate beats opening an app of that name ("תפתח בבא מציעא נט", U66).
-        - "<open_word> [את] [מסכת|גמרא] {known_tractate} ({daf}|{daf_letters}) [{amud}] [{app}]"
-        - "<open_word> [את] [מסכת|גמרא] {tractate} דף ({daf}|{daf_letters}) [{amud}] [{app}]"
-        - "<open_word> [את] [מסכת|גמרא] {known_tractate}"
-        - "(מסכת|גמרא|גמרא מסכת) {tractate} ({daf}|{daf_letters}) [{amud}] [{app}]"
-        - "{tractate} ({daf}|{daf_letters}) [{amud}] {app}"
-        - "{app} [מסכת|גמרא|גמרא מסכת] {tractate} ([דף] ({daf}|{daf_letters})|{daf_said}) [{amud}]"
-        - "(דף ({daf}|{daf_letters})|{daf_said}) [{amud}] (ב|במסכת) {tractate} [{app}]"
-        - "[<open_word>] (מסכת|גמרא|גמרא מסכת) {tractate} [{app}]"
+        - "<open_word> [את] [מסכת|גמרא] {known_tractate!} ({daf}|{daf_letters}) [{amud}] [{app}]"
+        - "<open_word> [את] [מסכת|גמרא] {tractate!} דף ({daf}|{daf_letters}) [{amud}] [{app}]"
+        - "<open_word> [את] [מסכת|גמרא] {known_tractate!}"
+        - "(מסכת|גמרא|גמרא מסכת) {tractate!} ({daf}|{daf_letters}) [{amud}] [{app}]"
+        - "{tractate!} ({daf}|{daf_letters}) [{amud}] {app}"
+        - "{app} [מסכת|גמרא|גמרא מסכת] {tractate!} ([דף] ({daf}|{daf_letters})|{daf_said}) [{amud}]"
+        - "(דף ({daf}|{daf_letters})|{daf_said}) [{amud}] (ב|במסכת) {tractate!} [{app}]"
+        - "[<open_word>] (מסכת|גמרא|גמרא מסכת) {tractate!} [{app}]"
     examples:
       - text: "תפתח ברכות דף ב בספריא"
         params: { tractate: Berakhot, daf_said: "2", app: sefaria }
@@ -425,6 +432,8 @@ tools:
       - "תפתחי את סנהדרין לז בספריא"
       - "תפתח את בבא קמא"
     negatives:
+      # No tractate.
+      - "דף לא"
       - "מה הדף היומי"
       - "תפתח את ספריא"
       - "תוסיף דף לרשימת הקניות"
@@ -437,7 +446,9 @@ tools:
     name: { he: "ספר לפי השם" }
     description: { he: "פותח בפרדס ספר מוכר לפי השם ואת המקום שאומרים בו: \"רמב״ם הלכות שבת פרק ב\", \"משנה ברורה סימן שכח\". ספר אחר: pardes.book. פרק בתנ״ך: source.book. דף גמרא: source.daf." }
     params:
-      work: { type: enum, list: work, required: true, ask: { he: "איזה ספר?" } }
+      # One of the two, by the list the name is in.
+      work: { type: enum, list: work, required: false }
+      common_work: { type: enum, list: common_work, required: false }
       # As it was said: Pardes knows what each book is divided into.
       place: { type: text, required: false }
     requires:
@@ -463,10 +474,10 @@ tools:
         - { call: pardes.book, args: { source: "מדרש תנחומא {place}" }, if: "work == 'tanchuma'" }
         - { call: pardes.book, args: { source: "מדרש רבה {place}" }, if: "work == 'midrash_rabbah'" }
         - { call: pardes.book, args: { source: "תלמוד ירושלמי {place}" }, if: "work == 'yerushalmi'" }
-        - { call: pardes.book, args: { source: "משנה {place}" }, if: "work == 'mishnayot'" }
+        - { call: pardes.book, args: { source: "משנה {place}" }, if: "work == 'mishnayot' || common_work == 'mishna'" }
         - { call: pardes.book, args: { source: "פרקי אבות {place}" }, if: "work == 'avot'" }
         - { call: pardes.book, args: { source: "עין יעקב {place}" }, if: "work == 'ein_yaakov'" }
-        - { call: pardes.book, args: { source: "הזוהר {place}" }, if: "work == 'zohar'" }
+        - { call: pardes.book, args: { source: "הזוהר {place}" }, if: "work == 'zohar' || common_work == 'zohar'" }
         - { call: pardes.book, args: { source: "תניא {place}" }, if: "work == 'tanya'" }
         - { call: pardes.book, args: { source: "ליקוטי מוהר״ן {place}" }, if: "work == 'likutei_moharan'" }
         - { call: pardes.book, args: { source: "מסילת ישרים {place}" }, if: "work == 'mesilat_yesharim'" }
@@ -481,6 +492,9 @@ tools:
         - { call: pardes.book, args: { source: "הכוזרי {place}" }, if: "work == 'kuzari'" }
         - { call: pardes.book, args: { source: "מורה נבוכים {place}" }, if: "work == 'moreh_nevuchim'" }
         - { call: pardes.book, args: { source: "הגדה של פסח {place}" }, if: "work == 'haggadah'" }
+        - { call: pardes.book, args: { source: "תוספות {place}" }, if: "common_work == 'tosafot'" }
+        - { call: pardes.book, args: { source: "טור {place}" }, if: "common_work == 'tur'" }
+        - { call: pardes.book, args: { source: "בית יוסף {place}" }, if: "common_work == 'beit_yosef'" }
     confirm: never
     say:
       he: "פתחתי את הספר בפרדס."
@@ -491,7 +505,8 @@ tools:
         # the app: "רמב״ם" is also a street and a hospital.
         - "{work!} [על] [מסכת] {place} [<in_pardes>]"
         - "<open_word> [את] [ספר|הספר] {work!} [[על] [מסכת] {place}] [<in_pardes>]"
-        - "<open_word> <in_pardes> [את] {work!} [[על] [מסכת] {place}]"
+        - "<open_word> <in_pardes> [את] ({work!}|{common_work!}) [[על] [מסכת] {place}]"
+        - "(~open|~read) [את] {common_work!} [[על] [מסכת] {place}] [<in_pardes>]"
         - "{work!} <in_pardes!>"
     examples:
       - text: "רמב״ם הלכות שבת פרק ב"
@@ -509,7 +524,13 @@ tools:
         params: { work: tanya, place: "פרק א" }
       - "לפתוח את חובות הלבבות שער הביטחון"
       - text: "אפשר לפתוח בפרדס את הזוהר"
-        params: { work: zohar }
+        params: { common_work: zohar }
+      - text: "תפתח תוספות שבת דף לא עמוד ב"
+        params: { common_work: tosafot, place: "שבת דף לא עמוד ב" }
+      - text: "תפתחי משנה ברכות פרק א"
+        params: { common_work: mishna, place: "ברכות פרק א" }
+      - "לפתוח את הזוהר פרשת נח"
+      - "תפתחו טור אורח חיים סימן א"
       - text: "רמבם הלכות תשובה פרק שלישי"
         params: { work: rambam, place: "הלכות תשובה פרק שלישי" }
       - "תראה לי ספורנו פרשת נח"
@@ -525,6 +546,9 @@ tools:
       - "תזכיר לי מחר ללמוד רמב״ם"
       - "תתקשר לרמב״ם"
       - "תוסיף משניות לרשימת הקניות"
+      # A person, and not a book without the verb.
+      - "זוהר כהן"
+      - "תמצא לי תוספות לפיצה"
       # No book's name.
       - "תפתח ספר טלפונים"
       - "תפתח את הדלת"
