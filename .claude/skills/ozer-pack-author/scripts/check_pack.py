@@ -731,14 +731,14 @@ def check(pack, path, strict):
             if floor is not None and floor < (0, 5, 0):
                 r.error(W, f'tool {t.get("id")}: known came in engine 0.5.0; start engine at ">=0.5.0"')
 
-    # as_said: a day said without a time stays a day, from engine 0.5; only on datetime params (ozer validate:
-    # engine-feature, param).
+    # as_said: a day said without a time stays a day, and a text keeps every word, from engine 0.5; only on datetime and
+    # text params (ozer validate: engine-feature, param).
     for t in tools:
         for name, p in ((t.get('params') or {}).items() if isinstance(t.get('params'), dict) else []):
             if not isinstance(p, dict) or not p.get('as_said'):
                 continue
-            if p.get('type') != 'datetime':
-                r.warn(W, f'tool {t.get("id")}: params.{name}.as_said only affects datetime params')
+            if p.get('type') not in ('datetime', 'text'):
+                r.warn(W, f'tool {t.get("id")}: params.{name}.as_said only affects datetime and text params')
             if floor is not None and floor < (0, 5, 0):
                 r.error(W, f'tool {t.get("id")}: as_said came in engine 0.5.0; start engine at ">=0.5.0"')
 

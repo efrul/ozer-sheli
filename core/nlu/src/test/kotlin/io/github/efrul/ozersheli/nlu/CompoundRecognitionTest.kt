@@ -437,6 +437,43 @@ class CompoundRecognitionTest {
     }
 
     @Test
+    fun `what is said ends where the command starts`() {
+        val cases = listOf(
+            Triple("כשאני אומר לילה טוב תכבה את הפנס", "לילה טוב", listOf("torch.set")),
+            Triple("כשאני אומרת לילה טוב, תכבו את הפנס", "לילה טוב", listOf("torch.set")),
+            // Words that are skipped at the edges of any other text are what is said here.
+            Triple("כשאני אומר שלום בית תדליק את הפנס", "שלום בית", listOf("torch.set")),
+            Triple("כשאני אומר שלום תדליק את הפנס", "שלום", listOf("torch.set")),
+            Triple("כשאני אומר בוקר טוב תגידו לי מה מזג האוויר", "בוקר טוב", listOf("weather.show")),
+            // Several things to do, one after the other.
+            Triple(
+                "כשאני אומר לילה טוב תכבה את הפנס ותכוון טיימר לעשר דקות ואז תפתח את וייז",
+                "לילה טוב",
+                listOf("torch.set", "timer.set", "apps.open"),
+            ),
+        )
+        for ((text, phrase, steps) in cases) {
+            val c = compound(text, Fixtures.commands)
+            assertEquals(CompoundKind.AUTOMATION, c.kind, text)
+            assertEquals("trigger.said", c.trigger?.toolId, text)
+            assertEquals(phrase, render(c.trigger!!.params.getValue("phrase")), text)
+            assertEquals(steps, c.steps.map { it.toolId }, text)
+        }
+        assertEquals(
+            "false",
+            render(compound(cases[0].first, Fixtures.commands).steps.single().params.getValue("state")),
+        )
+    }
+
+    @Test
+    fun `what is said can be a command itself`() {
+        val c = compound("כשאני אומר תדליק אור תדליק את הפנס", Fixtures.commands)
+        assertEquals("תדליק אור", render(c.trigger!!.params.getValue("phrase")))
+        assertEquals(listOf("torch.set"), c.steps.map { it.toolId })
+        assertEquals("true", render(c.steps.single().params.getValue("state")))
+    }
+
+    @Test
     fun `kinds of the context restrict the parts`() {
         val c = recognizer.recognizeCompound(
             "תכוון טיימר לעשר דקות ואז תדליק את הפנס",

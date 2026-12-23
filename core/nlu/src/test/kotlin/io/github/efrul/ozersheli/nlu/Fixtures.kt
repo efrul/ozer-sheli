@@ -319,4 +319,15 @@ object Fixtures {
 
     /** [recognizer], with [questions] too. */
     val asking: RuleRecognizer by lazy { RuleRecognizer(intents + questions, global) }
+
+    /** The trigger of a command, whose words are kept as they are said: "כשאני אומר לילה טוב". */
+    private val said = IntentSpec(
+        "trigger.said",
+        kind = IntentKind.TRIGGER,
+        sentences = listOf("[(אני|אנחנו)] (אומר|אומרת|אומרים|אגיד) [(לך|לכם)] {phrase}"),
+        slots = mapOf("phrase" to SlotSpec(SlotType.TEXT, asSaid = true)),
+    )
+
+    /** [asking], with the trigger of commands. */
+    val commands: RuleRecognizer by lazy { RuleRecognizer(intents + questions + said, global) }
 }

@@ -14,6 +14,7 @@ import io.github.efrul.ozersheli.nlu.text.NormalizedText
 import io.github.efrul.ozersheli.nlu.text.Token
 import io.github.efrul.ozersheli.nlu.text.TokenType
 import io.github.efrul.ozersheli.nlu.text.Tokenizer
+import kotlin.math.abs
 
 /**
  * Multi-part requests (docs/nlu/stage1-rules.md §5): sequences ("ואז", "ו" + a command verb, a comma), immediate
@@ -24,6 +25,10 @@ import io.github.efrul.ozersheli.nlu.text.Tokenizer
  * into at most [NluConfig.maxSegments] parts is scored: each part is recognized on its own (a trigger or condition
  * part against trigger and condition tools, the others against actions and queries), every part must reach
  * [NluConfig.suggestThreshold], and the score is the mean minus [NluConfig.splitPenalty] per cut.
+ *
+ * A clause can end with a free text ("כשאני אומר לילה טוב תכבה את הפנס"), which would take the words of the action too.
+ * It is read as ending before the first command after its first word, unless the parts are then read worse by more than
+ * [COMMAND_IN_TEXT]; and among readings that are as good, the one with the shortest text wins ([Plan.isBetterThan]).
  *
  * A trigger clause can also come without a marker, at the start or at the end of the request ("כל יום בשבע תעביר
  * לשקט", "תעביר לשקט כל לילה באחת עשרה"). Such a clause is recognized against trigger tools only and must reach
@@ -145,7 +150,21 @@ internal class CompoundRecognizer(
 
     private class Segment(val start: Pos, val end: Int, val role: Role, val interpretation: Interpretation)
 
-    private class Plan(val segments: List<Segment>, val cuts: List<Cut>, val score: Double)
+    /** [score] is what the reading is worth, and [rank] how it compares with the other ways to cut the request. */
+    private class Plan(val segments: List<Segment>, val cuts: List<Cut>, val score: Double, val rank: Double) {
+        private val commands = cuts.count { it.hard }
+        private val freeWords = segments.filter { it.role != Role.ACTION }
+            .sumOf { it.interpretation.specificity?.freeWords ?: 0 }
+
+        /** A better [rank]; and as good, fewer parts, more of them starting with a command, less left to free text. */
+        fun isBetterThan(other: Plan): Boolean = when {
+            abs(rank - other.rank) > TIE -> rank > other.rank
+            segments.size != other.segments.size -> segments.size < other.segments.size
+            freeWords == other.freeWords -> false
+            commands != other.commands -> commands > other.commands
+            else -> freeWords < other.freeWords
+        }
+    }
 
     /** The compound reading of [text], or null when a single-tool reading ([single]) is better. */
     fun recognize(text: String, context: RecognitionContext, single: Interpretation?): CompoundInterpretation? {
@@ -509,12 +528,10 @@ internal class CompoundRecognizer(
             }
             val mean = segments.sumOf { it.interpretation.score } / segments.size
             val score = mean - config.splitPenalty * (segments.size - 1)
+            val rank = score - COMMAND_IN_TEXT * segments.sumOf { commandsInText(tokens, it) }
             // A copy: choose() goes on changing the list after this plan is kept.
-            val plan = Plan(segments, chosen.toList(), score)
-            val b = best
-            if (b == null || score > b.score + 1e-9 || (score > b.score - 1e-9 && segments.size < b.segments.size)) {
-                best = plan
-            }
+            val plan = Plan(segments, chosen.toList(), score, rank)
+            if (best?.let { plan.isBetterThan(it) } != false) best = plan
         }
 
         // Choose cut subsets in order; mandatory cuts are always taken. Implicit cuts only end a clause.
@@ -611,6 +628,17 @@ internal class CompoundRecognizer(
         val words = (first until end).filter { tokens[it].type != TokenType.PUNCT }.map { tokens[it].text }
         val before = tokens.getOrNull(first - 1)?.takeIf { it.type != TokenType.PUNCT }?.text
         return !leavesOutItem(reading) && UnmarkedClause.saysWhen(words, before, reading)
+    }
+
+    /**
+     * The commands inside the free text that the clause [segment] ends with, after its first word: "תכבה" in "לילה טוב
+     * תכבה את", and none in "תדליק אור", which can be what is said.
+     */
+    private fun commandsInText(tokens: List<Token>, segment: Segment): Int {
+        if (segment.role == Role.ACTION) return 0
+        val free = segment.interpretation.specificity?.freeWords ?: 0
+        return (segment.start.token until segment.end).filter { tokens[it].type != TokenType.PUNCT }
+            .takeLast(free).drop(1).count { tokens[it].key in commandForms }
     }
 
     /** Whether [segment]'s own words say that it comes again and again: "כל יום בשבע", "בכל ערב שבת". */
@@ -715,5 +743,11 @@ internal class CompoundRecognizer(
          * short by more.
          */
         const val CONDITION_MARGIN = 0.03
+
+        /** What a command inside the free text of a clause costs a way to cut the request, in rank only. */
+        const val COMMAND_IN_TEXT = 0.1
+
+        /** Ranks this close are the same. */
+        const val TIE = 1e-9
     }
 }

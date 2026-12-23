@@ -661,8 +661,8 @@ class PackValidator(
                 if (spec.known != null && spec.type != ParamType.TEXT) {
                     warning("param", at.key("known"), "`known` only affects text params")
                 }
-                if (spec.asSaid && spec.type != ParamType.DATETIME) {
-                    warning("param", at.key("as_said"), "`as_said` only affects datetime params")
+                if (spec.asSaid && spec.type != ParamType.DATETIME && spec.type != ParamType.TEXT) {
+                    warning("param", at.key("as_said"), "`as_said` only affects datetime and text params")
                 }
                 if (spec.required && spec.default != null) {
                     warning("param", at.key("default"), "a required param with a default is never asked")

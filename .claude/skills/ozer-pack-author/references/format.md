@@ -175,7 +175,7 @@ params:
 
 | Type | Value in `run` | Fields for templates |
 |---|---|---|
-| `text` | string | (free text; anchor it with literal words) |
+| `text` | string | (free text; anchor it with literal words). Without the fillers at its edges, and with `as_said` every word that was said |
 | `number`, `integer`, `percent` | number | |
 | `duration` | seconds | `{d.minutes}`, `{d.seconds}`, `{d.human}` |
 | `time` | `HH:mm` | `{t.hour}`, `{t.minute}` |
@@ -201,6 +201,10 @@ by, in the notation of RFC 9557: `2027-07-22[u-ca=hebrew]` ("י״ז בתמוז")
 בשלוש"). "מחר" and "ביום שלישי" carry no mark. Every filter and field works on them; `{w.dayOnly}` says whether it is a
 day alone, and then `{w.epochMillis}` is its noon. In examples write the day alone (`when: "2027-07-22"`), without the
 mark. For an event of a calendar: without a time it takes the whole day, and one on a Hebrew date repeats by it.
+
+**A text as it was said** (`as_said: true` on a `text` param, engine 0.5, after 0.5.0-beta.1). The value is every word
+that was said, with the fillers at its start and end: "שלום" of "כשאני אומר שלום בית". Without the field they are left
+out, for in most requests they are not part of what was asked. For words that are kept to be said again.
 
 **A required param with no `ask` and no `default`** has to be said in the request, for the assistant has nothing to ask.
 A request without it scores lower (engine 0.6): it does not run, and another tool that fits comes first. Write a value

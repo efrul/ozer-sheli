@@ -78,7 +78,9 @@ data class SlotSpec(
     val known: String? = null,
     /**
      * For [SlotType.DATETIME]: the value also says how it was said, [SlotValue.DateTime.dayOnly] and
-     * [SlotValue.DateTime.calendar]. For what differs without a time, like an event of a calendar.
+     * [SlotValue.DateTime.calendar]. For what differs without a time, like an event of a calendar. For [SlotType.TEXT]:
+     * the value is every word of it, with the fillers at its edges that a text otherwise goes without ("שלום" of
+     * "כשאני אומר שלום בית"). For words that are kept to be said again.
      */
     val asSaid: Boolean = false,
     /**
@@ -448,7 +450,8 @@ data class NluConfig(
     val executeThreshold: Double = 0.85,
     val marginThreshold: Double = 0.08,
     val suggestThreshold: Double = 0.60,
-    val maxSegments: Int = 3,
+    /** The most parts of a compound request: a trigger, conditions and steps ([CompoundInterpretation]). */
+    val maxSegments: Int = 6,
     val splitPenalty: Double = 0.05,
     /** [Recognizer.recognize] drops interpretations that score below this. */
     val minScore: Double = 0.5,
