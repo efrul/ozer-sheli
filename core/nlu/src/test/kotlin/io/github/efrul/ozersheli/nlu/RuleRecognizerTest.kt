@@ -222,6 +222,41 @@ class RuleRecognizerTest {
     }
 
     @Test
+    fun `without what must be said there is no reading`() {
+        val library = Lexicon(
+            rules = mapOf("library" to "(ספרייה|פרדס)", "in_library" to "(ב|עם) <library>"),
+            lists = mapOf("work" to listOf(ListEntry("tanya", listOf("תניא")))),
+        )
+
+        fun read(sentence: String, text: String): List<Interpretation> {
+            val intent = IntentSpec(
+                "library.open",
+                sentences = listOf(sentence),
+                slots = mapOf(
+                    "work" to SlotSpec(SlotType.ENUM, true, "work"),
+                    "place" to SlotSpec(SlotType.TEXT),
+                ),
+                lexicon = library,
+            )
+            return RuleRecognizer(listOf(intent), Fixtures.global).recognize(text, context)
+        }
+
+        // A slot that was not said is skipped and asked for, so any words after the verb were a place in some book.
+        assertEquals(listOf("work"), read("~open את {work} {place}", "תפתח את הדלת").single().missing)
+        assertTrue(read("~open את {work!} {place}", "תפתח את הדלת").isEmpty())
+        val said = read("~open את {work!} {place}", "תפתח את התניא פרק א").single()
+        assertEquals("tanya", render(said.params.getValue("work")))
+        assertEquals("פרק א", render(said.params.getValue("place")))
+
+        // The words of a rule are the same.
+        assertEquals(1, read("~open את {place} (ב|עם) <library>", "תפתח את הדלת").size)
+        assertTrue(read("~open את {place} (ב|עם) <library!>", "תפתח את הדלת").isEmpty())
+        assertEquals(1, read("~open את {place} (ב|עם) <library!>", "תפתח את הדלת בפרדס").size)
+        assertTrue(read("~open את [{place}] <in_library!>", "תפתח את פרדס").isEmpty(), "nor is its preposition skipped")
+        assertEquals(1, read("~open את [{place}] <in_library!>", "תפתח את הדלת בפרדס").size)
+    }
+
+    @Test
     fun `an integer slot reads a number or an ordinal`() {
         val monthly = IntentSpec(
             "reminders.monthly",

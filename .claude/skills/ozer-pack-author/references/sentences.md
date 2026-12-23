@@ -44,6 +44,7 @@ synonyms ("פנס", "אור", "פלאש") and real word-order variants.
 | `[ל\|ב]{param}` | an optional choice of glued prefixes | `[ל\|ב]{time}` |
 | `~verb` | every form of a verb from the lexicon | `~remind` |
 | `<rule>` | a named sub-pattern from the global or the pack's lexicon | `<alarm_word>` |
+| `{param!}`, `<rule!>` | must be said: without the value or the words there is no match (§5, engine 0.5) | `{work!} {place}` |
 
 A prefix glued to a **word or rule** (not a slot) is written as a separate token, because the matcher splits it off
 the input: `(ב|עם) <waze>` matches "בוויז", "ב-waze" and "עם וויז".
@@ -104,6 +105,14 @@ A free `text` slot takes whatever is left between its neighbors, so:
   (`ל{contact} [ש]{text}`).
 - Prefer a typed slot at one end of a free one, so the boundary is unambiguous.
 
+A slot or a word that was not said is skipped at a cost, and the assistant asks for it: "תזכיר לי לקנות חלב" has no time.
+That is wrong when the missing part is what says which tool this is and free text stands next to it: `~open [את] {work}
+{place}` would read "תפתח את הדלת" as an unnamed book with the place "הדלת". Mark such a part with `!`, from engine 0.5:
+- `{work!}`: no value from the list, no match.
+- `<in_library!>`, with `in_library: "(ב|עם) (ספרייה|הספרייה)"`: none of the rule's words or prefixes is skipped.
+- Don't mark a value the assistant can ask for. A pack that uses the mark needs `engine: ">=0.5.0"`; 0.5.0-beta.1 and
+  older refuse it.
+
 One exception, from engine 0.4: a template that is only an `app` slot, `"{app}"`, matches a request that is exactly the
 name of an installed app ("מחשבון", "וואטסאפ בבקשה", "המצלמה") and nothing else. Only fillers and punctuation may come
 with the name. `core.apps` uses it so that an app's name alone opens it; a pack that writes one needs
@@ -136,10 +145,11 @@ refCoverage  = matchedRefWeight  / totalRefWeight
 score        = 2 / (1/userCoverage + 1/refCoverage)
 ```
 
-An exact word weighs 1.0; a fuzzy match weighs 1.0 minus its cost; a skipped filler counts 0.1 on the input side; an
-unknown skipped word costs a full 1.0; text captured in a free slot counts on neither side; a recognized typed slot
-gets a 0.5 bonus on both sides. Ties go to: the higher score, then fewer free-text slots, then less free text, then
-more literal words, then the more specific tool.
+A template word that was not said counts 1.0 on the template side and a slot 0.5, unless it is marked with `!`: then there
+is no match. An exact word weighs 1.0; a fuzzy match weighs 1.0 minus its cost; a skipped filler counts 0.1 on the
+input side; an unknown skipped word costs a full 1.0; text captured in a free slot counts on neither side; a
+recognized typed slot gets a 0.5 bonus on both sides. Ties go to: the higher score, then fewer free-text slots, then
+less free text, then more literal words, then the more specific tool.
 
 What this means when writing:
 - Templates that are mostly free text score well on everything, which is why they steal requests. Anchor them.

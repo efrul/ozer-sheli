@@ -637,7 +637,8 @@ internal class Matcher(private val ctx: MatchContext) {
                 }
                 // Only a word that says which tool this is counts as missed ("תחנה", "גימטריה"), not "זה" of "מי זה".
                 val distinctive = if (node.keys.all { it in QUESTION_WORDS }) 0 else 1
-                solve(s, l)?.let { best = offer(best, it, rT = WORD_WEIGHT, missedWords = distinctive) }
+                val without = if (node.said) null else solve(s, l)
+                without?.let { best = offer(best, it, rT = WORD_WEIGHT, missedWords = distinctive) }
             }
 
             NodeKind.PROCLITIC -> {
@@ -647,12 +648,14 @@ internal class Matcher(private val ctx: MatchContext) {
                     best = offer(best, rest, uM = w, uT = w + extra, rM = w, rT = w, literals = 1)
                 }
                 val skip = if (beforeFreeSlot(node)) SKIPPED_SLOT_PROCLITIC else PROCLITIC_WEIGHT
-                solve(s, l)?.let { best = offer(best, it, rT = skip) }
+                val without = if (node.said) null else solve(s, l)
+                without?.let { best = offer(best, it, rT = skip) }
             }
 
             NodeKind.SLOT -> {
                 best = slot(node, l)
-                solve(s, l)?.let { best = offer(best, it, rT = SKIPPED_SLOT) }
+                val without = if (node.said) null else solve(s, l)
+                without?.let { best = offer(best, it, rT = SKIPPED_SLOT) }
             }
 
             NodeKind.START -> Unit
