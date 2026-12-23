@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.ShowWhen
 import io.github.efrul.ozersheli.data.model.AlertStyle
+import io.github.efrul.ozersheli.data.prefs.AddedPlaces
 import io.github.efrul.ozersheli.data.prefs.AddressForm
 import io.github.efrul.ozersheli.data.prefs.CalendarDates
 import io.github.efrul.ozersheli.data.prefs.CalendarSettings
@@ -11,6 +12,7 @@ import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.data.prefs.HomeLayout
 import io.github.efrul.ozersheli.data.prefs.HomeSection
 import io.github.efrul.ozersheli.data.prefs.HomeStat
+import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.data.prefs.SavedPosition
 import io.github.efrul.ozersheli.data.prefs.SettingsRepository
 import io.github.efrul.ozersheli.data.prefs.UpdateChannel
@@ -433,27 +435,46 @@ class SettingsRepositoryTest {
     }
 
     @Test
-    fun placePositionsAreKeptApartFromTheAddresses() = runTest(UnconfinedTestDispatcher()) {
+    fun homeAndWorkAreAlwaysThereAndOthersAreAdded() = runTest(UnconfinedTestDispatcher()) {
         val scope = TestScope(UnconfinedTestDispatcher(testScheduler))
         val store = PreferenceDataStoreFactory.create(scope = scope.backgroundScope) {
             tmp.newFile("places.preferences_pb")
         }
         val repo = SettingsRepository(store)
-        assertEquals(emptyMap<String, SavedPosition>(), repo.placePositions.first())
+        assertEquals(listOf(SavedPlace("home"), SavedPlace("work")), repo.places.first())
+        assertFalse(repo.places.first().any { it.isKnown || it.isAdded })
 
-        val home = SavedPosition(31.778012345, 35.235398765)
-        repo.setPlaceAddress("home", "הרצל 10, ירושלים")
-        repo.setPlacePosition("home", home)
-        repo.setPlacePosition("work", SavedPosition(32.0853, 34.781768))
-        assertEquals(home, repo.placePositions.first()["home"])
-        assertEquals(SavedPosition(32.0853, 34.781768), repo.placePositions.first()["work"])
-        assertEquals("the address stays as it was", "הרצל 10, ירושלים", repo.assistant.first().homeAddress)
+        val home =
+            SavedPlace("home", address = "הרצל 10, ירושלים", position = SavedPosition(31.778012345, 35.235398765))
+        repo.savePlace(home)
+        repo.savePlace(SavedPlace("work", address = "  "))
+        assertEquals("a blank address is none", listOf(home, SavedPlace("work")), repo.places.first())
 
-        repo.setPlacePosition("work", null)
-        assertEquals(setOf("home"), repo.placePositions.first().keys)
-        assertNull(SettingsRepository.position("31.7,"))
-        assertNull(SettingsRepository.position("91,35"))
-        assertEquals(SavedPosition(-33.9, 151.2), SettingsRepository.position("-33.9, 151.2"))
+        val gym = repo.savePlace(SavedPlace("", name = " חדר כושר ", address = "יפו 3"))
+        val spring = repo.savePlace(SavedPlace("", name = "המעיין", position = SavedPosition(31.7, 35.1)))
+        assertEquals("חדר כושר", gym.name)
+        assertTrue(gym.isAdded && gym.id != spring.id)
+        assertEquals(listOf(home, SavedPlace("work"), gym, spring), repo.places.first())
+
+        // Another name keeps the id, which automations and the order know it by.
+        val renamed = repo.savePlace(gym.copy(name = "הסטודיו", position = SavedPosition(32.0, 34.8)))
+        assertEquals(gym.id, renamed.id)
+        assertEquals(listOf("", "", "הסטודיו", "המעיין"), repo.places.first().map { it.name })
+        assertEquals("יפו 3", repo.places.first()[2].address)
+
+        repo.removePlace(gym.id)
+        repo.removePlace("home")
+        assertEquals(listOf(SavedPlace("home"), SavedPlace("work"), spring), repo.places.first())
+    }
+
+    @Test
+    fun aPositionReadsAsMapAppsCopyIt() {
+        assertNull(SavedPosition.parse("31.7,"))
+        assertNull(SavedPosition.parse("91,35"))
+        assertNull(SavedPosition.parse("הרצל 10, ירושלים"))
+        assertEquals(SavedPosition(-33.9, 151.2), SavedPosition.parse("-33.9, 151.2"))
+        assertEquals("31.778012345,35.235398765", SavedPosition(31.778012345, 35.235398765).toString())
+        assertEquals("what cannot be read is left out", emptyList<SavedPlace>(), AddedPlaces.read("[{\"id\":\"a\"}, 3"))
     }
 
     @Test

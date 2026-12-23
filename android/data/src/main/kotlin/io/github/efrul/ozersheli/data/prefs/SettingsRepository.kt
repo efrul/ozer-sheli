@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.data.prefs
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -167,16 +168,9 @@ data class AssistantSettings(
      * numbers always open the dialer.
      */
     val directCalls: Boolean = false,
-    /** The home address, as the user wrote it: "נווט הביתה" goes there when there is no Waze to know it. */
-    val homeAddress: String? = null,
-    /** The work address, as [homeAddress]. */
-    val workAddress: String? = null,
     /** "פעולות רוט": the closed list of device actions may run as root (docs/adr/0017-root-and-secure-settings.md). */
     val rootActions: Boolean = false,
 )
-
-/** Where a saved place is, in degrees: arriving there or leaving it can start an automation (`trigger.place`). */
-data class SavedPosition(val latitude: Double, val longitude: Double)
 
 val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
@@ -207,6 +201,7 @@ class SettingsRepository(
         val workAddress = stringPreferencesKey("places.work")
         val homePosition = stringPreferencesKey("places.home.position")
         val workPosition = stringPreferencesKey("places.work.position")
+        val addedPlaces = stringPreferencesKey("places.added")
         val rootActions = booleanPreferencesKey("device.root_actions")
         val speakReplies = booleanPreferencesKey("assistant.speak_replies")
         val voiceReplies = stringPreferencesKey("assistant.voice_replies")
@@ -275,18 +270,24 @@ class SettingsRepository(
             privateWhileLocked = p[Keys.privateWhileLocked] ?: false,
             historyEnabled = p[Keys.history] ?: true,
             directCalls = p[Keys.directCalls] ?: false,
-            homeAddress = p[Keys.homeAddress],
-            workAddress = p[Keys.workAddress],
             rootActions = p[Keys.rootActions] ?: false,
         )
     }.distinctUntilChanged()
 
-    /** The positions saved for `home` and `work`, by place; a place without one is not in it. */
-    val placePositions: Flow<Map<String, SavedPosition>> = store.data.map { p ->
-        buildMap {
-            p[Keys.homePosition]?.let(::position)?.let { put(HOME, it) }
-            p[Keys.workPosition]?.let(::position)?.let { put(WORK, it) }
-        }
+    /** The saved places: home and work, also while nothing is known of them, and then the added ones as they were added. */
+    val places: Flow<List<SavedPlace>> = store.data.map { p ->
+        listOf(
+            SavedPlace(
+                SavedPlace.HOME,
+                address = p[Keys.homeAddress],
+                position = p[Keys.homePosition]?.let(SavedPosition::parse),
+            ),
+            SavedPlace(
+                SavedPlace.WORK,
+                address = p[Keys.workAddress],
+                position = p[Keys.workPosition]?.let(SavedPosition::parse),
+            ),
+        ) + AddedPlaces.read(p[Keys.addedPlaces])
     }.distinctUntilChanged()
 
     val updateChannel: Flow<UpdateChannel> = store.data.map { p ->
@@ -507,17 +508,50 @@ class SettingsRepository(
 
     suspend fun setRootActions(enabled: Boolean) = store.edit { it[Keys.rootActions] = enabled }
 
-    /** Saves the address of `home` or `work`; a blank one removes it. */
-    suspend fun setPlaceAddress(place: String, address: String?) = store.edit { prefs ->
-        val key = if (place == "work") Keys.workAddress else Keys.homeAddress
-        val text = address?.trim().orEmpty()
-        if (text.isEmpty()) prefs.remove(key) else prefs[key] = text
+    /**
+     * Saves [place] over the one with its id, or adds it, under an id of its own when it has none; answers it as it was
+     * saved. A blank address is no address.
+     */
+    suspend fun savePlace(place: SavedPlace): SavedPlace {
+        var saved = place.copy(name = place.name.trim(), address = place.address?.trim()?.ifEmpty { null })
+        store.edit { p ->
+            when (saved.id) {
+                SavedPlace.HOME -> p.put(Keys.homeAddress, Keys.homePosition, saved)
+
+                SavedPlace.WORK -> p.put(Keys.workAddress, Keys.workPosition, saved)
+
+                else -> {
+                    val added = AddedPlaces.read(p[Keys.addedPlaces])
+                    if (saved.id.isEmpty()) saved = saved.copy(id = SavedPlace.newId(added))
+                    val at = added.indexOfFirst { it.id == saved.id }
+                    p[Keys.addedPlaces] = AddedPlaces.write(
+                        if (at < 0) added + saved else added.toMutableList().also { it[at] = saved },
+                    )
+                }
+            }
+        }
+        return saved
     }
 
-    /** Saves where `home` or `work` is; null removes it. */
-    suspend fun setPlacePosition(place: String, position: SavedPosition?) = store.edit { prefs ->
-        val key = if (place == WORK) Keys.workPosition else Keys.homePosition
-        if (position == null) prefs.remove(key) else prefs[key] = "${position.latitude},${position.longitude}"
+    private fun MutablePreferences.put(
+        address: Preferences.Key<String>,
+        position: Preferences.Key<String>,
+        place: SavedPlace,
+    ) {
+        place.address.let { if (it == null) remove(address) else this[address] = it }
+        place.position.let { if (it == null) remove(position) else this[position] = it.toString() }
+    }
+
+    /** Removes an added place. Home and work stay, and what was saved for them is forgotten. */
+    suspend fun removePlace(id: String) {
+        if (!SavedPlace(id).isAdded) {
+            savePlace(SavedPlace(id))
+            return
+        }
+        store.edit { p ->
+            val left = AddedPlaces.read(p[Keys.addedPlaces]).filterNot { it.id == id }
+            if (left.isEmpty()) p.remove(Keys.addedPlaces) else p[Keys.addedPlaces] = AddedPlaces.write(left)
+        }
     }
 
     suspend fun setUpdateChannel(channel: UpdateChannel) = store.edit { it[Keys.updateChannel] = channel.name }
@@ -638,20 +672,7 @@ class SettingsRepository(
         /** How many personal Quick Settings tiles there are (ADR-0019: up to three). */
         const val ACTION_TILES = 3
 
-        /** The saved places, as `places.saved` and `trigger.place` name them. */
-        const val HOME = "home"
-        const val WORK = "work"
-
         /** How [editCalendar] keeps "no alert", which is not the default. */
         private const val NO_ALERT = -1
-
-        /** "latitude,longitude", as [setPlacePosition] keeps it; null for anything else. */
-        internal fun position(text: String): SavedPosition? {
-            val parts = text.split(',')
-            if (parts.size != 2) return null
-            val latitude = parts[0].trim().toDoubleOrNull()?.takeIf { it in -90.0..90.0 } ?: return null
-            val longitude = parts[1].trim().toDoubleOrNull()?.takeIf { it in -180.0..180.0 } ?: return null
-            return SavedPosition(latitude, longitude)
-        }
     }
 }

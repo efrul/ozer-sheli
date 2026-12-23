@@ -11,6 +11,7 @@
 | `repo/Repositories.kt` | `NotesRepository`, `RemindersRepository`, `ListsRepository`, `HistoryRepository`: מה שהמסכים וה-builtins משתמשים בו |
 | `repo/HebrewText.kt` | נרמול עברית לחיפוש ולהתאמה: בלי ניקוד ופיסוק, ו-"רשימת הקניות" → "קניות" |
 | `prefs/SettingsRepository.kt` | מראה (סגנון, צורות, מצב כהה), עוזר (מנוע דיבור, האזנה אוטומטית, היסטוריה), העיר לזמני היום, פעולות מוצמדות והגדרות העדכונים (אוטומטי / לשאול / כבוי, ערוץ, הורדה רק ב-Wi-Fi, מקור). המצב של הבודק עצמו (ETag, הבדיקה האחרונה) נשמר באפליקציה |
+| `prefs/SavedPlaces.kt` | מקום שמור (`SavedPlace`): הבית, העבודה ומה שנוסף, כל אחד עם כתובת, מיקום או שניהם. `SettingsRepository.places` נותן את כולם, ו-`savePlace` ו-`removePlace` משנים |
 | `suggest/` | הצעות חכמות אופליין: `SuggestionRanker`, `SuggestionCatalog`, `SuggestionFeed`. Kotlin טהור, בלי `android.*` |
 
 הסכמה של Room נשמרת ב-[schemas/](schemas/) (‏`exportSchema`), כדי שכל שינוי יגיע עם migration ובדיקה.
