@@ -15,6 +15,7 @@
 | `listen/ListenWidgets` | הכתבה (1×1), חיוג (1×1, 4×1, ו-4×2 עם אנשי קשר) ושיר (4×1): פותחים את העוזר מקשיב לכלי אחד, דרך הפעולה `Listen` שלהם בקטלוג |
 | `zmanim/ZmanimWidget` | זמני היום (2×2 עד 5×2): עשרה מהזמנים של היום (`dayZmanim`, מ-`DayZmanim.day` של מסך זמני היום), הבא מודגש; נגיעה פותחת את המסך; מצויר מחדש כשהבא עובר |
 | `month/MonthWidget` | חודש (4×3 ומעלה): החודש של הלוח (`month`, מ-`markedMonth` ו-`forWidget` של `ui/calendar`), עם התאריכים שהוא מציג, המילויים והקווים; החיצים משנים את החודש של המופע (`ShownMonth`, `MoveMonthAction`), ונגיעה ביום פותחת אותו (`openCalendar`) |
+| `month/MonthGrid` | הימים של "חודש", כתצוגות משלנו (`layout/widget_month_grid`, `layout/widget_month_day`) ולא של Glance, כדי שהעדכון יהיה קטן מספיק גם באנדרואיד ישן; הצבעים לפי יום ולילה, כמו בשאר הווידג'ט |
 | `WidgetDates` | שעות וימים בעברית: "היום", "מחר", "יום רביעי", "16.12" |
 | `config/WidgetSettings` | ההגדרות של מופע: סגנון, שקיפות, צורה ותוכן. נשמרות במצב של Glance לכל `appWidgetId` |
 | `config/WidgetKind` | הקטלוג: ה-receiver, השם, הצורה והגודל של התצוגה המקדימה של כל ווידג'ט |
@@ -41,4 +42,5 @@
   נוצרו מ-`MaterialShapes` של M3 Expressive.
 - **בדיקות:** `WidgetSettingsTest`, `ContrastTest`, `MonthWidgetTest` (החיצים, גודל המספרים), `WidgetContentTest` (סדר "הבא בתור", בחירת הפתקים, הפעולות
   המומלצות, ימים ושעות) ו-`WidgetIntentsTest` (פעולה מומלצת נשלחת רק לפי מזהה) כאן. צילומי המסך של הווידג'טים ושל
-  מסך ההגדרה נמצאים ב-`:android:app` (`WidgetScreenshotTest`), כי שם Roborazzi.
+  מסך ההגדרה (`WidgetScreenshotTest`) והבדיקה שכל עדכון קטן מספיק (`WidgetWeightTest`) נמצאים ב-`:android:app`, כי שם
+  Roborazzi והנתונים.

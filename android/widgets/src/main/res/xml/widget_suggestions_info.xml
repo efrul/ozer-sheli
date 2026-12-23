@@ -6,7 +6,7 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:configure="io.github.efrul.ozersheli.widgets.config.WidgetConfigActivity"
     android:description="@string/widget_suggestions_description"
-    android:initialLayout="@layout/glance_default_loading_layout"
+    android:initialLayout="@layout/widget_loading"
     android:minWidth="250dp"
     android:minHeight="40dp"
     android:minResizeWidth="250dp"

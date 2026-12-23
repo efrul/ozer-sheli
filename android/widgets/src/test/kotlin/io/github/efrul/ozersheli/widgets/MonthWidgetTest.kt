@@ -29,13 +29,9 @@ class MonthWidgetTest {
     }
 
     @Test
-    fun aLowDayKeepsItsMainDateAndTheTextIsTheSameSizeOnAPhoneWithLargeText() {
-        assertTrue(DayTexts(tile = 38.dp, both = true, fontScale = 1f).showOther)
-        assertFalse(DayTexts(tile = 38.dp, both = false, fontScale = 1f).showOther)
-        assertFalse(DayTexts(tile = 20.dp, both = true, fontScale = 1f).showOther)
-        val usual = DayTexts(tile = 38.dp, both = true, fontScale = 1f)
-        val large = DayTexts(tile = 38.dp, both = true, fontScale = 1.3f)
-        assertEquals(usual.main.value, large.main.value * 1.3f, 0.01f)
-        assertEquals(usual.other.value, large.other.value * 1.3f, 0.01f)
+    fun aLowDayKeepsItsMainDate() {
+        assertTrue(DayTexts(tile = 38.dp, both = true).showOther)
+        assertFalse(DayTexts(tile = 38.dp, both = false).showOther)
+        assertFalse(DayTexts(tile = 20.dp, both = true).showOther)
     }
 }

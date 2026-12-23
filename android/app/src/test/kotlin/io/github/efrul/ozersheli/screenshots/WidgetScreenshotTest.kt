@@ -800,7 +800,9 @@ internal fun board(name: String, vararg rows: List<WidgetCell>) {
         )
     }
     ShotDevice.check { root.captureRoboImage(Shots.path(name)) }
-    ShotDevice.check { assertNothingCut(name, root.texts().filter { it.isCut() }.map { it.text.toString() }) }
+    ShotDevice.check {
+        assertNothingCut(name, root.texts().filter { it.text.isNotEmpty() && it.isCut() }.map { it.text.toString() })
+    }
 }
 
 /**
