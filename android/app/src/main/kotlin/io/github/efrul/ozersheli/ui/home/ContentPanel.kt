@@ -229,7 +229,7 @@ internal fun HomeStat.icon(): Int = when (this) {
     HomeStat.BATTERY -> OzerIcons.Battery
     HomeStat.STORAGE -> OzerIcons.Storage
     HomeStat.SCREEN_TIME -> OzerIcons.Smartphone
-    HomeStat.REMINDERS_TODAY -> OzerIcons.Alarm
+    HomeStat.REMINDERS_TODAY -> OzerIcons.Reminder
     HomeStat.LIST_ITEMS -> OzerIcons.Checklist
     HomeStat.NOTES -> OzerIcons.Note
     HomeStat.MISSED_CALLS -> OzerIcons.Call

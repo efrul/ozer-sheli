@@ -254,7 +254,7 @@ private fun NextUpList(items: List<NextUpItem>, now: ZonedDateTime) {
         Spacer(GlanceModifier.height(8.dp))
         if (items.isEmpty()) {
             EmptyState(
-                icon = OzerIcons.Alarm,
+                icon = OzerIcons.Reminder,
                 title = context.getString(R.string.widget_next_up_none),
                 hint = context.getString(R.string.widget_next_up_create),
                 onClick = actionStartActivity(WidgetIntents.openReminders(context, create = true)),

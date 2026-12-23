@@ -93,6 +93,7 @@ import io.github.efrul.ozersheli.ui.home.HomeScreen
 import io.github.efrul.ozersheli.ui.home.HomeSetupDestination
 import io.github.efrul.ozersheli.ui.home.HomeViewModel
 import io.github.efrul.ozersheli.ui.home.SuggestionsDestination
+import io.github.efrul.ozersheli.ui.icons.PhoneIconsDestination
 import io.github.efrul.ozersheli.ui.lists.ListsDestination
 import io.github.efrul.ozersheli.ui.notes.NoteEditorDestination
 import io.github.efrul.ozersheli.ui.notes.NotesScreen
@@ -192,6 +193,7 @@ fun OzerNavHost(
         composable<CustomizeRoute> { CustomizeDestination(graph, nav) }
         composable<HomeSetupRoute> { HomeSetupDestination(graph, nav) }
         composable<SuggestionsRoute> { SuggestionsDestination(graph, nav) }
+        composable<PhoneIconsRoute> { PhoneIconsDestination(graph, nav) }
         composable<OnboardingRoute> { OnboardingDestination(graph, nav) }
         composable<SettingsRoute> { SettingsDestination(graph, nav) }
         composable<SettingsTopicRoute> { entry ->
@@ -347,6 +349,7 @@ private fun ActionEditDestination(graph: AppGraph, id: String?, said: String?, n
         tools = tools,
         actions = ActionEditActions(
             onName = vm::setName,
+            onIcon = vm::setIcon,
             onChoose = vm::choose,
             onRequest = vm::setRequest,
             onSwitchMode = vm::setSwitchMode,
@@ -751,6 +754,7 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, initialTopi
             onSource = { openSite(context, UpdateSources.REPOSITORY) },
             onCustomize = { nav.navigate(CustomizeRoute) },
             onDashboard = { nav.navigate(HomeSetupRoute) },
+            onIcons = { nav.navigate(PhoneIconsRoute) },
             onZmanimCity = { id ->
                 if (id == ZmanimPlaces.HERE && !graph.location.allowed()) {
                     locationPrompt.ask(Manifest.permission.ACCESS_FINE_LOCATION) {

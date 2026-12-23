@@ -18,6 +18,8 @@ import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.surfaces.ActionTile1Service
 import io.github.efrul.ozersheli.surfaces.ActionTile2Service
 import io.github.efrul.ozersheli.surfaces.ActionTile3Service
+import io.github.efrul.ozersheli.surfaces.IconGuess
+import io.github.efrul.ozersheli.surfaces.pinShortcut
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import kotlinx.coroutines.flow.first
 
@@ -98,10 +100,9 @@ object ActionPlaces {
     }
 
     /** Asks the launcher to pin [action]'s shortcut; false when it would not ask. */
-    fun pin(context: Context, action: Action): Boolean =
-        canPin(context) && ShortcutManagerCompat.requestPinShortcut(context, shortcut(context, action), null)
+    fun pin(context: Context, action: Action): Boolean = context.pinShortcut(shortcut(context, action))
 
-    /** Gives [action]'s shortcut, when it has one, its name as it is now. */
+    /** Gives [action]'s shortcut, when it has one, its name and its icon as they are now. */
     fun update(context: Context, action: Action) {
         runCatching { ShortcutManagerCompat.updateShortcuts(context, listOf(shortcut(context, action))) }
     }
@@ -125,11 +126,12 @@ object ActionPlaces {
 
     internal fun shortcutId(id: String) = "action:$id"
 
-    private fun shortcut(context: Context, action: Action): ShortcutInfoCompat =
+    /** The shortcut that runs [action], with its name and its icon. */
+    fun shortcut(context: Context, action: Action): ShortcutInfoCompat =
         ShortcutInfoCompat.Builder(context, shortcutId(action.id))
             .setShortLabel(action.label)
             .setLongLabel(action.label)
-            .setIcon(IconCompat.createWithResource(context, R.mipmap.ic_shortcut_automation))
+            .setIcon(IconCompat.createWithResource(context, IconGuess.of(action).icon))
             .setIntent(WidgetIntents.runAction(context, action.id, WidgetIntents.SOURCE_SHORTCUT))
             .build()
 }

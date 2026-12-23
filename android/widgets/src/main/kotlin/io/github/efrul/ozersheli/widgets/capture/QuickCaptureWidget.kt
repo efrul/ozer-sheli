@@ -99,7 +99,7 @@ class QuickCaptureWidgetReceiver : GlanceAppWidgetReceiver() {
 /** The four ways to capture, in the order of the sketches. */
 internal enum class Capture(@DrawableRes val icon: Int, @StringRes val label: Int) {
     NOTE(OzerIcons.Note, R.string.widget_capture_note),
-    REMINDER(OzerIcons.Alarm, R.string.widget_capture_reminder),
+    REMINDER(OzerIcons.Reminder, R.string.widget_capture_reminder),
     LIST(OzerIcons.PlaylistAdd, R.string.widget_capture_list),
     VOICE(OzerIcons.Mic, R.string.widget_capture_voice),
     ;

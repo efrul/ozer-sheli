@@ -123,7 +123,7 @@ fun RemindersScreen(
 @Composable
 private fun NoReminders(tab: ReminderTab) {
     EmptyState(
-        icon = if (tab == ReminderTab.DONE) OzerIcons.CheckCircle else OzerIcons.Alarm,
+        icon = if (tab == ReminderTab.DONE) OzerIcons.CheckCircle else OzerIcons.Reminder,
         title = stringResource(
             when (tab) {
                 ReminderTab.TODAY -> R.string.reminders_empty_today

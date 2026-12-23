@@ -15,6 +15,7 @@ import io.github.efrul.ozersheli.assist.words
 import io.github.efrul.ozersheli.automations.AutomationShortcuts
 import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.data.prefs.SavedPlace
+import io.github.efrul.ozersheli.designsystem.icon.ShortcutIcon
 import io.github.efrul.ozersheli.engine.AutomationCheck
 import io.github.efrul.ozersheli.engine.AutomationTool
 import io.github.efrul.ozersheli.engine.CallPreview
@@ -519,12 +520,12 @@ class AutomationPageViewModel(
     /** Whether the launcher takes shortcuts, for "הוספה למסך הבית". */
     val canPin: Boolean = id != null && AutomationShortcuts.canPin(graph.context)
 
-    /** Asks the launcher to pin a shortcut that runs this automation; says so when it would not ask. */
-    fun pin() {
+    /** Asks the launcher to pin a shortcut with [icon] that runs this automation; says so when it would not ask. */
+    fun pin(icon: ShortcutIcon) {
         val id = id ?: return
         graph.appScope.launch {
             val saved = graph.automations.get(id) ?: return@launch
-            if (!AutomationShortcuts.pin(graph.context, saved)) {
+            if (!AutomationShortcuts.pin(graph.context, saved, icon)) {
                 say(graph.context.getString(R.string.automation_shortcut_failed))
             }
         }

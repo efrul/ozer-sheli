@@ -248,7 +248,7 @@ object AutomationTiles {
      * last: Android lets no app switch them by itself, so they only open their panel.
      */
     val actions: List<PartTile> = listOf(
-        words(R.string.pick_reminder, OzerIcons.Alarm, R.string.pick_reminder_words),
+        words(R.string.pick_reminder, OzerIcons.Reminder, R.string.pick_reminder_words),
         ringer(R.string.pick_quiet, OzerIcons.DoNotDisturb, "ringer.set"),
         level(R.string.pick_volume, OzerIcons.Volume, "volume.set", 20, 40, 80),
         level(R.string.pick_brightness, OzerIcons.Brightness, "brightness.set", 30, 60, 100),

@@ -65,11 +65,13 @@ import io.github.efrul.ozersheli.designsystem.component.RowTone
 import io.github.efrul.ozersheli.designsystem.component.rowDetailStyle
 import io.github.efrul.ozersheli.designsystem.component.rowTitleStyle
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
+import io.github.efrul.ozersheli.designsystem.icon.ShortcutIcon
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.engine.ConditionNode
 import io.github.efrul.ozersheli.engine.PlanCall
 import io.github.efrul.ozersheli.engine.PlanStep
 import io.github.efrul.ozersheli.platform.Access
+import io.github.efrul.ozersheli.surfaces.IconGuess
 import io.github.efrul.ozersheli.ui.common.AccessRow
 import io.github.efrul.ozersheli.ui.common.ActionIcon
 import io.github.efrul.ozersheli.ui.common.EmptyState
@@ -80,6 +82,7 @@ import io.github.efrul.ozersheli.ui.common.OzerSnackbarHost
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import io.github.efrul.ozersheli.ui.common.Panel
 import io.github.efrul.ozersheli.ui.common.typingArea
+import io.github.efrul.ozersheli.ui.icons.IconPanel
 import io.github.efrul.ozersheli.ui.places.PlaceActions
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -107,8 +110,8 @@ class AutomationActions(
     /** Saves; true when the page is being left. */
     val onSave: (Boolean) -> Unit = {},
     val onRunNow: () -> Unit = {},
-    /** Null where the launcher takes no shortcuts. */
-    val onPin: (() -> Unit)? = null,
+    /** Puts it on the phone's home screen with an icon; null where the launcher takes none. */
+    val onPin: ((ShortcutIcon) -> Unit)? = null,
     val onDelete: () -> Unit = {},
     val preview: Preview = { null },
 )
@@ -134,6 +137,7 @@ fun AutomationScreen(
     var picking by remember { mutableStateOf<Picking?>(null) }
     var leaving by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
+    var pinning by rememberSaveable { mutableStateOf(false) }
     val changed = state.changed || !state.saved || name.trim() != state.name
     val back = { if (changed && state.complete && !state.gone) leaving = true else actions.onBack() }
     val snackbar = remember { SnackbarHostState() }
@@ -165,7 +169,10 @@ fun AutomationScreen(
                         Text(stringResource(R.string.automation_run_now), Modifier.padding(start = 6.dp))
                     }
                 }
-                if (state.saved && !state.gone) PageMenu(actions, onDelete = { deleting = true })
+                if (state.saved && !state.gone) {
+                    val pin = { pinning = true }
+                    PageMenu(onPin = pin.takeIf { actions.onPin != null }, onDelete = { deleting = true })
+                }
             }
         },
         snackbarHost = { OzerSnackbarHost(snackbar) },
@@ -195,6 +202,16 @@ fun AutomationScreen(
     }
     picking?.let { open ->
         PagePanel(open, state, actions, onPick = { picking = it }, onDismiss = { picking = null })
+    }
+    if (pinning) {
+        IconPanel(
+            chosen = IconGuess.of(name.ifBlank { state.trigger?.piece?.text.orEmpty() }) ?: ShortcutIcon.AUTOMATION,
+            onPick = { icon ->
+                pinning = false
+                actions.onPin?.invoke(icon)
+            },
+            onDismiss = { pinning = false },
+        )
     }
     if (leaving) {
         LeaveDialog(
@@ -451,15 +468,15 @@ private fun EnabledBar(state: AutomationPage, onEnabled: (Boolean) -> Unit) {
 }
 
 @Composable
-private fun PageMenu(actions: AutomationActions, onDelete: () -> Unit) {
+private fun PageMenu(onPin: (() -> Unit)?, onDelete: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Box {
         ActionIcon(OzerIcons.More, stringResource(R.string.automations_more), { menu = true })
         OzerMenu(open = menu, onDismiss = { menu = false }) {
-            actions.onPin?.let { pin ->
+            if (onPin != null) {
                 MenuItem(stringResource(R.string.automation_add_to_home), OzerIcons.Pin) {
                     menu = false
-                    pin()
+                    onPin()
                 }
             }
             MenuItem(stringResource(R.string.action_delete), OzerIcons.Delete) {

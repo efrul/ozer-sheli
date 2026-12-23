@@ -622,7 +622,7 @@ private fun MiniDashboard(modifier: Modifier = Modifier, large: Boolean) {
                 contentColor = colors.onSecondaryContainer,
             )
             IconContainer(
-                icon = OzerIcons.Alarm,
+                icon = OzerIcons.Reminder,
                 index = 2,
                 size = (40 * scale).dp,
                 iconSize = (20 * scale).dp,

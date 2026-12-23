@@ -399,7 +399,7 @@ private fun NoteChips(
     ) {
         if (reminder != null) {
             NoteChip(
-                icon = OzerIcons.Alarm,
+                icon = OzerIcons.Reminder,
                 text = HebrewDates.relative(reminder.at(zone), now, stringResource(R.string.time_tomorrow)),
                 container = container,
                 onClick = { onSheet(NoteSheet.REMINDER) },
@@ -640,7 +640,7 @@ private fun ReminderPanel(
             times.forEach { (label, at) ->
                 GroupRow(
                     title = stringResource(label),
-                    icon = OzerIcons.Alarm,
+                    icon = OzerIcons.Reminder,
                     value = HebrewDates.time(at.toLocalTime()),
                     onClick = { onPick(at) },
                 )

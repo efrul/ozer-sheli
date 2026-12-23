@@ -222,8 +222,9 @@
         </activity>
 
         <!--
-          "עוזר שלי" in other apps' lists of shortcuts (launchers, gestures, automation apps): asks whether the shortcut
-          opens the assistant listening, typing or with the create menu, and answers with it.
+          "עוזר שלי" in other apps' lists of shortcuts (launchers, gestures, automation apps): asks which icon, and answers
+          with it. Under it the same activity for each thing the app does (PhoneIcon), so that a launcher shows every one
+          beside the widgets, 1 by 1, with its own icon; those answer at once.
         -->
         <activity
             android:name=".surfaces.AssistantShortcutActivity"
@@ -236,6 +237,260 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <activity-alias
+            android:name=".icon.listen"
+            android:exported="true"
+            android:icon="@mipmap/ic_shortcut_listen"
+            android:label="@string/shortcut_listen_label"
+            android:targetActivity=".surfaces.AssistantShortcutActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.type"
+            android:exported="true"
+            android:icon="@mipmap/ic_shortcut_type"
+            android:label="@string/shortcut_type_label"
+            android:targetActivity=".surfaces.AssistantShortcutActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.create"
+            android:exported="true"
+            android:icon="@mipmap/ic_shortcut_create"
+            android:label="@string/shortcut_create_label"
+            android:targetActivity=".surfaces.AssistantShortcutActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.skills"
+            android:exported="true"
+            android:icon="@mipmap/ic_shortcut_ideas"
+            android:label="@string/phone_icon_skills"
+            android:targetActivity=".surfaces.AssistantShortcutActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.notes"
+            android:exported="true"
+            android:icon="@mipmap/ic_shortcut_notes"
+            android:label="@string/phone_icon_notes"
+            android:targetActivity=".surfaces.AssistantShortcutActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.note"
+            android:exported="true"
+            android:icon="@mipmap/ic_shortcut_note"
+            android:label="@string/phone_icon_note"
+            android:targetActivity=".surfaces.AssistantShortcutActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.dictate"
+            android:exported="true"
+            android:icon="@mipmap/ic_shortcut_dictate"
+            android:label="@string/phone_icon_dictate"
+            android:targetActivity=".surfaces.AssistantShortcutActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.lists"
+            android:exported="true"
+            android:icon="@mipmap/ic_shortcut_lists"
+            android:label="@string/phone_icon_lists"
+            android:targetActivity=".surfaces.AssistantShortcutActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.shopping"
+            android:exported="true"
+            android:icon="@mipmap/ic_shortcut_shopping"
+            android:label="@string/phone_icon_shopping"
+            android:targetActivity=".surfaces.AssistantShortcutActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.calendar"
+            android:exported="true"
+            android:icon="@mipmap/ic_shortcut_calendar"
+            android:label="@string/phone_icon_calendar"
+            android:targetActivity=".surfaces.AssistantShortcutActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.event"
+            android:exported="true"
+            android:icon="@mipmap/ic_shortcut_event"
+            android:label="@string/phone_icon_event"
+            android:targetActivity=".surfaces.AssistantShortcutActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.agenda"
+            android:exported="true"
+            android:icon="@mipmap/ic_shortcut_agenda"
+            android:label="@string/phone_icon_agenda"
+            android:targetActivity=".surfaces.AssistantShortcutActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.zmanim"
+            android:exported="true"
+            android:icon="@mipmap/ic_shortcut_zmanim"
+            android:label="@string/phone_icon_zmanim"
+            android:targetActivity=".surfaces.AssistantShortcutActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.reminders"
+            android:exported="true"
+            android:icon="@mipmap/ic_shortcut_reminders"
+            android:label="@string/phone_icon_reminders"
+            android:targetActivity=".surfaces.AssistantShortcutActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.reminder"
+            android:exported="true"
+            android:icon="@mipmap/ic_shortcut_reminder"
+            android:label="@string/phone_icon_reminder"
+            android:targetActivity=".surfaces.AssistantShortcutActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.alarm"
+            android:exported="true"
+            android:icon="@mipmap/ic_shortcut_alarm"
+            android:label="@string/phone_icon_alarm"
+            android:targetActivity=".surfaces.AssistantShortcutActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.timer"
+            android:exported="true"
+            android:icon="@mipmap/ic_shortcut_timer"
+            android:label="@string/phone_icon_timer"
+            android:targetActivity=".surfaces.AssistantShortcutActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.stopwatch"
+            android:exported="true"
+            android:icon="@mipmap/ic_shortcut_stopwatch"
+            android:label="@string/phone_icon_stopwatch"
+            android:targetActivity=".surfaces.AssistantShortcutActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.torch"
+            android:exported="true"
+            android:icon="@mipmap/ic_shortcut_torch"
+            android:label="@string/phone_icon_torch"
+            android:targetActivity=".surfaces.AssistantShortcutActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.dial"
+            android:exported="true"
+            android:icon="@mipmap/ic_shortcut_call"
+            android:label="@string/phone_icon_dial"
+            android:targetActivity=".surfaces.AssistantShortcutActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.song"
+            android:exported="true"
+            android:icon="@mipmap/ic_shortcut_music"
+            android:label="@string/phone_icon_song"
+            android:targetActivity=".surfaces.AssistantShortcutActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.automations"
+            android:exported="true"
+            android:icon="@mipmap/ic_shortcut_automation"
+            android:label="@string/phone_icon_automations"
+            android:targetActivity=".surfaces.AssistantShortcutActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".icon.history"
+            android:exported="true"
+            android:icon="@mipmap/ic_shortcut_history"
+            android:label="@string/phone_icon_history"
+            android:targetActivity=".surfaces.AssistantShortcutActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
 
         <!--
           Assistant entry without the session overlay: low-RAM devices, headset long-press, lock screen, typing.

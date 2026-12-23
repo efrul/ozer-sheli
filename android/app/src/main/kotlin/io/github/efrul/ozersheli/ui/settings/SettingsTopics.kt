@@ -12,19 +12,21 @@ import io.github.efrul.ozersheli.ui.navigation.AutomationsRoute
 import io.github.efrul.ozersheli.ui.navigation.CustomizeRoute
 import io.github.efrul.ozersheli.ui.navigation.HomeSetupRoute
 import io.github.efrul.ozersheli.ui.navigation.PacksRoute
+import io.github.efrul.ozersheli.ui.navigation.PhoneIconsRoute
 import io.github.efrul.ozersheli.ui.skills.normalizeForSearch
 import kotlinx.serialization.Serializable
 
 /**
  * The topics of settings (docs/design/screens.md §12, "הגדרות לפי נושאים", U27), in the order of the list. [HOME],
- * [DASHBOARD], [AUTOMATIONS] and [SKILLS] open screens of their own; the others are pages of settings. [ADVANCED] is a
- * page inside [PRIVACY], and is not in the list.
+ * [DASHBOARD], [ICONS], [AUTOMATIONS] and [SKILLS] open screens of their own; the others are pages of settings.
+ * [ADVANCED] is a page inside [PRIVACY], and is not in the list.
  */
 enum class SettingsTopic(@DrawableRes val icon: Int, @StringRes val title: Int, val parent: SettingsTopic? = null) {
     VOICE(OzerIcons.Mic, R.string.settings_topic_voice),
     DEFAULTS(OzerIcons.Grid, R.string.settings_topic_defaults),
     HOME(OzerIcons.Palette, R.string.settings_topic_home),
     DASHBOARD(OzerIcons.Home, R.string.settings_topic_dashboard),
+    ICONS(OzerIcons.Apps, R.string.settings_topic_icons),
     AUTOMATIONS(OzerIcons.Bolt, R.string.settings_topic_automations),
     CALENDAR(OzerIcons.Month, R.string.settings_topic_calendar),
     SKILLS(OzerIcons.Extension, R.string.settings_topic_skills),
@@ -36,7 +38,7 @@ enum class SettingsTopic(@DrawableRes val icon: Int, @StringRes val title: Int, 
     companion object {
         /** The groups of the list: how the assistant behaves, what it works with, and the app itself. */
         val groups: List<List<SettingsTopic>> = listOf(
-            listOf(VOICE, DEFAULTS, HOME, DASHBOARD),
+            listOf(VOICE, DEFAULTS, HOME, DASHBOARD, ICONS),
             listOf(AUTOMATIONS, CALENDAR, SKILLS),
             listOf(PRIVACY, ABOUT),
         )
@@ -136,6 +138,8 @@ val SETTINGS_SEARCH: List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry(R.string.home_suggested, R.string.home_setup_suggested, SettingsTopic.DASHBOARD),
     SettingsSearchEntry(R.string.home_quick, R.string.home_setup_content, SettingsTopic.DASHBOARD),
     SettingsSearchEntry(R.string.home_stats, R.string.home_setup_content, SettingsTopic.DASHBOARD),
+    SettingsSearchEntry(R.string.phone_icons_icons, R.string.phone_icons_hint, SettingsTopic.ICONS),
+    SettingsSearchEntry(R.string.phone_icons_widgets, R.string.phone_icons_hint, SettingsTopic.ICONS),
     SettingsSearchEntry(R.string.settings_calendar_dates, R.string.settings_calendar_words, SettingsTopic.CALENDAR),
     SettingsSearchEntry(R.string.settings_calendar_pick, R.string.settings_calendar_words, SettingsTopic.CALENDAR),
     SettingsSearchEntry(
@@ -201,6 +205,7 @@ val SettingsTopic.route: Any
     get() = when (this) {
         SettingsTopic.HOME -> CustomizeRoute
         SettingsTopic.DASHBOARD -> HomeSetupRoute
+        SettingsTopic.ICONS -> PhoneIconsRoute
         SettingsTopic.AUTOMATIONS -> AutomationsRoute
         SettingsTopic.SKILLS -> PacksRoute
         else -> SettingsTopicRoute(name)

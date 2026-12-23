@@ -34,6 +34,10 @@ data object HomeSetupRoute
 @Serializable
 data object SuggestionsRoute
 
+/** "ווידג'טים ואייקונים" in the settings: what can be put on the phone's home screen (screens.md §12). */
+@Serializable
+data object PhoneIconsRoute
+
 @Serializable
 data object SettingsRoute
 

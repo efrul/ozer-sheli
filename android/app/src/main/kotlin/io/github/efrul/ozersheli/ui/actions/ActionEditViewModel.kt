@@ -14,10 +14,12 @@ import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.action.PersonalActions
 import io.github.efrul.ozersheli.data.action.ShowWhen
+import io.github.efrul.ozersheli.designsystem.icon.ShortcutIcon
 import io.github.efrul.ozersheli.engine.AutomationTool
 import io.github.efrul.ozersheli.engine.CallPreview
 import io.github.efrul.ozersheli.engine.PlanCall
 import io.github.efrul.ozersheli.platform.Access
+import io.github.efrul.ozersheli.surfaces.IconGuess
 import io.github.efrul.ozersheli.ui.automations.Piece
 import io.github.efrul.ozersheli.ui.home.missing
 import io.github.efrul.ozersheli.ui.home.pieceOf
@@ -42,6 +44,8 @@ data class ActionDraft(
     val does: ActionDoes? = null,
     /** The app's action it was made from, for its icon and its name on the card ("פנס"). */
     val from: Action? = null,
+    /** The icon that was chosen for it; null while it has the one that fits it ([drawn]). */
+    val icon: ShortcutIcon? = null,
     val inQuick: Boolean = true,
     /** On one of the personal tiles in Quick Settings (U45). */
     val inTile: Boolean = false,
@@ -71,9 +75,15 @@ data class ActionDraft(
     /** A screen does not open from a tile. */
     val canTile: Boolean get() = does !is ActionDoes.OpenScreen
 
-    fun action(): Action? = does?.let {
-        Action(id.orEmpty(), name.trim(), from?.icon ?: PersonalActions.iconOf(it), it)
-    }
+    /** The icon it has: the chosen one, or one that fits what it does and its name ("לנווט הביתה": a house). */
+    val drawn: ShortcutIcon
+        get() = icon
+            ?: ShortcutIcon.byName(from?.icon)
+            ?: IconGuess.of(name)
+            ?: ShortcutIcon.byName(does?.let(PersonalActions::iconOf))
+            ?: ShortcutIcon.IDEAS
+
+    fun action(): Action? = does?.let { Action(id.orEmpty(), name.trim(), drawn.id, it) }
 }
 
 class ActionEditViewModel(private val graph: AppGraph, id: String?, said: String? = null) : ViewModel() {
@@ -98,6 +108,12 @@ class ActionEditViewModel(private val graph: AppGraph, id: String?, said: String
         if (id != null || said == null) return this
         val (name, request) = NamedRequest.split(NamedRequest.recover(graph.lastRequestText, said))
         return copy(name = name, does = ActionDoes.Say(request))
+    }
+
+    /** With the icon it was saved with, when that is a choice and not what fits it anyway. */
+    private fun ActionDraft.withIcon(saved: String): ActionDraft {
+        val chosen = ShortcutIcon.entries.firstOrNull { it.id == saved }
+        return if (chosen == null || chosen == drawn) this else copy(icon = chosen)
     }
 
     init {
@@ -127,7 +143,7 @@ class ActionEditViewModel(private val graph: AppGraph, id: String?, said: String
                         canPin = draft.value.canPin,
                         showWhen = graph.personalActions.showWhenOf(id),
                         loaded = true,
-                    )
+                    ).withIcon(action.icon)
                 }
                 refresh()
             }
@@ -135,6 +151,8 @@ class ActionEditViewModel(private val graph: AppGraph, id: String?, said: String
     }
 
     fun setName(name: String) = draft.update { it.copy(name = name) }
+
+    fun setIcon(icon: ShortcutIcon) = draft.update { it.copy(icon = icon) }
 
     /** "מה יקרה": an action of the app, whose name becomes the action's while the user has not named it. */
     fun choose(action: Action) = draft.update {

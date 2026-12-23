@@ -28,6 +28,7 @@ import io.github.efrul.ozersheli.data.action.AppScreen
 import io.github.efrul.ozersheli.data.action.ShowWhen
 import io.github.efrul.ozersheli.data.action.Switch
 import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.designsystem.icon.ShortcutIcon
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.screenshots.WidgetShots
@@ -69,6 +70,7 @@ class ActionEditTest {
 
     @Test
     fun aNewActionIsSavedIntoQuickAccess() {
+        runBlocking { graph.settings.setQuickActions(ActionCatalog.QUICK_DEFAULT) }
         val vm = ActionEditViewModel(graph, null)
         compose.setContent {
             OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
@@ -105,6 +107,41 @@ class ActionEditTest {
         assertEquals(ActionDoes.Toggle(Switch.TORCH, set = true), saved.does)
         val quick = runBlocking { graph.settings.quickActions.first() }
         assertEquals(ActionCatalog.QUICK_DEFAULT + saved.id, quick)
+    }
+
+    /** It has an icon that fits it, until one is chosen; that one stays with it whatever its name becomes. */
+    @Test
+    fun anIconFitsWhatItDoesUntilOneIsChosen() {
+        val vm = ActionEditViewModel(graph, null)
+        compose.setContent {
+            OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
+                val draft by vm.state.collectAsStateWithLifecycle()
+                ActionEditScreen(draft, ActionEditActions(onIcon = vm::setIcon))
+            }
+        }
+        vm.setRequest("תנווט הביתה")
+        vm.setName("לנווט הביתה")
+        assertEquals(ShortcutIcon.HOME, vm.state.value.drawn)
+        vm.choose(ActionCatalog.find("torch")!!)
+        assertEquals(ShortcutIcon.TORCH, vm.state.value.drawn)
+        compose.onNodeWithContentDescription("אייקון: פנס. החלפה").performClick()
+        compose.onNodeWithContentDescription("בית").performClick()
+        compose.onNodeWithContentDescription("אייקון: בית. החלפה").assertExists()
+        vm.setInQuick(false)
+        vm.save()
+        idleUntil { vm.state.value.done }
+        val saved = runBlocking { graph.personalActions.all() }.single()
+        assertEquals("home", saved.icon)
+
+        // Opened again it is known as a choice, and what fits by itself is not.
+        val again = ActionEditViewModel(graph, saved.id)
+        idleUntil { again.state.value.loaded }
+        assertEquals(ShortcutIcon.HOME, again.state.value.icon)
+        runBlocking { graph.personalActions.save(saved.copy(icon = "torch")) }
+        val fitting = ActionEditViewModel(graph, saved.id)
+        idleUntil { fitting.state.value.loaded }
+        assertEquals(null, fitting.state.value.icon)
+        assertEquals(ShortcutIcon.TORCH, fitting.state.value.drawn)
     }
 
     /** "מתי להציע" reaches the engine as plan conditions, checked by the tools of automations in the real packs. */

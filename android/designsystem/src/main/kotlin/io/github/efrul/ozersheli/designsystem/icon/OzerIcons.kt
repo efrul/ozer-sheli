@@ -44,9 +44,14 @@ object OzerIcons {
 
     @DrawableRes val Note = R.drawable.ic_sticky_note_2
 
+    @DrawableRes val NoteAdd = R.drawable.ic_note_add
+
     @DrawableRes val Checklist = R.drawable.ic_checklist
 
     @DrawableRes val Notifications = R.drawable.ic_notifications
+
+    /** A reminder of the assistant, wherever one is shown. [Alarm] is only the alarm clock. */
+    @DrawableRes val Reminder = R.drawable.ic_notifications
 
     @DrawableRes val Alarm = R.drawable.ic_alarm
 
@@ -56,7 +61,11 @@ object OzerIcons {
 
     @DrawableRes val Event = R.drawable.ic_event
 
-    @DrawableRes val Timer = R.drawable.ic_timer
+    @DrawableRes val EventAdd = R.drawable.ic_calendar_add_on
+
+    @DrawableRes val Timer = R.drawable.ic_hourglass_empty
+
+    @DrawableRes val Stopwatch = R.drawable.ic_timer
 
     @DrawableRes val Torch = R.drawable.ic_flashlight_on
 
@@ -71,6 +80,8 @@ object OzerIcons {
     @DrawableRes val Person = R.drawable.ic_person
 
     @DrawableRes val Volume = R.drawable.ic_volume_up
+
+    @DrawableRes val Silent = R.drawable.ic_volume_off
 
     /** A player's or a stopwatch's: points right everywhere. To run or try something, [Run]. */
     @DrawableRes val Play = R.drawable.ic_play_arrow_fill
@@ -247,6 +258,49 @@ object OzerIcons {
 
     @DrawableRes val Camera = R.drawable.ic_photo_camera
 
+    /** What is said becomes a note. */
+    @DrawableRes val Dictate = R.drawable.ic_speech_to_text
+
+    @DrawableRes val Create = R.drawable.ic_add_circle
+
+    @DrawableRes val Wand = R.drawable.ic_wand_stars
+
+    @DrawableRes val Synagogue = R.drawable.ic_synagogue
+
+    @DrawableRes val Book = R.drawable.ic_menu_book
+
+    @DrawableRes val Coffee = R.drawable.ic_local_cafe
+
+    @DrawableRes val Food = R.drawable.ic_restaurant
+
+    @DrawableRes val Medicine = R.drawable.ic_medication
+
+    @DrawableRes val Sport = R.drawable.ic_fitness_center
+
+    @DrawableRes val Heart = R.drawable.ic_favorite
+
+    @DrawableRes val Star = R.drawable.ic_star
+
+    @DrawableRes val Child = R.drawable.ic_child_care
+
+    @DrawableRes val Pets = R.drawable.ic_pets
+
+    @DrawableRes val Laundry = R.drawable.ic_local_laundry_service
+
+    @DrawableRes val Mail = R.drawable.ic_mail
+
+    @DrawableRes val Lock = R.drawable.ic_lock
+
+    @DrawableRes val Key = R.drawable.ic_key
+
+    @DrawableRes val Money = R.drawable.ic_payments
+
+    @DrawableRes val Gift = R.drawable.ic_featured_seasonal_and_gifts
+
+    @DrawableRes val Tv = R.drawable.ic_tv
+
+    @DrawableRes val Web = R.drawable.ic_language
+
     /** Out of sight: "לא להציע". */
     @DrawableRes val Hide = R.drawable.ic_visibility_off
 
@@ -255,15 +309,15 @@ object OzerIcons {
 
     /**
      * Icon for a name used by result cards and suggestions: a tool id ("reminders.create": the part before the dot), a
-     * category icon from skills/categories.yaml (a Material Symbols name such as "calendar_month") or a short name.
-     * Unknown names fall back to the assistant sparkle.
+     * category icon from skills/categories.yaml (a Material Symbols name such as "calendar_month"), a short name, or the
+     * id of a [ShortcutIcon], which a personal action may have. Unknown names fall back to the assistant sparkle.
      */
     @DrawableRes
     fun byName(name: String?): Int = when (name?.substringBefore('.')) {
-        "note", "notes", "sticky_note_2" -> Note
-        "reminder", "reminders", "alarm", "alarms" -> Alarm
-        "notifications" -> Notifications
-        "timer", "timers" -> Timer
+        "notes", "sticky_note_2" -> Note
+        "reminders", "notifications" -> Reminder
+        "alarms" -> Alarm
+        "timers" -> Timer
         "schedule", "time" -> Schedule
         "list", "lists", "checklist" -> Checklist
         "cart", "shopping" -> Cart
@@ -282,19 +336,16 @@ object OzerIcons {
         "contacts", "contact", "person" -> Person
         "navigate", "navigation" -> Navigation
         "calc", "calculate", "convert" -> Calculate
-        "zmanim" -> Candle
-        "hebcal", "date", "calendar", "calendar_month" -> Today
+        "calendar_month" -> Month
+        "hebcal", "date" -> Today
         "search", "web", "travel_explore" -> Search
         "help" -> Help
         "info" -> Info
         "lightbulb" -> Lightbulb
         "error", "fail" -> Report
         "done", "task_alt" -> Done
-        "wifi" -> Wifi
-        "bluetooth" -> Bluetooth
-        "automation", "automations", "bolt" -> Bolt
-        "airplane", "flight" -> Flight
-        "history" -> History
-        else -> Sparkle
+        "automations", "bolt" -> Bolt
+        "flight" -> Flight
+        else -> ShortcutIcon.byName(name)?.symbol ?: Sparkle
     }
 }

@@ -88,6 +88,7 @@ ozer-sheli/
 │   ├── cli/                  :tools:cli  הכלי ozer: validate, test, run, pack, bench, learn
 │   ├── nlu-eval/             סקריפטי Python להערכת מודלים, להכנת המודל של 0.6 ולבניית מבחנים
 │   ├── docs-check/           בדיקת התיעוד ב-CI (קישורים, עוגנים, מפת פרויקט, CHANGELOG)
+│   ├── icons/                מצייר את האייקונים של מסך הבית (drawn_icons.py) מ-Material Symbols למשאבים של android/designsystem
 │   ├── places/               בונה את רשימת היישובים של "איפה אני" מ-GeoNames (CC BY 4.0) לקובץ ב-core/builtins
 │   ├── release/              גרסה ו-versionCode, הערות שחרור, update.json ו-catalog.json, יצירת מפתחות
 │   ├── apk-run/              הרצת ה-APK בסשן ב-APK-Runner (Robolectric): run.sh, והבקשות המוקלדות שהוא בודק
@@ -118,6 +119,7 @@ ozer-sheli/
 | לשפר את ההבנה העברית | `core/nlu` + `nlu-data/he` + מבחן ב-`nlu-data/benchmark` |
 | לשפר את מה שמוצע כשהכללים לא מבינים | בקשות ב-`nlu-data/phrasings`; הקוד ב-`core/nlu/.../learned`, ההחלטה ב-`Decisions` ב-`core/engine`, והלמידה בטלפון ב-`android/app/.../assist/LearnedLayer.kt` + [learned-layer.md](nlu/learned-layer.md) |
 | לשנות צבע, צורה או גופן | `android/designsystem` + [שפת העיצוב](design/README.md) |
+| להוסיף אייקון מצויר, או אייקון של 1×1 למסך הבית של הטלפון | `tools/icons/drawn_icons.py` + `ShortcutIcon.kt` ב-`android/designsystem` + `android/app/.../surfaces/PhoneIcon.kt` ו-`ui/icons` + [assistant.md §6.2](platform/assistant.md#62-אייקונים-וקיצורי-דרך) |
 | לשנות מסך | `android/app/.../ui/<screen>` + [screens.md](design/screens.md) + צילומי הייחוס ב-`android/app/src/test/screenshots/` |
 | להוסיף פעולה לאריחים, לשבבים ולווידג'ט, או לשנות מה נגיעה עושה | `android/data/.../data/action` (`Action`, ‏`ActionCatalog`, ‏`PersonalActions`) + `android/app/.../actions` + העורך ב-`android/app/.../ui/actions` + [ADR-0019](adr/0019-one-action-model.md) |
 | להוסיף ווידג'ט | `android/widgets` + [widgets.md](design/widgets.md) |

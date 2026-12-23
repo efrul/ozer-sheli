@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.ui.actions
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -31,9 +33,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.action.Action
@@ -43,7 +48,9 @@ import io.github.efrul.ozersheli.data.action.ShowWhen
 import io.github.efrul.ozersheli.designsystem.component.GroupRow
 import io.github.efrul.ozersheli.designsystem.component.IconContainer
 import io.github.efrul.ozersheli.designsystem.component.RowGroup
+import io.github.efrul.ozersheli.designsystem.component.ShortcutPicture
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
+import io.github.efrul.ozersheli.designsystem.icon.ShortcutIcon
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.engine.AutomationTool
 import io.github.efrul.ozersheli.platform.Access
@@ -57,11 +64,13 @@ import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import io.github.efrul.ozersheli.ui.common.SectionTitle
 import io.github.efrul.ozersheli.ui.common.typingArea
 import io.github.efrul.ozersheli.ui.home.call
+import io.github.efrul.ozersheli.ui.icons.IconPanel
 import kotlinx.serialization.json.JsonObject
 
 /** What the editor does with its buttons. */
 data class ActionEditActions(
     val onName: (String) -> Unit = {},
+    val onIcon: (ShortcutIcon) -> Unit = {},
     val onChoose: (Action) -> Unit = {},
     val onRequest: (String) -> Unit = {},
     val onSwitchMode: (Boolean?) -> Unit = {},
@@ -89,6 +98,7 @@ fun ActionEditScreen(draft: ActionDraft, actions: ActionEditActions, tools: List
     var choosing by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     var ruling by remember { mutableStateOf(false) }
+    var drawing by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(draft.tried) {
         val tried = draft.tried ?: return@LaunchedEffect
@@ -161,15 +171,26 @@ fun ActionEditScreen(draft: ActionDraft, actions: ActionEditActions, tools: List
             }
 
             SectionTitle(stringResource(R.string.action_edit_name))
-            OutlinedTextField(
-                value = draft.name,
-                onValueChange = actions.onName,
-                singleLine = true,
-                supportingText = { Text(stringResource(R.string.action_edit_name_hint)) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = OzerTheme.spacing.screen),
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
+            ) {
+                val icon = stringResource(R.string.action_edit_icon, stringResource(draft.drawn.label))
+                ShortcutPicture(
+                    icon = draft.drawn,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button) { drawing = true }
+                        .semantics { contentDescription = icon },
+                )
+                OutlinedTextField(
+                    value = draft.name,
+                    onValueChange = actions.onName,
+                    singleLine = true,
+                    supportingText = { Text(stringResource(R.string.action_edit_name_hint)) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
 
             SectionTitle(stringResource(R.string.action_edit_when))
             WhenChoice(
@@ -223,6 +244,16 @@ fun ActionEditScreen(draft: ActionDraft, actions: ActionEditActions, tools: List
                 actions.onRequest("")
             },
             onDismiss = { choosing = false },
+        )
+    }
+    if (drawing) {
+        IconPanel(
+            chosen = draft.drawn,
+            onPick = { icon ->
+                drawing = false
+                actions.onIcon(icon)
+            },
+            onDismiss = { drawing = false },
         )
     }
     if (ruling) {

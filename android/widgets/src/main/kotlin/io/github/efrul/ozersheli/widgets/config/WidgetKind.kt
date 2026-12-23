@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.widgets.config
 
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
+import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -49,6 +50,8 @@ import kotlin.reflect.KClass
 enum class WidgetKind(
     val receiver: KClass<out GlanceAppWidgetReceiver>,
     @StringRes val label: Int,
+    /** What it is for, as the launcher's own list says it. */
+    @StringRes val description: Int,
     val previewSize: DpSize,
     val defaultShape: WidgetShape? = null,
     val categories: Int = AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN,
@@ -57,12 +60,14 @@ enum class WidgetKind(
     COMMAND_BAR(
         receiver = CommandBarWidgetReceiver::class,
         label = R.string.widget_command_bar_label,
+        description = R.string.widget_command_bar_description,
         previewSize = DpSize(300.dp, 72.dp),
         create = ::CommandBarWidget,
     ),
     QUICK_CAPTURE(
         receiver = QuickCaptureWidgetReceiver::class,
         label = R.string.widget_capture_label,
+        description = R.string.widget_capture_description,
         previewSize = DpSize(170.dp, 170.dp),
         defaultShape = WidgetShape.COOKIE,
         create = ::QuickCaptureWidget,
@@ -70,24 +75,28 @@ enum class WidgetKind(
     LIST(
         receiver = ListWidgetReceiver::class,
         label = R.string.widget_list_label,
+        description = R.string.widget_list_description,
         previewSize = DpSize(300.dp, 210.dp),
         create = ::ListWidget,
     ),
     NOTE(
         receiver = NoteWidgetReceiver::class,
         label = R.string.widget_note_label,
+        description = R.string.widget_note_description,
         previewSize = DpSize(170.dp, 170.dp),
         create = ::NoteWidget,
     ),
     NOTES(
         receiver = NotesWidgetReceiver::class,
         label = R.string.widget_notes_label,
+        description = R.string.widget_notes_description,
         previewSize = DpSize(300.dp, 210.dp),
         create = ::NotesWidget,
     ),
     NEXT_UP(
         receiver = NextUpWidgetReceiver::class,
         label = R.string.widget_next_up_label,
+        description = R.string.widget_next_up_description,
         previewSize = DpSize(300.dp, 210.dp),
         categories = HOME_AND_LOCK_SCREEN,
         create = ::NextUpWidget,
@@ -95,6 +104,7 @@ enum class WidgetKind(
     HEBREW_DATE(
         receiver = HebrewDateWidgetReceiver::class,
         label = R.string.widget_hebrew_date_label,
+        description = R.string.widget_hebrew_date_description,
         previewSize = DpSize(300.dp, 80.dp),
         defaultShape = WidgetShape.CIRCLE,
         categories = HOME_AND_LOCK_SCREEN,
@@ -105,6 +115,7 @@ enum class WidgetKind(
     SUGGESTIONS(
         receiver = SuggestionsWidgetReceiver::class,
         label = R.string.widget_suggestions_label,
+        description = R.string.widget_suggestions_description,
         previewSize = DpSize(300.dp, 96.dp),
         create = ::SuggestionsWidget,
     ),
@@ -113,6 +124,7 @@ enum class WidgetKind(
     MY_ACTIONS(
         receiver = MyActionsWidgetReceiver::class,
         label = R.string.widget_actions_label,
+        description = R.string.widget_actions_description,
         previewSize = DpSize(170.dp, 170.dp),
         defaultShape = WidgetShape.COOKIE,
         create = ::MyActionsWidget,
@@ -122,6 +134,7 @@ enum class WidgetKind(
     DICTATE(
         receiver = DictateWidgetReceiver::class,
         label = R.string.widget_dictate_label,
+        description = R.string.widget_dictate_description,
         previewSize = DpSize(110.dp, 110.dp),
         defaultShape = WidgetShape.CIRCLE,
         create = ::DictateWidget,
@@ -129,6 +142,7 @@ enum class WidgetKind(
     DIAL(
         receiver = DialWidgetReceiver::class,
         label = R.string.widget_dial_label,
+        description = R.string.widget_dial_description,
         previewSize = DpSize(300.dp, 72.dp),
         defaultShape = WidgetShape.CIRCLE,
         create = ::DialWidget,
@@ -136,12 +150,14 @@ enum class WidgetKind(
     SONG(
         receiver = SongWidgetReceiver::class,
         label = R.string.widget_song_label,
+        description = R.string.widget_song_description,
         previewSize = DpSize(300.dp, 72.dp),
         create = ::SongWidget,
     ),
     ZMANIM(
         receiver = ZmanimWidgetReceiver::class,
         label = R.string.widget_zmanim_label,
+        description = R.string.widget_zmanim_description,
         previewSize = DpSize(300.dp, 190.dp),
         categories = HOME_AND_LOCK_SCREEN,
         create = ::ZmanimWidget,
@@ -151,6 +167,7 @@ enum class WidgetKind(
     MONTH(
         receiver = MonthWidgetReceiver::class,
         label = R.string.widget_month_label,
+        description = R.string.widget_month_description,
         previewSize = DpSize(300.dp, 270.dp),
         create = ::MonthWidget,
     ),
@@ -158,6 +175,9 @@ enum class WidgetKind(
 
     /** A new instance of the widget, to update or render it. */
     fun widget(): GlanceAppWidget = create()
+
+    /** Its receiver as Android names it, to ask the launcher to add the widget. */
+    fun component(context: Context): ComponentName = ComponentName(context, receiver.java)
 
     companion object {
         fun of(provider: ComponentName?): WidgetKind? =

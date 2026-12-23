@@ -196,7 +196,7 @@ class AssistantSession(context: Context) :
         // "מתי להזכיר?" comes next, with ready answers.
         val remind = ChipItem(
             context.getString(R.string.screen_remind_chip),
-            OzerIcons.Alarm,
+            OzerIcons.Reminder,
             ChipKeys.say(context.getString(R.string.screen_remind_request)),
         )
         val go = ScreenContent.addresses(text, limit = 1).map { address ->

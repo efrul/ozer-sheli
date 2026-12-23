@@ -34,8 +34,8 @@ private fun alertStyleBody(style: AlertStyle): Int = when (style) {
 
 @DrawableRes
 internal fun alertStyleIcon(style: AlertStyle): Int = when (style) {
-    AlertStyle.QUIET -> OzerIcons.ExpandMore
-    AlertStyle.SOUND -> OzerIcons.Notifications
+    AlertStyle.QUIET -> OzerIcons.Silent
+    AlertStyle.SOUND -> OzerIcons.Volume
     AlertStyle.RING -> OzerIcons.Alarm
     AlertStyle.FULL -> OzerIcons.Smartphone
 }

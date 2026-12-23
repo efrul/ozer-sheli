@@ -77,7 +77,7 @@ fun NoteCard(
                     }
                     if (note.pinned) CardIcon(OzerIcons.PinFilled, stringResource(R.string.note_pinned))
                     if (note.reminderId != null && reminder == null) {
-                        CardIcon(OzerIcons.Alarm, stringResource(R.string.note_has_reminder))
+                        CardIcon(OzerIcons.Reminder, stringResource(R.string.note_has_reminder))
                     }
                 }
             }
@@ -122,7 +122,7 @@ fun NoteCard(
                     modifier = Modifier.padding(top = 4.dp),
                 ) {
                     if (reminder != null) {
-                        CardMark(OzerIcons.Alarm, reminder, stringResource(R.string.note_has_reminder))
+                        CardMark(OzerIcons.Reminder, reminder, stringResource(R.string.note_has_reminder))
                     }
                     labels.forEach { CardMark(OzerIcons.Label, it) }
                 }
