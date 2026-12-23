@@ -250,6 +250,7 @@ data class SettingsActions(
     val onPauseAutomations: (Boolean) -> Unit = {},
     val places: PlaceActions = PlaceActions(),
     val onUpdates: () -> Unit = {},
+    val onChangelog: () -> Unit = {},
     val onLicenses: () -> Unit = {},
     /** Opens the code of the app, on the web. */
     val onSource: () -> Unit = {},
@@ -840,6 +841,11 @@ private fun AboutPage(state: SettingsUiState, actions: SettingsActions) {
                 )
             },
             onClick = actions.onUpdates,
+        )
+        SettingRow(
+            title = stringResource(R.string.changelog_title),
+            body = stringResource(R.string.changelog_body),
+            onClick = actions.onChangelog,
         )
         SettingRow(
             title = stringResource(R.string.settings_onboarding),

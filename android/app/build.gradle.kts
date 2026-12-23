@@ -282,9 +282,30 @@ val learnTools = tasks.register<LearnToolsTask>("learnTools") {
     repository.set(root)
 }
 
+/** What changed in every version, for "מה חדש" in the app (docs/design/screens.md §12) → assets/changelog.md. */
+@CacheableTask
+abstract class BundleChangelogTask : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val changelog: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun bundle() {
+        changelog.get().asFile.copyTo(outputDir.file("changelog.md").get().asFile, overwrite = true)
+    }
+}
+
+val bundleChangelog = tasks.register<BundleChangelogTask>("bundleChangelog") {
+    changelog.set(rootProject.layout.projectDirectory.file("CHANGELOG.md"))
+}
+
 androidComponents {
     onVariants { variant ->
         variant.sources.assets?.addGeneratedSourceDirectory(prepareOzerAssets, PrepareOzerAssetsTask::outputDir)
+        variant.sources.assets?.addGeneratedSourceDirectory(bundleChangelog, BundleChangelogTask::outputDir)
         variant.sources.assets?.addGeneratedSourceDirectory(learnTools, LearnToolsTask::outputDir)
     }
 }

@@ -158,10 +158,11 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         combine(
             graph.settings.homeLayout,
             graph.settings.homeStats,
-            ::Pair,
+            graph.whatsNew.notice,
+            ::Triple,
         ),
         automations,
-    ) { home, (ranked, states, quick, own), done, (layout, stats), auto ->
+    ) { home, (ranked, states, quick, own), done, (layout, stats, whatsNew), auto ->
         home.copy(
             quick = quick,
             personal = own,
@@ -169,6 +170,7 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
             suggested = ranked.take(HomeUiState.SUGGESTED_LIMIT),
             switches = states,
             showWelcome = !done,
+            whatsNew = whatsNew,
             layout = layout,
             automations = auto.cards,
             automationsPaused = auto.paused,
@@ -233,6 +235,11 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
     /** "אחר כך" on the welcome card: the onboarding stays a tap away in settings. */
     fun dismissWelcome() {
         viewModelScope.launch { graph.settings.setOnboardingDone(true) }
+    }
+
+    /** "הסתרה" on the notice of an update. */
+    fun hideWhatsNew() {
+        viewModelScope.launch { graph.whatsNew.dismiss() }
     }
 
     /** "לא להציע", from "למה זה מוצע?" on a tile of "מתאים לעכשיו". */

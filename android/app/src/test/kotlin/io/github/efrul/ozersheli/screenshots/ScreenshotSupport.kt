@@ -224,6 +224,8 @@ private val MAY_BE_CUT = setOf(
     "טיימר ל-10 דקות",
     "לנווט הביתה",
     "להתקשר לאמא",
+    "קומה 2, ליד המעלית",
+    "טיול בנחל עמוד, פיקניק בפארק הירקון, לבקר את דודה רינה",
 )
 
 /** The data the screens show: one morning in December, in Israel. */

@@ -17,6 +17,7 @@ import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
 import io.github.efrul.ozersheli.platform.BatteryStatus
 import io.github.efrul.ozersheli.platform.CalendarEntry
 import io.github.efrul.ozersheli.platform.HebrewDates
+import io.github.efrul.ozersheli.ui.about.Change
 import io.github.efrul.ozersheli.ui.automations.AutomationCard
 import io.github.efrul.ozersheli.widgets.hebrewdate.HebrewDayInfo
 import java.time.Duration
@@ -144,6 +145,8 @@ data class HomeUiState(
     val switches: Map<Switch, SwitchState> = emptyMap(),
     /** The welcome card, until the onboarding is finished or put off (docs/design/screens.md §11). */
     val showWelcome: Boolean = false,
+    /** What the last update brought, until it is read or put away ("מה חדש", docs/design/screens.md §12). */
+    val whatsNew: List<Change> = emptyList(),
     /** The sections under the header, in the user's order, and which are hidden (docs/design/screens.md §1). */
     val layout: HomeLayout = HomeLayout(),
     /** "אוטומציות": a card for each automation, the newest first (docs/design/screens.md §1). */

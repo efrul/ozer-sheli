@@ -98,6 +98,19 @@ data class AutomationRun(
 /** The automation as it is after its trigger fired (runs, last run, turned off once done), and the history entry. */
 data class Fired(val automation: Automation, val run: AutomationRun)
 
+/**
+ * A command ("כשאני אומר לילה טוב תכבו את הפנס"): an automation that waits for words said to the assistant instead of
+ * an event on the phone. Its trigger answers `watch: said` ([NextFire.Event]) with the words, in every way they can be
+ * said ([PHRASES]), and the app runs its steps when a request is one of them (`nlu.SaidPhrases`).
+ */
+object Commands {
+    /** The `watch` of a command's trigger. */
+    const val WATCH = "said"
+
+    /** In its answer, the ways to say it, the first as the command's name. */
+    const val PHRASES = "phrases"
+}
+
 /** When an automation's trigger fires next, as the trigger's tool answers. */
 sealed interface NextFire {
     /**

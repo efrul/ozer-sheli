@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -234,6 +235,10 @@ class SettingsRepository(
         val homeHidden = stringPreferencesKey("home.hidden")
         val homeStats = stringPreferencesKey("home.stats")
         val onboardingDone = booleanPreferencesKey("onboarding.done")
+        val changesUpdate = longPreferencesKey("changelog.update")
+        val changesBefore = stringSetPreferencesKey("changelog.before")
+        val changesNow = stringSetPreferencesKey("changelog.now")
+        val changesRead = booleanPreferencesKey("changelog.read")
         val notesAsList = booleanPreferencesKey("notes.as_list")
         val listsAsCards = booleanPreferencesKey("lists.as_cards")
         val automationsPaused = booleanPreferencesKey("automations.paused")
@@ -441,6 +446,25 @@ class SettingsRepository(
     val onboardingDone: Flow<Boolean> = store.data.map { p -> p[Keys.onboardingDone] ?: false }.distinctUntilChanged()
 
     suspend fun setOnboardingDone(done: Boolean) = edit { it[Keys.onboardingDone] = done }
+
+    /** What is known of the changelog; null before it was first read. */
+    val knownChanges: Flow<KnownChanges?> = store.data.map { p ->
+        p[Keys.changesUpdate]?.let { update ->
+            KnownChanges(
+                update = update,
+                before = p[Keys.changesBefore].orEmpty(),
+                now = p[Keys.changesNow].orEmpty(),
+                read = p[Keys.changesRead] ?: false,
+            )
+        }
+    }.distinctUntilChanged()
+
+    suspend fun setKnownChanges(known: KnownChanges) = edit { p ->
+        p[Keys.changesUpdate] = known.update
+        p[Keys.changesBefore] = known.before
+        p[Keys.changesNow] = known.now
+        p[Keys.changesRead] = known.read
+    }
 
     /**
      * Choosing a preset drops every parameter changed on top of the previous one (shapes, colors, contrast, font,

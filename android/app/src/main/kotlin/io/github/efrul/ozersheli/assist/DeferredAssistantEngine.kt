@@ -11,6 +11,7 @@ import io.github.efrul.ozersheli.engine.Plan
 import io.github.efrul.ozersheli.engine.PlanCall
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.Response
+import io.github.efrul.ozersheli.engine.RunReport
 import io.github.efrul.ozersheli.engine.Understood
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -64,8 +65,8 @@ class DeferredAssistantEngine(
 
     override suspend fun undo(): Response = engine().undo()
 
-    override suspend fun run(plan: Plan, label: String): Response =
-        engine().also { answered = it }.run(plan, label).explained()
+    override suspend fun run(plan: Plan, label: String, onRan: (suspend (RunReport) -> Unit)?): Response =
+        engine().also { answered = it }.run(plan, label, onRan).explained()
 
     override suspend fun holds(plan: Plan): Boolean? = engine().holds(plan)
 

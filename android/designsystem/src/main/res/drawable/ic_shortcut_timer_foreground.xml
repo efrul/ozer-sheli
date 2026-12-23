@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- "hourglass_empty" of Material Symbols Rounded, its filled form under its outline. -->
+<!-- "hourglass_empty" of Material Symbols Rounded, weight 600. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
   <group
-      android:scaleX="0.045"
-      android:scaleY="0.045"
-      android:translateX="32.4"
-      android:translateY="75.6">
+      android:scaleX="0.040625"
+      android:scaleY="0.040625"
+      android:translateX="34.5"
+      android:translateY="73.5">
     <path
-        android:fillColor="@color/icon_time_line"
-        android:pathData="M308-140h344v-127q0-72-50-121.5T480-438q-72 0-122 49.5T308-267v127Zm294-432q50-50 50-122v-126H308v126q0 72 50 122t122 50q72 0 122-50ZM190-80q-13 0-21.5-8.5T160-110q0-13 8.5-21.5T190-140h58v-127q0-71 40-129t106-84q-66-27-106-85t-40-129v-126h-58q-13 0-21.5-8.5T160-850q0-13 8.5-21.5T190-880h580q13 0 21.5 8.5T800-850q0 13-8.5 21.5T770-820h-58v126q0 71-40 129t-106 85q66 26 106 84t40 129v127h58q13 0 21.5 8.5T800-110q0 13-8.5 21.5T770-80H190Z" />
+        android:fillColor="@color/icon_time_content"
+        android:pathData="M313.09-145.09h333.82V-267q0-69.74-48.58-117.83-48.59-48.08-118.33-48.08t-118.33 48.08Q313.09-336.74 313.09-267v121.91Zm285.24-430.58q48.58-48.59 48.58-118.33v-120.91H313.09V-694q0 69.74 48.58 118.33 48.59 48.58 118.33 48.58t118.33-48.58ZM185.48-65.87q-16.96 0-28.28-11.33-11.33-11.32-11.33-28.28 0-16.95 11.33-28.28 11.32-11.33 28.28-11.33h48.39V-267q0-69.3 37.46-126.74 37.45-57.43 100.06-86.26-62.61-29.83-100.06-87.26Q233.87-624.7 233.87-694v-120.91h-48.39q-16.96 0-28.28-11.33-11.33-11.33-11.33-28.28 0-16.96 11.33-28.57 11.32-11.61 28.28-11.61h589.04q16.96 0 28.57 11.61t11.61 28.57q0 16.95-11.61 28.28-11.61 11.33-28.57 11.33H726.7V-694q0 69.3-37.46 126.74-37.46 57.43-100.06 87.26 62.6 28.83 100.06 86.26Q726.7-336.3 726.7-267v121.91h47.82q16.96 0 28.57 11.33t11.61 28.28q0 16.96-11.61 28.28-11.61 11.33-28.57 11.33H185.48Z" />
   </group>
 </vector>

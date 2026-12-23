@@ -158,7 +158,11 @@ fun NotesScreen(
             when {
                 selection.on -> ChosenNotesTools(chosen, state, allLabels, actions, onDone = selection::end)
 
-                !trash -> FloatingActionButton(onClick = onNew, shape = RoundedCornerShape(18.dp)) {
+                // A new note is in neither the archive nor the trash.
+                !trash && state.filter != NotesFilter.Archived -> FloatingActionButton(
+                    onClick = onNew,
+                    shape = RoundedCornerShape(18.dp),
+                ) {
                     Icon(painterResource(OzerIcons.Add), contentDescription = stringResource(R.string.notes_new))
                 }
             }

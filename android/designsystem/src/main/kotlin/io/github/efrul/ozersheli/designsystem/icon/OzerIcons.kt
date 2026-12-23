@@ -91,6 +91,8 @@ object OzerIcons {
 
     @DrawableRes val Call = R.drawable.ic_call
 
+    @DrawableRes val CallFilled = R.drawable.ic_call_fill
+
     @DrawableRes val Person = R.drawable.ic_person
 
     @DrawableRes val Volume = R.drawable.ic_volume_up

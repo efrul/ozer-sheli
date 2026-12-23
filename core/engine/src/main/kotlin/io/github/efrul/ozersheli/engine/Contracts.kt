@@ -215,9 +215,12 @@ interface AssistantEngine {
      * Runs [plan] as an action (ADR-0019): a tile, a chip or a widget that does something without words. It takes the
      * path of an understood request: a tool that always asks first still asks ([Response.NeedsConfirmation]), an
      * undoable step can be undone, and [lastUnderstood] names it [label] for history. An open question is dropped.
+     * [PlanOptions.confirm] of the plan can say otherwise: always ask, or never, for steps the user already approved
+     * (a command). [onRan] gets the report of the run once there is one, after the confirmation when it asks first.
      * Engines that run no plans answer [Response.Failed].
      */
-    suspend fun run(plan: Plan, label: String): Response = Response.Failed("לא הצלחתי.", "no plans here")
+    suspend fun run(plan: Plan, label: String, onRan: (suspend (RunReport) -> Unit)? = null): Response =
+        Response.Failed("לא הצלחתי.", "no plans here")
 
     /**
      * Whether the conditions of [plan] hold now, with the tools of automations: "מתי להציג" of a personal action

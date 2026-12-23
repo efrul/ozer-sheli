@@ -47,7 +47,36 @@
         <item name="android:textSize">14sp</item>
     </style>
 
-    <!-- The month: a column for each day of the week, and the days in it. -->
+    <!-- The days of "חודש" (layout/widget_month_grid.xml, layout/widget_month_day.xml). -->
+    <style name="WidgetMonthWeekday">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">1</item>
+    </style>
+
+    <style name="WidgetMonthWeek">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:baselineAligned">false</item>
+        <item name="android:orientation">horizontal</item>
+    </style>
+
+    <style name="WidgetMonthMark">
+        <item name="android:layout_width">7dp</item>
+        <item name="android:layout_height">3dp</item>
+        <item name="android:layout_marginStart">1dp</item>
+        <item name="android:layout_marginEnd">1dp</item>
+        <item name="android:contentDescription">@null</item>
+        <item name="android:scaleType">fitXY</item>
+        <item name="android:src">@drawable/widget_pill</item>
+        <item name="android:visibility">gone</item>
+    </style>
+
+    <!-- The picker preview's month: a column for each day of the week, and the days in it. -->
     <style name="WidgetPreviewWeekday">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">match_parent</item>

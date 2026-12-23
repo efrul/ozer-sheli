@@ -120,6 +120,7 @@ sequenceDiagram
 | מודלים מיובאים | `filesDir/models/<id>/` | נבדקים לפי sha256 לפני טעינה |
 | קאש של embeddings לדוגמאות | `cacheDir/embeddings/<embedding_space_id>/` | נבנה מחדש כשהמודל משתנה |
 | חבילות הליבה והלקסיקון | `assets/packs/<id>/pack.json` ו-`assets/nlu/he/` בתוך ה-APK | מוכנים מראש בבנייה, מקובצי ה-YAML ([ADR-0022](adr/0022-packs-prepared-at-build-time.md)), ונקראים בכל הפעלה. עדכון של חבילה נשמר כמו חבילה מותקנת, והגרסה הגבוהה היא שנטענת |
+| יומן השינויים ("מה חדש") | `assets/changelog.md` בתוך ה-APK | `CHANGELOG.md`, מועתק בבנייה (`bundleChangelog`). אילו שינויים כבר היו באפליקציה לפני העדכון, ואם ההודעה עליהם נקראה, נשמר ב-DataStore (`changelog.*`) |
 
 הסכמות של Room מיוצאות ל-`android/data/schemas/`, וכל העלאת גרסה באה עם מיגרציה ועם בדיקה ב-`MigrationTest`. גרסה 2
 הוסיפה לתזכורת את `dayOfMonth`, היום שתזכורת חודשית חוזרת בו, כי בחודש קצר הפעם הבאה שלה היא היום האחרון של החודש.
@@ -143,8 +144,11 @@ sequenceDiagram
 | שדות הפתק ([screens.md §4](design/screens.md#4-פתקים)) | `notes.checklist`, ‏`notes.reminderId`, ‏`note_items`, ‏`note_labels` | רשימת סימון ושורותיה, התזכורת על הפתק (מתאפסת כשהיא נמחקת), ותוויות לסינון |
 | שדות התזכורת ([screens.md §5](design/screens.md#5-תזכורות)) | `reminders.priority`, ‏`hebrewDay`, ‏`hebrewMonth`, ‏`hebrewRule` | עדיפות (‎-1, 0, 1), והתאריך העברי של תזכורת שנתית. הערך `HEBREW_YEARLY` של החזרה נכנס עם העורך, יחד עם החישוב |
 
+גרסה 8 הוסיפה את `alertStyle` לתזכורות ולאירועים: איך להתריע, או ריק כשההגדרה קובעת. גרסה 9 הוסיפה לפתק את `archivedAt`
+ואת `deletedAt`, מתי הועבר לארכיון ומתי נמחק. פתק שנמחק נשאר בטבלה 30 יום, ואז השורה נמחקת.
+
 החודשים העבריים ממוספרים כמו ב-`JewishCalendar` של KosherJava: ניסן 1 … אדר 12, אדר ב׳ 13. `MigrationTest` בודק את
-ההגירה מכל גרסה קודמת (1 עד 6) לגרסה 7, עם הנתונים.
+ההגירה מכל גרסה קודמת לגרסה האחרונה, עם הנתונים.
 
 אין רשת בשום מסלול ליבה. ההרשאה `INTERNET` משמשת רק את בודק העדכונים, ואפשר לכבות אותו.
 

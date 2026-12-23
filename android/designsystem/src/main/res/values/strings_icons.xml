@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- What each drawn icon shows, for screen readers where the user chooses one (ShortcutIcon). -->
+    <!-- What each icon of the home screen shows, for screen readers where the user chooses one (ShortcutIcon). -->
     <string name="icon_listen">מיקרופון</string>
     <string name="icon_type">מקלדת</string>
     <string name="icon_create">פלוס</string>

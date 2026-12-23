@@ -277,7 +277,10 @@ data class ParamSpec(
     val list: String? = null,
     /** For `text` params: the names the value is one of, when the device knows them (`automations`). */
     val known: KnownKind? = null,
-    /** For `datetime` params: a day said without a time stays a day, with the calendar it was said by. */
+    /**
+     * For `datetime` params: a day said without a time stays a day, with the calendar it was said by. For `text` params:
+     * every word that was said, with the fillers at its edges.
+     */
     @SerialName("as_said")
     val asSaid: Boolean = false,
 )

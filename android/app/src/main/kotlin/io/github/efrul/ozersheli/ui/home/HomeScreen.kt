@@ -108,6 +108,7 @@ import io.github.efrul.ozersheli.designsystem.component.createMenuEffects
 import io.github.efrul.ozersheli.designsystem.component.segmentShape
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
+import io.github.efrul.ozersheli.ui.about.Change
 import io.github.efrul.ozersheli.ui.addressedString
 import io.github.efrul.ozersheli.ui.automations.AutomationCard
 import io.github.efrul.ozersheli.ui.common.ActionIcon
@@ -141,6 +142,9 @@ data class HomeActions(
     val onSetDefaultAssistant: () -> Unit = {},
     val onWelcome: () -> Unit = {},
     val onWelcomeLater: () -> Unit = {},
+    /** The notice of an update: opens "מה חדש", or goes away. */
+    val onWhatsNew: () -> Unit = {},
+    val onHideWhatsNew: () -> Unit = {},
     val onSuggestion: (RankedSuggestion) -> Unit = {},
     /** "לא להציע" on a tile of "מתאים לעכשיו". */
     val onHideSuggestion: (RankedSuggestion) -> Unit = {},
@@ -199,6 +203,20 @@ fun HomeScreen(
     }
 }
 
+/** The names of the first changes, and how many more there are: "ארכיון בפתקים, אייקונים במסך הבית, ועוד 12 שינויים". */
+@Composable
+private fun whatsNewText(changes: List<Change>): String {
+    val names = changes.mapNotNull { it.name }.take(WHATS_NEW_NAMES)
+    val more = changes.size - names.size
+    return when {
+        names.isEmpty() -> pluralStringResource(R.plurals.changelog_count, more, more)
+        more == 0 -> names.joinToString(", ")
+        else -> pluralStringResource(R.plurals.changelog_updated_more, more, names.joinToString(", "), more)
+    }
+}
+
+private const val WHATS_NEW_NAMES = 2
+
 @Composable
 private fun HomeContent(
     state: HomeUiState,
@@ -248,6 +266,20 @@ private fun HomeContent(
                         body = stringResource(R.string.home_default_body),
                         actionLabel = stringResource(R.string.home_default_action),
                         onAction = actions.onSetDefaultAssistant,
+                        modifier = Modifier.padding(horizontal = spacing.screen),
+                    )
+                }
+            }
+            if (state.whatsNew.isNotEmpty() && !state.loading && !state.showWelcome) {
+                item("whats-new") {
+                    NoticeCard(
+                        icon = OzerIcons.Update,
+                        title = stringResource(R.string.changelog_updated),
+                        body = whatsNewText(state.whatsNew),
+                        actionLabel = stringResource(R.string.changelog_title),
+                        onAction = actions.onWhatsNew,
+                        dismissLabel = stringResource(R.string.changelog_hide),
+                        onDismiss = actions.onHideWhatsNew,
                         modifier = Modifier.padding(horizontal = spacing.screen),
                     )
                 }

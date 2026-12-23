@@ -11,7 +11,7 @@
 |---|---|
 | `AppGraph`, `OzerApp` | DI ידני (ADR-0008): מסד הנתונים, ההגדרות, הדיבור, החבילות, העדכונים. `createEngine()` הוא המקום היחיד שיוצר מנוע |
 | `MainActivity` | edge-to-edge, חזרה חזויה, עברית ו-RTL; קישורים מהווידג'טים, מההתראות ומהאריח; חבילות ב"פתיחה באמצעות" ובשיתוף |
-| `ui/` | בית, פתקים, תזכורות, רשימות, מראה, הגדרות, עדכונים ורישיונות (`ui/about`, עם הנוסחים ב-`assets/licenses/`). ניווט type-safe ב-`ui/navigation` |
+| `ui/` | בית, פתקים, תזכורות, רשימות, מראה, הגדרות, עדכונים, "מה חדש" (`ui/about/Changelog*`, מתוך `CHANGELOG.md`) ורישיונות (`ui/about`, עם הנוסחים ב-`assets/licenses/`). ניווט type-safe ב-`ui/navigation` |
 | `assist/` | `AssistantService` (VIS), `AssistantSessionService` ו-`AssistantSession` (חלון הסשן), `AssistActivity`, `AssistantController` (זרימה של בקשה אחת), כרטיסי התוצאה, ובניית המנוע (`EngineFactory`, `DeferredAssistantEngine`) |
 | `stt/` | `SpeechInput` (‏`SpeechRecognizer`), `RecognitionProxyService`, שגיאות דיבור ([speech.md](../../docs/platform/speech.md)) |
 | `executors/` | ה-builtins של הפלטפורמה. `platformBuiltins(graph)` מחזיר את כולם |
@@ -42,6 +42,9 @@
 וכותבת אותם כ-JSON אל `assets/packs/` ו-`assets/nlu/he/`, שנקרא מהר יותר בכל הפעלה
 ([ADR-0022](../../docs/adr/0022-packs-prepared-at-build-time.md)). חבילה שלא נטענת עוצרת את הבנייה, עם שם הקובץ והמקום בו.
 
+המשימה `bundleChangelog` מעתיקה את `CHANGELOG.md` אל `assets/changelog.md`, למסך "מה חדש". אחרי עדכון `WhatsNew` משווה את
+השינויים של הגרסה האחרונה לאלה שהיו קודם, וההודעה "התעדכנתי" בלוח הבית אומרת מה נוסף.
+
 ## builtins של הפלטפורמה
 
 הקטלוג המלא: [builtins.md](../../docs/skills-system/builtins.md). כל builtin תומך ב-`dryRun` (תצוגה מקדימה בלי לבצע),
@@ -50,9 +53,9 @@
 | מזהה | פרמטרים | מחזיר | הערות |
 |---|---|---|---|
 | `notes.create` | `text` (או `title` + `body`), `color`, `pinned` | `id`, `title`, `text` | undo מוחק |
-| `notes.append` | `text`, ו-`id` או `note` (כותרת או מילים מתוכו); בלעדיהם הפתק האחרון | `id`, `title`, `text` | undo מחזיר את הטקסט הקודם |
+| `notes.append` | `text`, ו-`id` או `note` (כותרת או מילים מתוכו); בלעדיהם הפתק האחרון | `id`, `title`, `text` | ברשימת סימון נוספת שורה. undo מחזיר את מה שהיה |
 | `notes.search` | `query` (בלי: כל הפתקים, האחרון קודם) | `count`, `items`, `summary` | |
-| `notes.delete` | `id`, או `note` (כותרת או מילים מתוכו) | `id`, `title`, `text` | מוחק פתק אחד, ונכשל כשאף פתק לא מתאים. undo מחזיר אותו |
+| `notes.delete` | `id`, או `note` (כותרת או מילים מתוכו) | `id`, `title`, `text` | מעביר פתק אחד לאשפה, ונכשל כשאף פתק לא מתאים. undo מחזיר אותו |
 | `screen.read` | – | `text`, `numbers` | המסך שמעליו נפתח העוזר, מ-`onHandleAssist`; רק בזיכרון, עד שהחלון נסגר |
 | `reminders.create` | `text`, `when` (ISO-8601, ‏`HH:mm` או מילישניות), `repeat` (`none`, `daily`, `weekdays`, `weekly`, `monthly`) | `id`, `text`, `epochMillis`, `time`, `date` | נכשל לזמן שעבר. undo מוחק גם את ההתראה |
 | `reminders.list` | `range` (`today`, `tomorrow`, `week`, `all`) | `count`, `items`, `summary` | |

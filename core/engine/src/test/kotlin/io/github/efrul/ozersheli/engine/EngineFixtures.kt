@@ -259,6 +259,19 @@ object EngineFixtures {
             params:
               days: { type: weekdays, required: true }
             run: { builtin: condition.weekday }
+          - id: trigger.said
+            kind: trigger
+            name: { he: "כשאומרים" }
+            params:
+              phrase: { type: text, required: true }
+            run: { builtin: trigger.said }
+          - id: action.create
+            name: { he: "פקודה חדשה" }
+            params:
+              phrase: { type: text, required: true, ask: { he: "מה תאמרו, ומה אעשה אז?" } }
+            run: { builtin: test.new_command, args: { text: "{phrase}" } }
+            confirm: never
+            say: { he: "פתחתי פקודה חדשה: {phrase}" }
           - id: reminders.cancel
             name: { he: "ביטול תזכורת" }
             params:
@@ -278,6 +291,7 @@ object EngineFixtures {
         BuiltinSpec("contacts.find", params = mapOf("query" to ParamSpec(ParamType.TEXT, required = true))),
         BuiltinSpec("phone.dial", params = mapOf("number" to ParamSpec(ParamType.PHONE, required = true))),
         BuiltinSpec("battery.status", params = emptyMap()),
+        BuiltinSpec("test.new_command", params = mapOf("text" to ParamSpec(ParamType.TEXT, required = true))),
     ).associateBy { it.id }
 
     fun registry(): SkillRegistry = SkillRegistry.build(listOf(InstalledPack(pack)), builtins = specs)

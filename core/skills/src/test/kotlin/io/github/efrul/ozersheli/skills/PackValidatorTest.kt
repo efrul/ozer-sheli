@@ -379,7 +379,7 @@ class PackValidatorTest {
     }
 
     @Test
-    fun `a date as it was said needs engine 0_5 and a datetime param`() {
+    fun `a value as it was said needs engine 0_5 and a datetime or a text param`() {
         fun issues(engine: String, type: String = "datetime") = validator
             .validate(
                 TestEnv.parse(
@@ -402,6 +402,7 @@ class PackValidatorTest {
             .issues.filter { it.rule == "engine-feature" || it.rule == "param" }.map { it.rule }
 
         assertEquals(emptyList<String>(), issues(">=0.5.0"))
+        assertEquals(emptyList<String>(), issues(">=0.5.0", type = "text"))
         assertEquals(listOf("engine-feature"), issues(">=0.4.0"))
         assertEquals(listOf("param"), issues(">=0.5.0", type = "date"))
     }

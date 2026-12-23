@@ -47,7 +47,7 @@ enum class NotesSource { PINNED, RECENT }
  * @property listId the list widget's list; null means automatic (the first pinned list, or the first list).
  * @property noteId the note widget's note; null means automatic (the latest pinned note, or the latest note).
  * @property actionIds the actions of "הפעולות שלי", in their order; empty means its defaults.
- * @property contacts the contacts of "חיוג" at 4×2, in their order, at most [MAX_CONTACTS].
+ * @property contacts the contacts of "חיוג" from two rows of cells, in their order, at most [MAX_CONTACTS].
  */
 data class WidgetSettings(
     val style: WidgetStyle = WidgetStyle.SYSTEM,
@@ -90,7 +90,7 @@ data class WidgetSettings(
         private val ActionIdsKey = stringPreferencesKey("actions.ids")
         private val ContactsKey = stringPreferencesKey("dial.contacts")
 
-        /** The most contacts "חיוג" shows, in one row at 4×2. */
+        /** The most contacts "חיוג" shows. */
         const val MAX_CONTACTS = 5
 
         /** Between a contact's name and number: names come cleaned of control characters ([WidgetContact.of]). */

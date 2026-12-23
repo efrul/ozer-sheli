@@ -35,6 +35,31 @@ class NotesUiStateTest {
     }
 
     @Test
+    fun `the archive and the trash are chips of their own, only when something is there`() {
+        val away = listOf(note(7, "חשבון החשמל").copy(archivedAt = 1))
+        val thrown = listOf(note(8, "חשבון המים").copy(deletedAt = 1))
+        fun of(filter: NotesFilter, query: String = "", archived: List<Note> = away, trashed: List<Note> = thrown) =
+            NotesUiState.build(notes, query, filter, asList = false, archived = archived, trashed = trashed)
+
+        assertFalse(build().hasArchived || build().hasTrashed)
+        assertTrue(of(NotesFilter.All).hasArchived && of(NotesFilter.All).hasTrashed)
+        assertEquals("not among the others", notes, of(NotesFilter.All).notes)
+        assertEquals(away, of(NotesFilter.Archived).notes)
+        assertEquals(thrown, of(NotesFilter.Trash).notes)
+        // The last one was taken out of it: all notes are shown again.
+        assertEquals(NotesFilter.All, of(NotesFilter.Archived, archived = emptyList()).filter)
+        assertEquals(NotesFilter.All, of(NotesFilter.Trash, trashed = emptyList()).filter)
+
+        // A search among all notes looks in the archive too, on its own, and never in the trash.
+        val found = of(NotesFilter.All, query = "חשבון")
+        assertEquals(emptyList<Note>(), found.notes)
+        assertEquals(away, found.foundInArchive)
+        assertEquals(emptyList<Note>(), of(NotesFilter.All).foundInArchive)
+        assertEquals(thrown, of(NotesFilter.Trash, query = "חשבון").notes)
+        assertEquals(emptyList<Note>(), of(NotesFilter.Trash, query = "חשבון").foundInArchive)
+    }
+
+    @Test
     fun `checklists, notes with a reminder and labels are chips, and filter`() {
         val withExtras = listOf(
             notes[0].copy(reminderId = 5),

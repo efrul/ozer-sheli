@@ -1059,7 +1059,7 @@ internal class Matcher(private val ctx: MatchContext) {
                 if (!ctx.plausibleCapture(spec.type, l, m, nameStarted)) continue
                 val past = if (spec.type.isEntity) pastWhen(node.id, spec.type, k) else null
                 val rest = better(solve(node.id, m), past) ?: continue
-                val cost = EDGE_FILLER_COST * edgeFillers(l, m)
+                val cost = edgeFillerCost(spec, l, m)
                 best = offer(best, rest, uT = cost, freeWords = words, capture = CaptureRef(node, l, m, words, null))
             } else {
                 if (ctx.weekdayAsNumber(spec.type, l) || ctx.numberBeforeUnit(spec.type, m)) continue
@@ -1088,7 +1088,8 @@ internal class Matcher(private val ctx: MatchContext) {
      * ("תרשום שהפגישה עברה ליום חמישי").
      */
     private fun textFrom(node: TemplateNode, l: Int): Best? {
-        val type = node.slot?.type ?: return null
+        val spec = node.slot ?: return null
+        val type = spec.type
         val tokens = lattice.tokens
         val first = tokens.getOrNull(lattice.tokenOf(l)) ?: return null
         if (CLAUSE in first.text.take(lattice.offsetOf(l))) return null
@@ -1108,7 +1109,7 @@ internal class Matcher(private val ctx: MatchContext) {
                     best,
                     rest,
                     uM = w,
-                    uT = WORD_WEIGHT + EDGE_FILLER_COST * edgeFillers(l, m),
+                    uT = WORD_WEIGHT + edgeFillerCost(spec, l, m),
                     rM = w,
                     rT = WORD_WEIGHT,
                     freeWords = words - 1,
@@ -1240,7 +1241,14 @@ internal class Matcher(private val ctx: MatchContext) {
         )
     }
 
-    /** Filler words at the start and at the end of a capture: they are better skipped than captured. */
+    /**
+     * What the fillers at the edges of a capture cost: they are better skipped than captured, but in a text that is kept
+     * as it was said ([SlotSpec.asSaid]) they are words like any other ("שלום בית").
+     */
+    private fun edgeFillerCost(spec: SlotSpec, start: Int, end: Int): Double =
+        if (spec.asSaid) 0.0 else EDGE_FILLER_COST * edgeFillers(start, end)
+
+    /** Filler words at the start and at the end of a capture. */
     private fun edgeFillers(start: Int, end: Int): Int {
         var c = 0
         if (lattice.unitsFrom[start].any {

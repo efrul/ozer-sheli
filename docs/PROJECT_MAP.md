@@ -69,9 +69,9 @@ ozer-sheli/
 │       ├── src/main/kotlin/…/actions/   הפעולות (ADR-0019): הרצה אחת מכל משטח, תוכניות של מתגים ומצב חי
 │       ├── src/main/kotlin/…/alerts/    ההתראות של תזכורות ואירועים: בשקט, בצליל, בצלצול או במסך מלא
 │       ├── src/main/kotlin/…/events/    אירועי היומן של העוזר (ADR-0020): ה-alarm של ההתראה הבאה, ואירועי יום משני היומנים
-│       ├── src/main/kotlin/…/updates/   בודק העדכונים: update.json, catalog.json, הורדה, אימות, PackageInstaller
+│       ├── src/main/kotlin/…/updates/   בודק העדכונים: update.json, catalog.json, הורדה, אימות, PackageInstaller, ומה חדש אחרי עדכון
 │       ├── src/main/assets/licenses/    נוסחי הרישיונות של הספריות ושל GeoNames (אלה של הגופנים והאייקונים: אותה תיקייה ב-designsystem)
-│       ├── src/main/kotlin/…/ui/about/  "רישיונות קוד פתוח": רשימת הרכיבים והנוסח של כל רישיון
+│       ├── src/main/kotlin/…/ui/about/  "מה חדש" (CHANGELOG.md, ארוז באפליקציה) ו"רישיונות קוד פתוח": רשימת הרכיבים והנוסח של כל רישיון
 │       ├── src/main/kotlin/…/ui/common/ חלקים שכל המסכים משתמשים בהם: גיליון, תפריט, שורת הוספה, בחירת שעה, בקשת הרשאה
 │       ├── src/beside/res/              השם וקיצורי הדרך של גרסת הניסיון שמותקנת ליד הרגילה (release.md §6)
 │       └── src/main/kotlin/…/stopwatch/ הסטופר והטיימרים של העוזר: המצב שנשמר (השהיות, הקפות), ה-alarm של כל טיימר, וההתראות עם הפעולות
@@ -119,7 +119,7 @@ ozer-sheli/
 | לשפר את ההבנה העברית | `core/nlu` + `nlu-data/he` + מבחן ב-`nlu-data/benchmark` |
 | לשפר את מה שמוצע כשהכללים לא מבינים | בקשות ב-`nlu-data/phrasings`; הקוד ב-`core/nlu/.../learned`, ההחלטה ב-`Decisions` ב-`core/engine`, והלמידה בטלפון ב-`android/app/.../assist/LearnedLayer.kt` + [learned-layer.md](nlu/learned-layer.md) |
 | לשנות צבע, צורה או גופן | `android/designsystem` + [שפת העיצוב](design/README.md) |
-| להוסיף אייקון מצויר, או אייקון של 1×1 למסך הבית של הטלפון | `tools/icons/drawn_icons.py` + `ShortcutIcon.kt` ב-`android/designsystem` + `android/app/.../surfaces/PhoneIcon.kt` ו-`ui/icons` + [assistant.md §6.2](platform/assistant.md#62-אייקונים-וקיצורי-דרך) |
+| להוסיף אייקון של 1×1 למסך הבית של הטלפון, או לבחירה של פעולה ואוטומציה | `tools/icons/drawn_icons.py` + `ShortcutIcon.kt` ב-`android/designsystem` + `android/app/.../surfaces/PhoneIcon.kt` ו-`ui/icons` + [assistant.md §6.2](platform/assistant.md#62-אייקונים-וקיצורי-דרך) |
 | לשנות מסך | `android/app/.../ui/<screen>` + [screens.md](design/screens.md) + צילומי הייחוס ב-`android/app/src/test/screenshots/` |
 | להוסיף פעולה לאריחים, לשבבים ולווידג'ט, או לשנות מה נגיעה עושה | `android/data/.../data/action` (`Action`, ‏`ActionCatalog`, ‏`PersonalActions`) + `android/app/.../actions` + העורך ב-`android/app/.../ui/actions` + [ADR-0019](adr/0019-one-action-model.md) |
 | להוסיף ווידג'ט | `android/widgets` + [widgets.md](design/widgets.md) |

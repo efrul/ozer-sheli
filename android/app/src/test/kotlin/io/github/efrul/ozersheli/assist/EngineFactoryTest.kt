@@ -161,7 +161,10 @@ class EngineFactoryTest {
         assertEquals("https://waze.com/ul?ll=31.78%2C35.21&navigate=yes", launcher.launched.single().data)
         // Said inside a request of another kind, it is found as well.
         ask("תנווט לסבתא בגוגל מפות")
-        assertEquals("google.navigation:q=$address", launcher.launched.single().data)
+        assertEquals(
+            "https://www.google.com/maps/dir/?api=1&destination=$address&travelmode=driving&dir_action=navigate",
+            launcher.launched.single().data,
+        )
         // "לסבתא" alone is a request only for a place that is there.
         assertEquals("פתחתי ניווט לסבתא.", ask("לסבתא"))
         saved = saved.dropLast(2)
