@@ -5740,7 +5740,6 @@ navigate.maps	עם המאפס, לצומת כביש הערבה
 navigate.mode	ברגל לבית מרקחת הקרוב לסופר
 navigate.mode	איך הולכים מפה לתחנת הרכבת
 navigate.mode	אני ברגל, איך מגיעים לכיכר רבין
-navigate.mode	באופניים לעבודה
 navigate.mode	תראה לי דרך הליכה לקופת חולים
 navigate.mode	אני רוכב לים, תוביל אותי
 navigate.mode	יש לי קורקינט שבור אז ברגל לבית הספר, איך
@@ -5979,6 +5978,53 @@ navigate.route_saved	מהבית לגן שעשועים ברגל
 navigate.route_saved	איך מגיעים מהבית לטבריה
 navigate.route_saved	מסלול מהעבודה למעון
 navigate.route_saved	דרך מהבית לבנק
+navigate.route_to_saved	איך חוזרים הביתה ברגל מהקניון
+navigate.route_to_saved	ברגל הביתה
+navigate.route_to_saved	אני אצל סבתא בפתח תקווה, מה הדרך משם הביתה
+navigate.route_to_saved	מהגן של הילדים לעבודה, איך הכי נכון לנסוע
+navigate.route_to_saved	תפתחי גוגל מפס לעבודה
+navigate.route_to_saved	הביתה בגוגל מפות, לא בוויז
+navigate.route_to_saved	אני רוצה לרכוב לעבודה, תראה לי איפה יש שביל
+navigate.route_to_saved	מהתחנה הביתה ברגל
+navigate.route_to_saved	הולכת הביתה ברגל, תראה לי מאיפה
+navigate.route_to_saved	מסלול מהבריכה לבית
+navigate.route_to_saved	יוצא היום לעבודה באופניים
+navigate.route_to_saved	אחרי החוג של הילדה, מהמתנ״ס הביתה, איך נוסעים
+navigate.route_to_saved	דרך הביתה מבית החולים
+navigate.route_to_saved	תכין לי מסלול מנתב״ג הביתה
+navigate.route_to_saved	האוטו במוסך אז אני הולך לעבודה ברגל, תראי לי את הדרך
+navigate.route_to_saved	מנתניה הביתה במוצאי שבת, תראו לנו את הדרך
+navigate.route_to_saved	תראה לי במפה מסלול מהמשרד הביתה
+navigate.route_to_saved	רכיבה הביתה
+navigate.route_to_saved	ערב טוב, איך הולכים מפה לבית ברגל
+navigate.route_to_saved	מהעבודה לבית
+navigate.route_to_saved	שביל אופניים מהבית למשרד
+navigate.route_to_saved	אם אני יוצאת מהרופא, איך נוסעים משם לעבודה
+navigate.route_to_saved	גוגל מאפס, קח אותי הביתה
+navigate.route_to_saved	מסלול הליכה לעבודה בלי כביש ראשי
+navigate.route_to_saved	הבן שלי חוזר לבד מבית הספר הביתה, באיזה רחובות ללכת
+navigate.route_to_saved	תנווט במפות של גוגל למשרד
+navigate.route_to_saved	אשתי בחיפה, איך היא נוסעת משם הביתה
+navigate.route_to_saved	טיול רגלי הביתה
+navigate.route_to_saved	תבדוק לי איך נוסעים לעבודה מהבית של ההורים
+navigate.route_to_saved	מהשוק הביתה עם עגלה, איפה הכי נוח ללכת
+navigate.route_to_saved	הוויז לא עובד, תפתח לי את הדרך הביתה בגוגל
+navigate.route_to_saved	אופניים הביתה
+navigate.route_to_saved	מהחתונה באשדוד הביתה
+navigate.route_to_saved	נסיעה מהצפון הביתה, תראה מסלול
+navigate.route_to_saved	אני צועד היום הביתה, מה המסלול
+navigate.route_to_saved	יש דרך ללכת ברגל מהרכבת לעבודה?
+navigate.route_to_saved	מבקשת הוראות הליכה הביתה
+navigate.route_to_saved	לעבודה דרך גוגל מפות
+navigate.route_to_saved	מהחניון למשרד ברגל
+navigate.route_to_saved	תשרטט לי את הדרך מהמלון הביתה
+navigate.route_to_saved	נגמרה הסוללה באופניים, איך הולכים מפה הביתה
+navigate.route_to_saved	איך לחזור מאילת הביתה
+navigate.route_to_saved	לרכוב מהבית למשרד, איזה מסלול הכי ישר
+navigate.route_to_saved	תציגי את המסלול מבאר שבע הביתה
+navigate.route_to_saved	המונית הורידה אותי ברחוב הרצל, איך הולכים מפה הביתה
+navigate.route_to_saved	הדרך מהסופר הביתה
+navigate.route_to_saved	באופניים לעבודה
 navigate.to	קח אותי לקניון איילון
 navigate.to	וויז לבית החולים הדסה
 navigate.to	תנווט לרחוב ז'בוטינסקי 45 בבני ברק
