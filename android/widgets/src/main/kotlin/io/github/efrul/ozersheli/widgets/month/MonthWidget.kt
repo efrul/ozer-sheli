@@ -4,28 +4,47 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.unit.DpSize
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
+import androidx.glance.LocalSize
+import androidx.glance.action.ActionParameters
+import androidx.glance.action.actionParametersOf
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
+import androidx.glance.appwidget.action.ActionCallback
+import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.state.getAppWidgetState
+import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.appwidget.updateAll
+import androidx.glance.background
 import androidx.glance.currentState
 import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
 import androidx.glance.layout.Column
+import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxHeight
@@ -37,18 +56,21 @@ import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.state.GlanceStateDefinition
 import androidx.glance.state.PreferencesGlanceStateDefinition
-import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
-import androidx.glance.text.TextAlign
+import androidx.glance.unit.ColorProvider
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.widgets.R
 import io.github.efrul.ozersheli.widgets.WidgetDay
 import io.github.efrul.ozersheli.widgets.WidgetIntents
+import io.github.efrul.ozersheli.widgets.WidgetMark
 import io.github.efrul.ozersheli.widgets.WidgetMonth
 import io.github.efrul.ozersheli.widgets.config.WidgetSettings
+import io.github.efrul.ozersheli.widgets.style.AddButton
 import io.github.efrul.ozersheli.widgets.style.EmptyState
+import io.github.efrul.ozersheli.widgets.style.Fill
 import io.github.efrul.ozersheli.widgets.style.ItemSurface
+import io.github.efrul.ozersheli.widgets.style.MarkColors
 import io.github.efrul.ozersheli.widgets.style.PlainIconButton
 import io.github.efrul.ozersheli.widgets.style.Tone
 import io.github.efrul.ozersheli.widgets.style.WidgetFrame
@@ -61,30 +83,44 @@ import io.github.efrul.ozersheli.widgets.widgetDependencies
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * "חודש" (U34, docs/design/widgets.md; sketch `widgets-cal`): the month of today as the calendar shows it (U21), in the
- * kind of month last chosen there, Gregorian or Hebrew, with both dates in each day and the calendar's dots. A tap on
- * a day opens the calendar on it, and "+" a new event on today. It redraws at midnight, when the clock or the time zone
- * changes, and when our events change.
+ * "חודש" (U34, docs/design/widgets.md): a month as the calendar shows it (U21), in the kind of month last chosen there,
+ * Gregorian or Hebrew, with the dates that the calendar's settings show, holidays filled and a small bar for each thing
+ * a day has. The arrows go to the months around it until the day is over. A tap on a day opens the calendar on it, and
+ * "+" a new event on today. It redraws at midnight, when the clock or the time zone changes, and when our events change.
  */
 class MonthWidget : GlanceAppWidget() {
     override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
-    override val sizeMode: SizeMode = SizeMode.Responsive(setOf(MONTH))
+
+    // The size of the days, and of what is written in them, follows the room there is.
+    override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val deps = context.widgetDependencies()
         val initialLook = deps.settings.appearance.first()
         val today = LocalDate.now(deps.clock)
-        // Read when it is drawn: each update draws the month of the day it is drawn on.
-        val month = deps.month(today)
+        val firstOffset = ShownMonth.offset(getAppWidgetState(context, PreferencesGlanceStateDefinition, id), today)
+        val firstMonth = deps.month(today, firstOffset)
         provideContent {
-            val settings = WidgetSettings.from(currentState())
+            val state = currentState<Preferences>()
+            val settings = WidgetSettings.from(state)
             val appearance by deps.settings.appearance.collectAsState(initialLook)
+            val offset = ShownMonth.offset(state, today)
+            val month by produceState(firstMonth, offset) {
+                if (offset != firstOffset || value !== firstMonth) value = deps.month(today, offset)
+                // An update that comes while this one is still alive only draws again: what changed is read from here.
+                combine(deps.calendarChanges, deps.reminders.pending, deps.settings.calendar) { _, _, _ -> }
+                    .drop(1)
+                    .collect { value = deps.month(today, offset) }
+            }
             LaunchedEffect(today) { MonthWidgetReceiver.redrawAfter(context, today, deps.clock.zone) }
             WidgetTheme(settings, appearance) { MonthContent(month, today) }
         }
@@ -99,7 +135,6 @@ class MonthWidget : GlanceAppWidget() {
     }
 
     internal companion object {
-        val MONTH = DpSize(250.dp, 180.dp)
         const val DAYS_IN_WEEK = 7
     }
 }
@@ -147,6 +182,36 @@ class MonthWidgetReceiver : GlanceAppWidgetReceiver() {
     }
 }
 
+/** Which month an instance shows: as many months from this one as its arrows went, until the day is over. */
+internal object ShownMonth {
+    private val OffsetKey = intPreferencesKey("month.offset")
+    private val DayKey = longPreferencesKey("month.offset_day")
+
+    fun offset(state: Preferences, today: LocalDate): Int =
+        state[OffsetKey]?.takeIf { state[DayKey] == today.toEpochDay() } ?: 0
+
+    fun move(state: MutablePreferences, today: LocalDate, months: Int) {
+        state[OffsetKey] = (offset(state, today) + months).coerceIn(-FARTHEST, FARTHEST)
+        state[DayKey] = today.toEpochDay()
+    }
+
+    private const val FARTHEST = 240
+}
+
+/** An arrow of the header: to the month before this one, or to the one after it. */
+class MoveMonthAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val months = parameters[MonthsKey] ?: return
+        val today = LocalDate.now(context.widgetDependencies().clock)
+        updateAppWidgetState(context, glanceId) { ShownMonth.move(it, today, months) }
+        MonthWidget().update(context, glanceId)
+    }
+
+    companion object {
+        val MonthsKey = ActionParameters.Key<Int>("months")
+    }
+}
+
 @Composable
 private fun MonthContent(month: WidgetMonth?, today: LocalDate) {
     val context = LocalContext.current
@@ -161,14 +226,20 @@ private fun MonthContent(month: WidgetMonth?, today: LocalDate) {
         }
         return
     }
-    WidgetFrame(GlanceModifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
+    val room = LocalSize.current.height - PADDING * 2 - HEADER - HEADER_GAP - WEEKDAYS
+    val texts = DayTexts(
+        tile = room / month.weeks.size - DAY_GAP * 2,
+        both = month.subtitle != null,
+        fontScale = context.resources.configuration.fontScale,
+    )
+    WidgetFrame(GlanceModifier.padding(PADDING)) {
         Column(GlanceModifier.fillMaxSize()) {
             Header(month, today)
-            Spacer(GlanceModifier.height(2.dp))
-            Weekdays()
-            month.weeks.forEach { week ->
-                Row(GlanceModifier.fillMaxWidth().defaultWeight()) {
-                    week.forEach { day -> DayCell(day, day.date == today, GlanceModifier.defaultWeight()) }
+            Spacer(GlanceModifier.height(HEADER_GAP))
+            // Columns rather than weeks, so that Shabbat is one column of its own shade, as on the calendar.
+            Row(GlanceModifier.fillMaxWidth().defaultWeight()) {
+                context.resources.getStringArray(R.array.widget_month_weekdays).forEachIndexed { index, name ->
+                    Weekday(name, month.weeks.map { it[index] }, today, texts, GlanceModifier.defaultWeight())
                 }
             }
         }
@@ -176,126 +247,213 @@ private fun MonthContent(month: WidgetMonth?, today: LocalDate) {
 }
 
 /**
- * The month's name in the calendar it follows and in the other ("דצמבר 2026 · טבת תשפ״ז"), opening the calendar, and
- * "+" for a new event on today. With large text the other name and the icon make room first.
+ * The month's name in the calendar it follows, and under it in the other one, between arrows to the months around it; a
+ * tap opens the calendar on it. Beside it "+", a new event on today. With large text the other name makes room.
  */
 @Composable
 private fun Header(month: WidgetMonth, today: LocalDate) {
     val context = LocalContext.current
     val palette = widgetPalette
-    val large = largeText()
-    Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Row(
-            modifier = GlanceModifier.defaultWeight().tapTarget(
-                actionStartActivity(WidgetIntents.openCalendar(context, today)),
-                context.getString(R.string.widget_month_open),
-            ),
-            verticalAlignment = Alignment.CenterVertically,
+    val shown = if (month.weeks.any { week -> week.any { it.inMonth && it.date == today } }) today else month.first
+    Row(GlanceModifier.fillMaxWidth().height(HEADER), verticalAlignment = Alignment.CenterVertically) {
+        ItemSurface(
+            modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
+            pill = true,
+            tone = palette.quiet,
         ) {
-            if (!large) {
-                Image(
-                    provider = ImageProvider(OzerIcons.byName("calendar")),
-                    contentDescription = null,
-                    modifier = GlanceModifier.size(18.dp),
-                    colorFilter = ColorFilter.tint(palette.content),
-                )
-                Spacer(GlanceModifier.width(6.dp))
-            }
-            Text(text = month.title, style = WidgetText.title(palette.content, 15.sp), maxLines = 1)
-            if (!large) {
-                Text(
-                    text = " · ${month.subtitle}",
-                    style = WidgetText.body(palette.contentVariant, 13.sp),
-                    maxLines = 1,
-                )
+            Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                Arrow(OzerIcons.ChevronStart, R.string.widget_month_previous, months = -1)
+                Column(
+                    modifier = GlanceModifier.defaultWeight().fillMaxHeight().tapTarget(
+                        actionStartActivity(WidgetIntents.openCalendar(context, shown)),
+                        context.getString(R.string.widget_month_open_on, month.title),
+                    ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(text = month.title, style = WidgetText.title(palette.content, 14.sp), maxLines = 1)
+                    val subtitle = month.subtitle
+                    if (subtitle != null && !largeText()) {
+                        Text(text = subtitle, style = WidgetText.label(palette.contentVariant, 11.sp), maxLines = 1)
+                    }
+                }
+                Arrow(OzerIcons.Forward, R.string.widget_month_next, months = 1)
             }
         }
-        PlainIconButton(
-            icon = OzerIcons.Add,
+        Spacer(GlanceModifier.width(6.dp))
+        AddButton(
             description = context.getString(R.string.widget_month_add),
             onClick = actionStartActivity(WidgetIntents.openCalendar(context, today, create = true)),
-            modifier = GlanceModifier.size(36.dp),
+            size = HEADER,
         )
     }
 }
 
-/** "א׳" to "ש׳", Sunday first: in the RTL layout Sunday is on the right, as in the calendar. */
 @Composable
-private fun Weekdays() {
+private fun Arrow(@DrawableRes icon: Int, @StringRes label: Int, months: Int) {
+    PlainIconButton(
+        icon = icon,
+        description = LocalContext.current.getString(label),
+        onClick = actionRunCallback<MoveMonthAction>(actionParametersOf(MoveMonthAction.MonthsKey to months)),
+        modifier = GlanceModifier.size(HEADER),
+    )
+}
+
+/** The [days] of one day of the week under its [name], from Sunday on the right; Shabbat in a shade of its own. */
+@Composable
+private fun Weekday(name: String, days: List<WidgetDay>, today: LocalDate, texts: DayTexts, modifier: GlanceModifier) {
     val palette = widgetPalette
-    val names = LocalContext.current.resources.getStringArray(R.array.widget_month_weekdays)
-    Row(GlanceModifier.fillMaxWidth()) {
-        names.forEach { name ->
-            Text(
-                text = name,
-                style = WidgetText.label(palette.contentVariant, 11.sp).copy(textAlign = TextAlign.Center),
-                maxLines = 1,
-                modifier = GlanceModifier.defaultWeight(),
-            )
+    val shabbat = days.first().date.dayOfWeek == DayOfWeek.SATURDAY
+    Box(modifier.fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
+        if (shabbat) Tile(palette.quiet)
+        Column(GlanceModifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(GlanceModifier.fillMaxWidth().height(WEEKDAYS), contentAlignment = Alignment.Center) {
+                Text(
+                    text = name,
+                    style = WidgetText.label(
+                        color = if (shabbat) palette.marks.event else palette.contentVariant,
+                        size = texts.weekday,
+                    ),
+                    maxLines = 1,
+                )
+            }
+            days.forEach { day ->
+                val cell = GlanceModifier.fillMaxWidth().defaultWeight()
+                if (day.inMonth) DayCell(day, day.date == today, texts, cell) else Spacer(cell)
+            }
         }
     }
 }
 
 /**
- * One day: its date in the month's calendar large and the other under it, today on the accent, the days of the months
- * around it in the secondary color. A dot of the calendar colors the other date: the accent for an event, bold for a
- * Hebrew date or a holiday. A tap opens the calendar on it.
+ * One day: its date in the month's calendar large, the other one's under it, and bars for what it has. Today is filled
+ * strongly, and a holiday softly. A tap opens the calendar on it.
  */
 @Composable
-private fun DayCell(day: WidgetDay, today: Boolean, modifier: GlanceModifier) {
+private fun DayCell(day: WidgetDay, today: Boolean, texts: DayTexts, modifier: GlanceModifier) {
     val context = LocalContext.current
     val palette = widgetPalette
-    val main = when {
-        today -> palette.onAccent
-        day.inMonth -> palette.content
-        else -> palette.contentVariant
+    val fill = when {
+        today -> Fill(Tone(palette.accent), palette.onAccent)
+        day.holiday -> palette.holiday
+        else -> null
     }
-    val other = when {
-        today -> palette.onAccent
-        day.event && day.inMonth -> palette.accent
-        else -> palette.contentVariant
-    }
-    val large = largeText()
-    ItemSurface(
-        modifier = modifier.fillMaxHeight().padding(1.dp).tapTarget(
-            actionStartActivity(WidgetIntents.openCalendar(context, day.date)),
-            context.getString(R.string.widget_month_day, day.main, day.other),
-        ),
-        tone = Tone(palette.accent, alpha = if (today) 1f else 0f),
+    Box(
+        modifier = modifier
+            .tapTarget(actionStartActivity(WidgetIntents.openCalendar(context, day.date)), day.description)
+            .padding(DAY_GAP),
         contentAlignment = Alignment.Center,
     ) {
+        fill?.let { Tile(it.tone) }
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = day.main,
-                style = WidgetText.body(main, if (large) 13.sp else 14.sp).copy(
-                    fontWeight = if (day.inMonth) FontWeight.Bold else FontWeight.Normal,
-                    textAlign = TextAlign.Center,
-                ),
+                style = WidgetText.title(fill?.content ?: palette.content, texts.main),
                 maxLines = 1,
             )
-            Text(
-                text = day.other,
-                style = WidgetText.label(other, if (large) 9.sp else 10.sp).copy(
-                    fontWeight = if (day.hebrewMark || day.event) FontWeight.Bold else FontWeight.Normal,
-                    textAlign = TextAlign.Center,
-                ),
-                maxLines = 1,
-            )
+            val other = day.other
+            if (other != null && texts.showOther) {
+                Text(
+                    text = other,
+                    style = WidgetText.body(fill?.content ?: palette.contentVariant, texts.other),
+                    maxLines = 1,
+                )
+            }
+            // Kept also on a day with nothing, so that the dates of a week stand in one line.
+            Row(GlanceModifier.height(MARK_HEIGHT)) {
+                day.marks.take(MAX_MARKS).forEachIndexed { index, mark ->
+                    if (index > 0) Spacer(GlanceModifier.width(2.dp))
+                    Mark(if (today) palette.onAccent else palette.marks.of(mark))
+                }
+            }
         }
     }
 }
 
-/** The picker preview's month: December 2026 of the sketch, without the Hebrew dates the app would compute. */
+/** A tall filled tile, behind a day or behind the days of Shabbat. */
+@Composable
+private fun Tile(tone: Tone) {
+    Spacer(
+        GlanceModifier.fillMaxSize().background(
+            imageProvider = ImageProvider(R.drawable.widget_day),
+            alpha = tone.alpha,
+            colorFilter = ColorFilter.tint(tone.color),
+        ),
+    )
+}
+
+@Composable
+private fun Mark(color: ColorProvider) {
+    Image(
+        provider = ImageProvider(R.drawable.widget_pill),
+        contentDescription = null,
+        contentScale = ContentScale.FillBounds,
+        colorFilter = ColorFilter.tint(color),
+        modifier = GlanceModifier.size(width = 7.dp, height = MARK_HEIGHT),
+    )
+}
+
+private fun MarkColors.of(mark: WidgetMark): ColorProvider = when (mark) {
+    WidgetMark.EVENT -> event
+    WidgetMark.DEVICE -> device
+    WidgetMark.REMINDER -> reminder
+}
+
+/**
+ * The sizes of what is written in a day whose tile is [tile] high: parts of it, as on the calendar, whatever the size of
+ * the phone's text ([fontScale]), so that nothing is cut. Where the two dates of a day do not fit, the main one stays.
+ */
+internal class DayTexts(tile: Dp, both: Boolean, private val fontScale: Float) {
+    val showOther = both && tile >= LOWEST_FOR_BOTH
+    val main: TextUnit = (if (showOther) tile * MAIN else tile * ALONE).coerceIn(9.dp, 19.dp).fixed()
+    val other: TextUnit = (tile * OTHER).coerceIn(7.5.dp, 13.dp).fixed()
+    val weekday: TextUnit = 11.dp.fixed()
+
+    private fun Dp.fixed(): TextUnit = (value / fontScale).sp
+
+    private companion object {
+        val LOWEST_FOR_BOTH = 28.dp
+        const val MAIN = 0.37f
+        const val OTHER = 0.25f
+        const val ALONE = 0.48f
+    }
+}
+
+private val PADDING = 8.dp
+private val HEADER = 40.dp
+private val HEADER_GAP = 4.dp
+private val WEEKDAYS = 17.dp
+private val DAY_GAP = 1.dp
+private val MARK_HEIGHT = 3.dp
+private const val MAX_MARKS = 3
+
+/** The picker preview's month, December 2026, with its Hebrew dates, Chanuka and a few events. */
 private fun sampleMonth(context: Context, today: LocalDate): WidgetMonth {
     val first = today.withDayOfMonth(1)
     val start = first.minusDays(first.dayOfWeek.value % 7L)
+    val hebrew = context.resources.getStringArray(R.array.widget_month_sample_hebrew)
     val days = (0 until 35).map { start.plusDays(it.toLong()) }.map { date ->
-        WidgetDay(date, date.dayOfMonth.toString(), "", inMonth = date.month == today.month)
+        val inMonth = date.month == today.month
+        WidgetDay(
+            date = date,
+            main = date.dayOfMonth.toString(),
+            other = if (inMonth) hebrew[date.dayOfMonth - 1] else "",
+            inMonth = inMonth,
+            holiday = inMonth && date.dayOfMonth in 5..12,
+            marks = SAMPLE_MARKS[date.dayOfMonth].orEmpty(),
+        )
     }
     return WidgetMonth(
         title = context.getString(R.string.widget_month_sample_title),
         subtitle = context.getString(R.string.widget_month_sample_subtitle),
-        hebrew = false,
+        first = first,
         weeks = days.chunked(MonthWidget.DAYS_IN_WEEK),
     )
 }
+
+private val SAMPLE_MARKS = mapOf(
+    16 to listOf(WidgetMark.EVENT, WidgetMark.REMINDER),
+    18 to listOf(WidgetMark.EVENT),
+    22 to listOf(WidgetMark.REMINDER),
+    29 to listOf(WidgetMark.EVENT, WidgetMark.DEVICE),
+)

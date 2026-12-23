@@ -101,10 +101,12 @@
     <string name="widget_zmanim_sof_tefila">סוף תפילה</string>
     <string name="widget_zmanim_sample_place">ירושלים</string>
     <string name="widget_month_label">חודש</string>
-    <string name="widget_month_description">החודש כמו ביומן, לועזי או עברי, עם שני התאריכים בכל יום. נגיעה ביום פותחת אותו.</string>
+    <string name="widget_month_description">החודש כמו בלוח השנה, עברי או לועזי, עם מה שיש בכל יום. נגיעה ביום פותחת אותו.</string>
     <string name="widget_month_open">פתיחת היומן</string>
+    <string name="widget_month_open_on">%1$s, פתיחת היומן</string>
+    <string name="widget_month_previous">החודש הקודם</string>
+    <string name="widget_month_next">החודש הבא</string>
     <string name="widget_month_add">אירוע חדש</string>
-    <string name="widget_month_day">%1$s, %2$s</string>
     <string name="widget_month_sample_title">דצמבר 2026</string>
     <string name="widget_month_sample_subtitle">כסלו–טבת תשפ״ז</string>
     <string name="widget_config_actions">פעולות</string>
@@ -178,7 +180,41 @@
         <item>ד׳</item>
         <item>ה׳</item>
         <item>ו׳</item>
-        <item>ש׳</item>
+        <item>שבת</item>
+    </string-array>
+    <!-- The Hebrew dates of December 2026, for the picker's preview of the month. -->
+    <string-array name="widget_month_sample_hebrew">
+        <item>כ״א</item>
+        <item>כ״ב</item>
+        <item>כ״ג</item>
+        <item>כ״ד</item>
+        <item>כ״ה</item>
+        <item>כ״ו</item>
+        <item>כ״ז</item>
+        <item>כ״ח</item>
+        <item>כ״ט</item>
+        <item>ל׳</item>
+        <item>א׳</item>
+        <item>ב׳</item>
+        <item>ג׳</item>
+        <item>ד׳</item>
+        <item>ה׳</item>
+        <item>ו׳</item>
+        <item>ז׳</item>
+        <item>ח׳</item>
+        <item>ט׳</item>
+        <item>י׳</item>
+        <item>י״א</item>
+        <item>י״ב</item>
+        <item>י״ג</item>
+        <item>י״ד</item>
+        <item>ט״ו</item>
+        <item>ט״ז</item>
+        <item>י״ז</item>
+        <item>י״ח</item>
+        <item>י״ט</item>
+        <item>כ׳</item>
+        <item>כ״א</item>
     </string-array>
     <!-- The zmanim of the picker preview, as in the sketch widgets-cal. -->
     <string-array name="widget_sample_zmanim">

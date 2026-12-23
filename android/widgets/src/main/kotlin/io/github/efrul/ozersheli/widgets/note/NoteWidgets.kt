@@ -45,7 +45,7 @@ import io.github.efrul.ozersheli.widgets.WidgetIntents
 import io.github.efrul.ozersheli.widgets.config.NotesSource
 import io.github.efrul.ozersheli.widgets.config.WidgetSettings
 import io.github.efrul.ozersheli.widgets.config.WidgetStyle
-import io.github.efrul.ozersheli.widgets.style.AccentButton
+import io.github.efrul.ozersheli.widgets.style.AddButton
 import io.github.efrul.ozersheli.widgets.style.EmptyState
 import io.github.efrul.ozersheli.widgets.style.ItemSurface
 import io.github.efrul.ozersheli.widgets.style.Tone
@@ -215,8 +215,7 @@ private fun NotesContent(notes: List<Note>, tints: NoteTints) {
                 title = context.getString(R.string.widget_notes_label),
                 onClick = actionStartActivity(WidgetIntents.openNotes(context)),
             ) {
-                AccentButton(
-                    icon = OzerIcons.Add,
+                AddButton(
                     description = context.getString(R.string.widget_note_new),
                     onClick = actionStartActivity(WidgetIntents.openNote(context, noteId = null)),
                     size = 40.dp,

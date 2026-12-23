@@ -430,11 +430,6 @@ internal fun repeatLabel(repeat: String): String? = when (repeat) {
     else -> null
 }
 
-/** "יום ראשון, 20 בדצמבר". */
-@Composable
-internal fun gregorianDay(date: LocalDate): String =
-    stringResource(R.string.calendar_day, HebrewText.weekday(date), date.dayOfMonth, monthName(date))
-
 /** "יום ראשון, 20 בדצמבר 2026". */
 @Composable
 internal fun gregorianDate(date: LocalDate): String =

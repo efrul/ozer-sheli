@@ -32,8 +32,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -46,7 +45,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.prefs.CalendarDates
 import io.github.efrul.ozersheli.designsystem.component.rowDetailStyle
 import io.github.efrul.ozersheli.designsystem.component.rowTitleStyle
@@ -168,7 +166,7 @@ private fun DayCell(
     }
     val hebrewFirst = shown == CalendarDates.HEBREW || (shown.hasHebrew && basis == MonthBasis.HEBREW)
     val (large, small) = if (hebrewFirst) day.hebrew to day.gregorian else day.gregorian to day.hebrew
-    val description = dayDescription(day)
+    val description = day.description(LocalResources.current)
     // The tile has one size, so the numbers in it do too, whatever the size of the text elsewhere.
     val height = size.week - DAY_GAP * 2
     Column(
@@ -246,13 +244,6 @@ internal fun markColor(mark: DayMark): Color = when (mark) {
     DayMark.DEVICE -> MaterialTheme.colorScheme.secondary
     DayMark.REMINDER -> MaterialTheme.colorScheme.tertiary
 }
-
-@Composable
-private fun dayDescription(day: CalendarDay): String = listOfNotNull(
-    stringResource(R.string.calendar_day_description, gregorianDay(day.date), day.hebrew),
-    day.holiday,
-    day.marks.size.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.calendar_marks, it, it) },
-).joinToString(", ")
 
 private val WEEKDAYS = listOf("א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "שבת")
 private const val DAYS = 7

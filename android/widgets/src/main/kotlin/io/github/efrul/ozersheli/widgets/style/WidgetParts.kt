@@ -37,6 +37,7 @@ import androidx.glance.text.TextAlign
 import androidx.glance.text.TextDecoration
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.widgets.R
 import io.github.efrul.ozersheli.widgets.config.WidgetShape
 
@@ -132,30 +133,15 @@ internal fun ItemSurface(
     )
 }
 
-/** The M3E shapes that icon containers cycle through (docs/design/README.md §4). */
-private val containerShapes = listOf(
-    R.drawable.widget_shape_cookie,
-    R.drawable.widget_shape_sunny,
-    R.drawable.widget_shape_arch,
-    R.drawable.widget_shape_clover,
-)
-
-/** An icon in an M3E shape; [index] picks the shape and the container color, so neighbors differ. */
+/** An icon in a circle, as everywhere in the app; [index] picks the color of the circle. */
 @Composable
-internal fun ShapedIcon(
-    @DrawableRes icon: Int,
-    index: Int,
-    size: Dp,
-    modifier: GlanceModifier = GlanceModifier,
-    description: String? = null,
-    @DrawableRes shape: Int = containerShapes[Math.floorMod(index, containerShapes.size)],
-) {
+internal fun RoundIcon(@DrawableRes icon: Int, index: Int, size: Dp, modifier: GlanceModifier = GlanceModifier) {
     val (tone, onTone) = widgetPalette.container(index)
     Box(
         modifier = modifier
             .size(size)
             .background(
-                imageProvider = ImageProvider(shape),
+                imageProvider = ImageProvider(R.drawable.widget_shape_circle),
                 alpha = tone.alpha,
                 contentScale = ContentScale.Fit,
                 colorFilter = ColorFilter.tint(tone.color),
@@ -164,14 +150,44 @@ internal fun ShapedIcon(
     ) {
         Image(
             provider = ImageProvider(icon),
-            contentDescription = description,
+            contentDescription = null,
             modifier = GlanceModifier.size(size * ICON_RATIO),
             colorFilter = ColorFilter.tint(onTone),
         )
     }
 }
 
-/** A filled circle button in the style's accent ("+", the mic). */
+/** "+", which writes something new: a rounded square, as the app's floating button. */
+@Composable
+internal fun AddButton(
+    description: String,
+    onClick: Action,
+    modifier: GlanceModifier = GlanceModifier,
+    size: Dp = 44.dp,
+) {
+    val (tone, onTone) = widgetPalette.highlight
+    Box(
+        modifier = modifier
+            .size(size)
+            .background(
+                imageProvider = ImageProvider(R.drawable.widget_add),
+                alpha = tone.alpha,
+                colorFilter = ColorFilter.tint(tone.color),
+            )
+            .cornerRadius(ADD_RADIUS)
+            .tapTarget(onClick, description),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            provider = ImageProvider(OzerIcons.Add),
+            contentDescription = null,
+            modifier = GlanceModifier.size(24.dp),
+            colorFilter = ColorFilter.tint(onTone),
+        )
+    }
+}
+
+/** A filled circle button in the style's accent (the mic). */
 @Composable
 internal fun AccentButton(
     @DrawableRes icon: Int,
@@ -297,5 +313,8 @@ internal object WidgetText {
 }
 
 private val PILL_RADIUS = 100.dp
+
+/** As `drawable/widget_add`: from Android 12 the touch's ripple is round too. */
+private val ADD_RADIUS = 14.dp
 private const val ICON_RATIO = 0.5f
 private const val LARGE_TEXT = 1.2f

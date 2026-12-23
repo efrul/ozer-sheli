@@ -108,8 +108,7 @@ import io.github.efrul.ozersheli.stopwatch.Timers
 import io.github.efrul.ozersheli.stt.AndroidListeningCue
 import io.github.efrul.ozersheli.stt.ListeningCue
 import io.github.efrul.ozersheli.stt.SpeechEngines
-import io.github.efrul.ozersheli.ui.calendar.DayMark
-import io.github.efrul.ozersheli.ui.calendar.MonthBasis
+import io.github.efrul.ozersheli.ui.calendar.forWidget
 import io.github.efrul.ozersheli.ui.calendar.markedMonth
 import io.github.efrul.ozersheli.ui.skills.SkillsIndex
 import io.github.efrul.ozersheli.updates.AndroidApkInspector
@@ -123,7 +122,6 @@ import io.github.efrul.ozersheli.updates.UpdateSources
 import io.github.efrul.ozersheli.updates.UpdateStore
 import io.github.efrul.ozersheli.updates.UrlConnectionHttpClient
 import io.github.efrul.ozersheli.updates.WorkUpdateScheduler
-import io.github.efrul.ozersheli.widgets.WidgetDay
 import io.github.efrul.ozersheli.widgets.WidgetDependencies
 import io.github.efrul.ozersheli.widgets.WidgetEvent
 import io.github.efrul.ozersheli.widgets.WidgetMonth
@@ -440,27 +438,10 @@ open class AppGraph(
     }
 
     /** The calendar's month (`markedMonth`, as the calendar screen draws it) for the month widget. */
-    override suspend fun month(today: LocalDate): WidgetMonth? = runCatching {
-        val month = markedMonth(today, settings.calendar.first())
-        val hebrew = month.basis == MonthBasis.HEBREW
-        WidgetMonth(
-            title = month.title,
-            subtitle = month.subtitle,
-            hebrew = hebrew,
-            weeks = month.weeks.map { week ->
-                week.map { day ->
-                    WidgetDay(
-                        date = day.date,
-                        main = if (hebrew) day.hebrew else day.gregorian,
-                        other = if (hebrew) day.gregorian else day.hebrew,
-                        inMonth = day.inMonth,
-                        event = day.marks.any { it != DayMark.HEBREW },
-                        hebrewMark = DayMark.HEBREW in day.marks || day.holiday != null,
-                    )
-                }
-            },
-        )
-    }.getOrNull()
+    override suspend fun month(today: LocalDate, offset: Int): WidgetMonth? = runCatching {
+        val shown = settings.calendar.first()
+        markedMonth(today, shown, offset).forWidget(shown.dates, context.resources)
+    }.onFailure { if (it is CancellationException) throw it }.getOrNull()
 
     override val calendarChanges: Flow<Any>
         get() = events.observeBetween(Instant.EPOCH, Instant.ofEpochMilli(Long.MAX_VALUE / 2))

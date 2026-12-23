@@ -290,7 +290,7 @@ private fun Header(day: ZmanimDay, wide: Boolean) {
 
 /**
  * Zmanim one under the other, the name at the start and the time at the end, or [stacked], the time under the name;
- * the [next] one on the accent.
+ * the [next] one highlighted, as in the app.
  */
 @Composable
 private fun ZmanimColumn(
@@ -313,7 +313,7 @@ private fun ZmanRow(zman: WidgetZman, next: Boolean, past: Boolean, modifier: Gl
     val context = LocalContext.current
     val palette = widgetPalette
     val color = when {
-        next -> palette.onAccent
+        next -> palette.highlight.content
         past -> palette.contentVariant
         else -> palette.content
     }
@@ -321,7 +321,7 @@ private fun ZmanRow(zman: WidgetZman, next: Boolean, past: Boolean, modifier: Gl
     ItemSurface(
         modifier = modifier,
         pill = true,
-        tone = if (next) Tone(palette.accent) else Tone(palette.accent, alpha = 0f),
+        tone = if (next) palette.highlight.tone else Tone(palette.accent, alpha = 0f),
     ) {
         val name = zman.shortName(context)
         val time = WidgetDates.time(zman.at.toLocalTime())

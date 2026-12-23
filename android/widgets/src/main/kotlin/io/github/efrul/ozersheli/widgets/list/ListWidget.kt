@@ -58,7 +58,7 @@ import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.widgets.R
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import io.github.efrul.ozersheli.widgets.config.WidgetSettings
-import io.github.efrul.ozersheli.widgets.style.AccentButton
+import io.github.efrul.ozersheli.widgets.style.AddButton
 import io.github.efrul.ozersheli.widgets.style.ItemPosition
 import io.github.efrul.ozersheli.widgets.style.ItemSurface
 import io.github.efrul.ozersheli.widgets.style.WidgetFrame
@@ -249,11 +249,9 @@ private fun ReadyList(list: TaskListWithItems) {
                 )
                 Spacer(GlanceModifier.width(8.dp))
             }
-            AccentButton(
-                icon = OzerIcons.Add,
+            AddButton(
                 description = context.getString(R.string.widget_list_add),
                 onClick = actionStartActivity(WidgetIntents.openList(context, list.list.id, focusAdd = true)),
-                size = 44.dp,
             )
         }
         if (wide && items.isNotEmpty()) {
@@ -296,7 +294,7 @@ private fun ReadyList(list: TaskListWithItems) {
                                     CheckboxDefaults.colors()
                                 } else {
                                     CheckboxDefaults.colors(
-                                        checkedColor = palette.checked,
+                                        checkedColor = palette.onItemAccent,
                                         uncheckedColor = palette.onItem,
                                     )
                                 },

@@ -2,11 +2,17 @@ package io.github.efrul.ozersheli.ui.calendar
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.res.Resources
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.builtins.HebrewDates
 import io.github.efrul.ozersheli.data.model.CalendarEvent
 import io.github.efrul.ozersheli.data.prefs.CalendarDates
 import io.github.efrul.ozersheli.data.prefs.CalendarSettings
+import io.github.efrul.ozersheli.engine.HebrewText
+import io.github.efrul.ozersheli.widgets.WidgetDay
+import io.github.efrul.ozersheli.widgets.WidgetMark
+import io.github.efrul.ozersheli.widgets.WidgetMonth
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -55,14 +61,14 @@ internal fun dayMarks(day: LocalDate, ours: List<CalendarEvent>, others: MonthOt
 internal fun dayStart(day: LocalDate, zone: ZoneId): Instant = day.atStartOfDay(zone).toInstant()
 
 /**
- * The month of [today] as the calendar shows it, with its dots, in the kind of month (Gregorian or Hebrew) last chosen
- * on the calendar screen: for the month widget, which reads it when it is drawn.
+ * The month that is [offset] months from the one of [today] as the calendar shows it, with its marks, in the kind of
+ * month (Gregorian or Hebrew) last chosen on the calendar screen: for the month widget, which reads it when it is drawn.
  */
-suspend fun AppGraph.markedMonth(today: LocalDate, settings: CalendarSettings): CalendarMonth {
+suspend fun AppGraph.markedMonth(today: LocalDate, settings: CalendarSettings, offset: Int = 0): CalendarMonth {
     val basis = CalendarPrefs.basis(CalendarPrefs.of(context), settings.dates)
     val dates = HebrewDates(zmanimPlace().inIsrael)
     val zone = clock.zone
-    val shown = CalendarModel.month(basis, today, dates)
+    val shown = CalendarModel.month(basis, CalendarModel.move(basis, today, offset), dates)
     val from = shown.first
     val until = shown.last.plusDays(1)
     val byDay = CalendarModel.occurrences(
@@ -74,6 +80,47 @@ suspend fun AppGraph.markedMonth(today: LocalDate, settings: CalendarSettings): 
     val others = monthOthers(this, from, until, zone, settings)
     return CalendarModel.marked(shown) { day -> dayMarks(day, byDay[day].orEmpty(), others) }
 }
+
+/** This month as the month widget draws it, with the dates of [shown]: the same dates, fills and marks as here. */
+internal fun CalendarMonth.forWidget(shown: CalendarDates, resources: Resources): WidgetMonth {
+    val hebrew = basis == MonthBasis.HEBREW
+    val both = shown == CalendarDates.BOTH
+    return WidgetMonth(
+        title = title,
+        subtitle = subtitle.takeIf { both },
+        first = anchor,
+        weeks = weeks.map { week ->
+            week.map { day ->
+                WidgetDay(
+                    date = day.date,
+                    main = if (hebrew) day.hebrew else day.gregorian,
+                    other = (if (hebrew) day.gregorian else day.hebrew).takeIf { both },
+                    inMonth = day.inMonth,
+                    holiday = day.isHoliday,
+                    marks = day.marks.map { mark ->
+                        when (mark) {
+                            DayMark.EVENT, DayMark.HEBREW -> WidgetMark.EVENT
+                            DayMark.DEVICE -> WidgetMark.DEVICE
+                            DayMark.REMINDER -> WidgetMark.REMINDER
+                        }
+                    },
+                    description = day.description(resources),
+                )
+            }
+        },
+    )
+}
+
+/** What a screen reader says of a day: both its dates, its holiday, and how many things it has. */
+internal fun CalendarDay.description(resources: Resources): String = listOfNotNull(
+    resources.getString(
+        R.string.calendar_day_description,
+        resources.getString(R.string.calendar_day, HebrewText.weekday(date), date.dayOfMonth, monthName(date)),
+        hebrew,
+    ),
+    holiday,
+    marks.size.takeIf { it > 0 }?.let { resources.getQuantityString(R.plurals.calendar_marks, it, it) },
+).joinToString(", ")
 
 /** Where the calendar keeps the kind of month last chosen, so it opens, and the widget draws, the same one. */
 internal object CalendarPrefs {
