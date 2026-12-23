@@ -13,13 +13,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -174,9 +177,10 @@ fun NoteEditorScreen(
             modifier
                 .fillMaxSize()
                 .background(paper)
-                .windowInsetsPadding(WindowInsets.safeDrawing),
+                // Without the keyboard: the tools stay where they are, under it, and are never seen over what was tapped.
+                .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout)),
         ) {
-            Column(Modifier.fillMaxSize().typingArea(typing)) {
+            Column(Modifier.fillMaxSize().imePadding().typingArea(typing)) {
                 EditorTopBar(draft, actions, typing, onSheet = { sheet = it })
                 Column(
                     Modifier
@@ -204,7 +208,6 @@ fun NoteEditorScreen(
                 visible = !keyboard,
                 modifier = Modifier.align(Alignment.BottomCenter),
                 enter = fadeIn(),
-                // At once, or it would be seen going up with the keyboard, over what was tapped.
                 exit = ExitTransition.None,
             ) {
                 Column(

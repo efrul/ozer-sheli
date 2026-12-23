@@ -117,13 +117,16 @@ class NoteTypingTest {
         }
     }
 
-    /** The keyboard over the lower part of the screen, as the system reports it; nothing closes it. */
-    private fun keyboard(up: Boolean) {
+    /**
+     * The keyboard over the lower part of the screen, as the system reports it; nothing closes it. With [visible] false
+     * it takes the room, and the screen was not told yet that it is there.
+     */
+    private fun keyboard(up: Boolean, visible: Boolean = up) {
         compose.runOnUiThread {
             val height = if (up) with(compose.density) { KEYBOARD.roundToPx() } else 0
             val insets = WindowInsetsCompat.Builder()
                 .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, height))
-                .setVisible(WindowInsetsCompat.Type.ime(), up)
+                .setVisible(WindowInsetsCompat.Type.ime(), visible)
                 .build()
             ViewCompat.dispatchApplyWindowInsets(view, insets)
         }
@@ -188,6 +191,21 @@ class NoteTypingTest {
         row.assertIsFocused()
         assertTrue("${row.top()} is over ${above()}", row.top() + row.fetchSemanticsNode().size.height < above())
         compose.onNodeWithContentDescription("צבע").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the tools never go up with the keyboard`() {
+        open(NoteDraft(id = 1, loaded = true, title = "שיר", body = "שורה"))
+        val tool = compose.onNodeWithContentDescription("צבע")
+        val top = tool.top()
+        text.performClick()
+        // A slow phone draws this for a moment: the room is taken, and the tools are still shown.
+        keyboard(true, visible = false)
+        assertEquals("where they were", top, tool.top(), 1f)
+        keyboard(true)
+        tool.assertDoesNotExist()
+        keyboard(false)
+        assertEquals("and there again", top, tool.top(), 1f)
     }
 
     @Test
