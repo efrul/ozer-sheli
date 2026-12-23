@@ -19,6 +19,7 @@ import io.github.efrul.ozersheli.platform.ScreenTime
 import io.github.efrul.ozersheli.ui.automations.AutomationPieces
 import io.github.efrul.ozersheli.ui.automations.AutomationsUiState
 import io.github.efrul.ozersheli.ui.automations.automationStrings
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,17 +27,22 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDateTime
 
 class HomeViewModel(private val graph: AppGraph) : ViewModel() {
-    private val device = MutableStateFlow(DeviceSnapshot())
+    /** Null until it was first read ([refreshDevice]): the dashboard waits for it, and has nothing to correct then. */
+    private val device = MutableStateFlow<DeviceSnapshot?>(null)
     private val refreshes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     /** Minute ticks, so the greeting and "הבא בתור" stay current. */
@@ -101,7 +107,8 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
         graph.reminders.pending,
         lists,
         graph.notes.notes,
-        device,
+        // Read here too when the dashboard is in view but not in front, as beside another app.
+        device.onStart { if (device.value == null) refreshDevice() }.filterNotNull(),
     ) { (moment, events), reminders, (lists, listItems), notes, snapshot ->
         val (now, city, chip) = moment
         val day = graph.hebrewDay(now, city)
@@ -168,7 +175,10 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
             automations = auto.cards,
             automationsPaused = auto.paused,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+    }
+        // Zmanim, switches and ranking are worked out again on every return to the dashboard: not on the thread that draws.
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     /** The switch on an automation's card. In the app's scope, so that leaving the dashboard does not cancel it. */
     fun setAutomationEnabled(id: String, enabled: Boolean) {
@@ -177,24 +187,26 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
 
     /** Battery, storage, next alarm and the assistant role change outside the app: read them on resume. */
     fun refreshDevice() {
-        val info = graph.deviceInfo
-        val alarm = runCatching { info.nextAlarm() }.getOrNull()?.let {
-            LocalDateTime.ofInstant(Instant.ofEpochMilli(it), graph.clock.zone)
-        }
-        device.value = DeviceSnapshot(
-            battery = runCatching { info.battery() }.getOrNull(),
-            storageUsedPercent = runCatching { info.storage().usedPercent }.getOrNull(),
-            nextAlarm = alarm?.let { HebrewDates.time(it.toLocalTime()) },
-            nextAlarmAt = alarm,
-            isDefaultAssistant = graph.capabilities.isDefaultAssistant(),
-            missedCallsToday = device.value.missedCallsToday,
-            screenMinutesToday = device.value.screenMinutesToday,
-        )
         refreshes.tryEmit(Unit)
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
+            val info = graph.deviceInfo
+            val alarm = runCatching { info.nextAlarm() }.getOrNull()?.let {
+                LocalDateTime.ofInstant(Instant.ofEpochMilli(it), graph.clock.zone)
+            }
+            val now = DeviceSnapshot(
+                battery = runCatching { info.battery() }.getOrNull(),
+                storageUsedPercent = runCatching { info.storage().usedPercent }.getOrNull(),
+                nextAlarm = alarm?.let { HebrewDates.time(it.toLocalTime()) },
+                nextAlarmAt = alarm,
+                isDefaultAssistant = graph.capabilities.isDefaultAssistant(),
+            )
+            // Calls and screen time take longer: what was last read of them stays until then.
+            device.update {
+                now.copy(missedCallsToday = it?.missedCallsToday, screenMinutesToday = it?.screenMinutesToday)
+            }
             val missed = runCatching { missedCallsToday() }.getOrNull()
             val screen = runCatching { ScreenTime(graph.context) { graph.clock.zone }.minutesToday() }.getOrNull()
-            device.value = device.value.copy(missedCallsToday = missed, screenMinutesToday = screen)
+            device.update { it?.copy(missedCallsToday = missed, screenMinutesToday = screen) }
         }
     }
 

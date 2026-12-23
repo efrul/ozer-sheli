@@ -15,9 +15,17 @@ internal data class EnumHit(val id: String, val penalty: Double)
  * The entry id itself also counts as a synonym ("wifi").
  */
 internal class EnumMatcher(entries: List<ListEntry>, private val fuzzy: HebrewFuzzy) {
+    /** Words as they are compared: without the article, each on its own ([words]) and with no spaces between them ([joined]). */
+    private class Bare(keys: List<String>) {
+        val words: List<String> = keys.map(::stripArticle)
+        val joined: String = stripArticle(keys.joinToString(""))
+    }
+
     private class Phrase(val id: String, val keys: List<String>) {
-        /** Its letters with no spaces; null when a word of it is one letter: "דרכים" and "הדרכה" are not "דרך ה׳". */
-        val joined: String? = if (keys.size > 1 && keys.any { it.length == 1 }) null else keys.joinToString("")
+        val bare = Bare(keys)
+
+        /** Whether it may be written with no spaces: not with a word of one letter: "דרכים" and "הדרכה" are not "דרך ה׳". */
+        val asOne: Boolean = keys.size == 1 || keys.none { it.length == 1 }
     }
 
     private val phrases: List<Phrase> = entries.flatMap { entry ->
@@ -33,54 +41,38 @@ internal class EnumMatcher(entries: List<ListEntry>, private val fuzzy: HebrewFu
     /** Best entry for [words] (normalized word texts), or null when none is close enough. */
     fun match(words: List<String>): EnumHit? {
         if (words.isEmpty() || words.size > MAX_WORDS) return null
-        val keys = words.map { HebrewNormalizer.key(it) }
+        val said = Bare(words.map { HebrewNormalizer.key(it) })
         var best: EnumHit? = null
         for (phrase in phrases) {
-            val p = penalty(keys, phrase) ?: continue
+            val p = penalty(said, phrase) ?: continue
             if (best == null || p < best.penalty) best = EnumHit(phrase.id, p)
             if (p == 0.0) break
         }
         return best
     }
 
-    private fun penalty(keys: List<String>, phrase: Phrase): Double? {
-        if (keys.size == phrase.keys.size && keys.indices.all { sameWord(keys[it], phrase.keys[it]) }) return 0.0
-        val joined = keys.joinToString("")
-        val asOne = phrase.joined
-        if (asOne != null && (joined == asOne || stripArticle(joined) == stripArticle(asOne))) return 0.0
-        var best: Double? = null
-        if (keys.size == phrase.keys.size) {
+    private fun penalty(said: Bare, phrase: Phrase): Double? {
+        val synonym = phrase.bare
+        if (said.words == synonym.words || (phrase.asOne && said.joined == synonym.joined)) return 0.0
+        // Phrases of as many words are compared word by word, each as loosely as its length allows: "לבית שמש" is not
+        // "לבית שלי".
+        if (said.words.size == synonym.words.size) {
             var total = 0.0
-            for (i in keys.indices) {
-                val a = stripArticle(keys[i])
-                val b = stripArticle(phrase.keys[i])
-                val c = fuzzy.distance(a, b)
-                if (c == null) {
-                    total = Double.MAX_VALUE
-                    break
-                }
-                total += c
-            }
-            if (total < Double.MAX_VALUE) best = HebrewFuzzy.penaltyFor(total)
+            for (i in said.words.indices) total += fuzzy.distance(said.words[i], synonym.words[i]) ?: return null
+            return HebrewFuzzy.penaltyFor(total)
         }
         // One word written as two, or two as one, with the same letters but for a small slip: "ווי פיי" is "וויפי", and
-        // "תן לי" is not "תעלי". Phrases of as many words are compared word by word, each as loosely as its length
-        // allows: "לבית שמש" is not "לבית שלי".
-        if (best == null && asOne != null && keys.size != phrase.keys.size) {
-            best = fuzzy.distance(stripArticle(joined), stripArticle(asOne))
-                ?.takeIf { it <= SMALL_SLIP }?.let(HebrewFuzzy::penaltyFor)
-        }
-        return best
+        // "תן לי" is not "תעלי".
+        if (!phrase.asOne) return null
+        return fuzzy.distance(said.joined, synonym.joined)?.takeIf { it <= SMALL_SLIP }?.let(HebrewFuzzy::penaltyFor)
     }
-
-    private fun sameWord(a: String, b: String): Boolean = a == b || stripArticle(a) == stripArticle(b)
-
-    private fun stripArticle(k: String): String = if (k.length >= 3 && k[0] == 'ה') k.substring(1) else k
 
     private companion object {
         const val MAX_WORDS = 5
 
         /** The most that the letters may differ when the spaces do too: a sound-alike letter, or two of ו and י. */
         const val SMALL_SLIP = 0.5
+
+        fun stripArticle(k: String): String = if (k.length >= 3 && k[0] == 'ה') k.substring(1) else k
     }
 }

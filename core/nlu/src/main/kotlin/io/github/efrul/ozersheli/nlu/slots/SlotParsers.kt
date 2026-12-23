@@ -115,6 +115,9 @@ internal class SlotParsers(private val lexicon: Lexicon, private val fuzzy: Hebr
         /** The penalty of a length of time without its unit ("טיימר 15"): any reading that knows the unit is better. */
         private const val NO_UNIT = 0.1
 
+        /** True for the typed slots whose values depend on the lexicon of the pack; the others read the same in all of them. */
+        fun usesLexicon(type: SlotType): Boolean = type == SlotType.ENUM || type == SlotType.BOOLEAN
+
         /** True for slot types whose value is captured as text rather than parsed. */
         fun isFreeText(type: SlotType): Boolean = type == SlotType.TEXT || type.isEntity
 

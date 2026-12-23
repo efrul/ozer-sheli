@@ -6,14 +6,18 @@ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.AppGraph
@@ -64,14 +68,18 @@ class TryingTest {
         graph.appScope.cancel()
     }
 
-    /** History with one request in it, open on that request. */
-    private fun openHistory() {
+    /** History with one request in it, open on that request: as a link opens it, or [fromDashboard]. */
+    private fun openHistory(fromDashboard: Boolean = false) {
+        if (fromDashboard) deepLink = null
         runBlocking { graph.history.record("כמה זה 7 כפול 8", "typed", "done", toolId = "calc.math") }
         compose.setContent {
             back = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
             OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
                 OzerNavHost(graph, assistant, deepLink, onDeepLinkHandled = { deepLink = null })
             }
+        }
+        if (fromDashboard) {
+            compose.onNodeWithContentDescription("היסטוריה").performSemanticsAction(SemanticsActions.OnClick)
         }
         await("כמה זה 7 כפול 8", 10_000)
         compose.onNodeWithText("כמה זה 7 כפול 8").performClick()
@@ -100,6 +108,25 @@ class TryingTest {
 
         compose.runOnIdle { back.onBackPressed() }
         dashboard.assertIsDisplayed()
+        compose.runOnIdle { assertTrue("the dashboard again", assistant.inSight) }
+    }
+
+    @Test
+    fun `the dashboard that is kept under the history does not answer too`() {
+        openHistory(fromDashboard = true)
+        dashboard.assertDoesNotExist()
+        compose.onNodeWithText("להריץ שוב").performClick()
+        await("56", 60_000)
+        // Also in what is composed and not seen.
+        compose.onAllNodesWithContentDescription("ידית גרירה", useUnmergedTree = true).assertCountEquals(1)
+        compose.runOnIdle { assertTrue("the answer can be seen", assistant.inSight) }
+
+        compose.runOnIdle { back.onBackPressed() }
+        compose.runOnIdle { assertEquals(AssistantPhase.IDLE, phase) }
+        history.assertIsDisplayed()
+        compose.runOnIdle { back.onBackPressed() }
+        dashboard.assertIsDisplayed()
+        compose.onNodeWithContentDescription("ידית גרירה", useUnmergedTree = true).assertDoesNotExist()
         compose.runOnIdle { assertTrue("the dashboard again", assistant.inSight) }
     }
 

@@ -136,9 +136,17 @@ object CalendarModel {
         )
     }
 
-    /** [month] with the marks of [marks] on its days: the dates are not worked out again. */
-    fun marked(month: CalendarMonth, marks: (LocalDate) -> List<DayMark>): CalendarMonth =
-        month.copy(weeks = month.weeks.map { days -> days.map { it.copy(marks = marks(it.date).take(MAX_MARKS)) } })
+    /**
+     * [month] with the marks of [marks] on its days: the dates are not worked out again. A day whose marks are the same
+     * stays the same object, so that on the screen only the other days are composed again.
+     */
+    fun marked(month: CalendarMonth, marks: (LocalDate) -> List<DayMark>): CalendarMonth {
+        fun CalendarDay.marked(): CalendarDay {
+            val of = marks(date).take(MAX_MARKS)
+            return if (of == this.marks) this else copy(marks = of)
+        }
+        return month.copy(weeks = month.weeks.map { days -> days.map { it.marked() } })
+    }
 
     /** The first and last day of the month of [basis] that [anchor] is in. */
     fun range(basis: MonthBasis, anchor: LocalDate): ClosedRange<LocalDate> = when (basis) {

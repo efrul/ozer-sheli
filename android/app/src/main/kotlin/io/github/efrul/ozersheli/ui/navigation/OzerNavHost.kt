@@ -56,6 +56,7 @@ import io.github.efrul.ozersheli.actions.routeOf
 import io.github.efrul.ozersheli.actions.runAction
 import io.github.efrul.ozersheli.assist.AccessPrompt
 import io.github.efrul.ozersheli.assist.AssistantController
+import io.github.efrul.ozersheli.assist.AssistantPhase
 import io.github.efrul.ozersheli.assist.ResultAction
 import io.github.efrul.ozersheli.assist.createMenuItems
 import io.github.efrul.ozersheli.assist.speechInput
@@ -160,8 +161,24 @@ fun OzerNavHost(
     // The graph is built once, so its screens read here what may change later.
     val currentImport by rememberUpdatedState(pendingImport)
     val currentOnImportHandled by rememberUpdatedState(onImportHandled)
+    // The entry of the last screen asked for while the app was open: it takes the place of the one shown at once.
+    var fromOutside by remember { mutableStateOf<String?>(null) }
+    fun atOnce() = nav.currentBackStackEntry?.id == fromOutside
+    val fade = remember { DashboardFade() }
     val screens: NavGraphBuilder.() -> Unit = {
-        composable<HomeRoute> { HomeDestination(graph, assistant, nav) }
+        composable<HomeRoute> {
+            DashboardPlace(fade) { visible ->
+                tween(
+                    if (visible) {
+                        FADE_IN
+                    } else if (atOnce()) {
+                        0
+                    } else {
+                        FADE_OUT
+                    },
+                )
+            }
+        }
         composable<NotesRoute> {
             NotesDestination(
                 graph,
@@ -222,7 +239,7 @@ fun OzerNavHost(
                 graph,
                 onBack = { nav.navigateUp() },
                 onPlace = { nav.openSettings(SettingsTopic.CALENDAR) },
-                start = entry.toRoute<ZmanimRoute>().date.takeIf { it.isNotEmpty() }?.let(java.time.LocalDate::parse),
+                start = rememberDay(entry.toRoute<ZmanimRoute>().date),
             )
         }
         composable<CalendarRoute> { entry ->
@@ -235,18 +252,17 @@ fun OzerNavHost(
                 onReminder = { nav.navigate(RemindersRoute(id = it)) },
                 onZmanim = { nav.navigate(ZmanimRoute(date = it.toString())) },
                 onSettings = { nav.openSettings(SettingsTopic.CALENDAR) },
-                start = entry.toRoute<CalendarRoute>().date.takeIf { it.isNotEmpty() }?.let(java.time.LocalDate::parse),
-                added = added.takeIf { it.isNotEmpty() }?.let(java.time.LocalDate::parse),
+                start = rememberDay(entry.toRoute<CalendarRoute>().date),
+                added = rememberDay(added),
                 onAddedShown = { entry.savedStateHandle[ADDED_ON] = "" },
             )
         }
         composable<EventRoute> { entry ->
             val route = entry.toRoute<EventRoute>()
-            val date = route.date.takeIf { it.isNotEmpty() }?.let(java.time.LocalDate::parse)
             EventDestination(
                 graph,
                 route.id,
-                date,
+                rememberDay(route.date),
                 onClose = { nav.navigateUp() },
                 onSaved = { day ->
                     nav.previousBackStackEntry?.savedStateHandle?.set(ADDED_ON, day.toString())
@@ -272,8 +288,6 @@ fun OzerNavHost(
         if (deepLink != null) nav.openOverDashboard(deepLink)
         mutableStateOf(deepLink != null)
     }
-    // The entry of the last screen asked for while the app was open: it takes the place of the one shown at once.
-    var fromOutside by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(deepLink) {
         val route = deepLink ?: return@LaunchedEffect
         if (startedOnLink) {
@@ -291,6 +305,7 @@ fun OzerNavHost(
         }
         onDeepLinkHandled()
     }
+    val look by graph.appearance.collectAsStateWithLifecycle()
     val alertStyle by graph.settings.alertStyle.collectAsStateWithLifecycle(AlertStyle.SOUND)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -301,14 +316,27 @@ fun OzerNavHost(
         LocalAlertStyle provides alertStyle,
         LocalSpeechInput provides remember { { graph.speechInput(context) } },
     ) {
-        NavHost(
-            navController = nav,
-            graph = nav.graph,
-            enterTransition = { if (targetState.id == fromOutside) EnterTransition.None else screenFadeIn },
-            exitTransition = { if (targetState.id == fromOutside) ExitTransition.None else screenFadeOut },
-            popEnterTransition = { screenFadeIn },
-            popExitTransition = { screenFadeOut },
-        )
+        Box(propagateMinConstraints = true) {
+            KeptDashboard(
+                nav = nav,
+                fade = fade,
+                look = look,
+                // Not with a card open, which has a field, a microphone or a clock of its own. And not under a link: a
+                // dialog of the dashboard is a window, and would stay above the screen that the link opened.
+                stays = {
+                    val card = assistant.state.value
+                    card.phase == AssistantPhase.IDLE && !card.createOpen && !atOnce()
+                },
+            ) { HomeDestination(graph, assistant, nav) }
+            NavHost(
+                navController = nav,
+                graph = nav.graph,
+                enterTransition = { if (targetState.id == fromOutside) EnterTransition.None else screenFadeIn },
+                exitTransition = { if (targetState.id == fromOutside) ExitTransition.None else screenFadeOut },
+                popEnterTransition = { screenFadeIn },
+                popExitTransition = { screenFadeOut },
+            )
+        }
         // Over what floats at the end of a screen: "+", or the assistant's bar on the dashboard.
         Box(
             Modifier
@@ -338,9 +366,20 @@ private fun NavController.openOverDashboard(route: Any) {
 /** Where the event editor leaves, for the calendar under it, the day of the event it saved. */
 private const val ADDED_ON = "added_on"
 
+/**
+ * The day that a route carries as text, or null when it carries none; the same object for as long as the text is the
+ * same. NavHost composes a screen's entry again when its transition ends and when "back" begins, and with a new object
+ * all of the screen would be composed with it.
+ */
+@Composable
+private fun rememberDay(text: String): LocalDate? =
+    remember(text) { text.takeIf { it.isNotEmpty() }?.let(LocalDate::parse) }
+
 /** One screen fades into another, quickly: NavHost's own 700 ms kept the last screen in the way of the next. */
-private val screenFadeIn = fadeIn(tween(220))
-private val screenFadeOut = fadeOut(tween(140))
+private const val FADE_IN = 220
+private const val FADE_OUT = 140
+private val screenFadeIn = fadeIn(tween(FADE_IN))
+private val screenFadeOut = fadeOut(tween(FADE_OUT))
 
 /** A button of the user's own, new or saved. */
 @Composable

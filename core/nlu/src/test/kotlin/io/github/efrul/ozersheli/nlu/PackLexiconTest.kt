@@ -114,6 +114,43 @@ class PackLexiconTest {
     }
 
     @Test
+    fun `each pack reads the same words as values of its own`() {
+        fun intent(pack: String, on: String) = IntentSpec(
+            "$pack.set",
+            sentences = listOf("צבע {color}", "מצב {state}"),
+            slots = mapOf("color" to SlotSpec(SlotType.ENUM, list = "color"), "state" to SlotSpec(SlotType.BOOLEAN)),
+            lexicon = Lexicon(
+                verbs = mapOf("turn_on" to VerbForms(imp = listOf(on))),
+                lists = mapOf("color" to listOf(ListEntry(pack, listOf("ורוד")))),
+            ),
+        )
+        val r = RuleRecognizer(listOf(intent("frogs", "הבער"), intent("zoo", "האר")), Fixtures.global)
+        fun values(text: String, slot: String) =
+            r.recognize(text, context).filter { slot in it.params }.associate { it.toolId to it.params.getValue(slot) }
+
+        val colors = values("צבע ורוד", "color").mapValues { (it.value as SlotValue.Enum).id }
+        assertEquals(mapOf("frogs.set" to "frogs", "zoo.set" to "zoo"), colors)
+        assertEquals(setOf("frogs.set"), values("מצב הבער", "state").keys)
+        assertEquals(setOf("zoo.set"), values("מצב האר", "state").keys)
+    }
+
+    @Test
+    fun `only the pack that asks is told how a day was said`() {
+        fun intent(pack: String, asSaid: Boolean) = IntentSpec(
+            "$pack.add",
+            sentences = listOf("קבע ל{when}"),
+            slots = mapOf("when" to SlotSpec(SlotType.DATETIME, asSaid = asSaid)),
+        )
+        val both = listOf(intent("reminders", asSaid = false), intent("calendar", asSaid = true))
+        // In both orders: what the first one read must not be what the second one gets.
+        for (intents in listOf(both, both.reversed())) {
+            val read = RuleRecognizer(intents, Fixtures.global).recognize("קבע לכ״ו בטבת", context)
+                .associate { it.toolId to (it.params.getValue("when") as SlotValue.DateTime).dayOnly }
+            assertEquals(mapOf("reminders.add" to false, "calendar.add" to true), read)
+        }
+    }
+
+    @Test
     fun `overlay adds and never removes`() {
         val global = Lexicon(
             verbs = mapOf("open" to VerbForms(fut = listOf("תפתח"))),

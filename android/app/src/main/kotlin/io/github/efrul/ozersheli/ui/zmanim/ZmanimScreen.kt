@@ -173,7 +173,7 @@ fun ZmanimScreen(
         },
     ) { padding ->
         HorizontalPager(days, Modifier.padding(padding)) { page ->
-            val date = dateOf(page)
+            val date = remember(page) { dateOf(page) }
             val scroll = remember { ScrollState(scrolled) }
             val shown = page == days.settledPage
             LaunchedEffect(shown) {
@@ -443,10 +443,7 @@ private fun PassedRow(count: Int, open: Boolean, onToggle: () -> Unit) {
     )
 }
 
-/**
- * One time, as on a printed luach: the zman and whose opinion it is on the right, and the hour on the left. Under the
- * name of the next one, how long until it.
- */
+/** One time of [day]. It takes from the day only what the row shows: most rows stay as they are when a minute passes. */
 @Composable
 private fun TimeRow(
     row: ZmanRow,
@@ -456,11 +453,34 @@ private fun TimeRow(
     next: Boolean,
     onClick: () -> Unit,
 ) {
+    val at = day.date.atTime(row.time)
     val reminder = day.reminders[row.key]
-    // A reminder after a time that has passed can still be changed.
-    val tappable = day.date.atTime(row.time).isAfter(now) || reminder != null
+    TimeRow(
+        row = row,
+        left = if (next) until(Duration.between(now, at)) else null,
+        reminder = reminder,
+        // A reminder after a time that has passed can still be changed.
+        tappable = at.isAfter(now) || reminder != null,
+        passed = passed,
+        onClick = onClick,
+    )
+}
+
+/**
+ * One time, as on a printed luach: the zman and whose opinion it is on the right, and the hour on the left. Under the
+ * name of the next one, how long is [left] until it; and how long before it is the [reminder] set on it, in minutes.
+ */
+@Composable
+private fun TimeRow(
+    row: ZmanRow,
+    left: String?,
+    reminder: Int?,
+    tappable: Boolean,
+    passed: Boolean,
+    onClick: () -> Unit,
+) {
+    val next = left != null
     val remindLabel = stringResource(R.string.zmanim_reminder_for, row.name)
-    val left = if (next) until(Duration.between(now, day.date.atTime(row.time))) else null
     val reminded = reminder?.let { stringResource(R.string.zmanim_reminder_set, offsetText(it * SECONDS)) }
     GroupRow(
         title = row.name,

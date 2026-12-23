@@ -216,10 +216,11 @@ object HebrewTimes {
 
     /** A part of day at [i] ("בערב", "אחר הצהריים"): the period and the index after it. */
     internal fun periodAt(words: List<String>, i: Int): Pair<PartOfDay, Int>? {
+        val first = SlotWords.key(words.getOrNull(i) ?: return null)
         for ((ws, p) in periods) {
-            if (i + ws.size > words.size) continue
+            if (ws[0] != first || i + ws.size > words.size) continue
             var ok = true
-            for (k in ws.indices) {
+            for (k in 1 until ws.size) {
                 if (SlotWords.key(words[i + k]) != ws[k]) {
                     ok = false
                     break
