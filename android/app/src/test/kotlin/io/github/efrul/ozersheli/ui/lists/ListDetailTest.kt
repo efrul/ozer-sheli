@@ -9,6 +9,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -95,6 +96,32 @@ class ListDetailTest {
         }
         compose.waitForIdle()
         assertEquals(listOf(listOf(2L, 1L, 3L, 4L, 5L)), reordered)
+    }
+
+    /** A finger that rests on the handle before it moves drags too: the long press that chooses is the row's. */
+    @Test
+    fun aLongPressOnTheHandleDrags() {
+        show()
+        val handle = compose.onAllNodesWithTag(DRAG_HANDLE_TAG, useUnmergedTree = true)[0]
+        handle.performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(1_500)
+        compose.onNodeWithText("אחד נבחר").assertDoesNotExist()
+        handle.performTouchInput {
+            repeat(10) { moveBy(Offset(0f, 18f)) }
+            up()
+        }
+        compose.waitForIdle()
+        assertEquals(listOf(listOf(2L, 1L, 3L, 4L, 5L)), reordered)
+        compose.onNodeWithText("אחד נבחר").assertDoesNotExist()
+    }
+
+    @Test
+    fun aTapOnTheHandleDoesNotCheckTheItem() {
+        show()
+        compose.onAllNodesWithTag(DRAG_HANDLE_TAG, useUnmergedTree = true)[0].performTouchInput { click() }
+        compose.waitForIdle()
+        assertEquals(emptyList<String>(), did)
+        assertEquals(emptyList<List<Long>>(), reordered)
     }
 
     @Test

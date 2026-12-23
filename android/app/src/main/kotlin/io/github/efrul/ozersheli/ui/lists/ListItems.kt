@@ -91,6 +91,9 @@ internal class ItemDrag(private val listState: LazyListState) {
         val order = ids ?: return
         offset += dy
         val visible = listState.layoutInfo.visibleItemsInfo
+        // Until the last change of places is laid out, the rows are known where they were before it.
+        val laidOut = visible.map { it.key }.filter { it in order }
+        if (laidOut != order.filter { it in laidOut }) return
         val current = visible.firstOrNull { it.key == id } ?: return
         val middle = current.offset + current.size / 2f + offset
         val target = visible.firstOrNull { info ->
@@ -107,7 +110,8 @@ internal class ItemDrag(private val listState: LazyListState) {
         draggingId ?: return null
         draggingId = null
         offset = 0f
-        return ids?.takeIf { it != items.map { item -> item.id } }
+        settle(items)
+        return ids
     }
 
     /** Shows [order] until the list has it, after a move made without a drag (TalkBack). */

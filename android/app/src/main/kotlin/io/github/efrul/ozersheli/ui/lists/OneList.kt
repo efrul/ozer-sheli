@@ -3,7 +3,6 @@
 package io.github.efrul.ozersheli.ui.lists
 
 import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
@@ -43,6 +42,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -66,6 +66,7 @@ import io.github.efrul.ozersheli.ui.common.EmptyState
 import io.github.efrul.ozersheli.ui.common.MicButton
 import io.github.efrul.ozersheli.ui.common.Selection
 import io.github.efrul.ozersheli.ui.common.TOOLS_ROOM
+import io.github.efrul.ozersheli.ui.common.dragByHandle
 import io.github.efrul.ozersheli.ui.common.rememberSelection
 
 /** What of the open list is not in its data: what is being chosen, and whether its quantities are being set. */
@@ -180,14 +181,10 @@ internal fun OneList(
                     onStep = { up: Boolean -> actions.onStep(item, up) }.takeIf { ui.counting && !choosing },
                     dragging = dragging,
                     handle = Modifier.pointerInput(item.id) {
-                        detectDragGestures(
-                            onDragStart = { drag.start(item.id, latestOpen) },
-                            onDrag = { change, amount ->
-                                change.consume()
-                                drag.drag(amount.y)
-                            },
-                            onDragEnd = { drag.end(latestOpen)?.let(onReorder) },
-                            onDragCancel = { drag.end(latestOpen)?.let(onReorder) },
+                        dragByHandle(
+                            onStart = { drag.start(item.id, latestOpen) },
+                            onDrag = { drag.drag(it.positionChange().y) },
+                            onEnd = { drag.end(latestOpen)?.let(onReorder) },
                         )
                     }.takeIf { still },
                 )

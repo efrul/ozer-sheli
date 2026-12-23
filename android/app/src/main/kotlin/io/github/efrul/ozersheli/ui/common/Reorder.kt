@@ -9,7 +9,7 @@ import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -36,6 +36,8 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
@@ -350,6 +352,8 @@ fun <K : Any> Modifier.reorderByLongPress(
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             val long = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
+            // By its handle.
+            if (reorder.held != null) return@awaitEachGesture
             val key = finds(long.position) ?: return@awaitEachGesture
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
             val root = own.root(long.position)
@@ -374,6 +378,29 @@ fun <K : Any> Modifier.reorderByLongPress(
     }
 }
 
+/**
+ * Drags from the moment the finger is down, as by a handle: [onStart] gets where it is, [onDrag] each move, and [onEnd]
+ * comes when it lifts. The press is taken, so the row under the handle answers neither a tap there nor a long press by
+ * a finger that rests before it moves.
+ */
+internal suspend fun PointerInputScope.dragByHandle(
+    onStart: (Offset) -> Unit,
+    onDrag: (PointerInputChange) -> Unit,
+    onEnd: () -> Unit,
+) = awaitEachGesture {
+    val down = awaitFirstDown(requireUnconsumed = false)
+    down.consume()
+    onStart(down.position)
+    try {
+        drag(down.id) { change ->
+            onDrag(change)
+            change.consume()
+        }
+    } finally {
+        onEnd()
+    }
+}
+
 /** The dots at the end of a row, by which it is dragged. */
 @Composable
 fun <K : Any> DragHandle(reorder: Reorder<K>, key: K, saved: List<K>, onDrop: (List<K>) -> Unit, tag: String) {
@@ -388,16 +415,14 @@ fun <K : Any> DragHandle(reorder: Reorder<K>, key: K, saved: List<K>, onDrop: (L
             .testTag(tag)
             .onPlaced { own.coordinates = it }
             .pointerInput(reorder, key) {
-                detectDragGestures(
-                    onDragStart = { reorder.hold(key, own.root(it), latest) },
-                    onDrag = { change, _ ->
-                        change.consume()
+                dragByHandle(
+                    onStart = { reorder.hold(key, own.root(it), latest) },
+                    onDrag = { change ->
                         if (reorder.drag(own.root(change.position))) {
                             haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                         }
                     },
-                    onDragEnd = { reorder.drop(latest)?.let(dropped) },
-                    onDragCancel = { reorder.drop(latest)?.let(dropped) },
+                    onEnd = { reorder.drop(latest)?.let(dropped) },
                 )
             },
     ) {
