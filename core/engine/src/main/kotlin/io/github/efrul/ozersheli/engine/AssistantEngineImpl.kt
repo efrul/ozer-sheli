@@ -832,9 +832,9 @@ class DefaultAssistantEngine(
         val glued = tool.params.keys.associateWith { name ->
             prefix?.let { DialogWords.gluedCount(tool, name, it) } ?: 0
         }
-        val typed = tool.params.entries.filter { (_, spec) -> !spec.type.slotType.isFreeForCorrection }
+        val typed = tool.params.entries.filter { (_, spec) -> !spec.type.slotType.takesAnyWords }
             .sortedByDescending { (name, _) -> glued.getValue(name) }
-        val free = tool.params.entries.filter { (_, spec) -> spec.type.slotType.isFreeForCorrection }
+        val free = tool.params.entries.filter { (_, spec) -> spec.type.slotType.takesAnyWords }
         val change = typed.firstNotNullOfOrNull { (name, spec) ->
             val value =
                 (
@@ -952,6 +952,18 @@ class DefaultAssistantEngine(
         return fresh.score >= config.executeThreshold && (fresh.specificity?.literalWords ?: 0) > 0
     }
 
+    /**
+     * Whether the reply [text] answers a question that takes any words, such as whom to call or what to write, although
+     * another tool reads it, as [fresh]. A request has words of its own and starts with them, so this is no request: only
+     * values ("בראשית כג" is a perek, "זוהר כהן" a book and a place in it), or a name from a list first ("תהילים פרק כ").
+     */
+    private fun isAnswer(text: String, fresh: Interpretation, asked: ParamSpec): Boolean {
+        if (!asked.type.slotType.takesAnyWords) return false
+        val said = text.trim()
+        return fresh.specificity?.literalWords == 0 ||
+            fresh.params.values.any { it is SlotValue.Enum && it.raw.isNotEmpty() && said.startsWith(it.raw) }
+    }
+
     /** The reply to a pending question; null when the reply is a new, confident request. */
     private suspend fun answer(pending: Question, text: String, now: LocalDateTime): Response? {
         val tool = registry.tool(pending.interpretation.toolId)?.tool ?: return null
@@ -965,7 +977,8 @@ class DefaultAssistantEngine(
         }
         val context = recognition(now, tool.id)
         val fresh = recognize(text, context).firstOrNull()
-        if (fresh != null && fresh.toolId != tool.id && fresh.score >= config.executeThreshold) {
+        val other = fresh?.takeIf { it.toolId != tool.id && it.score >= config.executeThreshold }
+        if (other != null && !isAnswer(text, other, spec)) {
             question = null
             return null
         }
@@ -1804,6 +1817,6 @@ internal class Summaries(private val registry: SkillRegistry) {
 }
 
 /** Free values take any words, so a correction tries them last, and only when the tool has one. */
-private val SlotType.isFreeForCorrection: Boolean
+private val SlotType.takesAnyWords: Boolean
     get() = this == SlotType.TEXT || this == SlotType.EXPRESSION || this == SlotType.URL || this == SlotType.CONTACT ||
         this == SlotType.APP || this == SlotType.PLACE || this == SlotType.LIST
