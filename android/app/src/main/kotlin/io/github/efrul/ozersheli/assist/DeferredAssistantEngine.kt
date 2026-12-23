@@ -26,8 +26,9 @@ import java.util.concurrent.atomic.AtomicReference
  * compiling their templates takes too long for the main thread, where the assistant window and the screens are
  * created. A request that comes before the engine is ready waits for it.
  *
- * [reload] builds a new engine after packs are installed or removed; requests use it once it is ready, and the
- * dialog state of the old one (a pending question, the undo stack) is dropped with it.
+ * [reload] builds a new engine after packs are installed or removed, or the user's places got other names; requests use
+ * it once it is ready, and a pending question of the old one is dropped with it. What can be undone stays when [create]
+ * gives every engine the same `UndoStack`.
  *
  * [explain] gives a clearer text than the tool's own for a failure's reason ([Failures]), or null to keep the tool's;
  * what is shown and what is said are then the same.

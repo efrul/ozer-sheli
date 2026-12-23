@@ -73,7 +73,7 @@ class SkillsIndexTest {
         val registry = EngineFactory(app.assets, graph.packStore, NluConfig()).loadRegistry().registry
         val recognizer = RuleRecognizer(registry.intentSpecs(), registry.globalLexicon, NluConfig(), strict = false)
         val tester = PackTester(recognizer, toolLookup = { registry.tool(it)?.tool })
-        val plural = PluralSentences(registry.globalLexicon)
+        val plural = PluralSentences(registry)
         val shown = graph.skills.outline()
         for (pack in registry.packs.map { it.pack }) {
             val sentences = shown.skill(pack.id)?.allSentences.orEmpty().associate { it.toolId to it.text }
@@ -97,11 +97,14 @@ class SkillsIndexTest {
         }
     }
 
-    /** "אפשר גם לומר" in settings and on the skills screen: every tool named there has a sentence that passes. */
+    /**
+     * "אפשר גם לומר" in settings and on the skills screen: every tool named there has a sentence that passes. Whether it
+     * can be asked on this phone is another matter (SentencesHereTest).
+     */
     @Test
     fun `every screen's also-say tool has a sentence`() = runTest {
         for (tool in AlsoSayTools.SETTINGS.values + AlsoSayTools.SKILLS) {
-            val sentence = graph.skills.sentenceFor(tool)
+            val sentence = graph.skills.catalog().sentenceFor(tool)
             assertNotNull("no sentence of $tool passes", sentence)
         }
     }

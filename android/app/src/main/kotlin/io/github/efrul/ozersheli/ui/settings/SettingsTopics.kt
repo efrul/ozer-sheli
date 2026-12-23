@@ -10,21 +10,25 @@ import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
 import io.github.efrul.ozersheli.ui.navigation.AutomationsRoute
 import io.github.efrul.ozersheli.ui.navigation.CustomizeRoute
+import io.github.efrul.ozersheli.ui.navigation.HomeSetupRoute
 import io.github.efrul.ozersheli.ui.navigation.PacksRoute
+import io.github.efrul.ozersheli.ui.navigation.PhoneIconsRoute
 import io.github.efrul.ozersheli.ui.skills.normalizeForSearch
 import kotlinx.serialization.Serializable
 
 /**
  * The topics of settings (docs/design/screens.md §12, "הגדרות לפי נושאים", U27), in the order of the list. [HOME],
- * [AUTOMATIONS] and [SKILLS] open screens of their own; the others are pages of settings. [ADVANCED] is a page inside
- * [PRIVACY], and is not in the list.
+ * [DASHBOARD], [ICONS], [AUTOMATIONS] and [SKILLS] open screens of their own; the others are pages of settings.
+ * [ADVANCED] is a page inside [PRIVACY], and is not in the list.
  */
 enum class SettingsTopic(@DrawableRes val icon: Int, @StringRes val title: Int, val parent: SettingsTopic? = null) {
     VOICE(OzerIcons.Mic, R.string.settings_topic_voice),
     DEFAULTS(OzerIcons.Grid, R.string.settings_topic_defaults),
     HOME(OzerIcons.Palette, R.string.settings_topic_home),
+    DASHBOARD(OzerIcons.Home, R.string.settings_topic_dashboard),
+    ICONS(OzerIcons.Apps, R.string.settings_topic_icons),
     AUTOMATIONS(OzerIcons.Bolt, R.string.settings_topic_automations),
-    CALENDAR(OzerIcons.Schedule, R.string.settings_topic_calendar),
+    CALENDAR(OzerIcons.Month, R.string.settings_topic_calendar),
     SKILLS(OzerIcons.Extension, R.string.settings_topic_skills),
     PRIVACY(OzerIcons.Shield, R.string.settings_topic_privacy),
     ABOUT(OzerIcons.Info, R.string.settings_topic_about),
@@ -34,7 +38,7 @@ enum class SettingsTopic(@DrawableRes val icon: Int, @StringRes val title: Int, 
     companion object {
         /** The groups of the list: how the assistant behaves, what it works with, and the app itself. */
         val groups: List<List<SettingsTopic>> = listOf(
-            listOf(VOICE, DEFAULTS, HOME),
+            listOf(VOICE, DEFAULTS, HOME, DASHBOARD, ICONS),
             listOf(AUTOMATIONS, CALENDAR, SKILLS),
             listOf(PRIVACY, ABOUT),
         )
@@ -126,9 +130,31 @@ val SETTINGS_SEARCH: List<SettingsSearchEntry> = listOf(
     SettingsSearchEntry(R.string.settings_default_messages, R.string.settings_default_apps, SettingsTopic.DEFAULTS),
     SettingsSearchEntry(R.string.settings_default_calendar, R.string.settings_default_apps, SettingsTopic.DEFAULTS),
     SettingsSearchEntry(R.string.settings_direct_calls, R.string.settings_direct_calls_body, SettingsTopic.DEFAULTS),
-    SettingsSearchEntry(R.string.settings_place_home, null, SettingsTopic.DEFAULTS),
-    SettingsSearchEntry(R.string.settings_place_work, null, SettingsTopic.DEFAULTS),
+    SettingsSearchEntry(R.string.settings_place_home, R.string.settings_places, SettingsTopic.DEFAULTS),
+    SettingsSearchEntry(R.string.settings_place_work, R.string.settings_places, SettingsTopic.DEFAULTS),
+    SettingsSearchEntry(R.string.place_add, R.string.settings_places, SettingsTopic.DEFAULTS),
     SettingsSearchEntry(R.string.customize_title, R.string.settings_appearance_body, SettingsTopic.HOME),
+    SettingsSearchEntry(R.string.home_setup_order, R.string.home_arrange_title, SettingsTopic.DASHBOARD),
+    SettingsSearchEntry(R.string.home_suggested, R.string.home_setup_suggested, SettingsTopic.DASHBOARD),
+    SettingsSearchEntry(R.string.home_quick, R.string.home_setup_content, SettingsTopic.DASHBOARD),
+    SettingsSearchEntry(R.string.home_stats, R.string.home_setup_content, SettingsTopic.DASHBOARD),
+    SettingsSearchEntry(R.string.phone_icons_icons, R.string.phone_icons_hint, SettingsTopic.ICONS),
+    SettingsSearchEntry(R.string.phone_icons_widgets, R.string.phone_icons_hint, SettingsTopic.ICONS),
+    SettingsSearchEntry(R.string.settings_calendar_dates, R.string.settings_calendar_words, SettingsTopic.CALENDAR),
+    SettingsSearchEntry(R.string.settings_calendar_pick, R.string.settings_calendar_words, SettingsTopic.CALENDAR),
+    SettingsSearchEntry(
+        R.string.settings_calendar_device,
+        R.string.settings_calendar_device_body,
+        SettingsTopic.CALENDAR,
+    ),
+    SettingsSearchEntry(
+        R.string.settings_calendar_reminders,
+        R.string.settings_calendar_reminders_body,
+        SettingsTopic.CALENDAR,
+    ),
+    SettingsSearchEntry(R.string.alert_style_title, R.string.settings_alerts_words, SettingsTopic.CALENDAR),
+    SettingsSearchEntry(R.string.settings_calendar_alert, null, SettingsTopic.CALENDAR),
+    SettingsSearchEntry(R.string.settings_open_calendar, null, SettingsTopic.CALENDAR),
     SettingsSearchEntry(R.string.settings_zmanim_city, null, SettingsTopic.CALENDAR),
     SettingsSearchEntry(R.string.settings_home_chip, null, SettingsTopic.CALENDAR),
     SettingsSearchEntry(R.string.settings_open_zmanim, null, SettingsTopic.CALENDAR),
@@ -174,10 +200,16 @@ fun searchSettings(query: String, text: (Int) -> String): List<SettingsSearchEnt
 @Serializable
 data class SettingsTopicRoute(val topic: String)
 
-/** Opens the settings of [topic]: its page in the settings, or the screen of its own that some topics have. */
-fun NavController.openSettings(topic: SettingsTopic) = when (topic) {
-    SettingsTopic.HOME -> navigate(CustomizeRoute)
-    SettingsTopic.AUTOMATIONS -> navigate(AutomationsRoute)
-    SettingsTopic.SKILLS -> navigate(PacksRoute)
-    else -> navigate(SettingsTopicRoute(topic.name))
-}
+/** Where the settings of a topic are: its page in the settings, or the screen of its own that some topics have. */
+val SettingsTopic.route: Any
+    get() = when (this) {
+        SettingsTopic.HOME -> CustomizeRoute
+        SettingsTopic.DASHBOARD -> HomeSetupRoute
+        SettingsTopic.ICONS -> PhoneIconsRoute
+        SettingsTopic.AUTOMATIONS -> AutomationsRoute
+        SettingsTopic.SKILLS -> PacksRoute
+        else -> SettingsTopicRoute(name)
+    }
+
+/** Opens the settings of [topic]. */
+fun NavController.openSettings(topic: SettingsTopic) = navigate(topic.route)

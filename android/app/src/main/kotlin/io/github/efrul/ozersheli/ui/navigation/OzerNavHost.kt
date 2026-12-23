@@ -17,8 +17,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,8 +30,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
@@ -50,17 +56,13 @@ import io.github.efrul.ozersheli.actions.routeOf
 import io.github.efrul.ozersheli.actions.runAction
 import io.github.efrul.ozersheli.assist.AccessPrompt
 import io.github.efrul.ozersheli.assist.AssistantController
-import io.github.efrul.ozersheli.assist.AssistantEvent
 import io.github.efrul.ozersheli.assist.AssistantPhase
-import io.github.efrul.ozersheli.assist.ChipKeys
 import io.github.efrul.ozersheli.assist.ResultAction
-import io.github.efrul.ozersheli.assist.autoCloseMillis
 import io.github.efrul.ozersheli.assist.createMenuItems
-import io.github.efrul.ozersheli.assist.runChipAction
 import io.github.efrul.ozersheli.assist.speechInput
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
+import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.prefs.DarkMode
-import io.github.efrul.ozersheli.data.prefs.HomeLayout
 import io.github.efrul.ozersheli.data.prefs.HomeStat
 import io.github.efrul.ozersheli.designsystem.theme.ColorSource
 import io.github.efrul.ozersheli.designsystem.theme.ContrastLevel
@@ -71,7 +73,6 @@ import io.github.efrul.ozersheli.platform.Access
 import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.ScreenTime
 import io.github.efrul.ozersheli.platform.SystemSettings
-import io.github.efrul.ozersheli.stt.SpeechError
 import io.github.efrul.ozersheli.ui.about.COMPONENTS
 import io.github.efrul.ozersheli.ui.about.LicenseScreen
 import io.github.efrul.ozersheli.ui.about.LicensesScreen
@@ -82,6 +83,13 @@ import io.github.efrul.ozersheli.ui.automations.AutomationPageDestination
 import io.github.efrul.ozersheli.ui.automations.AutomationsDestination
 import io.github.efrul.ozersheli.ui.calendar.CalendarDestination
 import io.github.efrul.ozersheli.ui.calendar.EventDestination
+import io.github.efrul.ozersheli.ui.calendar.LocalDateAsking
+import io.github.efrul.ozersheli.ui.calendar.rememberDateAsking
+import io.github.efrul.ozersheli.ui.common.LocalAlertStyle
+import io.github.efrul.ozersheli.ui.common.LocalMessages
+import io.github.efrul.ozersheli.ui.common.LocalSpeechInput
+import io.github.efrul.ozersheli.ui.common.Messages
+import io.github.efrul.ozersheli.ui.common.OzerSnackbarHost
 import io.github.efrul.ozersheli.ui.common.rememberAccessRequest
 import io.github.efrul.ozersheli.ui.customize.CustomizeActions
 import io.github.efrul.ozersheli.ui.customize.CustomizeScreen
@@ -92,17 +100,21 @@ import io.github.efrul.ozersheli.ui.history.HistoryScreen
 import io.github.efrul.ozersheli.ui.history.HistoryViewModel
 import io.github.efrul.ozersheli.ui.home.HomeActions
 import io.github.efrul.ozersheli.ui.home.HomeScreen
+import io.github.efrul.ozersheli.ui.home.HomeSetupDestination
 import io.github.efrul.ozersheli.ui.home.HomeViewModel
+import io.github.efrul.ozersheli.ui.home.SuggestionsDestination
+import io.github.efrul.ozersheli.ui.icons.PhoneIconsDestination
 import io.github.efrul.ozersheli.ui.lists.ListsDestination
 import io.github.efrul.ozersheli.ui.notes.NoteEditorDestination
-import io.github.efrul.ozersheli.ui.notes.NotesScreen
-import io.github.efrul.ozersheli.ui.notes.NotesViewModel
-import io.github.efrul.ozersheli.ui.notes.VoiceSearch
+import io.github.efrul.ozersheli.ui.notes.NotesDestination
 import io.github.efrul.ozersheli.ui.onboarding.OnboardingActions
 import io.github.efrul.ozersheli.ui.onboarding.OnboardingGrants
 import io.github.efrul.ozersheli.ui.onboarding.OnboardingScreen
 import io.github.efrul.ozersheli.ui.onboarding.OnboardingStep
 import io.github.efrul.ozersheli.ui.packs.PackImportSheet
+import io.github.efrul.ozersheli.ui.places.PlaceActions
+import io.github.efrul.ozersheli.ui.places.rememberLocating
+import io.github.efrul.ozersheli.ui.places.showOnMap
 import io.github.efrul.ozersheli.ui.reminders.ReminderDraft
 import io.github.efrul.ozersheli.ui.reminders.ReminderEditorDialog
 import io.github.efrul.ozersheli.ui.reminders.RemindersScreen
@@ -123,7 +135,6 @@ import io.github.efrul.ozersheli.ui.updates.UpdatesViewModel
 import io.github.efrul.ozersheli.ui.zmanim.ZmanimDestination
 import io.github.efrul.ozersheli.updates.UpdateSources
 import io.github.efrul.ozersheli.widgets.WidgetIntents
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -143,6 +154,7 @@ fun OzerNavHost(
     onImportHandled: () -> Unit = {},
 ) {
     val nav = rememberNavController()
+    val trying = remember(assistant) { AssistantTry(assistant) }
     // The graph is built once, so its screens read here what may change later.
     val currentImport by rememberUpdatedState(pendingImport)
     val currentOnImportHandled by rememberUpdatedState(onImportHandled)
@@ -165,36 +177,22 @@ fun OzerNavHost(
             }
         }
         composable<NotesRoute> {
-            val vm = viewModel { NotesViewModel(graph) }
-            val state by vm.state.collectAsStateWithLifecycle()
-            val context = LocalContext.current
-            val voice = remember { VoiceSearch(graph.speechInput(context), onText = vm::setQuery) }
-            DisposableEffect(voice) { onDispose { voice.release() } }
-            val mic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-                if (granted) voice.listen() else voice.denied()
-            }
-            NotesScreen(
-                state = state,
-                onQueryChange = vm::setQuery,
+            NotesDestination(
+                graph,
                 onOpen = { nav.navigate(NoteRoute(it.id)) },
                 onNew = { nav.navigate(NoteRoute()) },
                 onBack = { nav.navigateUp() },
-                onFilter = vm::setFilter,
-                onToggleLayout = { vm.setAsList(!state.asList) },
-                listening = voice.listening,
-                onMic = {
-                    val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-                        PackageManager.PERMISSION_GRANTED
-                    if (voice.listening || granted) voice.toggle() else mic.launch(Manifest.permission.RECORD_AUDIO)
-                },
-                voiceError = voice.error,
-                onVoiceErrorShown = voice::errorShown,
             )
         }
         composable<NoteRoute> { entry ->
-            NoteEditorDestination(graph, entry.toRoute<NoteRoute>().id, onBack = { nav.navigateUp() })
+            NoteEditorDestination(
+                graph,
+                entry.toRoute<NoteRoute>().id,
+                onBack = { nav.navigateUp() },
+                onOpen = { nav.navigate(NoteRoute(it)) },
+            )
         }
-        composable<RemindersRoute> { entry -> RemindersDestination(graph, entry.toRoute<RemindersRoute>().create, nav) }
+        composable<RemindersRoute> { entry -> RemindersDestination(graph, entry.toRoute(), nav) }
         composable<ListsRoute> { entry ->
             ListsDestination(graph, onBack = { nav.navigateUp() }, create = entry.toRoute<ListsRoute>().create)
         }
@@ -203,6 +201,9 @@ fun OzerNavHost(
             ListsDestination(graph, onBack = { nav.navigateUp() }, start = route.id, focusAdd = route.focusAdd)
         }
         composable<CustomizeRoute> { CustomizeDestination(graph, nav) }
+        composable<HomeSetupRoute> { HomeSetupDestination(graph, nav) }
+        composable<SuggestionsRoute> { SuggestionsDestination(graph, nav) }
+        composable<PhoneIconsRoute> { PhoneIconsDestination(graph, nav) }
         composable<OnboardingRoute> { OnboardingDestination(graph, nav) }
         composable<SettingsRoute> { SettingsDestination(graph, nav) }
         composable<SettingsTopicRoute> { entry ->
@@ -214,7 +215,7 @@ fun OzerNavHost(
             LicensesScreen(onOpen = { nav.navigate(LicenseRoute(it.name)) }, onBack = { nav.navigateUp() })
         }
         composable<LicenseRoute> { entry -> LicenseDestination(entry.toRoute<LicenseRoute>().name, nav) }
-        composable<HistoryRoute> { HistoryDestination(graph, assistant, nav) }
+        composable<HistoryRoute> { HistoryDestination(graph, trying, nav) }
         composable<AutomationsRoute> { AutomationsDestination(graph, nav) }
         composable<AutomationEditRoute> { entry ->
             AutomationPageDestination(graph, nav, sentence = entry.toRoute<AutomationEditRoute>().idea)
@@ -238,23 +239,36 @@ fun OzerNavHost(
             )
         }
         composable<CalendarRoute> { entry ->
+            val added by entry.savedStateHandle.getStateFlow(ADDED_ON, "").collectAsStateWithLifecycle()
             CalendarDestination(
                 graph,
                 onBack = { nav.navigateUp() },
                 onAdd = { nav.navigate(EventRoute(date = it.toString())) },
                 onEdit = { nav.navigate(EventRoute(id = it)) },
-                onReminders = { nav.navigate(RemindersRoute()) },
+                onReminder = { nav.navigate(RemindersRoute(id = it)) },
                 onZmanim = { nav.navigate(ZmanimRoute(date = it.toString())) },
+                onSettings = { nav.openSettings(SettingsTopic.CALENDAR) },
                 start = rememberDay(entry.toRoute<CalendarRoute>().date),
+                added = rememberDay(added),
+                onAddedShown = { entry.savedStateHandle[ADDED_ON] = "" },
             )
         }
         composable<EventRoute> { entry ->
             val route = entry.toRoute<EventRoute>()
-            EventDestination(graph, route.id, rememberDay(route.date), onClose = { nav.navigateUp() })
+            EventDestination(
+                graph,
+                route.id,
+                rememberDay(route.date),
+                onClose = { nav.navigateUp() },
+                onSaved = { day ->
+                    nav.previousBackStackEntry?.savedStateHandle?.set(ADDED_ON, day.toString())
+                    nav.navigateUp()
+                },
+            )
         }
         skillsScreens(
             graph,
-            assistant,
+            trying,
             nav,
             pendingImport = { currentImport },
             onImportHandled = { currentOnImportHandled() },
@@ -275,43 +289,78 @@ fun OzerNavHost(
         if (startedOnLink) {
             startedOnLink = false
         } else {
-            nav.openOverDashboard(route)
+            // A screen that a request tried from another one opened: "back" leads to where it was tried.
+            if (trying.on && route != HomeRoute) {
+                nav.navigate(route) { launchSingleTop = true }
+                trying.leave()
+            } else {
+                nav.openOverDashboard(route)
+                trying.close()
+            }
             fromOutside = nav.currentBackStackEntry?.id
         }
         onDeepLinkHandled()
     }
     val look by graph.appearance.collectAsStateWithLifecycle()
-    Box(propagateMinConstraints = true) {
-        KeptDashboard(
-            nav = nav,
-            fade = fade,
-            look = look,
-            // Not with a card open, which has a field, a microphone or a clock of its own. And not under a link: a dialog
-            // of the dashboard is a window, and would stay above the screen that the link opened.
-            stays = { assistant.state.value.let { it.phase == AssistantPhase.IDLE && !it.createOpen } && !atOnce() },
-        ) { HomeDestination(graph, assistant, nav) }
-        NavHost(
-            navController = nav,
-            graph = nav.graph,
-            enterTransition = { if (targetState.id == fromOutside) EnterTransition.None else screenFadeIn },
-            exitTransition = { if (targetState.id == fromOutside) ExitTransition.None else screenFadeOut },
-            popEnterTransition = { screenFadeIn },
-            popExitTransition = { screenFadeOut },
-        )
+    val alertStyle by graph.settings.alertStyle.collectAsStateWithLifecycle(AlertStyle.SOUND)
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val messages = remember(scope) { Messages(scope) }
+    CompositionLocalProvider(
+        LocalMessages provides messages,
+        LocalDateAsking provides rememberDateAsking(graph),
+        LocalAlertStyle provides alertStyle,
+        LocalSpeechInput provides remember { { graph.speechInput(context) } },
+    ) {
+        Box(propagateMinConstraints = true) {
+            KeptDashboard(
+                nav = nav,
+                fade = fade,
+                look = look,
+                // Not with a card open, which has a field, a microphone or a clock of its own. And not under a link: a
+                // dialog of the dashboard is a window, and would stay above the screen that the link opened.
+                stays = {
+                    val card = assistant.state.value
+                    card.phase == AssistantPhase.IDLE && !card.createOpen && !atOnce()
+                },
+            ) { HomeDestination(graph, assistant, nav) }
+            NavHost(
+                navController = nav,
+                graph = nav.graph,
+                enterTransition = { if (targetState.id == fromOutside) EnterTransition.None else screenFadeIn },
+                exitTransition = { if (targetState.id == fromOutside) ExitTransition.None else screenFadeOut },
+                popEnterTransition = { screenFadeIn },
+                popExitTransition = { screenFadeOut },
+            )
+        }
+        // Over what floats at the end of a screen: "+", or the assistant's bar on the dashboard.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
+                .padding(bottom = MESSAGES_ABOVE),
+            contentAlignment = Alignment.BottomCenter,
+        ) { OzerSnackbarHost(messages.host) }
+        AssistantHere(graph, assistant, nav, trying)
     }
 }
 
+private val MESSAGES_ABOVE = 88.dp
+
 /**
- * Opens [route] with only the dashboard under it, where "back" leads. Settings that are already open stay: they take
- * the file to import, and it would be lost if new ones opened in their place.
+ * Opens [route] with only the dashboard under it, where "back" leads. A packs screen that is already open stays: it takes
+ * the file to import, and it would be lost if a new one opened in its place.
  */
 private fun NavController.openOverDashboard(route: Any) {
-    if (route == SettingsRoute && currentDestination?.hasRoute<SettingsRoute>() == true) return
+    if (route == PacksRoute && currentDestination?.hasRoute<PacksRoute>() == true) return
     navigate(route) {
         popUpTo<HomeRoute>()
         launchSingleTop = true
     }
 }
+
+/** Where the event editor leaves, for the calendar under it, the day of the event it saved. */
+private const val ADDED_ON = "added_on"
 
 /**
  * The day that a route carries as text, or null when it carries none; the same object for as long as the text is the
@@ -333,11 +382,19 @@ private val screenFadeOut = fadeOut(tween(FADE_OUT))
 private fun ActionEditDestination(graph: AppGraph, id: String?, said: String?, nav: NavController) {
     val vm = viewModel(key = "action-${id ?: "new"}-${said.orEmpty()}") { ActionEditViewModel(graph, id, said) }
     val state by vm.state.collectAsStateWithLifecycle()
+    val tools by vm.tools.collectAsStateWithLifecycle()
+    val grant = rememberAccessRequest(onAnswer = vm::refresh)
+    LifecycleResumeEffect(vm) {
+        vm.refresh()
+        onPauseOrDispose { }
+    }
     LaunchedEffect(state.done) { if (state.done) nav.popBackStack() }
     ActionEditScreen(
         draft = state,
+        tools = tools,
         actions = ActionEditActions(
             onName = vm::setName,
+            onIcon = vm::setIcon,
             onChoose = vm::choose,
             onRequest = vm::setRequest,
             onSwitchMode = vm::setSwitchMode,
@@ -345,6 +402,8 @@ private fun ActionEditDestination(graph: AppGraph, id: String?, said: String?, n
             onInTile = vm::setInTile,
             onInShortcut = vm::setInShortcut,
             onShowWhen = vm::setShowWhen,
+            onGrant = grant,
+            preview = vm::preview,
             onTry = vm::tryIt,
             onTried = vm::clearTried,
             onSave = vm::save,
@@ -354,22 +413,18 @@ private fun ActionEditDestination(graph: AppGraph, id: String?, said: String?, n
     )
 }
 
-/** History: a request runs again, or is fixed, in the assistant on the dashboard. */
+/** History: a request runs again, or is fixed, in the assistant over it. */
 @Composable
-private fun HistoryDestination(graph: AppGraph, assistant: AssistantController, nav: NavController) {
+private fun HistoryDestination(graph: AppGraph, trying: AssistantTry, nav: NavController) {
     val context = LocalContext.current
     val vm = viewModel { HistoryViewModel(graph) }
     val state by vm.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    fun backHome(then: () -> Unit) {
-        nav.popBackStack(HomeRoute, inclusive = false)
-        then()
-    }
     HistoryScreen(
         state = state,
         actions = HistoryActions(
-            onRunAgain = { row -> backHome { assistant.runAgain(row.text, row.toolId) } },
-            onFix = { row -> backHome { assistant.startTyping(row.text) } },
+            onRunAgain = { row -> trying.start { runAgain(row.text, row.toolId) } },
+            onFix = { row -> trying.start { startTyping(row.text) } },
             onDelete = { row -> vm.delete(row.id) },
             onExport = { scope.launch { context.startActivity(vm.export()) } },
             onClear = vm::clear,
@@ -385,68 +440,24 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
     val scope = rememberCoroutineScope()
     val vm = viewModel { HomeViewModel(graph) }
     val state by vm.state.collectAsStateWithLifecycle()
-    val assistantState by assistant.state.collectAsStateWithLifecycle()
-    val level by assistant.level.collectAsStateWithLifecycle()
+    val host = rememberAssistantHost(graph, assistant, nav)
     // The suggested actions are the tiles above (docs/design/screens.md §1), so the dock shows no chips of its own;
     // "+" opens the menu of things to create.
     val create = remember { createMenuItems(context) }
-    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) assistant.startListening() else assistant.showSpeechError(SpeechError.PERMISSION)
-    }
-    // A card's access button: once the permission is granted, the request that needed it runs again.
-    val activity = LocalActivity.current
-    val accessPrompt = remember { AccessPrompt() }
-    val access = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
-        // Location asks for precise and approximate together; either one is enough.
-        val granted = answers.values.any { it }
-        val next = accessPrompt.onResult(granted) { permission ->
-            activity != null && ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
-        }
-        when (next) {
-            AccessPrompt.Next.RERUN -> assistant.rerun()
-            AccessPrompt.Next.SETTINGS -> SystemSettings.openAppDetails(context)
-            AccessPrompt.Next.NOTHING -> Unit
-        }
-    }
-    fun hasMic() = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-        PackageManager.PERMISSION_GRANTED
-
     LifecycleResumeEffect(Unit) {
         vm.refreshDevice()
-        // Behind another screen or app the card cannot be seen, and the microphone does not open for it.
-        assistant.inSight = true
-        onPauseOrDispose { assistant.inSight = false }
-    }
-    LaunchedEffect(assistantState.result) {
-        val result = assistantState.result
-        if (result?.autoClose == true) {
-            delay(autoCloseMillis(context, result))
-            assistant.reset()
-        }
-    }
-    BackHandler(enabled = assistantState.phase != AssistantPhase.IDLE || assistantState.createOpen) {
-        assistant.reset()
-    }
-
-    fun openResult(toolId: String?) {
-        when (toolId?.substringBefore('.')) {
-            "notes" -> nav.navigate(NotesRoute)
-            "reminders", "reminder" -> nav.navigate(RemindersRoute())
-            "lists", "list" -> nav.navigate(ListsRoute())
-        }
-        assistant.reset()
+        onPauseOrDispose { }
     }
 
     HomeScreen(
         state = state,
-        assistant = assistantState,
-        level = { level },
+        assistant = host.state,
+        level = host.level,
         createItems = create,
         actions = HomeActions(
             onSettings = { nav.navigate(SettingsRoute) },
             onSkills = { nav.navigate(SkillsRoute) },
             onCalendar = { nav.navigate(CalendarRoute()) },
-            onCustomize = { nav.navigate(CustomizeRoute) },
             onHistory = { nav.navigate(HistoryRoute) },
             onSetDefaultAssistant = { SystemSettings.openDefaultAssistant(context) },
             onWelcome = { nav.navigate(OnboardingRoute) },
@@ -460,7 +471,7 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
                 }
             },
             onHideSuggestion = vm::hide,
-            onUnhideSuggestion = vm::unhide,
+            onEditSuggestions = { nav.navigate(SuggestionsRoute) },
             onQuick = { action ->
                 scope.launch {
                     graph.runAction(assistant, action, InputSource.TYPED) { screen ->
@@ -506,10 +517,18 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
                 }
             },
             onSetStats = vm::setStats,
+            onSetOrder = vm::setOrder,
+            onShowSection = vm::setShown,
             onAlarms = { SystemSettings.openAlarms(context) },
             onOpenEvent = { event ->
-                runCatching {
-                    context.startActivity(WidgetIntents.openCalendarEvent(context, event.id, event.begin, event.end))
+                if (event.own) {
+                    nav.navigate(EventRoute(event.id))
+                } else {
+                    runCatching {
+                        context.startActivity(
+                            WidgetIntents.openCalendarEvent(context, event.id, event.begin, event.end),
+                        )
+                    }
                 }
             },
             onAsk = { assistant.submitText(it) },
@@ -517,84 +536,28 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
             onOpenAutomation = { nav.navigate(AutomationRoute(it)) },
             onToggleAutomation = vm::setAutomationEnabled,
         ),
-        onAssistantEvent = { event ->
-            when (event) {
-                is AssistantEvent.TextChange -> assistant.onTextChange(event.text)
-
-                AssistantEvent.Submit -> assistant.submitTyped()
-
-                AssistantEvent.FieldClick -> assistant.startTyping()
-
-                AssistantEvent.Plus -> assistant.onPlus()
-
-                AssistantEvent.Mic -> if (assistantState.phase == AssistantPhase.LISTENING || hasMic()) {
-                    assistant.onMic()
-                } else {
-                    micPermission.launch(Manifest.permission.RECORD_AUDIO)
-                }
-
-                is AssistantEvent.Chip -> when {
-                    event.chip.key == ChipKeys.NEW_LIST -> {
-                        assistant.reset()
-                        nav.navigate(ListsRoute(create = true))
-                    }
-
-                    event.chip.key.startsWith(ChipKeys.ACTION) -> scope.launch {
-                        graph.runChipAction(assistant, context, event.chip)
-                    }
-
-                    else -> assistant.onChip(event.chip)
-                }
-
-                is AssistantEvent.Option -> assistant.onOption(event.option)
-
-                is AssistantEvent.Action -> if (!assistant.onAction(event.action)) {
-                    when (event.action) {
-                        ResultAction.OPEN -> openResult(assistantState.result?.toolId)
-
-                        ResultAction.SPEECH_SETTINGS -> {
-                            assistant.reset()
-                            nav.navigate(SettingsRoute)
-                        }
-
-                        ResultAction.GRANT_MIC -> micPermission.launch(Manifest.permission.RECORD_AUDIO)
-
-                        ResultAction.NOTIFICATION_ACCESS -> {
-                            assistant.reset()
-                            context.startActivity(AndroidNotifications.accessIntent(context))
-                        }
-
-                        else -> event.action.permission?.let { p ->
-                            accessPrompt.ask(p) { access.launch(ResultAction.request(it)) }
-                        }
-                    }
-                }
-
-                AssistantEvent.Reading -> assistant.keepOpen()
-
-                AssistantEvent.Dismiss -> assistant.reset()
-
-                // The dashboard is the app: nothing to open.
-                AssistantEvent.OpenApp -> Unit
-            }
-        },
+        onAssistantEvent = host.onEvent,
     )
 }
 
 @Composable
-private fun RemindersDestination(graph: AppGraph, create: Boolean, nav: NavController) {
+private fun RemindersDestination(graph: AppGraph, route: RemindersRoute, nav: NavController) {
     val context = LocalContext.current
     val vm = viewModel { RemindersViewModel(graph) }
     val state by vm.state.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<ReminderDraft?>(null) }
-    var createHandled by rememberSaveable { mutableStateOf(false) }
+    var opened by rememberSaveable { mutableStateOf(false) }
     val notifications =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshPermissions() }
-    LaunchedEffect(create) {
-        if (create && !createHandled) {
-            createHandled = true
-            editing = ReminderDraft.new(LocalDateTime.now(graph.clock))
+    LaunchedEffect(route) {
+        if (opened) return@LaunchedEffect
+        val now = LocalDateTime.now(graph.clock)
+        val date = runCatching { LocalDate.parse(route.date) }.getOrNull()
+        when {
+            route.create -> editing = if (date == null) ReminderDraft.new(now) else ReminderDraft.on(date, now)
+            route.id > 0L -> editing = graph.reminders.get(route.id)?.let { ReminderDraft.of(it, graph.clock.zone) }
         }
+        opened = true
     }
     LifecycleResumeEffect(Unit) {
         vm.refreshPermissions()
@@ -614,6 +577,7 @@ private fun RemindersDestination(graph: AppGraph, create: Boolean, nav: NavContr
                 hebrewRule = row.hebrewRule,
                 hebrewDay = row.hebrewDay,
                 hebrewMonth = row.hebrewMonth,
+                alertStyle = row.alertStyle,
             )
         },
         onDelete = { vm.delete(it.id) },
@@ -629,6 +593,7 @@ private fun RemindersDestination(graph: AppGraph, create: Boolean, nav: NavContr
             }
         },
         onBack = { nav.navigateUp() },
+        onSettings = { nav.openSettings(SettingsTopic.CALENDAR) },
     )
     editing?.let { draft ->
         ReminderEditorDialog(
@@ -647,7 +612,6 @@ private fun RemindersDestination(graph: AppGraph, create: Boolean, nav: NavContr
 private fun CustomizeDestination(graph: AppGraph, nav: NavController) {
     val vm = viewModel { CustomizeViewModel(graph.settings) }
     val appearance by graph.appearance.collectAsStateWithLifecycle()
-    val homeLayout by graph.settings.homeLayout.collectAsStateWithLifecycle(HomeLayout())
     val look = appearance.toPreset()
     val dark = when (appearance.darkMode) {
         DarkMode.SYSTEM -> isSystemInDarkTheme()
@@ -669,7 +633,6 @@ private fun CustomizeDestination(graph: AppGraph, nav: NavController) {
             font = look.font,
             density = look.spacing,
             reducedMotion = look.motion == MotionStyle.REDUCED,
-            homeLayout = homeLayout,
             addressForm = appearance.addressForm,
         ),
         actions = CustomizeActions(
@@ -681,8 +644,6 @@ private fun CustomizeDestination(graph: AppGraph, nav: NavController) {
             onShapes = vm::setShapes,
             onDensity = vm::setDensity,
             onReducedMotion = vm::setReducedMotion,
-            onHomeOrder = vm::setHomeOrder,
-            onHomeSectionShown = vm::setHomeSectionShown,
             onAddressForm = vm::setAddressForm,
             onDarkMode = vm::setDarkMode,
             onBack = { nav.navigateUp() },
@@ -786,6 +747,9 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, initialTopi
             onEngine = vm::setEngine,
             onAutoListen = vm::setAutoListen,
             onVoiceReplies = vm::setVoiceReplies,
+            onCheckVoice = vm::checkVoice,
+            onSpeakSample = vm::speakSample,
+            onSpeechOutput = { SystemSettings.openSpeechOutput(context) },
             onDefaultApp = vm::setDefaultApp,
             onVoiceDevice = vm::setVoiceDevice,
             onGrantBluetooth = { request(Access.BLUETOOTH) },
@@ -797,6 +761,11 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, initialTopi
             onGrantMic = { request(Access.MICROPHONE) },
             onGrantNotifications = { request(Access.NOTIFICATIONS) },
             onOpenZmanim = { nav.navigate(ZmanimRoute()) },
+            onOpenCalendar = { nav.navigate(CalendarRoute()) },
+            onCalendar = vm::setCalendar,
+            onGrantCalendar = { request(Access.CALENDAR) },
+            onAlertStyle = vm::setAlertStyle,
+            onAllowFullScreen = { SystemSettings.openFullScreenAlerts(context) },
             onOpenPacks = { nav.navigate(PacksRoute) },
             onPrivateWhileLocked = vm::setPrivateWhileLocked,
             onHistory = vm::setHistory,
@@ -811,11 +780,17 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, initialTopi
                     vm.setDirectCalls(on)
                 }
             },
-            onPlaceAddress = vm::setPlaceAddress,
+            places = PlaceActions(
+                locate = rememberLocating(graph.location),
+                onSave = vm::savePlace,
+                onDelete = vm::removePlace,
+                onMap = { showOnMap(context, it) },
+            ),
             onNotificationAccess = {
-                if (!vm.allowNotificationsDirectly()) context.startActivity(AndroidNotifications.accessIntent(context))
+                vm.allowNotifications { context.startActivity(AndroidNotifications.accessIntent(context)) }
             },
             onRootActions = vm::setRootActions,
+            onTakeSecureSettings = vm::takeSecureSettings,
             onListenInBackground = vm::setListenInBackground,
             onOpenAutomations = { nav.navigate(AutomationsRoute) },
             onPauseAutomations = vm::setAutomationsPaused,
@@ -823,6 +798,8 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, initialTopi
             onLicenses = { nav.navigate(LicensesRoute) },
             onSource = { openSite(context, UpdateSources.REPOSITORY) },
             onCustomize = { nav.navigate(CustomizeRoute) },
+            onDashboard = { nav.navigate(HomeSetupRoute) },
+            onIcons = { nav.navigate(PhoneIconsRoute) },
             onZmanimCity = { id ->
                 if (id == ZmanimPlaces.HERE && !graph.location.allowed()) {
                     locationPrompt.ask(Manifest.permission.ACCESS_FINE_LOCATION) {

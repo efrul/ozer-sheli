@@ -1058,7 +1058,7 @@
 {"id": "massive-7140", "text": "הגדר תזכורת שתזכיר לי שעה לפני פגישת ארוחת צהריים", "tool": "reminders.create", "tags": []}
 {"id": "massive-7141", "text": "האם התוכנית הזו ביומן", "tool": "calendar.events", "tags": []}
 {"id": "massive-7151", "text": "תגדירי תזכורת לכל יום ראשון אחת לשבועיים", "tool": "reminders.create", "tags": []}
-{"id": "massive-7152", "text": "קבע ארוחת צהריים כל יום בשתיים עשרה וחצי", "tool": "calendar.add", "tags": []}
+{"id": "massive-7152", "text": "קבע ארוחת צהריים כל יום בשתיים עשרה וחצי", "tool": "calendar.add.weekly", "tags": []}
 {"id": "massive-7161", "text": "הזכר אירוע זה בעתיד", "tool": "reminders.create", "tags": []}
 {"id": "massive-7168", "text": "תוכלי לתת לי פרטים על הפסטיגל השנתי בעשרים ושישה במרץ", "tool": null, "tags": ["out-of-scope"]}
 {"id": "massive-7170", "text": "היום הוא יום ההולדת של אמא שלי שלח לי תזכורת כל שנה בתאריך הזה", "tool": "reminders.create", "tags": []}
@@ -1161,8 +1161,8 @@
 {"id": "massive-7919", "text": "פגישה חדשה הוסף את ביבי ושרה כמשתתפים", "tool": "calendar.add", "tags": []}
 {"id": "massive-7927", "text": "מה אני צריך לעשות השבוע", "tool": "calendar.events", "tags": []}
 {"id": "massive-7946", "text": "מה המופעים הקרובים בצפת", "tool": "calendar.events", "tags": []}
-{"id": "massive-7955", "text": "תכניס את האירוע הזה באופן חוזר ביומן שלי", "tool": "calendar.add", "tags": []}
-{"id": "massive-7956", "text": "תוכלי לעשות שהאירוע הזה יחזור על עצמו", "tool": "calendar.add", "tags": []}
+{"id": "massive-7955", "text": "תכניס את האירוע הזה באופן חוזר ביומן שלי", "tool": "calendar.add.weekly", "tags": []}
+{"id": "massive-7956", "text": "תוכלי לעשות שהאירוע הזה יחזור על עצמו", "tool": "calendar.add.weekly", "tags": []}
 {"id": "massive-7966", "text": "האם אמרתי לך להזכיר לי משהו", "tool": "reminders.list", "tags": []}
 {"id": "massive-7970", "text": "תזכיר לי את החתונה בזמן לקנות מתנה", "tool": "reminders.create", "tags": []}
 {"id": "massive-7971", "text": "הוסף תזכורת ליומיים לפני האירוע", "tool": "reminders.create", "tags": []}
@@ -1211,7 +1211,7 @@
 {"id": "massive-8280", "text": "אני צריך להגדיר תזכורת בחמישה עשר במרץ", "tool": "reminders.create", "tags": []}
 {"id": "massive-8289", "text": "הגדר תזכורת לגבי ישיבת הסגל של היום בארבע", "tool": "reminders.create", "tags": []}
 {"id": "massive-8290", "text": "פתח תזכורת לגבי פגישת המנהלים של השבועות הבאים ביום שלישי", "tool": "reminders.create", "tags": []}
-{"id": "massive-8294", "text": "הוסף ליומן וחזור", "tool": "calendar.add", "tags": []}
+{"id": "massive-8294", "text": "הוסף ליומן וחזור", "tool": "calendar.add.weekly", "tags": []}
 {"id": "massive-8300", "text": "שמור אירוע בין חמש אחר הצהריים לשש בערב בשמונה עשר למרץ", "tool": "calendar.add", "tags": []}
 {"id": "massive-8308", "text": "על מה היתה המחאה אתמול בצהריים בכיכר רבין", "tool": "web.news", "tags": []}
 {"id": "massive-8320", "text": "אני צריך לדעת עוד על המצעד בסופש הזה", "tool": null, "tags": ["out-of-scope"]}
@@ -1220,7 +1220,7 @@
 {"id": "massive-8345", "text": "תיידע אותי מתי הפגישה תתקיים", "tool": "calendar.add", "tags": []}
 {"id": "massive-8347", "text": "מה מתרחש ברביעי לדצמבר", "tool": "calendar.events", "tags": []}
 {"id": "massive-8358", "text": "הזכר לי לגבי זה", "tool": "reminders.create", "tags": []}
-{"id": "massive-8366", "text": "עשה את השמונה עשר במרץ מפגש חוזר ליום ההולדת של פנינה", "tool": "calendar.add", "tags": []}
+{"id": "massive-8366", "text": "עשה את השמונה עשר במרץ מפגש חוזר ליום ההולדת של פנינה", "tool": "calendar.add.yearly", "tags": []}
 {"id": "massive-8387", "text": "צור תזכורת לכביסה בשעה שמונה בערב", "tool": "reminders.create", "tags": []}
 {"id": "massive-8388", "text": "אני רוצה לעשות כביסה בשמונה בערב צור תזכורת", "tool": "reminders.create", "tags": []}
 {"id": "massive-8390", "text": "הזכר לי את הפגישה שלי בנושא", "tool": "reminders.create", "tags": []}
@@ -1231,10 +1231,10 @@
 {"id": "massive-8414", "text": "הזכר לי ללכת לארוחת ערב עם דודו ביום שישי בחמש אחר הצהריים", "tool": "reminders.create", "tags": []}
 {"id": "massive-8415", "text": "הוסף פגישה עם אדם במשרד ליום שלישי בשלוש אחר הצהריים", "tool": "calendar.add", "tags": []}
 {"id": "massive-8426", "text": "תגיד לי אירועים נוכחים בין אתמול לבוקר הזה", "tool": "calendar.events", "tags": []}
-{"id": "massive-8436", "text": "בבקשה קבע פגישת ארוחת צהריים בשתיים עשרה בצהריים בכל יום רביעי במרץ", "tool": "calendar.add", "tags": []}
+{"id": "massive-8436", "text": "בבקשה קבע פגישת ארוחת צהריים בשתיים עשרה בצהריים בכל יום רביעי במרץ", "tool": "calendar.add.weekly", "tags": []}
 {"id": "massive-8442", "text": "אנא שנה את לוח השנה שלי עם אירוע זה", "tool": "calendar.add", "tags": []}
 {"id": "massive-8449", "text": "הגדר תזכורת ליום ההולדת של בנותיי", "tool": "reminders.create", "tags": []}
-{"id": "massive-8453", "text": "אנא הוסף אירוע ליומן שלי וסמן אותו כאירוע חוזר", "tool": "calendar.add", "tags": []}
+{"id": "massive-8453", "text": "אנא הוסף אירוע ליומן שלי וסמן אותו כאירוע חוזר", "tool": "calendar.add.weekly", "tags": []}
 {"id": "massive-8460", "text": "תראה את האירועים שלי", "tool": "calendar.events", "tags": []}
 {"id": "massive-8461", "text": "מהן התכניות שלי לחודש מאי", "tool": "calendar.events", "tags": []}
 {"id": "massive-8466", "text": "יש לי פגישת תשע בבוקר ביום רביעי שלח לי תזכורת", "tool": "reminders.create", "tags": []}

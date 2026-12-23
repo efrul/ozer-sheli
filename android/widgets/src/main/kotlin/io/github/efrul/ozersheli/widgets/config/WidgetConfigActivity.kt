@@ -102,13 +102,19 @@ class WidgetConfigActivity : ComponentActivity() {
                 val look by deps.settings.appearance.collectAsState(appearance)
                 val lists by deps.lists.summaries.collectAsState(emptyList())
                 val notes by deps.notes.notes.collectAsState(emptyList())
+                val archive by deps.notes.archived.collectAsState(emptyList())
                 val actions by deps.actions.collectAsState(emptyList())
                 val quick by deps.settings.quickActions.collectAsState(ActionCatalog.QUICK_DEFAULT)
                 AppStyleTheme(look) {
                     WidgetConfigScreen(
                         kind = kind,
                         settings = draft,
-                        choices = ContentChoices(lists = lists, notes = notes, actions = actions, quickActions = quick),
+                        choices = ContentChoices(
+                            lists = lists,
+                            notes = notes + archive.filter { it.id == draft.noteId },
+                            actions = actions,
+                            quickActions = quick,
+                        ),
                         opacityFloor = floor,
                         onChange = { draft = it },
                         onSave = { save(kind, glanceId, draft) },

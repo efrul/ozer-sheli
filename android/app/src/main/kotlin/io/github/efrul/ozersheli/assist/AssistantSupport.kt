@@ -8,7 +8,6 @@ import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.actions.intentOf
 import io.github.efrul.ozersheli.actions.runAction
 import io.github.efrul.ozersheli.actions.runByName
-import io.github.efrul.ozersheli.builtins.Places
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
@@ -45,7 +44,7 @@ fun AppGraph.newAssistantController(
     biasing = ::speechBiasing,
     onHandled = ::recordHistory,
     speaker = if (withSpeech) AndroidSpeaker(context) else null,
-    speakReplies = { voiceReplies() },
+    speakReplies = ::voiceReplies,
     listenAfterQuestion = { settings.assistant.first().listenAfterQuestion },
     byName = { runByName(context, it) },
 )
@@ -59,7 +58,7 @@ fun AppGraph.speechInput(context: Context): SpeechPort = CuedSpeech(SpeechInput(
  */
 suspend fun AppGraph.speechBiasing(): List<String> = SpeechHints.merge(
     lists = hint { lists.allLists().map { it.name } },
-    places = hint { settings.placePositions.first().keys.mapNotNull { Places.ALL[it]?.name } },
+    places = hint { settings.places.first().filter { it.isKnown }.map { it.words.name } },
     contacts = hint { SpeechHints.contactNames(context) },
     apps = hint { appIndex.all().flatMap { listOf(it.label) + it.aliases } },
 )
@@ -142,28 +141,43 @@ fun List<RankedSuggestion>.toChips(limit: Int = SUGGESTION_CHIPS): List<ChipItem
     map { it.toChip() }.distinctBy { it.key }.take(limit)
 
 /**
- * The menu that "+" opens (docs/design/screens.md §2, the sketch's FAB menu), nearest to "+" last: a note and a
- * reminder start typing their request; a list opens the new-list dialog, since lists are named in the app; an
- * automation starts typing "כש", the way most of them are said ("כשמגיעים הביתה…").
+ * The menu that "+" opens (docs/design/screens.md §2, the sketch's FAB menu), nearest to "+" last. Each opens the screen
+ * in the app where it is made ([openIntent]); a request in words is for the bar itself.
  */
 fun createMenuItems(context: Context): List<ChipItem> = listOf(
-    ChipItem(
-        context.getString(R.string.create_automation),
-        OzerIcons.Bolt,
-        ChipKeys.type(context.getString(R.string.suggest_automation_prefill)),
-    ),
-    ChipItem(context.getString(R.string.create_list), OzerIcons.Checklist, ChipKeys.NEW_LIST),
-    ChipItem(
-        context.getString(R.string.create_reminder),
-        OzerIcons.Notifications,
-        ChipKeys.type(context.getString(R.string.suggest_reminder_prefill)),
-    ),
-    ChipItem(
-        context.getString(R.string.create_note),
-        OzerIcons.Note,
-        ChipKeys.type(context.getString(R.string.suggest_note_prefill)),
-    ),
+    ChipItem(context.getString(R.string.create_automation), OzerIcons.Bolt, ChipKeys.CREATE_AUTOMATION),
+    ChipItem(context.getString(R.string.create_list), OzerIcons.Checklist, ChipKeys.CREATE_LIST),
+    ChipItem(context.getString(R.string.create_event), OzerIcons.Event, ChipKeys.CREATE_EVENT),
+    ChipItem(context.getString(R.string.create_reminder), OzerIcons.Notifications, ChipKeys.CREATE_REMINDER),
+    ChipItem(context.getString(R.string.create_note), OzerIcons.Note, ChipKeys.CREATE_NOTE),
 )
+
+/**
+ * What [chip] opens, when it opens something and is not a request: the screen of the app where what the "+" menu names
+ * is made, or what an answer shows ([AgendaKeys]), which an event of the phone's calendar does in another app. Null for
+ * any other chip.
+ */
+fun openIntent(context: Context, chip: ChipItem): Intent? {
+    if (chip.key.startsWith(ChipKeys.OPEN)) return AgendaKeys.intent(context, chip.key)
+    val action = when (chip.key) {
+        ChipKeys.CREATE_AUTOMATION -> MainActivity.ACTION_OPEN_AUTOMATIONS
+
+        ChipKeys.CREATE_LIST -> MainActivity.ACTION_OPEN_LISTS
+
+        ChipKeys.CREATE_EVENT -> MainActivity.ACTION_OPEN_CALENDAR
+
+        ChipKeys.CREATE_REMINDER -> MainActivity.ACTION_OPEN_REMINDERS
+
+        // Without an id, a new one.
+        ChipKeys.CREATE_NOTE -> WidgetIntents.ACTION_OPEN_NOTE
+
+        else -> return null
+    }
+    return Intent(context, MainActivity::class.java)
+        .setAction(action)
+        .putExtra(WidgetIntents.EXTRA_CREATE, true)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+}
 
 /**
  * Opens the app from the assistant window (docs/design/screens.md §3): what the answer changed on its screen, and any
@@ -189,12 +203,6 @@ fun openIntentFor(context: Context, toolId: String?): Intent {
         .setAction(action)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 }
-
-/** The lists screen with its new-list dialog open ("רשימה" in the "+" menu, from the assistant window). */
-fun newListIntent(context: Context): Intent = Intent(context, MainActivity::class.java)
-    .setAction(MainActivity.ACTION_OPEN_LISTS)
-    .putExtra(WidgetIntents.EXTRA_CREATE, true)
-    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 
 fun speechSettingsIntent(context: Context): Intent = Intent(context, MainActivity::class.java)
     .setAction(MainActivity.ACTION_OPEN_SETTINGS)

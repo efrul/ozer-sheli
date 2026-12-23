@@ -27,9 +27,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -60,10 +61,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.assist.words
+import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.designsystem.component.FilterPill
 import io.github.efrul.ozersheli.designsystem.component.GroupRow
 import io.github.efrul.ozersheli.designsystem.component.PickTile
 import io.github.efrul.ozersheli.designsystem.component.RowGroup
+import io.github.efrul.ozersheli.designsystem.component.RowTone
 import io.github.efrul.ozersheli.designsystem.component.TileGrid
 import io.github.efrul.ozersheli.designsystem.component.rowDetailStyle
 import io.github.efrul.ozersheli.designsystem.component.rowTitleStyle
@@ -76,12 +80,14 @@ import io.github.efrul.ozersheli.engine.PlanCall
 import io.github.efrul.ozersheli.engine.PlanStep
 import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.skills.ParamValues
+import io.github.efrul.ozersheli.ui.common.HoursDialog
 import io.github.efrul.ozersheli.ui.common.LoadingPage
-import io.github.efrul.ozersheli.ui.common.OffsetDialog
 import io.github.efrul.ozersheli.ui.common.Panel
 import io.github.efrul.ozersheli.ui.common.PanelButtons
 import io.github.efrul.ozersheli.ui.common.TimeDialog
-import io.github.efrul.ozersheli.ui.common.offsetText
+import io.github.efrul.ozersheli.ui.places.PlaceActions
+import io.github.efrul.ozersheli.ui.places.PlacePanel
+import io.github.efrul.ozersheli.ui.places.icon
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -92,6 +98,15 @@ import java.time.LocalTime
 
 /** What a trigger or a condition says of itself with its values, asked while they are being chosen. */
 typealias Preview = suspend (PlanCall) -> CallPreview?
+
+/** The places a trigger can wait for, and what adds another. */
+@Immutable
+class PlacePicks(
+    val places: List<SavedPlace> = emptyList(),
+    val actions: PlaceActions = PlaceActions(),
+    /** Saves a new place, and answers with it as it was saved. */
+    val add: suspend (SavedPlace) -> SavedPlace = { it },
+)
 
 /**
  * "מתי?": the triggers as tiles, then their values. [current] is the one being changed, whose form opens at once. Right
@@ -104,6 +119,7 @@ fun WhenPanel(
     preview: Preview,
     onPick: (PlanCall) -> Unit,
     onDismiss: () -> Unit,
+    places: PlacePicks = PlacePicks(),
 ) {
     PartPanel(
         title = stringResource(R.string.pick_when),
@@ -112,10 +128,14 @@ fun WhenPanel(
         preview = preview,
         onPick = onPick,
         onDismiss = onDismiss,
+        places = places,
     )
 }
 
-/** "רק אם": the conditions as tiles, then their values. It waits for the [tools] as [WhenPanel] does. */
+/**
+ * "רק אם": the conditions as tiles, then their values. It waits for the [tools] as [WhenPanel] does. [title] says what
+ * the condition is for where that is not an automation.
+ */
 @Composable
 fun IfPanel(
     tools: List<AutomationTool>?,
@@ -123,9 +143,10 @@ fun IfPanel(
     preview: Preview,
     onPick: (PlanCall) -> Unit,
     onDismiss: () -> Unit,
+    title: String = stringResource(R.string.pick_if),
 ) {
     PartPanel(
-        title = stringResource(R.string.pick_if),
+        title = title,
         tiles = remember(tools) { tools?.let(AutomationTiles::conditions) },
         current = current,
         preview = preview,
@@ -191,7 +212,8 @@ fun DoPanel(onPick: (PlanStep) -> Unit, onWords: suspend (String) -> Boolean, on
 
 /**
  * A [Panel] with [tiles], and after a tap on one of them what it opens. [above] comes over the tiles, and [onWords] gets
- * the start of a request that is finished there. While the [tiles] are null it says that they are on their way.
+ * the start of a request that is finished there. While the [tiles] are null it says that they are on their way. A place
+ * that is added on the way ([places]) is the one that is picked.
  */
 @Composable
 private fun PartPanel(
@@ -202,6 +224,7 @@ private fun PartPanel(
     onPick: (PlanCall) -> Unit,
     onDismiss: () -> Unit,
     onWords: (Int) -> Unit = {},
+    places: PlacePicks = PlacePicks(),
     above: @Composable ColumnScope.() -> Unit = {},
 ) {
     // Only with the tiles is it known what [current] opens, and they may come after the panel.
@@ -209,16 +232,22 @@ private fun PartPanel(
         mutableStateOf(current?.let { call -> tiles?.firstOrNull { it.opens.asksFor(call) } })
     }
     val open = tile
-    val back = { tile = null }
+    // Of the day's times, the one whose form is open. Until one is chosen they are all listed.
+    var zman by remember(tiles == null) { mutableStateOf(ZmanEvent.of(current)) }
+    val listed = open?.opens == Opens.Zman && zman == null
+    val back = { if (open?.opens == Opens.Zman && zman != null) zman = null else tile = null }
     // What the form of a step was last made of; "אישור" picks it.
-    var made by remember(open) { mutableStateOf<PlanCall?>(null) }
-    val form = open != null && open.opens !is Opens.Options
+    var made by remember(open, zman) { mutableStateOf<PlanCall?>(null) }
+    val form = open != null && open.opens !is Opens.Options && open.opens !is Opens.Place && !listed
+    // The trigger that a new place is being added for.
+    var adding by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
     Panel(
         onDismiss = onDismiss,
         title = when (open?.opens) {
             null -> title
             Opens.Clock -> stringResource(R.string.pick_clock_title)
-            Opens.Zman -> stringResource(R.string.pick_zman_title)
+            Opens.Zman -> stringResource(zman?.label ?: R.string.pick_zman_title)
             Opens.Hours -> stringResource(R.string.pick_hours_title)
             Opens.Days -> stringResource(R.string.pick_days_title)
             else -> open.label.said()
@@ -264,9 +293,19 @@ private fun PartPanel(
                 }
             }
 
+            is Opens.Place -> PlaceList(
+                places = places.places,
+                arriving = opens.tool == AutomationTiles.ARRIVE,
+                onPlace = { onPick(AutomationTiles.place(opens.tool, it.id)) },
+                onNew = { adding = opens.tool },
+            )
+
             Opens.Clock -> ClockForm(given, preview) { made = it }
 
-            Opens.Zman -> ZmanForm(given, preview) { made = it }
+            Opens.Zman -> when (val event = zman) {
+                null -> ZmanList(preview, onPick = { zman = it })
+                else -> key(event) { ZmanForm(event, given, preview) { made = it } }
+            }
 
             Opens.Hours -> HoursForm(given, preview) { made = it }
 
@@ -275,12 +314,46 @@ private fun PartPanel(
             is Opens.Values -> ValuesForm(opens.tool, given, preview) { made = it }
         }
     }
+    adding?.let { tool ->
+        PlacePanel(
+            place = null,
+            places = places.places,
+            actions = PlaceActions(
+                locate = places.actions.locate,
+                onSave = { new -> scope.launch { onPick(AutomationTiles.place(tool, places.add(new).id)) } },
+                onMap = places.actions.onMap,
+            ),
+            onDismiss = { adding = null },
+        )
+    }
+}
+
+/** The saved places, as arriving at each or leaving it is said, and a new one. */
+@Composable
+private fun PlaceList(places: List<SavedPlace>, arriving: Boolean, onPlace: (SavedPlace) -> Unit, onNew: () -> Unit) {
+    RowGroup {
+        for (place in places) {
+            val said = place.words.run { if (arriving) to else from }
+            GroupRow(
+                title = said,
+                detail = if (place.position == null) stringResource(R.string.place_unknown) else null,
+                icon = place.icon,
+                onClick = { onPlace(place) },
+            )
+        }
+        GroupRow(
+            title = stringResource(R.string.place_new),
+            icon = OzerIcons.Add,
+            tone = RowTone.ACTION,
+            onClick = onNew,
+        )
+    }
 }
 
 /** Whether this asks for the values of [call], and so changes it in place of starting anew. */
 private fun Opens.asksFor(call: PlanCall): Boolean = when (this) {
     Opens.Clock -> call.call == "trigger.time.at"
-    Opens.Zman -> call.call == "trigger.zmanim" && call.args.text("event") in ZMANIM.map { it.second }
+    Opens.Zman -> ZmanEvent.of(call) != null
     Opens.Hours -> call.call == "condition.time.between" && "period" !in call.args
     Opens.Days -> call.call == "condition.weekday" && "day" !in call.args
     is Opens.Values -> call.call == tool.id
@@ -304,48 +377,12 @@ private fun ColumnScope.ClockForm(given: Map<String, JsonElement>, preview: Prev
     Said(call, preview, once = days.isEmpty(), onMade)
 }
 
-/** One of the day's times, or any while before or after it. */
-@Composable
-private fun ColumnScope.ZmanForm(given: Map<String, JsonElement>, preview: Preview, onMade: (PlanCall) -> Unit) {
-    var event by remember { mutableStateOf(given.text("event") ?: "sunset") }
-    // In seconds, and negative for after the time.
-    var before by remember {
-        mutableIntStateOf(given.seconds("before") - given.seconds("after") - given.seconds("offset"))
-    }
-    var asking by remember { mutableStateOf(false) }
-    val call = PlanCall(
-        "trigger.zmanim",
-        // What this form does not ask about (days, whose opinion) goes on as it was said.
-        given - setOf("before", "after", "offset") + ("event" to JsonPrimitive(event)) + when {
-            before > 0 -> mapOf("before" to JsonPrimitive(before))
-            before < 0 -> mapOf("after" to JsonPrimitive(-before))
-            else -> emptyMap()
-        },
-    )
-    Choices(ZMANIM.map { it.second }, event, { id -> stringResource(ZMANIM.first { it.second == id }.first) }) {
-        event = it
-    }
-    Choices(BEFORE, before, { offsetText(it) }, more = {
-        val other = before !in BEFORE
-        FilterPill(if (other) offsetText(before) else stringResource(R.string.offset_other), other, { asking = true })
-    }) { before = it }
-    Said(call, preview, once = false, onMade)
-    if (asking) {
-        OffsetDialog(
-            before = before / MINUTE,
-            onBefore = {
-                asking = false
-                before = it * MINUTE
-            },
-            onDismiss = { asking = false },
-        )
-    }
-}
-
 @Composable
 private fun ColumnScope.HoursForm(given: Map<String, JsonElement>, preview: Preview, onMade: (PlanCall) -> Unit) {
     var from by remember { mutableStateOf(given.time("from") ?: LocalTime.of(17, 0)) }
     var to by remember { mutableStateOf(given.time("to") ?: LocalTime.of(22, 0)) }
+    // The hour being changed: true from the start on, false only the end.
+    var asking by remember { mutableStateOf<Boolean?>(null) }
     val call = PlanCall(
         "condition.time.between",
         mapOf("from" to JsonPrimitive(HebrewDates.time(from)), "to" to JsonPrimitive(HebrewDates.time(to))),
@@ -356,10 +393,7 @@ private fun ColumnScope.HoursForm(given: Map<String, JsonElement>, preview: Prev
             .padding(horizontal = OzerTheme.spacing.screen),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        listOf(
-            Triple(R.string.pick_hours_from, from) { time: LocalTime -> from = time },
-            Triple(R.string.pick_hours_to, to) { time: LocalTime -> to = time },
-        ).forEach { (label, time, onTime) ->
+        listOf(true to R.string.pick_hours_from, false to R.string.pick_hours_to).forEach { (start, label) ->
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     stringResource(label),
@@ -367,9 +401,22 @@ private fun ColumnScope.HoursForm(given: Map<String, JsonElement>, preview: Prev
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 6.dp),
                 )
-                TimeBox(time, onTime, Modifier.fillMaxWidth())
+                TimeTile(if (start) from else to, onClick = { asking = start }, Modifier.fillMaxWidth())
             }
         }
+    }
+    asking?.let { start ->
+        HoursDialog(
+            start = start,
+            from = from,
+            to = to,
+            onFrom = { from = it },
+            onTo = {
+                asking = null
+                to = it
+            },
+            onDismiss = { asking = null },
+        )
     }
     Said(call, preview, once = false, onMade)
 }
@@ -454,7 +501,7 @@ private fun FieldLabel(text: String) {
  * long as it does.
  */
 @Composable
-private fun ColumnScope.Said(call: PlanCall, preview: Preview, once: Boolean, onMade: (PlanCall) -> Unit) {
+internal fun ColumnScope.Said(call: PlanCall, preview: Preview, once: Boolean, onMade: (PlanCall) -> Unit) {
     var answer by remember { mutableStateOf<CallPreview?>(null) }
     LaunchedEffect(call) {
         onMade(call)
@@ -497,8 +544,23 @@ private fun TimeBox(
     big: Boolean = false,
 ) {
     var picking by remember { mutableStateOf(false) }
+    TimeTile(time, onClick = { picking = true }, modifier, big)
+    if (picking) {
+        TimeDialog(
+            time = time,
+            onTime = {
+                picking = false
+                onTime(it)
+            },
+            onDismiss = { picking = false },
+        )
+    }
+}
+
+@Composable
+private fun TimeTile(time: LocalTime, onClick: () -> Unit, modifier: Modifier = Modifier, big: Boolean = false) {
     Surface(
-        onClick = { picking = true },
+        onClick = onClick,
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = modifier.semantics { role = Role.Button },
@@ -514,16 +576,6 @@ private fun TimeBox(
                 modifier = Modifier.padding(horizontal = if (big) 28.dp else 12.dp),
             )
         }
-    }
-    if (picking) {
-        TimeDialog(
-            time = time,
-            onTime = {
-                picking = false
-                onTime(it)
-            },
-            onDismiss = { picking = false },
-        )
     }
 }
 
@@ -565,7 +617,7 @@ private fun WeekdayCircles(days: Set<Int>, onDays: (Set<Int>) -> Unit) {
 
 /** Pills to choose one of, on as many lines as they need, with [more] after them. */
 @Composable
-private fun <T> Choices(
+internal fun <T> Choices(
     options: List<T>,
     chosen: T?,
     label: @Composable (T) -> String,
@@ -633,21 +685,8 @@ private fun WordsField(
     )
 }
 
-private val ZMANIM = listOf(
-    R.string.pick_candles to "candle_lighting",
-    R.string.pick_havdalah to "havdalah",
-    R.string.pick_sunrise to "sunrise",
-    R.string.pick_sunset to "sunset",
-    R.string.pick_tzeit to "tzeit",
-)
-
-private const val MINUTE = 60
-
 /** The room the tiles are waited for in: about half of what they take. */
 private val LOADING_HEIGHT = 180.dp
-
-/** The ready times before a zman, in seconds as the trigger takes them; [OffsetDialog] asks for any other. */
-private val BEFORE = listOf(0, 15, 30, 60).map { it * MINUTE }
 
 /** The days as the triggers count them: 1 is Sunday. */
 private val WEEK = (1..7).toSet()
@@ -659,7 +698,7 @@ private fun Set<Int>.json() = JsonArray(sorted().map { JsonPrimitive(it) })
 private fun Map<String, JsonElement>.days(name: String): Set<Int> =
     (get(name) as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.intOrNull }?.toSet().orEmpty()
 
-private fun Map<String, JsonElement>.seconds(name: String): Int =
+internal fun Map<String, JsonElement>.seconds(name: String): Int =
     get(name)?.let(ParamValues::parseDurationSeconds)?.toInt() ?: 0
 
 private fun Map<String, JsonElement>.time(name: String): LocalTime? =

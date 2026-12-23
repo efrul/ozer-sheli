@@ -45,6 +45,9 @@ LATER = {
     ),
     12693: "map.eta_saved",
     11146: "contacts.new",
+    # Events that repeat, since the calendar has tools of their own for them.
+    **dict.fromkeys((7152, 7955, 7956, 8294, 8436, 8453), "calendar.add.weekly"),
+    8366: "calendar.add.yearly",
 }
 
 REMIND = re.compile(r"תזכ|להזכיר|הזכר")

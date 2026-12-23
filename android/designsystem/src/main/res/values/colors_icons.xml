@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The drawn icons (docs/design/README.md §4): a hue for each kind of thing. The ground goes from light to deep, the
+  symbol is drawn in the line's colour, and its inside is filled softly.
+-->
+<resources>
+    <color name="icon_assistant_light">#E9F1FE</color>
+    <color name="icon_assistant_deep">#BBD4FF</color>
+    <color name="icon_assistant_line">#193B7E</color>
+    <color name="icon_assistant_fill">#8C5E8FED</color>
+    <color name="icon_notes_light">#FFEDD6</color>
+    <color name="icon_notes_deep">#F9CA87</color>
+    <color name="icon_notes_line">#573900</color>
+    <color name="icon_notes_fill">#8CC38406</color>
+    <color name="icon_lists_light">#DDF9E2</color>
+    <color name="icon_lists_deep">#A3E6B0</color>
+    <color name="icon_lists_line">#004E20</color>
+    <color name="icon_lists_fill">#8C3EAB5E</color>
+    <color name="icon_calendar_light">#E4F2FE</color>
+    <color name="icon_calendar_deep">#ADD8FE</color>
+    <color name="icon_calendar_line">#00436E</color>
+    <color name="icon_calendar_fill">#8C2B99E7</color>
+    <color name="icon_sky_light">#FFECE0</color>
+    <color name="icon_sky_deep">#FFC59E</color>
+    <color name="icon_sky_line">#633000</color>
+    <color name="icon_sky_fill">#8CD67523</color>
+    <color name="icon_reminders_light">#FFEBE9</color>
+    <color name="icon_reminders_deep">#FFC1BB</color>
+    <color name="icon_reminders_line">#721C1C</color>
+    <color name="icon_reminders_fill">#8CDF6862</color>
+    <color name="icon_time_light">#D1FAF9</color>
+    <color name="icon_time_deep">#7BE7E7</color>
+    <color name="icon_time_line">#034A4A</color>
+    <color name="icon_time_fill">#8C05A7A7</color>
+    <color name="icon_automation_light">#F2EDFE</color>
+    <color name="icon_automation_deep">#DAC8FF</color>
+    <color name="icon_automation_line">#4B2C74</color>
+    <color name="icon_automation_fill">#8CA17ADF</color>
+    <color name="icon_light_light">#FFF9E1</color>
+    <color name="icon_light_deep">#FEE278</color>
+    <color name="icon_light_line">#4F4100</color>
+    <color name="icon_light_fill">#8CD7B51B</color>
+    <color name="icon_music_light">#FFE9F3</color>
+    <color name="icon_music_deep">#FFBCDB</color>
+    <color name="icon_music_line">#6B1D48</color>
+    <color name="icon_music_fill">#8CD4679F</color>
+    <color name="icon_phone_light">#DDF5FF</color>
+    <color name="icon_phone_deep">#91DFFE</color>
+    <color name="icon_phone_line">#00475B</color>
+    <color name="icon_phone_fill">#8C07A1CB</color>
+</resources>

@@ -7,6 +7,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
+import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.model.AutomationRestore
 import io.github.efrul.ozersheli.data.model.AutomationRunEntry
 import io.github.efrul.ozersheli.data.model.CalendarEvent
@@ -37,6 +38,9 @@ import io.github.efrul.ozersheli.data.model.TaskList
  * (`automation_restores`), and a note's checklist rows and labels (`note_items`, `note_labels`); and new columns with
  * defaults: `notes.checklist` and `reminderId`, `reminders.priority`, `hebrewDay`, `hebrewMonth` and `hebrewRule`, and
  * `automations.onEnd`, `notifyAfterRun` and `askFirst`. The new foreign key of `notes` makes Room copy that table.
+ *
+ * 8 adds `reminders.alertStyle` and `events.alertStyle` (automatic: new nullable columns); 9 adds `notes.archivedAt` and
+ * `deletedAt`, the archive and the trash of the notes (automatic, the same way).
  */
 @Database(
     entities = [
@@ -53,7 +57,7 @@ import io.github.efrul.ozersheli.data.model.TaskList
         PersonalAction::class,
         CalendarEvent::class,
     ],
-    version = 7,
+    version = 9,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
@@ -62,6 +66,8 @@ import io.github.efrul.ozersheli.data.model.TaskList
         AutoMigration(from = 4, to = 5),
         AutoMigration(from = 5, to = 6),
         AutoMigration(from = 6, to = 7),
+        AutoMigration(from = 7, to = 8),
+        AutoMigration(from = 8, to = 9),
     ],
 )
 @TypeConverters(Converters::class)
@@ -101,6 +107,13 @@ class Converters {
     @TypeConverter
     fun stringToRepeat(value: String): ReminderRepeat =
         ReminderRepeat.entries.firstOrNull { it.name == value } ?: ReminderRepeat.NONE
+
+    @TypeConverter
+    fun alertStyleToString(value: AlertStyle?): String? = value?.name
+
+    /** Null for a style of a later version too: the reminder then comes as the settings say. */
+    @TypeConverter
+    fun stringToAlertStyle(value: String?): AlertStyle? = AlertStyle.entries.firstOrNull { it.name == value }
 
     @TypeConverter
     fun eventRepeatToString(value: EventRepeat): String = value.name

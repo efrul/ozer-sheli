@@ -579,7 +579,7 @@
 {"id": "old-o616", "text": "וייז הביתה", "tool": "navigate.home", "tags": ["short"]}
 {"id": "old-o617", "text": "נווט לכותל ברגל", "tool": "navigate.mode", "tags": []}
 {"id": "old-o618", "text": "נווט לחיפה בתחבורה ציבורית", "tool": "navigate.mode", "tags": []}
-{"id": "old-o619", "text": "ניווט מתל אביב לירושלים", "tool": "navigate.to", "tags": []}
+{"id": "old-o619", "text": "ניווט מתל אביב לירושלים", "tool": "navigate.route", "tags": []}
 {"id": "old-o620", "text": "איך אני מגיע לתחנה המרכזית", "tool": "navigate.to", "tags": []}
 {"id": "old-o621", "text": "תוביל אותי לקניון עזריאלי", "tool": "navigate.to", "tags": []}
 {"id": "old-o622", "text": "סע לרחוב הרצל 10 בחולון", "tool": "navigate.to", "tags": ["digits"]}

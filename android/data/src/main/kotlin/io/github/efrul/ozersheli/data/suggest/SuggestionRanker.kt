@@ -37,16 +37,16 @@ class SuggestionRanker(
     private val catalog: List<CatalogEntry> = SuggestionCatalog.entries,
     private val labeler: (String) -> String = { it },
 ) {
-    /**
-     * The name of suggestion [id] when it is not ranked, for the list of hidden ones: an action of the catalog, one of
-     * [personal], or one learned from history. Null for an id this version does not know.
-     */
-    fun labelOf(id: String, personal: List<Action> = emptyList()): String? =
-        catalog.firstOrNull { it.action.id == id }?.action?.label
-            ?: personal.firstOrNull { it.id == id }?.label
-            ?: ActionCatalog.find(id)?.label
-            ?: ActionCatalog.candles("").label.takeIf { id == ActionCatalog.CANDLES }
-            ?: id.takeIf { it.startsWith(LEARNED_PREFIX) }?.let { labeler(it.removePrefix(LEARNED_PREFIX)) }
+    /** Whether [id] is an action that the ranking can suggest: of its catalog, learned from history, or the candles. */
+    fun ranks(id: String): Boolean =
+        id == ActionCatalog.CANDLES || id.startsWith(LEARNED_PREFIX) || catalog.any { it.action.id == id }
+
+    /** The action [id] without ranking it: one of the app, or one learned from history. Null for any other id. */
+    fun actionOf(id: String): Action? = catalog.firstOrNull { it.action.id == id }?.action
+        ?: ActionCatalog.find(id)
+        ?: id.takeIf { it.startsWith(LEARNED_PREFIX) }?.removePrefix(LEARNED_PREFIX)?.let { text ->
+            Action(id, labeler(text), icon = "", does = ActionDoes.Say(text))
+        }
 
     private val bySayText: Map<String, CatalogEntry> = catalog
         .mapNotNull { entry ->
@@ -126,8 +126,7 @@ class SuggestionRanker(
                 continue
             }
             if (candidates.none { it.action.id == id } && id.startsWith(LEARNED_PREFIX)) {
-                val text = id.removePrefix(LEARNED_PREFIX)
-                val action = Action(id, labeler(text), icon = "", does = ActionDoes.Say(text))
+                val action = actionOf(id) ?: continue
                 candidates +=
                     Candidate(action, prior = 0.0, tools = emptySet(), uses = emptyList(), order = catalog.size)
             }

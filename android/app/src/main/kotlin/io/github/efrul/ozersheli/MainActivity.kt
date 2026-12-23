@@ -24,6 +24,7 @@ import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.platform.HebrewLocale
 import io.github.efrul.ozersheli.ui.OzerAppTheme
 import io.github.efrul.ozersheli.ui.navigation.ActionEditRoute
+import io.github.efrul.ozersheli.ui.navigation.AutomationEditRoute
 import io.github.efrul.ozersheli.ui.navigation.AutomationRoute
 import io.github.efrul.ozersheli.ui.navigation.AutomationsRoute
 import io.github.efrul.ozersheli.ui.navigation.CalendarRoute
@@ -41,6 +42,8 @@ import io.github.efrul.ozersheli.ui.navigation.SettingsRoute
 import io.github.efrul.ozersheli.ui.navigation.StopwatchRoute
 import io.github.efrul.ozersheli.ui.navigation.UpdatesRoute
 import io.github.efrul.ozersheli.ui.navigation.ZmanimRoute
+import io.github.efrul.ozersheli.ui.settings.SettingsTopic
+import io.github.efrul.ozersheli.ui.settings.route
 import io.github.efrul.ozersheli.ui.skills.SkillsRoute
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 
@@ -131,8 +134,9 @@ class MainActivity : ComponentActivity() {
         const val ACTION_OPEN_AUTOMATIONS = "io.github.efrul.ozersheli.action.OPEN_AUTOMATIONS"
         const val EXTRA_AUTOMATION_ID = "io.github.efrul.ozersheli.extra.AUTOMATION_ID"
 
-        // The stopwatch screen, on the tab in EXTRA_TAB (0 the stopwatch, 1 the timers).
+        // The stopwatch screen, on the tab in EXTRA_TAB (0 the stopwatch, 1 the timers), and its timers by name.
         const val ACTION_OPEN_STOPWATCH = "io.github.efrul.ozersheli.action.OPEN_STOPWATCH"
+        const val ACTION_OPEN_TIMERS = "io.github.efrul.ozersheli.action.OPEN_TIMERS"
         const val EXTRA_TAB = "io.github.efrul.ozersheli.extra.TAB"
 
         /** The zmanim screen (U23), for an action, a widget or zmanim.open, with a day in [WidgetIntents.EXTRA_DATE]. */
@@ -146,6 +150,9 @@ class MainActivity : ComponentActivity() {
         const val ACTION_NEW_ACTION = "io.github.efrul.ozersheli.action.NEW_ACTION"
         const val EXTRA_TEXT = "io.github.efrul.ozersheli.extra.TEXT"
 
+        /** A topic of the settings, by its name in [SettingsTopic]. */
+        const val EXTRA_TOPIC = "io.github.efrul.ozersheli.extra.TOPIC"
+
         private val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
         private val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
 
@@ -153,7 +160,12 @@ class MainActivity : ComponentActivity() {
         fun routeFor(intent: Intent?): Any? = when (intent?.action) {
             ACTION_OPEN_NOTES -> NotesRoute
 
-            ACTION_OPEN_REMINDERS -> RemindersRoute(create = intent.getBooleanExtra(WidgetIntents.EXTRA_CREATE, false))
+            // With EXTRA_CREATE a new reminder, on EXTRA_DATE; with EXTRA_REMINDER_ID, that one in its editor.
+            ACTION_OPEN_REMINDERS -> RemindersRoute(
+                create = intent.getBooleanExtra(WidgetIntents.EXTRA_CREATE, false),
+                id = intent.getLongExtra(WidgetIntents.EXTRA_REMINDER_ID, 0L),
+                date = WidgetIntents.dateOf(intent)?.toString().orEmpty(),
+            )
 
             // A note from a widget; without an id, a new note.
             WidgetIntents.ACTION_OPEN_NOTE -> {
@@ -164,7 +176,9 @@ class MainActivity : ComponentActivity() {
             // With EXTRA_CREATE, the new-list dialog ("רשימה" in the "+" menu of the assistant window).
             ACTION_OPEN_LISTS -> ListsRoute(create = intent.getBooleanExtra(WidgetIntents.EXTRA_CREATE, false))
 
-            ACTION_OPEN_SETTINGS -> SettingsRoute
+            // With EXTRA_TOPIC, the settings of that topic.
+            ACTION_OPEN_SETTINGS -> intent.getStringExtra(EXTRA_TOPIC)
+                ?.let { topic -> SettingsTopic.entries.firstOrNull { it.name == topic } }?.route ?: SettingsRoute
 
             ACTION_OPEN_UPDATES -> UpdatesRoute()
 
@@ -172,28 +186,30 @@ class MainActivity : ComponentActivity() {
 
             ACTION_OPEN_SKILLS -> SkillsRoute
 
-            // With EXTRA_AUTOMATION_ID, that automation (the tap on its notification).
-            ACTION_OPEN_AUTOMATIONS ->
-                intent.getStringExtra(EXTRA_AUTOMATION_ID)?.let(::AutomationRoute) ?: AutomationsRoute
+            // With EXTRA_AUTOMATION_ID, that automation (the tap on its notification); with EXTRA_CREATE, a new one.
+            ACTION_OPEN_AUTOMATIONS -> {
+                val create = intent.getBooleanExtra(WidgetIntents.EXTRA_CREATE, false)
+                intent.getStringExtra(EXTRA_AUTOMATION_ID)?.let(::AutomationRoute)
+                    ?: if (create) AutomationEditRoute() else AutomationsRoute
+            }
 
             ACTION_INSTALL_UPDATE -> UpdatesRoute(install = true)
 
             ACTION_OPEN_STOPWATCH -> StopwatchRoute(tab = intent.getIntExtra(EXTRA_TAB, 0))
 
+            ACTION_OPEN_TIMERS -> StopwatchRoute(tab = 1)
+
             ACTION_OPEN_ZMANIM -> ZmanimRoute(date = WidgetIntents.dateOf(intent)?.toString().orEmpty())
 
             // From the month widget (U34): a day it was tapped on, and with EXTRA_CREATE a new event on it. From
-            // calendar.open of core.calendar, with the day that was said.
+            // calendar.open of core.calendar, with the day that was said. From an answer, an event of ours by its id.
             ACTION_OPEN_CALENDAR -> {
                 val date = WidgetIntents.dateOf(intent)?.toString().orEmpty()
-                if (intent.getBooleanExtra(
-                        WidgetIntents.EXTRA_CREATE,
-                        false,
-                    )
-                ) {
-                    EventRoute(date = date)
-                } else {
-                    CalendarRoute(date)
+                val event = intent.getLongExtra(WidgetIntents.EXTRA_EVENT_ID, 0L)
+                when {
+                    event > 0L -> EventRoute(id = event)
+                    intent.getBooleanExtra(WidgetIntents.EXTRA_CREATE, false) -> EventRoute(date = date)
+                    else -> CalendarRoute(date)
                 }
             }
 

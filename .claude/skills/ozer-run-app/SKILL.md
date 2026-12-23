@@ -59,8 +59,11 @@ Add lasting checks to `tools/apk-run/typed-requests.json`; one-off ones go in a 
 
 - System services (network, location, telephony) answer with simulated values, and native code does not run. A feature
   that depends on them is "not tested" until a phone shows it.
-- The dashboard refreshes only in the first scenario of a run, and only after a screenshot; the list scenario comes
-  first for that reason.
+- All the scenarios of a run share one process, where `AndroidViewModelFactory` keeps the first application. In every
+  later scenario the command bar therefore talks to the assistant of the first one, with its packs and its data. A
+  scenario that adds a pack, or checks the dashboard, comes first or in a file of its own. A phone has one application in
+  a process, so this never happens there.
+- The dashboard refreshes only after a screenshot.
 - An animation that never ends stalls Robolectric: keep endless animations off when motion is reduced or the value is
   stored (see `WavyProgress`).
 - A real emulator also works (`python3 apkrun android ...` in the APK-Runner folder), but without hardware acceleration

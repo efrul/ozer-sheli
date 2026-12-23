@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.skills
 
+import io.github.efrul.ozersheli.nlu.SaidCalendar
 import io.github.efrul.ozersheli.nlu.SlotValue
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -23,7 +24,8 @@ import kotlin.math.abs
 
 /**
  * The plan-argument form of slot values (docs/skills-system/pack-format.md §5.1): time `HH:mm`, date `yyyy-MM-dd`,
- * datetime ISO-8601 local, duration in seconds, weekdays as numbers (Sunday = 1), entities as `{query}` objects.
+ * datetime ISO-8601 local (of an `as_said` param: a day alone when no time was said, and the calendar it was said by as
+ * the tag of RFC 9557, `2027-01-05[u-ca=hebrew]`), duration in seconds, weekdays as numbers (Sunday = 1), entities as `{query}` objects.
  * Also compares expected values of examples, tests and the benchmark with recognized values.
  */
 object ParamValues {
@@ -33,7 +35,7 @@ object ParamValues {
         is SlotValue.Duration -> JsonPrimitive(value.seconds)
         is SlotValue.Time -> JsonPrimitive(formatTime(value.time))
         is SlotValue.Date -> JsonPrimitive(value.date.toString())
-        is SlotValue.DateTime -> JsonPrimitive(formatDateTime(value.dateTime))
+        is SlotValue.DateTime -> JsonPrimitive(formatSaid(value))
         is SlotValue.Weekdays -> JsonArray(value.days.map { weekdayNumber(it) }.sorted().map { JsonPrimitive(it) })
         is SlotValue.Bool -> JsonPrimitive(value.value)
         is SlotValue.Enum -> JsonPrimitive(value.id)
@@ -55,6 +57,28 @@ object ParamValues {
     fun formatDateTime(dateTime: LocalDateTime): String =
         "${dateTime.toLocalDate()}T${formatTime(dateTime.toLocalTime())}"
 
+    private fun formatSaid(value: SlotValue.DateTime): String {
+        val at = if (value.dayOnly) value.dateTime.toLocalDate().toString() else formatDateTime(value.dateTime)
+        return at + when (value.calendar) {
+            SaidCalendar.HEBREW -> HEBREW_TAG
+            SaidCalendar.GREGORIAN -> GREGORIAN_TAG
+            null -> ""
+        }
+    }
+
+    /** The calendar that the date in [text] was said by, or null when it does not say. */
+    fun calendarOf(text: String): SaidCalendar? = when {
+        text.endsWith(HEBREW_TAG) -> SaidCalendar.HEBREW
+        text.endsWith(GREGORIAN_TAG) -> SaidCalendar.GREGORIAN
+        else -> null
+    }
+
+    /** [text] without the tag of [calendarOf]. */
+    fun withoutCalendar(text: String): String = text.removeSuffix(HEBREW_TAG).removeSuffix(GREGORIAN_TAG)
+
+    private const val HEBREW_TAG = "[u-ca=hebrew]"
+    private const val GREGORIAN_TAG = "[u-ca=gregory]"
+
     /** Sunday = 1 … Saturday = 7. */
     fun weekdayNumber(day: DayOfWeek): Int = day.value % 7 + 1
 
@@ -68,7 +92,7 @@ object ParamValues {
 
     /** ISO date, or relative to [now] (`+P1D`, `-P2D`). */
     fun parseDate(text: String, now: LocalDateTime): LocalDate? {
-        val t = text.trim()
+        val t = withoutCalendar(text.trim())
         relative(t)?.let { (sign, rest) ->
             return runCatching { now.toLocalDate().plus(Period.parse(rest).multipliedBy(sign)) }.getOrNull()
         }
@@ -77,7 +101,7 @@ object ParamValues {
 
     /** ISO local date-time (with or without seconds), or relative to [now] (`+PT15M`, `+P1DT2H`). */
     fun parseDateTime(text: String, now: LocalDateTime): LocalDateTime? {
-        val t = text.trim()
+        val t = withoutCalendar(text.trim())
         relative(t)?.let { (sign, rest) -> return plusIso(now, rest, sign) }
         return try {
             LocalDateTime.parse(t)
@@ -147,13 +171,17 @@ object ParamValues {
 
             ParamType.DATE -> sameOrText(parseDate(e.content, now), parseDate(a.content, now), e, a)
 
-            ParamType.DATETIME ->
+            // A day alone (`as_said`) is not the same as that day at some hour.
+            ParamType.DATETIME -> if (isDay(e.content) || isDay(a.content)) {
+                isDay(e.content) && isDay(a.content) && parseDate(e.content, now) == parseDate(a.content, now)
+            } else {
                 sameOrText(
                     parseDateTime(e.content, now)?.truncatedTo(ChronoUnit.MINUTES),
                     parseDateTime(a.content, now)?.truncatedTo(ChronoUnit.MINUTES),
                     e,
                     a,
                 )
+            }
 
             ParamType.DURATION -> sameOrText(parseDurationSeconds(e), parseDurationSeconds(a), e, a)
 
@@ -166,6 +194,8 @@ object ParamValues {
             else -> normalizeText(e.content) == normalizeText(a.content)
         }
     }
+
+    private fun isDay(text: String): Boolean = runCatching { LocalDate.parse(withoutCalendar(text.trim())) }.isSuccess
 
     private fun contents(list: JsonArray): List<String> = list.mapNotNull { (it as? JsonPrimitive)?.content }
 

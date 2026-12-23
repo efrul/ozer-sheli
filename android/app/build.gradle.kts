@@ -172,7 +172,7 @@ roborazzi {
 
 /*
  * Bundled skill packs and the Hebrew lexicon as APK assets (docs/architecture.md §5), read and checked once, here, and
- * not at every start of the app (ADR-0021):
+ * not at every start of the app (ADR-0022):
  *   skills/<id>/pack.yaml, skills/categories.yaml → assets/packs/<id>/pack.json, assets/packs/categories.json
  *   nlu-data/he/<name>.yaml                       → assets/nlu/he/<name>.json
  */
@@ -237,9 +237,55 @@ val prepareOzerAssets = tasks.register<PrepareOzerAssetsTask>("prepareOzerAssets
     tool.from(assetToolClasspath)
 }
 
+/*
+ * The network of the learned layer as an APK asset (docs/nlu/learned-layer.md §3): `ozer learn` learns it here, from the
+ * bundled packs and from nlu-data/phrasings, in half a minute → assets/nlu/learned/. It is learned again only when one
+ * of them, the lexicon or the code changes.
+ */
+@CacheableTask
+abstract class LearnToolsTask : DefaultTask() {
+    @get:Classpath
+    abstract val cli: ConfigurableFileCollection
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val material: ConfigurableFileCollection
+
+    @get:Internal
+    abstract val repository: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @get:Inject
+    abstract val processes: ExecOperations
+
+    @TaskAction
+    fun learn() {
+        processes.javaexec {
+            classpath = cli
+            mainClass.set("io.github.efrul.ozersheli.cli.MainKt")
+            workingDir = repository.get().asFile
+            args("learn", "--out-dir", outputDir.dir("nlu/learned").get().asFile.path)
+        }.assertNormalExitValue()
+    }
+}
+
+val learnTools = tasks.register<LearnToolsTask>("learnTools") {
+    val root = rootProject.layout.projectDirectory
+    cli.from(assetToolClasspath)
+    material.from(
+        root.dir("skills").asFileTree.matching { include("categories.yaml", "*/pack.yaml") },
+        root.dir("nlu-data/he"),
+        root.dir("nlu-data/phrasings"),
+    )
+    repository.set(root)
+}
+
 androidComponents {
     onVariants { variant ->
         variant.sources.assets?.addGeneratedSourceDirectory(prepareOzerAssets, PrepareOzerAssetsTask::outputDir)
+        variant.sources.assets?.addGeneratedSourceDirectory(learnTools, LearnToolsTask::outputDir)
     }
 }
 

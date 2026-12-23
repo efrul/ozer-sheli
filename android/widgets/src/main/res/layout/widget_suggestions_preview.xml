@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Picker preview (Android 12+): four actions in M3E shapes. -->
+<!-- Picker preview (Android 12+): four actions, each in its circle. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -18,7 +18,7 @@
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:layout_gravity="center"
-            android:background="@drawable/widget_shape_cookie"
+            android:background="@drawable/widget_shape_circle"
             android:backgroundTint="@color/widget_preview_container"
             android:contentDescription="@null"
             android:padding="11dp"
@@ -36,7 +36,7 @@
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:layout_gravity="center"
-            android:background="@drawable/widget_shape_sunny"
+            android:background="@drawable/widget_shape_circle"
             android:backgroundTint="@color/widget_preview_container"
             android:contentDescription="@null"
             android:padding="11dp"
@@ -54,7 +54,7 @@
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:layout_gravity="center"
-            android:background="@drawable/widget_shape_arch"
+            android:background="@drawable/widget_shape_circle"
             android:backgroundTint="@color/widget_preview_container"
             android:contentDescription="@null"
             android:padding="11dp"
@@ -72,7 +72,7 @@
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:layout_gravity="center"
-            android:background="@drawable/widget_shape_clover"
+            android:background="@drawable/widget_shape_circle"
             android:backgroundTint="@color/widget_preview_container"
             android:contentDescription="@null"
             android:padding="11dp"

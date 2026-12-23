@@ -330,12 +330,14 @@ class Apps(private val installed: Set<String>) : CapabilityChecker {
 
 /**
  * A recognizer that answers from tables: exact text → interpretations, and compound readings. Like the real one, it
- * leaves out interpretations whose kind ([kinds], `action` when absent) the context does not ask for.
+ * leaves out interpretations whose kind ([kinds], `action` when absent) the context does not ask for. [guessed] are the
+ * readings of a text as tools that no sentence reads it as.
  */
 class TableRecognizer(
     private val single: Map<String, List<Interpretation>> = emptyMap(),
     private val compound: Map<String, CompoundInterpretation> = emptyMap(),
     private val kinds: Map<String, IntentKind> = emptyMap(),
+    private val guessed: Map<String, List<Interpretation>> = emptyMap(),
 ) : Recognizer {
     val contexts = mutableListOf<RecognitionContext>()
 
@@ -346,4 +348,7 @@ class TableRecognizer(
     }
 
     override fun recognizeCompound(text: String, context: RecognitionContext): CompoundInterpretation? = compound[text]
+
+    override fun readAs(toolId: String, text: String, context: RecognitionContext): Interpretation? =
+        guessed[text]?.firstOrNull { it.toolId == toolId }
 }

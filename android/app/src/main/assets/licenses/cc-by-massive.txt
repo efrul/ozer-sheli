@@ -1,0 +1,7 @@
+"MASSIVE" by Amazon, from https://github.com/alexa/massive, licensed under CC BY 4.0. It is localized from SLURP (https://github.com/pswietojanski/slurp), licensed under CC BY 4.0.
+
+The Creative Commons Attribution 4.0 International license: https://creativecommons.org/licenses/by/4.0/legalcode
+
+The data was changed: only a part of the Hebrew requests of the train split was taken, and each got the action of this app that answers it instead of its own label. The app has some of these requests, and a small network that learned from all of them.
+
+The data is provided "as is", without warranty of any kind.

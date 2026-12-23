@@ -1,7 +1,7 @@
 # מפת הפרויקט
 
 > מה נמצא איפה. **חובה לעדכן** כשמוסיפים, מעבירים או מוחקים תיקייה או מודול ([חובת תיעוד](dev/documentation.md)).
-> ה-CI בודק שכל תיקייה ברמה העליונה וכל מודול Gradle מופיעים כאן. עודכן: 2026-12-21
+> ה-CI בודק שכל תיקייה ברמה העליונה וכל מודול Gradle מופיעים כאן. עודכן: 2026-12-23
 
 ## מבט על
 
@@ -67,6 +67,8 @@ ozer-sheli/
 │   ├── widgets/              :android:widgets       ווידג'טים ב-Glance, סגנון לכל מופע ומסך הגדרה משותף
 │   └── app/                  :android:app           מסכים, חלון העוזר (VIS), דיבור, מבצעים, חבילות, עדכונים
 │       ├── src/main/kotlin/…/actions/   הפעולות (ADR-0019): הרצה אחת מכל משטח, תוכניות של מתגים ומצב חי
+│       ├── src/main/kotlin/…/alerts/    ההתראות של תזכורות ואירועים: בשקט, בצליל, בצלצול או במסך מלא
+│       ├── src/main/kotlin/…/events/    אירועי היומן של העוזר (ADR-0020): ה-alarm של ההתראה הבאה, ואירועי יום משני היומנים
 │       ├── src/main/kotlin/…/updates/   בודק העדכונים: update.json, catalog.json, הורדה, אימות, PackageInstaller
 │       ├── src/main/assets/licenses/    נוסחי הרישיונות של הספריות ושל GeoNames (אלה של הגופנים והאייקונים: אותה תיקייה ב-designsystem)
 │       ├── src/main/kotlin/…/ui/about/  "רישיונות קוד פתוח": רשימת הרכיבים והנוסח של כל רישיון
@@ -78,13 +80,15 @@ ozer-sheli/
 │   └── <pack-id>/            pack.yaml · README.md · CHANGELOG.md · tests.yaml
 ├── schemas/                  סכמות JSON: ozer-pack, ozer-plan, ozer-model, ozer-update, ozer-catalog, ozer-log, ozer-app-query
 ├── nlu-data/
-│   ├── he/                   פעלים, מילות מילוי, מחברים, שמות אפליקציות, בלבולי זיהוי, מלכודות
-│   └── benchmark/            מבחן ההבנה: he/*.jsonl, baseline.json, results/, ומבחנים נפרדים ב-blind/ וב-massive/
+│   ├── he/                   פעלים, מילות מילוי, מחברים, שמות אפליקציות, שמות מקומות, בלבולי זיהוי, מלכודות
+│   ├── phrasings/            חומר הלימוד של השכבה הלומדת (0.6): 17,249 בקשות כתובות לכל הכלים, ו-9,798 של אנשים
+│   └── benchmark/            מבחן ההבנה: he/*.jsonl, baseline.json, results/, ומבחנים נפרדים ב-blind/, ב-massive/, ב-transit/ וב-added/
 │
 ├── tools/
-│   ├── cli/                  :tools:cli  הכלי ozer: validate, test, run, pack, bench
-│   ├── nlu-eval/             סקריפטי Python להערכת מודלים ולבניית מבחנים
+│   ├── cli/                  :tools:cli  הכלי ozer: validate, test, run, pack, bench, learn
+│   ├── nlu-eval/             סקריפטי Python להערכת מודלים, להכנת המודל של 0.6 ולבניית מבחנים
 │   ├── docs-check/           בדיקת התיעוד ב-CI (קישורים, עוגנים, מפת פרויקט, CHANGELOG)
+│   ├── icons/                מצייר את האייקונים של מסך הבית (drawn_icons.py) מ-Material Symbols למשאבים של android/designsystem
 │   ├── places/               בונה את רשימת היישובים של "איפה אני" מ-GeoNames (CC BY 4.0) לקובץ ב-core/builtins
 │   ├── release/              גרסה ו-versionCode, הערות שחרור, update.json ו-catalog.json, יצירת מפתחות
 │   ├── apk-run/              הרצת ה-APK בסשן ב-APK-Runner (Robolectric): run.sh, והבקשות המוקלדות שהוא בודק
@@ -110,9 +114,12 @@ ozer-sheli/
 | להוסיף משפט או מילה נרדפת לפקודה קיימת | `skills/<pack>/pack.yaml` → `sentences` / `lexicon` |
 | להוסיף פקודה שמפעילה אפליקציה | `skills/<pack>/pack.yaml` → כלי עם `run.intent` ([מדריך](skills-system/authoring.md)) |
 | לדעת מה אפשר לשלוח לאפליקציה מסוימת או לקבל ממנה | [מחקר: בדיקה במכשיר](research/app-integrations.md) + [חיבור לאפליקציות אחרות](skills-system/integrations.md) |
+| לשנות את המקומות השמורים (הבית, העבודה ומקומות שנוספו) | `android/app/.../ui/places` (הגיליון) + `assist/PlaceNames.kt` (השמות והיעדים) + `SavedPlaces.kt` ב-`android/data/.../prefs` + [pack-format.md §4](skills-system/pack-format.md#4-רשימות-enum) |
 | להוסיף יכולת Android חדשה | builtin ב-`android/app/.../executors` + [builtins.md](skills-system/builtins.md) |
 | לשפר את ההבנה העברית | `core/nlu` + `nlu-data/he` + מבחן ב-`nlu-data/benchmark` |
+| לשפר את מה שמוצע כשהכללים לא מבינים | בקשות ב-`nlu-data/phrasings`; הקוד ב-`core/nlu/.../learned`, ההחלטה ב-`Decisions` ב-`core/engine`, והלמידה בטלפון ב-`android/app/.../assist/LearnedLayer.kt` + [learned-layer.md](nlu/learned-layer.md) |
 | לשנות צבע, צורה או גופן | `android/designsystem` + [שפת העיצוב](design/README.md) |
+| להוסיף אייקון מצויר, או אייקון של 1×1 למסך הבית של הטלפון | `tools/icons/drawn_icons.py` + `ShortcutIcon.kt` ב-`android/designsystem` + `android/app/.../surfaces/PhoneIcon.kt` ו-`ui/icons` + [assistant.md §6.2](platform/assistant.md#62-אייקונים-וקיצורי-דרך) |
 | לשנות מסך | `android/app/.../ui/<screen>` + [screens.md](design/screens.md) + צילומי הייחוס ב-`android/app/src/test/screenshots/` |
 | להוסיף פעולה לאריחים, לשבבים ולווידג'ט, או לשנות מה נגיעה עושה | `android/data/.../data/action` (`Action`, ‏`ActionCatalog`, ‏`PersonalActions`) + `android/app/.../actions` + העורך ב-`android/app/.../ui/actions` + [ADR-0019](adr/0019-one-action-model.md) |
 | להוסיף ווידג'ט | `android/widgets` + [widgets.md](design/widgets.md) |
@@ -122,6 +129,8 @@ ozer-sheli/
 | לשנות מה עובד בטלפון נעול | `android/app/.../platform/LockedPhone.kt` + [assistant.md §3.1](platform/assistant.md#31-אוזניות-מסך-כבוי-וטלפון-נעול) |
 | לשנות איך אוטומציות נשמרות, מחומשות ורצות | `android/app/.../automations` + [automation.md](platform/automation.md) |
 | לשנות איך תזכורות נקבעות ומצלצלות, ומה חוזר אחרי עצירה בכוח | `android/app/.../reminders` + [automation.md §2](platform/automation.md#2-מי-מריץ-את-המנוע) |
+| לשנות איך התראה נראית ונשמעת (בשקט, בצליל, בצלצול, במסך מלא) | `android/app/.../alerts` + [screens.md §5](design/screens.md#5-תזכורות) |
+| לשנות את אירועי היומן של העוזר ואת ההתראות שלהם | `android/app/.../events` + `ui/calendar` (המסכים) + `executors/EventsAdd.kt` + [ADR-0020](adr/0020-own-calendar-events.md) |
 | לשנות את היומן ואת מסך האירוע | `android/app/.../ui/calendar` + `EventsRepository` ב-`android/data/.../repo` + `EventDates` ב-`core/builtins/.../EventDates.kt` + [screens.md §14](design/screens.md#14-יומן-מתוכנן) |
 | לשנות את מסך זמני היום | `android/app/.../ui/zmanim` + `DayZmanim.day` ב-`core/builtins/.../Zmanim.kt` + [screens.md §15](design/screens.md#15-זמני-היום-מתוכנן) |
 | לשנות את הסטופר או את הטיימרים | `android/app/.../stopwatch` + `ui/stopwatch` (המסך) + `executors/StopwatchBuiltins.kt` + [builtins.md](skills-system/builtins.md#מכשיר-פלטפורמה) + [screens.md §16](design/screens.md#16-סטופר-וטיימרים-מתוכנן) |

@@ -103,6 +103,8 @@ Intents שאפשר לכתוב בחבילה כבר היום. הם נבדקו ב-2
 | ספריא | פתיחת מקור | `VIEW https://www.sefaria.org/{ref}` (למשל `Berakhot.2a`, `Psalms.20`, `Genesis.1.3`); חבילה `org.sefaria.sefaria` | עבד. שם עברי עובד רק עם אינטרנט |
 | ספריא | חיפוש | `VIEW https://www.sefaria.org/search?q={query\|url}`; אותה חבילה | עבד |
 | פרדס | חיפוש | `VIEW zayit://search?q={query\|url}`; חבילה `io.github.efrul.pardes` | עבד |
+| פרדס | פתיחת מקור | `io.github.efrul.pardes.action.OPEN_REF` + `zayit://ref/{ref}` (למשל `Genesis.23`, `Shabbat.31b`); אותה חבילה | עבד, מגרסה 0.10.5 |
+| פרדס | פתיחת כל ספר | אותה פעולה + `zayit://ref/{source\|url}` עם המילים בעברית ("רמב״ם הלכות שבת פרק ב"); אותה חבילה | עבד, מגרסה 0.10.5 |
 | מובידוס | קו | `VIEW moovidos://line/{line}` | עבד |
 | מפות Google | מקום | `VIEW geo:0,0?q={place\|url}`; חבילה `com.google.android.apps.maps` | עבד. הטלפון והשעות של המקום זמינים רק בטקסט המסך |
 | מפות Google | זמן ומרחק | `VIEW https://maps.google.com/maps?saddr={from\|url}&daddr={to\|url}&dirflg=d` (בלי `saddr`: מהמיקום הנוכחי); אותה חבילה | עבד, גם בלי אינטרנט כשהאזור הורד. הקישור המתועד (`maps/dir/?api=1`) לא נפתח בלי אינטרנט |

@@ -306,7 +306,7 @@ class AutomationPageTest {
         idleUntil { vm.state.value.complete }
         val trigger = vm.state.value.trigger!!
         assertEquals("כשמגיעים הביתה", trigger.piece.text)
-        assertEquals("home", trigger.place)
+        assertEquals("home", trigger.place?.id)
         assertNotNull(trigger.problem)
         assertTrue("Wi-Fi opens a panel here", vm.state.value.steps.single().opensPanel)
     }

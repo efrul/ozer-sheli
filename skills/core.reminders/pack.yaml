@@ -11,6 +11,12 @@ author: ozer-sheli
 homepage: https://github.com/efrul/ozer-sheli
 permissions: [android.permission.POST_NOTIFICATIONS]
 
+lexicon:
+  he:
+    rules:
+      # Must be said (<dont_forget!>): "אל תתני לי לישון אחרי שבע" has the rest of it.
+      dont_forget: "((אל תיתן|אל תתן|אל תתני|אל תתנו) (לי|לנו) לשכוח|שלא (אשכח|נשכח))"
+
 lists:
   reminder_range:
     - id: today
@@ -65,10 +71,8 @@ tools:
         - "(~set|~create|~add|~write|~do) [לי|לנו] (תזכורת|רימיינדר) [על] [ש]{text} {when}"
         - "(~set|~create|~add|~write|~do) [לי|לנו] (תזכורת|רימיינדר) [חדשה] [על] [ש]{text}"
         - "{when} ~remind [לי|לנו|אותי|אותנו] [ש]{text}"
-        - "(אל תיתן|אל תתני|אל תתנו) (לי|לנו) לשכוח {when} [ש]{text}"
-        - "(אל תיתן|אל תתני|אל תתנו) (לי|לנו) לשכוח [ש]{text} {when}"
-        - "שלא (אשכח|נשכח) {when} [ש]{text}"
-        - "שלא (אשכח|נשכח) [ש]{text} {when}"
+        - "<dont_forget!> {when} [ש]{text}"
+        - "<dont_forget!> [ש]{text} {when}"
     examples:
       - text: "תזכיר לי מחר בשמונה לקנות חלב"
         now: "2026-12-16T14:00"
@@ -79,6 +83,13 @@ tools:
       - text: "תזכיר לי בעוד עשר דקות להוציא את העוגה"
         now: "2026-12-16T14:00"
         params: { text: "להוציא את העוגה", when: "2026-12-16T14:10" }
+      # The time in the middle of what to do leaves it, in one piece or in two.
+      - text: "תזכירי לי לקנות מחר בשמונה בבוקר חלה"
+        now: "2026-12-16T14:00"
+        params: { text: "לקנות חלה", when: "2026-12-17T08:00" }
+      - text: "תזכיר לי להתקשר מחר לדני בשמונה"
+        now: "2026-12-16T14:00"
+        params: { text: "להתקשר לדני", when: "2026-12-17T08:00" }
       - text: "תזכורת ביום חמישי בחמש להתקשר לסבתא"
         now: "2026-12-16T14:00"
         params: { when: "2026-12-17T17:00" }
@@ -124,6 +135,7 @@ tools:
       - "תזכיר לי כל יום ראשון בשמונה לשים את הפח"
       - "תזכירי לי בימי חול בשבע לקחת כדור"
       - "תזכיר לי להוציא את המחזור כל שבוע בשבע"
+      - "אל תתני לי לישון אחרי שבע"
 
   - id: reminders.repeat
     kind: action
@@ -366,7 +378,7 @@ tools:
   - id: reminders.list
     kind: query
     name: { he: "התזכורות שלי" }
-    description: { he: "מציג את התזכורות הקרובות: של היום, של מחר, או של השבוע (בלי יום)." }
+    description: { he: "מציג את התזכורות הקרובות: של היום, של מחר, או של השבוע (בלי יום). לכל מה שיש ביום, עם האירועים, יש את סדר היום." }
     params:
       range: { type: enum, list: reminder_range, required: false, default: week }
     run:
@@ -380,17 +392,9 @@ tools:
         - "(יש לי|יש) תזכורות [{range}]"
         - "~show [לי] [את] תזכורות [שלי] [{range}]"
         - "~read [לי] [את] תזכורות [שלי] [{range}]"
-        - "(מה|מה עוד) (יש לי|נשאר לי) לעשות [{range}]"
-        # "מה יש לי מחר" without the calendar word: the assistant's own reminders, as before there was a calendar tool
-        # ("מה יש לי מחר ביומן" is calendar.events).
-        - "(מה|מה עוד) (יש לי|נשאר לי) {range}"
         - "(תזכורות|התזכורות) [שלי|שלנו] [{range}]"
         - "(מה|מה יש) [לי] ב(רשימת התזכורות|תזכורות) [שלי]"
         - "(על מה|מה) (ביקשתי|ביקשנו) ~remind [לי|לנו]"
-        # "סדר היום" is today's agenda: "היום" there is the range, "סדר היום של מחר" names another.
-        - "סדר {range} [שלי|שלנו]"
-        - "סדר היום [שלי|שלנו] {range}"
-        - "(מה|~show [לי] [את]|~read [לי] [את]) סדר {range} [שלי|שלנו]"
     examples:
       - text: "מה התזכורות שלי"
         params: { range: week }
@@ -400,25 +404,19 @@ tools:
       - "תקרא לי את התזכורות שלי"
       - text: "יש לי תזכורות מחר"
         params: { range: tomorrow }
-      - text: "מה יש לי לעשות היום"
-        params: { range: today }
       - "תראי לי את התזכורות שלי"
       - text: "איזה תזכורות יש לי השבוע"
         params: { range: week }
-      - "מה נשאר לי לעשות היום"
       - "תציג את התזכורות"
       - "מה יש ברשימת התזכורות שלי"
       - "על מה ביקשתי שתזכיר לי"
-      - text: "מה יש לי מחר"
-        params: { range: tomorrow }
-      - text: "תקריא לי את סדר היום"
-        params: { range: today }
-      - text: "סדר היום של מחר"
-        params: { range: tomorrow }
     negatives:
       - "תזכיר לי מחר לקנות חלב"
       - "מה ברשימת הקניות"
       - "מה השעה"
+      # Everything of a day, the reminders too, is calendar.events.
+      - "מה יש לי מחר"
+      - "סדר היום של מחר"
       - "מה יש לי מחר ביומן"
 
   - id: reminders.cancel
@@ -438,7 +436,7 @@ tools:
       he:
         - "(~delete|~cancel|~remove) [את] (תזכורת|רימיינדר) [של|על|ש] {text}"
         - "(~delete|~cancel|~remove) [את] (תזכורת|רימיינדר) [הזאת|הזו|הקרובה|האחרונה]"
-        - "(לא צריך|אין צורך) [ל]~remind [לי|לנו] [ש|על|את] {text}"
+        - "(לאצריך|לאצריכה|לאצריכים|לאצריכות|איןצורך) [ל]~remind [לי|לנו] [ש|על|את] {text}"
         - "אל (תזכיר|תזכירי|תזכירו) [לי|לנו] [ש|על|את] {text}"
     examples:
       - "תמחק את התזכורת"
@@ -455,6 +453,8 @@ tools:
         params: { text: "לקנות חלב" }
       - text: "לא צריך להזכיר לי על הפגישה"
         params: { text: "הפגישה" }
+      - text: "לא צריכה שתזכיר לי לקנות חלב"
+        params: { text: "לקנות חלב" }
       - "מחק את הרימיינדר"
       - "תבטל את התזכורת הקרובה"
     negatives:
@@ -463,3 +463,5 @@ tools:
       - "מה התזכורות שלי"
       - "תבטל"
       - "תבטל את הטיימר"
+      - "אין לי חלב"
+      - "אין לי רכב היום, מה לוקחים לבאר שבע"

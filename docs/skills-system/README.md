@@ -116,7 +116,7 @@ stateDiagram-v2
 
 | דרך | פורמט |
 |---|---|
-| בתוך ה-APK | `assets/packs/<id>/pack.json`, חבילות הליבה, שהבנייה מכינה מה-YAML ([ADR-0021](../adr/0021-packs-prepared-at-build-time.md)) |
+| בתוך ה-APK | `assets/packs/<id>/pack.json`, חבילות הליבה, שהבנייה מכינה מה-YAML ([ADR-0022](../adr/0022-packs-prepared-at-build-time.md)) |
 | ייבוא מקובץ | `.ozpack` (zip), או קובץ `pack.yaml` / `pack.json` בודד |
 | קטלוג | `catalog.json` כקובץ מצורף לכל Release ב-GitHub, עם גרסה, קישור ו-sha256 לכל חבילה |
 | שיתוף | ייצוא חבילה מותקנת ל-`.ozpack` |

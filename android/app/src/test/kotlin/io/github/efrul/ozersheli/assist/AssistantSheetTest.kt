@@ -67,9 +67,9 @@ class AssistantSheetTest {
     ).toResultUi("אחר…")
 
     private val create = listOf(
-        ChipItem("רשימה", key = ChipKeys.NEW_LIST),
-        ChipItem("תזכורת", key = ChipKeys.type("תזכורת ")),
-        ChipItem("פתק", key = ChipKeys.type("פתק: ")),
+        ChipItem("רשימה", key = ChipKeys.CREATE_LIST),
+        ChipItem("תזכורת", key = ChipKeys.CREATE_REMINDER),
+        ChipItem("פתק", key = ChipKeys.CREATE_NOTE),
     )
 
     private fun show(state: AssistantUiState) = show { state }
@@ -345,7 +345,7 @@ class AssistantSheetTest {
         compose.onNodeWithText("פתק").assertIsDisplayed()
         compose.onNodeWithText("תזכורת").assertIsDisplayed()
         compose.onNodeWithText("רשימה").performClick()
-        assertEquals(ChipKeys.NEW_LIST, (events.single() as AssistantEvent.Chip).chip.key)
+        assertEquals(ChipKeys.CREATE_LIST, (events.single() as AssistantEvent.Chip).chip.key)
     }
 
     @Test

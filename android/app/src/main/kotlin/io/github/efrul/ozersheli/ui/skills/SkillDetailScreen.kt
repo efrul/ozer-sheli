@@ -226,7 +226,8 @@ private fun Header(skill: Skill) {
 private fun Notices(state: SkillDetailUiState, actions: SkillDetailActions) {
     val update = state.update
     val management = state.management
-    if (update == null && management?.broken != true && management?.unsigned != true) return
+    val absent = state.skill?.runsHere == false && management?.broken != true
+    if (update == null && management?.broken != true && management?.unsigned != true && !absent) return
     RowGroup(Modifier.padding(top = 8.dp)) {
         if (update != null) {
             GroupRow(
@@ -255,6 +256,14 @@ private fun Notices(state: SkillDetailUiState, actions: SkillDetailActions) {
                 detail = stringResource(R.string.pack_broken_body),
                 icon = OzerIcons.Report,
                 tone = RowTone.ERROR,
+            )
+        }
+        if (absent) {
+            GroupRow(
+                title = stringResource(R.string.skills_absent),
+                detail = stringResource(R.string.skills_absent_body),
+                icon = OzerIcons.Info,
+                tone = RowTone.NOTICE,
             )
         }
         if (management?.unsigned == true) {

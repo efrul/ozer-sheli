@@ -14,13 +14,13 @@
 | `actions/MyActionsWidget` | הפעולות שלי (1×1, 2×2, 4×2): הפעולות שנבחרו מ-`ActionCatalog`; מתג מתחלף במקום דרך `RunActionCallback`, וכל השאר נשלח לעוזר לפי המזהה |
 | `listen/ListenWidgets` | הכתבה (1×1), חיוג (1×1, 4×1, ו-4×2 עם אנשי קשר) ושיר (4×1): פותחים את העוזר מקשיב לכלי אחד, דרך הפעולה `Listen` שלהם בקטלוג |
 | `zmanim/ZmanimWidget` | זמני היום (2×2 עד 5×2): עשרה מהזמנים של היום (`dayZmanim`, מ-`DayZmanim.day` של מסך זמני היום), הבא מודגש; נגיעה פותחת את המסך; מצויר מחדש כשהבא עובר |
-| `month/MonthWidget` | חודש (4×3, 5×3): החודש של היומן (`month`, מ-`markedMonth` של `ui/calendar`), עם שני התאריכים והנקודות; נגיעה ביום פותחת אותו (`openCalendar`) |
+| `month/MonthWidget` | חודש (4×3 ומעלה): החודש של הלוח (`month`, מ-`markedMonth` ו-`forWidget` של `ui/calendar`), עם התאריכים שהוא מציג, המילויים והקווים; החיצים משנים את החודש של המופע (`ShownMonth`, `MoveMonthAction`), ונגיעה ביום פותחת אותו (`openCalendar`) |
 | `WidgetDates` | שעות וימים בעברית: "היום", "מחר", "יום רביעי", "16.12" |
 | `config/WidgetSettings` | ההגדרות של מופע: סגנון, שקיפות, צורה ותוכן. נשמרות במצב של Glance לכל `appWidgetId` |
 | `config/WidgetKind` | הקטלוג: ה-receiver, השם, הצורה והגודל של התצוגה המקדימה של כל ווידג'ט |
 | `config/WidgetConfigActivity` | מסך ההגדרה המשותף, על הטפט, עם תצוגה מקדימה חיה (`WidgetConfigScreen`) |
 | `style/WidgetPalette` | ששת הסגנונות כצבעים (`WidgetTheme`), סף הניגודיות של "שקוף" (`Contrast`) ומידע על הטפט |
-| `style/WidgetParts` | חלקים משותפים: `WidgetFrame` (רקע וצורה), `ItemSurface`, `ShapedIcon`, `AccentButton`, `WidgetHeader`, `EmptyState` |
+| `style/WidgetParts` | חלקים משותפים: `WidgetFrame` (רקע וצורה), `ItemSurface`, `RoundIcon`, `AddButton`, `AccentButton`, `WidgetHeader`, `EmptyState` |
 | `WidgetPreviews` | תצוגות מקדימות שנוצרות לבוחר הווידג'טים (אנדרואיד 15 ומעלה), פעם אחת לכל גרסה |
 | `WidgetUpdater` | רענון אחרי שינוי ברשימות, בפתקים, בתזכורות, בדירוג ההצעות או בסגנון האפליקציה, עם debounce של 500ms |
 
@@ -37,8 +37,8 @@
 - **זמן:** "הבא בתור", "תאריך עברי" ו"פעולות מומלצות" מתעדכנים כל חצי שעה. ה-receivers של שני הראשונים מרעננים
   כשהשעון המעורר הבא, השעה או אזור הזמן משתנים. "תאריך עברי" מצטייר מחדש גם כשהזמן שהוא מציג עובר ובשקיעה, שבה מתחלף
   התאריך העברי (`HebrewDayInfo.evening`, `turnsAt`).
-- **רקעים וצורות:** drawables לבנים ב-`res/drawable/widget_*` שנצבעים בצבע הסגנון. הצורות (Cookie, Arch, Sunny,
-  Clover) נוצרו מ-`MaterialShapes` של M3 Expressive.
-- **בדיקות:** `WidgetSettingsTest`, `ContrastTest`, `WidgetContentTest` (סדר "הבא בתור", בחירת הפתקים, הפעולות
+- **רקעים וצורות:** drawables לבנים ב-`res/drawable/widget_*` שנצבעים בצבע הסגנון. הצורות (Cookie, Arch)
+  נוצרו מ-`MaterialShapes` של M3 Expressive.
+- **בדיקות:** `WidgetSettingsTest`, `ContrastTest`, `MonthWidgetTest` (החיצים, גודל המספרים), `WidgetContentTest` (סדר "הבא בתור", בחירת הפתקים, הפעולות
   המומלצות, ימים ושעות) ו-`WidgetIntentsTest` (פעולה מומלצת נשלחת רק לפי מזהה) כאן. צילומי המסך של הווידג'טים ושל
   מסך ההגדרה נמצאים ב-`:android:app` (`WidgetScreenshotTest`), כי שם Roborazzi.

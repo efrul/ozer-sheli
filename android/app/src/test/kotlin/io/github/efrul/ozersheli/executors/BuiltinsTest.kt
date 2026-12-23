@@ -5,13 +5,20 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.HebrewYearlyDates
+import io.github.efrul.ozersheli.builtins.HebrewDates
 import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.data.model.AlertStyle
+import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
+import io.github.efrul.ozersheli.data.prefs.CalendarDates
 import io.github.efrul.ozersheli.data.repo.ListsRepository
 import io.github.efrul.ozersheli.data.repo.NotesRepository
 import io.github.efrul.ozersheli.data.repo.RemindersRepository
 import io.github.efrul.ozersheli.engine.BuiltinContext
+import io.github.efrul.ozersheli.events.DayPlans
+import io.github.efrul.ozersheli.platform.CalendarEntry
+import io.github.efrul.ozersheli.platform.CalendarSource
 import io.github.efrul.ozersheli.platform.ContactsDirectory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -27,6 +34,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
@@ -53,6 +61,11 @@ class BuiltinsTest {
             cancelled += id
         }
     }
+
+    private fun trash(notes: NotesRepository) =
+        NoteTrash(notes, RemindersRepository(db.reminders(), clock), FakeAlarms())
+
+    private fun rows(vararg texts: String) = texts.map { NoteItem(noteId = 0, text = it) }
 
     @Before
     fun setUp() {
@@ -120,8 +133,7 @@ class BuiltinsTest {
     @Test
     fun `a checklist without a title goes by its first row`() = runTest {
         val notes = NotesRepository(db.notes(), clock)
-        val list = notes.create(title = "", body = "לבדוק את המזגן\nלהזמין טכנאי")
-        notes.setChecklist(list.id, true)
+        notes.create(title = "", body = "", rows = rows("לבדוק את המזגן", "להזמין טכנאי"))
         assertEquals(
             "יש פתק אחד: לבדוק את המזגן",
             NotesSearch(notes).invoke(emptyMap(), BuiltinContext(now)).data["summary"],
@@ -129,7 +141,7 @@ class BuiltinsTest {
         // A long line stops at the end of a word.
         notes.create(title = "", body = "הרופא אמר לקחת את התרופה פעמיים ביום אחרי האוכל")
         assertEquals(
-            "יש 2 פתקים: לבדוק את המזגן והרופא אמר לקחת את התרופה פעמיים ביום…",
+            "יש 2 פתקים: הרופא אמר לקחת את התרופה פעמיים ביום… ולבדוק את המזגן",
             NotesSearch(notes).invoke(emptyMap(), BuiltinContext(now)).data["summary"],
         )
     }
@@ -140,15 +152,15 @@ class BuiltinsTest {
         listOf("החניה בקומה מינוס 2", "לקנות מתנה לדנה").forEach {
             NotesCreate(notes).invoke(mapOf("text" to it), BuiltinContext(now))
         }
-        val deleted = NotesDelete(notes).invoke(mapOf("note" to "החניה"), BuiltinContext(now))
+        val deleted = NotesDelete(notes, trash(notes)).invoke(mapOf("note" to "החניה"), BuiltinContext(now))
         assertTrue(deleted.ok)
         assertEquals("החניה בקומה מינוס 2", deleted.data["text"])
         assertEquals(listOf("לקנות מתנה לדנה"), notes.notes.first().map { it.body })
         deleted.undo!!.invoke()
         assertEquals(2, notes.notes.first().size)
 
-        assertFalse(NotesDelete(notes).invoke(mapOf("note" to "ביטוח"), BuiltinContext(now)).ok)
-        assertFalse(NotesDelete(notes).invoke(emptyMap(), BuiltinContext(now)).ok)
+        assertFalse(NotesDelete(notes, trash(notes)).invoke(mapOf("note" to "ביטוח"), BuiltinContext(now)).ok)
+        assertFalse(NotesDelete(notes, trash(notes)).invoke(emptyMap(), BuiltinContext(now)).ok)
         assertEquals(2, notes.notes.first().size)
     }
 
@@ -200,7 +212,7 @@ class BuiltinsTest {
         listOf("השיר האחרון בהופעה", "קוד לשער 4512").forEach {
             NotesCreate(notes).invoke(mapOf("text" to it), BuiltinContext(now))
         }
-        val deleted = NotesDelete(notes).invoke(mapOf("note" to "האחרון"), BuiltinContext(now))
+        val deleted = NotesDelete(notes, trash(notes)).invoke(mapOf("note" to "האחרון"), BuiltinContext(now))
         assertEquals("קוד לשער 4512", deleted.data["text"])
         assertEquals(listOf("השיר האחרון בהופעה"), notes.notes.first().map { it.body })
         assertFalse(saysLast("השיר האחרון"))
@@ -222,24 +234,40 @@ class BuiltinsTest {
     }
 
     @Test
-    fun `undo of a deleted note brings back its rows and labels, without a reminder deleted meanwhile`() = runTest {
+    fun `a deleted note goes to the trash with its reminder, and undo brings back both`() = runTest {
         val notes = NotesRepository(db.notes(), clock)
         val reminders = RemindersRepository(db.reminders(), clock)
-        val note = notes.create("קניות לשבת", "חלה\nיין")
-        notes.setChecklist(note.id, true)
+        val note = notes.create("קניות לשבת", "", rows = rows("חלה", "יין"))
         notes.setLabels(note.id, listOf("שבת"))
         val reminder = reminders.create("קניות לשבת", Instant.parse("2026-12-24T08:00:00Z"))
         notes.setReminder(note.id, reminder.id)
 
-        val deleted = NotesDelete(notes).invoke(mapOf("note" to "קניות לשבת"), BuiltinContext(now))
+        val alarms = FakeAlarms()
+        val delete = NotesDelete(notes, NoteTrash(notes, reminders, alarms))
+        val deleted = delete.invoke(mapOf("note" to "קניות לשבת"), BuiltinContext(now))
         assertTrue(deleted.ok)
-        assertTrue(notes.items(note.id).isEmpty())
-        reminders.delete(reminder.id)
-        deleted.undo!!.invoke()
+        assertEquals(listOf(note.id), notes.trashed.first().map { it.id })
+        assertEquals("what is in the trash does not ring", listOf(reminder.id), alarms.cancelled)
+        assertEquals(null, reminders.get(reminder.id))
+        assertFalse("it is not found again", delete.invoke(mapOf("note" to "קניות לשבת"), BuiltinContext(now)).ok)
 
+        deleted.undo!!.invoke()
+        assertEquals(listOf(note.id), notes.notes.first().map { it.id })
         assertEquals(listOf("חלה", "יין"), notes.items(note.id).map { it.text })
         assertEquals(listOf("שבת"), notes.labels(note.id))
-        assertEquals(null, notes.get(note.id)!!.reminderId)
+        assertEquals(reminder.id, notes.get(note.id)!!.reminderId)
+        assertEquals(listOf(reminder.id), alarms.scheduled.map { it.id })
+    }
+
+    @Test
+    fun `a line added to a checklist is a row, and undo takes it out`() = runTest {
+        val notes = NotesRepository(db.notes(), clock)
+        val note = notes.create("לחופשה", "", rows = rows("מגבת"))
+        val added = NotesAppend(notes).invoke(mapOf("note" to "לחופשה", "text" to "כובע"), BuiltinContext(now))
+        assertTrue(added.ok)
+        assertEquals(listOf("מגבת", "כובע"), notes.items(note.id).map { it.text })
+        added.undo!!.invoke()
+        assertEquals(listOf("מגבת"), notes.items(note.id).map { it.text })
     }
 
     @Test
@@ -278,13 +306,31 @@ class BuiltinsTest {
     }
 
     @Test
+    fun `an alarm clock of the assistant is a reminder over the whole screen, found by its hour`() = runTest {
+        val reminders = RemindersRepository(db.reminders(), clock)
+        val create = RemindersCreate(reminders, FakeAlarms()) { zone }
+        for (time in listOf("06:30", "07:00")) {
+            create.invoke(mapOf("text" to "שעון מעורר ", "when" to time, "style" to "full"), BuiltinContext(now))
+        }
+        assertEquals(listOf(AlertStyle.FULL, AlertStyle.FULL), reminders.pending.first().map { it.alertStyle })
+        assertFalse(create.invoke(mapOf("text" to "א", "when" to "08:00", "style" to "loud"), BuiltinContext(now)).ok)
+
+        val complete = RemindersComplete(reminders, FakeAlarms()) { zone }
+        val seven = mapOf("text" to "שעון מעורר", "at" to "07:00")
+        assertTrue(complete.invoke(seven, BuiltinContext(now)).ok)
+        assertEquals("06:30", local(reminders.pending.first().single().triggerAt).substringAfter('T'))
+        assertFalse("there is none at seven any more", complete.invoke(seven, BuiltinContext(now)).ok)
+        assertTrue(complete.invoke(mapOf("text" to "שעון מעורר", "at" to null), BuiltinContext(now)).ok)
+    }
+
+    @Test
     fun `reminders list keeps to the day that was asked`() = runTest {
         val reminders = RemindersRepository(db.reminders(), clock)
         val create = RemindersCreate(reminders, FakeAlarms()) { zone }
         create.invoke(mapOf("text" to "לקנות חלב", "when" to "2026-12-16T18:00:00"), BuiltinContext(now))
         create.invoke(mapOf("text" to "להתקשר לבנק", "when" to "2026-12-17T09:00:00"), BuiltinContext(now))
         create.invoke(mapOf("text" to "לשלם ארנונה", "when" to "2026-12-21T10:00:00"), BuiltinContext(now))
-        val list = RemindersList(reminders) { zone }
+        val list = RemindersList(DayPlans(NoEvents, reminders) { zone }) { DayNames(HebrewDates(), CalendarDates.BOTH) }
         suspend fun count(range: String?) =
             list.invoke(listOfNotNull(range?.let { "range" to it }).toMap(), BuiltinContext(now)).data["count"]
 
@@ -294,6 +340,8 @@ class BuiltinsTest {
         assertEquals(3, count(null))
         val today = list.invoke(mapOf("range" to "today"), BuiltinContext(now)).data
         assertEquals("יש תזכורת אחת: היום 18:00 לקנות חלב", today["summary"])
+        val days = list.invoke(emptyMap(), BuiltinContext(now)).data["days"] as List<*>
+        assertEquals(listOf("היום", "מחר", "יום שני"), days.map { (it as Map<*, *>)["label"] })
     }
 
     @Test
@@ -429,4 +477,10 @@ class BuiltinsTest {
     private val context get() = BuiltinContext(now)
 
     private fun local(millis: Long) = LocalDateTime.ofInstant(Instant.ofEpochMilli(millis), zone).toString()
+}
+
+private object NoEvents : CalendarSource {
+    override fun canRead() = false
+
+    override suspend fun events(day: LocalDate): List<CalendarEntry> = emptyList()
 }

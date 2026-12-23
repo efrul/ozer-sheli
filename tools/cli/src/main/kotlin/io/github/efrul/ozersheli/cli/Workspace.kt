@@ -5,17 +5,27 @@ import io.github.efrul.ozersheli.nlu.InstalledApps
 import io.github.efrul.ozersheli.nlu.Lexicon
 import io.github.efrul.ozersheli.nlu.NluConfig
 import io.github.efrul.ozersheli.nlu.Recognizer
+import io.github.efrul.ozersheli.nlu.learned.LearnedTools
+import io.github.efrul.ozersheli.nlu.learned.LearningLine
+import io.github.efrul.ozersheli.nlu.learned.ToolNet
 import io.github.efrul.ozersheli.skills.CategoriesLoader
 import io.github.efrul.ozersheli.skills.CategoryTree
 import io.github.efrul.ozersheli.skills.InstalledPack
+import io.github.efrul.ozersheli.skills.KnownKind
+import io.github.efrul.ozersheli.skills.KnownName
 import io.github.efrul.ozersheli.skills.LoadedPack
 import io.github.efrul.ozersheli.skills.PackLoader
 import io.github.efrul.ozersheli.skills.PackSource
 import io.github.efrul.ozersheli.skills.ParsedCategories
 import io.github.efrul.ozersheli.skills.SkillRegistry
+import io.github.efrul.ozersheli.skills.isAskedFor
+import io.github.efrul.ozersheli.skills.learningLines
+import java.io.IOException
+import java.io.InputStream
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
 import kotlin.io.path.exists
+import kotlin.io.path.inputStream
 import kotlin.io.path.isDirectory
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.readText
@@ -65,6 +75,7 @@ class Workspace(val workingDir: Path, val root: Path?) {
         /** The spoken names of common apps, in the lexicon directory ([Project.installedApps]). */
         const val APPS = "apps.yaml"
         const val KNOWN = "known.yaml"
+        const val PHRASINGS = "nlu-data/phrasings"
         const val BENCHMARK = "nlu-data/benchmark/he"
         const val BASELINE = "nlu-data/benchmark/baseline.json"
 
@@ -140,7 +151,9 @@ class Project(private val workspace: Workspace, private val wiring: NluWiring, p
      * The other names `test`, `run` and `bench` treat as known on the device, by kind: the lexicon directory's
      * `known.yaml` (U64). None when there is no such file.
      */
-    fun knownNames(): Map<String, InstalledApps> {
+    fun knownNames(): Map<String, InstalledApps> = names().mapValues { (_, names) -> InstalledApps(names) }
+
+    private fun names(): Map<String, List<String>> {
         val file = lexiconDir?.resolve(Workspace.KNOWN)?.takeIf { it.isRegularFile() } ?: return emptyMap()
         return try {
             wiring.knownNames(file)
@@ -163,7 +176,10 @@ class Project(private val workspace: Workspace, private val wiring: NluWiring, p
         }
     }
 
-    /** A registry of [packs] (those that loaded), with the builtin catalog and pack lexicons beside the global one. */
+    /**
+     * A registry of [packs] (those that loaded), with the builtin catalog and pack lexicons beside the global one. The
+     * saved places of `known.yaml` are in the lists that take them, each under its name as its id.
+     */
     fun registry(packs: List<LoadedPack>, categories: CategoryTree?, lexicon: Lexicon?): SkillRegistry =
         SkillRegistry.build(
             packs = packs.mapNotNull { loaded ->
@@ -175,7 +191,39 @@ class Project(private val workspace: Workspace, private val wiring: NluWiring, p
             globalLexicon = lexicon ?: Lexicon(),
             builtins = PureBuiltins.catalog,
             lexiconParser = wiring.packLexicons,
+            names = KnownKind.entries.associateWith { kind -> names()[kind.key].orEmpty().map { KnownName(it, it) } },
         )
+
+    /**
+     * What the learned layer learns from (docs/nlu/learned-layer.md §3): the packs of [registry], and `--phrasings`, or
+     * `nlu-data/phrasings`.
+     */
+    fun learningLines(registry: SkillRegistry): List<LearningLine> {
+        val phrasings = args.value("phrasings")?.let(workspace::path) ?: workspace.defaultPath(Workspace.PHRASINGS)
+        return registry.learningLines() + Phrasings.load(phrasings) { registry.tool(it)?.isAskedFor == true }
+    }
+
+    /**
+     * The learned layer that `ozer learn` wrote to the folder `--learned`; null without that option. Throws [CliFailure]
+     * when it cannot be read.
+     */
+    fun learned(): LearnedTools? = learnedFile(LearnCommand.NET, ToolNet::read)?.let(::LearnedTools)
+
+    /** The network of [learned], and the requests that a phone learns an added tool against. */
+    fun network(): Pair<ToolNet, List<LearningLine>>? {
+        val net = learnedFile(LearnCommand.NET, ToolNet::read) ?: return null
+        val lines = learnedFile(LearnCommand.LINES) { LearningLine.readAll(it.reader()) } ?: return null
+        return net to lines
+    }
+
+    private fun <T> learnedFile(name: String, read: (InputStream) -> T): T? {
+        val file = args.value("learned")?.let(workspace::path)?.resolve(name) ?: return null
+        return try {
+            file.inputStream().buffered().use(read)
+        } catch (e: IOException) {
+            throw CliFailure("cannot read ${workspace.display(file)}: ${e.message}. Run ozer learn")
+        }
+    }
 
     /** The recognizer for [registry]'s tools. Throws [CliFailure] when none is available. */
     fun recognizer(registry: SkillRegistry, config: NluConfig): Recognizer = try {

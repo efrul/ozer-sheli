@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.nlu.slots
 
+import kotlin.math.floor
 import kotlin.math.roundToLong
 
 /** A duration found at the start of a word range. */
@@ -24,6 +25,9 @@ object HebrewDurations {
     const val WEEK: Long = 7 * DAY
     const val MONTH: Long = 30 * DAY
     const val YEAR: Long = 365 * DAY
+
+    /** The most minutes that a number alone says: "טיימר 2026" is no length of time. */
+    private const val MOST_MINUTES = 180
 
     private class Unit(val seconds: Long, val singular: Boolean)
 
@@ -72,6 +76,16 @@ object HebrewDurations {
     internal fun parseWords(words: List<String>): Long? {
         val m = parsePrefix(words, 0) ?: return null
         return if (m.end == words.size) m.seconds else null
+    }
+
+    /**
+     * A length of time said by its number alone is that many minutes ("טיימר 15", "לעשרים"), up to [MOST_MINUTES].
+     * Null when [words] are not one whole number.
+     */
+    internal fun minutesAlone(words: List<String>): Long? {
+        val n = HebrewNumbers.parsePrefix(words, 0, allowProclitic = true) ?: return null
+        if (n.end != words.size || n.isFraction || n.value != floor(n.value)) return null
+        return n.value.takeIf { it >= 1 && it <= MOST_MINUTES }?.let { it.toLong() * MINUTE }
     }
 
     /** True when [word] is a duration unit or dual ("דקות", "שעתיים"). */

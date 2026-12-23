@@ -96,6 +96,14 @@ internal val COMPONENTS: List<Pair<Int, List<Component>>> = listOf(
             text = "cc-by-geonames.txt",
             site = "https://www.geonames.org",
         ),
+        Component(
+            name = "MASSIVE",
+            by = "Amazon",
+            use = R.string.licenses_use_requests,
+            license = "CC BY 4.0",
+            text = "cc-by-massive.txt",
+            site = "https://github.com/alexa/massive",
+        ),
     ),
 )
 

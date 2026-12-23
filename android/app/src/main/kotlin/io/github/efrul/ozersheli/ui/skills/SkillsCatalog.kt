@@ -59,6 +59,8 @@ data class Skill(
      * ([SkillsCatalog.sentenceFor]) can name any tool of the pack.
      */
     val allSentences: List<SkillSentence> = sentences,
+    /** Whether any of its tools can do something on this phone ([SkillsIndex.here]). */
+    val runsHere: Boolean = true,
 ) {
     /** What the user has to allow for it, in the pack's order; install-time permissions are not among them. */
     val access: List<Access> = Access.of(permissions)
@@ -93,6 +95,16 @@ class SkillsCatalog(val skills: List<Skill>, val topics: List<SkillTopic>) {
         skills.firstNotNullOfOrNull { skill -> skill.allSentences.firstOrNull { it.toolId == toolId } }
 
     fun inTopic(id: String): List<Skill> = topics.firstOrNull { it.id == id }?.skills.orEmpty().mapNotNull(byId::get)
+
+    /** The catalog with every skill as [change] makes it, without those that are left with nothing to ask. */
+    internal suspend fun fitted(change: suspend (Skill) -> Skill): SkillsCatalog {
+        val left = skills.map { change(it) }.filter { it.sentences.isNotEmpty() }
+        val ids = left.mapTo(HashSet()) { it.id }
+        return SkillsCatalog(
+            left,
+            topics.map { it.copy(skills = it.skills.filter(ids::contains)) }.filter { it.skills.isNotEmpty() },
+        )
+    }
 
     /** The skills that match [query] ([matches]); all skills for a blank query. */
     fun search(query: String): List<Skill> = skills.filter { it.matches(query) }

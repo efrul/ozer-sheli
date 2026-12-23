@@ -7,8 +7,10 @@ package io.github.efrul.ozersheli.skills
 object SentenceSyntax {
     /**
      * @property slots slot names in order of appearance.
+     * @property heads for each slot that starts with given words, "{title:event_noun}": its name and the rule's.
      * @property minimalPathSlots when some way through the template needs no literal word, verb or rule: the slots on
      *   that way (empty when the template can match empty input); null otherwise.
+     * @property mustBeSaid whether a slot or a rule is marked as one that must be said (`{slot!}`, `<rule!>`).
      */
     class Analysis(
         val slots: List<String>,
@@ -17,6 +19,8 @@ object SentenceSyntax {
         val errors: List<String>,
         val warnings: List<String>,
         val minimalPathSlots: List<String>?,
+        val mustBeSaid: Boolean,
+        val heads: List<Pair<String, String>> = emptyList(),
     )
 
     private sealed interface Node
@@ -27,13 +31,14 @@ object SentenceSyntax {
 
     private class Word(val text: String) : Node
 
-    private class Slot(val name: String) : Node
+    private class Slot(val name: String, val head: String?) : Node
 
     private class Verb(val name: String) : Node
 
     private class Rule(val name: String) : Node
 
     private const val SPECIAL = "()[]{}|<>~"
+    private const val SAID = "!"
 
     fun analyze(template: String): Analysis {
         val parser = Parser(template)
@@ -43,7 +48,8 @@ object SentenceSyntax {
         val rules = mutableListOf<String>()
         collect(root, slots, verbs, rules)
         val (literals, pathSlots) = minimal(root)
-        return Analysis(slots, verbs, rules, parser.errors, parser.warnings, if (literals == 0) pathSlots else null)
+        val lone = if (literals == 0) pathSlots else null
+        return Analysis(slots, verbs, rules, parser.errors, parser.warnings, lone, parser.mustBeSaid, parser.heads)
     }
 
     private fun collect(
@@ -66,7 +72,7 @@ object SentenceSyntax {
     private fun minimal(node: Node): Pair<Int, List<String>> = when (node) {
         is Word, is Verb, is Rule -> 1 to emptyList()
 
-        is Slot -> 0 to listOf(node.name)
+        is Slot -> if (node.head == null) 0 to listOf(node.name) else 1 to emptyList()
 
         is Seq ->
             node.items.map { minimal(it) }.fold(0 to emptyList()) { acc, (n, s) ->
@@ -85,6 +91,9 @@ object SentenceSyntax {
         private var pos = 0
         val errors = mutableListOf<String>()
         val warnings = mutableListOf<String>()
+        val heads = mutableListOf<Pair<String, String>>()
+        var mustBeSaid = false
+            private set
 
         fun parseTop(): Node {
             val options = mutableListOf(parseSeq())
@@ -168,13 +177,16 @@ object SentenceSyntax {
                 pos = text.length
                 return null
             }
-            val name = text.substring(start + 1, end).trim()
+            val body = unmarked(text.substring(start + 1, end).trim())
+            val name = body.substringBefore(':')
+            val head = if (':' in body) body.substringAfter(':') else null
             pos = end + 1
-            if (name.isEmpty() || !PackPatterns.NAME.matches(name)) {
-                errors += "invalid slot name '{$name}' at position ${start + 1}"
+            if (!PackPatterns.NAME.matches(name) || head?.let { PackPatterns.NAME.matches(it) } == false) {
+                errors += "invalid slot name '{$body}' at position ${start + 1}"
                 return null
             }
-            return Slot(name)
+            if (head != null) heads += name to head
+            return Slot(name, head)
         }
 
         private fun parseVerb(): Node? {
@@ -196,13 +208,20 @@ object SentenceSyntax {
                 pos = text.length
                 return null
             }
-            val name = text.substring(start + 1, end).trim()
+            val name = unmarked(text.substring(start + 1, end).trim())
             pos = end + 1
             if (name.isEmpty() || !PackPatterns.NAME.matches(name)) {
                 errors += "invalid rule reference '<$name>' at position ${start + 1}"
                 return null
             }
             return Rule(name)
+        }
+
+        /** [written] without the "!" of what must be said. */
+        private fun unmarked(written: String): String {
+            if (!written.endsWith(SAID)) return written
+            mustBeSaid = true
+            return written.removeSuffix(SAID)
         }
 
         private fun readName(): String {

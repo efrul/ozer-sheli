@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.ui.notes
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,40 +13,91 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FabPosition
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.model.Note
+import io.github.efrul.ozersheli.data.repo.NotesRepository
 import io.github.efrul.ozersheli.designsystem.component.FilterPill
+import io.github.efrul.ozersheli.designsystem.component.GroupTitle
 import io.github.efrul.ozersheli.designsystem.component.PillRow
 import io.github.efrul.ozersheli.designsystem.component.SearchPill
+import io.github.efrul.ozersheli.designsystem.component.rowDetailStyle
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.ui.addressedString
 import io.github.efrul.ozersheli.ui.common.ActionIcon
 import io.github.efrul.ozersheli.ui.common.EmptyState
+import io.github.efrul.ozersheli.ui.common.FloatingTools
 import io.github.efrul.ozersheli.ui.common.OzerSnackbarHost
+import io.github.efrul.ozersheli.ui.common.Selection
+import io.github.efrul.ozersheli.ui.common.SelectionTopBar
+import io.github.efrul.ozersheli.ui.common.TOOLS_ROOM
+import io.github.efrul.ozersheli.ui.common.Tool
+import io.github.efrul.ozersheli.ui.common.rememberSelection
+import io.github.efrul.ozersheli.ui.common.screenTools
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 
+/** What the notes screen does with notes that were chosen, one or several. */
+interface NotesActions {
+    fun pin(notes: List<Note>, pinned: Boolean) = Unit
+
+    fun color(notes: List<Note>, color: String?) = Unit
+
+    fun label(notes: List<Note>, label: String, on: Boolean) = Unit
+
+    /** Calls a label by another name, or without one deletes it, in every note that has it. */
+    fun changeLabel(from: String, to: String?) = Unit
+
+    /** Puts the notes away in the archive, or takes them out. */
+    fun archive(notes: List<Note>, on: Boolean) = Unit
+
+    /** Throws the notes in the trash. */
+    fun delete(notes: List<Note>) = Unit
+
+    /** Takes the notes out of the trash. */
+    fun takeOut(notes: List<Note>) = Unit
+
+    fun deleteForever(notes: List<Note>) = Unit
+
+    fun emptyTrash() = Unit
+}
+
+/** For pictures and tests. */
+private object NoNotesActions : NotesActions
+
 /**
  * Notes overview (docs/design/screens.md §4): the search pill (with a microphone) and a button that switches between two
- * columns and one, pills that filter, and the notes, the pinned ones first.
+ * columns and one, pills that filter, and the notes, the pinned ones first. The archive and the trash are pills too, at
+ * their end. A long press chooses notes, and the tools for them float at the bottom ([ChosenNotesTools]).
+ *
+ * [allLabels] are the labels that can be put on the chosen ones.
  */
 @Composable
 fun NotesScreen(
@@ -55,6 +107,8 @@ fun NotesScreen(
     onNew: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    actions: NotesActions = NoNotesActions,
+    allLabels: List<String> = emptyList(),
     onFilter: (NotesFilter) -> Unit = {},
     onToggleLayout: () -> Unit = {},
     listening: Boolean = false,
@@ -72,25 +126,44 @@ fun NotesScreen(
             onVoiceErrorShown()
         }
     }
+    val trash = state.filter == NotesFilter.Trash
+    val selection = rememberSelection(state.filter.toString())
+    val shown = state.notes + state.foundInArchive
+    val chosen = if (selection.on) shown.filter { it.id in selection } else emptyList()
     Scaffold(
         modifier = modifier,
         topBar = {
-            NotesTopBar(
-                query = state.query,
-                onQueryChange = onQueryChange,
-                onBack = onBack,
-                asList = state.asList,
-                onToggleLayout = onToggleLayout,
-                listening = listening,
-                onMic = onMic,
-            )
+            if (selection.on) {
+                SelectionTopBar(selection, chosen.size) {
+                    ActionIcon(
+                        icon = OzerIcons.SelectAll,
+                        description = stringResource(R.string.selection_all),
+                        onClick = { selection.toggleAll(shown.map { it.id }) },
+                    )
+                }
+            } else {
+                NotesTopBar(
+                    query = state.query,
+                    onQueryChange = onQueryChange,
+                    onBack = onBack,
+                    asList = state.asList,
+                    onToggleLayout = onToggleLayout,
+                    listening = listening,
+                    onMic = onMic,
+                )
+            }
         },
         snackbarHost = { OzerSnackbarHost(snackbar) },
         floatingActionButton = {
-            FloatingActionButton(onClick = onNew, shape = RoundedCornerShape(18.dp)) {
-                Icon(painterResource(OzerIcons.Add), contentDescription = stringResource(R.string.notes_new))
+            when {
+                selection.on -> ChosenNotesTools(chosen, state, allLabels, actions, onDone = selection::end)
+
+                !trash -> FloatingActionButton(onClick = onNew, shape = RoundedCornerShape(18.dp)) {
+                    Icon(painterResource(OzerIcons.Add), contentDescription = stringResource(R.string.notes_new))
+                }
             }
         },
+        floatingActionButtonPosition = if (selection.on) FabPosition.Center else FabPosition.End,
     ) { padding ->
         Column(
             Modifier
@@ -101,7 +174,7 @@ fun NotesScreen(
             when {
                 state.loading -> Unit
 
-                state.notes.isEmpty() && state.query.isBlank() && state.filter == NotesFilter.All -> EmptyState(
+                shown.isEmpty() && state.query.isBlank() && state.filter == NotesFilter.All -> EmptyState(
                     icon = OzerIcons.Note,
                     title = stringResource(R.string.notes_empty_title),
                     body = stringResource(R.string.notes_empty_body),
@@ -109,14 +182,16 @@ fun NotesScreen(
                     onAction = onNew,
                 )
 
-                state.notes.isEmpty() -> EmptyState(
+                shown.isEmpty() -> EmptyState(
                     icon = OzerIcons.Search,
                     title = stringResource(R.string.notes_no_results),
                     body = stringResource(R.string.notes_no_results_body),
                 )
 
                 // Each filter starts from its first note, wherever the one before it was scrolled to.
-                else -> key(state.filter) { NoteCards(state, onOpen, now, zone) }
+                else -> key(state.filter) {
+                    NoteCards(state, selection, onOpen, now, zone, onEmptyTrash = actions::emptyTrash)
+                }
             }
         }
     }
@@ -165,7 +240,8 @@ private fun NotesTopBar(
 
 /**
  * "הכול", "רשימות סימון", "עם תזכורת", a pill for each label, "מוצמדים" and a pill for each color in use (the design
- * review, D10), each only when some note has it. A chosen pill turns off. Without any of them there is no row.
+ * review, D10), and then "ארכיון" and "אשפה", each only when some note is there. A chosen pill turns off. Without any of
+ * them there is no row.
  */
 @Composable
 private fun FilterPills(state: NotesUiState, onFilter: (NotesFilter) -> Unit) {
@@ -175,15 +251,23 @@ private fun FilterPills(state: NotesUiState, onFilter: (NotesFilter) -> Unit) {
         state.labels.forEach { add(NotesFilter.Label(it)) }
         if (state.hasPinned) add(NotesFilter.Pinned)
         state.colors.forEach { add(NotesFilter.Color(it)) }
+        if (state.hasArchived) add(NotesFilter.Archived)
+        if (state.hasTrashed) add(NotesFilter.Trash)
     }
     if (filters.isEmpty()) return
-    PillRow(modifier = Modifier.padding(bottom = 8.dp)) {
-        items(listOf(NotesFilter.All) + filters) { filter ->
+    val pills = listOf(NotesFilter.All) + filters
+    PillRow(Modifier.padding(bottom = 8.dp), chosen = pills.indexOf(state.filter)) {
+        items(pills) { filter ->
             val selected = state.filter == filter
             FilterPill(
                 label = filter.label(),
                 selected = selected,
                 onClick = { onFilter(if (selected) NotesFilter.All else filter) },
+                icon = when (filter) {
+                    NotesFilter.Archived -> OzerIcons.Archive
+                    NotesFilter.Trash -> OzerIcons.Delete
+                    else -> null
+                },
                 dot = (filter as? NotesFilter.Color)?.let { OzerTheme.noteTint(it.id).container },
             )
         }
@@ -198,36 +282,199 @@ private fun NotesFilter.label(): String = when (this) {
     NotesFilter.Pinned -> stringResource(R.string.notes_filter_pinned)
     is NotesFilter.Label -> name
     is NotesFilter.Color -> stringResource(noteColorName(id))
+    NotesFilter.Archived -> stringResource(R.string.notes_filter_archive)
+    NotesFilter.Trash -> stringResource(R.string.notes_filter_trash)
 }
 
 /** The notes in two columns, each card as high as its note, or in one with the first lines of each. */
 @Composable
-private fun NoteCards(state: NotesUiState, onOpen: (Note) -> Unit, now: LocalDateTime, zone: ZoneId) {
+private fun NoteCards(
+    state: NotesUiState,
+    selection: Selection,
+    onOpen: (Note) -> Unit,
+    now: LocalDateTime,
+    zone: ZoneId,
+    onEmptyTrash: () -> Unit,
+) {
     val tomorrow = stringResource(R.string.time_tomorrow)
+    val card: @Composable (Note, Modifier) -> Unit = { note, modifier ->
+        NoteCard(
+            note = note,
+            onClick = { if (selection.on) selection.toggle(note.id) else onOpen(note) },
+            modifier = modifier,
+            maxLines = if (state.asList) 3 else 8,
+            items = state.items[note.id].orEmpty(),
+            labels = state.labelsByNote[note.id].orEmpty(),
+            reminder = state.reminders[note.id]?.let {
+                HebrewDates.relative(LocalDateTime.ofInstant(Instant.ofEpochMilli(it), zone), now, tomorrow)
+            },
+            chosen = (note.id in selection).takeIf { selection.on },
+            onPick = { selection.start(note.id) }.takeIf { !selection.on },
+        )
+    }
     LazyVerticalStaggeredGrid(
         columns = StaggeredGridCells.Fixed(if (state.asList) 1 else 2),
         contentPadding = PaddingValues(
             start = OzerTheme.spacing.screen,
             end = OzerTheme.spacing.screen,
             top = 2.dp,
-            bottom = 88.dp,
+            bottom = TOOLS_ROOM,
         ),
         verticalItemSpacing = 10.dp,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
-        items(state.notes, key = { it.id }) { note ->
-            NoteCard(
-                note = note,
-                onClick = { onOpen(note) },
-                modifier = Modifier.animateItem(),
-                maxLines = if (state.asList) 3 else 8,
-                items = state.items[note.id].orEmpty(),
-                labels = state.labelsByNote[note.id].orEmpty(),
-                reminder = state.reminders[note.id]?.let {
-                    HebrewDates.relative(LocalDateTime.ofInstant(Instant.ofEpochMilli(it), zone), now, tomorrow)
-                },
-            )
+        if (state.filter == NotesFilter.Trash && !selection.on) {
+            item(key = "about", span = StaggeredGridItemSpan.FullLine) { AboutTrash(onEmptyTrash) }
         }
+        items(state.notes, key = { it.id }) { note -> card(note, Modifier.animateItem()) }
+        if (state.foundInArchive.isNotEmpty()) {
+            item(key = "archive", span = StaggeredGridItemSpan.FullLine) {
+                GroupTitle(stringResource(R.string.notes_in_archive), inset = false)
+            }
+            items(state.foundInArchive, key = { it.id }) { note -> card(note, Modifier.animateItem()) }
+        }
+    }
+}
+
+/** How long a note stays in the trash, and a button that empties it, after a question. */
+@Composable
+private fun AboutTrash(onEmpty: () -> Unit) {
+    var asking by rememberSaveable { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(colors.surfaceContainer, OzerTheme.shapes.card)
+            .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.notes_trash_about, NotesRepository.TRASH_DAYS),
+            style = rowDetailStyle,
+            color = colors.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = { asking = true }) { Text(stringResource(R.string.notes_trash_empty)) }
+    }
+    if (asking) {
+        DeleteForeverPanel(
+            title = stringResource(R.string.notes_trash_empty_title),
+            body = stringResource(R.string.notes_trash_empty_body),
+            onDelete = {
+                asking = false
+                onEmpty()
+            },
+            onDismiss = { asking = false },
+        )
+    }
+}
+
+/**
+ * What is done to the [chosen] notes. Among all notes: pinning, a color, labels, the archive and the trash; in the
+ * archive: taking them out, and the trash; in the trash: taking them out, and deleting for good.
+ */
+@Composable
+private fun ChosenNotesTools(
+    chosen: List<Note>,
+    state: NotesUiState,
+    allLabels: List<String>,
+    actions: NotesActions,
+    onDone: () -> Unit,
+) {
+    var palette by rememberSaveable { mutableStateOf(false) }
+    var labels by rememberSaveable { mutableStateOf(false) }
+    var asking by rememberSaveable { mutableStateOf(false) }
+    val any = chosen.isNotEmpty()
+    fun does(what: () -> Unit) {
+        what()
+        onDone()
+    }
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (palette && any) {
+            ColorTray(chosen.map { it.color }, screenTools, onSelect = { does { actions.color(chosen, it) } })
+        }
+        FloatingTools {
+            when {
+                state.filter == NotesFilter.Trash -> {
+                    Tool(
+                        icon = OzerIcons.TakeOut,
+                        label = stringResource(R.string.notes_take_out),
+                        on = null,
+                        onClick = { does { actions.takeOut(chosen) } },
+                        enabled = any,
+                    )
+                    Tool(
+                        icon = OzerIcons.DeleteForever,
+                        label = stringResource(R.string.notes_delete_forever),
+                        on = null,
+                        onClick = { asking = true },
+                        enabled = any,
+                    )
+                    return@FloatingTools
+                }
+
+                else -> {
+                    val pinned = any && chosen.all { it.pinned }
+                    val archived = any && chosen.all { it.archivedAt != null }
+                    if (!archived) {
+                        Tool(
+                            icon = if (pinned) OzerIcons.PinFilled else OzerIcons.Pin,
+                            label = stringResource(if (pinned) R.string.notes_unpin else R.string.notes_pin),
+                            on = null,
+                            onClick = { does { actions.pin(chosen, !pinned) } },
+                            enabled = any,
+                        )
+                    }
+                    Tool(
+                        icon = OzerIcons.Palette,
+                        label = stringResource(R.string.note_color_tool),
+                        on = palette,
+                        onClick = { palette = !palette },
+                        enabled = any,
+                    )
+                    Tool(OzerIcons.Label, stringResource(R.string.note_labels), null, { labels = true }, enabled = any)
+                    Tool(
+                        icon = if (archived) OzerIcons.Unarchive else OzerIcons.Archive,
+                        label = stringResource(if (archived) R.string.notes_unarchive else R.string.notes_archive),
+                        on = null,
+                        onClick = { does { actions.archive(chosen, !archived) } },
+                        enabled = any,
+                    )
+                    Tool(
+                        icon = OzerIcons.Delete,
+                        label = stringResource(R.string.action_delete),
+                        on = null,
+                        onClick = { does { actions.delete(chosen) } },
+                        enabled = any,
+                    )
+                }
+            }
+        }
+    }
+    if (labels) {
+        val now = chosen.map { state.labelsByNote[it.id].orEmpty() }
+        LabelPanel(
+            labels = allLabels,
+            state = { stateOf(it, now) },
+            onLabel = { label, on -> actions.label(chosen, label, on) },
+            onChange = actions::changeLabel,
+            onDismiss = {
+                labels = false
+                onDone()
+            },
+        )
+    }
+    if (asking) {
+        DeleteForeverPanel(
+            title = pluralStringResource(R.plurals.notes_delete_forever_several, chosen.size, chosen.size),
+            body = pluralStringResource(R.plurals.notes_delete_forever_several_body, chosen.size),
+            onDelete = {
+                asking = false
+                does { actions.deleteForever(chosen) }
+            },
+            onDismiss = { asking = false },
+        )
     }
 }

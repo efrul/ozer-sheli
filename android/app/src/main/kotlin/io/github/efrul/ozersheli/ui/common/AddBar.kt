@@ -30,8 +30,8 @@ import io.github.efrul.ozersheli.stt.SpeechEvent
 import io.github.efrul.ozersheli.stt.SpeechPort
 
 /**
- * The add pill at the bottom of a screen that holds things (a list, the calendar, the automations; the design review,
- * D27): what it shows, and a speech error to tell once.
+ * The add pill at the bottom of the automations, where one is said in words (docs/design/screens.md §7): what it shows,
+ * and a speech error to tell once.
  */
 @Immutable
 data class AddBarUi(

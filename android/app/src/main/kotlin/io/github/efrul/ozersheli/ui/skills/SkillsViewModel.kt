@@ -15,22 +15,24 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 
 /**
- * "מה אפשר לבקש" (docs/design/screens.md §8): the packs at once, and their sentences as soon as they were tested
- * ([SkillsIndex]).
+ * "מה אפשר לבקש" (docs/design/screens.md §8): what can be asked on this phone, worked out again each time the screen
+ * opens, since a list, a note or an app may have come or gone ([SkillsIndex.here]).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SkillsViewModel(graph: AppGraph) : ViewModel() {
-    val state: StateFlow<SkillsUiState> = graph.packStore.revision.transformLatest {
-        emit(SkillsUiState(graph.skills.outline()))
-        emit(SkillsUiState(graph.skills.catalog()))
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SkillsUiState())
+    val state: StateFlow<SkillsUiState> = graph.packStore.revision
+        .flatMapLatest { graph.skills.here() }
+        .map { SkillsUiState(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SkillsUiState())
 }
 
 /** A skill's page: what is known of its pack, then its sentences, then the answers of those that only read. */
@@ -43,11 +45,12 @@ class SkillDetailViewModel(private val graph: AppGraph, private val id: String) 
 
     private val loaded = graph.packStore.revision.transformLatest {
         val management = managementOf(id)
-        val outline = graph.skills.outline().skill(id) ?: graph.packStore.find(id)?.asSkill()
-        emit(Loaded(outline, management?.copy(broken = graph.skills.outline().skill(id) == null)))
+        val outline = graph.skills.outline().skill(id)
+        val shown = outline?.let { graph.skills.here(it) } ?: graph.packStore.find(id)?.asSkill()
+        emit(Loaded(shown, management?.copy(broken = outline == null)))
         emitAll(
             flow {
-                val tested = graph.skills.catalog().skill(id) ?: return@flow
+                val tested = graph.skills.catalog().skill(id)?.let { graph.skills.here(it) } ?: return@flow
                 emit(Loaded(tested, management))
                 emit(Loaded(graph.skills.withAnswers(tested), management))
             },

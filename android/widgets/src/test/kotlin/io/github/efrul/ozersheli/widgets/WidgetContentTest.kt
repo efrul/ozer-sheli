@@ -122,6 +122,9 @@ class WidgetContentTest {
         // No choice, or a deleted note: the app's first note (the latest pinned one).
         assertEquals(listOf(1L, 2L, 3L), notes.chosen(null).map { it.id })
         assertEquals(listOf(1L, 2L, 3L), notes.chosen(42).map { it.id })
+        val archive = listOf(notes[2].copy(id = 7, archivedAt = 1))
+        assertEquals("archived since", listOf(7L, 1L, 2L, 3L), notes.chosen(7, archive).map { it.id })
+        assertEquals("not chosen", listOf(1L, 2L, 3L), notes.chosen(null, archive).map { it.id })
         assertEquals(emptyList<Note>(), emptyList<Note>().chosen(null))
     }
 

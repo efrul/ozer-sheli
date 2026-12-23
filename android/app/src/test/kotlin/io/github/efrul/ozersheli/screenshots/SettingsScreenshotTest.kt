@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -23,6 +24,11 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
+import io.github.efrul.ozersheli.data.model.AlertStyle
+import io.github.efrul.ozersheli.data.prefs.CalendarDates
+import io.github.efrul.ozersheli.data.prefs.CalendarSettings
+import io.github.efrul.ozersheli.data.prefs.SavedPlace
+import io.github.efrul.ozersheli.data.prefs.SavedPosition
 import io.github.efrul.ozersheli.data.prefs.VoiceReplies
 import io.github.efrul.ozersheli.engine.ChoiceStore
 import io.github.efrul.ozersheli.platform.HeadsetAnswer
@@ -293,7 +299,81 @@ class SettingsScreenshotTest {
         )
     }
 
-    /** "מקומות": the home address saved, and the work address being written in its dialog. */
+    /** With root there is no computer in it: a touch takes the permission, and no command is shown. */
+    @Test
+    fun settingsAdvancedWithRoot() {
+        var taken = 0
+        compose.setThemed {
+            SettingsScreen(
+                state = SettingsUiState(
+                    loaded = true,
+                    isDefaultAssistant = true,
+                    micGranted = true,
+                    version = "0.5.0",
+                    rootAvailable = true,
+                    rootActions = true,
+                    grantCommand = "adb shell pm grant",
+                ),
+                actions = SettingsActions(onTakeSecureSettings = { taken++ }),
+                onBack = {},
+                initialTopic = SettingsTopic.ADVANCED,
+            )
+        }
+        compose.captureRoot("settings_advanced_root")
+        compose.onNodeWithText("adb shell", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("הגדרות מאובטחות").performClick()
+        assertEquals(1, taken)
+    }
+
+    /** "לוח שנה וזמנים": the dates shown and chosen by, what is on the calendar, and the alert of a new event. */
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun settingsCalendar() {
+        var calendar by mutableStateOf(CalendarSettings())
+        var style by mutableStateOf(AlertStyle.SOUND)
+        var asked = 0
+        var fullScreenAsked = 0
+        compose.setThemed {
+            SettingsScreen(
+                state = SettingsUiState(
+                    loaded = true,
+                    isDefaultAssistant = true,
+                    micGranted = true,
+                    calendar = calendar,
+                    alertStyle = style,
+                    fullScreenAllowed = false,
+                ),
+                actions = SettingsActions(
+                    onCalendar = { calendar = it },
+                    onGrantCalendar = { asked++ },
+                    onAlertStyle = { style = it },
+                    onAllowFullScreen = { fullScreenAsked++ },
+                ),
+                onBack = {},
+                initialTopic = SettingsTopic.CALENDAR,
+            )
+        }
+        compose.captureRoot("settings_calendar")
+        compose.onAllNodesWithText("עברי").onFirst().performClick()
+        assertEquals(CalendarDates.HEBREW, calendar.dates)
+        // The phone's own calendars are asked for when their events are turned on.
+        compose.onNodeWithText("אירועים מיומן הטלפון").performClick()
+        assertEquals(1, asked)
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("התראה לאירוע חדש"))
+        // From Android 14 the full screen needs a permission, which is asked for once it is chosen.
+        compose.onNodeWithText("איך להתריע").performScrollTo().performClick()
+        compose.onNodeWithText("במסך מלא, עם צלצול").performClick()
+        assertEquals(AlertStyle.FULL, style)
+        assertEquals(1, fullScreenAsked)
+        compose.onNodeWithText("להרשות התראה במסך מלא").performScrollTo().performClick()
+        assertEquals(2, fullScreenAsked)
+        compose.onNodeWithText("התראה לאירוע חדש").performScrollTo().performClick()
+        compose.captureScreen("settings_calendar_alert")
+        compose.onNodeWithText("יום לפני").performClick()
+        assertEquals(24 * 60, calendar.alert)
+    }
+
+    /** "מקומות": home, work and the places that were added, and one of them open. */
     @Test
     fun settingsPlace() {
         compose.setThemed {
@@ -303,20 +383,55 @@ class SettingsScreenshotTest {
                     isDefaultAssistant = true,
                     micGranted = true,
                     version = "0.3.0",
-                    homeAddress = "הרצל 10, ירושלים",
+                    places = listOf(
+                        SavedPlace(
+                            SavedPlace.HOME,
+                            address = "הרצל 10, ירושלים",
+                            position = SavedPosition(31.78, 35.21),
+                        ),
+                        SavedPlace(SavedPlace.WORK),
+                        SavedPlace("1", "סבא וסבתא", address = "הנביאים 5, חיפה"),
+                        SavedPlace("2", "חדר כושר", position = SavedPosition(31.79, 35.20)),
+                    ),
                 ),
                 actions = SettingsActions(),
                 onBack = {},
                 initialTopic = SettingsTopic.DEFAULTS,
             )
         }
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("העבודה"))
-        compose.onNodeWithText("הרצל 10, ירושלים").assertExists()
-        // The dialog's text field keeps a cursor ticking: the clock moves by hand from here on.
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("הוספת מקום"))
+        compose.onNodeWithText("הרצל 10, ירושלים · המיקום שמור").assertExists()
+        compose.captureRoot("settings_places")
+        // A text field keeps a cursor ticking: the clock moves by hand from here on.
         compose.mainClock.autoAdvance = false
-        compose.onNodeWithText("העבודה").performClick()
-        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithText("חדר כושר").performClick()
+        panelOpens()
         compose.captureScreen("settings_place")
+    }
+
+    /** "מקום חדש": a name, and where it is by address or by standing there. */
+    @Test
+    fun settingsPlaceNew() {
+        compose.setThemed {
+            SettingsScreen(
+                state = SettingsUiState(loaded = true, isDefaultAssistant = true, micGranted = true, version = "0.3.0"),
+                actions = SettingsActions(),
+                onBack = {},
+                initialTopic = SettingsTopic.DEFAULTS,
+            )
+        }
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("הוספת מקום"))
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("הוספת מקום").performClick()
+        panelOpens()
+        compose.captureScreen("settings_place_new")
+    }
+
+    /** With the clock moved by hand: the panel's window comes first, and then the panel rises in it. */
+    private fun panelOpens() {
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1_000)
     }
 
     /** "פרטיות": private requests on a locked phone, off until the user lets them run, and the history under them. */
@@ -490,8 +605,15 @@ class SettingsScreenshotTest {
             DefaultAppChoice(
                 DefaultAppKind.CALENDAR,
                 "core.calendar/cal_app",
-                listOf(DefaultAppOption("com.google.android.calendar", "יומן גוגל")),
-                defaultId = null,
+                listOf(DefaultAppOption("own", "יומן העוזר"), DefaultAppOption("phone", "יומן הטלפון")),
+                defaultId = "own",
+                canAsk = false,
+            ),
+            DefaultAppChoice(
+                DefaultAppKind.TIMER,
+                "core.time.alarms/clock_app",
+                listOf(DefaultAppOption("own", "העוזר"), DefaultAppOption("phone", "אפליקציית השעון")),
+                defaultId = "own",
                 canAsk = false,
             ),
         )

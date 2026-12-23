@@ -14,11 +14,14 @@ import io.github.efrul.ozersheli.nlu.text.HebrewNormalizer
  * - Inflection: words with the same stem (3+ letters) and different gender/number suffixes
  *   (-, ה, ת, י, ית, ים, ות) cost 0.3 ("מכוונים" / "מכוונות").
  * - Length thresholds: up to 3 letters only exact; 4–6 letters up to cost 1; 7+ up to cost 2.
+ * - A word that people say ([io.github.efrul.ozersheli.nlu.Lexicon.words]) is no misspelling of another one: "קניון" is
+ *   not "קנינו". Only a sound-alike letter, or another form of the same word, makes it one.
  */
-class HebrewFuzzy(confusions: Map<String, Double> = emptyMap()) {
+class HebrewFuzzy(confusions: Map<String, Double> = emptyMap(), words: Set<String> = emptySet()) {
     // The cost of each edit, by the places of its letters ([place]). One request compares thousands of pairs of words.
     private val substitution = DoubleArray(PLACES * PLACES) { 1.0 }
     private val indel = DoubleArray(PLACES) { 1.0 }
+    private val words: Set<String> = words.mapTo(HashSet()) { HebrewNormalizer.key(it) }
 
     init {
         indel[place('ו')] = DEFAULT_VAV_YOD
@@ -59,17 +62,56 @@ class HebrewFuzzy(confusions: Map<String, Double> = emptyMap()) {
     }
 
     /**
-     * Fuzzy penalty (0.1–0.5) for reading [input] as [expected], or null when they are too far apart.
-     * Both arguments are comparison keys. Equal keys return 0.
+     * The edit cost of reading [input] as [expected] (0 when equal), or null when it is not a way to write it: they are
+     * too far apart, or [input] is another word that people say.
      */
-    fun penalty(input: String, expected: String): Double? {
+    fun distance(input: String, expected: String): Double? {
         if (input == expected) return 0.0
         val max = maxCost(input, expected)
         if (max <= 0.0) return null
         if (kotlin.math.abs(input.length - expected.length) > 2 * max + 1) return null
         val cost = cost(input, expected, max)
-        return if (cost <= max) penaltyFor(cost) else null
+        return cost.takeIf { it <= max && !(it > SOUND_ALIKE_MAX && isAnotherWord(input, expected)) }
     }
+
+    /** [distance] as the weight that a fuzzy match loses (0.1–0.5), 0 for equal keys, or null. */
+    fun penalty(input: String, expected: String): Double? =
+        distance(input, expected)?.let { if (it == 0.0) 0.0 else penaltyFor(it) }
+
+    /**
+     * Whether [input], which has the letters of [expected] but for ו and י, may be a way to spell it. A word that people
+     * say has more of them or fewer ("תכנית", "תוכנית"), and not one in another place ("קניון", "קנינו").
+     */
+    fun maySpell(input: String, expected: String): Boolean =
+        !isSaid(input) || input.isWithin(expected) || expected.isWithin(input)
+
+    /**
+     * Whether [input] is a word that people say and not [expected] in another form: "קניון" is not "קנינו", and "בחתונה"
+     * is not "בתחנה", but "הקניות" is "קניות" and "האוטומציה" is "אוטומציות".
+     */
+    private fun isAnotherWord(input: String, expected: String): Boolean = isSaid(input) &&
+        stems(expected).none { b -> stems(input).any { a -> cost(a, b, SOUND_ALIKE_MAX) <= SOUND_ALIKE_MAX } }
+
+    /** Whether [key] is a word that people say as it is. */
+    fun isWord(key: String): Boolean = key in words
+
+    /** Whether [key] is a noun: people say it both with ה and without ("תחנה" and "התחנה"), unlike a name ("הרצל"). */
+    fun isNoun(key: String): Boolean = key.removePrefix(THE).let { it in words && THE + it in words }
+
+    /** Whether [key] is a word that people say, alone or after proclitic letters. */
+    private fun isSaid(key: String): Boolean = words.isNotEmpty() && stems(key).any { it in words }
+
+    /** Whether the letters of this key are in [other] in this order. */
+    private fun String.isWithin(other: String): Boolean {
+        var at = 0
+        for (c in other) if (at < length && this[at] == c) at++
+        return at == length
+    }
+
+    /** [key], and what is left of it after one and two proclitic letters. */
+    private fun stems(key: String): List<String> = (0..minOf(MAX_PROCLITICS, key.length - MIN_STEM))
+        .filter { from -> (0 until from).all { key[it] in PROCLITICS } }
+        .map { key.substring(it) }
 
     /** Edit cost between keys [a] and [b]; returns a value above [max] as soon as it is clear the cost exceeds it. */
     fun cost(a: String, b: String, max: Double = Double.MAX_VALUE): Double {
@@ -168,6 +210,12 @@ class HebrewFuzzy(confusions: Map<String, Double> = emptyMap()) {
         private const val ROUNDING = 1e-9
         private const val INFLECTION_COST = 0.3
         private val SUFFIXES = listOf("ימ", "ות", "ית", "ה", "ת", "י", "")
+        private const val PROCLITICS = "ובהלמשכ"
+        private const val MAX_PROCLITICS = 2
+        private const val THE = "ה"
+
+        /** The fewest letters of a word after proclitic letters, so "בית" is not "ב" and "ית". */
+        private const val MIN_STEM = 3
 
         /** The cost of one sound-alike substitution (כח, טת, אע, כק, סש in confusions.yaml). */
         private const val SOUND_ALIKE_MAX = 0.35

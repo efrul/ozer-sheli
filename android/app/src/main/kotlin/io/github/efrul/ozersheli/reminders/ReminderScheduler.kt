@@ -7,6 +7,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import androidx.core.net.toUri
+import io.github.efrul.ozersheli.MainActivity
+import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.data.prefs.ReminderRings
@@ -20,6 +22,9 @@ import java.time.Clock
  * `SCHEDULE_EXACT_ALARM`), otherwise inexact ones that still fire in Doze. A reminder in the past fires right away.
  *
  * A reminder rings once for each time it is set to, however often it is armed: what rang is kept in [rings].
+ *
+ * One that was asked to come over the whole screen is an alarm clock to Android as well: nothing puts it off, and the
+ * phone shows it as its next alarm (`alarm.next` says so too).
  */
 class ReminderScheduler(private val context: Context, private val clock: Clock, private val rings: ReminderRings) {
     private val alarms: AlarmManager get() = context.getSystemService(AlarmManager::class.java)
@@ -37,10 +42,16 @@ class ReminderScheduler(private val context: Context, private val clock: Clock, 
         val at = maxOf(reminder.triggerAt, clock.millis() + 1_000)
         val operation = pendingIntent(reminder.id)
         try {
-            if (canScheduleExact()) {
-                alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, operation)
-            } else {
-                alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, operation)
+            when {
+                !canScheduleExact() -> alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, operation)
+
+                reminder.alertStyle == AlertStyle.FULL ->
+                    alarms.setAlarmClock(
+                        AlarmManager.AlarmClockInfo(at, openReminders(context, reminder.id)),
+                        operation,
+                    )
+
+                else -> alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, operation)
             }
         } catch (e: SecurityException) {
             alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, operation)
@@ -100,6 +111,17 @@ class ReminderScheduler(private val context: Context, private val clock: Clock, 
         private const val SAME_TIME_MS = 60_000L
 
         fun reminderUri(id: Long): Uri = "ozer://reminder/$id".toUri()
+
+        /** Opens the reminders, from the alert or the alarm of reminder [id]. */
+        fun openReminders(context: Context, id: Long): PendingIntent = PendingIntent.getActivity(
+            context,
+            id.toInt(),
+            Intent(context, MainActivity::class.java)
+                .setAction(MainActivity.ACTION_OPEN_REMINDERS)
+                .setData(reminderUri(id))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
 
         internal fun Intent.forReminder(id: Long): Intent = setData(reminderUri(id)).putExtra(
             ReminderReceiver.EXTRA_ID,

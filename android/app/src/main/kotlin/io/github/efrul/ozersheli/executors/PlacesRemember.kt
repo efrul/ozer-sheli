@@ -1,7 +1,9 @@
 package io.github.efrul.ozersheli.executors
 
 import android.Manifest
-import io.github.efrul.ozersheli.builtins.Places
+import io.github.efrul.ozersheli.assist.called
+import io.github.efrul.ozersheli.assist.words
+import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.data.prefs.SavedPosition
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.BuiltinContext
@@ -12,10 +14,11 @@ import io.github.efrul.ozersheli.platform.PositionSource
 import kotlin.math.roundToInt
 
 /**
- * `places.remember { place: home | work }`: saves where the phone is now as the position of `place`, which
- * automations that wait for arriving there or leaving it watch (`trigger.place`, docs/platform/automation.md §3) →
- * `place`, `label` ("הבית"), `latitude`, `longitude`, `accuracy` (meters) and `text` ("שמרתי את המיקום הנוכחי בתור
- * הבית."). Undo puts back the position saved before, or none.
+ * `places.remember { place }`: saves where the phone is now as the position of `place`, which automations that wait for
+ * arriving there or leaving it watch (`trigger.place`, docs/platform/automation.md §3). It is `home`, `work`, or a place
+ * the user added, by its id or its name; any other name is a new place. → `place` (its id), `label` ("הבית"),
+ * `latitude`, `longitude`, `accuracy` (meters), `added` and `text` ("שמרתי את המיקום הנוכחי בתור הבית."). Undo puts back
+ * the position saved before, or none, and removes a place that is new.
  *
  * A position older than [MAX_AGE_MS] fails with "no fresh position", and one less precise than [MAX_ACCURACY_M] with
  * "position not precise: <meters>", since either could save a place somewhere else. Without location access it fails
@@ -23,15 +26,15 @@ import kotlin.math.roundToInt
  */
 class PlacesRemember(
     private val position: PositionSource,
-    private val saved: suspend () -> Map<String, SavedPosition>,
-    private val save: suspend (String, SavedPosition?) -> Unit,
+    private val places: suspend () -> List<SavedPlace>,
+    private val save: suspend (SavedPlace) -> SavedPlace,
+    private val remove: suspend (String) -> Unit,
 ) : Builtin {
     override val id = "places.remember"
     override val permissions: Set<String> = setOf(Manifest.permission.ACCESS_FINE_LOCATION)
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
-        val place = Args.string(args, "place")?.lowercase() ?: return BuiltinResult.fail("missing place")
-        val words = Places.ALL[place] ?: return BuiltinResult.fail("places.remember: unknown place '$place'")
+        val said = Args.string(args, "place") ?: return BuiltinResult.fail("missing place")
         val fix = when (val found = position.current()) {
             is PositionSource.Result.Missing -> return when (found.why) {
                 NoFix.PERMISSION -> BuiltinResult.fail(MissingAccess.reason(Manifest.permission.ACCESS_FINE_LOCATION))
@@ -44,18 +47,20 @@ class PlacesRemember(
         if (fix.ageMillis > MAX_AGE_MS) return BuiltinResult.fail("no fresh position")
         val accuracy = fix.accuracyMeters?.roundToInt()
         if (accuracy != null && accuracy > MAX_ACCURACY_M) return BuiltinResult.fail("position not precise: $accuracy")
-        val before = saved()[place]
-        save(place, SavedPosition(fix.latitude, fix.longitude))
+        val before = places().called(said)
+        val here = SavedPosition(fix.latitude, fix.longitude)
+        val place = save((before ?: SavedPlace("", name = said)).copy(position = here))
         return BuiltinResult(
             data = buildMap {
-                put("place", place)
-                put("label", words.name)
+                put("place", place.id)
+                put("label", place.words.name)
+                put("added", before == null)
                 put("latitude", fix.latitude)
                 put("longitude", fix.longitude)
                 accuracy?.let { put("accuracy", it.toLong()) }
-                put("text", "שמרתי את המיקום הנוכחי בתור ${words.name}.")
+                put("text", "שמרתי את המיקום הנוכחי בתור ${place.words.name}.")
             },
-            undo = { save(place, before) },
+            undo = { if (before == null) remove(place.id) else save(before) },
         )
     }
 

@@ -5,16 +5,12 @@
     <string name="calendar_next">החודש הבא</string>
     <string name="calendar_today">היום</string>
     <string name="calendar_add">אירוע חדש</string>
-    <!-- %1$s: the weekday, "רביעי". -->
-    <string name="calendar_add_hint">הוספה ליום %1$s</string>
-    <!-- %1$s: the weekday; %2$s: the title; %3$s: the time, or "כל היום". -->
-    <string name="calendar_added">הוספתי ליום %1$s: %2$s, %3$s</string>
-    <string name="calendar_edit">עריכה</string>
     <string name="calendar_pick">בחירת חודש או תאריך</string>
     <string name="calendar_previous_year">השנה הקודמת</string>
     <string name="calendar_next_year">השנה הבאה</string>
     <string name="calendar_go_to_date">מעבר לתאריך</string>
-    <string name="calendar_go">מעבר</string>
+    <string name="calendar_by_parts">בחירה לפי יום, חודש ושנה</string>
+    <string name="calendar_settings">הגדרות לוח השנה</string>
     <string name="calendar_go_to_date_title">בחירת תאריך</string>
     <string name="calendar_fold">כיווץ לשבוע אחד</string>
     <string name="calendar_unfold">הצגת כל החודש</string>
@@ -34,6 +30,22 @@
     <string name="calendar_repeat_monthly">כל חודש</string>
     <string name="calendar_repeat_yearly">כל שנה, בלועזי</string>
     <string name="calendar_repeat_hebrew_yearly">כל שנה, בעברי</string>
+
+    <!-- What there is on a day, in an answer. -->
+    <string name="agenda_now">עכשיו</string>
+    <string name="agenda_connect">לחבר את יומן הטלפון</string>
+    <string name="agenda_open_calendar">פתיחת היומן</string>
+    <plurals name="agenda_events">
+        <item quantity="one">אירוע אחד</item>
+        <item quantity="two">2 אירועים</item>
+        <item quantity="other">%1$d אירועים</item>
+    </plurals>
+    <plurals name="agenda_reminders">
+        <item quantity="one">תזכורת אחת</item>
+        <item quantity="two">2 תזכורות</item>
+        <item quantity="other">%1$d תזכורות</item>
+    </plurals>
+
     <plurals name="calendar_marks">
         <item quantity="one">דבר אחד ביום הזה</item>
         <item quantity="two">שני דברים ביום הזה</item>
@@ -44,9 +56,15 @@
     <string name="event_close">סגירה</string>
     <string name="event_delete">מחיקה</string>
     <string name="event_save">שמירה</string>
+    <string name="event_details">פרטים</string>
+    <string name="event_place">מקום</string>
+    <string name="event_note">הערה</string>
     <string name="event_title">שם האירוע</string>
+    <!-- Under the name of a new event: its line says when, too. -->
+    <string name="event_free_text">אפשר לכתוב או לומר גם מתי: ״פגישה עם דני מחר בשתיים״.</string>
     <string name="event_when">מתי</string>
     <string name="event_start">התחלה</string>
+    <!-- %1$s: the time it starts, "19:00". -->
     <string name="event_gregorian">לועזי</string>
     <string name="event_hebrew">עברי</string>
     <string name="event_day">יום</string>

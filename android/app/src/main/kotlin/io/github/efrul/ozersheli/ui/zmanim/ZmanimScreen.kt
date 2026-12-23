@@ -5,6 +5,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -14,8 +15,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -39,11 +38,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -59,11 +58,13 @@ import io.github.efrul.ozersheli.designsystem.component.rowTitleStyle
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.engine.HebrewText
+import io.github.efrul.ozersheli.ui.calendar.DatePanel
 import io.github.efrul.ozersheli.ui.common.ActionIcon
 import io.github.efrul.ozersheli.ui.common.OffsetDialog
 import io.github.efrul.ozersheli.ui.common.OffsetNote
-import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import io.github.efrul.ozersheli.ui.common.Panel
+import io.github.efrul.ozersheli.ui.common.StepBar
+import io.github.efrul.ozersheli.ui.common.StepLabels
 import io.github.efrul.ozersheli.ui.common.offsetText
 import kotlinx.coroutines.launch
 import java.time.Duration
@@ -127,11 +128,12 @@ interface ZmanimActions {
 private val REMIND_BEFORE = listOf(0, 10, 20, 30)
 
 /**
- * The zmanim of a day (docs/design/screens.md §15), opened by a tap and not through a request: the next zman on a card
- * with how long until it and the sun on an arc from sunrise to sunset, drawn right to left as the text runs; the day,
- * between arrows to the days around it; and one row for each time of the day, both opinions of a zman that has two.
- * What has passed folds into one row and the next one is marked. A tap on a time sets a reminder by it. [now] is the
- * time to show, which the caller moves on every minute.
+ * The zmanim of a day (docs/design/screens.md §15), opened by a tap and not through a request. The title is the day, by
+ * both its dates, between arrows to the days around it, and a tap on it opens the choice of another date.
+ * Under it the next zman is on a card with how long until it and the sun on an arc from sunrise to sunset, drawn right
+ * to left as the text runs, and then one row for each time of the day, both opinions of a zman that has two. What has
+ * passed folds into one row and the next one is marked. A tap on a time sets a reminder by it. [now] is the time to
+ * show, which the caller moves on every minute.
  *
  * It opens on [start], and a swipe to the side goes to the day after or before, whose times [day] gives. All the days
  * are scrolled up and down as one, so the same time of another day comes in its place.
@@ -161,15 +163,13 @@ fun ZmanimScreen(
     }
     var scrolled by rememberSaveable { mutableIntStateOf(0) }
     var methods by rememberSaveable { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf(false) }
     var reminding by remember { mutableStateOf<Pair<LocalDate, ZmanRow>?>(null) }
+    val pane = stringResource(R.string.zmanim_title)
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.semantics { paneTitle = pane },
         topBar = {
-            OzerTopBar(title = stringResource(R.string.zmanim_title), onBack = onBack, actions = {
-                if (dateOf(days.targetPage) != today) {
-                    ActionIcon(OzerIcons.Today, stringResource(R.string.calendar_today), onClick = { show(today) })
-                }
-            })
+            DayBar(day(dateOf(days.targetPage)), onDay = show, onPick = { picking = true }, onBack = onBack)
         },
     ) { padding ->
         HorizontalPager(days, Modifier.padding(padding)) { page ->
@@ -209,6 +209,17 @@ fun ZmanimScreen(
             onDismiss = { reminding = null },
         )
     }
+    if (picking) {
+        DatePanel(
+            start = dateOf(days.settledPage),
+            today = today,
+            onDate = {
+                picking = false
+                show(it)
+            },
+            onDismiss = { picking = false },
+        )
+    }
     if (methods) {
         AlertDialog(
             onDismissRequest = { methods = false },
@@ -238,7 +249,7 @@ private fun DayPage(
     val next = if (day.isToday) ahead.firstOrNull() else null
     Column(modifier.padding(bottom = 28.dp)) {
         NextCard(day, next, now)
-        DayLine(day, onDay)
+        Spacer(Modifier.height(12.dp))
         RowGroup {
             if (passed.isNotEmpty()) PassedRow(passed.size, showPassed) { showPassed = !showPassed }
             if (showPassed) {
@@ -310,7 +321,7 @@ private fun NextCard(day: ZmanimDay, next: ZmanRow?, now: LocalDateTime) {
         else -> {
             label = stringResource(R.string.calendar_weekday, HebrewText.weekday(day.date))
             row = day.rows.firstOrNull { it.isCandles } ?: day.rows.firstOrNull { it.id == SUNSET } ?: return
-            note = HebrewText.date(day.date, day.today)
+            note = "${day.hebrewDate} · ${HebrewText.date(day.date, day.today)}"
         }
     }
     val colors = MaterialTheme.colorScheme
@@ -390,47 +401,32 @@ private fun SunArc(sunrise: LocalTime, sunset: LocalTime, now: LocalTime?, color
     }
 }
 
-/** The day shown, by the Hebrew date and the civil one, between the arrows to the day before and the day after. */
+/** The title: the day shown, by the Hebrew date and the civil one, between arrows to the day before and after it. */
 @Composable
-private fun DayLine(day: ZmanimDay, onDay: (LocalDate) -> Unit) {
-    val title = when (day.date) {
+private fun DayBar(day: ZmanimDay, onDay: (LocalDate) -> Unit, onPick: () -> Unit, onBack: () -> Unit) {
+    val weekday = stringResource(R.string.calendar_weekday, HebrewText.weekday(day.date))
+    // Away from today the weekday says which day it is; near it "היום" does, and the weekday goes to the line under it.
+    val near = when (day.date) {
         day.today -> stringResource(R.string.zmanim_day_today, day.hebrewDate)
         day.today.plusDays(1) -> stringResource(R.string.zmanim_day_tomorrow, day.hebrewDate)
         day.today.minusDays(1) -> stringResource(R.string.zmanim_day_yesterday, day.hebrewDate)
-        else -> stringResource(R.string.zmanim_day_other, HebrewText.weekday(day.date), day.hebrewDate)
+        else -> null
     }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 6.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val civil = HebrewText.date(day.date, day.today)
+    StepBar(
+        title = near ?: "$weekday, ${day.hebrewDate}",
+        subtitle = listOfNotNull(if (near != null) "$weekday, $civil" else civil, day.holiday).joinToString(" · "),
+        labels = StepLabels(
+            pick = stringResource(R.string.calendar_go_to_date_title),
+            previous = stringResource(R.string.zmanim_previous_day),
+            next = stringResource(R.string.zmanim_next_day),
+        ),
+        onPick = onPick,
+        onStep = { forward -> onDay(day.date.plusDays(if (forward) 1 else -1)) },
+        onBack = onBack,
     ) {
-        // In a right-to-left layout the first icon is on the right: the day before, as on a calendar.
-        IconButton(onClick = { onDay(day.date.minusDays(1)) }) {
-            Icon(painterResource(OzerIcons.ChevronStart), stringResource(R.string.zmanim_previous_day))
-        }
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .semantics(mergeDescendants = true) { heading() },
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                title,
-                style = rowTitleStyle.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.primary,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                listOfNotNull(HebrewText.date(day.date, day.today), day.holiday).joinToString(" · "),
-                style = rowDetailStyle,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-        }
-        IconButton(onClick = { onDay(day.date.plusDays(1)) }) {
-            Icon(painterResource(OzerIcons.Forward), stringResource(R.string.zmanim_next_day))
-        }
+        val today = stringResource(R.string.calendar_today)
+        ActionIcon(OzerIcons.Today, today, onClick = { onDay(day.today) }, enabled = !day.isToday)
     }
 }
 

@@ -444,7 +444,6 @@ object BuiltinCatalog {
             "fast_start, fast_end). Jerusalem by default."
 
     private const val READ_CONTACTS = "android.permission.READ_CONTACTS"
-    private const val READ_CALENDAR = "android.permission.READ_CALENDAR"
     private const val READ_CALL_LOG = "android.permission.READ_CALL_LOG"
     private const val SEND_SMS = "android.permission.SEND_SMS"
     private const val BLUETOOTH_CONNECT = DeviceEvents.BLUETOOTH_CONNECT
@@ -523,6 +522,7 @@ object BuiltinCatalog {
                 "days" to p(ParamType.WEEKDAYS),
                 "day" to p(ParamType.INTEGER),
                 "date" to p(ParamType.DATE),
+                "style" to p(ParamType.TEXT),
             ),
             r("id" to ValueType.TEXT),
             undoable = true,
@@ -531,7 +531,12 @@ object BuiltinCatalog {
             "reminders.list",
             "תזכורות",
             mapOf("range" to p(ParamType.TEXT)),
-            r("items" to ValueType.LIST, "summary" to ValueType.TEXT),
+            r(
+                "count" to ValueType.INTEGER,
+                "items" to ValueType.LIST,
+                "days" to ValueType.LIST,
+                "summary" to ValueType.TEXT,
+            ),
             ToolKind.QUERY,
         ),
         spec("reminders.complete", "סימון תזכורת", null, undoable = true),
@@ -688,19 +693,51 @@ object BuiltinCatalog {
                 "what was done, to name when given.",
         ),
         spec(
+            "events.add",
+            "אירוע חדש ביומן של העוזר",
+            mapOf(
+                "title" to p(ParamType.TEXT, true),
+                "when" to p(ParamType.DATETIME),
+                "repeat" to p(ParamType.TEXT),
+                "days" to p(ParamType.WEEKDAYS),
+                "time" to p(ParamType.TIME),
+            ),
+            r(
+                "id" to ValueType.TEXT,
+                "title" to ValueType.TEXT,
+                "date" to ValueType.DATE,
+                "time" to ValueType.TIME,
+                "allDay" to ValueType.BOOLEAN,
+                "hebrew" to ValueType.BOOLEAN,
+                "when" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
+            undoable = true,
+            description = "A new event in the assistant's own calendar, with no calendar app, account or permission. " +
+                "A day without an hour (an as_said param) is an event of the whole day, and one said by its Hebrew " +
+                "date is kept and repeats by it. repeat: yearly, monthly, weekly or daily; or days with an optional " +
+                "time, for an event of every week.",
+            since = "0.5",
+        ),
+        spec(
             "calendar.events",
             "אירועים ביומן",
-            mapOf("date" to p(ParamType.DATE)),
+            mapOf("date" to p(ParamType.DATE), "range" to p(ParamType.TEXT)),
             r(
                 "count" to ValueType.INTEGER,
+                "reminders" to ValueType.INTEGER,
                 "items" to ValueType.LIST,
+                "days" to ValueType.LIST,
                 "date" to ValueType.DATE,
                 "day" to ValueType.TEXT,
                 TEXT to ValueType.TEXT,
             ),
             ToolKind.QUERY,
-            permissions = setOf(READ_CALENDAR),
-            description = "The events of one day in the phone's calendars (today by default), all-day ones first.",
+            description =
+            "What there is on one day (today by default), all-day things first: the events of the assistant's own " +
+                "calendar, those of the phone's calendars when they may be read (READ_CALENDAR) and are shown (the " +
+                "settings), and since 0.5 the reminders. range: week is the seven days from it, and next the first " +
+                "event after now.",
             since = "0.3",
         ),
         spec(
@@ -1063,6 +1100,41 @@ object BuiltinCatalog {
             ),
             ToolKind.QUERY,
             since = "0.3",
+        ),
+        spec(
+            "timers.start",
+            "הפעלת טיימר של העוזר",
+            mapOf("duration" to p(ParamType.DURATION, true), "label" to p(ParamType.TEXT)),
+            r(
+                "id" to ValueType.TEXT,
+                "seconds" to ValueType.INTEGER,
+                "until" to ValueType.TEXT,
+                TEXT to ValueType.TEXT,
+            ),
+            undoable = true,
+            description = "The assistant's own timer: needs no clock app, several at once, rings until it is stopped.",
+            since = "0.5",
+        ),
+        spec(
+            "timers.stop",
+            "עצירת טיימר של העוזר",
+            mapOf(
+                "label" to p(ParamType.TEXT),
+                "duration" to p(ParamType.DURATION),
+                "which" to p(ParamType.TEXT),
+            ),
+            r("stopped" to ValueType.INTEGER, "items" to ValueType.LIST, TEXT to ValueType.TEXT),
+            undoable = true,
+            description = "The one that rings, or the one that runs; by name or length; `which: all` for every one.",
+            since = "0.5",
+        ),
+        spec(
+            "timers.left",
+            "כמה זמן נשאר בטיימר של העוזר",
+            mapOf("label" to p(ParamType.TEXT), "duration" to p(ParamType.DURATION)),
+            r("count" to ValueType.INTEGER, "items" to ValueType.LIST, TEXT to ValueType.TEXT),
+            ToolKind.QUERY,
+            since = "0.5",
         ),
     ) + DEVICE_CONDITIONS + PLACE_TRIGGERS + AUTOMATION_CONTROLS
 

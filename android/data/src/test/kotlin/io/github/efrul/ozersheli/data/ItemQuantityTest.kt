@@ -115,4 +115,44 @@ class ItemQuantityTest {
             assertEquals(raw, ItemQuantity.inline(split.text, split.quantity))
         }
     }
+
+    @Test
+    fun typed_isTheWrittenFormOfWhatWasTyped() {
+        assertEquals("×2", ItemQuantity.typed("חלב", "2"))
+        assertEquals("2", ItemQuantity.typed("פיתות", " 2 "))
+        assertEquals("×3", ItemQuantity.typed("חלב", "x3"))
+        assertEquals("0.5 ק״ג", ItemQuantity.typed("גבינה", "חצי קילו"))
+        assertEquals("1.5 ליטר", ItemQuantity.typed("קולה", "1.5 ליטר"))
+        assertEquals("2 חבילות", ItemQuantity.typed("פסטה", "2 חבילות"))
+        assertEquals("חבילה גדולה", ItemQuantity.typed("פסטה", "חבילה גדולה"))
+        assertEquals("one of it is no quantity", null, ItemQuantity.typed("חלב", "1"))
+        assertEquals(null, ItemQuantity.typed("חלב", "  "))
+    }
+
+    @Test
+    fun step_isOneMoreOrOneLess() {
+        fun steps(text: String, from: String?, up: Boolean) =
+            generateSequence(Pair(from, 0)) { (q, n) -> (ItemQuantity.step(text, q, up) to n + 1).takeIf { n < 3 } }
+                .map { it.first }.drop(1).toList()
+        assertEquals(listOf("×2", "×3", "×4"), steps("חלב", null, up = true))
+        assertEquals(listOf("2", "3", "4"), steps("פיתות", null, up = true))
+        assertEquals(listOf("×2", null, null), steps("חלב", "×3", up = false))
+        assertEquals(listOf("1.5 ק״ג", "2 ק״ג", "2.5 ק״ג"), steps("עגבניות", "1 ק״ג", up = true))
+        assertEquals(listOf("0.5 ק״ג", null, null), steps("עגבניות", "1 ק״ג", up = false))
+        assertEquals(listOf("250 גרם", "300 גרם", "350 גרם"), steps("גבינה", "200 גרם", up = true))
+        assertEquals(listOf("2 חבילות", null, null), steps("פסטה", "3 חבילות", up = false))
+        assertEquals("nothing to count", "חבילה", ItemQuantity.step("פסטה", "חבילה", up = true))
+    }
+
+    @Test
+    fun inUnit_keepsTheNumberWhereItMakesSense() {
+        assertEquals("2 ק״ג", ItemQuantity.inUnit("עגבניות", "2", "ק״ג"))
+        assertEquals("1 ק״ג", ItemQuantity.inUnit("עגבניות", null, "ק״ג"))
+        assertEquals("100 גרם", ItemQuantity.inUnit("גבינה", "×2", "גרם"))
+        assertEquals("1 ק״ג", ItemQuantity.inUnit("גבינה", "200 גרם", "ק״ג"))
+        assertEquals("×2", ItemQuantity.inUnit("חלב", "1.5 ליטר", null))
+        assertEquals(null, ItemQuantity.inUnit("גבינה", "200 גרם", null))
+        assertEquals("ק״ג", ItemQuantity.unit("1.5 ק״ג"))
+        assertEquals(null, ItemQuantity.unit("×2"))
+    }
 }

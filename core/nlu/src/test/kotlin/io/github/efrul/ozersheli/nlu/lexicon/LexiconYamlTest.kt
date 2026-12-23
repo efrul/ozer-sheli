@@ -1,6 +1,7 @@
 package io.github.efrul.ozersheli.nlu.lexicon
 
 import io.github.efrul.ozersheli.nlu.Fixtures
+import io.github.efrul.ozersheli.nlu.Lexicon
 import io.github.efrul.ozersheli.nlu.ListEntry
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -9,6 +10,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.nio.file.Path
+import kotlin.io.path.readText
 
 class LexiconYamlTest {
     @Test
@@ -91,6 +93,34 @@ class LexiconYamlTest {
         assertEquals(listOf("תמיד"), lex.repeatMarkers)
         assertEquals(setOf("בית"), lex.traps)
         assertEquals(mapOf("כח" to 0.3, "ו" to 0.25), lex.confusions)
+    }
+
+    @Test
+    fun `reads words that people say, written one after the other`() {
+        val lex = LexiconYaml.parse("words: >-\n  קניון חתונה\n  מסמך\n")
+        assertEquals(setOf("קניון", "חתונה", "מסמך"), lex.words)
+        assertEquals(setOf("קניון"), LexiconYaml.parse("words: [קניון]").words)
+        assertTrue("קניון" in Fixtures.global.words && Fixtures.global.words.size > 3_000)
+    }
+
+    @Test
+    fun `reads the names of places, with commas between them`() {
+        val lex = LexiconYaml.parse("places:\n  - >-\n    תל אביב, גילה,\n    חוף הכרמל\n  - יבנה\n")
+        assertEquals(setOf("תל אביב", "גילה", "חוף הכרמל", "יבנה"), lex.places)
+        val merged = Lexicon(places = setOf("יבנה")).merge(Lexicon(places = setOf("גילה")))
+        assertEquals(setOf("יבנה", "גילה"), merged.places)
+    }
+
+    @Test
+    fun `the names of places are written once each, as they are said`() {
+        val places = Fixtures.global.places
+        assertTrue(places.size > 1_000 && listOf("יבנה", "תל אביב", "קריית מלאכי").all { it in places })
+        val name = Regex("[א-ת׳״]+([ -][א-ת׳״]+)*( \\d+)?")
+        assertEquals(emptyList<String>(), places.filterNot { name.matches(it) })
+        val groups = Path.of("../../nlu-data/he/places.yaml").readText().replace(Regex("(?m)^ *#.*$"), "").split("- >-")
+        val written = groups.drop(1).flatMap { it.split(',') }.map { it.trim() }
+        assertEquals(emptyMap<String, Int>(), written.groupingBy { it }.eachCount().filterValues { it > 1 })
+        assertEquals(places, written.toSet())
     }
 
     @Test

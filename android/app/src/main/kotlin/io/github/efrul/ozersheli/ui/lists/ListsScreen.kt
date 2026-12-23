@@ -1,110 +1,100 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalLayoutApi::class)
 
 package io.github.efrul.ozersheli.ui.lists
 
 import android.content.Context
-import android.content.Intent
+import android.content.res.Resources
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.items
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FabPosition
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.model.ListItem
+import io.github.efrul.ozersheli.data.model.TaskList
 import io.github.efrul.ozersheli.data.model.TaskListWithItems
 import io.github.efrul.ozersheli.data.repo.ItemQuantity
 import io.github.efrul.ozersheli.designsystem.component.FilterPill
-import io.github.efrul.ozersheli.designsystem.component.GroupRow
 import io.github.efrul.ozersheli.designsystem.component.PillRow
-import io.github.efrul.ozersheli.designsystem.component.RowGroup
-import io.github.efrul.ozersheli.designsystem.component.rowDetailStyle
-import io.github.efrul.ozersheli.designsystem.component.rowShape
-import io.github.efrul.ozersheli.designsystem.component.rowTitleStyle
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
-import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
-import io.github.efrul.ozersheli.ui.addressedString
 import io.github.efrul.ozersheli.ui.common.ActionIcon
-import io.github.efrul.ozersheli.ui.common.AddBar
-import io.github.efrul.ozersheli.ui.common.AddBarEvent
-import io.github.efrul.ozersheli.ui.common.AddBarUi
+import io.github.efrul.ozersheli.ui.common.DictateTool
+import io.github.efrul.ozersheli.ui.common.DictationHost
 import io.github.efrul.ozersheli.ui.common.EmptyState
+import io.github.efrul.ozersheli.ui.common.FloatingTools
 import io.github.efrul.ozersheli.ui.common.MenuItem
 import io.github.efrul.ozersheli.ui.common.OzerMenu
 import io.github.efrul.ozersheli.ui.common.OzerSnackbarHost
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
+import io.github.efrul.ozersheli.ui.common.SelectionTopBar
+import io.github.efrul.ozersheli.ui.common.Tool
+import io.github.efrul.ozersheli.ui.common.rememberTyping
+import io.github.efrul.ozersheli.ui.common.shareText
+import io.github.efrul.ozersheli.ui.common.typingArea
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /** What the lists screen does; each goes to [ListsViewModel]. */
 class ListsActions(
     val onShowAsCards: (Boolean) -> Unit = {},
     val onSelect: (Long) -> Unit = {},
-    val onOpenCard: (Long) -> Unit = {},
+    /** Opens a list from its card, to add to it when the second is true. */
+    val onOpenCard: (Long, Boolean) -> Unit = { _, _ -> },
     val onBackToCards: () -> Unit = {},
     val onCreate: (String) -> Unit = {},
+    val onAdd: (String) -> Unit = {},
+    /** The add row that was asked for ([ListsUiState.addTo]) has its keyboard. */
+    val onAddShown: () -> Unit = {},
     val onToggle: (ListItem) -> Unit = {},
-    val onRemove: (ListItem) -> Unit = {},
-    val onRestore: (ListItem) -> Unit = {},
+    val onCheck: (List<ListItem>, Boolean) -> Unit = { _, _ -> },
+    val onRemove: (List<ListItem>) -> Unit = {},
+    val onRestore: (List<ListItem>) -> Unit = {},
+    val onStep: (ListItem, Boolean) -> Unit = { _, _ -> },
+    val onSave: (ListItem) -> Unit = {},
+    val onMove: (List<ListItem>, Long) -> Unit = { _, _ -> },
+    val onMoveToNew: (List<ListItem>, String) -> Unit = { _, _ -> },
+    /** Puts items as they were before a change, each in its list and its place. */
+    val onPutBack: (List<ListItem>) -> Unit = {},
     val onReorder: (Long, List<Long>) -> Unit = { _, _ -> },
-    val onClearDone: (Long) -> Unit = {},
     val onRename: (Long, String) -> Unit = { _, _ -> },
     val onPin: (Long, Boolean) -> Unit = { _, _ -> },
     val onDelete: (Long) -> Unit = {},
@@ -114,88 +104,68 @@ class ListsActions(
 /**
  * The lists (docs/design/screens.md §6), in one of two views. A button in the top bar switches between them, and the
  * choice stays: one list at a time, with a pill for each list above it; or a card for each list, whose items are checked
- * in the card. The pill at the bottom adds to the list that is open, or to the card that stands out.
+ * in the card. Items are added in the row at the end of the open list, typed or by [dictation], and the tools for all of
+ * it float at the bottom ([ListTools]).
  */
 @Composable
 fun ListsScreen(
     state: ListsUiState,
     actions: ListsActions,
-    add: AddBarUi,
-    onAddEvent: (AddBarEvent) -> Unit,
     modifier: Modifier = Modifier,
-    level: () -> Float = { 0f },
+    dictation: DictationHost? = null,
     startCreating: Boolean = false,
 ) {
     var creating by rememberSaveable { mutableStateOf(startCreating) }
+    var editing by rememberSaveable { mutableStateOf<Long?>(null) }
+    var moving by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val resources = LocalResources.current
-    val undo = stringResource(R.string.action_undo)
-    fun undoable(message: String, onUndo: () -> Unit) {
-        scope.launch {
-            snackbar.currentSnackbarData?.dismiss()
-            val result = snackbar.showSnackbar(message, actionLabel = undo, duration = SnackbarDuration.Short)
-            if (result == SnackbarResult.ActionPerformed) onUndo()
-        }
-    }
-
-    // A swiped item is removed at once, with "ביטול" in a snackbar to put it back (the design review, D9).
-    val remove: (ListItem) -> Unit = { item ->
-        actions.onRemove(item)
-        undoable(resources.getString(R.string.list_item_removed, item.text)) { actions.onRestore(item) }
-    }
-    // An item checked in a card leaves it, so it can be put back too.
-    val checkInCard: (ListItem) -> Unit = { item ->
-        actions.onToggle(item)
-        undoable(resources.getString(R.string.list_item_checked, item.text)) {
-            actions.onToggle(item.copy(done = true))
-        }
-    }
-    val error = add.error?.let { addressedString(it) }
-    LaunchedEffect(error) {
-        if (error != null) {
-            snackbar.showSnackbar(error)
-            onAddEvent(AddBarEvent.ErrorShown)
-        }
-    }
-    BackHandler(enabled = state.fromCard, onBack = actions.onBackToCards)
+    val does = rememberUndoableActions(actions, snackbar)
+    val rows = remember(does) { RowActions(onRemove = { does.onRemove(listOf(it)) }, onEdit = { editing = it.id }) }
     val current = state.current
+    BackHandler(enabled = state.fromCard, onBack = actions.onBackToCards)
+    val typing = rememberTyping()
+    val ui = rememberOpenList(current?.list?.id.takeIf { !state.asCards })
+    val chosen = current?.sortedItems.orEmpty().filter { it.id in ui.selection }
     Scaffold(
         modifier = modifier,
         topBar = {
-            OzerTopBar(
-                title = stringResource(R.string.lists_title),
-                onBack = if (state.fromCard) actions.onBackToCards else actions.onBack,
-                actions = {
-                    if (state.lists.isNotEmpty()) {
-                        ActionIcon(
-                            icon = if (state.asCards) OzerIcons.Agenda else OzerIcons.Grid,
-                            description = stringResource(
-                                if (state.asCards) R.string.lists_as_list else R.string.lists_as_cards,
-                            ),
-                            onClick = { actions.onShowAsCards(!state.asCards) },
-                        )
-                    }
-                    if (current != null && !state.asCards) ListMenu(current, actions)
-                },
-            )
-        },
-        bottomBar = {
-            if (current != null) {
-                AddBar(
-                    add = add,
-                    placeholder = stringResource(R.string.list_card_add, current.list.name),
-                    plusLabel = stringResource(R.string.list_add),
-                    onEvent = onAddEvent,
-                    level = level,
-                )
+            if (ui.selection.on) {
+                val all = state.open + if (ui.showDone) state.done else emptyList()
+                SelectionTopBar(ui.selection, chosen.size) {
+                    ActionIcon(
+                        icon = OzerIcons.SelectAll,
+                        description = stringResource(R.string.selection_all),
+                        onClick = { ui.selection.toggleAll(all.map { it.id }) },
+                    )
+                }
+            } else {
+                ListsTopBar(state, actions, onLeave = typing::end)
             }
         },
+        floatingActionButton = {
+            if (current != null && !state.asCards && !WindowInsets.isImeVisible) {
+                if (ui.selection.on) {
+                    ChosenTools(
+                        chosen = chosen,
+                        onCheck = { done -> does.onCheck(chosen, done).also { ui.selection.end() } },
+                        onEdit = { editing = chosen.single().id },
+                        onMove = { moving = true },
+                        onRemove = { does.onRemove(chosen).also { ui.selection.end() } },
+                    )
+                } else {
+                    ListTools(state, ui, dictation, onUncheck = { does.onCheck(state.done, false) })
+                }
+            }
+        },
+        floatingActionButtonPosition = FabPosition.Center,
         snackbarHost = { OzerSnackbarHost(snackbar) },
     ) { padding ->
         val content = Modifier
             .fillMaxSize()
             .padding(padding)
+            .consumeWindowInsets(padding)
+            .imePadding()
+            .typingArea(typing)
         when {
             state.loading -> Unit
 
@@ -210,8 +180,10 @@ fun ListsScreen(
 
             state.asCards -> ListCards(
                 state = state,
-                onOpen = actions.onOpenCard,
-                onToggle = checkInCard,
+                onOpen = { actions.onOpenCard(it, false) },
+                onAdd = { actions.onOpenCard(it, true) },
+                // An item checked in a card leaves it, so it can be put back too.
+                onToggle = { does.onCheck(listOf(it), true) },
                 onNew = { creating = true },
                 modifier = content,
             )
@@ -220,7 +192,15 @@ fun ListsScreen(
                 ListPills(state, onSelect = actions.onSelect, onNew = { creating = true })
                 // The place in the list and the drag are of this list.
                 key(current.list.id) {
-                    OneList(state, current, actions, onRemove = remove)
+                    OneList(
+                        state = state,
+                        list = current,
+                        ui = ui,
+                        actions = actions,
+                        rows = rows,
+                        onClear = { does.onRemove(state.done) },
+                        dictation = dictation,
+                    )
                 }
             }
         }
@@ -235,6 +215,175 @@ fun ListsScreen(
             },
             onDismiss = { creating = false },
         )
+    }
+    current?.items?.firstOrNull { it.id == editing }?.let { item ->
+        ItemPanel(
+            item = item,
+            onSave = {
+                editing = null
+                ui.selection.end()
+                actions.onSave(it)
+            },
+            onDismiss = { editing = null },
+        )
+    }
+    if (moving && current != null) {
+        MovePanel(
+            lists = state.lists.map { it.list }.filter { it.id != current.list.id },
+            onList = { list ->
+                moving = false
+                does.onMove(chosen, list)
+                ui.selection.end()
+            },
+            onNew = { name ->
+                moving = false
+                does.onMoveToNew(chosen, name)
+                ui.selection.end()
+            },
+            onDismiss = { moving = false },
+        )
+    }
+}
+
+/** What changes several items at once, or takes one away: it is done at once, with "ביטול" in a snackbar. */
+@Stable
+private class UndoableActions(
+    private val actions: ListsActions,
+    private val snackbar: SnackbarHostState,
+    private val scope: CoroutineScope,
+    private val resources: Resources,
+) {
+    fun onCheck(items: List<ListItem>, done: Boolean) {
+        actions.onCheck(items, done)
+        val said = if (done) {
+            said(items, R.string.list_item_checked, R.plurals.list_checked)
+        } else {
+            said(items, R.string.list_item_unchecked, R.plurals.list_unchecked)
+        }
+        undoable(said) { actions.onPutBack(items) }
+    }
+
+    fun onRemove(items: List<ListItem>) {
+        actions.onRemove(items)
+        undoable(said(items, R.string.list_item_removed, R.plurals.list_items_removed)) { actions.onRestore(items) }
+    }
+
+    fun onMove(items: List<ListItem>, list: TaskList) {
+        actions.onMove(items, list.id)
+        undoable(resources.getString(R.string.list_moved, list.name)) { actions.onPutBack(items) }
+    }
+
+    fun onMoveToNew(items: List<ListItem>, name: String) {
+        actions.onMoveToNew(items, name)
+        undoable(resources.getString(R.string.list_moved, name)) { actions.onPutBack(items) }
+    }
+
+    /** One item is called by its name, several are counted. */
+    private fun said(items: List<ListItem>, one: Int, several: Int): String = when (val item = items.singleOrNull()) {
+        null -> resources.getQuantityString(several, items.size, items.size)
+        else -> resources.getString(one, item.text)
+    }
+
+    private fun undoable(message: String, onUndo: () -> Unit) {
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            val undo = resources.getString(R.string.action_undo)
+            val result = snackbar.showSnackbar(message, actionLabel = undo, duration = SnackbarDuration.Short)
+            if (result == SnackbarResult.ActionPerformed) onUndo()
+        }
+    }
+}
+
+@Composable
+private fun rememberUndoableActions(actions: ListsActions, snackbar: SnackbarHostState): UndoableActions {
+    val scope = rememberCoroutineScope()
+    val resources = LocalResources.current
+    return remember(actions, snackbar, scope, resources) { UndoableActions(actions, snackbar, scope, resources) }
+}
+
+@Composable
+private fun ListsTopBar(state: ListsUiState, actions: ListsActions, onLeave: () -> Unit) {
+    OzerTopBar(
+        title = stringResource(R.string.lists_title),
+        onBack = {
+            onLeave()
+            if (state.fromCard) actions.onBackToCards() else actions.onBack()
+        },
+        actions = {
+            if (state.lists.isNotEmpty()) {
+                ActionIcon(
+                    icon = if (state.asCards) OzerIcons.Agenda else OzerIcons.Grid,
+                    description = stringResource(
+                        if (state.asCards) R.string.lists_as_list else R.string.lists_as_cards,
+                    ),
+                    onClick = { actions.onShowAsCards(!state.asCards) },
+                )
+            }
+            if (state.current != null && !state.asCards) ListMenu(state.current, actions)
+        },
+    )
+}
+
+/**
+ * The tools of the open list, over its end as over a note's: setting quantities, choosing several, unchecking all that is
+ * checked, and the microphone. "+" beside them goes to the row that adds.
+ */
+@Composable
+private fun ListTools(state: ListsUiState, ui: OpenList, dictation: DictationHost?, onUncheck: () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        val said = dictation?.state?.takeIf { it.available }
+        if (state.current?.items.orEmpty().isNotEmpty() || said != null) {
+            FloatingTools {
+                if (state.open.isNotEmpty()) {
+                    Tool(
+                        icon = OzerIcons.Quantity,
+                        label = stringResource(R.string.list_tool_quantity),
+                        on = ui.counting,
+                        onClick = { ui.counting = !ui.counting },
+                    )
+                }
+                if (state.current?.items.orEmpty().isNotEmpty()) {
+                    Tool(
+                        icon = OzerIcons.SelectSeveral,
+                        label = stringResource(R.string.list_tool_select),
+                        on = null,
+                        onClick = { ui.selection.start() },
+                    )
+                }
+                if (state.done.isNotEmpty()) {
+                    Tool(OzerIcons.ClearDone, stringResource(R.string.list_tool_uncheck), on = null, onUncheck)
+                }
+                if (said != null) DictateTool(said.listening, dictation.toggle)
+            }
+        }
+        FloatingActionButton(onClick = { ui.adding = true }, shape = RoundedCornerShape(18.dp)) {
+            Icon(painterResource(OzerIcons.Add), contentDescription = stringResource(R.string.list_add_item))
+        }
+    }
+}
+
+/** What is done to the [chosen] items: checking or unchecking them, changing the only one, moving, removing. */
+@Composable
+private fun ChosenTools(
+    chosen: List<ListItem>,
+    onCheck: (Boolean) -> Unit,
+    onEdit: () -> Unit,
+    onMove: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    val any = chosen.isNotEmpty()
+    val uncheck = any && chosen.all { it.done }
+    FloatingTools {
+        Tool(
+            icon = if (uncheck) OzerIcons.ClearDone else OzerIcons.CheckBox,
+            label = stringResource(if (uncheck) R.string.list_uncheck else R.string.list_check),
+            on = null,
+            onClick = { onCheck(!uncheck) },
+            enabled = any,
+        )
+        Tool(OzerIcons.Edit, stringResource(R.string.list_item_edit), null, onEdit, enabled = chosen.size == 1)
+        Tool(OzerIcons.MoveToList, stringResource(R.string.list_move), null, onMove, enabled = any)
+        Tool(OzerIcons.Delete, stringResource(R.string.action_delete), null, onRemove, enabled = any)
     }
 }
 
@@ -259,300 +408,6 @@ private fun ListPills(state: ListsUiState, onSelect: (Long) -> Unit, onNew: () -
                 icon = OzerIcons.Add,
             )
         }
-    }
-}
-
-/** One list: its open items, which are checked, swiped away and dragged by their handles, and the checked ones. */
-@Composable
-private fun OneList(
-    state: ListsUiState,
-    list: TaskListWithItems,
-    actions: ListsActions,
-    onRemove: (ListItem) -> Unit,
-) {
-    val listState = rememberLazyListState()
-    val drag = remember(listState) { ItemDrag(listState) }
-    val open = drag.arrange(state.open)
-    val latestOpen by rememberUpdatedState(state.open)
-    LaunchedEffect(state.open) { drag.settle(state.open) }
-    // Both stay the same when an item changes, for the rows that did not.
-    val listId = list.list.id
-    val onReorder: (List<Long>) -> Unit = { ids -> actions.onReorder(listId, ids) }
-    val move: (ListItem, Int) -> Unit = { item, by ->
-        val ids = drag.arrange(latestOpen).map { it.id }.toMutableList()
-        val from = ids.indexOf(item.id)
-        val to = (from + by).coerceIn(0, ids.lastIndex)
-        if (from >= 0 && to != from) {
-            ids.add(to, ids.removeAt(from))
-            drag.hold(ids)
-            onReorder(ids)
-        }
-    }
-    var showDone by rememberSaveable { mutableStateOf(false) }
-    if (list.items.isEmpty()) {
-        EmptyState(
-            icon = OzerIcons.PlaylistAdd,
-            title = stringResource(R.string.list_empty_title),
-            body = stringResource(R.string.list_empty_body),
-        )
-        return
-    }
-    val moveUp = stringResource(R.string.list_item_move_up)
-    val moveDown = stringResource(R.string.list_item_move_down)
-    LazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = 4.dp, bottom = 12.dp),
-    ) {
-        if (open.isEmpty()) {
-            item(key = "all-done") {
-                RowGroup { GroupRow(title = stringResource(R.string.list_all_done), icon = OzerIcons.Check) }
-            }
-        }
-        itemsIndexed(open, key = { _, item -> item.id }) { index, read ->
-            // One changed item reads them all again. An item that is the same is kept, and its row does not run again.
-            val item = remember(read) { read }
-            val dragging = drag.draggingId == item.id
-            val shape = rowShape(index, open.size)
-            val removeLabel = stringResource(R.string.list_item_remove, item.text)
-            val first = index == 0
-            val last = index == open.lastIndex
-            val itemActions = remember(item, first, last, moveUp, moveDown, removeLabel, move, onRemove) {
-                listOfNotNull(
-                    action(moveUp) { move(item, -1) }.takeIf { !first },
-                    action(moveDown) { move(item, 1) }.takeIf { !last },
-                    action(removeLabel) { onRemove(item) },
-                )
-            }
-            SwipeToRemove(
-                shape = shape,
-                onRemove = { onRemove(item) },
-                enabled = drag.draggingId == null,
-                modifier = if (dragging) {
-                    Modifier
-                        .zIndex(1f)
-                        .graphicsLayer { translationY = drag.offset }
-                } else {
-                    Modifier.animateItem()
-                },
-            ) {
-                ItemRow(
-                    item = item,
-                    shape = shape,
-                    onToggle = actions.onToggle,
-                    actions = itemActions,
-                    dragging = dragging,
-                    handle = Modifier.pointerInput(item.id) {
-                        detectDragGestures(
-                            onDragStart = { drag.start(item.id, latestOpen) },
-                            onDrag = { change, amount ->
-                                change.consume()
-                                drag.drag(amount.y)
-                            },
-                            onDragEnd = { drag.end(latestOpen)?.let(onReorder) },
-                            onDragCancel = { drag.end(latestOpen)?.let(onReorder) },
-                        )
-                    },
-                )
-            }
-        }
-        if (state.done.isNotEmpty()) {
-            item(key = "done-header") {
-                DoneHeader(
-                    count = state.done.size,
-                    expanded = showDone,
-                    onToggle = { showDone = !showDone },
-                    onClear = { actions.onClearDone(list.list.id) },
-                )
-            }
-            if (showDone) {
-                itemsIndexed(state.done, key = { _, item -> item.id }) { index, read ->
-                    val item = remember(read) { read }
-                    val shape = rowShape(index, state.done.size)
-                    val removeLabel = stringResource(R.string.list_item_remove, item.text)
-                    val itemActions = remember(item, removeLabel, onRemove) {
-                        listOf(action(removeLabel) { onRemove(item) })
-                    }
-                    SwipeToRemove(shape = shape, onRemove = { onRemove(item) }, modifier = Modifier.animateItem()) {
-                        ItemRow(item = item, shape = shape, onToggle = actions.onToggle, actions = itemActions)
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** A TalkBack action that runs [run] and reports that it was handled. */
-private fun action(label: String, run: () -> Unit) = CustomAccessibilityAction(label) {
-    run()
-    true
-}
-
-/** "סומנו (3)", which shows and hides them, with a labelled button that clears them (the design review, D29). */
-@Composable
-private fun DoneHeader(count: Int, expanded: Boolean, onToggle: () -> Unit, onClear: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        TextButton(onClick = onToggle) {
-            Text(
-                text = stringResource(R.string.list_done_header, count),
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                modifier = Modifier.semantics { heading() },
-            )
-            Icon(
-                painter = painterResource(if (expanded) OzerIcons.ExpandLess else OzerIcons.ExpandMore),
-                contentDescription = stringResource(if (expanded) R.string.list_done_hide else R.string.list_done_show),
-                modifier = Modifier
-                    .padding(start = 6.dp)
-                    .size(20.dp),
-            )
-        }
-        if (expanded) {
-            TextButton(onClick = onClear) {
-                Text(stringResource(R.string.list_clear_done), color = colors.onSurfaceVariant)
-            }
-        }
-    }
-}
-
-/** A card for each list, in two columns of cards as high as their lists; the last one makes a new list. */
-@Composable
-private fun ListCards(
-    state: ListsUiState,
-    onOpen: (Long) -> Unit,
-    onToggle: (ListItem) -> Unit,
-    onNew: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    LazyVerticalStaggeredGrid(
-        columns = StaggeredGridCells.Adaptive(minSize = 148.dp),
-        contentPadding = PaddingValues(horizontal = OzerTheme.spacing.screen, vertical = 4.dp),
-        verticalItemSpacing = 10.dp,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = modifier,
-    ) {
-        items(state.lists, key = { it.list.id }) { list ->
-            ListCard(
-                list = list,
-                current = list.list.id == state.current?.list?.id,
-                onOpen = { onOpen(list.list.id) },
-                onToggle = onToggle,
-                modifier = Modifier.animateItem(),
-            )
-        }
-        item(key = "new") {
-            Surface(
-                onClick = onNew,
-                shape = OzerTheme.shapes.note,
-                color = Color.Transparent,
-                contentColor = MaterialTheme.colorScheme.primary,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .heightIn(min = 56.dp)
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Icon(painterResource(OzerIcons.Add), contentDescription = null, modifier = Modifier.size(22.dp))
-                    Text(stringResource(R.string.lists_new), style = rowTitleStyle)
-                }
-            }
-        }
-    }
-}
-
-/** A list in its card: its name, which opens it, and its first open items, which are checked here. */
-@Composable
-private fun ListCard(
-    list: TaskListWithItems,
-    current: Boolean,
-    onOpen: () -> Unit,
-    onToggle: (ListItem) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = MaterialTheme.colorScheme
-    val open = list.open
-    val shown = open.take(CARD_ITEMS)
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = OzerTheme.shapes.note,
-        color = if (current) colors.primaryContainer else colors.surfaceContainer,
-        contentColor = if (current) colors.onPrimaryContainer else colors.onSurface,
-    ) {
-        Column(Modifier.padding(vertical = 4.dp)) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onOpen, role = Role.Button)
-                    .heightIn(min = 48.dp)
-                    .padding(horizontal = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = list.list.name,
-                    style = rowTitleStyle.copy(fontWeight = FontWeight.SemiBold, textDirection = TextDirection.Content),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .weight(1f)
-                        .semantics { heading() },
-                )
-                if (list.list.pinned) {
-                    Icon(
-                        painter = painterResource(OzerIcons.PinFilled),
-                        contentDescription = stringResource(R.string.note_pinned),
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
-            shown.forEach { item -> CardItem(item, onToggle) }
-            val rest = when {
-                list.items.isEmpty() -> stringResource(R.string.list_empty_title)
-                open.isEmpty() -> stringResource(R.string.list_all_done)
-                open.size > shown.size -> stringResource(R.string.note_more_items, open.size - shown.size)
-                else -> null
-            }
-            if (rest != null) {
-                Text(
-                    text = rest,
-                    style = rowDetailStyle,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(onClick = onOpen)
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun CardItem(item: ListItem, onToggle: (ListItem) -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .toggleable(value = item.done, role = Role.Checkbox, onValueChange = { onToggle(item) })
-            .heightIn(min = 44.dp)
-            .padding(horizontal = 12.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
-    ) {
-        Icon(painterResource(OzerIcons.CheckBoxBlank), contentDescription = null, modifier = Modifier.size(22.dp))
-        Text(
-            text = ItemQuantity.inline(item),
-            style = rowTitleStyle.copy(fontSize = 15.sp, lineHeight = 19.sp, textDirection = TextDirection.Content),
-            // Half a small screen at a large font holds a word a line: "להחליף / נורה / במטבח".
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
@@ -618,18 +473,16 @@ private fun ListMenu(list: TaskListWithItems, actions: ListsActions) {
     }
 }
 
-private fun Context.shareList(title: String, list: TaskListWithItems) {
-    val text = buildString {
+private fun Context.shareList(title: String, list: TaskListWithItems) = shareText(
+    buildString {
         appendLine(title)
         list.open.forEach { appendLine("• ${ItemQuantity.inline(it)}") }
         list.done.forEach { appendLine("✓ ${ItemQuantity.inline(it)}") }
-    }
-    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text.trim())
-    startActivity(Intent.createChooser(send, null))
-}
+    },
+)
 
 @Composable
-private fun NameDialog(title: String, initial: String, onDone: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun NameDialog(title: String, initial: String, onDone: (String) -> Unit, onDismiss: () -> Unit) {
     var name by rememberSaveable { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -651,6 +504,3 @@ private fun NameDialog(title: String, initial: String, onDone: (String) -> Unit,
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
-
-/** How many open items a card shows; the rest are "ועוד 3". */
-private const val CARD_ITEMS = 5

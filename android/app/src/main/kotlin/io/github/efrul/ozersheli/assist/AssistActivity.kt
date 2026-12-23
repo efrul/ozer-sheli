@@ -32,6 +32,7 @@ import io.github.efrul.ozersheli.OzerApp
 import io.github.efrul.ozersheli.actions.runWidgetAction
 import io.github.efrul.ozersheli.actions.widgetAction
 import io.github.efrul.ozersheli.data.action.ActionDoes
+import io.github.efrul.ozersheli.designsystem.component.ChipItem
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.HebrewLocale
@@ -287,18 +288,7 @@ class AssistActivity : ComponentActivity() {
                 listen()
             }
 
-            is AssistantEvent.Chip -> when {
-                event.chip.key == ChipKeys.NEW_LIST -> {
-                    startActivity(newListIntent(this))
-                    finish()
-                }
-
-                event.chip.key.startsWith(ChipKeys.ACTION) -> lifecycleScope.launch {
-                    graph.runChipAction(controller, this@AssistActivity, event.chip, opened = ::finish)
-                }
-
-                else -> controller.onChip(event.chip)
-            }
+            is AssistantEvent.Chip -> onChip(event.chip)
 
             is AssistantEvent.Option -> controller.onOption(event.option)
 
@@ -312,6 +302,22 @@ class AssistActivity : ComponentActivity() {
                 startActivity(controller.openAppIntent(this))
                 finish()
             }
+        }
+    }
+
+    private fun onChip(chip: ChipItem) {
+        val opens = openIntent(this, chip)
+        when {
+            opens != null -> {
+                startActivity(opens)
+                finish()
+            }
+
+            chip.key.startsWith(ChipKeys.ACTION) -> lifecycleScope.launch {
+                graph.runChipAction(controller, this@AssistActivity, chip, opened = ::finish)
+            }
+
+            else -> controller.onChip(chip)
         }
     }
 

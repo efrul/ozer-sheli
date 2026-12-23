@@ -14,6 +14,8 @@ import io.github.efrul.ozersheli.assist.AssistantUiState
 import io.github.efrul.ozersheli.assist.ResultAction
 import io.github.efrul.ozersheli.assist.toChips
 import io.github.efrul.ozersheli.assist.toResultUi
+import io.github.efrul.ozersheli.builtins.HebrewDates
+import io.github.efrul.ozersheli.data.prefs.CalendarDates
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
@@ -23,11 +25,20 @@ import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.ResultCard
 import io.github.efrul.ozersheli.engine.ResultRow
 import io.github.efrul.ozersheli.engine.Suggestion
+import io.github.efrul.ozersheli.events.DayPlan
+import io.github.efrul.ozersheli.executors.Agenda
+import io.github.efrul.ozersheli.executors.DayNames
+import io.github.efrul.ozersheli.executors.planData
+import io.github.efrul.ozersheli.ui.calendar.DayEntry
+import io.github.efrul.ozersheli.ui.calendar.EntrySource
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 
 /**
  * The assistant window (docs/design/screens.md §2–3) over an app: opening, listening, a result, "did you mean". A result
@@ -251,6 +262,105 @@ class AssistantScreenshotTest {
     }
 
     /**
+     * "מה יש לי היום" (screens.md §18): the day on a leaf of the calendar, and what is on it by the hour. What passed is
+     * faded, the next one stands out, and a reminder that waits since the morning has its hour in the error color.
+     */
+    @Test
+    fun agendaDay() = agenda(
+        name = "assistant_agenda_day",
+        heard = "מה יש לי היום",
+        plans = listOf(DayPlan(TODAY, dayEntries)),
+        text = { Agenda.day(it.single(), NOW) },
+        followUps = listOf(
+            FollowUp("ומה מחר?", "מה יש לי מחר", toolId = "calendar.events"),
+            FollowUp("להוסיף ליומן", "להוסיף ליומן ", toolId = "calendar.add", prefill = true),
+        ),
+    )
+
+    /** "מה יש לי השבוע": day after day, each under its name, and a reminder of every day once. */
+    @Test
+    fun agendaWeek() = agenda(
+        name = "assistant_agenda_week",
+        heard = "מה יש לי השבוע",
+        plans = listOf(
+            DayPlan(TODAY, dayEntries.takeLast(2)),
+            DayPlan(
+                TODAY.plusDays(1),
+                listOf(
+                    DayEntry("יום הולדת לדנה", EntrySource.OURS, id = 11),
+                    DayEntry("אסיפת הורים", EntrySource.OURS, at(19, 30), at(21, 0), id = 12, place = "בית הספר"),
+                ),
+            ),
+            DayPlan(TODAY.plusDays(3), listOf(DayEntry("ארוחת שבת אצל סבתא", EntrySource.DEVICE, at(12, 30), id = 13))),
+        ),
+        text = { Agenda.days(it, "בשבוע הקרוב", NOW) },
+    )
+
+    /** A day with nothing on it: that is said, and it can be filled. The phone's calendar is not connected. */
+    @Test
+    fun agendaFree() = agenda(
+        name = "assistant_agenda_free",
+        heard = "מה יש לי מחר",
+        plans = listOf(DayPlan(TODAY.plusDays(1), emptyList())),
+        text = { Agenda.day(it.single(), NOW) },
+        connect = true,
+    )
+
+    /** "בוקר טוב": what else there is to say, over the cards of the day. */
+    @Test
+    fun agendaMorning() = agenda(
+        name = "assistant_agenda_morning",
+        heard = "בוקר טוב",
+        plans = listOf(DayPlan(TODAY, dayEntries.drop(1))),
+        text = { Agenda.day(it.single(), TODAY.atTime(7, 40)) },
+        before =
+        "בוקר טוב! היום י״ג בטבת תשפ״ז, פרשת ויחי. סוף זמן קריאת שמע לפי המג״א: 08:28, ולפי הגר״א: 09:07. הסוללה " +
+            "ב-76%. ",
+        now = TODAY.atTime(7, 40),
+    )
+
+    private val dayEntries = listOf(
+        DayEntry("להתקשר לבנק", EntrySource.REMINDER, at(8, 30), id = 1),
+        DayEntry("ישיבת צוות", EntrySource.OURS, at(9, 0), at(10, 0), id = 2),
+        DayEntry("רופא שיניים", EntrySource.DEVICE, at(14, 40), at(15, 20), id = 3, place = "הרצל 12, רמת גן"),
+        DayEntry("לקחת תרופה", EntrySource.REMINDER, at(20, 0), repeat = "DAILY", id = 4),
+    )
+
+    private fun at(hour: Int, minute: Int): LocalTime = LocalTime.of(hour, minute)
+
+    private fun agenda(
+        name: String,
+        heard: String,
+        plans: List<DayPlan>,
+        text: (List<DayPlan>) -> String,
+        followUps: List<FollowUp> = emptyList(),
+        connect: Boolean = false,
+        before: String = "",
+        now: LocalDateTime = NOW,
+    ) {
+        val told = text(plans)
+        val names = DayNames(HebrewDates(), CalendarDates.BOTH)
+        overlay(
+            name,
+            AssistantUiState(
+                phase = AssistantPhase.RESULT,
+                heard = heard,
+                heardByVoice = true,
+                result = Response.Done(
+                    say = before + told,
+                    card = ResultCard(
+                        title = "סדר היום",
+                        toolId = "calendar.events",
+                        icon = "calendar_month",
+                        data = planData(plans, now, names) + mapOf("text" to told, "connect" to connect),
+                    ),
+                    followUps = followUps,
+                ).toResultUi(OTHER),
+            ),
+        )
+    }
+
+    /**
      * "לאיזה נועם?" (U7, screens.md §18, the sketch overlay-disambig): a row for each contact the name fits, with its
      * kind of number and the number; a tap calls it. Names and numbers are made up.
      */
@@ -410,6 +520,22 @@ class AssistantScreenshotTest {
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneAgendaDay() = agendaDay()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneAgendaWeek() = agendaWeek()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneAgendaFree() = agendaFree()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneAgendaMorning() = agendaMorning()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneWhichContact() = whichContact()
 
     @Test
@@ -450,5 +576,9 @@ class AssistantScreenshotTest {
 
     private companion object {
         const val OTHER = "אחר…"
+
+        // Wednesday, 13 Tevet.
+        val TODAY: LocalDate = LocalDate.of(2026, 12, 23)
+        val NOW: LocalDateTime = TODAY.atTime(14, 0)
     }
 }

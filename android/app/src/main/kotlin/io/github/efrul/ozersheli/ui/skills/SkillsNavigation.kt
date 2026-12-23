@@ -13,11 +13,10 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import io.github.efrul.ozersheli.AppGraph
-import io.github.efrul.ozersheli.assist.AssistantController
 import io.github.efrul.ozersheli.ui.common.rememberAccessRequest
+import io.github.efrul.ozersheli.ui.navigation.AssistantTry
 import io.github.efrul.ozersheli.ui.navigation.AutomationsRoute
 import io.github.efrul.ozersheli.ui.navigation.CalendarRoute
-import io.github.efrul.ozersheli.ui.navigation.HomeRoute
 import io.github.efrul.ozersheli.ui.navigation.ListsRoute
 import io.github.efrul.ozersheli.ui.navigation.NotesRoute
 import io.github.efrul.ozersheli.ui.navigation.PacksRoute
@@ -39,21 +38,18 @@ data object SkillsRoute
 data class SkillRoute(val id: String)
 
 /**
- * The skills screens and the packs. A sentence is tried in the assistant on the dashboard, as a request from history is
- * (one that changes something was confirmed here first). [pendingImport] is a pack file that was opened with the app: the
- * packs screen reads it.
+ * The skills screens and the packs. A sentence is tried in the assistant over them ([trying]), as a request from history
+ * is over it (one that changes something was confirmed here first). [pendingImport] is a pack file that was opened with
+ * the app: the packs screen reads it.
  */
 fun NavGraphBuilder.skillsScreens(
     graph: AppGraph,
-    assistant: AssistantController,
+    trying: AssistantTry,
     nav: NavController,
     pendingImport: () -> Uri?,
     onImportHandled: () -> Unit,
 ) {
-    fun tryOut(sentence: SkillSentence) {
-        if (!nav.popBackStack(HomeRoute, inclusive = false)) nav.navigate(HomeRoute)
-        assistant.submitText(sentence.text)
-    }
+    fun tryOut(sentence: SkillSentence) = trying.start { submitText(sentence.text) }
     composable<SkillsRoute> {
         val vm = viewModel { SkillsViewModel(graph) }
         val state by vm.state.collectAsStateWithLifecycle()

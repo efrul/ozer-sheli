@@ -41,7 +41,7 @@ import io.github.efrul.ozersheli.widgets.WidgetIntents
 import io.github.efrul.ozersheli.widgets.config.WidgetKind
 import io.github.efrul.ozersheli.widgets.config.WidgetSettings
 import io.github.efrul.ozersheli.widgets.config.WidgetShape
-import io.github.efrul.ozersheli.widgets.style.ShapedIcon
+import io.github.efrul.ozersheli.widgets.style.RoundIcon
 import io.github.efrul.ozersheli.widgets.style.WidgetFrame
 import io.github.efrul.ozersheli.widgets.style.WidgetText
 import io.github.efrul.ozersheli.widgets.style.WidgetTheme
@@ -281,7 +281,7 @@ private fun WideDate(day: HebrewDayInfo, time: SideTime?, today: LocalDate) {
     }
     val icon = if (time is SideTime.Candles) OzerIcons.Candle else OzerIcons.Today
     Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-        ShapedIcon(icon = icon, index = 0, size = 44.dp)
+        RoundIcon(icon = icon, index = 0, size = 44.dp)
         Spacer(GlanceModifier.width(12.dp))
         Column(GlanceModifier.defaultWeight()) {
             val large = largeText()

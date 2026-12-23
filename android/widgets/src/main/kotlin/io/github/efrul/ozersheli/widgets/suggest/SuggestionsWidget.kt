@@ -39,7 +39,7 @@ import io.github.efrul.ozersheli.widgets.R
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import io.github.efrul.ozersheli.widgets.config.WidgetSettings
 import io.github.efrul.ozersheli.widgets.style.EmptyState
-import io.github.efrul.ozersheli.widgets.style.ShapedIcon
+import io.github.efrul.ozersheli.widgets.style.RoundIcon
 import io.github.efrul.ozersheli.widgets.style.WidgetFrame
 import io.github.efrul.ozersheli.widgets.style.WidgetText
 import io.github.efrul.ozersheli.widgets.style.WidgetTheme
@@ -143,7 +143,7 @@ private fun SuggestionsContent(tiles: List<SuggestionTile>) {
     }
 }
 
-/** One action: its icon in the [index]-th shape and color, over its label. */
+/** One action: its icon in a circle of the [index]-th color, over its label. */
 @Composable
 private fun SuggestionButton(tile: SuggestionTile, index: Int, modifier: GlanceModifier) {
     val context = LocalContext.current
@@ -155,7 +155,7 @@ private fun SuggestionButton(tile: SuggestionTile, index: Int, modifier: GlanceM
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ShapedIcon(icon = tile.icon, index = index, size = 44.dp)
+        RoundIcon(icon = tile.icon, index = index, size = 44.dp)
         Spacer(GlanceModifier.height(4.dp))
         Text(
             text = tile.label,

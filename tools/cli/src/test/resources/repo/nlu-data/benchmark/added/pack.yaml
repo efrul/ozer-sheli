@@ -1,0 +1,33 @@
+format: ozer-pack/1
+id: my.added
+version: 1.0.0
+engine: ">=0.5.0"
+name: { he: "כישורים שמתווספים" }
+category: productivity/notes
+author: test
+permissions: []
+tools:
+  - id: coffee.make
+    kind: action
+    name: { he: "הכנת קפה" }
+    run: { builtin: calc.evaluate, args: { expression: "1" } }
+    say: { he: "הכנתי" }
+    sentences:
+      he:
+        - "(תכין|תכיני|תכינו) [לי] קפה"
+    examples:
+      - "תכין לי קפה"
+      - "תכיני קפה שחור"
+      - "קפה בבקשה"
+  - id: plants.water
+    kind: action
+    name: { he: "השקיית העציצים" }
+    run: { builtin: calc.evaluate, args: { expression: "1" } }
+    say: { he: "השקיתי" }
+    sentences:
+      he:
+        - "(תשקה|תשקי|תשקו) [את] (העציצים|הגינה)"
+    examples:
+      - "תשקה את העציצים"
+      - "תשקי את הגינה"
+      - "העציצים צריכים מים"

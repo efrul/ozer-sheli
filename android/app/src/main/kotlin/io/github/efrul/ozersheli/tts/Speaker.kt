@@ -5,7 +5,6 @@ import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
-import java.util.Locale
 
 /** Reads answers aloud (docs/platform/speech.md §8). The controller talks to this, so tests can use a fake. */
 interface SpeakerPort {
@@ -23,9 +22,9 @@ interface SpeakerPort {
 }
 
 /**
- * The system's text-to-speech engine with a Hebrew voice (`he-IL`). It starts on first use, so an assistant that is
- * never asked by voice never binds the engine. When no Hebrew voice is installed it says nothing: the card already
- * shows the answer.
+ * The system's text-to-speech engine with a Hebrew voice (`he-IL`). It starts on first use, so an assistant that never
+ * speaks never binds the engine. When no Hebrew voice is installed it says nothing: the card already shows the answer,
+ * and the settings say what is missing ([HebrewVoice]).
  */
 class AndroidSpeaker(private val context: Context) : SpeakerPort {
     private class Reply(val id: String, val text: String, val onDone: (cutOff: Boolean) -> Unit)
@@ -58,15 +57,12 @@ class AndroidSpeaker(private val context: Context) : SpeakerPort {
     private fun onInit(status: Int) {
         if (engine != Engine.STARTING) return
         // Null on a phone without any engine: that answer comes from within the constructor.
-        val speech = tts?.takeIf { status == TextToSpeech.SUCCESS && it.hasHebrew() }
+        val speech = tts?.takeIf { status == TextToSpeech.SUCCESS && it.speaksHebrew() }
         speech?.setAudioAttributes(AssistantAudio.SPEECH)
         speech?.setOnUtteranceProgressListener(progress)
         engine = if (speech != null) Engine.READY else Engine.SILENT
         current?.let(::say)
     }
-
-    private fun TextToSpeech.hasHebrew(): Boolean =
-        setLanguage(HEBREW).let { it != TextToSpeech.LANG_MISSING_DATA && it != TextToSpeech.LANG_NOT_SUPPORTED }
 
     private fun say(reply: Reply) {
         val said = engine == Engine.READY && reply.text.isNotBlank() &&
@@ -110,7 +106,6 @@ class AndroidSpeaker(private val context: Context) : SpeakerPort {
     }
 
     private companion object {
-        val HEBREW: Locale = Locale.forLanguageTag("he-IL")
         const val UTTERANCE = "ozer-reply"
     }
 }

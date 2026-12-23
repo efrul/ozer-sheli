@@ -112,7 +112,7 @@ class AssistantControllerTest {
         speech: SpeechPort? = null,
         handled: MutableList<Pair<Request, Response>> = mutableListOf(),
         speaker: SpeakerPort? = null,
-        speakReplies: () -> Boolean = { true },
+        speakReplies: (spoken: Boolean) -> Boolean = { it },
         listenAfterQuestion: () -> Boolean = { true },
         byName: suspend (Request) -> Response? = { null },
     ) = AssistantController(
@@ -165,7 +165,7 @@ class AssistantControllerTest {
         val speech = FakeSpeech()
         val speaker = FakeSpeaker()
         var enabled = true
-        val c = controller(engine, speech, speaker = speaker, speakReplies = { enabled })
+        val c = controller(engine, speech, speaker = speaker, speakReplies = { it && enabled })
 
         c.submitText("תוסיף חלב")
         advanceUntilIdle()
@@ -200,6 +200,21 @@ class AssistantControllerTest {
 
         c.release()
         assertTrue(speaker.released)
+    }
+
+    @Test
+    fun `with always, a typed request is answered aloud too, and its question opens no microphone`() = runTest {
+        val engine = FakeEngine()
+        val speech = FakeSpeech()
+        val speaker = FakeSpeaker()
+        val c = controller(engine, speech, speaker = speaker, speakReplies = { true })
+        engine.next = Response.NeedsInput("מתי להזכיר?", "when")
+        c.submitText("תזכיר לי לקנות חלב")
+        advanceUntilIdle()
+        assertEquals(listOf("מתי להזכיר?"), speaker.said)
+        speaker.finish()
+        advanceUntilIdle()
+        assertEquals("the answer is typed as well", 0, speech.starts)
     }
 
     @Test

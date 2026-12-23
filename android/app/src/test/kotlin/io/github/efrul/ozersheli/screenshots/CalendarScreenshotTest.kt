@@ -2,7 +2,12 @@ package io.github.efrul.ozersheli.screenshots
 
 import android.app.Application
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -11,10 +16,13 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.builtins.DayZmanim
 import io.github.efrul.ozersheli.builtins.HebrewDates
+import io.github.efrul.ozersheli.data.model.AlertStyle
+import io.github.efrul.ozersheli.data.prefs.CalendarDates
 import io.github.efrul.ozersheli.ui.calendar.CalendarActions
 import io.github.efrul.ozersheli.ui.calendar.CalendarModel
 import io.github.efrul.ozersheli.ui.calendar.CalendarScreen
 import io.github.efrul.ozersheli.ui.calendar.CalendarView
+import io.github.efrul.ozersheli.ui.calendar.DatePanel
 import io.github.efrul.ozersheli.ui.calendar.DayEntry
 import io.github.efrul.ozersheli.ui.calendar.DayMark
 import io.github.efrul.ozersheli.ui.calendar.EntrySource
@@ -64,13 +72,14 @@ class CalendarScreenshotTest {
         DayEntry("ישיבת צוות", EntrySource.DEVICE, time = LocalTime.of(9, 30), until = LocalTime.of(10, 15), id = 3),
     )
 
-    private fun view(basis: MonthBasis) = CalendarView(
+    private fun view(basis: MonthBasis, shown: CalendarDates = CalendarDates.BOTH) = CalendarView(
         month = CalendarModel.month(basis, today, dates, marks),
         selected = today,
         selectedHebrew = dates.format(today, withYear = false),
         today = today,
         entries = CalendarModel.sorted(entries),
         holiday = dates.holiday(today),
+        shown = shown,
     )
 
     @Test
@@ -78,6 +87,27 @@ class CalendarScreenshotTest {
 
     @Test
     fun hebrew() = compose.capture("calendar_hebrew") { Month(MonthBasis.HEBREW) }
+
+    /** Only the dates of one calendar, as chosen in the settings: the days have one number, and a larger one. */
+    @Test
+    fun hebrewOnly() = compose.capture("calendar_hebrew_only") {
+        CalendarScreen(view = view(MonthBasis.HEBREW, CalendarDates.HEBREW), actions = NoActions(), onBack = {})
+    }
+
+    /** The choice of a date that every screen has: by the Hebrew calendar first, and by a day, a month and a year too. */
+    @Test
+    fun date() {
+        val chosen = mutableListOf<LocalDate>()
+        compose.setThemed {
+            DatePanel(start = today, today = today, onDate = { chosen += it }, onDismiss = {}, earliest = today)
+        }
+        compose.captureScreen("calendar_date")
+        compose.onNodeWithText("לועזי").performClick()
+        compose.onNodeWithText("דצמבר 2026").performClick()
+        compose.captureScreen("calendar_date_parts")
+        compose.onNodeWithText("אישור").performClick()
+        assertEquals(listOf(today), chosen)
+    }
 
     @Test
     fun list() {
@@ -125,8 +155,40 @@ class CalendarScreenshotTest {
                 start = LocalTime.of(19, 0),
                 end = LocalTime.of(23, 30),
                 repeat = "NONE",
+                alerts = listOf(1440, 60),
             ),
         )
+    }
+
+    /** The end of the editor: when to alert and how, one more alert, the place and the note. */
+    @Test
+    fun eventAlerts() {
+        var draft by mutableStateOf(
+            EventDraft(title = "חתונה של רוני", date = LocalDate.of(2027, 1, 5), alerts = listOf(30)),
+        )
+        compose.setThemed {
+            EventScreen(
+                draft = draft,
+                context = EventContext(today = today, sunset = DayZmanim.sunset(draft.date), dates = dates),
+                onChange = { draft = it },
+                onSave = {},
+                onDelete = null,
+                onClose = {},
+            )
+        }
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("הערה"))
+        compose.onNodeWithText("עוד התראה").performClick()
+        compose.onNodeWithText("יום לפני").performClick()
+        assertEquals(listOf(1440, 30), draft.alerts)
+        compose.onNodeWithText("כמו בהגדרות: עם צליל").performClick()
+        compose.captureScreen("calendar_add_alert_style")
+        compose.onNodeWithText("בצלצול").performClick()
+        assertEquals(AlertStyle.RING, draft.alertStyle)
+        compose.captureScreen("calendar_add_alerts")
+        // One that is there opens to change it or take it away.
+        compose.onNodeWithText("יום לפני").performClick()
+        compose.onNodeWithText("בלי התראה").performClick()
+        assertEquals(listOf(30), draft.alerts)
     }
 
     @Test
@@ -172,5 +234,7 @@ class CalendarScreenshotTest {
         override fun open(entry: DayEntry) = Unit
 
         override fun zmanim() = Unit
+
+        override fun settings() = Unit
     }
 }

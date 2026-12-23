@@ -13,8 +13,9 @@ data object NotesRoute
 @Serializable
 data class NoteRoute(val id: Long = 0L)
 
+/** The reminders; with [create] a new one, on [date] (ISO, "" for the next hour), or the one with [id] in its editor. */
 @Serializable
-data class RemindersRoute(val create: Boolean = false)
+data class RemindersRoute(val create: Boolean = false, val id: Long = 0L, val date: String = "")
 
 @Serializable
 data class ListsRoute(val create: Boolean = false)
@@ -24,6 +25,18 @@ data class ListRoute(val id: Long, val focusAdd: Boolean = false)
 
 @Serializable
 data object CustomizeRoute
+
+/** "המסך הראשי" in the settings: the dashboard's order, and what is in each part (screens.md §1). */
+@Serializable
+data object HomeSetupRoute
+
+/** What is suggested in "מתאים לעכשיו", and when (screens.md §1). */
+@Serializable
+data object SuggestionsRoute
+
+/** "ווידג'טים ואייקונים" in the settings: what can be put on the phone's home screen (screens.md §12). */
+@Serializable
+data object PhoneIconsRoute
 
 @Serializable
 data object SettingsRoute

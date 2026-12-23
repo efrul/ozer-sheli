@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.skills
 
+import io.github.efrul.ozersheli.nlu.SaidCalendar
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
 import kotlinx.serialization.json.JsonArray
@@ -26,6 +27,18 @@ class SentenceSyntaxTest {
         assertEquals(listOf("alarm_word"), a.rules)
         assertTrue(a.errors.isEmpty(), a.errors.toString())
         assertNull(a.minimalPathSlots)
+    }
+
+    @Test
+    fun `reads the mark of what must be said`() {
+        val a = SentenceSyntax.analyze("~open {work!} {place} (ב|עם) <library!>")
+        assertEquals(listOf("work", "place"), a.slots)
+        assertEquals(listOf("library"), a.rules)
+        assertTrue(a.errors.isEmpty(), a.errors.toString())
+        assertTrue(a.mustBeSaid)
+        assertFalse(SentenceSyntax.analyze("~open {work} {place} <library>").mustBeSaid)
+        assertTrue(SentenceSyntax.analyze("~open {!}").errors.isNotEmpty())
+        assertTrue(SentenceSyntax.analyze("~open {work!!}").errors.isNotEmpty())
     }
 
     @Test
@@ -183,6 +196,29 @@ class ParamValuesTest {
             ParamValues.toJson(SlotValue.Entity(SlotType.CONTACT, "אמא")),
         )
         assertEquals(JsonPrimitive("wifi"), ParamValues.toJson(SlotValue.Enum("wifi", "וויפי")))
+    }
+
+    @Test
+    fun `a date as it was said is a day alone, with the calendar it was said by`() {
+        val fast = LocalDateTime.of(2027, 7, 22, 9, 0)
+        fun json(day: Boolean, calendar: SaidCalendar?) =
+            (ParamValues.toJson(SlotValue.DateTime(fast, "x", day, calendar)) as JsonPrimitive).content
+        assertEquals("2027-07-22[u-ca=hebrew]", json(true, SaidCalendar.HEBREW))
+        assertEquals("2027-07-22T09:00[u-ca=gregory]", json(false, SaidCalendar.GREGORIAN))
+        assertEquals("2027-07-22", json(true, null))
+
+        assertEquals(SaidCalendar.HEBREW, ParamValues.calendarOf("2027-07-22[u-ca=hebrew]"))
+        assertEquals(null, ParamValues.calendarOf("2027-07-22"))
+        assertEquals(LocalDate.of(2027, 7, 22), ParamValues.parseDate("2027-07-22[u-ca=hebrew]", now))
+        assertEquals(fast, ParamValues.parseDateTime("2027-07-22T09:00[u-ca=gregory]", now))
+
+        // An example writes the day alone; it is not that day at nine.
+        fun matches(expected: String, actual: String) =
+            ParamValues.matches(JsonPrimitive(expected), JsonPrimitive(actual), ParamType.DATETIME, now)
+        assertTrue(matches("2027-07-22", "2027-07-22[u-ca=hebrew]"))
+        assertTrue(matches("2027-07-22T09:00", "2027-07-22T09:00[u-ca=gregory]"))
+        assertFalse(matches("2027-07-22T09:00", "2027-07-22[u-ca=hebrew]"))
+        assertFalse(matches("2027-07-23", "2027-07-22"))
     }
 
     @Test

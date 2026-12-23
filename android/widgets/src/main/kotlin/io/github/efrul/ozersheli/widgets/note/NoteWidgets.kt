@@ -45,7 +45,7 @@ import io.github.efrul.ozersheli.widgets.WidgetIntents
 import io.github.efrul.ozersheli.widgets.config.NotesSource
 import io.github.efrul.ozersheli.widgets.config.WidgetSettings
 import io.github.efrul.ozersheli.widgets.config.WidgetStyle
-import io.github.efrul.ozersheli.widgets.style.AccentButton
+import io.github.efrul.ozersheli.widgets.style.AddButton
 import io.github.efrul.ozersheli.widgets.style.EmptyState
 import io.github.efrul.ozersheli.widgets.style.ItemSurface
 import io.github.efrul.ozersheli.widgets.style.Tone
@@ -75,13 +75,15 @@ class NoteWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val deps = context.widgetDependencies()
         val initialNotes = deps.notes.notes.first()
+        val initialArchive = deps.notes.archived.first()
         val initialLook = deps.settings.appearance.first()
         provideContent {
             val settings = WidgetSettings.from(currentState())
             val appearance by deps.settings.appearance.collectAsState(initialLook)
             val notes by deps.notes.notes.collectAsState(initialNotes)
+            val archive by deps.notes.archived.collectAsState(initialArchive)
             val tints = remember(appearance) { appNoteTints(context, appearance) }
-            WidgetTheme(settings, appearance) { NoteContent(notes.chosen(settings.noteId), tints) }
+            WidgetTheme(settings, appearance) { NoteContent(notes.chosen(settings.noteId, archive), tints) }
         }
     }
 
@@ -146,10 +148,12 @@ class NotesWidgetReceiver : GlanceAppWidgetReceiver() {
 
 /**
  * The notes the note widget shows, first the one it is about: the [chosen] note, else the latest pinned one, else
- * the latest. [this] is in the app's order (pinned first, then by last edit).
+ * the latest. [this] is in the app's order (pinned first, then by last edit). The chosen one is shown from the
+ * [archive] too: the user put it on the home screen, and the archive only takes notes out of the way of the others.
  */
-internal fun List<Note>.chosen(chosen: Long?): List<Note> {
-    val first = firstOrNull { it.id == chosen } ?: firstOrNull() ?: return emptyList()
+internal fun List<Note>.chosen(chosen: Long?, archive: List<Note> = emptyList()): List<Note> {
+    val first = firstOrNull { it.id == chosen } ?: archive.firstOrNull { it.id == chosen } ?: firstOrNull()
+        ?: return emptyList()
     return listOf(first) + filter { it.id != first.id }
 }
 
@@ -215,8 +219,7 @@ private fun NotesContent(notes: List<Note>, tints: NoteTints) {
                 title = context.getString(R.string.widget_notes_label),
                 onClick = actionStartActivity(WidgetIntents.openNotes(context)),
             ) {
-                AccentButton(
-                    icon = OzerIcons.Add,
+                AddButton(
                     description = context.getString(R.string.widget_note_new),
                     onClick = actionStartActivity(WidgetIntents.openNote(context, noteId = null)),
                     size = 40.dp,

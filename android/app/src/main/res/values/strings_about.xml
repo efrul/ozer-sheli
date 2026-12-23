@@ -23,4 +23,5 @@
     <string name="licenses_use_font">גופן</string>
     <string name="licenses_use_icons">האייקונים</string>
     <string name="licenses_use_places">שמות היישובים, ל\"איפה אני\"</string>
+    <string name="licenses_use_requests">בקשות של אנשים, שמהן העוזר למד להבין ניסוחים</string>
 </resources>

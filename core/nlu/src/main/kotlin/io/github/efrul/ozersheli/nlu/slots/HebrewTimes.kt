@@ -82,6 +82,9 @@ object HebrewTimes {
      */
     const val SOON_MINUTES: Long = 180
 
+    /** Fewer minutes than this after an hour are always called minutes: "שבע ושלוש דקות", and not "שבע ושלוש". */
+    private const val FEWEST_MINUTES = 5
+
     /** Hours people wake up at: an alarm for one of them is in the morning however soon the evening is ("ל-6:10"). */
     private val wakeUpHours = 4..7
 
@@ -309,6 +312,9 @@ object HebrewTimes {
                     val anded = k.startsWith("ו")
                     val m = HebrewNumbers.parsePrefix(words.subList(0, to), q, allowProclitic = false, andFirst = anded)
                     if (m != null && !m.isFraction && m.value in 1.0..59.0 && m.value == Math.floor(m.value)) {
+                        // "שבע ושתיים" is two numbers. An hour has so few minutes only when they are called minutes.
+                        val called = m.end < to && SlotWords.key(words[m.end]) in minuteWords
+                        if (m.value < FEWEST_MINUTES && !called) return null
                         minute = m.value.toInt()
                         q = m.end
                     }

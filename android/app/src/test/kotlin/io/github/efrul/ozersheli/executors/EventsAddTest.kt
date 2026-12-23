@@ -1,0 +1,153 @@
+package io.github.efrul.ozersheli.executors
+
+import android.app.Application
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.data.model.CalendarEvent
+import io.github.efrul.ozersheli.data.model.EventRepeat
+import io.github.efrul.ozersheli.data.prefs.CalendarSettings
+import io.github.efrul.ozersheli.data.repo.EventsRepository
+import io.github.efrul.ozersheli.engine.BuiltinContext
+import io.github.efrul.ozersheli.engine.BuiltinResult
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+/** `events.add`: a spoken event in the assistant's own calendar. */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [36], application = Application::class)
+class EventsAddTest {
+    private val zone = ZoneId.of("Asia/Jerusalem")
+
+    // Tuesday.
+    private val context = BuiltinContext(LocalDateTime.parse("2026-12-22T10:00"))
+    private lateinit var db: OzerDatabase
+    private lateinit var events: EventsRepository
+    private var settings = CalendarSettings()
+    private var changes = 0
+
+    @Before
+    fun setUp() {
+        db = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext<Application>(),
+            OzerDatabase::class.java,
+        ).allowMainThreadQueries().build()
+        events = EventsRepository(db.events(), Clock.systemUTC())
+    }
+
+    @After
+    fun tearDown() = db.close()
+
+    private suspend fun add(vararg args: Pair<String, Any?>, dryRun: Boolean = false): BuiltinResult =
+        EventsAdd(events, { settings }, { zone }, { changes++ })
+            .invoke(mapOf(*args), BuiltinContext(context.now, dryRun = dryRun))
+
+    private suspend fun saved(): List<CalendarEvent> =
+        events.between(Instant.EPOCH, Instant.parse("2100-01-01T00:00:00Z"))
+
+    private fun CalendarEvent.start() = Instant.ofEpochMilli(startAt).atZone(zone).toLocalDateTime().toString()
+
+    @Test
+    fun `an event with an hour gets the usual alert, and undo takes it back`() = runTest {
+        val result = add("title" to "פגישה עם רונית", "when" to "2026-12-23T10:00")
+        assertTrue(result.ok)
+        assertEquals("רשמתי ביומן, מחר ב-10:00: פגישה עם רונית.", result.data["text"])
+        assertEquals("2026-12-23", result.data["date"])
+        val event = saved().single()
+        assertEquals("2026-12-23T10:00", event.start())
+        assertFalse(event.allDay)
+        assertEquals(listOf(30), event.alerts)
+        assertEquals(1, changes)
+
+        result.undo!!.invoke()
+        assertTrue(saved().isEmpty())
+        assertEquals("the alarms follow", 2, changes)
+    }
+
+    @Test
+    fun `a day without an hour is the whole day, with an alert in its morning`() = runTest {
+        val result = add("title" to "טיול", "when" to "2026-12-24")
+        assertEquals("רשמתי ביומן, מחרתיים: טיול.", result.data["text"])
+        val event = saved().single()
+        assertTrue(event.allDay)
+        assertEquals(listOf(-540), event.alerts)
+        assertNull(result.data["time"])
+    }
+
+    @Test
+    fun `a Hebrew date keeps the event by the Hebrew calendar, and a Gregorian one by that`() = runTest {
+        val hebrew = add("title" to "אזכרה לסבא", "when" to "2027-01-05[u-ca=hebrew]")
+        assertEquals("רשמתי ביומן, בכ״ו בטבת, יום שלישי: אזכרה לסבא.", hebrew.data["text"])
+        val first = saved().single()
+        assertEquals(CalendarEvent.BASIS_HEBREW, first.dateBasis)
+        assertEquals(26, first.hebrewDay)
+        events.delete(first.id)
+
+        add("title" to "תור", "when" to "2027-01-05T15:00[u-ca=gregory]")
+        assertEquals(CalendarEvent.BASIS_GREGORIAN, saved().single().dateBasis)
+    }
+
+    @Test
+    fun `a day said by no calendar follows the settings`() = runTest {
+        settings = settings.copy(pickHebrew = false, alert = null)
+        add("title" to "פגישה", "when" to "2026-12-23T10:00")
+        val event = saved().single()
+        assertEquals(CalendarEvent.BASIS_GREGORIAN, event.dateBasis)
+        assertTrue("no alert, as chosen", event.alerts.isEmpty())
+    }
+
+    @Test
+    fun `every year is by the calendar the date was said by`() = runTest {
+        val result = add("title" to "יום הולדת לאמא", "when" to "2027-07-22[u-ca=hebrew]", "repeat" to "yearly")
+        assertEquals("רשמתי ביומן, כל שנה בי״ז בתמוז: יום הולדת לאמא.", result.data["text"])
+        assertEquals(EventRepeat.HEBREW_YEARLY, saved().single().repeat)
+        events.delete(saved().single().id)
+
+        val other = add("title" to "יום נישואין", "when" to "2027-03-05[u-ca=gregory]", "repeat" to "yearly")
+        assertEquals("רשמתי ביומן, כל שנה ב-5 במרץ: יום נישואין.", other.data["text"])
+        assertEquals(EventRepeat.YEARLY, saved().single().repeat)
+    }
+
+    @Test
+    fun `days of the week make one event of every week for each, from its next day on`() = runTest {
+        val result = add("title" to "פיזיותרפיה", "days" to listOf(2, 4), "time" to "16:00")
+        assertEquals("רשמתי ביומן, בימי שני ורביעי ב-16:00: פיזיותרפיה.", result.data["text"])
+        assertEquals(setOf("2026-12-23T16:00", "2026-12-28T16:00"), saved().map { it.start() }.toSet())
+        assertTrue(saved().all { it.repeat == EventRepeat.WEEKLY && !it.allDay })
+        assertEquals("the first of them", "2026-12-23", result.data["date"])
+        result.undo!!.invoke()
+        assertTrue(saved().isEmpty())
+    }
+
+    @Test
+    fun `all the days are one event of every day`() = runTest {
+        val result = add("title" to "ויטמין", "days" to (1..7).toList())
+        assertEquals("רשמתי ביומן, כל יום: ויטמין.", result.data["text"])
+        assertEquals(EventRepeat.DAILY, saved().single().repeat)
+    }
+
+    @Test
+    fun `a dry run saves nothing, and a request without a title or a date fails`() = runTest {
+        val dry = add("title" to "פגישה", "when" to "2026-12-23T10:00", dryRun = true)
+        assertEquals("רשמתי ביומן, מחר ב-10:00: פגישה.", dry.data["text"])
+        assertNull(dry.undo)
+        assertFalse(add("when" to "2026-12-23").ok)
+        assertFalse(add("title" to "פגישה").ok)
+        assertFalse(add("title" to "פגישה", "when" to "מתישהו").ok)
+        assertTrue(saved().isEmpty())
+        assertEquals(0, changes)
+    }
+}

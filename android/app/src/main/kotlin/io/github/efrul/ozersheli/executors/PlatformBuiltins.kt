@@ -2,9 +2,12 @@ package io.github.efrul.ozersheli.executors
 
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.builtins.DeviceConditions
+import io.github.efrul.ozersheli.builtins.HebrewDates
 import io.github.efrul.ozersheli.builtins.TriggerPlace
 import io.github.efrul.ozersheli.data.model.SavedAutomation
+import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.engine.Builtin
+import io.github.efrul.ozersheli.events.DayPlans
 import io.github.efrul.ozersheli.platform.AndroidDeviceState
 import io.github.efrul.ozersheli.platform.AndroidSms
 import io.github.efrul.ozersheli.platform.AppActions
@@ -23,13 +26,18 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
     val paused: suspend () -> Boolean = { graph.settings.automationsPaused.first() }
     val newestFirst: suspend () -> List<SavedAutomation> = { graph.automations.automations.first() }
     val context = graph.context
+    val plans = DayPlans(graph.calendar, graph.reminders, zone)
+    val places: suspend () -> List<SavedPlace> = graph.settings.places::first
+    val dayNames: suspend () -> DayNames = {
+        DayNames(HebrewDates(graph.zmanimPlace().inIsrael), graph.settings.calendar.first().dates)
+    }
     return listOf(
         NotesCreate(graph.notes),
         NotesAppend(graph.notes),
         NotesSearch(graph.notes),
-        NotesDelete(graph.notes),
+        NotesDelete(graph.notes, graph.noteTrash),
         RemindersCreate(graph.reminders, alarms, zone),
-        RemindersList(graph.reminders, zone),
+        RemindersList(plans, dayNames),
         RemindersComplete(graph.reminders, alarms, zone),
         RemindersSnooze(graph.reminders, alarms, zone),
         ListsAdd(graph.lists),
@@ -51,13 +59,19 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         AppsActions(graph.appIndex::resolve, AppActions(context)::of),
         PhoneDial(context, directCalls),
         ContactsFind(ContactsDirectory(context)),
-        CalendarEvents(graph.calendar),
+        CalendarEvents(plans, dayNames, canConnect = {
+            graph.settings.calendar.first().deviceEvents && !graph.phoneCalendar.canRead()
+        }),
+        EventsAdd(graph.events, { graph.settings.calendar.first() }, zone, changed = graph.eventAlerts::reschedule),
         CallLogLast(CallLogReader(context, zone)),
         CallLogFind(CallLogReader(context, zone)),
         SystemAlarms(context).let { alarms -> AlarmNext(alarms, alarms::label) },
         StopwatchStart(graph.stopwatch),
         StopwatchStop(graph.stopwatch),
         StopwatchStatus(graph.stopwatch),
+        TimersStart(graph.timers, graph.clock),
+        TimersStop(graph.timers, graph.clock),
+        TimersLeft(graph.timers, graph.clock),
         SmsSend(AndroidSms(context)),
         LocationHere(graph.location, graph.transit),
         TransitDepartures(graph.transit),
@@ -79,10 +93,8 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
             openPanel = { panel -> SettingsOpen.open(context, panel) },
             states = graph.switchStates,
         ),
-        PlacesSaved {
-            graph.settings.assistant.first().let { mapOf("home" to it.homeAddress, "work" to it.workAddress) }
-        },
-        PlacesRemember(graph.location, { graph.settings.placePositions.first() }, graph.settings::setPlacePosition),
+        PlacesSaved(places),
+        PlacesRemember(graph.location, places, graph::savePlace, graph::removePlace),
         TriggerPlace(graph.savedPlaces),
         AutomationsPause(pause = true, paused, graph.settings::setAutomationsPaused),
         AutomationsPause(pause = false, paused, graph.settings::setAutomationsPaused),

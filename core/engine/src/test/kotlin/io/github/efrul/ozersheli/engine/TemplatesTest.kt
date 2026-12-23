@@ -81,6 +81,17 @@ class TemplatesTest {
     }
 
     @Test
+    fun `in replies an empty value leaves no space of its own`() {
+        fun prose(text: String, value: String) =
+            Template.parse(text).render(Scope(mapOf("to" to value, "n" to "3")), prose = true)
+        assertEquals("פתחתי ניווט.", prose("פתחתי ניווט {to|default:}.", ""))
+        assertEquals("פתחתי ניווט הביתה.", prose("פתחתי ניווט {to|default:}.", "הביתה"))
+        assertEquals("נשארו 3, אתמול", prose("נשארו {n} {to}, אתמול", ""))
+        assertEquals("יש 3 פתקים", prose("יש {n} {to} פתקים", ""))
+        assertEquals("יש  פתקים", Template.parse("יש {to} פתקים").render(Scope(mapOf("to" to ""))), "only in replies")
+    }
+
+    @Test
     fun `whole-value templates keep their type, but entities are text`() {
         assertEquals(600L, value("{duration}"))
         assertEquals(3L, value("{result.count}"))
@@ -181,6 +192,21 @@ class TemplatesTest {
         assertEquals("2.5, אמא", Values.text(listOf(2.5, EntityValue("אמא"))))
         assertEquals(mapOf("query" to "אמא"), Values.plain(EntityValue("אמא"), keepEntities = true))
         assertEquals("2026-12-16T14:00", Values.plain(NowValue(EngineFixtures.NOW)))
+    }
+
+    @Test
+    fun `a date as it was said has the fields and filters of any date`() {
+        val fields = ValueFields(zone = { ZoneId.of("Asia/Jerusalem") })
+        val day = "2026-12-20[u-ca=hebrew]"
+        val hour = "2026-12-20T08:00[u-ca=gregory]"
+        assertEquals(true, fields.field(day, "dayOnly"))
+        assertEquals(false, fields.field(hour, "dayOnly"))
+        // The noon of the day: 10:00 in UTC, on the same day there.
+        assertEquals(1_797_760_800_000L, fields.field(day, "epochMillis"))
+        assertEquals(1_797_746_400_000L, fields.field(hour, "epochMillis"))
+        assertEquals("08:00", fields.field(hour, "time"))
+        assertEquals(java.time.LocalDate.of(2026, 12, 20), Values.parseDate(day))
+        assertEquals(null, Values.parseDateTime(day))
     }
 
     @Test

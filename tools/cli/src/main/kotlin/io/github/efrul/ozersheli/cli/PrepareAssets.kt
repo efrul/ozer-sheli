@@ -15,7 +15,7 @@ import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
 /**
- * Writes the packs, the categories and the Hebrew lexicon as JSON, which the app reads at every start (ADR-0021):
+ * Writes the packs, the categories and the Hebrew lexicon as JSON, which the app reads at every start (ADR-0022):
  *
  *     skills/<id>/pack.yaml  → packs/<id>/pack.json
  *     skills/categories.yaml → packs/categories.json

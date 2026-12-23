@@ -1,7 +1,9 @@
 package io.github.efrul.ozersheli.nlu.lattice
 
+import io.github.efrul.ozersheli.nlu.match.PlaceNames
 import io.github.efrul.ozersheli.nlu.text.HebrewLetters
 import io.github.efrul.ozersheli.nlu.text.HebrewNormalizer
+import io.github.efrul.ozersheli.nlu.text.KeyboardLayout
 import io.github.efrul.ozersheli.nlu.text.NormalizedText
 import io.github.efrul.ozersheli.nlu.text.Token
 import io.github.efrul.ozersheli.nlu.text.TokenType
@@ -136,12 +138,17 @@ internal class Lattice internal constructor(
  * Builds the [Lattice] of an input (docs/nlu/stage1-rules.md §1.3):
  * - every token as is;
  * - proclitic splits ("לרשימת" → ל + רשימת) when the stem is a known word ([Vocabulary.isKnownStem]), never for
- *   trap words or verb forms. Unknown stems get "weak" proclitic units only, used just before a slot ("ל{contact}");
+ *   trap words or verb forms. Unknown stems get "weak" proclitic units only, used just before a slot ("ל{contact}"),
+ *   and none when the whole word is known, unless a place that is known starts there ("למעלה אדומים");
  * - a standalone proclitic or word joined with the next word when the result is known ("ל רשימת" → "לרשימת");
  * - an unknown word read as two known words when a space is missing ("אתהפנס" → "את" + "הפנס"), with a penalty;
  * - filler words and phrases ("בבקשה", "אני רוצה ש"), and a word said twice in a row ("בטל בטל") as a filler.
  */
-internal class LatticeBuilder(private val vocabulary: Vocabulary, fillers: List<FillerPhrase>) {
+internal class LatticeBuilder(
+    private val vocabulary: Vocabulary,
+    fillers: List<FillerPhrase>,
+    private val places: PlaceNames = PlaceNames.NONE,
+) {
     private val fillersByFirst: Map<String, List<FillerPhrase>> = fillers.groupBy { it.keys.first() }
 
     private class RawUnit(
@@ -163,7 +170,8 @@ internal class LatticeBuilder(private val vocabulary: Vocabulary, fillers: List<
 
     fun build(input: String): Lattice = build(HebrewNormalizer.normalize(input))
 
-    fun build(normalized: NormalizedText): Lattice {
+    fun build(input: NormalizedText): Lattice {
+        val normalized = withoutSlips(input)
         val tokens = Tokenizer.tokenize(normalized)
         val n = tokens.size
         val offsets = Array(n + 1) { TreeSet<Int>().apply { add(0) } }
@@ -182,7 +190,7 @@ internal class LatticeBuilder(private val vocabulary: Vocabulary, fillers: List<
             raw +=
                 RawUnit(i, 0, i + 1, 0, kind, t.text, t.key, t.type, surface = true, known = vocabulary.isKnown(t.key))
             if (t.type == TokenType.WORD) {
-                val split = splits(i, t, offsets[i], raw)
+                val split = splits(i, tokens, offsets[i], raw)
                 if (!split) missingSpace(i, t, offsets[i], raw)
             }
             joins(i, tokens, raw)
@@ -196,6 +204,24 @@ internal class LatticeBuilder(private val vocabulary: Vocabulary, fillers: List<
         }
         return assemble(normalized, tokens, offsets, raw)
     }
+
+    /** [input] with each word that has a final letter inside it as the known word that was meant, if there is one. */
+    private fun withoutSlips(input: NormalizedText): NormalizedText {
+        var text = input.text
+        for (t in Tokenizer.tokenize(input)) {
+            if (t.type != TokenType.WORD || t.text.length != t.end - t.start) continue
+            val meant = KeyboardLayout.besideFinal(t.text).firstOrNull { isKnownWord(HebrewNormalizer.key(it)) }
+            if (meant != null) text = text.replaceRange(t.start, t.end, meant)
+        }
+        return input.withText(text)
+    }
+
+    /** Whether [key] is a known word, alone or after proclitic letters. */
+    private fun isKnownWord(key: String): Boolean = vocabulary.isKnown(key) ||
+        HebrewLetters.PROCLITIC_STACKS.any { stack ->
+            key.length - stack.length > MIN_PART && key.startsWith(stack) &&
+                vocabulary.isKnown(key.substring(stack.length))
+        }
 
     /**
      * The tokens after which the request has nothing but fillers and punctuation, from the end back (trailing
@@ -216,17 +242,19 @@ internal class LatticeBuilder(private val vocabulary: Vocabulary, fillers: List<
     }
 
     /** Adds proclitic splits of token [i]; true when at least one has a known stem. */
-    private fun splits(i: Int, t: Token, offsets: TreeSet<Int>, raw: MutableList<RawUnit>): Boolean {
+    private fun splits(i: Int, tokens: List<Token>, offsets: TreeSet<Int>, raw: MutableList<RawUnit>): Boolean {
+        val t = tokens[i]
         val key = t.key
         if (key.length < 3 || !HebrewLetters.isHebrewWord(key)) return false
-        if (key in vocabulary.traps || key in vocabulary.verbForms) return true
-        val wholeKnown = vocabulary.isKnown(key)
+        if (key in vocabulary.verbForms) return true
+        val trap = key in vocabulary.traps
+        val wholeKnown = trap || vocabulary.isKnown(key)
         var any = wholeKnown
         for (stack in HebrewLetters.PROCLITIC_STACKS) {
             if (key.length - stack.length < 2 || !t.text.startsWith(stack)) continue
             val stem = key.substring(stack.length)
-            val validated = vocabulary.isKnownStem(stem)
-            if (!validated && wholeKnown) continue
+            val validated = !trap && vocabulary.isKnownStem(stem)
+            if (!validated && wholeKnown && !startsPlace(stem, tokens.subList(i + 1, tokens.size))) continue
             for (k in stack.indices) {
                 offsets += k + 1
                 val letter = stack[k].toString()
@@ -245,6 +273,10 @@ internal class LatticeBuilder(private val vocabulary: Vocabulary, fillers: List<
         }
         return any
     }
+
+    /** Whether [stem] and the words of [rest] after it start with the name of a place ([PlaceNames.mayStart]). */
+    private fun startsPlace(stem: String, rest: List<Token>): Boolean =
+        places.mayStart(listOf(stem) + rest.filter { it.type != TokenType.PUNCT }.map { it.key })
 
     /**
      * An unknown word that is two known words written together ("אתהפנס" → "את" + "הפנס"): the second part may carry

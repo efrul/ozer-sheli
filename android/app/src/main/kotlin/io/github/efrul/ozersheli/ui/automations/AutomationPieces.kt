@@ -6,7 +6,9 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.assist.iconOf
+import io.github.efrul.ozersheli.builtins.Places
 import io.github.efrul.ozersheli.data.model.SavedAutomation
+import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.engine.ConditionNode
 import io.github.efrul.ozersheli.engine.Plan
@@ -14,6 +16,7 @@ import io.github.efrul.ozersheli.engine.PlanCall
 import io.github.efrul.ozersheli.engine.PlanJson
 import io.github.efrul.ozersheli.engine.PlanStep
 import io.github.efrul.ozersheli.platform.Access
+import io.github.efrul.ozersheli.ui.places.icon
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -32,7 +35,10 @@ class SavedPieces(
     val steps: List<Piece>,
     /** What all of it needs, its trigger and conditions too. */
     val access: List<Access>,
-)
+) {
+    /** The id of the place that it waits for arriving at or leaving. */
+    val place: String? get() = plan?.trigger?.takeIf { ".place." in it.call }?.args?.text("place")
+}
 
 /**
  * Says the parts of an automation as its screens do (docs/design/screens.md §7). The engine names a step by its tool and
@@ -51,22 +57,11 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
 
     fun trigger(call: PlanCall, text: String): Piece = Piece(triggerIcon(call), text, access(call.call, call.args))
 
-    /** When [call] fires, for one that cannot say so yet: a place whose position was not saved. */
-    fun unsaid(call: PlanCall): String? {
-        val work = call.args.text("place") == "work"
-        return when (call.call) {
-            "trigger.place.arrive" -> string(
-                R.string.automation_arrive,
-                string(if (work) R.string.pick_arrive_work else R.string.pick_arrive_home),
-            )
-
-            "trigger.place.leave" -> string(
-                R.string.automation_leave,
-                string(if (work) R.string.pick_leave_work else R.string.pick_leave_home),
-            )
-
-            else -> null
-        }
+    /** When [call] fires, for one that cannot say so yet: it waits for a [place] whose position was not saved. */
+    fun unsaid(call: PlanCall, place: Places.Words?): String? = when (call.call) {
+        "trigger.place.arrive" -> place?.let { string(R.string.automation_arrive, it.to) }
+        "trigger.place.leave" -> place?.let { string(R.string.automation_leave, it.from) }
+        else -> null
     }
 
     /** A condition, whose calls say themselves as [said] says; one that must not hold starts with "לא". */
@@ -208,12 +203,13 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
             }
 
             "trigger.zmanim" -> when (call.args.text("event")) {
-                "sunrise" -> OzerIcons.Sun
-                "sunset", "tzeit", "tzeit_rt" -> OzerIcons.Twilight
-                else -> OzerIcons.Candle
+                "sunset", "tzeit", "tzeit_rt", "plag" -> OzerIcons.Twilight
+                "chatzot_layla" -> OzerIcons.Moon
+                "candle_lighting", "havdalah", "fast_start", "fast_end" -> OzerIcons.Candle
+                else -> OzerIcons.Sun
             }
 
-            "trigger.place.arrive" -> if (call.args.text("place") == "work") OzerIcons.Work else OzerIcons.Home
+            "trigger.place.arrive" -> call.args.text("place")?.let { SavedPlace(it).icon } ?: OzerIcons.Place
 
             "trigger.place.leave", "trigger.place.depart" -> OzerIcons.Door
 

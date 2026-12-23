@@ -5,8 +5,11 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.OzerApp
 import io.github.efrul.ozersheli.builtins.HebrewYearly
+import io.github.efrul.ozersheli.data.model.Note
+import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.data.model.Reminder
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
+import io.github.efrul.ozersheli.executors.NoteTrash
 import io.github.efrul.ozersheli.ui.reminders.ReminderDraft
 import io.github.efrul.ozersheli.ui.reminders.withHebrewRule
 import kotlinx.coroutines.runBlocking
@@ -56,17 +59,182 @@ class NoteEditorViewModelTest {
     }
 
     @Test
+    fun `when the writing ends it is saved at once, and not after a pause`() {
+        val vm = NoteEditorViewModel(graph, 0L)
+        vm.update { it.copy(title = "קוד הכניסה") }
+        vm.saveNow()
+        val end = System.nanoTime() + 20_000_000_000
+        while (!vm.draft.value.saved) {
+            assertTrue("it is saved", System.nanoTime() < end)
+            // Only what is due now: the pause of the typing does not pass.
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(20)
+        }
+        assertEquals("קוד הכניסה", runBlocking { graph.notes.get(vm.draft.value.id) }?.title)
+    }
+
+    @Test
     fun `two quick changes on a new note make one note`() {
         val before = runBlocking { graph.notes.search("") }.size
         val vm = NoteEditorViewModel(graph, 0L)
-        vm.addLabel("מתכונים")
-        vm.setChecklist(true)
-        vm.addItem("ביצים")
-        await("the row is added") { vm.draft.value.items.isNotEmpty() }
+        vm.setLabel("מתכונים", on = true)
+        vm.update { it.asChecklist(true).addRow("ביצים") }
+        vm.saveNow()
+        await("the row is added") {
+            val id = vm.draft.value.id
+            id != 0L && runBlocking { graph.notes.items(id) }.map { it.text } == listOf("ביצים")
+        }
+        await("and the label") { runBlocking { graph.notes.labels(vm.draft.value.id) } == listOf("מתכונים") }
         assertEquals(before + 1, runBlocking { graph.notes.search("") }.size)
-        val id = vm.draft.value.id
-        assertEquals(listOf("מתכונים"), runBlocking { graph.notes.labels(id) })
-        assertEquals(listOf("ביצים"), runBlocking { graph.notes.items(id) }.map { it.text })
+    }
+
+    private fun stored(id: Long) = runBlocking { graph.notes.get(id) }
+
+    private fun rows(id: Long) = runBlocking { graph.notes.items(id) }.sortedBy { it.position }.map { it.text }
+
+    private fun checklist(vararg texts: String): Long = runBlocking {
+        graph.notes.create("לטיול", "", rows = texts.map { NoteItem(noteId = 0, text = it) }).id
+    }
+
+    private fun opened(id: Long) = NoteEditorViewModel(graph, id).also { vm ->
+        await("the note is loaded") { vm.draft.value.loaded }
+    }
+
+    @Test
+    fun `rows are saved in the order they are left in, once each`() {
+        val id = checklist("מגבת", "כובע", "מים")
+        val vm = opened(id)
+        val (towel, hat, water) = vm.draft.value.items.map { it.id }
+        vm.update { it.reorder(listOf(water, towel, hat)) }
+        vm.update { d -> d.setRow(d.items.first { it.id == towel }.copy(text = "מגבת\nקרם")) }
+        vm.saveNow()
+        await("they are saved") { rows(id) == listOf("מים", "מגבת", "קרם", "כובע") }
+        // The new row has no id of its own here, and a second save does not add it again.
+        vm.update { d -> d.setRow(d.items.first { it.text == "קרם" }.copy(text = "קרם הגנה")) }
+        vm.saveNow()
+        await("changed in place") { rows(id) == listOf("מים", "מגבת", "קרם הגנה", "כובע") }
+    }
+
+    @Test
+    fun `a change is taken back and done again, and both are saved`() {
+        val id = checklist("מגבת", "כובע")
+        val vm = opened(id)
+        assertNull("nothing to take back in a note that was only opened", vm.draft.value.before)
+        vm.update { d -> d.removeRow(d.items.first().id) }
+        vm.saveNow()
+        await("the row is gone") { rows(id) == listOf("כובע") }
+        vm.undo(writing = false)
+        assertEquals(listOf("מגבת", "כובע"), vm.draft.value.items.map { it.text })
+        assertNull("it does not start to write", vm.draft.value.writeIn)
+        await("and back") { rows(id) == listOf("מגבת", "כובע") }
+        vm.redo(writing = true)
+        await("and gone again") { rows(id) == listOf("כובע") }
+        assertNull(vm.draft.value.after)
+        // The color and the pin are not part of it.
+        vm.update { it.copy(color = "red", pinned = true) }
+        assertNull(vm.draft.value.after)
+        vm.undo(writing = false)
+        await("only what is written") { rows(id).size == 2 }
+        assertEquals("red" to true, stored(id)!!.color to stored(id)!!.pinned)
+    }
+
+    @Test
+    fun `what a request adds to the open note comes in, and can be taken back`() {
+        val id = checklist("מגבת")
+        val vm = opened(id)
+        Thread.sleep(5) // The note's time is in milliseconds, and this one has to be later.
+        runBlocking { graph.notes.append(id, "כובע") }
+        await("it is here") { vm.draft.value.items.map { it.text } == listOf("מגבת", "כובע") }
+        assertTrue(vm.draft.value.saved)
+        vm.undo(writing = false)
+        await("and out") { rows(id) == listOf("מגבת") }
+    }
+
+    @Test
+    fun `a note that is put away is left as it is, and one that is taken out stays open`() {
+        val id = checklist("מגבת")
+        val vm = opened(id)
+        vm.update { it.copy(title = "לחופשה", pinned = true) }
+        var before: Note? = null
+        vm.archive(true) { before = it }
+        await("it is in the archive") { stored(id)?.archivedAt != null }
+        await("and what is said about it has what to go back to") { before != null }
+        assertEquals("with what was just written", "לחופשה" to true, before!!.title to before!!.pinned)
+        assertEquals(false, vm.draft.value.archived)
+
+        val again = opened(id)
+        assertTrue(again.draft.value.archived)
+        again.archive(false)
+        await("it is out") { stored(id)?.archivedAt == null }
+        await("and the editor says so") { !again.draft.value.archived }
+    }
+
+    @Test
+    fun `a note goes to the trash with its reminder, where it can only be read`() {
+        val id = checklist("מגבת")
+        val reminder = runBlocking { graph.reminders.create("לטיול", Instant.now().plusSeconds(86_400)) }
+        runBlocking { graph.notes.setReminder(id, reminder.id) }
+        val vm = opened(id)
+        var thrown: NoteTrash.Thrown? = null
+        vm.delete { thrown = it }
+        await("it is thrown out") { thrown != null }
+        assertTrue(stored(id)?.deletedAt != null)
+        assertNull(runBlocking { graph.reminders.get(reminder.id) })
+
+        val inTrash = opened(id)
+        assertTrue(inTrash.draft.value.trashed)
+        inTrash.update { it.copy(title = "אחר") }
+        inTrash.saveNow()
+        assertEquals("nothing is written in it", "לטיול", inTrash.draft.value.title)
+        inTrash.takeOut()
+        await("it is out, and can be written in") { !inTrash.draft.value.trashed }
+        inTrash.update { it.copy(title = "לים") }
+        inTrash.saveNow()
+        await("it is saved") { stored(id)?.title == "לים" }
+
+        runBlocking { graph.noteTrash.takeBack(thrown!!) }
+        assertEquals("undo brings the reminder too", reminder.id, stored(id)?.reminderId)
+        inTrash.deleteForever {}
+        await("for good") { stored(id) == null }
+    }
+
+    @Test
+    fun `a new note that nothing is written in is not thrown out, and is not there`() {
+        val before = runBlocking { graph.notes.search("") }.size
+        val vm = NoteEditorViewModel(graph, 0L)
+        var called = false
+        vm.delete { thrown ->
+            called = true
+            assertNull(thrown)
+        }
+        await("it is left") { called }
+        assertEquals(before, runBlocking { graph.notes.search("") }.size)
+    }
+
+    @Test
+    fun `a copy has what was just written`() {
+        val id = checklist("מגבת")
+        val vm = opened(id)
+        vm.update { it.addRow("כובע") }
+        var copy = 0L
+        vm.copy { copy = it }
+        await("it is made") { copy != 0L }
+        assertTrue(copy != id)
+        assertEquals(listOf("מגבת", "כובע"), rows(copy))
+        assertEquals(listOf("מגבת", "כובע"), rows(id))
+    }
+
+    @Test
+    fun `a label that gets another name has it here too`() {
+        val id = checklist("מגבת")
+        runBlocking { graph.notes.setLabels(id, listOf("טיול")) }
+        val vm = opened(id)
+        vm.changeLabel("טיול", " חופשה ")
+        assertEquals(listOf("חופשה"), vm.draft.value.labels)
+        await("and in the note") { runBlocking { graph.notes.labels(id) } == listOf("חופשה") }
+        vm.changeLabel("חופשה", null)
+        await("without it") { runBlocking { graph.notes.labels(id) }.isEmpty() }
+        assertTrue(vm.draft.value.labels.isEmpty())
     }
 
     @Test

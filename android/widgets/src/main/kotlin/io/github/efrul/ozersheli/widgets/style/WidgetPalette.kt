@@ -35,14 +35,25 @@ import androidx.glance.material3.ColorProviders as m3ColorProviders
 @Immutable
 internal data class Tone(val color: ColorProvider, val alpha: Float = 1f)
 
+/** A fill and what is written on it. */
+@Immutable
+internal data class Fill(val tone: Tone, val content: ColorProvider)
+
+/** The marks of a day, as on the calendar: our events, the phone's, and reminders. */
+@Immutable
+internal data class MarkColors(val event: ColorProvider, val device: ColorProvider, val reminder: ColorProvider)
+
 /**
  * The colors of one widget instance, resolved from its [WidgetStyle]. Providers keep their day and night values,
  * so a widget follows the system's dark mode without being redrawn.
  *
  * @property background the widget's fill, or its outline in [WidgetStyle.OUTLINE].
- * @property accent filled circle buttons ("+", the mic); [onAccent] is the icon on them.
- * @property item rows and buttons inside the widget; [onItem] is their text.
- * @property checked a checked box in a list.
+ * @property accent what stands out most (the mic, today, a switch that is on); [onAccent] is what is written on it.
+ * @property item rows and buttons inside the widget; [onItem] is their text, [onItemAccent] what stands out in them (a
+ *   checked box, a time) and [urgent] a time that has passed.
+ * @property highlight the row that matters now (the next time, the next thing to do), and "+", as in the app.
+ * @property quiet an area that only gathers what is in it: the title of a month, the column of Shabbat.
+ * @property holiday a holiday in the month.
  * @property dynamicColors the colors are the system's resource colors (Android 12+), which some Glance parts
  *   (check boxes) only accept through their defaults.
  */
@@ -58,14 +69,19 @@ internal class WidgetPalette(
     val item: Tone,
     val onItem: ColorProvider,
     val onItemVariant: ColorProvider,
-    val checked: ColorProvider,
-    private val containers: List<Pair<Tone, ColorProvider>>,
+    val urgent: ColorProvider,
+    val highlight: Fill,
+    val quiet: Tone,
+    val holiday: Fill,
+    val marks: MarkColors,
+    val onItemAccent: ColorProvider,
+    private val containers: List<Fill>,
     val dynamicColors: Boolean = false,
 ) {
     val outline: Boolean get() = style == WidgetStyle.OUTLINE
 
-    /** The [index]-th icon container (an M3E shape) and the icon color on it; they cycle. */
-    fun container(index: Int): Pair<Tone, ColorProvider> = containers[Math.floorMod(index, containers.size)]
+    /** The [index]-th container of an icon or of a row that stands out; they cycle. */
+    fun container(index: Int): Fill = containers[Math.floorMod(index, containers.size)]
 
     companion object {
         /**
@@ -80,10 +96,11 @@ internal class WidgetPalette(
             dynamicColors: Boolean = false,
         ): WidgetPalette {
             val roles = listOf(
-                Tone(colors.primaryContainer) to colors.onPrimaryContainer,
-                Tone(colors.tertiaryContainer) to colors.onTertiaryContainer,
-                Tone(colors.secondaryContainer) to colors.onSecondaryContainer,
+                Fill(Tone(colors.primaryContainer), colors.onPrimaryContainer),
+                Fill(Tone(colors.tertiaryContainer), colors.onTertiaryContainer),
+                Fill(Tone(colors.secondaryContainer), colors.onSecondaryContainer),
             )
+            val marks = MarkColors(event = colors.primary, device = colors.secondary, reminder = colors.tertiary)
             return when (style) {
                 WidgetStyle.SYSTEM, WidgetStyle.APP -> WidgetPalette(
                     style = style,
@@ -96,7 +113,12 @@ internal class WidgetPalette(
                     item = Tone(colors.surface, ITEM_ALPHA),
                     onItem = colors.onSurface,
                     onItemVariant = colors.onSurfaceVariant,
-                    checked = colors.primary,
+                    urgent = colors.error,
+                    highlight = roles[0],
+                    quiet = Tone(colors.surface, ITEM_ALPHA),
+                    holiday = roles[1],
+                    marks = marks,
+                    onItemAccent = colors.primary,
                     containers = roles,
                     dynamicColors = dynamicColors,
                 )
@@ -112,8 +134,13 @@ internal class WidgetPalette(
                     item = Tone(colors.surface),
                     onItem = colors.onSurface,
                     onItemVariant = colors.onSurfaceVariant,
-                    checked = colors.primary,
-                    containers = listOf(Tone(colors.surface) to colors.primary),
+                    urgent = colors.error,
+                    highlight = Fill(Tone(colors.primary), colors.onPrimary),
+                    quiet = Tone(colors.surface, TONAL_QUIET_ALPHA),
+                    holiday = roles[1],
+                    marks = marks,
+                    onItemAccent = colors.primary,
+                    containers = listOf(Fill(Tone(colors.surface), colors.primary)),
                     dynamicColors = dynamicColors,
                 )
 
@@ -128,8 +155,13 @@ internal class WidgetPalette(
                     item = Tone(colors.primaryContainer),
                     onItem = colors.onPrimaryContainer,
                     onItemVariant = colors.onPrimaryContainer,
-                    checked = colors.onPrimaryContainer,
-                    containers = listOf(Tone(colors.primaryContainer) to colors.onPrimaryContainer),
+                    urgent = colors.error,
+                    highlight = Fill(Tone(colors.onPrimary), colors.primary),
+                    quiet = Tone(colors.onPrimary, VIVID_QUIET_ALPHA),
+                    holiday = Fill(Tone(colors.primaryContainer), colors.onPrimaryContainer),
+                    marks = MarkColors(colors.onPrimary, colors.onPrimary, colors.onPrimary),
+                    onItemAccent = colors.onPrimaryContainer,
+                    containers = listOf(Fill(Tone(colors.primaryContainer), colors.onPrimaryContainer)),
                     dynamicColors = dynamicColors,
                 )
 
@@ -145,7 +177,12 @@ internal class WidgetPalette(
                     item = Tone(colors.surface, TRANSPARENT_ITEM_ALPHA),
                     onItem = colors.onSurface,
                     onItemVariant = colors.onSurface,
-                    checked = colors.primary,
+                    urgent = colors.error,
+                    highlight = roles[0],
+                    quiet = Tone(colors.surface, TRANSPARENT_ITEM_ALPHA),
+                    holiday = roles[1],
+                    marks = marks,
+                    onItemAccent = colors.primary,
                     containers = roles,
                     dynamicColors = dynamicColors,
                 )
@@ -164,18 +201,26 @@ internal class WidgetPalette(
                         item = Tone(text, OUTLINE_ITEM_ALPHA),
                         onItem = text,
                         onItemVariant = text,
-                        checked = text,
-                        containers = listOf(Tone(text, OUTLINE_CONTAINER_ALPHA) to text),
+                        urgent = text,
+                        highlight = Fill(Tone(text), onText),
+                        quiet = Tone(text, OUTLINE_ITEM_ALPHA),
+                        holiday = Fill(Tone(text, OUTLINE_HOLIDAY_ALPHA), text),
+                        marks = MarkColors(text, text, text),
+                        onItemAccent = text,
+                        containers = listOf(Fill(Tone(text, OUTLINE_CONTAINER_ALPHA), text)),
                     )
                 }
             }
         }
 
         private const val ITEM_ALPHA = 0.85f
+        private const val TONAL_QUIET_ALPHA = 0.55f
+        private const val VIVID_QUIET_ALPHA = 0.14f
         private const val TRANSPARENT_ITEM_ALPHA = 0.6f
         private const val OUTLINE_STROKE_ALPHA = 0.85f
         private const val OUTLINE_ITEM_ALPHA = 0.14f
         private const val OUTLINE_CONTAINER_ALPHA = 0.18f
+        private const val OUTLINE_HOLIDAY_ALPHA = 0.26f
     }
 }
 

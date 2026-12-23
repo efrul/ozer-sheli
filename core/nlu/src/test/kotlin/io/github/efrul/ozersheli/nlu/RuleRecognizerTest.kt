@@ -67,6 +67,21 @@ class RuleRecognizerTest {
     }
 
     @Test
+    fun `a text that starts with ש keeps it, and the ש of a clause comes off`() {
+        // "[ש]{text}": an unknown word used to lose its first letter ("יעור פסנתר").
+        val texts = mapOf(
+            "תזכיר לי מחר בארבע שיעור פסנתר" to "שיעור פסנתר",
+            "תזכירי לי מחר בארבע שיפוצניק בבית" to "שיפוצניק בבית",
+            "תזכיר לי מחר בארבע שדני בא" to "דני בא",
+        )
+        for ((request, text) in texts) {
+            val top = recognizer.recognize(request, context).first()
+            assertEquals("reminders.create", top.toolId, request)
+            assertEquals(text, render(top.params.getValue("text")), request)
+        }
+    }
+
+    @Test
     fun `a place named like a command is a destination`() {
         // "פתח" is also "open": the place used to be skipped and the request asked "did you mean".
         for (city in listOf("פתח תקווה", "פתח תקוה")) {
@@ -90,6 +105,21 @@ class RuleRecognizerTest {
         assertEquals("לקנות חלב", render(milk.params.getValue("text")))
         val prefixed = recognizer.recognize("תזכיר לי ארוחת בשישי בשבע", context).first()
         assertEquals("ארוחת", render(prefixed.params.getValue("text")))
+    }
+
+    @Test
+    fun `a form of one verb is no misspelling of another`() {
+        val meeting = IntentSpec(
+            "calendar.add",
+            sentences = listOf("~schedule [לי] {title} {when}"),
+            slots = mapOf("title" to SlotSpec(SlotType.TEXT, true), "when" to SlotSpec(SlotType.DATETIME, true)),
+        )
+        val recognizer = RuleRecognizer(listOf(meeting), Fixtures.global)
+        fun reads(text: String) = recognizer.recognize(text, context).firstOrNull()?.score ?: 0.0
+        assertTrue(reads("תזמני לי פגישה מחר בשש") > 0.9)
+        assertTrue(reads("תתזמני לי פגישה מחר בשש") > 0.9)
+        // To order, which has the letters of to schedule but for one.
+        assertTrue(reads("תזמיני לי טיסה מחר בשש") < 0.5)
     }
 
     @Test
@@ -201,6 +231,59 @@ class RuleRecognizerTest {
         }
         val vitamin = recognizer.recognize("תרשום פתק לקנות ויטמין ב", context).first()
         assertEquals("לקנות ויטמין ב", render(vitamin.params.getValue("text")), "at the end it can be the text's own")
+    }
+
+    @Test
+    fun `free text keeps its last letter before a word with a proclitic of its own`() {
+        // The letter was left out, and "פרק ב בפרדס" opened the book with no perek.
+        val library = IntentSpec(
+            "library.open",
+            sentences = listOf("~open {text} (ב|עם) (ספרייה|פרדס)", "~open {text} (ב|עם) (ספרייה|פרדס) {when}"),
+            slots = mapOf("text" to SlotSpec(SlotType.TEXT, true), "when" to SlotSpec(SlotType.TIME)),
+        )
+        val withLibrary = RuleRecognizer(listOf(library), Fixtures.global)
+        for (letter in listOf("ב", "ה", "ו", "כ", "ל", "מ", "ש")) {
+            val top = withLibrary.recognize("תפתח הלכות שבת פרק $letter בפרדס", context).first()
+            assertEquals("הלכות שבת פרק $letter", render(top.params.getValue("text")))
+        }
+        val timed = withLibrary.recognize("תפתח הלכות שבת פרק ב בפרדס ב-10", context).first()
+        assertEquals("הלכות שבת פרק ב", render(timed.params.getValue("text")))
+        assertEquals("22:00", render(timed.params.getValue("when")))
+    }
+
+    @Test
+    fun `without what must be said there is no reading`() {
+        val library = Lexicon(
+            rules = mapOf("library" to "(ספרייה|פרדס)", "in_library" to "(ב|עם) <library>"),
+            lists = mapOf("work" to listOf(ListEntry("tanya", listOf("תניא")))),
+        )
+
+        fun read(sentence: String, text: String): List<Interpretation> {
+            val intent = IntentSpec(
+                "library.open",
+                sentences = listOf(sentence),
+                slots = mapOf(
+                    "work" to SlotSpec(SlotType.ENUM, true, "work"),
+                    "place" to SlotSpec(SlotType.TEXT),
+                ),
+                lexicon = library,
+            )
+            return RuleRecognizer(listOf(intent), Fixtures.global).recognize(text, context)
+        }
+
+        // A slot that was not said is skipped and asked for, so any words after the verb were a place in some book.
+        assertEquals(listOf("work"), read("~open את {work} {place}", "תפתח את הדלת").single().missing)
+        assertTrue(read("~open את {work!} {place}", "תפתח את הדלת").isEmpty())
+        val said = read("~open את {work!} {place}", "תפתח את התניא פרק א").single()
+        assertEquals("tanya", render(said.params.getValue("work")))
+        assertEquals("פרק א", render(said.params.getValue("place")))
+
+        // The words of a rule are the same.
+        assertEquals(1, read("~open את {place} (ב|עם) <library>", "תפתח את הדלת").size)
+        assertTrue(read("~open את {place} (ב|עם) <library!>", "תפתח את הדלת").isEmpty())
+        assertEquals(1, read("~open את {place} (ב|עם) <library!>", "תפתח את הדלת בפרדס").size)
+        assertTrue(read("~open את [{place}] <in_library!>", "תפתח את פרדס").isEmpty(), "nor is its preposition skipped")
+        assertEquals(1, read("~open את [{place}] <in_library!>", "תפתח את הדלת בפרדס").size)
     }
 
     @Test

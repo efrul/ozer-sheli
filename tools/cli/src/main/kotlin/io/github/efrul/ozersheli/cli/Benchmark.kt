@@ -1,5 +1,7 @@
 package io.github.efrul.ozersheli.cli
 
+import io.github.efrul.ozersheli.engine.Decision
+import io.github.efrul.ozersheli.engine.Decisions
 import io.github.efrul.ozersheli.nlu.CompoundInterpretation
 import io.github.efrul.ozersheli.nlu.InstalledApps
 import io.github.efrul.ozersheli.nlu.IntentKind
@@ -7,6 +9,7 @@ import io.github.efrul.ozersheli.nlu.Interpretation
 import io.github.efrul.ozersheli.nlu.NluConfig
 import io.github.efrul.ozersheli.nlu.RecognitionContext
 import io.github.efrul.ozersheli.nlu.Recognizer
+import io.github.efrul.ozersheli.nlu.ToolGuesser
 import io.github.efrul.ozersheli.skills.CanonicalJson
 import io.github.efrul.ozersheli.skills.PackTester
 import io.github.efrul.ozersheli.skills.ParamValues
@@ -86,6 +89,8 @@ data class CaseResult(
     val reason: String? = null,
     /** What the recognizer produced, for the report. */
     val actual: String? = null,
+    /** Every reading of a single request, best first (at most five), for `--rows`. Empty for COMPOUND. */
+    val readings: List<Interpretation> = emptyList(),
     val nanos: Long = 0,
 )
 
@@ -284,6 +289,17 @@ class BenchRunner(
         return result.copy(nanos = System.nanoTime() - start)
     }
 
+    /**
+     * What the assistant does with each single request of [results], with [guesser] or without it: the tool that the
+     * line expects (null when none), and the decision.
+     */
+    fun decide(results: List<CaseResult>, guesser: ToolGuesser?): List<Pair<String?, Decision>> {
+        val decisions = Decisions(recognizer, registry, config, guesser)
+        return results.map {
+            it.case.tool to decisions.decide(it.case.text, it.readings, context(it.case, SINGLE_KINDS))
+        }
+    }
+
     private fun context(case: BenchCase, kinds: Set<IntentKind>?) = RecognitionContext(
         case.now ?: PackTester.DEFAULT_NOW,
         kinds = kinds,
@@ -304,6 +320,7 @@ class BenchRunner(
             score = top?.score,
             executed = executed,
             actual = top?.let(PackTester::describe),
+            readings = results,
         )
         if (case.group == BenchGroup.OUT_OF_SCOPE) {
             return base.copy(correct = !executed, reason = if (executed) "executed ${top?.toolId}" else null)

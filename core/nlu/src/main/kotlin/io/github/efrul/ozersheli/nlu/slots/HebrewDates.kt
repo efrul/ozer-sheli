@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.nlu.slots
 
+import io.github.efrul.ozersheli.nlu.SaidCalendar
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.MonthDay
@@ -9,9 +10,12 @@ internal data class DateMatch(
     val date: LocalDate,
     /** A weekday said without "הבא" that falls on today: a time already past today moves it a week ahead. */
     val weekdayToday: Boolean = false,
-    /** A day of a month ("כ״ו בטבת", "5 בינואר", "15/1", "ב-20 לחודש"), not a weekday or a relative day. */
-    val calendar: Boolean = false,
-)
+    /** The calendar of a day of a month ("כ״ו בטבת", "5 בינואר", "15/1", "ב-20 לחודש"); null for any other day. */
+    val said: SaidCalendar? = null,
+) {
+    /** A day of a month, not a weekday or a relative day. */
+    val calendar: Boolean get() = said != null
+}
 
 /**
  * Hebrew dates relative to today (docs/nlu/stage1-rules.md §4). The week starts on Sunday.
@@ -152,7 +156,7 @@ object HebrewDates {
                 d =
                     today.plusMonths(1).withDayOfMonth(minOf(day, today.plusMonths(1).lengthOfMonth()))
             }
-            return DateMatch(d, calendar = true)
+            return DateMatch(d, said = SaidCalendar.GREGORIAN)
         }
         var mk = SlotWords.key(words[q])
         if ((mk == "ב" || mk == "ל") && q + 1 < n) {
@@ -183,11 +187,14 @@ object HebrewDates {
 
     private fun dayMonth(day: Int, month: Int, year: Int?, today: LocalDate): DateMatch? {
         if (month !in 1..12 || day !in 1..31) return null
-        if (year != null) return runCatching { DateMatch(LocalDate.of(year, month, day), calendar = true) }.getOrNull()
+        if (year != null) {
+            val date = runCatching { LocalDate.of(year, month, day) }.getOrNull() ?: return null
+            return DateMatch(date, said = SaidCalendar.GREGORIAN)
+        }
         val md = runCatching { MonthDay.of(month, day) }.getOrNull() ?: return null
         var d = md.atYear(today.year)
         if (d.isBefore(today)) d = md.atYear(today.year + 1)
-        return DateMatch(d, calendar = true)
+        return DateMatch(d, said = SaidCalendar.GREGORIAN)
     }
 
     private fun weekday(words: List<String>, start: Int, today: LocalDate): DateMatch? {

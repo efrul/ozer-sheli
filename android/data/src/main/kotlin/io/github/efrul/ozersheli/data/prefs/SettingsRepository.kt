@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.data.prefs
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -10,9 +11,13 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.efrul.ozersheli.data.action.ActionCatalog
+import io.github.efrul.ozersheli.data.action.ShowWhen
+import io.github.efrul.ozersheli.data.model.AlertStyle
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 /** Light/dark preference (docs/design/screens.md §10). */
 enum class DarkMode { SYSTEM, LIGHT, DARK }
@@ -29,7 +34,7 @@ enum class HomeZmanChip { NEXT, CANDLES, OFF }
  */
 enum class HomeSection { SUGGESTED, QUICK, UPCOMING, LISTS, NOTES, STATS, AUTOMATIONS }
 
-/** The order of the dashboard's sections and which of them are hidden ("סדר הלוח", docs/design/screens.md §10). */
+/** The order of the dashboard's sections and which of them are hidden ("סידור הלוח", docs/design/screens.md §1). */
 data class HomeLayout(val order: List<HomeSection> = HomeSection.entries, val hidden: Set<HomeSection> = emptySet()) {
     /** The sections the dashboard shows, in order. */
     val visible: List<HomeSection> get() = order.filter { it !in hidden }
@@ -60,8 +65,8 @@ data class HomeLayout(val order: List<HomeSection> = HomeSection.entries, val hi
 }
 
 /**
- * A tile of "נתונים" on the dashboard (U20, docs/design/screens.md §1): four of these, chosen in "עריכה". Each opens
- * its source. Steps wait for an app the assistant does not read yet.
+ * A tile of "נתונים" on the dashboard (U20, docs/design/screens.md §1): these are chosen and put in order in "עריכה",
+ * or by dragging them. Each opens its source. Steps wait for an app the assistant does not read yet.
  */
 enum class HomeStat {
     BATTERY,
@@ -75,8 +80,8 @@ enum class HomeStat {
     ;
 
     companion object {
-        /** How many tiles there are: 2×2. */
-        const val COUNT = 4
+        /** How many tiles there may be: all of them. */
+        val MAX = entries.size
 
         /** As before U20: battery, storage, notes, and the reminders (now those of today). */
         val DEFAULT = listOf(BATTERY, STORAGE, NOTES, REMINDERS_TODAY)
@@ -85,7 +90,6 @@ enum class HomeStat {
         fun parse(value: String?): List<HomeStat> = value.orEmpty().split(',')
             .mapNotNull { name -> entries.firstOrNull { it.name == name } }
             .distinct()
-            .take(COUNT)
             .ifEmpty { DEFAULT }
     }
 }
@@ -148,8 +152,8 @@ data class AssistantSettings(
     val autoListen: Boolean = true,
     /** Read the answer aloud when the request was spoken (docs/platform/speech.md §8): false when [voiceReplies] is NEVER. */
     val speakReplies: Boolean = true,
-    /** "תשובה בקול": always, only when one of [voiceDevices] is connected, or never (U29, speech.md §8). */
-    val voiceReplies: VoiceReplies = VoiceReplies.ALWAYS,
+    /** "תשובה בקול": always, for a spoken request, with one of [voiceDevices] connected, or never (U29, speech.md §8). */
+    val voiceReplies: VoiceReplies = VoiceReplies.SPOKEN,
     /** The outputs chosen for [VoiceReplies.DEVICES], as [VoiceReplies.WIRED] and [VoiceReplies.bluetoothKey] name them. */
     val voiceDevices: Set<String> = emptySet(),
     /** "הקשבה אחרי שאלה": the microphone opens after a question, when the request was spoken (speech.md §8). */
@@ -166,16 +170,9 @@ data class AssistantSettings(
      * numbers always open the dialer.
      */
     val directCalls: Boolean = false,
-    /** The home address, as the user wrote it: "נווט הביתה" goes there when there is no Waze to know it. */
-    val homeAddress: String? = null,
-    /** The work address, as [homeAddress]. */
-    val workAddress: String? = null,
     /** "פעולות רוט": the closed list of device actions may run as root (docs/adr/0017-root-and-secure-settings.md). */
     val rootActions: Boolean = false,
 )
-
-/** Where a saved place is, in degrees: arriving there or leaving it can start an automation (`trigger.place`). */
-data class SavedPosition(val latitude: Double, val longitude: Double)
 
 val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
@@ -206,6 +203,7 @@ class SettingsRepository(
         val workAddress = stringPreferencesKey("places.work")
         val homePosition = stringPreferencesKey("places.home.position")
         val workPosition = stringPreferencesKey("places.work.position")
+        val addedPlaces = stringPreferencesKey("places.added")
         val rootActions = booleanPreferencesKey("device.root_actions")
         val speakReplies = booleanPreferencesKey("assistant.speak_replies")
         val voiceReplies = stringPreferencesKey("assistant.voice_replies")
@@ -221,9 +219,16 @@ class SettingsRepository(
         val pinnedSuggestions = stringPreferencesKey("suggestions.pinned")
         val quickActions = stringPreferencesKey("home.quick_actions")
         val hiddenSuggestions = stringPreferencesKey("suggestions.hidden")
+        val suggestionRules = stringPreferencesKey("suggestions.when")
         val actionTiles = stringPreferencesKey("actions.tiles")
         val keptAnswers = stringPreferencesKey("assistant.kept_answers")
         val zmanimCity = stringPreferencesKey("zmanim.city")
+        val calendarDates = stringPreferencesKey("calendar.dates")
+        val calendarPickHebrew = booleanPreferencesKey("calendar.pick_hebrew")
+        val calendarDevice = booleanPreferencesKey("calendar.device_events")
+        val calendarReminders = booleanPreferencesKey("calendar.reminders")
+        val calendarAlert = intPreferencesKey("calendar.alert")
+        val alertStyle = stringPreferencesKey("alerts.style")
         val homeZmanChip = stringPreferencesKey("home.zman_chip")
         val homeOrder = stringPreferencesKey("home.sections")
         val homeHidden = stringPreferencesKey("home.hidden")
@@ -234,6 +239,17 @@ class SettingsRepository(
         val automationsPaused = booleanPreferencesKey("automations.paused")
         val listenInBackground = booleanPreferencesKey("automations.listen_in_background")
         val stopWarningHidden = booleanPreferencesKey("settings.stop_warning_hidden")
+    }
+
+    private val writes = Dispatchers.IO.limitedParallelism(1)
+
+    /**
+     * Changes the settings away from the thread that asked. DataStore runs a change in the context of its caller, so one
+     * that a screen asked for would wait for the main thread, and hold every write after it. The changes are made one at
+     * a time, in the order they were asked for.
+     */
+    private suspend fun edit(change: (MutablePreferences) -> Unit) {
+        withContext(writes) { store.edit { change(it) } }
     }
 
     val appearance: Flow<AppearanceSettings> = store.data.map { p ->
@@ -257,9 +273,9 @@ class SettingsRepository(
             speechEngine = p[Keys.speechEngine],
             autoListen = p[Keys.autoListen] ?: true,
             speakReplies = p[Keys.speakReplies] ?: true,
-            // Before 0.5 there was only the switch: off is "never", on is "always".
+            // Before 0.5 there was only the switch: off is "never", on is every spoken request.
             voiceReplies = p[Keys.voiceReplies]?.let { v -> VoiceReplies.entries.firstOrNull { it.name == v } }
-                ?: if (p[Keys.speakReplies] == false) VoiceReplies.NEVER else VoiceReplies.ALWAYS,
+                ?: if (p[Keys.speakReplies] == false) VoiceReplies.NEVER else VoiceReplies.SPOKEN,
             voiceDevices = p[Keys.voiceDevices] ?: emptySet(),
             listenAfterQuestion = p[Keys.listenAfterQuestion] ?: true,
             listeningSound = p[Keys.listeningSound] ?: true,
@@ -267,18 +283,24 @@ class SettingsRepository(
             privateWhileLocked = p[Keys.privateWhileLocked] ?: false,
             historyEnabled = p[Keys.history] ?: true,
             directCalls = p[Keys.directCalls] ?: false,
-            homeAddress = p[Keys.homeAddress],
-            workAddress = p[Keys.workAddress],
             rootActions = p[Keys.rootActions] ?: false,
         )
     }.distinctUntilChanged()
 
-    /** The positions saved for `home` and `work`, by place; a place without one is not in it. */
-    val placePositions: Flow<Map<String, SavedPosition>> = store.data.map { p ->
-        buildMap {
-            p[Keys.homePosition]?.let(::position)?.let { put(HOME, it) }
-            p[Keys.workPosition]?.let(::position)?.let { put(WORK, it) }
-        }
+    /** The saved places: home and work, also while nothing is known of them, and then the added ones as they were added. */
+    val places: Flow<List<SavedPlace>> = store.data.map { p ->
+        listOf(
+            SavedPlace(
+                SavedPlace.HOME,
+                address = p[Keys.homeAddress],
+                position = p[Keys.homePosition]?.let(SavedPosition::parse),
+            ),
+            SavedPlace(
+                SavedPlace.WORK,
+                address = p[Keys.workAddress],
+                position = p[Keys.workPosition]?.let(SavedPosition::parse),
+            ),
+        ) + AddedPlaces.read(p[Keys.addedPlaces])
     }.distinctUntilChanged()
 
     val updateChannel: Flow<UpdateChannel> = store.data.map { p ->
@@ -314,12 +336,44 @@ class SettingsRepository(
      */
     val zmanimCity: Flow<String?> = store.data.map { p -> p[Keys.zmanimCity] }.distinctUntilChanged()
 
+    /** What the calendar shows, and how a date is chosen and a new event starts (docs/design/screens.md §14). */
+    val calendar: Flow<CalendarSettings> = store.data.map(::calendar).distinctUntilChanged()
+
+    suspend fun editCalendar(change: (CalendarSettings) -> CalendarSettings) {
+        edit { p ->
+            val now = change(calendar(p))
+            p[Keys.calendarDates] = now.dates.name
+            p[Keys.calendarPickHebrew] = now.pickHebrew
+            p[Keys.calendarDevice] = now.deviceEvents
+            p[Keys.calendarReminders] = now.reminders
+            p[Keys.calendarAlert] = now.alert ?: NO_ALERT
+        }
+    }
+
+    /** How reminders and the alerts of events come, those that have no way of their own (docs/design/screens.md §5). */
+    val alertStyle: Flow<AlertStyle> = store.data.map { p ->
+        p[Keys.alertStyle]?.let { v -> AlertStyle.entries.firstOrNull { it.name == v } } ?: AlertStyle.SOUND
+    }.distinctUntilChanged()
+
+    suspend fun setAlertStyle(style: AlertStyle) {
+        edit { it[Keys.alertStyle] = style.name }
+    }
+
+    private fun calendar(p: Preferences) = CalendarSettings(
+        dates = p[Keys.calendarDates]?.let { v -> CalendarDates.entries.firstOrNull { it.name == v } }
+            ?: CalendarDates.BOTH,
+        pickHebrew = p[Keys.calendarPickHebrew] ?: true,
+        deviceEvents = p[Keys.calendarDevice] ?: true,
+        reminders = p[Keys.calendarReminders] ?: true,
+        alert = (p[Keys.calendarAlert] ?: CalendarSettings.DEFAULT_ALERT).takeIf { it != NO_ALERT },
+    )
+
     /** What the dashboard's zmanim chip shows; the day's next zman by default. */
     val homeZmanChip: Flow<HomeZmanChip> = store.data.map { p ->
         p[Keys.homeZmanChip]?.let { v -> HomeZmanChip.entries.firstOrNull { it.name == v } } ?: HomeZmanChip.NEXT
     }.distinctUntilChanged()
 
-    suspend fun setHomeZmanChip(chip: HomeZmanChip) = store.edit { it[Keys.homeZmanChip] = chip.name }
+    suspend fun setHomeZmanChip(chip: HomeZmanChip) = edit { it[Keys.homeZmanChip] = chip.name }
 
     /** The dashboard's sections in their order, and which are hidden. */
     val homeLayout: Flow<HomeLayout> = store.data.map { p ->
@@ -331,15 +385,15 @@ class SettingsRepository(
         HomeStat.parse(p[Keys.homeStats])
     }.distinctUntilChanged()
 
-    suspend fun setHomeStats(stats: List<HomeStat>) = store.edit {
-        it[Keys.homeStats] = stats.distinct().take(HomeStat.COUNT).joinToString(",") { stat -> stat.name }
+    suspend fun setHomeStats(stats: List<HomeStat>) = edit {
+        it[Keys.homeStats] = stats.distinct().joinToString(",") { stat -> stat.name }
     }
 
-    suspend fun setHomeOrder(order: List<HomeSection>) = store.edit {
+    suspend fun setHomeOrder(order: List<HomeSection>) = edit {
         it[Keys.homeOrder] = order.joinToString(",") { section -> section.name }
     }
 
-    suspend fun setHomeSectionShown(section: HomeSection, shown: Boolean) = store.edit { p ->
+    suspend fun setHomeSectionShown(section: HomeSection, shown: Boolean) = edit { p ->
         val hidden = HomeLayout.parse(null, p[Keys.homeHidden]).hidden
         val next = if (shown) hidden - section else hidden + section
         if (next.isEmpty()) p.remove(Keys.homeHidden) else p[Keys.homeHidden] = next.joinToString(",") { it.name }
@@ -348,12 +402,12 @@ class SettingsRepository(
     /** Notes shown as a list rather than a grid (the toggle in the notes screen's top bar, the design review, D30). */
     val notesAsList: Flow<Boolean> = store.data.map { p -> p[Keys.notesAsList] ?: false }.distinctUntilChanged()
 
-    suspend fun setNotesAsList(asList: Boolean) = store.edit { it[Keys.notesAsList] = asList }
+    suspend fun setNotesAsList(asList: Boolean) = edit { it[Keys.notesAsList] = asList }
 
     /** Lists shown as a card each rather than one list at a time (the toggle in the lists screen's top bar). */
     val listsAsCards: Flow<Boolean> = store.data.map { p -> p[Keys.listsAsCards] ?: false }.distinctUntilChanged()
 
-    suspend fun setListsAsCards(asCards: Boolean) = store.edit { it[Keys.listsAsCards] = asCards }
+    suspend fun setListsAsCards(asCards: Boolean) = edit { it[Keys.listsAsCards] = asCards }
 
     /**
      * "השהה את כל האוטומציות" (docs/platform/automation.md §6): while it is on, a trigger that fires runs nothing, and
@@ -362,7 +416,7 @@ class SettingsRepository(
     val automationsPaused: Flow<Boolean> =
         store.data.map { p -> p[Keys.automationsPaused] ?: false }.distinctUntilChanged()
 
-    suspend fun setAutomationsPaused(paused: Boolean) = store.edit { it[Keys.automationsPaused] = paused }
+    suspend fun setAutomationsPaused(paused: Boolean) = edit { it[Keys.automationsPaused] = paused }
 
     /**
      * "להאזין לטלפון גם כשהאפליקציה סגורה" (docs/platform/automation.md §2): while an automation waits for the battery,
@@ -372,7 +426,7 @@ class SettingsRepository(
     val listenInBackground: Flow<Boolean> =
         store.data.map { p -> p[Keys.listenInBackground] ?: true }.distinctUntilChanged()
 
-    suspend fun setListenInBackground(enabled: Boolean) = store.edit { it[Keys.listenInBackground] = enabled }
+    suspend fun setListenInBackground(enabled: Boolean) = edit { it[Keys.listenInBackground] = enabled }
 
     /**
      * The warning that the phone stops the app ("תזכורות בסיכון", docs/design/screens.md §12) was hidden: from then on it
@@ -381,18 +435,18 @@ class SettingsRepository(
     val stopWarningHidden: Flow<Boolean> =
         store.data.map { p -> p[Keys.stopWarningHidden] ?: false }.distinctUntilChanged()
 
-    suspend fun setStopWarningHidden(hidden: Boolean) = store.edit { it[Keys.stopWarningHidden] = hidden }
+    suspend fun setStopWarningHidden(hidden: Boolean) = edit { it[Keys.stopWarningHidden] = hidden }
 
     /** Whether the user finished or dismissed the onboarding (docs/design/screens.md §11). */
     val onboardingDone: Flow<Boolean> = store.data.map { p -> p[Keys.onboardingDone] ?: false }.distinctUntilChanged()
 
-    suspend fun setOnboardingDone(done: Boolean) = store.edit { it[Keys.onboardingDone] = done }
+    suspend fun setOnboardingDone(done: Boolean) = edit { it[Keys.onboardingDone] = done }
 
     /**
      * Choosing a preset drops every parameter changed on top of the previous one (shapes, colors, contrast, font,
      * density, motion), so the preset shows as designed. Light or dark stays.
      */
-    suspend fun setPreset(presetId: String) = store.edit {
+    suspend fun setPreset(presetId: String) = edit {
         it[Keys.preset] = presetId
         it.remove(Keys.shapes)
         it.remove(Keys.colorSource)
@@ -403,96 +457,129 @@ class SettingsRepository(
         it.remove(Keys.reducedMotion)
     }
 
-    suspend fun setShapeFamily(family: String?) = store.edit {
+    suspend fun setShapeFamily(family: String?) = edit {
         if (family == null) it.remove(Keys.shapes) else it[Keys.shapes] = family
     }
 
-    suspend fun setDarkMode(mode: DarkMode) = store.edit { it[Keys.darkMode] = mode.name }
+    suspend fun setDarkMode(mode: DarkMode) = edit { it[Keys.darkMode] = mode.name }
 
     /**
      * Where the colors come from ([source], a design-system `ColorSource` name), and with a seed source the chosen
      * [seed]. A null [seed] keeps the one chosen before, so going back from the wallpaper restores it.
      */
-    suspend fun setColor(source: String, seed: Int? = null) = store.edit {
+    suspend fun setColor(source: String, seed: Int? = null) = edit {
         it[Keys.colorSource] = source
         if (seed != null) it[Keys.seed] = seed
     }
 
     /** A design-system `FontChoice` name. */
-    suspend fun setFont(font: String) = store.edit { it[Keys.font] = font }
+    suspend fun setFont(font: String) = edit { it[Keys.font] = font }
 
     /** A design-system `SpacingDensity` name. */
-    suspend fun setDensity(density: String) = store.edit { it[Keys.density] = density }
+    suspend fun setDensity(density: String) = edit { it[Keys.density] = density }
 
-    suspend fun setReducedMotion(reduced: Boolean) = store.edit { it[Keys.reducedMotion] = reduced }
+    suspend fun setReducedMotion(reduced: Boolean) = edit { it[Keys.reducedMotion] = reduced }
 
-    suspend fun setAddressForm(form: AddressForm) = store.edit { it[Keys.addressForm] = form.name }
+    suspend fun setAddressForm(form: AddressForm) = edit { it[Keys.addressForm] = form.name }
 
     /** A design-system `ContrastLevel` name; null follows the preset and the system setting again. */
-    suspend fun setContrast(level: String?) = store.edit {
+    suspend fun setContrast(level: String?) = edit {
         if (level == null) it.remove(Keys.contrast) else it[Keys.contrast] = level
     }
 
-    suspend fun setSpeechEngine(flattenedComponent: String?) = store.edit {
+    suspend fun setSpeechEngine(flattenedComponent: String?) = edit {
         if (flattenedComponent == null) it.remove(Keys.speechEngine) else it[Keys.speechEngine] = flattenedComponent
     }
 
-    suspend fun setAutoListen(enabled: Boolean) = store.edit { it[Keys.autoListen] = enabled }
+    suspend fun setAutoListen(enabled: Boolean) = edit { it[Keys.autoListen] = enabled }
 
     suspend fun setSpeakReplies(enabled: Boolean) =
-        setVoiceReplies(if (enabled) VoiceReplies.ALWAYS else VoiceReplies.NEVER)
+        setVoiceReplies(if (enabled) VoiceReplies.SPOKEN else VoiceReplies.NEVER)
 
     /** Also keeps the switch of before 0.5 in step, so going back to an older version keeps what was chosen. */
-    suspend fun setVoiceReplies(mode: VoiceReplies) = store.edit {
+    suspend fun setVoiceReplies(mode: VoiceReplies) = edit {
         it[Keys.voiceReplies] = mode.name
         it[Keys.speakReplies] = mode != VoiceReplies.NEVER
     }
 
-    suspend fun setVoiceDevice(key: String, chosen: Boolean) = store.edit {
+    suspend fun setVoiceDevice(key: String, chosen: Boolean) = edit {
         val now = it[Keys.voiceDevices] ?: emptySet()
         it[Keys.voiceDevices] = if (chosen) now + key else now - key
     }
 
-    suspend fun setListenAfterQuestion(enabled: Boolean) = store.edit { it[Keys.listenAfterQuestion] = enabled }
+    suspend fun setListenAfterQuestion(enabled: Boolean) = edit { it[Keys.listenAfterQuestion] = enabled }
 
-    suspend fun setListeningSound(enabled: Boolean) = store.edit { it[Keys.listeningSound] = enabled }
+    suspend fun setListeningSound(enabled: Boolean) = edit { it[Keys.listeningSound] = enabled }
 
-    suspend fun setListeningVibration(enabled: Boolean) = store.edit { it[Keys.listeningVibration] = enabled }
+    suspend fun setListeningVibration(enabled: Boolean) = edit { it[Keys.listeningVibration] = enabled }
 
-    suspend fun setPrivateWhileLocked(enabled: Boolean) = store.edit { it[Keys.privateWhileLocked] = enabled }
+    suspend fun setPrivateWhileLocked(enabled: Boolean) = edit { it[Keys.privateWhileLocked] = enabled }
 
-    suspend fun setHistoryEnabled(enabled: Boolean) = store.edit { it[Keys.history] = enabled }
+    suspend fun setHistoryEnabled(enabled: Boolean) = edit { it[Keys.history] = enabled }
 
-    suspend fun setDirectCalls(enabled: Boolean) = store.edit { it[Keys.directCalls] = enabled }
+    suspend fun setDirectCalls(enabled: Boolean) = edit { it[Keys.directCalls] = enabled }
 
-    suspend fun setRootActions(enabled: Boolean) = store.edit { it[Keys.rootActions] = enabled }
+    suspend fun setRootActions(enabled: Boolean) = edit { it[Keys.rootActions] = enabled }
 
-    /** Saves the address of `home` or `work`; a blank one removes it. */
-    suspend fun setPlaceAddress(place: String, address: String?) = store.edit { prefs ->
-        val key = if (place == "work") Keys.workAddress else Keys.homeAddress
-        val text = address?.trim().orEmpty()
-        if (text.isEmpty()) prefs.remove(key) else prefs[key] = text
+    /**
+     * Saves [place] over the one with its id, or adds it, under an id of its own when it has none; answers it as it was
+     * saved. A blank address is no address.
+     */
+    suspend fun savePlace(place: SavedPlace): SavedPlace {
+        var saved = place.copy(name = place.name.trim(), address = place.address?.trim()?.ifEmpty { null })
+        edit { p ->
+            when (saved.id) {
+                SavedPlace.HOME -> p.put(Keys.homeAddress, Keys.homePosition, saved)
+
+                SavedPlace.WORK -> p.put(Keys.workAddress, Keys.workPosition, saved)
+
+                else -> {
+                    val added = AddedPlaces.read(p[Keys.addedPlaces])
+                    if (saved.id.isEmpty()) saved = saved.copy(id = SavedPlace.newId(added))
+                    val at = added.indexOfFirst { it.id == saved.id }
+                    p[Keys.addedPlaces] = AddedPlaces.write(
+                        if (at < 0) added + saved else added.toMutableList().also { it[at] = saved },
+                    )
+                }
+            }
+        }
+        return saved
     }
 
-    /** Saves where `home` or `work` is; null removes it. */
-    suspend fun setPlacePosition(place: String, position: SavedPosition?) = store.edit { prefs ->
-        val key = if (place == WORK) Keys.workPosition else Keys.homePosition
-        if (position == null) prefs.remove(key) else prefs[key] = "${position.latitude},${position.longitude}"
+    private fun MutablePreferences.put(
+        address: Preferences.Key<String>,
+        position: Preferences.Key<String>,
+        place: SavedPlace,
+    ) {
+        place.address.let { if (it == null) remove(address) else this[address] = it }
+        place.position.let { if (it == null) remove(position) else this[position] = it.toString() }
     }
 
-    suspend fun setUpdateChannel(channel: UpdateChannel) = store.edit { it[Keys.updateChannel] = channel.name }
+    /** Removes an added place. Home and work stay, and what was saved for them is forgotten. */
+    suspend fun removePlace(id: String) {
+        if (!SavedPlace(id).isAdded) {
+            savePlace(SavedPlace(id))
+            return
+        }
+        edit { p ->
+            val left = AddedPlaces.read(p[Keys.addedPlaces]).filterNot { it.id == id }
+            if (left.isEmpty()) p.remove(Keys.addedPlaces) else p[Keys.addedPlaces] = AddedPlaces.write(left)
+        }
+    }
 
-    suspend fun setUpdateMode(mode: UpdateMode) = store.edit { it[Keys.updateMode] = mode.name }
+    suspend fun setUpdateChannel(channel: UpdateChannel) = edit { it[Keys.updateChannel] = channel.name }
 
-    suspend fun setUpdateWifiOnly(wifiOnly: Boolean) = store.edit { it[Keys.updateWifiOnly] = wifiOnly }
+    suspend fun setUpdateMode(mode: UpdateMode) = edit { it[Keys.updateMode] = mode.name }
+
+    suspend fun setUpdateWifiOnly(wifiOnly: Boolean) = edit { it[Keys.updateWifiOnly] = wifiOnly }
 
     /** A custom `update.json` URL, or null (or blank) for the project's GitHub Releases. Checked by the app. */
-    suspend fun setUpdateSource(url: String?) = store.edit {
+    suspend fun setUpdateSource(url: String?) = edit {
         val trimmed = url?.trim()
         if (trimmed.isNullOrEmpty()) it.remove(Keys.updateSource) else it[Keys.updateSource] = trimmed
     }
 
-    suspend fun setZmanimCity(id: String?) = store.edit {
+    suspend fun setZmanimCity(id: String?) = edit {
         if (id.isNullOrBlank()) it.remove(Keys.zmanimCity) else it[Keys.zmanimCity] = id
     }
 
@@ -510,7 +597,7 @@ class SettingsRepository(
      * Chooses "גישה מהירה". They are the pinned actions too, which the assistant window and the widget put first, so the
      * two stay one choice.
      */
-    suspend fun setQuickActions(ids: List<String>) = store.edit { p ->
+    suspend fun setQuickActions(ids: List<String>) = edit { p ->
         val chosen = ids.distinct().take(ActionCatalog.QUICK_MAX)
         p[Keys.quickActions] = chosen.joinToString("\n")
         p[Keys.pinnedSuggestions] = chosen.joinToString("\n")
@@ -520,13 +607,31 @@ class SettingsRepository(
     val hiddenSuggestions: Flow<Set<String>> =
         store.data.map { p -> lines(p[Keys.hiddenSuggestions]).toSet() }.distinctUntilChanged()
 
-    suspend fun hideSuggestion(id: String) = store.edit { p ->
+    suspend fun hideSuggestion(id: String) = edit { p ->
         p[Keys.hiddenSuggestions] = (lines(p[Keys.hiddenSuggestions]) - id + id).joinToString("\n")
     }
 
-    /** Suggests [id] again: "להחזיר" in "הצעות מוסתרות". */
-    suspend fun showSuggestion(id: String) = store.edit { p ->
+    /** Suggests [id] again, after "לא להציע". */
+    suspend fun showSuggestion(id: String) = edit { p ->
         p[Keys.hiddenSuggestions] = (lines(p[Keys.hiddenSuggestions]) - id).joinToString("\n")
+    }
+
+    /**
+     * When actions of the app are suggested, by id, for those the user set a condition for ("מתי להציע"): while it
+     * holds, and not by habits. The user's own actions keep theirs beside them (`PersonalActions.showWhen`).
+     */
+    val suggestionRules: Flow<Map<String, ShowWhen>> =
+        store.data.map { p -> ShowWhen.parseAll(p[Keys.suggestionRules]) }.distinctUntilChanged()
+
+    /** Suggests [id] when [show] holds; with [ShowWhen.Always] it goes back to habits. */
+    suspend fun setSuggestionRule(id: String, show: ShowWhen) = edit { p ->
+        val rules = ShowWhen.parseAll(p[Keys.suggestionRules]) - id
+        val updated = if (show == ShowWhen.Always) rules else rules + (id to show)
+        if (updated.isEmpty()) {
+            p.remove(Keys.suggestionRules)
+        } else {
+            p[Keys.suggestionRules] = ShowWhen.toJson(updated)
+        }
     }
 
     /**
@@ -537,7 +642,7 @@ class SettingsRepository(
         store.data.map { p -> tiles(p[Keys.actionTiles]) }.distinctUntilChanged()
 
     /** Gives the tiles these actions, by slot; ids past [ACTION_TILES] are dropped. */
-    suspend fun setActionTiles(ids: List<String?>) = store.edit { p ->
+    suspend fun setActionTiles(ids: List<String?>) = edit { p ->
         p[Keys.actionTiles] = List(ACTION_TILES) { ids.getOrNull(it).orEmpty() }.joinToString("\n")
     }
 
@@ -549,7 +654,7 @@ class SettingsRepository(
     private fun lines(value: String?): List<String> = value?.split('\n')?.filter { it.isNotBlank() }.orEmpty()
 
     /** Pins or unpins a suggested action. A new pin goes last. Ids never contain a line break. */
-    suspend fun setSuggestionPinned(id: String, pinned: Boolean) = store.edit { p ->
+    suspend fun setSuggestionPinned(id: String, pinned: Boolean) = edit { p ->
         val current = p[Keys.pinnedSuggestions]?.split('\n')?.filter { it.isNotBlank() }.orEmpty()
         val updated = if (pinned) (current - id) + id else current - id
         if (updated.isEmpty()) {
@@ -561,7 +666,7 @@ class SettingsRepository(
     }
 
     /** Keeps [answer] for [question], in place of the one kept before; null forgets it, and the question is asked. */
-    suspend fun setKeptAnswer(question: String, answer: String?) = store.edit { p ->
+    suspend fun setKeptAnswer(question: String, answer: String?) = edit { p ->
         val current = answers(p[Keys.keptAnswers])
         val updated = if (answer == null) current - question else current + (question to answer)
         if (updated.isEmpty()) {
@@ -580,17 +685,7 @@ class SettingsRepository(
         /** How many personal Quick Settings tiles there are (ADR-0019: up to three). */
         const val ACTION_TILES = 3
 
-        /** The saved places, as `places.saved` and `trigger.place` name them. */
-        const val HOME = "home"
-        const val WORK = "work"
-
-        /** "latitude,longitude", as [setPlacePosition] keeps it; null for anything else. */
-        internal fun position(text: String): SavedPosition? {
-            val parts = text.split(',')
-            if (parts.size != 2) return null
-            val latitude = parts[0].trim().toDoubleOrNull()?.takeIf { it in -90.0..90.0 } ?: return null
-            val longitude = parts[1].trim().toDoubleOrNull()?.takeIf { it in -180.0..180.0 } ?: return null
-            return SavedPosition(latitude, longitude)
-        }
+        /** How [editCalendar] keeps "no alert", which is not the default. */
+        private const val NO_ALERT = -1
     }
 }

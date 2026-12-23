@@ -7,8 +7,6 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performScrollToKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.data.prefs.DarkMode
-import io.github.efrul.ozersheli.data.prefs.HomeLayout
-import io.github.efrul.ozersheli.data.prefs.HomeSection
 import io.github.efrul.ozersheli.designsystem.theme.ColorSource
 import io.github.efrul.ozersheli.designsystem.theme.ContrastLevel
 import io.github.efrul.ozersheli.designsystem.theme.FontChoice
@@ -117,36 +115,6 @@ class CustomizeScreenshotTest {
         compose.captureRoot("customize_type")
     }
 
-    /** "סדר הלוח": notes moved up, and the device stats hidden. */
-    @Test
-    fun homeOrder() {
-        compose.setThemed(StylePresets.Expressive) {
-            CustomizeScreen(
-                state = CustomizeUiState(
-                    preset = PresetId.EXPRESSIVE,
-                    shapes = StylePresets.Expressive.shapes,
-                    dynamicColor = false,
-                    presetSeed = StylePresets.Expressive.seed,
-                    homeLayout = HomeLayout(
-                        order = listOf(
-                            HomeSection.SUGGESTED,
-                            HomeSection.NOTES,
-                            HomeSection.UPCOMING,
-                            HomeSection.LISTS,
-                            HomeSection.STATS,
-                            HomeSection.AUTOMATIONS,
-                        ),
-                        hidden = setOf(HomeSection.STATS),
-                    ),
-                ),
-                actions = CustomizeActions(),
-            )
-        }
-        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
-            .performScrollToKey("home-title")
-        compose.captureRoot("customize_home_order")
-    }
-
     // The same, on the mini phone.
 
     @Test
@@ -160,8 +128,4 @@ class CustomizeScreenshotTest {
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneType() = assistantSpaciousReducedMotion()
-
-    @Test
-    @Config(qualifiers = Shots.MINI_PHONE)
-    fun miniPhoneHomeOrder() = homeOrder()
 }

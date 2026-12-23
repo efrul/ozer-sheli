@@ -4,7 +4,7 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonElement
 
 /**
- * The packs that come with the app, made ready when it is built (ADR-0021). Reading a `pack.yaml` and checking it
+ * The packs that come with the app, made ready when it is built (ADR-0022). Reading a `pack.yaml` and checking it
  * against the schema took about a third of the time the engine needs to start, at every start of the app's process, for
  * files that change only with a new build. So the build does both, and the APK has JSON that is decoded straight into a
  * [Pack].

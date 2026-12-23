@@ -18,14 +18,24 @@ import kotlin.math.max
 /** Where a saved place is, in degrees. */
 data class PlacePosition(val latitude: Double, val longitude: Double)
 
-/** The places the user saved a position for ([Places.ALL]). The app reads them from its settings; tests give them. */
+/**
+ * The places the user saved, by id: [Places.ALL], and those the user added. The app reads them from its settings; tests
+ * give them.
+ */
 fun interface SavedPlaces {
     /** Where [place] is, or null when no position was saved for it. */
     suspend fun position(place: String): PlacePosition?
 
+    /** How [place] is said, or null for one that is not there, or no longer. */
+    suspend fun words(place: String): Places.Words? = Places.ALL[place]
+
     companion object {
-        /** Every place saved, at a sample position: for `ozer`, where a trigger only says itself. */
-        val ANY: SavedPlaces = SavedPlaces { PlacePosition(31.7683, 35.2137) }
+        /** Every place saved, at a sample position and called by its id: for `ozer`, where a trigger only says itself. */
+        val ANY: SavedPlaces = object : SavedPlaces {
+            override suspend fun position(place: String) = PlacePosition(31.7683, 35.2137)
+
+            override suspend fun words(place: String) = Places.ALL[place] ?: Places.named(place)
+        }
 
         /** No place saved. */
         val NONE: SavedPlaces = SavedPlaces { null }
@@ -42,6 +52,33 @@ object Places {
         "home" to Words("הבית", "הביתה", "מהבית"),
         "work" to Words("העבודה", "לעבודה", "מהעבודה"),
     )
+
+    private val OTHER_NAMES = mapOf(
+        "home" to setOf("בית", "דירה"),
+        "work" to setOf("עבודה", "משרד", "מקום עבודה", "מקום העבודה"),
+    )
+
+    /**
+     * The id of home or work when [name] is one of the ways to call them ("הבית שלי", "המשרד"), for a request whose
+     * place was said as free text: "נווט למשרד בגוגל מפות". Null for any other name.
+     */
+    fun idOf(name: String): String? {
+        val own = name.trim().removeSuffix(" שלי").removeSuffix(" שלנו")
+        return OTHER_NAMES.entries.firstOrNull { (_, names) -> own in names || own.removePrefix("ה") in names }?.key
+    }
+
+    /**
+     * How a place the user added is said, by its [name]: "לחדר כושר" and "מחדר כושר", "ל-IKEA". A name that starts with ה
+     * may have the article or only look so ("הסופר", "הדר"), and "אל" goes before both.
+     */
+    fun named(name: String): Words = Words(
+        name = name,
+        to = if (name.startsWith('ה')) "אל $name" else prefixed('ל', name),
+        from = prefixed('מ', name),
+    )
+
+    private fun prefixed(letter: Char, name: String) =
+        if (name.firstOrNull()?.let { it in 'א'..'ת' } == true) "$letter$name" else "$letter-$name"
 }
 
 /**
@@ -88,18 +125,18 @@ object PlacePresence {
 
 /**
  * `trigger.place { place, state, radius }`: when the phone arrives at a saved place (`state: arrive`, the default) or
- * leaves it (`leave`). `place` is one of [Places.ALL], and needs a position saved for it ([SavedPlaces]); `radius` is
- * how far from it still counts as there, in whole meters ([MIN_RADIUS] to [MAX_RADIUS], [DEFAULT_RADIUS] when
- * missing). Answers `watch: place`, `place`, `state`, `radius`, `latitude`, `longitude`, `text` ("כשמגיעים הביתה") and
- * `permissions`. Fails when no position is saved for the place, with "no position saved for <place>".
+ * leaves it (`leave`). `place` is the id of one of [Places.ALL] or of a place the user added, and needs a position saved
+ * for it ([SavedPlaces]); `radius` is how far from it still counts as there, in whole meters ([MIN_RADIUS] to
+ * [MAX_RADIUS], [DEFAULT_RADIUS] when missing). Answers `watch: place`, `place`, `state`, `radius`, `latitude`,
+ * `longitude`, `text` ("כשמגיעים הביתה") and `permissions`. Fails when no position is saved for the place, with "no
+ * position saved for <place>", and with "unknown place '<place>'" for one the user removed.
  */
 class TriggerPlace(private val places: SavedPlaces) : Builtin {
     override val id: String = "trigger.place"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult = guarded {
         val place = Args.requireText(args, "place").lowercase()
-        val words = Places.ALL[place]
-            ?: throw ArgumentException("unknown place '$place' (${Places.ALL.keys.joinToString(", ")})")
+        val words = places.words(place) ?: throw ArgumentException("unknown place '$place'")
         val state = Args.text(args, "state")?.lowercase() ?: DeviceEvents.ARRIVE
         if (state != DeviceEvents.ARRIVE && state != DeviceEvents.LEAVE) {
             throw ArgumentException("'state' is ${DeviceEvents.ARRIVE} or ${DeviceEvents.LEAVE}, not '$state'")

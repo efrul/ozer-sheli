@@ -196,7 +196,7 @@ class AssistantSession(context: Context) :
         // "מתי להזכיר?" comes next, with ready answers.
         val remind = ChipItem(
             context.getString(R.string.screen_remind_chip),
-            OzerIcons.Alarm,
+            OzerIcons.Reminder,
             ChipKeys.say(context.getString(R.string.screen_remind_request)),
         )
         val go = ScreenContent.addresses(text, limit = 1).map { address ->
@@ -258,20 +258,7 @@ class AssistantSession(context: Context) :
                 else -> openActivity(WidgetIntents.MODE_LISTEN)
             }
 
-            is AssistantEvent.Chip -> when {
-                event.chip.key == ChipKeys.NEW_LIST -> launch(newListIntent(context))
-
-                event.chip.key.startsWith(ChipKeys.TYPE) || event.chip.key == ChipKeys.OTHER -> {
-                    controller.closeCreate()
-                    openActivity(WidgetIntents.MODE_TYPE, prefill = event.chip.key.removePrefix(ChipKeys.TYPE))
-                }
-
-                event.chip.key.startsWith(ChipKeys.ACTION) -> scope.launch {
-                    graph.runChipAction(controller, context, event.chip, opened = ::hide)
-                }
-
-                else -> controller.onChip(event.chip)
-            }
+            is AssistantEvent.Chip -> onChip(event.chip)
 
             is AssistantEvent.Option -> controller.onOption(event.option)
 
@@ -282,6 +269,21 @@ class AssistantSession(context: Context) :
             AssistantEvent.Dismiss -> hide()
 
             AssistantEvent.OpenApp -> launch(controller.openAppIntent(context))
+        }
+    }
+
+    private fun onChip(chip: ChipItem) {
+        val opens = openIntent(context, chip)
+        when {
+            opens != null -> launch(opens)
+
+            chip.key.startsWith(ChipKeys.TYPE) || chip.key == ChipKeys.OTHER ->
+                openActivity(WidgetIntents.MODE_TYPE, prefill = chip.key.removePrefix(ChipKeys.TYPE))
+
+            chip.key.startsWith(ChipKeys.ACTION) ->
+                scope.launch { graph.runChipAction(controller, context, chip, opened = ::hide) }
+
+            else -> controller.onChip(chip)
         }
     }
 

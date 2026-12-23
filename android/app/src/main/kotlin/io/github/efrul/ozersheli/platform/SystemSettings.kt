@@ -5,9 +5,11 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.AlarmClock
 import android.provider.CallLog
 import android.provider.Settings
+import android.speech.tts.TextToSpeech
 
 /** System settings screens the app sends the user to. Each has fallbacks, because OEMs hide or rename screens. */
 object SystemSettings {
@@ -27,6 +29,17 @@ object SystemSettings {
         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
     )
+
+    /** Whether this app may show an alert over the whole screen (from Android 14, before it nothing asks). */
+    fun openFullScreenAlerts(context: Context): Boolean {
+        val app = Uri.fromParts("package", context.packageName, null)
+        val asked = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT
+        } else {
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS
+        }
+        return open(context, Intent(asked, app), Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app))
+    }
 
     /** The list of apps and their battery optimization, where the user can exempt this app (reminders on time). */
     fun openBatteryOptimization(context: Context): Boolean = open(
@@ -52,6 +65,17 @@ object SystemSettings {
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)),
         Intent(Settings.ACTION_SETTINGS),
     )
+
+    /** The phone's text-to-speech: its engine and the voices it has, where a Hebrew one is added. */
+    fun openSpeechOutput(context: Context): Boolean = open(
+        context,
+        Intent(TTS_SETTINGS),
+        Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA),
+        Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
+    )
+
+    /** Android's own page of text-to-speech, which has no name in the SDK. */
+    private const val TTS_SETTINGS = "com.android.settings.TTS_SETTINGS"
 
     /** The clock app's alarms, from the dashboard's alarm chip and the alarm in "הבא בתור". */
     fun openAlarms(context: Context): Boolean = open(context, Intent(AlarmClock.ACTION_SHOW_ALARMS))

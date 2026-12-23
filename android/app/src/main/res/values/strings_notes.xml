@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notes: the archive, the trash, choosing several, labels, and writing in the editor (docs/design/screens.md §4). -->
+<resources>
+    <string name="notes_filter_archive">ארכיון</string>
+    <string name="notes_filter_trash">אשפה</string>
+    <string name="notes_in_archive">בארכיון</string>
+    <string name="notes_trash_about">פתקים שנמחקו נשארים כאן %1$d יום, ואז נמחקים לגמרי.</string>
+    <string name="notes_trash_empty">ריקון</string>
+    <string name="notes_trash_empty_title">לרוקן את האשפה?</string>
+    <string name="notes_trash_empty_body">כל הפתקים שבה יימחקו לגמרי, ואי אפשר יהיה לשחזר אותם.</string>
+    <string name="notes_delete_forever_title">למחוק את הפתק לגמרי?</string>
+    <string name="notes_delete_forever_body">אי אפשר יהיה לשחזר אותו.</string>
+    <plurals name="notes_delete_forever_several">
+        <item quantity="one">למחוק את הפתק לגמרי?</item>
+        <item quantity="two">למחוק שני פתקים לגמרי?</item>
+        <item quantity="other">למחוק %1$d פתקים לגמרי?</item>
+    </plurals>
+    <plurals name="notes_delete_forever_several_body">
+        <item quantity="one">אי אפשר יהיה לשחזר אותו.</item>
+        <item quantity="other">אי אפשר יהיה לשחזר אותם.</item>
+    </plurals>
+    <string name="notes_pick">בחירת כמה פתקים</string>
+    <string name="notes_pin">הצמדה</string>
+    <string name="notes_unpin">ביטול ההצמדה</string>
+    <string name="notes_archive">העברה לארכיון</string>
+    <string name="notes_unarchive">הוצאה מהארכיון</string>
+    <string name="notes_take_out">שחזור</string>
+    <string name="notes_delete_forever">מחיקה לגמרי</string>
+    <plurals name="notes_archived">
+        <item quantity="one">העברתי את הפתק לארכיון</item>
+        <item quantity="two">העברתי שני פתקים לארכיון</item>
+        <item quantity="other">העברתי %1$d פתקים לארכיון</item>
+    </plurals>
+    <plurals name="notes_unarchived">
+        <item quantity="one">הוצאתי את הפתק מהארכיון</item>
+        <item quantity="two">הוצאתי שני פתקים מהארכיון</item>
+        <item quantity="other">הוצאתי %1$d פתקים מהארכיון</item>
+    </plurals>
+    <plurals name="notes_thrown_out">
+        <item quantity="one">העברתי את הפתק לאשפה</item>
+        <item quantity="two">העברתי שני פתקים לאשפה</item>
+        <item quantity="other">העברתי %1$d פתקים לאשפה</item>
+    </plurals>
+    <plurals name="notes_taken_out">
+        <item quantity="one">שחזרתי את הפתק</item>
+        <item quantity="two">שחזרתי שני פתקים</item>
+        <item quantity="other">שחזרתי %1$d פתקים</item>
+    </plurals>
+    <plurals name="notes_colored">
+        <item quantity="one">שיניתי את צבע הפתק</item>
+        <item quantity="two">שיניתי את הצבע של שני פתקים</item>
+        <item quantity="other">שיניתי את הצבע של %1$d פתקים</item>
+    </plurals>
+
+    <!-- The editor -->
+    <string name="note_undo">ביטול השינוי האחרון</string>
+    <string name="note_redo">החזרת השינוי</string>
+    <string name="note_share">שיתוף</string>
+    <string name="note_copy">יצירת עותק</string>
+    <string name="note_copied">יצרתי עותק של הפתק</string>
+    <string name="note_copy_open">פתיחה</string>
+    <string name="note_archived">בארכיון</string>
+    <string name="note_trashed">באשפה</string>
+    <string name="note_uncheck_all">ביטול כל הסימונים</string>
+    <plurals name="note_unchecked">
+        <item quantity="one">ביטלתי סימון אחד</item>
+        <item quantity="two">ביטלתי שני סימונים</item>
+        <item quantity="other">ביטלתי %1$d סימונים</item>
+    </plurals>
+    <plurals name="note_done_removed">
+        <item quantity="one">מחקתי פריט אחד</item>
+        <item quantity="two">מחקתי שני פריטים</item>
+        <item quantity="other">מחקתי %1$d פריטים</item>
+    </plurals>
+
+    <!-- Labels -->
+    <string name="note_labels">תוויות</string>
+    <string name="note_label_new">תווית חדשה</string>
+    <string name="note_label_edit">עריכת התווית %1$s</string>
+    <string name="note_label_edit_title">עריכת תווית</string>
+    <string name="note_label_delete">מחיקת התווית</string>
+    <string name="note_label_edit_about">השינוי יחול על כל הפתקים עם התווית. מחיקה מסירה את התווית בלבד, והפתקים נשארים.</string>
+</resources>

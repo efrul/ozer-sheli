@@ -1,6 +1,6 @@
 format: ozer-pack/1
 id: core.automation.device
-version: 0.2.0
+version: 0.2.1
 engine: ">=0.5.0"
 name: { he: "אוטומציות: מה שקורה בטלפון", en: "Automations: phone events and state" }
 description: { he: "מתי אוטומציה מופעלת ומה היא בודקת, לפי מה שקורה בטלפון. מתי: כשהסוללה יורדת או מתמלאת, כשמחברים או מנתקים טעינה או אוזניות, כשנכנסים לרכב או יוצאים ממנו, כשהטלפון מתחבר לרמקול או לשעון בבלוטות', וכשהוא מתחבר לוויפי או מתנתק ממנו. מה היא בודקת: אם הסוללה חלשה, אם הטלפון בטעינה, אם האוזניות מחוברות, אם אנחנו ברכב, אם יש וויפי ואם הטלפון על שקט. בלי אינטרנט." }
@@ -117,17 +117,22 @@ lists:
       he: [מצב צלצול, צלצול רגיל, רגיל, מצב רגיל, מצב קולי]
   # The saved places, as trigger.place watches them and places.remember (core.navigation) saves them, with the prefix
   # each tool reads them with, since a prefix alone weighs little: arriving ("הביתה", "לעבודה"), leaving ("מהבית",
-  # "את העבודה"), and leaving for the other one ("יוצא לעבודה" leaves home, "נוסע הביתה" leaves work).
+  # "את העבודה"), and leaving for the other one ("יוצא לעבודה" leaves home, "נוסע הביתה" leaves work). The places that
+  # were added come after home and work; of leaving for one of them nobody knows where from.
   place_to:
     - id: home
       he: [הביתה, לבית, לבית שלי, לבית שלנו, לדירה, לדירה שלי]
     - id: work
       he: [לעבודה, למשרד, לעבודה שלי, למשרד שלי, למקום העבודה, למקום העבודה שלי]
+    - known: places
+      he: ["ל{name}", "אל {name}"]
   place_from:
     - id: home
       he: [מהבית, מהבית שלי, מהבית שלנו, מהדירה, מהדירה שלי, את הבית, את הבית שלי, את הדירה]
     - id: work
       he: [מהעבודה, מהמשרד, מהעבודה שלי, מהמשרד שלי, ממקום העבודה, את העבודה, את המשרד, את מקום העבודה]
+    - known: places
+      he: ["מ{name}", "את {name}"]
   place_toward:
     - id: home
       he: [לעבודה, למשרד, לעבודה שלי, למשרד שלי, למקום העבודה]
@@ -524,15 +529,15 @@ tools:
   - id: trigger.place.arrive
     kind: trigger
     category: automation/triggers
-    name: { he: "כשמגיעים הביתה או לעבודה" }
-    description: { he: "מפעיל אוטומציה כשמגיעים הביתה או לעבודה ('כשאני מגיע הביתה', 'כשאגיע למשרד'): כשהטלפון נכנס לרדיוס של 150 מטר מהמיקום שנשמר למקום ('תשמרו את המיקום הזה בתור הבית'). צריך מיקום מדויק, גם ברקע. ליציאה מהמקום יש את trigger.place.leave, ולרכב את trigger.car." }
+    name: { he: "כשמגיעים למקום שמור" }
+    description: { he: "מפעיל אוטומציה כשמגיעים הביתה, לעבודה או למקום אחר ששמור בהגדרות ('כשאני מגיע הביתה', 'כשאגיע למשרד'): כשהטלפון נכנס לרדיוס של 150 מטר מהמיקום שנשמר למקום ('תשמרו את המיקום הזה בתור הבית'). צריך מיקום מדויק, גם ברקע. ליציאה מהמקום יש את trigger.place.leave, ולרכב את trigger.car." }
     tags: [place, location]
     params:
       place: { type: enum, list: place_to, required: true }
     run: { builtin: trigger.place, args: { place: "{place}", state: arrive } }
     say:
       he: "{result.text}"
-      he.fail: "עוד לא שמרתי איפה המקום הזה. כשנמצאים שם, אפשר לומר \"תשמרו את המיקום הזה בתור הבית\" או \"בתור העבודה\"."
+      he.fail: "עוד לא שמרתי איפה המקום הזה. כשנמצאים שם, אפשר לומר \"תשמרו את המיקום הזה בתור הבית\", או בתור כל שם אחר. אפשר גם בהגדרות, בקטע \"מקומות\"."
     sentences:
       he:
         - "<place_arrive> [שוב|בחזרה] {place}"
@@ -555,6 +560,10 @@ tools:
       - "הטלפון מגיע הביתה"
       - "אני מגיע לבית שלי"
       - "אני חוזרת בחזרה הביתה"
+      - text: "אני מגיע לסבא וסבתא"
+        params: { place: סבא וסבתא }
+      - text: "מגיעים לסטודיו"
+        params: { place: הסטודיו }
     negatives:
       - "אני יוצא מהבית"
       - "אני חוזר מהעבודה"
@@ -565,15 +574,15 @@ tools:
   - id: trigger.place.leave
     kind: trigger
     category: automation/triggers
-    name: { he: "כשיוצאים מהבית או מהעבודה" }
-    description: { he: "מפעיל אוטומציה כשיוצאים מהבית או מהעבודה ('כשאני יוצא מהבית', 'כשאני חוזר מהעבודה'): כשהטלפון יוצא מרדיוס של 150 מטר מהמיקום שנשמר למקום. צריך מיקום מדויק, גם ברקע. ליציאה לעבודה או הביתה יש את trigger.place.depart, להגעה את trigger.place.arrive, ולרכב את trigger.car." }
+    name: { he: "כשיוצאים ממקום שמור" }
+    description: { he: "מפעיל אוטומציה כשיוצאים מהבית, מהעבודה או ממקום אחר ששמור בהגדרות ('כשאני יוצא מהבית', 'כשאני חוזר מהעבודה'): כשהטלפון יוצא מרדיוס של 150 מטר מהמיקום שנשמר למקום. צריך מיקום מדויק, גם ברקע. ליציאה לעבודה או הביתה יש את trigger.place.depart, להגעה את trigger.place.arrive, ולרכב את trigger.car." }
     tags: [place, location]
     params:
       place: { type: enum, list: place_from, required: true }
     run: { builtin: trigger.place, args: { place: "{place}", state: leave } }
     say:
       he: "{result.text}"
-      he.fail: "עוד לא שמרתי איפה המקום הזה. כשנמצאים שם, אפשר לומר \"תשמרו את המיקום הזה בתור הבית\" או \"בתור העבודה\"."
+      he.fail: "עוד לא שמרתי איפה המקום הזה. כשנמצאים שם, אפשר לומר \"תשמרו את המיקום הזה בתור הבית\", או בתור כל שם אחר. אפשר גם בהגדרות, בקטע \"מקומות\"."
     sentences:
       he:
         - "<place_leave> [כבר] {place}"
@@ -596,6 +605,10 @@ tools:
       - "אני נוסע מהמשרד"
       - "הטלפון יוצא מהבית"
       - "אני יוצא מהבית שלי"
+      - text: "אני יוצאת מהסטודיו"
+        params: { place: הסטודיו }
+      - text: "אנחנו חוזרים מסבא וסבתא"
+        params: { place: סבא וסבתא }
     negatives:
       - "אני מגיע הביתה"
       - "אני יוצא מהאוטו"
@@ -614,7 +627,7 @@ tools:
     run: { builtin: trigger.place, args: { place: "{place}", state: leave } }
     say:
       he: "{result.text}"
-      he.fail: "עוד לא שמרתי איפה המקום הזה. כשנמצאים שם, אפשר לומר \"תשמרו את המיקום הזה בתור הבית\" או \"בתור העבודה\"."
+      he.fail: "עוד לא שמרתי איפה המקום הזה. כשנמצאים שם, אפשר לומר \"תשמרו את המיקום הזה בתור הבית\", או בתור כל שם אחר. אפשר גם בהגדרות, בקטע \"מקומות\"."
     sentences:
       he:
         - "<place_depart> [כבר|עכשיו] {place}"

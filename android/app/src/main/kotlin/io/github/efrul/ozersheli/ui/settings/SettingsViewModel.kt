@@ -9,13 +9,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
+import io.github.efrul.ozersheli.data.model.AlertStyle
+import io.github.efrul.ozersheli.data.prefs.CalendarSettings
 import io.github.efrul.ozersheli.data.prefs.HomeZmanChip
+import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.data.prefs.VoiceReplies
 import io.github.efrul.ozersheli.engine.ChoiceStore
 import io.github.efrul.ozersheli.packs.BuiltinPacks
 import io.github.efrul.ozersheli.platform.HeadsetPress
 import io.github.efrul.ozersheli.platform.SecureSettings
 import io.github.efrul.ozersheli.skills.SkillRegistry
+import io.github.efrul.ozersheli.tts.AndroidSpeaker
+import io.github.efrul.ozersheli.tts.HebrewVoice
+import io.github.efrul.ozersheli.tts.SpeakerPort
 import io.github.efrul.ozersheli.ui.automations.AutomationPieces
 import io.github.efrul.ozersheli.ui.skills.AlsoSayTools
 import kotlinx.coroutines.Dispatchers
@@ -23,9 +29,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -36,12 +44,24 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     /** Root was asked and said no (or the root manager was not approved): the row says so until it is asked again. */
     private val rootRefused = MutableStateFlow(false)
 
+    /** The same for "הגדרות מאובטחות", which root gives. */
+    private val secureRefused = MutableStateFlow(false)
+
     private val pieces = AutomationPieces(graph.context)
+
+    /** Whether the phone has a Hebrew voice: null until the page of speech asked ([checkVoice]). */
+    private val voice = MutableStateFlow<HebrewVoice?>(null)
+    private var speaker: SpeakerPort? = null
 
     /** The packs' tools and lists, for "ברירות מחדל": null until they were read. */
     private val packs: StateFlow<SkillRegistry?> = graph.packStore.revision.map {
         graph.engineFactory.loadRegistry().registry
     }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The rows of "ברירות מחדל", by the apps that are on the phone now: null until the packs were read. */
+    private val defaultApps = combine(packs, graph.settings.keptAnswers, refreshes) { packs, kept, _ ->
+        packs?.let { DefaultAppChoice.of(it, kept, graph.availability(), otherApps(), appNames()::get) }
+    }.flowOn(Dispatchers.IO)
 
     val state: StateFlow<SettingsUiState> = combine(
         graph.settings.assistant,
@@ -87,9 +107,8 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
             rootRefused = rootRefused.value,
             rootLog = graph.rootLog.read().takeLast(ROOT_LOG_SHOWN).reversed(),
             secureSettings = graph.secureSettings.granted(),
+            secureRefused = secureRefused.value,
             grantCommand = SecureSettings.grantCommand(graph.context),
-            homeAddress = assistant.homeAddress,
-            workAddress = assistant.workAddress,
             updateChannel = updates.channel,
             updateMode = updates.mode,
             version = versionName(graph.context),
@@ -103,9 +122,12 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
             homeZmanChip = chip,
             keptAnswers = kept,
         )
+    }.combine(graph.settings.places) { state, places ->
+        state.copy(places = places)
     }.combine(graph.automations.automations) { state, automations ->
         val on = automations.filter { it.enabled }
         state.copy(
+            placesWaitedFor = automations.mapNotNull { pieces.of(it).place }.groupingBy { it }.eachCount(),
             automationsOn = on.size,
             automationsMissing = on.count { automation ->
                 pieces.of(automation).access.any { !it.granted(graph.context, graph.capabilities) }
@@ -113,9 +135,15 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         )
     }.combine(graph.settings.stopWarningHidden) { state, hidden ->
         state.copy(stopWarningHidden = hidden)
-    }.flowOn(Dispatchers.IO).combine(packs) { state, packs ->
+    }.combine(voice) { state, voice ->
+        state.copy(hebrewVoice = voice)
+    }.combine(graph.settings.calendar) { state, calendar ->
+        state.copy(calendar = calendar, calendarReadable = graph.phoneCalendar.canRead())
+    }.combine(graph.settings.alertStyle) { state, style ->
+        state.copy(alertStyle = style, fullScreenAllowed = graph.capabilities.canShowFullScreen())
+    }.flowOn(Dispatchers.IO).combine(defaultApps.onStart { emit(null) }) { state, apps ->
         // The packs' files take a while to read: the rest of the screen does not wait for them.
-        if (packs == null) state else state.copy(defaultApps = DefaultAppChoice.of(packs, state.keptAnswers))
+        state.copy(defaultApps = apps)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     /** "אפשר גם לומר" of each topic: read once, from the sentences that pass their packs' tests. */
@@ -127,6 +155,14 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
             }.toMap(),
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    private suspend fun appNames(): Map<String, String> = graph.appIndex.all().associate { it.packageName to it.label }
+
+    /** The apps that take what a default app opens, also those no pack knows. */
+    private suspend fun otherApps(): Map<DefaultAppKind, List<DefaultAppOption>> =
+        DefaultAppKind.entries.associateWith { kind ->
+            kind.opens?.let { graph.appIndex.taking(it()) }.orEmpty().map { DefaultAppOption(it.packageName, it.label) }
+        }
 
     /** Keeps [value] as the app of [key] ("ברירות מחדל"): an id, [ChoiceStore.ASK], or null for the default. */
     fun setDefaultApp(key: String, value: String?) {
@@ -141,6 +177,23 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     /** Re-reads what can change outside the app: the default assistant, who answers a headset, the mic permission. */
     fun refresh() {
         refreshes.update { it + 1 }
+        // Back from the phone's speech settings, where a voice may have been added.
+        if (voice.value != null) checkVoice()
+    }
+
+    /** Looks for a Hebrew voice. It starts the phone's engine, so only the page of speech does it. */
+    fun checkVoice() {
+        viewModelScope.launch { voice.value = HebrewVoice.check(graph.context) }
+    }
+
+    /** Says [text] as an answer is said. */
+    fun speakSample(text: String) {
+        val speaker = speaker ?: AndroidSpeaker(graph.context).also { speaker = it }
+        speaker.speak(text)
+    }
+
+    override fun onCleared() {
+        speaker?.release()
     }
 
     fun setEngine(flattened: String?) {
@@ -149,6 +202,14 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
 
     fun setAutoListen(enabled: Boolean) {
         viewModelScope.launch { graph.settings.setAutoListen(enabled) }
+    }
+
+    fun setCalendar(calendar: CalendarSettings) {
+        viewModelScope.launch { graph.settings.editCalendar { calendar } }
+    }
+
+    fun setAlertStyle(style: AlertStyle) {
+        viewModelScope.launch { graph.settings.setAlertStyle(style) }
     }
 
     fun setVoiceReplies(mode: VoiceReplies) {
@@ -192,22 +253,47 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         viewModelScope.launch { graph.settings.setListenInBackground(enabled) }
     }
 
-    /** Turning root actions on asks root once (`id`), so the root manager asks the user now, not mid-request. */
+    /**
+     * Turning root actions on asks root once (`id`), so the root manager asks the user now, not mid-request. What root
+     * was turned on for needs no computer, so the secure settings come with it.
+     */
     fun setRootActions(enabled: Boolean) {
         viewModelScope.launch {
             val allowed = enabled && graph.root.run("id").ok
             rootRefused.value = enabled && !allowed
             graph.settings.setRootActions(allowed)
+            if (allowed) secureRefused.value = !graph.secureSettings.takeWith(graph.root)
             refresh()
         }
     }
 
-    /** With `WRITE_SECURE_SETTINGS` the listener is turned on here; otherwise false, and the system screen opens. */
-    fun allowNotificationsDirectly(): Boolean = graph.secureSettings.allowNotificationListener().also { refresh() }
+    /** "הגדרות מאובטחות" on a phone with root. */
+    fun takeSecureSettings() {
+        viewModelScope.launch {
+            secureRefused.value = !graph.secureSettings.takeWith(graph.root)
+            refresh()
+        }
+    }
 
-    /** Saves the address of `home` or `work`; blank removes it. */
-    fun setPlaceAddress(place: String, address: String?) {
-        viewModelScope.launch { graph.settings.setPlaceAddress(place, address) }
+    /**
+     * Turns the notification listener on from here with `WRITE_SECURE_SETTINGS`, which root gives when the user turned
+     * root actions on. Without it, [orElse] opens the system screen.
+     */
+    fun allowNotifications(orElse: () -> Unit) {
+        viewModelScope.launch {
+            val secure = graph.secureSettings
+            if (!secure.granted() && graph.settings.assistant.first().rootActions) secure.takeWith(graph.root)
+            if (!secure.allowNotificationListener()) orElse()
+            refresh()
+        }
+    }
+
+    fun savePlace(place: SavedPlace) {
+        viewModelScope.launch { graph.savePlace(place) }
+    }
+
+    fun removePlace(place: SavedPlace) {
+        viewModelScope.launch { graph.removePlace(place.id) }
     }
 
     fun setPrivateWhileLocked(enabled: Boolean) {

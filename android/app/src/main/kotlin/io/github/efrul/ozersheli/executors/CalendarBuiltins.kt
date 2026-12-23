@@ -1,64 +1,191 @@
 package io.github.efrul.ozersheli.executors
 
 import android.Manifest
+import io.github.efrul.ozersheli.builtins.HebrewDateParts
+import io.github.efrul.ozersheli.data.model.ReminderRepeat
+import io.github.efrul.ozersheli.data.prefs.CalendarDates
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
+import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.engine.Values
-import io.github.efrul.ozersheli.platform.CalendarEntry
-import io.github.efrul.ozersheli.platform.CalendarSource
+import io.github.efrul.ozersheli.events.DayPlan
+import io.github.efrul.ozersheli.events.DayPlans
+import io.github.efrul.ozersheli.events.events
+import io.github.efrul.ozersheli.events.reminders
 import io.github.efrul.ozersheli.platform.HebrewDates
-import io.github.efrul.ozersheli.platform.MissingAccess
 import io.github.efrul.ozersheli.skills.ParamValues
+import io.github.efrul.ozersheli.ui.calendar.DayEntry
+import io.github.efrul.ozersheli.ui.calendar.EntrySource
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
+import io.github.efrul.ozersheli.builtins.HebrewDates as KosherDates
 
 /**
- * `calendar.events`: the events of one day in the phone's calendars. `date` (today by default) → `count`, `items`
- * (`title`, `time`, `end`, `allDay`, `location`), `date`, `day` ("מחר") and `text`: a sentence with the count, then a
- * line for each event, all-day ones first ("מחר יש ביומן 2 אירועים.", "כל היום: יום הולדת לדנה.", "10:00 פגישה עם
- * רונית · קפה ג'ו."). Without `READ_CALENDAR` it fails with `permission android.permission.READ_CALENDAR`, and the
- * result card asks for the permission.
+ * `calendar.events`: what there is on a day (docs/design/screens.md §18), the events of both calendars and the
+ * reminders. `date` is the day (today by default); `range: week` is the seven days from it, and `range: next` the first
+ * event after now. A day that is past has only its events: a reminder that came is not one any more.
+ *
+ * → `count` (events), `reminders` (how many), `items` and `days` for the card ([planData]), `date`, `day` ("מחר"), and
+ * `text`: a sentence with how many there are, then a line for each, all-day ones first ("מחר יש 2 אירועים ותזכורת
+ * אחת.", "כל היום: יום הולדת לדנה.", "10:00 פגישה עם רונית · קפה ג'ו.", "12:00 תזכורת: לקחת תרופה."). `connect` is true
+ * when there are no events and the phone's own calendars could be read too, if the user let ([canConnect]).
  */
-class CalendarEvents(private val calendar: CalendarSource) : Builtin {
+class CalendarEvents(
+    private val plans: DayPlans,
+    private val names: suspend () -> DayNames,
+    private val canConnect: suspend () -> Boolean = { false },
+) : Builtin {
     override val id = "calendar.events"
     override val permissions: Set<String> = setOf(Manifest.permission.READ_CALENDAR)
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
-        val today = context.now.toLocalDate()
+        val now = context.now
+        val today = now.toLocalDate()
         val raw = Args.string(args, "date")
-        val day = if (raw == null) today else parseDate(raw, context.now) ?: return BuiltinResult.fail("bad date: $raw")
-        if (!calendar.canRead()) return BuiltinResult.fail(MissingAccess.reason(Manifest.permission.READ_CALENDAR))
-        val events = calendar.events(day)
-        return BuiltinResult(
-            data = mapOf(
-                "count" to events.size,
-                "items" to events.map { it.toData() },
-                "date" to day.toString(),
-                "day" to Agenda.dayLabel(day, today),
-                "text" to Agenda.text(events, day, today),
-            ),
-        )
+        val day = if (raw == null) today else parseDate(raw, now) ?: return BuiltinResult.fail("bad date: $raw")
+        return when (Args.string(args, "range")?.lowercase()) {
+            NEXT -> {
+                val plan = plans.next(now, today.plusDays(LOOK_AHEAD_DAYS))
+                val at = plan?.date ?: today
+                result(listOfNotNull(plan), at, Agenda.dayLabel(at, today), Agenda.next(plan, today), now)
+            }
+
+            WEEK -> {
+                val week = plans.days(day, day.plusDays(DAYS_IN_WEEK))
+                val label = if (day == today) COMING_WEEK else "בשבוע מ-" + HebrewDates.dayMonth(day)
+                result(week, day, label, Agenda.days(week, label, now), now)
+            }
+
+            else -> {
+                val plan = plans.day(day, withReminders = !day.isBefore(today))
+                result(listOf(plan), day, Agenda.dayLabel(day, today), Agenda.day(plan, now), now)
+            }
+        }
     }
+
+    private suspend fun result(
+        days: List<DayPlan>,
+        day: LocalDate,
+        label: String,
+        text: String,
+        now: LocalDateTime,
+    ): BuiltinResult = BuiltinResult(
+        data = planData(days, now, names()) + mapOf(
+            "count" to days.events,
+            "reminders" to days.reminders,
+            "date" to day.toString(),
+            "day" to label,
+            "connect" to (days.events == 0 && canConnect()),
+            "text" to text,
+        ),
+    )
 
     private fun parseDate(text: String, now: LocalDateTime): LocalDate? =
         Values.parseDate(text) ?: Values.parseDateTime(text)?.toLocalDate() ?: ParamValues.parseDate(text, now)
 
-    private fun CalendarEntry.toData(): Map<String, Any?> = mapOf(
-        "title" to title,
-        "time" to if (allDay) null else HebrewDates.time(start.toLocalTime()),
-        "end" to end?.let { HebrewDates.time(it.toLocalTime()) },
-        "allDay" to allDay,
-        "location" to location,
+    private companion object {
+        const val NEXT = "next"
+        const val WEEK = "week"
+        const val DAYS_IN_WEEK = 7L
+        const val COMING_WEEK = "בשבוע הקרוב"
+
+        /** How far "מה הפגישה הבאה שלי" looks. */
+        const val LOOK_AHEAD_DAYS = 60L
+    }
+}
+
+/** How a card names a day, by both calendars or the one that the calendar's setting shows ([shown]). */
+class DayNames(private val dates: KosherDates, private val shown: CalendarDates) {
+    /**
+     * [day] as `label` ("היום", "מחר", else its weekday), `weekday`, `hebrew` ("ז׳ בטבת") and `civil` ("17 בדצמבר"),
+     * `holiday`, and its leaf of the calendar: `number` and `month` ("ז׳", "טבת").
+     */
+    fun of(day: LocalDate, today: LocalDate): Map<String, Any?> = mapOf(
+        "date" to day.toString(),
+        "label" to when (day) {
+            today -> "היום"
+            today.plusDays(1) -> "מחר"
+            today.minusDays(1) -> "אתמול"
+            else -> HebrewDates.weekday(day)
+        },
+        "weekday" to HebrewDates.weekday(day),
+        "hebrew" to dates.format(day, withYear = false).takeIf { shown.hasHebrew },
+        "civil" to HebrewDates.dayMonth(day).takeIf { shown.hasGregorian },
+        "holiday" to dates.holiday(day),
+        "number" to if (shown.hasHebrew) dates.number(HebrewDateParts.of(day).day) else day.dayOfMonth.toString(),
+        "month" to if (shown.hasHebrew) dates.month(day) else HebrewDates.month(day),
     )
 }
 
-/** The words of a day's agenda, as the card shows them and the assistant says them. */
+/**
+ * What the card shows of [days] ([io.github.efrul.ozersheli.assist.AgendaAnswer]): `items` in their order (`kind` event,
+ * phone or reminder, `id`, `title`, `time`, `end`, `allDay`, `location`, `repeat`, `date`, `day`), and how each day is
+ * headed, `days` ([DayNames]). Of today's items `state` says which is `over`, which is on (`now`) and which comes `next`,
+ * and which reminder's hour passed (`late`), and `away` in how long the next one comes ("בעוד 40 דקות").
+ */
+internal fun planData(days: List<DayPlan>, now: LocalDateTime, names: DayNames): Map<String, Any?> {
+    val today = now.toLocalDate()
+    val time = now.toLocalTime()
+    val next = days.firstOrNull { it.date == today }?.entries?.firstOrNull { it.time?.isAfter(time) == true }
+    fun state(entry: DayEntry, day: LocalDate) = when {
+        entry === next -> "next"
+        entry.isOver(day, now) -> "over"
+        entry.isOn(day, now) -> "now"
+        entry.source == EntrySource.REMINDER && day.atTime(entry.time ?: time).isBefore(now) -> "late"
+        else -> null
+    }
+    return mapOf(
+        "items" to days.flatMap { plan ->
+            plan.entries.map { entry ->
+                entry.toData(plan.date, today) + mapOf(
+                    "state" to state(entry, plan.date),
+                    "away" to entry.time?.takeIf { entry === next }?.let { away(time, it) },
+                )
+            }
+        },
+        "days" to days.map { names.of(it.date, today) },
+    )
+}
+
+/** "בעוד 40 דקות", rounded up to a whole minute; null when it is further than the next few hours. */
+private fun away(from: LocalTime, to: LocalTime): String? {
+    val minutes = (Duration.between(from, to).seconds + SECONDS_IN_MINUTE - 1) / SECONDS_IN_MINUTE
+    return if (minutes in 1..SOON_MINUTES) "בעוד " + HebrewText.duration(minutes * SECONDS_IN_MINUTE) else null
+}
+
+private const val SECONDS_IN_MINUTE = 60L
+private const val SOON_MINUTES = 180L
+
+private fun DayEntry.toData(day: LocalDate, today: LocalDate): Map<String, Any?> = mapOf(
+    "kind" to when (source) {
+        EntrySource.OURS -> "event"
+        EntrySource.DEVICE -> "phone"
+        EntrySource.REMINDER -> "reminder"
+    },
+    "id" to id,
+    "title" to title.ifEmpty { Agenda.UNTITLED },
+    "time" to time?.let(HebrewDates::time),
+    "end" to until?.let(HebrewDates::time),
+    "allDay" to (time == null && until == null),
+    "location" to place,
+    "repeat" to repeat?.lowercase(),
+    "date" to day.toString(),
+    "day" to Agenda.dayLabel(day, today),
+    "goesOn" to goesOn,
+    "endsLater" to endsLater,
+    "epochMillis" to beginMillis,
+    "endMillis" to endMillis,
+)
+
+/** The words of a plan, as the assistant says them. */
 internal object Agenda {
-    /** Events after these are counted, not listed: a card, and speech, of more is too long to follow. */
+    /** What comes after these is counted, not listed: speech of more is too long to follow. */
     const val MAX_LISTED = 8
 
-    private const val UNTITLED = "אירוע בלי כותרת"
+    const val UNTITLED = "אירוע בלי כותרת"
 
     /**
      * "היום", "מחר", "מחרתיים", "אתמול", "ביום שלישי" (within a week either way: the calendar looks ahead, the call log
@@ -74,34 +201,111 @@ internal object Agenda {
         else -> "ב-" + HebrewDates.dayMonth(day)
     }
 
-    fun text(events: List<CalendarEntry>, day: LocalDate, today: LocalDate): String {
-        val label = dayLabel(day, today)
-        val head = when (events.size) {
-            0 -> return "$label אין אירועים ביומן."
-            1 -> "$label יש ביומן אירוע אחד."
-            else -> "$label יש ביומן ${events.size} אירועים."
+    /** One day. What is already over today is not told: "היום יש עוד אירוע אחד ותזכורת אחת." and their lines. */
+    fun day(plan: DayPlan, now: LocalDateTime): String {
+        val today = now.toLocalDate()
+        val label = dayLabel(plan.date, today)
+        val left = if (plan.date == today) plan.entries.filterNot { it.isOver(today, now) } else plan.entries
+        val head = when {
+            plan.date.isBefore(today) -> when (left.size) {
+                0 -> "$label לא היו אירועים ביומן."
+                1 -> "$label היה ביומן אירוע אחד."
+                else -> "$label היו ביומן ${countsOf(left)}."
+            }
+
+            plan.entries.isEmpty() -> nothing(label)
+
+            left.isEmpty() -> "להיום לא נשאר כלום."
+
+            left.size < plan.entries.size -> "$label יש עוד ${countsOf(left)}."
+
+            else -> has(label, left)
         }
-        val lines = events.take(MAX_LISTED).map { line(it, day) }
-        val more = events.size - MAX_LISTED
-        val tail = if (more > 0) listOf(if (more == 1) "ועוד אירוע אחד." else "ועוד $more אירועים.") else emptyList()
-        return (listOf(head) + lines + tail).joinToString("\n")
+        return (listOf(head) + listed(left.map { line(it) })).joinToString("\n")
     }
 
-    /** "כל היום: יום הולדת לדנה.", "10:00 פגישה עם רונית · קפה ג'ו.", or "עד 09:00 משמרת." for one from the day before. */
-    fun line(event: CalendarEntry, day: LocalDate): String {
-        val title = event.title.trim().trimEnd('.', '!', '?').ifEmpty { UNTITLED }
-        val where = event.location?.trim()?.trimEnd('.')?.takeIf { it.isNotEmpty() }?.let { " · $it" }.orEmpty()
-        val end = event.end
-        val time = when {
-            event.allDay -> "כל היום:"
-
-            event.start.toLocalDate().isBefore(day) && end != null && end.toLocalDate() == day ->
-                "עד " + HebrewDates.time(end.toLocalTime())
-
-            event.start.toLocalDate().isBefore(day) -> "כל היום:"
-
-            else -> HebrewDates.time(event.start.toLocalTime())
+    /** Several days: how much there is in all, and each line begins with its day. */
+    fun days(plans: List<DayPlan>, label: String, now: LocalDateTime): String {
+        val today = now.toLocalDate()
+        val left = plans.flatMap { plan ->
+            plan.entries.filterNot { it.isOver(plan.date, now) }.map { plan.date to it }
         }
-        return "$time $title$where."
+        if (left.isEmpty()) return nothing(label)
+        val told = left.map { (day, entry) -> line(entry, dayLabel(day, today)) }
+        return (listOf(has(label, left.map { (_, entry) -> entry })) + listed(told)).joinToString("\n")
+    }
+
+    /** "האירוע הבא: מחר ב-10:00, פגישה עם רונית · קפה ג'ו." */
+    fun next(plan: DayPlan?, today: LocalDate): String {
+        val entry = plan?.entries?.firstOrNull() ?: return "אין אירועים ביומן בחודשיים הקרובים."
+        val at = entry.time?.let { " ב-" + HebrewDates.time(it) }.orEmpty()
+        return "האירוע הבא: ${dayLabel(plan.date, today)}$at, ${what(entry)}."
+    }
+
+    private fun has(label: String, entries: List<DayEntry>): String {
+        val where = if (entries.none { it.source == EntrySource.REMINDER }) " ביומן" else ""
+        return "$label יש$where ${countsOf(entries)}."
+    }
+
+    private fun nothing(label: String): String = "$label אין אירועים ואין תזכורות."
+
+    /** "3 אירועים ו-2 תזכורות", "אירוע אחד ותזכורת אחת", "תזכורת אחת". */
+    private fun countsOf(entries: List<DayEntry>): String {
+        val reminders = entries.count { it.source == EntrySource.REMINDER }
+        val events = entries.size - reminders
+        return listOfNotNull(
+            count(events, "אירוע אחד", "אירועים"),
+            count(reminders, "תזכורת אחת", "תזכורות")?.let { if (events > 0) hebrewPrefix("ו", it) else it },
+        ).joinToString(" ")
+    }
+
+    private fun count(n: Int, one: String, many: String): String? = when (n) {
+        0 -> null
+        1 -> one
+        else -> "$n $many"
+    }
+
+    private fun listed(lines: List<String>): List<String> {
+        val more = lines.size - MAX_LISTED
+        return when {
+            more <= 0 -> lines
+            more == 1 -> lines.take(MAX_LISTED) + "ועוד אחד."
+            else -> lines.take(MAX_LISTED) + "ועוד $more."
+        }
+    }
+
+    /**
+     * "כל היום: יום הולדת לדנה.", "10:00 פגישה עם רונית · קפה ג'ו.", "12:00 תזכורת: לקחת תרופה.", or "עד 09:00 משמרת."
+     * for one from the day before. With a [day] it begins with it, and says of a reminder that comes on others too that
+     * it does: "מחר 08:00 תזכורת: לקחת תרופה, כל יום."
+     */
+    fun line(entry: DayEntry, day: String? = null): String {
+        val time = entry.time
+        val end = entry.until
+        val at = when {
+            time != null -> HebrewDates.time(time)
+            entry.goesOn && end != null -> "עד " + HebrewDates.time(end)
+            else -> "כל היום:"
+        }
+        val repeat = if (day == null) null else repeatOf(entry)
+        return listOfNotNull(day, at, what(entry)).joinToString(" ") + repeat?.let { ", $it" }.orEmpty() + "."
+    }
+
+    private fun repeatOf(entry: DayEntry): String? = when (
+        entry.repeat.takeIf {
+            entry.source == EntrySource.REMINDER
+        }
+    ) {
+        ReminderRepeat.DAILY.name -> "כל יום"
+        ReminderRepeat.WEEKDAYS.name -> "כל יום חול"
+        ReminderRepeat.WEEKLY.name -> "כל שבוע"
+        ReminderRepeat.MONTHLY.name -> "כל חודש"
+        else -> null
+    }
+
+    private fun what(entry: DayEntry): String {
+        val title = entry.title.trim().trimEnd('.', '!', '?').ifEmpty { UNTITLED }
+        val where = entry.place?.trim()?.trimEnd('.')?.takeIf { it.isNotEmpty() }?.let { " · $it" }.orEmpty()
+        return (if (entry.source == EntrySource.REMINDER) "תזכורת: " else "") + title + where
     }
 }

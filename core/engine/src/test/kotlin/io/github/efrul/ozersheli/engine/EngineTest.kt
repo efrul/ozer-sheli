@@ -10,6 +10,7 @@ import io.github.efrul.ozersheli.nlu.Interpretation
 import io.github.efrul.ozersheli.nlu.RecognitionContext
 import io.github.efrul.ozersheli.nlu.Recognizer
 import io.github.efrul.ozersheli.nlu.Repeat
+import io.github.efrul.ozersheli.nlu.SaidCalendar
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
 import io.github.efrul.ozersheli.nlu.Specificity
@@ -354,6 +355,55 @@ class EngineTest {
     }
 
     @Test
+    fun `a reply with no request in it answers a question that takes any words`() = runTest {
+        // A place alone is read as a request to go there, with no word of the request itself in it.
+        fun going(literal: Int) = listOf(
+            Interpretation(
+                "navigate.to",
+                mapOf("destination" to SlotValue.Entity(SlotType.PLACE, "רמב״ם 15", "רמב״ם 15")),
+                0.95,
+                specificity = Specificity(typedSlots = 1, literalWords = literal),
+            ),
+        )
+        val table = TableRecognizer(
+            single + mapOf(
+                "תרשום פתק" to listOf(Interpretation("notes.create", emptyMap(), 0.93, missing = listOf("text"))),
+                "רמב״ם 15" to going(literal = 0),
+                "ניווט לרמב״ם 15" to going(literal = 1),
+                "דולק כל הלילה" to listOf(
+                    Interpretation(
+                        "torch.set",
+                        mapOf("state" to SlotValue.Enum("on", "דולק")),
+                        0.95,
+                        specificity = Specificity(typedSlots = 1, literalWords = 2, listItems = 1),
+                    ),
+                ),
+            ),
+        )
+        val engine = engine(recognizer = table)
+        assertInstanceOf(Response.NeedsInput::class.java, engine.handle(request("תרשום פתק")))
+        val note = assertInstanceOf(Response.Done::class.java, engine.handle(request("רמב״ם 15")))
+        assertEquals("רשמתי: רמב״ם 15", note.say)
+        assertTrue(launcher.launched.isEmpty())
+
+        // Nor does a request start with a name from a list.
+        engine.handle(request("תרשום פתק"))
+        val named = assertInstanceOf(Response.Done::class.java, engine.handle(request("דולק כל הלילה")))
+        assertTrue(named.say.endsWith(": דולק כל הלילה"), named.say)
+        assertTrue(torch.calls.isEmpty())
+
+        // A word of the request makes it a new one.
+        engine.handle(request("תרשום פתק"))
+        val going = assertInstanceOf(Response.Done::class.java, engine.handle(request("ניווט לרמב״ם 15")))
+        assertEquals("מתחילים ניווט לרמב״ם 15.", going.say)
+
+        // So does a question with values of its own ("לאיזו שעה?"), which this is not one of.
+        engine.handle(request("תכוון שעון מעורר"))
+        val instead = assertInstanceOf(Response.Done::class.java, engine.handle(request("רמב״ם 15")))
+        assertEquals("מתחילים ניווט לרמב״ם 15.", instead.say)
+    }
+
+    @Test
     fun `a reply that says the request again in full starts it over, keeping what it leaves out`() = runTest {
         // The rules engine says how many words were the request's own ("תרשום", "פתק"): a restated request has some.
         fun said(toolId: String, vararg params: Pair<String, SlotValue>, literal: Int) =
@@ -543,6 +593,16 @@ class EngineTest {
         assertEquals("off", torchState)
         val nothing = assertInstanceOf(Response.Failed::class.java, engine.handle(request("בטל את הפעולה")))
         assertEquals("אין פעולה שאפשר לבטל.", nothing.say)
+    }
+
+    @Test
+    fun `an engine that was built anew undoes what the one before it did`() = runTest {
+        // The app builds another engine when a place gets a name: "בטל" right after is about naming it.
+        val undo = UndoStack()
+        engine(EngineOptions(undo = undo)).handle(request("תדליק את הפנס"))
+        val done = engine(EngineOptions(undo = undo)).handle(request("בטל את הפעולה"))
+        assertEquals("ביטלתי: פנס (תדליק).", assertInstanceOf(Response.Done::class.java, done).say)
+        assertEquals("off", torchState)
     }
 
     @Test
@@ -1146,6 +1206,20 @@ class EngineTest {
         assertEquals(
             LocalDateTime.of(2026, 12, 17, 8, 0),
             (parse("מחר בשמונה", ParamType.DATETIME) as SlotValue.DateTime).dateTime,
+        )
+    }
+
+    @Test
+    fun `an answer with a day alone stays a day when the param asks how it was said`() {
+        val parser = SimpleAnswerParser()
+        val spec = ParamSpec(type = ParamType.DATETIME, required = true, asSaid = true)
+        fun parse(text: String) = parser.parse(text, spec, emptyList(), NOW) as SlotValue.DateTime
+        assertEquals(true, parse("מחר").dayOnly)
+        assertEquals(false, parse("מחר בשמונה").dayOnly)
+        assertEquals(SaidCalendar.HEBREW, parse("בי״ז בתמוז").calendar)
+        assertEquals(
+            false,
+            (parser.parse("מחר", spec.copy(asSaid = false), emptyList(), NOW) as SlotValue.DateTime).dayOnly,
         )
     }
 

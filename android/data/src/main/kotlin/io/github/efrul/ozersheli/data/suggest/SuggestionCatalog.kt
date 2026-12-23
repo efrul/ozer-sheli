@@ -82,7 +82,8 @@ object SuggestionCatalog {
         CatalogEntry(
             ActionCatalog.agenda,
             prior = 0.38,
-            toolIds = setOf("reminders.list"),
+            // "מה יש לי היום" is answered by the day's agenda, and "אילו תזכורות יש" by the reminders alone.
+            toolIds = setOf("calendar.events", "reminders.list"),
             replacedByLearned = true,
             contexts = listOf(
                 TimeContext(0.8, "שעות הבוקר", SuggestionReason.Kind.TIME_OF_DAY, hours = 5..10),

@@ -5,77 +5,26 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.XmlResourceParser
 import android.util.Xml
-import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.MainActivity
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.assist.AssistActivity
-import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
-import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.ui.navigation.NoteRoute
 import io.github.efrul.ozersheli.ui.navigation.RemindersRoute
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.xmlpull.v1.XmlPullParser
 
-/** Shortcuts to the assistant: in other apps' lists, and in a long press on the app's icon (the use review, U11). */
+/** The shortcuts of a long press on the app's icon (the use review, U11). Those of other apps' lists: `PhoneIconTest`. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36], qualifiers = "he-rIL-ldrtl-w411dp-h891dp-xhdpi", application = Application::class)
 class AssistantShortcutsTest {
-    @get:Rule
-    val compose = createComposeRule()
-
     private val app: Application = ApplicationProvider.getApplicationContext()
-
-    @Test
-    fun theAssistantIsInOtherAppsListsOfShortcuts() {
-        val lists = app.packageManager.queryIntentActivities(
-            Intent(Intent.ACTION_CREATE_SHORTCUT),
-            PackageManager.MATCH_DEFAULT_ONLY,
-        ).map { it.activityInfo }
-        val ours = lists.single { it.packageName == app.packageName }
-        assertEquals(AssistantShortcutActivity::class.java.name, ours.name)
-        assertTrue("other apps may open it", ours.exported)
-        assertEquals("עוזר שלי", ours.loadLabel(app.packageManager).toString())
-    }
-
-    @Test
-    fun aShortcutOpensTheAssistantTheWayThatWasPicked() {
-        val modes = mapOf(
-            AssistantShortcut.LISTEN to ("listen" to "דיבור לעוזר"),
-            AssistantShortcut.TYPE to ("type" to "הקלדה לעוזר"),
-            AssistantShortcut.CREATE to ("create" to "יצירה בעוזר"),
-        )
-        for ((shortcut, expected) in modes) {
-            val (mode, name) = expected
-            val result = shortcut.result(app)
-            assertEquals(name, result.getStringExtra(Intent.EXTRA_SHORTCUT_NAME))
-            val opens = checkNotNull(result.getParcelableExtra(Intent.EXTRA_SHORTCUT_INTENT, Intent::class.java))
-            assertEquals(WidgetIntents.ACTION_OPEN_ASSISTANT, opens.action)
-            assertEquals(mode, opens.getStringExtra(WidgetIntents.EXTRA_MODE))
-            assertOpensTheAssistant(opens)
-        }
-    }
-
-    @Test
-    fun theDialogOffersTheThreeWays() {
-        val picked = mutableListOf<AssistantShortcut>()
-        compose.setContent {
-            OzerTheme(preset = StylePresets.Expressive, darkTheme = false, dynamicColor = false) {
-                AssistantShortcutDialog(onPick = { picked += it }, onDismiss = {})
-            }
-        }
-        listOf("דיבור", "הקלדה", "תפריט היצירה").forEach { compose.onNodeWithText(it).performClick() }
-        assertEquals(AssistantShortcut.entries, picked)
-    }
 
     @Test
     fun theAppsIconHasShortcutsToSpeakTypeAndCreate() {

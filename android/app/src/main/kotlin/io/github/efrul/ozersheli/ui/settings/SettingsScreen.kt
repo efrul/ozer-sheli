@@ -36,7 +36,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -45,6 +44,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,9 +69,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.assist.words
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
+import io.github.efrul.ozersheli.data.model.AlertStyle
+import io.github.efrul.ozersheli.data.prefs.CalendarSettings
 import io.github.efrul.ozersheli.data.prefs.HomeZmanChip
+import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.data.prefs.UpdateChannel
 import io.github.efrul.ozersheli.data.prefs.UpdateMode
 import io.github.efrul.ozersheli.data.prefs.VoiceReplies
@@ -90,9 +94,13 @@ import io.github.efrul.ozersheli.platform.HeadsetPress
 import io.github.efrul.ozersheli.platform.HebrewLocale.ltr
 import io.github.efrul.ozersheli.platform.VoiceOutput
 import io.github.efrul.ozersheli.stt.SpeechEngine
+import io.github.efrul.ozersheli.tts.HebrewVoice
 import io.github.efrul.ozersheli.ui.common.EmptyState
 import io.github.efrul.ozersheli.ui.common.NoticeCard
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
+import io.github.efrul.ozersheli.ui.places.PlaceActions
+import io.github.efrul.ozersheli.ui.places.PlacePanel
+import io.github.efrul.ozersheli.ui.places.icon
 import io.github.efrul.ozersheli.ui.skills.AlsoSay
 import io.github.efrul.ozersheli.updates.UpdateSources
 
@@ -113,12 +121,20 @@ data class SettingsUiState(
     val autoListen: Boolean = true,
     /** "אפשר גם לומר" at the end of a topic: a sentence that passes its pack's tests (docs/design/screens.md §8). */
     val alsoSay: Map<SettingsTopic, String> = emptyMap(),
-    /** "ברירות מחדל" (U28): which app navigation, music, messages and the calendar open. */
-    val defaultApps: List<DefaultAppChoice> = emptyList(),
+    /** "ברירות מחדל" (U28): which app navigation, music, messages and the calendar open. Null until they were read. */
+    val defaultApps: List<DefaultAppChoice>? = null,
     /** The apps kept for [defaultApps], as saved: `key` → an id, or [ChoiceStore.ASK]. */
     val keptAnswers: Map<String, String> = emptyMap(),
-    /** "תשובה בקול" (U29): always, only with one of [voiceDevices] connected, or never. */
-    val voiceReplies: VoiceReplies = VoiceReplies.ALWAYS,
+    /** "תשובה בקול" (U29): always, to a spoken request, only with one of [voiceDevices] connected, or never. */
+    val voiceReplies: VoiceReplies = VoiceReplies.SPOKEN,
+    /** Whether the phone can speak Hebrew; null until it was checked, on the page of speech. */
+    val hebrewVoice: HebrewVoice? = null,
+    /** What the calendar shows ("לוח שנה"), and whether the phone's own calendars may be read. */
+    val calendar: CalendarSettings = CalendarSettings(),
+    val calendarReadable: Boolean = false,
+    /** How reminders and events alert, unless one says otherwise, and whether an alert may take the whole screen. */
+    val alertStyle: AlertStyle = AlertStyle.SOUND,
+    val fullScreenAllowed: Boolean = true,
     val voiceDevices: Set<String> = emptySet(),
     /** Wired headphones, then the paired Bluetooth devices, each with whether it is connected now. */
     val voiceOutputs: List<VoiceOutput> = emptyList(),
@@ -158,9 +174,12 @@ data class SettingsUiState(
     /** Whether the app holds `WRITE_SECURE_SETTINGS`, and the command that gives it. */
     val secureSettings: Boolean = false,
     val grantCommand: String = "",
-    /** The saved addresses "נווט הביתה" and "נווט לעבודה" go to without Waze. */
-    val homeAddress: String? = null,
-    val workAddress: String? = null,
+    /** Root was asked for it and said no. */
+    val secureRefused: Boolean = false,
+    /** Home and work, and the places that were added. */
+    val places: List<SavedPlace> = emptyList(),
+    /** How many automations wait for arriving at a place or leaving it, by its id. */
+    val placesWaitedFor: Map<String, Int> = emptyMap(),
     val updateChannel: UpdateChannel = UpdateChannel.STABLE,
     val updateMode: UpdateMode = UpdateMode.AUTOMATIC,
     val version: String = "",
@@ -184,6 +203,11 @@ data class SettingsActions(
     val onEngine: (String?) -> Unit = {},
     val onAutoListen: (Boolean) -> Unit = {},
     val onVoiceReplies: (VoiceReplies) -> Unit = {},
+    val onCheckVoice: () -> Unit = {},
+    /** Says a text aloud, as an answer is said. */
+    val onSpeakSample: (String) -> Unit = {},
+    /** Opens the phone's own settings of text-to-speech. */
+    val onSpeechOutput: () -> Unit = {},
     /** Keeps the app of a "ברירות מחדל" row: an id, [ChoiceStore.ASK], or null for the default. */
     val onDefaultApp: (key: String, value: String?) -> Unit = { _, _ -> },
     val onVoiceDevice: (key: String, chosen: Boolean) -> Unit = { _, _ -> },
@@ -199,6 +223,13 @@ data class SettingsActions(
     val onGrantNotifications: () -> Unit = {},
     /** The zmanim of the day, from the page of their settings. */
     val onOpenZmanim: () -> Unit = {},
+    val onOpenCalendar: () -> Unit = {},
+    val onCalendar: (CalendarSettings) -> Unit = {},
+    /** Asks to read the phone's own calendars. */
+    val onGrantCalendar: () -> Unit = {},
+    val onAlertStyle: (AlertStyle) -> Unit = {},
+    /** Opens where the phone lets the app show an alert over the whole screen. */
+    val onAllowFullScreen: () -> Unit = {},
     /** The packs, with their own search, updates and files (docs/design/screens.md §8). */
     val onOpenPacks: () -> Unit = {},
     val onPrivateWhileLocked: (Boolean) -> Unit = {},
@@ -209,16 +240,20 @@ data class SettingsActions(
     /** Opens the system screen of notification access. */
     val onNotificationAccess: () -> Unit = {},
     val onRootActions: (Boolean) -> Unit = {},
+    /** Takes `WRITE_SECURE_SETTINGS` through root, with no computer. */
+    val onTakeSecureSettings: () -> Unit = {},
     val onListenInBackground: (Boolean) -> Unit = {},
     val onOpenAutomations: () -> Unit = {},
     val onPauseAutomations: (Boolean) -> Unit = {},
-    /** `home` or `work`, and the address; blank removes it. */
-    val onPlaceAddress: (String, String?) -> Unit = { _, _ -> },
+    val places: PlaceActions = PlaceActions(),
     val onUpdates: () -> Unit = {},
     val onLicenses: () -> Unit = {},
     /** Opens the code of the app, on the web. */
     val onSource: () -> Unit = {},
     val onCustomize: () -> Unit = {},
+    /** "המסך הראשי": the dashboard's order, and what is in each part. */
+    val onDashboard: () -> Unit = {},
+    val onIcons: () -> Unit = {},
     val onZmanimCity: (String) -> Unit = {},
     val onHomeZmanChip: (HomeZmanChip) -> Unit = {},
 )
@@ -252,7 +287,7 @@ fun SettingsScreen(
     var pickHeadset by remember { mutableStateOf(false) }
     var pickCity by remember { mutableStateOf(false) }
     var pickChip by remember { mutableStateOf(false) }
-    var editPlace by remember { mutableStateOf<String?>(null) }
+    var editPlace by rememberSaveable { mutableStateOf<String?>(null) }
     var showRootLog by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
 
@@ -261,6 +296,8 @@ fun SettingsScreen(
         query = ""
         when (chosen) {
             SettingsTopic.HOME -> actions.onCustomize()
+            SettingsTopic.DASHBOARD -> actions.onDashboard()
+            SettingsTopic.ICONS -> actions.onIcons()
             SettingsTopic.AUTOMATIONS -> actions.onOpenAutomations()
             SettingsTopic.SKILLS -> actions.onOpenPacks()
             else -> topic = chosen
@@ -346,18 +383,7 @@ fun SettingsScreen(
                     }
 
                     SettingsTopic.DEFAULTS -> item("defaults") {
-                        if (state.defaultApps.isNotEmpty()) {
-                            GroupTitle(stringResource(R.string.settings_default_apps))
-                            RowGroup {
-                                state.defaultApps.forEach { choice ->
-                                    SettingRow(
-                                        title = stringResource(choice.kind.title),
-                                        body = defaultAppLabel(choice.current),
-                                        onClick = { pickApp = choice.kind },
-                                    )
-                                }
-                            }
-                        }
+                        DefaultAppRows(state.defaultApps) { pickApp = it }
                         GroupTitle(stringResource(R.string.settings_calls))
                         RowGroup {
                             SwitchRow(
@@ -368,42 +394,17 @@ fun SettingsScreen(
                             )
                         }
                         GroupTitle(stringResource(R.string.settings_places))
-                        RowGroup {
-                            SettingRow(
-                                title = stringResource(R.string.settings_place_home),
-                                body = state.homeAddress ?: stringResource(R.string.settings_place_none),
-                                onClick = { editPlace = HOME },
-                            )
-                            SettingRow(
-                                title = stringResource(R.string.settings_place_work),
-                                body = state.workAddress ?: stringResource(R.string.settings_place_none),
-                                onClick = { editPlace = WORK },
-                            )
-                        }
+                        PlaceRows(state.places, onPlace = { editPlace = it?.id ?: NEW_PLACE })
                     }
 
-                    SettingsTopic.CALENDAR -> item("zmanim") {
-                        RowGroup {
-                            SettingRow(
-                                title = stringResource(R.string.settings_zmanim_city),
-                                body = cityLabel(state),
-                                onClick = { pickCity = true },
-                            )
-                            SettingRow(
-                                title = stringResource(R.string.settings_home_chip),
-                                body = stringResource(chipLabel(state.homeZmanChip)),
-                                onClick = { pickChip = true },
-                            )
-                            SettingRow(
-                                title = stringResource(R.string.settings_open_zmanim),
-                                body = null,
-                                onClick = actions.onOpenZmanim,
-                            )
-                        }
+                    SettingsTopic.CALENDAR -> item("calendar") {
+                        CalendarPage(state, actions, onPickCity = { pickCity = true }, onPickChip = { pickChip = true })
                     }
 
                     // Screens of their own ([open]); a route to one of them goes to its screen too.
-                    SettingsTopic.HOME, SettingsTopic.AUTOMATIONS, SettingsTopic.SKILLS -> Unit
+                    SettingsTopic.HOME, SettingsTopic.DASHBOARD, SettingsTopic.ICONS, SettingsTopic.AUTOMATIONS,
+                    SettingsTopic.SKILLS,
+                    -> Unit
 
                     SettingsTopic.PRIVACY -> item("privacy") {
                         PrivacyPage(
@@ -435,7 +436,7 @@ fun SettingsScreen(
             onDismiss = { explainStop = false },
         )
     }
-    state.defaultApps.firstOrNull { it.kind == pickApp }?.let { choice ->
+    state.defaultApps?.firstOrNull { it.kind == pickApp }?.let { choice ->
         DefaultAppDialog(
             choice = choice,
             onPick = { value ->
@@ -494,15 +495,14 @@ fun SettingsScreen(
             },
         )
     }
-    editPlace?.let { place ->
-        PlaceDialog(
-            place = place,
-            current = if (place == WORK) state.workAddress else state.homeAddress,
-            onSave = { address ->
-                editPlace = null
-                actions.onPlaceAddress(place, address)
-            },
-            onDismiss = { editPlace = null },
+    editPlace?.let { id ->
+        val close = { editPlace = null }
+        PlacePanel(
+            place = state.places.firstOrNull { it.id == id },
+            places = state.places,
+            actions = actions.places.andThen(close),
+            onDismiss = close,
+            waiting = state.placesWaitedFor[id] ?: 0,
         )
     }
     if (pickCity) {
@@ -642,8 +642,12 @@ private fun VoicePage(
             onClick = onPickEngine,
         )
     }
+    LaunchedEffect(Unit) { actions.onCheckVoice() }
     GroupTitle(stringResource(R.string.settings_speak_replies))
     RowGroup {
+        if (state.voiceReplies != VoiceReplies.NEVER) {
+            HebrewVoiceRow(state.hebrewVoice, actions.onSpeakSample, actions.onSpeechOutput)
+        }
         VoiceReplies.entries.forEach { mode ->
             VoiceRepliesRow(mode, selected = state.voiceReplies == mode) { actions.onVoiceReplies(mode) }
         }
@@ -781,16 +785,22 @@ private fun AdvancedPage(state: SettingsUiState, actions: SettingsActions, onRoo
                 onClick = null,
             )
         }
+        val takes = !state.secureSettings && state.rootAvailable
         SettingRow(
             title = stringResource(R.string.settings_secure),
             body = stringResource(
-                if (state.secureSettings) R.string.settings_secure_on else R.string.settings_secure_off,
+                when {
+                    state.secureSettings -> R.string.settings_secure_on
+                    takes && state.secureRefused -> R.string.settings_root_refused
+                    takes -> R.string.settings_secure_root
+                    else -> R.string.settings_secure_off
+                },
             ),
-            onClick = null,
+            onClick = actions.onTakeSecureSettings.takeIf { takes },
         )
     }
-    // The adb command, only here, with a button that copies it (docs/design/screens.md §12).
-    if (!state.secureSettings && state.grantCommand.isNotEmpty()) {
+    // The adb command, only here and only without root, with a button that copies it (docs/design/screens.md §12).
+    if (!state.secureSettings && !state.rootAvailable && state.grantCommand.isNotEmpty()) {
         Spacer(Modifier.height(8.dp))
         AdbCommand(state.grantCommand)
     }
@@ -979,6 +989,7 @@ private fun defaultAppLabel(current: DefaultAppChoice.Current): String = when (c
     is DefaultAppChoice.Current.App -> current.label
     DefaultAppChoice.Current.Asks -> stringResource(R.string.settings_default_ask)
     DefaultAppChoice.Current.Android -> stringResource(R.string.settings_default_android)
+    DefaultAppChoice.Current.Nothing -> stringResource(R.string.settings_default_nothing)
 }
 
 /**
@@ -1005,6 +1016,12 @@ private fun DefaultAppDialog(choice: DefaultAppChoice, onPick: (String?) -> Unit
                         onPick(ChoiceStore.ASK)
                     }
                 }
+                Text(
+                    stringResource(R.string.settings_default_installed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
@@ -1012,7 +1029,7 @@ private fun DefaultAppDialog(choice: DefaultAppChoice, onPick: (String?) -> Unit
 }
 
 @StringRes
-private fun chipLabel(chip: HomeZmanChip): Int = when (chip) {
+internal fun chipLabel(chip: HomeZmanChip): Int = when (chip) {
     HomeZmanChip.NEXT -> R.string.settings_home_chip_next
     HomeZmanChip.CANDLES -> R.string.settings_home_chip_candles
     HomeZmanChip.OFF -> R.string.settings_home_chip_off
@@ -1064,51 +1081,95 @@ private fun CityDialog(selected: String, onPick: (String) -> Unit, onDismiss: ()
     )
 }
 
-private const val HOME = "home"
-private const val WORK = "work"
+/** The place that is being added, among the ids of those that are there. */
+private const val NEW_PLACE = ""
 
-/** The address of `home` or `work`, as free text: it goes to a map app's search as it is. */
+/**
+ * The apps that are opened, each kind with the one that is chosen. Until they were read ([choices] is null) the rows
+ * hold their place without it, so that what is under them does not move away from a finger.
+ */
 @Composable
-private fun PlaceDialog(place: String, current: String?, onSave: (String?) -> Unit, onDismiss: () -> Unit) {
-    var text by remember { mutableStateOf(current.orEmpty()) }
-    val title = if (place == WORK) R.string.settings_place_work_title else R.string.settings_place_home_title
-    val body = if (place == WORK) R.string.settings_place_work_body else R.string.settings_place_home_body
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(body), style = MaterialTheme.typography.bodyMedium)
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    singleLine = true,
-                    placeholder = { Text(stringResource(R.string.settings_place_hint)) },
-                    modifier = Modifier.fillMaxWidth(),
+private fun DefaultAppRows(choices: List<DefaultAppChoice>?, onPick: (DefaultAppKind) -> Unit) {
+    if (choices?.isEmpty() == true) return
+    GroupTitle(stringResource(R.string.settings_default_apps))
+    RowGroup {
+        if (choices == null) {
+            for (kind in DefaultAppKind.entries) SettingRow(stringResource(kind.title), body = " ", onClick = null)
+        } else {
+            for (choice in choices) {
+                SettingRow(
+                    title = stringResource(choice.kind.title),
+                    body = defaultAppLabel(choice.current),
+                    onClick = { onPick(choice.kind) }.takeIf { choice.possible },
                 )
             }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                onSave(text.trim().ifEmpty { null })
-            }) { Text(stringResource(R.string.action_save)) }
-        },
-        dismissButton = {
-            Row {
-                if (current != null) {
-                    TextButton(onClick = { onSave(null) }) { Text(stringResource(R.string.action_delete)) }
-                }
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-            }
-        },
-    )
+        }
+    }
+}
+
+/** The saved places, each with what is saved for it, and a new one. */
+@Composable
+private fun PlaceRows(places: List<SavedPlace>, onPlace: (SavedPlace?) -> Unit) {
+    RowGroup {
+        for (place in places) {
+            val position = stringResource(R.string.place_position).takeIf { place.position != null }
+            GroupRow(
+                title = place.words.name,
+                detail = listOfNotNull(place.address, position).joinToString(" · ")
+                    .ifEmpty { stringResource(R.string.place_unknown) },
+                plainIcon = place.icon,
+                trailingIcon = OzerIcons.Forward,
+                onClick = { onPlace(place) },
+            )
+        }
+        GroupRow(
+            title = stringResource(R.string.place_add),
+            plainIcon = OzerIcons.Add,
+            tone = RowTone.ACTION,
+            onClick = { onPlace(null) },
+        )
+    }
+}
+
+/** Says a sample of the answers' voice, or what the phone is missing for one. Nothing until it was checked. */
+@Composable
+private fun HebrewVoiceRow(voice: HebrewVoice?, onSample: (String) -> Unit, onOpen: () -> Unit) {
+    when (voice) {
+        null -> Unit
+
+        HebrewVoice.READY -> {
+            val sample = stringResource(R.string.settings_voice_sample_text)
+            GroupRow(
+                title = stringResource(R.string.settings_voice_sample),
+                icon = OzerIcons.Volume,
+                onClick = { onSample(sample) },
+            )
+        }
+
+        HebrewVoice.NO_HEBREW, HebrewVoice.NO_ENGINE -> {
+            val none = voice == HebrewVoice.NO_ENGINE
+            GroupRow(
+                title = stringResource(
+                    if (none) R.string.settings_voice_no_engine else R.string.settings_voice_no_hebrew,
+                ),
+                detail = stringResource(
+                    if (none) R.string.settings_voice_no_engine_body else R.string.settings_voice_no_hebrew_body,
+                ),
+                icon = OzerIcons.Report,
+                tone = RowTone.NOTICE,
+                trailingIcon = OzerIcons.Forward,
+                onClick = onOpen,
+            )
+        }
+    }
 }
 
 /** One choice of "תשובה בקול", with what it means under it. */
 @Composable
 private fun VoiceRepliesRow(mode: VoiceReplies, selected: Boolean, onClick: () -> Unit) {
     val (title, body) = when (mode) {
-        VoiceReplies.ALWAYS -> R.string.settings_voice_always to R.string.settings_speak_replies_body
+        VoiceReplies.ALWAYS -> R.string.settings_voice_always to R.string.settings_voice_always_body
+        VoiceReplies.SPOKEN -> R.string.settings_voice_spoken to R.string.settings_voice_spoken_body
         VoiceReplies.DEVICES -> R.string.settings_voice_devices to R.string.settings_voice_devices_body
         VoiceReplies.NEVER -> R.string.settings_voice_never to R.string.settings_voice_never_body
     }

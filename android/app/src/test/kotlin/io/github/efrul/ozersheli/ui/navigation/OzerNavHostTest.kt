@@ -49,8 +49,8 @@ import java.util.concurrent.CountDownLatch
 
 /**
  * A shortcut, a widget or a notification opens its screen at once, not the dashboard and then the screen, and "back"
- * leads to the dashboard (the use review, U4). A pack file opened with the app is reviewed in settings, also when they
- * are open already.
+ * leads to the dashboard (the use review, U4). A pack file opened with the app is reviewed on the packs screen, also when
+ * it is open already.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [Shots.SDK], qualifiers = Shots.PHONE, application = Application::class)
@@ -209,7 +209,7 @@ class OzerNavHostTest {
     fun aPackOpenedWhileThePacksCloseIsReviewed() {
         start(PacksRoute)
         packs.assertIsDisplayed()
-        // "Back", and out to the files before the screen has faded: the fade waits for the app to be shown again.
+        // "Back", and out to the files before the packs have faded: the fade waits for the app to be shown again.
         compose.mainClock.autoAdvance = false
         compose.runOnIdle { back.onBackPressed() }
         advanceFrames(4)
@@ -221,7 +221,7 @@ class OzerNavHostTest {
 
     @Test
     fun aPackOpenedWhileAnotherIsReadTakesItsPlace() {
-        start(SettingsRoute)
+        start(PacksRoute)
         // The first comes from a cloud folder, and arrives only when the second is already shown.
         val arrival = CountDownLatch(1)
         openPack("מטבח", ready = arrival::await)
@@ -234,7 +234,7 @@ class OzerNavHostTest {
 
     @Test
     fun aPackThatIsCancelledWhileItIsReadIsNotReviewed() {
-        start(SettingsRoute)
+        start(PacksRoute)
         val arrival = CountDownLatch(1)
         openPack("מטבח", ready = arrival::await)
         compose.onNodeWithText("ביטול").performClick()
@@ -272,7 +272,7 @@ class OzerNavHostTest {
         assertThrows(ComposeTimeoutException::class.java) { compose.waitUntil(1_000) { isShown(name) } }
     }
 
-    /** The review's title says what will be added, with the pack's name in it. */
+    /** The name of the pack in the title of its review, "להוסיף את „מטבח”?". */
     private fun isShown(name: String) =
         compose.onAllNodesWithText(name, substring = true).fetchSemanticsNodes().isNotEmpty()
 

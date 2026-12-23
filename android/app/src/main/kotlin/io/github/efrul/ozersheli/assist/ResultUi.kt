@@ -183,6 +183,8 @@ data class ResultUi(
     val trips: TripAnswer? = null,
     /** The departures at a stop, in place of the words and the rows. */
     val stop: StopAnswer? = null,
+    /** What there is on a day or on several, in place of the words and the rows. */
+    val agenda: AgendaAnswer? = null,
     /** Ready answers for a question ("07:00", "08:00", "אחר…"). */
     val chips: List<ChipItem> = emptyList(),
     val actions: List<ResultAction> = emptyList(),
@@ -222,7 +224,7 @@ fun ResultUi.readingMillis(): Long {
  * list or a trip is something to choose from, so they stay until they are closed (the use review, U5).
  */
 private fun ResultUi.closingWhenRead(): ResultUi {
-    val stays = rows.isNotEmpty() || trips != null || stop != null
+    val stays = rows.isNotEmpty() || trips != null || stop != null || agenda != null
     return copy(autoClose = !stays && readingMillis() <= AUTO_CLOSE_MAX_MS)
 }
 
@@ -247,7 +249,8 @@ object AnswerParts {
 
 /**
  * Chip keys: "say:<text>" sends the text, "type:<text>" opens the keyboard with it, "other" opens the keyboard, and
- * "new_list" (the "+" menu) opens the app's new-list dialog, which the host does.
+ * "create:<what>" (the "+" menu) opens the screen of the app where that is made, and "open:<what>" (an agenda,
+ * [AgendaKeys]) the thing itself. Both are the host's to do ([openIntent]).
  */
 object ChipKeys {
     const val SAY = "say:"
@@ -256,7 +259,14 @@ object ChipKeys {
     const val ROW = "row:"
     const val TYPE = "type:"
     const val OTHER = "other"
-    const val NEW_LIST = "new_list"
+    const val CREATE_AUTOMATION = "create:automation"
+    const val CREATE_LIST = "create:list"
+    const val CREATE_EVENT = "create:event"
+    const val CREATE_REMINDER = "create:reminder"
+    const val CREATE_NOTE = "create:note"
+
+    /** Something that an answer shows, where it lives ([AgendaKeys]). */
+    const val OPEN = "open:"
 
     /** A suggested action that is not words (a switch, a screen, steps), by its id. */
     const val ACTION = "action:"
@@ -276,10 +286,17 @@ private const val CONFIRM_QUESTION = "לבצע?"
 fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
     is Response.Done -> {
         val card = card
-        val parts = AnswerParts.of(say)
+        // The cards of an agenda are what is said of it. Only the rest of the words are written over them ("בוקר טוב!").
+        val agenda = card?.data?.let(AgendaAnswer::of)
+        val words = if (agenda == null || agenda.isEmpty) say else say.replace(agenda.told, "").trim()
+        val parts = AnswerParts.of(words)
         // An action that asks which one was meant ("לאיזה נועם?") did nothing yet.
         val done = card?.done == true && rows.isEmpty() && !parts.first().endsWith("?")
-        val times = if (!done && rows.isEmpty()) parts.singleOrNull()?.let(TimesInText::of) else null
+        val times = if (!done && rows.isEmpty() && agenda == null) {
+            parts.singleOrNull()?.let(TimesInText::of)
+        } else {
+            null
+        }
         ResultUi(
             tone = ResultTone.SUCCESS,
             title = if (times == null) parts.first() else times.title ?: card?.title,
@@ -290,6 +307,7 @@ fun Response.toResultUi(otherLabel: String): ResultUi = when (this) {
             rows = times?.rows ?: rows,
             trips = card?.data?.let(TripAnswer::of),
             stop = card?.data?.let(StopAnswer::of),
+            agenda = agenda,
             body = card?.body?.takeUnless { rows.isNotEmpty() || say.contains(it) },
             // What was done can be undone, and opened where it lives, or else edited (the design review, D7).
             actions = buildList {

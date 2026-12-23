@@ -10,12 +10,16 @@ import io.github.efrul.ozersheli.nlu.lattice.Vocabulary
 import io.github.efrul.ozersheli.nlu.match.HebrewFuzzy
 import io.github.efrul.ozersheli.nlu.match.MatchContext
 import io.github.efrul.ozersheli.nlu.match.Matcher
+import io.github.efrul.ozersheli.nlu.match.PlaceNames
 import io.github.efrul.ozersheli.nlu.match.SlotCapture
+import io.github.efrul.ozersheli.nlu.match.SpokenValues
 import io.github.efrul.ozersheli.nlu.match.TemplateMatch
 import io.github.efrul.ozersheli.nlu.slots.HebrewBooleans
 import io.github.efrul.ozersheli.nlu.slots.HebrewTimes
 import io.github.efrul.ozersheli.nlu.slots.MeaningfulWords
 import io.github.efrul.ozersheli.nlu.slots.SlotParsers
+import io.github.efrul.ozersheli.nlu.slots.WhenInText
+import io.github.efrul.ozersheli.nlu.slots.WhenWords
 import io.github.efrul.ozersheli.nlu.template.CompiledTemplate
 import io.github.efrul.ozersheli.nlu.template.NodeKind
 import io.github.efrul.ozersheli.nlu.template.TemplateCompiler
@@ -49,7 +53,7 @@ class RuleRecognizer @JvmOverloads constructor(
     strict: Boolean = true,
 ) : Recognizer {
     private val intents: List<IntentSpec> = intents.toList()
-    private val fuzzy = HebrewFuzzy(lexicon.confusions)
+    private val fuzzy = HebrewFuzzy(lexicon.confusions, lexicon.words)
 
     /** One lexicon scope per distinct pack lexicon (scope 0: the global lexicon alone). */
     private val scopeLexicons: List<Lexicon>
@@ -57,9 +61,10 @@ class RuleRecognizer @JvmOverloads constructor(
     private val parsers: List<SlotParsers>
     private val templates: List<CompiledTemplate>
 
-    /** [slotKey]s of the templates that cannot be matched in full without a slot ([CompiledTemplate.needsSlot]). */
-    private val slotTemplates: Set<String>
+    /** The slots that a template cannot be matched in full without ([CompiledTemplate.neededSlots]), by [slotKey]. */
+    private val neededSlots: Map<String, Set<String>>
     private val vocabulary: Vocabulary
+    private val places: PlaceNames
     private val latticeBuilder: LatticeBuilder
     private val respacer: Respacer
     private val prefilter: Prefilter
@@ -71,6 +76,9 @@ class RuleRecognizer @JvmOverloads constructor(
     private val kindPrefilters = ConcurrentHashMap<Set<IntentKind>, Prefilter>()
     private val compound: CompoundRecognizer
     private val commandForms: Set<String>
+
+    /** The verbs that each verb form is of, by its key: [MatchContext.isOtherVerb]. */
+    private val verbsOf: Map<String, Set<String>>
 
     /** Keys of the negation words ("לא", "אל"): a negation before a command is never skipped. */
     private val negations: Set<String> = lexicon.negations.flatMapTo(HashSet()) { keysOf(it) }
@@ -119,19 +127,21 @@ class RuleRecognizer @JvmOverloads constructor(
         }
         templates = compiled
         compileErrors = errors
-        slotTemplates = compiled.filter { it.needsSlot }
-            .mapTo(HashSet()) { slotKey(this.intents[it.intentIndex].toolId, it.source) }
+        neededSlots = compiled.filter { it.neededSlots.isNotEmpty() }
+            .associate { slotKey(this.intents[it.intentIndex].toolId, it.source) to it.neededSlots }
 
         // Vocabulary: every word any scope knows.
         val words = HashSet<String>()
         val verbForms = HashSet<String>()
         val commandForms = HashSet<String>()
+        val verbsOf = HashMap<String, MutableSet<String>>()
         for (t in templates) words += t.literalKeys
         // A scope knows the global lexicon's words and its own pack's (Lexicon.overlay), so each lexicon is read once.
         for (lex in listOf(lexicon) + scopeIds.keys.drop(1)) {
-            for (forms in lex.verbs.values) {
+            for ((verb, forms) in lex.verbs) {
                 for (f in forms.inf) verbForms += keysOf(f)
                 for (f in forms.fut + forms.imp) commandForms += keysOf(f)
+                for (f in forms.all) keysOf(f).singleOrNull()?.let { verbsOf.getOrPut(it, ::HashSet) += verb }
             }
             for (f in lex.fillers) words += keysOf(f)
         }
@@ -145,14 +155,18 @@ class RuleRecognizer @JvmOverloads constructor(
         val traps = lexicon.traps.mapTo(HashSet()) { HebrewNormalizer.key(it) }
         words += traps
         vocabulary = Vocabulary(words, verbForms, traps)
+        places = PlaceNames(lexicon.places)
         this.commandForms = commandForms
-        latticeBuilder = LatticeBuilder(vocabulary, fillerPhrases())
-        respacer = Respacer(vocabulary)
+        this.verbsOf = verbsOf
+        latticeBuilder = LatticeBuilder(vocabulary, fillerPhrases(), places)
+        respacer = Respacer(vocabulary, places)
 
         prefilter = Prefilter.of(templates)
 
         val startWords = HashSet<String>()
         for (t in templates) startWords += firstWords(t)
+        val slots = this.intents.associate { it.toolId to it.slots }
+        fun needed(reading: Interpretation) = neededSlots[slotKey(reading.toolId, reading.matchedSentence)].orEmpty()
         compound = CompoundRecognizer(
             lexicon = lexicon,
             config = config,
@@ -160,7 +174,15 @@ class RuleRecognizer @JvmOverloads constructor(
             infinitives = verbForms - commandForms,
             startWords = startWords,
             kindOf = { toolId -> kinds[toolId] ?: IntentKind.ACTION },
-            needsSlot = { reading -> slotKey(reading.toolId, reading.matchedSentence) in slotTemplates },
+            needsSlot = { reading -> needed(reading).isNotEmpty() },
+            leavesOutItem = { reading ->
+                val spec = slots[reading.toolId].orEmpty()
+                needed(reading).any { it !in reading.params && spec[it]?.type == SlotType.ENUM }
+            },
+            isWhole = { reading ->
+                val spec = slots[reading.toolId].orEmpty()
+                reading.missing.all { spec[it]?.type == SlotType.DATETIME }
+            },
             recognizeSpan = { text, context -> recognizeRanked(text, context) },
             hasTriggers = this.intents.any { it.kind == IntentKind.TRIGGER },
         )
@@ -175,6 +197,36 @@ class RuleRecognizer @JvmOverloads constructor(
         val kinds = context.kinds?.let { it intersect SINGLE_KINDS } ?: SINGLE_KINDS
         val single = if (kinds.isEmpty()) emptyList() else recognizeRanked(text, context.copy(kinds = kinds))
         return compound.recognize(text, context, single.firstOrNull())
+    }
+
+    override fun readAs(toolId: String, text: String, context: RecognitionContext): Interpretation? {
+        val index = intents.indexOfFirst { it.toolId == toolId }
+        val intent = intents.getOrNull(index) ?: return null
+        val values = SpokenValues(matchContext(latticeBuilder.build(text), context), intentScope[index], context.known)
+        val params = values.of(intent.slots)
+        // "תחשיכי את הפנס" is about the flashlight, and which way is not known: it is asked, and the tool's default
+        // ("פנס" alone turns it on) does not answer it. A value that may come instead does ("בהירות 40").
+        val command = commandSlots[toolId]?.takeIf { it !in params }
+            ?.takeIf { params.keys.all { name -> intent.slots.getValue(name).required } }
+        val missing = intent.slots.filter { (name, spec) -> spec.required && name !in params }.keys.toList()
+        return Interpretation(toolId, params, 0.0, Source.MODEL, missing = missing + listOfNotNull(command))
+    }
+
+    /**
+     * The slot of a tool that is the command itself, for the tools that can do without it: the {state} of "{state} [את]
+     * <torch_word>", whose list has "תדליק" and "תכבה".
+     */
+    private val commandSlots: Map<String, String> by lazy {
+        val slots = HashMap<String, String>()
+        for (t in templates) {
+            for (id in t.start.next) {
+                val node = t.nodes[id]
+                val spec = node.slot?.takeIf { it.type == SlotType.ENUM && !it.required } ?: continue
+                val list = parsers[t.scope].enumMatcher(spec.list)?.vocabulary.orEmpty()
+                if (list.any { it in commandForms }) slots.putIfAbsent(intents[t.intentIndex].toolId, node.slotName)
+            }
+        }
+        slots
     }
 
     /** Ranked interpretations of [text] (keyboard-layout fallback included). */
@@ -194,7 +246,8 @@ class RuleRecognizer @JvmOverloads constructor(
             .take(context.maxResults.coerceAtLeast(1))
             // What was left out is read only for the readings returned: every tool has a best reading, and parsing
             // their skipped words as values for all of them costs more than the matching itself.
-            .map { r -> r.interpretation.copy(unparsed = r.match.skipped.mapNotNull { meaningful(it) }) }
+            .map { r -> r.interpretation.copy(unparsed = r.match.skipped.mapNotNull { meaningful(it) }) to r.intent }
+            .map { (reading, intent) -> WhenInText.move(reading, intent.slots, text, context.now) }
     }
 
     /**
@@ -232,8 +285,7 @@ class RuleRecognizer @JvmOverloads constructor(
     private fun matchAll(text: String, context: RecognitionContext): List<Ranked> {
         val lattice = latticeBuilder.build(text)
         if (lattice.tokens.none { it.type != TokenType.PUNCT }) return emptyList()
-        val ctx = MatchContext(lattice, context.now, parsers, fuzzy, commandForms, negations, context.apps)
-        val matcher = Matcher(ctx)
+        val matcher = Matcher(matchContext(lattice, context))
         val bestByIntent = HashMap<Int, TemplateMatch>()
         val candidates = candidates(lattice, prefilterFor(context.kinds))
         var ti = candidates.nextSetBit(0)
@@ -242,7 +294,7 @@ class RuleRecognizer @JvmOverloads constructor(
             val intent = intents[t.intentIndex]
             // A template that is only an app slot reads nothing when the device's apps are not known.
             if ((context.kinds == null || intent.kind in context.kinds) && !(t.onlyApp && context.apps.isEmpty)) {
-                val m = matcher.match(t)?.let { known(it, intent, context) }
+                val m = matcher.match(t)?.let { known(said(it, intent), intent, context) }
                 if (m != null) {
                     val prev = bestByIntent[t.intentIndex]
                     if (prev == null || compareMatches(m, prev) < 0) bestByIntent[t.intentIndex] = m
@@ -251,6 +303,17 @@ class RuleRecognizer @JvmOverloads constructor(
             ti = candidates.nextSetBit(ti + 1)
         }
         return bestByIntent.map { (i, m) -> Ranked(toInterpretation(intents[i], m), m, intents[i]) }
+    }
+
+    private fun matchContext(lattice: Lattice, context: RecognitionContext) =
+        MatchContext(lattice, context.now, parsers, fuzzy, commandForms, negations, context.apps, verbsOf, places)
+
+    /** [m], lower when it lacks a value that the request has to say, for the tool has no question for it. */
+    private fun said(m: TemplateMatch, intent: IntentSpec): TemplateMatch {
+        val unsaid = intent.slots.any { (name, spec) ->
+            spec.required && !spec.asked && m.captures.none { it.name == name }
+        }
+        return if (unsaid) m.withScore(m.score * UNSAID_VALUE) else m
     }
 
     /**
@@ -311,6 +374,7 @@ class RuleRecognizer @JvmOverloads constructor(
                 m.freeWords,
                 m.literalWords,
                 listItems = listItems(m),
+                whole = m.whole,
             ),
         )
     }
@@ -338,17 +402,20 @@ class RuleRecognizer @JvmOverloads constructor(
 
     /**
      * The part of a skipped run of words that carries a value (U12): a duration, a time, a date or a number
-     * ("לעשרים דקות", "בשמונה", "ביום ראשון", "3"), as said. Null when the run is only words with no value.
+     * ("לעשרים דקות", "בשמונה", "לפני שמונה", "ביום ראשון", "3"), or where a trip starts ("מתל אביב"), as said. Null when
+     * the run is only words with no value.
      */
     private fun meaningful(run: List<String>): String? {
         for (len in run.size downTo 1) {
             for (from in 0..run.size - len) {
                 val words = run.subList(from, from + len)
                 val text = words.joinToString(" ")
-                if (MeaningfulWords.isValue(text)) return text
+                if (MeaningfulWords.isValue(text) || (len > 1 && WhenWords.say(words))) return text
             }
         }
-        return null
+        val keys = run.map { HebrewNormalizer.key(it) }
+        val from = keys.indices.firstOrNull { places.placeAfterFrom(keys, it) > 0 } ?: return null
+        return run.subList(from, from + places.placeAfterFrom(keys, from)).joinToString(" ")
     }
 
     /** The prefilter of the templates of [kinds], or of all of them. */
@@ -561,6 +628,9 @@ class RuleRecognizer @JvmOverloads constructor(
 
         /** The score of a reading whose value is no name of its kind, of those the device knows (U64). */
         const val UNKNOWN_NAME = 0.95
+
+        /** The score of a reading that lacks a value which only the request can give ([SlotSpec.asked]). */
+        const val UNSAID_VALUE = 0.8
 
         /** Template words of a reading that is only a verb and a name ("תפעילו את …"). */
         private const val NAME_ONLY_WORDS = 2

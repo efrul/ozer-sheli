@@ -159,6 +159,7 @@ class LockedPhoneTest {
             "איפה אני",
             // Written down there, and shown only on an unlocked phone.
             "תזכור איפה חניתי",
+            "תקבע לי פגישה עם רונית מחר בעשר",
         )
         for (text in open) {
             val answer = ask(text)
@@ -187,7 +188,7 @@ class LockedPhoneTest {
         // received, or it sends something in their name; otherwise into this list.
         val open = setOf(
             "notes.create", "notes.open", "reminders.create", "reminder.notify",
-            "lists.add", "lists.remove", "lists.create", "lists.clear_done",
+            "lists.add", "lists.remove", "lists.create", "lists.clear_done", "events.add",
             "assistant.undo", "assistant.repeat", "assistant.help",
             "torch.set", "volume.set", "volume.adjust", "ringer.set", "dnd.set", "brightness.set", "device.toggle",
             "battery.status", "storage.status", "settings.open", "media.control", "media.session",
@@ -195,6 +196,7 @@ class LockedPhoneTest {
             "location.here", "places.saved", "places.remember", "alarm.next",
             "transit.departures", "transit.nearby", "transit.route", "transit.line", "transit.dial",
             "app.query", "content.query", "stopwatch.start", "stopwatch.stop", "stopwatch.status",
+            "timers.start", "timers.stop", "timers.left",
             "automations.pause", "trigger.place", "condition.battery.below", "condition.charging",
             "condition.headphones", "condition.bluetooth", "condition.wifi", "condition.ringer",
         )

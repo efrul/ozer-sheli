@@ -61,14 +61,15 @@ fun CapabilityChecker.missing(requires: Requirements?, builtins: Set<String>): M
 }
 
 /**
- * Resolves entity params when a tool runs (pack-format.md §5.1): a place to `saved`, `lat` and `lon`; an app to
+ * Resolves entity params when a tool runs (pack-format.md §5.1): a place to `saved`, `where`, `lat` and `lon`; an app to
  * `package` and `label`; a user list to `id` and `name`. The app implements it from data on the device (saved places,
  * installed apps, lists), never from the network. Contacts are normally resolved by a pack step (`contacts.find`).
  */
 fun interface EntityResolver {
     /**
      * Fields of the entity of [type] that [query] (the spoken text) names, or null when nothing matches. Fields the
-     * plan already carries win over these, and `query` stays the spoken text. Exceptions count as no match.
+     * plan already carries win over these. The entity is still said as [query] (`{x}`), and [EntityValue.WHERE] is what
+     * `{x.query}` gives another app in its place. Exceptions count as no match.
      */
     suspend fun resolve(type: SlotType, query: String, context: BuiltinContext): Map<String, Any?>?
 }

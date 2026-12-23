@@ -6,4 +6,6 @@
     <color name="widget_preview_primary">#FFB1C5FF</color>
     <color name="widget_preview_on_primary">#FF002C71</color>
     <color name="widget_preview_container">#FF16428F</color>
+    <color name="widget_preview_holiday">#FF5D3D58</color>
+    <color name="widget_preview_shabbat">#FF12151B</color>
 </resources>

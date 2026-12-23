@@ -1,10 +1,8 @@
 package io.github.efrul.ozersheli.ui.actions
 
-import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,11 +11,11 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -26,8 +24,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,28 +33,44 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.data.action.Action
 import io.github.efrul.ozersheli.data.action.ActionCatalog
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.action.ShowWhen
+import io.github.efrul.ozersheli.designsystem.component.GroupRow
 import io.github.efrul.ozersheli.designsystem.component.IconContainer
+import io.github.efrul.ozersheli.designsystem.component.RowGroup
+import io.github.efrul.ozersheli.designsystem.component.ShortcutPicture
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
+import io.github.efrul.ozersheli.designsystem.icon.ShortcutIcon
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
-import io.github.efrul.ozersheli.platform.HebrewDates
+import io.github.efrul.ozersheli.engine.AutomationTool
+import io.github.efrul.ozersheli.platform.Access
+import io.github.efrul.ozersheli.ui.automations.IfPanel
+import io.github.efrul.ozersheli.ui.automations.Preview
+import io.github.efrul.ozersheli.ui.common.AccessRow
+import io.github.efrul.ozersheli.ui.common.ActionIcon
 import io.github.efrul.ozersheli.ui.common.ConnectedChoice
 import io.github.efrul.ozersheli.ui.common.OzerSnackbarHost
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import io.github.efrul.ozersheli.ui.common.SectionTitle
-import java.time.LocalTime
+import io.github.efrul.ozersheli.ui.common.typingArea
+import io.github.efrul.ozersheli.ui.home.call
+import io.github.efrul.ozersheli.ui.icons.IconPanel
+import kotlinx.serialization.json.JsonObject
 
 /** What the editor does with its buttons. */
 data class ActionEditActions(
     val onName: (String) -> Unit = {},
+    val onIcon: (ShortcutIcon) -> Unit = {},
     val onChoose: (Action) -> Unit = {},
     val onRequest: (String) -> Unit = {},
     val onSwitchMode: (Boolean?) -> Unit = {},
@@ -66,6 +78,9 @@ data class ActionEditActions(
     val onInTile: (Boolean) -> Unit = {},
     val onInShortcut: (Boolean) -> Unit = {},
     val onShowWhen: (ShowWhen) -> Unit = {},
+    /** Asks for what the condition of "מתי להציע" needs. */
+    val onGrant: (Access) -> Unit = {},
+    val preview: Preview = { null },
     val onTry: () -> Unit = {},
     val onTried: () -> Unit = {},
     val onSave: () -> Unit = {},
@@ -75,13 +90,15 @@ data class ActionEditActions(
 
 /**
  * The editor of a personal action (U17, docs/design/screens.md §17, sketch `action-edit`): what happens, with
- * "ניסיון" that runs it without saving; its name; and where it is shown. "מתי להציג", the other places and a name
- * that is also a request come next (U17, U45).
+ * "ניסיון" that runs it without saving; its name; when it is suggested, with the conditions of automations, which come as
+ * [tools]; and where it is shown.
  */
 @Composable
-fun ActionEditScreen(draft: ActionDraft, actions: ActionEditActions) {
+fun ActionEditScreen(draft: ActionDraft, actions: ActionEditActions, tools: List<AutomationTool>? = null) {
     var choosing by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
+    var ruling by remember { mutableStateOf(false) }
+    var drawing by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(draft.tried) {
         val tried = draft.tried ?: return@LaunchedEffect
@@ -109,6 +126,7 @@ fun ActionEditScreen(draft: ActionDraft, actions: ActionEditActions) {
                 .fillMaxSize()
                 .padding(padding)
                 .imePadding()
+                .typingArea()
                 .verticalScroll(rememberScrollState()),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -153,18 +171,34 @@ fun ActionEditScreen(draft: ActionDraft, actions: ActionEditActions) {
             }
 
             SectionTitle(stringResource(R.string.action_edit_name))
-            OutlinedTextField(
-                value = draft.name,
-                onValueChange = actions.onName,
-                singleLine = true,
-                supportingText = { Text(stringResource(R.string.action_edit_name_hint)) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = OzerTheme.spacing.screen),
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
+            ) {
+                val icon = stringResource(R.string.action_edit_icon, stringResource(draft.drawn.label))
+                ShortcutPicture(
+                    icon = draft.drawn,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button) { drawing = true }
+                        .semantics { contentDescription = icon },
+                )
+                OutlinedTextField(
+                    value = draft.name,
+                    onValueChange = actions.onName,
+                    singleLine = true,
+                    supportingText = { Text(stringResource(R.string.action_edit_name_hint)) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
 
             SectionTitle(stringResource(R.string.action_edit_when))
-            WhenChoice(draft.showWhen, actions.onShowWhen)
+            WhenChoice(
+                draft = draft,
+                onPick = { ruling = true },
+                onClear = { actions.onShowWhen(ShowWhen.Always) },
+                onGrant = actions.onGrant,
+            )
 
             SectionTitle(stringResource(R.string.action_edit_where))
             PlaceRow(stringResource(R.string.action_edit_in_quick), draft.inQuick, onChange = actions.onInQuick)
@@ -210,6 +244,29 @@ fun ActionEditScreen(draft: ActionDraft, actions: ActionEditActions) {
                 actions.onRequest("")
             },
             onDismiss = { choosing = false },
+        )
+    }
+    if (drawing) {
+        IconPanel(
+            chosen = draft.drawn,
+            onPick = { icon ->
+                drawing = false
+                actions.onIcon(icon)
+            },
+            onDismiss = { drawing = false },
+        )
+    }
+    if (ruling) {
+        IfPanel(
+            tools = tools,
+            current = draft.showWhen.call(),
+            preview = actions.preview,
+            onPick = { call ->
+                ruling = false
+                actions.onShowWhen(ShowWhen.of(call.call, JsonObject(call.args)))
+            },
+            onDismiss = { ruling = false },
+            title = stringResource(R.string.action_edit_when),
         )
     }
     if (deleting) {
@@ -338,66 +395,26 @@ private fun PickRow(label: String, icon: String, onClick: () -> Unit) {
 }
 
 /**
- * "מתי להציג" (docs/design/screens.md §17): always, in hours, with headphones, in the car. A condition this version can't
- * edit is kept, and shown as "תנאי אחר". Zmanim and a place come with their conditions.
+ * "מתי להציע" (docs/design/screens.md §17): the condition in words, or that there is none. A tap opens the conditions of
+ * automations, and ✕ takes it out.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun WhenChoice(show: ShowWhen, onChange: (ShowWhen) -> Unit) {
-    var picking by remember { mutableStateOf<Boolean?>(null) }
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
-    ) {
-        WhenChip(R.string.action_when_always, show == ShowWhen.Always) { onChange(ShowWhen.Always) }
-        WhenChip(R.string.action_when_hours, show is ShowWhen.Hours) {
-            if (show !is ShowWhen.Hours) onChange(ShowWhen.Hours(DEFAULT_FROM, DEFAULT_TO))
-        }
-        WhenChip(R.string.action_when_headphones, show == ShowWhen.Headphones) { onChange(ShowWhen.Headphones) }
-        WhenChip(R.string.action_when_car, show == ShowWhen.Car) { onChange(ShowWhen.Car) }
-        if (show is ShowWhen.Other) WhenChip(R.string.action_when_other, selected = true) {}
-    }
-    when (show) {
-        is ShowWhen.Hours -> Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen),
-        ) {
-            Text(stringResource(R.string.action_when_from))
-            TextButton(onClick = { picking = true }) { Text(HebrewDates.time(show.from)) }
-            Text(stringResource(R.string.action_when_to))
-            TextButton(onClick = { picking = false }) { Text(HebrewDates.time(show.to)) }
-        }
-
-        is ShowWhen.Other -> Hint(stringResource(R.string.action_when_other_hint))
-
-        else -> Unit
-    }
-    if (show != ShowWhen.Always) Hint(stringResource(R.string.action_when_hint))
-    val from = picking
-    if (show is ShowWhen.Hours && from != null) {
-        val start = if (from) show.from else show.to
-        val state = rememberTimePickerState(start.hour, start.minute, is24Hour = true)
-        AlertDialog(
-            onDismissRequest = { picking = null },
-            confirmButton = {
-                TextButton(onClick = {
-                    val time = LocalTime.of(state.hour, state.minute)
-                    onChange(if (from) show.copy(from = time) else show.copy(to = time))
-                    picking = null
-                }) { Text(stringResource(R.string.action_ok)) }
+private fun WhenChoice(draft: ActionDraft, onPick: () -> Unit, onClear: () -> Unit, onGrant: (Access) -> Unit) {
+    val piece = draft.condition
+    RowGroup {
+        GroupRow(
+            title = piece?.text ?: stringResource(R.string.suggest_hide),
+            detail = stringResource(if (piece == null) R.string.action_when_none else R.string.action_when_hint),
+            plainIcon = piece?.icon ?: OzerIcons.Tune,
+            trailing = if (piece == null) {
+                null
+            } else {
+                { ActionIcon(OzerIcons.Close, stringResource(R.string.action_when_clear), onClear) }
             },
-            dismissButton = {
-                TextButton(onClick = { picking = null }) { Text(stringResource(R.string.action_cancel)) }
-            },
-            text = { TimePicker(state = state) },
+            onClick = onPick,
         )
+        if (draft.missing != null) AccessRow(draft.missing, granted = false, onGrant = onGrant)
     }
-}
-
-@Composable
-private fun WhenChip(@StringRes label: Int, selected: Boolean, onClick: () -> Unit) {
-    FilterChip(selected = selected, onClick = onClick, label = { Text(stringResource(label)) })
 }
 
 @Composable
@@ -409,7 +426,3 @@ private fun Hint(text: String) {
         modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen, vertical = 4.dp),
     )
 }
-
-/** "בשעות" starts as the evening, as in the sketch. */
-private val DEFAULT_FROM: LocalTime = LocalTime.of(19, 0)
-private val DEFAULT_TO: LocalTime = LocalTime.of(23, 0)

@@ -11,6 +11,7 @@
 | `repo/Repositories.kt` | `NotesRepository`, `RemindersRepository`, `ListsRepository`, `HistoryRepository`: מה שהמסכים וה-builtins משתמשים בו |
 | `repo/HebrewText.kt` | נרמול עברית לחיפוש ולהתאמה: בלי ניקוד ופיסוק, ו-"רשימת הקניות" → "קניות" |
 | `prefs/SettingsRepository.kt` | מראה (סגנון, צורות, מצב כהה), עוזר (מנוע דיבור, האזנה אוטומטית, היסטוריה), העיר לזמני היום, פעולות מוצמדות והגדרות העדכונים (אוטומטי / לשאול / כבוי, ערוץ, הורדה רק ב-Wi-Fi, מקור). המצב של הבודק עצמו (ETag, הבדיקה האחרונה) נשמר באפליקציה |
+| `prefs/SavedPlaces.kt` | מקום שמור (`SavedPlace`): הבית, העבודה ומה שנוסף, כל אחד עם כתובת, מיקום או שניהם. `SettingsRepository.places` נותן את כולם, ו-`savePlace` ו-`removePlace` משנים |
 | `suggest/` | הצעות חכמות אופליין: `SuggestionRanker`, `SuggestionCatalog`, `SuggestionFeed`. Kotlin טהור, בלי `android.*` |
 
 הסכמה של Room נשמרת ב-[schemas/](schemas/) (‏`exportSchema`), כדי שכל שינוי יגיע עם migration ובדיקה.
@@ -31,6 +32,11 @@
   או שולחות משהו חדש בכל פעם (`*.create`, `*.add`, `*.send`…), תשובות לשאלת המשך, ובקשות לעוזר עצמו. ניסוח שנלמד לכלי
   פשוט (פנס, סוללה, סדר היום, מוזיקה) מחליף את פעולת הפתיחה שלו.
 - **מוצמדות** (`SettingsRepository.pinnedSuggestions`) תמיד ראשונות, לפי סדר ההצמדה.
+- **לפי תנאי** (`SuggestionRules`, האפליקציה מממשת): פעולה שנבחר לה תנאי ב"מתי להציע" מוצעת רק כשהוא מתקיים, ואז לפני כל
+  השאר. התנאים של פעולות אישיות נשמרים איתן, ושל שאר הפעולות ב-`SettingsRepository.suggestionRules`. "לא להציע"
+  (`hiddenSuggestions`) גובר על תנאי. `SuggestionFeed.observeChoices` אומר לכל פעולה מתי היא מוצעת, למסך שבו קובעים את זה.
+- **מה שיש לו מה לעשות בטלפון** (`SuggestionFit`, האפליקציה מממשת): בלי זה הצעה לא מוצגת, חוץ ממוצמדת. מה שלוקח זמן לדעת
+  מוצג עד שיודעים שהוא לא מתאים.
 
 לכל הצעה יש הסבר קצר בעברית (`RankedSuggestion.explanation`), שתי הסיבות החזקות: "השתמשתם בזה 5 פעמים בחודש האחרון ·
 בדרך כלל בשעה הזו". `SuggestionFeed.find(id)` מאפשר לווידג'ט להעביר רק מזהה, כך שהקשה מריצה רק מה שהדירוג מציע.

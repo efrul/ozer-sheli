@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.executors
 
+import io.github.efrul.ozersheli.skills.ParamValues
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -81,7 +82,7 @@ internal object Args {
     }
 
     fun parseInstant(text: String, now: LocalDateTime, zone: ZoneId): Instant? {
-        val s = text.trim()
+        val s = ParamValues.withoutCalendar(text.trim())
         if (s.isEmpty()) return null
         s.toLongOrNull()?.takeIf { it > 100_000_000_000L }?.let { return Instant.ofEpochMilli(it) }
         return tryParse { OffsetDateTime.parse(s).toInstant() }

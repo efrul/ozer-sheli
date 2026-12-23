@@ -40,28 +40,28 @@ object ActionCatalog {
     val battery = Action(BATTERY, "סוללה", "battery", ActionDoes.Say("כמה סוללה נשארה?"))
     val agenda = Action(AGENDA, "סדר היום", "agenda", ActionDoes.Say("מה יש לי לעשות היום?"))
     val alarm = Action(ALARM, "שעון מעורר", "alarm", ActionDoes.Type("שעון מעורר ל"))
-    val media = Action(MEDIA, "מוזיקה", "music", ActionDoes.Say("המשך לנגן"))
+    val media = Action(MEDIA, "מוזיקה", "play", ActionDoes.Say("המשך לנגן"))
 
     /** The zmanim screen (U23), which shows the coming candle lighting too. */
     val shabbat = Action(SHABBAT, "זמני שבת", "candle", ActionDoes.OpenScreen(AppScreen.ZMANIM))
 
     /** The zmanim of the day (U23). */
     val zmanim = Action(ZMANIM, "זמני היום", "zmanim", ActionDoes.OpenScreen(AppScreen.ZMANIM))
-    val stopwatch = Action(STOPWATCH, "סטופר", "timer", ActionDoes.OpenScreen(AppScreen.STOPWATCH))
+    val stopwatch = Action(STOPWATCH, "סטופר", "stopwatch", ActionDoes.OpenScreen(AppScreen.STOPWATCH))
 
     val wifi = Action(WIFI, "וויפי", "wifi", ActionDoes.Toggle(Switch.WIFI))
     val bluetooth = Action(BLUETOOTH, "בלוטות׳", "bluetooth", ActionDoes.Toggle(Switch.BLUETOOTH))
     val airplane = Action(AIRPLANE, "מצב טיסה", "airplane", ActionDoes.Toggle(Switch.AIRPLANE))
 
-    val notes = Action(NOTES, "פתקים", "note", ActionDoes.OpenScreen(AppScreen.NOTES))
-    val reminders = Action(REMINDERS, "תזכורות", "reminder", ActionDoes.OpenScreen(AppScreen.REMINDERS))
+    val notes = Action(NOTES, "פתקים", "notes", ActionDoes.OpenScreen(AppScreen.NOTES))
+    val reminders = Action(REMINDERS, "תזכורות", "reminders", ActionDoes.OpenScreen(AppScreen.REMINDERS))
     val lists = Action(LISTS, "רשימות", "list", ActionDoes.OpenScreen(AppScreen.LISTS))
     val automations = Action(AUTOMATIONS, "אוטומציות", "automation", ActionDoes.OpenScreen(AppScreen.AUTOMATIONS))
     val history = Action(HISTORY, "היסטוריה", "history", ActionDoes.OpenScreen(AppScreen.HISTORY))
     val calendar = Action(CALENDAR, "יומן", "calendar", ActionDoes.OpenScreen(AppScreen.CALENDAR))
 
     /** They listen for one tool (U35): what is said is the note, the contact or the song, and nothing else. */
-    val dictate = Action(DICTATE, "הכתבה", "mic", ActionDoes.Listen("notes.create"))
+    val dictate = Action(DICTATE, "הכתבה", "dictate", ActionDoes.Listen("notes.create"))
     val dial = Action(DIAL, "חיוג", "call", ActionDoes.Listen("phone.call"))
     val song = Action(SONG, "שיר", "music", ActionDoes.Listen("music.play"))
 

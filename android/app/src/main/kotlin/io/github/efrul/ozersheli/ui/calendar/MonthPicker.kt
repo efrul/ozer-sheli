@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,7 +44,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -59,13 +59,12 @@ import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.builtins.HebrewDateParts
 import io.github.efrul.ozersheli.builtins.HebrewDates
 import io.github.efrul.ozersheli.builtins.HebrewYearly
+import io.github.efrul.ozersheli.data.prefs.CalendarDates
 import io.github.efrul.ozersheli.designsystem.component.rowDetailStyle
 import io.github.efrul.ozersheli.designsystem.component.rowTitleStyle
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
-import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.ui.common.OzerMenu
-import io.github.efrul.ozersheli.ui.common.PanelButtons
 import io.github.efrul.ozersheli.ui.common.SIDE_CHOICE_HEIGHT
 import io.github.efrul.ozersheli.ui.common.SideChoice
 import java.time.LocalDate
@@ -73,14 +72,15 @@ import java.time.YearMonth
 
 /**
  * The choice that the calendar's title opens, right under it: by the Hebrew or the Gregorian month, the year, one of
- * its months, or a date ([DateChoice]). [onPick] gets the day to go to: the first of the month, or today when it is in
- * it.
+ * its months, or a date ([DatePanel]). [onPick] gets the day to go to: the first of the month, or today when it is in
+ * it. A calendar that shows one kind of dates has nothing to turn to. [onSettings] opens what the calendar shows.
  */
 @Composable
 internal fun MonthPicker(
     view: CalendarView,
     onBasis: (MonthBasis) -> Unit,
     onPick: (LocalDate) -> Unit,
+    onSettings: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val basis = view.month.basis
@@ -88,14 +88,21 @@ internal fun MonthPicker(
     var year by rememberSaveable(basis, view.month.anchor) {
         mutableIntStateOf(CalendarModel.year(basis, view.month.anchor))
     }
+    val both = view.shown == CalendarDates.BOTH
     var byDate by rememberSaveable { mutableStateOf(false) }
+    if (byDate) {
+        DatePanel(
+            start = view.selected,
+            today = view.today,
+            asking = DateAsking(dates, hebrew = basis == MonthBasis.HEBREW),
+            onDate = onPick,
+            onDismiss = onDismiss,
+        )
+        return
+    }
     TopPanel(onDismiss, stringResource(R.string.calendar_pick)) {
-        if (byDate) {
-            DateChoice(basis, view.selected, dates, onBasis, onPick, onCancel = onDismiss)
-            return@TopPanel
-        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BasisChoice(basis, onBasis, Modifier.weight(1f))
+            if (both) BasisChoice(basis, onBasis, Modifier.weight(1f))
             Row(
                 modifier = Modifier
                     .weight(1.05f)
@@ -123,7 +130,7 @@ internal fun MonthPicker(
             CalendarModel.months(basis, year, dates).chunked(MONTHS_IN_ROW).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     row.forEach { month ->
-                        MonthTile(month, chosen = month.first == view.month.anchor, Modifier.weight(1f)) {
+                        MonthTile(month, both, chosen = month.first == view.month.anchor, Modifier.weight(1f)) {
                             val holdsToday = view.today in CalendarModel.range(basis, month.first)
                             onPick(if (holdsToday) view.today else month.first)
                         }
@@ -133,26 +140,35 @@ internal fun MonthPicker(
                 }
             }
         }
-        Surface(
-            onClick = { byDate = true },
-            shape = OzerTheme.shapes.button,
-            color = MaterialTheme.colorScheme.primaryContainer,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 10.dp)
-                .semantics { role = Role.Button },
+        Row(
+            modifier = Modifier.padding(top = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(
-                modifier = Modifier.heightIn(min = 50.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally),
+            Surface(
+                onClick = { byDate = true },
+                shape = OzerTheme.shapes.button,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { role = Role.Button },
             ) {
-                Icon(painterResource(OzerIcons.Month), contentDescription = null, modifier = Modifier.size(20.dp))
-                Text(
-                    stringResource(R.string.calendar_go_to_date),
-                    style = rowTitleStyle.copy(fontWeight = FontWeight.Medium),
-                )
+                Row(
+                    modifier = Modifier.heightIn(min = 50.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally),
+                ) {
+                    Icon(painterResource(OzerIcons.Month), contentDescription = null, modifier = Modifier.size(20.dp))
+                    Text(
+                        stringResource(R.string.calendar_go_to_date),
+                        style = rowTitleStyle.copy(fontWeight = FontWeight.Medium),
+                    )
+                }
             }
+            FilledTonalIconButton(
+                onClick = onSettings,
+                shape = OzerTheme.shapes.button,
+                modifier = Modifier.size(50.dp),
+            ) { Icon(painterResource(OzerIcons.Settings), stringResource(R.string.calendar_settings)) }
         }
     }
 }
@@ -203,7 +219,13 @@ internal fun BasisChoice(basis: MonthBasis, onBasis: (MonthBasis) -> Unit, modif
 }
 
 @Composable
-private fun MonthTile(month: MonthOption, chosen: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun MonthTile(
+    month: MonthOption,
+    both: Boolean,
+    chosen: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
@@ -223,62 +245,16 @@ private fun MonthTile(month: MonthOption, chosen: Boolean, modifier: Modifier = 
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(month.name, style = rowTitleStyle.copy(fontSize = 14.sp, lineHeight = 17.sp), maxLines = 1)
-            Text(
-                month.other,
-                style = rowDetailStyle.copy(fontSize = 11.sp, lineHeight = 14.sp),
-                color = if (chosen) colors.onPrimary else colors.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-/** Goes to a date, by its day, month and year in either calendar; the date in the other calendar shows under them. */
-@Composable
-private fun DateChoice(
-    basis: MonthBasis,
-    start: LocalDate,
-    dates: HebrewDates,
-    onBasis: (MonthBasis) -> Unit,
-    onPick: (LocalDate) -> Unit,
-    onCancel: () -> Unit,
-) {
-    var date by rememberSaveable { mutableStateOf(start) }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            stringResource(R.string.calendar_go_to_date),
-            style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp, fontWeight = FontWeight.SemiBold),
-            modifier = Modifier
-                .padding(start = 6.dp, top = 4.dp)
-                .semantics { heading() },
-        )
-        BasisChoice(basis, onBasis, Modifier.fillMaxWidth())
-        DateParts(basis, date, dates, onDate = { date = it })
-        Column(Modifier.padding(horizontal = 6.dp)) {
-            Text(
-                if (basis == MonthBasis.HEBREW) {
-                    gregorianDate(date)
-                } else {
-                    stringResource(
-                        R.string.calendar_hebrew_day,
-                        HebrewText.weekday(date),
-                        dates.format(date, withYear = true),
-                    )
-                },
-                style = rowTitleStyle.copy(fontWeight = FontWeight.SemiBold),
-            )
-            dates.holiday(date)?.let {
-                Text(it, style = rowDetailStyle, color = MaterialTheme.colorScheme.tertiary)
+            if (both) {
+                Text(
+                    month.other,
+                    style = rowDetailStyle.copy(fontSize = 11.sp, lineHeight = 14.sp),
+                    color = if (chosen) colors.onPrimary else colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
-        PanelButtons(
-            confirm = stringResource(R.string.calendar_go),
-            dismiss = stringResource(R.string.event_cancel),
-            onConfirm = { onPick(date) },
-            onDismiss = onCancel,
-            inset = false,
-        )
     }
 }
 

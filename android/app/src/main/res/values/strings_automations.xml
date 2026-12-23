@@ -87,8 +87,8 @@
     <!-- %1$s: "כשמנתקים אוזניות", %2$s: "תזכורת: לקחת כביסה". -->
     <string name="automation_restore_not">%1$s. לא יחזור: %2$s</string>
     <string name="automation_once">פעם אחת, %1$s</string>
-    <string name="automation_home_unknown">המקום של הבית עוד לא שמור</string>
-    <string name="automation_work_unknown">המקום של העבודה עוד לא שמור</string>
+    <!-- %1$s: "הבית", "סבתא". -->
+    <string name="automation_place_unknown">עוד לא שמור איפה %1$s</string>
     <string name="automation_place_how">אפשר לשמור אותו בלחיצה, כשנמצאים שם</string>
     <string name="automation_place_save">שמירה</string>
     <!-- A row of a condition's small sheet that turns it over. %1$s: "לא בשבת או בחג". -->
@@ -114,11 +114,7 @@
     <string name="pick_zman">זמני היום</string>
     <string name="pick_zman_title">לפי איזה זמן?</string>
     <string name="pick_arrive">מגיעים</string>
-    <string name="pick_arrive_home">הביתה</string>
-    <string name="pick_arrive_work">לעבודה</string>
     <string name="pick_leave">יוצאים</string>
-    <string name="pick_leave_home">מהבית</string>
-    <string name="pick_leave_work">מהעבודה</string>
     <string name="pick_car">רכב</string>
     <string name="pick_car_in">נכנסים לרכב</string>
     <string name="pick_car_out">יוצאים מהרכב</string>
@@ -165,11 +161,31 @@
     <string name="pick_words">לכתוב במילים</string>
     <string name="pick_words_add">הוספה</string>
     <string name="pick_words_unclear">את זה לא הבנתי כפעולה אחת שלמה. אפשר לנסח אחרת, עם כל הפרטים.</string>
-    <string name="pick_sunrise">זריחה</string>
-    <string name="pick_sunset">שקיעה</string>
+    <!-- The times of the day, in the parts that the picker lists them by. -->
+    <string name="pick_zman_shabbat">שבת וחג</string>
     <string name="pick_candles">הדלקת נרות</string>
-    <string name="pick_havdalah">צאת שבת</string>
+    <string name="pick_havdalah">צאת שבת או חג</string>
+    <string name="pick_zman_morning">בבוקר</string>
+    <string name="pick_alot">עלות השחר</string>
+    <string name="pick_misheyakir">משיכיר</string>
+    <string name="pick_sunrise">זריחה</string>
+    <string name="pick_sof_shma">סוף זמן קריאת שמע</string>
+    <string name="pick_sof_tefila">סוף זמן תפילה</string>
+    <string name="pick_zman_noon">בצהריים</string>
+    <string name="pick_chatzot">חצות היום</string>
+    <string name="pick_mincha_gedola">מנחה גדולה</string>
+    <string name="pick_mincha_ketana">מנחה קטנה</string>
+    <string name="pick_plag">פלג המנחה</string>
+    <string name="pick_zman_night">בערב ובלילה</string>
+    <string name="pick_sunset">שקיעה</string>
     <string name="pick_tzeit">צאת הכוכבים</string>
+    <string name="pick_tzeit_rt">צאת הכוכבים לרבנו תם</string>
+    <string name="pick_chatzot_layla">חצות הלילה</string>
+    <string name="pick_zman_fast">צום</string>
+    <string name="pick_fast_start">תחילת הצום</string>
+    <string name="pick_fast_end">סוף הצום</string>
+    <string name="pick_opinion_mga">לפי המג״א</string>
+    <string name="pick_opinion_gra">לפי הגר״א</string>
     <!-- %1$s: "מחר ב-07:00". -->
     <string name="pick_next">בפעם הבאה: %1$s</string>
 

@@ -17,7 +17,7 @@ import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * Reads a YAML document. JSON is YAML too, and is what the app has at startup: a pack's `lexicon.he` section, and the
- * files its build prepares (ADR-0021). The JSON reader takes a small part of the time.
+ * files its build prepares (ADR-0022). The JSON reader takes a small part of the time.
  */
 internal object YamlSource {
     /**

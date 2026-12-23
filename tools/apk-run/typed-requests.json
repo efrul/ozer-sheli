@@ -21,7 +21,7 @@
         },
         {
           "op": "assert_text",
-          "contains": "הוספתי לרשימת קניות: חלב וביצים"
+          "contains": "הוספתי לרשימת קניות\nחלב וביצים"
         },
         {
           "op": "wait",
@@ -58,7 +58,7 @@
         },
         {
           "op": "assert_text",
-          "contains": "כיוונתי תזכורת מחר ב-08:00: לקנות חלב"
+          "contains": "כיוונתי תזכורת מחר ב-08:00\nלקנות חלב"
         },
         {
           "op": "screenshot",
@@ -87,7 +87,7 @@
         },
         {
           "op": "assert_text",
-          "contains": "כיוונתי תזכורת כל שנה בכ״ו בטבת, ב-08:00: להתקשר לדודה רותי"
+          "contains": "כיוונתי תזכורת כל שנה בכ״ו בטבת, ב-08:00\nלהתקשר לדודה רותי"
         },
         {
           "op": "screenshot",
@@ -116,7 +116,7 @@
         },
         {
           "op": "assert_text",
-          "contains": "רשמתי: לקנות במבה"
+          "contains": "רשמתי\nלקנות במבה"
         },
         {
           "op": "screenshot",
@@ -145,11 +145,48 @@
         },
         {
           "op": "assert_text",
-          "contains": "15 כפול 4 = 60"
+          "contains": "עריכת הבקשה\n60\n"
         },
         {
           "op": "screenshot",
           "name": "typed-calculation"
+        }
+      ]
+    },
+    {
+      "name": "typed wording that only the learned layer knows",
+      "steps": [
+        {
+          "op": "launch_main"
+        },
+        {
+          "op": "wait",
+          "ms": 3000
+        },
+        {
+          "op": "click",
+          "text": "מה לעשות?"
+        },
+        {
+          "op": "set_text",
+          "desc": "הקלדת בקשה",
+          "value": "נגמר לנו החלב"
+        },
+        {
+          "op": "click",
+          "desc": "שליחה"
+        },
+        {
+          "op": "assert_text",
+          "contains": "התכוונתם"
+        },
+        {
+          "op": "assert_text",
+          "contains": "הוספה לרשימה"
+        },
+        {
+          "op": "screenshot",
+          "name": "typed-learned"
         }
       ]
     },
