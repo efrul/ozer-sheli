@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.assist.iconOf
+import io.github.efrul.ozersheli.automations.SaidCommands
 import io.github.efrul.ozersheli.builtins.Places
 import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.data.prefs.SavedPlace
@@ -214,6 +215,8 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
             "trigger.place.leave", "trigger.place.depart" -> OzerIcons.Door
 
             "trigger.charging", "trigger.charged" -> OzerIcons.Charging
+
+            SaidCommands.TOOL -> OzerIcons.Voice
 
             else -> deviceIcon(call.call)
         }

@@ -86,7 +86,7 @@ data class ActionDraft(
     fun action(): Action? = does?.let { Action(id.orEmpty(), name.trim(), drawn.id, it) }
 }
 
-class ActionEditViewModel(private val graph: AppGraph, id: String?, said: String? = null) : ViewModel() {
+class ActionEditViewModel(private val graph: AppGraph, id: String?) : ViewModel() {
     private val draft = MutableStateFlow(
         ActionDraft(
             id = id,
@@ -94,7 +94,7 @@ class ActionEditViewModel(private val graph: AppGraph, id: String?, said: String
             canPin = runCatching {
                 ActionPlaces.canPin(graph.context)
             }.getOrDefault(false),
-        ).withSaid(said),
+        ),
     )
     val state: StateFlow<ActionDraft> = draft.asStateFlow()
 
@@ -102,13 +102,6 @@ class ActionEditViewModel(private val graph: AppGraph, id: String?, said: String
     val tools: StateFlow<List<AutomationTool>?> = flow {
         emit(runCatching { graph.engine.automationTools() }.getOrDefault(emptyList()))
     }.stateIn(viewModelScope, SharingStarted.Lazily, null)
-
-    /** A new action from "כשאני אומר [said]" (U57): its name, and the rest as a request in words. */
-    private fun ActionDraft.withSaid(said: String?): ActionDraft {
-        if (id != null || said == null) return this
-        val (name, request) = NamedRequest.split(NamedRequest.recover(graph.lastRequestText, said))
-        return copy(name = name, does = ActionDoes.Say(request))
-    }
 
     /** With the icon it was saved with, when that is a choice and not what fits it anyway. */
     private fun ActionDraft.withIcon(saved: String): ActionDraft {

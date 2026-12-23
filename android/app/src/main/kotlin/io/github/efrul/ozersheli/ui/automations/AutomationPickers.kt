@@ -157,12 +157,17 @@ fun IfPanel(
 
 /**
  * "מה לעשות?": a request in words, which [onWords] adds when it is understood as one step, and tiles for what is done
- * most.
+ * most. With [start] it opens on words that were not understood, to be put another way.
  */
 @Composable
-fun DoPanel(onPick: (PlanStep) -> Unit, onWords: suspend (String) -> Boolean, onDismiss: () -> Unit) {
-    var words by remember { mutableStateOf(TextFieldValue()) }
-    var unclear by remember { mutableStateOf(false) }
+fun DoPanel(
+    onPick: (PlanStep) -> Unit,
+    onWords: suspend (String) -> Boolean,
+    onDismiss: () -> Unit,
+    start: String = "",
+) {
+    var words by remember { mutableStateOf(TextFieldValue(start, TextRange(start.length))) }
+    var unclear by remember { mutableStateOf(start.isNotEmpty()) }
     val focus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current

@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.res.stringResource
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.automations.SaidCommands
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.engine.AutomationTool
 import io.github.efrul.ozersheli.engine.PlanCall
@@ -121,6 +122,10 @@ object AutomationTiles {
         Own(PartTile(TileLabel(label), icon, Opens.Part(PlanCall(tool))), tool)
 
     private val TRIGGERS = listOf(
+        Own(
+            PartTile(TileLabel(R.string.pick_said), OzerIcons.Voice, Opens.Part(PlanCall(SaidCommands.TOOL))),
+            SaidCommands.TOOL,
+        ),
         Own(PartTile(TileLabel(R.string.pick_clock), OzerIcons.Schedule, Opens.Clock), "trigger.time.at"),
         Own(PartTile(TileLabel(R.string.pick_zman), OzerIcons.Candle, Opens.Zman), "trigger.zmanim"),
         place(R.string.pick_arrive, OzerIcons.Place, ARRIVE),

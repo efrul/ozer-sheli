@@ -424,6 +424,7 @@
     <string name="automation_working">הפעלת אוטומציה…</string>
     <string name="automations_arming">תזמון אוטומציות…</string>
     <string name="create_automation">אוטומציה</string>
+    <string name="create_command">פקודה</string>
     <string name="channel_listening">האזנה ברקע</string>
     <string name="channel_listening_description">התראה קבועה בזמן שאוטומציות מחכות לסוללה, לטעינה, לאוזניות או לוויפי, כשעוזר שלי אינו העוזר של המערכת</string>
     <string name="listening_title">האזנה לטלפון בשביל אוטומציות</string>

@@ -356,7 +356,11 @@ class AssistantControllerTest {
         runTest {
             val engine = FakeEngine()
             val speech = FakeSpeech()
-            val c = controller(engine, speech, listenAfterQuestion = { false })
+            val asked = mutableListOf<String>()
+            val c = controller(engine, speech, listenAfterQuestion = { false }, byName = { request ->
+                asked += request.text
+                null
+            })
 
             engine.next = Response.NeedsInput("מה לנגן?", "query")
             c.startListening("music.play")
@@ -374,6 +378,7 @@ class AssistantControllerTest {
             advanceUntilIdle()
 
             assertEquals(listOf("music.play", "music.play", null), engine.requests.map { it.tool })
+            assertEquals("a song by the words of a command is still a song", listOf("מה השעה"), asked)
 
             c.startListening("phone.call")
             c.reset()

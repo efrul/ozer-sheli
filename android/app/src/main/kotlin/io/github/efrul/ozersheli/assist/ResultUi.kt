@@ -260,6 +260,7 @@ object ChipKeys {
     const val TYPE = "type:"
     const val OTHER = "other"
     const val CREATE_AUTOMATION = "create:automation"
+    const val CREATE_COMMAND = "create:command"
     const val CREATE_LIST = "create:list"
     const val CREATE_EVENT = "create:event"
     const val CREATE_REMINDER = "create:reminder"

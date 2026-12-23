@@ -8,6 +8,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.automations.SaidCommands
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.prefs.CalendarSettings
@@ -128,7 +129,7 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         val on = automations.filter { it.enabled }
         state.copy(
             placesWaitedFor = automations.mapNotNull { pieces.of(it).place }.groupingBy { it }.eachCount(),
-            automationsOn = on.size,
+            automationsOn = on.count { !SaidCommands.isCommand(it) },
             automationsMissing = on.count { automation ->
                 pieces.of(automation).access.any { !it.granted(graph.context, graph.capabilities) }
             },

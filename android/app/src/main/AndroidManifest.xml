@@ -179,7 +179,7 @@
               of the packs, by intents restricted to this package: automations.open of core.automation, skills.open and
               screens.open of core.assistant, calendar.open of core.calendar and zmanim.open of core.hebcal, the last
               two and the month widget with a date (ISO) and no other data. NEW_ACTION from the action.create tool of
-              core.assistant: the action editor with a name and a request; nothing is saved until "שמירה" there.
+              core.assistant: the page of a new command, with what was said of it; nothing is saved until "שמירה" there.
             -->
             <intent-filter>
                 <action android:name="io.github.efrul.ozersheli.action.OPEN_LIST" />

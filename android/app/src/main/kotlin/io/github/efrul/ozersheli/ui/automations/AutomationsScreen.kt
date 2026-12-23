@@ -26,6 +26,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.automations.SaidCommands
 import io.github.efrul.ozersheli.designsystem.component.GroupRow
 import io.github.efrul.ozersheli.designsystem.component.GroupSplitRow
 import io.github.efrul.ozersheli.designsystem.component.GroupSwitchRow
@@ -56,6 +57,8 @@ data class AutomationsActions(
     val onListen: (Boolean) -> Unit = {},
     /** The page of a new automation, empty. */
     val onNew: () -> Unit = {},
+    /** The page of a new command, empty. */
+    val onNewCommand: () -> Unit = {},
     /** A ready idea (U44): the page, filled with its sentence. */
     val onIdea: (String) -> Unit = {},
     val onMessageShown: () -> Unit = {},
@@ -84,6 +87,13 @@ internal enum class AutomationIdea(
     @param:DrawableRes val icon: Int,
     val trigger: String,
 ) {
+    GOOD_NIGHT(
+        R.string.automation_idea_said_when,
+        R.string.automation_idea_said_do,
+        R.string.automation_idea_said,
+        OzerIcons.Voice,
+        SaidCommands.TOOL,
+    ),
     HOME(
         R.string.automation_idea_home_when,
         R.string.automation_idea_home_do,
@@ -130,8 +140,9 @@ internal enum class AutomationIdea(
 
 /**
  * The automations (docs/design/screens.md §7): a row for each one, with what it does, when it runs next or what it
- * lacks, and its switch; and ready ideas under them. The bar at the bottom takes a new one in words, and its "+" opens
- * the page to put one together. The top bar opens what ran lately and the menu that pauses all of them.
+ * lacks, and its switch; over them the user's own commands, which run when they are said, and under them ready ideas.
+ * The bar at the bottom takes a new one in words, and its "+" asks which of the two to put together. The top bar opens
+ * what ran lately and the menu that pauses the automations.
  */
 @Composable
 fun AutomationsScreen(
@@ -162,7 +173,7 @@ fun AutomationsScreen(
         modifier = modifier,
         topBar = {
             OzerTopBar(title = stringResource(R.string.automations_title), onBack = actions.onBack) {
-                if (state.cards.isNotEmpty() || extras.history.isNotEmpty()) {
+                if (state.cards.isNotEmpty() || state.commands.isNotEmpty() || extras.history.isNotEmpty()) {
                     val history = stringResource(R.string.automations_history)
                     ActionIcon(OzerIcons.History, history, onClick = { open = ListPanel.HISTORY })
                 }
@@ -172,11 +183,11 @@ fun AutomationsScreen(
         bottomBar = {
             AddBar(
                 add = add,
-                placeholder = stringResource(R.string.automation_edit_new),
+                placeholder = stringResource(R.string.automations_add),
                 plusLabel = stringResource(R.string.automations_step_by_step),
                 onEvent = onAddEvent,
                 level = level,
-                onPlus = actions.onNew,
+                onPlus = { open = ListPanel.NEW },
             )
         },
         snackbarHost = { OzerSnackbarHost(snackbar) },
@@ -186,18 +197,29 @@ fun AutomationsScreen(
     when (open) {
         ListPanel.HISTORY -> HistoryPanel(extras.history, onDismiss = { open = null })
         ListPanel.LISTENING -> ListeningPanel(extras, actions.onListen, onDismiss = { open = null })
+        ListPanel.NEW -> NewPanel(actions, onDismiss = { open = null })
         null -> Unit
     }
 }
 
-private enum class ListPanel { HISTORY, LISTENING }
+private enum class ListPanel { HISTORY, LISTENING, NEW }
 
 @Composable
 private fun AutomationList(state: AutomationsUiState, actions: AutomationsActions, modifier: Modifier = Modifier) {
     val ideas = AutomationIdea.entries.filter { it.trigger !in state.triggers }
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp)) {
-        if (state.paused) item("paused") { PausedRow(onContinue = { actions.onPause(false) }) }
-        if (state.cards.isEmpty()) {
+        if (state.paused) {
+            item("paused") {
+                PausedRow(commands = state.commands.isNotEmpty(), onContinue = { actions.onPause(false) })
+            }
+        }
+        if (state.commands.isNotEmpty()) {
+            item("commands-title") { GroupTitle(stringResource(R.string.automations_commands)) }
+            item("commands") {
+                RowGroup { state.commands.forEach { card -> CardRow(card, actions) } }
+            }
+        }
+        if (state.cards.isEmpty() && state.commands.isEmpty()) {
             item("lead") {
                 Text(
                     stringResource(R.string.automations_lead),
@@ -206,7 +228,11 @@ private fun AutomationList(state: AutomationsUiState, actions: AutomationsAction
                     modifier = Modifier.padding(horizontal = OzerTheme.spacing.screen + 6.dp, vertical = 4.dp),
                 )
             }
-        } else {
+        }
+        if (state.cards.isNotEmpty()) {
+            if (state.commands.isNotEmpty()) {
+                item("automations-title") { GroupTitle(stringResource(R.string.automations_title)) }
+            }
             item("automations") {
                 RowGroup(Modifier.alpha(if (state.paused) PAUSED_ALPHA else 1f)) {
                     state.cards.forEach { card -> CardRow(card, actions) }
@@ -264,13 +290,15 @@ private fun CardRow(card: AutomationCard, actions: AutomationsActions) {
     }
 }
 
-/** All of them are paused: nothing runs until "המשך". */
+/** The automations are paused: none runs until "המשך". [commands] go on, when there are any. */
 @Composable
-private fun PausedRow(onContinue: () -> Unit) {
+private fun PausedRow(commands: Boolean, onContinue: () -> Unit) {
     RowGroup(Modifier.padding(bottom = 10.dp)) {
         GroupRow(
             title = stringResource(R.string.automations_paused_all),
-            detail = stringResource(R.string.automations_paused_all_body),
+            detail = stringResource(
+                if (commands) R.string.automations_paused_but_commands else R.string.automations_paused_all_body,
+            ),
             icon = OzerIcons.Pause,
             tone = RowTone.HIGHLIGHT,
             strong = true,
@@ -297,6 +325,33 @@ private fun ListMenu(state: AutomationsUiState, actions: AutomationsActions, onL
                 menu = false
                 onListening()
             }
+        }
+    }
+}
+
+/** What "+" puts together: a command, which is said, or an automation, which comes by itself. */
+@Composable
+private fun NewPanel(actions: AutomationsActions, onDismiss: () -> Unit) {
+    Panel(onDismiss = onDismiss, title = stringResource(R.string.automations_new), full = true) {
+        RowGroup {
+            GroupRow(
+                title = stringResource(R.string.create_command),
+                detail = stringResource(R.string.automations_new_command),
+                icon = OzerIcons.Voice,
+                onClick = {
+                    onDismiss()
+                    actions.onNewCommand()
+                },
+            )
+            GroupRow(
+                title = stringResource(R.string.create_automation),
+                detail = stringResource(R.string.automations_new_automation),
+                icon = OzerIcons.Bolt,
+                onClick = {
+                    onDismiss()
+                    actions.onNew()
+                },
+            )
         }
     }
 }

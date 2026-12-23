@@ -79,11 +79,13 @@ suspend fun AppGraph.tryAction(action: Action): String? = when (val does = actio
 }
 
 /**
- * A personal action whose name is [request]'s words (U17: "שלום בית"), run in its place, with its answer; null when no
- * action has that name, or when it listens or types, which only the window can do. A screen opens over everything.
+ * What the user made and [request]'s words name, run in its place, with its answer: a command ("כשאני אומר לילה טוב…",
+ * [SaidCommands][io.github.efrul.ozersheli.automations.SaidCommands]), and then a personal action by its name (U17:
+ * "שלום בית"). Null when nothing is called so, or when the action listens or types, which only the window can do. A
+ * screen opens over everything.
  */
 suspend fun AppGraph.runByName(context: Context, request: Request): Response? {
-    lastRequestText = request.text
+    saidCommands.run(request)?.let { answer -> return answer.also { actionStates.changed() } }
     val action = personalActions.named(request.text) ?: return null
     return when (val does = action.does) {
         is ActionDoes.Toggle -> {

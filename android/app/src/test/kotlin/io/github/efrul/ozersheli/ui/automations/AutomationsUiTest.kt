@@ -14,6 +14,7 @@ import io.github.efrul.ozersheli.engine.PlanStep
 import io.github.efrul.ozersheli.platform.Access
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -202,6 +203,29 @@ class AutomationsUiTest {
         assertEquals(setOf("trigger.time.at"), state(paused = false).triggers)
         assertTrue(state(paused = true).cards.none { it.next })
         assertTrue(state(paused = true).paused)
+    }
+
+    /** The user's own commands are a list of their own, called by their words, which nothing pauses. */
+    @Test
+    fun commandsAreApartFromWhatComesByItself() {
+        val said = PlanCall(
+            "trigger.said",
+            mapOf("phrase" to JsonPrimitive("לילה טוב"), "also" to JsonPrimitive("הולכים לישון")),
+        )
+        val time = PlanCall("trigger.time.at", mapOf("time" to JsonPrimitive("07:00")))
+        val saved = listOf(
+            planned("c1", said).copy(lastRunAt = at("2026-12-19T23:10")),
+            planned("a1", time, nextAt = at("2026-12-22T07:00")),
+        )
+        val state = AutomationsUiState.build(saved, paused = true, now, zone, strings, pieces)
+        assertEquals(listOf("a1"), state.cards.map { it.id })
+        val command = state.commands.single()
+        assertEquals("לילה טוב", command.title)
+        assertEquals("לעבור למצב שקט, תזכורת: לקנות חלב", command.thenText)
+        assertEquals("רצה אתמול ב-23:10", command.status)
+        assertEquals(OzerIcons.Voice, command.icon)
+        assertFalse(command.next)
+        assertEquals(setOf("trigger.said", "trigger.time.at"), state.triggers)
     }
 
     @Test

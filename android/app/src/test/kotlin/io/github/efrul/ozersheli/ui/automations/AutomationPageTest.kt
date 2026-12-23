@@ -95,7 +95,7 @@ class AutomationPageTest {
         val tools = graph.engine.automationTools()
         val ids = tools.map { it.id }.toSet()
         val tiles = AutomationTiles.triggers(tools) + AutomationTiles.conditions(tools)
-        assertEquals("ten triggers and ten conditions, and no tile of a pack twice", 20, tiles.size)
+        assertEquals("eleven triggers and ten conditions, and no tile of a pack twice", 21, tiles.size)
         tiles.flatMap { tile -> (tile.opens as? Opens.Options)?.options.orEmpty() }.forEach { option ->
             assertTrue(option.call.call, option.call.call in ids)
             // A place says itself once its position was saved.
@@ -294,6 +294,7 @@ class AutomationPageTest {
             val vm = page(sentence = sentence)
             idleUntil { vm.state.value.complete }
             assertEquals(sentence, idea.trigger, vm.state.value.trigger?.call?.call)
+            assertFalse("a command from the start has no time to go back to", vm.state.value.wasAutomation)
             assertEquals(sentence, app.getString(idea.does), vm.state.value.steps.joinToString(", ") { it.piece.text })
             assertEquals(sentence, idea.icon, vm.state.value.trigger?.piece?.icon)
         }

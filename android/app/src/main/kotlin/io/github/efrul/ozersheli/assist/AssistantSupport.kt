@@ -53,10 +53,12 @@ fun AppGraph.newAssistantController(
 fun AppGraph.speechInput(context: Context): SpeechPort = CuedSpeech(SpeechInput(context, speechEngines), listeningCue)
 
 /**
- * Words that help the speech engine (docs/platform/speech.md §3): list names, saved places, contacts when they may be
- * read, and app names, at most [SpeechHints.MAX] (U77). Each source that cannot be read is left out, not the rest.
+ * Words that help the speech engine (docs/platform/speech.md §3): the user's own commands and actions, list names, saved
+ * places, contacts when they may be read, and app names, at most [SpeechHints.MAX] (U77). Each source that cannot be
+ * read is left out, not the rest.
  */
 suspend fun AppGraph.speechBiasing(): List<String> = SpeechHints.merge(
+    own = hint { saidCommands.all().flatMap { it.phrases } + personalActions.all().map { it.label } },
     lists = hint { lists.allLists().map { it.name } },
     places = hint { settings.places.first().filter { it.isKnown }.map { it.words.name } },
     contacts = hint { SpeechHints.contactNames(context) },
@@ -146,6 +148,7 @@ fun List<RankedSuggestion>.toChips(limit: Int = SUGGESTION_CHIPS): List<ChipItem
  */
 fun createMenuItems(context: Context): List<ChipItem> = listOf(
     ChipItem(context.getString(R.string.create_automation), OzerIcons.Bolt, ChipKeys.CREATE_AUTOMATION),
+    ChipItem(context.getString(R.string.create_command), OzerIcons.Voice, ChipKeys.CREATE_COMMAND),
     ChipItem(context.getString(R.string.create_list), OzerIcons.Checklist, ChipKeys.CREATE_LIST),
     ChipItem(context.getString(R.string.create_event), OzerIcons.Event, ChipKeys.CREATE_EVENT),
     ChipItem(context.getString(R.string.create_reminder), OzerIcons.Notifications, ChipKeys.CREATE_REMINDER),
@@ -161,6 +164,8 @@ fun openIntent(context: Context, chip: ChipItem): Intent? {
     if (chip.key.startsWith(ChipKeys.OPEN)) return AgendaKeys.intent(context, chip.key)
     val action = when (chip.key) {
         ChipKeys.CREATE_AUTOMATION -> MainActivity.ACTION_OPEN_AUTOMATIONS
+
+        ChipKeys.CREATE_COMMAND -> MainActivity.ACTION_NEW_ACTION
 
         ChipKeys.CREATE_LIST -> MainActivity.ACTION_OPEN_LISTS
 

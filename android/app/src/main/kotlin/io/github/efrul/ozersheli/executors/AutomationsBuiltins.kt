@@ -1,5 +1,6 @@
 package io.github.efrul.ozersheli.executors
 
+import io.github.efrul.ozersheli.automations.SaidCommands
 import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.data.repo.HebrewText
 import io.github.efrul.ozersheli.engine.AutomationRun
@@ -46,9 +47,10 @@ class AutomationsPause(
 }
 
 /**
- * `automations.list` → `count`, `active` (how many are on), `paused` (the switch), `items` (each one's name, or the
- * automation in words when it has none) and `text`: "יש 3 אוטומציות, 2 מהן פעילות: בוקר טוב; …", up to five of them,
- * the newest first, as on the automations screen.
+ * `automations.list { commands }` → `count`, `active` (how many are on), `paused` (the switch), `items` (each one's
+ * name, or the automation in words when it has none) and `text`: "יש 3 אוטומציות, 2 מהן פעילות: בוקר טוב; …", up to
+ * five of them, the newest first, as on the automations screen. With `commands` it is about the user's own commands
+ * instead, by the words that run them, and never `paused`: the switch is not theirs ([SaidCommands]).
  */
 class AutomationsList(
     private val all: suspend () -> List<SavedAutomation>,
@@ -57,15 +59,20 @@ class AutomationsList(
     override val id = "automations.list"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
-        val automations = all()
-        val paused = isPaused()
+        val commands = Args.bool(args, "commands") == true
+        val automations = all().filter { SaidCommands.isCommand(it) == commands }
+        val paused = !commands && isPaused()
         return BuiltinResult(
             data = mapOf(
                 "count" to automations.size.toLong(),
                 "active" to automations.count { it.enabled }.toLong(),
                 "paused" to paused,
                 "items" to automations.map(AutomationNames::label),
-                "text" to AutomationNames.summary(automations, paused),
+                "text" to if (commands) {
+                    AutomationNames.commands(automations)
+                } else {
+                    AutomationNames.summary(automations, paused)
+                },
             ),
         )
     }
@@ -116,7 +123,8 @@ class AutomationsRun(
         ) {
             return BuiltinResult.fail("automations.run: failed: ${run.error.orEmpty()}")
         }
-        val text = "הרצתי את האוטומציה \"$label\"." + run.say.trim().let { if (it.isEmpty()) "" else " $it" }
+        val what = if (SaidCommands.isCommand(automation)) "הפקודה" else "האוטומציה"
+        val text = "הרצתי את $what \"$label\"." + run.say.trim().let { if (it.isEmpty()) "" else " $it" }
         return BuiltinResult(data = data + mapOf("ran" to true, "text" to text))
     }
 
@@ -133,20 +141,33 @@ object AutomationNames {
      * טוב.
      */
     private val notName = setOf(
-        "אוטומציה", "אוטומציות", "בשם", "שנקראת", "שנקרא", "שקוראים", "לה", "לו", "כלל", "הכלל", "עכשיו", "שוב", "מיד",
+        "אוטומציה", "אוטומציות", "פקודה", "פקודות", "בשם", "שנקראת", "שנקרא", "שקוראים", "לה", "לו", "כלל", "הכלל",
+        "עכשיו", "שוב", "מיד",
     )
 
-    /** The automation's name, or the automation in words when it has none. */
-    fun label(automation: SavedAutomation): String = automation.name?.trim()?.ifEmpty { null } ?: automation.title
+    /** The automation's name, else the words that run it when it is a command, else the automation in words. */
+    fun label(automation: SavedAutomation): String = automation.name?.trim()?.ifEmpty { null }
+        ?: SaidCommands.phrases(automation).firstOrNull()
+        ?: automation.title
 
     /** "יש 3 אוטומציות, 2 מהן פעילות: …", "יש אוטומציה אחת, והיא פעילה: …", or that there are none. */
     fun summary(automations: List<SavedAutomation>, paused: Boolean): String {
         if (automations.isEmpty()) return "אין עדיין אוטומציות שמורות."
+        return summary(automations, "אוטומציה", "אוטומציות", paused)
+    }
+
+    /** "יש שתי פקודות, וכולן פעילות: לילה טוב; יוצאים.", or how to add the first. */
+    fun commands(commands: List<SavedAutomation>): String {
+        if (commands.isEmpty()) return "אין עדיין פקודות. אפשר לומר למשל: \"כשאני אומר לילה טוב תכבו את הפנס\"."
+        return summary(commands, "פקודה", "פקודות", paused = false)
+    }
+
+    private fun summary(automations: List<SavedAutomation>, noun: String, nouns: String, paused: Boolean): String {
         val one = automations.size == 1
         val count = when (automations.size) {
-            1 -> "אוטומציה אחת"
-            2 -> "שתי אוטומציות"
-            else -> "${automations.size} אוטומציות"
+            1 -> "$noun אחת"
+            2 -> "שתי $nouns"
+            else -> "${automations.size} $nouns"
         }
         val active = automations.count { it.enabled }
         val state = when {
@@ -177,17 +198,18 @@ object AutomationNames {
 
     /**
      * The automation [query] names among [automations]: a name with the same words ("בוקר טוב", without "ה" and
-     * without "האוטומציה"), else a name that says all of the query's words ("הבוקר" → "בוקר טוב"), else an
-     * automation whose words say all of them ("של הפנס" → "כל יום ב-07:00: פנס: תדליק"). Several at the same step
-     * are [Found.Many], so the user can say which.
+     * without "האוטומציה"), or a command's words, else a name that says all of the query's words ("הבוקר" → "בוקר
+     * טוב"), else an automation whose words say all of them ("של הפנס" → "כל יום ב-07:00: פנס: תדליק"). Several at the
+     * same step are [Found.Many], so the user can say which.
      */
     fun find(query: String, automations: List<SavedAutomation>): Found {
         val words = HebrewText.contentWords(query).filter { it !in notName }
         if (words.isEmpty()) return Found.None
-        val named = automations.filter { !it.name.isNullOrBlank() }
-        val exact = named.filter { HebrewText.contentWords(it.name.orEmpty()) == words }
+        val names = automations.associateWith { listOfNotNull(it.name?.ifBlank { null }) + SaidCommands.phrases(it) }
+        fun called(match: (String) -> Boolean) = automations.filter { names.getValue(it).any(match) }
+        val exact = called { HebrewText.contentWords(it) == words }
         if (exact.isNotEmpty()) return found(exact)
-        val byName = named.filter { says(it.name.orEmpty(), words) }
+        val byName = called { says(it, words) }
         if (byName.isNotEmpty()) return found(byName)
         return found(automations.filter { says(it.title, words) })
     }

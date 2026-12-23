@@ -222,14 +222,13 @@ fun OzerNavHost(
         composable<HistoryRoute> { HistoryDestination(graph, trying, nav) }
         composable<AutomationsRoute> { AutomationsDestination(graph, nav) }
         composable<AutomationEditRoute> { entry ->
-            AutomationPageDestination(graph, nav, sentence = entry.toRoute<AutomationEditRoute>().idea)
+            AutomationPageDestination(graph, nav, new = entry.toRoute<AutomationEditRoute>())
         }
         composable<AutomationRoute> { entry ->
             AutomationPageDestination(graph, nav, id = entry.toRoute<AutomationRoute>().id)
         }
         composable<ActionEditRoute> { entry ->
-            val route = entry.toRoute<ActionEditRoute>()
-            ActionEditDestination(graph, route.id, route.said, nav)
+            ActionEditDestination(graph, entry.toRoute<ActionEditRoute>().id, nav)
         }
         composable<StopwatchRoute> { entry ->
             StopwatchDestination(graph, entry.toRoute<StopwatchRoute>().tab, onBack = { nav.navigateUp() })
@@ -383,8 +382,8 @@ private val screenFadeOut = fadeOut(tween(FADE_OUT))
 
 /** A button of the user's own, new or saved. */
 @Composable
-private fun ActionEditDestination(graph: AppGraph, id: String?, said: String?, nav: NavController) {
-    val vm = viewModel(key = "action-${id ?: "new"}-${said.orEmpty()}") { ActionEditViewModel(graph, id, said) }
+private fun ActionEditDestination(graph: AppGraph, id: String?, nav: NavController) {
+    val vm = viewModel(key = "action-${id ?: "new"}") { ActionEditViewModel(graph, id) }
     val state by vm.state.collectAsStateWithLifecycle()
     val tools by vm.tools.collectAsStateWithLifecycle()
     val grant = rememberAccessRequest(onAnswer = vm::refresh)

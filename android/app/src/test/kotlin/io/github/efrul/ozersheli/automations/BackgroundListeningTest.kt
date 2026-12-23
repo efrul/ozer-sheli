@@ -9,6 +9,7 @@ import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.builtins.DeviceEvents
+import io.github.efrul.ozersheli.engine.Commands
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -79,6 +80,11 @@ class BackgroundListeningTest {
             "Bluetooth wakes the app by itself",
             emptySet<String>(),
             BackgroundListening.wanted(setOf(DeviceEvents.BLUETOOTH), enabled = true, assistant = false),
+        )
+        assertEquals(
+            "a command waits for a request, and no event of the phone",
+            emptySet<String>(),
+            BackgroundListening.wanted(setOf(Commands.WATCH), enabled = true, assistant = false),
         )
     }
 
