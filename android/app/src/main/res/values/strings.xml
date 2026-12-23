@@ -248,7 +248,7 @@
     <string name="suggestions_habits">לפי מה שקורה</string>
     <string name="suggestions_habits_body">לפי השעה, ההרגלים ומה שקורה בטלפון</string>
     <string name="suggestions_in_quick">נמצאת ב\"גישה מהירה\"</string>
-    <string name="suggestions_in_quick_body">הפעולה נמצאת ב\"גישה מהירה\", ולכן לא מופיעה גם ב\"מתאים לעכשיו\".</string>
+    <string name="suggestions_in_quick_body">הפעולה נמצאת ב\"גישה מהירה\", ולכן במסך הראשי היא לא מופיעה גם ב\"מתאים לעכשיו\".</string>
     <string name="suggestions_removed">הפסקתי להציע: %1$s</string>
     <!-- Over the list of conditions: the action that waits for one. -->
     <string name="suggestions_pick_condition">מתי להציע: %1$s</string>

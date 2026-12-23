@@ -183,9 +183,11 @@ fun SuggestionsScreen(state: SuggestionsUiState, actions: SuggestionsActions, mo
 @Composable
 private fun SuggestionLine(row: SuggestionRow, onGrant: (Access) -> Unit, onClick: () -> Unit) {
     val quick = if (row.choice.pinned) stringResource(R.string.suggestions_in_quick) else null
+    val said = row.detail.takeIf { it.isNotEmpty() }
     GroupRow(
         title = row.action.label,
-        detail = quick ?: row.detail.takeIf { it.isNotEmpty() },
+        // A condition the user set is always said: outside the home screen it also suggests what is in "גישה מהירה".
+        detail = if (row.show != null) listOfNotNull(said, quick).joinToString(" · ") else quick ?: said,
         icon = OzerIcons.byName(row.action.icon),
         faded = row.choice.timing == SuggestionTiming.Never,
         onClick = onClick,

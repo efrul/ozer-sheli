@@ -77,6 +77,8 @@ class SuggestionsViewModelTest {
 
     @Test
     fun anActionOfTheAppIsSuggestedWhileItsConditionHolds() {
+        // The settings are one file for all the tests, and another one may have chosen "גישה מהירה", which has it too.
+        runBlocking { graph.settings.setQuickActions(ActionCatalog.QUICK_DEFAULT) }
         until("the list is read") { !vm.state.value.loading }
         assertNull("the habits do not suggest it", row(ActionCatalog.STOPWATCH))
         assertTrue(ActionCatalog.STOPWATCH in vm.state.value.more.map { it.id })

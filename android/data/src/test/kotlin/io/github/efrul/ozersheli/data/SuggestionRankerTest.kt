@@ -364,6 +364,16 @@ class SuggestionRankerTest {
         assertNull(feed.find("bluetooth"))
     }
 
+    /** "גישה מהירה" pins what the ranking does not know too, such as the stopwatch; only its condition suggests it. */
+    @Test
+    fun aConditionAlsoSuggestsAPinnedActionThatIsNotRanked() = runTest {
+        val rules = mapOf(ActionCatalog.STOPWATCH to evening, ActionCatalog.TORCH to evening)
+        val feed = ruled(rules, Checks(evening), pinned = listOf(ActionCatalog.STOPWATCH, ActionCatalog.TORCH))
+        val shown = feed.observe(ticks = flowOf(Unit)).toList().last().map { it.id }
+        assertEquals(listOf(ActionCatalog.TORCH, ActionCatalog.STOPWATCH), shown.take(2))
+        assertEquals("once each", shown.distinct(), shown)
+    }
+
     @Test
     fun hidingWinsOverACondition() = runTest {
         val feed = ruled(mapOf("wifi" to evening), Checks(evening), hidden = setOf("wifi"))

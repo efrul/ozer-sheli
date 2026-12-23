@@ -130,6 +130,13 @@ class SuggestionsScreenTest {
         show(torch.copy(choice = torch.choice.copy(pinned = true)))
         compose.onNodeWithText("נמצאת ב\"גישה מהירה\"").assertIsDisplayed()
         tap("פנס")
-        compose.onNodeWithText("הפעולה נמצאת ב\"גישה מהירה\", ולכן לא מופיעה גם ב\"מתאים לעכשיו\".").assertIsDisplayed()
+        compose.onNodeWithText("הפעולה נמצאת ב\"גישה מהירה\", ולכן במסך הראשי היא לא מופיעה גם ב\"מתאים לעכשיו\".")
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun aConditionIsSaidAlsoOfAnActionInQuickAccess() {
+        show(own.copy(choice = own.choice.copy(pinned = true)))
+        compose.onNodeWithText("בין 19:00 ל-23:00 · נמצאת ב\"גישה מהירה\"").assertIsDisplayed()
     }
 }

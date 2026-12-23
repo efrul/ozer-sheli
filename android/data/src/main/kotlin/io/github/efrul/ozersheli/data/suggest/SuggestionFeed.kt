@@ -125,10 +125,14 @@ class SuggestionFeed(
         checked[show] = Held(holds, if (holds) checks.why(show) else "")
     }
 
-    /** [ranked], with the actions whose condition holds right after the pinned ones, in the order they were set. */
+    /**
+     * [ranked], with the actions whose condition holds right after the pinned ones, in the order they were set. One that
+     * is pinned and that the ranking knows is there already.
+     */
     private fun withDue(ranked: List<RankedSuggestion>, inputs: Inputs): List<RankedSuggestion> {
+        val there = ranked.map { it.id }.toSet()
         val due = inputs.rules.mapNotNull { (id, show) ->
-            val held = checked[show]?.takeIf { it.holds && id !in inputs.hidden && id !in inputs.pins }
+            val held = checked[show]?.takeIf { it.holds && id !in inputs.hidden && id !in there }
             val action = held?.let { action(id, inputs) } ?: return@mapNotNull null
             val reason = SuggestionReason(SuggestionReason.Kind.CONDITION, held.why, 0.0)
             RankedSuggestion(action, score = 0.0, reasons = listOf(reason))
