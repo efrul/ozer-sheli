@@ -5,12 +5,15 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.model.Arming
+import io.github.efrul.ozersheli.data.model.AutomationOptions
 import io.github.efrul.ozersheli.data.model.AutomationRunEntry
 import io.github.efrul.ozersheli.data.model.AutomationWords
 import io.github.efrul.ozersheli.data.model.CalendarEvent
 import io.github.efrul.ozersheli.data.model.EventRepeat
 import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.data.model.ReminderRepeat
+import io.github.efrul.ozersheli.data.model.SavedAutomation
+import io.github.efrul.ozersheli.data.model.options
 import io.github.efrul.ozersheli.data.repo.AutomationsRepository
 import io.github.efrul.ozersheli.data.repo.EventsRepository
 import io.github.efrul.ozersheli.data.repo.HebrewText
@@ -429,6 +432,21 @@ class RepositoriesTest {
         repo.setEnabled("event", false)
         assertTrue(repo.watchingNow().isEmpty())
         assertNull(repo.armed("event", headphones)?.nextData)
+    }
+
+    @Test
+    fun automations_howOneRunsIsChosenApartFromWhatItDoes() = runTest {
+        val repo = AutomationsRepository(db, clock)
+        val saved = repo.add("{}", "כשאומרים \"לילה טוב\": פנס: תכבה", id = "a1")
+        assertEquals(AutomationOptions(), saved.options)
+
+        val quiet = repo.setOptions("a1") { it.copy(notifyAfterRun = false, askFirst = true) }
+        assertEquals(AutomationOptions(notifyAfterRun = false, askFirst = true), quiet?.options)
+        assertEquals(quiet, repo.get("a1"))
+        assertEquals("the other choices stay", true, repo.setOnEnd("a1", SavedAutomation.END_RESTORE)?.askFirst)
+        assertEquals(SavedAutomation.END_RESTORE, repo.get("a1")?.onEnd)
+        assertNull(repo.setOptions("gone") { it.copy(askFirst = true) })
+        assertTrue(runCatching { repo.setOnEnd("a1", "later") }.exceptionOrNull() is IllegalArgumentException)
     }
 
     @Test

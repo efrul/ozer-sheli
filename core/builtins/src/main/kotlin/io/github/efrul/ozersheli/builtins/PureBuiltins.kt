@@ -1177,7 +1177,7 @@ object BuiltinCatalog {
             spec(
                 "automations.list",
                 "האוטומציות השמורות",
-                emptyMap(),
+                mapOf("commands" to p(ParamType.BOOLEAN)),
                 r(
                     "count" to ValueType.INTEGER,
                     "active" to ValueType.INTEGER,
@@ -1188,7 +1188,8 @@ object BuiltinCatalog {
                 ToolKind.QUERY,
                 since = AUTOMATIONS,
                 description = "The saved automations: how many, how many are on, whether all are paused, and each " +
-                    "one's name or when it runs (items, up to 5 in text).",
+                    "one's name or when it runs (items, up to 5 in text). commands: the user's own commands instead, " +
+                    "by the words that run them.",
             ),
             spec(
                 "automations.run",

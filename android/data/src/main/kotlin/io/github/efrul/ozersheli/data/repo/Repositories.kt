@@ -9,6 +9,7 @@ import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.db.ReminderDao
 import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.model.Arming
+import io.github.efrul.ozersheli.data.model.AutomationOptions
 import io.github.efrul.ozersheli.data.model.AutomationRestore
 import io.github.efrul.ozersheli.data.model.AutomationRunEntry
 import io.github.efrul.ozersheli.data.model.AutomationWords
@@ -23,6 +24,7 @@ import io.github.efrul.ozersheli.data.model.ReminderRepeat
 import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.data.model.TaskList
 import io.github.efrul.ozersheli.data.model.TaskListWithItems
+import io.github.efrul.ozersheli.data.model.options
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -736,13 +738,28 @@ class AutomationsRepository(private val db: OzerDatabase, private val clock: Clo
      * Sets what happens to automation [id]'s changes when its trigger ends: [SavedAutomation.END_KEEP] or
      * [SavedAutomation.END_RESTORE]. Keeping drops what was kept to put back.
      */
-    suspend fun setOnEnd(id: String, onEnd: String): SavedAutomation? = db.withTransaction {
-        require(onEnd == SavedAutomation.END_KEEP || onEnd == SavedAutomation.END_RESTORE) { "onEnd is '$onEnd'" }
-        val automation = dao.get(id) ?: return@withTransaction null
-        if (onEnd == SavedAutomation.END_KEEP) dao.deleteRestores(id)
-        if (automation.onEnd == onEnd) return@withTransaction automation
-        automation.copy(onEnd = onEnd, updatedAt = clock.millis()).also { dao.update(it) }
-    }
+    suspend fun setOnEnd(id: String, onEnd: String): SavedAutomation? = setOptions(id) { it.copy(onEnd = onEnd) }
+
+    /**
+     * Changes how automation [id] runs, beside what it does. [SavedAutomation.END_KEEP] drops what was kept to put back
+     * when its trigger ends. Returns the automation as it is now, or null when it is gone.
+     */
+    suspend fun setOptions(id: String, change: (AutomationOptions) -> AutomationOptions): SavedAutomation? =
+        db.withTransaction {
+            val automation = dao.get(id) ?: return@withTransaction null
+            val options = change(automation.options)
+            require(options.onEnd == SavedAutomation.END_KEEP || options.onEnd == SavedAutomation.END_RESTORE) {
+                "onEnd is '${options.onEnd}'"
+            }
+            if (options.onEnd == SavedAutomation.END_KEEP) dao.deleteRestores(id)
+            if (automation.options == options) return@withTransaction automation
+            automation.copy(
+                onEnd = options.onEnd,
+                notifyAfterRun = options.notifyAfterRun,
+                askFirst = options.askFirst,
+                updatedAt = clock.millis(),
+            ).also { dao.update(it) }
+        }
 
     /** Saves a confirmed automation: its [plan] as ozer-plan/1 JSON and what it does in [words]. */
     suspend fun add(plan: String, words: AutomationWords, id: String = UUID.randomUUID().toString()): SavedAutomation {

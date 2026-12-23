@@ -394,6 +394,7 @@ class DefaultAssistantEngine(
         val now = LocalDateTime.now(clock)
         val compound = recognizeCompound(text, recognition(now, null)) ?: return@withLock null
         if (compound.kind != CompoundKind.AUTOMATION || compound.steps.isEmpty()) return@withLock null
+        if (compound.trigger?.toolId == SAID && !saysCommand(compound)) return@withLock null
         val plan = whenFired(PlanBuilder.compound(compound, text))
         if (PlanValidator(registry, options.filters).validate(plan).isNotEmpty()) return@withLock null
         if (plan.steps.size != compound.steps.size) return@withLock null
@@ -600,7 +601,7 @@ class DefaultAssistantEngine(
 
                 // "כשאני אומר לילה טוב תכבו את הפנס" says the whole command: it is offered for saving, and the tool that
                 // opens a new one to be written by hand is for a request that is not understood to its end.
-                commandAsked -> compound?.trigger?.toolId == SAID && complete(compound)
+                commandAsked -> compound?.let(::saysCommand) == true
 
                 // A compound reading that lacks a required value does not beat a single reading that has them all (U48):
                 // "שעון מעורר לשבת בשבע וחצי" is no automation that sets an alarm without an hour.
@@ -641,6 +642,13 @@ class DefaultAssistantEngine(
         lastRun = null
         return Response.Done(Texts.OK)
     }
+
+    /**
+     * Whether [compound] is a command said whole: something that is clearly to be done follows its words. "כשאני אומר
+     * לילה טוב" is only the words of one, although "טוב" by itself is a little like "בוקר טוב".
+     */
+    private fun saysCommand(compound: CompoundInterpretation): Boolean = compound.trigger?.toolId == SAID &&
+        complete(compound) && compound.steps.all { it.score >= config.executeThreshold }
 
     /** Whether every part of [compound] has its required values. */
     private fun complete(compound: CompoundInterpretation): Boolean =

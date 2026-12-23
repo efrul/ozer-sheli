@@ -228,8 +228,9 @@ data class HistoryEntry(
  *
  * Since version 7 (ADR-0019, docs/design/screens.md §7): [onEnd] is what happens when a trigger that has an end ends
  * (disconnecting, leaving a place, the end of a time range): [END_KEEP] or [END_RESTORE]. [notifyAfterRun] shows the
- * notification after it runs, as before version 7; [askFirst] asks before running instead. An automation whose plan has
- * no trigger is the steps of a personal action ([PersonalAction.automationId]).
+ * notification after it runs, as before version 7; one that failed is always told. [askFirst] asks before a command
+ * runs what it does. An automation whose plan has no trigger is the steps of a personal action
+ * ([PersonalAction.automationId]).
  */
 @Entity(tableName = "automations")
 data class SavedAutomation(
@@ -261,6 +262,18 @@ data class SavedAutomation(
         const val END_RESTORE = "restore"
     }
 }
+
+/**
+ * What the user chose about how an automation runs, beside what it does: the choices of its page. [SavedAutomation] says
+ * what each of them means.
+ */
+data class AutomationOptions(
+    val onEnd: String = SavedAutomation.END_KEEP,
+    val notifyAfterRun: Boolean = true,
+    val askFirst: Boolean = false,
+)
+
+val SavedAutomation.options: AutomationOptions get() = AutomationOptions(onEnd, notifyAfterRun, askFirst)
 
 /**
  * A confirmed automation in words: all of it in one line ([title]), and in the parts its card shows ([SavedAutomation]'s
