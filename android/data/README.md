@@ -14,6 +14,9 @@
 | `prefs/SavedPlaces.kt` | מקום שמור (`SavedPlace`): הבית, העבודה ומה שנוסף, כל אחד עם כתובת, מיקום או שניהם. `SettingsRepository.places` נותן את כולם, ו-`savePlace` ו-`removePlace` משנים |
 | `suggest/` | הצעות חכמות אופליין: `SuggestionRanker`, `SuggestionCatalog`, `SuggestionFeed`. Kotlin טהור, בלי `android.*` |
 
+פתק שנמחק עובר לאשפה (`NotesRepository.throwOut`), ונמחק לגמרי אחרי 30 יום (`purge`). `notes` נותן רק את הפתקים הרגילים,
+`archived` את הארכיון ו-`trashed` את האשפה. `search` מחפש ברגילים ובארכיון.
+
 הסכמה של Room נשמרת ב-[schemas/](schemas/) (‏`exportSchema`), כדי שכל שינוי יגיע עם migration ובדיקה.
 
 ## הצעות חכמות (`suggest/`)

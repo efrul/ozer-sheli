@@ -28,6 +28,7 @@ import io.github.efrul.ozersheli.screenshots.WidgetShots
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -133,6 +134,23 @@ class OzerNavHostTest {
             compose.mainClock.advanceTimeBy(2_000)
             dashboard.assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun aNoteDeletedInItsEditorIsBroughtBackFromTheScreenUnderIt() {
+        val id = runBlocking { graph.notes.create("קוד לשער", "4512").id }
+        start(NotesRoute)
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("קוד לשער").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("קוד לשער").performClick()
+        compose.onNodeWithContentDescription("עוד אפשרויות").performClick()
+        compose.onNodeWithText("מחיקה").performClick()
+        // Back among the notes, where it is not any more, and what happened is said.
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("העברתי את הפתק לאשפה").fetchSemanticsNodes().isNotEmpty() }
+        notes.assertIsDisplayed()
+        compose.onNodeWithText("קוד לשער").assertDoesNotExist()
+        compose.onNodeWithText("ביטול").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("קוד לשער").fetchSemanticsNodes().isNotEmpty() }
+        assertNull(runBlocking { graph.notes.get(id) }?.deletedAt)
     }
 
     @Test
