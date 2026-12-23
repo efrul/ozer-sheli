@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.assist
 
 import io.github.efrul.ozersheli.designsystem.component.ResultTone
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
+import io.github.efrul.ozersheli.designsystem.icon.ShortcutIcon
 import io.github.efrul.ozersheli.engine.FollowUp
 import io.github.efrul.ozersheli.engine.PrivacyGate
 import io.github.efrul.ozersheli.engine.Response
@@ -18,11 +19,11 @@ class ResultUiTest {
     fun `a chip shows its tool's icon, else its category's`() {
         // The engine fills ResultCard.icon with the category's icon (skills/categories.yaml).
         fun icon(toolId: String?, category: String?) = iconOf(toolId, category)
-        assertEquals(OzerIcons.Candle, icon("zmanim.get", "calendar_month"))
-        assertEquals(OzerIcons.Alarm, icon("reminders.create", "notifications"))
+        assertEquals(ShortcutIcon.ZMANIM.symbol, icon("zmanim.get", "calendar_month"))
+        assertEquals(OzerIcons.Reminder, icon("reminders.create", "checklist"))
         assertEquals(OzerIcons.Checklist, icon("lists.add", "checklist"))
         // An imported tool with an unknown prefix gets its category's icon, and an unknown category the sparkle.
-        assertEquals(OzerIcons.Today, icon("omer.count", "calendar_month"))
+        assertEquals(OzerIcons.Month, icon("omer.count", "calendar_month"))
         assertEquals(OzerIcons.Sparkle, icon("omer.count", "rocket"))
         assertEquals(OzerIcons.Sparkle, icon(null, null))
     }

@@ -50,12 +50,9 @@ internal data class Typed(val field: NoteField, val adds: Boolean, val startsWor
         fun of(field: NoteField, from: String, to: String): Typed {
             val adds = to.length > from.length
             val start = from.commonPrefixWith(to).length
-            val added = to.getOrNull(start)
-            return Typed(
-                field = field,
-                adds = adds,
-                startsWord = adds && added != null && !added.isWhitespace() && start > 0 && to[start - 1].isWhitespace(),
-            )
+            val word = to.getOrNull(start)?.isWhitespace() == false
+            val afterSpace = start > 0 && to[start - 1].isWhitespace()
+            return Typed(field, adds, startsWord = adds && word && afterSpace)
         }
     }
 }
