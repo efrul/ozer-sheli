@@ -288,6 +288,8 @@ Waze (`navigate.saved` ב-`core.navigation`).
 מרמה שמעליו, ולכן צריך את הרמה הקודמת, ובקריאה הראשונה אחרי שהאפליקציה עלתה אין ירידה; טעינה ואוזניות לפי `state`;
 בלוטות' לפי `state` ולפי השם או הסוג של המכשיר; וויפי לפי `state`, וכשהטריגר אומר רשת, גם לפי השם שלה, כך שאירוע
 שאנדרואיד לא אמר בו את השם לא מפעיל אותו.
+טריגר של פקודה (`watch: said`) לא מחכה לאירוע בטלפון אלא למילים שנאמרות לעוזר: האפליקציה משווה אליהן כל בקשה
+(`SaidPhrases`, ב-`core/nlu`), ומריצה את הצעדים במקומה ([automation.md §3.2](../platform/automation.md#32-פקודות-כשאני-אומר)).
 תנאי עונה `value`, ו-`text` הוא איך כרטיס האוטומציה אומר אותו.
 
 | מזהה | פרמטרים | מחזיר | גרסה |
@@ -299,6 +301,7 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `trigger.headphones` | `state`: `connected` (בלי) או `disconnected` | `watch: headphones`, `state`, `text` ("כשמחברים אוזניות"). אוזניות חוטיות, USB או בלוטות', אבל לא רכב או רמקול בבלוטות' (ראו "אוזניות" למטה) | 0.4 |
 | `trigger.bluetooth` | `state`, `kind` (`car`, `speaker`, `watch`, `headphones`, לפי הסוג שהמכשיר מדווח), `device` (חלק משם המכשיר; גובר על `kind`) | `watch: bluetooth`, `state`, `kind`, `device`, `text` ("כשהטלפון מתחבר לרכב בבלוטות'"), `permissions`: `BLUETOOTH_CONNECT`, שאנדרואיד 12 ומעלה דורש כדי לראות חיבורי בלוטות' | 0.4 |
 | `trigger.wifi` | `state`, `network` (שם הרשת) | `watch: wifi`, `state`, `network`, `text` ("כשהטלפון מתחבר לרשת Home"); עם `network` גם `permissions`: מיקום מדויק ומיקום ברקע, כי רק איתם אנדרואיד נותן את שם הרשת | 0.4 |
+| `trigger.said` | `phrase` (מה אומרים), `also` (עוד דרכים לומר את זה, אחת בכל שורה) | `watch: said`, `phrases` (כל הדרכים, כל אחת פעם אחת, בלי סימני הפיסוק שמסביב), `text` (`כשאומרים "לילה טוב"`). נכשל כשאין ב-`phrase` אף מילה | 0.5 |
 | `condition.time.between` | `from`, `to`, או `period` במקומם (`morning` 06:00–12:00, `noon` 12:00–17:00, `evening` 17:00–22:00, `night` 22:00–06:00) | `value`, `text` ("בין 22:00 ל-06:00", "בלילה") | 0.4 |
 | `condition.weekday` | `days`, `day` (ימים לפי שם, כמו שרשימה בחבילה נותנת אותם: מספר 1–7, `sunday` עד `saturday`, `weekdays` לראשון עד חמישי, `weekend` לשישי ושבת) | `value`, `text` ("בסופי שבוע", "ביום שישי") | 0.4 |
 | `condition.is_shabbat` | `city` | `value`, `text` ("בשבת או בחג"); בשבת או בחג גם `until` (סוף השבת, בשעון של המכשיר) ו-`name` ("צאת השבת", "צאת החג") | 0.4 |

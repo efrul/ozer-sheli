@@ -9,6 +9,7 @@ import io.github.efrul.ozersheli.engine.PlanStep
 import io.github.efrul.ozersheli.engine.Request
 import io.github.efrul.ozersheli.engine.Response
 import io.github.efrul.ozersheli.engine.ResultRow
+import io.github.efrul.ozersheli.engine.RunReport
 import io.github.efrul.ozersheli.engine.Suggestion
 import io.github.efrul.ozersheli.stt.SpeechError
 import io.github.efrul.ozersheli.stt.SpeechEvent
@@ -53,7 +54,7 @@ class AssistantControllerTest {
         val ran = mutableListOf<String>()
         var nextRun: Response = Response.Done("הדלקתי את הפנס.")
 
-        override suspend fun run(plan: Plan, label: String): Response {
+        override suspend fun run(plan: Plan, label: String, onRan: (suspend (RunReport) -> Unit)?): Response {
             ran += label
             return nextRun
         }

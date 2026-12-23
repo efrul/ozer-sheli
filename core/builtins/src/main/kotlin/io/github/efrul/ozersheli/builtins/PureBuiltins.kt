@@ -58,6 +58,7 @@ object PureBuiltins {
         TriggerHeadphones(),
         TriggerBluetooth(),
         TriggerWifi(),
+        TriggerSaid(),
         ConditionTimeBetween(),
         ConditionWeekday(),
         ConditionIsShabbat(place),
@@ -386,6 +387,16 @@ object BuiltinCatalog {
                 since = AUTOMATIONS,
                 description = "state: connected (default) or disconnected. network: the network's name, which " +
                     "Android gives only with location permission.",
+            ),
+            spec(
+                "trigger.said",
+                "כשאומרים",
+                mapOf("phrase" to p(ParamType.TEXT, true), "also" to p(ParamType.TEXT)),
+                DEVICE_RETURNS + r("phrases" to ValueType.ARRAY),
+                ToolKind.TRIGGER,
+                pure = true,
+                since = "0.5",
+                description = "A command: its steps run when phrase, or a line of also, is said to the assistant.",
             ),
             spec(
                 "condition.time.between",

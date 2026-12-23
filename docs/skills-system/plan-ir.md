@@ -37,7 +37,7 @@
 | `trigger` | צעד אחד מסוג `trigger`. חובה ב-`automation` |
 | `conditions` | עץ תנאים (`all` / `any` / `not` / צעד מסוג `condition`). נבדק בכל הפעלה, לפני הצעדים |
 | `steps` | צעדים לפי הסדר. `id` ייחודי, `call` = מזהה כלי, `args` = ערכים או תבניות, `if` = תנאי, `as` = שם חלופי לתוצאה |
-| `options.confirm` | `auto` (לפי הכלים), `always`, `never` (רק לאוטומציות שהמשתמש אישר) |
+| `options.confirm` | `auto` (לפי הכלים), `always`, `never` (רק לצעדים שהמשתמש כבר אישר, כמו של פקודה ששמר) |
 | `options.repeat` | `once` (פעם אחת ואז כבוי), `always`, או `{ "times": 3 }`. נספרת רק הפעלה שהתנאים שלה התקיימו |
 | `options.cooldown` | זמן מינימלי בין הפעלות, למשל `PT10M`, כדי למנוע ריצה כפולה. בלי: דקה ([automation.md §6](../platform/automation.md#6-בטיחות)) |
 | `source` | מאיפה הגיעה התוכנית: לשקיפות, לדיבוג ולשיפור ההבנה |

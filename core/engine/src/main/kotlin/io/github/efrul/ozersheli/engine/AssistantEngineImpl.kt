@@ -460,23 +460,31 @@ class DefaultAssistantEngine(
         )
     }
 
-    override suspend fun run(plan: Plan, label: String): Response = mutex.withLock {
-        val now = LocalDateTime.now(clock)
-        openUndoWindow()
-        expire(now)
-        clearPending()
-        lastRun = null
-        val last = plan.steps.lastOrNull() ?: return@withLock Response.Failed(Texts.FAILED, "an empty plan")
-        understood = Understood(last.call, label, 1.0)
-        val asks = plan.steps.any { registry.tool(it.call)?.tool?.effectiveConfirm == ConfirmPolicy.ALWAYS }
-        val response = if (asks) {
-            val token = remember(Action.Run(plan, label), now)
-            Response.NeedsConfirmation(Texts.confirm(label), texts.card(last.call, label), token)
-        } else {
-            execute(plan, now, label)
+    override suspend fun run(plan: Plan, label: String, onRan: (suspend (RunReport) -> Unit)?): Response =
+        mutex.withLock {
+            val now = LocalDateTime.now(clock)
+            openUndoWindow()
+            expire(now)
+            clearPending()
+            lastRun = null
+            val last = plan.steps.lastOrNull() ?: return@withLock Response.Failed(Texts.FAILED, "an empty plan")
+            understood = Understood(last.call, label, 1.0)
+            val asks = when (plan.options.confirm) {
+                ConfirmOption.ALWAYS -> true
+                ConfirmOption.NEVER -> false
+                ConfirmOption.AUTO -> plan.steps.any { alwaysAsks(it.call) }
+            }
+            val response = if (asks) {
+                val token = remember(Action.Run(plan, label, onRan), now)
+                Response.NeedsConfirmation(Texts.confirm(label), texts.card(last.call, label), token)
+            } else {
+                execute(plan, now, label, onRan)
+            }
+            response.also(::rememberSaid)
         }
-        response.also(::rememberSaid)
-    }
+
+    private fun alwaysAsks(toolId: String): Boolean =
+        registry.tool(toolId)?.tool?.effectiveConfirm == ConfirmPolicy.ALWAYS
 
     /** Set by [proceed] and [clarify] while [handle] runs. */
     @Volatile
@@ -584,13 +592,20 @@ class DefaultAssistantEngine(
         }
         val best = readings.filter { it.rank != null }.maxByOrNull { it.rank!! } ?: readings.first()
         val top = best.results.firstOrNull()
-        if (top == null || top.score < config.executeThreshold) {
+        val commandAsked = top?.toolId == NEW_COMMAND
+        if (top == null || top.score < config.executeThreshold || commandAsked) {
             val compound = recognizeCompound(best.text, context)
-            // A compound reading that lacks a required value does not beat a single reading that has them all (U48):
-            // "שעון מעורר לשבת בשבע וחצי" is no automation that sets an alarm without an hour.
-            val beatsTop =
-                top == null ||
-                    compound?.let { it.score > top.score && (complete(it) || top.missing.isNotEmpty()) } == true
+            val beatsTop = when {
+                top == null -> true
+
+                // "כשאני אומר לילה טוב תכבו את הפנס" says the whole command: it is offered for saving, and the tool that
+                // opens a new one to be written by hand is for a request that is not understood to its end.
+                commandAsked -> compound?.trigger?.toolId == SAID && complete(compound)
+
+                // A compound reading that lacks a required value does not beat a single reading that has them all (U48):
+                // "שעון מעורר לשבת בשבע וחצי" is no automation that sets an alarm without an hour.
+                else -> compound?.let { it.score > top.score && (complete(it) || top.missing.isNotEmpty()) } == true
+            }
             if (compound != null && compound.steps.isNotEmpty() && beatsTop) {
                 val one = if (compound.marked) null else asOne(compound, broken = false, best.results, best.text, now)
                 return one ?: handleCompound(compound, best.text, now)
@@ -1129,8 +1144,7 @@ class DefaultAssistantEngine(
         // An automation too: once saved it also runs while the phone is locked, so saving it takes an unlocked one.
         heldBack(plan)?.let { return it }
         if (automation) return askToSave(plan, compound, now)
-        val needsConfirm = compound.score < config.executeThreshold ||
-            plan.steps.any { registry.tool(it.call)?.tool?.effectiveConfirm == ConfirmPolicy.ALWAYS }
+        val needsConfirm = compound.score < config.executeThreshold || plan.steps.any { alwaysAsks(it.call) }
         if (needsConfirm) {
             val summary = texts.sequence(compound, now)
             val token = remember(Action.Run(plan, texts.namedSequence(compound, now)), now)
@@ -1204,7 +1218,8 @@ class DefaultAssistantEngine(
      * that cannot be checked ("אם הסוללה מתחת ל-150 אחוז"); either says why in its tool's `he.fail`. A trigger that needs a permission to see its event, or a
      * condition that needs one to read the phone (`permissions` in their answers), fails with "missing permissions: …"
      * until it is granted, which the app turns into a button that asks for it. An automation whose trigger waits for an
-     * event (`watch`) repeats: "כשמחברים אוזניות" is a rule, not a single time.
+     * event (`watch`) repeats: "כשמחברים אוזניות" is a rule, not a single time. One that waits for words is a command
+     * ([Commands]), and is asked about and saved as one.
      */
     private suspend fun askToSave(plan: Plan, compound: CompoundInterpretation, now: LocalDateTime): Response {
         val trigger = plan.trigger?.let { dryRun(it, now) }
@@ -1234,11 +1249,19 @@ class DefaultAssistantEngine(
             plan
         }
         val conditions = checks.map { outcome -> outcome.data["text"]?.let { Values.text(it) }?.ifBlank { null } }
-        val question = Texts.SAVE_AUTOMATION + texts.automation(saved, compound, now, data, conditions).title
+        val command = phrase(data)
+        val asked = if (command != null) Texts.SAVE_COMMAND else Texts.SAVE_AUTOMATION
+        val question = asked + texts.automation(saved, compound, now, data, conditions).title
         val text = texts.automation(saved, compound, now, data, conditions, next = false)
-        val token = remember(Action.Save(saved, text), now)
-        return Response.NeedsConfirmation(question, ResultCard(Texts.AUTOMATION_TITLE, question), token)
+        val token = remember(Action.Save(saved, text, command), now)
+        val title = if (command != null) Texts.COMMAND_TITLE else Texts.AUTOMATION_TITLE
+        return Response.NeedsConfirmation(question, ResultCard(title, question), token)
     }
+
+    /** The words a command waits for, from its trigger's answer ([Commands]); null for any other automation. */
+    private fun phrase(trigger: Map<String, Any?>): String? =
+        (trigger[Commands.PHRASES] as? List<*>)?.firstOrNull()?.takeIf { trigger["watch"] == Commands.WATCH }
+            ?.let { Values.text(it) }
 
     /** The permissions a trigger's answer says the app needs to see its event: a list, or names separated by commas. */
     private fun permissions(data: Map<String, Any?>): List<String> = when (val value = data["permissions"]) {
@@ -1256,7 +1279,7 @@ class DefaultAssistantEngine(
 
     private suspend fun runPending(pending: Pending, now: LocalDateTime): Response =
         when (val action = pending.action) {
-            is Action.Run -> execute(action.plan, now, action.label)
+            is Action.Run -> execute(action.plan, now, action.label, action.onRan)
 
             is Action.Proceed -> proceed(action.interpretation, action.utterance, now, confirmed = true)
 
@@ -1270,8 +1293,17 @@ class DefaultAssistantEngine(
         val sink = options.automations
         return when {
             sink == null -> Response.Failed(Texts.NO_AUTOMATIONS, "no automation sink")
-            sink.save(automation.plan, automation.text) -> Response.Done(Texts.AUTOMATION_SAVED)
-            else -> Response.Failed(Texts.AUTOMATION_FAILED, "the automation was not saved")
+
+            !sink.save(automation.plan, automation.text) ->
+                Response.Failed(Texts.AUTOMATION_FAILED, "the automation was not saved")
+
+            // The chip says the words of the command, to try it at once.
+            automation.command != null -> Response.Done(
+                Texts.commandSaved(automation.command),
+                followUps = listOf(FollowUp(automation.command, automation.command)),
+            )
+
+            else -> Response.Done(Texts.AUTOMATION_SAVED)
         }
     }
 
@@ -1304,10 +1336,19 @@ class DefaultAssistantEngine(
         return calls.any { isPrivate(it, gate, seen + id) }
     }
 
-    /** Runs [plan]; an action it does is pushed on the undo stack as [label] ("תזכורת חדשה (לקנות חלב, מחר ב-08:00)"). */
-    private suspend fun execute(plan: Plan, now: LocalDateTime, label: String): Response {
+    /**
+     * Runs [plan]; an action it does is pushed on the undo stack as [label] ("תזכורת חדשה (לקנות חלב, מחר ב-08:00)").
+     * [onRan] gets the report, unless the phone is locked and nothing ran.
+     */
+    private suspend fun execute(
+        plan: Plan,
+        now: LocalDateTime,
+        label: String,
+        onRan: (suspend (RunReport) -> Unit)? = null,
+    ): Response {
         heldBack(plan)?.let { return it }
         val report = runner.run(plan, BuiltinContext(now, options.dryRun, options.fields.zone))
+        onRan?.invoke(report)
         val last = plan.steps.lastOrNull()?.call
         if (last != null && last != UNDO) lastTool = last to now
         val undo = report.undo
@@ -1461,11 +1502,12 @@ class DefaultAssistantEngine(
     )
 
     private sealed interface Action {
-        data class Run(val plan: Plan, val label: String) : Action
+        data class Run(val plan: Plan, val label: String, val onRan: (suspend (RunReport) -> Unit)? = null) : Action
 
         data class Proceed(val interpretation: Interpretation, val utterance: String) : Action
 
-        data class Save(val plan: Plan, val text: AutomationText) : Action
+        /** [command] is what is said to run it, when it is a command ([Commands]). */
+        data class Save(val plan: Plan, val text: AutomationText, val command: String?) : Action
 
         /** "בטל" asked about [entry] first: it was no longer the last thing that happened. */
         class Undo(val entry: UndoStack.Entry) : Action
@@ -1485,6 +1527,10 @@ class DefaultAssistantEngine(
         const val UNDO = "assistant.undo"
         const val HELP = "assistant.help"
         const val REPEAT = "assistant.repeat"
+
+        /** The tool that opens a new command to be written by hand, and the trigger of one that is said whole. */
+        const val NEW_COMMAND = "action.create"
+        const val SAID = "trigger.said"
 
         const val MAX_RESULTS = 5
 
@@ -1714,6 +1760,8 @@ internal object Texts {
     const val CONDITION_NEVER = "לא הצלחתי להבין איך לבדוק את התנאי, ולכן לא שמרתי את האוטומציה."
     const val AUTOMATION_TITLE = "אוטומציה חדשה"
     const val SAVE_AUTOMATION = "לשמור אוטומציה? "
+    const val COMMAND_TITLE = "פקודה חדשה"
+    const val SAVE_COMMAND = "לשמור פקודה? "
     const val SEQUENCE_TITLE = "כמה פעולות"
     const val AUTOMATION_SAVED = "שמרתי את האוטומציה."
     const val AUTOMATION_FAILED = "לא הצלחתי לשמור את האוטומציה."
@@ -1732,6 +1780,8 @@ internal object Texts {
     const val LOCKED = "הטלפון נעול. לבקשה הזו צריך קודם לפתוח את הנעילה."
 
     fun didYouMean(summary: String): String = "התכוונתם לזה: $summary?"
+
+    fun commandSaved(phrase: String): String = "שמרתי את הפקודה. אפשר לנסות: \"$phrase\"."
 
     /** What was understood of a request and the part that was not (U12): "…, אבל לא את "לעשרים דקות". לעשות בלי זה?" */
     fun partly(summary: String, unparsed: List<String>): String =
@@ -1809,7 +1859,8 @@ internal class Summaries(private val registry: SkillRegistry) {
      * The automation in words, in parts; the save question asks about its [AutomationText.title], "כל יום ב-07:00, רק
      * בסופי שבוע: פנס: תדליק". [trigger] is the trigger's dry-run answer: its `text` says when it fires and `nextText` when it fires next. A
      * trigger that runs once says that and, when [next], when ("פעם אחת, בהדלקת הנרות (ביום שישי ב-15:57)"); one that
-     * repeats says "בכל פעם" unless its text already does ("כל יום ב-07:00"). [conditions] are what the conditions say
+     * repeats says "בכל פעם" unless its text already does ("כל יום ב-07:00"), or it is a command's (`כשאומרים "לילה
+     * טוב"`), which runs whenever it is said. [conditions] are what the conditions say
      * of themselves, in order, null for one that says nothing; a negated one is said with "לא" ("רק בימי חול, לא
      * בלילה"). A trigger or condition without a text is said by its tool's name and values.
      *
@@ -1833,7 +1884,7 @@ internal class Summaries(private val registry: SkillRegistry) {
                     compound.trigger?.let { append("כאשר ").append(interpretation(it, now)) }
                 }
 
-                repeats -> append(if (recurs(text)) text else every(text))
+                repeats -> append(if (recurs(text) || trigger["watch"] == Commands.WATCH) text else every(text))
 
                 nextText == null || nextText == text -> append(once(text))
 
