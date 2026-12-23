@@ -205,6 +205,23 @@ object OzerColors {
         )
     }
 
+    /**
+     * The color of a [paper] that is chosen among others: a fill deeper than its own, in its hue and with more color, or
+     * lighter in dark colors. The first step on which its text can be read (4.5:1).
+     */
+    fun chosen(paper: NoteTint): Color {
+        val hct = Hct.fromInt(paper.container.toArgb())
+        val palette = TonalPalette.fromHueAndChroma(hct.hue, hct.chroma.coerceAtLeast(CHOSEN_CHROMA))
+        val tone = hct.tone.roundToInt()
+        val steps = when {
+            Hct.fromInt(paper.content.toArgb()).tone <= hct.tone -> listOf(-13, -10, -7, 6)
+            tone < 40 -> listOf(14, 11, 8, -8)
+            else -> listOf(-10, -7)
+        }
+        val colors = steps.map { Color(palette.tone((tone + it).coerceIn(0, 100))) }
+        return colors.firstOrNull { contrastRatio(paper.content, it) >= 4.5 } ?: colors.last()
+    }
+
     /** WCAG relative luminance of an ARGB color. */
     fun luminance(argb: Int): Double {
         fun channel(v: Int): Double {
@@ -227,6 +244,9 @@ object OzerColors {
 
     private const val CUSTOM_CHROMA = 48.0
     private const val CUSTOM_TONE = 50.0
+
+    /** Enough for the hue of a pale note to be seen when it is chosen. */
+    private const val CHOSEN_CHROMA = 30.0
 }
 
 /** What floats over a surface: its [container] and [content], and the same of what is chosen in it. */

@@ -247,28 +247,52 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun version8To9_keepsNotesWhereTheyWere() {
+        helper.createDatabase(NAME, 8).use { db ->
+            db.execSQL(
+                "INSERT INTO notes (id, title, body, color, pinned, createdAt, updatedAt, checklist) " +
+                    "VALUES (3, 'לחופשה', '', 'blue', 1, 1700000000000, 1700000000001, 1)",
+            )
+            db.execSQL("INSERT INTO note_items (noteId, text, done, position) VALUES (3, 'מגבת', 1, 0)")
+        }
+        helper.runMigrationsAndValidate(NAME, 9, true).use { db ->
+            db.query("SELECT title, pinned, checklist, archivedAt, deletedAt FROM notes WHERE id = 3").use { row ->
+                assertTrue(row.moveToFirst())
+                assertEquals("לחופשה", row.getString(0))
+                assertEquals(1, row.getInt(1))
+                assertEquals(1, row.getInt(2))
+                assertTrue("an old note is not in the archive, nor in the trash", row.isNull(3) && row.isNull(4))
+            }
+            assertEquals(1, count(db, "note_items"))
+        }
+    }
+
     // Every version a phone can have opens as the last one, with its data: one test each, so the CI log names them.
 
     @Test
-    fun version1To8_keepsItsData() = opensAsTheLastWithItsData(from = 1)
+    fun version1To9_keepsItsData() = opensAsTheLastWithItsData(from = 1)
 
     @Test
-    fun version2To8_keepsItsData() = opensAsTheLastWithItsData(from = 2)
+    fun version2To9_keepsItsData() = opensAsTheLastWithItsData(from = 2)
 
     @Test
-    fun version3To8_keepsItsData() = opensAsTheLastWithItsData(from = 3)
+    fun version3To9_keepsItsData() = opensAsTheLastWithItsData(from = 3)
 
     @Test
-    fun version4To8_keepsItsData() = opensAsTheLastWithItsData(from = 4)
+    fun version4To9_keepsItsData() = opensAsTheLastWithItsData(from = 4)
 
     @Test
-    fun version5To8_keepsItsData() = opensAsTheLastWithItsData(from = 5)
+    fun version5To9_keepsItsData() = opensAsTheLastWithItsData(from = 5)
 
     @Test
-    fun version6To8_keepsItsData() = opensAsTheLastWithItsData(from = 6)
+    fun version6To9_keepsItsData() = opensAsTheLastWithItsData(from = 6)
 
     @Test
-    fun version7To8_keepsItsData() = opensAsTheLastWithItsData(from = 7)
+    fun version7To9_keepsItsData() = opensAsTheLastWithItsData(from = 7)
+
+    @Test
+    fun version8To9_keepsItsData() = opensAsTheLastWithItsData(from = 8)
 
     /** Notes, reminders, lists and history, and from version 4 an automation with a run, all kept at [LAST]. */
     private fun opensAsTheLastWithItsData(from: Int) {
@@ -361,6 +385,6 @@ class MigrationTest {
 
     private companion object {
         const val NAME = "migration-test.db"
-        const val LAST = 8
+        const val LAST = 9
     }
 }

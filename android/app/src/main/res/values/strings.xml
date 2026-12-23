@@ -311,8 +311,6 @@
     <string name="note_title_hint">כותרת</string>
     <string name="note_done">סיום העריכה</string>
     <string name="note_body_hint">טקסט</string>
-    <string name="note_delete_title">למחוק את הפתק?</string>
-    <string name="note_delete_body">הפתק יימחק מהמכשיר.</string>
     <string name="note_color">צבע: %1$s</string>
     <string name="note_color_primary">גוון ראשי</string>
     <string name="note_color_secondary">גוון משני</string>
@@ -337,9 +335,7 @@
     <string name="note_reminder_add">תזכורת</string>
     <string name="note_reminder_remove">מחיקת התזכורת</string>
     <string name="note_has_reminder">עם תזכורת</string>
-    <string name="note_label_add">תווית</string>
     <string name="note_label_name">שם התווית</string>
-    <string name="note_label_save">הוספה</string>
     <string name="note_label_remove">הסרת התווית %1$s</string>
     <string name="note_dictate">הכתבה</string>
     <string name="note_dictate_stop">סיום ההכתבה</string>

@@ -3,13 +3,10 @@
 package io.github.efrul.ozersheli.ui.lists
 
 import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
@@ -20,10 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.staggeredgrid.items
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -36,19 +30,14 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import io.github.efrul.ozersheli.R
@@ -62,6 +51,7 @@ import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.ui.common.AddRow
 import io.github.efrul.ozersheli.ui.common.DictationHost
+import io.github.efrul.ozersheli.ui.common.DoneHeader
 import io.github.efrul.ozersheli.ui.common.EmptyState
 import io.github.efrul.ozersheli.ui.common.MicButton
 import io.github.efrul.ozersheli.ui.common.Selection
@@ -334,45 +324,6 @@ private suspend fun LazyListState.reveal(at: Int) {
 private fun action(label: String, run: () -> Unit) = CustomAccessibilityAction(label) {
     run()
     true
-}
-
-/** "סומנו (3)", which shows and hides them, with a labelled button that clears them (the design review, D29). */
-@Composable
-private fun DoneHeader(
-    count: Int,
-    expanded: Boolean,
-    onToggle: () -> Unit,
-    onClear: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        TextButton(onClick = onToggle) {
-            Text(
-                text = stringResource(R.string.list_done_header, count),
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                modifier = Modifier.semantics { heading() },
-            )
-            Icon(
-                painter = painterResource(if (expanded) OzerIcons.ExpandLess else OzerIcons.ExpandMore),
-                contentDescription = stringResource(if (expanded) R.string.list_done_hide else R.string.list_done_show),
-                modifier = Modifier
-                    .padding(start = 6.dp)
-                    .size(20.dp),
-            )
-        }
-        if (expanded && onClear != null) {
-            TextButton(onClick = onClear) {
-                Text(stringResource(R.string.list_clear_done), color = colors.onSurfaceVariant)
-            }
-        }
-    }
 }
 
 private const val ADD_ROW = "add"

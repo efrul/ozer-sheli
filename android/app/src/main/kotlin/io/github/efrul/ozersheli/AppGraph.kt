@@ -58,6 +58,8 @@ import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.engine.IntentLauncher
 import io.github.efrul.ozersheli.events.AllEvents
 import io.github.efrul.ozersheli.events.EventAlerts
+import io.github.efrul.ozersheli.executors.NoteTrash
+import io.github.efrul.ozersheli.executors.SchedulerAlarms
 import io.github.efrul.ozersheli.executors.TorchController
 import io.github.efrul.ozersheli.executors.platformBuiltins
 import io.github.efrul.ozersheli.nlu.ActionLabels
@@ -201,6 +203,8 @@ open class AppGraph(
 
     /** The alerts of our calendar's events; told of every change of an event. */
     val eventAlerts: EventAlerts by lazy { EventAlerts(context, clock, events, { settings.alertStyle.first() }) }
+
+    val noteTrash: NoteTrash by lazy { NoteTrash(notes, reminders, SchedulerAlarms(reminderScheduler)) }
 
     /** Sets again what a force stop or a reboot clears; [OzerApp] runs it each time the process starts. */
     val alarmRestorer: AlarmRestorer by lazy {

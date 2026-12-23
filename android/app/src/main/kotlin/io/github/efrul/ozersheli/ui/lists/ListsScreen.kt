@@ -3,7 +3,6 @@
 package io.github.efrul.ozersheli.ui.lists
 
 import android.content.Context
-import android.content.Intent
 import android.content.res.Resources
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -69,6 +68,7 @@ import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import io.github.efrul.ozersheli.ui.common.SelectionTopBar
 import io.github.efrul.ozersheli.ui.common.Tool
 import io.github.efrul.ozersheli.ui.common.rememberTyping
+import io.github.efrul.ozersheli.ui.common.shareText
 import io.github.efrul.ozersheli.ui.common.typingArea
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -473,15 +473,13 @@ private fun ListMenu(list: TaskListWithItems, actions: ListsActions) {
     }
 }
 
-private fun Context.shareList(title: String, list: TaskListWithItems) {
-    val text = buildString {
+private fun Context.shareList(title: String, list: TaskListWithItems) = shareText(
+    buildString {
         appendLine(title)
         list.open.forEach { appendLine("• ${ItemQuantity.inline(it)}") }
         list.done.forEach { appendLine("✓ ${ItemQuantity.inline(it)}") }
-    }
-    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text.trim())
-    startActivity(Intent.createChooser(send, null))
-}
+    },
+)
 
 @Composable
 internal fun NameDialog(title: String, initial: String, onDone: (String) -> Unit, onDismiss: () -> Unit) {

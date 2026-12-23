@@ -39,6 +39,8 @@ class OzerApp :
         AndroidUpdateNotifier.createChannel(this)
         // The alarms and the stopwatch's notification go when the phone force-stops the app: set again at every start.
         graph.appScope.launch { graph.alarmRestorer.onProcessStart() }
+        // Notes that have been in the trash long enough.
+        graph.appScope.launch { graph.notes.purge() }
         graph.appScope.launch {
             graph.settings.assistant.collect { graph.speechEngines.preferred = it.speechEngine }
         }

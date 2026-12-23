@@ -34,7 +34,21 @@ object OzerIcons {
 
     @DrawableRes val DragIndicator = R.drawable.ic_drag_indicator
 
+    /** Deletes for good, without the trash. */
+    @DrawableRes val DeleteForever = R.drawable.ic_delete_forever
+
+    /** Takes something out of the trash. */
+    @DrawableRes val TakeOut = R.drawable.ic_restore_from_trash
+
+    @DrawableRes val Archive = R.drawable.ic_archive
+
+    @DrawableRes val Unarchive = R.drawable.ic_unarchive
+
     @DrawableRes val Undo = R.drawable.ic_undo
+
+    @DrawableRes val Redo = R.drawable.ic_redo
+
+    @DrawableRes val Copy = R.drawable.ic_content_copy
 
     @DrawableRes val Pin = R.drawable.ic_push_pin
 

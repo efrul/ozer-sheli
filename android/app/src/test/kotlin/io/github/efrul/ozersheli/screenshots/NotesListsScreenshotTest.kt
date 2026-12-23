@@ -35,7 +35,7 @@ import io.github.efrul.ozersheli.ui.notes.NoteEditorScreen
 import io.github.efrul.ozersheli.ui.notes.NotesFilter
 import io.github.efrul.ozersheli.ui.notes.NotesScreen
 import io.github.efrul.ozersheli.ui.notes.NotesUiState
-import io.github.efrul.ozersheli.ui.reminders.ReminderDraft
+import io.github.efrul.ozersheli.ui.notes.Written
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -92,6 +92,46 @@ class NotesListsScreenshotTest {
             zone = SampleData.zone,
         )
     }
+
+    /** Choosing several: a long press on one and a tap on another; the colors open over the tools. */
+    @Test
+    fun notesChosen() {
+        compose.setThemed { Notes(NotesFilter.All) }
+        compose.onNodeWithText("שקשוקה").performTouchInput { longClick() }
+        compose.onNodeWithText(SampleData.notes[0].title).performClick()
+        compose.captureScreen("notes_chosen")
+        compose.onNodeWithContentDescription("צבע").performClick()
+        compose.captureScreen("notes_chosen_color")
+    }
+
+    /** The labels of the chosen notes: a full check for one that all of them have, a dash for one that some have. */
+    @Test
+    fun notesChosenLabels() {
+        compose.setThemed { Notes(NotesFilter.All) }
+        compose.onNodeWithText("שקשוקה").performTouchInput { longClick() }
+        compose.onNodeWithText(SampleData.notes[0].title).performClick()
+        compose.onNodeWithContentDescription("תוויות").performClick()
+        compose.captureScreen("notes_labels")
+    }
+
+    @Test
+    fun notesTrash() = compose.capture("notes_trash") { Notes(NotesFilter.Trash) }
+
+    /** A search looks in the archive as well, and says so. */
+    @Test
+    fun notesFoundInArchive() = compose.capture("notes_archive_found") { Notes(NotesFilter.All, query = "חשבון") }
+
+    @Composable
+    private fun Notes(filter: NotesFilter, query: String = "") = NotesScreen(
+        state = notesState(asList = false, filter = filter, query = query),
+        onQueryChange = {},
+        onOpen = {},
+        onNew = {},
+        onBack = {},
+        allLabels = listOf("בית", "מתכונים", "עבודה"),
+        now = SampleData.now,
+        zone = SampleData.zone,
+    )
 
     /** A card for each list, checked in place; the one that was open last stands out. */
     @Test
@@ -187,6 +227,18 @@ class NotesListsScreenshotTest {
 
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneNotesChosen() = notesChosen()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneNotesChosenLabels() = notesChosenLabels()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneNotesTrash() = notesTrash()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneShoppingListQuantities() = shoppingListQuantities()
 
     @Test
@@ -244,21 +296,40 @@ class NotesListsScreenshotTest {
         compose.capture("note_editor_tools_dark", dark = true) { ColoredNote("orange") }
     }
 
+    /** While a row is written in: "✓", what takes changes back, and a cross on that row. */
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneNoteEditorWriting() {
+        compose.setThemed { ColoredNote("orange", before = Written(CHECKLIST.title, checklist = true)) }
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("4 ביצים").performClick()
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.captureRoot("note_editor_writing")
+    }
+
+    /** A note in the trash is only read. */
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneNoteEditorTrashed() = compose.capture("note_editor_trashed") { ColoredNote("orange", trashed = true) }
+
     @Composable
-    private fun ColoredNote(color: String?) = NoteEditorScreen(
-        draft = NoteDraft(
-            id = CHECKLIST.id,
-            title = CHECKLIST.title,
-            color = color,
-            loaded = true,
-            checklist = true,
-            items = ITEMS,
-            labels = listOf("מתכונים"),
-        ),
-        actions = NoEditorActions,
-        now = SampleData.now,
-        zone = SampleData.zone,
-    )
+    private fun ColoredNote(color: String?, trashed: Boolean = false, before: Written? = null) =
+        NoteEditorScreen(
+            draft = NoteDraft(
+                id = CHECKLIST.id,
+                title = CHECKLIST.title,
+                color = color,
+                loaded = true,
+                checklist = true,
+                items = ITEMS,
+                labels = listOf("מתכונים"),
+                trashed = trashed,
+                before = before,
+            ),
+            actions = NoEditorActions,
+            now = SampleData.now,
+            zone = SampleData.zone,
+        )
 
     /** Filtered by a label: its chip is selected, and only its notes show. */
     @Test
@@ -276,42 +347,24 @@ class NotesListsScreenshotTest {
     }
 
     /** The notes of the sample, and a checklist with a reminder; labels on two of them. */
-    private fun notesState(asList: Boolean, filter: NotesFilter = NotesFilter.All) = NotesUiState.build(
+    private fun notesState(
+        asList: Boolean,
+        filter: NotesFilter = NotesFilter.All,
+        query: String = "",
+    ) = NotesUiState.build(
         SampleData.notes + CHECKLIST,
-        query = "",
+        query = query,
         filter = filter,
         asList = asList,
         items = mapOf(CHECKLIST.id to ITEMS),
         labels = mapOf(CHECKLIST.id to listOf("מתכונים"), 4L to listOf("מתכונים")),
         pending = listOf(REMINDER),
+        archived = listOf(BILL),
+        trashed = listOf(OLD, BILL.copy(id = 22, title = "מידות של הווילון", body = "רוחב 180, גובה 240")),
     )
 
     private object NoEditorActions : NoteEditorActions {
         override fun change(transform: (NoteDraft) -> NoteDraft) = Unit
-
-        override fun setChecklist(on: Boolean) = Unit
-
-        override fun addItem(text: String) = Unit
-
-        override fun updateItem(item: NoteItem) = Unit
-
-        override fun deleteItem(item: NoteItem) = Unit
-
-        override fun addLabel(label: String) = Unit
-
-        override fun removeLabel(label: String) = Unit
-
-        override fun setReminder(draft: ReminderDraft) = Unit
-
-        override fun removeReminder() = Unit
-
-        override fun dictate() = Unit
-
-        override fun delete() = Unit
-
-        override fun save() = Unit
-
-        override fun back() = Unit
     }
 
     private companion object {
@@ -325,6 +378,16 @@ class NotesListsScreenshotTest {
             createdAt = 0,
             updatedAt = 0,
         )
+        val BILL = Note(
+            id = 21,
+            title = "חשבון החשמל",
+            body = "מספר החוזה בתיקייה הכחולה",
+            color = "blue",
+            archivedAt = 1,
+            createdAt = 0,
+            updatedAt = 0,
+        )
+        val OLD = Note(id = 23, title = "", body = "לבדוק מתי הספרייה פתוחה", createdAt = 0, updatedAt = 0, deletedAt = 1)
         val REMINDER = Reminder(
             id = 9,
             text = CHECKLIST.title,

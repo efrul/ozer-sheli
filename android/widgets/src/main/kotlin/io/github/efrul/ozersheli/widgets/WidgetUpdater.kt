@@ -41,6 +41,8 @@ class WidgetUpdater(private val context: Context, private val deps: WidgetDepend
             }
         }
         launch { refreshOn(deps.notes.notes) { refresh(WidgetKind.NOTE, WidgetKind.NOTES) } }
+        // A note chosen for a widget stays in it when it is archived.
+        launch { refreshOn(deps.notes.archived) { refresh(WidgetKind.NOTE) } }
         launch { refreshOn(deps.reminders.pending) { refresh(WidgetKind.NEXT_UP) } }
         launch {
             val shown = deps.suggestions.observe(ticks = every(SUGGESTIONS_PERIOD_MS))

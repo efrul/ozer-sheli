@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -403,7 +404,14 @@ internal suspend fun PointerInputScope.dragByHandle(
 
 /** The dots at the end of a row, by which it is dragged. */
 @Composable
-fun <K : Any> DragHandle(reorder: Reorder<K>, key: K, saved: List<K>, onDrop: (List<K>) -> Unit, tag: String) {
+fun <K : Any> DragHandle(
+    reorder: Reorder<K>,
+    key: K,
+    saved: List<K>,
+    onDrop: (List<K>) -> Unit,
+    tag: String,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
     val haptics = LocalHapticFeedback.current
     val latest by rememberUpdatedState(saved)
     val dropped by rememberUpdatedState(onDrop)
@@ -429,7 +437,7 @@ fun <K : Any> DragHandle(reorder: Reorder<K>, key: K, saved: List<K>, onDrop: (L
         Icon(
             painter = painterResource(OzerIcons.DragIndicator),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = tint,
         )
     }
 }

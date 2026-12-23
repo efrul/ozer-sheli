@@ -33,7 +33,6 @@ import io.github.efrul.ozersheli.data.model.NoteItem
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
 import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.screenshots.Shots
-import io.github.efrul.ozersheli.ui.reminders.ReminderDraft
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -64,30 +63,6 @@ class NoteTypingTest {
         override fun change(transform: (NoteDraft) -> NoteDraft) {
             draft = transform(draft)
         }
-
-        override fun setChecklist(on: Boolean) = Unit
-
-        override fun addItem(text: String) {
-            draft = draft.copy(items = draft.items + NoteItem(id = draft.items.size + 1L, noteId = 1, text = text))
-        }
-
-        override fun updateItem(item: NoteItem) {
-            draft = draft.copy(items = draft.items.map { if (it.id == item.id) item else it })
-        }
-
-        override fun deleteItem(item: NoteItem) = Unit
-
-        override fun addLabel(label: String) = Unit
-
-        override fun removeLabel(label: String) = Unit
-
-        override fun setReminder(draft: ReminderDraft) = Unit
-
-        override fun removeReminder() = Unit
-
-        override fun dictate() = Unit
-
-        override fun delete() = Unit
 
         override fun save() {
             calls += "save"

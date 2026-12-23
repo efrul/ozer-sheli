@@ -16,9 +16,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,8 +30,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
@@ -79,7 +85,10 @@ import io.github.efrul.ozersheli.ui.calendar.EventDestination
 import io.github.efrul.ozersheli.ui.calendar.LocalDateAsking
 import io.github.efrul.ozersheli.ui.calendar.rememberDateAsking
 import io.github.efrul.ozersheli.ui.common.LocalAlertStyle
+import io.github.efrul.ozersheli.ui.common.LocalMessages
 import io.github.efrul.ozersheli.ui.common.LocalSpeechInput
+import io.github.efrul.ozersheli.ui.common.Messages
+import io.github.efrul.ozersheli.ui.common.OzerSnackbarHost
 import io.github.efrul.ozersheli.ui.common.rememberAccessRequest
 import io.github.efrul.ozersheli.ui.customize.CustomizeActions
 import io.github.efrul.ozersheli.ui.customize.CustomizeScreen
@@ -96,9 +105,7 @@ import io.github.efrul.ozersheli.ui.home.SuggestionsDestination
 import io.github.efrul.ozersheli.ui.icons.PhoneIconsDestination
 import io.github.efrul.ozersheli.ui.lists.ListsDestination
 import io.github.efrul.ozersheli.ui.notes.NoteEditorDestination
-import io.github.efrul.ozersheli.ui.notes.NotesScreen
-import io.github.efrul.ozersheli.ui.notes.NotesViewModel
-import io.github.efrul.ozersheli.ui.notes.VoiceSearch
+import io.github.efrul.ozersheli.ui.notes.NotesDestination
 import io.github.efrul.ozersheli.ui.onboarding.OnboardingActions
 import io.github.efrul.ozersheli.ui.onboarding.OnboardingGrants
 import io.github.efrul.ozersheli.ui.onboarding.OnboardingScreen
@@ -153,34 +160,20 @@ fun OzerNavHost(
     val screens: NavGraphBuilder.() -> Unit = {
         composable<HomeRoute> { HomeDestination(graph, assistant, nav) }
         composable<NotesRoute> {
-            val vm = viewModel { NotesViewModel(graph) }
-            val state by vm.state.collectAsStateWithLifecycle()
-            val context = LocalContext.current
-            val voice = remember { VoiceSearch(graph.speechInput(context), onText = vm::setQuery) }
-            DisposableEffect(voice) { onDispose { voice.release() } }
-            val mic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-                if (granted) voice.listen() else voice.denied()
-            }
-            NotesScreen(
-                state = state,
-                onQueryChange = vm::setQuery,
+            NotesDestination(
+                graph,
                 onOpen = { nav.navigate(NoteRoute(it.id)) },
                 onNew = { nav.navigate(NoteRoute()) },
                 onBack = { nav.navigateUp() },
-                onFilter = vm::setFilter,
-                onToggleLayout = { vm.setAsList(!state.asList) },
-                listening = voice.listening,
-                onMic = {
-                    val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-                        PackageManager.PERMISSION_GRANTED
-                    if (voice.listening || granted) voice.toggle() else mic.launch(Manifest.permission.RECORD_AUDIO)
-                },
-                voiceError = voice.error,
-                onVoiceErrorShown = voice::errorShown,
             )
         }
         composable<NoteRoute> { entry ->
-            NoteEditorDestination(graph, entry.toRoute<NoteRoute>().id, onBack = { nav.navigateUp() })
+            NoteEditorDestination(
+                graph,
+                entry.toRoute<NoteRoute>().id,
+                onBack = { nav.navigateUp() },
+                onOpen = { nav.navigate(NoteRoute(it)) },
+            )
         }
         composable<RemindersRoute> { entry -> RemindersDestination(graph, entry.toRoute(), nav) }
         composable<ListsRoute> { entry ->
@@ -296,7 +289,10 @@ fun OzerNavHost(
     }
     val alertStyle by graph.settings.alertStyle.collectAsStateWithLifecycle(AlertStyle.SOUND)
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val messages = remember(scope) { Messages(scope) }
     CompositionLocalProvider(
+        LocalMessages provides messages,
         LocalDateAsking provides rememberDateAsking(graph),
         LocalAlertStyle provides alertStyle,
         LocalSpeechInput provides remember { { graph.speechInput(context) } },
@@ -309,9 +305,19 @@ fun OzerNavHost(
             popEnterTransition = { screenFadeIn },
             popExitTransition = { screenFadeOut },
         )
+        // Over what floats at the end of a screen: "+", or the assistant's bar on the dashboard.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
+                .padding(bottom = MESSAGES_ABOVE),
+            contentAlignment = Alignment.BottomCenter,
+        ) { OzerSnackbarHost(messages.host) }
         AssistantHere(graph, assistant, nav, trying)
     }
 }
+
+private val MESSAGES_ABOVE = 88.dp
 
 /**
  * Opens [route] with only the dashboard under it, where "back" leads. A packs screen that is already open stays: it takes

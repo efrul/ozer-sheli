@@ -40,7 +40,8 @@ import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
  * The row at the end of a list that adds to it: the next one is typed right after it, and what is in it when the writing
  * ends is added too, so that it is not lost with the screen. While nothing is typed, [end] is at its end (a microphone),
  * and while [heard] is not null what is heard is in it instead of what is typed. In a list that is not lazy, [after] is
- * how many rows stand before it, and it stays in sight as they are added.
+ * how many rows stand before it, and it stays in sight as they are added. [onBackspace] is "delete" while nothing is
+ * typed, and says whether it did something.
  */
 @Composable
 internal fun AddRow(
@@ -49,8 +50,10 @@ internal fun AddRow(
     onAdd: (String) -> Unit,
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(OzerTheme.shapes.segmentInner),
+    hint: String = stringResource(R.string.note_item_new),
     heard: String? = null,
     after: Int? = null,
+    onBackspace: () -> Boolean = { false },
     end: (@Composable () -> Unit)? = null,
 ) {
     var text by rememberSaveable { mutableStateOf("") }
@@ -72,29 +75,30 @@ internal fun AddRow(
         Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
             Icon(painterResource(OzerIcons.Add), contentDescription = null, modifier = Modifier.size(22.dp))
         }
-        PlainField(
-            value = heard ?: text,
-            onValue = { text = it },
-            hint = stringResource(if (heard == null) R.string.note_item_new else R.string.note_dictating),
-            style = rowTitleStyle.copy(textDirection = TextDirection.Content),
-            singleLine = true,
-            readOnly = heard != null,
-            inSight = after != null,
-            after = after,
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.Sentences,
-                imeAction = ImeAction.Next,
-            ),
-            keyboardActions = KeyboardActions(onNext = { add() }),
-            modifier = Modifier
-                .weight(1f)
-                .onFocusChanged {
-                    if (focused && !it.isFocused) add()
-                    focused = it.isFocused
-                }
-                .focusRequester(focus)
-                .padding(vertical = 8.dp),
-        )
+        BackspaceAtStart(atStart = { text.isEmpty() }, onBackspace = onBackspace, modifier = Modifier.weight(1f)) {
+            PlainField(
+                value = heard ?: text,
+                onValue = { text = it },
+                hint = if (heard == null) hint else stringResource(R.string.note_dictating),
+                style = rowTitleStyle.copy(textDirection = TextDirection.Content),
+                singleLine = true,
+                readOnly = heard != null,
+                inSight = after != null,
+                after = after,
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Sentences,
+                    imeAction = ImeAction.Next,
+                ),
+                keyboardActions = KeyboardActions(onNext = { add() }),
+                modifier = Modifier
+                    .onFocusChanged {
+                        if (focused && !it.isFocused) add()
+                        focused = it.isFocused
+                    }
+                    .focusRequester(focus)
+                    .padding(vertical = 8.dp),
+            )
+        }
         if (heard == null && text.isNotBlank()) {
             ActionIcon(OzerIcons.Check, stringResource(R.string.list_add), ::add)
         } else {

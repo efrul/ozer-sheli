@@ -23,6 +23,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.SolidColor
@@ -35,6 +37,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
@@ -43,7 +46,8 @@ import kotlinx.coroutines.flow.collectLatest
 /**
  * A text field with nothing around it: what is written stands on its paper. With [inSight] the line that has the cursor
  * is kept in sight, for a field that is long or stands low on a screen that scrolls; [after] is what stands before the
- * field, when a change in it can push the field out of sight.
+ * field, when a change in it can push the field out of sight. A [cursor] takes the writing to that place in this field,
+ * and then [onCursor] is called; [onSelection] tells where the cursor is.
  */
 @Composable
 internal fun PlainField(
@@ -55,16 +59,29 @@ internal fun PlainField(
     singleLine: Boolean = false,
     minLines: Int = 1,
     readOnly: Boolean = false,
+    enabled: Boolean = true,
     inSight: Boolean = false,
     after: Any? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
+    cursor: Int? = null,
+    onCursor: () -> Unit = {},
+    onSelection: (TextRange) -> Unit = {},
 ) {
     val color = LocalContentColor.current
     // The cursor beside the text, as BasicTextField keeps it for a String, to know which line it is in.
     var field by remember { mutableStateOf(TextFieldValue(value)) }
     val shown = field.copy(text = value)
     SideEffect { if (shown.selection != field.selection || shown.composition != field.composition) field = shown }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(cursor) {
+        if (cursor == null) return@LaunchedEffect
+        val at = TextRange(cursor.coerceIn(0, value.length))
+        field = TextFieldValue(value, at)
+        onSelection(at)
+        focus.requestFocus()
+        onCursor()
+    }
     var last by remember(value) { mutableStateOf(value) }
     var focused by remember { mutableStateOf(false) }
     val sight = remember { BringIntoViewRequester() }
@@ -74,6 +91,7 @@ internal fun PlainField(
         value = shown,
         onValueChange = { new ->
             field = new
+            onSelection(new.selection)
             val changed = last != new.text
             last = new.text
             if (changed) onValue(new.text)
@@ -84,12 +102,14 @@ internal fun PlainField(
         singleLine = singleLine,
         minLines = minLines,
         readOnly = readOnly,
+        enabled = enabled,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         modifier = modifier
             .fillMaxWidth()
             .bringIntoViewRequester(sight)
             .onFocusChanged { focused = it.isFocused }
+            .focusRequester(focus)
             .then(if (inSight) SightElement else Modifier)
             .semantics { contentDescription = hint },
         decorationBox = { text ->

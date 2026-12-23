@@ -63,8 +63,13 @@ class NotesAppend(private val notes: NotesRepository) : Builtin {
             ?: if (args["note"] == null && args["title"] == null) notes.search("").firstOrNull() else null
         target ?: return BuiltinResult.fail("note not found")
         if (context.dryRun) return BuiltinResult(data = target.toData())
+        val rows = notes.items(target.id).sortedBy { it.position }
         val updated = notes.append(target.id, text) ?: return BuiltinResult.fail("note not found")
-        return BuiltinResult(data = updated.toData(), undo = { notes.restore(target) })
+        return BuiltinResult(data = updated.toData(), undo = {
+            // A checklist got a row, and not a line of its text.
+            if (target.checklist) with(target) { notes.write(id, title, body, color, pinned, rows) }
+            notes.restore(target)
+        })
     }
 }
 
@@ -78,10 +83,10 @@ private val LAST_WORDS = setOf("האחרון", "האחרונה", "אחרון", "
 
 /**
  * `notes.delete`: the note — `id`, or `note` (its title or words from it, "החניה", or "האחרון" for the one written
- * last) → `id`, `title`, `text` of the note it deleted. Undo puts it back. Fails when no note matches, rather than
- * deleting another.
+ * last) → `id`, `title`, `text` of the note it deleted. It goes to the trash, from where it can be taken out, and its
+ * reminder is deleted. Undo puts both back. Fails when no note matches, rather than deleting another.
  */
-class NotesDelete(private val notes: NotesRepository) : Builtin {
+class NotesDelete(private val notes: NotesRepository, private val trash: NoteTrash) : Builtin {
     override val id = "notes.delete"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
@@ -91,13 +96,8 @@ class NotesDelete(private val notes: NotesRepository) : Builtin {
             ?: note?.let { notes.findByTitle(it) ?: notes.search(it).firstOrNull() }
             ?: return BuiltinResult.fail("note not found")
         if (context.dryRun) return BuiltinResult(data = target.toData())
-        // The rows and labels go with the note (CASCADE), so undo puts back a snapshot of all of it.
-        val snapshot = notes.snapshot(target.id)
-        notes.delete(target.id)
-        return BuiltinResult(data = target.toData(), undo = {
-            snapshot?.let { notes.restore(it) }
-                ?: notes.restore(target)
-        })
+        val thrown = trash.throwOut(listOf(target.id))
+        return BuiltinResult(data = target.toData(), undo = { trash.takeBack(thrown) })
     }
 }
 

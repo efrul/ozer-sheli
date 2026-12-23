@@ -37,6 +37,10 @@ data class Note(
     val updatedAt: Long,
     @ColumnInfo(defaultValue = "0") val checklist: Boolean = false,
     val reminderId: Long? = null,
+    /** When it was put away in the archive; null for a note of the notes screen (since version 9). */
+    val archivedAt: Long? = null,
+    /** When it was thrown in the trash, which deletes it for good some time later; null otherwise (since version 9). */
+    val deletedAt: Long? = null,
 )
 
 /** A row of a note in checklist mode (since version 7). Goes with its note. */
