@@ -61,6 +61,7 @@ import io.github.efrul.ozersheli.designsystem.theme.PolygonShape
 @Composable
 fun AlertScreen(alert: Alert, onButton: (AlertButton) -> Unit, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
+    val kind = stringResource(alert.kind.label)
     Surface(modifier.fillMaxSize(), color = colors.surface) {
         Column(
             modifier = Modifier
@@ -77,12 +78,15 @@ fun AlertScreen(alert: Alert, onButton: (AlertButton) -> Unit, onOpen: () -> Uni
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 TurningIcon(alert.kind.icon)
-                Text(
-                    text = stringResource(alert.kind.label),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 24.dp),
-                )
+                // A timer without a name is called "טיימר" already.
+                if (!alert.title.startsWith(kind)) {
+                    Text(
+                        text = kind,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 24.dp),
+                    )
+                }
                 Text(
                     text = alert.title,
                     style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.SemiBold),
@@ -90,7 +94,7 @@ fun AlertScreen(alert: Alert, onButton: (AlertButton) -> Unit, onOpen: () -> Uni
                     maxLines = 5,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
-                        .padding(top = 8.dp)
+                        .padding(top = if (alert.title.startsWith(kind)) 24.dp else 8.dp)
                         .semantics { liveRegion = LiveRegionMode.Assertive },
                 )
                 Text(

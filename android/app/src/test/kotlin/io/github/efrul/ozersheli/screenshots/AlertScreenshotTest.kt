@@ -3,6 +3,10 @@ package io.github.efrul.ozersheli.screenshots
 import android.app.Application
 import android.app.PendingIntent
 import android.content.Intent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -65,6 +69,24 @@ class AlertScreenshotTest {
             buttons = listOf("סגירה", "עוד 10 דקות").map { AlertButton(it, action(it)) },
         ),
     )
+
+    /** A timer with a name says what it is above it; one without is called "טיימר", once. */
+    @Test
+    fun timer() {
+        var title by mutableStateOf("פסטה: הזמן נגמר")
+        val buttons = listOf("עצירה", "עוד דקה").map { AlertButton(it, action(it)) }
+        compose.setThemed {
+            AlertScreen(
+                Alert("timer-1", AlertKind.TIMER, title, "10 דקות", AlertStyle.FULL, action("open"), buttons),
+                onButton = {},
+                onOpen = {},
+            )
+        }
+        compose.onNodeWithText("טיימר").assertIsDisplayed()
+        title = "טיימר: הזמן נגמר"
+        compose.onNodeWithText("טיימר").assertDoesNotExist()
+        compose.captureRoot("alert_timer")
+    }
 
     private fun show(name: String, alert: Alert) {
         val pressed = mutableListOf<String>()
