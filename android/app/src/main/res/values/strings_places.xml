@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The places the user saves: the settings' "מקומות" and their editor, which automations open too. -->
+<resources>
+    <string name="place_new">מקום חדש</string>
+    <string name="place_add">הוספת מקום</string>
+    <!-- Under the title of the editor. %1$s: "הביתה", "לסבתא". -->
+    <string name="place_uses">לבקשות כמו \"לנווט %1$s\", ולאוטומציות. נשמר רק בטלפון</string>
+    <!-- The same for home and work, which Waze keeps an address of its own for. -->
+    <string name="place_uses_waze">לבקשות כמו \"לנווט %1$s\", ולאוטומציות. ב-Waze הניווט הוא לכתובת ששמורה שם. נשמר רק בטלפון</string>
+    <string name="place_uses_example">לסבתא</string>
+    <string name="place_name">שם המקום</string>
+    <string name="place_name_taken">כבר יש מקום בשם הזה</string>
+    <string name="place_address">כתובת: רחוב, מספר ועיר</string>
+    <string name="place_here">המיקום שלי עכשיו</string>
+    <string name="place_here_body">לשמירה כשנמצאים שם. לפיו אוטומציות מזהות הגעה ויציאה</string>
+    <string name="place_looking">חיפוש המיקום הנוכחי…</string>
+    <string name="place_position">המיקום שמור</string>
+    <string name="place_position_body">לחיצה מחליפה אותו במיקום הנוכחי</string>
+    <string name="place_position_remove">הסרת המיקום</string>
+    <string name="place_map">הצגה במפה</string>
+    <string name="place_no_map">אין בטלפון אפליקציית מפות</string>
+    <string name="place_unknown">עוד לא נשמר</string>
+    <!-- Why "המיקום שלי עכשיו" did not find it. -->
+    <string name="place_no_access">אין לעוזר הרשאת מיקום</string>
+    <string name="place_off">המיקום כבוי בהגדרות הטלפון</string>
+    <string name="place_not_found">לא מצאתי את המיקום. בחוץ או ליד חלון זה מצליח יותר</string>
+    <string name="place_not_precise">המיקום מדויק רק עד %1$d מטר, וזה מעט מדי</string>
+    <string name="place_delete">מחיקת המקום</string>
+    <string name="place_delete_ask">למחוק את %1$s?</string>
+    <string name="place_delete_waits">אוטומציה אחת מחכה להגעה לשם או ליציאה משם, ולא תפעל בלי המקום.</string>
+    <string name="place_delete_wait">%1$d אוטומציות מחכות להגעה לשם או ליציאה משם, ולא יפעלו בלי המקום.</string>
+</resources>

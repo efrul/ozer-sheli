@@ -207,6 +207,9 @@ object OzerIcons {
 
     @DrawableRes val Place = R.drawable.ic_location_on
 
+    /** Where the phone is now. */
+    @DrawableRes val MyLocation = R.drawable.ic_my_location
+
     /** A skill pack ("חבילות"). */
     @DrawableRes val Extension = R.drawable.ic_extension
 

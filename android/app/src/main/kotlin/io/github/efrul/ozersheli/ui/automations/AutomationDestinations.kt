@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -20,6 +21,9 @@ import io.github.efrul.ozersheli.ui.common.rememberAddBar
 import io.github.efrul.ozersheli.ui.navigation.AutomationEditRoute
 import io.github.efrul.ozersheli.ui.navigation.AutomationRoute
 import io.github.efrul.ozersheli.ui.navigation.AutomationsRoute
+import io.github.efrul.ozersheli.ui.places.PlaceActions
+import io.github.efrul.ozersheli.ui.places.rememberLocating
+import io.github.efrul.ozersheli.ui.places.showOnMap
 import kotlinx.coroutines.launch
 
 /** The automations; a new one in words opens on its page, to be seen before it is saved. */
@@ -86,6 +90,8 @@ fun AutomationPageDestination(graph: AppGraph, nav: NavController, id: String? =
     val vm = viewModel(key = "automation-$id-$sentence") { AutomationPageViewModel(graph, id, sentence) }
     val state by vm.state.collectAsStateWithLifecycle()
     val grant = rememberAccessRequest(onAnswer = vm::refresh)
+    val context = LocalContext.current
+    val locate = rememberLocating(graph.location)
     LifecycleResumeEffect(vm) {
         vm.refresh()
         onPauseOrDispose {}
@@ -94,7 +100,7 @@ fun AutomationPageDestination(graph: AppGraph, nav: NavController, id: String? =
     AutomationScreen(
         state = state,
         name = vm.name,
-        actions = remember(vm, nav, grant) {
+        actions = remember(vm, nav, grant, locate) {
             AutomationActions(
                 onBack = { nav.navigateUp() },
                 onName = vm::rename,
@@ -109,6 +115,8 @@ fun AutomationPageDestination(graph: AppGraph, nav: NavController, id: String? =
                 onRestore = vm::setRestore,
                 onGrant = grant,
                 onSavePlace = vm::savePlace,
+                places = PlaceActions(locate = locate, onMap = { showOnMap(context, it) }),
+                onAddPlace = vm::addPlace,
                 onSave = vm::save,
                 onRunNow = vm::runNow,
                 onPin = vm::pin.takeIf { vm.canPin },

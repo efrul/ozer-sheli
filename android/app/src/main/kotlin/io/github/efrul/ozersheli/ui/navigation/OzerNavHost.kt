@@ -103,6 +103,9 @@ import io.github.efrul.ozersheli.ui.onboarding.OnboardingGrants
 import io.github.efrul.ozersheli.ui.onboarding.OnboardingScreen
 import io.github.efrul.ozersheli.ui.onboarding.OnboardingStep
 import io.github.efrul.ozersheli.ui.packs.PackImportSheet
+import io.github.efrul.ozersheli.ui.places.PlaceActions
+import io.github.efrul.ozersheli.ui.places.rememberLocating
+import io.github.efrul.ozersheli.ui.places.showOnMap
 import io.github.efrul.ozersheli.ui.reminders.ReminderDraft
 import io.github.efrul.ozersheli.ui.reminders.ReminderEditorDialog
 import io.github.efrul.ozersheli.ui.reminders.RemindersScreen
@@ -729,7 +732,12 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, initialTopi
                     vm.setDirectCalls(on)
                 }
             },
-            onPlaceAddress = vm::setPlaceAddress,
+            places = PlaceActions(
+                locate = rememberLocating(graph.location),
+                onSave = vm::savePlace,
+                onDelete = vm::removePlace,
+                onMap = { showOnMap(context, it) },
+            ),
             onNotificationAccess = {
                 vm.allowNotifications { context.startActivity(AndroidNotifications.accessIntent(context)) }
             },

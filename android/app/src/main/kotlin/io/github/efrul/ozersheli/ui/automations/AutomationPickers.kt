@@ -27,6 +27,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -60,10 +61,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.assist.words
+import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.designsystem.component.FilterPill
 import io.github.efrul.ozersheli.designsystem.component.GroupRow
 import io.github.efrul.ozersheli.designsystem.component.PickTile
 import io.github.efrul.ozersheli.designsystem.component.RowGroup
+import io.github.efrul.ozersheli.designsystem.component.RowTone
 import io.github.efrul.ozersheli.designsystem.component.TileGrid
 import io.github.efrul.ozersheli.designsystem.component.rowDetailStyle
 import io.github.efrul.ozersheli.designsystem.component.rowTitleStyle
@@ -81,6 +85,9 @@ import io.github.efrul.ozersheli.ui.common.LoadingPage
 import io.github.efrul.ozersheli.ui.common.Panel
 import io.github.efrul.ozersheli.ui.common.PanelButtons
 import io.github.efrul.ozersheli.ui.common.TimeDialog
+import io.github.efrul.ozersheli.ui.places.PlaceActions
+import io.github.efrul.ozersheli.ui.places.PlacePanel
+import io.github.efrul.ozersheli.ui.places.icon
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -91,6 +98,15 @@ import java.time.LocalTime
 
 /** What a trigger or a condition says of itself with its values, asked while they are being chosen. */
 typealias Preview = suspend (PlanCall) -> CallPreview?
+
+/** The places a trigger can wait for, and what adds another. */
+@Immutable
+class PlacePicks(
+    val places: List<SavedPlace> = emptyList(),
+    val actions: PlaceActions = PlaceActions(),
+    /** Saves a new place, and answers with it as it was saved. */
+    val add: suspend (SavedPlace) -> SavedPlace = { it },
+)
 
 /**
  * "מתי?": the triggers as tiles, then their values. [current] is the one being changed, whose form opens at once. Right
@@ -103,6 +119,7 @@ fun WhenPanel(
     preview: Preview,
     onPick: (PlanCall) -> Unit,
     onDismiss: () -> Unit,
+    places: PlacePicks = PlacePicks(),
 ) {
     PartPanel(
         title = stringResource(R.string.pick_when),
@@ -111,6 +128,7 @@ fun WhenPanel(
         preview = preview,
         onPick = onPick,
         onDismiss = onDismiss,
+        places = places,
     )
 }
 
@@ -194,7 +212,8 @@ fun DoPanel(onPick: (PlanStep) -> Unit, onWords: suspend (String) -> Boolean, on
 
 /**
  * A [Panel] with [tiles], and after a tap on one of them what it opens. [above] comes over the tiles, and [onWords] gets
- * the start of a request that is finished there. While the [tiles] are null it says that they are on their way.
+ * the start of a request that is finished there. While the [tiles] are null it says that they are on their way. A place
+ * that is added on the way ([places]) is the one that is picked.
  */
 @Composable
 private fun PartPanel(
@@ -205,6 +224,7 @@ private fun PartPanel(
     onPick: (PlanCall) -> Unit,
     onDismiss: () -> Unit,
     onWords: (Int) -> Unit = {},
+    places: PlacePicks = PlacePicks(),
     above: @Composable ColumnScope.() -> Unit = {},
 ) {
     // Only with the tiles is it known what [current] opens, and they may come after the panel.
@@ -218,7 +238,10 @@ private fun PartPanel(
     val back = { if (open?.opens == Opens.Zman && zman != null) zman = null else tile = null }
     // What the form of a step was last made of; "אישור" picks it.
     var made by remember(open, zman) { mutableStateOf<PlanCall?>(null) }
-    val form = open != null && open.opens !is Opens.Options && !listed
+    val form = open != null && open.opens !is Opens.Options && open.opens !is Opens.Place && !listed
+    // The trigger that a new place is being added for.
+    var adding by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
     Panel(
         onDismiss = onDismiss,
         title = when (open?.opens) {
@@ -270,6 +293,13 @@ private fun PartPanel(
                 }
             }
 
+            is Opens.Place -> PlaceList(
+                places = places.places,
+                arriving = opens.tool == AutomationTiles.ARRIVE,
+                onPlace = { onPick(AutomationTiles.place(opens.tool, it.id)) },
+                onNew = { adding = opens.tool },
+            )
+
             Opens.Clock -> ClockForm(given, preview) { made = it }
 
             Opens.Zman -> when (val event = zman) {
@@ -283,6 +313,40 @@ private fun PartPanel(
 
             is Opens.Values -> ValuesForm(opens.tool, given, preview) { made = it }
         }
+    }
+    adding?.let { tool ->
+        PlacePanel(
+            place = null,
+            places = places.places,
+            actions = PlaceActions(
+                locate = places.actions.locate,
+                onSave = { new -> scope.launch { onPick(AutomationTiles.place(tool, places.add(new).id)) } },
+                onMap = places.actions.onMap,
+            ),
+            onDismiss = { adding = null },
+        )
+    }
+}
+
+/** The saved places, as arriving at each or leaving it is said, and a new one. */
+@Composable
+private fun PlaceList(places: List<SavedPlace>, arriving: Boolean, onPlace: (SavedPlace) -> Unit, onNew: () -> Unit) {
+    RowGroup {
+        for (place in places) {
+            val said = place.words.run { if (arriving) to else from }
+            GroupRow(
+                title = said,
+                detail = if (place.position == null) stringResource(R.string.place_unknown) else null,
+                icon = place.icon,
+                onClick = { onPlace(place) },
+            )
+        }
+        GroupRow(
+            title = stringResource(R.string.place_new),
+            icon = OzerIcons.Add,
+            tone = RowTone.ACTION,
+            onClick = onNew,
+        )
     }
 }
 

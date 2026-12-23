@@ -113,6 +113,7 @@ ozer-sheli/
 | להוסיף משפט או מילה נרדפת לפקודה קיימת | `skills/<pack>/pack.yaml` → `sentences` / `lexicon` |
 | להוסיף פקודה שמפעילה אפליקציה | `skills/<pack>/pack.yaml` → כלי עם `run.intent` ([מדריך](skills-system/authoring.md)) |
 | לדעת מה אפשר לשלוח לאפליקציה מסוימת או לקבל ממנה | [מחקר: בדיקה במכשיר](research/app-integrations.md) + [חיבור לאפליקציות אחרות](skills-system/integrations.md) |
+| לשנות את המקומות השמורים (הבית, העבודה ומקומות שנוספו) | `android/app/.../ui/places` (הגיליון) + `assist/PlaceNames.kt` (השמות והיעדים) + `SavedPlaces.kt` ב-`android/data/.../prefs` + [pack-format.md §4](skills-system/pack-format.md#4-רשימות-enum) |
 | להוסיף יכולת Android חדשה | builtin ב-`android/app/.../executors` + [builtins.md](skills-system/builtins.md) |
 | לשפר את ההבנה העברית | `core/nlu` + `nlu-data/he` + מבחן ב-`nlu-data/benchmark` |
 | לשפר את מה שמוצע כשהכללים לא מבינים | בקשות ב-`nlu-data/phrasings`; הקוד ב-`core/nlu/.../learned`, ההחלטה ב-`Decisions` ב-`core/engine`, והלמידה בטלפון ב-`android/app/.../assist/LearnedLayer.kt` + [learned-layer.md](nlu/learned-layer.md) |

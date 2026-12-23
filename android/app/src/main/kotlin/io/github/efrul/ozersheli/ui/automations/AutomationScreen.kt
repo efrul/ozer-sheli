@@ -54,6 +54,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.assist.words
+import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.designsystem.component.GroupRow
 import io.github.efrul.ozersheli.designsystem.component.GroupSwitchRow
 import io.github.efrul.ozersheli.designsystem.component.GroupTitle
@@ -78,6 +80,7 @@ import io.github.efrul.ozersheli.ui.common.OzerSnackbarHost
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
 import io.github.efrul.ozersheli.ui.common.Panel
 import io.github.efrul.ozersheli.ui.common.typingArea
+import io.github.efrul.ozersheli.ui.places.PlaceActions
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
@@ -98,6 +101,9 @@ class AutomationActions(
     val onGrant: (Access) -> Unit = {},
     /** Saves the place the phone is at as the one the trigger waits for. */
     val onSavePlace: () -> Unit = {},
+    /** Finds a new place, and adds it. */
+    val places: PlaceActions = PlaceActions(),
+    val onAddPlace: suspend (SavedPlace) -> SavedPlace = { it },
     /** Saves; true when the page is being left. */
     val onSave: (Boolean) -> Unit = {},
     val onRunNow: () -> Unit = {},
@@ -315,9 +321,7 @@ private fun ColumnScope.WhenRows(state: AutomationPage, actions: AutomationActio
         trigger.problem == null -> Unit
 
         trigger.place != null -> GroupRow(
-            title = stringResource(
-                if (trigger.place == "work") R.string.automation_work_unknown else R.string.automation_home_unknown,
-            ),
+            title = stringResource(R.string.automation_place_unknown, trigger.place.words.name),
             detail = stringResource(R.string.automation_place_how),
             plainIcon = OzerIcons.Place,
             tone = RowTone.ERROR,
@@ -485,6 +489,7 @@ private fun PagePanel(
                 actions.onTrigger(it)
             },
             onDismiss = onDismiss,
+            places = PlacePicks(state.places, actions.places, actions.onAddPlace),
         )
 
         Picking.What.IF -> IfPanel(

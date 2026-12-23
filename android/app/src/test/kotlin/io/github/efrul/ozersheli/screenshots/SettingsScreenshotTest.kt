@@ -27,6 +27,8 @@ import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.prefs.CalendarDates
 import io.github.efrul.ozersheli.data.prefs.CalendarSettings
+import io.github.efrul.ozersheli.data.prefs.SavedPlace
+import io.github.efrul.ozersheli.data.prefs.SavedPosition
 import io.github.efrul.ozersheli.data.prefs.VoiceReplies
 import io.github.efrul.ozersheli.engine.ChoiceStore
 import io.github.efrul.ozersheli.platform.HeadsetAnswer
@@ -371,7 +373,7 @@ class SettingsScreenshotTest {
         assertEquals(24 * 60, calendar.alert)
     }
 
-    /** "מקומות": the home address saved, and the work address being written in its dialog. */
+    /** "מקומות": home, work and the places that were added, and one of them open. */
     @Test
     fun settingsPlace() {
         compose.setThemed {
@@ -381,20 +383,55 @@ class SettingsScreenshotTest {
                     isDefaultAssistant = true,
                     micGranted = true,
                     version = "0.3.0",
-                    homeAddress = "הרצל 10, ירושלים",
+                    places = listOf(
+                        SavedPlace(
+                            SavedPlace.HOME,
+                            address = "הרצל 10, ירושלים",
+                            position = SavedPosition(31.78, 35.21),
+                        ),
+                        SavedPlace(SavedPlace.WORK),
+                        SavedPlace("1", "סבא וסבתא", address = "הנביאים 5, חיפה"),
+                        SavedPlace("2", "חדר כושר", position = SavedPosition(31.79, 35.20)),
+                    ),
                 ),
                 actions = SettingsActions(),
                 onBack = {},
                 initialTopic = SettingsTopic.DEFAULTS,
             )
         }
-        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("העבודה"))
-        compose.onNodeWithText("הרצל 10, ירושלים").assertExists()
-        // The dialog's text field keeps a cursor ticking: the clock moves by hand from here on.
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("הוספת מקום"))
+        compose.onNodeWithText("הרצל 10, ירושלים · המיקום שמור").assertExists()
+        compose.captureRoot("settings_places")
+        // A text field keeps a cursor ticking: the clock moves by hand from here on.
         compose.mainClock.autoAdvance = false
-        compose.onNodeWithText("העבודה").performClick()
-        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithText("חדר כושר").performClick()
+        panelOpens()
         compose.captureScreen("settings_place")
+    }
+
+    /** "מקום חדש": a name, and where it is by address or by standing there. */
+    @Test
+    fun settingsPlaceNew() {
+        compose.setThemed {
+            SettingsScreen(
+                state = SettingsUiState(loaded = true, isDefaultAssistant = true, micGranted = true, version = "0.3.0"),
+                actions = SettingsActions(),
+                onBack = {},
+                initialTopic = SettingsTopic.DEFAULTS,
+            )
+        }
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("הוספת מקום"))
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("הוספת מקום").performClick()
+        panelOpens()
+        compose.captureScreen("settings_place_new")
+    }
+
+    /** With the clock moved by hand: the panel's window comes first, and then the panel rises in it. */
+    private fun panelOpens() {
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1_000)
     }
 
     /** "פרטיות": private requests on a locked phone, off until the user lets them run, and the history under them. */

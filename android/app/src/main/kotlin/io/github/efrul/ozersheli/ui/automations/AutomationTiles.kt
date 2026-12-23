@@ -40,6 +40,9 @@ sealed interface Opens {
     /** `trigger.zmanim`: one of the day's times, or a while before or after it. */
     data object Zman : Opens
 
+    /** [tool], `trigger.place.arrive` or `.leave`: one of the saved places, or a new one. */
+    data class Place(val tool: String) : Opens
+
     /** `condition.time.between`. */
     data object Hours : Opens
 
@@ -108,19 +111,11 @@ object AutomationTiles {
             tool,
         )
 
-    private fun place(@StringRes label: Int, icon: Int, tool: String, @StringRes home: Int, @StringRes work: Int) = Own(
-        PartTile(
-            TileLabel(label),
-            icon,
-            Opens.Options(
-                listOf(
-                    option(home, call(tool, "place" to "home"), OzerIcons.Home),
-                    option(work, call(tool, "place" to "work"), OzerIcons.Work),
-                ),
-            ),
-        ),
-        tool,
-    )
+    private fun place(@StringRes label: Int, icon: Int, tool: String) =
+        Own(PartTile(TileLabel(label), icon, Opens.Place(tool)), tool)
+
+    /** [tool] for the saved place [id]. */
+    fun place(tool: String, id: String): PlanCall = call(tool, "place" to id)
 
     private fun condition(@StringRes label: Int, icon: Int, tool: String) =
         Own(PartTile(TileLabel(label), icon, Opens.Part(PlanCall(tool))), tool)
@@ -128,20 +123,8 @@ object AutomationTiles {
     private val TRIGGERS = listOf(
         Own(PartTile(TileLabel(R.string.pick_clock), OzerIcons.Schedule, Opens.Clock), "trigger.time.at"),
         Own(PartTile(TileLabel(R.string.pick_zman), OzerIcons.Candle, Opens.Zman), "trigger.zmanim"),
-        place(
-            R.string.pick_arrive,
-            OzerIcons.Home,
-            "trigger.place.arrive",
-            R.string.pick_arrive_home,
-            R.string.pick_arrive_work,
-        ),
-        place(
-            R.string.pick_leave,
-            OzerIcons.Door,
-            "trigger.place.leave",
-            R.string.pick_leave_home,
-            R.string.pick_leave_work,
-        ),
+        place(R.string.pick_arrive, OzerIcons.Place, ARRIVE),
+        place(R.string.pick_leave, OzerIcons.Door, "trigger.place.leave"),
         connection(R.string.pick_car, OzerIcons.Car, "trigger.car", R.string.pick_car_in, R.string.pick_car_out),
         connection(
             R.string.pick_headphones,
@@ -232,6 +215,9 @@ object AutomationTiles {
             ),
         ),
     )
+
+    /** Arriving at a place; any other trigger of a place is of leaving it. */
+    const val ARRIVE = "trigger.place.arrive"
 
     /** Triggers whose moments the app's own tiles offer already, in other words. */
     private val SAID_BY_OTHERS = setOf("trigger.place.depart", "trigger.charged")

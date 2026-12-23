@@ -12,6 +12,7 @@ import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.prefs.CalendarSettings
 import io.github.efrul.ozersheli.data.prefs.HomeZmanChip
+import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.data.prefs.VoiceReplies
 import io.github.efrul.ozersheli.engine.ChoiceStore
 import io.github.efrul.ozersheli.packs.BuiltinPacks
@@ -108,8 +109,6 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
             secureSettings = graph.secureSettings.granted(),
             secureRefused = secureRefused.value,
             grantCommand = SecureSettings.grantCommand(graph.context),
-            homeAddress = assistant.homeAddress,
-            workAddress = assistant.workAddress,
             updateChannel = updates.channel,
             updateMode = updates.mode,
             version = versionName(graph.context),
@@ -123,9 +122,12 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
             homeZmanChip = chip,
             keptAnswers = kept,
         )
+    }.combine(graph.settings.places) { state, places ->
+        state.copy(places = places)
     }.combine(graph.automations.automations) { state, automations ->
         val on = automations.filter { it.enabled }
         state.copy(
+            placesWaitedFor = automations.mapNotNull { pieces.of(it).place }.groupingBy { it }.eachCount(),
             automationsOn = on.size,
             automationsMissing = on.count { automation ->
                 pieces.of(automation).access.any { !it.granted(graph.context, graph.capabilities) }
@@ -286,9 +288,12 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         }
     }
 
-    /** Saves the address of `home` or `work`; blank removes it. */
-    fun setPlaceAddress(place: String, address: String?) {
-        viewModelScope.launch { graph.settings.setPlaceAddress(place, address) }
+    fun savePlace(place: SavedPlace) {
+        viewModelScope.launch { graph.savePlace(place) }
+    }
+
+    fun removePlace(place: SavedPlace) {
+        viewModelScope.launch { graph.removePlace(place.id) }
     }
 
     fun setPrivateWhileLocked(enabled: Boolean) {

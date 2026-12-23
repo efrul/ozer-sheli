@@ -36,7 +36,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -70,11 +69,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.assist.words
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
 import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.prefs.CalendarSettings
 import io.github.efrul.ozersheli.data.prefs.HomeZmanChip
+import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.data.prefs.UpdateChannel
 import io.github.efrul.ozersheli.data.prefs.UpdateMode
 import io.github.efrul.ozersheli.data.prefs.VoiceReplies
@@ -97,6 +98,9 @@ import io.github.efrul.ozersheli.tts.HebrewVoice
 import io.github.efrul.ozersheli.ui.common.EmptyState
 import io.github.efrul.ozersheli.ui.common.NoticeCard
 import io.github.efrul.ozersheli.ui.common.OzerTopBar
+import io.github.efrul.ozersheli.ui.places.PlaceActions
+import io.github.efrul.ozersheli.ui.places.PlacePanel
+import io.github.efrul.ozersheli.ui.places.icon
 import io.github.efrul.ozersheli.ui.skills.AlsoSay
 import io.github.efrul.ozersheli.updates.UpdateSources
 
@@ -172,9 +176,10 @@ data class SettingsUiState(
     val grantCommand: String = "",
     /** Root was asked for it and said no. */
     val secureRefused: Boolean = false,
-    /** The saved addresses "נווט הביתה" and "נווט לעבודה" go to without Waze. */
-    val homeAddress: String? = null,
-    val workAddress: String? = null,
+    /** Home and work, and the places that were added. */
+    val places: List<SavedPlace> = emptyList(),
+    /** How many automations wait for arriving at a place or leaving it, by its id. */
+    val placesWaitedFor: Map<String, Int> = emptyMap(),
     val updateChannel: UpdateChannel = UpdateChannel.STABLE,
     val updateMode: UpdateMode = UpdateMode.AUTOMATIC,
     val version: String = "",
@@ -240,8 +245,7 @@ data class SettingsActions(
     val onListenInBackground: (Boolean) -> Unit = {},
     val onOpenAutomations: () -> Unit = {},
     val onPauseAutomations: (Boolean) -> Unit = {},
-    /** `home` or `work`, and the address; blank removes it. */
-    val onPlaceAddress: (String, String?) -> Unit = { _, _ -> },
+    val places: PlaceActions = PlaceActions(),
     val onUpdates: () -> Unit = {},
     val onLicenses: () -> Unit = {},
     /** Opens the code of the app, on the web. */
@@ -282,7 +286,7 @@ fun SettingsScreen(
     var pickHeadset by remember { mutableStateOf(false) }
     var pickCity by remember { mutableStateOf(false) }
     var pickChip by remember { mutableStateOf(false) }
-    var editPlace by remember { mutableStateOf<String?>(null) }
+    var editPlace by rememberSaveable { mutableStateOf<String?>(null) }
     var showRootLog by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
 
@@ -399,18 +403,7 @@ fun SettingsScreen(
                             )
                         }
                         GroupTitle(stringResource(R.string.settings_places))
-                        RowGroup {
-                            SettingRow(
-                                title = stringResource(R.string.settings_place_home),
-                                body = state.homeAddress ?: stringResource(R.string.settings_place_none),
-                                onClick = { editPlace = HOME },
-                            )
-                            SettingRow(
-                                title = stringResource(R.string.settings_place_work),
-                                body = state.workAddress ?: stringResource(R.string.settings_place_none),
-                                onClick = { editPlace = WORK },
-                            )
-                        }
+                        PlaceRows(state.places, onPlace = { editPlace = it?.id ?: NEW_PLACE })
                     }
 
                     SettingsTopic.CALENDAR -> item("calendar") {
@@ -509,15 +502,14 @@ fun SettingsScreen(
             },
         )
     }
-    editPlace?.let { place ->
-        PlaceDialog(
-            place = place,
-            current = if (place == WORK) state.workAddress else state.homeAddress,
-            onSave = { address ->
-                editPlace = null
-                actions.onPlaceAddress(place, address)
-            },
-            onDismiss = { editPlace = null },
+    editPlace?.let { id ->
+        val close = { editPlace = null }
+        PlacePanel(
+            place = state.places.firstOrNull { it.id == id },
+            places = state.places,
+            actions = actions.places.andThen(close),
+            onDismiss = close,
+            waiting = state.placesWaitedFor[id] ?: 0,
         )
     }
     if (pickCity) {
@@ -1096,44 +1088,31 @@ private fun CityDialog(selected: String, onPick: (String) -> Unit, onDismiss: ()
     )
 }
 
-private const val HOME = "home"
-private const val WORK = "work"
+/** The place that is being added, among the ids of those that are there. */
+private const val NEW_PLACE = ""
 
-/** The address of `home` or `work`, as free text: it goes to a map app's search as it is. */
+/** The saved places, each with what is saved for it, and a new one. */
 @Composable
-private fun PlaceDialog(place: String, current: String?, onSave: (String?) -> Unit, onDismiss: () -> Unit) {
-    var text by remember { mutableStateOf(current.orEmpty()) }
-    val title = if (place == WORK) R.string.settings_place_work_title else R.string.settings_place_home_title
-    val body = if (place == WORK) R.string.settings_place_work_body else R.string.settings_place_home_body
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(body), style = MaterialTheme.typography.bodyMedium)
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    singleLine = true,
-                    placeholder = { Text(stringResource(R.string.settings_place_hint)) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                onSave(text.trim().ifEmpty { null })
-            }) { Text(stringResource(R.string.action_save)) }
-        },
-        dismissButton = {
-            Row {
-                if (current != null) {
-                    TextButton(onClick = { onSave(null) }) { Text(stringResource(R.string.action_delete)) }
-                }
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-            }
-        },
-    )
+private fun PlaceRows(places: List<SavedPlace>, onPlace: (SavedPlace?) -> Unit) {
+    RowGroup {
+        for (place in places) {
+            val position = stringResource(R.string.place_position).takeIf { place.position != null }
+            GroupRow(
+                title = place.words.name,
+                detail = listOfNotNull(place.address, position).joinToString(" · ")
+                    .ifEmpty { stringResource(R.string.place_unknown) },
+                plainIcon = place.icon,
+                trailingIcon = OzerIcons.Forward,
+                onClick = { onPlace(place) },
+            )
+        }
+        GroupRow(
+            title = stringResource(R.string.place_add),
+            plainIcon = OzerIcons.Add,
+            tone = RowTone.ACTION,
+            onClick = { onPlace(null) },
+        )
+    }
 }
 
 /** Says a sample of the answers' voice, or what the phone is missing for one. Nothing until it was checked. */

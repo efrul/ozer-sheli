@@ -87,8 +87,8 @@
     <!-- %1$s: "כשמנתקים אוזניות", %2$s: "תזכורת: לקחת כביסה". -->
     <string name="automation_restore_not">%1$s. לא יחזור: %2$s</string>
     <string name="automation_once">פעם אחת, %1$s</string>
-    <string name="automation_home_unknown">המקום של הבית עוד לא שמור</string>
-    <string name="automation_work_unknown">המקום של העבודה עוד לא שמור</string>
+    <!-- %1$s: "הבית", "סבתא". -->
+    <string name="automation_place_unknown">עוד לא שמור איפה %1$s</string>
     <string name="automation_place_how">אפשר לשמור אותו בלחיצה, כשנמצאים שם</string>
     <string name="automation_place_save">שמירה</string>
     <!-- A row of a condition's small sheet that turns it over. %1$s: "לא בשבת או בחג". -->
@@ -114,11 +114,7 @@
     <string name="pick_zman">זמני היום</string>
     <string name="pick_zman_title">לפי איזה זמן?</string>
     <string name="pick_arrive">מגיעים</string>
-    <string name="pick_arrive_home">הביתה</string>
-    <string name="pick_arrive_work">לעבודה</string>
     <string name="pick_leave">יוצאים</string>
-    <string name="pick_leave_home">מהבית</string>
-    <string name="pick_leave_work">מהעבודה</string>
     <string name="pick_car">רכב</string>
     <string name="pick_car_in">נכנסים לרכב</string>
     <string name="pick_car_out">יוצאים מהרכב</string>

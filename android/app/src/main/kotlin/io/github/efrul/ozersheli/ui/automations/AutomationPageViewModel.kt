@@ -11,8 +11,10 @@ import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.assist.sayText
+import io.github.efrul.ozersheli.assist.words
 import io.github.efrul.ozersheli.automations.AutomationShortcuts
 import io.github.efrul.ozersheli.data.model.SavedAutomation
+import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.engine.AutomationCheck
 import io.github.efrul.ozersheli.engine.AutomationTool
 import io.github.efrul.ozersheli.engine.CallPreview
@@ -41,6 +43,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -52,7 +56,7 @@ import java.time.Instant
 
 /**
  * What starts the automation on the page. [problem] says why it never would; when that is a place without a saved
- * position, [place] is which one (`home`, `work`).
+ * position, [place] is which one.
  */
 @Immutable
 data class WhenRow(
@@ -60,7 +64,7 @@ data class WhenRow(
     val piece: Piece,
     val missing: Access? = null,
     val problem: String? = null,
-    val place: String? = null,
+    val place: SavedPlace? = null,
 )
 
 /** A condition of "רק אם": [holds] now, or null when that is not known. [opposite] says it the other way around. */
@@ -104,6 +108,8 @@ data class AutomationPage(
     val saving: Boolean = false,
     /** The triggers and conditions of the loaded packs, for the pickers. Null until the engine has started. */
     val tools: List<AutomationTool>? = null,
+    /** The places a trigger can wait for. */
+    val places: List<SavedPlace> = emptyList(),
 ) {
     /** It has a trigger and something to do. */
     val complete: Boolean get() = trigger != null && steps.isNotEmpty()
@@ -192,6 +198,8 @@ class AutomationPageViewModel(
         }
     }
 
+    private val places: Flow<List<SavedPlace>> = graph.settings.places.distinctUntilChanged()
+
     val state: StateFlow<AutomationPage> = combine(
         rows,
         combine(kept, saving, tools, ::Triple),
@@ -218,7 +226,8 @@ class AutomationPageViewModel(
             saving = saving,
             tools = tools,
         )
-    }.flowOn(Dispatchers.Default)
+    }.combine(places) { page, places -> page.copy(places = places) }
+        .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AutomationPage())
 
     init {
@@ -227,6 +236,8 @@ class AutomationPageViewModel(
             draft.value = start
             tools.value = runCatching { graph.engine.automationTools() }.getOrDefault(emptyList())
         }
+        // The trigger may wait for the place that was changed.
+        viewModelScope.launch { places.drop(1).collect { refresh() } }
     }
 
     private suspend fun load(): Draft {
@@ -267,7 +278,8 @@ class AutomationPageViewModel(
         }
         val trigger = draft.trigger?.let { call ->
             val answer = preview(call)
-            val said = answer?.data?.get("text") as? String ?: pieces.unsaid(call) ?: toolName(call)
+            val place = call.args.text("place")?.let { id -> places.first().firstOrNull { it.id == id } }
+            val said = answer?.data?.get("text") as? String ?: pieces.unsaid(call, place?.words) ?: toolName(call)
             // An event on the phone, unlike a time, comes again and again whatever was said.
             val once = draft.options.repeat == RepeatOption.Once && answer?.data?.get("at") != null
             val piece = pieces.trigger(
@@ -275,8 +287,7 @@ class AutomationPageViewModel(
                 if (once) graph.context.getString(R.string.automation_once, said) else said,
             )
             val problem = if (answer?.ok == false) answer.say ?: said else null
-            val place = call.args.text("place").takeIf { problem != null && call.call.startsWith("trigger.place.") }
-            WhenRow(call, piece, missing(piece), problem, place)
+            WhenRow(call, piece, missing(piece), problem, place.takeIf { problem != null })
         }
         val conditions = draft.conditions.map { node ->
             val said = node.calls().associateWith { call ->
@@ -391,6 +402,9 @@ class AutomationPageViewModel(
             say(said ?: graph.context.getString(R.string.automation_run_now_failed))
         }
     }
+
+    /** Saves a new place, for the trigger to wait for. */
+    suspend fun addPlace(place: SavedPlace): SavedPlace = graph.savePlace(place)
 
     /** Saves where the phone is now as the place the trigger waits for, as "תשמרו את המיקום הזה בתור הבית" does. */
     fun savePlace() {
