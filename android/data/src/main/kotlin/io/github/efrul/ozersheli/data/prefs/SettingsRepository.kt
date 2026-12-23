@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.efrul.ozersheli.data.action.ActionCatalog
+import io.github.efrul.ozersheli.data.action.ShowWhen
 import io.github.efrul.ozersheli.data.model.AlertStyle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -30,7 +31,7 @@ enum class HomeZmanChip { NEXT, CANDLES, OFF }
  */
 enum class HomeSection { SUGGESTED, QUICK, UPCOMING, LISTS, NOTES, STATS, AUTOMATIONS }
 
-/** The order of the dashboard's sections and which of them are hidden ("סדר הלוח", docs/design/screens.md §10). */
+/** The order of the dashboard's sections and which of them are hidden ("סידור הלוח", docs/design/screens.md §1). */
 data class HomeLayout(val order: List<HomeSection> = HomeSection.entries, val hidden: Set<HomeSection> = emptySet()) {
     /** The sections the dashboard shows, in order. */
     val visible: List<HomeSection> get() = order.filter { it !in hidden }
@@ -61,8 +62,8 @@ data class HomeLayout(val order: List<HomeSection> = HomeSection.entries, val hi
 }
 
 /**
- * A tile of "נתונים" on the dashboard (U20, docs/design/screens.md §1): four of these, chosen in "עריכה". Each opens
- * its source. Steps wait for an app the assistant does not read yet.
+ * A tile of "נתונים" on the dashboard (U20, docs/design/screens.md §1): these are chosen and put in order in "עריכה",
+ * or by dragging them. Each opens its source. Steps wait for an app the assistant does not read yet.
  */
 enum class HomeStat {
     BATTERY,
@@ -76,8 +77,8 @@ enum class HomeStat {
     ;
 
     companion object {
-        /** How many tiles there are: 2×2. */
-        const val COUNT = 4
+        /** How many tiles there may be: all of them. */
+        val MAX = entries.size
 
         /** As before U20: battery, storage, notes, and the reminders (now those of today). */
         val DEFAULT = listOf(BATTERY, STORAGE, NOTES, REMINDERS_TODAY)
@@ -86,7 +87,6 @@ enum class HomeStat {
         fun parse(value: String?): List<HomeStat> = value.orEmpty().split(',')
             .mapNotNull { name -> entries.firstOrNull { it.name == name } }
             .distinct()
-            .take(COUNT)
             .ifEmpty { DEFAULT }
     }
 }
@@ -222,6 +222,7 @@ class SettingsRepository(
         val pinnedSuggestions = stringPreferencesKey("suggestions.pinned")
         val quickActions = stringPreferencesKey("home.quick_actions")
         val hiddenSuggestions = stringPreferencesKey("suggestions.hidden")
+        val suggestionRules = stringPreferencesKey("suggestions.when")
         val actionTiles = stringPreferencesKey("actions.tiles")
         val keptAnswers = stringPreferencesKey("assistant.kept_answers")
         val zmanimCity = stringPreferencesKey("zmanim.city")
@@ -371,7 +372,7 @@ class SettingsRepository(
     }.distinctUntilChanged()
 
     suspend fun setHomeStats(stats: List<HomeStat>) = store.edit {
-        it[Keys.homeStats] = stats.distinct().take(HomeStat.COUNT).joinToString(",") { stat -> stat.name }
+        it[Keys.homeStats] = stats.distinct().joinToString(",") { stat -> stat.name }
     }
 
     suspend fun setHomeOrder(order: List<HomeSection>) = store.edit {
@@ -563,9 +564,27 @@ class SettingsRepository(
         p[Keys.hiddenSuggestions] = (lines(p[Keys.hiddenSuggestions]) - id + id).joinToString("\n")
     }
 
-    /** Suggests [id] again: "להחזיר" in "הצעות מוסתרות". */
+    /** Suggests [id] again, after "לא להציע". */
     suspend fun showSuggestion(id: String) = store.edit { p ->
         p[Keys.hiddenSuggestions] = (lines(p[Keys.hiddenSuggestions]) - id).joinToString("\n")
+    }
+
+    /**
+     * When actions of the app are suggested, by id, for those the user set a condition for ("מתי להציע"): while it
+     * holds, and not by habits. The user's own actions keep theirs beside them (`PersonalActions.showWhen`).
+     */
+    val suggestionRules: Flow<Map<String, ShowWhen>> =
+        store.data.map { p -> ShowWhen.parseAll(p[Keys.suggestionRules]) }.distinctUntilChanged()
+
+    /** Suggests [id] when [show] holds; with [ShowWhen.Always] it goes back to habits. */
+    suspend fun setSuggestionRule(id: String, show: ShowWhen) = store.edit { p ->
+        val rules = ShowWhen.parseAll(p[Keys.suggestionRules]) - id
+        val updated = if (show == ShowWhen.Always) rules else rules + (id to show)
+        if (updated.isEmpty()) {
+            p.remove(Keys.suggestionRules)
+        } else {
+            p[Keys.suggestionRules] = ShowWhen.toJson(updated)
+        }
     }
 
     /**

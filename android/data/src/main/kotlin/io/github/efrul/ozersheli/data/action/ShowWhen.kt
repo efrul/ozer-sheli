@@ -50,6 +50,27 @@ sealed interface ShowWhen {
         const val HEADPHONES = "condition.headphones"
         const val CAR = "condition.car"
 
+        /** [json] as [toJson] wrote it for several actions, by their ids; what does not read is left out. */
+        fun parseAll(json: String?): Map<String, ShowWhen> {
+            val root = json?.let { runCatching { JSON.parseToJsonElement(it) }.getOrNull() } as? JsonObject
+            return root.orEmpty().mapValues { (_, value) -> parse(value.toString()) }.filterValues { it != Always }
+        }
+
+        /** The conditions of several actions, by their ids, as one text. */
+        fun toJson(rules: Map<String, ShowWhen>): String = buildJsonObject {
+            rules.forEach { (id, show) -> show.toJson()?.let { put(id, JSON.parseToJsonElement(it)) } }
+        }.toString()
+
+        /** The condition [call] with [args], as `ozer-plan/1` writes them, for one that is chosen from a list. */
+        fun of(call: String, args: JsonObject): ShowWhen = parse(
+            wrap(
+                buildJsonObject {
+                    put("call", call)
+                    if (args.isNotEmpty()) put("args", args)
+                },
+            ),
+        )
+
         private val JSON = Json { ignoreUnknownKeys = true }
         private val HH_MM: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 

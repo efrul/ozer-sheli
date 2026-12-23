@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import io.github.efrul.ozersheli.data.action.ActionCatalog
+import io.github.efrul.ozersheli.data.action.ShowWhen
 import io.github.efrul.ozersheli.data.model.AlertStyle
 import io.github.efrul.ozersheli.data.prefs.AddressForm
 import io.github.efrul.ozersheli.data.prefs.CalendarDates
@@ -21,6 +22,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -28,6 +31,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.time.LocalTime
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsRepositoryTest {
@@ -298,9 +302,15 @@ class SettingsRepositoryTest {
         }
         val repo = SettingsRepository(store)
         assertEquals(HomeStat.DEFAULT, repo.homeStats.first())
-        val chosen = listOf(HomeStat.DAF_YOMI, HomeStat.BATTERY, HomeStat.MISSED_CALLS, HomeStat.LIST_ITEMS)
-        repo.setHomeStats(chosen + HomeStat.NOTES)
-        assertEquals("at most four, in order", chosen, repo.homeStats.first())
+        val chosen = listOf(
+            HomeStat.DAF_YOMI,
+            HomeStat.BATTERY,
+            HomeStat.MISSED_CALLS,
+            HomeStat.LIST_ITEMS,
+            HomeStat.NOTES,
+        )
+        repo.setHomeStats(chosen)
+        assertEquals("as many as were chosen, in order", chosen, repo.homeStats.first())
         assertEquals(listOf(HomeStat.NOTES), HomeStat.parse("GONE,NOTES,NOTES"))
         assertEquals(HomeStat.DEFAULT, HomeStat.parse("GONE"))
     }
@@ -360,6 +370,14 @@ class SettingsRepositoryTest {
         assertEquals(setOf("battery", "torch"), repo.hiddenSuggestions.first())
         repo.showSuggestion("battery")
         assertEquals("להחזיר", setOf("torch"), repo.hiddenSuggestions.first())
+
+        val evening = ShowWhen.Hours(LocalTime.of(19, 0), LocalTime.of(23, 0))
+        val battery = ShowWhen.of("condition.battery.below", buildJsonObject { put("percent", 20) })
+        repo.setSuggestionRule("battery", battery)
+        repo.setSuggestionRule("torch", evening)
+        assertEquals(mapOf("battery" to battery, "torch" to evening), repo.suggestionRules.first())
+        repo.setSuggestionRule("battery", ShowWhen.Always)
+        assertEquals("back to the habits", mapOf("torch" to evening), repo.suggestionRules.first())
     }
 
     @Test
