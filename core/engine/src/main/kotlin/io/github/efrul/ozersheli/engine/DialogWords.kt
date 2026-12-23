@@ -129,12 +129,13 @@ internal object DialogWords {
 
     /**
      * How many of [tool]'s templates glue [prefix] to `{param}`: "ל{to}" glues ל, "(מ|מתוך ){of}" glues מ (an
-     * alternative that ends in a space is a separate word, not a prefix).
+     * alternative that ends in a space is a separate word, not a prefix). `{param!}`, which must be said, is the same.
      */
     fun gluedCount(tool: Tool, param: String, prefix: Char): Int {
         val slot = "{$param}"
         var count = 0
-        for (sentence in tool.sentences?.he.orEmpty()) {
+        for (written in tool.sentences?.he.orEmpty()) {
+            val sentence = written.replace("!}", "}")
             var at = sentence.indexOf(slot)
             while (at > 0) {
                 val before = sentence.substring(0, at)

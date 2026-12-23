@@ -39,6 +39,9 @@ internal class TemplateNode(
     /** For a proclitic node: a slot may follow it directly, so it can also take unvalidated ("weak") splits. */
     var beforeSlot: Boolean = false
 
+    /** For what is written `<rule!>` or `{slot!}`: it is never skipped, so a request without it is no match. */
+    var said: Boolean = false
+
     override fun toString(): String = when (kind) {
         NodeKind.WORDS -> keys.joinToString("|", "(", ")")
         NodeKind.PROCLITIC -> "$stack+"
@@ -307,6 +310,7 @@ internal class TemplateCompiler(
                     ?: fail(element.pos, "unknown slot {${element.name}} (not in the tool's params)")
                 val head = element.head?.let { headWords(element, it, spec) }.orEmpty()
                 val node = add(NodeKind.SLOT, words.node(head), slotName = element.name, slot = spec)
+                node.said = element.said
                 link(frontier, node.id)
                 Result(listOf(node.id), mandatoryLiteral = head.isNotEmpty())
             }
@@ -423,7 +427,10 @@ internal class TemplateCompiler(
             ) {
                 fail(element.pos, "rule <$name> refers to itself (${(rules + name).joinToString(" → ")})")
             }
-            return sequence(ruleBody(name, element.pos), frontier, procliticGlue, rules + name)
+            val from = nodes.size
+            val result = sequence(ruleBody(name, element.pos), frontier, procliticGlue, rules + name)
+            if (element.said) for (id in from until nodes.size) nodes[id].said = true
+            return result
         }
 
         /** The body of rule [name], as one group of its alternatives. */

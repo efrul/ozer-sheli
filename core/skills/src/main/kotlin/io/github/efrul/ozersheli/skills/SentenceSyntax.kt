@@ -10,6 +10,7 @@ object SentenceSyntax {
      * @property heads for each slot that starts with given words, "{title:event_noun}": its name and the rule's.
      * @property minimalPathSlots when some way through the template needs no literal word, verb or rule: the slots on
      *   that way (empty when the template can match empty input); null otherwise.
+     * @property mustBeSaid whether a slot or a rule is marked as one that must be said (`{slot!}`, `<rule!>`).
      */
     class Analysis(
         val slots: List<String>,
@@ -18,6 +19,7 @@ object SentenceSyntax {
         val errors: List<String>,
         val warnings: List<String>,
         val minimalPathSlots: List<String>?,
+        val mustBeSaid: Boolean,
         val heads: List<Pair<String, String>> = emptyList(),
     )
 
@@ -36,6 +38,7 @@ object SentenceSyntax {
     private class Rule(val name: String) : Node
 
     private const val SPECIAL = "()[]{}|<>~"
+    private const val SAID = "!"
 
     fun analyze(template: String): Analysis {
         val parser = Parser(template)
@@ -46,7 +49,7 @@ object SentenceSyntax {
         collect(root, slots, verbs, rules)
         val (literals, pathSlots) = minimal(root)
         val lone = if (literals == 0) pathSlots else null
-        return Analysis(slots, verbs, rules, parser.errors, parser.warnings, lone, parser.heads)
+        return Analysis(slots, verbs, rules, parser.errors, parser.warnings, lone, parser.mustBeSaid, parser.heads)
     }
 
     private fun collect(
@@ -89,6 +92,8 @@ object SentenceSyntax {
         val errors = mutableListOf<String>()
         val warnings = mutableListOf<String>()
         val heads = mutableListOf<Pair<String, String>>()
+        var mustBeSaid = false
+            private set
 
         fun parseTop(): Node {
             val options = mutableListOf(parseSeq())
@@ -172,7 +177,7 @@ object SentenceSyntax {
                 pos = text.length
                 return null
             }
-            val body = text.substring(start + 1, end).trim()
+            val body = unmarked(text.substring(start + 1, end).trim())
             val name = body.substringBefore(':')
             val head = if (':' in body) body.substringAfter(':') else null
             pos = end + 1
@@ -203,13 +208,20 @@ object SentenceSyntax {
                 pos = text.length
                 return null
             }
-            val name = text.substring(start + 1, end).trim()
+            val name = unmarked(text.substring(start + 1, end).trim())
             pos = end + 1
             if (name.isEmpty() || !PackPatterns.NAME.matches(name)) {
                 errors += "invalid rule reference '<$name>' at position ${start + 1}"
                 return null
             }
             return Rule(name)
+        }
+
+        /** [written] without the "!" of what must be said. */
+        private fun unmarked(written: String): String {
+            if (!written.endsWith(SAID)) return written
+            mustBeSaid = true
+            return written.removeSuffix(SAID)
         }
 
         private fun readName(): String {

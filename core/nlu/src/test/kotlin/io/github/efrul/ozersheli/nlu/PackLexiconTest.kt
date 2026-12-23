@@ -47,7 +47,7 @@ class PackLexiconTest {
         assertTrue(zooOnly.score < 1.0, "zoo saw the frogs alternative of <me>")
     }
 
-    /** `{title:event_noun}` (docs/nlu/stage1-rules.md §2.5): the word that says what it is stays in the text. */
+    /** `{title:event_noun}` (docs/nlu/stage1-rules.md §2.6): the word that says what it is stays in the text. */
     @Test
     fun `a text that starts with a given word keeps it, and needs it`() {
         val slots = mapOf("title" to SlotSpec(SlotType.TEXT), "when" to SlotSpec(SlotType.DATETIME))

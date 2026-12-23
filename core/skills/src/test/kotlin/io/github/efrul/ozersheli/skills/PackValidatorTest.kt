@@ -506,6 +506,39 @@ class PackValidatorTest {
     }
 
     @Test
+    fun `the mark of what must be said needs engine 0_5`() {
+        fun errors(engine: String, sentence: String) = validator
+            .validate(
+                TestEnv.parse(
+                    """
+                    format: ozer-pack/1
+                    id: test.apps
+                    version: 1.0.0
+                    engine: "$engine"
+                    name: { he: "א" }
+                    category: tools
+                    lexicon: { he: { rules: { library: "(ספרייה|פרדס)" } } }
+                    tools:
+                      - id: test.apps.open
+                        name: { he: "כלי" }
+                        params:
+                          text: { type: text, required: true }
+                        run: { builtin: test.echo }
+                        sentences:
+                          he: ["$sentence"]
+                    """.trimIndent(),
+                ),
+            )
+            .errors.filter { it.rule in setOf("engine-feature", "sentence-slot", "sentence-syntax") }.map { it.path }
+
+        assertEquals(emptyList<String>(), errors(">=0.5.0", "~open {text!} ב <library!>"))
+        assertEquals(emptyList<String>(), errors(">=0.4.0", "~open {text} ב <library>"))
+        // An older engine takes "text!" for the name.
+        assertEquals(listOf("$.engine"), errors(">=0.4.0", "~open {text!} ב <library>"))
+        assertEquals(listOf("$.engine"), errors(">=0.4.0", "~open {text} ב <library!>"))
+    }
+
+    @Test
     fun `what an app answered goes on to an intent only after confirmation`() {
         fun warnings(
             confirm: String,

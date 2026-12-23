@@ -30,6 +30,18 @@ class SentenceSyntaxTest {
     }
 
     @Test
+    fun `reads the mark of what must be said`() {
+        val a = SentenceSyntax.analyze("~open {work!} {place} (ב|עם) <library!>")
+        assertEquals(listOf("work", "place"), a.slots)
+        assertEquals(listOf("library"), a.rules)
+        assertTrue(a.errors.isEmpty(), a.errors.toString())
+        assertTrue(a.mustBeSaid)
+        assertFalse(SentenceSyntax.analyze("~open {work} {place} <library>").mustBeSaid)
+        assertTrue(SentenceSyntax.analyze("~open {!}").errors.isNotEmpty())
+        assertTrue(SentenceSyntax.analyze("~open {work!!}").errors.isNotEmpty())
+    }
+
+    @Test
     fun `reports unbalanced groups and bad names`() {
         assertTrue(SentenceSyntax.analyze("(תגיד שלום").errors.isNotEmpty())
         assertTrue(SentenceSyntax.analyze("תגיד שלום]").errors.isNotEmpty())

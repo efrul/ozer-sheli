@@ -70,6 +70,14 @@ class TemplateCompilerTest {
     }
 
     @Test
+    fun `marks the slot and the words of a rule that must be said`() {
+        val marked = compile("~remind [<me>] <torch_word!> {text} {contact!}").nodes.filter { it.said }
+        assertEquals(listOf(setOf("פנס", "הפנס")), marked.filter { it.kind == NodeKind.WORDS }.map { it.keys })
+        assertEquals(listOf("contact"), marked.filter { it.kind == NodeKind.SLOT }.map { it.slotName })
+        assertEquals(2, marked.size)
+    }
+
+    @Test
     fun `alternatives of single words become one node`() {
         val words = compile("(תדליק|תפעיל|הדלק) <torch_word>").nodes.filter { it.kind == NodeKind.WORDS }
         assertEquals(2, words.size)
@@ -146,6 +154,8 @@ class TemplateCompilerTest {
             "תפתח () => empty group",
             "תפתח {app => '{' is never closed",
             "תפתח {} => empty slot name",
+            "תפתח {!} => empty slot name",
+            "תפתח <!> => empty rule name",
             "תפתח {a b} => invalid slot name",
             "תפתח {:meeting} => empty slot name",
             "תפתח {text:} => invalid rule",
