@@ -109,6 +109,7 @@ interface PrivacyGate {
  * @property fields value fields; their `zone` is also the [BuiltinContext.zone] builtins get.
  * @property dialogTimeout how long a pending question, a "did you mean" and the last tool (for follow-ups) live.
  * @property confirmationTimeout how long a confirmation token stays valid.
+ * @property undo what can be undone; engines that follow one another in one app share it.
  * @property answers parses replies to questions when re-recognizing the request with the reply does not work.
  * @property automations saves confirmed automations; null means automations cannot be saved yet.
  * @property entities resolves entity params (saved places, apps, lists) when a tool runs; null leaves only `query`.
@@ -127,7 +128,7 @@ data class EngineOptions(
     val dryRun: Boolean = false,
     val dialogTimeout: Duration = Duration.ofSeconds(60),
     val confirmationTimeout: Duration = Duration.ofMinutes(5),
-    val maxUndo: Int = 10,
+    val undo: UndoStack = UndoStack(),
     val answers: AnswerParser = SimpleAnswerParser(),
     val automations: AutomationSink? = null,
     val listener: InvocationListener? = null,
@@ -191,7 +192,7 @@ class DefaultAssistantEngine(
     private val runner: PlanRunner
     private val automationRunner: AutomationRunner
     private val confirmations = LinkedHashMap<String, Pending>()
-    private val undoStack = ArrayDeque<UndoEntry>()
+    private val undoStack = options.undo
     private var question: Question? = null
 
     /** The choice an automation's trigger is asked for ("כשמתחילים לטעון, או כשהסוללה מלאה?"), while it is open. */
@@ -199,13 +200,10 @@ class DefaultAssistantEngine(
     private var choice: Choice? = null
     private var lastTool: Pair<String, LocalDateTime>? = null
     private var lastRun: LastRun? = null
-    private var lastUndo: UndoEntry? = null
+    private var lastUndo: UndoStack.Entry? = null
 
-    /** The action the last call did, which "בטל" undoes without asking; set by [execute], taken by the next call. */
-    private var justDone: UndoEntry? = null
-
-    /** [justDone] as the call that is being handled found it: what "בטל" in it may undo at once. */
-    private var undoWindow: UndoEntry? = null
+    /** [UndoStack.justDone] as the call that is being handled found it: what "בטל" in it may undo at once. */
+    private var undoWindow: UndoStack.Entry? = null
 
     /** The question a kept answer last answered, for "תשאלו אותי בכל פעם" when no action is open any more. */
     private var lastKept: String? = null
@@ -281,7 +279,7 @@ class DefaultAssistantEngine(
         }
         if (response.isLockedOut()) reopen(before, now)
         // "תודה" after an action is about it: "בטל" right after still undoes it.
-        if (Words.isThanks(text) && justDone == null) justDone = undoWindow
+        if (Words.isThanks(text) && undoStack.justDone == null) undoStack.justDone = undoWindow
         response.also(::rememberSaid)
     }
 
@@ -335,8 +333,8 @@ class DefaultAssistantEngine(
 
     /** What the last call did can be undone by words in this one, and in no later one ([undoByWords]). */
     private fun openUndoWindow() {
-        undoWindow = justDone
-        justDone = null
+        undoWindow = undoStack.justDone
+        undoStack.justDone = null
     }
 
     override suspend fun holds(plan: Plan): Boolean? {
@@ -1302,9 +1300,7 @@ class DefaultAssistantEngine(
         val undo = report.undo
         lastUndo = null
         if (report.ok && undo != null) {
-            undoStack.addLast(UndoEntry(undo, label, now).also { lastUndo = it })
-            justDone = lastUndo
-            while (undoStack.size > options.maxUndo) undoStack.removeFirst()
+            undoStack.add(UndoStack.Entry(undo, label, now).also { lastUndo = it })
         }
         if (!report.conditionsMet) {
             return if (report.ok) {
@@ -1342,7 +1338,7 @@ class DefaultAssistantEngine(
         }
     }
 
-    private suspend fun undoLast(): Response = undoStack.removeLastOrNull()?.let { undone(it) } ?: nothing()
+    private suspend fun undoLast(): Response = undoStack.removeLast()?.let { undone(it) } ?: nothing()
 
     /**
      * "בטל" in words: the action the last call did is undone at once, while it is fresh. Any other action on the stack
@@ -1350,7 +1346,7 @@ class DefaultAssistantEngine(
      * action it is (U50).
      */
     private suspend fun undoByWords(now: LocalDateTime): Response {
-        val entry = undoStack.lastOrNull() ?: return nothing()
+        val entry = undoStack.last ?: return nothing()
         if (isFresh(entry, now)) {
             undoStack.removeLast()
             return undone(entry)
@@ -1360,11 +1356,11 @@ class DefaultAssistantEngine(
     }
 
     /** Whether "בטל" may undo [entry] without asking: the last call did it, a short time before [now]. */
-    private fun isFresh(entry: UndoEntry, now: LocalDateTime): Boolean =
+    private fun isFresh(entry: UndoStack.Entry, now: LocalDateTime): Boolean =
         entry === undoWindow && !entry.at.plus(options.confirmationTimeout).isBefore(now)
 
     /** Undoes [entry], already off the stack, and says what it was. */
-    private suspend fun undone(entry: UndoEntry): Response = try {
+    private suspend fun undone(entry: UndoStack.Entry): Response = try {
         entry.undo()
         Response.Done(Texts.undone(entry.label))
     } catch (e: CancellationException) {
@@ -1389,7 +1385,7 @@ class DefaultAssistantEngine(
         override val id: String = UNDO
 
         override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
-            val entry = undoStack.lastOrNull()?.takeIf { isFresh(it, context.now) }
+            val entry = undoStack.last?.takeIf { isFresh(it, context.now) }
                 ?: return BuiltinResult.fail("nothing to undo")
             undoStack.removeLast()
             entry.undo()
@@ -1459,20 +1455,17 @@ class DefaultAssistantEngine(
         data class Save(val plan: Plan, val text: AutomationText) : Action
 
         /** "בטל" asked about [entry] first: it was no longer the last thing that happened. */
-        class Undo(val entry: UndoEntry) : Action
+        class Undo(val entry: UndoStack.Entry) : Action
     }
 
     private class Pending(val action: Action, val at: LocalDateTime)
-
-    /** An action that can be undone: [label] says what it was, [at] when it was done. */
-    private class UndoEntry(val undo: suspend () -> Unit, val label: String, val at: LocalDateTime)
 
     /** The last single action that ran, for a correction or a continuation; [undo] is its entry on the undo stack. */
     private class LastRun(
         val interpretation: Interpretation,
         val utterance: String,
         val at: LocalDateTime,
-        val undo: UndoEntry?,
+        val undo: UndoStack.Entry?,
     )
 
     private companion object {

@@ -16,9 +16,18 @@ data class NowValue(val dateTime: LocalDateTime)
 
 /**
  * The value of a contact, app, place or list param: the words that were said ([query]), plus any [fields] a resolver
- * added. `{x}` and `{x.query}` give the spoken text; builtins receive the text.
+ * added. `{x}` gives the spoken text, and so does `{x.query}`, unless the resolver knows what to look for in its place
+ * ([WHERE]): "סבתא" is a place the user saved, and a map app is asked for its address. Builtins receive the text.
  */
-data class EntityValue(val query: String, val fields: Map<String, Any?> = emptyMap())
+data class EntityValue(val query: String, val fields: Map<String, Any?> = emptyMap()) {
+    /** What `{x.query}` gives: [WHERE] when a resolver found it. */
+    val searched: String get() = fields[WHERE]?.toString()?.takeIf { it.isNotBlank() } ?: query
+
+    companion object {
+        /** The field with what other apps look for in place of the spoken text: the address of a saved place. */
+        const val WHERE = "where"
+    }
+}
 
 /** Formats dates of the Hebrew calendar (core:builtins provides it): `ו׳ בטבת תשפ״ז`, or `ו׳ בטבת` without the year. */
 fun interface HebrewDateFormatter {
@@ -67,7 +76,7 @@ class Scope(private val values: Map<String, Any?>, private val fields: ValueFiel
  * | date | `year`, `month`, `day`, `weekday` (Sunday = 1), `weekdayName`, `hebrew` (with the year), `hebdate` |
  * | date-time | the date and time fields, `time`, `date`, `epochMillis`, `epochSeconds` |
  * | number (seconds) | `seconds`, `minutes`, `hours`, `days`, `human` |
- * | entity | `query` (the spoken text), and fields a resolver added |
+ * | entity | `query` (the spoken text, or the address of a saved place), and fields a resolver added |
  * | contact map | `name`, `phone`, `phoneDigits`, `intl` (computed from `phone` when missing), `found` |
  * | list | `size`, `first`, `last`, an index |
  *
@@ -91,7 +100,7 @@ class ValueFields(val hebrewDates: HebrewDateFormatter? = null, zone: () -> Zone
     fun field(value: Any?, name: String): Any? = when (value) {
         null -> null
         is NowValue -> dateTimeField(value.dateTime, name)
-        is EntityValue -> if (name == "query") value.query else value.fields[name] ?: entityAlias(value, name)
+        is EntityValue -> if (name == "query") value.searched else value.fields[name] ?: entityAlias(value, name)
         is Map<*, *> -> mapField(value, name)
         is List<*> -> listField(value, name)
         is String -> stringField(value, name)

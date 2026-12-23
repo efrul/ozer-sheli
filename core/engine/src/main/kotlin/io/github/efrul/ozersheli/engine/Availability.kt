@@ -72,9 +72,14 @@ class Availability(
     /**
      * The builtins that [toolId] surely calls here by itself, with their arguments as the pack writes them
      * (`{contact.query}`): what the request gives to the phone's own things, a contact, a list, a note. [chosen] are the
-     * answers that were kept ([ChoiceStore]), by their key: with Waze chosen, "הביתה" asks nobody where home is.
+     * answers that were kept ([ChoiceStore]), by their key, and [params] what the request says: with Waze chosen, "הביתה"
+     * asks nobody where home is, and "לסבתא" asks where she lives.
      */
-    fun calls(toolId: String, chosen: Map<String, String> = emptyMap()): List<BuiltinCall> {
+    fun calls(
+        toolId: String,
+        chosen: Map<String, String> = emptyMap(),
+        params: Map<String, JsonElement> = emptyMap(),
+    ): List<BuiltinCall> {
         val tool = registry.tool(toolId)?.tool ?: return emptyList()
         val run = tool.run
         run.builtin?.let { id ->
@@ -83,7 +88,7 @@ class Availability(
         val steps = run.steps ?: return emptyList()
         val choices = tool.params.filterValues { it.list != null }.keys
             .mapNotNull { param -> choice(toolId, param, chosen)?.let { param to it } }.toMap()
-        val scope = scopeOf(tool, choices)
+        val scope = scopeOf(tool, choices + params.mapValues { (_, value) -> Values.fromJson(value) })
         return steps.filter { it.call in builtins && it.runsIf(scope, steps) == true }
             .map { BuiltinCall(it.call, it.args) }
     }

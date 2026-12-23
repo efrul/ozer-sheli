@@ -64,10 +64,11 @@ class AvailabilityTest {
             name: { he: "הביתה" }
             params:
               app: { type: enum, list: nav_app, required: false, default: waze }
+              place: { type: text }
             run:
               steps:
-                - { call: nav.waze, args: { q: "בית" }, if: "app == 'waze'" }
-                - { call: contacts.find, as: c, if: "app != 'waze'" }
+                - { call: nav.waze, args: { q: "בית" }, if: "app == 'waze' && place != 'סבתא'" }
+                - { call: contacts.find, as: c, if: "app != 'waze' || place == 'סבתא'" }
                 - { call: nav.to, args: { destination: "בית", app: "{app}" }, if: "app != 'waze'" }
           - id: contact.find
             name: { he: "חיפוש" }
@@ -219,6 +220,8 @@ class AvailabilityTest {
             on().calls("torch.set"),
         )
         assertEquals(emptyList<BuiltinCall>(), on().calls("no.such.tool"))
+        val said = both.calls("nav.home", params = mapOf("place" to JsonPrimitive("סבתא")))
+        assertEquals(listOf("contacts.find"), said.map { it.builtin }, "what the request says")
     }
 
     @Test

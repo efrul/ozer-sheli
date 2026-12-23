@@ -547,6 +547,16 @@ class EngineTest {
     }
 
     @Test
+    fun `an engine that was built anew undoes what the one before it did`() = runTest {
+        // The app builds another engine when a place gets a name: "בטל" right after is about naming it.
+        val undo = UndoStack()
+        engine(EngineOptions(undo = undo)).handle(request("תדליק את הפנס"))
+        val done = engine(EngineOptions(undo = undo)).handle(request("בטל את הפעולה"))
+        assertEquals("ביטלתי: פנס (תדליק).", assertInstanceOf(Response.Done::class.java, done).say)
+        assertEquals("off", torchState)
+    }
+
+    @Test
     fun `a trigger's choice is taken from the rest of the request, and asked for when it does not say it`() = runTest {
         // U52: "כשהטלפון נטען" is when charging starts or when the battery is full.
         val engine = engine(EngineOptions(automations = { true }))

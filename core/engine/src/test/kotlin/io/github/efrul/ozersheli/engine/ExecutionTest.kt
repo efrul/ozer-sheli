@@ -223,6 +223,25 @@ class ExecutionTest {
     }
 
     @Test
+    fun `a saved place is said by its name and looked for by its address`() = runTest {
+        val places = EntityResolver { type, query, _ ->
+            if (type == SlotType.PLACE && query == "סבתא") mapOf("where" to "הרצל 10, חיפה") else null
+        }
+        val launcher = RecordingLauncher()
+        val invoker = ToolInvoker(registry, emptyMap(), launcher, entities = places)
+        suspend fun navigate(to: String): ToolOutcome {
+            val outcome = invoker.invoke("navigate.to", mapOf("destination" to to), context)
+            assertTrue(outcome.ok, outcome.error)
+            return outcome
+        }
+        assertTrue("סבתא" in navigate("סבתא").say.orEmpty())
+        assertEquals("https://waze.com/ul?q=${encode("הרצל 10, חיפה")}&navigate=yes", launcher.launched.last().data)
+        // Another place is looked for as it was said.
+        navigate("הכותל")
+        assertEquals("https://waze.com/ul?q=${encode("הכותל")}&navigate=yes", launcher.launched.last().data)
+    }
+
+    @Test
     fun `plan runner checks conditions, continues on error and reports every step`() = runTest {
         val battery = FakeBuiltin("condition.battery.below") { args ->
             BuiltinResult(data = mapOf("value" to ((args["percent"] as Number).toInt() > 30)))
