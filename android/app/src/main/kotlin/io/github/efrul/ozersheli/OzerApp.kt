@@ -10,7 +10,9 @@ import io.github.efrul.ozersheli.widgets.WidgetDependencies
 import io.github.efrul.ozersheli.widgets.WidgetDependenciesProvider
 import io.github.efrul.ozersheli.widgets.WidgetPreviews
 import io.github.efrul.ozersheli.widgets.WidgetUpdater
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** The application: owns the [AppGraph] (ADR-0008) and starts the few things that run for the whole process. */
@@ -47,7 +49,10 @@ class OzerApp :
         // The saved places they wait for: proximity alerts, set again here since a reboot clears them.
         graph.placeAlerts.start(graph.appScope)
         // A place saved somewhere else moves the circle its automations wait for.
-        graph.appScope.launch { graph.settings.placePositions.drop(1).collect { graph.automationQueue.rearmAll() } }
+        graph.appScope.launch {
+            graph.settings.places.map { places -> places.associate { it.id to it.position } }.distinctUntilChanged()
+                .drop(1).collect { graph.automationQueue.rearmAll() }
+        }
         // Without the assistant role, a foreground service keeps that listening while the app is closed.
         graph.backgroundListening.start(graph.appScope)
         WidgetUpdater(this, graph).start(graph.appScope)

@@ -730,17 +730,16 @@ tools:
   - id: place.save
     kind: action
     name: { he: "שמירת מקום" }
-    description: { he: "שומר את המיקום הנוכחי בשם שנאמר, בפתק. למצוא אותו אחר כך: place.find. חניה: parking.save. הבית והעבודה נשמרים בהגדרות." }
+    description: { he: "שומר את המיקום הנוכחי בשם שנאמר, ברשימת המקומות שבהגדרות: אחר כך אפשר לנווט אליו בשמו, ואוטומציה יכולה לחכות להגעה אליו. לראות אותו במפה: place.find. חניה: parking.save." }
     params:
       name: { type: text, required: true, ask: { he: "באיזה שם לשמור את המקום?" } }
     run:
-      steps:
-        - { call: location.here, as: h }
-        - { call: notes.create, args: { text: "{h.lat},{h.lon}(מקום: {name})" } }
+      builtin: places.remember
+      args: { place: "{name}" }
     confirm: never
     say:
-      he: "שמרתי את המקום בשם \"{name}\"."
-      he.fail: "לא הצלחתי למצוא את המיקום, ולכן לא שמרתי אותו. צריך שהמיקום יהיה מופעל בטלפון."
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לשמור את המקום. צריך שהמיקום יהיה מופעל בטלפון, עם גישה למיקום מדויק, ולשמור כשנמצאים במקום עצמו, אחרי שהטלפון מצא איפה הוא."
     sentences:
       he:
         - "(~save|~remember|~mark) [לי|לנו] <this_place> <named> {name}"
@@ -767,13 +766,14 @@ tools:
   - id: place.find
     kind: action
     name: { he: "מקום שמור" }
-    description: { he: "פותח במפה מקום שנשמר עם place.save, לפי השם שלו." }
+    description: { he: "פותח במפה מקום ששמור בהגדרות (place.save), לפי השם שלו." }
     params:
       name: { type: text, required: true, ask: { he: "איזה מקום שמור?" } }
     run:
       steps:
-        - { call: notes.search, as: n, args: { query: "(מקום: {name})" } }
-        - { call: map.point, args: { point: "{n.items.0.text}" }, if: "n.count > 0 && '(מקום: ' in n.items.0.text" }
+        - { call: places.saved, as: p, args: { place: "{name}" }, onError: continue }
+        - { call: map.point, args: { point: "{p.point}" }, if: "p.ok" }
+        - { call: place.find_note, args: { name: "{name}" }, if: "not(p.ok)" }
     confirm: never
     say:
       he: "פתחתי במפה את \"{name}\"."
@@ -788,7 +788,8 @@ tools:
         params: { name: "המעיין" }
       - text: "איפה המקום ששמרתי בשם הבריכה"
         params: { name: "הבריכה" }
-      - "תנווטי אותי למקום ששמרתי בתור נקודת מפגש"
+      - text: "תנווטי אותי למקום ששמרתי בתור נקודת מפגש"
+        params: { name: "נקודת מפגש" }
       - "תפתח את המיקום ששמרתי בשם תחילת המסלול"
       - "תמצאי את הנקודה ששמרתי בשם עץ התות"
       - "קח אותי למקום ששמרתי בשם הצימר"
@@ -801,6 +802,24 @@ tools:
       - "איפה חניתי"
       - "תראה לי את תל אביב במפה"
       - "תנווט לבריכה"
+
+  # Until 0.1.3 a place was kept as a note, and those stay where they are.
+  - id: place.find_note
+    kind: action
+    name: { he: "מקום שנשמר כפתק" }
+    description: { he: "כלי פנימי: פותח במפה מקום שגרסה קודמת של העוזר שמרה כפתק." }
+    params:
+      name: { type: text, required: true }
+    run:
+      steps:
+        - { call: notes.search, as: n, args: { query: "(מקום: {name})" } }
+        - call: map.point
+          args: { point: "{n.items.0.text}" }
+          if: "n.count > 0 && '(מקום: ' in n.items.0.text"
+    confirm: never
+    say:
+      he: "פתחתי במפה את \"{name}\"."
+      he.fail: "לא מצאתי מקום שמור בשם \"{name}\"."
 
   - id: map.point
     kind: action

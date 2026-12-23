@@ -5,6 +5,7 @@ import io.github.efrul.ozersheli.builtins.DeviceConditions
 import io.github.efrul.ozersheli.builtins.HebrewDates
 import io.github.efrul.ozersheli.builtins.TriggerPlace
 import io.github.efrul.ozersheli.data.model.SavedAutomation
+import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.engine.Builtin
 import io.github.efrul.ozersheli.events.DayPlans
 import io.github.efrul.ozersheli.platform.AndroidDeviceState
@@ -26,6 +27,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
     val newestFirst: suspend () -> List<SavedAutomation> = { graph.automations.automations.first() }
     val context = graph.context
     val plans = DayPlans(graph.calendar, graph.reminders, zone)
+    val places: suspend () -> List<SavedPlace> = graph.settings.places::first
     val dayNames: suspend () -> DayNames = {
         DayNames(HebrewDates(graph.zmanimPlace().inIsrael), graph.settings.calendar.first().dates)
     }
@@ -91,10 +93,8 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
             openPanel = { panel -> SettingsOpen.open(context, panel) },
             states = graph.switchStates,
         ),
-        PlacesSaved {
-            graph.settings.assistant.first().let { mapOf("home" to it.homeAddress, "work" to it.workAddress) }
-        },
-        PlacesRemember(graph.location, { graph.settings.placePositions.first() }, graph.settings::setPlacePosition),
+        PlacesSaved(places),
+        PlacesRemember(graph.location, places, graph::savePlace, graph::removePlace),
         TriggerPlace(graph.savedPlaces),
         AutomationsPause(pause = true, paused, graph.settings::setAutomationsPaused),
         AutomationsPause(pause = false, paused, graph.settings::setAutomationsPaused),

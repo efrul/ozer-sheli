@@ -35,11 +35,14 @@ lists:
     - { id: organic, he: [באורגניק מאפס, אורגניק מאפס, organic maps] }
     - { id: osmand, he: [באוסמאנד, אוסמאנד, osmand] }
     - { id: moovidos, he: [במובידוס, מובידוס, moovidos] }
+  # Home, work, and the places that were added in the settings or by "תשמרו את המיקום הזה בשם …".
   saved_place:
     - id: home
       he: [הביתה, לבית, הבית, לבית שלי]
     - id: work
       he: [לעבודה, העבודה, למשרד, המשרד, לעבודה שלי]
+    - known: places
+      he: ["ל{name}", "אל {name}"]
   # The place to save the position as (places.remember), after "בתור", "כ" or "של".
   remember_place:
     - id: home
@@ -82,7 +85,8 @@ tools:
     # Each app falls back to the next, and at last `navigate.geo` opens any maps app.
     run:
       steps:
-        - { call: navigate.waze, args: { destination: "{destination}" }, if: "app == 'waze'" }
+        - { call: navigate.waze, args: { destination: "{destination}" }, if: "app == 'waze' && not(destination.point)" }
+        - { call: navigate.waze_point, args: { destination: "{destination}" }, if: "app == 'waze' && destination.point" }
         - { call: navigate.maps, args: { destination: "{destination}" }, if: "app == 'gmaps'" }
         - { call: navigate.organic, args: { destination: "{destination}" }, if: "app == 'organic'" }
         - { call: navigate.osmand, args: { destination: "{destination}" }, if: "app == 'osmand'" }
@@ -170,12 +174,31 @@ tools:
       he: "פתחתי ניווט ל{destination}."
       he.fail: "לא מצאתי אפליקציית ניווט."
 
+  - id: navigate.waze_point
+    kind: action
+    name: { he: "ניווט לנקודה ב-Waze" }
+    description: { he: "כלי פנימי: ניווט ב-Waze למקום שנשמר לפי המיקום שלו, בלי כתובת, ובלעדיו באפליקציית מפות אחרת. navigate.to קורא לו." }
+    params:
+      destination: { type: place, required: true }
+    run:
+      intent:
+        action: android.intent.action.VIEW
+        # `ll` takes a point, and goes right to it; `q` searches for it.
+        data: "https://waze.com/ul?ll={destination.point|url}&navigate=yes"
+        package: com.waze
+        flags: [NEW_TASK]
+    fallback: [navigate.maps, navigate.geo]
+    confirm: never
+    say:
+      he: "פתחתי ניווט ל{destination}."
+      he.fail: "לא מצאתי אפליקציית ניווט."
+
   - id: navigate.home
     kind: action
-    name: { he: "ניווט הביתה או לעבודה" }
-    description: { he: "ניווט לכתובת הבית או העבודה: ב-Waze לכתובת ששמורה בו, ובכל אפליקציה אחרת לכתובת שנשמרה בהגדרות." }
+    name: { he: "ניווט הביתה או למקום שמור" }
+    description: { he: "ניווט הביתה, לעבודה או לכל מקום ששמור בהגדרות, בקטע 'מקומות'. ב-Waze, הבית והעבודה הם הכתובות ששמורות בו." }
     params:
-      place: { type: enum, list: saved_place, required: true, ask: { he: "הביתה או לעבודה?" } }
+      place: { type: enum, list: saved_place, required: true, ask: { he: "לאן לנווט?" } }
       # As in navigate.to: the app of "ברירות מחדל", never said here.
       app:
         type: enum
@@ -186,13 +209,19 @@ tools:
         suggest: [waze, gmaps, "תמיד בוויז", "תמיד בגוגל מפות"]
     run:
       steps:
-        - { call: navigate.home_waze, args: { place: "{place}" }, if: "app == 'waze'" }
-        - { call: places.saved, as: p, args: { place: "{place}" }, if: "app != 'waze'" }
-        - { call: navigate.to, args: { destination: "{p.address}", app: "{app}" }, if: "app != 'waze'" }
+        # Waze keeps only home and work.
+        - { call: navigate.home_waze, args: { place: "{place}" }, if: "app == 'waze' && place in ['home', 'work']" }
+        - call: places.saved
+          as: p
+          args: { place: "{place}" }
+          if: "app != 'waze' || not(place in ['home', 'work'])"
+        - call: navigate.to
+          args: { destination: "{p.address}", app: "{app}" }
+          if: "app != 'waze' || not(place in ['home', 'work'])"
     confirm: never
     say:
       he: "פתחתי ניווט {p.to|default:}."
-      he.fail: "כדי לנווט הביתה או לעבודה צריך Waze עם כתובת שמורה, או כתובת בהגדרות, בקטע \"מקומות\". אפשר גם לומר את הכתובת עצמה."
+      he.fail: "עוד לא שמור איפה זה. אפשר לשמור כתובת או מיקום בהגדרות, בקטע \"מקומות\" (הבית והעבודה יכולים להיות שמורים גם ב-Waze), או לומר את הכתובת עצמה."
     sentences:
       he:
         - "~navigate [אותי|אותנו] {place}"
@@ -209,7 +238,8 @@ tools:
         params: { place: home }
       - text: "נווט לעבודה"
         params: { place: work }
-      - "תנווטי אותי הביתה"
+      - text: "תנווטי אותי הביתה"
+        params: { place: home }
       - "ניווט הביתה"
       - "תנווט אותנו הביתה בוויז"
       - "סע הביתה"
@@ -225,8 +255,17 @@ tools:
         params: { place: work }
       - text: "תראי לי את הדרך למשרד"
         params: { place: work }
+      - text: "נווט לסבא וסבתא"
+        params: { place: סבא וסבתא }
+      - text: "תנווטי אותי לסטודיו"
+        params: { place: הסטודיו }
+      - text: "איך מגיעים לסטודיו"
+        params: { place: הסטודיו }
+      - text: "בואו ניסע לסבא וסבתא"
+        params: { place: סבא וסבתא }
     negatives:
       - "תנווט לדיזנגוף סנטר"
+      - "תנווט לסטודיו גבעון"
       - "תזכיר לי כשאני מגיע הביתה"
       - "מתי אני צריך לצאת לעבודה"
 
@@ -252,7 +291,7 @@ tools:
   - id: navigate.saved
     kind: action
     name: { he: "ניווט לכתובת שמורה" }
-    description: { he: "פנימי: ניווט לכתובת של הבית או העבודה שנשמרה בהגדרות, כשאין Waze. נקרא מ-navigate.home_waze." }
+    description: { he: "פנימי: ניווט לבית או לעבודה ששמורים בהגדרות, כשאין Waze. נקרא מ-navigate.home_waze." }
     params:
       place: { type: enum, list: saved_place, required: true }
     run:

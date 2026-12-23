@@ -53,7 +53,7 @@ class ThingsHere(private val graph: AppGraph) : PhoneThings {
             if (said.isBlank()) all.isNotEmpty() else AutomationNames.find(said, all) != AutomationNames.Found.None
         }
 
-        Thing.PLACE -> said.isBlank() || !addresses()[said].isNullOrBlank()
+        Thing.PLACE -> said.isBlank() || graph.settings.places.first().called(said)?.isKnown == true
 
         Thing.REMINDER ->
             if (said.isBlank()) {
@@ -82,13 +82,12 @@ class ThingsHere(private val graph: AppGraph) : PhoneThings {
 
         Thing.AUTOMATION -> graph.automations.all().filter { it.enabled }.map { it.name.orEmpty() }.pick()
 
-        Thing.PLACE -> null
+        // "לסטודיו" and not "להסטודיו": one that needs no change after a prefix letter.
+        Thing.PLACE -> graph.settings.places.first()
+            .filter { it.isAdded && it.isKnown && !it.name.startsWith("ה") }.map { it.name }.pick()
 
         Thing.REMINDER -> graph.reminders.pendingNow().map { it.text }.pick()
     }
-
-    private suspend fun addresses(): Map<String, String?> =
-        graph.settings.assistant.first().let { mapOf("home" to it.homeAddress, "work" to it.workAddress) }
 
     /** The list called [name], and what is still open in it. */
     private suspend fun openItems(name: String?): Pair<Long?, List<String>> {

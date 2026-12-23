@@ -158,6 +158,25 @@ class SentencesHereTest {
         assertEquals("תתקשרו לדני", bare.of("phone.call", examples("phone.call")))
     }
 
+    /** Waze keeps where home and work are; any other place has to be one of the saved ones. */
+    @Test
+    fun `a place is offered when it was saved, and home also when Waze knows where it is`() = runTest {
+        val home = Example("תנווטו הביתה", mapOf("place" to JsonPrimitive("home")))
+        val grandparents = Example("נווטו לסבא וסבתא", mapOf("place" to JsonPrimitive("סבא וסבתא")))
+        fun here(names: Map<Thing, String>, app: String) = SentencesHere(
+            registry,
+            availability(everything = true),
+            Only(names),
+            mapOf("core.navigation/nav_app" to app),
+        )
+        assertEquals(home.text, here(emptyMap(), "waze").of("navigate.home", listOf(home)))
+        assertNull("nobody said where", here(emptyMap(), "gmaps").of("navigate.home", listOf(home)))
+        assertEquals(home.text, here(mapOf(Thing.PLACE to "home"), "gmaps").of("navigate.home", listOf(home)))
+        assertNull("not one of theirs", here(emptyMap(), "waze").of("navigate.home", listOf(grandparents)))
+        val gym = here(mapOf(Thing.PLACE to "חדר כושר"), "waze").of("navigate.home", listOf(grandparents))
+        assertEquals("נווטו לחדר כושר", gym)
+    }
+
     @Test
     fun `a new name keeps the letters before it`() {
         assertEquals("תתקשרו לדני", renamed("תתקשרו לאמא", "אמא", "דני"))

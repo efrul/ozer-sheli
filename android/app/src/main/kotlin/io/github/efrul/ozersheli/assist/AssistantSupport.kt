@@ -8,7 +8,6 @@ import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.actions.intentOf
 import io.github.efrul.ozersheli.actions.runAction
 import io.github.efrul.ozersheli.actions.runByName
-import io.github.efrul.ozersheli.builtins.Places
 import io.github.efrul.ozersheli.data.action.ActionDoes
 import io.github.efrul.ozersheli.data.suggest.RankedSuggestion
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
@@ -59,7 +58,7 @@ fun AppGraph.speechInput(context: Context): SpeechPort = CuedSpeech(SpeechInput(
  */
 suspend fun AppGraph.speechBiasing(): List<String> = SpeechHints.merge(
     lists = hint { lists.allLists().map { it.name } },
-    places = hint { settings.placePositions.first().keys.mapNotNull { Places.ALL[it]?.name } },
+    places = hint { settings.places.first().filter { it.isKnown }.map { it.words.name } },
     contacts = hint { SpeechHints.contactNames(context) },
     apps = hint { appIndex.all().flatMap { listOf(it.label) + it.aliases } },
 )

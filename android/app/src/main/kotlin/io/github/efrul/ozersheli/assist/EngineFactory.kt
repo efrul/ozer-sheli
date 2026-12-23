@@ -13,9 +13,11 @@ import io.github.efrul.ozersheli.engine.CapabilityChecker
 import io.github.efrul.ozersheli.engine.ChoiceStore
 import io.github.efrul.ozersheli.engine.DefaultAssistantEngine
 import io.github.efrul.ozersheli.engine.EngineOptions
+import io.github.efrul.ozersheli.engine.EntityResolver
 import io.github.efrul.ozersheli.engine.IntentLauncher
 import io.github.efrul.ozersheli.engine.MemoryChoiceStore
 import io.github.efrul.ozersheli.engine.PrivacyGate
+import io.github.efrul.ozersheli.engine.UndoStack
 import io.github.efrul.ozersheli.engine.ValueFields
 import io.github.efrul.ozersheli.nlu.InstalledApps
 import io.github.efrul.ozersheli.nlu.Lexicon
@@ -29,6 +31,8 @@ import io.github.efrul.ozersheli.packs.PackTrust
 import io.github.efrul.ozersheli.skills.CategoriesLoader
 import io.github.efrul.ozersheli.skills.CategoryTree
 import io.github.efrul.ozersheli.skills.InstalledPack
+import io.github.efrul.ozersheli.skills.KnownKind
+import io.github.efrul.ozersheli.skills.KnownName
 import io.github.efrul.ozersheli.skills.PackLoader
 import io.github.efrul.ozersheli.skills.PackSource
 import io.github.efrul.ozersheli.skills.PackValidator
@@ -48,6 +52,7 @@ import java.time.Clock
  *   app is built (ADR-0022);
  * - the imported packs of [packStore] (checked when they were imported): official when signed with the project's
  *   key, imported otherwise. One with a built-in pack's id is its update, and the copy in use ([inUse]) loads;
+ * - the [names] of the user's own things that lists of the packs take: the places they saved;
  * - the stage-1 rules recognizer and the [LearnedLayer] beside it, the pure builtins of core:builtins and the app's
  *   platform builtins.
  *
@@ -57,6 +62,7 @@ class EngineFactory(
     private val assets: AssetManager,
     private val packStore: PackStore,
     private val config: NluConfig = NluConfig(),
+    private val names: () -> Map<KnownKind, List<KnownName>> = { emptyMap() },
 ) {
     /** The registry, and what was left out of it: unreadable packs and tool conflicts. */
     class Loaded(val registry: SkillRegistry, val problems: List<String>, private val config: NluConfig) {
@@ -69,21 +75,27 @@ class EngineFactory(
         }
     }
 
-    private var last: Pair<Int, Loaded>? = null
+    /** What a registry was made of: the imported packs, as [PackStore.revision] counts their changes, and the [names]. */
+    private data class Of(val revision: Int, val names: Map<KnownKind, List<KnownName>>)
+
+    private var last: Pair<Of, Loaded>? = null
+
+    /** One for all the engines, so that "בטל" works also after a new one was built. */
+    private val undo = UndoStack()
 
     /**
      * The packs in use. Reading them takes a phone a while, so it happens once for everyone who asks (the engine, "מה
-     * אפשר לבקש", the settings), and again only when the imported packs change ([PackStore.revision]). Whoever comes
-     * while they are being read waits, so not on the main thread.
+     * אפשר לבקש", the settings), and again only when the imported packs change, or the [names] in their lists. Whoever
+     * comes while they are being read waits, so not on the main thread.
      */
     @Synchronized
     fun loadRegistry(): Loaded {
-        val revision = packStore.revision.value
-        last?.let { (of, loaded) -> if (of == revision) return loaded }
-        return readRegistry().also { last = revision to it }
+        val now = Of(packStore.revision.value, names())
+        last?.let { (of, loaded) -> if (of == now) return loaded }
+        return readRegistry(now.names).also { last = now to it }
     }
 
-    private fun readRegistry(): Loaded {
+    private fun readRegistry(names: Map<KnownKind, List<KnownName>>): Loaded {
         val problems = ArrayList<String>()
         val packs = ArrayList<InstalledPack>()
         for (id in BuiltinPacks.ids(assets)) {
@@ -112,6 +124,7 @@ class EngineFactory(
             globalLexicon = lexicon(problems),
             builtins = PureBuiltins.catalog,
             lexiconParser = LexiconYaml::parse,
+            names = names,
         )
         registry.issues.forEach { problems += it.message }
         return Loaded(registry, problems, config)
@@ -129,7 +142,7 @@ class EngineFactory(
      * the user confirms (none: they cannot be saved); [apps] are the apps installed now, whose names alone open them.
      * [choices] keeps the answers the user asks to keep ("תמיד בפרדס"); [privacy] holds private requests back while the
      * phone is locked; [learned] guesses what was meant where the rules do not understand, and learns the packs that were
-     * imported.
+     * imported. [entities] knows what the user's own words name: a saved place.
      */
     fun create(
         platformBuiltins: List<Builtin>,
@@ -143,6 +156,7 @@ class EngineFactory(
         choices: ChoiceStore = MemoryChoiceStore(),
         privacy: PrivacyGate? = null,
         learned: LearnedLayer? = null,
+        entities: EntityResolver? = null,
     ): AssistantEngine {
         val loaded = loadRegistry()
         val registry = loaded.registry
@@ -161,6 +175,8 @@ class EngineFactory(
             options = PureBuiltins.engineOptions(
                 EngineOptions(
                     fields = ValueFields(zone = { clock.zone }),
+                    entities = entities,
+                    undo = undo,
                     automations = automations,
                     apps = apps,
                     known = known,

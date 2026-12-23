@@ -50,7 +50,7 @@ class RequestThings(
             }
         }
         val scope = Scope(tool.params.mapValues { (name, spec) -> Values.fromJson(params[name] ?: spec.default) })
-        val called = availability.calls(toolId, chosen).flatMap { call ->
+        val called = availability.calls(toolId, chosen, params).flatMap { call ->
             NAMES[call.builtin].orEmpty().mapNotNull { (arg, thing) -> named(call, arg, thing, scope) }
         }
         return (typed + called).distinctBy { it.thing to it.said }

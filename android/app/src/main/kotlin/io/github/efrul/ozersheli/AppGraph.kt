@@ -7,9 +7,12 @@ import io.github.efrul.ozersheli.assist.DeferredAssistantEngine
 import io.github.efrul.ozersheli.assist.EngineFactory
 import io.github.efrul.ozersheli.assist.Failures
 import io.github.efrul.ozersheli.assist.LearnedLayer
+import io.github.efrul.ozersheli.assist.PlaceResolver
+import io.github.efrul.ozersheli.assist.PlacesToWaitFor
 import io.github.efrul.ozersheli.assist.SettingsChoices
 import io.github.efrul.ozersheli.assist.SuggestionRulesHere
 import io.github.efrul.ozersheli.assist.SuggestionsHere
+import io.github.efrul.ozersheli.assist.names
 import io.github.efrul.ozersheli.automations.AndroidGeofences
 import io.github.efrul.ozersheli.automations.AutomationAlarmScheduler
 import io.github.efrul.ozersheli.automations.AutomationEvents
@@ -24,7 +27,6 @@ import io.github.efrul.ozersheli.automations.PlacePresenceStore
 import io.github.efrul.ozersheli.automations.WorkAutomationQueue
 import io.github.efrul.ozersheli.builtins.DayZmanim
 import io.github.efrul.ozersheli.builtins.HebrewYearly
-import io.github.efrul.ozersheli.builtins.PlacePosition
 import io.github.efrul.ozersheli.builtins.SavedPlaces
 import io.github.efrul.ozersheli.builtins.ZmanimPlace
 import io.github.efrul.ozersheli.builtins.ZmanimPlaces
@@ -36,6 +38,7 @@ import io.github.efrul.ozersheli.data.action.SwitchState
 import io.github.efrul.ozersheli.data.db.OzerDatabase
 import io.github.efrul.ozersheli.data.prefs.AppearanceSettings
 import io.github.efrul.ozersheli.data.prefs.ReminderRings
+import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.data.prefs.SettingsRepository
 import io.github.efrul.ozersheli.data.prefs.reminderRingsDataStore
 import io.github.efrul.ozersheli.data.prefs.settingsDataStore
@@ -131,16 +134,19 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.time.Clock
 import java.time.Instant
@@ -265,12 +271,8 @@ open class AppGraph(
         )
     }
 
-    /** Where the saved places are, for `trigger.place`: the positions in the settings. */
-    val savedPlaces: SavedPlaces by lazy {
-        SavedPlaces { place ->
-            settings.placePositions.first()[place]?.let { PlacePosition(it.latitude, it.longitude) }
-        }
-    }
+    /** The saved places, for `trigger.place`. */
+    val savedPlaces: SavedPlaces by lazy { PlacesToWaitFor(settings.places::first) }
 
     /** Watches the places automations wait for, with Android's proximity alerts; started with the process ([OzerApp]). */
     val placeAlerts: PlaceAlerts by lazy {
@@ -502,7 +504,9 @@ open class AppGraph(
     val packStore: PackStore by lazy { PackStore(File(context.filesDir, "packs/imported")) }
 
     /** Reads the packs and builds the engine from them. One for the app, so that the packs are read once. */
-    val engineFactory: EngineFactory by lazy { EngineFactory(context.assets, packStore) }
+    val engineFactory: EngineFactory by lazy {
+        EngineFactory(context.assets, packStore, names = { runBlocking { settings.places.first().names() } })
+    }
 
     /**
      * What the assistant can do on this phone, so that only that is offered: apps that are installed, and tools that
@@ -563,10 +567,39 @@ open class AppGraph(
      */
     val engine: AssistantEngine get() = deferredEngine
 
-    /** Starts building the engine, and builds it again whenever imported packs change. [OzerApp] calls it once. */
+    /**
+     * Starts building the engine, and builds it again whenever imported packs change, or the names of the places the user
+     * saved, which the packs' lists have. [OzerApp] calls it once.
+     */
     fun startEngine() {
         deferredEngine.warmUp()
-        appScope.launch { packStore.revision.drop(1).collect { deferredEngine.reload() } }
+        appScope.launch {
+            combine(packStore.revision, settings.places) { _, places ->
+                madeOf(places)
+            }.withIndex().collect { (i, of) ->
+                // The first is what the engine that is being built reads.
+                if (i == 0) engineOf.compareAndSet(null, of) else renewEngine(of)
+            }
+        }
+    }
+
+    /** What the engine in use was made of: the imported packs, and the names of the places. */
+    private val engineOf = MutableStateFlow<Any?>(null)
+
+    private fun madeOf(places: List<SavedPlace>): Any = packStore.revision.value to places.names()
+
+    private fun renewEngine(of: Any) {
+        if (engineOf.getAndUpdate { of } != of) deferredEngine.reload()
+    }
+
+    /** Saves [place], and what is asked of the [engine] from now on is asked of one that knows its name. */
+    suspend fun savePlace(place: SavedPlace): SavedPlace =
+        settings.savePlace(place).also { renewEngine(madeOf(settings.places.first())) }
+
+    /** Removes the place [id] that was added; home and work only lose what was saved for them. */
+    suspend fun removePlace(id: String) {
+        settings.removePlace(id)
+        renewEngine(madeOf(settings.places.first()))
     }
 
     /**
@@ -585,6 +618,7 @@ open class AppGraph(
         choices = SettingsChoices(settings),
         privacy = lockedPhone,
         learned = learnedLayer,
+        entities = PlaceResolver(settings.places::first),
     )
 }
 
