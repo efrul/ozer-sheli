@@ -11,7 +11,7 @@
 |---|---|
 | `AppGraph`, `OzerApp` | DI ידני (ADR-0008): מסד הנתונים, ההגדרות, הדיבור, החבילות, העדכונים. `createEngine()` הוא המקום היחיד שיוצר מנוע |
 | `MainActivity` | edge-to-edge, חזרה חזויה, עברית ו-RTL; קישורים מהווידג'טים, מההתראות ומהאריח; חבילות ב"פתיחה באמצעות" ובשיתוף |
-| `ui/` | בית, פתקים, תזכורות, רשימות, מראה, הגדרות, עדכונים ורישיונות (`ui/about`, עם הנוסחים ב-`assets/licenses/`). ניווט type-safe ב-`ui/navigation` |
+| `ui/` | בית, פתקים, תזכורות, רשימות, מראה, הגדרות, עדכונים, "מה חדש" (`ui/about/Changelog*`, מתוך `CHANGELOG.md`) ורישיונות (`ui/about`, עם הנוסחים ב-`assets/licenses/`). ניווט type-safe ב-`ui/navigation` |
 | `assist/` | `AssistantService` (VIS), `AssistantSessionService` ו-`AssistantSession` (חלון הסשן), `AssistActivity`, `AssistantController` (זרימה של בקשה אחת), כרטיסי התוצאה, ובניית המנוע (`EngineFactory`, `DeferredAssistantEngine`) |
 | `stt/` | `SpeechInput` (‏`SpeechRecognizer`), `RecognitionProxyService`, שגיאות דיבור ([speech.md](../../docs/platform/speech.md)) |
 | `executors/` | ה-builtins של הפלטפורמה. `platformBuiltins(graph)` מחזיר את כולם |
@@ -41,6 +41,9 @@
 המשימה `prepareOzerAssets` קוראת ובודקת בבנייה את `skills/<id>/pack.yaml`, את `skills/categories.yaml` ואת `nlu-data/he/`,
 וכותבת אותם כ-JSON אל `assets/packs/` ו-`assets/nlu/he/`, שנקרא מהר יותר בכל הפעלה
 ([ADR-0022](../../docs/adr/0022-packs-prepared-at-build-time.md)). חבילה שלא נטענת עוצרת את הבנייה, עם שם הקובץ והמקום בו.
+
+המשימה `bundleChangelog` מעתיקה את `CHANGELOG.md` אל `assets/changelog.md`, למסך "מה חדש". אחרי עדכון `WhatsNew` משווה את
+השינויים של הגרסה האחרונה לאלה שהיו קודם, וההודעה "התעדכנתי" בלוח הבית אומרת מה נוסף.
 
 ## builtins של הפלטפורמה
 

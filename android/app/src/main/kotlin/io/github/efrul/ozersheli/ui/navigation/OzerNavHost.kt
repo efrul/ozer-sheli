@@ -73,6 +73,8 @@ import io.github.efrul.ozersheli.platform.AndroidNotifications
 import io.github.efrul.ozersheli.platform.ScreenTime
 import io.github.efrul.ozersheli.platform.SystemSettings
 import io.github.efrul.ozersheli.ui.about.COMPONENTS
+import io.github.efrul.ozersheli.ui.about.ChangelogScreen
+import io.github.efrul.ozersheli.ui.about.ChangelogViewModel
 import io.github.efrul.ozersheli.ui.about.LicenseScreen
 import io.github.efrul.ozersheli.ui.about.LicensesScreen
 import io.github.efrul.ozersheli.ui.actions.ActionEditActions
@@ -132,6 +134,7 @@ import io.github.efrul.ozersheli.ui.updates.UpdatesActions
 import io.github.efrul.ozersheli.ui.updates.UpdatesScreen
 import io.github.efrul.ozersheli.ui.updates.UpdatesViewModel
 import io.github.efrul.ozersheli.ui.zmanim.ZmanimDestination
+import io.github.efrul.ozersheli.updates.AndroidInstalledApp
 import io.github.efrul.ozersheli.updates.UpdateSources
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import kotlinx.coroutines.launch
@@ -194,6 +197,7 @@ fun OzerNavHost(
             SettingsDestination(graph, nav, initialTopic = topic)
         }
         composable<UpdatesRoute> { entry -> UpdatesDestination(graph, entry.toRoute<UpdatesRoute>().install, nav) }
+        composable<ChangelogRoute> { ChangelogDestination(graph, nav) }
         composable<LicensesRoute> {
             LicensesScreen(onOpen = { nav.navigate(LicenseRoute(it.name)) }, onBack = { nav.navigateUp() })
         }
@@ -423,6 +427,8 @@ private fun HomeDestination(graph: AppGraph, assistant: AssistantController, nav
             onSetDefaultAssistant = { SystemSettings.openDefaultAssistant(context) },
             onWelcome = { nav.navigate(OnboardingRoute) },
             onWelcomeLater = vm::dismissWelcome,
+            onWhatsNew = { nav.navigate(ChangelogRoute) },
+            onHideWhatsNew = vm::hideWhatsNew,
             onSuggestion = { suggestion ->
                 // The same code as the window's chips and the widgets (ADR-0019); a screen opens over the dashboard.
                 scope.launch {
@@ -756,6 +762,7 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, initialTopi
             onOpenAutomations = { nav.navigate(AutomationsRoute) },
             onPauseAutomations = vm::setAutomationsPaused,
             onUpdates = { nav.navigate(UpdatesRoute()) },
+            onChangelog = { nav.navigate(ChangelogRoute) },
             onLicenses = { nav.navigate(LicensesRoute) },
             onSource = { openSite(context, UpdateSources.REPOSITORY) },
             onCustomize = { nav.navigate(CustomizeRoute) },
@@ -780,6 +787,13 @@ private fun SettingsDestination(graph: AppGraph, nav: NavController, initialTopi
 /** Opens [url] in the browser: the user's choice, and not a request of the app, which stays without a network. */
 private fun openSite(context: Context, url: String) {
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
+}
+
+@Composable
+private fun ChangelogDestination(graph: AppGraph, nav: NavController) {
+    val vm = viewModel { ChangelogViewModel(graph.whatsNew, AndroidInstalledApp(graph.context).versionName) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    ChangelogScreen(state, onBack = { nav.navigateUp() })
 }
 
 @Composable

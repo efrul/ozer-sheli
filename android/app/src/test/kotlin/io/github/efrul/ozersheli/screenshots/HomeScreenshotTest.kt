@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -30,6 +31,7 @@ import io.github.efrul.ozersheli.designsystem.theme.StylePresets
 import io.github.efrul.ozersheli.platform.BatteryStatus
 import io.github.efrul.ozersheli.platform.CalendarEntry
 import io.github.efrul.ozersheli.platform.HebrewDates
+import io.github.efrul.ozersheli.ui.about.Change
 import io.github.efrul.ozersheli.ui.automations.AutomationCard
 import io.github.efrul.ozersheli.ui.home.DeviceSnapshot
 import io.github.efrul.ozersheli.ui.home.HomeActions
@@ -272,6 +274,17 @@ class HomeScreenshotTest {
 
     @Test
     fun welcome() = home("home_welcome", StylePresets.Dynamic, dark = false, state = state.copy(showWelcome = true))
+
+    /** After an update, a notice that names what it brought ("מה חדש"). */
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneWhatsNew() {
+        val changes = listOf("ארכיון ואשפה בפתקים", "אייקונים במסך הבית של הטלפון", "מקומות נוספים").map {
+            Change(it, "")
+        }
+        home("home_whats_new", StylePresets.Dynamic, dark = false, state = state.copy(whatsNew = changes))
+        compose.onNodeWithText("ארכיון ואשפה בפתקים, אייקונים במסך הבית של הטלפון, ועוד שינוי אחד.").assertIsDisplayed()
+    }
 
     @Test
     fun largeFont() = home("home_font_130", StylePresets.Expressive, dark = false, fontScale = 1.3f)

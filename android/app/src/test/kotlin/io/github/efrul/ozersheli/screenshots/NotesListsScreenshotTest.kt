@@ -313,23 +313,22 @@ class NotesListsScreenshotTest {
     fun miniPhoneNoteEditorTrashed() = compose.capture("note_editor_trashed") { ColoredNote("orange", trashed = true) }
 
     @Composable
-    private fun ColoredNote(color: String?, trashed: Boolean = false, before: Written? = null) =
-        NoteEditorScreen(
-            draft = NoteDraft(
-                id = CHECKLIST.id,
-                title = CHECKLIST.title,
-                color = color,
-                loaded = true,
-                checklist = true,
-                items = ITEMS,
-                labels = listOf("מתכונים"),
-                trashed = trashed,
-                before = before,
-            ),
-            actions = NoEditorActions,
-            now = SampleData.now,
-            zone = SampleData.zone,
-        )
+    private fun ColoredNote(color: String?, trashed: Boolean = false, before: Written? = null) = NoteEditorScreen(
+        draft = NoteDraft(
+            id = CHECKLIST.id,
+            title = CHECKLIST.title,
+            color = color,
+            loaded = true,
+            checklist = true,
+            items = ITEMS,
+            labels = listOf("מתכונים"),
+            trashed = trashed,
+            before = before,
+        ),
+        actions = NoEditorActions,
+        now = SampleData.now,
+        zone = SampleData.zone,
+    )
 
     /** Filtered by a label: its chip is selected, and only its notes show. */
     @Test
@@ -347,21 +346,18 @@ class NotesListsScreenshotTest {
     }
 
     /** The notes of the sample, and a checklist with a reminder; labels on two of them. */
-    private fun notesState(
-        asList: Boolean,
-        filter: NotesFilter = NotesFilter.All,
-        query: String = "",
-    ) = NotesUiState.build(
-        SampleData.notes + CHECKLIST,
-        query = query,
-        filter = filter,
-        asList = asList,
-        items = mapOf(CHECKLIST.id to ITEMS),
-        labels = mapOf(CHECKLIST.id to listOf("מתכונים"), 4L to listOf("מתכונים")),
-        pending = listOf(REMINDER),
-        archived = listOf(BILL),
-        trashed = listOf(OLD, BILL.copy(id = 22, title = "מידות של הווילון", body = "רוחב 180, גובה 240")),
-    )
+    private fun notesState(asList: Boolean, filter: NotesFilter = NotesFilter.All, query: String = "") =
+        NotesUiState.build(
+            SampleData.notes + CHECKLIST,
+            query = query,
+            filter = filter,
+            asList = asList,
+            items = mapOf(CHECKLIST.id to ITEMS),
+            labels = mapOf(CHECKLIST.id to listOf("מתכונים"), 4L to listOf("מתכונים")),
+            pending = listOf(REMINDER),
+            archived = listOf(BILL),
+            trashed = listOf(OLD, BILL.copy(id = 22, title = "מידות של הווילון", body = "רוחב 180, גובה 240")),
+        )
 
     private object NoEditorActions : NoteEditorActions {
         override fun change(transform: (NoteDraft) -> NoteDraft) = Unit
@@ -387,7 +383,8 @@ class NotesListsScreenshotTest {
             createdAt = 0,
             updatedAt = 0,
         )
-        val OLD = Note(id = 23, title = "", body = "לבדוק מתי הספרייה פתוחה", createdAt = 0, updatedAt = 0, deletedAt = 1)
+        val OLD =
+            Note(id = 23, title = "", body = "לבדוק מתי הספרייה פתוחה", createdAt = 0, updatedAt = 0, deletedAt = 1)
         val REMINDER = Reminder(
             id = 9,
             text = CHECKLIST.title,

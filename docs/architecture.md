@@ -120,6 +120,7 @@ sequenceDiagram
 | מודלים מיובאים | `filesDir/models/<id>/` | נבדקים לפי sha256 לפני טעינה |
 | קאש של embeddings לדוגמאות | `cacheDir/embeddings/<embedding_space_id>/` | נבנה מחדש כשהמודל משתנה |
 | חבילות הליבה והלקסיקון | `assets/packs/<id>/pack.json` ו-`assets/nlu/he/` בתוך ה-APK | מוכנים מראש בבנייה, מקובצי ה-YAML ([ADR-0022](adr/0022-packs-prepared-at-build-time.md)), ונקראים בכל הפעלה. עדכון של חבילה נשמר כמו חבילה מותקנת, והגרסה הגבוהה היא שנטענת |
+| יומן השינויים ("מה חדש") | `assets/changelog.md` בתוך ה-APK | `CHANGELOG.md`, מועתק בבנייה (`bundleChangelog`). אילו שינויים כבר היו באפליקציה לפני העדכון, ואם ההודעה עליהם נקראה, נשמר ב-DataStore (`changelog.*`) |
 
 הסכמות של Room מיוצאות ל-`android/data/schemas/`, וכל העלאת גרסה באה עם מיגרציה ועם בדיקה ב-`MigrationTest`. גרסה 2
 הוסיפה לתזכורת את `dayOfMonth`, היום שתזכורת חודשית חוזרת בו, כי בחודש קצר הפעם הבאה שלה היא היום האחרון של החודש.

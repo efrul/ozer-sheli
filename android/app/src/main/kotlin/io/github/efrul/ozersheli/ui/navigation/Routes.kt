@@ -49,6 +49,10 @@ data object OnboardingRoute
 @Serializable
 data class UpdatesRoute(val install: Boolean = false)
 
+/** "מה חדש": what changed in every version (docs/design/screens.md §12). */
+@Serializable
+data object ChangelogRoute
+
 /** What is in the app of others, and the license of each (docs/design/screens.md §12). */
 @Serializable
 data object LicensesRoute

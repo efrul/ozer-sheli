@@ -145,7 +145,9 @@ class OzerNavHostTest {
         compose.onNodeWithContentDescription("עוד אפשרויות").performClick()
         compose.onNodeWithText("מחיקה").performClick()
         // Back among the notes, where it is not any more, and what happened is said.
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("העברתי את הפתק לאשפה").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithText("העברתי את הפתק לאשפה").fetchSemanticsNodes().isNotEmpty()
+        }
         notes.assertIsDisplayed()
         compose.onNodeWithText("קוד לשער").assertDoesNotExist()
         compose.onNodeWithText("ביטול").performClick()

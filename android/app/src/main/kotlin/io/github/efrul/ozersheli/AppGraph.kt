@@ -123,6 +123,7 @@ import io.github.efrul.ozersheli.updates.UpdateManager
 import io.github.efrul.ozersheli.updates.UpdateSources
 import io.github.efrul.ozersheli.updates.UpdateStore
 import io.github.efrul.ozersheli.updates.UrlConnectionHttpClient
+import io.github.efrul.ozersheli.updates.WhatsNew
 import io.github.efrul.ozersheli.updates.WorkUpdateScheduler
 import io.github.efrul.ozersheli.widgets.WidgetDependencies
 import io.github.efrul.ozersheli.widgets.WidgetEvent
@@ -188,6 +189,9 @@ open class AppGraph(
         val versionName = AndroidInstalledApp(context).versionName
         SettingsRepository(context.settingsDataStore, defaultUpdateChannel = UpdateSources.defaultChannel(versionName))
     }
+
+    /** The changes of every version, and those of the last update ("מה חדש"). */
+    val whatsNew: WhatsNew by lazy { WhatsNew(context.assets, settings, WhatsNew.Install.of(context)) }
 
     /**
      * The look of the app's windows, read once the process starts ([OzerApp]). A window has the chosen look from its

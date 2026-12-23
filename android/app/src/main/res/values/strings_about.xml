@@ -5,6 +5,26 @@
     <string name="about_what">עוזר אישי בעברית, שמבין ומבצע בטלפון עצמו.</string>
     <string name="about_source">קוד המקור</string>
 
+    <string name="changelog_title">מה חדש</string>
+    <string name="changelog_body">מה השתנה בכל גרסה</string>
+    <string name="changelog_all">הכול</string>
+    <string name="changelog_fresh">מאז העדכון הקודם</string>
+    <string name="changelog_installed">מותקנת</string>
+    <string name="changelog_opened">פתוח</string>
+    <string name="changelog_folded">סגור</string>
+    <plurals name="changelog_count">
+        <item quantity="one">שינוי אחד</item>
+        <item quantity="two">שני שינויים</item>
+        <item quantity="other">%1$d שינויים</item>
+    </plurals>
+    <string name="changelog_updated">התעדכנתי</string>
+    <plurals name="changelog_updated_more">
+        <item quantity="one">%1$s, ועוד שינוי אחד.</item>
+        <item quantity="two">%1$s, ועוד שני שינויים.</item>
+        <item quantity="other">%1$s, ועוד %2$d שינויים.</item>
+    </plurals>
+    <string name="changelog_hide">הסתרה</string>
+
     <string name="licenses_title">רישיונות קוד פתוח</string>
     <string name="licenses_body">הספריות, הגופנים והנתונים שבאפליקציה</string>
     <string name="licenses_intro">האפליקציה נשענת על עבודה של אנשים אחרים. אלה הרכיבים שבתוכה, והרישיון של כל אחד.</string>
