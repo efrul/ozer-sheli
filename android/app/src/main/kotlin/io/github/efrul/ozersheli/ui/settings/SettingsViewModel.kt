@@ -143,7 +143,7 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         state.copy(alertStyle = style, fullScreenAllowed = graph.capabilities.canShowFullScreen())
     }.flowOn(Dispatchers.IO).combine(defaultApps.onStart { emit(null) }) { state, apps ->
         // The packs' files take a while to read: the rest of the screen does not wait for them.
-        if (apps == null) state else state.copy(defaultApps = apps)
+        state.copy(defaultApps = apps)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     /** "אפשר גם לומר" of each topic: read once, from the sentences that pass their packs' tests. */

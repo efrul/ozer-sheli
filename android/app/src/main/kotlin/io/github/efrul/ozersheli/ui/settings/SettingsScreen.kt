@@ -121,8 +121,8 @@ data class SettingsUiState(
     val autoListen: Boolean = true,
     /** "אפשר גם לומר" at the end of a topic: a sentence that passes its pack's tests (docs/design/screens.md §8). */
     val alsoSay: Map<SettingsTopic, String> = emptyMap(),
-    /** "ברירות מחדל" (U28): which app navigation, music, messages and the calendar open. */
-    val defaultApps: List<DefaultAppChoice> = emptyList(),
+    /** "ברירות מחדל" (U28): which app navigation, music, messages and the calendar open. Null until they were read. */
+    val defaultApps: List<DefaultAppChoice>? = null,
     /** The apps kept for [defaultApps], as saved: `key` → an id, or [ChoiceStore.ASK]. */
     val keptAnswers: Map<String, String> = emptyMap(),
     /** "תשובה בקול" (U29): always, to a spoken request, only with one of [voiceDevices] connected, or never. */
@@ -381,18 +381,7 @@ fun SettingsScreen(
                     }
 
                     SettingsTopic.DEFAULTS -> item("defaults") {
-                        if (state.defaultApps.isNotEmpty()) {
-                            GroupTitle(stringResource(R.string.settings_default_apps))
-                            RowGroup {
-                                state.defaultApps.forEach { choice ->
-                                    SettingRow(
-                                        title = stringResource(choice.kind.title),
-                                        body = defaultAppLabel(choice.current),
-                                        onClick = { pickApp = choice.kind }.takeIf { choice.possible },
-                                    )
-                                }
-                            }
-                        }
+                        DefaultAppRows(state.defaultApps) { pickApp = it }
                         GroupTitle(stringResource(R.string.settings_calls))
                         RowGroup {
                             SwitchRow(
@@ -443,7 +432,7 @@ fun SettingsScreen(
             onDismiss = { explainStop = false },
         )
     }
-    state.defaultApps.firstOrNull { it.kind == pickApp }?.let { choice ->
+    state.defaultApps?.firstOrNull { it.kind == pickApp }?.let { choice ->
         DefaultAppDialog(
             choice = choice,
             onPick = { value ->
@@ -1090,6 +1079,29 @@ private fun CityDialog(selected: String, onPick: (String) -> Unit, onDismiss: ()
 
 /** The place that is being added, among the ids of those that are there. */
 private const val NEW_PLACE = ""
+
+/**
+ * The apps that are opened, each kind with the one that is chosen. Until they were read ([choices] is null) the rows
+ * hold their place without it, so that what is under them does not move away from a finger.
+ */
+@Composable
+private fun DefaultAppRows(choices: List<DefaultAppChoice>?, onPick: (DefaultAppKind) -> Unit) {
+    if (choices?.isEmpty() == true) return
+    GroupTitle(stringResource(R.string.settings_default_apps))
+    RowGroup {
+        if (choices == null) {
+            for (kind in DefaultAppKind.entries) SettingRow(stringResource(kind.title), body = " ", onClick = null)
+        } else {
+            for (choice in choices) {
+                SettingRow(
+                    title = stringResource(choice.kind.title),
+                    body = defaultAppLabel(choice.current),
+                    onClick = { onPick(choice.kind) }.takeIf { choice.possible },
+                )
+            }
+        }
+    }
+}
 
 /** The saved places, each with what is saved for it, and a new one. */
 @Composable
