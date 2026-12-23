@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -41,6 +42,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
 import java.util.concurrent.CountDownLatch
 
 /**
@@ -55,7 +59,8 @@ class OzerNavHostTest {
     val compose = createComposeRule()
 
     private val app = ApplicationProvider.getApplicationContext<Application>()
-    private val graph = AppGraph(app, WidgetShots.clock, OzerDatabase::inMemory)
+    private val clock = PageClock(WidgetShots.clock)
+    private val graph = AppGraph(app, clock, OzerDatabase::inMemory)
     private val scope = CoroutineScope(Dispatchers.Main)
     private val assistant = graph.newAssistantController(app, scope, withSpeech = false)
     private var deepLink by mutableStateOf<Any?>(null)
@@ -162,6 +167,30 @@ class OzerNavHostTest {
         assertNotEquals("a new one", second, dashboard.fetchSemanticsNode().id)
     }
 
+    @Test
+    fun aTransitionDoesNotComposeThePageOfADayAgain() {
+        start(null)
+        val chip = compose.onNodeWithContentDescription("הקשה מציגה את הזמנים", substring = true)
+        val page = compose.onNodeWithContentDescription("היום הקודם")
+        compose.waitUntil(10_000) { chip.isDisplayed() }
+        compose.mainClock.autoAdvance = false
+        chip.performSemanticsAction(SemanticsActions.OnClick)
+        // The place is read first, and then the page is there, long before the transition ends.
+        compose.waitUntil(10_000) {
+            compose.mainClock.advanceTimeByFrame()
+            page.isDisplayed()
+        }
+        val composed = clock.pageReads
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.waitForIdle()
+        dashboard.assertDoesNotExist()
+        compose.runOnIdle { back.onBackPressed() }
+        compose.mainClock.advanceTimeBy(2_000)
+        page.assertDoesNotExist()
+        assertNotEquals("the page reads the clock when it is composed", 0, composed)
+        assertEquals("composed again", composed, clock.pageReads)
+    }
+
     private fun openSettings() {
         compose.onNodeWithContentDescription("הגדרות").performSemanticsAction(SemanticsActions.OnClick)
         dashboard.assertDoesNotExist()
@@ -250,5 +279,21 @@ class OzerNavHostTest {
     private fun advanceFrames(count: Int) = repeat(count) {
         compose.waitForIdle()
         compose.mainClock.advanceTimeByFrame()
+    }
+
+    /** Stands still as [clock] does. The zmanim page reads it each time it is composed, which [pageReads] counts. */
+    private class PageClock(private val clock: Clock) : Clock() {
+        @Volatile
+        var pageReads = 0
+            private set
+
+        override fun getZone(): ZoneId = clock.zone
+
+        override fun withZone(zone: ZoneId): Clock = clock.withZone(zone)
+
+        override fun instant(): Instant {
+            if (Throwable().stackTrace.any { it.methodName == "ZmanimDestination" }) pageReads++
+            return clock.instant()
+        }
     }
 }

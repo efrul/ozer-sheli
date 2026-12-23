@@ -125,6 +125,7 @@ import io.github.efrul.ozersheli.updates.UpdateSources
 import io.github.efrul.ozersheli.widgets.WidgetIntents
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 /**
@@ -233,7 +234,7 @@ fun OzerNavHost(
                 graph,
                 onBack = { nav.navigateUp() },
                 onPlace = { nav.openSettings(SettingsTopic.CALENDAR) },
-                start = entry.toRoute<ZmanimRoute>().date.takeIf { it.isNotEmpty() }?.let(java.time.LocalDate::parse),
+                start = rememberDay(entry.toRoute<ZmanimRoute>().date),
             )
         }
         composable<CalendarRoute> { entry ->
@@ -244,13 +245,12 @@ fun OzerNavHost(
                 onEdit = { nav.navigate(EventRoute(id = it)) },
                 onReminders = { nav.navigate(RemindersRoute()) },
                 onZmanim = { nav.navigate(ZmanimRoute(date = it.toString())) },
-                start = entry.toRoute<CalendarRoute>().date.takeIf { it.isNotEmpty() }?.let(java.time.LocalDate::parse),
+                start = rememberDay(entry.toRoute<CalendarRoute>().date),
             )
         }
         composable<EventRoute> { entry ->
             val route = entry.toRoute<EventRoute>()
-            val date = route.date.takeIf { it.isNotEmpty() }?.let(java.time.LocalDate::parse)
-            EventDestination(graph, route.id, date, onClose = { nav.navigateUp() })
+            EventDestination(graph, route.id, rememberDay(route.date), onClose = { nav.navigateUp() })
         }
         skillsScreens(
             graph,
@@ -312,6 +312,15 @@ private fun NavController.openOverDashboard(route: Any) {
         launchSingleTop = true
     }
 }
+
+/**
+ * The day that a route carries as text, or null when it carries none; the same object for as long as the text is the
+ * same. NavHost composes a screen's entry again when its transition ends and when "back" begins, and with a new object
+ * all of the screen would be composed with it.
+ */
+@Composable
+private fun rememberDay(text: String): LocalDate? =
+    remember(text) { text.takeIf { it.isNotEmpty() }?.let(LocalDate::parse) }
 
 /** One screen fades into another, quickly: NavHost's own 700 ms kept the last screen in the way of the next. */
 private const val FADE_IN = 220
