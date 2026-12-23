@@ -1,0 +1,74 @@
+package io.github.efrul.ozersheli.assist
+
+import android.Manifest
+import android.os.Bundle
+import android.os.Looper
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.efrul.ozersheli.AppGraph
+import io.github.efrul.ozersheli.OzerApp
+import io.github.efrul.ozersheli.data.db.OzerDatabase
+import io.github.efrul.ozersheli.ui.settings.slowSettings
+import io.github.efrul.ozersheli.widgets.WidgetIntents
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
+
+/** The assistant's own window, opened by a process that has just started: its settings are still being read. */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [36], application = OzerApp::class)
+class AssistantSessionTest {
+    @get:Rule
+    val files = TemporaryFolder()
+
+    private val app: OzerApp = ApplicationProvider.getApplicationContext()
+    private val graph = object : AppGraph(app, databaseFactory = OzerDatabase::inMemory) {
+        override val settings by lazy { slowSettings(files) }
+    }
+
+    @Before
+    fun setUp() {
+        shadowOf(app).grantPermissions(Manifest.permission.RECORD_AUDIO)
+        ReflectionHelpers.setField(app, "graph", graph)
+    }
+
+    @After
+    fun close() = graph.appScope.cancel()
+
+    private fun open(mode: String? = null): AssistantSession = AssistantSession(app).also { session ->
+        shadowOf(session).create()
+        session.onShow(Bundle().apply { mode?.let { putString(AssistantService.EXTRA_MODE, it) } }, 0)
+    }
+
+    /** What [session] does half a second later, when all that it waited for was read. */
+    private fun phase(session: AssistantSession): AssistantPhase {
+        repeat(50) {
+            Thread.sleep(10)
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        return session.controller.state.value.phase
+    }
+
+    @Test
+    fun `it listens by itself unless that was turned off`() {
+        assertEquals("on by default", AssistantPhase.LISTENING, phase(open()))
+
+        runBlocking { graph.settings.setAutoListen(false) }
+        assertEquals("turned off", AssistantPhase.IDLE, phase(open()))
+        assertEquals("asked to listen", AssistantPhase.LISTENING, phase(open(WidgetIntents.MODE_LISTEN)))
+    }
+
+    @Test
+    fun `one that is closed before its settings were read does not listen`() {
+        assertEquals(AssistantPhase.IDLE, phase(open().also { it.onHide() }))
+    }
+}

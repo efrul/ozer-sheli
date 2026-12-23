@@ -32,7 +32,6 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import io.github.efrul.ozersheli.OzerApp
 import io.github.efrul.ozersheli.R
-import io.github.efrul.ozersheli.data.prefs.AssistantSettings
 import io.github.efrul.ozersheli.designsystem.component.ChipItem
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.platform.AndroidNotifications
@@ -46,6 +45,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -72,8 +73,10 @@ class AssistantSession(context: Context) :
 
     private val graph = (context.applicationContext as OzerApp).graph
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val controller = graph.newAssistantController(context, scope)
-    private val assistantSettings = graph.settings.assistant.stateIn(scope, SharingStarted.Eagerly, AssistantSettings())
+    internal val controller = graph.newAssistantController(context, scope)
+
+    /** Null until it was read: in a process that has just started, the window may be shown before that. */
+    private val assistantSettings = graph.settings.assistant.stateIn(scope, SharingStarted.Eagerly, null)
     private var panel = Rect()
     private var root: View? = null
 
@@ -154,11 +157,19 @@ class AssistantSession(context: Context) :
         locked.value = graph.lockedPhone.isLocked()
         scope.launch { locked.value = graph.lockedPhone.isClosed() }
         controller.reset()
-        val mode = args?.getString(AssistantService.EXTRA_MODE)
-        val listen = mode == WidgetIntents.MODE_LISTEN || (mode == null && assistantSettings.value.autoListen)
-        if (listen) {
-            if (hasMic()) controller.startListening() else controller.showSpeechError(SpeechError.PERMISSION)
+        when (args?.getString(AssistantService.EXTRA_MODE)) {
+            WidgetIntents.MODE_LISTEN -> listen()
+
+            // As it was set, and never by the default: the microphone does not open for someone who turned this off.
+            null -> scope.launch {
+                val automatic = assistantSettings.filterNotNull().first().autoListen
+                if (automatic && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) listen()
+            }
         }
+    }
+
+    private fun listen() {
+        if (hasMic()) controller.startListening() else controller.showSpeechError(SpeechError.PERMISSION)
     }
 
     @RequiresApi(Build.VERSION_CODES.Q)
