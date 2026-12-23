@@ -45,7 +45,9 @@ fun ZmanimDestination(graph: AppGraph, onBack: () -> Unit, onPlace: () -> Unit, 
     // The zmanim are in the place's time zone, and so are "now", "today" and the reminders set by them, also when the
     // phone is in another one (abroad, with a place in Israel).
     val zone = where.zone
-    val now = LocalDateTime.ofInstant(instant, zone)
+    // The same object until the minute passes: the reminders are read after the times are shown, and the rows that they do
+    // not change are not composed again.
+    val now = remember(instant, zone) { LocalDateTime.ofInstant(instant, zone) }
     val today = now.toLocalDate()
     val dates = remember(where) { HebrewDates(where.inIsrael) }
     val candles = remember(where, today) { DayZmanim.nextCandleLighting(today.atStartOfDay(), where) }
