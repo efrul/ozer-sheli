@@ -49,6 +49,8 @@ tests:
     plan: { kind: immediate, conditions: [not condition.is_shabbat], steps: [reminders.create] }
 
   # The ready ideas of the automations screen (AutomationIdea in the app) that no other test here has.
+  - text: "כשאני אומר לילה טוב תעבור למצב שקט ותעביר את הבהירות ל-10 אחוז"
+    plan: { kind: automation, trigger: trigger.said, steps: [ringer.set, brightness.set] }
   - text: "כשמגיעים הביתה תחזיר את הצלצול"
     plan: { kind: automation, trigger: trigger.place.arrive, steps: [ringer.set] }
   - text: "כשנכנסים לרכב תעביר את העוצמה ל-80 אחוז"
@@ -57,6 +59,21 @@ tests:
     plan: { kind: automation, trigger: trigger.headphones, steps: [volume.set] }
   - text: "כשהסוללה יורדת ל-20 אחוז תעביר את הבהירות ל-30 אחוז"
     plan: { kind: automation, trigger: trigger.battery.below, steps: [brightness.set] }
+
+  # The user's own commands: the words that are said, and what they do (docs/platform/automation.md §3.2).
+  - text: "כשאני אומר לילה טוב תכבו את הפנס"
+    plan: { kind: automation, trigger: trigger.said, steps: [torch.set] }
+  - text: "כשאגיד לך שקט תעבור למצב שקט"
+    plan: { kind: automation, trigger: trigger.said, steps: [ringer.set] }
+  - text: "אם אני אומרת קניות תפתחי את רשימת הקניות"
+    plan: { kind: automation, trigger: trigger.said, steps: [lists.show] }
+  - text: "ברגע שאני אומר יוצאים תשתיק את הטלפון ותכבה את הפנס"
+    plan: { kind: automation, trigger: trigger.said, steps: [ringer.set, torch.set] }
+  # A verb that only one tool has starts a step too, and is not part of what is said.
+  - text: "כשאני אומר לילה טוב תעבור למצב שקט ותכבה את הפנס"
+    plan: { kind: automation, trigger: trigger.said, steps: [ringer.set, torch.set] }
+  - text: "כשאומרים לילה טוב תכבה את הפנס אם זה לא שבת"
+    plan: { kind: automation, trigger: trigger.said, conditions: [not condition.is_shabbat], steps: [torch.set] }
 
   # A request whose own tool has the days and the time stays one request.
   - text: "תזכיר לי כל יום בתשע בערב לקחת כדור"

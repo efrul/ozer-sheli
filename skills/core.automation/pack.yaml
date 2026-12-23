@@ -1,10 +1,10 @@
 format: ozer-pack/1
 id: core.automation
-version: 0.1.3
+version: 0.2.0
 engine: ">=0.5.0"
-name: { he: "אוטומציות: זמנים ותנאים", en: "Automations: times and conditions" }
-description: { he: "מתי אוטומציה מופעלת ומתי היא רצה: בשעה קבועה, בימים קבועים, בזמני היום (הדלקת נרות, צאת שבת, שקיעה), לפניהם או אחריהם, ורק בשבת, ביום מסוים או בשעות מסוימות. בלי אינטרנט." }
-summary: { he: "אוטומציות לפי שעה, יום או זמני היום, כמו כניסת שבת" }
+name: { he: "אוטומציות: זמנים, תנאים ופקודות", en: "Automations: times, conditions and commands" }
+description: { he: "מתי אוטומציה מופעלת ומתי היא רצה: בשעה קבועה, בימים קבועים, בזמני היום (הדלקת נרות, צאת שבת, שקיעה), לפניהם או אחריהם, ורק בשבת, ביום מסוים או בשעות מסוימות. ופקודות: מה לעשות כשאומרים לעוזר מילים מסוימות. בלי אינטרנט." }
+summary: { he: "אוטומציות לפי שעה או זמני היום, ופקודות: כשאני אומר לילה טוב…" }
 category: automation
 tags: [automation, offline]
 author: ozer-sheli
@@ -28,6 +28,11 @@ lexicon:
         fut: [תחדש, תחדשי, תחדשו]
         imp: [חדש, חדשי, חדשו]
         inf: [לחדש]
+    rules:
+      # Who says it, and how: "כשאני אומר", "כשאגיד לך", "כשאומרים", "אם אמרתי". The words that follow are what is said.
+      said_by_me: "[(אני|אנחנו)] (אומר|אומרת|אומרים|אומרות|אגיד|נגיד|נאמר|מגיד|מגידה|מגידים|אמרתי|אמרנו|יגידו|יאמרו)"
+      heard_from_me: "[(אתה|את|אתם)] (תשמע|תשמעי|תשמעו|שומע|שומעת|שומעים) [(ממני|ממנו|אותי|אותנו)] [(אומר|אומרת|אומרים)]"
+      written_by_me: "[(אני|אנחנו)] (כותב|כותבת|כותבים|אכתוב|נכתוב|מקליד|מקלידה|מקלידים|אקליד)"
 
 lists:
   # A copy of core.hebcal's list (a pack's lists are its own), as trigger.zmanim names its events.
@@ -321,9 +326,63 @@ tools:
       - "היום שישי"
       - "שעה לפני השקיעה"
 
-  # The saved automations by voice: pausing and resuming all of them, listing them, opening their screen, and running
-  # one now by its name (the manual trigger, docs/platform/automation.md §3). Every template says "אוטומציה" or
-  # "אוטומציות", so none takes the torch's or the music's "תפעיל" and "תעצור".
+  # What makes a command of an automation: its trigger is the words that are said (docs/platform/automation.md §3.2).
+  - id: trigger.said
+    kind: trigger
+    category: automation/triggers
+    name: { he: "כשאומרים לעוזר" }
+    description: { he: "עושה מאוטומציה פקודה: היא רצה כשאומרים או כותבים לעוזר את המילים שלה ('כשאני אומר לילה טוב תכבו את הפנס'), במקום הבקשה עצמה. בעמוד של הפקודה אפשר להוסיף עוד דרכים לומר אותה." }
+    tags: [command, speech]
+    params:
+      phrase: { type: text, required: true, as_said: true, ask: { he: "אילו מילים יפעילו את הפקודה?" } }
+      # More ways to say it, one on a line. Written on the command's page, not said.
+      also: { type: text, required: false }
+    run: { builtin: trigger.said }
+    say:
+      he: "{result.text}"
+      he.fail: "לפקודה צריך מילים שמפעילות אותה, כמו \"לילה טוב\"."
+    sentences:
+      he:
+        - "<said_by_me> [(לך|לכם|לעוזר)] [(את המילה|את המילים|את המשפט|את זה)] {phrase}"
+        - "<heard_from_me> [(את המילה|את המילים|את המשפט)] {phrase}"
+        - "<written_by_me> [(לך|לכם|לעוזר)] [(את המילה|את המילים)] {phrase}"
+    examples:
+      - text: "אני אומר לילה טוב"
+        params: { phrase: "לילה טוב" }
+      - text: "אני אומרת יוצאים"
+        params: { phrase: "יוצאים" }
+      # What is said is kept whole, also a word that means nothing at the edge of a request ("שלום").
+      - text: "אני אומר שלום בית"
+        params: { phrase: "שלום בית" }
+      - text: "אגיד לך זזנו"
+        params: { phrase: "זזנו" }
+      - text: "אומרים שבת שלום"
+        params: { phrase: "שבת שלום" }
+      - text: "אני אגיד שקט בבקשה"
+        params: { phrase: "שקט בבקשה" }
+      - text: "אני אומר לך את המילה עבודה"
+        params: { phrase: "עבודה" }
+      - text: "תשמע ממני בוקר טוב"
+        params: { phrase: "בוקר טוב" }
+      - text: "תשמעי אותי אומרת מתכון"
+        params: { phrase: "מתכון" }
+      - text: "אני כותבת קניות"
+        params: { phrase: "קניות" }
+      - "אמרתי הגענו"
+      - "נגיד זמן סיפור"
+      - text: "אני אומר תדליק אור"
+        params: { phrase: "תדליק אור" }
+    negatives:
+      - "אני מגיע הביתה"
+      - "אני יוצא מהבית"
+      - "הסוללה יורדת לעשרים אחוז"
+      - "השעה שבע בבוקר"
+      - "תגיד לי מה השעה"
+      - "נכנסת שבת"
+
+  # The saved automations by voice: pausing and resuming all of them, listing them and the commands among them, opening
+  # their screen, and running one now by its name (the manual trigger, docs/platform/automation.md §3). Every template
+  # says "אוטומציה", "אוטומציות" or "פקודות", so none takes the torch's or the music's "תפעיל" and "תעצור".
   - id: automations.pause
     kind: action
     category: automation
@@ -400,7 +459,7 @@ tools:
     kind: query
     category: automation
     name: { he: "האוטומציות השמורות" }
-    description: { he: "אומר כמה אוטומציות שמורות, כמה מהן פעילות, אם הן מושהות, ואת השמות שלהן, או מתי הן רצות כשאין להן שם. את המסך עצמו פותחים ב'מסך האוטומציות'." }
+    description: { he: "אומר כמה אוטומציות שמורות, כמה מהן פעילות, אם הן מושהות, ואת השמות שלהן, או מתי הן רצות כשאין להן שם. על הפקודות עונה 'הפקודות שלי'. את המסך עצמו פותחים ב'מסך האוטומציות'." }
     tags: [automation]
     params: {}
     run: { builtin: automations.list }
@@ -432,11 +491,50 @@ tools:
       - "תשהה את האוטומציות"
       - "אמור את השעה"
 
+  - id: commands.list
+    kind: query
+    category: automation
+    name: { he: "הפקודות שלי" }
+    description: { he: "אומר אילו פקודות נוספו לעוזר: המילים שמפעילות כל אחת, ומה היא עושה. מה שהעוזר יודע בעצמו נמצא ב'מסך הכישורים', ופקודה חדשה פותח 'פקודה חדשה'." }
+    tags: [automation, command]
+    params: {}
+    run: { builtin: automations.list, args: { commands: true } }
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לקרוא את הפקודות."
+    followups:
+      - { label: { he: "פקודה חדשה" } }
+      - { label: { he: "לפתוח את האוטומציות" } }
+    sentences:
+      he:
+        - "[(מה|אילו|איזה|איזו)] [הן] פקודות [(שלי|שלנו)] [(ששמרתי|ששמרנו|שהוספתי|שהוספנו|שיצרתי|שיצרנו|שלימדתי אותך|שלימדתי אתכם)]"
+        - "(אילו|איזה|מה|כמה) פקודות (יש לי|יש לנו|שמרתי|שמרנו|הוספתי|הוספנו|יצרתי|יצרנו|לימדתי אותך|לימדתי אתכם)"
+        - "(~tell|~read) [לי] [(מה|אילו|איזה)] [את] פקודות (שלי|שלנו|שיש לי|ששמרתי|שהוספתי|שיצרתי)"
+        - "(רשימת|רשימה של) פקודות (שלי|שלנו|ששמרתי|שהוספתי)"
+    examples:
+      - "הפקודות שלי"
+      - "מה הפקודות שלי"
+      - "אילו פקודות יש לי"
+      - "אילו פקודות הוספתי"
+      - "תגיד לי מה הפקודות שלי"
+      - "תקריאי לי את הפקודות שלי"
+      - "כמה פקודות יש לי?"
+      - "הפקודות שהוספתי"
+      - "איזה פקודות לימדתי אותך"
+      - "רשימת הפקודות שלי"
+      - "מה הפקודות ששמרנו"
+    negatives:
+      - "רשימת הפקודות"
+      - "פקודה חדשה"
+      - "מה האוטומציות שלי"
+      - "מה אתה יודע לעשות"
+      - "מה הפתקים שלי"
+
   - id: automations.open
     kind: action
     category: automation
     name: { he: "מסך האוטומציות" }
-    description: { he: "פותח את מסך האוטומציות של העוזר, עם כל האוטומציות השמורות, המתגים שלהן ויומן ההרצות. לשמוע אותן בלי לפתוח מסך: 'האוטומציות השמורות'." }
+    description: { he: "פותח את מסך האוטומציות של העוזר, עם הפקודות והאוטומציות השמורות, המתגים שלהן ויומן ההרצות. לשמוע אותן בלי לפתוח מסך: 'האוטומציות השמורות' ו'הפקודות שלי'." }
     tags: [automation]
     params: {}
     run:
@@ -454,6 +552,8 @@ tools:
         - "~show [לי] [את] [מסך] [(של|ה)] אוטומציות [(שלי|שלנו)]"
         - "~enter (ל|אל) [מסך] [ה] אוטומציות"
         - "מסך [ה] אוטומציות"
+        # The user's own commands are on the same screen; "מסך הפקודות" is the skills'.
+        - "(~open|~show) [לי] [את] פקודות (שלי|שלנו|ששמרתי|שהוספתי)"
     examples:
       - "תפתח את האוטומציות"
       - "תפתחי את מסך האוטומציות"
@@ -465,6 +565,7 @@ tools:
       - "תראי לי את מסך האוטומציות"
       - "מסך האוטומציות"
       - "אפשר לראות את האוטומציות?"
+      - "תפתחו את הפקודות שלי"
     negatives:
       - "מה האוטומציות שלי"
       - "תפתח את העוזר"
@@ -475,7 +576,7 @@ tools:
     kind: action
     category: automation
     name: { he: "הפעלת אוטומציה עכשיו" }
-    description: { he: "מריץ עכשיו את הצעדים של אוטומציה שמורה לפי השם שלה ('תפעילו את האוטומציה בוקר טוב'), בלי לחכות לטריגר ובלי לבדוק את התנאים, כמו 'הרצה עכשיו' בעמוד שלה. אוטומציה בלי שם נמצאת גם לפי מה שהיא עושה ('האוטומציה של הפנס'). חידוש של כל האוטומציות אחרי השהיה הוא 'חידוש האוטומציות'." }
+    description: { he: "מריץ עכשיו את הצעדים של אוטומציה שמורה לפי השם שלה ('תפעילו את האוטומציה בוקר טוב'), בלי לחכות לטריגר ובלי לבדוק את התנאים, כמו 'הרצה עכשיו' בעמוד שלה. אוטומציה בלי שם נמצאת גם לפי מה שהיא עושה ('האוטומציה של הפנס'), ופקודה לפי המילים שלה ('תפעילו את הפקודה לילה טוב'). חידוש של כל האוטומציות אחרי השהיה הוא 'חידוש האוטומציות'." }
     tags: [automation]
     params:
       name: { type: text, required: true, known: automations, ask: { he: "איזו אוטומציה להפעיל?" } }
@@ -486,8 +587,8 @@ tools:
       he.fail: "לא הצלחתי להפעיל את האוטומציה \"{name}\". השמות של האוטומציות נמצאים במסך האוטומציות."
     sentences:
       he:
-        - "(~activate_automation|~run_automation) [עכשיו] [את] אוטומציה [(בשם|שנקראת|של)] {name}"
-        - "(הפעלה|הרצה|הפעלת|הרצת) [של] אוטומציה [(בשם|שנקראת|של)] {name}"
+        - "(~activate_automation|~run_automation) [עכשיו] [את] (אוטומציה|פקודה) [(בשם|שנקראת|של)] {name}"
+        - "(הפעלה|הרצה|הפעלת|הרצת) [של] (אוטומציה|פקודה) [(בשם|שנקראת|של)] {name}"
         # "תפעילו את בוקר טוב": a saved automation's name ranks above music and apps, and a name that is none ranks
         # below them (`known: automations`, U64).
         - "~activate_automation את {name}"
@@ -509,6 +610,8 @@ tools:
       - "תפעילי את האוטומציה של הנסיעה"
       - "אני רוצה להפעיל את האוטומציה של הכביסה"
       - "הרצת אוטומציה בוקר טוב"
+      - text: "תפעיל את הפקודה לילה טוב"
+        params: { name: "לילה טוב" }
       - "תפעילי את האוטומציה שנקראת חזרה הביתה"
     negatives:
       - "תפעיל את עידן רייכל"

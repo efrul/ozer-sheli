@@ -384,38 +384,41 @@ tools:
 
   - id: action.create
     kind: action
-    name: { he: "פעולה בשם" }
+    name: { he: "פקודה חדשה" }
     description:
       he: >-
-        "כשאני אומר שלום בית תתקשר לנועה": פותח פעולה חדשה בעורך הפעולות, עם השם והבקשה שנאמרו, לבדיקה ולשמירה. אחרי
-        השמירה, לומר את השם מריץ את הבקשה. זו לא אוטומציה: "כשאני יוצא מהבית…" בלי "אומר" היא אוטומציה לפי מקום.
+        פקודה משלכם: מה לעשות כשאומרים לעוזר מילים מסוימות. "כשאני אומר שלום בית תתקשר לנועה" שהובנה עד הסוף נשמרת אחרי
+        אישור. כשחלק ממנה לא הובן, או ב"פקודה חדשה", נפתח עמוד של פקודה חדשה עם מה שכן הובן, להשלמה ולשמירה. זו לא
+        אוטומציה לפי מקום: "כשאני יוצא מהבית…", בלי "אומר".
     params:
-      phrase:
-        type: text
-        required: true
-        ask: { he: "מה תאמרו, ומה אעשה אז?" }
+      # The words of the command and what to do, as they were said. The app parts them.
+      phrase: { type: text, required: false, as_said: true }
     run:
       intent:
         action: io.github.efrul.ozersheli.action.NEW_ACTION
         package: io.github.efrul.ozersheli
         extras:
-          io.github.efrul.ozersheli.extra.TEXT: "{phrase}"
+          io.github.efrul.ozersheli.extra.TEXT: "{phrase|default:}"
         flags: [NEW_TASK]
-    # Nothing is saved until "שמירה" in the editor.
+    # Nothing is saved until "שמירה" on the page.
     confirm: never
     say:
-      he: "פתחתי פעולה חדשה עם השם והבקשה. נשאר לבדוק ולשמור."
-      he.fail: "לא הצלחתי לפתוח את עורך הפעולות. אפשר ליצור פעולה ב\"עריכה\" של \"גישה מהירה\" בלוח הבית."
+      he: "פתחתי פקודה חדשה. נשאר להשלים ולשמור."
+      he.fail: "לא הצלחתי לפתוח פקודה חדשה. אפשר להוסיף פקודה במסך האוטומציות."
     sentences:
       he:
         - "(כש|כאשר|אם|ברגע ש) אני (אומר|אומרת|אגיד|אגיד לך|אומר לך|אומרת לך) {phrase}"
         - "(כש|כאשר|אם|ברגע ש) (אומרים|נגיד|אני מגיד) {phrase}"
         - "(כש|כאשר) (אגיד|תשמע|תשמעי|תשמעו) [ממני] {phrase}"
+        # Without its words yet: the page asks for them.
+        - "פקודה (חדשה|נוספת|משלי|אישית)"
+        - "(~add|~create) [לי] [עוד] פקודה [(חדשה|נוספת|משלי|אישית)]"
+        - "(הוספת|הוספה של|יצירת|יצירה של) פקודה [(חדשה|משלי|אישית)]"
     examples:
       - text: "כשאני אומר לילה טוב תכבו את הוויפי"
         params: { phrase: "לילה טוב תכבו את הוויפי" }
-      # "שלום" is a filler, skipped before the slot; the app takes it back from the request (NamedRequest.recover).
-      - "כשאני אומר שלום בית תתקשר לנועה"
+      - text: "כשאני אומר שלום בית תתקשר לנועה"
+        params: { phrase: "שלום בית תתקשר לנועה" }
       - text: "כשאני אומר יוצא מהבית תכבה את הוויפי"
         params: { phrase: "יוצא מהבית תכבה את הוויפי" }
       - text: "כשאני אומרת לילה טוב תכבי את הפנס"
@@ -428,6 +431,10 @@ tools:
       - "ברגע שאני אומרת אני בבית תדליקי את הבלוטות'"
       - "כשאומרים זמנים תגיד מתי השקיעה"
       - "כשתשמע ממני לילה טוב תכבה את הפנס"
+      - "פקודה חדשה"
+      - "תוסיף פקודה"
+      - "תיצרי לי פקודה חדשה"
+      - "אני רוצה להוסיף פקודה משלי"
     negatives:
       - "כשאני יוצא מהבית תכבה את הוויפי"
       - "תזכיר לי כשאני מגיע הביתה לקנות חלב"
