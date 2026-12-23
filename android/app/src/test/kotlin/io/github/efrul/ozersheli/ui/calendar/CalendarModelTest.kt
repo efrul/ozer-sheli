@@ -7,6 +7,7 @@ import io.github.efrul.ozersheli.data.model.CalendarEvent
 import io.github.efrul.ozersheli.data.model.EventRepeat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.DayOfWeek
@@ -45,6 +46,16 @@ class CalendarModelTest {
         assertEquals("שבט תשפ״ז", CalendarModel.month(MonthBasis.HEBREW, next, dates).title)
         val back = CalendarModel.move(MonthBasis.HEBREW, day, -2)
         assertEquals("חשון תשפ״ז", CalendarModel.month(MonthBasis.HEBREW, back, dates).title)
+    }
+
+    /** The marks are read after the month is shown, and a day that is another object is composed again. */
+    @Test
+    fun `a day that got no mark stays the same object`() {
+        val month = CalendarModel.month(MonthBasis.GREGORIAN, day, dates)
+        val marked = CalendarModel.marked(month) { if (it == day) listOf(DayMark.REMINDER) else emptyList() }
+        for ((before, after) in month.weeks.flatten() zip marked.weeks.flatten()) {
+            if (before.date == day) assertEquals(listOf(DayMark.REMINDER), after.marks) else assertSame(before, after)
+        }
     }
 
     @Test
