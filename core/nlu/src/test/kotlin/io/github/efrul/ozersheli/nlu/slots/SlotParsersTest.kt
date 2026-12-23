@@ -69,6 +69,16 @@ class HebrewNumbersTest {
     }
 
     @Test
+    fun `reads digits, and nothing that only looks like them`() {
+        assertEquals(7.0, HebrewNumbers.parseWords(listOf("007")))
+        assertEquals(12.25, HebrewNumbers.parseWords(listOf("12.25")))
+        assertEquals(12.0, HebrewNumbers.parsePrefix(listOf("ו12"), 0, andFirst = true)?.value)
+        for (word in listOf("3.", ".5", "1.2.3", "3a", "-4", ".", "٣")) {
+            assertNull(HebrewNumbers.parseWords(listOf(word)), word)
+        }
+    }
+
+    @Test
     fun `reads ordinals only when asked for one`() {
         val ordinals = mapOf("ראשון" to 1, "בשלישי" to 3, "הששי" to 6, "לשביעי" to 7, "העשירי" to 10, "מהראשון" to 1)
         for ((word, position) in ordinals) assertEquals(position, HebrewNumbers.ordinal(word), word)

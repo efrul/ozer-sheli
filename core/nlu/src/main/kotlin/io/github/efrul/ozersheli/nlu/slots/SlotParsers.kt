@@ -111,6 +111,9 @@ internal class SlotParsers(private val lexicon: Lexicon, private val fuzzy: Hebr
             out
         }
 
+        /** True for the typed slots whose values depend on the lexicon of the pack; the others read the same in all of them. */
+        fun usesLexicon(type: SlotType): Boolean = type == SlotType.ENUM || type == SlotType.BOOLEAN
+
         /** True for slot types whose value is captured as text rather than parsed. */
         fun isFreeText(type: SlotType): Boolean = type == SlotType.TEXT || type.isEntity
 

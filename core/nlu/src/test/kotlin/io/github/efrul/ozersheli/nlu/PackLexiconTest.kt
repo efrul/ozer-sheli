@@ -83,6 +83,27 @@ class PackLexiconTest {
     }
 
     @Test
+    fun `each pack reads the same words as values of its own`() {
+        fun intent(pack: String, on: String) = IntentSpec(
+            "$pack.set",
+            sentences = listOf("צבע {color}", "מצב {state}"),
+            slots = mapOf("color" to SlotSpec(SlotType.ENUM, list = "color"), "state" to SlotSpec(SlotType.BOOLEAN)),
+            lexicon = Lexicon(
+                verbs = mapOf("turn_on" to VerbForms(imp = listOf(on))),
+                lists = mapOf("color" to listOf(ListEntry(pack, listOf("ורוד")))),
+            ),
+        )
+        val r = RuleRecognizer(listOf(intent("frogs", "הבער"), intent("zoo", "האר")), Fixtures.global)
+        fun values(text: String, slot: String) =
+            r.recognize(text, context).filter { slot in it.params }.associate { it.toolId to it.params.getValue(slot) }
+
+        val colors = values("צבע ורוד", "color").mapValues { (it.value as SlotValue.Enum).id }
+        assertEquals(mapOf("frogs.set" to "frogs", "zoo.set" to "zoo"), colors)
+        assertEquals(setOf("frogs.set"), values("מצב הבער", "state").keys)
+        assertEquals(setOf("zoo.set"), values("מצב האר", "state").keys)
+    }
+
+    @Test
     fun `overlay adds and never removes`() {
         val global = Lexicon(
             verbs = mapOf("open" to VerbForms(fut = listOf("תפתח"))),

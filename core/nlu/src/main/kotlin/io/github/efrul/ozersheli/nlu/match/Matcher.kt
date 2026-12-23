@@ -4,6 +4,7 @@ import io.github.efrul.ozersheli.nlu.InstalledApps
 import io.github.efrul.ozersheli.nlu.SlotSpec
 import io.github.efrul.ozersheli.nlu.SlotType
 import io.github.efrul.ozersheli.nlu.SlotValue
+import io.github.efrul.ozersheli.nlu.TimePreference
 import io.github.efrul.ozersheli.nlu.lattice.Lattice
 import io.github.efrul.ozersheli.nlu.lattice.LatticeUnit
 import io.github.efrul.ozersheli.nlu.lattice.UnitKind
@@ -75,12 +76,21 @@ internal class MatchContext(
         }
         return cached.takeIf { it >= 0.0 }
     }
-    private val fuzzyCache = HashMap<String, Double>()
+    private val fuzzyCache = HashMap<String, HashMap<String, Double>>()
 
-    private data class TypedKey(val scope: Int, val start: Int, val end: Int, val spec: SlotSpec)
+    /** What a typed value depends on: only for a type that the words of a pack can change does the [scope] count. */
+    private data class TypedKey(
+        val scope: Int,
+        val start: Int,
+        val end: Int,
+        val type: SlotType,
+        val list: String?,
+        val prefer: TimePreference,
+    )
 
     fun parseTyped(scope: Int, start: Int, end: Int, spec: SlotSpec): ParsedSlot? {
-        val key = TypedKey(scope, start, end, spec)
+        val ofPack = if (SlotParsers.usesLexicon(spec.type)) scope else 0
+        val key = TypedKey(ofPack, start, end, spec.type, spec.list, spec.prefer)
         val cached = typedCache[key]
         if (cached != null) return cached as? ParsedSlot
         val words = lattice.spanWords(start, end)
@@ -368,11 +378,11 @@ internal class MatchContext(
 
     /** Fuzzy penalty of reading input key [input] as template key [expected], or null. */
     fun fuzzyPenalty(input: String, expected: String): Double? {
-        val key = "$input\u0000$expected"
-        val cached = fuzzyCache[key]
+        val ofInput = fuzzyCache.getOrPut(input) { HashMap() }
+        val cached = ofInput[expected]
         if (cached != null) return if (cached < 0) null else cached
         val p = fuzzy.penalty(input, expected)
-        fuzzyCache[key] = p ?: -1.0
+        ofInput[expected] = p ?: -1.0
         return p
     }
 
