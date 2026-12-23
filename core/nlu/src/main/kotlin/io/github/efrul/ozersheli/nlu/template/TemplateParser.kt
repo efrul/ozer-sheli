@@ -15,11 +15,11 @@ internal data class GroupElement(
     override val pos: Int,
 ) : Element
 
-/** `{name}`. */
-internal data class SlotElement(val name: String, override val pos: Int) : Element
+/** `{name}`, or `{name!}` when the value must be said ([said]). */
+internal data class SlotElement(val name: String, override val pos: Int, val said: Boolean = false) : Element
 
-/** `<name>`. */
-internal data class RuleElement(val name: String, override val pos: Int) : Element
+/** `<name>`, or `<name!>` when the rule's words must be said ([said]). */
+internal data class RuleElement(val name: String, override val pos: Int, val said: Boolean = false) : Element
 
 /** `~name`. */
 internal data class VerbElement(val name: String, override val pos: Int) : Element
@@ -35,7 +35,8 @@ internal class SequenceElement(val elements: List<Element>, val glued: BooleanAr
 
 /**
  * Parser for `ozer-sentences/1` templates (docs/nlu/stage1-rules.md §2): literals, `(a|b)`, `[a|b]`, `{slot}`,
- * `<rule>` and `~verb`. Produces a syntax tree; [TemplateCompiler] turns it into a matching graph.
+ * `<rule>` and `~verb`, and `{slot!}` and `<rule!>` for what must be said. Produces a syntax tree; [TemplateCompiler]
+ * turns it into a matching graph.
  */
 internal class TemplateParser private constructor(private val src: String) {
     private var i = 0
@@ -64,8 +65,8 @@ internal class TemplateParser private constructor(private val src: String) {
             val element = when (c) {
                 '(' -> parseGroup(')', optional = false)
                 '[' -> parseGroup(']', optional = true)
-                '{' -> SlotElement(parseName('{', '}', "slot"), i)
-                '<' -> RuleElement(parseName('<', '>', "rule"), i)
+                '{' -> parseReference('{', '}', "slot") { name, said -> SlotElement(name, i, said) }
+                '<' -> parseReference('<', '>', "rule") { name, said -> RuleElement(name, i, said) }
                 '~' -> parseVerb()
                 '}', '>' -> fail("unexpected '$c'")
                 else -> parseText()
@@ -95,6 +96,20 @@ internal class TemplateParser private constructor(private val src: String) {
         }
         if (alternatives.all { it.isEmpty }) fail("empty group", start)
         return GroupElement(alternatives, optional, start)
+    }
+
+    /** A name in brackets, with or without the mark of what must be said. */
+    private inline fun parseReference(
+        open: Char,
+        close: Char,
+        what: String,
+        element: (name: String, said: Boolean) -> Element,
+    ): Element {
+        val start = i
+        val written = parseName(open, close, what)
+        val name = written.removeSuffix(SAID)
+        if (name.isEmpty()) fail("empty $what name", start)
+        return element(name, name != written)
     }
 
     private fun parseName(open: Char, close: Char, what: String): String {
@@ -128,6 +143,9 @@ internal class TemplateParser private constructor(private val src: String) {
 
     companion object {
         private const val SPECIAL = "()[]{}<>|~"
+
+        /** Ends the name of a slot or a rule that must be said. */
+        private const val SAID = "!"
 
         /** Parses [template]; throws [TemplateSyntaxException] on a syntax error. */
         fun parse(template: String): SequenceElement = TemplateParser(template).parseAll()

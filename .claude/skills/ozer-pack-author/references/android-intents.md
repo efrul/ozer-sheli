@@ -94,6 +94,8 @@ intent does nothing still passes `ozer test`, because matching and launching are
 | Sefaria | open a source | `VIEW https://www.sefaria.org/{ref}` (e.g. `Berakhot.2a`, `Psalms.20`, `Genesis.1.3`), package `org.sefaria.sefaria` | worked; a Hebrew name only with a network |
 | Sefaria | search | `VIEW https://www.sefaria.org/search?q={query|url}`, same package | worked |
 | Pardes | search | `VIEW zayit://search?q={query|url}`, package `io.github.efrul.pardes` | worked |
+| Pardes | open a source | `io.github.efrul.pardes.action.OPEN_REF` + `zayit://ref/{ref}` (e.g. `Genesis.23`, `Shabbat.31b`), same package | worked, from version 0.10.5 |
+| Pardes | open any book | same action + `zayit://ref/{source|url}`, the words in Hebrew ("רמב״ם הלכות שבת פרק ב"), same package | worked, from version 0.10.5 |
 | Moovidos | bus line | `VIEW moovidos://line/{line}` | worked |
 | Google Maps | time and distance | `VIEW https://maps.google.com/maps?saddr={from|url}&daddr={to|url}&dirflg=d` (no `saddr`: from here), package `com.google.android.apps.maps` | worked, also without a network in a downloaded area; the documented `maps/dir/?api=1` does not open without one |
 | Google Maps | navigate without toll roads | `VIEW google.navigation:q={place|url}&avoid=t`, same package | worked, also without a network |
