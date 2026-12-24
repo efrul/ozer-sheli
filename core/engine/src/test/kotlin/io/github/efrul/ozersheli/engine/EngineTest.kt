@@ -530,6 +530,35 @@ class EngineTest {
     }
 
     @Test
+    fun `a step whose time the trigger says lacks nothing`() = runTest {
+        // "בכל ערב שבת, שעה לפני הדלקת נרות, תזכיר לי לכבות את הדוד": the clause alone is read too, weakly and whole.
+        val text = "בהגעה הביתה תזכיר לי לקנות חלב"
+        val clause = interpretation("trigger.location.arrive", "place" to SlotValue.Text("הביתה"), score = 0.55)
+        fun automation(step: Interpretation) = CompoundInterpretation(
+            kind = CompoundKind.AUTOMATION,
+            trigger = interpretation("trigger.location.arrive", "place" to SlotValue.Text("הביתה")),
+            steps = listOf(step),
+            score = 0.93,
+        )
+        val timed = Interpretation("reminders.create", mapOf("text" to milk), 0.98, missing = listOf("when"))
+        val saves = object : AutomationSink {
+            override suspend fun save(plan: Plan): Boolean = true
+        }
+        val arriving = FakeBuiltin("trigger.location.arrive") { BuiltinResult(data = mapOf("watch" to "place")) }
+        suspend fun answer(step: Interpretation): Response {
+            val recognizer = TableRecognizer(mapOf(text to listOf(clause)), mapOf(text to automation(step)))
+            val options = EngineOptions(automations = saves)
+            return engine(options, recognizer, builtins = listOf(arriving)).handle(request(text))
+        }
+
+        val offered = assertInstanceOf(Response.NeedsConfirmation::class.java, answer(timed))
+        assertTrue(offered.summary.startsWith("לשמור אוטומציה?"), offered.summary)
+        // What to remind of is said by nobody.
+        val untold = timed.copy(params = emptyMap(), missing = listOf("text", "when"))
+        assertInstanceOf(Response.NotUnderstood::class.java, answer(untold))
+    }
+
+    @Test
     fun `a request with a part no slot took says what it understood and asks`() = runTest {
         val engine = engine()
         val asked = assertInstanceOf(

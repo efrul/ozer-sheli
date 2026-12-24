@@ -642,9 +642,15 @@ class DefaultAssistantEngine(
         return Response.Done(Texts.OK)
     }
 
-    /** Whether every part of [compound] has its required values. */
-    private fun complete(compound: CompoundInterpretation): Boolean =
-        (listOfNotNull(compound.trigger) + compound.conditions + compound.steps).all { it.missing.isEmpty() }
+    /**
+     * Whether every part of [compound] has its required values. The time of a step of an automation may be left to its
+     * trigger ([whenFired]): "בכל ערב שבת, שעה לפני הדלקת נרות, תזכיר לי לכבות את הדוד" lacks nothing.
+     */
+    private fun complete(compound: CompoundInterpretation): Boolean {
+        val automation = compound.kind == CompoundKind.AUTOMATION
+        return (listOfNotNull(compound.trigger) + compound.conditions).all { it.missing.isEmpty() } &&
+            compound.steps.all { step -> step.missing.all { automation && isSaidByTheTrigger(step.toolId, it) } }
+    }
 
     /**
      * A request for [toolId] only ([Request.tool]): the best reading for that tool among the speech hypotheses runs, as
