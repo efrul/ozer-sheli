@@ -1,0 +1,101 @@
+name: Old vs new NLU A/B
+
+on:
+  push:
+    branches:
+      - experiment/old-vs-new-nlu-ab
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout ozer-sheli
+        uses: actions/checkout@v4
+        with:
+          path: ozer-sheli
+
+      - name: Checkout old assistant
+        uses: actions/checkout@v4
+        with:
+          repository: efrul/ozer-ishi-android
+          path: ozer-ishi-android
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build new assistant CLI
+        working-directory: ozer-sheli
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :tools:cli:installDist
+
+      - name: Build old assistant NLU CLI
+        run: |
+          gradle --no-daemon -p ozer-ishi-android/ozer13/nlu/cli cliJar
+
+      - name: Run both systems on the same blind requests
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, subprocess, time
+          root = pathlib.Path("ozer-sheli")
+          data = root / "nlu-data/benchmark/blind"
+          model = pathlib.Path("ozer-ishi-android/ozer13/app/src/main/resources/il/ozer/assistant/nlu/intent_v2.bin")
+          jar = pathlib.Path("ozer-ishi-android/ozer13/nlu/cli/build/libs/nlu-cli.jar")
+          out = pathlib.Path("ab-results")
+          out.mkdir(exist_ok=True)
+          texts = []
+          source_rows = []
+          for name in ("old-corpus.jsonl", "old-variants.jsonl"):
+              rows = [json.loads(line) for line in (data / name).read_text(encoding="utf-8").splitlines() if line.strip()]
+              source_rows.extend((name, row) for row in rows)
+              texts.extend(row["text"] for row in rows)
+          payload = "".join(t.replace("\\n", " ") + "\\n" for t in texts)
+          started = time.perf_counter()
+          proc = subprocess.run(["java", "-jar", str(jar), "predict", str(model)],
+                                input=payload, text=True, capture_output=True, check=True)
+          elapsed = (time.perf_counter() - started) * 1000
+          predictions = [json.loads(line) for line in proc.stdout.splitlines() if line.strip()]
+          if len(predictions) != len(source_rows):
+              raise SystemExit(f"old NLU returned {len(predictions)} predictions for {len(source_rows)} requests")
+          with (out / "old-model-predictions.jsonl").open("w", encoding="utf-8") as f:
+              for (source, row), pred in zip(source_rows, predictions):
+                  f.write(json.dumps({"source": source, "id": row["id"], "text": row["text"],
+                                      "expected_tool": row.get("tool"), "old_intent": pred["intent"],
+                                      "confidence": pred["conf"], "normalized": pred.get("norm")},
+                                     ensure_ascii=False) + "\\n")
+          summary = {
+              "requests": len(source_rows),
+              "sources": {"old-corpus.jsonl": sum(s == "old-corpus.jsonl" for s, _ in source_rows),
+                          "old-variants.jsonl": sum(s == "old-variants.jsonl" for s, _ in source_rows)},
+              "old_model_wall_ms": round(elapsed, 2),
+              "old_model_mean_ms_per_request": round(elapsed / max(1, len(source_rows)), 4),
+              "note": "Raw old-model predictions. A paired accuracy score requires an explicit, audited mapping from the old 21 intent labels to the new tool IDs; unmapped labels must not be counted as errors or successes."
+          }
+          (out / "old-model-summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+          PY
+
+      - name: Run new assistant blind benchmark
+        working-directory: ozer-sheli
+        run: |
+          mkdir -p ../ab-results
+          tools/cli/build/install/ozer/bin/ozer bench --data nlu-data/benchmark/blind \
+            --report ../ab-results/new-system-report.md \
+            --out ../ab-results/new-system-results.json
+
+      - name: Upload A/B artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: old-vs-new-nlu-ab
+          path: ab-results/
+          if-no-files-found: error
