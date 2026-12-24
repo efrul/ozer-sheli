@@ -59,16 +59,6 @@ class ActionEditTest {
     private val graph = AppGraph(app, WidgetShots.clock, OzerDatabase::inMemory)
 
     @Test
-    fun saidWithItsNameItOpensWithTheNameAndTheRequest() {
-        // "כשאני אומר שלום בית תתקשר לנועה" (U57): understanding skipped "שלום", the request still has it.
-        graph.lastRequestText = "כשאני אומר שלום בית תתקשר לנועה"
-        val draft = ActionEditViewModel(graph, null, said = "בית תתקשר לנועה").state.value
-        assertEquals("שלום בית", draft.name)
-        assertEquals(ActionDoes.Say("תתקשר לנועה"), draft.does)
-        assertTrue(draft.canSave)
-    }
-
-    @Test
     fun aNewActionIsSavedIntoQuickAccess() {
         runBlocking { graph.settings.setQuickActions(ActionCatalog.QUICK_DEFAULT) }
         val vm = ActionEditViewModel(graph, null)

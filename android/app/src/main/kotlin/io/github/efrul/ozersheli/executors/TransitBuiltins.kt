@@ -9,10 +9,9 @@ import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.engine.HebrewText
 import io.github.efrul.ozersheli.platform.MissingAccess
+import io.github.efrul.ozersheli.platform.Screens
 import io.github.efrul.ozersheli.platform.TransitAnswer
 import io.github.efrul.ozersheli.platform.TransitApi
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
@@ -130,6 +129,7 @@ class TransitLine(private val api: TransitApi) : Builtin {
 class TransitDial(
     private val context: Context,
     private val api: TransitApi,
+    private val screens: Screens = Screens(context),
     private val directCalls: suspend () -> Boolean = { false },
 ) : Builtin {
     override val id = "transit.dial"
@@ -164,8 +164,7 @@ class TransitDial(
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (intent.resolveActivity(this.context.packageManager) == null) return BuiltinResult.fail("no dialer")
         return try {
-            withContext(Dispatchers.Main) { this@TransitDial.context.startActivity(intent) }
-            BuiltinResult(data = result)
+            screens.open(intent, "חיוג לקו המידע של התחנה", result)
         } catch (_: SecurityException) {
             BuiltinResult.fail(MissingAccess.reason(Manifest.permission.CALL_PHONE))
         }

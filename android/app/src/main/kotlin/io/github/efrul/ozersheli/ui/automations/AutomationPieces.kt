@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.assist.iconOf
+import io.github.efrul.ozersheli.automations.SaidCommands
 import io.github.efrul.ozersheli.builtins.Places
 import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.data.prefs.SavedPlace
@@ -15,9 +16,13 @@ import io.github.efrul.ozersheli.engine.Plan
 import io.github.efrul.ozersheli.engine.PlanCall
 import io.github.efrul.ozersheli.engine.PlanJson
 import io.github.efrul.ozersheli.engine.PlanStep
+import io.github.efrul.ozersheli.engine.Template
+import io.github.efrul.ozersheli.executors.IntentSend
 import io.github.efrul.ozersheli.platform.Access
+import io.github.efrul.ozersheli.platform.PhoneSetting
 import io.github.efrul.ozersheli.ui.places.icon
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
@@ -138,8 +143,43 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
 
             "volume.set" -> args.percent("level")?.let { string(R.string.automation_volume, it) }
 
-            "reminders.create" -> args.text("text")?.let { string(R.string.automation_reminder, it) }
+            "reminders.create" -> reminder(args)
 
+            AppSteps.OPEN -> args.plain("app")?.let { string(R.string.automation_open, it) }
+
+            AppSteps.SETTING -> when (val setting = setting(args)) {
+                null -> null
+                PhoneSetting.ALL -> string(R.string.automation_open_settings)
+                else -> string(R.string.automation_open_setting, string(setting.label))
+            }
+
+            AppSteps.INTENT -> args.plain("label")?.let {
+                string(
+                    when (args.text(AppSteps.HOW)) {
+                        IntentSend.BROADCAST -> R.string.automation_broadcast
+                        IntentSend.SERVICE -> R.string.automation_service
+                        else -> R.string.automation_open_screen
+                    },
+                    it,
+                )
+            }
+
+            else -> null
+        }
+    }
+
+    /** The value of [name], or what is said of it when it is an app, without anything that is filled in only later. */
+    private fun Map<String, JsonElement>.plain(name: String): String? =
+        (text(name) ?: (get(name) as? JsonObject)?.text("query"))?.let(Template::plain)?.ifBlank { null }
+
+    /** A reminder when the automation runs, or a while after it. One of a date of its own keeps the engine's words. */
+    private fun reminder(args: Map<String, JsonElement>): String? {
+        val text = args.text("text") ?: return null
+        val time = args["when"]
+        val later = (time as? JsonObject)?.text(SAID)
+        return when {
+            later != null -> string(R.string.automation_reminder_later, later, text)
+            time == null || args.text("when") == NOW -> string(R.string.automation_reminder, text)
             else -> null
         }
     }
@@ -151,6 +191,10 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
 
     companion object {
         private const val OFF = "off"
+
+        /** The times of a plan that are of the moment it runs (docs/skills-system/plan-ir.md §3). */
+        private const val NOW = "{now}"
+        private const val SAID = "said"
         private const val FULL = 100
 
         /** The hours a clock's icon turns into a moon. */
@@ -215,6 +259,8 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
 
             "trigger.charging", "trigger.charged" -> OzerIcons.Charging
 
+            SaidCommands.TOOL -> OzerIcons.Voice
+
             else -> deviceIcon(call.call)
         }
 
@@ -238,6 +284,10 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
             else -> OzerIcons.Bolt
         }
 
+        /** The screen of the phone's settings that a step of [AppSteps.SETTING] opens. */
+        private fun setting(args: Map<String, JsonElement>): PhoneSetting? =
+            args.text("setting")?.let(PhoneSetting::of)
+
         @DrawableRes
         fun stepIcon(step: PlanStep): Int = when {
             step.call.startsWith("setting.") -> SETTINGS[step.args.text("setting")]?.second ?: OzerIcons.Settings
@@ -246,6 +296,8 @@ class AutomationPieces(private val string: (Int, Array<out Any>) -> String) {
             step.call.startsWith("dnd.") -> OzerIcons.DoNotDisturb
             step.call.startsWith("brightness.") -> OzerIcons.Brightness
             step.call.startsWith("sms.") || step.call.startsWith("whatsapp.") -> OzerIcons.Chat
+            step.call == AppSteps.SETTING -> setting(step.args)?.icon ?: OzerIcons.Settings
+            step.call == AppSteps.INTENT -> if (AppSteps.HOW in step.args) OzerIcons.Code else OzerIcons.Shortcut
             else -> iconOf(step.call, null).takeIf { it != OzerIcons.Sparkle } ?: OzerIcons.Bolt
         }
 

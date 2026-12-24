@@ -427,9 +427,10 @@ class AssistantController(
         lastRequest = request
         lastPlan = null
         if (request.source == InputSource.VOICE) handsFree = true
-        // The answer to a question is that question's, even when it is also an action's name.
-        val answering = mutableState.value.result?.awaitingAnswer == true
-        runEngine(request, back = back) { (if (answering) null else byName(request)) ?: engine.handle(request) }
+        // The answer to a question is that question's, and what is said to one tool ("הכתבה") is that tool's, also when
+        // it is the name of an action or a command of the user's own.
+        val asked = mutableState.value.result?.awaitingAnswer == true || listenFor != null
+        runEngine(request, back = back) { (if (asked) null else byName(request)) ?: engine.handle(request) }
     }
 
     /**

@@ -43,6 +43,16 @@ class TemplatesTest {
     }
 
     @Test
+    fun `a text that the app puts into a plan says itself, braces and all`() {
+        val text = "{text} {{x}} }{ 100%"
+        assertEquals(text, render(Template.literal(text)))
+        assertEquals(text, Template.plain(Template.literal(text)))
+        assertEquals("", Template.plain(""))
+        assertNull(Template.plain("רשמתי: {text}"))
+        assertNull(Template.plain("{broken"))
+    }
+
+    @Test
     fun `a complete render needs a value for every placeholder`() {
         fun complete(text: String) = Template.parse(text).renderComplete(scope, prose = true)
         assertEquals("להתקשר לאמא", complete("להתקשר ל-{contact}"))

@@ -26,6 +26,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
     val paused: suspend () -> Boolean = { graph.settings.automationsPaused.first() }
     val newestFirst: suspend () -> List<SavedAutomation> = { graph.automations.automations.first() }
     val context = graph.context
+    val screens = graph.screens
     val plans = DayPlans(graph.calendar, graph.reminders, zone)
     val places: suspend () -> List<SavedPlace> = graph.settings.places::first
     val dayNames: suspend () -> DayNames = {
@@ -52,12 +53,13 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         DndSet(context),
         BrightnessSet(context),
         BatteryStatusBuiltin(graph.deviceInfo),
-        SettingsOpen(context),
+        SettingsOpen(context, screens),
         MediaControl(context),
-        AppsOpen(context, graph.appIndex),
+        AppsOpen(context, graph.appIndex, screens),
+        IntentSend(context, screens),
         AppsFind(graph.appIndex),
         AppsActions(graph.appIndex::resolve, AppActions(context)::of),
-        PhoneDial(context, directCalls),
+        PhoneDial(context, screens, directCalls),
         ContactsFind(ContactsDirectory(context)),
         CalendarEvents(plans, dayNames, canConnect = {
             graph.settings.calendar.first().deviceEvents && !graph.phoneCalendar.canRead()
@@ -72,13 +74,13 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
         TimersStart(graph.timers, graph.clock),
         TimersStop(graph.timers, graph.clock),
         TimersLeft(graph.timers, graph.clock),
-        SmsSend(AndroidSms(context)),
+        SmsSend(AndroidSms(context, screens)),
         LocationHere(graph.location, graph.transit),
         TransitDepartures(graph.transit),
         TransitNearby(graph.transit),
         TransitRoute(graph.transit),
         TransitLine(graph.transit),
-        TransitDial(context, graph.transit, directCalls),
+        TransitDial(context, graph.transit, screens, directCalls),
         AppQuery(graph.apps),
         ContentQuery(ResolverRows(context.contentResolver)),
         NotificationsRead(graph.notifications) { java.time.ZoneId.systemDefault() },
@@ -90,7 +92,7 @@ fun platformBuiltins(graph: AppGraph): List<Builtin> {
             root = graph.root,
             secure = graph.secureSettings,
             rootEnabled = { graph.settings.assistant.first().rootActions },
-            openPanel = { panel -> SettingsOpen.open(context, panel) },
+            openPanel = { panel -> SettingsOpen.open(context, screens, panel) },
             states = graph.switchStates,
         ),
         PlacesSaved(places),

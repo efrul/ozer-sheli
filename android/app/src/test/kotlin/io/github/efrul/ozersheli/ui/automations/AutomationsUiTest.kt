@@ -12,8 +12,11 @@ import io.github.efrul.ozersheli.engine.PlanJson
 import io.github.efrul.ozersheli.engine.PlanKind
 import io.github.efrul.ozersheli.engine.PlanStep
 import io.github.efrul.ozersheli.platform.Access
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -130,6 +133,20 @@ class AutomationsUiTest {
     }
 
     @Test
+    fun aReminderSaysWhenItComes() {
+        fun said(time: JsonElement?): String {
+            val args = mapOf("text" to JsonPrimitive("לשלם"), "when" to time).filterValues { it != null }
+            val step = PlanStep("s1", "reminders.create", args.mapValues { it.value!! })
+            return pieces.step(step, "תזכורת חדשה: לשלם, ב-5 בינואר ב-9:00").text
+        }
+        assertEquals("תזכורת: לשלם", said(null))
+        assertEquals("תזכורת: לשלם", said(JsonPrimitive("{now}")))
+        val hour = JsonObject(mapOf("said" to JsonPrimitive("בעוד שעה")))
+        assertEquals("תזכורת בעוד שעה: לשלם", said(hour))
+        assertEquals("תזכורת חדשה: לשלם, ב-5 בינואר ב-9:00", said(JsonPrimitive("2027-01-05T09:00")))
+    }
+
+    @Test
     fun aCardSaysWhatItLacks_whileItIsOn() {
         val time = PlanCall("trigger.time.at", mapOf("time" to JsonPrimitive("23:00")))
         val lacks = { access: Access -> access != Access.DO_NOT_DISTURB }
@@ -202,6 +219,29 @@ class AutomationsUiTest {
         assertEquals(setOf("trigger.time.at"), state(paused = false).triggers)
         assertTrue(state(paused = true).cards.none { it.next })
         assertTrue(state(paused = true).paused)
+    }
+
+    /** The user's own commands are a list of their own, called by their words, which nothing pauses. */
+    @Test
+    fun commandsAreApartFromWhatComesByItself() {
+        val said = PlanCall(
+            "trigger.said",
+            mapOf("phrase" to JsonPrimitive("לילה טוב"), "also" to JsonPrimitive("הולכים לישון")),
+        )
+        val time = PlanCall("trigger.time.at", mapOf("time" to JsonPrimitive("07:00")))
+        val saved = listOf(
+            planned("c1", said).copy(lastRunAt = at("2026-12-19T23:10")),
+            planned("a1", time, nextAt = at("2026-12-22T07:00")),
+        )
+        val state = AutomationsUiState.build(saved, paused = true, now, zone, strings, pieces)
+        assertEquals(listOf("a1"), state.cards.map { it.id })
+        val command = state.commands.single()
+        assertEquals("לילה טוב", command.title)
+        assertEquals("לעבור למצב שקט, תזכורת: לקנות חלב", command.thenText)
+        assertEquals("רצה אתמול ב-23:10", command.status)
+        assertEquals(OzerIcons.Voice, command.icon)
+        assertFalse(command.next)
+        assertEquals(setOf("trigger.said", "trigger.time.at"), state.triggers)
     }
 
     @Test

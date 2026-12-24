@@ -93,10 +93,7 @@ class PersonalActions(private val dao: ActionDao, private val clock: Clock) {
         /** [name] as it is compared: words only, one space between them, in lower case. */
         fun nameKey(name: String): String = name.replace(notInName, " ").trim().lowercase()
 
-        /**
-         * [row] as an [Action], or null when it does not read: a kind or a target that a newer version wrote, or steps
-         * (`run_plan`), which this version does not edit yet.
-         */
+        /** The row as an [Action], or null when it does not read: a kind or a target that a newer version wrote. */
         fun PersonalAction.toAction(): Action? {
             val target = target?.let { runCatching { json.parseToJsonElement(it).jsonObject }.getOrNull() }
             fun text(key: String): String? = target?.get(key)?.jsonPrimitive?.contentOrNull
@@ -127,6 +124,8 @@ class PersonalActions(private val dao: ActionDao, private val clock: Clock) {
 
                 PersonalAction.KIND_TYPE -> text("text")?.let { ActionDoes.Type(it) }
 
+                PersonalAction.KIND_RUN_PLAN -> target?.let { ActionDoes.RunPlan(it.toString()) }
+
                 else -> null
             } ?: return null
             return Action(id, name, icon ?: iconOf(does), does)
@@ -156,7 +155,7 @@ class PersonalActions(private val dao: ActionDao, private val clock: Clock) {
 
             is ActionDoes.Type -> PersonalAction.KIND_TYPE to buildJsonObject { put("text", does.prefill) }.toString()
 
-            is ActionDoes.RunPlan -> PersonalAction.KIND_RUN_PLAN to null
+            is ActionDoes.RunPlan -> PersonalAction.KIND_RUN_PLAN to does.plan
         }
 
         /** The icon of an action the user did not give one: that of what it does. */

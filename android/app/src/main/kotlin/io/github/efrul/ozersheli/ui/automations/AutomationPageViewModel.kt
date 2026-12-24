@@ -13,8 +13,12 @@ import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.assist.sayText
 import io.github.efrul.ozersheli.assist.words
 import io.github.efrul.ozersheli.automations.AutomationShortcuts
+import io.github.efrul.ozersheli.automations.SaidCommands
+import io.github.efrul.ozersheli.data.model.AutomationOptions
 import io.github.efrul.ozersheli.data.model.SavedAutomation
+import io.github.efrul.ozersheli.data.model.options
 import io.github.efrul.ozersheli.data.prefs.SavedPlace
+import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.designsystem.icon.ShortcutIcon
 import io.github.efrul.ozersheli.engine.AutomationCheck
 import io.github.efrul.ozersheli.engine.AutomationTool
@@ -34,6 +38,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -49,6 +54,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
@@ -86,7 +92,10 @@ data class DoRow(val step: PlanStep, val piece: Piece, val missing: Access? = nu
 @Immutable
 data class EndRow(val text: String, val stays: List<String> = emptyList(), val restore: Boolean = false)
 
-/** One automation on its page (docs/design/screens.md §7), saved or new: what it is made of, and how it did. */
+/**
+ * One automation on its page (docs/design/screens.md §7), saved or new: what it is made of, and how it did. A
+ * [command] is one that runs when its words are said; as they are typed they are [AutomationPageViewModel.ways].
+ */
 @Immutable
 data class AutomationPage(
     val loading: Boolean = true,
@@ -99,10 +108,25 @@ data class AutomationPage(
     val enabled: Boolean = true,
     val status: String = "",
     val trigger: WhenRow? = null,
+    val command: Boolean = false,
+    /** The ways to say the command, as they are saved. */
+    val phrases: List<String> = emptyList(),
+    /** What is worth knowing about the words that were typed: another command has them, or they are a request already. */
+    val note: String? = null,
+    /** It waited for a time or a place before it was made a command here, and can again. */
+    val wasAutomation: Boolean = false,
     val conditions: List<IfRow> = emptyList(),
     val steps: List<DoRow> = emptyList(),
+    /** What was said after the words of a new command, and was not understood as something to do. */
+    val unclear: String? = null,
+    /** It opens a screen, and Android would not let it: a notification will wait for a tap in its place. */
+    val waitsForTap: Boolean = false,
     /** Null when the trigger has no end, or nothing here can be put back. */
     val end: EndRow? = null,
+    /** A notification tells of every run of the automation, not only of one that failed. */
+    val notify: Boolean = true,
+    /** The command says what it is about to do, and waits for an approval. */
+    val askFirst: Boolean = false,
     val runs: List<RunRow> = emptyList(),
     /** Its parts are not as they were saved. */
     val changed: Boolean = false,
@@ -118,14 +142,17 @@ data class AutomationPage(
 
 /**
  * The page of one automation, to see and to change (docs/design/screens.md §7): automation [id], or a new one, empty or
- * from a [sentence] that is understood as a request for an automation. What is changed here is kept in a draft until
- * [save], which checks it as the engine checks such a request ([io.github.efrul.ozersheli.engine.AssistantEngine.check]);
- * only the switch, a run by hand and deleting take effect at once.
+ * from a [sentence] that is understood as a request for an automation. With [command] it is a new command of the
+ * user's own: empty, or from what was said after "כשאני אומר", as far as that is understood. What is changed here is
+ * kept in a draft until [save], which checks it as the engine checks such a request
+ * ([io.github.efrul.ozersheli.engine.AssistantEngine.check]); only the switch, a run by hand and deleting take effect at
+ * once.
  */
 class AutomationPageViewModel(
     private val graph: AppGraph,
     private val id: String? = null,
     private val sentence: String? = null,
+    private val command: String? = null,
 ) : ViewModel() {
     /** The parts as they are on the page now. */
     private data class Draft(
@@ -133,8 +160,10 @@ class AutomationPageViewModel(
         val options: PlanOptions = PlanOptions(),
         val conditions: List<ConditionNode> = emptyList(),
         val steps: List<Step> = emptyList(),
-        val restore: Boolean = false,
+        val how: AutomationOptions = AutomationOptions(),
     ) {
+        val isCommand: Boolean get() = trigger?.call == SaidCommands.TOOL
+
         /** A step, and how the engine said it when it was understood. */
         data class Step(val step: PlanStep, val said: String? = null)
     }
@@ -145,6 +174,7 @@ class AutomationPageViewModel(
         val conditions: List<IfRow> = emptyList(),
         val steps: List<DoRow> = emptyList(),
         val end: EndRow? = null,
+        val waitsForTap: Boolean = false,
     )
 
     private val strings = automationStrings(graph.context)
@@ -153,6 +183,7 @@ class AutomationPageViewModel(
     private val kept = MutableStateFlow(Draft())
     private val tools = MutableStateFlow<List<AutomationTool>?>(null)
     private val saving = MutableStateFlow(false)
+    private val unclear = MutableStateFlow<String?>(null)
 
     /** The automation as it is saved, for its words ([savedRows]), until the engine said its parts once. */
     @Volatile
@@ -172,6 +203,23 @@ class AutomationPageViewModel(
     /** The name as it is typed. */
     var name by mutableStateOf("")
         private set
+
+    /**
+     * The ways to say the command as they are typed, the first of them as its name, with an empty one at the end for
+     * another; null while the automation waits for something else.
+     */
+    var ways by mutableStateOf<List<String>?>(null)
+        private set
+
+    /** [ways], for what is worked out about them. */
+    private val typed = MutableStateFlow<List<String>?>(null)
+
+    /** The words of a command that was made to wait for something else, for when it is a command again. */
+    private var leftWays: List<String>? = null
+
+    /** It was a command when the page opened: it has no other "when" to go back to. */
+    @Volatile
+    private var wasCommand = false
 
     private val automation: Flow<SavedAutomation?> = if (id == null) flowOf(null) else graph.automations.observe(id)
 
@@ -201,6 +249,14 @@ class AutomationPageViewModel(
 
     private val places: Flow<List<SavedPlace>> = graph.settings.places.distinctUntilChanged()
 
+    /** [noteOn] the words, once they stay as they are for a moment. */
+    private val note: Flow<String?> = typed.transformLatest { ways ->
+        delay(NOTE_AFTER_MS)
+        val said = noteOn(ways)
+        currentCoroutineContext().ensureActive()
+        emit(said)
+    }.onStart { emit(null) }
+
     val state: StateFlow<AutomationPage> = combine(
         rows,
         combine(kept, saving, tools, ::Triple),
@@ -209,6 +265,7 @@ class AutomationPageViewModel(
         runs,
     ) { described, (kept, saving, tools), automation, paused, runs ->
         val (draft, rows) = described ?: return@combine AutomationPage()
+        val command = draft.isCommand
         AutomationPage(
             loading = false,
             gone = id != null && automation == null,
@@ -216,24 +273,34 @@ class AutomationPageViewModel(
             name = automation?.name.orEmpty(),
             enabled = automation?.enabled ?: true,
             status = automation?.let {
-                strings.status(it, paused, Instant.now(graph.clock), graph.clock.zone)
+                strings.status(it, paused && !command, Instant.now(graph.clock), graph.clock.zone)
             }.orEmpty(),
             trigger = rows.trigger,
+            command = command,
+            phrases = kept.trigger?.let(SaidCommands::phrases).orEmpty(),
+            wasAutomation = command && !wasCommand,
             conditions = rows.conditions,
             steps = rows.steps,
+            waitsForTap = rows.waitsForTap,
             end = rows.end,
+            notify = draft.how.notifyAfterRun,
+            askFirst = draft.how.askFirst,
             runs = runs,
             changed = draft != kept,
             saving = saving,
             tools = tools,
         )
     }.combine(places) { page, places -> page.copy(places = places) }
+        .combine(note) { page, note -> page.copy(note = note.takeIf { page.command }) }
+        .combine(unclear) { page, words -> page.copy(unclear = words) }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AutomationPage())
 
     init {
         viewModelScope.launch {
             val start = load()
+            wasCommand = start.isCommand
+            if (wasCommand) show(start.trigger?.let(SaidCommands::phrases).orEmpty())
             draft.value = start
             tools.value = runCatching { graph.engine.automationTools() }.getOrDefault(emptyList())
         }
@@ -252,13 +319,19 @@ class AutomationPageViewModel(
                 options = plan?.options ?: PlanOptions(),
                 conditions = plan?.conditions.parts(),
                 steps = plan?.steps.orEmpty().mapIndexed { i, step -> Draft.Step(step, said?.get(i)) },
-                restore = saved.onEnd == SavedAutomation.END_RESTORE,
+                how = saved.options,
             ).also {
                 kept.value = it
                 words = saved
             }
         }
-        val parts = sentence?.let { runCatching { graph.engine.draft(it) }.getOrNull() } ?: return Draft()
+        if (command != null) return newCommand(command)
+        return sentence?.let { understood(it) } ?: Draft()
+    }
+
+    /** What the request [text] for an automation says, or null when it is not understood as one. */
+    private suspend fun understood(text: String): Draft? {
+        val parts = runCatching { graph.engine.draft(text) }.getOrNull() ?: return null
         val trigger = parts.trigger
         return Draft(
             trigger = trigger,
@@ -270,6 +343,49 @@ class AutomationPageViewModel(
         )
     }
 
+    /**
+     * A new command from what was [said] after "כשאני אומר". When all of it is not understood, it is parted into the
+     * words and what to do where a verb comes, and what to do is left on the page to be said another way.
+     */
+    private suspend fun newCommand(said: String): Draft {
+        val empty = Draft(trigger = PlanCall(SaidCommands.TOOL), options = PlanOptions(repeat = RepeatOption.Always))
+        if (said.isBlank()) return empty
+        understood("$WHEN_I_SAY $said")?.takeIf { it.isCommand }?.let { return it }
+        val (words, request) = NamedRequest.split(said)
+        val step = request.ifEmpty { null }?.let { runCatching { graph.engine.step(it) }.getOrNull() }
+        if (step == null) unclear.value = request.ifEmpty { null }
+        return empty.copy(
+            trigger = SaidCommands.trigger(listOf(words)),
+            steps = listOfNotNull(step).map { Draft.Step(it.step, it.summary) },
+        )
+    }
+
+    /** Puts [words] on the page as the ways to say the command, and an empty one after them. */
+    private fun show(words: List<String>?) {
+        ways = words?.dropLastWhile { it.isBlank() }?.plus("")
+        typed.value = ways
+    }
+
+    /**
+     * The first thing worth knowing about the words of [ways]: they are another command's, or a request already. The
+     * words that the command was saved with need no note.
+     */
+    private suspend fun noteOn(ways: List<String>?): String? {
+        val phrases = ways?.let(::said).orEmpty()
+        if (phrases == kept.value.trigger?.let(SaidCommands::phrases)) return null
+        val taken = phrases.firstOrNull { graph.saidCommands.same(it, except = id) != null }
+        if (taken != null) return graph.context.getString(R.string.command_taken, taken)
+        return phrases.firstNotNullOfOrNull { phrase ->
+            val step = runCatching { graph.engine.step(phrase) }.getOrNull()
+            step?.let {
+                graph.context.getString(R.string.command_instead, phrase, pieces.step(it.step, it.summary).text)
+            }
+        }
+    }
+
+    /** What is said of [ways], each once and without marks around it. */
+    private fun said(ways: List<String>): List<String> = SaidCommands.phrases(SaidCommands.trigger(ways))
+
     /** What the draft's parts say of themselves now. */
     private suspend fun rows(draft: Draft): Rows {
         val steps = draft.steps.map { (step, said) ->
@@ -277,7 +393,9 @@ class AutomationPageViewModel(
             val opensPanel = step.call == SWITCH && preview(PlanCall(step.call, step.args))?.data?.get("via") == PANEL
             DoRow(step, piece, missing(piece), opensPanel)
         }
-        val trigger = draft.trigger?.let { call ->
+        // The words of a command are edited on the page itself.
+        val words = WhenRow(PlanCall(SaidCommands.TOOL), Piece(OzerIcons.Voice, "")).takeIf { draft.isCommand }
+        val trigger = words ?: draft.trigger?.let { call ->
             val answer = preview(call)
             val place = call.args.text("place")?.let { id -> places.first().firstOrNull { it.id == id } }
             val said = answer?.data?.get("text") as? String ?: pieces.unsaid(call, place?.words) ?: toolName(call)
@@ -298,7 +416,20 @@ class AutomationPageViewModel(
             val holds = runCatching { graph.engine.holds(Plan(steps = emptyList(), conditions = node)) }.getOrNull()
             ifRow(node, holds) { said[it].orEmpty() }
         }
-        return Rows(trigger, conditions, steps, end(draft, steps))
+        return Rows(trigger, conditions, steps, end(draft, steps), waitsForTap(draft))
+    }
+
+    /**
+     * Whether a screen that [draft] opens would wait in a notification
+     * ([io.github.efrul.ozersheli.platform.Screens]). A command runs while the assistant is seen, and opens it at once.
+     */
+    private suspend fun waitsForTap(draft: Draft): Boolean {
+        if (draft.isCommand || draft.steps.isEmpty() || graph.screens.always()) return false
+        val kept = graph.settings.keptAnswers.first()
+        return runCatching {
+            val phone = graph.availability()
+            draft.steps.any { phone.opensScreen(it.step.call, kept, it.step.args) }
+        }.getOrDefault(false)
     }
 
     private fun ifRow(node: ConditionNode, holds: Boolean?, said: (PlanCall) -> String): IfRow {
@@ -331,7 +462,7 @@ class AutomationPageViewModel(
             EndRow(
                 text = it.text,
                 stays = steps.filter { row -> row.step.id in end.notRestorable }.map { row -> row.piece.text },
-                restore = draft.restore,
+                restore = draft.how.onEnd == SavedAutomation.END_RESTORE,
             )
         }
     }
@@ -355,11 +486,33 @@ class AutomationPageViewModel(
         name = text
     }
 
+    /** The way at [index] to say the command, as it is typed. */
+    fun setWay(index: Int, text: String) {
+        val now = ways ?: return
+        show(now.with(index, text))
+    }
+
     private fun change(change: (Draft) -> Draft) = draft.update { it?.let(change) }
 
-    fun setTrigger(call: PlanCall) = change { d ->
-        // A plan that was saved keeps how it repeats as long as its trigger is the same one.
-        if (call == d.trigger) d else d.copy(trigger = call, options = d.options.copy(repeat = repeat(call)))
+    fun setTrigger(call: PlanCall) {
+        val command = call.call == SaidCommands.TOOL
+        if (command && ways == null) show(leftWays.orEmpty())
+        if (!command && ways != null) {
+            leftWays = ways
+            show(null)
+        }
+        // One that was a command when it was saved is the same one again.
+        val trigger = kept.value.trigger?.takeIf { command && kept.value.isCommand } ?: call
+        change { d ->
+            // A plan that was saved keeps how it repeats as long as its trigger is the same one.
+            if (trigger ==
+                d.trigger
+            ) {
+                d
+            } else {
+                d.copy(trigger = trigger, options = d.options.copy(repeat = repeat(trigger)))
+            }
+        }
     }
 
     /** Adds [node] to "רק אם", or puts it in the place of the one at [index]. */
@@ -370,13 +523,19 @@ class AutomationPageViewModel(
         d.copy(conditions = d.conditions.filterIndexed { i, _ -> i != index })
     }
 
-    /** Adds [step], said as [said], to "מה לעשות", or puts it in the place of the one at [index]. */
-    fun setStep(index: Int?, step: PlanStep, said: String? = null) = change { d ->
-        // A step keeps its id for as long as it is there: another one may use its answer.
-        val id =
-            d.steps.getOrNull(index ?: -1)?.step?.id
-                ?: "s" + ((d.steps.mapNotNull { it.step.number }.maxOrNull() ?: 0) + 1)
-        d.copy(steps = d.steps.with(index, Draft.Step(step.copy(id = id), said)))
+    /**
+     * Adds [step], said as [said], to "מה לעשות", or puts it in the place of the one at [index]. An added one stands for
+     * what was not understood of a new command.
+     */
+    fun setStep(index: Int?, step: PlanStep, said: String? = null) {
+        if (index == null) unclear.value = null
+        change { d ->
+            // A step keeps its id for as long as it is there: another one may use its answer.
+            val id =
+                d.steps.getOrNull(index ?: -1)?.step?.id
+                    ?: "s" + ((d.steps.mapNotNull { it.step.number }.maxOrNull() ?: 0) + 1)
+            d.copy(steps = d.steps.with(index, Draft.Step(step.copy(id = id), said)))
+        }
     }
 
     private val PlanStep.number: Int? get() = id.removePrefix("s").toIntOrNull()
@@ -391,7 +550,16 @@ class AutomationPageViewModel(
     fun removeStep(index: Int) = change { d -> d.copy(steps = d.steps.filterIndexed { i, _ -> i != index }) }
 
     /** "להחזיר למה שהיה", when the trigger ends. */
-    fun setRestore(restore: Boolean) = change { it.copy(restore = restore) }
+    fun setRestore(restore: Boolean) = change {
+        val end = if (restore) SavedAutomation.END_RESTORE else SavedAutomation.END_KEEP
+        it.copy(how = it.how.copy(onEnd = end))
+    }
+
+    /** Whether a notification tells of every run, and not only of one that failed. */
+    fun setNotify(notify: Boolean) = change { it.copy(how = it.how.copy(notifyAfterRun = notify)) }
+
+    /** Whether the command waits for an approval each time it is said. */
+    fun setAskFirst(ask: Boolean) = change { it.copy(how = it.how.copy(askFirst = ask)) }
 
     /** Runs the step at [index] now, as a request does, and says what it said. */
     fun tryStep(index: Int) {
@@ -428,9 +596,11 @@ class AutomationPageViewModel(
      * is a saved one with [leave]; otherwise the page goes on from what was saved.
      */
     fun save(leave: Boolean = false) {
-        val now = draft.value ?: return
+        val draft = draft.value ?: return
         val steps = state.value.steps
-        val trigger = now.trigger ?: return
+        val phrases = ways?.let(::said).orEmpty()
+        val now = if (draft.isCommand) draft.copy(trigger = SaidCommands.trigger(phrases)) else draft
+        val trigger = now.trigger?.takeUnless { now.isCommand && phrases.isEmpty() } ?: return
         if (now.steps.isEmpty() || saving.value) return
         saving.value = true
         viewModelScope.launch {
@@ -455,6 +625,9 @@ class AutomationPageViewModel(
 
                         else -> {
                             kept.value = now
+                            // Its trigger is what was typed, unless another was chosen meanwhile.
+                            change { if (it.trigger == draft.trigger) it.copy(trigger = trigger) else it }
+                            if (now.isCommand && ways?.let(::said) == phrases) show(phrases)
                             say(savedMessage(saved))
                         }
                     }
@@ -469,15 +642,17 @@ class AutomationPageViewModel(
     }
 
     private suspend fun store(checked: AutomationCheck.Ok, draft: Draft): SavedAutomation? {
-        val restore = draft.restore && state.value.end != null
-        val onEnd = if (restore) SavedAutomation.END_RESTORE else SavedAutomation.END_KEEP
+        val end = draft.how.onEnd.takeIf { state.value.end != null } ?: SavedAutomation.END_KEEP
+        val options = draft.how.copy(onEnd = end)
         val manager = graph.automationManager
         val saved = if (id == null) {
-            manager.save(checked.plan, checked.text, onEnd)
+            manager.save(checked.plan, checked.text, options)
         } else {
-            manager.change(id, checked.plan, checked.text, onEnd)
+            manager.change(id, checked.plan, checked.text, options)
         } ?: return null
-        val named = if (name.trim() == saved.name.orEmpty()) saved else manager.rename(saved.id, name.trim())
+        // A command is called by its words.
+        val called = if (draft.isCommand) "" else name.trim()
+        val named = if (called == saved.name.orEmpty()) saved else manager.rename(saved.id, called)
         if (id != null) AutomationShortcuts.update(graph.context, named ?: saved)
         return named ?: saved
     }
@@ -489,6 +664,9 @@ class AutomationPageViewModel(
         val next = saved.nextAt
         return when {
             missing != null -> context.getString(R.string.automation_saved_missing, context.getString(missing.label))
+
+            SaidCommands.isCommand(saved) ->
+                context.getString(R.string.command_saved, SaidCommands.phrases(saved).firstOrNull().orEmpty())
 
             next != null -> context.getString(
                 R.string.automation_saved_next,
@@ -504,14 +682,18 @@ class AutomationPageViewModel(
         graph.appScope.launch {
             val run = graph.automationManager.runNow(id)
             val context = graph.context
+            val command = ways != null
             val message = when {
                 run == null -> context.getString(R.string.automation_run_now_nothing)
 
-                run.outcome == FireOutcome.MANUAL ->
-                    run.say.ifBlank { null } ?: context.getString(R.string.automation_run_now_done)
+                run.outcome == FireOutcome.MANUAL -> run.say.ifBlank { null } ?: context.getString(
+                    if (command) R.string.command_run_now_done else R.string.automation_run_now_done,
+                )
 
                 // The steps say why in Hebrew; the error is for the log, in English.
-                else -> run.say.ifBlank { null } ?: context.getString(R.string.automation_run_now_failed)
+                else -> run.say.ifBlank { null } ?: context.getString(
+                    if (command) R.string.command_run_now_failed else R.string.automation_run_now_failed,
+                )
             }
             say(message)
         }
@@ -537,7 +719,9 @@ class AutomationPageViewModel(
             graph.automationManager.delete(id)
             AutomationShortcuts.disable(graph.context, id)
         }
-        _done.tryEmit(graph.context.getString(R.string.automations_deleted))
+        _done.tryEmit(
+            graph.context.getString(if (ways != null) R.string.commands_deleted else R.string.automations_deleted),
+        )
     }
 
     private suspend fun say(message: String) = _messages.emit(message)
@@ -551,6 +735,12 @@ class AutomationPageViewModel(
         const val SWITCH = "setting.switch"
         const val PANEL = "panel"
         const val REMEMBER = "places.remember"
+
+        /** How a command begins when it is said, for the engine to read what came after it. */
+        const val WHEN_I_SAY = "כשאני אומר"
+
+        /** How long the words of a command stay as they are before something is said of them. */
+        const val NOTE_AFTER_MS = 500L
 
         /** A time without days is once; everything else is a rule, and comes again. */
         fun repeat(call: PlanCall): RepeatOption =

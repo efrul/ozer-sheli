@@ -2,6 +2,7 @@ package io.github.efrul.ozersheli.ui.automations
 
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Immutable
+import io.github.efrul.ozersheli.automations.SaidCommands
 import io.github.efrul.ozersheli.data.model.AutomationRunEntry
 import io.github.efrul.ozersheli.data.model.SavedAutomation
 import io.github.efrul.ozersheli.platform.Access
@@ -63,7 +64,7 @@ data class AutomationStrings(
 @Immutable
 data class AutomationCard(
     val id: String,
-    /** Its name, or when it fires when it has none. */
+    /** Its name, or when it fires when it has none; of a command, what is said. */
     val title: String,
     /** When it fires, when [title] is its name; null when [title] already says it. */
     val whenText: String?,
@@ -95,8 +96,10 @@ data class AutomationCard(
 @Immutable
 data class AutomationsUiState(
     val cards: List<AutomationCard> = emptyList(),
+    /** The user's own commands ("כשאני אומר…", [SaidCommands]), apart from what comes by itself. Nothing pauses them. */
+    val commands: List<AutomationCard> = emptyList(),
     val paused: Boolean = false,
-    /** The triggers of the automations there are: an idea for one of them is not offered. */
+    /** The triggers of the automations and commands there are: an idea for one of them is not offered. */
     val triggers: Set<String> = emptySet(),
     val loading: Boolean = true,
 ) {
@@ -111,13 +114,15 @@ data class AutomationsUiState(
             pieces: AutomationPieces,
             allowed: (Access) -> Boolean = { true },
         ): AutomationsUiState {
-            val first = automations.filter { it.enabled && !paused }
+            val (commands, others) = automations.partition(SaidCommands::isCommand)
+            val first = others.filter { it.enabled && !paused }
                 .mapNotNull { saved -> saved.nextAt?.takeIf { it > now.toEpochMilli() }?.let { it to saved.id } }
                 .minByOrNull { it.first }?.second
             return AutomationsUiState(
-                cards = automations.map { saved ->
+                cards = others.map { saved ->
                     card(saved, paused, now, zone, strings, pieces, allowed).copy(next = saved.id == first)
                 },
+                commands = commands.map { card(it, paused = false, now, zone, strings, pieces, allowed) },
                 paused = paused,
                 triggers = automations.mapNotNullTo(mutableSetOf()) { it.triggerTool },
                 loading = false,
@@ -138,7 +143,7 @@ data class AutomationsUiState(
             val parts = pieces.of(automation)
             return AutomationCard(
                 id = automation.id,
-                title = name ?: fires ?: automation.title,
+                title = name ?: SaidCommands.phrases(automation).firstOrNull() ?: fires ?: automation.title,
                 whenText = fires.takeIf { name != null },
                 // An automation saved before its parts were kept says everything in its title.
                 thenText = parts.steps.joinToString(", ") { it.text }

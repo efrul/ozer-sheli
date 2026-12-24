@@ -24,6 +24,8 @@
     <string name="automation_brightness_full">בהירות מלאה</string>
     <string name="automation_volume">עוצמה %1$d%%</string>
     <string name="automation_reminder">תזכורת: %1$s</string>
+    <!-- %1$s: "בעוד שעה", "מחר בשמונה", as it was said. -->
+    <string name="automation_reminder_later">תזכורת %1$s: %2$s</string>
     <string name="automation_step">פעולה</string>
     <!-- A trigger whose place has no position yet. %1$s: "הביתה", "מהעבודה". -->
     <string name="automation_arrive">כשמגיעים %1$s</string>
@@ -33,24 +35,39 @@
 
     <!-- The list. -->
     <string name="automation_will_run">תרוץ %1$s</string>
-    <string name="automations_lead">דברים שקורים לבד, בזמן או במקום מסוים. אפשר להתחיל מרעיון, או לכתוב למטה: „כל יום בשבע תדליקו את הפנס”.</string>
+    <string name="automations_lead">דברים שקורים לבד, בזמן או במקום מסוים, ופקודות: מילים שאומרים לעוזר, ומה שקורה אז. אפשר להתחיל מרעיון, או לכתוב למטה: „כשאני אומר לילה טוב תכבו את הפנס”.</string>
+    <!-- Over the user's own commands, when there are any: what runs when it is said. -->
+    <string name="automations_commands">פקודות</string>
     <string name="automations_history">מה רץ לאחרונה</string>
     <string name="automations_history_empty">עוד לא רצה אף אוטומציה.</string>
-    <string name="automations_pause">השהיית הכול</string>
+    <string name="automations_pause">השהיית האוטומציות</string>
     <string name="automations_continue">המשך</string>
-    <string name="automations_paused_all">הכול מושהה</string>
+    <string name="automations_paused_all">האוטומציות מושהות</string>
     <string name="automations_paused_all_body">שום אוטומציה לא תרוץ עד שממשיכים</string>
-    <string name="automations_step_by_step">אוטומציה חדשה, צעד אחר צעד</string>
+    <string name="automations_paused_but_commands">עד שממשיכים, רק הפקודות עובדות</string>
+    <!-- The bar at the bottom, and what its "+" opens. -->
+    <string name="automations_add">הוספה במילים</string>
+    <string name="automations_step_by_step">הוספה, צעד אחר צעד</string>
+    <string name="automations_new">מה להוסיף?</string>
+    <string name="automations_new_command">כשאומרים לעוזר מילים מסוימות</string>
+    <string name="automations_new_automation">בזמן, במקום, או כשקורה משהו בטלפון</string>
     <string name="automations_not_understood">לא הבנתי מתי, או מה לעשות אז. אפשר לכתוב למשל „כל יום בשבע תדליקו את הפנס”, או לבחור צעד אחר צעד ב-+.</string>
     <string name="automations_listening">האזנה ברקע</string>
     <string name="automations_deleted">מחקתי את האוטומציה.</string>
+    <string name="commands_deleted">מחקתי את הפקודה.</string>
     <string name="automation_saved">שמרתי את האוטומציה.</string>
     <!-- %1$s: "מחר ב-07:00". -->
     <string name="automation_saved_next">שמרתי. תרוץ %1$s.</string>
     <!-- %1$s: "נא לא להפריע". -->
     <string name="automation_saved_missing">שמרתי. כדי שזה יקרה חסרה הרשאה: %1$s.</string>
 
+    <!-- %1$s: what is said, "לילה טוב". -->
+    <string name="command_saved">שמרתי. אפשר לנסות: „%1$s”.</string>
+
     <!-- Ready ideas: when, and what then. The sentence of each is in core.automation's tests.yaml. -->
+    <string name="automation_idea_said_when">כשאומרים „לילה טוב”</string>
+    <string name="automation_idea_said_do">לעבור למצב שקט, בהירות 10%</string>
+    <string name="automation_idea_said">כשאני אומר לילה טוב תעבור למצב שקט ותעביר את הבהירות ל-10 אחוז</string>
     <string name="automation_idea_home_when">כשמגיעים הביתה</string>
     <string name="automation_idea_home_do">להחזיר את הצלצול</string>
     <string name="automation_idea_home">כשמגיעים הביתה תחזיר את הצלצול</string>
@@ -97,6 +114,8 @@
     <string name="automation_not">לא %1$s</string>
     <string name="automation_and">%1$s וגם %2$s</string>
     <string name="automation_or">%1$s או %2$s</string>
+    <string name="automation_notify">התראה אחרי כל הרצה</string>
+    <string name="automation_notify_body">כשמשהו נכשל ההתראה באה בכל מקרה</string>
     <string name="automation_leave_title">לשמור את השינויים?</string>
     <string name="automation_leave_body">אחרת היא תמשיך לרוץ כמו קודם.</string>
     <string name="automation_leave_new_title">לשמור את האוטומציה?</string>
@@ -105,10 +124,36 @@
     <string name="automation_try">ניסיון עכשיו</string>
     <string name="automation_try_remove">הסרה</string>
 
+    <!-- The page of a command: an automation that runs when its words are said to the assistant. -->
+    <string name="command_new">פקודה חדשה</string>
+    <string name="command_when">כשאומרים</string>
+    <string name="command_words">מילים, כמו „לילה טוב”</string>
+    <string name="command_another_way">עוד דרך לומר את זה</string>
+    <!-- Under the words of an automation that is being made a command: back to when it runs by itself. -->
+    <string name="command_other_when">בזמן או במקום, ולא כשאומרים</string>
+    <!-- %1$s: what is said. -->
+    <string name="command_taken">יש כבר פקודה עם המילים „%1$s”. תרוץ החדשה מבין אלה שהתנאים שלהן מתקיימים</string>
+    <!-- %1$s: what is said, "שקט"; %2$s: what it asks for already, "לעבור למצב שקט". -->
+    <string name="command_instead">„%1$s” היא כבר בקשה: %2$s. הפקודה תבוא במקומה</string>
+    <!-- %1$s: what was said after the words of the command, and is not understood. -->
+    <string name="command_unclear">לא הבנתי: „%1$s”</string>
+    <string name="command_unclear_how">אפשר לנסח אחרת, או לבחור פעולה</string>
+    <string name="command_approval">אישור</string>
+    <string name="command_ask_first">לשאול קודם</string>
+    <string name="command_ask_first_body">קודם יוצג מה עומד לקרות, עם כפתור אישור</string>
+    <string name="command_leave_body">אחרת היא תמשיך לעבוד כמו קודם.</string>
+    <string name="command_leave_new_title">לשמור את הפקודה?</string>
+    <string name="command_delete_title">למחוק את הפקודה?</string>
+    <string name="command_delete_body">היא תפסיק לעבוד, וההרצות שלה יימחקו.</string>
+    <string name="command_gone">הפקודה הזו נמחקה.</string>
+    <string name="command_run_now_done">הרצתי את הפקודה.</string>
+    <string name="command_run_now_failed">לא הצלחתי להריץ את הפקודה.</string>
+
     <!-- The pickers. -->
     <string name="pick_when">מתי?</string>
     <string name="pick_if">רק אם</string>
     <string name="pick_do">מה לעשות?</string>
+    <string name="pick_said">אומרים לעוזר</string>
     <string name="pick_clock">שעה קבועה</string>
     <string name="pick_clock_title">באיזו שעה?</string>
     <string name="pick_zman">זמני היום</string>
@@ -157,7 +202,6 @@
     <string name="pick_reminder_words">תזכירו לי\u0020</string>
     <string name="pick_message_words">תשלחו הודעה ל</string>
     <string name="pick_music_words">תנגנו את\u0020</string>
-    <string name="pick_app_words">תפתחו את\u0020</string>
     <string name="pick_words">לכתוב במילים</string>
     <string name="pick_words_add">הוספה</string>
     <string name="pick_words_unclear">את זה לא הבנתי כפעולה אחת שלמה. אפשר לנסח אחרת, עם כל הפרטים.</string>

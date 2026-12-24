@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.efrul.ozersheli.AppGraph
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.ui.navigation.AutomationEditRoute
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -76,17 +77,22 @@ class AutomationsViewModel(private val graph: AppGraph) : ViewModel() {
         message.value = null
     }
 
-    /** Whether [text] is a request for an automation, with when and what, that its page can start from. */
-    suspend fun understands(text: String): Boolean {
+    /**
+     * The page that [text] is a request for: of an automation or a command with when and what, or of a command that was
+     * not understood to its end ("כשאני אומר לילה טוב"), which goes on there by hand. Null for anything else.
+     */
+    suspend fun pageFor(text: String): AutomationEditRoute? {
         val parts = runCatching { graph.engine.draft(text) }.getOrNull()
-        return parts?.trigger != null && parts.steps.isNotEmpty()
+        if (parts?.trigger != null && parts.steps.isNotEmpty()) return AutomationEditRoute(idea = text)
+        val asked = runCatching { graph.engine.step(text) }.getOrNull()?.step?.takeIf { it.call == NEW_COMMAND }
+        return asked?.let { AutomationEditRoute(command = it.args.text("phrase").orEmpty()) }
     }
 
     fun setEnabled(id: String, enabled: Boolean) {
         graph.appScope.launch { graph.automationManager.setEnabled(id, enabled) }
     }
 
-    /** "השהיית הכול": while on, a trigger that fires runs nothing. */
+    /** "השהיית האוטומציות": while on, a trigger that fires runs nothing. What is said to the assistant still does. */
     fun setPaused(paused: Boolean) {
         graph.appScope.launch { graph.settings.setAutomationsPaused(paused) }
     }
@@ -99,5 +105,8 @@ class AutomationsViewModel(private val graph: AppGraph) : ViewModel() {
     private companion object {
         /** How many runs the log shows. */
         const val LOG = 200
+
+        /** The tool of core.assistant that "כשאני אומר…" without something to do is read as. */
+        const val NEW_COMMAND = "action.create"
     }
 }

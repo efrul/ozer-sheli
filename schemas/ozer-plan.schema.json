@@ -52,7 +52,7 @@
     },
     "args": {
       "type": "object",
-      "description": "Arguments by param name: literal JSON values, or strings with {templates}. A string that is one whole template keeps the value's type. Entity params (contact, app, place, list) take {\"query\": \"spoken text\"} or a plain string.",
+      "description": "Arguments by param name: literal JSON values, or strings with {templates}. A string that is one whole template keeps the value's type. Entity params (contact, app, place, list) take {\"query\": \"spoken text\"} or a plain string. Params of a time, a date or a datetime also take {\"said\": \"בעוד שעה\"}: words that are read when the plan runs (plan-ir.md §3.1).",
       "propertyNames": { "$ref": "#/$defs/name" }
     },
     "call": {

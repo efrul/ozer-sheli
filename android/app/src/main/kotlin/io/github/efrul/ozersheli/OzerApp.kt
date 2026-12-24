@@ -4,6 +4,7 @@ import android.app.Application
 import io.github.efrul.ozersheli.alerts.Alerts
 import io.github.efrul.ozersheli.automations.AutomationNotifications
 import io.github.efrul.ozersheli.automations.ListeningService
+import io.github.efrul.ozersheli.platform.Screens
 import io.github.efrul.ozersheli.stopwatch.StopwatchNotifier
 import io.github.efrul.ozersheli.updates.AndroidUpdateNotifier
 import io.github.efrul.ozersheli.widgets.WidgetDependencies
@@ -29,11 +30,13 @@ class OzerApp :
         graph = AppGraph(this)
         // Read before the first window needs it.
         graph.appearance
+        graph.screens.follow(this)
         graph.startEngine()
         // The installed apps' names, so that a name alone opens its app; installing or removing one reloads them.
         graph.appIndex.start(graph.appScope)
         Alerts.createChannels(this)
         AutomationNotifications.createChannel(this)
+        Screens.createChannel(this)
         ListeningService.createChannel(this)
         StopwatchNotifier.createChannel(this)
         AndroidUpdateNotifier.createChannel(this)

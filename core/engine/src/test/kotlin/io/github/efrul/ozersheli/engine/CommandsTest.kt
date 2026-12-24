@@ -10,6 +10,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.Clock
@@ -49,6 +51,7 @@ class CommandsTest {
     private val lacking = "כשאני אומר חלב תזכירו לי"
     private val unread = "כשאני אומר לילה טוב תעשו קסם"
     private val arriving = "כשאני אומר שלום ומגיע הביתה תדליקו את הפנס"
+    private val words = "כשאני אומר לילה טוב"
 
     private val saved = mutableListOf<Pair<Plan, AutomationText>>()
     private val sink = object : AutomationSink {
@@ -60,7 +63,7 @@ class CommandsTest {
     private val torchOff = interpretation("torch.set", "state" to SlotValue.Enum("off", "תכבו"))
     private val engine = DefaultAssistantEngine(
         TableRecognizer(
-            single = listOf(whole, lacking, unread, arriving).associateWith(::newCommand),
+            single = listOf(whole, lacking, unread, arriving, words).associateWith(::newCommand),
             compound = mapOf(
                 whole to command("לילה טוב", torchOff),
                 lacking to command(
@@ -70,6 +73,8 @@ class CommandsTest {
                 arriving to command("שלום", torchOff).copy(
                     trigger = interpretation("trigger.location.arrive", "place" to SlotValue.Text("הביתה")),
                 ),
+                // Only the words of a command, the last of which is a little like a request.
+                words to command("לילה", torchOff.copy(score = 0.67)),
             ),
         ),
         EngineFixtures.registry(),
@@ -99,12 +104,14 @@ class CommandsTest {
 
     @Test
     fun `a command that is not understood to its end opens to be written by hand`() = runTest {
-        for (request in listOf(lacking, unread, arriving)) {
+        for (request in listOf(lacking, unread, arriving, words)) {
             val answer = assertInstanceOf(Response.Done::class.java, engine.handle(Request(request)))
             assertEquals("פתחתי פקודה חדשה: ${request.removePrefix("כשאני אומר ")}", answer.say)
         }
-        assertEquals(3, opened.calls.size)
+        assertEquals(4, opened.calls.size)
         assertTrue(saved.isEmpty())
+        assertNotNull(engine.draft(whole), "a page is filled from one that is")
+        assertNull(engine.draft(words))
     }
 
     @Test

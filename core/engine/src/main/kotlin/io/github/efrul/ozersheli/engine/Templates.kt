@@ -133,6 +133,13 @@ class Template private constructor(val text: String, private val parts: List<Par
             e
         }
 
+        /** [text] as a template that says just that, braces and all: for a value the app itself puts into a plan. */
+        fun literal(text: String): String = text.replace("{", "{{").replace("}", "}}")
+
+        /** What the template [text] says without anything to fill in; null when it has placeholders or is broken. */
+        fun plain(text: String): String? = runCatching { parse(text) }.getOrNull()
+            ?.takeIf { it.placeholders.isEmpty() }?.parts?.joinToString("") { (it as Literal).text }
+
         /** True when [text] has no placeholders, so rendering would return it unchanged (braces aside). */
         fun isPlain(text: String): Boolean = '{' !in text && '}' !in text
 

@@ -181,8 +181,14 @@ class LearnedLayerTest {
 
     @Test
     fun `the engine offers what the layer guessed`() = runTest {
-        val asked = answer(EARLY) as Response.DidYouMean
-        assertEquals("alarm.set", asked.options.first().toolId)
+        assertEquals("alarm.set", answer(EARLY).offered())
+    }
+
+    /** The tool that is asked about first. With no other that may have been meant, the question is about it alone. */
+    private fun Response.offered(): String? = when (this) {
+        is Response.DidYouMean -> options.first().toolId
+        is Response.NeedsConfirmation -> card?.toolId
+        else -> null
     }
 
     @Test
@@ -192,7 +198,7 @@ class LearnedLayerTest {
         for (text in coffee) assertFalse(text, answer(text) is Response.Done)
         install()
         for (text in coffee) {
-            assertEquals(text, "coffee.make", (answer(text) as Response.DidYouMean).options.first().toolId)
+            assertEquals(text, "coffee.make", answer(text).offered())
         }
     }
 

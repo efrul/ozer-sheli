@@ -20,16 +20,18 @@ object SpeechHints {
     const val MAX_CONTACTS = 50
 
     /**
-     * The hints, in this order until there are [max]: list names (few, and all of them asked for by name), saved
-     * places, contacts (at most [MAX_CONTACTS]) and app names. Blank and repeated names are left out.
+     * The hints, in this order until there are [max]: what the user made to be said, whole ([own]: commands and
+     * actions), list names (few, and all of them asked for by name), saved places, contacts (at most [MAX_CONTACTS]) and
+     * app names. Blank and repeated names are left out.
      */
     fun merge(
-        lists: List<String>,
+        own: List<String> = emptyList(),
+        lists: List<String> = emptyList(),
         places: List<String> = emptyList(),
         contacts: List<String> = emptyList(),
         apps: List<String> = emptyList(),
         max: Int = MAX,
-    ): List<String> = (lists + places + contacts.take(MAX_CONTACTS) + apps)
+    ): List<String> = (own + lists + places + contacts.take(MAX_CONTACTS) + apps)
         .map { it.trim() }
         .filter { it.isNotEmpty() }
         .distinct()

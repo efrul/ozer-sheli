@@ -69,20 +69,21 @@ data object HistoryRoute
 @Serializable
 data object AutomationsRoute
 
-/** The page of a new automation (U18), filled from [idea], a sentence or a ready idea (U44), when it starts from one. */
+/**
+ * The page of a new automation (U18), filled from [idea], a sentence or a ready idea (U44), when it starts from one.
+ * With [command] it is a new command of the user's own (docs/platform/automation.md §3.2): what followed "כשאני אומר",
+ * or "" for an empty one.
+ */
 @Serializable
-data class AutomationEditRoute(val idea: String? = null)
+data class AutomationEditRoute(val idea: String? = null, val command: String? = null)
 
 /** The page of one automation, to see and to change it. */
 @Serializable
 data class AutomationRoute(val id: String)
 
-/**
- * The editor of a personal action (U17); without [id], a new one. [said] is what followed "כשאני אומר" (U57): a name
- * and a request, for the new action.
- */
+/** The editor of a personal action (U17); without [id], a new one. */
 @Serializable
-data class ActionEditRoute(val id: String? = null, val said: String? = null)
+data class ActionEditRoute(val id: String? = null)
 
 /** Stopwatch and timers (screens.md §16), on [tab]: 0 the stopwatch, 1 the timers. */
 @Serializable

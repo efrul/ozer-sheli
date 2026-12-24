@@ -20,6 +20,14 @@ lexicon:
         fut: [תעשה, תעשי, תעשו]
         imp: [עשה, עשי, עשו]
         inf: [לעשות]
+      give_light:                       # "תאיר לי"
+        fut: [תאיר, תאירי, תאירו]
+        imp: [האר, האירי, האירו]
+        inf: [להאיר]
+      move_over:                        # "תעבור לרטט"
+        fut: [תעבור, תעברי, תעברו]
+        imp: [עבור, עברי]
+        inf: [לעבור]
     rules:
       torch_word: "(פנס|הפנס|פלאש|פלאשלייט|פלאש לייט|אור הפנס|flashlight)"
       volume_word: "(עוצמה|עוצמת קול|עוצמת שמע|ווליום|וולום|קול|סאונד)"
@@ -111,6 +119,86 @@ lists:
       he: [התראות]
     - id: apps
       he: [אפליקציות, יישומים]
+  # The screens of the phone's settings, for `settings.open`: those of PhoneSetting in the app, with the same ids.
+  settings_screen:
+    - id: settings
+      he: [טלפון, מכשיר, פלאפון, סמארטפון, מערכת, אנדרואיד]
+    - id: wifi
+      he: [וויפי, ווי פיי, וויי פיי, wifi, אינטרנט אלחוטי, רשת אלחוטית]
+    - id: bluetooth
+      he: [בלוטות׳, בלוטוס, בלוטוט, bluetooth]
+    - id: internet
+      he: [אינטרנט, נתונים, גלישה, רשת, רשתות, חיבורים, נתונים סלולריים, נתונים ניידים]
+    - id: data_usage
+      he: [שימוש בנתונים, צריכת נתונים, חבילת גלישה]
+    - id: airplane
+      he: [מצב טיסה, מצב מטוס]
+    - id: hotspot
+      he: [נקודה חמה, נקודה חמה ניידת, נקודת גישה, נקודת גישה ניידת, hotspot, הוטספוט, הוט ספוט, שיתוף אינטרנט]
+    - id: nfc
+      he: [nfc, אן אף סי]
+    - id: payment
+      he: [תשלום, תשלומים, תשלום ללא מגע, תשלום בטלפון]
+    - id: vpn
+      he: [vpn, וי פי אן, ווי פי אן, רשת פרטית]
+    - id: sim
+      he: [סים, כרטיס סים, רשת סלולרית, רשת ניידת, sim]
+    - id: cast
+      he: [שידור מסך, שידור למסך, שיקוף מסך, cast, קאסט]
+    - id: volume
+      he: [עוצמות, עוצמת קול, עוצמת שמע, ווליום]
+    - id: sound
+      he: [צליל, צלילים, צלצול, רינגטון, סאונד, רטט, צלילים ורטט, סאונד ורטט]
+    - id: do_not_disturb
+      he: [נא לא להפריע, לא להפריע, do not disturb, dnd]
+    - id: notifications
+      he: [התראות, נוטיפיקציות]
+    - id: display
+      he: [תצוגה, מסך, בהירות, זמן כיבוי המסך, גודל הטקסט, גודל הגופן]
+    - id: dark_mode
+      he: [מצב כהה, ערכת נושא כהה, dark mode]
+    - id: night_light
+      he: [אור לילה, מסנן אור כחול, night light]
+    - id: wallpaper
+      he: [רקע, רקעים, טפט, רקע המסך, תמונת רקע]
+    - id: home_app
+      he: [מסך הבית, משגר, לאנצ׳ר, launcher]
+    - id: battery
+      he: [סוללה, בטריה]
+    - id: battery_saver
+      he: [חיסכון בסוללה, חסכון בסוללה, מצב חיסכון, חיסכון בחשמל, חיסכון, חסכון]
+    - id: storage
+      he: [אחסון, שטח אחסון, זיכרון, נפח]
+    - id: apps
+      he: [אפליקציות, יישומים]
+    - id: default_apps
+      he: [אפליקציות ברירת מחדל, ברירות מחדל, ברירת מחדל]
+    - id: location
+      he: [מיקום, gps, ג׳י פי אס]
+    - id: security
+      he: [אבטחה, נעילה, מסך נעילה, נעילת מסך, סיסמה, קוד נעילה, טביעת אצבע]
+    - id: privacy
+      he: [פרטיות, הרשאות]
+    - id: accounts
+      he: [חשבונות, חשבון, סנכרון]
+    - id: accessibility
+      he: [נגישות]
+    - id: keyboard
+      he: [מקלדת, מקלדות]
+    - id: language
+      he: [שפה, שפות]
+    - id: speech
+      he: [הקראה, הקראת טקסט, טקסט לדיבור, tts]
+    - id: date
+      he: [תאריך ושעה, תאריך, שעה, שעון, אזור זמן]
+    - id: print
+      he: [הדפסה, מדפסת, מדפסות]
+    - id: developer
+      he: [מפתחים, אפשרויות מפתחים, אפשרויות למפתחים, מצב מפתחים, developer options]
+    - id: update
+      he: [עדכון, עדכונים, עדכון מערכת, עדכוני מערכת, עדכון תוכנה, עדכוני תוכנה]
+    - id: about
+      he: [אודות, אודות הטלפון, מידע על הטלפון, על הטלפון]
   # The switches that a name alone turns over (U8, U56): "וויפי" switches Wi-Fi, "מצב כהה" dark mode. Not "מיקום" or
   # "אינטרנט" alone, which ask where the phone is and what the web says.
   switch:
@@ -155,7 +243,7 @@ tools:
         - "{state} עם <torch_word>"
         - "~make_light [לי] אור"
         - "~give [לי] אור"
-        - "(האר|האירי|האירו|תאיר|תאירי|תאירו|להאיר) [לי]"
+        - "~give_light [לי]"
         - "(אני צריך|צריך|אני צריכה) (פנס|אור) [מהפנס]"
         # Asking for it says "on", even with no verb; only the name alone switches it over (torch.toggle).
         - "(אפשר|אני רוצה|תן לי|תני לי|תנו לי) [את] <torch_word>"
@@ -388,9 +476,9 @@ tools:
   - id: settings.open
     kind: action
     name: { he: "הגדרות" }
-    description: { he: "פותח לוח הגדרות (וויפי, בלוטות', מיקום…). אנדרואיד לא מאפשר להדליק וויפי או בלוטות' ישירות, ולכן נפתח הלוח." }
+    description: { he: "פותח מסך של הגדרות הטלפון (וויפי, בלוטות', מיקום, נגישות, מקלדת, אבטחה…), בלי לשנות דבר. הדלקה וכיבוי הם setting.switch." }
     params:
-      setting: { type: enum, list: setting, required: true, ask: { he: "איזו הגדרה לפתוח?" } }
+      setting: { type: enum, list: settings_screen, required: true, ask: { he: "איזו הגדרה לפתוח?" } }
     run:
       builtin: settings.open
       args: { panel: "{setting}" }
@@ -399,8 +487,9 @@ tools:
       he: "פתחתי את ההגדרות."
     sentences:
       he:
-        - "~open [את] הגדרות [של] {setting}"
-        - "הגדרות {setting}"
+        - "~open [את] הגדרות [של|ל] {setting}"
+        - "הגדרות [של|ל] {setting}"
+        - "(איפה|איך (מגיעים|נכנסים|מגיע|מגיעה|נכנס|נכנסת) ל) הגדרות [של|ל] {setting}"
     examples:
       - text: "תפתח הגדרות בלוטות׳"
         params: { setting: bluetooth }
@@ -416,6 +505,18 @@ tools:
       - "תפתחי הגדרות אפליקציות"
       - text: "תפתח את הגדרות הנקודה החמה"
         params: { setting: hotspot }
+      - text: "הגדרות נגישות"
+        params: { setting: accessibility }
+      - text: "תפתחי לי את הגדרות המקלדת"
+        params: { setting: keyboard }
+      - text: "איך מגיעים להגדרות של ה-VPN"
+        params: { setting: vpn }
+      - text: "תפתח הגדרות צלצול"
+        params: { setting: sound }
+      - text: "איפה ההגדרות של נא לא להפריע"
+        params: { setting: do_not_disturb }
+      - text: "תפתחו את ההגדרות של הטלפון"
+        params: { setting: settings }
     negatives:
       - "תדליק את הפנס"
       - "כמה סוללה יש לי"
@@ -657,7 +758,7 @@ tools:
         - "{mode} [את] (הצלצול|הצלצולים|הרינגטון) [של <phone_word>]"
         - "~mute [את] <phone_word> [(ל|על) [מצב] שקט]"
         - "(על|ל){mode}"
-        - "(תעבור|תעברי|תעברו|עבור|עברי|לעבור) (ל|על){mode}"
+        - "~move_over (ל|על){mode}"
         - "(שקט|סיילנט)"
     examples:
       - text: "תעביר לשקט"

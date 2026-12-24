@@ -5,15 +5,19 @@ import org.junit.Test
 
 class SpeechHintsTest {
     @Test
-    fun `hints are lists, places, contacts and apps, without repeats, up to the limit`() {
+    fun `hints are the user's own commands, lists, places, contacts and apps, without repeats, up to the limit`() {
         // U77: only list names were given, and contacts, apps and stations were misheard.
         val hints = SpeechHints.merge(
+            own = listOf("לילה טוב", "אנחנו יוצאים"),
             lists = listOf("קניות", "סידורים"),
             places = listOf("הבית"),
             contacts = listOf("אורי לוינסון", "קניות", "  "),
             apps = listOf("מובידוס", "אורי לוינסון"),
         )
-        assertEquals(listOf("קניות", "סידורים", "הבית", "אורי לוינסון", "מובידוס"), hints)
+        assertEquals(
+            listOf("לילה טוב", "אנחנו יוצאים", "קניות", "סידורים", "הבית", "אורי לוינסון", "מובידוס"),
+            hints,
+        )
 
         val many = SpeechHints.merge(
             lists = listOf("קניות"),

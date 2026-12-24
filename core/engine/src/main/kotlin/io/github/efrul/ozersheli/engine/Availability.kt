@@ -93,6 +93,36 @@ class Availability(
             .map { BuiltinCall(it.call, it.args) }
     }
 
+    /**
+     * Whether [toolId] surely opens a screen of another app or of the phone here, asked as [calls] is: while nobody
+     * looks at the assistant, Android does not let it (docs/platform/automation.md §6).
+     */
+    fun opensScreen(
+        toolId: String,
+        chosen: Map<String, String> = emptyMap(),
+        params: Map<String, JsonElement> = emptyMap(),
+    ): Boolean = opensScreen(toolId, chosen, params.mapValues { (_, value) -> Values.fromJson(value) }, emptySet())
+
+    private fun opensScreen(
+        toolId: String,
+        chosen: Map<String, String>,
+        args: Map<String, Any?>,
+        visited: Set<String>,
+    ): Boolean {
+        val tool = registry.tool(toolId)?.tool
+        if (tool == null || toolId in visited) return false
+        val run = tool.run
+        run.intent?.let { return it.target == IntentTargetKind.ACTIVITY }
+        run.builtin?.let { return registry.builtins[it]?.opensScreen == true }
+        val steps = run.steps.orEmpty()
+        val choices = tool.params.filterValues { it.list != null }.keys
+            .mapNotNull { param -> choice(toolId, param, chosen)?.let { param to it } }.toMap()
+        val scope = scopeOf(tool, choices + args)
+        return steps.any { step ->
+            step.runsIf(scope, steps) == true && opensScreen(step.call, chosen, args(step, scope), visited + toolId)
+        }
+    }
+
     /** What [param] of [toolId] is when the request does not say: what was kept, or the default. */
     private fun choice(toolId: String, param: String, chosen: Map<String, String>): String? {
         val found = registry.tool(toolId) ?: return null

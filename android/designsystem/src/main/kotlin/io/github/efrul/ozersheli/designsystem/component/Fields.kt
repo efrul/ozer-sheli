@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -23,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -31,9 +33,14 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.efrul.ozersheli.designsystem.theme.OzerTheme
@@ -166,6 +173,79 @@ fun GroupFieldRow(
                     }
                     field()
                 }
+            }
+        },
+    )
+}
+
+/**
+ * A line of a form with many of them, as a row of a [RowGroup]: its [label] stays over what is written, and [example]
+ * shows what is written there. What is written is for a machine to read (a package, a link), so it goes from left to
+ * right, under the label. [trailing] is a button at the end of the row.
+ */
+@Composable
+fun GroupCodeRow(
+    value: String,
+    label: String,
+    onChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    example: String = "",
+    keyboardType: KeyboardType = KeyboardType.Uri,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val colors = MaterialTheme.colorScheme
+    val style = rowTitleStyle.copy(
+        color = colors.onSurface,
+        textDirection = TextDirection.Ltr,
+        textAlign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextAlign.Right else TextAlign.Left,
+    )
+    BasicTextField(
+        value = value,
+        onValueChange = { onChange(it.replace('\n', ' ')) },
+        textStyle = style,
+        cursorBrush = SolidColor(colors.primary),
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.None,
+            autoCorrectEnabled = false,
+            keyboardType = keyboardType,
+            imeAction = ImeAction.Next,
+        ),
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics { contentDescription = label },
+        decorationBox = { field ->
+            Row(
+                modifier = Modifier
+                    .background(colors.surfaceContainer, RoundedCornerShape(OzerTheme.shapes.segmentInner))
+                    .heightIn(min = OzerTheme.spacing.listItemMinHeight)
+                    .padding(start = 18.dp, end = if (trailing == null) 18.dp else 6.dp)
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        label,
+                        style = rowDetailStyle,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.clearAndSetSemantics {},
+                    )
+                    Box(Modifier.fillMaxWidth()) {
+                        if (value.isEmpty()) {
+                            Text(
+                                example,
+                                style = style,
+                                color = colors.outline,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clearAndSetSemantics {},
+                            )
+                        }
+                        field()
+                    }
+                }
+                trailing?.invoke()
             }
         },
     )

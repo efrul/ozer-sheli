@@ -41,6 +41,9 @@ enum class Access(val permission: String, @StringRes val label: Int, @DrawableRe
     ),
     WRITE_SETTINGS(Manifest.permission.WRITE_SETTINGS, R.string.access_write_settings, OzerIcons.Brightness),
     READ_NOTIFICATIONS(AndroidNotifications.ACCESS, R.string.access_read_notifications, OzerIcons.Notifications),
+
+    /** Only for the screens that an automation opens by itself ([Screens]). */
+    OVERLAY(Manifest.permission.SYSTEM_ALERT_WINDOW, R.string.access_overlay, OzerIcons.OpenInNew),
     ;
 
     /** Whether the app has it now. */
@@ -54,6 +57,8 @@ enum class Access(val permission: String, @StringRes val label: Int, @DrawableRe
 
         NOTIFICATIONS -> capabilities.canPostNotifications()
 
+        OVERLAY -> Settings.canDrawOverlays(context)
+
         else -> capabilities.hasPermission(permission)
     }
 
@@ -62,6 +67,7 @@ enum class Access(val permission: String, @StringRes val label: Int, @DrawableRe
         DO_NOT_DISTURB -> Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
         WRITE_SETTINGS -> Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + context.packageName))
         READ_NOTIFICATIONS -> AndroidNotifications.accessIntent(context)
+        OVERLAY -> Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + context.packageName))
         else -> null
     }
 

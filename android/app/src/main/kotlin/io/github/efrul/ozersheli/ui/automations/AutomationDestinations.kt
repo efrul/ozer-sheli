@@ -39,8 +39,9 @@ fun AutomationsDestination(graph: AppGraph, nav: NavController) {
         graph,
         onTyped = { text ->
             scope.launch {
-                if (vm.understands(text)) {
-                    nav.navigate(AutomationEditRoute(idea = text))
+                val page = vm.pageFor(text)
+                if (page != null) {
+                    nav.navigate(page)
                 } else {
                     // What was written stays, to be fixed.
                     host?.controller?.on(AddBarEvent.TextChange(text))
@@ -73,6 +74,7 @@ fun AutomationsDestination(graph: AppGraph, nav: NavController) {
                 onPause = vm::setPaused,
                 onListen = vm::setListenInBackground,
                 onNew = { nav.navigate(AutomationEditRoute()) },
+                onNewCommand = { nav.navigate(AutomationEditRoute(command = "")) },
                 onIdea = { nav.navigate(AutomationEditRoute(idea = it)) },
                 onMessageShown = vm::messageShown,
                 onBack = { nav.navigateUp() },
@@ -84,10 +86,15 @@ fun AutomationsDestination(graph: AppGraph, nav: NavController) {
     )
 }
 
-/** The page of automation [id], or of a new one, empty or from a [sentence]. */
+/** The page of automation [id], or of a [new] one. */
 @Composable
-fun AutomationPageDestination(graph: AppGraph, nav: NavController, id: String? = null, sentence: String? = null) {
-    val vm = viewModel(key = "automation-$id-$sentence") { AutomationPageViewModel(graph, id, sentence) }
+fun AutomationPageDestination(
+    graph: AppGraph,
+    nav: NavController,
+    id: String? = null,
+    new: AutomationEditRoute = AutomationEditRoute(),
+) {
+    val vm = viewModel(key = "automation-$id-$new") { AutomationPageViewModel(graph, id, new.idea, new.command) }
     val state by vm.state.collectAsStateWithLifecycle()
     val grant = rememberAccessRequest(onAnswer = vm::refresh)
     val context = LocalContext.current
@@ -100,11 +107,13 @@ fun AutomationPageDestination(graph: AppGraph, nav: NavController, id: String? =
     AutomationScreen(
         state = state,
         name = vm.name,
+        ways = vm.ways.orEmpty(),
         actions = remember(vm, nav, grant, locate) {
             AutomationActions(
                 onBack = { nav.navigateUp() },
                 onName = vm::rename,
                 onEnabled = vm::setEnabled,
+                onWay = vm::setWay,
                 onTrigger = vm::setTrigger,
                 onCondition = vm::setCondition,
                 onRemoveCondition = vm::removeCondition,
@@ -113,6 +122,8 @@ fun AutomationPageDestination(graph: AppGraph, nav: NavController, id: String? =
                 onRemoveStep = vm::removeStep,
                 onTryStep = vm::tryStep,
                 onRestore = vm::setRestore,
+                onNotify = vm::setNotify,
+                onAskFirst = vm::setAskFirst,
                 onGrant = grant,
                 onSavePlace = vm::savePlace,
                 places = PlaceActions(locate = locate, onMap = { showOnMap(context, it) }),
@@ -122,6 +133,7 @@ fun AutomationPageDestination(graph: AppGraph, nav: NavController, id: String? =
                 onPin = vm::pin.takeIf { vm.canPin },
                 onDelete = vm::delete,
                 preview = vm::preview,
+                picks = graph.appPicks(),
             )
         },
         messages = vm.messages,

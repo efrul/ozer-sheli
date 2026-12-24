@@ -5,6 +5,7 @@ import io.github.efrul.ozersheli.engine.BuiltinContext
 import io.github.efrul.ozersheli.engine.BuiltinResult
 import io.github.efrul.ozersheli.platform.DeviceActions
 import io.github.efrul.ozersheli.platform.RootShell
+import io.github.efrul.ozersheli.platform.Screens
 import io.github.efrul.ozersheli.platform.SecureWriter
 import io.github.efrul.ozersheli.platform.SwitchStates
 
@@ -21,7 +22,7 @@ class DeviceToggle(
     private val root: RootShell,
     private val secure: SecureWriter,
     private val rootEnabled: suspend () -> Boolean,
-    private val openPanel: suspend (String) -> Boolean,
+    private val openPanel: suspend (String) -> Screens.Opened,
     private val states: SwitchStates = SwitchStates { null },
 ) : Builtin {
     override val id = "device.toggle"
@@ -36,11 +37,20 @@ class DeviceToggle(
             TOGGLE -> now?.not() ?: true
             else -> return BuiltinResult.fail("device.toggle: missing on")
         }
+        // Whether the panel waits for a tap: an automation may not open one by itself.
+        var waiting = false
+        suspend fun panel(): Boolean {
+            if (context.dryRun) return true
+            val opened = openPanel(setting)
+            waiting = opened == Screens.Opened.BY_TAP
+            return opened != Screens.Opened.NO
+        }
+
         val action = DeviceActions.ALL[setting]
         val secureName = action?.secure
         val command = action?.root
         val via = when {
-            toggle && now == null -> if (context.dryRun || openPanel(setting)) PANEL else return noPanel()
+            toggle && now == null -> if (panel()) PANEL else return noPanel()
 
             secureName != null && secure.granted() -> {
                 if (!context.dryRun && !secure.putSecureInt(secureName, if (on) 1 else 0)) {
@@ -58,7 +68,7 @@ class DeviceToggle(
                 ROOT
             }
 
-            context.dryRun || openPanel(setting) -> PANEL
+            panel() -> PANEL
 
             else -> return noPanel()
         }
@@ -79,6 +89,7 @@ class DeviceToggle(
                 label?.let { put("label", it) }
                 put("text", text)
             },
+            waiting = waiting,
         )
     }
 

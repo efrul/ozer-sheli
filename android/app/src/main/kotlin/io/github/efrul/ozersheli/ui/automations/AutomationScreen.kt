@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.efrul.ozersheli.R
 import io.github.efrul.ozersheli.assist.words
+import io.github.efrul.ozersheli.automations.SaidCommands
 import io.github.efrul.ozersheli.data.prefs.SavedPlace
 import io.github.efrul.ozersheli.designsystem.component.GroupRow
 import io.github.efrul.ozersheli.designsystem.component.GroupSwitchRow
@@ -92,6 +93,8 @@ class AutomationActions(
     val onBack: () -> Unit = {},
     val onName: (String) -> Unit = {},
     val onEnabled: (Boolean) -> Unit = {},
+    /** The way at an index to say the command. */
+    val onWay: (Int, String) -> Unit = { _, _ -> },
     val onTrigger: (PlanCall) -> Unit = {},
     val onCondition: (Int?, ConditionNode) -> Unit = { _, _ -> },
     val onRemoveCondition: (Int) -> Unit = {},
@@ -101,6 +104,8 @@ class AutomationActions(
     val onRemoveStep: (Int) -> Unit = {},
     val onTryStep: (Int) -> Unit = {},
     val onRestore: (Boolean) -> Unit = {},
+    val onNotify: (Boolean) -> Unit = {},
+    val onAskFirst: (Boolean) -> Unit = {},
     val onGrant: (Access) -> Unit = {},
     /** Saves the place the phone is at as the one the trigger waits for. */
     val onSavePlace: () -> Unit = {},
@@ -114,10 +119,12 @@ class AutomationActions(
     val onPin: ((ShortcutIcon) -> Unit)? = null,
     val onDelete: () -> Unit = {},
     val preview: Preview = { null },
+    /** What a step can open in other apps. */
+    val picks: AppPicks = AppPicks(),
 )
 
-/** The panel that is open over the page: what is picked, and which part it changes. */
-private data class Picking(val what: What, val index: Int? = null) {
+/** The panel that is open over the page: what is picked, which part it changes, and the words it starts from. */
+private data class Picking(val what: What, val index: Int? = null, val start: String = "") {
     enum class What { WHEN, IF, DO, CONDITION, STEP }
 }
 
@@ -125,6 +132,8 @@ private data class Picking(val what: What, val index: Int? = null) {
  * One automation (docs/design/screens.md §7), on the same page to see and to change: its name, its switch, "מתי",
  * "רק אם", "מה לעשות", "בסיום", and how its last runs went. A tap on a part changes it; "שמירה" comes in the place of
  * "הרצה עכשיו" once something did, and leaving then asks. A new one starts here too, without a switch and runs.
+ *
+ * A command has the ways to say it ([ways]) in the place of its name and of "מתי": they are both.
  */
 @Composable
 fun AutomationScreen(
@@ -132,14 +141,19 @@ fun AutomationScreen(
     name: String,
     actions: AutomationActions,
     modifier: Modifier = Modifier,
+    ways: List<String> = emptyList(),
     messages: Flow<String> = emptyFlow(),
 ) {
     var picking by remember { mutableStateOf<Picking?>(null) }
     var leaving by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     var pinning by rememberSaveable { mutableStateOf(false) }
-    val changed = state.changed || !state.saved || name.trim() != state.name
-    val back = { if (changed && state.complete && !state.gone) leaving = true else actions.onBack() }
+    val command = state.command
+    val said = remember(ways) { SaidCommands.phrases(SaidCommands.trigger(ways)) }
+    val changed = state.changed || !state.saved ||
+        (if (command) said != state.phrases else name.trim() != state.name)
+    val complete = state.complete && (!command || said.isNotEmpty())
+    val back = { if (changed && complete && !state.gone) leaving = true else actions.onBack() }
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(messages) {
         messages.collect { message ->
@@ -151,13 +165,18 @@ fun AutomationScreen(
     Scaffold(
         modifier = modifier,
         topBar = {
-            OzerTopBar(title = "", onBack = back) {
+            val title = when {
+                state.loading || !command -> ""
+                state.saved -> stringResource(R.string.create_command)
+                else -> stringResource(R.string.command_new)
+            }
+            OzerTopBar(title = title, onBack = back) {
                 when {
                     state.loading || state.gone -> Unit
 
                     changed -> Button(
                         onClick = { actions.onSave(false) },
-                        enabled = state.complete && !state.saving,
+                        enabled = complete && !state.saving,
                         modifier = Modifier.padding(end = if (state.saved) 0.dp else 10.dp),
                     ) { Text(stringResource(R.string.action_save)) }
 
@@ -182,7 +201,7 @@ fun AutomationScreen(
 
             state.gone -> EmptyState(
                 icon = OzerIcons.Delete,
-                title = stringResource(R.string.automation_gone),
+                title = stringResource(if (command) R.string.command_gone else R.string.automation_gone),
                 body = "",
                 modifier = Modifier.padding(padding),
             )
@@ -196,7 +215,7 @@ fun AutomationScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(bottom = 24.dp),
             ) {
-                PageParts(state, name, actions, onPick = { picking = it })
+                PageParts(state, name, ways, actions, onPick = { picking = it })
             }
         }
     }
@@ -204,8 +223,9 @@ fun AutomationScreen(
         PagePanel(open, state, actions, onPick = { picking = it }, onDismiss = { picking = null })
     }
     if (pinning) {
+        val called = said.firstOrNull() ?: name.ifBlank { state.trigger?.piece?.text.orEmpty() }
         IconPanel(
-            chosen = IconGuess.of(name.ifBlank { state.trigger?.piece?.text.orEmpty() }) ?: ShortcutIcon.AUTOMATION,
+            chosen = IconGuess.of(called) ?: ShortcutIcon.AUTOMATION,
             onPick = { icon ->
                 pinning = false
                 actions.onPin?.invoke(icon)
@@ -216,6 +236,7 @@ fun AutomationScreen(
     if (leaving) {
         LeaveDialog(
             saved = state.saved,
+            command = command,
             onSave = {
                 leaving = false
                 actions.onSave(true)
@@ -229,6 +250,7 @@ fun AutomationScreen(
     }
     if (deleting) {
         DeleteDialog(
+            command = command,
             onDelete = {
                 deleting = false
                 actions.onDelete()
@@ -242,18 +264,26 @@ fun AutomationScreen(
 private fun ColumnScope.PageParts(
     state: AutomationPage,
     name: String,
+    ways: List<String>,
     actions: AutomationActions,
     onPick: (Picking) -> Unit,
 ) {
-    NameField(
-        name = name,
-        hint = state.trigger?.piece?.text ?: stringResource(R.string.automation_edit_new),
-        onName = actions.onName,
-    )
+    if (!state.command) {
+        NameField(
+            name = name,
+            hint = state.trigger?.piece?.text ?: stringResource(R.string.automation_edit_new),
+            onName = actions.onName,
+        )
+    }
     if (state.saved) EnabledBar(state, actions.onEnabled)
 
-    GroupTitle(stringResource(R.string.automation_page_when))
-    RowGroup { WhenRows(state, actions, onPick) }
+    if (state.command) {
+        val other = { onPick(Picking(Picking.What.WHEN)) }
+        CommandWords(ways, state.note, actions.onWay, onOther = other.takeIf { state.wasAutomation })
+    } else {
+        GroupTitle(stringResource(R.string.automation_page_when))
+        RowGroup { WhenRows(state, actions, onPick) }
+    }
 
     GroupTitle(stringResource(R.string.automation_page_if), note = stringResource(R.string.automation_page_optional))
     RowGroup {
@@ -289,14 +319,61 @@ private fun ColumnScope.PageParts(
                 onClick = { onPick(Picking(Picking.What.STEP, index)) },
             )
         }
-        AddRow(R.string.automation_add_do, first = state.trigger != null && state.steps.isEmpty()) {
+        state.unclear?.let { words ->
+            GroupRow(
+                title = stringResource(R.string.command_unclear, words),
+                detail = stringResource(R.string.command_unclear_how),
+                plainIcon = OzerIcons.Report,
+                tone = RowTone.ERROR,
+                onClick = { onPick(Picking(Picking.What.DO, start = words)) },
+            )
+        }
+        if (state.waitsForTap) {
+            GroupRow(
+                title = stringResource(R.string.automation_screen_waits),
+                detail = stringResource(R.string.automation_screen_waits_how),
+                plainIcon = OzerIcons.OpenInNew,
+                trailingIcon = OzerIcons.Forward,
+                onClick = { actions.onGrant(Access.OVERLAY) },
+            )
+        }
+        // One accent on the page: first when it comes, and then what it does.
+        val waiting = state.trigger != null && (!state.command || ways.any { it.isNotBlank() })
+        AddRow(R.string.automation_add_do, first = waiting && state.steps.isEmpty() && state.unclear == null) {
             onPick(Picking(Picking.What.DO))
         }
     }
 
-    state.end?.let { end ->
-        GroupTitle(stringResource(R.string.automation_page_end))
+    HowItRuns(state, actions)
+
+    if (state.runs.isNotEmpty()) {
+        GroupTitle(stringResource(R.string.automation_runs_title))
+        RowGroup { state.runs.forEach { RunItem(it) } }
+    }
+}
+
+/**
+ * How it runs: a command may ask before it does anything; an automation, which comes by itself, puts back what it
+ * changed once its trigger ends, and tells of every run.
+ */
+@Composable
+private fun ColumnScope.HowItRuns(state: AutomationPage, actions: AutomationActions) {
+    if (state.command) {
+        GroupTitle(stringResource(R.string.command_approval))
         RowGroup {
+            GroupSwitchRow(
+                title = stringResource(R.string.command_ask_first),
+                detail = stringResource(R.string.command_ask_first_body),
+                icon = OzerIcons.CheckCircle,
+                checked = state.askFirst,
+                onChange = actions.onAskFirst,
+            )
+        }
+        return
+    }
+    GroupTitle(stringResource(R.string.automation_page_end))
+    RowGroup {
+        state.end?.let { end ->
             GroupSwitchRow(
                 title = stringResource(R.string.automation_restore),
                 detail = if (end.stays.isEmpty()) {
@@ -309,11 +386,13 @@ private fun ColumnScope.PageParts(
                 onChange = actions.onRestore,
             )
         }
-    }
-
-    if (state.runs.isNotEmpty()) {
-        GroupTitle(stringResource(R.string.automation_runs_title))
-        RowGroup { state.runs.forEach { RunItem(it) } }
+        GroupSwitchRow(
+            title = stringResource(R.string.automation_notify),
+            detail = stringResource(R.string.automation_notify_body),
+            icon = OzerIcons.Reminder,
+            checked = state.notify,
+            onChange = actions.onNotify,
+        )
     }
 }
 
@@ -527,6 +606,9 @@ private fun PagePanel(
             },
             onWords = { actions.onWords(index, it) },
             onDismiss = onDismiss,
+            start = open.start,
+            current = index?.let { state.steps.getOrNull(it)?.step }?.let { PlanCall(it.call, it.args) },
+            picks = actions.picks,
         )
 
         Picking.What.STEP -> PartMenu(
@@ -597,15 +679,27 @@ private fun PartMenu(
 
 /** Leaving with changes that were not saved. */
 @Composable
-private fun LeaveDialog(saved: Boolean, onSave: () -> Unit, onDiscard: () -> Unit, onDismiss: () -> Unit) {
+private fun LeaveDialog(
+    saved: Boolean,
+    command: Boolean,
+    onSave: () -> Unit,
+    onDiscard: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val title = when {
+        saved -> R.string.automation_leave_title
+        command -> R.string.command_leave_new_title
+        else -> R.string.automation_leave_new_title
+    }
+    val body = when {
+        !saved -> R.string.automation_leave_new_body
+        command -> R.string.command_leave_body
+        else -> R.string.automation_leave_body
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text(stringResource(if (saved) R.string.automation_leave_title else R.string.automation_leave_new_title))
-        },
-        text = {
-            Text(stringResource(if (saved) R.string.automation_leave_body else R.string.automation_leave_new_body))
-        },
+        title = { Text(stringResource(title)) },
+        text = { Text(stringResource(body)) },
         confirmButton = { TextButton(onClick = onSave) { Text(stringResource(R.string.action_save)) } },
         dismissButton = {
             TextButton(onClick = onDiscard) { Text(stringResource(R.string.automation_leave_discard)) }
@@ -614,11 +708,13 @@ private fun LeaveDialog(saved: Boolean, onSave: () -> Unit, onDiscard: () -> Uni
 }
 
 @Composable
-private fun DeleteDialog(onDelete: () -> Unit, onDismiss: () -> Unit) {
+private fun DeleteDialog(command: Boolean, onDelete: () -> Unit, onDismiss: () -> Unit) {
+    val title = if (command) R.string.command_delete_title else R.string.automation_delete_title
+    val body = if (command) R.string.command_delete_body else R.string.automation_delete_body
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.automation_delete_title)) },
-        text = { Text(stringResource(R.string.automation_delete_body)) },
+        title = { Text(stringResource(title)) },
+        text = { Text(stringResource(body)) },
         confirmButton = { TextButton(onClick = onDelete) { Text(stringResource(R.string.action_delete)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )

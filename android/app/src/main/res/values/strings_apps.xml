@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What other apps and the phone's settings can be asked to do, as a step of an automation, a command or an action. -->
+<resources>
+    <!-- The screens of the phone's settings (PhoneSetting). -->
+    <string name="phone_settings">הגדרות הטלפון</string>
+    <!-- %1$s: one of the names below. -->
+    <string name="phone_setting_title">הגדרות: %1$s</string>
+    <string name="phone_wifi">וויפי</string>
+    <string name="phone_bluetooth">בלוטות׳</string>
+    <string name="phone_internet">אינטרנט ונתונים</string>
+    <string name="phone_data_usage">שימוש בנתונים</string>
+    <string name="phone_airplane">מצב טיסה</string>
+    <string name="phone_hotspot">נקודה חמה</string>
+    <string name="phone_nfc">NFC</string>
+    <string name="phone_payment">תשלום ללא מגע</string>
+    <string name="phone_vpn">VPN</string>
+    <string name="phone_sim">רשת סלולרית וסים</string>
+    <string name="phone_cast">שידור למסך</string>
+    <string name="phone_volume">עוצמות השמע</string>
+    <string name="phone_sound">צלילים ורטט</string>
+    <string name="phone_do_not_disturb">נא לא להפריע</string>
+    <string name="phone_notifications">התראות</string>
+    <string name="phone_display">תצוגה ובהירות</string>
+    <string name="phone_dark_mode">מצב כהה</string>
+    <string name="phone_night_light">אור לילה</string>
+    <string name="phone_wallpaper">רקע</string>
+    <string name="phone_home_app">אפליקציית מסך הבית</string>
+    <string name="phone_battery">סוללה</string>
+    <string name="phone_battery_saver">חיסכון בסוללה</string>
+    <string name="phone_storage">אחסון</string>
+    <string name="phone_apps">אפליקציות</string>
+    <string name="phone_default_apps">אפליקציות ברירת מחדל</string>
+    <string name="phone_location">מיקום</string>
+    <string name="phone_security">אבטחה ונעילה</string>
+    <string name="phone_privacy">פרטיות</string>
+    <string name="phone_accounts">חשבונות וסנכרון</string>
+    <string name="phone_accessibility">נגישות</string>
+    <string name="phone_keyboard">מקלדת</string>
+    <string name="phone_language">שפה</string>
+    <string name="phone_speech">הקראת טקסט</string>
+    <string name="phone_date">תאריך ושעה</string>
+    <string name="phone_print">הדפסה</string>
+    <string name="phone_developer">אפשרויות למפתחים</string>
+    <string name="phone_update">עדכון המערכת</string>
+    <string name="phone_about">על הטלפון</string>
+
+    <!-- Choosing what a step does in another app (AppPickers): the app, and then what it opens. -->
+    <string name="pick_app_title">איזו אפליקציה?</string>
+    <string name="pick_app_search">חיפוש אפליקציה</string>
+    <string name="pick_app_none">אין בטלפון אפליקציה בשם הזה</string>
+    <string name="pick_app_open">פתיחת האפליקציה</string>
+    <string name="pick_app_shortcuts">קיצורי דרך</string>
+    <!-- What the app makes a shortcut of: "צ׳אט" opens its list of chats, and the one that is touched is chosen. -->
+    <string name="pick_app_makers">בחירה מתוך האפליקציה</string>
+    <!-- %1$d: how many. -->
+    <string name="pick_app_screens">מסכים (%1$d)</string>
+    <string name="pick_app_screens_note">לא כל מסך נפתח מבחוץ. המשולש מנסה.</string>
+    <string name="pick_app_nothing">האפליקציה לא מציעה לאחרים קיצורי דרך או מסכים. אפשר לפתוח אותה.</string>
+    <string name="pick_app_only_home">האפליקציה נותנת את קיצור הדרך הזה רק למסך הבית</string>
+    <string name="pick_app_failed">האפליקציה לא פתחה את המסך הזה</string>
+    <string name="pick_try">ניסיון</string>
+    <string name="pick_setting_title">איזה מסך?</string>
+    <string name="pick_setting_search">חיפוש הגדרה</string>
+    <string name="pick_setting_none">אין הגדרה בשם הזה</string>
+
+    <!-- An intent that is written by hand (IntentForm), for whoever knows what these are. -->
+    <string name="pick_intent">אינטנט</string>
+    <string name="intent_about">לשימוש מתקדם, לפי התיעוד של האפליקציה. בשדה הנתונים אפשר להדביק קישור, או אינטנט שלם שמתחיל ב-intent:</string>
+    <string name="intent_label">שם (לא חובה)</string>
+    <string name="intent_screen">פתיחת מסך</string>
+    <string name="intent_broadcast">שידור</string>
+    <string name="intent_service">שירות</string>
+    <!-- The names in brackets are those of Android, as the documentation of apps gives them. -->
+    <string name="intent_action">פעולה (action)</string>
+    <string name="intent_data">קישור או נתונים (data)</string>
+    <string name="intent_app">אפליקציה (package)</string>
+    <string name="intent_part">מסך או רכיב (class)</string>
+    <string name="intent_more">עוד שדות</string>
+    <string name="intent_type">סוג הנתונים (MIME type)</string>
+    <string name="intent_categories">קטגוריות (categories)</string>
+    <string name="intent_flags">דגלים (flags)</string>
+    <string name="intent_extras">תוספות (extras)</string>
+    <string name="intent_extra_name">שם</string>
+    <string name="intent_extra_value">ערך</string>
+    <string name="intent_extra_add">הוספת ערך</string>
+    <string name="intent_extra_remove">הסרת הערך</string>
+    <string name="intent_extra_kind">סוג</string>
+    <string name="intent_extra_text">טקסט (String)</string>
+    <string name="intent_extra_int">מספר (int)</string>
+    <string name="intent_extra_long">מספר ארוך (long)</string>
+    <string name="intent_extra_float">עשרוני (float)</string>
+    <string name="intent_extra_double">עשרוני כפול (double)</string>
+    <string name="intent_extra_boolean">כן או לא (boolean)</string>
+    <!-- %1$s: the screen that it opens, with the name of its app. -->
+    <string name="intent_opens">ייפתח: %1$s</string>
+    <string name="intent_opens_nothing">אין בטלפון מסך שנפתח ככה</string>
+    <string name="intent_empty">צריך לפחות פעולה, נתונים או מסך</string>
+    <string name="intent_needs_app">למסך או לרכיב צריך גם את האפליקציה</string>
+    <string name="intent_bad_flags">אחד הדגלים לא מוכר</string>
+    <string name="intent_bad_number">אחד הערכים הוא לא מספר מהסוג שלו</string>
+
+    <!-- How such a step reads on the page of an automation. -->
+    <string name="automation_open">לפתוח את %1$s</string>
+    <string name="automation_open_screen">לפתוח: %1$s</string>
+    <string name="automation_open_setting">לפתוח הגדרות: %1$s</string>
+    <string name="automation_open_settings">לפתוח את הגדרות הטלפון</string>
+    <string name="automation_broadcast">לשלוח שידור: %1$s</string>
+    <string name="automation_service">להפעיל שירות: %1$s</string>
+    <!-- Under "מה לעשות" of an automation that opens a screen, while such a screen may not come up by itself. -->
+    <string name="automation_screen_waits">המסך ייפתח בנגיעה בהתראה</string>
+    <string name="automation_screen_waits_how">עם הרשאה להצגה מעל אפליקציות אחרות הוא ייפתח לבד</string>
+
+    <!-- A screen that an automation could not open by itself (Screens). -->
+    <string name="channel_screens">מסכים שמחכים לנגיעה</string>
+    <string name="channel_screens_description">כשאוטומציה פותחת מסך בזמן שהטלפון בשימוש אחר, אנדרואיד לא מאפשר לפתוח אותו לבד. נגיעה בהתראה פותחת אותו</string>
+    <!-- The text of the notification; the name of the automation comes after it: "נגיעה פותחת · כשמתחברים לרכב". -->
+    <string name="screen_waits_tap">נגיעה פותחת</string>
+</resources>

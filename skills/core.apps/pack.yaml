@@ -19,6 +19,13 @@ lexicon:
         imp: [הרץ, הריצי, הריצו]
         inf: [להריץ]
 
+lists:
+  # How an intent goes out; the ids are what Android calls them.
+  intent_kind:
+    - { id: screen, he: [מסך] }
+    - { id: broadcast, he: [שידור] }
+    - { id: service, he: [שירות] }
+
 tools:
   - id: apps.open
     kind: action
@@ -28,7 +35,8 @@ tools:
       app: { type: app, required: true, ask: { he: "איזו אפליקציה לפתוח?" } }
     run:
       builtin: apps.open
-      args: { app: "{app}" }
+      # An app that was picked from the list of the installed ones is known by its package, whatever it is called.
+      args: { app: "{app.query}" }
     confirm: never
     say:
       he: "פתחתי את {app}."
@@ -133,3 +141,24 @@ tools:
       - "תפתח את וואטסאפ"
       - "מה אתה יודע לעשות"
       - "מה אפשר לבקש ממך"
+
+  # What an automation, a command or a personal action of the user's opens in another app: one of its shortcuts or
+  # screens, or an intent written by hand. The app builds it (docs/platform/automation.md §5), so there are no sentences.
+  - id: intent.send
+    kind: action
+    name: { he: "קיצור דרך או מסך של אפליקציה" }
+    description:
+      he: >-
+        פותח קיצור דרך או מסך של אפליקציה אחרת שנבחרו במסך, או שולח אינטנט שנכתב ביד: מסך, שידור או שירות. כלי פנימי של
+        האוטומציות, הפקודות והפעולות האישיות.
+    params:
+      uri: { type: text, required: true }
+      how: { type: enum, list: intent_kind, required: false, default: screen }
+      label: { type: text, required: false }
+    run:
+      builtin: intent.send
+      args: { uri: "{uri}", how: "{how}", label: "{label}" }
+    confirm: never
+    say:
+      he: "{result.text}"
+      he.fail: "לא הצלחתי לפתוח את {label|default:המסך}. אולי האפליקציה הוסרה, או שהיא לא פותחת אותו לאחרים."

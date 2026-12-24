@@ -17,12 +17,17 @@ import io.github.efrul.ozersheli.platform.ContactPhone
 import io.github.efrul.ozersheli.platform.ContactsDirectory
 import io.github.efrul.ozersheli.platform.DeclaredActions
 import io.github.efrul.ozersheli.platform.MissingAccess
+import io.github.efrul.ozersheli.platform.Screens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
 
 /** `apps.open`: `app` (an app object with `package`, a package name, or a spoken name) → `package`, `label`. */
-class AppsOpen(private val context: Context, private val apps: AppIndex) : Builtin {
+class AppsOpen(
+    private val context: Context,
+    private val apps: AppIndex,
+    private val screens: Screens = Screens(context),
+) : Builtin {
     override val id = "apps.open"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
@@ -32,8 +37,7 @@ class AppsOpen(private val context: Context, private val apps: AppIndex) : Built
         val data = mapOf("package" to app.packageName, "label" to app.label)
         if (context.dryRun) return BuiltinResult(data = data)
         return try {
-            withContext(Dispatchers.Main) { this@AppsOpen.context.startActivity(apps.launchIntent(app)) }
-            BuiltinResult(data = data)
+            screens.open(apps.launchIntent(app), app.label, data)
         } catch (e: Exception) {
             BuiltinResult.fail("cannot open ${app.packageName}: ${e.message}")
         }
@@ -98,7 +102,11 @@ class AppsActions(
  * `CALL_PHONE` fails with `permission android.permission.CALL_PHONE`, so the card asks for it. `direct: false` always
  * opens the dialer (emergency numbers).
  */
-class PhoneDial(private val context: Context, private val directCalls: suspend () -> Boolean = { false }) : Builtin {
+class PhoneDial(
+    private val context: Context,
+    private val screens: Screens = Screens(context),
+    private val directCalls: suspend () -> Boolean = { false },
+) : Builtin {
     override val id = "phone.dial"
 
     override suspend fun invoke(args: Map<String, Any?>, context: BuiltinContext): BuiltinResult {
@@ -120,8 +128,8 @@ class PhoneDial(private val context: Context, private val directCalls: suspend (
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (intent.resolveActivity(this.context.packageManager) == null) return BuiltinResult.fail("no dialer")
         return try {
-            withContext(Dispatchers.Main) { this@PhoneDial.context.startActivity(intent) }
-            BuiltinResult(data = result)
+            val whom = Args.string(args, "name") ?: CallLines.number(number)
+            screens.open(intent, "חיוג ${hebrewPrefix("ל", whom)}", result)
         } catch (e: SecurityException) {
             BuiltinResult.fail(MissingAccess.reason(Manifest.permission.CALL_PHONE))
         }

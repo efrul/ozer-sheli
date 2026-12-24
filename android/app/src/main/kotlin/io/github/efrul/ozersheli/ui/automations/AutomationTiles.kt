@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.res.stringResource
 import io.github.efrul.ozersheli.R
+import io.github.efrul.ozersheli.automations.SaidCommands
 import io.github.efrul.ozersheli.designsystem.icon.OzerIcons
 import io.github.efrul.ozersheli.engine.AutomationTool
 import io.github.efrul.ozersheli.engine.PlanCall
@@ -54,6 +55,15 @@ sealed interface Opens {
 
     /** A tool of an added pack, without a look of its own here: its params, one under another. */
     data class Values(val tool: AutomationTool) : Opens
+
+    /** The installed apps, and then what the chosen one opens ([AppPicks]). */
+    data object Apps : Opens
+
+    /** The screens of the phone's settings. */
+    data object Settings : Opens
+
+    /** An intent that is written by hand ([IntentDraft]). */
+    data object ByHand : Opens
 }
 
 /** A tile of "מתי?", "רק אם" or "מה לעשות?". */
@@ -121,6 +131,10 @@ object AutomationTiles {
         Own(PartTile(TileLabel(label), icon, Opens.Part(PlanCall(tool))), tool)
 
     private val TRIGGERS = listOf(
+        Own(
+            PartTile(TileLabel(R.string.pick_said), OzerIcons.Voice, Opens.Part(PlanCall(SaidCommands.TOOL))),
+            SaidCommands.TOOL,
+        ),
         Own(PartTile(TileLabel(R.string.pick_clock), OzerIcons.Schedule, Opens.Clock), "trigger.time.at"),
         Own(PartTile(TileLabel(R.string.pick_zman), OzerIcons.Candle, Opens.Zman), "trigger.zmanim"),
         place(R.string.pick_arrive, OzerIcons.Place, ARRIVE),
@@ -244,8 +258,9 @@ object AutomationTiles {
         PartTile(TileLabel(label), icon, Opens.Words(start))
 
     /**
-     * The tiles of "מה לעשות?": what is done most, and the beginnings of requests in words. Wi-Fi and Bluetooth are
-     * last: Android lets no app switch them by itself, so they only open their panel.
+     * The tiles of "מה לעשות?": what is done most, the beginnings of requests in words, and what is picked from the
+     * phone and its apps. Wi-Fi and Bluetooth come late: Android lets no app switch them by itself, so they only open
+     * their panel. An intent is last, for whoever knows what it is.
      */
     val actions: List<PartTile> = listOf(
         words(R.string.pick_reminder, OzerIcons.Reminder, R.string.pick_reminder_words),
@@ -255,9 +270,11 @@ object AutomationTiles {
         switch(R.string.automation_torch, OzerIcons.Torch, "torch.set"),
         words(R.string.pick_music, OzerIcons.Music, R.string.pick_music_words),
         words(R.string.pick_message, OzerIcons.Chat, R.string.pick_message_words),
-        words(R.string.pick_app, OzerIcons.Apps, R.string.pick_app_words),
+        PartTile(TileLabel(R.string.pick_app), OzerIcons.Apps, Opens.Apps),
+        PartTile(TileLabel(R.string.phone_settings), OzerIcons.Settings, Opens.Settings),
         switch(R.string.automation_wifi, OzerIcons.Wifi, "setting.switch", "setting" to "wifi"),
         switch(R.string.automation_bluetooth, OzerIcons.Bluetooth, "setting.switch", "setting" to "bluetooth"),
+        PartTile(TileLabel(R.string.pick_intent), OzerIcons.Code, Opens.ByHand),
     )
 
     /** What a tile of [actions] makes, as a step. */

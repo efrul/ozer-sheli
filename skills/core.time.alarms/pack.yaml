@@ -13,6 +13,10 @@ permissions: [com.android.alarm.permission.SET_ALARM]
 
 lexicon:
   he:
+    verbs:
+      see_to:                           # "תדאג שאקום בשש"; pack-local, so a specific name
+        fut: [תדאג, תדאגי, תדאגו]
+        inf: [לדאוג]
     rules:
       # "שאול מעורר" and "ישן מעורר" are how speech recognition hears "שעון מעורר".
       alarm_word: "(שעון [מעורר]|השכמה|אזעקה|אלרם|אלארם|מעורר|המעורר|שאול מעורר|ישן מעורר|alarm)"
@@ -66,7 +70,7 @@ tools:
         - "<alarm_word> [מחר] [ב]{time}"
         - "~do [לי|לנו] <alarm_word> (ל|ב){time}"
         - "(לקום|שאקום|שנקום) [מחר] [ב]{time}"
-        - "(תדאג|תדאגי|תדאגו) (שאקום|שנקום|להעיר אותי) [מחר] [ב]{time}"
+        - "~see_to (שאקום|שנקום|להעיר אותי) [מחר] [ב]{time}"
         - "[ל|ב]{time} <alarm_word> [מחר]"
     examples:
       - text: "תעיר אותי בשש וחצי"

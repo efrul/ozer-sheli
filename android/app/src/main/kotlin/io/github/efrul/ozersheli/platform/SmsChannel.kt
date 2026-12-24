@@ -12,9 +12,8 @@ import android.net.Uri
 import android.os.Build
 import android.telephony.SmsManager
 import androidx.core.content.ContextCompat
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
 
@@ -34,8 +33,8 @@ interface SmsChannel {
     /** Sends [text] to [number] and waits for the radio's answer, a few seconds at most. */
     suspend fun send(number: String, text: String): SmsOutcome
 
-    /** Opens the messaging app with the message ready, for a tap on send. False when no app takes it. */
-    suspend fun compose(number: String, text: String): Boolean
+    /** Opens the messaging app with the message ready, for a tap on send; [Screens.Opened.NO] when no app takes it. */
+    suspend fun compose(number: String, text: String): Screens.Opened
 }
 
 /**
@@ -44,7 +43,10 @@ interface SmsChannel {
  * `smsto:` opened an empty screen (docs/research/app-integrations.md §10). A message an app that is not the SMS app
  * sends is written to the messages by the system, so it shows in the conversation.
  */
-class AndroidSms(private val context: Context) : SmsChannel {
+class AndroidSms(
+    private val context: Context,
+    private val screens: Screens = Screens(context),
+) : SmsChannel {
     override fun canSend(): Boolean =
         context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_MESSAGING) &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) ==
@@ -89,18 +91,17 @@ class AndroidSms(private val context: Context) : SmsChannel {
         }
     }
 
-    override suspend fun compose(number: String, text: String): Boolean {
+    override suspend fun compose(number: String, text: String): Screens.Opened {
         val intent = Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null))
             .putExtra("sms_body", text)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (intent.resolveActivity(context.packageManager) == null) return false
-        return withContext(Dispatchers.Main) {
-            try {
-                context.startActivity(intent)
-                true
-            } catch (_: RuntimeException) {
-                false
-            }
+        if (intent.resolveActivity(context.packageManager) == null) return Screens.Opened.NO
+        return try {
+            screens.open(intent)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: RuntimeException) {
+            Screens.Opened.NO
         }
     }
 

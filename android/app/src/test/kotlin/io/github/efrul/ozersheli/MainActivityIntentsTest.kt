@@ -133,6 +133,7 @@ class MainActivityIntentsTest {
         val routes = createMenuItems(context).associate { it.label to MainActivity.routeFor(openIntent(context, it)) }
         val expected = mapOf(
             "אוטומציה" to AutomationEditRoute(),
+            "פקודה" to AutomationEditRoute(command = ""),
             "רשימה" to ListsRoute(create = true),
             "אירוע ביומן" to EventRoute(),
             "תזכורת" to RemindersRoute(create = true),
@@ -140,6 +141,15 @@ class MainActivityIntentsTest {
         )
         assertEquals(expected, routes)
         assertNull("any other chip is not one", openIntent(context, ChipItem("אחר…", key = ChipKeys.OTHER)))
+    }
+
+    /** "כשאני אומר לילה טוב…" that was not understood to its end goes on in the page of a command, with its words. */
+    @Test
+    fun `a command that was said opens its page with what followed the words "when I say"`() {
+        val said = Intent(MainActivity.ACTION_NEW_ACTION).putExtra(MainActivity.EXTRA_TEXT, "לילה טוב תבשלו מרק ")
+        assertEquals(AutomationEditRoute(command = "לילה טוב תבשלו מרק"), MainActivity.routeFor(said))
+        val new = Intent(MainActivity.ACTION_NEW_ACTION)
+        assertEquals(AutomationEditRoute(command = ""), MainActivity.routeFor(new))
     }
 
     /** What is tapped in the answer to "מה יש לי היום" (docs/design/screens.md §18) is what opens. */

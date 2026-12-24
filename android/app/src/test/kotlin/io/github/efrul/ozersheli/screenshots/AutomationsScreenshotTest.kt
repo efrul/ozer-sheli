@@ -113,6 +113,27 @@ class AutomationsScreenshotTest {
         loading = false,
     )
 
+    private val commands = listOf(
+        AutomationCard(
+            id = "night-said",
+            title = "לילה טוב",
+            whenText = null,
+            thenText = "לעבור למצב שקט, בהירות 10%, לכבות פנס",
+            icon = OzerIcons.Voice,
+            enabled = true,
+            status = "רצה אתמול ב-23:10",
+        ),
+        AutomationCard(
+            id = "leaving",
+            title = "אנחנו יוצאים",
+            whenText = null,
+            thenText = "לכבות וויפי, ניווט לעבודה",
+            icon = OzerIcons.Voice,
+            enabled = true,
+            status = "עוד לא רצה",
+        ),
+    )
+
     private val runs = listOf(
         RunRow(1, null, "ran", RunTone.RAN, "אתמול ב-18:42", "18:42", "הדלקתי וויפי. הזכרתי: לקחת כביסה."),
         RunRow(2, null, "conditions_not_met", RunTone.SKIPPED, "ביום שישי ב-13:10", "13:10", null),
@@ -149,6 +170,21 @@ class AutomationsScreenshotTest {
         },
     )
 
+    /** A command: the ways to say it stand in the place of its name and of "מתי". */
+    private val command = AutomationPage(
+        loading = false,
+        saved = true,
+        status = "רצה אתמול ב-23:10",
+        trigger = WhenRow(PlanCall("trigger.said"), Piece(OzerIcons.Voice, "")),
+        command = true,
+        phrases = listOf("לילה טוב", "הולכים לישון"),
+        steps = listOf(
+            step("s1", OzerIcons.DoNotDisturb, "לעבור למצב שקט"),
+            step("s2", OzerIcons.Brightness, "בהירות 10%"),
+        ),
+        runs = runs.take(2),
+    )
+
     private fun list(name: String, state: AutomationsUiState, dark: Boolean = false) =
         compose.capture(name, dark = dark) { AutomationsScreen(state, AutomationsActions(), AddBarUi(), {}) }
 
@@ -164,7 +200,33 @@ class AutomationsScreenshotTest {
     @Test
     fun automationsEmpty() = list("automations_empty", AutomationsUiState(loading = false))
 
-    /** "השהיית הכול" and background listening are in the menu, since the settings have no page of automations. */
+    @Test
+    fun automationsWithCommands() = list("automations_commands", list.copy(commands = commands, paused = true))
+
+    /** "+" asks what to put together; each of the two has a page of its own. */
+    @Test
+    fun plusAsksWhichOfTheTwo() {
+        val opened = mutableListOf<String>()
+        compose.setThemed {
+            AutomationsScreen(
+                state = list,
+                actions = AutomationsActions(
+                    onNew = { opened += "automation" },
+                    onNewCommand = { opened += "command" },
+                ),
+                add = AddBarUi(),
+                onAddEvent = {},
+            )
+        }
+        compose.onNodeWithContentDescription("הוספה, צעד אחר צעד").performClick()
+        compose.captureScreen("automations_new")
+        compose.onNodeWithText("פקודה").performClick()
+        compose.onNodeWithContentDescription("הוספה, צעד אחר צעד").performClick()
+        compose.onNodeWithText("אוטומציה").performClick()
+        assertEquals(listOf("command", "automation"), opened)
+    }
+
+    /** "השהיית האוטומציות" and background listening are in the menu, since the settings have no page of automations. */
     @Test
     fun theMenuPausesAll_andOpensBackgroundListening() {
         var paused: Boolean? = null
@@ -179,7 +241,7 @@ class AutomationsScreenshotTest {
             )
         }
         compose.onNodeWithContentDescription("אפשרויות נוספות").performClick()
-        compose.onNodeWithText("השהיית הכול").performClick()
+        compose.onNodeWithText("השהיית האוטומציות").performClick()
         assertEquals(true, paused)
         compose.onNodeWithContentDescription("אפשרויות נוספות").performClick()
         compose.onNodeWithText("האזנה ברקע").performClick()
@@ -206,6 +268,38 @@ class AutomationsScreenshotTest {
     @Test
     fun automationNew() = compose.capture("automation_new") {
         AutomationScreen(AutomationPage(loading = false), "", AutomationActions())
+    }
+
+    @Test
+    fun command() = compose.capture("command") {
+        AutomationScreen(command, "", AutomationActions(), ways = command.phrases + "")
+    }
+
+    /** One that was said and not understood to its end: what was not is there to be said another way. */
+    @Test
+    fun commandNotUnderstood() {
+        val said = mutableListOf<String>()
+        val new = AutomationPage(
+            loading = false,
+            trigger = command.trigger,
+            command = true,
+            note = "„לילה” היא כבר בקשה: לעבור למצב לילה. הפקודה תבוא במקומה",
+            unclear = "תבשלו לי מרק",
+        )
+        compose.setThemed {
+            AutomationScreen(
+                new,
+                "",
+                AutomationActions(onWords = { _, words -> said.add(words).let { false } }),
+                ways = listOf("לילה", ""),
+            )
+        }
+        compose.captureRoot("command_unclear")
+        compose.onNodeWithText("לא הבנתי: „תבשלו לי מרק”").performScrollTo().performClick()
+        compose.onNodeWithText("תבשלו לי מרק").assertIsDisplayed()
+        compose.captureScreen("command_unclear_do")
+        compose.onNodeWithContentDescription("הוספה").performClick()
+        assertEquals(listOf("תבשלו לי מרק"), said)
     }
 
     /** "מתי?": the tiles, and a time with its days, which says when it comes. */
@@ -365,4 +459,20 @@ class AutomationsScreenshotTest {
     @Test
     @Config(qualifiers = Shots.MINI_PHONE)
     fun miniPhoneAutomationRuns() = automationRuns()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneAutomationsWithCommands() = automationsWithCommands()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhonePlus() = plusAsksWhichOfTheTwo()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneCommand() = command()
+
+    @Test
+    @Config(qualifiers = Shots.MINI_PHONE)
+    fun miniPhoneCommandNotUnderstood() = commandNotUnderstood()
 }

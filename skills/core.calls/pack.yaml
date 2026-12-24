@@ -11,6 +11,14 @@ author: ozer-sheli
 homepage: https://github.com/efrul/ozer-sheli
 permissions: [android.permission.READ_CONTACTS, android.permission.READ_CALL_LOG]
 
+lexicon:
+  he:
+    verbs:
+      reach:                            # "תשיגי לי את אמא"; pack-local, so a specific name
+        fut: [תשיג, תשיגי, תשיגו]
+        imp: [השג, השיגי, השיגו]
+        inf: [להשיג]
+
 lists:
   call_type:
     - id: missed
@@ -84,7 +92,7 @@ tools:
         - "(צור|צרי|תיצור|תיצרי|תיצרו|ליצור) קשר עם {contact}"
         - "(תחבר|תחברי|תחברו|חבר|חברי|לחבר) (אותי|אותנו) (ל|עם ){contact} [בטלפון]"
         - "(תרים|תרימי|תרימו|הרם|הרימי|להרים) טלפון (ל|אל ){contact}"
-        - "(תשיג|תשיגי|תשיגו|השג|השיגי|להשיג) [לי|לנו] את {contact} [בטלפון]"
+        - "~reach [לי|לנו] את {contact} [בטלפון]"
         - "(תוציא|תוציאי|הוצא) שיחה ל{contact}"
         - "(שיחה|צלצול) ל{contact}"
         - "~call [ל]{contact} [בטלפון|בסלולרי]"

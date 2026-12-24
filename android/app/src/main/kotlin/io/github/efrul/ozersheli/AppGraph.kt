@@ -24,6 +24,7 @@ import io.github.efrul.ozersheli.automations.BackgroundListening
 import io.github.efrul.ozersheli.automations.PhoneEventWatcher
 import io.github.efrul.ozersheli.automations.PlaceAlerts
 import io.github.efrul.ozersheli.automations.PlacePresenceStore
+import io.github.efrul.ozersheli.automations.SaidCommands
 import io.github.efrul.ozersheli.automations.WorkAutomationQueue
 import io.github.efrul.ozersheli.builtins.DayZmanim
 import io.github.efrul.ozersheli.builtins.HebrewYearly
@@ -92,6 +93,7 @@ import io.github.efrul.ozersheli.platform.PositionSource
 import io.github.efrul.ozersheli.platform.RootLog
 import io.github.efrul.ozersheli.platform.RootShell
 import io.github.efrul.ozersheli.platform.ScreenContent
+import io.github.efrul.ozersheli.platform.Screens
 import io.github.efrul.ozersheli.platform.SecureSettings
 import io.github.efrul.ozersheli.platform.SuShell
 import io.github.efrul.ozersheli.platform.SwitchStates
@@ -177,9 +179,6 @@ open class AppGraph(
     /** The user's own actions (U17, ADR-0019). */
     val personalActions: PersonalActions by lazy { PersonalActions(database.actions(), clock) }
 
-    /** The words of the latest request, as typed or heard: "כשאני אומר…" opens the editor with them (U57). */
-    @Volatile
-    var lastRequestText: String? = null
     val history: HistoryRepository by lazy { HistoryRepository(database.history(), clock) }
 
     /** The events of the assistant's own calendar (ADR-0020). */
@@ -244,6 +243,13 @@ open class AppGraph(
             clock = clock,
             zone = zone,
         )
+    }
+
+    /** The user's own commands ("כשאני אומר לילה טוב…"), which run when a request says them ([runByName]). */
+    val saidCommands: SaidCommands by lazy {
+        SaidCommands(automations, automationManager, {
+            engine
+        }, { engineFactory.loadRegistry().registry.globalLexicon })
     }
 
     /** Where the receivers hand automation work that needs the engine: WorkManager. */
@@ -322,7 +328,10 @@ open class AppGraph(
     /** Whether the phone is locked, and which requests wait for it to be unlocked. */
     val lockedPhone: LockedPhone by lazy { LockedPhone(context) { settings.assistant.first().privateWhileLocked } }
     val headsetButton: HeadsetButton by lazy { HeadsetButton(context) }
-    val intentLauncher: IntentLauncher by lazy { AndroidIntentLauncher(context) }
+
+    /** Opens other apps' screens for the tools; [OzerApp] lets it know which of ours are seen. */
+    val screens: Screens by lazy { Screens(context, capabilities) }
+    val intentLauncher: IntentLauncher by lazy { AndroidIntentLauncher(context, screens) }
 
     /** The phone's position, for "איפה אני" and zmanim "לפי המיקום". */
     val location: LocationReader by lazy { LocationReader(context) }

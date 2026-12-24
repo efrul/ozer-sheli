@@ -78,6 +78,7 @@ import io.github.efrul.ozersheli.engine.AutomationTool
 import io.github.efrul.ozersheli.engine.CallPreview
 import io.github.efrul.ozersheli.engine.PlanCall
 import io.github.efrul.ozersheli.engine.PlanStep
+import io.github.efrul.ozersheli.platform.AppEntry
 import io.github.efrul.ozersheli.platform.HebrewDates
 import io.github.efrul.ozersheli.skills.ParamValues
 import io.github.efrul.ozersheli.ui.common.HoursDialog
@@ -157,19 +158,27 @@ fun IfPanel(
 
 /**
  * "מה לעשות?": a request in words, which [onWords] adds when it is understood as one step, and tiles for what is done
- * most.
+ * most, and for what the phone's apps and settings open ([picks]). With [start] it opens on words that were not
+ * understood, to be put another way, and with [current] on the step that is being changed, when it was written by hand.
  */
 @Composable
-fun DoPanel(onPick: (PlanStep) -> Unit, onWords: suspend (String) -> Boolean, onDismiss: () -> Unit) {
-    var words by remember { mutableStateOf(TextFieldValue()) }
-    var unclear by remember { mutableStateOf(false) }
+fun DoPanel(
+    onPick: (PlanStep) -> Unit,
+    onWords: suspend (String) -> Boolean,
+    onDismiss: () -> Unit,
+    start: String = "",
+    current: PlanCall? = null,
+    picks: AppPicks = AppPicks(),
+) {
+    var words by remember { mutableStateOf(TextFieldValue(start, TextRange(start.length))) }
+    var unclear by remember { mutableStateOf(start.isNotEmpty()) }
     val focus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     PartPanel(
         title = stringResource(R.string.pick_do),
         tiles = AutomationTiles.actions,
-        current = null,
+        current = current,
         preview = { null },
         onPick = { onPick(AutomationTiles.step(it)) },
         onDismiss = onDismiss,
@@ -179,6 +188,7 @@ fun DoPanel(onPick: (PlanStep) -> Unit, onWords: suspend (String) -> Boolean, on
             unclear = false
             runCatching { focus.requestFocus() }
         },
+        picks = picks,
     ) {
         WordsField(
             value = words,
@@ -213,7 +223,8 @@ fun DoPanel(onPick: (PlanStep) -> Unit, onWords: suspend (String) -> Boolean, on
 /**
  * A [Panel] with [tiles], and after a tap on one of them what it opens. [above] comes over the tiles, and [onWords] gets
  * the start of a request that is finished there. While the [tiles] are null it says that they are on their way. A place
- * that is added on the way ([places]) is the one that is picked.
+ * that is added on the way ([places]) is the one that is picked. [picks] is what the tiles of apps, of the phone's
+ * settings and of intents have to choose from.
  */
 @Composable
 private fun PartPanel(
@@ -225,6 +236,7 @@ private fun PartPanel(
     onDismiss: () -> Unit,
     onWords: (Int) -> Unit = {},
     places: PlacePicks = PlacePicks(),
+    picks: AppPicks = AppPicks(),
     above: @Composable ColumnScope.() -> Unit = {},
 ) {
     // Only with the tiles is it known what [current] opens, and they may come after the panel.
@@ -235,10 +247,21 @@ private fun PartPanel(
     // Of the day's times, the one whose form is open. Until one is chosen they are all listed.
     var zman by remember(tiles == null) { mutableStateOf(ZmanEvent.of(current)) }
     val listed = open?.opens == Opens.Zman && zman == null
-    val back = { if (open?.opens == Opens.Zman && zman != null) zman = null else tile = null }
+    // Of the apps, the one whose page is open, and where their list was left.
+    var app by remember { mutableStateOf<AppEntry?>(null) }
+    val apps = rememberAppListState()
+    val back = {
+        when {
+            app != null -> app = null
+            open?.opens == Opens.Zman && zman != null -> zman = null
+            else -> tile = null
+        }
+    }
     // What the form of a step was last made of; "אישור" picks it.
     var made by remember(open, zman) { mutableStateOf<PlanCall?>(null) }
-    val form = open != null && open.opens !is Opens.Options && open.opens !is Opens.Place && !listed
+    val form = open != null && open.opens.hasForm && !listed
+    // Why the intent that was tried did not go.
+    var failed by remember(open) { mutableStateOf<String?>(null) }
     // The trigger that a new place is being added for.
     var adding by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -250,20 +273,29 @@ private fun PartPanel(
             Opens.Zman -> stringResource(zman?.label ?: R.string.pick_zman_title)
             Opens.Hours -> stringResource(R.string.pick_hours_title)
             Opens.Days -> stringResource(R.string.pick_days_title)
+            Opens.Apps -> app?.label ?: stringResource(R.string.pick_app_title)
+            Opens.Settings -> stringResource(R.string.pick_setting_title)
             else -> open.label.said()
         },
         full = true,
         onBack = if (open == null) null else back,
+        scrolls = open?.opens == Opens.Apps || open?.opens == Opens.Settings,
         footer = if (!form) {
             null
         } else {
             {
                 PanelButtons(
                     confirm = stringResource(R.string.action_ok),
-                    dismiss = null,
+                    dismiss = if (open.opens == Opens.ByHand) stringResource(R.string.pick_try) else null,
                     onConfirm = { made?.let(onPick) },
-                    onDismiss = onDismiss,
+                    onDismiss = {
+                        made?.let { call ->
+                            failed = null
+                            scope.launch { failed = picks.onTry(call) }
+                        }
+                    },
                     enabled = made != null,
+                    canDismiss = made != null,
                 )
             }
         },
@@ -312,6 +344,18 @@ private fun PartPanel(
             Opens.Days -> DaysForm(given, preview) { made = it }
 
             is Opens.Values -> ValuesForm(opens.tool, given, preview) { made = it }
+
+            Opens.Apps -> when (val chosen = app) {
+                null -> AppList(apps, picks, onApp = { app = it })
+                else -> AppPage(chosen, picks, onPick)
+            }
+
+            Opens.Settings -> SettingList(picks, onPick)
+
+            Opens.ByHand -> IntentForm(current?.takeIf(AppSteps::isByHand), picks, failed) {
+                made = it
+                failed = null
+            }
         }
     }
     adding?.let { tool ->
@@ -350,6 +394,13 @@ private fun PlaceList(places: List<SavedPlace>, arriving: Boolean, onPlace: (Sav
     }
 }
 
+/** Whether what this opens is a form, which "אישור" picks as it is filled, and not a list, where a touch picks. */
+private val Opens.hasForm: Boolean
+    get() = when (this) {
+        is Opens.Options, is Opens.Place, Opens.Apps, Opens.Settings -> false
+        else -> true
+    }
+
 /** Whether this asks for the values of [call], and so changes it in place of starting anew. */
 private fun Opens.asksFor(call: PlanCall): Boolean = when (this) {
     Opens.Clock -> call.call == "trigger.time.at"
@@ -357,6 +408,7 @@ private fun Opens.asksFor(call: PlanCall): Boolean = when (this) {
     Opens.Hours -> call.call == "condition.time.between" && "period" !in call.args
     Opens.Days -> call.call == "condition.weekday" && "day" !in call.args
     is Opens.Values -> call.call == tool.id
+    Opens.ByHand -> AppSteps.isByHand(call)
     else -> false
 }
 

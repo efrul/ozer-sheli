@@ -23,7 +23,6 @@ import io.github.efrul.ozersheli.assist.AssistantViewModel
 import io.github.efrul.ozersheli.data.prefs.DarkMode
 import io.github.efrul.ozersheli.platform.HebrewLocale
 import io.github.efrul.ozersheli.ui.OzerAppTheme
-import io.github.efrul.ozersheli.ui.navigation.ActionEditRoute
 import io.github.efrul.ozersheli.ui.navigation.AutomationEditRoute
 import io.github.efrul.ozersheli.ui.navigation.AutomationRoute
 import io.github.efrul.ozersheli.ui.navigation.AutomationsRoute
@@ -146,7 +145,7 @@ class MainActivity : ComponentActivity() {
         /** From the "הקישו להתקנה" notification: install the downloaded version, with the system's confirmation. */
         const val ACTION_INSTALL_UPDATE = "io.github.efrul.ozersheli.action.INSTALL_UPDATE"
 
-        // A new personal action, named and with a request from EXTRA_TEXT (core.assistant's action.create).
+        /** A new command of the user's own, from what is in EXTRA_TEXT if anything (action.create of core.assistant). */
         const val ACTION_NEW_ACTION = "io.github.efrul.ozersheli.action.NEW_ACTION"
         const val EXTRA_TEXT = "io.github.efrul.ozersheli.extra.TEXT"
 
@@ -213,8 +212,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            // "כשאני אומר שלום בית תתקשר לנועה" (U57): a new action, with what followed "אומר".
-            ACTION_NEW_ACTION -> ActionEditRoute(said = intent.getStringExtra(EXTRA_TEXT)?.takeIf { it.isNotBlank() })
+            // "פקודה חדשה", or "כשאני אומר לילה טוב…" (U57) that was not understood to its end, with what followed it.
+            ACTION_NEW_ACTION -> AutomationEditRoute(command = intent.getStringExtra(EXTRA_TEXT).orEmpty().trim())
 
             Intent.ACTION_VIEW, Intent.ACTION_SEND -> if (importUriFor(intent) != null) PacksRoute else null
 

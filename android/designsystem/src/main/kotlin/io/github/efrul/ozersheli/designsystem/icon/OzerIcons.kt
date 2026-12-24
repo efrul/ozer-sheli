@@ -323,6 +323,33 @@ object OzerIcons {
     /** A condition that was set. */
     @DrawableRes val Tune = R.drawable.ic_tune
 
+    /** An intent that was written by hand. */
+    @DrawableRes val Code = R.drawable.ic_data_object
+
+    /** A shortcut of an app: one thing it does, opened directly. */
+    @DrawableRes val Shortcut = R.drawable.ic_touch_app
+
+    // The screens of the phone's settings.
+    @DrawableRes val Accessibility = R.drawable.ic_accessibility_new
+
+    @DrawableRes val Cast = R.drawable.ic_cast
+
+    @DrawableRes val DataUsage = R.drawable.ic_data_usage
+
+    @DrawableRes val Hotspot = R.drawable.ic_wifi_tethering
+
+    @DrawableRes val Nfc = R.drawable.ic_nfc
+
+    @DrawableRes val Print = R.drawable.ic_print
+
+    @DrawableRes val Sim = R.drawable.ic_sim_card
+
+    @DrawableRes val Speak = R.drawable.ic_text_to_speech
+
+    @DrawableRes val Vpn = R.drawable.ic_vpn_lock
+
+    @DrawableRes val Wallpaper = R.drawable.ic_wallpaper
+
     /**
      * Icon for a name used by result cards and suggestions: a tool id ("reminders.create": the part before the dot), a
      * category icon from skills/categories.yaml (a Material Symbols name such as "calendar_month"), a short name, or the
