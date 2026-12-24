@@ -107,7 +107,7 @@ sealed interface LaunchResult {
 
     /**
      * The screen waits for a tap on a notification: Android does not let an app that nobody is looking at open one,
-     * which is where an automation often runs (docs/platform/automation.md §6).
+     * which is where an automation often runs (docs/platform/automation.md §9).
      */
     data object Waiting : LaunchResult
 

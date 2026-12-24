@@ -143,7 +143,7 @@ tools:
       - "מה אפשר לבקש ממך"
 
   # What an automation, a command or a personal action of the user's opens in another app: one of its shortcuts or
-  # screens, or an intent written by hand. The app builds it (docs/platform/automation.md §5), so there are no sentences.
+  # screens, or an intent written by hand. The app builds it (docs/platform/automation.md §10), so there are no sentences.
   - id: intent.send
     kind: action
     name: { he: "קיצור דרך או מסך של אפליקציה" }

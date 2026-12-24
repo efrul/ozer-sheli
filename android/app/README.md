@@ -70,9 +70,10 @@
 | `volume.set` | `level` (0–100), `stream` (`media`, `ring`, `alarm`, `notification`) | `level` | |
 | `volume.adjust` | `direction` (`up`, `down`, `mute`, `unmute`), `steps`, `stream` | `level` | |
 | `battery.status` | – | `percent`, `charging`, `summary` | |
-| `settings.open` | `panel` (`wifi`, `bluetooth`, `nfc`, `internet`, `volume`, `display`, `battery`, `location`, `notifications`, `apps`, `sound`, `airplane`, `date`) | `panel` | וויפי, NFC, אינטרנט ועוצמה נפתחים כלוח באנדרואיד 10 ומעלה |
+| `settings.open` | `panel`: מזהה של `PhoneSetting` (`wifi`, `bluetooth`, `battery`, `accessibility`, `vpn` ועוד כ-35); כל דבר אחר פותח את ההגדרות הראשיות | `panel` | וויפי, NFC, אינטרנט ועוצמה נפתחים כלוח באנדרואיד 10 ומעלה |
 | `media.control` | `command` (`play`, `pause`, `toggle`, `next`, `previous`, `stop`) | `command` | |
 | `apps.open` | `app` (אובייקט עם `package`, שם חבילה או שם מדובר) | `package`, `label` | |
+| `intent.send` | `uri` (אינטנט כטקסט, או קישור), `how` (`screen`, `broadcast`, `service`), `label` | `label`, `text` | לא לחלקים פנימיים של העוזר ([automation.md §10](../../docs/platform/automation.md#10-אפליקציות-מסכים-ואינטנטים-כצעד)) |
 | `apps.find` | `query`, `limit` | `count`, `apps`, `best` | |
 | `apps.actions` | `app` | `app`, `package`, `capabilities`, `shortcuts`, `text` | ניסיוני: מ-`shortcuts.xml` של האפליקציה |
 | `phone.dial` | `number`, `direct` | `number` | `ACTION_DIAL` בלי הרשאה; `direct` עם `CALL_PHONE` מחייג מיד |

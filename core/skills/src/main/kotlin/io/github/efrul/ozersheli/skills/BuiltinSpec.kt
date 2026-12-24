@@ -27,7 +27,7 @@ data class BuiltinSpec(
     val restorable: Boolean = false,
     /**
      * Whether it opens a screen of another app or of the phone, which Android does not let an automation do while
-     * nobody looks at the assistant (docs/platform/automation.md §6). One that opens a screen only when it cannot do
+     * nobody looks at the assistant (docs/platform/automation.md §9). One that opens a screen only when it cannot do
      * without (`device.toggle`, `sms.send`) does not count.
      */
     val opensScreen: Boolean = false,

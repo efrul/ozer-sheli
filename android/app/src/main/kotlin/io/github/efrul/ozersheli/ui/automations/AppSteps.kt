@@ -11,7 +11,7 @@ import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * What a step of an automation does in another app, as a call of the packs' tools: `apps.open`, `intent.send` and
- * `settings.open` (docs/platform/automation.md §5). What an app wrote may have braces, which are a plan's own, so every
+ * `settings.open` (docs/platform/automation.md §10). What an app wrote may have braces, which are a plan's own, so every
  * text goes in as a [Template.literal].
  */
 object AppSteps {

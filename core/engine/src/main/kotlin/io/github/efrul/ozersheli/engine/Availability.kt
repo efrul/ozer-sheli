@@ -95,7 +95,7 @@ class Availability(
 
     /**
      * Whether [toolId] surely opens a screen of another app or of the phone here, asked as [calls] is: while nobody
-     * looks at the assistant, Android does not let it (docs/platform/automation.md §6).
+     * looks at the assistant, Android does not let it (docs/platform/automation.md §9).
      */
     fun opensScreen(
         toolId: String,

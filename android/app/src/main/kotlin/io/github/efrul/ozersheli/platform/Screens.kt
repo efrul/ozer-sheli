@@ -31,12 +31,9 @@ class Unattended(val title: String) : AbstractCoroutineContextElement(Unattended
  * Opens the screens of other apps and of the phone's settings for the tools. Since Android 10 the system drops, without
  * a word, a screen that an app opens while none of its own is seen, unless the app is the default assistant or may show
  * over other apps ([always]). So what an automation opens ([Unattended]) then waits in a notification, and a tap on it
- * opens the screen (docs/platform/automation.md §6).
+ * opens the screen (docs/platform/automation.md §9).
  */
-class Screens(
-    private val context: Context,
-    private val capabilities: CapabilityChecker = CapabilityChecker(context),
-) {
+class Screens(private val context: Context, private val capabilities: CapabilityChecker = CapabilityChecker(context)) {
     enum class Opened {
         /** The screen was started. */
         NOW,

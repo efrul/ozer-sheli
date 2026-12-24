@@ -44,7 +44,7 @@ data class Offered(
 )
 
 /**
- * What the installed apps open for others, to choose a step of an automation from (docs/platform/automation.md §5): the
+ * What the installed apps open for others, to choose a step of an automation from (docs/platform/automation.md §10): the
  * fixed shortcuts of an app, as a long press on its icon shows them; the shortcuts it makes after a choice in it, which
  * launchers offer among their widgets; and its screens that are open to other apps. The shortcuts that an app adds while
  * it runs are only for the launcher.

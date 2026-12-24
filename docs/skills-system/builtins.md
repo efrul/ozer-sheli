@@ -156,10 +156,11 @@ Waze (`navigate.saved` ב-`core.navigation`).
 | `ringer.set` | `AudioManager.setRingerMode`: `mode` (`silent`, `vibrate`, `normal`) → `mode`, `text` | שקט, ויציאה משקט, דורשים גישת "נא לא להפריע"; רטט לא | 0.2 |
 | `dnd.set` | `NotificationManager.setInterruptionFilter`: `state` (`on`, `off`, `toggle`) → `state`, `text`. "מופעל" הוא הכללים שהמשתמש הגדיר (`PRIORITY`) | דורש גישת "נא לא להפריע" | 0.2 |
 | `brightness.set` | `Settings.System`: `level` (0–100, מיקום המחוון) או `direction` (`up`, `down`, `auto`) → `level`, `auto`, `text` | דורש `WRITE_SETTINGS` | 0.2 |
-| `settings.open` | `Settings.Panel.*`, `ACTION_*_SETTINGS`; מ-0.3 גם `hotspot` (`android.settings.TETHER_SETTINGS`, שאין לו קבוע ציבורי, ואחריו `ACTION_WIRELESS_SETTINGS`). לוח שהאפליקציה לא מכירה פותח את מסך ההגדרות הראשי | וויפי, NFC ובלוטות' נפתחים כלוח בלבד (מגבלה של אנדרואיד 10+) | 0.1 |
+| `settings.open` | `Settings.Panel.*`, `ACTION_*_SETTINGS`; מ-0.3 גם `hotspot` (`android.settings.TETHER_SETTINGS`, שאין לו קבוע ציבורי, ואחריו `ACTION_WIRELESS_SETTINGS`). מ-0.5 `panel` הוא כל מזהה של `PhoneSetting`, כ-40 מסכים (נגישות, מקלדת, שפה, VPN, סים, הדפסה ועוד), וכל מה שלא מוכר, או שאין בטלפון הזה, פותח את מסך ההגדרות הראשי. מאוטומציה שרצה ברקע המסך יכול לחכות בהתראה ([automation.md §9](../platform/automation.md#9-מסך-שאוטומציה-פותחת)) | וויפי, NFC, אינטרנט ועוצמה נפתחים כלוח באנדרואיד 10 ומעלה | 0.1 |
 | `battery.status` | `BatteryManager` | – | 0.1 |
 | `storage.status` | `StorageStatsManager` | – | 0.1 |
-| `apps.open` | `PackageManager.getLaunchIntentForPackage` | – | 0.1 |
+| `apps.open` | `PackageManager.getLaunchIntentForPackage`. מ-0.5 גם לפי מזהה הפעילות (`package/activity`), כשלחבילה אחת יש כמה אייקונים | מאוטומציה שרצה ברקע המסך יכול לחכות בהתראה | 0.1 |
+| `intent.send` | `uri` (אינטנט כטקסט, `intent:#Intent;…;end`, או קישור), `how` (`screen`, ברירת המחדל, `broadcast` או `service`), `label` (השם שלו) → `label`, `text` ("פתחתי: צ׳אט.", "שלחתי שידור: …", "הפעלתי שירות: …"). האפליקציה בונה את הצעד, ואין לו משפטים ([automation.md §10](../platform/automation.md#10-אפליקציות-מסכים-ואינטנטים-כצעד)) | לא פונה לחלקים פנימיים של העוזר. `ACTION_CALL` צריך `CALL_PHONE` | 0.5 |
 | `apps.find` | אינדקס האפליקציות | – | 0.1 |
 | `apps.actions` | ניסיוני. `app` → `app`, `package`, `capabilities` (ה-App Actions שהאפליקציה מצהירה בקובץ הקיצורים שלה, כמו שאומרים אותן: "לשלוח הודעה"), `shortcuts` (קיצורי הדרך הקבועים), `text`. מה-meta-data `android.app.shortcuts` של פעילות ההפעלה, דרך המשאבים של האפליקציה ([assistant.md §6.1](../platform/assistant.md#61-מה-אפליקציות-מצהירות-app-actions-ניסיוני-מ-03)). קיצורי דרך דינמיים לא נראים | – | 0.3 |
 | `media.control` | `AudioManager.dispatchMediaKeyEvent` | נגינה, עצירה, הבא, הקודם | 0.1 |

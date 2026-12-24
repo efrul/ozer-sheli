@@ -45,7 +45,7 @@
   `intent_kind`: `screen` פותח מסך, `broadcast` שולח שידור, `service` מפעיל שירות; ברירת מחדל `screen`), `label` (השם שלו)
 - ביצוע: יכולת מובנית `intent.send`
 - אין תבניות: הבקשה לא נאמרת, האפליקציה בונה את הצעד
-  ([docs/platform/automation.md §5](../../docs/platform/automation.md#5-מה-אפליקציות-פותחות-קיצורי-דרך-מסכים-ואינטנטים)).
+  ([docs/platform/automation.md §10](../../docs/platform/automation.md#10-אפליקציות-מסכים-ואינטנטים-כצעד)).
 
 ## הערות
 

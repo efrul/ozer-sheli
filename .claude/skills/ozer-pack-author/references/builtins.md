@@ -112,9 +112,10 @@ negation holds, no step runs, and the user is told.
 | `dnd.set` | `state`: `on` \| `off` \| `toggle` | `state`, `text` | `android.permission.ACCESS_NOTIFICATION_POLICY` | 0.2 |
 | `brightness.set` | `level`: 0–100, or `direction`: `up` \| `down` \| `auto` | `level`, `auto`, `text` | `android.permission.WRITE_SETTINGS` | 0.2 |
 | `battery.status` | – | `percent`, `charging` | – | 0.1 |
-| `settings.open` | `panel`: `wifi`, `bluetooth`, `nfc`, `internet`, `volume`, `display`, `battery`, `location`, `notifications`, `apps` | – | – | 0.1 |
+| `settings.open` | `panel`: `wifi`, `bluetooth`, `nfc`, `internet`, `volume`, `display`, `battery`, `location`, `notifications`, `apps`; since 0.5 about 40 screens (`accessibility`, `keyboard`, `language`, `vpn`, `sim`, `storage`, `developer`…), as in the list `settings_screen` of `core.device` | `panel` | – | 0.1 |
 | `media.control` | `command`: `play`, `pause`, `next`, `previous` | – | – | 0.1 |
 | `apps.open` | `app`: name or nickname as spoken | `package` | – | 0.1 |
+| `intent.send` | `uri`: an intent as Android writes it (`intent:#Intent;…;end`) or a link; `how`: `screen` (default) \| `broadcast` \| `service`; `label`: what it is called. For steps that the app builds; a pack writes `run: { intent: … }` | `label`, `text` | – | 0.5 |
 | `apps.actions` | `app` (experimental: what the app declares in its `shortcuts.xml`) | `app`, `capabilities[]` (spoken), `shortcuts[]`, `text` | – | 0.3 |
 
 Android 10+ doesn't let apps switch Wi-Fi, NFC or Bluetooth directly; `settings.open` shows the panel instead.

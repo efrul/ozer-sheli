@@ -38,7 +38,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowSettings
 import java.time.LocalDateTime
 
-/** Screens that open while nobody looks at the assistant (docs/platform/automation.md §6). */
+/** Screens that open while nobody looks at the assistant (docs/platform/automation.md §9). */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36], application = Application::class)
